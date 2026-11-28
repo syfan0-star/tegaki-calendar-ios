@@ -439,20 +439,27 @@ struct StickyHeaderView: View {
     /// the one page's (the paper area and the opening zoom are the one page's, §3.8).
     /// D1b (§4.4, 0g-14, §10): each table's month label lies over the row (`spanMonthLabels`, an overlay: the row keeps the
     /// weekday cells' height, the one page's).
+    /// D1y decision 6 (docs/R1_4_3.md, the D1y section; §4.4, §10): a weekday's name that a label would cover in part is not
+    /// drawn at all (`coveredWeekdays`, from the very labels the overlay draws); its cell, its place and what VoiceOver reads
+    /// stay. The first frame (no viewport yet) hides nothing.
     private func spanMonthRow(_ span: PaperSpan) -> some View {
-        PaperRow(kind: .month, viewport: viewport, columns: Self.spanColumns(span)) {
+        let labels = viewport.width > 0
+            ? Self.monthLabels(span, viewport: viewport, language: language, weekdayPoints: Self.spanWeekdayPoints(span)) : nil
+        let hidden = Self.coveredWeekdays(span, viewport: viewport, labels: labels ?? [], language: L.language)
+        return PaperRow(kind: .month, viewport: viewport, columns: Self.spanColumns(span)) {
             ForEach(span.pages.indices, id: \.self) { slot in
                 ForEach(Self.monthColumns(span, slot: slot), id: \.weekday) { column in
                     Text(column.name)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(Self.toneColor(column.tone) ?? .primary)
+                        .foregroundStyle(hidden.contains(SpanHeadingText(slot: slot, item: column.weekday))
+                                         ? Color.clear : (Self.toneColor(column.tone) ?? .primary))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 4)
                         .accessibilityLabel(column.fullName)
                 }
             }
         }
-        .overlay(alignment: .topLeading) { spanMonthLabels(span) }
+        .overlay(alignment: .topLeading) { spanMonthLabels(span, labels: labels) }
         .clipped()
         .background(Color(uiColor: .secondarySystemBackground))
         .overlay(alignment: .bottom) {
@@ -462,22 +469,29 @@ struct StickyHeaderView: View {
         }
     }
 
-    /// The weekday columns of a joined month's page `slot` (`monthRow`'s), none for a page that is not a month.
-    private static func monthColumns(_ span: PaperSpan, slot: Int) -> [PaperWords.MonthHeaderColumn] {
+    /// The weekday columns of a joined month's page `slot` (`monthRow`'s, in `language`: the row's is `L.language`), none for a
+    /// page that is not a month.
+    private static func monthColumns(_ span: PaperSpan, slot: Int, language: UILanguage = L.language) -> [PaperWords.MonthHeaderColumn] {
         guard slot >= 0, slot < span.pages.count, case .month(let content) = span.pages[slot] else { return [] }
-        return PaperWords.monthHeaderColumns(content.layout, L.language)
+        return PaperWords.monthHeaderColumns(content.layout, language)
+    }
+
+    /// The widest weekday of the row the labels make room for (`monthWeekdayPoints` of the focus page's names).
+    private static func spanWeekdayPoints(_ span: PaperSpan) -> CGFloat {
+        monthWeekdayPoints(monthColumns(span, slot: span.focus).map(\.name))
     }
 
     // MARK: - 1.4.3: the month's label over the joined months (§4.4, 0g-14, §10)
 
     /// The labels of the joined months laid over the weekday row: each where `monthLabels` puts it, centred on the row's
     /// height. The viewport is the row's own (`PaperRow`'s: the canvas's, or the first frame's for the row's width), so a
-    /// label moves with its table's columns.
-    private func spanMonthLabels(_ span: PaperSpan) -> some View {
+    /// label moves with its table's columns. `labels` are the row's, from the canvas's viewport (the ones `spanMonthRow` hides
+    /// the covered weekdays by); nil on the first frame, which lays them out here for the row's width.
+    private func spanMonthLabels(_ span: PaperSpan, labels: [MonthLabel]?) -> some View {
         GeometryReader { geometry in
-            let shown = viewport.width > 0 ? viewport : PaperViewport.initial(.month, viewportWidth: geometry.size.width)
-            let weekday = Self.monthWeekdayPoints(Self.monthColumns(span, slot: span.focus).map(\.name))
-            ForEach(Self.monthLabels(span, viewport: shown, language: language, weekdayPoints: weekday), id: \.slot) { label in
+            let shown = labels ?? Self.monthLabels(span, viewport: PaperViewport.initial(.month, viewportWidth: geometry.size.width),
+                                                   language: language, weekdayPoints: Self.spanWeekdayPoints(span))
+            ForEach(shown, id: \.slot) { label in
                 SpanMonthLabelView(label: label)
                     .position(x: label.x + label.width / 2, y: geometry.size.height / 2)
             }
@@ -520,10 +534,15 @@ struct StickyHeaderView: View {
         return PaperText.width(of: text, font: font) + 2 * monthLabelPadding
     }
 
+    /// The weekday row's font as `UIFont`: the row's `.caption` semibold.
+    static var monthWeekdayFont: UIFont {
+        UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: .caption1).pointSize, weight: .semibold)
+    }
+
     /// The widest of the weekday row's names (pt) in its font (`.caption`, semibold): the room the weekday centred in a column
     /// takes, whichever column a label starts in or passes over.
     static func monthWeekdayPoints(_ names: [String]) -> CGFloat {
-        let font = UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: .caption1).pointSize, weight: .semibold)
+        let font = monthWeekdayFont
         return names.reduce(CGFloat(0)) { max($0, PaperText.naturalWidth(of: $1, font: font)) }
     }
 
@@ -604,38 +623,45 @@ struct StickyHeaderView: View {
     /// `content.monthNames`, §3.8: the one page's words and shrinking), so the row is as tall as the one page's (the paper area
     /// and the opening zoom are the one page's, §3.8, §12.3). Each page's year label lies over its date column
     /// (`spanYearLabels`, an overlay: the row keeps the buttons' height). `yearRow` itself is not touched (§8.6).
+    /// D1y decision 6 (docs/R1_4_3.md, the D1y section; §5.3, §10): a month's name that a label would cover in part is not
+    /// drawn at all (`coveredYearNames`, from the very labels the overlay draws); its button, its line, its place and what
+    /// VoiceOver reads stay. The first frame (no viewport yet) hides nothing.
     private func spanYearRow(_ span: PaperSpan) -> some View {
         let current = YearMonth.current(calendar: DayKey.deviceCalendar, now: now)
         // F-8 as in `yearRow`: the first frame has no viewport yet: the paper's width.
         let columnWidth = viewport.width > 0 ? viewport.width(ofPaper: PaperSpec.yearColumnWidth) : PaperSpec.yearColumnWidth
         let fitted = PaperWords.yearColumnTitles(columnWidth: columnWidth, fontSize: Self.yearMonthFontSize, L.language)
+        let labels = viewport.width > 0 ? Self.yearLabels(span, viewport: viewport, language: language) : nil
+        let hidden = Self.coveredYearNames(span, viewport: viewport, labels: labels ?? [], language: L.language)
         return PaperRow(kind: .year, viewport: viewport, columns: Self.spanColumns(span)) {
             ForEach(span.pages.indices, id: \.self) { slot in
                 Color.clear
                 ForEach(1...PaperSpec.yearColumns, id: \.self) { month in
-                    spanYearMonthCell(Self.yearContent(span, slot: slot), month: month, fitted: fitted, current: current)
+                    spanYearMonthCell(Self.yearContent(span, slot: slot), month: month, fitted: fitted, current: current,
+                                      hidden: hidden.contains(SpanHeadingText(slot: slot, item: month)))
                 }
             }
         }
-        .overlay(alignment: .topLeading) { spanYearLabels(span) }
+        .overlay(alignment: .topLeading) { spanYearLabels(span, labels: labels) }
         .clipped()
         .background(paperColor)
         .overlay(alignment: .bottom) { bottomLine }
     }
 
     /// One month of a joined year's row: `yearRow`'s button for `month` of `content`'s year (an empty column for a page that is
-    /// not a year, which a window of years never has: `PaperSpan` holds one kind).
+    /// not a year, which a window of years never has: `PaperSpan` holds one kind). `hidden` (D1y decision 6, §10): the name is
+    /// drawn in `Color.clear` — the button, its size, its line and its spoken words are the same.
     @ViewBuilder
-    private func spanYearMonthCell(_ content: YearPaperContent?, month: Int, fitted: (titles: [String], scale: CGFloat?), current: YearMonth) -> some View {
+    private func spanYearMonthCell(_ content: YearPaperContent?, month: Int, fitted: (titles: [String], scale: CGFloat?), current: YearMonth,
+                                   hidden: Bool) -> some View {
         if let content = content {
             let yearMonth = YearMonth(year: content.layout.year, month: month)
-            let name = fitted.scale == nil && month - 1 < content.monthNames.count ? content.monthNames[month - 1] : fitted.titles[month - 1]
             Button {
                 onMonthTap(yearMonth)
             } label: {
-                Text(name)
-                    .font(.system(size: Self.yearMonthFontSize * (fitted.scale ?? 1), weight: .semibold))
-                    .foregroundStyle(yearMonth == current ? accentColor : ink1)
+                Text(Self.yearMonthName(content, month: month, fitted: fitted))
+                    .font(.system(size: Self.yearMonthPoints(fitted), weight: .semibold))
+                    .foregroundStyle(hidden ? Color.clear : (yearMonth == current ? accentColor : ink1))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .padding(.vertical, 4)
@@ -656,13 +682,25 @@ struct StickyHeaderView: View {
         return content
     }
 
+    /// The name a joined year's cell shows for `month` (`yearRow`'s F-8): ja the page's own `content.monthNames` (`fitted.scale`
+    /// nil), the others `fitted.titles`.
+    static func yearMonthName(_ content: YearPaperContent, month: Int, fitted: (titles: [String], scale: CGFloat?)) -> String {
+        fitted.scale == nil && month - 1 < content.monthNames.count ? content.monthNames[month - 1] : fitted.titles[month - 1]
+    }
+
+    /// The size (pt, semibold) of a joined year's month names: `yearMonthFontSize` at the row's common scale (F-8).
+    static func yearMonthPoints(_ fitted: (titles: [String], scale: CGFloat?)) -> CGFloat {
+        yearMonthFontSize * (fitted.scale ?? 1)
+    }
+
     /// The labels of the joined years laid over the month-name row: each where `yearLabels` puts it, centred on the row's
     /// height, with the row's own viewport (`PaperRow`'s: the canvas's, or the first frame's for the row's width), so a label
-    /// moves with its page's date column.
-    private func spanYearLabels(_ span: PaperSpan) -> some View {
+    /// moves with its page's date column. `labels` are the row's, from the canvas's viewport (the ones `spanYearRow` hides the
+    /// covered names by); nil on the first frame, which lays them out here for the row's width.
+    private func spanYearLabels(_ span: PaperSpan, labels: [YearLabel]?) -> some View {
         GeometryReader { geometry in
-            let shown = viewport.width > 0 ? viewport : PaperViewport.initial(.year, viewportWidth: geometry.size.width)
-            ForEach(Self.yearLabels(span, viewport: shown, language: language), id: \.slot) { label in
+            let shown = labels ?? Self.yearLabels(span, viewport: PaperViewport.initial(.year, viewportWidth: geometry.size.width), language: language)
+            ForEach(shown, id: \.slot) { label in
                 SpanYearLabelView(label: label)
                     .position(x: label.x + label.width / 2, y: geometry.size.height / 2)
             }
@@ -755,6 +793,103 @@ struct StickyHeaderView: View {
             labels.append(YearLabel(slot: slot, year: year, text: text, spoken: DateText.yearTitle(year, language), width: width, x: x))
         }
         return labels
+    }
+
+    // MARK: - 1.4.3: the heading texts a label would cover in part (D1y decision 6)
+
+    // D1y decision 6 is the one in docs/R1_4_3.md's D1y section (not the contract's third edition's 「リードの決め 6」, the
+    // unreachable month of §4.1 4); the labels are docs/R1_4_3_CONTRACT.md §4.4 (month) and §5.3 (year), their spoken words §10.
+
+    // A label's backing (the row's colour) hides only what lies under the label itself. A label stuck at the screen's left edge,
+    // or pushed out by the next one, passes over the heading texts of its own page, and a text it covers in part would leave the
+    // rest of its glyphs beside it (「’25月」, 「2’25」). Such a text is not drawn at all; a text clear of every label is drawn as
+    // before. A label stuck or pushed out also covers the strip between the screen's left edge and itself (`labelBacking`): a
+    // text cut by the edge that ends in that strip would leave its last glyphs beside the label just the same. A label at its
+    // own place covers nothing, by the forms' rules (`yearLabelForm`: inset + width ≤ gutter − gap; `monthLabelForm`: inset +
+    // width ≤ (column − weekday) / 2 − gap). Only the joined rows; the one page's rows have no label.
+
+    /// One heading text of a joined row: window page `slot`'s month name on the joined years (`item`: the month, 1…12) or its
+    /// weekday name on the joined months (`item`: the column's `PaperWords.MonthHeaderColumn.weekday`).
+    struct SpanHeadingText: Hashable {
+        var slot: Int
+        var item: Int
+    }
+
+    /// Does a heading text spanning `left`…`right` (pt from the row's left edge) lie under any of the label backings `x`…`x + width`,
+    /// in part or whole: their open intervals overlap (a text that only touches a backing is clear of it). Under one entirely is
+    /// covered too: hidden whole is the same answer.
+    static func labelsCover(left: CGFloat, right: CGFloat, backings: [(x: CGFloat, width: CGFloat)]) -> Bool {
+        backings.contains { left < $0.x + $0.width && right > $0.x }
+    }
+
+    /// What a label at `x`, `width` wide (pt from the row's left edge), covers: its backing, and for a label at or left of
+    /// `monthLabelInset` (stuck at the screen's left edge or pushed out, `monthLabelX`) also the strip from the screen's left edge
+    /// to it, where the end of a text cut by the edge would show beside the label (the 「2’25」 sliver). A label at its own place
+    /// stands `monthLabelInset` right of its page's left edge; when that edge is the screen's, the strip holds only the page
+    /// before's last text, which ends left of the edge (centred in its column), so that label still covers nothing.
+    static func labelBacking(x: CGFloat, width: CGFloat) -> (x: CGFloat, width: CGFloat) {
+        guard x <= monthLabelInset else { return (x, width) }
+        let left = min(x, 0)
+        return (left, x + width - left)
+    }
+
+    /// The box (pt from the row's left edge, in `viewport`) of a heading text `textWidth` wide centred in the paper column that
+    /// starts at `columnLu` and is `columnWidthLu` wide (the row's `PaperRow` puts the column at `viewport.x(ofPaper:)`,
+    /// `viewport.width(ofPaper:)` wide). Never wider than the column: the cells fit their text into it (the year's shrinks to 0.7
+    /// on one line, the weekday's wraps), so the box is never narrower than what is drawn.
+    static func headingTextBox(columnLu: CGFloat, columnWidthLu: CGFloat, textWidth: CGFloat, viewport: PaperViewport) -> (left: CGFloat, right: CGFloat) {
+        let column = viewport.width(ofPaper: columnWidthLu)
+        let width = max(0, min(textWidth, column))
+        let centre = viewport.x(ofPaper: columnLu) + column / 2
+        return (centre - width / 2, centre + width / 2)
+    }
+
+    /// The month names of the joined years that `labels` (the row's `yearLabels` in `viewport`) cover in part (`labelBacking`: a
+    /// label stuck or pushed out covers the strip left of it too), hidden whole:
+    /// month m of window page s stands in the column at s × `pageWidth` + `yearGutter` + (m − 1) × `yearColumnWidth` lu, centred,
+    /// the name the cell draws (`yearMonthName` in `language`, the row's `L.language`, at `yearMonthPoints`) rounded up to the
+    /// point (`PaperText.width`). None for a window that is not of joined years, with no label, or with no viewport yet (width 0).
+    static func coveredYearNames(_ span: PaperSpan, viewport: PaperViewport, labels: [YearLabel], language: UILanguage) -> Set<SpanHeadingText> {
+        guard span.kind == .year, span.isJoined, viewport.width > 0, !labels.isEmpty else { return [] }
+        let backings = labels.map { labelBacking(x: $0.x, width: $0.width) }
+        let fitted = PaperWords.yearColumnTitles(columnWidth: viewport.width(ofPaper: PaperSpec.yearColumnWidth), fontSize: yearMonthFontSize, language)
+        let font = UIFont.systemFont(ofSize: yearMonthPoints(fitted), weight: .semibold)
+        var covered: Set<SpanHeadingText> = []
+        for slot in span.pages.indices {
+            guard let content = yearContent(span, slot: slot) else { continue }
+            for month in 1...PaperSpec.yearColumns {
+                let lu = span.origin(ofSlot: slot) + PaperSpec.yearGutter + CGFloat(month - 1) * PaperSpec.yearColumnWidth
+                let box = headingTextBox(columnLu: lu, columnWidthLu: PaperSpec.yearColumnWidth,
+                                         textWidth: PaperText.width(of: yearMonthName(content, month: month, fitted: fitted), font: font), viewport: viewport)
+                if labelsCover(left: box.left, right: box.right, backings: backings) {
+                    covered.insert(SpanHeadingText(slot: slot, item: month))
+                }
+            }
+        }
+        return covered
+    }
+
+    /// The weekday names of the joined months that `labels` (the row's `monthLabels` in `viewport`) cover in part (`labelBacking`:
+    /// a label stuck or pushed out covers the strip left of it too), hidden whole:
+    /// column i of window page s stands at s × `pageWidth` + i × `monthColumnWidth` lu, its own name (`monthHeaderColumns` in
+    /// `language`, the row's `L.language`) centred, in the row's font (`monthWeekdayFont`) rounded up to the point. None for a
+    /// window that is not of joined months, with no label, or with no viewport yet (width 0).
+    static func coveredWeekdays(_ span: PaperSpan, viewport: PaperViewport, labels: [MonthLabel], language: UILanguage) -> Set<SpanHeadingText> {
+        guard span.kind == .month, span.isJoined, viewport.width > 0, !labels.isEmpty else { return [] }
+        let backings = labels.map { labelBacking(x: $0.x, width: $0.width) }
+        let font = monthWeekdayFont
+        var covered: Set<SpanHeadingText> = []
+        for slot in span.pages.indices {
+            for (index, column) in monthColumns(span, slot: slot, language: language).enumerated() {
+                let lu = span.origin(ofSlot: slot) + CGFloat(index) * PaperSpec.monthColumnWidth
+                let box = headingTextBox(columnLu: lu, columnWidthLu: PaperSpec.monthColumnWidth,
+                                         textWidth: PaperText.width(of: column.name, font: font), viewport: viewport)
+                if labelsCover(left: box.left, right: box.right, backings: backings) {
+                    covered.insert(SpanHeadingText(slot: slot, item: column.weekday))
+                }
+            }
+        }
+        return covered
     }
 
     /// The joined weeks: per page the month over its time column and its 7 day columns, in the form the
@@ -983,7 +1118,8 @@ extension YearMonth {
 
 /// 1.4.3 (docs/R1_4_3_CONTRACT.md §5.3, §10, 0g-22; D1y): one year label of the joined years' month-name row: its text at
 /// `StickyHeaderView.yearLabelFontSize` semibold with tabular digits in `PaperPalette.ink2`, `width` wide on the row's colour
-/// (the paper's, as `yearRow`'s), so a label stuck at the left edge hides the month name that passes under it. One VoiceOver
+/// (the paper's, as `yearRow`'s), so a label stuck at the left edge hides what passes under it (and the row does not draw a name
+/// the label would cover in part, `coveredYearNames`, D1y decision 6 in docs/R1_4_3.md). One VoiceOver
 /// element, a heading, that reads the year's title (`YearLabel.spoken`) — the same element wherever the label stands, stuck
 /// at the left edge too.
 private struct SpanYearLabelView: View {
