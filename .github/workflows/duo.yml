@@ -421,9 +421,11 @@ jobs:
   # duo-shots/measure.txt) and each photo taken again 30 s later when it is black, three times at most (§3.8):
   #   the first launch of the week (the app just installed, the launch arguments of a first launch, no
   #   --screenshot-pencil-phone: 「指でも書く」 follows the hinge, §4.8), then with --screenshot-pencil-phone (the Duo as the
-  #   owner uses it, Pencil first, §7.1) the month, the week and the day joined, the year in portrait, the settings, purchase
-  #   and event sheets, the four pages in landscape and the landscape overview (--screenshot-zoom 0.1) of the week and the
-  #   day (capped on the outer screen, §4.7);
+  #   owner uses it, Pencil first, §7.1) the month, the week and the day (until 1.4.2 the week and the day joined) and the
+  #   year in portrait, the settings, purchase and event sheets, the four pages in landscape and the landscape overview
+  #   (--screenshot-zoom 0.1) of the week and the day (capped on the outer screen, §4.7); 1.4.3 (docs/R1_4_3_CONTRACT.md
+  #   §12.1): the four pages all joined, in portrait and in landscape, and the year's landscape overview too (capped at 3
+  #   on the outer screen; tools/duo/shot_checks.py's CAPPED_PAGES, so a missing one fails the run);
   # on the outer screen, and on the inner screen too when the lead has set the way to open it (path 1, DUO_OPEN and
   # DUO_INNER_DISPLAY; path 3, the default until 11/23, photographs the outer screen only, §4.2). DuoLayoutUITests runs
   # on the Duo with TEGAKI_DEVICE=duo (on the outer screen, then, with the inner screen opened, once more on it with
@@ -442,9 +444,9 @@ jobs:
     # 1.4 (docs/M7D_CONTRACT.md §3.1, 0d-2): the image with Xcode 27 and the Duo's runtimes.
     runs-on: xcode-27
     # Estimated: checkout, Xcode and XcodeGen 3 min, the build for testing 5–10, the iPhone 17 3–4, the Duo's boot 2–8 and
-    # its 180 s, 14 launches of about 20 s on the outer screen (and 14 more on the inner) with up to 90 s of retakes each,
+    # its 180 s, 15 launches of about 20 s on the outer screen (and 15 more on the inner) with up to 90 s of retakes each,
     # DuoLayoutUITests 5–15 (twice with the inner screen): about 45 min, 75 when every photo is retaken. A launch whose
-    # measure-line file has no line adds about 15 s (the 10 s look and the log show; 4 min over the outer screen's 15). A
+    # measure-line file has no line adds about 15 s (the 10 s look and the log show; 4 min over the outer screen's 16). A
     # DuoLayoutUITests run its watchdog stops adds about 25 (10 of silence, 1 to end xcodebuild, the boot 2–8 and 180 s,
     # the one more run; 1.4 D1b, as span-shots-app). A job cut by its limit does not reach the upload.
     timeout-minutes: 120
@@ -475,7 +477,7 @@ jobs:
       # Path 1 (§4.2): DUO_OPEN opens the Duo (a command line from duo-probe's findings; it may use $UDID), DUO_CLOSE
       # closes it, DUO_INNER_DISPLAY is the `simctl io screenshot --display` value of the inner screen. The inner screen
       # is photographed only when DUO_OPEN and DUO_INNER_DISPLAY are both set; empty: path 3. Setting DUO_OPEN doubles
-      # the photos (28 launches): the lead raises the photos step's limit (55) to 90 and the job's (120) to 150 with it.
+      # the photos (30 launches): the lead raises the photos step's limit (55) to 90 and the job's (120) to 150 with it.
       DUO_OPEN: ""
       DUO_CLOSE: ""
       DUO_INNER_DISPLAY: ""
@@ -898,9 +900,12 @@ jobs:
             # 「指でも書く」 follows the hinge. It also compiles PencilKit's shaders (build.yml's FIX3), hence the longer wait.
             WAIT=60 shot "$DUO" "$SCREEN" portrait week first "$DISP" --screenshot-page week --screenshot-span on -allowFingerDrawingChosen NO -allowFingerDrawingAuto ""
             # The portrait photos first (pages, then the sheets on the month page), the landscape ones after them.
+            # 1.4.3 (docs/R1_4_3_CONTRACT.md §12.1, §7.2): every kind on the joined path, the same kinds as SpanKinds.joined
+            # (Span/SpanKinds.swift; until 1.4.2 the week and the day). The fallback of 0g-3 (the month only) takes |year out
+            # of both cases and the year out of the overviews below. The sheets stay on the one-page month.
             for KIND in month week day year; do
               SPAN=""
-              case "$KIND" in week|day) SPAN="--screenshot-span on" ;; esac
+              case "$KIND" in week|day|month|year) SPAN="--screenshot-span on" ;; esac
               # $SPAN split on purpose (two words or none).
               shot "$DUO" "$SCREEN" portrait "$KIND" pencil "$DISP" --screenshot-page "$KIND" $SPAN --screenshot-pencil-phone
             done
@@ -909,12 +914,14 @@ jobs:
             done
             for KIND in month week day year; do
               SPAN=""
-              case "$KIND" in week|day) SPAN="--screenshot-span on" ;; esac
+              case "$KIND" in week|day|month|year) SPAN="--screenshot-span on" ;; esac
               shot "$DUO" "$SCREEN" landscape "$KIND" pencil "$DISP" --screenshot-page "$KIND" $SPAN --screenshot-pencil-phone --screenshot-landscape
             done
             # The overview: --screenshot-zoom 0.1 is the whole page as a pinch to the minimum shows it (capped on the outer
-            # screen: the week 3 pages, the day 5, today from an hour before; not on the inner, §4.7).
-            for KIND in week day; do
+            # screen: the week 3 pages, the day 5, today from an hour before; not on the inner, §4.7). 1.4.3 (§12.1, §5.4):
+            # the year too, capped at 3 pages on the outer screen. Not the month: it has no cap (SpanPlan.overviewCapPages;
+            # its line reads maxPages=nil capped=false), and shot_checks.py expects every outer overview capped=true.
+            for KIND in week day year; do
               shot "$DUO" "$SCREEN" landscape "$KIND" overview "$DISP" --screenshot-page "$KIND" --screenshot-span on --screenshot-zoom 0.1 --screenshot-pencil-phone --screenshot-landscape
             done
             xcrun simctl terminate "$DUO" "$BUNDLE" 2>/dev/null

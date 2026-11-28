@@ -14,13 +14,14 @@ is checked here:
               their landscapes; `--size-rule warn` makes a wrong size a warning ("ほかの寸法なら警告して使わない")
   measure     each photo's launch wrote at least one well-formed `duo measure:` line (§2.1, --screenshot-measure), and
               there are photos of every kind (week, day, month, year) in portrait and landscape on every Duo screen
-              photographed (outer; inner with --inner), the three sheets, the two overviews, the first launch on each Duo
-              screen and the iPhone 17's one first launch
+              photographed (outer; inner with --inner), the three sheets, the landscape overviews of the week, the day
+              and (1.4.3) the year, the first launch on each Duo screen and the iPhone 17's one first launch
   values      what §4.2, §4.7, §4.8 and §7.3 expect of the lines: a landscape photo has a line with a landscape window;
               the outer screen is not wide and the inner is (§4.2, §4.7), the Duo's plan is never an iPad's (§4.6), the
               outer portrait header has two rows and the inner one (§4.8 4); with --screenshot-pencil-phone 「指でも書く」 is
-              off (§7.3); the outer landscape overview of the week and the day is capped at 3 and 5 pages (capped=true),
-              the inner's is not (§4.7); the iPhone 17's first launch has 「指でも書く」 on and hinge=nil (§7.3); a Duo's
+              off (§7.3); the outer landscape overview of the week, the day and the year is capped at 3, 5 and 3 pages
+              (capped=true; the year's, 1.4.3: docs/R1_4_3_CONTRACT.md §5.4, §12.1), the inner's is not (§4.7); the
+              iPhone 17's first launch has 「指でも書く」 on and hinge=nil (§7.3); a Duo's
               first launch has it off exactly when PencilPhone.usesHinge is true and its screen's hinge is not nil (§4.8,
               given as --uses-hinge true|false once §4.2's measurement decided it; `unknown` only records)
   rule        with --uses-hinge true|false, §4.2's rule still holds for the lines: usesHinge is true exactly when a Duo
@@ -66,7 +67,9 @@ SIZES = {
     "outer": {"portrait": [(1398, 2034)], "landscape": [(2034, 1398)]},
     "inner": {"portrait": [(2007, 2853), (1878, 2670)], "landscape": [(2853, 2007), (2670, 1878)]},
 }
-CAPPED_PAGES = {"week": "3", "day": "5"}   # §4.7 (P-B6 イ): the iPhone's landscape overview cap
+# §4.7 (P-B6 イ): the iPhone's landscape overview cap. 1.4.3 (docs/R1_4_3_CONTRACT.md §5.4, §12.1): the year's too, 3 pages.
+# Not the month: it has no cap (SpanPlan.overviewCapPages gives nil), so duo.yml takes no overview of it.
+CAPPED_PAGES = {"week": "3", "day": "5", "year": "3"}
 
 NUM = r"-?[0-9]+(?:\.[0-9]+)?"
 FIELDS = {
@@ -451,7 +454,7 @@ def check_folder(folder, inner=False, uses_hinge="unknown", size_rule="fail", us
             if screen == "outer":
                 expect("cap", "on", "§4.7: the outer screen's landscape overview is capped")
                 if kind in CAPPED_PAGES:
-                    expect("maxPages", CAPPED_PAGES[kind], "§4.7, §7.3: the week 3 pages, the day 5")
+                    expect("maxPages", CAPPED_PAGES[kind], "§4.7, §7.3: the week 3 pages, the day 5, the year 3 (1.4.3 §5.4)")
                 expect("capped", "true", "§4.7, §7.3: the capped overview (today opens an hour before now)")
             elif screen == "inner":
                 expect("cap", "off", "§4.7: the wide window's plan has no cap")
@@ -634,6 +637,7 @@ def good_set(folder, images):
         add("outer", "landscape", kind, "pencil", "outer-landscape")
     add("outer", "landscape", "week", "overview", "outer-landscape", maxPages="3", capped="true")
     add("outer", "landscape", "day", "overview", "outer-landscape", maxPages="5", capped="true")
+    add("outer", "landscape", "year", "overview", "outer-landscape", maxPages="3", capped="true")
     add("iphone", "portrait", "week", "first", "iphone", finger="true")
     return rows, lines
 
@@ -807,6 +811,9 @@ def self_test():
         run("the outer overview not capped", line_of("outer-landscape-week-overview.png", maxPages="nil", capped="false"),
             ["maxPages=nil", "capped=false"])
         run("the outer day overview capped at 3", line_of("outer-landscape-day-overview.png", maxPages="3"), ["maxPages=3"])
+        run("the outer year overview capped at 5", line_of("outer-landscape-year-overview.png", maxPages="5"), ["maxPages=5"])
+        run("the outer year overview not capped", line_of("outer-landscape-year-overview.png", maxPages="nil", capped="false"),
+            ["maxPages=nil", "capped=false"])
         run("a landscape photo whose lines are all portrait",
             line_of("outer-landscape-month-pencil.png", window="466.00x678.00"), ["did not turn"])
         run("usesHinge true, the outer hinge closed, 「指でも書く」 still on",
@@ -839,6 +846,7 @@ def self_test():
             ["hinge=closed", "§4.2's rule"], uses_hinge="true")
         run("no landscape month", drop_row("outer-landscape-month-pencil.png"), ["missing: a photo of the month landscape"])
         run("no week overview", drop_row("outer-landscape-week-overview.png"), ["overview of the week"])
+        run("no year overview", drop_row("outer-landscape-year-overview.png"), ["overview of the year"])
         run("no settings sheet", drop_row("outer-portrait-month-sheet-settings.png"), ["sheet-settings"])
         run("no iPhone 17", drop_row("iphone-portrait-week-first.png"), ["iPhone 17's first launch"])
         run("--inner without inner photos", None, ["on the inner screen", "inner screen's"], inner=True)
