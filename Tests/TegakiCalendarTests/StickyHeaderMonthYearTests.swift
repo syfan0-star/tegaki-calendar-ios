@@ -92,10 +92,10 @@ final class StickyHeaderMonthYearTests: XCTestCase {
         }
     }
 
-    /// A SwiftUI view laid out at `width` (its own height) and drawn at 1 px per point (PaperSpanTests' `render`).
-    private func render<V: View>(_ view: V, width: CGFloat) throws -> Bitmap {
+    /// A SwiftUI view laid out at `width` (its own height) and drawn at `scale` px per point (1: PaperSpanTests' `render`).
+    private func render<V: View>(_ view: V, width: CGFloat, scale: CGFloat = 1) throws -> Bitmap {
         let renderer = ImageRenderer(content: view.frame(width: width))
-        renderer.scale = 1
+        renderer.scale = scale
         let cg = try XCTUnwrap(renderer.cgImage, "ImageRenderer gave no picture")
         var bytes = [UInt8](repeating: 0, count: cg.width * cg.height * 4)
         bytes.withUnsafeMutableBytes { buffer in
@@ -705,6 +705,16 @@ final class StickyHeaderMonthYearTests: XCTestCase {
         box.left < x + width && box.right > x
     }
 
+    /// Does the label of window page `slot` at `x`, `width` wide, cover `box` (decision 6)? Its backing; and when the label is
+    /// not at its own place (its page's left edge plus the inset; stuck at the screen's left edge or pushed out, it stands right
+    /// of that place, which has gone out to the left), also the strip from the screen's left edge to it, where the end of a text
+    /// cut by the edge would show beside it.
+    private func covers(_ box: Box, slot: Int, x: CGFloat, width: CGFloat, span: PaperSpan, viewport: PaperViewport) -> Bool {
+        let own = viewport.x(ofPaper: span.origin(ofSlot: slot)) + StickyHeaderView.monthLabelInset
+        let left = x > own + 1e-9 ? min(x, 0) : x
+        return under(box, left, x + width - left)
+    }
+
     /// The box (pt from the row's left edge) of month `month`'s name on window page `slot` of the joined years in `viewport`,
     /// measured here from the paper's numbers: the column at slot × 1,400 + 56 + (month − 1) × 112 lu, 112 lu wide; the name the
     /// cell draws (`yearRow`'s F-8: the page's `monthNames` when the titles keep their size one by one, ja, else the fitted
@@ -843,8 +853,9 @@ final class StickyHeaderMonthYearTests: XCTestCase {
     /// Decision 6 across a page boundary: the window scrolled in 200 steps from 300 pt before to 100 pt after the boundary
     /// 2025 | 2026 (the 11-inch iPad's year overview) and October | November (the 11-inch iPad's month opening in landscape),
     /// in ja, en and de: the label of the page going out sticks at the left edge, then is pushed out. At every step every text
-    /// that is drawn is clear of every label (no partial cover anywhere) and every hidden text lies under one — the boxes
-    /// measured here from the paper's numbers. Some texts are hidden on the way. The rule itself first: a text that only
+    /// that is drawn is clear of every label (no partial cover anywhere) and every hidden text lies under one, or in the strip
+    /// between the screen's left edge and a label stuck or pushed out (`covers`) — the boxes measured here from the paper's
+    /// numbers. Some texts are hidden on the way. The rule itself first: a text that only
     /// touches a backing, on either side, is clear of it; the least overlap, a text inside one and a text over one are covered.
     func testEveryDrawnTextIsClearOfEveryLabelAcrossABoundary() throws {
         let backing: [(x: CGFloat, width: CGFloat)] = [(x: 2, width: 23)]
@@ -873,7 +884,7 @@ final class StickyHeaderMonthYearTests: XCTestCase {
                 for slot in 0..<3 {
                     for month in 1...12 {
                         let box = try yearNameBox(joinedYears, slot: slot, month: month, viewport: viewport, language: language)
-                        let covered = labels.contains { under(box, $0.x, $0.width) }
+                        let covered = labels.contains { covers(box, slot: $0.slot, x: $0.x, width: $0.width, span: joinedYears, viewport: viewport) }
                         let key = StickyHeaderView.SpanHeadingText(slot: slot, item: month)
                         XCTAssertEqual(hidden.contains(key), covered, "\(language.rawValue) offset \(viewport.offsetX): \(slot)/\(month) at \(box)")
                     }
@@ -892,7 +903,7 @@ final class StickyHeaderMonthYearTests: XCTestCase {
                 for slot in 0..<3 {
                     for (index, column) in try weekdayColumns(joinedMonths, slot: slot, language: language).enumerated() {
                         let box = weekdayBox(slot: slot, index: index, name: column.name, viewport: viewport)
-                        let covered = labels.contains { under(box, $0.x, $0.width) }
+                        let covered = labels.contains { covers(box, slot: $0.slot, x: $0.x, width: $0.width, span: joinedMonths, viewport: viewport) }
                         let key = StickyHeaderView.SpanHeadingText(slot: slot, item: column.weekday)
                         XCTAssertEqual(hidden.contains(key), covered, "\(language.rawValue) offset \(viewport.offsetX): \(slot)/\(column.name) at \(box)")
                     }
@@ -1004,5 +1015,84 @@ final class StickyHeaderMonthYearTests: XCTestCase {
             XCTAssertFalse(cell.contains("accessibilityHidden"))
             XCTAssertFalse(cell.contains(".opacity("))
         }
+    }
+
+    /// Decision 6, the strip left of a stuck label: a label stuck at the screen's left edge stands `monthLabelInset` (2 pt) in,
+    /// and a text cut by the edge that ends in that strip, clear of the label itself, would show its last glyphs beside the label
+    /// as 「2’25」 did. The label covers the strip too, so such a text is hidden whole. For each name of the page going out, the
+    /// window is scrolled so its box ends 1.9 pt from the edge (0.1 pt short of the label): the year's month names on the 11-inch
+    /// iPad and the iPad mini (portrait overview; December is under its label, pushed out by then) and the weekdays on the
+    /// 11-inch iPad's landscape month, in ja, en and de; and the review's case (en, 11-inch, offset 125.5 pt: 「Feb」 ends about
+    /// 1.4 pt in). On screen (the weekdays in the row's language, at 3 px per point, where the strip is 6 px): nothing is left in
+    /// the strip, where the one page October at the same offsets draws the ends of some of the names.
+    func testATextThatEndsLeftOfAStuckLabelIsHiddenToo() throws {
+        let inset = StickyHeaderView.monthLabelInset
+        let end: CGFloat = 1.9
+        let joinedYears = try years()
+        let joinedMonths = try window()
+        for language in [UILanguage.ja, .en, .de] {
+            for (device, width, zoom) in [("ipad11", iPad11PortraitYear.width, iPad11PortraitYear.zoom),
+                                          ("ipadmini", iPadMiniPortraitYear.width, iPadMiniPortraitYear.zoom)] {
+                var strips = 0
+                for month in 1...12 {
+                    let atRest = try yearNameBox(joinedYears, slot: 0, month: month, viewport: PaperViewport(offsetX: 0, zoom: zoom, width: width),
+                                                 language: language)
+                    let viewport = PaperViewport(offsetX: atRest.right - end, zoom: zoom, width: width)
+                    let box = try yearNameBox(joinedYears, slot: 0, month: month, viewport: viewport, language: language)
+                    XCTAssertEqual(box.right, end, accuracy: 1e-9)
+                    let labels = StickyHeaderView.yearLabels(joinedYears, viewport: viewport, language: language)
+                    let first = try XCTUnwrap(labels.first, "\(language.rawValue) \(device) month \(month)")
+                    XCTAssertEqual(first.slot, 0, "\(language.rawValue) \(device) month \(month): 2025's label")
+                    if first.x >= end {
+                        XCTAssertEqual(first.x, inset, accuracy: 1e-9, "\(language.rawValue) \(device) month \(month): stuck at the left edge")
+                        XCTAssertFalse(labels.contains { under(box, $0.x, $0.width) }, "\(language.rawValue) \(device) month \(month): clear of every backing")
+                        strips += 1
+                    }
+                    XCTAssertEqual(StickyHeaderView.coveredYearNames(joinedYears, viewport: viewport, labels: labels, language: language),
+                                   [StickyHeaderView.SpanHeadingText(slot: 0, item: month)], "\(language.rawValue) \(device): month \(month) alone")
+                }
+                XCTAssertEqual(strips, 11, "\(language.rawValue) \(device): every month but December ends in the strip, clear of the label")
+            }
+
+            let weekday = weekdayPoints(language)
+            let columns = try weekdayColumns(joinedMonths, slot: 0, language: language)
+            for (index, column) in columns.enumerated() {
+                let atRest = weekdayBox(slot: 0, index: index, name: column.name, viewport: PaperViewport(offsetX: 0, zoom: iPad11Landscape, width: 1_210))
+                let viewport = PaperViewport(offsetX: atRest.right - end, zoom: iPad11Landscape, width: 1_210)
+                let box = weekdayBox(slot: 0, index: index, name: column.name, viewport: viewport)
+                let labels = StickyHeaderView.monthLabels(joinedMonths, viewport: viewport, language: language, weekdayPoints: weekday)
+                let first = try XCTUnwrap(labels.first, "\(language.rawValue) \(column.name)")
+                XCTAssertEqual(first.slot, 0)
+                XCTAssertEqual(first.x, inset, accuracy: 1e-9, "\(language.rawValue) \(column.name): October's label stuck at the left edge")
+                XCTAssertFalse(labels.contains { under(box, $0.x, $0.width) }, "\(language.rawValue) \(column.name): clear of every backing")
+                XCTAssertEqual(StickyHeaderView.coveredWeekdays(joinedMonths, viewport: viewport, labels: labels, language: language),
+                               [StickyHeaderView.SpanHeadingText(slot: 0, item: column.weekday)], "\(language.rawValue): \(column.name) alone")
+            }
+        }
+
+        // The review's case: en, the 11-inch iPad's year overview scrolled 125.5 pt: 「’25」 stuck, 「Feb」 2025 ends in the strip.
+        let viewport = PaperViewport(offsetX: 125.5, zoom: iPad11PortraitYear.zoom, width: iPad11PortraitYear.width)
+        let labels = StickyHeaderView.yearLabels(joinedYears, viewport: viewport, language: .en)
+        let february = try yearNameBox(joinedYears, slot: 0, month: 2, viewport: viewport, language: .en)
+        XCTAssertEqual(labels.first?.x ?? -1, inset, accuracy: 1e-9)
+        XCTAssertTrue(february.left < 0 && february.right > 0 && february.right < inset, "Feb ends in the strip: \(february)")
+        XCTAssertEqual(StickyHeaderView.coveredYearNames(joinedYears, viewport: viewport, labels: labels, language: .en),
+                       [StickyHeaderView.SpanHeadingText(slot: 0, item: 2)])
+
+        // On screen, the weekdays in the row's language (the tests' ja), at 3 px per point.
+        let strip = 0..<Int(3 * inset)
+        var aloneInk = 0
+        let weekday = weekdayPoints(L.language)
+        for (index, column) in try weekdayColumns(joinedMonths, slot: 0, language: L.language).enumerated() {
+            let atRest = weekdayBox(slot: 0, index: index, name: column.name, viewport: PaperViewport(offsetX: 0, zoom: iPad11Landscape, width: 1_210))
+            let viewport = PaperViewport(offsetX: atRest.right - end, zoom: iPad11Landscape, width: 1_210)
+            let row = try render(heading(joinedMonths.pages[1], viewport, span: joinedMonths, language: L.language), width: 1_210, scale: 3)
+            let alone = try render(heading(joinedMonths.pages[0], viewport), width: 1_210, scale: 3)
+            XCTAssertEqual(row.darkPixels(x: strip), 0, "\(column.name): nothing of it is left left of the label")
+            let label = try XCTUnwrap(StickyHeaderView.monthLabels(joinedMonths, viewport: viewport, language: L.language, weekdayPoints: weekday).first)
+            XCTAssertGreaterThan(row.darkPixels(x: Int(3 * label.x)..<Int(3 * (label.x + label.width))), 0, "\(column.name): the stuck label")
+            aloneInk += alone.darkPixels(x: strip)
+        }
+        XCTAssertGreaterThan(aloneInk, 0, "the one page October draws the ends of names in the strip at those offsets")
     }
 }
