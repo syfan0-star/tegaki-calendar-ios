@@ -23,6 +23,11 @@ import XCTest
 // it out (`yearLabelX`, the month's rule on 1,400 lu pages); each label is one heading element read once. The year's zooms
 // (§5.3, §5.4): the 13-inch iPad in portrait opens at 0.6183, the 11-inch at 0.5134, the iPhone 17 in portrait at 0.2871
 // (402 / 1,400), the capped iPhone in landscape at 0.1786 (iPhone 17) and 0.1983 (18 Pro Max).
+//
+// D1y, the lead's decision 6: a heading text of a joined row — a year's month name, a month's weekday — that a label (stuck at
+// the left edge or pushed out) would cover in part is not drawn at all (`coveredYearNames`, `coveredWeekdays`), so no half
+// glyph is left beside the label (the full run's 「’25月」 and 「2’25」); a label at its own place covers nothing, the one page's
+// rows never change, and a hidden text keeps its cell, its button and its spoken words.
 
 @MainActor
 final class StickyHeaderMonthYearTests: XCTestCase {
@@ -684,5 +689,308 @@ final class StickyHeaderMonthYearTests: XCTestCase {
         let monthView = try XCTUnwrap(flat.components(separatedBy: "private struct SpanMonthLabelView: View {").dropFirst().first?
             .components(separatedBy: "extension YearMonth").first)
         XCTAssertFalse(monthView.contains("SpanYearLabelView"), "the year's view is outside the month's")
+    }
+
+    // MARK: - A heading text a label would cover in part is hidden whole (D1y, the lead's decision 6)
+
+    /// The year's overview in portrait in the full run's photos (span-shots-my): the 11-inch iPad, 820 pt at 0.51290, and the
+    /// iPad mini, 744 pt at 0.48763.
+    private let iPad11PortraitYear: (width: CGFloat, zoom: CGFloat) = (820, 0.51290)
+    private let iPadMiniPortraitYear: (width: CGFloat, zoom: CGFloat) = (744, 0.48763)
+
+    private typealias Box = (left: CGFloat, right: CGFloat)
+
+    /// Does `box` lie under the backing of `x`…`x + width` in part or whole (open intervals overlap)?
+    private func under(_ box: Box, _ x: CGFloat, _ width: CGFloat) -> Bool {
+        box.left < x + width && box.right > x
+    }
+
+    /// The box (pt from the row's left edge) of month `month`'s name on window page `slot` of the joined years in `viewport`,
+    /// measured here from the paper's numbers: the column at slot × 1,400 + 56 + (month − 1) × 112 lu, 112 lu wide; the name the
+    /// cell draws (`yearRow`'s F-8: the page's `monthNames` when the titles keep their size one by one, ja, else the fitted
+    /// titles) at 13 pt semibold times the common scale, rounded up to the point; centred, never wider than the column.
+    private func yearNameBox(_ span: PaperSpan, slot: Int, month: Int, viewport: PaperViewport, language: UILanguage) throws -> Box {
+        let content = try XCTUnwrap({ () -> YearPaperContent? in
+            if case .year(let content) = span.pages[slot] { return content }
+            return nil
+        }(), "slot \(slot) is a year")
+        let column = PaperSpec.yearColumnWidth * viewport.zoom
+        let fitted = PaperWords.yearColumnTitles(columnWidth: column, fontSize: StickyHeaderView.yearMonthFontSize, language)
+        let name = fitted.scale == nil ? content.monthNames[month - 1] : fitted.titles[month - 1]
+        let font = UIFont.systemFont(ofSize: StickyHeaderView.yearMonthFontSize * (fitted.scale ?? 1), weight: .semibold)
+        let width = min(PaperText.width(of: name, font: font), column)
+        let centre = (CGFloat(slot) * PaperSpec.yearWidth + PaperSpec.yearGutter + (CGFloat(month) - 0.5) * PaperSpec.yearColumnWidth) * viewport.zoom
+            - viewport.offsetX
+        return (centre - width / 2, centre + width / 2)
+    }
+
+    /// The weekday names of the joined months' page `slot` in `language`, in their columns' order.
+    private func weekdayColumns(_ span: PaperSpan, slot: Int, language: UILanguage) throws -> [PaperWords.MonthHeaderColumn] {
+        let content = try XCTUnwrap({ () -> MonthPaperContent? in
+            if case .month(let content) = span.pages[slot] { return content }
+            return nil
+        }(), "slot \(slot) is a month")
+        return PaperWords.monthHeaderColumns(content.layout, language)
+    }
+
+    /// The box (pt) of the weekday name `name` in column `index` of window page `slot` of the joined months in `viewport`: the
+    /// column at slot × 1,400 + index × 200 lu, 200 lu wide; the name at `.caption` semibold rounded up to the point, centred,
+    /// never wider than the column.
+    private func weekdayBox(slot: Int, index: Int, name: String, viewport: PaperViewport) -> Box {
+        let column = PaperSpec.monthColumnWidth * viewport.zoom
+        let font = UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: .caption1).pointSize, weight: .semibold)
+        let width = min(PaperText.width(of: name, font: font), column)
+        let centre = (CGFloat(slot) * PaperSpec.monthWidth + (CGFloat(index) + 0.5) * PaperSpec.monthColumnWidth) * viewport.zoom - viewport.offsetX
+        return (centre - width / 2, centre + width / 2)
+    }
+
+    /// The full run's photo: 2026's page `edge` pt right of the screen's left edge, so 2025's label 「’25」 sticks at the left edge
+    /// over December 2025's 「12月」 and covers it in part (the row read 「’25月」 on the 11-inch iPad, 「2’25」 on the iPad mini).
+    /// December 2025's name is hidden whole and nothing else is: January 2026 and every other name stay. On screen nothing of
+    /// it is left beside the label — no dark pixel left of the label nor between the label and 2026's page, where the one page
+    /// 2025 at the same offset draws it — and the labels (’25 stuck, ’26 and ’27 at their own places) and January 2026's name
+    /// are drawn.
+    private func checkTheStuckYearLabelHidesDecember(width: CGFloat, zoom: CGFloat, edge: CGFloat, _ device: String) throws {
+        let joined = try years()
+        let inset = StickyHeaderView.monthLabelInset
+        let viewport = PaperViewport(offsetX: PaperSpec.yearWidth * zoom - edge, zoom: zoom, width: width)
+        XCTAssertEqual(viewport.x(ofPaper: joined.origin(ofSlot: 1)), edge, accuracy: 1e-9, device)
+        let labels = StickyHeaderView.yearLabels(joined, viewport: viewport, language: .ja)
+        XCTAssertEqual(labels.map(\.text), ["\u{2019}25", "\u{2019}26", "\u{2019}27"], "\(device): the short form; 2027 has come in at the right")
+        guard labels.count == 3 else { return }
+        let stuck = labels[0]
+        XCTAssertEqual(stuck.x, inset, accuracy: 1e-9, "\(device): 2025's label sticks at the left edge")
+        XCTAssertEqual(labels[1].x, edge + inset, accuracy: 1e-9, "\(device): 2026's at its own place")
+        XCTAssertEqual(labels[2].x, viewport.x(ofPaper: joined.origin(ofSlot: 2)) + inset, accuracy: 1e-9, "\(device): 2027's at its own place")
+        let december = try yearNameBox(joined, slot: 0, month: 12, viewport: viewport, language: L.language)
+        XCTAssertTrue(under(december, stuck.x, stuck.width), "\(device): December 2025's name \(december) is under the label")
+        XCTAssertTrue(december.left < stuck.x || december.right > stuck.x + stuck.width, "\(device): in part: the rest would be beside it")
+        let hidden = StickyHeaderView.coveredYearNames(joined, viewport: viewport, labels: labels, language: L.language)
+        XCTAssertEqual(hidden, [StickyHeaderView.SpanHeadingText(slot: 0, item: 12)], "\(device): December 2025 alone")
+
+        let row = try render(heading(joined.pages[1], viewport, span: joined, language: .ja), width: width)
+        let labelLeft = Int(stuck.x.rounded(.down))
+        let labelRight = Int((stuck.x + stuck.width).rounded(.up))
+        XCTAssertEqual(row.darkPixels(x: 0..<labelLeft), 0, "\(device): nothing left of the label")
+        XCTAssertEqual(row.darkPixels(x: labelRight..<Int(edge.rounded(.down))), 0, "\(device): nothing between the label and 2026")
+        XCTAssertGreaterThan(row.darkPixels(x: labelLeft..<labelRight), 0, "\(device): the stuck label")
+        XCTAssertGreaterThan(row.darkPixels(x: Int((labels[1].x).rounded(.down))..<Int((labels[1].x + labels[1].width).rounded(.up))), 0,
+                             "\(device): 2026's label")
+        let january = try yearNameBox(joined, slot: 1, month: 1, viewport: viewport, language: L.language)
+        XCTAssertGreaterThan(row.darkPixels(x: Int(january.left.rounded(.down))..<Int(january.right.rounded(.up))), 0, "\(device): January 2026")
+        let alone = try render(heading(joined.pages[0], viewport), width: width)
+        XCTAssertGreaterThan(alone.darkPixels(x: 0..<Int(edge.rounded(.down))), 0, "\(device): the one page 2025 draws December's name there")
+    }
+
+    /// Decision 6 on the 11-inch iPad's photo (ipad11-portrait-year-overview): 2026's page 52 pt in, 「’25」 stuck at the left edge
+    /// over the left part of 「12月」 (its 「月」 showed right of the label). December 2025's name is hidden whole.
+    func testTheStuckYearLabelHidesDecembersNameOnThe11InchIPad() throws {
+        try checkTheStuckYearLabelHidesDecember(width: iPad11PortraitYear.width, zoom: iPad11PortraitYear.zoom, edge: 52, "ipad11")
+    }
+
+    /// Decision 6 on the iPad mini's photo (ipadmini-portrait-year-overview): 2026's page 31.4 pt in, December 2025 mostly gone,
+    /// 「’25」 stuck over the right part of 「12月」 (a sliver of it showed left of the label). Hidden whole.
+    func testTheStuckYearLabelHidesDecembersNameOnTheIPadMini() throws {
+        try checkTheStuckYearLabelHidesDecember(width: iPadMiniPortraitYear.width, zoom: iPadMiniPortraitYear.zoom, edge: 31.4, "ipadmini")
+    }
+
+    /// Decision 6: a label at its own place covers nothing (`yearLabelForm`: inset + width ≤ gutter − gap; `monthLabelForm`:
+    /// inset + width ≤ (column − weekday) / 2 − gap), so there nothing is hidden. Every zoom from 0.2 (no form fits, for the year
+    /// nor in ja, en or de for the month) to 1 by 0.005, in ja, en and de, each page's left edge exactly at the screen's left
+    /// (a screen one page wide and one and a half, so the next page's label stands at its own place too), and the whole window
+    /// centred in a wider screen (every label at its own place).
+    func testALabelAtItsOwnPlaceHidesNothing() throws {
+        let joinedYears = try years()
+        let joinedMonths = try window()
+        let inset = StickyHeaderView.monthLabelInset
+        XCTAssertNil(StickyHeaderView.yearLabelForm(gutterPoints: PaperSpec.yearGutter * 0.2), "no year label at 0.2")
+        var yearLabelsSeen = 0
+        var monthLabelsSeen = 0
+        for language in [UILanguage.ja, .en, .de] {
+            XCTAssertNil(form(0.2, language), "\(language.rawValue): no month label at 0.2")
+            let weekday = weekdayPoints(language)
+            for step in 0...160 {
+                let zoom = 0.2 + CGFloat(step) * 0.005
+                let page = PaperSpec.yearWidth * zoom
+                var viewports = [PaperViewport(offsetX: -page / 2, zoom: zoom, width: 4 * page)]
+                for slot in 0..<3 {
+                    for width in [page.rounded(.up), (1.5 * page).rounded()] {
+                        viewports.append(PaperViewport(offsetX: CGFloat(slot) * page, zoom: zoom, width: width))
+                    }
+                }
+                for viewport in viewports {
+                    let years = StickyHeaderView.yearLabels(joinedYears, viewport: viewport, language: language)
+                    for label in years {
+                        XCTAssertEqual(label.x, viewport.x(ofPaper: joinedYears.origin(ofSlot: label.slot)) + inset, accuracy: 1e-9, "at its own place")
+                    }
+                    XCTAssertEqual(StickyHeaderView.coveredYearNames(joinedYears, viewport: viewport, labels: years, language: language), [],
+                                   "\(language.rawValue) at \(zoom), offset \(viewport.offsetX), width \(viewport.width)")
+                    yearLabelsSeen += years.count
+                    let months = StickyHeaderView.monthLabels(joinedMonths, viewport: viewport, language: language, weekdayPoints: weekday)
+                    for label in months {
+                        XCTAssertEqual(label.x, viewport.x(ofPaper: joinedMonths.origin(ofSlot: label.slot)) + inset, accuracy: 1e-9, "at its own place")
+                    }
+                    XCTAssertEqual(StickyHeaderView.coveredWeekdays(joinedMonths, viewport: viewport, labels: months, language: language), [],
+                                   "\(language.rawValue) at \(zoom), offset \(viewport.offsetX), width \(viewport.width)")
+                    monthLabelsSeen += months.count
+                }
+            }
+        }
+        XCTAssertGreaterThan(yearLabelsSeen, 1_000, "labels were measured")
+        XCTAssertGreaterThan(monthLabelsSeen, 1_000, "labels were measured")
+    }
+
+    /// Decision 6 across a page boundary: the window scrolled in 200 steps from 300 pt before to 100 pt after the boundary
+    /// 2025 | 2026 (the 11-inch iPad's year overview) and October | November (the 11-inch iPad's month opening in landscape),
+    /// in ja, en and de: the label of the page going out sticks at the left edge, then is pushed out. At every step every text
+    /// that is drawn is clear of every label (no partial cover anywhere) and every hidden text lies under one — the boxes
+    /// measured here from the paper's numbers. Some texts are hidden on the way.
+    func testEveryDrawnTextIsClearOfEveryLabelAcrossABoundary() throws {
+        let joinedYears = try years()
+        let joinedMonths = try window()
+        var hiddenYears = 0
+        var hiddenWeekdays = 0
+        for language in [UILanguage.ja, .en, .de] {
+            let zoom = iPad11PortraitYear.zoom
+            let page = PaperSpec.yearWidth * zoom
+            for step in 0..<200 {
+                let viewport = PaperViewport(offsetX: page - 300 + CGFloat(step) * 2, zoom: zoom, width: iPad11PortraitYear.width)
+                let labels = StickyHeaderView.yearLabels(joinedYears, viewport: viewport, language: language)
+                XCTAssertFalse(labels.isEmpty)
+                let hidden = StickyHeaderView.coveredYearNames(joinedYears, viewport: viewport, labels: labels, language: language)
+                for slot in 0..<3 {
+                    for month in 1...12 {
+                        let box = try yearNameBox(joinedYears, slot: slot, month: month, viewport: viewport, language: language)
+                        let covered = labels.contains { under(box, $0.x, $0.width) }
+                        let key = StickyHeaderView.SpanHeadingText(slot: slot, item: month)
+                        XCTAssertEqual(hidden.contains(key), covered, "\(language.rawValue) offset \(viewport.offsetX): \(slot)/\(month) at \(box)")
+                    }
+                }
+                hiddenYears += hidden.count
+            }
+
+            let monthZoom = iPad11Landscape
+            let monthPage = PaperSpec.monthWidth * monthZoom
+            let weekday = weekdayPoints(language)
+            for step in 0..<200 {
+                let viewport = PaperViewport(offsetX: monthPage - 300 + CGFloat(step) * 2, zoom: monthZoom, width: 1_210)
+                let labels = StickyHeaderView.monthLabels(joinedMonths, viewport: viewport, language: language, weekdayPoints: weekday)
+                XCTAssertFalse(labels.isEmpty)
+                let hidden = StickyHeaderView.coveredWeekdays(joinedMonths, viewport: viewport, labels: labels, language: language)
+                for slot in 0..<3 {
+                    for (index, column) in try weekdayColumns(joinedMonths, slot: slot, language: language).enumerated() {
+                        let box = weekdayBox(slot: slot, index: index, name: column.name, viewport: viewport)
+                        let covered = labels.contains { under(box, $0.x, $0.width) }
+                        let key = StickyHeaderView.SpanHeadingText(slot: slot, item: column.weekday)
+                        XCTAssertEqual(hidden.contains(key), covered, "\(language.rawValue) offset \(viewport.offsetX): \(slot)/\(column.name) at \(box)")
+                    }
+                }
+                hiddenWeekdays += hidden.count
+            }
+        }
+        XCTAssertGreaterThan(hiddenYears, 0, "the stuck and the pushed label hide names on the way")
+        XCTAssertGreaterThan(hiddenWeekdays, 0, "the stuck label hides weekdays on the way")
+    }
+
+    /// Decision 6 on the joined months: October's label stuck at the left edge (the 11-inch iPad's landscape opening), the window
+    /// scrolled so October's third weekday is centred on the label's right edge — under it in part. That weekday is hidden whole,
+    /// the next one (122 pt to the right) and every other stay; in ja, en and de. On screen (ja) nothing of 「水」 is left right
+    /// of the label, where the one page October at the same offset draws it, and 「木」 is drawn.
+    func testAStuckMonthLabelHidesTheWeekdayItCoversInPart() throws {
+        let joined = try window()
+        let zoom = iPad11Landscape
+        let width: CGFloat = 1_210
+        let column = PaperSpec.monthColumnWidth * zoom
+        for language in [UILanguage.ja, .en, .de] {
+            let weekday = weekdayPoints(language)
+            let atRest = StickyHeaderView.monthLabels(joined, viewport: PaperViewport(offsetX: 0, zoom: zoom, width: width), language: language,
+                                                      weekdayPoints: weekday)
+            let october = try XCTUnwrap(atRest.first, language.rawValue)
+            let edge = StickyHeaderView.monthLabelInset + october.width
+            let viewport = PaperViewport(offsetX: 2.5 * PaperSpec.monthColumnWidth * zoom - edge, zoom: zoom, width: width)
+            let labels = StickyHeaderView.monthLabels(joined, viewport: viewport, language: language, weekdayPoints: weekday)
+            let stuck = try XCTUnwrap(labels.first)
+            XCTAssertEqual(stuck.slot, 0)
+            XCTAssertEqual(stuck.x, StickyHeaderView.monthLabelInset, accuracy: 1e-9, "\(language.rawValue): October's label sticks")
+            let columns = try weekdayColumns(joined, slot: 0, language: language)
+            let third = weekdayBox(slot: 0, index: 2, name: columns[2].name, viewport: viewport)
+            XCTAssertEqual((third.left + third.right) / 2, edge, accuracy: 1e-9)
+            XCTAssertTrue(third.left < stuck.x + stuck.width && third.right > stuck.x + stuck.width, "\(language.rawValue): in part")
+            let fourth = weekdayBox(slot: 0, index: 3, name: columns[3].name, viewport: viewport)
+            XCTAssertFalse(labels.contains { under(fourth, $0.x, $0.width) }, "\(language.rawValue): the next weekday is clear")
+            let hidden = StickyHeaderView.coveredWeekdays(joined, viewport: viewport, labels: labels, language: language)
+            XCTAssertEqual(hidden, [StickyHeaderView.SpanHeadingText(slot: 0, item: columns[2].weekday)], "\(language.rawValue): the third alone")
+        }
+
+        // On screen, in the row's language (the tests' ja).
+        let atRest = StickyHeaderView.monthLabels(joined, viewport: PaperViewport(offsetX: 0, zoom: zoom, width: width), language: L.language,
+                                                  weekdayPoints: weekdayPoints(L.language))
+        let edge = StickyHeaderView.monthLabelInset + (atRest.first?.width ?? 0)
+        let viewport = PaperViewport(offsetX: 2.5 * PaperSpec.monthColumnWidth * zoom - edge, zoom: zoom, width: width)
+        let row = try render(heading(joined.pages[1], viewport, span: joined, language: L.language), width: width)
+        let alone = try render(heading(joined.pages[0], viewport), width: width)
+        let right = Int(edge.rounded(.up))..<Int((edge + column / 2).rounded(.down))
+        XCTAssertGreaterThan(alone.darkPixels(x: right), 0, "the one page October draws its third weekday there")
+        XCTAssertEqual(row.darkPixels(x: right), 0, "nothing of it is left right of the label")
+        XCTAssertGreaterThan(row.darkPixels(x: Int(StickyHeaderView.monthLabelInset)..<Int(edge.rounded(.down))), 0, "the stuck label")
+        XCTAssertGreaterThan(row.darkPixels(x: Int((edge + column / 2).rounded(.up))..<Int((edge + 3 * column / 2).rounded(.down))), 0,
+                             "the next weekday is drawn")
+    }
+
+    /// Decision 6 changes only the joined rows: a window of one page (a year, a month), a window of the other kind and the first
+    /// frame (no viewport yet) hide nothing, whatever labels are passed; the one page's heading at the 11-inch iPad's offset of
+    /// the photo is the same picture with or without a window of one page and draws December 2025's name. A hidden name keeps its
+    /// cell: the button with its spoken words (`header.month.spoken`), the weekday's spoken full name; only its colour is clear
+    /// (`Color.clear`, never `.hidden()` or `accessibilityHidden`, which would take the element from VoiceOver).
+    func testTheOnePagePathHidesNothingAndAHiddenTextKeepsItsCell() throws {
+        let joined = try years()
+        let zoom = iPad11PortraitYear.zoom
+        let viewport = PaperViewport(offsetX: PaperSpec.yearWidth * zoom - 52, zoom: zoom, width: iPad11PortraitYear.width)
+        let labels = StickyHeaderView.yearLabels(joined, viewport: viewport, language: .ja)
+        XCTAssertFalse(StickyHeaderView.coveredYearNames(joined, viewport: viewport, labels: labels, language: .ja).isEmpty, "the joined years hide one")
+        let oneYear = try XCTUnwrap(PaperSpan(pages: [try year(2025)], bands: [], focus: 0))
+        XCTAssertEqual(StickyHeaderView.coveredYearNames(oneYear, viewport: viewport, labels: labels, language: .ja), [], "a window of one year")
+        XCTAssertEqual(StickyHeaderView.coveredYearNames(try window(), viewport: viewport, labels: labels, language: .ja), [], "a window of months")
+        XCTAssertEqual(StickyHeaderView.coveredYearNames(joined, viewport: .zero, labels: labels, language: .ja), [], "the first frame")
+        XCTAssertEqual(StickyHeaderView.coveredYearNames(joined, viewport: viewport, labels: [], language: .ja), [], "no label")
+
+        let months = try window()
+        let monthViewport = PaperViewport(offsetX: 300, zoom: iPad11Landscape, width: 1_210)
+        let monthLabels = StickyHeaderView.monthLabels(months, viewport: monthViewport, language: .ja, weekdayPoints: weekdayPoints(.ja))
+        XCTAssertFalse(monthLabels.isEmpty)
+        let wide = [StickyHeaderView.MonthLabel(slot: 0, month: YearMonth(year: 2026, month: 10), text: "", spoken: "", width: 4_000, x: -1_000)]
+        XCTAssertEqual(StickyHeaderView.coveredWeekdays(months, viewport: monthViewport, labels: wide, language: .ja).count, 21, "a label over the whole row")
+        let oneMonth = try XCTUnwrap(PaperSpan(pages: [try month(2026, 10)], bands: [], focus: 0))
+        XCTAssertEqual(StickyHeaderView.coveredWeekdays(oneMonth, viewport: monthViewport, labels: wide, language: .ja), [], "a window of one month")
+        XCTAssertEqual(StickyHeaderView.coveredWeekdays(joined, viewport: monthViewport, labels: wide, language: .ja), [], "a window of years")
+        XCTAssertEqual(StickyHeaderView.coveredWeekdays(months, viewport: .zero, labels: wide, language: .ja), [], "the first frame")
+
+        // The one page's heading is the page's alone, December 2025's name drawn where the joined row hides it.
+        let plain = try render(heading(joined.pages[0], viewport), width: iPad11PortraitYear.width)
+        let windowed = try render(heading(joined.pages[0], viewport, span: oneYear), width: iPad11PortraitYear.width)
+        XCTAssertEqual(Bitmap.differences(plain, x0: 0, windowed, x1: 0, width: Int(iPad11PortraitYear.width)), 0)
+        let december = try yearNameBox(joined, slot: 0, month: 12, viewport: viewport, language: L.language)
+        XCTAssertGreaterThan(plain.darkPixels(x: Int(december.left.rounded(.up))..<Int(december.right.rounded(.down))), 0)
+
+        // The cells (the source of StickyHeaderView.swift, spaces joined): the colour alone goes clear; the button and the spoken
+        // words stay, and nothing takes the cell from VoiceOver.
+        let repository = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: repository.appendingPathComponent("Sources/TegakiCalendar/Views/StickyHeaderView.swift"), encoding: .utf8)
+        let flat = source.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.joined(separator: " ")
+        func count(_ text: String, in text2: String) -> Int { text2.components(separatedBy: text).count - 1 }
+        let yearCell = try XCTUnwrap(flat.components(separatedBy: "private func spanYearMonthCell(").dropFirst().first?
+            .components(separatedBy: "private static func yearContent(").first, "the year's cell")
+        XCTAssertEqual(count(".foregroundStyle(hidden ? Color.clear : (yearMonth == current ? accentColor : ink1))", in: yearCell), 1)
+        XCTAssertEqual(count("Button { onMonthTap(yearMonth) }", in: yearCell), 1)
+        XCTAssertEqual(count(".accessibilityLabel(L.format(\"header.month.spoken\", yearMonth.title(language: L.language)))", in: yearCell), 1)
+        let monthRow = try XCTUnwrap(flat.components(separatedBy: "private func spanMonthRow(").dropFirst().first?
+            .components(separatedBy: "private static func monthColumns(").first, "the month's row")
+        XCTAssertEqual(count("? Color.clear : (Self.toneColor(column.tone) ?? .primary))", in: monthRow), 1)
+        XCTAssertEqual(count(".accessibilityLabel(column.fullName)", in: monthRow), 1)
+        for cell in [yearCell, monthRow] {
+            XCTAssertFalse(cell.contains(".hidden()"))
+            XCTAssertFalse(cell.contains("accessibilityHidden"))
+            XCTAssertFalse(cell.contains(".opacity("))
+        }
     }
 }
