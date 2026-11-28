@@ -88,7 +88,8 @@ enum PDFPageRenderer {
         switch paper {
         case .month(let content):
             let memoHasInk = page.liveStrokes.contains { $0.cell.isMemo }
-            let incoming = neighborInk.isEmpty ? nil : neighborMemoBottom(neighborInk, memo: content.layout.memo, pageWidth: content.layout.size.width)
+            // MUTATION MP3: the month's rectangle no longer counts the neighbours' memo strokes (was: neighborMemoBottom)
+            let incoming: CGFloat? = nil
             guard memoHasInk || incoming != nil else { return CGRect(origin: .zero, size: ZoomPolicy.overviewSize(content.layout)) }
             guard let incoming = incoming else {
                 let tail = PaperGrowth.exportTailHeight(inkBottom: page.inkBottoms()[.memo] ?? 0)

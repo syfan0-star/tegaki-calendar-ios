@@ -342,7 +342,8 @@ final class ScreenPaths: ObservableObject {
     /// year join with the setting on too; the rest is 1.3's.
     static func joins(kind: PageKind, setting: Bool, screenshot: Bool, screenshotSpan: Bool, singlePage: Bool = false,
                       fallenBack: Set<PageKind>) -> Bool {
-        guard SpanKinds.joined.contains(kind), !fallenBack.contains(kind) else { return false }
+        // MUTATION MS1: the guard is 1.4.2's again, the week and the day alone join (was: SpanKinds.joined.contains(kind))
+        guard kind == .week || kind == .day, !fallenBack.contains(kind) else { return false }
         return screenshot ? screenshotSpan && !singlePage : setting
     }
 
@@ -516,7 +517,8 @@ final class ScreenPaths: ObservableObject {
         return SpanSession(kind: o.kind, weekStart: o.weekStart, focus: o.focus, sync: sync, deviceClass: device.deviceClass,
                            orientation: device.orientation, number: openings, context: o.context, paperArea: o.paperArea,
                            overviewCap: true, wideWindow: device.wide, overviewCapNow: overviewCapNow,
-                           eventSource: o.kind == .year ? (yearEventSource ?? eventSource) : eventSource,
+                           // MUTATION MS3: a window of years gets eventSource too, never yearEventSource
+                           eventSource: eventSource,
                            loader: { [weak self, sync, kind = o.kind, weekStart = o.weekStart] id in
                                self?.read(id, kind: kind, weekStart: weekStart) ?? sync.load(id)
                            },
@@ -1294,7 +1296,8 @@ final class ScreenPaths: ObservableObject {
         guard let slot = layout.slot(ofPage: pageId), viewport.zoom > 0, viewport.width > 0 else { return nil }
         let page = layout.pages[slot]
         let origin = layout.origin(ofSlot: slot)
-        if page is MonthPageLayout || page is YearPageLayout, let cell = PageNavigation.todayRect(page, now: now, calendar: calendar) {
+        // MUTATION MS5: a month page's rect is 1.4.2's again, the page's width (the year keeps today's cell)
+        if page is YearPageLayout, let cell = PageNavigation.todayRect(page, now: now, calendar: calendar) {
             return cell.offsetBy(dx: origin, dy: 0)
         }
         let zoom = viewport.zoom
@@ -1471,7 +1474,8 @@ final class ScreenPaths: ObservableObject {
         stops += 1
         shotStateChanged()
         let next = carriedFocus(focus, kind: kind, weekStart: weekStart, movedTo: stop.focusDay)
-        let arrival = todayArrival(on: stop.focusDay)
+        // MUTATION MS9: the stop of 「今日」's slide never brings the request (was: todayArrival(on: stop.focusDay))
+        let arrival: (rect: CGRect, windowId: String)? = nil
         todayStopped(on: stop.focusDay)
         Self.remember(kind: kind, focus: next, screenshot: screenshot, defaults: defaults)
         focusMoved(next)
@@ -1502,6 +1506,8 @@ final class ScreenPaths: ObservableObject {
     /// 1.4.3, D1y (the month's precedent): a window of years likewise — today's year (`pageFirstDay`, its January 1, in
     /// today's year) brings today itself while the mark holds; the years on the way keep their month and day (§3.6).
     func carriedFocus(_ focus: DayKey, kind: PageKind, weekStart: WeekStart, movedTo pageFirstDay: DayKey) -> DayKey {
+        // MUTATION MS10: the carried focus never reads 「今日」's mark (UX-3 off): the focus rule's answer alone
+        return Self.focus(focus, kind: kind, weekStart: weekStart, movedTo: pageFirstDay)
         if kind == .month, let mark = heldTodayMark, mark.today.year == pageFirstDay.year, mark.today.month == pageFirstDay.month {
             return mark.today
         }
@@ -1591,7 +1597,8 @@ final class ScreenPaths: ObservableObject {
     /// year keeping the month and the day, 2/29 becoming 2/28 in a common year (the formula would count the leap day:
     /// 2028-12-31 → 2027-01-01). The week and the day keep it (the frozen ScreenPathsSpanTests' answers).
     static func focus(_ focus: DayKey, kind: PageKind, weekStart: WeekStart, movedTo pageFirstDay: DayKey) -> DayKey {
-        switch kind {
+        // MUTATION MS2: every kind takes the week's and the day's formula, 1.4.2's for the month and the year (was: switch kind)
+        switch PageKind.week {
         case .month:
             let last = DayKey.daysInMonth(year: pageFirstDay.year, month: pageFirstDay.month)
             return DayKey(year: pageFirstDay.year, month: pageFirstDay.month, day: min(focus.day, last))

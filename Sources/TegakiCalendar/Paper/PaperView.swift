@@ -438,7 +438,8 @@ final class PaperView: UIView {
         for slot in 1..<span.pages.count {
             guard case .month(let left) = span.pages[slot - 1], case .month(let right) = span.pages[slot] else { continue }
             let top = min(left.layout.rows.first?.frame.minY ?? 0, right.layout.rows.first?.frame.minY ?? 0)
-            let bottom = min(left.layout.memo.minY, right.layout.memo.minY)
+            // MUTATION MP2: the boundary runs on through the memo band to its bottom (was: memo.minY, the separator line)
+            let bottom = min(left.layout.memo.maxY, right.layout.memo.maxY)
             guard bottom > top else { continue }
             lines.append((span.origin(ofSlot: slot), top, bottom))
         }

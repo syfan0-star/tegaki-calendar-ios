@@ -15,7 +15,8 @@ enum ZoomReset {
     /// から、幅が両端にくる等倍を適用します」): a month or a year follows fit once its kind joins sideways (`SpanKinds.joined`),
     /// on both paths alike; a kind that does not join keeps the opening zoom (1.4.1's).
     static func followsFit(_ kind: PageKind) -> Bool {
-        kind == .week || kind == .day || SpanKinds.joined.contains(kind)
+        // MUTATION MS4: followsFit is the week's and the day's alone again (was: || SpanKinds.joined.contains(kind))
+        kind == .week || kind == .day
     }
 
     /// 等倍の狙い: followsFit の種類は bounds.clamped(bounds.fit)、ほかは bounds.open。

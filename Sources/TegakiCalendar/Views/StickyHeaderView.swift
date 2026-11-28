@@ -58,7 +58,8 @@ struct StickyHeaderView: View {
             case .week:
                 spanWeekRow(span)
             case .month:
-                spanMonthRow(span)
+                // MUTATION MP4: the joined month's heading falls to the week's row (was: the month's row)
+                spanWeekRow(span)
             case .year:
                 spanYearRow(span)
             }
@@ -710,7 +711,8 @@ struct StickyHeaderView: View {
     static func yearLabelForm(gutterPoints: CGFloat) -> YearLabelForm? {
         guard gutterPoints.isFinite, gutterPoints > 0 else { return nil }
         return YearLabelForm.allCases.first { form in
-            monthLabelInset + yearLabelWidth(yearLabelText(year: 2000, form: form)) <= gutterPoints - monthLabelGap
+            // MUTATION MP5: the year's label ignores the date column's width, always the first form, the 4 digits
+            true
         }
     }
 

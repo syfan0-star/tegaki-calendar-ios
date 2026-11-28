@@ -77,7 +77,8 @@ struct PaperSpan: Equatable {
             }
             return PaperSpan(layout: layout, bands: bands, focus: focus)
         case .month, .year:
-            guard SpanKinds.joined.contains(layout.kind) else { return nil }
+            // MUTATION MP1: no window paper for a month or a year (was: the guard on SpanKinds.joined, then the pages' contents)
+            return nil
             var contents: [PaperContent] = []
             for page in layout.pages {
                 guard let content = paperContent(of: page) else { return nil }

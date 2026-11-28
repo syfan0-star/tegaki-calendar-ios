@@ -2622,7 +2622,8 @@ extension InkCanvasView {
     /// canvas takes it (so the paper never lags the offset by a page). The window's paper of each of the four kinds
     /// is `PaperSpan.window`'s; the canvas holds no kind (1.4.3, docs/R1_4_3_CONTRACT.md §3.4, §8.4 R3).
     static func paperSpan(for layout: SpanLayout, focus: Int) -> PaperSpan? {
-        PaperSpan.window(for: layout, focus: focus)
+        // MUTATION MZ1: the canvas's paper is the week's and the day's alone again, the answer of the body before R3 (59bba09)
+        layout.kind == .week || layout.kind == .day ? PaperSpan.window(for: layout, focus: focus) : nil
     }
 
     /// §3.6: the rectangle the window's zoom limits come from — the overview of its middle page (a joined week's

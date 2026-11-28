@@ -676,14 +676,9 @@ final class SpanSession: ObservableObject {
             floors = SpanAlign.dayFloors(previous: floors, extraInkBottoms: bottoms.map { $0[.extra] ?? 0 }, change: change)
         case .week:
             floors = SpanAlign.weekFloors(previous: floors, extraInkBottoms: bottoms.map { $0[.extra] ?? 0 }, change: change)
-        case .month:
-            layout = SpanLayout(pages: alignedMonths(firstIndex: firstIndex, bottoms: bottoms, change: change, reading: reading),
-                                plan: plan, firstIndex: firstIndex, floors: floors, session: number)
-            return
-        case .year:
-            layout = SpanLayout(pages: alignedYears(firstIndex: firstIndex, bottoms: bottoms, change: change, reading: reading),
-                                plan: plan, firstIndex: firstIndex, floors: floors, session: number)
-            return
+        // MUTATION MS6: the month and the year are 1.4.2's break again: each page laid out alone, no floors
+        case .month, .year:
+            break
         }
         var pages: [any PageLayout] = []
         for (offset, id) in pageIds.enumerated() {
@@ -758,7 +753,8 @@ final class SpanSession: ObservableObject {
         case .fromInk:
             return wentDown ? .inkShrank : .inkGrew
         case .usual:
-            return change == .redecide ? .shift : change
+            // MUTATION MS8: a month's or a year's .redecide is read as itself again, so it lowers the floors (was: .shift)
+            return change
         case .anew:
             return change
         }
@@ -766,7 +762,8 @@ final class SpanSession: ObservableObject {
 
     /// Whether any of a month page's natural numbers is lower now than before (a row, the grid's bottom, the memo).
     private static func wentDown(_ before: SpanAlign.MonthNatural, _ now: SpanAlign.MonthNatural) -> Bool {
-        if now.gridBottom < before.gridBottom || now.memoHeight < before.memoHeight { return true }
+        // MUTATION MS7: relayoutPages's reading of a month no longer sees its memo go down (was: || now.memoHeight < before.memoHeight)
+        if now.gridBottom < before.gridBottom { return true }
         for (r, height) in now.rows.enumerated() where r < before.rows.count && height < before.rows[r] {
             return true
         }
@@ -1155,7 +1152,8 @@ final class SpanSession: ObservableObject {
         var slot = PageSlot(page: InkPage(pageId: pageId))
         slot.capNoticedPageId = slots[pageId]?.capNoticedPageId
         slots[pageId] = slot
-        historyPrune.insert(pageId)
+        // MUTATION MS12: a year page deleted from outside no longer drops its undo steps (the other kinds still do)
+        if kind != .year { historyPrune.insert(pageId) }
         countStrokes()
     }
 
