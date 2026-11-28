@@ -1174,7 +1174,7 @@ final class ScreenPaths: ObservableObject {
     /// 「今日」's mark while it holds: made for the window on the screen, less than `todayMarkGrace` since it was made or since
     /// its last stop on the way.
     private var heldTodayMark: TodayMark? {
-        // MUTATION MS14: 「今日」's mark never runs out, its 3 s grace is not read (UX-3; was: && < Self.todayMarkGrace)
+        // MUTATION MS14: 「今日」's mark never runs out (UX-3; was: , clock().timeIntervalSince(mark.since) < Self.todayMarkGrace)
         guard let mark = todayMark, mark.windowId == span?.id else {
             return nil
         }
