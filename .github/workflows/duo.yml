@@ -421,10 +421,11 @@ jobs:
   # duo-shots/measure.txt) and each photo taken again 30 s later when it is black, three times at most (§3.8):
   #   the first launch of the week (the app just installed, the launch arguments of a first launch, no
   #   --screenshot-pencil-phone: 「指でも書く」 follows the hinge, §4.8), then with --screenshot-pencil-phone (the Duo as the
-  #   owner uses it, Pencil first, §7.1) the month, the week and the day joined, the year in portrait, the settings, purchase
-  #   and event sheets, the four pages in landscape and the landscape overview (--screenshot-zoom 0.1) of the week and the
-  #   day (capped on the outer screen, §4.7); 1.4.3 (docs/R1_4_3_CONTRACT.md §12.1): the four pages all joined, in
-  #   portrait and in landscape, and the year's landscape overview too (capped at 3 on the outer screen);
+  #   owner uses it, Pencil first, §7.1) the month, the week and the day (until 1.4.2 the week and the day joined) and the
+  #   year in portrait, the settings, purchase and event sheets, the four pages in landscape and the landscape overview
+  #   (--screenshot-zoom 0.1) of the week and the day (capped on the outer screen, §4.7); 1.4.3 (docs/R1_4_3_CONTRACT.md
+  #   §12.1): the four pages all joined, in portrait and in landscape, and the year's landscape overview too (capped at 3
+  #   on the outer screen; tools/duo/shot_checks.py's CAPPED_PAGES, so a missing one fails the run);
   # on the outer screen, and on the inner screen too when the lead has set the way to open it (path 1, DUO_OPEN and
   # DUO_INNER_DISPLAY; path 3, the default until 11/23, photographs the outer screen only, §4.2). DuoLayoutUITests runs
   # on the Duo with TEGAKI_DEVICE=duo (on the outer screen, then, with the inner screen opened, once more on it with
