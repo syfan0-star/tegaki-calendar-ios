@@ -439,9 +439,9 @@ struct StickyHeaderView: View {
     /// the one page's (the paper area and the opening zoom are the one page's, §3.8).
     /// D1b (§4.4, 0g-14, §10): each table's month label lies over the row (`spanMonthLabels`, an overlay: the row keeps the
     /// weekday cells' height, the one page's).
-    /// D1y (the lead's decision 6): a weekday's name that a label would cover in part is not drawn at all (`coveredWeekdays`,
-    /// from the very labels the overlay draws); its cell, its place and what VoiceOver reads stay. The first frame (no
-    /// viewport yet) hides nothing.
+    /// D1y decision 6 (docs/R1_4_3.md, the D1y section; §4.4, §10): a weekday's name that a label would cover in part is not
+    /// drawn at all (`coveredWeekdays`, from the very labels the overlay draws); its cell, its place and what VoiceOver reads
+    /// stay. The first frame (no viewport yet) hides nothing.
     private func spanMonthRow(_ span: PaperSpan) -> some View {
         let labels = viewport.width > 0
             ? Self.monthLabels(span, viewport: viewport, language: language, weekdayPoints: Self.spanWeekdayPoints(span)) : nil
@@ -623,9 +623,9 @@ struct StickyHeaderView: View {
     /// `content.monthNames`, §3.8: the one page's words and shrinking), so the row is as tall as the one page's (the paper area
     /// and the opening zoom are the one page's, §3.8, §12.3). Each page's year label lies over its date column
     /// (`spanYearLabels`, an overlay: the row keeps the buttons' height). `yearRow` itself is not touched (§8.6).
-    /// D1y (the lead's decision 6): a month's name that a label would cover in part is not drawn at all (`coveredYearNames`,
-    /// from the very labels the overlay draws); its button, its line, its place and what VoiceOver reads stay. The first frame
-    /// (no viewport yet) hides nothing.
+    /// D1y decision 6 (docs/R1_4_3.md, the D1y section; §5.3, §10): a month's name that a label would cover in part is not
+    /// drawn at all (`coveredYearNames`, from the very labels the overlay draws); its button, its line, its place and what
+    /// VoiceOver reads stay. The first frame (no viewport yet) hides nothing.
     private func spanYearRow(_ span: PaperSpan) -> some View {
         let current = YearMonth.current(calendar: DayKey.deviceCalendar, now: now)
         // F-8 as in `yearRow`: the first frame has no viewport yet: the paper's width.
@@ -649,8 +649,8 @@ struct StickyHeaderView: View {
     }
 
     /// One month of a joined year's row: `yearRow`'s button for `month` of `content`'s year (an empty column for a page that is
-    /// not a year, which a window of years never has: `PaperSpan` holds one kind). `hidden` (decision 6): the name is drawn in
-    /// `Color.clear` — the button, its size, its line and its spoken words are the same.
+    /// not a year, which a window of years never has: `PaperSpan` holds one kind). `hidden` (D1y decision 6, §10): the name is
+    /// drawn in `Color.clear` — the button, its size, its line and its spoken words are the same.
     @ViewBuilder
     private func spanYearMonthCell(_ content: YearPaperContent?, month: Int, fitted: (titles: [String], scale: CGFloat?), current: YearMonth,
                                    hidden: Bool) -> some View {
@@ -795,7 +795,10 @@ struct StickyHeaderView: View {
         return labels
     }
 
-    // MARK: - 1.4.3: the heading texts a label would cover in part (D1y, the lead's decision 6)
+    // MARK: - 1.4.3: the heading texts a label would cover in part (D1y decision 6)
+
+    // D1y decision 6 is the one in docs/R1_4_3.md's D1y section (not the contract's third edition's 「リードの決め 6」, the
+    // unreachable month of §4.1 4); the labels are docs/R1_4_3_CONTRACT.md §4.4 (month) and §5.3 (year), their spoken words §10.
 
     // A label's backing (the row's colour) hides only what lies under the label itself. A label stuck at the screen's left edge,
     // or pushed out by the next one, passes over the heading texts of its own page, and a text it covers in part would leave the
@@ -1101,7 +1104,7 @@ extension YearMonth {
 /// 1.4.3 (docs/R1_4_3_CONTRACT.md §5.3, §10, 0g-22; D1y): one year label of the joined years' month-name row: its text at
 /// `StickyHeaderView.yearLabelFontSize` semibold with tabular digits in `PaperPalette.ink2`, `width` wide on the row's colour
 /// (the paper's, as `yearRow`'s), so a label stuck at the left edge hides what passes under it (and the row does not draw a name
-/// the label would cover in part, `coveredYearNames`, D1y decision 6). One VoiceOver
+/// the label would cover in part, `coveredYearNames`, D1y decision 6 in docs/R1_4_3.md). One VoiceOver
 /// element, a heading, that reads the year's title (`YearLabel.spoken`) — the same element wherever the label stands, stuck
 /// at the left edge too.
 private struct SpanYearLabelView: View {

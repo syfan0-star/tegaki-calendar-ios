@@ -24,7 +24,7 @@ import XCTest
 // (§5.3, §5.4): the 13-inch iPad in portrait opens at 0.6183, the 11-inch at 0.5134, the iPhone 17 in portrait at 0.2871
 // (402 / 1,400), the capped iPhone in landscape at 0.1786 (iPhone 17) and 0.1983 (18 Pro Max).
 //
-// D1y, the lead's decision 6: a heading text of a joined row — a year's month name, a month's weekday — that a label (stuck at
+// D1y decision 6 (docs/R1_4_3.md, the D1y section): a heading text of a joined row — a year's month name, a month's weekday — that a label (stuck at
 // the left edge or pushed out) would cover in part is not drawn at all (`coveredYearNames`, `coveredWeekdays`), so no half
 // glyph is left beside the label (the full run's 「’25月」 and 「2’25」); a label at its own place covers nothing, the one page's
 // rows never change, and a hidden text keeps its cell, its button and its spoken words.
@@ -691,7 +691,7 @@ final class StickyHeaderMonthYearTests: XCTestCase {
         XCTAssertFalse(monthView.contains("SpanYearLabelView"), "the year's view is outside the month's")
     }
 
-    // MARK: - A heading text a label would cover in part is hidden whole (D1y, the lead's decision 6)
+    // MARK: - A heading text a label would cover in part is hidden whole (D1y decision 6, docs/R1_4_3.md)
 
     /// The year's overview in portrait in the full run's photos (span-shots-my): the 11-inch iPad, 820 pt at 0.51290, and the
     /// iPad mini, 744 pt at 0.48763.
@@ -844,8 +844,20 @@ final class StickyHeaderMonthYearTests: XCTestCase {
     /// 2025 | 2026 (the 11-inch iPad's year overview) and October | November (the 11-inch iPad's month opening in landscape),
     /// in ja, en and de: the label of the page going out sticks at the left edge, then is pushed out. At every step every text
     /// that is drawn is clear of every label (no partial cover anywhere) and every hidden text lies under one — the boxes
-    /// measured here from the paper's numbers. Some texts are hidden on the way.
+    /// measured here from the paper's numbers. Some texts are hidden on the way. The rule itself first: a text that only
+    /// touches a backing, on either side, is clear of it; the least overlap, a text inside one and a text over one are covered.
     func testEveryDrawnTextIsClearOfEveryLabelAcrossABoundary() throws {
+        let backing: [(x: CGFloat, width: CGFloat)] = [(x: 2, width: 23)]
+        XCTAssertFalse(StickyHeaderView.labelsCover(left: -10, right: 2, backings: backing), "touching the label's left edge")
+        XCTAssertFalse(StickyHeaderView.labelsCover(left: 25, right: 40, backings: backing), "touching the label's right edge")
+        XCTAssertTrue(StickyHeaderView.labelsCover(left: -10, right: 2.01, backings: backing), "0.01 pt under its left edge")
+        XCTAssertTrue(StickyHeaderView.labelsCover(left: 24.99, right: 40, backings: backing), "0.01 pt under its right edge")
+        XCTAssertTrue(StickyHeaderView.labelsCover(left: 5, right: 20, backings: backing), "inside the label")
+        XCTAssertTrue(StickyHeaderView.labelsCover(left: -10, right: 40, backings: backing), "over the whole label")
+        XCTAssertFalse(StickyHeaderView.labelsCover(left: 30, right: 50, backings: backing + [(x: -40, width: 30)]), "clear of both")
+        XCTAssertTrue(StickyHeaderView.labelsCover(left: -20, right: -5, backings: backing + [(x: -40, width: 30)]), "under the second")
+        XCTAssertFalse(StickyHeaderView.labelsCover(left: 5, right: 20, backings: []), "no label")
+
         let joinedYears = try years()
         let joinedMonths = try window()
         var hiddenYears = 0
