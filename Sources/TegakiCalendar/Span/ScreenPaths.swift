@@ -1168,13 +1168,14 @@ final class ScreenPaths: ObservableObject {
     /// account's answer) and at the next 「今日」 (`today`, whatever it answers; review F1: a slide's mark comes back when that
     /// 「今日」 answers today's page's request before the slide's stop there).
     private func forgetToday() {
-        todayMark = nil
+        // MUTATION MS13: 「今日」's mark is never let go (UX-3), only its 3 s grace ends it (was: todayMark = nil)
     }
 
     /// 「今日」's mark while it holds: made for the window on the screen, less than `todayMarkGrace` since it was made or since
     /// its last stop on the way.
     private var heldTodayMark: TodayMark? {
-        guard let mark = todayMark, mark.windowId == span?.id, clock().timeIntervalSince(mark.since) < Self.todayMarkGrace else {
+        // MUTATION MS14: 「今日」's mark never runs out, its 3 s grace is not read (UX-3; was: && < Self.todayMarkGrace)
+        guard let mark = todayMark, mark.windowId == span?.id else {
             return nil
         }
         return mark
@@ -1585,7 +1586,7 @@ final class ScreenPaths: ObservableObject {
             forgetToday()
             return
         }
-        mark.since = clock()
+        // MUTATION MS15: a stop on the way no longer holds the mark another 3 s (UX-3; was: mark.since = clock())
         todayMark = mark
     }
 

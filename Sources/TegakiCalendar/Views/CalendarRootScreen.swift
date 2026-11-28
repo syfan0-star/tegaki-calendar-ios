@@ -3380,10 +3380,7 @@ extension CalendarRootScreen {
             show(kind: kind, focus: result.focus)
             return
         }
-        if let rect = result.reveal {
-            revealRect = rect
-            revealTrigger += 1
-        }
+        // MUTATION MS16: the screen no longer hands the canvas the landing's request of 「今日」 (those four lines taken out)
         guard let visit = result.visitEnded else { return }
         // 1.2.1 (docs/R1_2_1.md §2.4) on the joined path: the page left was written on, so the rating prompt may follow a
         // pause on the new page; the new page is a new visit.

@@ -1,16 +1,21 @@
-# 1.4.3 D1c: the app's mutations of r143-q-m1 (docs/R1_4_3_CONTRACT.md section 11.5; never merged). All 18 live on this one
-# branch, made from r143 67a7f0e (the D1y merge): section 11.5's MS1-MS8, MP1-MP4 and MZ1, and the five the records add,
+# 1.4.3 D1c: the app's mutations of r143-q-m1 (docs/R1_4_3_CONTRACT.md section 11.5; never merged). All 22 live on this one
+# branch, made from r143 67a7f0e (the D1y merge): section 11.5's MS1-MS8, MP1-MP4 and MZ1, and the nine the records add,
 # MS9 (「今日」's landing, R1_4_3.md D1y decision 3), MS10 (UX-3, D1b), MS11 (the screen's all-day door of the year, D1y
-# 2956b83), MS12 (a year deleted from outside and ↶, D1y e8ee0f3) and MP5 (the year's label, section 5.3).
-# The reading rule (section 11.5): the failing unit tests must be exactly the union of the rows below (90 tests, one row each);
+# 2956b83), MS12 (a year deleted from outside and ↶, D1y e8ee0f3), MP5 (the year's label, section 5.3), and, in the second
+# commit (review S2 of D1c: R1_4_3.md:377 and :480 say to add them), UX-3's other three of D1b, MS13 (the mark never let
+# go), MS14 (its 3 s never run out) and MS15 (a stop on the way does not hold it), and MS16 (the screen's four lines that
+# hand 「今日」's landing request to the canvas, D1y decision 3).
+# The reading rule (section 11.5): the failing unit tests must be exactly the union of the rows below (91 tests, one row each);
 # a failure outside it, or a row that passes, is written with its reason (R1_4_2_CONTRACT section 6.4's form). On r143-q-m1
 # build.yml runs every unit test class and compat-v1.0 (MUTATIONS); the UI tests do not run, so every mutation is one a unit
-# test catches. Columns: the test; the mutations that fail it, each alone; where it fails with all 18 together (this branch);
+# test catches. Columns: the test; the mutations that fail it, each alone; where it fails with all 22 together (this branch);
 # the contract row it proves (section 11.5's table names its class for that mutation, or why it was added); notes (the lines
 # where each mutation alone fails it, with the first message). The rows are one per test (the D1c task's form); this block
 # keeps 1.4.2's head (r142-q-m1): the sites and the text written, the union, the reasons for the tests added, the interactions.
+# 1.4.2's row of a mutation (what it does, the contract row, the tests expected to fail and its sixth column, the nearest
+# tests that must still pass) is the block 'Each mutation in 1.4.2's columns' below (review S3 of D1c).
 #
-# MZ1 changes a frozen file. As section 11.5 says, tools/compat10/DATA_1_1.sha256 row 1 is rewritten in this same commit to the
+# MZ1 changes a frozen file. As section 11.5 says, tools/compat10/DATA_1_1.sha256 row 1 is rewritten in MZ1's own commit to the
 # mutated InkCanvasView.swift (this branch only, as 1.4.1's, R1_4_1_CONTRACT.md:1577): the step "Data code frozen" (build.yml,
 # set -euo pipefail) runs before the unit tests in the same build-and-test job and would stop the job there.
 #   row 1 at 67a7f0e: b80e87a79f86cde5a8f919f05aa3ab47c49b6b2da705629c1cf365135b235aa9 (R3, 59bba09)
@@ -23,13 +28,15 @@
 # ScreenPathsSpanTests.testEveryJoinedPlanCarriesTheCap, WeekMemoSpanTests and SnapshotScaleTests), drops whole comment lines
 # (SpanGuideSeenSpanTests.flat) or looks for view texts the comments do not hold (StickyHeaderMonthYearTests on
 # StickyHeaderView.swift), so a comment counts nothing; every source check (the frozen ones too, such as ZoomFitWiringTests'
-# three fit wires) passes on this tree but MS11's own, ScreenPathsMonthYearTests.testTheScreenWiresTheYearsAllDayDoor.
+# three fit wires) passes on this tree but MS11's and MS16's own, ScreenPathsMonthYearTests.testTheScreenWiresTheYearsAllDayDoor
+# and .testTheScreenHandsTheLandingRequestToTheCanvas (MS16 takes out no text a frozen test counts: 'revealTrigger += 1' and
+# 'revealRect = rect' are read in goToday's body there, testTheScreenWiresTodaysFocus, which passes).
 #
 # The sites and the text written. 'at 67a7f0e' is the line there (each re-read there); 'here' is this branch's (comment, code).
 # MS1  Sources/TegakiCalendar/Span/ScreenPaths.swift:345 at 67a7f0e; here :345 (comment) and :346 (ScreenPaths.joins)
 #      guard SpanKinds.joined.contains(kind), !fallenBack.contains(kind) else { return false }
 #   -> guard kind == .week || kind == .day, !fallenBack.contains(kind) else { return false }      (1.4.2's line, 4a2211d)
-# MS2  Sources/TegakiCalendar/Span/ScreenPaths.swift:1594 at 67a7f0e; here :1600 and :1601 (ScreenPaths.focus)
+# MS2  Sources/TegakiCalendar/Span/ScreenPaths.swift:1594 at 67a7f0e; here :1601 and :1602 (ScreenPaths.focus)
 #      switch kind {
 #   -> switch PageKind.week {
 #      (every kind takes the .week, .day branch, which reads the real kind: PageNavigation.dayRange(kind, ...) and
@@ -40,7 +47,7 @@
 # MS4  Sources/TegakiCalendar/Views/ZoomReset.swift:18 at 67a7f0e; here :18 and :19 (ZoomReset.followsFit)
 #      kind == .week || kind == .day || SpanKinds.joined.contains(kind)
 #   -> kind == .week || kind == .day
-# MS5  Sources/TegakiCalendar/Span/ScreenPaths.swift:1297 at 67a7f0e; here :1299 and :1300 (ScreenPaths.todayRect)
+# MS5  Sources/TegakiCalendar/Span/ScreenPaths.swift:1297 at 67a7f0e; here :1300 and :1301 (ScreenPaths.todayRect)
 #      if page is MonthPageLayout || page is YearPageLayout, let cell = PageNavigation.todayRect(page, now: now, calendar: calendar) {
 #   -> if page is YearPageLayout, let cell = PageNavigation.todayRect(page, now: now, calendar: calendar) {
 #      (a month page falls to the lines after it, 1.4.2's rect: the page's width from PageNavigation.initialScrollY, one screen high)
@@ -59,10 +66,10 @@
 # MS8  Sources/TegakiCalendar/Span/SpanSession.swift:761 at 67a7f0e; here :756 and :757 (alignedChange, case .usual)
 #      return change == .redecide ? .shift : change
 #   -> return change
-# MS9  Sources/TegakiCalendar/Span/ScreenPaths.swift:1474 at 67a7f0e; here :1477 and :1478 (ScreenPaths.stopped)
+# MS9  Sources/TegakiCalendar/Span/ScreenPaths.swift:1474 at 67a7f0e; here :1478 and :1479 (ScreenPaths.stopped)
 #      let arrival = todayArrival(on: stop.focusDay)
 #   -> let arrival: (rect: CGRect, windowId: String)? = nil                                         (the builder's t1)
-# MS10 Sources/TegakiCalendar/Span/ScreenPaths.swift:1504 at 67a7f0e (carriedFocus's head, kept); here :1509 and :1510 (added)
+# MS10 Sources/TegakiCalendar/Span/ScreenPaths.swift:1504 at 67a7f0e (carriedFocus's head, kept); here :1510 and :1511 (added)
 #   -> return Self.focus(focus, kind: kind, weekStart: weekStart, movedTo: pageFirstDay)
 #      (the two 'if kind == .month/.year, let mark = heldTodayMark' lines after it are never reached; todayFocus is unchanged)
 # MS11 Sources/TegakiCalendar/Views/CalendarRootScreen.swift:1631 at 67a7f0e (removed; the comment is :1631 here)
@@ -73,6 +80,26 @@
 #   -> if kind != .year { historyPrune.insert(pageId) }
 #      (the year alone, as the record's MS12 says; e8ee0f3's own check took the whole line out, which would also fail the
 #      week's frozen InkCanvasSpanTests.testARemoteDeletionDropsThatPagesUndoSteps)
+# MS13 Sources/TegakiCalendar/Span/ScreenPaths.swift:1169 at 67a7f0e (forgetToday's one line, removed; the comment is :1171
+#      here and the body is empty)
+#      todayMark = nil
+#   -> (nothing)
+#      (D1b's UX-3 「印を消さない」, the D1b builder's M-b: open, move (◀ ▶), the next 「今日」 and a stop elsewhere no longer let
+#      the mark go; the window id and the 3 s grace of heldTodayMark still end it)
+# MS14 Sources/TegakiCalendar/Span/ScreenPaths.swift:1175 at 67a7f0e; here :1177 and :1178 (heldTodayMark)
+#      guard let mark = todayMark, mark.windowId == span?.id, clock().timeIntervalSince(mark.since) < Self.todayMarkGrace else {
+#   -> guard let mark = todayMark, mark.windowId == span?.id else {
+#      (D1b's 「3 秒が切れない」, 'grace never lapses'. The constant todayMarkGrace stays: the tests move their clock by it)
+# MS15 Sources/TegakiCalendar/Span/ScreenPaths.swift:1582 at 67a7f0e (todayStopped, removed; the comment is :1589 here)
+#      mark.since = clock()
+#   -> (nothing)
+#      (D1b's 「途中の止まりで保たない」, 'a stop on the way does not renew since': the mark is kept but runs out 3 s after
+#      「今日」; 'var mark' is then never mutated, a compiler warning)
+# MS16 Sources/TegakiCalendar/Views/CalendarRootScreen.swift:3383-3386 at 67a7f0e (spanStopped, the four lines removed; the
+#      comment is :3383 here)
+#      if let rect = result.reveal { revealRect = rect; revealTrigger += 1 }        (four lines)
+#   -> (nothing)
+#      (D1y decision 3's 「画面の 4 行」: the stop of 「今日」's slide no longer hands the canvas its y-only request)
 # MP1  Sources/TegakiCalendar/Paper/PaperSpan.swift:80 at 67a7f0e; here :80 and :81 (PaperSpan.window, case .month, .year)
 #      guard SpanKinds.joined.contains(layout.kind) else { return nil }
 #   -> return nil
@@ -105,8 +132,10 @@
 #     MS10 carriedFocus( / .stopped( / todayFocus(; MS11 paths.yearEventSource; MS12 remoteDeleted( / .delete( / takeHistoryPrune;
 #     MP1 PaperSpan.window( / paperSpan(for / .heading / paperView.span; MP2 monthBoundaries( / drawSpan; MP3 PDFPageRenderer. /
 #     pdfInput(; MP4 StickyHeaderView( / spanMonthRow; MP5 yearLabelForm( / yearLabels( / StickyHeaderView(; MZ1 paperSpan(for /
-#     paperView.span / updatePaperSpan), kept to the test methods whose body or same-file helpers reach it on a month or a year
-#     page (the mutations change the month and the year only; MS11 reads the source). Reached / failing alone:
+#     paperView.span / updatePaperSpan; MS13 carriedFocus( / .stopped( / todayFocus( / .today( / .move(; MS14 and MS15
+#     carriedFocus( / .stopped( / todayFocus( / .today(; MS16 spanStopped / result.reveal), kept to the test methods whose
+#     body or same-file helpers reach it on a month or a year page (the mutations change the month and the year only; MS11 and
+#     MS16 read the source). Reached / failing alone:
 #     MS1 41 / 38: ScreenPathsMonthYearTests 31 of 34, ScreenPathsSpanTests 2 of 3, InkCanvasMonthYearTests 4 of 4, and
 #       SpanKindsTests.testEveryReaderOfTheSetAgrees (it loops over every kind, so the month/year filter missed it). Passing:
 #       testTheScreenHandsTheLandingRequestToTheCanvas (source only), testTheWeekAndTheDayKeepTheirFocusAfterToday and
@@ -151,14 +180,32 @@
 #     MP5 10 / 4: the month's rows and labels; testEachYearLabelIsOneHeadingReadOnce reads the label view's source and a zoom
 #       where 「2027」 fits anyway.
 #     MZ1 2 / 5: the three others reach the canvas's paper through updatePaperSpan (a shift's lines on screen, the redraw).
+#     MS13 34 / 4: testAStopElsewhereEndsTodaysMark, testArrowsOpeningsAndTodayAgainEndTodaysMark (D1b's two),
+#       testTodayFromAnotherYearStopsWithTodayAsTheFocus (the year's, D1y) and testTodaysLongSlideBringsTheRequestAtItsLastStop
+#       (a hand scroll after the mark should have gone still gets today and the request): each lets the mark go by ◀ ▶, an
+#       opening, the next 「今日」 or a stop elsewhere and then scrolls back by hand. The others never ask after such a step, or
+#       read the week and the day, the heading or the source.
+#     MS14 33 / 4: testAStopElsewhereEndsTodaysMark, testTodayZoomedInPastTheFitTowardAnotherMonth (D1b's two),
+#       testTodayFromAnotherYearStopsWithTodayAsTheFocus and testTodayAgainWhileItsSlideRunsStillLandsWithTheRequest move the
+#       clock past todayMarkGrace and expect the carry and no request. The others stay inside the grace.
+#     MS15 33 / 2: testTodaysLongSlideKeepsTodayAcrossItsLegs and testTodaysForwardLongSlideAndAStopOnItsStartPageKeepTheMark
+#       (D1b's 「長い滑りの 2 本」) wait 0.75 grace before and after a stop on the way. The other long slide,
+#       testTodaysLongSlideBringsTheRequestAtItsLastStop, does not move the clock between its legs.
+#     MS16 4 / 1: testTheScreenHandsTheLandingRequestToTheCanvas reads spanStopped; InkCanvasMonthYearTests' three 「今日」
+#       slides call paths.stopped and hand result.reveal to the canvas themselves (InkCanvasMonthYearTests.swift:1538-1540).
 # (b) A local Mac Catalyst build (not committed; the harness of D1y): TegakiKit, the app (DEBUG) and all 99 files of the unit
-#     tests with a stand-in XCTest that asserts. Each mutation alone on a copy of 67a7f0e, and all 18 together (twice, the same
-#     answer), every class in its own process; the tests that read the repository's files read the mutated copy (#filePath).
-#     The unmutated copy gives 1,099 tests: 1,065 pass; 12 are skipped, 14 stop and 8 fail there whatever the mutation (below).
+#     tests with a stand-in XCTest that asserts. Each mutation alone on a copy of 67a7f0e (MS1-MS12, MP1-MP5 and MZ1 on 11/29
+#     02:19-02:51 JST; MS13-MS16 on 11/29 04:00-04:13 JST, each build with its own bundle id and TMPDIR), and all 22 together
+#     (twice, the same answer; the 18 of the first commit twice before that, 90 tests), every class in its own process; the
+#     tests that read the repository's files read the mutated copy (#filePath). The unmutated copy, run again with the
+#     second batch, gives the same 1,099 tests: 1,065 pass; 12 are skipped, 14 stop and 8 fail there whatever the mutation
+#     (below).
 # The two agree on every mutation: every test the grep reached and the run did not fail has its reason above, and the run
 # failed no test outside the grep's reach but SpanKindsTests' two loops over every kind (MS1, MS4, MP1) and the canvas's paper
-# reached through updatePaperSpan (MP1's testAShiftKeepsTheLinesOnScreenAcrossMonthsOfOtherRows, MZ1's three). All 18 together
-# fail exactly the union of the 18 single runs: 90 tests, no test more and none less. That run is the table.
+# reached through updatePaperSpan (MP1's testAShiftKeepsTheLinesOnScreenAcrossMonthsOfOtherRows, MZ1's three). All 22 together
+# fail exactly the union of the 22 single runs: 91 tests, no test more and none less. That run is the table. MS13, MS14 and
+# MS15 fail no test outside the 90 of the first commit (MS1 fails each of theirs too); MS16 adds one,
+# testTheScreenHandsTheLandingRequestToTheCanvas.
 #
 # Not run by the local build, decided by reading (expected to pass on CI, as at 67a7f0e): ColorPanelWatchTests (5),
 # PaletteGripTests (4 of 10) and PencilPhoneTests (5 of 11) stop on an NSException (they need the app's window);
@@ -168,36 +215,143 @@
 # path, macOS widths); StoreKitSessionTests (8), three InkCanvasViewTests and PencilPhoneTests.testHingeIsNilOffTheDuo are skipped there. None reaches a mutated line:
 # PencilPhoneTests.testPersonSetMarksThePerson reads CalendarRootScreen.swift for allowFingerBinding only (MS11 takes out another
 # line); PaperSpanTests' two are the week's window and band (PaperSpan.window's .week/.day branch, untouched); the others are the
-# colour panel, the grip, the toolbar, the paper's scale, the measure log, one-page canvases and StoreKit.
+# colour panel, the grip, the toolbar, the paper's scale, the measure log, one-page canvases and StoreKit. None of these reads
+# forgetToday, heldTodayMark, todayStopped or spanStopped either (MS13-MS16).
 #
-# The union by class (90): ScreenPathsMonthYearTests 32, InkCanvasMonthYearTests 16, SpanSessionMonthYearTests 11,
+# Not in the table, from the records (review S2 of D1c). R1_4_3.md:480 (D1y decision 3) lists more local mutations of
+# 「今日」's landing: F1's keep of the mark taken out (1 test), todayArrival reading todayMark without the grace (2), '!heavy'
+# taken out (1), F2's comparison never true (2), the slide's pages not taken off (6), the press's page number 0 (6), 1 pt as
+# 2 pt or 0.5 pt (1 each), and the builder's t2-t6 of 500fda3. They are not rows here: they are guards inside the one landing
+# whose trigger MS9 (t1) and whose screen half MS16 take out; their results stand in the record (the local runs of the
+# 「今日」 work, 11/29); the D1c task named t1 alone from that list; and each fails tests of ScreenPathsMonthYearTests or
+# InkCanvasMonthYearTests that open a window of months or years, which MS1 fails on this branch first, so CI would not show
+# them alone either. The lead decides whether a later branch takes them (they would need their own branch in MUTATIONS).
+# MS14 stands for 'the grace not read' in heldTodayMark itself, which covers todayArrival's (every reader of the mark).
+#
+# The union by class (91): ScreenPathsMonthYearTests 33, InkCanvasMonthYearTests 16, SpanSessionMonthYearTests 11,
 # StickyHeaderMonthYearTests 7, PaperSpanMonthYearTests 5, ZoomResetMonthYearTests 4, InkCanvasZoomResetTests 3 (frozen,
 # TESTS_1_4_1 row 7), ZoomResetTargetTests 3 (frozen, TESTS_1_4_1 row 13), ScreenPathsSpanTests 2 (frozen, TESTS_1_3 row 16),
-# ZoomFitWiringTests 2 (frozen, TESTS_1_4_1 row 12), SpanKindsTests 2, AppSettingsTests 1, MonthPaperLineTests 1,
-# PDFMonthYearTests 1. Each alone: MS1 38, MS2 10, MS3 1, MS4 21, MS5 5, MS6 17, MS7 1, MS8 9, MS9 9, MS10 17, MS11 1, MS12 1,
-# MP1 20, MP2 1, MP3 1, MP4 3, MP5 4, MZ1 5. Every class section 11.5 names for a mutation has a failing test for it.
+# SpanKindsTests 2, ZoomFitWiringTests 2 (frozen, TESTS_1_4_1 row 12), AppSettingsTests 1, MonthPaperLineTests 1,
+# PDFMonthYearTests 1. Each alone: MS1 38, MS2 10, MS3 1, MS4 21, MS5 5, MS6 17, MS7 1, MS8 9, MS9 9, MS10 17, MS11 1, MS12
+# 1, MS13 4, MS14 4, MS15 2, MS16 1, MP1 20, MP2 1, MP3 1, MP4 3, MP5 4, MZ1 5. Every class section 11.5 names for a mutation
+# has a failing test for it.
 #
-# Interactions (all 18 together; the third column says, test by test, whose lines fail here):
+# Each mutation in 1.4.2's columns (review S3 of D1c; r142-q-m1's row: what it does is in the sites above): the contract
+# row, the classes it fails alone (the tests are the rows whose second column names it), and the nearest tests that
+# must still pass: tests the grep of (a) reached (or, marked *, that read the same source or value) that pass with the
+# mutation alone and with all 22 (each checked in both runs). The week's and the day's tests are the nearest for the
+# mutations MS1 hides: on this branch MS1 fails every test of theirs that opens a window of months or years.
+# - MS1: section 11.5 MS1. Fails alone 38 (ScreenPathsMonthYearTests 31, InkCanvasMonthYearTests 4, ScreenPathsSpanTests 2,
+#   SpanKindsTests 1). Must still pass: ScreenPathsMonthYearTests.testTheWeekAndTheDayKeepTheirFocusAfterToday;
+#   ScreenPathsMonthYearTests.testTheWeeksAndTheDaysSlideLandsWithNoRequest;
+#   ScreenPathsSpanTests.testScreenEraseAndStartKindSwitchToAWeekDuringTheWait.
+# - MS2: section 11.5 MS2. Fails alone 10 (ScreenPathsMonthYearTests 10). Must still pass:
+#   ScreenPathsMonthYearTests.testTheWeekAndTheDayKeepTheirFocusAfterToday;
+#   ScreenPathsMonthYearTests.testTheWeeksAndTheDaysSlideLandsWithNoRequest.
+# - MS3: section 11.5 MS3. Fails alone 1 (ScreenPathsMonthYearTests 1). Must still pass:
+#   EventStoreModelYearTests.testAllDayOnlyIsTheAllDayPartOfEveryRange*; SpanSessionTests.testSafetyNetKeepsTheRealPageId;
+#   SpanSessionTests.testSpanSessionWritesTheCompatSpanShapes.
+# - MS4: section 11.5 MS4. Fails alone 21 (InkCanvasMonthYearTests 7, ZoomResetMonthYearTests 4, InkCanvasZoomResetTests 3,
+#   ZoomResetTargetTests 3, ZoomFitWiringTests 2, AppSettingsTests 1, SpanKindsTests 1). Must still pass:
+#   InkCanvasMonthYearTests.testALineFromDecemberIntoJanuaryErasedComesBackWithUndo;
+#   InkCanvasMonthYearTests.testARemoteUpdateOfTheNeighbouringMonthReachesTheCanvas;
+#   InkCanvasMonthYearTests.testTheCappedYearOpensTwoRowsAboveTodaysRow;
+#   InkCanvasMonthYearTests.testUndoAfterTwoShiftsWritesNoMonthOutsideTheWindow.
+# - MS5: section 11.5 MS5. Fails alone 5 (ScreenPathsMonthYearTests 5). Must still pass:
+#   ScreenPathsMonthYearTests.testTheWeekAndTheDayKeepTheirFocusAfterToday;
+#   ScreenPathsMonthYearTests.testTheWeeksAndTheDaysSlideLandsWithNoRequest.
+# - MS6: section 11.5 MS6. Fails alone 17 (SpanSessionMonthYearTests 11, InkCanvasMonthYearTests 5, PaperSpanMonthYearTests
+#   1). Must still pass: InkCanvasMonthYearTests.testTheCappedYearOpensTwoRowsAboveTodaysRow;
+#   InkCanvasMonthYearTests.testUndoAndRedoOfALineInTheNeighbouringMonthsMemo;
+#   SpanSessionMonthYearTests.testWhatIsSavedIsCellRelativeWhateverTheFloors;
+#   CalendarRootScreenTests.testLeavesPageForGutterDates.
+# - MS7: section 11.5 MS7. Fails alone 1 (SpanSessionMonthYearTests 1). Must still pass:
+#   SpanWeightLogTests.testTheWeightOfAWindowOfMonths; SpanWeightLogTests.testTheWeightOfTheFullWindowOfYearsBesideTheWeek;
+#   SpanWeightLogTests.testTheWeightOfTheLighterWindowsOfYears.
+# - MS8: section 11.5 MS8. Fails alone 9 (SpanSessionMonthYearTests 6, InkCanvasMonthYearTests 3). Must still pass:
+#   InkCanvasMonthYearTests.testALineFromDecemberIntoJanuaryErasedComesBackWithUndo;
+#   InkCanvasMonthYearTests.testARemoteUpdateOfTheNeighbouringMonthReachesTheCanvas;
+#   InkCanvasMonthYearTests.testTheCappedYearOpensTwoRowsAboveTodaysRow;
+#   InkCanvasMonthYearTests.testUndoAfterTwoShiftsWritesNoMonthOutsideTheWindow.
+# - MS9: R1_4_3.md D1y decision 3 (t1). Fails alone 9 (ScreenPathsMonthYearTests 6, InkCanvasMonthYearTests 3). Must still
+#   pass: ScreenPathsMonthYearTests.testTheWeekAndTheDayKeepTheirFocusAfterToday;
+#   ScreenPathsMonthYearTests.testTheWeeksAndTheDaysSlideLandsWithNoRequest.
+# - MS10: R1_4_3.md D1b UX-3 「印を読まない」. Fails alone 17 (ScreenPathsMonthYearTests 14, InkCanvasMonthYearTests 3). Must still
+#   pass: ScreenPathsMonthYearTests.testTheWeekAndTheDayKeepTheirFocusAfterToday;
+#   ScreenPathsMonthYearTests.testTheWeeksAndTheDaysSlideLandsWithNoRequest.
+# - MS11: R1_4_3.md D1y 2956b83. Fails alone 1 (ScreenPathsMonthYearTests 1). Must still pass:
+#   ScreenPathsMonthYearTests.testTheScreenWiresTodaysFocus*;
+#   EventStoreModelYearTests.testAllDayOnlyIsTheAllDayPartOfEveryRange*;
+#   ZoomFitWiringTests.testTheScreenWiresTheFitIntoBothCanvases*.
+# - MS12: R1_4_3.md D1y e8ee0f3 (section 9.5). Fails alone 1 (InkCanvasMonthYearTests 1). Must still pass:
+#   InkCanvasSpanTests.testARemoteDeletionDropsThatPagesUndoSteps*; DuoFoldTests.testFoldKeepsKindFocusAndBytes;
+#   DuoFoldTests.testFoldKeepsTheZoomRatioKey; DuoFoldTests.testFoldMarksNoPageDirty.
+# - MS13: R1_4_3.md D1b UX-3 「印を消さない」. Fails alone 4 (ScreenPathsMonthYearTests 4). Must still pass:
+#   ScreenPathsMonthYearTests.testTheWeekAndTheDayKeepTheirFocusAfterToday;
+#   ScreenPathsMonthYearTests.testTheWeeksAndTheDaysSlideLandsWithNoRequest;
+#   SpanSessionTests.testSpanSessionWritesTheCompatSpanShapes.
+# - MS14: R1_4_3.md D1b UX-3 「3 秒が切れない」. Fails alone 4 (ScreenPathsMonthYearTests 4). Must still pass:
+#   ScreenPathsMonthYearTests.testTheWeekAndTheDayKeepTheirFocusAfterToday;
+#   ScreenPathsMonthYearTests.testTheWeeksAndTheDaysSlideLandsWithNoRequest.
+# - MS15: R1_4_3.md D1b UX-3 「途中の止まりで保たない」. Fails alone 2 (ScreenPathsMonthYearTests 2). Must still pass:
+#   ScreenPathsMonthYearTests.testTheWeekAndTheDayKeepTheirFocusAfterToday;
+#   ScreenPathsMonthYearTests.testTheWeeksAndTheDaysSlideLandsWithNoRequest.
+# - MS16: R1_4_3.md D1y decision 3 「画面の 4 行」. Fails alone 1 (ScreenPathsMonthYearTests 1). Must still pass:
+#   ScreenPathsMonthYearTests.testTheScreenWiresTodaysFocus*; ZoomFitWiringTests.testTheScreenWiresTheFitIntoBothCanvases*;
+#   InkCanvasSpanTests.testALeftTodayRectMovesANewWindowsFirstLayout*.
+# - MP1: section 11.5 MP1. Fails alone 20 (InkCanvasMonthYearTests 8, ScreenPathsMonthYearTests 6, PaperSpanMonthYearTests 5,
+#   SpanKindsTests 1). Must still pass: InkCanvasMonthYearTests.testALineFromDecemberIntoJanuaryErasedComesBackWithUndo;
+#   InkCanvasMonthYearTests.testTheCappedYearOpensTwoRowsAboveTodaysRow.
+# - MP2: section 11.5 MP2. Fails alone 1 (MonthPaperLineTests 1). Must still pass:
+#   MonthPaperLineTests.testAMonthWithoutFloorsIsTheOnePagesPaper.
+# - MP3: section 11.5 MP3. Fails alone 1 (PDFMonthYearTests 1). Must still pass:
+#   PDFMonthYearTests.testAJoinedYearsPDFIsItsWindowPageWithBothNeighboursStrokes;
+#   PDFMonthYearTests.testTheOnePagesPDFIsTheSameAsBefore;
+#   PDFMonthYearTests.testTheYearsPDFIsItsWholePageWithTheNeighboursStroke;
+#   ExportBuilderTests.testJSONExportWritesEveryStoredPageSorted.
+# - MP4: section 11.5 MP4. Fails alone 3 (StickyHeaderMonthYearTests 3). Must still pass:
+#   StickyHeaderMonthYearTests.testEachLabelIsOneHeadingReadOnce.
+# - MP5: section 5.3 (D1y P). Fails alone 4 (StickyHeaderMonthYearTests 4). Must still pass:
+#   StickyHeaderMonthYearTests.testEachLabelIsOneHeadingReadOnce;
+#   StickyHeaderMonthYearTests.testEachYearLabelIsOneHeadingReadOnce.
+# - MZ1: section 11.5 MZ1. Fails alone 5 (InkCanvasMonthYearTests 5). Must still pass:
+#   PaperSpanMonthYearTests.testSingleStaysNilForTheMonthAndTheYear*;
+#   PaperSpanMonthYearTests.testTheWindowOfWeeksAndDaysIsTheLayoutsWindow*.
+#
+# CI's evidence of each mutation (review S1 of D1c). A mutation shows itself on this branch's run when some test fails at a
+# line no other mutation fails it at (the third column). MS3, MS5, MS7, MS8, MS9, MS10, MS13, MS14, MS15 and MZ1 show nothing
+# of their own there: every test each fails alone fails on this branch at the lines of MS1 (or MS6, MP1) first. MS2 shows its
+# own lines in one test only (testTheMonthsFocusKeepsTheDayOfTheMonth, ScreenPathsMonthYearTests.swift:274, :276, :279),
+# which MS1 fails too. The reading rule of section 11.5 (exactly the union) still holds, but for these 10 the only proof that
+# each one alone is caught is the local single runs of (b) (their lines are the fifth column). To see them on CI each would
+# need a branch of its own without MS1, MS6 and MP1, and that branch in build.yml's MUTATIONS (r143-q-m1 alone there now):
+# the lead's choice.
+#
+# Interactions (all 22 together; the third column says, test by test, whose lines fail here):
 # - MS1 makes the month and the year the one page, so every ScreenPathsMonthYearTests test that opens a window of months or years
 #   (and InkCanvasMonthYearTests' four 「今日」 slides, which open through ScreenPaths) fails at its first open check here
-#   (onePage for joined). MS2, MS3, MS5, MS9 and MS10 fail no test of their own on this branch: each test they fail alone is one
-#   MS1 (or MS4, MP1) fails too, at a line before theirs. Their own lines are the local single runs (the notes). One test shows
+#   (onePage for joined). MS2, MS3, MS5, MS9, MS10, MS13, MS14 and MS15 fail no test of their own on this branch: each test
+#   they fail alone is one MS1 (or MS4, MP1) fails too, at a line before theirs. MS10 and MS13/MS14 also pull opposite ways
+#   (MS10 never reads the mark, MS13 and MS14 keep it too long), so without MS1, by reading, MS13's and MS14's checks of the
+#   carried focus would pass again under MS10 (not their checks of the request); with MS1 none is reached. Their own lines are the local single runs (the notes). One test shows
 #   both: testTheMonthsFocusKeepsTheDayOfTheMonth checks the focus rule before it opens a window, so MS2's lines come first.
 # - MS6 lays out every page alone, so alignedMonths and alignedYears are never called and MS7 (wentDown) and MS8 (alignedChange)
 #   are not reached here: every test they fail alone fails here by MS6's lines (or, on the canvas, MP1's and MZ1's).
 # - MP1 makes PaperSpan.window nil for a month or a year, so MZ1 (which calls it for the week and the day only) changes nothing
 #   more here: its five tests fail with the same lines as MP1's. MP1 also takes the heading's window (makeHeadingSpan), so the
 #   screen keeps no viewport of a joined month or year.
-# - MS4, MS11, MS12, MP2, MP3, MP4 and MP5 each fail tests no other mutation fails, here as alone.
+# - MS4, MS11, MS12, MS16, MP2, MP3, MP4 and MP5 each fail tests no other mutation fails, here as alone.
 # - No test that a mutation fails alone passes here, and none passes alone that fails here.
 #
-# The compiler (the local build, emitted with DEBUG): three warnings, all values the mutations leave unreached: PaperSpan.swift:82
-# (MP1, code after return), ScreenPaths.swift:1511 (MS10, code after return), ScreenPaths.swift:1601 (MS2, a switch on a
-# constant). tools/typecheck/typecheck.sh, with and without TYPECHECK_DEFINES=DEBUG: all OK, 0 warnings.
-# Every other step stays green: KitChecks and the Kit's tests (TegakiKit untouched), the frozen tables (145 OK, row 1 rewritten),
-# tools/l10n/lint.py (ok), tools/duo/idiom_check.py (0 problems), compat-v1.0 (TegakiKit untouched; its app test
-# Real13LedgerTests opens week and day windows only, and MS12 is the year's).
-test	mutations that fail it (each alone)	on this branch (all 18 together)	contract row it proves	notes for reading the run (file:line of the test)
+# The compiler (the local build, emitted with DEBUG): four warnings, all left by the mutations: PaperSpan.swift:82 (MP1, code
+# after return), ScreenPaths.swift:1512 (MS10, code after return), ScreenPaths.swift:1602 (MS2, a switch on a constant) and
+# ScreenPaths.swift:1579 (MS15, 'var mark' never mutated). tools/typecheck/typecheck.sh, with and without
+# TYPECHECK_DEFINES=DEBUG: all OK (the app's one warning is MS15's; the others are not emitted by a type check).
+# Every other step stays green: KitChecks and the Kit's tests (TegakiKit untouched), the frozen tables (145 OK on this tree,
+# the eight shasum steps run in its root; row 1 rewritten), tools/l10n/lint.py (ok), tools/duo/idiom_check.py (0 problems),
+# compat-v1.0 (it builds and runs only the old trees, v10, v123app and v13app (955fe67, where Real13LedgerTests runs), with
+# today's TegakiKit and fixtures, never this branch's Sources; this branch changes neither: review N3 of D1c).
+test	mutations that fail it (each alone)	on this branch (all 22 together)	contract row it proves	notes for reading the run (file:line of the test)
 AppSettingsTests.testZoomFitReplacesTheRatio	MS4	fails at AppSettingsTests.swift:314 first (6 line(s) in all): the lines of MS4 alone	section 11.5 MS4	MS4 alone fails at :314, :319, :320, :321, :322, :335 (XCTAssertTrue month)
 InkCanvasMonthYearTests.testAFingerThatTakesTodaysSlideKeepsItsY	MS1 MS4 MS10 MP1	fails at InkCanvasMonthYearTests.swift:1777 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS4, MS10, MP1 are not seen here (masked, see the interactions)	added: opens its window through ScreenPaths.open (openThrough, InkCanvasMonthYearTests.swift:1481-1485; grep paths.open); section 11.5 MS4; added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped(); section 11.5 MP1	MS1 alone fails at :1777 (XCTAssertEqual(onePage, joined) ); MS4 alone fails at :1782, :1800, :1811, :1815 (XCTAssertEqual(0.6095238095238096, 0.8642857142857143, accuracy 1e-06) 等倍); MS10 alone fails at :1811 (XCTAssertEqual(2026-12-16, 2026-12-31) today's month within the grace: today the focus (review UX-3's known ed…); MP1 alone fails at :1812 (XCTAssertNil((nan, 690.7438016528926, 0.0, 184.25619834710744)) a finger took the slide: no request)
 InkCanvasMonthYearTests.testALongerSixthRowMovesTheSeparatorAndRedrawsThePaper	MS6 MP1 MZ1	fails at InkCanvasMonthYearTests.swift:658 first (1 line(s) in all): the lines of MP1 and MZ1 alone; the own lines of MS6 are not seen here (masked, see the interactions)	added: reads the window's separator line or rows, which are the floors (grep rows/memo.minY; the month's two are R1_4_3.md D1b SAFE-1); section 11.5 MP1; section 11.5 MZ1	MS6 alone fails at :686, :687, :697 (XCTAssertEqual(175.0, 303.75, accuracy 0.01) m1-2026-09: the 6th row grew); MP1 alone fails at :658 (XCTUnwrap ); MZ1 alone fails at :658 (XCTUnwrap )
@@ -226,10 +380,10 @@ PaperSpanMonthYearTests.testTheWindowOfMonthsIsThePagesPaperWithNoBand	MP1	fails
 PaperSpanMonthYearTests.testTheYearsWindowFollowsSpanKinds	MP1	fails at PaperSpanMonthYearTests.swift:180 first (1 line(s) in all): the lines of MP1 alone	section 11.5 MP1	MP1 alone fails at :180 (XCTAssertEqual(false, true) the year joins with D1y)
 PaperSpanMonthYearTests.testTwoWindowsThatDifferOnlyInTheSeparatorAreNotEqual	MP1	fails at PaperSpanMonthYearTests.swift:157 first (1 line(s) in all): the lines of MP1 alone	section 11.5 MP1	MP1 alone fails at :157 (XCTUnwrap )
 ScreenPathsMonthYearTests.testAFingerThatTookTodaysSlideBringsNoRequest	MS1 MS9 MS10 MP1	fails at ScreenPathsMonthYearTests.swift:1212 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS9, MS10, MP1 are not seen here (masked, see the interactions)	section 11.5 MS1; added (R1_4_3.md D1y decision 3, the builder's t1): reads Stopped.reveal of 「今日」's stop (grep stopped(/reveal); added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped(); section 11.5 MP1	MS1 alone fails at :1212 (XCTAssertEqual(onePage, joined) ); MS9 alone fails at :1223 (XCTUnwrap 0.9 pt off: the request); MS10 alone fails at :1221, :1262, :1287 (XCTAssertEqual(2026-12-16, 2026-12-31) 200 lu into December: today's month within the grace, today the focus); MP1 alone fails at :1227, :1268, :1293 (XCTAssertNil((nan, 690.7438016528926, 0.0, 184.25619834710744)) 200 lu into December: a finger took the slide,…)
-ScreenPathsMonthYearTests.testAStopElsewhereEndsTodaysMark	MS1 MS2 MS10	fails at ScreenPathsMonthYearTests.swift:642 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS2, MS10 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS2; added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped()	MS1 alone fails at :642 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :647, :651, :653, :654, :661, :664 …(11 lines) (XCTAssertEqual(2027-02-19, 2027-02-15) ); MS10 alone fails at :675, :677, :680, :682, :683 (XCTAssertEqual(2026-12-15, 2026-12-31) 「今日」's stop)
+ScreenPathsMonthYearTests.testAStopElsewhereEndsTodaysMark	MS1 MS2 MS10 MS13 MS14	fails at ScreenPathsMonthYearTests.swift:642 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS2, MS10, MS13, MS14 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS2; added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped(); added (UX-3, R1_4_3.md D1b, 「印を消さない」; review S2 of D1c): reads that 「今日」's mark goes at a stop elsewhere, ◀ ▶, an opening or the next 「今日」 (grep carriedFocus(/stopped(/todayFocus(/today(); added (UX-3, R1_4_3.md D1b, 「3 秒が切れない」; review S2 of D1c): reads that 「今日」's mark goes todayMarkGrace after it was made or held (grep carriedFocus(/stopped(/today()	MS1 alone fails at :642 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :647, :651, :653, :654, :661, :664 …(11 lines) (XCTAssertEqual(2027-02-19, 2027-02-15) ); MS10 alone fails at :675, :677, :680, :682, :683 (XCTAssertEqual(2026-12-15, 2026-12-31) 「今日」's stop); MS13 alone fails at :651, :653, :654, :680, :682, :683 (XCTAssertEqual(2026-11-28, 2026-11-15) by hand to November: the carry); MS14 alone fails at :664, :666, :668 (XCTAssertEqual(2026-11-28, 2026-11-15) a later scroll by hand: the carry)
 ScreenPathsMonthYearTests.testAStopThatFallsBackToOnePageBringsNoRequest	MS1 MS10	fails at ScreenPathsMonthYearTests.swift:1167 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS10 are not seen here (masked, see the interactions)	section 11.5 MS1; added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped()	MS1 alone fails at :1167 (XCTAssertEqual(onePage, joined) ); MS10 alone fails at :1182 (XCTAssertEqual(2026-12-16, 2026-12-03) today the focus (the mark))
 ScreenPathsMonthYearTests.testAWindowOfYearsReadsTheAllDayDoor	MS1 MS3	fails at ScreenPathsMonthYearTests.swift:1583 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS3 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS3	MS1 alone fails at :1583 (XCTAssertEqual(onePage, joined) ); MS3 alone fails at :1586, :1587, :1588, :1590, :1593, :1594 …(7 lines) (XCTAssertEqual(0, 5) each year once)
-ScreenPathsMonthYearTests.testArrowsOpeningsAndTodayAgainEndTodaysMark	MS1 MS2	fails at ScreenPathsMonthYearTests.swift:694 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS2 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS2	MS1 alone fails at :694 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :701, :714, :724, :740 (XCTAssertEqual(2026-11-20, 2026-11-15) ◀: the carry)
+ScreenPathsMonthYearTests.testArrowsOpeningsAndTodayAgainEndTodaysMark	MS1 MS2 MS13	fails at ScreenPathsMonthYearTests.swift:694 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS2, MS13 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS2; added (UX-3, R1_4_3.md D1b, 「印を消さない」; review S2 of D1c): reads that 「今日」's mark goes at a stop elsewhere, ◀ ▶, an opening or the next 「今日」 (grep carriedFocus(/stopped(/todayFocus(/today()	MS1 alone fails at :694 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :701, :714, :724, :740 (XCTAssertEqual(2026-11-20, 2026-11-15) ◀: the carry); MS13 alone fails at :701, :714, :724 (XCTAssertEqual(2026-11-28, 2026-11-15) ◀: the carry)
 ScreenPathsMonthYearTests.testStageTwoSendsTheMonthToOnePage	MS1	fails at ScreenPathsMonthYearTests.swift:252 first (3 line(s) in all): the lines of MS1 alone	section 11.5 MS1	MS1 alone fails at :252, :255, :256 (XCTAssertEqual(onePage, fellBack) )
 ScreenPathsMonthYearTests.testTheHeadingOfAWindowOfMonths	MS1 MP1	fails at ScreenPathsMonthYearTests.swift:1450 first (1 line(s) in all): the lines of MS1 alone; the own lines of MP1 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MP1	MS1 alone fails at :1450 (XCTAssertEqual(onePage, joined) ); MP1 alone fails at :1451 (XCTUnwrap the heading of a month window)
 ScreenPathsMonthYearTests.testTheHeadingOfAWindowOfYears	MS1 MP1	fails at ScreenPathsMonthYearTests.swift:2037 first (1 line(s) in all): the lines of MS1 alone; the own lines of MP1 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MP1	MS1 alone fails at :2037 (XCTAssertEqual(onePage, joined) ); MP1 alone fails at :2038 (XCTUnwrap the heading of a window of years)
@@ -237,22 +391,23 @@ ScreenPathsMonthYearTests.testTheMonthOpensOnItsPath	MS1	fails at ScreenPathsMon
 ScreenPathsMonthYearTests.testTheMonthsFocusKeepsTheDayOfTheMonth	MS1 MS2	fails at ScreenPathsMonthYearTests.swift:274 first (13 line(s) in all): lines of MS1 and MS2 together	section 11.5 MS1; section 11.5 MS2	MS1 alone fails at :322 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :274, :276, :279, :283, :286, :289 …(15 lines) (XCTAssertEqual(2026-12-04, 2026-11-30) monday: 10/31 → November)
 ScreenPathsMonthYearTests.testTheMonthsTodayRectIsTodaysCell	MS1 MS5	fails at ScreenPathsMonthYearTests.swift:343 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS5 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS5	MS1 alone fails at :343 (XCTAssertEqual(onePage, joined) ); MS5 alone fails at :350, :352, :353, :354, :355, :356 …(8 lines) (XCTAssertEqual((2800.0, 6.666666666666667, 1400.0, 837.5), (3200.0, 525.0, 200.0, 175.0)) )
 ScreenPathsMonthYearTests.testThePaperAndThePDFOfAWindowOfMonths	MS1	fails at ScreenPathsMonthYearTests.swift:1394 first (1 line(s) in all): the lines of MS1 alone	section 11.5 MS1	MS1 alone fails at :1394 (XCTAssertEqual(onePage, joined) )
+ScreenPathsMonthYearTests.testTheScreenHandsTheLandingRequestToTheCanvas	MS16	fails at ScreenPathsMonthYearTests.swift:1376 first (2 line(s) in all): the lines of MS16 alone	added (R1_4_3.md D1y decision 3, 「画面の 4 行」; review S2 of D1c): reads CalendarRootScreen.swift's spanStopped (grep result.reveal)	MS16 alone fails at :1376, :1379 (XCTAssertTrue the landing's request: let result = paths.stopped(stop, focus: focus, kind: kind, weekStart: wee…)
 ScreenPathsMonthYearTests.testTheScreenWiresTheYearsAllDayDoor	MS11	fails at ScreenPathsMonthYearTests.swift:1625 first (2 line(s) in all): the lines of MS11 alone	added (R1_4_3.md D1y 2956b83): reads CalendarRootScreen.swift for paths.yearEventSource (grep)	MS11 alone fails at :1625, :1627 (XCTAssertEqual(0, 1) the year's door is set once)
-ScreenPathsMonthYearTests.testTodayAgainWhileItsSlideRunsStillLandsWithTheRequest	MS1 MS9 MS10	fails at ScreenPathsMonthYearTests.swift:1096 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS9, MS10 are not seen here (masked, see the interactions)	section 11.5 MS1; added (R1_4_3.md D1y decision 3, the builder's t1): reads Stopped.reveal of 「今日」's stop (grep stopped(/reveal); added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped()	MS1 alone fails at :1096 (XCTAssertEqual(onePage, joined) ); MS9 alone fails at :1112 (XCTUnwrap the slide's stop brings the request the canvas dropped); MS10 alone fails at :1102, :1111, :1152 (XCTAssertEqual(2026-12-16, 2026-12-31) )
+ScreenPathsMonthYearTests.testTodayAgainWhileItsSlideRunsStillLandsWithTheRequest	MS1 MS9 MS10 MS14	fails at ScreenPathsMonthYearTests.swift:1096 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS9, MS10, MS14 are not seen here (masked, see the interactions)	section 11.5 MS1; added (R1_4_3.md D1y decision 3, the builder's t1): reads Stopped.reveal of 「今日」's stop (grep stopped(/reveal); added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped(); added (UX-3, R1_4_3.md D1b, 「3 秒が切れない」; review S2 of D1c): reads that 「今日」's mark goes todayMarkGrace after it was made or held (grep carriedFocus(/stopped(/today()	MS1 alone fails at :1096 (XCTAssertEqual(onePage, joined) ); MS9 alone fails at :1112 (XCTUnwrap the slide's stop brings the request the canvas dropped); MS10 alone fails at :1102, :1111, :1152 (XCTAssertEqual(2026-12-16, 2026-12-31) ); MS14 alone fails at :1133 (XCTAssertNil((nan, 690.7438016528926, 0.0, 184.25619834710744)) after the grace: none at the stop)
 ScreenPathsMonthYearTests.testTodayAtTheMonthsFitSlidesByPages	MS1 MS5	fails at ScreenPathsMonthYearTests.swift:436 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS5 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS5	MS1 alone fails at :436 (XCTAssertEqual(onePage, joined) ); MS5 alone fails at :480 (XCTAssertEqual((4200.0, 6.1707988980716255, 1400.0, 493.66391184573), (4800.0, 0.0, 200.0, 175.0)) )
 ScreenPathsMonthYearTests.testTodayFarAwayBringsTheNewMonthsCellOnScreen	MS1	fails at ScreenPathsMonthYearTests.swift:492 first (1 line(s) in all): the lines of MS1 alone	section 11.5 MS1	MS1 alone fails at :492 (XCTAssertEqual(onePage, joined) )
 ScreenPathsMonthYearTests.testTodayFarAwayBringsTheNewYearsCellOnScreen	MS1	fails at ScreenPathsMonthYearTests.swift:1886 first (1 line(s) in all): the lines of MS1 alone	section 11.5 MS1	MS1 alone fails at :1886 (XCTAssertEqual(onePage, joined) )
 ScreenPathsMonthYearTests.testTodayFromAnotherMonthStopsWithTodayAsTheFocus	MS1 MS2 MS10	fails at ScreenPathsMonthYearTests.swift:577 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS2, MS10 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS2; added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped()	MS1 alone fails at :577 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :583 (XCTAssertEqual(2026-12-19, 2026-12-15) the month on the way keeps the day of the month); MS10 alone fails at :585, :587, :589, :598, :599, :603 (XCTAssertEqual(2026-11-15, 2026-11-28) today's month brings today, mid-slide)
-ScreenPathsMonthYearTests.testTodayFromAnotherYearStopsWithTodayAsTheFocus	MS1 MS2 MS10	fails at ScreenPathsMonthYearTests.swift:1822 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS2, MS10 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS2; added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped()	MS1 alone fails at :1822 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :1853 (XCTAssertEqual(2028-03-14, 2028-03-15) ); MS10 alone fails at :1828, :1830, :1832 (XCTAssertEqual(2026-03-15, 2026-11-28) today's year brings today, mid-slide)
+ScreenPathsMonthYearTests.testTodayFromAnotherYearStopsWithTodayAsTheFocus	MS1 MS2 MS10 MS13 MS14	fails at ScreenPathsMonthYearTests.swift:1822 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS2, MS10, MS13, MS14 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS2; added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped(); added (UX-3, R1_4_3.md D1b, 「印を消さない」; review S2 of D1c): reads that 「今日」's mark goes at a stop elsewhere, ◀ ▶, an opening or the next 「今日」 (grep carriedFocus(/stopped(/todayFocus(/today(); added (UX-3, R1_4_3.md D1b, 「3 秒が切れない」; review S2 of D1c): reads that 「今日」's mark goes todayMarkGrace after it was made or held (grep carriedFocus(/stopped(/today()	MS1 alone fails at :1822 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :1853 (XCTAssertEqual(2028-03-14, 2028-03-15) ); MS10 alone fails at :1828, :1830, :1832 (XCTAssertEqual(2026-03-15, 2026-11-28) today's year brings today, mid-slide); MS13 alone fails at :1845, :1857 (XCTAssertEqual(2026-11-28, 2026-03-15) ◀ let the mark go: the carry); MS14 alone fails at :1865, :1868, :1869 (XCTAssertEqual(2026-11-28, 2026-03-15) after the grace: the carry)
 ScreenPathsMonthYearTests.testTodayOnAWindowOfMonths	MS1 MS5	fails at ScreenPathsMonthYearTests.swift:375 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS5 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS5	MS1 alone fails at :375 (XCTAssertEqual(onePage, joined) ); MS5 alone fails at :410, :414 (XCTAssertEqual((2800.0, 6.666666666666667, 1400.0, 837.5), (3200.0, 525.0, 200.0, 175.0)) )
 ScreenPathsMonthYearTests.testTodayOnAWindowOfYears	MS1	fails at ScreenPathsMonthYearTests.swift:1646 first (1 line(s) in all): the lines of MS1 alone	section 11.5 MS1	MS1 alone fails at :1646 (XCTAssertEqual(onePage, joined) )
 ScreenPathsMonthYearTests.testTodayOnTheCappedYear	MS1	fails at ScreenPathsMonthYearTests.swift:1736 first (1 line(s) in all): the lines of MS1 alone	section 11.5 MS1	MS1 alone fails at :1736 (XCTAssertEqual(onePage, joined) )
 ScreenPathsMonthYearTests.testTodayOnTheFocusMonthMakesTodayTheFocus	MS1 MS2	fails at ScreenPathsMonthYearTests.swift:752 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS2 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS2	MS1 alone fails at :752 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :765 (XCTAssertEqual(2026-12-04, 2026-11-28) a stop on the same month keeps today)
 ScreenPathsMonthYearTests.testTodayPastTheFitToAnEdgeColumnLandsOnTodaysMonth	MS1 MS5 MS10	fails at ScreenPathsMonthYearTests.swift:832 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS5, MS10 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS5; added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped()	MS1 alone fails at :832 (XCTAssertEqual(onePage, joined) ); MS5 alone fails at :844, :845, :851 (XCTAssertEqual(11.428571428571429, 700.0, accuracy 1e-09) back from December at 0.7: y as the cell's); MS10 alone fails at :856, :858, :860 (XCTAssertEqual(2026-11-16, 2026-11-28) back from December at 0.7: November the focus page, today)
-ScreenPathsMonthYearTests.testTodayZoomedInPastTheFitTowardAnotherMonth	MS1 MS2 MS10	fails at ScreenPathsMonthYearTests.swift:791 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS2, MS10 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS2; added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped()	MS1 alone fails at :791 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :813 (XCTAssertEqual(2026-12-22, 2026-12-16) after the grace: the carry); MS10 alone fails at :801, :803, :804 (XCTAssertEqual(2026-12-16, 2026-12-03) December the focus page: today)
-ScreenPathsMonthYearTests.testTodaysForwardLongSlideAndAStopOnItsStartPageKeepTheMark	MS1 MS2 MS10	fails at ScreenPathsMonthYearTests.swift:872 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS2, MS10 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS2; added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped()	MS1 alone fails at :872 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :877, :880, :883, :885, :902, :904 (XCTAssertEqual(2026-09-17, 2026-09-16) the start page keeps its day); MS10 alone fails at :892, :894, :895, :906 (XCTAssertEqual(2026-11-16, 2026-11-28) the next leg: today's month brings today)
-ScreenPathsMonthYearTests.testTodaysLongSlideBringsTheRequestAtItsLastStop	MS1 MS2 MS9 MS10	fails at ScreenPathsMonthYearTests.swift:1049 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS2, MS9, MS10 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS2; added (R1_4_3.md D1y decision 3, the builder's t1): reads Stopped.reveal of 「今日」's stop (grep stopped(/reveal); added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped()	MS1 alone fails at :1049 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :1055, :1080 (XCTAssertEqual(2026-12-20, 2026-12-15) ); MS9 alone fails at :1063 (XCTUnwrap the last stop, on today's month); MS10 alone fails at :1062 (XCTAssertEqual(2026-11-15, 2026-11-28) )
-ScreenPathsMonthYearTests.testTodaysLongSlideKeepsTodayAcrossItsLegs	MS1 MS2 MS10	fails at ScreenPathsMonthYearTests.swift:612 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS2, MS10 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS2; added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped()	MS1 alone fails at :612 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :618, :619 (XCTAssertEqual(2026-12-20, 2026-12-15) the stop on the way keeps the day of the month); MS10 alone fails at :626, :628, :629 (XCTAssertEqual(2026-11-15, 2026-11-28) the next leg: today's month brings today)
+ScreenPathsMonthYearTests.testTodayZoomedInPastTheFitTowardAnotherMonth	MS1 MS2 MS10 MS14	fails at ScreenPathsMonthYearTests.swift:791 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS2, MS10, MS14 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS2; added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped(); added (UX-3, R1_4_3.md D1b, 「3 秒が切れない」; review S2 of D1c): reads that 「今日」's mark goes todayMarkGrace after it was made or held (grep carriedFocus(/stopped(/today()	MS1 alone fails at :791 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :813 (XCTAssertEqual(2026-12-22, 2026-12-16) after the grace: the carry); MS10 alone fails at :801, :803, :804 (XCTAssertEqual(2026-12-16, 2026-12-03) December the focus page: today); MS14 alone fails at :813 (XCTAssertEqual(2026-12-03, 2026-12-16) after the grace: the carry)
+ScreenPathsMonthYearTests.testTodaysForwardLongSlideAndAStopOnItsStartPageKeepTheMark	MS1 MS2 MS10 MS15	fails at ScreenPathsMonthYearTests.swift:872 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS2, MS10, MS15 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS2; added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped(); added (UX-3, R1_4_3.md D1b, 「途中の止まりで保たない」; review S2 of D1c): a long slide whose stop on the way holds the mark for its next leg (grep stopped()	MS1 alone fails at :872 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :877, :880, :883, :885, :902, :904 (XCTAssertEqual(2026-09-17, 2026-09-16) the start page keeps its day); MS10 alone fails at :892, :894, :895, :906 (XCTAssertEqual(2026-11-16, 2026-11-28) the next leg: today's month brings today); MS15 alone fails at :892, :894, :895 (XCTAssertEqual(2026-11-16, 2026-11-28) the next leg: today's month brings today)
+ScreenPathsMonthYearTests.testTodaysLongSlideBringsTheRequestAtItsLastStop	MS1 MS2 MS9 MS10 MS13	fails at ScreenPathsMonthYearTests.swift:1049 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS2, MS9, MS10, MS13 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS2; added (R1_4_3.md D1y decision 3, the builder's t1): reads Stopped.reveal of 「今日」's stop (grep stopped(/reveal); added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped(); added (UX-3, R1_4_3.md D1b, 「印を消さない」; review S2 of D1c): reads that 「今日」's mark goes at a stop elsewhere, ◀ ▶, an opening or the next 「今日」 (grep carriedFocus(/stopped(/todayFocus(/today()	MS1 alone fails at :1049 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :1055, :1080 (XCTAssertEqual(2026-12-20, 2026-12-15) ); MS9 alone fails at :1063 (XCTUnwrap the last stop, on today's month); MS10 alone fails at :1062 (XCTAssertEqual(2026-11-15, 2026-11-28) ); MS13 alone fails at :1080, :1081 (XCTAssertEqual(2026-11-28, 2026-11-15) the mark went: the carry)
+ScreenPathsMonthYearTests.testTodaysLongSlideKeepsTodayAcrossItsLegs	MS1 MS2 MS10 MS15	fails at ScreenPathsMonthYearTests.swift:612 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS2, MS10, MS15 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS2; added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped(); added (UX-3, R1_4_3.md D1b, 「途中の止まりで保たない」; review S2 of D1c): a long slide whose stop on the way holds the mark for its next leg (grep stopped()	MS1 alone fails at :612 (XCTAssertEqual(onePage, joined) ); MS2 alone fails at :618, :619 (XCTAssertEqual(2026-12-20, 2026-12-15) the stop on the way keeps the day of the month); MS10 alone fails at :626, :628, :629 (XCTAssertEqual(2026-11-15, 2026-11-28) the next leg: today's month brings today); MS15 alone fails at :626, :628, :629 (XCTAssertEqual(2026-11-15, 2026-11-28) the next leg: today's month brings today)
 ScreenPathsMonthYearTests.testTodaysMarkIsOnBothTablesOfTheWindow	MS1 MS5 MP1	fails at ScreenPathsMonthYearTests.swift:540 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS5, MP1 are not seen here (masked, see the interactions)	section 11.5 MS1; section 11.5 MS5; section 11.5 MP1	MS1 alone fails at :540 (XCTAssertEqual(onePage, joined) ); MS5 alone fails at :565 (XCTAssertEqual((2800.0, 6.666666666666667, 1400.0, 837.5), (2800.0, 875.0, 200.0, 175.0)) November's own day); MP1 alone fails at :553 (XCTUnwrap )
 ScreenPathsMonthYearTests.testTodaysSlideLandsWithTheCappedYearsRequest	MS1 MS9 MS10 MP1	fails at ScreenPathsMonthYearTests.swift:1987 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS9, MS10, MP1 are not seen here (masked, see the interactions)	section 11.5 MS1; added (R1_4_3.md D1y decision 3, the builder's t1): reads Stopped.reveal of 「今日」's stop (grep stopped(/reveal); added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped(); section 11.5 MP1	MS1 alone fails at :1987 (XCTAssertEqual(onePage, joined) ); MS9 alone fails at :2007 (XCTUnwrap the capped viewport: the slide landed on today's year); MS10 alone fails at :2006 (XCTAssertEqual(2027-11-16, 2027-11-18) the capped viewport); MP1 alone fails at :1993 (XCTAssertEqual(nil, Optional(0.17857142857142858)) the capped viewport)
 ScreenPathsMonthYearTests.testTodaysSlideLandsWithTheMonthsRequestOnce	MS1 MS9 MS10 MP1	fails at ScreenPathsMonthYearTests.swift:954 first (1 line(s) in all): the lines of MS1 alone; the own lines of MS9, MS10, MP1 are not seen here (masked, see the interactions)	section 11.5 MS1; added (R1_4_3.md D1y decision 3, the builder's t1): reads Stopped.reveal of 「今日」's stop (grep stopped(/reveal); added (UX-3, R1_4_3.md D1b): reads the focus carried after 「今日」 (grep carriedFocus(/stopped(); section 11.5 MP1	MS1 alone fails at :954 (XCTAssertEqual(onePage, joined) ); MS9 alone fails at :970 (XCTUnwrap the slide landed on today's month: the y-only request); MS10 alone fails at :965, :967, :1012, :1025 (XCTAssertEqual(2026-12-16, 2026-12-31) ); MP1 alone fails at :993, :1001, :1002, :1013 (XCTAssertEqual(nil, Optional(0.736904761904762)) )
