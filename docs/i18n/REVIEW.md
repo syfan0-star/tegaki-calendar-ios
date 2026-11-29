@@ -3715,3 +3715,122 @@ D2 の文の見直し（should 1・should 2・nit 2）を受けて、この枝�
 - GLOSSARY: ファイルの頭の段落の「日・週・月・年とも」（T8）、§5 の等倍の定義、§7 の年の行（2・4・10・14）・5 行目の注の「年の札」・「決めたこと」の年の 2 つの点（J8。§7 の頭の段落に書いた）。
 - README の新機能の文の表の 1.4.3 の行と審査メモの「1.4.3 から」の段、`locales.json` の ja の `whatsnewSource`、PROPOSALS の §1〜§2。
 - この節で替えた字のうち、年に関わらないもの（審査メモの 1c と 3、SUPPORT.en の S.m6c・S.l.1・S.l.4、GLOSSARY の T5 の点）は、年が遅れても替わりません。
+
+### 20 の追記: 中国の 2027 年の祝日（新機能の文の 1 点・SUPPORT 日英、2026-11-29）
+
+中国の 2027 年の休みと振替出勤日（调休上班日）を、国務院弁公庁の通知（国办发明电〔2026〕10号、2026-11-05「国务院办公厅关于2027年部分节假日安排的通知」）どおりにしたことを言う文です。前のアプリは、中国の 2027 年を推定（13 日、推定の印つき、振替出勤日なし）で出していました。祝日のデータのふだんの出どころの python-holidays にはまだ中国の 2027 年が無いので、通知から `tools/holidays/supplements/CN-2027.json` に入れました（ファイルはほかの国と同じく python-holidays 0.107 で作ったまま。r143 8df825b）。本人の許し（2026-11-29「中国の祝日は通知から入れてよい」）と経緯は記録 [R1_4_3.md](../R1_4_3.md) の「中国の 2027 年の祝日」にあります（この段では記録と契約を替えていません）。替わった文は 2 つの所にあります。(1) 新機能の文の新しい 3 つ目の点（`docs/store/source-ja/whatsnew.txt` の 3 行目「・中国の 2027 年の祝日と振替出勤日を、中国政府の発表（2026 年 11 月 5 日）どおりにしました（これまでは発表前の推定でした）。」。ja も同じ字。「iPad と iPhone の両方を…」の点は 4 つ目になった）。(2) `docs/SUPPORT.md`・`docs/SUPPORT.en.md` の「日本以外の祝日について」（About holidays outside Japan）の python-holidays の点の終わりの 1 文（S.h.1）。SUPPORT.md の注の例を「2028 年は発表前の推定」にしたことと、`docs/support-replies/holiday-error.md` の判断表の行は、日本語だけの文なので訳し戻していません。
+
+- **訳**: 役 X が 11 のフォルダ（en-US・zh-Hans・zh-Hant・ko・fr-FR・de-DE・it・pt-BR・pt-PT・es-MX・es-ES）の `whatsnew.txt` の 3 行目を、役 W が SUPPORT 日英の 1 文を書きました（枝 `r143-w-d2c` の 4257282）。en-GB・en-AU・en-CA は en-US、fr-CA は fr-FR の写しで、フォルダは無い（`locales.json` の `copyOf`）。字の選びは [PROPOSALS_1_4_3.md](../store/PROPOSALS_1_4_3.md) §6。
+- **元を見ない逆翻訳（1 回目、12 行）**: R が、日本語の元を開かずに訳し戻しました（1f7b824）。新機能の文の 11 行は各ロケールのファイル `back/store-<ロケール>.md` の最後の節（id `1.4.3.WCN.<ロケール>`）、SUPPORT.en の 1 文と R の読んだもの・先に目に入ったもの・気づきは [back/store-1_4_3-en.md](back/store-1_4_3-en.md) の「1.4.3 の追加」です。R は役への指示の文と `git log` の件名から、zh の「国務院」「通知」の語を先に知っていたので、zh-Hans・zh-Hant の行は元を見ない逆翻訳として少し弱い物です（R がそう書いている）。
+- **判定**: 判定 J の報告（行ごとの ○・△ と、指摘 J-CN1〜J-CN9。所・中身・直し方と、重さ x・should・nit）を、ワークフローがこの段の直しの役に渡しました。**x の指摘は 0 です**（should 3・nit 6）。△ は 2 行（zh-Hant の J-CN1、S.h.1 の J-CN2）で、ほかの行は ○（nit つきを含む）です。
+- **直し**: 直しの役（この段を書いた Claude）が、should の全部（J-CN1・J-CN2・J-CN3）と、nit のうち小さく直せる物（J-CN5 の en・es、J-CN6、J-CN7、J-CN8、J-CN9）を直し、残りの nit（J-CN4、J-CN5 の pt-BR）は理由を書いて直していません。替えた訳の 5 行と SUPPORT.en の 1 文は、直しの役が替えた後の字だけから訳し戻しました（2026-11-29 19:33〜 JST、各ファイルの「2 回目」）。**この Claude は直す前に日本語の元と 1 回目の逆翻訳と指摘を読んでいるので、2 回目は 1 回目の R より弱い、元を見ない逆翻訳です**（18.x・20 と同じ形。この作業の場には別の Claude を立てる道具がありませんでした）。2 回目の判定も、同じ Claude が意味と、語と事実の 2 つの見方で行いました。
+- **母語の人の確認ではありません。**
+
+#### 結果
+
+| 対象 | 行 | 判定 J | 判定の後に替えた字 | 最後 |
+| --- | --- | --- | --- | --- |
+| 新機能の文の新しい点（10 の訳） | 10 | x 0・should 1（J-CN1。zh-Hant）・nit（J-CN4 zh-Hans・zh-Hant、J-CN5 pt-BR・es-MX・es-ES、J-CN6 es-MX・es-ES、J-CN7 de-DE） | 4（zh-Hant・de-DE・es-MX・es-ES） | × 0（替えた 4 行は 2 回目で ○） |
+| 新機能の文の新しい点（en-US） | 1 | x 0・nit 1（J-CN5） | 1 | × 0（2 回目で ○） |
+| SUPPORT.en の 1 文（S.h.1。SUPPORT.md の 1 文との日英） | 1 | x 0・should 1（J-CN2。日英の意味は一致） | 1（と SUPPORT.md の日本語の 1 文） | × 0（2 回目で ○） |
+| 写し（en-GB・en-AU・en-CA＝en-US、fr-CA＝fr-FR） | — | ○（`copyOf` でフォルダは無く、決まりどおり） | en-US を替えたので、写しも同じ字に替わる | ○ |
+| ja・source-ja の新しい点 | — | ○（同じ字） | 0 | ○ |
+| 文書（README・locales.json・逆翻訳の置き場・GLOSSARY・逆翻訳の字数） | — | should 1（J-CN3）・nit 2（J-CN8・J-CN9） | README の 1.4.3 の行、`locales.json` の ja の `whatsnewSource`、`back/store-1_4_3.md`・`back/store-1_4_3-en.md` の頭の追記、GLOSSARY §2 の 1 行、`back/store-1_4_3-en.md` の fr-FR の字数、PROPOSALS §6 | — |
+| **計** | **12** | **x 0** | **訳 5 行（en-US・de-DE・es-MX・es-ES・zh-Hant）と SUPPORT.en の 1 文、日本語 1 文（SUPPORT.md）** | **× 0** |
+
+**× は 0 です。** 判定の後に替えた訳の 5 行と SUPPORT.en の 1 文は、2 回目の逆翻訳と判定で 6 行とも ○ です（下の「判定の後に替えた字」）。日本語で替えたのは SUPPORT.md の 1 文（元の文。訳し戻す物ではない）で、同じページの版の印と照らしました。fr-FR・it・ko・pt-BR・pt-PT・zh-Hans の新しい点は 1 字も替えていないので、1 回目の逆翻訳のままです。
+
+#### 指摘と扱い
+
+| # | 重さ | 所 | 中身 | 確かめたこと | 扱い |
+| --- | --- | --- | --- | --- | --- |
+| J-CN1 | should | `zh-Hant/whatsnew.txt` の 3 行目 | 国名「中國」が、アプリの祝日の国の行に出る名前と違う。zh-Hant の店頭は台湾・香港・マカオで、香港やマカオの人には自分の地域も含むように読めるが、通知は大陸だけの取り決め | アプリは国名をシステムに聞く（`HolidayChoice.countryName` → `Locale(identifier:).localizedString(forRegionCode:)`）。この Mac の swift で CN を引くと zh-Hant「中國大陸」、zh-Hans「中国大陆」、ja「中国本土」、en「China mainland」（ja の字は `HolidayChoiceTests.swift` の 82 行と `docs/DESIGN.md` の 1021 行と同じ） | **直した**（判定の字のまま）: 「• 中國大陸 2027 年的假日和補班日已依國務院辦公廳 2026 年 11 月 5 日發布的通知更新（先前為公告前的推估）。」。2 回目で ○（下の 1）。zh-Hans の「中国」とほかの言語の China は替えていない（判定のとおり。SUPPORT.en の such as China と同じ使い方）。**zh-Hans をアプリの「中国大陆」にそろえるかはリードが決める** |
+| J-CN2 | should | `docs/SUPPORT.md` の 244 行と `docs/SUPPORT.en.md` の 249 行（S.h.1） | 版によって変わる事実なのに、同じページで版に依る文に付けている「（1.4.3 から）」「(from version 1.4.3)」が無い。1.4.2 以前の端末では 2027 年はまだ推定のままで、行に「2027 年は発表前の推定」と出る | SUPPORT.md の 151 行、SUPPORT.en の 156・222 行などが同じ印の形。中国の 2027 年のデータは r143 の 8df825b で入った | **直した**: ja「…中国政府の発表（2026 年 11 月 5 日）から加えています（1.4.3 から）。」、en「… because python-holidays does not have them yet (from version 1.4.3).」。en は 2 回目で ○（下の 6） |
+| J-CN3 | should | `docs/store/README.md` の新機能の文の表の 1.4.3 の行（判定は 62 行と書いているが、今のファイルでは 64 行）、`locales.json` の ja の `whatsnewSource`、`back/store-1_4_3.md` の 1 行目の見出し | 1.4.3 の文を「3 つの点」「ja 285・source-ja 330」と書いたまま。今は 4 つの点で ja 357・source-ja 402。WCN の逆翻訳の置き場が store-1_4_3.md や 20 からたどれない | `locales.json` の `whatsnewSource` には、前から字数は書いていない（点の数だけ） | **直した**: README の 1.4.3 の行（4 つの点と 3 つ目の中身・PROPOSALS §6 への道・「4 つ目の点は K-8 の文」・字数 ja 357・source-ja 402 と 11 のフォルダの今の字数・3 つ目の訳と判定の置き場・年が遅れたときにそのままの点）、`locales.json` の ja の `whatsnewSource`（4 つの点、3 つ目は中国の 2027 年の点で PROPOSALS §6、4 つ目は 1.3 の最後の点と同じ字。字数は前からの書き方どおり書いていない）、`back/store-1_4_3.md` の見出しを「2026-11-28 の 3 つの点」にし、その下に今の点の番号と WCN の置き場への追記、`back/store-1_4_3-en.md` の頭にも同じ追記 |
+| J-CN4 | nit | `zh-Hans`・`zh-Hant` の 3 行目 | 同じ文書を本文で「通知」、括弧で「公告」と呼ぶ（R の気づき 2） | 括弧の「公告前的推算／推估」はアプリの設定の注 `settings.holidays.note.beforeNotice`（zh-Hans「%@ 年为公告前的推算」、zh-Hant「%@ 年為公告前的推估」）と同じ字 | **直さない**（判定の「替えなくても構わない（アプリの注と同じ字を優先する）」のとおり。1.4.2 までの端末で見た注と同じ字だと分かる方を取った） |
+| J-CN5 | nit | `en-US`・`pt-BR`・`es-MX`・`es-ES` の 3 行目 | 1 つの文の中で同じ語が 2 回（now … until now、agora … até agora、ahora … hasta ahora） | 意味は通る（R の注） | **en と es は直した**: en の括弧の頭を「previously,」、es-MX・es-ES を「antes,」にした（下の 2・4・5。en-GB・en-AU・en-CA も同じ字になる）。**pt-BR は直さない**: 判定の案の「antes,」では、同じ括弧の「feita antes do anúncio」と「antes」が 2 回になり、重なりが別の語に移るだけのため（pt-PT の「até agora」も同じ字のまま） |
+| J-CN6 | nit | `es-MX`・`es-ES` の 3 行目 | 「del gobierno chino」。RAE・FundéuRAE は、国の政府（行政府）を指すときは大文字の Gobierno を勧める | — | **直した**: 両方を「del Gobierno chino」にし、es-MX と es-ES は 1 字も同じ（下の 4・5） |
+| J-CN7 | nit | `de-DE` の 3 行目 | 「(bisher war 2027 vor der Bekanntgabe geschätzt)」は年そのものが主語で少しぎこちない | アプリの注の de は「%@ geschätzt vor der Bekanntgabe」 | **直した**（判定の案の字）: 「(bisher waren die Tage für 2027 vor der Bekanntgabe geschätzt)」。アプリの注の語（vor der Bekanntgabe geschätzt）は残る（下の 3） |
+| J-CN8 | nit | `docs/i18n/GLOSSARY.md` の 54〜56 行付近 | 振替出勤日の訳語が 10 の言語で初めて店の文に出たが、GLOSSARY に行が無い | 判定の案の語は、11 のフォルダの 3 行目と SUPPORT.en の S.h.1 の字と全部同じ（機械で照らした） | **直した**: §2 の「振替の休み」の行の下に「振替出勤日」の行を足した（ja の欄に、店の文と SUPPORT の語でアプリは字を出さないこと、pt-PT・es-ES も同じ字であることを書いた） |
+| J-CN9 | nit | `back/store-1_4_3-en.md` の「1.4.3 の追加」の「機械で照らしたこと」 | fr-FR を「1,367 字」と書いているが、L-9 の数え方では 1,366 字 | L-9 の `store_text`（末尾の改行 1 つを除く）で数えて 1,366 | **直した**: 「1,366 字（L-9 の数え方。末尾の改行 1 つを除く。初めは 1,367 字と書いていたのを、判定の J-CN9 で直しの役が直した）」 |
+
+#### 判定の後に替えた字（2 回目の逆翻訳と判定）
+
+替えた後の字だけから、直しの役が訳し戻しました（各ファイルの「2 回目」。上の「直し」の断りのとおり弱い形）。判定は同じ Claude の 2 つの見方です。**意味**: 逆翻訳と訳の字を、日本語の元（`docs/store/source-ja/whatsnew.txt` の 3 行目、`docs/SUPPORT.md` の同じ文）と照らす。**語と事実**: 国の名前をアプリの国の行の名前（この Mac の `Locale.localizedString(forRegionCode: "CN")`）と、注の語をアプリの `settings.holidays.note.beforeNotice` の各言語の字と、版の印を同じページのほかの印と、振替出勤日の語を GLOSSARY の新しい行と機械で照らす。
+
+| # | id | 元の日本語 | 前の訳 | 新しい訳 | 逆翻訳（2 回目） | 意味 | 語と事実 | 注 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1.4.3.WCN.zh-Hant | ・中国の 2027 年の祝日と振替出勤日を、中国政府の発表（2026 年 11 月 5 日）どおりにしました（これまでは発表前の推定でした）。 | • 中國 2027 年的假日和補班日已依國務院辦公廳 2026 年 11 月 5 日發布的通知更新（先前為公告前的推估）。 | • 中國大陸 2027 年的假日和補班日已依國務院辦公廳 2026 年 11 月 5 日發布的通知更新（先前為公告前的推估）。 | ・中国大陸の 2027 年の休日と補いの出勤日（補班日）は、国務院弁公庁が 2026 年 11 月 5 日に出した通知に従って更新されました（それより前は公告の前の推計でした）。 | ○ | ○ | J-CN1。頭の「中國」を、アプリの祝日の国の行に出る名前（`Locale.localizedString(forRegionCode: "CN")` の zh-Hant「中國大陸」）と同じ字にした。国務院弁公庁の通知は大陸だけの取り決めで、香港・マカオの店頭で自分の地域を含むとは読めなくなった。日本語の元の「中国」は、日本の読み手には大陸の国の名前で、意味は変わらない。括弧の「公告」は替えていない（J-CN4。アプリの注 `settings.holidays.note.beforeNotice` の「%@ 年為公告前的推估」と同じ字）。L-9 357 → 359 |
+| 2 | 1.4.3.WCN.en-US | ・中国の 2027 年の祝日と振替出勤日を、中国政府の発表（2026 年 11 月 5 日）どおりにしました（これまでは発表前の推定でした）。 | • China's holidays and substitute working days for 2027 now follow the Chinese government's announcement of November 5, 2026 (until now, 2027 was an estimate made before the announcement). | • China's holidays and substitute working days for 2027 now follow the Chinese government's announcement of November 5, 2026 (previously, 2027 was an estimate made before the announcement). | ・中国の 2027 年の祝日と代わりの勤務日（substitute working days）は、今は、2026 年 11 月 5 日の中国政府の発表に従います（以前は、2027 年は発表の前に作った見積もりでした）。 | ○ | ○ | J-CN5。「now」と「until now」が 1 文に並ぶ形が無くなった。日本語の元の「これまでは」に当たる。en-GB・en-AU・en-CA は写しなので同じ字になる。L-9 1,108 → 1,109 |
+| 3 | 1.4.3.WCN.de-DE | ・中国の 2027 年の祝日と振替出勤日を、中国政府の発表（2026 年 11 月 5 日）どおりにしました（これまでは発表前の推定でした）。 | • Die Feiertage und Ersatzarbeitstage in China für 2027 richten sich jetzt nach der Bekanntgabe der chinesischen Regierung vom 5. November 2026 (bisher war 2027 vor der Bekanntgabe geschätzt). | • Die Feiertage und Ersatzarbeitstage in China für 2027 richten sich jetzt nach der Bekanntgabe der chinesischen Regierung vom 5. November 2026 (bisher waren die Tage für 2027 vor der Bekanntgabe geschätzt). | ・中国の 2027 年の祝日と代わりの労働日（Ersatzarbeitstage）は、今は、2026 年 11 月 5 日の中国政府の発表に従っています（これまで、2027 年の日は、発表の前に見積もられていました）。 | ○ | ○ | J-CN7（判定の案の字のまま）。年そのものが「geschätzt」の主語になる形が無くなった。「die Tage für 2027」は前の Feiertage und Ersatzarbeitstage を受ける。日本語の元の括弧も主語を言っていないので、足した事実は無い。「vor der Bekanntgabe geschätzt」はアプリの注の de と同じ語のまま。L-9 1,254 → 1,269 |
+| 4 | 1.4.3.WCN.es-MX | ・中国の 2027 年の祝日と振替出勤日を、中国政府の発表（2026 年 11 月 5 日）どおりにしました（これまでは発表前の推定でした）。 | • Los días festivos y los días laborables de recuperación de China en 2027 ahora se ajustan al anuncio del gobierno chino del 5 de noviembre de 2026 (hasta ahora, 2027 era una estimación previa al anuncio). | • Los días festivos y los días laborables de recuperación de China en 2027 ahora se ajustan al anuncio del Gobierno chino del 5 de noviembre de 2026 (antes, 2027 era una estimación previa al anuncio). | ・中国の 2027 年の祝日と取り戻しの労働日（días laborables de recuperación）は、今は、2026 年 11 月 5 日の中国政府の発表に合わせてあります（以前は、2027 年は発表の前の見積もりでした）。 | ○ | ○ | J-CN6（国の政府を指す大文字の Gobierno。RAE・FundéuRAE の書き方）と J-CN5（「ahora … hasta ahora」の重なりが無くなった。「antes」は文の中で 1 回だけ）。L-9 1,210 → 1,204 |
+| 5 | 1.4.3.WCN.es-ES | ・中国の 2027 年の祝日と振替出勤日を、中国政府の発表（2026 年 11 月 5 日）どおりにしました（これまでは発表前の推定でした）。 | • Los días festivos y los días laborables de recuperación de China en 2027 ahora se ajustan al anuncio del gobierno chino del 5 de noviembre de 2026 (hasta ahora, 2027 era una estimación previa al anuncio). | • Los días festivos y los días laborables de recuperación de China en 2027 ahora se ajustan al anuncio del Gobierno chino del 5 de noviembre de 2026 (antes, 2027 era una estimación previa al anuncio). | ・中国の 2027 年の祝日と取り戻しの労働日（días laborables de recuperación）は、今は、2026 年 11 月 5 日の中国政府の発表に合わせてあります（以前は、2027 年は発表の前の見積もりでした）。 | ○ | ○ | es-MX と 1 字も同じ（機械で照らした）。L-9 1,214 → 1,208 |
+| 6 | S.h.1 | 中国の 2027 年の休みと振替出勤日は、python-holidays にまだ入っていないため、中国政府の発表（2026 年 11 月 5 日）から加えています（1.4.3 から）。 | China's days off and substitute working days for 2027 were added from the Chinese government's announcement of November 5, 2026, because python-holidays does not have them yet. | China's days off and substitute working days for 2027 were added from the Chinese government's announcement of November 5, 2026, because python-holidays does not have them yet (from version 1.4.3). | 中国の 2027 年の休みの日（days off）と代わりの勤務日（substitute working days）は、python-holidays がまだそれらを持っていないので、2026 年 11 月 5 日の中国政府の発表から足されました（バージョン 1.4.3 から）。 | ○ | ○ | J-CN2。同じページのほかの版の印（SUPPORT.en の 156・178・222 行の「(from version 1.4.3)」「(from version 1.4.1)」）と同じ形。1.4.2 以前の端末では 2027 年がまだ推定の注のままなので、古い版の人が読んでも食い違わない。中国の 2027 年のデータは r143 の 8df825b で入り、1.4.3 から出る |
+| 7 | SUPPORT.md の「日本以外の祝日について」の python-holidays の点の 3 文目（日本語の元そのものを替えた） | 前の字「…中国政府の発表（2026 年 11 月 5 日）から加えています。」→ 新しい字「…中国政府の発表（2026 年 11 月 5 日）から加えています（1.4.3 から）。」 | — | —（英語は上の 6） | （元の文なので訳し戻さない） | — | ○ | J-CN2。SUPPORT.md の 151 行などの「（1.4.3 から）」と同じ形。前の 2 文と、注の例（2028 年は発表前の推定）は替えていない |
+
+- **結果**: 訳の 5 行と英語の 1 文で、意味 ○ 6、語と事実 ○ 6、× 0・△ 0。日本語の 1 文は同じページの版の印と照らして ○。
+
+#### 全部の表（判定の行）
+
+「判定 J」の列は、渡された判定の報告の行ごとの字です。「最後」の ○ は、x と should の指摘が無いか直した行で、nit を直していない行はそう書きました。
+
+| id | 判定 J | 判定の後 | 最後 |
+| --- | --- | --- | --- |
+| 1.4.3.WCN.en-US | ○（nit J-CN5） | **替えた** | ○（2 回目。上の 2） |
+| 1.4.3.WCN.de-DE | ○（nit J-CN7） | **替えた** | ○（2 回目。上の 3） |
+| 1.4.3.WCN.es-ES | ○（nit J-CN5・J-CN6） | **替えた** | ○（2 回目。上の 5） |
+| 1.4.3.WCN.es-MX | ○（nit J-CN5・J-CN6。es-ES と同じ字で問題なし） | **替えた** | ○（2 回目。上の 4） |
+| 1.4.3.WCN.fr-FR | ○ | 替えない | ○ |
+| 1.4.3.WCN.it | ○ | 替えない | ○ |
+| 1.4.3.WCN.ko | ○ | 替えない | ○ |
+| 1.4.3.WCN.pt-BR | ○（nit J-CN5） | 替えない（上の J-CN5 の理由） | ○（nit は記録） |
+| 1.4.3.WCN.pt-PT | ○ | 替えない | ○ |
+| 1.4.3.WCN.zh-Hans | ○（nit J-CN4） | 替えない | ○（nit は記録） |
+| 1.4.3.WCN.zh-Hant | △（should J-CN1、nit J-CN4） | **替えた**（J-CN1。J-CN4 は替えない） | ○（2 回目。上の 1。nit は記録） |
+| S.h.1（SUPPORT.en の 249 行と SUPPORT.md の 244 行の日英） | △（should J-CN2。日英の意味は一致） | **替えた**（日英とも） | ○（2 回目。上の 6・7） |
+| 写し（en-GB・en-AU・en-CA＝en-US、fr-CA＝fr-FR） | ○（`locales.json` の `copyOf` でフォルダは無く、決まりどおり） | en-US の字に従って替わる | ○ |
+| ja・source-ja の新しい点 | ○（同じ字） | 替えない | ○ |
+
+#### 機械で照らしたこと
+
+この段の Claude が、python と swift で照らしました（スクラッチの使い捨てのスクリプト）。
+
+- 国の名前: この Mac の `Locale(identifier:).localizedString(forRegionCode: "CN")` は zh-Hant「中國大陸」、zh-Hans「中国大陆」、ja「中国本土」、en「China mainland」、ko「중국 본토」、fr「Chine continentale」、de「China, Festland」、es・pt-BR・pt-PT「China continental」、it「Cina continentale」。zh-Hant の 3 行目の頭はこの字と同じ。
+- 新機能の文: 替えた 5 つのファイル（en-US・de-DE・es-MX・es-ES・zh-Hant）の差は 3 行目だけ（`git diff -U0` の範囲が 5 つとも `-3 +3`）。ほかの 6 つのフォルダと ja・source-ja は 1 バイトも替えていない。es-MX と es-ES の 3 行目は 1 字も同じ。
+- 振替出勤日の語: GLOSSARY の新しい行の 9 つの語が、11 のフォルダの 3 行目（pt-PT は pt の欄、es-ES は es の欄）と SUPPORT.en の S.h.1 に全部ある。
+- 版の印: SUPPORT.en の「(from version 1.4.3)」は 156・222 行と、SUPPORT.md の「（1.4.3 から）」は 151 行と同じ形。
+- 注の語: アプリの `settings.holidays.note.beforeNotice` は zh-Hant「%@ 年為公告前的推估」、zh-Hans「%@ 年为公告前的推算」、de「%@ geschätzt vor der Bekanntgabe」（J-CN4・J-CN7 の確かめ）。
+- `locales.json` は直した後も JSON として読める（L-9 もこの表を読んで ok）。
+- 替えたファイルに、手元のパスや利用者の名前の字は無い。
+
+#### 字数とバイト
+
+| 物 | 字数（最後の改行を除く。上限 4,000） | ファイルのバイト（`wc -c`） |
+| --- | ---: | ---: |
+| `ja/whatsnew.txt` | 357 | 980 |
+| `source-ja/whatsnew.txt` | 402 | 1,103 |
+| `en-US/whatsnew.txt`（en-GB・en-AU・en-CA も） | 1,109（判定の前は 1,108） | 1,126 |
+| `zh-Hans/whatsnew.txt` | 360 | 973 |
+| `zh-Hant/whatsnew.txt` | 359（判定の前は 357） | 970 |
+| `ko/whatsnew.txt` | 516 | 1,205 |
+| `fr-FR/whatsnew.txt`（fr-CA も） | 1,366 | 1,467 |
+| `de-DE/whatsnew.txt` | 1,269（判定の前は 1,254） | 1,306 |
+| `it/whatsnew.txt` | 1,283 | 1,327 |
+| `pt-BR/whatsnew.txt` | 1,185 | 1,241 |
+| `pt-PT/whatsnew.txt` | 1,177 | 1,231 |
+| `es-MX/whatsnew.txt` | 1,204（判定の前は 1,210） | 1,252 |
+| `es-ES/whatsnew.txt` | 1,208（判定の前は 1,214） | 1,256 |
+| `review-note.txt`（上限 4,000 バイト） | 替えていない | 3,789 |
+
+いちばん長い fr-FR（fr-CA も）でも 2,634 字残ります。
+
+#### lint
+
+この段の字を入れた後の枝 `r143-w-d2c` の木で、`tools/l10n/lint.py`（L-1〜L-14。L-9 は「ok: 12 locales, the URLs on the English side」）・`build.py --check`・`baseline.py --check` は 3 つとも終了 0 です（L-12 の警告 58 件は前からのアプリの字の幅の目安だけで、この段の文はアプリの文字列ではない）。凍結の表（`tools/compat10/DATA_1_1.sha256`、20 行）は `shasum -a 256 -c` で 20 行とも OK です。SUPPORT の Web のページ（Web の枝 `r143-legal`）はこのリポジトリには無く、リードの段です。
+
+#### 元を見ない逆翻訳がまだの物と、リードが決める物
+
+- 無し（この段の 12 行と、判定の後に替えた 6 文）。ただし 6 文の 2 回目は、直した Claude が訳し戻した弱い形です。別の Claude の 2 回目が要るとリードが決めたときは、`1.4.3.WCN.<zh-Hant・en-US・de-DE・es-MX・es-ES>（2 回目）` と `S.h.1（2 回目）` の id と訳の列だけを渡せます。
+- リードが決める物: zh-Hans の「中国」をアプリの国の行の「中国大陆」にそろえるか（J-CN1 の残り。替えたらその 1 行を R にかける）、審査メモに中国の 2027 年の文を入れるか（3,789 バイトで上限に近い。今は入れていない）、PROPOSALS §1.1・§1.3 の字数（3 つの点のときの字のまま。今の字は §6.3）。
+- Web の SUPPORT（`r143-legal`）に同じ 1 文と「（1.4.3 から）」「(from version 1.4.3)」を入れるのはリードの段です。本人の確認ページでは、新しい点の 16 ロケールを替えた後の字で見せます。
+- 年が 1.4.4 に遅れても、この点（3 つ目）と SUPPORT の 1 文は替わりません（年のページの話ではないため）。

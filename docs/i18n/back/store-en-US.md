@@ -114,3 +114,21 @@ R が日本語の元を見ずに `docs/store/en-US/*.txt` と `docs/store/subscr
 | id | 訳 | 逆翻訳 | R の注 |
 | --- | --- | --- | --- |
 | 1.3.h1.whatsnew | • Following the fix in version 1.2.4, also fixed an issue where, after all handwriting was erased on another device, handwriting still on the screen of this device could go back to iCloud. | • バージョン 1.2.4 での修正に続いて、別のデバイスで手書きがすべて消去された後に、このデバイスの画面にまだ残っている手書きが iCloud に戻ってしまうことがある問題も修正しました。 | 「Following the fix」は時間の「1.2.4 の修正の後で」とも、「その修正の続きとして」とも読めます（意味の差は小さい）。「go back to iCloud」は「iCloud へもう一度送られる」という意味だと推測できます。ただ、一般の利用者には何が困るのか（消したはずの手書きが復活すること）が伝わりにくいです。主語のない「also fixed」はリリースノートでは普通の書き方です。 |
+
+## 1.4.3 の追加（中国の 2027 年の祝日。2026-11-29）
+
+1.4.3 の `docs/store/en-US/whatsnew.txt` に足された点（4 つの点の 3 つ目。中国の 2027 年の祝日と出勤日）の逆翻訳です。R（元を見ない逆翻訳の役の Claude）が、日本語の元を見ずに、枝 `r143-w-d2c` の 4257282 の、6103d24 からの差分の足した行だけから訳し戻しました（2026-11-29 19:21〜 JST に書いた）。元との照らし合わせ（○・△・×）は R の仕事に入れていません。母語の人の確認ではありません。R が読んだもの・読んでいないもの・先に目に入ったものと、ロケールをまたぐ気づきは、[store-1_4_3-en.md](store-1_4_3-en.md) の最後の節「1.4.3 の追加（中国の 2027 年の祝日）」にあります。id の `WCN` は、[store-1_4_3.md](store-1_4_3.md) の `W3`（今は 4 つ目になった「iPad と iPhone の両方を…」の点）と重ならないように付けた印です。
+
+| id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
+| --- | --- | --- | --- |
+| 1.4.3.WCN.en-US | • China's holidays and substitute working days for 2027 now follow the Chinese government's announcement of November 5, 2026 (until now, 2027 was an estimate made before the announcement). | ・中国の 2027 年の祝日と代わりの勤務日（substitute working days）は、今は、2026 年 11 月 5 日の中国政府の発表に従います（これまで、2027 年は発表の前に作った見積もりでした）。 | 「substitute working days」は、休みを動かした代わりに働く日、と読んだ（SUPPORT.en の同じ節の 3 つ目の行と同じ語）。「the Chinese government's announcement」がどの役所のどの文書かは書いていない。括弧の中は「2027 が見積もりだった」で、年そのものが主語。2027 年の祝日のデータが見積もりだった、と読んだ。見積もりに代わりの勤務日が入っていたかは書いていない。「now」と「until now」が 1 つの文に出る |
+
+### 2 回目（2026-11-29 19:33〜 JST。判定の後に替えた字）
+
+判定（[REVIEW.md](../REVIEW.md) の「20 の追記: 中国の 2027 年の祝日」）の後に替えた字の、2 回目の逆翻訳です。上の 1 回目の表は、替える前の字のまま残しています（記録）。
+
+- **誰が訳し戻したか（正直に書きます）**: 2 回目は、判定の指摘を直した役（直しの役の Claude）が、替えた後の訳の字だけを見て、字から読めることだけで訳し戻しました。ただ、**この Claude は直す前に日本語の元（`docs/store/ja`・`docs/store/source-ja`・`docs/SUPPORT.md`）と 1 回目の逆翻訳と判定の指摘を読んでいます**。だから 1 回目の R より弱い、元を見ない逆翻訳です（REVIEW.md の 18.x・20 の 2 回目と同じ形）。この作業の場には、別の Claude を立てる道具がありませんでした。別の Claude の 2 回目が要るとリードが決めたときは、下の表の id と「訳」の列だけを渡せます。字はファイルから機械で写しました。母語の人の確認ではありません。
+
+| id | 訳（2 回目に読んだ字） | 元を見ない逆翻訳（2 回目） | 注 |
+| --- | --- | --- | --- |
+| 1.4.3.WCN.en-US（2 回目） | • China's holidays and substitute working days for 2027 now follow the Chinese government's announcement of November 5, 2026 (previously, 2027 was an estimate made before the announcement). | ・中国の 2027 年の祝日と代わりの勤務日（substitute working days）は、今は、2026 年 11 月 5 日の中国政府の発表に従います（以前は、2027 年は発表の前に作った見積もりでした）。 | 1 回目から替わったのは括弧の頭の「until now,」→「previously,」だけ（判定の J-CN5）。「now」と「until now」が 1 文に並ぶ形は無くなった。括弧の中は今も年そのものが主語（英語では「2027 was an estimate」で通る）。en-GB・en-AU・en-CA は写しなので同じ字になる |

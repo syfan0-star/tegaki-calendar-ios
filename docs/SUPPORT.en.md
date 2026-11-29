@@ -246,7 +246,7 @@ If you have been using the App, it stays on “Japan” after you update to 1.2.
 
 About holidays outside Japan:
 
-- The holiday data comes from python-holidays (MIT License). The full text of the license is in the App, in Settings > About > “Open Source Licenses”.
+- The holiday data comes from python-holidays (MIT License). The full text of the license is in the App, in Settings > About > “Open Source Licenses”. China's days off and substitute working days for 2027 were added from the Chinese government's announcement of November 5, 2026, because python-holidays does not have them yet (from version 1.4.3).
 - Some holidays, such as those based on the lunar calendar or the Islamic calendar, are estimates, and “(est.)” is added after their names. They may fall on a different day from the actual one.
 - In countries where the government decides the days off and the substitute working days in an announcement each year, such as China, the settings row says that a year is an estimate made before the announcement, when that year's announcement is not yet in the data. The days off for that year may differ from the actual announcement.
 - When the settings row says that there is no holiday data, the App has no holiday data for that country or region (no holidays are shown). When it says that there is no data from a certain year on, the holiday data from that year onward is missing.
