@@ -8648,7 +8648,7 @@
       }
     },
     "header.zoomReset.spoken" : {
-      "comment" : "読み上げ。見出しの虫めがねに「1」の印のボタン（等倍。1.4.1）。押すとページを等倍に戻す。等倍 = 日と週は 1 日・1 週のページの幅が画面の幅にちょうど合う大きさ、月と年はページを初めて開いたときの大きさ。訳は「ズームを戻す」の意味にし、「もとの大きさ」「実際の大きさ」「合わせる」の語は使わない（docs/i18n/GLOSSARY.md §5）。ボタンに字は無く、この文は読み上げだけ。文は docs/R1_4_1_CONTRACT.md §8.1・§16.9",
+      "comment" : "読み上げ。見出しの虫めがねに「1」の印のボタン（等倍。1.4.1）。押すとページを等倍に戻す。等倍 = 日・週・月・年とも 1 ページの幅が画面の幅にちょうど合う大きさ（月と年は 1.4.3 から）。訳は「ズームを戻す」の意味にし、「もとの大きさ」「実際の大きさ」「合わせる」の語は使わない（docs/i18n/GLOSSARY.md §5）。ボタンに字は無く、この文は読み上げだけ。文は docs/R1_4_1_CONTRACT.md §8.1・§16.9",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -20528,7 +20528,7 @@
       }
     },
     "settings.page.span" : {
-      "comment" : "スイッチの名前（1.3、N-2）。オンにすると、週と日のページが前後のページと横につながる（ふだんはオン。端末ごとの設定で、iCloud には送らない）。月と年は 1 ページずつのまま。文は docs/M7C_CONTRACT.md §8.1（訳は §8.2）",
+      "comment" : "スイッチの名前（1.3、N-2）。オンにすると、週と日のページが前後のページと横につながる（ふだんはオン。端末ごとの設定で、iCloud には送らない）。4 種のページが横につながる（1.4.3）。文は docs/M7C_CONTRACT.md §8.1（訳は §8.2）",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -20594,67 +20594,67 @@
       }
     },
     "settings.page.span.footer" : {
-      "comment" : "上のスイッチの説明（1.3、N-3）。週と日のページは前後のページと横につながり、境目をまたいで書ける。月と年は後の版で対応する。オフにすると 1 ページずつに戻り、オフにした端末では、ページをまたいで書いた線は片方のページにだけ出る（消えてはいない）。2 つ目の文（月と年）は本人が承認した固定の文で、本人が選んだときだけ替える（docs/M7D_CONTRACT.md §1.5）。文は docs/M7C_CONTRACT.md §8.1（訳は §8.2）",
+      "comment" : "上のスイッチの説明（1.3、N-3。1.4.3 で 1 つ目の文を替え、2 つ目の文（月と年は次の版から）を除いた）。週・日・月・年のページは前後のページと横につながり、境目をまたいで書ける。月のページは表の日付が隣の表へ続かないので、またいで書けるのは下のメモ欄（月のメモの帯）で、括弧の中でそう言う。オフにすると 1 ページずつに戻り、オフにした端末では、ページをまたいで書いた線は片方のページにだけ出る（消えてはいない）。1.4.3 の文。本人の承認は確認ページ（D3）でいただく（承認の後、日付をここに書く）。本人が違う字を望んだら、その字にして 9 言語を訳し直す。文は docs/R1_4_3_CONTRACT.md §13.1（1.3 の文は docs/M7C_CONTRACT.md §8.1、訳は §8.2）。訳は 1.4.3 の D2 で X が決めた。1 つ目の文は 1.3 の訳に月と年のページを足した形、括弧は docs/i18n/GLOSSARY.md §7 の 9 行目の字で、3 つ目と 4 つ目の文の訳は 1.3 のまま",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auf Wochen- und Tagesseiten werden die vorherige und die nächste Seite seitlich verbunden, und Sie können über den Übergang hinweg schreiben. Monats- und Jahresseiten werden ab der nächsten Version nacheinander unterstützt. Wenn dies deaktiviert ist, werden die Seiten wie bisher einzeln angezeigt. Auf einem Gerät, auf dem dies deaktiviert ist, erscheinen seitenübergreifend geschriebene Striche nur auf einer der beiden Seiten (sie werden nicht gelöscht)."
+            "value" : "Auf Wochen-, Tages-, Monats- und Jahresseiten werden die vorherige und die nächste Seite seitlich verbunden, und Sie können über den Übergang hinweg schreiben (auf Monatsseiten im Notizbereich unten). Wenn dies deaktiviert ist, werden die Seiten wie bisher einzeln angezeigt. Auf einem Gerät, auf dem dies deaktiviert ist, erscheinen seitenübergreifend geschriebene Striche nur auf einer der beiden Seiten (sie werden nicht gelöscht)."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On week and day pages, the previous and next pages are joined sideways, and you can write across the boundary. Month and year pages will be supported in turn, starting with the next version. When this is off, pages are shown one at a time, as before. On a device where this is off, strokes written across pages appear on only one of the pages (they are not deleted)."
+            "value" : "On week, day, month and year pages, the previous and next pages are joined sideways, and you can write across the boundary (on month pages, in the notes area at the bottom). When this is off, pages are shown one at a time, as before. On a device where this is off, strokes written across pages appear on only one of the pages (they are not deleted)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En las páginas de la semana y del día, las páginas anterior y siguiente se unen en horizontal y puede escribir cruzando la unión. La función llegará a las páginas del mes y del año, una tras otra, a partir de la próxima versión. Si está desactivado, las páginas se muestran de una en una, como hasta ahora. En un dispositivo donde esté desactivado, los trazos escritos de una página a otra solo aparecen en una de las dos (no se eliminan)."
+            "value" : "En las páginas de la semana, del día, del mes y del año, las páginas anterior y siguiente se unen en horizontal y puede escribir cruzando la unión (en las páginas del mes, en la zona de notas de abajo). Si está desactivado, las páginas se muestran de una en una, como hasta ahora. En un dispositivo donde esté desactivado, los trazos escritos de una página a otra solo aparecen en una de las dos (no se eliminan)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sur les pages de la semaine et du jour, les pages précédente et suivante sont reliées côte à côte, et vous pouvez écrire à cheval sur la jonction. Les pages du mois et de l’année seront prises en charge l’une après l’autre à partir de la prochaine version. Si cette option est désactivée, les pages s’affichent une par une, comme avant. Sur un appareil où elle est désactivée, les traits écrits à cheval sur deux pages n’apparaissent que sur l’une d’elles (ils ne sont pas supprimés)."
+            "value" : "Sur les pages de la semaine, du jour, du mois et de l’année, les pages précédente et suivante sont reliées côte à côte, et vous pouvez écrire à cheval sur la jonction (sur les pages du mois, dans la zone de notes du bas). Si cette option est désactivée, les pages s’affichent une par une, comme avant. Sur un appareil où elle est désactivée, les traits écrits à cheval sur deux pages n’apparaissent que sur l’une d’elles (ils ne sont pas supprimés)."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nelle pagine della settimana e del giorno, le pagine precedente e successiva sono unite in orizzontale e può scrivere a cavallo del confine. La funzione arriverà alle pagine del mese e dell’anno, una dopo l’altra, a partire dalla prossima versione. Se è disattivo, le pagine vengono mostrate una alla volta, come prima. Su un dispositivo in cui è disattivo, i tratti scritti a cavallo di due pagine compaiono solo su una delle due (non vengono eliminati)."
+            "value" : "Nelle pagine della settimana, del giorno, del mese e dell’anno, le pagine precedente e successiva sono unite in orizzontale e può scrivere a cavallo del confine (nelle pagine del mese, nell’area delle note in basso). Se è disattivo, le pagine vengono mostrate una alla volta, come prima. Su un dispositivo in cui è disattivo, i tratti scritti a cavallo di due pagine compaiono solo su una delle due (non vengono eliminati)."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "週と日のページで、前後のページが横につながり、境目をまたいで書けます。月と年は、次の版から順に対応します。オフにすると、今までどおり 1 ページずつになります。オフにした端末では、ページをまたいで書いた線が片方のページにだけ出ます（消えてはいません）。"
+            "value" : "週・日・月・年のページで、前後のページが横につながり、境目をまたいで書けます（月のページでは、下のメモ欄でまたげます）。オフにすると、今までどおり 1 ページずつになります。オフにした端末では、ページをまたいで書いた線が片方のページにだけ出ます（消えてはいません）。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "주 페이지와 일 페이지에서 앞뒤 페이지가 가로로 이어져서, 경계를 넘어 쓸 수 있어요. 월 페이지와 연 페이지는 다음 버전부터 차례로 지원할 예정이에요. 끄면 지금까지처럼 한 페이지씩 보여요. 이 설정을 끈 기기에서는 페이지를 넘어 쓴 선이 한쪽 페이지에만 보여요(지워지지 않았어요)."
+            "value" : "주·일·월·연 페이지에서 앞뒤 페이지가 가로로 이어져서, 경계를 넘어 쓸 수 있어요(월 페이지에서는 아래쪽 메모 칸에서 넘어 쓸 수 있어요). 끄면 지금까지처럼 한 페이지씩 보여요. 이 설정을 끈 기기에서는 페이지를 넘어 쓴 선이 한쪽 페이지에만 보여요(지워지지 않았어요)."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nas páginas da semana e do dia, as páginas anterior e seguinte ficam unidas na horizontal, e você pode escrever atravessando a emenda. O recurso chegará às páginas do mês e do ano, uma depois da outra, a partir da próxima versão. Quando desativado, as páginas aparecem uma por vez, como antes. Em um dispositivo com o ajuste desativado, os traços escritos de uma página para a outra aparecem só em uma das duas (não são apagados)."
+            "value" : "Nas páginas da semana, do dia, do mês e do ano, as páginas anterior e seguinte ficam unidas na horizontal, e você pode escrever atravessando a emenda (nas páginas do mês, na área de notas na parte de baixo). Quando desativado, as páginas aparecem uma por vez, como antes. Em um dispositivo com o ajuste desativado, os traços escritos de uma página para a outra aparecem só em uma das duas (não são apagados)."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在周页面和日页面上，前后页面会横向相连，可以跨过交界处书写。月页面和年页面将从下一个版本起依次支持。关闭后，会和以前一样一次显示一页。在关闭此项的设备上，跨页书写的线条只会显示在其中一页上（并没有被删除）。"
+            "value" : "在周、日、月、年页面上，前后页面会横向相连，可以跨过交界处书写（在月页面上，可在下方的备忘栏中跨过）。关闭后，会和以前一样一次显示一页。在关闭此项的设备上，跨页书写的线条只会显示在其中一页上（并没有被删除）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在週頁面和日頁面上，前後頁面會橫向相連，可以跨越交界處書寫。月頁面和年頁面將從下一個版本起依序支援。關閉後，會和以前一樣一次顯示一頁。在關閉此項的裝置上，跨頁書寫的線條只會顯示在其中一頁上（並沒有被刪除）。"
+            "value" : "在週、日、月、年頁面上，前後頁面會橫向相連，可以跨越交界處書寫（在月頁面上，可在下方的備忘欄中跨越）。關閉後，會和以前一樣一次顯示一頁。在關閉此項的裝置上，跨頁書寫的線條只會顯示在其中一頁上（並沒有被刪除）。"
           }
         }
       }
@@ -22838,37 +22838,37 @@
       }
     },
     "span.guide.month.oneFinger" : {
-      "comment" : "初めての案内の札（1.4.3、月）。月のページを横につなげて初めて開いたときに、紙の上の端に 8 秒だけ（触れれば消える）、端末ごとに 1 回出る。「指でも書く」がオフのとき（iPad の既定）: 指 1 本で横にすべらせると、となりの月が出る。月の表は日付が隣の表へ続かないので、境目をまたいで書けるのは下のメモ欄（月のメモの帯）だと言う。週・日の札（N-4〜N-7）と同じ作り。文は docs/R1_4_3_CONTRACT.md §13.1（9 言語は仮の訳。D2 で GLOSSARY に照らして訳し直す）",
+      "comment" : "初めての案内の札（1.4.3、月）。月のページを横につなげて初めて開いたときに、紙の上の端に 8 秒だけ（触れれば消える）、端末ごとに 1 回出る。「指でも書く」がオフのとき（iPad の既定）: 指 1 本で横にすべらせると、となりの月が出る。月の表は日付が隣の表へ続かないので、境目をまたいで書けるのは下のメモ欄（月のメモの帯）だと言う。週・日の札（N-4〜N-7）と同じ作り。文は docs/R1_4_3_CONTRACT.md §13.1。訳は docs/i18n/GLOSSARY.md §7（1.4.3 の D2 で X が決めた。1 つ目と 2 つ目の文は週・日の札（N-4〜N-7）の訳の週（日）を月に替えた形、3 つ目の文は §7 の「下のメモ欄」「月の境目」の語）",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vorheriger und nächster Monat sind jetzt seitlich verbunden. Streichen Sie mit dem Finger seitwärts, um den Monat daneben zu sehen. Im Notizbereich unten können Sie direkt über den Monatsübergang hinweg schreiben."
+            "value" : "Vorheriger und nächster Monat sind jetzt seitlich verbunden. Streichen Sie mit dem Finger seitwärts, um den Monat daneben zu sehen. Im Notizbereich unten können Sie direkt über den Übergang zwischen zwei Monaten hinweg schreiben."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The previous and next months are now joined sideways. Slide your finger sideways to see the neighboring month. In the notes area below, you can write straight across the boundary between months."
+            "value" : "The previous and next months are now joined sideways. Slide your finger sideways to see the neighboring month. In the notes area at the bottom, you can write straight across the boundary between months."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los meses anterior y siguiente ya están unidos en horizontal. Deslice el dedo en horizontal para ver el mes contiguo. En la zona de notas de abajo, puede escribir directamente cruzando la unión entre meses."
+            "value" : "Los meses anterior y siguiente ya están unidos en horizontal. Deslice el dedo en horizontal para ver el mes contiguo. En la zona de notas de abajo, puede escribir directamente cruzando la unión entre dos meses."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les mois précédent et suivant sont désormais reliés côte à côte. Faites glisser le doigt sur le côté pour voir le mois voisin. Dans la zone de notes en bas, vous pouvez écrire directement à cheval sur la jonction des mois."
+            "value" : "Les mois précédent et suivant sont désormais reliés côte à côte. Faites glisser le doigt sur le côté pour voir le mois voisin. Dans la zone de notes du bas, vous pouvez écrire directement à cheval sur la jonction entre deux mois."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I mesi precedente e successivo ora sono uniti in orizzontale. Faccia scorrere il dito in orizzontale per vedere il mese accanto. Nell'area delle note in basso può scrivere direttamente a cavallo del confine tra i mesi."
+            "value" : "I mesi precedente e successivo ora sono uniti in orizzontale. Faccia scorrere il dito in orizzontale per vedere il mese accanto. Nell’area delle note in basso può scrivere direttamente a cavallo del confine tra due mesi."
           }
         },
         "ja" : {
@@ -22880,61 +22880,61 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "앞뒤 달이 가로로 이어졌어요. 손가락으로 가로로 밀면 이웃한 달이 나와요. 아래 메모 칸에는 달의 경계를 넘어 그대로 쓸 수 있어요."
+            "value" : "앞뒤 달이 가로로 이어졌어요. 손가락으로 가로로 밀면 이웃한 달이 나와요. 아래쪽 메모 칸에서는 달과 달 사이의 경계를 넘어 그대로 쓸 수 있어요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os meses anterior e seguinte agora estão unidos na horizontal. Deslize o dedo na horizontal para ver o mês ao lado. Na área de notas abaixo, você pode escrever direto atravessando a emenda entre os meses."
+            "value" : "Os meses anterior e seguinte agora estão unidos na horizontal. Deslize o dedo na horizontal para ver o mês ao lado. Na área de notas na parte de baixo, você pode escrever direto atravessando a emenda entre dois meses."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前一个月和后一个月已横向相连。用手指横向滑动，就会出现相邻的月份。在下方的备忘栏里，可以跨过月份的交界处直接书写。"
+            "value" : "前一个月和后一个月已横向相连。用手指横向滑动，就会出现相邻的一个月。在下方的备忘栏中，可以跨过月与月之间的交界处直接书写。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前一個月和後一個月已橫向相連。用手指橫向滑動，就會出現相鄰的月份。在下方的備忘欄裡，可以跨越月份的交界處直接書寫。"
+            "value" : "前一個月和後一個月已橫向相連。用手指橫向滑動，就會出現相鄰的一個月。在下方的備忘欄中，可以跨越月與月之間的交界處直接書寫。"
           }
         }
       }
     },
     "span.guide.month.twoFingers" : {
-      "comment" : "初めての案内の札（1.4.3、月）。上（span.guide.month.oneFinger）と同じときに出る。「指でも書く」がオンのとき（iPhone の既定）: 指では線を書くので、横に動かすのは 2 本の指。文は docs/R1_4_3_CONTRACT.md §13.1（9 言語は仮の訳。D2 で GLOSSARY に照らして訳し直す）",
+      "comment" : "初めての案内の札（1.4.3、月）。上（span.guide.month.oneFinger）と同じときに出る。「指でも書く」がオンのとき（iPhone の既定）: 指では線を書くので、横に動かすのは 2 本の指。文は docs/R1_4_3_CONTRACT.md §13.1。訳は docs/i18n/GLOSSARY.md §7（1.4.3 の D2 で X が決めた。1 つ目と 2 つ目の文は週・日の札（N-4〜N-7）の訳の週（日）を月に替えた形、3 つ目の文は §7 の「下のメモ欄」「月の境目」の語）",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vorheriger und nächster Monat sind jetzt seitlich verbunden. Streichen Sie mit zwei Fingern seitwärts, um den Monat daneben zu sehen. Im Notizbereich unten können Sie direkt über den Monatsübergang hinweg schreiben."
+            "value" : "Vorheriger und nächster Monat sind jetzt seitlich verbunden. Streichen Sie mit zwei Fingern seitwärts, um den Monat daneben zu sehen. Im Notizbereich unten können Sie direkt über den Übergang zwischen zwei Monaten hinweg schreiben."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The previous and next months are now joined sideways. Slide two fingers sideways to see the neighboring month. In the notes area below, you can write straight across the boundary between months."
+            "value" : "The previous and next months are now joined sideways. Slide two fingers sideways to see the neighboring month. In the notes area at the bottom, you can write straight across the boundary between months."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los meses anterior y siguiente ya están unidos en horizontal. Deslice dos dedos en horizontal para ver el mes contiguo. En la zona de notas de abajo, puede escribir directamente cruzando la unión entre meses."
+            "value" : "Los meses anterior y siguiente ya están unidos en horizontal. Deslice dos dedos en horizontal para ver el mes contiguo. En la zona de notas de abajo, puede escribir directamente cruzando la unión entre dos meses."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les mois précédent et suivant sont désormais reliés côte à côte. Faites glisser deux doigts sur le côté pour voir le mois voisin. Dans la zone de notes en bas, vous pouvez écrire directement à cheval sur la jonction des mois."
+            "value" : "Les mois précédent et suivant sont désormais reliés côte à côte. Faites glisser deux doigts sur le côté pour voir le mois voisin. Dans la zone de notes du bas, vous pouvez écrire directement à cheval sur la jonction entre deux mois."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I mesi precedente e successivo ora sono uniti in orizzontale. Faccia scorrere due dita in orizzontale per vedere il mese accanto. Nell'area delle note in basso può scrivere direttamente a cavallo del confine tra i mesi."
+            "value" : "I mesi precedente e successivo ora sono uniti in orizzontale. Faccia scorrere due dita in orizzontale per vedere il mese accanto. Nell’area delle note in basso può scrivere direttamente a cavallo del confine tra due mesi."
           }
         },
         "ja" : {
@@ -22946,25 +22946,25 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "앞뒤 달이 가로로 이어졌어요. 두 손가락으로 가로로 밀면 이웃한 달이 나와요. 아래 메모 칸에는 달의 경계를 넘어 그대로 쓸 수 있어요."
+            "value" : "앞뒤 달이 가로로 이어졌어요. 두 손가락으로 가로로 밀면 이웃한 달이 나와요. 아래쪽 메모 칸에서는 달과 달 사이의 경계를 넘어 그대로 쓸 수 있어요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os meses anterior e seguinte agora estão unidos na horizontal. Deslize dois dedos na horizontal para ver o mês ao lado. Na área de notas abaixo, você pode escrever direto atravessando a emenda entre os meses."
+            "value" : "Os meses anterior e seguinte agora estão unidos na horizontal. Deslize dois dedos na horizontal para ver o mês ao lado. Na área de notas na parte de baixo, você pode escrever direto atravessando a emenda entre dois meses."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前一个月和后一个月已横向相连。用双指横向滑动，就会出现相邻的月份。在下方的备忘栏里，可以跨过月份的交界处直接书写。"
+            "value" : "前一个月和后一个月已横向相连。用双指横向滑动，就会出现相邻的一个月。在下方的备忘栏中，可以跨过月与月之间的交界处直接书写。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前一個月和後一個月已橫向相連。用兩指橫向滑動，就會出現相鄰的月份。在下方的備忘欄裡，可以跨越月份的交界處直接書寫。"
+            "value" : "前一個月和後一個月已橫向相連。用兩指橫向滑動，就會出現相鄰的一個月。在下方的備忘欄中，可以跨越月與月之間的交界處直接書寫。"
           }
         }
       }
@@ -23102,7 +23102,7 @@
       }
     },
     "span.guide.year.oneFinger" : {
-      "comment" : "初めての案内の札（1.4.3、年）。年のページを横につなげて初めて開いたときに、紙の上の端に 8 秒だけ（触れれば消える）、端末ごとに 1 回出る。「指でも書く」がオフのとき（iPad の既定）: 指 1 本で横にすべらせると、となりの年が出る。年の表は同じ日付の行が隣の年へ横一直線に続くので、週・日の札（N-4〜N-7）と同じく境目をまたいで書けると言う。月の札（span.guide.month.*）と同じ作り。文は docs/R1_4_3_CONTRACT.md §13.1（9 言語は仮の訳。D2 で GLOSSARY に照らして訳し直す）",
+      "comment" : "初めての案内の札（1.4.3、年）。年のページを横につなげて初めて開いたときに、紙の上の端に 8 秒だけ（触れれば消える）、端末ごとに 1 回出る。「指でも書く」がオフのとき（iPad の既定）: 指 1 本で横にすべらせると、となりの年が出る。年の表は同じ日付の行が隣の年へ横一直線に続くので、週・日の札（N-4〜N-7）と同じく境目をまたいで書けると言う。月の札（span.guide.month.*）と同じ作り。文は docs/R1_4_3_CONTRACT.md §13.1。訳は docs/i18n/GLOSSARY.md §7（1.4.3 の D2 で X が決めた。週・日の札（N-4〜N-7）の訳の週（日）を年に替えた形で、3 つ目の文は週・日の札と同じ字）",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -23144,7 +23144,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "앞뒤 연도가 가로로 이어졌어요. 손가락으로 가로로 밀면 이웃한 연도가 나와요. 경계를 넘어 그대로 쓸 수 있어요."
+            "value" : "앞뒤 해가 가로로 이어졌어요. 손가락으로 가로로 밀면 이웃한 해가 나와요. 경계를 넘어 그대로 쓸 수 있어요."
           }
         },
         "pt-BR" : {
@@ -23168,7 +23168,7 @@
       }
     },
     "span.guide.year.twoFingers" : {
-      "comment" : "初めての案内の札（1.4.3、年）。上（span.guide.year.oneFinger）と同じときに出る。「指でも書く」がオンのとき（iPhone の既定）: 指では線を書くので、横に動かすのは 2 本の指。文は docs/R1_4_3_CONTRACT.md §13.1（9 言語は仮の訳。D2 で GLOSSARY に照らして訳し直す）",
+      "comment" : "初めての案内の札（1.4.3、年）。上（span.guide.year.oneFinger）と同じときに出る。「指でも書く」がオンのとき（iPhone の既定）: 指では線を書くので、横に動かすのは 2 本の指。文は docs/R1_4_3_CONTRACT.md §13.1。訳は docs/i18n/GLOSSARY.md §7（1.4.3 の D2 で X が決めた。週・日の札（N-4〜N-7）の訳の週（日）を年に替えた形で、3 つ目の文は週・日の札と同じ字）",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -23210,7 +23210,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "앞뒤 연도가 가로로 이어졌어요. 두 손가락으로 가로로 밀면 이웃한 연도가 나와요. 경계를 넘어 그대로 쓸 수 있어요."
+            "value" : "앞뒤 해가 가로로 이어졌어요. 두 손가락으로 가로로 밀면 이웃한 해가 나와요. 경계를 넘어 그대로 쓸 수 있어요."
           }
         },
         "pt-BR" : {
