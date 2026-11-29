@@ -63,6 +63,26 @@
 # none is kept silently, and the photos are looked at before the upload (§7.1). A take whose app is not running is not
 # photographed. Artifacts store-duo-<group>/<set>/duoOuter/<nn>-<page>.jpg (1398x2034, JPEG as above) and
 # env-store-duo-<group> (env.txt, ink.txt, ink-status.tsv, ink-ref.tsv, check.txt), kept 30 days; store-duo-check.
+#
+# 1.4.3 (docs/R1_4_3_CONTRACT.md §12.6, 0g-39): the month and the year as the setting's default (on) shows them, on the
+# joined path: `--screenshot-span on`, the overview with the boundary not moved (no --screenshot-offset-x), so the month's
+# heading has its label and the iPad's year its neighbours at the sides (until 1.4.2 one page, the desk's colour beside it).
+# Every set, ja included (its month and year now go to App Store Connect too, not only its 00-span): the 13-inch iPad's
+# 01-month and 04-year and the 6.9-inch iPhone's 02-month and 04-year (job store-shots; App Store Connect's 6.3-inch
+# frame takes the 6.9-inch photo made smaller with sips, so it changes with it), and the iPhone Duo's 02-month and 04-year
+# (job store-duo). The file names stay. 00-span, the week and the day (02-week, 03-day, 01-week) are not taken again for
+# the store (1.4.3 does not change them): their launches are the same to the byte, and so are the first launch and the
+# waits. The kinds on the joined path are those of SpanKinds.joined (Span/SpanKinds.swift), as in duo.yml; the fallback
+# of 0g-3 (the month only, §14.1) takes the year out of the two cases below (store-shots' `month|year`, store-duo's
+# `02-month|04-year`). build.yml's store JPEGs (J-4's set) stay on the one-page path (§12.2); App Store Connect gets these.
+#   A push to `store-shots`, and a dispatch left at its default, now run all three, `duo,ipad13,iphone69` (the Duo first,
+# then the 13-inch and 6.9-inch sets: still never more than four jobs of this workflow at once); until 1.4.2 they ran
+# the Duo only, the 13-inch and 6.9-inch photos in App Store Connect staying (M7D §7.4). The other two choices stay.
+#   The Duo's handwriting (tools/shots/ink_ref.tsv's Duo block says more): the 24 lines of 02-month and 04-year were of the
+# one-page path and are taken out, so those photos are checked take against take and across the 12 sets (mode "pair",
+# with the warnings above) until the lead adds their new lines from a run's env-store-duo-<group>/ink-ref.tsv after
+# looking at every photo (§12.6). The 36 lines of 00-span, 01-week and 03-day are those of 1.4.1's header (the branch
+# store-fix, 4b7676f; 1.4's lines read that header as handwriting missing, run 45510017270).
 name: store-shots
 
 on:
@@ -72,9 +92,9 @@ on:
   workflow_dispatch:
     inputs:
       sets:
-        description: "duo（iPhone Duo の外側の 5 枚 × 12 組、既定）・ipad13,iphone69（今の 13 インチと 6.9 インチ。§7.4 で撮り直さない）・duo,ipad13,iphone69（両方）"
+        description: "duo,ipad13,iphone69（Duo と 13・6.9 インチの両方。既定。1.4.3 は 3 つとも月と年を撮り直す）・duo（iPhone Duo の外側の 5 枚 × 12 組）・ipad13,iphone69（13 インチと 6.9 インチ）"
         required: true
-        default: duo
+        default: duo,ipad13,iphone69
         type: choice
         options:
           - duo
@@ -92,9 +112,10 @@ jobs:
   store-shots:
     name: store-shots (${{ matrix.set.id }})
     # 1.4 D2 (docs/M7D_CONTRACT.md §7.4, §3.10): only when the input `sets` names ipad13 or iphone69 (never on a push), and
-    # after the Duo's jobs when they run too, so that this workflow never runs more than four jobs at once.
+    # after the Duo's jobs when they run too, so that this workflow never runs more than four jobs at once. 1.4.3 (the head of
+    # this file): a push and a dispatch left at its default run it too (`inputs.sets` is empty on a push).
     needs: store-duo-check
-    if: ${{ !cancelled() && (contains(inputs.sets, 'ipad13') || contains(inputs.sets, 'iphone69')) }}
+    if: ${{ !cancelled() && (contains(inputs.sets || 'duo,ipad13,iphone69', 'ipad13') || contains(inputs.sets || 'duo,ipad13,iphone69', 'iphone69')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     # A build and XcodeGen about 3 min, four boots up to 3.5 each (run 41922318959; a device boots twice, for its
@@ -429,11 +450,14 @@ jobs:
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
             for ROUND in first retake; do   # the retake is the file that is kept (see the head of this file)
               for PAGE in month week day year span; do
-                if [ "$PAGE" = span ]; then
-                  shoot week span --screenshot-span on --screenshot-offset-x -0.5
-                else
-                  shoot "$PAGE"
-                fi
+                # 1.4.3 (docs/R1_4_3_CONTRACT.md §12.6, 0g-39): the month and the year on the joined path, the overview with
+                # the boundary not moved; the same kinds as SpanKinds.joined (the head of this file). The week, the day and
+                # the span as before.
+                case "$PAGE" in
+                  span) shoot week span --screenshot-span on --screenshot-offset-x -0.5 ;;
+                  month|year) shoot "$PAGE" "$PAGE" --screenshot-span on ;;
+                  *) shoot "$PAGE" ;;
+                esac
               done
             done
             if [ "$ID" = iphone69 ]; then
@@ -565,9 +589,11 @@ jobs:
   # 2 more takes, within INK_BUDGET seconds a job. store-duo-check compares each photo only with the other jobs' (other
   # runners), so every set has three or more sets of its week start in the other jobs (on the 6.9-inch photos: Sunday en,
   # zh-Hans, zh-Hant, ko, es, pt-BR; Monday en-GB, ja, fr, de, it, es-ES); keep it so when the groups change.
+  # 1.4.3 (the head of this file): 02-month and 04-year on the joined path; a push and a dispatch left at its default run
+  # the three sets.
   store-duo:
     name: store-duo (${{ matrix.group.names }})
-    if: ${{ contains(inputs.sets || 'duo', 'duo') }}
+    if: ${{ contains(inputs.sets || 'duo,ipad13,iphone69', 'duo') }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, 0d-2): the image with Xcode 27 and the Duo's runtimes.
     runs-on: xcode-27
     # Estimated from duo-shots (run 44717450692: the build 1.6 min, the Duo's first boot 227 s, a launch and its photo
@@ -947,8 +973,12 @@ jobs:
           }
           shoot() {  # shoot <nn-page> <take>: that photo of the set as $RAW/<set>/<nn-page>-take<take>.png
             local FILE="$RAW/$SET_ID/$1-take$2.png"
+            # 1.4.3 (docs/R1_4_3_CONTRACT.md §12.6, 0g-39): 02-month and 04-year on the joined path, the overview with the
+            # boundary not moved, as the job store-shots' month and year (the same kinds as SpanKinds.joined; the head of
+            # this file). Every take of a page alike, the retakes of decide too.
             case "$1" in
               00-span) take "$FILE" week --screenshot-span on --screenshot-offset-x -0.5 ;;
+              02-month|04-year) take "$FILE" "${1#*-}" --screenshot-span on ;;
               *) take "$FILE" "${1#*-}" ;;
             esac
           }
@@ -1288,7 +1318,7 @@ jobs:
   store-duo-check:
     name: store-duo-check (the handwriting across the languages)
     needs: store-duo
-    if: ${{ !cancelled() && contains(inputs.sets || 'duo', 'duo') }}
+    if: ${{ !cancelled() && contains(inputs.sets || 'duo,ipad13,iphone69', 'duo') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
