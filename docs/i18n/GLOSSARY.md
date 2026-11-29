@@ -352,7 +352,7 @@ it の短い形は Tutto が 25 pt で入らないので 24h にしました（�
 
 ## 7. 1.4.3 の語（月と年の横つなぎ・下のメモ欄でまたぐ・月の札と年の札・等倍のボタンの見た目）
 
-[R1_4_3_CONTRACT.md](../R1_4_3_CONTRACT.md) §13.2 の「GLOSSARY を先に直す」のための語です（2026-11-28、書いた人は X）。使う所は、アプリの新しい 4 キー（`span.guide.month.oneFinger`・`span.guide.month.twoFingers`・`span.guide.year.oneFinger`・`span.guide.year.twoFingers`。契約 §13.1。D1b・D1y で S が足す仮の訳を、D2 でこの表と照らして決める）、設定の脚注 `settings.page.span.footer` の新しい ja（§13.1。12/5 の後）、新機能の文（§13.3）、審査メモ（§13.4）、SUPPORT の英語（§13.5）です。**週と日の札（`span.guide.week.*`・`span.guide.day.*`、1.3）と、設定の行・脚注（`settings.page.span`・`settings.page.span.footer`）の今の訳の語にそろえました**。母語の人の確認が無いことは、上の「正直に書くこと」のとおりです。年が 1.4.4 に遅れたとき（契約 0g-3）は、年の行（2・4・10・14）と、5 行目の注の「年の札」、下の「決めたこと」の年の 2 つの点（年の境目の月の名前・ko の「年」）を 1.4.3 の文では使いません（このファイルの頭の段落の「日・週・月・年とも」も「日・週・月とも」に直します）。
+[R1_4_3_CONTRACT.md](../R1_4_3_CONTRACT.md) §13.2 の「GLOSSARY を先に直す」のための語です（2026-11-28、書いた人は X）。使う所は、アプリの新しい 4 キー（`span.guide.month.oneFinger`・`span.guide.month.twoFingers`・`span.guide.year.oneFinger`・`span.guide.year.twoFingers`。契約 §13.1。D1b・D1y で S が足す仮の訳を、D2 でこの表と照らして決める）、設定の脚注 `settings.page.span.footer` の新しい ja（§13.1。年を 1.4.3 に入れる決め（0g-3）を 11/29 に前倒ししたので、D2 の 11/29 に入れた。REVIEW.md §19）、新機能の文（§13.3）、審査メモ（§13.4）、SUPPORT の英語（§13.5）です。**週と日の札（`span.guide.week.*`・`span.guide.day.*`、1.3）と、設定の行・脚注（`settings.page.span`・`settings.page.span.footer`）の今の訳の語にそろえました**。母語の人の確認が無いことは、上の「正直に書くこと」のとおりです。年が 1.4.4 に遅れたとき（契約 0g-3）は、年の行（2・4・10・14）と、5 行目の注の「年の札」、下の「決めたこと」の年の 2 つの点（年の境目の月の名前・ko の「年」）を 1.4.3 の文では使いません（このファイルの頭の段落の「日・週・月・年とも」も「日・週・月とも」に直します）。
 
 | 日本語 | en | zh-Hans | zh-Hant | ko | fr | de | es | it | pt-BR |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
