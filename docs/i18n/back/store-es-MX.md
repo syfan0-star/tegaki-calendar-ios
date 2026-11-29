@@ -112,3 +112,21 @@ R が日本語の元を見ずに `docs/store/es-MX/*.txt` と `docs/store/subscr
 | id | 訳 | 逆翻訳 | R の注 |
 | --- | --- | --- | --- |
 | 1.3.h1.whatsnew | • Tras la corrección de la versión 1.2.4, también se corrigió un problema por el que, después de que se borrara toda la escritura a mano en otro dispositivo, la escritura a mano que quedaba en la pantalla de este dispositivo podía volver a iCloud. | • バージョン 1.2.4 の修正に続いて、別のデバイスで手書きがすべて消された後、このデバイスの画面に残っていた手書きが iCloud に戻ってしまうことがある問題も修正されました。 | 「la corrección de la versión 1.2.4」は「1.2.4 での修正」という意味ですが、字面では「バージョン 1.2.4 そのものを直したこと」とも読めます。「volver a iCloud」は「iCloud に戻る」で正しいものの、「volver a＋不定詞（再び〜する）」の形を思わせるので、一瞬引っかかるかもしれません。「escritura a mano」が 2 回出てきて、文が長く重いです。 |
+
+## 1.4.3 の追加（中国の 2027 年の祝日。2026-11-29）
+
+1.4.3 の `docs/store/es-MX/whatsnew.txt` に足された点（4 つの点の 3 つ目。中国の 2027 年の祝日と出勤日）の逆翻訳です。R（元を見ない逆翻訳の役の Claude）が、日本語の元を見ずに、枝 `r143-w-d2c` の 4257282 の、6103d24 からの差分の足した行だけから訳し戻しました（2026-11-29 19:21〜 JST に書いた）。元との照らし合わせ（○・△・×）は R の仕事に入れていません。母語の人の確認ではありません。R が読んだもの・読んでいないもの・先に目に入ったものと、ロケールをまたぐ気づきは、[store-1_4_3-en.md](store-1_4_3-en.md) の最後の節「1.4.3 の追加（中国の 2027 年の祝日）」にあります。id の `WCN` は、[store-1_4_3.md](store-1_4_3.md) の `W3`（今は 4 つ目になった「iPad と iPhone の両方を…」の点）と重ならないように付けた印です。
+
+| id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
+| --- | --- | --- | --- |
+| 1.4.3.WCN.es-MX | • Los días festivos y los días laborables de recuperación de China en 2027 ahora se ajustan al anuncio del gobierno chino del 5 de noviembre de 2026 (hasta ahora, 2027 era una estimación previa al anuncio). | ・中国の 2027 年の祝日と取り戻しの労働日（días laborables de recuperación）は、今は、2026 年 11 月 5 日の中国政府の発表に合わせてあります（これまで、2027 年は発表の前の見積もりでした）。 | es-ES と 1 字も同じ（機械で照らした）。「se ajustan al」は「〜に合わせてある・〜に沿う」。「de recuperación」は、休んだ分を取り戻す（埋め合わせる）労働日、と読める。「previa al anuncio」は「発表に先立つ」 |
+
+### 2 回目（2026-11-29 19:33〜 JST。判定の後に替えた字）
+
+判定（[REVIEW.md](../REVIEW.md) の「20 の追記: 中国の 2027 年の祝日」）の後に替えた字の、2 回目の逆翻訳です。上の 1 回目の表は、替える前の字のまま残しています（記録）。
+
+- **誰が訳し戻したか（正直に書きます）**: 2 回目は、判定の指摘を直した役（直しの役の Claude）が、替えた後の訳の字だけを見て、字から読めることだけで訳し戻しました。ただ、**この Claude は直す前に日本語の元（`docs/store/ja`・`docs/store/source-ja`・`docs/SUPPORT.md`）と 1 回目の逆翻訳と判定の指摘を読んでいます**。だから 1 回目の R より弱い、元を見ない逆翻訳です（REVIEW.md の 18.x・20 の 2 回目と同じ形）。この作業の場には、別の Claude を立てる道具がありませんでした。別の Claude の 2 回目が要るとリードが決めたときは、下の表の id と「訳」の列だけを渡せます。字はファイルから機械で写しました。母語の人の確認ではありません。
+
+| id | 訳（2 回目に読んだ字） | 元を見ない逆翻訳（2 回目） | 注 |
+| --- | --- | --- | --- |
+| 1.4.3.WCN.es-MX（2 回目） | • Los días festivos y los días laborables de recuperación de China en 2027 ahora se ajustan al anuncio del Gobierno chino del 5 de noviembre de 2026 (antes, 2027 era una estimación previa al anuncio). | ・中国の 2027 年の祝日と取り戻しの労働日（días laborables de recuperación）は、今は、2026 年 11 月 5 日の中国政府の発表に合わせてあります（以前は、2027 年は発表の前の見積もりでした）。 | 1 回目から替わったのは「gobierno」→「Gobierno」（判定の J-CN6。国の政府（行政府）を指すときの大文字。RAE・FundéuRAE の書き方）と、括弧の頭の「hasta ahora,」→「antes,」（J-CN5。「ahora … hasta ahora」の重なりが無くなった）の 2 か所。「antes」は文の中で 1 回だけ（「previa al anuncio」は「発表に先立つ」）。es-ES と 1 字も同じ（機械で照らした） |

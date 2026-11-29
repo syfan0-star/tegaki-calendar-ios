@@ -112,3 +112,11 @@ R が日本語の元を見ずに `docs/store/fr-FR/*.txt` と `docs/store/subscr
 | id | 訳 | 逆翻訳 | R の注 |
 | --- | --- | --- | --- |
 | 1.3.h1.whatsnew | • Dans la continuité de la correction de la version 1.2.4, correction également d’un problème qui pouvait renvoyer vers iCloud l’écriture manuscrite restée à l’écran de cet appareil, après l’effacement de toute l’écriture manuscrite sur un autre appareil. | • バージョン 1.2.4 の修正の延長として、別のデバイスで手書きがすべて消去された後に、このデバイスの画面に残っていた手書きが iCloud へ送り返されてしまうことがある問題も修正しました。 | 「Dans la continuité de」は「〜の流れを受けて・延長として」という意味で、時間の「後」より「続きの作業」という含みが強いです。「un problème qui pouvait renvoyer」は問題そのものが手書きを送り返す主語になっていて少し擬人的ですが、許容範囲です。文末の「après l'effacement…」は「送り返す」にも「画面に残った」にもかかると読めます（意味はほぼ同じ）。動詞のない名詞文はリリースノートでは普通です。 |
+
+## 1.4.3 の追加（中国の 2027 年の祝日。2026-11-29）
+
+1.4.3 の `docs/store/fr-FR/whatsnew.txt` に足された点（4 つの点の 3 つ目。中国の 2027 年の祝日と出勤日）の逆翻訳です。R（元を見ない逆翻訳の役の Claude）が、日本語の元を見ずに、枝 `r143-w-d2c` の 4257282 の、6103d24 からの差分の足した行だけから訳し戻しました（2026-11-29 19:21〜 JST に書いた）。元との照らし合わせ（○・△・×）は R の仕事に入れていません。母語の人の確認ではありません。R が読んだもの・読んでいないもの・先に目に入ったものと、ロケールをまたぐ気づきは、[store-1_4_3-en.md](store-1_4_3-en.md) の最後の節「1.4.3 の追加（中国の 2027 年の祝日）」にあります。id の `WCN` は、[store-1_4_3.md](store-1_4_3.md) の `W3`（今は 4 つ目になった「iPad と iPhone の両方を…」の点）と重ならないように付けた印です。
+
+| id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
+| --- | --- | --- | --- |
+| 1.4.3.WCN.fr-FR | • En Chine, les jours fériés et les jours de travail de rattrapage de 2027 correspondent désormais à l’annonce du gouvernement chinois du 5 novembre 2026 (jusqu’ici, il s’agissait d’une estimation faite avant l’annonce officielle). | ・中国では、2027 年の祝日と取り戻しの勤務日（jours de travail de rattrapage）は、これからは、2026 年 11 月 5 日の中国政府の発表と一致します（これまでは、公式の発表の前に作った見積もりでした）。 | 括弧の中の主語は「il s’agissait（それは〜だった）」で、「2027」とは書いていない（前の文から 2027 年の分と読める）。括弧の中の「annonce」にだけ、ほかのロケールに無い「officielle（公式の）」が付いている（前半の「l’annonce du gouvernement chinois」には無い）。「désormais」は「これからは・今後は」。「rattrapage」は取り戻し・埋め合わせ |

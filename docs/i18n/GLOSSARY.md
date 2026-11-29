@@ -54,6 +54,7 @@ en-GB・en-AU・en-CA は en-US と同じ文です。
 | 祝日 | Holidays | 节假日 | 假日 | 공휴일 | Jours fériés | Feiertage | Días festivos | Festività | Feriados |
 | （推定） | (est.) | （推算） | （推估） | (추정) | (estimé) | (geschätzt) | (estimado) | (stima) | (estimado) |
 | 振替の休み | Day off | 休息日 | 休息日 | 쉬는 날 | Jour de repos | Freier Tag | Día libre | Giorno libero | Dia de folga |
+| 振替出勤日（店の文と SUPPORT の語。アプリは字を出さず、色を通常の日の色にするだけ。1.4.3 の新機能の文から。pt-PT・es-ES も同じ字） | substitute working days | 调休上班日 | 補班日 | 대체 근무일 | jours de travail de rattrapage | Ersatzarbeitstage | días laborables de recuperación | giorni lavorativi di recupero | dias de trabalho de compensação |
 | 同期 | Sync | 同步 | 同步 | 동기화 | Synchronisation | Synchronisierung | Sincronización | Sincronizzazione | Sincronização |
 | この端末 | this device | 此设备 | 這部裝置 | 이 기기 | cet appareil | dieses Gerät | este dispositivo | questo dispositivo | este dispositivo |
 | 手書き | handwriting | 手写内容 | 手寫內容 | 손글씨 | écriture manuscrite | Handschrift | escritura a mano | scrittura a mano | escrita à mão |

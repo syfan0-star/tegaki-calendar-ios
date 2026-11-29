@@ -127,3 +127,76 @@
 - **元を見ない逆翻訳と判定は済んだ**（2026-11-28、[REVIEW.md](../i18n/REVIEW.md) の 20）。R の逆翻訳（`docs/i18n/back/store-1_4_3.md`・`store-1_4_3-en.md`）と判定の 2 役（J・T）で、× の指摘は 0。should の 4 つ（J1・T1 の等倍のボタンの en、J2 の確かめ方、J3・T3 の拡大・縮小の FAQ、T2 の SUPPORT.en の設定の名前）と、nit のうち J4・T6 (b)（同じ所）・J8・J9・T5・T8 を直し、替えた文は 2 回目の逆翻訳と判定で ○。新機能の文の 10 の訳は替えていない。
 - GLOSSARY §7 の語（とくに ko の 해、fr の jonction、pt の emenda、場所の語の de unten・it in basso・es de abajo・pt na parte de baixo）は、判定で × が出なかった（母語の人の確認ではない）。11 行目の en だけ直した（上の J1・T1）。
 - 確認ページで本人に見せる（16 ロケール・審査メモ・設定の脚注の 10 の言葉）。
+
+## 6. 追記: 中国の 2027 年の点（2026-11-29、役 X・W、枝 `r143-w-d2c`）
+
+中国の 2027 年の休みと振替出勤日を、国務院の通知（国办发明电〔2026〕10号、2026-11-05）から足した（r143 8df825b。本人の 11/29 の「中国の祝日は通知から入れてよい」。記録 [R1_4_3.md](../R1_4_3.md) の「中国の 2027 年の祝日」）。python-holidays にはまだ中国の 2027 年が無いので、`tools/holidays/supplements/CN-2027.json` から入れた（データはほかの国と同じく python-holidays 0.107 で作ったまま）。これを新機能の文の点に 1 つ足した。[PROPOSALS_1_4.md](PROPOSALS_1_4.md) §1.5 の行 4（1.4 で用意して使わなかった「発表された休みに合わせました」の文）は使わず、新しい ja の文から訳した。
+
+### 6.1 ja と source-ja
+
+- `ja/whatsnew.txt`・`source-ja/whatsnew.txt` の最後の点（「iPad と iPhone の両方を…」）のすぐ前に、次の 1 行を足した。**決まりで替えなければならない所は無かった**（Apple の商標・価格・比べる言い方・感嘆符を含まない）。最後の点・訳についての 1 行・ほかの 2 つの点は 1 バイトも替えていない（機械で照らした）。
+
+  > ・中国の 2027 年の祝日と振替出勤日を、中国政府の発表（2026 年 11 月 5 日）どおりにしました（これまでは発表前の推定でした）。
+
+- 点は 4 つになった（1 つ目と 2 つ目は月と年の横つなぎと等倍、3 つ目がこの点、4 つ目が K-8 の点）。§4（年が 1.4.4 に遅れたとき）で替えるのは 1 つ目と 2 つ目の点だけで、この点は替わらない。
+
+### 6.2 訳（11 のフォルダ。en-GB・en-AU・en-CA は en-US、fr-CA は fr-FR の写し）
+
+| ロケール | 足した点 |
+| --- | --- |
+| en-US | • China's holidays and substitute working days for 2027 now follow the Chinese government's announcement of November 5, 2026 (previously, 2027 was an estimate made before the announcement). |
+| zh-Hans | • 中国 2027 年的节假日和调休上班日已按国务院办公厅 2026 年 11 月 5 日发布的通知更新（此前为公告前的推算）。 |
+| zh-Hant | • 中國大陸 2027 年的假日和補班日已依國務院辦公廳 2026 年 11 月 5 日發布的通知更新（先前為公告前的推估）。 |
+| ko | • 중국의 2027년 공휴일과 대체 근무일을 중국 정부의 발표(2026년 11월 5일)에 맞췄어요(지금까지는 발표 전 추정이었어요). |
+| fr-FR | • En Chine, les jours fériés et les jours de travail de rattrapage de 2027 correspondent désormais à l’annonce du gouvernement chinois du 5 novembre 2026 (jusqu’ici, il s’agissait d’une estimation faite avant l’annonce officielle). |
+| de-DE | • Die Feiertage und Ersatzarbeitstage in China für 2027 richten sich jetzt nach der Bekanntgabe der chinesischen Regierung vom 5. November 2026 (bisher waren die Tage für 2027 vor der Bekanntgabe geschätzt). |
+| it | • Le festività e i giorni lavorativi di recupero della Cina per il 2027 ora corrispondono all’annuncio del governo cinese del 5 novembre 2026 (finora il 2027 era una stima fatta prima dell’annuncio). |
+| pt-BR | • Os feriados e os dias de trabalho de compensação da China em 2027 agora correspondem ao anúncio do governo chinês de 5 de novembro de 2026 (até agora, 2027 era uma estimativa feita antes do anúncio). |
+| pt-PT | • Os feriados e os dias de trabalho de compensação da China em 2027 passam a corresponder ao anúncio do governo chinês de 5 de novembro de 2026 (até agora, 2027 era uma estimativa feita antes do anúncio). |
+| es-MX | • Los días festivos y los días laborables de recuperación de China en 2027 ahora se ajustan al anuncio del Gobierno chino del 5 de noviembre de 2026 (antes, 2027 era una estimación previa al anuncio). |
+| es-ES | es-MX と同じ字（スペインで替える語・時制が無い） |
+
+- **判定の後に替えた字**（2026-11-29、[REVIEW.md](../i18n/REVIEW.md) の「20 の追記」。上の表は替えた後の字）: zh-Hant の頭の「中國」→「中國大陸」（J-CN1。アプリの祝日の国の行の名前 `Locale.localizedString(forRegionCode: "CN")` の zh-Hant と同じ字で、香港・マカオの店頭で自分の地域を含むと読まれないため。zh-Hans の「中国」と、ほかの言語の China はそのまま）、en-US の括弧の頭「until now,」→「previously,」（J-CN5）、es-MX・es-ES の「gobierno」→「Gobierno」（J-CN6）と括弧の頭「hasta ahora,」→「antes,」（J-CN5）、de-DE の括弧「bisher war 2027 vor der Bekanntgabe geschätzt」→「bisher waren die Tage für 2027 vor der Bekanntgabe geschätzt」（J-CN7）。pt-BR の「até agora」は替えていない（J-CN5 の案の「antes,」では、同じ括弧の「feita antes do anúncio」と「antes」が 2 回になるため）。zh の括弧の「公告前的…」も替えていない（J-CN4。アプリの注と同じ字）。
+
+| ja の語 | 選んだ語（どの語にそろえたか） |
+| --- | --- |
+| 祝日 | [GLOSSARY.md](../i18n/GLOSSARY.md) の「祝日」の行の語（holidays・节假日・假日・공휴일・jours fériés・Feiertage・festività・feriados・días festivos）。zh-Hans の 节假日 は通知の題（部分节假日安排）とも同じ語で、调休の休みも含む |
+| 振替出勤日 | 各言語の、中国の调休の出勤日のふつうの言い方: en substitute working days（[SUPPORT.en.md](../SUPPORT.en.md) の同じ節の行の語。ほかに make-up working days・working weekends もあるが、同じページの語にそろえた）、zh-Hans 调休上班日（大陸の言い方）、zh-Hant 補班日（台湾のふつうの語。調休上班日は大陸の言い方）、ko 대체 근무일、fr jours de travail de rattrapage、de Ersatzarbeitstage、it giorni lavorativi di recupero、pt dias de trabalho de compensação、es días laborables de recuperación。アプリの「振替の休み」（`kit.holiday.dayOff`。Day off・休息日など）は休みの側の語なので使わない |
+| 中国政府の発表（2026 年 11 月 5 日） | zh-Hans・zh-Hant は出した所を名指しした（国务院办公厅…发布的通知・國務院辦公廳…發布的通知。大陸の読み手がふつう呼ぶ形）。ほかは ja のまま「中国政府の発表」（en the Chinese government's announcement、fr l’annonce du gouvernement chinois、de die Bekanntgabe der chinesischen Regierung など）。文号は店の文に書かない。日付は各言語のふつうの書き方（en November 5, 2026、fr・it 5 novembre 2026、de 5. November 2026、pt・es 5 de novembro／noviembre de 2026、ko 2026년 11월 5일、zh はほかの点と同じく数字の前後に空白を置く 2026 年 11 月 5 日） |
+| 発表前の推定 | アプリの設定の注 `settings.holidays.note.beforeNotice` の各言語の語（en an estimate … before the announcement、zh-Hans 公告前的推算、zh-Hant 公告前的推估、ko 발표 전 추정、fr estimé avant l’annonce officielle → 名詞の estimation、de vor der Bekanntgabe geschätzt、it stima prima dell’annuncio、pt-BR estimativa antes do anúncio、es estimado antes del anuncio → 名詞の estimación previa al anuncio）。設定で見た注と同じ語だと分かるように |
+| …どおりにしました | en now follow、zh 已按（依）…更新、ko …에 맞췄어요、fr correspondent désormais à、de richten sich jetzt nach、it ora corrispondono a、pt-BR agora correspondem a、pt-PT passam a corresponder a（pt-PT の 1 つ目の点の passam também a と同じ形）、es ahora se ajustan a |
+
+- 文の形: ja と同じく 1 文と括弧 1 つ。zh-Hans・zh-Hant は日付を括弧にせず「…发布的通知」の連体の形に入れた（括弧が 2 つ続くのを避けた）。ko は ja と同じ語順。fr は「En Chine,」を頭に置き、主語の名詞句を短くした。
+- アプリの語を引用符で引く所は無い（この点は設定の注の語を文の中で使うだけ）。
+
+### 6.3 字数（上限 4,000 字。L-9 と同じ数え方）
+
+| ロケール | 前（§1.3） | 今 | 足した点の字 |
+| --- | ---: | ---: | ---: |
+| ja | 285 | 357 | 71 |
+| source-ja | 330 | 402 | 71 |
+| en-US（en-GB・en-AU・en-CA も） | 919 | 1,109（判定の前は 1,108） | 189 |
+| zh-Hans | 295 | 360 | 64 |
+| zh-Hant | 295 | 359（判定の前は 357） | 63 |
+| ko | 441 | 516 | 74 |
+| fr-FR（fr-CA も） | 1,134 | 1,366 | 231 |
+| de-DE | 1,061 | 1,269（判定の前は 1,254） | 207 |
+| it | 1,083 | 1,283 | 199 |
+| pt-BR | 983 | 1,185 | 201 |
+| pt-PT | 972 | 1,177 | 204 |
+| es-MX | 1,003 | 1,204（判定の前は 1,210） | 200 |
+| es-ES | 1,007 | 1,208（判定の前は 1,214） | 200 |
+
+- いちばん長い fr-FR でも 2,634 字残る。`tools/l10n/lint.py --only L-9`: ok（12 のロケール、URL は英語の側）。`lint.py`（L-1〜L-14）も ok（L-12 の警告は前からのアプリの字だけ）。
+
+### 6.4 SUPPORT と問い合わせの返事（役 W）
+
+- [SUPPORT.md](../SUPPORT.md)「日本以外の祝日について」: python-holidays の点の終わりに「中国の 2027 年の休みと振替出勤日は、python-holidays にまだ入っていないため、中国政府の発表（2026 年 11 月 5 日）から加えています（1.4.3 から）。」を足し、注の例を「2027 年は発表前の推定」→「2028 年は発表前の推定」にした（アプリは中国では 2028 年から注を出す。`HolidayChoice.swift` の `yearNote`、`HolidayChoiceTests`）。
+- [SUPPORT.en.md](../SUPPORT.en.md): python-holidays の点の終わりに "China's days off and substitute working days for 2027 were added from the Chinese government's announcement of November 5, 2026, because python-holidays does not have them yet (from version 1.4.3)." を足した。英語の注の点には年の例が無いので、替える所は無い。どちらも「最終更新」の行は替えていない。文の終わりの「（1.4.3 から）」「(from version 1.4.3)」は判定の J-CN2 で足した（1.4.2 以前の端末では 2027 年がまだ推定の注のままなので、同じページのほかの版の印にそろえた）。
+- [support-replies/holiday-error.md](../support-replies/holiday-error.md): 判断表に中国の 2027 年の行（通知と違えばアプリのデータの誤り、返事は A、次の版で直す、python-holidays には報告しない。1.4.2 までの版で注が出ていれば C-notice の行）と、表の下の注を足した。
+
+### 6.5 まだのこと
+
+- **元を見ない逆翻訳と判定は済んだ**（2026-11-29、[REVIEW.md](../i18n/REVIEW.md) の「20 の追記」）。R の逆翻訳（`docs/i18n/back/store-<ロケール>.md` の最後の節、id `1.4.3.WCN.<ロケール>`。SUPPORT.en の 1 文 S.h.1 は `store-1_4_3-en.md`）と判定 J で、× の指摘は 0。should の 3 つ（J-CN1 zh-Hant の国の名前、J-CN2 SUPPORT の版の印、J-CN3 README・locales.json・逆翻訳の置き場）と、nit のうち J-CN5（en・es）・J-CN6・J-CN7・J-CN8（GLOSSARY の「振替出勤日」の行）・J-CN9 を直し、替えた 6 文は 2 回目の逆翻訳と判定で ○。
+- 本人の確認ページで見せる（新しい点の 16 ロケール）。
+- この追記の commit で替えていなかった文のうち、README の 1.4.3 の行、`locales.json` の ja の `whatsnewSource`、GLOSSARY の「振替出勤日」の行、SUPPORT の「（1.4.3 から）」は、判定の後に直した（REVIEW.md の「20 の追記」）。**まだリードが決める物**: この文書の §1.1・§1.3 の字数（前の 3 つの点のときの字。今の字数は §6.3）、審査メモ（`review-note.txt` は 3,789 バイトで上限 4,000 に近い。中国の 2027 年の文は入れていない）、zh-Hans の「中国」をアプリの国の行の「中国大陆」にそろえるか（J-CN1 の残り）。

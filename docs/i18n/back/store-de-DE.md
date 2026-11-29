@@ -114,3 +114,21 @@ R が日本語の元を見ずに `docs/store/de-DE/*.txt` と `docs/store/subscr
 | id | 訳 | 逆翻訳 | R の注 |
 | --- | --- | --- | --- |
 | 1.3.h1.whatsnew | • Im Anschluss an die Korrektur in Version 1.2.4 wurde auch ein Problem behoben, bei dem Handschrift, die noch auf dem Bildschirm dieses Geräts war, wieder in iCloud landen konnte, nachdem auf einem anderen Gerät alle Handschrift gelöscht wurde. | • バージョン 1.2.4 の修正に引き続き、別のデバイスですべての手書きが削除された後に、このデバイスの画面上にまだあった手書きが再び iCloud に入ってしまうことがある問題も修正されました。 | 「landen」（行き着く・紛れ込む）はやや口語的です。「alle Handschrift」は数えられない名詞に alle を付けた形で、少し不自然に感じられるかもしれません（「die gesamte Handschrift」などのほうが滑らか）。英語の erase（消去）に当たる語が löschen（削除）になっています。nachdem 節が文末に来るので、文が長く読みにくいです。 |
+
+## 1.4.3 の追加（中国の 2027 年の祝日。2026-11-29）
+
+1.4.3 の `docs/store/de-DE/whatsnew.txt` に足された点（4 つの点の 3 つ目。中国の 2027 年の祝日と出勤日）の逆翻訳です。R（元を見ない逆翻訳の役の Claude）が、日本語の元を見ずに、枝 `r143-w-d2c` の 4257282 の、6103d24 からの差分の足した行だけから訳し戻しました（2026-11-29 19:21〜 JST に書いた）。元との照らし合わせ（○・△・×）は R の仕事に入れていません。母語の人の確認ではありません。R が読んだもの・読んでいないもの・先に目に入ったものと、ロケールをまたぐ気づきは、[store-1_4_3-en.md](store-1_4_3-en.md) の最後の節「1.4.3 の追加（中国の 2027 年の祝日）」にあります。id の `WCN` は、[store-1_4_3.md](store-1_4_3.md) の `W3`（今は 4 つ目になった「iPad と iPhone の両方を…」の点）と重ならないように付けた印です。
+
+| id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
+| --- | --- | --- | --- |
+| 1.4.3.WCN.de-DE | • Die Feiertage und Ersatzarbeitstage in China für 2027 richten sich jetzt nach der Bekanntgabe der chinesischen Regierung vom 5. November 2026 (bisher war 2027 vor der Bekanntgabe geschätzt). | ・中国の 2027 年の祝日と代わりの労働日（Ersatzarbeitstage）は、今は、2026 年 11 月 5 日の中国政府の発表に従っています（これまで 2027 年は、発表の前に見積もられていました）。 | 「Ersatzarbeitstage」は「代わり＋労働日」の合成語。「richten sich nach」は「〜に従う・〜に合わせる」。「in China」は「Feiertage und Ersatzarbeitstage」に掛かると読んだ。括弧の中は「2027 が見積もられていた」で、年そのものが主語（en-US と同じ） |
+
+### 2 回目（2026-11-29 19:33〜 JST。判定の後に替えた字）
+
+判定（[REVIEW.md](../REVIEW.md) の「20 の追記: 中国の 2027 年の祝日」）の後に替えた字の、2 回目の逆翻訳です。上の 1 回目の表は、替える前の字のまま残しています（記録）。
+
+- **誰が訳し戻したか（正直に書きます）**: 2 回目は、判定の指摘を直した役（直しの役の Claude）が、替えた後の訳の字だけを見て、字から読めることだけで訳し戻しました。ただ、**この Claude は直す前に日本語の元（`docs/store/ja`・`docs/store/source-ja`・`docs/SUPPORT.md`）と 1 回目の逆翻訳と判定の指摘を読んでいます**。だから 1 回目の R より弱い、元を見ない逆翻訳です（REVIEW.md の 18.x・20 の 2 回目と同じ形）。この作業の場には、別の Claude を立てる道具がありませんでした。別の Claude の 2 回目が要るとリードが決めたときは、下の表の id と「訳」の列だけを渡せます。字はファイルから機械で写しました。母語の人の確認ではありません。
+
+| id | 訳（2 回目に読んだ字） | 元を見ない逆翻訳（2 回目） | 注 |
+| --- | --- | --- | --- |
+| 1.4.3.WCN.de-DE（2 回目） | • Die Feiertage und Ersatzarbeitstage in China für 2027 richten sich jetzt nach der Bekanntgabe der chinesischen Regierung vom 5. November 2026 (bisher waren die Tage für 2027 vor der Bekanntgabe geschätzt). | ・中国の 2027 年の祝日と代わりの労働日（Ersatzarbeitstage）は、今は、2026 年 11 月 5 日の中国政府の発表に従っています（これまで、2027 年の日は、発表の前に見積もられていました）。 | 1 回目から替わったのは括弧の中だけ（判定の J-CN7）。「die Tage für 2027」は前の「Feiertage und Ersatzarbeitstage」を受けて「2027 年の（それらの）日」と読め、年そのものが「geschätzt」の主語になる形は無くなった。「vor der Bekanntgabe geschätzt」はアプリの注 `settings.holidays.note.beforeNotice` の de「%@ geschätzt vor der Bekanntgabe」と同じ語。見積もりに Ersatzarbeitstage が入っていたかは、この字からは決まらない（日本語の元も言っていない） |
