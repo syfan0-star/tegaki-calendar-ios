@@ -129,3 +129,33 @@ D2 の R（元を見ない逆翻訳の役の Claude）が、日本語の元を�
 
 1. **S.z.0 の例**: 例は iPhone を横にした年のページだけです。年が 1.4.4 に遅れたときは、年のページは横につながらないので、この例を替えるか括弧を外します（リード。週のページも当たるかは、iPhone 横の週の上限 3 ページで確かめてから）。
 2. **RN143.3 の長さ**: 1 回目より 66 バイト長くなりました。審査メモは 3,789 バイトで、4,000 バイトの中です。
+
+## 1.4.3 の追加（中国の 2027 年の祝日。2026-11-29 19:21〜 JST）
+
+中国の 2027 年の祝日と出勤日を国の発表から入れたことを言う、新機能の文の新しい点（11 のロケール）と、SUPPORT.en.md の足した 1 文の、元を見ない逆翻訳です。R（元を見ない逆翻訳の役の Claude）が書きました。R はこの仕事の間、日本語の元を一度も開いていません。元との照らし合わせ（○・△・×）は R の仕事に入れていません。母語の人の確認ではありません。
+
+- **新機能の文の逆翻訳の置き場**: ロケールごとのファイルの最後の節「1.4.3 の追加（中国の 2027 年の祝日。2026-11-29）」です（[store-en-US.md](store-en-US.md)・[store-de-DE.md](store-de-DE.md)・[store-es-ES.md](store-es-ES.md)・[store-es-MX.md](store-es-MX.md)・[store-fr-FR.md](store-fr-FR.md)・[store-it.md](store-it.md)・[store-ko.md](store-ko.md)・[store-pt-BR.md](store-pt-BR.md)・[store-pt-PT.md](store-pt-PT.md)・[store-zh-Hans.md](store-zh-Hans.md)・[store-zh-Hant.md](store-zh-Hant.md)）。id は `1.4.3.WCN.<ロケール>`。SUPPORT.en の 1 文は下の表です。
+- **R が読んだもの**（逆翻訳を書く前。どれも枝 `r143-w-d2c` の 4257282）: `git diff 6103d24..HEAD -- docs/store docs/SUPPORT.en.md` のファイルの一覧（--stat）。11 の `whatsnew.txt`（en-US と 10 の訳）の差分の足した行（-U0。消した行は無い）。en-US と zh-Hans の `whatsnew.txt` は丸ごと（行の頭だけ）見て、新しい点の位置を見た。`docs/SUPPORT.en.md` の差分（-U2）と 241〜262 行（日本語の字を含む行は機械で伏せて読んだ。伏せた行は 0）と、その上の見出し（237 行「How do I change the holiday country?」）。形を見るために、この `back/` の store-1_4_3-en.md・store-1_4_3.md と、ロケールごとのファイルの頭と 1.3 の節。
+- **読んでいないもの**: 日本語の元（`docs/store/ja`・`docs/store/source-ja` の差分も字も、`docs/SUPPORT.md`）、`docs/store/PROPOSALS_1_4_3.md`（差分の一覧にあったが、日本語の元や書き手の案が入っている見込みなので開いていない）、`docs/store/README.md`・`docs/store/locales.json`・`docs/i18n/GLOSSARY.md`、記録 `docs/R1_4_3.md`、契約、書き手の報告、アプリの字、`tools/holidays` の中。
+- **先に目に入ったもの**（正直に書きます）:
+  1. この役への指示の文（英語）。中身は「中国の 2027 年の祝日と調休の出勤日が、2026-11-05 の国務院弁公庁の通知（番号つき）どおりになった。前は 2027 年は見積もりだけ（13 日、見積もりの印つき、出勤日なし）。python-holidays にまだ中国の 2027 年が無いので、通知から足した。本人が 2026-11-29 に許した（日本語の一言）」。だから「見積もりには出勤日が入っていなかった」ことや、zh の「国务院办公厅」「通知」が国の正式の文書の名前どおりであることは、訳の字からではなく先に知っていました。逆翻訳には、訳の字に書いてあることだけを書きました。
+  2. この枝の `git log` の件名（日本語）「1.4.3: 新機能の文と SUPPORT に中国の 2027 年（国務院の通知どおり）を足す」。日本語の元の字そのものではありませんが、元が「国務院」「通知」の語を使っている見込みは、ここから分かってしまいました。zh-Hans・zh-Hant の「国務院弁公庁」「通知」の訳し戻しは訳の字どおりですが、元を見ない逆翻訳として少し弱い物です。
+  3. この Mac の Claude の覚え書きの目次にある「中国 2027 は 12/4〜12/8 に再確認」の一行。
+- 文は 1 つずつ訳し戻しました。アプリやデータの語らしい語は、訳の字のあとに（）で添えました。en-GB・en-AU・en-CA（en-US の写し）と fr-CA（fr-FR の写し）は、`docs/store` に別のファイルが無く差分にも無いので、別に訳し戻していません。
+- **機械で照らしたこと**（逆翻訳の中身ではない）: 11 のファイルとも、新しい点は 6 行のうちの 3 行目で、5 行目は空行、最後の 6 行目は AI の訳の注のまま。いちばん長い fr-FR でも 1,367 字で、4,000 字の中。es-ES と es-MX の新しい行は 1 字も同じ。pt-BR と pt-PT の違いは「agora correspondem」と「passam a corresponder」だけ。SUPPORT.en の差分は 249 行の 1 行だけで、前の 2 文は 1 字も変わらず、後ろに 1 文を足した形（前の 2 文は訳し戻していない）。
+
+### How do I change the holiday country?（休日の国を変えるには？）の「About holidays outside Japan:」の 1 つ目の行に足した 1 文
+
+| id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
+| --- | --- | --- | --- |
+| S.h.1 | China's days off and substitute working days for 2027 were added from the Chinese government's announcement of November 5, 2026, because python-holidays does not have them yet. | 中国の 2027 年の休みの日（days off）と代わりの勤務日（substitute working days）は、python-holidays がまだそれらを持っていないので、2026 年 11 月 5 日の中国政府の発表から足されました。 | 新機能の文の「holidays」を、ここでは「days off」と書いている（同じ節の 3 つ目の行の「the days off and the substitute working days」と同じ言い方）。足したのが誰かは書いていない（受け身）。「does not have them yet」の「yet」から、python-holidays にいずれ入る見込みと読める。入った後にアプリがどちらを使うかは書いていない。この文は python-holidays の使用許諾（MIT License）の行の 3 文目で、「休日のデータは python-holidays から」の例外を同じ行で言っている。3 つ目の行（中国のように国が毎年発表で休みと出勤日を決める国では、発表がまだデータに無い年は、設定の行が「発表の前の見積もり」と言う）と合わせると、中国の 2027 年はもう見積もりではない、と読める |
+
+### R の気づき（リードへ。直していない）
+
+1. **発表の主の書き方が 2 通り**: en-US・de-DE・es-ES・es-MX・fr-FR・it・ko・pt-BR・pt-PT と SUPPORT.en は「中国政府（の発表）」、zh-Hans・zh-Hant は「国务院办公厅／國務院辦公廳（の通知）」。同じ発表と読める。文書の名前や番号は、どのロケールにも SUPPORT.en にも無い。
+2. **zh-Hans・zh-Hant の「通知」と「公告」**: 本文で「通知」、括弧の中で「公告」と、同じ文書を 2 つの語で言っている。別の文書と読まれるかもしれない。
+3. **括弧の中の「これまでは見積もり」の主語**: en-US・de-DE・es-ES・es-MX・it・pt-BR・pt-PT は「2027（年）」、fr-FR は「il（それ）」、ko・zh-Hans・zh-Hant は主語なし。どれも前の文から 2027 年の分と読める。見積もりに代わりの勤務日が入っていたか（入っていなかったか）は、どのロケールにも書いていない。
+4. **英語で同じ物を 2 つの語で**: 新機能の文は「holidays and substitute working days」、SUPPORT.en は「days off and substitute working days」（SUPPORT.en の中では 251 行の言い方とそろっている）。
+5. **点の並び**: 新しい点は 4 つの点の 3 つ目で、1 つ目（月と年のページの横つなぎ）と 4 つ目（「iPad と iPhone の両方を…」。ページをまたいで書いた線の話）の間に入った。4 つ目の点の「ページをまたいで書いた線」が 1 つ目の点の話だと、前より離れて読める。
+6. **誰に関わる点か**: 休日の設定で中国を選んだ人にだけ関わることは、どのロケールも直接は書いていない（「中国の祝日」から読める）。
+7. **en-US の写しの日付**: 「November 5, 2026」は米国の並び。en-GB・en-AU の写しでも同じ字になる。月を字で書いているので取り違えはない。

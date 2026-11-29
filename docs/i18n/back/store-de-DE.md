@@ -114,3 +114,11 @@ R が日本語の元を見ずに `docs/store/de-DE/*.txt` と `docs/store/subscr
 | id | 訳 | 逆翻訳 | R の注 |
 | --- | --- | --- | --- |
 | 1.3.h1.whatsnew | • Im Anschluss an die Korrektur in Version 1.2.4 wurde auch ein Problem behoben, bei dem Handschrift, die noch auf dem Bildschirm dieses Geräts war, wieder in iCloud landen konnte, nachdem auf einem anderen Gerät alle Handschrift gelöscht wurde. | • バージョン 1.2.4 の修正に引き続き、別のデバイスですべての手書きが削除された後に、このデバイスの画面上にまだあった手書きが再び iCloud に入ってしまうことがある問題も修正されました。 | 「landen」（行き着く・紛れ込む）はやや口語的です。「alle Handschrift」は数えられない名詞に alle を付けた形で、少し不自然に感じられるかもしれません（「die gesamte Handschrift」などのほうが滑らか）。英語の erase（消去）に当たる語が löschen（削除）になっています。nachdem 節が文末に来るので、文が長く読みにくいです。 |
+
+## 1.4.3 の追加（中国の 2027 年の祝日。2026-11-29）
+
+1.4.3 の `docs/store/de-DE/whatsnew.txt` に足された点（4 つの点の 3 つ目。中国の 2027 年の祝日と出勤日）の逆翻訳です。R（元を見ない逆翻訳の役の Claude）が、日本語の元を見ずに、枝 `r143-w-d2c` の 4257282 の、6103d24 からの差分の足した行だけから訳し戻しました（2026-11-29 19:21〜 JST に書いた）。元との照らし合わせ（○・△・×）は R の仕事に入れていません。母語の人の確認ではありません。R が読んだもの・読んでいないもの・先に目に入ったものと、ロケールをまたぐ気づきは、[store-1_4_3-en.md](store-1_4_3-en.md) の最後の節「1.4.3 の追加（中国の 2027 年の祝日）」にあります。id の `WCN` は、[store-1_4_3.md](store-1_4_3.md) の `W3`（今は 4 つ目になった「iPad と iPhone の両方を…」の点）と重ならないように付けた印です。
+
+| id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
+| --- | --- | --- | --- |
+| 1.4.3.WCN.de-DE | • Die Feiertage und Ersatzarbeitstage in China für 2027 richten sich jetzt nach der Bekanntgabe der chinesischen Regierung vom 5. November 2026 (bisher war 2027 vor der Bekanntgabe geschätzt). | ・中国の 2027 年の祝日と代わりの労働日（Ersatzarbeitstage）は、今は、2026 年 11 月 5 日の中国政府の発表に従っています（これまで 2027 年は、発表の前に見積もられていました）。 | 「Ersatzarbeitstage」は「代わり＋労働日」の合成語。「richten sich nach」は「〜に従う・〜に合わせる」。「in China」は「Feiertage und Ersatzarbeitstage」に掛かると読んだ。括弧の中は「2027 が見積もられていた」で、年そのものが主語（en-US と同じ） |

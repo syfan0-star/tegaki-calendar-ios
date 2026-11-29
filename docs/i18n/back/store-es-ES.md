@@ -112,3 +112,11 @@ R が日本語の元を見ずに `docs/store/es-ES/*.txt` と `docs/store/subscr
 | id | 訳 | 逆翻訳 | R の注 |
 | --- | --- | --- | --- |
 | 1.3.h1.whatsnew | • Tras la corrección de la versión 1.2.4, también se ha corregido un problema por el que, después de que se borrara toda la escritura a mano en otro dispositivo, la escritura a mano que quedaba en la pantalla de este dispositivo podía volver a iCloud. | • バージョン 1.2.4 の修正に続いて、別のデバイスで手書きがすべて消された後、このデバイスの画面に残っていた手書きが iCloud に戻ってしまうことがある問題も修正されました。 | es-MX と同じ点があります。「de la versión 1.2.4」は「バージョン 1.2.4 そのものの修正」とも読め、「volver a」も一瞬引っかかるかもしれず、「escritura a mano」の繰り返しで文が重いです。現在完了の「se ha corregido」はスペインの言い方として自然です。 |
+
+## 1.4.3 の追加（中国の 2027 年の祝日。2026-11-29）
+
+1.4.3 の `docs/store/es-ES/whatsnew.txt` に足された点（4 つの点の 3 つ目。中国の 2027 年の祝日と出勤日）の逆翻訳です。R（元を見ない逆翻訳の役の Claude）が、日本語の元を見ずに、枝 `r143-w-d2c` の 4257282 の、6103d24 からの差分の足した行だけから訳し戻しました（2026-11-29 19:21〜 JST に書いた）。元との照らし合わせ（○・△・×）は R の仕事に入れていません。母語の人の確認ではありません。R が読んだもの・読んでいないもの・先に目に入ったものと、ロケールをまたぐ気づきは、[store-1_4_3-en.md](store-1_4_3-en.md) の最後の節「1.4.3 の追加（中国の 2027 年の祝日）」にあります。id の `WCN` は、[store-1_4_3.md](store-1_4_3.md) の `W3`（今は 4 つ目になった「iPad と iPhone の両方を…」の点）と重ならないように付けた印です。
+
+| id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
+| --- | --- | --- | --- |
+| 1.4.3.WCN.es-ES | • Los días festivos y los días laborables de recuperación de China en 2027 ahora se ajustan al anuncio del gobierno chino del 5 de noviembre de 2026 (hasta ahora, 2027 era una estimación previa al anuncio). | ・中国の 2027 年の祝日と取り戻しの労働日（días laborables de recuperación）は、今は、2026 年 11 月 5 日の中国政府の発表に合わせてあります（これまで、2027 年は発表の前の見積もりでした）。 | es-MX と 1 字も同じ（機械で照らした）。「se ajustan al」は「〜に合わせてある・〜に沿う」。「de recuperación」は、休んだ分を取り戻す（埋め合わせる）労働日、と読める。「previa al anuncio」は「発表に先立つ」 |
