@@ -1434,8 +1434,8 @@
       "text": "Nachbarseiten seitlich verbinden"
     },
     "settings.page.span.footer": {
-      "jaSha1": "9e479b575c",
-      "text": "Auf Wochen- und Tagesseiten werden die vorherige und die nächste Seite seitlich verbunden, und Sie können über den Übergang hinweg schreiben. Monats- und Jahresseiten werden ab der nächsten Version nacheinander unterstützt. Wenn dies deaktiviert ist, werden die Seiten wie bisher einzeln angezeigt. Auf einem Gerät, auf dem dies deaktiviert ist, erscheinen seitenübergreifend geschriebene Striche nur auf einer der beiden Seiten (sie werden nicht gelöscht)."
+      "jaSha1": "9df942725d",
+      "text": "Auf Wochen-, Tages-, Monats- und Jahresseiten werden die vorherige und die nächste Seite seitlich verbunden, und Sie können über den Übergang hinweg schreiben (auf Monatsseiten im Notizbereich unten). Wenn dies deaktiviert ist, werden die Seiten wie bisher einzeln angezeigt. Auf einem Gerät, auf dem dies deaktiviert ist, erscheinen seitenübergreifend geschriebene Striche nur auf einer der beiden Seiten (sie werden nicht gelöscht)."
     },
     "settings.purchase.footer.cancel": {
       "jaSha1": "0374921042",
@@ -1571,11 +1571,11 @@
     },
     "span.guide.month.oneFinger": {
       "jaSha1": "bd151700f0",
-      "text": "Vorheriger und nächster Monat sind jetzt seitlich verbunden. Streichen Sie mit dem Finger seitwärts, um den Monat daneben zu sehen. Im Notizbereich unten können Sie direkt über den Monatsübergang hinweg schreiben."
+      "text": "Vorheriger und nächster Monat sind jetzt seitlich verbunden. Streichen Sie mit dem Finger seitwärts, um den Monat daneben zu sehen. Im Notizbereich unten können Sie direkt über den Übergang zwischen zwei Monaten hinweg schreiben."
     },
     "span.guide.month.twoFingers": {
       "jaSha1": "eeebc6085c",
-      "text": "Vorheriger und nächster Monat sind jetzt seitlich verbunden. Streichen Sie mit zwei Fingern seitwärts, um den Monat daneben zu sehen. Im Notizbereich unten können Sie direkt über den Monatsübergang hinweg schreiben."
+      "text": "Vorheriger und nächster Monat sind jetzt seitlich verbunden. Streichen Sie mit zwei Fingern seitwärts, um den Monat daneben zu sehen. Im Notizbereich unten können Sie direkt über den Übergang zwischen zwei Monaten hinweg schreiben."
     },
     "span.guide.week.oneFinger": {
       "jaSha1": "3e0865a2f2",

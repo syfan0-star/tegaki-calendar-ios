@@ -1434,8 +1434,8 @@
       "text": "Relier les pages voisines côte à côte"
     },
     "settings.page.span.footer": {
-      "jaSha1": "9e479b575c",
-      "text": "Sur les pages de la semaine et du jour, les pages précédente et suivante sont reliées côte à côte, et vous pouvez écrire à cheval sur la jonction. Les pages du mois et de l’année seront prises en charge l’une après l’autre à partir de la prochaine version. Si cette option est désactivée, les pages s’affichent une par une, comme avant. Sur un appareil où elle est désactivée, les traits écrits à cheval sur deux pages n’apparaissent que sur l’une d’elles (ils ne sont pas supprimés)."
+      "jaSha1": "9df942725d",
+      "text": "Sur les pages de la semaine, du jour, du mois et de l’année, les pages précédente et suivante sont reliées côte à côte, et vous pouvez écrire à cheval sur la jonction (sur les pages du mois, dans la zone de notes du bas). Si cette option est désactivée, les pages s’affichent une par une, comme avant. Sur un appareil où elle est désactivée, les traits écrits à cheval sur deux pages n’apparaissent que sur l’une d’elles (ils ne sont pas supprimés)."
     },
     "settings.purchase.footer.cancel": {
       "jaSha1": "0374921042",
@@ -1571,11 +1571,11 @@
     },
     "span.guide.month.oneFinger": {
       "jaSha1": "bd151700f0",
-      "text": "Les mois précédent et suivant sont désormais reliés côte à côte. Faites glisser le doigt sur le côté pour voir le mois voisin. Dans la zone de notes en bas, vous pouvez écrire directement à cheval sur la jonction des mois."
+      "text": "Les mois précédent et suivant sont désormais reliés côte à côte. Faites glisser le doigt sur le côté pour voir le mois voisin. Dans la zone de notes du bas, vous pouvez écrire directement à cheval sur la jonction entre deux mois."
     },
     "span.guide.month.twoFingers": {
       "jaSha1": "eeebc6085c",
-      "text": "Les mois précédent et suivant sont désormais reliés côte à côte. Faites glisser deux doigts sur le côté pour voir le mois voisin. Dans la zone de notes en bas, vous pouvez écrire directement à cheval sur la jonction des mois."
+      "text": "Les mois précédent et suivant sont désormais reliés côte à côte. Faites glisser deux doigts sur le côté pour voir le mois voisin. Dans la zone de notes du bas, vous pouvez écrire directement à cheval sur la jonction entre deux mois."
     },
     "span.guide.week.oneFinger": {
       "jaSha1": "3e0865a2f2",

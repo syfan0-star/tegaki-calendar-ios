@@ -352,7 +352,7 @@ it の短い形は Tutto が 25 pt で入らないので 24h にしました（�
 
 ## 7. 1.4.3 の語（月と年の横つなぎ・下のメモ欄でまたぐ・月の札と年の札・等倍のボタンの見た目）
 
-[R1_4_3_CONTRACT.md](../R1_4_3_CONTRACT.md) §13.2 の「GLOSSARY を先に直す」のための語です（2026-11-28、書いた人は X）。使う所は、アプリの新しい 4 キー（`span.guide.month.oneFinger`・`span.guide.month.twoFingers`・`span.guide.year.oneFinger`・`span.guide.year.twoFingers`。契約 §13.1。D1b・D1y で S が足す仮の訳を、D2 でこの表と照らして決める）、設定の脚注 `settings.page.span.footer` の新しい ja（§13.1。12/5 の後）、新機能の文（§13.3）、審査メモ（§13.4）、SUPPORT の英語（§13.5）です。**週と日の札（`span.guide.week.*`・`span.guide.day.*`、1.3）と、設定の行・脚注（`settings.page.span`・`settings.page.span.footer`）の今の訳の語にそろえました**。母語の人の確認が無いことは、上の「正直に書くこと」のとおりです。年が 1.4.4 に遅れたとき（契約 0g-3）は、年の行（2・4・10・14）と、5 行目の注の「年の札」、下の「決めたこと」の年の 2 つの点（年の境目の月の名前・ko の「年」）を 1.4.3 の文では使いません（このファイルの頭の段落の「日・週・月・年とも」も「日・週・月とも」に直します）。
+[R1_4_3_CONTRACT.md](../R1_4_3_CONTRACT.md) §13.2 の「GLOSSARY を先に直す」のための語です（2026-11-28、書いた人は X）。使う所は、アプリの新しい 4 キー（`span.guide.month.oneFinger`・`span.guide.month.twoFingers`・`span.guide.year.oneFinger`・`span.guide.year.twoFingers`。契約 §13.1。D1b・D1y で S が足す仮の訳を、D2 でこの表と照らして決める）、設定の脚注 `settings.page.span.footer` の新しい ja（§13.1。年を 1.4.3 に入れる決め（0g-3）を 11/29 に前倒ししたので、D2 の 11/29 に入れた。REVIEW.md §19）、新機能の文（§13.3）、審査メモ（§13.4）、SUPPORT の英語（§13.5）です。**週と日の札（`span.guide.week.*`・`span.guide.day.*`、1.3）と、設定の行・脚注（`settings.page.span`・`settings.page.span.footer`）の今の訳の語にそろえました**。母語の人の確認が無いことは、上の「正直に書くこと」のとおりです。年が 1.4.4 に遅れたとき（契約 0g-3）は、年の行（2・4・10・14）と、5 行目の注の「年の札」、下の「決めたこと」の年の 2 つの点（年の境目の月の名前・ko の「年」）を 1.4.3 の文では使いません（このファイルの頭の段落の「日・週・月・年とも」も「日・週・月とも」に直します）。
 
 | 日本語 | en | zh-Hans | zh-Hant | ko | fr | de | es | it | pt-BR |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -389,5 +389,6 @@ it の短い形は Tutto が 25 pt で入らないので 24h にしました（�
 ### 確かめていないこと
 
 - ko の 해（앞뒤 해・이웃한 해・다음 해）が 연 페이지 と並んで自然か、de の der Monat daneben・das Jahr daneben（札の die Woche daneben の形）が自然か、母語の人の確認はありません。
-- fr の jonction と pt-BR の emenda（縫い目）を、月の下のメモの帯の境目に使うのが自然か（週・日の札と同じ語にそろえた）。es の la zona de notas de abajo、it の in basso、pt-BR の na parte de baixo が、ページの下の欄を指すふつうの言い方か。
-- 元を見ない逆翻訳と判定は、`REVIEW.md` の新しい節（19 がアプリ、20 が店と Web。役 R）で行います。この節の字は、判定で × が出たら直します。店と Web の文の判定は 20 で済みました（2026-11-28。× 0。should の J1・T1 で 11 行目の en を直し、T5 で「決めたこと」に en の「前後のページ」の 1 点を足した）。アプリの 4 キーと脚注の判定（19）はまだです。
+- fr の jonction と pt-BR の emenda（縫い目）を、月の下のメモの帯の境目に使うのが自然か（週・日の札と同じ語にそろえた）。es の la zona de notas de abajo、it の in basso、pt-BR の na parte de baixo が、ページの下の欄を指すふつうの言い方か。pt-BR の「Na área de notas na parte de baixo」は na が 2 回続いて少し重い、と 19 の判定の 2 人が書きました（nit。替えるなら 7〜9 行目・アプリの 3 キー・店の pt-BR の 1 文を一緒に替え、R にかける）。
+- 月の札（`span.guide.month.*`）は週の札より 45〜50 字長く（de・fr は 229〜232 字）、iPhone の縦で何行になり、見出しを隠さないかは、写真でまだ見ていません（19 の J19-N3）。はみ出したときだけ、8 行目を短くします。
+- 元を見ない逆翻訳と判定は、`REVIEW.md` の新しい節（19 がアプリ、20 が店と Web。役 R）で行います。この節の字は、判定で × が出たら直します。店と Web の文の判定は 20 で済みました（2026-11-28。× 0。should の J1・T1 で 11 行目の en を直し、T5 で「決めたこと」に en の「前後のページ」の 1 点を足した）。アプリの 4 キーと脚注の判定も 19 で済みました（2026-11-29。× 0・should 0、nit だけ。判定の後に替えた訳は 0 で、この表の字は替わっていない）。
