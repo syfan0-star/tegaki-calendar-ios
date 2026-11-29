@@ -79,9 +79,9 @@
 # then the 13-inch and 6.9-inch sets: still never more than four jobs of this workflow at once); until 1.4.2 they ran
 # the Duo only, the 13-inch and 6.9-inch photos in App Store Connect staying (M7D §7.4). The other two choices stay.
 #   The Duo's handwriting (tools/shots/ink_ref.tsv's Duo block says more): the 24 lines of 02-month and 04-year were of the
-# one-page path and are taken out, so those photos are checked take against take and across the 12 sets (mode "pair",
-# with the warnings above) until the lead adds their new lines from a run's env-store-duo-<group>/ink-ref.tsv after
-# looking at every photo (§12.6). The 36 lines of 00-span, 01-week and 03-day are those of 1.4.1's header (the branch
+# one-page path and were taken out; the joined path's 24 are in, from this workflow's runs 46214420852 and 46227311983
+# (r143 715efdb), added after the lead looked at every photo (§12.6, before V), so all 60 photos are checked against
+# their lines again (mode "ref"). The 36 lines of 00-span, 01-week and 03-day are those of 1.4.1's header (the branch
 # store-fix, 4b7676f; 1.4's lines read that header as handwriting missing, run 45510017270).
 name: store-shots
 

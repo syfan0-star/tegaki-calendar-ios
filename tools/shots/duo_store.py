@@ -79,9 +79,10 @@ MIN_COUNT = 20                       # and that median is at least this (ink_che
 # without lines fails here only after a look at it. A photo failed here that is complete (looked at) is cleared by
 # adding its line of its job's ink-ref.tsv to tools/shots/ink_ref.tsv (then its job checks it against that line, and
 # this does not fail it). 1.4.3 (docs/R1_4_3_CONTRACT.md §12.6; store-shots.yml's head): 02-month and 04-year are taken
-# on the joined path and their 24 lines are out of tools/shots/ink_ref.tsv (36 lines stay) until the lead adds the new
-# ones, so until then those pages are a page "without lines" here, and the joined month may fail as above. The code is
-# the same.
+# on the joined path; their 24 one-page lines were taken out of tools/shots/ink_ref.tsv and the joined path's 24 put in
+# (store-shots runs 46214420852 and 46227311983, after a look at every photo; that file's Duo block says more). Without
+# them the joined month failed here as above (zh-Hans', zh-Hant's and ko's 02-month, 1436, 1881 and 1535 px short). The
+# code is the same.
 MIN_SHORT = 1200
 BLACK_MEAN = 10.0                    # tools/duo/shot_checks.py's black (§3.8; the self-test checks that it is the same)
 MACOS_LOSSES = re.compile(r"27\.2(\.|$)")  # the runner's macOS of D0b's losses (docs/M7D.md, D0b: image 20261119)
