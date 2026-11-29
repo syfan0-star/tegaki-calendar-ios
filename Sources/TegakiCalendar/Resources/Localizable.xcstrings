@@ -20462,7 +20462,7 @@
       }
     },
     "settings.page.header" : {
-      "comment" : "設定の節の見出し（1.3、N-1）。設定の画面で、週と日のページを前後のページと横につなげるスイッチ（settings.page.span）とその説明（settings.page.span.footer）が入る節。文は docs/M7C_CONTRACT.md §8.1（訳は §8.2）",
+      "comment" : "設定の節の見出し（1.3、N-1）。設定の画面で、週・日・月・年のページを前後のページと横につなげるスイッチ（settings.page.span。月と年は 1.4.3 から）とその説明（settings.page.span.footer）が入る節。文は docs/M7C_CONTRACT.md §8.1（訳は §8.2）",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -20528,7 +20528,7 @@
       }
     },
     "settings.page.span" : {
-      "comment" : "スイッチの名前（1.3、N-2）。オンにすると、週と日のページが前後のページと横につながる（ふだんはオン。端末ごとの設定で、iCloud には送らない）。4 種のページが横につながる（1.4.3）。文は docs/M7C_CONTRACT.md §8.1（訳は §8.2）",
+      "comment" : "スイッチの名前（1.3、N-2）。オンにすると、週・日・月・年のページが前後のページと横につながる（ふだんはオン。端末ごとの設定で、iCloud には送らない。1.3 は週と日だけで、4 種のページが横につながるのは 1.4.3 から）。名前はページの種類を言わないので、1.4.3 でも字と訳は替えない。文は docs/M7C_CONTRACT.md §8.1（訳は §8.2）。1.4.3 の comment は docs/R1_4_3_CONTRACT.md §7.1・§13.1",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
