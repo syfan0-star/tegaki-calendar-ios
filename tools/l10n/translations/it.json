@@ -1434,8 +1434,8 @@
       "text": "Unisci le pagine vicine in orizzontale"
     },
     "settings.page.span.footer": {
-      "jaSha1": "9e479b575c",
-      "text": "Nelle pagine della settimana e del giorno, le pagine precedente e successiva sono unite in orizzontale e può scrivere a cavallo del confine. La funzione arriverà alle pagine del mese e dell’anno, una dopo l’altra, a partire dalla prossima versione. Se è disattivo, le pagine vengono mostrate una alla volta, come prima. Su un dispositivo in cui è disattivo, i tratti scritti a cavallo di due pagine compaiono solo su una delle due (non vengono eliminati)."
+      "jaSha1": "9df942725d",
+      "text": "Nelle pagine della settimana, del giorno, del mese e dell’anno, le pagine precedente e successiva sono unite in orizzontale e può scrivere a cavallo del confine (nelle pagine del mese, nell’area delle note in basso). Se è disattivo, le pagine vengono mostrate una alla volta, come prima. Su un dispositivo in cui è disattivo, i tratti scritti a cavallo di due pagine compaiono solo su una delle due (non vengono eliminati)."
     },
     "settings.purchase.footer.cancel": {
       "jaSha1": "0374921042",
@@ -1571,11 +1571,11 @@
     },
     "span.guide.month.oneFinger": {
       "jaSha1": "bd151700f0",
-      "text": "I mesi precedente e successivo ora sono uniti in orizzontale. Faccia scorrere il dito in orizzontale per vedere il mese accanto. Nell'area delle note in basso può scrivere direttamente a cavallo del confine tra i mesi."
+      "text": "I mesi precedente e successivo ora sono uniti in orizzontale. Faccia scorrere il dito in orizzontale per vedere il mese accanto. Nell’area delle note in basso può scrivere direttamente a cavallo del confine tra due mesi."
     },
     "span.guide.month.twoFingers": {
       "jaSha1": "eeebc6085c",
-      "text": "I mesi precedente e successivo ora sono uniti in orizzontale. Faccia scorrere due dita in orizzontale per vedere il mese accanto. Nell'area delle note in basso può scrivere direttamente a cavallo del confine tra i mesi."
+      "text": "I mesi precedente e successivo ora sono uniti in orizzontale. Faccia scorrere due dita in orizzontale per vedere il mese accanto. Nell’area delle note in basso può scrivere direttamente a cavallo del confine tra due mesi."
     },
     "span.guide.week.oneFinger": {
       "jaSha1": "3e0865a2f2",

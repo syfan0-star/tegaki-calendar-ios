@@ -1434,8 +1434,8 @@
       "text": "Unir páginas contiguas en horizontal"
     },
     "settings.page.span.footer": {
-      "jaSha1": "9e479b575c",
-      "text": "En las páginas de la semana y del día, las páginas anterior y siguiente se unen en horizontal y puede escribir cruzando la unión. La función llegará a las páginas del mes y del año, una tras otra, a partir de la próxima versión. Si está desactivado, las páginas se muestran de una en una, como hasta ahora. En un dispositivo donde esté desactivado, los trazos escritos de una página a otra solo aparecen en una de las dos (no se eliminan)."
+      "jaSha1": "9df942725d",
+      "text": "En las páginas de la semana, del día, del mes y del año, las páginas anterior y siguiente se unen en horizontal y puede escribir cruzando la unión (en las páginas del mes, en la zona de notas de abajo). Si está desactivado, las páginas se muestran de una en una, como hasta ahora. En un dispositivo donde esté desactivado, los trazos escritos de una página a otra solo aparecen en una de las dos (no se eliminan)."
     },
     "settings.purchase.footer.cancel": {
       "jaSha1": "0374921042",
@@ -1571,11 +1571,11 @@
     },
     "span.guide.month.oneFinger": {
       "jaSha1": "bd151700f0",
-      "text": "Los meses anterior y siguiente ya están unidos en horizontal. Deslice el dedo en horizontal para ver el mes contiguo. En la zona de notas de abajo, puede escribir directamente cruzando la unión entre meses."
+      "text": "Los meses anterior y siguiente ya están unidos en horizontal. Deslice el dedo en horizontal para ver el mes contiguo. En la zona de notas de abajo, puede escribir directamente cruzando la unión entre dos meses."
     },
     "span.guide.month.twoFingers": {
       "jaSha1": "eeebc6085c",
-      "text": "Los meses anterior y siguiente ya están unidos en horizontal. Deslice dos dedos en horizontal para ver el mes contiguo. En la zona de notas de abajo, puede escribir directamente cruzando la unión entre meses."
+      "text": "Los meses anterior y siguiente ya están unidos en horizontal. Deslice dos dedos en horizontal para ver el mes contiguo. En la zona de notas de abajo, puede escribir directamente cruzando la unión entre dos meses."
     },
     "span.guide.week.oneFinger": {
       "jaSha1": "3e0865a2f2",

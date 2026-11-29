@@ -4,7 +4,7 @@ import XCTest
 
 // 1.4.3 (docs/R1_4_3_CONTRACT.md §7.3, §13.1, §11.2 row S, 0g-33): the first-time guide's card of the joined month. Its two
 // texts (「指でも書く」 off: one finger slides; on: two fingers) say that the memo band below crosses the boundary (a month's
-// grid does not run on into the next table); they are in all ten languages' tables (the nine are provisional until D2). The
+// grid does not run on into the next table); they are in all ten languages' tables (the nine set against GLOSSARY §7 in D2, REVIEW.md §19). The
 // card is due as the week's and the day's are — the setting on, shown joined, not seen yet, neither screenshot mode nor the
 // test host — and comes once per device; a month fallen back to one page (stage 2) has none. The year's cards come with D1y:
 // its expectations are read from `SpanKinds.joined.contains(.year)` (§11.2). The words are ja (the unit tests run with
@@ -48,8 +48,8 @@ final class SpanGuideMonthYearTests: XCTestCase {
     }
 
     /// §13.1: the month's two texts are in the ja table with the contract's words (「2 本指」 with its space), and every one of
-    /// the ten languages has a text of its own for each, not the key and not the Japanese (the nine languages' provisional
-    /// texts, D2 writes them anew); `SpanGuide.text` gives them by 「指でも書く」.
+    /// the ten languages has a text of its own for each, not the key and not the Japanese (the nine languages' texts set
+    /// against GLOSSARY §7 in D2, REVIEW.md §19); `SpanGuide.text` gives them by 「指でも書く」.
     func testTheMonthsWordsAreInEveryLanguage() {
         XCTAssertEqual(SpanGuide.text(kind: .month, allowFinger: false), monthOne)
         XCTAssertEqual(SpanGuide.text(kind: .month, allowFinger: true), monthTwo)
@@ -159,7 +159,7 @@ final class SpanGuideMonthYearTests: XCTestCase {
     private let yearKeys = ["span.guide.year.oneFinger", "span.guide.year.twoFingers"]
 
     /// §13.1, §7.3: the year's two texts are in the ja table with the contract's words, and every one of the ten languages has
-    /// a text of its own for each, not the key and not the Japanese (the nine are provisional until D2), one finger and two
+    /// a text of its own for each, not the key and not the Japanese (the nine set against GLOSSARY §7 in D2), one finger and two
     /// fingers apart. As `SpanKinds.joined` says (§11.2), `SpanGuide.text` gives them by 「指でも書く」 and the year's card is due
     /// on the joined year once per device ("hint.spanGuide.year"), its 8 seconds and then recorded for the year alone, never
     /// in screenshot mode, on the test host, with the setting off or fallen back (stage 2).
