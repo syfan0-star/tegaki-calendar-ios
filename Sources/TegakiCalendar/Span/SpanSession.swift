@@ -721,12 +721,13 @@ final class SpanSession: ObservableObject {
 
     /// 1.4.3 (docs/R1_4_3_CONTRACT.md §3.3 1–4, §5.1, 0g-21): the window's year pages laid out without floors (each page's
     /// 31 natural row heights, `SpanAlign.naturalRows(of:)`: its busiest month's lanes and its deepest handwriting, at most
-    /// 400 lu), the row floors decided from them (`SpanAlign.yearFloors`, read through `alignedChange` as the month's), and
-    /// the pages laid out again with the floors (`YearLayoutInput.floored(by:)`), so row r has the window's largest height
-    /// on every year and the same day runs on in one straight line. Floors that are all 0 (stored empty) leave the natural
-    /// pages as the answer (`YearLayoutInput` without `rowFloors` gives them, `==`). A natural row is at least 60 lu, so a
-    /// window of years always has its 31 floors; a page whose natural rows are the floors already keeps its natural layout
-    /// (row r = min(400, max(its own, the floor)) is its own, so laying it out again would give the same page, `==`).
+    /// 400 lu; since 1.4.4 its lanes alone, `yearInput`), the row floors decided from them (`SpanAlign.yearFloors`, read
+    /// through `alignedChange` as the month's), and the pages laid out again with the floors (`YearLayoutInput.floored(by:)`),
+    /// so row r has the window's largest height on every year and the same day runs on in one straight line. Floors that are
+    /// all 0 (stored empty) leave the natural pages as the answer (`YearLayoutInput` without `rowFloors` gives them, `==`). A
+    /// natural row is at least 60 lu, so a window of years always has its 31 floors; a page whose natural rows are the floors
+    /// already keeps its natural layout (row r = min(400, max(its own, the floor)) is its own, so laying it out again would
+    /// give the same page, `==`).
     private func alignedYears(firstIndex: Int, bottoms: [[CellKey: CGFloat]], change: SpanAlign.Change,
                               reading: AlignedReading) -> [any PageLayout] {
         let inputs = pageIds.enumerated().map { offset, id in
@@ -803,21 +804,26 @@ final class SpanSession: ObservableObject {
 
     /// The month page `pageId` (number `index`) as `MonthLayoutEngine` takes it, without floors (1.4.2's input; the window's
     /// floors are added with `floored(by:)`, `alignedMonths`).
+    /// 1.4.4 (docs/R1_4_4_CONTRACT.md §3.2, 0h-3): its handwriting depths go through `FixedRows.inkBottoms` (the memo's
+    /// alone), so a page's natural numbers — and the window's floors made from them — come from its events and its memo;
+    /// handwriting in the grid moves no row and no separator line of any month of the window.
     private func monthInput(index: Int, pageId: String, inkBottoms: [CellKey: CGFloat]) -> MonthLayoutInput {
         let first = plan.firstDay(at: index)
         let c = context
         return MonthLayoutInput(month: YearMonth(year: first.year, month: first.month), events: events[pageId] ?? [],
-                                inkBottoms: inkBottoms, now: c.now, calendar: c.calendar, holidays: c.holidays,
-                                words: c.words, weekStart: weekStart)
+                                inkBottoms: FixedRows.inkBottoms(.month, inkBottoms), now: c.now, calendar: c.calendar,
+                                holidays: c.holidays, words: c.words, weekStart: weekStart)
     }
 
     /// 1.4.3: the year page `pageId` (number `index`) as `YearLayoutEngine` takes it, without floors (1.4.2's input, the same
     /// fields `pageLayout` passed; the window's row floors are added with `floored(by:)`, `alignedYears`).
+    /// 1.4.4 (§3.2, 0h-3): no handwriting depth (`FixedRows.inkBottoms`), so its 31 natural rows — and the window's row floors
+    /// — come from its all-day events alone.
     private func yearInput(index: Int, pageId: String, inkBottoms: [CellKey: CGFloat]) -> YearLayoutInput {
         let first = plan.firstDay(at: index)
         let c = context
-        return YearLayoutInput(year: first.year, events: events[pageId] ?? [], inkBottoms: inkBottoms, now: c.now,
-                               calendar: c.calendar, holidays: c.holidays, words: c.words)
+        return YearLayoutInput(year: first.year, events: events[pageId] ?? [], inkBottoms: FixedRows.inkBottoms(.year, inkBottoms),
+                               now: c.now, calendar: c.calendar, holidays: c.holidays, words: c.words)
     }
 
     /// The canvas reported that handwriting may have crossed the bottom of its cell (`onInkBoundsChanged`):
@@ -828,6 +834,10 @@ final class SpanSession: ObservableObject {
     /// cells' handwriting: a row lower than before on any of the 31 is `.inkShrank`, else `.inkGrew`) read their change from
     /// their pages' natural numbers against the last layout's (`alignedChange`), not from the floor, which a tall month or
     /// year that left the window may still hold: a little ink on another page must not lower it.
+    /// 1.4.4 (docs/R1_4_4_CONTRACT.md §3.3, 0h-12): the month's grid and the year's cells hand no depth to their layouts
+    /// (`FixedRows`), so ink there composes the same window again (a new `windowVersion`, the same rows and floors; the canvas
+    /// keeps its drawing, the shape being the same); only the month's memo still moves a natural number. The canvas's call
+    /// (the frozen ledger's `needsMoreRoom`) stays.
     func relayoutPages() {
         guard !isClosed else { return }
         drainInbox()
