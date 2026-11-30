@@ -8,15 +8,18 @@ import XCTest
 // `CalendarRootScreen.makePaper` reads it for the month (MF4) and the year (MF5). The engines keep 1.4.3's rule (`inkBottom +
 // 12`, an older version's look, asserted here too so that the deep lines below are deep enough to have grown a row): only the
 // app's depths change. The memo still grows past 5,950 lu (question 4's default) and a row still grows for its events
-// (question 2's): five all-day events on one day make a month's row 28 + 5 × 25 + 40 = 193 lu, three on one date a year's
-// row 16 + 3 × 18 + 8 = 78 lu (§9 row 10's numbers; three would leave a month's row at 143 < 175). The week and the day keep
-// their answers (the frozen WeekMemoSpanTests'). Both week starts.
+// (question 2's): five all-day events on one day make a month's row 28 + 5 × 25 + 40 = 193 lu and a year's date row
+// 16 + 5 × 18 + 8 = 114 lu (§9 row 10's numbers), three on one date a year's row 16 + 3 × 18 + 8 = 78 lu (the contract's
+// §5.4 number; three would leave a month's row at 143 < 175). The week and the day keep their answers (the frozen
+// WeekMemoSpanTests'). Both week starts; a month's row is read from its grid (the 11th is the 3rd row on a Monday week, the
+// 2nd on a Sunday week).
 
 @MainActor
 final class FixedRowsTests: XCTestCase {
     private let november = YearMonth(year: 2026, month: 11)
     private let nov16 = DayKey(year: 2026, month: 11, day: 16)
-    /// November's 11th: the 3rd row on a Monday week (11/9–11/15), the 3rd on a Sunday week too (11/8–11/14).
+    /// November's 11th: the 3rd row on a Monday week (11/9–11/15; the 1st row is 10/26–11/1), the 2nd on a Sunday week
+    /// (11/8–11/14; the 1st row is 11/1–11/7). A test reads its row from the grid (`row(of:in:)`), never by a fixed index.
     private let nov11 = DayKey(year: 2026, month: 11, day: 11)
     private let now = Date(timeIntervalSince1970: 1_790_000_000)
 
@@ -45,6 +48,11 @@ final class FixedRowsTests: XCTestCase {
             LayoutEvent(id: "all-day-\(day)-\(n)", title: "all day \(n)", allDay: true, start: day.startOfDay(in: calendar),
                         end: day.adding(days: 1).startOfDay(in: calendar), colorHex: "#33b679", calendarId: "test")
         }
+    }
+
+    /// The index of the row of `layout` that holds `day` (the grid's rows depend on the week start).
+    private func row(of day: DayKey, in layout: MonthPageLayout, file: StaticString = #filePath, line: UInt = #line) throws -> Int {
+        try XCTUnwrap(layout.rows.firstIndex { $0.days.contains(day) }, "a row holds \(day)", file: file, line: line)
     }
 
     /// A depth of `bottom` lu in every day cell of November's grid on `weekStart`.
@@ -151,8 +159,10 @@ final class FixedRowsTests: XCTestCase {
     }
 
     /// §3.2, 0h-4 (question 2's default), §9 row 10: rows still grow for their events. Five all-day events on 11/11 make its
-    /// row 193 lu (the rows below move down by 18), and handwriting 400 lu deep in the same cell leaves it at 193; three all-day
-    /// events on a year's 3/16 make the 16th's row 78 lu on every month, handwriting 300 lu deep there leaves it at 78.
+    /// row 193 lu (the rows below move down by 18) — the 3rd row on a Monday week, the 2nd on a Sunday week, read from the
+    /// grid — and handwriting 400 lu deep in the same cell leaves it at 193; three all-day events on a year's 3/16 make the
+    /// 16th's row 78 lu on every month (the contract's §5.4 number), handwriting 300 lu deep there leaves it at 78; and §9
+    /// row 10's five on the year page make the date's row 16 + 5 × 18 + 8 = 114 lu.
     func testRowsStillGrowForTheirEvents() throws {
         let monthRow = MonthLayoutEngine.rowHeight(laneCount: 5, maxChips: 0, inkBottom: 0)
         XCTAssertEqual(monthRow, 28 + 5 * 25 + 40)
@@ -161,8 +171,13 @@ final class FixedRowsTests: XCTestCase {
         for weekStart in WeekStart.allCases {
             let events = allDay(nov11, 5)
             let busy = try month(paper(.month, focus: nov16, events: events, inkBottoms: [:], weekStart: weekStart))
-            XCTAssertEqual(busy.rows[2].frame.height, monthRow, "\(weekStart): the 11th's row")
-            XCTAssertEqual(busy.rows[2].laneCount, 5, "\(weekStart)")
+            let r = try row(of: nov11, in: busy)
+            XCTAssertEqual(r, weekStart == .monday ? 2 : 1,
+                           "\(weekStart): the 11th's row (11/9–11/15 on a Monday week, 11/8–11/14 on a Sunday week)")
+            XCTAssertEqual(busy.rows[r].frame.height, monthRow, "\(weekStart): the 11th's row")
+            XCTAssertEqual(busy.rows[r].laneCount, 5, "\(weekStart)")
+            XCTAssertEqual(busy.rows.indices.filter { $0 != r }.map { busy.rows[$0].frame.height }, Array(repeating: 175, count: 5),
+                           "\(weekStart): the other rows")
             XCTAssertEqual(busy.memo.minY, 1_050 + 18, "\(weekStart): the separator line moves with the row")
             let written = try month(paper(.month, focus: nov16, events: events, inkBottoms: [.day(nov11): 400], weekStart: weekStart))
             XCTAssertEqual(written, busy, "\(weekStart): the handwriting in the busy cell adds nothing")
@@ -179,6 +194,17 @@ final class FixedRowsTests: XCTestCase {
         XCTAssertEqual(busy.size.height, 30 * 60 + yearRow)
         let written = try year(paper(.year, focus: nov16, events: events, inkBottoms: [.yearDay(month: 3, day: 16): 300]))
         XCTAssertEqual(written, busy, "the handwriting in the busy cell adds nothing")
+
+        // §9 row 10 on the year page: the same five all-day events as the month's make the date's row 114 lu.
+        let rowTen = YearLayoutEngine.rowHeight(laneCount: 5, inkBottom: 0)
+        XCTAssertEqual(rowTen, 16 + 5 * 18 + 8)
+        XCTAssertEqual(rowTen, 114)
+        let fiveEvents = allDay(march16, 5)
+        let busier = try year(paper(.year, focus: nov16, events: fiveEvents, inkBottoms: [:]))
+        XCTAssertEqual(busier.rows[15].frame.height, rowTen, "§9 row 10: the 16th's row with five all-day events")
+        XCTAssertEqual(busier.size.height, 30 * 60 + rowTen)
+        let writtenBusier = try year(paper(.year, focus: nov16, events: fiveEvents, inkBottoms: [.yearDay(month: 3, day: 16): 300]))
+        XCTAssertEqual(writtenBusier, busier, "five: the handwriting in the busy cell adds nothing")
     }
 
     /// §2.1, §5.1: the week and the day keep their answers (the frozen WeekMemoSpanTests'): their memo below 24:00 is 6,000 lu

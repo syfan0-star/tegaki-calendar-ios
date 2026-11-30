@@ -723,10 +723,11 @@ final class SpanSession: ObservableObject {
     /// 31 natural row heights, `SpanAlign.naturalRows(of:)`: its busiest month's lanes and its deepest handwriting, at most
     /// 400 lu; since 1.4.4 its lanes alone, `yearInput`), the row floors decided from them (`SpanAlign.yearFloors`, read
     /// through `alignedChange` as the month's), and the pages laid out again with the floors (`YearLayoutInput.floored(by:)`),
-    /// so row r has the window's largest height on every year and the same day runs on in one straight line. Floors that are all 0 (stored empty) leave the natural
-    /// pages as the answer (`YearLayoutInput` without `rowFloors` gives them, `==`). A natural row is at least 60 lu, so a
-    /// window of years always has its 31 floors; a page whose natural rows are the floors already keeps its natural layout
-    /// (row r = min(400, max(its own, the floor)) is its own, so laying it out again would give the same page, `==`).
+    /// so row r has the window's largest height on every year and the same day runs on in one straight line. Floors that are
+    /// all 0 (stored empty) leave the natural pages as the answer (`YearLayoutInput` without `rowFloors` gives them, `==`). A
+    /// natural row is at least 60 lu, so a window of years always has its 31 floors; a page whose natural rows are the floors
+    /// already keeps its natural layout (row r = min(400, max(its own, the floor)) is its own, so laying it out again would
+    /// give the same page, `==`).
     private func alignedYears(firstIndex: Int, bottoms: [[CellKey: CGFloat]], change: SpanAlign.Change,
                               reading: AlignedReading) -> [any PageLayout] {
         let inputs = pageIds.enumerated().map { offset, id in
