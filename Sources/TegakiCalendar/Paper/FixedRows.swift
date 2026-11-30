@@ -25,7 +25,8 @@ enum FixedRows {
             // MUTATION MF1: the month hands its engine every depth as given (was: bottoms.filter { $0.key == .memo })
             return bottoms
         case .year:
-            return [:]
+            // MUTATION MF2: the year hands its engine every depth as given (was: [:])
+            return bottoms
         case .week, .day:
             return bottoms
         }
