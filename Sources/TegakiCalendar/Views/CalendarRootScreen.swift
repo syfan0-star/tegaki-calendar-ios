@@ -1989,14 +1989,17 @@ struct CalendarRootScreen: View {
 
     /// One page's paper from one calendar and one week start (§5.6): the layout's input and the month's
     /// `holidayNames` use the same `holidays` and the same grid, so old and new names cannot mix.
+    /// 1.4.4 (docs/R1_4_4_CONTRACT.md §3.2, 0h-3): the month and the year take their handwriting depths through
+    /// `FixedRows.inkBottoms` (the month its memo's alone, the year none), so handwriting no longer makes their rows taller on
+    /// the one-page path — the first paper and `relayout()` both come here. The week and the day take `inkBottoms` as given.
     static func makePaper(kind: PageKind, focus: DayKey, events: [LayoutEvent], inkBottoms: [CellKey: CGFloat], now: Date,
                           holidays: HolidayCalendar, weekStart: WeekStart) -> PaperContent {
         let words = LayoutWords.of(L.language)
         switch kind {
         case .month:
             let month = YearMonth(year: focus.year, month: focus.month)
-            let layout = MonthLayoutEngine.layout(MonthLayoutInput(month: month, events: events, inkBottoms: inkBottoms, now: now,
-                                                                   holidays: holidays, words: words, weekStart: weekStart))
+            let layout = MonthLayoutEngine.layout(MonthLayoutInput(month: month, events: events, inkBottoms: FixedRows.inkBottoms(.month, inkBottoms),
+                                                                   now: now, holidays: holidays, words: words, weekStart: weekStart))
             return .month(MonthPaperContent(
                 layout: layout,
                 labels: layout.dateLabels,
@@ -2014,8 +2017,8 @@ struct CalendarRootScreen: View {
                                                                holidays: holidays, words: words))
             return .day(DayPaperContent(layout: layout))
         case .year:
-            let layout = YearLayoutEngine.layout(YearLayoutInput(year: focus.year, events: events, inkBottoms: inkBottoms, now: now,
-                                                                 holidays: holidays, words: words))
+            let layout = YearLayoutEngine.layout(YearLayoutInput(year: focus.year, events: events, inkBottoms: FixedRows.inkBottoms(.year, inkBottoms),
+                                                                 now: now, holidays: holidays, words: words))
             return .year(YearPaperContent(layout: layout, monthNames: (1...12).map { DateText.monthName($0, .short, L.language) }))
         }
     }
