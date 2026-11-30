@@ -329,7 +329,7 @@ final class PDFFixedRowsTests: XCTestCase {
     }
 
     /// §3.9 ("届かなければ 1.4.3 と同じ矩形（1 ページの道と横の道の PDF のバイトも同じ）"): when no grid stroke reaches below the
-    /// separator line the rectangle is 1.4.3's — the frozen ExportBuilderTests' demo month (2026-10, its events, the dot in its
+    /// separator line the rectangle is 1.4.3's — ExportBuilderTests' demo month of 1.4.3 (2026-10, its events, the dot in its
     /// memo and its waves inside their cells), the same without its memo dot (the overview), the 1.1.1 sample of a deep memo
     /// (`grown`), November with no handwriting, a shallow grid line and memo lines 100, 650 and 5,990 lu down, each with and
     /// without a neighbour's grid stroke (never counted) — and `render` reads the rectangle through `paperRect` alone, so the
@@ -371,7 +371,7 @@ final class PDFFixedRowsTests: XCTestCase {
             XCTAssertEqual(PDFPageRenderer.paperRect(paper, page: page, neighborInk: [neighbourGrid]), frozen, "\(name): a neighbour's grid stroke")
             XCTAssertEqual(PDFPageRenderer.pageSize(paper, page: page), CGSize(width: frozen.width, height: 64 + frozen.height), name)
         }
-        // The frozen ExportBuilderTests' numbers on this paper: the demo month to its memo.minY + 700, the grown one + 1,500.
+        // 1.4.3's ExportBuilderTests' numbers on this paper: the demo month to its memo.minY + 700, the grown one + 1,500.
         let demoLayout = try month(pages[0].1)
         XCTAssertEqual(PDFPageRenderer.paperRect(pages[0].1, page: demo), CGRect(x: 0, y: 0, width: 1_400, height: demoLayout.memo.minY + 700))
         XCTAssertEqual(PDFPageRenderer.paperRect(pages[1].1, page: noDot).size, ZoomPolicy.overviewSize(demoLayout))

@@ -93,9 +93,9 @@ enum PDFPageRenderer {
     /// `PaperGrowth.exportTailHeight` of the deepest — 1.1.1's rule, so the pattern starts at the separator line as before — and
     /// at most the paper's bottom (`layout.size.height`), as for the neighbours'. Before 1.4.4 the grid's rows grew under their
     /// handwriting (`memo.minY` with them, up to a row's 1,200 lu cap), so the grid's strokes were in the PDF; this keeps it so
-    /// ("as before", not a step back). When no grid stroke reaches below `memo.minY` the rectangle is 1.4.3's (and the PDF its bytes): every earlier
-    /// branch is untouched. A neighbour's grid stroke still never counts. The year is unchanged: its whole paper, which ends
-    /// at the 31st's row since 1.4.4 (§3.5).
+    /// ("as before", not a step back). When no grid stroke reaches below `memo.minY` the rectangle is 1.4.3's (and the PDF
+    /// its bytes): every earlier branch is untouched. A neighbour's grid stroke still never counts. The year is unchanged:
+    /// its whole paper, which ends at the 31st's row since 1.4.4 (§3.5).
     static func paperRect(_ paper: PaperContent, page: InkPage, neighborInk: [SpanPDFInk] = []) -> CGRect {
         switch paper {
         case .month(let content):
