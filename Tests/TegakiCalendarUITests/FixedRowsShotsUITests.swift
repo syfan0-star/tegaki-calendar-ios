@@ -14,11 +14,19 @@ import XCTest
 /// Every photo is portrait, in screenshot mode on 2026-10 (the demo month; Monday first) with `--screenshot-overflow`
 /// (§2.1: the focus month's demo adds 「土」 written fast across the line between the 8th and the 15th — its top bar and
 /// vertical filed in the 8th, its bottom bar in the 15th — and a line from the last week's row, 11/5's cell, into the notes
-/// area; the focus year's demo adds a word in 10/07 whose lower part is filed in 10/08), at the page's opening (the
-/// overview: no zoom, no offset), 8 in all (§6.5):
-/// - `testTheMonthsOverflow`: `<device>-portrait-month-overflow-one-page` (`--screenshot-span off`, `path=one`) and
-///   `<device>-portrait-month-overflow-joined` (`--screenshot-span on`, `path=span`, the window's overview);
-/// - `testTheYearsOverflow`: `<device>-portrait-year-overflow-one-page` and `<device>-portrait-year-overflow-joined`.
+/// area; the focus year's demo adds a word in 10/07 whose lower part is filed in 10/08), at the overview's zoom, 8 in all
+/// (§6.5):
+/// - `testTheMonthsOverflow`: `<device>-portrait-month-overflow-one-page` (`--screenshot-span off`, `path=one`, at the
+///   page's opening: no offset) and `<device>-portrait-month-overflow-joined` (`--screenshot-span on`, `path=span`, the
+///   window's overview with September's and October's boundary left of the middle, `--screenshot-offset-x -0.4`);
+/// - `testTheYearsOverflow`: `<device>-portrait-year-overflow-one-page` and `<device>-portrait-year-overflow-joined` (the
+///   window's overview with 2026's and 2027's boundary in the middle, `--screenshot-offset-x 0.5`).
+/// The joined photo shows the neighbour beside the sample (the review of D1, should 1; the owner's 「横に繋げると、その美観は
+/// 無視出来ません」, §1.2: on 1.4.3's look the neighbour's rows and separator line move too, §3.1 6). At the overview a
+/// portrait 13-inch iPad and 6.9-inch iPhone show one month across, so the month opens 0.4 of a page left: October's 0 to
+/// 840 lu and September's 840 to 1,400, 「土」 (x 630–710 lu, the nib's half more) and the line into the memo (640–760)
+/// left of the edge. The year opens 0.5 of a page right: 2026 from 700 lu (October's column 1,064–1,176 and its 7th's
+/// row) and 2027 to 700 lu with the same row.
 /// Before each photo the same page at the same place without `--screenshot-overflow` is launched without a photo (the
 /// plain demo, its paper's height the measure of "no row grew"). The month's PDF of the same sample (§6.5's ninth file) is
 /// not a UI test's: a unit test writes it (the PDF's role P), into the same output folder when the job passes it.
@@ -55,16 +63,18 @@ final class FixedRowsShotsUITests: XCTestCase {
         var ink: Int { probe["ink"].flatMap { Int($0) } ?? -1 }
     }
 
-    /// A page kind of the photos: its `--screenshot-page` value, the paper of its plain demo with the events read (lu) and
-    /// the strokes `--screenshot-overflow` adds to its focus page (`ScreenshotMode.overflowMonthStrokes`, 4;
-    /// `overflowYearStrokes`, 3).
+    /// A page kind of the photos: its `--screenshot-page` value, the paper of its plain demo with the events read (lu), the
+    /// strokes `--screenshot-overflow` adds to its focus page (`ScreenshotMode.overflowMonthStrokes`, 4;
+    /// `overflowYearStrokes`, 3) and the joined photo's `--screenshot-offset-x` (pages from the focus page's middle: the
+    /// boundary with the neighbour beside the sample).
     private struct Kind {
         let name: String
         let rowsRead: Double
         let added: Int
+        let joinedOffset: String
 
-        static let month = Kind(name: "month", rowsRead: 7063, added: 4)
-        static let year = Kind(name: "year", rowsRead: 1896, added: 3)
+        static let month = Kind(name: "month", rowsRead: 7063, added: 4, joinedOffset: "-0.4")
+        static let year = Kind(name: "year", rowsRead: 1896, added: 3, joinedOffset: "0.5")
     }
 
     private static let japanese = ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
@@ -96,11 +106,13 @@ final class FixedRowsShotsUITests: XCTestCase {
 
     // MARK: The photos
 
-    /// The plain demo at the same place (no photo), then the photo with `--screenshot-overflow` and its line.
+    /// The plain demo at the same place (no photo), then the photo with `--screenshot-overflow` and its line. The joined
+    /// one opens at the boundary beside the sample (`kind.joinedOffset`), the plain demo too.
     private func photo(_ setup: Setup, kind: Kind, joined: Bool) {
         let name = "\(setup.device)-portrait-\(kind.name)-overflow-\(joined ? "joined" : "one-page")"
         let path = joined ? "span" : "one"
         let arguments = ["--screenshot-page", kind.name, "--screenshot-span", joined ? "on" : "off"]
+            + (joined ? ["--screenshot-offset-x", kind.joinedOffset] : [])
         guard let plain = settledLaunch(setup, "\(name) plain", arguments: arguments, path: path, kind: kind, keep: false)?.view else {
             XCTFail("\(name): the plain demo never settled: no paper to set the photo beside")
             return
