@@ -5578,8 +5578,9 @@ jobs:
   # Screenshot mode with `--screenshot-overflow` (Support/ScreenshotMode.swift, S: the focus month's demo page adds 「土」
   # written across the line between the 8th and the 15th and a line from the last week's row into the memo, the focus
   # year's a word in the 7th whose lower part crosses into the 8th), portrait, on the table's 13-inch iPad (ipad13) and
-  # 6.9-inch iPhone (iphone69): the month's one page (`--screenshot-span off`), the joined months' overview
-  # (`--screenshot-span on`), the year's one page and the joined years' overview, 4 a device, 8 photos; then the month's
+  # 6.9-inch iPhone (iphone69): the month's one page (`--screenshot-span off`), the joined months at the boundary of the
+  # sample's month and its neighbour (`--screenshot-span on`), the year's one page and the joined years at theirs, 4 a
+  # device, 8 photos (the D1 review's should 1: the joined photo shows the neighbour, §6.5 and the record); then the month's
   # PDF with a stroke from the last week's row into the memo (§3.9, question 5), 1 PDF (§6.5's 8 and 1, the lines
   # "N expected" below). Into the artifact fixed-rows-shots (7 days; outside J-4, ja-baseline.yml and the store's photos,
   # §6.2): the photos, the PDF and its PNG by `sips`, photos.txt (each name expected with its pixel size or "missing", any
@@ -5591,8 +5592,10 @@ jobs:
   #   iphone69) are given (xcodebuild hands TEST_RUNNER_TEGAKI_… to the test runner without the prefix) and skip themselves
   #   anywhere else, so the UI test job counts them as skipped. The job runs the class whole
   #   (-only-testing:TegakiCalendarUITests/FixedRowsShotsUITests): the tests' names and steps are U's.
-  # - The photos: <device>-portrait-<month|year>-overflow-<one|overview>.png in the folder (one: `--screenshot-span off`,
-  #   overview: `--screenshot-span on` at its opening).
+  # - The photos: <device>-portrait-<month|year>-overflow-<one-page|joined>.png in the folder (one-page: `--screenshot-span
+  #   off` at its opening; joined: `--screenshot-span on` at the overview's zoom with the neighbour beside the sample, the
+  #   month at `--screenshot-offset-x -0.4`, the year at `0.5`). The D1 review set these names to U's (C first wrote
+  #   one|overview; docs/R1_4_4.md, the D1 review's fixes).
   # - Each photo's line starts `fixed-rows shots:` and carries ok=yes or ok=no (U's reading of the rows that did not grow);
   #   it is printed and appended to <folder>/lines/<device>.txt (the test log's lines are read when there is no such file).
   #   ok=no is a warning, never a failure (§6.5: the lead looks at the photos; on r144-alt, 1.4.3's look, ok=no is expected).
@@ -5998,13 +6001,16 @@ jobs:
             test-without-building > "$OUT/pdf-test.log" 2>&1 || STATUS=$?
           grep -E "Test Case .*(passed|failed|skipped)|error:|Executed " "$OUT/pdf-test.log" | tail -n 20 || true
           xcrun simctl shutdown "$UDID" || true
-          if [ "$STATUS" != 0 ]; then echo "::warning::PDFFixedRowsTests ended with $STATUS (fixed-rows-shots/pdf-test.log)."; exit 1; fi
-          if [ ! -s "$OUT/fixed-rows-pdf-month.pdf" ]; then echo "::warning::PDFFixedRowsTests passed but wrote no fixed-rows-pdf-month.pdf."; exit 1; fi
+          # A PDF written before a check failed still gets its PNG (the test writes the file before any check, and on r144-alt,
+          # 1.4.3's look, its checks fail: the D1 review's nit); the step then still ends with the tests' warning.
+          if [ "$STATUS" != 0 ]; then echo "::warning::PDFFixedRowsTests ended with $STATUS (fixed-rows-shots/pdf-test.log)."; fi
+          if [ ! -s "$OUT/fixed-rows-pdf-month.pdf" ]; then echo "::warning::PDFFixedRowsTests (ended with $STATUS) wrote no fixed-rows-pdf-month.pdf."; exit 1; fi
           if ! sips -s format png -Z 2400 "$OUT/fixed-rows-pdf-month.pdf" --out "$OUT/fixed-rows-pdf-month.png" > /dev/null; then
             echo "::warning::sips could not make a PNG of fixed-rows-pdf-month.pdf."
             exit 1
           fi
           sips -g pixelWidth -g pixelHeight "$OUT/fixed-rows-pdf-month.png" | tail -n 2 || true
+          if [ "$STATUS" != 0 ]; then exit 1; fi
 
       # The counts and the lines (see the job's comment): the 8 photos expected (§6.5: each device's month and year, one
       # page and joined, portrait) and the PDF, then the tests' `fixed-rows shots:` lines, one a photo with ok=yes or ok=no.
@@ -6034,7 +6040,7 @@ jobs:
           EXPECTED=""
           for ID in $DEVICES; do
             for KIND in month year; do
-              for VIEW in one overview; do EXPECTED="$EXPECTED $ID-portrait-$KIND-overflow-$VIEW"; done
+              for VIEW in one-page joined; do EXPECTED="$EXPECTED $ID-portrait-$KIND-overflow-$VIEW"; done
             done
           done
           PHOTOS=8
