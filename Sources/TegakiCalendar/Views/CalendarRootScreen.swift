@@ -2018,7 +2018,8 @@ struct CalendarRootScreen: View {
                                                                holidays: holidays, words: words))
             return .day(DayPaperContent(layout: layout))
         case .year:
-            let layout = YearLayoutEngine.layout(YearLayoutInput(year: focus.year, events: events, inkBottoms: FixedRows.inkBottoms(.year, inkBottoms),
+            // MUTATION MF5: the one page's year hands its engine every depth, not through FixedRows (was: FixedRows.inkBottoms(.year, inkBottoms))
+            let layout = YearLayoutEngine.layout(YearLayoutInput(year: focus.year, events: events, inkBottoms: inkBottoms,
                                                                  now: now, holidays: holidays, words: words))
             return .year(YearPaperContent(layout: layout, monthNames: (1...12).map { DateText.monthName($0, .short, L.language) }))
         }
