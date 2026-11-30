@@ -20,6 +20,12 @@ import XCTest
 //
 // The windows are the sessions' own (`SpanSession` over the live engine of `SessionTestBed`, as SpanSessionMonthYearTests): the
 // 11-inch iPad in portrait around 11/16/2026.
+//
+// 1.4.4 (docs/R1_4_4_CONTRACT.md §5.2 W1p, 0h-15): handwriting no longer makes a year's row taller (`FixedRows`), so the year
+// window's test makes its row 16 tall with all-day events instead (three on 2026's 3/16: 16 + 3 × 18 + 8 = 78 lu,
+// `YearLayoutEngine.rowHeight`, read by the window's pages through the session's `eventSource`); 1.4.3's stroke 100 lu down the
+// same cell stays and adds nothing (it made the row 113.75), and lines written past a row's bottom move no row and no floor and
+// leave the window `==` (the paper is not drawn again).
 
 @MainActor
 final class PaperSpanMonthYearTests: XCTestCase {
@@ -46,14 +52,20 @@ final class PaperSpanMonthYearTests: XCTestCase {
     // MARK: - Helpers
 
     /// A read window of `kind` around `focus`, its pages laid out with `holidays` and `weekStart` (the session's
-    /// `PaperContext`, as `ScreenPaths` gives it).
+    /// `PaperContext`, as `ScreenPaths` gives it). 1.4.4 (W1p): with `events`, its pages read theirs from them (`eventSource`,
+    /// those overlapping the days asked for, in the session's calendar).
     private func session(_ kind: PageKind, focus: DayKey? = nil, weekStart: WeekStart = .monday, holidays: HolidayCalendar = .japan,
-                         number: Int = 1) async -> SpanSession {
+                         number: Int = 1, events: [LayoutEvent] = []) async -> SpanSession {
         let sleeper = bed.sessionSleeper
         let clockBed: SessionTestBed = bed
+        let tokyo = SessionTestBed.tokyo
+        let source: ((DayKey, DayKey) -> [LayoutEvent])? = events.isEmpty ? nil : { from, to in
+            events.filter { $0.overlaps(from.startOfDay(in: tokyo), to.startOfDay(in: tokyo)) }
+        }
         let made = SpanSession(kind: kind, weekStart: weekStart, focus: focus ?? nov16, sync: bed.engine, deviceClass: .iPad11,
                                orientation: .portrait, number: number,
-                               context: SpanSession.PaperContext(now: bed.now, holidays: holidays, calendar: SessionTestBed.tokyo),
+                               context: SpanSession.PaperContext(now: bed.now, holidays: holidays, calendar: tokyo),
+                               eventSource: source,
                                sleep: { await sleeper.sleep($0) },
                                clock: { [weak clockBed] in clockBed?.now ?? Date(timeIntervalSince1970: 1_790_000_000) })
         await made.prefetch()
@@ -204,11 +216,14 @@ final class PaperSpanMonthYearTests: XCTestCase {
     }
 
     /// §5.1, §3.4, MP1 (`updatePaperSpan` draws again what is not `==`): in a window of years the session lines the 31 rows up —
-    /// 2026's 3/16 holds a stroke 100 lu down, so row 16 is `YearLayoutEngine.rowHeight` of its bottom on every year of the
+    /// 2026's 3/16 holds three all-day events, so row 16 is `YearLayoutEngine.rowHeight` of its three lanes on every year of the
     /// window and every row starts at the same y on every page (the same day runs on in a straight line). A page of the window
     /// is its natural layout laid out with the window's row floors. Two windows that differ only in one page's row floor —
     /// 2025 with the window's floors, and 2025 as it is alone (row 16 back at 60) — are not `==`: rows 1–16's tops, every cell's
     /// x and width and the other pages are the same, rows 17–31 are 60 − the floor higher. The same layout gives `==`.
+    /// 1.4.4 (W1p): row 16 is 78 lu by the events (1.4.3's stroke 100 lu down 3/16, which made it 113.75, stays and adds
+    /// nothing); at the end lines written past the bottom of 2026's 7/20 (a 60 lu row) and of 3/16 (the 78 lu row), their
+    /// centres inside, move no row and no floor: the window is composed again `==` (the paper is not drawn again).
     func testAYearWindowLinesUpItsRowsAndARowFloorRedrawsThePaper() async throws {
         var page = InkPage.empty(pageId: "y-2026")
         let points = [CGPoint(x: 20, y: 10), CGPoint(x: 40, y: 60), CGPoint(x: 60, y: 100)].enumerated().map { i, p in
@@ -217,15 +232,22 @@ final class PaperSpanMonthYearTests: XCTestCase {
         let stroke = InkStroke(id: "y-tall", cell: .yearDay(month: 3, day: 16), tool: .pen, color: "#1f2937", t: 1_790_000_001_000, points: points)
         page.add(stroke)
         try bed.store.save(page)
-        let made = await session(.year)
+        let march16 = DayKey(year: 2026, month: 3, day: 16)
+        let events = (1...3).map { n in
+            LayoutEvent(id: "all-day-\(march16)-\(n)", title: "all day \(n)", allDay: true, start: march16.startOfDay(in: SessionTestBed.tokyo),
+                        end: march16.adding(days: 1).startOfDay(in: SessionTestBed.tokyo), colorHex: "#33b679", calendarId: "test")
+        }
+        let made = await session(.year, events: events)
         let layout = made.layout
         guard SpanKinds.joined.contains(.year) else {
             XCTAssertNil(PaperSpan.window(for: layout, focus: made.focusSlot), "the year is one page (0g-3)")
             return
         }
         XCTAssertEqual(made.pageIds, ["y-2024", "y-2025", "y-2026", "y-2027", "y-2028"])
-        let tall = YearLayoutEngine.rowHeight(laneCount: 0, inkBottom: stroke.bottom)
-        XCTAssertEqual(tall, 100 + 1.75 + PaperSpec.inkPad, accuracy: 1e-9, "the stroke's bottom (y + half its 3.5 lu nib) + 12")
+        let tall = YearLayoutEngine.rowHeight(laneCount: 3, inkBottom: 0)
+        XCTAssertEqual(tall, 16 + 3 * 18 + 8, accuracy: 1e-9, "three lanes")
+        XCTAssertEqual(YearLayoutEngine.rowHeight(laneCount: 3, inkBottom: stroke.bottom), 100 + 1.75 + PaperSpec.inkPad, accuracy: 1e-9,
+                       "1.4.3's stroke (its bottom y + half its 3.5 lu nib, + 12) would have made it 113.75: the handwriting adds nothing")
         let window = try XCTUnwrap(PaperSpan.window(for: layout, focus: made.focusSlot))
         let years: [YearPageLayout] = window.pages.compactMap { paper in
             guard case .year(let content) = paper else { return nil }
@@ -272,6 +294,28 @@ final class PaperSpanMonthYearTests: XCTestCase {
             XCTAssertEqual(window.pages[index], other.pages[index], "slot \(index)")
         }
         XCTAssertEqual(window, PaperSpan.window(for: layout, focus: made.focusSlot), "the same layout: ==")
+
+        // 1.4.4 (W1p): lines written past the bottom of 2026's 7/20 (60 lu: from 10 to 70, its centre at 40) and of 3/16 (78 lu:
+        // from 10 to 120, its centre at 65) — in 1.4.3 they made those rows 83.75 and 133.75 on every year — and the canvas's
+        // relayout: the window is composed again with every cell and floor where it was, `==`.
+        let cells = made.layout.cells
+        let floors = made.floors
+        let version = made.windowVersion
+        let ledger = JoinedLedgerStandIn(made)
+        for (key, bottom, row) in [(CellKey.yearDay(month: 7, day: 20), CGFloat(70), PaperSpec.yearRowBase), (.yearDay(month: 3, day: 16), 120, tall)] {
+            let rect = try XCTUnwrap(made.layout.cells[SpanName.prefixed(key, page: "y-2026")], "\(key)")
+            XCTAssertEqual(rect.height, row, accuracy: 1e-9, "\(key)")
+            let written = try XCTUnwrap(ledger.draw([CGPoint(x: rect.minX + 20, y: rect.minY + 10), CGPoint(x: rect.minX + 40, y: rect.minY + (10 + bottom) / 2),
+                                                     CGPoint(x: rect.minX + 60, y: rect.minY + bottom)]), "\(key)")
+            XCTAssertEqual(written.cell, SpanName.prefixed(key, page: "y-2026"), "\(key): filed in its cell")
+            XCTAssertGreaterThan(YearLayoutEngine.rowHeight(laneCount: 0, inkBottom: written.bottom), row, "\(key): 1.4.3 would have grown the row")
+        }
+        ledger.put()
+        made.relayoutPages()
+        XCTAssertEqual(made.windowVersion, version + 1, "the window composed again")
+        XCTAssertEqual(made.layout.cells, cells, "no row moved on any year")
+        XCTAssertEqual(made.floors, floors, "the floors stay")
+        XCTAssertEqual(PaperSpan.window(for: made.layout, focus: made.focusSlot), window, "the same window: the paper is not drawn again")
     }
 
     /// §3.4: `single` (the window of one page with its own band) stays nil for a month and a year — neither has an all-day band

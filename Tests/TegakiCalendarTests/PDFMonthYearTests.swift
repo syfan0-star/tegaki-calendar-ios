@@ -14,6 +14,14 @@ import XCTest
 //
 // With `TEGAKI_SPAN_MY_SHOT_OUT` (the span-shots-my job) the joined month's PDF is kept there as `span-my-pdf-month.pdf` (the
 // shape of ScreenPathsSpanTests' `TEGAKI_SPAN_SHOT_OUT`).
+//
+// 1.4.4 (docs/R1_4_4_CONTRACT.md §5.2 W1p, §6.4, 0h-15): handwriting no longer makes a month's row taller (`FixedRows`), so the
+// joined month's test makes November tall with all-day events instead (thirteen on its 11th: its 3rd row 28 + 13 × 25 + 40 =
+// 393 lu, `MonthLayoutEngine.rowHeight`); 1.4.3's stroke 400 lu down the same cell stays and adds nothing, and a line written
+// past the 393 lu row's bottom moves no row, no separator line and no floor and leaves the rectangle as it was. The PDF kept as
+// `span-my-pdf-month.pdf` changes with it (November's 3rd row 393 and its bars, the separator line at 1,268: the record's
+// declaration 5). The grid's strokes that reach below the separator line count for the rectangle since 1.4.4
+// (`PDFPageRenderer.gridMemoBottom`, PDFFixedRowsTests); none does here.
 
 @MainActor
 final class PDFMonthYearTests: XCTestCase {
@@ -155,13 +163,16 @@ final class PDFMonthYearTests: XCTestCase {
 
     // MARK: - The joined month's PDF (MP3)
 
-    /// MP3, §4.7, §9.4, 0g-32: November's PDF in the window 2026-09 … 2027-01 (November is tall: a stroke 400 lu down its 11th's
-    /// cell, so the others' 6th rows line up with it) holds the parts of October's and December's memo strokes over November —
+    /// MP3, §4.7, §9.4, 0g-32: November's PDF in the window 2026-09 … 2027-01 (November is tall: thirteen all-day events on its
+    /// 11th, so the others' 6th rows line up with it) holds the parts of October's and December's memo strokes over November —
     /// December's reaching 900 lu down November's memo — though November's memo has no handwriting: the rectangle runs from 0
     /// to the window page's `memo.minY` + 1.1.1's tail for the deeper part (`neighborMemoBottom`), and both strokes are drawn
     /// where they lie. Without them (the one page's call) it is the overview, 1,400 × `memo.minY`. The part of a neighbour's
     /// memo stroke left of x 0, a neighbour's grid stroke and a part that stays above the separator bring no memo in.
     /// With `TEGAKI_SPAN_MY_SHOT_OUT` the PDF is kept as `span-my-pdf-month.pdf`.
+    /// 1.4.4 (W1p): November's 3rd row is 393 lu by its events (1.4.3's stroke 400 lu down the 11th, which made it 413.75, stays
+    /// and adds nothing; the separator line is at 1,268 on every month, ア); at the end a line written down the 11th past the
+    /// 393 lu row's bottom (its centre inside) moves no row, no separator line and no floor, and November's rectangle stays.
     func testAJoinedMonthsPDFDrawsTheMemoStrokesComingInFromItsNeighbours() async throws {
         // `neighborMemoBottom` alone: November's memo at 1,283, a neighbour on the left (its cells 1,400 lu to the left).
         let memo = CGRect(x: 0, y: 1_283, width: 1_400, height: 6_000)
@@ -192,12 +203,27 @@ final class PDFMonthYearTests: XCTestCase {
         for page in [november, october, december] {
             try bed.store.save(page)
         }
-        let session = bed.session(.month, focus: nov16)
+        // 1.4.4 (W1p): thirteen all-day events on the 11th, read by the window's pages (the session's calendar).
+        let tokyo = SessionTestBed.tokyo
+        let events = (1...13).map { n in
+            LayoutEvent(id: "all-day-\(nov11)-\(n)", title: "all day \(n)", allDay: true, start: nov11.startOfDay(in: tokyo),
+                        end: nov11.adding(days: 1).startOfDay(in: tokyo), colorHex: "#33b679", calendarId: "test")
+        }
+        let session = bed.session(.month, focus: nov16, eventSource: { from, to in
+            events.filter { $0.overlaps(from.startOfDay(in: tokyo), to.startOfDay(in: tokyo)) }
+        })
         await session.prefetch()
         XCTAssertEqual(session.focusPageId, nov)
         let slot = try XCTUnwrap(session.layout.slot(ofPage: nov))
         let layout = try XCTUnwrap(session.layout.pages[slot] as? MonthPageLayout)
-        XCTAssertEqual(layout.rows[2].frame.height, 400 + 1.75 + 12, accuracy: 0.001, "November's 3rd row holds the tall stroke")
+        let tallRow = MonthLayoutEngine.rowHeight(laneCount: 13, maxChips: 0, inkBottom: 0)
+        XCTAssertEqual(tallRow, 28 + 13 * 25 + 40, accuracy: 1e-9)
+        XCTAssertEqual(layout.rows[2].frame.height, tallRow, accuracy: 0.001, "November's 3rd row holds its thirteen all-day events")
+        let tall = try XCTUnwrap(november.strokes["tall"])
+        XCTAssertEqual(MonthLayoutEngine.rowHeight(laneCount: 13, maxChips: 0, inkBottom: tall.bottom), 400 + 1.75 + 12, accuracy: 0.001,
+                       "1.4.3's stroke would have made it 413.75 (an older version's look): the handwriting adds nothing")
+        XCTAssertEqual(layout.memo.minY, 5 * PaperSpec.monthRowBase + tallRow, accuracy: 0.001, "the separator line at 1,268")
+        XCTAssertEqual(layout.allDayBars.count, 13, "November draws the thirteen bars")
         let paper = try XCTUnwrap(ScreenPaths.paper(of: layout), "a joined month's paper")
         XCTAssertEqual(paper, PaperSpan.paperContent(of: layout))
         let input = try XCTUnwrap(session.pdfInput(for: nov))
@@ -258,6 +284,34 @@ final class PDFMonthYearTests: XCTestCase {
             try? FileManager.default.removeItem(at: target)
             try FileManager.default.copyItem(at: result.url, to: target)
         }
+
+        // 1.4.4 (W1p): a line written down the 11th from 10 to 420 lu, past the 393 lu row's bottom (its centre inside; in 1.4.3
+        // it made the row 433.75), and the canvas's relayout: no row, no separator line and no floor moves, and November's
+        // rectangle (and so its PDF's size) stays — the line's bottom is far above the separator line.
+        let cells = session.layout.cells
+        let floors = session.floors
+        let version = session.windowVersion
+        let eleventh = try XCTUnwrap(session.layout.cells[SpanName.prefixed(.day(nov11), page: nov)])
+        XCTAssertEqual(eleventh.height, tallRow, accuracy: 0.001)
+        let ledger = JoinedLedgerStandIn(session)
+        let deeper = try XCTUnwrap(ledger.draw([CGPoint(x: eleventh.minX + 120, y: eleventh.minY + 10),
+                                                CGPoint(x: eleventh.minX + 130, y: eleventh.minY + 215),
+                                                CGPoint(x: eleventh.minX + 140, y: eleventh.minY + 420)]))
+        XCTAssertEqual(deeper.cell, SpanName.prefixed(.day(nov11), page: nov), "filed in the 11th")
+        XCTAssertGreaterThan(MonthLayoutEngine.rowHeight(laneCount: 13, maxChips: 0, inkBottom: deeper.bottom), tallRow, "1.4.3 would have grown the row")
+        ledger.put()
+        session.relayoutPages()
+        XCTAssertEqual(session.windowVersion, version + 1, "the window composed again")
+        XCTAssertEqual(session.layout.cells, cells, "no row and no separator line moved")
+        XCTAssertEqual(session.floors, floors, "the floors stay")
+        let after = try XCTUnwrap(session.pdfInput(for: nov))
+        XCTAssertEqual(after.page.liveStrokes.count, 2, "November's two lines")
+        XCTAssertTrue(after.page.liveStrokes.allSatisfy { $0.cell == .day(nov11) })
+        let afterLayout = try XCTUnwrap(session.layout.pages[slot] as? MonthPageLayout)
+        XCTAssertEqual(afterLayout, layout)
+        XCTAssertNil(PDFPageRenderer.gridMemoBottom(after.page, layout: afterLayout), "both stay above the separator line")
+        XCTAssertEqual(PDFPageRenderer.paperRect(try XCTUnwrap(ScreenPaths.paper(of: afterLayout)), page: after.page, neighborInk: after.neighborInk), rect,
+                       "the rectangle stays")
     }
 
     // MARK: - The year (SpanKinds)
