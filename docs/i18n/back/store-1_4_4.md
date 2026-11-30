@@ -1,5 +1,7 @@
 # ストア 1.4.4 の逆翻訳（新機能の文の 10 の訳の 3 つの点：zh-Hans・zh-Hant・ko・fr-FR・de-DE・it・pt-BR・pt-PT・es-MX・es-ES）
 
+> **判定の後の追記（2026-11-30）**: 判定 J の後に、1 つ目の点の最後の文に括弧を足し（10 の訳とも）、it の 2 文目を 1 語替えました。替えた文の 2 回目の逆翻訳は、このファイルの最後の節「2 回目」です（直しの役が書いた弱い形。判定は [REVIEW.md](../REVIEW.md) の 21）。下の 1 回目の表は替える前の字のままです。
+
 D2 の R（元を見ない逆翻訳の役の Claude）が、日本語の元を見ずに訳し戻した表です（2026-11-30 18:35〜 JST に書いた）。R はこの仕事の間、日本語の元を一度も開いていません。元との照らし合わせ（○・△・×）は R の仕事に入れていないので、このファイルにはありません（判定はリードが [REVIEW.md](../REVIEW.md) の 1.4.4 の節で行う）。母語の人の確認ではありません。訳についての 1 行（各ファイルの最後の行）は、10 のファイルとも 1.4.3（123987d）と 1 字も同じなので、ここには入れていません（機械で照らした）。英語の分（`docs/store/en-US/whatsnew.txt`・審査メモの 1.4.4 の段・`docs/SUPPORT.en.md` の新しい FAQ と替わった文）は [store-1_4_4-en.md](store-1_4_4-en.md) です。
 
 - **R が読んだもの**（逆翻訳を書く前）: 枝 `r144-w-d2`（2cff4ec）の `docs/store/<10 のロケール>/whatsnew.txt` を丸ごと（どのファイルも、ひらがな・カタカナを含む行は 0 だった。機械で数えた）。どのファイルを読むかは `git diff --name-only 123987d HEAD -- docs/store docs/SUPPORT.en.md` の一覧から決めた。
@@ -57,3 +59,23 @@ D2 の R（元を見ない逆翻訳の役の Claude）が、日本語の元を�
 4. **1 つ目の点の 2 文目の主語**: en-US・de-DE・it・pt・es・zh・ko は「字（characters）」が動く、fr-FR は「書いたもの（Ce que vous écrivez）」が動く。fr-FR の方が広いが、意味は通る。
 5. **「古い版」の範囲**: 3 つ目の点は、どの版までが「古い版」かを書いていない（1.4.3 の点と同じ書き方）。SUPPORT.en は「1.4.3 以前」と書いている。
 6. **PDF のこと**: 新機能の文には PDF のことが無い（SUPPORT.en の S.c.7a・S.c.7b にだけある）。指示の文に「PDF の変更」とあったので、新機能の文に入れない決めかどうかは、リードが契約と照らしてほしい（R は契約を見ていない）。
+
+## 2 回目（2026-11-30 18:55〜 JST。判定の後に替えた 1 つ目の点の文だけ）
+
+判定 J の指摘のうち、10 の訳の字を替えた所です（[REVIEW.md](../REVIEW.md) の 21。F1: 1 つ目の点の最後の文の終わりに、年のページの 31 日の行の下（紙の端）の括弧を足した。F5: it の 2 文目の「altri eventi」を「più eventi」に）。上の 1 回目の表は、替える前の字のまま残しています（記録）。1 つ目の点の 1 文目と 2 文目（it は 1 文目）、2 つ目と 3 つ目の点は替えていないので、1 回目のままです。
+
+- **誰が訳し戻したか（正直に書きます）**: 2 回目は、直しの役（W をもう一度した Claude）が、替えた後の訳の字だけを見て、文の字から読めることだけで訳し戻しました。ただ、**この Claude は直す前に日本語の元（`docs/store/source-ja/whatsnew.txt` と、足した括弧の日本語）と判定の指摘と 1 回目の逆翻訳を読み、括弧の訳も自分で書いています**。だから 1 回目の R より弱い、元を見ない逆翻訳です（REVIEW.md の 18.x・20 と同じ形）。この作業の場には、別の Claude を立てる道具がありませんでした。別の Claude の 2 回目が要るとリードが決めたときは、下の表の id と「訳」の列だけを渡せます。
+- 字はファイルから機械で写しました（替えた文から点の終わりまで）。
+
+| id | 訳（2 回目に読んだ字） | 元を見ない逆翻訳（2 回目） | 注 |
+| --- | --- | --- | --- |
+| 1.4.4.W1.zh-Hans（2 回目。3 文目） | 超出格子书写的部分会显示在书写的位置，与下方的格子或备忘栏重叠（在年页面上，31 日那一行的下边缘就是纸的边缘，在其下方书写的部分不会显示）。 | マスを越えて書いた部分は、書いた位置に表示され、下のマスかメモ欄（备忘栏）と重なります（年のページでは、31 日のその行の下の縁が、そのまま紙の縁で、その下に書いた部分は表示されません）。 | 括弧は、年のページのいちばん下の行が 31 日で、紙がそこで終わる、と読める。「在其下方」の「其」は「下の縁」を指すと読んだ。どの月の 31 日かは書いていない（31 日の行の全部と読める） |
+| 1.4.4.W1.zh-Hant（2 回目。3 文目） | 超出格子書寫的部分會顯示在書寫的位置，與下方的格子或備忘欄重疊（在年頁面上，31 日那一橫列的下邊緣就是紙的邊緣，在其下方書寫的部分不會顯示）。 | マスを越えて書いた部分は、書いた位置に表示され、下のマスかメモ欄（備忘欄）と重なります（年のページでは、31 日のその横の行の下の縁が、そのまま紙の縁で、その下に書いた部分は表示されません）。 | zh-Hans と同じ組み立て。行は 1 回目と同じく「橫列（横の並び）」 |
+| 1.4.4.W1.ko（2 回目。3 文目） | 칸을 벗어나서 쓴 부분은 쓴 그대로 아래 칸이나 메모 칸에 겹쳐 보여요(연 페이지에서는 31일 줄의 아래쪽 끝이 종이의 끝이라서, 그보다 아래에 쓴 부분은 보이지 않아요). | マスをはみ出して書いた部分は、書いたそのままで、下のマスかメモ欄（메모 칸）に重なって見えます（年のページでは、31 日の行の下の端が紙の端なので、それより下に書いた部分は見えません）。 | 括弧の「-이라서（〜なので）」で、見えないわけ（紙の端）が字に出ている |
+| 1.4.4.W1.fr-FR（2 回目。3 文目） | Ce que vous écrivez au-delà d’une case apparaît là où vous l’avez écrit, en chevauchant la case du dessous ou la zone de notes (sur les pages de l’année, le bas de la ligne du 31 est le bord du papier, et ce que vous écrivez en dessous n’apparaît pas). | マスを越えて書いたものは、書いた所に出て、下のマスかメモの欄（zone de notes）に重なります（年のページでは、31 日の行の下が紙の縁で、その下に書いたものは出ません）。 | 「la ligne du 31」は「31 日の行」。en dessous は「その下に」 |
+| 1.4.4.W1.de-DE（2 回目。3 文目） | Was Sie über ein Feld hinaus schreiben, erscheint dort, wo Sie es geschrieben haben, und überlappt das Feld darunter oder den Notizbereich (auf Jahresseiten endet das Papier am unteren Rand der Zeile für den 31., und was Sie darunter schreiben, erscheint nicht). | マスを越えて書いたものは、書いた所に出て、下のマスかメモの欄（Notizbereich）に重なります（年のページでは、紙は 31 日の行の下の縁で終わり、その下に書いたものは出ません）。 | 「endet das Papier am unteren Rand der Zeile für den 31.」は「紙が 31 日の行の下の縁で終わる」。「31.」の後に「, und」が続くので、文の終わりとは読みにくい |
+| 1.4.4.W1.it（2 回目。2 文目と 3 文目） | Scrivere quindi non fa più spostare i caratteri in un secondo momento, facendoli apparire spezzati (come prima, possono spostarsi leggermente quando più eventi rendono più alta una riga). Ciò che scrive oltre una casella compare dove l’ha scritto, sovrapposto alla casella sotto o all’area delle note (nelle pagine dell’anno, il bordo inferiore della riga del 31 è il bordo della carta, e ciò che scrive sotto non compare). | だから、書くことで、字が後から動いて切れて見えることは、もうありません（前と同じように、より多くの予定が行を高くすると、少し動くことがあります）。マスを越えて書いたものは、書いた所に出て、下のマスかメモの欄（area delle note）に重なります（年のページでは、31 日の行の下の縁が紙（carta）の縁で、その下に書いたものは出ません）。 | 2 文目の「più eventi」は「より多くの予定」で、予定が増えることと読める（1 回目の altri eventi の「ほかの予定」の読みは無くなった）。3 文目の括弧は Lei の形（ciò che scrive）のまま |
+| 1.4.4.W1.pt-BR（2 回目。3 文目） | O que você escrever além de uma célula aparece onde você escreveu, sobreposto à célula de baixo ou à área de notas (nas páginas do ano, a borda inferior da linha do dia 31 é a borda do papel, e o que você escrever abaixo dela não aparece). | マスを越えて書いたものは、書いた所に出て、下のマスかメモの欄（área de notas）に重なります（年のページでは、31 日の行の下の縁が紙の縁で、その下に書いたものは出ません）。 | 「abaixo dela」の dela は「borda（縁）」を指す |
+| 1.4.4.W1.pt-PT（2 回目。3 文目） | O que escrever para além de uma célula aparece onde o escreveu, sobreposto à célula de baixo ou à área de notas (nas páginas do ano, o limite inferior da linha do dia 31 é o limite do papel, e o que escrever abaixo dele não aparece). | マスを越えて書いたものは、書いた所に出て、下のマスかメモの欄（área de notas）に重なります（年のページでは、31 日の行の下の限り（端）が紙の限り（端）で、その下に書いたものは出ません）。 | 「limite」は「限り・端」。pt-BR の borda（縁）と語は違うが、紙の終わる所と読める。「abaixo dele」の dele は limite を指す |
+| 1.4.4.W1.es-MX（2 回目。3 文目） | Lo que escriba más allá de una casilla aparece donde lo escribió, superpuesto a la casilla de abajo o a la zona de notas (en las páginas del año, el borde inferior de la fila del día 31 es el borde del papel, y lo que escriba debajo no aparece). | マスを越えて書いたものは、書いた所に出て、下のマスかメモの欄（zona de notas）に重なります（年のページでは、31 日の行の下の縁が紙の縁で、その下に書いたものは出ません）。 | 「debajo」は「その下に」 |
+| 1.4.4.W1.es-ES（2 回目。3 文目） | Lo que escriba más allá de una casilla aparece donde lo ha escrito, superpuesto a la casilla de abajo o a la zona de notas (en las páginas del año, el borde inferior de la fila del día 31 es el borde del papel, y lo que escriba debajo no aparece). | （es-MX と同じ） | es-MX との違いは 1 回目と同じ lo ha escrito だけ。括弧は es-MX と 1 字も同じ |

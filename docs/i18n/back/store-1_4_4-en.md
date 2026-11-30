@@ -1,5 +1,7 @@
 # ストア 1.4.4 の逆翻訳（en：新機能の文・審査メモの 1.4.4 の段・SUPPORT.en.md の新しい FAQ と替わった文）
 
+> **判定の後の追記（2026-11-30）**: 判定 J の後に、新機能の文の 1 つ目の点の 3 文目（頭と括弧）、審査メモの 1 の 2 文目（括弧）、SUPPORT.en の S.c.5b（括弧）を替えました。替えた 3 文の 2 回目の逆翻訳は、このファイルの最後の節「2 回目」です（直しの役が書いた弱い形。判定は [REVIEW.md](../REVIEW.md) の 21）。下の 1 回目の表は替える前の字のままです。
+
 D2 の R（元を見ない逆翻訳の役の Claude）が、日本語の元を見ずに訳し戻した表です（2026-11-30 18:35〜 JST に書いた）。R はこの仕事の間、日本語の元を一度も開いていません。元との照らし合わせ（○・△・×）は R の仕事に入れていないので、このファイルにはありません（判定はリードが [REVIEW.md](../REVIEW.md) の 1.4.4 の節で行う）。母語の人の確認ではありません。10 の訳の新機能の文は [store-1_4_4.md](store-1_4_4.md) です。
 
 - **R が読んだもの**（逆翻訳を書く前。どれも枝 `r144-w-d2` の 2cff4ec）: `docs/store/en-US/whatsnew.txt` を丸ごと（123987d からの差分も）。`docs/store/review-note.txt` を丸ごと（ひらがな・カタカナを含む行は機械で伏せて読んだ。ファイル全体で伏せた行は 2。最後の日本語の要約の行）と、123987d からの差分（同じく伏せた。英語で替わったのは「What is new in 1.4.4」の段だけ）。`docs/SUPPORT.en.md` の 123987d からの差分（日本語の字を含む行は機械で伏せて読んだ。伏せた行は 0）と、見出しの一覧と、替わった所のまわりの英語の段落（月と年の横つなぎの FAQ の頭、拡大と縮小の FAQ、メモの紙の FAQ、1 ページに書ける量の FAQ、版が違うときの FAQ、News とファイルの最後）。替わった 2 つの段落（月のページの最後の点と、既知の制限の「Handwriting across cells」の行）は、前の英語と文ごとに機械で照らし、新しい文と替わった文だけを訳し戻した（同じ字の文は訳していない）。
@@ -95,3 +97,16 @@ D2 の R（元を見ない逆翻訳の役の Claude）が、日本語の元を�
 5. **審査メモの確かめ方**: 月のページだけで、年のページの確かめ方は無い。「wait a second」は 1 秒とも少しとも読める。指で書くときの "Use Finger" のことは、この項には無い（後の段落にある）。
 6. **変わっていない文で、気になったもの**（R が読んだまわりの英語。差分には無い）: 拡大と縮小の FAQ の「Pages with many events or a lot of handwriting can be scrolled down」は、1.4.4 の月と年のページでは手書きでページが高くならないので、「a lot of handwriting」は日と週のページ（または 1.4.3 以前）だけに当たるように読める。直すかどうかは、リードが中身と照らしてほしい。同じ段落の「Month and year pages open at the same size, no matter how many events or how much handwriting they have」は 1.4.4 でもそのまま合うと読める。
 7. **語**: 「event bars」（S.c.0c）は SUPPORT.en で初めて出る語。stroke（手書きの線）と line（マスの境の線、S.c.3b・RN144.2）は英語では書き分けているが、日本語に戻すとどちらも「線」になる。
+
+## 2 回目（2026-11-30 18:55〜 JST。判定の後に替えた英語の 3 文だけ）
+
+判定 J の指摘のうち、英語の字を替えた所です（[REVIEW.md](../REVIEW.md) の 21。F1・F4: 新機能の文の 1 つ目の点の 3 文目の頭と括弧、F2: 審査メモの 1 の 2 文目の括弧、F3: SUPPORT.en の S.c.5b の括弧）。上の 1 回目の表は、替える前の字のまま残しています（記録）。
+
+- **誰が訳し戻したか（正直に書きます）**: 2 回目は、直しの役（W をもう一度した Claude）が、替えた後の英語の字だけを見て、文の字から読めることだけで訳し戻しました。ただ、**この Claude は直す前に日本語の元（`docs/store/source-ja/whatsnew.txt`・`docs/SUPPORT.md`・審査メモの日本語の要約）と判定の指摘と 1 回目の逆翻訳を読み、英語の字も自分で書いています**。だから 1 回目の R より弱い、元を見ない逆翻訳です（REVIEW.md の 18.x・20 と同じ形）。この作業の場には、別の Claude を立てる道具がありませんでした。別の Claude の 2 回目が要るとリードが決めたときは、下の表の id と「訳」の列だけを渡せます。
+- 字はファイルから機械で写しました。en-GB・en-AU・en-CA は en-US と同じ字です。
+
+| id | 訳（2 回目に読んだ字） | 元を見ない逆翻訳（2 回目） | 注 |
+| --- | --- | --- | --- |
+| 1.4.4.W1.en-US（2 回目。3 文目） | What you write past a cell appears where you wrote it, overlapping the cell below or the notes area (on year pages, the bottom of the row for the 31st is the bottom of the paper, and what you write below it does not appear). | マスを越えて書いたものは、書いた所に出て、下のマスかメモ欄（notes area）に重なります（年のページでは、31 日の行の下の端が紙の下の端で、その下に書いたものは出ません）。 | 文の頭が「What you write（あなたが書くもの）」になり、2 文目の「Writing（書くこと）」と主語が分かれた。括弧の「the bottom of the paper」「what you write below it does not appear」は SUPPORT.en の S.c.5a・5b と同じ言い方。「What you write」が 1 文の中で 2 回出るが、どちらも「書いたもの」で意味はぶつからない。en-GB・en-AU・en-CA も同じ字 |
+| RN144.1b（2 回目） | Writing that goes past the bottom of a cell stays where it was written and overlaps the cell below (in a month's last week, the notes area; on a year page, the row for the 31st ends at the bottom of the paper, and nothing below it appears). | マスの下の端を越えて書いたものは、書いた所にとどまり、下のマスに重なります（月の最後の週では、メモ欄に。年のページでは、31 日の行は紙の下の端で終わり、その下には何も出ません）。 | 括弧の後半で、年のページの 31 日の下に書いたものは出ないと読める。「nothing below it appears」の it は「the row for the 31st」 |
+| S.c.5b（2 回目） | What you write below it does not appear (if the middle of a stroke is below the paper, the whole stroke disappears when you finish writing it and is not kept). | それより下に書いたものは出ません（線の真ん中が紙より下にあると、書き終えたときに、その線が丸ごと消え、残されません）。 | 「is not kept」で、見えないだけではなく、保存されない（残らない）と読める。すぐ前後の点の「it has not been deleted（消されたのではありません）」と書き分けが付いた。↶ で戻せるかは書いていない（S.c.5d の投げ縄のときだけ書いてある） |

@@ -1,4 +1,4 @@
-• On month and year pages, cells (rows) no longer get taller from your handwriting. Writing no longer makes characters move afterward and look split apart (as before, they may shift slightly when more events make a row taller). Writing that goes past a cell appears where you wrote it, overlapping the cell below or the notes area.
+• On month and year pages, cells (rows) no longer get taller from your handwriting. Writing no longer makes characters move afterward and look split apart (as before, they may shift slightly when more events make a row taller). What you write past a cell appears where you wrote it, overlapping the cell below or the notes area (on year pages, the bottom of the row for the 31st is the bottom of the paper, and what you write below it does not appear).
 • On days with many events, rows still get taller as before, so every all-day event is shown.
 • Please update both your iPad and your iPhone to this version. On older versions, rows get taller to fit writing that goes past a cell, and parts of characters may look out of place (your handwriting itself does not change).
 

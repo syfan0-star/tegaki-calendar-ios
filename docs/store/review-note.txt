@@ -1,7 +1,7 @@
 No sign-in, no account creation and no demo account are needed.
 
 What is new in 1.4.4
-1. On month and year pages, handwriting alone no longer makes a row taller or moves what is below it. Writing that goes past the bottom of a cell stays where it was written and overlaps the cell below (in a month's last week, the notes area). Rows still grow for events, so every all-day event stays visible (as before, a row that grows for events can still shift strokes that cross into it).
+1. On month and year pages, handwriting alone no longer makes a row taller or moves what is below it. Writing that goes past the bottom of a cell stays where it was written and overlaps the cell below (in a month's last week, the notes area; on a year page, the row for the 31st ends at the bottom of the paper, and nothing below it appears). Rows still grow for events, so every all-day event stays visible (as before, a row that grows for events can still shift strokes that cross into it).
 2. To check: open a month page, write a large character across the bottom line of a day cell, lift the pencil (or finger) and wait a second: the row keeps its height and the character keeps its shape.
 3. Unchanged: data (App Privacy stays "Data Not Collected"), handwriting storage, purchases and the age rating.
 
@@ -25,4 +25,4 @@ https://syfan0-star.github.io/tegaki-calendar/app/privacy.html
 https://syfan0-star.github.io/tegaki-calendar/app/support.html
 
 --- 日本語の要約 ---
-月と年のページで、手書きしても行の高さが広がらなくなりました（はみ出した所は下のマスやメモ欄に重なって見えます。予定では今までどおり広がります）。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
+月と年のページで、手書きしても行の高さが広がらなくなりました（はみ出した所は下のマスやメモ欄に重なって見えます。年の 31 日の行より下は紙の外で見えません。予定では今までどおり広がります）。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。

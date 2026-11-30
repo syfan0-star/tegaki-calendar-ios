@@ -1,6 +1,6 @@
 # 用語集（1.2「世界対応」）
 
-アプリ・ストアの文の語を、言語ごとに 1 つに決めた表です（[M7B_CONTRACT.md](../M7B_CONTRACT.md) §6.1・§6.2、書いた人は X）。英語は契約が決めた語です。1.4.1 で足した語（等倍・利き手・ツールバーを動かす）は §5 です（[R1_4_1_CONTRACT.md](../R1_4_1_CONTRACT.md) §8.1・§8.2。等倍の語は §16.9 で直し、「動かす」ボタンの名前は §17.3 で足した）。1.4.2 で足した語（ペンの色の名前 4 つ・色の板・メモ欄の紙）は §6 です（[R1_4_2_CONTRACT.md](../R1_4_2_CONTRACT.md) §8.1・§8.2）。1.4.2 では §2 の「指でも書く」の de・es・pt-BR と en も短くしました（§4 の「指でも書く」）。1.4.3 で足した語（月と年の横つなぎ・下のメモ欄でまたぐ・月の札と年の札・等倍のボタンの見た目）は §7 です（[R1_4_3_CONTRACT.md](../R1_4_3_CONTRACT.md) §13.2）。1.4.3 では §5 の等倍の定義を「日・週・月・年とも 1 ページの幅が画面の幅にちょうど合う大きさ」に直しました（語は替えていない）。1.4.4 で足した語（マス・行・行が広がる・はみ出して書く・重なる・割れて見える・ずれて見える）は §8 です（[R1_4_4_CONTRACT.md](../R1_4_4_CONTRACT.md) §7.2〜§7.4。アプリの字は替えない版なので、店と Web の文だけの語）。
+アプリ・ストアの文の語を、言語ごとに 1 つに決めた表です（[M7B_CONTRACT.md](../M7B_CONTRACT.md) §6.1・§6.2、書いた人は X）。英語は契約が決めた語です。1.4.1 で足した語（等倍・利き手・ツールバーを動かす）は §5 です（[R1_4_1_CONTRACT.md](../R1_4_1_CONTRACT.md) §8.1・§8.2。等倍の語は §16.9 で直し、「動かす」ボタンの名前は §17.3 で足した）。1.4.2 で足した語（ペンの色の名前 4 つ・色の板・メモ欄の紙）は §6 です（[R1_4_2_CONTRACT.md](../R1_4_2_CONTRACT.md) §8.1・§8.2）。1.4.2 では §2 の「指でも書く」の de・es・pt-BR と en も短くしました（§4 の「指でも書く」）。1.4.3 で足した語（月と年の横つなぎ・下のメモ欄でまたぐ・月の札と年の札・等倍のボタンの見た目）は §7 です（[R1_4_3_CONTRACT.md](../R1_4_3_CONTRACT.md) §13.2）。1.4.3 では §5 の等倍の定義を「日・週・月・年とも 1 ページの幅が画面の幅にちょうど合う大きさ」に直しました（語は替えていない）。1.4.4 で足した語（マス・行・行が広がる・はみ出して書く・重なる・割れて見える・ずれて見える・31 日の行・紙の端）は §8 です（[R1_4_4_CONTRACT.md](../R1_4_4_CONTRACT.md) §7.2〜§7.4。アプリの字は替えない版なので、店と Web の文だけの語）。
 
 **正直に書くこと**: 訳は Claude が書き、別の Claude が日本語の元を見ずに訳し戻して照らします（`REVIEW.md`）。**各言語を母語とする人の確認はありません。** 本人は日本語しか読めません。誤りはサポートのメールで受け、次の版で直します（§6.1 の 8）。
 
@@ -404,7 +404,7 @@ it の短い形は Tutto が 25 pt で入らないので 24h にしました（�
 | 2. 行（月の週の 1 段・年の日付の 1 段。マスの横の並び。アプリの字には無い） | row | 行 | 橫列 | 줄 | ligne | Zeile | fila | riga | linha |
 | 3. 手書きしてもマス（行）の高さが広がらない（新機能の文の 1 つ目の点の 1 文目） | cells (rows) no longer get taller from your handwriting | 手写内容不会再使格子（行）变高 | 手寫內容不會再使格子（橫列）變高 | 손글씨를 써도 칸(줄)이 높아지지 않다 | les cases (lignes) ne s’agrandissent plus en hauteur quand vous écrivez à la main | Felder (Zeilen) werden durch Ihre Handschrift nicht mehr höher | la escritura a mano ya no hace más altas las casillas (filas) | la scrittura a mano non rende più alte le caselle (le righe) | a escrita à mão não deixa mais as células (linhas) mais altas |
 | 4. （予定で）行が広がる | rows get taller（審査メモ・SUPPORT.en の 1.4.3 からの文は grow も使う） | 行变高 | 橫列變高 | 줄이 높아지다 | les lignes s’agrandissent | Zeilen werden höher | las filas se hacen más altas | le righe diventano più alte | as linhas ficam mais altas |
-| 5. マスからはみ出して書いた所 | writing that goes past a cell | 超出格子书写的部分 | 超出格子書寫的部分 | 칸을 벗어나서 쓴 부분 | ce que vous écrivez au-delà d’une case | was Sie über ein Feld hinaus schreiben | lo que escriba más allá de una casilla | ciò che scrive oltre una casella | o que você escrever além de uma célula |
+| 5. マスからはみ出して書いた所 | writing that goes past a cell（新機能の文の 1 つ目の点の 3 文目の主語は what you write past a cell。判定の F4） | 超出格子书写的部分 | 超出格子書寫的部分 | 칸을 벗어나서 쓴 부분 | ce que vous écrivez au-delà d’une case | was Sie über ein Feld hinaus schreiben | lo que escriba más allá de una casilla | ciò che scrive oltre una casella | o que você escrever além de uma célula |
 | 6. 書いたとおりに（書いた場所に）見える | appears where you wrote it | 显示在书写的位置 | 顯示在書寫的位置 | 쓴 그대로 보이다 | apparaît là où vous l’avez écrit | erscheint dort, wo Sie es geschrieben haben | aparece donde lo escribió | compare dove l’ha scritto | aparece onde você escreveu |
 | 7. 下のマスやメモ欄に重なる | overlapping the cell below or the notes area | 与下方的格子或备忘栏重叠 | 與下方的格子或備忘欄重疊 | 아래 칸이나 메모 칸에 겹치다 | en chevauchant la case du dessous ou la zone de notes | überlappt das Feld darunter oder den Notizbereich | superpuesto a la casilla de abajo o a la zona de notas | sovrapposto alla casella sotto o all’area delle note | sobreposto à célula de baixo ou à área de notas |
 | 8. （字が）割れて見える | look split apart | 看起来断开 | 看起來斷開 | 갈라져 보이다 | paraître coupé en deux | zerteilt aussehen | verse partido | apparire spezzato | parecer partido |
@@ -412,6 +412,8 @@ it の短い形は Tutto が 25 pt で入らないので 24h にしました（�
 | 10. 終日の予定（店の説明の「終日の予定は省略せずに全部表示します」の行の語） | all-day event | 全天日程 | 整天行程 | 종일 일정 | évènements sur la journée entière | ganztägige Termine | eventos de todo el día | eventi di tutto il giorno | eventos de dia inteiro |
 | 11. 字（手書きの 1 文字） | character | 字 | 字 | 글자 | caractère | Zeichen | carácter | carattere | caractere |
 | 12. 古い版（K-8 の点。1.4.3 の 4 つ目の点の字） | older versions | 旧版本 | 舊版本 | 이전 버전 | versions précédentes | ältere Versionen | versiones anteriores | versioni precedenti | versões anteriores |
+| 13. 31 日の行（年のページのいちばん下の行。新機能の文の 1 つ目の点の括弧と審査メモ。判定の後に足した） | the row for the 31st（SUPPORT.en は the last row (the 31st)） | 31 日那一行 | 31 日那一橫列 | 31일 줄 | la ligne du 31 | die Zeile für den 31. | la fila del día 31 | la riga del 31 | a linha do dia 31 |
+| 14. 紙の端（31 日の行の下の端。同じ括弧。「紙」は §2 の語） | the bottom of the paper（SUPPORT.en の S.c.5a と同じ） | 纸的边缘 | 紙的邊緣 | 종이의 끝 | le bord du papier | der Rand des Papiers（括弧の文は「das Papier endet am unteren Rand der Zeile für den 31.」の形） | el borde del papel | il bordo della carta | a borda do papel（pt-PT は o limite do papel） |
 
 ### 決めたこと
 
@@ -423,10 +425,12 @@ it の短い形は Tutto が 25 pt で入らないので 24h にしました（�
 - **「割れて見える」（8 行目）は字が上と下に分かれて見えること**で、zh は 断开・斷開（裂开 は物が裂ける・ひびの語）、ko 갈라지다、fr coupé en deux、de zerteilt、it spezzato、es・pt partido。「ずれて見える」（9 行目）は SUPPORT.en の既知の制限の 1.2 からの字 look slightly out of place にそろえ、ほかの言語は「位置が外れる」の語（错位・錯位・어긋나다・décalé・verschoben・spostato・desplazado・deslocado）にしました。
 - **字（11 行目）は character** です。手書きの字は漢字のことも欧文の文字のこともあるので、欧文の言語も「文字」の広い語（caractère・Zeichen・carattere・carácter・caractere）にしました（letter にしない）。
 - **ストアの文だけの 2 つ**: pt-PT は pt-BR と同じ語で、文の形をポルトガルの書き方にしました（deixa de、a ficar、para além de、deslocar-se ligeiramente、o escreveu）。es-ES は es-MX と同じ字で、過去の形だけを lo ha escrito（es-MX は lo escribió）にしました。
+- **年の 31 日の行の下（13・14 行目）**: 1.4.4 では年の紙は広がらず、31 日の行の下の端が紙の下の端で、そこより下に書いた所は見えない（契約 §0.1・§3.5）。新機能の文の 1 つ目の点は、判定（`REVIEW.md` の 21 の F1）の後に、このことを括弧で言う（ja「（年のページは、31 日の行の下の端が紙の端で、そこより下に書いた所は見えません）」）。「見えない」は 6 行目の「見える」と同じ動詞の否定（en does not appear、zh 不会显示・不會顯示、ko 보이지 않아요、fr n’apparaît pas、de erscheint nicht、it non compare、es・pt no aparece・não aparece）。日付の 31 は数字のまま、zh は「31 日」（数字と字の間に空白。§7 の「12 月」と同じ）、ko は 31일、欧文は「the 31st・du 31・für den 31.・del 31・del día 31・do dia 31」です。de は「Zeile des 31. der Rand…」の形だと「31.」で文が切れて見えるので、「das Papier endet am unteren Rand der Zeile für den 31.」（紙が…で終わる）の形にしました。
 - **K-8 の点（新機能の文の 3 つ目の点）の 1 文目と 2 文目の出だし**（「iPad と iPhone の両方をこの版にしてください。古い版では、」）は、1.4.3 の 4 つ目の点の各言語の字をそのまま使います（12 行目の「古い版」も同じ字）。
 
 ### 確かめていないこと
 
 - ko の 줄（칸(줄)）、zh-Hant の 橫列 が、カレンダーの週の段・日付の段を指すふつうの言い方か。de の Feld（アプリの語）をカレンダーのマスに使うのが自然か（アプリでは 1.2 から使っている）。
 - fr の「les cases (lignes) ne s’agrandissent plus en hauteur」、it の「non rende più alte le caselle」、es の「ya no hace más altas las casillas」、pt-BR の「não deixa mais as células (linhas) mais altas」（mais が 2 回）が、母語の人に自然か。
-- 元を見ない逆翻訳と判定は、`REVIEW.md` の新しい節（21 の見込み。役 R と判定の 2 役）で行います。この節の字は、判定で × が出たら直します。
+- ko の 31일 줄・종이의 끝、zh の 纸的边缘・紙的邊緣、it の il bordo della carta が、カレンダーの紙の下の端を指すふつうの言い方か（13・14 行目。判定の後に足した語で、元を見ない逆翻訳は直しの役の 2 回目だけ）。
+- 元を見ない逆翻訳と判定は `REVIEW.md` の 21 です（× 0。判定の後に 5 行目の en の注と 13・14 行目を足し、it の「予定が増えて」を più eventi にした。替えた訳の行は 2 回目の逆翻訳で ○）。
