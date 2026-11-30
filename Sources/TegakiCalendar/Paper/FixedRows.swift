@@ -22,9 +22,9 @@ enum FixedRows {
     static func inkBottoms(_ kind: PageKind, _ bottoms: [CellKey: CGFloat]) -> [CellKey: CGFloat] {
         switch kind {
         case .month:
-            return bottoms.filter { $0.key == .memo }
+            return bottoms  // r144-alt only (§6.5, never merged): 1.4.3's behaviour, every depth handed through
         case .year:
-            return [:]
+            return bottoms  // r144-alt only (§6.5, never merged): 1.4.3's behaviour, every depth handed through
         case .week, .day:
             return bottoms
         }
