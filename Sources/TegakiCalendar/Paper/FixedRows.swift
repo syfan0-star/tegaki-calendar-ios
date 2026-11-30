@@ -22,7 +22,8 @@ enum FixedRows {
     static func inkBottoms(_ kind: PageKind, _ bottoms: [CellKey: CGFloat]) -> [CellKey: CGFloat] {
         switch kind {
         case .month:
-            return bottoms.filter { $0.key == .memo }
+            // MUTATION MF1: the month hands its engine every depth as given (was: bottoms.filter { $0.key == .memo })
+            return bottoms
         case .year:
             return [:]
         case .week, .day:
