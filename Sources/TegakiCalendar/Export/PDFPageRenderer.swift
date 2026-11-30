@@ -101,7 +101,8 @@ enum PDFPageRenderer {
         case .month(let content):
             let memoHasInk = page.liveStrokes.contains { $0.cell.isMemo }
             let incoming = neighborInk.isEmpty ? nil : neighborMemoBottom(neighborInk, memo: content.layout.memo, pageWidth: content.layout.size.width)
-            let reaching = gridMemoBottom(page, layout: content.layout)
+            // MUTATION MP5: the month's rectangle no longer counts the grid's strokes reaching below memo.minY (was: gridMemoBottom(page, layout: content.layout))
+            let reaching: CGFloat? = nil
             guard memoHasInk || incoming != nil || reaching != nil else { return CGRect(origin: .zero, size: ZoomPolicy.overviewSize(content.layout)) }
             guard incoming != nil || reaching != nil else {
                 let tail = PaperGrowth.exportTailHeight(inkBottom: page.inkBottoms()[.memo] ?? 0)
