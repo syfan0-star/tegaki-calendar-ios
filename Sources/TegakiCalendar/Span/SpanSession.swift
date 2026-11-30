@@ -810,8 +810,9 @@ final class SpanSession: ObservableObject {
     private func monthInput(index: Int, pageId: String, inkBottoms: [CellKey: CGFloat]) -> MonthLayoutInput {
         let first = plan.firstDay(at: index)
         let c = context
+        // MUTATION MS1: a window's month hands its engine every depth, not through FixedRows (was: FixedRows.inkBottoms(.month, inkBottoms))
         return MonthLayoutInput(month: YearMonth(year: first.year, month: first.month), events: events[pageId] ?? [],
-                                inkBottoms: FixedRows.inkBottoms(.month, inkBottoms), now: c.now, calendar: c.calendar,
+                                inkBottoms: inkBottoms, now: c.now, calendar: c.calendar,
                                 holidays: c.holidays, words: c.words, weekStart: weekStart)
     }
 
