@@ -23,7 +23,8 @@ enum FixedRows {
         switch kind {
         case .month:
             // MUTATION MF1: the month hands its engine every depth as given (was: bottoms.filter { $0.key == .memo })
-            return bottoms
+            // MUTATION MF3: and the memo's depth is dropped too (was, after MF1: bottoms; alone: [:])
+            return bottoms.filter { $0.key != .memo }
         case .year:
             // MUTATION MF2: the year hands its engine every depth as given (was: [:])
             return bottoms
