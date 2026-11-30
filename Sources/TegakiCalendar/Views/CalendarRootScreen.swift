@@ -1998,7 +1998,8 @@ struct CalendarRootScreen: View {
         switch kind {
         case .month:
             let month = YearMonth(year: focus.year, month: focus.month)
-            let layout = MonthLayoutEngine.layout(MonthLayoutInput(month: month, events: events, inkBottoms: FixedRows.inkBottoms(.month, inkBottoms),
+            // MUTATION MF4: the one page's month hands its engine every depth, not through FixedRows (was: FixedRows.inkBottoms(.month, inkBottoms))
+            let layout = MonthLayoutEngine.layout(MonthLayoutInput(month: month, events: events, inkBottoms: inkBottoms,
                                                                    now: now, holidays: holidays, words: words, weekStart: weekStart))
             return .month(MonthPaperContent(
                 layout: layout,
