@@ -823,7 +823,8 @@ final class SpanSession: ObservableObject {
     private func yearInput(index: Int, pageId: String, inkBottoms: [CellKey: CGFloat]) -> YearLayoutInput {
         let first = plan.firstDay(at: index)
         let c = context
-        return YearLayoutInput(year: first.year, events: events[pageId] ?? [], inkBottoms: FixedRows.inkBottoms(.year, inkBottoms),
+        // MUTATION MS2: a window's year hands its engine every depth, not through FixedRows (was: FixedRows.inkBottoms(.year, inkBottoms))
+        return YearLayoutInput(year: first.year, events: events[pageId] ?? [], inkBottoms: inkBottoms,
                                now: c.now, calendar: c.calendar, holidays: c.holidays, words: c.words)
     }
 
