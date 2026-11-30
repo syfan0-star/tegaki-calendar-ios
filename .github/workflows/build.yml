@@ -572,7 +572,7 @@ jobs:
       # (FixedRows) and the month's PDF never passes by weakening them: a test of the table that fails is answered in
       # the code, and a test found wrong stops the work for the lead's decision. Left out until they are rewritten
       # (§5.2): SpanSessionMonthYearTests, InkCanvasMonthYearTests, PDFMonthYearTests and PaperSpanMonthYearTests, whose
-      # rows C adds from the merged tree's blobs in one commit after W1s, W1z and W1p (19 rows then). 15 rows, each made
+      # rows C adds from the merged tree's blobs in one commit after W1s, W1z and W1p (19 rows now: the 4 rows added after r144-w-all's quick lane went green). 15 rows were made
       # from ebf8e8b's blob with M7D_CONTRACT §5.5's printf line, sorted; TESTS_1_4_2, TESTS_1_4_1, TESTS_1_3,
       # TESTS_1_2_3, FIXTURES_1_3 and FIXTURES_1_4_3 stay.
       - name: 1.4.3 tests frozen (1.4.4)
