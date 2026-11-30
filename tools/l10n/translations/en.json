@@ -1434,8 +1434,8 @@
       "text": "Join Neighboring Pages Sideways"
     },
     "settings.page.span.footer": {
-      "jaSha1": "9e479b575c",
-      "text": "On week and day pages, the previous and next pages are joined sideways, and you can write across the boundary. Month and year pages will be supported in turn, starting with the next version. When this is off, pages are shown one at a time, as before. On a device where this is off, strokes written across pages appear on only one of the pages (they are not deleted)."
+      "jaSha1": "9df942725d",
+      "text": "On week, day, month and year pages, the previous and next pages are joined sideways, and you can write across the boundary (on month pages, in the notes area at the bottom). When this is off, pages are shown one at a time, as before. On a device where this is off, strokes written across pages appear on only one of the pages (they are not deleted)."
     },
     "settings.purchase.footer.cancel": {
       "jaSha1": "0374921042",
@@ -1569,6 +1569,14 @@
       "jaSha1": "3eb73ecc0e",
       "text": "The previous and next days are now joined sideways. Slide two fingers sideways to see the neighboring day. You can write straight across the boundary."
     },
+    "span.guide.month.oneFinger": {
+      "jaSha1": "bd151700f0",
+      "text": "The previous and next months are now joined sideways. Slide your finger sideways to see the neighboring month. In the notes area at the bottom, you can write straight across the boundary between months."
+    },
+    "span.guide.month.twoFingers": {
+      "jaSha1": "eeebc6085c",
+      "text": "The previous and next months are now joined sideways. Slide two fingers sideways to see the neighboring month. In the notes area at the bottom, you can write straight across the boundary between months."
+    },
     "span.guide.week.oneFinger": {
       "jaSha1": "3e0865a2f2",
       "text": "The previous and next weeks are now joined sideways. Slide your finger sideways to see the neighboring week. You can write straight across the boundary."
@@ -1576,6 +1584,14 @@
     "span.guide.week.twoFingers": {
       "jaSha1": "c3ab28781e",
       "text": "The previous and next weeks are now joined sideways. Slide two fingers sideways to see the neighboring week. You can write straight across the boundary."
+    },
+    "span.guide.year.oneFinger": {
+      "jaSha1": "6c27c5f689",
+      "text": "The previous and next years are now joined sideways. Slide your finger sideways to see the neighboring year. You can write straight across the boundary."
+    },
+    "span.guide.year.twoFingers": {
+      "jaSha1": "16d4f229ce",
+      "text": "The previous and next years are now joined sideways. Slide two fingers sideways to see the neighboring year. You can write straight across the boundary."
     },
     "span.stageTwo.notice": {
       "jaSha1": "a8da928830",

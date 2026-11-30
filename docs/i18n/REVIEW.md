@@ -3392,3 +3392,445 @@ D2 の文の見直し（should 1・should 2・nit 2）を受けて、この枝�
 - **審査メモ**: 契約 §8.4 は、1.4.2 の段と要約のほかは「1 バイトも替えない」としています。To test の名前は、アプリの字が替わったので 1 か所だけ替えました（リードが契約 §14 の注に書く）。3,669 → **3,665 バイト**（`wc -c`。最後の改行を除くと 3,664 バイト・3,348 字）で、4,000 バイトの中です。`docs/store/README.md` の審査メモの段と、英語の画面の名前の表も直しました。
 - **Web**: `r142-legal`（契約 §8.5。まだ作っていない）には、この SUPPORT.en の字を入れます。
 - **lint**: この木で `lint.py`（L-1〜L-14）・`build.py --check`・`baseline.py --check` は 3 つとも終了 0 です。L-12 の目安の警告は 59 → 58 件です（en の Use Finger は 10 字・6.0 em で `maxEm` 9.0 の中。it Scrivi con il dito は前から警告）。
+
+## 19. 1.4.3 のアプリの文（案内の札の月と年の 4 キー・設定の脚注・comment 2 つ、2026-11-29）
+
+元は契約の第 3 版 §13.1（0g-33〜0g-35。[R1_4_3_CONTRACT.md](../R1_4_3_CONTRACT.md)）の、月と年の両方がある形です。年を 1.4.3 に残すことは、リードの決め 0g-3（2026-11-29 に 12/5 から前倒しした）で決まったので、「年は次の版で」の落とし所の文は書いていません。店と Web の文（20）は先に済んでいて、アプリの文は GLOSSARY §7 の同じ語を使います。替わった文は 3 つの所にあります。
+
+1. **案内の札の月と年の 4 キー**（契約 §13.1・§7.3）: `tools/l10n/source/app-U.json` の `span.guide.month.oneFinger`・`span.guide.month.twoFingers`・`span.guide.year.oneFinger`・`span.guide.year.twoFingers`。日本語と jaSha1 は D1b（月）・D1y（年）で S が入れた字のままです。そのとき入れた 9 言語の仮の訳を、D2 で X が GLOSSARY §7 と週・日の札（N-4〜N-7）に照らして決めました。
+2. **設定の脚注 `settings.page.span.footer`**（契約 §13.1、0g-34）: 日本語を契約の新しい字に替えました（1 つ目の文が 4 種のページを言い、括弧で、月はメモ欄でまたげると言う。2 つ目の文「月と年は、次の版から順に対応します。」は除いた）。jaSha1 は 9e479b575c → 9df942725d で、9 言語を訳し直しました。この鍵は J-1（`ja-baseline.tsv`）に無いので、`was` は空のままです。本人の承認は確認ページ（D3）でいただきます。
+3. **comment だけ**（契約 §13.1 の「comment だけ替える」。日本語・jaSha1・訳は替えていない）: `settings.page.span` と `header.zoomReset.spoken` の 2 つです。判定の後に、この節の直しで `settings.page.span` の comment をもう一度直し、`settings.page.header` の comment も直しました（下の J19-N4・L1）。
+
+- **訳**: X が書きました（枝 `r143-w-d2a` の ab93820。r143 の 8df825b から）。月の 2 キーは、9 言語とも 3 つ目の文を §7 の 8 行目の字にしました（en の at the bottom、zh の 月与月之间・月與月之間 など）。zh の 2 つ目の文は 相邻的一个月・相鄰的一個月（§7 の 3 行目）に、it のアポストロフィは ’ にしました。年の 2 キーで替えたのは ko だけです（연도 → 해。§7 の 2・4 行目）。ほかの 8 言語は、仮の訳が §7 の字のままでした。脚注の 9 言語は、1 つ目の文が 1.3 の訳に月と年のページと §7 の 9 行目の括弧を足した形（`docs/store/PROPOSALS_1_4_3.md` §3 と同じ字）で、後ろの 2 つの文は 1.3 の訳のままです。`Localizable.xcstrings` は `build.py` で作り直しました。その直後に、S が R0f を入れました（0c98b54。`Tests/TegakiCalendarTests/SettingsPageSectionTests.swift:19` の定数 `n3` を新しい日本語にし、`tools/span/TESTS_1_3.sha256` の行も作り直した。契約 §8.5）。
+- **元を見ない逆翻訳**: R が、訳の字だけを読んで訳し戻しました（b2c72c9、[docs/i18n/back/app-1_4_3.md](back/app-1_4_3.md)）。5 キー × 9 言語の 45 行です。R は、日本語の元・comment・契約・GLOSSARY を読んでいません。ただし、R に渡された仕事の文に、この版の働き（月はカレンダーの下のメモ欄でまたげる、年は 12 月から 1 月へ、「指でも書く」がオンなら 2 本指）と、日本語の字「指でも書く」「メモ欄」がありました。commit の件名には「設定 › ページ」がありました。だから 45 行とも、元を見ない逆翻訳として少し弱い物です（R がそのファイルの頭に書いた。扱いは下の J19-N5）。`docs/i18n/back/<言語>.json` は替えていません（17 の 10 と同じ扱い）。
+- **判定**: 訳を書いた X とも R とも別の Claude 2 人（判定 1・判定 2）が、45 行を 1 行ずつ、日本語の元（source の ja と comment）・GLOSSARY（§2・§6・§7）・週と日の札と 1.3 の脚注の今の訳・店の文（20）と照らしました。判定 1 は契約（§4.2・§5.1・§7.3）と `SpanGuide.text` も、判定 2 は `docs/store/PROPOSALS_1_4_3.md` §3 と 1.3 の脚注の字（機械で）も見ました。2 人の表と指摘は、ワークフローがこの節の直しの役に別々に渡しました。指摘の id は、判定 1 が J19-N1〜N5、判定 2 が L1〜L4 です。
+- **この作業（D2 の直しの役。X の役）**: 2 人の判定の全部（行ごとの ○ と理由、指摘の重さ・所・中身・直し方）を受け取り、指摘を 1 つずつ、訳・GLOSSARY・アプリのほかのキー・テストとコードで確かめて扱いを決め、この節を書きました。**x と should の指摘は 2 人とも 0 です。** nit のうち、画面の字が替わらず小さく直せる物（J19-N4・L1 の comment、L4 の glossary）は直し、残りは理由を書いて直していません（20 と同じ分け方）。この作業の Claude は日本語の元を読んでいます。下の全部の表の注の列は、2 人の判定の理由をこの作業が短くまとめた物です。
+- **母語の人の確認ではありません。**
+
+### 結果
+
+| 対象 | 行 | 判定 1 | 判定 2 | 最後 | 直した後 |
+| --- | --- | --- | --- | --- | --- |
+| 月の札 `span.guide.month.oneFinger`・`twoFingers`（9 言語） | 18 | ○ 18 | ○ 18 | ○ 18 | 訳は替えない |
+| 年の札 `span.guide.year.oneFinger`・`twoFingers`（9 言語） | 18 | ○ 18 | ○ 18 | ○ 18 | 訳は替えない |
+| 設定の脚注 `settings.page.span.footer`（9 言語） | 9 | ○ 9 | ○ 9 | ○ 9 | 訳は替えない |
+| **計** | **45** | **○ 45・△ 0・× 0** | **○ 45・△ 0・× 0** | **○ 45・△ 0・× 0** | **判定の後に替えた訳は 0** |
+| 指摘 | — | x 0・should 0・nit 5（J19-N1〜N5） | x 0・should 0・nit 4（L1〜L4） | 重なりを除いて 7 つ。直した 2 つ（J19-N4・L1、L4）、記録だけ 5 つ | 替えたのは comment 2 つと glossary 2 つ（画面の字は同じ） |
+
+**× は 0 です。** 契約 §13.2 の「`docs/i18n/REVIEW.md` の新しい節 19 を作り、× を 0 に」は済みです。判定の後に替えた訳は無いので、この 45 行のために、もう一度の元を見ない逆翻訳（2 回目）と判定は要りません。脚注の日本語もこの段では替えていないので、R0f の定数（`SettingsPageSectionTests.swift:19`）は今の日本語と 1 字も違いません（機械で照らした）。
+
+### 指摘と扱い
+
+| # | 重さ | 所 | 中身 | この作業が確かめたこと | 扱い |
+| --- | --- | --- | --- | --- | --- |
+| J19-N1 | nit | 年の 2 キーの 3 つ目の文（9 言語） | どの境目かを文の中で言っていない（R の気づき 1）。店の文は「12 月から次の年の 1 月へ」と言うが、札は言わない | 日本語の元の「境目をまたいで、そのまま書けます。」も境目を名指さず、週・日の札と同じ字（GLOSSARY §7 の 5 行目）。9 言語とも、年の札の 3 つ目の文は週の札の 3 つ目の文と 1 字も同じ（機械で照らした）。1 つ目の文が「前後の年が横につながった」と先に言うので、年と年の間の境目と読める。年の表は同じ日付の行が隣の年へ横一直線に続く（契約 §5.1）ので、en の straight across なども事実に合う | **直さない**（日本語の元に忠実で、週・日の札とも店の文とも食い違わない。記録だけ） |
+| J19-N2・L3 | nit | pt-BR の月の 2 キーの「Na área de notas na parte de baixo」と、脚注の括弧の「na área de notas na parte de baixo」 | 前置詞 na が 2 回続き、文として少し重い。意味は正しい（ページの下の欄） | GLOSSARY §7 の 7〜9 行目の字で、店の `docs/store/pt-BR/whatsnew.txt` の 1 つ目の点も同じ字（na área de notas na parte de baixo）。§7 の「確かめていないこと」にも na parte de baixo が書いてあった | **直さない**（アプリと店の字がそろうことを先にする。2 人とも同じ既定）。GLOSSARY §7 の「確かめていないこと」に、この nit と、替えるときは 7〜9 行目・アプリの 3 キー・店の pt-BR の 1 文を一緒に替えて R にかけることを足した |
+| J19-N3 | nit | 月の 2 キー（とくに de 229〜231・fr 229〜232・it 220〜221・pt-BR 217〜221 字） | 月の札は週の札より 45〜50 字長く（de は週の 183 字 → 月の 229 字）、札は 8 秒で消える。iPhone の縦では 6〜7 行になりうる。画面ではまだ測っていない（X の未決 5）。このキーには幅の決まり（`maxEm`）が無い | `SpanGuideView` は `.font(.footnote)`・`.fixedSize(horizontal: false, vertical: true)`・`.frame(maxWidth: 520)`（`Sources/TegakiCalendar/Views/SpanGuideView.swift:186-193`）なので、字は切れず、行が増える。`SpanMonthYearShotsUITests.testMonthGuides` が、6.9 インチの iPhone の縦で、ja・de・fr・倍の長さの疑似の言語の月の札（1 本指）を撮る（`-month-guide-<ja\|de\|fr\|pseudo>`）。字数は機械で数えた | **字は替えない**。リードが、この枝を取り込んだ後の run の写真（`-month-guide-de`・`-fr`・`-pseudo`）で、札が題名や見出しを隠さないかを見る。はみ出したときだけ、3 つ目の文を GLOSSARY §7 の 8 行目と一緒に短くし、R にかける。GLOSSARY §7 の「確かめていないこと」に 1 点足した |
+| J19-N4・L1 | nit | `settings.page.span` の comment（`app-U.json:1828`）と `settings.page.header` の comment（:1817） | 契約 §13.1 の字を字どおり置き換えたので、`settings.page.span` の comment が「オンにすると、週と日のページが…横につながる」の後に「4 種のページが横につながる（1.4.3）」と続き、1 つの注の中で食い違っていた。`settings.page.header` の comment も「週と日のページを…つなげるスイッチ」のまま（X の未決 3）。画面の字は替わらないが、後で訳す人を迷わせる | 契約 §7.1 は「comment だけ『月と年も』に直す」と言い、§13.1 の置き換えの字は「4 種のページが 1.4.3 からつながる」ことを言う。2 つを両方満たす字にできる。comment は `Localizable.xcstrings` の comment にも出る（`tools/l10n/build.py:570-571`）が、日本語・jaSha1・訳は替わらない | **直した**（下の「判定の後に替えた字」と「参考」）。訳し直しは要らない（スイッチの名前「前後のページを横につなげる」と見出し「ページ」は、どちらもページの種類を言わない。X の ab93820 の判断と同じ） |
+| J19-N5 | nit | `docs/i18n/back/app-1_4_3.md` の頭 | R は仕事の文から 5 キーの意味と「指でも書く」「メモ欄」を先に知っていた。逆翻訳から意味の誤りを見つける力が少し弱い | 2 人とも、訳の字そのものを 1 語ずつ日本語の元と照らして決めた。R の逆翻訳は訳の字どおりの語（メモの区域・メモ領域・移り目・押す・すでに）で、訳の字に無い意味を足した行は無い（判定 1）。この作業も、45 行の訳の字が今の `translations` と 1 字も違わない（R が読んだ字と同じ）ことを機械で照らした | **やり直さない**とこの作業は考える（2 人とも同じ考え）。字を替えたときは、新しい字を、日本語を見ない別の R に渡す。最後はリードが決める |
+| L2 | nit | `Tests/TegakiCalendarTests/SpanGuideMonthYearTests.swift` の注（:7、:51、:162） | 注が 9 言語の訳を今も「provisional」（仮の訳。D2 まで）と書く。D2 で GLOSSARY §7 の字に決まったので、実際と合わない | 凍結の表のどれにも無いファイル（`tools/span/*.sha256`・`tools/compat10/DATA_1_1.sha256` を grep して 0 件）。作ったのは S（38dbb74・f8cf0ce）。テストの中身（訳がキーでも日本語でもない）は、D2 の後もそのまま正しい | **この作業では直さない**（1 つのファイルの持ち主は 1 つの役。契約 §2。X の役はテストのファイルを触らない）。直すなら、S の小さな commit で注だけを「the nine languages' texts are GLOSSARY §7's (1.4.3 D2)」の形に。リードが決める |
+| L4 | nit | `app-U.json` の `span.guide.month.oneFinger`・`twoFingers` の `glossary` | 月の札は「メモ欄」の語（GLOSSARY §6・§7）を使うのに glossary が空。同じ語を使う `settings.page.span.footer` と `toast.growthCap` の glossary には「メモ欄」がある | `glossary` は `build.py` が形（文字列の並び）だけを確かめる、訳す人に向けた欄で、`Localizable.xcstrings` には出ない（`build.py:126-131`・:570-571） | **直した**: 2 キーの glossary に「メモ欄」を足した。`build.py` で作り直しても、この 2 キーの `Localizable.xcstrings` の行は替わらない（`build.py --check` も終了 0） |
+
+### 判定の後に替えた字
+
+- **訳（`tools/l10n/translations/<言語>.json`）は 1 つも替えていません。** 日本語と jaSha1 も ab93820 のままです。だから、この 45 行のために、もう一度の元を見ない逆翻訳（2 回目）と判定は要りません。`docs/i18n/back/app-1_4_3.md` も替えていません。
+- `tools/l10n/source/app-U.json`: `settings.page.span` と `settings.page.header` の comment（J19-N4・L1。字は下の「参考」）、`span.guide.month.oneFinger`・`twoFingers` の glossary に「メモ欄」（L4）。
+- `Sources/TegakiCalendar/Resources/Localizable.xcstrings`: `build.py` で作り直しました。替わったのは、上の 2 つの comment の 2 行だけです。
+- `docs/i18n/GLOSSARY.md` §7 の「確かめていないこと」: pt-BR の na の重なり（J19-N2・L3）の 1 句、月の札の長さ（J19-N3）の 1 点、19 が済んだこと（どれも訳の字ではない）。
+
+### 元を見ない逆翻訳がまだの物
+
+- 無し（この節の 45 行）。
+- リードが J19-N2（pt-BR の na）か J19-N3（月の札の 3 つ目の文を短くする）で字を替えると決めたときは、新しい字を、日本語を見ない R に渡して訳し戻し、判定にかけます。この作業の Claude は日本語の元を読んだので、自分で訳し戻しても元を見ない逆翻訳になりません。
+
+### 全部の表（5 キー、45 行）
+
+行の順は `docs/i18n/back/app-1_4_3.md` と同じです（キーごと、言語は zh-Hans・zh-Hant・ko・en・fr・de・es・it・pt-BR）。訳と逆翻訳の字は、そのファイルから機械で写しました（訳の字は今の `tools/l10n/translations/<言語>.json` と 1 字も違わない）。逆翻訳の（ ）は R の注です。注の列の「1:」「2:」は、判定 1・判定 2 の理由をこの作業が短くまとめた物です（「1・2:」は 2 人とも同じ理由）。
+
+| キー | 元の日本語 | 言語 | 訳 | 逆翻訳（元を見ない） | 判定 1 | 判定 2 | 最後 | 注（2 人の判定の理由） |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `span.guide.month.oneFinger` | 前後の月が横につながりました。指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | zh-Hans | 前一个月和后一个月已横向相连。用手指横向滑动，就会出现相邻的一个月。在下方的备忘栏中，可以跨过月与月之间的交界处直接书写。 | 前の一か月と後の一か月は、すでに横向きにつながっています。指で横向きに滑らせると、隣り合う一か月が現れます。下の備忘欄の中では、月と月の間の境目を越えて、そのまま書くことができます。（已 は「すでに」。备忘栏 は字どおりには「備忘の欄」） | ○ | ○ | ○ | 1: 3 つの文とも ja どおり。用手指 は指 1 本で「指でも書く」オフに合う。备忘栏（§6）と 跨过（週の札）はアプリの語。月与月之间 で、またげる所を月の境目のメモ欄に限る（契約 §4.2・§7.3）。2: 1・2 つ目の文は週の札の 周 を 一个月 に替えた形、3 つ目の文は §7 の 8 行目と同じ字。备忘栏 は toast と店の文の語 |
+| `span.guide.month.oneFinger` | 前後の月が横につながりました。指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | zh-Hant | 前一個月和後一個月已橫向相連。用手指橫向滑動，就會出現相鄰的一個月。在下方的備忘欄中，可以跨越月與月之間的交界處直接書寫。 | 前の一か月と後の一か月は、すでに横向きにつながっています。指で横向きに滑らせると、隣り合う一か月が現れます。下の備忘欄の中では、月と月の間の境目を跨いで、そのまま書くことができます。（簡体字の 跨过 が、ここでは 跨越＝「跨ぐ・越える」） | ○ | ○ | ○ | 1: zh-Hans と同じ。備忘欄・跨越・用手指 は GLOSSARY §7 の 1・3・8 行目の字。2: 週の札の 週 を 一個月 に替えた形。3 つ目の文は §7 の 8 行目で、店の文と同じ |
+| `span.guide.month.oneFinger` | 前後の月が横につながりました。指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | ko | 앞뒤 달이 가로로 이어졌어요. 손가락으로 가로로 밀면 이웃한 달이 나와요. 아래쪽 메모 칸에서는 달과 달 사이의 경계를 넘어 그대로 쓸 수 있어요. | 前後の月が横につながりました。指で横に押すと、隣の月が出てきます。下の方のメモ欄では、月と月の間の境界を越えて、そのまま書けます。（밀면 は字どおりには「押すと・押しやると」） | ○ | ○ | ○ | 1: 밀면 は週の札と店の文と同じ語。「아래쪽 메모 칸에서는 달과 달 사이의 경계」で場所を限る。메모 칸 は toast.growthCap の語。2: 週の札の 주 を 달 に替えた形。3 つ目の文は §7 の 8 行目 |
+| `span.guide.month.oneFinger` | 前後の月が横につながりました。指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | en | The previous and next months are now joined sideways. Slide your finger sideways to see the neighboring month. In the notes area at the bottom, you can write straight across the boundary between months. | 前の月と次の月が、今は横向きにつながっています。隣の月を見るには、指を横向きに滑らせてください。下（一番下）のメモの区域では、月と月の間の境界をまっすぐ越えて書けます。（now は「前と違って今は」。notes area は小文字で、画面の名前ではなく一般の語に読める。straight across は「途切れずにまっすぐ横切って」） | ○ | ○ | ○ | 1: §7 の 1・3・8 行目と同じ字。at the bottom は below の読み違いを避ける §7 の決め。notes area は toast.growthCap の語。メモ欄の外へ広げていない。2: 週の札の week を month に替えた形。at the bottom・boundary between months は SUPPORT.en と店の文と同じ字 |
+| `span.guide.month.oneFinger` | 前後の月が横につながりました。指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | fr | Les mois précédent et suivant sont désormais reliés côte à côte. Faites glisser le doigt sur le côté pour voir le mois voisin. Dans la zone de notes du bas, vous pouvez écrire directement à cheval sur la jonction entre deux mois. | 前の月と次の月は、これからは横に並べてつながれています。隣の月を見るには、指を横へ滑らせてください。下のメモの区域では、二つの月の継ぎ目にまたがって、直接書くことができます。（désormais は「今後は・これからは」。à cheval sur は「〜にまたがって」） | ○ | ○ | ○ | 1: §7 と同じ字。「Les mois précédent et suivant」の単数の一致は正しい。zone de notes du bas・jonction entre deux mois。2: 性と数（précédent/suivant・reliés・voisin）が合う。zone de notes du bas は toast と店の文の語、jonction entre deux mois は §7 の 6 行目 |
+| `span.guide.month.oneFinger` | 前後の月が横につながりました。指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | de | Vorheriger und nächster Monat sind jetzt seitlich verbunden. Streichen Sie mit dem Finger seitwärts, um den Monat daneben zu sehen. Im Notizbereich unten können Sie direkt über den Übergang zwischen zwei Monaten hinweg schreiben. | 前の月と次の月は、今は横でつながっています。その隣の月を見るには、指で横へなでてください。下のメモ領域では、二つの月の間の移り目を越えて、直接書くことができます。（seitlich は「横で・側面で」。Übergang は「移り目・継ぎ目・移行」） | ○ | ○ | ○ | 1: §7 と同じ字（Notizbereich unten・Übergang zwischen zwei Monaten）。Sie の形。2: Vorheriger/nächster Monat。den Monat daneben は §7 の 3 行目の対格。Notizbereich unten は toast と店の文の語 |
+| `span.guide.month.oneFinger` | 前後の月が横につながりました。指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | es | Los meses anterior y siguiente ya están unidos en horizontal. Deslice el dedo en horizontal para ver el mes contiguo. En la zona de notas de abajo, puede escribir directamente cruzando la unión entre dos meses. | 前の月と次の月は、もう水平につながっています。隣接する月を見るには、指を水平に滑らせてください。下のメモの区域では、二つの月の間のつなぎ目を横切って、直接書くことができます。（ya は「もう・すでに」。en horizontal は「水平に・横に」。unión は「つなぎ目・結合」） | ○ | ○ | ○ | 1: §7 と同じ字（zona de notas de abajo・unión entre dos meses）。usted の形。2: 男性の複数・mes contiguo。§7 の字で、店の文と同じ |
+| `span.guide.month.oneFinger` | 前後の月が横につながりました。指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | it | I mesi precedente e successivo ora sono uniti in orizzontale. Faccia scorrere il dito in orizzontale per vedere il mese accanto. Nell’area delle note in basso può scrivere direttamente a cavallo del confine tra due mesi. | 前の月と次の月は、今は水平につながっています。隣の月を見るには、指を水平に滑らせてください。下のメモの区域では、二つの月の間の境界にまたがって、直接書けます。（Faccia・può は Lei の形。a cavallo del は「〜にまたがって」） | ○ | ○ | ○ | 1: §7 と同じ字。Lei の形、アポストロフィは ’。2: I mesi … uniti・mese accanto。area delle note in basso は toast の語 |
+| `span.guide.month.oneFinger` | 前後の月が横につながりました。指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | pt-BR | Os meses anterior e seguinte agora estão unidos na horizontal. Deslize o dedo na horizontal para ver o mês ao lado. Na área de notas na parte de baixo, você pode escrever direto atravessando a emenda entre dois meses. | 前の月と次の月は、今は水平につながっています。隣の月を見るには、指を水平に滑らせてください。下の部分のメモの区域では、二つの月の間の継ぎ目を横切って、そのまま書けます。（emenda は「継ぎ目・つなぎ合わせた所」。direto は話し言葉の「直接・そのまま」） | ○ | ○ | ○ | 1: §7 と同じ字。意味は正しい。「na … na」の重なりは nit（J19-N2）。2: §7 の 1・3・8 行目と同じ字。área de notas は toast の語（na の重なりは nit L3） |
+| `span.guide.month.twoFingers` | 前後の月が横につながりました。2 本指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | zh-Hans | 前一个月和后一个月已横向相连。用双指横向滑动，就会出现相邻的一个月。在下方的备忘栏中，可以跨过月与月之间的交界处直接书写。 | 前の一か月と後の一か月は、すでに横向きにつながっています。二本指で横向きに滑らせると、隣り合う一か月が現れます。下の備忘欄の中では、月と月の間の境目を越えて、そのまま書くことができます。 | ○ | ○ | ○ | 1: 一本指のキーとの差は指の所（用双指）だけで、「指でも書く」オンに合う（`SpanGuide.text` の allowFinger=true）。2: 差は 手→双 だけで、週の札と同じ差 |
+| `span.guide.month.twoFingers` | 前後の月が横につながりました。2 本指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | zh-Hant | 前一個月和後一個月已橫向相連。用兩指橫向滑動，就會出現相鄰的一個月。在下方的備忘欄中，可以跨越月與月之間的交界處直接書寫。 | 前の一か月と後の一か月は、すでに横向きにつながっています。二本指で横向きに滑らせると、隣り合う一か月が現れます。下の備忘欄の中では、月と月の間の境目を跨いで、そのまま書くことができます。（二本指は 兩指。簡体字は 双指） | ○ | ○ | ○ | 1: 用兩指（§2 の 兩指 と同じ）。ほかは一本指のキーと同じ字。2: 差は 手→兩 だけで、週の札と同じ |
+| `span.guide.month.twoFingers` | 前後の月が横につながりました。2 本指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | ko | 앞뒤 달이 가로로 이어졌어요. 두 손가락으로 가로로 밀면 이웃한 달이 나와요. 아래쪽 메모 칸에서는 달과 달 사이의 경계를 넘어 그대로 쓸 수 있어요. | 前後の月が横につながりました。二本の指で横に押すと、隣の月が出てきます。下の方のメモ欄では、月と月の間の境界を越えて、そのまま書けます。 | ○ | ○ | ○ | 1: 두 손가락으로。ほかは同じ字。2: 差は 두 だけで、週の札と同じ |
+| `span.guide.month.twoFingers` | 前後の月が横につながりました。2 本指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | en | The previous and next months are now joined sideways. Slide two fingers sideways to see the neighboring month. In the notes area at the bottom, you can write straight across the boundary between months. | 前の月と次の月が、今は横向きにつながっています。隣の月を見るには、二本の指を横向きに滑らせてください。下（一番下）のメモの区域では、月と月の間の境界をまっすぐ越えて書けます。 | ○ | ○ | ○ | 1・2: 差は Slide two fingers だけで、週の札と同じ字 |
+| `span.guide.month.twoFingers` | 前後の月が横につながりました。2 本指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | fr | Les mois précédent et suivant sont désormais reliés côte à côte. Faites glisser deux doigts sur le côté pour voir le mois voisin. Dans la zone de notes du bas, vous pouvez écrire directement à cheval sur la jonction entre deux mois. | 前の月と次の月は、これからは横に並べてつながれています。隣の月を見るには、二本の指を横へ滑らせてください。下のメモの区域では、二つの月の継ぎ目にまたがって、直接書くことができます。 | ○ | ○ | ○ | 1・2: 差は Faites glisser deux doigts だけで、週の札と同じ |
+| `span.guide.month.twoFingers` | 前後の月が横につながりました。2 本指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | de | Vorheriger und nächster Monat sind jetzt seitlich verbunden. Streichen Sie mit zwei Fingern seitwärts, um den Monat daneben zu sehen. Im Notizbereich unten können Sie direkt über den Übergang zwischen zwei Monaten hinweg schreiben. | 前の月と次の月は、今は横でつながっています。その隣の月を見るには、二本の指で横へなでてください。下のメモ領域では、二つの月の間の移り目を越えて、直接書くことができます。 | ○ | ○ | ○ | 1・2: 差は Streichen Sie mit zwei Fingern だけで、週の札と同じ |
+| `span.guide.month.twoFingers` | 前後の月が横につながりました。2 本指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | es | Los meses anterior y siguiente ya están unidos en horizontal. Deslice dos dedos en horizontal para ver el mes contiguo. En la zona de notas de abajo, puede escribir directamente cruzando la unión entre dos meses. | 前の月と次の月は、もう水平につながっています。隣接する月を見るには、二本の指を水平に滑らせてください。下のメモの区域では、二つの月の間のつなぎ目を横切って、直接書くことができます。 | ○ | ○ | ○ | 1・2: 差は Deslice dos dedos だけで、週の札と同じ |
+| `span.guide.month.twoFingers` | 前後の月が横につながりました。2 本指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | it | I mesi precedente e successivo ora sono uniti in orizzontale. Faccia scorrere due dita in orizzontale per vedere il mese accanto. Nell’area delle note in basso può scrivere direttamente a cavallo del confine tra due mesi. | 前の月と次の月は、今は水平につながっています。隣の月を見るには、二本の指を水平に滑らせてください。下のメモの区域では、二つの月の間の境界にまたがって、直接書けます。 | ○ | ○ | ○ | 1・2: 差は Faccia scorrere due dita だけで、週の札と同じ |
+| `span.guide.month.twoFingers` | 前後の月が横につながりました。2 本指で横にすべらせると、となりの月が出てきます。下のメモ欄は、月の境目をまたいで、そのまま書けます。 | pt-BR | Os meses anterior e seguinte agora estão unidos na horizontal. Deslize dois dedos na horizontal para ver o mês ao lado. Na área de notas na parte de baixo, você pode escrever direto atravessando a emenda entre dois meses. | 前の月と次の月は、今は水平につながっています。隣の月を見るには、二本の指を水平に滑らせてください。下の部分のメモの区域では、二つの月の間の継ぎ目を横切って、そのまま書けます。 | ○ | ○ | ○ | 1・2: 差は Deslize dois dedos だけで、週の札と同じ。na … na は nit（J19-N2・L3） |
+| `span.guide.year.oneFinger` | 前後の年が横につながりました。指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | zh-Hans | 前一年和后一年已横向相连。用手指横向滑动，就会出现相邻的一年。可以跨过交界处直接书写。 | 前の一年と後の一年は、すでに横向きにつながっています。指で横向きに滑らせると、隣り合う一年が現れます。境目を越えて、そのまま書くことができます。（どの境目かは文の中に無い） | ○ | ○ | ○ | 1: §7 の 2・4・5 行目の字。3 つ目の文は週・日の札と同じ字。年は行がそろうので「直接书写」は事実に合う（契約 §5.1）。境目を名指さないのは ja と同じで nit（J19-N1）。2: 週の札の 周 を 年 に替えた形。店の文の 相邻的一年 と同じ |
+| `span.guide.year.oneFinger` | 前後の年が横につながりました。指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | zh-Hant | 前一年和後一年已橫向相連。用手指橫向滑動，就會出現相鄰的一年。可以跨越交界處直接書寫。 | 前の一年と後の一年は、すでに横向きにつながっています。指で横向きに滑らせると、隣り合う一年が現れます。境目を跨いで、そのまま書くことができます。（どの境目かは文の中に無い） | ○ | ○ | ○ | 1: zh-Hans と同じ（跨越交界處）。2: 週の札の 週 を 年 に替えた形。3 つ目の文は週・日の札と同じ字 |
+| `span.guide.year.oneFinger` | 前後の年が横につながりました。指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | ko | 앞뒤 해가 가로로 이어졌어요. 손가락으로 가로로 밀면 이웃한 해가 나와요. 경계를 넘어 그대로 쓸 수 있어요. | 前後の年が横につながりました。指で横に押すと、隣の年が出てきます。境界を越えて、そのまま書けます。（どの境界かは文の中に無い） | ○ | ○ | ○ | 1: 앞뒤 해・이웃한 해 は §7 の決め（ko の「年」）。指 1 本。2: 해 は §7 の決めどおり（店の文も 이웃한 달(또는 해)）。仮の訳の 연도 から X が直した。3 つ目の文は週・日の札と同じ字 |
+| `span.guide.year.oneFinger` | 前後の年が横につながりました。指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | en | The previous and next years are now joined sideways. Slide your finger sideways to see the neighboring year. You can write straight across the boundary. | 前の年と次の年が、今は横向きにつながっています。隣の年を見るには、指を横向きに滑らせてください。境界をまっすぐ越えて書けます。（the boundary は、どの境界かを文の中で言っていない） | ○ | ○ | ○ | 1: 週の札と同じ形。straight across は、12 月から 1 月へ同じ行が横一直線に続く作りと合う。2: 週の札の week を year に替えた形。3 つ目の文は週・日の札と同じ字で、元に忠実 |
+| `span.guide.year.oneFinger` | 前後の年が横につながりました。指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | fr | Les années précédente et suivante sont désormais reliées côte à côte. Faites glisser le doigt sur le côté pour voir l’année voisine. Vous pouvez écrire directement à cheval sur la jonction. | 前の年と次の年は、これからは横に並べてつながれています。隣の年を見るには、指を横へ滑らせてください。継ぎ目にまたがって、直接書くことができます。（la jonction は、どの継ぎ目かを文の中で言っていない） | ○ | ○ | ○ | 1: 「Les années précédente et suivante … reliées」の性と数は正しい。l’année voisine。2: 女性形が合う。3 つ目の文は週・日の札と同じ字 |
+| `span.guide.year.oneFinger` | 前後の年が横につながりました。指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | de | Vorheriges und nächstes Jahr sind jetzt seitlich verbunden. Streichen Sie mit dem Finger seitwärts, um das Jahr daneben zu sehen. Über den Übergang hinweg können Sie direkt schreiben. | 前の年と次の年は、今は横でつながっています。その隣の年を見るには、指で横へなでてください。移り目を越えて、直接書くことができます。（「移り目を越えて」を文の頭に出した語順。どの移り目かは文の中に無い） | ○ | ○ | ○ | 1: Vorheriges und nächstes Jahr・das Jahr daneben。3 つ目の文は週の札と同じ字。2: 中性で合う |
+| `span.guide.year.oneFinger` | 前後の年が横につながりました。指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | es | Los años anterior y siguiente ya están unidos en horizontal. Deslice el dedo en horizontal para ver el año contiguo. Puede escribir directamente cruzando la unión. | 前の年と次の年は、もう水平につながっています。隣接する年を見るには、指を水平に滑らせてください。つなぎ目を横切って、直接書くことができます。（どのつなぎ目かは文の中に無い） | ○ | ○ | ○ | 1: §7 と同じ字。男性の複数。2: año contiguo。3 つ目の文は週・日の札と同じ字 |
+| `span.guide.year.oneFinger` | 前後の年が横につながりました。指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | it | Gli anni precedente e successivo ora sono uniti in orizzontale. Faccia scorrere il dito in orizzontale per vedere l’anno accanto. Può scrivere direttamente a cavallo del confine. | 前の年と次の年は、今は水平につながっています。隣の年を見るには、指を水平に滑らせてください。境界にまたがって、直接書けます。（どの境界かは文の中に無い） | ○ | ○ | ○ | 1・2: Gli anni … uniti・l’anno accanto。§7 と同じ字。3 つ目の文は週・日の札と同じ字 |
+| `span.guide.year.oneFinger` | 前後の年が横につながりました。指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | pt-BR | Os anos anterior e seguinte agora estão unidos na horizontal. Deslize o dedo na horizontal para ver o ano ao lado. Você pode escrever direto atravessando a emenda. | 前の年と次の年は、今は水平につながっています。隣の年を見るには、指を水平に滑らせてください。継ぎ目を横切って、そのまま書けます。（どの継ぎ目かは文の中に無い） | ○ | ○ | ○ | 1: §7 と同じ字。2: Os anos … unidos・o ano ao lado。3 つ目の文は週・日の札と同じ字 |
+| `span.guide.year.twoFingers` | 前後の年が横につながりました。2 本指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | zh-Hans | 前一年和后一年已横向相连。用双指横向滑动，就会出现相邻的一年。可以跨过交界处直接书写。 | 前の一年と後の一年は、すでに横向きにつながっています。二本指で横向きに滑らせると、隣り合う一年が現れます。境目を越えて、そのまま書くことができます。 | ○ | ○ | ○ | 1・2: 差は 用双指 だけ。「指でも書く」オンに合う。週の札と同じ差 |
+| `span.guide.year.twoFingers` | 前後の年が横につながりました。2 本指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | zh-Hant | 前一年和後一年已橫向相連。用兩指橫向滑動，就會出現相鄰的一年。可以跨越交界處直接書寫。 | 前の一年と後の一年は、すでに横向きにつながっています。二本指で横向きに滑らせると、隣り合う一年が現れます。境目を跨いで、そのまま書くことができます。 | ○ | ○ | ○ | 1・2: 差は 用兩指 だけで、週の札と同じ |
+| `span.guide.year.twoFingers` | 前後の年が横につながりました。2 本指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | ko | 앞뒤 해가 가로로 이어졌어요. 두 손가락으로 가로로 밀면 이웃한 해가 나와요. 경계를 넘어 그대로 쓸 수 있어요. | 前後の年が横につながりました。二本の指で横に押すと、隣の年が出てきます。境界を越えて、そのまま書けます。 | ○ | ○ | ○ | 1・2: 差は 두 손가락으로 だけで、週の札と同じ |
+| `span.guide.year.twoFingers` | 前後の年が横につながりました。2 本指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | en | The previous and next years are now joined sideways. Slide two fingers sideways to see the neighboring year. You can write straight across the boundary. | 前の年と次の年が、今は横向きにつながっています。隣の年を見るには、二本の指を横向きに滑らせてください。境界をまっすぐ越えて書けます。 | ○ | ○ | ○ | 1・2: 差は Slide two fingers だけで、週の札と同じ |
+| `span.guide.year.twoFingers` | 前後の年が横につながりました。2 本指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | fr | Les années précédente et suivante sont désormais reliées côte à côte. Faites glisser deux doigts sur le côté pour voir l’année voisine. Vous pouvez écrire directement à cheval sur la jonction. | 前の年と次の年は、これからは横に並べてつながれています。隣の年を見るには、二本の指を横へ滑らせてください。継ぎ目にまたがって、直接書くことができます。 | ○ | ○ | ○ | 1・2: 差は deux doigts だけで、週の札と同じ |
+| `span.guide.year.twoFingers` | 前後の年が横につながりました。2 本指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | de | Vorheriges und nächstes Jahr sind jetzt seitlich verbunden. Streichen Sie mit zwei Fingern seitwärts, um das Jahr daneben zu sehen. Über den Übergang hinweg können Sie direkt schreiben. | 前の年と次の年は、今は横でつながっています。その隣の年を見るには、二本の指で横へなでてください。移り目を越えて、直接書くことができます。 | ○ | ○ | ○ | 1・2: 差は mit zwei Fingern だけで、週の札と同じ |
+| `span.guide.year.twoFingers` | 前後の年が横につながりました。2 本指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | es | Los años anterior y siguiente ya están unidos en horizontal. Deslice dos dedos en horizontal para ver el año contiguo. Puede escribir directamente cruzando la unión. | 前の年と次の年は、もう水平につながっています。隣接する年を見るには、二本の指を水平に滑らせてください。つなぎ目を横切って、直接書くことができます。 | ○ | ○ | ○ | 1・2: 差は dos dedos だけで、週の札と同じ |
+| `span.guide.year.twoFingers` | 前後の年が横につながりました。2 本指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | it | Gli anni precedente e successivo ora sono uniti in orizzontale. Faccia scorrere due dita in orizzontale per vedere l’anno accanto. Può scrivere direttamente a cavallo del confine. | 前の年と次の年は、今は水平につながっています。隣の年を見るには、二本の指を水平に滑らせてください。境界にまたがって、直接書けます。 | ○ | ○ | ○ | 1・2: 差は due dita だけで、週の札と同じ |
+| `span.guide.year.twoFingers` | 前後の年が横につながりました。2 本指で横にすべらせると、となりの年が出てきます。境目をまたいで、そのまま書けます。 | pt-BR | Os anos anterior e seguinte agora estão unidos na horizontal. Deslize dois dedos na horizontal para ver o ano ao lado. Você pode escrever direto atravessando a emenda. | 前の年と次の年は、今は水平につながっています。隣の年を見るには、二本の指を水平に滑らせてください。継ぎ目を横切って、そのまま書けます。 | ○ | ○ | ○ | 1・2: 差は dois dedos だけで、週の札と同じ |
+| `settings.page.span.footer` | 週・日・月・年のページで、前後のページが横につながり、境目をまたいで書けます（月のページでは、下のメモ欄でまたげます）。オフにすると、今までどおり 1 ページずつになります。オフにした端末では、ページをまたいで書いた線が片方のページにだけ出ます（消えてはいません）。 | zh-Hans | 在周、日、月、年页面上，前后页面会横向相连，可以跨过交界处书写（在月页面上，可在下方的备忘栏中跨过）。关闭后，会和以前一样一次显示一页。在关闭此项的设备上，跨页书写的线条只会显示在其中一页上（并没有被删除）。 | 週・日・月・年のページでは、前後のページが横向きにつながり、境目を越えて書くことができます（月のページでは、下の備忘欄の中で越えることができます）。閉じる（オフにする）と、以前と同じように一度に一ページを表示します。この項目を閉じた端末では、ページを跨いで書いた線は、そのうちの一ページの上にだけ表示されます（削除されたわけではありません）。（关闭 は「閉じる・オフにする」。并没有被删除 は「決して削除されてはいない」の強め） | ○ | ○ | ○ | 1: 1 つ目の文は 4 種を ja の順で並べ、括弧で月をメモ欄に限る（§7 の 9 行目）。2・3 つ目の文は 1.3 の字のままで、オフにすると 1 ページずつ、オフの端末では線が片方のページにだけ出る（消えていない）を正しく言う。「月と年は次の版から」は消えた。2: 1 つ目の文は PROPOSALS §3 と同じ字。後ろの文は 1.3 の字のまま（機械で確かめた）。ページの名前は §2 の語 |
+| `settings.page.span.footer` | 週・日・月・年のページで、前後のページが横につながり、境目をまたいで書けます（月のページでは、下のメモ欄でまたげます）。オフにすると、今までどおり 1 ページずつになります。オフにした端末では、ページをまたいで書いた線が片方のページにだけ出ます（消えてはいません）。 | zh-Hant | 在週、日、月、年頁面上，前後頁面會橫向相連，可以跨越交界處書寫（在月頁面上，可在下方的備忘欄中跨越）。關閉後，會和以前一樣一次顯示一頁。在關閉此項的裝置上，跨頁書寫的線條只會顯示在其中一頁上（並沒有被刪除）。 | 週・日・月・年のページでは、前後のページが横向きにつながり、境目を跨いで書くことができます（月のページでは、下の備忘欄の中で跨ぐことができます）。閉じる（オフにする）と、以前と同じように一度に一ページを表示します。この項目を閉じた端末では、ページを跨いで書いた線は、そのうちの一ページの上にだけ表示されます（削除されたわけではありません）。 | ○ | ○ | ○ | 1・2: zh-Hans と同じ。PROPOSALS §3 と同じ字、括弧は §7 の 9 行目、後ろの文は 1.3 の字のまま。裝置 は §2 の語 |
+| `settings.page.span.footer` | 週・日・月・年のページで、前後のページが横につながり、境目をまたいで書けます（月のページでは、下のメモ欄でまたげます）。オフにすると、今までどおり 1 ページずつになります。オフにした端末では、ページをまたいで書いた線が片方のページにだけ出ます（消えてはいません）。 | ko | 주·일·월·연 페이지에서 앞뒤 페이지가 가로로 이어져서, 경계를 넘어 쓸 수 있어요(월 페이지에서는 아래쪽 메모 칸에서 넘어 쓸 수 있어요). 끄면 지금까지처럼 한 페이지씩 보여요. 이 설정을 끈 기기에서는 페이지를 넘어 쓴 선이 한쪽 페이지에만 보여요(지워지지 않았어요). | 週・日・月・年のページで前後のページが横につながって、境界を越えて書けます（月のページでは、下の方のメモ欄で越えて書けます）。切ると、今までのように一ページずつ見えます。この設定を切った端末では、ページを越えて書いた線が、片方のページにだけ見えます（消されてはいません）。（연 は「年」の漢字語。지워지지 않았어요 は「消されていない・消えていない」） | ○ | ○ | ○ | 1: 주·일·월·연 페이지 は §2 のページの名前。括弧で月は 메모 칸 と言う。2・3 つ目の文は 1.3 のまま。2: 括弧の前に空白を置かない書き方は 1.3 と同じ |
+| `settings.page.span.footer` | 週・日・月・年のページで、前後のページが横につながり、境目をまたいで書けます（月のページでは、下のメモ欄でまたげます）。オフにすると、今までどおり 1 ページずつになります。オフにした端末では、ページをまたいで書いた線が片方のページにだけ出ます（消えてはいません）。 | en | On week, day, month and year pages, the previous and next pages are joined sideways, and you can write across the boundary (on month pages, in the notes area at the bottom). When this is off, pages are shown one at a time, as before. On a device where this is off, strokes written across pages appear on only one of the pages (they are not deleted). | 週、日、月、年のページでは、前と次のページが横向きにつながり、境界を越えて書けます（月のページでは、下（一番下）のメモの区域で）。これがオフのときは、ページは以前のように一度に一つずつ表示されます。これがオフの端末では、ページをまたいで書いた線（ストローク）は、それらのページのうち一つにだけ現れます（削除されてはいません）。（this は設定の名前を言わずに指している） | ○ | ○ | ○ | 1: 4 種と括弧は §7 の 9 行目の字。アプリの en と同じく最後のコンマ（serial comma）なし。When this is off … one at a time と strokes … only one of the pages (they are not deleted) は事実どおり。2: joined sideways はスイッチの名前と同じ動詞。後ろの文は 1.3 の字のまま |
+| `settings.page.span.footer` | 週・日・月・年のページで、前後のページが横につながり、境目をまたいで書けます（月のページでは、下のメモ欄でまたげます）。オフにすると、今までどおり 1 ページずつになります。オフにした端末では、ページをまたいで書いた線が片方のページにだけ出ます（消えてはいません）。 | fr | Sur les pages de la semaine, du jour, du mois et de l’année, les pages précédente et suivante sont reliées côte à côte, et vous pouvez écrire à cheval sur la jonction (sur les pages du mois, dans la zone de notes du bas). Si cette option est désactivée, les pages s’affichent une par une, comme avant. Sur un appareil où elle est désactivée, les traits écrits à cheval sur deux pages n’apparaissent que sur l’une d’elles (ils ne sont pas supprimés). | 週・日・月・年のページでは、前と次のページが横に並べてつながれ、継ぎ目にまたがって書くことができます（月のページでは、下のメモの区域で）。この選択肢（オプション）が無効のときは、ページは以前のように一枚ずつ表示されます。それが無効になっている端末では、二つのページにまたがって書いた線は、そのうちの一方にしか現れません（削除されてはいません）。 | ○ | ○ | ○ | 1・2: ページの名前は §2 の語で、PROPOSALS §3 と同じ字。括弧は §7 の 9 行目。後ろの 2 つの文は 1.3 のまま |
+| `settings.page.span.footer` | 週・日・月・年のページで、前後のページが横につながり、境目をまたいで書けます（月のページでは、下のメモ欄でまたげます）。オフにすると、今までどおり 1 ページずつになります。オフにした端末では、ページをまたいで書いた線が片方のページにだけ出ます（消えてはいません）。 | de | Auf Wochen-, Tages-, Monats- und Jahresseiten werden die vorherige und die nächste Seite seitlich verbunden, und Sie können über den Übergang hinweg schreiben (auf Monatsseiten im Notizbereich unten). Wenn dies deaktiviert ist, werden die Seiten wie bisher einzeln angezeigt. Auf einem Gerät, auf dem dies deaktiviert ist, erscheinen seitenübergreifend geschriebene Striche nur auf einer der beiden Seiten (sie werden nicht gelöscht). | 週・日・月・年のページでは、前のページと次のページが横でつながれ、移り目を越えて書くことができます（月のページでは、下のメモ領域で）。これが無効になっているときは、ページはこれまでどおり一枚ずつ表示されます。これが無効になっている端末では、ページをまたいで書いた線は、二つのページのうち一方にだけ現れます（削除はされません）。（dies は設定の名前を言わずに指している） | ○ | ○ | ○ | 1・2: Wochen-, Tages-, Monats- und Jahresseiten は正しい形。括弧は §7 の字。後ろの 2 つの文は 1.3 のまま |
+| `settings.page.span.footer` | 週・日・月・年のページで、前後のページが横につながり、境目をまたいで書けます（月のページでは、下のメモ欄でまたげます）。オフにすると、今までどおり 1 ページずつになります。オフにした端末では、ページをまたいで書いた線が片方のページにだけ出ます（消えてはいません）。 | es | En las páginas de la semana, del día, del mes y del año, las páginas anterior y siguiente se unen en horizontal y puede escribir cruzando la unión (en las páginas del mes, en la zona de notas de abajo). Si está desactivado, las páginas se muestran de una en una, como hasta ahora. En un dispositivo donde esté desactivado, los trazos escritos de una página a otra solo aparecen en una de las dos (no se eliminan). | 週・日・月・年のページでは、前と次のページが水平につながり、つなぎ目を横切って書くことができます（月のページでは、下のメモの区域で）。無効になっているときは、ページはこれまでどおり一枚ずつ表示されます。無効になっている端末では、一つのページから別のページへ書いた線は、二つのうち一方にだけ現れます（削除されません）。（está desactivado の主語は書かれていない。男性形） | ○ | ○ | ○ | 1: ページの名前は §2 の語。括弧は §7 の字。2: 後ろの文（主語の無い Si está desactivado）は 1.3 の字のままで、指す物は前と変わらない |
+| `settings.page.span.footer` | 週・日・月・年のページで、前後のページが横につながり、境目をまたいで書けます（月のページでは、下のメモ欄でまたげます）。オフにすると、今までどおり 1 ページずつになります。オフにした端末では、ページをまたいで書いた線が片方のページにだけ出ます（消えてはいません）。 | it | Nelle pagine della settimana, del giorno, del mese e dell’anno, le pagine precedente e successiva sono unite in orizzontale e può scrivere a cavallo del confine (nelle pagine del mese, nell’area delle note in basso). Se è disattivo, le pagine vengono mostrate una alla volta, come prima. Su un dispositivo in cui è disattivo, i tratti scritti a cavallo di due pagine compaiono solo su una delle due (non vengono eliminati). | 週・日・月・年のページでは、前と次のページが水平につながっていて、境界にまたがって書けます（月のページでは、下のメモの区域で）。無効のときは、ページは以前のように一枚ずつ表示されます。無効になっている端末では、二つのページにまたがって書いた線は、二つのうち一方にだけ現れます（削除はされません）。（è disattivo の主語は書かれていない。男性形。disattivo は「働いていない・無効の」の形容詞） | ○ | ○ | ○ | 1・2: ページの名前は §2 の語、PROPOSALS §3 と同じ字。括弧は §7 の字。後ろの 2 つの文（Se è disattivo …）は 1.3 で判定を受けた字のまま |
+| `settings.page.span.footer` | 週・日・月・年のページで、前後のページが横につながり、境目をまたいで書けます（月のページでは、下のメモ欄でまたげます）。オフにすると、今までどおり 1 ページずつになります。オフにした端末では、ページをまたいで書いた線が片方のページにだけ出ます（消えてはいません）。 | pt-BR | Nas páginas da semana, do dia, do mês e do ano, as páginas anterior e seguinte ficam unidas na horizontal, e você pode escrever atravessando a emenda (nas páginas do mês, na área de notas na parte de baixo). Quando desativado, as páginas aparecem uma por vez, como antes. Em um dispositivo com o ajuste desativado, os traços escritos de uma página para a outra aparecem só em uma das duas (não são apagados). | 週・日・月・年のページでは、前と次のページが水平につながった状態になり、継ぎ目を横切って書けます（月のページでは、下の部分のメモの区域で）。無効のときは、ページは以前のように一枚ずつ現れます。その設定を無効にした端末では、一つのページからもう一方へ書いた線は、二つのうち一方にだけ現れます（消されません）。（Quando desativado の主語は書かれていない。o ajuste は「その設定」） | ○ | ○ | ○ | 1・2: ページの名前は §2 の語、PROPOSALS §3 と同じ字。括弧は §7 の字。後ろの 2 つの文は 1.3 のまま。na … na は nit（J19-N2・L3） |
+
+### 参考: comment だけ替えた 3 キー（日本語・jaSha1・訳は替えていない）
+
+替えた所だけを写します（前の字は r143 の 8df825b）。判定の 2 人は `header.zoomReset.spoken` の comment に指摘を出していません。その訳は、読み上げの名前が Reset Zoom などのまま（GLOSSARY §5 の理由）なので、X が訳し直さないと決めました。
+
+| キー | 前の字 | 今の字 | 誰が |
+| --- | --- | --- | --- |
+| `settings.page.span`（スイッチの名前） | オンにすると、週と日のページが前後のページと横につながる（ふだんはオン。端末ごとの設定で、iCloud には送らない）。月と年は 1 ページずつのまま。 | オンにすると、週・日・月・年のページが前後のページと横につながる（ふだんはオン。端末ごとの設定で、iCloud には送らない。1.3 は週と日だけで、4 種のページが横につながるのは 1.4.3 から）。名前はページの種類を言わないので、1.4.3 でも字と訳は替えない。…（最後に「1.4.3 の comment は docs/R1_4_3_CONTRACT.md §7.1・§13.1」を足した） | X（ab93820。契約 §13.1 の字どおり「4 種のページが横につながる（1.4.3）」に）の後、この作業（J19-N4・L1） |
+| `settings.page.header`（節の見出し「ページ」） | 設定の画面で、週と日のページを前後のページと横につなげるスイッチ（settings.page.span）とその説明… | 設定の画面で、週・日・月・年のページを前後のページと横につなげるスイッチ（settings.page.span。月と年は 1.4.3 から）とその説明… | この作業（J19-N4・L1） |
+| `header.zoomReset.spoken`（等倍のボタンの読み上げ） | 等倍 = 日と週は 1 日・1 週のページの幅が画面の幅にちょうど合う大きさ、月と年はページを初めて開いたときの大きさ。 | 等倍 = 日・週・月・年とも 1 ページの幅が画面の幅にちょうど合う大きさ（月と年は 1.4.3 から）。 | X（ab93820。契約 §13.1） |
+
+### 機械で照らしたこと
+
+この作業が、枝 `r143-w-d2a` の b2c72c9 に上の直しを足した木で、python で照らしました（判定の 2 人も、同じことの多くを照らしている）。
+
+- `docs/i18n/back/app-1_4_3.md` の 45 行の訳の字は、今の `tools/l10n/translations/<言語>.json` の字と 1 字も違いません（差 0）。
+- 5 キーの `jaSha1` は、9 言語とも source の ja の sha1 の頭 10 字と同じです（`span.guide.month.oneFinger` bd151700f0・`twoFingers` eeebc6085c・`span.guide.year.oneFinger` 6c27c5f689・`twoFingers` 16d4f229ce・`settings.page.span.footer` 9df942725d）。
+- 一本指と二本指のキーは、9 言語とも、指の句を 1 つ置き換えると 1 字も同じになります（zh-Hans 用手指 → 用双指、zh-Hant 用手指 → 用兩指、ko 손가락으로 → 두 손가락으로、en Slide your finger → Slide two fingers、fr le doigt → deux doigts、de mit dem Finger → mit zwei Fingern、es el dedo → dos dedos、it il dito → due dita、pt-BR o dedo → dois dedos）。月・年とも、週・日の札と同じ置き換えです。
+- 9 言語とも、月の札は GLOSSARY §7 の 1 行目の字で始まり 8 行目の字で終わり、年の札は 2 行目の字で始まり 5 行目の字（週の札の 3 つ目の文と同じ字）で終わります。脚注は 9 行目の括弧を含みます。
+- 脚注の 9 言語は、括弧の後の「。」（欧文は「.」）から最後まで、1.3 の訳（8df825b）と 1 字も同じです（同じ字の長さは zh-Hans・zh-Hant 54、ko 75、en 177、fr 229、de 235、es 212、it 208、pt-BR 202 字）。
+- it・fr の 5 キーに ASCII の ' はありません（’ だけ）。
+- `SettingsPageSectionTests.swift:19` の定数 `n3` は、今の `settings.page.span.footer` の ja と 1 字も同じです。
+- `docs/store/pt-BR/whatsnew.txt` の 1 つ目の点は、アプリの月の札と同じ「na área de notas na parte de baixo」です（J19-N2・L3）。
+
+### 確かめていないこと
+
+- **母語の人の確認**: 9 言語のどれも、その言語の画面でいちばんふつうの言い方かは、母語の人に確かめていません（GLOSSARY §7 の「確かめていないこと」の ko の 해、de の daneben、fr の jonction、pt-BR の emenda・na parte de baixo と同じ）。
+- **画面**: 月の札の長さ（J19-N3）と、設定 › ページ の写真の新しい脚注は、まだ写真で見ていません。この枝を取り込んだ後の run で、`SpanMonthYearShotsUITests` の月の札の写真と、span-shots-app-languages の 設定 › ページ の写真を見ます（記録 `docs/R1_4_3.md` の見込みでは、脚注は字だけが替わる）。
+- **本人の承認**: 脚注の日本語は、本人が確認ページ（D3）で「この内容で入れてよい」と言ったときに決まります。違う字を望まれたら、その字にして 9 言語を訳し直し、R0f の定数も替えます（契約 §13.1）。
+
+### lint
+
+この節の commit の前の木（b2c72c9 に、上の comment・glossary・GLOSSARY・この節を足した木）で、`tools/l10n/lint.py`（L-1〜L-14）・`build.py --check`・`baseline.py --check` は 3 つとも終了 0 です（L-2 は 532 キー、L-6 は 4,617 の訳、L-10 は xcstrings が source のとおり、`baseline.py` は 9cbc3c9 の 516 字のまま）。L-12 の字の幅の目安の警告は 58 件で、b2c72c9 と同じ数です（訳と `maxEm` は替えていない）。`tools/typecheck/typecheck.sh` は、ふつうと `TYPECHECK_DEFINES=DEBUG` の 2 回とも all OK です（アプリ、TegakiCalendarTests 99 ファイル、TegakiCalendarUITests 21 ファイル、Kit のテストのどれも警告 0）。凍結の表は、`DATA_1_1` 20・`TESTS_1_2_3` 8・`TESTS_1_3` 29・`TESTS_1_4_1` 16・`TESTS_1_4_2` 15・`FIXTURES_1_3` 37・`FIXTURES_1_4_3` 9・`TegakiKit/Tests/Compat10/FROZEN.sha256` 11 の 145 が全部 OK で、`FIXTURES_1_3`・`FIXTURES_1_4_3` のフォルダの中身も表のとおりです。この段で替えたのは `tools/l10n/source/app-U.json`（comment 2 つと glossary 2 つ）・`Localizable.xcstrings`（comment の 2 行）・`docs/i18n/GLOSSARY.md`・`docs/i18n/REVIEW.md` だけです（Swift・テスト・訳・J-1・凍結の表は替えていない）。この節の commit を上げた run の番号と結果は、リードが記録に書きます。
+
+## 20. 1.4.3 の店と Web の文（新機能の文・審査メモの 1.4.3 の段・SUPPORT 日英、2026-11-28）
+
+元は契約の第 3 版 §13.3〜§13.5（[R1_4_3_CONTRACT.md](../R1_4_3_CONTRACT.md)）と、本人の答え「ア」（月の並べ方、2026-11-28。いちばん短い月の最後の行がのびて、メモ欄がそろう）です。替わった文は 3 つの所にあります。(1) 新機能の文の 3 つの点（`docs/store/source-ja/whatsnew.txt`。契約 §13.3 の `>` の行から機械で写した。3 つ目の点は 1.3 の K-8 の点と同じ字で、1.3 の判定（4）が今も有効。訳についての 1 行は 1.4.2 と同じ字で、18 の判定が今も有効）。(2) 審査メモの「What is new in 1.4.3」の 1〜4（`docs/store/review-note.txt`。4 は 1.4.2 の 3 と番号のほかは同じ字）と、日本語の要約の 1.4.3 の文。(3) `docs/SUPPORT.md`・`docs/SUPPORT.en.md` の新しい FAQ「月と年のページで、となりのページへ続けて書くには？」、拡大・縮小の FAQ の 2 段落目（と、判定の後に 1 段落目の括弧）、メモ欄の紙の FAQ の 2 文、版の FAQ の 1 段落、既知の制限の「マスをまたぐ手書き」の行。
+
+- **19 について**: 契約 §13.2 の 19 はアプリの文（月と年の案内の札の 4 キーと設定の脚注）の節で、アプリの文を直している別の段が書きます。この段で直した GLOSSARY の字は店の文の語（§7 の 11 行目の en、§7 の頭の段落、「決めたこと」の 2 点、「確かめていないこと」の 1 点）だけなので、19 は作らず、この節に書きました。
+- **訳**: 役 X が GLOSSARY §7 と §5 の等倍の定義（70b885b）、新機能の文の 11 組（cc47236）、審査メモ（cc70cc7）、字の選び [PROPOSALS_1_4_3.md](../store/PROPOSALS_1_4_3.md)（b03357a）を、役 W が SUPPORT 日英（50d0779）を書きました（どれも枝 `r143-w-d2s`）。新機能の文は 11 のフォルダ（en-US・zh-Hans・zh-Hant・ko・fr-FR・de-DE・it・pt-BR・pt-PT・es-MX・es-ES）の `whatsnew.txt`（en-GB・en-AU・en-CA は en-US、fr-CA は fr-FR の写しでフォルダは無い）。アプリの語は r143 の 66ec030 の各言語の訳の字です。
+- **元を見ない逆翻訳（1 回目、68 行）**: D2 の R が、日本語の元・契約・GLOSSARY・PROPOSALS を開かずに訳し戻しました（da775aa）。10 の訳の 3 つの点の 30 行は [docs/i18n/back/store-1_4_3.md](back/store-1_4_3.md)、英語の 38 行（新機能の文 4・審査メモの 1.4.3 の段 6・SUPPORT.en の見出し 1 と新しい文と替わった文 27）は [docs/i18n/back/store-1_4_3-en.md](back/store-1_4_3-en.md) です。R が先に知っていた物（役への指示の文にあった月の形のアと、アプリの日本語の語の名前「指でも書く」「等倍」「メモ欄」、3 つ目の点の出だし）は、各ファイルの頭に書いてあります。月の最後の行がのびる 3 文（S.m6a〜S.m6c）、notes area を「メモ欄」と訳し戻した所、3 つ目の点の出だし（＊）は、元を見ない逆翻訳として弱い物です。
+- **判定**: 判定の 2 役 J と T の報告（指摘の一覧。所・中身・直し方と、重さ x・should・nit）を、ワークフローがこの節の直しの役に渡しました。**x の指摘は 2 役とも 0 です**（should は J 3・T 3、nit は J 6・T 5）。2 役の行ごとの ○・△ の数は、渡された報告に無かったので、この節では指摘のあった行とその重さを写しました（下の「全部の表」）。指摘の根拠は、J が日本語の元・契約・アプリのコード（`SpanPlan.flingTarget`、等倍のボタンの記号 `1.magnifyingglass`）、T がアプリの各言語の字・GLOSSARY の行・契約です（2 役の見方の分け方は、報告の中身から読んだ物）。
+- **直し**: X と W を兼ねる直しの役（この節を書いた Claude）が、should の全部（J1・T1、J2、J3・T3、T2）と、nit のうち小さく直せる物（J4・T6 (b)、J8、J9、T5、T8）を直し、残りの nit（J5・T4、J6、J7、T6 (a)、T7）は理由を書いて直していません。英語で替えた 7 文は、直しの役が英語の字だけから訳し戻しました（2026-11-28 12:40〜 JST、`back/store-1_4_3-en.md` の最後の節「2 回目」）。**この Claude は直す前に日本語の元と指摘を読んでいるので、2 回目は 1 回目の R より弱い、元を見ない逆翻訳です**（18.x と同じ形。この作業の場には別の Claude を立てる道具がありませんでした）。2 回目の判定も、同じ Claude が意味と、語と事実の 2 つの見方で行いました。別の Claude の 2 回目が要るとリードが決めたときは、「2 回目」の表の id と訳の列だけを渡せます。
+- **母語の人の確認ではありません。**
+
+### 結果
+
+| 対象 | 行 | 判定 J | 判定 T | 判定の後に替えた字 | 最後 |
+| --- | --- | --- | --- | --- | --- |
+| 新機能の文の 3 つの点（10 の訳） | 30 | x 0・should 0・nit 1（J7） | x 0・should 0・nit 1（T7） | 0 | × 0 |
+| 新機能の文（en-US。3 つの点と訳についての 1 行） | 4 | x 0・should 1（J1）・nit 1（J7） | x 0・should 1（T1）・nit 1（T5） | 1（2 つ目の点） | × 0（替えた 1 行は 2 回目で ○） |
+| 審査メモの 1.4.3 の段（1a・1b・1c・2・3・4） | 6 | x 0・should 1（J2）・nit 1（J4） | x 0・should 0・nit 2（T5・T6） | 2（1c・3） | × 0（替えた 2 文は 2 回目で ○） |
+| SUPPORT.en（新しい FAQ の見出し 1 と 19 文・拡大・縮小 2・メモ欄の紙 2・版 1・既知の制限 3） | 28 | x 0・should 1（J3）・nit 2（J5・J6） | x 0・should 2（T2・T3）・nit 2（T4・T5） | 2（S.m6c・S.l.1） | × 0（替えた 2 文は 2 回目で ○） |
+| SUPPORT.en の 1 回目の外の 2 文（拡大・縮小の 1 段落目の 4 文目 S.z.0、既知の制限の設定の文 S.l.4） | 2 | should 1（J3） | should 2（T2・T3） | 2 | × 0（2 回目で ○） |
+| 文書（GLOSSARY §7・README・PROPOSALS） | — | should 1（J1 の一部）・nit 2（J8・J9） | should 1（T1 の一部）・nit 2（T5・T8） | GLOSSARY §7 の 11 行目の en・頭の段落・「決めたこと」の 2 点、README の 2 段、PROPOSALS の §1〜§5 | — |
+| **計** | **70** | **x 0** | **x 0** | **英語 7 文（1 回目にあった行 5・外の 2）と日本語 1 文（SUPPORT.md の拡大・縮小の括弧）** | **× 0** |
+
+**× は 0 です。** 判定の後に替えた英語の 7 文は、2 回目の逆翻訳と判定で 7 文とも ○ です（下の「判定の後に替えた字」）。日本語で替えたのは SUPPORT.md の 1 文（元の文。訳し戻す物ではない）で、契約 §5.4 の事実と照らしました。新機能の文の 10 の訳は 1 字も替えていないので、1 回目の逆翻訳のままです。`docs/store/README.md` の新機能の文の表の 1.4.3 の行と、審査メモの「1.4.3 から」の段、`PROPOSALS_1_4_3.md` §5 の「まだ」は、この節を指す字に直しました。
+
+### 指摘と扱い
+
+| # | 重さ | 所 | 中身 | 確かめたこと | 扱い |
+| --- | --- | --- | --- | --- | --- |
+| J1・T1 | should | `en-US/whatsnew.txt` の 2 つ目の点、GLOSSARY §7 の 11 行目の en と「決めたこと」、README の 1.4.3 の行、PROPOSALS §1.2 の表 | 同じ等倍のボタンを en で 2 通りに呼んでいた。新機能の文と GLOSSARY の表は the button with a magnifying glass and “1”（虫めがね「と」1）、SUPPORT.en（1.4.1 から）は the button showing a magnifying glass with “1”、審査メモは a magnifying glass with "1"。GLOSSARY・README・PROPOSALS は「SUPPORT.en と同じ」と書いていて、字と合わなかった | 記号は `1.magnifyingglass`（`PageHeaderView.swift`）で、「1」はレンズの中にある。and だと、虫めがねと 1 が並ぶとも読める（R の気づき 2） | **直した**。en-US の 2 つ目の点と GLOSSARY §7 の 11 行目の en を SUPPORT.en と 1 字も同じ the button showing a magnifying glass with “1” にし、GLOSSARY の「決めたこと」・README・PROPOSALS の字もそれに合わせた。替えた 1 行は 2 回目の逆翻訳と判定で ○（下の 1）。en-GB・en-AU・en-CA は写しなので同じに替わる。zh・ko（虫めがねの中に 1）と欧州の 7 つ（虫めがねと 1）は替えない（下の T7） |
+| J2 | should | 審査メモの 3（To check） | swipe left のとおりにはじくと、1 ページが画面の幅に入るときは `SpanPlan.flingTarget` がとなりの月を画面の真ん中に止める。縦の iPad の月（V 1.00）と縦の iPhone では月の境目が画面の端に来て、審査の人がまたいで書く所を見つけにくい（R の気づき 4）。1.3 の同じ形の確かめ方は審査を通ったので × ではない | `flingTarget` は、速さが `flingVelocity`（0.3）以上で 1 ページが画面に入るときだけとなりのページを真ん中に置き、ゆっくりなら離した所で止める（ページの端が画面の端から幅の 6 % の内のときだけ端にそろう）。境目を画面の真ん中に置けば、そろえる対象にならない | **直した**: 「drag left slowly with one finger (…) until the boundary between two months is in the middle of the screen, and write across it in the notes area」（+66 バイト、3,789 バイト）。2 回目で ○（下の 3）。年の確かめ方の 1 文は足していない（足すなら年が遅れたときに替わる文になるので、リードが決める） |
+| J3・T3 | should | SUPPORT 日英の拡大・縮小の FAQ の 1 段落目（ja「つまんで縮めると、カレンダー全体が見えます」、en When you pinch to zoom out, you can see the whole calendar.） | すぐ前の新しい FAQ は、iPhone を横にした年について「1 年全部は縦に入らない」と書き、隣り合う FAQ で日英とも食い違う（契約 §5.4 の上限 3 年分のとおり、新しい FAQ の方が正しい）。iPhone 横の週（上限 3）でも 1.3 から少しずれていた見込み | 契約 §5.4: iPhone 17 で年の一覧が 0.112 → 0.179 に上がり、1,860 × 0.179 ≈ 333 pt ＞ 紙の高さ 208 pt。`SpanPlan.overviewCapPages` は iPhone 横の週・年が 3、日が 5、月が上限なし。契約 §13.5 がそのまま正しいと言っているのは、同じ段落の「同じ大きさで開きます」の文だけ | **直した**（J3 の字）: ja「つまんで縮めると、カレンダー全体が見えます（iPhone を横にしたときの年のページのように、横につながったページでは、上下にすべらせて見ることがあります）。」、en「…you can see the whole calendar (on pages joined sideways, such as a year page on an iPhone in landscape, you may need to slide up and down).」。「ことがあります・may」で、週が当たるかを決めずに書ける。en は 2 回目で ○（下の 5）。年が遅れたときは例を替える（下の「年が 1.4.4 に遅れたとき」） |
+| T2 | should | SUPPORT.en の既知の制限の行（W が替えた行）と、新しい FAQ の S.m6c | ja はどこも「横につながり」「境目」「設定 › ページ で横につなげるのをオフ」の 1 通りなのに、en は同じ設定を “Join Neighboring Pages Sideways”・the joining・the side-by-side joining の 3 通りで呼び、替えた行の中に 1.3 の side by side・borders と新しい sideways・boundary が並んでいた。同じ行の cell borders（マスの境界）とも区別しにくい | GLOSSARY §7 は「1.4.3 の文は札と設定の語を使う」と決めている。設定の行の en は `settings.page.span` の Join Neighboring Pages Sideways | **直した**: 既知の制限の行の joined side by side → joined sideways、across the borders between them → across the boundary between them、the side-by-side joining → “Join Neighboring Pages Sideways”。S.m6c の when the joining is turned off → when “Join Neighboring Pages Sideways” is turned off。3 文とも 2 回目で ○（下の 4・6・7）。**版の FAQ の 1.3 からの文（on the week page, it appears even when the side-by-side joining is turned off…）は替えていない**（判定の指摘どおりリードが決める。替えるなら同じ名前にし、その 1 文を R にかける） |
+| J4・T6 (b) | nit | 審査メモの 1 の最後の文「Settings > Pages turns it off.」 | it がどこまでかが分からない（R の気づき 4）。スイッチは週・日・月・年に 1 つ | `settings.page.span.footer` の en「When this is off, pages are shown one at a time, as before.」 | **直した**（T6 (b) の短い字）: 「Settings > Pages turns it off for all page types.」（+19 バイト）。契約 §13.4 の英語から替えた 5 つ目（README・PROPOSALS §2.1 の (e)）。2 回目で ○（下の 2） |
+| J5・T4 | nit | SUPPORT.en のメモ欄の紙の FAQ と 1 ページの FAQ の前からの文（The Notes area of the month page）と、新しい文の notes area | 同じ欄を大文字と小文字で書いている（R の気づき 1）。意味は通る | 小文字はアプリの `toast.growthCap` の字と GLOSSARY §7 の字。大文字の文は 1.4.2 で判定を受けた字 | **直さない**（範囲を広げないため。J5・T4 とも「記録だけでよい」）。そろえるなら後の版で the notes area of the month page にし、R にかける |
+| J6 | nit | SUPPORT 日英の新しい FAQ の「（開いたときもこの大きさです）」 | 等倍を押した種類やピンチで大きさを覚えた種類は、別の大きさで開く（契約 §0.1・§6.4） | 新しい FAQ の中の文なので、横につながっているときの初めの開き方と読める | **直さない**（J6 の「替えなくてよい」のとおり） |
+| J7 | nit | 新機能の文の 1 つ目の点（16 ロケール。en also、ja「も」） | 「も」が何と同じかが、1 つ目の点の中に無い（R の気づき 1） | 元の ja の「月と年のページも」をそのまま訳している | **直さない**（元に忠実。週と日が 1.3 からつながっていることは今の利用者には分かる） |
+| J8 | nit | GLOSSARY §7 の頭の段落（年が遅れたときの読み替え） | 使わない行を「2・4・10」としていたが、14 行目（年の札）・5 行目の注の「年の札」・「決めたこと」の年の 2 つの点も年だけの物 | §7 の表と「決めたこと」を読み直した | **直した**: 「年の行（2・4・10・14）と、5 行目の注の「年の札」、下の「決めたこと」の年の 2 つの点（年の境目の月の名前・ko の「年」）」。下の T8 の 1 句も同じ段落に足した |
+| J9 | nit | README の審査メモの「1.4.3 から」の段 | 「（1 月と年のページも…。2 1× のボタンが…」の「1 月と年」が「1 月（January）と年」と読める | 1.4.2 の段と同じ書き方だが、今回は月の名前と重なる | **直した**: 「(1) 月と年のページも…。(2) 1× のボタンが…。(3) …。(4) …」 |
+| T5 | nit | en の新機能の文の 1 つ目の点・審査メモの 1・SUPPORT.en の新しい FAQ の 1 文目 | en の「前後のページ」は 3 つとも the pages before and after (them)。アプリの脚注 `settings.page.span.footer` と GLOSSARY §7 の 1 行目は the previous and next …。ほかの 9 言語の店の文は脚注の語 | the pages before and after は 1.3 の審査メモ（1701575）と SUPPORT.en の既知の制限の行からの字。en の 3 つの文の中ではそろっている | **字は直さない**。GLOSSARY §7 の「決めたこと」に、en の店の文・SUPPORT.en・審査メモの「前後のページ」は the pages before and after (them) だという 1 点を足した（T5 の案のとおり） |
+| T6 (a) | nit | 審査メモの新しい 3 と、替えない To test の段 | 3 は two fingers when "Use Finger" is on, the default on iPhone と boundary、To test は (one finger on iPad, two on iPhone) と border between two weeks で、同じメモの中で 2 通り | 既定の状態ではどちらも当たり、新しい方が契約 §7.2 に正確 | **直さない**（To test の段は契約 §13.4 で 1 バイトも替えない決まり。記録だけ） |
+| T7 | nit | fr-FR・de-DE・it・pt-BR・pt-PT・es-MX・es-ES の 2 つ目の点（GLOSSARY §7 の 11 行目） | 「虫めがねと『1』のボタン」で、「1」が中にあることを言っていない（R の気づき 2）。zh・ko は「虫めがねの中に 1」 | 同じボタンと分かる（J1 も「替えなくてよい」） | **直さない**（記録だけ。en を with の形にしても、欧州の 7 つは GLOSSARY の今の字のままで通る） |
+| T8 | nit | GLOSSARY の頭の段落（ファイルの 3 行目） | 年が遅れたときに替える文の一覧（X の報告と PROPOSALS §4）に、頭の段落の「1.4.3 では §5 の等倍の定義を『日・週・月・年とも…』に直しました」が入っていなかった | §5 の中の文は §5 の頭の読み替えの注で足りる | **一覧に足した**: PROPOSALS §4 の GLOSSARY の行と、GLOSSARY §7 の頭の段落（J8）に「このファイルの頭の段落の『日・週・月・年とも』も『日・週・月とも』に直す」を書いた。頭の段落の字そのものは、年が遅れると決まったときにリードが直す |
+
+### 判定の後に替えた字（2 回目の逆翻訳と判定）
+
+英語の 7 文は、直しの役が替えた英語の字だけから訳し戻しました（`back/store-1_4_3-en.md` の「2 回目」。上の「直し」の断りのとおり弱い形）。判定は同じ Claude の 2 つの見方です。**意味**: 逆翻訳と英語の字を、日本語の元（`source-ja/whatsnew.txt`、審査メモの日本語の要約、`docs/SUPPORT.md` の同じ所）と照らす。**語と事実**: 英語の中のアプリの語を r143 の 66ec030 のアプリの en の字（`settings.page.header` Pages、`settings.page.span` Join Neighboring Pages Sideways、`toolbar.fingerToggle` Use Finger、`toast.growthCap` の notes area）と機械で照らし、中身を契約（§5.4・§6・§7.2）とコード（`SpanPlan.flingTarget`・`overviewCapPages`、`PageHeaderView.zoomResetSymbol`）と照らす。
+
+| # | id | 元の日本語 | 前の英語 | 新しい英語 | 逆翻訳（2 回目） | 意味 | 語と事実 | 注 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1.4.3.W2.en-US | ・月と年の等倍（虫めがねに「1」のボタン）も、日と週と同じく、1 ページの幅が画面の幅にちょうど合う大きさになりました。 | • On month and year pages too, the button with a magnifying glass and “1” now resets the zoom so that one page fits the width of the screen exactly, as on day and week pages. | • On month and year pages too, the button showing a magnifying glass with “1” now resets the zoom so that one page fits the width of the screen exactly, as on day and week pages. | ・月と年のページでも、「1」の付いた虫めがねが表示されたボタンが、今は、日と週のページと同じように、1 ページが画面の幅にちょうど合うようにズームを戻します。 | ○ | ○ | ボタンの言い方は SUPPORT.en の S.z.1 と 1 字も同じ（機械で照らした）。記号 `1.magnifyingglass` のとおり 1 つの印と読める。「等倍」の名詞を使わず「ズームを戻す」で言うのは GLOSSARY §5 の決まりのまま。L-9 の字数 915 → 919 |
+| 2 | RN143.1c | （要約）設定 › ページ で切り替え | Settings > Pages turns it off. | Settings > Pages turns it off for all page types. | 設定 > Pages（ページ）で、すべての種類のページについて、それをオフにできます。 | ○ | ○ | スイッチは 1 つで、オフにすると週・日・月・年のどれも 1 ページずつ（`settings.page.span.footer`）。Pages は `settings.page.header` の en。+19 バイト |
+| 3 | RN143.3 | （日本語の要約に無い。契約 §13.4 の 3 の英語の確かめ方） | 3. To check: open a month page, swipe left with one finger (two fingers when "Use Finger" is on, the default on iPhone) and write across the boundary in the notes area. | 3. To check: open a month page, drag left slowly with one finger (two fingers when "Use Finger" is on, the default on iPhone) until the boundary between two months is in the middle of the screen, and write across it in the notes area. | 3. 確かめ方: 月のページを開き、1 本の指で（"Use Finger"（指を使う）がオンのときは 2 本の指で。iPhone ではそれが最初の設定）、2 つの月の境目が画面の真ん中に来るまでゆっくり左へドラッグして、メモ欄（notes area）でその境目をまたいで書いてください。 | ○ | ○ | ゆっくり動かすと `flingTarget` は離した所で止め、境目が画面の真ん中ならページの端は画面の端から遠いのでそろえない（`snapFraction` 0.06）。指の数は契約 §7.2（iPhone は「指でも書く」オンが既定）。"Use Finger" は `toolbar.fingerToggle` の en。+66 バイト |
+| 4 | S.m6c | 1 ページずつの表示（設定でオフにしたときや、1.4.2 までの端末）では、書いたものに合わせて、その行がのびて見えます。 | When pages are shown one at a time (when the joining is turned off, or on a device with version 1.4.2 or earlier), that row grows to fit what you wrote there. | When pages are shown one at a time (when “Join Neighboring Pages Sideways” is turned off, or on a device with version 1.4.2 or earlier), that row grows to fit what you wrote there. | ページが 1 枚ずつ出るとき（“Join Neighboring Pages Sideways”（隣のページを横につなぐ）がオフのとき、またはバージョン 1.4.2 以前の端末で）は、その行は、そこに書いたものに合わせて伸びます。 | ○ | ○ | ja の「設定でオフ」を、設定の行の名前で言った（S.j.3 と同じ字）。「のびて見えます」と grows の差は 1 回目のままで、判定の指摘は無い |
+| 5 | S.z.0 | つまんで縮めると、カレンダー全体が見えます（iPhone を横にしたときの年のページのように、横につながったページでは、上下にすべらせて見ることがあります）。 | When you pinch to zoom out, you can see the whole calendar. | When you pinch to zoom out, you can see the whole calendar (on pages joined sideways, such as a year page on an iPhone in landscape, you may need to slide up and down). | つまんで縮小すると、カレンダー全体が見えます（横につながったページ、たとえば横向きの iPhone の年のページでは、上下に滑らせなければならないことがあります）。 | ○ | ○ | 日本語の元もこの段で足した（下の 8）。契約 §5.4 の上限 3 年分で 1 年は縦に入らない。週（上限 3）が当たるかは確かめていないが、「ことがあります・may」と例 1 つの書き方なので、どちらでも誤りにならない。年が遅れたときは例を替える |
+| 6 | S.l.1 | 1.3 から、週と日のページで、前後のページが横につながり、境目をまたいで書けます。 | From version 1.3, week and day pages are joined side by side with the pages before and after them, and you can write across the borders between them. | From version 1.3, week and day pages are joined sideways with the pages before and after them, and you can write across the boundary between them. | バージョン 1.3 から、週と日のページは前と後ろのページと横につながり、その間の境目をまたいで書けます。 | ○ | ○ | 新しい FAQ・新機能の文・審査メモ・GLOSSARY §7 と同じ sideways・boundary。同じ行の cell borders（マスの境界）と語が分かれた |
+| 7 | S.l.4 | 設定 › ページ で横につなげるのをオフにすると、今までどおり 1 ページずつになります。 | If you turn off the side-by-side joining in the App's Settings > Pages, pages are shown one at a time, as before. | If you turn off “Join Neighboring Pages Sideways” in the App's Settings > Pages, pages are shown one at a time, as before. | アプリの 設定 > Pages（ページ）で “Join Neighboring Pages Sideways”（隣のページを横につなぐ）をオフにすると、今までどおり、ページは 1 枚ずつ出ます。 | ○ | ○ | `settings.page.span` の en と同じ字（機械で照らした）。すぐ後の替えない文「On a device where it is turned off, …」の it は、このスイッチと読める |
+| 8 | SUPPORT.md の拡大・縮小の FAQ の 1 段落目の 4 文目（日本語の元そのものを替えた） | 前の字「つまんで縮めると、カレンダー全体が見えます。」→ 新しい字「つまんで縮めると、カレンダー全体が見えます（iPhone を横にしたときの年のページのように、横につながったページでは、上下にすべらせて見ることがあります）。」 | — | —（英語は上の 5） | （元の文なので訳し戻さない） | — | ○ | 契約 §5.4 と、すぐ前の新しい FAQ の「1 年全部は縦に入らないので、上下にすべらせて見てください」と食い違わない。ほかの文は替えていない |
+
+- **結果**: 英語の 7 文で、意味 ○ 7、語と事実 ○ 7、× 0・△ 0。日本語の 1 文は事実と照らして ○。
+- **GLOSSARY・README・PROPOSALS**: 店の文の字のほかに、GLOSSARY §7 の 11 行目の en（1 と同じ字）・頭の段落（J8・T8）・「決めたこと」の等倍の点（J1・T1）と en の「前後のページ」の点（T5）・「確かめていないこと」の最後の点、README の新機能の文の表の 1.4.3 の行と審査メモの「1.4.3 から」の段（字数・バイト・(1)〜(4) の番号・契約から替えた所 5 つ）、PROPOSALS の §1.2 の等倍の行・§1.3 の en-US の字数・§2 の 1 と 3 と §2.1 の (d)・(e)・§4 の年が遅れたときの字（3,797 バイト）と GLOSSARY・SUPPORT の行・§5 を直した。
+
+### 元を見ない逆翻訳がまだの物
+
+- 無し（この節の 70 行と、判定の後に替えた 7 文）。ただし上の 7 文の 2 回目は、直した Claude が訳し戻した弱い形です。別の Claude の 2 回目が要るとリードが決めたときは、その 7 文。
+- リードが替えると決めたときに要る物: 版の FAQ の 1.3 からの文の the side-by-side joining（T2 の残り）、審査メモの年の確かめ方の 1 文（J2 の残り）、メモ欄の大文字（J5・T4）。どれも替えたら、その文を R にかける。
+
+### 全部の表（70 行）
+
+逆翻訳の字と R の注は、10 の訳が [docs/i18n/back/store-1_4_3.md](back/store-1_4_3.md)、英語が [docs/i18n/back/store-1_4_3-en.md](back/store-1_4_3-en.md) にあります（判定の後に替えた 7 文は、そのファイルの「2 回目」）。「判定 J」「判定 T」の列は、2 役の報告にあったその行の指摘と重さです。「—」は、その行に指摘が無かったことです（2 役の行ごとの ○・△ は報告に無い）。「最後」の ○ は、x と should の指摘が無いか直した行で、nit を直していない行はそう書きました。＊ は R が出だしを先に知っていた行です。
+
+| id | 判定 J | 判定 T | 判定の後 | 最後 |
+| --- | --- | --- | --- | --- |
+| 1.4.3.W1.zh-Hans | nit J7 | — | 替えない | ○（nit は記録） |
+| 1.4.3.W1.zh-Hant | nit J7 | — | 替えない | ○（nit は記録） |
+| 1.4.3.W1.ko | nit J7 | — | 替えない | ○（nit は記録） |
+| 1.4.3.W1.fr-FR | nit J7 | — | 替えない | ○（nit は記録） |
+| 1.4.3.W1.de-DE | nit J7 | — | 替えない | ○（nit は記録） |
+| 1.4.3.W1.it | nit J7 | — | 替えない | ○（nit は記録） |
+| 1.4.3.W1.pt-BR | nit J7 | — | 替えない | ○（nit は記録） |
+| 1.4.3.W1.pt-PT | nit J7 | — | 替えない | ○（nit は記録） |
+| 1.4.3.W1.es-MX | nit J7 | — | 替えない | ○（nit は記録） |
+| 1.4.3.W1.es-ES | nit J7 | — | 替えない | ○（nit は記録） |
+| 1.4.3.W2.zh-Hans | —（J1 の中で「アイコンのとおり」） | — | 替えない | ○ |
+| 1.4.3.W2.zh-Hant | —（J1 の中で「アイコンのとおり」） | — | 替えない | ○ |
+| 1.4.3.W2.ko | —（J1 の中で「アイコンのとおり」） | — | 替えない | ○ |
+| 1.4.3.W2.fr-FR | —（J1 の中で「替えなくてよい」） | nit T7 | 替えない | ○（nit は記録） |
+| 1.4.3.W2.de-DE | —（J1 の中で「替えなくてよい」） | nit T7 | 替えない | ○（nit は記録） |
+| 1.4.3.W2.it | —（J1 の中で「替えなくてよい」） | nit T7 | 替えない | ○（nit は記録） |
+| 1.4.3.W2.pt-BR | —（J1 の中で「替えなくてよい」） | nit T7 | 替えない | ○（nit は記録） |
+| 1.4.3.W2.pt-PT | —（J1 の中で「替えなくてよい」） | nit T7 | 替えない | ○（nit は記録） |
+| 1.4.3.W2.es-MX | —（J1 の中で「替えなくてよい」） | nit T7 | 替えない | ○（nit は記録） |
+| 1.4.3.W2.es-ES | —（J1 の中で「替えなくてよい」） | nit T7 | 替えない | ○（nit は記録） |
+| 1.4.3.W3.zh-Hans ＊ | — | — | 替えない | ○（1.3 の判定（4）も有効） |
+| 1.4.3.W3.zh-Hant ＊ | — | — | 替えない | ○（1.3 の判定（4）も有効） |
+| 1.4.3.W3.ko ＊ | — | — | 替えない | ○（1.3 の判定（4）も有効） |
+| 1.4.3.W3.fr-FR ＊ | — | — | 替えない | ○（1.3 の判定（4）も有効） |
+| 1.4.3.W3.de-DE ＊ | — | — | 替えない | ○（1.3 の判定（4）も有効） |
+| 1.4.3.W3.it ＊ | — | — | 替えない | ○（1.3 の判定（4）も有効） |
+| 1.4.3.W3.pt-BR ＊ | — | — | 替えない | ○（1.3 の判定（4）も有効） |
+| 1.4.3.W3.pt-PT ＊ | — | — | 替えない | ○（1.3 の判定（4）も有効） |
+| 1.4.3.W3.es-MX ＊ | — | — | 替えない | ○（1.3 の判定（4）も有効） |
+| 1.4.3.W3.es-ES ＊ | — | — | 替えない | ○（1.3 の判定（4）も有効） |
+| 1.4.3.W1.en-US | nit J7 | nit T5 | 替えない | ○（nit は記録） |
+| 1.4.3.W2.en-US | should J1 | should T1 | **替えた** | ○（2 回目。上の 1） |
+| 1.4.3.W3.en-US ＊ | — | — | 替えない | ○（1.3 の判定（4）も有効） |
+| 1.4.3.AI.en-US | — | — | 替えない | ○（18 の判定も有効） |
+| RN143.1a | — | nit T5 | 替えない | ○（nit は記録） |
+| RN143.1b | — | — | 替えない | ○ |
+| RN143.1c | nit J4 | nit T6 (b) | **替えた** | ○（2 回目。上の 2） |
+| RN143.2 | — | — | 替えない | ○ |
+| RN143.3 | should J2 | nit T6 (a) | **替えた** | ○（2 回目。上の 3。T6 (a) は記録） |
+| RN143.4 | — | — | 替えない | ○（14・16.y・18 の判定も有効） |
+| S.h（新しい FAQ の見出し） | — | — | 替えない | ○ |
+| S.j.1 | — | nit T5 | 替えない | ○（nit は記録） |
+| S.j.2 | — | — | 替えない | ○ |
+| S.m0 | — | — | 替えない | ○ |
+| S.m1 | — | — | 替えない | ○ |
+| S.m2 | nit J5 | nit T4 | 替えない | ○（nit は記録） |
+| S.m3 | — | — | 替えない | ○ |
+| S.m4 | — | — | 替えない | ○ |
+| S.m5a | — | — | 替えない | ○ |
+| S.m5b | — | — | 替えない | ○ |
+| S.m6a | — | — | 替えない | ○（R の気づき 5 には 2 役とも指摘なし） |
+| S.m6b | — | — | 替えない | ○ |
+| S.m6c | — | should T2 | **替えた** | ○（2 回目。上の 4） |
+| S.y0 | — | — | 替えない | ○ |
+| S.y1a | — | — | 替えない | ○ |
+| S.y1b | — | — | 替えない | ○ |
+| S.y2 | — | — | 替えない | ○ |
+| S.y3a | nit J6 | — | 替えない | ○（nit は記録） |
+| S.y3b | should J3（となりの FAQ と食い違う相手） | should T3（同じ） | 替えない（相手の S.z.0 を替えた） | ○ |
+| S.j.3 | — | — | 替えない | ○ |
+| S.z.1 | — | — | 替えない | ○（J1・T1 がそろえる先にした字） |
+| S.z.2 | — | — | 替えない | ○ |
+| S.p.1 | nit J5（同じ段落の The Notes area） | nit T4（同じ） | 替えない | ○（nit は記録） |
+| S.p.2 | — | — | 替えない | ○ |
+| S.v.1 | — | — | 替えない | ○ |
+| S.l.1 | nit J5 | should T2 | **替えた** | ○（2 回目。上の 6） |
+| S.l.2 | nit J5 | nit T4 | 替えない | ○（nit は記録） |
+| S.l.3 | — | — | 替えない | ○ |
+| S.z.0（1 回目の外。拡大・縮小の 1 段落目の 4 文目） | should J3 | should T3 | **替えた** | ○（2 回目。上の 5） |
+| S.l.4（1 回目の外。既知の制限の設定の文） | — | should T2 | **替えた** | ○（2 回目。上の 7） |
+
+### 機械で照らしたこと
+
+この節の Claude が、python で照らしました（スクラッチの使い捨てのスクリプト）。
+
+- 等倍のボタンの en: the button showing a magnifying glass with “1” が、`en-US/whatsnew.txt`（1 か所）・`SUPPORT.en.md`（1 か所）・GLOSSARY §7（表の 11 行目と「決めたこと」の 2 か所）で 1 字も同じ。審査メモは 1.4.1 からの形 the 1× button (a magnifying glass with "1")（ASCII の引用符）のまま。
+- SUPPORT.en の設定の名前: “Join Neighboring Pages Sideways” が 3 か所（新しい FAQ の S.m6c・S.j.3、既知の制限の行）で、アプリの `settings.page.span` の en と同じ字。the joining は 0 件、side by side と borders between は 0 件。the side-by-side joining は版の FAQ の 1.3 からの文の 1 件だけ（T2 の残り）。
+- 審査メモ: r143 の 66ec030 のファイルと行ごとに照らし、違うのは「What is new in 1.4.3」の段（3〜7 行目）と日本語の要約の行（29 行目）だけ。To test・購読・記録・サーバー無し・URL の段は 1 バイトも替わっていない。
+- 新機能の文の 10 の訳は、判定の前（da775aa）の字と 1 バイトも同じ（`git diff` で差なし）。
+- 替えたファイルに、手元のパスや利用者の名前の字は無い。
+
+### 字数とバイト
+
+| 物 | 字数（最後の改行を除く。上限 4,000） | ファイルのバイト（`wc -c`） |
+| --- | ---: | ---: |
+| `ja/whatsnew.txt` | 285 | 802 |
+| `source-ja/whatsnew.txt` | 330 | 925 |
+| `en-US/whatsnew.txt`（en-GB・en-AU・en-CA も） | 919（判定の前は 915） | 934 |
+| `zh-Hans/whatsnew.txt` | 295 | 820 |
+| `zh-Hant/whatsnew.txt` | 295 | 820 |
+| `ko/whatsnew.txt` | 441 | 1042 |
+| `fr-FR/whatsnew.txt`（fr-CA も） | 1134 | 1219 |
+| `de-DE/whatsnew.txt` | 1061 | 1093 |
+| `it/whatsnew.txt` | 1083 | 1120 |
+| `pt-BR/whatsnew.txt` | 983 | 1031 |
+| `pt-PT/whatsnew.txt` | 972 | 1018 |
+| `es-MX/whatsnew.txt` | 1003 | 1045 |
+| `es-ES/whatsnew.txt` | 1007 | 1049 |
+| `review-note.txt`（上限 4,000 バイト） | 3493 字 | 3789（判定の前は 3704。最後の改行を除くと 3788。211 バイト残る） |
+
+### lint
+
+この節の字を入れた後の枝 `r143-w-d2s` の木で、`tools/l10n/lint.py`（L-1〜L-14。L-9 は店の文の字数・禁止語・キーワード・URL と審査メモのバイト）・`build.py --check`・`baseline.py --check` は 3 つとも終了 0 です（L-9 は「ok: 12 locales, the URLs on the English side」。この節の文はアプリの文字列ではないので、`Localizable.xcstrings` と L-12 の数は変わらない）。凍結の表（`tools/compat10/DATA_1_1.sha256`、20 行）は `shasum -a 256 -c` で全部 OK です。SUPPORT の Web の確かめは、このリポジトリには無い（Web の枝 `r143-legal` はリードの段、契約 §13.5）。
+
+### 年が 1.4.4 に遅れたときに替わる文（この節の分）
+
+12/5 に年を 1.4.4 へ送ると決めたら、リードが次の文を月だけの文に替え、替えた文を元を見ない逆翻訳と判定にかけ直します（[PROPOSALS_1_4_3.md](../store/PROPOSALS_1_4_3.md) §4 に目安）。
+
+- 新機能の文: 16 ロケールの 1 つ目と 2 つ目の点（ja・source-ja と 11 のフォルダ。en-US の 2 つ目の点は、この節で替えた字から「month and year」を「month」に）。3 つ目の点と訳についての 1 行はそのまま。
+- 審査メモ: 1.4.3 の段の 1（1a・1b。1c の「for all page types」はそのまま使える）と 2、日本語の要約の 1 つ目と 2 つ目の文。3（月だけの確かめ方）と 4 はそのまま。月だけの目安の字で 3,797 バイト。
+- SUPPORT 日英: 新しい FAQ の見出しと 1 段落目、年のページの段の全部、**この節で足した拡大・縮小の FAQ の 1 段落目の括弧**（例が iPhone を横にした年のページなので、週で当たるかを確かめて例を替えるか、括弧を外す）、拡大・縮小の FAQ の 2 段落目（月と年は 1.4.3 から・縦の iPhone の月と年）、版の FAQ の新しい段落（年のページどうし）、既知の制限の行の 1.4.3 の文と「（月と年のページでは 1.4.2 までの端末では）」。
+- GLOSSARY: ファイルの頭の段落の「日・週・月・年とも」（T8）、§5 の等倍の定義、§7 の年の行（2・4・10・14）・5 行目の注の「年の札」・「決めたこと」の年の 2 つの点（J8。§7 の頭の段落に書いた）。
+- README の新機能の文の表の 1.4.3 の行と審査メモの「1.4.3 から」の段、`locales.json` の ja の `whatsnewSource`、PROPOSALS の §1〜§2。
+- この節で替えた字のうち、年に関わらないもの（審査メモの 1c と 3、SUPPORT.en の S.m6c・S.l.1・S.l.4、GLOSSARY の T5 の点）は、年が遅れても替わりません。
+
+### 20 の追記: 中国の 2027 年の祝日（新機能の文の 1 点・SUPPORT 日英、2026-11-29）
+
+中国の 2027 年の休みと振替出勤日（调休上班日）を、国務院弁公庁の通知（国办发明电〔2026〕10号、2026-11-05「国务院办公厅关于2027年部分节假日安排的通知」）どおりにしたことを言う文です。前のアプリは、中国の 2027 年を推定（13 日、推定の印つき、振替出勤日なし）で出していました。祝日のデータのふだんの出どころの python-holidays にはまだ中国の 2027 年が無いので、通知から `tools/holidays/supplements/CN-2027.json` に入れました（ファイルはほかの国と同じく python-holidays 0.107 で作ったまま。r143 8df825b）。本人の許し（2026-11-29「中国の祝日は通知から入れてよい」）と経緯は記録 [R1_4_3.md](../R1_4_3.md) の「中国の 2027 年の祝日」にあります（この段では記録と契約を替えていません）。替わった文は 2 つの所にあります。(1) 新機能の文の新しい 3 つ目の点（`docs/store/source-ja/whatsnew.txt` の 3 行目「・中国の 2027 年の祝日と振替出勤日を、中国政府の発表（2026 年 11 月 5 日）どおりにしました（これまでは発表前の推定でした）。」。ja も同じ字。「iPad と iPhone の両方を…」の点は 4 つ目になった）。(2) `docs/SUPPORT.md`・`docs/SUPPORT.en.md` の「日本以外の祝日について」（About holidays outside Japan）の python-holidays の点の終わりの 1 文（S.h.1）。SUPPORT.md の注の例を「2028 年は発表前の推定」にしたことと、`docs/support-replies/holiday-error.md` の判断表の行は、日本語だけの文なので訳し戻していません。
+
+- **訳**: 役 X が 11 のフォルダ（en-US・zh-Hans・zh-Hant・ko・fr-FR・de-DE・it・pt-BR・pt-PT・es-MX・es-ES）の `whatsnew.txt` の 3 行目を、役 W が SUPPORT 日英の 1 文を書きました（枝 `r143-w-d2c` の 4257282）。en-GB・en-AU・en-CA は en-US、fr-CA は fr-FR の写しで、フォルダは無い（`locales.json` の `copyOf`）。字の選びは [PROPOSALS_1_4_3.md](../store/PROPOSALS_1_4_3.md) §6。
+- **元を見ない逆翻訳（1 回目、12 行）**: R が、日本語の元を開かずに訳し戻しました（1f7b824）。新機能の文の 11 行は各ロケールのファイル `back/store-<ロケール>.md` の最後の節（id `1.4.3.WCN.<ロケール>`）、SUPPORT.en の 1 文と R の読んだもの・先に目に入ったもの・気づきは [back/store-1_4_3-en.md](back/store-1_4_3-en.md) の「1.4.3 の追加」です。R は役への指示の文と `git log` の件名から、zh の「国務院」「通知」の語を先に知っていたので、zh-Hans・zh-Hant の行は元を見ない逆翻訳として少し弱い物です（R がそう書いている）。
+- **判定**: 判定 J の報告（行ごとの ○・△ と、指摘 J-CN1〜J-CN9。所・中身・直し方と、重さ x・should・nit）を、ワークフローがこの段の直しの役に渡しました。**x の指摘は 0 です**（should 3・nit 6）。△ は 2 行（zh-Hant の J-CN1、S.h.1 の J-CN2）で、ほかの行は ○（nit つきを含む）です。
+- **直し**: 直しの役（この段を書いた Claude）が、should の全部（J-CN1・J-CN2・J-CN3）と、nit のうち小さく直せる物（J-CN5 の en・es、J-CN6、J-CN7、J-CN8、J-CN9）を直し、残りの nit（J-CN4、J-CN5 の pt-BR）は理由を書いて直していません。替えた訳の 5 行と SUPPORT.en の 1 文は、直しの役が替えた後の字だけから訳し戻しました（2026-11-29 19:33〜 JST、各ファイルの「2 回目」）。**この Claude は直す前に日本語の元と 1 回目の逆翻訳と指摘を読んでいるので、2 回目は 1 回目の R より弱い、元を見ない逆翻訳です**（18.x・20 と同じ形。この作業の場には別の Claude を立てる道具がありませんでした）。2 回目の判定も、同じ Claude が意味と、語と事実の 2 つの見方で行いました。
+- **母語の人の確認ではありません。**
+
+#### 結果
+
+| 対象 | 行 | 判定 J | 判定の後に替えた字 | 最後 |
+| --- | --- | --- | --- | --- |
+| 新機能の文の新しい点（10 の訳） | 10 | x 0・should 1（J-CN1。zh-Hant）・nit（J-CN4 zh-Hans・zh-Hant、J-CN5 pt-BR・es-MX・es-ES、J-CN6 es-MX・es-ES、J-CN7 de-DE） | 4（zh-Hant・de-DE・es-MX・es-ES） | × 0（替えた 4 行は 2 回目で ○） |
+| 新機能の文の新しい点（en-US） | 1 | x 0・nit 1（J-CN5） | 1 | × 0（2 回目で ○） |
+| SUPPORT.en の 1 文（S.h.1。SUPPORT.md の 1 文との日英） | 1 | x 0・should 1（J-CN2。日英の意味は一致） | 1（と SUPPORT.md の日本語の 1 文） | × 0（2 回目で ○） |
+| 写し（en-GB・en-AU・en-CA＝en-US、fr-CA＝fr-FR） | — | ○（`copyOf` でフォルダは無く、決まりどおり） | en-US を替えたので、写しも同じ字に替わる | ○ |
+| ja・source-ja の新しい点 | — | ○（同じ字） | 0 | ○ |
+| 文書（README・locales.json・逆翻訳の置き場・GLOSSARY・逆翻訳の字数） | — | should 1（J-CN3）・nit 2（J-CN8・J-CN9） | README の 1.4.3 の行、`locales.json` の ja の `whatsnewSource`、`back/store-1_4_3.md`・`back/store-1_4_3-en.md` の頭の追記、GLOSSARY §2 の 1 行、`back/store-1_4_3-en.md` の fr-FR の字数、PROPOSALS §6 | — |
+| **計** | **12** | **x 0** | **訳 5 行（en-US・de-DE・es-MX・es-ES・zh-Hant）と SUPPORT.en の 1 文、日本語 1 文（SUPPORT.md）** | **× 0** |
+
+**× は 0 です。** 判定の後に替えた訳の 5 行と SUPPORT.en の 1 文は、2 回目の逆翻訳と判定で 6 行とも ○ です（下の「判定の後に替えた字」）。日本語で替えたのは SUPPORT.md の 1 文（元の文。訳し戻す物ではない）で、同じページの版の印と照らしました。fr-FR・it・ko・pt-BR・pt-PT・zh-Hans の新しい点は 1 字も替えていないので、1 回目の逆翻訳のままです。
+
+#### 指摘と扱い
+
+| # | 重さ | 所 | 中身 | 確かめたこと | 扱い |
+| --- | --- | --- | --- | --- | --- |
+| J-CN1 | should | `zh-Hant/whatsnew.txt` の 3 行目 | 国名「中國」が、アプリの祝日の国の行に出る名前と違う。zh-Hant の店頭は台湾・香港・マカオで、香港やマカオの人には自分の地域も含むように読めるが、通知は大陸だけの取り決め | アプリは国名をシステムに聞く（`HolidayChoice.countryName` → `Locale(identifier:).localizedString(forRegionCode:)`）。この Mac の swift で CN を引くと zh-Hant「中國大陸」、zh-Hans「中国大陆」、ja「中国本土」、en「China mainland」（ja の字は `HolidayChoiceTests.swift` の 82 行と `docs/DESIGN.md` の 1021 行と同じ） | **直した**（判定の字のまま）: 「• 中國大陸 2027 年的假日和補班日已依國務院辦公廳 2026 年 11 月 5 日發布的通知更新（先前為公告前的推估）。」。2 回目で ○（下の 1）。zh-Hans の「中国」とほかの言語の China は替えていない（判定のとおり。SUPPORT.en の such as China と同じ使い方）。**zh-Hans をアプリの「中国大陆」にそろえるかはリードが決める** |
+| J-CN2 | should | `docs/SUPPORT.md` の 244 行と `docs/SUPPORT.en.md` の 249 行（S.h.1） | 版によって変わる事実なのに、同じページで版に依る文に付けている「（1.4.3 から）」「(from version 1.4.3)」が無い。1.4.2 以前の端末では 2027 年はまだ推定のままで、行に「2027 年は発表前の推定」と出る | SUPPORT.md の 151 行、SUPPORT.en の 156・222 行などが同じ印の形。中国の 2027 年のデータは r143 の 8df825b で入った | **直した**: ja「…中国政府の発表（2026 年 11 月 5 日）から加えています（1.4.3 から）。」、en「… because python-holidays does not have them yet (from version 1.4.3).」。en は 2 回目で ○（下の 6） |
+| J-CN3 | should | `docs/store/README.md` の新機能の文の表の 1.4.3 の行（判定は 62 行と書いているが、今のファイルでは 64 行）、`locales.json` の ja の `whatsnewSource`、`back/store-1_4_3.md` の 1 行目の見出し | 1.4.3 の文を「3 つの点」「ja 285・source-ja 330」と書いたまま。今は 4 つの点で ja 357・source-ja 402。WCN の逆翻訳の置き場が store-1_4_3.md や 20 からたどれない | `locales.json` の `whatsnewSource` には、前から字数は書いていない（点の数だけ） | **直した**: README の 1.4.3 の行（4 つの点と 3 つ目の中身・PROPOSALS §6 への道・「4 つ目の点は K-8 の文」・字数 ja 357・source-ja 402 と 11 のフォルダの今の字数・3 つ目の訳と判定の置き場・年が遅れたときにそのままの点）、`locales.json` の ja の `whatsnewSource`（4 つの点、3 つ目は中国の 2027 年の点で PROPOSALS §6、4 つ目は 1.3 の最後の点と同じ字。字数は前からの書き方どおり書いていない）、`back/store-1_4_3.md` の見出しを「2026-11-28 の 3 つの点」にし、その下に今の点の番号と WCN の置き場への追記、`back/store-1_4_3-en.md` の頭にも同じ追記 |
+| J-CN4 | nit | `zh-Hans`・`zh-Hant` の 3 行目 | 同じ文書を本文で「通知」、括弧で「公告」と呼ぶ（R の気づき 2） | 括弧の「公告前的推算／推估」はアプリの設定の注 `settings.holidays.note.beforeNotice`（zh-Hans「%@ 年为公告前的推算」、zh-Hant「%@ 年為公告前的推估」）と同じ字 | **直さない**（判定の「替えなくても構わない（アプリの注と同じ字を優先する）」のとおり。1.4.2 までの端末で見た注と同じ字だと分かる方を取った） |
+| J-CN5 | nit | `en-US`・`pt-BR`・`es-MX`・`es-ES` の 3 行目 | 1 つの文の中で同じ語が 2 回（now … until now、agora … até agora、ahora … hasta ahora） | 意味は通る（R の注） | **en と es は直した**: en の括弧の頭を「previously,」、es-MX・es-ES を「antes,」にした（下の 2・4・5。en-GB・en-AU・en-CA も同じ字になる）。**pt-BR は直さない**: 判定の案の「antes,」では、同じ括弧の「feita antes do anúncio」と「antes」が 2 回になり、重なりが別の語に移るだけのため（pt-PT の「até agora」も同じ字のまま） |
+| J-CN6 | nit | `es-MX`・`es-ES` の 3 行目 | 「del gobierno chino」。RAE・FundéuRAE は、国の政府（行政府）を指すときは大文字の Gobierno を勧める | — | **直した**: 両方を「del Gobierno chino」にし、es-MX と es-ES は 1 字も同じ（下の 4・5） |
+| J-CN7 | nit | `de-DE` の 3 行目 | 「(bisher war 2027 vor der Bekanntgabe geschätzt)」は年そのものが主語で少しぎこちない | アプリの注の de は「%@ geschätzt vor der Bekanntgabe」 | **直した**（判定の案の字）: 「(bisher waren die Tage für 2027 vor der Bekanntgabe geschätzt)」。アプリの注の語（vor der Bekanntgabe geschätzt）は残る（下の 3） |
+| J-CN8 | nit | `docs/i18n/GLOSSARY.md` の 54〜56 行付近 | 振替出勤日の訳語が 10 の言語で初めて店の文に出たが、GLOSSARY に行が無い | 判定の案の語は、11 のフォルダの 3 行目と SUPPORT.en の S.h.1 の字と全部同じ（機械で照らした） | **直した**: §2 の「振替の休み」の行の下に「振替出勤日」の行を足した（ja の欄に、店の文と SUPPORT の語でアプリは字を出さないこと、pt-PT・es-ES も同じ字であることを書いた） |
+| J-CN9 | nit | `back/store-1_4_3-en.md` の「1.4.3 の追加」の「機械で照らしたこと」 | fr-FR を「1,367 字」と書いているが、L-9 の数え方では 1,366 字 | L-9 の `store_text`（末尾の改行 1 つを除く）で数えて 1,366 | **直した**: 「1,366 字（L-9 の数え方。末尾の改行 1 つを除く。初めは 1,367 字と書いていたのを、判定の J-CN9 で直しの役が直した）」 |
+
+#### 判定の後に替えた字（2 回目の逆翻訳と判定）
+
+替えた後の字だけから、直しの役が訳し戻しました（各ファイルの「2 回目」。上の「直し」の断りのとおり弱い形）。判定は同じ Claude の 2 つの見方です。**意味**: 逆翻訳と訳の字を、日本語の元（`docs/store/source-ja/whatsnew.txt` の 3 行目、`docs/SUPPORT.md` の同じ文）と照らす。**語と事実**: 国の名前をアプリの国の行の名前（この Mac の `Locale.localizedString(forRegionCode: "CN")`）と、注の語をアプリの `settings.holidays.note.beforeNotice` の各言語の字と、版の印を同じページのほかの印と、振替出勤日の語を GLOSSARY の新しい行と機械で照らす。
+
+| # | id | 元の日本語 | 前の訳 | 新しい訳 | 逆翻訳（2 回目） | 意味 | 語と事実 | 注 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1.4.3.WCN.zh-Hant | ・中国の 2027 年の祝日と振替出勤日を、中国政府の発表（2026 年 11 月 5 日）どおりにしました（これまでは発表前の推定でした）。 | • 中國 2027 年的假日和補班日已依國務院辦公廳 2026 年 11 月 5 日發布的通知更新（先前為公告前的推估）。 | • 中國大陸 2027 年的假日和補班日已依國務院辦公廳 2026 年 11 月 5 日發布的通知更新（先前為公告前的推估）。 | ・中国大陸の 2027 年の休日と補いの出勤日（補班日）は、国務院弁公庁が 2026 年 11 月 5 日に出した通知に従って更新されました（それより前は公告の前の推計でした）。 | ○ | ○ | J-CN1。頭の「中國」を、アプリの祝日の国の行に出る名前（`Locale.localizedString(forRegionCode: "CN")` の zh-Hant「中國大陸」）と同じ字にした。国務院弁公庁の通知は大陸だけの取り決めで、香港・マカオの店頭で自分の地域を含むとは読めなくなった。日本語の元の「中国」は、日本の読み手には大陸の国の名前で、意味は変わらない。括弧の「公告」は替えていない（J-CN4。アプリの注 `settings.holidays.note.beforeNotice` の「%@ 年為公告前的推估」と同じ字）。L-9 357 → 359 |
+| 2 | 1.4.3.WCN.en-US | ・中国の 2027 年の祝日と振替出勤日を、中国政府の発表（2026 年 11 月 5 日）どおりにしました（これまでは発表前の推定でした）。 | • China's holidays and substitute working days for 2027 now follow the Chinese government's announcement of November 5, 2026 (until now, 2027 was an estimate made before the announcement). | • China's holidays and substitute working days for 2027 now follow the Chinese government's announcement of November 5, 2026 (previously, 2027 was an estimate made before the announcement). | ・中国の 2027 年の祝日と代わりの勤務日（substitute working days）は、今は、2026 年 11 月 5 日の中国政府の発表に従います（以前は、2027 年は発表の前に作った見積もりでした）。 | ○ | ○ | J-CN5。「now」と「until now」が 1 文に並ぶ形が無くなった。日本語の元の「これまでは」に当たる。en-GB・en-AU・en-CA は写しなので同じ字になる。L-9 1,108 → 1,109 |
+| 3 | 1.4.3.WCN.de-DE | ・中国の 2027 年の祝日と振替出勤日を、中国政府の発表（2026 年 11 月 5 日）どおりにしました（これまでは発表前の推定でした）。 | • Die Feiertage und Ersatzarbeitstage in China für 2027 richten sich jetzt nach der Bekanntgabe der chinesischen Regierung vom 5. November 2026 (bisher war 2027 vor der Bekanntgabe geschätzt). | • Die Feiertage und Ersatzarbeitstage in China für 2027 richten sich jetzt nach der Bekanntgabe der chinesischen Regierung vom 5. November 2026 (bisher waren die Tage für 2027 vor der Bekanntgabe geschätzt). | ・中国の 2027 年の祝日と代わりの労働日（Ersatzarbeitstage）は、今は、2026 年 11 月 5 日の中国政府の発表に従っています（これまで、2027 年の日は、発表の前に見積もられていました）。 | ○ | ○ | J-CN7（判定の案の字のまま）。年そのものが「geschätzt」の主語になる形が無くなった。「die Tage für 2027」は前の Feiertage und Ersatzarbeitstage を受ける。日本語の元の括弧も主語を言っていないので、足した事実は無い。「vor der Bekanntgabe geschätzt」はアプリの注の de と同じ語のまま。L-9 1,254 → 1,269 |
+| 4 | 1.4.3.WCN.es-MX | ・中国の 2027 年の祝日と振替出勤日を、中国政府の発表（2026 年 11 月 5 日）どおりにしました（これまでは発表前の推定でした）。 | • Los días festivos y los días laborables de recuperación de China en 2027 ahora se ajustan al anuncio del gobierno chino del 5 de noviembre de 2026 (hasta ahora, 2027 era una estimación previa al anuncio). | • Los días festivos y los días laborables de recuperación de China en 2027 ahora se ajustan al anuncio del Gobierno chino del 5 de noviembre de 2026 (antes, 2027 era una estimación previa al anuncio). | ・中国の 2027 年の祝日と取り戻しの労働日（días laborables de recuperación）は、今は、2026 年 11 月 5 日の中国政府の発表に合わせてあります（以前は、2027 年は発表の前の見積もりでした）。 | ○ | ○ | J-CN6（国の政府を指す大文字の Gobierno。RAE・FundéuRAE の書き方）と J-CN5（「ahora … hasta ahora」の重なりが無くなった。「antes」は文の中で 1 回だけ）。L-9 1,210 → 1,204 |
+| 5 | 1.4.3.WCN.es-ES | ・中国の 2027 年の祝日と振替出勤日を、中国政府の発表（2026 年 11 月 5 日）どおりにしました（これまでは発表前の推定でした）。 | • Los días festivos y los días laborables de recuperación de China en 2027 ahora se ajustan al anuncio del gobierno chino del 5 de noviembre de 2026 (hasta ahora, 2027 era una estimación previa al anuncio). | • Los días festivos y los días laborables de recuperación de China en 2027 ahora se ajustan al anuncio del Gobierno chino del 5 de noviembre de 2026 (antes, 2027 era una estimación previa al anuncio). | ・中国の 2027 年の祝日と取り戻しの労働日（días laborables de recuperación）は、今は、2026 年 11 月 5 日の中国政府の発表に合わせてあります（以前は、2027 年は発表の前の見積もりでした）。 | ○ | ○ | es-MX と 1 字も同じ（機械で照らした）。L-9 1,214 → 1,208 |
+| 6 | S.h.1 | 中国の 2027 年の休みと振替出勤日は、python-holidays にまだ入っていないため、中国政府の発表（2026 年 11 月 5 日）から加えています（1.4.3 から）。 | China's days off and substitute working days for 2027 were added from the Chinese government's announcement of November 5, 2026, because python-holidays does not have them yet. | China's days off and substitute working days for 2027 were added from the Chinese government's announcement of November 5, 2026, because python-holidays does not have them yet (from version 1.4.3). | 中国の 2027 年の休みの日（days off）と代わりの勤務日（substitute working days）は、python-holidays がまだそれらを持っていないので、2026 年 11 月 5 日の中国政府の発表から足されました（バージョン 1.4.3 から）。 | ○ | ○ | J-CN2。同じページのほかの版の印（SUPPORT.en の 156・178・222 行の「(from version 1.4.3)」「(from version 1.4.1)」）と同じ形。1.4.2 以前の端末では 2027 年がまだ推定の注のままなので、古い版の人が読んでも食い違わない。中国の 2027 年のデータは r143 の 8df825b で入り、1.4.3 から出る |
+| 7 | SUPPORT.md の「日本以外の祝日について」の python-holidays の点の 3 文目（日本語の元そのものを替えた） | 前の字「…中国政府の発表（2026 年 11 月 5 日）から加えています。」→ 新しい字「…中国政府の発表（2026 年 11 月 5 日）から加えています（1.4.3 から）。」 | — | —（英語は上の 6） | （元の文なので訳し戻さない） | — | ○ | J-CN2。SUPPORT.md の 151 行などの「（1.4.3 から）」と同じ形。前の 2 文と、注の例（2028 年は発表前の推定）は替えていない |
+
+- **結果**: 訳の 5 行と英語の 1 文で、意味 ○ 6、語と事実 ○ 6、× 0・△ 0。日本語の 1 文は同じページの版の印と照らして ○。
+
+#### 全部の表（判定の行）
+
+「判定 J」の列は、渡された判定の報告の行ごとの字です。「最後」の ○ は、x と should の指摘が無いか直した行で、nit を直していない行はそう書きました。
+
+| id | 判定 J | 判定の後 | 最後 |
+| --- | --- | --- | --- |
+| 1.4.3.WCN.en-US | ○（nit J-CN5） | **替えた** | ○（2 回目。上の 2） |
+| 1.4.3.WCN.de-DE | ○（nit J-CN7） | **替えた** | ○（2 回目。上の 3） |
+| 1.4.3.WCN.es-ES | ○（nit J-CN5・J-CN6） | **替えた** | ○（2 回目。上の 5） |
+| 1.4.3.WCN.es-MX | ○（nit J-CN5・J-CN6。es-ES と同じ字で問題なし） | **替えた** | ○（2 回目。上の 4） |
+| 1.4.3.WCN.fr-FR | ○ | 替えない | ○ |
+| 1.4.3.WCN.it | ○ | 替えない | ○ |
+| 1.4.3.WCN.ko | ○ | 替えない | ○ |
+| 1.4.3.WCN.pt-BR | ○（nit J-CN5） | 替えない（上の J-CN5 の理由） | ○（nit は記録） |
+| 1.4.3.WCN.pt-PT | ○ | 替えない | ○ |
+| 1.4.3.WCN.zh-Hans | ○（nit J-CN4） | 替えない | ○（nit は記録） |
+| 1.4.3.WCN.zh-Hant | △（should J-CN1、nit J-CN4） | **替えた**（J-CN1。J-CN4 は替えない） | ○（2 回目。上の 1。nit は記録） |
+| S.h.1（SUPPORT.en の 249 行と SUPPORT.md の 244 行の日英） | △（should J-CN2。日英の意味は一致） | **替えた**（日英とも） | ○（2 回目。上の 6・7） |
+| 写し（en-GB・en-AU・en-CA＝en-US、fr-CA＝fr-FR） | ○（`locales.json` の `copyOf` でフォルダは無く、決まりどおり） | en-US の字に従って替わる | ○ |
+| ja・source-ja の新しい点 | ○（同じ字） | 替えない | ○ |
+
+#### 機械で照らしたこと
+
+この段の Claude が、python と swift で照らしました（スクラッチの使い捨てのスクリプト）。
+
+- 国の名前: この Mac の `Locale(identifier:).localizedString(forRegionCode: "CN")` は zh-Hant「中國大陸」、zh-Hans「中国大陆」、ja「中国本土」、en「China mainland」、ko「중국 본토」、fr「Chine continentale」、de「China, Festland」、es・pt-BR・pt-PT「China continental」、it「Cina continentale」。zh-Hant の 3 行目の頭はこの字と同じ。
+- 新機能の文: 替えた 5 つのファイル（en-US・de-DE・es-MX・es-ES・zh-Hant）の差は 3 行目だけ（`git diff -U0` の範囲が 5 つとも `-3 +3`）。ほかの 6 つのフォルダと ja・source-ja は 1 バイトも替えていない。es-MX と es-ES の 3 行目は 1 字も同じ。
+- 振替出勤日の語: GLOSSARY の新しい行の 9 つの語が、11 のフォルダの 3 行目（pt-PT は pt の欄、es-ES は es の欄）と SUPPORT.en の S.h.1 に全部ある。
+- 版の印: SUPPORT.en の「(from version 1.4.3)」は 156・222 行と、SUPPORT.md の「（1.4.3 から）」は 151 行と同じ形。
+- 注の語: アプリの `settings.holidays.note.beforeNotice` は zh-Hant「%@ 年為公告前的推估」、zh-Hans「%@ 年为公告前的推算」、de「%@ geschätzt vor der Bekanntgabe」（J-CN4・J-CN7 の確かめ）。
+- `locales.json` は直した後も JSON として読める（L-9 もこの表を読んで ok）。
+- 替えたファイルに、手元のパスや利用者の名前の字は無い。
+
+#### 字数とバイト
+
+| 物 | 字数（最後の改行を除く。上限 4,000） | ファイルのバイト（`wc -c`） |
+| --- | ---: | ---: |
+| `ja/whatsnew.txt` | 357 | 980 |
+| `source-ja/whatsnew.txt` | 402 | 1,103 |
+| `en-US/whatsnew.txt`（en-GB・en-AU・en-CA も） | 1,109（判定の前は 1,108） | 1,126 |
+| `zh-Hans/whatsnew.txt` | 360 | 973 |
+| `zh-Hant/whatsnew.txt` | 359（判定の前は 357） | 970 |
+| `ko/whatsnew.txt` | 516 | 1,205 |
+| `fr-FR/whatsnew.txt`（fr-CA も） | 1,366 | 1,467 |
+| `de-DE/whatsnew.txt` | 1,269（判定の前は 1,254） | 1,306 |
+| `it/whatsnew.txt` | 1,283 | 1,327 |
+| `pt-BR/whatsnew.txt` | 1,185 | 1,241 |
+| `pt-PT/whatsnew.txt` | 1,177 | 1,231 |
+| `es-MX/whatsnew.txt` | 1,204（判定の前は 1,210） | 1,252 |
+| `es-ES/whatsnew.txt` | 1,208（判定の前は 1,214） | 1,256 |
+| `review-note.txt`（上限 4,000 バイト） | 替えていない | 3,789 |
+
+いちばん長い fr-FR（fr-CA も）でも 2,634 字残ります。
+
+#### lint
+
+この段の字を入れた後の枝 `r143-w-d2c` の木で、`tools/l10n/lint.py`（L-1〜L-14。L-9 は「ok: 12 locales, the URLs on the English side」）・`build.py --check`・`baseline.py --check` は 3 つとも終了 0 です（L-12 の警告 58 件は前からのアプリの字の幅の目安だけで、この段の文はアプリの文字列ではない）。凍結の表（`tools/compat10/DATA_1_1.sha256`、20 行）は `shasum -a 256 -c` で 20 行とも OK です。SUPPORT の Web のページ（Web の枝 `r143-legal`）はこのリポジトリには無く、リードの段です。
+
+#### 元を見ない逆翻訳がまだの物と、リードが決める物
+
+- 無し（この段の 12 行と、判定の後に替えた 6 文）。ただし 6 文の 2 回目は、直した Claude が訳し戻した弱い形です。別の Claude の 2 回目が要るとリードが決めたときは、`1.4.3.WCN.<zh-Hant・en-US・de-DE・es-MX・es-ES>（2 回目）` と `S.h.1（2 回目）` の id と訳の列だけを渡せます。
+- リードが決める物: zh-Hans の「中国」をアプリの国の行の「中国大陆」にそろえるか（J-CN1 の残り。替えたらその 1 行を R にかける）、審査メモに中国の 2027 年の文を入れるか（3,789 バイトで上限に近い。今は入れていない）、PROPOSALS §1.1・§1.3 の字数（3 つの点のときの字のまま。今の字は §6.3）。
+- Web の SUPPORT（`r143-legal`）に同じ 1 文と「（1.4.3 から）」「(from version 1.4.3)」を入れるのはリードの段です。本人の確認ページでは、新しい点の 16 ロケールを替えた後の字で見せます。
+- 年が 1.4.4 に遅れても、この点（3 つ目）と SUPPORT の 1 文は替わりません（年のページの話ではないため）。

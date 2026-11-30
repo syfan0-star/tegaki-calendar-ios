@@ -1434,8 +1434,8 @@
       "text": "Unir páginas vizinhas na horizontal"
     },
     "settings.page.span.footer": {
-      "jaSha1": "9e479b575c",
-      "text": "Nas páginas da semana e do dia, as páginas anterior e seguinte ficam unidas na horizontal, e você pode escrever atravessando a emenda. O recurso chegará às páginas do mês e do ano, uma depois da outra, a partir da próxima versão. Quando desativado, as páginas aparecem uma por vez, como antes. Em um dispositivo com o ajuste desativado, os traços escritos de uma página para a outra aparecem só em uma das duas (não são apagados)."
+      "jaSha1": "9df942725d",
+      "text": "Nas páginas da semana, do dia, do mês e do ano, as páginas anterior e seguinte ficam unidas na horizontal, e você pode escrever atravessando a emenda (nas páginas do mês, na área de notas na parte de baixo). Quando desativado, as páginas aparecem uma por vez, como antes. Em um dispositivo com o ajuste desativado, os traços escritos de uma página para a outra aparecem só em uma das duas (não são apagados)."
     },
     "settings.purchase.footer.cancel": {
       "jaSha1": "0374921042",
@@ -1569,6 +1569,14 @@
       "jaSha1": "3eb73ecc0e",
       "text": "Os dias anterior e seguinte agora estão unidos na horizontal. Deslize dois dedos na horizontal para ver o dia ao lado. Você pode escrever direto atravessando a emenda."
     },
+    "span.guide.month.oneFinger": {
+      "jaSha1": "bd151700f0",
+      "text": "Os meses anterior e seguinte agora estão unidos na horizontal. Deslize o dedo na horizontal para ver o mês ao lado. Na área de notas na parte de baixo, você pode escrever direto atravessando a emenda entre dois meses."
+    },
+    "span.guide.month.twoFingers": {
+      "jaSha1": "eeebc6085c",
+      "text": "Os meses anterior e seguinte agora estão unidos na horizontal. Deslize dois dedos na horizontal para ver o mês ao lado. Na área de notas na parte de baixo, você pode escrever direto atravessando a emenda entre dois meses."
+    },
     "span.guide.week.oneFinger": {
       "jaSha1": "3e0865a2f2",
       "text": "As semanas anterior e seguinte agora estão unidas na horizontal. Deslize o dedo na horizontal para ver a semana ao lado. Você pode escrever direto atravessando a emenda."
@@ -1576,6 +1584,14 @@
     "span.guide.week.twoFingers": {
       "jaSha1": "c3ab28781e",
       "text": "As semanas anterior e seguinte agora estão unidas na horizontal. Deslize dois dedos na horizontal para ver a semana ao lado. Você pode escrever direto atravessando a emenda."
+    },
+    "span.guide.year.oneFinger": {
+      "jaSha1": "6c27c5f689",
+      "text": "Os anos anterior e seguinte agora estão unidos na horizontal. Deslize o dedo na horizontal para ver o ano ao lado. Você pode escrever direto atravessando a emenda."
+    },
+    "span.guide.year.twoFingers": {
+      "jaSha1": "16d4f229ce",
+      "text": "Os anos anterior e seguinte agora estão unidos na horizontal. Deslize dois dedos na horizontal para ver o ano ao lado. Você pode escrever direto atravessando a emenda."
     },
     "span.stageTwo.notice": {
       "jaSha1": "a8da928830",
