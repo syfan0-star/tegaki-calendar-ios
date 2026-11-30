@@ -42,7 +42,8 @@ import UIKit
 /// 1.1.1 (docs/R1_1_1.md): `--screenshot-empty` opens the paper with no demo events and no demo ink, for
 /// `BlankPaperShotsUITests` (the `blank-paper` job of build.yml). The CI's other photos never pass it.
 /// `--screenshot-tall-year` (same job) writes a line in every row of January on the year page, so its
-/// paper is about 2,600 lu (`tallYearDemoPage`): a year that grew, before and after the fix.
+/// paper was about 2,600 lu (`tallYearDemoPage`): a year that grew, before and after the fix. Since 1.4.4 the lines make
+/// no row taller (`FixedRows`): the paper is 1,860 lu and each line overlaps the next date's row.
 /// `--screenshot-pinch-hint` shows the one-time pinch hint half a second after the canvas appeared, for
 /// the photos of the hint (normal use decides with `CalendarRootScreen.pinchHintDue`, never here).
 /// 1.2 (docs/M7B_CONTRACT.md §7.4, §10.7): `--screenshot-holidays auto|none|<国>[-<州>]` picks the holidays
@@ -109,6 +110,11 @@ import UIKit
 /// `monthTallStrokes`, so the three forms of the joined months differ in the sample photos). D1y: the year joins too, and
 /// `--screenshot-span-crossing all` gives the joined year's window two strokes across the focus year's left boundary on one
 /// row, from December into January (`yearCrossingStrokes`).
+/// 1.4.4 (docs/R1_4_4_CONTRACT.md §2.1, §6.4, §6.5, 0h-17, 0h-18): since handwriting no longer makes a row of a month or a year
+/// taller (`FixedRows`), `--screenshot-month-tall`'s rows are taller by `monthTallEvents` alone (its lines overlap the rows
+/// below). One argument, off unless given, so without it every photo, UI test and fixture is what 1.4.3 made:
+/// `--screenshot-overflow` (`overflow`: the focus month's and the focus year's demo pages add handwriting past a cell's
+/// bottom, `overflowMonthStrokes` and `overflowYearStrokes`, for the photos of 1.4.4's look and of 1.4.3's).
 enum ScreenshotMode {
     /// The sheets a screenshot can show (`--screenshot-sheet`; M3b contract §5, M4 contract §6.6,
     /// M5 contract §7.5: `paywall`, M6 contract §3.5: `export`, 1.1 (M7A_CONTRACT §7.3): `info`,
@@ -336,8 +342,16 @@ enum ScreenshotMode {
         var spanCrossingAll: Bool = false
         /// 1.4.3 (§2.1, §12.5, 0g-31): `--screenshot-month-tall`, a flag: the month right of the photos' focus month has
         /// taller rows (`monthTallStrokes` in its grid and `monthTallEvents` on its 18th), so the three forms of the joined
-        /// months (ア・イ・ウ) look different; short of the 6th row's cap (§4.1 4, the lead's decision 6).
+        /// months (ア・イ・ウ) look different; short of the 6th row's cap (§4.1 4, the lead's decision 6). Since 1.4.4 only
+        /// `monthTallEvents` make a row taller (`FixedRows`); `monthTallStrokes` overlap the rows below.
         var monthTall: Bool = false
+        // 1.4.4 (docs/R1_4_4_CONTRACT.md §2.1, §6.5, 0h-17). Off by default: the Config of every earlier argument is the same
+        // value as before.
+        /// `--screenshot-overflow`, a flag: the focus month's demo page adds 「土」 written across the line between the 8th
+        /// and the 15th (`overflowMonthStrokes`, the contract's M1) and a line from the last week's row into the memo; the
+        /// focus year's adds a word in the 7th of the focus month whose lower part crosses into the 8th
+        /// (`overflowYearStrokes`, the contract's Y2). Ids "demo-stroke-overflow-…"; no other page and no other kind changes.
+        var overflow: Bool = false
 
         /// 1.3: the window opens joined (week and day): `--screenshot-span on` without `--screenshot-single-page`.
         var joinsPages: Bool {
@@ -540,12 +554,14 @@ enum ScreenshotMode {
             spanCrossingAll = arguments[index + 1] == spanCrossingAllValue
         }
         let monthTall = arguments.contains("--screenshot-month-tall")
+        // 1.4.4 (docs/R1_4_4_CONTRACT.md §2.1, §6.5): the overflow sample (a flag).
+        let overflow = arguments.contains("--screenshot-overflow")
         return Config(page: page, month: month, today: todayInstant(for: month), focus: focusDay(for: month), sheet: sheet, landscape: landscape, zoomRatio: zoomRatio, offset: offset, readOnly: readOnly, toolbar: toolbar, tool: tool, grown: grown, probe: probe, select: select, empty: empty, tallYear: tallYear, pinchHint: pinchHint, holidays: holidays, weekStart: weekStart, storeInk: storeInk,
                       span: span, spanOffsetX: spanOffsetX, spanShift: spanShift, singlePage: singlePage, spanGuide: spanGuide, weekMemo: weekMemo, settingsSection: settingsSection,
                       measure: measure, pencilPhone: pencilPhone,
                       hand: hand, palette: palette, paletteDrag: paletteDrag, zoomFit: zoomFit, paletteMenu: paletteMenu,
                       memoPaper: memoPaper, colorPanel: colorPanel, penSlots: penSlots,
-                      spanCrossingAll: spanCrossingAll, monthTall: monthTall)
+                      spanCrossingAll: spanCrossingAll, monthTall: monthTall, overflow: overflow)
     }
 
     /// 1.4.3 (§2.1): the value of `--screenshot-span-crossing` that turns `Config.spanCrossingAll` on.
@@ -848,24 +864,41 @@ enum ScreenshotMode {
     /// (`storeInkPage`), whatever `grown` says; `tallYear` and `empty` win over it. Without it the pages are
     /// unchanged, bit for bit. `weekMemo` (1.3, §5.2; likewise `--screenshot-week-memo`): the week page adds a
     /// wave in the memo below 24:00 (`weekMemoStrokeId`, cell `extra`); without it the week is unchanged.
+    /// `overflow` (1.4.4, docs/R1_4_4_CONTRACT.md §2.1, §6.5; likewise `--screenshot-overflow`): the month's page adds
+    /// `overflowMonthStrokes` (its last week's row read on `weekStart`'s grid), the year's `overflowYearStrokes`, after the
+    /// demo's own (no id moves); `tallYear`, `empty` and `storeInk` win over it, and the week and the day never change.
     static func demoPage(kind: PageKind, focus: DayKey, grown: Bool = ScreenshotMode.current?.grown ?? false,
                          empty: Bool = ScreenshotMode.current?.empty ?? false,
                          tallYear: Bool = ScreenshotMode.current?.tallYear ?? false,
                          weekStart: WeekStart = .monday,
                          storeInk: Bool = ScreenshotMode.current?.storeInk ?? false,
-                         weekMemo: Bool = ScreenshotMode.current?.weekMemo ?? false) -> InkPage {
+                         weekMemo: Bool = ScreenshotMode.current?.weekMemo ?? false,
+                         overflow: Bool = ScreenshotMode.current?.overflow ?? false) -> InkPage {
         if tallYear, kind == .year { return tallYearDemoPage(focus: focus) }
         if empty { return InkPage.empty(pageId: PageNavigation.pageId(kind, focus: focus, weekStart: weekStart)) }
         if storeInk { return storeInkPage(kind: kind, focus: focus, weekStart: weekStart) }
         switch kind {
         case .month:
-            return demoPage(for: YearMonth(year: focus.year, month: focus.month), grown: grown)
+            let month = YearMonth(year: focus.year, month: focus.month)
+            var page = demoPage(for: month, grown: grown)
+            if overflow {
+                for stroke in overflowMonthStrokes(of: month, weekStart: weekStart) {
+                    page.add(stroke)
+                }
+            }
+            return page
         case .week:
             return weekDemoPage(focus: focus, weekStart: weekStart, weekMemo: weekMemo)
         case .day:
             return dayDemoPage(focus: focus, grown: grown)
         case .year:
-            return yearDemoPage(focus: focus)
+            var page = yearDemoPage(focus: focus)
+            if overflow {
+                for stroke in overflowYearStrokes(month: focus.month) {
+                    page.add(stroke)
+                }
+            }
+            return page
         }
     }
 
@@ -972,8 +1005,10 @@ enum ScreenshotMode {
 
     /// A year that grew, for the photos of its size (`--screenshot-tall-year`, docs/R1_1_1.md §2.2): the
     /// demo's year is only 2 % longer than an empty one. A line low in every row of January: bottom
-    /// 68.6 + 1.5 + 1.75 = 71.85, so each row is 83.85 lu (`YearLayoutEngine.rowHeight`) and the paper
-    /// about 2,600 lu.
+    /// 68.6 + 1.5 + 1.75 = 71.85, so each row was 83.85 lu (`YearLayoutEngine.rowHeight`) and the paper
+    /// about 2,600 lu. Since 1.4.4 (docs/R1_4_4_CONTRACT.md §6.4, `FixedRows`) the app hands the year no handwriting
+    /// depth: the rows stay 60 lu, the paper 1,860 lu (31 × 60), and each line overlaps the next date's row (the last one
+    /// runs past the paper's bottom). `YearLayoutEngine` with every depth still gives about 2,600 lu: an older version's look.
     private static func tallYearDemoPage(focus: DayKey) -> InkPage {
         var page = InkPage.empty(pageId: PageNavigation.pageId(.year, focus: focus))
         for row in 1...PaperSpec.yearRows {
@@ -1013,6 +1048,9 @@ enum ScreenshotMode {
     /// neither on another kind; `crossing:` (1.3's demo, week and day) is not read for them.
     /// D1y (§5.2, §12.4): on a joined year `crossingAll` adds `yearCrossingStrokes` to the year left of the focus year and to
     /// the focus year (one stroke each, on the 20th's row across the boundary); not with `empty`, not through `crossing:`.
+    /// 1.4.4 (docs/R1_4_4_CONTRACT.md §2.1, §6.5; `--screenshot-overflow`, by default the running screenshot mode's, as
+    /// `weekMemo`): `overflow` is the focus page's only — the focus month or year is `demoPage`'s with its overflow sample,
+    /// byte for byte; no other page changes.
     static func spanDemoPage(pageId: String, kind: PageKind, focus: DayKey, weekStart: WeekStart = .monday, crossing: Bool,
                              grown: Bool = ScreenshotMode.current?.grown ?? false,
                              empty: Bool = ScreenshotMode.current?.empty ?? false,
@@ -1020,14 +1058,15 @@ enum ScreenshotMode {
                              storeInk: Bool = ScreenshotMode.current?.storeInk ?? false,
                              weekMemo: Bool = ScreenshotMode.current?.weekMemo ?? false,
                              crossingAll: Bool = ScreenshotMode.current?.spanCrossingAll ?? false,
-                             monthTall: Bool = ScreenshotMode.current?.monthTall ?? false) -> InkPage {
+                             monthTall: Bool = ScreenshotMode.current?.monthTall ?? false,
+                             overflow: Bool = ScreenshotMode.current?.overflow ?? false) -> InkPage {
         let plan = SpanPlan(kind: kind, weekStart: weekStart, deviceClass: .iPad11, orientation: .portrait)
         guard let index = plan.index(of: pageId) else { return InkPage.empty(pageId: pageId) }
         let offset = index - plan.index(containing: focus)
         let day = demoDay(ofPageAt: offset, kind: kind, focus: focus, plan: plan, index: index)
         let focusWeekMemo = weekMemo && kind == .week && offset == 0
         var page = demoPage(kind: kind, focus: day, grown: grown, empty: empty, tallYear: tallYear, weekStart: weekStart, storeInk: storeInk,
-                            weekMemo: focusWeekMemo)
+                            weekMemo: focusWeekMemo, overflow: overflow && offset == 0)
         guard page.pageId == pageId else { return InkPage.empty(pageId: pageId) }
         if offset != 0, storeInk {
             page = InkPage.empty(pageId: pageId)
@@ -1099,16 +1138,87 @@ enum ScreenshotMode {
     static let monthTallStrokeDay = 25
 
     /// `--screenshot-month-tall`: three lines written one under the other in the cell of the 25th of `month` (a list, the
-    /// lowest at y 370 ± 6 of the cell, bottom about 378 lu), so its row is about 390 lu (`MonthLayoutEngine.rowHeight`:
-    /// the bottom + 12), 215 above a plain row. With `monthTallEvents`' 193 lu row the month's grid is about 1,283 lu
+    /// lowest at y 370 ± 6 of the cell, bottom about 378 lu), so its row was about 390 lu (`MonthLayoutEngine.rowHeight`:
+    /// the bottom + 12), 215 above a plain row. With `monthTallEvents`' 193 lu row the month's grid was about 1,283 lu
     /// (4 × 175 + 193 + 390 on 2026-11), its bottom some 220–233 lu below the other months of the photos' window
     /// (1,050–1,063 lu): well under the reach of a 6th row's cap (about 1,025 lu, §4.1 4, the lead's decision 6), so every
-    /// month of the photos reaches the window's separator line.
+    /// month of the photos reached the window's separator line.
+    /// 1.4.4 (docs/R1_4_4_CONTRACT.md §6.4, 0h-18, `FixedRows`): handwriting no longer makes the row taller, so the 25th's row
+    /// stays 175 lu and its second and third lines overlap the rows below; only `monthTallEvents`' 193 lu row stays (the
+    /// grid about 1,068 lu). Not made again for 1.4.4 (no run of 1.4.4 takes its photos); a later version that photographs the
+    /// joined months' forms again makes the rows taller with events.
     static func monthTallStrokes(of month: YearMonth) -> [InkStroke] {
         let day = DayKey(year: month.year, month: month.month, day: min(monthTallStrokeDay, DayKey.daysInMonth(year: month.year, month: month.month)))
         return [110, 240, 370].enumerated().map { n, y in
             InkStroke(id: "demo-stroke-month-tall-\(n + 1)", cell: .day(day), tool: .pen, color: "#1f2937", t: baseTime + 27_000 + n * 1_000,
                       points: wave(x0: 24, y0: CGFloat(y), count: 36, step: 4.2, amplitude: 6))
+        }
+    }
+
+    // MARK: The overflow sample (1.4.4, docs/R1_4_4_CONTRACT.md §2.1, §3.1, §6.5, 0h-17)
+
+    /// The ids of `overflowMonthStrokes`: 「土」's three strokes (written in this order) and the line into the memo.
+    static let overflowMonthStrokeIds = (topBar: "demo-stroke-overflow-top-bar", vertical: "demo-stroke-overflow-vertical",
+                                         bottomBar: "demo-stroke-overflow-bottom-bar", memo: "demo-stroke-overflow-memo")
+    /// The two days of the month 「土」 is written across: the 8th's cell and, one row below it, the 15th's (the same
+    /// weekday, so the cell right under it on either week start).
+    static let overflowMonthDays = (upper: 8, lower: 15)
+    /// The column of the last week's row that `overflowMonthStrokes`' line into the memo starts in (the 4th day of the row).
+    static let overflowMemoColumn = 3
+
+    /// `--screenshot-overflow` on a month: 「土」 written fast across the line between the 8th and the 15th (the contract's M1,
+    /// §3.1 5, in the cells' own coordinates; each stroke filed by its bounds' centre as the ledger files it): the top bar
+    /// (45…95, 155) and the vertical (70, 140…200, its bottom 201.75 lu, past a 175 lu row) in the 8th's cell, the bottom bar
+    /// (30…110, 18) in the 15th's. And a line written from the last week's row into the memo, in the cell of the row's 4th day
+    /// (`overflowMemoColumn` of `weekStart`'s grid): from (40, 130) to (160, 210), centred at y 170, its bottom 211.75 lu.
+    /// On 1.4.4's paper (`FixedRows`) no row grows: 「土」 keeps its shape and the line overlaps the memo. An older version's
+    /// look (`MonthLayoutEngine` with every depth): the 8th's row 213.75 lu with the bottom bar 38.75 lu lower, the last
+    /// row 223.75 lu. The demo month's rows of the 8th and the last week are 175 lu (no demo event makes them taller).
+    static func overflowMonthStrokes(of month: YearMonth, weekStart: WeekStart = .monday) -> [InkStroke] {
+        let upper = CellKey.day(day(overflowMonthDays.upper, of: month))
+        let lower = CellKey.day(day(overflowMonthDays.lower, of: month))
+        let lastRow = MonthLayout.grid(for: month, weekStart: weekStart).allRows.last ?? []
+        let memoDay = lastRow.indices.contains(overflowMemoColumn) ? lastRow[overflowMemoColumn] : day(28, of: month)
+        let samples: [(id: String, cell: CellKey, from: CGPoint, to: CGPoint, count: Int)] = [
+            (overflowMonthStrokeIds.topBar, upper, CGPoint(x: 45, y: 155), CGPoint(x: 95, y: 155), 11),
+            (overflowMonthStrokeIds.vertical, upper, CGPoint(x: 70, y: 140), CGPoint(x: 70, y: 200), 13),
+            (overflowMonthStrokeIds.bottomBar, lower, CGPoint(x: 30, y: 18), CGPoint(x: 110, y: 18), 17),
+            (overflowMonthStrokeIds.memo, .day(memoDay), CGPoint(x: 40, y: 130), CGPoint(x: 160, y: 210), 25),
+        ]
+        return samples.enumerated().map { n, sample in
+            InkStroke(id: sample.id, cell: sample.cell, tool: .pen, color: "#1f2937", t: baseTime + 33_000 + n * 1_000,
+                      points: overflowPoints(from: sample.from, to: sample.to, count: sample.count))
+        }
+    }
+
+    /// The ids of `overflowYearStrokes`: the word's upper part, its long stroke and its lower part.
+    static let overflowYearStrokeIds = (upper: "demo-stroke-overflow-year-upper", long: "demo-stroke-overflow-year-long",
+                                        lower: "demo-stroke-overflow-year-lower")
+    /// The two days (rows) of the year's overflow sample: the 7th (screenshot mode's day, `focusDay(for:)`) and the 8th.
+    static let overflowYearDays = (upper: 7, lower: 8)
+
+    /// `--screenshot-overflow` on a year: a word in the 7th of `month` whose lower strokes cross into the 8th (the contract's
+    /// Y2, §3.1 5, in the cells' own coordinates): the upper part (11…86, 35…55) and the long stroke (46…48, 38…72, its
+    /// bottom 73.75 lu, past a 60 lu row) in the 7th's cell, the lower part (16…81, 1…10) in the 8th's. Clear of the demo's
+    /// circle on the 7th (y 2…24). On 1.4.4's paper no row grows; an older version's look: the 7th's row 85.75 lu on every
+    /// month and the lower part 25.75 lu lower.
+    static func overflowYearStrokes(month: Int) -> [InkStroke] {
+        let samples: [(id: String, day: Int, from: CGPoint, to: CGPoint, count: Int)] = [
+            (overflowYearStrokeIds.upper, overflowYearDays.upper, CGPoint(x: 11, y: 35), CGPoint(x: 86, y: 55), 16),
+            (overflowYearStrokeIds.long, overflowYearDays.upper, CGPoint(x: 46, y: 38), CGPoint(x: 48, y: 72), 9),
+            (overflowYearStrokeIds.lower, overflowYearDays.lower, CGPoint(x: 16, y: 1), CGPoint(x: 81, y: 10), 14),
+        ]
+        return samples.enumerated().map { n, sample in
+            InkStroke(id: sample.id, cell: .yearDay(month: month, day: sample.day), tool: .pen, color: "#1f2937",
+                      t: baseTime + 37_000 + n * 1_000, points: overflowPoints(from: sample.from, to: sample.to, count: sample.count))
+        }
+    }
+
+    /// `count` points of a straight pen line from `a` to `b` (`line` without a wave, so `a` and `b` are its bounds), 中 nib.
+    private static func overflowPoints(from a: CGPoint, to b: CGPoint, count: Int) -> [InkPoint] {
+        line(from: a, to: b, count: count, amplitude: 0).enumerated().map { i, p in
+            InkPoint(x: p.x, y: p.y, dtMs: i * 12, sizeW: 3.5, sizeH: 3.5, opacity: 1,
+                     force: 0.5 + 0.2 * sin(CGFloat(i) * 0.3), azimuth: 0, altitude: 1.4)
         }
     }
 
