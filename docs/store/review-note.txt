@@ -1,8 +1,8 @@
 No sign-in, no account creation and no demo account are needed.
 
 What is new in 1.5
-1. Events move with a finger. On week and day pages, touch and hold a timed event (0.5 s; 0.7 s with "Use Finger" on) and drag it up or down to change the time in 15-minute steps, or sideways to another day. It is saved once, when the finger lifts; "Undo" in the message or the toolbar's undo button (↶) puts it back. Holding without moving shows Open, Duplicate and Delete (Delete asks first) and handles for the length. With "Use Finger" off, holding an empty time slot opens the Add Event screen at that time (nothing is saved until Save); with it on, tap "Create Event Here" after the hold.
-2. Apple Pencil still only writes; the app is designed to ignore a palm while the Pencil writes and for 1.5 s after. Handwriting stays where it was written. Events change only after the user's own touch, within the full access already requested.
+1. Events move with a finger. On week and day pages, touch and hold a timed event (0.5 s; 0.7 s with "Use Finger" on) and drag it up or down to change the time in 15-minute steps, or sideways to another day. It is saved once, when the finger lifts; "Undo" in the message or the toolbar's undo button (↶) puts it back. Lifting without moving shows Open, Duplicate and Delete (Delete asks first) and handles for the length. With "Use Finger" off, holding an empty time slot opens the Add Event screen at that time (nothing is saved until Save); with it on, tap "Create Event Here" after the hold.
+2. Apple Pencil never moves events; the app is designed to ignore a palm while the Pencil writes and for 1.5 s after. Handwriting stays where it was written. Events change only after the user's own touch, within the full calendar access already requested.
 3. To check (trial or subscription; in View Only, moving shows the purchase screen): add a timed event in the Calendar app, open its week page, hold it with one finger and drag it down. App Privacy stays "Data Not Collected".
 
 The app follows the device language (10 languages since 1.2; any other language shows English). Per-app language: Settings > Apps > Tegaki > Language.

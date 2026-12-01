@@ -4036,3 +4036,430 @@ R の気づきは 2 つのファイルの最後にあります（直していな
 ### lint
 
 この節の字を入れた後の枝 `r144-w-d2` の木で、`tools/l10n/lint.py`（L-1〜L-14。L-9 は「ok: 12 locales, the URLs on the English side」）・`build.py --check`・`baseline.py --check` は 3 つとも ok です（L-2 532 keys・L-6 4,617 translations は 1.4.3 と同じ。L-12 の警告は前からのアプリの字の幅の目安だけで、この節の文はアプリの文字列ではない）。凍結の表（`tools/compat10/DATA_1_1.sha256` 20 行、`tools/span/` の 7 つの表）は `shasum -a 256 -c` で全部 OK です。SUPPORT の Web のページ（Web の枝 `r144-legal`）はこのリポジトリには無く、リードの段です（契約 §7.4）。
+
+## 22. 1.5 のアプリの文（今は 1.4.4 から送られた pt-BR の 3 キーだけ。新しい 18 キーは後で足す、2026-12-02）
+
+元は契約 [R1_5_CONTRACT.md](../R1_5_CONTRACT.md) の §7.2（1.4.4 から送られた文の 3 件）と §7.1（新しい 18 キー）です。**この節は今、§7.2 の 2（pt-BR の「na … na」）と 3（comment）だけを書いています。** 新しい 18 キー（`app-U.json` の 12 キーと `app-P.json` の 6 キー）は、V が D1v で、S が D1c で仮の訳と一緒に足し、まとめの枝に取り込んだ後に、X が GLOSSARY §9.2 と照らして訳し直し、R が元を見ずに逆翻訳し、判定の 2 役が見る段取りです（契約 §7.1・§7.3・§8.1。`translations/*.json` に 3 つの役が触れるので時期を重ねない）。その結果は、この節に「18 キー」の部分として足します。店と Web の文は 23 です。
+
+- **訳**: X が `tools/l10n/translations/pt-BR.json` の 3 キー（`settings.page.span.footer`・`span.guide.month.oneFinger`・`span.guide.month.twoFingers`）の「na área de notas na parte de baixo」を「na área de notas de baixo」にしました（枝 `r15-w-d2` の f1e7998。1.4.3 の判定の nit J19-N2・L3）。日本語と jaSha1（9df942725d・bd151700f0・eeebc6085c）は替えていません。同じ commit で、`app-U.json` の `settings.page.span.footer` の comment の「（承認の後、日付をここに書く）」を「本人が 2026-11-30 07:08 に確認ページで承認（1.4.3）」にしました（§7.2 の 3。comment だけなので訳し直さない）。`Localizable.xcstrings` は `build.py` で作り直しました。GLOSSARY §7 の 7〜9 行目の pt-BR も新しい字です。この commit は `tools/l10n` と `Sources` に触れるので、件名に [skip ci] がありません（判定 J2 の CARRIED-7.2 で ○）。
+- §7.2 の 1（韓国語・中国語の数字だけの月の札）は新しい文が無く、S の段のコードの替えなので（契約 §1.5。凍結のテストの条件つき）、この節では扱いません。
+- **元を見ない逆翻訳**: R が訳の字だけから訳し戻しました（24bc826、[back/app-1_5.md](back/app-1_5.md)、3 行）。R は日本語の元・comment・GLOSSARY・契約を読んでいません。ただし、役への指示の文と `git log` の件名（f1e7998）でこの替え方を先に知り、1.4.3 の逆翻訳（`app-1_4_3.md`）で 3 キーの前の意味も知っていたので、元を見ない逆翻訳として少し弱い物です（R がファイルの頭に書いた）。`back/pt-BR.json` は替えていません（17 の 10 と同じ扱い）。
+- **判定**: 判定の役 2 つ（J1・J2）の報告を、ワークフローがこの節の直しの役に渡しました。J1 は 3 キーを日本語の元と照らし、jaSha1 が同じ（L-6 ok）こと、`build.py --check` で xcstrings が元のとおりなこと、GLOSSARY §7 の 7〜9 行目が新しい字なこと、`pt-BR.json` に「na parte de baixo」がもう残っていないことを確かめて **○ 3** としました。J2 は comment の字が契約 §7.2 の 3 と同じ字なことと、f1e7998 に [skip ci] が無いのが正しいことを確かめて ○ としました。**指摘は 2 人とも 0 です。**
+- **母語の人の確認ではありません。**
+
+| キー（pt-BR） | 判定 J1 | 判定 J2 | 判定の後 | 最後 |
+| --- | --- | --- | --- | --- |
+| `settings.page.span.footer` | ○ | ○（CARRIED-7.2） | 替えない | ○ |
+| `span.guide.month.oneFinger` | ○ | ○ | 替えない | ○ |
+| `span.guide.month.twoFingers` | ○ | ○ | 替えない | ○ |
+| **計** | **○ 3・× 0** | **○** | **0** | **× 0** |
+
+- **R の気づきの扱い**（`app-1_5.md` の最後）: 1（店の説明の pt-BR・pt-PT の新しい行と同じ言い方になった）→ ○。2（「de baixo」は「下から来る」とも読める余地がわずかにある）→ **替えない**。月のページのメモ欄はページの下に 1 つだけで、店の説明の新しい行（1.5.D4.pt-BR・pt-PT）とアプリの 3 キーが同じ字でそろうことを先にする（1.4.3 の 19 の J19-N2・L3 の扱いの続き）。3（2 つの札の違いは指の本数だけ）→ ○。
+- **判定の後に替えた字**: 無し。だから 2 回目の逆翻訳は要りません。
+- **まだの物**: 新しい 18 キーの訳・元を見ない逆翻訳・判定（上の段取り）。字の幅（de・fr・倍の長さの疑似の言語でメニューとトーストのボタンが切れないこと）は、契約 §7.1 のとおり `ToastActionTests` と写真で見ます。18 キーのときに見てほしい事: fr「Annuler」・it「Annulla」が `event.cancel` と同じ字になること（23 の R の気づきの 4）、`event.spoken.timed` の en の時刻の形（23 の G10）。
+
+## 23. 1.5 の店と Web の文（新機能の文・App Store の説明の 1.5 の行・審査メモの 1.5 の段・SUPPORT 日英、2026-12-02）
+
+元は契約の第 2 版 §7.4・§7.4.1・§7.5・§7.6（[R1_5_CONTRACT.md](../R1_5_CONTRACT.md)）です。本人の 3 つの問い（契約 §0.4）の答えはまだ無いので、文は全部、既定（問い 1 となりの週・日へ運べる・問い 2 繰り返しの予定は「この回だけ」動かす・問い 3 まだ何も 1.5.1 へ回さない＝全部の機能を書く）の形です。替わった文は 4 つの所にあります。(1) 新機能の文の 8 つの点（`docs/store/source-ja/whatsnew.txt`。契約 §7.4 の `>` の行から機械で写し、判定の後に 4 つ目の点の 2 か所を替えた。最後の点は K-8 の文の 1.5 の形。訳についての 1 行は 1.4.4 と同じ字）。(2) App Store の説明（`ja/description.txt` は新しいファイルで、`source-ja/description-1.5-draft.txt` の【1.5 で足す】の行を 1.5 の 1 行にした字。`source-ja/description.txt` と 11 のフォルダは 2 か所・6 行の挿入（指で動かす・見出し・自由メモ・横つなぎ・拡大と縮小）だけ）。(3) 審査メモの「What is new in 1.5」の 1〜3 と、日本語の要約の 1.5 の文（`docs/store/review-note.txt`）。(4) `docs/SUPPORT.md`・`docs/SUPPORT.en.md` の新しい FAQ「予定を指で動かすには？」、版の FAQ の 1 段落、既知の制限の「指で予定を動かす」の行と、その Web のページ（Web の枝 `r15-legal`）。アプリの字は、22 の 3 キーと comment のほかは 1 字も替えていません（新しい 18 キーはまだ無い）。
+
+- **書いた役**: A が ja・source-ja の新機能の文、ja と source-ja の説明、審査メモ、字の選び [PROPOSALS_1_5.md](../store/PROPOSALS_1_5.md) を書きました（43a683e）。W が SUPPORT 日英（6a0bc2c）と、その Web のページ（Web の枝 `r15-legal` の bf8a8b9。`r144-legal` の b7e1261 から）を書きました。X が GLOSSARY §9（c618a1e）と、11 のフォルダの新機能の文の訳と説明の 6 行の訳を書きました（3addb37）。どれも手元だけです。en-GB・en-AU・en-CA は en-US、fr-CA は fr-FR の写しで、フォルダは無い（`locales.json` の `copyOf`）。アプリの語は各言語の今の訳の字か、まだキーの無い語は GLOSSARY §9.2 の字です。
+- **元を見ない逆翻訳（1 回目、232 行）**: R が、日本語の元・契約・GLOSSARY・PROPOSALS・README・locales.json・記録・アプリの字を開かずに訳し戻しました（24bc826）。店の文の 143 行（新機能の文の 8 つの点 × 11、説明の新しい 5 行 × 11。en-US の店の文もここ）は [back/store-1_5.md](back/store-1_5.md)、英語の 89 行（審査メモの 1.5 の段 10・SUPPORT.en の新しい FAQ 70・版の段落 1・既知の制限の行 8）は [back/store-1_5-en.md](back/store-1_5-en.md) です。
+- **元を見ない逆翻訳として弱い物（判定 J1 の F13）**: R は、役への指示の文で 1.5 の働きの一覧・3 つの問いの既定・言い過ぎを避ける決まり（手のひらは「設計されている」、空いた時間の長押しは画面を開くだけ、保存を押すまで何も保存されない）を先に知り、`git log` の件名で FAQ の日本語の見出し「予定を指で動かすには？」も見ていました。1.4.x の逆翻訳で語の当て方も知っていました（R が各ファイルの頭に正直に書いている。21 の F7 と同じ）。だから、新機能の文の 1 つ目の点の括弧（となりの週・日）、4 つ目の点の 2 文目（この回だけ）、5 つ目の点（設計されている）、3 つ目の点の「開くだけ」と、SUPPORT.en の FAQ の見出しは、元を見ない逆翻訳として弱い物です。判定は、その行も訳の字そのものを日本語の元・アプリの字・GLOSSARY と照らして ○ にしたので、やり直しは要らない、というのが判定の見方です。
+- **判定**: 判定の役 2 つ（J1・J2）の報告を、ワークフローがこの節の直しの役に渡しました。**J1** は R の 232 行と 22 の 3 行の 235 行を 1 行ずつ見て、**○ 232・△ 3・× 0**（△ は en-US の新機能の文の 4 つ目の点、審査メモの 1d、SUPPORT.en の S.r.1a）、**指摘は x 0・should 3（F1〜F3）・nit 10（F4〜F13）**としました。J1 の照らした物は、日本語の元、契約（§0.1・§0.5・§3.5・§3.9・§7・0i-48）、アプリの各言語の訳の字、GLOSSARY §9.1・§9.2、2865745 と r144 のファイル（機械で）、lint・build・baseline の 3 つの確かめ（tegaki の python3.12 と /usr/bin/python3 の両方）、字数とバイトです。**J2** はファイルの組ごとに見て、△ は 2 つ（新機能の文の 11 の訳の 4 つ目の点の 3 文目、審査メモの「Holding」）で、ほかは ○、**指摘は should 2・nit 9**としました。J2 の照らした物は、契約 §7.4 の `>` の行（979〜986 行目）と ja の diff、2865745 との `od`、`locales.json` の `copyOf`、`WeekLayoutEngine` の注（自由メモの「2 倍以上」）、`settings.page.span.footer`、契約 §0.1・§3.4・§3.5・§3.8・§3.9・§3.14、Web の `r15-legal` の 38 の項目と SUPPORT の字（機械で）、替えてはいけないファイル（`promo.txt`・`name.txt`・`subtitle.txt`・`keywords.txt`・`urls.txt`・PRIVACY・TERMS・`project.yml`・`InfoPlist.xcstrings`）、commit の件名と末尾の行です（報告の中身から読んだ物）。この節では、J2 の指摘に、報告の並びの順に G1〜G11 の番号を付けました（G1・G2 が should）。J1 と J2 で同じ所を言う指摘は、下の表で 1 行にまとめました。
+- **J1 の行の数の小さな食い違い**: J1 の報告の小計は「SUPPORT.en の FAQ は S.p 19 行・○ 70 △ 1」「審査メモは 9 行・○ 8 △ 1」と書きますが、`back/store-1_5-en.md` の id を数えると S.p は 18 行（FAQ は 70 行で ○ 69 △ 1）、審査メモは 10 行（1a〜1e・2a〜2c・3a・3b で ○ 9 △ 1）です。合計の ○ 232・△ 3（235 行）は id の数と合うので、行ごとの判定は替わりません。
+- **直し**: 直しの役（X・A・W をもう一度した、この節を書いた Claude）が、should の 3 つ（F1＝G1・F2・F3＝G2）と、nit のうち小さく直せる物（F4＝G4・F5＝G5・F7・F8・F9・G3・G7・G9）を直し、残りの nit（F6・F10＝G6・F11・F12・G8・G10・G11）は理由を書いて直していません。F13 はこの節の頭（上の点）に書きました。判定の後に替えた訳の 21 行（新機能の文 15・審査メモ 3・SUPPORT.en 3）は、直しの役が替えた後の字だけから訳し戻しました（2026-12-02 05:00〜 JST、`back/store-1_5.md`・`back/store-1_5-en.md` の最後の節「2 回目」）。**この Claude は直す前に日本語の元と契約と GLOSSARY と 1 回目の逆翻訳と指摘を読み、替えた訳も自分で書いているので、2 回目は 1 回目の R より弱い、元を見ない逆翻訳です**（21 と同じ形。この作業の場には別の Claude を立てる道具がありませんでした）。2 回目の判定も、同じ Claude が意味と、語と事実の 2 つの見方で行いました。
+- **母語の人の確認ではありません。**
+
+### 結果
+
+| 対象 | 行 | 判定 J1 | 判定 J2 | 判定の後に替えた字 | 最後 |
+| --- | --- | --- | --- | --- | --- |
+| 新機能の文の 8 つの点（10 の訳） | 80 | ○ 80。should F1（4 つ目の点の 10 行）・nit F9（es の 3 つ目の点）・F8（終日の欄の語・pt-PT の語） | △（4 つ目の点の 3 文目、G1）。nit G3（ko の 5 つ目の点） | 13（4 つ目の点の 3 文目 10・es の 3 つ目の点 2・ko の 5 つ目の点 1） | × 0（替えた 13 行は 2 回目で ○） |
+| 新機能の文（en-US。8 つの点） | 8 | ○ 7・△ 1（4 つ目の点、should F2。F1 の対象も） | △（G1） | 1 行の中の 2 文（4 つ目の点の 2 文目と 3 文目） | × 0（2 回目で ○） |
+| 説明の新しい 5 行（11 のロケール） | 55 | ○ 55。nit F10（D1） | ○。nit G6（D1） | 0 | ○（nit は記録。リードが決める物） |
+| 審査メモの 1.5 の段（1a〜3b） | 10 | ○ 9・△ 1（1d、should F3）。nit F5（2a）・F6（1b・2a）・F7（2c）・F12（3b） | RN-bytes ○・RN-facts △（1d、G2） | 3（1d・2a・2c） | × 0（2 回目で ○） |
+| 審査メモの日本語の要約 | — | ○（契約 §7.5 の案のまま。nit F12） | ○ | 0 | ○（日本語の元なので事実と照らした） |
+| SUPPORT.en の新しい FAQ | 70 | ○ 69・△ 1（S.r.1a、should F2） | ○。nit G5（S.p.1a）・G7（S.h.5b）・G8・G10 | 3（S.h.5b・S.r.1a・S.p.1a） | × 0（2 回目で ○） |
+| SUPPORT.en の版の段落・既知の制限の行（S.v.3・S.l.a〜h） | 9 | ○ 9 | ○ | 0 | ○ |
+| 写し（en-GB・en-AU・en-CA＝en-US、fr-CA＝fr-FR） | — | ○（`copyOf` でフォルダは無い） | ○ | en-US・fr-FR の字に従って替わる | ○ |
+| ja・source-ja の新機能の文 | — | ○（契約の字と 1 字も同じ。should F1・nit F4 の元の字） | ○（WN-ja・WN-source-ja。G1・G4 の元の字） | 2 か所（4 つ目の点の 1 文目に「画面の下に」、3 文目） | ○（契約 §0.1・§3.9 と照らした） |
+| ja・source-ja の説明 | — | ○ | ○（DESC-ja・DESC-15-bytes・DESC-facts） | 0 | ○ |
+| SUPPORT.md | — | — | ○（SUP-ja-FAQ・SUP-ja-limits-version） | 1（複製の箇条、G7） | ○ |
+| Web の `r15-legal`（`app/support.html`・`app/en/support.html`） | — | — | ○（WEB-r15-legal） | SUPPORT 日英と同じ 4 か所 | ○ |
+| 文書（逆翻訳のファイルの頭・GLOSSARY §9・README・PROPOSALS・locales.json） | — | nit F8・F11・F13 | nit G9・G11 | GLOSSARY §9.1 の 6・15・22・24 行目と 26 行目・「決めたこと」2 か所・「確かめていないこと」1 点、README の 2 か所、PROPOSALS §1.1〜§1.3・§3・§3.1・§5・§6、`locales.json` の ja の `whatsnewSource`、逆翻訳の 2 つのファイルの頭の追記と「2 回目」、`back/app-1_5.md` の頭 | — |
+| **計** | **232** | **○ 229・△ 3・× 0（22 の 3 行を入れて ○ 232）。x 0・should 3・nit 10** | **△ 2・× 0。should 2・nit 9** | **訳 21 行と日本語 2 か所（ja・source-ja の 4 つ目の点、SUPPORT.md の 1 文）** | **× 0** |
+
+**× は 0 です。** 判定の後に替えた訳の 21 行は、2 回目の逆翻訳と判定で 21 行とも ○ です（下の「判定の後に替えた字」）。日本語で替えたのは元の文の 2 つの所（訳し戻す物ではない）で、契約 §0.1・§3.5・§3.8・§3.9 の事実と照らしました。ほかの文は 1 字も替えていないので、1 回目の逆翻訳のままです。契約 §7.3 の「REVIEW の新しい節 23 を作り、× を 0 に」は、店と Web の文については済みです。
+
+### 指摘と扱い
+
+| # | 重さ | 所 | 中身 | 確かめたこと | 扱い |
+| --- | --- | --- | --- | --- | --- |
+| F1・G1 | should | 新機能の文の 4 つ目の点の 3 文目（ja・source-ja と 11 のフォルダ。en-GB・en-AU・en-CA・fr-CA も写しで同じ）。元は契約 §7.4 の `>` の行（982 行目） | 「招待された予定や出席者のいる予定は、指では動かさず、編集画面で変えます」が、招待された予定も編集画面へ案内している。けれどアプリは、招待された予定には「この予定は変更できません」と出し、メニューは「開く」だけ。SUPPORT 日英も「変えられない予定」に入れている。編集画面で時刻を変えられるのは、契約が「穴」と呼んで 1.5 では直さないとした所（§3.9・§11.1）で、指で動かさない理由（§0.5「主催者の方の予定を変えてしまうため」）と食い違う。ko・de は「編集画面なら変えられる」とさらに強く読める（R の気づき 1） | 契約 §0.1（変えられない予定は持ち上がらず「この予定は変更できません」、メニューは「開く」だけ。出席者のいる予定は「この予定は、編集画面で変えてください」で「開く」「複製」）、§3.9、§7.1 の `toast.event.cannotMove`・`toast.event.useEditor` の注、SUPPORT.md の「繰り返しの予定・動かせない予定」の 2・4 つ目の箇条 | **直した**（J1 の案の字のまま）: ja・source-ja「招待された予定や出席者のいる予定は、指では動かせません（出席者のいる予定は、編集画面で変えます）。」。11 の訳はこの 1 文を GLOSSARY §9.1 の 18〜20 行目の語で訳し直した（括弧で「出席者のいる予定」を語でくり返す。代名詞では 2 つの組のどちらか分からないため）。11 行とも 2 回目で ○（下の 2〜12）。いちばん長い fr-FR でも 2,305 字で、4,000 字の下。**契約 §7.4 の字から離れる所が 2 つになった**（F4 と合わせて）ので、確認ページで本人に見せる。リードが契約の字を守ると決めたときは、16 ロケールのこの 1 文を前の字に戻し、理由（招待された予定を編集画面へ案内するのは、契約が直さないとした穴への案内になること）をこの節に足す（判定の案）。PROPOSALS §1.1 (b)・§1.2・§5 の新しい行、README、`locales.json`、GLOSSARY §9 の「決めたこと」も直した |
+| F2 | should | `en-US/whatsnew.txt` の 4 つ目の点の 2 文目と、`SUPPORT.en.md` の S.r.1a（同じ文） | 「A repeating event is moved for “This Event Only”.」は英語として不自然（for のつなぎ方）。en-US の字は en-GB・en-AU・en-CA にも入り、SUPPORT.en は公開のページ | R の逆翻訳は意味が合っていた（「この予定だけ、として動く」）。fr・de・it・es・pt は「その回だけが動く（ボタンの名前を括弧で）」の形 | **直した**（判定の字のまま）: 「For a repeating event, only that occurrence is moved (“This Event Only”).」。新機能の文と SUPPORT.en と Web の en のページ。GLOSSARY §9.1 の 15 行目の注と PROPOSALS §1.2 の行も直した。2 回目で ○（下の 1・20） |
+| F3・G2 | should | 審査メモの「What is new in 1.5」の 1 の 4 文目（RN15.1d） | 「Holding without moving shows …」だと、押さえている間にメニューとつまみが出るように読める。アプリでは、長押しして動かさずに指を離した時に出る。審査の人の確かめ方に効く（R の気づき 3） | 契約 §0.1、§3.5 の `.ended(moved: false)`。新機能の文の 2 つ目の点と SUPPORT の S.h.1 も「動かさずに離すと」。README の 1.5 の審査メモの説明も同じ | **直した**（判定の字のまま）: 「Lifting without moving shows …」。Holding と Lifting は同じ 7 字で ±0 バイト。2 回目で ○（下の 16）。PROPOSALS §3.1 に (c) として書いた |
+| F4・G4 | nit | ja・source-ja の 4 つ目の点の「すぐ下に出る「取り消す」」（契約 §7.4 の字） | ja だけを読むと「予定のすぐ下」とも取れる。11 の訳は「画面の下にすぐ出るメッセージの」と書き足していて、ja より詳しい | 契約 §0.1「動かした後は、画面の下に…10 秒出ます」。11 の訳の字は X が PROPOSALS §1.2 でわざと書き足したと書いている | **直した**: ja・source-ja を「**画面の下に**すぐ出る「取り消す」」にした。判定の案の「画面の下に出る」から「すぐ」は消さなかった（契約の字で、11 の訳の right away・aussitôt・sofort・subito・enseguida・logo・随即・隨即・바로 とも合う。足したのは「画面の」だけ）。訳は替えていない（「メッセージ」は訳が足した字のまま。トーストの文を指す）。GLOSSARY §9 の「決めたこと」の ja の例も直した |
+| F5・G5 | nit | 審査メモの 2 の 1 文目（RN15.2a「Apple Pencil still only writes」）と SUPPORT.en の S.p.1a「Apple Pencil is still only for writing.」（Web の en も） | 既知の制限（S.l.c、契約 0i-48）では、週・日の上の終日の欄のメニューは Apple Pencil の長押しでも開く。審査の人が Pencil で終日の欄を長押しすると、「only writes」と違って見えるおそれがある。ja の FAQ は「書くためのもの」で「だけ」は無い（R の気づき 2） | 契約 §0.1（Pencil で予定を押しても動かない）・§3.8・0i-48。SUPPORT.en の S.p.1b は「Pencil で押しても予定は動かない」。新機能の文の W5 はどの言語も「書くための物」で「だけ」は無い | **直した**: 審査メモは J1 の案の「Apple Pencil never moves events;」（+1 バイト）。SUPPORT.en と Web の en は J2 の案の「Apple Pencil is still for writing, as before.」（新機能の文の en-US の 5 つ目の点の 1 文目と同じ字）。2 回目で ○（下の 17・21）。審査メモの日本語の要約の「Apple Pencil は書くだけ」は**替えていない**（契約 §7.5 の案の字で、審査の人は英語を読む。替えると契約の字から離れる所が増え、バイトも +6）。リードが要約もそろえると決めたら「Apple Pencil では動かない」にする（3,986 バイト） |
+| F6 | nit | 審査メモの 1b（0.5 s; 0.7 s）と 2a（1.5 s） | 長押しの時間と手のひらの数は仮の数で、確かめ表の結果で直す（契約 §0.5）。SUPPORT と新機能の文は数を書いていないが、審査メモは書いている | 契約 §0.5・§3.2・§3.3 | **直さない**（今の数は契約のとおり）。確かめ表の後に数を替えたら審査メモの数も替えて測り直す手順を、記録 `docs/R1_5.md`（リードのファイル）の D3・D4 の段取りに 1 行足すのはリードの段（PROPOSALS §3.1 の下に書いた） |
+| F7 | nit | 審査メモの 2 の 3 文目（RN15.2c） | 「within the full access already requested」は、何のフルアクセスかが書かれていない。許可の説明の文を替えない代わり（0i-34）に置いた 1 文なので、審査の人にとって大事な語（R の気づき 4） | 契約 §7.5・§7.7 | **直した**: 「within the full calendar access already requested」（+9 バイト）。2 回目で ○（下の 18） |
+| F8 | nit | GLOSSARY §9.1 | (a) PROPOSALS §1.2 が「判定で ○ なら行を足す」とした「週・日の上の終日の欄」の語が表に無い。判定は ○。(b) pt-PT の um intervalo de tempo livre（22 行目）と a hora（6 行目）に pt-PT の注が無い | 11 の新機能の文の 2 つ目の点の終日の欄の字（機械で照らした）。説明の「終日の予定」の行（9 行目）の語 | **直した**: §9.1 に 26 行目（終日の欄。各言語の字は新機能の文の字と同じ）を足し、22 行目と 6 行目に pt-PT の注を足した |
+| F9 | nit | es-MX・es-ES の新機能の文の 3 つ目の点（un espacio libre。GLOSSARY §9.1 の 22 行目の es） | ほかの言語は「時間帯」の語なのに、es だけ「空いた所」。後ろの esa hora で時刻の話と分かるが、紙の空いた所とも取れる余地が少しある（R の気づき 8） | it の una fascia oraria libera と同じ形の語がある | **直した**（判定の字のまま）: 「Si mantiene pulsada con el dedo una franja horaria libre, …」（pulsada は franja に合わせた）。GLOSSARY §9.1 の 22 行目と PROPOSALS §1.2 も。2 回目で ○（下の 13・14） |
+| F10・G6 | nit | 説明の 1.5 の行（ja・source-ja と 11 のフォルダの D1） | 「週・日のページでは、予定を指で長押しして、時刻や日、長さを変えることもできます」は、動かせる予定（時刻のある、自分の、1 日の中の予定）に限ると書いていない。長さも長押しの後のつまみで変えると書いていない（R の気づき 10） | 契約 §3.4・§3.8・§3.9。SUPPORT は「時刻のある予定」と書く。説明の「こともできます」の範囲で、言い過ぎとまでは言えない（J1） | **直さない**（J1 の案のとおり記録だけ）。直すなら「週・日のページでは、時刻のある予定を指で長押しして…」で 16 ロケールとも替える（ほかの行は 1 バイトも替えない決まりはそのまま）。リードが残している問い（説明に「長押しで予定を作る」の 1 文を足すか。PROPOSALS §2.1）と一緒に決める（PROPOSALS §6 に書いた） |
+| F11 | nit | `back/store-1_5.md` の頭の「機械で照らしたこと」 | R の字数は L-9 の数え方より 1 多い（末尾の改行を数えている） | 例: 新機能の文の en-US 1,810／1,809、fr-FR 2,276／2,275、説明の fr-FR 3,665／3,664 | **記録だけ**（R のファイルは替えない）。正しい数は L-9 の数え方で、PROPOSALS §1.3・§2.3 と、この節の「字数とバイト」の数 |
+| F12 | nit | 審査メモの英語の 1.5 の段と日本語の要約 | 1.4.4 の段の「Unchanged: … purchases and the age rating」が外れ、英語は App Privacy だけになった。日本語の要約は今も「データ・購入・年齢区分は同じ」と言う（R の気づき 6） | 契約 §7.5 の字のとおり。残りは 20 バイト | **記録だけ**。年齢区分の問いが出たら、契約 §0.4 のとおり別に扱う |
+| F13 | nit | `back/store-1_5.md`・`store-1_5-en.md`・`app-1_5.md` の頭 | R は役への指示の文で働きの一覧と 3 つの問いの既定を先に知り、`git log` の件名で FAQ の日本語の見出しも見ていた | R が正直に書いている | **この節の頭に「弱い物」として書いた**。判定は訳の字そのものを照らして ○ なので、やり直しは要らない |
+| G3 | nit | `ko/whatsnew.txt` の 5 つ目の点と GLOSSARY §9.1 の 24 行目の ko | 「움직이지 않도록 했어요（動かないようにしました）」は 11 の訳の中でいちばん言い切りに近い。ほかの 10 は「設計されている」の形（R の気づき 2） | 契約 §7.4 の言い過ぎをしない決まり | **直した**（判定の字のまま）: 「움직이지 않도록 설계했어요」。GLOSSARY §9.1 の 24 行目も。2 回目で ○（下の 15） |
+| G7 | nit | SUPPORT 日英の FAQ の「複製」の箇条（「写しは、そのまま指で動かせます」） | メニューの「複製」は日をまたぐ予定・長さ 0 の予定・終日の予定にも出るが、その写しは指で動かせない | 契約 §3.5・§3.8 | **直した**（判定の字のまま）: ja「時刻のある予定の写しは、そのまま指で動かせます。」、en「A copy of a timed event can be moved with your finger right away.」。Web の 2 ページも。「時刻のある予定」は FAQ の 1 文目と同じ使い方で、日をまたぐ予定などは同じ FAQ の S.r.3a が別に言う。en は 2 回目で ○（下の 19） |
+| G8 | nit | SUPPORT 日英の「月と年のページの予定と…長押しすると、メニューが出ます」と新機能の文の 2 つ目の点 | 年のページの細いチップ（タップすると日のページへ行く物）は長押ししても何もしない（§3.8） | 契約 §0.1 も同じように広く言う | **直さない**（判定のとおり、契約の字と同じ程度にまとめた言い方） |
+| G9 | nit | `docs/store/locales.json` の ja の `whatsnewSource` の最後 | 「説明は 1.2 のまま（ここに置かない）」のままで、今は `ja/description.txt` が 1.5 の ja の説明 | README の `ja/` の行は直してあった | **直した**: 最後を「説明は 1.5 から ja/description.txt（…fields には入れていないので L-9 は読まない…）」にした。同じ値の頭の「字は契約のまま」も、判定の後の 2 か所の替えの字にした（JSON として読めることを確かめた） |
+| G10 | nit | SUPPORT.en の VoiceOver の例「10:00 to 11:00, Meeting」 | 読み上げの時刻はアプリの言葉の短い時刻の形で作る（§3.14・§7.1）。en では「10:00 AM」の形になる見込みで、例と違って聞こえうる | 時刻の字は `DateFormatter` の短い時刻の形（契約 §7.1）で、12 時間か 24 時間かはロケールの作り方と端末の設定で替わる。読み上げの名前のキー（`event.spoken.timed`）はまだ無い（V の D1v） | **直さない**。例は「for example」で、ja の例「10:00から11:00、会議」と同じ形のまま。18 キーを足した後に、22 で読み上げの名前と一緒に見る（GLOSSARY §9 の「確かめていないこと」にも、TestFlight で VoiceOver を聞く項がある） |
+| G11 | nit | 契約 0i-32（「約 3,855 バイト」）と `docs/R1_5.md` | 契約の中で数が食い違う（0i-32 は約 3,855、§7.5 と 0i-34 は 3,951）。§7.5 は入れ替えた後のバイト数を `docs/R1_5.md` に書くと決めているが、まだ書いていない | 今のファイルは 3,980 バイト | **直さない**（リードのファイル）。リードが `docs/R1_5.md` に 3,980 バイト（替えた理由は PROPOSALS §3.1 の (a)〜(e)）と書き、0i-32 の数を直す |
+
+### R の気づきの扱い（上の表に無い物）
+
+R の気づきは 3 つのファイルの最後にあります（直していない物を含めて、扱いをここに書きます）。
+
+- `store-1_5.md` の 1 → F1（直した）。2 → G3（直した）。3（2 つ目の点は、どの予定にも 3 つの選びがあるように読める）→ **替えない**。2 つ目の点は動かせるふつうの予定の話で、4 つ目の点が招待された予定と出席者のいる予定を別に言う（PROPOSALS §1.1 の表の 2）。メニューの違いは SUPPORT が言う。判定も ○。4（fr Annuler・it Annulla は Cancel とも読める）→ 店の文は ○（トーストのボタンは 1 つで、キャンセルと並ばない。GLOSSARY §9 の「決めたこと」）。アプリの 18 キーのときに 22 でもう一度見る。5（zh・ko の「メモ」の欄の語の重なり、ko の 참석자）→ **替えない**。zh・ko は日の右の列をアプリの `paper.memo` の字を引用符で囲んで書き（“备忘”栏・「備忘」欄・‘메모’ 칸）、月の下のメモ欄は引用符なし（下方的备忘栏 など）で分けている（判定 J1 の description.zh-Hans の行で ○）。ko の 참석자 は GLOSSARY §9.1 の 19 行目の語で、F1 の直しの後は 2 つの組とも「指では動かせない」と言い、編集画面へ案内するのは 참석자가 있는 일정 だけになった。読みの重なりは残るので記録する（母語の人の確認は無い）。6（つまみの語が言語ごとにばらばら）→ **替えない**。GLOSSARY §9 の「決めたこと」のとおり、各言語の Apple の記事の語（pt-PT は Apple のポルトガルの記事の pontas de seleção）。つまみはアプリの字に無い（18 キーにも無い）ので、アプリの中でそろえる語は無い。7（引用符の中の名前）→ 判定 J1 が 11 のフォルダとも、アプリの名前が今の訳か GLOSSARY §9.2 の字と同じことを機械で照らして ○。en の画面の名に引用符が無いのは GLOSSARY §9.1 の 20・21 行目の決まりで、替えない。8 → F9（直した）。9（es-MX の mantener pulsado・Añadir と、前からの行の agregar）→ **替えない**。アプリの es は 1 つで、店の文の画面の名前と長押しの語はアプリの es の字（README の決まり、GLOSSARY §9 の「決めたこと」）。前からの説明の行の agregar はそのまま（1.5 では説明のほかの行を 1 バイトも替えない）。10 → F10（リードが決める物）。11（↶ の条件を書かない）→ **替えない**。条件は SUPPORT の FAQ（S.m.5c）が言う（PROPOSALS §1.1 の表の 4。判定も ○）。12（pt-PT の Apagar と前からの行の eliminar）→ **替えない**。Apagar はアプリの pt-BR のメニューの字（README の決まり）。前からの行は替えない。13（既定と決まりが字に出ている）→ ○（判定 J2 の WN-defaults と同じ）。14 → 前半は F2（直した）。後半（W7 の「paper」）は **替えない**（GLOSSARY §2 の語で、店の説明も 1.2 から paper と言う）。
+- `store-1_5-en.md` の 1 → F1。2 → F5（審査メモと S.p.1a を直した。既知の制限の S.l.c は契約 0i-48 のとおり残す）。3 → F3（直した）。4 → F7（直した）。5（審査メモは「View Only では動かすと購入の画面」、SUPPORT.en は「動かせない（Open は使える）」）→ **替えない**。どちらも契約 §0.1・§7.5 の事実で、矛盾ではない（SUPPORT は購入の画面のことを書いていないだけ）。6 → F12（記録）。7（審査メモのバイト数）→ 今は 3,980 バイトで、上限 4,000 の下（README の上限。20 バイト残る）。8（「picked up」が SUPPORT.en に新しく 9 回）→ **替えない**。GLOSSARY §9.1 の 2 行目の en の語で、新機能の文は move だけを使う。18 キーの en（§9.2）はこの語を使わない。9（S.h.5f・S.h.2b・S.m.5c の読みにくさ）→ **替えない**。S.h.5f は契約 §0.6・§3.11（編集の画面で写しを保存・削除した後は、取り消しの枠を捨てる）の事実。S.h.2b はトースト `toast.event.resized` の en（GLOSSARY §9.2 の 4。つまみは始まりか終わりの時刻を変えるので time の語）。S.m.5c は長いが、契約 §3.11 の条件をどれも書いている。10（S.h.6b は ↶ を書かない・S.m.2b・RN15.1c と繰り返しの予定）→ **替えない**。削除は ↶ でも戻らない（契約 §3.11「削除は取り消せない」）ので、S.h.6b に「or ↶」を足すのは正しいが、判定の指摘ではなく、今の字も間違いではない。足すならリードが決める（SUPPORT 日英と Web の 4 か所）。審査メモに繰り返しの予定の保存の時を書く余り（20 バイト）は無い。11（News の節）→ **替えない**。SUPPORT の News の節は休みのお知らせと規約の更新だけで、1.2 から版ごとの行は足していない。
+- `app-1_5.md` の 1〜3 → 22 に書いた。
+
+### 判定の後に替えた字（2 回目の逆翻訳と判定）
+
+替えた後の字だけから、直しの役が訳し戻しました（`back/store-1_5.md`・`back/store-1_5-en.md` の「2 回目」。上の「直し」の断りのとおり弱い形）。判定は同じ Claude の 2 つの見方です。**意味**: 逆翻訳と訳の字を、日本語の元（`docs/store/source-ja/whatsnew.txt`、審査メモの日本語の要約、`docs/SUPPORT.md` の同じ文）と照らす。**語と事実**: 語を GLOSSARY §9.1（18〜20・22・24 行目）とアプリの各言語の今の訳の字と機械で照らし、中身を契約（§0.1・§3.3・§3.5・§3.8・§3.9・§7.7）と照らす。「前の訳」「新しい訳」の列は、替えた文だけを、24bc826 のファイルと今のファイルから機械で写して照らしました。
+
+| # | id | 元の日本語 | 前の訳 | 新しい訳 | 逆翻訳（2 回目） | 意味 | 語と事実 | 注 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1.5.W4.en-US（2 文目） | 繰り返しの予定は「この回だけ」動かします。 | A repeating event is moved for “This Event Only”. | For a repeating event, only that occurrence is moved (“This Event Only”). | 繰り返しの予定では、その回だけが動きます（「This Event Only」（この予定だけ））。 | ○ | ○ | F2。fr・de・it・es・pt と同じ「その回だけが動く（ボタンの名前を括弧で）」形。This Event Only は `recurrence.thisEvent` の en（§9.1 の 15 行目。注を足した）。SUPPORT.en の S.r.1a と同じ字（下の 20）。en-GB・en-AU・en-CA も同じ字 |
+| 2 | 1.5.W4.en-US（3 文目） | 招待された予定や出席者のいる予定は、指では動かせません（出席者のいる予定は、編集画面で変えます）。 | Events you were invited to and events with invitees cannot be moved with your finger; change them on the Edit Event screen. | Events you were invited to and events with invitees cannot be moved with your finger (change events with invitees on the Edit Event screen). | 招待された予定と、招待した人のいる予定は、指では動かせません（招待した人のいる予定は、Edit Event（予定を編集）の画面で変えてください）。 | ○ | ○ | F1。events with invitees は GLOSSARY §9.1 の 19 行目、the Edit Event screen は 20 行目（引用符なし）。括弧は 2 つ目の組だけを編集画面へ案内し、ja の括弧と同じ。招待された予定を編集画面へ案内する読みは無くなった |
+| 3 | 1.5.W4.zh-Hans（3 文目） | 招待された予定や出席者のいる予定は、指では動かせません（出席者のいる予定は、編集画面で変えます）。 | 受邀参加的日程和有受邀人的日程不能用手指移动，请在“编辑日程”屏幕中更改。 | 受邀参加的日程和有受邀人的日程不能用手指移动（有受邀人的日程请在“编辑日程”屏幕中更改）。 | 招待を受けて参加する予定と、招待された人のいる予定は、指で動かせません（招待された人のいる予定は、「予定を編集」の画面で変えてください）。 | ○ | ○ | F1。受邀参加的日程・有受邀人的日程・“编辑日程”屏幕 は §9.1 の 18〜20 行目（機械で照らした）。括弧は全角で、ja と同じ所 |
+| 4 | 1.5.W4.zh-Hant（3 文目） | 招待された予定や出席者のいる予定は、指では動かせません（出席者のいる予定は、編集画面で変えます）。 | 受邀參加的行程和有受邀者的行程無法用手指移動，請在「編輯行程」畫面中更改。 | 受邀參加的行程和有受邀者的行程無法用手指移動（有受邀者的行程請在「編輯行程」畫面中更改）。 | 招待を受けて参加する予定と、招待された人のいる予定は、指で動かすことができません（招待された人のいる予定は、「予定を編集」の画面で変えてください）。 | ○ | ○ | F1。受邀參加的行程・有受邀者的行程・「編輯行程」畫面 は §9.1 の 18〜20 行目（機械で照らした） |
+| 5 | 1.5.W4.ko（3 文目） | 招待された予定や出席者のいる予定は、指では動かせません（出席者のいる予定は、編集画面で変えます）。 | 초대받은 일정이나 참석자가 있는 일정은 손가락으로 옮기지 않고 ‘일정 편집’ 화면에서 바꿔요. | 초대받은 일정이나 참석자가 있는 일정은 손가락으로 옮길 수 없어요(참석자가 있는 일정은 ‘일정 편집’ 화면에서 바꿔요). | 招待された予定や参加者のいる予定は、指で移せません（参加者のいる予定は「予定の編集」の画面で変えます）。 | ○ | ○ | F1。초대받은 일정・참석자가 있는 일정・‘일정 편집’ 화면 は §9.1 の 18〜20 行目。1 回目の R の気づき 1（「編集画面なら変えられる」と強く読める）は、옮길 수 없어요 と括弧で解けた。참석자 が招待された予定にも当たる読みの重なりは、§9.1 の 19 行目の語のまま残る（記録） |
+| 6 | 1.5.W4.fr-FR（3 文目） | 招待された予定や出席者のいる予定は、指では動かせません（出席者のいる予定は、編集画面で変えます）。 | Les évènements reçus en invitation et les évènements avec des invités ne se déplacent pas au doigt : passez par l’écran « Modifier l’évènement » pour les changer. | Les évènements reçus en invitation et les évènements avec des invités ne peuvent pas être déplacés au doigt (pour les évènements avec des invités, passez par l’écran « Modifier l’évènement »). | 招待として受け取った予定と、招待客のいる予定は、指では動かせません（招待客のいる予定は、「予定を変更」の画面を通してください）。 | ○ | ○ | F1。évènements reçus en invitation・évènements avec des invités・l’écran « Modifier l’évènement » は §9.1 の 18〜20 行目。括弧の passez par は §9.2 のトースト（10）と同じ形。« » の内側は改行しない空白（機械で照らした） |
+| 7 | 1.5.W4.de-DE（3 文目） | 招待された予定や出席者のいる予定は、指では動かせません（出席者のいる予定は、編集画面で変えます）。 | Termine, zu denen Sie eingeladen wurden, und Termine mit eingeladenen Personen werden nicht mit dem Finger verschoben, sondern auf dem Bildschirm „Termin bearbeiten“ geändert. | Termine, zu denen Sie eingeladen wurden, und Termine mit eingeladenen Personen können nicht mit dem Finger verschoben werden (Termine mit eingeladenen Personen ändern Sie auf dem Bildschirm „Termin bearbeiten“). | あなたが招待された予定と、招待された人のいる予定は、指ではずらせません（招待された人のいる予定は、「予定を編集」の画面で変えます）。 | ○ | ○ | F1。§9.1 の 18〜20 行目の字（機械で照らした）。1 回目の sondern の説明の形（R の気づき 1）が無くなった |
+| 8 | 1.5.W4.it（3 文目） | 招待された予定や出席者のいる予定は、指では動かせません（出席者のいる予定は、編集画面で変えます）。 | Gli eventi ricevuti come invito e gli eventi con invitati non si spostano con il dito: per cambiarli, usi la schermata “Modifica evento”. | Gli eventi ricevuti come invito e gli eventi con invitati non si possono spostare con il dito (per cambiare gli eventi con invitati, usi la schermata “Modifica evento”). | 招待として受け取った予定と、招待客のいる予定は、指では動かせません（招待客のいる予定を変えるには、「予定を変更」の画面を使ってください）。 | ○ | ○ | F1。§9.1 の 18〜20 行目の字。括弧は modificare を 2 回続けない形（cambiare）のまま |
+| 9 | 1.5.W4.pt-BR（3 文目） | 招待された予定や出席者のいる予定は、指では動かせません（出席者のいる予定は、編集画面で変えます）。 | Eventos recebidos como convite e eventos com convidados não são movidos com o dedo: altere-os na tela “Editar evento”. | Eventos recebidos como convite e eventos com convidados não podem ser movidos com o dedo (altere os eventos com convidados na tela “Editar evento”). | 招待として受け取った予定と、招待客のいる予定は、指では動かせません（招待客のいる予定は「予定を編集」の画面で変えてください）。 | ○ | ○ | F1。§9.1 の 18〜20 行目の字（機械で照らした） |
+| 10 | 1.5.W4.pt-PT（3 文目） | 招待された予定や出席者のいる予定は、指では動かせません（出席者のいる予定は、編集画面で変えます）。 | Os eventos recebidos como convite e os eventos com convidados não são movidos com o dedo: altere-os no ecrã “Editar evento”. | Os eventos recebidos como convite e os eventos com convidados não podem ser movidos com o dedo (altere os eventos com convidados no ecrã “Editar evento”). | 招待として受け取った予定と、招待客のいる予定は、指では動かせません（招待客のいる予定は「予定を編集」の画面で変えてください）。 | ○ | ○ | F1。アプリの pt-BR の語（README の決まり）。pt-BR との違いは冠詞と no ecrã だけ |
+| 11 | 1.5.W4.es-MX（3 文目） | 招待された予定や出席者のいる予定は、指では動かせません（出席者のいる予定は、編集画面で変えます）。 | Los eventos recibidos como invitación y los eventos con invitados no se mueven con el dedo: cámbielos en la pantalla “Editar evento”. | Los eventos recibidos como invitación y los eventos con invitados no se pueden mover con el dedo (cambie los eventos con invitados en la pantalla “Editar evento”). | 招待として受け取った予定と、招待客のいる予定は、指では動かせません（招待客のいる予定は「予定を編集」の画面で変えてください）。 | ○ | ○ | F1。§9.1 の 18〜20 行目の字（画面の題名はアプリの es の字） |
+| 12 | 1.5.W4.es-ES（3 文目） | 招待された予定や出席者のいる予定は、指では動かせません（出席者のいる予定は、編集画面で変えます）。 | Los eventos recibidos como invitación y los eventos con invitados no se mueven con el dedo: cámbielos en la pantalla “Editar evento”. | Los eventos recibidos como invitación y los eventos con invitados no se pueden mover con el dedo (cambie los eventos con invitados en la pantalla “Editar evento”). | （es-MX と同じ） | ○ | ○ | F1。es-MX と 1 字も同じ（機械で照らした） |
+| 13 | 1.5.W3.es-MX（前半） | 空いている時間を指で長押しすると、その時間の入った予定の作成画面が開きます | Si mantiene pulsado con el dedo un espacio libre, se abre la pantalla “Añadir evento” con esa hora ya indicada | Si mantiene pulsada con el dedo una franja horaria libre, se abre la pantalla “Añadir evento” con esa hora ya indicada | 空いている時間帯を指で押したままにすると、その時刻がもう入った「予定を追加」の画面が開きます | ○ | ○ | F9。franja horaria は「時間帯」で、ほかの言語の time slot・créneau・fascia oraria・horário と同じく時間の語。GLOSSARY §9.1 の 22 行目も替えた。pulsada は franja に合わせた形（W1 の「mantenga pulsado un evento」は evento に合わせた形）。括弧は替えていない |
+| 14 | 1.5.W3.es-ES（前半） | 空いている時間を指で長押しすると、その時間の入った予定の作成画面が開きます | Si mantiene pulsado con el dedo un espacio libre, se abre la pantalla “Añadir evento” con esa hora ya indicada | Si mantiene pulsada con el dedo una franja horaria libre, se abre la pantalla “Añadir evento” con esa hora ya indicada | （es-MX と同じ） | ○ | ○ | F9。es-MX と 1 字も同じ（機械で照らした） |
+| 15 | 1.5.W5.ko（2 文目） | Pencil で書いているときと書き終えてすぐは、手のひらが予定に触れても予定が動かないようにしています。 | Apple Pencil로 쓰고 있을 때와 다 쓴 직후에는 손바닥이 일정에 닿아도 일정이 움직이지 않도록 했어요. | Apple Pencil로 쓰고 있을 때와 다 쓴 직후에는 손바닥이 일정에 닿아도 일정이 움직이지 않도록 설계했어요. | Apple Pencil で書いているときと、書き終えた直後は、手のひらが予定に触れても予定が動かないように設計しました。 | ○ | ○ | J2 の nit（R の気づき 2）。ほかの 10 の訳の「設計されている」の形にそろった。「必ず動かない」と言い切らない（契約 §7.4 の決まり）。GLOSSARY §9.1 の 24 行目も替えた |
+| 16 | RN15.1d | （要約）指で予定を動かせるようになりました（週・日のページで長押しして時刻・日・長さを変える。開く・複製・削除のメニュー。取り消せる。Apple Pencil は書くだけ）。 | Holding without moving shows Open, Duplicate and Delete (Delete asks first) and handles for the length. | Lifting without moving shows Open, Duplicate and Delete (Delete asks first) and handles for the length. | 動かさずに（指を）離すと、Open（開く）・Duplicate（複製）・Delete（削除）（Delete は先に確かめます）と、長さのためのハンドルが出ます。 | ○ | ○ | F3・J2 の should。メニューとつまみは動かさずに指を離したとき（契約 §0.1、§3.5 の `.ended(moved: false)`）。新機能の文の 2 つ目の点・SUPPORT の S.h.1 と同じ事。±0 バイト。要約の「開く・複製・削除のメニュー」は替えていない |
+| 17 | RN15.2a | （要約）指で予定を動かせるようになりました（週・日のページで長押しして時刻・日・長さを変える。開く・複製・削除のメニュー。取り消せる。Apple Pencil は書くだけ）。 | 2. Apple Pencil still only writes; the app is designed to ignore a palm while the Pencil writes and for 1.5 s after. | 2. Apple Pencil never moves events; the app is designed to ignore a palm while the Pencil writes and for 1.5 s after. | 2. Apple Pencil で予定が動くことはありません；アプリは、Pencil が書いている間とその後 1.5 秒は、手のひらを無視するように設計されています。 | ○ | ○ | F5・J2 の nit。Pencil で予定を押しても動かない（契約 §0.1・§3.3）。終日の欄のメニューが Pencil の長押しでも開くこと（0i-48、S.l.c）は、予定を動かすことではないので食い違わない。+1 バイト。要約の「Apple Pencil は書くだけ」は契約 §7.5 の案のまま（指摘と扱いの F5） |
+| 18 | RN15.2c | （要約）指で予定を動かせるようになりました（週・日のページで長押しして時刻・日・長さを変える。開く・複製・削除のメニュー。取り消せる。Apple Pencil は書くだけ）。 | Events change only after the user's own touch, within the full access already requested. | Events change only after the user's own touch, within the full calendar access already requested. | 予定は、使う人自身のタッチの後にだけ、すでに求めているカレンダーのフルアクセスの範囲の中で変わります。 | ○ | ○ | F7。許可の説明の文を替えない代わり（0i-34、契約 §7.7）の 1 文で、カレンダーのフルアクセスと字に出た。+9 バイト。要約にはこの文に当たる字が無い（契約 §7.5 の案のまま） |
+| 19 | S.h.5b | 時刻のある予定の写しは、そのまま指で動かせます。 | You can move the copy with your finger right away. | A copy of a timed event can be moved with your finger right away. | 時刻のある予定の写しは、すぐに指で動かせます。 | ○ | ○ | J2 の nit（複製の写し）。日をまたぐ予定・長さ 0 の予定・終日の予定の写しは指で動かせない（契約 §3.5・§3.8）。「時刻のある予定」は FAQ の 1 文目（S.m.0a）と同じ使い方で、日をまたぐ予定などは同じ FAQ の S.r.3a が別に言う。SUPPORT.md の同じ文も替えた（下の 23） |
+| 20 | S.r.1a | 繰り返しの予定は、「この回だけ」動かします。 | A repeating event is moved for “This Event Only”. | For a repeating event, only that occurrence is moved (“This Event Only”). | 繰り返しの予定では、その回だけが動きます（「This Event Only」（この予定だけ））。 | ○ | ○ | F2。新機能の文の en-US の 4 つ目の点の 2 文目（上の 1）と同じ字（機械で照らした） |
+| 21 | S.p.1a | Apple Pencil は、今までどおり書くためのものです。 | Apple Pencil is still only for writing. | Apple Pencil is still for writing, as before. | Apple Pencil は、今までどおり、今も書くためのものです。 | ○ | ○ | F5・J2 の nit。ja の FAQ（「だけ」が無い）と新機能の文の en-US の 5 つ目の点の 1 文目（機械で照らして同じ字）にそろった。既知の制限の S.l.c とぶつからない |
+| 22 | ja・source-ja の 4 つ目の点（日本語の元そのものを替えた） | 前の字「…すぐ下に出る「取り消す」か、…。…招待された予定や出席者のいる予定は、指では動かさず、編集画面で変えます。」→ 新しい字「…画面の下にすぐ出る「取り消す」か、…。…招待された予定や出席者のいる予定は、指では動かせません（出席者のいる予定は、編集画面で変えます）。」 | — | —（訳は上の 1〜12。1 文目の訳は替えていない） | （元の文なので訳し戻さない） | — | ○ | F4（「画面の」を足しただけ。J1 の案の「画面の下に出る」から「すぐ」は消さなかった（契約の字で、11 の訳の right away・aussitôt・sofort・subito・enseguida・logo・随即・隨即・바로 とも合う））と F1（J1 の案の字のまま）。契約 §0.1 の「画面の下に…10 秒」・招待された予定は「この予定は変更できません」・出席者のいる予定は「この予定は、編集画面で変えてください」と同じ事。契約 §7.4 の字との違いはこの 2 か所だけ（機械で照らした）。L-9 ja 597 → 613、source-ja 642 → 658 |
+| 23 | SUPPORT.md の「複製」の箇条（日本語の元そのものを替えた） | 前の字「写しは、そのまま指で動かせます。」→ 新しい字「時刻のある予定の写しは、そのまま指で動かせます。」 | — | —（英語は上の 19） | （元の文なので訳し戻さない） | — | ○ | J2 の nit の字のまま。契約 §3.5・§3.8（日をまたぐ予定・長さ 0・終日の予定の写しは指で動かせない） |
+
+- **結果**: 訳の 21 行で、意味 ○ 21、語と事実 ○ 21、× 0・△ 0。日本語の 2 つの所は契約の事実と照らして ○。
+- **GLOSSARY・README・PROPOSALS・locales.json**: 店の文の字のほかに、GLOSSARY §9.1 の 6 行目（pt-PT の注）・15 行目（en の注）・22 行目（es の字と pt-PT の注）・24 行目（ko の字）・26 行目（終日の欄、新しい行）と「決めたこと」の 2 か所（ja の「画面の下に」、招待された予定と出席者のいる予定の店の文の言い方）と「確かめていないこと」の最後の点、`docs/store/README.md` の新機能の文の表の 1.5 の行（8 つの点の中身・2 か所の替え・字数・この節）と審査メモの「1.5 から」の段（バイト・(c)〜(e)・要約・残り 20 バイト）、PROPOSALS_1_5 の §1.1（見出し・(a)(b)・字数・表の 4）・§1.2（すぐ下・繰り返し・招待・空いている時間・手のひらの行）・§1.3（字数）・§3（バイトと新しい段）・§3.1（(c)〜(e)・F6 の手順）・§5（契約 §0.5 の替えの行）・§6（判定の結果とリードが決めること）、`locales.json` の ja の `whatsnewSource`、`back/app-1_5.md` の頭（22）を直した。
+
+### 元を見ない逆翻訳がまだの物
+
+- 無し（この節の 232 行と、判定の後に替えた 21 行）。ただし 21 行の 2 回目は、直した Claude が訳し戻した弱い形です。別の Claude の 2 回目が要るとリードが決めたときは、上の表の id と「新しい訳」の列だけを渡せます。
+- 判定の後に足した GLOSSARY §9.1 の 26 行目の語（終日の欄）は、新機能の文の 2 つ目の点の字そのもので、1 回目の R を通っています。22 行目の es の新しい字（una franja horaria libre）は 2 回目だけです。
+- アプリの新しい 18 キーは 22 で（まだ）。
+
+### リードが決める物
+
+- **契約 §7.4 の字から離れた 2 か所を残すか**: 新機能の文の 4 つ目の点の 1 文目（「画面の下に」）と 3 文目（招待された予定）。本人の確認ページで、16 ロケールを判定の後の字で見せ、契約の字との違いを書き添えてください。契約の字を守ると決めたときは、16 ロケールの 3 文目を前の字に戻し（1 文目は ja・source-ja だけ）、理由をこの節に足します。契約の `>` の行を判定の後の字に直すのもリードの段です（契約はリードのファイル）。
+- 説明の 1.5 の行を「時刻のある予定を」にするか、説明に「長押しで予定を作る」の 1 文を足すか（F10・PROPOSALS §6）。
+- 審査メモの日本語の要約の「Apple Pencil は書くだけ」を英語にそろえるか（F5）。年齢区分と購入が変わらないことを英語に足すか（F12。20 バイトしか残らない）。
+- 記録 `docs/R1_5.md` に、審査メモのバイト数（3,980。替えた理由は PROPOSALS §3.1）と、確かめ表の後に数を替えたら審査メモも替えて測り直す手順を書くこと、契約 0i-32 の数を直すこと（F6・G11）。
+- SUPPORT の S.h.6b に「↶ でも戻らない」を足すか（R の en の気づき 10）。
+- 本人の 3 つの問いの答えが既定と違うとき、落とし所で一部を回したとき、契約 §0.5 の替えを言われたときに替わる文は [PROPOSALS_1_5.md](../store/PROPOSALS_1_5.md) §5 のとおり（判定の後の 4 つ目の点の 1 文目と 3 文目は、3 つの問いでは替わらない）。
+- Web の `r15-legal` は、この節の直し（SUPPORT 日英の 4 か所）を足した commit が頭です。D4 の前に 1.4.4 の公開の後の Web main に載せ直すのは、契約 §7.6 のとおりリードの段。最終更新の日の行も、公開の日にリードが替えます。
+
+### 全部の表（232 行）
+
+逆翻訳の字と R の注は、店の文が [back/store-1_5.md](back/store-1_5.md)、英語が [back/store-1_5-en.md](back/store-1_5-en.md) にあります（判定の後に替えた行は、そのファイルの「2 回目」）。「判定 J1」の列は J1 の報告の行ごとの判定とその行に当たる指摘、「判定 J2」の列は J2 のファイルの組ごとの判定をその行に当てた物です。「最後」の ○ は、x と should の指摘が無いか直した行で、nit を直していない行はそう書きました。
+
+| id | 判定 J1 | 判定 J2 | 判定の後 | 最後 |
+| --- | --- | --- | --- | --- |
+| 1.5.W1.en-US | ○ | ○ | 替えない | ○ |
+| 1.5.W1.zh-Hans | ○ | ○ | 替えない | ○ |
+| 1.5.W1.zh-Hant | ○ | ○ | 替えない | ○ |
+| 1.5.W1.ko | ○ | ○ | 替えない | ○ |
+| 1.5.W1.fr-FR | ○ | ○ | 替えない | ○ |
+| 1.5.W1.de-DE | ○ | ○ | 替えない | ○ |
+| 1.5.W1.it | ○ | ○ | 替えない | ○ |
+| 1.5.W1.pt-BR | ○ | ○ | 替えない | ○ |
+| 1.5.W1.pt-PT | ○（nit F8 (b)。GLOSSARY の pt-PT の注） | ○ | 替えない | ○（GLOSSARY に注を足した） |
+| 1.5.W1.es-MX | ○ | ○ | 替えない | ○ |
+| 1.5.W1.es-ES | ○ | ○ | 替えない | ○ |
+| 1.5.W2.en-US | ○（終日の欄の語は nit F8 (a)） | ○ | 替えない | ○ |
+| 1.5.W2.zh-Hans | ○（終日の欄の語は nit F8 (a)） | ○ | 替えない | ○ |
+| 1.5.W2.zh-Hant | ○（終日の欄の語は nit F8 (a)） | ○ | 替えない | ○ |
+| 1.5.W2.ko | ○（終日の欄の語は nit F8 (a)） | ○ | 替えない | ○ |
+| 1.5.W2.fr-FR | ○（終日の欄の語は nit F8 (a)） | ○ | 替えない | ○ |
+| 1.5.W2.de-DE | ○（終日の欄の語は nit F8 (a)） | ○ | 替えない | ○ |
+| 1.5.W2.it | ○（終日の欄の語は nit F8 (a)） | ○ | 替えない | ○ |
+| 1.5.W2.pt-BR | ○（終日の欄の語は nit F8 (a)） | ○ | 替えない | ○ |
+| 1.5.W2.pt-PT | ○（終日の欄の語は nit F8 (a)） | ○ | 替えない | ○ |
+| 1.5.W2.es-MX | ○（終日の欄の語は nit F8 (a)） | ○ | 替えない | ○ |
+| 1.5.W2.es-ES | ○（終日の欄の語は nit F8 (a)） | ○ | 替えない | ○ |
+| 1.5.W3.en-US | ○ | ○ | 替えない | ○ |
+| 1.5.W3.zh-Hans | ○ | ○ | 替えない | ○ |
+| 1.5.W3.zh-Hant | ○ | ○ | 替えない | ○ |
+| 1.5.W3.ko | ○ | ○ | 替えない | ○ |
+| 1.5.W3.fr-FR | ○ | ○ | 替えない | ○ |
+| 1.5.W3.de-DE | ○ | ○ | 替えない | ○ |
+| 1.5.W3.it | ○ | ○ | 替えない | ○ |
+| 1.5.W3.pt-BR | ○ | ○ | 替えない | ○ |
+| 1.5.W3.pt-PT | ○（nit F8 (b)。GLOSSARY の pt-PT の注） | ○ | 替えない | ○（GLOSSARY に注を足した） |
+| 1.5.W3.es-MX | ○（nit F9） | ○ | **替えた**（F9） | ○（2 回目。上の 13） |
+| 1.5.W3.es-ES | ○（nit F9） | ○ | **替えた**（F9） | ○（2 回目。上の 14） |
+| 1.5.W4.en-US | △（should F2。should F1 の対象も） | △（should G1） | **替えた**（F1・F2。2 文目と 3 文目） | ○（2 回目。上の 1・2） |
+| 1.5.W4.zh-Hans | ○（should F1 の対象） | △（should G1） | **替えた**（F1。3 文目） | ○（2 回目。上の 3） |
+| 1.5.W4.zh-Hant | ○（should F1 の対象） | △（should G1） | **替えた**（F1。3 文目） | ○（2 回目。上の 4） |
+| 1.5.W4.ko | ○（should F1 の対象） | △（should G1） | **替えた**（F1。3 文目） | ○（2 回目。上の 5） |
+| 1.5.W4.fr-FR | ○（should F1 の対象） | △（should G1） | **替えた**（F1。3 文目） | ○（2 回目。上の 6） |
+| 1.5.W4.de-DE | ○（should F1 の対象） | △（should G1） | **替えた**（F1。3 文目） | ○（2 回目。上の 7） |
+| 1.5.W4.it | ○（should F1 の対象） | △（should G1） | **替えた**（F1。3 文目） | ○（2 回目。上の 8） |
+| 1.5.W4.pt-BR | ○（should F1 の対象） | △（should G1） | **替えた**（F1。3 文目） | ○（2 回目。上の 9） |
+| 1.5.W4.pt-PT | ○（should F1 の対象） | △（should G1） | **替えた**（F1。3 文目） | ○（2 回目。上の 10） |
+| 1.5.W4.es-MX | ○（should F1 の対象） | △（should G1） | **替えた**（F1。3 文目） | ○（2 回目。上の 11） |
+| 1.5.W4.es-ES | ○（should F1 の対象） | △（should G1） | **替えた**（F1。3 文目） | ○（2 回目。上の 12） |
+| 1.5.W5.en-US | ○ | ○ | 替えない | ○ |
+| 1.5.W5.zh-Hans | ○ | ○ | 替えない | ○ |
+| 1.5.W5.zh-Hant | ○ | ○ | 替えない | ○ |
+| 1.5.W5.ko | ○ | ○（nit G3） | **替えた**（G3） | ○（2 回目。上の 15） |
+| 1.5.W5.fr-FR | ○ | ○ | 替えない | ○ |
+| 1.5.W5.de-DE | ○ | ○ | 替えない | ○ |
+| 1.5.W5.it | ○ | ○ | 替えない | ○ |
+| 1.5.W5.pt-BR | ○ | ○ | 替えない | ○ |
+| 1.5.W5.pt-PT | ○ | ○ | 替えない | ○ |
+| 1.5.W5.es-MX | ○ | ○ | 替えない | ○ |
+| 1.5.W5.es-ES | ○ | ○ | 替えない | ○ |
+| 1.5.W6.en-US | ○ | ○ | 替えない | ○ |
+| 1.5.W6.zh-Hans | ○ | ○ | 替えない | ○ |
+| 1.5.W6.zh-Hant | ○ | ○ | 替えない | ○ |
+| 1.5.W6.ko | ○ | ○ | 替えない | ○ |
+| 1.5.W6.fr-FR | ○ | ○ | 替えない | ○ |
+| 1.5.W6.de-DE | ○ | ○ | 替えない | ○ |
+| 1.5.W6.it | ○ | ○ | 替えない | ○ |
+| 1.5.W6.pt-BR | ○ | ○ | 替えない | ○ |
+| 1.5.W6.pt-PT | ○ | ○ | 替えない | ○ |
+| 1.5.W6.es-MX | ○ | ○ | 替えない | ○ |
+| 1.5.W6.es-ES | ○ | ○ | 替えない | ○ |
+| 1.5.W7.en-US | ○ | ○ | 替えない | ○ |
+| 1.5.W7.zh-Hans | ○ | ○ | 替えない | ○ |
+| 1.5.W7.zh-Hant | ○ | ○ | 替えない | ○ |
+| 1.5.W7.ko | ○ | ○ | 替えない | ○ |
+| 1.5.W7.fr-FR | ○ | ○ | 替えない | ○ |
+| 1.5.W7.de-DE | ○ | ○ | 替えない | ○ |
+| 1.5.W7.it | ○ | ○ | 替えない | ○ |
+| 1.5.W7.pt-BR | ○ | ○ | 替えない | ○ |
+| 1.5.W7.pt-PT | ○ | ○ | 替えない | ○ |
+| 1.5.W7.es-MX | ○ | ○ | 替えない | ○ |
+| 1.5.W7.es-ES | ○ | ○ | 替えない | ○ |
+| 1.5.W8.en-US | ○ | ○ | 替えない | ○ |
+| 1.5.W8.zh-Hans | ○ | ○ | 替えない | ○ |
+| 1.5.W8.zh-Hant | ○ | ○ | 替えない | ○ |
+| 1.5.W8.ko | ○ | ○ | 替えない | ○ |
+| 1.5.W8.fr-FR | ○ | ○ | 替えない | ○ |
+| 1.5.W8.de-DE | ○ | ○ | 替えない | ○ |
+| 1.5.W8.it | ○ | ○ | 替えない | ○ |
+| 1.5.W8.pt-BR | ○ | ○ | 替えない | ○ |
+| 1.5.W8.pt-PT | ○ | ○ | 替えない | ○ |
+| 1.5.W8.es-MX | ○ | ○ | 替えない | ○ |
+| 1.5.W8.es-ES | ○ | ○ | 替えない | ○ |
+| 1.5.D1.en-US | ○（nit F10） | ○（nit G6） | 替えない | ○（nit は記録） |
+| 1.5.D1.zh-Hans | ○（nit F10） | ○（nit G6） | 替えない | ○（nit は記録） |
+| 1.5.D1.zh-Hant | ○（nit F10） | ○（nit G6） | 替えない | ○（nit は記録） |
+| 1.5.D1.ko | ○（nit F10） | ○（nit G6） | 替えない | ○（nit は記録） |
+| 1.5.D1.fr-FR | ○（nit F10） | ○（nit G6） | 替えない | ○（nit は記録） |
+| 1.5.D1.de-DE | ○（nit F10） | ○（nit G6） | 替えない | ○（nit は記録） |
+| 1.5.D1.it | ○（nit F10） | ○（nit G6） | 替えない | ○（nit は記録） |
+| 1.5.D1.pt-BR | ○（nit F10） | ○（nit G6） | 替えない | ○（nit は記録） |
+| 1.5.D1.pt-PT | ○（nit F10） | ○（nit G6） | 替えない | ○（nit は記録） |
+| 1.5.D1.es-MX | ○（nit F10） | ○（nit G6） | 替えない | ○（nit は記録） |
+| 1.5.D1.es-ES | ○（nit F10） | ○（nit G6） | 替えない | ○（nit は記録） |
+| 1.5.D2.en-US | ○ | ○ | 替えない | ○ |
+| 1.5.D2.zh-Hans | ○ | ○ | 替えない | ○ |
+| 1.5.D2.zh-Hant | ○ | ○ | 替えない | ○ |
+| 1.5.D2.ko | ○ | ○ | 替えない | ○ |
+| 1.5.D2.fr-FR | ○ | ○ | 替えない | ○ |
+| 1.5.D2.de-DE | ○ | ○ | 替えない | ○ |
+| 1.5.D2.it | ○ | ○ | 替えない | ○ |
+| 1.5.D2.pt-BR | ○ | ○ | 替えない | ○ |
+| 1.5.D2.pt-PT | ○ | ○ | 替えない | ○ |
+| 1.5.D2.es-MX | ○ | ○ | 替えない | ○ |
+| 1.5.D2.es-ES | ○ | ○ | 替えない | ○ |
+| 1.5.D3.en-US | ○ | ○ | 替えない | ○ |
+| 1.5.D3.zh-Hans | ○ | ○ | 替えない | ○ |
+| 1.5.D3.zh-Hant | ○ | ○ | 替えない | ○ |
+| 1.5.D3.ko | ○ | ○ | 替えない | ○ |
+| 1.5.D3.fr-FR | ○ | ○ | 替えない | ○ |
+| 1.5.D3.de-DE | ○ | ○ | 替えない | ○ |
+| 1.5.D3.it | ○ | ○ | 替えない | ○ |
+| 1.5.D3.pt-BR | ○ | ○ | 替えない | ○ |
+| 1.5.D3.pt-PT | ○ | ○ | 替えない | ○ |
+| 1.5.D3.es-MX | ○ | ○ | 替えない | ○ |
+| 1.5.D3.es-ES | ○ | ○ | 替えない | ○ |
+| 1.5.D4.en-US | ○ | ○ | 替えない | ○ |
+| 1.5.D4.zh-Hans | ○ | ○ | 替えない | ○ |
+| 1.5.D4.zh-Hant | ○ | ○ | 替えない | ○ |
+| 1.5.D4.ko | ○ | ○ | 替えない | ○ |
+| 1.5.D4.fr-FR | ○ | ○ | 替えない | ○ |
+| 1.5.D4.de-DE | ○ | ○ | 替えない | ○ |
+| 1.5.D4.it | ○ | ○ | 替えない | ○ |
+| 1.5.D4.pt-BR | ○ | ○ | 替えない | ○ |
+| 1.5.D4.pt-PT | ○ | ○ | 替えない | ○ |
+| 1.5.D4.es-MX | ○ | ○ | 替えない | ○ |
+| 1.5.D4.es-ES | ○ | ○ | 替えない | ○ |
+| 1.5.D5.en-US | ○ | ○ | 替えない | ○ |
+| 1.5.D5.zh-Hans | ○ | ○ | 替えない | ○ |
+| 1.5.D5.zh-Hant | ○ | ○ | 替えない | ○ |
+| 1.5.D5.ko | ○ | ○ | 替えない | ○ |
+| 1.5.D5.fr-FR | ○ | ○ | 替えない | ○ |
+| 1.5.D5.de-DE | ○ | ○ | 替えない | ○ |
+| 1.5.D5.it | ○ | ○ | 替えない | ○ |
+| 1.5.D5.pt-BR | ○ | ○ | 替えない | ○ |
+| 1.5.D5.pt-PT | ○ | ○ | 替えない | ○ |
+| 1.5.D5.es-MX | ○ | ○ | 替えない | ○ |
+| 1.5.D5.es-ES | ○ | ○ | 替えない | ○ |
+| RN15.1a | ○ | ○ | 替えない | ○ |
+| RN15.1b | ○（nit F6） | ○ | 替えない | ○（nit は記録） |
+| RN15.1c | ○ | ○ | 替えない | ○ |
+| RN15.1d | △（should F3） | △（should G2） | **替えた**（F3） | ○（2 回目。上の 16） |
+| RN15.1e | ○ | ○ | 替えない | ○ |
+| RN15.2a | ○（nit F5・F6） | ○（nit G5） | **替えた**（F5） | ○（2 回目。上の 17） |
+| RN15.2b | ○ | ○ | 替えない | ○ |
+| RN15.2c | ○（nit F7） | ○ | **替えた**（F7） | ○（2 回目。上の 18） |
+| RN15.3a | ○ | ○ | 替えない | ○ |
+| RN15.3b | ○（nit F12） | ○ | 替えない | ○（nit は記録） |
+| S.m.0a | ○ | ○ | 替えない | ○ |
+| S.m.0b | ○ | ○ | 替えない | ○ |
+| S.m.0c | ○ | ○ | 替えない | ○ |
+| S.m.0d | ○ | ○ | 替えない | ○ |
+| S.m.0e | ○ | ○ | 替えない | ○ |
+| S.m.H1 | ○ | ○ | 替えない | ○ |
+| S.m.1 | ○ | ○ | 替えない | ○ |
+| S.m.2a | ○ | ○ | 替えない | ○ |
+| S.m.2b | ○ | ○ | 替えない | ○ |
+| S.m.3 | ○ | ○ | 替えない | ○ |
+| S.m.4 | ○ | ○ | 替えない | ○ |
+| S.m.5a | ○ | ○ | 替えない | ○ |
+| S.m.5b | ○ | ○ | 替えない | ○ |
+| S.m.5c | ○ | ○ | 替えない | ○ |
+| S.h.H | ○ | ○ | 替えない | ○ |
+| S.h.1 | ○ | ○ | 替えない | ○ |
+| S.h.2a | ○ | ○ | 替えない | ○ |
+| S.h.2b | ○ | ○ | 替えない | ○ |
+| S.h.3a | ○ | ○ | 替えない | ○ |
+| S.h.3b | ○ | ○ | 替えない | ○ |
+| S.h.4 | ○ | ○ | 替えない | ○ |
+| S.h.5a | ○ | ○ | 替えない | ○ |
+| S.h.5b | ○ | ○（nit G7） | **替えた**（G7） | ○（2 回目。上の 19） |
+| S.h.5c | ○ | ○ | 替えない | ○ |
+| S.h.5d | ○ | ○ | 替えない | ○ |
+| S.h.5e | ○ | ○ | 替えない | ○ |
+| S.h.5f | ○ | ○ | 替えない | ○ |
+| S.h.6a | ○ | ○ | 替えない | ○ |
+| S.h.6b | ○ | ○ | 替えない | ○ |
+| S.c.H | ○ | ○ | 替えない | ○ |
+| S.c.1a | ○（「仮の」を訳さないが S.c.1d で保たれる） | ○ | 替えない | ○ |
+| S.c.1b | ○ | ○ | 替えない | ○ |
+| S.c.1c | ○ | ○ | 替えない | ○ |
+| S.c.1d | ○ | ○ | 替えない | ○ |
+| S.c.2a | ○ | ○ | 替えない | ○ |
+| S.c.2b | ○ | ○ | 替えない | ○ |
+| S.c.2c | ○ | ○ | 替えない | ○ |
+| S.c.2d | ○ | ○ | 替えない | ○ |
+| S.r.H | ○ | ○ | 替えない | ○ |
+| S.r.1a | △（should F2） | ○ | **替えた**（F2） | ○（2 回目。上の 20） |
+| S.r.1b | ○ | ○ | 替えない | ○ |
+| S.r.1c | ○ | ○ | 替えない | ○ |
+| S.r.1d | ○ | ○ | 替えない | ○ |
+| S.r.2a | ○ | ○ | 替えない | ○ |
+| S.r.2b | ○ | ○ | 替えない | ○ |
+| S.r.3a | ○ | ○ | 替えない | ○ |
+| S.r.3b | ○ | ○ | 替えない | ○ |
+| S.r.4a | ○ | ○ | 替えない | ○ |
+| S.r.4b | ○ | ○ | 替えない | ○ |
+| S.r.5a | ○ | ○（nit G8） | 替えない | ○（nit は記録） |
+| S.r.5b | ○ | ○ | 替えない | ○ |
+| S.r.6 | ○ | ○ | 替えない | ○ |
+| S.p.H | ○ | ○ | 替えない | ○ |
+| S.p.1a | ○（nit F5 と同じ所） | ○（nit G5） | **替えた**（F5・G5） | ○（2 回目。上の 21） |
+| S.p.1b | ○ | ○ | 替えない | ○ |
+| S.p.2a | ○ | ○ | 替えない | ○ |
+| S.p.2b | ○ | ○ | 替えない | ○ |
+| S.p.3 | ○ | ○ | 替えない | ○ |
+| S.p.4a | ○ | ○ | 替えない | ○ |
+| S.p.4b | ○ | ○ | 替えない | ○ |
+| S.p.4c | ○ | ○ | 替えない | ○ |
+| S.p.5a | ○ | ○（nit G10） | 替えない | ○（nit は記録） |
+| S.p.5b | ○ | ○ | 替えない | ○ |
+| S.p.5c | ○ | ○ | 替えない | ○ |
+| S.p.6 | ○ | ○ | 替えない | ○ |
+| S.p.7a | ○ | ○ | 替えない | ○ |
+| S.p.7b | ○ | ○ | 替えない | ○ |
+| S.p.8a | ○ | ○ | 替えない | ○ |
+| S.p.8b | ○ | ○ | 替えない | ○ |
+| S.p.9 | ○ | ○ | 替えない | ○ |
+| S.v.3 | ○ | ○ | 替えない | ○ |
+| S.l.a | ○ | ○ | 替えない | ○ |
+| S.l.b | ○ | ○（nit G8） | 替えない | ○（nit は記録） |
+| S.l.c | ○（0i-48 の既知の制限。nit F5） | ○ | 替えない | ○ |
+| S.l.d | ○ | ○ | 替えない | ○ |
+| S.l.e | ○ | ○ | 替えない | ○ |
+| S.l.f | ○ | ○ | 替えない | ○ |
+| S.l.g | ○ | ○ | 替えない | ○ |
+| S.l.h | ○ | ○ | 替えない | ○ |
+
+### 機械で照らしたこと
+
+この節の Claude が、python で照らしました（スクラッチの使い捨てのスクリプト。リポジトリには入れていない）。
+
+- 新機能の文の 11 のフォルダ: 判定の前（24bc826）と比べて替わったのは、4 つ目の点の行（en-US は 2 文目と 3 文目、ほかは 3 文目だけ。行の頭からの同じ字の長さと、行の終わりからの同じ字の長さで替わった所を切り出して確かめた）と、ko の 5 つ目の点（「설계」の 2 字を足しただけ）と、es-MX・es-ES の 3 つ目の点（前半だけ）。ほかの点・空の行・訳についての 1 行は 1 バイトも同じ。訳についての 1 行は 11 とも 2865745 と同じ。
+- ja・source-ja: 判定の前との違いは 4 つ目の点の行だけ。契約 §7.4 の `>` の行（979〜986 行目）との違いは、4 つ目の点の「すぐ下に出る」→「画面の下にすぐ出る」と「動かさず、編集画面で変えます」→「動かせません（出席者のいる予定は、編集画面で変えます）」の 2 か所だけ。
+- 11 の訳の 4 つ目の点の 3 文目に、それぞれの言語の GLOSSARY §9.1 の 18〜20 行目の語が入っている（fr の « » の内側は改行しない空白）。es-MX と es-ES の新機能の文は、W6 の que ha hecho／que hizo と、前からの訳についての 1 行のほかは 1 字も同じ。
+- 写し: en-GB・en-AU・en-CA・fr-CA のフォルダは無い（`copyOf`）。
+- 説明（`description.txt`）は 13 のファイルとも判定の前と 1 バイトも同じ（替えていない）。
+- 審査メモ: 判定の前と比べて替わったのは 4 行目（1）と 5 行目（2）だけ。「What is new in 1.5」の段は 1,089 → 1,099 バイト（後ろの空の行を含む）。日本語の要約（350 バイト）とほかの段は 1 バイトも同じ。
+- SUPPORT 日英: 判定の前と比べて替わったのは、ja が 1 行（複製の箇条）、en が 3 行（複製の箇条・繰り返しの予定の箇条・Apple Pencil の箇条）だけ。
+- Web の `r15-legal`: `app/support.html`・`app/en/support.html` の同じ 4 つの文だけを替えた（替えた字は SUPPORT 日英と同じ字）。
+- アプリの字: `tools/`・`Sources/`・`TegakiKit/`・`Tests/` に、24bc826 からの差は無い。`promo.txt` も替えていない。
+- 替えたファイルに、手元のパスや利用者の名前の字は無い。
+
+### 字数とバイト
+
+| 物 | 字数（最後の改行を除く。上限 4,000。括弧は判定の前） | ファイルのバイト（`wc -c`。括弧は判定の前） |
+| --- | ---: | ---: |
+| `ja/whatsnew.txt` | 613（597） | 1,758（1,710） |
+| `source-ja/whatsnew.txt` | 658（642） | 1,881（1,833） |
+| `en-US/whatsnew.txt`（en-GB・en-AU・en-CA も） | 1,850（1,809） | 1,909（1,868） |
+| `zh-Hans/whatsnew.txt` | 580（572） | 1,601（1,577） |
+| `zh-Hant/whatsnew.txt` | 586（578） | 1,619（1,595） |
+| `ko/whatsnew.txt` | 853（836） | 2,016（1,975） |
+| `fr-FR/whatsnew.txt`（fr-CA も） | 2,305（2,275） | 2,510（2,476） |
+| `de-DE/whatsnew.txt` | 2,288（2,252） | 2,393（2,356） |
+| `it/whatsnew.txt` | 2,085（2,053） | 2,179（2,147） |
+| `pt-BR/whatsnew.txt` | 2,037（2,007） | 2,156（2,127） |
+| `pt-PT/whatsnew.txt` | 2,035（2,005） | 2,147（2,118） |
+| `es-MX/whatsnew.txt` | 2,109（2,071） | 2,202（2,165） |
+| `es-ES/whatsnew.txt` | 2,114（2,076） | 2,207（2,170） |
+| `ja/description.txt`（替えていない） | 1,740 | 4,219 |
+| `source-ja/description.txt`（替えていない） | 1,585 | 3,846 |
+| `en-US/description.txt`（替えていない） | 3,225 | 3,288 |
+| `zh-Hans/description.txt`（替えていない） | 1,321 | 2,946 |
+| `zh-Hant/description.txt`（替えていない） | 1,318 | 2,957 |
+| `ko/description.txt`（替えていない） | 1,752 | 3,604 |
+| `fr-FR/description.txt`（替えていない） | 3,664 | 3,875 |
+| `de-DE/description.txt`（替えていない） | 3,633 | 3,755 |
+| `it/description.txt`（替えていない） | 3,466 | 3,577 |
+| `pt-BR/description.txt`（替えていない） | 3,392 | 3,556 |
+| `pt-PT/description.txt`（替えていない） | 3,530 | 3,713 |
+| `es-MX/description.txt`（替えていない） | 3,482 | 3,605 |
+| `es-ES/description.txt`（替えていない） | 3,472 | 3,596 |
+| `review-note.txt`（上限 4,000 バイト） | 3,733 字（3,723） | 3,980（3,970。最後の改行を除くと 3,979。20 バイト残る） |
+
+いちばん長い新機能の文は fr-FR（fr-CA も）の 2,305 字で、1,695 字残ります。説明は判定の後も替えていないので、fr-FR の 3,664 字（336 字残る）・de-DE の 3,633 字（367 字残る）のままです。R が書いた字数（例「2,276 字以下」「3,665 字以下」）は、ファイルの最後の改行を含めた数です（F11）。ja の説明は `locales.json` の `fields` に無いので L-9 は読みません（PROPOSALS §2.1 で手で照らした）。
+
+### lint
+
+この節の字を入れた後の枝 `r15-w-d2` の木で、`tools/l10n/lint.py`（L-1〜L-14。L-9 は 12 のロケールで ok）・`build.py --check`・`baseline.py --check` は 3 つとも ok です（L-2 532 keys・L-6 4,617 translations は 1.4.4 と同じ。L-12 の警告は前からのアプリの字の幅の目安だけで、この節の文はアプリの文字列ではない）。

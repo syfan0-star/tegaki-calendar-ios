@@ -1,5 +1,7 @@
 # ストア 1.5 の逆翻訳（en：審査メモの 1.5 の段・SUPPORT.en.md の新しい FAQ と足した文）
 
+> **判定の後の追記（2026-12-02）**: 判定（J1・J2）の後に、直しの役が審査メモの 3 文（RN15.1d・2a・2c）と SUPPORT.en の 3 文（S.h.5b・S.r.1a・S.p.1a）を替えました。替えた文の 2 回目の逆翻訳は、このファイルの最後の節「2 回目」です（直しの役が書いた弱い形。判定は [REVIEW.md](../REVIEW.md) の 23）。下の 1 回目の表は替える前の字のままです。審査メモは今 3,980 バイトです。
+
 D2 の R（元を見ない逆翻訳の役の Claude）が、日本語の元を見ずに訳し戻した表です（2026-12-02 04:30〜 JST に書いた）。R はこの仕事の間、日本語の元を一度も開いていません。元との照らし合わせ（○・△・×）は R の仕事に入れていないので、このファイルにはありません（判定はリードが [REVIEW.md](../REVIEW.md) の 1.5 の節で行う）。母語の人の確認ではありません。店の文（en-US の新機能の文と説明の新しい行も含む 11 のロケール）は [store-1_5.md](store-1_5.md)、アプリの pt-BR の 3 キーは [app-1_5.md](app-1_5.md) です。
 
 - **R が読んだもの**（逆翻訳を書く前。どれも枝 `r15-w-d2` の 3addb37）:
@@ -143,3 +145,16 @@ D2 の R（元を見ない逆翻訳の役の Claude）が、日本語の元を�
 9. **読みにくい所（英語）**: S.h.5f「編集の画面で写しを保存するか消した後は、Undo と ↶ ではもう消えない」は、消した後の写しについて言うのが少し不思議。S.h.2b は長さを変えたのに「Event time changed（時刻を変えた）」と出る（終わりの時刻が変わるので合うが、少し意外）。S.r.1a「is moved for “This Event Only”」の「for」は少し不思議な英語（[store-1_5.md](store-1_5.md) の気づきの 14）。S.m.5c は条件が 3 つ重なって長い。
 10. **書いていない所**: S.h.6b は「消した予定は Undo では戻せない」だけで、↶ で戻せるかは書いていない。S.m.2b は横つなぎがオフのとき「今のページの中にとどまる」で、日のページで横に動かしたときに何が起きるかは書いていない。審査メモ（RN15.1c）の「指が離れたときに 1 回保存」は、繰り返しの予定で「This Event Only」を選ぶまで保存されない（S.r.1b）ことと少し違って読める。
 11. **News**: SUPPORT.en の News の節に、この差分で足した行は無い（R は News の節を開いていない）。1.5 の News を出すときに足す決まりかどうかは、リードが見てほしい。
+
+## 2 回目（判定の後に替えた文。直しの役が訳し戻した弱い形、2026-12-02）
+
+**この節は、元を見ない逆翻訳として 1 回目の R より弱い物です。** 書いたのは、判定の後に字を直した Claude（直しの役）で、直す前に日本語の元（`docs/SUPPORT.md`・審査メモの日本語の要約）・契約・GLOSSARY・1 回目の逆翻訳・判定の指摘を読み、替えた訳も自分で書いています。訳し戻すときは、替えた後の字だけを見て 1 語ずつ書きましたが、元の意味を知っているので、意味の誤りを見つける力は弱い物です（REVIEW 21 の 2 回目と同じ形。この作業の場には別の Claude を立てる道具がありませんでした）。「訳」の列は、替えた後のファイルから機械で写しました（替えた文だけ。ほかの文は 1 回目の表のまま）。
+
+| id | 訳（替えた後の字） | 逆翻訳（2 回目） | 注 |
+| --- | --- | --- | --- |
+| RN15.1d | Lifting without moving shows Open, Duplicate and Delete (Delete asks first) and handles for the length. | 動かさずに（指を）離すと、Open（開く）・Duplicate（複製）・Delete（削除）（Delete は先に確かめます）と、長さのためのハンドルが出ます。 | 1 回目の「Holding（押さえていると）」が「Lifting（離すと）」になり、押さえている間に出るとは読めなくなった。何を離すかは書いていないが、前の文の「when the finger lifts」から指と読める |
+| RN15.2a | 2. Apple Pencil never moves events; the app is designed to ignore a palm while the Pencil writes and for 1.5 s after. | 2. Apple Pencil で予定が動くことはありません；アプリは、Pencil が書いている間とその後 1.5 秒は、手のひらを無視するように設計されています。 | 1 回目の「still only writes（今も書くだけ）」が無くなり、終日の欄のメニューが Apple Pencil の長押しでも開くこと（S.l.c）とぶつからなくなった |
+| RN15.2c | Events change only after the user's own touch, within the full calendar access already requested. | 予定は、使う人自身のタッチの後にだけ、すでに求めているカレンダーのフルアクセスの範囲の中で変わります。 | 何のフルアクセスか（カレンダー）が字に出た |
+| S.h.5b | A copy of a timed event can be moved with your finger right away. | 時刻のある予定の写しは、すぐに指で動かせます。 | 1 回目の「写しは、すぐに指で動かせます」に「時刻のある予定の」が付いた（終日の予定の写しは動かせない） |
+| S.r.1a | For a repeating event, only that occurrence is moved (“This Event Only”). | 繰り返しの予定では、その回だけが動きます（「This Event Only」（この予定だけ））。 | 新機能の文の en-US の 4 つ目の点の 2 文目と同じ字（機械で照らした） |
+| S.p.1a | Apple Pencil is still for writing, as before. | Apple Pencil は、今までどおり、今も書くためのものです。 | 1 回目の「書くためだけ（only）」が無くなり、新機能の文の en-US の 5 つ目の点の 1 文目と同じ字になった（機械で照らした） |

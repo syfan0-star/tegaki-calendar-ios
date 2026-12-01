@@ -1,5 +1,7 @@
 # ストア 1.5 の逆翻訳（新機能の文の 8 つの点と App Store の説明の新しい 5 行：en-US と 10 の訳）
 
+> **判定の後の追記（2026-12-02）**: 判定（J1・J2）の後に、直しの役が新機能の文の 4 つ目の点の 3 文目（11 のロケール）、en-US の 4 つ目の点の 2 文目、es-MX・es-ES の 3 つ目の点の前半、ko の 5 つ目の点の 2 文目を替えました。替えた文の 2 回目の逆翻訳は、このファイルの最後の節「2 回目」です（直しの役が書いた弱い形。判定は [REVIEW.md](../REVIEW.md) の 23）。下の 1 回目の表は替える前の字のままです。
+
 D2 の R（元を見ない逆翻訳の役の Claude）が、日本語の元を見ずに訳し戻した表です（2026-12-02 04:30〜 JST に書いた）。R はこの仕事の間、日本語の元を一度も開いていません。元との照らし合わせ（○・△・×）は R の仕事に入れていないので、このファイルにはありません（判定はリードが [REVIEW.md](../REVIEW.md) の 1.5 の節で行う）。母語の人の確認ではありません。審査メモの 1.5 の段と `docs/SUPPORT.en.md` の新しい分は [store-1_5-en.md](store-1_5-en.md)、アプリの pt-BR の 3 キーは [app-1_5.md](app-1_5.md) です。1.4.4 と違い、en-US の店の文（新機能の文と説明）もこのファイルに入れました（この役への指示で、`-en` のファイルは審査メモと SUPPORT.en の分と決まっていたため）。
 
 - **R が読んだもの**（逆翻訳を書く前。どれも枝 `r15-w-d2` の 3addb37）: どのファイルを読むかは `git diff --name-only 2865745 HEAD -- docs/store docs/SUPPORT.en.md tools/l10n/translations/pt-BR.json` の一覧から決めた。
@@ -187,3 +189,25 @@ D1 は予定を扱う点の並びに足した 1.5 の 1 行、D2 は新しい見
 12. **pt-PT の「消す」の語**: 新機能の文のメニューの名は「Apagar」（pt-BR と同じ）。R が見た pt-PT の説明の前からの点（D1 の前の行）には「Tocar num evento para o editar ou eliminar（予定に触れて、編集するか削除する）」とあり、pt-PT の店の文の中で「apagar」と「eliminar」が並ぶ（pt-BR の説明の前からの点は「editá-lo ou apagá-lo」でそろっている）。メニューの名はアプリの pt-BR の語なので、前の決まりのとおりかもしれない。
 13. **既定と決まりが字に出ているか**（照らしではなく、字から読めたこと）: 3 つの問いの既定の 1（隣の週・日へ運べる）は 11 のロケールとも W1 の括弧に、2（繰り返しの予定は「この予定だけ」）は 11 のロケールとも W4 の 2 文目にある。3（何も削らない）は、指示の文にあった働きの一覧が W1〜W8 にどれも出ている（ハンドル・Undo・長押しで作る・手のひら・VoiceOver を含む）。空いた時間の長押し（W3）は 11 のロケールとも「画面が開く」だけで、予定ができるとは書いていない（「保存を押すまで何も保存されない」ことは新機能の文には無く、審査メモと SUPPORT.en にある）。
 14. **en-US の言い方**: W4 の「A repeating event is moved for “This Event Only”.」は英語として少し不思議（「for」のつなぎ方）。SUPPORT.en（S.r.1a）にも同じ文がある。意味は「この予定だけ、として動く」と読めるので、判定で英語の母語の読み手にどう読めるかを見てほしい。W7 の「events on the paper」の「paper」は、このアプリの紙に見立てた言い方で、店で初めて読む人には少し分かりにくいかもしれない（11 のロケールとも「紙」）。
+
+## 2 回目（判定の後に替えた文。直しの役が訳し戻した弱い形、2026-12-02）
+
+**この節は、元を見ない逆翻訳として 1 回目の R より弱い物です。** 書いたのは、判定の後に字を直した Claude（直しの役）で、直す前に日本語の元（`source-ja/whatsnew.txt`）・契約・GLOSSARY・1 回目の逆翻訳・判定の指摘を読み、替えた訳も自分で書いています。訳し戻すときは、替えた後の字だけを見て 1 語ずつ書きましたが、元の意味を知っているので、意味の誤りを見つける力は弱い物です（REVIEW 21 の 2 回目と同じ形。この作業の場には別の Claude を立てる道具がありませんでした）。「訳」の列は、替えた後のファイルから機械で写しました（替えた文だけ。点のほかの文は 1 回目の表のまま）。
+
+| id | 訳（替えた後の字） | 逆翻訳（2 回目） | 注 |
+| --- | --- | --- | --- |
+| 1.5.W4.en-US（3 文目） | Events you were invited to and events with invitees cannot be moved with your finger (change events with invitees on the Edit Event screen). | 招待された予定と、招待した人のいる予定は、指では動かせません（招待した人のいる予定は、Edit Event（予定を編集）の画面で変えてください）。 | invitees は 1 回目と同じく「招待した人」と訳し戻した（GLOSSARY §9.1 の 19 行目の「出席者のいる予定（自分が招待を送った予定）」）。括弧は 2 つ目の組だけを編集画面へ案内し、招待された予定を案内していない |
+| 1.5.W4.en-US（2 文目） | For a repeating event, only that occurrence is moved (“This Event Only”). | 繰り返しの予定では、その回だけが動きます（「This Event Only」（この予定だけ））。 | 1 回目の「is moved for “This Event Only”」の不自然な for が無くなり、fr・de・it・es・pt の「その回だけが動く（ボタンの名前を括弧で）」と同じ形になった。that occurrence は、動かしたその回と読める |
+| 1.5.W4.zh-Hans（3 文目） | 受邀参加的日程和有受邀人的日程不能用手指移动（有受邀人的日程请在“编辑日程”屏幕中更改）。 | 招待を受けて参加する予定と、招待された人のいる予定は、指で動かせません（招待された人のいる予定は、「予定を編集」の画面で変えてください）。 | 受邀人（招待された人）は GLOSSARY §9.1 の 19 行目。括弧の 有受邀人的日程 は 1 つ目の文の 2 つ目の組と同じ字（機械で照らした） |
+| 1.5.W4.zh-Hant（3 文目） | 受邀參加的行程和有受邀者的行程無法用手指移動（有受邀者的行程請在「編輯行程」畫面中更改）。 | 招待を受けて参加する予定と、招待された人のいる予定は、指で動かすことができません（招待された人のいる予定は、「予定を編集」の画面で変えてください）。 | 無法 は「できない」。受邀者 は §9.1 の 19 行目 |
+| 1.5.W4.ko（3 文目） | 초대받은 일정이나 참석자가 있는 일정은 손가락으로 옮길 수 없어요(참석자가 있는 일정은 ‘일정 편집’ 화면에서 바꿔요). | 招待された予定や参加者のいる予定は、指で移せません（参加者のいる予定は「予定の編集」の画面で変えます）。 | 1 回目の「옮기지 않고（移さずに）」の説明の形が「옮길 수 없어요（移せません）」になり、「編集画面なら変えられる」と読める所は 참석자가 있는 일정 だけになった。참석자 が招待された予定にも当たる読みの重なり（R の気づき 5）は残る（§9.1 の 19 行目の字。REVIEW 23 の記録） |
+| 1.5.W4.fr-FR（3 文目） | Les évènements reçus en invitation et les évènements avec des invités ne peuvent pas être déplacés au doigt (pour les évènements avec des invités, passez par l’écran « Modifier l’évènement »). | 招待として受け取った予定と、招待客のいる予定は、指では動かせません（招待客のいる予定は、「予定を変更」の画面を通してください）。 | ne peuvent pas être déplacés は「動かされることができない」。括弧の passez par は §9.2 のトースト（10）と同じ形 |
+| 1.5.W4.de-DE（3 文目） | Termine, zu denen Sie eingeladen wurden, und Termine mit eingeladenen Personen können nicht mit dem Finger verschoben werden (Termine mit eingeladenen Personen ändern Sie auf dem Bildschirm „Termin bearbeiten“). | あなたが招待された予定と、招待された人のいる予定は、指ではずらせません（招待された人のいる予定は、「予定を編集」の画面で変えます）。 | 1 回目の「指でずらすのではなく、編集画面で変える」（sondern の形）が「ずらせません」と括弧に分かれ、招待された予定を編集画面へ案内しなくなった |
+| 1.5.W4.it（3 文目） | Gli eventi ricevuti come invito e gli eventi con invitati non si possono spostare con il dito (per cambiare gli eventi con invitati, usi la schermata “Modifica evento”). | 招待として受け取った予定と、招待客のいる予定は、指では動かせません（招待客のいる予定を変えるには、「予定を変更」の画面を使ってください）。 | non si possono spostare は「動かすことができない」。括弧は modificare を 2 回続けない形のまま（cambiare） |
+| 1.5.W4.pt-BR（3 文目） | Eventos recebidos como convite e eventos com convidados não podem ser movidos com o dedo (altere os eventos com convidados na tela “Editar evento”). | 招待として受け取った予定と、招待客のいる予定は、指では動かせません（招待客のいる予定は「予定を編集」の画面で変えてください）。 | não podem ser movidos は「動かされることができない」 |
+| 1.5.W4.pt-PT（3 文目） | Os eventos recebidos como convite e os eventos com convidados não podem ser movidos com o dedo (altere os eventos com convidados no ecrã “Editar evento”). | 招待として受け取った予定と、招待客のいる予定は、指では動かせません（招待客のいる予定は「予定を編集」の画面で変えてください）。 | pt-BR との違いは冠詞 Os・os と no ecrã だけ（機械で照らした） |
+| 1.5.W4.es-MX（3 文目） | Los eventos recibidos como invitación y los eventos con invitados no se pueden mover con el dedo (cambie los eventos con invitados en la pantalla “Editar evento”). | 招待として受け取った予定と、招待客のいる予定は、指では動かせません（招待客のいる予定は「予定を編集」の画面で変えてください）。 | no se pueden mover は「動かすことができない」 |
+| 1.5.W4.es-ES（3 文目） | Los eventos recibidos como invitación y los eventos con invitados no se pueden mover con el dedo (cambie los eventos con invitados en la pantalla “Editar evento”). | （es-MX と同じ） | es-MX と 1 字も同じ（機械で照らした） |
+| 1.5.W3.es-MX（前半。括弧は替えていない） | Si mantiene pulsada con el dedo una franja horaria libre, se abre la pantalla “Añadir evento” con esa hora ya indicada | 空いている時間帯を指で押したままにすると、その時刻がもう入った「予定を追加」の画面が開きます | franja horaria は「時間帯」。1 回目の「un espacio libre（空いた所）」と違い、時間の語が入った。pulsada は franja に合わせた形 |
+| 1.5.W3.es-ES（前半） | （es-MX と同じ） | （es-MX と同じ） | es-MX と 1 字も同じ（機械で照らした） |
+| 1.5.W5.ko（2 文目） | Apple Pencil로 쓰고 있을 때와 다 쓴 직후에는 손바닥이 일정에 닿아도 일정이 움직이지 않도록 설계했어요. | Apple Pencil で書いているときと、書き終えた直後は、手のひらが予定に触れても予定が動かないように設計しました。 | 1 回目の「했어요（しました）」が「설계했어요（設計しました）」になり、ほかの 10 の訳の「設計されている」の形にそろった。「必ず動かない」とは言っていない |

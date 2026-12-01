@@ -87,7 +87,7 @@ Menu and handles:
 - Drag a handle to change the length in 15-minute steps (15 minutes at the shortest). After that, “Event time changed” and “Undo” appear.
 - While the menu and the handles are shown, you can move the event with your finger without touching and holding it first. Tap elsewhere on the paper to close them (that tap does nothing else).
 - “Open” opens the same screen as when you tap the event.
-- “Duplicate” makes a copy at the same time in the same calendar. You can move the copy with your finger right away. Tap “Undo” to delete the copy. A copy of one event in a repeating series is a single event that does not repeat. Invitees are not copied. After you save or delete the copy on the Edit Event screen, “Undo” and ↶ no longer delete it.
+- “Duplicate” makes a copy at the same time in the same calendar. A copy of a timed event can be moved with your finger right away. Tap “Undo” to delete the copy. A copy of one event in a repeating series is a single event that does not repeat. Invitees are not copied. After you save or delete the copy on the Edit Event screen, “Undo” and ↶ no longer delete it.
 - “Delete” asks you first (for a repeating event, you choose “This Event Only” or “This and Future Events”). A deleted event cannot be brought back with “Undo”.
 
 When you create an event:
@@ -97,7 +97,7 @@ When you create an event:
 
 Repeating events and events that cannot be moved:
 
-- A repeating event is moved for “This Event Only”. When you lift your finger, “This Is a Repeating Event” appears; tap “This Event Only” (tap “Cancel” to put the event back). The same goes for changes made with the handles or with the VoiceOver actions. To change “This and Future Events” together, use the Edit Event screen.
+- For a repeating event, only that occurrence is moved (“This Event Only”). When you lift your finger, “This Is a Repeating Event” appears; tap “This Event Only” (tap “Cancel” to put the event back). The same goes for changes made with the handles or with the VoiceOver actions. To change “This and Future Events” together, use the Edit Event screen.
 - Events in calendars you subscribe to or in the Birthdays calendar, and events you were invited to, are not picked up, and “This event cannot be changed” appears. Their menu has only “Open”.
 - Events that span more than one day, and events whose start and end are at the same time, cannot be moved with your finger. “Change this event on the Edit Event screen” appears (“Open”, “Duplicate” and “Delete” in the menu still work).
 - Events with invitees (events you sent invitations for) cannot be moved with your finger either, because changing the time can send a notice of the change to the invitees. “Change this event on the Edit Event screen” appears, and the menu has “Open” and “Duplicate”.
@@ -106,7 +106,7 @@ Repeating events and events that cannot be moved:
 
 Apple Pencil, palm and more:
 
-- Apple Pencil is still only for writing. Pressing an event with Apple Pencil does not move it.
+- Apple Pencil is still for writing, as before. Pressing an event with Apple Pencil does not move it.
 - While you are writing with Apple Pencil, and for a short time after, the App is designed so that an event is not picked up even if your palm touches it. It is also designed not to pick up an event with a large touch, such as a palm, or while another finger is touching the paper.
 - When you move an event, handwriting written over it stays at the original time.
 - When “Use Finger” is on, if you rest your finger on an event without moving it, the dot it started to write disappears and the event is picked up. To write over an event with your finger, start writing without pausing. When “Use Finger” is on and the eraser is chosen, your finger erases first, and events are not picked up.
