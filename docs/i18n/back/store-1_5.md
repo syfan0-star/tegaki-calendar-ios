@@ -213,3 +213,30 @@ D1 は予定を扱う点の並びに足した 1.5 の 1 行、D2 は新しい見
 | 1.5.W3.es-MX（前半。括弧は替えていない） | Si mantiene pulsada con el dedo una franja horaria libre, se abre la pantalla “Añadir evento” con esa hora ya indicada | 空いている時間帯を指で押したままにすると、その時刻がもう入った「予定を追加」の画面が開きます | franja horaria は「時間帯」。1 回目の「un espacio libre（空いた所）」と違い、時間の語が入った。pulsada は franja に合わせた形 |
 | 1.5.W3.es-ES（前半） | （es-MX と同じ） | （es-MX と同じ） | es-MX と 1 字も同じ（機械で照らした） |
 | 1.5.W5.ko（2 文目） | Apple Pencil로 쓰고 있을 때와 다 쓴 직후에는 손바닥이 일정에 닿아도 일정이 움직이지 않도록 설계했어요. | Apple Pencil で書いているときと、書き終えた直後は、手のひらが予定に触れても予定が動かないように設計しました。 | 1 回目の「했어요（しました）」が「설계했어요（設計しました）」になり、ほかの 10 の訳の「設計されている」の形にそろった。「必ず動かない」とは言っていない |
+
+## 第 2 回（12/2、別の役）
+
+R2（新しく入った別の役。日本語の元・PROPOSALS・契約・REVIEW.md・書き手の報告は見ていない）が、`git diff d58da73 HEAD` で替わった説明の 1 行（`docs/store/<ロケール>/description.txt`、11 のフォルダ）だけを読んで、字どおりに日本語へ戻しました。替わったのは 1.5.D1 の 1 行だけです（ほかの 4 行と新機能の文は差分にない）。
+
+R2 の読み方: 「event・Termin・evento・évènement・일정・日程・行程」は「予定」、「time・Uhrzeit・hora・heure・orario・horário・시간・时间・時間」は「時刻」または「時間」、「length・Dauer・duración・durée・durata・duração・길이・时长・時長」は「長さ」「所要時間」、「touch and hold」は「触れたまま押さえる」、「gedrückt halten・mantener pulsado・tenere premuto・manter pressionado」は「押したままにする」、「maintenir le doigt dessus・tocar e manter o dedo」は「指を置いたままにする」、「길게 누르다」は「長く押す」、「长按・長按」は「長押し」。
+
+| id | ロケール | 訳（R2 が読んだ字） | 元を見ない逆翻訳（R2） | R2 の注 |
+| --- | --- | --- | --- | --- |
+| 1.5.D1.en-US | en-US | • On week and day pages, you can also touch and hold a timed event with your finger to change its time, day or length. | • 週と日のページでは、時刻の決まった予定に指で触れたまま押さえて、その時刻・日・長さを変えることもできます。 | 「timed event」は終日でない予定の意味と読んだ。SUPPORT.en の「timed events」と同じ語で揃っている。 |
+| 1.5.D1.de-DE | de-DE | • Auf Wochen- und Tagesseiten außerdem Uhrzeit, Tag oder Dauer eines Termins mit Uhrzeit ändern, indem Sie ihn mit dem Finger gedrückt halten. | • 週のページと日のページで、さらに、時刻つきの予定の時刻・日・所要時間を、それを指で押したままにすることで変える。 | 「Uhrzeit」が 1 文に 2 回（時刻を変える／時刻つきの予定）。意味は取れるが少しくどい。誤読はしない。 |
+| 1.5.D1.es-ES | es-ES | • En las páginas de semana y día, cambiar también la hora, el día o la duración de un evento con hora manteniéndolo pulsado con el dedo. | • 週と日のページで、時刻つきの予定の時刻・日・所要時間も、それを指で押したままにして変える。 | 「con hora」は終日でない予定と読める。「hora」が 2 回。es-MX と字が同じ。 |
+| 1.5.D1.es-MX | es-MX | • En las páginas de semana y día, cambiar también la hora, el día o la duración de un evento con hora manteniéndolo pulsado con el dedo. | • 週と日のページで、時刻つきの予定の時刻・日・所要時間も、それを指で押したままにして変える。 | es-ES と同じ。「pulsado」はメキシコでは「presionado」の方が多いが、今回の差分の外（前からある字）。 |
+| 1.5.D1.fr-FR | fr-FR | • Sur les pages de semaine et de jour, changer aussi l’heure, le jour ou la durée d’un évènement avec horaire en maintenant le doigt dessus. | • 週と日のページで、時間帯（時刻）つきの予定の時刻・日・所要時間も、その上に指を置いたままにして変える。 | 「avec horaire」は「時間帯が決まっている」と読めて、終日の予定との違いは分かる。ほかの言語より少し見慣れない言い方だが誤読はしない。 |
+| 1.5.D1.it | it | • Nelle pagine di settimana e giorno, cambiare anche l’orario, il giorno o la durata di un evento con orario tenendolo premuto con il dito. | • 週と日のページで、時刻つきの予定の時刻・日・所要時間も、それを指で押したままにして変える。 | 「orario」が 1 文に 2 回。de と同じくくどいが意味は通る。 |
+| 1.5.D1.pt-BR | pt-BR | • Nas páginas de semana e dia, mudar também o horário, o dia ou a duração de um evento com horário, mantendo-o pressionado com o dedo. | • 週と日のページで、時刻つきの予定の時刻・日・所要時間も、それを指で押したままにして変える。 | 「horário」が 1 文に 2 回。意味は通る。 |
+| 1.5.D1.pt-PT | pt-PT | • Nas páginas de semana e dia, alterar também a hora, o dia ou a duração de um evento com hora marcada, tocando nele e mantendo o dedo. | • 週と日のページで、時刻が決められた予定の時刻・日・所要時間も、それに触れて指を置いたままにして変える。 | 「com hora marcada」は「（約束の）時刻が決まった」の意味で自然。pt-BR（com horário）と語が違うのは地域の差として自然。 |
+| 1.5.D1.ko | ko | • 주, 일 페이지에서는 시간이 정해진 일정을 손가락으로 길게 눌러 시간, 날짜, 길이를 바꿀 수도 있어요. | • 週、日のページでは、時間が決まった予定を指で長く押して、時間・日付・長さを変えることもできます。 | 「시간이 정해진 일정」ははっきりしていて自然。 |
+| 1.5.D1.zh-Hans | zh-Hans | • 在周、日页面上，还可以用手指长按有具体时间的日程来更改时间、日期或时长。 | • 週・日のページ上では、さらに、具体的な時刻のある予定を指で長押しして、時間・日付・長さを変えることができる。 | 「有具体时间的日程」ははっきりしている。 |
+| 1.5.D1.zh-Hant | zh-Hant | • 在週、日頁面上，還可以用手指長按有具體時間的行程來更改時間、日期或時長。 | • 週・日のページ上では、さらに、具体的な時刻のある予定（行程）を指で長押しして、時間・日付・長さを変えることができる。 | zh-Hans と同じ組み立て。 |
+
+### R2 の気づき（第 2 回。リードへ。直していない）
+
+1. 11 の言語すべてに「時刻の決まった予定」に絞る語が入り、言語の間で意味がそろった。どの言語でも、終日の予定は含まないと読める。
+2. de・it・pt-BR・es は「時刻」の語が 1 文に 2 回出る。意味は取れて誤読はしないので、直すかはリードの判断。
+3. fr の「avec horaire」は分かるが、ほかの言語ほどは見慣れない。誤読はしない。
+4. 説明の全体の字数（R2 が数えた。末尾の改行を除く）: en-US 3,230・de-DE 3,645・es-ES 3,481・es-MX 3,491・fr-FR 3,677・it 3,477・pt-BR 3,404・pt-PT 3,547・ko 1,760・zh-Hans 1,327・zh-Hant 1,324。どれも 4,000 字（L-9）の内。いちばん近いのは fr-FR（残り 323 字）。

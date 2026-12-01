@@ -160,3 +160,23 @@ D2 の R（元を見ない逆翻訳の役の Claude）が、日本語の元を�
 | S.h.5b | A copy of a timed event can be moved with your finger right away. | 時刻のある予定の写しは、すぐに指で動かせます。 | 1 回目の「写しは、すぐに指で動かせます」に「時刻のある予定の」が付いた（終日の予定の写しは動かせない） |
 | S.r.1a | For a repeating event, only that occurrence is moved (“This Event Only”). | 繰り返しの予定では、その回だけが動きます（「This Event Only」（この予定だけ））。 | 新機能の文の en-US の 4 つ目の点の 2 文目と同じ字（機械で照らした） |
 | S.p.1a | Apple Pencil is still for writing, as before. | Apple Pencil は、今までどおり、今も書くためのものです。 | 1 回目の「書くためだけ（only）」が無くなり、新機能の文の en-US の 5 つ目の点の 1 文目と同じ字になった（機械で照らした） |
+
+## 第 2 回（12/2、別の役）
+
+R2（新しく入った別の役。日本語の元・SUPPORT.md・PROPOSALS・契約・REVIEW.md・書き手の報告は見ていない）が、`git diff d58da73 HEAD`（`docs/SUPPORT.en.md`）と Web の `git diff caf1695 HEAD`（`app/en/support.html`）で替わった英語の文だけを読んで、字どおりに日本語へ戻しました。
+
+- 替わった英語は 2 か所: 「How do I move an event with my finger?」の「When you move an event:」の 1 行目（S.m.1）と、メニューの段の「“Delete”」の行の 2 文目（S.h.6b）。同じ行の 1 文目（S.h.6a）は替わっていない。
+- Web の `app/en/support.html` の 2 行は、`SUPPORT.en.md` の 2 行と字が同じ（R2 が文字列で照らした）。逆翻訳も同じなので行は分けない。
+- 審査メモ（`review-note.txt`）の差分は 1 行だけで、英語の行ではなかった。英語の「What is new in 1.5」は替わっていないので行はない。R2 はその差分を開いたときに日本語の 1 行を目にした（下の 2 行とは別の話。逆翻訳には使っていない）。審査メモは今 3,992 バイト（上限 4,000）。
+
+| id | ロケール | 訳（R2 が読んだ字） | 元を見ない逆翻訳（R2） | R2 の注 |
+| --- | --- | --- | --- | --- |
+| S.m.1 | en（SUPPORT.en.md・Web en） | A slight movement of your finger changes nothing (the move snaps to the nearest 15 minutes). | 指をわずかに動かしただけでは何も変わりません（動きはいちばん近い 15 分に吸い付きます）。 | 気づきの 1・2。 |
+| S.h.6b | en（SUPPORT.en.md・Web en） | A deleted event cannot be brought back with “Undo” or ↶. | 削除した予定は、「Undo」でも ↶ でも戻せません。 | 「cannot … A or B」で「どちらでも戻せない」と一つにしか読めない。第 1 回の気づきの 10（↶ のことが書いていない）は埋まった。 |
+
+### R2 の気づき（第 2 回。リードへ。直していない）
+
+1. **S.m.1 の「the nearest 15 minutes」の読み方**: R2 は最初「時計の 15 分の目盛り（:00・:15・:30・:45）のうち、いちばん近いもの」と読んだ。その読みだと、10:05 のように半端な時刻の予定は、指が少し動いただけで 10:00 にそろってしまい、「何も変わらない」と合わない。同じ段の「The time changes in 15-minute steps」と合わせて「元の時刻から 15 分ずつ」と読むこともできる。どちらの動きかをアプリと照らして、必要なら「the nearest 15-minute step」などで一つに決めるかはリードの判断。
+2. **S.m.1 のしきい値が替わった**: 前の字は「15 分より小さい動きでは何も変わらない」、新しい字は「いちばん近い 15 分にそろう」なので、読み手は「半分の 7 分半より小さい動きなら戻る、それを超えると次の 15 分へ進む」と受け取る。新しい字がアプリの動きに合っているかの確かめは R2 にはできない。
+3. 「slight」は量を言わないので、どれくらいまでが「わずか」かは括弧の中から読み取ることになる。英語として不自然ではない。
+4. S.h.6b の「“Undo”」（下に出る知らせの中のボタン）と「↶」（道具の列のボタン）の使い分けは、S.h.5f・S.l.h と同じでそろっている。
