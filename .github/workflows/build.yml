@@ -120,6 +120,13 @@
 # min or more over their longest finished attempt, the UI tests' step and job and fixed-rows-shots' job get the room
 # 1.5's new tests are expected to take, and the Localized XCUI step takes its photos once more after a new boot when the
 # simulator failed, as span-shots-my does (§6.1; the numbers in docs/R1_5.md, D0).
+# 1.5's D1 (docs/R1_5_CONTRACT.md §2, §5.4, §5.6, §6.1, §6.5, 0i-24, 0i-26; C's part): KitChecks' threshold is 43084 (the
+# count 43134 with the section "event drag (1.5)", minus 50), the UI test step's grep shows EventDragUITests'
+# `event-drag UI:` lines (the iPhone 17, 「指でも書く」 on), and fixed-rows-shots gets, after its own photos, PDF and upload,
+# the steps "Event drag UI on an iPad (1.5)" (EventDragUITests on the 13-inch iPad, 「指でも書く」 off; it fails the job when
+# a test fails, artifact "event-drag-ipad") and "Event shots (1.5)" (EventShotsUITests with `--screenshot-drag`: 10 photos
+# on the 13-inch iPad and the 6.9-inch iPhone, artifact "event-shots", kept 7 days; outside J-4 and ja-baseline.yml), their
+# counts, uploads and summary; the job 120 → 190 min (the numbers at the job and in docs/R1_5.md, D1).
 # Nothing here touches iCloud: the Simulator build is unsigned (the entitlements are not embedded)
 # and the test host / screenshot mode use the in-memory fake database.
 # Public repository → GitHub-hosted macOS runners are free.
@@ -397,15 +404,21 @@ jobs:
       # month's and the year's floors, the three month forms, the caps, the floor policy and scrollDelta across a shift;
       # + 157 for "compat-span-143 (1.4.3)": the fixtures 8-13 the Kit's joined path writes). The lead raised the
       # threshold with this count (docs/R1_4_3.md, D1a), as 1.3 and 1.4 did; D1b and D1y read it again.
-      # The threshold is that number minus 50, so anything below 42330 means a section or a fixture went missing.
+      # 1.4.3's China 2027 (docs/R1_4_3.md; 8df825b) adds 9 checks to "holidays", 42389, which 1.4.3's V and 1.4.4 kept with
+      # the threshold as it was. 1.5 (docs/R1_5_CONTRACT.md §5.4, §5.7; docs/R1_5.md, D1a) counts 43134 (+ 745 for the
+      # section "event drag (1.5)", EventDragChecks.swift: moved, resized, draft, liftable, day and minute, target with and
+      # without keepingPage, autoScrollSpeed, the finger's slop and the DST days; it also prints "745 checks in this section",
+      # a line that is not a check). The lead raised the threshold with this count where D1 merges K (docs/R1_5.md, D1a, the
+      # lead's decision 1), as 1.4.3 did; a tree without K (D0, 42389) is below it.
+      # The threshold is that number minus 50, so anything below 43084 means a section or a fixture went missing.
       - name: Run KitChecks (macOS)
         run: |
           set -euo pipefail
           swift run --package-path TegakiKit KitChecks 2>&1 | tee kitchecks.log
           N="$(grep -oE 'all [0-9]+ checks passed' kitchecks.log | grep -oE '[0-9]+' | tail -1)"
-          echo "KitChecks count: ${N:-0} (required: 42330 or more)"
+          echo "KitChecks count: ${N:-0} (required: 43084 or more)"
           grep -E 'compat10( with compat-span(-143)?)?: [0-9]+ checks' kitchecks.log || true
-          test "${N:-0}" -ge 42330
+          test "${N:-0}" -ge 43084
 
       # 1.3 (docs/M7C_CONTRACT.md §4.2, §6.3): KitChecks compares the committed compat-span fixtures with what
       # the Kit's joined path writes and fails when one is missing or differs. Then, as the unit tests do for
@@ -2305,6 +2318,11 @@ jobs:
       # the menu, the handles, 取り消す and ↶, 「ここに予定を作る」, `--screenshot-event-writes`; its steps the
       # `event-drag UI:` lines, which D1's C adds to the grep below with the tests): about 10 min more [estimate, §6.1] on
       # 1.4.4's V (the job 34.8 min, attempt 1), so about 41–45 for the step and 70 keeps 25 or more.
+      # 1.5 D1 (docs/R1_5_CONTRACT.md §5.6, §6.1; C's part): EventDragUITests runs here on the iPhone 17 with 「指でも書く」 on
+      # and its `event-drag UI:` lines are in the grep below. Without TEGAKI_EVENT_DRAG_UI (given only by fixed-rows-shots'
+      # "Event drag UI on an iPad (1.5)") its iPad cases skip themselves, and EventShotsUITests (the photos of that job's
+      # "Event shots (1.5)") skips itself without TEGAKI_EVENT_SHOT_OUT, as FixedRowsShotsUITests does. The step's 70 and the
+      # job's 85 are D0's (above).
       - name: UI tests on an iPhone (the year page's tap, 1.0.1)
         timeout-minutes: 70
         run: |
@@ -2328,7 +2346,7 @@ jobs:
             -resultBundlePath build/ui-tests.xcresult \
             -only-testing:TegakiCalendarUITests \
             test-without-building 2>&1 | tee shots/ui-tests/ui-tests.log
-          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
+          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|event-drag UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
 
       # The screenshots YearTapUITests kept (best effort, also after a failure).
       - name: Export the UI test's screenshots
@@ -5765,13 +5783,25 @@ jobs:
   # 15–20 min) and "Event shots (1.5)" (EventShotsUITests with `--screenshot-drag`, 10 photos, about 10–15) [estimates,
   # §6.1], so that V needs no change of .github for the job's limit. 1.4.4's V took the job 33.4 min, about 60–70 with
   # them. D1's C gives the two steps their own limits and checks that 120 keeps 10 or more over them and the rest.
+  # 1.5 D1 (docs/R1_5_CONTRACT.md §5.6, §6.1, §6.5; C's part, with U's tests): the two steps come after this job's own
+  # steps, which stay as they were (their photos, PDF, counts, upload and summary first, so fixed-rows-shots' artifact is
+  # what it was and is uploaded as early), then "Event drag UI on an iPad (1.5)", "Event shots (1.5)", the event photos'
+  # counts, the uploads event-drag-ipad and event-shots, and their summary. The limits (§6.1: a step's length + 15 or more,
+  # the job 10 or more over the sum), from 1.4.4's V (run 46435922519, attempt 1; this job 33.35 min: the setup 0.3, the
+  # build 3.57, its photos' step 28.08 with the 13-inch iPad's first test 7.9 min into it and the 6.9-inch iPhone's 10.3
+  # after the iPad's last, the PDF 1.08, the rest 0.3; blank-paper's palette UI step 15.32 with the iPad's first test 9.0
+  # min into it and its tests 49–106 s each): the iPad's step about 17–29 → 45, the photos' step about 13–20 and 46 at the
+  # slowest with one more run of a device → 50 (the numbers at each step). The sum: 75 + 45 + 50 for the three long steps
+  # and 10 for the others (1.4.4's room for the build, the PDF, the counts and the uploads; 5 in V with the new counts,
+  # uploads and summary), 180, so the job 120 → 190. The job itself is expected at about 64–83 min (33.4 + 17–29 + 13–20
+  # + 1) [estimate], so it may now end after span-shots-my (§6.1: V measures it and docs/R1_5.md records it).
   fixed-rows-shots:
     name: fixed-rows-shots (1.4.4)
     needs: compat-v1-0
     if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
-    timeout-minutes: 120
+    timeout-minutes: 190
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -6269,6 +6299,339 @@ jobs:
             echo "- $(grep '^fixed-rows shots lines: ' "$OUT/photos.txt" 2>/dev/null || echo 'fixed-rows shots lines: not read')"
             echo ""
             echo "- **To look at by eye** (§6.5): 「土」 across the 8th and the 15th not split, no row grown, the year's word across the 7th and the 8th, and the month's PDF down to the line into the memo (artifact fixed-rows-shots; r144-alt's are 1.4.3's look, the photos \"before\")."
+          } >> "$SUMMARY"
+
+      # 1.5 D1 (docs/R1_5_CONTRACT.md §5.6, §6.1, 0i-26; C's part): EventDragUITests on the table's 13-inch iPad, the iPad's lane
+      # of moving an event with a finger. ui-tests runs the class on the iPhone 17 with 「指でも書く」 on; the iPad's cases
+      # (「指でも書く」 off, a long press on an empty spot opening the new event's sheet at its time, an event carried into the
+      # next week that peeks at the right of the joined weeks) can only be seen on an iPad (§6.1). Every simulator is shut
+      # down first (the 6.9-inch iPhone of the PDF, if a step before left it booted), then the iPad is booted again (60 s for
+      # its banner); it stays booted for "Event shots (1.5)". What the tests and this step share (C's name, which U's tests
+      # follow): the class runs whole (-only-testing:TegakiCalendarUITests/EventDragUITests) with TEGAKI_EVENT_DRAG_UI=ipad13
+      # (TEST_RUNNER_…: xcodebuild hands it to the test runner without the prefix). With it the tests launch the app with
+      # 「指でも書く」 off (-allowFingerDrawing NO, -allowFingerDrawingChosen YES) and run their iPad cases; without it
+      # (ui-tests) they launch it with 「指でも書く」 on and the iPad cases skip themselves; the iPhone's own cases may skip
+      # themselves here. Its `event-drag UI:` lines are shown here; the log, the app's output (tools/ci/xcresult-app-output.sh),
+      # the tests' screenshots, a crash report if any and result.txt ("event-drag UI (13-inch iPad): N passed, K skipped, F
+      # failed (xcodebuild S)…") go to the artifact event-drag-ipad. Like blank-paper's palette UI step, and unlike the
+      # photos, this step fails, and the job with it, when a test failed, when xcodebuild ended with a status other than 0, or
+      # when no test of EventDragUITests passed on the iPad (all skipped, or the class missing). No second run after a new
+      # boot (the UI tests' own step has none either; a simulator's failure here is a `gh run rerun --job`).
+      # The limit (§6.1: the length + 15): every simulator off and the iPad's boot to its first test 8–10 min (7.9 and 9.0 in
+      # 1.4.4's V, the job's comment), its cases about 10 [estimate, §6.1] of 50–110 s each (the palette UI tests' 49–106 s
+      # on this iPad: a launch and a few drags each) with the iPhone's cases skipped, the attachments and the logs 1: about
+      # 17–29, so 45.
+      - name: Event drag UI on an iPad (1.5)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 45
+        run: |
+          set -uo pipefail
+          OUT="$PWD/shots/event-drag-ipad"
+          LOG="$OUT/event-drag-ipad-log.txt"
+          mkdir -p "$OUT/attachments"
+          UDID="${{ steps.required.outputs.ipad13 }}"
+          if [ -z "$UDID" ]; then echo "::error::No 13-inch iPad from \"Required simulators\" (docs/M7D_CONTRACT.md §3.2)."; exit 1; fi
+          echo "ipad13: $UDID"
+          xcrun simctl shutdown all || true    # the iPad alone (the 6.9-inch iPhone, if a step before left it booted)
+          STARTED="$(date +%s)"
+          touch "$RUNNER_TEMP/event-drag-ipad.start" || true    # the crash reports of this step only (find -newer below)
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::error::The 13-inch iPad did not boot."; exit 1; fi
+          xcrun simctl ui "$UDID" appearance light || true
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+          sleep 60    # the banner of a freshly booted simulator, docs/M6.md §5.1
+          echo "ipad13: booted, $(( $(date +%s) - STARTED )) s with the banner's 60"
+          STATUS=0
+          TEST_RUNNER_TEGAKI_EVENT_DRAG_UI=ipad13 xcodebuild \
+            -project TegakiCalendar.xcodeproj \
+            -scheme TegakiCalendar \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -derivedDataPath build/FixedRowsData \
+            -resultBundlePath build/event-drag-ipad.xcresult \
+            -only-testing:TegakiCalendarUITests/EventDragUITests \
+            test-without-building > "$LOG" 2>&1 || STATUS=$?
+          grep -a 'event-drag UI:' "$LOG" | awk '{ i = index($0, "event-drag UI:"); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' || true
+          grep -a -E 'Test Case .*(passed|failed|skipped)|error:|Executed ' "$LOG" | tail -n 60 || true
+          bash tools/ci/xcresult-app-output.sh "$OUT/event-drag-ipad-app-output.txt" build/event-drag-ipad.xcresult || true
+          xcrun xcresulttool export attachments --path build/event-drag-ipad.xcresult --output-path "$OUT/attachments" > /dev/null 2>&1 \
+            || echo "::warning::xcresulttool could not export the event drag UI tests' screenshots"
+          find "$HOME/Library/Logs/DiagnosticReports" -name 'TegakiCalendar*' -newer "$RUNNER_TEMP/event-drag-ipad.start" -exec cp {} "$OUT/" \; 2>/dev/null || true
+          count() {  # count <passed|skipped|failed>: EventDragUITests' test cases that ended so, each name once
+            { grep -a -oE "EventDragUITests[ .][A-Za-z0-9_]+(\(\))?\]?' $1" "$LOG" || true; } \
+              | sed -E 's/^EventDragUITests[ .]([A-Za-z0-9_]+).*$/\1/' | sort -u | wc -l | tr -d ' '
+          }
+          PASSED="$(count passed)"; SKIPPED="$(count skipped)"; FAILURES="$(count failed)"
+          echo "event-drag UI (13-inch iPad): $PASSED passed, $SKIPPED skipped, $FAILURES failed (xcodebuild $STATUS), $(( $(date +%s) - STARTED )) s with the boot" | tee "$OUT/result.txt"
+          if [ "$FAILURES" != 0 ] || [ "$STATUS" != 0 ]; then
+            echo "::error::EventDragUITests ended with $STATUS on the 13-inch iPad, $FAILURES failed (shots/event-drag-ipad/event-drag-ipad-log.txt in the artifact event-drag-ipad)."
+            exit 1
+          fi
+          if [ "$PASSED" = 0 ]; then
+            echo "::error::No test of EventDragUITests passed on the 13-inch iPad ($SKIPPED skipped): the class or TEGAKI_EVENT_DRAG_UI was not there (shots/event-drag-ipad/event-drag-ipad-log.txt)."
+            exit 1
+          fi
+          echo "EventDragUITests: $PASSED passed on the 13-inch iPad ($SKIPPED skipped)."
+
+      # 1.5 D1 (docs/R1_5_CONTRACT.md §6.5, §5.6, §6.1, 0i-24; C's part): the photos of moving an event with a finger, in the
+      # artifact event-shots (7 days; outside J-4, ja-baseline.yml, the store's photos and fixed-rows-shots' artifact, whose 8
+      # photos and PDF do not change: §6.2, §6.4). Screenshot mode with `--screenshot-drag <state>` (Support/ScreenshotMode
+      # .swift, E's DragShot: the page opens in that state, since XCUITest's press cannot stop half way, 0i-24), portrait, on
+      # the 13-inch iPad (ipad13, still booted after "Event drag UI on an iPad (1.5)"; booted again if it is not) and then the
+      # 6.9-inch iPhone (iphone69): the week's event lifted (the floating box, the time label and the cover of its place),
+      # selected (the handles and the menu 「開く」「複製」「削除」) and moved (「予定を移動しました」 with 「取り消す」) on both, the
+      # iPad's draft of a long press on an empty spot and the month's menu on the iPad, 「ここに予定を作る」 and the day's event
+      # lifted on the iPhone: 5 a device, 10 photos (§6.5's 10; the line "N expected" of the step after). Each device is shut
+      # down after its photos. Into the artifact: the photos, photos.txt and lines.txt (the step after), env.txt (the commit,
+      # Xcode, the image, the runtimes and the two devices) and each device's test log and app output.
+      # What the tests and this job share (C's names, which U's EventShotsUITests follows):
+      # - The tests run when TEGAKI_EVENT_SHOT_OUT (the folder) and TEGAKI_EVENT_SHOT_DEVICE (ipad13 or iphone69) are given
+      #   (TEST_RUNNER_…, as for fixed-rows) and skip themselves anywhere else, so the UI test job counts them as skipped. The
+      #   job runs the class whole (-only-testing:TegakiCalendarUITests/EventShotsUITests): the tests' names and steps are U's.
+      # - The photos: <device>-portrait-event-<state>.png in the folder, <state> the value of `--screenshot-drag`: ipad13's
+      #   lifted, selected, undo, create and month-menu; iphone69's lifted, selected, undo, create-here and day-lifted.
+      # - Each photo's line starts `event shots:` and carries ok=yes or ok=no (U's reading that the box, the handles, the menu
+      #   or the button is there); it is printed and appended to <folder>/lines/<device>.txt (the test log's lines are read
+      #   when there is no such file). ok=no is a warning, never a failure (§6.5: the lead looks at the photos).
+      # Photos only: continue-on-error, a failed test is a warning, as in the photos' step of FixedRowsShotsUITests above, whose
+      # watchdog and one more run after a new boot on the simulator's failures this step keeps (docs/M7C.md FLAKE-1,
+      # docs/M7D.md D0b). The limit (§6.1: the length + 15): xcodebuild's start on the booted iPad about 1 min, its 5 photos 2–4
+      # (a launch and a photo each, 25–45 s as FixedRowsShotsUITests' launches in 1.4.4's V), the iPad off and the iPhone's
+      # boot to its first test 8–10.5 (10.3 in V's photos' step above) and its 5 photos 2–4, the logs 0.5: about 13–20, so 35
+      # at least; one more run of a device adds about 22–26 (10 of silence, 1 to end xcodebuild, 8–10 to boot again, 1 to
+      # start, its photos 2–4), 46 at the slowest, so 50.
+      - name: Event shots (1.5)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 50
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          OUT="$PWD/shots/events"
+          mkdir -p "$OUT/lines"
+          {
+            echo "commit: $GITHUB_SHA ($GITHUB_REF_NAME), run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
+            xcodebuild -version
+            echo "Xcode path: $(xcode-select -p)"
+            echo "runner image: ${ImageOS:-?} ${ImageVersion:-?}"
+            echo "xcodegen: $(xcodegen --version 2>&1 | head -n 1)"
+            echo "python3: $(python3 --version 2>&1)"
+            xcrun simctl list runtimes
+          } > "$OUT/env.txt" 2>&1 || echo "::warning::env.txt could not all be written"
+          sim_env() {  # sim_env <device id> <udid>: "<id>: <device name> | <runtime name> (<runtime build>)"
+            xcrun simctl list -j | SIM_ID="$1" SIM_UDID="$2" python3 -I -c '
+          import json, os, sys
+          data = json.load(sys.stdin)
+          runtimes = {r.get("identifier"): r for r in data.get("runtimes", [])}
+          for runtime, items in data.get("devices", {}).items():
+              for d in items:
+                  if d.get("udid") == os.environ["SIM_UDID"]:
+                      r = runtimes.get(runtime, {})
+                      print("%s: %s | %s (%s)" % (os.environ["SIM_ID"], d.get("name"), r.get("name", runtime), r.get("buildversion", "?")))
+                      raise SystemExit
+          print("%s: (no simulator %s)" % (os.environ["SIM_ID"], os.environ["SIM_UDID"]))
+          '
+          }
+          boot_device() {  # boot_device <udid>: boots it unless it is booted, light, the status bar at 9:41, 60 s for a new boot's banner
+            local FRESH=0
+            if xcrun simctl boot "$1" 2>/dev/null; then FRESH=1; fi
+            xcrun simctl bootstatus "$1" -b > /dev/null || return 1
+            xcrun simctl ui "$1" appearance light || true
+            xcrun simctl status_bar "$1" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+            if [ "$FRESH" = 1 ]; then sleep 60; fi    # docs/M6.md §5.1
+          }
+          # span-shots-app's watchdog (docs/M7D.md, D0b): xcodebuild is stopped when its log has not grown for STALL s.
+          STALL=600
+          watchdog() {  # watchdog <pid> <log> <file>: ends <pid> when <log> has not grown for $STALL s, writing <file>
+            local SIZE SEEN=-1 QUIET=0
+            while kill -0 "$1" 2>/dev/null; do
+              sleep 15
+              SIZE="$(wc -c < "$2" 2>/dev/null | tr -d ' ' || echo 0)"
+              if [ "$SIZE" != "$SEEN" ]; then SEEN="$SIZE"; QUIET=0; continue; fi
+              QUIET=$(( QUIET + 15 ))
+              if [ "$QUIET" -ge "$STALL" ]; then
+                echo "watchdog: no output for $QUIET s after \"$(grep -E '^ +t = ' "$2" | tail -n 1 | sed -E 's/^ +//')\"" > "$3"
+                kill -TERM "$1" 2>/dev/null || true
+                sleep 60
+                kill -KILL "$1" 2>/dev/null || true
+                return 0
+              fi
+            done
+          }
+          run_photos() {  # run_photos <suffix>: EventShotsUITests on $UDID, the watchdog beside it
+            STATUS=0
+            TEST_RUNNER_TEGAKI_EVENT_SHOT_OUT="$OUT" TEST_RUNNER_TEGAKI_EVENT_SHOT_DEVICE="$ID" xcodebuild \
+              -project TegakiCalendar.xcodeproj \
+              -scheme TegakiCalendar \
+              -configuration Debug \
+              -destination "platform=iOS Simulator,id=$UDID" \
+              -derivedDataPath build/FixedRowsData \
+              -resultBundlePath "build/event-shots-$ID$1.xcresult" \
+              -only-testing:TegakiCalendarUITests/EventShotsUITests \
+              test-without-building > "$OUT/$ID-tests$1.log" 2>&1 &
+            TESTS=$!
+            watchdog "$TESTS" "$OUT/$ID-tests$1.log" "$OUT/$ID-watchdog$1.txt" &
+            DOG=$!
+            wait "$TESTS" || STATUS=$?
+            kill "$DOG" 2>/dev/null || true
+            wait "$DOG" 2>/dev/null || true
+            # A run the watchdog stopped is a failure even if xcodebuild ended with 0 on its TERM (143: TERM's status).
+            if [ -s "$OUT/$ID-watchdog$1.txt" ] && [ "$STATUS" = 0 ]; then STATUS=143; fi
+          }
+          # The simulator's failures (the list of the photos' step above): the device's photos once more after a new boot;
+          # any other failure stands (a warning here).
+          SIMULATOR='Timed out while acquiring background assertion|Failed to get background assertion|Timed out while launching|Failed to launch app|Lost connection to the test manager|Test runner never began executing|kAXErrorIPC|Failed to get list of active applications'
+          FAILED=0
+          for SPEC in "ipad13|${{ steps.required.outputs.ipad13 }}" "iphone69|${{ steps.required.outputs.iphone69 }}"; do
+            ID="${SPEC%%|*}"; UDID="${SPEC#*|}"
+            if [ -z "$UDID" ]; then echo "::warning::No $ID from \"Required simulators\"; no event photos of it."; FAILED=1; continue; fi
+            echo "$ID: $UDID"
+            sim_env "$ID" "$UDID" >> "$OUT/env.txt" || echo "::warning::no runtime line for $ID"
+            STARTED="$(date +%s)"
+            if ! boot_device "$UDID"; then echo "::warning::$ID did not boot; no event photos of it."; FAILED=1; continue; fi
+            echo "$ID: ready, $(( $(date +%s) - STARTED )) s (60 of them for a new boot's banner; none when it was booted)"
+            run_photos ""
+            LOG="$OUT/$ID-tests.log"
+            if [ "$STATUS" != 0 ] && { [ -s "$OUT/$ID-watchdog.txt" ] || grep -qE "$SIMULATOR" "$LOG"; }; then
+              WHY="$(cat "$OUT/$ID-watchdog.txt" 2>/dev/null || grep -oE "$SIMULATOR" "$LOG" | head -n 1)"
+              echo "::warning::$ID: $WHY; the device's event photos are taken once more after a new boot."
+              mkdir -p "$OUT/lines-first"
+              [ -f "$OUT/lines/$ID.txt" ] && mv "$OUT/lines/$ID.txt" "$OUT/lines-first/$ID.txt"
+              xcrun simctl shutdown "$UDID" || true
+              boot_device "$UDID" || echo "::warning::$ID did not boot again."
+              run_photos "-again"
+              LOG="$OUT/$ID-tests-again.log"
+              if [ -s "$OUT/$ID-watchdog-again.txt" ]; then echo "::warning::$ID: $(cat "$OUT/$ID-watchdog-again.txt") (the one more run)."; fi
+            fi
+            grep -E 'Test Case .*(passed|failed|skipped)|error:|Executed ' "$LOG" | tail -n 16 || true
+            if [ "$STATUS" != 0 ]; then echo "::warning::EventShotsUITests ended with $STATUS on $ID (event-shots/${LOG##*/})."; FAILED=1; fi
+            if [ -s "$OUT/lines/$ID.txt" ]; then cut -c1-400 "$OUT/lines/$ID.txt"; fi
+            bash tools/ci/xcresult-app-output.sh "$OUT/$ID-app-output.txt" "build/event-shots-$ID.xcresult" "build/event-shots-$ID-again.xcresult" || true
+            find "$HOME/Library/Logs/DiagnosticReports" -name 'TegakiCalendar*' -mmin -20 -exec cp {} "$OUT/" \; 2>/dev/null || true
+            echo "$ID: $(find "$OUT" -maxdepth 1 -name "$ID-*.png" | wc -l | tr -d ' ') photos, $(( $(date +%s) - STARTED )) s with the boot"
+            xcrun simctl shutdown "$UDID" || true
+          done
+          ls -la "$OUT"
+          exit "$FAILED"
+
+      # The counts and the lines of the event photos (see "Event shots (1.5)"; the style of the counts of the photos past a
+      # cell's bottom, without a PDF): the 10 photos expected (§6.5), then the tests' `event shots:` lines, one a photo with
+      # ok=yes or ok=no. Warnings only (§6.5: nothing here fails the job; the lead looks at the photos): a missing or extra
+      # photo, a photo not taller than wide, a line count other than 10, and each ok=no. photos.txt ends with the lines
+      # "event-shots: N photos (10 expected)" and "event shots lines: …".
+      - name: The counts and the lines of the event photos (1.5)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: |
+          set -uo pipefail
+          OUT="shots/events"
+          mkdir -p "$OUT"
+          DEVICES="ipad13 iphone69"
+          # A device's lines: its lines file (the tests append to it), else its test log's lines (the last run's), each once.
+          : > "$OUT/lines.txt"
+          for ID in $DEVICES; do
+            if [ -s "$OUT/lines/$ID.txt" ]; then
+              cat "$OUT/lines/$ID.txt" >> "$OUT/lines.txt"
+            else
+              LOG="$OUT/$ID-tests-again.log"
+              [ -f "$LOG" ] || LOG="$OUT/$ID-tests.log"
+              if [ -f "$LOG" ]; then
+                { grep -a 'event shots: ' "$LOG" | awk '{ i = index($0, "event shots: "); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' >> "$OUT/lines.txt"; } || true
+              fi
+            fi
+          done
+          EXPECTED=""
+          for STATE in lifted selected undo create month-menu; do EXPECTED="$EXPECTED ipad13-portrait-event-$STATE"; done
+          for STATE in lifted selected undo create-here day-lifted; do EXPECTED="$EXPECTED iphone69-portrait-event-$STATE"; done
+          PHOTOS=10
+          : > "$OUT/photos.txt"
+          WANT=0
+          FOUND=0
+          for NAME in $EXPECTED; do
+            WANT=$(( WANT + 1 ))
+            if [ -f "$OUT/$NAME.png" ]; then
+              FOUND=$(( FOUND + 1 ))
+              SIZE="$(sips -g pixelWidth -g pixelHeight "$OUT/$NAME.png" 2>/dev/null | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print w + 0, h + 0 }' || true)"
+              W="${SIZE% *}"; H="${SIZE#* }"
+              echo "$NAME.png ${W:-0}x${H:-0}" >> "$OUT/photos.txt"
+              if [ "${W:-0}" -ge "${H:-0}" ]; then echo "::warning::$NAME.png is ${W}x${H}, not taller than wide."; fi
+            else
+              echo "$NAME.png missing" >> "$OUT/photos.txt"
+            fi
+          done
+          if [ "$WANT" != "$PHOTOS" ]; then echo "::warning::the list of the event photos expected has $WANT names, not $PHOTOS (this step's EXPECTED)."; fi
+          for PNG in "$OUT"/*.png; do
+            [ -f "$PNG" ] || continue
+            B="$(basename "$PNG" .png)"
+            case " $EXPECTED " in *" $B "*) ;; *) echo "$B.png (not expected)" >> "$OUT/photos.txt" ;; esac
+          done
+          echo "event-shots: $FOUND photos ($PHOTOS expected)" >> "$OUT/photos.txt"
+          if [ "$FOUND" != "$PHOTOS" ]; then echo "::warning::event-shots has $FOUND of the $PHOTOS photos expected (shots/events/photos.txt)."; fi
+          set -f   # the lines are split on spaces below; none of their words is a pattern
+          value() {  # value <key> <line>: the value of <key>=… in the line, or nothing
+            local T
+            for T in $2; do
+              case "$T" in "$1"=*) echo "${T#*=}"; return 0 ;; esac
+            done
+            echo ""
+          }
+          LINES=0
+          NO=0
+          while IFS= read -r LINE; do
+            case "$(value ok "$LINE")" in
+              yes) LINES=$(( LINES + 1 )) ;;
+              no) LINES=$(( LINES + 1 )); NO=$(( NO + 1 )); echo "::warning::ok=no (§6.5: the lead looks at this photo): ${LINE:0:300}" ;;
+              *) ;;
+            esac
+          done < <(grep '^event shots: ' "$OUT/lines.txt" || true)
+          echo "event shots lines: $LINES with ok= ($PHOTOS expected, one a photo), ok=no $NO" >> "$OUT/photos.txt"
+          if [ "$LINES" != "$PHOTOS" ]; then echo "::warning::$LINES event shots lines with ok=yes or ok=no, $PHOTOS expected (one a photo)."; fi
+          cat "$OUT/photos.txt"
+          echo "lines (shots/events/lines.txt):"
+          cut -c1-400 "$OUT/lines.txt" || true
+          exit 0
+
+      # overwrite: a re-run of this job (gh run rerun --failed) replaces the files of the attempt before.
+      - name: Upload the event drag UI tests' log on the iPad (1.5)
+        if: always()
+        timeout-minutes: 15
+        uses: actions/upload-artifact@v4
+        with:
+          name: event-drag-ipad
+          path: shots/event-drag-ipad
+          retention-days: 7
+          if-no-files-found: warn
+          overwrite: true
+
+      - name: Upload the event photos (1.5)
+        if: always()
+        timeout-minutes: 15
+        uses: actions/upload-artifact@v4
+        with:
+          name: event-shots
+          path: shots/events
+          retention-days: 7
+          if-no-files-found: warn
+          overwrite: true
+
+      # The event steps' summary (GITHUB_STEP_SUMMARY): the iPad's result, the counts and the lines. Writes what there is;
+      # never fails.
+      - name: Summary of the event steps (1.5)
+        if: always()
+        timeout-minutes: 3
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          OUT="shots/events"
+          SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
+          {
+            echo "### Moving an event with a finger (1.5: EventDragUITests on the 13-inch iPad, the event photos)"
+            echo ""
+            echo "- $(cat shots/event-drag-ipad/result.txt 2>/dev/null || echo 'event-drag UI (13-inch iPad): no result.txt')"
+            echo "- $(grep '^event-shots: ' "$OUT/photos.txt" 2>/dev/null || echo 'event-shots: no photos.txt')"
+            echo "- missing: $(grep -c ' missing$' "$OUT/photos.txt" 2>/dev/null || true); not expected: $(grep -c '(not expected)' "$OUT/photos.txt" 2>/dev/null || true)"
+            echo "- $(grep '^event shots lines: ' "$OUT/photos.txt" 2>/dev/null || echo 'event shots lines: not read')"
+            echo ""
+            echo "- **To look at by eye** (§6.5): the floating box, its time label and the cover of its place; the handles and the menu's 「開く」「複製」「削除」; 「予定を移動しました」 with 「取り消す」; the iPad's draft and the month's menu; 「ここに予定を作る」 and the day's lifted event (artifact event-shots)."
           } >> "$SUMMARY"
 
       # 1.4 D1d (docs/M7D.md, 実行機の打ち切り): only when this job is cancelled (by hand, by its time limit, or by the runner's
