@@ -1032,6 +1032,77 @@ final class InkCanvasEventPressTests: XCTestCase {
         XCTAssertEqual(rig.log.overlays.count, count + 1, "nothing selected any more")
     }
 
+    /// The lead's decision 3 (docs/R1_5.md D1b): a press let go in place over a box the screen does not lift (read only, a refusal;
+    /// the month's bar and the year's chip alike) leaves a menu that selects nothing, which does not follow the paper — so after a
+    /// gesture ended, the first scroll sends one `.overlay` (how the paper lies now, no box) and the screen closes the menu on it.
+    /// Not before any gesture, not while the paper has not moved (a SwiftUI update, a layout pass), not again on later scrolls; a
+    /// selection after the end takes it back (its own overlays follow the paper, nothing more once it is gone); a cancel is an end.
+    func testTheFirstScrollAfterAnEndSendsOneOverlay() async {
+        let (layout, paper) = makeDay()
+        var o = Options()
+        o.mode = on
+        let rig = await makeRig(layout: layout, paper: paper, width: 834, height: 1000, o)
+        let c = rig.coordinator
+        let canvas = rig.canvas
+        let log = rig.log
+        let event = EventHit(eventId: "e1", paperRect: box, kind: .timedBox)
+        log.events = [event]
+        let a = rig.content(CGPoint(x: box.midX, y: box.midY))
+        func plain() -> EventOverlayGeometry {
+            EventOverlayGeometry(zoom: canvas.zoomScale, paperOrigin: CGPoint(x: canvas.frame.minX - canvas.contentOffset.x,
+                                                                              y: canvas.frame.minY - canvas.contentOffset.y), originalRect: nil)
+        }
+        func scroll(_ dy: CGFloat) async {
+            canvas.contentOffset.y += dy
+            c.scrollViewDidScroll(canvas)
+            await settle()
+        }
+        func press(cancelled: Bool = false) async {
+            c.eventTouchDown(at: a, screen: rig.screen(a))
+            c.eventGestureStep(.began, .press, at: a, screen: rig.screen(a))
+            c.eventGestureStep(cancelled ? .cancelled : .ended, .press, at: a, screen: rig.screen(a))
+            await settle()
+        }
+
+        await scroll(30)
+        XCTAssertEqual(log.overlays, [], "no gesture yet: 1.4.4's canvas")
+        await press()
+        XCTAssertEqual(log.flow, [.pressBegan(event, paper: rig.paper(a), screen: rig.screen(a), zoom: rig.zoom),
+                                  .ended(paper: rig.paper(a), screen: rig.screen(a), moved: false)])
+        let ended = log.overlays.count
+        update(rig, o)
+        rig.container.layoutSubviews()
+        await settle()
+        XCTAssertEqual(log.overlays.count, ended, "the paper has not moved: nothing")
+        await scroll(50)
+        XCTAssertEqual(log.overlays.count, ended + 1, "the first scroll after the end: one")
+        XCTAssertEqual(log.overlays.last, plain(), "how the paper lies now, without a box")
+        await scroll(50)
+        await scroll(-20)
+        XCTAssertEqual(log.overlays.count, ended + 1, "only the first scroll")
+
+        await press()
+        o.selection = box
+        update(rig, o)
+        await settle()
+        let selected = log.overlays.count
+        XCTAssertGreaterThan(selected, ended + 1, "selected after the end: its own overlay")
+        XCTAssertNotNil(log.overlays.last?.originalRect, "with its box")
+        await scroll(40)
+        XCTAssertEqual(log.overlays.count, selected + 1, "a scroll while selected: one, as before")
+        o.selection = nil
+        update(rig, o)
+        await scroll(40)
+        XCTAssertEqual(log.overlays.count, selected + 1, "the selection took the one after the end back")
+
+        await press(cancelled: true)
+        XCTAssertEqual(log.flow.last, .cancelled(.inactive))
+        let cancelled = log.overlays.count
+        await scroll(40)
+        XCTAssertEqual(log.overlays.count, cancelled + 1, "after a cancel too: one")
+        XCTAssertEqual(log.overlays.last, plain())
+    }
+
     /// VoiceOver's elements (§3.14, R4-13): made by the screen's `makeEventElements` with `eventSpoken`, the zoom and the canvas,
     /// again when the items or the zoom change, not for the same items at the same zoom; an empty list never given leaves the
     /// canvas alone; an empty list after some takes them away.

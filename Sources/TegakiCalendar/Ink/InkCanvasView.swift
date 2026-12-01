@@ -507,6 +507,9 @@ extension InkCanvasView {
             return clock
         }()
         private var lastEventOverlay: EventOverlayGeometry?
+        /// How the paper lay (no box) when the last gesture ended, until the one `.overlay` of the first scroll after it
+        /// (`notifyEventOverlay`; the lead's decision 3, docs/R1_5.md D1b).
+        private var eventPaperAtEnd: EventOverlayGeometry?
         private var spokenItems: [EventSpokenItem]?
         private var spokenZoom: CGFloat?
 
@@ -2004,6 +2007,7 @@ extension InkCanvasView {
                 } else if gesture.begins || gesture.ends {
                     probeNote(gesture.begins ? "ED" : "EM")
                 }
+                if gesture.ends { eventPaperAtEnd = eventPaperNow() }
                 if nextTurn {
                     let send = parent.onEventGesture
                     deliverNextTurn { send(gesture) }
@@ -2102,18 +2106,34 @@ extension InkCanvasView {
         }
 
         /// R4-10: while an event floats or is selected, how the paper lies on the screen (the container's coordinates) and the
-        /// original box there, to the screen on the next turn whenever it changed (every scroll and zoom, as the lasso's).
+        /// original box there, to the screen on the next turn whenever it changed (every scroll and zoom, as the lasso's). After a
+        /// gesture ended, with nothing floating, held or selected, the first scroll or zoom (the paper no longer where it lay at the
+        /// end) sends it once more, without a box: the screen closes a menu that selects nothing on it (the lead's decision 3,
+        /// docs/R1_5.md D1b). A hold, a running gesture or a selection takes that one back (their own overlays follow the paper).
         private func notifyEventOverlay() {
             guard let canvas, parent.holdForEvent || eventTracker.isActive || parent.eventSelection != nil else {
                 lastEventOverlay = nil
+                if let ended = eventPaperAtEnd, let now = eventPaperNow(), now != ended {
+                    eventPaperAtEnd = nil
+                    let send = parent.onEventGesture
+                    deliverNextTurn { send(.overlay(now)) }
+                }
                 return
             }
+            eventPaperAtEnd = nil
             let geometry = EventOverlayGeometry(canvasOrigin: CGPoint(x: canvas.frame.minX, y: canvas.frame.minY), offset: canvas.contentOffset,
                                                 zoom: canvas.zoomScale, original: eventTracker.hit?.paperRect ?? parent.eventSelection)
             guard geometry != lastEventOverlay else { return }
             lastEventOverlay = geometry
             let send = parent.onEventGesture
             deliverNextTurn { send(.overlay(geometry)) }
+        }
+
+        /// How the paper lies on the screen now, without a box; nil without a canvas.
+        private func eventPaperNow() -> EventOverlayGeometry? {
+            guard let canvas else { return nil }
+            return EventOverlayGeometry(canvasOrigin: CGPoint(x: canvas.frame.minX, y: canvas.frame.minY), offset: canvas.contentOffset,
+                                        zoom: canvas.zoomScale, original: nil)
         }
 
         /// R4-13 (§3.14): VoiceOver's elements of the events, made by the screen's `makeEventElements`, again when `eventSpoken` or
