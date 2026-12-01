@@ -75,7 +75,7 @@ From version 1.5, you can move timed events with your finger on week and day pag
 
 When you move an event:
 
-- A slight movement of your finger changes nothing (the move snaps to the nearest 15 minutes).
+- A slight movement of your finger changes nothing (the distance you move it is rounded to the nearest 15-minute step).
 - On pages joined sideways, you can also carry the event to the neighboring week or day. When “Join Neighboring Pages Sideways” is turned off in the App's Settings > Pages, the event stays within the current page.
 - Move your finger near the edge of the paper, and the paper scrolls.
 - On iPhone, spreading two fingers to zoom in first makes events easier to press and to move in small steps.
