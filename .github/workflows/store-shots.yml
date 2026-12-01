@@ -83,6 +83,36 @@
 # (r143 715efdb), added after the lead looked at every photo (§12.6, before V), so all 60 photos are checked against
 # their lines again (mode "ref"). The 36 lines of 00-span, 01-week and 03-day are those of 1.4.1's header (the branch
 # store-fix, 4b7676f; 1.4's lines read that header as handwriting missing, run 45510017270).
+#
+# r15 (the owner's request of 2026-12-02: with only the hours in the photos, people may think there is little room to write):
+# the week and the day show the free memo below 24:00. Their launches alone (the 13-inch's 02-week and 03-day, the 6.9-inch's
+# and the Duo's 01-week and 03-day; 00-span, the month and the year as before, to the byte) add `--screenshot-store-memo`
+# (ScreenshotMode.swift: handwriting in the free memo after the store's own, and the day's a little in its memo column at
+# 9:00–13:00; nothing without --screenshot-store-ink, so build.yml's and ja-baseline.yml's photos do not change) and
+# `--screenshot-offset 0,600` (the week) or `0,750` (the day): the paper point (lu) put at the top left, the zoom left at the
+# opening one (ratio 1, as before: the words and the ink as large as in 1.4.x's photos). The same two values on all three
+# devices, from the map of the paper:
+#   The opening zoom is min(w/W, h/G) (ZoomPolicy): W the page's width (the week 1400 lu, the day 1000), G its 24 hours alone
+#   (the week 24 × 80 = 1920 lu, the day 24 × 100 = 2400), w × h the paper area in pt (the window less the header, the
+#   all-day band and the open toolbar's 74): the 13-inch iPad's week 1032 × 1121 and day 1032 × 1117, the 6.9-inch iPhone's
+#   440 × 622 and 440 × 618, the Duo's outer day 382 × 402 and week about 382 × 406. Every page but the 6.9-inch week is
+#   height-bound (h/G < w/W), so the photo shows G lu whatever h is: an offset of y lu shows y … y + G, that is
+#   7:30–24:00 (600 / 80 = 750 / 100 = 7.5 hours) and then y lu of the free memo, 7.5 / 24 = 31 % of the paper area,
+#   directly above the toolbar (13-inch: 600 × .5839 = 350 pt and 750 × .4654 = 349 pt; 6.9-inch day 750 × .2575 = 193 pt;
+#   Duo about 600 × .2115 = 127 pt and 750 × .1675 = 126 pt). The 6.9-inch week is width-bound (440 / 1400 = .3143; it shows
+#   622 / .3143 = 1979 lu, 600 … 2579): 659 lu of the memo, 207 pt, 33 % (at least 600 lu if a taller band made it
+#   height-bound). x 0 keeps the paper where it was (the canvas holds x at its centring margin, or at 0 when the paper fills
+#   the width). 7:30, not later: the week's store ink starts at 8:00 and the top of the day's 8:30 star is at about 802 lu;
+#   every event (10:00–15:30) and the now line (10:00) stay in the photo, 0:00–7:30 leaves it, and the free memo's ink
+#   (y 50–200 under 24:00) leaves the rest of the band empty, room to write (ScreenshotModeStoreMemoTests holds these numbers
+#   against this file). The memo's label 「自由メモ」 (#a8a29e) is not ink to tools/shots/ink_check.swift (dark is max < 110),
+#   so its words differing by language do not touch store-duo-check.
+#   The Duo's 24 lines of 01-week and 03-day in tools/shots/ink_ref.tsv were of the photos without the memo and were taken
+#   out (r15), so those photos are checked take against take (mode "pair", the final check's warning) until the lead has
+#   looked at the new photos and added their lines from env-store-duo-<group>/ink-ref.tsv, as 1.4.3 did for the month and
+#   the year. The iPad's status bar shows the day of the shoot, so its new 02-week and 03-day show another date than the
+#   photos kept in App Store Connect; App Store Connect's 6.3-inch frame is the 6.9-inch photo made smaller, so its 01-week
+#   and 03-day change with it.
 name: store-shots
 
 on:
@@ -92,7 +122,7 @@ on:
   workflow_dispatch:
     inputs:
       sets:
-        description: "duo,ipad13,iphone69（Duo と 13・6.9 インチの両方。既定。1.4.3 は 3 つとも月と年を撮り直す）・duo（iPhone Duo の外側の 5 枚 × 12 組）・ipad13,iphone69（13 インチと 6.9 インチ）"
+        description: "duo,ipad13,iphone69（Duo と 13・6.9 インチの両方。既定。1.4.3 は 3 つとも月と年を、r15 は週と日を自由メモまで撮り直す）・duo（iPhone Duo の外側の 5 枚 × 12 組）・ipad13,iphone69（13 インチと 6.9 インチ）"
         required: true
         default: duo,ipad13,iphone69
         type: choice
@@ -451,12 +481,14 @@ jobs:
             for ROUND in first retake; do   # the retake is the file that is kept (see the head of this file)
               for PAGE in month week day year span; do
                 # 1.4.3 (docs/R1_4_3_CONTRACT.md §12.6, 0g-39): the month and the year on the joined path, the overview with
-                # the boundary not moved; the same kinds as SpanKinds.joined (the head of this file). The week, the day and
-                # the span as before.
+                # the boundary not moved; the same kinds as SpanKinds.joined (the head of this file). The span as before.
+                # r15 (the head of this file): the week and the day at 7:30 with the free memo below 24:00 and its handwriting
+                # (600 = 7.5 h × 80 lu, 750 = 7.5 h × 100 lu); the files' names as before.
                 case "$PAGE" in
                   span) shoot week span --screenshot-span on --screenshot-offset-x -0.5 ;;
                   month|year) shoot "$PAGE" "$PAGE" --screenshot-span on ;;
-                  *) shoot "$PAGE" ;;
+                  week) shoot week week --screenshot-store-memo --screenshot-offset 0,600 ;;
+                  day) shoot day day --screenshot-store-memo --screenshot-offset 0,750 ;;
                 esac
               done
             done
@@ -975,11 +1007,13 @@ jobs:
             local FILE="$RAW/$SET_ID/$1-take$2.png"
             # 1.4.3 (docs/R1_4_3_CONTRACT.md §12.6, 0g-39): 02-month and 04-year on the joined path, the overview with the
             # boundary not moved, as the job store-shots' month and year (the same kinds as SpanKinds.joined; the head of
-            # this file). Every take of a page alike, the retakes of decide too.
+            # this file). Every take of a page alike, the retakes of decide too. r15 (the head of this file): the week and the
+            # day as the job store-shots' (7:30 with the free memo and its handwriting; the same values on the Duo).
             case "$1" in
               00-span) take "$FILE" week --screenshot-span on --screenshot-offset-x -0.5 ;;
               02-month|04-year) take "$FILE" "${1#*-}" --screenshot-span on ;;
-              *) take "$FILE" "${1#*-}" ;;
+              01-week) take "$FILE" week --screenshot-store-memo --screenshot-offset 0,600 ;;
+              03-day) take "$FILE" day --screenshot-store-memo --screenshot-offset 0,750 ;;
             esac
           }
           # ink_vs <photo> <reference photo> <name> <label>: <photo> against the reference line of <reference photo>
