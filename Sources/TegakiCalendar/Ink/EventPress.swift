@@ -1,4 +1,5 @@
 import Layout
+import PencilKit
 import QuartzCore
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
@@ -143,6 +144,16 @@ enum EventPress {
         return best.map { [$0.id] } ?? []
     }
 
+    /// The candidates of `pressStrokeIds` among the strokes the canvas holds (R4-9): each stroke whose ledger id (`id`, the
+    /// ledger's `id(of:)`) is in `added`, with `PKStroke.path.creationDate` and the path's first point with the stroke's
+    /// transform applied (the canvas's paper coordinates, lu). A stroke without points is left out.
+    static func strokeCandidates(_ strokes: [PKStroke], added: Set<String>, id: (PKStroke) -> String?) -> [PressStrokeCandidate] {
+        strokes.compactMap { stroke in
+            guard let strokeId = id(stroke), added.contains(strokeId), let first = stroke.path.first else { return nil }
+            return PressStrokeCandidate(id: strokeId, createdAt: stroke.path.creationDate, firstPoint: first.location.applying(stroke.transform))
+        }
+    }
+
     /// §3.7 (a), the lead's decision after S0'' (run 46714477690): on the press's `.began`, the canvas switches
     /// `canvas.drawingGestureRecognizer.isEnabled` false and then true — PencilKit then drops the stroke the finger has
     /// been drawing, and nothing reaches the ledger — when the press is over an event (`hit` is not nil; a press on an
@@ -274,6 +285,16 @@ struct EventOverlayGeometry: Equatable, Sendable {
     /// A paper rectangle (lu) on the screen.
     func screenRect(paper rect: CGRect) -> CGRect {
         CGRect(origin: screenPoint(paper: rect.origin), size: CGSize(width: rect.width * zoom, height: rect.height * zoom))
+    }
+}
+
+extension EventOverlayGeometry {
+    /// The geometry of the canvas (R4-10): its frame's origin `canvasOrigin` in the screen's coordinates (the container's),
+    /// scrolled to `offset`, at `zoom` — the paper's origin is `canvasOrigin − offset` — and the original box `original`
+    /// (paper lu; nil: none) on the screen.
+    init(canvasOrigin: CGPoint, offset: CGPoint, zoom: CGFloat, original: CGRect?) {
+        self.init(zoom: zoom, paperOrigin: CGPoint(x: canvasOrigin.x - offset.x, y: canvasOrigin.y - offset.y), originalRect: nil)
+        originalRect = original.map { screenRect(paper: $0) }
     }
 }
 
@@ -893,6 +914,26 @@ enum EventAutoScroll {
         let dt = CGFloat(min(seconds, longestFrame))
         return CGPoint(x: clamp(offset.x, by: velocity.dx * dt, low: bounds.minX, high: bounds.maxX),
                        y: clamp(offset.y, by: velocity.dy * dt, low: bounds.minY, high: bounds.maxY))
+    }
+
+    /// One frame of the canvas (R4-12): where the content offset goes from `current` (where the paper is now) at `velocity`
+    /// for `seconds`, kept between `low` and `high` (the canvas's `clampedOffset` of the farthest offsets: the content's
+    /// edges, the window's). A frame goes on from `lastAim`, where the frame before aimed, while the paper is still within
+    /// 1 pt of it on both axes — slow steps smaller than a pixel add up, whatever UIKit keeps of them — and from `current`
+    /// otherwise (the paper moved since, or nothing aimed yet). `aim` is the next frame's `lastAim` in any case; `moves`
+    /// is false when it is where the frame went from (the canvas then writes no offset).
+    static func frame(from current: CGPoint, lastAim: CGPoint?, velocity: CGVector, seconds: TimeInterval, low: CGPoint,
+                      high: CGPoint) -> (aim: CGPoint, moves: Bool) {
+        let base = lastAim.flatMap { abs($0.x - current.x) < 1 && abs($0.y - current.y) < 1 ? $0 : nil } ?? current
+        let aim = offset(base, velocity: velocity, seconds: seconds,
+                         range: CGRect(x: low.x, y: low.y, width: high.x - low.x, height: high.y - low.y))
+        return (aim, aim != base)
+    }
+
+    /// The paper point (lu) under `screen` (the container's coordinates; a still finger) once the canvas — its frame's
+    /// origin at `canvasOrigin` there — is scrolled to `offset` at `zoom`: the move an auto scroll frame sends.
+    static func paperPoint(screen: CGPoint, canvasOrigin: CGPoint, offset: CGPoint, zoom: CGFloat) -> CGPoint {
+        CGPoint(x: (screen.x - canvasOrigin.x + offset.x) / zoom, y: (screen.y - canvasOrigin.y + offset.y) / zoom)
     }
 
     private static func axis(_ value: CGFloat, low: CGFloat, high: CGFloat) -> CGFloat {
