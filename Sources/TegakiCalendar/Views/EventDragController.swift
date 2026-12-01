@@ -422,6 +422,12 @@ final class EventDragController: ObservableObject {
         case empty(EmptyPress)
     }
 
+    /// The event a landed box stands for: its id after the write and where it is now.
+    private struct Landing: Equatable {
+        var eventId: String
+        var range: EventDragRange
+    }
+
     /// The write a recurring event waits for (§3.9).
     private struct PendingWrite {
         var kind: EventMoveRules.UndoKind
@@ -437,6 +443,12 @@ final class EventDragController: ObservableObject {
     private var pendingWrite: PendingWrite?
     private var writing = false
     private var awaitingPaper = false
+    /// What the landed box waits for (§3.4, §3.10): the written event (its id after the write and its new range) and whether
+    /// the canvas applied its paper since (`.paperApplied`; a duplicate holds nothing, so none is owed). The box goes when
+    /// both are there — the canvas's first apply after the hold may carry no new paper yet, and the screen's new layout (and
+    /// on the joined path the window's) comes after it — or after `paperWait`.
+    private var landing: Landing?
+    private var paperCame = false
     private var inkCount = 0
     private var selectionTimer: EventDragTimer?
     private var paperTimer: EventDragTimer?
@@ -792,7 +804,7 @@ final class EventDragController: ObservableObject {
             hideMenu()
             if floating != nil {
                 floating?.mode = .placed
-                awaitPaper()
+                awaitPaper(Landing(eventId: newId, range: pending.range), paperCame: false)
             }
         } catch {
             haptics.play(.refuse)
@@ -1005,7 +1017,8 @@ final class EventDragController: ObservableObject {
                 floating = Floating(eventId: copy.id, title: look?.title ?? copy.written.title, colorHex: look?.colorHex ?? Self.fallbackColor,
                                     originalRect: anchor, anchorPaper: .zero, fingerPaper: .zero, fingerScreen: .zero, landingRect: anchor,
                                     timeText: timeText(EventDragRange(start: copy.written.start, end: copy.written.end)), mode: .placed)
-                awaitPaper()
+                // Nothing was held, so no `.paperApplied` is owed: the copy's box in the layout is enough.
+                awaitPaper(Landing(eventId: copy.id, range: EventDragRange(start: copy.written.start, end: copy.written.end)), paperCame: true)
             }
         } catch {
             haptics.play(.refuse)
@@ -1351,17 +1364,36 @@ final class EventDragController: ObservableObject {
 
     // MARK: The paper
 
-    private func awaitPaper() {
+    /// The landed box waits for its paper (§3.4, §3.10: no flicker): see `landing`.
+    private func awaitPaper(_ landing: Landing, paperCame: Bool) {
         awaitingPaper = true
+        self.landing = landing
+        self.paperCame = paperCame
         paperTimer?.cancel()
         paperTimer = clock.schedule(after: Self.paperWait) { [weak self] in
-            self?.paperApplied()
+            self?.landed()
+        }
+        if paperCame, layoutShowsLanding() {
+            landed()
         }
     }
 
+    /// The canvas applied what it held (`.paperApplied`): the box goes once the screen's layout also shows the written event
+    /// where it landed (`layoutChanged` looks again when it comes).
     private func paperApplied() {
         guard awaitingPaper else { return }
+        paperCame = true
+        if layoutShowsLanding() {
+            landed()
+        }
+    }
+
+    /// The landed box goes: its paper is there, or `paperWait` passed.
+    private func landed() {
+        guard awaitingPaper else { return }
         awaitingPaper = false
+        landing = nil
+        paperCame = false
         paperTimer?.cancel()
         paperTimer = nil
         if active == nil, pendingWrite == nil {
@@ -1370,19 +1402,31 @@ final class EventDragController: ObservableObject {
         layoutChanged()
     }
 
-    /// The layout changed: the selection's box follows its id (and goes when the event is gone, unless its paper is still
-    /// awaited); on the joined path the undo frame goes when its event's day left the window (§3.11).
+    /// Does the screen's layout show the written event where it landed: a box of its id on that day at those minutes (the
+    /// box's visual minutes of `TimedEventEngine`)? A recurring occurrence keeps its id, so the id alone would find the box
+    /// of the old place in the layout from before the write.
+    private func layoutShowsLanding() -> Bool {
+        guard let landing, let layout else { return false }
+        let day = DayKey(landing.range.start, calendar: calendar)
+        let event = LayoutEvent(id: landing.eventId, title: "", allDay: false, start: landing.range.start, end: landing.range.end,
+                                colorHex: "", calendarId: "")
+        let minutes = TimedEventEngine.visualMinutes(of: event, day: day, calendar: calendar)
+        return layout.timedBoxes.contains {
+            $0.eventId == landing.eventId && $0.day == day && $0.startMinute == minutes.start && $0.endMinute == minutes.end
+        }
+    }
+
+    /// The layout changed: the landed box goes when its paper is there (`landing`); the selection's box follows its id (and
+    /// goes when the event is gone, unless its paper is still awaited); on the joined path the undo frame goes when its
+    /// event's day left the window (§3.11).
     private func layoutChanged() {
         guard let layout else { return }
+        if awaitingPaper, paperCame, layoutShowsLanding() {
+            landed()
+            return
+        }
         if let selected = selection {
             if let box = layout.timedBoxes.first(where: { $0.eventId == selected.eventId }) {
-                // A duplicate's copy (selected, nothing held, so no `.paperApplied` comes): its paper is the layout now.
-                if awaitingPaper, !holdForEvent, active == nil, floating?.mode == .placed, floating?.eventId == selected.eventId {
-                    awaitingPaper = false
-                    paperTimer?.cancel()
-                    paperTimer = nil
-                    floating = nil
-                }
                 if box.frame != selected.paperRect {
                     selection?.paperRect = box.frame
                 }

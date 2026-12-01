@@ -208,6 +208,11 @@ private final class Rig {
         effects.filter { $0 == .trace(mark) }.count
     }
 
+    /// The week page laid out again from the model's events now (what the screen's relayout gives after a write).
+    func relaid() -> WeekPageLayout {
+        EventDragFixture.week(model.store.values.sorted { $0.layoutId < $1.layoutId })
+    }
+
     /// The column of `day` on the week page (paper).
     func column(_ day: DayKey) throws -> CGRect {
         layout.columnFrame(try XCTUnwrap(layout.days.firstIndex(of: day)))
@@ -288,6 +293,7 @@ final class EventDragControllerTests: XCTestCase {
         XCTAssertNotNil(rig.undoButtons.first, "the toast has 「取り消す」")
         XCTAssertFalse(rig.controller.holdForEvent)
         XCTAssertEqual(rig.controller.floating?.mode, .placed, "the box stays where it landed until the paper comes")
+        rig.controller.layout = rig.relaid()
         rig.controller.handle(.paperApplied)
         XCTAssertNil(rig.controller.floating)
         XCTAssertEqual(rig.traces("EP"), 1)
@@ -308,6 +314,46 @@ final class EventDragControllerTests: XCTestCase {
         XCTAssertNotNil(rig.controller.floating)
         rig.clock.advance(EventDragController.paperWait)
         XCTAssertNil(rig.controller.floating, "the box goes after 1 s without the paper")
+    }
+
+    /// §3.4, §3.10 「ちらつかせない」: the canvas's first apply after the hold may carry no new paper (`.paperApplied` comes all
+    /// the same), and the screen's new layout comes after it. The landed box goes only when both are there — the paper applied
+    /// and the layout showing the written event (its new id) on its new day and minutes — in either order, or after 1 s. A
+    /// recurring occurrence keeps its id: the layout from before the write (the box at the old place) does not count.
+    func testTheLandedBoxWaitsForThePaperAndTheLayout() throws {
+        let paperFirst = Rig()
+        try paperFirst.liftAndMove(Rig.a)
+        paperFirst.controller.handle(.paperApplied)
+        XCTAssertEqual(paperFirst.controller.floating?.mode, .placed, "the paper came before the new layout: the box stays")
+        paperFirst.controller.layout = paperFirst.layout
+        XCTAssertNotNil(paperFirst.controller.floating, "the old layout again: the box stays")
+        paperFirst.controller.layout = paperFirst.relaid()
+        XCTAssertNil(paperFirst.controller.floating, "the layout shows the moved event: the box goes")
+
+        let layoutFirst = Rig()
+        try layoutFirst.liftAndMove(Rig.a)
+        layoutFirst.controller.layout = layoutFirst.relaid()
+        XCTAssertNotNil(layoutFirst.controller.floating, "the layout before the paper: the box stays")
+        layoutFirst.controller.handle(.paperApplied)
+        XCTAssertNil(layoutFirst.controller.floating)
+
+        let recurring = Rig()
+        try recurring.liftAndMove(Rig.r)
+        recurring.controller.answerRecurring(thisEvent: true)
+        let frame = try XCTUnwrap(recurring.controller.undoFrame)
+        XCTAssertEqual(frame.writtenId, Rig.r.layoutId, "the fake keeps a recurring occurrence's id, as EventKit does")
+        recurring.controller.handle(.paperApplied)
+        XCTAssertNotNil(recurring.controller.floating, "the box of the same id at the old place is not the landed one")
+        recurring.controller.layout = recurring.relaid()
+        XCTAssertNil(recurring.controller.floating)
+
+        let late = Rig()
+        try late.liftAndMove(Rig.a)
+        late.controller.handle(.paperApplied)
+        late.clock.advance(EventDragController.paperWait)
+        XCTAssertNil(late.controller.floating, "1 s at most")
+        late.controller.layout = late.relaid()
+        XCTAssertNil(late.controller.floating)
     }
 
     /// §3.4 「浮かせた箱は指の下に留まる」: the auto scroll moves the paper under a still finger (the canvas's `.moved` with the
