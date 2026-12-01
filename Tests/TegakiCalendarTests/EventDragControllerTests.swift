@@ -1062,6 +1062,40 @@ final class EventDragControllerTests: XCTestCase {
         XCTAssertTrue(off.model.moves.isEmpty)
     }
 
+    /// VoiceOver's 「削除」 through `perform` only opens the menu's confirmation (§3.14, E-1: never a deletion from one action):
+    /// nothing is deleted until the confirmation's 「削除」, then exactly once; a recurring event asks its scope after the
+    /// confirmation and only the scope's answer deletes; 「キャンセル」 deletes nothing. The same path as the menu's 「削除」.
+    func testSpokenDeleteOnlyOpensTheConfirmation() throws {
+        let rig = Rig()
+        XCTAssertTrue(rig.controller.perform(.delete, eventId: Rig.a.layoutId))
+        XCTAssertEqual(rig.controller.deleteQuestion, EventDragController.DeleteQuestion(eventId: Rig.a.layoutId, recurring: false, stage: .confirm))
+        XCTAssertTrue(rig.model.deletes.isEmpty, "only the confirmation")
+        rig.controller.confirmDelete()
+        XCTAssertEqual(rig.model.deletes.map(\.id), [Rig.a.layoutId])
+        XCTAssertEqual(rig.model.deletes.map(\.span), [.thisEvent])
+        rig.controller.confirmDelete()
+        XCTAssertEqual(rig.model.deletes.count, 1, "once")
+        XCTAssertEqual(rig.toasts, [.deleted])
+        XCTAssertNil(rig.controller.undoFrame, "a deletion has no undo")
+
+        let recurring = Rig()
+        XCTAssertTrue(recurring.controller.perform(.delete, eventId: Rig.r.layoutId))
+        XCTAssertEqual(recurring.controller.deleteQuestion?.recurring, true)
+        recurring.controller.confirmDelete()
+        XCTAssertTrue(recurring.model.deletes.isEmpty, "the scope question comes first")
+        recurring.clock.advance(EventDragController.scopeQuestionDelay)
+        XCTAssertEqual(recurring.controller.deleteQuestion?.stage, .scope)
+        recurring.controller.chooseDeleteScope(.thisEvent)
+        XCTAssertEqual(recurring.model.deletes.map(\.span), [.thisEvent])
+
+        let cancelled = Rig()
+        XCTAssertTrue(cancelled.controller.perform(.delete, eventId: Rig.a.layoutId))
+        cancelled.controller.cancelDelete()
+        cancelled.controller.confirmDelete()
+        XCTAssertTrue(cancelled.model.deletes.isEmpty, "「キャンセル」 deletes nothing")
+        XCTAssertNil(cancelled.controller.deleteQuestion)
+    }
+
     /// The one-page path: VoiceOver's 「次の日へ」 from the week page's last day leaves the page when pages are carried (as the
     /// day page's day moves do, §3.14; the frame stays, §3.11), and is refused with the cut 1 of §8.5 (question 1's B: an event
     /// moves only on its own page). 「前の日へ」 inside the page moves it either way. Read from `EventFeatures.current` and run
