@@ -1039,6 +1039,33 @@ final class EventDragControllerTests: XCTestCase {
         XCTAssertTrue(off.model.moves.isEmpty)
     }
 
+    /// The one-page path: VoiceOver's 「次の日へ」 from the week page's last day leaves the page when pages are carried (as the
+    /// day page's day moves do, §3.14; the frame stays, §3.11), and is refused with the cut 1 of §8.5 (question 1's B: an event
+    /// moves only on its own page). 「前の日へ」 inside the page moves it either way. Read from `EventFeatures.current` and run
+    /// both ways by hand.
+    func testSpokenDayMovesOnOnePage() throws {
+        let sunday = F.facts("s", start: F.at(11, 600), end: F.at(11, 660), title: "S")
+        var carrying = EventFeatures.current
+        carrying.spokenMoves = true
+        carrying.carryAcrossPages = true
+        var cut = carrying
+        cut.carryAcrossPages = false
+        for features in [EventFeatures.current, carrying, cut] {
+            let name = "carry \(features.carryAcrossPages) spoken \(features.spokenMoves)"
+            let rig = Rig(features: features, events: [Rig.a, sunday])
+            let leaves = features.spokenMoves && features.carryAcrossPages
+            XCTAssertEqual(rig.controller.perform(.nextDay, eventId: sunday.layoutId), leaves, name)
+            XCTAssertEqual(rig.model.moves.map(\.start), leaves ? [F.at(12, 600)] : [], name)
+            if leaves {
+                rig.controller.layout = rig.relaid()
+                XCTAssertNotNil(rig.controller.undoFrame, "\(name): the one-page path keeps the frame of an event that left the page")
+            }
+            let inside = Rig(features: features, events: [Rig.a, sunday])
+            XCTAssertEqual(inside.controller.perform(.previousDay, eventId: sunday.layoutId), features.spokenMoves, name)
+            XCTAssertEqual(inside.model.moves.map(\.start), features.spokenMoves ? [F.at(10, 600)] : [], name)
+        }
+    }
+
     // MARK: - The press mode and the event under a finger (§3.2)
 
     /// `pressMode`: off under a sheet, with the lasso or the 予定 tool, with a lasso selection, with the eraser while

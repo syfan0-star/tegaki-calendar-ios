@@ -144,6 +144,54 @@ final class ScreenPathsEventTests: XCTestCase {
         }
     }
 
+    /// VoiceOver's 「前の日へ」「次の日へ」 on the window go where a finger could (§3.4 「窓の外へは運ばない」, §3.11, §8.5): never
+    /// out of the window (the undo frame of an event whose day left it is thrown away at the next layout, so 「取り消す」 would
+    /// do nothing); onto the next or the previous page of the window when `EventFeatures` carries, not with the cut 1 (question
+    /// 1's B); inside a page always. Monday and Sunday starts; the shipped switches and both ways by hand.
+    func testSpokenDayMovesStayInTheWindow() throws {
+        var carrying = EventFeatures.current
+        carrying.spokenMoves = true
+        carrying.carryAcrossPages = true
+        var cut = carrying
+        cut.carryAcrossPages = false
+        func timed(_ day: DayKey) -> EventRange {
+            EventRange.timed(day, startMinute: 600, endMinute: 660, calendar: F.calendar)
+        }
+        func facts(_ item: String, _ day: DayKey) -> EventFacts {
+            F.facts(item, start: timed(day).start, end: timed(day).end)
+        }
+        for weekStart in WeekStart.allCases {
+            let window = weekWindow(weekStart)
+            let first = try XCTUnwrap((window.pages[0] as? WeekPageLayout)?.days.first)
+            let focus = try XCTUnwrap((window.pages[1] as? WeekPageLayout)?.days)
+            let last = try XCTUnwrap((window.pages[2] as? WeekPageLayout)?.days.last)
+            for features in [EventFeatures.current, carrying, cut] {
+                let rows: [(String, EventFacts, EventSpokenAction, DayKey?)] = [
+                    ("out on the right", facts("r", last), .nextDay, nil),
+                    ("out on the left", facts("l", first), .previousDay, nil),
+                    ("onto the next page", facts("c", focus[6]), .nextDay, features.carryAcrossPages ? focus[6].adding(days: 1) : nil),
+                    ("onto the page before", facts("b", focus[0]), .previousDay, features.carryAcrossPages ? focus[0].adding(days: -1) : nil),
+                    ("inside the page", facts("i", focus[3]), .nextDay, focus[4]),
+                ]
+                for (name, event, action, day) in rows {
+                    let label = "\(weekStart) carry \(features.carryAcrossPages) spoken \(features.spokenMoves): \(name)"
+                    let model = EventDragFakeModel()
+                    model.store[event.layoutId] = event
+                    let controller = EventDragController(model: model, clock: EventDragFakeClock(), haptics: EventDragFakeHaptics(),
+                                                         calendar: F.calendar, words: LayoutWords.of(.ja), features: features)
+                    controller.layout = window
+                    let written = features.spokenMoves ? day : nil
+                    XCTAssertEqual(controller.perform(action, eventId: event.layoutId), written != nil, label)
+                    XCTAssertEqual(model.moves.map(\.start), written.map { [timed($0).start] } ?? [], label)
+                    if written != nil {
+                        controller.layout = window
+                        XCTAssertNotNil(controller.undoFrame, "\(label): in the window, the frame (and the toast's 「取り消す」) stays")
+                    }
+                }
+            }
+        }
+    }
+
     /// The controller on the window: an event of the focus week dragged onto the next week's Tuesday is written there when
     /// `EventFeatures.current` carries (else on the focus week's last day), the time kept; the cut keeps it on its week.
     func testALiftIsCarriedToTheNextWeek() throws {

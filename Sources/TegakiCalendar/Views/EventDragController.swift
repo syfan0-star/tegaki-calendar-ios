@@ -1324,7 +1324,8 @@ final class EventDragController: ObservableObject {
 
     /// One of VoiceOver's actions on an event (`EventAccessibility.elements`' `perform`): 「開く」, 「削除」 (always through
     /// the confirmation, E-1) and the moves of `EventSpokenAction.step`, which go the finger's way (the recurring question,
-    /// read only's `.editEvent`, the toast with 「取り消す」). false when it did nothing.
+    /// read only's `.editEvent`, the toast with 「取り消す」) and only where a finger could take the event
+    /// (`spokenMoveIsInReach`). false when it did nothing.
     func perform(_ action: EventSpokenAction, eventId: String) -> Bool {
         switch action {
         case .open:
@@ -1348,7 +1349,9 @@ final class EventDragController: ObservableObject {
             let day = DayKey(facts.start, calendar: calendar).adding(days: step.days)
             guard let moved = EventDrag.moved(start: facts.start, end: facts.end, toDay: day, deltaMinutes: Double(step.minutes),
                                               calendar: calendar) else { return false }
-            let pending = PendingWrite(kind: .move, eventId: eventId, expected: facts, range: EventDragRange(start: moved.start, end: moved.end))
+            let range = EventDragRange(start: moved.start, end: moved.end)
+            guard spokenMoveIsInReach(from: EventDragRange(start: facts.start, end: facts.end), to: range) else { return false }
+            let pending = PendingWrite(kind: .move, eventId: eventId, expected: facts, range: range)
             deselect()
             hideMenu()
             if facts.recurring {
@@ -1360,6 +1363,34 @@ final class EventDragController: ObservableObject {
             }
             return true
         }
+    }
+
+    /// Where VoiceOver may take an event: where a finger could (§3.4).
+    /// - On the joined path, inside the window (「窓の外へは運ばない」): the undo frame of an event whose day left the window is
+    ///   thrown away at the next layout (§3.11), so the toast's 「取り消す」 and ↶ would do nothing.
+    /// - With the cut 1 of §8.5 (question 1's B, `carryAcrossPages` false), on the event's own page.
+    /// - On the one-page path with pages carried, anywhere: the day page's 「前の日へ」「次の日へ」 leave the page (§3.14) and
+    ///   the frame stays (that path throws it away only when the person changes the page).
+    /// Without a layout (the screen has none yet) nothing stops it.
+    private func spokenMoveIsInReach(from original: EventDragRange, to moved: EventDragRange) -> Bool {
+        guard let layout else { return true }
+        let target = page(showing: moved, in: layout)
+        if layout is SpanLayout, target == nil {
+            return false
+        }
+        if !features.carryAcrossPages, target == nil || target != page(showing: original, in: layout) {
+            return false
+        }
+        return true
+    }
+
+    /// The page of `layout` whose time grid shows `range` (on the joined path one of the window's pages), nil for none.
+    private func page(showing range: EventDragRange, in layout: any PageLayout) -> String? {
+        let timed = EventRange(start: range.start, end: range.end, allDay: false)
+        if let span = layout as? SpanLayout {
+            return span.pages.first { $0.snapRect(for: timed, calendar: calendar) != nil }?.pageId
+        }
+        return layout.snapRect(for: timed, calendar: calendar) != nil ? layout.pageId : nil
     }
 
     // MARK: The paper
