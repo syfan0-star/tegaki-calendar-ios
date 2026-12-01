@@ -12,7 +12,10 @@ import XCTest
 /// - B (the writer's addition): down on the event, 6 pt down at 30 pt/s (inside the long press's 10 pt), then still for 1 s,
 ///   up. A finger that moves at all makes PencilKit begin its stroke (the trace's `B`); XCUITest's press is perfectly still,
 ///   so in A PencilKit may not have begun before the long press (`Ha0`), and B makes sure a stroke in progress is what the
-///   switch meets (`B` before `Ha1`/`Ha2`). No ink stays;
+///   switch meets: PencilKit's own Begin (`B`) earlier in the trace than the `Ha` token, or `Ha1`/`Ha2`. Asserted for B
+///   (without it B tells nothing about a stroke in progress). The app's `Bw` does not count: it is noted as a finger comes
+///   down after a lift watch `W` (a previous gesture whose switch left PencilKit without an End), whether PencilKit begins
+///   or not. No ink stays;
 /// - C (the control): A's gesture on the 7th's empty 17:30 → 18:30. The long press begins there too (`Hn`) and does nothing,
 ///   so PencilKit keeps the stroke: one stroke more. Without it, a pass of A and B could mean the gesture draws nothing.
 ///
@@ -31,7 +34,8 @@ final class AltPressInkUITests: XCTestCase {
     private static let offset = "400,1000"
 
     /// One gesture: down at `from` (paper lu), `hold` s still, to `to` (paper lu) or `screenDy` pt down from `from` at
-    /// `velocity` pt/s, `after` s still, up. `onEvent`: the press is on the sample event.
+    /// `velocity` pt/s, `after` s still, up. `onEvent`: the press is on the sample event. `meetsStroke`: the switch must meet
+    /// a stroke PencilKit has begun (B).
     private struct Gesture {
         let name: String
         let from: CGPoint
@@ -41,6 +45,7 @@ final class AltPressInkUITests: XCTestCase {
         let velocity: CGFloat
         let after: TimeInterval
         let onEvent: Bool
+        var meetsStroke = false
 
         var length: TimeInterval { hold + after }
     }
@@ -49,7 +54,7 @@ final class AltPressInkUITests: XCTestCase {
         Gesture(name: "A (on the event, 0.9 s, then an hour down)", from: CGPoint(x: 539, y: 1160), to: CGPoint(x: 539, y: 1240),
                 screenDy: 0, hold: 0.9, velocity: 200, after: 0.1, onEvent: true),
         Gesture(name: "B (on the event, 6 pt, then 1 s still)", from: CGPoint(x: 539, y: 1150), to: nil,
-                screenDy: 6, hold: 0.1, velocity: 30, after: 1.0, onEvent: true),
+                screenDy: 6, hold: 0.1, velocity: 30, after: 1.0, onEvent: true, meetsStroke: true),
         Gesture(name: "C (the control, off the event)", from: CGPoint(x: 539, y: 1400), to: CGPoint(x: 539, y: 1480),
                 screenDy: 0, hold: 0.9, velocity: 200, after: 0.1, onEvent: false),
     ]
@@ -106,6 +111,12 @@ final class AltPressInkUITests: XCTestCase {
             XCTAssertTrue(outcome.hold?.hasPrefix(expected) == true,
                           "\(name): the long press began \(gesture.onEvent ? "on the event and switched the drawing recogniser" : "off the event and did nothing") "
                           + "(\(expected)…; the trace after the mark: \(outcome.tokens)). Without it this gesture tells nothing about (a).")
+            if gesture.meetsStroke {
+                XCTAssertTrue(outcome.beganBeforeHold || outcome.hold == "Ha1" || outcome.hold == "Ha2",
+                              "\(name): the switch met a stroke PencilKit had begun (its B earlier in the trace than the Ha token, or Ha1/Ha2; "
+                              + "Bw does not count; the trace after the mark: \(outcome.tokens)). Without it this gesture tells nothing "
+                              + "about a stroke in progress.")
+            }
             for (label, read) in [("1 s", outcome.first), ("3 s", outcome.second)] {
                 XCTAssertEqual(read?.pk, outcome.before.pk + delta,
                                "\(name), \(label) after Uf and E: PencilKit's strokes (pk) \(outcome.before.pk) → \(read.map { "\($0.pk)" } ?? "-"); "
@@ -118,7 +129,7 @@ final class AltPressInkUITests: XCTestCase {
                 guard let read else { return "-" }
                 return "pk \(signed(read.pk - outcome.before.pk)) ink \(signed(read.ink - outcome.before.ink))"
             }
-            results.append("\(name): hold \(outcome.hold ?? "none"), stroke begun before it \(outcome.beganBeforeHold ? "yes" : "no"), "
+            results.append("\(name): hold \(outcome.hold ?? "none"), PencilKit's B before it \(outcome.beganBeforeHold ? "yes" : "no"), "
                            + "1 s \(kept[0]), 3 s \(kept[1]), E \(outcome.sawEnd ? "yes" : "no"), W \(outcome.sawWatch ? "yes" : "no")")
         }
         for line in results {
@@ -171,9 +182,11 @@ final class AltPressInkUITests: XCTestCase {
         let last = second ?? first ?? ended ?? lifted
         let after = last?.tokens(after: mark) ?? []
         let names = after.map(\.name)
-        let hold = after.first { $0.name.hasPrefix("H") }
-        let begin = after.first { $0.name == "B" || $0.name == "Bw" }
-        let beganBeforeHold = hold.map { h in begin.map { $0.time <= h.time } ?? false } ?? false
+        // The trace is in the order the canvas noted it, so the order of the tokens (not their ms) tells which came first.
+        // Only PencilKit's own Begin counts: `Bw` is noted as a finger comes down after a lift watch, begun or not.
+        let holdIndex = after.firstIndex { $0.name.hasPrefix("H") }
+        let hold = holdIndex.map { after[$0] }
+        let beganBeforeHold = holdIndex.map { h in after[..<h].contains { $0.name == "B" } } ?? false
         let tokens = after.map { "\($0.name)@\($0.time)" }.joined(separator: " ")
         log("\(name): 1 s pk \(first.map { "\($0.pk)" } ?? "-") ink \(first.map { "\($0.ink)" } ?? "-") down \(first?.values["down"] ?? "-"); "
             + "3 s pk \(second.map { "\($0.pk)" } ?? "-") ink \(second.map { "\($0.ink)" } ?? "-") down \(second?.values["down"] ?? "-")")
