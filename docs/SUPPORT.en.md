@@ -8,7 +8,7 @@ This is a translation for convenience. The Japanese version prevails.
 
 Related documents: [Terms of Service](TERMS.en.md) / [Privacy Policy](PRIVACY.en.md)
 
-Last updated: November 30, 2026
+Last updated: December 2, 2026
 
 ---
 
@@ -161,7 +161,7 @@ On month pages:
 - The notes area at the bottom is where you can write across the boundary between months. The notes areas line up into one long strip, so you can keep writing straight into the neighboring month.
 - To write from the end of one month into the start of the next by date, write within one month's calendar or on a week page, as before.
 - The faded cells for days of the previous or next month appear in both calendars (so one screen can show the same day twice, and if it is today, both have the mark for today). What you write in one of them stays in that calendar and does not appear on the same day in the calendar next to it.
-- In a month whose calendar is shorter than the neighboring month's because it has fewer events or less writing, the bottom row grows so that the notes areas line up (what you wrote in the notes area moves down with it, so your writing and the lines stay together). What you write in the grown part goes into the cells of that row. When pages are shown one at a time (when “Join Neighboring Pages Sideways” is turned off, or on a device with version 1.4.2 or earlier), that row grows to fit what you wrote there.
+- In a month whose calendar is shorter than the neighboring month's because it has fewer events, the bottom row grows so that the notes areas line up (what you wrote in the notes area moves down with it, so your writing and the lines stay together). What you write in the grown part goes into the cells of that row. When pages are shown one at a time (when “Join Neighboring Pages Sideways” is turned off), that row does not grow, so what you wrote in the grown part overlaps the notes area below it (from version 1.4.4). On a device with version 1.4.3 or earlier, that row grows to fit what you wrote there.
 
 On year pages:
 
@@ -170,6 +170,19 @@ On year pages:
 - On an iPhone in landscape, a year page zooms out only as far as three years across the screen (it also opens at this size). A whole year does not fit from top to bottom, so slide up and down to see it.
 
 If you turn off “Join Neighboring Pages Sideways” in the App's Settings > Pages, all pages are shown one at a time, as before.
+
+### What happens when I write past a cell on month and year pages?
+
+From version 1.4.4, on month and year pages, your handwriting does not change the height of the cells (rows). The part you write past a cell appears just where you wrote it, overlapping the cell below (in the last week of a month page, it overlaps the notes area at the bottom). It also overlaps date numbers and event bars. Writing does not make a row taller or move the rows below.
+
+- Each stroke is saved in the cell where the middle of the stroke is. The lower part of a character may belong to the cell of the day below.
+- To write in a small cell, spread two fingers to zoom in first, and write a little smaller so that your writing fits more easily. You can circle writing that goes past a cell with the lasso and move it.
+- On days with many events, rows still get taller, as before (all-day events are all shown). When events make a row taller, the rows below it move down together with the strokes saved in them, so a character written across the line between them may look slightly out of place (see “Known limitations” below). When you delete events and a row becomes shorter, what you wrote low in that row overlaps the cell below.
+- Rows that grew to fit your handwriting on an earlier version (1.4.3 or earlier) do not grow in version 1.4.4, so what you wrote there overlaps the cell below or the notes area (it has not been deleted).
+- On year pages, the bottom of the last row (the 31st) is the bottom of the paper. What you write below it does not appear (if the middle of a stroke is below the paper, the whole stroke disappears when you finish writing it and is not kept). In the cells of the 31st, spread two fingers to zoom in first, and write a little smaller. If you use the lasso to move strokes on a year page below the bottom of the paper, they can no longer be seen (you can bring them back with ↶).
+- On year pages, writing in the rows of days near the end of a month (the 26th to the 31st) that you made much taller on an earlier version may now be below the bottom of the paper and not be visible (it has not been deleted, and it is visible on a device with version 1.4.3 or earlier).
+- A PDF of a month page made with “This Page as PDF” still includes what you wrote, as before, including the parts over the notes area. A PDF of a year page goes down to the bottom of the last row (the 31st), as on the screen.
+- On a device with version 1.4.3 or earlier, rows on the same page still get taller to fit writing that goes past a cell, as before, and parts of characters may look out of place (the data is the same). Please update both your iPad and your iPhone to the latest version.
 
 ### How do I zoom in and out?
 
@@ -221,6 +234,8 @@ Strokes written in the colors that became available in version 1.4.2 also appear
 
 On a device with version 1.4.2 or earlier, a stroke written across the boundary between month pages or between year pages (from version 1.4.3) appears only on the page where it is saved and looks cut off at the edge of the paper (it has not been deleted; if you erase that stroke on that device, it is erased on the new version too).
 
+On month and year pages, version 1.4.4 shows a stroke written past a cell over the cell below or the notes area, without making the row taller. On a device with version 1.4.3 or earlier, the row still gets taller to fit that stroke, as before, and parts of characters may look out of place (the data is the same).
+
 ### How do I change the display language?
 
 The App's display switches to match the language of your device. It supports 10 languages: Japanese, English, Chinese (Simplified and Traditional), Korean, French, German, Spanish, Italian and Portuguese. On devices set to any other language, the App is shown in English.
@@ -270,7 +285,7 @@ Handwriting on week pages is saved separately for weeks that start on Monday and
 | Features only in Google | Email notifications for events, creating new Google calendars, and Google Tasks are not supported. |
 | Calendar permission | iOS and iPadOS have no permission for only reading. Even just showing events needs “Full Access”. |
 | iCloud needed | Syncing handwriting needs a sign-in to iCloud. Without signing in, you can still use the App on the device only. |
-| Handwriting across cells | Handwriting is saved for each date cell. When the height of the cells changes because more all-day events are added, strokes written across cell borders may look slightly out of place. From version 1.3, week and day pages are joined sideways with the pages before and after them, and you can write across the boundary between them. From version 1.4.3, month and year pages are joined in the same way (on month pages, you can write across in the notes area at the bottom). A stroke written across pages is saved as one stroke on the page where the middle of the stroke is. On a device still on a version before 1.3 (for month and year pages, on version 1.4.2 or earlier), that stroke appears only on the page where it is saved (it has not been deleted). If you erase that stroke on that device, it is erased on the new version too. Please update both your iPad and your iPhone to the latest version. If you turn off “Join Neighboring Pages Sideways” in the App's Settings > Pages, pages are shown one at a time, as before. On a device where it is turned off, a stroke written across pages appears on only one of the pages (it has not been deleted). |
+| Handwriting across cells | Handwriting is saved for each date cell. When the height of the cells changes because more all-day events are added, strokes written across cell borders may look slightly out of place. From version 1.4.4, on month and year pages, handwriting does not change the height of the cells (on a device with version 1.4.3 or earlier, it still does). From version 1.3, week and day pages are joined sideways with the pages before and after them, and you can write across the boundary between them. From version 1.4.3, month and year pages are joined in the same way (on month pages, you can write across in the notes area at the bottom). A stroke written across pages is saved as one stroke on the page where the middle of the stroke is. On a device still on a version before 1.3 (for month and year pages, on version 1.4.2 or earlier), that stroke appears only on the page where it is saved (it has not been deleted). If you erase that stroke on that device, it is erased on the new version too. Please update both your iPad and your iPhone to the latest version. If you turn off “Join Neighboring Pages Sideways” in the App's Settings > Pages, pages are shown one at a time, as before. On a device where it is turned off, a stroke written across pages appears on only one of the pages (it has not been deleted). |
 | Relation to the web version | The web version and the app version are separate apps, and their handwriting does not sync. |
 
 ## About the translations

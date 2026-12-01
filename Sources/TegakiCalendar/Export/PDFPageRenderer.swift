@@ -84,17 +84,30 @@ enum PDFPageRenderer {
     /// strokes that come in from the neighbour years (`neighborInk`: from the year before's December into this year's date
     /// column and January, from the year after's date column and January into this year's December) are drawn where they lie
     /// over the page, and the rectangle does not change.
+    ///
+    /// 1.4.4 (docs/R1_4_4_CONTRACT.md §2.1, §3.9, question 5, 0h-7): a month's rows no longer grow with handwriting
+    /// (`FixedRows`), so a stroke of the grid can reach below the separator line and overlap the memo — the last week's, and
+    /// an upper week's deep enough (an old page's lines, §3.7). The month counts how deep this page's own grid strokes reach
+    /// below `memo.minY` (`gridMemoBottom`) as it counts the memo's handwriting: the memo is in the PDF when any of the three
+    /// (the memo's own, the neighbours' coming in, the grid's reaching in) has handwriting there, from 0 down to `memo.minY` +
+    /// `PaperGrowth.exportTailHeight` of the deepest — 1.1.1's rule, so the pattern starts at the separator line as before — and
+    /// at most the paper's bottom (`layout.size.height`), as for the neighbours'. Before 1.4.4 the grid's rows grew under their
+    /// handwriting (`memo.minY` with them, up to a row's 1,200 lu cap), so the grid's strokes were in the PDF; this keeps it so
+    /// ("as before", not a step back). When no grid stroke reaches below `memo.minY` the rectangle is 1.4.3's (and the PDF
+    /// its bytes): every earlier branch is untouched. A neighbour's grid stroke still never counts. The year is unchanged:
+    /// its whole paper, which ends at the 31st's row since 1.4.4 (§3.5).
     static func paperRect(_ paper: PaperContent, page: InkPage, neighborInk: [SpanPDFInk] = []) -> CGRect {
         switch paper {
         case .month(let content):
             let memoHasInk = page.liveStrokes.contains { $0.cell.isMemo }
             let incoming = neighborInk.isEmpty ? nil : neighborMemoBottom(neighborInk, memo: content.layout.memo, pageWidth: content.layout.size.width)
-            guard memoHasInk || incoming != nil else { return CGRect(origin: .zero, size: ZoomPolicy.overviewSize(content.layout)) }
-            guard let incoming = incoming else {
+            let reaching = gridMemoBottom(page, layout: content.layout)
+            guard memoHasInk || incoming != nil || reaching != nil else { return CGRect(origin: .zero, size: ZoomPolicy.overviewSize(content.layout)) }
+            guard incoming != nil || reaching != nil else {
                 let tail = PaperGrowth.exportTailHeight(inkBottom: page.inkBottoms()[.memo] ?? 0)
                 return CGRect(x: 0, y: 0, width: content.layout.size.width, height: content.layout.memo.minY + tail)
             }
-            let tail = PaperGrowth.exportTailHeight(inkBottom: max(page.inkBottoms()[.memo] ?? 0, incoming))
+            let tail = PaperGrowth.exportTailHeight(inkBottom: max(page.inkBottoms()[.memo] ?? 0, incoming ?? 0, reaching ?? 0))
             return CGRect(x: 0, y: 0, width: content.layout.size.width,
                           height: min(content.layout.memo.minY + tail, content.layout.size.height))
         case .day(let content):
@@ -145,6 +158,25 @@ enum PDFPageRenderer {
     /// the memo's handwriting brings the memo in).
     static func neighborMemoBottom(_ neighborInk: [SpanPDFInk], memo: CGRect, pageWidth: CGFloat) -> CGFloat? {
         neighborBottom(neighborInk, area: memo, pageWidth: pageWidth) { $0.isMemo }
+    }
+
+    /// 1.4.4 (docs/R1_4_4_CONTRACT.md §2.1, §3.9, 0h-7): how deep this page's own grid strokes reach below the separator line,
+    /// in lu from the top of `layout.memo` (the cell-relative bottom `PaperGrowth.exportTailHeight` takes, like the memo's own
+    /// `InkPage.inkBottoms()[.memo]`). Each day cell (`.day`) of the page's handwriting that the layout has: its deepest
+    /// stroke's bottom (`InkPage.inkBottoms()`: the points' y + half the nib) placed at the cell's top (`layout.cells`), any
+    /// week of the table. nil when none reaches below `memo.minY` (on 1.4.3's paper a row grew under its handwriting up to its
+    /// 1,200 lu cap, so only a line past the cap could; on 1.4.4's a stroke wholly inside its cell stays above it). A cell the
+    /// layout lacks (a day of another week start's table, not drawn either), the memo's own strokes and every other key do not
+    /// count.
+    static func gridMemoBottom(_ page: InkPage, layout: MonthPageLayout) -> CGFloat? {
+        var deepest: CGFloat?
+        for (cell, bottom) in page.inkBottoms() where cell.day != nil {
+            guard let rect = layout.cells[cell] else { continue }
+            let y = rect.minY + bottom
+            guard y.isFinite, y > layout.memo.minY else { continue }
+            deepest = max(deepest ?? 0, y - layout.memo.minY)
+        }
+        return deepest
     }
 
     /// The common part of `neighborExtraBottom` and `neighborMemoBottom` (1.3's body of the former, unchanged): the strokes of

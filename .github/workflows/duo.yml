@@ -43,6 +43,8 @@ on:
       - 'r142-duo*'
       # 1.4.3 (docs/R1_4_3_CONTRACT.md §12.1, D0): the Duo's jobs for 1.4.3.
       - 'r143-duo*'
+      # 1.4.4 (docs/R1_4_4_CONTRACT.md §6.1, D0): the Duo's jobs for 1.4.4.
+      - 'r144-duo*'
   workflow_dispatch:
     inputs:
       job:

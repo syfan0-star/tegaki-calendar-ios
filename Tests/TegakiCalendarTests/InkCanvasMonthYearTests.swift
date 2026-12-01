@@ -26,6 +26,17 @@ import XCTest
 // when the months keep their own rows (ア, ウ) says so. The paper area: portrait 834 × 1,005 pt (the month's
 // `SpanPlan.referenceViewport`, rounded down): open = fit = 834 / 1,400; landscape 1,210 × 640: open 640 / 1,050, fit
 // 1,210 / 1,400.
+//
+// 1.4.4 (docs/R1_4_4_CONTRACT.md §5.2 W1z, 0h-15): handwriting no longer makes a row of a month or a year taller
+// (`FixedRows`: the month hands its engine the memo's depth alone, the year none), so the six tests that made a row tall
+// with a stored or a written line make it tall with all-day events instead (`allDay`, read by the window's pages through
+// `eventSource`): thirteen on a month's day make its row 28 + 13 × 25 + 40 = 393 lu (`MonthLayoutEngine.rowHeight`),
+// seven 243, five 193; n on a year's date make its row 16 + n × 18 + 8 lu (`YearLayoutEngine.rowHeight`: four 96, five
+// 114, seven 150, ten 204, fifteen 294). The stored lines of 1.4.3 stay beside the events where they were (they no longer
+// add to the row); the lining up, the shift, the lowest zoom and the paper are checked as many times as before; the two
+// tests whose written line made the row taller write it still — now it moves nothing — and grow the row with events read
+// again (`reloadEvents`). Every rewritten test adds a line drawn on the canvas past a plain cell's bottom that moves no
+// cell, no separator line, no floor, no paper and no zoom, the drawing kept (`assertInkMovesNothing`).
 
 @MainActor
 final class InkCanvasMonthYearTests: XCTestCase {
@@ -204,22 +215,41 @@ final class InkCanvasMonthYearTests: XCTestCase {
     }
 
     /// A month session around 11/16 on the 11-inch iPad (or a session of `kind`) whose pages are read, `stored` written to
-    /// the store first.
-    private func open(_ kind: PageKind = .month, number: Int = 1, stored: [InkPage] = [],
+    /// the store first; 1.4.4 (§5.2): with `events`, its pages read theirs from them (`eventSource`).
+    private func open(_ kind: PageKind = .month, number: Int = 1, stored: [InkPage] = [], events: [LayoutEvent] = [],
                       orientation: SpanOrientation = .portrait) async throws -> SpanSession {
         for page in stored {
             try bed.store.save(page)
         }
-        let session = bed.session(kind, focus: nov16, number: number, deviceClass: .iPad11, orientation: orientation)
+        let session = bed.session(kind, focus: nov16, number: number, deviceClass: .iPad11, orientation: orientation,
+                                  eventSource: events.isEmpty ? nil : Self.source(events))
         await session.prefetch()
         return session
+    }
+
+    /// 1.4.4 (§5.2): what a window's pages read (`SpanSession.eventSource`): those of `events` on the days asked for, in the
+    /// session's calendar.
+    private static func source(_ events: [LayoutEvent]) -> (DayKey, DayKey) -> [LayoutEvent] {
+        let calendar = SessionTestBed.tokyo
+        return { from, to in
+            events.filter { $0.overlaps(from.startOfDay(in: calendar), to.startOfDay(in: calendar)) }
+        }
+    }
+
+    /// 1.4.4 (§5.2): `count` all-day events on `day`, one lane each, in the session's calendar.
+    private func allDay(_ day: DayKey, _ count: Int) -> [LayoutEvent] {
+        (1...count).map { n in
+            LayoutEvent(id: "all-day-\(day)-\(n)", title: "all day \(n)", allDay: true, start: day.startOfDay(in: SessionTestBed.tokyo),
+                        end: day.adding(days: 1).startOfDay(in: SessionTestBed.tokyo), colorHex: "#33b679", calendarId: "test")
+        }
     }
 
     /// A month page with a three-point stroke for each (id, cell, y): at x 50 of a day's cell or x 300 of the memo
     /// (cell-relative). `SessionTestBed.stroke` makes points y, y + 1, y + 2 with a 3.5 lu nib and `InkPoint` rounds x and y
     /// to 0.1 lu as it is made (1.0's data rule), so the stroke's bottom (`InkStroke.bottom`) is y + 2 rounded to 0.1, + 1.75:
-    /// y + 3.75 for a y on the 0.1 grid, 388.05 for y 384.25 (its points 384.3, 385.3, 386.3). A day's row is
-    /// max(175, that bottom + 12) lu tall (`MonthLayoutEngine.rowHeight`): 400.05 for y 384.25.
+    /// y + 3.75 for a y on the 0.1 grid, 388.05 for y 384.25 (its points 384.3, 385.3, 386.3). In 1.4.3 a day's row was
+    /// max(175, that bottom + 12) lu tall (`MonthLayoutEngine.rowHeight`): 400.05 for y 384.25; since 1.4.4 the grid's
+    /// handwriting adds nothing to its row (`FixedRows`, the memo's alone still grows it).
     private func page(_ pageId: String, _ strokes: [(id: String, cell: CellKey, y: CGFloat)]) -> InkPage {
         var page = InkPage.empty(pageId: pageId)
         for (i, s) in strokes.enumerated() {
@@ -327,8 +357,9 @@ final class InkCanvasMonthYearTests: XCTestCase {
 
     /// A year page with a three-point stroke for each (id, month, day, y) at x 20 of the cell (cell-relative). As
     /// `page(_:_:)`: the stroke's bottom is y + 2 rounded to 0.1, + 1.75 (y + 3.75 for a y on the 0.1 grid; 88.05 for y
-    /// 84.25, its points 84.3, 85.3, 86.3), and a row is min(400, max(60, 24, that bottom + 12)) lu
-    /// (`YearLayoutEngine.rowHeight` with no lane): 100.05 for y 84.25, 60 for y 10 (bottom 13.75).
+    /// 84.25, its points 84.3, 85.3, 86.3). In 1.4.3 a row was min(400, max(60, 24, that bottom + 12)) lu
+    /// (`YearLayoutEngine.rowHeight` with no lane): 100.05 for y 84.25, 60 for y 10 (bottom 13.75); since 1.4.4 a year's
+    /// handwriting adds nothing to its rows (`FixedRows`).
     private func yearPage(_ pageId: String, _ strokes: [(id: String, month: Int, day: Int, y: CGFloat)]) -> InkPage {
         var page = InkPage.empty(pageId: pageId)
         for (i, s) in strokes.enumerated() {
@@ -407,6 +438,53 @@ final class InkCanvasMonthYearTests: XCTestCase {
         rig.container.frame = CGRect(origin: .zero, size: size)
         rig.container.layoutSubviews()
         await settle()
+    }
+
+    /// 1.4.4 (§5.2, the check every rewritten test adds; §3.3): a line drawn on the canvas down `key` of `pageId` from 10 lu
+    /// under the cell's top to 25 lu past its bottom (its centre inside the cell, so it is that cell's; in 1.4.3 it made the
+    /// row its bottom + 12 tall). The frozen ledger still asks for room (`needsMoreRoom`), so the session lays the window out
+    /// again (a new `windowVersion`) and the canvas takes it with every cell, the floors, the paper (`PaperSpan`), the zoom,
+    /// the lowest zoom, the paper's length and every stroke on the screen where they were, its drawing kept (no
+    /// `setDrawing`). Returns the line's window name.
+    @discardableResult
+    private func assertInkMovesNothing(_ rig: SpanRig, on pageId: String, cell key: CellKey, _ what: String,
+                                       file: StaticString = #filePath, line: UInt = #line) async throws -> String {
+        let session = rig.session
+        let rect = cell(key, of: pageId, session, file: file, line: line)
+        let cells = session.layout.cells
+        let floors = session.floors
+        let version = session.windowVersion
+        let paper = rig.paper
+        let builds = rig.coordinator.setDrawingCount
+        let zoom = rig.zoom
+        let lowest = rig.canvas.minimumZoomScale
+        let length = rig.canvas.contentSize.height
+        let shown = screenRects(rig)
+        let depth = rect.height + 25
+        draw(makeStroke(through: (0...4).map { CGPoint(x: rect.minX + 50 + CGFloat($0) * 5, y: rect.minY + 10 + CGFloat($0) * (depth - 10) / 4) }),
+             on: rig)
+        let name = try lastDrawn(on: rig, file: file, line: line)
+        let stroke = try XCTUnwrap(rig.ledger.page.strokes[name], file: file, line: line)
+        XCTAssertEqual(stroke.cell, SpanName.prefixed(key, page: pageId), "\(what): the line is \(pageId)'s \(key.raw)", file: file, line: line)
+        XCTAssertGreaterThan(stroke.bottom + PaperSpec.inkPad, rect.height + 0.001,
+                             "\(what): 1.4.3 would have made the row \(stroke.bottom + PaperSpec.inkPad) lu tall", file: file, line: line)
+        await settle()
+        XCTAssertGreaterThan(session.windowVersion, version, "\(what): the canvas asked, the window was laid out again (§3.3)",
+                             file: file, line: line)
+        XCTAssertEqual(rig.coordinator.spanAppliedWindowVersion, session.windowVersion, "\(what): the canvas took it", file: file, line: line)
+        XCTAssertEqual(session.layout.cells, cells, "\(what): no row and no separator line moved", file: file, line: line)
+        XCTAssertEqual(session.floors, floors, "\(what): the floors stay", file: file, line: line)
+        XCTAssertEqual(rig.paper, paper, "\(what): the same paper", file: file, line: line)
+        XCTAssertEqual(rig.coordinator.setDrawingCount, builds, "\(what): the drawing is not built again", file: file, line: line)
+        XCTAssertEqual(rig.zoom, zoom, accuracy: 1e-9, "\(what): the zoom stays", file: file, line: line)
+        XCTAssertEqual(rig.canvas.minimumZoomScale, lowest, accuracy: 1e-9, "\(what): the lowest zoom stays", file: file, line: line)
+        XCTAssertEqual(rig.canvas.contentSize.height, length, accuracy: 0.5, "\(what): the paper is as long as it was", file: file, line: line)
+        let after = screenRects(rig)
+        for (other, was) in shown {
+            XCTAssertEqual(after[other]?.minX ?? .nan, was.minX, accuracy: 0.5, "\(what): \(other)", file: file, line: line)
+            XCTAssertEqual(after[other]?.minY ?? .nan, was.minY, accuracy: 0.5, "\(what): \(other)", file: file, line: line)
+        }
+        return name
     }
 
     // MARK: The rig (the one page)
@@ -515,29 +593,34 @@ final class InkCanvasMonthYearTests: XCTestCase {
         }
     }
 
-    /// §3.5 (0g-17; K's month branch of `PageScroll.scrollDelta`): November's 11/11 row is 400.05 lu (its stroke at y 384.25
-    /// ends at 388.05, `page(_:_:)`), so its rows below differ from December's (its row 3 at 750.05 lu, December's at 525 with
-    /// ア). With the top of the screen in November's row 3 (800 lu) and the middle of the screen moved to December, the window
-    /// shifts (2026-10 … 2027-02): every stroke the canvas showed — in the grids and the memos — is where it was on the screen
+    /// §3.5 (0g-17; K's month branch of `PageScroll.scrollDelta`): November's 11/11 row is 393 lu — thirteen all-day events
+    /// (1.4.4, §5.2; 1.4.3 made it 400.05 with the stroke at y 384.25, which stays and, ending at 388.05, adds nothing since
+    /// `FixedRows`) — so its rows below differ from December's (its row 3 at 743 lu, December's at 525 with ア). With the top
+    /// of the screen in November's row 3 (800 lu) and the middle of the screen moved to December, the window shifts
+    /// (2026-10 … 2027-02): every stroke the canvas showed — in the grids and the memos — is where it was on the screen
     /// (0.5 pt), y stays, x went back by one month, and the paper is the new window's in the same turn; still so once February
     /// is read. The middle pages' answer (1.4.2's `scrollDelta`: December's row 3 against November's) would have moved them all
-    /// by 225.05 lu.
+    /// by 218 lu. Then a line past the bottom of December's 12/9 moves nothing (1.4.4, `assertInkMovesNothing`).
     func testAShiftKeepsTheLinesOnScreenAcrossMonthsOfOtherRows() async throws {
+        let nov11 = DayKey(year: 2026, month: 11, day: 11)
         let session = try await open(stored: [
             page(oct, [("o-grid", .day(DayKey(year: 2026, month: 10, day: 14)), 60), ("o-memo", .memo, 200)]),
-            page(nov, [("n-tall", .day(DayKey(year: 2026, month: 11, day: 11)), 384.25),
+            page(nov, [("n-tall", .day(nov11), 384.25),
                        ("n-grid", .day(DayKey(year: 2026, month: 11, day: 18)), 60), ("n-memo", .memo, 200)]),
             page(dec, [("d-grid", .day(DayKey(year: 2026, month: 12, day: 16)), 60), ("d-memo", .memo, 200)]),
             page(jan, [("j-grid", .day(DayKey(year: 2027, month: 1, day: 13)), 60), ("j-memo", .memo, 200)]),
-        ])
+        ], events: allDay(nov11, 13))
         let rig = await attach(session, size: portrait)
         XCTAssertEqual(rig.canvas.drawing.strokes.count, 9)
         let november = try XCTUnwrap(month(nov, session))
-        // y 384.25 is kept as 384.3 (`InkPoint`'s 0.1 lu): the bottom 386.3 + 1.75 = 388.05, the row 388.05 + 12.
-        XCTAssertEqual(try XCTUnwrap(session.page(nov)?.inkBottoms()[.day(DayKey(year: 2026, month: 11, day: 11))]), 388.05,
-                       accuracy: 0.001, "11/11's ink bottom")
-        XCTAssertEqual(november.rows[2].frame.height, 400.05, accuracy: 0.01, "11/11's row: 400.05 lu")
-        XCTAssertEqual(november.rows[3].frame.minY, 750.05, accuracy: 0.01)
+        // y 384.25 is kept as 384.3 (`InkPoint`'s 0.1 lu): the bottom 386.3 + 1.75 = 388.05, 1.4.3's row 388.05 + 12.
+        let inkBottom = try XCTUnwrap(session.page(nov)?.inkBottoms()[.day(nov11)])
+        XCTAssertEqual(inkBottom, 388.05, accuracy: 0.001, "11/11's ink bottom")
+        XCTAssertEqual(MonthLayoutEngine.rowHeight(laneCount: 0, maxChips: 0, inkBottom: inkBottom), 400.05, accuracy: 0.01,
+                       "1.4.3's row: the stroke's")
+        XCTAssertEqual(november.rows[2].frame.height, MonthLayoutEngine.rowHeight(laneCount: 13, maxChips: 0, inkBottom: 0), accuracy: 0.001)
+        XCTAssertEqual(november.rows[2].frame.height, 393, accuracy: 0.01, "11/11's row: its thirteen all-day events alone (1.4.4)")
+        XCTAssertEqual(november.rows[3].frame.minY, 743, accuracy: 0.01)
         XCTAssertNotNil(rig.paper)
 
         rig.canvas.contentOffset.y = 800 * rig.zoom
@@ -561,8 +644,8 @@ final class InkCanvasMonthYearTests: XCTestCase {
         if SpanSession.monthForm != SpanAlign.MonthForm.rows {
             let band = try XCTUnwrap(oldLayout.band(atY: topY))
             let middles = try XCTUnwrap(session.layout.bandTop(band)) - XCTUnwrap(oldLayout.bandTop(band))
-            XCTAssertEqual(middles, 525 - 750.05, accuracy: 0.01,
-                           "the middle pages' rows differ (December's row 3 at 525, November's at 750.05): their answer would move y by 225.05 lu")
+            XCTAssertEqual(middles, 525 - 743, accuracy: 0.01,
+                           "the middle pages' rows differ (December's row 3 at 525, November's at 743): their answer would move y by 218 lu")
         }
         XCTAssertEqual(rig.canvas.contentOffset.x, x - rig.page, accuracy: 0.5, "x went back by one month")
         XCTAssertEqual(rig.canvas.contentOffset.y, y, accuracy: 0.5, "y stays")
@@ -587,30 +670,38 @@ final class InkCanvasMonthYearTests: XCTestCase {
             XCTAssertEqual(settled[name]?.minX ?? .nan, rect.minX, accuracy: 0.5, "\(name), once February is read")
         }
         XCTAssertEqual(pageIds(of: rig.paper), session.pageIds)
+
+        try await assertInkMovesNothing(rig, on: dec, cell: .day(DayKey(year: 2026, month: 12, day: 9)), "once February is read")
     }
 
-    /// §4.6, §3.3 (0g-16; MS8): on the landscape iPad September's 9/16 row is 400.05 lu and December's 12/16 row 250.05 (their
-    /// strokes at y 384.25 and 234.25 end at 388.05 and 238.05, `page(_:_:)`), so the window's separator line is at 1,275.05 lu
-    /// on every month (ア: September's grid; イ: the rows lined up) and the lowest zoom is 640 / 1,275.05, under the opening
-    /// zoom 640 / 1,050. Pinched to it with November in the middle, the middle of the
+    /// §4.6, §3.3 (0g-16; MS8): on the landscape iPad September's 9/16 row is 393 lu and December's 12/16 row 243 — thirteen
+    /// and seven all-day events (1.4.4, §5.2; 1.4.3 made them 400.05 and 250.05 with the strokes at y 384.25 and 234.25,
+    /// which stay and add nothing since `FixedRows`) — so the window's separator line is at 1,268 lu on every month (ア:
+    /// September's grid; イ: the rows lined up) and the lowest zoom is 640 / 1,268, under the opening zoom 640 / 1,050.
+    /// Pinched to it with November in the middle, the middle of the
     /// screen moved to December (a month of another grid) and the window shifts (2026-10 … 2027-02): September, the tallest
     /// grid, left. Right after the shift and again once the prefetch read February and composed the window anew
     /// (`.redecide`, read as `.shift` for a month), the separator line, the lowest zoom and the zoom are where they were.
-    /// Lowering the floors at that `.redecide` (MS8) brings the line up to December's 1,125.05 and the zoom with it (the
+    /// Lowering the floors at that `.redecide` (MS8) brings the line up to December's 1,118 and the zoom with it (the
     /// canvas's `applyBounds` raises a zoom under the new lowest). ウ lines nothing up, so its lowest zoom is the middle
-    /// month's own and a shift may change it (§4.6): this test is ア's and イ's.
+    /// month's own and a shift may change it (§4.6): this test is ア's and イ's. Then a line past the bottom of November's
+    /// 11/18 moves nothing — the separator line, the lowest zoom and the zoom stay (1.4.4, `assertInkMovesNothing`).
     func testTheLowestZoomStaysThroughAShiftAndThePrefetchAfterIt() async throws {
         try XCTSkipIf(SpanSession.monthForm == SpanAlign.MonthForm.none, "ウ: the lowest zoom follows the middle month (§4.6)")
+        let sep16 = DayKey(year: 2026, month: 9, day: 16)
+        let dec16 = DayKey(year: 2026, month: 12, day: 16)
         let session = try await open(stored: [
-            page(sep, [("s-tall", .day(DayKey(year: 2026, month: 9, day: 16)), 384.25)]),
-            page(dec, [("d-taller", .day(DayKey(year: 2026, month: 12, day: 16)), 234.25)]),
-        ], orientation: .landscape)
+            page(sep, [("s-tall", .day(sep16), 384.25)]),
+            page(dec, [("d-taller", .day(dec16), 234.25)]),
+        ], events: allDay(sep16, 13) + allDay(dec16, 7), orientation: .landscape)
         let rig = await attach(session, size: landscape)
         XCTAssertEqual(session.pageIds, [sep, oct, nov, dec, jan])
         let opening = 640.0 / 1050
         XCTAssertEqual(rig.zoom, opening, accuracy: 1e-4, "opens at the opening zoom")
+        XCTAssertEqual(try XCTUnwrap(session.monthNaturals[dec]).gridBottom, 875 + MonthLayoutEngine.rowHeight(laneCount: 7, maxChips: 0, inkBottom: 0),
+                       accuracy: 0.001, "December's own grid: 875 + 243 (its seven all-day events alone)")
         let separator = try XCTUnwrap(month(nov, session)).memo.minY
-        XCTAssertEqual(separator, 1_275.05, accuracy: 0.01, "September's 400.05 lu row (5 × 175 + 388.05 + 12): the window's separator line")
+        XCTAssertEqual(separator, 1_268, accuracy: 0.01, "September's 393 lu row (5 × 175 + 28 + 13 × 25 + 40): the window's separator line")
         for page in months(session.layout) {
             XCTAssertEqual(page.memo.minY, separator, accuracy: 0.01, "\(page.pageId): the separator line lines up")
         }
@@ -644,13 +735,19 @@ final class InkCanvasMonthYearTests: XCTestCase {
         }
         XCTAssertEqual(rig.canvas.minimumZoomScale, lowest, accuracy: 1e-6, "after the prefetch: the lowest zoom stays")
         XCTAssertEqual(rig.zoom, lowest, accuracy: 1e-6, "after the prefetch: the zoom stays (§4.6)")
+
+        try await assertInkMovesNothing(rig, on: nov, cell: .day(DayKey(year: 2026, month: 11, day: 18)), "after the prefetch")
     }
 
-    /// §3.3, §3.4 (MZ1, MP1): a line written down November's 6th row (11/30; its centre in the cell, its bottom about 290 lu
-    /// down) makes that row taller. The canvas asks the session to lay the window out again (`relayoutPages`), and in the
-    /// new window only the 6th rows grew — November's, and with ア or イ every month's to the same line — and the separator
-    /// line moved; rows 1–5 did not move. The canvas takes the window by its heavy path (the separator line moved) and
-    /// `updatePaperSpan` puts the new window's paper in: not equal to the one before, equal to `PaperSpan.window`'s.
+    /// §3.3, §3.4 (MZ1, MP1); 1.4.4 (§3.3, §5.2): a line written down November's 6th row (11/30; its centre in the cell, its
+    /// bottom 25 lu past the cell's: 1.4.3 made that row its bottom + 12 tall) moves nothing: the canvas still asks the
+    /// session to lay the window out again (`relayoutPages`) and takes the new window with every cell, the floors, the paper
+    /// and the zoom as they were, its drawing kept (`assertInkMovesNothing`). Five all-day events on 2/3/2027 then read
+    /// (`reloadEvents`, a `.redecide` read as `.shift`: the floors only rise) make January's 6th row (2/1–2/7, a week of
+    /// February no other month of the window shows) 28 + 5 × 25 + 40 = 193 lu, and in the new window only the 6th rows
+    /// grew — January's, and with ア or イ every month's to the same line — and the separator line moved; rows 1–5 did not
+    /// move. The canvas takes the window by its heavy path (the separator line moved) and `updatePaperSpan` puts the new
+    /// window's paper in: not equal to the one before, equal to `PaperSpan.window`'s.
     func testALongerSixthRowMovesTheSeparatorAndRedrawsThePaper() async throws {
         let session = try await open()
         let rig = await attach(session, size: portrait)
@@ -659,22 +756,30 @@ final class InkCanvasMonthYearTests: XCTestCase {
         for page in months(before) {
             XCTAssertEqual(page.memo.minY, 1050, accuracy: 0.01, "\(page.pageId): empty, six rows of 175")
         }
-        let builds = rig.coordinator.setDrawingCount
-        let version = session.windowVersion
         let nov30 = DayKey(year: 2026, month: 11, day: 30)
         let target = cell(.day(nov30), of: nov, session)
         XCTAssertEqual(target.minY, 875, accuracy: 0.01, "11/30 is on November's 6th row (Monday weeks)")
         XCTAssertEqual(target.height, 175, accuracy: 0.01)
-        draw(makeStroke(through: (0..<6).map { CGPoint(x: target.minX + 60 + CGFloat($0 % 2) * 4, y: target.minY + 20 + CGFloat($0) * 54) }),
-             on: rig)
-        await settle()
-
-        XCTAssertGreaterThan(session.windowVersion, version, "the session laid the window out again")
-        XCTAssertEqual(rig.coordinator.spanAppliedWindowVersion, session.windowVersion, "the canvas took it")
+        try await assertInkMovesNothing(rig, on: nov, cell: .day(nov30), "a line down 11/30 past its bottom")
         XCTAssertEqual(session.page(nov)?.liveStrokeCount, 1, "November has the line")
         let bottom = try XCTUnwrap(session.page(nov)?.inkBottoms()[.day(nov30)], "the line is 11/30's")
-        let row = MonthLayoutEngine.rowHeight(laneCount: 0, maxChips: 0, inkBottom: bottom)
-        XCTAssertGreaterThan(row, 250, "the 6th row grew")
+        XCTAssertGreaterThan(MonthLayoutEngine.rowHeight(laneCount: 0, maxChips: 0, inkBottom: bottom), 175,
+                             "1.4.3 would have made the 6th row taller")
+
+        let builds = rig.coordinator.setDrawingCount
+        let version = session.windowVersion
+        let feb3 = DayKey(year: 2027, month: 2, day: 3)
+        XCTAssertTrue(try XCTUnwrap(month(jan, session)).rows[5].days.contains(feb3), "2/3 is on January's 6th row")
+        XCTAssertFalse(months(session.layout).filter { $0.pageId != jan }.contains { $0.cells[.day(feb3)] != nil },
+                       "no other month of the window shows 2/3")
+        session.eventSource = Self.source(allDay(feb3, 5))
+        session.reloadEvents()
+        await settle()
+
+        XCTAssertGreaterThan(session.windowVersion, version, "the session read the events and laid the window out again")
+        XCTAssertEqual(rig.coordinator.spanAppliedWindowVersion, session.windowVersion, "the canvas took it")
+        let row = MonthLayoutEngine.rowHeight(laneCount: 5, maxChips: 0, inkBottom: 0)
+        XCTAssertEqual(row, 193, accuracy: 0.001, "January's 6th row: five all-day events")
         let aligns = SpanSession.monthForm != SpanAlign.MonthForm.none
         let after = months(session.layout)
         XCTAssertEqual(after.map(\.pageId), months(before).map(\.pageId))
@@ -682,7 +787,7 @@ final class InkCanvasMonthYearTests: XCTestCase {
             for r in 0..<5 {
                 XCTAssertEqual(new.rows[r].frame, old.rows[r].frame, "\(new.pageId): row \(r + 1) did not move")
             }
-            if new.pageId == nov || aligns {
+            if new.pageId == jan || aligns {
                 XCTAssertEqual(new.rows[5].frame.height, row, accuracy: 0.01, "\(new.pageId): the 6th row grew")
                 XCTAssertEqual(new.memo.minY, 875 + row, accuracy: 0.01, "\(new.pageId): the separator line moved")
             } else {
@@ -996,13 +1101,15 @@ final class InkCanvasMonthYearTests: XCTestCase {
 
     /// §3.5, §5.1 (0g-17, 0g-21): a window of years shares its rows (`SpanAlign.yearFloors`), so a shift between years of
     /// other natural rows moves nothing on the screen (`PageScroll.scrollDelta` keeps the middle page's answer for the year:
-    /// the rows are the window's, so it is 0). 2024's 6/20 row is 200.05 lu, 2026's 11/11 row 100.05 and 2027's 3/5 row
-    /// 150.05 (strokes at y 184.25, 84.25 and 134.25 end at 188.05, 88.05 and 138.05, `yearPage(_:_:)`): all five years have
-    /// those three rows. Zoomed in to 1 with the top of the screen at 900 lu (row 13; the middle pages' own rows put row 13
-    /// at 760.05 on 2026 and 810.05 on 2027) and the middle of the screen moved from 2026 to 2027, the window shifts (2025 …
+    /// the rows are the window's, so it is 0). 2024's 6/20 row is 204 lu, 2026's 11/11 row 96 and 2027's 3/5 row 150 — ten,
+    /// four and seven all-day events (1.4.4, §5.2; 1.4.3 made them 200.05, 100.05 and 150.05 with the strokes at y 184.25,
+    /// 84.25 and 134.25, which stay and, ending at 188.05, 88.05 and 138.05, add nothing since `FixedRows`): all five years
+    /// have those three rows. Zoomed in to 1 with the top of the screen at 900 lu (row 13; the middle pages' own rows put
+    /// row 13 at 756 on 2026 and 810 on 2027) and the middle of the screen moved from 2026 to 2027, the window shifts (2025 …
     /// 2029): 2024, the year of the tallest row, left with its two lines; the rows stay (`.shift` never lowers); every other
     /// line is where it was on the screen (0.5 pt), y stays, x went back by one year, and the paper is the new window's in
-    /// the same turn; still so once 2029 is read (the prefetch's `.redecide`, read as `.shift`).
+    /// the same turn; still so once 2029 is read (the prefetch's `.redecide`, read as `.shift`). Then a line past the bottom
+    /// of 2027's 2/16 moves nothing (1.4.4, `assertInkMovesNothing`).
     func testAShiftKeepsTheLinesOnScreenAcrossYearsOfOtherRows() async throws {
         let session = try await open(.year, stored: [
             yearPage(y2024, [("a-tall", 6, 20, 184.25), ("a-low", 9, 3, 10)]),
@@ -1010,7 +1117,8 @@ final class InkCanvasMonthYearTests: XCTestCase {
             yearPage(y2026, [("c-tall", 11, 11, 84.25), ("c-low", 11, 16, 10)]),
             yearPage(y2027, [("d-tall", 3, 5, 134.25), ("d-low", 1, 25, 10)]),
             yearPage(y2028, [("e-low", 7, 28, 10)]),
-        ])
+        ], events: allDay(DayKey(year: 2024, month: 6, day: 20), 10) + allDay(DayKey(year: 2026, month: 11, day: 11), 4)
+            + allDay(DayKey(year: 2027, month: 3, day: 5), 7))
         guard SpanKinds.joined.contains(.year) else {
             XCTAssertNil(PaperSpan.window(for: session.layout, focus: session.focusSlot), "the year does not join: one page at a time")
             return
@@ -1018,21 +1126,22 @@ final class InkCanvasMonthYearTests: XCTestCase {
         let rig = await attach(session, size: CGSize(width: 834, height: 984))
         XCTAssertEqual(session.pageIds, [y2024, y2025, y2026, y2027, y2028])
         XCTAssertEqual(rig.canvas.drawing.strokes.count, 8)
-        // y 184.25 is kept as 184.3 (`InkPoint`'s 0.1 lu): the bottom 186.3 + 1.75 = 188.05, the row 188.05 + 12.
+        // y 184.25 is kept as 184.3 (`InkPoint`'s 0.1 lu): the bottom 186.3 + 1.75 = 188.05, 1.4.3's row 188.05 + 12.
         let tall = try XCTUnwrap(session.page(y2024)?.inkBottoms()[.yearDay(month: 6, day: 20)])
         XCTAssertEqual(tall, 188.05, accuracy: 0.001, "6/20's ink bottom")
+        XCTAssertEqual(YearLayoutEngine.rowHeight(laneCount: 0, inkBottom: tall), 200.05, accuracy: 0.001, "1.4.3's row: the stroke's")
         let rows = linedUpRows(session, "opened")
-        XCTAssertEqual(rows[19], YearLayoutEngine.rowHeight(laneCount: 0, inkBottom: tall), accuracy: 0.001)
-        XCTAssertEqual(rows[19], 200.05, accuracy: 0.01, "row 20: 2024's 6/20 on every year")
-        XCTAssertEqual(rows[10], 100.05, accuracy: 0.01, "row 11: 2026's 11/11 on every year")
-        XCTAssertEqual(rows[4], 150.05, accuracy: 0.01, "row 5: 2027's 3/5 on every year")
+        XCTAssertEqual(rows[19], YearLayoutEngine.rowHeight(laneCount: 10, inkBottom: 0), accuracy: 0.001)
+        XCTAssertEqual(rows[19], 204, accuracy: 0.01, "row 20: 2024's 6/20 (ten all-day events) on every year")
+        XCTAssertEqual(rows[10], 96, accuracy: 0.01, "row 11: 2026's 11/11 (four; its stroke made it 100.05 in 1.4.3) on every year")
+        XCTAssertEqual(rows[4], 150, accuracy: 0.01, "row 5: 2027's 3/5 (seven; its stroke made it 150.05 in 1.4.3) on every year")
         for (r, height) in rows.enumerated() where ![4, 10, 19].contains(r) {
             XCTAssertEqual(height, 60, accuracy: 0.001, "row \(r + 1)")
         }
         let own2026 = try XCTUnwrap(session.yearNaturals[y2026], "2026's own rows")
         let own2027 = try XCTUnwrap(session.yearNaturals[y2027], "2027's own rows")
-        XCTAssertEqual(rowTop(13, of: own2026), 760.05, accuracy: 0.01, "2026's own row 13 (its 11/11 above)")
-        XCTAssertEqual(rowTop(13, of: own2027), 810.05, accuracy: 0.01, "2027's own row 13 (its 3/5 above)")
+        XCTAssertEqual(rowTop(13, of: own2026), 756, accuracy: 0.01, "2026's own row 13 (its 11/11 above)")
+        XCTAssertEqual(rowTop(13, of: own2027), 810, accuracy: 0.01, "2027's own row 13 (its 3/5 above)")
         XCTAssertNotNil(rig.paper)
 
         await pinch(rig, to: 1)
@@ -1083,21 +1192,26 @@ final class InkCanvasMonthYearTests: XCTestCase {
         }
         XCTAssertEqual(rig.canvas.contentOffset.y, y, accuracy: 0.5)
         XCTAssertEqual(pageIds(of: rig.paper), session.pageIds)
+
+        try await assertInkMovesNothing(rig, on: y2027, cell: .yearDay(month: 2, day: 16), "once 2029 is read")
     }
 
-    /// §4.6's year, §5.4, §3.3 (0g-16; MS8): on the landscape iPad 2023's 4/10 and 8/22 rows are 300.05 lu (strokes at y
-    /// 284.25 end at 288.05), so every year of the window (2023 … 2029) is 1,860 + 2 × 240.05 = 2,340.1 lu tall and the
-    /// lowest zoom is 640 / 2,340.1, under the opening zoom 640 / 1,860. Pinched to it with 2026 in the middle, the middle
+    /// §4.6's year, §5.4, §3.3 (0g-16; MS8): on the landscape iPad 2023's 4/10 and 8/22 rows are 294 lu — fifteen all-day
+    /// events each (1.4.4, §5.2; 1.4.3 made them 300.05 with the strokes at y 284.25, which stay and, ending at 288.05, add
+    /// nothing since `FixedRows`) — so every year of the window (2023 … 2029) is 1,860 + 2 × 234 = 2,328 lu tall and the
+    /// lowest zoom is 640 / 2,328, under the opening zoom 640 / 1,860. Pinched to it with 2026 in the middle, the middle
     /// of the screen moved to 2027 (a year of 60 lu rows) and the window shifts (2024 … 2030): 2023, the tall rows' year,
     /// left. Right after the shift and again once the prefetch read 2030 and composed the window anew (`.redecide`, read as
     /// `.shift` for a year), the rows, the lowest zoom and the zoom are where they were. Lowering the floors at that
     /// `.redecide` (MS8) brings every year back to 1,860 lu and the zoom up to 640 / 1,860 with it (the canvas's
-    /// `applyBounds` raises a zoom under the new lowest).
+    /// `applyBounds` raises a zoom under the new lowest). Then a line past the bottom of 2026's 1/2 moves nothing — the rows,
+    /// the lowest zoom and the zoom stay (1.4.4, `assertInkMovesNothing`).
     func testTheLowestZoomStaysThroughAShiftToYearsOfLowerRows() async throws {
         let session = try await open(.year, stored: [
             yearPage(y2023, [("a-tall", 4, 10, 284.25), ("a-taller", 8, 22, 284.25)]),
             yearPage(y2027, [("d-low", 2, 2, 10)]),
-        ], orientation: .landscape)
+        ], events: allDay(DayKey(year: 2023, month: 4, day: 10), 15) + allDay(DayKey(year: 2023, month: 8, day: 22), 15),
+           orientation: .landscape)
         guard SpanKinds.joined.contains(.year) else {
             XCTAssertNil(PaperSpan.window(for: session.layout, focus: session.focusSlot), "the year does not join: one page at a time")
             return
@@ -1107,10 +1221,12 @@ final class InkCanvasMonthYearTests: XCTestCase {
         let opening = 640.0 / 1860
         XCTAssertEqual(rig.zoom, opening, accuracy: 1e-4, "opens at the opening zoom")
         let rows = linedUpRows(session, "opened")
-        XCTAssertEqual(rows[9], 300.05, accuracy: 0.01, "row 10: 2023's 4/10 on every year")
-        XCTAssertEqual(rows[21], 300.05, accuracy: 0.01, "row 22: 2023's 8/22 on every year")
+        let tall = YearLayoutEngine.rowHeight(laneCount: 15, inkBottom: 0)
+        XCTAssertEqual(tall, 294, accuracy: 0.001, "fifteen all-day events (the strokes made 300.05 in 1.4.3)")
+        XCTAssertEqual(rows[9], tall, accuracy: 0.01, "row 10: 2023's 4/10 on every year")
+        XCTAssertEqual(rows[21], tall, accuracy: 0.01, "row 22: 2023's 8/22 on every year")
         let height = try XCTUnwrap(years(session.layout).first).size.height
-        XCTAssertEqual(height, 1_860 + 2 * 240.05, accuracy: 0.01, "the window's paper: 2,340.1 lu")
+        XCTAssertEqual(height, 1_860 + 2 * 234, accuracy: 0.01, "the window's paper: 2,328 lu")
         for page in years(session.layout) {
             XCTAssertEqual(page.size.height, height, accuracy: 0.001, "\(page.pageId): as tall as the window's")
         }
@@ -1140,14 +1256,19 @@ final class InkCanvasMonthYearTests: XCTestCase {
         XCTAssertEqual(linedUpRows(session, "after the prefetch"), rows, "after the prefetch: the floors did not come down")
         XCTAssertEqual(rig.canvas.minimumZoomScale, lowest, accuracy: 1e-6, "after the prefetch: the lowest zoom stays")
         XCTAssertEqual(rig.zoom, lowest, accuracy: 1e-6, "after the prefetch: the zoom stays (§4.6)")
+
+        try await assertInkMovesNothing(rig, on: y2026, cell: .yearDay(month: 1, day: 2), "after the prefetch")
+        XCTAssertEqual(linedUpRows(session, "after the line"), rows, "the line raises no row")
     }
 
-    /// §3.3, §5.1 (MZ1, MP1): a line written down 2026's 3/16 cell (row 16; its points from 2 lu under the cell's top to 102
-    /// lu, its centre about 52 lu down, in the cell) makes that row taller. The canvas asks the session to lay the window out
-    /// again (`relayoutPages`, `.inkGrew`), and in the new window row 16 grew on every year — the empty ones too — to the
-    /// line's row (`YearLayoutEngine.rowHeight` of its bottom), rows 1–15 did not move and rows 17–31 went down by as much on
-    /// every year. The canvas takes the window by its heavy path (a year has no tail of its own) and `updatePaperSpan` puts
-    /// the new window's paper in: not equal to the one before (2024's page too), equal to `PaperSpan.window`'s.
+    /// §3.3, §5.1 (MZ1, MP1); 1.4.4 (§3.3, §5.2): a line written down 2026's 3/16 cell (row 16; its centre in the cell, its
+    /// bottom 25 lu past the cell's: 1.4.3 made the row its bottom + 12 tall on every year) moves nothing: the canvas still
+    /// asks the session to lay the window out again (`relayoutPages`) and takes the new window with every cell, the floors,
+    /// the paper and the zoom as they were, its drawing kept (`assertInkMovesNothing`). Five all-day events on 2026's 3/16
+    /// then read (`reloadEvents`, a `.redecide` read as `.shift`: the rows only rise) make row 16 16 + 5 × 18 + 8 = 114 lu
+    /// on every year — the empty ones too — rows 1–15 did not move and rows 17–31 went down by as much on every year. The
+    /// canvas takes the window by its heavy path (a year has no tail of its own) and `updatePaperSpan` puts the new window's
+    /// paper in: not equal to the one before (2024's page too), equal to `PaperSpan.window`'s.
     func testALongerYearRowMovesTheRowsBelowOnEveryYearAndRedrawsThePaper() async throws {
         let session = try await open(.year)
         guard SpanKinds.joined.contains(.year) else {
@@ -1158,22 +1279,27 @@ final class InkCanvasMonthYearTests: XCTestCase {
         let before = session.layout
         let paperBefore = try XCTUnwrap(rig.paper)
         XCTAssertEqual(linedUpRows(session, "empty"), Array(repeating: CGFloat(60), count: 31), "empty: 31 rows of 60")
-        let builds = rig.coordinator.setDrawingCount
-        let version = session.windowVersion
-        let target = cell(.yearDay(month: 3, day: 16), of: y2026, session)
+        let march16 = CellKey.yearDay(month: 3, day: 16)
+        let target = cell(march16, of: y2026, session)
         XCTAssertEqual(target.minY, 900, accuracy: 0.01, "3/16 is row 16 (15 rows of 60 above)")
         XCTAssertEqual(target.height, 60, accuracy: 0.01)
-        draw(makeStroke(through: (0..<6).map { CGPoint(x: target.minX + 40 + CGFloat($0 % 2) * 4, y: target.minY + 2 + CGFloat($0) * 20) }),
-             on: rig)
+        try await assertInkMovesNothing(rig, on: y2026, cell: march16, "a line down 3/16 past its bottom")
+        XCTAssertEqual(session.page(y2026)?.liveStrokeCount, 1, "2026 has the line")
+        let bottom = try XCTUnwrap(session.page(y2026)?.inkBottoms()[march16], "the line is 3/16's")
+        XCTAssertGreaterThan(YearLayoutEngine.rowHeight(laneCount: 0, inkBottom: bottom), 60, "1.4.3 would have made row 16 taller")
+        XCTAssertEqual(linedUpRows(session, "after the line"), Array(repeating: CGFloat(60), count: 31), "the line raises no row")
+
+        let builds = rig.coordinator.setDrawingCount
+        let version = session.windowVersion
+        session.eventSource = Self.source(allDay(DayKey(year: 2026, month: 3, day: 16), 5))
+        session.reloadEvents()
         await settle()
 
-        XCTAssertGreaterThan(session.windowVersion, version, "the session laid the window out again")
+        XCTAssertGreaterThan(session.windowVersion, version, "the session read the events and laid the window out again")
         XCTAssertEqual(rig.coordinator.spanAppliedWindowVersion, session.windowVersion, "the canvas took it")
-        XCTAssertEqual(session.page(y2026)?.liveStrokeCount, 1, "2026 has the line")
-        let bottom = try XCTUnwrap(session.page(y2026)?.inkBottoms()[.yearDay(month: 3, day: 16)], "the line is 3/16's")
-        let row = YearLayoutEngine.rowHeight(laneCount: 0, inkBottom: bottom)
-        XCTAssertGreaterThan(row, 100, "row 16 grew")
-        let rows = linedUpRows(session, "after the line")
+        let row = YearLayoutEngine.rowHeight(laneCount: 5, inkBottom: 0)
+        XCTAssertEqual(row, 114, accuracy: 0.001, "row 16: five all-day events")
+        let rows = linedUpRows(session, "after the events")
         for (r, height) in rows.enumerated() {
             XCTAssertEqual(height, r == 15 ? row : 60, accuracy: 0.001, "row \(r + 1)")
         }
@@ -1192,7 +1318,7 @@ final class InkCanvasMonthYearTests: XCTestCase {
         let paperAfter = try XCTUnwrap(rig.paper)
         XCTAssertNotEqual(paperAfter, paperBefore, "the paper is drawn again (updatePaperSpan)")
         XCTAssertEqual(paperAfter, PaperSpan.window(for: session.layout, focus: session.focusSlot), "the new window's")
-        XCTAssertNotEqual(paperAfter.pages[0], paperBefore.pages[0], "2024 too, which has no ink")
+        XCTAssertNotEqual(paperAfter.pages[0], paperBefore.pages[0], "2024 too, which has neither ink nor events")
     }
 
     /// §6.1, §6.2, §6.4 (0g-26; MS4): the year's 等倍 on the joined path. The window of years on the landscape iPad opens at

@@ -3834,3 +3834,205 @@ D2 の文の見直し（should 1・should 2・nit 2）を受けて、この枝�
 - リードが決める物: zh-Hans の「中国」をアプリの国の行の「中国大陆」にそろえるか（J-CN1 の残り。替えたらその 1 行を R にかける）、審査メモに中国の 2027 年の文を入れるか（3,789 バイトで上限に近い。今は入れていない）、PROPOSALS §1.1・§1.3 の字数（3 つの点のときの字のまま。今の字は §6.3）。
 - Web の SUPPORT（`r143-legal`）に同じ 1 文と「（1.4.3 から）」「(from version 1.4.3)」を入れるのはリードの段です。本人の確認ページでは、新しい点の 16 ロケールを替えた後の字で見せます。
 - 年が 1.4.4 に遅れても、この点（3 つ目）と SUPPORT の 1 文は替わりません（年のページの話ではないため）。
+
+## 21. 1.4.4 の店と Web の文（新機能の文・審査メモの 1.4.4 の段・SUPPORT 日英、2026-11-30）
+
+元は契約の第 2 版 §7.2〜§7.4（[R1_4_4_CONTRACT.md](../R1_4_4_CONTRACT.md)）と、本人の 2026-11-30 12:14 からの言葉（月と年のページで、手書きしても枠を広げない。記録 [R1_4_4.md](../R1_4_4.md)）です。本人の 8 つの問い（契約 §0.4）の答えはまだ無いので、文は全部、既定（はみ出した字はそのまま見せる案 A・予定では今までどおり広がる・前に広がった行の字は重ねて見せる・メモ欄は今のまま・PDF に出す・設定は付けない・版は 1.4.4）の形です。替わった文は 3 つの所にあります。(1) 新機能の文の 3 つの点（`docs/store/source-ja/whatsnew.txt`。契約 §7.2 の `>` の行から機械で写し、3 か所に字を足した。「やメモ欄」「終日の」は W、1 つ目の点の最後の括弧は判定の後。3 つ目の点は K-8 の文の 1.4.4 の形で、1 文目と 2 文目の出だし「古い版では」は 1.4.3 の 4 つ目の点と同じ字。訳についての 1 行は 1.4.3 と同じ字で、18 の判定が今も有効）。(2) 審査メモの「What is new in 1.4.4」の 1〜3（`docs/store/review-note.txt`。3 は 1.4.3 の 4 と番号のほかは同じ字）と、日本語の要約の 1.4.4 の文。(3) `docs/SUPPORT.md`・`docs/SUPPORT.en.md` の新しい FAQ「月と年のページで、マスからはみ出して書くと？」、となりのページへ続けて書く FAQ の月の最後の点、版の FAQ の 1 段落、既知の制限の「マスをまたぐ手書き」の 1 文。アプリの字は 1 字も替えていません（契約 §7.1。`tools/l10n` と `Localizable.xcstrings` に差は無い）。
+
+- **訳**: D2 の役 W が、新機能の文の 11 のフォルダ（en-US・zh-Hans・zh-Hant・ko・fr-FR・de-DE・it・pt-BR・pt-PT・es-MX・es-ES）の `whatsnew.txt`、審査メモ、SUPPORT 日英、GLOSSARY §8、字の選び [PROPOSALS_1_4_4.md](../store/PROPOSALS_1_4_4.md) を書きました（枝 `r144-w-d2` の 2cff4ec。手元だけ）。en-GB・en-AU・en-CA は en-US、fr-CA は fr-FR の写しで、フォルダは無い（`locales.json` の `copyOf`）。アプリの語は r144 の 123987d の各言語の訳の字です（マスは `onboarding.dayPageTap`・`settings.weekStart.confirm.message.*`、メモ欄は `toast.growthCap`、予定は GLOSSARY §2、終日の予定は各言語の `description.txt` の 8 行目）。
+- **元を見ない逆翻訳（1 回目、66 行）**: D2 の R が、日本語の元・契約・GLOSSARY・PROPOSALS・README・locales.json・記録・アプリの字を開かずに訳し戻しました（202cc9c）。10 の訳の 3 つの点の 30 行は [docs/i18n/back/store-1_4_4.md](back/store-1_4_4.md)、英語の 36 行（新機能の文 4・審査メモの 1.4.4 の段 5・SUPPORT.en の新しい FAQ の 21 文と替わった文・足した文 6）は [docs/i18n/back/store-1_4_4-en.md](back/store-1_4_4-en.md) です。
+- **元を見ない逆翻訳として弱い物（判定の F7）**: R は、役への指示の文で 1.4.4 の中身の要点（手書きで行が伸びない・マスを越えて書いたものは書いた所に出る・予定では今も行が高くなる・古い版の端末では今も行が伸びる・PDF の変更は契約のとおり）を先に知り、1.4.3 の逆翻訳で「メモ欄」の語も知っていました（R が各ファイルの頭に書いている）。だから、新機能の文の 1 つ目の点の 1 文目と 3 文目、2 つ目の点、3 つ目の点の 2 文目、SUPPORT.en の事実の文、notes area などを「メモ欄」と訳し戻した所、3 つ目の点の 1 文目（＊。1.4.3 と同じ字）は、元を見ない逆翻訳として弱い物です。判定 J は、その行も訳の字そのものを日本語の元とアプリの字と照らして ○ にしました。やり直しは要らない、というのが判定の見方です。
+- **判定**: 判定の役 J の報告（行ごとの ○・△ と、指摘 F1〜F8。所・中身・直し方と、重さ x・should・nit）を、ワークフローがこの節の直しの役に渡しました。行は R の 66 行に、審査メモの日本語の要約（RN144.ja）と新しい FAQ の見出し（S.c.title）を足した 68 行で、**68 行とも ○ です（△ 0・× 0）**。**指摘は x 0・should 1（F1）・nit 7（F2〜F8）です。** J の照らした物は、日本語の元、契約（§0・§3.2・§3.5・§3.9・§7）、アプリのコード（`MonthLayoutEngine.shownChipCount`、`PaperGrowth.drop` の `.outsidePaper`、P の a0727b7 の `gridMemoBottom`）、アプリの字（`onboarding.dayPageTap`・`toast.growthCap`・`allday.column.spoken`・`export.pdf.title`・`toolbar.tool.lasso`）、各言語の `description.txt` です（報告の中身から読んだ物）。この版の判定は J の 1 役です（1.4.3 の 20 は J と T の 2 役）。
+- **直し**: 直しの役（W をもう一度した、この節を書いた Claude）が、should の F1 と、nit のうち小さく直せる物（F2・F3・F4・F5）を直し、残りの nit（F6・F8）は理由を書いて直していません。F7 はこの節の頭（上の点）に書きました。判定の後に替えた訳の 13 行（新機能の文の 1 つ目の点の 11 行・審査メモの 1b・SUPPORT.en の S.c.5b）は、直しの役が替えた後の字だけから訳し戻しました（2026-11-30 18:55〜 JST、`back/store-1_4_4.md`・`back/store-1_4_4-en.md` の最後の節「2 回目」）。**この Claude は直す前に日本語の元と 1 回目の逆翻訳と指摘を読み、足した括弧の訳も自分で書いているので、2 回目は 1 回目の R より弱い、元を見ない逆翻訳です**（18.x・20 と同じ形。この作業の場には別の Claude を立てる道具がありませんでした）。2 回目の判定も、同じ Claude が意味と、語と事実の 2 つの見方で行いました。
+- **母語の人の確認ではありません。**
+
+### 結果
+
+| 対象 | 行 | 判定 J | 判定の後に替えた字 | 最後 |
+| --- | --- | --- | --- | --- |
+| 新機能の文の 3 つの点（10 の訳） | 30 | ○ 30。should 1（F1。1 つ目の点の 10 行）・nit F5（it の 1 つ目の点）・F6（fr-FR・it・es-MX・es-ES の 2 つ目の点）・F8 (a)（3 つ目の点） | 10（1 つ目の点の最後の括弧。it は 2 文目の 1 語も） | × 0（替えた 10 行は 2 回目で ○） |
+| 新機能の文（en-US。3 つの点と訳についての 1 行） | 4 | ○ 4。should 1（F1）・nit F4（1 つ目の点） | 1（1 つ目の点の 3 文目の頭と括弧） | × 0（2 回目で ○） |
+| 審査メモの 1.4.4 の段（1a・1b・1c・2・3）と日本語の要約（RN144.ja） | 6 | ○ 6。nit F2（1b） | 英語 1（1b の括弧）と日本語の要約の 1 文 | × 0（1b は 2 回目で ○。要約は日本語の元なので事実と照らした） |
+| SUPPORT.en の新しい FAQ（見出し 1 と 21 文） | 22 | ○ 22。nit F3（S.c.5b） | 1（S.c.5b の括弧。SUPPORT.md の同じ括弧も） | × 0（2 回目で ○） |
+| SUPPORT.en の替えた文・足した文（S.m6a・S.m6c・S.m6d・S.v.2a・S.v.2b・S.l.4） | 6 | ○ 6 | 0 | ○ |
+| 写し（en-GB・en-AU・en-CA＝en-US、fr-CA＝fr-FR） | — | —（`copyOf` でフォルダは無い） | en-US・fr-FR の字に従って替わる | ○ |
+| ja・source-ja | — | —（F1 の直し方の字） | 1（1 つ目の点の最後の括弧） | ○（契約 §0.1・§3.5 と照らした） |
+| 文書（逆翻訳のファイルの頭・GLOSSARY §8・README・PROPOSALS・locales.json） | — | nit F7 | GLOSSARY §8 の 5 行目の注と 13・14 行目・「決めたこと」1 点・「確かめていないこと」2 点・頭の段落、README の 3 か所、PROPOSALS §1〜§3・§6、`locales.json` の ja の `whatsnewSource`、逆翻訳の 2 つのファイルの頭の追記と「2 回目」 | — |
+| **計** | **68** | **○ 68・x 0・should 1・nit 7** | **訳 13 行（1 つ目の点 11・1b・S.c.5b）と日本語 3 か所（ja・source-ja の括弧、審査メモの要約の 1 文、SUPPORT.md の 1 つの括弧）** | **× 0** |
+
+**× は 0 です。** 判定の後に替えた訳の 13 行は、2 回目の逆翻訳と判定で 13 行とも ○ です（下の「判定の後に替えた字」）。日本語で替えたのは元の文の 3 か所（訳し戻す物ではない）で、契約 §0.1・§0.2・§3.5 の事実と照らしました。2 つ目と 3 つ目の点、1 つ目の点の 1 文目と 2 文目（it は 1 文目）、審査メモの 1a・1c・2・3、SUPPORT.en のほかの文は 1 字も替えていないので、1 回目の逆翻訳のままです。
+
+### 指摘と扱い
+
+| # | 重さ | 所 | 中身 | 確かめたこと | 扱い |
+| --- | --- | --- | --- | --- | --- |
+| F1 | should | 新機能の文の 1 つ目の点の 3 文目（ja・source-ja と 11 のフォルダ。en-GB・en-AU・en-CA・fr-CA も写しで同じ） | 「マスからはみ出して書いた所は、書いたとおりに下のマスやメモ欄に重なって見えます」が、月と年の両方について例外なしに言い切っている。けれど年のページの 31 日の行（1・3・5・7・8・10・12 月の 7 つのマス）の下の端は紙の下の端で、そこより下に書いた所は描かれず、線の真ん中が紙の外ならペンを離したときに捨てられる。1.4.3 までは行が広がって残ったので、1.4.4 で悪くなる所で、店の文がその逆を言うことになる（R の気づき 1）。PROPOSALS §1.1 は SUPPORT だけに書くと決めていたが、言い過ぎに当たる | 契約 §0.1（年の 31 日の行の下の端は紙の下の端。1.4.4 からはそこより下は画面にも PDF にも出ない）・§0.2・§0.6・§3.5 の 2（`.outsidePaper`、R4 の計算）。年のマスは Pro 13 の縦で約 7 mm（§0.6）で、31 日に書いて下へはみ出すことは十分ありうる | **直した**（判定の字のまま。点の数は 3 のまま、0h-22）: ja・source-ja「…下のマスやメモ欄に重なって見えます（年のページは、31 日の行の下の端が紙の端で、そこより下に書いた所は見えません）。」。en-US は判定の案を、F4 の主語と SUPPORT.en の S.c.5a・5b の言い方にそろえて「(on year pages, the bottom of the row for the 31st is the bottom of the paper, and what you write below it does not appear)」にした。10 の訳は直しの役が GLOSSARY の語（§2 の年のページ・紙、§8 の行。新しい §8 の 13・14 行目）で訳した。11 行とも 2 回目で ○（下の 1〜11）。いちばん長い fr-FR でも 1,125 字で、4,000 字の下。**契約 §7.2 の字から離れる所が 3 つになった**ので、確認ページで本人に見せる（リードが契約の字を守ると決めたときは、括弧を外し、理由（SUPPORT の新しい FAQ の 5 つ目の点に書いたこと）をこの節に足す。判定の案のとおり） |
+| F2 | nit | 審査メモの「What is new in 1.4.4」の 1 の 2 文目（RN144.1b） | F1 と同じく、年の 31 日の行の下が紙の外であることを書いていない。確かめ方（2）は月のページなので、審査の人が当たる見込みは低い | F1 を直したので、同じ事を言うのがそろう。4,000 バイトの上限まで 395 バイト残っていた | **直した**: 括弧を「(in a month's last week, the notes area; on a year page, the row for the 31st ends at the bottom of the paper, and nothing below it appears)」にした。判定の案の「…below the row for the 31st, the bottom of the paper」は、the bottom of the paper が 31 日の言い換えとも読めるので、「ends at」の形にした（+100 バイト）。日本語の要約にも「年の 31 日の行より下は紙の外で見えません。」の 1 文を足した（+61 バイト。要約が 1 の中身と同じであるため）。3,766 バイト（234 バイト残る）。英語は 2 回目で ○（下の 12）。契約 §7.3 の英語から替えた所は 1 つのまま（1 の 2 文目の括弧。前半は W、後半はこの直し） |
+| F3 | nit | `docs/SUPPORT.md`・`docs/SUPPORT.en.md` の新しい FAQ の 5 つ目の点の括弧（S.c.5b） | 「その線ごと消えます」／the whole stroke disappears は、すぐ後の点や前の点の「消えてはいません」／it has not been deleted と並ぶので、隠れただけとも読める（R の気づき 2）。契約 §3.5 の 2 では、この線は `.outsidePaper` で捨てられて保存されない（§0.2 は「残りません」） | `PaperGrowth.drop` の `.outsidePaper`（契約 §3.5 の 2）。↶ で戻せるかは確かめていない | **直した**（判定の字のまま）: ja「（線の真ん中が紙より下にあると、書き終えたときに、その線ごと消えて、残りません）」、en「(if the middle of a stroke is below the paper, the whole stroke disappears when you finish writing it and is not kept)」。↶ のことは書いていない。en は 2 回目で ○（下の 13） |
+| F4 | nit | `en-US/whatsnew.txt` の 1 つ目の点の 2 文目と 3 文目 | 2 文目（書いたことで字が動かない）と 3 文目（はみ出して書いた所）の主語がどちらも Writing で、続けて読むと同じ物に見える（W も PROPOSALS §1.2 で気づいていた） | SUPPORT.en の同じ中身は The part you write past a cell | **直した**: 3 文目の頭を「What you write past a cell appears where you wrote it, …」にした（F1 の括弧はその後ろ）。en-GB・en-AU・en-CA も同じ字になる。GLOSSARY §8 の 5 行目の en に注を足した。2 回目で ○（下の 1） |
+| F5 | nit | `it/whatsnew.txt` の 1 つ目の点の 2 文目の括弧 | 「quando altri eventi rendono più alta una riga」の altri eventi は「ほかの予定」とも読め、元の「予定が増えて」と es・pt の más／mais eventos より少し弱い | PROPOSALS §1.2 の「予定が増えて」の行 | **直した**: 「quando più eventi rendono più alta una riga」。PROPOSALS §1.2 の行も直した。2 回目で ○（下の 7） |
+| F6 | nit | fr-FR・it・es-MX・es-ES の 2 つ目の点（終日の予定） | tous les évènements sur la journée entière／tutti gli eventi di tutto il giorno／todos los eventos de todo el día は「その日の予定すべて」とも読め、時刻の予定（+n にまとまる）まで全部見えると取られる余地がある（R の気づき 3） | it・es はアプリの `allday.column.spoken` の字そのもの、fr は `description.txt` の 8 行目の字（アプリの札は Journée entière）。店の説明が 1.2 から同じ言い方をしている | **直さない**（判定のとおり記録だけ）。替えると店の説明（`description.txt`）と食い違う。替えるなら説明と一緒に後の版で |
+| F7 | nit | `back/store-1_4_4.md`・`back/store-1_4_4-en.md` の頭 | R は役への指示の文で 1.4.4 の中身の要点を先に知り、1.4.3 の逆翻訳で「メモ欄」の語も知っていた。W1 の 1・3 文目、W2、W3 の 2 文目、SUPPORT.en の事実の文は、元を見ない逆翻訳として弱い | R が各ファイルの頭に正直に書いている | **この節の頭に「弱い物」として書いた**（判定の案のとおり）。判定は訳の字そのものを日本語の元とアプリの字と照らして ○。やり直しは要らない |
+| F8 | nit | (a) 新機能の文の 3 つ目の点、(b) 新機能の文の全体（PDF）、(c) SUPPORT 日英の拡大・縮小の FAQ の「予定や手書きの多いページは下へスクロール」 | (a) 「古い版」の範囲を書かない（R の気づき 5）。(b) 新機能の文に PDF のことが無い（R の気づき 6）。(c) 「手書きの多いページ」が月と年にも当たるように読める（R の en の気づき 6） | (a) 1.3 からの K-8 の点と同じ書き方で、SUPPORT が「1.4.3 まで」と書く。(b) 0h-22 の 3 つの点の決め。月の PDF は利用者には今までどおり。年は F1 の括弧（画面に出ない所は PDF にも出ない）と SUPPORT の 7 つ目の点で足りる。(c) 月のメモ欄と週・日の自由メモは 1.4.4 でも手書きで伸び、すぐ前の新しい FAQ が月と年の行を言う（PROPOSALS §3.1 の W の理由） | **直さない**（3 つとも判定のとおり記録だけ） |
+
+### R の気づきの扱い（上の表に無い物）
+
+R の気づきは 2 つのファイルの最後にあります（直していない物を含めて、扱いをここに書きます）。
+
+- `store-1_4_4.md` の 1 → F1（直した）。2（1 つ目の点の 2 文目の「だから」が en-US に無い）→ **替えない**。en-US の「Writing no longer makes characters move…」は、元の「書いたことで、字が…」の「書いたことで」をそのまま主語にした形で、むしろ元に近い（10 の訳の 因此・donc・daher・quindi・Assim・Así は、その因果を言い直した物で、判定は ○）。3 → F6。4（fr-FR の 2 文目の主語）→ 判定の行の注のとおり ○ で、替えない。5 → F8 (a)。6 → F8 (b)。
+- `store-1_4_4-en.md` の 1 → F1・F2（直した）。2 → F3（直した）。3（S.c.6。1.4.4 の端末で紙の下の字を戻す道が書いていない）→ **替えない**。契約 §3.5 の 1 は「投げなわでも届かない見込み【推定】」で確かめていないので、書けるのは「1.4.3 までの端末では見えます」まで（判定の S.c.6 の行のとおり）。4（年の PDF が 1.4.4 からの変わりか）→ S.c.7b は「From version 1.4.4, …」で始まる FAQ の中の点なので、1.4.4 の見え方と読める。F8 (b) のとおり替えない。5（審査メモの確かめ方は月だけ・wait a second・Use Finger）→ **替えない**。2 は契約 §7.3 の字のまま。行が伸びるのはペンを離して 0.3 秒後（`InkCanvasView.settleDelay`）なので、「1 秒」と読んでも「少し」と読んでも確かめになる。Use Finger は同じメモの To test の段にある（PROPOSALS §2.1）。年の確かめ方の 1 文は足していない（足すならリードが決める。234 バイト残る）。6 → F8 (c)。7（event bars が新しい語、stroke と line）→ 判定の S.c.0c・S.c.3b の行のとおり ○ で、替えない（アプリの画面の名前ではない、平らな言い方）。
+- S.m6c の R の注（1 枚ずつのときの「the grown part」）→ 判定の S.m6c の行のとおり ○（1 ページずつでは窓のそろえが無く、行は予定だけで決まる。契約 §3.2）で、替えない。
+
+### 判定の後に替えた字（2 回目の逆翻訳と判定）
+
+替えた後の字だけから、直しの役が訳し戻しました（`back/store-1_4_4.md`・`back/store-1_4_4-en.md` の「2 回目」。上の「直し」の断りのとおり弱い形）。判定は同じ Claude の 2 つの見方です。**意味**: 逆翻訳と訳の字を、日本語の元（`docs/store/source-ja/whatsnew.txt` の 1 つ目の点、審査メモの日本語の要約、`docs/SUPPORT.md` の同じ文）と照らす。**語と事実**: 括弧の語を GLOSSARY §2（年のページ・紙）と §8（行、新しい 13・14 行目）の字と機械で照らし、中身を契約（§0.1・§0.2・§3.5）と照らす。「前の訳」「新しい訳」の列は、替えた文から点の終わりまでを、ファイルから機械で写しました。
+
+| # | id | 元の日本語 | 前の訳 | 新しい訳 | 逆翻訳（2 回目） | 意味 | 語と事実 | 注 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1.4.4.W1.en-US | マスからはみ出して書いた所は、書いたとおりに下のマスやメモ欄に重なって見えます（年のページは、31 日の行の下の端が紙の端で、そこより下に書いた所は見えません）。 | Writing that goes past a cell appears where you wrote it, overlapping the cell below or the notes area. | What you write past a cell appears where you wrote it, overlapping the cell below or the notes area (on year pages, the bottom of the row for the 31st is the bottom of the paper, and what you write below it does not appear). | マスを越えて書いたものは、書いた所に出て、下のマスかメモ欄（notes area）に重なります（年のページでは、31 日の行の下の端が紙の下の端で、その下に書いたものは出ません）。 | ○ | ○ | F1・F4。year pages・paper は GLOSSARY §2、row は §8 の 2 行目、the bottom of the paper と What you write below it does not appear は SUPPORT.en の S.c.5a・5b と同じ言い方（機械で照らした）。括弧は、年のページでは 31 日の行の下の端が紙の端で、その下に書いた所は出ない、と元と同じに読める。どの月の 31 日かを言わないのも元と同じ（31 日の行の全部）。L-9 765 → 886。en-GB・en-AU・en-CA も同じ字 |
+| 2 | 1.4.4.W1.zh-Hans | マスからはみ出して書いた所は、書いたとおりに下のマスやメモ欄に重なって見えます（年のページは、31 日の行の下の端が紙の端で、そこより下に書いた所は見えません）。 | 超出格子书写的部分会显示在书写的位置，与下方的格子或备忘栏重叠。 | 超出格子书写的部分会显示在书写的位置，与下方的格子或备忘栏重叠（在年页面上，31 日那一行的下边缘就是纸的边缘，在其下方书写的部分不会显示）。 | マスを越えて書いた部分は、書いた位置に表示され、下のマスかメモ欄（备忘栏）と重なります（年のページでは、31 日のその行の下の縁が、そのまま紙の縁で、その下に書いた部分は表示されません）。 | ○ | ○ | F1。年页面・纸は GLOSSARY §2、行は §8 の 2 行目。31 日は §7 の「12 月」と同じ空白の書き方（機械で照らした）。括弧は、年のページでは 31 日の行の下の端が紙の端で、その下に書いた所は出ない、と元と同じに読める。どの月の 31 日かを言わないのも元と同じ（31 日の行の全部）。L-9 249 → 288 |
+| 3 | 1.4.4.W1.zh-Hant | マスからはみ出して書いた所は、書いたとおりに下のマスやメモ欄に重なって見えます（年のページは、31 日の行の下の端が紙の端で、そこより下に書いた所は見えません）。 | 超出格子書寫的部分會顯示在書寫的位置，與下方的格子或備忘欄重疊。 | 超出格子書寫的部分會顯示在書寫的位置，與下方的格子或備忘欄重疊（在年頁面上，31 日那一橫列的下邊緣就是紙的邊緣，在其下方書寫的部分不會顯示）。 | マスを越えて書いた部分は、書いた位置に表示され、下のマスかメモ欄（備忘欄）と重なります（年のページでは、31 日のその横の行の下の縁が、そのまま紙の縁で、その下に書いた部分は表示されません）。 | ○ | ○ | F1。年頁面・紙は GLOSSARY §2、橫列は §8 の 2 行目（機械で照らした）。括弧は、年のページでは 31 日の行の下の端が紙の端で、その下に書いた所は出ない、と元と同じに読める。どの月の 31 日かを言わないのも元と同じ（31 日の行の全部）。L-9 253 → 293 |
+| 4 | 1.4.4.W1.ko | マスからはみ出して書いた所は、書いたとおりに下のマスやメモ欄に重なって見えます（年のページは、31 日の行の下の端が紙の端で、そこより下に書いた所は見えません）。 | 칸을 벗어나서 쓴 부분은 쓴 그대로 아래 칸이나 메모 칸에 겹쳐 보여요. | 칸을 벗어나서 쓴 부분은 쓴 그대로 아래 칸이나 메모 칸에 겹쳐 보여요(연 페이지에서는 31일 줄의 아래쪽 끝이 종이의 끝이라서, 그보다 아래에 쓴 부분은 보이지 않아요). | マスをはみ出して書いた部分は、書いたそのままで、下のマスかメモ欄（메모 칸）に重なって見えます（年のページでは、31 日の行の下の端が紙の端なので、それより下に書いた部分は見えません）。 | ○ | ○ | F1。연 페이지・종이は GLOSSARY §2、줄 は §8 の 2 行目（機械で照らした）。括弧は、年のページでは 31 日の行の下の端が紙の端で、その下に書いた所は出ない、と元と同じに読める。どの月の 31 日かを言わないのも元と同じ（31 日の行の全部）。L-9 364 → 420 |
+| 5 | 1.4.4.W1.fr-FR | マスからはみ出して書いた所は、書いたとおりに下のマスやメモ欄に重なって見えます（年のページは、31 日の行の下の端が紙の端で、そこより下に書いた所は見えません）。 | Ce que vous écrivez au-delà d’une case apparaît là où vous l’avez écrit, en chevauchant la case du dessous ou la zone de notes. | Ce que vous écrivez au-delà d’une case apparaît là où vous l’avez écrit, en chevauchant la case du dessous ou la zone de notes (sur les pages de l’année, le bas de la ligne du 31 est le bord du papier, et ce que vous écrivez en dessous n’apparaît pas). | マスを越えて書いたものは、書いた所に出て、下のマスかメモの欄（zone de notes）に重なります（年のページでは、31 日の行の下が紙の縁で、その下に書いたものは出ません）。 | ○ | ○ | F1。page(s) de l’année・papier は GLOSSARY §2、ligne は §8 の 2 行目（機械で照らした）。括弧は、年のページでは 31 日の行の下の端が紙の端で、その下に書いた所は出ない、と元と同じに読める。どの月の 31 日かを言わないのも元と同じ（31 日の行の全部）。L-9 1,000 → 1,125 |
+| 6 | 1.4.4.W1.de-DE | マスからはみ出して書いた所は、書いたとおりに下のマスやメモ欄に重なって見えます（年のページは、31 日の行の下の端が紙の端で、そこより下に書いた所は見えません）。 | Was Sie über ein Feld hinaus schreiben, erscheint dort, wo Sie es geschrieben haben, und überlappt das Feld darunter oder den Notizbereich. | Was Sie über ein Feld hinaus schreiben, erscheint dort, wo Sie es geschrieben haben, und überlappt das Feld darunter oder den Notizbereich (auf Jahresseiten endet das Papier am unteren Rand der Zeile für den 31., und was Sie darunter schreiben, erscheint nicht). | マスを越えて書いたものは、書いた所に出て、下のマスかメモの欄（Notizbereich）に重なります（年のページでは、紙は 31 日の行の下の縁で終わり、その下に書いたものは出ません）。 | ○ | ○ | F1。Jahresseite(n)・Papier は GLOSSARY §2、Zeile は §8 の 2 行目。「Zeile des 31. der Rand」の形を避けた（GLOSSARY §8 の「決めたこと」）（機械で照らした）。括弧は、年のページでは 31 日の行の下の端が紙の端で、その下に書いた所は出ない、と元と同じに読める。どの月の 31 日かを言わないのも元と同じ（31 日の行の全部）。L-9 944 → 1,067 |
+| 7 | 1.4.4.W1.it | 書いたことで、字が後から動いて割れて見えることは無くなります（予定が増えて行が広がったときは、これまでどおり少しずれることがあります）。マスからはみ出して書いた所は、書いたとおりに下のマスやメモ欄に重なって見えます（年のページは、31 日の行の下の端が紙の端で、そこより下に書いた所は見えません）。 | Scrivere quindi non fa più spostare i caratteri in un secondo momento, facendoli apparire spezzati (come prima, possono spostarsi leggermente quando altri eventi rendono più alta una riga). Ciò che scrive oltre una casella compare dove l’ha scritto, sovrapposto alla casella sotto o all’area delle note. | Scrivere quindi non fa più spostare i caratteri in un secondo momento, facendoli apparire spezzati (come prima, possono spostarsi leggermente quando più eventi rendono più alta una riga). Ciò che scrive oltre una casella compare dove l’ha scritto, sovrapposto alla casella sotto o all’area delle note (nelle pagine dell’anno, il bordo inferiore della riga del 31 è il bordo della carta, e ciò che scrive sotto non compare). | だから、書くことで、字が後から動いて切れて見えることは、もうありません（前と同じように、より多くの予定が行を高くすると、少し動くことがあります）。マスを越えて書いたものは、書いた所に出て、下のマスかメモの欄（area delle note）に重なります（年のページでは、31 日の行の下の縁が紙（carta）の縁で、その下に書いたものは出ません）。 | ○ | ○ | F1・F5。2 文目の「più eventi」（より多くの予定）は元の「予定が増えて」に当たり、es・pt の más／mais eventos と同じ。pagina/e dell’anno・carta は GLOSSARY §2、riga は §8 の 2 行目。più eventi は F5（機械で照らした）。括弧は、年のページでは 31 日の行の下の端が紙の端で、その下に書いた所は出ない、と元と同じに読める。どの月の 31 日かを言わないのも元と同じ（31 日の行の全部）。L-9 901 → 1,021 |
+| 8 | 1.4.4.W1.pt-BR | マスからはみ出して書いた所は、書いたとおりに下のマスやメモ欄に重なって見えます（年のページは、31 日の行の下の端が紙の端で、そこより下に書いた所は見えません）。 | O que você escrever além de uma célula aparece onde você escreveu, sobreposto à célula de baixo ou à área de notas. | O que você escrever além de uma célula aparece onde você escreveu, sobreposto à célula de baixo ou à área de notas (nas páginas do ano, a borda inferior da linha do dia 31 é a borda do papel, e o que você escrever abaixo dela não aparece). | マスを越えて書いたものは、書いた所に出て、下のマスかメモの欄（área de notas）に重なります（年のページでは、31 日の行の下の縁が紙の縁で、その下に書いたものは出ません）。 | ○ | ○ | F1。página(s) do ano・papel は GLOSSARY §2、linha は §8 の 2 行目（機械で照らした）。括弧は、年のページでは 31 日の行の下の端が紙の端で、その下に書いた所は出ない、と元と同じに読める。どの月の 31 日かを言わないのも元と同じ（31 日の行の全部）。L-9 863 → 987 |
+| 9 | 1.4.4.W1.pt-PT | マスからはみ出して書いた所は、書いたとおりに下のマスやメモ欄に重なって見えます（年のページは、31 日の行の下の端が紙の端で、そこより下に書いた所は見えません）。 | O que escrever para além de uma célula aparece onde o escreveu, sobreposto à célula de baixo ou à área de notas. | O que escrever para além de uma célula aparece onde o escreveu, sobreposto à célula de baixo ou à área de notas (nas páginas do ano, o limite inferior da linha do dia 31 é o limite do papel, e o que escrever abaixo dele não aparece). | マスを越えて書いたものは、書いた所に出て、下のマスかメモの欄（área de notas）に重なります（年のページでは、31 日の行の下の限り（端）が紙の限り（端）で、その下に書いたものは出ません）。 | ○ | ○ | F1。pt-BR のアプリの語（página do ano・papel・linha）。端は pt-PT の書き方で limite（GLOSSARY §8 の 14 行目）（機械で照らした）。括弧は、年のページでは 31 日の行の下の端が紙の端で、その下に書いた所は出ない、と元と同じに読める。どの月の 31 日かを言わないのも元と同じ（31 日の行の全部）。L-9 875 → 996 |
+| 10 | 1.4.4.W1.es-MX | マスからはみ出して書いた所は、書いたとおりに下のマスやメモ欄に重なって見えます（年のページは、31 日の行の下の端が紙の端で、そこより下に書いた所は見えません）。 | Lo que escriba más allá de una casilla aparece donde lo escribió, superpuesto a la casilla de abajo o a la zona de notas. | Lo que escriba más allá de una casilla aparece donde lo escribió, superpuesto a la casilla de abajo o a la zona de notas (en las páginas del año, el borde inferior de la fila del día 31 es el borde del papel, y lo que escriba debajo no aparece). | マスを越えて書いたものは、書いた所に出て、下のマスかメモの欄（zona de notas）に重なります（年のページでは、31 日の行の下の縁が紙の縁で、その下に書いたものは出ません）。 | ○ | ○ | F1。página(s) del año・papel は GLOSSARY §2、fila は §8 の 2 行目（機械で照らした）。括弧は、年のページでは 31 日の行の下の端が紙の端で、その下に書いた所は出ない、と元と同じに読める。どの月の 31 日かを言わないのも元と同じ（31 日の行の全部）。L-9 882 → 1,006 |
+| 11 | 1.4.4.W1.es-ES | マスからはみ出して書いた所は、書いたとおりに下のマスやメモ欄に重なって見えます（年のページは、31 日の行の下の端が紙の端で、そこより下に書いた所は見えません）。 | Lo que escriba más allá de una casilla aparece donde lo ha escrito, superpuesto a la casilla de abajo o a la zona de notas. | Lo que escriba más allá de una casilla aparece donde lo ha escrito, superpuesto a la casilla de abajo o a la zona de notas (en las páginas del año, el borde inferior de la fila del día 31 es el borde del papel, y lo que escriba debajo no aparece). | （es-MX と同じ） | ○ | ○ | F1。es-MX と括弧は 1 字も同じ（違いは 1 回目からの lo ha escrito だけ。機械で照らした）（機械で照らした）。括弧は、年のページでは 31 日の行の下の端が紙の端で、その下に書いた所は出ない、と元と同じに読める。どの月の 31 日かを言わないのも元と同じ（31 日の行の全部）。L-9 885 → 1,009 |
+| 12 | RN144.1b | （要約）月と年のページで、手書きしても行の高さが広がらなくなりました（はみ出した所は下のマスやメモ欄に重なって見えます。 | Writing that goes past the bottom of a cell stays where it was written and overlaps the cell below (in a month's last week, the notes area). | Writing that goes past the bottom of a cell stays where it was written and overlaps the cell below (in a month's last week, the notes area; on a year page, the row for the 31st ends at the bottom of the paper, and nothing below it appears). | マスの下の端を越えて書いたものは、書いた所にとどまり、下のマスに重なります（月の最後の週では、メモ欄に。年のページでは、31 日の行は紙の下の端で終わり、その下には何も出ません）。 | ○ | ○ | F2。括弧の後半は新機能の文の 1 つ目の点の括弧（F1）と同じ事。the row for the 31st は GLOSSARY §8 の 13 行目、the bottom of the paper は 14 行目。日本語の要約は下の 15 で同じ事を足した。+100 バイト |
+| 13 | S.c.5b | そこより下に書いた所は見えません（線の真ん中が紙より下にあると、書き終えたときに、その線ごと消えて、残りません）。 | What you write below it does not appear (if the middle of a stroke is below the paper, the whole stroke disappears when you finish writing it). | What you write below it does not appear (if the middle of a stroke is below the paper, the whole stroke disappears when you finish writing it and is not kept). | それより下に書いたものは出ません（線の真ん中が紙より下にあると、書き終えたときに、その線が丸ごと消え、残されません）。 | ○ | ○ | F3。「is not kept」（残らない）で、すぐ前後の点の「it has not been deleted」（消えてはいません）と書き分けが付いた。捨てられて保存されないのは契約 §3.5 の 2（`.outsidePaper`）。↶ のことは書いていない（確かめていない） |
+| 14 | ja・source-ja の 1 つ目の点の 3 文目（日本語の元そのものを替えた） | 前の字「…下のマスやメモ欄に重なって見えます。」→ 新しい字「マスからはみ出して書いた所は、書いたとおりに下のマスやメモ欄に重なって見えます（年のページは、31 日の行の下の端が紙の端で、そこより下に書いた所は見えません）。」 | — | —（訳は上の 1〜11） | （元の文なので訳し戻さない） | — | ○ | F1（判定の字のまま）。契約 §0.1「年の 31 日の行の下の端は、紙の下の端です。1.4.4 からは、そこより下は画面にも PDF にも出ません」、§3.5 と同じ事。契約 §7.2 の字との違いは 3 つの挿入だけ（機械で照らした）。L-9 ja 277 → 318、source-ja 322 → 363 |
+| 15 | 審査メモの日本語の要約の 1 文目（RN144.ja。日本語の元そのものを替えた） | 前の字「月と年のページで、手書きしても行の高さが広がらなくなりました（はみ出した所は下のマスやメモ欄に重なって見えます。」→ 新しい字「月と年のページで、手書きしても行の高さが広がらなくなりました（はみ出した所は下のマスやメモ欄に重なって見えます。」 | — | —（英語は上の 12） | （元の文なので訳し戻さない） | — | ○ | F2 に合わせて足した。要約の中身が 1 の中身（下のマスやメモ欄・年の 31 日の下・予定では広がる）と同じになる。ほかの文（データ・購入・年齢区分は同じ…）は替えていない。+61 バイト |
+| 16 | SUPPORT.md の新しい FAQ の 5 つ目の点の括弧（日本語の元そのものを替えた） | 前の字「そこより下に書いた所は見えません（線の真ん中が紙より下にあると、書き終えたときに、その線ごと消えます）。」→ 新しい字「そこより下に書いた所は見えません（線の真ん中が紙より下にあると、書き終えたときに、その線ごと消えて、残りません）。」 | — | —（英語は上の 13） | （元の文なので訳し戻さない） | — | ○ | F3（判定の字のまま）。契約 §0.2「残りません」と同じ言い方になった |
+
+- **結果**: 訳の 13 行で、意味 ○ 13、語と事実 ○ 13、× 0・△ 0。日本語の 3 か所は契約の事実と照らして ○。
+- **GLOSSARY・README・PROPOSALS・locales.json**: 店の文の字のほかに、GLOSSARY の頭の段落（§8 の語に「31 日の行・紙の端」）と §8 の 5 行目の en の注（F4）・13 行目（31 日の行）・14 行目（紙の端）・「決めたこと」の 1 点・「確かめていないこと」の 2 点、`docs/store/README.md` の `ja/` の行と新機能の文の表の 1.4.4 の行（3 か所の字・字数・この節）と審査メモの「1.4.4 から」の段（バイト・括弧・要約・残り 234 バイト）、PROPOSALS_1_4_4 の §1.1（(c) の行・字数・書かなかったこと）・§1.2（予定が増えて・はみ出して書いた所・括弧の行・en の主語）・§1.3（字数）・§2・§2.1（(a) の後半）・§3.1（F3）・§6、`locales.json` の ja の `whatsnewSource`（3 か所目の字）を直した。
+
+
+### 元を見ない逆翻訳がまだの物
+
+- 無し（この節の 68 行と、判定の後に替えた 13 行）。ただし 13 行の 2 回目は、直した Claude が訳し戻した弱い形です。別の Claude の 2 回目が要るとリードが決めたときは、`1.4.4.W1.<11 のロケール>（2 回目）`・`RN144.1b（2 回目）`・`S.c.5b（2 回目）` の id と「訳」の列だけを渡せます。
+- 判定の後に足した括弧の語（GLOSSARY §8 の 13・14 行目）は、1 回目の R を通っていません（2 回目だけ）。
+
+### リードが決める物
+
+- **F1 の括弧を残すか**: 契約 §7.2 の字から離れる所が 3 つになりました（「やメモ欄」「終日の」と、F1 の括弧）。本人の確認ページで、16 ロケールを判定の後の字で見せ、契約の字との違い（3 つの挿入）を書き添えてください。契約の字を守ると決めたときは、16 ロケールの括弧（と審査メモの 1b の後半・要約の 1 文）を外し、理由（SUPPORT の新しい FAQ の 5 つ目の点に書いたこと）をこの節に足します（判定の案）。
+- 審査メモに年の確かめ方の 1 文を足すか（足していない。234 バイト残る）。
+- F6 の終日の予定の言い方を、店の説明（`description.txt`）と一緒に替えるか（今は替えない）。
+- Web の枝 `r144-legal` への SUPPORT 日英の写し（F3 の括弧を含む）と、`README.md`（ルート）・`docs/DESIGN.md`・`docs/M7_PLAN.md` の直し、審査メモのバイト数を記録 `docs/R1_4_4.md` に書くこと（契約 §7.3〜§7.5）。この段は `docs/` の店の文・SUPPORT・GLOSSARY・逆翻訳・この節だけを替えました。
+- 本人の 8 つの問いの答えが既定と違うときに替わる文は [PROPOSALS_1_4_4.md](../store/PROPOSALS_1_4_4.md) §5 のとおり（問い 1 で B なら、1 つ目の点の 3 文目は括弧ごと書き直す）。F1 の括弧の事実（年の紙は広げない）は 0h-11 の決めで、8 つの問いでは替わりません。
+
+### 全部の表（68 行）
+
+逆翻訳の字と R の注は、10 の訳が [docs/i18n/back/store-1_4_4.md](back/store-1_4_4.md)、英語が [docs/i18n/back/store-1_4_4-en.md](back/store-1_4_4-en.md) にあります（判定の後に替えた行は、そのファイルの「2 回目」）。「判定 J」の列は、渡された判定の報告の行ごとの判定と、その行に当たる指摘です。「最後」の ○ は、x と should の指摘が無いか直した行で、nit を直していない行はそう書きました。＊ は R が出だしを先に知っていた行です。
+
+| id | 判定 J | 判定の後 | 最後 |
+| --- | --- | --- | --- |
+| 1.4.4.W1.zh-Hans | ○（should F1 の対象） | **替えた**（F1） | ○（2 回目。上の 2） |
+| 1.4.4.W1.zh-Hant | ○（should F1 の対象） | **替えた**（F1） | ○（2 回目。上の 3） |
+| 1.4.4.W1.ko | ○（should F1 の対象） | **替えた**（F1） | ○（2 回目。上の 4） |
+| 1.4.4.W1.fr-FR | ○（should F1 の対象。2 文目の主語 Ce que vous écrivez は可、R の気づき 4） | **替えた**（F1） | ○（2 回目。上の 5） |
+| 1.4.4.W1.de-DE | ○（should F1 の対象） | **替えた**（F1） | ○（2 回目。上の 6） |
+| 1.4.4.W1.it | ○（should F1 の対象・nit F5） | **替えた**（F1・F5） | ○（2 回目。上の 7） |
+| 1.4.4.W1.pt-BR | ○（should F1 の対象） | **替えた**（F1） | ○（2 回目。上の 8） |
+| 1.4.4.W1.pt-PT | ○（should F1 の対象） | **替えた**（F1） | ○（2 回目。上の 9） |
+| 1.4.4.W1.es-MX | ○（should F1 の対象） | **替えた**（F1） | ○（2 回目。上の 10） |
+| 1.4.4.W1.es-ES | ○（should F1 の対象） | **替えた**（F1） | ○（2 回目。上の 11） |
+| 1.4.4.W2.zh-Hans | ○ | 替えない | ○ |
+| 1.4.4.W2.zh-Hant | ○ | 替えない | ○ |
+| 1.4.4.W2.ko | ○ | 替えない | ○ |
+| 1.4.4.W2.fr-FR | ○（nit F6） | 替えない | ○（nit は記録） |
+| 1.4.4.W2.de-DE | ○ | 替えない | ○ |
+| 1.4.4.W2.it | ○（nit F6） | 替えない | ○（nit は記録） |
+| 1.4.4.W2.pt-BR | ○ | 替えない | ○ |
+| 1.4.4.W2.pt-PT | ○ | 替えない | ○ |
+| 1.4.4.W2.es-MX | ○（nit F6） | 替えない | ○（nit は記録） |
+| 1.4.4.W2.es-ES | ○（nit F6） | 替えない | ○（nit は記録） |
+| 1.4.4.W3.zh-Hans ＊ | ○（出だしは 1.4.3 と同じバイト。nit F8 (a)） | 替えない | ○（nit は記録） |
+| 1.4.4.W3.zh-Hant ＊ | ○（出だしは 1.4.3 と同じバイト） | 替えない | ○ |
+| 1.4.4.W3.ko ＊ | ○（出だしは 1.4.3 と同じバイト） | 替えない | ○ |
+| 1.4.4.W3.fr-FR ＊ | ○（出だしは 1.4.3 と同じバイト） | 替えない | ○ |
+| 1.4.4.W3.de-DE ＊ | ○（出だしは 1.4.3 と同じバイト） | 替えない | ○ |
+| 1.4.4.W3.it ＊ | ○（出だしは 1.4.3 と同じバイト） | 替えない | ○ |
+| 1.4.4.W3.pt-BR ＊ | ○（出だしは 1.4.3 と同じバイト） | 替えない | ○ |
+| 1.4.4.W3.pt-PT ＊ | ○（出だしは 1.4.3 と同じバイト） | 替えない | ○ |
+| 1.4.4.W3.es-MX ＊ | ○（出だしは 1.4.3 と同じバイト） | 替えない | ○ |
+| 1.4.4.W3.es-ES ＊ | ○（出だしは 1.4.3 と同じバイト） | 替えない | ○ |
+| 1.4.4.W1.en-US | ○（should F1 の対象・nit F4） | **替えた**（F1・F4） | ○（2 回目。上の 1） |
+| 1.4.4.W2.en-US | ○ | 替えない | ○ |
+| 1.4.4.W3.en-US ＊ | ○（出だしは 1.4.3 と同じバイト） | 替えない | ○ |
+| 1.4.4.AI.en-US | ○（1.4.3 と同じバイト。11 のフォルダとも） | 替えない | ○（18 の判定も有効） |
+| RN144.1a | ○ | 替えない | ○ |
+| RN144.1b | ○（nit F2） | **替えた**（F2） | ○（2 回目。上の 12） |
+| RN144.1c | ○ | 替えない | ○ |
+| RN144.2 | ○ | 替えない | ○（R の en の気づき 5 は上の「R の気づきの扱い」） |
+| RN144.3 | ○（1.4.3 の 4 と番号のほかは同じバイト） | 替えない | ○（14・16.y・18・20 の判定も有効） |
+| RN144.ja（審査メモの日本語の要約） | ○ | **替えた**（F2 に合わせて 1 文。日本語の元） | ○（上の 15） |
+| S.c.title（新しい FAQ の見出し） | ○ | 替えない | ○ |
+| S.c.0a | ○ | 替えない | ○ |
+| S.c.0b | ○ | 替えない | ○ |
+| S.c.0c | ○（event bars は平らな言い方で可） | 替えない | ○ |
+| S.c.0d | ○ | 替えない | ○ |
+| S.c.1a | ○ | 替えない | ○ |
+| S.c.1b | ○ | 替えない | ○ |
+| S.c.2a | ○ | 替えない | ○ |
+| S.c.2b | ○ | 替えない | ○ |
+| S.c.3a | ○ | 替えない | ○ |
+| S.c.3b | ○ | 替えない | ○ |
+| S.c.3c | ○ | 替えない | ○ |
+| S.c.4 | ○ | 替えない | ○ |
+| S.c.5a | ○ | 替えない | ○ |
+| S.c.5b | ○（nit F3） | **替えた**（F3。SUPPORT.md の同じ括弧も） | ○（2 回目。上の 13・16） |
+| S.c.5c | ○ | 替えない | ○ |
+| S.c.5d | ○ | 替えない | ○ |
+| S.c.6 | ○（契約の【推定】を書かないのは正しい） | 替えない | ○ |
+| S.c.7a | ○ | 替えない | ○ |
+| S.c.7b | ○ | 替えない | ○ |
+| S.c.8a | ○ | 替えない | ○ |
+| S.c.8b | ○ | 替えない | ○ |
+| S.m6a | ○ | 替えない | ○ |
+| S.m6c | ○（1 ページずつでは行は予定だけで決まる） | 替えない | ○ |
+| S.m6d | ○ | 替えない | ○ |
+| S.v.2a | ○ | 替えない | ○ |
+| S.v.2b | ○ | 替えない | ○ |
+| S.l.4 | ○ | 替えない | ○ |
+
+### 機械で照らしたこと
+
+この節の Claude が、python で照らしました（スクラッチの使い捨てのスクリプト。リポジトリには入れていない）。
+
+- 新機能の文の 11 のフォルダ: 判定の前（2cff4ec）と比べて替わったのは 1 行目（1 つ目の点）だけで、2 つ目と 3 つ目の点・空の行・訳についての 1 行は 1 バイトも同じ。1 つ目の点は、最後の句点の前に括弧を足しただけ（en-US は 3 文目の頭の Writing that goes past a cell → What you write past a cell、it は altri eventi → più eventi も）。訳についての 1 行は 11 とも 1.4.3（123987d）と同じ。
+- 括弧の語: 11 の括弧に、それぞれの言語の年のページ（GLOSSARY §2）・紙（§2）・行（§8 の 2 行目。zh-Hant は 橫列）・31 の字が入っている（11 × 4 の確かめ、全部 ok）。en-US の括弧の the bottom of the paper と what you write below it does not appear は、SUPPORT.en の S.c.5a・5b と同じ言い方。
+- es-MX と es-ES の違いは、1 回目からの lo escribió／lo ha escrito の 1 か所だけ（括弧は 1 字も同じ）。
+- ja・source-ja: 判定の前との違いは括弧の挿入 1 つだけ。契約 §7.2 の `>` の行との違いは 3 つの挿入（「やメモ欄」「（年のページは、…見えません）」「終日の」）だけ。
+- 写し: en-GB・en-AU・en-CA・fr-CA のフォルダは無い（`copyOf`）。
+- 審査メモ: 判定の前と比べて替わったのは 4 行目（1）と 28 行目（日本語の要約）だけ。ほかの段は 1 バイトも同じ。
+- SUPPORT 日英: 判定の前と比べて替わったのは、それぞれ 1 行（新しい FAQ の 5 つ目の点）だけ。
+- アプリの字: `tools/`・`Sources/`・`TegakiKit/`・`Tests/`・`Localizable.xcstrings` に、123987d からの差は無い（`git diff --stat` が空）。
+- 替えたファイルに、手元のパスや利用者の名前の字は無い。
+
+### 字数とバイト
+
+| 物 | 字数（最後の改行を除く。上限 4,000） | ファイルのバイト（`wc -c`） |
+| --- | ---: | ---: |
+| `ja/whatsnew.txt` | 318（判定の前は 277） | 919（802） |
+| `source-ja/whatsnew.txt` | 363（322） | 1,042（925） |
+| `en-US/whatsnew.txt`（en-GB・en-AU・en-CA も） | 886（765） | 893（772） |
+| `zh-Hans/whatsnew.txt` | 288（249） | 809（698） |
+| `zh-Hant/whatsnew.txt` | 293（253） | 824（710） |
+| `ko/whatsnew.txt` | 420（364） | 989（857） |
+| `fr-FR/whatsnew.txt`（fr-CA も） | 1,125（1,000） | 1,202（1,070） |
+| `de-DE/whatsnew.txt` | 1,067（944） | 1,090（966） |
+| `it/whatsnew.txt` | 1,021（901） | 1,056（931） |
+| `pt-BR/whatsnew.txt` | 987（863） | 1,023（895） |
+| `pt-PT/whatsnew.txt` | 996（875） | 1,027（903） |
+| `es-MX/whatsnew.txt` | 1,006（882） | 1,035（908） |
+| `es-ES/whatsnew.txt` | 1,009（885） | 1,037（910） |
+| `review-note.txt`（上限 4,000 バイト） | 3,477 字（3,354） | 3,766（3,605。最後の改行を除くと 3,765。234 バイト残る） |
+
+いちばん長い fr-FR（fr-CA も）でも 2,875 字残ります。R が書いた「1,001 字以下」は、ファイルの最後の改行を含めた数です（L-9 の数え方では判定の前の fr-FR は 1,000 字）。
+
+### lint
+
+この節の字を入れた後の枝 `r144-w-d2` の木で、`tools/l10n/lint.py`（L-1〜L-14。L-9 は「ok: 12 locales, the URLs on the English side」）・`build.py --check`・`baseline.py --check` は 3 つとも ok です（L-2 532 keys・L-6 4,617 translations は 1.4.3 と同じ。L-12 の警告は前からのアプリの字の幅の目安だけで、この節の文はアプリの文字列ではない）。凍結の表（`tools/compat10/DATA_1_1.sha256` 20 行、`tools/span/` の 7 つの表）は `shasum -a 256 -c` で全部 OK です。SUPPORT の Web のページ（Web の枝 `r144-legal`）はこのリポジトリには無く、リードの段です（契約 §7.4）。

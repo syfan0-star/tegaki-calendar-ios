@@ -95,6 +95,19 @@
 # years: SpanMonthYearUITests' year (its step 60 min and its job 75), span-shots-my's 22 photos of the joined year (46 in
 # all, the PDF still the month's one; its photos' step 140 min and its job 160), and the unit tests' `span weight:` lines
 # (SpanWeightLogTests, §3.10) in the summary of the step after them.
+# 1.4.4's D0 (docs/R1_4_4_CONTRACT.md §6.1, §6.2, §5.3, §8.1 D0, 0h-1, 0h-14, 0h-19, 0h-30; CI only): the names of 1.4,
+# 1.4.1, 1.4.2 and 1.4.3 are kept and 1.4.4's are added the same way — the quick lane r144-quick, r144-q-* and the work
+# branches r144-w-* (QUICK and the jobs' if:), the app's mutations on r144-q-m1 (MUTATIONS; compat-v1.0 runs there too),
+# the language photos on r144, and the branches r144-duo* left to duo.yml. The quick lane also names 1.4.4's new unit
+# test classes (§5.4, §6.1), and the 15 test files 1.4.3 added that 1.4.4 does not rewrite are frozen at the bytes of
+# ebf8e8b in tools/span/TESTS_1_4_3.sha256 (§5.3). J-4's reference for 1.4.4 is tools/l10n/ja-baseline-ref-1.4.4.txt
+# (ebf8e8b, 1.4.3's build 33).
+# 1.4.4's D1 (docs/R1_4_4_CONTRACT.md §5.4, §5.5, §6.1, §6.5, 0h-17): the UI test step also runs FixedRowsUITests
+# (`fixed-rows UI:`; its step 65 min and its job 80), the unit tests' `fixed rows weight:` lines (SpanSessionFixedRowsTests,
+# a reference) go into the summary of a step of their own, and an eighth job, fixed-rows-shots, photographs handwriting
+# past a cell's bottom on the month and the year (`--screenshot-overflow`: 8 photos on the 13-inch iPad and the 6.9-inch
+# iPhone and the month's PDF, artifact "fixed-rows-shots", kept 7 days; outside J-4 and ja-baseline.yml). It `needs`
+# compat-v1.0, as span-shots-my does.
 # Nothing here touches iCloud: the Simulator build is unsigned (the entitlements are not embedded)
 # and the test host / screenshot mode use the in-memory fake database.
 # Public repository → GitHub-hosted macOS runners are free.
@@ -117,6 +130,8 @@ on:
       - 'r142-duo*'
       # 1.4.3 (docs/R1_4_3_CONTRACT.md §12.1, D0): the same for r143-duo*.
       - 'r143-duo*'
+      # 1.4.4 (docs/R1_4_4_CONTRACT.md §6.1, D0): the same for r144-duo*.
+      - 'r144-duo*'
   pull_request:
 
 concurrency:
@@ -176,14 +191,17 @@ jobs:
       # (a role's branch, pushed for its own check: the quick lane only, never a full run); the older names stay.
       # 1.4.3 (docs/R1_4_3_CONTRACT.md §12.1, 0g-40): r143-quick, r143-q-<name> and the work branches r143-w-<name> the
       # same way; the older names stay.
-      QUICK: ${{ github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') }}
+      # 1.4.4 (docs/R1_4_4_CONTRACT.md §6.1, 0h-30): r144-quick, r144-q-<name> and the work branches r144-w-<name> the
+      # same way; the older names stay.
+      QUICK: ${{ github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') }}
       # 1.4 (docs/M7D_CONTRACT.md §3.10, §5.3 6, §6): "true" on r14-q-m1 only, the quick branch that holds all the app's
       # mutations at once. They are caught by unit test classes that are not Span ones (WindowClassTests, PencilPhoneTests,
       # CappedOverviewWideTests, DuoFoldTests, …) and by compat-v1.0 (Real13LedgerTests), so there "Run unit tests on the
       # simulator" runs every class and compat-v1.0 runs; the photos, the repeated sync engine tests and the other jobs stay
       # off, as on every quick branch. 1.4.2 (docs/R1_4_2_CONTRACT.md §6.4, §6.5): r142-q-m1 the same way.
       # 1.4.3 (docs/R1_4_3_CONTRACT.md §11.5, §12.1): r143-q-m1 the same way.
-      MUTATIONS: ${{ github.ref_name == 'r14-q-m1' || github.ref_name == 'r141-q-m1' || github.ref_name == 'r142-q-m1' || github.ref_name == 'r143-q-m1' }}
+      # 1.4.4 (docs/R1_4_4_CONTRACT.md §5.7, §6.1): r144-q-m1 the same way.
+      MUTATIONS: ${{ github.ref_name == 'r14-q-m1' || github.ref_name == 'r141-q-m1' || github.ref_name == 'r142-q-m1' || github.ref_name == 'r143-q-m1' || github.ref_name == 'r144-q-m1' }}
       # J-4 (docs/M7B_CONTRACT.md §1.3, §7.5, 0-25): every screenshot launch ends with these, as in
       # ja-baseline.yml (the runner's simulator is English; without them the app would be in English since
       # 1.2 and the kanji would fall back to PingFang SC). Expanded unquoted on purpose: four words, none
@@ -545,6 +563,23 @@ jobs:
           set -euo pipefail
           shasum -a 256 -c tools/span/TESTS_1_4_2.sha256
 
+      # 1.4.4 (docs/R1_4_4_CONTRACT.md §5.3, 0h-14): the test files that 1.4.3 added and 1.4.4 does not rewrite (9 unit
+      # tests: the year's all-day events, the month's paper lines, the screen's paths, the screenshot mode, the guide's
+      # cards, the joined kinds, the weight log, the sticky headers and the zoom reset of the month and the year; 2 UI
+      # tests: SpanMonthYearShotsUITests and SpanMonthYearUITests, which does not lean on handwriting growing a row,
+      # §5.5; the Kit's SpanMonthYearChecks, CompatSpan143Checks, CompatSpan143Tests and CompatSpan143Fixtures) are the
+      # bytes of ebf8e8b (1.4.3's verified commit, build 33), so 1.4.4's work on the month's and the year's rows
+      # (FixedRows) and the month's PDF never passes by weakening them: a test of the table that fails is answered in
+      # the code, and a test found wrong stops the work for the lead's decision. Left out until they are rewritten
+      # (§5.2): SpanSessionMonthYearTests, InkCanvasMonthYearTests, PDFMonthYearTests and PaperSpanMonthYearTests, whose
+      # rows C adds from the merged tree's blobs in one commit after W1s, W1z and W1p (19 rows now: the 4 rows added after r144-w-all's quick lane went green). 15 rows were made
+      # from ebf8e8b's blob with M7D_CONTRACT §5.5's printf line, sorted; TESTS_1_4_2, TESTS_1_4_1, TESTS_1_3,
+      # TESTS_1_2_3, FIXTURES_1_3 and FIXTURES_1_4_3 stay.
+      - name: 1.4.3 tests frozen (1.4.4)
+        run: |
+          set -euo pipefail
+          shasum -a 256 -c tools/span/TESTS_1_4_3.sha256
+
       # 1.4 (§5.5): every file of the folders compat11, compat-span (with its MANIFEST) and CompatFixtures and the two
       # EXPECTED_MIN are the bytes of 955fe67 (37 rows; until 1.4 only Compat10's FROZEN.sha256, DATA_1_1 and TESTS_1_2_3
       # were checked by hash, and the JSON could be written again from TEGAKI_FIXTURE_OUT). The three folders also hold
@@ -774,6 +809,13 @@ jobs:
       # they are written; a class not written yet is not found and not run. The tests R0 rewrites (§8.5) are in the lane
       # already (ScreenPathsSpanTests and SettingsPageSectionTests by their endings, ZoomResetTargetTests,
       # ZoomFitWiringTests and InkCanvasZoomResetTests by name); AppSettingsTests runs off the quick lane and on r143-q-m1.
+      # 1.4.4 (docs/R1_4_4_CONTRACT.md §5.4, §6.1, 0h-30): the quick lane (r144-quick, r144-q-*, r144-w-*) also runs
+      # 1.4.4's new classes, each by its whole name: FixedRowsTests, SpanSessionFixedRowsTests and
+      # ScreenshotModeOverflowTests (role S), InkCanvasFixedRowsTests (role Z), PDFFixedRowsTests (role P). D0 names
+      # them before they are written, so the role branches cut from r144 run them in their quick lane (§5.2's order); a
+      # class not written yet is not found and not run. The four 1.4.3 classes 1.4.4 rewrites (§5.2:
+      # SpanSessionMonthYearTests, InkCanvasMonthYearTests, PDFMonthYearTests, PaperSpanMonthYearTests) are in the lane
+      # already by name.
       # 1.4 D0c (docs/M7D_CONTRACT.md §3.8; docs/M7D.md, D0c): xcodebuild boots the 13-inch iPad here itself again, as
       # until D0. D0b booted it with simctl in the background from the job's start (a step "Boot the 13-inch iPad in the
       # background" and a wait here, both removed in D0c). That boot took 129 s, but the macOS steps beside it ran 3 to 19
@@ -792,11 +834,11 @@ jobs:
           mkdir -p shots/fixtures
           ONLY=""
           if [ "$QUICK" = "true" ] && [ "$MUTATIONS" = "true" ]; then
-            echo "the quick lane on the mutation branch ($GITHUB_REF_NAME; the app's mutations, docs/M7D_CONTRACT.md §6, docs/R1_4_1_CONTRACT.md, docs/R1_4_2_CONTRACT.md §6.4, docs/R1_4_3_CONTRACT.md §11.5): every unit test class"
+            echo "the quick lane on the mutation branch ($GITHUB_REF_NAME; the app's mutations, docs/M7D_CONTRACT.md §6, docs/R1_4_1_CONTRACT.md, docs/R1_4_2_CONTRACT.md §6.4, docs/R1_4_3_CONTRACT.md §11.5, docs/R1_4_4_CONTRACT.md §5.7): every unit test class"
           elif [ "$QUICK" = "true" ]; then
             CLASSES="$(grep -rhE '^(@[A-Za-z]+ +)*(final +)?class +[A-Za-z0-9_]+ *:' Tests/TegakiCalendarTests \
               | sed -E 's/^(@[A-Za-z]+ +)*(final +)?class +([A-Za-z0-9_]+).*/\3/' \
-              | grep -E '(SpanTests|SpanSessionTests|ScreenEraseTests|OnePageSession[A-Za-z0-9_]*Tests|SettingsPageSectionTests)$|^(WindowClassTests|PencilPhoneTests|CappedOverviewWideTests|OnePageRevealTests|SnapshotScaleTests|DuoFoldTests|PaperViewScaleTests|MeasureLineFileTests|PageHeaderRoomTests|HeaderOrderTests|HandSettingTests|ScreenshotModeHandPaletteTests|HeaderGlyphTests|InkCanvasZoomResetTests|InkCanvasSpanZoomResetTests|InkCanvasWidthCentreTests|ToolbarPlacementTests|PaletteGripTests|HeaderTitleTests|ZoomResetTargetTests|ZoomFitWiringTests|PaletteMoveButtonTests|PenSlotsTests|ColorPanelLogicTests|ColorPanelWatchTests|SwatchRimTests|ColorPanelFitTests|InkColorRoundTripTests|ColorPanelWiringTests|ScreenshotModeColorMemoTests|MemoPaperStyleTests|MemoPaperDrawTests|MemoPaperRedrawTests|SpanKindsTests|ScreenPathsMonthYearTests|SpanSessionMonthYearTests|EventStoreModelYearTests|ZoomResetMonthYearTests|SpanGuideMonthYearTests|ScreenshotModeMonthYearTests|SpanWeightLogTests|PaperSpanMonthYearTests|MonthPaperLineTests|StickyHeaderMonthYearTests|PDFMonthYearTests|InkCanvasMonthYearTests)$' | sort -u || true)"
+              | grep -E '(SpanTests|SpanSessionTests|ScreenEraseTests|OnePageSession[A-Za-z0-9_]*Tests|SettingsPageSectionTests)$|^(WindowClassTests|PencilPhoneTests|CappedOverviewWideTests|OnePageRevealTests|SnapshotScaleTests|DuoFoldTests|PaperViewScaleTests|MeasureLineFileTests|PageHeaderRoomTests|HeaderOrderTests|HandSettingTests|ScreenshotModeHandPaletteTests|HeaderGlyphTests|InkCanvasZoomResetTests|InkCanvasSpanZoomResetTests|InkCanvasWidthCentreTests|ToolbarPlacementTests|PaletteGripTests|HeaderTitleTests|ZoomResetTargetTests|ZoomFitWiringTests|PaletteMoveButtonTests|PenSlotsTests|ColorPanelLogicTests|ColorPanelWatchTests|SwatchRimTests|ColorPanelFitTests|InkColorRoundTripTests|ColorPanelWiringTests|ScreenshotModeColorMemoTests|MemoPaperStyleTests|MemoPaperDrawTests|MemoPaperRedrawTests|SpanKindsTests|ScreenPathsMonthYearTests|SpanSessionMonthYearTests|EventStoreModelYearTests|ZoomResetMonthYearTests|SpanGuideMonthYearTests|ScreenshotModeMonthYearTests|SpanWeightLogTests|PaperSpanMonthYearTests|MonthPaperLineTests|StickyHeaderMonthYearTests|PDFMonthYearTests|InkCanvasMonthYearTests|FixedRowsTests|SpanSessionFixedRowsTests|ScreenshotModeOverflowTests|InkCanvasFixedRowsTests|PDFFixedRowsTests)$' | sort -u || true)"
             if [ -z "$CLASSES" ]; then
               echo "::notice::the quick lane: no Span or 1.4 test class in Tests/TegakiCalendarTests yet; the app's unit tests are not run"
               exit 0
@@ -861,6 +903,34 @@ jobs:
             echo "### The joined years' weight (span weight, §3.10)"
             echo ""
             echo "- ${COUNT:-0} lines (9 expected). Not a gate: 0g-3's \"heavy\" is the lead's reading of two runs."
+            if [ -n "$LINES" ]; then printf '%s\n' "$LINES" | sed 's/^/- `/; s/$/`/'; fi
+          } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+
+      # 1.4.4 D1 (docs/R1_4_4_CONTRACT.md §3.3, §5.4 row S, 0h-12): SpanSessionFixedRowsTests' `fixed rows weight:` lines
+      # (one relayoutPages() of a light window of months and of years after the owner's 「土」 written across a cell's
+      # bottom: the canvas's call that 1.4.4 now makes at every such line, which gives the same rows) out of the unit
+      # tests' log, each once, here and in the job's summary. A reference only (§5.4): 1.4.4's weight is read from the
+      # `span weight:` relayout lines of the step above against V's (§3.3: over twice V's, the lead writes why; over it in
+      # two runs in a row, stop). Nothing reads the milliseconds, a missing line is only counted (2 expected: kind=month
+      # and kind=year), and the step never fails the job. On the quick lanes too (the class is in their list above).
+      - name: The fixed rows' weight (fixed rows weight, 1.4.4 D1)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          set -uo pipefail
+          LOG="$RUNNER_TEMP/unit-tests.log"
+          LINES=""
+          if [ -f "$LOG" ]; then
+            LINES="$(grep -a 'fixed rows weight: ' "$LOG" | awk '{ i = index($0, "fixed rows weight: "); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' || true)"
+          fi
+          COUNT="$(printf '%s' "$LINES" | grep -c '^fixed rows weight: ' || true)"
+          echo "fixed rows weight: ${COUNT:-0} lines (2 expected; SpanSessionFixedRowsTests, docs/R1_4_4_CONTRACT.md §5.4; a reference, not a gate)"
+          if [ -n "$LINES" ]; then printf '%s\n' "$LINES"; fi
+          {
+            echo "### The fixed rows' weight (fixed rows weight, §5.4)"
+            echo ""
+            echo "- ${COUNT:-0} lines (2 expected). A reference only: the weight is read from the span weight relayout lines (§3.3)."
             if [ -n "$LINES" ]; then printf '%s\n' "$LINES" | sed 's/^/- `/; s/$/`/'; fi
           } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
@@ -1846,12 +1916,15 @@ jobs:
   # (runs 46119423355 and 46129477127, its step 41.3 and 43.5, the other steps 2.8 and 4.3); the year's two tests and the
   # year-tap probe's settling add about 2–3 (the step's comment), so the job is about 47–51 and 75 keeps 10 or more over
   # the step's 60 with the other steps.
+  # 1.4.4 D1 (docs/R1_4_4_CONTRACT.md §5.5, §6.1): 75 → 80 with the step's 60 → 65 below (FixedRowsUITests adds about 2–5
+  # min). V's run 46262872069 measured the job at 48.3 min (attempt 1, its step 44.82), so the job is about 51–54, and 80
+  # keeps 10 or more over the step's 65 with the other steps (3–4).
   ui-tests:
     name: UI tests (iPhone)
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-')) }}
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 80
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -2177,8 +2250,16 @@ jobs:
       # slide-and-line test and its 等倍 test 35–64 s each), and the year adds about 2–3 [estimate: the year's two tests as
       # long as those two, its line waiting up to 20 s more for the year's rows; the year-tap tests about 15 s in all], so
       # about 44–47 and 60 keeps 13.
+      # 1.4.4 D1 (docs/R1_4_4_CONTRACT.md §5.5, §6.1): FixedRowsUITests (a finger's line across a cell's bottom line on the
+      # month and the year, on the one page's path and the joined one, then 1 s: the probe's paper height and span.state's
+      # rows as before the line; its steps the `fixed-rows UI:` lines) runs here; FixedRowsShotsUITests (the photos of the
+      # job fixed-rows-shots) skips itself here. The step 60 → 65: V's run (46262872069, attempt 1) took it 44.82 min (a
+      # slow run: 1.4.3's run 46249451623 32.72), and the new tests add about 2–5 [estimate: four cases (month and year, one
+      # page and joined), each a launch, a line and a read of the probe, as long as SpanMonthYearUITests' slide-and-line
+      # test, 35–64 s; the tests are U's], so about 47–50 and 65 keeps 15 or more (60 would keep 10–13, under 10 as soon
+      # as U's tests take longer than the estimate).
       - name: UI tests on an iPhone (the year page's tap, 1.0.1)
-        timeout-minutes: 60
+        timeout-minutes: 65
         run: |
           set -euo pipefail
           UDID="${{ steps.uibuild.outputs.udid }}"
@@ -2200,7 +2281,7 @@ jobs:
             -resultBundlePath build/ui-tests.xcresult \
             -only-testing:TegakiCalendarUITests \
             test-without-building 2>&1 | tee shots/ui-tests/ui-tests.log
-          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
+          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
 
       # The screenshots YearTapUITests kept (best effort, also after a failure).
       - name: Export the UI test's screenshots
@@ -2315,8 +2396,9 @@ jobs:
     # §3.10): nor on r14-quick and r14-q-*, but on r14-q-m1 (§5.3 6, §6: the mutation of Real13LedgerTests must fail here).
     # 1.4.1 and 1.4.2 (docs/R1_4_2_CONTRACT.md §6.5) the same way: not on r141-quick, r141-q-*, r142-quick, r142-q-* and
     # r142-w-*, but on the mutation branches r141-q-m1 and r142-q-m1. 1.4.3 (docs/R1_4_3_CONTRACT.md §12.1) the same way:
-    # not on r143-quick, r143-q-* and r143-w-*, but on r143-q-m1.
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || (startsWith(github.ref_name, 'r14-q-') && github.ref_name != 'r14-q-m1') || github.ref_name == 'r141-quick' || (startsWith(github.ref_name, 'r141-q-') && github.ref_name != 'r141-q-m1') || github.ref_name == 'r142-quick' || (startsWith(github.ref_name, 'r142-q-') && github.ref_name != 'r142-q-m1') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || (startsWith(github.ref_name, 'r143-q-') && github.ref_name != 'r143-q-m1') || startsWith(github.ref_name, 'r143-w-')) }}
+    # not on r143-quick, r143-q-* and r143-w-*, but on r143-q-m1. 1.4.4 (docs/R1_4_4_CONTRACT.md §6.1) the same way:
+    # not on r144-quick, r144-q-* and r144-w-*, but on r144-q-m1.
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || (startsWith(github.ref_name, 'r14-q-') && github.ref_name != 'r14-q-m1') || github.ref_name == 'r141-quick' || (startsWith(github.ref_name, 'r141-q-') && github.ref_name != 'r141-q-m1') || github.ref_name == 'r142-quick' || (startsWith(github.ref_name, 'r142-q-') && github.ref_name != 'r142-q-m1') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || (startsWith(github.ref_name, 'r143-q-') && github.ref_name != 'r143-q-m1') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || (startsWith(github.ref_name, 'r144-q-') && github.ref_name != 'r144-q-m1') || startsWith(github.ref_name, 'r144-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.9, 0d-2): stays on macos-26 and Xcode 26.6 (the old versions with the Xcode they were
     # made with); only XcodeGen is pinned as in the other jobs. Since D1 1.3 (955fe67) is a partner too (§5.3), and a missing
     # Xcode 26.6 fails the job ("Select Xcode", §3.9).
@@ -2778,7 +2860,7 @@ jobs:
     name: Localized shots (1.2)
     # 1.3's work branches (r13-w-*) skip the two photo jobs so the macOS runners stay free for the jobs the
     # work needs; r13 and main run everything (docs/M7C.md, S1 の残り). Nor on r13-quick (§10.6).
-    if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-')) }}
+    if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     timeout-minutes: 110
@@ -3359,7 +3441,7 @@ jobs:
   # 25 → 30, the job 130 → 140 (80 + 25 + 30 + the rest, 2.9–3.2 min measured). An ordinary run is not longer.
   blank-paper:
     name: Blank paper shots (1.1.1)
-    if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-')) }}
+    if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     timeout-minutes: 140
@@ -3947,7 +4029,7 @@ jobs:
   # the run: the four devices' step 90 → 100 and the job 120 → 135 (the rest of the job 19.2–24.8 min, so ≥ 10 under it).
   span-shots-app:
     name: span-shots (1.3 app)
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-')) }}
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     timeout-minutes: 135
@@ -4643,14 +4725,15 @@ jobs:
       # holidays and week start; the N-8 text from the string catalogue (TEGAKI_SPAN_SHOT_STRINGS). Fails when the test fails.
       # 1.4 (docs/M7D_CONTRACT.md §3.6): on r14 too, so D0's run on r14 has the artifact span-shots-app-languages that the
       # map of the SDK's differences compares with run 44474759145's. 1.4.1 and 1.4.2 (docs/R1_4_2_CONTRACT.md §6.5): on r141
-      # and r142 too. 1.4.3 (docs/R1_4_3_CONTRACT.md §12.1): on r143 too.
+      # and r142 too. 1.4.3 (docs/R1_4_3_CONTRACT.md §12.1): on r143 too. 1.4.4 (docs/R1_4_4_CONTRACT.md §6.1): on r144
+      # too.
       # 1.4.3 D1y (docs/R1_4_3.md, the D1y full run 46168395751's attempt 2; contract §12.1): the step took 20.63 min
       # (testLanguages 1,146.9 s; D1b's second run 15.47, V 19.07), 4.4 short of 25, and it has no continue-on-error, so a
       # cut fails the run: 25 → 35. The job's 135 still keeps more than 10 (108.9 min there, 10 more is 118.9). Only the
       # ceiling changes.
-      - name: Language photos (iPhone 17; r13, r13-s5c*, r14, r141, r142 and r143 only)
+      - name: Language photos (iPhone 17; r13, r13-s5c*, r14, r141, r142, r143 and r144 only)
         id: languages
-        if: ${{ !cancelled() && steps.devices.outputs.iphone != '' && (github.ref_name == 'r13' || startsWith(github.ref_name, 'r13-s5c') || github.ref_name == 'r14' || github.ref_name == 'r141' || github.ref_name == 'r142' || github.ref_name == 'r143') }}
+        if: ${{ !cancelled() && steps.devices.outputs.iphone != '' && (github.ref_name == 'r13' || startsWith(github.ref_name, 'r13-s5c') || github.ref_name == 'r14' || github.ref_name == 'r141' || github.ref_name == 'r142' || github.ref_name == 'r143' || github.ref_name == 'r144') }}
         timeout-minutes: 35
         run: |
           set -uo pipefail
@@ -4737,7 +4820,7 @@ jobs:
             echo ""
             if [ -s "$OUT/shift-pairs.txt" ]; then sed 's/^/- /' "$OUT/shift-pairs.txt"; else echo "- (none)"; fi
             echo ""
-            echo "#### Languages (r13, r13-s5c*, r14, r141, r142 and r143 only)"
+            echo "#### Languages (r13, r13-s5c*, r14, r141, r142, r143 and r144 only)"
             echo ""
             if [ -d "$OUT/lang" ]; then
               echo "| language | photos (6 expected) |"
@@ -4849,7 +4932,7 @@ jobs:
   span-shots-my:
     name: span-shots-my (1.4.3 months)
     needs: compat-v1-0
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-')) }}
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     timeout-minutes: 160
@@ -5467,6 +5550,584 @@ jobs:
             if [ -s "$OUT/shift-pair.txt" ]; then sed 's/^/- /' "$OUT/shift-pair.txt"; else echo "- (none)"; fi
             echo ""
             echo "- **To look at by eye** (§12.4, §14.1 D1b and D1y): the handwriting, the month and year labels, the boundary lines and the guide's cards in the photos (artifact span-shots-my)."
+          } >> "$SUMMARY"
+
+      # 1.4 D1d (docs/M7D.md, 実行機の打ち切り): only when this job is cancelled (by hand, by its time limit, or by the runner's
+      # side with nothing but "The operation was canceled.", four times on xcode-27 on 11/20), tools/ci/cancel-diag.sh prints
+      # the load, the memory, the 15 busiest processes and, from the runner's own _diag folder, only its lines about a
+      # cancel, a shutdown, a lost connection, a time-out or a signal (200 at most; the folder is never uploaded or printed
+      # whole, nothing is written to disk: the repository is public). Not on success or failure; never fails the job. The
+      # same lines at the end of every job on xcode-27 of build.yml and duo.yml.
+      - name: Diagnostics of a cancelled job (1.4 D1d)
+        if: cancelled()
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          if [ -f tools/ci/cancel-diag.sh ]; then
+            bash tools/ci/cancel-diag.sh || true
+          else
+            echo "tools/ci/cancel-diag.sh is not here (cancelled before the checkout?)."
+            uptime || true
+          fi
+
+  # 1.4.4 D1 (docs/R1_4_4_CONTRACT.md §6.1, §6.4, §6.5, §5.5, 0h-17): the photos of handwriting past a cell's bottom on 1.4.4's
+  # month and year (FixedRows: a month's grid and a year's cells hand their engines no handwriting depth, so no row grows),
+  # in a job of their own, the eighth. §6.1 leaves a job of its own or a step of a job to C: a job of its own keeps the
+  # steps and counts of span-shots-my and blank-paper as they are, runs beside them, and is the one job the throwaway
+  # branch r144-alt runs (§6.5: the photos "before", 1.4.3's look with FixedRows.inkBottoms handing every depth through).
+  # Screenshot mode with `--screenshot-overflow` (Support/ScreenshotMode.swift, S: the focus month's demo page adds 「土」
+  # written across the line between the 8th and the 15th and a line from the last week's row into the memo, the focus
+  # year's a word in the 7th whose lower part crosses into the 8th), portrait, on the table's 13-inch iPad (ipad13) and
+  # 6.9-inch iPhone (iphone69): the month's one page (`--screenshot-span off`), the joined months at the boundary of the
+  # sample's month and its neighbour (`--screenshot-span on`), the year's one page and the joined years at theirs, 4 a
+  # device, 8 photos (the D1 review's should 1: the joined photo shows the neighbour, §6.5 and the record); then the month's
+  # PDF with a stroke from the last week's row into the memo (§3.9, question 5), 1 PDF (§6.5's 8 and 1, the lines
+  # "N expected" below). Into the artifact fixed-rows-shots (7 days; outside J-4, ja-baseline.yml and the store's photos,
+  # §6.2): the photos, the PDF and its PNG by `sips`, photos.txt (each name expected with its pixel size or "missing", any
+  # other PNG, and the lines "fixed-rows-shots: N photos (8 expected) and M PDFs (1 expected)" and "fixed-rows shots lines:
+  # …"), lines.txt (the tests' `fixed-rows shots:` lines), env.txt (the commit, Xcode, the image, the runtimes and the two
+  # devices) and each device's test log and app output.
+  # What the tests and this job share (C's names, which U's FixedRowsShotsUITests and P's PDFFixedRowsTests follow):
+  # - The photos' tests run when TEGAKI_FIXED_ROWS_SHOT_OUT (the folder) and TEGAKI_FIXED_ROWS_SHOT_DEVICE (ipad13 or
+  #   iphone69) are given (xcodebuild hands TEST_RUNNER_TEGAKI_… to the test runner without the prefix) and skip themselves
+  #   anywhere else, so the UI test job counts them as skipped. The job runs the class whole
+  #   (-only-testing:TegakiCalendarUITests/FixedRowsShotsUITests): the tests' names and steps are U's.
+  # - The photos: <device>-portrait-<month|year>-overflow-<one-page|joined>.png in the folder (one-page: `--screenshot-span
+  #   off` at its opening; joined: `--screenshot-span on` at the overview's zoom with the neighbour beside the sample, the
+  #   month at `--screenshot-offset-x -0.4`, the year at `0.5`). The D1 review set these names to U's (C first wrote
+  #   one|overview; docs/R1_4_4.md, the D1 review's fixes).
+  # - Each photo's line starts `fixed-rows shots:` and carries ok=yes or ok=no (U's reading of the rows that did not grow);
+  #   it is printed and appended to <folder>/lines/<device>.txt (the test log's lines are read when there is no such file).
+  #   ok=no is a warning, never a failure (§6.5: the lead looks at the photos; on r144-alt, 1.4.3's look, ok=no is expected).
+  # - The PDF: a test of PDFFixedRowsTests writes fixed-rows-pdf-month.pdf into TEGAKI_FIXED_ROWS_SHOT_OUT when it is given
+  #   (as PDFMonthYearTests writes span-my-pdf-month.pdf), and nothing anywhere else; the job runs the class whole on the
+  #   iPhone booted last.
+  # Photos only, the lead's to look at (§6.5: the 「土」 not split, no row grown, the line into the memo in the PDF): the
+  # photos' and the PDF's steps are continue-on-error (a warning), the counts and ok=no are warnings; the job fails only
+  # when it cannot set up (Xcode, the table's simulators, the build). Not on the quick lanes (span-shots-my's `if:`).
+  # Nothing here is frozen.
+  # The run's length and the limits (§6.1: the run at most 30 min longer than 1.4.3's V, 108.72 min in its attempt 1;
+  # every job 10 min or more under its limit). It `needs` compat-v1.0 as span-shots-my does, so it is queued only after
+  # the six jobs without a `needs` had their runners (macOS runs 5 jobs at once), beside span-shots-my: one of the two
+  # takes compat-v1.0's runner (24.6 min into V's attempt 1, 30.9 into 1.4.3's run 46249451623) and the other the next
+  # free one, the UI tests' (48.3 and 35.2 in those runs). V's run ended with Build and test (108.7, attempt 1) and
+  # span-shots (1.3 app) (111.4, attempt 2), and span-shots-my took 36.1 min (attempt 2; 62.3 in 46249451623), so in
+  # either order both end by about the end of V's run [estimate: span-shots-my from about 48 to about 84–111 when it
+  # waits]. A needs on
+  # ui-tests would order them but run these photos again with every rerun of a flaky UI test. The job's time [estimate,
+  # from span-shots-my in V's attempt 2: the setup and the build 1.9 min; the 13-inch iPad's boot with the banner 314 s
+  # and the 6.9-inch iPhone's 210 s (4.5–12.6 min a device in 1.4.3's D1b runs); about 14 s a launch; its PDF 24 s]: 4
+  # photos a device in about 4–8 launches (each with its one page's launch if U sets them so), a device about 6–10 min
+  # (16 at the slowest boot), the photos' step about 11–32 min and the job about 15–39. One device's one more run adds
+  # about 20–32 (10 of silence, 1 to end xcodebuild, 5–13 to boot again with the banner, 1.5–3 for xcodebuild's start,
+  # its tests 2–4). The photos' step stops at 75 (11 over 64, the slowest with one more run) and the job at 95 (≥ 10
+  # after a step stopped at 75 with the build before it and the PDF, the counts and the upload after it).
+  # r144-alt (§6.5; never merged, no "q-" or "w-" in its name) runs this job alone: its build.yml takes the other jobs out,
+  # and this job's `needs` with them (a job whose needed job is skipped is skipped too).
+  fixed-rows-shots:
+    name: fixed-rows-shots (1.4.4)
+    needs: compat-v1-0
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-')) }}
+    # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
+    runs-on: xcode-27
+    timeout-minutes: 95
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      NSUnbufferedIO: "YES"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+
+      # 1.4 (docs/M7D_CONTRACT.md §3.1, 0d-1): Xcode 27.2, chosen by what each candidate says it is, never by its path.
+      # Every /Applications/Xcode_27.2*.app is read with `xcodebuild -version` (DEVELOPER_DIR set to it); one whose version is
+      # 27.2 or 27.2.x and whose build ends in a digit is a release (a beta's build ends in a lower-case letter, as 27.3
+      # beta's 27C5020n; the rolling-out image 20261119 gives that beta aliases named like a release, §3.1), and the newest
+      # release is selected. None fails the job: until 1.3 this step chose Xcode 26.6 only when it was there and otherwise
+      # went on with the image's default Xcode, unseen. Then `sudo xcodebuild -runFirstLaunch` (harmless when it has run).
+      # The same lines in every job on xcode-27 (build.yml, ja-baseline.yml, store-shots.yml, testflight.yml, duo.yml).
+      - name: Select Xcode 27.2
+        # 1.4: 5 → 10 for -runFirstLaunch.
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          XCODE="$(python3 -I -c '
+          import glob, os, re, subprocess, sys
+          def key(version, build):                               # (27, 2, 0), then the build: digits as numbers
+              numbers = tuple((int(p) for p in version.split("."))) + (0, 0, 0)
+              return numbers[:3], tuple((0, int(t)) if t.isdigit() else (1, t) for t in re.findall(r"[0-9]+|[^0-9]+", build))
+          best = None
+          seen = {}
+          for app in sorted(glob.glob("/Applications/Xcode_27.2*.app")):
+              real = os.path.realpath(app)
+              if real in seen:
+                  print("%s: the same Xcode as %s" % (app, seen[real]), file=sys.stderr)
+                  continue
+              seen[real] = app
+              env = dict(os.environ, DEVELOPER_DIR=os.path.join(real, "Contents", "Developer"))
+              try:
+                  out = subprocess.run(["xcodebuild", "-version"], env=env, capture_output=True, text=True, timeout=300).stdout
+              except Exception as error:
+                  print("%s: xcodebuild -version failed (%s)" % (app, error), file=sys.stderr)
+                  continue
+              version = re.search(r"^Xcode ([0-9.]+)$", out, re.M)
+              build = re.search(r"^Build version ([0-9A-Za-z]+)$", out, re.M)
+              version = version.group(1) if version else "?"
+              build = build.group(1) if build else "?"
+              release = re.fullmatch(r"27\.2(\.[0-9]+)?", version) is not None and re.search(r"[0-9]$", build) is not None
+              print("%s (%s): Xcode %s, build %s%s" % (app, real, version, build, ": a release of 27.2" if release else ": not a release of 27.2"), file=sys.stderr)
+              if release and (best is None or key(version, build) > best[0]):
+                  best = (key(version, build), real)
+          print(best[1] if best else "")
+          ')"
+          if [ -z "$XCODE" ]; then
+            echo "::error::No release of Xcode 27.2 in /Applications (xcodebuild -version 27.2 or 27.2.x, its build ending in a digit; docs/M7D_CONTRACT.md §3.1). The job does not go on with another Xcode."
+            exit 1
+          fi
+          echo "Selected: $XCODE"
+          sudo xcode-select -s "$XCODE"
+          sudo xcodebuild -runFirstLaunch
+          xcode-select -p
+          xcodebuild -version
+          echo "runner image: ${ImageOS:-?} ${ImageVersion:-?}"
+
+      # 1.4 (docs/M7D_CONTRACT.md §3.2, 0d-3): the simulators of the table that this job uses must be on the runner, each
+      # under its exact name on its runtime (iOS 27.2; the iPad mini (A17 Pro) is on iOS 27.0 only; the iPhone Duo on the
+      # Duo's iOS 27.2 runtime). One that is missing fails the job here: until 1.3 a missing device was a warning ("No
+      # simulator for …; skipping") and the job stayed green, so all the 6.9-inch photos could be gone unseen. Each one's
+      # UDID is an output of this step (steps.required.outputs.<id>); the table and the runtime (name and build) each one
+      # resolved to go to $RUNNER_TEMP for "The simulators used are the table's" after the photos, and the UDIDs to
+      # $RUNNER_TEMP/required-simulators-udids.txt, which the pickers of the later steps take first (so they boot the very
+      # devices checked here). When the name is on two runtimes of that version (iOS 27.2 has two sets, the usual devices'
+      # and the iPhone Duo's, §3.1), every other device is taken from the runtime with no iPhone Duo and the iPhone Duo from
+      # the runtime of iPhone Duos only; a warning only when nothing tells the runtimes apart. The same lines in every job
+      # that boots a simulator; only the table differs.
+      - name: Required simulators (1.4)
+        id: required
+        timeout-minutes: 5
+        env:
+          # <id>|<exact name>|<runtime version> (docs/M7D_CONTRACT.md §3.2)
+          REQUIRED: |
+            ipad13|iPad Pro 13-inch (M5)|27.2
+            iphone69|iPhone 18 Pro Max|27.2
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$REQUIRED" | grep -v '^[[:space:]]*$' > "$RUNNER_TEMP/required-simulators.txt"
+          xcrun simctl list -j > "$RUNNER_TEMP/simctl-list.json"
+          python3 -I - "$RUNNER_TEMP/simctl-list.json" "$RUNNER_TEMP/required-simulators.txt" <<'EOF'
+          import json, os, re, sys
+          data = json.load(open(sys.argv[1], encoding="utf-8"))
+          runtimes = {r.get("identifier"): r for r in data.get("runtimes", [])}
+          def version(runtime):                                  # the runtime's "version" ("27.2"), else from its identifier
+              v = runtimes.get(runtime, {}).get("version")
+              if v:
+                  return v
+              m = re.search(r"iOS-([0-9]+)-([0-9]+)", runtime)
+              return "%s.%s" % m.groups() if m else "?"
+          devices = {runtime: [d for d in items if d.get("isAvailable") and d.get("name") and d.get("udid")]
+                     for runtime, items in data.get("devices", {}).items() if "iOS" in runtime}
+          def duos(runtime):                                     # 0: iPhone Duos only, 1: some, 2: none
+              n = sum(d["name"].startswith("iPhone Duo") for d in devices[runtime])
+              return 0 if n == len(devices[runtime]) else 1 if n else 2
+          failed = False
+          outputs = []
+          resolved = []
+          for line in open(sys.argv[2], encoding="utf-8"):
+              ident, name, want = [p.strip() for p in line.rstrip("\n").split("|")]
+              def wanted(runtime):
+                  return version(runtime) == want or version(runtime).startswith(want + ".")
+              # The runtime that suits the name first: for the iPhone Duo the one of iPhone Duos only (the Duo's own iOS 27.2
+              # set), for every other device the one with no iPhone Duo (§3.1); then a runtime with some iPhone Duos.
+              found = sorted((duos(runtime) if name.startswith("iPhone Duo") else 2 - duos(runtime), runtime, d["udid"])
+                             for runtime, items in devices.items() if wanted(runtime) for d in items if d["name"] == name)
+              if not found:
+                  there = sorted({d["name"] for runtime, items in devices.items() if wanted(runtime) for d in items})
+                  print("::error::%s: no available simulator \"%s\" on iOS %s (docs/M7D_CONTRACT.md §3.2). The devices of iOS %s: %s"
+                        % (ident, name, want, want, ", ".join(there) or "none (no such runtime)"))
+                  failed = True
+                  continue
+              _, runtime, udid = found[0]
+              r = runtimes.get(runtime, {})
+              print("%s: %s | %s (%s) %s" % (ident, name, r.get("name", runtime), r.get("buildversion", "?"), udid))
+              if len(found) > 1:
+                  tie = found[0][0] == found[1][0]
+                  print("%s%s: \"%s\" is on %d runtimes of iOS %s (%s); %s is taken (%s)."
+                        % ("::warning::" if tie else "", ident, name, len(found), want, ", ".join(f[1] for f in found), runtime,
+                           "nothing tells them apart: the first by its identifier" if tie
+                           else "iPhone Duos only" if name.startswith("iPhone Duo") else "no iPhone Duo"))
+              outputs.append("%s=%s\n" % (ident, udid))
+              resolved.append("%s|%s|%s|%s\n" % (ident, name, r.get("name", runtime), r.get("buildversion", "?")))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write("".join(outputs))
+          with open(sys.argv[2].replace(".txt", "-resolved.txt"), "w", encoding="utf-8") as out:
+              out.write("".join(resolved))
+          with open(sys.argv[2].replace(".txt", "-udids.txt"), "w", encoding="utf-8") as out:
+              out.write("".join(o.split("=", 1)[1] for o in outputs))
+          sys.exit(1 if failed else 0)
+          EOF
+
+      # 1.4 (docs/M7D_CONTRACT.md §3.3 4, 0d-28): XcodeGen 2.46.0 from its release zip, pinned by sha256, the same in every
+      # job (until 1.3 `brew install xcodegen`, whose version was the image's formula). The script fails unless
+      # `xcodegen --version` then says 2.46.0; the job's later steps find it first in PATH.
+      - name: Install XcodeGen
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          bash "$GITHUB_WORKSPACE/tools/ci/install-xcodegen.sh"
+
+      - name: Generate the Xcode project
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          xcodegen generate
+
+      # Built for testing once, before anything boots: the products run on both devices (one platform; the generic
+      # destination builds every simulator architecture), the PDF's unit test too.
+      - name: Build the app and its tests (Debug, for testing)
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project TegakiCalendar.xcodeproj \
+            -scheme TegakiCalendar \
+            -configuration Debug \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/FixedRowsData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build-for-testing
+          ls build/FixedRowsData/Build/Products/*.xctestrun
+
+      # One device at a time by the UDID "Required simulators" found (see the job's comment), the 13-inch iPad first. A
+      # device's line in env.txt ("<id>: <name> | <runtime> (<build>)", for "The simulators used are the table's"), its
+      # photos, its tests' log (<id>-tests.log; -again after one more run), its app output out of the result bundles
+      # (<id>-app-output.txt; NSLog's lines, `log show` cannot compose them on iOS 27) and a crash report if any. Portrait
+      # only, so the photos are the app's screenshots (XCUIScreenshot) and no request of span-shots-my's turned photos is
+      # answered here. The iPhone 18 Pro Max goes last and stays booted for the PDF. Photos only: a failed test is a warning
+      # (continue-on-error); the counts and the lines are read by the step after the PDF. The simulator's failures and the
+      # watchdog are span-shots-my's (docs/M7C.md FLAKE-1, docs/M7D.md D0b): the device's photos once more after a new boot.
+      - name: The photos of handwriting past a cell's bottom on two devices (FixedRowsShotsUITests)
+        id: devices
+        timeout-minutes: 75
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          OUT="$PWD/shots/fixed-rows"
+          mkdir -p "$OUT/lines"
+          {
+            echo "commit: $GITHUB_SHA ($GITHUB_REF_NAME), run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
+            xcodebuild -version
+            echo "Xcode path: $(xcode-select -p)"
+            echo "runner image: ${ImageOS:-?} ${ImageVersion:-?}"
+            echo "xcodegen: $(xcodegen --version 2>&1 | head -n 1)"
+            echo "python3: $(python3 --version 2>&1)"
+            xcrun simctl list runtimes
+          } > "$OUT/env.txt" 2>&1 || echo "::warning::env.txt could not all be written"
+          sim_env() {  # sim_env <device id> <udid>: "<id>: <device name> | <runtime name> (<runtime build>)"
+            xcrun simctl list -j | SIM_ID="$1" SIM_UDID="$2" python3 -I -c '
+          import json, os, sys
+          data = json.load(sys.stdin)
+          runtimes = {r.get("identifier"): r for r in data.get("runtimes", [])}
+          for runtime, items in data.get("devices", {}).items():
+              for d in items:
+                  if d.get("udid") == os.environ["SIM_UDID"]:
+                      r = runtimes.get(runtime, {})
+                      print("%s: %s | %s (%s)" % (os.environ["SIM_ID"], d.get("name"), r.get("name", runtime), r.get("buildversion", "?")))
+                      raise SystemExit
+          print("%s: (no simulator %s)" % (os.environ["SIM_ID"], os.environ["SIM_UDID"]))
+          '
+          }
+          boot_device() {  # boot_device <udid>: boots it, light, the status bar at 9:41, 60 s for the banner (docs/M6.md §5.1)
+            xcrun simctl boot "$1" 2>/dev/null || true
+            xcrun simctl bootstatus "$1" -b > /dev/null || return 1
+            xcrun simctl ui "$1" appearance light || true
+            xcrun simctl status_bar "$1" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+            sleep 60
+          }
+          # span-shots-app's watchdog (docs/M7D.md, D0b): xcodebuild is stopped when its log has not grown for STALL s.
+          STALL=600
+          watchdog() {  # watchdog <pid> <log> <file>: ends <pid> when <log> has not grown for $STALL s, writing <file>
+            local SIZE SEEN=-1 QUIET=0
+            while kill -0 "$1" 2>/dev/null; do
+              sleep 15
+              SIZE="$(wc -c < "$2" 2>/dev/null | tr -d ' ' || echo 0)"
+              if [ "$SIZE" != "$SEEN" ]; then SEEN="$SIZE"; QUIET=0; continue; fi
+              QUIET=$(( QUIET + 15 ))
+              if [ "$QUIET" -ge "$STALL" ]; then
+                echo "watchdog: no output for $QUIET s after \"$(grep -E '^ +t = ' "$2" | tail -n 1 | sed -E 's/^ +//')\"" > "$3"
+                kill -TERM "$1" 2>/dev/null || true
+                sleep 60
+                kill -KILL "$1" 2>/dev/null || true
+                return 0
+              fi
+            done
+          }
+          run_photos() {  # run_photos <suffix>: FixedRowsShotsUITests on $UDID, the watchdog beside it
+            STATUS=0
+            TEST_RUNNER_TEGAKI_FIXED_ROWS_SHOT_OUT="$OUT" TEST_RUNNER_TEGAKI_FIXED_ROWS_SHOT_DEVICE="$ID" xcodebuild \
+              -project TegakiCalendar.xcodeproj \
+              -scheme TegakiCalendar \
+              -configuration Debug \
+              -destination "platform=iOS Simulator,id=$UDID" \
+              -derivedDataPath build/FixedRowsData \
+              -resultBundlePath "build/fixed-rows-$ID$1.xcresult" \
+              -only-testing:TegakiCalendarUITests/FixedRowsShotsUITests \
+              test-without-building > "$OUT/$ID-tests$1.log" 2>&1 &
+            TESTS=$!
+            watchdog "$TESTS" "$OUT/$ID-tests$1.log" "$OUT/$ID-watchdog$1.txt" &
+            DOG=$!
+            wait "$TESTS" || STATUS=$?
+            kill "$DOG" 2>/dev/null || true
+            wait "$DOG" 2>/dev/null || true
+            # A run the watchdog stopped is a failure even if xcodebuild ended with 0 on its TERM (143: TERM's status).
+            if [ -s "$OUT/$ID-watchdog$1.txt" ] && [ "$STATUS" = 0 ]; then STATUS=143; fi
+          }
+          # The simulator's failures (span-shots-app's list, docs/M7C.md FLAKE-1 and docs/M7D.md D0b): the device's photos
+          # once more after a new boot; any other failure stands (a warning here).
+          SIMULATOR='Timed out while acquiring background assertion|Failed to get background assertion|Timed out while launching|Failed to launch app|Lost connection to the test manager|Test runner never began executing|kAXErrorIPC|Failed to get list of active applications'
+          FAILED=0
+          for SPEC in "ipad13|${{ steps.required.outputs.ipad13 }}" "iphone69|${{ steps.required.outputs.iphone69 }}"; do
+            ID="${SPEC%%|*}"; UDID="${SPEC#*|}"
+            if [ -z "$UDID" ]; then echo "::warning::No $ID from \"Required simulators\"; no photos of it."; FAILED=1; continue; fi
+            echo "$ID: $UDID"
+            sim_env "$ID" "$UDID" >> "$OUT/env.txt" || echo "::warning::no runtime line for $ID"
+            STARTED="$(date +%s)"
+            if ! boot_device "$UDID"; then echo "::warning::$ID did not boot; no photos of it."; FAILED=1; continue; fi
+            echo "$ID: booted, $(( $(date +%s) - STARTED )) s with the banner's 60"
+            run_photos ""
+            LOG="$OUT/$ID-tests.log"
+            if [ "$STATUS" != 0 ] && { [ -s "$OUT/$ID-watchdog.txt" ] || grep -qE "$SIMULATOR" "$LOG"; }; then
+              WHY="$(cat "$OUT/$ID-watchdog.txt" 2>/dev/null || grep -oE "$SIMULATOR" "$LOG" | head -n 1)"
+              echo "::warning::$ID: $WHY; the device's photos are taken once more after a new boot."
+              mkdir -p "$OUT/lines-first"
+              [ -f "$OUT/lines/$ID.txt" ] && mv "$OUT/lines/$ID.txt" "$OUT/lines-first/$ID.txt"
+              xcrun simctl shutdown "$UDID" || true
+              boot_device "$UDID" || echo "::warning::$ID did not boot again."
+              run_photos "-again"
+              LOG="$OUT/$ID-tests-again.log"
+              if [ -s "$OUT/$ID-watchdog-again.txt" ]; then echo "::warning::$ID: $(cat "$OUT/$ID-watchdog-again.txt") (the one more run)."; fi
+            fi
+            grep -E 'Test Case .*(passed|failed|skipped)|error:|Executed ' "$LOG" | tail -n 16 || true
+            if [ "$STATUS" != 0 ]; then echo "::warning::FixedRowsShotsUITests ended with $STATUS on $ID (fixed-rows-shots/${LOG##*/})."; FAILED=1; fi
+            if [ -s "$OUT/lines/$ID.txt" ]; then cut -c1-400 "$OUT/lines/$ID.txt"; fi
+            bash tools/ci/xcresult-app-output.sh "$OUT/$ID-app-output.txt" "build/fixed-rows-$ID.xcresult" "build/fixed-rows-$ID-again.xcresult" || true
+            find "$HOME/Library/Logs/DiagnosticReports" -name 'TegakiCalendar*' -mmin -20 -exec cp {} "$OUT/" \; 2>/dev/null || true
+            echo "$ID: $(find "$OUT" -maxdepth 1 -name "$ID-*.png" | wc -l | tr -d ' ') photos, $(( $(date +%s) - STARTED )) s with the boot"
+            if [ "$ID" = "iphone69" ]; then
+              echo "iphone69=$UDID" >> "$GITHUB_OUTPUT"
+            else
+              xcrun simctl shutdown "$UDID" || true
+            fi
+          done
+          ls -la "$OUT"
+          exit "$FAILED"
+
+      # 1.4 (docs/M7D_CONTRACT.md §3.2): the devices this job took are the table's ("Required simulators"): each line
+      # "<id>: <name> | <runtime> (<build>)" of its env.txt has the table's name, on the runtime (name and build) that
+      # "Required simulators" found for it, and every device of the table has a line (none means it was not found, and its
+      # photos or tests are missing). A prefix fallback that landed on another device, or another runtime taken instead of
+      # the table's (a newer one, or the iPhone Duo's iOS 27.2), fails the job here. The same lines in every job that boots
+      # a simulator; only ENV_TXT differs.
+      - name: The simulators used are the table's (1.4)
+        if: ${{ !cancelled() && env.QUICK != 'true' }}
+        timeout-minutes: 3
+        env:
+          ENV_TXT: shots/fixed-rows/env.txt
+        run: |
+          set -euo pipefail
+          python3 -I - "$RUNNER_TEMP/required-simulators.txt" "$ENV_TXT" <<'EOF'
+          import re, sys
+          table = [[p.strip() for p in line.rstrip("\n").split("|")] for line in open(sys.argv[1], encoding="utf-8") if line.strip()]
+          try:
+              resolved = {row[0]: row[2:] for row in (line.rstrip("\n").split("|") for line in open(sys.argv[1].replace(".txt", "-resolved.txt"), encoding="utf-8")) if len(row) == 4}
+          except OSError:
+              resolved = {}
+          try:
+              lines = open(sys.argv[2], encoding="utf-8").read().splitlines()
+          except OSError as error:
+              print("::error::%s could not be read (%s): the devices this job took are not known (docs/M7D_CONTRACT.md §3.2)." % (sys.argv[2], error))
+              sys.exit(1)
+          taken = {}
+          for line in lines:
+              m = re.fullmatch(r"([a-z0-9]+): (.+) \| (.+) \(([^()]*)\)", line)
+              if m:
+                  taken.setdefault(m.group(1), []).append(m.group(2, 3, 4))
+          failed = False
+          for ident, name, want in table:
+              if ident not in taken:
+                  print("::error::%s (%s): no line in %s, so it was not taken (docs/M7D_CONTRACT.md §3.2)." % (ident, name, sys.argv[2]))
+                  failed = True
+              for got, runtime, build in taken.get(ident, []):
+                  if ident in resolved:
+                      ok = got == name and [runtime, build] == resolved[ident]
+                      where = "%s (%s)" % tuple(resolved[ident])
+                  else:
+                      ok = got == name and (runtime == "iOS " + want or runtime.startswith("iOS " + want + "."))
+                      where = "iOS " + want
+                  print("%s: %s | %s (%s): %s" % (ident, got, runtime, build, "the table's" if ok else "NOT the table's"))
+                  if not ok:
+                      print("::error::%s took %s on %s (%s), not the table's %s on %s (docs/M7D_CONTRACT.md §3.2)." % (ident, got, runtime, build, name, where))
+                      failed = True
+          sys.exit(1 if failed else 0)
+          EOF
+
+      # The month's PDF (§3.9, §6.5, question 5): PDFFixedRowsTests writes the PDF of a month whose last week's stroke runs
+      # into the memo (TEGAKI_FIXED_ROWS_SHOT_OUT, `fixed-rows-pdf-month.pdf`), on the iPhone 18 Pro Max booted last; `sips`
+      # makes a PNG of its page (2,400 px). The class runs whole (its tests are P's; one of them writes the file). A warning
+      # when it is not there (the lead looks at it; the unit tests themselves run in Build and test).
+      - name: The month's PDF past the last week (PDFFixedRowsTests)
+        if: ${{ !cancelled() && steps.devices.outputs.iphone69 != '' }}
+        timeout-minutes: 10
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          OUT="$PWD/shots/fixed-rows"
+          UDID="${{ steps.devices.outputs.iphone69 }}"
+          mkdir -p "$OUT"
+          rm -f "$OUT/fixed-rows-pdf-month.pdf" "$OUT/fixed-rows-pdf-month.png"
+          STATUS=0
+          TEST_RUNNER_TEGAKI_FIXED_ROWS_SHOT_OUT="$OUT" xcodebuild \
+            -project TegakiCalendar.xcodeproj \
+            -scheme TegakiCalendar \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -derivedDataPath build/FixedRowsData \
+            -resultBundlePath build/fixed-rows-pdf.xcresult \
+            -only-testing:TegakiCalendarTests/PDFFixedRowsTests \
+            -testLanguage ja \
+            -testRegion JP \
+            test-without-building > "$OUT/pdf-test.log" 2>&1 || STATUS=$?
+          grep -E "Test Case .*(passed|failed|skipped)|error:|Executed " "$OUT/pdf-test.log" | tail -n 20 || true
+          xcrun simctl shutdown "$UDID" || true
+          # A PDF written before a check failed still gets its PNG (the test writes the file before any check, and on r144-alt,
+          # 1.4.3's look, its checks fail: the D1 review's nit); the step then still ends with the tests' warning.
+          if [ "$STATUS" != 0 ]; then echo "::warning::PDFFixedRowsTests ended with $STATUS (fixed-rows-shots/pdf-test.log)."; fi
+          if [ ! -s "$OUT/fixed-rows-pdf-month.pdf" ]; then echo "::warning::PDFFixedRowsTests (ended with $STATUS) wrote no fixed-rows-pdf-month.pdf."; exit 1; fi
+          if ! sips -s format png -Z 2400 "$OUT/fixed-rows-pdf-month.pdf" --out "$OUT/fixed-rows-pdf-month.png" > /dev/null; then
+            echo "::warning::sips could not make a PNG of fixed-rows-pdf-month.pdf."
+            exit 1
+          fi
+          sips -g pixelWidth -g pixelHeight "$OUT/fixed-rows-pdf-month.png" | tail -n 2 || true
+          if [ "$STATUS" != 0 ]; then exit 1; fi
+
+      # The counts and the lines (see the job's comment): the 8 photos expected (§6.5: each device's month and year, one
+      # page and joined, portrait) and the PDF, then the tests' `fixed-rows shots:` lines, one a photo with ok=yes or ok=no.
+      # Warnings only (§6.5: nothing here fails the job; the lead looks at the photos): a missing or extra photo, a photo not
+      # taller than wide, a missing PDF, a line count other than 8, and each ok=no.
+      - name: The counts and the lines of the photos past a cell's bottom
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: |
+          set -uo pipefail
+          OUT="shots/fixed-rows"
+          mkdir -p "$OUT"
+          DEVICES="ipad13 iphone69"
+          # A device's lines: its lines file (the tests append to it), else its test log's lines (the last run's), each once.
+          : > "$OUT/lines.txt"
+          for ID in $DEVICES; do
+            if [ -s "$OUT/lines/$ID.txt" ]; then
+              cat "$OUT/lines/$ID.txt" >> "$OUT/lines.txt"
+            else
+              LOG="$OUT/$ID-tests-again.log"
+              [ -f "$LOG" ] || LOG="$OUT/$ID-tests.log"
+              if [ -f "$LOG" ]; then
+                { grep -a 'fixed-rows shots: ' "$LOG" | awk '{ i = index($0, "fixed-rows shots: "); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' >> "$OUT/lines.txt"; } || true
+              fi
+            fi
+          done
+          EXPECTED=""
+          for ID in $DEVICES; do
+            for KIND in month year; do
+              for VIEW in one-page joined; do EXPECTED="$EXPECTED $ID-portrait-$KIND-overflow-$VIEW"; done
+            done
+          done
+          PHOTOS=8
+          PDFS=1
+          : > "$OUT/photos.txt"
+          WANT=0
+          FOUND=0
+          for NAME in $EXPECTED; do
+            WANT=$(( WANT + 1 ))
+            if [ -f "$OUT/$NAME.png" ]; then
+              FOUND=$(( FOUND + 1 ))
+              SIZE="$(sips -g pixelWidth -g pixelHeight "$OUT/$NAME.png" 2>/dev/null | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print w + 0, h + 0 }' || true)"
+              W="${SIZE% *}"; H="${SIZE#* }"
+              echo "$NAME.png ${W:-0}x${H:-0}" >> "$OUT/photos.txt"
+              if [ "${W:-0}" -ge "${H:-0}" ]; then echo "::warning::$NAME.png is ${W}x${H}, not taller than wide."; fi
+            else
+              echo "$NAME.png missing" >> "$OUT/photos.txt"
+            fi
+          done
+          if [ "$WANT" != "$PHOTOS" ]; then echo "::warning::the list of the photos expected has $WANT names, not $PHOTOS (this step's EXPECTED)."; fi
+          for PNG in "$OUT"/*.png; do
+            [ -f "$PNG" ] || continue
+            B="$(basename "$PNG" .png)"
+            case " $EXPECTED fixed-rows-pdf-month " in *" $B "*) ;; *) echo "$B.png (not expected)" >> "$OUT/photos.txt" ;; esac
+          done
+          PDF=0
+          if [ -s "$OUT/fixed-rows-pdf-month.pdf" ]; then PDF=1; echo "fixed-rows-pdf-month.pdf (PNG: $([ -s "$OUT/fixed-rows-pdf-month.png" ] && echo yes || echo no))" >> "$OUT/photos.txt"; fi
+          for OTHER in "$OUT"/*.pdf; do
+            [ -f "$OTHER" ] || continue
+            case "$(basename "$OTHER")" in fixed-rows-pdf-month.pdf) ;; *) echo "$(basename "$OTHER") (not expected)" >> "$OUT/photos.txt" ;; esac
+          done
+          echo "fixed-rows-shots: $FOUND photos ($PHOTOS expected) and $PDF PDFs ($PDFS expected)" >> "$OUT/photos.txt"
+          if [ "$FOUND" != "$PHOTOS" ]; then echo "::warning::fixed-rows-shots has $FOUND of the $PHOTOS photos expected (shots/fixed-rows/photos.txt)."; fi
+          if [ "$PDF" != "$PDFS" ]; then echo "::warning::fixed-rows-shots has no month's PDF (fixed-rows-pdf-month.pdf)."; fi
+          set -f   # the lines are split on spaces below; none of their words is a pattern
+          value() {  # value <key> <line>: the value of <key>=… in the line, or nothing
+            local T
+            for T in $2; do
+              case "$T" in "$1"=*) echo "${T#*=}"; return 0 ;; esac
+            done
+            echo ""
+          }
+          LINES=0
+          NO=0
+          while IFS= read -r LINE; do
+            case "$(value ok "$LINE")" in
+              yes) LINES=$(( LINES + 1 )) ;;
+              no) LINES=$(( LINES + 1 )); NO=$(( NO + 1 )); echo "::warning::ok=no (§6.5: the lead looks at this photo): ${LINE:0:300}" ;;
+              *) ;;
+            esac
+          done < <(grep '^fixed-rows shots: ' "$OUT/lines.txt" || true)
+          echo "fixed-rows shots lines: $LINES with ok= ($PHOTOS expected, one a photo), ok=no $NO" >> "$OUT/photos.txt"
+          if [ "$LINES" != "$PHOTOS" ]; then echo "::warning::$LINES fixed-rows shots lines with ok=yes or ok=no, $PHOTOS expected (one a photo)."; fi
+          cat "$OUT/photos.txt"
+          echo "lines (shots/fixed-rows/lines.txt):"
+          cut -c1-400 "$OUT/lines.txt" || true
+          exit 0
+
+      # overwrite: a re-run of this job (gh run rerun --failed) replaces the photos of the attempt before.
+      - name: Upload the photos past a cell's bottom
+        if: always()
+        timeout-minutes: 15
+        uses: actions/upload-artifact@v4
+        with:
+          name: fixed-rows-shots
+          path: shots/fixed-rows
+          retention-days: 7
+          if-no-files-found: warn
+          overwrite: true
+
+      # The job's summary (GITHUB_STEP_SUMMARY): the counts and the lines. Writes what there is; never fails.
+      - name: Summary
+        if: always()
+        timeout-minutes: 3
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          OUT="shots/fixed-rows"
+          SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
+          {
+            echo "### fixed-rows-shots (1.4.4: handwriting past a cell's bottom on the month and the year)"
+            echo ""
+            echo "- $(grep '^fixed-rows-shots: ' "$OUT/photos.txt" 2>/dev/null || echo 'fixed-rows-shots: no photos.txt')"
+            echo "- missing: $(grep -c ' missing$' "$OUT/photos.txt" 2>/dev/null || true); not expected: $(grep -c '(not expected)' "$OUT/photos.txt" 2>/dev/null || true)"
+            echo "- $(grep '^fixed-rows shots lines: ' "$OUT/photos.txt" 2>/dev/null || echo 'fixed-rows shots lines: not read')"
+            echo ""
+            echo "- **To look at by eye** (§6.5): 「土」 across the 8th and the 15th not split, no row grown, the year's word across the 7th and the 8th, and the month's PDF down to the line into the memo (artifact fixed-rows-shots; r144-alt's are 1.4.3's look, the photos \"before\")."
           } >> "$SUMMARY"
 
       # 1.4 D1d (docs/M7D.md, 実行機の打ち切り): only when this job is cancelled (by hand, by its time limit, or by the runner's
