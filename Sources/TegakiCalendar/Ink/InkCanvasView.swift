@@ -1982,11 +1982,15 @@ extension InkCanvasView {
             return EventPress.selectionPart(at: CGPoint(x: point.x / zoom, y: point.y / zoom), selection: parent.eventSelection, zoom: zoom)
         }
 
-        /// Sends gestures to the screen in order (`deliver`: never inside a SwiftUI update), with short trace marks (§2.1: no id,
-        /// no time). A press that begins first drops the finger's stroke and the taps (`eventPressBegan`); a press on an empty slot
-        /// let go in place looks for its stroke among those that landed while it ran (R4-9). Then the canvas's pan and the auto
-        /// scroll follow the tracker (`syncEventHold`).
-        private func sendEvent(_ gestures: [EventGesture]) {
+        /// Sends gestures to the screen in order (`deliver`: never inside a SwiftUI update; `nextTurn`: always on the next turn,
+        /// for the canvas going away inside SwiftUI's update), with short trace marks (§2.1: no id, no time). The canvas's marks
+        /// say what the finger did, never what the screen did with it: `EP` a press began (over an event or an empty slot), `ED`
+        /// a selected box's or a handle's drag began, `EM` one of the three ended (the finger lifted; whether anything was
+        /// written is the screen's), `EPx` one was cancelled, `EPp` the palm rule refused a touch, `EH<n>` the press's own
+        /// strokes (n ids), `Ea` the switch of §3.7 (a) ran. A press that begins first drops the finger's stroke and the taps
+        /// (`eventPressBegan`); a press on an empty slot let go in place looks for its stroke among those that landed while it
+        /// ran (R4-9). Then the canvas's pan and the auto scroll follow the tracker (`syncEventHold`).
+        private func sendEvent(_ gestures: [EventGesture], nextTurn: Bool = false) {
             for gesture in gestures {
                 if case .pressBegan(let hit, _, _, _) = gesture {
                     probeNote("EP")
@@ -2000,12 +2004,17 @@ extension InkCanvasView {
                 } else if gesture.begins || gesture.ends {
                     probeNote(gesture.begins ? "ED" : "EM")
                 }
-                deliver { [weak self] in self?.parent.onEventGesture(gesture) }
+                if nextTurn {
+                    let send = parent.onEventGesture
+                    deliverNextTurn { send(gesture) }
+                } else {
+                    deliver { [weak self] in self?.parent.onEventGesture(gesture) }
+                }
             }
             if eventTracker.pendingStrokes != nil, !eventLandedStrokes.isEmpty {
                 let landed = eventLandedStrokes
                 eventLandedStrokes.removeAll()
-                if let gesture = eventTracker.strokesLanded(landed) { sendEvent([gesture]) }
+                if let gesture = eventTracker.strokesLanded(landed) { sendEvent([gesture], nextTurn: nextTurn) }
             }
             syncEventHold()
         }
@@ -2055,41 +2064,40 @@ extension InkCanvasView {
         }
 
         /// One frame of the auto scroll (R4-12): the paper flows toward the edge the still finger is near (`EventAutoScroll`;
-        /// the hidden insets left out), within the scroll range, and the paper point now under the finger is a move. Each frame
-        /// goes on from where the last one aimed (`eventScrollAim`: slow steps smaller than a pixel add up whatever UIKit keeps)
-        /// unless the paper moved since.
+        /// the hidden insets left out), within the scroll range, going on from where the last frame aimed (`eventScrollAim`),
+        /// and the paper point now under the finger is a move. The arithmetic is `EventAutoScroll`'s; here only the canvas.
         private func eventAutoScrollFrame(_ seconds: TimeInterval) {
             guard let canvas, let container, eventTracker.mayAutoScroll(holding: parent.holdForEvent), let finger = eventTracker.lastScreen else {
                 eventAutoScroll.stop()
                 return
             }
-            let low = clampedOffset(CGPoint(x: -CGFloat.greatestFiniteMagnitude, y: -CGFloat.greatestFiniteMagnitude))
-            let high = clampedOffset(CGPoint(x: CGFloat.greatestFiniteMagnitude, y: CGFloat.greatestFiniteMagnitude))
-            let velocity = EventAutoScroll.velocity(finger: finger, visible: container.bounds.inset(by: parent.eventPressMode.edgeInsets))
             let before = canvas.contentOffset
-            let base = eventScrollAim.flatMap { abs($0.x - before.x) < 1 && abs($0.y - before.y) < 1 ? $0 : nil } ?? before
-            let aim = EventAutoScroll.offset(base, velocity: velocity, seconds: seconds,
-                                             range: CGRect(x: low.x, y: low.y, width: high.x - low.x, height: high.y - low.y))
-            eventScrollAim = aim
-            guard aim != base else { return }
-            canvas.contentOffset = aim
-            let offset = canvas.contentOffset
-            guard offset != before else { return }
-            let zoom = max(canvas.zoomScale, 0.0001)
-            let paper = CGPoint(x: (finger.x - canvas.frame.minX + offset.x) / zoom, y: (finger.y - canvas.frame.minY + offset.y) / zoom)
+            let step = EventAutoScroll.frame(
+                from: before, lastAim: eventScrollAim,
+                velocity: EventAutoScroll.velocity(finger: finger, visible: container.bounds.inset(by: parent.eventPressMode.edgeInsets)),
+                seconds: seconds, low: clampedOffset(CGPoint(x: -CGFloat.greatestFiniteMagnitude, y: -CGFloat.greatestFiniteMagnitude)),
+                high: clampedOffset(CGPoint(x: CGFloat.greatestFiniteMagnitude, y: CGFloat.greatestFiniteMagnitude)))
+            eventScrollAim = step.aim
+            guard step.moves else { return }
+            canvas.contentOffset = step.aim
+            guard canvas.contentOffset != before else { return }
+            let paper = EventAutoScroll.paperPoint(screen: finger, canvasOrigin: CGPoint(x: canvas.frame.minX, y: canvas.frame.minY),
+                                                   offset: canvas.contentOffset, zoom: max(canvas.zoomScale, 0.0001))
             sendEvent(eventTracker.move(paper: paper, screen: finger).map { [$0] } ?? [])
         }
 
-        /// R4-9 (§3.6): strokes the ledger just took. While a press on an empty slot runs they are kept (its stroke may land before
-        /// the finger's `.ended`, `sendEvent`); after one was let go in place, its own stroke among them goes to the screen once.
-        private func noteEventStrokes(_ change: InkChange, on canvasView: PKCanvasView) {
+        /// R4-9 (§3.6): strokes the ledger just took, from its three places (the one page, the window, `detachSpan`). While a press
+        /// on an empty slot runs they are kept (its stroke may land before the finger's `.ended`, `sendEvent`); after one was let
+        /// go in place, its own stroke among them goes to the screen once — on the next turn when the canvas is `leaving`
+        /// (`detachSpan`, inside SwiftUI's update).
+        private func noteEventStrokes(_ change: InkChange, on canvasView: PKCanvasView, leaving: Bool = false) {
             let pressing = eventTracker.source == .press && eventTracker.hit == nil
             guard !change.added.isEmpty, pressing || eventTracker.pendingStrokes != nil else { return }
             let candidates = EventPress.strokeCandidates(canvasView.drawing.strokes, added: Set(change.added.map(\.id)), id: ledger.id(of:))
             if pressing {
                 eventLandedStrokes += candidates
             } else if let gesture = eventTracker.strokesLanded(candidates) {
-                sendEvent([gesture])
+                sendEvent([gesture], nextTurn: leaving)
             }
         }
 
@@ -2100,9 +2108,8 @@ extension InkCanvasView {
                 lastEventOverlay = nil
                 return
             }
-            let origin = CGPoint(x: canvas.frame.minX - canvas.contentOffset.x, y: canvas.frame.minY - canvas.contentOffset.y)
-            var geometry = EventOverlayGeometry(zoom: canvas.zoomScale, paperOrigin: origin, originalRect: nil)
-            geometry.originalRect = (eventTracker.hit?.paperRect ?? parent.eventSelection).map { geometry.screenRect(paper: $0) }
+            let geometry = EventOverlayGeometry(canvasOrigin: CGPoint(x: canvas.frame.minX, y: canvas.frame.minY), offset: canvas.contentOffset,
+                                                zoom: canvas.zoomScale, original: eventTracker.hit?.paperRect ?? parent.eventSelection)
             guard geometry != lastEventOverlay else { return }
             lastEventOverlay = geometry
             let send = parent.onEventGesture
@@ -3145,6 +3152,8 @@ extension InkCanvasView.Coordinator {
             if !change.isEmpty {
                 probeNote("C+\(change.added.count)-\(change.removedIds.count)d")
             }
+            // 1.5 (R4-9's third place, §3.6): a press's own stroke told of only now still reaches the screen, on the next turn.
+            noteEventStrokes(change, on: canvas, leaving: true)
         }
         putJournalIntoInbox(relayout: false)
         state.watchGeneration += 1

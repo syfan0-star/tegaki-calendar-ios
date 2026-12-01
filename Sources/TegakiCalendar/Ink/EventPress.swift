@@ -288,6 +288,16 @@ struct EventOverlayGeometry: Equatable, Sendable {
     }
 }
 
+extension EventOverlayGeometry {
+    /// The geometry of the canvas (R4-10): its frame's origin `canvasOrigin` in the screen's coordinates (the container's),
+    /// scrolled to `offset`, at `zoom` — the paper's origin is `canvasOrigin − offset` — and the original box `original`
+    /// (paper lu; nil: none) on the screen.
+    init(canvasOrigin: CGPoint, offset: CGPoint, zoom: CGFloat, original: CGRect?) {
+        self.init(zoom: zoom, paperOrigin: CGPoint(x: canvasOrigin.x - offset.x, y: canvasOrigin.y - offset.y), originalRect: nil)
+        originalRect = original.map { screenRect(paper: $0) }
+    }
+}
+
 /// What the canvas tells the screen (§2.1). The canvas knows no EventKit: ids, paper rectangles and the finger only.
 /// `paper` points are in lu (on the joined path the window's lu), `screen` points in the canvas container's coordinates
 /// (they stay put while the paper scrolls under a still finger).
@@ -904,6 +914,26 @@ enum EventAutoScroll {
         let dt = CGFloat(min(seconds, longestFrame))
         return CGPoint(x: clamp(offset.x, by: velocity.dx * dt, low: bounds.minX, high: bounds.maxX),
                        y: clamp(offset.y, by: velocity.dy * dt, low: bounds.minY, high: bounds.maxY))
+    }
+
+    /// One frame of the canvas (R4-12): where the content offset goes from `current` (where the paper is now) at `velocity`
+    /// for `seconds`, kept between `low` and `high` (the canvas's `clampedOffset` of the farthest offsets: the content's
+    /// edges, the window's). A frame goes on from `lastAim`, where the frame before aimed, while the paper is still within
+    /// 1 pt of it on both axes — slow steps smaller than a pixel add up, whatever UIKit keeps of them — and from `current`
+    /// otherwise (the paper moved since, or nothing aimed yet). `aim` is the next frame's `lastAim` in any case; `moves`
+    /// is false when it is where the frame went from (the canvas then writes no offset).
+    static func frame(from current: CGPoint, lastAim: CGPoint?, velocity: CGVector, seconds: TimeInterval, low: CGPoint,
+                      high: CGPoint) -> (aim: CGPoint, moves: Bool) {
+        let base = lastAim.flatMap { abs($0.x - current.x) < 1 && abs($0.y - current.y) < 1 ? $0 : nil } ?? current
+        let aim = offset(base, velocity: velocity, seconds: seconds,
+                         range: CGRect(x: low.x, y: low.y, width: high.x - low.x, height: high.y - low.y))
+        return (aim, aim != base)
+    }
+
+    /// The paper point (lu) under `screen` (the container's coordinates; a still finger) once the canvas — its frame's
+    /// origin at `canvasOrigin` there — is scrolled to `offset` at `zoom`: the move an auto scroll frame sends.
+    static func paperPoint(screen: CGPoint, canvasOrigin: CGPoint, offset: CGPoint, zoom: CGFloat) -> CGPoint {
+        CGPoint(x: (screen.x - canvasOrigin.x + offset.x) / zoom, y: (screen.y - canvasOrigin.y + offset.y) / zoom)
     }
 
     private static func axis(_ value: CGFloat, low: CGFloat, high: CGFloat) -> CGFloat {
