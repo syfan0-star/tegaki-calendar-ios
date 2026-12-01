@@ -120,3 +120,16 @@ R が日本語の元を見ずに `docs/store/pt-BR/*.txt` と `docs/store/subscr
 | id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
 | --- | --- | --- | --- |
 | 1.4.3.WCN.pt-BR | • Os feriados e os dias de trabalho de compensação da China em 2027 agora correspondem ao anúncio do governo chinês de 5 de novembro de 2026 (até agora, 2027 era uma estimativa feita antes do anúncio). | ・中国の 2027 年の祝日と埋め合わせの労働日（dias de trabalho de compensação）は、今は、2026 年 11 月 5 日の中国政府の発表と一致します（これまで、2027 年は発表の前に作った見積もりでした）。 | 「de compensação」は埋め合わせの。「agora（今）」と「até agora（これまで）」が 1 つの文に 2 回出る（en-US の now / until now と同じ） |
+
+## プロモーション用テキストの新しい文（2026-12-02）
+
+`docs/store/pt-BR/promo.txt` の新しい文（作業中の木の字。まだコミットしていない）の、元を見ない逆翻訳です。R（元を見ない逆翻訳の役の Claude）が、日本語の元（`docs/store/source-ja`・`docs/store/ja`・`docs/store/PROPOSALS_STORE_1202.md`）を見ずに、この `promo.txt` の字だけから訳し戻しました（2026-12-02 01:15〜 JST に書いた）。上の「promo.txt」の節（promo.1）は前の文（HEAD ab07342 の字。1.2 のときに書いた字）の逆翻訳で、記録として残しています。元との照らし合わせ（○・△・×）は R の仕事に入れていません。母語の人の確認ではありません。文は 1 つずつ訳し戻し、文の数（4）と順を訳と同じにしました。訳の列の字はファイルから機械で写しました。アプリの語らしい語は、逆翻訳のあとに訳の字を（）で添えました（R はアプリの字を見ていないので、アプリの ja の字と違ってかまいません）。R の注の「前の文」は promo.1 の字です。字数は 169 字（Python の `len`。末尾の改行を除く）。R が読んだもの・読んでいないもの・先に目に入ったものと、ロケールをまたぐ気づきは、[store-en-US.md](store-en-US.md) の最後の節「プロモーション用テキストの新しい文（2026-12-02）」にあります。
+
+訳の全文（R が読んだ字）: Escreva à mão sobre os eventos do calendário. Páginas de dia, semana e mês com uma grande área de notas embaixo. Amplie e reduza com dois dedos. Sincroniza com o iCloud.
+
+| id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
+| --- | --- | --- | --- |
+| promo.1202.pt-BR.1 | Escreva à mão sobre os eventos do calendário. | カレンダーの予定の上に、手で書いてください。 | 命令の形（você）。「じかに」にあたる語は無い。「escrever sobre」は「〜について書く」の意味でよく使うので、「カレンダーの予定について手で書いてください」とも読める（前の文から同じ形） |
+| promo.1202.pt-BR.2 | Páginas de dia, semana e mês com uma grande área de notas embaixo. | 下に大きなメモのエリア（área de notas）がある、日・週・月のページ。 | 動詞の無い名詞の句。「embaixo」は「下に」だけで、ページの中の下の部分か、ページの下（外）かは字からははっきりしない。「uma grande área」は単数 |
+| promo.1202.pt-BR.3 | Amplie e reduza com dois dedos. | 2 本の指で、拡大と縮小をしてください。 | 命令の形。何を拡大・縮小するか（目的語）が無い。「reduza」は「減らす・小さくする」で、表示の縮小と読める。元の大きさに戻す手立ては書いていない |
+| promo.1202.pt-BR.4 | Sincroniza com o iCloud. | iCloud と同期します。 | 主語なし（アプリが、と読める）。前の文は名詞の「Sincronização pelo iCloud」だった。どの端末の間かは書いていない |

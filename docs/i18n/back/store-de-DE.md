@@ -132,3 +132,16 @@ R が日本語の元を見ずに `docs/store/de-DE/*.txt` と `docs/store/subscr
 | id | 訳（2 回目に読んだ字） | 元を見ない逆翻訳（2 回目） | 注 |
 | --- | --- | --- | --- |
 | 1.4.3.WCN.de-DE（2 回目） | • Die Feiertage und Ersatzarbeitstage in China für 2027 richten sich jetzt nach der Bekanntgabe der chinesischen Regierung vom 5. November 2026 (bisher waren die Tage für 2027 vor der Bekanntgabe geschätzt). | ・中国の 2027 年の祝日と代わりの労働日（Ersatzarbeitstage）は、今は、2026 年 11 月 5 日の中国政府の発表に従っています（これまで、2027 年の日は、発表の前に見積もられていました）。 | 1 回目から替わったのは括弧の中だけ（判定の J-CN7）。「die Tage für 2027」は前の「Feiertage und Ersatzarbeitstage」を受けて「2027 年の（それらの）日」と読め、年そのものが「geschätzt」の主語になる形は無くなった。「vor der Bekanntgabe geschätzt」はアプリの注 `settings.holidays.note.beforeNotice` の de「%@ geschätzt vor der Bekanntgabe」と同じ語。見積もりに Ersatzarbeitstage が入っていたかは、この字からは決まらない（日本語の元も言っていない） |
+
+## プロモーション用テキストの新しい文（2026-12-02）
+
+`docs/store/de-DE/promo.txt` の新しい文（作業中の木の字。まだコミットしていない）の、元を見ない逆翻訳です。R（元を見ない逆翻訳の役の Claude）が、日本語の元（`docs/store/source-ja`・`docs/store/ja`・`docs/store/PROPOSALS_STORE_1202.md`）を見ずに、この `promo.txt` の字だけから訳し戻しました（2026-12-02 01:15〜 JST に書いた）。上の「promo.txt」の節（promo.1）は前の文（HEAD ab07342 の字。1.2 のときに書いた字）の逆翻訳で、記録として残しています。元との照らし合わせ（○・△・×）は R の仕事に入れていません。母語の人の確認ではありません。文は 1 つずつ訳し戻し、文の数（4）と順を訳と同じにしました。訳の列の字はファイルから機械で写しました。アプリの語らしい語は、逆翻訳のあとに訳の字を（）で添えました（R はアプリの字を見ていないので、アプリの ja の字と違ってかまいません）。R の注の「前の文」は promo.1 の字です。字数は 166 字（Python の `len`。末尾の改行を除く）。R が読んだもの・読んでいないもの・先に目に入ったものと、ロケールをまたぐ気づきは、[store-en-US.md](store-en-US.md) の最後の節「プロモーション用テキストの新しい文（2026-12-02）」にあります。
+
+訳の全文（R が読んだ字）: Schreiben Sie von Hand auf die Termine im Kalender. Tages-, Wochen- und Monatsseiten haben unten einen großen Notizbereich. Mit zwei Fingern zoomen. Sync über iCloud.
+
+| id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
+| --- | --- | --- | --- |
+| promo.1202.de-DE.1 | Schreiben Sie von Hand auf die Termine im Kalender. | カレンダーの中の予定（Termine）の上に、手で書いてください。 | 命令の形（Sie）。前の文（promo.1）にあった「direkt」（じかに）が無い。「auf die Termine」は「予定の上へ」で、予定に重ねて書くと読める |
+| promo.1202.de-DE.2 | Tages-, Wochen- und Monatsseiten haben unten einen großen Notizbereich. | 日・週・月のページには、下に大きなメモ領域（Notizbereich）があります。 | 「unten」は「下に・下の方に」で、ページの中の下の方と読める。「einen」で各ページに 1 つずつ |
+| promo.1202.de-DE.3 | Mit zwei Fingern zoomen. | 2 本の指でズーム（する）。 | 不定詞の形で、手順や見出しのような書き方。1 文目の Sie の命令とそろっていない。「zoomen」だけで、縮小（herauszoomen・verkleinern）にあたる語が無い。拡大と縮小の両方を言うかは字からははっきりしない（拡大と受け取られやすい）。元の大きさに戻す手立ては書いていない |
+| promo.1202.de-DE.4 | Sync über iCloud. | iCloud 経由で同期。 | 「Sync」は英語の略語のまま（前の文と同じ字）。どの端末の間かは書いていない |
