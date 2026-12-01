@@ -296,8 +296,9 @@ final class EventDragControllerTests: XCTestCase {
         rig.controller.layout = rig.relaid()
         rig.controller.handle(.paperApplied)
         XCTAssertNil(rig.controller.floating)
-        XCTAssertEqual(rig.traces("EP"), 1)
-        XCTAssertEqual(rig.traces("EM"), 1)
+        XCTAssertEqual(rig.traces("EL"), 1, "lifted")
+        XCTAssertEqual(rig.traces("EW"), 1, "written")
+        XCTAssertEqual(rig.traces("EP") + rig.traces("EM"), 0, "the canvas's marks of the gesture are not repeated")
     }
 
     /// A move to another column of the week carries the day (the time kept); the paper not applied, the box goes after 1 s.
@@ -435,7 +436,7 @@ final class EventDragControllerTests: XCTestCase {
             XCTAssertTrue(rig.model.moves.isEmpty, "\(reason)")
             XCTAssertNil(rig.controller.floating, "\(reason)")
             XCTAssertFalse(rig.controller.holdForEvent, "\(reason)")
-            XCTAssertEqual(rig.traces("EPx"), 1, "\(reason)")
+            XCTAssertEqual(rig.traces("EPx") + rig.traces("EX"), 0, "\(reason): the canvas notes its cancel (EPx), not the screen")
             // Nothing the canvas would not send, but an end after a cancel still writes nothing.
             rig.end(near, moved: true)
             XCTAssertTrue(rig.model.moves.isEmpty, "\(reason)")
@@ -514,13 +515,14 @@ final class EventDragControllerTests: XCTestCase {
         let to = CGPoint(x: t.point.x, y: t.point.y + F.hour)
         rig.move(to)
         rig.controller.cancelForScreen()
-        XCTAssertEqual(rig.traces("EPx"), 1)
+        XCTAssertEqual(rig.traces("EX"), 1, "the screen's own cancel puts it back")
         XCTAssertFalse(rig.controller.holdForEvent)
         XCTAssertNil(rig.controller.floating)
         rig.move(to)
         rig.controller.handle(.cancelled(.window))
         rig.end(to, moved: true)
-        XCTAssertEqual(rig.traces("EPx"), 1, "the canvas's cancel after the screen's is dropped")
+        XCTAssertEqual(rig.traces("EX"), 1, "the canvas's cancel after the screen's is dropped")
+        XCTAssertEqual(rig.traces("EPx"), 0)
         XCTAssertTrue(rig.model.moves.isEmpty)
         XCTAssertNil(rig.controller.floating)
         // The next press is taken again.
@@ -549,6 +551,7 @@ final class EventDragControllerTests: XCTestCase {
         try cancel.liftAndMove(Rig.r)
         cancel.controller.answerRecurring(thisEvent: false)
         XCTAssertTrue(cancel.model.moves.isEmpty)
+        XCTAssertEqual(cancel.traces("EX"), 1, "「キャンセル」 puts it back")
         XCTAssertFalse(cancel.controller.holdForEvent)
         XCTAssertNil(cancel.controller.floating)
 
@@ -1115,7 +1118,7 @@ final class EventDragControllerTests: XCTestCase {
     /// The floating box follows the finger (the original box moved by the finger's move on the paper), sits where it landed
     /// once let go, and floats 44 pt tall when it is lower than 12 pt; the original place is covered unless a duplicate's copy
     /// lies over it; the time label is up and to the left of the finger, inside the overlay. The haptics of §3.13. A palm
-    /// refused is a trace mark only; `.overlay` is the geometry.
+    /// refused is the canvas's trace mark only; `.overlay` is the geometry.
     func testOverlayPlacementHapticsAndNotices() {
         let geometry = EventOverlayGeometry(zoom: 0.5, paperOrigin: CGPoint(x: 10, y: 20), originalRect: nil)
         var floating = EventDragController.Floating(eventId: "e", title: "T", colorHex: "#4A90D9", originalRect: CGRect(x: 100, y: 200, width: 80, height: 40),
@@ -1158,7 +1161,7 @@ final class EventDragControllerTests: XCTestCase {
 
         let rig = Rig()
         rig.controller.handle(.palmRefused)
-        XCTAssertEqual(rig.effects, [.trace("EPp")])
+        XCTAssertEqual(rig.effects, [], "the canvas notes the palm (EPp); the screen adds nothing")
         XCTAssertTrue(rig.haptics.played.isEmpty, "no haptic for a palm")
         rig.controller.handle(.overlay(geometry))
         XCTAssertEqual(rig.controller.geometry, geometry)

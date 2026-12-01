@@ -153,8 +153,11 @@ enum EventDragEffect: Equatable {
     case blocked(GatedAction)
     /// A toast; `undo` is the undo frame's id when it carries 「取り消す」 (`undoFromToast`).
     case toast(EventDragNotice, undo: UUID?)
-    /// A short mark for the trace (`probeNote` → `InkTrace`; never an id, a title, a time or a date, §2.1): `EP` lifted,
-    /// `EPx` cancelled, `EM` written, `EPp` a palm refused, `EHx` 「ここに予定を作る」 opened without the dot's id.
+    /// A short mark for the trace (`probeNote` → `InkTrace`; never an id, a title, a time or a date, §2.1) of what the screen
+    /// decided: `EL` an event lifted (the canvas's `EP` is every press), `EW` a move or a handle written (its `EM` is every
+    /// end), `EX` put back by the screen (its own cancel, the recurring question's 「キャンセル」 or close; the canvas's own
+    /// cancels are its `EPx`), `EHx` 「ここに予定を作る」 opened without the dot's id. The canvas's marks of the gesture (`EP`,
+    /// `ED`, `EM`, `EPx`, `EPp`, `EH<n>`, `Ea`) are never repeated here, so each mark has one writer.
     case trace(String)
 }
 
@@ -506,7 +509,8 @@ final class EventDragController: ObservableObject {
         case .paperApplied:
             paperApplied()
         case .palmRefused:
-            onEffect(.trace("EPp"))
+            // The canvas notes it (`EPp`); nothing to do here (no haptic, §3.3).
+            break
         }
         refreshHold()
     }
@@ -558,7 +562,7 @@ final class EventDragController: ObservableObject {
                                     anchorPaper: paper, fingerPaper: paper, fingerScreen: screen, landingRect: nil,
                                     timeText: timeText(moving.original), mode: .following)
                 haptics.play(.lift)
-                onEffect(.trace("EP"))
+                onEffect(.trace("EL"))
             }
         }
     }
@@ -805,7 +809,7 @@ final class EventDragController: ObservableObject {
                                   inkCount: inkCount, createdAt: clock.now)
             keepUndo(frame)
             onEffect(.toast(pending.kind == .resize ? .resized : .moved, undo: frame.id))
-            onEffect(.trace("EM"))
+            onEffect(.trace("EW"))
             deselect()
             hideMenu()
             if floating != nil {
@@ -889,7 +893,6 @@ final class EventDragController: ObservableObject {
         active = nil
         floating = nil
         draft = nil
-        onEffect(.trace("EPx"))
         if case .lift(let moving) = running, moving.source != .press, !Self.clearsSelection(reason) {
             reselect(moving)
         }
@@ -904,10 +907,12 @@ final class EventDragController: ObservableObject {
     /// event goes back, the question closes as 「キャンセル」, the selection and the menu go. What the canvas sends of the
     /// gesture afterwards is dropped until its next began.
     func cancelForScreen(_ reason: EventGesture.Cancel = .window) {
+        if active != nil || pendingWrite != nil {
+            onEffect(.trace("EX"))
+        }
         if active != nil {
             active = nil
             ignoringCanvas = true
-            onEffect(.trace("EPx"))
         }
         floating = nil
         draft = nil
@@ -961,7 +966,7 @@ final class EventDragController: ObservableObject {
     /// A floating event goes back without a write; a selected one is selected again, with its menu.
     private func putBack() {
         floating = nil
-        onEffect(.trace("EPx"))
+        onEffect(.trace("EX"))
         if let selected = selection, active == nil {
             menu = Menu(eventId: selected.eventId, anchor: selected.paperRect, items: EventMoveRules.menu(for: nil, readOnly: readOnly),
                         context: .timed, recurring: model?.facts(eventId: selected.eventId)?.recurring ?? false)
