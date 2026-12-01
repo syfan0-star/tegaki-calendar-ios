@@ -485,6 +485,26 @@ final class EventDragControllerTests: XCTestCase {
         }
     }
 
+    /// A selection without the canvas's geometry (never in the app, where a selection follows a press; here a copy made from
+    /// a menu without one) lifts nothing: the slop latch has no zoom to count 10 screen pt with. The gesture is dropped and the
+    /// selection stays.
+    func testNoLiftWithoutTheGeometry() throws {
+        let rig = Rig()
+        let box = try XCTUnwrap(F.box(Rig.a.layoutId, in: rig.layout))
+        rig.controller.choose(.duplicate, eventId: Rig.a.layoutId, context: .timed, anchor: box.frame)
+        XCTAssertNil(rig.controller.geometry)
+        let copy = try XCTUnwrap(rig.controller.selection)
+        let point = CGPoint(x: box.frame.midX, y: box.frame.midY)
+        let to = CGPoint(x: point.x, y: point.y + F.hour)
+        rig.controller.handle(.selectedDrag(phase: .began, paper: point, screen: point))
+        XCTAssertFalse(rig.controller.holdForEvent, "nothing lifted")
+        XCTAssertEqual(rig.controller.floating?.mode, .placed, "the copy's landed box, not a floating one")
+        rig.controller.handle(.selectedDrag(phase: .changed, paper: to, screen: to))
+        rig.controller.handle(.selectedDrag(phase: .ended, paper: to, screen: to))
+        XCTAssertTrue(rig.model.moves.isEmpty)
+        XCTAssertEqual(rig.controller.selection, copy, "still selected")
+    }
+
     /// The screen's own cancel (「‹ 今日 ›」 and the other buttons outside the paper): one cancel, nothing written, nothing
     /// held; the canvas's `.cancelled(.window)` and a late end of the same gesture are dropped.
     func testScreenCancelIsHandledOnce() throws {

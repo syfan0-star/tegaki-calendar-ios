@@ -685,6 +685,13 @@ final class EventDragController: ObservableObject {
             ignoringCanvas = true
             return
         }
+        // The slop latch needs the canvas's zoom (with 1 instead, iPhone's 0.28 would latch after about 3 pt, the shake the
+        // latch is there for). A selection always follows a press that told the geometry, so this never happens; if it
+        // did, nothing lifts or changes and the rest of this gesture is dropped.
+        guard let zoom = geometry?.zoom else {
+            ignoringCanvas = true
+            return
+        }
         dropActive()
         selectionTimer?.cancel()
         hideMenu()
@@ -704,7 +711,6 @@ final class EventDragController: ObservableObject {
         }
         guard let facts else { return }
         haptics.prepare()
-        let zoom = geometry?.zoom ?? 1
         let source: Source
         switch part {
         case .box: source = .box
