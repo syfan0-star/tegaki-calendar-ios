@@ -5,6 +5,7 @@ Tegaki è un’app agenda che Le permette di scrivere a mano direttamente sugli 
 • Vedere sulle stesse pagine gli eventi dell’app Calendario del dispositivo (iCloud, Google Calendar, Exchange e altri).
 • Cerchiare la scrittura con il lazo e toccare “Crea evento” per aggiungerla al calendario come evento. Se è un evento di Google Calendar, appare anche in Google Calendar.
 • Toccare un evento per modificarlo o eliminarlo. Creare nuovi eventi con “+ Evento” o tracciando sulla pagina.
+• Nelle pagine di settimana e giorno, cambiare anche l’orario, il giorno o la durata di un evento tenendolo premuto con il dito.
 • Vedere tutti gli eventi di tutto il giorno, senza che ne manchi nessuno.
 • Vedere le festività di Paesi e zone di tutto il mondo. Può anche scegliere uno Stato o una zona, come uno Stato degli USA, oppure “Nessuna” per non mostrare festività.
 • Usare l’app in 10 lingue (giapponese, inglese, cinese semplificato e tradizionale, coreano, francese, tedesco, spagnolo, italiano e portoghese). Segue la lingua del dispositivo.
@@ -12,6 +13,11 @@ Tegaki è un’app agenda che Le permette di scrivere a mano direttamente sugli 
 • Passare dalla penna alla gomma con il doppio tocco o la pressione di Apple Pencil.
 • Conservare la scrittura sul dispositivo e nel Suo iCloud (con sincronizzazione tra iPad e iPhone). Non viene inviata a nessun server dello sviluppatore. Non c’è alcun account da creare.
 • Esportare la scrittura in Impostazioni > Dati > “Esporta scrittura a mano”, come file di dati (JSON) di tutte le pagine o come PDF della pagina aperta. L’esportazione funziona senza abbonamento.
+
+■ Spazio per scrivere e zoom
+• Le pagine del giorno e della settimana hanno, sotto la sezione delle 24 ore, un’ampia area “Note libere” (lunga almeno il doppio della sezione delle ore). La pagina del giorno ha anche una colonna “Note” a destra.
+• Le pagine precedente e successiva sono unite in orizzontale, e può scrivere a cavallo del confine (pagine di settimana, giorno, mese e anno; nelle pagine del mese, nell’area delle note in basso). Può disattivarlo in Impostazioni > Pagine.
+• Allarghi due dita per ingrandire, le avvicini per rimpicciolire. Ingrandendo, può scrivere con precisione anche nelle caselle piccole.
 
 ■ Usare Google Calendar
 Nell’app Impostazioni, vada in App > Calendario > Account Calendario, aggiunga il Suo account Google e attivi Calendari. L’app legge e scrive gli eventi tramite il calendario del dispositivo, quindi non accede mai a Google all’interno dell’app.

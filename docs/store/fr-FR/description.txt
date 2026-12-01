@@ -5,6 +5,7 @@ Tegaki est une app d’agenda qui vous permet d’écrire à la main directement
 • Voir sur les mêmes pages les évènements de l’app Calendrier de votre appareil (iCloud, Google Agenda, Exchange, etc.).
 • Entourer votre écriture au lasso et toucher « Créer RDV » pour l’ajouter à votre calendrier comme évènement. S’il s’agit d’un évènement Google Agenda, il apparaît aussi dans Google Agenda.
 • Toucher un évènement pour le modifier ou le supprimer. Créer de nouveaux évènements avec « + Évènement » ou en traçant sur la page.
+• Sur les pages de semaine et de jour, changer aussi l’heure, le jour ou la durée d’un évènement en maintenant le doigt dessus.
 • Voir tous les évènements sur la journée entière, sans en omettre aucun.
 • Voir les jours fériés des pays et régions du monde. Vous pouvez aussi choisir un État ou une région, comme un État américain, ou choisir « Aucun » pour ne pas les afficher.
 • Utiliser l’app en 10 langues (japonais, anglais, chinois simplifié et traditionnel, coréen, français, allemand, espagnol, italien et portugais). Elle suit la langue de votre appareil.
@@ -12,6 +13,11 @@ Tegaki est une app d’agenda qui vous permet d’écrire à la main directement
 • Passer du stylo à la gomme par un double toucher ou un pincement de l’Apple Pencil.
 • Garder votre écriture sur votre appareil et dans votre propre iCloud (synchronisation entre iPad et iPhone). Elle n’est envoyée à aucun serveur du développeur. Aucun compte à créer.
 • Exporter votre écriture dans Réglages > Données > « Exporter l’écriture manuscrite », sous forme de fichier de données (JSON) de toutes les pages ou de PDF de la page ouverte. L’exportation fonctionne sans abonnement.
+
+■ Espace d’écriture et zoom
+• Les pages du jour et de la semaine ont, sous la zone des 24 heures, une grande zone « Notes libres » (au moins deux fois plus longue que la zone des heures). La page du jour a aussi une colonne « Notes » à droite.
+• Les pages précédente et suivante sont reliées côte à côte, et vous pouvez écrire à cheval sur la jonction (pages de semaine, de jour, de mois et d’année ; sur les pages du mois, dans la zone de notes du bas). Vous pouvez désactiver cette option dans Réglages > Pages.
+• Écartez deux doigts pour zoomer, pincez pour dézoomer. Une fois la page zoomée, vous pouvez écrire finement même dans les petites cases.
 
 ■ Utiliser Google Agenda
 Dans l’app Réglages, allez dans Apps > Calendrier > Comptes Calendrier, ajoutez votre compte Google et activez Calendriers. L’app lit et écrit les évènements par le calendrier de votre appareil : vous ne vous connectez jamais à Google dans l’app.

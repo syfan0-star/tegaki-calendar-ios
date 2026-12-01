@@ -5,6 +5,7 @@ Tegaki ist eine Planer-App, mit der Sie von Hand direkt auf die Termine in Ihrem
 • Die Termine aus der App „Kalender“ Ihres Geräts (iCloud, Google Kalender, Exchange und andere) auf denselben Seiten sehen.
 • Ihre Handschrift mit dem Lasso umkreisen und mit „Als Termin“ als Kalendertermin hinzufügen. Ein Termin in Google Kalender erscheint auch dort.
 • Auf einen Termin tippen, um ihn zu bearbeiten oder zu löschen. Neue Termine mit „+ Termin“ oder durch Nachziehen erstellen.
+• Auf Wochen- und Tagesseiten außerdem Uhrzeit, Tag oder Dauer eines Termins ändern, indem Sie ihn mit dem Finger gedrückt halten.
 • Alle ganztägigen Termine sehen. Keiner wird ausgelassen.
 • Die Feiertage von Ländern und Regionen weltweit sehen. Sie können auch ein Bundesland oder eine Region wählen, etwa einen US-Bundesstaat, oder mit „Keine“ keine Feiertage anzeigen.
 • Die App in 10 Sprachen nutzen (Japanisch, Englisch, Chinesisch (vereinfacht und traditionell), Koreanisch, Französisch, Deutsch, Spanisch, Italienisch und Portugiesisch). Sie folgt der Sprache Ihres Geräts.
@@ -12,6 +13,11 @@ Tegaki ist eine Planer-App, mit der Sie von Hand direkt auf die Termine in Ihrem
 • Durch Doppeltippen oder Drücken des Apple Pencil zwischen Stift und Radierer wechseln.
 • Ihre Handschrift wird auf Ihrem Gerät und in Ihrer eigenen iCloud gesichert (mit Synchronisierung zwischen iPad und iPhone). Sie wird an keinen Server des Entwicklers gesendet. Sie müssen keinen Account anlegen.
 • Handschrift unter Einstellungen > Daten > „Handschrift exportieren“ exportieren, als Datendatei (JSON) aller Seiten oder als PDF der geöffneten Seite. Das Exportieren funktioniert ohne Abo.
+
+■ Platz zum Schreiben und Zoomen
+• Tages- und Wochenseiten haben unter dem 24-Stunden-Bereich einen großen Bereich „Freie Notizen“ (mindestens doppelt so lang wie der Stundenbereich). Tagesseiten haben rechts außerdem eine Spalte „Notizen“.
+• Die vorherige und die nächste Seite sind seitlich verbunden, und Sie können über den Übergang hinweg schreiben (Wochen-, Tages-, Monats- und Jahresseiten; auf Monatsseiten im Notizbereich unten). Unter Einstellungen > Seiten können Sie das ausschalten.
+• Zwei Finger spreizen zum Vergrößern, zusammenziehen zum Verkleinern. In der Vergrößerung können Sie auch in kleinen Feldern fein schreiben.
 
 ■ Google Kalender verwenden
 Gehen Sie in der App „Einstellungen“ zu „Apps“ > „Kalender“ > „Kalender-Accounts“, fügen Sie Ihren Google-Account hinzu und schalten Sie Kalender ein. Die App liest und schreibt Termine über den Kalender Ihres Geräts, deshalb melden Sie sich in der App nie bei Google an.

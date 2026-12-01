@@ -5,6 +5,7 @@ O Tegaki é um app de agenda que permite escrever à mão direto sobre os evento
 • Ver nas mesmas páginas os eventos do app Calendário do seu dispositivo (iCloud, Google Agenda, Exchange e outros).
 • Circular a escrita com o laço e tocar em “Criar evento” para adicioná-la ao calendário como evento. Se for um evento do Google Agenda, ele também aparece no Google Agenda.
 • Tocar em um evento para editá-lo ou apagá-lo. Criar novos eventos com “+ Evento” ou traçando na página.
+• Nas páginas de semana e dia, mudar também o horário, o dia ou a duração de um evento, mantendo-o pressionado com o dedo.
 • Ver todos os eventos de dia inteiro, sem que nenhum fique de fora.
 • Ver os feriados de países e regiões do mundo todo. Você também pode escolher um estado ou região, como um estado dos EUA, ou “Nenhum” para não exibir feriados.
 • Usar o app em 10 idiomas (japonês, inglês, chinês simplificado e tradicional, coreano, francês, alemão, espanhol, italiano e português). Ele segue o idioma do seu dispositivo.
@@ -12,6 +13,11 @@ O Tegaki é um app de agenda que permite escrever à mão direto sobre os evento
 • Alternar entre a caneta e a borracha com o toque duplo ou o gesto de apertar do Apple Pencil.
 • Manter a escrita no seu dispositivo e no seu próprio iCloud (com sincronização entre iPad e iPhone). Ela não é enviada a nenhum servidor do desenvolvedor. Não há conta para criar.
 • Exportar a escrita em Ajustes > Dados > “Exportar escrita à mão”, como arquivo de dados (JSON) de todas as páginas ou como PDF da página aberta. A exportação funciona sem assinatura.
+
+■ Espaço para escrever e zoom
+• As páginas do dia e da semana têm, abaixo da área das 24 horas, uma grande área de “Notas livres” (com pelo menos o dobro do comprimento da área das horas). A página do dia também tem uma coluna de “Notas” à direita.
+• As páginas anterior e seguinte ficam unidas na horizontal, e você pode escrever atravessando a emenda (páginas de semana, dia, mês e ano; nas páginas do mês, na área de notas de baixo). Você pode desativar isso em Ajustes > Páginas.
+• Afaste dois dedos para ampliar e aproxime-os para reduzir. Com a página ampliada, você pode escrever com detalhes até em células pequenas.
 
 ■ Para usar o Google Agenda
 No app Ajustes, acesse Apps > Calendário > Contas de Calendário, adicione sua conta do Google e ative Calendários. O app lê e grava os eventos pelo calendário do seu dispositivo, por isso você nunca inicia sessão no Google dentro do app.

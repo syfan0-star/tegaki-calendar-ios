@@ -33,12 +33,58 @@
 
 ### 1.2 訳の字の選び（11 組）
 
-（役 X が訳した後にここへ書き足す。まだ。アプリの語は各言語のアプリの訳、ほかの語は GLOSSARY §9 の字。en-GB・en-AU・en-CA は en-US、fr-CA は fr-FR の写し（`locales.json` の `copyOf`。フォルダは無い）。訳についての 1 行は 1.4.4 の各フォルダの最後の行と同じ字を使う。）
+書いた人は D2 の役 X（2026-12-02、枝 `r15-w-d2`、手元だけ）。8 つの点はどれも新しく訳した（前の版の点を使い回せる文は無かった）。訳についての 1 行は、1.4.4 の各フォルダの最後の行と 1 バイトも同じ（機械で照らした）。en-GB・en-AU・en-CA は en-US、fr-CA は fr-FR の写し（`locales.json` の `copyOf`。フォルダは無い）。es-ES は es-MX と同じ字で、6 つ目の点の過去の形だけを que ha hecho にした（es-MX は que hizo。1.4.4 の lo ha escrito と同じ扱い）。pt-PT は別に書いた（passa a poder、toque num evento e mantenha o dedo、ecrã、a hora、alterar、guardadas、a aplicação、logo a seguir、lhe toque）。本人の 3 つの問いの答えはまだ無いので、§1.1 と同じく既定の形（1 つ目の点の括弧・4 つ目の点の「この回だけ」・3 つ目と 7 つ目の点を残す）で訳した。答えが違うときは §5 の表のとおり、その文を各言語で消す・替えるだけで足りる（ほかの文に掛かっていない）。
+
+**アプリの語**（7 つ。各言語の引用符（GLOSSARY §1）で囲む）: 今あるキー `toolbar.fingerToggle`（指でも書く）・`event.delete`（削除）・`recurrence.thisEvent`（この回だけ）は `tools/l10n/translations/<言語>.json` の今の字、新しいキー `event.menu.open`（開く）・`event.menu.duplicate`（複製）・`toast.event.undo`（取り消す）・`event.createHere`（ここに予定を作る）は、キーがまだ `tools/l10n` に無いので GLOSSARY §9.2 の字（V・S が D1v・D1c で同じ字を入れる）。画面の題名（作成画面＝`event.title.create`、編集画面＝`event.title.edit`）も今の字を引用符で囲んだ（en は GLOSSARY §9.1 の 20・21 行目のとおり引用符なしの the Add Event screen・the Edit Event screen）。pt-PT はアプリの pt-BR の字、es-MX・es-ES はアプリの es の字（README の「X への手引き」）。11 のフォルダとも、9 つの字（7 つの語と 2 つの画面）が引用符ごと入っていることを機械で照らした。
+
+| ja の語 | 選んだ語（どの語にそろえたか） |
+| --- | --- |
+| 長押し（1・2・3 つ目の点） | GLOSSARY §9.1 の 1 行目: en touch and hold、zh-Hans 长按、zh-Hant 長按、ko 길게 누르다、fr maintenir le doigt sur、de gedrückt halten、es mantener pulsado（es-MX も。§9 の es の列は 1 つで、つまみの puntos de selección と同じく es-MX と es-ES で分けない）、it tenere premuto、pt-BR manter pressionado、pt-PT tocar … e manter o dedo（§9.1 の pt-PT の注） |
+| そのまま上下に動かす | 「指を離さずに」の意味で訳し（en without lifting your finger、zh 不松开手指・不放開手指、ko 누른 채 그대로、fr sans relâcher le doigt、de ohne loszulassen、it senza staccare il dito、es sin soltar el dedo、pt sem levantar o dedo）、動かす物を代名詞でなく「予定」と書いた（en move the event、zh 将日程・將行程、fr faites glisser l’évènement、de bewegen Sie den Termin、it sposti l’evento、es mueva el evento、pt mova o evento）。代名詞にすると、すぐ前の「指」を指すと読めるため |
+| 時刻・日・長さ | GLOSSARY §9.1 の 6・7 行目（en time・day・length、zh 时间・日期・时长、zh-Hant 時間・日期・時長、ko 시간・날짜・길이、fr heure・jour・durée、de Uhrzeit・Tag・Dauer、es hora・día・duración、it orario・giorno・durata、pt-BR horário・dia・duração）。pt-PT は時刻を a hora（説明の「As horas nas páginas」と同じ語） |
+| 横につないだページでは、となりの週や日へも運べます（問い 1 の既定） | 「横につないだ」はアプリの `settings.page.span`（前後のページを横につなげる）の語: en pages joined sideways、zh-Hans 横向连接的页面、zh-Hant 橫向連接的頁面、ko 가로로 이어진 페이지、fr pages reliées côte à côte、de seitlich verbundene Seiten、it pagine unite in orizzontale、es páginas unidas en horizontal、pt páginas unidas na horizontal。「となりの」は en neighboring（同じキーの en Join Neighboring Pages Sideways）、zh 相邻的一周或一天・相鄰的一週或一天（1.4.3 の点の「相邻的一个月」）、ko 이웃한 주나 날（1.4.3 の 이웃한 달）、fr la semaine voisine ou le jour voisin（1.4.3 の le mois voisin）、de die benachbarte Woche bzw. den benachbarten Tag（1.3 の点）、it nella settimana o nel giorno accanto（1.4.3）、es la semana contigua o al día contiguo（1.4.3）、pt a semana vizinha ou o dia vizinho（1.3）。「運ぶ」は en carry（SUPPORT.en の FAQ と同じ）、ほかは「持って行く」のふつうの動詞（移到・옮기다・emmener・bringen・portare・llevar・levar） |
+| 長押しして指を離すと | 指を離すは GLOSSARY §9.1 の 3 行目（en lift your finger、zh 松开手指・放開手指、ko 손가락을 떼다、fr relâcher le doigt、de loslassen、it staccare il dito、es soltar el dedo、pt levantar o dedo） |
+| 上下の丸い つまみ で長さも変えられます | GLOSSARY §9 の決めたこと（店の文は各言語で「丸い」を添える）: en the round handles above and below it、zh 上下的圆形抓取点・上下的圓形抓取點、ko 위아래의 둥근 선택 포인트、fr les poignées rondes en haut et en bas、de den runden Aktivpunkten oben und unten、it i punti di trascinamento rotondi in alto e in basso、es los puntos de selección redondos de arriba y abajo、pt-BR os puxadores redondos em cima e embaixo、pt-PT as pontas de seleção redondas em cima e em baixo。ja の「つまみ」の前後の空白は、ひらがなを分けるための ja だけの形なので写していない。en の above and below は SUPPORT.en（round handles above and below the event）と同じ |
+| 週・日の上の終日の欄（アプリの字にも GLOSSARY §9 にも無い語） | en は W の SUPPORT.en の字 the all-day area at the top of week and day pages。ほかは、各言語の説明（`description.txt` の 8 行目）の「終日の予定」の語に「欄」を足した形: zh-Hans 全天日程栏、zh-Hant 整天行程欄、ko 종일 일정 칸、fr la zone des évènements sur la journée entière、de der Bereich für ganztägige Termine、it l’area degli eventi di tutto il giorno、es la zona de los eventos de todo el día、pt a área dos eventos de dia inteiro。「上の」は en at the top、zh 顶部・頂端、ko 위쪽、fr en haut、de oben、it in cima、es en la parte superior、pt no topo。**判定（REVIEW 23）で見てほしい語**で、○ なら GLOSSARY §9 に行を足す |
+| 空いている時間 | GLOSSARY §9.1 の 22 行目（an empty time slot、空白时段・空白時段、비어 있는 시간、un créneau libre、ein freier Zeitraum、un espacio libre、una fascia oraria libera、pt-BR um horário livre）。pt-PT だけは um intervalo de tempo livre にした（ポルトガルの horário は「時間割・予定表」と読まれやすく、§9.1 に pt-PT の字が無いため） |
+| その時間の入った予定の作成画面が開きます | 作成画面は GLOSSARY §9.1 の 21 行目（en the Add Event screen、zh “添加日程”屏幕、zh-Hant 「加入行程」畫面、ko ‘일정 추가’ 화면、fr l’écran « Ajouter un évènement »、de der Bildschirm „Termin hinzufügen“、it la schermata “Aggiungi evento”、es la pantalla “Añadir evento”（es-MX も。画面の題名はアプリの es の字で、説明の es-MX の agregar とは別）、pt-BR a tela “Adicionar evento”、pt-PT o ecrã “Adicionar evento”）。「その時間の入った」は en with that time filled in（SUPPORT.en と同じ）、zh 已填入该时间的・已填入該時間的、ko 그 시간이 들어간、fr avec cette heure déjà indiquée、de in dem diese Uhrzeit bereits eingetragen ist、it con quell’orario già inserito、es con esa hora ya indicada、pt com esse horário já preenchido（pt-PT essa hora）。「予定を作れます」とは書かない（言い過ぎの決まり。§1.1 の表の 3） |
+| 指を離すと出る「ここに予定を作る」を押します | 押すは各言語の説明の「タップ」の語（en tap、zh-Hans 轻点、zh-Hant 點一下、ko 탭하다、fr toucher、de tippen auf、it toccare、es tocar、pt tocar em） |
+| すぐ下に出る「取り消す」 | **「画面の下にすぐ出るメッセージの『取り消す』」の意味で訳した**: en “Undo” in the message that appears right away at the bottom of the screen、zh-Hans 屏幕下方随即出现的提示中的“撤销”、zh-Hant 螢幕下方隨即出現的提示中的「還原」、ko 화면 아래쪽에 바로 나오는 메시지의 ‘실행 취소’、fr « Annuler » dans le message qui apparaît aussitôt en bas de l’écran、de „Widerrufen“ in der Meldung, die sofort unten auf dem Bildschirm erscheint、it “Annulla” nel messaggio che compare subito in basso sullo schermo、es “Deshacer” en el mensaje que aparece enseguida en la parte inferior de la pantalla、pt “Desfazer” na mensagem que aparece logo na parte de baixo da tela（pt-PT do ecrã）。A が §6 に書いたとおり、ja は「予定のすぐ下」とも読めるが、トーストは画面の下に 10 秒出る（契約 §0.1「画面の下に『予定を移動しました』と『取り消す』が 10 秒出ます」）。GLOSSARY §9 の決めたこと（“Undo” in the message）の形で、「メッセージ」と「画面の」を足して、その読み違いが起きない字にした。逆翻訳には ja に無い「画面の」「メッセージ」が出る（わざと。判定で見てほしい所） |
+| ツールバーの ↶ | en は GLOSSARY §9 の決めたことの the toolbar's undo button (↶)。ほかも「ツールバーの ↶ のボタン」の形（zh 工具栏上的 ↶ 按钮・工具列上的 ↶ 按鈕、ko 도구 막대의 ↶ 버튼、fr le bouton ↶ de la barre d’outils、de die Schaltfläche ↶ in der Werkzeugleiste、it il pulsante ↶ nella barra degli strumenti、es el botón ↶ de la barra de herramientas、pt o botão ↶ da barra de ferramentas）。ツールバーは GLOSSARY §5、ボタンは 1.4.3 の点の字（Schaltfläche・pulsante・botón・botão） |
+| 繰り返しの予定は「この回だけ」動かします（問い 2 の既定） | 繰り返しの予定はアプリの `recurrence.title`（繰り返しの予定です）の語: en repeating event、zh 重复日程・重複行程、ko 반복 일정、fr évènement périodique、de wiederkehrender Termin、it evento ripetuto、es evento que se repite、pt-BR evento repetido、pt-PT evento que se repete。en・zh・ko はボタンの名前をそのまま動かし方の語にした（en is moved for “This Event Only”（SUPPORT.en と同じ字）、zh 会按“仅此次”移动・會按「僅此次」移動、ko ‘이번만’ 옮겨요）。fr・de・it・es・pt は「その回だけが動く」と書いてボタンの名前を括弧で添えた（fr seule cette occurrence est déplacée (« Celui-ci seulement »)、de wird nur dieser eine Termin verschoben („Nur dieser Termin“)、it viene spostata solo questa occorrenza、es solo se mueve esta ocurrencia、pt só esta ocorrência é movida）。ボタンの名前を動詞の目的に置くと文にならないため |
+| 招待された予定や出席者のいる予定は、指では動かさず、編集画面で変えます | GLOSSARY §9.1 の 18・19・20 行目。「動かさず」は en cannot be moved with your finger（SUPPORT.en と同じ）、ほかは「指では動かない（動かされない）」の形。fr と it は modifier・modificare が画面の題名と 2 回続かないように、§9 のトースト（10）と同じ形にした（fr passez par l’écran « Modifier l’évènement » pour les changer、it per cambiarli, usi la schermata “Modifica evento”） |
+| Apple Pencil は今までどおり書くためのものです。Pencil で書いているとき | ja の 2 つ目の「Pencil」も、どの言語も Apple Pencil と全部書いた（製品の名前。各言語の説明もいつも全部書く）。冠詞は各言語の説明のとおり（fr l’Apple Pencil、de der／dem Apple Pencil、es el Apple Pencil、pt o Apple Pencil、it・en・zh・ko は無し） |
+| 書き終えてすぐは、手のひらが予定に触れても予定が動かないようにしています | 手のひらは GLOSSARY §9.1 の 23 行目、「動かないようにしています」は 24 行目の言い過ぎをしない形（en the app is designed so that an event does not move、zh 设计为…不会移动・設計為…不會移動、ko …움직이지 않도록 했어요、fr l’app est conçue pour qu’un évènement ne bouge pas、de die App ist so ausgelegt, dass ein Termin nicht verschoben wird、it l’app è pensata in modo che un evento non si sposti、es la app está pensada para que un evento no se mueva、pt-BR o app foi feito para que um evento não se mova、pt-PT a aplicação foi feita para que…）。「動きません」と言い切る形はどの言語にも無い。「書き終えてすぐ」は right after you finish・刚写完时・剛寫完時・다 쓴 직후・juste après・direkt danach・subito dopo・justo después・logo depois（pt-PT logo a seguir） |
+| その上に書いた手書きは元の時刻に残ります | 手書きは GLOSSARY §2 の語。「元の時刻」は en the original time、zh 原来的时间・原來的時間、ko 원래 시간、fr l’heure d’origine、de die ursprüngliche Uhrzeit、it l’orario originale、es la hora original、pt-BR o horário original（pt-PT a hora original） |
+| VoiceOver で、紙の上の予定を読み上げて、時刻を変えられる | 紙は GLOSSARY §2 の語（paper・纸・紙・종이・papier・Papier・carta・papel）。「読み上げる」は「（VoiceOver に）読み上げさせる」の形（en have … read aloud、zh 朗读、ko 읽어 주다、fr faire lire à voix haute、de sich … vorlesen lassen、it farsi leggere ad alta voce、es hacer que se lean en voz alta、pt ouvir a leitura em voz alta）。§1.1 の表の 7 のとおり「時刻を」だけで、日を変えられることは足していない（ja のまま） |
+| 予定の変更はカレンダーに保存されるので、ほかの端末やカレンダーのアプリにも届きます。手書きのデータは変わりません（K-8 の文の 1.5 の形） | 「届く」は en reach、fr parvenir à、de erreichen、it arrivare su、es llegar a、pt chegar a、ko は説明の「Google カレンダーにも反映されます」の訳の語（반영되다）、zh は「反映される」の語 反映到（説明の訳の同じ文は 显示在・顯示在（表示される）だが、「届く」に近い方の語にした）。「カレンダーのアプリ」は特定のアプリでない小文字の語（en calendar apps、fr apps de calendrier、de Kalender-Apps、it app di calendario、es apps de calendario、pt-BR apps de calendário、pt-PT aplicações de calendário、zh 日历 App・行事曆 App、ko 캘린더 앱）。「手書きのデータ」は en your handwriting data、zh 手写内容的数据・手寫內容的資料、ko 손글씨 데이터、fr vos données d’écriture manuscrite、de Ihre Handschriftdaten、it i dati della scrittura a mano、es los datos de su escritura a mano、pt os dados da sua escrita à mão |
+
+- **zh の括弧**: ja と同じく全角の（）。ko は 1.4.4 と同じく半角の ( ) を語にすき間なく付けた。
+- **fr の空白**: 引用符 « » の内側と「:」「;」の前は、1.4.3・1.4.4 の点と同じく改行しない空白（U+00A0）。
+- **en の綴りと引用符**: 米国の綴り（neighboring）。アプリの語は “ ”、所有の ' は 1.4.3 の点（China's）と同じ ASCII。
 
 ### 1.3 字数（上限 4,000 字）
 
-- ja 597・source-ja 642（上の 1.1）。11 のフォルダの字数は X が訳した後に書き足す。
-- 目安【計算】: 1.4.4 では source-ja 363 字に対していちばん長い fr-FR が 1,125 字（約 3.1 倍）。同じ割合なら 1.5 の fr-FR は約 2,000 字で、4,000 字より下。
+数え方は L-9（`tools/l10n/lint.py` の `store_text`）と同じで、ファイルの末尾の改行 1 つを除いた字の数。機械で数えた（2026-12-02、X）。「1.4.4」は 1.4.4 の公開の字（この commit の前の各フォルダの字）。
+
+| ロケール | 字 | バイト（`wc -c`） | 1.4.4 の字 |
+| --- | ---: | ---: | ---: |
+| ja | 597 | 1,710 | 318 |
+| source-ja | 642 | 1,833 | 363 |
+| en-US（en-GB・en-AU・en-CA も） | 1,809 | 1,868 | 886 |
+| zh-Hans | 572 | 1,577 | 288 |
+| zh-Hant | 578 | 1,595 | 293 |
+| ko | 836 | 1,975 | 420 |
+| fr-FR（fr-CA も） | 2,275 | 2,476 | 1,125 |
+| de-DE | 2,252 | 2,356 | 1,067 |
+| it | 2,053 | 2,147 | 1,021 |
+| pt-BR | 2,007 | 2,127 | 987 |
+| pt-PT | 2,005 | 2,118 | 996 |
+| es-MX | 2,071 | 2,165 | 1,006 |
+| es-ES | 2,076 | 2,170 | 1,009 |
+
+- どれも 4,000 字より下（いちばん長い fr-FR でも 1,725 字残る）。source-ja に対して fr-FR は約 3.5 倍で、下の目安（約 3.1 倍・約 2,000 字）より約 275 字長い。L-9 は ok（12 のロケール）。
+- 目安【計算】（訳す前に A が書いた行）: 1.4.4 では source-ja 363 字に対していちばん長い fr-FR が 1,125 字（約 3.1 倍）。同じ割合なら 1.5 の fr-FR は約 2,000 字で、4,000 字より下。
 - プロモーションテキスト（`promo.txt`）は替えていない（契約 §7.4・0i-62。1.5 では文を替えず、版を作った後に 16 ロケールとも読み戻し、空なら今の文を入れ直す）。
 
 ## 2. App Store の説明（契約 §7.4.1・0i-62）
@@ -92,12 +138,56 @@
 - **足さなかった下書きの行**: 月のメモ欄（13 行目）・等倍のボタン（16 行目）・メモ欄の紙（17 行目）・ペンとツールバーの節・保存の節。契約 §7.4.1 が 15 ロケールに足す中身を「自由メモ・拡大と縮小・横つなぎ・指で動かす」の 4 つに決めているため（訳と逆翻訳を小さく保つ）。横つなぎの行の「下のメモ欄」は、その行だけで分かる字。
 - 置き場所を ja の下書きと同じ形（指で動かすは「■ できること」のタップの行の後、ほかの 3 つは新しい節）にしたのは、確認ページで ja と 15 ロケールの説明を並べたときに、同じ所に同じ中身が見えるようにするため。
 - 字数（L-9）: 1,338 字 → **1,585 字**（`wc -c` 3,141 → 3,846 バイト）。
-- **訳の字数の目安【計算】**: 今いちばん長い fr-FR の説明は 2,882 字で、今の source-ja の約 2.15 倍。足した 247 字が同じ割合なら約 530 字増えて約 3,410 字（4,000 字まで約 590 字）。de-DE（2,863 字）も同じくらい。X が訳した後に数える。
+- **訳の字数の目安【計算】**: 今いちばん長い fr-FR の説明は 2,882 字で、今の source-ja の約 2.15 倍。足した 247 字が同じ割合なら約 530 字増えて約 3,410 字（4,000 字まで約 590 字）。de-DE（2,863 字）も同じくらい。X が訳した後に数える（数えた字は §2.3。fr-FR は 3,664 字で、この目安より約 250 字長かった）。
 - X への手がかり（アプリの語）: 「自由メモ」＝ `paper.freeMemo`（en Free Notes）、「メモ」＝ `paper.memo`（en Notes）、「設定 › ページ」＝ `settings.title` ＋ 設定のページの節の見出し（審査メモの en は Settings > Pages）、「下のメモ欄」＝ GLOSSARY §7 の語（`toast.growthCap` の notes area）、「マス」＝ GLOSSARY §2・§8（en cell）、「長押し」「時刻・日」「長さ」＝ GLOSSARY §9.1 の 1・6・7 行目。説明の今の訳の「設定 › データ ›「手書きを書き出す」」の書き方（各言語の › と引用符）にそろえる。
 
 ### 2.3 訳の字の選び（11 組）
 
-（役 X が訳した後にここへ書き足す。まだ。ほかの行は今の各言語の `description.txt` の字を 1 バイトも替えない（機械で比べる、契約 §7.4.1）。）
+書いた人は D2 の役 X（2026-12-02）。11 のフォルダの `description.txt` に、source-ja と同じ 2 か所・6 行を足した。**ほかの行は 1 バイトも替えていない**（行ごとに比べて、違いが 2 つの挿入・6 行だけであることを機械で確かめた。`git diff --numstat` も 11 のフォルダとも 6 行足し・0 行消し）。
+
+**フォルダごとの差**（行の番号は前のファイルの番号。足した後の番号は 1 つ目の挿入の分だけ後ろへずれる）:
+
+| フォルダ | 1 つ目の挿入（1 行） | 2 つ目の挿入（5 行） | 替えた行・消した行 |
+| --- | --- | --- | --- |
+| en-US・zh-Hans・zh-Hant・ko・fr-FR・de-DE・it・pt-BR・es-MX・es-ES | 7 行目（タップの行「予定をタップして編集・削除…」の訳）の後に、指で動かす行（`@@ -7,0 +8 @@`） | 14 行目（書き出しの行）と 15 行目（空の行）の後、16 行目（「■ Google カレンダーを使うには」の訳の見出し）の前に、見出し 1 行・3 行・空の行 1 行（`@@ -15,0 +17,5 @@`。source-ja の A の差と同じ形） | 0・0 |
+| pt-PT | 同じ（7 行目の後。`@@ -7,0 +8 @@`） | 15 行目（書き出しの行）と 16 行目（空の行）の後、17 行目（「■ Para usar o Google Calendar」）の前（`@@ -16,0 +18,5 @@`）。pt-PT は言語の行の後に「画面はブラジルのポルトガル語」の 1 行があるため、1 行後ろ | 0・0 |
+
+- 置いた所は source-ja と同じ（タップの行のすぐ後と、「■ できること」と「■ Google カレンダーを使うには」の間の新しい節）。確認ページで 16 ロケールを並べたときに、同じ所に同じ中身が見える（§2.2）。
+- es-ES の足した 6 行は es-MX と 1 バイトも同じ（スペインと中南米で分ける語が無い。「Añadir」などの語は使っていない。設定の道の Ajustes はアプリの es の字で、es-MX の説明の今の「Ajustes > Datos」と同じ）。
+
+**字の選び**:
+
+| ja の語 | 選んだ語 |
+| --- | --- |
+| 指で動かす行の形 | 各言語の説明の、すぐ上のタップの行と同じ形: fr・de・it・es・pt は不定詞の行（fr changer aussi l’heure, le jour ou la durée d’un évènement en maintenant le doigt dessus、de außerdem Uhrzeit, Tag oder Dauer eines Termins ändern, indem Sie ihn mit dem Finger gedrückt halten、it cambiare anche…tenendolo premuto con il dito、es cambiar también…manteniéndolo pulsado con el dedo、pt-BR mudar também…mantendo-o pressionado com o dedo、pt-PT alterar também…tocando nele e mantendo o dedo）、en・zh・ko は文（en you can also touch and hold an event with your finger to change its time, day or length、zh 还可以用手指长按日程来更改时间、日期或时长・還可以用手指長按行程來更改時間、日期或時長、ko …길게 눌러 시간, 날짜, 길이를 바꿀 수도 있어요）。長押し・時刻・日・長さは §1.2 と同じ GLOSSARY §9.1 の語。「週・日のページでは」は各言語の説明の 4 行目のページの名前の並べ方（en week and day pages、zh 周、日页面・週、日頁面、ko 주, 일 페이지、fr les pages de semaine et de jour、de Wochen- und Tagesseiten、it le pagine di settimana e giorno、es las páginas de semana y día、pt as páginas de semana e dia）。「も」（ほかの操作に加えて）は also・还・還・-도・aussi・außerdem・anche・también・também |
+| ■ 書く所と、拡大・縮小（見出し） | en Writing space and zoom、zh-Hans 书写区域与放大、缩小、zh-Hant 書寫區域與放大、縮小、ko 쓰는 곳과 확대·축소、fr Espace d’écriture et zoom、de Platz zum Schreiben und Zoomen、it Spazio per scrivere e zoom、es Espacio para escribir y zoom、pt Espaço para escrever e zoom。fr・de・it・es・pt・en は「拡大・縮小」を 1 語の zoom（1.4.3 の等倍の点の zoom・Zoom）にした。見出しを短くするため |
+| 24 時間の欄・時間の欄 | アプリに字の無い語。en the 24-hour time section・the time section、zh 24 小时栏・时间栏、zh-Hant 24 小時欄・時間欄、ko 24시간 칸・시간 칸、fr la zone des 24 heures・la zone des heures、de der 24-Stunden-Bereich・der Stundenbereich、it la sezione delle 24 ore・la sezione delle ore、es la zona de las 24 horas・la zona de las horas、pt a área das 24 horas・a área das horas |
+| 「自由メモ」「メモ」の欄 | アプリの `paper.freeMemo`・`paper.memo` の字を引用符で囲んだ（en “Free Notes” area・“Notes” column（SUPPORT.en の “Free Notes” area below 24:00、“Notes” column on the right と同じ）、zh “自由备忘”・“备忘”栏、zh-Hant 「自由備忘」・「備忘」欄、ko ‘자유 메모’・‘메모’ 칸、fr zone « Notes libres »・colonne « Notes »、de Bereich „Freie Notizen“・Spalte „Notizen“、it area “Note libere”・colonna “Note”、es zona de “Notas libres”・columna de “Notas”、pt área de “Notas livres”・coluna de “Notas”（pt-PT もアプリの pt-BR の字））。機械で照らした |
+| （時間の欄の 2 倍以上の長さ） | 「以上」なので「少なくとも 2 倍」（en at least twice as long、fr au moins deux fois plus longue、de mindestens doppelt so lang、it lunga almeno il doppio、es al menos el doble de larga、pt com pelo menos o dobro do comprimento、zh 2 倍以上、ko 2배 이상）。A の §2.2 のとおり、本人が ja でこの括弧を外したら、11 のフォルダでも外す |
+| 前後のページは横につながり、境目をまたいで書けます（週・日・月・年。月のページは下のメモ欄でまたげます） | アプリの `settings.page.span.footer`（設定 › ページ の脚注）の各言語の字にそろえた: 境目 en boundary、zh 交界处・交界處、ko 경계、fr jonction（à cheval sur la jonction）、de Übergang（über den Übergang hinweg）、it confine（a cavallo del confine）、es unión（cruzando la unión）、pt emenda（atravessando a emenda）。下のメモ欄も同じ脚注の字（en in the notes area at the bottom、zh 下方的备忘栏・下方的備忘欄、ko 아래쪽 메모 칸、fr la zone de notes du bas、de im Notizbereich unten、it nell’area delle note in basso、es la zona de notas de abajo、pt-BR na área de notas de baixo（1.4.4 から送られた「na … na」の直しの後の字、f1e7998））。括弧の「週・日・月・年」は「…のページ」と書き足した（en week, day, month and year pages など。ページの名前だけが並ぶと何の名前か分からないため） |
+| 設定 › ページ でオフにできます | 各言語の説明の今の「設定 › データ ›『手書きを書き出す』」と同じ書き方で、`settings.title` ＋ `settings.page.header` の字: en Settings > Pages、zh-Hans “设置” > “页面”、zh-Hant 「設定」>「頁面」、ko 설정 > 페이지、fr Réglages > Pages、de Einstellungen > Seiten、it Impostazioni > Pagine、es・pt Ajustes > Páginas（pt-PT もアプリの pt-BR の字。iOS の「設定」アプリの Definições ではない）。機械で照らした。「オフにできます」は en turn this off、zh 关闭・關閉、ko 끄다、fr désactiver cette option、de ausschalten、it disattivarlo、es desactivarlo、pt desativar |
+| 2 本の指を広げると拡大、つまむと縮小します | GLOSSARY §2 の行（2 本の指を広げる（拡大）・つまむ（縮小））の字をそのまま（en Spread two fingers to zoom in, and pinch to zoom out（SUPPORT.en の FAQ と同じ）、zh 双指张开可放大，双指捏合可缩小・兩指張開可放大，兩指捏合可縮小、ko 두 손가락을 벌리면 확대, 오므리면 축소、fr Écartez deux doigts pour zoomer, pincez pour dézoomer、de Zwei Finger spreizen zum Vergrößern, zusammenziehen zum Verkleinern、it Allarghi due dita per ingrandire, le avvicini per rimpicciolire、es Separe dos dedos para ampliar y júntelos para reducir、pt Afaste dois dedos para ampliar e aproxime-os para reduzir） |
+| 拡大すると、小さなマスにも細かく書けます | マスは GLOSSARY §8 の 1 行目（cell・格子・칸・case・Feld・casella・casilla・célula）。「細かく」は en in fine detail、zh・zh-Hant 写得很细・寫得很細、ko 세밀하게、fr finement、de fein、it con precisione、es con detalle、pt-BR com detalhes、pt-PT com pormenor |
+
+**字数**（L-9 の数え方。機械で数えた）:
+
+| ロケール | 前の字 → 1.5 の字 | `wc -c`（前 → 1.5） | 4,000 字まで |
+| --- | ---: | ---: | ---: |
+| ja（新しいファイル、A） | — → 1,740 | — → 4,219 | 2,260 |
+| source-ja（A） | 1,338 → 1,585 | 3,141 → 3,846 | 2,415 |
+| en-US（en-GB・en-AU・en-CA も） | 2,565 → 3,225 | 2,610 → 3,288 | 775 |
+| zh-Hans | 1,113 → 1,321 | 2,364 → 2,946 | 2,679 |
+| zh-Hant | 1,112 → 1,318 | 2,377 → 2,957 | 2,682 |
+| ko | 1,441 → 1,752 | 2,886 → 3,604 | 2,248 |
+| fr-FR（fr-CA も） | 2,882 → 3,664 | 3,045 → 3,875 | 336 |
+| de-DE | 2,863 → 3,633 | 2,952 → 3,755 | 367 |
+| it | 2,713 → 3,466 | 2,797 → 3,577 | 534 |
+| pt-BR | 2,643 → 3,392 | 2,762 → 3,556 | 608 |
+| pt-PT | 2,789 → 3,530 | 2,929 → 3,713 | 470 |
+| es-MX | 2,734 → 3,482 | 2,819 → 3,605 | 518 |
+| es-ES | 2,724 → 3,472 | 2,810 → 3,596 | 528 |
+
+- どれも 4,000 字より下で、L-9 は ok（12 のロケール。説明の URL は英語のページのまま、価格の記号なし）。ただし **fr-FR は 336 字、de-DE は 367 字しか残らない**（§2.2 の目安の約 3,410 字より約 250 字長い。足した 247 字が fr では 782 字になった（約 3.2 倍。今の説明全体の約 2.15 倍より大きい。ja の短い語（長押し・時刻・自由メモ など）が、どの言語でも数語になるため））。次の版で説明に行を足すときは、先に fr-FR と de-DE を数える。
 
 ## 3. 審査メモ（契約 §7.5）
 
@@ -157,9 +247,9 @@
 
 **まだのこと**:
 
-- 役 X: 11 のフォルダの `whatsnew.txt` の訳と、各言語の `description.txt` に 2 か所（6 行）を足す訳（ほかの行は 1 バイトも替えない）。§1.2・§1.3・§2.3 を書き足す。
+- 役 X: **済み**（2026-12-02）。11 のフォルダの `whatsnew.txt` を訳し、各言語の `description.txt` に 2 か所（6 行）を足した（ほかの行は 1 バイトも替えていない。機械で照らした）。字の選びと字数は §1.2・§1.3・§2.3。
 - 役 R: 元を見ない逆翻訳（`docs/i18n/back/store-1_5.md`（新機能の文と説明の足した行）・`store-1_5-en.md`（審査メモの英語の新しい段））と、判定の 2 役。[REVIEW.md](../i18n/REVIEW.md) の新しい節 23（契約 §7.3）。日本語の元（ja・source-ja）には逆翻訳は要らない。
-- 判定で見てほしい所（A が契約の字のままにした所）: 新機能の文の 4 つ目の点の「すぐ下に出る「取り消す」」（「予定のすぐ下」とも読めるか）と ↶ の条件を書かないこと、7 つ目の点が「時刻を」だけで日を言わないこと。説明の 1.5 の行に足した「週・日のページでは、」「予定を」。審査メモの 2 か所の替え。
+- 判定で見てほしい所（A が契約の字のままにした所）: 新機能の文の 4 つ目の点の「すぐ下に出る「取り消す」」（「予定のすぐ下」とも読めるか）と ↶ の条件を書かないこと、7 つ目の点が「時刻を」だけで日を言わないこと。説明の 1.5 の行に足した「週・日のページでは、」「予定を」。審査メモの 2 か所の替え。X が訳で足した所: 4 つ目の点の「すぐ下に出る」を 11 の訳では「画面の下にすぐ出るメッセージの」とした（§1.2。逆翻訳に ja に無い字が出る）、週・日の上の終日の欄の各言語の語（GLOSSARY §9 に無い。§1.2）、pt-PT の um intervalo de tempo livre（§1.2）。
 - リードが決めること: 説明に「長押しで予定を作る」（空いた時間の長押し）の 1 文を足すか（§2.1。足すなら ja と source-ja の両方）。下書きのファイルを残すか。ja の説明の価格の行を Connect の今の値と照らすこと（PROPOSALS_STORE_1202 §4.2）。L-9 に ja の説明（日本語のページの URL）を読ませるか（`tools/l10n` の直しになる）。
 - 本人の確認ページで見せる（16 ロケールの新機能の文・説明の替わる所・審査メモ。説明は今 Connect にある字との差で見せる）。D4 で Connect の版 1.5 の説明と新機能の文に入れて読み戻す（契約 §7.4.1）。
 - `README.md`（ルート）・`docs/DESIGN.md`・`docs/M7_PLAN.md` の直しはリード（契約 §7.8）。この commit は `docs/store/` の文だけ。
