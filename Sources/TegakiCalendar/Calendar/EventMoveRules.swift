@@ -149,6 +149,15 @@ enum EventMoveRules {
         return found
     }
 
+    /// What a move answers when no event read anew has exactly its id (§3.10 2 and 4, §0.6, §7.1; the E fixer's correction
+    /// of §3.10 2's "0 件 → .eventNotFound"): the id's item (`calendarItemIdentifier`) is still stored → the event was
+    /// changed somewhere else since it was lifted (an event that does not recur has a new id once its start changes, an
+    /// occurrence was moved away or taken out of its series) → `EventMoveError.changedElsewhere`, the toast §0.6 promises;
+    /// the item is gone → `EventWriteError.eventNotFound` (deleted, §3.12). Nothing is written either way.
+    static func noExactMatchError(itemExists: Bool) -> Error {
+        itemExists ? EventMoveError.changedElsewhere : EventWriteError.eventNotFound
+    }
+
     /// Everything a move checks before it writes (§3.10 4–5, E-2, E-4, E-8), for `EventKitService.move` and the demo book:
     /// - gone (nil) → `EventWriteError.eventNotFound`;
     /// - changed since it was lifted (`mayWrite` false) → `EventMoveError.changedElsewhere`;

@@ -218,6 +218,17 @@ final class EventMoveRulesTests: XCTestCase {
                        "an all-day event is not moved on the time grid")
     }
 
+    /// No event read anew has exactly the id (§3.10 2 and 4, §0.6, §7.1): the item still stored means it was changed
+    /// somewhere else (an event that does not recur gets a new id when another device moves it), so the toast is "changed
+    /// elsewhere"; only an item that is gone is "not found" (§3.12).
+    func testNoExactMatch() {
+        XCTAssertEqual(EventMoveRules.noExactMatchError(itemExists: true) as? EventMoveError, .changedElsewhere,
+                       "the item exists: changed elsewhere")
+        XCTAssertNil(EventMoveRules.noExactMatchError(itemExists: true) as? EventWriteError)
+        XCTAssertEqual(EventMoveRules.noExactMatchError(itemExists: false) as? EventWriteError, .eventNotFound, "the item is gone")
+        XCTAssertNil(EventMoveRules.noExactMatchError(itemExists: false) as? EventMoveError)
+    }
+
     // MARK: - The id after a move (§3.10 7, 0i-15)
 
     func testIdAfterMove() {

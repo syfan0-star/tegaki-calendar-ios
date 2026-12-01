@@ -318,12 +318,13 @@ final class EventKitService {
     /// cannot be changed → `.readOnlyCalendar`, a new range not of one day → `.invalidRange`), then writes `startDate` and
     /// `endDate` only (`setTimes`) and saves once. A failed save `rollback()`s the object and throws `.failed`. Returns the
     /// id after the write (`EventMoveRules.idAfterMove`); a new range equal to the current one writes nothing and returns
-    /// `eventId`.
+    /// `eventId`. When no event has exactly the id, the item decides (`EventMoveRules.noExactMatchError`): still stored →
+    /// `changedElsewhere` (another device moved it, so its id changed), gone → `.eventNotFound`.
     func move(eventId: String, expected: EventFacts, start: Date, end: Date) throws -> String {
         Self.noteWriteEntry()
         guard accessState.canRead else { throw EventWriteError.noAccess }
         guard let event = freshEvent(id: eventId, around: [(start, end), (expected.start, expected.end)]) else {
-            throw EventWriteError.eventNotFound
+            throw EventMoveRules.noExactMatchError(itemExists: itemExists(eventId))
         }
         guard event.refresh(), let current = Self.facts(of: event) else { throw EventWriteError.eventNotFound }
         guard try EventMoveRules.checkMove(current: current, expected: expected, start: start, end: end,
@@ -438,6 +439,13 @@ final class EventKitService {
         let identifier = String(id[..<at])
         guard !identifier.isEmpty, let seconds = Int(id[id.index(after: at)...]) else { return nil }
         return (identifier, Date(timeIntervalSince1970: TimeInterval(seconds)))
+    }
+
+    /// Is the item a layout id names still in the store (`calendarItem(withIdentifier:)`, read only)? false for an id that
+    /// is not a layout id. `move` asks it when no event has exactly the id (`EventMoveRules.noExactMatchError`).
+    private func itemExists(_ id: String) -> Bool {
+        guard let parsed = Self.parseLayoutId(id) else { return false }
+        return store.calendarItem(withIdentifier: parsed.calendarItemIdentifier) != nil
     }
 
     /// The fetched object's start and end as a hint of where to search (an occurrence moved away from its own date); its
