@@ -26,8 +26,10 @@ import Layout
 /// - r15 (the owner's request of 2026-12-02: the week's and the day's photos show the free memo below 24:00, so that
 ///   nobody takes the pages for little room to write): with `memo` (`--screenshot-store-memo`, which only store-shots.yml
 ///   passes, for those photos alone) the week and the day add handwriting in the free memo (cell `extra`: y 0 is 24:00,
-///   x the paper's; ruled every 50 lu from y 50, its label 「自由メモ」 at x 20–220, y 6–35, kept clear), on its first
-///   rows only (about y 50–200), so the photo shows the rest of it empty: room to write. The day also writes a little in its
+///   x the paper's; ruled every 50 lu from y 50, its label 「自由メモ」 at x 20–220, y 6–35, kept clear): notes at the top
+///   and, lower down, more notes (the week a second list, the day a time span and a tent), so that the band reads as paper
+///   written on from its top into its lower half (the week's ink y about 52–395, the day's about 52–502), and still leaves
+///   180 lu (week) / 220 lu (day) or more empty above the photo's bottom: room to write. The day also writes a little in its
 ///   memo column at 9:00–13:00 (grid x 660–1000, y 900–1300): those photos open at 7:30, and the column's own notes
 ///   (y 54–640) are above that. These strokes come after every stroke of 1.4.x, so no id, `t` or wobble of those moves
 ///   (the ids and `t` count up, the wobble is one sequence; `ScreenshotModeStoreMemoTests` holds them). Without `memo`
@@ -153,33 +155,35 @@ private enum StoreInk {
         book.sun("sun", cell: .grid, center: CGPoint(x: x(saturday, 150), y: y(9.5)), radius: 16)
         book.star("star", cell: .grid, center: CGPoint(x: x(saturday, 95), y: y(15.4)), radius: 30, color: InkBook.red)
 
-        // r15 (`memo`): the free memo below 24:00 (`extra`, 1400 wide), after everything above. Left, three lines with a
-        // box (two of them checked) and short waves; in the middle a tent and a tree; right, a time, an arrow and a star,
-        // two lines of waves under them. The same for both week starts (no column here).
+        // r15 (`memo`): the free memo below 24:00 (`extra`, 1400 wide), after everything above. Top left, three lines with a
+        // box (two of them checked) and short waves; top right, a time, an arrow and a star, two lines of waves under them;
+        // in the middle, lower down (rules 350 and 400), a second list of two lines still to do. No drawing: the week's grid
+        // already has the tent and the tree, and a second copy in the same photo looks stamped. The same for both week
+        // starts (no column here).
         if memo {
-            freeChecklist(&book, rows: [[230, 100], [170], [200, 90]])
-            book.tent("free-tent", cell: .extra, x: 560, y: 66, scale: 0.95)
-            book.tree("free-tree", cell: .extra, x: 700, y: 77, scale: 0.8)
+            freeChecklist(&book, rows: [[230, 100], [170], [200, 90]], checked: 2)
             book.digits("free-time", "18:30", cell: .extra, x: 880, y: 62, height: 34, color: InkBook.blue)
             book.arrow("free-arrow", cell: .extra, from: CGPoint(x: 1000, y: 80), control: CGPoint(x: 1040, y: 72), to: CGPoint(x: 1084, y: 80), color: InkBook.blue)
             book.star("free-star", cell: .extra, center: CGPoint(x: 1124, y: 80), radius: 24, color: InkBook.red)
             book.wave("free-wave", cell: .extra, x: 884, y: 130, length: 240)
             book.wave("free-wave", cell: .extra, x: 884, y: 180, length: 150)
+            freeChecklist(&book, rows: [[180], [120, 70]], checked: 0, x: 560, firstRule: 350)
         }
         return book.page
     }
 
-    /// r15 (`memo`): three lines of a list at the top left of the free memo (`extra`), on its rules of 100, 150 and 200, in the
-    /// month's notes' way (a box on the rule, a check over it, the waves standing in for words after it): the first two
-    /// lines checked, the last one still to do. Right of the label's x and below its y (x ≥ 40, y ≥ 54).
-    private static func freeChecklist(_ book: inout InkBook, rows: [[Int]]) {
+    /// r15 (`memo`): a list in the free memo (`extra`), one line per rule from `firstRule` (every 50 lu), in the month's
+    /// notes' way (a box on the rule, a check over it, the waves standing in for words after it): the first `checked` lines
+    /// checked, the others still to do. The box at `x`, the words from `x` + 56. At the top left (x 40, rule 100) it is right
+    /// of the label's x and below its y (x ≥ 40, y ≥ 54).
+    private static func freeChecklist(_ book: inout InkBook, rows: [[Int]], checked: Int, x left: CGFloat = 40, firstRule: CGFloat = 100) {
         for (index, words) in rows.enumerated() {
-            let rule = CGFloat(100 + 50 * index)
-            book.box("free-box", cell: .extra, x: 40, y: rule - 36, size: 28)
-            if index < rows.count - 1 {
-                book.check("free-check", cell: .extra, x: 44, y: rule - 46, size: 36)
+            let rule = firstRule + CGFloat(50 * index)
+            book.box("free-box", cell: .extra, x: left, y: rule - 36, size: 28)
+            if index < checked {
+                book.check("free-check", cell: .extra, x: left + 4, y: rule - 46, size: 36)
             }
-            var x: CGFloat = 96
+            var x: CGFloat = left + 56
             for length in words {
                 book.wave("free-wave", cell: .extra, x: x, y: rule - 20, length: CGFloat(length))
                 x += CGFloat(length) + 26
@@ -232,14 +236,16 @@ private enum StoreInk {
             book.digits("memo-time", "20:00", cell: .grid, x: 692, y: 1150, height: 36, color: InkBook.blue)
             book.wave("memo-wave", cell: .grid, x: 692, y: 1224, length: 200)
             book.wave("memo-wave", cell: .grid, x: 692, y: 1274, length: 130)
-            // The free memo below 24:00 (`extra`, 1000 wide): left, three lines of a list; right, a span of times with an
-            // arrow, a line of waves and a heart under it.
-            freeChecklist(&book, rows: [[200, 80], [150], [220]])
-            book.digits("free-time", "18:00", cell: .extra, x: 560, y: 62, height: 34, color: InkBook.blue)
-            book.arrow("free-arrow", cell: .extra, from: CGPoint(x: 684, y: 80), control: CGPoint(x: 718, y: 72), to: CGPoint(x: 752, y: 80), color: InkBook.blue)
-            book.digits("free-time", "21:00", cell: .extra, x: 768, y: 62, height: 34, color: InkBook.blue)
-            book.wave("free-wave", cell: .extra, x: 564, y: 130, length: 230)
-            book.heart("free-heart", cell: .extra, center: CGPoint(x: 840, y: 128), size: 18)
+            // The free memo below 24:00 (`extra`, 1000 wide): top left, three lines of a list (words of other lengths than the
+            // month's and the week's); right, lower down (rules 300–350), a span of times with an arrow, a line of waves and a
+            // heart under it; lower left (on rule 500), a small tent, a drawing the day's photo has nowhere else.
+            freeChecklist(&book, rows: [[150, 60, 80], [240], [110, 100]], checked: 2)
+            book.digits("free-time", "18:00", cell: .extra, x: 560, y: 292, height: 34, color: InkBook.blue)
+            book.arrow("free-arrow", cell: .extra, from: CGPoint(x: 684, y: 310), control: CGPoint(x: 718, y: 302), to: CGPoint(x: 752, y: 310), color: InkBook.blue)
+            book.digits("free-time", "21:00", cell: .extra, x: 768, y: 292, height: 34, color: InkBook.blue)
+            book.wave("free-wave", cell: .extra, x: 564, y: 360, length: 230)
+            book.heart("free-heart", cell: .extra, center: CGPoint(x: 840, y: 358), size: 18)
+            book.tent("free-tent", cell: .extra, x: 60, y: 425, scale: 0.9)
         }
         return book.page
     }

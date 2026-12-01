@@ -14,13 +14,15 @@
 #   de (de_DE), it (it_IT)              es (es_MX): es-MX                  es-ES (es_ES): es-ES
 #   pt-BR (pt_BR): pt-BR, pt-PT
 # en and es are two sets each because the regions differ in the week start and the holidays, not in the words.
-# ja's photos stay as they are in App Store Connect; nothing here touches Connect.
+# ja's photos stay as they are in App Store Connect; nothing here touches Connect. (Superseded for the month and the year
+# by 1.4.3 and for the week and the day by r15, below: ja's of those go up too.)
 #
 # 1.3 (docs/M7C_CONTRACT.md §8.5, D26): every set also shoots the joined week with the crossing demo at its head
 # (`--screenshot-span on --screenshot-offset-x -0.5`: the focus page's left boundary in the middle; the store ink
 # draws the demo's two strokes across it, docs/M7C.md C-args decision 15) as store/<device>/00-span.jpg, and ja
-# (ja_JP) is a set too, for that photo only: its other four stay as they are in Connect. 1.3 is not on main, so
-# the lead starts this with `gh workflow run store-shots.yml --ref r13` (the dispatch reads the file of that ref).
+# (ja_JP) is a set too, for that photo only: its other four stay as they are in Connect (until 1.4.3 and r15, below).
+# 1.3 is not on main, so the lead starts this with `gh workflow run store-shots.yml --ref r13` (the dispatch reads the
+# file of that ref).
 #
 # When it runs: on a push to the branch `store-shots` (the lead pushes m7b under that name, for example
 # `git push origin m7b:store-shots`: workflow_dispatch only starts a workflow that is on the default branch,
@@ -94,25 +96,51 @@
 # devices, from the map of the paper:
 #   The opening zoom is min(w/W, h/G) (ZoomPolicy): W the page's width (the week 1400 lu, the day 1000), G its 24 hours alone
 #   (the week 24 × 80 = 1920 lu, the day 24 × 100 = 2400), w × h the paper area in pt (the window less the header, the
-#   all-day band and the open toolbar's 74): the 13-inch iPad's week 1032 × 1121 and day 1032 × 1117, the 6.9-inch iPhone's
-#   440 × 622 and 440 × 618, the Duo's outer day 382 × 402 and week about 382 × 406. Every page but the 6.9-inch week is
-#   height-bound (h/G < w/W), so the photo shows G lu whatever h is: an offset of y lu shows y … y + G, that is
-#   7:30–24:00 (600 / 80 = 750 / 100 = 7.5 hours) and then y lu of the free memo, 7.5 / 24 = 31 % of the paper area,
-#   directly above the toolbar (13-inch: 600 × .5839 = 350 pt and 750 × .4654 = 349 pt; 6.9-inch day 750 × .2575 = 193 pt;
-#   Duo about 600 × .2115 = 127 pt and 750 × .1675 = 126 pt). The 6.9-inch week is width-bound (440 / 1400 = .3143; it shows
-#   622 / .3143 = 1979 lu, 600 … 2579): 659 lu of the memo, 207 pt, 33 % (at least 600 lu if a taller band made it
-#   height-bound). x 0 keeps the paper where it was (the canvas holds x at its centring margin, or at 0 when the paper fills
-#   the width). 7:30, not later: the week's store ink starts at 8:00 and the top of the day's 8:30 star is at about 802 lu;
-#   every event (10:00–15:30) and the now line (10:00) stay in the photo, 0:00–7:30 leaves it, and the free memo's ink
-#   (y 50–200 under 24:00) leaves the rest of the band empty, room to write (ScreenshotModeStoreMemoTests holds these numbers
-#   against this file). The memo's label 「自由メモ」 (#a8a29e) is not ink to tools/shots/ink_check.swift (dark is max < 110),
-#   so its words differing by language do not touch store-duo-check.
+#   all-day band and the open toolbar's 74). Since that zoom is at most h/G, a photo opened at the offset y shows y … y + h/zoom,
+#   at least y lu of the free memo on any screen, whatever its size or the all-day band's (InkCanvasView keeps the paper's
+#   top y at the opening zoom when the band changes the height). The measured paper areas, as examples: the 13-inch iPad's
+#   week 1032 × 1121 and day 1032 × 1117 (docs/M4C.md), the 6.9-inch iPhone's 440 × 622 and 440 × 618 (docs/R1_1_1.md), the
+#   Duo's outer week 382 × 343 and day 382 × 402 (docs/M7D.md, 1.4's measure). Every page but the 6.9-inch week is
+#   height-bound (h/G < w/W), so the photo shows G lu: 7:30–24:00 (600 / 80 = 750 / 100 = 7.5 hours) and then y lu of the free
+#   memo, 7.5 / 24 = 31 % of the paper area, directly above the toolbar (13-inch: 600 × .5839 = 350 pt and 750 × .4654 =
+#   349 pt; 6.9-inch day 750 × .2575 = 193 pt; Duo 600 × .1786 = 107 pt and 750 × .1675 = 126 pt). The 6.9-inch week is
+#   width-bound (440 / 1400 = .3143; it shows 622 / .3143 = 1979 lu, 600 … 2579): 659 lu of the memo, 207 pt, 33 %.
+#   ScreenshotModeStoreMemoTests holds the offsets (this file's four launch lines), these zooms and bands from ZoomPolicy on the
+#   listed areas, and the ink's place; whoever reads the first store-duo run checks the Duo week's `zoom:` line against .1786.
+#   x 0 keeps the paper where it was (the canvas holds x at its centring margin, or at 0 when the paper fills the width).
+#   7:30, not later: the week's store ink starts at 8:00 and the top of the day's 8:30 star is at about 802 lu; every event
+#   (10:00–15:30) and the now line (10:00) stay in the photo, and 0:00–7:30 leaves it.
+#   The free memo's ink is spread down the band, not a strip at its top (the ruling, #ebe7de on #fffdf8, hardly shows at the
+#   listing's size, so a band with notes only at its top could read as the page's blank end): the week a list of three lines and a
+#   time → ☆ with waves at the top and a second list of two lines still to do at rules 350–400 (ink y about 52–395 under
+#   24:00; no drawing, the grid's tent and tree are in the same photo), the day a list at the top, a span of times with waves
+#   and a heart at rules 300–350 and a tent on rule 500 (y about 52–502). At least 180 lu (week) and 220 lu (day) above the
+#   photo's bottom stay empty, room to write (from the ink, week / day: iPad about 120 / 115 pt, iPhone 83 / 64, Duo 37 / 42).
+#   The memo's label 「自由メモ」 (#a8a29e on #fffdf8, about 2.5 : 1) is drawn at the page's readable size and shrinks with the
+#   zoom below it (PaperText.memoLabel, FreeMemoPaper): at the photo's own size about 10.5 pt on the 13-inch 02-week, 8.7 pt on
+#   its 03-day and 7.0 pt on the 6.9-inch 01-week (small), readable there; 4.8 pt on the 6.9-inch 03-day and 4.0 / 3.1 pt on the Duo's
+#   01-week / 03-day, not readable: on those three the band itself carries the message (the strong line at 24:00, the column
+#   lines and tints stopping there, the ruling and the handwriting). The label is not made larger for the store (the photo
+#   would show what the app does not); if the owner wants the word readable on the phone's day too, the only way that leaves
+#   the app alone is zooming the day in (for example --screenshot-zoom 1.25 with --screenshot-offset 0,980 on all three devices:
+#   9:48–24:00 plus 500 lu of memo, the label 10.5 / 6.0 / 3.9 pt, the 8:30 → ☆ out of the photo and the memo column's r15
+#   strokes moved down), the owner's choice, not taken here. The label is not ink to tools/shots/ink_check.swift (dark is
+#   max < 110), so its words differing by language do not touch store-duo-check.
+#   Every set, ja included (as 1.4.3 did for the month and the year): the 13-inch 02-week and 03-day, the 6.9-inch (and so
+#   App Store Connect's 6.3-inch, the 6.9-inch photo made smaller) 01-week and 03-day, and the Duo's 01-week and 03-day go to
+#   App Store Connect for all 16 localizations. The iPad's status bar shows the day of the shoot, so its new 02-week and
+#   03-day show another date than the photos kept in App Store Connect.
 #   The Duo's 24 lines of 01-week and 03-day in tools/shots/ink_ref.tsv were of the photos without the memo and were taken
 #   out (r15), so those photos are checked take against take (mode "pair", the final check's warning) until the lead has
 #   looked at the new photos and added their lines from env-store-duo-<group>/ink-ref.tsv, as 1.4.3 did for the month and
-#   the year. The iPad's status bar shows the day of the shoot, so its new 02-week and 03-day show another date than the
-#   photos kept in App Store Connect; App Store Connect's 6.3-inch frame is the 6.9-inch photo made smaller, so its 01-week
-#   and 03-day change with it.
+#   the year. Without their lines store-duo-check's `across` can also fail one of them (not only warn): a photo 1200 px or
+#   more short against the same page of the other languages fails unless its job checked it against a reference line
+#   (tools/shots/duo_store.py, MIN_SHORT; 1.4's first run failed 4 complete photos so), so the first r15 run may end red
+#   with every photo complete. The way out is duo_store.py's: look at the photo and add its line of its job's ink-ref.tsv.
+#   The job store-shots builds the app only (no test): before the first dispatch build.yml must have passed on the same
+#   commit (its unit tests, ScreenshotModeStoreMemoTests and the screenshot-mode tests among them, and J-4's photos, which
+#   must not change). A push of an r15 branch runs it in full: r15 has no quick lane (build.yml's QUICK) and build.yml
+#   ignores only `store-shots` and the duo branches.
 name: store-shots
 
 on:

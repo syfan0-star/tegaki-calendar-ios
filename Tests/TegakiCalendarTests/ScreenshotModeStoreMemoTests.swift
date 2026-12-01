@@ -160,18 +160,28 @@ final class ScreenshotModeStoreMemoTests: XCTestCase {
     // MARK: The handwriting of the photos
 
     /// The free memo's handwriting: in `extra`, inside its ruled width, clear of the label 「自由メモ」 (x 20–220 from y 6, kept
-    /// clear to 230 × 40), on its first rows only, so that at least half of the memo the photo shows stays empty (room to
-    /// write); a list of three lines, two of them checked; the toolbar's colours and widths; the memo stays 6,000 lu high and
-    /// the paper as large as without it.
+    /// clear to 230 × 40); from the top into the lower half of the memo the photo shows (a stroke from top / 2 − 100 down:
+    /// the week's second list, the day's time span and tent), so the band reads as paper written on, not as notes and then
+    /// the end of the page; and at least 180 lu (week) / 220 lu (day) empty above the photo's bottom (room to write); a list
+    /// of three lines at the top, two of them checked (the week also a second list of two lines still to do); no drawing of
+    /// the week's grid again; the toolbar's colours and widths; the memo stays 6,000 lu high and the paper as large as
+    /// without it.
     func testTheFreeMemoHandwriting() throws {
         let label = CGRect(x: PaperSpec.dayRuleInset, y: 0, width: 210, height: 40)
         for weekStart in WeekStart.allCases {
-            for (kind, prefix, width, top) in [(PageKind.week, "store-week", PaperSpec.weekWidth, weekTop), (.day, "store-day", PaperSpec.dayWidth, dayTop)] {
+            for (kind, prefix, width, top, empty, boxes) in [(PageKind.week, "store-week", PaperSpec.weekWidth, weekTop, CGFloat(180), 5),
+                                                             (.day, "store-day", PaperSpec.dayWidth, dayTop, CGFloat(220), 3)] {
                 let name = "\(kind) \(weekStart)"
                 let free = added(kind, weekStart).filter { $0.cell == .extra }
                 XCTAssertGreaterThanOrEqual(free.count, 15, name)
-                XCTAssertEqual(free.filter { $0.id.hasPrefix(prefix + "-free-box-") }.count, 3, name)
-                XCTAssertEqual(free.filter { $0.id.hasPrefix(prefix + "-free-check-") }.count, 2, "\(name): the last line still to do")
+                XCTAssertEqual(free.filter { $0.id.hasPrefix(prefix + "-free-box-") }.count, boxes, name)
+                XCTAssertEqual(free.filter { $0.id.hasPrefix(prefix + "-free-check-") }.count, 2, "\(name): the other lines still to do")
+                XCTAssertTrue(free.contains { ($0.paperBounds(cellOrigin: .zero)?.minY ?? -1) >= top / 2 - 100 },
+                              "\(name): notes in the lower half of the band too")
+                if kind == .week {
+                    XCTAssertFalse(free.contains { $0.id.contains("-free-tent-") || $0.id.contains("-free-tree-") },
+                                   "\(name): the grid's tent and tree are not drawn again in the same photo")
+                }
                 for stroke in free {
                     XCTAssertTrue(stroke.id.hasPrefix(prefix + "-free-"), stroke.id)
                     XCTAssertTrue(colors.contains(stroke.color), "\(stroke.id) \(stroke.color)")
@@ -182,7 +192,7 @@ final class ScreenshotModeStoreMemoTests: XCTestCase {
                     XCTAssertLessThanOrEqual(bounds.maxX, width - PaperSpec.dayRuleInset, "\(stroke.id): inside the ruled lines")
                     XCTAssertGreaterThanOrEqual(bounds.minY, 0, "\(stroke.id): below 24:00")
                     XCTAssertFalse(bounds.intersects(label), "\(stroke.id): clear of the label")
-                    XCTAssertLessThanOrEqual(bounds.maxY, top / 2, "\(stroke.id): half of the memo in the photo stays empty")
+                    XCTAssertLessThanOrEqual(bounds.maxY, top - empty, "\(stroke.id): \(Int(empty)) lu above the photo's bottom stay empty")
                 }
             }
             let weekOff = store(.week, weekStart, memo: false)
@@ -251,6 +261,30 @@ final class ScreenshotModeStoreMemoTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(box.frame.minY, dayTop, box.title)
         }
         XCTAssertGreaterThan(try XCTUnwrap(day.nowLine).y, dayTop)
+    }
+
+    /// store-shots.yml's head: the opening zoom fits the 24 hours (`ZoomPolicy.bounds(…).open` = min(w / W, h / G)), so a photo
+    /// opened at the offset y shows y … y + h / open, at least y lu of the free memo on any screen (more when the width binds);
+    /// the paper areas that file lists (measured: docs/M4C.md, docs/R1_1_1.md, docs/M7D.md; examples, not limits) give the
+    /// zooms it writes and a band of about a third of the paper area.
+    func testTheBandOnTheListedScreens() {
+        let screens: [(String, PageKind, CGSize, CGFloat, CGFloat)] = [
+            ("13-inch week", .week, CGSize(width: 1032, height: 1121), weekTop, 0.5839),
+            ("13-inch day", .day, CGSize(width: 1032, height: 1117), dayTop, 0.4654),
+            ("6.9-inch week", .week, CGSize(width: 440, height: 622), weekTop, 0.3143),
+            ("6.9-inch day", .day, CGSize(width: 440, height: 618), dayTop, 0.2575),
+            ("Duo week", .week, CGSize(width: 382, height: 343), weekTop, 0.1786),
+            ("Duo day", .day, CGSize(width: 382, height: 402), dayTop, 0.1675),
+        ]
+        for (name, kind, area, top, zoom) in screens {
+            let base = ZoomPolicy.baseSize(kind)
+            let open = ZoomPolicy.bounds(kind, overview: base, viewport: area).open
+            XCTAssertEqual(open, zoom, accuracy: 0.00006, name)
+            let shown = area.height / open
+            let memo = top + shown - base.height
+            XCTAssertGreaterThanOrEqual(memo, top - 0.001, "\(name): at least the offset's lu of the memo")
+            XCTAssertGreaterThanOrEqual(memo / shown, 0.31, "\(name): about a third of the paper area")
+        }
     }
 
     /// store-shots.yml passes the argument, with these offsets, on the week's and the day's launches of both its jobs and
