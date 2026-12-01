@@ -152,6 +152,7 @@ func runEventDragChecks() {
     eventDragDayMinuteChecks()
     eventDragTargetChecks()
     eventDragFingerChecks()
+    eventDragSlopChecks()
     eventDragAutoScrollChecks()
     print("   \(passed + failures.count - start) checks in this section")
 }
@@ -967,16 +968,17 @@ private func eventDragFingerChecks() {
         (EventDrag.minute(in: page, atY: y1) ?? .nan) - (EventDrag.minute(in: page, atY: y0) ?? .nan)
     }
 
-    // A finger that shakes 1–3 pt (and up to 9.9 pt on the week, 12.4 pt on the day) over 10:07 rewrites nothing (0i-54).
+    // A finger that shakes 1–3 lu (and up to 9.9 lu on the week, 12.4 lu on the day) over 10:07 rewrites nothing (0i-54). These are
+    // paper units, screen points at zoom 1 only; the promise in screen points at the iPhone's zoom is the slop's (eventDragSlopChecks).
     for dy: CGFloat in [-9.9, -3, -2, -1, 1, 2, 3, 9.9] {
-        movedRow("10:07–11:07 with the finger \(dy) pt on the week is nil", tk(5, 10, 7), tk(5, 11, 7), to: mon, by: delta(week, 850, 850 + dy), nil)
+        movedRow("10:07–11:07 with the finger \(dy) lu (pt at zoom 1) on the week is nil", tk(5, 10, 7), tk(5, 11, 7), to: mon, by: delta(week, 850, 850 + dy), nil)
     }
     for dy: CGFloat in [-12.4, -3, 3, 12.4] {
-        movedRow("10:07–11:07 with the finger \(dy) pt on the day is nil", tk(5, 10, 7), tk(5, 11, 7), to: mon, by: delta(dayPage, 1060, 1060 + dy), nil)
+        movedRow("10:07–11:07 with the finger \(dy) lu (pt at zoom 1) on the day is nil", tk(5, 10, 7), tk(5, 11, 7), to: mon, by: delta(dayPage, 1060, 1060 + dy), nil)
     }
-    movedRow("10:07–11:07 with the finger 10 pt down on the week (7.5 minutes) is 10:22–11:22", tk(5, 10, 7), tk(5, 11, 7), to: mon, by: delta(week, 850, 860), (tk(5, 10, 22), tk(5, 11, 22)))
-    movedRow("10:07–11:07 with the finger 10 pt up on the week is 9:52–10:52", tk(5, 10, 7), tk(5, 11, 7), to: mon, by: delta(week, 850, 840), (tk(5, 9, 52), tk(5, 10, 52)))
-    movedRow("10:07–11:07 with the finger 12.5 pt down on the day is 10:22–11:22", tk(5, 10, 7), tk(5, 11, 7), to: mon, by: delta(dayPage, 1060, 1072.5), (tk(5, 10, 22), tk(5, 11, 22)))
+    movedRow("10:07–11:07 with the finger 10 lu down on the week (7.5 minutes) is 10:22–11:22", tk(5, 10, 7), tk(5, 11, 7), to: mon, by: delta(week, 850, 860), (tk(5, 10, 22), tk(5, 11, 22)))
+    movedRow("10:07–11:07 with the finger 10 lu up on the week is 9:52–10:52", tk(5, 10, 7), tk(5, 11, 7), to: mon, by: delta(week, 850, 840), (tk(5, 9, 52), tk(5, 10, 52)))
+    movedRow("10:07–11:07 with the finger 12.5 lu down on the day is 10:22–11:22", tk(5, 10, 7), tk(5, 11, 7), to: mon, by: delta(dayPage, 1060, 1072.5), (tk(5, 10, 22), tk(5, 11, 22)))
     movedRow("10:00–11:00 pressed at 10:30 and dropped over the week memo ends at 24:00", tk(5, 10, 0), tk(5, 11, 0), to: mon, by: delta(week, 840, 2500), (tk(5, 23, 0), tk(5, 24, 0)))
     movedRow("10:00–11:00 pressed at 10:30 and dropped over the day's free memo ends at 24:00", tk(5, 10, 0), tk(5, 11, 0), to: mon, by: delta(dayPage, 1050, 3000), (tk(5, 23, 0), tk(5, 24, 0)))
     movedRow("10:00–11:00 pressed at 10:30 and dropped above the paper starts at 0:00", tk(5, 10, 0), tk(5, 11, 0), to: mon, by: delta(week, 840, -200), (tk(5, 0, 0), tk(5, 1, 0)))
@@ -1002,6 +1004,136 @@ private func eventDragFingerChecks() {
     } else {
         check(false, "event drag: the day window gives the press's and the finger's targets")
     }
+}
+
+// MARK: - The finger's slop: screen points at the iPhone's zoom (§3.2, §3.4, §3.5, 0i-54)
+
+private func eventDragSlopChecks() {
+    checkEqual(EventDrag.touchSlop, 10, "event drag: the finger's slop is 10 pt, the long press's allowableMovement (§3.2)")
+
+    // isPastSlop: the paper distance (Euclidean) × zoom against 10 pt; false for what is not finite and for a zoom ≤ 0.
+    let o = CGPoint(x: 700, y: 850)
+    let rows: [(String, CGPoint, CGPoint, CGFloat, Bool)] = [
+        ("the press point itself at zoom 1", o, o, 1, false),
+        ("9.99 lu down at zoom 1", o, CGPoint(x: 700, y: 859.99), 1, false),
+        ("10 lu down at zoom 1", o, CGPoint(x: 700, y: 860), 1, true),
+        ("10 lu up at zoom 1", o, CGPoint(x: 700, y: 840), 1, true),
+        ("10 lu left at zoom 1", o, CGPoint(x: 690, y: 850), 1, true),
+        ("10 lu right at zoom 1", o, CGPoint(x: 710, y: 850), 1, true),
+        ("(6, 8) lu at zoom 1, 10 pt on the diagonal", o, CGPoint(x: 706, y: 858), 1, true),
+        ("(6, 7.9) lu at zoom 1", o, CGPoint(x: 706, y: 857.9), 1, false),
+        ("19.9 lu at zoom 0.5", o, CGPoint(x: 700, y: 869.9), 0.5, false),
+        ("20 lu at zoom 0.5", o, CGPoint(x: 700, y: 870), 0.5, true),
+        ("4.99 lu at zoom 2", o, CGPoint(x: 700, y: 854.99), 2, false),
+        ("5 lu at zoom 2", o, CGPoint(x: 700, y: 855), 2, true),
+        ("a NaN finger", o, CGPoint(x: CGFloat.nan, y: 850), 1, false),
+        ("an infinite finger", o, CGPoint(x: 700, y: CGFloat.infinity), 1, false),
+        ("a NaN press", CGPoint(x: 700, y: CGFloat.nan), CGPoint(x: 700, y: 2000), 1, false),
+        ("zoom 0", o, CGPoint(x: 700, y: 2000), 0, false),
+        ("a negative zoom", o, CGPoint(x: 700, y: 2000), -1, false),
+        ("a NaN zoom", o, CGPoint(x: 700, y: 2000), CGFloat.nan, false),
+        ("an infinite zoom", o, CGPoint(x: 700, y: 2000), CGFloat.infinity, false),
+    ]
+    for (label, press, finger, zoom, past) in rows {
+        checkEqual(EventDrag.isPastSlop(from: press, to: finger, zoom: zoom), past, "event drag: isPastSlop of \(label) is \(past)")
+    }
+
+    // The iPhone's zooms: the week and the day at 等倍 (fit to width) for 375, 393 and 430 pt, and about 0.17 for the week in
+    // landscape (its paper area is about 330 pt high: 330 ÷ 1920).
+    let phoneWeek = ZoomPolicy.fitZoom(.week, viewportWidth: 393)
+    let phoneDay = ZoomPolicy.fitZoom(.day, viewportWidth: 393)
+    check(abs(phoneWeek - 0.280_714) < 0.000_001, "event drag: the iPhone's week at 等倍 (393 pt) is zoom 393 ÷ 1400 (\(phoneWeek))")
+    check(abs(phoneDay - 0.393) < 0.000_001, "event drag: the iPhone's day at 等倍 (393 pt) is zoom 393 ÷ 1000 (\(phoneDay))")
+    let zooms: [CGFloat] = [
+        ZoomPolicy.fitZoom(.week, viewportWidth: 375), phoneWeek, ZoomPolicy.fitZoom(.week, viewportWidth: 430), 0.17,
+        ZoomPolicy.fitZoom(.day, viewportWidth: 375), phoneDay, 0.5, 1, 2, 4,
+    ]
+    // A shake of up to 9.9 pt in any of 16 directions is not past the slop; 10.1 pt is, at every zoom.
+    var miss: String?
+    for zoom in zooms {
+        for k in 0..<16 {
+            let angle = CGFloat(k) * .pi / 8
+            for (pt, past) in [(1, false), (3, false), (6, false), (9.9, false), (10.1, true), (40, true)] as [(CGFloat, Bool)] {
+                let finger = CGPoint(x: o.x + cos(angle) * pt / zoom, y: o.y + sin(angle) * pt / zoom)
+                if EventDrag.isPastSlop(from: o, to: finger, zoom: zoom) != past {
+                    miss = "zoom \(zoom), \(pt) pt at \(k) × 22.5°"
+                    break
+                }
+            }
+            if miss != nil { break }
+        }
+        if miss != nil { break }
+    }
+    check(miss == nil, "event drag: isPastSlop of a finger up to 9.9 pt away in 16 directions is false and from 10.1 pt true at the iPhone's zooms and at 0.5–4 (first miss \(miss ?? "none"))")
+
+    // Why the screen needs the slop: the paper minutes of a small shake at the iPhone's zoom are past the half step (7.5).
+    let week = WeekMemoFixtures.week(oct(7), .monday, memo: true)
+    let dayPage = SpanFixtures.dayPages([oct(5)], events: [], now: DragPages.now)[0]
+    func delta(_ page: any PageLayout, _ y0: CGFloat, _ y1: CGFloat) -> Double {
+        (EventDrag.minute(in: page, atY: y1) ?? .nan) - (EventDrag.minute(in: page, atY: y0) ?? .nan)
+    }
+    let weekShake = delta(week, 850, 850 + 3 / phoneWeek)
+    check(weekShake > 7.5 && weekShake < 8.1, "event drag: a 3 pt shake on the iPhone's week at 等倍 is \(weekShake) paper minutes, past the half step")
+    let dayShake = delta(dayPage, 1060, 1060 + 9 / phoneDay)
+    check(dayShake > 7.5 && dayShake < 13.8, "event drag: a 9 pt shake on the iPhone's day at 等倍 is \(dayShake) paper minutes, past the half step")
+    checkEqual(EventDrag.day(in: week, atX: 254 + 3 / phoneWeek), oct(6),
+               "event drag: a 3 pt shake to the right of x 254 on the iPhone's week at 等倍 is over Tuesday's column (so the slop holds the day too)")
+
+    // The screen's rule (§3.4, recorded in K's fix report): a latch from the lift, false at first and true from the first sample
+    // past the slop. While it is false the screen passes the start's day and 0 minutes, then the finger's day and difference.
+    // `samples` are the finger's offsets from the press in screen pt; the last is the release.
+    func drop(_ page: any PageLayout, press: CGPoint, _ samples: [CGVector], zoom: CGFloat, _ start: Date, _ end: Date) -> (start: Date, end: Date)? {
+        var latched = false
+        var finger = press
+        for s in samples {
+            finger = CGPoint(x: press.x + s.dx / zoom, y: press.y + s.dy / zoom)
+            latched = latched || EventDrag.isPastSlop(from: press, to: finger, zoom: zoom)
+        }
+        let startDay = DayKey(start, calendar: tokyo)
+        let day = latched ? (EventDrag.day(in: page, atX: finger.x) ?? startDay) : startDay
+        let minutes = latched ? delta(page, press.y, finger.y) : 0
+        return EventDrag.moved(start: start, end: end, toDay: day, deltaMinutes: minutes, calendar: tokyo)
+    }
+    func v(_ dx: CGFloat, _ dy: CGFloat) -> CGVector { CGVector(dx: dx, dy: dy) }
+    let press = CGPoint(x: 160, y: 850)
+    let (s0, e0) = (tk(5, 10, 7), tk(5, 11, 7))
+    let shakes: [(String, [CGVector], (Date, Date)?)] = [
+        ("shaken 3 pt down and released", [v(0, 3)], nil),
+        ("shaken 3 pt up and released", [v(0, -3)], nil),
+        ("shaken up to 9 pt and released 2 pt down", [v(0, 3), v(0, -3), v(0, 9), v(2, -6), v(0, 2)], nil),
+        ("shaken 9.9 pt down and released there", [v(0, 9.9)], nil),
+        ("taken 12 pt down and released there (32 minutes)", [v(0, 12)], (tk(5, 10, 37), tk(5, 11, 37))),
+        ("taken 12 pt down and brought back to 6 pt (16 minutes: the first step stays reachable)", [v(0, 12), v(0, 6)], (tk(5, 10, 22), tk(5, 11, 22))),
+        ("taken 12 pt down and brought back to 3 pt (past the slop, the difference rules)", [v(0, 12), v(0, 3)], (tk(5, 10, 22), tk(5, 11, 22))),
+        ("taken 12 pt down and brought back to 0.5 pt", [v(0, 12), v(0, 0.5)], nil),
+    ]
+    for (label, samples, expected) in shakes {
+        expectTimes(drop(week, press: press, samples, zoom: phoneWeek, s0, e0), expected,
+                    "moved through the slop: 10:07–11:07 on the iPhone's week at 等倍 \(label)")
+    }
+    expectTimes(drop(week, press: CGPoint(x: 254, y: 850), [v(3, 0)], zoom: phoneWeek, s0, e0), nil,
+                "moved through the slop: 10:07–11:07 pressed at x 254 on the iPhone's week at 等倍 and shaken 3 pt right stays on Monday")
+    expectTimes(drop(week, press: CGPoint(x: 254, y: 850), [v(12, 0)], zoom: phoneWeek, s0, e0), (tk(6, 10, 7), tk(6, 11, 7)),
+                "moved through the slop: 10:07–11:07 pressed at x 254 on the iPhone's week at 等倍 and taken 12 pt right is Tuesday 10:07–11:07")
+    expectTimes(drop(week, press: press, [v(0, 3)], zoom: 0.17, s0, e0), nil,
+                "moved through the slop: 10:07–11:07 on the iPhone's week in landscape (0.17) shaken 3 pt is nil")
+    expectTimes(drop(dayPage, press: CGPoint(x: 300, y: 1060), [v(0, 9)], zoom: phoneDay, s0, e0), nil,
+                "moved through the slop: 10:07–11:07 on the iPhone's day at 等倍 shaken 9 pt is nil")
+    expectTimes(drop(dayPage, press: CGPoint(x: 300, y: 1060), [v(0, 12)], zoom: phoneDay, s0, e0), (tk(5, 10, 22), tk(5, 11, 22)),
+                "moved through the slop: 10:07–11:07 on the iPhone's day at 等倍 taken 12 pt down (18 minutes) is 10:22–11:22")
+    // At zoom 1 the slop's edge (10 pt = 10 lu = 7.5 minutes on the week) is the half step itself, so the rows above hold as they are.
+    expectTimes(drop(week, press: press, [v(0, 9.9)], zoom: 1, s0, e0), nil,
+                "moved through the slop: 10:07–11:07 on the week at zoom 1 shaken 9.9 pt is nil")
+    expectTimes(drop(week, press: press, [v(0, 10)], zoom: 1, s0, e0), (tk(5, 10, 22), tk(5, 11, 22)),
+                "moved through the slop: 10:07–11:07 on the week at zoom 1 taken 10 pt down is 10:22–11:22")
+
+    // A handle shaken 3 pt: the latch stays false, so the screen passes 0 and resized writes nothing (without the latch the
+    // 8 paper minutes would pull the end 15).
+    let handleFinger = CGPoint(x: press.x, y: press.y + 3 / phoneWeek)
+    let handleLatched = EventDrag.isPastSlop(from: press, to: handleFinger, zoom: phoneWeek)
+    check(!handleLatched, "event drag: a handle shaken 3 pt on the iPhone's week at 等倍 is not past the slop")
+    resizedRow("of 10:07–11:07's end shaken 3 pt on the iPhone's week at 等倍, through the slop, is nil", s0, e0, .end,
+               by: handleLatched ? delta(week, press.y, handleFinger.y) : 0, nil)
 }
 
 // MARK: - autoScrollSpeed (§3.4, 0i-50)
