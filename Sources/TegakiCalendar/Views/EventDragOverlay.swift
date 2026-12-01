@@ -1,0 +1,381 @@
+import Layout
+import SwiftUI
+import UIKit
+
+/// 1.5 (docs/R1_5_CONTRACT.md §7.1): the words the finger's overlay shows. The screen fills them in (the new keys of §7.1
+/// — `event.menu.open`, `event.menu.duplicate`, `event.createHere`, `event.drag.recurring` — come with its wiring, contract
+/// §8.3 (4); the others are today's `event.delete`, `event.cancel`, `event.deleteConfirm`, `recurrence.title`,
+/// `recurrence.thisEvent`).
+struct EventDragWords: Equatable {
+    /// 「開く」 (`event.menu.open`).
+    var open: String
+    /// 「複製」 (`event.menu.duplicate`).
+    var duplicate: String
+    /// 「削除」 (`event.delete`).
+    var delete: String
+    /// 「キャンセル」 (`event.cancel`).
+    var cancel: String
+    /// 「この予定を削除しますか？」 (`event.deleteConfirm`).
+    var deleteConfirm: String
+    /// 「ここに予定を作る」 (`event.createHere`).
+    var createHere: String
+    /// 「繰り返しの予定です」 (`recurrence.title`).
+    var recurringTitle: String
+    /// 「この回だけ動かします。ほかの回は、編集画面で変えられます。」 (`event.drag.recurring`).
+    var recurringMessage: String
+    /// 「この回だけ」 (`recurrence.thisEvent`).
+    var thisEvent: String
+
+    /// The title of a menu item.
+    func menuText(_ item: EventMenuItem) -> String {
+        switch item {
+        case .open: return open
+        case .duplicate: return duplicate
+        case .delete: return delete
+        }
+    }
+}
+
+/// 1.5 (docs/R1_5_CONTRACT.md §2 (the S row), §3.4–§3.6, §3.9, §3.11, §5.6; 0i-46): what the finger's operations draw over
+/// the paper, in SwiftUI (no `InkSnapshot`: the paper is never drawn again, 0i-46): the cover of the original place, the
+/// floating box with the time 「10:15〜11:30」 by the finger, the selected box's frame and handles, the menu 「開く」「複製」
+/// 「削除」, the draft box of a long press on an empty slot, 「ここに予定を作る」, the recurring question and the delete
+/// confirmation; and screenshot mode's `events.state` with `--screenshot-event-writes` only (`eventState`).
+///
+/// It lies over the canvas's container, in its coordinates (the gestures' `screen` points and `EventOverlayGeometry`'s), and
+/// takes no touch but its buttons: the paper below keeps every touch (the handles are drawn only; the canvas's
+/// `EventSelectionPanRecognizer` finds them, `EventPress.selectionPart`).
+struct EventDragOverlay: View {
+    @ObservedObject var controller: EventDragController
+    var words: EventDragWords
+    /// Screenshot mode's `events.state` (`EventStoreModel.demoEventState`: with `--screenshot-event-writes` only); nil, no
+    /// element (normal use and every other photo).
+    var eventState: String? = nil
+
+    /// The accessibility identifier of `events.state` (§5.6).
+    static let stateIdentifier = "events.state"
+    /// The handle's look (pt; its target is `EventPress.handleTarget`, 44).
+    static let handleDiameter: CGFloat = 12
+    /// The time label's distance from the finger (pt): up and to the left of it.
+    static let labelGap: CGFloat = 14
+    /// The floating box's lift (§3.4: a little larger, with a shadow).
+    static let liftScale: CGFloat = 1.04
+
+    @State private var menuSize = CGSize(width: 220, height: 44)
+    @State private var labelSize = CGSize(width: 120, height: 34)
+    @State private var buttonSize = CGSize(width: 180, height: 40)
+
+    var body: some View {
+        GeometryReader { proxy in
+            let bounds = CGRect(origin: .zero, size: proxy.size)
+            ZStack(alignment: .topLeading) {
+                if let geometry = controller.geometry {
+                    drawn(geometry, bounds: bounds)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    menuBar(geometry, bounds: bounds)
+                }
+                createHereButton(bounds: bounds)
+                stateElement
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+        }
+        .confirmationDialog(words.recurringTitle, isPresented: questionShown, titleVisibility: .visible) {
+            Button(words.thisEvent) { controller.answerRecurring(thisEvent: true) }
+            Button(words.cancel, role: .cancel) { controller.answerRecurring(thisEvent: false) }
+        } message: {
+            Text(words.recurringMessage)
+        }
+        .confirmationDialog(words.deleteConfirm, isPresented: deleteShown, titleVisibility: .visible) {
+            Button(words.delete, role: .destructive) { controller.confirmDelete() }
+            Button(words.cancel, role: .cancel) { controller.cancelDelete() }
+        }
+        .recurrenceScopeDialog(isPresented: scopeShown, kind: .delete) { span in
+            controller.chooseDeleteScope(span)
+        }
+    }
+
+    // MARK: The dialogs' bindings (closing in any way tells the controller, which treats an unanswered close as a cancel)
+
+    private var questionShown: Binding<Bool> {
+        Binding(get: { controller.question != nil }, set: { shown in
+            if !shown { controller.recurringQuestionClosed() }
+        })
+    }
+
+    private var deleteShown: Binding<Bool> {
+        Binding(get: { controller.deleteQuestion?.stage == .confirm }, set: { shown in
+            if !shown { controller.deleteDialogClosed(.confirm) }
+        })
+    }
+
+    private var scopeShown: Binding<Bool> {
+        Binding(get: { controller.deleteQuestion?.stage == .scope }, set: { shown in
+            if !shown { controller.deleteDialogClosed(.scope) }
+        })
+    }
+
+    // MARK: What is drawn
+
+    @ViewBuilder
+    private func drawn(_ geometry: EventOverlayGeometry, bounds: CGRect) -> some View {
+        ZStack(alignment: .topLeading) {
+            if let draft = controller.draft, let rect = draft.paperRect {
+                draftBox(geometry.screenRect(paper: rect), timeText: draft.timeText, bounds: bounds)
+            }
+            if let selected = controller.selection, controller.floating == nil {
+                selectionFrame(selected.paperRect, geometry: geometry)
+            }
+            if let floating = controller.floating {
+                if Self.coversOriginal(floating) {
+                    let original = geometry.screenRect(paper: floating.originalRect)
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(Color(uiColor: PaperPalette.paper).opacity(0.6))
+                        .frame(width: max(0, original.width), height: max(0, original.height))
+                        .offset(x: original.minX, y: original.minY)
+                }
+                let rect = Self.floatingRect(floating, geometry: geometry)
+                floatingBox(floating, rect: rect)
+                if floating.mode != .placed, controller.holdForEvent {
+                    timeLabel(floating.timeText, at: floating.fingerScreen, bounds: bounds)
+                }
+            }
+        }
+    }
+
+    /// The floating box (§3.4): the event's colour and title, a shadow, a little larger while it follows the finger.
+    private func floatingBox(_ floating: EventDragController.Floating, rect: CGRect) -> some View {
+        let fill = Color(uiColor: PaperPalette.color(hex: floating.colorHex))
+        let text = Color(uiColor: PaperPalette.readableText(on: floating.colorHex))
+        let lifted = floating.mode != .placed
+        return Text(floating.title)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(text)
+            .lineLimit(2)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .frame(width: max(0, rect.width), height: max(0, rect.height), alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(fill))
+            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+            .scaleEffect(lifted ? Self.liftScale : 1)
+            .shadow(color: .black.opacity(lifted ? 0.28 : 0.12), radius: lifted ? 10 : 4, y: lifted ? 4 : 1)
+            .offset(x: rect.minX, y: rect.minY)
+    }
+
+    /// 「10:15〜11:30」 up and to the left of the finger, kept inside the overlay.
+    private func timeLabel(_ text: String, at finger: CGPoint, bounds: CGRect) -> some View {
+        let origin = Self.labelOrigin(finger: finger, size: labelSize, bounds: bounds)
+        return Text(text)
+            .font(.system(size: 17, weight: .semibold).monospacedDigit())
+            .foregroundStyle(.primary)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(.regularMaterial, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.primary.opacity(0.1)))
+            .background(
+                GeometryReader { measured in
+                    Color.clear
+                        .onAppear { labelSize = measured.size }
+                        .onChange(of: measured.size) { labelSize = measured.size }
+                }
+            )
+            .offset(x: origin.x, y: origin.y)
+    }
+
+    /// The selected box's frame and its two round handles (§3.5; drawn small, found by their 44 pt target).
+    private func selectionFrame(_ paperRect: CGRect, geometry: EventOverlayGeometry) -> some View {
+        let rect = geometry.screenRect(paper: paperRect)
+        let top = geometry.screenPoint(paper: EventPress.handleCentre(.start, of: paperRect))
+        let bottom = geometry.screenPoint(paper: EventPress.handleCentre(.end, of: paperRect))
+        let d = Self.handleDiameter
+        return ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .strokeBorder(Color.accentColor, lineWidth: 2)
+                .frame(width: max(0, rect.width), height: max(0, rect.height))
+                .offset(x: rect.minX, y: rect.minY)
+            ForEach(Array([top, bottom].enumerated()), id: \.offset) { _, point in
+                Circle()
+                    .fill(Color.white)
+                    .overlay(Circle().strokeBorder(Color.accentColor, lineWidth: 2))
+                    .frame(width: d, height: d)
+                    .offset(x: point.x - d / 2, y: point.y - d / 2)
+            }
+        }
+    }
+
+    /// The draft box of a long press on an empty slot (§3.6) and its time.
+    private func draftBox(_ rect: CGRect, timeText: String, bounds: CGRect) -> some View {
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(Color.accentColor.opacity(0.18))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
+                )
+                .frame(width: max(0, rect.width), height: max(0, rect.height))
+                .offset(x: rect.minX, y: rect.minY)
+            timeLabel(timeText, at: CGPoint(x: rect.midX + labelSize.width / 2, y: rect.minY), bounds: bounds)
+        }
+    }
+
+    // MARK: Buttons
+
+    /// The menu 「開く」「複製」「削除」 above the event's box (below it when there is no room), as the lasso's menu.
+    @ViewBuilder
+    private func menuBar(_ geometry: EventOverlayGeometry, bounds: CGRect) -> some View {
+        if let menu = controller.menu, controller.floating == nil || controller.floating?.mode == .placed {
+            let origin = SelectionMenuView.placement(
+                anchor: geometry.screenRect(paper: menu.anchor),
+                size: menuSize,
+                bounds: bounds.insetBy(dx: SelectionMenuView.margin, dy: SelectionMenuView.margin)
+            )
+            EventMenuBar(items: menu.items, words: words) { controller.menuChose($0) }
+                .fixedSize()
+                .background(
+                    GeometryReader { measured in
+                        Color.clear
+                            .onAppear { menuSize = measured.size }
+                            .onChange(of: measured.size) { menuSize = measured.size }
+                    }
+                )
+                .offset(x: origin.x, y: origin.y)
+        }
+    }
+
+    /// 「ここに予定を作る」 above where the finger let go (§3.6, P-3 D).
+    @ViewBuilder
+    private func createHereButton(bounds: CGRect) -> some View {
+        if let button = controller.createHere {
+            let origin = SelectionMenuView.placement(
+                anchor: CGRect(origin: button.screen, size: .zero),
+                size: buttonSize,
+                bounds: bounds.insetBy(dx: SelectionMenuView.margin, dy: SelectionMenuView.margin)
+            )
+            Button { controller.pressCreateHere() } label: {
+                Label(words.createHere, systemImage: "calendar.badge.plus")
+                    .font(.system(size: 15, weight: .semibold))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 14)
+                    .frame(height: 40)
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Color.accentColor)
+            .background(.regularMaterial, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08)))
+            .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+            .accessibilityLabel(words.createHere)
+            .background(
+                GeometryReader { measured in
+                    Color.clear
+                        .onAppear { buttonSize = measured.size }
+                        .onChange(of: measured.size) { buttonSize = measured.size }
+                }
+            )
+            .offset(x: origin.x, y: origin.y)
+        }
+    }
+
+    /// Screenshot mode's state for the UI tests (§5.6), like `l10n.state`: 1 × 1 pt, clear, in the accessibility tree only,
+    /// no touch. Only with `--screenshot-event-writes` (the screen passes `model.demoEventState`, nil otherwise).
+    @ViewBuilder
+    private var stateElement: some View {
+        if let eventState {
+            Color.clear
+                .frame(width: 1, height: 1)
+                .accessibilityElement()
+                .accessibilityIdentifier(Self.stateIdentifier)
+                .accessibilityLabel(eventState)
+                .allowsHitTesting(false)
+        }
+    }
+
+    // MARK: Pure placement
+
+    /// The original place is covered while the event floats or waits for its paper elsewhere (not under a duplicate's copy,
+    /// which lies over its original on purpose).
+    static func coversOriginal(_ floating: EventDragController.Floating) -> Bool {
+        floating.mode != .placed || floating.landingRect != floating.originalRect
+    }
+
+    /// Where the floating box is on the screen: following the finger (the original box moved by the finger's move), at its
+    /// new length (a handle), or where it landed; a box lower than `thinBoxPoints` floats `liftedThinHeight` tall around its
+    /// middle while it follows or resizes (§3.4).
+    static func floatingRect(_ floating: EventDragController.Floating, geometry: EventOverlayGeometry) -> CGRect {
+        var rect: CGRect
+        switch floating.mode {
+        case .following:
+            rect = geometry.screenRect(paper: floating.originalRect)
+                .offsetBy(dx: floating.fingerScreen.x - floating.anchorScreen.x, dy: floating.fingerScreen.y - floating.anchorScreen.y)
+        case .resizing, .placed:
+            rect = geometry.screenRect(paper: floating.landingRect ?? floating.originalRect)
+        }
+        if floating.mode != .placed, rect.height < EventDragController.thinBoxPoints {
+            rect = CGRect(x: rect.minX, y: rect.midY - EventDragController.liftedThinHeight / 2, width: rect.width,
+                          height: EventDragController.liftedThinHeight)
+        }
+        return rect
+    }
+
+    /// The time label's top-left corner: its bottom-right `labelGap` up and to the left of the finger, kept inside `bounds`.
+    static func labelOrigin(finger: CGPoint, size: CGSize, bounds: CGRect) -> CGPoint {
+        let x = finger.x - labelGap - size.width
+        let y = finger.y - labelGap - size.height
+        let maxX = max(bounds.minX, bounds.maxX - size.width)
+        let maxY = max(bounds.minY, bounds.maxY - size.height)
+        return CGPoint(x: min(max(x, bounds.minX), maxX), y: min(max(y, bounds.minY), maxY))
+    }
+
+    /// The SF Symbol of a menu item (the overlay's menu and the band's `.contextMenu`).
+    static func symbol(for item: EventMenuItem) -> String {
+        switch item {
+        case .open: return "square.and.pencil"
+        case .duplicate: return "plus.square.on.square"
+        case .delete: return "trash"
+        }
+    }
+}
+
+/// The menu of an event (§3.5): the lasso menu's look (`SelectionMenuView`), one button per item, 「削除」 in red.
+struct EventMenuBar: View {
+    var items: [EventMenuItem]
+    var words: EventDragWords
+    var onChoose: (EventMenuItem) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                if index > 0 {
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.12))
+                        .frame(width: 1, height: 24)
+                }
+                Button { onChoose(item) } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: EventDragOverlay.symbol(for: item))
+                            .font(.system(size: 15, weight: .medium))
+                        Text(words.menuText(item))
+                            .font(.system(size: 14, weight: index == 0 ? .semibold : .regular))
+                    }
+                    .foregroundStyle(item == .delete ? Color.red : (index == 0 ? Color.accentColor : Color.primary))
+                    .padding(.horizontal, 12)
+                    .frame(height: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(words.menuText(item))
+            }
+        }
+        .frame(height: 44)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08))
+        )
+        .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+        .accessibilityElement(children: .contain)
+    }
+}

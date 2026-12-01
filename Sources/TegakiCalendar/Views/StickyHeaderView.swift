@@ -520,11 +520,22 @@ struct StickyHeaderView: View {
     }
 
     /// The text of `month`'s label in `form`. No new string: the names are `DateText`'s (the title's), the number is the digits.
+    /// 1.5 (docs/R1_5_CONTRACT.md §1.5, §7.2 1, 0i-30; 1.4.3's 0h-37): in Korean and Chinese the number keeps the language's
+    /// month sign (`numberKeepsMonthSign`: 「10월」「10月」, the short name, which is the title's month), since 「10」 beside
+    /// the Sunday 「일」「日」 reads 「10일」「10日」, the 10th; where that does not fit, no label (the title says the month).
     static func monthLabelText(month: Int, form: MonthLabelForm, language: UILanguage) -> String {
         switch form {
         case .full: return DateText.monthName(month, .full, language)
         case .short: return DateText.monthName(month, .short, language)
-        case .number: return String(month)
+        case .number: return numberKeepsMonthSign(language) ? DateText.monthName(month, .short, language) : String(month)
+        }
+    }
+
+    /// 1.5 (§1.5): the languages whose month label never shows the digits alone (ko, zh-Hans, zh-Hant).
+    static func numberKeepsMonthSign(_ language: UILanguage) -> Bool {
+        switch language {
+        case .ko, .zhHans, .zhHant: return true
+        case .ja, .en, .fr, .de, .es, .it, .ptBR: return false
         }
     }
 

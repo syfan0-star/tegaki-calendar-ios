@@ -1,0 +1,1061 @@
+import Layout
+import UIKit
+import XCTest
+@testable import TegakiCalendar
+
+// 1.5 (docs/R1_5_CONTRACT.md §5.5 (the S row `EventDragControllerTests`), §5.8 MS1–MS3, MS5–MS10, ME3): the screen's side of
+// the finger with a fake model that counts the writes, a fake clock whose timers the tests fire, and a fake haptics player.
+// The gestures are the canvas's (`EventGesture`) as `EventPressTracker` sends them; the layout is a real week page (the
+// boxes, the day and the minute under a point). The cut of §8.5 is read from `EventFeatures.current` where it decides what
+// is expected, and the parts it may cut are also run off by hand.
+
+// MARK: - The fakes (also used by AllDayBandMenuTests)
+
+/// The writes, counted: a move gives a new id as EventKit does for an event that does not recur (`<item>@<start>`), a
+/// recurring occurrence keeps its id; a duplicate is `copy-<n>`; `find` and `facts` read the store.
+@MainActor
+final class EventDragFakeModel: EventDragModel {
+    struct Move: Equatable {
+        var eventId: String
+        var expected: EventFacts
+        var start: Date
+        var end: Date
+    }
+
+    var revision = 0
+    var store: [String: EventFacts] = [:]
+    private(set) var moves: [Move] = []
+    private(set) var duplicates: [String] = []
+    private(set) var deletes: [(id: String, span: EventSpan)] = []
+    private(set) var factsCalls = 0
+    var moveError: Error?
+
+    func facts(eventId: String) -> EventFacts? {
+        factsCalls += 1
+        return store[eventId]
+    }
+
+    func move(eventId: String, expected: EventFacts, start: Date, end: Date) throws -> String {
+        moves.append(Move(eventId: eventId, expected: expected, start: start, end: end))
+        if let moveError { throw moveError }
+        let newId = expected.recurring ? eventId : "\(expected.calendarItemIdentifier)@\(Int(start.timeIntervalSince1970))"
+        store.removeValue(forKey: eventId)
+        store[newId] = expected.moving(id: newId, start: start, end: end)
+        return newId
+    }
+
+    func duplicate(eventId: String) throws -> (id: String, written: EventFacts) {
+        duplicates.append(eventId)
+        guard var copy = store[eventId] else { throw EventWriteError.eventNotFound }
+        let item = "copy-\(duplicates.count)"
+        copy.calendarItemIdentifier = item
+        copy.layoutId = "\(item)@\(Int(copy.start.timeIntervalSince1970))"
+        copy.occurrence = nil
+        copy.recurring = false
+        copy.hasAttendees = false
+        copy.organizerIsSomeoneElse = false
+        store[copy.layoutId] = copy
+        return (copy.layoutId, copy)
+    }
+
+    func find(id: String, near: Date) -> EventFacts? {
+        store[id]
+    }
+
+    func delete(eventId: String, span: EventSpan) throws {
+        deletes.append((eventId, span))
+        store.removeValue(forKey: eventId)
+    }
+}
+
+/// A clock the tests move: `advance` fires the timers that came due, in order (and those they schedule, when due).
+@MainActor
+final class EventDragFakeClock: EventDragClock {
+    private struct Timer {
+        var id: Int
+        var due: Date
+        var work: () -> Void
+    }
+
+    var now = Date(timeIntervalSince1970: 1_790_000_000)
+    private var timers: [Timer] = []
+    private var cancelled: Set<Int> = []
+    private var nextId = 0
+
+    func schedule(after seconds: TimeInterval, _ work: @escaping () -> Void) -> EventDragTimer {
+        nextId += 1
+        let id = nextId
+        timers.append(Timer(id: id, due: now.addingTimeInterval(max(0, seconds)), work: work))
+        return EventDragTimer { [weak self] in self?.cancelled.insert(id) }
+    }
+
+    /// The timers waiting (not cancelled, not fired).
+    var waiting: Int {
+        timers.filter { !cancelled.contains($0.id) }.count
+    }
+
+    func advance(_ seconds: TimeInterval) {
+        now = now.addingTimeInterval(seconds)
+        while let index = timers.indices.filter({ timers[$0].due <= now }).min(by: { (timers[$0].due, timers[$0].id) < (timers[$1].due, timers[$1].id) }) {
+            let timer = timers.remove(at: index)
+            if !cancelled.contains(timer.id) {
+                timer.work()
+            }
+        }
+    }
+}
+
+/// The haptics played, in order.
+@MainActor
+final class EventDragFakeHaptics: EventHapticsPlaying {
+    private(set) var played: [EventHaptic] = []
+    private(set) var prepared = 0
+
+    func prepare() {
+        prepared += 1
+    }
+
+    func play(_ haptic: EventHaptic) {
+        played.append(haptic)
+    }
+}
+
+/// The week of Monday 2026-10-05 on the device's calendar, its events and their facts.
+enum EventDragFixture {
+    static let calendar = DayKey.deviceCalendar
+
+    static func day(_ d: Int) -> DayKey {
+        DayKey(year: 2026, month: 10, day: d)
+    }
+
+    /// `minute` of October `d` (wall clock).
+    static func at(_ d: Int, _ minute: Int) -> Date {
+        EventRange.timed(day(d), startMinute: minute, endMinute: minute, calendar: calendar).start
+    }
+
+    static func id(_ item: String, _ start: Date) -> String {
+        "\(item)@\(Int(start.timeIntervalSince1970))"
+    }
+
+    static func facts(_ item: String, start: Date, end: Date, allDay: Bool = false, writable: Bool = true, invited: Bool = false,
+                      attendees: Bool = false, recurring: Bool = false, title: String = "Event") -> EventFacts {
+        EventFacts(layoutId: id(item, start), calendarItemIdentifier: item, occurrence: recurring ? start : nil, start: start, end: end,
+                   allDay: allDay, writable: writable, organizerIsSomeoneElse: invited, hasAttendees: attendees, recurring: recurring,
+                   title: title, location: nil, notes: nil, url: nil, calendarId: "cal")
+    }
+
+    static func layoutEvent(_ facts: EventFacts, colorHex: String = "#4A90D9") -> LayoutEvent {
+        LayoutEvent(id: facts.layoutId, title: facts.title, allDay: facts.allDay, start: facts.start, end: facts.end, colorHex: colorHex,
+                    calendarId: facts.calendarId)
+    }
+
+    /// The week page of the 7th with `events` (the week memo below 24:00, as both paths lay it out).
+    static func week(_ events: [EventFacts], weekStart: WeekStart = .monday) -> WeekPageLayout {
+        WeekLayoutEngine.layout(WeekLayoutInput(focus: day(7), events: events.map { layoutEvent($0) }, inkBottoms: [:], now: at(1, 9 * 60),
+                                                weekStart: weekStart, freeMemo: true))
+    }
+
+    /// The box of `id` and its centre.
+    static func box(_ id: String, in layout: any PageLayout) -> TimedEventBox? {
+        layout.timedBoxes.first { $0.eventId == id }
+    }
+
+    /// One hour of the week's time grid (lu).
+    static let hour = PaperSpec.weekHourHeight
+}
+
+// MARK: - The rig
+
+@MainActor
+private final class Rig {
+    let model = EventDragFakeModel()
+    let clock = EventDragFakeClock()
+    let haptics = EventDragFakeHaptics()
+    var effects: [EventDragEffect] = []
+    let controller: EventDragController
+    let layout: WeekPageLayout
+
+    /// Wed 7th 10:00–11:00 (`a`), Thu 8th 9:00–10:00 recurring (`r`), Fri 9th 14:00–15:00 (`b`).
+    nonisolated static let a = EventDragFixture.facts("a", start: EventDragFixture.at(7, 600), end: EventDragFixture.at(7, 660), title: "A")
+    nonisolated static let r = EventDragFixture.facts("r", start: EventDragFixture.at(8, 540), end: EventDragFixture.at(8, 600), recurring: true, title: "R")
+    nonisolated static let b = EventDragFixture.facts("b", start: EventDragFixture.at(9, 840), end: EventDragFixture.at(9, 900), title: "B")
+
+    init(features: EventFeatures = .current, allowFinger: Bool = false, events: [EventFacts] = [Rig.a, Rig.r, Rig.b]) {
+        layout = EventDragFixture.week(events)
+        controller = EventDragController(model: model, clock: clock, haptics: haptics, calendar: EventDragFixture.calendar,
+                                         words: LayoutWords.of(.ja), features: features)
+        for facts in events {
+            model.store[facts.layoutId] = facts
+        }
+        controller.layout = layout
+        controller.allowFinger = allowFinger
+        controller.onEffect = { [weak self] in self?.effects.append($0) }
+    }
+
+    var toasts: [EventDragNotice] {
+        effects.compactMap { if case .toast(let notice, _) = $0 { return notice } else { return nil } }
+    }
+
+    var undoButtons: [UUID] {
+        effects.compactMap { if case .toast(_, let undo) = $0 { return undo } else { return nil } }
+    }
+
+    var blocked: [GatedAction] {
+        effects.compactMap { if case .blocked(let action) = $0 { return action } else { return nil } }
+    }
+
+    func traces(_ mark: String) -> Int {
+        effects.filter { $0 == .trace(mark) }.count
+    }
+
+    /// The column of `day` on the week page (paper).
+    func column(_ day: DayKey) throws -> CGRect {
+        layout.columnFrame(try XCTUnwrap(layout.days.firstIndex(of: day)))
+    }
+
+    /// The centre of `facts`' box and the canvas's hit there (`EventDragController.eventHit` of the tap's answer).
+    func target(_ facts: EventFacts) -> (point: CGPoint, hit: EventHit)? {
+        guard let box = EventDragFixture.box(facts.layoutId, in: layout) else { return nil }
+        let point = CGPoint(x: box.frame.midX, y: box.frame.midY)
+        guard let hit = EventDragController.eventHit(target: layout.hit(at: point), layout: layout, point: point) else { return nil }
+        return (point, hit)
+    }
+
+    func press(_ point: CGPoint, _ hit: EventHit?) {
+        controller.handle(.pressBegan(hit, paper: point, screen: point, zoom: 1))
+    }
+
+    func move(_ point: CGPoint) {
+        controller.handle(.moved(paper: point, screen: point))
+    }
+
+    func end(_ point: CGPoint, moved: Bool) {
+        controller.handle(.ended(paper: point, screen: point, moved: moved))
+    }
+
+    /// A press on `facts`' box let go in place: it is selected (a movable event).
+    func select(_ facts: EventFacts) throws -> CGPoint {
+        let t = try XCTUnwrap(target(facts))
+        press(t.point, t.hit)
+        end(t.point, moved: false)
+        return t.point
+    }
+
+    /// Lifts `facts`, moves it `hours` down and lets go: one write for an event that does not recur.
+    @discardableResult
+    func liftAndMove(_ facts: EventFacts, hours: CGFloat = 1) throws -> CGPoint {
+        let t = try XCTUnwrap(target(facts))
+        press(t.point, t.hit)
+        let to = CGPoint(x: t.point.x, y: t.point.y + hours * EventDragFixture.hour)
+        move(CGPoint(x: t.point.x, y: t.point.y + hours * EventDragFixture.hour / 2))
+        move(to)
+        end(to, moved: true)
+        return to
+    }
+}
+
+@MainActor
+final class EventDragControllerTests: XCTestCase {
+    private typealias F = EventDragFixture
+
+    // MARK: - Lift, move, let go
+
+    /// A lift moved an hour down and let go writes exactly once: the start and the end an hour later, `expected` the facts
+    /// read at the lift; the haptics lift → step → put; the toast 「予定を移動しました」 carries 「取り消す」; nothing is held after.
+    func testLiftMoveAndLetGoWritesOnce() throws {
+        let rig = Rig()
+        let t = try XCTUnwrap(rig.target(Rig.a))
+        XCTAssertEqual(t.hit.kind, .timedBox)
+        rig.press(t.point, t.hit)
+        XCTAssertTrue(rig.controller.holdForEvent, "a floating event holds the paper")
+        XCTAssertNotNil(rig.controller.floating)
+        XCTAssertEqual(rig.controller.floating?.timeText, rig.controller.timeText(EventDragRange(start: Rig.a.start, end: Rig.a.end)))
+        let to = CGPoint(x: t.point.x, y: t.point.y + F.hour)
+        rig.move(to)
+        XCTAssertEqual(rig.controller.floating?.timeText,
+                       rig.controller.timeText(EventDragRange(start: F.at(7, 660), end: F.at(7, 720))), "the label shows where it lands")
+        XCTAssertTrue(rig.model.moves.isEmpty, "nothing is written before the finger lifts")
+        rig.end(to, moved: true)
+        XCTAssertEqual(rig.model.moves.count, 1)
+        XCTAssertEqual(rig.model.moves.first?.eventId, Rig.a.layoutId)
+        XCTAssertEqual(rig.model.moves.first?.expected, Rig.a)
+        XCTAssertEqual(rig.model.moves.first?.start, F.at(7, 660))
+        XCTAssertEqual(rig.model.moves.first?.end, F.at(7, 720))
+        XCTAssertEqual(rig.haptics.played.first, .lift)
+        XCTAssertTrue(rig.haptics.played.contains(.snap))
+        XCTAssertEqual(rig.haptics.played.last, .drop)
+        XCTAssertEqual(rig.toasts, [.moved])
+        XCTAssertNotNil(rig.undoButtons.first, "the toast has 「取り消す」")
+        XCTAssertFalse(rig.controller.holdForEvent)
+        XCTAssertEqual(rig.controller.floating?.mode, .placed, "the box stays where it landed until the paper comes")
+        rig.controller.handle(.paperApplied)
+        XCTAssertNil(rig.controller.floating)
+        XCTAssertEqual(rig.traces("EP"), 1)
+        XCTAssertEqual(rig.traces("EM"), 1)
+    }
+
+    /// A move to another column of the week carries the day (the time kept); the paper not applied, the box goes after 1 s.
+    func testSidewaysMoveChangesTheDay() throws {
+        let rig = Rig()
+        let t = try XCTUnwrap(rig.target(Rig.a))
+        let thursday = try rig.column(F.day(8))
+        rig.press(t.point, t.hit)
+        let to = CGPoint(x: thursday.midX, y: t.point.y)
+        rig.move(to)
+        rig.end(to, moved: true)
+        XCTAssertEqual(rig.model.moves.map(\.start), [F.at(8, 600)])
+        XCTAssertEqual(rig.model.moves.map(\.end), [F.at(8, 660)])
+        XCTAssertNotNil(rig.controller.floating)
+        rig.clock.advance(EventDragController.paperWait)
+        XCTAssertNil(rig.controller.floating, "the box goes after 1 s without the paper")
+    }
+
+    /// Let go in the slop (a finger that shook 5 pt), or past it and back where it was: nothing is written (0i-54).
+    func testNoWriteWithoutAMove() throws {
+        let rig = Rig()
+        let t = try XCTUnwrap(rig.target(Rig.a))
+        rig.press(t.point, t.hit)
+        let shaken = CGPoint(x: t.point.x + 3, y: t.point.y + 4)
+        rig.move(shaken)
+        rig.end(shaken, moved: false)
+        XCTAssertTrue(rig.model.moves.isEmpty, "a finger in the slop writes nothing")
+        XCTAssertEqual(rig.controller.selection?.eventId, Rig.a.layoutId, "let go in place: selected")
+
+        let again = Rig()
+        let u = try XCTUnwrap(again.target(Rig.a))
+        again.press(u.point, u.hit)
+        again.move(CGPoint(x: u.point.x, y: u.point.y + F.hour))
+        again.move(u.point)
+        again.end(u.point, moved: true)
+        XCTAssertTrue(again.model.moves.isEmpty, "back where it was: the difference rounds to 0 on its own day")
+        XCTAssertNil(again.controller.selection, "past the slop it is not a press in place")
+        XCTAssertNil(again.controller.floating)
+        XCTAssertFalse(again.controller.holdForEvent)
+    }
+
+    /// Every cancel of a floating event writes nothing and puts it back (MS6: the second finger): a second finger, an Apple
+    /// Pencil, a palm, UIKit's cancel (the app went away, the bottom edge's system gesture near the auto scroll's band), a
+    /// new canvas.
+    func testCancelsWriteNothing() throws {
+        for reason in [EventGesture.Cancel.secondFinger, .pencil, .palm, .inactive, .window] {
+            let rig = Rig()
+            let t = try XCTUnwrap(rig.target(Rig.a))
+            rig.press(t.point, t.hit)
+            let near = CGPoint(x: t.point.x, y: rig.layout.grid.maxY - 4)
+            rig.move(near)
+            rig.controller.handle(.cancelled(reason))
+            XCTAssertTrue(rig.model.moves.isEmpty, "\(reason)")
+            XCTAssertNil(rig.controller.floating, "\(reason)")
+            XCTAssertFalse(rig.controller.holdForEvent, "\(reason)")
+            XCTAssertEqual(rig.traces("EPx"), 1, "\(reason)")
+            // Nothing the canvas would not send, but an end after a cancel still writes nothing.
+            rig.end(near, moved: true)
+            XCTAssertTrue(rig.model.moves.isEmpty, "\(reason)")
+        }
+    }
+
+    /// MS8: a drag of the selected box and a handle are cancelled by a second finger (nothing written, nothing held, the
+    /// selection back); the same drag let go writes once and the selection goes (MS7).
+    func testSelectedDragAndHandleCancelAndWrite() throws {
+        for part in [EventPress.SelectionPart.box, .handle(.end)] {
+            let rig = Rig()
+            let point = try rig.select(Rig.a)
+            XCTAssertNotNil(rig.controller.selectionRect)
+            XCTAssertFalse(rig.controller.holdForEvent, "selected only: nothing held (0i-58)")
+            let down = CGPoint(x: point.x, y: part == .box ? point.y : rig.controller.selectionRect!.maxY)
+            let to = CGPoint(x: down.x, y: down.y + F.hour)
+            func send(_ phase: EventGesture.Phase, _ p: CGPoint) {
+                switch part {
+                case .box: rig.controller.handle(.selectedDrag(phase: phase, paper: p, screen: p))
+                case .handle(let edge): rig.controller.handle(.handle(edge, phase: phase, paper: p, screen: p))
+                }
+            }
+            send(.began, down)
+            send(.changed, to)
+            XCTAssertTrue(rig.controller.holdForEvent, "\(part): a drag holds")
+            rig.controller.handle(.cancelled(.secondFinger))
+            XCTAssertTrue(rig.model.moves.isEmpty, "\(part)")
+            XCTAssertFalse(rig.controller.holdForEvent, "\(part)")
+            XCTAssertNil(rig.controller.floating, "\(part)")
+            XCTAssertEqual(rig.controller.selection?.eventId, Rig.a.layoutId, "\(part): selected again")
+
+            send(.began, down)
+            send(.changed, to)
+            send(.ended, to)
+            XCTAssertEqual(rig.model.moves.count, 1, "\(part)")
+            if part == .box {
+                XCTAssertEqual(rig.model.moves.first?.start, F.at(7, 660))
+                XCTAssertEqual(rig.model.moves.first?.end, F.at(7, 720))
+                XCTAssertEqual(rig.toasts, [.moved])
+            } else {
+                XCTAssertEqual(rig.model.moves.first?.start, F.at(7, 600), "a handle keeps the other end")
+                XCTAssertEqual(rig.model.moves.first?.end, F.at(7, 720))
+                XCTAssertEqual(rig.toasts, [.resized])
+            }
+            XCTAssertNil(rig.controller.selection, "\(part): the selection goes after the save (MS7)")
+            XCTAssertNil(rig.controller.selectionRect)
+        }
+    }
+
+    /// The screen's own cancel (「‹ 今日 ›」 and the other buttons outside the paper): one cancel, nothing written, nothing
+    /// held; the canvas's `.cancelled(.window)` and a late end of the same gesture are dropped.
+    func testScreenCancelIsHandledOnce() throws {
+        let rig = Rig()
+        let t = try XCTUnwrap(rig.target(Rig.a))
+        rig.press(t.point, t.hit)
+        let to = CGPoint(x: t.point.x, y: t.point.y + F.hour)
+        rig.move(to)
+        rig.controller.cancelForScreen()
+        XCTAssertEqual(rig.traces("EPx"), 1)
+        XCTAssertFalse(rig.controller.holdForEvent)
+        XCTAssertNil(rig.controller.floating)
+        rig.move(to)
+        rig.controller.handle(.cancelled(.window))
+        rig.end(to, moved: true)
+        XCTAssertEqual(rig.traces("EPx"), 1, "the canvas's cancel after the screen's is dropped")
+        XCTAssertTrue(rig.model.moves.isEmpty)
+        XCTAssertNil(rig.controller.floating)
+        // The next press is taken again.
+        rig.liftAndMoveAgain(Rig.a)
+        XCTAssertEqual(rig.model.moves.count, 1)
+    }
+
+    // MARK: - Recurring events (§3.9)
+
+    /// MS2, MS10: a recurring event asks first (nothing written, the hold kept); 「この回だけ」 writes once; 「キャンセル」 and a
+    /// close without an answer write nothing and end the hold.
+    func testRecurringAsksFirst() throws {
+        let rig = Rig()
+        try rig.liftAndMove(Rig.r)
+        XCTAssertTrue(rig.model.moves.isEmpty, "MS2: no write before the question is answered")
+        XCTAssertEqual(rig.controller.question?.eventId, Rig.r.layoutId)
+        XCTAssertTrue(rig.controller.holdForEvent, "the hold stays while it asks")
+        XCTAssertEqual(rig.controller.floating?.mode, .placed, "the box floats where it was let go")
+        rig.controller.answerRecurring(thisEvent: true)
+        XCTAssertEqual(rig.model.moves.count, 1)
+        XCTAssertEqual(rig.model.moves.first?.start, F.at(8, 600))
+        XCTAssertFalse(rig.controller.holdForEvent)
+        XCTAssertNil(rig.controller.question)
+
+        let cancel = Rig()
+        try cancel.liftAndMove(Rig.r)
+        cancel.controller.answerRecurring(thisEvent: false)
+        XCTAssertTrue(cancel.model.moves.isEmpty)
+        XCTAssertFalse(cancel.controller.holdForEvent)
+        XCTAssertNil(cancel.controller.floating)
+
+        let closed = Rig()
+        try closed.liftAndMove(Rig.r)
+        closed.controller.recurringQuestionClosed()
+        closed.clock.advance(0)
+        XCTAssertTrue(closed.model.moves.isEmpty, "MS10: closed without an answer writes nothing")
+        XCTAssertFalse(closed.controller.holdForEvent, "MS10: and holds nothing")
+        XCTAssertNil(closed.controller.question)
+        XCTAssertNil(closed.controller.floating)
+
+        // The screen's own cancel and the app going away close it as a cancel too.
+        for close in [{ (c: EventDragController) in c.cancelForScreen(.sheet) }, { (c: EventDragController) in c.appWentToBackground() }] {
+            let other = Rig()
+            try other.liftAndMove(Rig.r)
+            close(other.controller)
+            XCTAssertNil(other.controller.question)
+            XCTAssertFalse(other.controller.holdForEvent)
+            XCTAssertNil(other.controller.floating)
+            other.controller.answerRecurring(thisEvent: true)
+            XCTAssertTrue(other.model.moves.isEmpty, "a late answer writes nothing")
+        }
+
+        // A selected recurring event dragged: the question; a drag meanwhile is not taken; 「キャンセル」 selects it again.
+        let selected = Rig()
+        let point = try selected.select(Rig.r)
+        let to = CGPoint(x: point.x, y: point.y + F.hour)
+        selected.controller.handle(.selectedDrag(phase: .began, paper: point, screen: point))
+        selected.controller.handle(.selectedDrag(phase: .changed, paper: to, screen: to))
+        selected.controller.handle(.selectedDrag(phase: .ended, paper: to, screen: to))
+        XCTAssertEqual(selected.controller.question?.eventId, Rig.r.layoutId)
+        selected.controller.handle(.selectedDrag(phase: .began, paper: point, screen: point))
+        selected.controller.handle(.selectedDrag(phase: .changed, paper: to, screen: to))
+        selected.controller.handle(.selectedDrag(phase: .ended, paper: to, screen: to))
+        XCTAssertTrue(selected.model.moves.isEmpty)
+        XCTAssertNotNil(selected.controller.question)
+        selected.controller.answerRecurring(thisEvent: false)
+        XCTAssertEqual(selected.controller.selection?.eventId, Rig.r.layoutId, "selected again")
+        XCTAssertEqual(selected.controller.menu?.eventId, Rig.r.layoutId, "with its menu")
+        XCTAssertFalse(selected.controller.holdForEvent)
+        XCTAssertTrue(selected.model.moves.isEmpty)
+
+        // A new press while it asks (the press is off then) closes it as a cancel.
+        let pressed = Rig()
+        try pressed.liftAndMove(Rig.r)
+        let t = try XCTUnwrap(pressed.target(Rig.a))
+        pressed.press(t.point, t.hit)
+        XCTAssertNil(pressed.controller.question)
+        pressed.controller.answerRecurring(thisEvent: true)
+        XCTAssertTrue(pressed.model.moves.isEmpty)
+
+        // SwiftUI may set `isPresented` false before the button's action: 「この回だけ」 still writes, once.
+        let order = Rig()
+        try order.liftAndMove(Rig.r)
+        order.controller.recurringQuestionClosed()
+        order.controller.answerRecurring(thisEvent: true)
+        order.clock.advance(0)
+        XCTAssertEqual(order.model.moves.count, 1)
+        XCTAssertFalse(order.controller.holdForEvent)
+    }
+
+    // MARK: - Events that are not moved (§3.9's table)
+
+    /// The refusals: the haptic and the toast at the press, nothing lifted or written, the menu of `EventMoveRules.menu` on a
+    /// release in place, no selection.
+    func testEventsThatAreNotMoved() throws {
+        let start = F.at(7, 600)
+        let rows: [(String, EventFacts?, EventDragNotice, [EventMenuItem])] = [
+            ("invited", F.facts("i", start: start, end: F.at(7, 660), invited: true), .cannotMove, [.open]),
+            ("read-only calendar", F.facts("c", start: start, end: F.at(7, 660), writable: false), .cannotMove, [.open]),
+            ("attendees", F.facts("t", start: start, end: F.at(7, 660), attendees: true), .useEditor, [.open, .duplicate]),
+            ("two days", F.facts("m", start: start, end: F.at(8, 660)), .useEditor, [.open, .duplicate, .delete]),
+            ("zero length", F.facts("z", start: start, end: start), .useEditor, [.open, .duplicate, .delete]),
+            ("gone", nil, .failed(.eventNotFound), []),
+        ]
+        for (name, facts, notice, items) in rows {
+            let rig = Rig()
+            let id = facts?.layoutId ?? "gone@1"
+            if let facts { rig.model.store[id] = facts }
+            let point = CGPoint(x: 700, y: 10 * F.hour + 20)
+            let hit = EventHit(eventId: id, paperRect: CGRect(x: 650, y: 10 * F.hour, width: 100, height: F.hour), kind: .timedBox)
+            rig.press(point, hit)
+            XCTAssertNil(rig.controller.floating, name)
+            XCTAssertFalse(rig.controller.holdForEvent, name)
+            XCTAssertEqual(rig.toasts, [notice], name)
+            XCTAssertEqual(rig.haptics.played, [.refuse], name)
+            rig.end(point, moved: false)
+            XCTAssertEqual(rig.controller.menu?.items ?? [], items, name)
+            XCTAssertNil(rig.controller.selection, "\(name): not selected")
+            XCTAssertTrue(rig.model.moves.isEmpty, name)
+        }
+    }
+
+    /// The month's and the year's items: a light haptic, never lifted, the menu on a release in place, nothing after a move.
+    func testMonthAndYearShowTheMenuOnly() throws {
+        for kind in [EventHit.Kind.monthItem, .yearChip] {
+            let rig = Rig()
+            let facts = F.facts("d", start: F.at(7, 0), end: F.at(8, 0), allDay: true)
+            rig.model.store[facts.layoutId] = facts
+            let hit = EventHit(eventId: facts.layoutId, paperRect: CGRect(x: 10, y: 10, width: 100, height: 20), kind: kind)
+            rig.press(CGPoint(x: 20, y: 20), hit)
+            XCTAssertEqual(rig.haptics.played, [.press])
+            XCTAssertNil(rig.controller.floating)
+            rig.end(CGPoint(x: 20, y: 20), moved: false)
+            XCTAssertEqual(rig.controller.menu?.items, [.open, .duplicate, .delete])
+            XCTAssertEqual(rig.controller.menu?.context, kind == .monthItem ? .month : .year)
+            XCTAssertNil(rig.controller.selection)
+
+            rig.press(CGPoint(x: 20, y: 20), hit)
+            rig.move(CGPoint(x: 20, y: 80))
+            rig.end(CGPoint(x: 20, y: 80), moved: true)
+            XCTAssertNil(rig.controller.menu, "moved: no menu")
+            XCTAssertTrue(rig.model.moves.isEmpty)
+        }
+    }
+
+    // MARK: - Read only (§3.9's second table, `GatedAction`)
+
+    /// Read only: a move asks for `.editEvent` (MS5) and lifts nothing; the draft and 「複製」 ask for `.createEvent` (MS3);
+    /// 「削除」 for `.deleteEvent`; 「開く」 is never stopped; the undo frame goes when it becomes read only.
+    func testReadOnlyStops() throws {
+        let move = Rig()
+        move.controller.readOnly = true
+        let t = try XCTUnwrap(move.target(Rig.a))
+        move.press(t.point, t.hit)
+        XCTAssertNil(move.controller.floating, "read only lifts nothing")
+        move.move(CGPoint(x: t.point.x, y: t.point.y + F.hour))
+        move.move(CGPoint(x: t.point.x, y: t.point.y + 2 * F.hour))
+        move.end(CGPoint(x: t.point.x, y: t.point.y + 2 * F.hour), moved: true)
+        XCTAssertEqual(move.blocked, [.editEvent], "MS5: the move is stopped, once")
+        XCTAssertTrue(move.model.moves.isEmpty)
+        XCTAssertFalse(move.controller.holdForEvent)
+        // Let go in place: the menu, the same items.
+        move.press(t.point, t.hit)
+        move.end(t.point, moved: false)
+        XCTAssertEqual(move.controller.menu?.items, [.open, .duplicate, .delete])
+        XCTAssertNil(move.controller.selection, "read only selects nothing")
+        move.controller.menuChose(.duplicate)
+        XCTAssertEqual(move.blocked, [.editEvent, .createEvent], "MS3: 「複製」 is stopped")
+        XCTAssertTrue(move.model.duplicates.isEmpty)
+        move.press(t.point, t.hit)
+        move.end(t.point, moved: false)
+        move.controller.menuChose(.delete)
+        XCTAssertEqual(move.blocked, [.editEvent, .createEvent, .deleteEvent])
+        XCTAssertNil(move.controller.deleteQuestion)
+        move.press(t.point, t.hit)
+        move.end(t.point, moved: false)
+        move.controller.menuChose(.open)
+        XCTAssertEqual(move.blocked, [.editEvent, .createEvent, .deleteEvent], "「開く」 is not stopped")
+        XCTAssertEqual(move.effects.last, .openEditor(Rig.a.layoutId))
+
+        // The draft of an empty slot.
+        let draft = Rig()
+        draft.controller.readOnly = true
+        draft.press(CGPoint(x: 700, y: 15 * F.hour), nil)
+        XCTAssertEqual(draft.blocked, [.createEvent])
+        XCTAssertNil(draft.controller.draft)
+
+        // VoiceOver's moves and 「削除」.
+        let spoken = Rig()
+        spoken.controller.readOnly = true
+        XCTAssertTrue(spoken.controller.perform(.later, eventId: Rig.a.layoutId) || !EventFeatures.current.spokenMoves)
+        XCTAssertTrue(spoken.controller.perform(.delete, eventId: Rig.a.layoutId))
+        XCTAssertEqual(spoken.blocked, EventFeatures.current.spokenMoves ? [.editEvent, .deleteEvent] : [.deleteEvent])
+        XCTAssertTrue(spoken.model.moves.isEmpty)
+
+        // The undo frame goes when the app becomes read only; 「取り消す」 then writes nothing.
+        let undo = Rig()
+        try undo.liftAndMove(Rig.a)
+        let frame = try XCTUnwrap(undo.controller.undoFrame)
+        undo.controller.readOnly = true
+        XCTAssertNil(undo.controller.undoFrame)
+        XCTAssertFalse(undo.controller.canUndoEvent)
+        undo.controller.undoFromToast(frame.id)
+        XCTAssertFalse(undo.controller.undo())
+        XCTAssertEqual(undo.model.moves.count, 1)
+    }
+
+    // MARK: - holdForEvent (0i-58)
+
+    /// True while an event floats, a drag runs, the question is up; false while only selected and after the write.
+    func testHoldForEvent() throws {
+        let rig = Rig()
+        XCTAssertFalse(rig.controller.holdForEvent)
+        let point = try rig.select(Rig.a)
+        XCTAssertFalse(rig.controller.holdForEvent, "selected only")
+        rig.controller.handle(.selectedDrag(phase: .began, paper: point, screen: point))
+        XCTAssertTrue(rig.controller.holdForEvent)
+        rig.controller.handle(.selectedDrag(phase: .ended, paper: point, screen: point))
+        XCTAssertFalse(rig.controller.holdForEvent, "nothing moved: selected again")
+        XCTAssertNotNil(rig.controller.selection)
+        rig.controller.deselect()
+        try rig.liftAndMove(Rig.r)
+        XCTAssertTrue(rig.controller.holdForEvent, "the question")
+        rig.controller.answerRecurring(thisEvent: true)
+        XCTAssertFalse(rig.controller.holdForEvent, "after the write")
+    }
+
+    // MARK: - Undo (§3.11)
+
+    /// 「取り消す」 writes the original times back when the event is still what was written (once, `expected` the written
+    /// values); when another device changed it meanwhile it writes nothing and says so (ME3).
+    func testUndoFromTheToast() throws {
+        let rig = Rig()
+        try rig.liftAndMove(Rig.a)
+        let frame = try XCTUnwrap(rig.controller.undoFrame)
+        XCTAssertEqual(rig.undoButtons, [frame.id])
+        XCTAssertEqual(frame.kind, .move)
+        rig.controller.undoFromToast(frame.id)
+        XCTAssertEqual(rig.model.moves.count, 2)
+        XCTAssertEqual(rig.model.moves.last?.eventId, frame.writtenId)
+        XCTAssertEqual(rig.model.moves.last?.expected, frame.written)
+        XCTAssertEqual(rig.model.moves.last?.start, Rig.a.start)
+        XCTAssertEqual(rig.model.moves.last?.end, Rig.a.end)
+        XCTAssertEqual(rig.toasts, [.moved, .undone])
+        XCTAssertNil(rig.controller.undoFrame)
+
+        let changed = Rig()
+        try changed.liftAndMove(Rig.a)
+        let written = try XCTUnwrap(changed.controller.undoFrame)
+        var elsewhere = try XCTUnwrap(changed.model.store[written.writtenId])
+        elsewhere.end = elsewhere.end.addingTimeInterval(60)
+        changed.model.store[written.writtenId] = elsewhere
+        changed.controller.undoFromToast(written.id)
+        XCTAssertEqual(changed.model.moves.count, 1, "ME3: changed elsewhere, nothing written back")
+        XCTAssertEqual(changed.toasts, [.moved, .changedElsewhere])
+        XCTAssertNil(changed.controller.undoFrame)
+
+        let gone = Rig()
+        try gone.liftAndMove(Rig.a)
+        let goneFrame = try XCTUnwrap(gone.controller.undoFrame)
+        gone.model.store.removeValue(forKey: goneFrame.writtenId)
+        gone.controller.undoFromToast(goneFrame.id)
+        XCTAssertEqual(gone.model.moves.count, 1)
+        XCTAssertEqual(gone.toasts, [.moved, .changedElsewhere])
+    }
+
+    /// MS1: the toolbar's ↶ undoes the event only while no ink came after it: written then ↶ → the event; written, ink,
+    /// then ↶ → the ink (the screen's). ↶ while selected clears the selection first.
+    func testToolbarUndoOrder() throws {
+        let rig = Rig()
+        try rig.liftAndMove(Rig.a)
+        XCTAssertTrue(rig.controller.canUndoEvent)
+        XCTAssertTrue(rig.controller.undo(), "the event's undo")
+        XCTAssertEqual(rig.model.moves.count, 2)
+
+        let ink = Rig()
+        try ink.liftAndMove(Rig.a)
+        ink.controller.noteOwnInk()
+        XCTAssertFalse(ink.controller.canUndoEvent)
+        XCTAssertFalse(ink.controller.undo(), "MS1: ink came after the move, so ↶ is the ink's")
+        XCTAssertEqual(ink.model.moves.count, 1)
+        XCTAssertNotNil(ink.controller.undoFrame, "the toast's 「取り消す」 still names the event")
+
+        let before = Rig()
+        before.controller.noteOwnInk()
+        try before.liftAndMove(Rig.a)
+        XCTAssertTrue(before.controller.undo(), "ink before the move: ↶ undoes the move")
+
+        let selected = Rig()
+        try selected.liftAndMove(Rig.a)
+        _ = try selected.select(Rig.b)
+        XCTAssertNotNil(selected.controller.selection)
+        XCTAssertTrue(selected.controller.undo())
+        XCTAssertNil(selected.controller.selection, "↶ clears the selection first")
+    }
+
+    /// The frame goes: after 10 minutes, when the app goes to the background, when the editor saves or deletes that event
+    /// (MS9); another event's edit keeps it.
+    func testUndoFrameGoes() throws {
+        let late = Rig()
+        try late.liftAndMove(Rig.a)
+        late.clock.advance(EventDragController.undoLifetime - 1)
+        XCTAssertTrue(late.controller.canUndoEvent)
+        late.clock.advance(2)
+        XCTAssertFalse(late.controller.canUndoEvent)
+        XCTAssertNil(late.controller.undoFrame)
+        XCTAssertFalse(late.controller.undo())
+        XCTAssertEqual(late.model.moves.count, 1)
+
+        let away = Rig()
+        try away.liftAndMove(Rig.a)
+        away.controller.appWentToBackground()
+        XCTAssertNil(away.controller.undoFrame)
+
+        let edited = Rig()
+        try edited.liftAndMove(Rig.a)
+        let frame = try XCTUnwrap(edited.controller.undoFrame)
+        edited.controller.eventEdited(eventId: Rig.b.layoutId)
+        XCTAssertNotNil(edited.controller.undoFrame, "another event's edit keeps it")
+        edited.controller.eventEdited(eventId: frame.writtenId)
+        XCTAssertNil(edited.controller.undoFrame, "MS9: the editor saved that event")
+        XCTAssertFalse(edited.controller.undo())
+        XCTAssertEqual(edited.model.moves.count, 1)
+
+        let item = Rig()
+        try item.liftAndMove(Rig.a)
+        item.controller.eventEdited(eventId: "a@123")
+        XCTAssertNil(item.controller.undoFrame, "the same calendar item under another id")
+    }
+
+    // MARK: - The menu (§3.5)
+
+    /// 「複製」: a copy, the toast with 「取り消す」, the copy selected (time grid); its undo removes the copy; after the copy was
+    /// saved in the editor, ↶ removes nothing (0i-57). 「削除」 asks first and makes no undo frame.
+    func testDuplicateAndDelete() throws {
+        let rig = Rig()
+        _ = try rig.select(Rig.a)
+        rig.controller.menuChose(.duplicate)
+        XCTAssertEqual(rig.model.duplicates, [Rig.a.layoutId])
+        let frame = try XCTUnwrap(rig.controller.undoFrame)
+        XCTAssertEqual(frame.kind, .duplicate)
+        XCTAssertEqual(rig.toasts, [.duplicated])
+        XCTAssertEqual(rig.controller.selection?.eventId, frame.writtenId, "the copy is selected")
+        XCTAssertEqual(rig.controller.floating?.eventId, frame.writtenId, "shown until its paper comes")
+        // The layout with the copy: its box takes over (no `.paperApplied` comes for a duplicate: nothing was held).
+        let copyFacts = try XCTUnwrap(rig.model.store[frame.writtenId])
+        let relaid = F.week([Rig.a, Rig.r, Rig.b, copyFacts])
+        let copyBox = try XCTUnwrap(F.box(frame.writtenId, in: relaid))
+        rig.controller.layout = relaid
+        XCTAssertNil(rig.controller.floating, "the copy's box is on the paper now")
+        XCTAssertEqual(rig.controller.selectionRect, copyBox.frame, "the selection follows the copy's box")
+        rig.controller.layout = rig.layout
+        XCTAssertNil(rig.controller.selection, "a layout without it: the selection goes")
+        _ = try rig.select(Rig.a)
+        XCTAssertTrue(rig.controller.undo())
+        XCTAssertEqual(rig.model.deletes.map(\.id), [frame.writtenId], "the undo of a duplicate removes the copy")
+        XCTAssertNil(rig.controller.selection)
+
+        let edited = Rig()
+        _ = try edited.select(Rig.a)
+        edited.controller.menuChose(.duplicate)
+        let copy = try XCTUnwrap(edited.controller.undoFrame)
+        edited.controller.eventEdited(eventId: copy.writtenId)
+        XCTAssertFalse(edited.controller.undo())
+        XCTAssertTrue(edited.model.deletes.isEmpty, "the copy the person saved is never removed by ↶")
+
+        let delete = Rig()
+        _ = try delete.select(Rig.a)
+        delete.controller.menuChose(.delete)
+        XCTAssertEqual(delete.controller.deleteQuestion?.stage, .confirm)
+        XCTAssertTrue(delete.model.deletes.isEmpty, "asked first")
+        delete.controller.confirmDelete()
+        XCTAssertEqual(delete.model.deletes.map(\.id), [Rig.a.layoutId])
+        XCTAssertEqual(delete.model.deletes.first?.span, .thisEvent)
+        XCTAssertEqual(delete.toasts, [.deleted])
+        XCTAssertNil(delete.controller.undoFrame, "a deletion has no undo")
+        XCTAssertNil(delete.controller.deleteQuestion)
+
+        // A recurring event's deletion asks its scope after the confirmation; a close without a choice removes nothing.
+        let recurring = Rig()
+        _ = try recurring.select(Rig.r)
+        recurring.controller.menuChose(.delete)
+        recurring.controller.confirmDelete()
+        XCTAssertEqual(recurring.controller.deleteQuestion?.stage, .waitingScope)
+        recurring.clock.advance(EventDragController.scopeQuestionDelay)
+        XCTAssertEqual(recurring.controller.deleteQuestion?.stage, .scope)
+        recurring.controller.chooseDeleteScope(.futureEvents)
+        XCTAssertEqual(recurring.model.deletes.map(\.span), [.futureEvents])
+
+        let closed = Rig()
+        _ = try closed.select(Rig.a)
+        closed.controller.menuChose(.delete)
+        closed.controller.deleteDialogClosed(.confirm)
+        closed.clock.advance(0)
+        XCTAssertNil(closed.controller.deleteQuestion)
+        XCTAssertTrue(closed.model.deletes.isEmpty)
+    }
+
+    /// A tap elsewhere only clears the selection (true: the screen does nothing else); a tap on the selected box opens the
+    /// editor as before (false); a Pencil on the paper clears it; it goes after 10 s untouched.
+    func testSelectionGoes() throws {
+        let rig = Rig()
+        _ = try rig.select(Rig.a)
+        XCTAssertTrue(rig.controller.tap(on: nil))
+        XCTAssertNil(rig.controller.selection)
+        XCTAssertFalse(rig.controller.tap(on: nil), "nothing selected: the tap is the screen's")
+        _ = try rig.select(Rig.a)
+        XCTAssertFalse(rig.controller.tap(on: Rig.a.layoutId), "the selected box: the editor opens")
+        XCTAssertNil(rig.controller.selection)
+        _ = try rig.select(Rig.a)
+        rig.controller.handle(.cancelled(.pencil))
+        XCTAssertNil(rig.controller.selection, "a Pencil clears it")
+        _ = try rig.select(Rig.a)
+        rig.controller.penDown()
+        XCTAssertNil(rig.controller.selection)
+        _ = try rig.select(Rig.a)
+        rig.clock.advance(EventDragController.selectionTimeout)
+        XCTAssertNil(rig.controller.selection, "10 s untouched")
+        XCTAssertNil(rig.controller.menu)
+    }
+
+    // MARK: - Empty slots (§3.6)
+
+    /// 「指でも書く」 on: let go in place → 「ここに予定を作る」 (when `EventFeatures.current.createHere`) with the dot's id; the
+    /// button removes the dot and opens the sheet at the pressed minute rounded down, one hour; nothing is written. A finger
+    /// that wrote (past the slop) gets no button.
+    func testCreateHere() throws {
+        let rig = Rig(allowFinger: true)
+        let point = CGPoint(x: try rig.column(F.day(7)).midX, y: 15 * F.hour + 7 * F.hour / 60)
+        rig.press(point, nil)
+        XCTAssertNil(rig.controller.draft, "with 「指でも書く」 on the finger writes")
+        rig.end(point, moved: false)
+        guard EventFeatures.current.createHere else {
+            XCTAssertNil(rig.controller.createHere)
+            return
+        }
+        let button = try XCTUnwrap(rig.controller.createHere)
+        XCTAssertEqual(button.range.start, F.at(7, 900))
+        XCTAssertEqual(button.range.end, F.at(7, 960))
+        rig.controller.handle(.pressStrokes(["dot"]))
+        rig.controller.pressCreateHere()
+        XCTAssertEqual(rig.effects.suffix(2), [.removeStrokes(["dot"]), .openCreate(button.range, pageId: rig.layout.pageId)])
+        XCTAssertNil(rig.controller.createHere)
+        XCTAssertTrue(rig.model.moves.isEmpty && rig.model.duplicates.isEmpty)
+
+        // Without the dot's id yet: 0.5 s, then the sheet without taking the dot away.
+        let late = Rig(allowFinger: true)
+        late.press(point, nil)
+        late.end(point, moved: false)
+        late.controller.pressCreateHere()
+        XCTAssertFalse(late.effects.contains { if case .openCreate = $0 { return true } else { return false } })
+        late.clock.advance(EventDragController.strokeWait)
+        XCTAssertEqual(late.effects.suffix(2), [.trace("EHx"), .openCreate(button.range, pageId: late.layout.pageId)])
+        XCTAssertFalse(late.effects.contains { if case .removeStrokes = $0 { return true } else { return false } })
+
+        // A finger that wrote: no button. Not pressed: it goes after 5 s.
+        let wrote = Rig(allowFinger: true)
+        wrote.press(point, nil)
+        wrote.move(CGPoint(x: point.x + 40, y: point.y + 30))
+        wrote.end(CGPoint(x: point.x + 40, y: point.y + 30), moved: true)
+        XCTAssertNil(wrote.controller.createHere)
+        let left = Rig(allowFinger: true)
+        left.press(point, nil)
+        left.end(point, moved: false)
+        left.clock.advance(EventDragController.createHereLifetime)
+        XCTAssertNil(left.controller.createHere)
+        XCTAssertTrue(left.effects.allSatisfy { if case .removeStrokes = $0 { return false } else { return true } }, "the dot stays")
+    }
+
+    /// The cut 2 of §8.5 off by hand: the press only writes, no button, the dot's id unused.
+    func testCreateHereCanBeCut() throws {
+        var cut = EventFeatures.current
+        cut.createHere = false
+        let rig = Rig(features: cut, allowFinger: true)
+        let point = CGPoint(x: 700, y: 15 * F.hour)
+        rig.press(point, nil)
+        rig.end(point, moved: false)
+        rig.controller.handle(.pressStrokes(["dot"]))
+        XCTAssertNil(rig.controller.createHere)
+        XCTAssertTrue(rig.effects.allSatisfy { if case .removeStrokes = $0 { return false } else { return true } })
+    }
+
+    /// 「指でも書く」 off: the draft box (the pressed minute rounded down to 15, an hour), its end follows the finger past the
+    /// slop, let go → the create sheet with that range; nothing is written.
+    func testDraftOfAnEmptySlot() throws {
+        let rig = Rig()
+        let column = try rig.column(F.day(7))
+        let point = CGPoint(x: column.midX, y: 15 * F.hour + 7 * F.hour / 60)
+        rig.press(point, nil)
+        let draft = try XCTUnwrap(rig.controller.draft)
+        XCTAssertEqual(draft.range.start, F.at(7, 900))
+        XCTAssertEqual(draft.range.end, F.at(7, 960))
+        XCTAssertNotNil(draft.paperRect)
+        XCTAssertFalse(rig.controller.holdForEvent)
+        let to = CGPoint(x: column.midX, y: 16 * F.hour + 31 * F.hour / 60)
+        rig.move(to)
+        XCTAssertEqual(rig.controller.draft?.range.end, F.at(7, 990), "16:31 → 16:30")
+        rig.end(to, moved: true)
+        XCTAssertEqual(rig.effects.last, .openCreate(EventRange(start: F.at(7, 900), end: F.at(7, 990), allDay: false), pageId: rig.layout.pageId))
+        XCTAssertNil(rig.controller.draft)
+        XCTAssertTrue(rig.model.moves.isEmpty && rig.model.duplicates.isEmpty)
+        XCTAssertNil(rig.controller.createHere)
+
+        // The memo below 24:00 does nothing.
+        let memo = Rig()
+        memo.press(CGPoint(x: column.midX, y: 24 * F.hour + 200), nil)
+        XCTAssertNil(memo.controller.draft)
+        memo.end(CGPoint(x: column.midX, y: 24 * F.hour + 200), moved: false)
+        XCTAssertTrue(memo.effects.isEmpty)
+    }
+
+    // MARK: - VoiceOver's moves (§3.14)
+
+    /// 「15分遅く」 and 「次の日へ」 go the finger's way (one write, the toast with 「取り消す」); a recurring event asks; the cut 3
+    /// of §8.5 does nothing.
+    func testSpokenMoves() throws {
+        let rig = Rig()
+        XCTAssertEqual(rig.controller.perform(.later, eventId: Rig.a.layoutId), EventFeatures.current.spokenMoves)
+        if EventFeatures.current.spokenMoves {
+            XCTAssertEqual(rig.model.moves.map(\.start), [F.at(7, 615)])
+            XCTAssertEqual(rig.toasts, [.moved])
+            let moved = try XCTUnwrap(rig.controller.undoFrame).writtenId
+            XCTAssertTrue(rig.controller.perform(.nextDay, eventId: moved))
+            XCTAssertEqual(rig.model.moves.last?.start, F.at(8, 615))
+            XCTAssertTrue(rig.controller.perform(.earlier, eventId: Rig.r.layoutId))
+            XCTAssertEqual(rig.controller.question?.eventId, Rig.r.layoutId, "a recurring event asks")
+            XCTAssertEqual(rig.model.moves.count, 2)
+        }
+        XCTAssertTrue(rig.controller.perform(.open, eventId: Rig.b.layoutId))
+        XCTAssertEqual(rig.effects.last, .openEditor(Rig.b.layoutId))
+
+        var cut = EventFeatures.current
+        cut.spokenMoves = false
+        let off = Rig(features: cut)
+        XCTAssertFalse(off.controller.perform(.later, eventId: Rig.a.layoutId))
+        XCTAssertTrue(off.model.moves.isEmpty)
+    }
+
+    // MARK: - The press mode and the event under a finger (§3.2)
+
+    /// `pressMode`: off under a sheet, with the lasso or the 予定 tool, with a lasso selection, with the eraser while
+    /// 「指でも書く」 is on, and with 「指でも書く」 when the cut 4 took it out; else 0.5 s or 0.7 s with the hidden insets.
+    func testPressMode() {
+        let hidden = UIEdgeInsets(top: 0, left: 0, bottom: 60, right: 0)
+        func mode(covered: Bool = false, overlay: Bool = false, lasso: Bool = false, eraser: Bool = false, finger: Bool = false,
+                  features: EventFeatures = .current) -> EventPressMode {
+            EventDragController.pressMode(covered: covered, overlayTool: overlay, lassoSelection: lasso, eraser: eraser, allowFinger: finger,
+                                          hidden: hidden, features: features)
+        }
+        XCTAssertEqual(mode(), .on(duration: 0.5, edgeInsets: hidden))
+        XCTAssertEqual(mode(finger: true), EventFeatures.current.fingerDrawingPress ? .on(duration: 0.7, edgeInsets: hidden) : .off)
+        XCTAssertEqual(mode(covered: true), .off)
+        XCTAssertEqual(mode(overlay: true), .off)
+        XCTAssertEqual(mode(lasso: true), .off)
+        XCTAssertEqual(mode(eraser: true, finger: true), .off)
+        XCTAssertEqual(mode(eraser: true), .on(duration: 0.5, edgeInsets: hidden), "the eraser with 「指でも書く」 off: the finger does not erase")
+        var cut = EventFeatures.current
+        cut.fingerDrawingPress = false
+        XCTAssertEqual(mode(finger: true, features: cut), .off)
+        XCTAssertEqual(mode(features: cut), .on(duration: 0.5, edgeInsets: hidden))
+    }
+
+    // MARK: - The overlay's placement, the haptics' kinds, the canvas's other notices
+
+    /// The floating box follows the finger (the original box moved by the finger's move on the screen), sits where it landed
+    /// once let go, and floats 44 pt tall when it is lower than 12 pt; the original place is covered unless a duplicate's copy
+    /// lies over it; the time label is up and to the left of the finger, inside the overlay. The haptics of §3.13. A palm
+    /// refused is a trace mark only; `.overlay` is the geometry.
+    func testOverlayPlacementHapticsAndNotices() {
+        let geometry = EventOverlayGeometry(zoom: 0.5, paperOrigin: CGPoint(x: 10, y: 20), originalRect: nil)
+        var floating = EventDragController.Floating(eventId: "e", title: "T", colorHex: "#4A90D9", originalRect: CGRect(x: 100, y: 200, width: 80, height: 40),
+                                                    anchorScreen: CGPoint(x: 70, y: 130), fingerScreen: CGPoint(x: 90, y: 170), landingRect: nil,
+                                                    timeText: "", mode: .following)
+        XCTAssertEqual(EventDragOverlay.floatingRect(floating, geometry: geometry), CGRect(x: 80, y: 160, width: 40, height: 20))
+        XCTAssertTrue(EventDragOverlay.coversOriginal(floating))
+        floating.mode = .placed
+        floating.landingRect = CGRect(x: 100, y: 280, width: 80, height: 40)
+        XCTAssertEqual(EventDragOverlay.floatingRect(floating, geometry: geometry), CGRect(x: 60, y: 160, width: 40, height: 20))
+        XCTAssertTrue(EventDragOverlay.coversOriginal(floating))
+        floating.landingRect = floating.originalRect
+        XCTAssertFalse(EventDragOverlay.coversOriginal(floating), "a duplicate's copy over its original")
+        var thin = floating
+        thin.mode = .following
+        thin.originalRect = CGRect(x: 100, y: 200, width: 80, height: 10)
+        let lifted = EventDragOverlay.floatingRect(thin, geometry: geometry)
+        XCTAssertEqual(lifted.height, EventDragController.liftedThinHeight)
+        XCTAssertEqual(lifted.midY, 20 + 205 * 0.5 + 40, accuracy: 1e-9, "around its middle, moved with the finger")
+        let bounds = CGRect(x: 0, y: 0, width: 400, height: 400)
+        XCTAssertEqual(EventDragOverlay.labelOrigin(finger: CGPoint(x: 200, y: 200), size: CGSize(width: 100, height: 30), bounds: bounds),
+                       CGPoint(x: 86, y: 156))
+        XCTAssertEqual(EventDragOverlay.labelOrigin(finger: CGPoint(x: 20, y: 20), size: CGSize(width: 100, height: 30), bounds: bounds), .zero)
+
+        XCTAssertEqual(EventHaptics.feedback(for: .lift), .impact(.medium))
+        XCTAssertEqual(EventHaptics.feedback(for: .snap), .selection)
+        XCTAssertEqual(EventHaptics.feedback(for: .drop), .impact(.light))
+        XCTAssertEqual(EventHaptics.feedback(for: .press), .impact(.light))
+        XCTAssertEqual(EventHaptics.feedback(for: .refuse), .notification(.error))
+        let silent = EventHaptics(silent: true)
+        XCTAssertTrue(silent.isSilent)
+        silent.prepare()
+        silent.play(.lift)
+
+        let rig = Rig()
+        rig.controller.handle(.palmRefused)
+        XCTAssertEqual(rig.effects, [.trace("EPp")])
+        XCTAssertTrue(rig.haptics.played.isEmpty, "no haptic for a palm")
+        rig.controller.handle(.overlay(geometry))
+        XCTAssertEqual(rig.controller.geometry, geometry)
+        XCTAssertEqual(EventDragController.item(of: "abc@123"), "abc")
+        XCTAssertEqual(EventDragController.item(of: "demo-24"), "demo-24")
+    }
+
+    /// `eventHit`: a box of the time grid with its rectangle; a month's chip and bar, a year's thick chip; 「+n件」, a date and
+    /// nothing are nil.
+    func testEventHit() throws {
+        let rig = Rig()
+        let t = try XCTUnwrap(rig.target(Rig.a))
+        XCTAssertEqual(t.hit.eventId, Rig.a.layoutId)
+        XCTAssertEqual(t.hit.paperRect, F.box(Rig.a.layoutId, in: rig.layout)?.frame)
+        XCTAssertNil(EventDragController.eventHit(target: nil, layout: rig.layout, point: .zero))
+        XCTAssertNil(EventDragController.eventHit(target: .date(F.day(7)), layout: rig.layout, point: .zero))
+        XCTAssertNil(EventDragController.eventHit(target: .moreChips(F.day(7)), layout: rig.layout, point: .zero))
+
+        let events = (0..<5).map { F.facts("m\($0)", start: F.at(7, 600 + 60 * $0), end: F.at(7, 630 + 60 * $0)) }
+            + [F.facts("bar", start: F.at(12, 0), end: F.at(14, 0), allDay: true)]
+        let month = MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: 2026, month: 10), events: events.map { F.layoutEvent($0) },
+                                                              inkBottoms: [:], now: F.at(1, 540)))
+        let chip = try XCTUnwrap(month.timedChips.first { $0.eventId != nil && !$0.isMore })
+        let chipPoint = CGPoint(x: chip.frame.midX, y: chip.frame.midY)
+        XCTAssertEqual(EventDragController.eventHit(target: month.hit(at: chipPoint), layout: month, point: chipPoint),
+                       EventHit(eventId: chip.eventId!, paperRect: chip.frame, kind: .monthItem))
+        let more = try XCTUnwrap(month.timedChips.first { $0.isMore })
+        let morePoint = CGPoint(x: more.frame.midX, y: more.frame.midY)
+        XCTAssertNil(EventDragController.eventHit(target: month.hit(at: morePoint), layout: month, point: morePoint), "「+n件」")
+        let bar = try XCTUnwrap(month.allDayBars.first)
+        let barPoint = CGPoint(x: bar.frame.midX, y: bar.frame.midY)
+        XCTAssertEqual(EventDragController.eventHit(target: month.hit(at: barPoint), layout: month, point: barPoint)?.kind, .monthItem)
+    }
+}
+
+private extension Rig {
+    /// `liftAndMove` without throwing (the screen-cancel test's last step).
+    func liftAndMoveAgain(_ facts: EventFacts) {
+        _ = try? liftAndMove(facts)
+    }
+}
