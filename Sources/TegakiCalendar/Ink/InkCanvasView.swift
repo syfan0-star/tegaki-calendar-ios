@@ -453,6 +453,23 @@ extension InkCanvasView {
             r.delegate = self
             return r
         }()
+        /// r15-alt-a only (docs/R1_5_CONTRACT.md §3.7 (a), §8.1 S0'', 0i-61; never merged): a finger's long press on the
+        /// paper, the minimal form of §3.2's (one finger, direct touches, 10 pt, 0.7 s with 「指でも書く」 and 0.5 s
+        /// without, set in `attach`). It recognises alongside PencilKit's recognisers (the delegate) and lets the touches
+        /// through, so the only thing it does to the stroke being drawn is `handleAltPress`'s.
+        private(set) lazy var altPressRecognizer: UILongPressGestureRecognizer = {
+            let r = UILongPressGestureRecognizer(target: self, action: #selector(handleAltPress(_:)))
+            r.numberOfTouchesRequired = 1
+            r.allowableMovement = 10
+            r.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+            r.cancelsTouchesInView = false
+            r.delaysTouchesEnded = false
+            r.delegate = self
+            return r
+        }()
+        /// r15-alt-a only: the event the long press answers (hard-coded, §8.1 S0''): screenshot mode's 「歯科」, 14:00–15:00
+        /// on the 7th of the demo month (`ScreenshotMode.demoEvents`), alone in its column of the week.
+        static let altSampleEventId = "demo-26"
 
         /// The layout the canvas currently shows (strokes placed, contentSize set, paper drawn).
         private var appliedLayout: any PageLayout
@@ -713,6 +730,9 @@ extension InkCanvasView {
             canvas.addGestureRecognizer(tapRecognizer)
             canvas.addGestureRecognizer(doubleTapRecognizer)
             canvas.addGestureRecognizer(blockedInputRecognizer)
+            // r15-alt-a only (S0''): the long press of §3.7 (a).
+            altPressRecognizer.minimumPressDuration = parent.allowFinger ? 0.7 : 0.5
+            canvas.addGestureRecognizer(altPressRecognizer)
             // The single tap waits about 0.3 s for the double tap to fail (M4C-6); on the day page and
             // with an overlay tool the double tap is disabled and fails at once, so nothing waits.
             tapRecognizer.require(toFail: doubleTapRecognizer)
@@ -1704,6 +1724,26 @@ extension InkCanvasView {
             fingerTapped(atPaper: CGPoint(x: location.x / zoom, y: location.y / zoom), zoom: zoom)
         }
 
+        /// r15-alt-a only (docs/R1_5_CONTRACT.md §3.7 (a), §8.1 S0'', 0i-61; never merged): on the long press's `.began`
+        /// over the sample event, PencilKit's `drawingGestureRecognizer` is switched off and on again, so that PencilKit
+        /// drops the stroke the finger has been drawing since it came down (what S0'' asks: does it?). Not while a Pencil
+        /// is on the paper (§3.7 (a)). The probe's trace gets `Ha<n>` (on the event, switched; n is the drawing
+        /// recogniser's state before it, `UIGestureRecognizer.State.rawValue`), `Hn` (not on the event, nothing done) or
+        /// `Hp` (a Pencil down, nothing done).
+        @objc private func handleAltPress(_ recognizer: UILongPressGestureRecognizer) {
+            guard recognizer.state == .began, let canvas else { return }
+            let location = recognizer.location(in: canvas)
+            let zoom = max(canvas.zoomScale, 0.0001)
+            let point = CGPoint(x: location.x / zoom, y: location.y / zoom)
+            guard pencilsDown == 0 else { return probeNote("Hp") }
+            guard appliedLayout.hit(at: point) == .timedBox(Self.altSampleEventId) else { return probeNote("Hn") }
+            let drawing = canvas.drawingGestureRecognizer
+            probeNote("Ha\(drawing.state.rawValue)")
+            guard drawing.isEnabled else { return }
+            drawing.isEnabled = false
+            drawing.isEnabled = true
+        }
+
         /// How far back a single tap's dot may have been drawn (s; 1.0.1). The single tap waits about
         /// 0.3 s for the double tap to fail (M4C-6) before it is recognised, so the double tap's 0.5 s
         /// would be too tight.
@@ -1869,6 +1909,13 @@ extension InkCanvasView {
                 return true
             }
             if gestureRecognizer === blockedInputRecognizer || otherGestureRecognizer === blockedInputRecognizer { return true }
+            // r15-alt-a only (S0''; §3.2's pairs): the long press runs alongside PencilKit's recognisers (the canvas's
+            // `drawingGestureRecognizer` and those of its subviews), never alongside the scroll, the pinch and the taps.
+            if gestureRecognizer === altPressRecognizer || otherGestureRecognizer === altPressRecognizer {
+                let other = gestureRecognizer === altPressRecognizer ? otherGestureRecognizer : gestureRecognizer
+                return other !== canvas?.panGestureRecognizer && other !== canvas?.pinchGestureRecognizer
+                    && other !== tapRecognizer && other !== doubleTapRecognizer
+            }
             guard let canvas else { return false }
             let isTap = gestureRecognizer === tapRecognizer || gestureRecognizer === doubleTapRecognizer
             return isTap && otherGestureRecognizer === canvas.drawingGestureRecognizer
