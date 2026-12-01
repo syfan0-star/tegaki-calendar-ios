@@ -201,6 +201,22 @@
       "jaSha1": "4a37aeaa33",
       "text": "Beispiel"
     },
+    "event.action.earlier": {
+      "jaSha1": "6f1773212b",
+      "text": "15 Minuten früher"
+    },
+    "event.action.later": {
+      "jaSha1": "fb2432437a",
+      "text": "15 Minuten später"
+    },
+    "event.action.nextDay": {
+      "jaSha1": "cadbbc3fdf",
+      "text": "Auf den nächsten Tag"
+    },
+    "event.action.previousDay": {
+      "jaSha1": "1009fec560",
+      "text": "Auf den vorherigen Tag"
+    },
     "event.allDay": {
       "jaSha1": "32d20f0404",
       "text": "Ganztägig"
@@ -308,6 +324,14 @@
     "event.snapshotCaption": {
       "jaSha1": "48fcac2b68",
       "text": "Ihre Handschrift"
+    },
+    "event.spoken.allDay": {
+      "jaSha1": "eb9d3610b3",
+      "text": "Ganztägig, %@"
+    },
+    "event.spoken.timed": {
+      "jaSha1": "41c8288e7d",
+      "text": "Von %1$@ bis %2$@, %3$@"
     },
     "event.start": {
       "jaSha1": "a95bf2fed6",

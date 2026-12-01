@@ -201,6 +201,22 @@
       "jaSha1": "4a37aeaa33",
       "text": "샘플"
     },
+    "event.action.earlier": {
+      "jaSha1": "6f1773212b",
+      "text": "15분 앞당기기"
+    },
+    "event.action.later": {
+      "jaSha1": "fb2432437a",
+      "text": "15분 미루기"
+    },
+    "event.action.nextDay": {
+      "jaSha1": "cadbbc3fdf",
+      "text": "다음 날로 옮기기"
+    },
+    "event.action.previousDay": {
+      "jaSha1": "1009fec560",
+      "text": "전날로 옮기기"
+    },
     "event.allDay": {
       "jaSha1": "32d20f0404",
       "text": "하루 종일"
@@ -308,6 +324,14 @@
     "event.snapshotCaption": {
       "jaSha1": "48fcac2b68",
       "text": "쓴 내용"
+    },
+    "event.spoken.allDay": {
+      "jaSha1": "eb9d3610b3",
+      "text": "하루 종일, %@"
+    },
+    "event.spoken.timed": {
+      "jaSha1": "41c8288e7d",
+      "text": "%1$@부터 %2$@까지, %3$@"
     },
     "event.start": {
       "jaSha1": "a95bf2fed6",
