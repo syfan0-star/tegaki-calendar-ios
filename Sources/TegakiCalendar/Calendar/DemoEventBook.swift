@@ -9,19 +9,32 @@ import Layout
 /// in the same order). Without either argument there is no book, and screenshot mode is 1.4.4's byte for byte.
 ///
 /// Every demo event is writable, the user's own and without attendees (the demo calendars are, `calendarOptions`), and none
-/// recurs; the rules are the real ones (`EventMoveRules`). A demo id stays the same when the event moves (the demo's ids
-/// carry no start); a copy's id is the source's with "-copy-<n>" (`copyId`, never "|" or "~", K-10).
+/// recurs; the rules are the real ones (`EventMoveRules`). **A demo id follows the event's start as EventKit's layout id of
+/// an event that does not recur does** (`calendarItemIdentifier@<start>`, §3.10 7), so a screen that forgets to take the id
+/// a move returns fails here as it would on a device: the event's item is its demo id ("demo-24", `itemId(of:)`); at its
+/// home (the demo's start, or the start a copy was made at) its id is that bare item, anywhere else
+/// "<item>@<whole seconds of the start>" (`EventMoveRules.idAfterMove`; "@" is allowed, K-10). Moving it back home gives
+/// the bare id again, and a change of its end alone keeps its id, as EventKit's does. A copy's id is the item of the
+/// source with "-copy-<n>" (`copyId`, never "|" or "~", K-10).
 struct DemoEventBook: Equatable {
     /// The events, in the demo's order; a copy comes last.
     private(set) var events: [LayoutEvent]
     /// The copies made so far (the number of the next copy's id).
     private(set) var copies = 0
+    /// Each item's home, by its item (`itemId(of:)`): the start at which its id is the bare item.
+    private(set) var homes: [String: Date]
     /// The calendar of the rules (the device's, as the demo was built with).
     let calendar: Calendar
 
+    /// A book of `events`; each event whose id is a bare item (every demo id) is at home where it is.
     init(events: [LayoutEvent], calendar: Calendar = DayKey.deviceCalendar) {
         self.events = events
         self.calendar = calendar
+        var homes: [String: Date] = [:]
+        for event in events where Self.itemId(of: event.id) == event.id && homes[event.id] == nil {
+            homes[event.id] = event.start
+        }
+        self.homes = homes
     }
 
     /// The book of the demo month `month` (`ScreenshotMode.demoEvents(for:)`, with the launch's `--screenshot-empty`,
@@ -42,10 +55,16 @@ struct DemoEventBook: Equatable {
         "\(id)-copy-\(number)"
     }
 
-    /// The facts of a demo event (`EventFacts`): its id is its layout id and its item identifier, no occurrence, writable,
-    /// the user's own, no attendees, not recurring, no location, notes or URL.
+    /// The item of a demo id (its `calendarItemIdentifier`): the id before "@<whole seconds>" ("demo-24@1791363600" →
+    /// "demo-24", `EventKitService.parseLayoutId`), the id itself when it has none (every demo id and copy id at home).
+    static func itemId(of id: String) -> String {
+        EventKitService.parseLayoutId(id)?.calendarItemIdentifier ?? id
+    }
+
+    /// The facts of a demo event (`EventFacts`): its id is its layout id, its item (`itemId(of:)`) its item identifier, no
+    /// occurrence, writable, the user's own, no attendees, not recurring, no location, notes or URL.
     static func facts(of event: LayoutEvent) -> EventFacts {
-        EventFacts(layoutId: event.id, calendarItemIdentifier: event.id, occurrence: nil, start: event.start, end: event.end,
+        EventFacts(layoutId: event.id, calendarItemIdentifier: itemId(of: event.id), occurrence: nil, start: event.start, end: event.end,
                    allDay: event.allDay, writable: true, organizerIsSomeoneElse: false, hasAttendees: false, recurring: false,
                    title: event.title, location: nil, notes: nil, url: nil, calendarId: event.calendarId)
     }
@@ -63,23 +82,35 @@ struct DemoEventBook: Equatable {
         return EventMoveRules.exactMatch(nearby.map(Self.facts(of:)), id: id)
     }
 
-    /// The finger's move and handle (`EventKitService.move`'s rules, `EventMoveRules.checkMove`): the event must still be
-    /// what was lifted and the new range one day of the time grid; then its start and end change, nothing else. Returns
-    /// its id (a demo id does not change). A range equal to the current one changes nothing.
+    /// The finger's move and handle (`EventKitService.move`'s rules): no event with exactly `eventId` → the item decides
+    /// (`EventMoveRules.noExactMatchError`: still in the book under another id → `changedElsewhere`, gone →
+    /// `.eventNotFound`); then `EventMoveRules.checkMove` (the event must still be what was lifted and the new range one day
+    /// of the time grid); then its start and end change, nothing else, and its id follows the new start (the bare item at
+    /// home, else `EventMoveRules.idAfterMove`). Returns the id after the move, as `EventKitService.move` does; a range equal
+    /// to the current one changes nothing and returns `eventId`.
     @discardableResult
     mutating func move(eventId: String, expected: EventFacts, start: Date, end: Date) throws -> String {
-        let found = Self.index(of: eventId, in: events)
-        let current = found.map { Self.facts(of: events[$0]) }
-        guard try EventMoveRules.checkMove(current: current, expected: expected, start: start, end: end, calendar: calendar),
-              let index = found else { return eventId }
+        guard let index = Self.index(of: eventId, in: events) else {
+            let item = Self.itemId(of: eventId)
+            throw EventMoveRules.noExactMatchError(itemExists: events.contains { Self.itemId(of: $0.id) == item })
+        }
+        let current = Self.facts(of: events[index])
+        guard try EventMoveRules.checkMove(current: current, expected: expected, start: start, end: end, calendar: calendar) else {
+            return eventId
+        }
+        let home = homes[current.calendarItemIdentifier].map(EventMoveRules.second)
+        let id = home == EventMoveRules.second(start)
+            ? current.calendarItemIdentifier
+            : EventMoveRules.idAfterMove(current, writtenStart: start)
+        events[index].id = id
         events[index].start = start
         events[index].end = end
-        return eventId
+        return id
     }
 
-    /// 「複製」: a copy of the event at the same time in the same calendar, last in the book, with the next copy id.
-    /// Returns its id and its facts. `.eventNotFound` without the event; `.readOnlyCalendar` when the menu's rule does not
-    /// offer 「複製」 (never for a demo event).
+    /// 「複製」: a copy of the event at the same time in the same calendar, last in the book, with the next copy id (of the
+    /// source's item, at home where it is made). Returns its id and its facts. `.eventNotFound` without the event;
+    /// `.readOnlyCalendar` when the menu's rule does not offer 「複製」 (never for a demo event).
     mutating func duplicate(eventId: String) throws -> (id: String, written: EventFacts) {
         guard let index = Self.index(of: eventId, in: events) else { throw EventWriteError.eventNotFound }
         let source = events[index]
@@ -87,7 +118,8 @@ struct DemoEventBook: Equatable {
         guard EventMoveRules.menu(for: refusal, readOnly: false).contains(.duplicate) else { throw EventWriteError.readOnlyCalendar }
         copies += 1
         var copy = source
-        copy.id = Self.copyId(of: source.id, number: copies)
+        copy.id = Self.copyId(of: Self.itemId(of: source.id), number: copies)
+        homes[copy.id] = copy.start
         events.append(copy)
         return (copy.id, Self.facts(of: copy))
     }

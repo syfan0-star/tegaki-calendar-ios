@@ -433,8 +433,8 @@ final class EventKitService {
     }
 
     /// "calendarItemIdentifier@1791360000" → the identifier and the instant; nil for an id without "@" and whole seconds
-    /// after its last "@".
-    static func parseLayoutId(_ id: String) -> (calendarItemIdentifier: String, occurrence: Date)? {
+    /// after its last "@". Pure (nonisolated): `DemoEventBook.itemId(of:)` reads a demo id's item with it too.
+    nonisolated static func parseLayoutId(_ id: String) -> (calendarItemIdentifier: String, occurrence: Date)? {
         guard let at = id.lastIndex(of: "@") else { return nil }
         let identifier = String(id[..<at])
         guard !identifier.isEmpty, let seconds = Int(id[id.index(after: at)...]) else { return nil }

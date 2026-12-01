@@ -295,7 +295,8 @@ final class EventStoreModel: ObservableObject {
 
     /// The finger's move and handle, always for this occurrence (`EventKitService.move`, 0i-56), then a reload without
     /// waiting for `EKEventStoreChanged` (as `update`). Returns the id after the write. Screenshot mode writes the demo book
-    /// (its ids do not change) and never EventKit; without the book it does nothing and returns `eventId`, as `create` does.
+    /// (whose ids follow the start as EventKit's do, `DemoEventBook.move`) and never EventKit; without the book it does
+    /// nothing and returns `eventId`, as `create` does.
     func move(eventId: String, expected: EventFacts, start: Date, end: Date) throws -> String {
         guard !screenshot else {
             guard demoBook != nil else { return eventId }

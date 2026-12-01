@@ -7,7 +7,9 @@ import XCTest
 /// - The book starts as the demo month, byte for byte (`ScreenshotMode.demoEvents(for:)`), and writing it never changes the
 ///   demo itself; without `--screenshot-event-writes` and `--screenshot-drag` there is no book and the `Config` of every
 ///   earlier argument is the same value as before.
-/// - A copy's id is the source's with "-copy-<n>", never with "|" or "~" (K-10).
+/// - A copy's id is the source's item with "-copy-<n>", never with "|" or "~" (K-10).
+/// - A moved event's id follows its start as EventKit's does (§3.10 7): "<item>@<whole seconds>" away from home, the bare
+///   item at home; a move with an id from before (a screen that did not take the new one) is "changed elsewhere".
 /// - `events.state`'s text (`stateText`), the window's reading, the facts of a demo event.
 final class DemoEventBookTests: XCTestCase {
     private let october = YearMonth(year: 2026, month: 10)
@@ -107,35 +109,44 @@ final class DemoEventBookTests: XCTestCase {
         let demo = ScreenshotMode.demoEvents(for: october)
         var book = DemoEventBook(month: october)
         let lifted = try XCTUnwrap(book.facts(eventId: "demo-24"))
-        try book.move(eventId: "demo-24", expected: lifted, start: lifted.start.addingTimeInterval(1800), end: lifted.end.addingTimeInterval(1800))
-        _ = try book.duplicate(eventId: "demo-24")
+        let moved = try book.move(eventId: "demo-24", expected: lifted, start: lifted.start.addingTimeInterval(1800),
+                                  end: lifted.end.addingTimeInterval(1800))
+        _ = try book.duplicate(eventId: moved)
         try book.delete(eventId: "demo-10")
         XCTAssertNotEqual(book.events, demo)
         XCTAssertEqual(ScreenshotMode.demoEvents(for: october), demo, "the demo month is the same")
         XCTAssertEqual(DemoEventBook(month: october).events, demo, "a new launch starts from the demo again")
     }
 
-    /// A move changes the start and the end only and keeps the id; the same range writes nothing; a stale expectation, a
-    /// range over two days and a gone event throw and change nothing.
+    /// A move changes the start and the end only, and the id follows the start (§3.10 7); the same range writes nothing; a
+    /// stale expectation, the id from before the move, a range over two days and a gone event throw and change nothing.
     func testMove() throws {
         var book = DemoEventBook(month: october)
         let lifted = try XCTUnwrap(book.facts(eventId: "demo-24"))
         let start = lifted.start.addingTimeInterval(15 * 60)
         let end = lifted.end.addingTimeInterval(15 * 60)
-        XCTAssertEqual(try book.move(eventId: "demo-24", expected: lifted, start: start, end: end), "demo-24")
-        let moved = try XCTUnwrap(book.events.first { $0.id == "demo-24" })
+        let id = try book.move(eventId: "demo-24", expected: lifted, start: start, end: end)
+        XCTAssertEqual(id, "demo-24@\(Int(start.timeIntervalSince1970))", "a new id, as EventKit gives an event that does not recur")
+        let moved = try XCTUnwrap(book.events.first { $0.id == id })
         let original = try XCTUnwrap(ScreenshotMode.demoEvents(for: october).first { $0.id == "demo-24" })
-        XCTAssertEqual(moved, LayoutEvent(id: original.id, title: original.title, allDay: false, start: start, end: end,
+        XCTAssertEqual(moved, LayoutEvent(id: id, title: original.title, allDay: false, start: start, end: end,
                                           colorHex: original.colorHex, calendarId: original.calendarId))
+        XCTAssertNil(book.facts(eventId: "demo-24"), "the id from before finds nothing")
+        XCTAssertEqual(book.facts(eventId: id)?.calendarItemIdentifier, "demo-24", "the same item")
         let after = book
-        let written = lifted.moving(id: "demo-24", start: start, end: end)
-        XCTAssertEqual(try book.move(eventId: "demo-24", expected: written, start: start, end: end), "demo-24", "the same range")
+        let written = lifted.moving(id: id, start: start, end: end)
+        XCTAssertEqual(try book.move(eventId: id, expected: written, start: start, end: end), id, "the same range")
         XCTAssertEqual(book, after, "nothing written")
-        XCTAssertThrowsError(try book.move(eventId: "demo-24", expected: lifted, start: start, end: end)) { error in
+        XCTAssertThrowsError(try book.move(eventId: id, expected: lifted, start: start, end: end)) { error in
             XCTAssertEqual(error as? EventMoveError, .changedElsewhere, "lifted before the move")
         }
+        XCTAssertThrowsError(try book.move(eventId: "demo-24", expected: lifted, start: lifted.start.addingTimeInterval(3600),
+                                           end: lifted.end.addingTimeInterval(3600))) { error in
+            XCTAssertEqual(error as? EventMoveError, .changedElsewhere,
+                           "the id from before the move: the item is still there under its new id (EventMoveRules.noExactMatchError)")
+        }
         let nextDay = DayKey(start).adding(days: 1).startOfDay()
-        XCTAssertThrowsError(try book.move(eventId: "demo-24", expected: written, start: nextDay.addingTimeInterval(-1800),
+        XCTAssertThrowsError(try book.move(eventId: id, expected: written, start: nextDay.addingTimeInterval(-1800),
                                            end: nextDay.addingTimeInterval(1800))) { error in
             XCTAssertEqual(error as? EventWriteError, .invalidRange, "over two days")
         }
@@ -143,6 +154,60 @@ final class DemoEventBookTests: XCTestCase {
             XCTAssertEqual(error as? EventWriteError, .eventNotFound)
         }
         XCTAssertEqual(book, after, "nothing written")
+        try book.delete(eventId: id)
+        XCTAssertThrowsError(try book.move(eventId: id, expected: written, start: lifted.start, end: lifted.end)) { error in
+            XCTAssertEqual(error as? EventWriteError, .eventNotFound, "deleted: the item is gone")
+        }
+    }
+
+    /// The id follows the start as EventKit's layout id of an event that does not recur does (§3.10 7): away from home
+    /// "<item>@<whole seconds>", home again the bare item (the book is the demo again), a new end alone keeps the id; a copy
+    /// of a moved event is a copy of its item, at home where it is made.
+    func testTheIdFollowsTheStart() throws {
+        XCTAssertEqual(DemoEventBook.itemId(of: "demo-24"), "demo-24")
+        XCTAssertEqual(DemoEventBook.itemId(of: "demo-24@1791363600"), "demo-24")
+        XCTAssertEqual(DemoEventBook.itemId(of: "demo-7-copy-1"), "demo-7-copy-1")
+        var book = DemoEventBook(month: october)
+        let demo = ScreenshotMode.demoEvents(for: october)
+        let lifted = try XCTUnwrap(book.facts(eventId: "demo-24"))
+        func seconds(_ date: Date) -> Int { Int(date.timeIntervalSince1970) }
+
+        let later = (lifted.start.addingTimeInterval(3600), lifted.end.addingTimeInterval(3600))
+        let away = try book.move(eventId: "demo-24", expected: lifted, start: later.0, end: later.1)
+        XCTAssertEqual(away, "demo-24@\(seconds(later.0))")
+        let firstWrite = lifted.moving(id: away, start: later.0, end: later.1)
+        XCTAssertEqual(book.find(id: away, near: later.0), firstWrite, "found again by the id the move returned")
+
+        let further = (lifted.start.addingTimeInterval(2 * 3600), lifted.end.addingTimeInterval(2 * 3600))
+        let farther = try book.move(eventId: away, expected: firstWrite, start: further.0, end: further.1)
+        XCTAssertEqual(farther, "demo-24@\(seconds(further.0))")
+        XCTAssertNil(book.find(id: away, near: later.0), "the id of the first move names nothing now")
+
+        let secondWrite = lifted.moving(id: farther, start: further.0, end: further.1)
+        XCTAssertEqual(try book.move(eventId: farther, expected: secondWrite, start: lifted.start, end: lifted.end), "demo-24",
+                       "home again: the bare id")
+        XCTAssertEqual(book.events, demo, "the book is the demo again")
+        XCTAssertEqual(book.stateText, DemoEventBook(month: october).stateText, "events.state as at the launch")
+
+        let longer = lifted.end.addingTimeInterval(1800)
+        XCTAssertEqual(try book.move(eventId: "demo-24", expected: lifted, start: lifted.start, end: longer), "demo-24",
+                       "the end alone (the lower handle): the same id")
+
+        let resized = lifted.moving(id: "demo-24", start: lifted.start, end: longer)
+        let movedAgain = try book.move(eventId: "demo-24", expected: resized, start: later.0, end: later.1)
+        let copy = try book.duplicate(eventId: movedAgain)
+        XCTAssertEqual(copy.id, "demo-24-copy-1", "a copy of the item")
+        XCTAssertEqual(copy.written.calendarItemIdentifier, "demo-24-copy-1")
+        XCTAssertEqual(copy.written.start, later.0)
+        let copyAway = try book.move(eventId: copy.id, expected: copy.written, start: further.0, end: further.1)
+        XCTAssertEqual(copyAway, "demo-24-copy-1@\(seconds(further.0))")
+        XCTAssertEqual(try book.move(eventId: copyAway, expected: copy.written.moving(id: copyAway, start: further.0, end: further.1),
+                                     start: later.0, end: later.1), "demo-24-copy-1", "the copy's home is where it was made")
+        for event in book.events {
+            XCTAssertFalse(event.id.contains("|") || event.id.contains("~"), "K-10: \(event.id)")
+        }
+        let ids = book.events.map(\.id)
+        XCTAssertEqual(Set(ids).count, ids.count, "every id once")
     }
 
     // MARK: - Reading
