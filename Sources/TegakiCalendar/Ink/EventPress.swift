@@ -1,4 +1,5 @@
 import Layout
+import PencilKit
 import QuartzCore
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
@@ -141,6 +142,16 @@ enum EventPress {
             best = entry
         }
         return best.map { [$0.id] } ?? []
+    }
+
+    /// The candidates of `pressStrokeIds` among the strokes the canvas holds (R4-9): each stroke whose ledger id (`id`, the
+    /// ledger's `id(of:)`) is in `added`, with `PKStroke.path.creationDate` and the path's first point with the stroke's
+    /// transform applied (the canvas's paper coordinates, lu). A stroke without points is left out.
+    static func strokeCandidates(_ strokes: [PKStroke], added: Set<String>, id: (PKStroke) -> String?) -> [PressStrokeCandidate] {
+        strokes.compactMap { stroke in
+            guard let strokeId = id(stroke), added.contains(strokeId), let first = stroke.path.first else { return nil }
+            return PressStrokeCandidate(id: strokeId, createdAt: stroke.path.creationDate, firstPoint: first.location.applying(stroke.transform))
+        }
     }
 
     /// §3.7 (a), the lead's decision after S0'' (run 46714477690): on the press's `.began`, the canvas switches
