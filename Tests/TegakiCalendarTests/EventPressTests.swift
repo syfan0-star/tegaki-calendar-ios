@@ -285,6 +285,45 @@ final class EventPressTests: XCTestCase {
                        CGPoint(x: 0, y: 100), "no sideways room: no sideways flow")
     }
 
+    /// The canvas's frame of the auto scroll (R4-12, `EventAutoScroll.frame`): it goes on from the last aim while the paper is
+    /// within 1 pt of it on both axes (UIKit may keep less than a slow step), from where the paper is otherwise; it stays in
+    /// `low`…`high`; a frame that goes nowhere does not move. The paper point under a still finger, and the overlay's geometry
+    /// of a canvas (R4-10), are the canvas's frame origin and offset at the zoom.
+    func testTheCanvasFrameOfTheAutoScrollAndTheGeometry() {
+        let low = CGPoint(x: 0, y: 0)
+        let high = CGPoint(x: 0, y: 500)
+        let down = CGVector(dx: 0, dy: 6)
+        let first = EventAutoScroll.frame(from: CGPoint(x: 0, y: 100), lastAim: nil, velocity: down, seconds: 0.05, low: low, high: high)
+        XCTAssertEqual(first.aim.y, 100.3, accuracy: 1e-9, "6 pt/s for 1/20 s: less than a pixel")
+        XCTAssertTrue(first.moves)
+        let kept = EventAutoScroll.frame(from: CGPoint(x: 0, y: 100), lastAim: first.aim, velocity: down, seconds: 0.05, low: low, high: high)
+        XCTAssertEqual(kept.aim.y, 100.6, accuracy: 1e-9, "UIKit kept 100: the next frame goes on from the aim")
+        let moved = EventAutoScroll.frame(from: CGPoint(x: 0, y: 140), lastAim: first.aim, velocity: down, seconds: 0.05, low: low, high: high)
+        XCTAssertEqual(moved.aim.y, 140.3, accuracy: 1e-9, "the paper moved since: from where it is")
+        let sideways = EventAutoScroll.frame(from: CGPoint(x: 0, y: 100), lastAim: CGPoint(x: 1.5, y: 100.3), velocity: down, seconds: 0.05,
+                                             low: low, high: high)
+        XCTAssertEqual(sideways.aim.y, 100.3, accuracy: 1e-9, "1.5 pt away sideways: from where it is")
+        let end = EventAutoScroll.frame(from: CGPoint(x: 0, y: 500), lastAim: nil, velocity: down, seconds: 0.05, low: low, high: high)
+        XCTAssertEqual(end.aim, CGPoint(x: 0, y: 500), "at the end of the range")
+        XCTAssertFalse(end.moves, "nothing to write")
+        let still = EventAutoScroll.frame(from: CGPoint(x: 0, y: 100), lastAim: CGPoint(x: 0, y: 100.4), velocity: .zero, seconds: 0.05,
+                                          low: low, high: high)
+        XCTAssertEqual(still.aim, CGPoint(x: 0, y: 100.4), "no speed: the aim stays")
+        XCTAssertFalse(still.moves)
+
+        let origin = CGPoint(x: 0, y: 64)
+        let offset = CGPoint(x: 10, y: 300)
+        let under = EventAutoScroll.paperPoint(screen: CGPoint(x: 210, y: 464), canvasOrigin: origin, offset: offset, zoom: 2)
+        XCTAssertEqual(under, CGPoint(x: 110, y: 350), "(screen − origin + offset) / zoom")
+        let box = CGRect(x: 100, y: 340, width: 50, height: 20)
+        let geometry = EventOverlayGeometry(canvasOrigin: origin, offset: offset, zoom: 2, original: box)
+        XCTAssertEqual(geometry.paperOrigin, CGPoint(x: -10, y: -236), "the paper's origin is the canvas's origin less the offset")
+        XCTAssertEqual(geometry.zoom, 2)
+        XCTAssertEqual(geometry.originalRect, CGRect(x: 190, y: 444, width: 100, height: 40))
+        XCTAssertEqual(geometry.paperPoint(screen: CGPoint(x: 210, y: 464)), under, "the same paper point as the auto scroll's")
+        XCTAssertNil(EventOverlayGeometry(canvasOrigin: origin, offset: offset, zoom: 2, original: nil).originalRect)
+    }
+
     func testVoiceOverMoves() {
         XCTAssertEqual(EventSpokenAction.allCases, [.open, .earlier, .later, .previousDay, .nextDay, .delete])
         XCTAssertEqual(EventSpokenAction.earlier.step?.minutes, -15)

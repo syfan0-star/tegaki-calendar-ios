@@ -60,6 +60,9 @@ final class InkCanvasEventPressTests: XCTestCase {
         var selection: CGRect?
         var hold = false
         var spoken: [EventSpokenItem] = []
+        /// The page the canvas opens (empty when nil) and the strokes the screen asks it to select (`initialSelectionIds`).
+        var page: InkPage?
+        var select: [String] = []
     }
 
     @MainActor
@@ -178,12 +181,13 @@ final class InkCanvasEventPressTests: XCTestCase {
             paper: paper,
             tool: o.tool,
             allowFinger: o.allowFinger,
-            page: .constant(InkPage.empty(pageId: layout.pageId)),
+            page: .constant(o.page ?? InkPage.empty(pageId: layout.pageId)),
             initialScrollY: 0,
             onTap: { _, _ in },
             onInkBoundsChanged: {},
             undoTrigger: 0,
             redoTrigger: 0,
+            initialSelectionIds: o.select,
             doubleTapEnabled: o.doubleTapEnabled,
             readOnly: o.readOnly,
             span: session,
@@ -431,6 +435,39 @@ final class InkCanvasEventPressTests: XCTestCase {
         check(true, false, "the selection gone")
     }
 
+    /// `syncRecognizers` with a lasso selection (§5.5's row "投げなわの選び", R4-4): the press is off while strokes are selected. The
+    /// selection's own term decides it for a selection the screen asked for under the pen (`initialSelectionIds`: screenshot
+    /// mode's lasso sheet; the canvas selects at its first zoom whatever the tool), which the pen keeps until the tool changes;
+    /// under the lasso the overlay tool turns it off as well; back to the pen the lasso's selection is cleared and the press is on.
+    func testALassoSelectionTurnsThePressOff() async throws {
+        let (layout, paper) = makeWeek()
+        let grid = try XCTUnwrap(layout.cells[CellKey.grid], "the week's grid")
+        let points = [(grid.width / 2, grid.height / 4), (grid.width / 2 + 40, grid.height / 4 + 10)].enumerated().map { i, p in
+            InkPoint(x: p.0, y: p.1, dtMs: i * 10, sizeW: 3.5, sizeH: 3.5, opacity: 1, force: 0.5, azimuth: 0, altitude: 1.571)
+        }
+        var page = InkPage.empty(pageId: layout.pageId)
+        page.add(InkStroke(id: "s1", cell: .grid, tool: .pen, color: "#1f2937", t: 0, dev: "ipad-1", points: points))
+        var o = Options()
+        o.mode = on
+        o.page = page
+        o.select = ["s1"]
+        let rig = await makeRig(layout: layout, paper: paper, o)
+        let c = rig.coordinator
+        XCTAssertEqual(c.ledger.page.liveStrokes.map(\.id), ["s1"])
+        XCTAssertNotNil(rig.container.overlayView.selectionBBox, "the stroke the screen asked for is selected, under the pen")
+        update(rig, o)
+        XCTAssertNotNil(rig.container.overlayView.selectionBBox, "the pen keeps it")
+        XCTAssertFalse(c.eventPressRecognizer.isEnabled, "a lasso selection: no press")
+        XCTAssertFalse(c.eventSelectionPan.isEnabled)
+        o.tool = .lasso
+        update(rig, o)
+        XCTAssertFalse(c.eventPressRecognizer.isEnabled, "under the lasso")
+        o.tool = .ink(InkPresets.defaultPen)
+        update(rig, o)
+        XCTAssertNil(rig.container.overlayView.selectionBBox, "back to the pen: the lasso's selection is cleared")
+        XCTAssertTrue(c.eventPressRecognizer.isEnabled, "nothing selected: the press is on again")
+    }
+
     // MARK: The palm (§3.3, R4-3, R4-7, R4-8)
 
     /// The two recognisers' palm rule reads the canvas's Pencil and clock: a finger alone and 31 pt are taken; 33 pt, another touch,
@@ -522,9 +559,11 @@ final class InkCanvasEventPressTests: XCTestCase {
         withExtendedLifetime([palm, finger, dragPalm, dragFinger, handle, outside]) {}
     }
 
-    /// The second asking as a recogniser is about to begin (`gestureRecognizerShouldBegin`, §3.3, R4-7): a finger alone begins; a
-    /// second finger on the paper by then and a Pencil on the paper stop it; a Pencil that touched since the finger came down
-    /// stops it even when the palm rule alone would let it begin by then (MZ8); the next finger begins again.
+    /// The second asking as a recogniser is about to begin (`gestureRecognizerShouldBegin`, §3.3, R4-7), for the press and the
+    /// selected event's drag alike: a finger alone begins; a second finger on the paper by then and a Pencil on the paper stop it;
+    /// a Pencil that touched since the finger came down stops it even when the palm rule alone would let it begin by then (MZ8);
+    /// the next finger begins again; a Pencil already on the paper when a finger came down (no Pencil mark on that finger) stops it
+    /// through the palm rule asked again alone (`admitsNow`).
     func testTheSecondAskingRefusesAfterAPencil() async {
         let (layout, paper) = makeWeek()
         var o = Options()
@@ -541,10 +580,12 @@ final class InkCanvasEventPressTests: XCTestCase {
         XCTAssertTrue(c.gestureRecognizerShouldBegin(c.eventSelectionPan))
         c.touchObserved(.down(.direct))
         XCTAssertFalse(c.gestureRecognizerShouldBegin(c.eventPressRecognizer), "a second finger on the paper by then")
+        XCTAssertFalse(c.gestureRecognizerShouldBegin(c.eventSelectionPan), "the drag: a second finger on the paper by then")
         c.touchObserved(.up(.direct))
         log.now = t0.addingTimeInterval(0.2)
         c.touchObserved(.down(.pencil))
         XCTAssertFalse(c.gestureRecognizerShouldBegin(c.eventPressRecognizer), "a Pencil on the paper")
+        XCTAssertFalse(c.gestureRecognizerShouldBegin(c.eventSelectionPan), "the drag: a Pencil on the paper")
         log.now = t0.addingTimeInterval(0.3)
         c.touchObserved(.up(.pencil))
         log.now = t0.addingTimeInterval(2)
@@ -553,6 +594,14 @@ final class InkCanvasEventPressTests: XCTestCase {
         XCTAssertFalse(c.gestureRecognizerShouldBegin(c.eventSelectionPan))
         c.eventTouchDown(at: point, screen: rig.screen(point))
         XCTAssertTrue(c.gestureRecognizerShouldBegin(c.eventPressRecognizer), "the next finger begins")
+        XCTAssertTrue(c.gestureRecognizerShouldBegin(c.eventSelectionPan))
+        c.touchObserved(.down(.pencil))
+        log.now = t0.addingTimeInterval(2.1)
+        c.eventTouchDown(at: point, screen: rig.screen(point))
+        XCTAssertFalse(c.eventTracker.pencilTouched, "a new finger: no Pencil mark")
+        XCTAssertFalse(c.gestureRecognizerShouldBegin(c.eventPressRecognizer), "a Pencil already on the paper when the finger came down")
+        XCTAssertFalse(c.gestureRecognizerShouldBegin(c.eventSelectionPan), "the drag: a Pencil already on the paper")
+        c.touchObserved(.up(.pencil))
         XCTAssertEqual(log.gestures, [], "nothing began, nothing was cancelled")
     }
 
@@ -585,9 +634,10 @@ final class InkCanvasEventPressTests: XCTestCase {
         XCTAssertEqual(log.asked, [rig.paper(a)], "the screen's eventAt, once")
         XCTAssertEqual(log.askedZooms, [rig.zoom])
         XCTAssertFalse(pan.isEnabled, "the scroll is off while the press runs")
-        XCTAssertTrue(c.tapRecognizer.isEnabled, "the tap was switched off and on")
+        XCTAssertTrue(c.tapRecognizer.isEnabled, "the tap is on again after the press began")
         XCTAssertFalse(c.doubleTapRecognizer.isEnabled, "a double tap off stays off")
-        XCTAssertTrue(rig.canvas.drawingGestureRecognizer.isEnabled, "PencilKit's drawing was switched off and on")
+        XCTAssertTrue(rig.canvas.drawingGestureRecognizer.isEnabled,
+                      "PencilKit's drawing is on again after the press began (whether the switch ran: testTheSwitchOfAOnlyOverAnEventWithNoPencil)")
         c.eventGestureStep(.changed, .press, at: b, screen: rig.screen(b))
         c.eventGestureStep(.ended, .press, at: b, screen: rig.screen(b))
         XCTAssertEqual(Array(log.flow.suffix(2)), [.moved(paper: rig.paper(b), screen: rig.screen(b)),
@@ -648,6 +698,59 @@ final class InkCanvasEventPressTests: XCTestCase {
         let begins = log.flow.filter(\.begins).count
         XCTAssertEqual(begins, 7)
         XCTAssertEqual(log.flow.filter(\.ends).count, begins, "one end or cancel for each began: \(log.flow)")
+    }
+
+    /// The switch of §3.7 (a) (docs/R1_5.md S0'', `eventPressBegan`), seen through the canvas's own mark `Ea` in the probe's trace
+    /// (`startProbe`, as the frozen tests read it; the mark is noted inside the guarded lines, right before the switch): a press
+    /// over an event with no Pencil on the paper switches PencilKit's drawing off and on once; a press on an empty slot does not
+    /// (its stroke may become 「ここに予定を作る」's dot, §3.6); a press over an event while a Pencil is on the paper — down before
+    /// the finger, so the finger carries no Pencil mark and the press begins — does not either (the Pencil's stroke is never
+    /// cut, §3.3). The drop itself, PencilKit ending the finger's stroke, is the UI tests' (MU1, §5.8).
+    func testTheSwitchOfAOnlyOverAnEventWithNoPencil() async {
+        let (layout, paper) = makeWeek()
+        var o = Options()
+        o.mode = on
+        let event = EventHit(eventId: "e1", paperRect: box, kind: .timedBox)
+        let a = CGPoint(x: box.midX, y: box.midY)
+        let empty = CGPoint(x: 700, y: 400)
+        func pressed(_ point: CGPoint, events: [EventHit], pencilFirst: Bool = false) async -> (gestures: [EventGesture], marks: [String]) {
+            let rig = await makeRig(layout: layout, paper: paper, o)
+            let c = rig.coordinator
+            rig.log.events = events
+            c.startProbe()
+            if pencilFirst { c.touchObserved(.down(.pencil)) }
+            let p = rig.content(point)
+            c.eventTouchDown(at: p, screen: rig.screen(p))
+            c.eventGestureStep(.began, .press, at: p, screen: rig.screen(p))
+            XCTAssertTrue(rig.canvas.drawingGestureRecognizer.isEnabled, "PencilKit's drawing is on after the press began")
+            return (rig.log.flow, marks(rig))
+        }
+
+        let over = await pressed(a, events: [event])
+        XCTAssertEqual(over.gestures.count, 1)
+        if case .pressBegan(let hit, _, _, _)? = over.gestures.first { XCTAssertEqual(hit, event) } else { XCTFail("\(over.gestures)") }
+        XCTAssertEqual(over.marks.filter { $0 == "Ea" }.count, 1, "over an event: switched once: \(over.marks)")
+        XCTAssertTrue(over.marks.joined(separator: " ").contains("EP Ea"), "as the press began: \(over.marks)")
+
+        let slot = await pressed(empty, events: [event])
+        XCTAssertEqual(slot.gestures.count, 1)
+        if case .pressBegan(let hit, _, _, _)? = slot.gestures.first { XCTAssertNil(hit) } else { XCTFail("\(slot.gestures)") }
+        XCTAssertTrue(slot.marks.contains("EP"), "\(slot.marks)")
+        XCTAssertFalse(slot.marks.contains("Ea"), "an empty slot keeps the finger's stroke: \(slot.marks)")
+
+        let pencil = await pressed(a, events: [event], pencilFirst: true)
+        XCTAssertEqual(pencil.gestures.count, 1, "the press began: the Pencil came down before the finger")
+        if case .pressBegan(let hit, _, _, _)? = pencil.gestures.first { XCTAssertEqual(hit, event) } else { XCTFail("\(pencil.gestures)") }
+        XCTAssertEqual(Array(pencil.marks.prefix(1)), ["Dp"], "the Pencil on the paper")
+        XCTAssertTrue(pencil.marks.contains("EP"), "\(pencil.marks)")
+        XCTAssertFalse(pencil.marks.contains("Ea"), "a Pencil on the paper: its stroke is never cut: \(pencil.marks)")
+    }
+
+    /// The canvas's marks since `startProbe()` (the probe's `trace=`, each `<mark>@<ms>`), without their times.
+    private func marks(_ rig: Rig) -> [String] {
+        let value = rig.coordinator.probeValue()
+        guard let range = value.range(of: "trace=") else { return [] }
+        return value[range.upperBound...].split(separator: " ").map { token in String(token.split(separator: "@").first ?? "") }
     }
 
     /// The canvas leaving with a gesture running (`dismantleUIView` → `detach()`, R4-14): `.cancelled(.window)`, once, on the next
@@ -820,6 +923,40 @@ final class InkCanvasEventPressTests: XCTestCase {
         XCTAssertEqual(log.flow, [.pressBegan(nil, paper: rig.paper(p), screen: rig.screen(p), zoom: rig.zoom),
                                   .ended(paper: rig.paper(p), screen: rig.screen(p), moved: false),
                                   .pressStrokes(early.map { [$0] } ?? [])], "\(path): right after the end", line: line)
+    }
+
+    /// R4-9's third place (`detachSpan`): a press on an empty slot let go in place whose stroke PencilKit finished and has not told
+    /// of when the window's canvas goes (`dismantleUIView` → `detach()`, which takes it into the ledger quietly, as the frozen
+    /// `testInboxTakesTheLastStrokeBeforeDetach` (a) does): `.pressStrokes` with it still comes, once, on the next turn — never
+    /// inside the dismantling.
+    func testThePressStrokeTakenAsTheWindowGoesComesOnTheNextTurn() async throws {
+        let session = try await openWeekSession()
+        let grid = try XCTUnwrap(session.layout.cells[SpanName.prefixed(.grid, page: session.focusPageId)])
+        var o = Options()
+        o.allowFinger = true
+        o.mode = .on(duration: 0.7, edgeInsets: .zero)
+        let rig = try await attachSpan(session, o)
+        let c = rig.coordinator
+        let log = rig.log
+        let p = rig.content(CGPoint(x: grid.minX + 300, y: grid.minY + 600))
+        let t0 = log.now
+        c.eventTouchDown(at: p, screen: rig.screen(p))
+        c.eventGestureStep(.began, .press, at: p, screen: rig.screen(p))
+        c.eventGestureStep(.ended, .press, at: p, screen: rig.screen(p))
+        XCTAssertEqual(log.flow, [.pressBegan(nil, paper: rig.paper(p), screen: rig.screen(p), zoom: rig.zoom),
+                                  .ended(paper: rig.paper(p), screen: rig.screen(p), moved: false)])
+        let stroke = makeStroke(at: rig.paper(p), created: t0.addingTimeInterval(0.02))
+        rig.canvas.delegate = nil
+        rig.canvas.drawing = PKDrawing(strokes: rig.canvas.drawing.strokes + [stroke])
+        rig.canvas.delegate = c
+        XCTAssertNil(rig.canvas.drawing.strokes.last.flatMap { c.ledger.id(of: $0) }, "PencilKit has not told")
+        c.detach()
+        let id = rig.canvas.drawing.strokes.last.flatMap { c.ledger.id(of: $0) }
+        XCTAssertNotNil(id, "the detach took it into the ledger")
+        XCTAssertEqual(log.flow.count, 2, "not inside the dismantling")
+        await settle()
+        XCTAssertEqual(log.flow.last, .pressStrokes(id.map { [$0] } ?? []), "on the next turn")
+        XCTAssertEqual(log.flow.filter { if case .pressStrokes = $0 { return true }; return false }.count, 1, "once")
     }
 
     // MARK: The auto scroll, the overlay, VoiceOver (R4-12, R4-10, R4-13)
