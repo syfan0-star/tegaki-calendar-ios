@@ -9,8 +9,12 @@ import XCTest
 ///   `revision` moved on) and the joined window's `events(from:to:allDayOnly:)` (ME4).
 /// - A move returns a new id as EventKit does for an event that does not recur (§3.10 7, `DemoEventBook.move`): the id from
 ///   before finds nothing, so a screen that does not re-key its selection and undo frame fails here as on a device.
-/// - No path calls one of `EventKitService`'s writes: the Debug build's count of entries (`writeEntriesForTesting`, counted by
-///   `move` and `duplicate` themselves and by the model before `create`, `update` and `delete`) does not move (ME6).
+/// - Screenshot mode never enters `EventKitService.move` or `duplicate`: the Debug build's count of entries
+///   (`writeEntriesForTesting`, which `move` and `duplicate` count themselves) does not move (ME6). The service's `create`,
+///   `update` and `delete` keep 1.4.4's bodies and cannot count themselves; the model counts them only on its path outside
+///   screenshot mode, so that no screenshot branch calls them is checked by reading the code, not here.
+///   `testTheWriteCounterCounts` checks that the count counts at all (a Release test build would make it 0 and every
+///   "no write" assertion empty, so it fails there).
 /// - Without the book screenshot mode does nothing, as in 1.4.4; outside screenshot mode a book is never used.
 @MainActor
 final class EventStoreModelMoveTests: XCTestCase {
@@ -204,6 +208,19 @@ final class EventStoreModelMoveTests: XCTestCase {
         XCTAssertEqual(model.events(from: day(5), to: day(12)).first { $0.id == "demo-24" }?.start, lifted.start)
         XCTAssertEqual(model.find(id: "demo-24", near: lifted.start), lifted)
         XCTAssertEqual(EventKitService.writeEntriesForTesting, writes, "no EventKitService write")
+    }
+
+    /// The count ME6 reads counts (§5.8 ME6): one entry moves it by one. In a Release test build `writeEntriesForTesting` is
+    /// always 0, so every "no EventKitService write" assertion here would pass without testing anything: this test fails
+    /// there instead (CI builds the tests in Debug).
+    func testTheWriteCounterCounts() {
+        #if DEBUG
+        let before = EventKitService.writeEntriesForTesting
+        EventKitService.noteWriteEntry()
+        XCTAssertEqual(EventKitService.writeEntriesForTesting, before + 1, "one entry, one count")
+        #else
+        XCTFail("ME6 needs a Debug test build: writeEntriesForTesting is 0 in Release")
+        #endif
     }
 
     /// Outside screenshot mode a book passed in is ignored (E-6: the demo is screenshot mode's only).

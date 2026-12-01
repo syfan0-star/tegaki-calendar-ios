@@ -113,7 +113,8 @@ final class EventKitServiceMoveTests: XCTestCase {
 
     // MARK: - Ids
 
-    /// `calendarItemIdentifier@<occurrence or start, whole seconds>` (an unsaved event has no occurrence: its start).
+    /// `calendarItemIdentifier@<occurrence or start, whole seconds>`. An unsaved event's `occurrenceDate` is nil or its first
+    /// start (EKEvent.h); the start here moves by less than a second, so the id is the same either way.
     func testLayoutIdIsTheItemAndTheOccurrence() {
         let store = EKEventStore()
         let (event, _) = richEvent(store: store)
@@ -123,8 +124,8 @@ final class EventKitServiceMoveTests: XCTestCase {
                        "whole seconds")
     }
 
-    /// The id a move returns (§3.10 7): an event that does not recur gets the id of its written start — the one
-    /// `layoutId(for:)` gives the same event at that start; an occurrence keeps its occurrence's.
+    /// The id a move returns (§3.10 7, `idAfterMove`, pure): an event that does not recur gets the id of its written start
+    /// (the next reading's id); an occurrence keeps its occurrence's.
     func testTheIdAfterAMove() throws {
         let store = EKEventStore()
         let (event, _) = richEvent(store: store)
@@ -133,7 +134,12 @@ final class EventKitServiceMoveTests: XCTestCase {
         let id = EventMoveRules.idAfterMove(lifted, writtenStart: at(8, 14, 15))
         XCTAssertEqual(id, "\(event.calendarItemIdentifier)@\(Int(at(8, 14, 15).timeIntervalSince1970))")
         EventKitService.setTimes(event, start: at(8, 14, 15), end: at(8, 15, 45))
-        XCTAssertEqual(EventKitService.layoutId(for: event), id, "the next reading's id")
+        // Unverified: whether an unsaved EKEvent's `occurrenceDate` follows a new start: EKEvent.h says it may stay at the first
+        // start, which is why `idAfterMove` does not ask `layoutId(for:)` (§3.10 7). So the event's own id is compared only
+        // when it follows; the id after a real save is checked on a device (§12.1 5).
+        if event.occurrenceDate == nil || event.occurrenceDate == event.startDate {
+            XCTAssertEqual(EventKitService.layoutId(for: event), id, "the next reading's id")
+        }
 
         var occurrence = lifted
         occurrence.occurrence = at(7, 10)
@@ -190,6 +196,11 @@ final class EventKitServiceMoveTests: XCTestCase {
 
     /// Every finger's write and reading answers before it reads the store when the calendar cannot be read; `move` and
     /// `duplicate` count their entry in a Debug build (`writeEntriesForTesting`, the count `EventStoreModelMoveTests` reads).
+    ///
+    /// E-6: this is the only test that enters a write door of the service. It cannot reach `store.save`: the skip below and
+    /// the `.noAccess` guards of `move` and `duplicate` read the same stored `accessState`, which only `refreshAccessState()`
+    /// and `requestAccess()` change, and neither is called in between; on a host that can read the calendar the test is
+    /// skipped before either door is entered.
     func testWithoutAccessNothingIsRead() throws {
         let service = EventKitService()
         try XCTSkipIf(service.accessState.canRead, "this host can read the calendar; the test needs one that cannot (CI's simulators)")
