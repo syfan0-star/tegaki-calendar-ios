@@ -1,0 +1,194 @@
+import Layout
+import XCTest
+@testable import TegakiCalendar
+
+/// 1.5 (docs/R1_5_CONTRACT.md §2.1, §3.10, §4.3 E-6, §5.5, §5.8; 0i-24): `EventStoreModel`'s finger's doors in screenshot mode
+/// (`screenshot: true`) with the writable demo `--screenshot-event-writes` gives (`DemoEventBook`, passed in: the test host's
+/// `ScreenshotMode.current` is nil).
+/// - `move`, `duplicate` and `delete` change the book, and both readings show it after the reload: the page's `events` (with
+///   `revision` moved on) and the joined window's `events(from:to:allDayOnly:)` (ME4).
+/// - No path calls one of `EventKitService`'s writes: the Debug build's count of entries (`writeEntriesForTesting`, counted by
+///   `move` and `duplicate` themselves and by the model before `create`, `update` and `delete`) does not move (ME6).
+/// - Without the book screenshot mode does nothing, as in 1.4.4; outside screenshot mode a book is never used.
+@MainActor
+final class EventStoreModelMoveTests: XCTestCase {
+    private var suiteName = ""
+    private var scratch: UserDefaults!
+    private let october = YearMonth(year: 2026, month: 10)
+
+    override func setUp() async throws {
+        suiteName = "test-\(UUID())"
+        scratch = UserDefaults(suiteName: suiteName) ?? .standard
+    }
+
+    override func tearDown() async throws {
+        UserDefaults.standard.removePersistentDomain(forName: suiteName)
+    }
+
+    private func day(_ d: Int) -> DayKey {
+        DayKey(year: 2026, month: 10, day: d)
+    }
+
+    /// A screenshot model of the week of the 7th with the writable demo of October 2026.
+    private func writableModel() -> EventStoreModel {
+        let model = EventStoreModel(defaults: scratch, screenshot: true, demoBook: DemoEventBook(month: october))
+        model.load(kind: .week, focus: day(7), weekStart: .monday)
+        return model
+    }
+
+    private func event(_ id: String, in events: [LayoutEvent]) -> LayoutEvent? {
+        events.first { $0.id == id }
+    }
+
+    // MARK: - With the book
+
+    /// The meeting of the 7th (demo-24, 10:00–11:30) moved an hour later: the book, the page's events and the window's
+    /// reading all show it; nothing else moved; the demo itself is untouched; no service write was entered.
+    func testMoveWritesTheBookAndBothReadings() throws {
+        let model = writableModel()
+        let demo = ScreenshotMode.demoEvents(for: october)
+        XCTAssertEqual(model.events, demo, "the book starts as the demo month")
+        let writes = EventKitService.writeEntriesForTesting
+        let revision = model.revision
+
+        let lifted = try XCTUnwrap(model.facts(eventId: "demo-24"))
+        XCTAssertNil(EventMoveRules.canDrag(lifted, calendar: DayKey.deviceCalendar), "a demo meeting is movable")
+        let start = lifted.start.addingTimeInterval(3600)
+        let end = lifted.end.addingTimeInterval(3600)
+        let id = try model.move(eventId: "demo-24", expected: lifted, start: start, end: end)
+
+        XCTAssertEqual(id, "demo-24", "a demo id does not change")
+        XCTAssertEqual(event("demo-24", in: model.events)?.start, start)
+        XCTAssertEqual(event("demo-24", in: model.events)?.end, end)
+        XCTAssertGreaterThan(model.revision, revision, "reloaded: the window reads again")
+        let window = model.events(from: day(5), to: day(12))
+        XCTAssertEqual(event("demo-24", in: window)?.start, start, "the joined window's reading shows the move")
+        XCTAssertEqual(event("demo-24", in: window)?.end, end)
+        XCTAssertEqual(model.demoEventBook?.events.first { $0.id == "demo-24" }?.start, start)
+        XCTAssertEqual(model.events.filter { $0.id != "demo-24" }, demo.filter { $0.id != "demo-24" }, "nothing else moved")
+        XCTAssertEqual(model.facts(eventId: "demo-24")?.start, start)
+        XCTAssertEqual(ScreenshotMode.demoEvents(for: october), demo, "the demo itself is not written")
+        XCTAssertEqual(EventKitService.writeEntriesForTesting, writes, "no EventKitService write")
+    }
+
+    /// 「複製」 adds a copy with an id of its own at the same time; both readings show it; the copy can be moved and removed.
+    func testDuplicateAndDeleteChangeTheBook() throws {
+        let model = writableModel()
+        let writes = EventKitService.writeEntriesForTesting
+        let source = try XCTUnwrap(event("demo-24", in: model.events))
+
+        let copy = try model.duplicate(eventId: "demo-24")
+        XCTAssertEqual(copy.id, "demo-24-copy-1")
+        XCTAssertEqual(copy.written.layoutId, copy.id)
+        XCTAssertEqual(copy.written.start, source.start)
+        XCTAssertEqual(copy.written.end, source.end)
+        XCTAssertEqual(copy.written.title, source.title)
+        XCTAssertEqual(copy.written.calendarId, source.calendarId)
+        XCTAssertEqual(model.events.count, 27)
+        XCTAssertEqual(event(copy.id, in: model.events)?.start, source.start)
+        XCTAssertNotNil(event(copy.id, in: model.events(from: day(5), to: day(12))), "the window shows the copy")
+        XCTAssertNotNil(event("demo-24", in: model.events), "the source stays")
+
+        // The copy is selected and moved (§3.5).
+        let start = source.start.addingTimeInterval(2 * 3600)
+        let end = source.end.addingTimeInterval(2 * 3600)
+        XCTAssertEqual(try model.move(eventId: copy.id, expected: copy.written, start: start, end: end), copy.id)
+        XCTAssertEqual(event(copy.id, in: model.events)?.start, start)
+        XCTAssertEqual(event("demo-24", in: model.events)?.start, source.start, "the source did not move")
+
+        // Removing it (the menu's 「削除」, the undo of a duplicate).
+        try model.delete(eventId: copy.id, span: .thisEvent)
+        XCTAssertEqual(model.events.count, 26)
+        XCTAssertNil(event(copy.id, in: model.events))
+        XCTAssertNil(event(copy.id, in: model.events(from: day(5), to: day(12))))
+        XCTAssertThrowsError(try model.delete(eventId: copy.id, span: .thisEvent)) { error in
+            XCTAssertEqual(error as? EventWriteError, .eventNotFound)
+        }
+        try model.delete(eventId: "demo-24", span: .futureEvents)
+        XCTAssertNil(event("demo-24", in: model.events), "a demo event can be removed")
+        XCTAssertEqual(EventKitService.writeEntriesForTesting, writes, "no EventKitService write")
+    }
+
+    /// A move against values that are no longer the event's writes nothing (`EventMoveError.changedElsewhere`); a gone event
+    /// is `.eventNotFound`; an all-day event is not moved on the time grid.
+    func testWhatWasChangedIsNotWritten() throws {
+        let model = writableModel()
+        let lifted = try XCTUnwrap(model.facts(eventId: "demo-24"))
+        var stale = lifted
+        stale.start = lifted.start.addingTimeInterval(-15 * 60)
+        XCTAssertThrowsError(try model.move(eventId: "demo-24", expected: stale, start: lifted.start.addingTimeInterval(3600),
+                                            end: lifted.end.addingTimeInterval(3600))) { error in
+            XCTAssertEqual(error as? EventMoveError, .changedElsewhere)
+        }
+        XCTAssertEqual(model.events, ScreenshotMode.demoEvents(for: october), "nothing written")
+        XCTAssertThrowsError(try model.move(eventId: "nowhere", expected: lifted, start: lifted.start, end: lifted.end)) { error in
+            XCTAssertEqual(error as? EventWriteError, .eventNotFound)
+        }
+        let deadline = try XCTUnwrap(model.facts(eventId: "demo-23"))
+        XCTAssertTrue(deadline.allDay)
+        XCTAssertEqual(EventMoveRules.canDrag(deadline, calendar: DayKey.deviceCalendar), .allDay)
+        XCTAssertThrowsError(try model.move(eventId: "demo-23", expected: deadline, start: lifted.start, end: lifted.end))
+        XCTAssertEqual(model.events, ScreenshotMode.demoEvents(for: october), "nothing written")
+    }
+
+    /// The undo (§3.11): the moved event found again by its id is what was written, so it goes back; after another change
+    /// it is not what was written any more.
+    func testUndoFindsTheEventAgain() throws {
+        let model = writableModel()
+        let lifted = try XCTUnwrap(model.facts(eventId: "demo-24"))
+        let start = lifted.start.addingTimeInterval(3600)
+        let end = lifted.end.addingTimeInterval(3600)
+        let id = try model.move(eventId: "demo-24", expected: lifted, start: start, end: end)
+        let written = lifted.moving(id: id, start: start, end: end)
+
+        let found = model.find(id: id, near: start)
+        XCTAssertEqual(found, written)
+        XCTAssertTrue(EventMoveRules.mayRestore(current: found, written: written, kind: .move))
+        XCTAssertEqual(try model.move(eventId: id, expected: written, start: lifted.start, end: lifted.end), "demo-24")
+        XCTAssertEqual(model.events, ScreenshotMode.demoEvents(for: october), "back where it was")
+
+        XCTAssertNil(model.find(id: id, near: lifted.start.addingTimeInterval(3 * 24 * 3600)), "not in the days around")
+        XCTAssertNil(model.find(id: "nowhere", near: lifted.start))
+        let again = try XCTUnwrap(model.find(id: id, near: lifted.start))
+        XCTAssertFalse(EventMoveRules.mayRestore(current: again, written: written, kind: .move), "moved since: not what I wrote")
+    }
+
+    // MARK: - Without the book
+
+    /// Screenshot mode without `--screenshot-event-writes` (every photo of 1.4.4): the finger's writes and `delete` do nothing,
+    /// the readings are the demo month's, and no service write is entered.
+    func testWithoutTheBookScreenshotModeDoesNothing() throws {
+        let model = EventStoreModel(defaults: scratch, screenshot: true)
+        model.load(kind: .week, focus: day(7), weekStart: .monday)
+        XCTAssertNil(model.demoEventBook, "the test host's launch has no --screenshot-event-writes")
+        XCTAssertNil(model.demoEventState)
+        let demo = ScreenshotMode.demoEvents(for: october)
+        XCTAssertEqual(model.events, demo)
+        let writes = EventKitService.writeEntriesForTesting
+
+        let lifted = try XCTUnwrap(model.facts(eventId: "demo-24"), "the loaded demo event's facts")
+        XCTAssertTrue(lifted.writable)
+        let id = try model.move(eventId: "demo-24", expected: lifted, start: lifted.start.addingTimeInterval(3600),
+                                end: lifted.end.addingTimeInterval(3600))
+        XCTAssertEqual(id, "demo-24")
+        let copy = try model.duplicate(eventId: "demo-24")
+        XCTAssertEqual(copy.id, "demo-24", "no copy: the event itself")
+        XCTAssertThrowsError(try model.duplicate(eventId: "nowhere"))
+        try model.delete(eventId: "demo-24", span: .thisEvent)
+        try model.create(EventDraft(allDay: false, start: lifted.start, end: lifted.end, calendarId: "demo-work"))
+
+        XCTAssertEqual(model.events, demo, "nothing changed")
+        XCTAssertEqual(model.events(from: day(5), to: day(12)).first { $0.id == "demo-24" }?.start, lifted.start)
+        XCTAssertEqual(model.find(id: "demo-24", near: lifted.start), lifted)
+        XCTAssertEqual(EventKitService.writeEntriesForTesting, writes, "no EventKitService write")
+    }
+
+    /// Outside screenshot mode a book passed in is ignored (E-6: the demo is screenshot mode's only).
+    func testABookIsScreenshotModesOnly() {
+        let model = EventStoreModel(defaults: scratch, screenshot: false, demoBook: DemoEventBook(month: october))
+        XCTAssertNil(model.demoEventBook)
+        XCTAssertNil(model.demoEventState)
+        let shown = EventStoreModel(defaults: scratch, screenshot: true, demoBook: DemoEventBook(month: october))
+        XCTAssertEqual(shown.demoEventState, DemoEventBook(month: october).stateText, "events.state reads the book")
+    }
+}
