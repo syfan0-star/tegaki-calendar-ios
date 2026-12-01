@@ -8,7 +8,9 @@ import CoreGraphics
 /// - `moved` / `resized` / `draft`: the new start and end of a move, of a handle and of the draft box of a
 ///   long press on an empty slot. A move and a handle round the *difference* to 15 minutes (0i-54), so an
 ///   event off the 15-minute grid (10:07, an imported 10:35 train) is never rewritten by a finger that only
-///   shook, and nil means "nothing moved, write nothing" (E-2).
+///   shook, and nil means "nothing moved, write nothing" (E-2). The difference is in paper minutes; the
+///   promise in screen points at any zoom is `isPastSlop`'s (below).
+/// - `isPastSlop`: the finger's 10 pt slop in screen points, which the screen latches from the lift.
 /// - `day(in:atX:)` / `minute(in:atY:)` / `target(in:at:)`: the day and the minute under a paper point, on a
 ///   page and on the joined window (the page `SpanLayout.eventTarget(at:)` names, kept on the window).
 /// - `autoScrollSpeed`: how fast the paper flows while a finger is near an edge.
@@ -26,6 +28,8 @@ public enum EventDrag {
     /// The auto scroll's speed at the very edge (pt per second). A provisional number: the owner's checklist
     /// (§9) may change it, as the long-press times.
     public static let autoScrollMaxSpeed: CGFloat = 600
+    /// The finger's slop (screen pt; `isPastSlop`): the same 10 pt as the long press's `allowableMovement` (§3.2).
+    public static let touchSlop: CGFloat = 10
 
     /// Any difference beyond this many minutes (four days) lands on the same edge of the day, so it is cut
     /// here before it is rounded (keeps the `Int` conversion of a huge number from trapping).
@@ -74,13 +78,39 @@ public enum EventDrag {
         return deltaMinutes < 0 ? -rounded : rounded
     }
 
+    // MARK: The finger's slop (§3.2, §3.4, §3.5, 0i-54)
+
+    /// Is `finger` at least `touchSlop` (10) screen points from `press`? Both are paper points, so the distance
+    /// is the paper distance (Euclidean) × `zoom`. false when a point or the zoom is not finite, or the zoom is
+    /// not positive (nothing is moved on a sample the screen cannot place).
+    ///
+    /// Why the screen needs it: `moved` and `resized` take paper minutes (`minute(in:atY:)`), and on the iPhone
+    /// a point of the screen is several lu. On the week at 等倍 (zoom 393 ÷ 1400 ≈ 0.28) a 3 pt shake is about
+    /// 10.7 lu, 8 minutes, past the half step, so `moved` alone would move the event 15 minutes; across a column
+    /// edge it would also change the day. So the screen keeps the promise "a finger that shook does not rewrite
+    /// it" (§3.4) in screen points: from the lift (and from a handle's or a selected box's touch) it keeps a
+    /// latch, false at first and true from the first sample (a finger move or an auto-scroll frame) where this
+    /// is true. While the latch is false it passes the start's day and 0 minutes (`moved` and `resized` give
+    /// nil); once it is true, the finger's day and difference, even back near the start.
+    ///
+    /// A latch, not a test of every sample: a band on every sample would hide the first steps at a small zoom
+    /// (at 0.28 the band's edge is 35.7 lu, 26.8 minutes, so +15 would never show; on the iPhone's week in
+    /// landscape, about 0.17, neither would +30).
+    public static func isPastSlop(from press: CGPoint, to finger: CGPoint, zoom: CGFloat) -> Bool {
+        guard press.x.isFinite, press.y.isFinite, finger.x.isFinite, finger.y.isFinite, zoom.isFinite, zoom > 0 else { return false }
+        let dx = finger.x - press.x
+        let dy = finger.y - press.y
+        return (dx * dx + dy * dy).squareRoot() * zoom >= touchSlop
+    }
+
     // MARK: Moving (§3.4)
 
     /// Where a lifted event lands (§3.4, 0i-54). `deltaMinutes` is the finger's vertical difference in
     /// minutes (`minute(in:atY:)` now − at the press); `day` is the day under the finger (`day(in:atX:)` or
     /// `target(in:at:)`).
     /// - `snapped = snappedDelta(deltaMinutes)`. `snapped == 0` and `day` = the start's day → nil (nothing
-    ///   moved; a finger that shook 1–3 pt over 10:07 does not rewrite it).
+    ///   moved; a finger that shook 1–3 lu over 10:07 does not rewrite it. Those are screen points at zoom 1
+    ///   only: at a smaller zoom the screen's latch of `isPastSlop` keeps the promise in screen points).
     /// - Else the start is `day`'s wall clock at (the start's minute of its day + `snapped`; in a DST gap the
     ///   gap's end), keeping the start's seconds (10:07 moved 15 minutes down is 10:22; a move sideways only
     ///   keeps the time and changes the day), and the end is the start + the original length in seconds (a
@@ -120,7 +150,8 @@ public enum EventDrag {
 
     /// A handle (§3.5): the dragged end moves by `snappedDelta(deltaMinutes)` on the wall clock of the
     /// event's day (keeping its seconds, as `moved`); the other end never moves.
-    /// - `snapped == 0` → nil (a 10:07–11:07 whose end moved 2 minutes is not rewritten).
+    /// - `snapped == 0` → nil (a 10:07–11:07 whose end moved 2 minutes is not rewritten; a shaken handle at a
+    ///   small zoom is the latch of `isPastSlop`'s, as `moved`).
     /// - Kept in the day's 0:00–24:00 (the start's day; an end at 24:00 counts as minute 1440).
     /// - At least 15 minutes long; an event already shorter keeps its own length as the least, so pulling a
     ///   handle inward never makes it longer, and dragging the start past the end stops 15 minutes (or the
