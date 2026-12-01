@@ -5,7 +5,7 @@ Tegaki ist eine Planer-App, mit der Sie von Hand direkt auf die Termine in Ihrem
 • Die Termine aus der App „Kalender“ Ihres Geräts (iCloud, Google Kalender, Exchange und andere) auf denselben Seiten sehen.
 • Ihre Handschrift mit dem Lasso umkreisen und mit „Als Termin“ als Kalendertermin hinzufügen. Ein Termin in Google Kalender erscheint auch dort.
 • Auf einen Termin tippen, um ihn zu bearbeiten oder zu löschen. Neue Termine mit „+ Termin“ oder durch Nachziehen erstellen.
-• Auf Wochen- und Tagesseiten außerdem Uhrzeit, Tag oder Dauer eines Termins ändern, indem Sie ihn mit dem Finger gedrückt halten.
+• Auf Wochen- und Tagesseiten außerdem Uhrzeit, Tag oder Dauer eines Termins mit Uhrzeit ändern, indem Sie ihn mit dem Finger gedrückt halten.
 • Alle ganztägigen Termine sehen. Keiner wird ausgelassen.
 • Die Feiertage von Ländern und Regionen weltweit sehen. Sie können auch ein Bundesland oder eine Region wählen, etwa einen US-Bundesstaat, oder mit „Keine“ keine Feiertage anzeigen.
 • Die App in 10 Sprachen nutzen (Japanisch, Englisch, Chinesisch (vereinfacht und traditionell), Koreanisch, Französisch, Deutsch, Spanisch, Italienisch und Portugiesisch). Sie folgt der Sprache Ihres Geräts.

@@ -5,7 +5,7 @@ O Tegaki é uma aplicação de agenda que lhe permite escrever à mão diretamen
 • Ver nas mesmas páginas os eventos da aplicação Calendário do seu dispositivo (iCloud, Google Calendar, Exchange e outros).
 • Rodear a sua escrita com o laço e tocar em “Criar evento” para a adicionar ao calendário como evento. Se for um evento do Google Calendar, também aparece no Google Calendar.
 • Tocar num evento para o editar ou eliminar. Criar novos eventos com “+ Evento” ou traçando na página.
-• Nas páginas de semana e dia, alterar também a hora, o dia ou a duração de um evento, tocando nele e mantendo o dedo.
+• Nas páginas de semana e dia, alterar também a hora, o dia ou a duração de um evento com hora marcada, tocando nele e mantendo o dedo.
 • Ver todos os eventos de dia inteiro, sem que nenhum fique de fora.
 • Ver os feriados de países e regiões de todo o mundo. Também pode escolher um estado ou uma região, como um estado dos EUA, ou escolher “Nenhum” para não os mostrar.
 • Usar a aplicação em 10 idiomas (japonês, inglês, chinês simplificado e tradicional, coreano, francês, alemão, espanhol, italiano e português). Segue o idioma do seu dispositivo.

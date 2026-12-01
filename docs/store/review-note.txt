@@ -25,4 +25,4 @@ https://syfan0-star.github.io/tegaki-calendar/app/privacy.html
 https://syfan0-star.github.io/tegaki-calendar/app/support.html
 
 --- 日本語の要約 ---
-指で予定を動かせるようになりました（週・日のページで長押しして時刻・日・長さを変える。開く・複製・削除のメニュー。取り消せる。Apple Pencil は書くだけ）。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
+指で予定を動かせるようになりました（週・日のページで長押しして時刻・日・長さを変える。開く・複製・削除のメニュー。取り消せる。Apple Pencil では予定は動かない）。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。

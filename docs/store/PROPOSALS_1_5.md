@@ -97,8 +97,9 @@
 
 - 元: `source-ja/description-1.5-draft.txt`（12/2 の下書き。`r15-w-storetext` から 2865745 で取り込み済み。字の選びは [PROPOSALS_STORE_1202.md](PROPOSALS_STORE_1202.md) §4）。**替えたのは【1.5 で足す】の 1 行だけ**で、その行を次の 1 行にした（ほかの行は下書きと 1 バイトも同じ。機械で照らした）:
 
-> ・週・日のページでは、予定を指で長押しして、時刻や日、長さを変えることもできます
+> ・週・日のページでは、時刻のある予定を指で長押しして、時刻や日、長さを変えることもできます
 
+- **リードの決め（2026-12-02 05:1x JST）で「時刻のある」を足した**（前の字は「・週・日のページでは、予定を指で長押しして、…」。判定 J1 の nit F10・J2 の nit G6。§7 の 2）。行のほかの字は替えていない。
 - 置いた所は下書きの印の所のまま（「■ できること」の「・予定をタップして編集・削除、「＋予定」やなぞり書きで新しい予定を作成」のすぐ後）。
 - **契約 §7.4.1 の `>` の行（第 2 版の字）からの替え**: 契約の行は「・予定をタップして編集・削除できます。指で長押しして、時刻や日、長さを変えることもできます。「＋予定」やなぞり書きで新しい予定を作れます。」で、今の説明のタップの行を 1 行ごと替えるための字（リードの直しの注のとおり、第 2 版の記録として残っている字）。下書きにはタップの行がすぐ上にそのままあるので、行ごと入れると「タップして編集・削除」と「＋予定・なぞり書き」が 2 回続く。そこで、契約の行の新しい中身の 1 文「指で長押しして、時刻や日、長さを変えることもできます」だけを、字を替えずに印の所へ入れ、次の 2 つを足した:
 
@@ -106,10 +107,11 @@
 | --- | --- |
 | 「予定を」 | 独りの行になると、何を長押しするかが書かれない（契約の行では、同じ行の前の文の「予定を」を受けていた） |
 | 「週・日のページでは、」 | 指で動かせるのは週と日のページの時刻のある予定だけで、月・年のページと終日の欄はメニューだけ（契約 §0.1・§3.8）。ページを書かないと、月のページでも動かせると読める（言い過ぎの決まり）。新機能の文の 1 つ目の点の「週・日のページで」と同じ |
+| 「時刻のある」（リードの決めの後に足した。§7 の 2） | 「予定を」だけでは、週・日のページの終日の欄の予定や日をまたぐ予定も動かせると読める（契約 §3.4・§3.8。判定 F10・G6）。SUPPORT の FAQ の 1 文目「時刻のある予定を指で動かせます」と同じ語 |
 
 - 行の終わりに句点を付けない（下書きの「・」の行の決まり。PROPOSALS_STORE_1202 §4.2）。
 - **書かなかったこと**: 下書きの印の字は「予定を指で動かす・長押しで予定を作る」だったが、「長押しで予定を作る」（空いた時間の長押しで作成画面が開く）は書いていない。契約 §7.4.1 の 1.5 の行と 0i-62 が「指で動かす」だけを言い、ほかの 15 ロケールに足す中身も「指で動かす」なので、ja だけに別の中身を足さないため。足すなら、両方に「空いている時間を指で長押しすると、その時間の入った作成画面が開きます」の形（新機能の文の 3 つ目の点と同じ字）を足す（§6 のまだのことに書いた）。
-- 字数（L-9 の数え方）: **1,740 字**（下書きは印の行を入れて 1,761 字）。4,000 字まで 2,260 字残る。`wc -c` は 4,219 バイト。
+- 字数（L-9 の数え方）: **1,745 字**（「時刻のある」を足す前は 1,740 字。下書きは印の行を入れて 1,761 字）。4,000 字まで 2,255 字残る。`wc -c` は 4,234 バイト（前は 4,219）。
 - **L-9 の照らし**: `locales.json` の ja の `fields` に `description.txt` は無いので、`lint.py` の L-9 はこのファイルを読まない（ja の説明は 1.2 から Connect にだけあったため）。そこで L-9 の説明の決まりを手で当てた: (1) 4,000 字まで ○。(2) 利用規約の URL: ja は日本語のページ（`app/terms.html`）のまま（README の「URL は日本語のページ」の 1.2.1 からの段「ja は日本語のページのまま」）。L-9 の決まり（`englishPagesPublished = true` のとき英語の `app/en/terms.html` を求め、日本語の方があると止める）は ja 以外のための物なので、`fields` に足すと止まる。だから足していない。Apple 標準 EULA の URL もある ○。(3) 価格の記号と額: ja は書いてよい（README の「価格の額を書かない（ja 以外）」）。価格の行は下書きのまま（Connect の今の値と照らすのは、1.5 を入れる前のリードの務め。PROPOSALS_STORE_1202 §4.2）。(4) Apple の商標・「無料」: 説明の中では書いてよい（L-9 が止めるのは名前・サブタイトル・キーワードだけ）。
 - 下書きのファイル（`source-ja/description-1.5-draft.txt`）は消していない（PROPOSALS_STORE_1202 が指す元の字の記録。消すかはリードが決める）。
 
@@ -120,7 +122,7 @@
 ```
 @@ -7,0 +8 @@（「■ できること」のタップの行の後）
  ・予定をタップして編集・削除できます。「＋予定」やなぞり書きで新しい予定を作れます。
-+・週・日のページでは、予定を指で長押しして、時刻や日、長さを変えることもできます。
++・週・日のページでは、時刻のある予定を指で長押しして、時刻や日、長さを変えることもできます。
 @@ -15,0 +17,5 @@（「■ できること」の最後の行と空の行の後、「■ Google カレンダーを使うには」の前）
  ・手書きは 設定 › データ ›「手書きを書き出す」で、…書き出しは購読していなくても使えます。
  
@@ -133,7 +135,7 @@
 
 | 足した行 | 元の字 | 理由 |
 | --- | --- | --- |
-| 指で動かす（新しい 8 行目） | ja の 1.5 の行（§2.1）に句点を付けた字 | ja と同じ中身・同じ所（タップの行のすぐ後）。source-ja の「・」の行は句点で終わる |
+| 指で動かす（新しい 8 行目） | ja の 1.5 の行（§2.1）に句点を付けた字（リードの決めの後は「時刻のある」も ja と同じく足した。§7 の 2） | ja と同じ中身・同じ所（タップの行のすぐ後）。source-ja の「・」の行は句点で終わる |
 | 「■ 書く所と、拡大・縮小」（新しい 17 行目） | ja の下書きの節の見出しと同じ字 | 自由メモ・横つなぎ・拡大と縮小の 3 行を、ja と同じ見出しの下にまとめた（「■ できること」に足すと、1 つの節に 15 行が並ぶ） |
 | 自由メモ（18 行目） | ja の下書きの 12 行目に句点 | 契約 §7.4.1 の「自由メモ」。日の右の「メモ」の欄の 1 文も ja のまま入れた（下書きの同じ行）。「（時間の欄の 2 倍以上の長さ）」は ja の既定（PROPOSALS_STORE_1202 の選ぶもの 4。残す）と同じにした。本人が ja で外したら、ここも外す |
 | 横つなぎ（19 行目） | ja の下書きの 14 行目に句点 | 契約 §7.4.1 の「横つなぎ」。字はアプリの `settings.page.span.footer` と同じ中身（週・日・月・年、月は下のメモ欄でまたぐ） |
@@ -141,7 +143,7 @@
 
 - **足さなかった下書きの行**: 月のメモ欄（13 行目）・等倍のボタン（16 行目）・メモ欄の紙（17 行目）・ペンとツールバーの節・保存の節。契約 §7.4.1 が 15 ロケールに足す中身を「自由メモ・拡大と縮小・横つなぎ・指で動かす」の 4 つに決めているため（訳と逆翻訳を小さく保つ）。横つなぎの行の「下のメモ欄」は、その行だけで分かる字。
 - 置き場所を ja の下書きと同じ形（指で動かすは「■ できること」のタップの行の後、ほかの 3 つは新しい節）にしたのは、確認ページで ja と 15 ロケールの説明を並べたときに、同じ所に同じ中身が見えるようにするため。
-- 字数（L-9）: 1,338 字 → **1,585 字**（`wc -c` 3,141 → 3,846 バイト）。
+- 字数（L-9）: 1,338 字 → **1,590 字**（`wc -c` 3,141 → 3,861 バイト。「時刻のある」を足す前は 1,585 字・3,846 バイト）。
 - **訳の字数の目安【計算】**: 今いちばん長い fr-FR の説明は 2,882 字で、今の source-ja の約 2.15 倍。足した 247 字が同じ割合なら約 530 字増えて約 3,410 字（4,000 字まで約 590 字）。de-DE（2,863 字）も同じくらい。X が訳した後に数える（数えた字は §2.3。fr-FR は 3,664 字で、この目安より約 250 字長かった）。
 - X への手がかり（アプリの語）: 「自由メモ」＝ `paper.freeMemo`（en Free Notes）、「メモ」＝ `paper.memo`（en Notes）、「設定 › ページ」＝ `settings.title` ＋ 設定のページの節の見出し（審査メモの en は Settings > Pages）、「下のメモ欄」＝ GLOSSARY §7 の語（`toast.growthCap` の notes area）、「マス」＝ GLOSSARY §2・§8（en cell）、「長押し」「時刻・日」「長さ」＝ GLOSSARY §9.1 の 1・6・7 行目。説明の今の訳の「設定 › データ ›「手書きを書き出す」」の書き方（各言語の › と引用符）にそろえる。
 
@@ -163,7 +165,8 @@
 
 | ja の語 | 選んだ語 |
 | --- | --- |
-| 指で動かす行の形 | 各言語の説明の、すぐ上のタップの行と同じ形: fr・de・it・es・pt は不定詞の行（fr changer aussi l’heure, le jour ou la durée d’un évènement en maintenant le doigt dessus、de außerdem Uhrzeit, Tag oder Dauer eines Termins ändern, indem Sie ihn mit dem Finger gedrückt halten、it cambiare anche…tenendolo premuto con il dito、es cambiar también…manteniéndolo pulsado con el dedo、pt-BR mudar também…mantendo-o pressionado com o dedo、pt-PT alterar também…tocando nele e mantendo o dedo）、en・zh・ko は文（en you can also touch and hold an event with your finger to change its time, day or length、zh 还可以用手指长按日程来更改时间、日期或时长・還可以用手指長按行程來更改時間、日期或時長、ko …길게 눌러 시간, 날짜, 길이를 바꿀 수도 있어요）。長押し・時刻・日・長さは §1.2 と同じ GLOSSARY §9.1 の語。「週・日のページでは」は各言語の説明の 4 行目のページの名前の並べ方（en week and day pages、zh 周、日页面・週、日頁面、ko 주, 일 페이지、fr les pages de semaine et de jour、de Wochen- und Tagesseiten、it le pagine di settimana e giorno、es las páginas de semana y día、pt as páginas de semana e dia）。「も」（ほかの操作に加えて）は also・还・還・-도・aussi・außerdem・anche・también・também |
+| 指で動かす行の形 | 各言語の説明の、すぐ上のタップの行と同じ形: fr・de・it・es・pt は不定詞の行（fr changer aussi l’heure, le jour ou la durée d’un évènement en maintenant le doigt dessus、de außerdem Uhrzeit, Tag oder Dauer eines Termins ändern, indem Sie ihn mit dem Finger gedrückt halten、it cambiare anche…tenendolo premuto con il dito、es cambiar también…manteniéndolo pulsado con el dedo、pt-BR mudar também…mantendo-o pressionado com o dedo、pt-PT alterar também…tocando nele e mantendo o dedo）、en・zh・ko は文（en you can also touch and hold an event with your finger to change its time, day or length、zh 还可以用手指长按日程来更改时间、日期或时长・還可以用手指長按行程來更改時間、日期或時長、ko …길게 눌러 시간, 날짜, 길이를 바꿀 수도 있어요）。長押し・時刻・日・長さは §1.2 と同じ GLOSSARY §9.1 の語。「週・日のページでは」は各言語の説明の 4 行目のページの名前の並べ方（en week and day pages、zh 周、日页面・週、日頁面、ko 주, 일 페이지、fr les pages de semaine et de jour、de Wochen- und Tagesseiten、it le pagine di settimana e giorno、es las páginas de semana y día、pt as páginas de semana e dia）。「も」（ほかの操作に加えて）は also・还・還・-도・aussi・außerdem・anche・también・también |
+| 時刻のある予定（リードの決めの後に足した。§7 の 2） | GLOSSARY §9 に行の無い語なので、§9.1 の 6 行目の「時刻」の語を使った「時刻のある予定」の形: en a timed event（SUPPORT.en の FAQ の 1 文目 timed events・審査メモの a timed event と同じ）、zh-Hans 有具体时间的日程、zh-Hant 有具體時間的行程、ko 시간이 정해진 일정、fr un évènement avec horaire（horaire は §9.2 の注の `toast.event.resized` の fr の語。heure を 2 回続けない）、de eines Termins mit Uhrzeit、it un evento con orario、pt-BR um evento com horário、pt-PT um evento com hora marcada（pt-PT の時刻は a hora。「com hora」だけでは足りないので marcada を添えた）、es-MX・es-ES un evento con hora。どの言語も、すぐ後の「時刻を変える」と同じ語をくり返す（ja の「時刻のある予定を…時刻や日」と同じ形）。判定の後に GLOSSARY §9.1 に行を足すかは X・リードが決める |
 | ■ 書く所と、拡大・縮小（見出し） | en Writing space and zoom、zh-Hans 书写区域与放大、缩小、zh-Hant 書寫區域與放大、縮小、ko 쓰는 곳과 확대·축소、fr Espace d’écriture et zoom、de Platz zum Schreiben und Zoomen、it Spazio per scrivere e zoom、es Espacio para escribir y zoom、pt Espaço para escrever e zoom。fr・de・it・es・pt・en は「拡大・縮小」を 1 語の zoom（1.4.3 の等倍の点の zoom・Zoom）にした。見出しを短くするため |
 | 24 時間の欄・時間の欄 | アプリに字の無い語。en the 24-hour time section・the time section、zh 24 小时栏・时间栏、zh-Hant 24 小時欄・時間欄、ko 24시간 칸・시간 칸、fr la zone des 24 heures・la zone des heures、de der 24-Stunden-Bereich・der Stundenbereich、it la sezione delle 24 ore・la sezione delle ore、es la zona de las 24 horas・la zona de las horas、pt a área das 24 horas・a área das horas |
 | 「自由メモ」「メモ」の欄 | アプリの `paper.freeMemo`・`paper.memo` の字を引用符で囲んだ（en “Free Notes” area・“Notes” column（SUPPORT.en の “Free Notes” area below 24:00、“Notes” column on the right と同じ）、zh “自由备忘”・“备忘”栏、zh-Hant 「自由備忘」・「備忘」欄、ko ‘자유 메모’・‘메모’ 칸、fr zone « Notes libres »・colonne « Notes »、de Bereich „Freie Notizen“・Spalte „Notizen“、it area “Note libere”・colonna “Note”、es zona de “Notas libres”・columna de “Notas”、pt área de “Notas livres”・coluna de “Notas”（pt-PT もアプリの pt-BR の字））。機械で照らした |
@@ -177,26 +180,27 @@
 
 | ロケール | 前の字 → 1.5 の字 | `wc -c`（前 → 1.5） | 4,000 字まで |
 | --- | ---: | ---: | ---: |
-| ja（新しいファイル、A） | — → 1,740 | — → 4,219 | 2,260 |
-| source-ja（A） | 1,338 → 1,585 | 3,141 → 3,846 | 2,415 |
-| en-US（en-GB・en-AU・en-CA も） | 2,565 → 3,225 | 2,610 → 3,288 | 775 |
-| zh-Hans | 1,113 → 1,321 | 2,364 → 2,946 | 2,679 |
-| zh-Hant | 1,112 → 1,318 | 2,377 → 2,957 | 2,682 |
-| ko | 1,441 → 1,752 | 2,886 → 3,604 | 2,248 |
-| fr-FR（fr-CA も） | 2,882 → 3,664 | 3,045 → 3,875 | 336 |
-| de-DE | 2,863 → 3,633 | 2,952 → 3,755 | 367 |
-| it | 2,713 → 3,466 | 2,797 → 3,577 | 534 |
-| pt-BR | 2,643 → 3,392 | 2,762 → 3,556 | 608 |
-| pt-PT | 2,789 → 3,530 | 2,929 → 3,713 | 470 |
-| es-MX | 2,734 → 3,482 | 2,819 → 3,605 | 518 |
-| es-ES | 2,724 → 3,472 | 2,810 → 3,596 | 528 |
+| ja（新しいファイル、A） | — → 1,745 | — → 4,234 | 2,255 |
+| source-ja（A） | 1,338 → 1,590 | 3,141 → 3,861 | 2,410 |
+| en-US（en-GB・en-AU・en-CA も） | 2,565 → 3,230 | 2,610 → 3,293 | 770 |
+| zh-Hans | 1,113 → 1,327 | 2,364 → 2,964 | 2,673 |
+| zh-Hant | 1,112 → 1,324 | 2,377 → 2,975 | 2,676 |
+| ko | 1,441 → 1,760 | 2,886 → 3,624 | 2,240 |
+| fr-FR（fr-CA も） | 2,882 → 3,677 | 3,045 → 3,888 | 323 |
+| de-DE | 2,863 → 3,645 | 2,952 → 3,767 | 355 |
+| it | 2,713 → 3,477 | 2,797 → 3,588 | 523 |
+| pt-BR | 2,643 → 3,404 | 2,762 → 3,569 | 596 |
+| pt-PT | 2,789 → 3,547 | 2,929 → 3,730 | 453 |
+| es-MX | 2,734 → 3,491 | 2,819 → 3,614 | 509 |
+| es-ES | 2,724 → 3,481 | 2,810 → 3,605 | 519 |
 
-- どれも 4,000 字より下で、L-9 は ok（12 のロケール。説明の URL は英語のページのまま、価格の記号なし）。ただし **fr-FR は 336 字、de-DE は 367 字しか残らない**（§2.2 の目安の約 3,410 字より約 250 字長い。足した 247 字が fr では 782 字になった（約 3.2 倍。今の説明全体の約 2.15 倍より大きい。ja の短い語（長押し・時刻・自由メモ など）が、どの言語でも数語になるため））。次の版で説明に行を足すときは、先に fr-FR と de-DE を数える。
+- 表の 1.5 の字は、リードの決めの後に 8 行目へ「時刻のある予定」を足した後の数（2026-12-02、機械で数えた。§7 の 2）。足す前は ja 1,740・source-ja 1,585・en-US 3,225・zh-Hans 1,321・zh-Hant 1,318・ko 1,752・fr-FR 3,664・de-DE 3,633・it 3,466・pt-BR 3,392・pt-PT 3,530・es-MX 3,482・es-ES 3,472。
+- どれも 4,000 字より下で、L-9 は ok（12 のロケール。説明の URL は英語のページのまま、価格の記号なし）。ただし **fr-FR は 323 字、de-DE は 355 字しか残らない**（足す前は 336・367）（§2.2 の目安の約 3,410 字より約 250 字長い。足した 247 字が fr では 782 字になった（約 3.2 倍。今の説明全体の約 2.15 倍より大きい。ja の短い語（長押し・時刻・自由メモ など）が、どの言語でも数語になるため））。次の版で説明に行を足すときは、先に fr-FR と de-DE を数える。
 
 ## 3. 審査メモ（契約 §7.5）
 
-- `review-note.txt` は **3,766 → 3,980 バイト**（`wc -c`。最後の改行を除くと 3,979 バイト。A の時点は 3,970 で、判定の後に +10。下の §3.1 の (c)〜(e)）。4,000 バイトまで 20 バイト残る。
-- 替えたのは「What is new in 1.4.4」の段（4 行、828 バイト（後ろの空の行を含む））→「What is new in 1.5」の段（4 行、1,089 バイト）と、日本語の要約の 1.4.4 の文（280 バイト）→ 1.5 の文（223 バイト）だけ。「What is new in」の行は 1 つだけで、1.4.4 の段は残していない。ほかの段（サインイン不要・言語・To test・購読・記録・サーバー無し・6 つの URL）と要約の最後の「データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。」は 1 バイトも替えていない（行ごとに機械で照らした）。
+- `review-note.txt` は **3,766 → 3,992 バイト**（`wc -c`。最後の改行を除くと 3,991 バイト。A の時点は 3,970 で、判定の後に +10（下の §3.1 の (c)〜(e)）、リードの決めの後に日本語の要約で +12（§7 の 3））。4,000 バイトまで 8 バイト残る。
+- 替えたのは「What is new in 1.4.4」の段（4 行、828 バイト（後ろの空の行を含む））→「What is new in 1.5」の段（4 行、1,089 バイト）と、日本語の要約の 1.4.4 の文（280 バイト）→ 1.5 の文（235 バイト。リードの決めの前は 223 バイト）だけ。「What is new in」の行は 1 つだけで、1.4.4 の段は残していない。ほかの段（サインイン不要・言語・To test・購読・記録・サーバー無し・6 つの URL）と要約の最後の「データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。」は 1 バイトも替えていない（行ごとに機械で照らした）。
 - 契約の字のままなら 3,951 バイト（契約 §7.5 の計算と同じ数になることを確かめた）。
 
 **新しい段（英語）**:
@@ -205,7 +209,7 @@
 2. Apple Pencil never moves events; the app is designed to ignore a palm while the Pencil writes and for 1.5 s after. Handwriting stays where it was written. Events change only after the user's own touch, within the full calendar access already requested.
 3. To check (trial or subscription; in View Only, moving shows the purchase screen): add a timed event in the Calendar app, open its week page, hold it with one finger and drag it down. App Privacy stays "Data Not Collected".
 
-**日本語の要約の新しい文**: 「指で予定を動かせるようになりました（週・日のページで長押しして時刻・日・長さを変える。開く・複製・削除のメニュー。取り消せる。Apple Pencil は書くだけ）。」（契約 §7.5 の案のまま）
+**日本語の要約の新しい文**: 「指で予定を動かせるようになりました（週・日のページで長押しして時刻・日・長さを変える。開く・複製・削除のメニュー。取り消せる。Apple Pencil では予定は動かない）。」（契約 §7.5 の案の最後の句「Apple Pencil は書くだけ」を、リードの決め（2026-12-02 05:1x）で英語の 2 の「Apple Pencil never moves events」（§3.1 の (d)）にそろえた。§7 の 3。ほかは契約の案のまま）
 
 ### 3.1 契約 §7.5 の英語から替えた所（5 つ。(a)・(b) は A がアプリの en の語を GLOSSARY §9 にそろえた所、(c)〜(e) は判定の後に直しの役が替えた所）
 
@@ -214,18 +218,18 @@
 | (a) 1 の 5 文目 | holding an empty time opens the new-event sheet at that time | holding an empty time **slot** opens the **Add Event screen** at that time | GLOSSARY §9.1 の 21 行目（作成画面 = the Add Event screen。題名はアプリの `event.title.create` の en の Add Event）と 22 行目（空いている時間 = an empty time slot）。審査の人は画面の題名で見つけられる（+6 バイト） |
 | (b) 1 の 3 文目 | the toolbar's undo puts it back | the toolbar's undo button (↶) puts it back | GLOSSARY §9 の決めたことの「両方を 1 つの文に書くときは場所で分ける」形（“Undo” in the message, or the toolbar's undo button (↶)）。↶ の名前（`toolbar.undo` の Undo）は読み上げだけで、画面には ↶ の形しか出ないので、形を添えた（+13 バイト） |
 | (c) 1 の 4 文目（判定の後） | Holding without moving shows Open, Duplicate and Delete … | **Lifting** without moving shows Open, Duplicate and Delete … | 判定 J1 の F3・J2 の should。Holding だと押さえている間にメニューとつまみが出るように読めるが、出るのは動かさずに指を離したとき（契約 §0.1、§3.5 の `.ended(moved: false)`。新機能の文の 2 つ目の点・SUPPORT も同じ）。審査の人の確かめ方に効く。Holding と Lifting は同じ 7 字（±0 バイト） |
-| (d) 2 の 1 文目（判定の後） | Apple Pencil still only writes; | Apple Pencil **never moves events**; | 判定 J1 の nit F5・J2 の nit。既知の制限（契約 0i-48、SUPPORT の S.l.c）では、週・日の上の終日の欄のメニューは Apple Pencil の長押しでも開く。審査の人が Pencil で終日の欄を長押ししてメニューが出ても、「only writes」と食い違わない字にした（Pencil で予定は動かない、は契約 §0.1 のとおり）（+1 バイト）。日本語の要約の「Apple Pencil は書くだけ」は契約 §7.5 の案のまま替えていない（REVIEW 23 の F5 の扱い） |
+| (d) 2 の 1 文目（判定の後） | Apple Pencil still only writes; | Apple Pencil **never moves events**; | 判定 J1 の nit F5・J2 の nit。既知の制限（契約 0i-48、SUPPORT の S.l.c）では、週・日の上の終日の欄のメニューは Apple Pencil の長押しでも開く。審査の人が Pencil で終日の欄を長押ししてメニューが出ても、「only writes」と食い違わない字にした（Pencil で予定は動かない、は契約 §0.1 のとおり）（+1 バイト）。日本語の要約の「Apple Pencil は書くだけ」は、判定の後には契約 §7.5 の案のまま替えなかった（REVIEW 23 の F5 の扱い）が、リードの決めの後に「Apple Pencil では予定は動かない」にした（§7 の 3） |
 | (e) 2 の 3 文目（判定の後） | within the full access already requested | within the full **calendar** access already requested | 判定 J1 の nit F7（R の気づき 4）。この文は許可の説明の文を替えない代わり（0i-34）の 1 文なので、何のフルアクセスかを書いた（+9 バイト） |
 
 - 契約の字のままにしたアプリの語: "Use Finger"（`toolbar.fingerToggle`）、"Undo"（`toast.event.undo`）、Open・Duplicate・Delete（`event.menu.open`・`event.menu.duplicate`・`event.delete`）、"Create Event Here"（`event.createHere`）、Save（`event.save`）、View Only（`kit.plan.badge.readOnly`）、handles（GLOSSARY §9.1 の 9 行目）、touch and hold（1 行目）。どれも GLOSSARY §9 とアプリの en の今の字と同じ。引用符は 1.4.4 と同じ ASCII の "。
-- 契約 §7.5 は「アプリの en の字が D2 の訳で長くなったら、1 の『(Delete asks first)』の外の字から削る」と言う。X の §9 の字は契約の案と同じ長さで、削らずに入った。判定の後の (c)〜(e) で +10 バイト、3,980 バイト（20 バイト残る）。
+- 契約 §7.5 は「アプリの en の字が D2 の訳で長くなったら、1 の『(Delete asks first)』の外の字から削る」と言う。X の §9 の字は契約の案と同じ長さで、削らずに入った。判定の後の (c)〜(e) で +10 バイト、3,980 バイト。リードの決めの後の日本語の要約で +12 バイト、**3,992 バイト（8 バイト残る）**。
 - 判定 J1 の nit F6（長押しの時間と手のひらの数は仮の数で、確かめ表の結果で直す。契約 §0.5）: 確かめ表の後に数を替えたら、この段の 0.5 s・0.7 s・1.5 s も替えて、バイトを測り直す（数の桁が同じなら ±0 バイト）。この手順は記録 `docs/R1_5.md`（リードのファイル）の D3・D4 の段取りに書く物で、この段では書いていない。
 - **言い過ぎの照らし**（契約 §7.5 の最後の段）: 「X だけが変わった」の形の文は無い。手のひらは「is designed to ignore」で、「決して動かない」と言い切らない（判定の後の (d)「Apple Pencil never moves events」は Pencil の話で、Pencil で予定を押しても動かないことは仮の数に頼らない。契約 §0.1・§3.3）。空いた所の長押しは「opens the Add Event screen … (nothing is saved until Save)」で、「予定を作る」と言わない。2 の最後の文は、許可の説明の文を替えない代わりの 1 文（0i-34）。
-- 問い 1 の既定（となりの週・日へ運べる）は「or sideways to another day」に含まれる（となりの週の日も「another day」）。問い 2 の既定（繰り返しは「この回だけ」）は、審査メモでは言わない（契約 §7.5 の字に無く、30 バイトしか残らない）。
+- 問い 1 の既定（となりの週・日へ運べる）は「or sideways to another day」に含まれる（となりの週の日も「another day」）。問い 2 の既定（繰り返しは「この回だけ」）は、審査メモでは言わない（契約 §7.5 の字に無く、A の時点で 30 バイト、今は 8 バイトしか残らない）。
 
 ## 4. SUPPORT（契約 §7.6）
 
-この文書の外（役 W。`docs/SUPPORT.md`・`SUPPORT.en.md` と Web の枝 `r15-legal`）。この commit は SUPPORT に触れていない。
+この文書の外（役 W。`docs/SUPPORT.md`・`SUPPORT.en.md` と Web の枝 `r15-legal`）。A の commit は SUPPORT に触れていない。リードの決め（2026-12-02 05:1x）の後に替えた SUPPORT の 2 文（小さな動き・削除と ↶）は §7 の 1・4 に書いた。
 
 ## 5. 本人の答えが既定と違うとき・落とし所で回したときに替わる文
 
@@ -261,6 +265,22 @@
 - 役 R: **済み**（24bc826）。元を見ない逆翻訳（`docs/i18n/back/store-1_5.md`（新機能の文と説明の足した行）・`store-1_5-en.md`（審査メモの英語の新しい段と SUPPORT.en））。判定の 2 役（J1・J2）も済み。[REVIEW.md](../i18n/REVIEW.md) の 23（契約 §7.3）に結果と扱いを書いた（× 0。判定の後に替えた訳は、直しの役が 2 回目の逆翻訳をした弱い形。REVIEW 23 の頭）。日本語の元（ja・source-ja）には逆翻訳は要らない。
 - 判定で見てほしい所（A が契約の字のままにした所）: 新機能の文の 4 つ目の点の「すぐ下に出る「取り消す」」（「予定のすぐ下」とも読めるか）と ↶ の条件を書かないこと、7 つ目の点が「時刻を」だけで日を言わないこと。説明の 1.5 の行に足した「週・日のページでは、」「予定を」。審査メモの 2 か所の替え。X が訳で足した所: 4 つ目の点の「すぐ下に出る」を 11 の訳では「画面の下にすぐ出るメッセージの」とした（§1.2。逆翻訳に ja に無い字が出る）、週・日の上の終日の欄の各言語の語（GLOSSARY §9 に無い。§1.2）、pt-PT の um intervalo de tempo livre（§1.2）。
   - **判定の結果**（REVIEW 23）: 「すぐ下に出る」は「画面の下にすぐ出る」にした（F4）。4 つ目の点の 3 文目は招待された予定について言い過ぎで、替えた（F1）。↶ の条件を書かないこと・7 つ目の点が「時刻を」だけなこと・説明の「週・日のページでは、」「予定を」は ○。審査メモの 2 か所の替えは ○ で、ほかに 3 か所を替えた（§3.1 の (c)〜(e)）。週・日の上の終日の欄の語は ○ で GLOSSARY §9.1 の 26 行目に足した。pt-PT の um intervalo de tempo livre は ○ で GLOSSARY §9.1 の 22 行目に注を足した。
-- リードが決めること: 説明に「長押しで予定を作る」（空いた時間の長押し）の 1 文を足すか（§2.1。足すなら ja と source-ja の両方）。説明の 1.5 の行を「週・日のページでは、時刻のある予定を指で長押しして…」にするか（判定 J1 の nit F10・J2 の nit。今の字は、終日の予定・日をまたぐ予定・招待された予定なども動かせるように読め、長さもつまみで変えることを書いていない。判定は「こともできます」の範囲で言い過ぎとまでは言えず、記録だけ。替えるなら 16 ロケールとも替え、ほかの行は 1 バイトも替えない。上の「長押しで予定を作る」の問いと一緒に決めるとよい。REVIEW 23）。下書きのファイルを残すか。ja の説明の価格の行を Connect の今の値と照らすこと（PROPOSALS_STORE_1202 §4.2）。L-9 に ja の説明（日本語のページの URL）を読ませるか（`tools/l10n` の直しになる）。
+- リードが決めること: 説明に「長押しで予定を作る」（空いた時間の長押し）の 1 文を足すか（§2.1。足すなら ja と source-ja の両方）。~~説明の 1.5 の行を「週・日のページでは、時刻のある予定を指で長押しして…」にするか~~ → **リードが決めた（2026-12-02 05:1x）。替えた（§7 の 2）**（判定 J1 の nit F10・J2 の nit。前の字は、終日の予定・日をまたぐ予定・招待された予定なども動かせるように読め、長さもつまみで変えることを書いていない。16 ロケールとも替え、ほかの行は 1 バイトも替えていない。REVIEW 23）。下書きのファイルを残すか。ja の説明の価格の行を Connect の今の値と照らすこと（PROPOSALS_STORE_1202 §4.2）。L-9 に ja の説明（日本語のページの URL）を読ませるか（`tools/l10n` の直しになる）。
 - 本人の確認ページで見せる（16 ロケールの新機能の文・説明の替わる所・審査メモ。説明は今 Connect にある字との差で見せる）。D4 で Connect の版 1.5 の説明と新機能の文に入れて読み戻す（契約 §7.4.1）。
 - `README.md`（ルート）・`docs/DESIGN.md`・`docs/M7_PLAN.md` の直しはリード（契約 §7.8）。この commit は `docs/store/` の文だけ。
+
+## 7. リードの決め（2026-12-02 05:1x JST）の後の直し
+
+書いた人は D2 の直しの役（書き手・訳し手。2026-12-02 05:2x、枝 `r15-w-d2`、手元だけ）。リードの 5 つの決めのとおりに替えた。**替えた文の元を見ない逆翻訳と判定はまだ**（この役は逆翻訳を書かない。[store-1_5.md](../i18n/back/store-1_5.md)・[store-1_5-en.md](../i18n/back/store-1_5-en.md) の頭に、まだの文の id を書いた）。新機能の文（`whatsnew.txt`）と `promo.txt` は替えていない。
+
+1. **小さな動き**（記録 `docs/R1_5.md` の「D1a」のリードの決め 3）: アプリは動かした量を近い 15 分へ丸め（契約 §3.4・0i-54）、画面の 10 pt に満たない指の動きは無いものとする（`EventDrag.touchSlop`）。だから「15 分に満たない動きでは何も変わらない」は合わない（7.5 分ほどの動きで 15 分動く）。作りは替えず、字を替えた。
+   - `SUPPORT.md` の「動かすとき：」の 1 つ目の点（S.m.1）: 「15 分に満たない小さな動きでは、何も変わりません。」→「指が少し動いたくらいでは、何も変わりません（動かした量は、近い 15 分の目盛りに合わせます）。」（リードの字のまま）
+   - `SUPPORT.en.md` の同じ点: "A small movement of less than 15 minutes changes nothing." → "A slight movement of your finger changes nothing (the move snaps to the nearest 15 minutes)."（リードの例の字のまま）
+   - Web の 2 ページ（`r15-legal`）も同じ字にした（caf1695 と同じ、字の置き換えだけ）。
+   - **ほかの新しい 1.5 の文を探した**（新機能の文 13 のファイル・説明 13 のファイル・審査メモ・この文書・GLOSSARY §9。「15 分に満たない」「小さな動き」「less than 15」「small movement」と、各言語の「15 分」の語で）: 同じ言い方は無かった。審査メモの "in 15-minute steps"、SUPPORT の「時刻は 15 分ずつ変わり」、GLOSSARY §9.1 の 8 行目「15 分ずつ」、新機能の文（15 分の字は無い）は、近い 15 分へ丸める作りでも正しいので替えていない。契約 §0.1・§7.6 の字はリードが第 3 版で直す（決め 3）。
+2. **説明の 1.5 の行**（判定 J1 の nit F10・J2 の nit G6）: 「予定を指で長押しして」→「**時刻のある予定**を指で長押しして」。ja（`ja/description.txt` 8 行目、句点なし）と source-ja（8 行目、句点あり）の行のほかの字は替えていない。11 のフォルダの 8 行目をこの 1 行だけ訳し直した（語は §2.3 の「時刻のある予定」の行。GLOSSARY §9.1 の 6 行目の「時刻」の語）。en-GB・en-AU・en-CA は en-US、fr-CA は fr-FR の写し（`locales.json` の `copyOf`）。**13 のファイルとも、違うのは 8 行目だけで、行の数も同じ**（HEAD の字と行ごとに機械で比べた）。字数は §2.3 の表（いちばん長い fr-FR で 3,677 字、323 字残る）。
+3. **審査メモの日本語の要約**: 「…取り消せる。Apple Pencil は書くだけ）。」→「…取り消せる。Apple Pencil では予定は動かない）。」（英語の 2 の "Apple Pencil never moves events"（§3.1 の (d)）にそろえた。英語は 1 バイトも替えていない）。**3,980 → 3,992 バイト**（`wc -c`。+12。4,000 バイトまで 8 バイト残る）。
+4. **SUPPORT の S.h.6b**（R の en の気づき 10）: **足した**。「消した予定は、「取り消す」では戻せません。」→「消した予定は、「取り消す」**か ↶** では戻せません。」、"A deleted event cannot be brought back with “Undo”." → "… with “Undo” **or ↶**."（Web の 2 ページも）。
+   - わけ: 契約 §3.11 は題が「取り消し（「取り消す」と ↶）」の節で、「**削除は取り消せない**（必ず確かめる）」と言う。取り消しの枠の種類は移動・長さ・複製だけで、↶ は枠の予定を戻すか、今どおり手書きを戻すかのどちらか。だから ↶ で消した予定が戻ることは無く、足した字はその事実だけを言う（REVIEW 23 の判定も「「or ↶」を足すのは正しい」）。
+   - リードの指示の字は「§3.11 が ↶ でその操作を取り消すと言うときだけ足す」だったが、足す字は「↶ でも戻らない」と言う字なので、そのまま読むと、正しくない字を足す条件になる。そこで「§3.11 が、削除に対する ↶ の働きを決めているときだけ」と読んで足した。指示の字どおりの意味だったときは、この 4 か所（SUPPORT 日英・Web の 2 ページ）を戻す。
+5. **まだのこと**: (a) 元を見ない逆翻訳（R）: SUPPORT.en の S.m.1・S.h.6b、説明の 1.5.D1 の 10 の字（en-US と 9 つの訳。es-ES は es-MX と同じ字）。審査メモの日本語の要約は ja の元なので逆翻訳は要らない。(b) 判定（REVIEW 23 に足すのはリード・判定の役）。(c) `docs/store/README.md` の 1.5 の審査メモの行（:100）は「3,980 バイト」「Apple Pencil は書くだけ」のままで、この commit では替えていない（この役が替えるファイルに入っていないため。リードが替える）。REVIEW 23 の Web の commit（caf1695）の行も、新しい Web の commit に合わせてリードが書く。(d) 確認ページで、替えた行を見せる。

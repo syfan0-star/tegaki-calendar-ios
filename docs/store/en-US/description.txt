@@ -5,7 +5,7 @@ Tegaki is a planner app that lets you write by hand, right over the events in yo
 • See the events in the Calendar app on your device (iCloud, Google Calendar, Exchange and more) on the same pages.
 • Circle your handwriting with the lasso and tap “Make Event” to add it to your calendar as an event. If it is a Google Calendar event, it also appears in Google Calendar.
 • Tap an event to edit or delete it. Create new events with “+ Event” or by tracing over your handwriting.
-• On week and day pages, you can also touch and hold an event with your finger to change its time, day or length.
+• On week and day pages, you can also touch and hold a timed event with your finger to change its time, day or length.
 • All-day events are always shown in full. None are left out.
 • See the public holidays of countries and regions around the world. You can also choose a state or region, such as a US state, or choose “None” to show no holidays.
 • The app is shown in 10 languages (Japanese, English, Chinese (Simplified and Traditional), Korean, French, German, Spanish, Italian and Portuguese) and switches to match your device language.

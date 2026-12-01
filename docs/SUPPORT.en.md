@@ -75,7 +75,7 @@ From version 1.5, you can move timed events with your finger on week and day pag
 
 When you move an event:
 
-- A small movement of less than 15 minutes changes nothing.
+- A slight movement of your finger changes nothing (the move snaps to the nearest 15 minutes).
 - On pages joined sideways, you can also carry the event to the neighboring week or day. When “Join Neighboring Pages Sideways” is turned off in the App's Settings > Pages, the event stays within the current page.
 - Move your finger near the edge of the paper, and the paper scrolls.
 - On iPhone, spreading two fingers to zoom in first makes events easier to press and to move in small steps.
@@ -88,7 +88,7 @@ Menu and handles:
 - While the menu and the handles are shown, you can move the event with your finger without touching and holding it first. Tap elsewhere on the paper to close them (that tap does nothing else).
 - “Open” opens the same screen as when you tap the event.
 - “Duplicate” makes a copy at the same time in the same calendar. A copy of a timed event can be moved with your finger right away. Tap “Undo” to delete the copy. A copy of one event in a repeating series is a single event that does not repeat. Invitees are not copied. After you save or delete the copy on the Edit Event screen, “Undo” and ↶ no longer delete it.
-- “Delete” asks you first (for a repeating event, you choose “This Event Only” or “This and Future Events”). A deleted event cannot be brought back with “Undo”.
+- “Delete” asks you first (for a repeating event, you choose “This Event Only” or “This and Future Events”). A deleted event cannot be brought back with “Undo” or ↶.
 
 When you create an event:
 
