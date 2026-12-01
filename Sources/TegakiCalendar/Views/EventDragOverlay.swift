@@ -301,15 +301,16 @@ struct EventDragOverlay: View {
         floating.mode != .placed || floating.landingRect != floating.originalRect
     }
 
-    /// Where the floating box is on the screen: following the finger (the original box moved by the finger's move), at its
-    /// new length (a handle), or where it landed; a box lower than `thinBoxPoints` floats `liftedThinHeight` tall around its
-    /// middle while it follows or resizes (§3.4).
+    /// Where the floating box is on the screen: following the finger (the original box moved by the finger's move on the
+    /// paper, so a still finger keeps it while the auto scroll moves the paper and the geometry's origin with it, §3.4), at
+    /// its new length (a handle), or where it landed; a box lower than `thinBoxPoints` floats `liftedThinHeight` tall around
+    /// its middle while it follows or resizes (§3.4).
     static func floatingRect(_ floating: EventDragController.Floating, geometry: EventOverlayGeometry) -> CGRect {
         var rect: CGRect
         switch floating.mode {
         case .following:
-            rect = geometry.screenRect(paper: floating.originalRect)
-                .offsetBy(dx: floating.fingerScreen.x - floating.anchorScreen.x, dy: floating.fingerScreen.y - floating.anchorScreen.y)
+            rect = geometry.screenRect(paper: floating.originalRect.offsetBy(dx: floating.fingerPaper.x - floating.anchorPaper.x,
+                                                                              dy: floating.fingerPaper.y - floating.anchorPaper.y))
         case .resizing, .placed:
             rect = geometry.screenRect(paper: floating.landingRect ?? floating.originalRect)
         }

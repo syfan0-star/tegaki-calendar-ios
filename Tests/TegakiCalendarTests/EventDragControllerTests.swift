@@ -310,6 +310,48 @@ final class EventDragControllerTests: XCTestCase {
         XCTAssertNil(rig.controller.floating, "the box goes after 1 s without the paper")
     }
 
+    /// §3.4 「浮かせた箱は指の下に留まる」: the auto scroll moves the paper under a still finger (the canvas's `.moved` with the
+    /// paper point now under it and the same screen point); the floating box stays where the finger is on the screen while the
+    /// paper (and the geometry's origin) moves, and the place it lands follows the paper. A finger's own move moves the box.
+    func testTheFloatingBoxStaysUnderAStillFingerWhileThePaperScrolls() throws {
+        let rig = Rig()
+        let t = try XCTUnwrap(rig.target(Rig.a))
+        let zoom: CGFloat = 0.5
+        let origin = CGPoint(x: -40, y: -300)
+        func screen(_ paper: CGPoint) -> CGPoint { CGPoint(x: origin.x + paper.x * zoom, y: origin.y + paper.y * zoom) }
+        rig.controller.handle(.pressBegan(t.hit, paper: t.point, screen: screen(t.point), zoom: zoom))
+        let start = try XCTUnwrap(rig.controller.floating)
+        let startRect = EventDragOverlay.floatingRect(start, geometry: try XCTUnwrap(rig.controller.geometry))
+        XCTAssertEqual(startRect, try XCTUnwrap(rig.controller.geometry).screenRect(paper: t.hit.paperRect), "lifted where it was")
+
+        // The finger moves half an hour down: the box moves with it on the screen.
+        let finger = CGPoint(x: t.point.x, y: t.point.y + F.hour / 2)
+        let fingerScreen = screen(finger)
+        rig.controller.handle(.moved(paper: finger, screen: fingerScreen))
+        let moved = EventDragOverlay.floatingRect(try XCTUnwrap(rig.controller.floating), geometry: try XCTUnwrap(rig.controller.geometry))
+        XCTAssertEqual(moved.minY - startRect.minY, F.hour / 2 * zoom, accuracy: 1e-9)
+
+        // Three frames of the auto scroll: the paper moves 120 lu up under the still finger.
+        for step in 1...3 {
+            let paper = CGPoint(x: finger.x, y: finger.y + CGFloat(step) * 40)
+            rig.controller.handle(.moved(paper: paper, screen: fingerScreen))
+            let geometry = try XCTUnwrap(rig.controller.geometry)
+            XCTAssertEqual(geometry.paperOrigin.y, origin.y - CGFloat(step) * 40 * zoom, accuracy: 1e-9, "the paper moved")
+            let floating = try XCTUnwrap(rig.controller.floating)
+            XCTAssertEqual(floating.fingerScreen, fingerScreen)
+            let rect = EventDragOverlay.floatingRect(floating, geometry: geometry)
+            XCTAssertEqual(rect.minX, moved.minX, accuracy: 1e-9, "frame \(step)")
+            XCTAssertEqual(rect.minY, moved.minY, accuracy: 1e-9, "frame \(step): the box stays under the finger")
+            XCTAssertEqual(rect.size, moved.size)
+            // The canvas's own `.overlay` of the same frame agrees.
+            rig.controller.handle(.overlay(EventOverlayGeometry(zoom: zoom, paperOrigin: geometry.paperOrigin, originalRect: geometry.originalRect)))
+            XCTAssertEqual(EventDragOverlay.floatingRect(floating, geometry: try XCTUnwrap(rig.controller.geometry)).minY, moved.minY, accuracy: 1e-9)
+        }
+        // Where it lands is on the paper: half an hour and 120 lu (an hour and a half) below the start.
+        rig.controller.handle(.ended(paper: CGPoint(x: finger.x, y: finger.y + 120), screen: fingerScreen, moved: true))
+        XCTAssertEqual(rig.model.moves.map(\.start), [F.at(7, 600 + 30 + 90)])
+    }
+
     /// Let go in the slop (a finger that shook 5 pt), or past it and back where it was: nothing is written (0i-54).
     func testNoWriteWithoutAMove() throws {
         let rig = Rig()
@@ -977,16 +1019,22 @@ final class EventDragControllerTests: XCTestCase {
 
     // MARK: - The overlay's placement, the haptics' kinds, the canvas's other notices
 
-    /// The floating box follows the finger (the original box moved by the finger's move on the screen), sits where it landed
+    /// The floating box follows the finger (the original box moved by the finger's move on the paper), sits where it landed
     /// once let go, and floats 44 pt tall when it is lower than 12 pt; the original place is covered unless a duplicate's copy
     /// lies over it; the time label is up and to the left of the finger, inside the overlay. The haptics of §3.13. A palm
     /// refused is a trace mark only; `.overlay` is the geometry.
     func testOverlayPlacementHapticsAndNotices() {
         let geometry = EventOverlayGeometry(zoom: 0.5, paperOrigin: CGPoint(x: 10, y: 20), originalRect: nil)
         var floating = EventDragController.Floating(eventId: "e", title: "T", colorHex: "#4A90D9", originalRect: CGRect(x: 100, y: 200, width: 80, height: 40),
-                                                    anchorScreen: CGPoint(x: 70, y: 130), fingerScreen: CGPoint(x: 90, y: 170), landingRect: nil,
-                                                    timeText: "", mode: .following)
+                                                    anchorPaper: CGPoint(x: 120, y: 220), fingerPaper: CGPoint(x: 160, y: 300),
+                                                    fingerScreen: CGPoint(x: 90, y: 170), landingRect: nil, timeText: "", mode: .following)
         XCTAssertEqual(EventDragOverlay.floatingRect(floating, geometry: geometry), CGRect(x: 80, y: 160, width: 40, height: 20))
+        // The auto scroll moved the paper 200 pt up under the still finger: the geometry's origin and the finger's paper point
+        // moved, its screen point did not, and the box stays under it (§3.4).
+        var scrolled = floating
+        scrolled.fingerPaper.y += 200 / geometry.zoom
+        let scrolledGeometry = EventOverlayGeometry(zoom: 0.5, paperOrigin: CGPoint(x: 10, y: 20 - 200), originalRect: nil)
+        XCTAssertEqual(EventDragOverlay.floatingRect(scrolled, geometry: scrolledGeometry), CGRect(x: 80, y: 160, width: 40, height: 20))
         XCTAssertTrue(EventDragOverlay.coversOriginal(floating))
         floating.mode = .placed
         floating.landingRect = CGRect(x: 100, y: 280, width: 80, height: 40)
@@ -999,7 +1047,7 @@ final class EventDragControllerTests: XCTestCase {
         thin.originalRect = CGRect(x: 100, y: 200, width: 80, height: 10)
         let lifted = EventDragOverlay.floatingRect(thin, geometry: geometry)
         XCTAssertEqual(lifted.height, EventDragController.liftedThinHeight)
-        XCTAssertEqual(lifted.midY, 20 + 205 * 0.5 + 40, accuracy: 1e-9, "around its middle, moved with the finger")
+        XCTAssertEqual(lifted.midY, 20 + (205 + 80) * 0.5, accuracy: 1e-9, "around its middle, moved with the finger")
         let bounds = CGRect(x: 0, y: 0, width: 400, height: 400)
         XCTAssertEqual(EventDragOverlay.labelOrigin(finger: CGPoint(x: 200, y: 200), size: CGSize(width: 100, height: 30), bounds: bounds),
                        CGPoint(x: 86, y: 156))

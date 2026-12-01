@@ -208,7 +208,8 @@ final class EventDragController: ObservableObject {
     /// The event floating under the finger, or landed and waiting for the paper.
     struct Floating: Equatable {
         enum Mode: Equatable {
-            /// Under the finger: the original box moved by the finger's move on the screen.
+            /// Under the finger: the original box moved by the finger's move on the paper (`fingerPaper − anchorPaper`), so it
+            /// stays under a still finger while the auto scroll moves the paper (§3.4).
             case following
             /// A handle: the box at its new length (`landingRect`, else the original).
             case resizing
@@ -221,8 +222,11 @@ final class EventDragController: ObservableObject {
         var colorHex: String
         /// The original box (paper).
         var originalRect: CGRect
-        /// Where the finger was at the began, and is now (screen).
-        var anchorScreen: CGPoint
+        /// Where the finger was at the began, and is now (paper: the auto scroll moves the paper under a still finger, and
+        /// `fingerPaper` with it).
+        var anchorPaper: CGPoint
+        var fingerPaper: CGPoint
+        /// Where the finger is now (screen): the time label's place.
         var fingerScreen: CGPoint
         /// Where it lands (paper): the new range's place on the time grid; nil while nothing moved.
         var landingRect: CGRect?
@@ -539,7 +543,7 @@ final class EventDragController: ObservableObject {
                                     title: look?.title ?? facts.title, colorHex: look?.colorHex ?? Self.fallbackColor)
                 active = .lift(moving)
                 floating = Floating(eventId: hit.eventId, title: moving.title, colorHex: moving.colorHex, originalRect: hit.paperRect,
-                                    anchorScreen: screen, fingerScreen: screen, landingRect: nil,
+                                    anchorPaper: paper, fingerPaper: paper, fingerScreen: screen, landingRect: nil,
                                     timeText: timeText(moving.original), mode: .following)
                 haptics.play(.lift)
                 onEffect(.trace("EP"))
@@ -700,7 +704,7 @@ final class EventDragController: ObservableObject {
                             title: look?.title ?? facts.title, colorHex: look?.colorHex ?? Self.fallbackColor)
         active = .lift(moving)
         floating = Floating(eventId: selection.eventId, title: moving.title, colorHex: moving.colorHex, originalRect: selection.paperRect,
-                            anchorScreen: screen, fingerScreen: screen, landingRect: nil, timeText: timeText(moving.original),
+                            anchorPaper: paper, fingerPaper: paper, fingerScreen: screen, landingRect: nil, timeText: timeText(moving.original),
                             mode: source == .box ? .following : .resizing)
     }
 
@@ -715,6 +719,7 @@ final class EventDragController: ObservableObject {
             haptics.play(.snap)
         }
         guard var shown = floating, shown.eventId == moving.eventId else { return }
+        shown.fingerPaper = paper
         shown.fingerScreen = screen
         shown.landingRect = moving.candidate.flatMap { landingRect(for: $0, original: moving.rect) }
         shown.timeText = timeText(moving.effective)
@@ -998,7 +1003,7 @@ final class EventDragController: ObservableObject {
                             recurring: copy.written.recurring)
                 startSelectionTimer()
                 floating = Floating(eventId: copy.id, title: look?.title ?? copy.written.title, colorHex: look?.colorHex ?? Self.fallbackColor,
-                                    originalRect: anchor, anchorScreen: .zero, fingerScreen: .zero, landingRect: anchor,
+                                    originalRect: anchor, anchorPaper: .zero, fingerPaper: .zero, fingerScreen: .zero, landingRect: anchor,
                                     timeText: timeText(EventDragRange(start: copy.written.start, end: copy.written.end)), mode: .placed)
                 awaitPaper()
             }
