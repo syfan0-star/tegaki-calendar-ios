@@ -237,6 +237,10 @@
       "jaSha1": "3da5c18551",
       "text": "Fechar"
     },
+    "event.createHere": {
+      "jaSha1": "9d41ede4f7",
+      "text": "Criar evento aqui"
+    },
     "event.delete": {
       "jaSha1": "5cbdf1fd70",
       "text": "Apagar"
@@ -244,6 +248,10 @@
     "event.deleteConfirm": {
       "jaSha1": "c23c94d93d",
       "text": "Apagar este evento?"
+    },
+    "event.drag.recurring": {
+      "jaSha1": "40504b34fb",
+      "text": "Só este evento será movido. Você pode alterar os outros na tela “Editar evento”."
     },
     "event.end": {
       "jaSha1": "ecc8edea5c",
@@ -296,6 +304,14 @@
     "event.location": {
       "jaSha1": "07c4e81b27",
       "text": "Local"
+    },
+    "event.menu.duplicate": {
+      "jaSha1": "5f89683940",
+      "text": "Duplicar"
+    },
+    "event.menu.open": {
+      "jaSha1": "119daf93ee",
+      "text": "Abrir"
     },
     "event.notes": {
       "jaSha1": "9060a06d59",
@@ -1785,6 +1801,14 @@
       "jaSha1": "dacc7265ce",
       "text": "Toda a escrita à mão foi apagada"
     },
+    "toast.event.cannotMove": {
+      "jaSha1": "e26f58296e",
+      "text": "Este evento não pode ser alterado"
+    },
+    "toast.event.changedElsewhere": {
+      "jaSha1": "e8e6e75a93",
+      "text": "O evento tinha sido alterado em outro lugar, então nada foi mudado"
+    },
     "toast.event.created": {
       "jaSha1": "ef47c27162",
       "text": "Evento adicionado"
@@ -1792,6 +1816,14 @@
     "toast.event.deleted": {
       "jaSha1": "2740fc4ddf",
       "text": "Evento apagado"
+    },
+    "toast.event.duplicated": {
+      "jaSha1": "d5ece88008",
+      "text": "Evento duplicado"
+    },
+    "toast.event.moved": {
+      "jaSha1": "00fec4a3b9",
+      "text": "Evento movido"
     },
     "toast.event.noAccess": {
       "jaSha1": "0538edc7d0",
@@ -1801,9 +1833,25 @@
       "jaSha1": "41d7eee11d",
       "text": "Nenhum calendário aceita novos eventos"
     },
+    "toast.event.resized": {
+      "jaSha1": "8ac64e53fb",
+      "text": "Horário do evento alterado"
+    },
+    "toast.event.undo": {
+      "jaSha1": "f62457575c",
+      "text": "Desfazer"
+    },
+    "toast.event.undone": {
+      "jaSha1": "20fdd74c82",
+      "text": "Alteração desfeita"
+    },
     "toast.event.updated": {
       "jaSha1": "e9d0713de6",
       "text": "Evento atualizado"
+    },
+    "toast.event.useEditor": {
+      "jaSha1": "f951a999d6",
+      "text": "Altere este evento na tela “Editar evento”"
     },
     "toast.eventBelowDay": {
       "jaSha1": "900c68f5ba",

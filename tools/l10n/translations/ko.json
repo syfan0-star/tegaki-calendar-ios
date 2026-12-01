@@ -237,6 +237,10 @@
       "jaSha1": "3da5c18551",
       "text": "닫기"
     },
+    "event.createHere": {
+      "jaSha1": "9d41ede4f7",
+      "text": "여기에 일정 만들기"
+    },
     "event.delete": {
       "jaSha1": "5cbdf1fd70",
       "text": "삭제"
@@ -244,6 +248,10 @@
     "event.deleteConfirm": {
       "jaSha1": "c23c94d93d",
       "text": "이 일정을 삭제할까요?"
+    },
+    "event.drag.recurring": {
+      "jaSha1": "40504b34fb",
+      "text": "이번 일정만 옮겨요. 다른 반복 일정은 ‘일정 편집’ 화면에서 변경할 수 있어요."
     },
     "event.end": {
       "jaSha1": "ecc8edea5c",
@@ -296,6 +304,14 @@
     "event.location": {
       "jaSha1": "07c4e81b27",
       "text": "위치"
+    },
+    "event.menu.duplicate": {
+      "jaSha1": "5f89683940",
+      "text": "복제"
+    },
+    "event.menu.open": {
+      "jaSha1": "119daf93ee",
+      "text": "열기"
     },
     "event.notes": {
       "jaSha1": "9060a06d59",
@@ -1785,6 +1801,14 @@
       "jaSha1": "dacc7265ce",
       "text": "손글씨를 모두 지웠어요"
     },
+    "toast.event.cannotMove": {
+      "jaSha1": "e26f58296e",
+      "text": "이 일정은 변경할 수 없어요"
+    },
+    "toast.event.changedElsewhere": {
+      "jaSha1": "e8e6e75a93",
+      "text": "다른 곳에서 일정이 바뀌어 있어서 변경하지 않았어요"
+    },
     "toast.event.created": {
       "jaSha1": "ef47c27162",
       "text": "일정을 추가했어요"
@@ -1792,6 +1816,14 @@
     "toast.event.deleted": {
       "jaSha1": "2740fc4ddf",
       "text": "일정을 삭제했어요"
+    },
+    "toast.event.duplicated": {
+      "jaSha1": "d5ece88008",
+      "text": "일정을 복제했어요"
+    },
+    "toast.event.moved": {
+      "jaSha1": "00fec4a3b9",
+      "text": "일정을 옮겼어요"
     },
     "toast.event.noAccess": {
       "jaSha1": "0538edc7d0",
@@ -1801,9 +1833,25 @@
       "jaSha1": "41d7eee11d",
       "text": "일정을 추가할 수 있는 캘린더가 없어요"
     },
+    "toast.event.resized": {
+      "jaSha1": "8ac64e53fb",
+      "text": "일정 시간을 변경했어요"
+    },
+    "toast.event.undo": {
+      "jaSha1": "f62457575c",
+      "text": "실행 취소"
+    },
+    "toast.event.undone": {
+      "jaSha1": "20fdd74c82",
+      "text": "원래대로 되돌렸어요"
+    },
     "toast.event.updated": {
       "jaSha1": "e9d0713de6",
       "text": "일정을 업데이트했어요"
+    },
+    "toast.event.useEditor": {
+      "jaSha1": "f951a999d6",
+      "text": "이 일정은 ‘일정 편집’ 화면에서 변경해 주세요"
     },
     "toast.eventBelowDay": {
       "jaSha1": "900c68f5ba",

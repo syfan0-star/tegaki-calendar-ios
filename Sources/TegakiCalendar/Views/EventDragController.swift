@@ -94,8 +94,8 @@ final class EventDragMainClock: EventDragClock {
 
 // MARK: - What the controller tells the screen
 
-/// A toast of the finger's operations (§3.4, §3.5, §3.9–§3.11). The screen shows its text (the keys of §7.1 are named in
-/// `key`; their texts come with the screen's wiring, contract §8.3 (4)) and, with `undo`, the button 「取り消す」.
+/// A toast of the finger's operations (§3.4, §3.5, §3.9–§3.11). The screen shows its text (`text`: the keys of §7.1, also
+/// named in `key`) and, with `undo`, the button 「取り消す」 (`toast.event.undo`).
 enum EventDragNotice: Equatable, Sendable {
     /// 「予定を移動しました」, with 「取り消す」.
     case moved
@@ -128,6 +128,21 @@ enum EventDragNotice: Equatable, Sendable {
         case .useEditor: return "toast.event.useEditor"
         case .deleted: return "toast.event.deleted"
         case .failed: return nil
+        }
+    }
+
+    /// The toast's text in the app's language: the keys of §7.1 (and today's `toast.event.deleted`), or the error's own words.
+    var text: String {
+        switch self {
+        case .moved: return L.text("toast.event.moved")
+        case .resized: return L.text("toast.event.resized")
+        case .duplicated: return L.text("toast.event.duplicated")
+        case .undone: return L.text("toast.event.undone")
+        case .changedElsewhere: return L.text("toast.event.changedElsewhere")
+        case .cannotMove: return L.text("toast.event.cannotMove")
+        case .useEditor: return L.text("toast.event.useEditor")
+        case .deleted: return L.text("toast.event.deleted")
+        case .failed(let error): return error.errorDescription ?? error.localizedDescription
         }
     }
 
@@ -341,6 +356,22 @@ final class EventDragController: ObservableObject {
         selection?.paperRect
     }
 
+    /// What the screen takes from the controller for the canvas and the toolbar (`EventDragWatch` hands it over when it
+    /// changes): the hold, the selected box, a question up (the long press is off then, §3.2), the undo frame (↶ may be
+    /// pressed). It changes at a lift, a let go, a selection, a write — never at a move of the finger — so the screen is not
+    /// drawn again at every move (the overlay alone follows the finger).
+    struct Mirror: Equatable {
+        var holdForEvent = false
+        var selectionRect: CGRect?
+        var asking = false
+        var undoFrameId: UUID?
+    }
+
+    var mirror: Mirror {
+        Mirror(holdForEvent: holdForEvent, selectionRect: selectionRect, asking: question != nil || deleteQuestion != nil,
+               undoFrameId: undoFrame?.id)
+    }
+
     // MARK: What the screen sets
 
     /// The writes (`EventStoreModel`); set by the screen when it appears. Nothing happens without it.
@@ -506,6 +537,7 @@ final class EventDragController: ObservableObject {
             cancelActive(reason)
         case .overlay(let geometry):
             self.geometry = geometry
+            paperMoved(geometry)
         case .paperApplied:
             paperApplied()
         case .palmRefused:
@@ -927,6 +959,17 @@ final class EventDragController: ObservableObject {
         refreshHold()
     }
 
+    /// The lead's decision 3 (docs/R1_5.md D1b): after a gesture ended, the canvas sends one `.overlay` without a box on the
+    /// first scroll or zoom, while nothing floats, is held or is selected. A menu that selects nothing (the month's, the year's,
+    /// a refusal's, read only's) and 「ここに予定を作る」 do not follow the paper, so they close on it, as Apple's context menu
+    /// closes on a scroll (and the button goes at a touch of the paper, §3.6). An overlay with a box (a lift, a handle, a drag,
+    /// a selection) changes nothing here.
+    private func paperMoved(_ geometry: EventOverlayGeometry) {
+        guard geometry.originalRect == nil, active == nil, selection == nil, pendingWrite == nil else { return }
+        hideMenu()
+        hideCreateHere()
+    }
+
     private func dropActive() {
         if active != nil {
             active = nil
@@ -1111,6 +1154,12 @@ final class EventDragController: ObservableObject {
         choose(item, eventId: eventId, context: .allDay, recurring: bandFact(eventId)?.recurring ?? false)
     }
 
+    /// VoiceOver's answer for an event (`EventAccessibility.items`' `refusal`, §3.14): `EventMoveRules.canDrag` of its facts,
+    /// read once per reload of the events (as the band's), since the items are made again at every drawing of the screen.
+    func refusal(of eventId: String) -> EventMoveRules.Refusal? {
+        EventMoveRules.canDrag(bandFact(eventId), calendar: calendar)
+    }
+
     private func bandFact(_ eventId: String) -> EventFacts? {
         guard let model else { return nil }
         if bandFactsRevision != model.revision {
@@ -1220,6 +1269,28 @@ final class EventDragController: ObservableObject {
     func eventEdited(eventId: String) {
         guard let frame = undoFrame else { return }
         if frame.writtenId == eventId || frame.written.calendarItemIdentifier == Self.item(of: eventId) {
+            discardUndo()
+        }
+    }
+
+    /// The editor's answer (`handleSubmit`'s one line, §3.11, 0i-57): an event saved or deleted in the editor drops its undo
+    /// frame (`eventEdited`); a cancel, a new event and the sheet that only looks keep it.
+    func editorAnswered(_ request: EventEditorRequest, _ result: EventEditorResult) {
+        guard case .edit(let eventId, _) = request.mode else { return }
+        switch result {
+        case .save, .delete:
+            eventEdited(eventId: eventId)
+        case .cancel:
+            break
+        }
+    }
+
+    /// The screen opens a page (`show`: ◀ ▶ on one page, a kind, a date of the heading, 「今日」 far away, a double tap): what
+    /// runs is put back and the selection goes (§3.2, §3.12); the undo frame goes with the kind, or with the one page's page
+    /// (`dropsUndo`, §3.11; on the joined path it goes when its day leaves the window, `layoutChanged`).
+    func pageWillOpen(dropsUndo: Bool) {
+        cancelForScreen(.window)
+        if dropsUndo {
             discardUndo()
         }
     }
@@ -1619,6 +1690,33 @@ final class EventDragController: ObservableObject {
             return .off
         }
         return .on(duration: EventPress.duration(allowFinger: allowFinger), edgeInsets: hidden)
+    }
+
+    /// What hides the paper's edges from the auto scroll (§3.4, `EventPressMode`'s `edgeInsets`): the folded round button
+    /// (the dock's clearance at the bottom, as the canvas's `bottomClearance`) and a peeking bar on its edge (its slot's 74 pt);
+    /// the open bar has a slot of its own beside the paper, so nothing.
+    static func hiddenInsets(mode: ToolbarMode, edge: PaletteEdge) -> UIEdgeInsets {
+        switch mode {
+        case .expanded:
+            return .zero
+        case .collapsed:
+            return UIEdgeInsets(top: 0, left: 0, bottom: ToolbarLogic.paperBottomClearance(.collapsed), right: 0)
+        case .peek:
+            switch edge {
+            case .bottom: return UIEdgeInsets(top: 0, left: 0, bottom: ToolbarLogic.topSlotHeight, right: 0)
+            case .top: return UIEdgeInsets(top: ToolbarLogic.topSlotHeight, left: 0, bottom: 0, right: 0)
+            case .left: return UIEdgeInsets(top: 0, left: ToolbarLogic.sideSlotWidth, bottom: 0, right: 0)
+            case .right: return UIEdgeInsets(top: 0, left: 0, bottom: 0, right: ToolbarLogic.sideSlotWidth)
+            }
+        }
+    }
+
+    /// The event a tap answers (a bar, a chip, a box), nil for 「+n件」, a date and nothing (`tap(on:)`'s argument).
+    static func eventId(of target: HitTarget?) -> String? {
+        switch target {
+        case .allDayBar(let id)?, .timedChip(let id)?, .timedBox(let id)?: return id
+        case .moreChips?, .date?, nil: return nil
+        }
     }
 
     /// The event under a finger as a tap answers it (§3.2: `.timedBox` → a box of the time grid, a month's `.timedChip`

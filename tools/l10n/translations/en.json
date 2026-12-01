@@ -237,6 +237,10 @@
       "jaSha1": "3da5c18551",
       "text": "Close"
     },
+    "event.createHere": {
+      "jaSha1": "9d41ede4f7",
+      "text": "Create Event Here"
+    },
     "event.delete": {
       "jaSha1": "5cbdf1fd70",
       "text": "Delete"
@@ -244,6 +248,10 @@
     "event.deleteConfirm": {
       "jaSha1": "c23c94d93d",
       "text": "Delete this event?"
+    },
+    "event.drag.recurring": {
+      "jaSha1": "40504b34fb",
+      "text": "Only this event will be moved. You can change the rest of the series on the Edit Event screen."
     },
     "event.end": {
       "jaSha1": "ecc8edea5c",
@@ -296,6 +304,14 @@
     "event.location": {
       "jaSha1": "07c4e81b27",
       "text": "Location"
+    },
+    "event.menu.duplicate": {
+      "jaSha1": "5f89683940",
+      "text": "Duplicate"
+    },
+    "event.menu.open": {
+      "jaSha1": "119daf93ee",
+      "text": "Open"
     },
     "event.notes": {
       "jaSha1": "9060a06d59",
@@ -1785,6 +1801,14 @@
       "jaSha1": "dacc7265ce",
       "text": "All handwriting erased"
     },
+    "toast.event.cannotMove": {
+      "jaSha1": "e26f58296e",
+      "text": "This event cannot be changed"
+    },
+    "toast.event.changedElsewhere": {
+      "jaSha1": "e8e6e75a93",
+      "text": "The event had been changed elsewhere, so nothing was changed"
+    },
     "toast.event.created": {
       "jaSha1": "ef47c27162",
       "text": "Event added"
@@ -1792,6 +1816,14 @@
     "toast.event.deleted": {
       "jaSha1": "2740fc4ddf",
       "text": "Event deleted"
+    },
+    "toast.event.duplicated": {
+      "jaSha1": "d5ece88008",
+      "text": "Event duplicated"
+    },
+    "toast.event.moved": {
+      "jaSha1": "00fec4a3b9",
+      "text": "Event moved"
     },
     "toast.event.noAccess": {
       "jaSha1": "0538edc7d0",
@@ -1801,9 +1833,25 @@
       "jaSha1": "41d7eee11d",
       "text": "No calendar can take new events"
     },
+    "toast.event.resized": {
+      "jaSha1": "8ac64e53fb",
+      "text": "Event time changed"
+    },
+    "toast.event.undo": {
+      "jaSha1": "f62457575c",
+      "text": "Undo"
+    },
+    "toast.event.undone": {
+      "jaSha1": "20fdd74c82",
+      "text": "Change undone"
+    },
     "toast.event.updated": {
       "jaSha1": "e9d0713de6",
       "text": "Event updated"
+    },
+    "toast.event.useEditor": {
+      "jaSha1": "f951a999d6",
+      "text": "Change this event on the Edit Event screen"
     },
     "toast.eventBelowDay": {
       "jaSha1": "900c68f5ba",

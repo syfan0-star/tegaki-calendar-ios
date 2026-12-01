@@ -237,6 +237,10 @@
       "jaSha1": "3da5c18551",
       "text": "Chiudi"
     },
+    "event.createHere": {
+      "jaSha1": "9d41ede4f7",
+      "text": "Crea evento qui"
+    },
     "event.delete": {
       "jaSha1": "5cbdf1fd70",
       "text": "Elimina"
@@ -244,6 +248,10 @@
     "event.deleteConfirm": {
       "jaSha1": "c23c94d93d",
       "text": "Eliminare questo evento?"
+    },
+    "event.drag.recurring": {
+      "jaSha1": "40504b34fb",
+      "text": "Verrà spostato solo questo evento. Può modificare gli altri nella schermata “Modifica evento”."
     },
     "event.end": {
       "jaSha1": "ecc8edea5c",
@@ -296,6 +304,14 @@
     "event.location": {
       "jaSha1": "07c4e81b27",
       "text": "Luogo"
+    },
+    "event.menu.duplicate": {
+      "jaSha1": "5f89683940",
+      "text": "Duplica"
+    },
+    "event.menu.open": {
+      "jaSha1": "119daf93ee",
+      "text": "Apri"
     },
     "event.notes": {
       "jaSha1": "9060a06d59",
@@ -1785,6 +1801,14 @@
       "jaSha1": "dacc7265ce",
       "text": "Tutta la scrittura a mano è stata cancellata"
     },
+    "toast.event.cannotMove": {
+      "jaSha1": "e26f58296e",
+      "text": "Questo evento non può essere modificato"
+    },
+    "toast.event.changedElsewhere": {
+      "jaSha1": "e8e6e75a93",
+      "text": "L’evento era stato modificato altrove, quindi è rimasto invariato"
+    },
     "toast.event.created": {
       "jaSha1": "ef47c27162",
       "text": "Evento aggiunto"
@@ -1792,6 +1816,14 @@
     "toast.event.deleted": {
       "jaSha1": "2740fc4ddf",
       "text": "Evento eliminato"
+    },
+    "toast.event.duplicated": {
+      "jaSha1": "d5ece88008",
+      "text": "Evento duplicato"
+    },
+    "toast.event.moved": {
+      "jaSha1": "00fec4a3b9",
+      "text": "Evento spostato"
     },
     "toast.event.noAccess": {
       "jaSha1": "0538edc7d0",
@@ -1801,9 +1833,25 @@
       "jaSha1": "41d7eee11d",
       "text": "Nessun calendario può ricevere nuovi eventi"
     },
+    "toast.event.resized": {
+      "jaSha1": "8ac64e53fb",
+      "text": "Orario dell’evento modificato"
+    },
+    "toast.event.undo": {
+      "jaSha1": "f62457575c",
+      "text": "Annulla"
+    },
+    "toast.event.undone": {
+      "jaSha1": "20fdd74c82",
+      "text": "Modifica annullata"
+    },
     "toast.event.updated": {
       "jaSha1": "e9d0713de6",
       "text": "Evento aggiornato"
+    },
+    "toast.event.useEditor": {
+      "jaSha1": "f951a999d6",
+      "text": "Per questo evento, usi la schermata “Modifica evento”"
     },
     "toast.eventBelowDay": {
       "jaSha1": "900c68f5ba",

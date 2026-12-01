@@ -37,6 +37,8 @@ struct ToastView: View {
     static let lineLimit = 3
     /// 1.5 (§3.11): a toast with 「取り消す」 stays this long (s).
     static let actionDuration: TimeInterval = 10
+    /// 1.5: the accessibility identifier of the button (the UI tests find 「取り消す」 in any language).
+    static let actionIdentifier = "toast.action"
 
     /// How long the screen shows `message`: 10 s with a button, else 3 s (6 s for an error), as before.
     static func shownDuration(_ message: ToastMessage) -> TimeInterval {
@@ -107,6 +109,7 @@ struct ToastView: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(Color.accentColor)
                 .accessibilityLabel(action.title)
+                .accessibilityIdentifier(Self.actionIdentifier)
             }
         }
         .padding(.horizontal, 16)

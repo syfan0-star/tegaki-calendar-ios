@@ -340,6 +340,15 @@ struct CalendarRootScreen: View {
     @State private var showSettings = false
     @State private var toast: ToastMessage?
     @State private var toastTask: Task<Void, Never>?
+    // 1.5 (docs/R1_5_CONTRACT.md §2 (the S row), §3.2–§3.14): the finger on the events. The controller lives in a `@State` (as
+    // `colorPanelWatch`), not observed: its overlay (`EventDragOverlay`) follows the finger by itself, and `EventDragWatch`
+    // hands the screen what the canvas and the toolbar take from it (`eventMirror`), so the screen is not drawn again at every
+    // move of the finger.
+    @State private var eventDrag = EventDragController()
+    @State private var eventMirror = EventDragController.Mirror()
+    /// VoiceOver is on: only then are the events' VoiceOver items made (`eventSpoken`; each event's facts are read once per
+    /// reload of the events).
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
     /// Measured size of the lasso menu (a guess until it has been laid out once).
     @State private var menuSize = CGSize(width: 300, height: 44)
 
@@ -813,7 +822,7 @@ struct CalendarRootScreen: View {
                 if toolbarMode == .collapsed {
                     ToolbarDock(
                         tool: tool,
-                        canUndo: canUndo && !readOnly,
+                        canUndo: (canUndo || eventMirror.undoFrameId != nil) && !readOnly,
                         edge: toolbarEdge,
                         onExpand: { toolbarEvent(.dockToolTapped) },
                         onUndo: undo,
@@ -830,7 +839,8 @@ struct CalendarRootScreen: View {
         .overlay(alignment: .bottom) {
             ZStack {
                 if let toast = toast {
-                    ToastView(message: toast)
+                    // 1.5 (§3.11): 「取り消す」 of the finger's toasts (`eventToastAction`).
+                    ToastView(message: toast, onAction: { eventToastAction(toast) })
                         // 1.1 (0-15): above the dock button / the peeking bar (8 pt while expanded).
                         .padding(.bottom, ToolbarLogic.toastBottomPadding(toolbarMode))
                         // 1.4.1 (§4.9, 0e-20): clear of the open bar on the left or the right (0 on every other edge and state).
@@ -1139,7 +1149,11 @@ struct CalendarRootScreen: View {
                                         onColumnDoubleTap: { day in
                                             guard kind != .day else { return }
                                             show(kind: .day, focus: day)
-                                        }
+                                        },
+                                        // 1.5 (§3.8): a bar's long-press menu 「開く」「複製」「削除」, as the paper's.
+                                        barMenu: { eventDrag.bandMenu(for: $0) },
+                                        menuTitle: { EventDragWords.current.menuText($0) },
+                                        onBarMenu: { eventDrag.bandChose($1, eventId: $0) }
                                     )
                                 }
                                 // 1.3 (§3.1): the one page (1.2.3's canvas), the window of joined pages, or the desk alone.
@@ -1175,6 +1189,8 @@ struct CalendarRootScreen: View {
         .frame(width: proxy.size.width, height: proxy.size.height)
         // 1.3: what the two paths watch (`pathObservers`).
         .background(pathObservers(proxy))
+        // 1.5: what the finger on the events watches (`eventObservers`).
+        .background(eventObservers())
         // 1.4.1: what the toolbar's edges watch (`paletteObservers`).
         .background(paletteObservers(proxy))
     }
@@ -1240,7 +1256,8 @@ struct CalendarRootScreen: View {
             tool: toolBinding,
             allowFinger: allowFingerBinding,
             // M5 (M5_CONTRACT §3.1): greyed while read only; the guards are the insurance.
-            canUndo: canUndo && !readOnly,
+            // 1.5 (§3.11): ↶ also undoes the finger's last write on an event (`EventDragController.undo`).
+            canUndo: (canUndo || eventMirror.undoFrameId != nil) && !readOnly,
             canRedo: canRedo && !readOnly,
             onUndo: undo,
             onRedo: redo,
@@ -1269,6 +1286,9 @@ struct CalendarRootScreen: View {
     /// ↶ of the bar and of the dock button.
     private func undo() {
         guard isAllowed(.undoRedo) else { blocked(.undoRedo); return }
+        // 1.5 (§3.11): the finger's last write on an event, while no ink of the person's came after it (the selection goes
+        // first); else the ink, as before.
+        if eventDrag.undo() { return }
         undoTrigger += 1
     }
 
@@ -1314,6 +1334,9 @@ struct CalendarRootScreen: View {
         // 1.2.2 (docs/R1_2_2.md §3.1, §12.2): a stroke being written counts as fresh ink for the age range
         // sheet. Nothing reads it in the body either.
         ageRangePenDownAt = Date()
+        // 1.5 (§3.5, §3.6): a stroke begins (while an event is selected only a Pencil writes): the selection, a menu and
+        // 「ここに予定を作る」 go. Nothing is written when none is shown, so this does not update the screen either.
+        eventDrag.penDown()
         guard ToolbarLogic.modeAfterPenDown(toolbarMode) != toolbarMode else { return }
         withAnimation(.easeInOut(duration: 0.2)) {
             toolbarEvent(.penDown)
@@ -1439,12 +1462,29 @@ struct CalendarRootScreen: View {
                 AppSettings.setZoomFit(fit, for: kind)
             }
         )
+        // 1.5 (§2.1, R4-1): the canvas's event arguments (`withEvents`): the press on the event a tap answers (the screen's
+        // layout, docs/R1_5.md S0''), the press's mode, the gestures to the controller, its selection and hold, VoiceOver.
+        .withEvents(
+            eventAt: { point, zoom in
+                EventDragController.eventHit(target: Self.tapTarget(layout: layout, point: point, zoom: zoom, smallScreen: smallScreen,
+                                                                    allowFinger: allowFinger, currentMonth: currentMonth),
+                                             layout: layout, point: point)
+            },
+            eventPressMode: eventPressMode,
+            onEventGesture: { eventDrag.handle($0) },
+            eventSelection: eventMirror.selectionRect,
+            holdForEvent: eventMirror.holdForEvent,
+            eventSpoken: eventSpoken(layout: layout, events: ["": model.events]),
+            makeEventElements: makeEventElements
+        )
         .id(canvasIdentity)
         .overlay(alignment: .topLeading) {
             GeometryReader { proxy in
                 selectionMenu(in: CGRect(origin: .zero, size: proxy.size))
             }
         }
+        // 1.5 (§3.4–§3.6, §3.9): the floating box, the menu, the handles, 「ここに予定を作る」 and the questions over the paper.
+        .overlay(alignment: .topLeading) { eventOverlay }
     }
 
     /// 「予定にする／削除／選択解除」 above the selection frame (below it when there is no room; M3b
@@ -1571,6 +1611,8 @@ struct CalendarRootScreen: View {
             inkChangedThisVisit = true
             lastInkChangeAt = Date()
             noteReviewInk()
+            // 1.5 (§3.11): ↶ undoes the ink once it came after the finger's write on an event.
+            eventDrag.noteOwnInk()
         }
         return Binding(get: pair.get, set: pair.set)
     }
@@ -1610,6 +1652,8 @@ struct CalendarRootScreen: View {
             inkChangedThisVisit = true
             lastInkChangeAt = at
             noteReviewInk()
+            // 1.5 (§3.11): as the one page's binding.
+            eventDrag.noteOwnInk()
         }
         paths.onStageTwo = { _ in
             showToast(SpanGuide.stageTwoNotice, duration: Self.strokeBudgetNoticeDuration, lineLimit: SpanGuide.stageTwoNoticeLines)
@@ -1740,6 +1784,10 @@ struct CalendarRootScreen: View {
                     toolbarEvent(.wentToBackground)
                 }
             }
+            // 1.5 (§3.9, §3.11): to the background, the finger's undo frame goes and its question is a cancel.
+            if scenePhase == .background {
+                eventDrag.appWentToBackground()
+            }
             // 1.2.3 (docs/R1_2_3.md §3, G3): the next round trips confirm the iCloud account first (`sceneLeft` calls
             // `sync.applicationDidEnterBackground()` after the save).
         case .active:
@@ -1820,6 +1868,10 @@ struct CalendarRootScreen: View {
 
     /// Saves the current page, then switches to `(newKind, newFocus)` (its ink, its events, its layout).
     private func show(kind newKind: PageKind, focus newFocus: DayKey) {
+        // 1.5 (§3.2, §3.11, §3.12): what floats is put back and the selection goes; the event's undo frame goes with another
+        // kind or another page of the one page (on the joined path, when its day leaves the window).
+        eventDrag.pageWillOpen(dropsUndo: newKind != kind
+            || (paths.path != .joined && PageNavigation.pageId(newKind, focus: newFocus, weekStart: weekStart) != pageId))
         // 1.2.1 (docs/R1_2_1.md §2.4): every page opened is a new visit; a waiting rating prompt is dropped
         // (`move(by:)` schedules again after this).
         reviewTask?.cancel()
@@ -1897,6 +1949,8 @@ struct CalendarRootScreen: View {
     /// ◀ ▶. 1.2.1 (docs/R1_2_1.md §2.4): the page left was written on (read before `show` starts a new
     /// visit), so the rating prompt may follow a pause on the new page.
     private func move(by delta: Int) {
+        // 1.5 (§3.2, §3.12): a button outside the paper puts back what floats and clears the selection first.
+        eventDrag.cancelForScreen()
         // 1.3 (§2 #5): the window slides one page on the same canvas (under the pen the canvas waits); the rating
         // prompt's visit ends at the stop (`spanStopped`).
         if case .slide(let pages)? = paths.move(by: delta) {
@@ -1915,6 +1969,8 @@ struct CalendarRootScreen: View {
     /// page it opened; the now is `show`'s, 「今日」 in screenshot mode). Those are the one page's lines at the end; the
     /// joined path is `ScreenPaths.today`'s (1.4.3: the month's window and the year's too).
     private func goToday() {
+        // 1.5 (§3.2, §3.12): as ◀ ▶.
+        eventDrag.cancelForScreen()
         let today = DayKey(ScreenshotMode.current?.today ?? Date())
         // 1.3 (§2 #6, wave C §4.1), the week and the day: far, a new window; near at the overview, a slide; today's page
         // already the focus at the overview, nothing (1.2.3); zoomed in, today brought on screen (band lu). 1.4.1 (§16.3.4):
@@ -1974,6 +2030,8 @@ struct CalendarRootScreen: View {
     /// then reports is kept by its closures, `onZoomRatioChange` and `onZoomFitChange`). 「今日」 (`goToday`) never changes
     /// the zoom.
     private func resetZoom() {
+        // 1.5 (§3.2, §3.12): as ◀ ▶.
+        eventDrag.cancelForScreen()
         zoomResetTrigger += 1
     }
 
@@ -2026,6 +2084,8 @@ struct CalendarRootScreen: View {
     private func relayout() {
         paper = Self.makePaper(kind: kind, focus: focus, events: model.events, inkBottoms: onePage.page.inkBottoms(), now: now,
                                holidays: HolidayChoice.current, weekStart: weekStart)
+        // 1.5 (§3.5, §3.10): the finger's controller reads the screen's layout (the landed box, the selection's box).
+        feedEventLayout()
     }
 
     // MARK: - Holidays and the week start (1.2, docs/M7B_CONTRACT.md §5.6, §10.3–§10.5)
@@ -2236,8 +2296,10 @@ struct CalendarRootScreen: View {
         // 1.2.1 (docs/R1_2_1.md §9.2): a finger's tap on the paper stops the rating prompt's wait too. (A
         // finger that only scrolls is not reported by the canvas, one of the 18 frozen files.)
         reviewTask?.cancel()
-        guard let hit = Self.tapTarget(layout: layout, point: point, zoom: zoom, smallScreen: smallScreen,
-                                       allowFinger: allowFinger, currentMonth: currentMonth) else { return }
+        let target = Self.tapTarget(layout: layout, point: point, zoom: zoom, smallScreen: smallScreen,
+                                    allowFinger: allowFinger, currentMonth: currentMonth)
+        // 1.5 (§3.5): with an event selected or a menu shown, the tap only clears it (a tap on that event opens it as before).
+        guard !eventDrag.tap(on: EventDragController.eventId(of: target)), let hit = target else { return }
         switch hit {
         case .allDayBar(let id), .timedChip(let id), .timedBox(let id):
             openEdit(eventId: id)
@@ -2426,6 +2488,7 @@ struct CalendarRootScreen: View {
     /// handwriting (when asked and the page is still the same), remembers the calendar, toasts.
     /// A throw propagates to the sheet, which shows it and stays open.
     private func handleSubmit(_ request: EventEditorRequest, _ result: EventEditorResult) async throws {
+        eventDrag.editorAnswered(request, result) // 1.5 (§3.11): saved or deleted here, the event's undo frame goes
         switch result {
         case .cancel:
             editor = nil
@@ -2485,6 +2548,8 @@ struct CalendarRootScreen: View {
         selection = nil
         viewport = .zero
         relayout()
+        // 1.5 (§3.11): the finger's undo frame goes with the ink.
+        eventDrag.discardUndo()
         guard !ScreenshotMode.isActive else {
             showToast(L.text("toast.erased"))
             return
@@ -2587,6 +2652,8 @@ struct CalendarRootScreen: View {
             }
             // 1.3 (§2 #14): the window opens anew on what the import wrote (nothing on the one-page path).
             paths.importDidFinish(opening(kind: kind, focus: focus))
+            // 1.5 (§3.11): after an import the finger's undo frame goes.
+            eventDrag.discardUndo()
             let otherWeekStart = WeekStartChoice.otherForm(amongPageIds: outcome.pages.map(\.pageId), current: weekStart)
             importPhase = .done(imported, skipped: outcome.skipped, isAppExport: outcome.isAppExport, otherWeekStart: otherWeekStart)
         } catch {
@@ -2790,6 +2857,8 @@ struct CalendarRootScreen: View {
         // 1.3 (§2 #13): `onePage.reload(sync.load(pageId))` on the one-page path, else a new window.
         paths.reloadShown(opening(kind: kind, focus: focus))
         relayout()
+        // 1.5 (§3.11): after the account's answer the finger's undo frame goes.
+        eventDrag.discardUndo()
     }
 
     // MARK: - Subscription and read only (M5 contract §3.1, §4.2)
@@ -3261,6 +3330,20 @@ extension CalendarRootScreen {
                 AppSettings.setZoomFit(fit, for: kind)
             }
         )
+        // 1.5 (§2.1, R4-1): as the one page's, on the window (band lu): the event `ScreenPaths.tapTarget` answers there.
+        .withEvents(
+            eventAt: { point, zoom in
+                guard let span = paths.span else { return nil }
+                return ScreenPaths.eventAt(layout: span.layout, point: point, zoom: zoom, smallScreen: smallScreen, allowFinger: allowFinger,
+                                           currentMonth: currentMonth)
+            },
+            eventPressMode: eventPressMode,
+            onEventGesture: { eventDrag.handle($0) },
+            eventSelection: eventMirror.selectionRect,
+            holdForEvent: eventMirror.holdForEvent,
+            eventSpoken: eventSpoken(layout: span.layout, events: span.events),
+            makeEventElements: makeEventElements
+        )
         .id(span.id)
         // §3.14: the guide at the top edge of the paper, right under the band.
         .overlay(alignment: .top) {
@@ -3271,6 +3354,8 @@ extension CalendarRootScreen {
                 selectionMenu(in: CGRect(origin: .zero, size: proxy.size))
             }
         }
+        // 1.5: the finger's overlay (§3.4–§3.6, §3.9), as on the one page.
+        .overlay(alignment: .topLeading) { eventOverlay }
     }
 
     /// Screenshot mode's invisible elements of the joined pages (§3.12; the plan §4.3; C3-M4), like `l10n.state`: 1 × 1 pt
@@ -3401,9 +3486,12 @@ extension CalendarRootScreen {
     func joinedTap(at point: CGPoint, zoom: CGFloat, smallScreen: Bool) {
         reviewTask?.cancel()
         guide.close()
-        guard let span = paths.span,
-              let hit = ScreenPaths.tapTarget(layout: span.layout, point: point, zoom: zoom, smallScreen: smallScreen,
-                                              allowFinger: allowFinger, currentMonth: currentMonth) else { return }
+        let target = paths.span.flatMap {
+            ScreenPaths.tapTarget(layout: $0.layout, point: point, zoom: zoom, smallScreen: smallScreen, allowFinger: allowFinger,
+                                  currentMonth: currentMonth)
+        }
+        // 1.5 (§3.5): as `handleTap`.
+        guard !eventDrag.tap(on: EventDragController.eventId(of: target)), let hit = target else { return }
         switch hit {
         case .allDayBar(let id), .timedChip(let id), .timedBox(let id):
             openEdit(eventId: id)
@@ -3997,5 +4085,156 @@ struct PaletteDragLayer: View {
             .onChange(of: frame) { room.screenFrame = proxy.frame(in: .global) }
         }
         .allowsHitTesting(false)
+    }
+}
+
+// MARK: - 1.5: the finger on the events (docs/R1_5_CONTRACT.md §2 (the S row), §2.1, §3.2–§3.14, §8.1 D1c)
+
+extension CalendarRootScreen {
+    /// When the controller reads the layout again (`feedEventLayout`): another path, another window, a window composed anew
+    /// (its `windowVersion` moves with every new layout). The one page's new paper comes through `relayout`.
+    private struct EventLayoutKey: Equatable {
+        var path: ScreenPaths.Path
+        var span: String?
+        var version: Int?
+    }
+
+    /// The canvas's long press (§3.2, 0i-49): off under a sheet, the settings, the account question or a question of the
+    /// finger's own, with the lasso or the 予定 tool, a lasso selection, the eraser while 「指でも書く」 is on; on while read only
+    /// (「開く」 stays, §3.9). The auto scroll's edges leave out the folded round button and a peeking bar (§3.4).
+    private var eventPressMode: EventPressMode {
+        EventDragController.pressMode(covered: sheetIsUp || showAccountChange || eventMirror.asking, overlayTool: tool.isOverlayTool,
+                                      lassoSelection: selection != nil, eraser: tool.isEraser, allowFinger: allowFinger,
+                                      hidden: EventDragController.hiddenInsets(mode: toolbarMode, edge: paletteEdge))
+    }
+
+    /// The finger's overlay over a canvas (§3.4–§3.6, §3.9), in the canvas's own coordinates; screenshot mode's `events.state`
+    /// with `--screenshot-event-writes` only (`model.demoEventState`, nil otherwise).
+    private var eventOverlay: some View {
+        EventDragOverlay(controller: eventDrag, words: EventDragWords.current, eventState: model.demoEventState)
+    }
+
+    /// VoiceOver's items of the events on the paper (§3.14): none in screenshot mode (the XCUI tree stays 1.4.4's, 0i-24) and
+    /// none while VoiceOver is off (each event's facts are read once per reload of the events for its actions, which only
+    /// VoiceOver uses). `events`: the one page's under "", the window's by page id (`SpanSession.events`).
+    private func eventSpoken(layout: any PageLayout, events: [String: [LayoutEvent]]) -> [EventSpokenItem] {
+        guard voiceOverOn, !ScreenshotMode.isActive else { return [] }
+        let drag = eventDrag
+        if let span = layout as? SpanLayout {
+            return EventAccessibility.items(for: span, events: events, refusal: { drag.refusal(of: $0) }, moves: drag.features.spokenMoves)
+        }
+        return EventAccessibility.items(for: layout, events: events.values.flatMap { $0 }, refusal: { drag.refusal(of: $0) },
+                                        moves: drag.features.spokenMoves)
+    }
+
+    /// The canvas's `makeEventElements` (R4-13, §3.14): V's elements, every action of which goes the finger's own way (the
+    /// lead's path (b), docs/R1_5.md D1b: `EventDragController.perform` — the recurring question, read only's gate, the toast
+    /// with 「取り消す」, 「削除」 through its confirmation); 「開く」 is also named as an action.
+    private var makeEventElements: ([EventSpokenItem], CGFloat, UIView) -> [UIAccessibilityElement] {
+        let eventDrag = eventDrag
+        return { items, zoom, canvas in
+            EventAccessibility.elements(items, zoom: zoom, container: canvas, openName: L.text("event.menu.open")) { id, action in
+                eventDrag.perform(action, eventId: id)
+            }
+        }
+    }
+
+    /// What the finger on the events watches, on a clear view behind the column (as `pathObservers`): the controller's own state
+    /// the canvas and the toolbar take (`EventDragWatch` → `eventMirror`), its model, effects and settings at the appearance,
+    /// the window's layout, read only and 「指でも書く」, and the tool, a sheet and the account question, which put back what
+    /// floats and clear the selection (§3.2, §3.12).
+    private func eventObservers() -> some View {
+        EventDragWatch(controller: eventDrag) { eventMirror = $0 }
+            .onAppear { eventAppear() }
+            .onChange(of: EventLayoutKey(path: paths.path, span: paths.span?.id, version: paths.span?.windowVersion)) { feedEventLayout() }
+            .onChange(of: readOnly) { eventDrag.readOnly = readOnly }
+            .onChange(of: allowFinger) { eventDrag.allowFinger = allowFinger }
+            .onChange(of: tool) { eventDrag.cancelForScreen(.tool) }
+            .onChange(of: sheetIsUp) {
+                if sheetIsUp { eventDrag.cancelForScreen(.sheet) }
+            }
+            .onChange(of: showAccountChange) {
+                if showAccountChange { eventDrag.cancelForScreen(.sheet) }
+            }
+    }
+
+    /// The controller's model (the writes), settings and effects, once the screen is there.
+    private func eventAppear() {
+        eventDrag.model = model
+        eventDrag.readOnly = readOnly
+        eventDrag.allowFinger = allowFinger
+        eventDrag.onEffect = { eventEffect($0) }
+        feedEventLayout()
+    }
+
+    /// The layout the controller reads (docs/R1_5.md S0'': the screen's, never the canvas's own): the window's on the joined
+    /// path, else the one page's.
+    private func feedEventLayout() {
+        if paths.path == .joined, let span = paths.span {
+            eventDrag.layout = span.layout
+        } else {
+            eventDrag.layout = layout
+        }
+    }
+
+    /// What the controller asks the screen to do (`EventDragEffect`).
+    private func eventEffect(_ effect: EventDragEffect) {
+        switch effect {
+        case .openEditor(let eventId):
+            openEdit(eventId: eventId)
+        case .openCreate(let range, let ownerPageId):
+            openCreate(range: range, snapshot: nil, inkIds: [], ownerPageId: ownerPageId)
+        case .removeStrokes(let ids):
+            send(.removeStrokes(ids))
+        case .blocked(let action):
+            blocked(action)
+        case .toast(let notice, let undo):
+            showEventToast(notice, undo: undo)
+        case .trace(let mark):
+            InkTrace.note(mark)
+        }
+    }
+
+    /// A toast of the finger (§3.4, §3.11): with the undo frame's id, the button 「取り消す」 (`ToastAction`'s id is the frame's)
+    /// for `ToastView.actionDuration`; else 3 s, an error 6 s. The UI tests' probe keeps every toast 20 s, as `showToast`.
+    private func showEventToast(_ notice: EventDragNotice, undo: UUID?) {
+        let action = undo.map { ToastAction(title: L.text("toast.event.undo"), id: $0) }
+        let message = ToastMessage(text: notice.text, isError: notice.isError, action: action)
+        toast = message
+        toastTask?.cancel()
+        let shown = ScreenshotMode.current?.probe == true ? ScreenshotMode.probeToastDuration : ToastView.shownDuration(message)
+        toastTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(shown))
+            if Task.isCancelled { return }
+            if toast?.id == message.id { toast = nil }
+        }
+    }
+
+    /// 「取り消す」 of a toast: the toast goes (the button is used once) and the frame it was shown for is undone.
+    private func eventToastAction(_ message: ToastMessage) {
+        guard let frameId = message.action?.id else { return }
+        if toast?.id == message.id { toast = nil }
+        eventDrag.undoFromToast(frameId)
+    }
+}
+
+extension InkCanvasView {
+    /// 1.5 (docs/R1_5_CONTRACT.md §2.1, R4-1): the canvas's event arguments, set on the value the screen made. They are the
+    /// memberwise init's last parameters (after `onZoomFitChange`), but both calls must still end at `onZoomFitChange`, as
+    /// 1.4.1's frozen ZoomFitWiringTests reads them (tools/span/TESTS_1_4_1.sha256), so the screen sets them here; without
+    /// this the canvas keeps their defaults (1.4.4's canvas).
+    func withEvents(eventAt: @escaping (CGPoint, CGFloat) -> EventHit?, eventPressMode: EventPressMode,
+                    onEventGesture: @escaping (EventGesture) -> Void, eventSelection: CGRect?, holdForEvent: Bool,
+                    eventSpoken: [EventSpokenItem],
+                    makeEventElements: @escaping ([EventSpokenItem], CGFloat, UIView) -> [UIAccessibilityElement]) -> InkCanvasView {
+        var canvas = self
+        canvas.eventAt = eventAt
+        canvas.eventPressMode = eventPressMode
+        canvas.onEventGesture = onEventGesture
+        canvas.eventSelection = eventSelection
+        canvas.holdForEvent = holdForEvent
+        canvas.eventSpoken = eventSpoken
+        canvas.makeEventElements = makeEventElements
+        return canvas
     }
 }

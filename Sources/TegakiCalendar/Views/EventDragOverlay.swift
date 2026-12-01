@@ -2,10 +2,9 @@ import Layout
 import SwiftUI
 import UIKit
 
-/// 1.5 (docs/R1_5_CONTRACT.md §7.1): the words the finger's overlay shows. The screen fills them in (the new keys of §7.1
-/// — `event.menu.open`, `event.menu.duplicate`, `event.createHere`, `event.drag.recurring` — come with its wiring, contract
-/// §8.3 (4); the others are today's `event.delete`, `event.cancel`, `event.deleteConfirm`, `recurrence.title`,
-/// `recurrence.thisEvent`).
+/// 1.5 (docs/R1_5_CONTRACT.md §7.1): the words the finger's overlay shows (`current`, which the screen passes): the new keys of
+/// §7.1 — `event.menu.open`, `event.menu.duplicate`, `event.createHere`, `event.drag.recurring` — and today's `event.delete`,
+/// `event.cancel`, `event.deleteConfirm`, `recurrence.title`, `recurrence.thisEvent`.
 struct EventDragWords: Equatable {
     /// 「開く」 (`event.menu.open`).
     var open: String
@@ -34,6 +33,14 @@ struct EventDragWords: Equatable {
         case .delete: return delete
         }
     }
+
+    /// The words in the app's language (the screen's wiring, contract §8.3 (4)).
+    static var current: EventDragWords {
+        EventDragWords(open: L.text("event.menu.open"), duplicate: L.text("event.menu.duplicate"), delete: L.text("event.delete"),
+                       cancel: L.text("event.cancel"), deleteConfirm: L.text("event.deleteConfirm"),
+                       createHere: L.text("event.createHere"), recurringTitle: L.text("recurrence.title"),
+                       recurringMessage: L.text("event.drag.recurring"), thisEvent: L.text("recurrence.thisEvent"))
+    }
 }
 
 /// 1.5 (docs/R1_5_CONTRACT.md §2 (the S row), §3.4–§3.6, §3.9, §3.11, §5.6; 0i-46): what the finger's operations draw over
@@ -54,6 +61,17 @@ struct EventDragOverlay: View {
 
     /// The accessibility identifier of `events.state` (§5.6).
     static let stateIdentifier = "events.state"
+    /// The accessibility identifier of 「ここに予定を作る」 (the UI tests find it in any language).
+    static let createHereIdentifier = "event.createHere"
+
+    /// The accessibility identifier of a menu button: "event.menu.open", "event.menu.duplicate", "event.menu.delete".
+    static func menuIdentifier(_ item: EventMenuItem) -> String {
+        switch item {
+        case .open: return "event.menu.open"
+        case .duplicate: return "event.menu.duplicate"
+        case .delete: return "event.menu.delete"
+        }
+    }
     /// The handle's look (pt; its target is `EventPress.handleTarget`, 44).
     static let handleDiameter: CGFloat = 12
     /// The time label's distance from the finger (pt): up and to the left of it.
@@ -268,6 +286,7 @@ struct EventDragOverlay: View {
             .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08)))
             .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
             .accessibilityLabel(words.createHere)
+            .accessibilityIdentifier(Self.createHereIdentifier)
             .background(
                 GeometryReader { measured in
                     Color.clear
@@ -368,6 +387,7 @@ struct EventMenuBar: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(words.menuText(item))
+                .accessibilityIdentifier(EventDragOverlay.menuIdentifier(item))
             }
         }
         .frame(height: 44)
@@ -378,5 +398,21 @@ struct EventMenuBar: View {
         )
         .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// 1.5: tells the screen when `EventDragController.mirror` changes. It alone (with `EventDragOverlay`) observes the controller,
+/// so the screen, which keeps the controller in a `@State` without observing it, is drawn again only when what the canvas and
+/// the toolbar take from it changes — not at every move of the finger. A clear view that takes no touch and is not read.
+struct EventDragWatch: View {
+    @ObservedObject var controller: EventDragController
+    var onChange: (EventDragController.Mirror) -> Void
+
+    var body: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onAppear { onChange(controller.mirror) }
+            .onChange(of: controller.mirror) { onChange(controller.mirror) }
     }
 }
