@@ -201,6 +201,22 @@
       "jaSha1": "4a37aeaa33",
       "text": "Sample"
     },
+    "event.action.earlier": {
+      "jaSha1": "6f1773212b",
+      "text": "Move 15 Minutes Earlier"
+    },
+    "event.action.later": {
+      "jaSha1": "fb2432437a",
+      "text": "Move 15 Minutes Later"
+    },
+    "event.action.nextDay": {
+      "jaSha1": "cadbbc3fdf",
+      "text": "Move to Next Day"
+    },
+    "event.action.previousDay": {
+      "jaSha1": "1009fec560",
+      "text": "Move to Previous Day"
+    },
     "event.allDay": {
       "jaSha1": "32d20f0404",
       "text": "All-day"
@@ -308,6 +324,14 @@
     "event.snapshotCaption": {
       "jaSha1": "48fcac2b68",
       "text": "What you wrote"
+    },
+    "event.spoken.allDay": {
+      "jaSha1": "eb9d3610b3",
+      "text": "All-day, %@"
+    },
+    "event.spoken.timed": {
+      "jaSha1": "41c8288e7d",
+      "text": "%1$@ to %2$@, %3$@"
     },
     "event.start": {
       "jaSha1": "a95bf2fed6",
