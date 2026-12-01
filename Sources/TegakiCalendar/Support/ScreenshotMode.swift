@@ -119,7 +119,8 @@ import UIKit
 /// test and fixture is what 1.4.4 made: `--screenshot-event-writes` (`eventWrites`, the UI tests of the finger only: the demo
 /// events live in a writable book in memory, `DemoEventBook`, that the finger's moves, handles, duplicates and deletes write,
 /// never EventKit) and `--screenshot-drag lifted|selected|undo|create|create-here|day-lifted|month-menu` (`drag`, `DragShot`:
-/// the state of the finger's photos; it uses the writable book too). The demo events, pages and ink do not change.
+/// the state of the finger's photos; alone it does not make the book, 0i-24: a photo that needs a written demo passes
+/// `--screenshot-event-writes` too). The demo events, pages and ink do not change.
 enum ScreenshotMode {
     /// The sheets a screenshot can show (`--screenshot-sheet`; M3b contract §5, M4 contract §6.6,
     /// M5 contract §7.5: `paywall`, M6 contract §3.5: `export`, 1.1 (M7A_CONTRACT §7.3): `info`,
@@ -203,6 +204,7 @@ enum ScreenshotMode {
     /// an empty slot (`create`), the iPhone's 「ここに予定を作る」 (`create-here`), the day's event lifted (`day-lifted`), the
     /// month's menu of a long press (`month-menu`). nil (no value or an unknown one) = none. The screen builds the state;
     /// the page is `--screenshot-page`'s (`page` is the one each state is meant for). Not a `Sheet` (its 11 cases are fixed).
+    /// It does not make the writable demo (`Config.usesDemoEventBook`, 0i-24).
     enum DragShot: String, Equatable, Sendable, CaseIterable {
         case lifted, selected, undo, create
         case createHere = "create-here"
@@ -387,11 +389,11 @@ enum ScreenshotMode {
         /// `--screenshot-drag <state>`: the state of a photo of the finger (`DragShot`); nil (no value or an unknown one) = none.
         var drag: DragShot? = nil
 
-        /// 1.5: the demo events are the writable book (`DemoEventBook.atLaunch`): with `--screenshot-event-writes`, and with
-        /// `--screenshot-drag` (its states move, select or copy a demo event). Without both, screenshot mode's writes do
-        /// nothing, as in 1.4.4.
+        /// 1.5: the demo events are the writable book (`DemoEventBook.atLaunch`) with `--screenshot-event-writes` only
+        /// (docs/R1_5_CONTRACT.md §2.1, §3.10, 0i-24; `--screenshot-drag` alone does not make it, so `demoEventState` and
+        /// the `events.state` element stay away from the photos). Without it, screenshot mode's writes do nothing, as in 1.4.4.
         var usesDemoEventBook: Bool {
-            eventWrites || drag != nil
+            eventWrites
         }
 
         /// 1.3: the window opens joined (week and day): `--screenshot-span on` without `--screenshot-single-page`.

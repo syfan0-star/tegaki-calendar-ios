@@ -61,7 +61,7 @@ final class EventStoreModel: ObservableObject {
     /// CI screenshot mode (`ScreenshotMode`): demo events instead of EventKit, no permission request.
     private let screenshot: Bool
     /// 1.5 (docs/R1_5_CONTRACT.md §2.1, §3.10, §5.5, 0i-24, E-6): screenshot mode's writable demo (`DemoEventBook`), with
-    /// `--screenshot-event-writes` or `--screenshot-drag` only; nil otherwise and always outside screenshot mode. With it
+    /// `--screenshot-event-writes` only; nil otherwise and always outside screenshot mode. With it
     /// the two readings of screenshot mode (`reload()` and `events(from:to:allDayOnly:)`) read the book, and the finger's
     /// writes and `delete` write it; EventKit is never asked. Without it screenshot mode is 1.4.4's: the demo month, and
     /// writes that do nothing.
@@ -77,7 +77,7 @@ final class EventStoreModel: ObservableObject {
     ///   default, as in 1.2.3; the unit tests pass true to read the demo month (`ScreenshotMode.current` is fixed by the
     ///   launch arguments) and false for the host's own calendar access.
     /// - Parameter demoBook: 1.5 (§5.5): screenshot mode's writable demo; nil (the default) = the launch's
-    ///   (`DemoEventBook.atLaunch`: with `--screenshot-event-writes` or `--screenshot-drag` only). The unit tests pass one.
+    ///   (`DemoEventBook.atLaunch`: with `--screenshot-event-writes` only). The unit tests pass one.
     ///   Ignored outside screenshot mode.
     init(service: EventKitService? = nil, defaults: UserDefaults = .standard, screenshot: Bool = ScreenshotMode.isActive,
          demoBook: DemoEventBook? = nil) {
@@ -337,7 +337,8 @@ final class EventStoreModel: ObservableObject {
     }
 
     /// 1.5 (§5.6): the writable demo's events as `events.state` reads them out for the UI tests (`DemoEventBook.stateText`);
-    /// nil without the book (normal use and every other screenshot).
+    /// nil without the book (normal use and every other screenshot, the photos of `--screenshot-drag` alone included), so
+    /// in a launch it is non-nil exactly when `ScreenshotMode.current?.eventWrites` is true (the unit tests pass a book).
     var demoEventState: String? {
         demoBook?.stateText
     }

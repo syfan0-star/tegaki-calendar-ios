@@ -5,8 +5,8 @@ import XCTest
 /// 1.5 (docs/R1_5_CONTRACT.md §2.1, §4.2 K-10, §5.5, §5.6; 0i-24): screenshot mode's writable demo (`DemoEventBook`) and its
 /// two launch arguments.
 /// - The book starts as the demo month, byte for byte (`ScreenshotMode.demoEvents(for:)`), and writing it never changes the
-///   demo itself; without `--screenshot-event-writes` and `--screenshot-drag` there is no book and the `Config` of every
-///   earlier argument is the same value as before.
+///   demo itself; without `--screenshot-event-writes` there is no book (`--screenshot-drag` alone makes none, 0i-24) and the
+///   `Config` of every earlier argument is the same value as before.
 /// - A copy's id is the source's item with "-copy-<n>", never with "|" or "~" (K-10).
 /// - A moved event's id follows its start as EventKit's does (§3.10 7): "<item>@<whole seconds>" away from home, the bare
 ///   item at home; a move with an id from before (a screen that did not take the new one) is "changed elsewhere".
@@ -30,8 +30,10 @@ final class DemoEventBookTests: XCTestCase {
         XCTAssertEqual(DemoEventBook(events: demo), book)
     }
 
-    /// The book is the launch's only with one of the two new arguments; the Config of the earlier arguments is the same
-    /// value as before (1.2.3's tests build it with `Config(page:month:today:focus:sheet:)`).
+    /// The book is the launch's only with `--screenshot-event-writes` (§2.1, §3.10, 0i-24): `--screenshot-drag` alone makes
+    /// none, so its photos have no `demoEventState` and the gate of the `events.state` element (`eventWrites`) stays closed;
+    /// the two together make one. The Config of the earlier arguments is the same value as before (1.2.3's tests build it
+    /// with `Config(page:month:today:focus:sheet:)`).
     func testTheLaunchArguments() throws {
         let plain = try XCTUnwrap(ScreenshotMode.parse(base))
         XCTAssertEqual(plain, ScreenshotMode.Config(page: .week, month: october, today: ScreenshotMode.todayInstant(for: october),
@@ -55,13 +57,18 @@ final class DemoEventBookTests: XCTestCase {
         for shot in ScreenshotMode.DragShot.allCases {
             let config = try XCTUnwrap(ScreenshotMode.parse(base + ["--screenshot-drag", shot.rawValue]))
             XCTAssertEqual(config.drag, shot)
-            XCTAssertFalse(config.eventWrites)
-            XCTAssertTrue(config.usesDemoEventBook, "\(shot): its state writes the demo")
-            XCTAssertNotNil(DemoEventBook.atLaunch(config))
+            XCTAssertFalse(config.eventWrites, "\(shot): the gate of events.state stays closed")
+            XCTAssertFalse(config.usesDemoEventBook, "\(shot): no writable demo for a photo alone")
+            XCTAssertNil(DemoEventBook.atLaunch(config))
             XCTAssertEqual(config.page, .week, "the page stays --screenshot-page's")
             var same = plain
             same.drag = shot
             XCTAssertEqual(config, same)
+            let both = try XCTUnwrap(ScreenshotMode.parse(base + ["--screenshot-drag", shot.rawValue, "--screenshot-event-writes"]))
+            XCTAssertTrue(both.eventWrites)
+            XCTAssertEqual(both.drag, shot)
+            XCTAssertTrue(both.usesDemoEventBook, "\(shot) with --screenshot-event-writes: the book")
+            XCTAssertEqual(DemoEventBook.atLaunch(both)?.events, ScreenshotMode.demoEvents(for: october))
         }
         XCTAssertEqual(ScreenshotMode.DragShot.allCases.map(\.rawValue),
                        ["lifted", "selected", "undo", "create", "create-here", "day-lifted", "month-menu"])

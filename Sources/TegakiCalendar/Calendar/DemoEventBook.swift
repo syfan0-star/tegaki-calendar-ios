@@ -2,11 +2,11 @@ import Foundation
 import Layout
 
 /// 1.5 (docs/R1_5_CONTRACT.md §2, §2.1, §3.10, §5.5, §5.6; 0i-24, E-6, K-10): screenshot mode's writable demo, in memory
-/// only. With `--screenshot-event-writes` (the UI tests of the finger) or `--screenshot-drag` (the photos of it)
-/// `EventStoreModel` reads its events and writes the finger's moves, handles, duplicates and deletes into it, so the UI
+/// only. With `--screenshot-event-writes` (the UI tests of the finger; only it, 0i-24: `--screenshot-drag` alone makes no
+/// book) `EventStoreModel` reads its events and writes the finger's moves, handles, duplicates and deletes into it, so the UI
 /// tests can move a demo event and see it moved, on the one-page path and in the joined window. It never calls EventKit and
 /// nothing is stored: every launch starts from the launch's demo month (`ScreenshotMode.demoEvents(for:)`, the same events
-/// in the same order). Without either argument there is no book, and screenshot mode is 1.4.4's byte for byte.
+/// in the same order). Without the argument there is no book, and screenshot mode is 1.4.4's byte for byte.
 ///
 /// Every demo event is writable, the user's own and without attendees (the demo calendars are, `calendarOptions`), and none
 /// recurs; the rules are the real ones (`EventMoveRules`). **A demo id follows the event's start as EventKit's layout id of
@@ -43,8 +43,8 @@ struct DemoEventBook: Equatable {
         self.init(events: ScreenshotMode.demoEvents(for: month))
     }
 
-    /// The launch's book: with `--screenshot-event-writes` or `--screenshot-drag` (`Config.usesDemoEventBook`), the demo
-    /// month of `--screenshot-month`; nil otherwise and outside screenshot mode.
+    /// The launch's book: with `--screenshot-event-writes` (`Config.usesDemoEventBook`), the demo month of
+    /// `--screenshot-month`; nil otherwise (`--screenshot-drag` alone too) and outside screenshot mode.
     static func atLaunch(_ config: ScreenshotMode.Config?) -> DemoEventBook? {
         guard let config, config.usesDemoEventBook else { return nil }
         return DemoEventBook(month: config.month)
