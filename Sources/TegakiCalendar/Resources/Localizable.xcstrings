@@ -20594,7 +20594,7 @@
       }
     },
     "settings.page.span.footer" : {
-      "comment" : "上のスイッチの説明（1.3、N-3。1.4.3 で 1 つ目の文を替え、2 つ目の文（月と年は次の版から）を除いた）。週・日・月・年のページは前後のページと横につながり、境目をまたいで書ける。月のページは表の日付が隣の表へ続かないので、またいで書けるのは下のメモ欄（月のメモの帯）で、括弧の中でそう言う。オフにすると 1 ページずつに戻り、オフにした端末では、ページをまたいで書いた線は片方のページにだけ出る（消えてはいない）。1.4.3 の文。本人の承認は確認ページ（D3）でいただく（承認の後、日付をここに書く）。本人が違う字を望んだら、その字にして 9 言語を訳し直す。文は docs/R1_4_3_CONTRACT.md §13.1（1.3 の文は docs/M7C_CONTRACT.md §8.1、訳は §8.2）。訳は 1.4.3 の D2 で X が決めた。1 つ目の文は 1.3 の訳に月と年のページを足した形、括弧は docs/i18n/GLOSSARY.md §7 の 9 行目の字で、3 つ目と 4 つ目の文の訳は 1.3 のまま",
+      "comment" : "上のスイッチの説明（1.3、N-3。1.4.3 で 1 つ目の文を替え、2 つ目の文（月と年は次の版から）を除いた）。週・日・月・年のページは前後のページと横につながり、境目をまたいで書ける。月のページは表の日付が隣の表へ続かないので、またいで書けるのは下のメモ欄（月のメモの帯）で、括弧の中でそう言う。オフにすると 1 ページずつに戻り、オフにした端末では、ページをまたいで書いた線は片方のページにだけ出る（消えてはいない）。1.4.3 の文。本人が 2026-11-30 07:08 に確認ページで承認（1.4.3）。本人が違う字を望んだら、その字にして 9 言語を訳し直す。文は docs/R1_4_3_CONTRACT.md §13.1（1.3 の文は docs/M7C_CONTRACT.md §8.1、訳は §8.2）。訳は 1.4.3 の D2 で X が決めた。1 つ目の文は 1.3 の訳に月と年のページを足した形、括弧は docs/i18n/GLOSSARY.md §7 の 9 行目の字で、3 つ目と 4 つ目の文の訳は 1.3 のまま",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -20642,7 +20642,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nas páginas da semana, do dia, do mês e do ano, as páginas anterior e seguinte ficam unidas na horizontal, e você pode escrever atravessando a emenda (nas páginas do mês, na área de notas na parte de baixo). Quando desativado, as páginas aparecem uma por vez, como antes. Em um dispositivo com o ajuste desativado, os traços escritos de uma página para a outra aparecem só em uma das duas (não são apagados)."
+            "value" : "Nas páginas da semana, do dia, do mês e do ano, as páginas anterior e seguinte ficam unidas na horizontal, e você pode escrever atravessando a emenda (nas páginas do mês, na área de notas de baixo). Quando desativado, as páginas aparecem uma por vez, como antes. Em um dispositivo com o ajuste desativado, os traços escritos de uma página para a outra aparecem só em uma das duas (não são apagados)."
           }
         },
         "zh-Hans" : {
@@ -22886,7 +22886,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os meses anterior e seguinte agora estão unidos na horizontal. Deslize o dedo na horizontal para ver o mês ao lado. Na área de notas na parte de baixo, você pode escrever direto atravessando a emenda entre dois meses."
+            "value" : "Os meses anterior e seguinte agora estão unidos na horizontal. Deslize o dedo na horizontal para ver o mês ao lado. Na área de notas de baixo, você pode escrever direto atravessando a emenda entre dois meses."
           }
         },
         "zh-Hans" : {
@@ -22952,7 +22952,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os meses anterior e seguinte agora estão unidos na horizontal. Deslize dois dedos na horizontal para ver o mês ao lado. Na área de notas na parte de baixo, você pode escrever direto atravessando a emenda entre dois meses."
+            "value" : "Os meses anterior e seguinte agora estão unidos na horizontal. Deslize dois dedos na horizontal para ver o mês ao lado. Na área de notas de baixo, você pode escrever direto atravessando a emenda entre dois meses."
           }
         },
         "zh-Hans" : {

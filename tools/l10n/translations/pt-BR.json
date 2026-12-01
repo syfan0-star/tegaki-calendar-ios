@@ -1435,7 +1435,7 @@
     },
     "settings.page.span.footer": {
       "jaSha1": "9df942725d",
-      "text": "Nas páginas da semana, do dia, do mês e do ano, as páginas anterior e seguinte ficam unidas na horizontal, e você pode escrever atravessando a emenda (nas páginas do mês, na área de notas na parte de baixo). Quando desativado, as páginas aparecem uma por vez, como antes. Em um dispositivo com o ajuste desativado, os traços escritos de uma página para a outra aparecem só em uma das duas (não são apagados)."
+      "text": "Nas páginas da semana, do dia, do mês e do ano, as páginas anterior e seguinte ficam unidas na horizontal, e você pode escrever atravessando a emenda (nas páginas do mês, na área de notas de baixo). Quando desativado, as páginas aparecem uma por vez, como antes. Em um dispositivo com o ajuste desativado, os traços escritos de uma página para a outra aparecem só em uma das duas (não são apagados)."
     },
     "settings.purchase.footer.cancel": {
       "jaSha1": "0374921042",
@@ -1571,11 +1571,11 @@
     },
     "span.guide.month.oneFinger": {
       "jaSha1": "bd151700f0",
-      "text": "Os meses anterior e seguinte agora estão unidos na horizontal. Deslize o dedo na horizontal para ver o mês ao lado. Na área de notas na parte de baixo, você pode escrever direto atravessando a emenda entre dois meses."
+      "text": "Os meses anterior e seguinte agora estão unidos na horizontal. Deslize o dedo na horizontal para ver o mês ao lado. Na área de notas de baixo, você pode escrever direto atravessando a emenda entre dois meses."
     },
     "span.guide.month.twoFingers": {
       "jaSha1": "eeebc6085c",
-      "text": "Os meses anterior e seguinte agora estão unidos na horizontal. Deslize dois dedos na horizontal para ver o mês ao lado. Na área de notas na parte de baixo, você pode escrever direto atravessando a emenda entre dois meses."
+      "text": "Os meses anterior e seguinte agora estão unidos na horizontal. Deslize dois dedos na horizontal para ver o mês ao lado. Na área de notas de baixo, você pode escrever direto atravessando a emenda entre dois meses."
     },
     "span.guide.week.oneFinger": {
       "jaSha1": "3e0865a2f2",
