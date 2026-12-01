@@ -1736,7 +1736,11 @@ extension InkCanvasView {
             let zoom = max(canvas.zoomScale, 0.0001)
             let point = CGPoint(x: location.x / zoom, y: location.y / zoom)
             guard pencilsDown == 0 else { return probeNote("Hp") }
-            guard appliedLayout.hit(at: point) == .timedBox(Self.altSampleEventId) else { return probeNote("Hn") }
+            // run 46710136378: `appliedLayout` is replaced only when the geometry changes, so it never held the events loaded
+            // after the first layout (every press read `Hn`). The parent's layout is the current one (the screen's tap uses it).
+            guard parent.layout.hit(at: point) == .timedBox(Self.altSampleEventId) else {
+                return probeNote("Hn\(Int(point.x.rounded())),\(Int(point.y.rounded()))")
+            }
             let drawing = canvas.drawingGestureRecognizer
             probeNote("Ha\(drawing.state.rawValue)")
             guard drawing.isEnabled else { return }
