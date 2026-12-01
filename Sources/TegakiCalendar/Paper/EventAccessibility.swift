@@ -5,9 +5,10 @@ import UIKit
 // 1.5 (docs/R1_5_CONTRACT.md §2 (the V row), §2.1, §3.5, §3.8, §3.9, §3.14, §5.5, §7.1; 0i-21, 0i-24, 0i-64): VoiceOver on
 // the events of the paper. The canvas knows nothing of this file: the screen builds the items here
 // (`EventAccessibility.items`), hands them to the canvas as `InkCanvasView.eventSpoken`, and hands it the closure
-// `makeEventElements`, which calls `EventAccessibility.elements` with the screen's ports (`EventSpokenPorts`). The canvas puts
-// what the closure returns into `canvas.accessibilityElements` (R4-13), never into its container. In screenshot mode the
-// screen passes no items, and the canvas leaves its elements alone (0i-24).
+// `makeEventElements`, which calls `EventAccessibility.elements` with the screen's `perform` (§2.1: S passes
+// `EventDragController.perform(_:eventId:)`, the finger's own paths). The canvas puts what the closure returns into
+// `canvas.accessibilityElements` (R4-13), never into its container. In screenshot mode the screen passes no items, and the
+// canvas leaves its elements alone (0i-24).
 //
 // What V decided here (to be written in docs/R1_5.md by the lead):
 // - The elements: one per box of the week's and the day's time grid (an event cut at midnight has one per day), one per bar
@@ -21,32 +22,17 @@ import UIKit
 // - 「開く」 is the element's activation (VoiceOver's double tap) and, when the screen passes its name (`openName`, the text
 //   of `event.menu.open`, which is S's key, §7.1), also the first custom action. The activation never lets VoiceOver tap
 //   the paper: with 「指でも書く」 a tap there could leave a dot.
-// - 「削除」 only asks the screen for the menu's confirmation (`EventSpokenPorts.confirmDelete`); the delete port is reached
-//   only from that confirmation, once (E-1).
+// - One dispatcher: every action goes to the screen's `perform` with the element's event id and the action, once, and to
+//   nothing else. S's `EventDragController.perform(_:eventId:)` is the finger's paths (§3.14 "指の移動と同じ道": the moves
+//   with the recurring question, the read-only gate and the toast with 「取り消す」; `openEdit` for 「開く」). 「削除」 passes
+//   `.delete`, which opens the finger's menu confirmation there (`event.deleteConfirm`, and for a recurring event
+//   `RecurrenceScopeDialog`'s delete question). This file has no delete port, so no VoiceOver action deletes by itself
+//   (E-1); MV3 (§5.8) mutates the `.delete` case of that `perform`.
 // - The moves come and go with one switch the screen passes (`moves:`, S's `EventFeatures`, §8.5's third part).
 
-/// What VoiceOver's actions reach (§3.14). The screen (S, `CalendarRootScreen.swift`) fills it with the same paths as the
-/// finger's: `EventDragController` for the moves (the recurring question, the read-only gate, the toast with 「取り消す」),
-/// the menu's confirmation for 「削除」, `openEdit` for 「開く」. Each port answers whether it did something (VoiceOver's
-/// answer to the action).
-struct EventSpokenPorts {
-    /// 「開く」: the screen's `openEdit` (the view-only sheet for an event that cannot be changed and in the read-only state).
-    var open: (_ eventId: String) -> Bool
-    /// 「15分早く」「15分遅く」「前の日へ」「次の日へ」: the finger's move of the event by `days` days and `minutes` minutes
-    /// (`EventSpokenAction.step`), with everything a finger's move goes through.
-    var move: (_ eventId: String, _ days: Int, _ minutes: Int) -> Bool
-    /// 「削除」: shows the confirmation of the finger's menu for the event (`event.deleteConfirm` with `event.delete` and
-    /// `event.cancel`; for a recurring event `RecurrenceScopeDialog`'s delete question, which chooses the span) and calls
-    /// `confirmed` only from that confirmation's 「削除」, with the span chosen. The read-only gate (`.deleteEvent`) is the
-    /// screen's. It never deletes by itself.
-    var confirmDelete: (_ eventId: String, _ confirmed: @escaping (EventSpan) -> Void) -> Bool
-    /// The delete port (`EventStoreModel.delete(eventId:span:)` with the menu's toasts). VoiceOver reaches it only through
-    /// `confirmDelete`'s `confirmed`.
-    var delete: (_ eventId: String, _ span: EventSpan) -> Void
-}
-
 /// One event's VoiceOver element on the canvas (§3.14): its name, its frame (the paper rectangle × the zoom, in the
-/// canvas's own coordinates, so it follows the scroll), the activation (「開く」) and the custom actions of its item.
+/// canvas's own coordinates, so it follows the scroll), the activation (「開く」) and the custom actions of its item, each of
+/// which calls the screen's `perform(eventId, action)` once.
 final class EventSpokenElement: UIAccessibilityElement {
     let eventId: String
     let actions: [EventSpokenAction]
@@ -133,29 +119,6 @@ enum EventAccessibility {
         return actions
     }
 
-    /// What an action does with the screen's ports (§3.14): 「開く」 opens, a move moves by its step, 「削除」 asks for the
-    /// confirmation and deletes only from its 「削除」, at most once (a second answer of the same confirmation does nothing).
-    static func perform(_ action: EventSpokenAction, eventId: String, ports: EventSpokenPorts) -> Bool {
-        switch action {
-        case .open:
-            return ports.open(eventId)
-        case .earlier, .later, .previousDay, .nextDay:
-            guard let step = action.step else { return false }
-            return ports.move(eventId, step.days, step.minutes)
-        case .delete:
-            let once = Once()
-            return ports.confirmDelete(eventId) { span in
-                guard once.first() else { return }
-                ports.delete(eventId, span)
-            }
-        }
-    }
-
-    /// `perform` with the ports bound: the `perform` closure of `elements`.
-    static func handler(_ ports: EventSpokenPorts) -> (String, EventSpokenAction) -> Bool {
-        { eventId, action in perform(action, eventId: eventId, ports: ports) }
-    }
-
     // MARK: Items
 
     /// The items of one page (week, day, month, year; a joined window goes to the other `items`), in the order of the top of
@@ -204,7 +167,9 @@ enum EventAccessibility {
     /// so the element follows the scroll. Never InkCanvasView's container (the probe makes it an element there, which hides
     /// its children). Nothing is attached here: the canvas sets `canvas.accessibilityElements` to the result (R4-13), and makes
     /// them again when the items or the zoom change. `openName` is the name of the custom action 「開く」 (the screen passes
-    /// `event.menu.open`'s text; nil: 「開く」 is the activation only). `perform` is the screen's ports (`handler(_:)`).
+    /// `event.menu.open`'s text; nil: 「開く」 is the activation only). `perform` is the screen's one dispatcher (S passes
+    /// `{ id, action in eventDrag.perform(action, eventId: id) }`); a custom action answers what it answers, the activation
+    /// answers true either way.
     @MainActor
     static func elements(_ items: [EventSpokenItem], zoom: CGFloat, container: UIView, openName: String? = nil,
                          perform: @escaping (String, EventSpokenAction) -> Bool) -> [UIAccessibilityElement] {
@@ -311,16 +276,6 @@ enum EventAccessibility {
 
         func label(title: String, start: Date, end: Date, allDay isAllDay: Bool) -> String {
             isAllDay ? KitStrings.fill(allDay, [title]) : KitStrings.fill(timed, [time(start), time(end), title])
-        }
-    }
-
-    /// True the first time only (the confirmation's answer deletes once).
-    private final class Once {
-        private var used = false
-
-        func first() -> Bool {
-            defer { used = true }
-            return !used
         }
     }
 }

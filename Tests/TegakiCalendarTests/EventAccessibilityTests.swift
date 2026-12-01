@@ -12,8 +12,10 @@ import XCTest
 ///   attendees, open and delete over two days, zero-length and on the month and the year).
 /// - The elements (MV2): their container is the canvas (the scroll view), never InkCanvasView's container; their frame is
 ///   the paper rectangle × the zoom in the canvas's coordinates, so it follows the scroll.
-/// - The actions reach the screen's ports, and 「削除」 only opens the confirmation (MV3): the delete port is reached from the
-///   confirmation's answer alone, once.
+/// - The actions reach the screen's one dispatcher `perform` (S passes `EventDragController.perform(_:eventId:)`) with their
+///   event and their action, once; 「削除」 asks it for `.delete` alone (its menu confirmation), no other action asks for
+///   `.delete`, and an event that may not be deleted offers no 「削除」 (MV3's side here; the mutation of MV3 is the `.delete`
+///   case of that `perform`, which S's tests catch).
 @MainActor
 final class EventAccessibilityTests: XCTestCase {
     // MARK: Data
@@ -330,34 +332,30 @@ final class EventAccessibilityTests: XCTestCase {
         XCTAssertEqual(after.size.height, before.size.height, accuracy: 0.5)
     }
 
-    // MARK: The ports (MV3)
+    // MARK: The screen's perform (MV3's side here)
 
-    /// What the ports were asked, in order, and the confirmations the screen was asked to show.
-    private final class Ports {
+    /// What the screen's `perform` was asked, in order ("<action> <event id>"), and what it answers.
+    private final class Screen {
         var log: [String] = []
-        var confirmations: [(eventId: String, confirmed: (EventSpan) -> Void)] = []
+        var answer = true
 
-        var ports: EventSpokenPorts {
-            EventSpokenPorts(
-                open: { self.log.append("open \($0)"); return true },
-                move: { self.log.append("move \($0) \($1) \($2)"); return true },
-                confirmDelete: { id, confirmed in
-                    self.log.append("confirm \(id)")
-                    self.confirmations.append((id, confirmed))
-                    return true
-                },
-                delete: { id, span in self.log.append("delete \(id) \(span == .thisEvent ? "this" : "future")") })
+        var perform: (String, EventSpokenAction) -> Bool {
+            { id, action in
+                self.log.append("\(action.rawValue) \(id)")
+                return self.answer
+            }
         }
     }
 
-    /// Each action reaches its port: the custom actions in the menu's order (「開く」 first when the screen names it), the
-    /// moves by their steps, the activation opens; an event without 「開く」 does nothing on a double tap.
-    func testActionsReachTheirPorts() throws {
+    /// Each action asks the screen's `perform` once, with its event and its action: the custom actions in the menu's order
+    /// (「開く」 first when the screen names it), the activation for 「開く」; a custom action answers what the screen answers,
+    /// the activation answers true either way; an event without 「開く」 asks nothing on a double tap.
+    func testActionsReachTheScreen() throws {
         let (_, canvas) = canvasInContainer()
-        let ports = Ports()
+        let screen = Screen()
         let rect = CGRect(x: 448, y: 801, width: 183, height: 78)
         let element = try XCTUnwrap(EventAccessibility.elements([item("own", rect, six)], zoom: 1, container: canvas,
-                                                                perform: EventAccessibility.handler(ports.ports)).first)
+                                                                perform: screen.perform).first)
         let actions = try XCTUnwrap(element.accessibilityCustomActions)
         XCTAssertEqual(actions.map(\.name), ["15分早く", "15分遅く", "前の日へ", "次の日へ", "削除"])
         XCTAssertEqual(actions.map(\.name), [EventSpokenAction.earlier, .later, .previousDay, .nextDay, .delete].compactMap(EventAccessibility.actionName))
@@ -365,57 +363,69 @@ final class EventAccessibilityTests: XCTestCase {
             XCTAssertEqual(action.actionHandler?(action), true)
         }
         XCTAssertTrue(element.accessibilityActivate())
-        XCTAssertEqual(ports.log, ["move own 0 -15", "move own 0 15", "move own -1 0", "move own 1 0", "confirm own", "open own"])
-        XCTAssertEqual(ports.confirmations.count, 1)
+        XCTAssertEqual(screen.log, ["earlier own", "later own", "previousDay own", "nextDay own", "delete own", "open own"])
+
+        screen.answer = false
+        screen.log = []
+        let earlier = try XCTUnwrap(actions.first)
+        XCTAssertEqual(earlier.actionHandler?(earlier), false, "the screen's answer (it did nothing)")
+        XCTAssertTrue(element.accessibilityActivate(), "handled either way: VoiceOver does not tap the paper in its place")
+        XCTAssertEqual(screen.log, ["earlier own", "open own"])
+        screen.answer = true
 
         let named = try XCTUnwrap(EventAccessibility.elements([item("own", rect, six)], zoom: 1, container: canvas, openName: "開く",
-                                                              perform: EventAccessibility.handler(ports.ports)).first)
+                                                              perform: screen.perform).first)
         XCTAssertEqual(named.accessibilityCustomActions?.map(\.name), ["開く", "15分早く", "15分遅く", "前の日へ", "次の日へ", "削除"])
         let open = try XCTUnwrap(named.accessibilityCustomActions?.first)
-        ports.log = []
+        screen.log = []
         XCTAssertEqual(open.actionHandler?(open), true)
-        XCTAssertEqual(ports.log, ["open own"])
+        XCTAssertEqual(screen.log, ["open own"])
 
         let openOnly = try XCTUnwrap(EventAccessibility.elements([item("invited", rect, [.open])], zoom: 1, container: canvas,
-                                                                 perform: EventAccessibility.handler(ports.ports)).first)
+                                                                 perform: screen.perform).first)
         XCTAssertEqual(openOnly.accessibilityCustomActions?.count ?? 0, 0)
-        ports.log = []
+        screen.log = []
         XCTAssertTrue(openOnly.accessibilityActivate())
-        XCTAssertEqual(ports.log, ["open invited"])
+        XCTAssertEqual(screen.log, ["open invited"])
 
         let gone = try XCTUnwrap(EventAccessibility.elements([item("gone", rect, [])], zoom: 1, container: canvas,
-                                                             perform: EventAccessibility.handler(ports.ports)).first)
-        ports.log = []
+                                                             perform: screen.perform).first)
+        screen.log = []
         XCTAssertTrue(gone.accessibilityActivate(), "handled: VoiceOver does not tap the paper in its place")
-        XCTAssertEqual(ports.log, [])
+        XCTAssertEqual(screen.log, [])
         XCTAssertFalse(gone.accessibilityTraits.contains(.button))
-
-        XCTAssertEqual(EventAccessibility.perform(.earlier, eventId: "e", ports: ports.ports), true)
-        XCTAssertEqual(ports.log, ["move e 0 -15"])
     }
 
-    /// 「削除」 only asks for the menu's confirmation: the delete port is reached from its answer alone, with the span chosen,
-    /// once (E-1: one VoiceOver action never deletes what cannot be undone).
-    func testDeleteOnlyOpensTheConfirmation() throws {
-        let ports = Ports()
-        XCTAssertTrue(EventAccessibility.perform(.delete, eventId: "own", ports: ports.ports))
-        XCTAssertEqual(ports.log, ["confirm own"], "the confirmation, and nothing deleted")
-        let confirmation = try XCTUnwrap(ports.confirmations.first)
-        XCTAssertEqual(confirmation.eventId, "own")
-        confirmation.confirmed(.futureEvents)
-        XCTAssertEqual(ports.log, ["confirm own", "delete own future"], "deleted from the confirmation's 「削除」")
-        confirmation.confirmed(.thisEvent)
-        XCTAssertEqual(ports.log, ["confirm own", "delete own future"], "once")
-
-        // Through the element's custom action.
+    /// 「削除」 asks the screen for `.delete` alone, once (the screen's `perform` opens the finger's menu confirmation there;
+    /// E-1); no other action asks for `.delete`; an invitation, a calendar that cannot be changed and an event with
+    /// attendees offer no 「削除」. `EventAccessibility` has no other way to the event (no delete port).
+    func testDeleteOnlyAsksTheScreenForItsConfirmation() throws {
         let (_, canvas) = canvasInContainer()
-        let element = try XCTUnwrap(EventAccessibility.elements([item("other", CGRect(x: 0, y: 0, width: 10, height: 10), [.open, .delete])],
-                                                                zoom: 1, container: canvas, perform: EventAccessibility.handler(ports.ports)).first)
-        let delete = try XCTUnwrap(element.accessibilityCustomActions?.first { $0.name == L.text("event.delete") })
-        ports.log = []
+        let screen = Screen()
+        let rect = CGRect(x: 0, y: 0, width: 10, height: 10)
+        let deleteName = try XCTUnwrap(EventAccessibility.actionName(.delete))
+        XCTAssertEqual(deleteName, L.text("event.delete"), "the menu's 「削除」")
+
+        let element = try XCTUnwrap(EventAccessibility.elements([item("other", rect, [.open, .delete])], zoom: 1, container: canvas,
+                                                                perform: screen.perform).first)
+        let delete = try XCTUnwrap(element.accessibilityCustomActions?.first { $0.name == deleteName })
         XCTAssertEqual(delete.actionHandler?(delete), true)
-        XCTAssertEqual(ports.log, ["confirm other"])
-        try XCTUnwrap(ports.confirmations.last).confirmed(.thisEvent)
-        XCTAssertEqual(ports.log, ["confirm other", "delete other this"])
+        XCTAssertEqual(screen.log, ["delete other"], "the screen's confirmation, asked once, and nothing else")
+
+        let all = try XCTUnwrap(EventAccessibility.elements([item("own", rect, six)], zoom: 1, container: canvas, openName: "開く",
+                                                            perform: screen.perform).first)
+        screen.log = []
+        for action in try XCTUnwrap(all.accessibilityCustomActions) where action.name != deleteName {
+            _ = action.actionHandler?(action)
+        }
+        _ = all.accessibilityActivate()
+        XCTAssertEqual(screen.log, ["open own", "earlier own", "later own", "previousDay own", "nextDay own", "open own"],
+                       "no other action asks for `.delete`")
+
+        for refusal: EventMoveRules.Refusal in [.invited, .readOnlyCalendar, .hasAttendees] {
+            let offered = try XCTUnwrap(EventAccessibility.elements([item("x", rect, EventAccessibility.actions(for: refusal, onTimeGrid: true))],
+                                                                    zoom: 1, container: canvas, openName: "開く", perform: screen.perform).first)
+            XCTAssertEqual(offered.accessibilityCustomActions?.map(\.name), ["開く"], "\(refusal): open only, no 「削除」")
+        }
     }
 }
