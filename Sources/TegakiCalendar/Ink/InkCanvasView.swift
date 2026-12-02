@@ -2038,10 +2038,11 @@ extension InkCanvasView {
         /// switched off and on, which drops the stroke the finger has been drawing (docs/R1_5.md S0'', run 46714477690); the taps
         /// are switched off and on, so the finger opens no sheet and no day.
         private func eventPressBegan(over hit: EventHit?) {
-            if EventPress.dropsFingerStroke(hit: hit, pencilsDown: pencilsDown), let drawing = canvas?.drawingGestureRecognizer, drawing.isEnabled {
+            // MUTATION MU1 (docs/R1_5_CONTRACT.md §5.8, §3.7 (a); r15-alt-mu1 only, never merged): (a)'s switch is gone — PencilKit's
+            // drawing recogniser is no longer switched off and on, so the finger's stroke stays. The condition and the mark `Ea`
+            // are kept, so the traces still read as before and only the probe's `pk`/`ink` (EventDragUITests) can tell.
+            if EventPress.dropsFingerStroke(hit: hit, pencilsDown: pencilsDown), canvas?.drawingGestureRecognizer.isEnabled == true {
                 probeNote("Ea")
-                drawing.isEnabled = false
-                drawing.isEnabled = true
             }
             for tap in [tapRecognizer, doubleTapRecognizer] where tap.isEnabled {
                 tap.isEnabled = false

@@ -1,0 +1,94 @@
+# tools/mutations/m1-expected.tsv (1.5 D1m; docs/R1_5_CONTRACT.md §5.8 MU1, §3.7, §6.1, 0i-36): the UI mutation of the
+# branch r15-alt-mu2, which is never merged (r14-duo-m1's form). MU1 again, on the fixed tests: r15-alt-mu1 (cdf48f7, run
+# 46829582585) took it on a9741af, where the control r15-alt-c0 (b47b9ef, run 46833132357) showed 4 EventDragUITests failing
+# on the iPhone without a mutation, so part of MU1's failures were hidden behind those. Base here: r15-alt-c1 df4d58b, the
+# control on r15-w-uifix 9722710 (= a9741af + the app fix A (1.5 D1m: InkCanvasView's lagSignature, so 「ここに予定を作る」
+# keeps the press's dot removed on the one page; one more unit test, InkCanvasEventPressTests) + the UI test fixes B and C in
+# EventDragUITests + build.yml's D and E (the iPhone UI tests keep the apps' output; the step 70 -> 90, the job 85 -> 105))
+# + the r15-alt- wiring only. Written before the run. This file is r15-alt-mu2's; r15-alt-mu1 and r15-q-m1 have their own
+# files at the same path: cite each as branch:path.
+#
+# The branch's build.yml: r15-alt-c1's, the r15-alt- wiring exactly as r15-alt-c0's b47b9ef (never merged into r15-w-uifix):
+# build-and-test gets if: !startsWith(github.ref_name, 'r15-alt-'), and compat-v1-0, l10n-shots, blank-paper,
+# span-shots-app, span-shots-my and fixed-rows-shots get that prefix and && on their if:, so a push of r15-alt-mu2 runs the
+# job "UI tests (iPhone)" alone (ui-tests has no needs; span-shots-my and fixed-rows-shots keep needs: compat-v1-0, as they are
+# skipped by their own if:). Its step "UI tests on an iPhone" (90 min) runs -only-testing:TegakiCalendarUITests/EventDragUITests
+# on the iPhone 17 (「指でも書く」 on); the `event-drag UI:` lines are in the step's log through tee and in the ui-tests artifact
+# (the grep summary after the tee is not reached when xcodebuild fails), and the export step adds the apps' output
+# (shots/ui-tests/ui-tests-app-output.txt, D). The iPad's EventDragUITests (fixed-rows-shots' step "Event drag UI on an iPad
+# (1.5)", 「指でも書く」 off) does not run: (a) never runs without 「指でも書く」 either.
+#
+# The run expected: the 7 other jobs skipped; in "UI tests (iPhone)" the build and "The simulators used are the table's" pass
+# and the step "UI tests on an iPhone" fails (xcodebuild test, exit 65) with EventDragUITests' 12 tests: 2 skipped (the iPad's),
+# 5 failed (the rows "fails" below), 5 passed (the rows "passes"). The control r15-alt-c1 (the same tree without MU1) is to
+# pass all 10 that run. The failing assertions sit in the helper checkInkStays (EventDragUITests.swift:1054 pk, :1055 ink,
+# each at 1 s and at 3 s after Uf and E, so 4 per call; the message names the step) and in the tests themselves (:384, :385,
+# :683). About 24 failing assertions in all (a reference: XCTest's "with N failures"). A failure outside these rows, or a
+# "fails" row that passes, is written with its reason (R1_4_2_CONTRACT §6.4); so is a runner stall like the control's :1056
+# (judge F3: the app blocked writing to a full stderr pty; no code fix), which the apps' output now helps to tell.
+#
+# Why these: without the switch, PencilKit's stroke of a finger's press on an event is not dropped (S0''s first run
+# 46710136378, where the switch did not run: A and B, a still press and a 6 pt one on the sample, pk +1 and ink +1 at 1 s and
+# 3 s; its trace Uf@28984 E@28985 C+1@28999: the ledger takes the stroke about 14 ms after the lift). Nothing else drops it:
+# the canvas's R4-9 search keeps landed strokes only for a press on an empty slot (EventPress.swift:573, hit == nil), the
+# drawingPolicy change of a selection affects the next stroke only (InkCanvasView.swift's update step 3), and the drawing
+# recogniser is switched only for an overlay tool or read only. So every iPhone press on an event leaves one stroke: a
+# press that moved leaves its line, a press let go in place its dot. The mark `Ea` is kept under the same condition, so every
+# checkTrace(expect: ... "Ea") still passes and only the probe's pk/ink tell; for the same reason the unit test
+# InkCanvasEventPressTests.testTheSwitchOfAOnlyOverAnEventWithNoPencil (the mark, not the drop; its own comment leaves the drop
+# to MU1) would still pass (the unit tests do not run on this branch). r15-alt-mu1's run matched this for pk/ink: its 5 rows
+# failed at :1044/:1045 (now :1054/:1055) and :378/:379 (now :384/:385).
+#
+# What the fixed tests change (re-read on this tree):
+# - testALongPressMovesTheSampleAndBothUndosPutItBack (B, judge F1): on r15-alt-mu1 and r15-alt-c0 both paths stopped at :669
+#   (now :675) "no 「元に戻す」 (↶) that can be pressed", the iPhone's ↶ lying off screen in the bar's scrolling row, so the
+#   ↶ step was never reached. enabledButton now reveals it (the bar's row dragged, below the paper: no ink), so under MU1 the
+#   ↶ is pressed and :683 "↶ did not put 歯科 back" catches MU1 too: the move's undo frame is written synchronously at the
+#   press's .ended (InkCanvasView.deliver, EventDragController.write, inkCount then), and the stroke's own-ink notice
+#   (pageBinding / paths.onOwnInk -> EventDragController.noteOwnInk) comes after it, so canUndoEvent is false and the toolbar's
+#   ↶ undoes that stroke, not the event, and the step returns before :687. Were the stroke to reach the ledger before the
+#   write, ↶ would put the event back and :687's checkInkStays (before: again.probe) would fail at :1054/:1055 instead: the same
+#   test fails either way, only its lines differ. Before the ↶, :660's checkInkStays ('moved', after 「取り消す」, which undoes
+#   the toast's frame whatever ink came) catches the first press's line on each path, as on r15-alt-mu1.
+# - testReleasedInPlaceTheMenuDuplicatesAndDeletes (C, judge F2): on r15-alt-c0 it failed at :911 (now tapElement's tap,
+#   :921), the copy's menu gone during the tap after the reads between the menus. Each menu button is now pressed at once
+#   (:270 「複製」, :282 the copy's 「削除」) and the book is read behind the confirmation (:289-:293), so the test reaches
+#   :305's checkInkStays ('menu (joined): let go in place'), which catches MU1 (the press let go in place leaves its dot) as
+#   on r15-alt-mu1 (which passed the menu by its timing, 9.06 s). If the copy's menu is gone before its 「削除」 (a slow
+#   runner), the fallback press on the copy leaves a second dot: pk and ink +2, the same 4 assertions.
+# - testASelectedEventMovesWithoutALongPressAndTheFingerOutsideScrolls, testOnTheDayPageTheSampleMovesDownAnHour and
+#   testOnTheMonthPageALongPressShowsTheMenuAndMovesNothing: their code and checkInkStays' are a9741af's byte for byte
+#   (only the line numbers moved: +6 in the tests, +10 in checkInkStays).
+# - testOnAPhoneALongPressOnAnEmptySlotOffersCreateHere (A): it failed on r15-alt-mu1 and r15-alt-c0 on the one page's path
+#   (:726, now :732, "the button took the dot away", pk 2 -> 3), the app's bug A (fixed here), not MU1: MU1 acts only on a
+#   press over an event (hit != nil), and an empty slot's press has hit nil. So it is a "passes" row here, as on
+#   r15-alt-mu1's table.
+#
+# The site (one commit; the three-line '// MUTATION MU1 ...' comment above the code, byte for byte r15-alt-mu1's 5b85c67
+# hunk, whose words "r15-alt-mu1 only" name the mutation's first branch):
+# MU1  Sources/TegakiCalendar/Ink/InkCanvasView.swift:2041-2044 at r15-alt-c1 df4d58b (eventPressBegan; :2030-2033 at a9741af,
+#      +11 for A's lines above it) -> comment :2041-2043, code :2044-2046
+#        if EventPress.dropsFingerStroke(hit: hit, pencilsDown: pencilsDown), let drawing = canvas?.drawingGestureRecognizer, drawing.isEnabled {
+#            probeNote("Ea"); drawing.isEnabled = false; drawing.isEnabled = true }
+#      ->
+#        if EventPress.dropsFingerStroke(hit: hit, pencilsDown: pencilsDown), canvas?.drawingGestureRecognizer.isEnabled == true {
+#            probeNote("Ea") }
+#      (the taps' off/on below stays). (b) was not built (docs/R1_5.md S0'', the lead's decision 03:40), so there is no filter
+#      to take out with it.
+# The frozen table: InkCanvasView.swift is row 1 of tools/compat10/DATA_1_1.sha256. As r15-alt-mu1, r141-q-m1 and r143-q-m1
+# did (section 11.5 of R1_4_3_CONTRACT, R1_4_1_CONTRACT.md:1577), row 1 is rebuilt in MU1's own commit for this branch only:
+#   row 1 at r15-alt-c1 (r15-w-uifix): 120322c4ccae8101fea4d7adfa08d4a60f7ac08c398e3baa2253c2670a97e575
+#   row 1 here:                        95b1ed61a93ddcf3b5b4ac9bb3c773c051c5555a627705b32ab8c4ab48c31807
+#   rows 2-20 byte for byte the same; shasum -a 256 -c gives 20 OK. The step "Data code frozen" is build-and-test's, which
+#   this branch skips, so it is not among the expected failures either way. No other frozen table is touched.
+# Checked locally on this tree: tools/typecheck/typecheck.sh all OK with and without TYPECHECK_DEFINES=DEBUG (app 0 warnings,
+# TegakiCalendarTests 115 files, TegakiCalendarUITests 25 files, 0 warnings); lint.py ok (L-1 to L-14); idiom_check ok
+# (10 lines, 10 allowed); build.yml read by ruby -ryaml, its 136 bash run: blocks pass bash -n; the frozen steps of
+# build-and-test 171 OK (DATA_1_1 20 OK); the job if:s are byte for byte r15-alt-c0's (b47b9ef), and evaluated for
+# r15-alt-mu2 they run ui-tests alone.
+#
+# Columns: id, the line mutated, what it does, the contract row it proves, the tests expected to FAIL (with the lines),
+# the nearest tests that must still PASS (or skip).
+id	file:line mutated	what it does	contract row it proves	expected to FAIL	must still PASS (nearest)
+MU1	Sources/TegakiCalendar/Ink/InkCanvasView.swift:2041-2044 at r15-alt-c1 df4d58b (the guard :2041 rewritten without the binding, the two drawing.isEnabled lines :2043-2044 removed; here comment :2041-2043, code :2044-2046)	As a finger's long press begins over an event with no Pencil on the paper, PencilKit's drawingGestureRecognizer is no longer switched off and on (§3.7 (a)), so the stroke PencilKit began on the finger's touch-down is not dropped and lands in the ledger at the lift (pk +1, ink +1 per press). The mark Ea, the taps' switch and every recogniser's state are as before.	§5.8 MU1 (0i-36: the drop of §3.7 (a) is seen only by the UI tests); §5.6 EventDragUITests 'iPhone: 動かした後と、動かさずに離した後に、probe の pk と ink が押す前と同じ'; §9 row 23	fails: EventDragUITests.testALongPressMovesTheSampleAndBothUndosPutItBack (both paths: :1054 x2 and :1055 x2 via :660 'move (one page): moved' / 'move (joined): moved', then :683 '↶ did not put 歯科 back' (B's reveal lets the ↶ be pressed; :675 'no 「元に戻す」' no longer comes first, as it did on r15-alt-mu1) - 10 assertions); EventDragUITests.testReleasedInPlaceTheMenuDuplicatesAndDeletes (:1054 x2, :1055 x2 via :305 'menu (joined): let go in place', reached now that C presses each menu button at once - 4); EventDragUITests.testASelectedEventMovesWithoutALongPressAndTheFingerOutsideScrolls (:384 pk, :385 ink: the long press at :371 on the landed, not yet selected event leaves its dot - 2); EventDragUITests.testOnTheDayPageTheSampleMovesDownAnHour (:1054 x2, :1055 x2 via :474 - 4); EventDragUITests.testOnTheMonthPageALongPressShowsTheMenuAndMovesNothing (:1054 x2, :1055 x2 via :514 'month (one page): both presses', pk and ink +2 - 4)	passes: EventDragUITests.testAHandleChangesTheLength (its press's dot lands but nothing reads pk/ink; the handle is a selected drag, pencilOnly); testOnAPhoneALongPressOnAnEmptySlotOffersCreateHere (an empty slot: hit nil, (a) never ran there; its absent: Ea holds; with A its one page path's :732 'the button took the dot away' holds, which failed on r15-alt-mu1 and r15-alt-c0 for A, not for MU1); testALongPressOnAnAllDayBarShowsItsMenu (the band's bar, outside the canvas); testReadOnlyMovesNothing (read only: the drawing recogniser is off, (a) never ran); testOnASundayFirstWeekTheSampleMovesToTheNextColumn (the line lands; nothing reads pk/ink). skips: testOnAnIPadALongPressOnAnEmptySlotOpensTheCreateSheet, testOnAnIPadAnEventIsCarriedToTheNextWeekThatPeeks (the iPad's, XCTSkipIf on the iPhone)
+-	not mutated: (b), the filter of §3.7	Not built (docs/R1_5.md S0'', the lead's decision 03:40: D1b is made with (a)), so MZ5 does not exist and MU1 takes out (a) alone.	§5.8 MU1 '(と (b) を入れたときはふるい)'	(none)	(none)
