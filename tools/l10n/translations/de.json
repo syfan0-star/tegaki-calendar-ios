@@ -1807,7 +1807,7 @@
     },
     "toast.event.changedElsewhere": {
       "jaSha1": "e8e6e75a93",
-      "text": "Der Termin wurde anderswo geändert und bleibt daher unverändert"
+      "text": "Der Termin wurde anderswo bearbeitet, daher wurde nichts geändert"
     },
     "toast.event.created": {
       "jaSha1": "ef47c27162",

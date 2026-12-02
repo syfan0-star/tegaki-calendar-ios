@@ -4004,7 +4004,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이번 일정만 옮겨요. 다른 반복 일정은 ‘일정 편집’ 화면에서 변경할 수 있어요."
+            "value" : "이번 일정만 옮겨요. 나머지 반복 일정은 ‘일정 편집’ 화면에서 변경할 수 있어요."
           }
         },
         "pt-BR" : {
@@ -26738,19 +26738,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Termin wurde anderswo geändert und bleibt daher unverändert"
+            "value" : "Der Termin wurde anderswo bearbeitet, daher wurde nichts geändert"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The event had been changed elsewhere, so nothing was changed"
+            "value" : "The event was updated elsewhere, so nothing was changed"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El evento se había cambiado en otro lugar, así que no se ha modificado"
+            "value" : "El evento se había modificado en otro lugar, así que no se ha cambiado nada"
           }
         },
         "fr" : {
@@ -26762,7 +26762,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’evento era stato modificato altrove, quindi è rimasto invariato"
+            "value" : "L’evento era stato modificato altrove, quindi non è stato cambiato nulla"
           }
         },
         "ja" : {
@@ -26786,13 +26786,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "日程已在其他地方更改，因此保持不变"
+            "value" : "日程已在其他地方更新，因此未做任何更改"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "行程已在其他地方更改，因此保持不變"
+            "value" : "行程已在其他地方更新，因此未做任何更改"
           }
         }
       }

@@ -1807,7 +1807,7 @@
     },
     "toast.event.changedElsewhere": {
       "jaSha1": "e8e6e75a93",
-      "text": "行程已在其他地方更改，因此保持不變"
+      "text": "行程已在其他地方更新，因此未做任何更改"
     },
     "toast.event.created": {
       "jaSha1": "ef47c27162",

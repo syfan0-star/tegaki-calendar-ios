@@ -1807,7 +1807,7 @@
     },
     "toast.event.changedElsewhere": {
       "jaSha1": "e8e6e75a93",
-      "text": "L’evento era stato modificato altrove, quindi è rimasto invariato"
+      "text": "L’evento era stato modificato altrove, quindi non è stato cambiato nulla"
     },
     "toast.event.created": {
       "jaSha1": "ef47c27162",
