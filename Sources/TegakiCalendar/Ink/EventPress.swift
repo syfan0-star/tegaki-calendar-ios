@@ -93,7 +93,8 @@ enum EventPress {
     /// probe): `name` (`EPd`/`EPb`/`EPg` for the long press, `ESd`/`ESb`/`ESg` for the selected event's drag), the
     /// touch's `majorRadius` with one decimal (`?` when it is not a finite number) and the refusal's letter, none when
     /// admitted: `s` palm-sized, `p` a Pencil down, `h` a Pencil lifted less than `palmHold` ago, `o` other touches,
-    /// `t` a Pencil touched since the touch-down. ASCII only; no id, title, time, date or point (§2.1).
+    /// `t` a Pencil touched since the touch-down (no call site gives `t` today: `refusal` never answers `.pencilTouched`,
+    /// which `EventPressTracker.mayBegin` reads after `EPb` is written). ASCII only; no id, title, time, date or point (§2.1).
     static func sizeMark(_ name: String, _ radius: CGFloat, _ refusal: Refusal?) -> String {
         let size = radius.isFinite ? String(format: "%.1f", Double(radius)) : "?"
         let letter: String
@@ -669,8 +670,10 @@ struct EventPressTracker: Equatable, Sendable {
 ///
 /// The sizes that decide go to `InkTrace` alone (`EventPress.sizeMark`, §14.32): `EPd` a touch refused as palm-sized when
 /// it comes down, `EPb` the second asking (with the refusal's letter, none when it admits), `EPg` a touch that grew past
-/// `EventPress.palmRadius` while it moved. A touch refused for a Pencil or another touch writes nothing, so a palm that
-/// rests while the Pencil writes does not fill the record.
+/// `EventPress.palmRadius` while it moved and is refused or cancelled for it (nothing when UIKit has already ended the
+/// recogniser in the same call). A touch refused for a Pencil or another touch when it comes down writes nothing, so a palm
+/// that rests while the Pencil writes does not fill the record; a finger kept until the press and refused then for a Pencil
+/// or another touch writes one `EPb` with that letter (`p`, `h`, `o`).
 ///
 /// `cancelReason` tells the action's `.cancelled` why: `.secondFinger`, `.palm`, or what `cancel(_:)` was given; nil
 /// is UIKit's own cancel (`.inactive`). It is kept until the next sequence's first touch, so the action reads it
@@ -777,8 +780,8 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesMoved(touches, with: event)
         // MUTATION MZ12: the long press's touchesMoved does not check the touch's size (was: guard let touch = pressTouch,
-        // touches.contains(touch), EventPress.isPalmSized(touch.majorRadius) else { return }, the mark EPg, then
-        // refuse(.palmSized) before the press and cancelReason = .palm, state = .cancelled after it)
+        // touches.contains(touch), EventPress.isPalmSized(touch.majorRadius) else { return }, then the mark EPg with
+        // refuse(.palmSized) before the press, and the mark EPg with cancelReason = .palm, state = .cancelled after it)
     }
 
     override func reset() {
@@ -899,8 +902,8 @@ final class EventSelectionPanRecognizer: UIPanGestureRecognizer {
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesMoved(touches, with: event)
         // MUTATION MZ14: the selected event's drag's touchesMoved does not check the touch's size (was: guard let touch =
-        // dragTouch, touches.contains(touch), EventPress.isPalmSized(touch.majorRadius) else { return }, the mark ESg, then
-        // refuse(.palmSized) before the drag and cancelReason = .palm, state = .cancelled after it)
+        // dragTouch, touches.contains(touch), EventPress.isPalmSized(touch.majorRadius) else { return }, then the mark ESg with
+        // refuse(.palmSized) before the drag, and the mark ESg with cancelReason = .palm, state = .cancelled after it)
     }
 
     override func reset() {
