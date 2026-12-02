@@ -1153,8 +1153,25 @@ enum BandDiag {
             if !(window.gestureRecognizers ?? []).contains(where: { $0 is BandDiagSpy }) {
                 window.addGestureRecognizer(BandDiagSpy())
                 log("spy added to \(type(of: window))")
+                startStallWatch()
             }
         }
+    }
+
+    nonisolated(unsafe) static var lastTick = CACurrentMediaTime()
+    nonisolated(unsafe) static var stallWatching = false
+    /// A 50 ms timer on the main run loop: a gap over 300 ms is a stall of the main thread (logged with its length).
+    @MainActor static func startStallWatch() {
+        guard !stallWatching else { return }
+        stallWatching = true
+        lastTick = CACurrentMediaTime()
+        let timer = Timer(timeInterval: 0.05, repeats: true) { _ in
+            let now = CACurrentMediaTime()
+            let gap = now - lastTick
+            if gap > 0.3 { log("stall \(Int(gap * 1000)) ms") }
+            lastTick = now
+        }
+        RunLoop.main.add(timer, forMode: .common)
     }
 }
 

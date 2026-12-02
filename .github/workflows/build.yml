@@ -2338,7 +2338,7 @@ jobs:
       # step's 70 and the job's 85 were D0's (above).
       # 1.5 D1 (§6.1, the job's comment): the step 70 → 90 and the job 85 → 105. D0's run 46812937551 took this step 43.25 min
       # (the job 45.8) and the control run 46833132357 took EventDragUITests 794.5 s here, so about 55–65 and 90 keeps 25 or more.
-      # r15-alt-band-* only (1.5 D1' band diagnostics; never merged): arm b: the press without its shouldBeRequiredToFail override (1.4.4's waits) with the window's spy; the band test alone, 4 times.
+      # r15-alt-band-* only (1.5 D1' band diagnostics; never merged): arm f: as arm b (no shouldBeRequiredToFail override) with a main-thread stall log; the whole EventDragUITests class, 2 iterations.
       - name: UI tests on an iPhone (the year page's tap, 1.0.1)
         timeout-minutes: 90
         run: |
@@ -2360,8 +2360,8 @@ jobs:
             -destination "platform=iOS Simulator,id=$UDID" \
             -derivedDataPath build/UITestData \
             -resultBundlePath build/ui-tests.xcresult \
-            -only-testing:TegakiCalendarUITests/EventDragUITests/testALongPressOnAnAllDayBarShowsItsMenu \
-            -test-iterations 4 \
+            -only-testing:TegakiCalendarUITests/EventDragUITests \
+            -test-iterations 2 \
             test-without-building 2>&1 | tee shots/ui-tests/ui-tests.log
           grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|event-drag UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
 
