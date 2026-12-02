@@ -121,3 +121,16 @@ R が日本語の元を見ずに `docs/store/pt-PT/*.txt` と `docs/store/subscr
 | id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
 | --- | --- | --- | --- |
 | 1.4.3.WCN.pt-PT | • Os feriados e os dias de trabalho de compensação da China em 2027 passam a corresponder ao anúncio do governo chinês de 5 de novembro de 2026 (até agora, 2027 era uma estimativa feita antes do anúncio). | ・中国の 2027 年の祝日と埋め合わせの労働日（dias de trabalho de compensação）は、2026 年 11 月 5 日の中国政府の発表と一致するようになります（これまで、2027 年は発表の前に作った見積もりでした）。 | pt-BR との違いは「agora correspondem（今は一致する）」が「passam a corresponder（一致するようになる）」になっている所だけ（機械で照らした）。そのため「agora」の重なりは無い |
+
+## プロモーション用テキストの新しい文（2026-12-02）
+
+`docs/store/pt-PT/promo.txt` の新しい文（作業中の木の字。まだコミットしていない）の、元を見ない逆翻訳です。R（元を見ない逆翻訳の役の Claude）が、日本語の元（`docs/store/source-ja`・`docs/store/ja`・`docs/store/PROPOSALS_STORE_1202.md`）を見ずに、この `promo.txt` の字だけから訳し戻しました（2026-12-02 01:15〜 JST に書いた）。上の「promo.txt」の節（promo.1）は前の文（HEAD ab07342 の字。1.2 のときに書いた字）の逆翻訳で、記録として残しています。元との照らし合わせ（○・△・×）は R の仕事に入れていません。母語の人の確認ではありません。文は 1 つずつ訳し戻し、文の数（4）と順を訳と同じにしました。訳の列の字はファイルから機械で写しました。アプリの語らしい語は、逆翻訳のあとに訳の字を（）で添えました（R はアプリの字を見ていないので、アプリの ja の字と違ってかまいません）。R の注の「前の文」は promo.1 の字です。字数は 170 字（Python の `len`。末尾の改行を除く）。R が読んだもの・読んでいないもの・先に目に入ったものと、ロケールをまたぐ気づきは、[store-en-US.md](store-en-US.md) の最後の節「プロモーション用テキストの新しい文（2026-12-02）」にあります。
+
+訳の全文（R が読んだ字）: Escreva à mão sobre os eventos do calendário. Páginas de dia, semana e mês com uma grande área de notas em baixo. Amplie e reduza com dois dedos. Sincroniza com o iCloud.
+
+| id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
+| --- | --- | --- | --- |
+| promo.1202.pt-PT.1 | Escreva à mão sobre os eventos do calendário. | カレンダーの予定の上に、手で書いてください。 | pt-BR と 1 字も同じ。命令の形。「escrever sobre」は「〜について書く」とも読める（前の文から同じ形） |
+| promo.1202.pt-PT.2 | Páginas de dia, semana e mês com uma grande área de notas em baixo. | 下に大きなメモのエリア（área de notas）がある、日・週・月のページ。 | pt-BR との違いは「em baixo」（ポルトガルの綴り）だけ。「下に」だけで、ページの中の下の部分か、ページの下（外）かは字からははっきりしない |
+| promo.1202.pt-PT.3 | Amplie e reduza com dois dedos. | 2 本の指で、拡大と縮小をしてください。 | pt-BR と 1 字も同じ。命令の形。目的語が無い。元の大きさに戻す手立ては書いていない |
+| promo.1202.pt-PT.4 | Sincroniza com o iCloud. | iCloud と同期します。 | pt-BR と 1 字も同じ。主語なし（アプリが、と読める）。「Sincroniza」は tu への命令の形とも同じ字だが、ほかの文が「Escreva」「Amplie」の形なので、3 人称の「（アプリが）同期する」と読むのが自然（前の文と同じ字） |

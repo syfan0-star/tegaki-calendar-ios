@@ -69,6 +69,53 @@ Please check these in order.
 4. Are you looking at the right date, week or month? (Tap “Today” at the top of the screen to go back to today.)
 5. If it still does not appear, close the App once and open it again.
 
+### How do I move an event with my finger?
+
+From version 1.5, you can move timed events with your finger on week and day pages. Touch and hold an event with your finger (a little longer when “Use Finger” is on), and the event is picked up, with its time shown next to your finger. Then move it up or down to change the time, or sideways to change the day. The time changes in 15-minute steps, and the length stays the same. When you lift your finger, the change is saved.
+
+When you move an event:
+
+- A slight movement of your finger changes nothing (the distance you move it is rounded to the nearest 15-minute step).
+- On pages joined sideways, you can also carry the event to the neighboring week or day. When “Join Neighboring Pages Sideways” is turned off in the App's Settings > Pages, the event stays within the current page.
+- Move your finger near the edge of the paper, and the paper scrolls.
+- On iPhone, spreading two fingers to zoom in first makes events easier to press and to move in small steps.
+- After you move an event, “Event moved” and “Undo” appear at the bottom of the screen for 10 seconds. Tap “Undo” to put the event back. You can also put it back once with ↶ in the toolbar (on the round button when the toolbar is hidden), if you have not written anything since you moved it, within 10 minutes of moving it (after you change the page or switch to another app, ↶ may no longer put it back).
+
+Menu and handles:
+
+- If you touch and hold an event and lift your finger without moving it, a menu with “Open”, “Duplicate” and “Delete” appears, with round handles above and below the event.
+- Drag a handle to change the length in 15-minute steps (15 minutes at the shortest). After that, “Event time changed” and “Undo” appear.
+- While the menu and the handles are shown, you can move the event with your finger without touching and holding it first. Tap elsewhere on the paper to close them (that tap does nothing else).
+- “Open” opens the same screen as when you tap the event.
+- “Duplicate” makes a copy at the same time in the same calendar. A copy of a timed event can be moved with your finger right away. Tap “Undo” to delete the copy. A copy of one event in a repeating series is a single event that does not repeat. Invitees are not copied. After you save or delete the copy on the Edit Event screen, “Undo” and ↶ no longer delete it.
+- “Delete” asks you first (for a repeating event, you choose “This Event Only” or “This and Future Events”). A deleted event cannot be brought back with “Undo” or ↶.
+
+When you create an event:
+
+- When “Use Finger” is off (the starting setting on iPad), touch and hold an empty time slot on a week or day page, and a one-hour frame appears. Keep holding and move up or down to change the end time. When you lift your finger, the Add Event screen opens with that time filled in. No event is created until you tap “Save” on that screen.
+- When “Use Finger” is on (the starting setting on iPhone), touching and holding an empty time slot still just writes, as before. If you lift your finger after the hold without moving it, a small “Create Event Here” button appears. Tap it, and the dot you wrote is erased and the Add Event screen opens. If you do not tap it, the dot stays.
+
+Repeating events and events that cannot be moved:
+
+- For a repeating event, only that occurrence is moved (“This Event Only”). When you lift your finger, “This Is a Repeating Event” appears; tap “This Event Only” (tap “Cancel” to put the event back). The same goes for changes made with the handles or with the VoiceOver actions. To change “This and Future Events” together, use the Edit Event screen.
+- Events in calendars you subscribe to or in the Birthdays calendar, and events you were invited to, are not picked up, and “This event cannot be changed” appears. Their menu has only “Open”.
+- Events that span more than one day, and events whose start and end are at the same time, cannot be moved with your finger. “Change this event on the Edit Event screen” appears (“Open”, “Duplicate” and “Delete” in the menu still work).
+- Events with invitees (events you sent invitations for) cannot be moved with your finger either, because changing the time can send a notice of the change to the invitees. “Change this event on the Edit Event screen” appears, and the menu has “Open” and “Duplicate”.
+- Events on month and year pages, and events in the all-day area at the top of week and day pages, cannot be moved with your finger. Touch and hold them to show the menu.
+- In View Only, events cannot be moved (“Open” still works).
+
+Apple Pencil, palm and more:
+
+- Apple Pencil is still for writing, as before. Pressing an event with Apple Pencil does not move it.
+- While you are writing with Apple Pencil, and for a short time after, the App is designed so that an event is not picked up even if your palm touches it. It is also designed not to pick up an event with a large touch, such as a palm, or while another finger is touching the paper.
+- When you move an event, handwriting written over it stays at the original time.
+- When “Use Finger” is on, if you rest your finger on an event without moving it, the dot it started to write disappears and the event is picked up. To write over an event with your finger, start writing without pausing. When “Use Finger” is on and the eraser is chosen, your finger erases first, and events are not picked up.
+- With VoiceOver, the events on the paper are read out (for example, “10:00 to 11:00, Meeting”). For events on week and day pages that you can move with your finger, you can choose “Open”, “Move 15 Minutes Earlier”, “Move 15 Minutes Later”, “Move to Previous Day”, “Move to Next Day” and “Delete” from the VoiceOver actions (swipe up or down to choose one). “Delete” asks you first.
+- You cannot move events with a mouse or trackpad (connected to an iPad).
+- On iPhone, the device vibrates slightly, for example when an event is picked up. iPad does not vibrate (it has no part that vibrates).
+- Changes to events are saved in the Calendar app on your device. They also reach your other devices and Google Calendar, and, for a shared calendar, the devices of the people you share it with (they may get a notification).
+- Whether you are moving an event or tapping “Undo”, if the event has already been changed elsewhere (in Google Calendar or on another device), nothing is changed, so that the other change is not overwritten (“The event had been changed elsewhere, so nothing was changed” appears).
+
 ### Handwriting does not sync with my other device
 
 1. Are both devices signed in to iCloud with the **same Apple Account**?
@@ -236,6 +283,8 @@ On a device with version 1.4.2 or earlier, a stroke written across the boundary 
 
 On month and year pages, version 1.4.4 shows a stroke written past a cell over the cell below or the notes area, without making the row taller. On a device with version 1.4.3 or earlier, the row still gets taller to fit that stroke, as before, and parts of characters may look out of place (the data is the same).
 
+An event moved with your finger in version 1.5 is saved in the Calendar app on your device, so a device with an earlier version also shows it at its new time (handwriting does not change).
+
 ### How do I change the display language?
 
 The App's display switches to match the language of your device. It supports 10 languages: Japanese, English, Chinese (Simplified and Traditional), Korean, French, German, Spanish, Italian and Portuguese. On devices set to any other language, the App is shown in English.
@@ -284,6 +333,7 @@ Handwriting on week pages is saved separately for weeks that start on Monday and
 | Sync interval | How often Google events reach your device depends on the “Fetch New Data” setting of iOS and iPadOS. With “Automatically”, new data may be fetched only while the device is charging and on Wi-Fi. To see changes right away, choose a setting such as “Every 15 Minutes”, or open the Calendar app and pull down to refresh. |
 | Features only in Google | Email notifications for events, creating new Google calendars, and Google Tasks are not supported. |
 | Calendar permission | iOS and iPadOS have no permission for only reading. Even just showing events needs “Full Access”. |
+| Moving events with your finger | From version 1.5, you can move timed events on week and day pages with your finger. Events on month and year pages, and events in the all-day area at the top of week and day pages, cannot be moved with your finger (touching and holding them only shows a menu). The menu in the all-day area also opens when you touch and hold with Apple Pencil. When you move an event, handwriting written over it stays at the original time. Events cannot be moved with a mouse or trackpad. Events you were invited to and events with invitees cannot be moved with your finger. If only your palm rests on an event first and stays still, the event may, in rare cases, be picked up. If it is picked up and moved, put it back with “Undo” or ↶. |
 | iCloud needed | Syncing handwriting needs a sign-in to iCloud. Without signing in, you can still use the App on the device only. |
 | Handwriting across cells | Handwriting is saved for each date cell. When the height of the cells changes because more all-day events are added, strokes written across cell borders may look slightly out of place. From version 1.4.4, on month and year pages, handwriting does not change the height of the cells (on a device with version 1.4.3 or earlier, it still does). From version 1.3, week and day pages are joined sideways with the pages before and after them, and you can write across the boundary between them. From version 1.4.3, month and year pages are joined in the same way (on month pages, you can write across in the notes area at the bottom). A stroke written across pages is saved as one stroke on the page where the middle of the stroke is. On a device still on a version before 1.3 (for month and year pages, on version 1.4.2 or earlier), that stroke appears only on the page where it is saved (it has not been deleted). If you erase that stroke on that device, it is erased on the new version too. Please update both your iPad and your iPhone to the latest version. If you turn off “Join Neighboring Pages Sideways” in the App's Settings > Pages, pages are shown one at a time, as before. On a device where it is turned off, a stroke written across pages appears on only one of the pages (it has not been deleted). |
 | Relation to the web version | The web version and the app version are separate apps, and their handwriting does not sync. |
