@@ -41,9 +41,12 @@ enum EventPress {
     /// After an Apple Pencil lifts, no press begins for this long (s; §3.3). Another number than the band's
     /// `InkCanvasView.palmHold` (0.5 s, the paper flowing sideways): an event lifted is nearer to how a writer pauses.
     static let palmHold: TimeInterval = 1.5
-    /// A touch whose `majorRadius` is larger than this (pt) is taken for a palm (a provisional number, §3.3; the
-    /// owner's check table rows 9–14 may change it, as `palmHold`).
-    static let palmRadius: CGFloat = 32
+    /// A touch whose `majorRadius` is larger than this (pt) is taken for a palm (§3.3, §14.32): halfway between the reported
+    /// steps 62.6 (12 mm) and 73.1 (14 mm) of a 132 pt-per-inch iPad; a flat finger pad is up to about 52 and the side of a
+    /// writing hand about 94 or more (public measurements on older devices, scaled: an inference). 32 until D1, whose
+    /// 13-inch iPad simulator touches were 37.15 (run 46895704366). Provisional: the owner's check table rows 3, 9–14, 23
+    /// and 34–36 may change it, as `palmHold` (§14.32's rules, decided beforehand).
+    static let palmRadius: CGFloat = 68
     /// The finger's own stroke (`pressStrokeIds`): created within this long of the touch-down (s), either side …
     static let strokeTimeWindow: TimeInterval = 0.1
     /// … and starting within this distance of where the finger touched (screen pt).
@@ -83,6 +86,25 @@ enum EventPress {
     /// (the safe side).
     static func isPalmSized(_ radius: CGFloat) -> Bool {
         !(radius <= palmRadius)
+    }
+
+    /// The short mark of a size that decided (§14.32), for `InkTrace` alone (TestFlight's 「記録」; never the UI tests'
+    /// probe): `name` (`EPd`/`EPb`/`EPg` for the long press, `ESd`/`ESb`/`ESg` for the selected event's drag), the
+    /// touch's `majorRadius` with one decimal (`?` when it is not a finite number) and the refusal's letter, none when
+    /// admitted: `s` palm-sized, `p` a Pencil down, `h` a Pencil lifted less than `palmHold` ago, `o` other touches,
+    /// `t` a Pencil touched since the touch-down. ASCII only; no id, title, time, date or point (§2.1).
+    static func sizeMark(_ name: String, _ radius: CGFloat, _ refusal: Refusal?) -> String {
+        let size = radius.isFinite ? String(format: "%.1f", Double(radius)) : "?"
+        let letter: String
+        switch refusal {
+        case nil: letter = ""
+        case .palmSized: letter = "s"
+        case .pencilDown: letter = "p"
+        case .pencilRecent: letter = "h"
+        case .otherTouches: letter = "o"
+        case .pencilTouched: letter = "t"
+        }
+        return name + size + letter
     }
 
     /// The palm rule's answer (§3.3): nil when the touch may become a press or a drag, else the first reason, in this
@@ -644,6 +666,11 @@ struct EventPressTracker: Equatable, Sendable {
 /// after (`.palm`). The second asking, when the press is recognised, is the canvas's `gestureRecognizerShouldBegin`
 /// with `admitsNow(otherTouches:)` and `EventPressTracker.mayBegin`.
 ///
+/// The sizes that decide go to `InkTrace` alone (`EventPress.sizeMark`, §14.32): `EPd` a touch refused as palm-sized when
+/// it comes down, `EPb` the second asking (with the refusal's letter, none when it admits), `EPg` a touch that grew past
+/// `EventPress.palmRadius` while it moved. A touch refused for a Pencil or another touch writes nothing, so a palm that
+/// rests while the Pencil writes does not fill the record.
+///
 /// `cancelReason` tells the action's `.cancelled` why: `.secondFinger`, `.palm`, or what `cancel(_:)` was given; nil
 /// is UIKit's own cancel (`.inactive`). It is kept until the next sequence's first touch, so the action reads it
 /// whenever UIKit resets the recogniser.
@@ -706,8 +733,11 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
                                   lastPencilUp: state.lastPencilUp, now: clock())
     }
 
+    /// The second asking's answer; the size it read goes to the record (`EPb`, with the refusal's letter).
     func admitsNow(otherTouches: Int) -> Bool {
-        refusalNow(otherTouches: otherTouches) == nil
+        let reason = refusalNow(otherTouches: otherTouches)
+        if let touch = pressTouch { InkTrace.note(EventPress.sizeMark("EPb", touch.majorRadius, reason)) }
+        return reason == nil
     }
 
     /// Ends the gesture for `reason` (a Pencil, a second finger the observer saw, a sheet, a tool): the canvas tells the
@@ -727,7 +757,10 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
             guard pressTouch == nil, touches.count == 1, let touch = touches.first else { return refuse(.otherTouches) }
             cancelReason = nil
             let all = touches.union(event.allTouches ?? [])
-            if let reason = refusal(touch, otherTouches: EventPress.otherTouches(excluding: touch, in: all)) { return refuse(reason) }
+            if let reason = refusal(touch, otherTouches: EventPress.otherTouches(excluding: touch, in: all)) {
+                if reason == .palmSized { InkTrace.note(EventPress.sizeMark("EPd", touch.majorRadius, reason)) }
+                return refuse(reason)
+            }
             pressTouch = touch
             onTouchDown(touch)
         case .began, .changed:
@@ -741,6 +774,7 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesMoved(touches, with: event)
         guard let touch = pressTouch, touches.contains(touch), EventPress.isPalmSized(touch.majorRadius) else { return }
+        InkTrace.note(EventPress.sizeMark("EPg", touch.majorRadius, .palmSized))
         switch state {
         case .possible:
             refuse(.palmSized)
@@ -771,7 +805,9 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
 /// selected box or on one of its handles (`partAt`, from `EventPress.selectionPart`), with the same palm rule as the
 /// press; any other touch fails it at once, so the scroll that waits for it goes on without a delay (the canvas answers
 /// `shouldBeRequiredToFailBy` for the scroll while it is on). `part` is where the touch came down (the gesture's
-/// `EventPressTracker.Source`). The second finger, the palm and `cancelReason` as `EventPressRecognizer`'s.
+/// `EventPressTracker.Source`). The second finger, the palm and `cancelReason` as `EventPressRecognizer`'s, and the sizes
+/// that decide as its marks: `ESd`, `ESb`, `ESg` (§14.32; the canvas does not wire this recogniser's `onRefused`, so
+/// these are its only marks in the record).
 final class EventSelectionPanRecognizer: UIPanGestureRecognizer {
     var pencil: () -> EventPress.PencilState = { EventPress.PencilState() }
     var clock: () -> Date = Date.init
@@ -823,7 +859,9 @@ final class EventSelectionPanRecognizer: UIPanGestureRecognizer {
     }
 
     func admitsNow(otherTouches: Int) -> Bool {
-        refusalNow(otherTouches: otherTouches) == nil
+        let reason = refusalNow(otherTouches: otherTouches)
+        if let touch = dragTouch { InkTrace.note(EventPress.sizeMark("ESb", touch.majorRadius, reason)) }
+        return reason == nil
     }
 
     /// As `EventPressRecognizer.cancel(_:)`.
@@ -846,7 +884,10 @@ final class EventSelectionPanRecognizer: UIPanGestureRecognizer {
                 return
             }
             let all = touches.union(event.allTouches ?? [])
-            if let reason = refusal(touch, otherTouches: EventPress.otherTouches(excluding: touch, in: all)) { return refuse(reason) }
+            if let reason = refusal(touch, otherTouches: EventPress.otherTouches(excluding: touch, in: all)) {
+                if reason == .palmSized { InkTrace.note(EventPress.sizeMark("ESd", touch.majorRadius, reason)) }
+                return refuse(reason)
+            }
             dragTouch = touch
             part = found
             onTouchDown(touch)
@@ -861,6 +902,7 @@ final class EventSelectionPanRecognizer: UIPanGestureRecognizer {
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesMoved(touches, with: event)
         guard let touch = dragTouch, touches.contains(touch), EventPress.isPalmSized(touch.majorRadius) else { return }
+        InkTrace.note(EventPress.sizeMark("ESg", touch.majorRadius, .palmSized))
         switch state {
         case .possible:
             refuse(.palmSized)

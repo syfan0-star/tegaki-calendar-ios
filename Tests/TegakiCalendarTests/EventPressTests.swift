@@ -10,12 +10,15 @@ import XCTest
 // parts of a selected event, and the pressing finger's state (`EventPressTracker`): no press after a Pencil touched since the
 // touch-down, a UIKit cancel is a cancel and never an end, one began gets exactly one ended or cancelled, the 10 pt slop
 // latch is `.ended(moved:)`, the canvas leaving cancels with `.window`, the stroke of a press let go in place comes once.
-// The recognisers' own setting and their palm rule when a touch comes down (stand-in touches, `touchesBegan` read through
-// its side effects: a recogniser's `state` set outside UIKit's delivery of touches is not kept, as the frozen
-// `InkCanvasViewTests` notes). The canvas's wiring of all this is `InkCanvasEventPressTests`.
+// The recognisers' own setting and their palm rule when a touch comes down and while it moves (stand-in touches,
+// `touchesBegan` and `touchesMoved` read through their side effects: a recogniser's `state` set outside UIKit's delivery of
+// touches is not kept, as the frozen `InkCanvasViewTests` notes), and the sizes that decide in the record (§14.32). The
+// canvas's wiring of all this is `InkCanvasEventPressTests`.
 //
 // The mutations of §5.8 these catch: MZ1 (`pressAllowed` without the 1.5 s after a Pencil lifted), MZ8 (the second asking
-// without `pencilTouched`: `mayBegin`), MZ9 (the tracker taking a recogniser's `.cancelled` for `.ended`).
+// without `pencilTouched`: `mayBegin`), MZ9 (the tracker taking a recogniser's `.cancelled` for `.ended`). Of §14.32: MZ10
+// (the palm's number back to 32: `testTheNumbers` and the rows from 37.15 to 68), MZ12 and MZ14 (no size check while the
+// press's or the drag's touch moves: the touch that grows).
 
 @MainActor
 final class EventPressTests: XCTestCase {
@@ -29,15 +32,17 @@ final class EventPressTests: XCTestCase {
         XCTAssertEqual(EventPress.durationWithFinger, 0.7, "「指でも書く」 on")
         XCTAssertEqual(EventPress.allowableMovement, 10)
         XCTAssertEqual(EventPress.palmHold, 1.5)
-        XCTAssertEqual(EventPress.palmRadius, 32)
+        XCTAssertEqual(EventPress.palmRadius, 68)
         XCTAssertEqual(EventPress.duration(allowFinger: false), 0.5, "the setting decides (§3.15)")
         XCTAssertEqual(EventPress.duration(allowFinger: true), 0.7)
         XCTAssertEqual(EventDrag.touchSlop, EventPress.allowableMovement, "the slop latch and the press move the same 10 pt")
         XCTAssertNotEqual(EventPress.palmHold, InkCanvasView.palmHold, "two numbers side by side: the band's 0.5 s stays")
     }
 
-    /// `pressAllowed` (§3.3 1–4): a finger alone is a press; a Pencil on the paper, a Pencil lifted 1.0 s ago, a touch of 33 pt
-    /// and another touch are not; 1.6 s after the lift, a touch of 31 pt and a clock set back (the lift "later" than now) are.
+    /// `pressAllowed` (§3.3 1–4): a finger alone is a press; a Pencil on the paper, a Pencil lifted 1.0 s ago, a touch of 69 pt
+    /// and another touch are not; 1.6 s after the lift, a touch of 67 pt (and XCUITest's 37.15 on the 13-inch iPad) and a clock
+    /// set back (the lift "later" than now) are. The sizes of §14.32: 52.2 and 62.6 are taken, 73.1 and 93.9 are not
+    /// (the 10, 12, 14 and 18 mm steps of a 132 pt-per-inch iPad, an inference).
     func testPressAllowedTable() {
         func allowed(radius: CGFloat = 10, pencils: Int = 0, others: Int = 0, lift: TimeInterval? = nil) -> Bool {
             EventPress.pressAllowed(touchRadius: radius, pencilsDown: pencils, otherTouches: others,
@@ -51,16 +56,22 @@ final class EventPressTests: XCTestCase {
         XCTAssertTrue(allowed(lift: 1.5), "1.5 s after: no longer held")
         XCTAssertTrue(allowed(lift: 1.6), "1.6 s after")
         XCTAssertTrue(allowed(lift: -5), "the clock was set back: nothing holds")
-        XCTAssertTrue(allowed(radius: 31), "31 pt")
-        XCTAssertTrue(allowed(radius: 32), "32 pt: not larger than the palm's number")
-        XCTAssertFalse(allowed(radius: 33), "33 pt: a palm")
+        XCTAssertTrue(allowed(radius: 67), "67 pt")
+        XCTAssertTrue(allowed(radius: 68), "68 pt: not larger than the palm's number")
+        XCTAssertFalse(allowed(radius: 69), "69 pt: a palm")
+        XCTAssertTrue(allowed(radius: 37.15), "XCUITest's finger on the 13-inch iPad simulator (run 46895704366)")
+        XCTAssertTrue(allowed(radius: 52.2), "a flat finger pad, 10 mm on a 132 pt-per-inch iPad [inference]")
+        XCTAssertTrue(allowed(radius: 62.6), "the 12 mm step")
+        XCTAssertFalse(allowed(radius: 73.1), "the 14 mm step")
+        XCTAssertFalse(allowed(radius: 93.9), "the side of a writing hand, 18 mm [inference]")
+        XCTAssertFalse(allowed(radius: .infinity), "a size that is not finite counts as a palm")
         XCTAssertFalse(allowed(radius: .nan), "a size that is not a number counts as a palm")
         XCTAssertTrue(allowed(others: 0), "no other touch")
         XCTAssertFalse(allowed(others: 1), "another finger, Pencil or palm on the paper")
-        XCTAssertEqual(EventPress.refusal(touchRadius: 40, pencilsDown: 1, otherTouches: 2, lastPencilUp: t0, now: t0), .pencilDown,
+        XCTAssertEqual(EventPress.refusal(touchRadius: 120, pencilsDown: 1, otherTouches: 2, lastPencilUp: t0, now: t0), .pencilDown,
                        "the first reason in §3.3's order")
-        XCTAssertEqual(EventPress.refusal(touchRadius: 40, pencilsDown: 0, otherTouches: 2, lastPencilUp: t0, now: t0), .pencilRecent)
-        XCTAssertEqual(EventPress.refusal(touchRadius: 40, pencilsDown: 0, otherTouches: 2, lastPencilUp: nil, now: t0), .palmSized)
+        XCTAssertEqual(EventPress.refusal(touchRadius: 120, pencilsDown: 0, otherTouches: 2, lastPencilUp: t0, now: t0), .pencilRecent)
+        XCTAssertEqual(EventPress.refusal(touchRadius: 120, pencilsDown: 0, otherTouches: 2, lastPencilUp: nil, now: t0), .palmSized)
         XCTAssertEqual(EventPress.refusal(touchRadius: 10, pencilsDown: 0, otherTouches: 2, lastPencilUp: nil, now: t0), .otherTouches)
         XCTAssertNil(EventPress.refusal(touchRadius: 10, pencilsDown: 0, otherTouches: 0, lastPencilUp: nil, now: t0))
     }
@@ -339,7 +350,7 @@ final class EventPressTests: XCTestCase {
 
     /// A touch with a size (`majorRadius`), as the palm rule reads it.
     private final class SizedTouch: UITouch {
-        let radius: CGFloat
+        var radius: CGFloat
         let point: CGPoint
 
         init(radius: CGFloat, at point: CGPoint = CGPoint(x: 100, y: 100)) {
@@ -402,7 +413,7 @@ final class EventPressTests: XCTestCase {
 
         let palmLog = Log()
         let (palmPress, palmHost) = press(palmLog)
-        let palm = SizedTouch(radius: 40)
+        let palm = SizedTouch(radius: 120)
         palmPress.touchesBegan([palm], with: PlainEvent())
         XCTAssertEqual(palmLog.refused, [.palmSized])
         XCTAssertEqual(palmLog.downs, 0)
@@ -424,7 +435,165 @@ final class EventPressTests: XCTestCase {
         XCTAssertTrue(fingerPress.pressTouch === other)
         XCTAssertTrue(fingerPress.admits(other, otherTouches: 0))
         XCTAssertFalse(fingerPress.admits(other, otherTouches: 1), "another touch on the paper")
-        XCTAssertFalse(fingerPress.admits(SizedTouch(radius: 33), otherTouches: 0))
+        XCTAssertFalse(fingerPress.admits(SizedTouch(radius: 69), otherTouches: 0))
         withExtendedLifetime([palmHost, recentHost, fingerHost]) {}
+    }
+
+    /// A touch that grows while it moves (§3.3, §14.32), for the long press and the selected event's drag alike: a finger of
+    /// 52.2 pt is taken; grown to 68 (not larger than the palm's number) it stays taken and nothing is written; grown to 93.9
+    /// it is refused as palm-sized, and the record's last line is the size that decided (`EPg93.9s`, `ESg93.9s`). Read
+    /// through the side effects only (`onRefused`, the finger kept, `InkTrace`; the state is UIKit's). The path after the
+    /// press began (`.cancelled(.palm)`) needs UIKit's own delivery and is not made here (§14.32). MZ12, MZ14.
+    func testATouchThatGrowsIntoAPalmIsRefusedWhileItMoves() {
+        final class Log {
+            var refused: [EventPress.Refusal] = []
+            var downs = 0
+        }
+        let now = t0
+        func last() -> String { InkTrace.entries.last ?? "-" }
+
+        let pressLog = Log()
+        let pressHost = UIView(frame: CGRect(x: 0, y: 0, width: 1000, height: 1000))
+        let press = EventPressRecognizer(target: nil, action: nil)
+        pressHost.addGestureRecognizer(press)
+        press.clock = { now }
+        press.onRefused = { pressLog.refused.append($0) }
+        press.onTouchDown = { _ in pressLog.downs += 1 }
+        let finger = SizedTouch(radius: 52.2)
+        InkTrace.note("Z-sentinel")
+        press.touchesBegan([finger], with: PlainEvent())
+        XCTAssertEqual(pressLog.downs, 1, "52.2 pt: a finger pad")
+        XCTAssertTrue(press.pressTouch === finger)
+        XCTAssertTrue(last().hasPrefix("Z-sentinel@"), "a finger taken writes nothing when it comes down: \(last())")
+        finger.radius = 68
+        press.touchesMoved([finger], with: PlainEvent())
+        XCTAssertEqual(pressLog.refused, [], "68 pt: not larger than the palm's number, still a finger")
+        XCTAssertTrue(press.pressTouch === finger)
+        XCTAssertTrue(last().hasPrefix("Z-sentinel@"), "the size did not decide: nothing written: \(last())")
+        finger.radius = 93.9
+        press.touchesMoved([finger], with: PlainEvent())
+        XCTAssertEqual(pressLog.refused, [.palmSized], "93.9 pt: grown into a palm (MZ12)")
+        XCTAssertTrue(last().hasPrefix("EPg93.9s@"), "the press's mark: \(last())")
+
+        let dragLog = Log()
+        let dragHost = UIView(frame: CGRect(x: 0, y: 0, width: 1000, height: 1000))
+        let drag = EventSelectionPanRecognizer(target: nil, action: nil)
+        dragHost.addGestureRecognizer(drag)
+        drag.clock = { now }
+        drag.partAt = { _ in .box }
+        drag.onRefused = { dragLog.refused.append($0) }
+        drag.onTouchDown = { _ in dragLog.downs += 1 }
+        let dragFinger = SizedTouch(radius: 52.2)
+        InkTrace.note("Z-sentinel")
+        drag.touchesBegan([dragFinger], with: PlainEvent())
+        XCTAssertEqual(dragLog.downs, 1, "the drag: 52.2 pt on the selected box")
+        XCTAssertTrue(drag.dragTouch === dragFinger)
+        XCTAssertEqual(drag.part, .box)
+        XCTAssertTrue(last().hasPrefix("Z-sentinel@"), "the drag: nothing written when a finger is taken: \(last())")
+        dragFinger.radius = 68
+        drag.touchesMoved([dragFinger], with: PlainEvent())
+        XCTAssertEqual(dragLog.refused, [], "the drag: 68 pt, still a finger")
+        XCTAssertTrue(drag.dragTouch === dragFinger)
+        XCTAssertTrue(last().hasPrefix("Z-sentinel@"), "the drag: nothing written: \(last())")
+        dragFinger.radius = 93.9
+        drag.touchesMoved([dragFinger], with: PlainEvent())
+        XCTAssertEqual(dragLog.refused, [.palmSized], "the drag: 93.9 pt, grown into a palm (MZ14)")
+        XCTAssertTrue(last().hasPrefix("ESg93.9s@"), "the drag's mark: \(last())")
+        withExtendedLifetime([pressHost, dragHost]) {}
+    }
+
+    /// The marks of the sizes that decide (§14.32): `sizeMark` is the name, the size with one decimal (`?` when it is not a
+    /// finite number) and the refusal's letter (none when admitted); every mark is a short ASCII word with no id, time or
+    /// point. A palm-sized touch-down writes `EPd…s` (`ESd…s` on the selected box) and the second asking `EPb` with the
+    /// refusal's letter; a touch refused for a Pencil writes nothing, so a palm resting while the Pencil writes does not fill
+    /// the record (64 lines, `InkTrace.limit`). "Nothing written" is read with a sentinel line, never with a count (the
+    /// record may be full).
+    func testTheDecidingSizesGoToTheRecordOnly() {
+        let shape = "^E[PS][dbg]([0-9]+\\.[0-9]|\\?)[sphot]?$"
+        var marks = [
+            EventPress.sizeMark("EPd", 52.19, nil),
+            EventPress.sizeMark("EPd", 93.9, .palmSized),
+            EventPress.sizeMark("ESb", .nan, .palmSized),
+            EventPress.sizeMark("EPb", .infinity, .palmSized),
+            EventPress.sizeMark("EPb", 10, .otherTouches),
+            EventPress.sizeMark("ESg", 120, .palmSized),
+            EventPress.sizeMark("EPb", 30, .pencilDown),
+            EventPress.sizeMark("ESb", 30, .pencilRecent),
+            EventPress.sizeMark("EPb", 30, .pencilTouched),
+        ]
+        XCTAssertEqual(marks, ["EPd52.2", "EPd93.9s", "ESb?s", "EPb?s", "EPb10.0o", "ESg120.0s", "EPb30.0p", "ESb30.0h", "EPb30.0t"])
+
+        final class Log {
+            var refused: [EventPress.Refusal] = []
+        }
+        let now = t0
+        func last() -> String { InkTrace.entries.last ?? "-" }
+        func lastMark() -> String { String(last().prefix { $0 != "@" }) }
+        func press(_ log: Log, pencils: Int = 0, lift: Date? = nil) -> (EventPressRecognizer, UIView) {
+            let host = UIView(frame: CGRect(x: 0, y: 0, width: 1000, height: 1000))
+            let press = EventPressRecognizer(target: nil, action: nil)
+            host.addGestureRecognizer(press)
+            press.clock = { now }
+            press.pencil = { EventPress.PencilState(pencilsDown: pencils, lastPencilUp: lift) }
+            press.onRefused = { log.refused.append($0) }
+            return (press, host)
+        }
+        func drag(_ log: Log, pencils: Int = 0) -> (EventSelectionPanRecognizer, UIView) {
+            let host = UIView(frame: CGRect(x: 0, y: 0, width: 1000, height: 1000))
+            let drag = EventSelectionPanRecognizer(target: nil, action: nil)
+            host.addGestureRecognizer(drag)
+            drag.clock = { now }
+            drag.pencil = { EventPress.PencilState(pencilsDown: pencils, lastPencilUp: nil) }
+            drag.partAt = { _ in .box }
+            drag.onRefused = { log.refused.append($0) }
+            return (drag, host)
+        }
+
+        let palmLog = Log()
+        let (palmPress, palmHost) = press(palmLog)
+        palmPress.touchesBegan([SizedTouch(radius: 120)], with: PlainEvent())
+        XCTAssertEqual(palmLog.refused, [.palmSized])
+        XCTAssertTrue(last().hasPrefix("EPd120.0s@"), "a palm when it comes down: \(last())")
+        marks.append(lastMark())
+
+        let recentLog = Log()
+        let (recentPress, recentHost) = press(recentLog, lift: t0.addingTimeInterval(-1))
+        InkTrace.note("Z-sentinel")
+        recentPress.touchesBegan([SizedTouch(radius: 10)], with: PlainEvent())
+        XCTAssertEqual(recentLog.refused, [.pencilRecent], "1 s after the Pencil lifted")
+        XCTAssertTrue(last().hasPrefix("Z-sentinel@"), "refused for the Pencil: nothing written: \(last())")
+
+        let fingerLog = Log()
+        let (fingerPress, fingerHost) = press(fingerLog)
+        let finger = SizedTouch(radius: 52.2)
+        fingerPress.touchesBegan([finger], with: PlainEvent())
+        XCTAssertTrue(fingerPress.pressTouch === finger)
+        XCTAssertTrue(fingerPress.admitsNow(otherTouches: 0))
+        XCTAssertTrue(last().hasPrefix("EPb52.2@"), "the second asking, admitted: no letter: \(last())")
+        marks.append(lastMark())
+        XCTAssertFalse(fingerPress.admitsNow(otherTouches: 1))
+        XCTAssertTrue(last().hasPrefix("EPb52.2o@"), "the second asking, another touch: \(last())")
+        marks.append(lastMark())
+
+        let dragPalmLog = Log()
+        let (dragPalm, dragPalmHost) = drag(dragPalmLog)
+        dragPalm.touchesBegan([SizedTouch(radius: 120)], with: PlainEvent())
+        XCTAssertEqual(dragPalmLog.refused, [.palmSized])
+        XCTAssertNil(dragPalm.dragTouch)
+        XCTAssertTrue(last().hasPrefix("ESd120.0s@"), "a palm on the selected box: \(last())")
+        marks.append(lastMark())
+
+        let dragPencilLog = Log()
+        let (dragPencil, dragPencilHost) = drag(dragPencilLog, pencils: 1)
+        InkTrace.note("Z-sentinel")
+        dragPencil.touchesBegan([SizedTouch(radius: 10)], with: PlainEvent())
+        XCTAssertEqual(dragPencilLog.refused, [.pencilDown], "a Pencil on the paper")
+        XCTAssertTrue(last().hasPrefix("Z-sentinel@"), "the drag refused for the Pencil: nothing written: \(last())")
+
+        for mark in marks {
+            XCTAssertNotNil(mark.range(of: shape, options: .regularExpression), "\(mark): a short mark, no id, time or point")
+        }
+        XCTAssertEqual(marks.count, 13)
+        withExtendedLifetime([palmHost, recentHost, fingerHost, dragPalmHost, dragPencilHost, finger]) {}
     }
 }

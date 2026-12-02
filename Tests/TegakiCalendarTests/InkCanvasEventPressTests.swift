@@ -20,7 +20,8 @@ import XCTest
 // The mutations of §5.8 these catch: MZ2 (`drawingPolicy` without `eventSelection`), MZ3 (no wait at the head of `applyPending`:
 // the way of `requestApply` and the way of the settle wait), MZ4 (`isAtRest` without `holdForEvent`: the canvas reads it through
 // `isBandMoving`, docs/R1_5.md D1b), MZ6 (the drag without the palm rule), MZ7 (the press's `touchesBegan` without it), MZ8 (the
-// second asking without `pencilTouched`). MZ5 has no row: §3.7 is built with (a) (docs/R1_5.md S0''), there is no (b).
+// second asking without `pencilTouched`). MZ5 has no row: §3.7 is built with (a) (docs/R1_5.md S0''), there is no (b). Of §14.32:
+// MZ10 (the palm's number back to 32: 67 and 37.15 are refused), MZ13 (the second asking without the finger's size now).
 
 @MainActor
 final class InkCanvasEventPressTests: XCTestCase {
@@ -86,7 +87,7 @@ final class InkCanvasEventPressTests: XCTestCase {
     /// A touch with a type, a size (`majorRadius`, the palm rule's) and a place (`point` in `space`'s coordinates).
     private final class StandInTouch: UITouch {
         let kind: UITouch.TouchType
-        let radius: CGFloat
+        var radius: CGFloat
         let point: CGPoint
         weak var space: UIView?
 
@@ -478,9 +479,10 @@ final class InkCanvasEventPressTests: XCTestCase {
 
     // MARK: The palm (§3.3, R4-3, R4-7, R4-8)
 
-    /// The two recognisers' palm rule reads the canvas's Pencil and clock: a finger alone and 31 pt are taken; 33 pt, another touch,
-    /// a Pencil on the paper, a Pencil lifted just now and 1.0 s ago are not; 1.6 s after it the finger is taken again. The one
-    /// page keeps when the Pencil lifted too (R4-8; the joined path kept it alone before 1.5).
+    /// The two recognisers' palm rule reads the canvas's Pencil and clock: a finger alone, 67 pt and XCUITest's 37.15 (the 13-inch
+    /// iPad simulator, run 46895704366) are taken; 69 pt, another touch, a Pencil on the paper, a Pencil lifted just now and
+    /// 1.0 s ago are not; 1.6 s after it the finger is taken again. The one page keeps when the Pencil lifted too (R4-8; the
+    /// joined path kept it alone before 1.5).
     func testThePalmRuleReadsTheCanvasPencil() async {
         let (layout, paper) = makeWeek()
         var o = Options()
@@ -494,8 +496,9 @@ final class InkCanvasEventPressTests: XCTestCase {
             [c.eventPressRecognizer.admits(touch, otherTouches: others), c.eventSelectionPan.admits(touch, otherTouches: others)]
         }
         XCTAssertEqual(admits(finger), [true, true], "a finger alone")
-        XCTAssertEqual(admits(StandInTouch(radius: 31)), [true, true], "31 pt")
-        XCTAssertEqual(admits(StandInTouch(radius: 33)), [false, false], "33 pt: a palm (MZ6, MZ7)")
+        XCTAssertEqual(admits(StandInTouch(radius: 67)), [true, true], "67 pt")
+        XCTAssertEqual(admits(StandInTouch(radius: 37.15)), [true, true], "XCUITest's finger on the 13-inch iPad (MZ10)")
+        XCTAssertEqual(admits(StandInTouch(radius: 69)), [false, false], "69 pt: a palm (MZ6, MZ7)")
         XCTAssertEqual(admits(finger, others: 1), [false, false], "another touch on the paper")
         XCTAssertNil(c.lastPencilUpAt)
         c.touchObserved(.down(.pencil))
@@ -521,7 +524,7 @@ final class InkCanvasEventPressTests: XCTestCase {
         let away = CGPoint(x: 700, y: 400)
 
         let palmRig = await makeRig(layout: layout, paper: paper, o)
-        let palm = StandInTouch(radius: 40, at: palmRig.content(away), in: palmRig.canvas)
+        let palm = StandInTouch(radius: 120, at: palmRig.content(away), in: palmRig.canvas)
         palmRig.coordinator.eventPressRecognizer.touchesBegan([palm], with: StandInEvent())
         XCTAssertNil(palmRig.coordinator.eventPressRecognizer.pressTouch, "the palm is not the press's finger")
         XCTAssertEqual(palmRig.log.gestures, [.palmRefused])
@@ -539,7 +542,7 @@ final class InkCanvasEventPressTests: XCTestCase {
 
         let onBox = CGPoint(x: box.midX, y: box.midY)
         let dragPalmRig = await makeRig(layout: layout, paper: paper, o)
-        let dragPalm = StandInTouch(radius: 40, at: dragPalmRig.content(onBox), in: dragPalmRig.canvas)
+        let dragPalm = StandInTouch(radius: 120, at: dragPalmRig.content(onBox), in: dragPalmRig.canvas)
         dragPalmRig.coordinator.eventSelectionPan.touchesBegan([dragPalm], with: StandInEvent())
         XCTAssertNil(dragPalmRig.coordinator.eventSelectionPan.dragTouch, "a palm on the selected event does not drag it")
         XCTAssertNil(dragPalmRig.coordinator.eventSelectionPan.part)
@@ -611,6 +614,45 @@ final class InkCanvasEventPressTests: XCTestCase {
         XCTAssertFalse(c.gestureRecognizerShouldBegin(c.eventSelectionPan), "the drag: a Pencil already on the paper")
         c.touchObserved(.up(.pencil))
         XCTAssertEqual(log.gestures, [], "nothing began, nothing was cancelled")
+    }
+
+    /// The second asking reads the finger's size now (§3.3, R4-7, §14.32): a finger of 52.2 pt comes down on an empty slot (the
+    /// press) and on the selected box (the drag); as the recogniser is about to begin, `gestureRecognizerShouldBegin` lets it
+    /// while the touch is 52.2 and stops it once the same touch is 93.9 (a palm that spread while it held still), and the
+    /// record's last line is the size it read (`EPb52.2`, `EPb93.9s`; `ESb` for the drag). One canvas per touch sequence. MZ13.
+    func testTheSecondAskingReadsTheFingersSizeNow() async {
+        let (layout, paper) = makeWeek()
+        var o = Options()
+        o.mode = on
+        o.selection = box
+        func last() -> String { InkTrace.entries.last ?? "-" }
+
+        let pressRig = await makeRig(layout: layout, paper: paper, o)
+        let c = pressRig.coordinator
+        let finger = StandInTouch(radius: 52.2, at: pressRig.content(CGPoint(x: 700, y: 400)), in: pressRig.canvas)
+        c.eventPressRecognizer.touchesBegan([finger], with: StandInEvent())
+        XCTAssertTrue(c.eventPressRecognizer.pressTouch === finger, "52.2 pt: a finger pad")
+        XCTAssertEqual(c.eventTracker.phase, .touching)
+        XCTAssertTrue(c.gestureRecognizerShouldBegin(c.eventPressRecognizer), "the press: 52.2 pt as it is about to begin")
+        XCTAssertTrue(last().hasPrefix("EPb52.2@"), "the size it read: \(last())")
+        finger.radius = 93.9
+        XCTAssertFalse(c.gestureRecognizerShouldBegin(c.eventPressRecognizer), "the same touch, 93.9 pt now: a palm (MZ13)")
+        XCTAssertTrue(last().hasPrefix("EPb93.9s@"), "the size it read now: \(last())")
+        XCTAssertEqual(pressRig.log.gestures, [], "nothing began")
+
+        let dragRig = await makeRig(layout: layout, paper: paper, o)
+        let d = dragRig.coordinator
+        let dragFinger = StandInTouch(radius: 52.2, at: dragRig.content(CGPoint(x: box.midX, y: box.midY)), in: dragRig.canvas)
+        d.eventSelectionPan.touchesBegan([dragFinger], with: StandInEvent())
+        XCTAssertTrue(d.eventSelectionPan.dragTouch === dragFinger, "the drag: 52.2 pt on the selected box")
+        XCTAssertEqual(d.eventSelectionPan.part, .box)
+        XCTAssertTrue(d.gestureRecognizerShouldBegin(d.eventSelectionPan), "the drag: 52.2 pt as it is about to begin")
+        XCTAssertTrue(last().hasPrefix("ESb52.2@"), "the drag's size: \(last())")
+        dragFinger.radius = 93.9
+        XCTAssertFalse(d.gestureRecognizerShouldBegin(d.eventSelectionPan), "the drag: the same touch, 93.9 pt now (MZ13)")
+        XCTAssertTrue(last().hasPrefix("ESb93.9s@"), "the drag's size now: \(last())")
+        XCTAssertEqual(dragRig.log.gestures, [], "nothing began")
+        withExtendedLifetime([finger, dragFinger]) {}
     }
 
     // MARK: The handlers (R4-3, R4-4, R4-8, R4-14)
