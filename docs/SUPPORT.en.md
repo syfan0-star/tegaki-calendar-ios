@@ -114,7 +114,7 @@ Apple Pencil, palm and more:
 - You cannot move events with a mouse or trackpad (connected to an iPad).
 - On iPhone, the device vibrates slightly, for example when an event is picked up. iPad does not vibrate (it has no part that vibrates).
 - Changes to events are saved in the Calendar app on your device. They also reach your other devices and Google Calendar, and, for a shared calendar, the devices of the people you share it with (they may get a notification).
-- Whether you are moving an event or tapping “Undo”, if the event has already been changed elsewhere (in Google Calendar or on another device), nothing is changed, so that the other change is not overwritten (“The event had been changed elsewhere, so nothing was changed” appears).
+- Whether you are moving an event or tapping “Undo”, if the event has already been changed elsewhere (in Google Calendar or on another device), nothing is changed, so that the other change is not overwritten (“The event was updated elsewhere, so nothing was changed” appears).
 
 ### Handwriting does not sync with my other device
 

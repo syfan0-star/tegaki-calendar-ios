@@ -4037,14 +4037,16 @@ R の気づきは 2 つのファイルの最後にあります（直していな
 
 この節の字を入れた後の枝 `r144-w-d2` の木で、`tools/l10n/lint.py`（L-1〜L-14。L-9 は「ok: 12 locales, the URLs on the English side」）・`build.py --check`・`baseline.py --check` は 3 つとも ok です（L-2 532 keys・L-6 4,617 translations は 1.4.3 と同じ。L-12 の警告は前からのアプリの字の幅の目安だけで、この節の文はアプリの文字列ではない）。凍結の表（`tools/compat10/DATA_1_1.sha256` 20 行、`tools/span/` の 7 つの表）は `shasum -a 256 -c` で全部 OK です。SUPPORT の Web のページ（Web の枝 `r144-legal`）はこのリポジトリには無く、リードの段です（契約 §7.4）。
 
-## 22. 1.5 のアプリの文（今は 1.4.4 から送られた pt-BR の 3 キーだけ。新しい 18 キーは後で足す、2026-12-02）
+## 22. 1.5 のアプリの文（1.4.4 から送られた pt-BR の 3 キーと、新しい 18 キー。SUPPORT.en の S.m.1 の第 3 回も、2026-12-02）
 
-元は契約 [R1_5_CONTRACT.md](../R1_5_CONTRACT.md) の §7.2（1.4.4 から送られた文の 3 件）と §7.1（新しい 18 キー）です。**この節は今、§7.2 の 2（pt-BR の「na … na」）と 3（comment）だけを書いています。** 新しい 18 キー（`app-U.json` の 12 キーと `app-P.json` の 6 キー）は、V が D1v で、S が D1c で仮の訳と一緒に足し、まとめの枝に取り込んだ後に、X が GLOSSARY §9.2 と照らして訳し直し、R が元を見ずに逆翻訳し、判定の 2 役が見る段取りです（契約 §7.1・§7.3・§8.1。`translations/*.json` に 3 つの役が触れるので時期を重ねない）。その結果は、この節に「18 キー」の部分として足します。店と Web の文は 23 です。
+元は契約 [R1_5_CONTRACT.md](../R1_5_CONTRACT.md) の §7.2（1.4.4 から送られた文の 3 件）と §7.1（新しい 18 キー）・§7.3（訳と逆翻訳）です。この節は 2 つの部分です。**22.1** は §7.2 の 2（pt-BR の「na … na」）と 3（comment）で、D2 の前半に済みました（字はそのときのまま。終わりの「まだの物」だけを今の形に直した）。**22.2** は新しい 18 キー（`app-U.json` の 12 キーと `app-P.json` の 6 キー）の 9 言語・162 行と、同じ回に別の役 R3 が元を見ずに訳し戻した SUPPORT.en の 1 文 S.m.1 です（S.m.1 は店と Web の文で、23 の追記に残っていた物）。店と Web の文のほかの部分は 23 です。
+
+### 22.1 1.4.4 から送られた pt-BR の 3 キー（D2 の前半）
 
 - **訳**: X が `tools/l10n/translations/pt-BR.json` の 3 キー（`settings.page.span.footer`・`span.guide.month.oneFinger`・`span.guide.month.twoFingers`）の「na área de notas na parte de baixo」を「na área de notas de baixo」にしました（枝 `r15-w-d2` の f1e7998。1.4.3 の判定の nit J19-N2・L3）。日本語と jaSha1（9df942725d・bd151700f0・eeebc6085c）は替えていません。同じ commit で、`app-U.json` の `settings.page.span.footer` の comment の「（承認の後、日付をここに書く）」を「本人が 2026-11-30 07:08 に確認ページで承認（1.4.3）」にしました（§7.2 の 3。comment だけなので訳し直さない）。`Localizable.xcstrings` は `build.py` で作り直しました。GLOSSARY §7 の 7〜9 行目の pt-BR も新しい字です。この commit は `tools/l10n` と `Sources` に触れるので、件名に [skip ci] がありません（判定 J2 の CARRIED-7.2 で ○）。
-- §7.2 の 1（韓国語・中国語の数字だけの月の札）は新しい文が無く、S の段のコードの替えなので（契約 §1.5。凍結のテストの条件つき）、この節では扱いません。
+- §7.2 の 1（韓国語・中国語の数字だけの月の札）は新しい文が無く、S の段のコードの替えなので（契約 §1.5。凍結のテストの条件つき）、この節では扱いません（リードの決め（2026-12-02 07:33）で 1.5.1 へ回した。`docs/R1_5.md` の「D1b・D1v・D1c の前半」の決めの 5）。
 - **元を見ない逆翻訳**: R が訳の字だけから訳し戻しました（24bc826、[back/app-1_5.md](back/app-1_5.md)、3 行）。R は日本語の元・comment・GLOSSARY・契約を読んでいません。ただし、役への指示の文と `git log` の件名（f1e7998）でこの替え方を先に知り、1.4.3 の逆翻訳（`app-1_4_3.md`）で 3 キーの前の意味も知っていたので、元を見ない逆翻訳として少し弱い物です（R がファイルの頭に書いた）。`back/pt-BR.json` は替えていません（17 の 10 と同じ扱い）。
-- **判定**: 判定の役 2 つ（J1・J2）の報告を、ワークフローがこの節の直しの役に渡しました。J1 は 3 キーを日本語の元と照らし、jaSha1 が同じ（L-6 ok）こと、`build.py --check` で xcstrings が元のとおりなこと、GLOSSARY §7 の 7〜9 行目が新しい字なこと、`pt-BR.json` に「na parte de baixo」がもう残っていないことを確かめて **○ 3** としました。J2 は comment の字が契約 §7.2 の 3 と同じ字なことと、f1e7998 に [skip ci] が無いのが正しいことを確かめて ○ としました。**指摘は 2 人とも 0 です。**
+- **判定**: 判定の役 2 つ（J1・J2。22.2 の J1・J2 とは別の回）の報告を、ワークフローがこの節の直しの役に渡しました。J1 は 3 キーを日本語の元と照らし、jaSha1 が同じ（L-6 ok）こと、`build.py --check` で xcstrings が元のとおりなこと、GLOSSARY §7 の 7〜9 行目が新しい字なこと、`pt-BR.json` に「na parte de baixo」がもう残っていないことを確かめて **○ 3** としました。J2 は comment の字が契約 §7.2 の 3 と同じ字なことと、f1e7998 に [skip ci] が無いのが正しいことを確かめて ○ としました。**指摘は 2 人とも 0 です。**
 - **母語の人の確認ではありません。**
 
 | キー（pt-BR） | 判定 J1 | 判定 J2 | 判定の後 | 最後 |
@@ -4054,9 +4056,303 @@ R の気づきは 2 つのファイルの最後にあります（直していな
 | `span.guide.month.twoFingers` | ○ | ○ | 替えない | ○ |
 | **計** | **○ 3・× 0** | **○** | **0** | **× 0** |
 
-- **R の気づきの扱い**（`app-1_5.md` の最後）: 1（店の説明の pt-BR・pt-PT の新しい行と同じ言い方になった）→ ○。2（「de baixo」は「下から来る」とも読める余地がわずかにある）→ **替えない**。月のページのメモ欄はページの下に 1 つだけで、店の説明の新しい行（1.5.D4.pt-BR・pt-PT）とアプリの 3 キーが同じ字でそろうことを先にする（1.4.3 の 19 の J19-N2・L3 の扱いの続き）。3（2 つの札の違いは指の本数だけ）→ ○。
+- **R の気づきの扱い**（`app-1_5.md` の節 2 の後の「R の気づき」）: 1（店の説明の pt-BR・pt-PT の新しい行と同じ言い方になった）→ ○。2（「de baixo」は「下から来る」とも読める余地がわずかにある）→ **替えない**。月のページのメモ欄はページの下に 1 つだけで、店の説明の新しい行（1.5.D4.pt-BR・pt-PT）とアプリの 3 キーが同じ字でそろうことを先にする（1.4.3 の 19 の J19-N2・L3 の扱いの続き）。3（2 つの札の違いは指の本数だけ）→ ○。
 - **判定の後に替えた字**: 無し。だから 2 回目の逆翻訳は要りません。
-- **まだの物**: 新しい 18 キーの訳・元を見ない逆翻訳・判定（上の段取り）。字の幅（de・fr・倍の長さの疑似の言語でメニューとトーストのボタンが切れないこと）は、契約 §7.1 のとおり `ToastActionTests` と写真で見ます。18 キーのときに見てほしい事: fr「Annuler」・it「Annulla」が `event.cancel` と同じ字になること（23 の R の気づきの 4）、`event.spoken.timed` の en の時刻の形（23 の G10）。
+- **まだの物**: 無し。新しい 18 キーは 22.2 で済みました。前にここに書いた「18 キーのときに見てほしい事」の 2 つは、22.2 の判定 J1 が見て ○ にしました（fr「Annuler」・it「Annulla」が `event.cancel` と同じ字なのは、トーストのボタンが 1 つだけでキャンセルと並ばないため。`event.spoken.timed` の en の時刻の形（23 の G10）は、GLOSSARY §9 の「決めたこと」の時刻の字の点（34 の地域の確かめ）のとおり）。字の幅（契約 §7.1。de・fr・倍の長さの疑似の言語でメニューとトーストのボタンが切れないこと）は 22.2 の J2-2 です。
+
+### 22.2 新しい 18 キー（9 言語・162 行）と S.m.1（D2 の後半）
+
+- **キーと ja**: 契約 §7.1 の字のままです。ja と jaSha1 は、V が D1v（b14b1c2。`app-P.json` の 6 キー）で、S が D1c（d2a0790。`app-U.json` の 12 キー）で入れた字で、この節では替えていません。18 キーとも 1.5 で新しいキーで、今あるキーの ja は 1 つも替えていません（契約 §7.3 の最後の点。`baseline.py --check` ok）。
+- **訳**: V と S が、GLOSSARY §9.2 の字で 9 言語の仮の訳を足しました（D1v・D1c）。まとめの枝 `r15-w-all`（e328a9b）と文の枝 `r15-w-d2`（3b2189b）を合わせた `r15-w-x` の a1ded10 の上で、X が GLOSSARY §9.1・アプリの今の訳・キーの comment と使う所に照らして訳し直しました（8aead49）。替えたのは `toast.event.changedElsewhere` の 6 言語（en・zh-Hans・zh-Hant・de・es・it）と、`event.drag.recurring` の ko だけで、ほかの 155 行は仮の訳のままです（理由は GLOSSARY §9 の「決めたこと」の 8 と 12 の点）。`Localizable.xcstrings` は `build.py` で作り直しました（8aead49 は `tools/l10n` に触れるので、件名に [skip ci] が無い）。
+- **元を見ない逆翻訳（R3。162 行と S.m.1）**: 訳した X とも判定の 2 役とも別の役 R3 が、8aead49 の 9 言語の `translations/*.json` の 18 キーの字と jaSha1 だけから訳し戻しました（f918b63。アプリの 162 行は [back/app-1_5.md](back/app-1_5.md) の節 3、S.m.1 は [back/store-1_5-en.md](back/store-1_5-en.md) の「第 3 回」）。言葉のそろいを見るため、同じファイルのほかのキー（`event.title.edit`・`toolbar.undo`・`event.delete`、fr と it の `event.cancel`）の字も読んでいます。R3 は、日本語の元（source の ja と comment）・`Localizable.xcstrings`・GLOSSARY・契約・`docs/R1_5.md`・PROPOSALS・この REVIEW・X の報告・`docs/SUPPORT.md`・git の件名と本文を読んでいません。S.m.1 の逆翻訳は、ファイルの前の回（第 2 回の R2 の逆翻訳と気づき）を読む前に書き置いた字のままです（R3 がファイルに書いた）。
+- **元を見ない逆翻訳として弱い所**: R3 は、役への指示の文で、18 キーの名前と、訳が GLOSSARY §9.2 の仮の訳から来たことを知っていました。また S.m.1 を探すために `SUPPORT.en.md` を grep して、指で予定を動かす FAQ の英語（メニューの Open・Duplicate・Delete、VoiceOver の操作の名前、「Change this event on the Edit Event screen」が出る場合、This Event Only、読み上げの例「10:00 to 11:00, Meeting」）を目にしました。だから、キーがどこに出るか（トースト・メニュー・VoiceOver）の見当はその英語とキーの名から付いていて、en の行は、元を見ない逆翻訳として少し弱い物です（R3 が `back/app-1_5.md` の節 3 の頭に書いた）。判定の 2 役は、どの行も訳の字そのものを日本語の元と照らして決めたので、やり直しは要らないとこの節は考えます（最後はリードが決める）。
+- **判定**: 訳した X とも R3 とも別の Claude 2 人（J1・J2。22.1 の J1・J2 とは別の回）の報告（行ごとの ○・△・× と理由、指摘の重さ x・should・nit と所・中身・直し方）を、ワークフローがこの節の直しの役に別々に渡しました。
+  - **J1（字と意味）**: 162 行と S.m.1 を 1 行ずつ、日本語の元・R3 の逆翻訳・GLOSSARY §9・アプリの今のキー（`event.delete`・`toolbar.undo`・`event.cancel`・`event.allDay`・`event.title.edit`・`toolbar.moveTo.*`・`event.error.readOnlyCalendar`・`selection.makeEvent` ほか）と照らして、**○ 163・△ 0・× 0** としました。J1 は `r15-w-x` の f918b63 の木で、18 キーの jaSha1、GLOSSARY §9.2 の 162 マスと `back/app-1_5.md` の 162 行の「訳」の列が今の訳と同じこと、置き換えの印・fr の U+00A0・各言語の引用符と丁寧さ（usted・Lei・Sie・vous・você・해요体）が今のキーとそろうこと、店の新機能の文 12 ロケールと SUPPORT.en の引用がキーの字と同じこと（S.p.9 を除く）を確かめ、lint・`build.py --check`・`baseline.py --check` を自分で走らせました。指摘は **x 1・should 1・nit 3**（J1-1〜J1-5）。
+  - **J2（使う所と画面）**: キーごとに、コードの使う所（`EventDragOverlay.swift`・`CalendarRootScreen.swift`・`EventDragController.swift`・`ToastView.swift`・`EventMoveRules`・Kit の `EventDrag`）と照らして、その字が出るどの場面でも正しいかを見ました。字の幅は SF Pro の字で測りました（メニューは 14 pt と記号と余白、トーストの文は `NSLayoutManager` の 15 pt）。lint・`build.py --check`・`baseline.py --check`・typecheck（DEBUG あり・なし）・GLOSSARY §9.2 の 162 マスを確かめ、SUPPORT.en の 1.5 の部分の引用を `en.json` と照らしました。**キーの 18 行は ○ 16・△ 2（`toast.event.changedElsewhere`・`toast.event.cannotMove`）・× 0、確かめの 5 行は ○ 5、画面の 2 行は ○ 1（トースト）・△ 1（メニューの幅）、SUPPORT.en の引用の行は × 1** です。指摘は **x 1・should 1・nit 7**（J2-1〜J2-9）。J2 は S.m.1 の行を持っていません。
+- **この作業（D2 の直しの役。X の役）**: 2 人の判定の全部を受け取り、指摘を 1 つずつ、訳・GLOSSARY・アプリのコード・SUPPORT と照らして扱いを決め、この節を書きました。x（J1-1・J2-1。同じ所）は直しました（`docs/SUPPORT.en.md` の 117 行の引用符の中だけ）。should の 2 つ（J1-2 は契約の字と GLOSSARY の決めの食い違い、J2-2・J1-5 はメニューの幅）は、どちらも訳の字では直らない（2 人とも訳を替えない直し方を出している）ので、リードの物として下の「リードが決める物」に書きました。nit は、文書で済む物（J2-3 の GLOSSARY の注を直し、J1-3・J2-6、J1-4、J2-4、J2-5 を GLOSSARY とこの節に記録）を扱い、コードの 3 つ（J2-7〜J2-9）は理由を書いて直していません。この作業の Claude は日本語の元と判定の報告を読んでいます。
+  - **訳（`tools/l10n/translations/*.json`）は 1 つも替えていません。** だから `Localizable.xcstrings` の作り直しも要らず（`build.py --check` ok）、162 行は R3 の元を見ない逆翻訳のままです。この作業が訳し戻した（又聞きの）アプリの字はありません。
+  - 判定の後に替えた英語は、SUPPORT.en の S.p.9 の引用符の中だけです。引用の中の字はキーの en と 1 字も同じで、その元を見ない逆翻訳は R3 の `back/app-1_5.md` の 3.8 の en の行です。`back/store-1_5-en.md` の最後に足した S.p.9 の行の逆翻訳は、その字と第 1 回の R の字をこの作業が機械で組み合わせた物なので、**行の全体としては又聞きの形**です（この作業の場には別の Claude を立てる道具がありません）。
+- **母語の人の確認ではありません。**
+
+#### 結果
+
+| 対象 | 行 | 判定 J1 | 判定 J2 | 判定の後に替えた字 | 最後 |
+| --- | --- | --- | --- | --- | --- |
+| メニュー（`event.menu.open`・`event.menu.duplicate`） | 18 | ○ 18。nit J1-5（de・fr の幅） | ○ 2 キー。幅は ui-menu-fit △（should J2-2） | 0 | ○ 18（訳。幅の should はリードへ） |
+| 「取り消す」付きのトーストと取り消し（`toast.event.moved`・`resized`・`duplicated`・`undo`・`undone`） | 45 | ○ 45。should J1-2（`undo` の 9 行。契約の字） | ○ 5 キー | 0 | ○ 45（`undo` の契約の字はリードへ） |
+| 書かなかった・断ったときのトースト（`toast.event.changedElsewhere`・`cannotMove`・`useEditor`） | 27 | ○ 27。x J1-1（SUPPORT.en の引用） | △ 2 キー（`changedElsewhere`: x J2-1・nit J2-3・J2-4、`cannotMove`: nit J2-5）・○ 1 キー（`useEditor`: nit J2-8） | 0 | ○ 27（x は SUPPORT.en を直した。nit は記録） |
+| 作る・繰り返し（`event.createHere`・`event.drag.recurring`） | 18 | ○ 18。nit J1-3（9 行）・J1-4（es・it・pt-BR） | ○ 2 キー。nit J2-6 | 0 | ○ 18（nit は記録） |
+| 読み上げの名前（`event.spoken.timed`・`allDay`） | 18 | ○ 18 | ○ 2 キー | 0 | ○ 18 |
+| 読み上げの操作（`event.action.earlier`・`later`・`previousDay`・`nextDay`） | 36 | ○ 36 | ○ 4 キー。nit J2-7（`earlier`・`later`） | 0 | ○ 36（nit はリードへ） |
+| SUPPORT.en の S.m.1（78 行。Web の en も同じ字） | 1 | ○ | —（行が無い） | 0 | ○（R3 の元を見ない逆翻訳。23 の又聞きの形に代わる） |
+| SUPPORT.en の 1.5 の FAQ の引用（23 の S.p.9 ほか） | — | x J1-1 | ×（support-quotes。x J2-1） | 1（S.p.9 の引用符の中） | ○（直した。Web の 138 行はリードへ） |
+| 確かめ（lint・`build.py --check`・`baseline.py --check`・typecheck・GLOSSARY §9.2 の 162 マス） | — | ○（lint・build・baseline・GLOSSARY・back の 162 行） | ○ 5 | — | ○（この作業も走らせた。下の「機械で照らしたこと」と「lint」） |
+| 画面の幅（メニュー・トースト） | — | nit J1-5 | △ ui-menu-fit（should J2-2）・○ ui-toast-fit（nit J2-3） | 0 | △（メニューの幅はリードへ。訳では直らない） |
+| 文書（GLOSSARY §9・逆翻訳のファイルの頭と最後・23） | — | — | nit J2-3 | GLOSSARY §9 の「決めたこと」の 8 の注 2 つと幅の点、「確かめていないこと」の 3 点と最後の点、9.2 の頭の 1 句、`back/app-1_5.md` の題と頭の追記、`back/store-1_5-en.md` の最後の節、23 の S.p.9 の行と S.m.1 の点と最後の追記 | — |
+| **計** | **163**（キーの 162 と S.m.1） | **○ 163・△ 0・× 0。x 1・should 1・nit 3** | **キー ○ 16・△ 2・× 0、確かめ ○ 5、画面 ○ 1・△ 1、引用 × 1。x 1・should 1・nit 7** | **訳 0。SUPPORT.en の 1 か所（S.p.9 の引用符の中）** | **× 0** |
+
+**× は 0 です。** J2 の × の 1 行（SUPPORT.en の引用）は、`docs/SUPPORT.en.md` の 117 行の引用符の中をアプリの今の字にして直しました（Web の `app/en/support.html` の 138 行は、この枝に無く、この作業は .html を書かないので、リードの段）。訳の 162 行は 2 役とも × が無く（J1 ○ 162、J2 は 18 キーのうち △ 2 でどちらも nit）、1 字も替えていないので、R3 の元を見ない逆翻訳のままです。契約 §7.3 の「`docs/i18n/REVIEW.md` の新しい節 22（アプリ）を作り、× を 0 に」は済みです。**ただし should の 2 つ（J1-2・J2-2）は、訳の字では直らないので開いたままです**（下の「リードが決める物」の 1 と 2）。J2-2 は契約 §7.1 の「de・fr・pseudo でメニューとトーストのボタンが切れないこと」に当たり、今は倍の長さの疑似の言語のメニューが iPhone の縦で画面から出る見込みで、見る物もまだありません。
+
+#### 指摘と扱い
+
+| # | 重さ | 所 | 中身 | この作業が確かめたこと | 扱い |
+| --- | --- | --- | --- | --- | --- |
+| J1-1・J2-1 | x | `docs/SUPPORT.en.md` の 117 行（S.p.9。`r15-w-d2` から来た行）と、Web の `r15-legal` の c776f8f の `app/en/support.html` の 138 行 | X が 8aead49 で `toast.event.changedElsewhere` の en を「The event was updated elsewhere, so nothing was changed」に替えたが、2 つのページは、アプリのトーストの字として前の字（“The event had been changed elsewhere, so nothing was changed”）を引いたままだった。公開すると、アプリに出ない字を引いて案内することになる。ja の `SUPPORT.md` の 112 行はキーの ja と同じで問題ない | grep で前の字が残っていたのは、この 2 か所と、記録の 2 か所（GLOSSARY §9 の「決めたこと」の 8 の替えた理由、`back/store-1_5-en.md` の第 1 回の S.p.9 の行）だけ。`en.json` の `toast.event.changedElsewhere` は新しい字で、`Localizable.xcstrings` も同じ（`build.py --check` ok） | **直した**（iOS の分）: `docs/SUPPORT.en.md` の 117 行の引用符の中だけを新しい字にした。行のほかの字と記録の 2 か所は替えていない。逆翻訳は、引用の中が R3 の元を見ない字（`back/app-1_5.md` の 3.8 の en）、行の全体はこの作業が組み合わせた又聞きの形（`back/store-1_5-en.md` の最後）。23 の S.p.9 の行と最後の追記にも書いた。**Web の 138 行は直していない**（この枝に無く、この作業は .html を書かない）。リードが `r15-legal` に 1 commit（引用符の中だけ。push しない）。D3 の確認ページには新しい字を出す |
+| J1-2 | should | 契約 §7.1 の表の `toast.event.undo` の注（「↶ の『元に戻す』`toolbar.undo` とは別の字。GLOSSARY §9 で訳を分ける」）と §7.3（「取り消す（↶ の『元に戻す』と分ける）」）。GLOSSARY §9.1 の 13・14 行目と「決めたこと」の取り消すの点 | 契約の字は 9 言語でも訳を分けると読めるが、GLOSSARY §9 は 9 言語とも `toolbar.undo` と同じ字（Undo・撤销・還原・실행 취소・Annuler・Widerrufen・Deshacer・Annulla・Desfazer）にすると決め、キーもその字。`docs/R1_5.md`（D2 の前半・D1c の後半）に、この食い違いをリードが了承した記録は無い。意味の上では J1 は GLOSSARY の決めに賛成（各言語の iOS で Undo にあたる語は 1 つ、↶ の名前は読み上げにしか出ない、契約 §7.3 の例の en「Undo」はもともと `toolbar.undo` の en と同じ字） | 9 言語の `toast.event.undo` と `toolbar.undo` が 1 字も同じこと（機械で）。`r15` の 598687d の `docs/R1_5.md` に了承の字が無いこと。キーの comment は「`toolbar.undo`「元に戻す」とは別の字」と書く（ja の話としては正しい） | **訳とキーは替えない**（J1 の直し方のとおり）。リードが `docs/R1_5.md` の D2 の後半の節に「取り消す（トースト）と元に戻す（↶）を分けるのは ja だけ。9 言語は `toolbar.undo` と同じ Undo の語（GLOSSARY §9 の決め）」を了承として書き、契約の第 3 版で §7.1 の注と §7.3 の字を同じ形に直す（下の「リードが決める物」の 1） |
+| J2-2・J1-5 | should（J1 は nit） | `Sources/TegakiCalendar/Views/EventDragOverlay.swift` の 246〜262 行（`menuBar`、`EventMenuBar` の `.fixedSize()`）と `SelectionMenuView.placement`。契約 §7.1 の最後の点と §6.5 | J2 の測り（SF Pro 14 pt と記号、余白 12 pt と区切り）: 開く・複製・削除のメニューは de 320・fr 318・en 286・es 285 pt で、375 pt の iPhone の縦の 359 pt に入る。倍の長さの疑似の言語は 435 pt で、どの iPhone の縦も越え（使える幅は 6.9 インチ 424 pt、6.1 インチ 377 pt、4.7 インチと mini 359 pt）、placement が x を余白に置くので「Delete Delete」が右の端から出る。de・fr のメニューは iPad の Slide Over の 320 pt の窓（使える幅 304 pt。`UIRequiresFullScreen` は偽）も越える。契約 §7.1 は「de・fr・pseudo でメニューとトーストのボタンが切れないこと」を `ToastActionTests` と写真で見ると言うが、`ToastActionTests` に幅のテストは無く、`EventShotsUITests`（§6.5）は ja の写真だけで、見る物が無い。J1 も X の見積もり（de・fr 約 342 pt で余り 17 pt、疑似約 459 pt）で同じ所を nit にした | J2 の数は X の見積もり（GLOSSARY §9 の幅の点）と同じ向き。訳の字は各言語の Apple の Open・Duplicate・Delete の語で、これより短い字は無い。「ここに予定を作る」（9 言語 140〜221 pt・疑似 320 pt）とトーストの「取り消す」（いちばん広い de と疑似で 81 pt）は入る（J2 の ui-toast-fit ○） | **訳は替えない**（訳では直らない）。GLOSSARY §9 の幅の点に、J2 の測った数と見る物がまだ無いことを足した。**直すかどうかはリードが決める**（下の「リードが決める物」の 2）: (a) `EventMenuBar` が入らないときの形（`ViewThatFits` で、全部のバー → 記号の無い字だけ（約 71 pt 狭い）の順。S のファイル）か、(b) 疑似の言語と Slide Over を外すことを契約の第 3 版に書く。どちらでも見る物を足す（`UIHostingController.sizeThatFits` で 10 言語と倍の長さの字の `EventMenuBar` とトーストのボタンを 375 − 16 pt と比べる単体テスト、か `EventShotsUITests` に de・fr・疑似の「選んだ」と「取り消す」の写真）。D3 の写真で de・fr・疑似のメニューと「ここに予定を作る」を見る（J1-5） |
+| J2-3 | nit | GLOSSARY §9 の「決めたこと」の 8 の注（525 行）と X の報告 | 短くした en の changedElsewhere は「倍の長さの疑似の言語でも iPhone の縦で 3 行に入る」と書いていたが、`NSLayoutManager` の 15 pt でエラーの印の後に残る幅で測ると、375 pt・393 pt で 4 行（393 pt は字間 −0.24 でだけ 3 行）、440 pt でだけ 3 行。`ToastView` は 4 行目を切る。契約の条件ではなく（疑似の言語の決まりはメニューとトーストのボタン）、9 言語は 2 行まで | — | **直した**: 注を「6.9 インチの縦（440 pt）では 3 行、それより狭い iPhone の縦（375・393 pt）では 4 行で 4 行目は切れる。疑似の言語のトーストの文は §7.1 の条件の外で、9 言語は 375 pt で 2 行まで」の形にした |
+| J2-4 | nit | en・de・zh-Hans・zh-Hant の `toast.event.changedElsewhere`。`EventDragController.swift` の 1262〜1270 行（restore） | 取り消しの道では、ほかで消された予定やカレンダーが書けなくなった予定にもこのトーストが出る（`mayRestore` は `current == nil` と `!writable` で偽、§3.11）。新しい updated・bearbeitet・更新 は、ja の「変わっていた」と前の changed・geändert・更改 より、消された場合に狭く読める。「何も変えなかった」はどの道でも正しい | J2 の行の判定（どの道でも後ろの半分は正しい、エラーの見た目 6 秒も合う）。ja の「変わっていた」も消された場合をはっきりとは言わない | **直さない**（J2 の 1 つ目の直し方「了承して 22 に記録」）。ほかで消された・書けなくなった場合も「ほかで更新された」に含めて読む、とこの節と GLOSSARY §9 の「決めたこと」の 8 に書いた。広い動詞にするとリードが決めたら、4 言語を訳し直して R と判定にかける |
+| J2-5 | nit | `toast.event.cannotMove`（`app-U.json`）。`EventDragController.swift` の 1882 行 | 招待された予定には「この予定は変更できません」が、アプリが守る事より決まりを言う（編集画面では今も招待の時刻を変えられる。§3.9・§1.4 の穴。1.5 では直さない）。購読と誕生日のカレンダーには字どおり。リードの D2 の決めは、SUPPORT の表で招待を「指では動かせません」と書いた | J1 の行の判定（キーの名は cannotMove でも ja は「変更できません」で、9 言語は ja どおり。R の気づき 1 は当たらない） | **字は替えない**（ja は契約 §7.1 の字。Apple のカレンダーと同じ言い方で、穴は範囲の外）。GLOSSARY §9 の「確かめていないこと」に書いた。ja を「この予定は、指では動かせません」に替えるか（新しいキーなので出した jaSha1 は替わらないが、9 言語の訳し直しと SUPPORT の引用と R・判定がもう一度要る）はリードが決める（下の 4） |
+| J1-3・J2-6 | nit | `event.drag.recurring`。`EventDragController.swift` の 840〜846 行（kind が `.resize` でも同じ問い） | つまみで長さを変えた繰り返しの予定でも、ja「この回だけ動かします」、9 言語も moved・déplacé・verschoben… と出る。長さを変えただけの人には少しずれて読める。要（この回だけが変わる）は伝わり、9 言語は ja どおり（訳の誤りではない） | ボタンは This Event Only と Cancel だけで、move はいつも `.thisEvent`（J2）。ja は契約 §7.1 の字 | **1.5 では替えない**（2 人の直し方のとおり）。GLOSSARY §9 の「確かめていないこと」に書いた。TestFlight で気になったら、後の版で中立の動詞（ja「この回だけ変えます」、en Only this event will be changed など）に |
+| J1-4 | nit | es・it・pt-BR の `event.drag.recurring`（los demás・gli altri・os outros） | en・fr・de・zh・ko は「シリーズのほかの回」を字で言うが、es・it・pt-BR は「ほかのもの」だけ（R の気づき 4）。題名 `recurrence.title` と 1 文目の este evento などを受けるので「ほかの回」と読め、判定は ○ | — | **替えない**（J1 の勧めのとおり）。替えるなら los demás de la serie・gli altri della serie・os outros da série で、R と判定がもう一度要る。GLOSSARY §9 の「確かめていないこと」に書いた |
+| J2-7 | nit | `EventDragController.swift` の 1454〜1490 行（perform）、Kit の `EventDrag.swift` の 133〜139・320〜322 行 | VoiceOver の「15 分早く／遅く」は、`EventDrag.moved` が予定を 0:00〜24:00 に留めるので、真夜中の近くでは 15 分より少なく動く（00:10 始まり → 00:00、23:40〜23:55 → 23:45〜24:00 の 5 分）。指も同じだが、操作の名前が 15 を言う | — | **直さない**（コードの事で、訳では直らない。S のファイル）。perform で、留めた後の差がちょうど step.minutes でないときに false を返すか、了承して記録するかはリードが決める（下の 5） |
+| J2-8 | nit | `EventDragController.swift` の 606〜612 行 | 断り（useEditor）を閲覧専用より先に見るので、閲覧専用で日をまたぐ・長さ 0・出席者のいる予定を長押しすると「この予定は、編集画面で変えてください」が出るが、その編集画面は見るだけ | — | **直さない**（コードの事。S のファイル）。閲覧専用では useEditor のトーストを出さずメニュー（「開く」は見るだけのシート）にするか、了承して記録するかはリードが決める（下の 5） |
+| J2-9 | nit | `Sources/TegakiCalendar/Views/ToastView.swift` の 118〜120 行 | ボタンの付いたトーストだけが読み上げの知らせを出す。VoiceOver の移動が失敗したとき（changedElsewhere・書く時のエラー）のエラーのトーストは読み上げられず、操作は true を返したままなので、VoiceOver の人に手がかりが無い | — | **直さない**（コードの事。1.4.4 からの `ToastView` の動き）。エラーのトースト（少なくとも perform から来た物）も知らせるか、1.4.4 の動きとして §3.14 に記録するかはリードが決める（下の 5） |
+
+#### R の気づきの扱い（上の表に無い物）
+
+R3 の気づきは `back/app-1_5.md` の最後（18 キーの 10 項目）と `back/store-1_5-en.md` の「第 3 回」（S.m.1 の 3 項目）にあります。
+
+- `app-1_5.md` の 1（`cannotMove` の字はどの言語も「変えられない」）→ J1: ja が「この予定は変更できません」なので 9 言語は ja どおり、**当たらない**。招待の場合の言い過ぎは J2-5。2（`resized` は 9 言語とも「時間（時刻）」）→ ○。ja の「時間」も長さとは言わず、上のつまみでは始まりの時刻も替わるので時刻の語（GLOSSARY §9 の決め）。3（画面の名前は `event.title.edit` と同じ、fr・it は「変えてください」の動詞が無い）→ ○。画面の名前で何をするか分かる（modifier・modificare の重なりを避けた決め）。4 → J1-4（替えない）。5（it の ore と字の重なり）→ ○。%1$@・%2$@ には時刻の字だけが入る（comment と、X の 34 の地域の確かめ）。6（de の 4 つは動詞が無い）→ ○。ja と同じで、`toolbar.moveTo` の de「Nach oben」の形。7（it の短い項目は tu、文は Lei）→ ○。今のキーと同じ分け方。8（fr・it の `undo` が `event.cancel` と同じ字）→ ○。トーストのボタンは 1 つだけでキャンセルと並ばない（22.1 の「まだの物」に書いていた点の答え）。9（言葉のそろいの数）→ ○。10（`changedElsewhere` の時制、de bearbeitet）→ ○。de bearbeitet はアプリの「Termin bearbeiten」の動詞で、ほかの端末での変更として読める。消された場合は J2-4。
+- `store-1_5-en.md` の「第 3 回」の 1〜3（丸めるのは距離、しきい値は刻みの半分、距離と時間）→ ○。J1: 主語が動かした量になり、時計の目盛りに吸い付く読みは出ない。K の `snappedDelta`（近い 15 分、半分は 0 から遠い方）と 10 pt の遊びに合う。it が指でも予定でも意味は同じ。**23 の追記の S.m.1 の「元を見ない逆翻訳はまだ」は、これで済みました**（23 の S.m.1 の点にも書いた）。
+
+#### キーごとの判定の要点（2 人の理由を短くまとめた物）
+
+| # | キー | ja | 判定 J1 | 判定 J2 |
+| --- | --- | --- | --- | --- |
+| 1 | `event.menu.open` | 開く | ○ 9。9 言語とも「開く」。今の `event.delete` と同じ形（it は tu の命令形 Apri で、Elimina・Annulla と同じ） | ○。4 か所で使う（指のメニュー `EventDragOverlay.swift:39`、終日の帯の `.contextMenu`（`CalendarRootScreen.swift:1155` の `EventDragWords`）、VoiceOver の最初の操作と既定の動作（:4142））。閲覧専用では見るだけのシートを開く。`where` は 2 ファイル。幅は J2-2 |
+| 2 | `event.menu.duplicate` | 複製 | ○ 9。Apple の Duplicate の語。zh-Hans 复制 は一般には「コピー」とも読めるが、アプリにコピーの項目は無い。zh-Hant 複製・ko 복제 は Copy（拷貝・복사）と別 | ○。同じカレンダー・同じ時刻に、出席者と繰り返しを除いて写す（`copyFields`）。動かせる・日をまたぐ・長さ 0・出席者のいる予定に出し、招待と閲覧専用のカレンダーには出さない（`EventMoveRules.menu`）。VoiceOver に複製は無い（§3.14 のとおり） |
+| 3 | `toast.event.moved` | 予定を移動しました | ○ 9。`toast.event.deleted` と同じ形。de verschoben の「延期」の読み（R の注）は、前にも後にも使うふつうの語なので当たらない。SUPPORT.en の引用と同じ字 | ○。指と VoiceOver の移動の後（`write()`、`EventDragController.swift:872`）、「取り消す」付きで 10 秒。375 pt で 9 言語と疑似の言語とも 1 行 |
+| 4 | `toast.event.resized` | 予定の時間を変えました | ○ 9。ja の「時間」も長さとは言わず、上のつまみで始まりも替わるので時刻の語（GLOSSARY の決め）。SUPPORT.en の引用と同じ | ○。つまみの後だけ（kind `.resize`）。9 言語 1 行、疑似 2 行 |
+| 5 | `toast.event.duplicated` | 予定を複製しました | ○ 9。メニューの語と同じ | ○。:1097 で「取り消す」付き。取り消すと写しを消す（`restore`、`.duplicate`） |
+| 6 | `toast.event.undo` | 取り消す | ○ 9。9 言語とも `toolbar.undo` と同じ字（GLOSSARY §9.2 の決め。契約の字との食い違いは J1-2）。fr Annuler・it Annulla は `event.cancel` と同じ字だが並ばない。de Widerrufen は Apple の語 | ○。トーストのボタン（`CalendarRootScreen.swift:4224`）。`.fixedSize()` と `lineLimit(1)` で切れない。いちばん広いのは 81 pt（de と疑似 Undo Undo）。ja の外は `toolbar.undo` と同じ語なのは GLOSSARY の決め |
+| 7 | `toast.event.undone` | 元に戻しました | ○ 9。「変更」を足した形で、複製の取り消し（写しを消す）でも読める。de は widerrufen の過去分詞（命令と同じ形）を避けた。ko は ja の字どおり | ○。「取り消す」と ↶ のどちらの後にも（`restore`、:1283）、移動・長さ・複製で出る。どこでも 1 行 |
+| 8 | `toast.event.changedElsewhere` | ほかの所で予定が変わっていたため、変更しませんでした | ○ 9。ja の 2 つの事だけを言う。X の替えで zh の「変わったのに変わらない」の読みが消え、es は主語が予定から離れた。de bearbeitet はアプリの動詞で、ほかの端末での変更と読める。es は iPhone の縦で約 2.1 行（X）。SUPPORT.en の引用は J1-1 | △。リードの決めた道（書く前の比べ、ほかで動いた繰り返しでない予定（`noExactMatchError` で項目が残る時）、動かせなくなった予定、`mayRestore` が偽の取り消し（消された・書けなくなった時も））のどれでも「何も変えなかった」は正しく、エラーの見た目（6 秒）も合う。9 言語は 375 pt で 2 行まで。△ の中身は J2-1（x）・J2-4・J2-3（nit） |
+| 9 | `toast.event.cannotMove` | この予定は変更できません | ○ 9。ja どおり（R の気づき 1 は当たらない）。`event.error.readOnlyCalendar` の形。SUPPORT.en の引用と同じ | △。書けないカレンダーと招待で、持ち上げ（:608）と選んだ予定のドラッグ（:772）から `notice(for:)`（:1882）。購読と誕生日のカレンダーには字どおり。招待には J2-5（nit） |
+| 10 | `toast.event.useEditor` | この予定は、編集画面で変えてください | ○ 9。画面の名前は 9 言語とも `event.title.edit` と同じ（機械で）。en は引用符なしの Title Case。fr passez par・it usi は modifier・modificare の重なりを避けた形で、画面の名前で何をするか分かる。ko の 일정 が 2 回出るのは意味が明らか | ○。`hasAttendees`・`multiDay`・`zeroLength`（と `allDay`）で出る（:1883）。リードの決めを満たす。閲覧専用でも編集画面を指す（J2-8） |
+| 11 | `event.createHere` | ここに予定を作る | ○ 9。Title Case のボタン。SUPPORT.en・店の文・審査メモの引用と同じ。zh-Hant 製作 は今の「作る」の字（18 か所）。it は `selection.makeEvent` と同じ形 | ○。P-3 D のボタン。時刻を入れた作成画面を開き、点を消し、保存まで何も作らない（「作る」はボタンの動詞として可）。幅は 9 言語 140〜221 pt、疑似 320 pt で 359 pt に入る。`.fixedSize()` |
+| 12 | `event.drag.recurring` | この回だけ動かします。ほかの回は、編集画面で変えられます。 | ○ 9。en the rest of the series。ko の X の替え（다른 → 나머지）で「別の繰り返しの予定」の読みが消えた。zh 此次 は `recurrence.thisEvent` の 仅此次 とそろう。es・it・pt-BR は J1-4、つまみの後は J1-3 | ○。指・つまみ・VoiceOver の移動の前の問い。ボタンは This Event Only と Cancel だけで、move はいつも `.thisEvent` なので「この回だけ」は正しい。つまみの後は J2-6 |
+| 13 | `event.spoken.timed` | %1$@から%2$@、%3$@ | ○ 9。置き換えの印 3 つとも同じ順。it Dalle ore … alle ore … は dall’1:00 の縮みを避ける形で、R の気づき 5 の重なりは時刻の字だけが入るので起きない。es・pt-BR は冠詞の揺れを避けた形 | ○。週・日の箱（真夜中をまたぐ予定の箱はその予定の始まりと終わり）、月の時刻のある札、年の札。時刻はアプリの言葉と端末の地域の短い `DateFormatter`。写真モードでは要素を出さない |
+| 14 | `event.spoken.allDay` | 終日、%@ | ○ 9。9 言語とも `event.allDay` と同じ語 | ○。月の終日の帯と年の終日の札。週・日の帯は 1.4.4 の `barLabel` のまま（comment のとおり） |
+| 15 | `event.action.earlier` | 15分早く | ○ 9。en などは動詞を足した（操作の名前として正しい。`toolbar.moveTo` の Move to … の形）。de は動詞なし（ja と同じ、Nach oben の形）。fr は U+00A0。SUPPORT.en の引用と同じ | ○。週・日の、動かせる時刻のある予定だけ（`actions(for:onTimeGrid:moves:)`）。`EventDragController.perform` を通る（繰り返しの問い・閲覧専用の止め・「取り消す」付きのトースト）。届かない移動は false。真夜中の近くは J2-7 |
+| 16 | `event.action.later` | 15分遅く | ○ 9。earlier と同じ形 | ○。earlier と同じ。23:40〜23:55 は 23:45〜24:00 の 5 分（J2-7） |
+| 17 | `event.action.previousDay` | 前の日へ | ○ 9。zh 前一天 は §7 の札と同じ語。de auf は verschieben と組む前置詞で正しい | ○。横つなぎの窓とページの外は断る（`spokenMoveIsInReach` が false。リードの決め）。1 ページの道で pages を運ぶときはページの外へ出うる（§3.14 のとおり） |
+| 18 | `event.action.nextDay` | 次の日へ | ○ 9。zh 后一天・後一天 は §7 の札と同じ語 | ○。previousDay と同じ |
+| — | S.m.1（SUPPORT.en の 78 行） | 指が少し動いたくらいでは、何も変わりません（動かした量は、近い 15 分の目盛りに合わせます）。 | ○。R3 の逆翻訳「指のわずかな動きは何も変えません（動かした距離は、いちばん近い 15 分の刻みに丸められます）」。主語が動かした量になり、時計の目盛りに吸い付く読みは出ない（R3 の気づき 1）。K の `snappedDelta` と 10 pt の遊びに合う | —（行が無い） |
+
+#### 判定の後に替えた字
+
+- **訳（`tools/l10n/translations/<言語>.json`）は 1 つも替えていません。** 日本語と jaSha1 も 8aead49 のままです。だから、この 162 行のために、もう一度の元を見ない逆翻訳（2 回目）と判定は要りません。`Localizable.xcstrings` も替わっていません（`build.py --check` ok）。
+- `docs/SUPPORT.en.md` の 117 行（S.p.9）: 引用符の中を “The event had been changed elsewhere, so nothing was changed” → “The event was updated elsewhere, so nothing was changed”（J1-1・J2-1）。引用の中の字の元を見ない逆翻訳は `back/app-1_5.md` の 3.8 の en の行（R3）。`back/store-1_5-en.md` の最後の節「22 の判定の後」の行の逆翻訳は、この作業が組み合わせた又聞きの形です。
+- `docs/i18n/GLOSSARY.md` §9: 「決めたこと」の 8 の注（疑似の言語の行の数、J2-3）と、前の半分の動詞の範囲の点（J2-4）、幅の点に J2 の測った幅（J2-2）、「確かめていないこと」の 3 点（J1-3・J2-6、J1-4、J2-5）と最後の点（22 が済んだこと）、9.2 の頭の 1 句。どれも訳の字ではありません。
+- `docs/i18n/back/app-1_5.md`: 題の「新しい 18 キーは後で」を「と、新しい 18 キー」に、頭に判定の追記を 1 つ。節 3 と R3 の字は替えていません。
+- 23: S.p.9 の行の「判定の後」、追記の S.m.1 の点、最後に「23 の追記 2」。
+
+#### 元を見ない逆翻訳がまだの物
+
+- 無し（この節の 162 行と S.m.1）。
+- S.p.9 の新しい行の全体を 1 つの行として元を見ずに訳し戻した物は、まだありません（引用の中は R3、ほかは第 1 回の R の、どちらも元を見ない字）。別の役に渡すとリードが決めたときは、id S.p.9 と `docs/SUPPORT.en.md` の 117 行目の字だけで足ります。
+- リードが J2-4（広い動詞）・J2-5（招待の字）・J1-3・J2-6（中立の動詞）・J1-4（de la serie など）で字を替えると決めたときは、新しい字を、日本語を見ない R に渡して訳し戻し、判定にかけます。この作業の Claude は日本語の元を読んだので、自分で訳し戻しても元を見ない逆翻訳になりません。
+
+#### リードが決める物
+
+1. **J1-2（should）**: `docs/R1_5.md` の D2 の後半の節に「取り消す（トースト）と元に戻す（↶）を分けるのは ja だけ。9 言語は `toolbar.undo` と同じ Undo の語（GLOSSARY §9 の決め）」を了承として書くこと、契約の第 3 版で §7.1 の `toast.event.undo` の注と §7.3 の「取り消す（↶ の「元に戻す」と分ける）」を同じ形に直すこと。訳とキーは替えません。
+2. **J2-2・J1-5（should）**: 倍の長さの疑似の言語のメニュー（435 pt）が iPhone の縦で画面から出る件と、de・fr のメニューが iPad の Slide Over の 320 pt の窓に入らない件。(a) `EventMenuBar` に入らないときの形を足す（S。`ViewThatFits` で記号の無い字だけの形へ）か、(b) 疑似の言語と Slide Over を外すことを契約の第 3 版に書くか。どちらでも、契約 §7.1 の「切れないこと」を見る物（幅の単体テストか、de・fr・疑似の写真）を足すこと。D3 の写真で de・fr・疑似のメニューと「ここに予定を作る」を見ること。
+3. **Web の `r15-legal`**: `app/en/support.html` の 138 行の引用符の中を、iOS の SUPPORT.en と同じ「The event was updated elsewhere, so nothing was changed」にする 1 commit（push しない。この作業は .html を書かない）。D3 の確認ページには新しい字を出すこと。
+4. **J2-5**: 招待された予定の「この予定は変更できません」を了承として `docs/R1_5.md` に書くか、ja を「この予定は、指では動かせません」に替えて 9 言語・SUPPORT の引用を訳し直し、R と判定にかけるか。
+5. **コードの nit（S のファイル）**: J2-7（VoiceOver の 15 分が真夜中の近くで少なくなる。perform で false を返すか、記録）、J2-8（閲覧専用で useEditor のトースト。メニューにするか、記録）、J2-9（エラーのトーストが読み上げられない。知らせるか、§3.14 に記録）。
+6. J2-4（updated などが消された場合も含む）は、この節の記録のとおり了承するか、広い動詞にして 4 言語を訳し直すか。J1-3・J2-6（つまみの後の「動かします」）は 1.5 では替えない既定で、TestFlight で見ること。
+
+#### 機械で照らしたこと
+
+この節の Claude が、python で照らしました（スクラッチの使い捨てのスクリプト。リポジトリには入れていない）。
+
+- 18 キー × 9 言語の 162 行: jaSha1 は ja の sha1 の頭 10 字と同じ。置き換えの印（`%1$@`・`%2$@`・`%3$@`・`%@`）は ja と同じ組。
+- GLOSSARY §9.2 の表の 162 マスは `translations/*.json` の字と 1 字も同じ（U+00A0 も）。`back/app-1_5.md` の節 3 の「訳」の列の 162 行も同じ。
+- fr の `event.action.earlier`・`later` の「15 minutes」の間は U+00A0。
+- 9 言語とも、`event.title.edit` の字が `toast.event.useEditor` と `event.drag.recurring` の中にある。`toast.event.undo` は 9 言語とも `toolbar.undo` と同じ字で、fr・it は `event.cancel` とも同じ字（Annuler・Annulla）。
+- `docs/SUPPORT.en.md` の「How do I move an event with my finger?」の FAQ の引用符 “…” の中は 49 か所（22 通り）。直した後は、21 通りが `en.json` のキーの字と同じで、残る 1 通りは `event.spoken.timed` の例「10:00 to 11:00, Meeting」（%1$@ to %2$@, %3$@ に時刻と題名を入れた形）。前の字の “The event had been changed elsewhere, …” は、記録の 2 か所（GLOSSARY §9 の「決めたこと」の 8、`back/store-1_5-en.md` の第 1 回の S.p.9 の行。どちらも前の字としての記録）のほかに残っていない。
+- 判定の前（f918b63）と比べて替わったのは、`docs/SUPPORT.en.md` の 1 行（117 行の引用符の中）、GLOSSARY §9 の注と点、`back/app-1_5.md` の題と頭、`back/store-1_5-en.md` の最後の節、この REVIEW だけ。`tools/`・`Sources/`・`TegakiKit/`・`Tests/`・`Localizable.xcstrings` に差は無い（`git diff --stat`）。
+- 替えたファイルに、手元のパスや利用者の名前の字は無い。
+
+#### lint
+
+この節の字を入れた後の枝 `r15-w-x` の木で、`/usr/bin/python3 -I tools/l10n/lint.py` は L-1〜L-14 とも ok です（L-2 550 keys・L-6 4,779 translations・L-8 590 uses。L-12 の警告 58 は前からの `maxEm` のあるキーだけで、18 キーには 0）。`build.py --check`（xcstrings は元のとおり）と `baseline.py --check`（`ja-baseline.tsv` は 9cbc3c9 の 516 strings のとおり）も ok です。`tools/typecheck/typecheck.sh` は、そのままと `TYPECHECK_DEFINES=DEBUG` の両方で「all OK」です（作業のフォルダは scratchpad。この作業は `Sources` を替えていない）。
+
+#### 確かめていないこと
+
+- 端末での見え方と読み上げ（VoiceOver で 18 キーを聞くこと、de・fr・疑似のメニューの写真）。D3 の写真と TestFlight で見ます（GLOSSARY §9 の「確かめていないこと」）。
+- J2 の幅の数（SF Pro での測り）と、コードの行の番号は J2 の報告の字です。この作業は、`EventMenuBar` と `ToastView` の `.fixedSize()`・`lineLimit(1)`・知らせの行があることを grep で見ただけで、幅は測り直していません。
+
+#### 全部の表（163 行）
+
+逆翻訳の字と R3 の注は [back/app-1_5.md](back/app-1_5.md) の節 3（S.m.1 は [back/store-1_5-en.md](back/store-1_5-en.md) の「第 3 回」）にあります。「訳」の列は、今の `translations/*.json`（S.m.1 は `docs/SUPPORT.en.md`）から機械で写しました（判定の後に替えていないので、R3 が読んだ字と同じ）。「判定 J1」の列は J1 の行ごとの判定とその行に当たる指摘、「判定 J2」の列は J2 のキーごとの判定をその 9 行に当てた物です。理由の要点は上の「キーごとの判定の要点」にあります。「最後」の ○ は、x と should の指摘が無いか直した行で、nit を直していない行と、should がリードへ回った行はそう書きました。
+
+| id | 訳 | 判定 J1 | 判定 J2 | 判定の後 | 最後 |
+| --- | --- | --- | --- | --- | --- |
+| `event.menu.open`/en | Open | ○ | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.open`/zh-Hans | 打开 | ○ | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.open`/zh-Hant | 打開 | ○ | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.open`/ko | 열기 | ○ | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.open`/fr | Ouvrir | ○（nit J1-5） | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.open`/de | Öffnen | ○（nit J1-5） | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.open`/es | Abrir | ○ | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.open`/it | Apri | ○ | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.open`/pt-BR | Abrir | ○ | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.duplicate`/en | Duplicate | ○ | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.duplicate`/zh-Hans | 复制 | ○ | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.duplicate`/zh-Hant | 複製 | ○ | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.duplicate`/ko | 복제 | ○ | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.duplicate`/fr | Dupliquer | ○（nit J1-5） | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.duplicate`/de | Duplizieren | ○（nit J1-5） | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.duplicate`/es | Duplicar | ○ | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.duplicate`/it | Duplica | ○ | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `event.menu.duplicate`/pt-BR | Duplicar | ○ | ○（幅は should J2-2） | 替えない | ○（訳。幅の should はリードへ） |
+| `toast.event.moved`/en | Event moved | ○ | ○ | 替えない | ○ |
+| `toast.event.moved`/zh-Hans | 已移动日程 | ○ | ○ | 替えない | ○ |
+| `toast.event.moved`/zh-Hant | 已移動行程 | ○ | ○ | 替えない | ○ |
+| `toast.event.moved`/ko | 일정을 옮겼어요 | ○ | ○ | 替えない | ○ |
+| `toast.event.moved`/fr | Évènement déplacé | ○ | ○ | 替えない | ○ |
+| `toast.event.moved`/de | Termin verschoben | ○ | ○ | 替えない | ○ |
+| `toast.event.moved`/es | Evento movido | ○ | ○ | 替えない | ○ |
+| `toast.event.moved`/it | Evento spostato | ○ | ○ | 替えない | ○ |
+| `toast.event.moved`/pt-BR | Evento movido | ○ | ○ | 替えない | ○ |
+| `toast.event.resized`/en | Event time changed | ○ | ○ | 替えない | ○ |
+| `toast.event.resized`/zh-Hans | 已更改日程时间 | ○ | ○ | 替えない | ○ |
+| `toast.event.resized`/zh-Hant | 已更改行程時間 | ○ | ○ | 替えない | ○ |
+| `toast.event.resized`/ko | 일정 시간을 변경했어요 | ○ | ○ | 替えない | ○ |
+| `toast.event.resized`/fr | Horaire de l’évènement modifié | ○ | ○ | 替えない | ○ |
+| `toast.event.resized`/de | Terminzeit geändert | ○ | ○ | 替えない | ○ |
+| `toast.event.resized`/es | Horario del evento cambiado | ○ | ○ | 替えない | ○ |
+| `toast.event.resized`/it | Orario dell’evento modificato | ○ | ○ | 替えない | ○ |
+| `toast.event.resized`/pt-BR | Horário do evento alterado | ○ | ○ | 替えない | ○ |
+| `toast.event.duplicated`/en | Event duplicated | ○ | ○ | 替えない | ○ |
+| `toast.event.duplicated`/zh-Hans | 已复制日程 | ○ | ○ | 替えない | ○ |
+| `toast.event.duplicated`/zh-Hant | 已複製行程 | ○ | ○ | 替えない | ○ |
+| `toast.event.duplicated`/ko | 일정을 복제했어요 | ○ | ○ | 替えない | ○ |
+| `toast.event.duplicated`/fr | Évènement dupliqué | ○ | ○ | 替えない | ○ |
+| `toast.event.duplicated`/de | Termin dupliziert | ○ | ○ | 替えない | ○ |
+| `toast.event.duplicated`/es | Evento duplicado | ○ | ○ | 替えない | ○ |
+| `toast.event.duplicated`/it | Evento duplicato | ○ | ○ | 替えない | ○ |
+| `toast.event.duplicated`/pt-BR | Evento duplicado | ○ | ○ | 替えない | ○ |
+| `toast.event.undo`/en | Undo | ○（should J1-2 の対象） | ○ | 替えない | ○（訳。契約の字はリードへ） |
+| `toast.event.undo`/zh-Hans | 撤销 | ○（should J1-2 の対象） | ○ | 替えない | ○（訳。契約の字はリードへ） |
+| `toast.event.undo`/zh-Hant | 還原 | ○（should J1-2 の対象） | ○ | 替えない | ○（訳。契約の字はリードへ） |
+| `toast.event.undo`/ko | 실행 취소 | ○（should J1-2 の対象） | ○ | 替えない | ○（訳。契約の字はリードへ） |
+| `toast.event.undo`/fr | Annuler | ○（should J1-2 の対象） | ○ | 替えない | ○（訳。契約の字はリードへ） |
+| `toast.event.undo`/de | Widerrufen | ○（should J1-2 の対象） | ○ | 替えない | ○（訳。契約の字はリードへ） |
+| `toast.event.undo`/es | Deshacer | ○（should J1-2 の対象） | ○ | 替えない | ○（訳。契約の字はリードへ） |
+| `toast.event.undo`/it | Annulla | ○（should J1-2 の対象） | ○ | 替えない | ○（訳。契約の字はリードへ） |
+| `toast.event.undo`/pt-BR | Desfazer | ○（should J1-2 の対象） | ○ | 替えない | ○（訳。契約の字はリードへ） |
+| `toast.event.undone`/en | Change undone | ○ | ○ | 替えない | ○ |
+| `toast.event.undone`/zh-Hans | 已撤销更改 | ○ | ○ | 替えない | ○ |
+| `toast.event.undone`/zh-Hant | 已還原更改 | ○ | ○ | 替えない | ○ |
+| `toast.event.undone`/ko | 원래대로 되돌렸어요 | ○ | ○ | 替えない | ○ |
+| `toast.event.undone`/fr | Modification annulée | ○ | ○ | 替えない | ○ |
+| `toast.event.undone`/de | Änderung rückgängig gemacht | ○ | ○ | 替えない | ○ |
+| `toast.event.undone`/es | Cambio deshecho | ○ | ○ | 替えない | ○ |
+| `toast.event.undone`/it | Modifica annullata | ○ | ○ | 替えない | ○ |
+| `toast.event.undone`/pt-BR | Alteração desfeita | ○ | ○ | 替えない | ○ |
+| `toast.event.changedElsewhere`/en | The event was updated elsewhere, so nothing was changed | ○（キーの字。SUPPORT.en の引用は x J1-1） | △（x J2-1・nit J2-3・J2-4） | 替えない | ○（x は SUPPORT.en を直した。nit は記録） |
+| `toast.event.changedElsewhere`/zh-Hans | 日程已在其他地方更新，因此未做任何更改 | ○ | △（x J2-1・nit J2-3・J2-4） | 替えない | ○（x は SUPPORT.en を直した。nit は記録） |
+| `toast.event.changedElsewhere`/zh-Hant | 行程已在其他地方更新，因此未做任何更改 | ○ | △（x J2-1・nit J2-3・J2-4） | 替えない | ○（x は SUPPORT.en を直した。nit は記録） |
+| `toast.event.changedElsewhere`/ko | 다른 곳에서 일정이 바뀌어 있어서 변경하지 않았어요 | ○ | △（x J2-1・nit J2-3・J2-4） | 替えない | ○（x は SUPPORT.en を直した。nit は記録） |
+| `toast.event.changedElsewhere`/fr | L’évènement avait été modifié ailleurs, rien n’a donc été changé | ○ | △（x J2-1・nit J2-3・J2-4） | 替えない | ○（x は SUPPORT.en を直した。nit は記録） |
+| `toast.event.changedElsewhere`/de | Der Termin wurde anderswo bearbeitet, daher wurde nichts geändert | ○ | △（x J2-1・nit J2-3・J2-4） | 替えない | ○（x は SUPPORT.en を直した。nit は記録） |
+| `toast.event.changedElsewhere`/es | El evento se había modificado en otro lugar, así que no se ha cambiado nada | ○ | △（x J2-1・nit J2-3・J2-4） | 替えない | ○（x は SUPPORT.en を直した。nit は記録） |
+| `toast.event.changedElsewhere`/it | L’evento era stato modificato altrove, quindi non è stato cambiato nulla | ○ | △（x J2-1・nit J2-3・J2-4） | 替えない | ○（x は SUPPORT.en を直した。nit は記録） |
+| `toast.event.changedElsewhere`/pt-BR | O evento tinha sido alterado em outro lugar, então nada foi mudado | ○ | △（x J2-1・nit J2-3・J2-4） | 替えない | ○（x は SUPPORT.en を直した。nit は記録） |
+| `toast.event.cannotMove`/en | This event cannot be changed | ○ | △（nit J2-5） | 替えない | ○（nit は記録） |
+| `toast.event.cannotMove`/zh-Hans | 无法更改此日程 | ○ | △（nit J2-5） | 替えない | ○（nit は記録） |
+| `toast.event.cannotMove`/zh-Hant | 無法更改此行程 | ○ | △（nit J2-5） | 替えない | ○（nit は記録） |
+| `toast.event.cannotMove`/ko | 이 일정은 변경할 수 없어요 | ○ | △（nit J2-5） | 替えない | ○（nit は記録） |
+| `toast.event.cannotMove`/fr | Cet évènement ne peut pas être modifié | ○ | △（nit J2-5） | 替えない | ○（nit は記録） |
+| `toast.event.cannotMove`/de | Dieser Termin kann nicht geändert werden | ○ | △（nit J2-5） | 替えない | ○（nit は記録） |
+| `toast.event.cannotMove`/es | Este evento no se puede cambiar | ○ | △（nit J2-5） | 替えない | ○（nit は記録） |
+| `toast.event.cannotMove`/it | Questo evento non può essere modificato | ○ | △（nit J2-5） | 替えない | ○（nit は記録） |
+| `toast.event.cannotMove`/pt-BR | Este evento não pode ser alterado | ○ | △（nit J2-5） | 替えない | ○（nit は記録） |
+| `toast.event.useEditor`/en | Change this event on the Edit Event screen | ○ | ○（nit J2-8） | 替えない | ○（nit はリードへ） |
+| `toast.event.useEditor`/zh-Hans | 请在“编辑日程”屏幕中更改此日程 | ○ | ○（nit J2-8） | 替えない | ○（nit はリードへ） |
+| `toast.event.useEditor`/zh-Hant | 請在「編輯行程」畫面中更改此行程 | ○ | ○（nit J2-8） | 替えない | ○（nit はリードへ） |
+| `toast.event.useEditor`/ko | 이 일정은 ‘일정 편집’ 화면에서 변경해 주세요 | ○ | ○（nit J2-8） | 替えない | ○（nit はリードへ） |
+| `toast.event.useEditor`/fr | Pour cet évènement, passez par l’écran « Modifier l’évènement » | ○ | ○（nit J2-8） | 替えない | ○（nit はリードへ） |
+| `toast.event.useEditor`/de | Ändern Sie diesen Termin auf dem Bildschirm „Termin bearbeiten“ | ○ | ○（nit J2-8） | 替えない | ○（nit はリードへ） |
+| `toast.event.useEditor`/es | Cambie este evento en la pantalla “Editar evento” | ○ | ○（nit J2-8） | 替えない | ○（nit はリードへ） |
+| `toast.event.useEditor`/it | Per questo evento, usi la schermata “Modifica evento” | ○ | ○（nit J2-8） | 替えない | ○（nit はリードへ） |
+| `toast.event.useEditor`/pt-BR | Altere este evento na tela “Editar evento” | ○ | ○（nit J2-8） | 替えない | ○（nit はリードへ） |
+| `event.createHere`/en | Create Event Here | ○ | ○ | 替えない | ○ |
+| `event.createHere`/zh-Hans | 在此创建日程 | ○ | ○ | 替えない | ○ |
+| `event.createHere`/zh-Hant | 在此製作行程 | ○ | ○ | 替えない | ○ |
+| `event.createHere`/ko | 여기에 일정 만들기 | ○ | ○ | 替えない | ○ |
+| `event.createHere`/fr | Créer un évènement ici | ○ | ○ | 替えない | ○ |
+| `event.createHere`/de | Termin hier erstellen | ○ | ○ | 替えない | ○ |
+| `event.createHere`/es | Crear evento aquí | ○ | ○ | 替えない | ○ |
+| `event.createHere`/it | Crea evento qui | ○ | ○ | 替えない | ○ |
+| `event.createHere`/pt-BR | Criar evento aqui | ○ | ○ | 替えない | ○ |
+| `event.drag.recurring`/en | Only this event will be moved. You can change the rest of the series on the Edit Event screen. | ○（nit J1-3） | ○（nit J2-6） | 替えない | ○（nit は記録） |
+| `event.drag.recurring`/zh-Hans | 只会移动此次日程。其余各次可在“编辑日程”屏幕中更改。 | ○（nit J1-3） | ○（nit J2-6） | 替えない | ○（nit は記録） |
+| `event.drag.recurring`/zh-Hant | 只會移動此次行程。其餘各次可在「編輯行程」畫面中更改。 | ○（nit J1-3） | ○（nit J2-6） | 替えない | ○（nit は記録） |
+| `event.drag.recurring`/ko | 이번 일정만 옮겨요. 나머지 반복 일정은 ‘일정 편집’ 화면에서 변경할 수 있어요. | ○（nit J1-3） | ○（nit J2-6） | 替えない | ○（nit は記録） |
+| `event.drag.recurring`/fr | Seul cet évènement sera déplacé. Vous pouvez modifier les autres occurrences dans l’écran « Modifier l’évènement ». | ○（nit J1-3） | ○（nit J2-6） | 替えない | ○（nit は記録） |
+| `event.drag.recurring`/de | Nur dieser Termin wird verschoben. Die anderen Termine der Serie können Sie auf dem Bildschirm „Termin bearbeiten“ ändern. | ○（nit J1-3） | ○（nit J2-6） | 替えない | ○（nit は記録） |
+| `event.drag.recurring`/es | Solo se moverá este evento. Puede cambiar los demás en la pantalla “Editar evento”. | ○（nit J1-3・J1-4） | ○（nit J2-6） | 替えない | ○（nit は記録） |
+| `event.drag.recurring`/it | Verrà spostato solo questo evento. Può modificare gli altri nella schermata “Modifica evento”. | ○（nit J1-3・J1-4） | ○（nit J2-6） | 替えない | ○（nit は記録） |
+| `event.drag.recurring`/pt-BR | Só este evento será movido. Você pode alterar os outros na tela “Editar evento”. | ○（nit J1-3・J1-4） | ○（nit J2-6） | 替えない | ○（nit は記録） |
+| `event.spoken.timed`/en | %1$@ to %2$@, %3$@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.timed`/zh-Hans | %1$@至%2$@，%3$@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.timed`/zh-Hant | %1$@至%2$@，%3$@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.timed`/ko | %1$@부터 %2$@까지, %3$@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.timed`/fr | De %1$@ à %2$@, %3$@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.timed`/de | Von %1$@ bis %2$@, %3$@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.timed`/es | De %1$@ a %2$@, %3$@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.timed`/it | Dalle ore %1$@ alle ore %2$@, %3$@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.timed`/pt-BR | De %1$@ a %2$@, %3$@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.allDay`/en | All-day, %@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.allDay`/zh-Hans | 全天，%@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.allDay`/zh-Hant | 整天，%@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.allDay`/ko | 하루 종일, %@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.allDay`/fr | Journée entière, %@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.allDay`/de | Ganztägig, %@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.allDay`/es | Todo el día, %@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.allDay`/it | Tutto il giorno, %@ | ○ | ○ | 替えない | ○ |
+| `event.spoken.allDay`/pt-BR | Dia inteiro, %@ | ○ | ○ | 替えない | ○ |
+| `event.action.earlier`/en | Move 15 Minutes Earlier | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.earlier`/zh-Hans | 提前 15 分钟 | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.earlier`/zh-Hant | 提前 15 分鐘 | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.earlier`/ko | 15분 앞당기기 | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.earlier`/fr | Déplacer 15 minutes plus tôt | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.earlier`/de | 15 Minuten früher | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.earlier`/es | Mover 15 minutos antes | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.earlier`/it | Sposta 15 minuti prima | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.earlier`/pt-BR | Mover 15 minutos antes | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.later`/en | Move 15 Minutes Later | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.later`/zh-Hans | 推迟 15 分钟 | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.later`/zh-Hant | 延後 15 分鐘 | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.later`/ko | 15분 미루기 | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.later`/fr | Déplacer 15 minutes plus tard | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.later`/de | 15 Minuten später | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.later`/es | Mover 15 minutos después | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.later`/it | Sposta 15 minuti dopo | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.later`/pt-BR | Mover 15 minutos depois | ○ | ○（nit J2-7） | 替えない | ○（nit はリードへ） |
+| `event.action.previousDay`/en | Move to Previous Day | ○ | ○ | 替えない | ○ |
+| `event.action.previousDay`/zh-Hans | 移到前一天 | ○ | ○ | 替えない | ○ |
+| `event.action.previousDay`/zh-Hant | 移到前一天 | ○ | ○ | 替えない | ○ |
+| `event.action.previousDay`/ko | 전날로 옮기기 | ○ | ○ | 替えない | ○ |
+| `event.action.previousDay`/fr | Déplacer au jour précédent | ○ | ○ | 替えない | ○ |
+| `event.action.previousDay`/de | Auf den vorherigen Tag | ○ | ○ | 替えない | ○ |
+| `event.action.previousDay`/es | Mover al día anterior | ○ | ○ | 替えない | ○ |
+| `event.action.previousDay`/it | Sposta al giorno precedente | ○ | ○ | 替えない | ○ |
+| `event.action.previousDay`/pt-BR | Mover para o dia anterior | ○ | ○ | 替えない | ○ |
+| `event.action.nextDay`/en | Move to Next Day | ○ | ○ | 替えない | ○ |
+| `event.action.nextDay`/zh-Hans | 移到后一天 | ○ | ○ | 替えない | ○ |
+| `event.action.nextDay`/zh-Hant | 移到後一天 | ○ | ○ | 替えない | ○ |
+| `event.action.nextDay`/ko | 다음 날로 옮기기 | ○ | ○ | 替えない | ○ |
+| `event.action.nextDay`/fr | Déplacer au jour suivant | ○ | ○ | 替えない | ○ |
+| `event.action.nextDay`/de | Auf den nächsten Tag | ○ | ○ | 替えない | ○ |
+| `event.action.nextDay`/es | Mover al día siguiente | ○ | ○ | 替えない | ○ |
+| `event.action.nextDay`/it | Sposta al giorno successivo | ○ | ○ | 替えない | ○ |
+| `event.action.nextDay`/pt-BR | Mover para o dia seguinte | ○ | ○ | 替えない | ○ |
+| S.m.1（en。`SUPPORT.en.md` の 78 行。Web の en も同じ字） | A slight movement of your finger changes nothing (the distance you move it is rounded to the nearest 15-minute step). | ○ | —（行が無い） | 替えない | ○（R3 の元を見ない逆翻訳） |
 
 ## 23. 1.5 の店と Web の文（新機能の文・App Store の説明の 1.5 の行・審査メモの 1.5 の段・SUPPORT 日英、2026-12-02）
 
@@ -4401,7 +4697,7 @@ R の気づきは 3 つのファイルの最後にあります（直していな
 | S.p.7b | ○ | ○ | 替えない | ○ |
 | S.p.8a | ○ | ○ | 替えない | ○ |
 | S.p.8b | ○ | ○ | 替えない | ○ |
-| S.p.9 | ○ | ○ | 替えない | ○ |
+| S.p.9 | ○ | ○ | 替えない（22 の判定の後に、引用符の中だけをアプリの今の字に合わせた。下の「23 の追記 2」） | ○ |
 | S.v.3 | ○ | ○ | 替えない | ○ |
 | S.l.a | ○ | ○ | 替えない | ○ |
 | S.l.b | ○ | ○（nit G8） | 替えない | ○（nit は記録） |
@@ -4580,9 +4876,17 @@ R の気づきは 3 つのファイルの最後にあります（直していな
 
 #### 元を見ない逆翻訳がまだの物と、リードが決める物
 
-- **S.m.1 の新しい en の字**（H1 で替えた 1 行。Web の en も同じ字）: 元を見ない逆翻訳はまだで、今あるのは上の又聞きの形だけです。別の役の逆翻訳が要るとリードが決めたときは、id（S.m.1）と `docs/SUPPORT.en.md` の 78 行目の字だけを渡せます（`back/store-1_5-en.md` の頭にもそう書いた）。ほかの 12 行は R2 の第 2 回を通っています。
+- **S.m.1 の新しい en の字**（H1 で替えた 1 行。Web の en も同じ字）: 元を見ない逆翻訳はまだで、今あるのは上の又聞きの形だけです。別の役の逆翻訳が要るとリードが決めたときは、id（S.m.1）と `docs/SUPPORT.en.md` の 78 行目の字だけを渡せます（`back/store-1_5-en.md` の頭にもそう書いた）。ほかの 12 行は R2 の第 2 回を通っています。 **→ 済み**: 2026-12-02 10 時台に、別の役 R3 が元を見ずに訳し戻し（第 3 回、f918b63）、22 の判定 J1 が ○ にしました（22.2。下の「23 の追記 2」）。
 - 契約の第 3 版で、§0.1・§7.6 の小さな動きの字（D1a の決め 3）と §7.5 の要約の案（「Apple Pencil では予定は動かない」）を出した文にそろえ、§13 に書くこと（H4）。
 - GLOSSARY §9.1 に「時刻のある予定」の行（27 行目）を足すか（H6）。
 - 記録 `docs/R1_5.md` に書く審査メモのバイト数は、今は 3,992（8 バイト残る。上の「リードが決める物」の F6・G11 の点）。
 - Web の `r15-legal` の頭は c776f8f（ff97ca6 の次。`Web15-Support-iOS` は 2a53546。手元だけ）です。D4 の前に 1.4.4 の公開の後の Web main に載せ直すのと、最終更新の日の行は、上の「リードが決める物」のとおりリードの段です。
 - 本人の確認ページでは、説明の 1.5.D1 の 16 ロケール・S.m.1・S.h.6b・審査メモの要約を、今の字で見せます。
+
+### 23 の追記 2: 22 の判定の後（S.p.9 の引用と S.m.1 の第 3 回、2026-12-02）
+
+22（アプリの新しい 18 キー）の判定の 2 役 J1・J2 が、この節の文に 2 つ触れました。扱いは 22.2 に書き、ここには 23 の行に当たる所だけを書きます。
+
+- **S.p.9 の引用をキーに合わせた（22 の J1-1・J2-1、x）**: X が 8aead49 で `toast.event.changedElsewhere` の en を替えたので、`docs/SUPPORT.en.md` の 117 行（S.p.9）が引くアプリのトーストの字が前の字（“The event had been changed elsewhere, so nothing was changed”）のままでした。直しの役が引用符の中だけを今の字「The event was updated elsewhere, so nothing was changed」にしました（行のほかの字と ja の `SUPPORT.md` の 112 行は替えていない）。引用の中の字の元を見ない逆翻訳は `back/app-1_5.md` の 3.8 の en の行（R3）、行の全体の逆翻訳は `back/store-1_5-en.md` の最後の節（直しの役が組み合わせた又聞きの形）です。**Web の `r15-legal` の `app/en/support.html` の 138 行にも前の字が残っています**（この枝に無く、直しの役は .html を書かないので、リードの段）。D3 の確認ページには新しい字を出します。
+- **S.m.1 の第 3 回**: 上の「元を見ない逆翻訳がまだの物と、リードが決める物」の S.m.1 の点は済みました。別の役 R3 が、今の字（78 行）を元を見ずに訳し戻し（f918b63、`back/store-1_5-en.md` の「第 3 回」）、22 の判定 J1 が ○ にしました（R3 の気づきの 1〜3 も ○。22.2 の「R の気づきの扱い」）。23 の追記の又聞きの形は、これで元を見ない逆翻訳に代わります。
+- **× は 0 のままです**（23 の 232 行と追記の 13 行）。23 の表の S.p.9 の行の「判定の後」に、この追記を指す字を足しました。
