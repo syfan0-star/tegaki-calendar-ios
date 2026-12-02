@@ -120,6 +120,16 @@ final class EventDragFakeHaptics: EventHapticsPlaying {
     }
 }
 
+/// What VoiceOver was told, in order (`EventAnnouncing`).
+@MainActor
+final class EventDragFakeAnnouncer: EventAnnouncing {
+    private(set) var announced: [String] = []
+
+    func announce(_ text: String) {
+        announced.append(text)
+    }
+}
+
 /// The week of Monday 2026-10-05 on the device's calendar, its events and their facts.
 enum EventDragFixture {
     static let calendar = DayKey.deviceCalendar
@@ -171,6 +181,7 @@ private final class Rig {
     let model = EventDragFakeModel()
     let clock = EventDragFakeClock()
     let haptics = EventDragFakeHaptics()
+    let announcer = EventDragFakeAnnouncer()
     var effects: [EventDragEffect] = []
     let controller: EventDragController
     let layout: WeekPageLayout
@@ -182,7 +193,7 @@ private final class Rig {
 
     init(features: EventFeatures = .current, allowFinger: Bool = false, events: [EventFacts] = [Rig.a, Rig.r, Rig.b]) {
         layout = EventDragFixture.week(events)
-        controller = EventDragController(model: model, clock: clock, haptics: haptics, calendar: EventDragFixture.calendar,
+        controller = EventDragController(model: model, clock: clock, haptics: haptics, announcer: announcer, calendar: EventDragFixture.calendar,
                                          words: LayoutWords.of(.ja), features: features)
         for facts in events {
             model.store[facts.layoutId] = facts
@@ -1106,6 +1117,66 @@ final class EventDragControllerTests: XCTestCase {
         let off = Rig(features: cut)
         XCTAssertFalse(off.controller.perform(.later, eventId: Rig.a.layoutId))
         XCTAssertTrue(off.model.moves.isEmpty)
+    }
+
+    /// VoiceOver's failed moves are announced (§3.14; the lead's decision 3 of 12/2): a refusal, 「ほかの所で…」 and a write
+    /// error — also after the recurring question the move asked — say their error toast's text through the announcer, once
+    /// each, next to the same toast. A written move and 「開く」 announce nothing here (the toast with 「取り消す」 announces
+    /// itself), and neither does a finger's failure (its toast only, as before). Run with VoiceOver's moves on (the cut 3 of
+    /// §8.5 would only take the moves away).
+    func testSpokenFailuresAreAnnounced() throws {
+        var spoken = EventFeatures.current
+        spoken.spokenMoves = true
+        let invited = F.facts("i", start: F.at(9, 600), end: F.at(9, 660), invited: true)
+
+        // A refusal.
+        let refused = Rig(features: spoken)
+        refused.model.store[invited.layoutId] = invited
+        XCTAssertTrue(refused.controller.perform(.later, eventId: invited.layoutId))
+        XCTAssertEqual(refused.toasts, [.cannotMove])
+        XCTAssertEqual(refused.announcer.announced, [EventDragNotice.cannotMove.text])
+        XCTAssertTrue(refused.model.moves.isEmpty)
+
+        // 「ほかの所で…」 and a write error.
+        let failures: [(Error, EventDragNotice)] = [(EventMoveError.changedElsewhere, .changedElsewhere),
+                                                    (EventWriteError.readOnlyCalendar, .failed(.readOnlyCalendar))]
+        for (error, notice) in failures {
+            let rig = Rig(features: spoken)
+            rig.model.moveError = error
+            XCTAssertTrue(rig.controller.perform(.later, eventId: Rig.a.layoutId))
+            XCTAssertEqual(rig.model.moves.count, 1, "\(notice)")
+            XCTAssertEqual(rig.toasts, [notice])
+            XCTAssertEqual(rig.announcer.announced, [notice.text])
+            XCTAssertNil(rig.controller.undoFrame)
+        }
+
+        // After the recurring question.
+        let recurring = Rig(features: spoken)
+        recurring.model.moveError = EventMoveError.changedElsewhere
+        XCTAssertTrue(recurring.controller.perform(.earlier, eventId: Rig.r.layoutId))
+        XCTAssertEqual(recurring.announcer.announced, [], "the question comes first")
+        recurring.controller.answerRecurring(thisEvent: true)
+        XCTAssertEqual(recurring.toasts, [.changedElsewhere])
+        XCTAssertEqual(recurring.announcer.announced, [EventDragNotice.changedElsewhere.text])
+
+        // A written move and 「開く」.
+        let written = Rig(features: spoken)
+        XCTAssertTrue(written.controller.perform(.later, eventId: Rig.a.layoutId))
+        XCTAssertTrue(written.controller.perform(.open, eventId: Rig.b.layoutId))
+        XCTAssertEqual(written.toasts, [.moved])
+        XCTAssertEqual(written.announcer.announced, [], "its toast with 「取り消す」 announces itself")
+
+        // A finger's failures: the toast only.
+        let finger = Rig(features: spoken)
+        finger.model.store[invited.layoutId] = invited
+        finger.model.moveError = EventMoveError.changedElsewhere
+        try finger.liftAndMove(Rig.a)
+        let point = CGPoint(x: 700, y: 10 * F.hour + 20)
+        finger.press(point, EventHit(eventId: invited.layoutId, paperRect: CGRect(x: 650, y: 10 * F.hour, width: 100, height: F.hour),
+                                     kind: .timedBox))
+        finger.end(point, moved: false)
+        XCTAssertEqual(finger.toasts, [.changedElsewhere, .cannotMove])
+        XCTAssertEqual(finger.announcer.announced, [], "a finger's failures are not announced")
     }
 
     /// VoiceOver's 「削除」 through `perform` only opens the menu's confirmation (§3.14, E-1: never a deletion from one action):
