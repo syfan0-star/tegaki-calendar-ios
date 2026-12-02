@@ -101,7 +101,7 @@
 # and .testTheOnePageBandIs1_2_3OnScreen, PaperViewScaleTests (2), StoreModelTests.testMakeInTheTestHostIsInert,
 # SyncEngineSpanTests.testInactiveEngineIgnoresBothHooks, SyncEngineTests.test00TestHostUsesTheFake,
 # ToolbarFitTests.testFingerToggleFitsTheThirteenInchRow. None of these reads a mutated path. (One of them,
-# PaperSpanTests.testAWindowOfOnePageKeepsThePageHeading, failed with 2 or 3 lines from run to run, :384 or not, on the base
+# PaperSpanTests.testAWindowOfOnePageKeepsThePageHeading, failed with 1 to 3 lines from run to run, :384 or not, on the base
 # tree and the mutated trees alike: local only, not a mutation's.)
 #
 # Must still pass (nearest): EventPressTests' other 13 (17 in all) and InkCanvasEventPressTests' other 19 (21 in all) -
