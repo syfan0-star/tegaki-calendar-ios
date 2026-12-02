@@ -555,6 +555,43 @@ final class InkCanvasEventPressTests: XCTestCase {
             NSLog("%@", line)
             print(line)
         }
+
+        // The ring (`waitsForPress`'s last rule): a long press inside the canvas that already makes the press wait for it, by its
+        // delegate's answer or by its own subclass's, does not wait in turn (each would wait for the other until the lift). Only
+        // that two-way ring is looked for; a longer one (the press → another → this one → the press) is not (§14.33 7). The rows
+        // above for PencilKit's drawing recogniser and the scroll's pan and pinch are refused by the kind rule already (a long
+        // press or a tap only: `PKDrawingGestureRecognizer` is of neither kind on the Mac, the scroll's are a pan and a pinch), so
+        // they never reach their own rules in `waitsForPress`; those rules stay as a guard and no row here reaches them.
+        let thePressWaits = ThePressWaitsForIt()
+        let longByDelegate = UILongPressGestureRecognizer(target: nil, action: nil)
+        longByDelegate.delegate = thePressWaits
+        inside.addGestureRecognizer(longByDelegate)
+        let longBySubclass = LongPressThePressWaitsFor(target: nil, action: nil)
+        inside.addGestureRecognizer(longBySubclass)
+        withExtendedLifetime(thePressWaits) {
+            XCTAssertEqual(longByDelegate.delegate?.gestureRecognizer?(longByDelegate, shouldBeRequiredToFailBy: press), true,
+                           "the stand-in's delegate makes the press wait for it")
+            XCTAssertTrue(longBySubclass.shouldBeRequiredToFail(by: press), "the stand-in's subclass makes the press wait for it")
+            XCTAssertFalse(press.shouldBeRequiredToFail(by: longByDelegate),
+                           "a long press inside the canvas whose delegate makes the press wait for it does not wait (no ring)")
+            XCTAssertFalse(press.shouldBeRequiredToFail(by: longBySubclass),
+                           "a long press inside the canvas whose own subclass makes the press wait for it does not wait (no ring)")
+        }
+    }
+
+    /// §14.33's ring: a delegate that makes the press wait for its recogniser (`gestureRecognizer(_:shouldBeRequiredToFailBy:)`).
+    @MainActor
+    private final class ThePressWaitsForIt: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            otherGestureRecognizer is EventPressRecognizer
+        }
+    }
+
+    /// §14.33's ring: a long press whose own subclass makes the press wait for it (`shouldBeRequiredToFail(by:)`).
+    private final class LongPressThePressWaitsFor: UILongPressGestureRecognizer {
+        override func shouldBeRequiredToFail(by otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            otherGestureRecognizer is EventPressRecognizer || super.shouldBeRequiredToFail(by: otherGestureRecognizer)
+        }
     }
 
     // MARK: The palm (§3.3, R4-3, R4-7, R4-8)

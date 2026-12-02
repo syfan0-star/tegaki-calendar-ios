@@ -1073,19 +1073,25 @@ final class EventDragUITests: XCTestCase {
         return true
     }
 
-    /// No row of PencilKit's own edit menu 「すべてを選択」「空白を挿入」 within `timeout` s after a press let go in place (§14.33): its
-    /// 「空白を挿入」 (the English "Insert Space" too, should the language differ) is looked for by its label among all elements, as
-    /// `textElement` does (XCTest reads the rows as menu items, D1's iPad app output; any type matches here, and the local
-    /// type-check's XCTest stand-in has no `menuItems`). It came 1–2.5 s after the lift in run 46932076951, so a check at once
-    /// would miss it. A failure keeps a screenshot and does not stop the test.
+    /// No row of PencilKit's own edit menu 「すべてを選択」「空白を挿入」 within `timeout` s after a press let go in place (§14.33): either
+    /// row (the English "Select All" and "Insert Space" too, should the language differ; the edit menu pages its rows when it has
+    /// no room, so one row alone may show) is looked for by its label among all elements, as `textElement` does (XCTest reads the
+    /// rows as menu items, D1's iPad app output; any type matches here, and the local type-check's XCTest stand-in has no
+    /// `menuItems`). No string of the app is one of the four. It came 1–2.5 s after the lift in run 46932076951, so a check at
+    /// once would miss it. The log says how long the look took (a slow snapshot can overrun `timeout`; the selection lasts 10 s
+    /// after the lift). A failure keeps a screenshot and does not stop the test.
     private func noPencilKitMenu(_ app: XCUIApplication, within timeout: TimeInterval, _ name: String) {
-        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", ["空白を挿入", "Insert Space"])).firstMatch
+        let labels = ["すべてを選択", "空白を挿入", "Select All", "Insert Space"]
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", labels)).firstMatch
+        let started = Date()
         guard row.waitForExistence(timeout: timeout) else {
-            log("\(name): no PencilKit menu within \(seconds(timeout))")
+            log("\(name): no PencilKit menu within \(seconds(timeout)) (looked for \(seconds(Date().timeIntervalSince(started))))")
             return
         }
+        let came = Date().timeIntervalSince(started)
         keepScreenshot(app, "\(name) — PencilKit's menu")
-        XCTFail("\(name): PencilKit's own menu 「すべてを選択」「空白を挿入」 came after the press let go in place (§14.33)")
+        XCTFail("\(name): PencilKit's own menu 「すべてを選択」「空白を挿入」 came after the press let go in place (§14.33; 「\(row.label)」 "
+                + "after \(seconds(came)))")
     }
 
     /// The menu 「開く」「複製」「削除」 within `timeout` s.
