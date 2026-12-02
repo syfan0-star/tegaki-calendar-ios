@@ -121,6 +121,8 @@ final class EventDragUITests: XCTestCase {
         static let undone = "元に戻しました"
         static let readOnly = "閲覧専用です。書く・消す・予定を作るには購読が必要です"
         static let toolbarUndo = "元に戻す"
+        /// The bar's 「しまう」 (`toolbar.collapse.spoken`), outside the scrolling row at its right end.
+        static let toolbarCollapse = "ツールバーをしまう"
         static let open = "開く"
         static let duplicate = "複製"
         static let delete = "削除"
@@ -252,41 +254,45 @@ final class EventDragUITests: XCTestCase {
 
         let mark = start.probe.lastTime
         press(app, at: centre, for: rig.hold, name)
+        let released = Date()
         guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
         guard waitForMenu(app, timeout: 5) else {
             keepScreenshot(app, "\(name) — no menu")
             return XCTFail("\(name): let go in place, the menu 「開く」「複製」「削除」 did not come (book \(read(app)?.book.raw ?? "-"))")
         }
-        let selected = read(app)
-        XCTAssertEqual(selected?.book.range(of: Self.sample), Self.sampleHome, "\(name): let go in place, nothing moved")
-        XCTAssertEqual(selected?.book.count, Self.demoCount, "\(name): let go in place, nothing was written")
         keepScreenshot(app, "\(name) — the menu")
 
-        // 「複製」: the menu is there for 10 s (`EventDragController.selectionTimeout`), so it is pressed at once.
-        tapElement(app, Ids.menuDuplicate, name)
-        guard let copied = waitForBook(app, timeout: 6, "\(name): the copy", until: {
-            $0.count == Self.demoCount + 1 && $0.range(of: Self.sampleCopy) == Self.sampleHome && $0.range(of: Self.sample) == Self.sampleHome
-        }) else {
-            return XCTFail("\(name): 「複製」 made no copy at the same time (book \(read(app)?.book.raw ?? "-"))")
-        }
-        log("\(name): copied: \(copied.book.rows(item: Self.sampleCopy).map(\.text).joined(separator: ", "))")
+        // A menu goes 10 s after it came, untouched (`EventDragController.selectionTimeout`, §3.5), and on the iPhone runner
+        // each query takes 0.5–1 s (run 46833132357: 「複製」 landed about 9.5 s after the release, the copy's 「削除」 11.2 s
+        // after 「複製」, when the copy's menu had gone). So each menu button is pressed at once and the book is read after:
+        // 「複製」 now, the copy's 「削除」 (its menu is a new 10 s, `duplicate`) right after the toast, the book while the
+        // confirmation is up (nothing is removed before it).
+        tapElement(app, Ids.menuDuplicate, name, menuCame: released)
+        var copyMenuCame = Date()
         _ = checkToast(app, Words.duplicated, action: true, name)
-
-        // The copy is selected with its menu (`duplicate`): its 「削除」, then the confirmation's.
-        if !element(app, Ids.menuDelete).waitForExistence(timeout: 2) {
+        if !element(app, Ids.menuDelete).exists {
             // The copy's menu went (a slow runner past the 10 s): the copy lies right of the original now (two columns).
             log("\(name): the copy's menu is gone; pressing the copy (the right half of 10/7's column)")
             press(app, at: start.screen(CGPoint(x: Paper.column(2) + Paper.weekColumn * 0.25, y: Paper.week(14.5))), for: rig.hold, name)
+            copyMenuCame = Date()
             guard waitForMenu(app, timeout: 5) else {
                 return XCTFail("\(name): the copy's menu did not come back (book \(read(app)?.book.raw ?? "-"))")
             }
         }
-        tapElement(app, Ids.menuDelete, name)
+        tapElement(app, Ids.menuDelete, name, menuCame: copyMenuCame)
         guard let confirm = deleteConfirmation(app) else {
             keepScreenshot(app, "\(name) — no confirmation")
             return XCTFail("\(name): 「削除」 asked nothing (no 「削除」 of the confirmation 「この予定を削除しますか？」)")
         }
-        XCTAssertEqual(read(app)?.book.count, Self.demoCount + 1, "\(name): nothing is removed before the confirmation")
+        // Behind the confirmation: the release in place moved and wrote nothing, 「複製」 made one copy at the same time, and
+        // nothing is removed yet.
+        guard let copied = waitForBook(app, timeout: 6, "\(name): the copy", until: {
+            $0.count == Self.demoCount + 1 && $0.range(of: Self.sampleCopy) == Self.sampleHome && $0.range(of: Self.sample) == Self.sampleHome
+        }) else {
+            return XCTFail("\(name): before the confirmation, not 歯科 at home and one copy at the same time, \(Self.demoCount + 1) events "
+                           + "(book \(read(app)?.book.raw ?? "-"))")
+        }
+        log("\(name): copied: \(copied.book.rows(item: Self.sampleCopy).map(\.text).joined(separator: ", "))")
         confirm.tap()
         guard waitForBook(app, timeout: 6, "\(name): the copy removed", until: {
             $0.count == Self.demoCount && $0.rows(item: Self.sampleCopy).isEmpty && $0.range(of: Self.sample) == Self.sampleHome
@@ -902,14 +908,18 @@ final class EventDragUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: point.x, dy: point.y))
     }
 
-    private func tapElement(_ app: XCUIApplication, _ identifier: String, _ name: String) {
+    /// Presses `identifier`, at once when it is there (`waitForExistence` checks only after about 1 s, run 46833132357).
+    /// `menuCame`: when its menu came, for the log (a menu goes 10 s after it came, untouched, §3.5; on the iPhone runner the
+    /// tap lands about 1–1.5 s after it began).
+    private func tapElement(_ app: XCUIApplication, _ identifier: String, _ name: String, menuCame: Date? = nil) {
         let target = element(app, identifier)
-        guard target.waitForExistence(timeout: 3) else {
+        guard target.exists || target.waitForExistence(timeout: 3) else {
             XCTFail("\(name): no 「\(identifier)」 to press")
             return
         }
+        let age = menuCame.map { " (the tap began \(seconds(Date().timeIntervalSince($0))) after its menu came)" } ?? ""
         target.tap()
-        log("\(name): pressed 「\(identifier)」")
+        log("\(name): pressed 「\(identifier)」\(age)")
     }
 
     // MARK: - Reading the screen
@@ -1077,18 +1087,46 @@ final class EventDragUITests: XCTestCase {
         return button.waitForExistence(timeout: 5) ? button : nil
     }
 
-    /// A button labelled `label` that is enabled and can be pressed, within `timeout` s.
+    /// A button labelled `label` that is enabled and can be pressed, within `timeout` s. One that exists but is not on the
+    /// screen is brought there first (`reveal`): on the iPhone the bar's ↶ lies past the right end of the bar's scrolling
+    /// row (the tools, the dots, 細中太, then ↶ ↷ and 「指でも書く」; the 402 pt screen shows the tools and two dots), so it
+    /// is enabled and in the tree but not hittable until the row is dragged.
     private func enabledButton(_ app: XCUIApplication, label: String, timeout: TimeInterval) -> XCUIElement? {
         let query = app.buttons.matching(NSPredicate(format: "label == %@ AND enabled == true", label))
         let deadline = Date().addingTimeInterval(timeout)
         repeat {
             for index in 0..<query.count {
                 let button = query.element(boundBy: index)
-                if button.exists, button.isHittable { return button }
+                guard button.exists else { continue }
+                if !button.isHittable { reveal(button, in: app) }
+                if button.isHittable { return button }
             }
             Thread.sleep(forTimeInterval: 0.3)
         } while Date() < deadline
         return nil
+    }
+
+    /// Drags the bar's row sideways (slowly, held before the lift so it does not coast) until `button` lies in its visible
+    /// part, left of 「しまう」 and its 12 pt fade (`ToolbarLogic.Row.fadeWidth`), at most 4 times: ColorPanelUITests' and
+    /// EraserAndBelowDayUITests' `reveal`. The drag is on the bar, below the paper: no touch of the canvas, no ink. A button
+    /// that already lies there (the iPad's row, which fits) is never dragged for: `enabledButton` waits for it as before.
+    private func reveal(_ button: XCUIElement, in app: XCUIApplication) {
+        let screen = app.windows.firstMatch.frame
+        let collapse = app.buttons[Words.toolbarCollapse]
+        for attempt in 1...4 {
+            guard button.exists else { return }
+            let right = collapse.exists ? collapse.frame.minX - 18 : screen.maxX - 28
+            let left = screen.minX + 16
+            let frame = button.frame
+            if frame.minX >= left, frame.maxX <= right { return }
+            let dx = frame.maxX > right ? -min(frame.maxX - right + 24, screen.width * 0.5) : min(left - frame.minX + 24, screen.width * 0.5)
+            let startX = dx < 0 ? screen.minX + screen.width * 0.6 : screen.minX + screen.width * 0.2
+            coordinate(app, CGPoint(x: startX, y: frame.midY))
+                .press(forDuration: 0.05, thenDragTo: coordinate(app, CGPoint(x: startX + dx, y: frame.midY)),
+                       withVelocity: XCUIGestureVelocity(rawValue: 300), thenHoldForDuration: 0.3)
+            log("toolbar: moved the row by \(number(dx)) pt for 「\(button.label)」 (attempt \(attempt), it was at \(text(frame)), "
+                + "the row ends at \(number(right)))")
+        }
     }
 
     /// The event sheet titled `title` (「予定を追加」, 「予定を編集」) within `timeout` s (`sheetIsUp`).

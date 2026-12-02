@@ -517,6 +517,11 @@ extension InkCanvasView {
         private var appliedLayout: any PageLayout
         private var appliedTool: CanvasTool?
         private var publishedSignature: PageSignature
+        /// 1.5 (R4-9, §3.6; docs/R1_5.md D1m): the page the owner's `page` still holds while a `publishPage` made inside
+        /// `update(from:)` waits for the next turn (`deliver`). The screen may update the canvas again before that turn
+        /// (「ここに予定を作る」 sends `.removeStrokes` and presents the create sheet in one action): that old page is not a
+        /// change from outside, and reloading it would bring the removed strokes back and drop the write as superseded.
+        private var lagSignature: PageSignature?
         private var lastUndoTrigger: Int
         private var lastRedoTrigger: Int
         private var lastCommandTrigger: Int
@@ -1001,6 +1006,7 @@ extension InkCanvasView {
                 clearSelection()
                 ledger = InkLedger(page: newParent.page, layout: newParent.layout, deviceId: deviceId)
                 publishedSignature = signature
+                lagSignature = nil
                 pendingDrawing = true
                 resetScroll = true
                 pendingHistory.removeAll()
@@ -1008,9 +1014,10 @@ extension InkCanvasView {
                 recentAdds.removeAll()
                 removedSinceTouch = []
                 notifyHistory()
-            } else if signature != publishedSignature {
+            } else if signature != publishedSignature, signature != lagSignature {
                 ledger.reload(page: newParent.page, keepHistory: true)
                 publishedSignature = signature
+                lagSignature = nil
                 pendingDrawing = true
                 notifyHistory()
             }
@@ -1760,9 +1767,13 @@ extension InkCanvasView {
             if spanState != nil { putJournalIntoInbox(); return }
             let page = ledger.page
             let signature = PageSignature(page)
+            // Inside `update(from:)` the write waits for the next turn: until it lands the owner still holds the page
+            // published before (the first one, when two writes wait).
+            lagSignature = isUpdating ? (lagSignature ?? publishedSignature) : nil
             publishedSignature = signature
             deliver { [weak self] in
                 guard let self, self.publishedSignature == signature else { return } // superseded
+                self.lagSignature = nil
                 self.parent.page = page
             }
         }
