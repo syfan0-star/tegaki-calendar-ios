@@ -350,10 +350,17 @@ final class EventDragController: ObservableObject {
     /// The canvas's `holdForEvent` (§3.12, 0i-58): true while an event floats, a handle or a drag runs, the recurring
     /// question is up or a write runs; false while it is only selected.
     @Published private(set) var holdForEvent = false
+    /// Screenshot mode's photo of the finger shown now (`--screenshot-drag`, §6.5; `showForPhoto`), nil otherwise — always
+    /// outside screenshot mode, and with no state asked for.
+    @Published private(set) var photo: ScreenshotMode.DragShot?
+    /// The paper rectangle a photo without a selection of its own hands the canvas as `eventSelection` (its box, its slot, its
+    /// chip), so the canvas tells where the paper lies (`.overlay`, R4-10): the photo has no finger whose points would say it.
+    @Published private(set) var photoAnchor: CGRect?
 
-    /// The canvas's `eventSelection`: the selected box (paper), nil without a selection (a menu alone selects nothing).
+    /// The canvas's `eventSelection`: the selected box (paper), nil without a selection (a menu alone selects nothing); a
+    /// photo's anchor (`photoAnchor`) while one without a selection is shown.
     var selectionRect: CGRect? {
-        selection?.paperRect
+        selection?.paperRect ?? photoAnchor
     }
 
     /// What the screen takes from the controller for the canvas and the toolbar (`EventDragWatch` hands it over when it
@@ -484,6 +491,11 @@ final class EventDragController: ObservableObject {
     private var landing: Landing?
     private var paperCame = false
     private var inkCount = 0
+    /// The photo the screen asked for (`showForPhoto`): built when the layout shows its page and event, built again at every
+    /// new layout (the launch's own page opening clears what is shown), until a touch of the person's ends it (`endPhoto`).
+    private var photoRequest: PhotoRequest?
+    /// The photo's 「ここに予定を作る」 before the canvas's geometry places it on the screen (`placePhoto`).
+    private var photoCreateHere: CreateHere?
     private var selectionTimer: EventDragTimer?
     private var paperTimer: EventDragTimer?
     private var createHereTimer: EventDragTimer?
@@ -509,6 +521,13 @@ final class EventDragController: ObservableObject {
 
     /// One gesture of the canvas (`InkCanvasView.onEventGesture`).
     func handle(_ gesture: EventGesture) {
+        switch gesture {
+        case .overlay, .paperApplied, .palmRefused:
+            break
+        default:
+            // A finger or a Pencil on the paper: a photo's state goes first (screenshot mode's `--screenshot-drag`).
+            endPhoto()
+        }
         switch gesture {
         case .pressBegan(let hit, let paper, let screen, let zoom):
             ignoringCanvas = false
@@ -538,6 +557,7 @@ final class EventDragController: ObservableObject {
         case .overlay(let geometry):
             self.geometry = geometry
             paperMoved(geometry)
+            placePhoto()
         case .paperApplied:
             paperApplied()
         case .palmRefused:
@@ -937,8 +957,10 @@ final class EventDragController: ObservableObject {
     /// The screen cancels what runs by itself (§3.2, §3.12): a button outside the paper (「‹ 今日 ›」, ◀ ▶, 等倍, the
     /// heading, the toolbar), a sheet, the settings, a change of kind or page, a new canvas. Nothing is written: a floating
     /// event goes back, the question closes as 「キャンセル」, the selection and the menu go. What the canvas sends of the
-    /// gesture afterwards is dropped until its next began.
+    /// gesture afterwards is dropped until its next began. A photo's state goes too, and comes back with the next layout
+    /// (`photoRequest`: screenshot mode opens its page through `show`, which comes here first).
     func cancelForScreen(_ reason: EventGesture.Cancel = .window) {
+        clearPhoto()
         if active != nil || pendingWrite != nil {
             onEffect(.trace("EX"))
         }
@@ -1028,6 +1050,7 @@ final class EventDragController: ObservableObject {
     /// An item of a menu (the shown one, the band's `.contextMenu`): 「開く」 is never stopped; 「複製」 stops with
     /// `.createEvent` and 「削除」 with `.deleteEvent` while read only (§3.9's second table).
     func choose(_ item: EventMenuItem, eventId: String, context: MenuContext, recurring: Bool? = nil, anchor: CGRect? = nil) {
+        endPhoto()
         hideMenu()
         switch item {
         case .open:
@@ -1191,6 +1214,7 @@ final class EventDragController: ObservableObject {
     /// The toolbar's ↶ (after the screen's own `.undoRedo` gate): the selection goes first; true when it undid (or tried
     /// to undo) the event, false when the ink's undo is the screen's to run.
     func undo() -> Bool {
+        endPhoto()
         deselect()
         hideMenu()
         guard canUndoEvent, let frame = undoFrame else { return false }
@@ -1200,6 +1224,7 @@ final class EventDragController: ObservableObject {
 
     /// 「取り消す」 of the toast (10 s): the frame it was shown for, whatever ink came meanwhile (it names the event).
     func undoFromToast(_ frameId: UUID) {
+        endPhoto()
         guard let frame = undoFrame, frame.id == frameId else { return }
         guard clock.now.timeIntervalSince(frame.createdAt) < Self.undoLifetime else {
             discardUndo()
@@ -1297,6 +1322,7 @@ final class EventDragController: ObservableObject {
 
     /// The app went to the background: the frame goes (§3.11), an open question is a cancel, the button goes.
     func appWentToBackground() {
+        clearPhoto()
         discardUndo()
         if pendingWrite != nil {
             pendingWrite = nil
@@ -1318,9 +1344,10 @@ final class EventDragController: ObservableObject {
     /// shown, the tap only clears it (Apple's way) — true: do nothing else; a tap on that event itself opens the editor as
     /// before (false). Without one, false.
     func tap(on eventId: String?) -> Bool {
-        hideCreateHere()
-        guard selection != nil || menu != nil else { return false }
         let shown = selection?.eventId ?? menu?.eventId
+        endPhoto()
+        hideCreateHere()
+        guard let shown else { return false }
         deselect()
         hideMenu()
         return !(eventId != nil && eventId == shown)
@@ -1329,6 +1356,7 @@ final class EventDragController: ObservableObject {
     /// A stroke began on the paper (`onPenDown`; while a selection exists only a Pencil writes): the selection, the menu
     /// and 「ここに予定を作る」 go.
     func penDown() {
+        endPhoto()
         deselect()
         hideMenu()
         hideCreateHere()
@@ -1365,6 +1393,8 @@ final class EventDragController: ObservableObject {
     /// dot's id yet it waits 0.5 s, then opens without taking the dot away (`EHx`).
     func pressCreateHere() {
         guard let button = createHere, !waitingForStrokes else { return }
+        // The photo's button works as the real one (its dot never came: the sheet opens after 0.5 s, `EHx`).
+        forgetPhoto()
         createHereTimer?.cancel()
         createHereTimer = nil
         if button.strokeIds != nil {
@@ -1409,6 +1439,7 @@ final class EventDragController: ObservableObject {
     /// read only's `.editEvent`, the toast with 「取り消す」) and only where a finger could take the event
     /// (`spokenMoveIsInReach`). false when it did nothing.
     func perform(_ action: EventSpokenAction, eventId: String) -> Bool {
+        endPhoto()
         switch action {
         case .open:
             choose(.open, eventId: eventId, context: .timed)
@@ -1473,6 +1504,181 @@ final class EventDragController: ObservableObject {
             return span.pages.first { $0.snapRect(for: timed, calendar: calendar) != nil }?.pageId
         }
         return layout.snapRect(for: timed, calendar: calendar) != nil ? layout.pageId : nil
+    }
+
+    // MARK: Screenshot mode's photos of the finger (§6.5)
+
+    /// A photo the screen asked for: its state and the event it shows.
+    private struct PhotoRequest: Equatable {
+        var state: ScreenshotMode.DragShot
+        var eventId: String
+    }
+
+    /// How far a photo's event goes (§6.5): to the next day for the week (`lifted`, `undo`), on its own day for the day page
+    /// (`day-lifted`), two hours later; a photo's empty slot is the next day's 17:00 (`create`, `create-here`).
+    static let photoMoveMinutes: Double = 120
+    static let photoSlotMinute: Double = 17 * 60
+
+    /// Screenshot mode's photo of the finger (`--screenshot-drag`, docs/R1_5_CONTRACT.md §2.1, §6.5, 0i-24; the screen asks at
+    /// its appearance, never outside screenshot mode): an XCUITest cannot stop in the middle of a long press, so the state is
+    /// built here, from the screen's layout, once it shows the state's page (`DragShot.page`) and `eventId`, and again at
+    /// every new layout until a touch of the person's ends it (the launch's own page opening clears it on the way, as it
+    /// clears any state):
+    /// - `lifted`, `day-lifted`: the event floats under a finger that took it two hours later (the next day on the week): the
+    ///   cover of its place, the box a little off the snapped place as a finger holds it, the time label of where it lands;
+    /// - `selected`: its frame, its handles and its menu 「開く」「複製」「削除」;
+    /// - `undo`: the move written once on the next turn (the writable demo, `--screenshot-event-writes`), then the toast
+    ///   「予定を移動しました」 with 「取り消す」 (the screen keeps it), the event where it landed and ↶ — the finger's own path;
+    /// - `create`: the draft box of the next day's 17:00; `create-here`: 「ここに予定を作る」 there (no dot: nothing is written);
+    /// - `month-menu`: the menu of the event's chip on the month.
+    /// Nothing floats for the canvas (`holdForEvent` stays false, so no paper waits) and no timer takes the state away.
+    func showForPhoto(_ state: ScreenshotMode.DragShot, eventId: String) {
+        photoRequest = PhotoRequest(state: state, eventId: eventId)
+        buildPhoto()
+    }
+
+    /// Builds the asked photo on the layout now (its places again when it is shown already); nothing until the layout shows
+    /// its page and its event, or while a gesture or a question runs.
+    private func buildPhoto() {
+        guard let request = photoRequest, let model, let layout, layout.kind == request.state.page, active == nil, pendingWrite == nil,
+              let facts = model.facts(eventId: request.eventId) else { return }
+        switch request.state {
+        case .lifted, .dayLifted:
+            guard let box = box(for: request.eventId, at: nil),
+                  let range = photoRange(facts, days: request.state == .lifted ? 1 : 0) else { return }
+            let landing = landingRect(for: range, original: box.frame) ?? box.frame
+            let anchor = CGPoint(x: box.frame.midX, y: box.frame.midY)
+            // A finger holds the box a little off the place it snaps to (under a quarter of 15 minutes).
+            let finger = CGPoint(x: anchor.x + landing.minX - box.frame.minX + box.frame.width * 0.1,
+                                 y: anchor.y + landing.minY - box.frame.minY + landing.height * 0.06)
+            setPhotoFloating(Floating(eventId: request.eventId, title: box.title, colorHex: box.colorHex, originalRect: box.frame,
+                                      anchorPaper: anchor, fingerPaper: finger, fingerScreen: geometry?.screenPoint(paper: finger) ?? .zero,
+                                      landingRect: landing, timeText: timeText(range), mode: .following))
+            setPhotoAnchor(box.frame)
+        case .selected:
+            guard let box = box(for: request.eventId, at: nil) else { return }
+            let next = Selection(eventId: request.eventId, paperRect: box.frame)
+            if selection != next { selection = next }
+            setPhotoMenu(Menu(eventId: request.eventId, anchor: box.frame,
+                              items: EventMoveRules.menu(for: EventMoveRules.canDrag(facts, calendar: calendar), readOnly: readOnly),
+                              context: .timed, recurring: facts.recurring))
+        case .undo:
+            // Read only writes nothing (§3.9), a photo neither.
+            guard !readOnly, let range = photoRange(facts, days: 1) else { return }
+            // Once: the write's reload brings new layouts, which must not write again.
+            photoRequest = nil
+            let pending = PendingWrite(kind: .move, eventId: request.eventId, expected: facts, range: range)
+            _ = clock.schedule(after: 0) { [weak self] in
+                guard let self, self.active == nil, self.pendingWrite == nil else { return }
+                self.write(pending)
+            }
+            return
+        case .create, .createHere:
+            guard let box = box(for: request.eventId, at: nil) else { return }
+            let day = box.day.adding(days: 1)
+            let drafted = EventDrag.draft(day: day, pressMinute: Self.photoSlotMinute, fingerMinute: nil, calendar: calendar)
+            let range = EventRange(start: drafted.start, end: drafted.end, allDay: false)
+            guard let slot = layout.snapRect(for: range, calendar: calendar) else { return }
+            let pageId = place(at: CGPoint(x: slot.midX, y: slot.midY), keepingPage: nil)?.pageId ?? layout.pageId
+            if request.state == .create {
+                let next = Draft(range: range, pageId: pageId, paperRect: slot,
+                                 timeText: timeText(EventDragRange(start: drafted.start, end: drafted.end)))
+                if draft != next { draft = next }
+            } else {
+                guard features.createHere else {
+                    // The cut 2 of §8.5 took the button out: no photo of it.
+                    photoRequest = nil
+                    return
+                }
+                photoCreateHere = CreateHere(paper: CGPoint(x: slot.midX, y: slot.minY + slot.height / 4), screen: .zero, range: range,
+                                             pageId: pageId, strokeIds: nil)
+            }
+            setPhotoAnchor(slot)
+        case .monthMenu:
+            guard let hit = Self.eventHit(target: .timedChip(request.eventId), layout: layout, point: .zero) else { return }
+            setPhotoMenu(Menu(eventId: request.eventId, anchor: hit.paperRect,
+                              items: EventMoveRules.menu(for: EventMoveRules.canDrag(facts, calendar: calendar), readOnly: readOnly),
+                              context: .month, recurring: facts.recurring))
+            setPhotoAnchor(hit.paperRect)
+        }
+        if photo != request.state { photo = request.state }
+        placePhoto()
+    }
+
+    /// Where a photo's event goes: `days` later, two hours later (nil when the event cannot be moved there).
+    private func photoRange(_ facts: EventFacts, days: Int) -> EventDragRange? {
+        EventDrag.moved(start: facts.start, end: facts.end, toDay: DayKey(facts.start, calendar: calendar).adding(days: days),
+                        deltaMinutes: Self.photoMoveMinutes, calendar: calendar).map { EventDragRange(start: $0.start, end: $0.end) }
+    }
+
+    private func setPhotoFloating(_ next: Floating) {
+        if floating != next { floating = next }
+    }
+
+    private func setPhotoMenu(_ next: Menu) {
+        if menu != next { menu = next }
+    }
+
+    private func setPhotoAnchor(_ next: CGRect) {
+        if photoAnchor != next { photoAnchor = next }
+    }
+
+    /// The photo's screen points from the canvas's geometry (the canvas tells it for the anchor or the selection): the finger
+    /// of a lift (its time label) and 「ここに予定を作る」, which is drawn only once it has its place.
+    private func placePhoto() {
+        guard photo != nil, let geometry else { return }
+        if var shown = floating, shown.mode == .following, active == nil {
+            let screen = geometry.screenPoint(paper: shown.fingerPaper)
+            if shown.fingerScreen != screen {
+                shown.fingerScreen = screen
+                floating = shown
+            }
+        }
+        if var button = photoCreateHere {
+            button.screen = geometry.screenPoint(paper: button.paper)
+            if createHere != button { createHere = button }
+        }
+    }
+
+    /// A touch of the person's (the paper, a menu, a button, ↶, VoiceOver): the photo is not asked for any more and what it
+    /// showed goes.
+    private func endPhoto() {
+        photoRequest = nil
+        clearPhoto()
+    }
+
+    /// What a photo showed goes (its request stays: the next layout builds it again).
+    private func clearPhoto() {
+        guard let shown = photo else { return }
+        dropPhotoMarks()
+        switch shown {
+        case .lifted, .dayLifted:
+            if active == nil { floating = nil }
+        case .create:
+            if active == nil { draft = nil }
+        case .createHere:
+            hideCreateHere()
+        case .selected:
+            deselect()
+            hideMenu()
+        case .monthMenu:
+            hideMenu()
+        case .undo:
+            break
+        }
+    }
+
+    /// The photo is not asked for any more and its marks go, what it showed stays (its 「ここに予定を作る」 pressed works as
+    /// the real one).
+    private func forgetPhoto() {
+        photoRequest = nil
+        dropPhotoMarks()
+    }
+
+    private func dropPhotoMarks() {
+        photoCreateHere = nil
+        if photo != nil { photo = nil }
+        if photoAnchor != nil { photoAnchor = nil }
     }
 
     // MARK: The paper
@@ -1554,6 +1760,7 @@ final class EventDragController: ObservableObject {
            span.snapRect(for: EventRange(start: frame.written.start, end: frame.written.end, allDay: false), calendar: calendar) == nil {
             discardUndo()
         }
+        buildPhoto()
     }
 
     // MARK: Helpers

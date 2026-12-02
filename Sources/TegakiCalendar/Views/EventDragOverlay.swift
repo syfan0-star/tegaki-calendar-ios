@@ -154,7 +154,8 @@ struct EventDragOverlay: View {
                 }
                 let rect = Self.floatingRect(floating, geometry: geometry)
                 floatingBox(floating, rect: rect)
-                if floating.mode != .placed, controller.holdForEvent {
+                // A photo's lift (`--screenshot-drag`) holds nothing for the canvas but shows its label as a finger's does.
+                if floating.mode != .placed, controller.holdForEvent || controller.photo != nil {
                     timeLabel(floating.timeText, at: floating.fingerScreen, bounds: bounds)
                 }
             }

@@ -4158,14 +4158,26 @@ extension CalendarRootScreen {
             }
     }
 
-    /// The controller's model (the writes), settings and effects, once the screen is there.
+    /// The controller's model (the writes), settings and effects, once the screen is there; screenshot mode's photo of the
+    /// finger (`--screenshot-drag`, §6.5, 0i-24), which the controller builds once the layout shows its page and its event.
     private func eventAppear() {
         eventDrag.model = model
         eventDrag.readOnly = readOnly
         eventDrag.allowFinger = allowFinger
         eventDrag.onEffect = { eventEffect($0) }
         feedEventLayout()
+        if let shot = ScreenshotMode.current?.drag {
+            eventDrag.showForPhoto(shot, eventId: Self.eventPhotoSample)
+        }
     }
+
+    /// The demo event the photos of the finger show (§6.5): 歯科, Wednesday 10/7 14:00–15:00 of the demo month (the week's,
+    /// the day's and the month's; U's EventDragUITests press the same one, docs/R1_5.md S0'').
+    static let eventPhotoSample = "demo-26"
+
+    /// How long a toast of a photo of the finger stays (s; the `undo` photo's 「取り消す」): longer than the photo's wait for a
+    /// settled canvas, which may outlast the probe's 20 s.
+    static let eventPhotoToastDuration: TimeInterval = 120
 
     /// The layout the controller reads (docs/R1_5.md S0'': the screen's, never the canvas's own): the window's on the joined
     /// path, else the one page's.
@@ -4196,13 +4208,15 @@ extension CalendarRootScreen {
     }
 
     /// A toast of the finger (§3.4, §3.11): with the undo frame's id, the button 「取り消す」 (`ToastAction`'s id is the frame's)
-    /// for `ToastView.actionDuration`; else 3 s, an error 6 s. The UI tests' probe keeps every toast 20 s, as `showToast`.
+    /// for `ToastView.actionDuration`; else 3 s, an error 6 s. The UI tests' probe keeps every toast 20 s, as `showToast`; a
+    /// photo of the finger (`--screenshot-drag`) `eventPhotoToastDuration`.
     private func showEventToast(_ notice: EventDragNotice, undo: UUID?) {
         let action = undo.map { ToastAction(title: L.text("toast.event.undo"), id: $0) }
         let message = ToastMessage(text: notice.text, isError: notice.isError, action: action)
         toast = message
         toastTask?.cancel()
-        let shown = ScreenshotMode.current?.probe == true ? ScreenshotMode.probeToastDuration : ToastView.shownDuration(message)
+        let shown = ScreenshotMode.current?.drag != nil ? Self.eventPhotoToastDuration
+            : ScreenshotMode.current?.probe == true ? ScreenshotMode.probeToastDuration : ToastView.shownDuration(message)
         toastTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(shown))
             if Task.isCancelled { return }

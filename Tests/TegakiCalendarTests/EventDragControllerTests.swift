@@ -1415,6 +1415,211 @@ final class EventDragControllerTests: XCTestCase {
         let barPoint = CGPoint(x: bar.frame.midX, y: bar.frame.midY)
         XCTAssertEqual(EventDragController.eventHit(target: month.hit(at: barPoint), layout: month, point: barPoint)?.kind, .monthItem)
     }
+    // MARK: - Screenshot mode's photos of the finger (§6.5, `--screenshot-drag`)
+
+    /// Without `--screenshot-drag` the screen never asks (`ScreenshotMode.Config.drag` is nil): layouts, the canvas's overlays
+    /// and the paper leave the controller empty — no photo, nothing drawn, nothing handed to the canvas — so the XCUI tree and
+    /// J-4's photos stay 1.4.4's.
+    func testNoPhotoUnlessAsked() throws {
+        let rig = Rig()
+        rig.controller.layout = rig.relaid()
+        rig.controller.handle(.overlay(EventOverlayGeometry(zoom: 0.5, paperOrigin: .zero, originalRect: nil)))
+        rig.controller.handle(.paperApplied)
+        rig.clock.advance(1)
+        XCTAssertNil(rig.controller.photo)
+        XCTAssertNil(rig.controller.photoAnchor)
+        XCTAssertNil(rig.controller.floating)
+        XCTAssertNil(rig.controller.selection)
+        XCTAssertNil(rig.controller.menu)
+        XCTAssertNil(rig.controller.draft)
+        XCTAssertNil(rig.controller.createHere)
+        XCTAssertEqual(rig.controller.mirror, EventDragController.Mirror())
+        XCTAssertTrue(rig.model.moves.isEmpty)
+        XCTAssertEqual(rig.effects, [])
+    }
+
+    /// `lifted` (and `day-lifted` on the day page): the place covered and the box floating two hours later on the next day
+    /// (on its own day for the day page), a little off its snapped place, with the label of where it lands; nothing held or
+    /// written and no timer; the canvas gets the box as its `eventSelection` so it tells the geometry, which places the finger
+    /// (the label). A page of another kind builds nothing; the screen's cancel clears it until the next layout, a touch ends
+    /// it for good.
+    func testThePhotoOfALift() throws {
+        let rig = Rig()
+        let box = try XCTUnwrap(F.box(Rig.a.layoutId, in: rig.layout))
+        rig.controller.showForPhoto(.dayLifted, eventId: Rig.a.layoutId)
+        XCTAssertNil(rig.controller.photo, "day-lifted waits for the day page")
+        XCTAssertNil(rig.controller.floating)
+
+        rig.controller.showForPhoto(.lifted, eventId: Rig.a.layoutId)
+        XCTAssertEqual(rig.controller.photo, .lifted)
+        let floating = try XCTUnwrap(rig.controller.floating)
+        XCTAssertEqual(floating.mode, .following)
+        XCTAssertEqual(floating.eventId, Rig.a.layoutId)
+        XCTAssertEqual(floating.originalRect, box.frame)
+        XCTAssertEqual(floating.timeText, rig.controller.timeText(EventDragRange(start: F.at(8, 720), end: F.at(8, 780))))
+        let snap = try XCTUnwrap(rig.layout.snapRect(for: EventRange(start: F.at(8, 720), end: F.at(8, 780), allDay: false), calendar: F.calendar))
+        let landing = try XCTUnwrap(floating.landingRect)
+        XCTAssertEqual(landing.minY, snap.minY, accuracy: 1e-9, "Thursday 12:00")
+        XCTAssertTrue(try rig.column(F.day(8)).contains(CGPoint(x: landing.midX, y: landing.midY)), "Thursday's column")
+        let shown = EventDragOverlay.floatingRect(floating, geometry: EventOverlayGeometry(zoom: 1, paperOrigin: .zero, originalRect: nil))
+        XCTAssertNotEqual(shown.origin, landing.origin, "held a little off the snapped place")
+        XCTAssertEqual(shown.minY, landing.minY, accuracy: F.hour / 16, "less than a quarter of 15 minutes off")
+        XCTAssertTrue(EventDragOverlay.coversOriginal(floating))
+        XCTAssertFalse(rig.controller.holdForEvent, "no paper waits for a photo")
+        XCTAssertEqual(rig.controller.mirror.selectionRect, box.frame, "the canvas tells where the paper lies (.overlay)")
+        XCTAssertNil(rig.controller.selection)
+        XCTAssertEqual(rig.clock.waiting, 0, "no timer takes it away")
+        let geometry = EventOverlayGeometry(zoom: 0.5, paperOrigin: CGPoint(x: 12, y: -300), originalRect: CGRect(x: 1, y: 2, width: 3, height: 4))
+        rig.controller.handle(.overlay(geometry))
+        XCTAssertEqual(rig.controller.floating?.fingerScreen, geometry.screenPoint(paper: floating.fingerPaper))
+        XCTAssertEqual(rig.controller.photo, .lifted, "the canvas's overlay keeps it")
+
+        // The launch's own page opening (`show` → `pageWillOpen`) clears it; the next layout builds it again.
+        rig.controller.pageWillOpen(dropsUndo: false)
+        XCTAssertNil(rig.controller.photo)
+        XCTAssertNil(rig.controller.floating)
+        XCTAssertNil(rig.controller.mirror.selectionRect)
+        rig.controller.layout = rig.layout
+        XCTAssertEqual(rig.controller.photo, .lifted)
+        XCTAssertNotNil(rig.controller.floating)
+        // A touch of the paper ends it for good.
+        XCTAssertFalse(rig.controller.tap(on: nil))
+        XCTAssertNil(rig.controller.photo)
+        XCTAssertNil(rig.controller.floating)
+        XCTAssertNil(rig.controller.mirror.selectionRect)
+        rig.controller.layout = rig.layout
+        XCTAssertNil(rig.controller.photo)
+        XCTAssertTrue(rig.model.moves.isEmpty)
+        XCTAssertEqual(rig.traces("EL"), 0, "nothing was lifted")
+
+        // The day page: on its own day, two hours later.
+        let day = Rig()
+        let dayLayout = DayLayoutEngine.layout(DayLayoutInput(day: F.day(7), events: [F.layoutEvent(Rig.a)], inkBottoms: [:], now: F.at(1, 540)))
+        day.controller.showForPhoto(.dayLifted, eventId: Rig.a.layoutId)
+        XCTAssertNil(day.controller.photo, "the week builds no day-lifted")
+        day.controller.layout = dayLayout
+        XCTAssertEqual(day.controller.photo, .dayLifted)
+        XCTAssertEqual(day.controller.floating?.timeText, day.controller.timeText(EventDragRange(start: F.at(7, 720), end: F.at(7, 780))))
+        XCTAssertEqual(day.controller.floating?.landingRect?.minY,
+                       dayLayout.snapRect(for: EventRange(start: F.at(7, 720), end: F.at(7, 780), allDay: false), calendar: F.calendar)?.minY)
+        // A gesture of the canvas ends it.
+        day.controller.handle(.pressBegan(nil, paper: .zero, screen: .zero, zoom: 1))
+        XCTAssertNil(day.controller.photo)
+        XCTAssertNil(day.controller.floating)
+    }
+
+    /// `selected`: the frame, the handles and the menu 「開く」「複製」「削除」, with no timer (the photo waits longer than the
+    /// selection's 10 s); its own selection tells the canvas; its menu chooses as the real one.
+    func testThePhotoOfASelection() throws {
+        let rig = Rig()
+        let box = try XCTUnwrap(F.box(Rig.a.layoutId, in: rig.layout))
+        rig.controller.showForPhoto(.selected, eventId: Rig.a.layoutId)
+        XCTAssertEqual(rig.controller.photo, .selected)
+        XCTAssertEqual(rig.controller.selection, EventDragController.Selection(eventId: Rig.a.layoutId, paperRect: box.frame))
+        XCTAssertEqual(rig.controller.menu?.items, [.open, .duplicate, .delete])
+        XCTAssertEqual(rig.controller.menu?.context, .timed)
+        XCTAssertEqual(rig.controller.mirror.selectionRect, box.frame)
+        XCTAssertNil(rig.controller.photoAnchor, "its own selection tells the canvas")
+        XCTAssertNil(rig.controller.floating)
+        XCTAssertFalse(rig.controller.holdForEvent)
+        rig.clock.advance(EventDragController.selectionTimeout + 1)
+        XCTAssertNotNil(rig.controller.selection, "no timer")
+        rig.controller.menuChose(.open)
+        XCTAssertEqual(rig.effects.last, .openEditor(Rig.a.layoutId))
+        XCTAssertNil(rig.controller.photo)
+        XCTAssertNil(rig.controller.selection)
+        XCTAssertNil(rig.controller.menu)
+    }
+
+    /// `undo`: the move written once, on the next turn, the finger's own way — two hours later on the next day, the toast
+    /// 「予定を移動しました」 with 「取り消す」, and ↶ — never again at the layouts its reload brings; nothing else is shown.
+    func testThePhotoOfTheUndoToast() throws {
+        let rig = Rig()
+        rig.controller.showForPhoto(.undo, eventId: Rig.a.layoutId)
+        XCTAssertTrue(rig.model.moves.isEmpty, "on the next turn")
+        rig.clock.advance(0)
+        XCTAssertEqual(rig.model.moves.map(\.start), [F.at(8, 720)])
+        XCTAssertEqual(rig.model.moves.map(\.end), [F.at(8, 780)])
+        XCTAssertEqual(rig.model.moves.first?.expected, Rig.a)
+        XCTAssertEqual(rig.toasts, [.moved])
+        XCTAssertNotNil(rig.undoButtons.first, "with 「取り消す」")
+        XCTAssertNotNil(rig.controller.mirror.undoFrameId, "and ↶")
+        XCTAssertEqual(rig.traces("EW"), 1)
+        XCTAssertNil(rig.controller.photo)
+        XCTAssertNil(rig.controller.floating)
+        rig.controller.layout = rig.relaid()
+        rig.clock.advance(1)
+        XCTAssertEqual(rig.model.moves.count, 1, "once")
+    }
+
+    /// `create` (the iPad's draft of a long press on an empty slot) and `create-here` (the iPhone's button): the next day's
+    /// 17:00–18:00, nothing written and no sheet; the slot is the canvas's anchor; the button is drawn once the canvas told the
+    /// geometry, stays past its 5 s and, pressed, works as the real one (no dot came: `EHx`, then the sheet).
+    func testThePhotosOfAnEmptySlot() throws {
+        let rig = Rig()
+        let range = EventRange(start: F.at(8, 1020), end: F.at(8, 1080), allDay: false)
+        let slot = try XCTUnwrap(rig.layout.snapRect(for: range, calendar: F.calendar))
+        rig.controller.showForPhoto(.create, eventId: Rig.a.layoutId)
+        XCTAssertEqual(rig.controller.photo, .create)
+        let draft = try XCTUnwrap(rig.controller.draft)
+        XCTAssertEqual(draft.range, range)
+        XCTAssertEqual(draft.paperRect, slot)
+        XCTAssertEqual(draft.pageId, rig.layout.pageId)
+        XCTAssertEqual(rig.controller.mirror.selectionRect, slot)
+        XCTAssertEqual(rig.effects, [], "no sheet, no write")
+        rig.controller.penDown()
+        XCTAssertNil(rig.controller.draft)
+        XCTAssertNil(rig.controller.photo)
+
+        let finger = Rig(allowFinger: true)
+        finger.controller.showForPhoto(.createHere, eventId: Rig.a.layoutId)
+        guard EventFeatures.current.createHere else {
+            XCTAssertNil(finger.controller.photo, "the cut 2 of §8.5: no photo of the button")
+            XCTAssertNil(finger.controller.createHere)
+            return
+        }
+        XCTAssertEqual(finger.controller.photo, .createHere)
+        XCTAssertNil(finger.controller.createHere, "drawn once it has its place on the screen")
+        XCTAssertEqual(finger.controller.mirror.selectionRect, slot)
+        let geometry = EventOverlayGeometry(zoom: 0.3, paperOrigin: CGPoint(x: 5, y: 40), originalRect: CGRect(x: 9, y: 9, width: 9, height: 9))
+        finger.controller.handle(.overlay(geometry))
+        let button = try XCTUnwrap(finger.controller.createHere)
+        XCTAssertEqual(button.range, range)
+        XCTAssertEqual(button.pageId, finger.layout.pageId)
+        XCTAssertTrue(slot.contains(button.paper))
+        XCTAssertEqual(button.screen, geometry.screenPoint(paper: button.paper))
+        XCTAssertNil(button.strokeIds)
+        finger.clock.advance(EventDragController.createHereLifetime + 1)
+        XCTAssertNotNil(finger.controller.createHere, "no 5 s for the photo")
+        finger.controller.pressCreateHere()
+        XCTAssertNil(finger.controller.photo)
+        finger.clock.advance(EventDragController.strokeWait)
+        XCTAssertEqual(finger.effects.suffix(2), [.trace("EHx"), .openCreate(range, pageId: finger.layout.pageId)])
+        XCTAssertNil(finger.controller.createHere)
+    }
+
+    /// `month-menu`: the menu of the event's chip on the month (no selection: the chip is the canvas's anchor), which the
+    /// canvas's overlays keep (they carry the anchor's box, so the lead's decision 3 does not close it) and a tap closes.
+    func testThePhotoOfTheMonthsMenu() throws {
+        let rig = Rig()
+        let month = MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: 2026, month: 10), events: [F.layoutEvent(Rig.a)],
+                                                              inkBottoms: [:], now: F.at(1, 540)))
+        rig.controller.showForPhoto(.monthMenu, eventId: Rig.a.layoutId)
+        XCTAssertNil(rig.controller.photo, "the week builds no month-menu")
+        rig.controller.layout = month
+        let chip = try XCTUnwrap(month.timedChips.first { $0.eventId == Rig.a.layoutId && !$0.isMore })
+        XCTAssertEqual(rig.controller.photo, .monthMenu)
+        XCTAssertEqual(rig.controller.menu, EventDragController.Menu(eventId: Rig.a.layoutId, anchor: chip.frame, items: [.open, .duplicate, .delete],
+                                                                     context: .month, recurring: false))
+        XCTAssertNil(rig.controller.selection)
+        XCTAssertEqual(rig.controller.mirror.selectionRect, chip.frame)
+        rig.controller.handle(.overlay(EventOverlayGeometry(zoom: 0.7, paperOrigin: CGPoint(x: 0, y: -20), originalRect: chip.frame)))
+        XCTAssertNotNil(rig.controller.menu, "the canvas's overlay of the anchor keeps it")
+        XCTAssertTrue(rig.controller.tap(on: nil), "a tap clears it, as any menu shown")
+        XCTAssertNil(rig.controller.menu)
+        XCTAssertNil(rig.controller.photo)
+        XCTAssertNil(rig.controller.mirror.selectionRect)
+    }
 }
 
 private extension Rig {
