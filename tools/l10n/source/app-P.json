@@ -81,6 +81,89 @@
         "Export/PDFPageRenderer.swift"
       ]
     },
+    "event.action.earlier": {
+      "args": [],
+      "comment": "読み上げ（VoiceOver）の操作の名前。週・日の予定を 15 分早い時刻へ動かす（1.5、契約 §3.14。指で動かしたのと同じ道）",
+      "glossary": [
+        "読み上げの操作",
+        "予定を動かす"
+      ],
+      "ja": "15分早く",
+      "target": "app",
+      "where": [
+        "Paper/EventAccessibility.swift"
+      ]
+    },
+    "event.action.later": {
+      "args": [],
+      "comment": "読み上げ（VoiceOver）の操作の名前。週・日の予定を 15 分遅い時刻へ動かす（1.5、契約 §3.14）",
+      "glossary": [
+        "読み上げの操作",
+        "予定を動かす"
+      ],
+      "ja": "15分遅く",
+      "target": "app",
+      "where": [
+        "Paper/EventAccessibility.swift"
+      ]
+    },
+    "event.action.nextDay": {
+      "args": [],
+      "comment": "読み上げ（VoiceOver）の操作の名前。週・日の予定を同じ時刻のまま次の日へ動かす（1.5、契約 §3.14）",
+      "glossary": [
+        "読み上げの操作",
+        "予定を動かす"
+      ],
+      "ja": "次の日へ",
+      "target": "app",
+      "where": [
+        "Paper/EventAccessibility.swift"
+      ]
+    },
+    "event.action.previousDay": {
+      "args": [],
+      "comment": "読み上げ（VoiceOver）の操作の名前。週・日の予定を同じ時刻のまま前の日へ動かす（1.5、契約 §3.14）",
+      "glossary": [
+        "読み上げの操作",
+        "予定を動かす"
+      ],
+      "ja": "前の日へ",
+      "target": "app",
+      "where": [
+        "Paper/EventAccessibility.swift"
+      ]
+    },
+    "event.spoken.allDay": {
+      "args": [
+        "予定の題名"
+      ],
+      "comment": "読み上げ（VoiceOver）。月・年の紙の上の終日の予定の名前（1.5、契約 §3.14）。%@ は予定の題名。例「終日、会議」。「終日」は今の event.allDay と同じ語",
+      "glossary": [
+        "終日",
+        "予定"
+      ],
+      "ja": "終日、%@",
+      "target": "app",
+      "where": [
+        "Paper/EventAccessibility.swift"
+      ]
+    },
+    "event.spoken.timed": {
+      "args": [
+        "始まりの時刻",
+        "終わりの時刻",
+        "予定の題名"
+      ],
+      "comment": "読み上げ（VoiceOver）。紙の上の時刻のある予定の名前（1.5、契約 §3.14）。%1$@ は始まり・%2$@ は終わりの時刻（アプリの言葉の短い時刻の形。ja「10:00」、en_US「10:00 AM」）、%3$@ は予定の題名。例「10:00から11:00、会議」",
+      "glossary": [
+        "予定"
+      ],
+      "ja": "%1$@から%2$@、%3$@",
+      "target": "app",
+      "where": [
+        "Paper/EventAccessibility.swift"
+      ]
+    },
     "header.addEvent": {
       "args": [],
       "comment": "見出しの「＋」の隣の字（幅の広い画面だけ）。予定を足すボタン",

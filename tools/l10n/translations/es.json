@@ -201,6 +201,22 @@
       "jaSha1": "4a37aeaa33",
       "text": "Muestra"
     },
+    "event.action.earlier": {
+      "jaSha1": "6f1773212b",
+      "text": "Mover 15 minutos antes"
+    },
+    "event.action.later": {
+      "jaSha1": "fb2432437a",
+      "text": "Mover 15 minutos después"
+    },
+    "event.action.nextDay": {
+      "jaSha1": "cadbbc3fdf",
+      "text": "Mover al día siguiente"
+    },
+    "event.action.previousDay": {
+      "jaSha1": "1009fec560",
+      "text": "Mover al día anterior"
+    },
     "event.allDay": {
       "jaSha1": "32d20f0404",
       "text": "Todo el día"
@@ -221,6 +237,10 @@
       "jaSha1": "3da5c18551",
       "text": "Cerrar"
     },
+    "event.createHere": {
+      "jaSha1": "9d41ede4f7",
+      "text": "Crear evento aquí"
+    },
     "event.delete": {
       "jaSha1": "5cbdf1fd70",
       "text": "Eliminar"
@@ -228,6 +248,10 @@
     "event.deleteConfirm": {
       "jaSha1": "c23c94d93d",
       "text": "¿Eliminar este evento?"
+    },
+    "event.drag.recurring": {
+      "jaSha1": "40504b34fb",
+      "text": "Solo se moverá este evento. Puede cambiar los demás en la pantalla “Editar evento”."
     },
     "event.end": {
       "jaSha1": "ecc8edea5c",
@@ -281,6 +305,14 @@
       "jaSha1": "07c4e81b27",
       "text": "Ubicación"
     },
+    "event.menu.duplicate": {
+      "jaSha1": "5f89683940",
+      "text": "Duplicar"
+    },
+    "event.menu.open": {
+      "jaSha1": "119daf93ee",
+      "text": "Abrir"
+    },
     "event.notes": {
       "jaSha1": "9060a06d59",
       "text": "Notas"
@@ -308,6 +340,14 @@
     "event.snapshotCaption": {
       "jaSha1": "48fcac2b68",
       "text": "Lo que escribió"
+    },
+    "event.spoken.allDay": {
+      "jaSha1": "eb9d3610b3",
+      "text": "Todo el día, %@"
+    },
+    "event.spoken.timed": {
+      "jaSha1": "41c8288e7d",
+      "text": "De %1$@ a %2$@, %3$@"
     },
     "event.start": {
       "jaSha1": "a95bf2fed6",
@@ -1761,6 +1801,14 @@
       "jaSha1": "dacc7265ce",
       "text": "Se ha borrado toda la escritura a mano"
     },
+    "toast.event.cannotMove": {
+      "jaSha1": "e26f58296e",
+      "text": "Este evento no se puede cambiar"
+    },
+    "toast.event.changedElsewhere": {
+      "jaSha1": "e8e6e75a93",
+      "text": "El evento se había cambiado en otro lugar, así que no se ha modificado"
+    },
     "toast.event.created": {
       "jaSha1": "ef47c27162",
       "text": "Evento añadido"
@@ -1768,6 +1816,14 @@
     "toast.event.deleted": {
       "jaSha1": "2740fc4ddf",
       "text": "Evento eliminado"
+    },
+    "toast.event.duplicated": {
+      "jaSha1": "d5ece88008",
+      "text": "Evento duplicado"
+    },
+    "toast.event.moved": {
+      "jaSha1": "00fec4a3b9",
+      "text": "Evento movido"
     },
     "toast.event.noAccess": {
       "jaSha1": "0538edc7d0",
@@ -1777,9 +1833,25 @@
       "jaSha1": "41d7eee11d",
       "text": "Ningún calendario admite eventos nuevos"
     },
+    "toast.event.resized": {
+      "jaSha1": "8ac64e53fb",
+      "text": "Horario del evento cambiado"
+    },
+    "toast.event.undo": {
+      "jaSha1": "f62457575c",
+      "text": "Deshacer"
+    },
+    "toast.event.undone": {
+      "jaSha1": "20fdd74c82",
+      "text": "Cambio deshecho"
+    },
     "toast.event.updated": {
       "jaSha1": "e9d0713de6",
       "text": "Evento actualizado"
+    },
+    "toast.event.useEditor": {
+      "jaSha1": "f951a999d6",
+      "text": "Cambie este evento en la pantalla “Editar evento”"
     },
     "toast.eventBelowDay": {
       "jaSha1": "900c68f5ba",
