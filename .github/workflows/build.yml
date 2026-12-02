@@ -411,7 +411,11 @@ jobs:
       # a line that is not a check). The lead raised the threshold with this count where D1 merges K (docs/R1_5.md, D1a, the
       # lead's decision 1), as 1.4.3 did; a tree without K (D0, 42389) is below it.
       # The threshold is that number minus 50, so anything below 43084 means a section or a fixture went missing.
+      # r15-q-m1 only (never merged; docs/R1_5_CONTRACT.md §5.8, tools/mutations/m1-expected.tsv): the Kit's mutations MK1-MK6
+      # fail KitChecks by design, and a failed step would skip every step after it, so the app's unit tests would not run on
+      # that branch. There the step's failure is read from its log (the expected count is in the table) and the job goes on.
       - name: Run KitChecks (macOS)
+        continue-on-error: ${{ github.ref_name == 'r15-q-m1' }}
         run: |
           set -euo pipefail
           swift run --package-path TegakiKit KitChecks 2>&1 | tee kitchecks.log
