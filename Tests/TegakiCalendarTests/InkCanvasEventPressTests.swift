@@ -212,14 +212,20 @@ final class InkCanvasEventPressTests: XCTestCase {
         )
     }
 
-    /// A one-page canvas wired like `makeUIView`, laid out once at `width` × `height` and settled; the log emptied.
+    /// A one-page canvas wired like `makeUIView`, laid out once at `width` × `height` and settled; the log emptied. With
+    /// `updated`, SwiftUI's `updateUIView` that follows `makeUIView` comes too, before the first layout pass as on the screen:
+    /// the canvas takes the screen's tool there (`appliedTool`), so a later update with the same tool is no change of tool
+    /// (one away from the lasso clears the selection). The other tests leave it out, as the frozen rigs do.
     private func makeRig(layout: any PageLayout, paper: PaperContent, width: CGFloat = 1024, height: CGFloat = 1180,
-                         _ o: Options = Options()) async -> Rig {
+                         updated: Bool = false, _ o: Options = Options()) async -> Rig {
         let log = Log()
         let view = makeView(layout: layout, paper: paper, log: log, o)
         let coordinator = InkCanvasView.Coordinator(parent: view)
         let container = InkCanvasContainerView(paperView: PaperView(content: paper))
         coordinator.attach(container)
+        if updated {
+            coordinator.update(from: view)
+        }
         container.frame = CGRect(x: 0, y: 0, width: width, height: height)
         container.layoutSubviews()
         await settle()
@@ -439,6 +445,8 @@ final class InkCanvasEventPressTests: XCTestCase {
     /// selection's own term decides it for a selection the screen asked for under the pen (`initialSelectionIds`: screenshot
     /// mode's lasso sheet; the canvas selects at its first zoom whatever the tool), which the pen keeps until the tool changes;
     /// under the lasso the overlay tool turns it off as well; back to the pen the lasso's selection is cleared and the press is on.
+    /// The rig gets SwiftUI's first `updateUIView` before the first layout (`updated`), as the screen's canvas does: without it
+    /// the test's first update would be the canvas's first taking of the pen, which clears the selection (CI run 46785936973).
     func testALassoSelectionTurnsThePressOff() async throws {
         let (layout, paper) = makeWeek()
         let grid = try XCTUnwrap(layout.cells[CellKey.grid], "the week's grid")
@@ -451,7 +459,7 @@ final class InkCanvasEventPressTests: XCTestCase {
         o.mode = on
         o.page = page
         o.select = ["s1"]
-        let rig = await makeRig(layout: layout, paper: paper, o)
+        let rig = await makeRig(layout: layout, paper: paper, updated: true, o)
         let c = rig.coordinator
         XCTAssertEqual(c.ledger.page.liveStrokes.map(\.id), ["s1"])
         XCTAssertNotNil(rig.container.overlayView.selectionBBox, "the stroke the screen asked for is selected, under the pen")
