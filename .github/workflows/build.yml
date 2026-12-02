@@ -1979,12 +1979,16 @@ jobs:
   # the iPhone 17 (about 12 tests, about 10 min more [estimate, §6.1]), so that V needs no change of .github for a limit.
   # 1.4.4's V (run 46435922519, attempt 1) took the job 34.8 min; about 45 with the new tests, and 85 keeps 10 or more over
   # the step's 70 with the other steps (3–4).
+  # 1.5 D1 (§6.1: a step whose margin falls under 10 min is raised): 85 → 105 with the step's 70 → 90 below. D0's run
+  # 46812937551 took the step 43.25 min and the job 45.8 on today's slow runners, and the control run 46833132357 took
+  # EventDragUITests 794.5 s on the iPhone: the step about 55–65, so 70 would keep 5–15 (under 10 at the slow end), and 105
+  # keeps 10 or more over the step's 90 with the other steps (3–4).
   ui-tests:
     name: UI tests (iPhone)
     if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
-    timeout-minutes: 85
+    timeout-minutes: 105
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -2327,9 +2331,11 @@ jobs:
       # EventDragUITests reads no environment variable): on this iPhone 「指でも書く」 on and the iPhone's cases; the iPad's
       # cases skip themselves (fixed-rows-shots' "Event drag UI on an iPad (1.5)" runs them). EventShotsUITests (the photos
       # of that job's "Event shots (1.5)") skips itself without TEGAKI_EVENT_SHOT_OUT, as FixedRowsShotsUITests does. The
-      # step's 70 and the job's 85 are D0's (above).
+      # step's 70 and the job's 85 were D0's (above).
+      # 1.5 D1 (§6.1, the job's comment): the step 70 → 90 and the job 85 → 105. D0's run 46812937551 took this step 43.25 min
+      # (the job 45.8) and the control run 46833132357 took EventDragUITests 794.5 s here, so about 55–65 and 90 keeps 25 or more.
       - name: UI tests on an iPhone (the year page's tap, 1.0.1)
-        timeout-minutes: 70
+        timeout-minutes: 90
         run: |
           set -euo pipefail
           UDID="${{ steps.uibuild.outputs.udid }}"
@@ -2363,6 +2369,9 @@ jobs:
             mkdir -p shots/ui-tests/attachments
             xcrun xcresulttool export attachments --path build/ui-tests.xcresult --output-path shots/ui-tests/attachments || echo "::warning::xcresulttool could not export the attachments"
             ls -la shots/ui-tests/attachments || true
+            # 1.5 D1 (F3, run 46833132357; diagnostics only): the apps' stdout and stderr out of the result bundle, as the iPad's
+            # event drag step keeps them, to tell a runner stall from the app's own output if :1056 comes back. Always exits 0.
+            bash tools/ci/xcresult-app-output.sh "$PWD/shots/ui-tests/ui-tests-app-output.txt" build/ui-tests.xcresult || true
           else
             echo "No UI test result bundle."
           fi
