@@ -1091,37 +1091,69 @@ final class EventDragUITests: XCTestCase {
         return nil
     }
 
-    /// The event sheet titled `title` (「予定を追加」, 「予定を編集」) within `timeout` s.
+    /// The event sheet titled `title` (「予定を追加」, 「予定を編集」) within `timeout` s (`sheetIsUp`).
     private func sheetUp(_ app: XCUIApplication, _ title: String, timeout: TimeInterval) -> Bool {
-        titleElement(app, title).waitForExistence(timeout: timeout)
+        let deadline = Date().addingTimeInterval(timeout)
+        while !sheetIsUp(app, title) {
+            guard Date() < deadline else { return false }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        return true
     }
 
-    /// The navigation title `title`: the bar's identifier or its text's label.
-    private func titleElement(_ app: XCUIApplication, _ title: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR identifier == %@", title, title)).firstMatch
+    /// The sheet titled `title` is on screen: its navigation bar (`sheetBar`) or the bar's title, a static text labelled so.
+    /// Never "any element labelled `title`": the header's 「＋予定」 button is read out 「予定を追加」 (`header.addEvent.spoken`,
+    /// the same words as the create sheet's title `event.title.create`) in every header layout of both devices
+    /// (`HeaderOrder`), so a label would find it with no sheet up and after the sheet closed. That button has no identifier
+    /// and is no static text, so neither of the two finds it.
+    private func sheetIsUp(_ app: XCUIApplication, _ title: String) -> Bool {
+        sheetBar(app, title).exists || app.staticTexts.matching(NSPredicate(format: "label == %@", title)).firstMatch.exists
     }
 
-    /// A time of the sheet's date pickers (`H:mm`, or 「H時mm分」).
+    /// The navigation bar of the sheet titled `title`: UIKit gives the bar its title as its accessibility identifier. Found by
+    /// `identifier ==` (`matching(identifier:)` would match labels too, and `app.navigationBars` is not in the typecheck's
+    /// XCTest stand-in).
+    private func sheetBar(_ app: XCUIApplication, _ title: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", title)).firstMatch
+    }
+
+    /// A time of the open sheet's date pickers (`H:mm`, or 「H時mm分」), within 3 s (the form's rows may come a moment after
+    /// its bar). The screen's own readouts that carry times are left out: `events.state` (with `--screenshot-event-writes`,
+    /// always there: every demo event's times, 送別会 2026-10-20T18:00/…T20:00 and 飲み会 …T19:00/…T21:00 among them, so
+    /// "18:00" or "19:00" would be found whatever the sheet shows) and the canvas's spoken event names (「14:00から15:00、
+    /// 歯科」, `event.spoken.timed`).
     private func sheetShows(_ app: XCUIApplication, hour: Int, minute: Int) -> Bool {
         let forms = [String(format: "%d:%02d", hour, minute), String(format: "%d時%02d分", hour, minute)]
-        let found = forms.contains { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", $0)).firstMatch.exists }
+        let queries = forms.map {
+            app.descendants(matching: .any).matching(NSPredicate(
+                format: "label CONTAINS %@ AND identifier != %@ AND NOT (label CONTAINS %@)", $0, Ids.state, "から")).firstMatch
+        }
+        let deadline = Date().addingTimeInterval(3)
+        var found = queries.contains { $0.exists }
+        while !found, Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.3)
+            found = queries.contains { $0.exists }
+        }
         log("sheet: \(forms[0]) \(found ? "shown" : "NOT shown")")
         return found
     }
 
-    /// 「キャンセル」 of the sheet titled `title`, then the sheet gone (5 s).
+    /// 「キャンセル」 of the sheet titled `title` (the one in its navigation bar; any button so labelled when the bar shows
+    /// none), then the sheet gone (5 s, `sheetIsUp`).
     private func closeSheet(_ app: XCUIApplication, _ title: String, _ name: String) {
-        let cancel = app.buttons.matching(NSPredicate(format: "label == %@", Words.cancel)).firstMatch
-        guard cancel.waitForExistence(timeout: 3) else {
+        let labelled = NSPredicate(format: "label == %@", Words.cancel)
+        let inBar = sheetBar(app, title).buttons.matching(labelled).firstMatch
+        let cancel = inBar.waitForExistence(timeout: 3) ? inBar : app.buttons.matching(labelled).firstMatch
+        guard cancel.exists || cancel.waitForExistence(timeout: 2) else {
             XCTFail("\(name): the sheet 「\(title)」 has no 「キャンセル」")
             return
         }
         cancel.tap()
         let start = Date()
-        while titleElement(app, title).exists, Date().timeIntervalSince(start) < 5 {
+        while sheetIsUp(app, title), Date().timeIntervalSince(start) < 5 {
             Thread.sleep(forTimeInterval: 0.3)
         }
-        XCTAssertFalse(titleElement(app, title).exists, "\(name): 「キャンセル」 closed the sheet 「\(title)」")
+        XCTAssertFalse(sheetIsUp(app, title), "\(name): 「キャンセル」 closed the sheet 「\(title)」 (its bar and title are gone)")
     }
 
     /// Waits (at most `timeout` s) until a query of `element` answers within 1 s (a freshly booted simulator can be busy).
