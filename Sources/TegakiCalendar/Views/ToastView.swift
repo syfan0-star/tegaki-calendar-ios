@@ -36,7 +36,8 @@ struct ToastView: View {
     /// The lines of a toast (1.2.3's `lineLimit(3)`).
     static let lineLimit = 3
     /// 1.5 (§3.11): a toast with 「取り消す」 stays this long (s).
-    static let actionDuration: TimeInterval = 10
+    // MUTATION MS4: a toast with a button stays 3 s (was: 10)
+    static let actionDuration: TimeInterval = 3
     /// 1.5: the accessibility identifier of the button (the UI tests find 「取り消す」 in any language).
     static let actionIdentifier = "toast.action"
 

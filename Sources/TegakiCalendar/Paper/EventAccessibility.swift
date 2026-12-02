@@ -173,7 +173,8 @@ enum EventAccessibility {
     @MainActor
     static func elements(_ items: [EventSpokenItem], zoom: CGFloat, container: UIView, openName: String? = nil,
                          perform: @escaping (String, EventSpokenAction) -> Bool) -> [UIAccessibilityElement] {
-        items.map { EventSpokenElement(item: $0, zoom: zoom, container: container, openName: openName, perform: perform) }
+        // MUTATION MV2: the elements belong to InkCanvasView's container, the canvas's superview (was: container: container)
+        items.map { EventSpokenElement(item: $0, zoom: zoom, container: container.superview ?? container, openName: openName, perform: perform) }
     }
 
     /// The paper rectangle in the canvas's coordinates: × the zoom (a zoom that is not finite or not positive counts as 1).
@@ -275,7 +276,9 @@ enum EventAccessibility {
         }
 
         func label(title: String, start: Date, end: Date, allDay isAllDay: Bool) -> String {
-            isAllDay ? KitStrings.fill(allDay, [title]) : KitStrings.fill(timed, [time(start), time(end), title])
+            // MUTATION MV1: the name of a timed event does not say its times (was: KitStrings.fill(timed, [time(start), time(end),
+            // title]))
+            isAllDay ? KitStrings.fill(allDay, [title]) : title
         }
     }
 }

@@ -631,7 +631,8 @@ final class EventDragController: ObservableObject {
                                     context: hit.kind == .monthItem ? .month : .year, recurring: facts?.recurring ?? false,
                                     anchor: paper, zoom: zoom, blocksMove: false))
         case .timedBox:
-            if readOnly {
+            // MUTATION MS5: read only does not stop the move: the event is lifted and moved (was: if readOnly {)
+            if readOnly, false {
                 // §0.1, §3.9: read only answers first, for any event (the lead's decision 2 of 12/2): nothing is lifted, a
                 // move asks for `.editEvent` (the purchase guidance, then 「閲覧専用です…」), a release in place shows the menu
                 // with the event's own items; no refusal's haptic or toast.
@@ -870,7 +871,8 @@ final class EventDragController: ObservableObject {
         floating?.mode = .placed
         let pending = PendingWrite(kind: Self.isHandle(moving.source) ? .resize : .move, eventId: moving.eventId,
                                    expected: moving.facts, range: range)
-        if moving.facts.recurring {
+        // MUTATION MS2: a recurring event is written without the question (was: if moving.facts.recurring {)
+        if moving.facts.recurring, false {
             pendingWrite = pending
             question = Question(eventId: moving.eventId)
             return
@@ -901,7 +903,7 @@ final class EventDragController: ObservableObject {
             keepUndo(frame)
             onEffect(.toast(pending.kind == .resize ? .resized : .moved, undo: frame.id))
             onEffect(.trace("EW"))
-            deselect()
+            // MUTATION MS7: the selection is not cleared after the save (was: deselect())
             hideMenu()
             if floating != nil {
                 floating?.mode = .placed
@@ -976,6 +978,8 @@ final class EventDragController: ObservableObject {
     // MARK: Cancels
 
     private func cancelActive(_ reason: EventGesture.Cancel) {
+        // MUTATION MS8: a second finger does not cancel the drag of the selected box or of a handle (it goes on)
+        if reason == .secondFinger, case .lift(let moving)? = active, moving.source != .press { return }
         guard let running = active else {
             // Nothing runs: an Apple Pencil on the paper still clears the selection (§3.2, §3.5).
             if Self.clearsSelection(reason) {
@@ -985,6 +989,8 @@ final class EventDragController: ObservableObject {
             }
             return
         }
+        // MUTATION MS6: a second finger's cancel writes the lifted event where the finger has it (letGo: the move is called)
+        if reason == .secondFinger, case .lift(let moving) = running { active = nil; letGo(moving); return }
         active = nil
         floating = nil
         draft = nil
@@ -1062,7 +1068,9 @@ final class EventDragController: ObservableObject {
     /// The question's `isPresented` went false (any way of closing it). Unless 「この回だけ」 answered it, it is a cancel:
     /// nothing is written and the hold ends (checked on the next turn, after a button's own action).
     func recurringQuestionClosed() {
-        guard pendingWrite != nil else { return }
+        // MUTATION MS10: the question closed without an answer cleans nothing up, the hold stays true (was: guard pendingWrite
+        // != nil else { return })
+        guard pendingWrite == nil else { return }
         _ = clock.schedule(after: 0) { [weak self] in
             guard let self, self.pendingWrite != nil else { return }
             self.pendingWrite = nil
@@ -1117,10 +1125,8 @@ final class EventDragController: ObservableObject {
     /// time grid the copy is selected (it moves at once) and shown where it is until its paper comes; the band, the month
     /// and the year have no selection.
     private func duplicate(_ eventId: String, context: MenuContext, anchor: CGRect?) {
-        guard !readOnly else {
-            onEffect(.blocked(.createEvent))
-            return
-        }
+        // MUTATION MS3: read only does not stop the duplicate (was: guard !readOnly else { onEffect(.blocked(.createEvent));
+        // return })
         guard let model else { return }
         let look = box(for: eventId, at: nil)
         do {
@@ -1253,7 +1259,8 @@ final class EventDragController: ObservableObject {
     /// the age, which the frame's timer ends).
     var canUndoEvent: Bool {
         guard let frame = undoFrame, !readOnly else { return false }
-        return frame.inkCount == inkCount && clock.now.timeIntervalSince(frame.createdAt) < Self.undoLifetime
+        // MUTATION MS1: the toolbar's undo does not look at the ink's count (was: frame.inkCount == inkCount && ...)
+        return clock.now.timeIntervalSince(frame.createdAt) < Self.undoLifetime
     }
 
     /// `undoable` again (the frame, the person's ink or read only changed); published only when it flips.
@@ -1346,7 +1353,7 @@ final class EventDragController: ObservableObject {
     func eventEdited(eventId: String) {
         guard let frame = undoFrame else { return }
         if frame.writtenId == eventId || frame.written.calendarItemIdentifier == Self.item(of: eventId) {
-            discardUndo()
+            // MUTATION MS9: the editor's save (or delete) of the event keeps its undo frame (was: discardUndo())
         }
     }
 
@@ -1501,7 +1508,9 @@ final class EventDragController: ObservableObject {
             choose(.open, eventId: eventId, context: .timed)
             return true
         case .delete:
-            choose(.delete, eventId: eventId, context: .timed)
+            // MUTATION MV3: VoiceOver's delete calls the delete door without the confirmation (was: choose(.delete, eventId:
+            // eventId, context: .timed))
+            removeEvent(eventId, span: .thisEvent)
             return true
         case .earlier, .later, .previousDay, .nextDay:
             guard features.spokenMoves, let step = action.step, let model else { return false }
@@ -1523,7 +1532,8 @@ final class EventDragController: ObservableObject {
             let pending = PendingWrite(kind: .move, eventId: eventId, expected: facts, range: range, spoken: true)
             deselect()
             hideMenu()
-            if facts.recurring {
+            // MUTATION MS2: VoiceOver's move of a recurring event is written without the question too (was: if facts.recurring {)
+            if facts.recurring, false {
                 pendingWrite = pending
                 question = Question(eventId: eventId)
                 refreshHold()
