@@ -542,7 +542,10 @@ jobs:
       # the changed files taken out of lint-skip.txt for that run only (L-7, L-8, L-13 and L-14 would not read their new
       # code otherwise; review S6-RM-5); from 1.4 the version that touches the handwriting's data takes the real 1.3
       # (the base commit) as a compatibility partner too (§6.4). The file keeps its name (D9: this step reads it by name).
-      - name: Data code frozen (re-based in 1.4.1 and 1.4.3)
+      # 1.5 (docs/R1_5_CONTRACT.md §4.5 step 6, R4): row 1 (Ink/InkCanvasView.swift) re-based by Z in the D1b commits that
+      # changed that file, each with its row (the value at d06097c: cbb0c4b34454…; the table is the truth); only the name
+      # changes here, the shasum line stays.
+      - name: Data code frozen (re-based in 1.4.1, 1.4.3 and 1.5)
         run: |
           set -euo pipefail
           shasum -a 256 -c tools/compat10/DATA_1_1.sha256
@@ -862,9 +865,10 @@ jobs:
       # 1.5 (docs/R1_5_CONTRACT.md §5.5, §6.1, 0i-26): the quick lane (r15-quick, r15-q-*, r15-w-*) also runs 1.5's new
       # classes, each by its whole name: EventKitServiceMoveTests, EventMoveRulesTests, EventStoreModelMoveTests and
       # DemoEventBookTests (role E), EventPressTests and InkCanvasEventPressTests (role Z), EventDragControllerTests,
-      # ToastActionTests, ScreenPathsEventTests, AllDayBandMenuTests and StickyHeaderKoZhTests (role S) and
-      # EventAccessibilityTests (role V). D0 names them before they are written, so the role branches cut from r15 run them
-      # in their quick lane; a class not written yet is not found and not run.
+      # ToastActionTests, ScreenPathsEventTests and AllDayBandMenuTests (role S) and EventAccessibilityTests (role V). D0
+      # names them before they are written, so the role branches cut from r15 run them in their quick lane; a class not
+      # written yet is not found and not run. D0 also named StickyHeaderKoZhTests (role S); D1 took it out with the class
+      # (docs/R1_5.md D1b, the lead's decision 5: the ko and zh month labels go to 1.5.1).
       # 1.5 D0's review (docs/R1_5.md, D0): also ScreenshotModeStoreMemoTests, the unit test class of the work branch
       # r15-w-memoshots (the store's week and day photos with the free memo, §6.6), by its whole name, so that branch's
       # quick lane runs it once r15 is merged into it; it is not on r15 yet, so the lane still finds the same 66 classes.
@@ -890,7 +894,7 @@ jobs:
           elif [ "$QUICK" = "true" ]; then
             CLASSES="$(grep -rhE '^(@[A-Za-z]+ +)*(final +)?class +[A-Za-z0-9_]+ *:' Tests/TegakiCalendarTests \
               | sed -E 's/^(@[A-Za-z]+ +)*(final +)?class +([A-Za-z0-9_]+).*/\3/' \
-              | grep -E '(SpanTests|SpanSessionTests|ScreenEraseTests|OnePageSession[A-Za-z0-9_]*Tests|SettingsPageSectionTests)$|^(WindowClassTests|PencilPhoneTests|CappedOverviewWideTests|OnePageRevealTests|SnapshotScaleTests|DuoFoldTests|PaperViewScaleTests|MeasureLineFileTests|PageHeaderRoomTests|HeaderOrderTests|HandSettingTests|ScreenshotModeHandPaletteTests|HeaderGlyphTests|InkCanvasZoomResetTests|InkCanvasSpanZoomResetTests|InkCanvasWidthCentreTests|ToolbarPlacementTests|PaletteGripTests|HeaderTitleTests|ZoomResetTargetTests|ZoomFitWiringTests|PaletteMoveButtonTests|PenSlotsTests|ColorPanelLogicTests|ColorPanelWatchTests|SwatchRimTests|ColorPanelFitTests|InkColorRoundTripTests|ColorPanelWiringTests|ScreenshotModeColorMemoTests|MemoPaperStyleTests|MemoPaperDrawTests|MemoPaperRedrawTests|SpanKindsTests|ScreenPathsMonthYearTests|SpanSessionMonthYearTests|EventStoreModelYearTests|ZoomResetMonthYearTests|SpanGuideMonthYearTests|ScreenshotModeMonthYearTests|SpanWeightLogTests|PaperSpanMonthYearTests|MonthPaperLineTests|StickyHeaderMonthYearTests|PDFMonthYearTests|InkCanvasMonthYearTests|FixedRowsTests|SpanSessionFixedRowsTests|ScreenshotModeOverflowTests|InkCanvasFixedRowsTests|PDFFixedRowsTests|EventKitServiceMoveTests|EventMoveRulesTests|EventStoreModelMoveTests|DemoEventBookTests|EventPressTests|InkCanvasEventPressTests|EventDragControllerTests|ToastActionTests|ScreenPathsEventTests|AllDayBandMenuTests|StickyHeaderKoZhTests|EventAccessibilityTests|ScreenshotModeStoreMemoTests)$' | sort -u || true)"
+              | grep -E '(SpanTests|SpanSessionTests|ScreenEraseTests|OnePageSession[A-Za-z0-9_]*Tests|SettingsPageSectionTests)$|^(WindowClassTests|PencilPhoneTests|CappedOverviewWideTests|OnePageRevealTests|SnapshotScaleTests|DuoFoldTests|PaperViewScaleTests|MeasureLineFileTests|PageHeaderRoomTests|HeaderOrderTests|HandSettingTests|ScreenshotModeHandPaletteTests|HeaderGlyphTests|InkCanvasZoomResetTests|InkCanvasSpanZoomResetTests|InkCanvasWidthCentreTests|ToolbarPlacementTests|PaletteGripTests|HeaderTitleTests|ZoomResetTargetTests|ZoomFitWiringTests|PaletteMoveButtonTests|PenSlotsTests|ColorPanelLogicTests|ColorPanelWatchTests|SwatchRimTests|ColorPanelFitTests|InkColorRoundTripTests|ColorPanelWiringTests|ScreenshotModeColorMemoTests|MemoPaperStyleTests|MemoPaperDrawTests|MemoPaperRedrawTests|SpanKindsTests|ScreenPathsMonthYearTests|SpanSessionMonthYearTests|EventStoreModelYearTests|ZoomResetMonthYearTests|SpanGuideMonthYearTests|ScreenshotModeMonthYearTests|SpanWeightLogTests|PaperSpanMonthYearTests|MonthPaperLineTests|StickyHeaderMonthYearTests|PDFMonthYearTests|InkCanvasMonthYearTests|FixedRowsTests|SpanSessionFixedRowsTests|ScreenshotModeOverflowTests|InkCanvasFixedRowsTests|PDFFixedRowsTests|EventKitServiceMoveTests|EventMoveRulesTests|EventStoreModelMoveTests|DemoEventBookTests|EventPressTests|InkCanvasEventPressTests|EventDragControllerTests|ToastActionTests|ScreenPathsEventTests|AllDayBandMenuTests|EventAccessibilityTests|ScreenshotModeStoreMemoTests)$' | sort -u || true)"
             if [ -z "$CLASSES" ]; then
               echo "::notice::the quick lane: no Span or 1.4 test class in Tests/TegakiCalendarTests yet; the app's unit tests are not run"
               exit 0
