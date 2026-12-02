@@ -344,12 +344,18 @@ final class EventDragController: ObservableObject {
     @Published private(set) var createHere: CreateHere?
     @Published private(set) var question: Question?
     @Published private(set) var deleteQuestion: DeleteQuestion?
-    @Published private(set) var undoFrame: UndoFrame?
+    @Published private(set) var undoFrame: UndoFrame? {
+        didSet { refreshUndoable() }
+    }
     /// How the paper lies on the screen (from every gesture's paper and screen points and the canvas's `.overlay`).
     @Published private(set) var geometry: EventOverlayGeometry?
     /// The canvas's `holdForEvent` (§3.12, 0i-58): true while an event floats, a handle or a drag runs, the recurring
     /// question is up or a write runs; false while it is only selected.
     @Published private(set) var holdForEvent = false
+    /// The toolbar's ↶ may undo the event (the mirror's `undoable`): an undo frame and no ink of the person's after it, not read
+    /// only — `canUndoEvent` but for the age, which the frame's own timer ends (it throws the frame away at 10 minutes). It
+    /// changes only when that answer flips, so the person's ink does not draw the screen again at every stroke.
+    @Published private(set) var undoable = false
     /// Screenshot mode's photo of the finger shown now (`--screenshot-drag`, §6.5; `showForPhoto`), nil otherwise — always
     /// outside screenshot mode, and with no state asked for.
     @Published private(set) var photo: ScreenshotMode.DragShot?
@@ -364,19 +370,19 @@ final class EventDragController: ObservableObject {
     }
 
     /// What the screen takes from the controller for the canvas and the toolbar (`EventDragWatch` hands it over when it
-    /// changes): the hold, the selected box, a question up (the long press is off then, §3.2), the undo frame (↶ may be
-    /// pressed). It changes at a lift, a let go, a selection, a write — never at a move of the finger — so the screen is not
-    /// drawn again at every move (the overlay alone follows the finger).
+    /// changes): the hold, the selected box, a question up (the long press is off then, §3.2), ↶ may undo the event (`undoable`).
+    /// It changes at a lift, a let go, a selection, a write — never at a move of the finger — so the screen is not drawn again
+    /// at every move (the overlay alone follows the finger).
     struct Mirror: Equatable {
         var holdForEvent = false
         var selectionRect: CGRect?
         var asking = false
-        var undoFrameId: UUID?
+        var undoable = false
     }
 
     var mirror: Mirror {
         Mirror(holdForEvent: holdForEvent, selectionRect: selectionRect, asking: question != nil || deleteQuestion != nil,
-               undoFrameId: undoFrame?.id)
+               undoable: undoable)
     }
 
     // MARK: What the screen sets
@@ -392,6 +398,7 @@ final class EventDragController: ObservableObject {
     var readOnly = false {
         didSet {
             if readOnly, !oldValue { becameReadOnly() }
+            refreshUndoable()
         }
     }
     /// 「指でも書く」 (§3.6, §3.15): with it on, a long press on an empty slot writes and may offer 「ここに予定を作る」.
@@ -490,7 +497,9 @@ final class EventDragController: ObservableObject {
     /// on the joined path the window's) comes after it — or after `paperWait`.
     private var landing: Landing?
     private var paperCame = false
-    private var inkCount = 0
+    private var inkCount = 0 {
+        didSet { refreshUndoable() }
+    }
     /// The photo the screen asked for (`showForPhoto`): built when the layout shows its page and event, built again at every
     /// new layout (the launch's own page opening clears what is shown), until a touch of the person's ends it (`endPhoto`).
     private var photoRequest: PhotoRequest?
@@ -968,13 +977,14 @@ final class EventDragController: ObservableObject {
             active = nil
             ignoringCanvas = true
         }
-        floating = nil
-        draft = nil
+        // Only what is shown is cleared (the toolbar's and ↷'s calls draw nothing again when nothing is).
+        if floating != nil { floating = nil }
+        if draft != nil { draft = nil }
         if pendingWrite != nil {
             pendingWrite = nil
             question = nil
         }
-        deleteQuestion = nil
+        if deleteQuestion != nil { deleteQuestion = nil }
         deselect()
         hideMenu()
         hideCreateHere()
@@ -1205,18 +1215,26 @@ final class EventDragController: ObservableObject {
     }
 
     /// May the toolbar's ↶ undo the event? An undo frame younger than 10 minutes, no ink of the person's after it, not
-    /// read only. The screen's ↶ is enabled by `(canUndo || canUndoEvent) && !readOnly`.
+    /// read only. The screen's ↶ is enabled by `(canUndo || undoable) && !readOnly` (the mirror's `undoable`, this but for
+    /// the age, which the frame's timer ends).
     var canUndoEvent: Bool {
         guard let frame = undoFrame, !readOnly else { return false }
         return frame.inkCount == inkCount && clock.now.timeIntervalSince(frame.createdAt) < Self.undoLifetime
     }
 
-    /// The toolbar's ↶ (after the screen's own `.undoRedo` gate): the selection goes first; true when it undid (or tried
-    /// to undo) the event, false when the ink's undo is the screen's to run.
+    /// `undoable` again (the frame, the person's ink or read only changed); published only when it flips.
+    private func refreshUndoable() {
+        let now = !readOnly && undoFrame.map { $0.inkCount == inkCount } == true
+        if undoable != now { undoable = now }
+    }
+
+    /// The toolbar's ↶ (after the screen's own `.undoRedo` gate). The toolbar is a button outside the paper (§3.2, §3.12):
+    /// first what runs is put back unwritten (a floating event, a handle, a drag, the recurring question) and the selection,
+    /// a menu and 「ここに予定を作る」 go (`cancelForScreen`; the button would otherwise outlive the dot it names, §3.6); then
+    /// true when it undid (or tried to undo) the event, false when the ink's undo is the screen's to run.
     func undo() -> Bool {
         endPhoto()
-        deselect()
-        hideMenu()
+        cancelForScreen(.window)
         guard canUndoEvent, let frame = undoFrame else { return false }
         restore(frame)
         return true
@@ -1359,11 +1377,6 @@ final class EventDragController: ObservableObject {
         endPhoto()
         deselect()
         hideMenu()
-        hideCreateHere()
-    }
-
-    /// The toolbar or the heading was touched: 「ここに予定を作る」 goes (§3.6).
-    func dismissCreateHere() {
         hideCreateHere()
     }
 

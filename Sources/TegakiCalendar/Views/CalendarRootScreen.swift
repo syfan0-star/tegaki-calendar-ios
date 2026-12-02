@@ -822,7 +822,7 @@ struct CalendarRootScreen: View {
                 if toolbarMode == .collapsed {
                     ToolbarDock(
                         tool: tool,
-                        canUndo: (canUndo || eventMirror.undoFrameId != nil) && !readOnly,
+                        canUndo: (canUndo || eventMirror.undoable) && !readOnly,
                         edge: toolbarEdge,
                         onExpand: { toolbarEvent(.dockToolTapped) },
                         onUndo: undo,
@@ -1257,7 +1257,7 @@ struct CalendarRootScreen: View {
             allowFinger: allowFingerBinding,
             // M5 (M5_CONTRACT §3.1): greyed while read only; the guards are the insurance.
             // 1.5 (§3.11): ↶ also undoes the finger's last write on an event (`EventDragController.undo`).
-            canUndo: (canUndo || eventMirror.undoFrameId != nil) && !readOnly,
+            canUndo: (canUndo || eventMirror.undoable) && !readOnly,
             canRedo: canRedo && !readOnly,
             onUndo: undo,
             onRedo: redo,
@@ -1295,6 +1295,9 @@ struct CalendarRootScreen: View {
     /// ↷ of the bar.
     private func redo() {
         guard isAllowed(.undoRedo) else { blocked(.undoRedo); return }
+        // 1.5 (§3.2, §3.6, §3.12): a button outside the paper puts back what floats and clears the selection, a menu and
+        // 「ここに予定を作る」 first (↶ does it in `EventDragController.undo`).
+        eventDrag.cancelForScreen()
         redoTrigger += 1
     }
 
@@ -1302,6 +1305,9 @@ struct CalendarRootScreen: View {
     /// corner. Screenshot mode never writes the memories (its corner is `screenshotEdge`).
     private func toolbarEvent(_ event: ToolbarEvent) {
         let step = ToolbarLogic.step(toolbarMode, on: event)
+        // 1.5 (§3.2, §3.6, §3.12): the toolbar is outside the paper: what floats goes back unwritten and the selection, a menu
+        // and 「ここに予定を作る」 go first (nothing is written while none is shown).
+        eventDrag.cancelForScreen()
         if step.flipsEdge {
             let next = toolbarEdge.opposite
             if ScreenshotMode.isActive {
@@ -4148,7 +4154,11 @@ extension CalendarRootScreen {
             .onAppear { eventAppear() }
             .onChange(of: EventLayoutKey(path: paths.path, span: paths.span?.id, version: paths.span?.windowVersion)) { feedEventLayout() }
             .onChange(of: readOnly) { eventDrag.readOnly = readOnly }
-            .onChange(of: allowFinger) { eventDrag.allowFinger = allowFinger }
+            .onChange(of: allowFinger) {
+                // 「指でも書く」 is a button of the toolbar (§3.6, §3.12): as `toolbarEvent`.
+                eventDrag.cancelForScreen()
+                eventDrag.allowFinger = allowFinger
+            }
             .onChange(of: tool) { eventDrag.cancelForScreen(.tool) }
             .onChange(of: sheetIsUp) {
                 if sheetIsUp { eventDrag.cancelForScreen(.sheet) }

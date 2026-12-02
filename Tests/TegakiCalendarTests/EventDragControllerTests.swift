@@ -1264,8 +1264,9 @@ final class EventDragControllerTests: XCTestCase {
     }
 
     /// What the screen takes from the controller (`mirror`, handed over by `EventDragWatch`): the hold, the selected box, a
-    /// question up, the undo frame. It changes at a lift, a let go and a selection, never at a move of the finger (so the
-    /// screen is not drawn again at every move).
+    /// question up, ↶ may undo the event. It changes at a lift, a let go and a selection, never at a move of the finger (so the
+    /// screen is not drawn again at every move). `undoable` is the frame with no ink of the person's after it (not the frame
+    /// alone: ↶ would be enabled and do nothing after the ink written over a move was undone).
     func testTheMirrorChangesAtALiftNotAtAMove() throws {
         let rig = Rig()
         XCTAssertEqual(rig.controller.mirror, EventDragController.Mirror())
@@ -1281,8 +1282,12 @@ final class EventDragControllerTests: XCTestCase {
         rig.end(to, moved: true)
         let written = rig.controller.mirror
         XCTAssertFalse(written.holdForEvent)
-        XCTAssertEqual(written.undoFrameId, rig.controller.undoFrame?.id)
-        XCTAssertNotNil(written.undoFrameId)
+        XCTAssertNotNil(rig.controller.undoFrame)
+        XCTAssertTrue(written.undoable, "↶ may undo the event")
+        rig.controller.noteOwnInk()
+        XCTAssertNotNil(rig.controller.undoFrame, "the toast's 「取り消す」 still names the event")
+        XCTAssertFalse(rig.controller.mirror.undoable, "ink after it: ↶ is the ink's, enabled by the ink's own canUndo only")
+        XCTAssertEqual(rig.controller.mirror, EventDragController.Mirror(), "nothing else changed")
 
         let selecting = Rig()
         _ = try selecting.select(Rig.a)
@@ -1415,6 +1420,40 @@ final class EventDragControllerTests: XCTestCase {
         let barPoint = CGPoint(x: bar.frame.midX, y: bar.frame.midY)
         XCTAssertEqual(EventDragController.eventHit(target: month.hit(at: barPoint), layout: month, point: barPoint)?.kind, .monthItem)
     }
+    // MARK: - ↶ outside the paper (§3.2, §3.6, §3.12)
+
+    /// ↶ is a button outside the paper: what floats goes back unwritten (`EX`; the canvas's end of that press is dropped), the
+    /// selection, a menu and 「ここに予定を作る」 go — then the event's frame, or the ink's undo (the screen's). Fails if ↶
+    /// restores a frame under a floating event, or leaves the button up holding the id of the dot it just undid.
+    func testToolbarUndoPutsBackWhatRunsFirst() throws {
+        let rig = Rig()
+        try rig.liftAndMove(Rig.b)
+        let t = try XCTUnwrap(rig.target(Rig.a))
+        rig.press(t.point, t.hit)
+        let to = CGPoint(x: t.point.x, y: t.point.y + F.hour)
+        rig.move(to)
+        XCTAssertTrue(rig.controller.holdForEvent)
+        XCTAssertTrue(rig.controller.undo(), "the frame of the move before")
+        XCTAssertNil(rig.controller.floating)
+        XCTAssertFalse(rig.controller.holdForEvent)
+        XCTAssertEqual(rig.traces("EX"), 1)
+        XCTAssertEqual(rig.model.moves.map(\.eventId).first, Rig.b.layoutId)
+        XCTAssertEqual(rig.model.moves.count, 2, "b's move and its undo, nothing of a")
+        rig.end(to, moved: true)
+        XCTAssertEqual(rig.model.moves.count, 2, "the canvas's end of the press put back is dropped")
+
+        guard EventFeatures.current.createHere else { return }
+        let finger = Rig(allowFinger: true)
+        let empty = CGPoint(x: try finger.column(F.day(7)).midX, y: 15 * F.hour)
+        finger.press(empty, nil)
+        finger.end(empty, moved: false)
+        finger.controller.handle(.pressStrokes(["dot"]))
+        XCTAssertNotNil(finger.controller.createHere)
+        XCTAssertFalse(finger.controller.undo(), "no frame: ↶ undoes the dot (the screen's)")
+        XCTAssertNil(finger.controller.createHere, "the button goes with the dot it would take away")
+        XCTAssertFalse(finger.effects.contains { if case .removeStrokes = $0 { return true } else { return false } })
+    }
+
     // MARK: - Screenshot mode's photos of the finger (§6.5, `--screenshot-drag`)
 
     /// Without `--screenshot-drag` the screen never asks (`ScreenshotMode.Config.drag` is nil): layouts, the canvas's overlays
@@ -1543,7 +1582,7 @@ final class EventDragControllerTests: XCTestCase {
         XCTAssertEqual(rig.model.moves.first?.expected, Rig.a)
         XCTAssertEqual(rig.toasts, [.moved])
         XCTAssertNotNil(rig.undoButtons.first, "with 「取り消す」")
-        XCTAssertNotNil(rig.controller.mirror.undoFrameId, "and ↶")
+        XCTAssertTrue(rig.controller.mirror.undoable, "and ↶")
         XCTAssertEqual(rig.traces("EW"), 1)
         XCTAssertNil(rig.controller.photo)
         XCTAssertNil(rig.controller.floating)
