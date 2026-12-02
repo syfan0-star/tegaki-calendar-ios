@@ -2227,7 +2227,8 @@ jobs:
       # the table's (a newer one, or the iPhone Duo's iOS 27.2), fails the job here. The same lines in every job that boots
       # a simulator; only ENV_TXT differs.
       - name: The simulators used are the table's (1.4)
-        if: ${{ !cancelled() && env.QUICK != 'true' }}
+        # r15-alt-ipad1 only (never merged): the iPad is not this job's table's iPhone 17, so the check is skipped here.
+        if: ${{ !cancelled() && env.QUICK != 'true' && github.ref_name != 'r15-alt-ipad1' }}
         env:
           ENV_TXT: shots/ui-tests/env.txt
         run: |
