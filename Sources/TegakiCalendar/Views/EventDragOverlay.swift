@@ -241,7 +241,9 @@ struct EventDragOverlay: View {
 
     // MARK: Buttons
 
-    /// The menu 「開く」「複製」「削除」 above the event's box (below it when there is no room), as the lasso's menu.
+    /// The menu 「開く」「複製」「削除」 above the event's box (below it when there is no room), as the lasso's menu. It is
+    /// offered the overlay's width inside the margins (`fittingWidth`), so `EventMenuBar` picks the first arrangement that
+    /// fits there (the lead's decision 1 of 12/2, §7.1): nothing is cut and nothing leaves the screen.
     @ViewBuilder
     private func menuBar(_ geometry: EventOverlayGeometry, bounds: CGRect) -> some View {
         if let menu = controller.menu, controller.floating == nil || controller.floating?.mode == .placed {
@@ -251,7 +253,6 @@ struct EventDragOverlay: View {
                 bounds: bounds.insetBy(dx: SelectionMenuView.margin, dy: SelectionMenuView.margin)
             )
             EventMenuBar(items: menu.items, words: words) { controller.menuChose($0) }
-                .fixedSize()
                 .background(
                     GeometryReader { measured in
                         Color.clear
@@ -259,11 +260,14 @@ struct EventDragOverlay: View {
                             .onChange(of: measured.size) { menuSize = measured.size }
                     }
                 )
+                // The width it may take (the shown arrangement keeps its own size at the frame's top-leading corner; the
+                // rest of the frame is empty and takes no touch).
+                .frame(width: Self.fittingWidth(in: bounds), alignment: .topLeading)
                 .offset(x: origin.x, y: origin.y)
         }
     }
 
-    /// 「ここに予定を作る」 above where the finger let go (§3.6, P-3 D).
+    /// 「ここに予定を作る」 above where the finger let go (§3.6, P-3 D), offered the width inside the margins as the menu.
     @ViewBuilder
     private func createHereButton(bounds: CGRect) -> some View {
         if let button = controller.createHere {
@@ -272,31 +276,23 @@ struct EventDragOverlay: View {
                 size: buttonSize,
                 bounds: bounds.insetBy(dx: SelectionMenuView.margin, dy: SelectionMenuView.margin)
             )
-            Button { controller.pressCreateHere() } label: {
-                Label(words.createHere, systemImage: "calendar.badge.plus")
-                    .font(.system(size: 15, weight: .semibold))
-                    .lineLimit(1)
-                    .fixedSize()
-                    .padding(.horizontal, 14)
-                    .frame(height: 40)
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Color.accentColor)
-            .background(.regularMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08)))
-            .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
-            .accessibilityLabel(words.createHere)
-            .accessibilityIdentifier(Self.createHereIdentifier)
-            .background(
-                GeometryReader { measured in
-                    Color.clear
-                        .onAppear { buttonSize = measured.size }
-                        .onChange(of: measured.size) { buttonSize = measured.size }
-                }
-            )
-            .offset(x: origin.x, y: origin.y)
+            EventCreateHereButton(title: words.createHere) { controller.pressCreateHere() }
+                .background(
+                    GeometryReader { measured in
+                        Color.clear
+                            .onAppear { buttonSize = measured.size }
+                            .onChange(of: measured.size) { buttonSize = measured.size }
+                    }
+                )
+                .frame(width: Self.fittingWidth(in: bounds), alignment: .topLeading)
+                .offset(x: origin.x, y: origin.y)
         }
+    }
+
+    /// The width the menu and 「ここに予定を作る」 may take: the overlay's inside `SelectionMenuView.margin` on both sides (an
+    /// iPhone in portrait 375 → 359, an iPad's Slide Over window 304 → 288).
+    static func fittingWidth(in bounds: CGRect) -> CGFloat {
+        max(0, bounds.width - 2 * SelectionMenuView.margin)
     }
 
     /// Screenshot mode's state for the UI tests (§5.6), like `l10n.state`: 1 × 1 pt, clear, in the accessibility tree only,
@@ -361,37 +357,87 @@ struct EventDragOverlay: View {
 }
 
 /// The menu of an event (§3.5): the lasso menu's look (`SelectionMenuView`), one button per item, 「削除」 in red.
+///
+/// The lead's decision 1 of 12/2 (§7.1: the new keys' widths in de, fr and the doubled pseudo language must not cut the menu):
+/// the first `Arrangement` whose own size fits the offered width is shown (`ViewThatFits`) — the bar across (1.5's look, every
+/// language on an iPhone in portrait but the pseudo one), else the items one under another (de and fr in an iPad's Slide Over
+/// window, the pseudo language on an iPhone), else the symbols alone (their words stay the buttons' VoiceOver labels). Each
+/// arrangement keeps its own size, so no word is cut; offered no width (`fixedSize`), it is the bar across.
 struct EventMenuBar: View {
     var items: [EventMenuItem]
     var words: EventDragWords
     var onChoose: (EventMenuItem) -> Void
 
+    /// How the items are laid out, in the order they are tried.
+    enum Arrangement: CaseIterable {
+        /// One row: the symbol and the word of each item, a divider between (the lasso menu's look).
+        case across
+        /// One item under another, as wide as the widest, a divider between.
+        case stacked
+        /// One row of the symbols alone, 44 pt each.
+        case symbols
+    }
+
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                if index > 0 {
-                    Rectangle()
-                        .fill(Color.primary.opacity(0.12))
-                        .frame(width: 1, height: 24)
-                }
-                Button { onChoose(item) } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: EventDragOverlay.symbol(for: item))
-                            .font(.system(size: 15, weight: .medium))
-                        Text(words.menuText(item))
-                            .font(.system(size: 14, weight: index == 0 ? .semibold : .regular))
+        ViewThatFits(in: .horizontal) {
+            arranged(.across)
+            arranged(.stacked)
+            arranged(.symbols)
+        }
+    }
+
+    /// The menu in `arrangement`, at its own size (`fixedSize`; the tests measure each one).
+    func arranged(_ arrangement: Arrangement) -> some View {
+        Group {
+            switch arrangement {
+            case .across:
+                HStack(spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                        if index > 0 {
+                            Rectangle()
+                                .fill(Color.primary.opacity(0.12))
+                                .frame(width: 1, height: 24)
+                        }
+                        button(item, index: index, words: true)
+                            .padding(.horizontal, 12)
+                            .frame(height: 44)
+                            .contentShape(Rectangle())
+                            .menuButton(item, words: words, onChoose: onChoose)
                     }
-                    .foregroundStyle(item == .delete ? Color.red : (index == 0 ? Color.accentColor : Color.primary))
-                    .padding(.horizontal, 12)
-                    .frame(height: 44)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(words.menuText(item))
-                .accessibilityIdentifier(EventDragOverlay.menuIdentifier(item))
+                .frame(height: 44)
+            case .stacked:
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                        if index > 0 {
+                            Rectangle()
+                                .fill(Color.primary.opacity(0.12))
+                                .frame(height: 1)
+                        }
+                        button(item, index: index, words: true)
+                            .padding(.horizontal, 12)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                            .menuButton(item, words: words, onChoose: onChoose)
+                    }
+                }
+            case .symbols:
+                HStack(spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                        if index > 0 {
+                            Rectangle()
+                                .fill(Color.primary.opacity(0.12))
+                                .frame(width: 1, height: 24)
+                        }
+                        button(item, index: index, words: false)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                            .menuButton(item, words: words, onChoose: onChoose)
+                    }
+                }
+                .frame(height: 44)
             }
         }
-        .frame(height: 44)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -399,6 +445,92 @@ struct EventMenuBar: View {
         )
         .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
         .accessibilityElement(children: .contain)
+        .fixedSize()
+    }
+
+    /// The symbol and (with `words`) the word of an item, in its colour: 「削除」 red, the first the accent.
+    private func button(_ item: EventMenuItem, index: Int, words shown: Bool) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: EventDragOverlay.symbol(for: item))
+                .font(.system(size: 15, weight: .medium))
+            if shown {
+                Text(words.menuText(item))
+                    .font(.system(size: 14, weight: index == 0 ? .semibold : .regular))
+            }
+        }
+        .foregroundStyle(item == .delete ? Color.red : (index == 0 ? Color.accentColor : Color.primary))
+    }
+}
+
+private extension View {
+    /// A menu item's button around its label: the plain style, the word as its VoiceOver label (also with the symbols alone)
+    /// and its identifier.
+    func menuButton(_ item: EventMenuItem, words: EventDragWords, onChoose: @escaping (EventMenuItem) -> Void) -> some View {
+        Button { onChoose(item) } label: { self }
+            .buttonStyle(.plain)
+            .accessibilityLabel(words.menuText(item))
+            .accessibilityIdentifier(EventDragOverlay.menuIdentifier(item))
+    }
+}
+
+/// 「ここに予定を作る」 (§3.6, P-3 D) in the look of the lasso's menu: on one line where it fits the offered width, else its words
+/// wrap onto more lines, never cut and never wider than offered (the lead's decision 1 of 12/2, §7.1: the pseudo language's is
+/// wider than an iPad's Slide Over window). Offered no width (`fixedSize`), it is the one line.
+struct EventCreateHereButton: View {
+    var title: String
+    var onPress: () -> Void
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            arranged(oneLine: true)
+            arranged(oneLine: false)
+        }
+    }
+
+    /// The button on one line (at its own size, 40 pt tall, in a capsule: 1.5's look) or wrapping in the offered width (as
+    /// tall as its lines need, in a rounded rectangle, which leaves the lines' corners inside).
+    @ViewBuilder
+    func arranged(oneLine: Bool) -> some View {
+        if oneLine {
+            Button(action: onPress) {
+                Label(title, systemImage: "calendar.badge.plus")
+                    .font(.system(size: 15, weight: .semibold))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 14)
+                    .frame(height: 40)
+                    .contentShape(Capsule())
+            }
+            .styledCreateHere(Capsule(), title: title)
+            .fixedSize()
+        } else {
+            let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+            Button(action: onPress) {
+                Label(title, systemImage: "calendar.badge.plus")
+                    .font(.system(size: 15, weight: .semibold))
+                    .lineLimit(nil)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .frame(minHeight: 40)
+                    .contentShape(shape)
+            }
+            .styledCreateHere(shape, title: title)
+        }
+    }
+}
+
+private extension View {
+    /// 「ここに予定を作る」's look around its label in `shape`, its VoiceOver label and its identifier.
+    func styledCreateHere<S: InsettableShape>(_ shape: S, title: String) -> some View {
+        buttonStyle(.plain)
+            .foregroundStyle(Color.accentColor)
+            .background(.regularMaterial, in: shape)
+            .overlay(shape.strokeBorder(Color.primary.opacity(0.08)))
+            .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+            .accessibilityLabel(title)
+            .accessibilityIdentifier(EventDragOverlay.createHereIdentifier)
     }
 }
 

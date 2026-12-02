@@ -20,6 +20,12 @@ import UIKit
 // - Event hits use the screen's current layout (`layout`), never the canvas's `appliedLayout`.
 // - The owner's three questions have no answer: the defaults (carry to the neighbouring week and day; a recurring event
 //   moves for this occurrence only; the parts that may be cut later go through `EventFeatures`, §8.5).
+// And after it (12/2):
+// - Read only answers first (§0.1: in read only an event does not move and the purchase guidance shows as before): a press
+//   on any box of the time grid in read only is read only's press — a move asks for `.editEvent`, a release in place shows
+//   the menu (the refusal's items) — and never the refusal's haptic and toast (`useEditor`, `cannotMove`).
+// - A VoiceOver action that fails (a refusal, 「ほかの所で…」, a write error) also announces its error toast's text
+//   (`EventAnnouncing`): a toast without 「取り消す」 is one element VoiceOver does not read by itself (`ToastView`, as before).
 
 // MARK: - The one switch of §8.5
 
@@ -89,6 +95,23 @@ final class EventDragMainClock: EventDragClock {
         let item = DispatchWorkItem(block: work)
         DispatchQueue.main.asyncAfter(deadline: .now() + max(0, seconds), execute: item)
         return EventDragTimer { item.cancel() }
+    }
+}
+
+/// What VoiceOver says without being asked (§3.14): the text of the error toast a VoiceOver action ended with (the tests pass
+/// a fake that keeps the texts).
+@MainActor
+protocol EventAnnouncing: AnyObject {
+    func announce(_ text: String)
+}
+
+/// The real announcer: VoiceOver's announcement, queued after what it is saying (the action's own answer), not cutting it.
+/// Nothing is heard while VoiceOver is off.
+@MainActor
+final class EventVoiceAnnouncer: EventAnnouncing {
+    func announce(_ text: String) {
+        UIAccessibility.post(notification: .announcement,
+                             argument: NSAttributedString(string: text, attributes: [.accessibilitySpeechQueueAnnouncement: true]))
     }
 }
 
@@ -411,6 +434,7 @@ final class EventDragController: ObservableObject {
     let features: EventFeatures
     private let clock: any EventDragClock
     private let haptics: any EventHapticsPlaying
+    private let announcer: any EventAnnouncing
 
     // MARK: Inner state
 
@@ -482,6 +506,8 @@ final class EventDragController: ObservableObject {
         var eventId: String
         var expected: EventFacts
         var range: EventDragRange
+        /// A VoiceOver action asked for it (`perform`): a failure is also announced.
+        var spoken = false
     }
 
     private var active: Active?
@@ -514,13 +540,15 @@ final class EventDragController: ObservableObject {
     private var bandFacts: [String: EventFacts?] = [:]
     private var bandFactsRevision: Int?
 
-    /// - Parameters: `clock` nil = the main queue's; `haptics` nil = `EventHaptics()` (silent in screenshot mode). Made
-    ///   here because a default argument expression is not actor-isolated.
+    /// - Parameters: `clock` nil = the main queue's; `haptics` nil = `EventHaptics()` (silent in screenshot mode); `announcer`
+    ///   nil = `EventVoiceAnnouncer()`. Made here because a default argument expression is not actor-isolated.
     init(model: (any EventDragModel)? = nil, clock: (any EventDragClock)? = nil, haptics: (any EventHapticsPlaying)? = nil,
-         calendar: Calendar = DayKey.deviceCalendar, words: LayoutWords = LayoutWords.of(L.language), features: EventFeatures = .current) {
+         announcer: (any EventAnnouncing)? = nil, calendar: Calendar = DayKey.deviceCalendar, words: LayoutWords = LayoutWords.of(L.language),
+         features: EventFeatures = .current) {
         self.model = model
         self.clock = clock ?? EventDragMainClock()
         self.haptics = haptics ?? EventHaptics()
+        self.announcer = announcer ?? EventVoiceAnnouncer()
         self.calendar = calendar
         self.words = words
         self.features = features
@@ -603,16 +631,18 @@ final class EventDragController: ObservableObject {
                                     context: hit.kind == .monthItem ? .month : .year, recurring: facts?.recurring ?? false,
                                     anchor: paper, zoom: zoom, blocksMove: false))
         case .timedBox:
-            if let refusal {
+            if readOnly {
+                // §0.1, §3.9: read only answers first, for any event (the lead's decision 2 of 12/2): nothing is lifted, a
+                // move asks for `.editEvent` (the purchase guidance, then 「閲覧専用です…」), a release in place shows the menu
+                // with the event's own items; no refusal's haptic or toast.
+                haptics.play(.press)
+                active = .press(Pressed(hit: hit, items: EventMoveRules.menu(for: refusal, readOnly: readOnly), context: .timed,
+                                        recurring: facts?.recurring ?? false, anchor: paper, zoom: zoom, blocksMove: true))
+            } else if let refusal {
                 // §3.4, §3.9: not lifted; the refusal's haptic and toast; the menu on release in place.
                 refuse(refusal)
                 active = .press(Pressed(hit: hit, items: EventMoveRules.menu(for: refusal, readOnly: readOnly), context: .timed,
                                         recurring: facts?.recurring ?? false, anchor: paper, zoom: zoom, blocksMove: false))
-            } else if readOnly {
-                // §3.9: read only lifts nothing; a move asks for `.editEvent`, a release in place shows the menu.
-                haptics.play(.press)
-                active = .press(Pressed(hit: hit, items: EventMoveRules.menu(for: nil, readOnly: readOnly), context: .timed,
-                                        recurring: facts?.recurring ?? false, anchor: paper, zoom: zoom, blocksMove: true))
             } else if let facts {
                 let look = box(for: hit.eventId, at: paper)
                 let moving = Moving(source: .press, eventId: hit.eventId, facts: facts, rect: hit.paperRect, anchor: paper,
@@ -850,7 +880,7 @@ final class EventDragController: ObservableObject {
 
     /// The write of a move or a handle (§3.10, §3.11): one `move`, then the undo frame and the toast with 「取り消す」, the
     /// selection goes (§3.5, 0i-8), and the box stays where it landed until the paper comes. A failure: the refusal's
-    /// haptic, the error's toast, the box back.
+    /// haptic, the error's toast (announced too when VoiceOver asked for the write, `PendingWrite.spoken`), the box back.
     private func write(_ pending: PendingWrite) {
         guard let model else {
             floating = nil
@@ -879,7 +909,11 @@ final class EventDragController: ObservableObject {
             }
         } catch {
             haptics.play(.refuse)
-            onEffect(.toast(Self.notice(for: error), undo: nil))
+            let notice = Self.notice(for: error)
+            onEffect(.toast(notice, undo: nil))
+            if pending.spoken {
+                announcer.announce(notice.text)
+            }
             floating = nil
             deselect()
             hideMenu()
@@ -1451,6 +1485,15 @@ final class EventDragController: ObservableObject {
     /// the confirmation, E-1) and the moves of `EventSpokenAction.step`, which go the finger's way (the recurring question,
     /// read only's `.editEvent`, the toast with 「取り消す」) and only where a finger could take the event
     /// (`spokenMoveIsInReach`). false when it did nothing.
+    ///
+    /// A move that fails — a refusal (「この予定は変更できません」, 「この予定は、編集画面で変えてください」), 「ほかの所で…」 or a
+    /// write error, also after the recurring question it asked — announces its error toast's text (`announcer`, the lead's
+    /// decision 3 of 12/2): that toast has no 「取り消す」, so it is one element VoiceOver does not read by itself. A move that
+    /// is written needs none (its toast with 「取り消す」 announces itself, `ToastView`).
+    ///
+    /// Recorded, not changed (12/2): the moves keep the event in its day's 0:00–24:00 as a finger's do (`EventDrag.moved`),
+    /// so near midnight 「15分遅く」 may move it less than 15 minutes (23:50–23:59 → 23:51–24:00) and 「15分早く」 likewise
+    /// stops at 0:00 (0:10–0:40 → 0:00–0:30); an event already at the edge does not move (false).
     func perform(_ action: EventSpokenAction, eventId: String) -> Bool {
         endPhoto()
         switch action {
@@ -1468,7 +1511,7 @@ final class EventDragController: ObservableObject {
             }
             let facts = model.facts(eventId: eventId)
             if let refusal = EventMoveRules.canDrag(facts, calendar: calendar) {
-                refuse(refusal)
+                refuse(refusal, spoken: true)
                 return true
             }
             guard let facts else { return false }
@@ -1477,7 +1520,7 @@ final class EventDragController: ObservableObject {
                                               calendar: calendar) else { return false }
             let range = EventDragRange(start: moved.start, end: moved.end)
             guard spokenMoveIsInReach(from: EventDragRange(start: facts.start, end: facts.end), to: range) else { return false }
-            let pending = PendingWrite(kind: .move, eventId: eventId, expected: facts, range: range)
+            let pending = PendingWrite(kind: .move, eventId: eventId, expected: facts, range: range, spoken: true)
             deselect()
             hideMenu()
             if facts.recurring {
@@ -1853,10 +1896,15 @@ final class EventDragController: ObservableObject {
         TimedEventEngine.timeRangeText(start: range.start, end: range.end, calendar: calendar, words: words)
     }
 
-    /// The refusal of §3.9 at a press: the haptic and the toast.
-    private func refuse(_ refusal: EventMoveRules.Refusal) {
+    /// The refusal of §3.9 at a press: the haptic and the toast; for a VoiceOver action (`spoken`) also the toast's text
+    /// announced.
+    private func refuse(_ refusal: EventMoveRules.Refusal, spoken: Bool = false) {
         haptics.play(.refuse)
-        onEffect(.toast(Self.notice(for: refusal), undo: nil))
+        let notice = Self.notice(for: refusal)
+        onEffect(.toast(notice, undo: nil))
+        if spoken {
+            announcer.announce(notice.text)
+        }
     }
 
     /// The colour of a floating box whose box is not in the layout (the paper's grey).
