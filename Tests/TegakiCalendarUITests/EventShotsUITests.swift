@@ -81,7 +81,6 @@ final class EventShotsUITests: XCTestCase {
     func testTheWeeksShots() throws {
         let setup = try setup()
         XCUIDevice.shared.orientation = .portrait
-        announce(setup)
         for shot in Self.weekShots where takes(shot, setup) {
             photo(setup, shot)
         }
@@ -105,8 +104,15 @@ final class EventShotsUITests: XCTestCase {
         return true
     }
 
-    /// The device's first line: the photos it takes (`N expected` for the job) and the parts read from the source.
+    /// Whether this test process wrote its device line (`announce`).
+    private static var announced = false
+
+    /// The device's first line, before any photo line: the photos it takes (`N photos expected` for the job) and the parts
+    /// read from the source. Written once per test process by whichever test runs first (`setup()`): XCTest runs a class's
+    /// tests in the order of their names, so `testTheDayAndMonthShots` comes before `testTheWeeksShots`.
     private func announce(_ setup: Setup) {
+        guard !Self.announced else { return }
+        Self.announced = true
         let taken = (Self.weekShots + Self.dayAndMonthShots).filter { takes($0, setup) }.map(\.state)
         record(setup, "event shots: \(setup.device) \(taken.count) photos expected (\(taken.joined(separator: ", "))); EventFeatures \(setup.features.text)")
     }
@@ -201,7 +207,9 @@ final class EventShotsUITests: XCTestCase {
         }
         let folder = URL(fileURLWithPath: out, isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return Setup(out: folder, device: device, features: ShotFeatures.read())
+        let setup = Setup(out: folder, device: device, features: ShotFeatures.read())
+        announce(setup)
+        return setup
     }
 
     /// One launch in screenshot mode on 2026-10 (the 7th, a Wednesday) with the probe, in Japanese.
