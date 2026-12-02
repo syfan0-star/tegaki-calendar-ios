@@ -737,6 +737,7 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
         cancelsTouchesInView = false
         delaysTouchesBegan = false
         delaysTouchesEnded = false
+        BandDiag.watch(self)
     }
 
     /// Sets the press's duration (`EventPressMode.duration`); while a finger is down, from the next sequence.
@@ -790,9 +791,6 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
     /// §14.33: PencilKit's own long presses and taps inside the canvas wait for this press to fail (`EventPress.waitsForPress`).
     /// UIKit asks it for the recognisers that take the same touch, only while this one is on (`syncRecognizers`). The canvas's
     /// delegate answers for the selected event's drag and the scroll as before (`Ink/InkCanvasView.swift`, not changed).
-    override func shouldBeRequiredToFail(by otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-        EventPress.waitsForPress(otherGestureRecognizer, press: self) || super.shouldBeRequiredToFail(by: otherGestureRecognizer)
-    }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesBegan(touches, with: event)
@@ -1133,4 +1131,61 @@ struct EventSpokenItem: Equatable, Sendable {
     var paperRect: CGRect
     var label: String
     var actions: [EventSpokenAction]
+}
+
+// r15-alt-band-* only (1.5 D1' band diagnostics; never merged): BANDDIAG lines in the app's output.
+enum BandDiag {
+    static let on = ProcessInfo.processInfo.arguments.contains("--screenshot-probe")
+    static let spyWanted = true
+    static func log(_ s: String) { if on { NSLog("BANDDIAG %@", s) } }
+    @MainActor static func name(_ g: UIGestureRecognizer) -> String {
+        let v = g.view.map { String(describing: type(of: $0)) } ?? "nil"
+        return "\(type(of: g))@\(v)#\(String(UInt(bitPattern: ObjectIdentifier(g).hashValue) % 100_000))"
+    }
+    @MainActor static func list(_ t: UITouch) -> String {
+        (t.gestureRecognizers ?? []).map { "\(name($0)):\($0.state.rawValue)" }.joined(separator: ", ")
+    }
+    @MainActor static func watch(_ press: UIGestureRecognizer, attempt: Int = 0) {
+        guard on, spyWanted, attempt < 40 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak press] in
+            guard let press else { return }
+            guard let window = press.view?.window else { return watch(press, attempt: attempt + 1) }
+            if !(window.gestureRecognizers ?? []).contains(where: { $0 is BandDiagSpy }) {
+                window.addGestureRecognizer(BandDiagSpy())
+                log("spy added to \(type(of: window))")
+            }
+        }
+    }
+}
+
+final class BandDiagSpy: UIGestureRecognizer, UIGestureRecognizerDelegate {
+    init() {
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+        delegate = self
+    }
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith o: UIGestureRecognizer) -> Bool { true }
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        for t in touches {
+            let p = t.location(in: nil)
+            let v = t.view.map { String(describing: type(of: $0)) } ?? "nil"
+            BandDiag.log("spy began at (\(Int(p.x)), \(Int(p.y))) view=\(v) type=\(t.type.rawValue) r=\(t.majorRadius) [\(BandDiag.list(t))]")
+            for delay in [0.2, 0.5, 0.8, 1.1, 1.5, 2.0, 3.0] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak t] in
+                    guard let t else { return BandDiag.log("spy +\(delay) touch gone") }
+                    BandDiag.log("spy +\(delay) phase=\(t.phase.rawValue) [\(BandDiag.list(t))]")
+                }
+            }
+        }
+    }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        for t in touches { BandDiag.log("spy ended [\(BandDiag.list(t))]") }
+        state = .failed
+    }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        for t in touches { BandDiag.log("spy cancelled [\(BandDiag.list(t))]") }
+        state = .failed
+    }
 }
