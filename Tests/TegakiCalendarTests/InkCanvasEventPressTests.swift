@@ -967,6 +967,140 @@ final class InkCanvasEventPressTests: XCTestCase {
         XCTAssertEqual(log.flow.filter { if case .pressStrokes = $0 { return true }; return false }.count, 1, "once")
     }
 
+    // MARK: The removal written back (R4-9, §3.6; docs/R1_5.md D1m)
+
+    /// The `page` binding of a canvas that keeps every page the canvas wrote back (`publishPage`): the frozen
+    /// `InkCanvasViewTests`' `PageWrites`, copied. `@unchecked Sendable` for `Binding`'s closures: only the main actor touches it.
+    private final class PageWrites: @unchecked Sendable {
+        private(set) var page: InkPage
+        private(set) var pages: [InkPage] = []
+
+        init(_ page: InkPage) {
+            self.page = page
+        }
+
+        var binding: Binding<InkPage> {
+            Binding(get: { self.page }, set: { page in
+                self.page = page
+                self.pages.append(page)
+            })
+        }
+    }
+
+    /// October 2026 (the frozen `InkCanvasViewTests`' month, copied): 10/7 is a Wednesday.
+    private func makeMonth() -> (layout: MonthPageLayout, paper: PaperContent) {
+        let layout = MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: 2026, month: 10), events: [], inkBottoms: [:], now: today))
+        let paper = PaperContent.month(MonthPaperContent(layout: layout, labels: layout.dateLabels, bars: layout.allDayBars,
+                                                         chips: layout.timedChips, holidayNames: [:]))
+        return (layout, paper)
+    }
+
+    /// A ledger stroke of `cell` with cell-relative `points` (a 3.5 lu nib), entered at `t` (ms); as the frozen tests.
+    private func makeInkStroke(id: String, cell: CellKey, t: Int, points: [(CGFloat, CGFloat)]) -> InkStroke {
+        let pts = points.enumerated().map { i, p in
+            InkPoint(x: p.0, y: p.1, dtMs: i * 10, sizeW: 3.5, sizeH: 3.5, opacity: 1, force: 0.5, azimuth: 0, altitude: 1.571)
+        }
+        return InkStroke(id: id, cell: cell, tool: .pen, color: "#1f2937", t: t, dev: "ipad-1", points: pts)
+    }
+
+    /// October's page with stored strokes `ids` on 10/7 (a 60 lu line each, 30 lu apart); as the frozen tests.
+    private func monthPage(strokes ids: [String]) -> InkPage {
+        var page = InkPage.empty(pageId: "m1-2026-10")
+        for (i, id) in ids.enumerated() {
+            let y = 40 + CGFloat(i) * 30
+            page.add(makeInkStroke(id: id, cell: .day(wednesday), t: 1_790_000_000_000 + i, points: [(20, y), (50, y), (80, y)]))
+        }
+        return page
+    }
+
+    /// The canvas as the screen builds it on an iPhone with 「指でも書く」, its `page` bound to `writes`, with the screen's
+    /// command and ↶ (the inputs `update(from:)` reads for them).
+    private func makeWritingView(layout: any PageLayout, paper: PaperContent, writes: PageWrites, command: CanvasCommand? = nil,
+                                 commandTrigger: Int = 0, undoTrigger: Int = 0) -> InkCanvasView {
+        InkCanvasView(
+            layout: layout,
+            paper: paper,
+            tool: .ink(InkPresets.defaultPen),
+            allowFinger: true,
+            page: writes.binding,
+            initialScrollY: 0,
+            onTap: { _, _ in },
+            onInkBoundsChanged: {},
+            undoTrigger: undoTrigger,
+            redoTrigger: 0,
+            command: command,
+            commandTrigger: commandTrigger
+        )
+    }
+
+    /// `condition`, looked at every 0.05 s (the queued main-actor work run first) for at most `seconds` of real time; true as
+    /// soon as it holds (the frozen tests' `eventually`, copied).
+    private func eventually(within seconds: Double = 3, _ condition: () -> Bool) async -> Bool {
+        let clock = ContinuousClock()
+        let deadline = clock.now + .milliseconds(Int(seconds * 1000))
+        while true {
+            await settle()
+            if condition() { return true }
+            if clock.now >= deadline { return false }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    /// 1.5 (R4-9, §3.6; docs/R1_5.md D1m, the CI runs 46829582585 and 46833132357: `EventDragUITests`'
+    /// `testOnAPhoneALongPressOnAnEmptySlotOffersCreateHere`, the one page): 「ここに予定を作る」 sends `.removeStrokes` (the press's
+    /// dot) and presents the create sheet in one action, and SwiftUI updates the canvas again before the next turn, while the
+    /// owner's `page` still holds the dot (the write of the page without it waits for that turn, `deliver`). That old page is not
+    /// a change from outside: the dot stays gone on the canvas and in the ledger, the write lands, and ↶ brings the dot back once.
+    /// A page that really changed outside while a write waits is still taken. Before the fix the second update reloaded the old
+    /// page (the dot back on the paper) and the write was dropped as superseded. Here and not in the frozen `InkCanvasViewTests`
+    /// (tools/span/TESTS_1_2_3.sha256), its rig built the same way (`makeWritingView`, then the coordinator attached and laid out).
+    func testAnUpdateBeforeTheRemovalIsWrittenBackKeepsTheStrokesRemoved() async {
+        let (layout, paper) = makeMonth()
+        let owner = PageWrites(monthPage(strokes: ["a", "dot"]))
+        func view(_ writes: PageWrites, _ command: CanvasCommand?, _ trigger: Int, undo: Int = 0) -> InkCanvasView {
+            makeWritingView(layout: layout, paper: paper, writes: writes, command: command, commandTrigger: trigger, undoTrigger: undo)
+        }
+        let coordinator = InkCanvasView.Coordinator(parent: view(owner, nil, 0))
+        let container = InkCanvasContainerView(paperView: PaperView(content: paper))
+        coordinator.attach(container)
+        container.frame = CGRect(x: 0, y: 0, width: 1024, height: 1180)
+        container.layoutSubviews()
+        await settle()
+        let canvas = container.canvasView
+        XCTAssertEqual(canvas.drawing.strokes.count, 2)
+        XCTAssertTrue(owner.pages.isEmpty, "nothing written back yet")
+
+        coordinator.update(from: view(owner, .removeStrokes(["dot"]), 1))
+        XCTAssertEqual(coordinator.ledger.page.liveStrokeIds, ["a"])
+        XCTAssertEqual(canvas.drawing.strokes.count, 1)
+        XCTAssertTrue(owner.pages.isEmpty, "inside the update the write waits for the next turn")
+        coordinator.update(from: view(owner, .removeStrokes(["dot"]), 1)) // the sheet's update, before that turn
+        XCTAssertEqual(coordinator.ledger.page.liveStrokeIds, ["a"], "the owner's old page is not a change from outside")
+        XCTAssertEqual(canvas.drawing.strokes.count, 1, "the dot is not drawn again")
+
+        let written = await eventually { owner.pages.count == 1 }
+        XCTAssertTrue(written, "the removal reached the owner (not dropped as superseded)")
+        XCTAssertEqual(owner.page.liveStrokeIds, ["a"])
+        coordinator.update(from: view(owner, .removeStrokes(["dot"]), 1))
+        XCTAssertEqual(coordinator.ledger.page.liveStrokeIds, ["a"])
+        XCTAssertEqual(canvas.drawing.strokes.count, 1)
+
+        coordinator.update(from: view(owner, .removeStrokes(["dot"]), 1, undo: 1))
+        XCTAssertEqual(coordinator.ledger.page.liveStrokeCount, 2, "↶ brings the dot back once")
+        XCTAssertEqual(canvas.drawing.strokes.count, 2)
+        let undone = await eventually { owner.pages.count == 2 }
+        XCTAssertTrue(undone)
+        XCTAssertEqual(owner.page.liveStrokeCount, 2)
+
+        // While a write waits, a page that changed outside (neither the canvas's nor the owner's old one) is still taken.
+        coordinator.update(from: view(owner, .removeStrokes(["a"]), 2, undo: 1))
+        XCTAssertFalse(coordinator.ledger.page.isLive("a"))
+        var outside = owner.page
+        outside.add(makeInkStroke(id: "c", cell: .day(wednesday), t: 1_790_000_000_100, points: [(20, 100), (50, 100), (80, 100)]))
+        coordinator.update(from: view(PageWrites(outside), .removeStrokes(["a"]), 2, undo: 1))
+        XCTAssertTrue(coordinator.ledger.page.isLive("c"), "the outside change is taken")
+    }
+
     // MARK: The auto scroll, the overlay, VoiceOver (R4-12, R4-10, R4-13)
 
     /// The auto scroll (§3.4, R4-12) runs only while the screen holds the event and the finger passed the 10 pt slop: a finger 10 pt
