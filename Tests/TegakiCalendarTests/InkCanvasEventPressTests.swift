@@ -1050,10 +1050,12 @@ final class InkCanvasEventPressTests: XCTestCase {
     /// `testOnAPhoneALongPressOnAnEmptySlotOffersCreateHere`, the one page): 「ここに予定を作る」 sends `.removeStrokes` (the press's
     /// dot) and presents the create sheet in one action, and SwiftUI updates the canvas again before the next turn, while the
     /// owner's `page` still holds the dot (the write of the page without it waits for that turn, `deliver`). That old page is not
-    /// a change from outside: the dot stays gone on the canvas and in the ledger, the write lands, and ↶ brings the dot back once.
-    /// A page that really changed outside while a write waits is still taken. Before the fix the second update reloaded the old
-    /// page (the dot back on the paper) and the write was dropped as superseded. Here and not in the frozen `InkCanvasViewTests`
-    /// (tools/span/TESTS_1_2_3.sha256), its rig built the same way (`makeWritingView`, then the coordinator attached and laid out).
+    /// a change from outside: the dot stays gone on the canvas and in the ledger, the write lands, and ↶ brings the dot back once
+    /// (an update before the ↶ is written back keeps it: the wait ended with the first write, so the owner's page from before that
+    /// write is not remembered). A page that really changed outside while a write waits is still taken. Before the fix the second
+    /// update reloaded the old page (the dot back on the paper) and the write was dropped as superseded. Here and not in the frozen
+    /// `InkCanvasViewTests` (tools/span/TESTS_1_2_3.sha256), its rig built the same way (`makeWritingView`, then the coordinator
+    /// attached and laid out).
     func testAnUpdateBeforeTheRemovalIsWrittenBackKeepsTheStrokesRemoved() async {
         let (layout, paper) = makeMonth()
         let owner = PageWrites(monthPage(strokes: ["a", "dot"]))
@@ -1087,6 +1089,11 @@ final class InkCanvasEventPressTests: XCTestCase {
 
         coordinator.update(from: view(owner, .removeStrokes(["dot"]), 1, undo: 1))
         XCTAssertEqual(coordinator.ledger.page.liveStrokeCount, 2, "↶ brings the dot back once")
+        XCTAssertEqual(canvas.drawing.strokes.count, 2)
+        // An update before the ↶ is written back: the owner still holds the page without the dot, the one written above (not
+        // the page from before the first write, which a wait that never ended would still remember).
+        coordinator.update(from: view(owner, .removeStrokes(["dot"]), 1, undo: 1))
+        XCTAssertEqual(coordinator.ledger.page.liveStrokeCount, 2, "the owner's page from before the ↶ is not a change from outside")
         XCTAssertEqual(canvas.drawing.strokes.count, 2)
         let undone = await eventually { owner.pages.count == 2 }
         XCTAssertTrue(undone)
