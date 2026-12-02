@@ -1,14 +1,15 @@
 # tools/mutations/m1-expected.tsv (1.5 D1m; docs/R1_5_CONTRACT.md §5.8 MU1, §3.7, §6.1, 0i-36): the UI mutation of the
 # branch r15-alt-mu1, which is never merged (r14-duo-m1's form). Base: r15-w-all a9741af (the joint branch after its quick
 # lane: 773 unit tests, 0 failures; KitChecks 43,134). Written before the run. This file is r15-alt-mu1's; r15-q-m1 (the
-# quick lane's 37 mutations) has a different file at the same path: cite each as branch:path.
+# quick lane's 36 mutations; MZ5 does not exist) has a different file at the same path: cite each as branch:path.
 #
 # The branch's build.yml (r15-alt-a's e3b4cc0 form, which was never merged, so r15-w-all did not have it; docs/R1_5.md, D0's
 # review 6): build-and-test gets if: !startsWith(github.ref_name, 'r15-alt-'), and compat-v1-0, l10n-shots, blank-paper,
 # span-shots-app, span-shots-my and fixed-rows-shots get that prefix and && on their if:, so a push of r15-alt-mu1 runs the
 # job "UI tests (iPhone)" alone (ui-tests has no needs; span-shots-my and fixed-rows-shots keep needs: compat-v1-0, as they are
 # skipped by their own if:). Its step "UI tests on an iPhone" runs -only-testing:TegakiCalendarUITests/EventDragUITests on the
-# iPhone 17 (「指でも書く」 on); the grep already shows `event-drag UI:`. The iPad's EventDragUITests (fixed-rows-shots' step
+# iPhone 17 (「指でも書く」 on); the `event-drag UI:` lines are in the step's log through tee and in the ui-tests artifact (the grep summary after
+# the tee is not reached when xcodebuild fails). The iPad's EventDragUITests (fixed-rows-shots' step
 # "Event drag UI on an iPad (1.5)", 「指でも書く」 off) does not run: (a) never runs without 「指でも書く」 either.
 #
 # The run expected: the 7 other jobs skipped; in "UI tests (iPhone)" the build and "The simulators used are the table's" pass
