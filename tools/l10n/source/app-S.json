@@ -256,6 +256,7 @@
       "target": "app",
       "comment": "予定のシートと確認の取り消しのボタン",
       "where": [
+        "Views/EventDragOverlay.swift",
         "Views/EventEditorSheet.swift",
         "Views/RecurrenceScopeDialog.swift"
       ],
@@ -283,6 +284,8 @@
       "target": "app",
       "comment": "予定のシートの削除のボタン",
       "where": [
+        "Paper/EventAccessibility.swift",
+        "Views/EventDragOverlay.swift",
         "Views/EventEditorSheet.swift"
       ],
       "was": [
@@ -296,6 +299,7 @@
       "target": "app",
       "comment": "削除の確認の問い",
       "where": [
+        "Views/EventDragOverlay.swift",
         "Views/EventEditorSheet.swift"
       ],
       "was": [
@@ -2000,6 +2004,7 @@
       "target": "app",
       "comment": "問いの選択肢。この回だけ",
       "where": [
+        "Views/EventDragOverlay.swift",
         "Views/RecurrenceScopeDialog.swift"
       ],
       "was": [
@@ -2012,6 +2017,7 @@
       "target": "app",
       "comment": "繰り返しの予定の問いの題名",
       "where": [
+        "Views/EventDragOverlay.swift",
         "Views/RecurrenceScopeDialog.swift"
       ],
       "was": [

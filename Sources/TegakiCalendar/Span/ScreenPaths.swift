@@ -1833,3 +1833,37 @@ final class ScreenPaths: ObservableObject {
         return requestPageId == shownPageId
     }
 }
+
+// MARK: - The finger on the events of the joined window (1.5)
+
+extension ScreenPaths {
+    /// 1.5 (docs/R1_5_CONTRACT.md §2 (the S row), §2.1, §3.2, docs/R1_5.md S0''): the event under a finger's long press on
+    /// the window (band lu) — the event `tapTarget` answers there (a box, a month's bar or chip, a year's thick chip; 「+n件」,
+    /// a date and nothing are nil), with its rectangle in the window's lu (`EventDragController.eventHit` on the page under
+    /// the point, moved by the page's x). Read on the screen's window (`paths.span?.layout`), never the canvas's own.
+    static func eventAt(layout: SpanLayout, point: CGPoint, zoom: CGFloat, smallScreen: Bool, allowFinger: Bool, currentMonth: Int) -> EventHit? {
+        guard let target = tapTarget(layout: layout, point: point, zoom: zoom, smallScreen: smallScreen, allowFinger: allowFinger,
+                                     currentMonth: currentMonth) else { return nil }
+        let slot = layout.slot(atX: point.x)
+        guard var hit = EventDragController.eventHit(target: target, layout: layout.pages[slot], point: layout.localPoint(point, inSlot: slot)) else {
+            return nil
+        }
+        hit.paperRect = hit.paperRect.offsetBy(dx: layout.origin(ofSlot: slot), dy: 0)
+        return hit
+    }
+
+    /// 1.5 (§3.4, 0i-4): where a lifted event goes on the window — the page `SpanLayout.eventTarget` names and that page's day
+    /// and minute (`EventDrag.target`; a point left or right of the window stays on the end page). `keepingPage` (question 1's
+    /// B, the cut 1 of §8.5): the answer stays on that page, at its edge column on the point's side. nil for a month or a
+    /// year window, an empty one, a point that is not finite.
+    static func eventTarget(layout: SpanLayout, point: CGPoint, keepingPage: String? = nil) -> EventDragPlace? {
+        guard let target = EventDrag.target(in: layout, at: point, keepingPage: keepingPage) else { return nil }
+        return EventDragPlace(pageId: target.pageId, day: target.day, minute: target.minute)
+    }
+
+    /// `eventTarget` of an event lifted on `originPageId`, as `features` carries it: across the window's pages
+    /// (`carryAcrossPages`, the default) or kept on its own page.
+    static func eventTarget(layout: SpanLayout, point: CGPoint, from originPageId: String, features: EventFeatures = .current) -> EventDragPlace? {
+        eventTarget(layout: layout, point: point, keepingPage: features.carryAcrossPages ? nil : originPageId)
+    }
+}

@@ -417,6 +417,65 @@
       "args": [],
       "glossary": []
     },
+    "event.createHere": {
+      "ja": "ここに予定を作る",
+      "target": "app",
+      "comment": "ボタン。「指でも書く」がオンのとき、空いている時間を長押しして動かさずに指を離すと出る。押すと書いた点を消して、その時刻の作成画面を開く（1.5、契約 §3.6、P-3 の D）",
+      "where": [
+        "Views/EventDragOverlay.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "空いている時間",
+        "作成画面",
+        "指でも書く"
+      ]
+    },
+    "event.drag.recurring": {
+      "ja": "この回だけ動かします。ほかの回は、編集画面で変えられます。",
+      "target": "app",
+      "comment": "問いの文。指で動かした（長さを変えた・読み上げの操作で動かした）繰り返しの予定を保存する前。題名は recurrence.title、ボタンは recurrence.thisEvent と event.cancel（1.5、契約 §3.9）",
+      "where": [
+        "Views/EventDragOverlay.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "この回だけ",
+        "編集画面"
+      ]
+    },
+    "event.menu.duplicate": {
+      "ja": "複製",
+      "target": "app",
+      "comment": "予定を長押しして指を離したときのメニューのボタン。同じカレンダー・同じ時刻に予定の写しを作る（1.5、契約 §3.5）",
+      "where": [
+        "Views/EventDragOverlay.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "複製",
+        "長押し"
+      ]
+    },
+    "event.menu.open": {
+      "ja": "開く",
+      "target": "app",
+      "comment": "予定を長押しして指を離したときのメニューのボタン（月・年の予定と週・日の上の終日の欄のメニューも）と、読み上げ（VoiceOver）の操作の名前。予定の編集画面を開く（1.5、契約 §3.5・§3.8・§3.14）",
+      "where": [
+        "Views/CalendarRootScreen.swift",
+        "Views/EventDragOverlay.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "開く",
+        "長押し",
+        "読み上げの操作"
+      ]
+    },
     "event.untitled": {
       "ja": "（無題）",
       "target": "app",
@@ -1836,7 +1895,7 @@
     "settings.page.span.footer": {
       "ja": "週・日・月・年のページで、前後のページが横につながり、境目をまたいで書けます（月のページでは、下のメモ欄でまたげます）。オフにすると、今までどおり 1 ページずつになります。オフにした端末では、ページをまたいで書いた線が片方のページにだけ出ます（消えてはいません）。",
       "target": "app",
-      "comment": "上のスイッチの説明（1.3、N-3。1.4.3 で 1 つ目の文を替え、2 つ目の文（月と年は次の版から）を除いた）。週・日・月・年のページは前後のページと横につながり、境目をまたいで書ける。月のページは表の日付が隣の表へ続かないので、またいで書けるのは下のメモ欄（月のメモの帯）で、括弧の中でそう言う。オフにすると 1 ページずつに戻り、オフにした端末では、ページをまたいで書いた線は片方のページにだけ出る（消えてはいない）。1.4.3 の文。本人の承認は確認ページ（D3）でいただく（承認の後、日付をここに書く）。本人が違う字を望んだら、その字にして 9 言語を訳し直す。文は docs/R1_4_3_CONTRACT.md §13.1（1.3 の文は docs/M7C_CONTRACT.md §8.1、訳は §8.2）。訳は 1.4.3 の D2 で X が決めた。1 つ目の文は 1.3 の訳に月と年のページを足した形、括弧は docs/i18n/GLOSSARY.md §7 の 9 行目の字で、3 つ目と 4 つ目の文の訳は 1.3 のまま",
+      "comment": "上のスイッチの説明（1.3、N-3。1.4.3 で 1 つ目の文を替え、2 つ目の文（月と年は次の版から）を除いた）。週・日・月・年のページは前後のページと横につながり、境目をまたいで書ける。月のページは表の日付が隣の表へ続かないので、またいで書けるのは下のメモ欄（月のメモの帯）で、括弧の中でそう言う。オフにすると 1 ページずつに戻り、オフにした端末では、ページをまたいで書いた線は片方のページにだけ出る（消えてはいない）。1.4.3 の文。本人が 2026-11-30 07:08 に確認ページで承認（1.4.3）。本人が違う字を望んだら、その字にして 9 言語を訳し直す。文は docs/R1_4_3_CONTRACT.md §13.1（1.3 の文は docs/M7C_CONTRACT.md §8.1、訳は §8.2）。訳は 1.4.3 の D2 で X が決めた。1 つ目の文は 1.3 の訳に月と年のページを足した形、括弧は docs/i18n/GLOSSARY.md §7 の 9 行目の字で、3 つ目と 4 つ目の文の訳は 1.3 のまま",
       "where": [
         "Views/SettingsScreen.swift"
       ],
@@ -2450,6 +2509,33 @@
         "手書き"
       ]
     },
+    "toast.event.cannotMove": {
+      "ja": "この予定は変更できません",
+      "target": "app",
+      "comment": "トースト。購読しているカレンダーの予定やほかの人から招待された予定を長押ししたとき（持ち上がらない。1.5、契約 §3.9）",
+      "where": [
+        "Views/EventDragController.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "変更できない予定",
+        "招待された予定"
+      ]
+    },
+    "toast.event.changedElsewhere": {
+      "ja": "ほかの所で予定が変わっていたため、変更しませんでした",
+      "target": "app",
+      "comment": "トースト（エラーの色）。指で動かした予定を保存する前、または「取り消す」の前に、ほかの端末やアプリでその予定が変わっていたので、何も書かなかったとき（1.5、契約 §3.10・§3.11）",
+      "where": [
+        "Views/EventDragController.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "予定"
+      ]
+    },
     "toast.event.created": {
       "ja": "予定を登録しました",
       "target": "app",
@@ -2470,7 +2556,8 @@
       "target": "app",
       "comment": "トースト",
       "where": [
-        "Views/CalendarRootScreen.swift"
+        "Views/CalendarRootScreen.swift",
+        "Views/EventDragController.swift"
       ],
       "was": [
         "Views/CalendarRootScreen.swift:1520"
@@ -2478,6 +2565,34 @@
       "args": [],
       "glossary": [
         "予定"
+      ]
+    },
+    "toast.event.duplicated": {
+      "ja": "予定を複製しました",
+      "target": "app",
+      "comment": "トースト。長押しのメニューの「複製」で予定の写しを作った後。「取り消す」のボタンと一緒に 10 秒出る（取り消すと写しを消す。1.5、契約 §3.5・§3.11）",
+      "where": [
+        "Views/EventDragController.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "複製",
+        "取り消す"
+      ]
+    },
+    "toast.event.moved": {
+      "ja": "予定を移動しました",
+      "target": "app",
+      "comment": "トースト。指で予定を動かして保存した後。「取り消す」のボタンと一緒に 10 秒出る（1.5、契約 §3.4・§3.11）",
+      "where": [
+        "Views/EventDragController.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "予定を動かす",
+        "取り消す"
       ]
     },
     "toast.event.noAccess": {
@@ -2512,6 +2627,47 @@
         "カレンダー"
       ]
     },
+    "toast.event.resized": {
+      "ja": "予定の時間を変えました",
+      "target": "app",
+      "comment": "トースト。選んだ予定のつまみで長さを変えて保存した後。「取り消す」のボタンと一緒に 10 秒出る（1.5、契約 §3.5・§3.11）",
+      "where": [
+        "Views/EventDragController.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "長さ",
+        "つまみ",
+        "取り消す"
+      ]
+    },
+    "toast.event.undo": {
+      "ja": "取り消す",
+      "target": "app",
+      "comment": "トーストのボタン。指で動かした・長さを変えた・複製した予定を元に戻す。ツールバーの ↶（toolbar.undo「元に戻す」）とは別の字（1.5、契約 §3.11、GLOSSARY §9 の 13）",
+      "where": [
+        "Views/CalendarRootScreen.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "取り消す"
+      ]
+    },
+    "toast.event.undone": {
+      "ja": "元に戻しました",
+      "target": "app",
+      "comment": "トースト。「取り消す」か ↶ で、指で動かした予定を元の時刻に戻した後（複製は写しを消した後）（1.5、契約 §3.11）",
+      "where": [
+        "Views/EventDragController.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "取り消す"
+      ]
+    },
     "toast.event.updated": {
       "ja": "予定を更新しました",
       "target": "app",
@@ -2525,6 +2681,20 @@
       "args": [],
       "glossary": [
         "予定"
+      ]
+    },
+    "toast.event.useEditor": {
+      "ja": "この予定は、編集画面で変えてください",
+      "target": "app",
+      "comment": "トースト。日をまたぐ予定・長さが 0 の予定・出席者のいる予定を長押ししたとき（指では動かさない。編集画面でなら変えられる。1.5、契約 §3.4・§3.9）",
+      "where": [
+        "Views/EventDragController.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "編集画面",
+        "出席者のいる予定"
       ]
     },
     "toast.eventBelowDay": {

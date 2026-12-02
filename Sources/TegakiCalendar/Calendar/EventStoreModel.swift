@@ -60,6 +60,12 @@ final class EventStoreModel: ObservableObject {
     private var cancellables: Set<AnyCancellable> = []
     /// CI screenshot mode (`ScreenshotMode`): demo events instead of EventKit, no permission request.
     private let screenshot: Bool
+    /// 1.5 (docs/R1_5_CONTRACT.md §2.1, §3.10, §5.5, 0i-24, E-6): screenshot mode's writable demo (`DemoEventBook`), with
+    /// `--screenshot-event-writes` only; nil otherwise and always outside screenshot mode. With it
+    /// the two readings of screenshot mode (`reload()` and `events(from:to:allDayOnly:)`) read the book, and the finger's
+    /// writes and `delete` write it; EventKit is never asked. Without it screenshot mode is 1.4.4's: the demo month, and
+    /// writes that do nothing.
+    private var demoBook: DemoEventBook?
 
     static let hiddenKey = AppSettings.hiddenCalendarIdsKey
     /// The demo calendar new events go to in screenshot mode (a plain constant: tests read it too).
@@ -70,11 +76,16 @@ final class EventStoreModel: ObservableObject {
     /// - Parameter screenshot: 1.3 (the lead's decision 8 of wave C1, docs/M7C.md): the process's screenshot mode by
     ///   default, as in 1.2.3; the unit tests pass true to read the demo month (`ScreenshotMode.current` is fixed by the
     ///   launch arguments) and false for the host's own calendar access.
-    init(service: EventKitService? = nil, defaults: UserDefaults = .standard, screenshot: Bool = ScreenshotMode.isActive) {
+    /// - Parameter demoBook: 1.5 (§5.5): screenshot mode's writable demo; nil (the default) = the launch's
+    ///   (`DemoEventBook.atLaunch`: with `--screenshot-event-writes` only). The unit tests pass one.
+    ///   Ignored outside screenshot mode.
+    init(service: EventKitService? = nil, defaults: UserDefaults = .standard, screenshot: Bool = ScreenshotMode.isActive,
+         demoBook: DemoEventBook? = nil) {
         let service = service ?? EventKitService()
         self.service = service
         self.defaults = defaults
         self.screenshot = screenshot
+        self.demoBook = screenshot ? (demoBook ?? DemoEventBook.atLaunch(ScreenshotMode.current)) : nil
         status = screenshot ? .fullAccess : service.accessState
         if !screenshot, let stored = defaults.array(forKey: Self.hiddenKey) as? [String] {
             hiddenCalendarIds = Set(stored)
@@ -132,6 +143,12 @@ final class EventStoreModel: ObservableObject {
             return
         }
         if screenshot {
+            // 1.5: the writable demo, when there is one (its events are the launch's demo month, as written since).
+            if let demoBook {
+                events = demoBook.events
+                calendars = []
+                return
+            }
             // The demo month whatever the range; the engines keep what overlaps the page.
             let month = ScreenshotMode.current?.month ?? YearMonth(year: focus.year, month: focus.month)
             events = ScreenshotMode.demoEvents(for: month)
@@ -168,6 +185,10 @@ final class EventStoreModel: ObservableObject {
     func events(from start: DayKey, to end: DayKey, allDayOnly: Bool = false) -> [LayoutEvent] {
         guard status.canRead else { return [] }
         if screenshot {
+            // 1.5: the writable demo, when there is one (the window shows what the finger wrote, §3.10).
+            if let demoBook {
+                return demoBook.events(from: start, to: end, allDayOnly: allDayOnly)
+            }
             let month = ScreenshotMode.current?.month ?? YearMonth(year: start.year, month: start.month)
             let from = start.startOfDay()
             let until = end.startOfDay()
@@ -236,20 +257,95 @@ final class EventStoreModel: ObservableObject {
     /// Screenshot mode: does nothing and succeeds.
     func create(_ draft: EventDraft) throws {
         guard !screenshot else { return }
+        EventKitService.noteWriteEntry()
         try service.create(draft)
         reload()
     }
 
     func update(eventId: String, with draft: EventDraft, span: EventSpan) throws {
         guard !screenshot else { return }
+        EventKitService.noteWriteEntry()
         try service.update(eventId: eventId, with: draft, span: span)
         reload()
     }
 
+    /// 1.5: in screenshot mode with the writable demo, removes the demo event (the menu's 「削除」 and the undo of a duplicate
+    /// in the UI tests; `span` does not matter there: no demo event recurs) and reloads; without it, nothing, as before.
     func delete(eventId: String, span: EventSpan) throws {
-        guard !screenshot else { return }
+        guard !screenshot else {
+            guard demoBook != nil else { return }
+            try demoBook?.delete(eventId: eventId)
+            reload()
+            return
+        }
+        EventKitService.noteWriteEntry()
         try service.delete(eventId: eventId, span: span)
         reload()
+    }
+
+    // MARK: - The finger's writes (1.5, docs/R1_5_CONTRACT.md §2.1, §3.9–§3.11, §4.3)
+
+    /// The facts of the event read anew before it is lifted (`EventKitService.facts(eventId:)`). Screenshot mode: the demo
+    /// book's, else the loaded demo event's (every demo event is writable, as `isEditable` says); EventKit is never asked.
+    func facts(eventId: String) -> EventFacts? {
+        guard screenshot else { return service.facts(eventId: eventId) }
+        if let demoBook { return demoBook.facts(eventId: eventId) }
+        return events.first { $0.id == eventId }.map(DemoEventBook.facts(of:))
+    }
+
+    /// The finger's move and handle, always for this occurrence (`EventKitService.move`, 0i-56), then a reload without
+    /// waiting for `EKEventStoreChanged` (as `update`). Returns the id after the write. Screenshot mode writes the demo book
+    /// (whose ids follow the start as EventKit's do, `DemoEventBook.move`) and never EventKit; without the book it does
+    /// nothing and returns `eventId`, as `create` does.
+    func move(eventId: String, expected: EventFacts, start: Date, end: Date) throws -> String {
+        guard !screenshot else {
+            guard demoBook != nil else { return eventId }
+            let id = try demoBook?.move(eventId: eventId, expected: expected, start: start, end: end) ?? eventId
+            reload()
+            return id
+        }
+        let id = try service.move(eventId: eventId, expected: expected, start: start, end: end)
+        reload()
+        return id
+    }
+
+    /// 「複製」 (`EventKitService.duplicate`), then a reload. Returns the copy's id and the values written. Screenshot mode
+    /// adds a copy to the demo book (`DemoEventBook.copyId`); without the book it does nothing and answers the event itself
+    /// (its id and facts), or `.eventNotFound` when it is not loaded.
+    func duplicate(eventId: String) throws -> (id: String, written: EventFacts) {
+        guard !screenshot else {
+            guard var book = demoBook else {
+                guard let facts = facts(eventId: eventId) else { throw EventWriteError.eventNotFound }
+                return (eventId, facts)
+            }
+            let copy = try book.duplicate(eventId: eventId)
+            demoBook = book
+            reload()
+            return copy
+        }
+        let copy = try service.duplicate(eventId: eventId)
+        reload()
+        return copy
+    }
+
+    /// Finding an event again by its exact id near `near` (`EventKitService.find(id:near:)`; the undo and the selection).
+    /// Screenshot mode: in the demo book, else among the loaded demo events, with the same rule (`DemoEventBook.find`).
+    func find(id: String, near: Date) -> EventFacts? {
+        guard screenshot else { return service.find(id: id, near: near) }
+        if let demoBook { return demoBook.find(id: id, near: near) }
+        return DemoEventBook(events: events).find(id: id, near: near)
+    }
+
+    /// 1.5 (§5.6): the writable demo's events as `events.state` reads them out for the UI tests (`DemoEventBook.stateText`);
+    /// nil without the book (normal use and every other screenshot, the photos of `--screenshot-drag` alone included), so
+    /// in a launch it is non-nil exactly when `ScreenshotMode.current?.eventWrites` is true (the unit tests pass a book).
+    var demoEventState: String? {
+        demoBook?.stateText
+    }
+
+    /// 1.5 (§5.5): the writable demo, for the tests; nil without it.
+    var demoEventBook: DemoEventBook? {
+        demoBook
     }
 
     func isRecurring(eventId: String) -> Bool {

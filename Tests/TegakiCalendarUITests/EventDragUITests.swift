@@ -1,0 +1,1380 @@
+import UIKit
+import XCTest
+
+/// 1.5 (docs/R1_5_CONTRACT.md §5.6, §3.2–§3.9, §3.11, §8.5; the lead's decisions in docs/R1_5.md, S0'', D1a and D1b): the finger
+/// on the events through UIKit, PencilKit and the real screen — what the unit tests of the canvas (`InkCanvasEventPressTests`)
+/// and of the controller (`EventDragControllerTests`) cannot touch: a long press that UIKit really recognises beside PencilKit's
+/// recognisers, the selected event's drag that is taken before the scroll, the finger's stroke that never stays, and the
+/// screen's writes into screenshot mode's writable demo. build.yml runs it on the ui-tests job's iPhone 17 (「指でも書く」 YES,
+/// the whole UI target) and in the fixed-rows-shots job on its 13-inch iPad (「指でも書く」 NO, `-only-testing` this class:
+/// §6.1, 0i-26). The device's idiom picks the setting and the steps; no environment variable is read. Its steps are the
+/// `event-drag UI:` lines (every line of this file's log starts so; `RESULT` lines sum each step up).
+///
+/// The app runs in its screenshot mode (no onboarding, no EventKit, nothing saved; the demo month 2026-10, Monday first, the
+/// focus week w-2026-10-05 and the focus day 10/7) with `--screenshot-event-writes` (the demo events are a writable book in
+/// memory, `DemoEventBook`, so a move, a handle, 「複製」 and 「削除」 change it) and `--screenshot-probe`, in Japanese, in
+/// portrait, 「指でも書く」 already chosen. On the iPhone the week opens at twice its opening zoom with the paper point
+/// (400, 1,000) lu at the top left (`--screenshot-zoom 2 --screenshot-offset 400,1000`, as S0''s test: the boxes are 46 pt
+/// high, not 23), the day at (0, 1,000) and the month at (300, 100); on the iPad at the opening zoom with the week's
+/// (0, 900), the day's (0, 1,000) and the month's (0, 0) at the top left. `--screenshot-span off` (one page) or `on` (the
+/// joined window, the user's default): the moves and 「ここに予定を作る」 run on both paths, the menu and the selected drag
+/// on the joined one, the handle and the rest on one page.
+///
+/// Three invisible elements read the screen out: the canvas's probe `ink-canvas` (`zoom`, the content offset `ox` / `oy` in
+/// band points, `pk` PencilKit's strokes, `ink` the ledger's live strokes, `down` the touches, `trace` the canvas's last
+/// tokens), `span.state` (`path=span|one`, `origin` the focus page's left edge in the band, lu, 0 on one page, `pages`,
+/// `version`) and `events.state` (`count=<n>;<id> <start>/<end>;…`, the book in its order, times "yyyy-MM-dd'T'HH:mm" on the
+/// device's calendar, so the demo's 14:00 reads 14:00 in any time zone). A page point (lu) is on screen at
+/// frame.minX + (origin + x) · zoom − ox, frame.minY + y · zoom − oy. **A moved event's id changes** ("<item>@<seconds of the
+/// new start>", the bare item again at home: EventKit's layout id, the lead's E decision 2), so the rows are read by their item
+/// (the id before "@") or by their times, never by the id they had.
+///
+/// The trace marks (the lead's table, docs/R1_5.md D1b decision 2): the canvas's — `EP` a press began (on an event or an empty
+/// slot), `ED` a selected box's or a handle's drag began, `EM` one of them ended (the finger lifted), `EPx` one was cancelled,
+/// `EPp` the palm rule refused a touch, `EH<n>` the press's own strokes (n ids), `Ea` the switch of §3.7 (a) — are in the probe;
+/// each step checks that every `EP` and `ED` after its mark has one `EM` or `EPx`, and that `Ea` came on the iPhone's presses
+/// on an event. The screen's marks (`EL`, `EW`, `EX`, `EHx`) go to `InkTrace` alone (TestFlight's 「記録」), not to the probe,
+/// so the screen's side is read from `events.state`, the toasts and the menus instead.
+///
+/// What the steps assert (the expectations of the parts §8.5 may cut come from `EventFeatures.current`, read out of
+/// Sources/TegakiCalendar/Views/EventDragController.swift: a UI test cannot import the app; a source that cannot be read is
+/// logged and every part is taken as on, the shipped value):
+/// - `testALongPressMovesTheSampleAndBothUndosPutItBack` (both paths): 歯科 (`demo-26`, 10/7 14:00–15:00) pressed for the press's
+///   time and 0.3 s more (0.7 s with 「指でも書く」, 0.5 s without), then 80 lu (an hour) down, 0.3 s still, up → its row reads
+///   15:00–16:00 under another id; the toast 「予定を移動しました」 with 「取り消す」 (`toast.action`) → pressed: 14:00–15:00
+///   under its own id again and 「元に戻しました」; moved again, then the toolbar's ↶ (「元に戻す」, the bar's or the round
+///   button's) → back. On the iPhone, after each move: `pk` and `ink` as before the press, read 1 s and 3 s after the trace
+///   showed the finger's lift (`Uf`) and PencilKit's End (`E`) (§3.7: a slow runner must not pass by reading too early).
+/// - `testReleasedInPlaceTheMenuDuplicatesAndDeletes` (joined): pressed and let go in place → 「開く」「複製」「削除」
+///   (`event.menu.*`), nothing moved; 「複製」 → 27 events, the copy `demo-26-copy-1` at 14:00–15:00, 「予定を複製しました」
+///   with 「取り消す」; the copy's 「削除」 → the confirmation's 「削除」 → 26 again, the original where it was, 「予定を削除しました」.
+///   On the iPhone `pk` and `ink` as before (the press that selected writes nothing).
+/// - `testAHandleChangesTheLength` (one page): selected, then its bottom handle 80 lu down without a long press → 14:00–16:00,
+///   「予定の時間を変えました」 with 「取り消す」; the trace has the handle's `ED` … `EM`.
+/// - `testASelectedEventMovesWithoutALongPressAndTheFingerOutsideScrolls` (joined; §3.2's form "taken before the scroll"):
+///   selected, then dragged from its middle without a long press (`press(forDuration: 0.05, thenDragTo:)`) → 15:00–16:00;
+///   selected again where it landed, then the same finger's drag from 19:00 below it → the paper scrolled (`oy` moved), the
+///   event did not, and on the iPhone no stroke came (a finger does not write while an event is selected).
+/// - `testOnAPhoneALongPressOnAnEmptySlotOffersCreateHere` (iPhone, both paths; P-3 D): pressed in place on Thursday 10/8 at
+///   17:07 → 「ここに予定を作る」 (`event.createHere`), pressed at once (it lives 5 s from the lift) → the create sheet
+///   (「予定を追加」) with 17:00 and 18:00, and after its 「キャンセル」 `pk` and `ink` as before the press (the dot went,
+///   `.removeStrokes`); the trace has `EP`, `EM`, `EH1` (the press's one stroke) and the dot's landing `C+1…`, no `Ea`;
+///   pressed in place at 20:07 and left → the button is seen gone 3–9 s after the lift, and the dot (one stroke more) stays.
+///   With `createHere` or `fingerDrawingPress` off: the dot stays and no button comes.
+/// - `testOnAnIPadALongPressOnAnEmptySlotOpensTheCreateSheet` (iPad, one page): pressed on 10/8 at 17:07, dragged to 19:05 →
+///   the create sheet with 17:00 and 19:00; after its 「キャンセル」 nothing was written.
+/// - `testOnAnIPadAnEventIsCarriedToTheNextWeekThatPeeks` (iPad, joined, `--screenshot-offset-x 0.25` so the next week peeks
+///   on the right at the overview): 通院 (`demo-13`, Friday 10/9 14:00–15:00) to the next week's Monday → 10/12 14:00–15:00
+///   (question 1's default; `carryAcrossPages` off: kept on its page, the end column, Sunday 10/11).
+/// - `testOnTheDayPageTheSampleMovesDownAnHour` (one page): 歯科 on the day page, 100 lu (an hour) down → 15:00–16:00.
+/// - `testOnTheMonthPageALongPressShowsTheMenuAndMovesNothing` (one page): a chip of 10/7 pressed and dragged a row down →
+///   nothing moved and no menu; pressed in place → the menu, nothing moved; 「開く」 → the edit sheet (「予定を編集」).
+/// - `testALongPressOnAnAllDayBarShowsItsMenu` (one page): 「締切（予定を編集）」's long press → its `.contextMenu` 「開く」
+///   「複製」「削除」; 「複製」 → the copy `demo-23-copy-1` on 10/7 all day; 「取り消す」 → gone again.
+/// - `testReadOnlyMovesNothing` (one page, `--screenshot-readonly`): a press and drag moves nothing; let go in place → the
+///   menu as it is; 「複製」 → nothing written; the read-only toast is up (screenshot mode's `blocked` shows the toast; the
+///   launch's own read-only toast has the same words, so the book is what decides).
+/// - `testOnASundayFirstWeekTheSampleMovesToTheNextColumn` (one page, `--screenshot-week-start sunday`, w-2026-10-04): 歯科 from
+///   Wednesday's column (3) to Thursday's (4) → 10/8 14:00–15:00 (K-11).
+/// Pencil, the palm, two fingers and the trackpad cannot be made by XCUITest: the owner's check (§9).
+///
+/// The UI tests before 1.5 (§5.6, "長押しの時間より長く押して離す既存のテスト"): `grep -n 'press(forDuration' Tests/TegakiCalendarUITests`
+/// finds two presses longer than 0.5 s, both outside the paper — BlankPaperShotsUITests' 1.2 s on the folded bar's round button
+/// (its `.contextMenu`) and ColorPanelUITests' 1.0 s on the toolbar's colour dot — so the canvas's long press never sees them.
+/// Every other press on the paper is `press(forDuration: 0.05 or 0.1, thenDragTo:)` at 80–600 pt/s: the finger is 10 pt away
+/// (the press's allowable movement) within about 0.2 s, long before 0.5 s, so the press fails first; the holds at their ends
+/// come after the move, and the selected event's drag is on only while an event is selected (none there). Their answers do
+/// not change [estimate from the code; the ui-tests run is the check].
+@MainActor
+final class EventDragUITests: XCTestCase {
+    // MARK: - The demo (screenshot mode's 2026-10; paper lu)
+
+    /// 歯科 (`demo-26`): Wednesday 10/7 14:00–15:00, column 2 of the Monday-first week (x 447.7…630.6, y 1,120…1,200).
+    private static let sample = "demo-26"
+    private static let sampleHome = "2026-10-07T14:00/2026-10-07T15:00"
+    private static let sampleAnHourLater = "2026-10-07T15:00/2026-10-07T16:00"
+    private static let sampleLonger = "2026-10-07T14:00/2026-10-07T16:00"
+    private static let sampleNextDay = "2026-10-08T14:00/2026-10-08T15:00"
+    /// The copy 「複製」 makes of it (`DemoEventBook.copyId`: the item and "-copy-<n>").
+    private static let sampleCopy = "demo-26-copy-1"
+    /// 通院 (`demo-13`): Friday 10/9 14:00–15:00, column 4.
+    private static let friday = "demo-13"
+    private static let fridayHome = "2026-10-09T14:00/2026-10-09T15:00"
+    private static let fridayNextMonday = "2026-10-12T14:00/2026-10-12T15:00"
+    private static let fridayOwnSunday = "2026-10-11T14:00/2026-10-11T15:00"
+    /// 締切 (`demo-23`): all day on 10/7, a bar of the week's band read out as 「締切（予定を編集）」.
+    private static let deadline = "demo-23"
+    private static let deadlineHome = "2026-10-07T00:00/2026-10-08T00:00"
+    private static let deadlineCopy = "demo-23-copy-1"
+    private static let deadlineBar = "締切（予定を編集）"
+    /// The demo month's events (`ScreenshotMode.demoEvents(for:)`: 9 all-day, 13 timed and the 7th's 4).
+    private static let demoCount = 26
+    private static let weekPage = "w-2026-10-05"
+    private static let sundayWeekPage = "w-2026-10-04"
+
+    /// The words (ja; `tools/l10n/source`).
+    private enum Words {
+        static let moved = "予定を移動しました"
+        static let resized = "予定の時間を変えました"
+        static let duplicated = "予定を複製しました"
+        static let deleted = "予定を削除しました"
+        static let undone = "元に戻しました"
+        static let readOnly = "閲覧専用です。書く・消す・予定を作るには購読が必要です"
+        static let toolbarUndo = "元に戻す"
+        /// The bar's 「しまう」 (`toolbar.collapse.spoken`), outside the scrolling row at its right end.
+        static let toolbarCollapse = "ツールバーをしまう"
+        static let open = "開く"
+        static let duplicate = "複製"
+        static let delete = "削除"
+        static let cancel = "キャンセル"
+        static let createTitle = "予定を追加"
+        static let editTitle = "予定を編集"
+    }
+
+    /// The overlay's identifiers (`EventDragOverlay`, `ToastView`).
+    private enum Ids {
+        static let state = "events.state"
+        static let menuOpen = "event.menu.open"
+        static let menuDuplicate = "event.menu.duplicate"
+        static let menuDelete = "event.menu.delete"
+        static let createHere = "event.createHere"
+        static let toastAction = "toast.action"
+        static let canvas = "ink-canvas"
+        static let spanState = "span.state"
+    }
+
+    /// The paper (`PaperSpec`).
+    private enum Paper {
+        static let weekWidth: CGFloat = 1400
+        static let weekGutter: CGFloat = 64
+        static let weekColumn: CGFloat = (1400 - 64) / 7
+        static let weekHour: CGFloat = 80
+        static let dayHour: CGFloat = 100
+        /// The day page's boxes: x 76…646 (the gutter 72 and 4; the timeline's right 660 less 14).
+        static let dayBoxMidX: CGFloat = 361
+        /// A chip of 10/7 on the month page: column 2 (x 400…600), row 1 (y 175…350, one all-day lane), its chips from
+        /// 175 + 28 + 25 = 228, 20 lu each (three chips: 打合せ 10:00, 電話 10:30, 歯科 14:00).
+        static let monthChip = CGPoint(x: 500, y: 258)
+        static let monthRow: CGFloat = 175
+
+        /// The middle of column `index` of a week page.
+        static func column(_ index: Int) -> CGFloat { weekGutter + (CGFloat(index) + 0.5) * weekColumn }
+        static func week(_ hours: Double) -> CGFloat { CGFloat(hours) * weekHour }
+        static func day(_ hours: Double) -> CGFloat { CGFloat(hours) * dayHour }
+    }
+
+    /// How far (pt) a gesture's points keep from the canvas's edges (the auto scroll's band is 44, `EventDrag.edgeBand`).
+    private static let edgeMargin: CGFloat = 50
+    /// A gesture whose synthesis took this much longer than its own length met an overloaded simulator (logged).
+    private static let slowGesture: TimeInterval = 2.5
+
+    // MARK: - The device and the parts of §8.5
+
+    /// What this device runs: the iPhone with 「指でも書く」 on (its default), the iPad with it off.
+    private struct Rig {
+        let phone: Bool
+        let features: Features
+
+        var fingerDraws: Bool { phone }
+        /// The press's duration (`EventPress.durationWithFinger` 0.7 s with 「指でも書く」, `duration` 0.5 s without) and 0.3 s.
+        var hold: TimeInterval { phone ? 1.0 : 0.8 }
+        /// Does a long press work here at all (cut 4 of §8.5 stops it while 「指でも書く」 is on)?
+        var pressWorks: Bool { !phone || features.fingerDrawingPress }
+        var name: String { phone ? "iPhone (指でも書く on)" : "iPad (指でも書く off)" }
+    }
+
+    /// `EventFeatures.current` (Views/EventDragController.swift, §8.5's one constant), as its source says.
+    private struct Features {
+        var carryAcrossPages = true
+        var createHere = true
+        var spokenMoves = true
+        var fingerDrawingPress = true
+        var source = "the shipped default (all on)"
+
+        var text: String {
+            "carryAcrossPages=\(carryAcrossPages) createHere=\(createHere) spokenMoves=\(spokenMoves) "
+                + "fingerDrawingPress=\(fingerDrawingPress) (\(source))"
+        }
+
+        /// Reads the line `static let current = EventFeatures(…)` of the app's source next to this file's checkout (the job
+        /// builds and tests in one checkout). Unreadable or unparsable: every part on, and the reason in `source`.
+        static func read() -> Features {
+            let relative = "Sources/TegakiCalendar/Views/EventDragController.swift"
+            let repository = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            guard let text = try? String(contentsOf: repository.appendingPathComponent(relative), encoding: .utf8) else {
+                return Features(source: "\(relative) not readable: every part taken as on")
+            }
+            guard let head = text.range(of: "static let current = EventFeatures("),
+                  let tail = text.range(of: ")", range: head.upperBound..<text.endIndex) else {
+                return Features(source: "no `static let current = EventFeatures(` in \(relative): every part taken as on")
+            }
+            let arguments = String(text[head.upperBound..<tail.lowerBound])
+            var values: [String: Bool] = [:]
+            for part in arguments.split(separator: ",") {
+                let pair = part.split(separator: ":").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                guard pair.count == 2, pair[1] == "true" || pair[1] == "false" else { continue }
+                values[pair[0]] = pair[1] == "true"
+            }
+            let names = ["carryAcrossPages", "createHere", "spokenMoves", "fingerDrawingPress"]
+            guard names.allSatisfy({ values[$0] != nil }) else {
+                return Features(source: "\(relative) reads \"\(arguments)\": every part taken as on")
+            }
+            return Features(carryAcrossPages: values["carryAcrossPages"]!, createHere: values["createHere"]!,
+                            spokenMoves: values["spokenMoves"]!, fingerDrawingPress: values["fingerDrawingPress"]!,
+                            source: "read from \(relative)")
+        }
+    }
+
+    private func makeRig() throws -> Rig {
+        let idiom = UIDevice.current.userInterfaceIdiom
+        guard idiom == .phone || idiom == .pad else { throw XCTSkip("the finger's UI tests are for an iPhone or an iPad") }
+        continueAfterFailure = true
+        let rig = Rig(phone: idiom == .phone, features: Features.read())
+        log("\(rig.name); EventFeatures \(rig.features.text)")
+        return rig
+    }
+
+    // MARK: - Tests
+
+    func testALongPressMovesTheSampleAndBothUndosPutItBack() throws {
+        let rig = try makeRig()
+        for joined in [false, true] {
+            moveAndUndo(rig, joined: joined)
+        }
+    }
+
+    func testReleasedInPlaceTheMenuDuplicatesAndDeletes() throws {
+        let rig = try makeRig()
+        let name = "menu (joined)"
+        let app = launch(rig, page: "week", joined: true, name)
+        defer { app.terminate() }
+        guard let start = settled(app, joined: true, name), sampleIsHome(start, name) else { return }
+        let centre = start.screen(CGPoint(x: Paper.column(2), y: Paper.week(14.5)))
+        guard inside(start, [centre], name) else { return }
+
+        let mark = start.probe.lastTime
+        press(app, at: centre, for: rig.hold, name)
+        let released = Date()
+        guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
+        guard waitForMenu(app, timeout: 5) else {
+            keepScreenshot(app, "\(name) — no menu")
+            return XCTFail("\(name): let go in place, the menu 「開く」「複製」「削除」 did not come (book \(read(app)?.book.raw ?? "-"))")
+        }
+        keepScreenshot(app, "\(name) — the menu")
+
+        // A menu goes 10 s after it came, untouched (`EventDragController.selectionTimeout`, §3.5), and on the iPhone runner
+        // each query takes 0.5–1 s (run 46833132357: 「複製」 landed about 9.5 s after the release, the copy's 「削除」 11.2 s
+        // after 「複製」, when the copy's menu had gone). So each menu button is pressed at once and the book is read after:
+        // 「複製」 now, the copy's 「削除」 (its menu is a new 10 s, `duplicate`) right after the toast, the book while the
+        // confirmation is up (nothing is removed before it).
+        tapElement(app, Ids.menuDuplicate, name, menuCame: released)
+        var copyMenuCame = Date()
+        _ = checkToast(app, Words.duplicated, action: true, name)
+        if !element(app, Ids.menuDelete).exists {
+            // The copy's menu went (a slow runner past the 10 s): the copy lies right of the original now (two columns).
+            log("\(name): the copy's menu is gone; pressing the copy (the right half of 10/7's column)")
+            press(app, at: start.screen(CGPoint(x: Paper.column(2) + Paper.weekColumn * 0.25, y: Paper.week(14.5))), for: rig.hold, name)
+            copyMenuCame = Date()
+            guard waitForMenu(app, timeout: 5) else {
+                return XCTFail("\(name): the copy's menu did not come back (book \(read(app)?.book.raw ?? "-"))")
+            }
+        }
+        tapElement(app, Ids.menuDelete, name, menuCame: copyMenuCame)
+        guard let confirm = deleteConfirmation(app) else {
+            keepScreenshot(app, "\(name) — no confirmation")
+            return XCTFail("\(name): 「削除」 asked nothing (no 「削除」 of the confirmation 「この予定を削除しますか？」)")
+        }
+        // Behind the confirmation: the release in place moved and wrote nothing, 「複製」 made one copy at the same time, and
+        // nothing is removed yet.
+        guard let copied = waitForBook(app, timeout: 6, "\(name): the copy", until: {
+            $0.count == Self.demoCount + 1 && $0.range(of: Self.sampleCopy) == Self.sampleHome && $0.range(of: Self.sample) == Self.sampleHome
+        }) else {
+            return XCTFail("\(name): before the confirmation, not 歯科 at home and one copy at the same time, \(Self.demoCount + 1) events "
+                           + "(book \(read(app)?.book.raw ?? "-"))")
+        }
+        log("\(name): copied: \(copied.book.rows(item: Self.sampleCopy).map(\.text).joined(separator: ", "))")
+        confirm.tap()
+        guard waitForBook(app, timeout: 6, "\(name): the copy removed", until: {
+            $0.count == Self.demoCount && $0.rows(item: Self.sampleCopy).isEmpty && $0.range(of: Self.sample) == Self.sampleHome
+        }) != nil else {
+            return XCTFail("\(name): the confirmed 「削除」 did not remove the copy alone (book \(read(app)?.book.raw ?? "-"))")
+        }
+        _ = checkToast(app, Words.deleted, action: false, name)
+        checkTrace(app, after: mark, name, expect: ["EP", "EM"] + (rig.phone ? ["Ea"] : []), absent: ["EPx"])
+        if rig.phone {
+            checkInkStays(app, before: start.probe, mark: mark, delta: 0, "\(name): let go in place")
+        }
+        result("\(name): menu ○, copy ○, the copy's 削除 through its confirmation ○")
+    }
+
+    func testAHandleChangesTheLength() throws {
+        let rig = try makeRig()
+        let name = "handle (one page)"
+        let app = launch(rig, page: "week", joined: false, name)
+        defer { app.terminate() }
+        guard let start = settled(app, joined: false, name), sampleIsHome(start, name) else { return }
+        let x = Paper.column(2)
+        let centre = start.screen(CGPoint(x: x, y: Paper.week(14.5)))
+        // The bottom handle: 3 lu above the box's bottom (inside its 44 pt target, `EventPress.selectionPart`).
+        let handle = start.screen(CGPoint(x: x, y: Paper.week(15) - 3))
+        let pulled = start.screen(CGPoint(x: x, y: Paper.week(16) - 3))
+        guard inside(start, [centre, handle, pulled], name) else { return }
+
+        // Selected, then the handle at once (the selection lasts 10 s untouched): nothing is read between the two.
+        let mark = start.probe.lastTime
+        press(app, at: centre, for: rig.hold, name)
+        guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
+        drag(app, from: handle, to: pulled, velocity: 150, after: 0.3, name)
+        guard let longer = waitForBook(app, timeout: 8, "\(name): longer", until: { $0.range(of: Self.sample) == Self.sampleLonger }) else {
+            keepScreenshot(app, "\(name) — not longer")
+            return XCTFail("\(name): the bottom handle 80 lu down did not make 歯科 14:00–16:00 (book \(read(app)?.book.raw ?? "-"))")
+        }
+        log("\(name): \(longer.book.rows(item: Self.sample).map(\.text).joined(separator: ", "))")
+        keepScreenshot(app, "\(name) — longer")
+        _ = checkToast(app, Words.resized, action: true, name)
+        checkTrace(app, after: mark, name, expect: ["EP", "ED", "EM"], absent: ["EPx"])
+        result("\(name): 14:00–16:00 ○")
+    }
+
+    func testASelectedEventMovesWithoutALongPressAndTheFingerOutsideScrolls() throws {
+        let rig = try makeRig()
+        let name = "selected (joined)"
+        let app = launch(rig, page: "week", joined: true, name)
+        defer { app.terminate() }
+        guard let start = settled(app, joined: true, name), sampleIsHome(start, name) else { return }
+        let x = Paper.column(2)
+        let centre = start.screen(CGPoint(x: x, y: Paper.week(14.5)))
+        let lower = start.screen(CGPoint(x: x, y: Paper.week(15.5)))
+        guard inside(start, [centre, lower], name) else { return }
+
+        // 1. Selected, then dragged from its middle without a long press.
+        let mark = start.probe.lastTime
+        press(app, at: centre, for: rig.hold, name)
+        guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
+        drag(app, from: centre, to: lower, velocity: 150, after: 0.3, name)
+        guard waitForBook(app, timeout: 8, "\(name): moved", until: { $0.range(of: Self.sample) == Self.sampleAnHourLater }) != nil else {
+            keepScreenshot(app, "\(name) — not moved")
+            return XCTFail("\(name): the selected 歯科 dragged 80 lu down without a long press is not at 15:00–16:00 (book \(read(app)?.book.raw ?? "-"))")
+        }
+        _ = checkToast(app, Words.moved, action: true, name)
+        checkTrace(app, after: mark, name, expect: ["EP", "ED", "EM"], absent: ["EPx"])
+
+        // 2. Selected again where it landed (its box once its paper came, ≤ 1 s), then the same finger's drag from 19:00,
+        // below it and its handle: the paper scrolls, the event stays.
+        Thread.sleep(forTimeInterval: 1.2)
+        guard let landed = settled(app, joined: true, "\(name): landed") else { return }
+        let again = landed.screen(CGPoint(x: x, y: Paper.week(15.5)))
+        let outside = landed.screen(CGPoint(x: x, y: Paper.week(19)))
+        let up = landed.screen(CGPoint(x: x, y: Paper.week(16.5)))
+        guard inside(landed, [again, outside, up], name) else { return }
+        let mark2 = landed.probe.lastTime
+        press(app, at: again, for: rig.hold, name)
+        drag(app, from: outside, to: up, velocity: 300, after: 0.3, name)
+        let menuStayed = element(app, Ids.menuOpen).exists
+        Thread.sleep(forTimeInterval: 1.5)
+        guard let after = read(app) else { return XCTFail("\(name): no probe after the drag outside") }
+        let scrolled = after.probe.offset.y - landed.probe.offset.y
+        log("\(name): outside: oy \(number(landed.probe.offset.y)) → \(number(after.probe.offset.y)) (\(number(scrolled)) pt), "
+            + "pk \(landed.probe.pk) → \(after.probe.pk), the menu \(menuStayed ? "still up" : "gone") after the drag; "
+            + "trace \(tokensText(after.probe, after: mark2))")
+        keepScreenshot(app, "\(name) — after the drag outside")
+        XCTAssertEqual(after.book.range(of: Self.sample), Self.sampleAnHourLater, "\(name): a drag outside the selected event did not move it")
+        XCTAssertGreaterThan(scrolled, 20, "\(name): a drag outside the selected event scrolled the paper (oy \(landed.probe.offset.y) → \(after.probe.offset.y))")
+        if rig.phone {
+            XCTAssertEqual(after.probe.pk, landed.probe.pk, "\(name): while an event is selected the finger writes nothing (pk)")
+            XCTAssertEqual(after.probe.ink, landed.probe.ink, "\(name): while an event is selected the finger writes nothing (ink)")
+        }
+        result("\(name): the drag without a long press ○, the finger outside scrolled \(number(scrolled)) pt and moved nothing")
+    }
+
+    func testOnAPhoneALongPressOnAnEmptySlotOffersCreateHere() throws {
+        let rig = try makeRig()
+        try XCTSkipIf(!rig.phone, "「ここに予定を作る」 is 「指でも書く」 on's; the iPad's empty slot opens the sheet (testOnAnIPadALongPress…)")
+        for joined in [false, true] {
+            createHere(rig, joined: joined)
+        }
+    }
+
+    func testOnAnIPadALongPressOnAnEmptySlotOpensTheCreateSheet() throws {
+        let rig = try makeRig()
+        try XCTSkipIf(rig.phone, "the draft of an empty slot is 「指でも書く」 off's (the iPad's); the iPhone's is 「ここに予定を作る」")
+        let name = "draft (one page)"
+        let app = launch(rig, page: "week", joined: false, name)
+        defer { app.terminate() }
+        guard let start = settled(app, joined: false, name) else { return }
+        // Thursday 10/8 at 17:07 (empty) → the draft from 17:00; the finger to 19:05 → its end 19:00 (the nearest quarter).
+        let slot = start.screen(CGPoint(x: Paper.column(3), y: Paper.week(17 + 7.0 / 60)))
+        let end = start.screen(CGPoint(x: Paper.column(3), y: Paper.week(19 + 5.0 / 60)))
+        guard inside(start, [slot, end], name) else { return }
+        let mark = start.probe.lastTime
+        pressAndDrag(app, from: slot, to: end, hold: rig.hold, velocity: 150, after: 0.3, name)
+        guard sheetUp(app, Words.createTitle, timeout: 10) else {
+            keepScreenshot(app, "\(name) — no sheet")
+            return XCTFail("\(name): the long press on an empty slot let go at 19:05 opened no create sheet (「\(Words.createTitle)」)")
+        }
+        keepScreenshot(app, "\(name) — the create sheet")
+        XCTAssertTrue(sheetShows(app, hour: 17, minute: 0), "\(name): the sheet starts at 17:00 (the pressed 17:07's quarter)")
+        XCTAssertTrue(sheetShows(app, hour: 19, minute: 0), "\(name): the sheet ends at 19:00 (the finger's 19:05, the nearest quarter)")
+        closeSheet(app, Words.createTitle, name)
+        let after = read(app)
+        XCTAssertEqual(after?.book.count, Self.demoCount, "\(name): nothing is written before the sheet's 保存")
+        XCTAssertEqual(after?.book.raw, start.book.raw, "\(name): the book is as before")
+        checkTrace(app, after: mark, name, expect: ["EP", "EM"], absent: ["EPx"])
+        result("\(name): the create sheet 17:00–19:00 ○, nothing written")
+    }
+
+    func testOnAnIPadAnEventIsCarriedToTheNextWeekThatPeeks() throws {
+        let rig = try makeRig()
+        try XCTSkipIf(rig.phone, "the next week peeking at the overview is the 13-inch iPad's in portrait (§5.6)")
+        let name = "carry (joined)"
+        let app = launch(rig, page: "week", joined: true, extra: ["--screenshot-offset-x", "0.25"], name)
+        defer { app.terminate() }
+        guard let start = settled(app, joined: true, name) else { return }
+        guard start.book.range(of: Self.friday) == Self.fridayHome else {
+            return XCTFail("\(name): 通院 (demo-13) is not at Friday 14:00–15:00 (book \(start.book.raw))")
+        }
+        let from = start.screen(CGPoint(x: Paper.column(4), y: Paper.week(14.5)))
+        let to = start.screen(CGPoint(x: Paper.weekWidth + Paper.column(0), y: Paper.week(14.5)))
+        log("\(name): Friday 10/9 at \(text(from)), the next week's Monday 10/12 at \(text(to)), canvas \(text(start.probe.frame))")
+        guard inside(start, [from, to], name) else { return }
+        let mark = start.probe.lastTime
+        pressAndDrag(app, from: from, to: to, hold: rig.hold, velocity: 300, after: 0.3, name)
+        let expected = rig.features.carryAcrossPages ? Self.fridayNextMonday : Self.fridayOwnSunday
+        guard let carried = waitForBook(app, timeout: 8, "\(name): carried", until: { $0.range(of: Self.friday) == expected }) else {
+            keepScreenshot(app, "\(name) — not carried")
+            return XCTFail("\(name): 通院 dropped on the next week's Monday is not at \(expected) (carryAcrossPages=\(rig.features.carryAcrossPages); "
+                           + "book \(read(app)?.book.raw ?? "-"))")
+        }
+        log("\(name): \(carried.book.rows(item: Self.friday).map(\.text).joined(separator: ", ")); span.state \(carried.stateRaw)")
+        keepScreenshot(app, "\(name) — carried")
+        _ = checkToast(app, Words.moved, action: true, name)
+        checkTrace(app, after: mark, name, expect: ["EP", "EM"], absent: ["EPx"])
+        result("\(name): \(rig.features.carryAcrossPages ? "carried to 10/12" : "kept on its page, 10/11") ○")
+    }
+
+    func testOnTheDayPageTheSampleMovesDownAnHour() throws {
+        let rig = try makeRig()
+        let name = "day (one page)"
+        let app = launch(rig, page: "day", joined: false, name)
+        defer { app.terminate() }
+        guard let start = settled(app, joined: false, name), sampleIsHome(start, name) else { return }
+        let from = start.screen(CGPoint(x: Paper.dayBoxMidX, y: Paper.day(14.5)))
+        let to = start.screen(CGPoint(x: Paper.dayBoxMidX, y: Paper.day(15.5)))
+        guard inside(start, [from, to], name) else { return }
+        let mark = start.probe.lastTime
+        pressAndDrag(app, from: from, to: to, hold: rig.hold, velocity: 150, after: 0.3, name)
+        guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
+        guard waitForBook(app, timeout: 8, "\(name): moved", until: { $0.range(of: Self.sample) == Self.sampleAnHourLater }) != nil else {
+            keepScreenshot(app, "\(name) — not moved")
+            return XCTFail("\(name): 歯科 pressed and dragged 100 lu down on the day page is not at 15:00–16:00 (book \(read(app)?.book.raw ?? "-"))")
+        }
+        _ = checkToast(app, Words.moved, action: true, name)
+        checkTrace(app, after: mark, name, expect: ["EP", "EM"] + (rig.phone ? ["Ea"] : []), absent: ["EPx"])
+        if rig.phone {
+            checkInkStays(app, before: start.probe, mark: mark, delta: 0, name)
+        }
+        result("\(name): 15:00–16:00 ○")
+    }
+
+    func testOnTheMonthPageALongPressShowsTheMenuAndMovesNothing() throws {
+        let rig = try makeRig()
+        let name = "month (one page)"
+        let app = launch(rig, page: "month", joined: false, name)
+        defer { app.terminate() }
+        guard let start = settled(app, joined: false, name) else { return }
+        let chip = start.screen(Paper.monthChip)
+        let below = start.screen(CGPoint(x: Paper.monthChip.x, y: Paper.monthChip.y + Paper.monthRow))
+        guard inside(start, [chip, below], name) else { return }
+
+        // 1. Pressed and dragged a row down: a month never moves an event (§3.8), and a move is no menu.
+        let mark = start.probe.lastTime
+        pressAndDrag(app, from: chip, to: below, hold: rig.hold, velocity: 150, after: 0.3, name)
+        guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
+        Thread.sleep(forTimeInterval: 1.5)
+        let dragged = read(app)
+        XCTAssertEqual(dragged?.book.raw, start.book.raw, "\(name): a chip pressed and dragged moved nothing")
+        XCTAssertFalse(element(app, Ids.menuOpen).exists, "\(name): a press that moved shows no menu")
+        checkTrace(app, after: mark, name, expect: ["EP", "EM"] + (rig.phone ? ["Ea"] : []), absent: ["EPx"])
+
+        // 2. Pressed in place: the menu (a writable demo event: all three), nothing moved; 「開く」 opens the editor.
+        guard let still = settled(app, joined: false, "\(name): before the press in place") else { return }
+        let mark2 = still.probe.lastTime
+        press(app, at: chip, for: rig.hold, name)
+        guard waitForMenu(app, timeout: 5) else {
+            keepScreenshot(app, "\(name) — no menu")
+            return XCTFail("\(name): a chip let go in place showed no menu 「開く」「複製」「削除」")
+        }
+        keepScreenshot(app, "\(name) — the menu")
+        XCTAssertEqual(read(app)?.book.raw, start.book.raw, "\(name): the menu moved nothing")
+        tapElement(app, Ids.menuOpen, name)
+        XCTAssertTrue(sheetUp(app, Words.editTitle, timeout: 10), "\(name): 「開く」 opened the event's sheet (「\(Words.editTitle)」)")
+        closeSheet(app, Words.editTitle, name)
+        checkTrace(app, after: mark2, name, expect: ["EP", "EM"] + (rig.phone ? ["Ea"] : []), absent: ["EPx"])
+        if rig.phone {
+            checkInkStays(app, before: start.probe, mark: mark, delta: 0, "\(name): both presses")
+        }
+        result("\(name): nothing moved, the menu ○, 開く ○")
+    }
+
+    func testALongPressOnAnAllDayBarShowsItsMenu() throws {
+        let rig = try makeRig()
+        let name = "band (one page)"
+        let app = launch(rig, page: "week", joined: false, name)
+        defer { app.terminate() }
+        guard let start = settled(app, joined: false, name) else { return }
+        guard start.book.range(of: Self.deadline) == Self.deadlineHome else {
+            return XCTFail("\(name): 締切 (demo-23) is not all day on 10/7 (book \(start.book.raw))")
+        }
+        let bar = app.buttons.matching(NSPredicate(format: "label == %@", Self.deadlineBar)).firstMatch
+        guard bar.waitForExistence(timeout: 5) else {
+            return XCTFail("\(name): no bar 「\(Self.deadlineBar)」 in the band")
+        }
+        // The bar may run past the window's edge (the band follows the paper): its part on the screen is pressed.
+        let window = app.windows.firstMatch.frame
+        let shown = bar.frame.intersection(window.insetBy(dx: 8, dy: 8))
+        guard !shown.isNull, shown.width > 8, shown.height > 4 else {
+            return XCTFail("\(name): the bar \(text(bar.frame)) is not on the screen \(text(window))")
+        }
+        log("\(name): the bar at \(text(bar.frame)), pressed at \(text(CGPoint(x: shown.midX, y: shown.midY)))")
+        press(app, at: CGPoint(x: shown.midX, y: shown.midY), for: 1.0, name)
+        let duplicate = app.buttons.matching(NSPredicate(format: "label == %@", Words.duplicate)).firstMatch
+        guard duplicate.waitForExistence(timeout: 5) else {
+            keepScreenshot(app, "\(name) — no menu")
+            return XCTFail("\(name): the bar's long press showed no menu with 「\(Words.duplicate)」")
+        }
+        keepScreenshot(app, "\(name) — the menu")
+        for word in [Words.open, Words.delete] {
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@", word)).firstMatch.exists,
+                          "\(name): the bar's menu has 「\(word)」")
+        }
+        duplicate.tap()
+        guard waitForBook(app, timeout: 6, "\(name): the copy", until: {
+            $0.count == Self.demoCount + 1 && $0.range(of: Self.deadlineCopy) == Self.deadlineHome
+        }) != nil else {
+            return XCTFail("\(name): the bar's 「複製」 made no all-day copy on 10/7 (book \(read(app)?.book.raw ?? "-"))")
+        }
+        guard checkToast(app, Words.duplicated, action: true, name) else { return }
+        tapElement(app, Ids.toastAction, name)
+        guard waitForBook(app, timeout: 6, "\(name): the copy undone", until: {
+            $0.count == Self.demoCount && $0.rows(item: Self.deadlineCopy).isEmpty
+        }) != nil else {
+            return XCTFail("\(name): 「取り消す」 did not remove the bar's copy (book \(read(app)?.book.raw ?? "-"))")
+        }
+        _ = checkToast(app, Words.undone, action: false, name)
+        result("\(name): the bar's menu ○, 複製 ○, 取り消す ○")
+    }
+
+    func testReadOnlyMovesNothing() throws {
+        let rig = try makeRig()
+        let name = "read only (one page)"
+        let app = launch(rig, page: "week", joined: false, extra: ["--screenshot-readonly"], name)
+        defer { app.terminate() }
+        guard let start = settled(app, joined: false, name), sampleIsHome(start, name) else { return }
+        let centre = start.screen(CGPoint(x: Paper.column(2), y: Paper.week(14.5)))
+        let lower = start.screen(CGPoint(x: Paper.column(2), y: Paper.week(15.5)))
+        guard inside(start, [centre, lower], name) else { return }
+
+        let mark = start.probe.lastTime
+        pressAndDrag(app, from: centre, to: lower, hold: rig.hold, velocity: 150, after: 0.3, name)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(read(app)?.book.raw, start.book.raw, "\(name): a press and drag moved nothing")
+        XCTAssertTrue(textElement(app, Words.readOnly).exists, "\(name): the read-only toast is up")
+        guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
+        checkTrace(app, after: mark, name, expect: ["EP", "EM"], absent: ["EPx"])
+
+        guard let still = settled(app, joined: false, "\(name): before the press in place") else { return }
+        press(app, at: centre, for: rig.hold, name)
+        guard waitForMenu(app, timeout: 5) else {
+            keepScreenshot(app, "\(name) — no menu")
+            return XCTFail("\(name): let go in place, read only shows the menu as it is (「開く」「複製」「削除」)")
+        }
+        tapElement(app, Ids.menuDuplicate, name)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(read(app)?.book.raw, still.book.raw, "\(name): 「複製」 wrote nothing (`.createEvent` is stopped)")
+        XCTAssertTrue(textElement(app, Words.readOnly).exists, "\(name): the read-only toast is up after 「複製」")
+        keepScreenshot(app, "\(name) — after 複製")
+        result("\(name): nothing moved, 複製 stopped ○")
+    }
+
+    func testOnASundayFirstWeekTheSampleMovesToTheNextColumn() throws {
+        let rig = try makeRig()
+        let name = "Sunday first (one page)"
+        let app = launch(rig, page: "week", joined: false, extra: ["--screenshot-week-start", "sunday"], name)
+        defer { app.terminate() }
+        guard let start = settled(app, joined: false, name), sampleIsHome(start, name) else { return }
+        XCTAssertEqual(start.probe.page, Self.sundayWeekPage, "\(name): the Sunday-first week of 10/7")
+        let from = start.screen(CGPoint(x: Paper.column(3), y: Paper.week(14.5)))
+        let to = start.screen(CGPoint(x: Paper.column(4), y: Paper.week(14.5)))
+        guard inside(start, [from, to], name) else { return }
+        let mark = start.probe.lastTime
+        pressAndDrag(app, from: from, to: to, hold: rig.hold, velocity: 150, after: 0.3, name)
+        guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
+        guard waitForBook(app, timeout: 8, "\(name): moved", until: { $0.range(of: Self.sample) == Self.sampleNextDay }) != nil else {
+            keepScreenshot(app, "\(name) — not moved")
+            return XCTFail("\(name): 歯科 dragged from Wednesday's column to Thursday's is not at 10/8 14:00–15:00 (book \(read(app)?.book.raw ?? "-"))")
+        }
+        checkTrace(app, after: mark, name, expect: ["EP", "EM"], absent: ["EPx"])
+        result("\(name): 10/8 14:00–15:00 ○")
+    }
+
+    // MARK: - The steps shared by the paths
+
+    /// Moved an hour down → 「取り消す」 → back; moved again → ↶ → back (the type's comment).
+    private func moveAndUndo(_ rig: Rig, joined: Bool) {
+        let name = "move (\(joined ? "joined" : "one page"))"
+        let app = launch(rig, page: "week", joined: joined, name)
+        defer { app.terminate() }
+        guard let start = settled(app, joined: joined, name), sampleIsHome(start, name) else { return }
+        let x = Paper.column(2)
+        let centre = start.screen(CGPoint(x: x, y: Paper.week(14.5)))
+        let lower = start.screen(CGPoint(x: x, y: Paper.week(15.5)))
+        guard inside(start, [centre, lower], name) else { return }
+
+        // 1. Pressed, moved an hour down, let go.
+        let mark = start.probe.lastTime
+        pressAndDrag(app, from: centre, to: lower, hold: rig.hold, velocity: 150, after: 0.3, name)
+        guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
+        guard let moved = waitForBook(app, timeout: 8, "\(name): moved", until: { $0.range(of: Self.sample) == Self.sampleAnHourLater }) else {
+            keepScreenshot(app, "\(name) — not moved")
+            return XCTFail("\(name): 歯科 pressed and dragged 80 lu down is not at 15:00–16:00 (book \(read(app)?.book.raw ?? "-"); "
+                           + "probe \(probe(app)?.raw ?? "-"))")
+        }
+        let movedId = moved.book.id(of: Self.sample) ?? "-"
+        log("\(name): moved: \(movedId) \(Self.sampleAnHourLater)")
+        XCTAssertNotEqual(movedId, Self.sample, "\(name): the moved event's id follows its new start (\"<item>@<seconds>\", as EventKit's)")
+        keepScreenshot(app, "\(name) — moved")
+        let toast = checkToast(app, Words.moved, action: true, name)
+        checkTrace(app, after: mark, name, expect: ["EP", "EM"] + (rig.phone ? ["Ea"] : []), absent: ["EPx"])
+
+        // 2. 「取り消す」 (pressed before the reads of the ink below, well inside the toast's time; the undo writes no ink).
+        guard toast else { return }
+        tapElement(app, Ids.toastAction, name)
+        guard let back = waitForBook(app, timeout: 6, "\(name): undone", until: {
+            $0.range(of: Self.sample) == Self.sampleHome && $0.id(of: Self.sample) == Self.sample
+        }) else {
+            return XCTFail("\(name): 「取り消す」 did not put 歯科 back at 14:00–15:00 under its own id (book \(read(app)?.book.raw ?? "-"))")
+        }
+        XCTAssertEqual(back.book.count, Self.demoCount, "\(name): the undo wrote nothing else")
+        _ = checkToast(app, Words.undone, action: false, name)
+        if rig.phone {
+            checkInkStays(app, before: start.probe, mark: mark, delta: 0, "\(name): moved")
+        }
+
+        // 3. Moved again (once its box is back on the paper), then the toolbar's ↶.
+        Thread.sleep(forTimeInterval: 1.2)
+        guard let again = settled(app, joined: joined, "\(name): again") else { return }
+        let mark2 = again.probe.lastTime
+        pressAndDrag(app, from: again.screen(CGPoint(x: x, y: Paper.week(14.5))), to: again.screen(CGPoint(x: x, y: Paper.week(15.5))),
+                     hold: rig.hold, velocity: 150, after: 0.3, name)
+        guard waitForBook(app, timeout: 8, "\(name): moved again", until: { $0.range(of: Self.sample) == Self.sampleAnHourLater }) != nil else {
+            return XCTFail("\(name): the second move did not put 歯科 at 15:00–16:00 (book \(read(app)?.book.raw ?? "-"))")
+        }
+        checkTrace(app, after: mark2, name, expect: ["EP", "EM"], absent: ["EPx"])
+        guard let undo = enabledButton(app, label: Words.toolbarUndo, timeout: 5) else {
+            keepScreenshot(app, "\(name) — no ↶")
+            return XCTFail("\(name): no 「\(Words.toolbarUndo)」 (↶) that can be pressed after the move")
+        }
+        log("\(name): ↶ at \(text(undo.frame))")
+        undo.tap()
+        guard waitForBook(app, timeout: 6, "\(name): ↶", until: {
+            $0.range(of: Self.sample) == Self.sampleHome && $0.id(of: Self.sample) == Self.sample
+        }) != nil else {
+            keepScreenshot(app, "\(name) — ↶ did not undo")
+            return XCTFail("\(name): ↶ did not put 歯科 back at 14:00–15:00 (book \(read(app)?.book.raw ?? "-"))")
+        }
+        _ = checkToast(app, Words.undone, action: false, name)
+        if rig.phone {
+            checkInkStays(app, before: again.probe, mark: mark2, delta: 0, "\(name): moved again")
+        }
+        result("\(name): moved ○, 取り消す ○, ↶ ○\(rig.phone ? ", no stroke stayed" : "")")
+    }
+
+    /// 「ここに予定を作る」 pressed (the sheet, the dot gone) and left (gone within 5 s, the dot stays). The button lives 5 s from
+    /// the lift (`EventDragController.createHereLifetime`), so it is pressed as soon as it is seen and what the press left (the
+    /// dot's landing, the trace) is read after the sheet.
+    private func createHere(_ rig: Rig, joined: Bool) {
+        let name = "create here (\(joined ? "joined" : "one page"))"
+        let app = launch(rig, page: "week", joined: joined, name)
+        defer { app.terminate() }
+        guard let start = settled(app, joined: joined, name) else { return }
+        let offered = rig.features.createHere && rig.features.fingerDrawingPress
+        let button = element(app, Ids.createHere)
+
+        // 1. Thursday 10/8 at 17:07, still: the button; pressed: the sheet 17:00–18:00, and after it no dot.
+        let slot = start.screen(CGPoint(x: Paper.column(3), y: Paper.week(17 + 7.0 / 60)))
+        let slot2 = start.screen(CGPoint(x: Paper.column(3), y: Paper.week(20 + 7.0 / 60)))
+        guard inside(start, [slot, slot2], name) else { return }
+        let mark = start.probe.lastTime
+        press(app, at: slot, for: rig.hold, name)
+        guard offered else {
+            XCTAssertNotNil(waitForProbe(app, timeout: 6, "\(name): the dot", until: { $0.pk == start.probe.pk + 1 && $0.ink == start.probe.ink + 1 }),
+                            "\(name): the finger's long press on an empty slot wrote its dot, as before")
+            Thread.sleep(forTimeInterval: 2)
+            XCTAssertFalse(button.exists, "\(name): 「ここに予定を作る」 is cut (createHere=\(rig.features.createHere), "
+                           + "fingerDrawingPress=\(rig.features.fingerDrawingPress)): no button")
+            return result("\(name): cut, no button, the dot stays ○")
+        }
+        guard button.waitForExistence(timeout: 4) else {
+            keepScreenshot(app, "\(name) — no button")
+            return XCTFail("\(name): let go in place on an empty slot, no 「ここに予定を作る」 (pk \(start.probe.pk) → \(probe(app)?.pk ?? -1); "
+                           + "trace \(probe(app).map { tokensText($0, after: mark) } ?? "-"))")
+        }
+        button.tap()
+        log("\(name): pressed 「ここに予定を作る」")
+        guard sheetUp(app, Words.createTitle, timeout: 10) else {
+            keepScreenshot(app, "\(name) — no sheet")
+            return XCTFail("\(name): 「ここに予定を作る」 opened no create sheet (「\(Words.createTitle)」)")
+        }
+        keepScreenshot(app, "\(name) — the create sheet")
+        XCTAssertTrue(sheetShows(app, hour: 17, minute: 0), "\(name): the sheet starts at 17:00 (the pressed 17:07's quarter)")
+        XCTAssertTrue(sheetShows(app, hour: 18, minute: 0), "\(name): the sheet ends at 18:00 (an hour)")
+        closeSheet(app, Words.createTitle, name)
+        XCTAssertNotNil(waitForProbe(app, timeout: 6, "\(name): the dot gone", until: { $0.pk == start.probe.pk && $0.ink == start.probe.ink }),
+                        "\(name): the button took the dot away (pk \(start.probe.pk) → \(probe(app)?.pk ?? -1), ink \(start.probe.ink) → \(probe(app)?.ink ?? -1))")
+        // What the press left in the trace: the press and its end, no switch of (a) (no event under it), the dot landing in
+        // the ledger (`C+1…`) and the press's one stroke found (`EH1`, `.pressStrokes`).
+        checkTrace(app, after: mark, name, expect: ["EP", "EM", "EH1"], absent: ["EPx", "Ea"])
+        let names = probe(app)?.tokens(after: mark).map(\.name) ?? []
+        XCTAssertTrue(names.contains { $0.hasPrefix("C+1") }, "\(name): the press's dot landed in the ledger before the button took it away (C+1…)")
+
+        // 2. 20:07, still, the button left alone: gone within 5 s of the lift (and some), the dot stays.
+        guard let base = settled(app, joined: joined, "\(name): before the second press") else { return }
+        press(app, at: base.screen(CGPoint(x: Paper.column(3), y: Paper.week(20 + 7.0 / 60))), for: rig.hold, name)
+        let lift = Date()
+        guard button.waitForExistence(timeout: 4) else {
+            return XCTFail("\(name): the second press in place showed no 「ここに予定を作る」")
+        }
+        var gone = false
+        while Date().timeIntervalSince(lift) < 9 {
+            if !button.exists {
+                gone = true
+                break
+            }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        // Measured from the lift to when it was seen gone, so never shorter than its life.
+        let lasted = Date().timeIntervalSince(lift)
+        log("\(name): the button left alone was seen gone \(seconds(lasted)) after the lift")
+        XCTAssertTrue(gone, "\(name): 「ここに予定を作る」 left alone went within 5 s of the lift (still up after \(seconds(lasted)))")
+        XCTAssertGreaterThanOrEqual(lasted, 3, "\(name): it did not go at once (its life is 5 s from the lift)")
+        XCTAssertNotNil(waitForProbe(app, timeout: 4, "\(name): the second dot", until: { $0.pk == base.probe.pk + 1 && $0.ink == base.probe.ink + 1 }),
+                        "\(name): the dot of a press whose button was left stays (pk \(base.probe.pk) → \(probe(app)?.pk ?? -1), "
+                        + "ink \(base.probe.ink) → \(probe(app)?.ink ?? -1))")
+        result("\(name): the button ○, the sheet 17:00–18:00 ○, the dot taken away ○, left alone: gone, the dot stays ○")
+    }
+
+    /// Cut 4 of §8.5 on the iPhone: the press never begins (no `EP`), nothing is written.
+    private func expectNoPress(_ app: XCUIApplication, before: EventDragScreen, mark: Int, _ name: String) {
+        Thread.sleep(forTimeInterval: 2)
+        let after = read(app)
+        XCTAssertEqual(after?.book.raw, before.book.raw, "\(name): fingerDrawingPress is cut: nothing moves")
+        XCTAssertFalse(after?.probe.tokens(after: mark).contains { $0.name == "EP" } ?? false, "\(name): fingerDrawingPress is cut: no press began")
+        result("\(name): fingerDrawingPress cut, no press ○")
+    }
+
+    // MARK: - Launching and settling
+
+    /// The page's place on the screen (the type's comment).
+    private func view(_ rig: Rig, page: String) -> [String] {
+        switch (page, rig.phone) {
+        case ("week", true): return ["--screenshot-zoom", "2", "--screenshot-offset", "400,1000"]
+        case ("week", false): return ["--screenshot-offset", "0,900"]
+        case ("day", true): return ["--screenshot-zoom", "2", "--screenshot-offset", "0,1000"]
+        case ("day", false): return ["--screenshot-offset", "0,1000"]
+        case ("month", true): return ["--screenshot-zoom", "2", "--screenshot-offset", "300,100"]
+        default: return ["--screenshot-offset", "0,0"]
+        }
+    }
+
+    private func launch(_ rig: Rig, page: String, joined: Bool, extra: [String] = [], _ name: String) -> XCUIApplication {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--screenshot-mode", "--screenshot-month", "2026-10", "--screenshot-page", page,
+            "--screenshot-span", joined ? "on" : "off", "--screenshot-event-writes", "--screenshot-probe",
+        ] + view(rig, page: page) + extra + [
+            "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP",
+            "-allowFingerDrawing", rig.fingerDraws ? "YES" : "NO", "-allowFingerDrawingChosen", "YES",
+        ]
+        app.launch()
+        log("\(name): launched on \(rig.name): \(app.launchArguments.joined(separator: " "))")
+        return app
+    }
+
+    /// The screen settled on its path (`path=span` with more than one page, or `path=one`): two reads 0.3 s apart alike, no
+    /// touch on the paper, the book read. The deadline is 30 s, read once more after it, at least 6 reads in all. Fails (with
+    /// the element tree) and gives nil otherwise.
+    private func settled(_ app: XCUIApplication, joined: Bool, _ name: String) -> EventDragScreen? {
+        let canvas = element(app, Ids.canvas)
+        guard canvas.waitForExistence(timeout: 30) || canvas.exists else {
+            log("\(name): no 「ink-canvas」. Elements:\n\(app.debugDescription)")
+            XCTFail("\(name): the canvas probe (--screenshot-probe) is missing")
+            return nil
+        }
+        waitUntilResponsive(canvas)
+        let deadline = Date().addingTimeInterval(30)
+        var previous: EventDragScreen?
+        var last: EventDragScreen?
+        var count = 0
+        var pastDeadline = false
+        while true {
+            let now = read(app)
+            count += 1
+            if let now {
+                last = now
+                let onPath = joined ? now.path == "span" && now.pages > 1 : now.path == "one"
+                if onPath, now.probe.idle, now.book.count > 0, let previous, now.isAlike(previous) {
+                    log("\(name): settled: window \(text(app.windows.firstMatch.frame)) canvas \(text(now.probe.frame)) zoom \(now.probe.values["zoom"] ?? "?") "
+                        + "ox \(number(now.probe.offset.x)) oy \(number(now.probe.offset.y)) pk \(now.probe.pk) ink \(now.probe.ink); span.state \(now.stateRaw)")
+                    return now
+                }
+            }
+            previous = now
+            if pastDeadline, count >= 6 { break }
+            if Date() >= deadline { pastDeadline = true }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        log("\(name): not settled in 30 s and \(count) reads; span.state \(last?.stateRaw ?? stateText(app)); probe \(last?.probe.raw ?? "-"); "
+            + "events.state \(last?.book.raw ?? "-")")
+        if last == nil || element(app, Ids.state).exists == false {
+            log("\(name): Elements:\n\(app.debugDescription)")
+        }
+        XCTFail("\(name): the screen did not settle on \(joined ? "the joined path" : "one page") with the writable demo (events.state)")
+        return nil
+    }
+
+    /// 歯科 at 14:00–15:00 under its own id, 26 events. Fails otherwise.
+    private func sampleIsHome(_ screen: EventDragScreen, _ name: String) -> Bool {
+        guard screen.book.count == Self.demoCount, screen.book.range(of: Self.sample) == Self.sampleHome,
+              screen.book.id(of: Self.sample) == Self.sample else {
+            XCTFail("\(name): the demo is not as launched: \(Self.demoCount) events with 歯科 (demo-26) at 14:00–15:00 (book \(screen.book.raw))")
+            return false
+        }
+        return true
+    }
+
+    /// Every point inside the canvas, `edgeMargin` from its edges. Fails otherwise.
+    private func inside(_ screen: EventDragScreen, _ points: [CGPoint], _ name: String) -> Bool {
+        let area = screen.probe.frame.insetBy(dx: Self.edgeMargin, dy: Self.edgeMargin)
+        let outside = points.filter { !area.contains($0) }
+        guard outside.isEmpty else {
+            XCTFail("\(name): \(outside.map { text($0) }.joined(separator: ", ")) not inside the canvas \(text(screen.probe.frame)) "
+                    + "\(Int(Self.edgeMargin)) pt from its edges (zoom \(screen.probe.values["zoom"] ?? "?"), ox \(number(screen.probe.offset.x)), "
+                    + "oy \(number(screen.probe.offset.y)), origin \(number(screen.origin)))")
+            return false
+        }
+        return true
+    }
+
+    // MARK: - Gestures
+
+    /// One finger: down at `point` (screen pt), still for `hold` s, up. Returns how long the synthesis took.
+    @discardableResult
+    private func press(_ app: XCUIApplication, at point: CGPoint, for hold: TimeInterval, _ name: String) -> TimeInterval {
+        let started = Date()
+        coordinate(app, point).press(forDuration: hold)
+        let took = Date().timeIntervalSince(started)
+        log("\(name): pressed \(text(point)) for \(seconds(hold)) (\(seconds(took))\(took > hold + Self.slowGesture ? " — SLOW: the press's timing may be off" : ""))")
+        return took
+    }
+
+    /// One finger: down at `from`, still for `hold` s (the long press), to `to` at `velocity` pt/s, `after` s still, up.
+    @discardableResult
+    private func pressAndDrag(_ app: XCUIApplication, from: CGPoint, to: CGPoint, hold: TimeInterval, velocity: CGFloat,
+                              after: TimeInterval, _ name: String) -> TimeInterval {
+        let started = Date()
+        coordinate(app, from).press(forDuration: hold, thenDragTo: coordinate(app, to), withVelocity: XCUIGestureVelocity(rawValue: velocity),
+                                    thenHoldForDuration: after)
+        let took = Date().timeIntervalSince(started)
+        let own = hold + after + hypot(to.x - from.x, to.y - from.y) / velocity
+        log("\(name): pressed \(text(from)) for \(seconds(hold)), then to \(text(to)) (\(seconds(took)), its own \(seconds(own))"
+            + "\(took > own + Self.slowGesture ? " — SLOW: the simulator was overloaded" : ""))")
+        return took
+    }
+
+    /// One finger without a long press: down at `from`, 0.05 s, to `to` at `velocity` pt/s, `after` s still, up (the
+    /// selected event's drag and its handles, §3.2).
+    @discardableResult
+    private func drag(_ app: XCUIApplication, from: CGPoint, to: CGPoint, velocity: CGFloat, after: TimeInterval, _ name: String) -> TimeInterval {
+        let started = Date()
+        coordinate(app, from).press(forDuration: 0.05, thenDragTo: coordinate(app, to), withVelocity: XCUIGestureVelocity(rawValue: velocity),
+                                    thenHoldForDuration: after)
+        let took = Date().timeIntervalSince(started)
+        log("\(name): dragged \(text(from)) → \(text(to)) (\(seconds(took)))")
+        return took
+    }
+
+    private func coordinate(_ app: XCUIApplication, _ point: CGPoint) -> XCUICoordinate {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: point.x, dy: point.y))
+    }
+
+    /// Presses `identifier`, at once when it is there (`waitForExistence` checks only after about 1 s, run 46833132357).
+    /// `menuCame`: when its menu came, for the log (a menu goes 10 s after it came, untouched, §3.5; on the iPhone runner the
+    /// tap lands about 1–1.5 s after it began).
+    private func tapElement(_ app: XCUIApplication, _ identifier: String, _ name: String, menuCame: Date? = nil) {
+        let target = element(app, identifier)
+        guard target.exists || target.waitForExistence(timeout: 3) else {
+            XCTFail("\(name): no 「\(identifier)」 to press")
+            return
+        }
+        let age = menuCame.map { " (the tap began \(seconds(Date().timeIntervalSince($0))) after its menu came)" } ?? ""
+        target.tap()
+        log("\(name): pressed 「\(identifier)」\(age)")
+    }
+
+    // MARK: - Reading the screen
+
+    private func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    private func textElement(_ app: XCUIApplication, _ label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    private func stateText(_ app: XCUIApplication) -> String {
+        let state = element(app, Ids.spanState)
+        return state.exists ? state.label : "-"
+    }
+
+    private func probe(_ app: XCUIApplication) -> EventDragProbe? {
+        let canvas = element(app, Ids.canvas)
+        guard canvas.exists, let raw = canvas.value as? String else { return nil }
+        let probe = EventDragProbe(raw: raw, frame: canvas.frame)
+        return probe.isReady ? probe : nil
+    }
+
+    /// The probe, `span.state` and `events.state` now; nil while one is missing.
+    private func read(_ app: XCUIApplication) -> EventDragScreen? {
+        guard let probe = probe(app) else { return nil }
+        let state = element(app, Ids.spanState)
+        let book = element(app, Ids.state)
+        guard state.exists, book.exists else { return nil }
+        return EventDragScreen(probe: probe, stateRaw: state.label, book: EventBook(raw: book.label))
+    }
+
+    /// Polls every 0.3 s until `until` holds on the book. The deadline is `timeout` s; it reads once more after it, at
+    /// least 4 reads in all. nil (logged) otherwise.
+    private func waitForBook(_ app: XCUIApplication, timeout: TimeInterval, _ what: String, until: (EventBook) -> Bool) -> EventDragScreen? {
+        let deadline = Date().addingTimeInterval(timeout)
+        var last: EventDragScreen?
+        var count = 0
+        var pastDeadline = false
+        while true {
+            count += 1
+            if let now = read(app) {
+                last = now
+                if until(now.book) { return now }
+            }
+            if pastDeadline, count >= 4 { break }
+            if Date() >= deadline { pastDeadline = true }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        log("\(what): not within \(seconds(timeout)) and \(count) reads; events.state \(last?.book.raw ?? "-")")
+        return nil
+    }
+
+    /// Polls every 0.3 s until `until` holds on the probe; the same counting as `waitForBook`.
+    private func waitForProbe(_ app: XCUIApplication, timeout: TimeInterval, _ what: String, until: (EventDragProbe) -> Bool) -> EventDragProbe? {
+        let deadline = Date().addingTimeInterval(timeout)
+        var last: EventDragProbe?
+        var count = 0
+        var pastDeadline = false
+        while true {
+            count += 1
+            if let now = probe(app) {
+                last = now
+                if until(now) { return now }
+            }
+            if pastDeadline, count >= 4 { break }
+            if Date() >= deadline { pastDeadline = true }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        log("\(what): not within \(seconds(timeout)) and \(count) reads; probe \(last?.raw ?? "-")")
+        return nil
+    }
+
+    /// Polls every 0.2 s until the names of the trace's tokens after `mark` satisfy `until`; the deadline is `timeout` s and
+    /// it reads once more after it. nil (logged) otherwise.
+    private func waitForTrace(_ app: XCUIApplication, after mark: Int, timeout: TimeInterval, _ what: String,
+                              until: ([String]) -> Bool) -> EventDragProbe? {
+        let deadline = Date().addingTimeInterval(timeout)
+        var last: EventDragProbe?
+        var count = 0
+        while true {
+            count += 1
+            if let now = probe(app) {
+                last = now
+                if until(now.tokens(after: mark).map(\.name)) { return now }
+            }
+            if Date() >= deadline, count >= 2 { break }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        log("\(what): not within \(seconds(timeout)) and \(count) reads; trace after the mark \(last.map { tokensText($0, after: mark) } ?? "-")")
+        return nil
+    }
+
+    /// The canvas's marks after `mark` (the lead's table): every name of `expect` there, none of `absent`, and each `EP` and
+    /// `ED` ended by one `EM` or `EPx` (waited for up to 5 s, as the end is noted when the finger lifts).
+    private func checkTrace(_ app: XCUIApplication, after mark: Int, _ name: String, expect: [String], absent: [String]) {
+        let seen = waitForTrace(app, after: mark, timeout: 5, "\(name): the trace's marks") { names in
+            expect.allSatisfy { names.contains($0) } && Self.balanced(names)
+        } ?? probe(app)
+        let names = seen?.tokens(after: mark).map(\.name) ?? []
+        let tokens = seen.map { tokensText($0, after: mark) } ?? "-"
+        log("\(name): the trace after the mark: \(tokens)")
+        for token in expect {
+            XCTAssertTrue(names.contains(token), "\(name): the canvas noted \(token) (\(tokens))")
+        }
+        for token in absent {
+            XCTAssertFalse(names.contains(token), "\(name): the canvas did not note \(token) (\(tokens))")
+        }
+        XCTAssertTrue(Self.balanced(names), "\(name): each EP and ED has one EM or EPx (\(tokens))")
+    }
+
+    /// `EP` + `ED` == `EM` + `EPx` (one end for every gesture begun, §2.1).
+    private static func balanced(_ names: [String]) -> Bool {
+        names.filter { $0 == "EP" || $0 == "ED" }.count == names.filter { $0 == "EM" || $0 == "EPx" }.count
+    }
+
+    /// §3.7 on the iPhone: after the finger's lift (`Uf`) and PencilKit's End (`E`) after `mark` (E at most 5 s more; without
+    /// it the reads go on and the line says so), `pk` and `ink` read 1 s and 3 s later are `before`'s plus `delta`.
+    private func checkInkStays(_ app: XCUIApplication, before: EventDragProbe, mark: Int, delta: Int, _ name: String) {
+        let lifted = waitForTrace(app, after: mark, timeout: 10, "\(name): Uf") { $0.contains("Uf") }
+        let ended = waitForTrace(app, after: mark, timeout: lifted == nil ? 0 : 5, "\(name): E") { $0.contains("Uf") && $0.contains("E") }
+        let anchor = Date()
+        Thread.sleep(until: anchor.addingTimeInterval(1))
+        let first = probe(app)
+        Thread.sleep(until: anchor.addingTimeInterval(3))
+        let second = probe(app)
+        log("\(name): Uf \(lifted != nil ? "yes" : "no"), E \(ended != nil ? "yes" : "no"); pk \(before.pk) → 1 s \(first?.pk ?? -1), 3 s \(second?.pk ?? -1); "
+            + "ink \(before.ink) → 1 s \(first?.ink ?? -1), 3 s \(second?.ink ?? -1)")
+        XCTAssertNotNil(lifted, "\(name): the finger's lift (Uf) is in the trace")
+        for (label, read) in [("1 s", first), ("3 s", second)] {
+            XCTAssertEqual(read?.pk, before.pk + delta, "\(name), \(label) after Uf and E: PencilKit's strokes (pk); no stroke of the press stays")
+            XCTAssertEqual(read?.ink, before.ink + delta, "\(name), \(label) after Uf and E: the ledger's live strokes (ink); no stroke of the press stays")
+        }
+    }
+
+    /// The toast `text` (with 「取り消す」 when `action`) within 5 s. False (failed) otherwise.
+    private func checkToast(_ app: XCUIApplication, _ text: String, action: Bool, _ name: String) -> Bool {
+        guard textElement(app, text).waitForExistence(timeout: 5) else {
+            XCTFail("\(name): no toast 「\(text)」")
+            return false
+        }
+        guard action else { return true }
+        guard element(app, Ids.toastAction).waitForExistence(timeout: 3) else {
+            XCTFail("\(name): the toast 「\(text)」 has no 「取り消す」 (toast.action)")
+            return false
+        }
+        return true
+    }
+
+    /// The menu 「開く」「複製」「削除」 within `timeout` s.
+    private func waitForMenu(_ app: XCUIApplication, timeout: TimeInterval) -> Bool {
+        guard element(app, Ids.menuDuplicate).waitForExistence(timeout: timeout) else { return false }
+        return element(app, Ids.menuOpen).exists && element(app, Ids.menuDelete).exists
+    }
+
+    /// The confirmation's 「削除」 (the menu's own has gone): nil within 5 s.
+    private func deleteConfirmation(_ app: XCUIApplication) -> XCUIElement? {
+        let menu = element(app, Ids.menuDelete)
+        let start = Date()
+        while menu.exists, Date().timeIntervalSince(start) < 3 {
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        let button = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", Words.delete, Ids.menuDelete)).firstMatch
+        return button.waitForExistence(timeout: 5) ? button : nil
+    }
+
+    /// A button labelled `label` that is enabled and can be pressed, within `timeout` s. One that exists but is not on the
+    /// screen is brought there first (`reveal`): on the iPhone the bar's ↶ lies past the right end of the bar's scrolling
+    /// row (the tools, the dots, 細中太, then ↶ ↷ and 「指でも書く」; the 402 pt screen shows the tools and two dots), so it
+    /// is enabled and in the tree but not hittable until the row is dragged.
+    private func enabledButton(_ app: XCUIApplication, label: String, timeout: TimeInterval) -> XCUIElement? {
+        let query = app.buttons.matching(NSPredicate(format: "label == %@ AND enabled == true", label))
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            for index in 0..<query.count {
+                let button = query.element(boundBy: index)
+                guard button.exists else { continue }
+                if !button.isHittable { reveal(button, in: app) }
+                if button.isHittable { return button }
+            }
+            Thread.sleep(forTimeInterval: 0.3)
+        } while Date() < deadline
+        return nil
+    }
+
+    /// Drags the bar's row sideways (slowly, held before the lift so it does not coast) until `button` lies in its visible
+    /// part, left of 「しまう」 and its 12 pt fade (`ToolbarLogic.Row.fadeWidth`), at most 4 times: ColorPanelUITests' and
+    /// EraserAndBelowDayUITests' `reveal`. The drag is on the bar, below the paper: no touch of the canvas, no ink. A button
+    /// that already lies there (the iPad's row, which fits) is never dragged for: `enabledButton` waits for it as before.
+    private func reveal(_ button: XCUIElement, in app: XCUIApplication) {
+        let screen = app.windows.firstMatch.frame
+        let collapse = app.buttons[Words.toolbarCollapse]
+        for attempt in 1...4 {
+            guard button.exists else { return }
+            let right = collapse.exists ? collapse.frame.minX - 18 : screen.maxX - 28
+            let left = screen.minX + 16
+            let frame = button.frame
+            if frame.minX >= left, frame.maxX <= right { return }
+            let dx = frame.maxX > right ? -min(frame.maxX - right + 24, screen.width * 0.5) : min(left - frame.minX + 24, screen.width * 0.5)
+            let startX = dx < 0 ? screen.minX + screen.width * 0.6 : screen.minX + screen.width * 0.2
+            coordinate(app, CGPoint(x: startX, y: frame.midY))
+                .press(forDuration: 0.05, thenDragTo: coordinate(app, CGPoint(x: startX + dx, y: frame.midY)),
+                       withVelocity: XCUIGestureVelocity(rawValue: 300), thenHoldForDuration: 0.3)
+            log("toolbar: moved the row by \(number(dx)) pt for 「\(button.label)」 (attempt \(attempt), it was at \(text(frame)), "
+                + "the row ends at \(number(right)))")
+        }
+    }
+
+    /// The event sheet titled `title` (「予定を追加」, 「予定を編集」) within `timeout` s (`sheetIsUp`).
+    private func sheetUp(_ app: XCUIApplication, _ title: String, timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !sheetIsUp(app, title) {
+            guard Date() < deadline else { return false }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        return true
+    }
+
+    /// The sheet titled `title` is on screen: its navigation bar (`sheetBar`) or the bar's title, a static text labelled so.
+    /// Never "any element labelled `title`": the header's 「＋予定」 button is read out 「予定を追加」 (`header.addEvent.spoken`,
+    /// the same words as the create sheet's title `event.title.create`) in every header layout of both devices
+    /// (`HeaderOrder`), so a label would find it with no sheet up and after the sheet closed. That button has no identifier
+    /// and is no static text, so neither of the two finds it.
+    private func sheetIsUp(_ app: XCUIApplication, _ title: String) -> Bool {
+        sheetBar(app, title).exists || app.staticTexts.matching(NSPredicate(format: "label == %@", title)).firstMatch.exists
+    }
+
+    /// The navigation bar of the sheet titled `title`: UIKit gives the bar its title as its accessibility identifier. Found by
+    /// `identifier ==` (`matching(identifier:)` would match labels too, and `app.navigationBars` is not in the typecheck's
+    /// XCTest stand-in).
+    private func sheetBar(_ app: XCUIApplication, _ title: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", title)).firstMatch
+    }
+
+    /// A time of the open sheet's date pickers (`H:mm`, or 「H時mm分」), within 3 s (the form's rows may come a moment after
+    /// its bar). The screen's own readouts that carry times are left out: `events.state` (with `--screenshot-event-writes`,
+    /// always there: every demo event's times, 送別会 2026-10-20T18:00/…T20:00 and 飲み会 …T19:00/…T21:00 among them, so
+    /// "18:00" or "19:00" would be found whatever the sheet shows) and the canvas's spoken event names (「14:00から15:00、
+    /// 歯科」, `event.spoken.timed`).
+    private func sheetShows(_ app: XCUIApplication, hour: Int, minute: Int) -> Bool {
+        let forms = [String(format: "%d:%02d", hour, minute), String(format: "%d時%02d分", hour, minute)]
+        let queries = forms.map {
+            app.descendants(matching: .any).matching(NSPredicate(
+                format: "label CONTAINS %@ AND identifier != %@ AND NOT (label CONTAINS %@)", $0, Ids.state, "から")).firstMatch
+        }
+        let deadline = Date().addingTimeInterval(3)
+        var found = queries.contains { $0.exists }
+        while !found, Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.3)
+            found = queries.contains { $0.exists }
+        }
+        log("sheet: \(forms[0]) \(found ? "shown" : "NOT shown")")
+        return found
+    }
+
+    /// 「キャンセル」 of the sheet titled `title` (the one in its navigation bar; any button so labelled when the bar shows
+    /// none), then the sheet gone (5 s, `sheetIsUp`).
+    private func closeSheet(_ app: XCUIApplication, _ title: String, _ name: String) {
+        let labelled = NSPredicate(format: "label == %@", Words.cancel)
+        let inBar = sheetBar(app, title).buttons.matching(labelled).firstMatch
+        let cancel = inBar.waitForExistence(timeout: 3) ? inBar : app.buttons.matching(labelled).firstMatch
+        guard cancel.exists || cancel.waitForExistence(timeout: 2) else {
+            XCTFail("\(name): the sheet 「\(title)」 has no 「キャンセル」")
+            return
+        }
+        cancel.tap()
+        let start = Date()
+        while sheetIsUp(app, title), Date().timeIntervalSince(start) < 5 {
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        XCTAssertFalse(sheetIsUp(app, title), "\(name): 「キャンセル」 closed the sheet 「\(title)」 (its bar and title are gone)")
+    }
+
+    /// Waits (at most `timeout` s) until a query of `element` answers within 1 s (a freshly booted simulator can be busy).
+    @discardableResult
+    private func waitUntilResponsive(_ element: XCUIElement, timeout: TimeInterval = 60) -> Int {
+        let start = Date()
+        while Date().timeIntervalSince(start) < timeout {
+            let queried = Date()
+            _ = element.frame
+            if Date().timeIntervalSince(queried) < 1 { break }
+            Thread.sleep(forTimeInterval: 1)
+        }
+        return Int(Date().timeIntervalSince(start).rounded())
+    }
+
+    // MARK: - Writing
+
+    private func keepScreenshot(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func tokensText(_ probe: EventDragProbe, after mark: Int) -> String {
+        probe.tokens(after: mark).map { "\($0.name)@\($0.time)" }.joined(separator: " ")
+    }
+
+    private func text(_ point: CGPoint) -> String {
+        String(format: "(%.1f, %.1f)", Double(point.x), Double(point.y))
+    }
+
+    private func text(_ rect: CGRect) -> String {
+        String(format: "(%.1f, %.1f, %.1f × %.1f)", Double(rect.minX), Double(rect.minY), Double(rect.width), Double(rect.height))
+    }
+
+    private func number(_ value: CGFloat) -> String {
+        String(format: "%.1f", Double(value))
+    }
+
+    private func seconds(_ value: TimeInterval) -> String {
+        String(format: "%.2f s", value)
+    }
+
+    private func result(_ line: String) {
+        log("RESULT \(line)")
+    }
+
+    private func log(_ line: String) {
+        print("event-drag UI: \(line)")
+        NSLog("event-drag UI: %@", line)
+    }
+}
+
+// MARK: - What the screen reads out
+
+/// One token of the probe's trace: its name and its time (ms since the canvas attached).
+private struct EventDragToken {
+    let name: String
+    let time: Int
+}
+
+/// The canvas's probe (`InkCanvasView.Coordinator.probeValue()`): `key=value` pairs joined by `;`, the trace last.
+private struct EventDragProbe {
+    let raw: String
+    /// The canvas on screen.
+    let frame: CGRect
+    let values: [String: String]
+    let trace: [EventDragToken]
+
+    init(raw: String, frame: CGRect) {
+        self.raw = raw
+        self.frame = frame
+        values = EventDragFields.parse(raw)
+        trace = (values["trace"] ?? "").split(separator: " ").compactMap { item in
+            guard let at = item.lastIndex(of: "@"), let time = Int(item[item.index(after: at)...]) else { return nil }
+            return EventDragToken(name: String(item[..<at]), time: time)
+        }
+    }
+
+    func number(_ key: String) -> CGFloat {
+        values[key].flatMap { Double($0) }.map { CGFloat($0) } ?? 0
+    }
+
+    var page: String { values["page"] ?? "-" }
+    var zoom: CGFloat { number("zoom") }
+    var offset: CGPoint { CGPoint(x: number("ox"), y: number("oy")) }
+    var pk: Int { values["pk"].flatMap { Int($0) } ?? -1 }
+    var ink: Int { values["ink"].flatMap { Int($0) } ?? -1 }
+    var isReady: Bool { zoom > 0 && frame.width > 0 && frame.height > 0 && pk >= 0 && ink >= 0 }
+    /// No touch on the paper (`-` until the observer has seen one).
+    var idle: Bool { values["down"] == "-" || values["down"] == "0p0f0i" }
+    /// The time of the trace's newest token (-1 when it has none).
+    var lastTime: Int { trace.map(\.time).max() ?? -1 }
+
+    func tokens(after mark: Int) -> [EventDragToken] {
+        trace.filter { $0.time > mark }
+    }
+}
+
+/// `events.state` (`DemoEventBook.stateText`): `count=<n>` and `;<id> <start>/<end>` per event.
+private struct EventBook {
+    struct Row {
+        let id: String
+        let range: String
+        /// The item of the id (`DemoEventBook.itemId`): the id before "@<seconds>".
+        var item: String { id.split(separator: "@", maxSplits: 1).first.map(String.init) ?? id }
+        var text: String { "\(id) \(range)" }
+    }
+
+    let raw: String
+    let count: Int
+    let rows: [Row]
+
+    init(raw: String) {
+        self.raw = raw
+        let parts = raw.split(separator: ";").map(String.init)
+        count = parts.first.flatMap { $0.hasPrefix("count=") ? Int($0.dropFirst("count=".count)) : nil } ?? -1
+        rows = parts.dropFirst().compactMap { part in
+            guard let space = part.firstIndex(of: " ") else { return nil }
+            return Row(id: String(part[..<space]), range: String(part[part.index(after: space)...]))
+        }
+    }
+
+    func rows(item: String) -> [Row] {
+        rows.filter { $0.item == item }
+    }
+
+    /// The times of the one row of `item` (nil for none or two).
+    func range(of item: String) -> String? {
+        let found = rows(item: item)
+        return found.count == 1 ? found[0].range : nil
+    }
+
+    /// The id of the one row of `item` (nil for none or two).
+    func id(of item: String) -> String? {
+        let found = rows(item: item)
+        return found.count == 1 ? found[0].id : nil
+    }
+}
+
+/// The probe, `span.state` and `events.state` read together.
+private struct EventDragScreen {
+    let probe: EventDragProbe
+    let stateRaw: String
+    let state: [String: String]
+    let book: EventBook
+
+    init(probe: EventDragProbe, stateRaw: String, book: EventBook) {
+        self.probe = probe
+        self.stateRaw = stateRaw
+        state = EventDragFields.parse(stateRaw)
+        self.book = book
+    }
+
+    var path: String { state["path"] ?? "-" }
+    var pages: Int { state["pages"].flatMap { Int($0) } ?? 0 }
+    /// The focus page's left edge in the band (lu; 0 on one page).
+    var origin: CGFloat { state["origin"].flatMap { Double($0) }.map { CGFloat($0) } ?? 0 }
+
+    /// A point of the focus page (lu; a neighbour's x goes on past its edge) on the screen (pt).
+    func screen(_ page: CGPoint) -> CGPoint {
+        CGPoint(x: probe.frame.minX + (origin + page.x) * probe.zoom - probe.offset.x,
+                y: probe.frame.minY + page.y * probe.zoom - probe.offset.y)
+    }
+
+    /// The same paper, strokes, window and book.
+    func isAlike(_ other: EventDragScreen) -> Bool {
+        probe.frame == other.probe.frame && probe.page == other.probe.page && probe.zoom == other.probe.zoom
+            && probe.offset == other.probe.offset && probe.pk == other.probe.pk && probe.ink == other.probe.ink
+            && ["path", "focus", "origin", "first", "pages", "version"].allSatisfy { state[$0] == other.state[$0] }
+            && book.raw == other.book.raw
+    }
+}
+
+private enum EventDragFields {
+    /// `key=value` pairs joined by `;` (the probe and `span.state`).
+    static func parse(_ raw: String) -> [String: String] {
+        var values: [String: String] = [:]
+        for part in raw.split(separator: ";") {
+            guard let equals = part.firstIndex(of: "=") else { continue }
+            values[String(part[..<equals])] = String(part[part.index(after: equals)...])
+        }
+        return values
+    }
+}

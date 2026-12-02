@@ -121,6 +121,13 @@ import UIKit
 /// store-shots.yml passes it, on its week and day photos, which it opens scrolled to 7:30 with `--screenshot-offset`): the
 /// store's week and day pages add handwriting in the free memo below 24:00, and the day a little in its memo column at
 /// 9:00–13:00, after the store's own strokes (`storeInkPage(…memo:)`, `ScreenshotStoreInk.swift`). Nothing else changes.
+///
+/// 1.5 (docs/R1_5_CONTRACT.md §2.1, §5.6, §6.5, 0i-24): two arguments, both off unless given, so without them every photo, UI
+/// test and fixture is what 1.4.4 made: `--screenshot-event-writes` (`eventWrites`, the UI tests of the finger only: the demo
+/// events live in a writable book in memory, `DemoEventBook`, that the finger's moves, handles, duplicates and deletes write,
+/// never EventKit) and `--screenshot-drag lifted|selected|undo|create|create-here|day-lifted|month-menu` (`drag`, `DragShot`:
+/// the state of the finger's photos; alone it does not make the book, 0i-24: a photo that needs a written demo passes
+/// `--screenshot-event-writes` too). The demo events, pages and ink do not change.
 enum ScreenshotMode {
     /// The sheets a screenshot can show (`--screenshot-sheet`; M3b contract §5, M4 contract §6.6,
     /// M5 contract §7.5: `paywall`, M6 contract §3.5: `export`, 1.1 (M7A_CONTRACT §7.3): `info`,
@@ -194,6 +201,29 @@ enum ScreenshotMode {
             case .one: return false
             case .two: return true
             case .auto, .stageTwo: return current
+            }
+        }
+    }
+
+    /// `--screenshot-drag` (1.5, docs/R1_5_CONTRACT.md §2.1, §6.5, 0i-24): the state a photo of the finger opens in (an
+    /// XCUITest cannot stop in the middle of a long press to take it): the week's event lifted (`lifted`), selected with its
+    /// handles and menu (`selected`), the toast with 「取り消す」 after a move (`undo`), the iPad's draft box of a long press on
+    /// an empty slot (`create`), the iPhone's 「ここに予定を作る」 (`create-here`), the day's event lifted (`day-lifted`), the
+    /// month's menu of a long press (`month-menu`). nil (no value or an unknown one) = none. The screen builds the state;
+    /// the page is `--screenshot-page`'s (`page` is the one each state is meant for). Not a `Sheet` (its 11 cases are fixed).
+    /// It does not make the writable demo (`Config.usesDemoEventBook`, 0i-24).
+    enum DragShot: String, Equatable, Sendable, CaseIterable {
+        case lifted, selected, undo, create
+        case createHere = "create-here"
+        case dayLifted = "day-lifted"
+        case monthMenu = "month-menu"
+
+        /// The page the state is meant for: the day for `day-lifted`, the month for `month-menu`, else the week.
+        var page: PageKind {
+            switch self {
+            case .dayLifted: return .day
+            case .monthMenu: return .month
+            case .lifted, .selected, .undo, .create, .createHere: return .week
             }
         }
     }
@@ -363,6 +393,21 @@ enum ScreenshotMode {
         /// below 24:00 (and the day in its memo column at 9:00–13:00), after their own strokes (`storeInkPage(…memo:)`). Without
         /// `storeInk` it changes no page.
         var storeMemo: Bool = false
+
+        // 1.5 (docs/R1_5_CONTRACT.md §2.1, §5.6, §6.5, 0i-24). Off by default: the Config of every earlier argument is the same
+        // value as before.
+        /// `--screenshot-event-writes`, a flag (the UI tests of the finger only): the demo events are a writable book in
+        /// memory (`DemoEventBook`), which the finger's writes and 「削除」 change; EventKit is never called (E-6).
+        var eventWrites: Bool = false
+        /// `--screenshot-drag <state>`: the state of a photo of the finger (`DragShot`); nil (no value or an unknown one) = none.
+        var drag: DragShot? = nil
+
+        /// 1.5: the demo events are the writable book (`DemoEventBook.atLaunch`) with `--screenshot-event-writes` only
+        /// (docs/R1_5_CONTRACT.md §2.1, §3.10, 0i-24; `--screenshot-drag` alone does not make it, so `demoEventState` and
+        /// the `events.state` element stay away from the photos). Without it, screenshot mode's writes do nothing, as in 1.4.4.
+        var usesDemoEventBook: Bool {
+            eventWrites
+        }
 
         /// 1.3: the window opens joined (week and day): `--screenshot-span on` without `--screenshot-single-page`.
         var joinsPages: Bool {
@@ -569,12 +614,20 @@ enum ScreenshotMode {
         let overflow = arguments.contains("--screenshot-overflow")
         // r15: the store's free memo (a flag; it acts only with --screenshot-store-ink).
         let storeMemo = arguments.contains("--screenshot-store-memo")
+
+        // 1.5 (docs/R1_5_CONTRACT.md §2.1, §6.5): the writable demo (a flag) and the finger's photo state (an unknown value is nil).
+        let eventWrites = arguments.contains("--screenshot-event-writes")
+        var drag: DragShot?
+        if let index = arguments.firstIndex(of: "--screenshot-drag"), index + 1 < arguments.count {
+            drag = DragShot(rawValue: arguments[index + 1])
+        }
         return Config(page: page, month: month, today: todayInstant(for: month), focus: focusDay(for: month), sheet: sheet, landscape: landscape, zoomRatio: zoomRatio, offset: offset, readOnly: readOnly, toolbar: toolbar, tool: tool, grown: grown, probe: probe, select: select, empty: empty, tallYear: tallYear, pinchHint: pinchHint, holidays: holidays, weekStart: weekStart, storeInk: storeInk,
                       span: span, spanOffsetX: spanOffsetX, spanShift: spanShift, singlePage: singlePage, spanGuide: spanGuide, weekMemo: weekMemo, settingsSection: settingsSection,
                       measure: measure, pencilPhone: pencilPhone,
                       hand: hand, palette: palette, paletteDrag: paletteDrag, zoomFit: zoomFit, paletteMenu: paletteMenu,
                       memoPaper: memoPaper, colorPanel: colorPanel, penSlots: penSlots,
-                      spanCrossingAll: spanCrossingAll, monthTall: monthTall, overflow: overflow, storeMemo: storeMemo)
+                      spanCrossingAll: spanCrossingAll, monthTall: monthTall, overflow: overflow, storeMemo: storeMemo,
+                      eventWrites: eventWrites, drag: drag)
     }
 
     /// 1.4.3 (§2.1): the value of `--screenshot-span-crossing` that turns `Config.spanCrossingAll` on.

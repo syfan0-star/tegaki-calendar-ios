@@ -120,3 +120,16 @@ R が日本語の元を見ずに `docs/store/it/*.txt` と `docs/store/subscript
 | id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
 | --- | --- | --- | --- |
 | 1.4.3.WCN.it | • Le festività e i giorni lavorativi di recupero della Cina per il 2027 ora corrispondono all’annuncio del governo cinese del 5 novembre 2026 (finora il 2027 era una stima fatta prima dell’annuncio). | ・中国の 2027 年の祝日と取り戻しの労働日（giorni lavorativi di recupero）は、今は、2026 年 11 月 5 日の中国政府の発表と一致します（これまで 2027 年は、発表の前に作った見積もりでした）。 | 「festività」は祝日・祭日。「di recupero」は取り戻し（埋め合わせ）の。「per il 2027」は「2027 年の分の」。「ora」と「finora」が 1 つの文に出る（en-US の now / until now と同じ） |
+
+## プロモーション用テキストの新しい文（2026-12-02）
+
+`docs/store/it/promo.txt` の新しい文（作業中の木の字。まだコミットしていない）の、元を見ない逆翻訳です。R（元を見ない逆翻訳の役の Claude）が、日本語の元（`docs/store/source-ja`・`docs/store/ja`・`docs/store/PROPOSALS_STORE_1202.md`）を見ずに、この `promo.txt` の字だけから訳し戻しました（2026-12-02 01:15〜 JST に書いた）。上の「promo.txt」の節（promo.1）は前の文（HEAD ab07342 の字。1.2 のときに書いた字）の逆翻訳で、記録として残しています。元との照らし合わせ（○・△・×）は R の仕事に入れていません。母語の人の確認ではありません。文は 1 つずつ訳し戻し、文の数（4）と順を訳と同じにしました。訳の列の字はファイルから機械で写しました。アプリの語らしい語は、逆翻訳のあとに訳の字を（）で添えました（R はアプリの字を見ていないので、アプリの ja の字と違ってかまいません）。R の注の「前の文」は promo.1 の字です。字数は 165 字（Python の `len`。末尾の改行を除く）。R が読んだもの・読んでいないもの・先に目に入ったものと、ロケールをまたぐ気づきは、[store-en-US.md](store-en-US.md) の最後の節「プロモーション用テキストの新しい文（2026-12-02）」にあります。
+
+訳の全文（R が読んだ字）: Scriva a mano sugli eventi del calendario. Le pagine di giorno, settimana e mese hanno un’ampia area delle note in basso. Zoom con due dita. Sincronizzazione iCloud.
+
+| id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
+| --- | --- | --- | --- |
+| promo.1202.it.1 | Scriva a mano sugli eventi del calendario. | カレンダーの予定（eventi）の上に、手で書いてください。 | 命令の形（敬語の Lei）。「じかに」にあたる語は無い。「scrivere su」は「〜について書く」とも読めるが、「a mano」と並ぶので「予定の上に書く」と読むのが自然（前の文から同じ形） |
+| promo.1202.it.2 | Le pagine di giorno, settimana e mese hanno un’ampia area delle note in basso. | 日・週・月のページには、下に広いメモのエリア（area delle note）があります。 | 「area delle note」は定冠詞つきの「（その）メモたちのエリア」で、少し硬く、名前のようにも聞こえる（「area per le note」「area note」のほうが普通かもしれない）。「ampia」は「広い・ゆったりした」。「in basso」は「下の方に」 |
+| promo.1202.it.3 | Zoom con due dita. | 2 本の指でズーム。 | 名詞の句。「Zoom」だけで、縮小を言う語が無い。拡大と縮小の両方を言うかは字からははっきりしない（拡大と受け取られやすい）。元の大きさに戻す手立ては書いていない |
+| promo.1202.it.4 | Sincronizzazione iCloud. | iCloud 同期。 | 名詞の句（前の文と同じ字）。どの端末の間かは書いていない |

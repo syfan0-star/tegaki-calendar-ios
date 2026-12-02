@@ -201,6 +201,22 @@
       "jaSha1": "4a37aeaa33",
       "text": "範例"
     },
+    "event.action.earlier": {
+      "jaSha1": "6f1773212b",
+      "text": "提前 15 分鐘"
+    },
+    "event.action.later": {
+      "jaSha1": "fb2432437a",
+      "text": "延後 15 分鐘"
+    },
+    "event.action.nextDay": {
+      "jaSha1": "cadbbc3fdf",
+      "text": "移到後一天"
+    },
+    "event.action.previousDay": {
+      "jaSha1": "1009fec560",
+      "text": "移到前一天"
+    },
     "event.allDay": {
       "jaSha1": "32d20f0404",
       "text": "整天"
@@ -221,6 +237,10 @@
       "jaSha1": "3da5c18551",
       "text": "關閉"
     },
+    "event.createHere": {
+      "jaSha1": "9d41ede4f7",
+      "text": "在此製作行程"
+    },
     "event.delete": {
       "jaSha1": "5cbdf1fd70",
       "text": "刪除"
@@ -228,6 +248,10 @@
     "event.deleteConfirm": {
       "jaSha1": "c23c94d93d",
       "text": "要刪除此行程嗎？"
+    },
+    "event.drag.recurring": {
+      "jaSha1": "40504b34fb",
+      "text": "只會移動此次行程。其餘各次可在「編輯行程」畫面中更改。"
     },
     "event.end": {
       "jaSha1": "ecc8edea5c",
@@ -281,6 +305,14 @@
       "jaSha1": "07c4e81b27",
       "text": "地點"
     },
+    "event.menu.duplicate": {
+      "jaSha1": "5f89683940",
+      "text": "複製"
+    },
+    "event.menu.open": {
+      "jaSha1": "119daf93ee",
+      "text": "打開"
+    },
     "event.notes": {
       "jaSha1": "9060a06d59",
       "text": "備註"
@@ -308,6 +340,14 @@
     "event.snapshotCaption": {
       "jaSha1": "48fcac2b68",
       "text": "書寫的內容"
+    },
+    "event.spoken.allDay": {
+      "jaSha1": "eb9d3610b3",
+      "text": "整天，%@"
+    },
+    "event.spoken.timed": {
+      "jaSha1": "41c8288e7d",
+      "text": "%1$@至%2$@，%3$@"
     },
     "event.start": {
       "jaSha1": "a95bf2fed6",
@@ -1761,6 +1801,14 @@
       "jaSha1": "dacc7265ce",
       "text": "已清除所有手寫內容"
     },
+    "toast.event.cannotMove": {
+      "jaSha1": "e26f58296e",
+      "text": "無法更改此行程"
+    },
+    "toast.event.changedElsewhere": {
+      "jaSha1": "e8e6e75a93",
+      "text": "行程已在其他地方更新，因此未做任何更改"
+    },
     "toast.event.created": {
       "jaSha1": "ef47c27162",
       "text": "已加入行程"
@@ -1768,6 +1816,14 @@
     "toast.event.deleted": {
       "jaSha1": "2740fc4ddf",
       "text": "已刪除行程"
+    },
+    "toast.event.duplicated": {
+      "jaSha1": "d5ece88008",
+      "text": "已複製行程"
+    },
+    "toast.event.moved": {
+      "jaSha1": "00fec4a3b9",
+      "text": "已移動行程"
     },
     "toast.event.noAccess": {
       "jaSha1": "0538edc7d0",
@@ -1777,9 +1833,25 @@
       "jaSha1": "41d7eee11d",
       "text": "沒有可加入行程的行事曆"
     },
+    "toast.event.resized": {
+      "jaSha1": "8ac64e53fb",
+      "text": "已更改行程時間"
+    },
+    "toast.event.undo": {
+      "jaSha1": "f62457575c",
+      "text": "還原"
+    },
+    "toast.event.undone": {
+      "jaSha1": "20fdd74c82",
+      "text": "已還原更改"
+    },
     "toast.event.updated": {
       "jaSha1": "e9d0713de6",
       "text": "已更新行程"
+    },
+    "toast.event.useEditor": {
+      "jaSha1": "f951a999d6",
+      "text": "請在「編輯行程」畫面中更改此行程"
     },
     "toast.eventBelowDay": {
       "jaSha1": "900c68f5ba",

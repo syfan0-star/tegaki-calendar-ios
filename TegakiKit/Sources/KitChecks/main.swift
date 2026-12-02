@@ -5463,6 +5463,7 @@ runDuoChecks() // 1.4: the iPhone Duo's span plans, section "duo (1.4)" (DuoChec
 runWindowFingerChecks() // 1.4: WindowClass and FingerDefault, section "window & finger (1.4)" (WindowFingerChecks.swift, docs/M7D_CONTRACT.md §4.3, §4.4, §4.7, §4.8, §6)
 runSpanMonthYearChecks() // 1.4.3: the joined months and years, section "span month & year (1.4.3)" (SpanMonthYearChecks.swift, docs/R1_4_3_CONTRACT.md §11.1)
 runCompatSpan143Checks() // 1.4.3: the month's and the year's joined-path fixtures, section "compat-span-143 (1.4.3)" (CompatSpan143Checks.swift, docs/R1_4_3_CONTRACT.md §8.3)
+runEventDragChecks() // 1.5: moving an event with a finger, section "event drag (1.5)" (EventDragChecks.swift, docs/R1_5_CONTRACT.md §5.4)
 
 // MARK: - 1.2: the languages (docs/M7B_CONTRACT.md §0, §2.1, 0-1, 0-2, 0-8, §7.1)
 
