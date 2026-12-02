@@ -1,0 +1,273 @@
+# 1.5 D1m: the mutations of r15-q-m1 (docs/R1_5_CONTRACT.md section 5.8; never merged). All 36 live on this one branch, made
+# from r15-w-all a9741af (the joint branch whose quick lane passed: 773 unit tests, 0 failures; KitChecks 43,134): section
+# 5.8's MK1-MK6, ME1-ME9, MZ1-MZ4, MZ6-MZ9, MS1-MS10 and MV1-MV3, at the sites the lead's record moves (docs/R1_5.md: ME8 at
+# EventMoveRules.exactMatchIndex, D1a (4); MZ4 at isBandMoving's '|| parent.holdForEvent', D1b; MV3 at the .delete case of
+# EventDragController.perform, D1b decision 1). MZ5 does not exist (section 3.7's (b) was not built): 36 here, and MU1 is
+# r15-alt-mu1's (a UI test, never on this branch). Commits: MK1-MK6 2990377, ME1-ME9 c2ce5ee, MZ1-MZ4 and MZ6-MZ9 with
+# DATA_1_1's row 1 9c6fe40, MS1-MS10 and MV1-MV3 30c676d, KitChecks' step 1f029a6; this table is the branch's last commit.
+#
+# The reading rule (section 5.8): the failing unit tests of the MUTATIONS run must be exactly the tests this table says fail
+# on this branch: 57 tests, every row below but the KitChecks row (56 seen locally + EventAccessibilityTests.
+# testElementFramesFollowTheCanvasScroll, which only CI runs). A failure outside them, or such a row that passes, is
+# written with its reason (R1_4_2_CONTRACT section 6.4's form). No row passes here: every test a mutation fails alone also
+# fails with all 36 together (the union of the 36 single runs is the head's 56). Locally the 56 fail with 304 failing
+# assertions (+1 on CI, MV2's :361); a reference only (CI's "with N failures" counts the assertions it reaches).
+# And the job's other steps on r15-q-m1 (build.yml: MUTATIONS names r15-q-m1 at :228, so "Run unit tests on the
+# simulator" runs every class, and compat-v1.0's if: lets it run, :2476; the UI tests and the photos do not run):
+#   - "Run KitChecks (macOS)": red, "KitChecks: 131 of 43134 checks FAILED", every FAIL line "FAIL: event drag: ...", and
+#     "KitChecks count: 0 (required: 43084 or more)". The job goes on: on r15-q-m1 only the step has continue-on-error
+#     (1f029a6), because a failed step skips every step after it and the app's 30 mutations would show nothing. The two
+#     "after a failed KitChecks" fixture steps (if: failure()) do not run.
+#   - "Test TegakiKit (macOS)": the Kit's 369 tests as at a9741af (decided by reading: no Kit test names EventDrag, and the
+#     local Mac has only the Command Line Tools, whose swift test cannot build XCTest).
+#   - The ten frozen tables: 171 OK, 0 FAILED. InkCanvasView.swift is DATA_1_1's row 1, so, as r143-q-m1 (MZ1) and
+#     r141-q-m1 did (r144-q-m1 had no canvas mutation), row 1 is rebuilt in 9c6fe40 for this branch only: the step "Data
+#     code frozen (re-based in 1.4.1, 1.4.3 and 1.5)" (set -euo pipefail) runs before the unit tests in the same job.
+#       row 1 at a9741af: cbb0c4b34454bc23a8053363965a02fe34d2e7cfc60b7392bab99d2d321ccf4d
+#       row 1 here:       5cd711fe2b943ec24684f70ff3567f0940ce41e94cca4c6a8aaf4ce4f0381a76
+#     The frozen step's failure is therefore not among the expected failures; rows 2-20 and the other nine tables are
+#     byte for byte a9741af's.
+#   - Localization lint ok, the idiom watch ok (10 lines, 10 allowed), the build has no warning (typecheck below).
+#   - compat-v1.0: its 131 count lines as on a9741af (it builds the old trees and runs KitChecks only with
+#     --write-compat-fixtures, which exits before the checks; nothing here reaches it).
+# Columns: the test (or KitChecks' section); the mutations that fail it, each alone; where it fails with all 36 together
+# (this branch); the contract row it proves (section 5.8 names its class for that mutation, or why it was added); notes
+# (the first failing line of each mutation alone and how many lines).
+#
+# How the table was made (2026-12-02). Local Mac Catalyst builds of TegakiKit, the app (DEBUG) and all 115 files of the
+# unit tests with a stand-in XCTest that asserts (never committed; each build with its own bundle id and TMPDIR, every class
+# in its own process; the tests that read the repository read the built copy, #filePath): a9741af (the base), a9741af + each
+# mutation alone (36 runs of every class: 1,274 test methods in 112 classes, 1,253 run there), and the branch's tree (git
+# archive of the head: every class, 56 tests beyond the base's own local failures, exactly the union of the 36 single
+# runs). Then the head without each one mutation (36 more trees) on the 11 classes of the rows: what each mutation shows of
+# its own on this branch (the interactions below). KitChecks: swift run of a9741af's TegakiKit with each Kit mutation alone,
+# with the six together and with the five without MK1.
+#
+# The sites and the text written (line at a9741af -> the code line here; each site has a '// MUTATION <id>: ...' comment):
+# MK1  TegakiKit/Sources/Layout/EventDrag.swift:127 -> :131 (moved)
+#        let snapped = snappedDelta(deltaMinutes)
+#     -> let snapped = Int(min(max(deltaMinutes, -Double(deltaCap)), Double(deltaCap)).rounded())
+#        (the whole minute, cut at deltaCap as snappedDelta cuts it: Int(deltaMinutes.rounded()) alone traps on KitChecks'
+#        huge deltas, and KitChecks would crash instead of counting)
+# MK2  EventDrag.swift:136 -> :143 (moved)   if newEnd > dayEnd {   ->   if newEnd > dayEnd, false {
+# MK3  EventDrag.swift:63 -> :65 (liftable)   let last = max(start, end.addingTimeInterval(-1))   ->   let last = max(start, end)
+# MK4  EventDrag.swift:281-282 -> :290-291 (target)
+#        guard let t = span.eventTarget(at: point), var slot = span.slot(ofPage: t.pageId) else { return nil } / var local = t.local
+#     -> guard let t = span.eventTarget(at: point), var slot = span.middleSlot else { return nil } / var local = span.localPoint(point, inSlot: slot)
+#        (K's local mutant: the window's middle page, never the page the point is on)
+# MK5  EventDrag.swift:128 (removed; comment :132) and :133-134 -> :139-140 (moved)
+#        if snapped == 0 && day == DayKey(start, calendar: calendar) { return nil }   ->   (nothing)
+#        var newStart = wallClock(day, minute: TimedEventEngine.minutesOfDay(start, calendar: calendar) + snapped, seconds: secondsIntoMinute(start, ...), ...)
+#     -> var newStart = wallClock(day, minute: EventGeometry.roundMinutes(Double(TimedEventEngine.minutesOfDay(start, calendar: calendar) + snapped), step: snapMinutes), seconds: 0, ...)
+#        (10:07 moved 3 minutes is 10:00, the contract's example)
+# MK6  EventDrag.swift:61 -> :62 (liftable)   guard end > start else { return .zeroLength }   ->   guard end >= start else { return .zeroLength }
+# ME1  Sources/TegakiCalendar/Calendar/EventKitService.swift:353 (added after setTimes' two lines) -> :354-355
+#        try? apply(EventDraft(title: event.title ?? "", allDay: event.isAllDay, start: start, end: end, calendarId: "",
+#                              location: event.location ?? "", notes: event.notes ?? ""), to: event, calendar: nil)
+# ME2  Calendar/EventMoveRules.swift:76 (removed; comment :76) (canDrag)   if facts.organizerIsSomeoneElse { return .invited }
+# ME5  EventMoveRules.swift:77 (removed; comment :77) (canDrag)   if facts.hasAttendees { return .hasAttendees }
+# ME7  EventMoveRules.swift:109 (added first in mayWrite) -> :110   if true { return true }
+# ME3  EventMoveRules.swift:121 (added first in mayRestore) -> :124   if true { return true }
+# ME9  EventMoveRules.swift:126-131 -> :132 (mayRestore's .duplicate)
+#        return current.title == written.title && ... && current.allDay == written.allDay   ->   return true
+# ME8  EventMoveRules.swift:144-149 -> :147-148 (exactMatchIndex)
+#        the index of the one id equal to id, nil for none or two or more
+#     -> let item = EventKitService.parseLayoutId(id)?.calendarItemIdentifier ?? id
+#        return ids.firstIndex { (EventKitService.parseLayoutId($0)?.calendarItemIdentifier ?? $0) == item }
+#        (the first candidate of the same calendarItemIdentifier, another occurrence: the service's candidates are of one
+#        item already, so there it is the first candidate; the demo book's index, facts and find get the same rule)
+# ME6  Calendar/EventStoreModel.swift:302 (added first in screenshot mode's move) -> :303
+#        _ = try? service.move(eventId: eventId, expected: expected, start: start, end: end)
+#        (the door counts its entry, then throws .noAccess: CI's simulators and the local host cannot read the calendar)
+# ME4  EventStoreModel.swift:303 -> :307 (screenshot mode's move)
+#        let id = try demoBook?.move(eventId: eventId, expected: expected, start: start, end: end) ?? eventId   ->   let id = eventId
+# MZ1  Sources/TegakiCalendar/Ink/EventPress.swift:95-98 (removed; comment :95) (EventPress.refusal, which pressAllowed,
+#        both recognisers' admits and the second asking read)
+#        if let up = lastPencilUp { let elapsed = now.timeIntervalSince(up); if elapsed >= 0, elapsed < palmHold { return .pencilRecent } }
+# MZ8  EventPress.swift:461 -> :460 (EventPressTracker.mayBegin)   admitted && !pencilTouched && !isActive   ->   admitted && !isActive
+# MZ9  EventPress.swift:526 -> :526 (EventPressTracker.step's .cancelled)
+#        return cancel(reason ?? .inactive).map { [$0] } ?? []   ->   return end(paper: paper, screen: screen).map { [$0] } ?? []
+# MZ7  EventPress.swift:729-730 (removed; comment :729) (EventPressRecognizer.touchesBegan)
+#        let all = touches.union(event.allTouches ?? []) / if let reason = refusal(touch, otherTouches: EventPress.otherTouches(excluding: touch, in: all)) { return refuse(reason) }
+# MZ6  EventPress.swift:809-811 -> :811 (EventSelectionPanRecognizer.refusal(_:otherTouches:), its admits and touchesBegan)
+#        let state = pencil(); return EventPress.refusal(touchRadius: touch.majorRadius, ..., now: clock())   ->   nil
+#        (refusalNow, the second asking, is untouched: MZ8's side)
+# MZ2  Sources/TegakiCalendar/Ink/InkCanvasView.swift:1030 -> :1031 (drawingPolicy)
+#        newParent.allowFinger && newParent.eventSelection == nil ? .anyInput : .pencilOnly   ->   newParent.allowFinger ? .anyInput : .pencilOnly
+# MZ3  InkCanvasView.swift:1129 (removed; comment :1130) (applyPending's head, R4-6: requestApply's way and the settle wait's
+#        way both come through it)   if parent.holdForEvent { return }
+# MZ4  InkCanvasView.swift:3685 -> :3688 (isBandMoving, which isAtRest reads; R4-11)
+#        return finger || isLive || spanState?.slideTargetX != nil || parent.holdForEvent   ->   return finger || isLive || spanState?.slideTargetX != nil
+# MS5  Sources/TegakiCalendar/Views/EventDragController.swift:634 -> :635 (beginPress)   if readOnly {   ->   if readOnly, false {
+#        (read only lifts and moves a movable event; a refused one gets the refusal's haptic and toast)
+# MS2  EventDragController.swift:873 -> :875 (letGo) and :1526 -> :1536 (perform, VoiceOver's moves)
+#        if moving.facts.recurring {   ->   if moving.facts.recurring, false {      if facts.recurring {   ->   if facts.recurring, false {
+# MS7  EventDragController.swift:904 (removed; comment :906) (write, after the toast and the trace EW)   deselect()
+# MS8  EventDragController.swift:979 (added first in cancelActive) -> :982
+#        if reason == .secondFinger, case .lift(let moving)? = active, moving.source != .press { return }
+# MS6  EventDragController.swift:988 (added after cancelActive's guard) -> :993
+#        if reason == .secondFinger, case .lift(let moving) = running { active = nil; letGo(moving); return }
+# MS10 EventDragController.swift:1065 -> :1073 (recurringQuestionClosed)   guard pendingWrite != nil else { return }   ->   guard pendingWrite == nil else { return }
+# MS3  EventDragController.swift:1120-1123 (removed; comment :1128) (duplicate)   guard !readOnly else { onEffect(.blocked(.createEvent)); return }
+# MS1  EventDragController.swift:1256 -> :1263 (canUndoEvent)
+#        return frame.inkCount == inkCount && clock.now.timeIntervalSince(frame.createdAt) < Self.undoLifetime   ->   return clock.now.timeIntervalSince(frame.createdAt) < Self.undoLifetime
+# MS9  EventDragController.swift:1349 (removed; comment :1356) (eventEdited, which editorAnswered, handleSubmit's line, calls)   discardUndo()
+# MV3  EventDragController.swift:1504 -> :1513 (perform's .delete)   choose(.delete, eventId: eventId, context: .timed)   ->   removeEvent(eventId, span: .thisEvent)
+# MS4  Sources/TegakiCalendar/Views/ToastView.swift:39 -> :40   static let actionDuration: TimeInterval = 10   ->   ... = 3
+# MV2  Sources/TegakiCalendar/Paper/EventAccessibility.swift:176 -> :177 (elements)
+#        container: container   ->   container: container.superview ?? container   (InkCanvasView's container; D1v's reviewer probe)
+# MV1  EventAccessibility.swift:278 -> :281 (Words.label)
+#        isAllDay ? KitStrings.fill(allDay, [title]) : KitStrings.fill(timed, [time(start), time(end), title])   ->   isAllDay ? KitStrings.fill(allDay, [title]) : title
+# Checks on this tree: tools/typecheck/typecheck.sh all OK with and without TYPECHECK_DEFINES=DEBUG (app 0 warnings,
+# TegakiCalendarTests 115 files 0 warnings, TegakiCalendarUITests 25 files 0 warnings, the Kit's targets 0 warnings);
+# lint.py ok; idiom_check ok; the ten frozen tables 171 OK. Every test that reads Sources as text reads code only or names
+# other texts (the precedent's list: WeekMemoSpanTests.codeOnly and its readers, ToastActionTests' read of ToastView.swift
+# compares the body without a button, not actionDuration's value), and every one passes on this tree but the rows.
+#
+# The grep before the table (section 5.8): the tests that read the mutated functions, directly or through the app.
+#   EventDrag.moved / resized / liftable / target (MK1-MK6): KitChecks' EventDragChecks directly; no unit test calls them.
+#     Through the app: EventMoveRules.canDrag and checkMove read liftable (EventMoveRulesTests, DemoEventBookTests,
+#     EventStoreModelMoveTests, EventDragControllerTests, AllDayBandMenuTests); EventDragController's candidate, perform and
+#     photo read moved and resized (EventDragControllerTests, AllDayBandMenuTests); ScreenPaths.eventTarget (the controller's
+#     place on the joined path) reads target (ScreenPathsEventTests). No Kit test names EventDrag.
+#   EventKitService.setTimes (ME1): EventKitServiceMoveTests (testSetTimesWritesTheStartAndTheEndOnly, testTheIdAfterAMove).
+#   EventMoveRules.canDrag (ME2, ME5): EventMoveRulesTests, DemoEventBookTests, EventStoreModelMoveTests, AllDayBandMenuTests
+#     (the band's menu), EventDragControllerTests (the press, refusal(of:), VoiceOver's moves); EventAccessibilityTests
+#     passes refusals of its own (never canDrag).
+#   mayWrite / mayRestore (ME3, ME7, ME9): EventMoveRulesTests and EventStoreModelMoveTests directly; checkMove (the demo
+#     book's move: DemoEventBookTests, EventStoreModelMoveTests) and the controller's restore (EventDragControllerTests).
+#   exactMatch / exactMatchIndex (ME8): EventMoveRulesTests directly; DemoEventBook's index, facts and find
+#     (DemoEventBookTests, EventStoreModelMoveTests); the service's freshEvent needs calendar access (no unit test reaches it).
+#   EventStoreModel.move in screenshot mode (ME4, ME6): EventStoreModelMoveTests.
+#   EventPress.refusal / pressAllowed, the recognisers' admits and touchesBegan, EventPressTracker.mayBegin and step (MZ1,
+#     MZ6-MZ9): EventPressTests and InkCanvasEventPressTests (also InkCanvasViewTests, PaletteGripTests and others call
+#     touchesBegan or gestureRecognizerShouldBegin of other recognisers, and the event recognisers are off there).
+#   drawingPolicy, applyPending, isBandMoving / isAtRest (MZ2-MZ4): InkCanvasEventPressTests with holdForEvent and a
+#     selection; the frozen canvas tests, InkCanvasSpanTests, InkCanvasMonthYearTests, DuoFoldTests and SpanWeightLogTests
+#     read them with holdForEvent false and no eventSelection (the defaults), so the mutations change nothing there.
+#   EventDragController (MS1-MS3, MS5-MS10, MV3): EventDragControllerTests and AllDayBandMenuTests (the same fakes).
+#   ToastView.actionDuration (MS4): ToastActionTests. EventAccessibility's label and elements (MV1, MV2): EventAccessibilityTests.
+# The rows beyond section 5.8's lists (fourth column "added for"): MK3 and MK6 in EventMoveRulesTests and MK6 in
+# EventDragControllerTests (canDrag and checkMove read liftable); ME2 and ME5 in AllDayBandMenuTests and
+# EventDragControllerTests (the band's menu and the press ask canDrag); ME3 and ME7 in EventStoreModelMoveTests, ME7 in
+# DemoEventBookTests and EventDragControllerTests (checkMove and the undo read mayWrite and mayRestore); ME8 in
+# DemoEventBookTests and EventStoreModelMoveTests (the demo book calls exactMatchIndex directly); MZ1 in
+# InkCanvasEventPressTests (both recognisers' admits read EventPress.refusal); MZ7 in EventPressTests (it calls
+# EventPressRecognizer.touchesBegan); MZ9 in InkCanvasEventPressTests (the handlers' .cancelled); MS3 in AllDayBandMenuTests
+# (the band's 「複製」); MV3 in EventDragControllerTests (its site is the controller's perform). The lead's additions are in:
+# testReadOnlyAnswersBeforeTheRefusals fails with MS5 (this MS5 lets read only move: lift, move, write) and
+# testSpokenFailuresAreAnnounced with MS2 (both of the question's ways are taken out). Section 5.8's MV3 row names
+# EventAccessibilityTests: none of it fails with MV3 (it calls a stand-in perform), as the lead's record says.
+#
+# The hidden combinations on this branch (the head without each one mutation, the 11 classes of the rows; accepted, as
+# 1.4.3's and 1.4.4's were):
+#   Nothing of its own here (without it the same 56 tests fail at the same lines the same number of times): MK1, MK2 and MK5
+#     (the app's tests do not see them alone either: KitChecks only), ME9 (hidden by ME3: mayRestore returns true before its
+#     .duplicate case) and MS10 (hidden by MS2: no recurring question is asked, so none is closed; without MS2 MS10 adds
+#     testRecurringAsksFirst :574 and :575). In KitChecks MK1 is hidden by MK5 (the five without MK1 fail the same 131
+#     checks; MK5 takes out the guard MK1's rounded difference meets); MK2-MK6 each fail checks no other Kit mutation fails.
+#   No test of its own, only lines (the test-level rule cannot see them; CI's assertion lines do): MK3 (testCanDragTable
+#     :55, :56, testCheckMove :191), MK6 (9 lines), ME3 (testUndoFromTheToast :846, :847, testMayRestoreMoveAndResize :138,
+#     :139 twice each, testMayRestoreDuplicate :159), ME4 (14 lines), ME5 (15 lines), MZ6 (testThePalmRuleReadsTheCanvasPencil
+#     :498, :499, :502, testATouchComingDownAsksThePalmRule :544-:546), MZ7 (EventPressTests :407-:409,
+#     testATouchComingDownAsksThePalmRule :526-:528), MS5 (16 lines), MS7 (testSelectedDragAndHandleCancelAndWrite :495, :496
+#     twice each), MS8 (the same test's :478 twice, :495, :496).
+#   A mutation that takes another's lines away here: ME4 takes ME7's 'nothing written' lines of
+#     testWhatWasChangedIsNotWritten (:136, :144, and :153, which no mutation fails alone) away (the book is never written); MK6, ME2 and
+#     ME5 each take one of MS5's failures of testReadOnlyAnswersBeforeTheRefusals :771 away (their row is no longer refused,
+#     so no refusal's toast); MS5 takes MS3's testReadOnlyStops :706 away; MS7 takes MS2's testRecurringAsksFirst :604 away;
+#     MS8 takes MS6's testSelectedDragAndHandleCancelAndWrite :477 (twice) away, and :485, :489, :493, which MS6 and MS7 fail
+#     only together (the drag goes on, so the second finger writes nothing).
+#   Every other mutation has a test of its own here: MK4 (both ScreenPathsEventTests rows), ME1, ME2
+#     (testTheWiringsHelpers), ME6 (testWithoutTheBookScreenshotModeDoesNothing), ME7 (testMayWrite), ME8
+#     (testExactMatchOfADailyEvent, DemoEventBookTests.testTheIdFollowsTheStart), MZ1 (testPressAllowedTable), MZ2, MZ3, MZ4,
+#     MZ8 (2), MZ9 (3), MS1, MS2 (testHoldForEvent, testSpokenMoves, testTheMirrorChangesAtALiftNotAtAMove), MS3
+#     (AllDayBandMenuTests.testReadOnlyAndTheChoices), MS4, MS6 (testCancelsWriteNothing), MS9 (3), MV1 (4), MV2
+#     (testElementsAreOnTheCanvasNotItsContainer, and on CI testElementFramesFollowTheCanvasScroll), MV3.
+#   To see a hidden one alone on CI would need a branch per mutation and its MUTATIONS entry; their proof is the local single
+#   runs (second and fifth columns) and, for the Kit, the local KitChecks counts.
+#
+# Not run locally (decided by reading; expected on CI as on a9741af): ColorPanelWatchTests (all), PaletteGripTests (after 4)
+# and PencilPhoneTests (after 1) stop on an NSException there (they need the app's window);
+# EventAccessibilityTests.testElementFramesFollowTheCanvasScroll throws XCTSkip without a window scene (the MV2 row: CI runs
+# it); three InkCanvasViewTests (the real Pencil through UIKit, the long paper at the maximum zoom) and StoreKitSessionTests
+# (8) skip there; 14 tests fail on the base tree too (no app host or window scene, Info.plist's version, the Catalyst font
+# width, the log path): AgeRangeAskerTests.testTheTestHostStopsBeforeAnyCall, CalendarRootScreenTests.testMarketingVersion,
+# MeasureLineFileTests (2), MemoPaperStyleTests.testATestHostIsRuledWhateverIsStored,
+# PaletteMoveButtonTests.testTheBarKeepsItsHeightAndTheButtonSitsBeforeHide, PaperSpanTests.testAWindowOfOnePageKeepsThePageHeading
+# and .testTheOnePageBandIs1_2_3OnScreen, PaperViewScaleTests (2), StoreModelTests.testMakeInTheTestHostIsInert,
+# SyncEngineSpanTests.testInactiveEngineIgnoresBothHooks, SyncEngineTests.test00TestHostUsesTheFake,
+# ToolbarFitTests.testFingerToggleFitsTheThirteenInchRow. None of these reads a mutated path but the MV2 row: the event
+# recognisers are off unless the screen turns them on (eventPressMode .off), holdForEvent is false and eventSelection nil by
+# default, and none of them reads EventDragController, EventMoveRules, EventAccessibility or the toast's 10 s.
+#
+# Must still pass (nearest): in the rows' 11 classes the other 82 tests (139 in all) - among them
+# EventMoveRulesTests.testNoExactMatch, .testIdAfterMove and .testSearchRanges; EventKitServiceMoveTests' copyFields, ids,
+# facts and testWithoutAccessNothingIsRead (ME6 counts in screenshot mode only); DemoEventBookTests' other 7;
+# EventStoreModelMoveTests.testTheWriteCounterCounts and .testABookIsScreenshotModesOnly; EventPressTests' numbers, strokes,
+# parts, testEveryBeganGetsExactlyOneEnd and the auto scroll; InkCanvasEventPressTests' recognisers on the canvas, the
+# finger-press graph, the press stroke on both paths, the auto scroll, the overlay and VoiceOver's elements;
+# EventDragControllerTests' lift, sideways move, landing, testNoWriteWithoutAMove, the create-here and draft rows and the
+# photos; ToastActionTests' other 7; ScreenPathsEventTests' other 3; EventAccessibilityTests' testActionsFollowTheMenuRule,
+# year, joined window, testActionsReachTheScreen and testDeleteOnlyAsksTheScreenForItsConfirmation - and every frozen test
+# (InkCanvasViewTests, InkCanvasSpanTests, InkLedgerTests, ScreenshotModeTests, SpanSessionTests, CalendarRootScreenTests,
+# ...), DuoFoldTests and the three byte gates of section 4.6.
+test	mutations that fail it (each alone)	on this branch (all together)	contract row it proves	notes (the first failing line of each mutation alone)
+KitChecks: section "event drag (1.5)" (TegakiKit/Sources/KitChecks/EventDragChecks.swift)	MK1 MK2 MK3 MK4 MK5 MK6	fails: "KitChecks: 131 of 43134 checks FAILED", every FAIL line "FAIL: event drag: ..."; "KitChecks count: 0 (required: 43084 or more)"; the step is red and build-and-test goes on (continue-on-error on r15-q-m1, 1f029a6)	section 5.8 MK1; section 5.8 MK2; section 5.8 MK3; section 5.8 MK4; section 5.8 MK5; section 5.8 MK6	MK1 alone: 42 of 43134 FAILED; MK2 alone: 26; MK3 alone: 32; MK4 alone: 21; MK5 alone: 56; MK6 alone: 5; the six together: 131; the five without MK1: 131 (the same checks: MK5 hides MK1); no other section fails with any of them
+AllDayBandMenuTests.testReadOnlyAndTheChoices	MS3	fails at AllDayBandMenuTests.swift:64 first (2 line(s) in all)	added for MS3: the band's 「複製」 in read only goes through the controller's duplicate	MS3 alone: AllDayBandMenuTests.swift:64 first, 2 line(s)
+AllDayBandMenuTests.testTheItems	ME2 ME5	fails at AllDayBandMenuTests.swift:36 first (2 line(s) in all)	added for ME2: the band's menu is EventMoveRules.menu(for: canDrag(...)): an all-day invitation gets three items; added for ME5: the band's menu is EventMoveRules.menu(for: canDrag(...)): an all-day event with attendees gets three items	ME2 alone: AllDayBandMenuTests.swift:36 first, 1 line(s); ME5 alone: AllDayBandMenuTests.swift:38 first, 1 line(s)
+DemoEventBookTests.testMove	ME7 ME8	fails at DemoEventBookTests.swift:141 first (4 line(s) in all)	added for ME7: DemoEventBook.move calls checkMove, whose first check is mayWrite; added for ME8: DemoEventBook's index, facts and find call exactMatch(Index) directly (docs/R1_5.md D1a (4)): the id from before a move finds the moved event	ME7 alone: DemoEventBookTests.swift:147 first, 1 line(s); ME8 alone: DemoEventBookTests.swift:141 first, 1 line(s)
+DemoEventBookTests.testTheIdFollowsTheStart	ME8	fails at DemoEventBookTests.swift:191 first (1 line(s) in all)	added for ME8: DemoEventBook's index, facts and find call exactMatch(Index) directly (docs/R1_5.md D1a (4)): the id from before a move finds the moved event	ME8 alone: DemoEventBookTests.swift:191 first, 1 line(s)
+EventAccessibilityTests.testDayItems	MV1	fails at EventAccessibilityTests.swift:147 first (1 line(s) in all)	section 5.8 MV1	MV1 alone: EventAccessibilityTests.swift:147 first, 1 line(s)
+EventAccessibilityTests.testElementFramesFollowTheCanvasScroll	MV2	fails at EventAccessibilityTests.swift:361 first (1 line in all) - decided by reading, not run locally	section 5.8 MV2	MV2 alone: not run locally (it throws XCTSkip without a window scene there); on CI's iPad it runs (the quick lane of a9741af passed it in 1.06 s): the element's container is then InkCanvasView's container, which does not scroll, so after the 1,500 pt scroll its frame stays (:361, 'after.minY == before.minY - 1_500'); :359 and :360 (the size) and :362-:364 still hold
+EventAccessibilityTests.testElementsAreOnTheCanvasNotItsContainer	MV2	fails at EventAccessibilityTests.swift:291 first (4 line(s) in all)	section 5.8 MV2	MV2 alone: EventAccessibilityTests.swift:291 first, 4 line(s)
+EventAccessibilityTests.testMonthItems	MV1	fails at EventAccessibilityTests.swift:179 first (2 line(s) in all)	section 5.8 MV1	MV1 alone: EventAccessibilityTests.swift:179 first, 2 line(s)
+EventAccessibilityTests.testNamesSayTheTimes	MV1	fails at EventAccessibilityTests.swift:66 first (6 line(s) in all)	section 5.8 MV1	MV1 alone: EventAccessibilityTests.swift:66 first, 6 line(s)
+EventAccessibilityTests.testWeekItems	MV1	fails at EventAccessibilityTests.swift:128 first (2 line(s) in all)	section 5.8 MV1	MV1 alone: EventAccessibilityTests.swift:128 first, 2 line(s)
+EventDragControllerTests.testAScrollClosesAMenuThatSelectsNothing	ME2 MS5	fails at EventDragControllerTests.swift:1352 first (4 line(s) in all)	added for ME2: the press, VoiceOver's move and refusal(of:) ask canDrag of an invitation: its refusal (haptic, toast) and its menu 「開く」 only, read only's menu too; section 5.8 MS5	ME2 alone: EventDragControllerTests.swift:1352 first, 2 line(s); MS5 alone: EventDragControllerTests.swift:1359 first, 2 line(s)
+EventDragControllerTests.testCancelsWriteNothing	MS6	fails at EventDragControllerTests.swift:447 first (3 line(s) in all)	section 5.8 MS6	MS6 alone: EventDragControllerTests.swift:447 first, 3 line(s)
+EventDragControllerTests.testDuplicateAndDelete	MS9	fails at EventDragControllerTests.swift:947 first (2 line(s) in all)	section 5.8 MS9	MS9 alone: EventDragControllerTests.swift:947 first, 2 line(s)
+EventDragControllerTests.testEventsThatAreNotMoved	MK6 ME2 ME5	fails at EventDragControllerTests.swift:649 first (17 line(s) in all)	added for MK6: the zero-length row: the press asks canDrag, which reads EventDrag.liftable, so the event is lifted; added for ME2: the press, VoiceOver's move and refusal(of:) ask canDrag of an invitation: its refusal (haptic, toast) and its menu 「開く」 only, read only's menu too; added for ME5: the press asks canDrag of an event with attendees: its refusal (haptic, toast) and its menu without 「削除」, read only's menu too	MK6 alone: EventDragControllerTests.swift:649 first, 5 line(s); ME2 alone: EventDragControllerTests.swift:649 first, 6 line(s); ME5 alone: EventDragControllerTests.swift:649 first, 6 line(s)
+EventDragControllerTests.testHoldForEvent	MS2	fails at EventDragControllerTests.swift:806 first (1 line(s) in all)	section 5.8 MS2	MS2 alone: EventDragControllerTests.swift:806 first, 1 line(s)
+EventDragControllerTests.testReadOnlyAnswersBeforeTheRefusals	ME2 ME5 MS5	fails at EventDragControllerTests.swift:769 first (42 line(s) in all)	added for ME2: the press, VoiceOver's move and refusal(of:) ask canDrag of an invitation: its refusal (haptic, toast) and its menu 「開く」 only, read only's menu too; added for ME5: the press asks canDrag of an event with attendees: its refusal (haptic, toast) and its menu without 「削除」, read only's menu too; section 5.8 MS5 (the lead adds it to MS5 (this MS5 lets read only move))	ME2 alone: EventDragControllerTests.swift:781 first, 1 line(s); ME5 alone: EventDragControllerTests.swift:781 first, 1 line(s); MS5 alone: EventDragControllerTests.swift:770 first, 36 line(s)
+EventDragControllerTests.testReadOnlyStops	MS3 MS5	fails at EventDragControllerTests.swift:692 first (8 line(s) in all)	section 5.8 MS3; section 5.8 MS5	MS3 alone: EventDragControllerTests.swift:705 first, 4 line(s); MS5 alone: EventDragControllerTests.swift:692 first, 8 line(s)
+EventDragControllerTests.testRecurringAsksFirst	MS2 MS10	fails at EventDragControllerTests.swift:551 first (17 line(s) in all)	section 5.8 MS2; section 5.8 MS10	MS2 alone: EventDragControllerTests.swift:551 first, 18 line(s); MS10 alone: EventDragControllerTests.swift:574 first, 3 line(s)
+EventDragControllerTests.testSelectedDragAndHandleCancelAndWrite	MS6 MS7 MS8	fails at EventDragControllerTests.swift:478 first (8 line(s) in all)	section 5.8 MS6; section 5.8 MS7; section 5.8 MS8	MS6 alone: EventDragControllerTests.swift:477 first, 6 line(s); MS7 alone: EventDragControllerTests.swift:495 first, 4 line(s); MS8 alone: EventDragControllerTests.swift:478 first, 4 line(s)
+EventDragControllerTests.testSpokenDeleteOnlyOpensTheConfirmation	MV3	fails at EventDragControllerTests.swift:1188 first (6 line(s) in all)	added for MV3: MV3's site is EventDragController.perform's .delete (docs/R1_5.md D1b, decision 1; S's testSpokenDeleteOnlyOpensTheConfirmation); EventAccessibilityTests calls a stand-in perform	MV3 alone: EventDragControllerTests.swift:1188 first, 6 line(s)
+EventDragControllerTests.testSpokenFailuresAreAnnounced	ME2 MS2	fails at EventDragControllerTests.swift:1136 first (5 line(s) in all)	added for ME2: the press, VoiceOver's move and refusal(of:) ask canDrag of an invitation: its refusal (haptic, toast) and its menu 「開く」 only, read only's menu too; section 5.8 MS2 (the lead adds it to MS2)	ME2 alone: EventDragControllerTests.swift:1136 first, 4 line(s); MS2 alone: EventDragControllerTests.swift:1157 first, 1 line(s)
+EventDragControllerTests.testSpokenMoves	MS2	fails at EventDragControllerTests.swift:1109 first (2 line(s) in all)	section 5.8 MS2	MS2 alone: EventDragControllerTests.swift:1109 first, 2 line(s)
+EventDragControllerTests.testTheEditorsAnswerDropsTheFrame	MS9	fails at EventDragControllerTests.swift:1444 first (2 line(s) in all)	section 5.8 MS9	MS9 alone: EventDragControllerTests.swift:1444 first, 2 line(s)
+EventDragControllerTests.testTheMirrorChangesAtALiftNotAtAMove	MS2	fails at EventDragControllerTests.swift:1416 first (2 line(s) in all)	section 5.8 MS2	MS2 alone: EventDragControllerTests.swift:1416 first, 2 line(s)
+EventDragControllerTests.testTheWiringsHelpers	ME2	fails at EventDragControllerTests.swift:1499 first (1 line(s) in all)	added for ME2: the press, VoiceOver's move and refusal(of:) ask canDrag of an invitation: its refusal (haptic, toast) and its menu 「開く」 only, read only's menu too	ME2 alone: EventDragControllerTests.swift:1499 first, 1 line(s)
+EventDragControllerTests.testToolbarUndoOrder	MS1	fails at EventDragControllerTests.swift:862 first (4 line(s) in all)	section 5.8 MS1	MS1 alone: EventDragControllerTests.swift:862 first, 4 line(s)
+EventDragControllerTests.testUndoFrameGoes	MS9	fails at EventDragControllerTests.swift:904 first (4 line(s) in all)	section 5.8 MS9	MS9 alone: EventDragControllerTests.swift:904 first, 4 line(s)
+EventDragControllerTests.testUndoFromTheToast	ME3 ME7	fails at EventDragControllerTests.swift:837 first (4 line(s) in all)	section 5.8 ME3; added for ME7: the toast's undo asks mayRestore, which asks mayWrite (the case changed elsewhere writes back)	ME3 alone: EventDragControllerTests.swift:837 first, 4 line(s); ME7 alone: EventDragControllerTests.swift:837 first, 2 line(s)
+EventKitServiceMoveTests.testSetTimesWritesTheStartAndTheEndOnly	ME1	fails at EventKitServiceMoveTests.swift:49 first (3 line(s) in all)	section 5.8 ME1	ME1 alone: EventKitServiceMoveTests.swift:49 first, 3 line(s)
+EventMoveRulesTests.testCanDragOrder	ME2 ME5	fails at EventMoveRulesTests.swift:70 first (4 line(s) in all)	section 5.8 ME2; section 5.8 ME5	ME2 alone: EventMoveRulesTests.swift:70 first, 2 line(s); ME5 alone: EventMoveRulesTests.swift:74 first, 2 line(s)
+EventMoveRulesTests.testCanDragTable	MK3 MK6 ME2 ME5	fails at EventMoveRulesTests.swift:45 first (5 line(s) in all)	added for MK3: canDrag (row 7, 23:00-24:00) and checkMove (the move to 23:00-24:00) read EventDrag.liftable; added for MK6: canDrag's row 8 (zero length) reads EventDrag.liftable; section 5.8 ME2; section 5.8 ME5	MK3 alone: EventMoveRulesTests.swift:55 first, 2 line(s); MK6 alone: EventMoveRulesTests.swift:58 first, 1 line(s); ME2 alone: EventMoveRulesTests.swift:47 first, 1 line(s); ME5 alone: EventMoveRulesTests.swift:45 first, 1 line(s)
+EventMoveRulesTests.testCheckMove	MK3 ME2 ME5 ME7	fails at EventMoveRulesTests.swift:191 first (4 line(s) in all)	added for MK3: canDrag (row 7, 23:00-24:00) and checkMove (the move to 23:00-24:00) read EventDrag.liftable; section 5.8 ME2; section 5.8 ME5; section 5.8 ME7	MK3 alone: EventMoveRulesTests.swift:191 first, 1 line(s); ME2 alone: EventMoveRulesTests.swift:208 first, 1 line(s); ME5 alone: EventMoveRulesTests.swift:210 first, 1 line(s); ME7 alone: EventMoveRulesTests.swift:205 first, 1 line(s)
+EventMoveRulesTests.testExactMatchOfADailyEvent	ME8	fails at EventMoveRulesTests.swift:173 first (8 line(s) in all)	section 5.8 ME8	ME8 alone: EventMoveRulesTests.swift:173 first, 8 line(s)
+EventMoveRulesTests.testMayRestoreDuplicate	ME3 ME7 ME9	fails at EventMoveRulesTests.swift:147 first (8 line(s) in all)	section 5.8 ME3; section 5.8 ME7; section 5.8 ME9	ME3 alone: EventMoveRulesTests.swift:147 first, 8 line(s); ME7 alone: EventMoveRulesTests.swift:157 first, 1 line(s); ME9 alone: EventMoveRulesTests.swift:147 first, 6 line(s)
+EventMoveRulesTests.testMayRestoreMoveAndResize	ME3 ME7	fails at EventMoveRulesTests.swift:134 first (8 line(s) in all)	section 5.8 ME3; section 5.8 ME7	ME3 alone: EventMoveRulesTests.swift:134 first, 8 line(s); ME7 alone: EventMoveRulesTests.swift:134 first, 4 line(s)
+EventMoveRulesTests.testMayWrite	ME7	fails at EventMoveRulesTests.swift:113 first (8 line(s) in all)	section 5.8 ME7	ME7 alone: EventMoveRulesTests.swift:113 first, 8 line(s)
+EventMoveRulesTests.testMenuTable	ME2 ME5	fails at EventMoveRulesTests.swift:96 first (3 line(s) in all)	section 5.8 ME2; section 5.8 ME5	ME2 alone: EventMoveRulesTests.swift:96 first, 2 line(s); ME5 alone: EventMoveRulesTests.swift:97 first, 1 line(s)
+EventPressTests.testAUIKitCancelIsACancelNeverAnEnd	MZ9	fails at EventPressTests.swift:152 first (2 line(s) in all)	section 5.8 MZ9	MZ9 alone: EventPressTests.swift:152 first, 2 line(s)
+EventPressTests.testNoPressAfterAPencilTouchedSinceTheTouchDown	MZ8	fails at EventPressTests.swift:134 first (1 line(s) in all)	section 5.8 MZ8	MZ8 alone: EventPressTests.swift:134 first, 1 line(s)
+EventPressTests.testPressAllowedTable	MZ1	fails at EventPressTests.swift:48 first (4 line(s) in all)	section 5.8 MZ1	MZ1 alone: EventPressTests.swift:48 first, 4 line(s)
+EventPressTests.testThePressAsksThePalmRuleWhenATouchComesDown	MZ1 MZ7	fails at EventPressTests.swift:407 first (5 line(s) in all)	section 5.8 MZ1; added for MZ7: it calls EventPressRecognizer.touchesBegan with stand-in touches (a palm-sized one is refused there)	MZ1 alone: EventPressTests.swift:415 first, 2 line(s); MZ7 alone: EventPressTests.swift:407 first, 5 line(s)
+EventStoreModelMoveTests.testDuplicateAndDeleteChangeTheBook	ME4 ME6	fails at EventStoreModelMoveTests.swift:107 first (3 line(s) in all)	section 5.8 ME4; section 5.8 ME6	ME4 alone: EventStoreModelMoveTests.swift:107 first, 2 line(s); ME6 alone: EventStoreModelMoveTests.swift:121 first, 1 line(s)
+EventStoreModelMoveTests.testMoveWritesTheBookAndBothReadings	ME4 ME6 ME8	fails at EventStoreModelMoveTests.swift:67 first (11 line(s) in all)	section 5.8 ME4; section 5.8 ME6; added for ME8: screenshot mode reads and writes through DemoEventBook, which calls exactMatch(Index) directly: the id from before a move still finds it	ME4 alone: EventStoreModelMoveTests.swift:67 first, 10 line(s); ME6 alone: EventStoreModelMoveTests.swift:82 first, 1 line(s); ME8 alone: EventStoreModelMoveTests.swift:79 first, 2 line(s)
+EventStoreModelMoveTests.testUndoFindsTheEventAgain	ME3 ME4 ME7 ME8	fails at EventStoreModelMoveTests.swift:166 first (5 line(s) in all)	added for ME3: calls EventMoveRules.mayRestore itself on what the demo book finds (:177, :180); section 5.8 ME4; added for ME7: screenshot mode's move goes through DemoEventBook.move's checkMove (mayWrite) and the test asks mayRestore; added for ME8: screenshot mode reads and writes through DemoEventBook, which calls exactMatch(Index) directly: the id from before a move still finds it	ME3 alone: EventStoreModelMoveTests.swift:177 first, 2 line(s); ME4 alone: EventStoreModelMoveTests.swift:166 first, 4 line(s); ME7 alone: EventStoreModelMoveTests.swift:180 first, 1 line(s); ME8 alone: EventStoreModelMoveTests.swift:176 first, 1 line(s)
+EventStoreModelMoveTests.testWhatWasChangedIsNotWritten	ME4 ME7	fails at EventStoreModelMoveTests.swift:132 first (4 line(s) in all)	section 5.8 ME4; added for ME7: screenshot mode's move goes through DemoEventBook.move's checkMove (mayWrite) and the test asks mayRestore	ME4 alone: EventStoreModelMoveTests.swift:132 first, 4 line(s); ME7 alone: EventStoreModelMoveTests.swift:132 first, 4 line(s)
+EventStoreModelMoveTests.testWithoutTheBookScreenshotModeDoesNothing	ME6	fails at EventStoreModelMoveTests.swift:210 first (1 line(s) in all)	section 5.8 ME6	ME6 alone: EventStoreModelMoveTests.swift:210 first, 1 line(s)
+InkCanvasEventPressTests.testATouchComingDownAsksThePalmRule	MZ6 MZ7	fails at InkCanvasEventPressTests.swift:526 first (6 line(s) in all)	section 5.8 MZ6; section 5.8 MZ7	MZ6 alone: InkCanvasEventPressTests.swift:544 first, 3 line(s); MZ7 alone: InkCanvasEventPressTests.swift:526 first, 3 line(s)
+InkCanvasEventPressTests.testHoldForEventHoldsThePaperAndTellsWhenItLands	MZ3	fails at InkCanvasEventPressTests.swift:830 first (2 line(s) in all)	section 5.8 MZ3	MZ3 alone: InkCanvasEventPressTests.swift:830 first, 2 line(s)
+InkCanvasEventPressTests.testHoldForEventKeepsTheWindowStill	MZ4	fails at InkCanvasEventPressTests.swift:871 first (4 line(s) in all)	section 5.8 MZ4	MZ4 alone: InkCanvasEventPressTests.swift:871 first, 4 line(s)
+InkCanvasEventPressTests.testOneBeganOneEndThroughTheHandlers	MZ9	fails at InkCanvasEventPressTests.swift:659 first (1 line(s) in all)	added for MZ9: the handlers stand in for UIKit's action with a .cancelled state; the tracker sends .ended instead of .cancelled(.inactive)	MZ9 alone: InkCanvasEventPressTests.swift:659 first, 1 line(s)
+InkCanvasEventPressTests.testTheFingerWritesNothingWhileAnEventIsSelected	MZ2	fails at InkCanvasEventPressTests.swift:799 first (1 line(s) in all)	section 5.8 MZ2	MZ2 alone: InkCanvasEventPressTests.swift:799 first, 1 line(s)
+InkCanvasEventPressTests.testTheFirstScrollAfterAnEndSendsOneOverlay	MZ9	fails at InkCanvasEventPressTests.swift:1107 first (1 line(s) in all)	added for MZ9: the handlers stand in for UIKit's action with a .cancelled state; the tracker sends .ended instead of .cancelled(.inactive)	MZ9 alone: InkCanvasEventPressTests.swift:1107 first, 1 line(s)
+InkCanvasEventPressTests.testThePalmRuleReadsTheCanvasPencil	MZ1 MZ6	fails at InkCanvasEventPressTests.swift:498 first (5 line(s) in all)	added for MZ1: both recognisers' admits read EventPress.refusal with the canvas's Pencil and clock (the Pencil just lifted, 1.0 s after); section 5.8 MZ6	MZ1 alone: InkCanvasEventPressTests.swift:505 first, 2 line(s); MZ6 alone: InkCanvasEventPressTests.swift:498 first, 5 line(s)
+InkCanvasEventPressTests.testTheSecondAskingRefusesAfterAPencil	MZ8	fails at InkCanvasEventPressTests.swift:601 first (2 line(s) in all)	section 5.8 MZ8	MZ8 alone: InkCanvasEventPressTests.swift:601 first, 2 line(s)
+ScreenPathsEventTests.testALiftIsCarriedToTheNextWeek	MK4	fails at ScreenPathsEventTests.swift:218 first (4 line(s) in all)	section 5.8 MK4	MK4 alone: ScreenPathsEventTests.swift:218 first, 4 line(s)
+ScreenPathsEventTests.testEventTarget	MK4	fails at ScreenPathsEventTests.swift:115 first (34 line(s) in all)	section 5.8 MK4	MK4 alone: ScreenPathsEventTests.swift:115 first, 34 line(s)
+ToastActionTests.testTheNumbers	MS4	fails at ToastActionTests.swift:19 first (1 line(s) in all)	section 5.8 MS4	MS4 alone: ToastActionTests.swift:19 first, 1 line(s)
