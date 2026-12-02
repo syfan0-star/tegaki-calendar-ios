@@ -58,9 +58,11 @@ public enum EventDrag {
     /// 25-hour day (DST ends) is `.multiDay` (25 hours).
     public static func liftable(start: Date, end: Date, allDay: Bool, calendar: Calendar) -> Liftable {
         if allDay { return .allDay }
-        guard end > start else { return .zeroLength }
+        // MUTATION MK6: liftable says a zero-length event is .yes (was: guard end > start else { return .zeroLength })
+        guard end >= start else { return .zeroLength }
         if end.timeIntervalSince(start) > 24 * 3600 { return .multiDay }
-        let last = max(start, end.addingTimeInterval(-1))
+        // MUTATION MK3: liftable says 23:00-24:00 runs over two days (was: let last = max(start, end.addingTimeInterval(-1)))
+        let last = max(start, end)
         guard DayKey(start, calendar: calendar) == DayKey(last, calendar: calendar) else { return .multiDay }
         return .yes
     }
@@ -124,16 +126,21 @@ public enum EventDrag {
     public static func moved(start: Date, end: Date, toDay day: DayKey, deltaMinutes: Double, calendar: Calendar) -> (start: Date, end: Date)? {
         guard deltaMinutes.isFinite, day.isValid,
               liftable(start: start, end: end, allDay: false, calendar: calendar) == .yes else { return nil }
-        let snapped = snappedDelta(deltaMinutes)
-        if snapped == 0 && day == DayKey(start, calendar: calendar) { return nil }
+        // MUTATION MK1: moved does not round the difference to 15 minutes, only to the whole minute, cut at deltaCap as
+        // snappedDelta cuts it (was: let snapped = snappedDelta(deltaMinutes))
+        let snapped = Int(min(max(deltaMinutes, -Double(deltaCap)), Double(deltaCap)).rounded())
+        // MUTATION MK5: (the guard 'if snapped == 0 && day == DayKey(start, calendar: calendar) { return nil }' taken out)
         let length = end.timeIntervalSince(start)
         let dayStart = day.startOfDay(in: calendar)
         let dayEnd = day.adding(days: 1).startOfDay(in: calendar)
         guard dayEnd.timeIntervalSince(dayStart) >= length else { return nil }
-        var newStart = wallClock(day, minute: TimedEventEngine.minutesOfDay(start, calendar: calendar) + snapped,
-                                 seconds: secondsIntoMinute(start, calendar: calendar), calendar: calendar)
+        // MUTATION MK5: moved rounds the absolute time after the move to 15 minutes, not the difference (10:07 moved 3 minutes
+        // is 10:00; was: minute + snapped, keeping the start's seconds)
+        var newStart = wallClock(day, minute: EventGeometry.roundMinutes(Double(TimedEventEngine.minutesOfDay(start, calendar: calendar) + snapped), step: snapMinutes),
+                                 seconds: 0, calendar: calendar)
         var newEnd = newStart.addingTimeInterval(length)
-        if newEnd > dayEnd {
+        // MUTATION MK2: moved passes 24:00 (was: if newEnd > dayEnd {, the end kept at 24:00 and the start moved up)
+        if newEnd > dayEnd, false {
             newEnd = dayEnd
             newStart = dayEnd.addingTimeInterval(-length)
         }
@@ -278,8 +285,10 @@ public enum EventDrag {
     ///
     /// nil for a point that is not finite, an empty window, and a month or year window.
     public static func target(in span: SpanLayout, at point: CGPoint, keepingPage: String? = nil) -> (pageId: String, day: DayKey, minute: Double)? {
-        guard let t = span.eventTarget(at: point), var slot = span.slot(ofPage: t.pageId) else { return nil }
-        var local = t.local
+        // MUTATION MK4: target does not take the page the point is on, it stays on the window's middle page (was: var slot =
+        // span.slot(ofPage: t.pageId) and var local = t.local)
+        guard let t = span.eventTarget(at: point), var slot = span.middleSlot else { return nil }
+        var local = span.localPoint(point, inSlot: slot)
         if let kept = keepingPage, kept != t.pageId {
             guard let keptSlot = span.slot(ofPage: kept) else { return nil }
             let left = span.origin(ofSlot: keptSlot)
