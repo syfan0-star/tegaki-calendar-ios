@@ -115,6 +115,12 @@ import UIKit
 /// below). One argument, off unless given, so without it every photo, UI test and fixture is what 1.4.3 made:
 /// `--screenshot-overflow` (`overflow`: the focus month's and the focus year's demo pages add handwriting past a cell's
 /// bottom, `overflowMonthStrokes` and `overflowYearStrokes`, for the photos of 1.4.4's look and of 1.4.3's).
+/// r15 (the owner's request of 2026-12-02: the App Store's week and day photos show the free memo below 24:00, so that nobody
+/// takes the pages for little room to write). One argument, off unless given, so without it every photo, UI test and fixture
+/// is what 1.4.4 made: `--screenshot-store-memo` (`storeMemo`, a flag, read only with `--screenshot-store-ink`; only
+/// store-shots.yml passes it, on its week and day photos, which it opens scrolled to 7:30 with `--screenshot-offset`): the
+/// store's week and day pages add handwriting in the free memo below 24:00, and the day a little in its memo column at
+/// 9:00–13:00, after the store's own strokes (`storeInkPage(…memo:)`, `ScreenshotStoreInk.swift`). Nothing else changes.
 enum ScreenshotMode {
     /// The sheets a screenshot can show (`--screenshot-sheet`; M3b contract §5, M4 contract §6.6,
     /// M5 contract §7.5: `paywall`, M6 contract §3.5: `export`, 1.1 (M7A_CONTRACT §7.3): `info`,
@@ -352,6 +358,11 @@ enum ScreenshotMode {
         /// focus year's adds a word in the 7th of the focus month whose lower part crosses into the 8th
         /// (`overflowYearStrokes`, the contract's Y2). Ids "demo-stroke-overflow-…"; no other page and no other kind changes.
         var overflow: Bool = false
+        // r15 (the owner's request of 2026-12-02). Off by default: the Config of every earlier argument is the same value as before.
+        /// `--screenshot-store-memo`, a flag: with `storeInk`, the store's week and day pages add handwriting in the free memo
+        /// below 24:00 (and the day in its memo column at 9:00–13:00), after their own strokes (`storeInkPage(…memo:)`). Without
+        /// `storeInk` it changes no page.
+        var storeMemo: Bool = false
 
         /// 1.3: the window opens joined (week and day): `--screenshot-span on` without `--screenshot-single-page`.
         var joinsPages: Bool {
@@ -556,12 +567,14 @@ enum ScreenshotMode {
         let monthTall = arguments.contains("--screenshot-month-tall")
         // 1.4.4 (docs/R1_4_4_CONTRACT.md §2.1, §6.5): the overflow sample (a flag).
         let overflow = arguments.contains("--screenshot-overflow")
+        // r15: the store's free memo (a flag; it acts only with --screenshot-store-ink).
+        let storeMemo = arguments.contains("--screenshot-store-memo")
         return Config(page: page, month: month, today: todayInstant(for: month), focus: focusDay(for: month), sheet: sheet, landscape: landscape, zoomRatio: zoomRatio, offset: offset, readOnly: readOnly, toolbar: toolbar, tool: tool, grown: grown, probe: probe, select: select, empty: empty, tallYear: tallYear, pinchHint: pinchHint, holidays: holidays, weekStart: weekStart, storeInk: storeInk,
                       span: span, spanOffsetX: spanOffsetX, spanShift: spanShift, singlePage: singlePage, spanGuide: spanGuide, weekMemo: weekMemo, settingsSection: settingsSection,
                       measure: measure, pencilPhone: pencilPhone,
                       hand: hand, palette: palette, paletteDrag: paletteDrag, zoomFit: zoomFit, paletteMenu: paletteMenu,
                       memoPaper: memoPaper, colorPanel: colorPanel, penSlots: penSlots,
-                      spanCrossingAll: spanCrossingAll, monthTall: monthTall, overflow: overflow)
+                      spanCrossingAll: spanCrossingAll, monthTall: monthTall, overflow: overflow, storeMemo: storeMemo)
     }
 
     /// 1.4.3 (§2.1): the value of `--screenshot-span-crossing` that turns `Config.spanCrossingAll` on.
@@ -867,16 +880,19 @@ enum ScreenshotMode {
     /// `overflow` (1.4.4, docs/R1_4_4_CONTRACT.md §2.1, §6.5; likewise `--screenshot-overflow`): the month's page adds
     /// `overflowMonthStrokes` (its last week's row read on `weekStart`'s grid), the year's `overflowYearStrokes`, after the
     /// demo's own (no id moves); `tallYear`, `empty` and `storeInk` win over it, and the week and the day never change.
+    /// `storeMemo` (r15; likewise `--screenshot-store-memo`) is read only with `storeInk`: `storeInkPage`'s `memo`, the week's
+    /// and the day's handwriting in the free memo below 24:00 after the store's own; without `storeInk` it changes nothing.
     static func demoPage(kind: PageKind, focus: DayKey, grown: Bool = ScreenshotMode.current?.grown ?? false,
                          empty: Bool = ScreenshotMode.current?.empty ?? false,
                          tallYear: Bool = ScreenshotMode.current?.tallYear ?? false,
                          weekStart: WeekStart = .monday,
                          storeInk: Bool = ScreenshotMode.current?.storeInk ?? false,
                          weekMemo: Bool = ScreenshotMode.current?.weekMemo ?? false,
-                         overflow: Bool = ScreenshotMode.current?.overflow ?? false) -> InkPage {
+                         overflow: Bool = ScreenshotMode.current?.overflow ?? false,
+                         storeMemo: Bool = ScreenshotMode.current?.storeMemo ?? false) -> InkPage {
         if tallYear, kind == .year { return tallYearDemoPage(focus: focus) }
         if empty { return InkPage.empty(pageId: PageNavigation.pageId(kind, focus: focus, weekStart: weekStart)) }
-        if storeInk { return storeInkPage(kind: kind, focus: focus, weekStart: weekStart) }
+        if storeInk { return storeInkPage(kind: kind, focus: focus, weekStart: weekStart, memo: storeMemo) }
         switch kind {
         case .month:
             let month = YearMonth(year: focus.year, month: focus.month)
