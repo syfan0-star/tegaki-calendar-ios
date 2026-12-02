@@ -731,6 +731,52 @@ final class EventDragControllerTests: XCTestCase {
         XCTAssertEqual(undo.model.moves.count, 1)
     }
 
+    /// Read only answers first (§0.1, §3.9; the lead's decision 2 of 12/2): a press on an event a finger may not move either —
+    /// an invitation, a calendar that cannot be changed, attendees, two days, zero length, gone — is read only's press: its
+    /// light haptic, never the refusal's haptic or toast, nothing lifted; a move asks for `.editEvent` once (the purchase
+    /// guidance's gate, MS5's meaning, as for a movable event); a release in place shows the menu with the event's own items
+    /// (as without read only) and selects nothing.
+    func testReadOnlyAnswersBeforeTheRefusals() throws {
+        let start = F.at(7, 600)
+        let rows: [(String, EventFacts?, [EventMenuItem])] = [
+            ("invited", F.facts("i", start: start, end: F.at(7, 660), invited: true), [.open]),
+            ("read-only calendar", F.facts("c", start: start, end: F.at(7, 660), writable: false), [.open]),
+            ("attendees", F.facts("t", start: start, end: F.at(7, 660), attendees: true), [.open, .duplicate]),
+            ("two days", F.facts("m", start: start, end: F.at(8, 660)), [.open, .duplicate, .delete]),
+            ("zero length", F.facts("z", start: start, end: start), [.open, .duplicate, .delete]),
+            ("gone", nil, []),
+        ]
+        for (name, facts, items) in rows {
+            let rig = Rig()
+            rig.controller.readOnly = true
+            let id = facts?.layoutId ?? "gone@1"
+            if let facts { rig.model.store[id] = facts }
+            let point = CGPoint(x: 700, y: 10 * F.hour + 20)
+            let hit = EventHit(eventId: id, paperRect: CGRect(x: 650, y: 10 * F.hour, width: 100, height: F.hour), kind: .timedBox)
+            // A move: the gate, once; no refusal.
+            rig.press(point, hit)
+            XCTAssertNil(rig.controller.floating, name)
+            XCTAssertEqual(rig.haptics.played, [.press], "\(name): read only's light haptic, not the refusal's")
+            XCTAssertEqual(rig.toasts, [], "\(name): no refusal's toast")
+            let far = CGPoint(x: point.x, y: point.y + 2 * F.hour)
+            rig.move(CGPoint(x: point.x, y: point.y + F.hour))
+            rig.move(far)
+            rig.end(far, moved: true)
+            XCTAssertEqual(rig.blocked, [.editEvent], "\(name): the purchase guidance's gate, once")
+            XCTAssertNil(rig.controller.menu, "\(name): moved, no menu")
+            // Let go in place: the event's own items, nothing selected, still no refusal.
+            rig.press(point, hit)
+            rig.end(point, moved: false)
+            XCTAssertEqual(rig.controller.menu?.items ?? [], items, name)
+            XCTAssertNil(rig.controller.selection, name)
+            XCTAssertEqual(rig.toasts, [], name)
+            XCTAssertFalse(rig.haptics.played.contains(.refuse), name)
+            XCTAssertEqual(rig.blocked, [.editEvent], "\(name): a release in place asks nothing")
+            XCTAssertFalse(rig.controller.holdForEvent, name)
+            XCTAssertTrue(rig.model.moves.isEmpty, name)
+        }
+    }
+
     // MARK: - holdForEvent (0i-58)
 
     /// True while an event floats, a drag runs, the question is up; false while only selected and after the write.

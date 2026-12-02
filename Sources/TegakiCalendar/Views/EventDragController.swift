@@ -20,6 +20,10 @@ import UIKit
 // - Event hits use the screen's current layout (`layout`), never the canvas's `appliedLayout`.
 // - The owner's three questions have no answer: the defaults (carry to the neighbouring week and day; a recurring event
 //   moves for this occurrence only; the parts that may be cut later go through `EventFeatures`, §8.5).
+// And after it (12/2):
+// - Read only answers first (§0.1: in read only an event does not move and the purchase guidance shows as before): a press
+//   on any box of the time grid in read only is read only's press — a move asks for `.editEvent`, a release in place shows
+//   the menu (the refusal's items) — and never the refusal's haptic and toast (`useEditor`, `cannotMove`).
 
 // MARK: - The one switch of §8.5
 
@@ -603,16 +607,18 @@ final class EventDragController: ObservableObject {
                                     context: hit.kind == .monthItem ? .month : .year, recurring: facts?.recurring ?? false,
                                     anchor: paper, zoom: zoom, blocksMove: false))
         case .timedBox:
-            if let refusal {
+            if readOnly {
+                // §0.1, §3.9: read only answers first, for any event (the lead's decision 2 of 12/2): nothing is lifted, a
+                // move asks for `.editEvent` (the purchase guidance, then 「閲覧専用です…」), a release in place shows the menu
+                // with the event's own items; no refusal's haptic or toast.
+                haptics.play(.press)
+                active = .press(Pressed(hit: hit, items: EventMoveRules.menu(for: refusal, readOnly: readOnly), context: .timed,
+                                        recurring: facts?.recurring ?? false, anchor: paper, zoom: zoom, blocksMove: true))
+            } else if let refusal {
                 // §3.4, §3.9: not lifted; the refusal's haptic and toast; the menu on release in place.
                 refuse(refusal)
                 active = .press(Pressed(hit: hit, items: EventMoveRules.menu(for: refusal, readOnly: readOnly), context: .timed,
                                         recurring: facts?.recurring ?? false, anchor: paper, zoom: zoom, blocksMove: false))
-            } else if readOnly {
-                // §3.9: read only lifts nothing; a move asks for `.editEvent`, a release in place shows the menu.
-                haptics.play(.press)
-                active = .press(Pressed(hit: hit, items: EventMoveRules.menu(for: nil, readOnly: readOnly), context: .timed,
-                                        recurring: facts?.recurring ?? false, anchor: paper, zoom: zoom, blocksMove: true))
             } else if let facts {
                 let look = box(for: hit.eventId, at: paper)
                 let moving = Moving(source: .press, eventId: hit.eventId, facts: facts, rect: hit.paperRect, anchor: paper,
