@@ -505,9 +505,10 @@ final class EventPressTests: XCTestCase {
     /// The marks of the sizes that decide (§14.32): `sizeMark` is the name, the size with one decimal (`?` when it is not a
     /// finite number) and the refusal's letter (none when admitted); every mark is a short ASCII word with no id, time or
     /// point. A palm-sized touch-down writes `EPd…s` (`ESd…s` on the selected box) and the second asking `EPb` with the
-    /// refusal's letter; a touch refused for a Pencil writes nothing, so a palm resting while the Pencil writes does not fill
-    /// the record (64 lines, `InkTrace.limit`). "Nothing written" is read with a sentinel line, never with a count (the
-    /// record may be full).
+    /// refusal's letter; a touch refused for a Pencil or another touch when it comes down writes nothing, so a palm resting
+    /// while the Pencil writes does not fill the record (64 lines, `InkTrace.limit`; a finger kept until the press writes the
+    /// Pencil's letter at the second asking, one line per touch). "Nothing written" is read with a sentinel line, never with
+    /// a count (the record may be full).
     func testTheDecidingSizesGoToTheRecordOnly() {
         let shape = "^E[PS][dbg]([0-9]+\\.[0-9]|\\?)[sphot]?$"
         var marks = [
@@ -563,6 +564,26 @@ final class EventPressTests: XCTestCase {
         XCTAssertEqual(recentLog.refused, [.pencilRecent], "1 s after the Pencil lifted")
         XCTAssertTrue(last().hasPrefix("Z-sentinel@"), "refused for the Pencil: nothing written: \(last())")
 
+        /// An event whose `allTouches` holds another finger too (the palm rule's `otherTouches`).
+        final class CrowdedEvent: UIEvent {
+            let crowd: Set<UITouch>
+            init(_ crowd: Set<UITouch>) {
+                self.crowd = crowd
+                super.init()
+            }
+
+            override var allTouches: Set<UITouch>? { crowd }
+            override func coalescedTouches(for touch: UITouch) -> [UITouch]? { nil }
+        }
+        let crowdLog = Log()
+        let (crowdPress, crowdHost) = press(crowdLog)
+        let crowdFinger = SizedTouch(radius: 10)
+        InkTrace.note("Z-sentinel")
+        crowdPress.touchesBegan([crowdFinger], with: CrowdedEvent([crowdFinger, SizedTouch(radius: 10)]))
+        XCTAssertEqual(crowdLog.refused, [.otherTouches], "another finger on the paper")
+        XCTAssertNil(crowdPress.pressTouch)
+        XCTAssertTrue(last().hasPrefix("Z-sentinel@"), "refused for another touch: nothing written: \(last())")
+
         let fingerLog = Log()
         let (fingerPress, fingerHost) = press(fingerLog)
         let finger = SizedTouch(radius: 52.2)
@@ -590,10 +611,19 @@ final class EventPressTests: XCTestCase {
         XCTAssertEqual(dragPencilLog.refused, [.pencilDown], "a Pencil on the paper")
         XCTAssertTrue(last().hasPrefix("Z-sentinel@"), "the drag refused for the Pencil: nothing written: \(last())")
 
+        let dragCrowdLog = Log()
+        let (dragCrowd, dragCrowdHost) = drag(dragCrowdLog)
+        let dragCrowdFinger = SizedTouch(radius: 10)
+        InkTrace.note("Z-sentinel")
+        dragCrowd.touchesBegan([dragCrowdFinger], with: CrowdedEvent([dragCrowdFinger, SizedTouch(radius: 10)]))
+        XCTAssertEqual(dragCrowdLog.refused, [.otherTouches], "the drag: another finger on the paper")
+        XCTAssertNil(dragCrowd.dragTouch)
+        XCTAssertTrue(last().hasPrefix("Z-sentinel@"), "the drag refused for another touch: nothing written: \(last())")
+
         for mark in marks {
             XCTAssertNotNil(mark.range(of: shape, options: .regularExpression), "\(mark): a short mark, no id, time or point")
         }
         XCTAssertEqual(marks.count, 13)
-        withExtendedLifetime([palmHost, recentHost, fingerHost, dragPalmHost, dragPencilHost, finger]) {}
+        withExtendedLifetime([palmHost, recentHost, crowdHost, fingerHost, dragPalmHost, dragPencilHost, dragCrowdHost, finger]) {}
     }
 }
