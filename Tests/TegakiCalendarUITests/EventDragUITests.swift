@@ -50,7 +50,9 @@ import XCTest
 ///   with 「取り消す」; the copy's 「削除」 → the confirmation's 「削除」 → 26 again, the original where it was, 「予定を削除しました」.
 ///   On the iPhone `pk` and `ink` as before (the press that selected writes nothing).
 /// - `testAHandleChangesTheLength` (one page): selected, then its bottom handle 80 lu down without a long press → 14:00–16:00,
-///   「予定の時間を変えました」 with 「取り消す」; the trace has the handle's `ED` … `EM`.
+///   「予定の時間を変えました」 with 「取り消す」; the trace has the handle's `ED` … `EM`. Between the two, for 3 s, no row of
+///   PencilKit's own edit menu 「すべてを選択」「空白を挿入」 (`noPencilKitMenu`; §14.33: the iPad run 46932076951 had it come
+///   1–2.5 s after the press's lift, over the bottom handle, and the handle's touch landed on it).
 /// - `testASelectedEventMovesWithoutALongPressAndTheFingerOutsideScrolls` (joined; §3.2's form "taken before the scroll"):
 ///   selected, then dragged from its middle without a long press (`press(forDuration: 0.05, thenDragTo:)`) → 15:00–16:00;
 ///   selected again where it landed, then the same finger's drag from 19:00 below it → the paper scrolled (`oy` moved), the
@@ -320,10 +322,11 @@ final class EventDragUITests: XCTestCase {
         let pulled = start.screen(CGPoint(x: x, y: Paper.week(16) - 3))
         guard inside(start, [centre, handle, pulled], name) else { return }
 
-        // Selected, then the handle at once (the selection lasts 10 s untouched): nothing is read between the two.
+        // Selected, then the handle (the selection lasts 10 s untouched): between the two only PencilKit's menu is looked for (3 s).
         let mark = start.probe.lastTime
         press(app, at: centre, for: rig.hold, name)
         guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
+        noPencilKitMenu(app, within: 3, name)
         drag(app, from: handle, to: pulled, velocity: 150, after: 0.3, name)
         guard let longer = waitForBook(app, timeout: 8, "\(name): longer", until: { $0.range(of: Self.sample) == Self.sampleLonger }) else {
             keepScreenshot(app, "\(name) — not longer")
@@ -1068,6 +1071,27 @@ final class EventDragUITests: XCTestCase {
             return false
         }
         return true
+    }
+
+    /// No row of PencilKit's own edit menu 「すべてを選択」「空白を挿入」 within `timeout` s after a press let go in place (§14.33): either
+    /// row (the English "Select All" and "Insert Space" too, should the language differ; the edit menu pages its rows when it has
+    /// no room, so one row alone may show) is looked for by its label among all elements, as `textElement` does (XCTest reads the
+    /// rows as menu items, D1's iPad app output; any type matches here, and the local type-check's XCTest stand-in has no
+    /// `menuItems`). No string of the app is one of the four. It came 1–2.5 s after the lift in run 46932076951, so a check at
+    /// once would miss it. The log says how long the look took (a slow snapshot can overrun `timeout`; the selection lasts 10 s
+    /// after the lift). A failure keeps a screenshot and does not stop the test.
+    private func noPencilKitMenu(_ app: XCUIApplication, within timeout: TimeInterval, _ name: String) {
+        let labels = ["すべてを選択", "空白を挿入", "Select All", "Insert Space"]
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", labels)).firstMatch
+        let started = Date()
+        guard row.waitForExistence(timeout: timeout) else {
+            log("\(name): no PencilKit menu within \(seconds(timeout)) (looked for \(seconds(Date().timeIntervalSince(started))))")
+            return
+        }
+        let came = Date().timeIntervalSince(started)
+        keepScreenshot(app, "\(name) — PencilKit's menu")
+        XCTFail("\(name): PencilKit's own menu 「すべてを選択」「空白を挿入」 came after the press let go in place (§14.33; 「\(row.label)」 "
+                + "after \(seconds(came)))")
     }
 
     /// The menu 「開く」「複製」「削除」 within `timeout` s.

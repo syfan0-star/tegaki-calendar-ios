@@ -22,6 +22,8 @@ import XCTest
 // `isBandMoving`, docs/R1_5.md D1b), MZ6 (the drag without the palm rule), MZ7 (the press's `touchesBegan` without it), MZ8 (the
 // second asking without `pencilTouched`). MZ5 has no row: §3.7 is built with (a) (docs/R1_5.md S0''), there is no (b). Of §14.32:
 // MZ10 (the palm's number back to 32: 67 and 37.15 are refused), MZ13 (the second asking without the finger's size now).
+// Of §14.33: PencilKit's own long presses and taps wait for the press, asked of the press itself (`shouldBeRequiredToFail(by:)`);
+// whether PencilKit's menu really stays away is the iPad's UI test (`EventDragUITests.testAHandleChangesTheLength`).
 
 @MainActor
 final class InkCanvasEventPressTests: XCTestCase {
@@ -475,6 +477,121 @@ final class InkCanvasEventPressTests: XCTestCase {
         update(rig, o)
         XCTAssertNil(rig.container.overlayView.selectionBBox, "back to the pen: the lasso's selection is cleared")
         XCTAssertTrue(c.eventPressRecognizer.isEnabled, "nothing selected: the press is on again")
+    }
+
+    /// §14.33 (the iPad run 46932076951: PencilKit's 「すべてを選択」「空白を挿入」 over the press's bottom handle): PencilKit's own
+    /// long presses and taps inside the canvas wait for the press to fail. The press answers itself (`shouldBeRequiredToFail(by:)`,
+    /// the subclass's form of the delegate's answer; the canvas's delegate is not changed): true for stand-ins of those kinds — a
+    /// long press on the canvas, one on a view inside it and a tap there — and false for a pan there, a long press on the
+    /// container (outside the canvas), the press, every recogniser of ours, PencilKit's drawing recogniser and the scroll's pan and
+    /// pinch. The real recognisers of PencilKit and UIKit in the canvas are logged (`press-wait graph:`), not asserted: their kind,
+    /// touch types, the press's answer and their delegate's answers both ways, the record on the simulator of which wait and that
+    /// none makes the press wait in turn (no cycle). Visible answers only; no recogniser's state is set.
+    func testPencilKitsOwnLongPressesAndTapsWaitForThePress() async throws {
+        let (layout, paper) = makeWeek()
+        var o = Options()
+        o.mode = on
+        let rig = await makeRig(layout: layout, paper: paper, o)
+        let c = rig.coordinator
+        let canvas = rig.canvas
+        let press = c.eventPressRecognizer
+        XCTAssertEqual(canvas.drawingPolicy, .pencilOnly, "「指でも書く」 off, the iPad's default")
+        XCTAssertTrue(press.isEnabled)
+        let inside = UIView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        canvas.addSubview(inside)
+        let longOnCanvas = UILongPressGestureRecognizer(target: nil, action: nil)
+        canvas.addGestureRecognizer(longOnCanvas)
+        let longInside = UILongPressGestureRecognizer(target: nil, action: nil)
+        inside.addGestureRecognizer(longInside)
+        let tapInside = UITapGestureRecognizer(target: nil, action: nil)
+        inside.addGestureRecognizer(tapInside)
+        let panInside = UIPanGestureRecognizer(target: nil, action: nil)
+        inside.addGestureRecognizer(panInside)
+        let longOnContainer = UILongPressGestureRecognizer(target: nil, action: nil)
+        rig.container.addGestureRecognizer(longOnContainer)
+        let standIns: [UIGestureRecognizer] = [longOnCanvas, longInside, tapInside, panInside, longOnContainer]
+
+        let waiting: [(UIGestureRecognizer, String)] = [(longOnCanvas, "a long press on the canvas"),
+                                                        (longInside, "a long press on a view inside the canvas"),
+                                                        (tapInside, "a tap on a view inside the canvas")]
+        for (other, what) in waiting {
+            XCTAssertTrue(press.shouldBeRequiredToFail(by: other), "\(what) waits for the press to fail")
+        }
+        let pinch = try XCTUnwrap(canvas.pinchGestureRecognizer, "F4: the canvas offers a pinch")
+        let notWaiting: [(UIGestureRecognizer, String)] = [
+            (panInside, "a pan inside the canvas"), (longOnContainer, "a long press on the container, outside the canvas"),
+            (press, "the press itself"), (c.eventSelectionPan, "the selected event's drag"),
+            (c.blockedInputRecognizer, "the read-only Pencil's long press (ours)"), (c.tapRecognizer, "the tap (ours)"),
+            (c.doubleTapRecognizer, "the double tap (ours)"), (c.fingerRecognizer, "the overlay tools' finger"),
+            (c.pencilOverlayRecognizer, "the overlay tools' Pencil"), (c.touchObserver, "the touch observer"),
+            (canvas.drawingGestureRecognizer, "PencilKit's drawing recogniser"), (canvas.panGestureRecognizer, "the scroll"),
+            (pinch, "the pinch"),
+        ]
+        for (other, what) in notWaiting {
+            XCTAssertFalse(press.shouldBeRequiredToFail(by: other), "\(what) does not wait for the press")
+        }
+        // The canvas's delegate keeps R4-7's answers (§14.33 lives in `EventPress.swift`; the frozen canvas is not changed).
+        XCTAssertFalse(c.gestureRecognizer(press, shouldBeRequiredToFailBy: longOnCanvas))
+        XCTAssertTrue(c.gestureRecognizer(c.eventSelectionPan, shouldBeRequiredToFailBy: canvas.panGestureRecognizer))
+
+        func kind(_ g: UIGestureRecognizer) -> String {
+            if g is UILongPressGestureRecognizer { return "long-press" }
+            if g is UITapGestureRecognizer { return "tap" }
+            if g is UIPanGestureRecognizer { return "pan" }
+            if g is UIPinchGestureRecognizer { return "pinch" }
+            return "other"
+        }
+        func answer(_ value: Bool?) -> String { value.map { "\($0)" } ?? "nil" }
+        let real = ((canvas.gestureRecognizers ?? []) + recognizers(below: canvas)).filter { g in
+            !standIns.contains { $0 === g } && g.delegate !== c
+        }
+        for g in real {
+            let line = "press-wait graph: \(type(of: g)) on \(g.view.map { "\(type(of: $0))" } ?? "nil") kind=\(kind(g)) "
+                + "touchTypes=\(g.allowedTouchTypes.map(\.intValue)) enabled=\(g.isEnabled) delegate=\(g.delegate.map { "\(type(of: $0))" } ?? "nil") "
+                + "waits=\(press.shouldBeRequiredToFail(by: g)) "
+                + "theirRequire=\(answer(g.delegate?.gestureRecognizer?(g, shouldRequireFailureOf: press))) "
+                + "theirBeRequired=\(answer(g.delegate?.gestureRecognizer?(g, shouldBeRequiredToFailBy: press))) "
+                + "subclassBeRequired=\(g.shouldBeRequiredToFail(by: press))"
+            NSLog("%@", line)
+            print(line)
+        }
+
+        // The ring (`waitsForPress`'s last rule): a long press inside the canvas that already makes the press wait for it, by its
+        // delegate's answer or by its own subclass's, does not wait in turn (each would wait for the other until the lift). Only
+        // that two-way ring is looked for; a longer one (the press → another → this one → the press) is not (§14.33 7). The rows
+        // above for PencilKit's drawing recogniser and the scroll's pan and pinch are refused by the kind rule already (a long
+        // press or a tap only: `PKDrawingGestureRecognizer` is of neither kind on the Mac, the scroll's are a pan and a pinch), so
+        // they never reach their own rules in `waitsForPress`; those rules stay as a guard and no row here reaches them.
+        let thePressWaits = ThePressWaitsForIt()
+        let longByDelegate = UILongPressGestureRecognizer(target: nil, action: nil)
+        longByDelegate.delegate = thePressWaits
+        inside.addGestureRecognizer(longByDelegate)
+        let longBySubclass = LongPressThePressWaitsFor(target: nil, action: nil)
+        inside.addGestureRecognizer(longBySubclass)
+        withExtendedLifetime(thePressWaits) {
+            XCTAssertEqual(longByDelegate.delegate?.gestureRecognizer?(longByDelegate, shouldBeRequiredToFailBy: press), true,
+                           "the stand-in's delegate makes the press wait for it")
+            XCTAssertTrue(longBySubclass.shouldBeRequiredToFail(by: press), "the stand-in's subclass makes the press wait for it")
+            XCTAssertFalse(press.shouldBeRequiredToFail(by: longByDelegate),
+                           "a long press inside the canvas whose delegate makes the press wait for it does not wait (no ring)")
+            XCTAssertFalse(press.shouldBeRequiredToFail(by: longBySubclass),
+                           "a long press inside the canvas whose own subclass makes the press wait for it does not wait (no ring)")
+        }
+    }
+
+    /// §14.33's ring: a delegate that makes the press wait for its recogniser (`gestureRecognizer(_:shouldBeRequiredToFailBy:)`).
+    @MainActor
+    private final class ThePressWaitsForIt: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            otherGestureRecognizer is EventPressRecognizer
+        }
+    }
+
+    /// §14.33's ring: a long press whose own subclass makes the press wait for it (`shouldBeRequiredToFail(by:)`).
+    private final class LongPressThePressWaitsFor: UILongPressGestureRecognizer {
+        override func shouldBeRequiredToFail(by otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            otherGestureRecognizer is EventPressRecognizer || super.shouldBeRequiredToFail(by: otherGestureRecognizer)
+        }
     }
 
     // MARK: The palm (§3.3, R4-3, R4-7, R4-8)
