@@ -1027,7 +1027,8 @@ extension InkCanvasView {
 
             // 3. Tool and input policy apply at once (they affect the next stroke only).
             // 1.5 (R4-5, §3.5): while an event is selected the finger writes nothing (it moves the event or scrolls).
-            let policy: PKCanvasViewDrawingPolicy = newParent.allowFinger && newParent.eventSelection == nil ? .anyInput : .pencilOnly
+            // MUTATION MZ2: drawingPolicy does not look at eventSelection (was: newParent.allowFinger && newParent.eventSelection == nil)
+            let policy: PKCanvasViewDrawingPolicy = newParent.allowFinger ? .anyInput : .pencilOnly
             if canvas.drawingPolicy != policy {
                 canvas.drawingPolicy = policy
             }
@@ -1126,7 +1127,8 @@ extension InkCanvasView {
         private func applyPending() {
             // 1.5 (R4-6, §3.12): nothing lands while the screen holds an event (the queued work stays queued); the first apply
             // after the hold owes the screen `.paperApplied`, on the next turn.
-            if parent.holdForEvent { return }
+            // MUTATION MZ3: no wait at the head of applyPending (R4-6) on either way, requestApply's or the settle wait's (was: if
+            // parent.holdForEvent { return })
             defer { if eventPaperWaiting { eventPaperWaiting = false; let send = parent.onEventGesture; deliverNextTurn { send(.paperApplied) } } }
             if spanState != nil { applyPendingSpan(); return }
             let wasApplyingGeometry = isApplyingGeometry
@@ -3682,7 +3684,8 @@ extension InkCanvasView.Coordinator {
     /// event (`holdForEvent`: the auto scroll may move the band) — so `isAtRest` is false, and no stop is told, no window shifts.
     fileprivate func isBandMoving(_ canvas: PKCanvasView) -> Bool {
         let finger = spanState?.motionOverride ?? (canvas.isTracking || canvas.isDragging || canvas.isDecelerating)
-        return finger || isLive || spanState?.slideTargetX != nil || parent.holdForEvent
+        // MUTATION MZ4: isAtRest (through isBandMoving, R4-11) does not look at holdForEvent (was: ... || parent.holdForEvent)
+        return finger || isLive || spanState?.slideTargetX != nil
     }
 
     /// §3.6 ずらす条件: the canvas is attached, has its zoom and its session is open; no pen or writing finger is on

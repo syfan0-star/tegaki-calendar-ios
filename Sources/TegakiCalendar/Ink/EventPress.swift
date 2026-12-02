@@ -92,10 +92,8 @@ enum EventPress {
     /// `otherTouches` ≥ 1 (`otherTouches(excluding:in:)`).
     static func refusal(touchRadius: CGFloat, pencilsDown: Int, otherTouches: Int, lastPencilUp: Date?, now: Date) -> Refusal? {
         if pencilsDown > 0 { return .pencilDown }
-        if let up = lastPencilUp {
-            let elapsed = now.timeIntervalSince(up)
-            if elapsed >= 0, elapsed < palmHold { return .pencilRecent }
-        }
+        // MUTATION MZ1: the palm rule (pressAllowed, refusal) does not hold the 1.5 s after a Pencil lifted (was: if let up =
+        // lastPencilUp { let elapsed = now.timeIntervalSince(up); if elapsed >= 0, elapsed < palmHold { return .pencilRecent } })
         if isPalmSized(touchRadius) { return .palmSized }
         if otherTouches > 0 { return .otherTouches }
         return nil
@@ -458,7 +456,8 @@ struct EventPressTracker: Equatable, Sendable {
     /// The second asking, when a recogniser is about to begin (`gestureRecognizerShouldBegin`, §3.3, R4-7): the palm rule
     /// asked again (`admitted`: the recogniser's `admitsNow`), no Pencil since the touch-down, nothing running.
     func mayBegin(admitted: Bool) -> Bool {
-        admitted && !pencilTouched && !isActive
+        // MUTATION MZ8: the second asking does not look at pencilTouched (was: admitted && !pencilTouched && !isActive)
+        admitted && !isActive
     }
 
     /// May the auto scroll run (§3.4)? While the screen holds the event (`holding`: the canvas's `holdForEvent` — a
@@ -523,7 +522,8 @@ struct EventPressTracker: Equatable, Sendable {
             return end(paper: paper, screen: screen).map { [$0] } ?? []
         case .cancelled:
             guard phase == .active(source) else { return [] }
-            return cancel(reason ?? .inactive).map { [$0] } ?? []
+            // MUTATION MZ9: a recogniser's .cancelled is taken as .ended (was: return cancel(reason ?? .inactive).map { [$0] } ?? [])
+            return end(paper: paper, screen: screen).map { [$0] } ?? []
         default:
             return []
         }
@@ -726,8 +726,8 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
         case .possible:
             guard pressTouch == nil, touches.count == 1, let touch = touches.first else { return refuse(.otherTouches) }
             cancelReason = nil
-            let all = touches.union(event.allTouches ?? [])
-            if let reason = refusal(touch, otherTouches: EventPress.otherTouches(excluding: touch, in: all)) { return refuse(reason) }
+            // MUTATION MZ7: the press's touchesBegan does not ask the palm rule (was: let all = touches.union(event.allTouches ?? [])
+            // and if let reason = refusal(touch, otherTouches: ...) { return refuse(reason) })
             pressTouch = touch
             onTouchDown(touch)
         case .began, .changed:
@@ -806,9 +806,9 @@ final class EventSelectionPanRecognizer: UIPanGestureRecognizer {
     }
 
     func refusal(_ touch: UITouch, otherTouches: Int) -> EventPress.Refusal? {
-        let state = pencil()
-        return EventPress.refusal(touchRadius: touch.majorRadius, pencilsDown: state.pencilsDown, otherTouches: otherTouches,
-                                  lastPencilUp: state.lastPencilUp, now: clock())
+        // MUTATION MZ6: the selected event's drag does not ask the palm rule when a touch comes down (admits, touchesBegan; was:
+        // EventPress.refusal with the touch's size, the canvas's Pencil and clock)
+        nil
     }
 
     /// May `touch` become a drag as far as the palm is concerned (§5.5: what `touchesBegan` asks, after `partAt`)?
