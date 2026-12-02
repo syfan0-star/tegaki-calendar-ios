@@ -11,7 +11,9 @@ import UIKit.UIGestureRecognizerSubclass
 // - `EventPress`: the press's numbers, the palm rule (`pressAllowed`), the finger's own stroke (`pressStrokeIds`),
 //   the rule of §3.7 (a) and where a selected box and its handles are touched.
 // - `EventPressRecognizer` / `EventSelectionPanRecognizer`: the long press and the drag of a selected box without a
-//   long press, both refusing a palm when a touch comes down (`admits(_:otherTouches:)`) and while it moves.
+//   long press, both refusing a palm when a touch comes down (`admits(_:otherTouches:)`) and while it moves. The press
+//   also makes PencilKit's own long presses and taps inside the canvas wait for it to fail (`EventPress.waitsForPress`,
+//   §14.33: PencilKit's 「すべてを選択」「空白を挿入」 menu no longer opens over a press).
 // - `EventPressTracker`: the pressing finger's state (when and where it came down, whether an Apple Pencil touched
 //   meanwhile, the 10 pt slop latch) and the promise "one began, exactly one ended or cancelled" (pure; a table tests it).
 // - `EventGesture` and its parts (`EventHit`, `EventPressMode`, `EventOverlayGeometry`): what the canvas tells the
@@ -183,6 +185,35 @@ enum EventPress {
     /// empty slot keeps writing, §3.6) and no Apple Pencil touches the paper (its stroke is never cut, §3.3).
     static func dropsFingerStroke(hit: EventHit?, pencilsDown: Int) -> Bool {
         hit != nil && pencilsDown <= 0
+    }
+
+    /// Must `other` wait for the finger's long press (`press`, on the canvas) to fail (§14.33, the lead's decision after the iPad
+    /// run 46932076951 of r15-alt-ipad2)? With 「指でも書く」 off, PencilKit answers a finger held still on the canvas and let go
+    /// with its own edit menu 「すべてを選択」「空白を挿入」, about 1–2.5 s after the lift and over our menu's bottom handle; it
+    /// comes from PencilKit's own long presses or taps inside the canvas (an inference: which one is not measured; both kinds are
+    /// covered). Apple offers no switch for that menu, so they wait for our press: if the press begins, they fail (UIKit's failure
+    /// requirement, UIGestureRecognizer.h; the subclass's own answer counts as the delegate's, UIGestureRecognizerSubclass.h).
+    /// Where the press fails (a palm, a second finger, a Pencil since the finger came down) or is off, they go on as in 1.4.4.
+    ///
+    /// Public facts only, never a class name: a `UILongPressGestureRecognizer` or `UITapGestureRecognizer` on the canvas or a
+    /// view inside it (the canvas itself counts), not the press nor another press of ours, not ours (every recogniser of the
+    /// canvas's coordinator has the press's delegate as its own: the taps, `blockedInputRecognizer`), not PencilKit's
+    /// `drawingGestureRecognizer`, not the scroll view's pan or pinch, and not one that already makes the press wait for it
+    /// (no cycle: its own subclass or delegate answering `shouldBeRequiredToFail(by: press)`). The Pencil's own recognisers
+    /// are of other kinds and take no wait; the press takes no Pencil.
+    @MainActor
+    static func waitsForPress(_ other: UIGestureRecognizer, press: UIGestureRecognizer) -> Bool {
+        guard other !== press, !(other is EventPressRecognizer), other is UILongPressGestureRecognizer || other is UITapGestureRecognizer,
+              let canvas = press.view, let place = other.view, place.isDescendant(of: canvas) else { return false }
+        if let ours = press.delegate, other.delegate === ours { return false }
+        if let pencilKit = canvas as? PKCanvasView, other === pencilKit.drawingGestureRecognizer { return false }
+        if let scroll = canvas as? UIScrollView, other === scroll.panGestureRecognizer || other === scroll.pinchGestureRecognizer {
+            return false
+        }
+        if other.shouldBeRequiredToFail(by: press) || other.delegate?.gestureRecognizer?(other, shouldBeRequiredToFailBy: press) == true {
+            return false
+        }
+        return true
     }
 
     /// The part of a selected event a finger touches (§3.2, §3.5).
@@ -677,6 +708,9 @@ struct EventPressTracker: Equatable, Sendable {
 /// `cancelReason` tells the action's `.cancelled` why: `.secondFinger`, `.palm`, or what `cancel(_:)` was given; nil
 /// is UIKit's own cancel (`.inactive`). It is kept until the next sequence's first touch, so the action reads it
 /// whenever UIKit resets the recogniser.
+///
+/// PencilKit's own long presses and taps inside the canvas wait for this one to fail (`shouldBeRequiredToFail(by:)`,
+/// `EventPress.waitsForPress`, §14.33), so its edit menu 「すべてを選択」「空白を挿入」 does not open over a press.
 final class EventPressRecognizer: UILongPressGestureRecognizer {
     /// The canvas's Pencil state (`pencilsDown`, `lastPencilUpAt`).
     var pencil: () -> EventPress.PencilState = { EventPress.PencilState() }
@@ -751,6 +785,13 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
         cancelReason = reason
         isEnabled = false
         isEnabled = true
+    }
+
+    /// §14.33: PencilKit's own long presses and taps inside the canvas wait for this press to fail (`EventPress.waitsForPress`).
+    /// UIKit asks it for the recognisers that take the same touch, only while this one is on (`syncRecognizers`). The canvas's
+    /// delegate answers for the selected event's drag and the scroll as before (`Ink/InkCanvasView.swift`, not changed).
+    override func shouldBeRequiredToFail(by otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        EventPress.waitsForPress(otherGestureRecognizer, press: self) || super.shouldBeRequiredToFail(by: otherGestureRecognizer)
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
