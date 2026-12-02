@@ -267,6 +267,9 @@ final class EventAccessibilityTests: XCTestCase {
         let container = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
         let canvas = UIScrollView(frame: CGRect(x: 0, y: 0, width: 400, height: 600))
         canvas.contentSize = CGSize(width: 400, height: 5_000)
+        // As the app's canvas (`InkCanvasView` sets it in `attach`): a layout pass in a window must not add the safe area to
+        // the offset, or the 1,500 pt scroll below would be off by the inset (the independent review of 20b1980).
+        canvas.contentInsetAdjustmentBehavior = .never
         container.addSubview(canvas)
         return (container, canvas)
     }
@@ -303,8 +306,33 @@ final class EventAccessibilityTests: XCTestCase {
         XCTAssertEqual(EventAccessibility.elements([], zoom: 1, container: canvas) { _, _ in true }.count, 0)
     }
 
+    /// Where VoiceOver puts `element` on the screen, worked out as the accessibility runtime works out `accessibilityFrame`
+    /// for an element with an `accessibilityFrameInContainerSpace` (UIAccessibility.framework's
+    /// `-[UIAccessibilityElementSuperCategory accessibilityFrame]`): the element's container view converts the rectangle to
+    /// its window (`convertRect:toView:nil`), and the window converts that to the screen (`convertRect:toWindow:nil`), at the
+    /// time it is read. The runtime is loaded only for an assistive technology (VoiceOver, the UI tests' automation,
+    /// Accessibility Inspector; a Mac Catalyst app loads it at launch). The unit tests' host on the simulator has none, and
+    /// there UIKitCore's own getter answers the stored frame, `.zero` (`-[UIAccessibilityElement accessibilityFrame]` is
+    /// `[super accessibilityFrame]`; the quick lane's run 46785936973 read 0 for all), and
+    /// `UIAccessibilityConvertFrameToScreenCoordinates` answers its rectangle unchanged. So the test does the runtime's two
+    /// conversions itself, and when the runtime is there it checks that its `accessibilityFrame` says the same.
+    private func spokenFrame(of element: UIAccessibilityElement) throws -> CGRect {
+        let view = try XCTUnwrap(element.accessibilityContainer as? UIView, "the element's container is a view")
+        let window = try XCTUnwrap(view.window, "the container is in a window")
+        let onScreen = window.convert(view.convert(element.accessibilityFrameInContainerSpace, to: nil), to: nil as UIWindow?)
+        let runtime = element.accessibilityFrame
+        if runtime != .zero {
+            XCTAssertEqual(runtime.minX, onScreen.minX, accuracy: 0.5, "the runtime's frame \(runtime)")
+            XCTAssertEqual(runtime.minY, onScreen.minY, accuracy: 0.5, "the runtime's frame \(runtime)")
+            XCTAssertEqual(runtime.width, onScreen.width, accuracy: 0.5, "the runtime's frame \(runtime)")
+            XCTAssertEqual(runtime.height, onScreen.height, accuracy: 0.5, "the runtime's frame \(runtime)")
+        }
+        return onScreen
+    }
+
     /// The frame is in the canvas's bounds coordinates, so it follows the scroll (§3.14's 【推定】, checked here): scrolled
-    /// down by 1,500 pt, the element is 1,500 pt higher on the screen, its size the same.
+    /// down by 1,500 pt, the element is 1,500 pt higher on the screen, its size the same (MV2: on InkCanvasView's container,
+    /// which does not scroll, it would stay where it was).
     func testElementFramesFollowTheCanvasScroll() throws {
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
             throw XCTSkip("the test host has no window scene")
@@ -314,16 +342,20 @@ final class EventAccessibilityTests: XCTestCase {
         let root = UIViewController()
         window.rootViewController = root
         window.isHidden = false
-        defer { window.isHidden = true }
+        root.view.frame = window.bounds
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
         let (container, canvas) = canvasInContainer()
         root.view.addSubview(container)
         let elements = EventAccessibility.elements([item("own", CGRect(x: 10, y: 1_000, width: 100, height: 50), six)], zoom: 2,
                                                    container: canvas) { _, _ in true }
         let element = try XCTUnwrap(elements.first)
         XCTAssertEqual(element.accessibilityFrameInContainerSpace, CGRect(x: 20, y: 2_000, width: 200, height: 100))
-        let before = element.accessibilityFrame
+        let before = try spokenFrame(of: element)
         canvas.contentOffset = CGPoint(x: 0, y: 1_500)
-        let after = element.accessibilityFrame
+        let after = try spokenFrame(of: element)
         XCTAssertEqual(before.width, 200, accuracy: 0.5, "\(before)")
         XCTAssertEqual(before.height, 100, accuracy: 0.5, "\(before)")
         XCTAssertEqual(after.minY, before.minY - 1_500, accuracy: 0.5, "\(before) → \(after)")
