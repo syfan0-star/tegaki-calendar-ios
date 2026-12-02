@@ -46,7 +46,8 @@ enum EventPress {
     /// writing hand about 94 or more (public measurements on older devices, scaled: an inference). 32 until D1, whose
     /// 13-inch iPad simulator touches were 37.15 (run 46895704366). Provisional: the owner's check table rows 3, 9–14, 23
     /// and 34–36 may change it, as `palmHold` (§14.32's rules, decided beforehand).
-    static let palmRadius: CGFloat = 68
+    // MUTATION MZ10: the palm's number back to 32 (was: static let palmRadius: CGFloat = 68)
+    static let palmRadius: CGFloat = 32
     /// The finger's own stroke (`pressStrokeIds`): created within this long of the touch-down (s), either side …
     static let strokeTimeWindow: TimeInterval = 0.1
     /// … and starting within this distance of where the finger touched (screen pt).
@@ -729,7 +730,9 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
     /// none) and `otherTouches` (the canvas's count at that moment).
     func refusalNow(otherTouches: Int) -> EventPress.Refusal? {
         let state = pencil()
-        return EventPress.refusal(touchRadius: pressTouch?.majorRadius ?? 0, pencilsDown: state.pencilsDown, otherTouches: otherTouches,
+        // MUTATION MZ13: the second asking reads 0 for the finger's size, not its size now (was: touchRadius:
+        // pressTouch?.majorRadius ?? 0)
+        return EventPress.refusal(touchRadius: 0, pencilsDown: state.pencilsDown, otherTouches: otherTouches,
                                   lastPencilUp: state.lastPencilUp, now: clock())
     }
 
@@ -773,17 +776,9 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesMoved(touches, with: event)
-        guard let touch = pressTouch, touches.contains(touch), EventPress.isPalmSized(touch.majorRadius) else { return }
-        InkTrace.note(EventPress.sizeMark("EPg", touch.majorRadius, .palmSized))
-        switch state {
-        case .possible:
-            refuse(.palmSized)
-        case .began, .changed:
-            cancelReason = .palm
-            state = .cancelled
-        default:
-            break
-        }
+        // MUTATION MZ12: the long press's touchesMoved does not check the touch's size (was: guard let touch = pressTouch,
+        // touches.contains(touch), EventPress.isPalmSized(touch.majorRadius) else { return }, the mark EPg, then
+        // refuse(.palmSized) before the press and cancelReason = .palm, state = .cancelled after it)
     }
 
     override func reset() {
@@ -854,7 +849,9 @@ final class EventSelectionPanRecognizer: UIPanGestureRecognizer {
 
     func refusalNow(otherTouches: Int) -> EventPress.Refusal? {
         let state = pencil()
-        return EventPress.refusal(touchRadius: dragTouch?.majorRadius ?? 0, pencilsDown: state.pencilsDown, otherTouches: otherTouches,
+        // MUTATION MZ13: the selected event's drag too: the second asking reads 0 for the finger's size (was: touchRadius:
+        // dragTouch?.majorRadius ?? 0)
+        return EventPress.refusal(touchRadius: 0, pencilsDown: state.pencilsDown, otherTouches: otherTouches,
                                   lastPencilUp: state.lastPencilUp, now: clock())
     }
 
@@ -901,17 +898,9 @@ final class EventSelectionPanRecognizer: UIPanGestureRecognizer {
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesMoved(touches, with: event)
-        guard let touch = dragTouch, touches.contains(touch), EventPress.isPalmSized(touch.majorRadius) else { return }
-        InkTrace.note(EventPress.sizeMark("ESg", touch.majorRadius, .palmSized))
-        switch state {
-        case .possible:
-            refuse(.palmSized)
-        case .began, .changed:
-            cancelReason = .palm
-            state = .cancelled
-        default:
-            break
-        }
+        // MUTATION MZ14: the selected event's drag's touchesMoved does not check the touch's size (was: guard let touch =
+        // dragTouch, touches.contains(touch), EventPress.isPalmSized(touch.majorRadius) else { return }, the mark ESg, then
+        // refuse(.palmSized) before the drag and cancelReason = .palm, state = .cancelled after it)
     }
 
     override func reset() {
