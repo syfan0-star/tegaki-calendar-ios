@@ -267,6 +267,9 @@ final class EventAccessibilityTests: XCTestCase {
         let container = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
         let canvas = UIScrollView(frame: CGRect(x: 0, y: 0, width: 400, height: 600))
         canvas.contentSize = CGSize(width: 400, height: 5_000)
+        // As the app's canvas (`InkCanvasView` sets it in `attach`): a layout pass in a window must not add the safe area to
+        // the offset, or the 1,500 pt scroll below would be off by the inset (the independent review of 20b1980).
+        canvas.contentInsetAdjustmentBehavior = .never
         container.addSubview(canvas)
         return (container, canvas)
     }
