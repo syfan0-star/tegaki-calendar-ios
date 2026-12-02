@@ -1,0 +1,107 @@
+# 1.5 D1m2: the mutations of r15-q-m2 (docs/R1_5_CONTRACT.md section 14.32, 8; never merged). All 4 live on this one branch,
+# made from r15-w-palm c7c2639 (the palm's number 68 and the deciding sizes in the record: c7b97ce; the records: c7c2639):
+# section 14.32's MZ10, MZ12, MZ13 and MZ14, all four in Sources/TegakiCalendar/Ink/EventPress.swift. MZ11 is not used (the
+# number is left empty, section 14.32, 8). r15-q-m1 keeps its 36 mutations and its m1-expected.tsv untouched. Commits: the
+# four mutations e9f3d51; this table is the branch's last commit. The builder pushed nothing.
+#
+# The reading rule (section 14.32, 8, in section 5.8's form): the failing unit tests of a run of this branch must be exactly
+# the tests this table says fail on this branch: 6 tests, every row below (EventPressTests 4, InkCanvasEventPressTests 2).
+# A failure outside them, or such a row that passes, is written with its reason (R1_4_2_CONTRACT section 6.4's form). No
+# row passes here: every test a mutation fails alone also fails with all 4 together (the union of the 4 single runs is the
+# branch's 6, the same 6 as MZ10 alone). Locally the 6 fail with 37 failing assertions (a reference only: CI's "with N
+# failures" counts the assertions it reaches). Section 14.32's table of catchers (its "expected" column) is right as
+# written: every test it names fails with its mutation alone, and no other test does.
+#
+# What CI does on r15-q-m2 (build.yml read, not run; nothing is pushed):
+#   - MUTATIONS (build.yml:228) names r15-q-m1 only, so this branch is not a mutation branch: it is a quick lane (QUICK,
+#     :219, startsWith(github.ref_name, 'r15-q-')). Only "Build and test (iOS Simulator)" runs: the other seven jobs' if:
+#     leave r15-q-* out, compat-v1.0's (:2481) lets in r15-q-m1 alone.
+#   - "Run unit tests on the simulator" (:888) runs the quick lane's classes only, by -only-testing (the class regex at
+#     :897): 78 classes with 785 test methods on this tree, both rows' classes among them (role Z of section 5.5). Expected:
+#     the step red ("** TEST FAILED **"), the failing tests exactly the 6 rows; the lane's other 779 as on r15-w-palm
+#     (the D1' declaration in docs/R1_5.md: the quick lane 785, 0 failures there).
+#   - The steps before it as on r15-w-palm: KitChecks 43,134 (the Kit is not touched), the Kit's tests, lint.py ok, the
+#     idiom watch ok, the ten frozen tables 171 OK, 0 FAILED (EventPress.swift is in no *.sha256 list, so no frozen row is
+#     rebuilt here, unlike r15-q-m1's DATA_1_1 row 1), the build with no warning. After it only the if: always() read-outs
+#     run (the repro lines, the two weights); the repeated sync tests, the photos and the UI tests do not run on a quick
+#     lane (env.QUICK). The UI tests are in no row (section 14.32, 8).
+#
+# How the table was made (2026-12-03 00:2x-00:4x JST). Local Mac Catalyst builds of TegakiKit, the app (DEBUG) and all 116
+# files of the unit tests with a stand-in XCTest that asserts (a copy of r15-q-m1's harness, scratchpad r15-qm2-harness;
+# never committed; each build with its own bundle id and TMPDIR, every class in its own process; the tests that read the
+# repository read the built copy, #filePath): c7c2639 (the base), c7c2639 + each mutation alone (4 runs of every class:
+# 1,286 test methods in 113 classes, 1,265 run there), c7c2639 + all four (git archive of e9f3d51 is byte for byte that
+# tree), and the branch's tree without each one mutation (4 more runs of every class): what each one shows of its own here.
+#
+# The sites and the text written (line at c7c2639 -> the code line here; each site has a '// MUTATION <id>: ...' comment):
+# MZ10 Sources/TegakiCalendar/Ink/EventPress.swift:49 -> :50 (EventPress.palmRadius, which isPalmSized reads: the palm rule
+#        EventPress.refusal, so pressAllowed, both recognisers' admits, touchesBegan and refusalNow, and touchesMoved)
+#        static let palmRadius: CGFloat = 68   ->   static let palmRadius: CGFloat = 32   (the number until D1)
+# MZ13 EventPress.swift:732 -> :735 (EventPressRecognizer.refusalNow) and :857 -> :854 (EventSelectionPanRecognizer.refusalNow;
+#        both recognisers, the second asking that InkCanvasView.gestureRecognizerShouldBegin reads through admitsNow,
+#        InkCanvasView.swift:2211 and :2214)
+#        touchRadius: pressTouch?.majorRadius ?? 0   ->   touchRadius: 0      touchRadius: dragTouch?.majorRadius ?? 0   ->   touchRadius: 0
+#        (admitsNow still writes the mark EPb / ESb with the touch's size; only the rule reads 0)
+# MZ12 EventPress.swift:776-786 (removed; comment :779-781) (EventPressRecognizer.touchesMoved; super.touchesMoved stays)
+#        guard let touch = pressTouch, touches.contains(touch), EventPress.isPalmSized(touch.majorRadius) else { return },
+#        the mark EPg, and the switch: refuse(.palmSized) before the press, cancelReason = .palm and state = .cancelled after it
+# MZ14 EventPress.swift:904-914 (removed; comment :901-903) (EventSelectionPanRecognizer.touchesMoved; super.touchesMoved stays)
+#        the same with dragTouch and the mark ESg
+# Checks on this tree: tools/typecheck/typecheck.sh all OK with and without TYPECHECK_DEFINES=DEBUG (app 0 warnings,
+# TegakiCalendarTests 116 files 0 warnings, TegakiCalendarUITests 25 files 0 warnings, the Kit's targets 0 warnings);
+# lint.py ok (L-2 550, L-6 4,779); idiom_check ok (10 lines in 83 Swift files, 0 problems); the ten frozen tables 171 OK.
+# No test reads EventPress.swift as text (grep of Tests/ for the file's name: EventPressTests' head comment only).
+#
+# The grep before the table: the tests that read the mutated code, directly or through the canvas.
+#   palmRadius / isPalmSized (MZ10): EventPressTests (testTheNumbers, the pressAllowed table, the recognisers with stand-in
+#     touches SizedTouch) and InkCanvasEventPressTests (both recognisers on the canvas, StandInTouch). Other classes'
+#     stand-in touches (InkCanvasViewTests, PaletteGripTests, PaletteMoveButtonTests, PencilPhoneTests) feed other
+#     recognisers, and the event recognisers are off unless the screen turns them on (eventPressMode .off); no other test
+#     names palmRadius, isPalmSized, refusalNow or admitsNow.
+#   refusalNow / admitsNow (MZ13): EventPressTests.testTheDecidingSizesGoToTheRecordOnly (admitsNow of a kept finger),
+#     InkCanvasEventPressTests.testTheSecondAskingRefusesAfterAPencil (no finger kept: eventTouchDown alone, so refusalNow
+#     reads 0 with or without MZ13) and .testTheSecondAskingReadsTheFingersSizeNow (a kept finger that grows).
+#   touchesMoved (MZ12, MZ14): EventPressTests.testATouchThatGrowsIntoAPalmIsRefusedWhileItMoves alone calls it (:469, :474
+#     the press; :494, :499 the drag).
+#
+# The hidden combinations on this branch (the branch's tree without each one mutation, every class):
+#   MZ10 hides MZ12, MZ13 and MZ14 entirely. Without any one of the three, the same 6 tests fail at the same lines the same
+#     number of times as on the branch. Why: with 32, the rows' 52.2 pt finger is refused when it comes down (EPd52.2s,
+#     ESd52.2s; in the canvas EPp), so pressTouch and dragTouch stay nil, and touchesMoved's guard and refusalNow's size
+#     never see a touch. In testATouchThatGrowsIntoAPalmIsRefusedWhileItMoves MZ12's :475 and MZ14's :500 even pass here
+#     (the touch-down refusal already put .palmSized in the log), and :476 and :501 fail with EPd52.2s and ESd52.2s (MZ10's
+#     marks), not with the missing EPg and ESg. In testTheSecondAskingReadsTheFingersSizeNow MZ13's lines fail here for
+#     MZ10's reason: :639 and :652 because no finger is kept (refusalNow reads 0 with or without MZ13, so the recogniser
+#     may begin), :640 and :653 with MZ10's EPp and ESd52.2s.
+#   Without MZ10 (MZ12, MZ13 and MZ14 together) 2 tests fail: testATouchThatGrowsIntoAPalmIsRefusedWhileItMoves (:475,
+#     :476, :500, :501) and testTheSecondAskingReadsTheFingersSizeNow (:639, :640, :652, :653), exactly the union of the
+#     three single runs: the three do not hide one another.
+#   So a CI run of this branch proves MZ10 alone; MZ12, MZ13 and MZ14 are proved by the local single runs (second and
+#   fifth columns). To see them on CI would need a branch without MZ10 (or one per mutation) and its run; not made here
+#   (the lead decides).
+#
+# Not run locally (decided by reading; expected on CI as on c7c2639): ColorPanelWatchTests (all), PaletteGripTests (after
+# 4) and PencilPhoneTests (after 1) stop on an NSException there (they need the app's window); 12 skip there
+# (EventAccessibilityTests.testElementFramesFollowTheCanvasScroll without a window scene, three InkCanvasViewTests, the 8
+# StoreKitSessionTests); 14 tests fail on the base tree too (no app host or window scene, Info.plist's version, the Catalyst
+# font width, the log path): AgeRangeAskerTests.testTheTestHostStopsBeforeAnyCall, CalendarRootScreenTests.testMarketingVersion,
+# MeasureLineFileTests (2), MemoPaperStyleTests.testATestHostIsRuledWhateverIsStored,
+# PaletteMoveButtonTests.testTheBarKeepsItsHeightAndTheButtonSitsBeforeHide, PaperSpanTests.testAWindowOfOnePageKeepsThePageHeading
+# and .testTheOnePageBandIs1_2_3OnScreen, PaperViewScaleTests (2), StoreModelTests.testMakeInTheTestHostIsInert,
+# SyncEngineSpanTests.testInactiveEngineIgnoresBothHooks, SyncEngineTests.test00TestHostUsesTheFake,
+# ToolbarFitTests.testFingerToggleFitsTheThirteenInchRow. None of these reads a mutated path. (One of them,
+# PaperSpanTests.testAWindowOfOnePageKeepsThePageHeading, failed with 2 or 3 lines from run to run, :384 or not, on the base
+# tree and the mutated trees alike: local only, not a mutation's.)
+#
+# Must still pass (nearest): EventPressTests' other 13 (17 in all) and InkCanvasEventPressTests' other 19 (21 in all) -
+# among them EventPressTests.testThePressAsksThePalmRuleWhenATouchComesDown (69 and 120 are refused, 10 taken, at 68 and at
+# 32 alike), the stroke, part and tracker tables, InkCanvasEventPressTests.testATouchComingDownAsksThePalmRule (10 and 120),
+# .testTheSecondAskingRefusesAfterAPencil (MZ8's row), the handlers, the auto scroll and the overlay - and every other class
+# of the quick lane as on r15-w-palm (the frozen canvas tests, the Span tests, ...).
+test	mutations that fail it (each alone)	on this branch (all together)	contract row it proves	notes (the first failing line of each mutation alone)
+EventPressTests.testATouchThatGrowsIntoAPalmIsRefusedWhileItMoves	MZ10 MZ12 MZ14	fails at EventPressTests.swift:465 first (15 line(s) in all)	section 14.32 MZ10; section 14.32 MZ12; section 14.32 MZ14	MZ10 alone: EventPressTests.swift:465 first, 15 line(s); MZ12 alone: EventPressTests.swift:475 first, 2 line(s); MZ14 alone: EventPressTests.swift:500 first, 2 line(s); on this branch MZ12 and MZ14 show nothing of their own (hidden by MZ10: the head without MZ12 or without MZ14 fails the same lines)
+EventPressTests.testPressAllowedTable	MZ10	fails at EventPressTests.swift:59 first (5 line(s) in all)	section 14.32 MZ10	MZ10 alone: EventPressTests.swift:59 first, 5 line(s)
+EventPressTests.testTheDecidingSizesGoToTheRecordOnly	MZ10	fails at EventPressTests.swift:570 first (3 line(s) in all)	section 14.32 MZ10	MZ10 alone: EventPressTests.swift:570 first, 3 line(s)
+EventPressTests.testTheNumbers	MZ10	fails at EventPressTests.swift:35 first (1 line(s) in all)	section 14.32 MZ10	MZ10 alone: EventPressTests.swift:35 first, 1 line(s)
+InkCanvasEventPressTests.testThePalmRuleReadsTheCanvasPencil	MZ10	fails at InkCanvasEventPressTests.swift:499 first (2 line(s) in all)	section 14.32 MZ10	MZ10 alone: InkCanvasEventPressTests.swift:499 first, 2 line(s)
+InkCanvasEventPressTests.testTheSecondAskingReadsTheFingersSizeNow	MZ10 MZ13	fails at InkCanvasEventPressTests.swift:634 first (11 line(s) in all)	section 14.32 MZ10; section 14.32 MZ13	MZ10 alone: InkCanvasEventPressTests.swift:634 first, 11 line(s); MZ13 alone: InkCanvasEventPressTests.swift:639 first, 4 line(s); on this branch MZ13 shows nothing of its own (hidden by MZ10: the head without MZ13 fails the same lines)
