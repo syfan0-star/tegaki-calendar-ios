@@ -350,6 +350,9 @@ final class EventKitService {
     static func setTimes(_ event: EKEvent, start: Date, end: Date) {
         event.startDate = start
         event.endDate = end
+        // MUTATION ME1: setTimes goes through apply too (the title and the location trimmed, the notes' trailing spaces dropped)
+        try? apply(EventDraft(title: event.title ?? "", allDay: event.isAllDay, start: start, end: end, calendarId: "",
+                              location: event.location ?? "", notes: event.notes ?? ""), to: event, calendar: nil)
     }
 
     /// 「複製」 (§3.5, §3.10): a copy of the event `eventId` in the same calendar at the same time (`copyFields`: no

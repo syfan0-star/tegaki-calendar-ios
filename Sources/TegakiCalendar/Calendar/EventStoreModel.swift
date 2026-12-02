@@ -299,8 +299,12 @@ final class EventStoreModel: ObservableObject {
     /// nothing and returns `eventId`, as `create` does.
     func move(eventId: String, expected: EventFacts, start: Date, end: Date) throws -> String {
         guard !screenshot else {
+            // MUTATION ME6: screenshot mode's move enters EventKitService's write door too (its entry is counted)
+            _ = try? service.move(eventId: eventId, expected: expected, start: start, end: end)
             guard demoBook != nil else { return eventId }
-            let id = try demoBook?.move(eventId: eventId, expected: expected, start: start, end: end) ?? eventId
+            // MUTATION ME4: screenshot mode's move does not write the demo book (was: let id = try demoBook?.move(eventId: eventId,
+            // expected: expected, start: start, end: end) ?? eventId)
+            let id = eventId
             reload()
             return id
         }

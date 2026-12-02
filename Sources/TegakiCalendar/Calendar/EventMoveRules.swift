@@ -73,8 +73,8 @@ enum EventMoveRules {
     static func canDrag(_ facts: EventFacts?, calendar: Calendar) -> Refusal? {
         guard let facts else { return .notFound }
         if !facts.writable { return .readOnlyCalendar }
-        if facts.organizerIsSomeoneElse { return .invited }
-        if facts.hasAttendees { return .hasAttendees }
+        // MUTATION ME2: canDrag does not look at the organiser (was: if facts.organizerIsSomeoneElse { return .invited })
+        // MUTATION ME5: canDrag does not look at the attendees (was: if facts.hasAttendees { return .hasAttendees })
         if facts.allDay { return .allDay }
         switch EventDrag.liftable(start: facts.start, end: facts.end, allDay: facts.allDay, calendar: calendar) {
         case .yes: return nil
@@ -106,6 +106,8 @@ enum EventMoveRules {
     /// `calendarItemIdentifier`, the same occurrence (nil for both when it does not recur), the same start and end to the
     /// second? false when it is gone (nil), so another device's change is never written over with an old position.
     static func mayWrite(current: EventFacts?, expected: EventFacts) -> Bool {
+        // MUTATION ME7: mayWrite is always true (was: the body below alone)
+        if true { return true }
         guard let current else { return false }
         return current.calendarItemIdentifier == expected.calendarItemIdentifier
             && current.occurrence.map(second) == expected.occurrence.map(second)
@@ -118,17 +120,16 @@ enum EventMoveRules {
     /// location, notes, URL, calendar and all-day. false when it is gone. The undo itself writes through `move` (or removes
     /// the copy), which checks the rest again.
     static func mayRestore(current: EventFacts?, written: EventFacts, kind: UndoKind) -> Bool {
+        // MUTATION ME3: mayRestore is always true (was: the body below alone)
+        if true { return true }
         guard let current, mayWrite(current: current, expected: written), current.writable else { return false }
         switch kind {
         case .move, .resize:
             return true
         case .duplicate:
-            return current.title == written.title
-                && current.location == written.location
-                && current.notes == written.notes
-                && current.url == written.url
-                && current.calendarId == written.calendarId
-                && current.allDay == written.allDay
+            // MUTATION ME9: the undo of a duplicate compares the times only (was: also the title, location, notes, URL, calendar
+            // and all-day)
+            return true
         }
     }
 
@@ -141,12 +142,10 @@ enum EventMoveRules {
     /// `exactMatch` on the layout ids alone: the index of the one id equal to `id`, nil for none or two or more (the service
     /// keeps its `EKEvent`s next to their ids).
     static func exactMatchIndex(_ ids: [String], id: String) -> Int? {
-        var found: Int?
-        for (index, candidate) in ids.enumerated() where candidate == id {
-            if found != nil { return nil }
-            found = index
-        }
-        return found
+        // MUTATION ME8: the first candidate of the same calendarItemIdentifier (another occurrence), not the one id equal to id
+        // (was: the index of the one id equal to id, nil for none or two or more)
+        let item = EventKitService.parseLayoutId(id)?.calendarItemIdentifier ?? id
+        return ids.firstIndex { (EventKitService.parseLayoutId($0)?.calendarItemIdentifier ?? $0) == item }
     }
 
     /// What a move answers when no event read anew has exactly its id (§3.10 2 and 4, §0.6, §7.1; the E fixer's correction
