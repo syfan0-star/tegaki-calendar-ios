@@ -1979,12 +1979,15 @@ extension InkCanvasView {
 
         private func eventTouchDown(_ touch: UITouch) {
             guard let canvas, let container else { return }
+            probeNote("Er\(String(format: "%.2f", touch.majorRadius))/t\(String(format: "%.2f", touch.majorRadiusTolerance))") // r15-alt-ipad1 only
             eventTouchDown(at: touch.location(in: canvas), screen: touch.location(in: container))
         }
 
         /// The press's palm rule refused a touch: `.palmRefused` (the trace only, §3.3) — not for another touch on the paper,
         /// which is also every pinch.
         private func eventRefused(_ reason: EventPress.Refusal) {
+            let r = eventPressRecognizer // r15-alt-ipad1 only (never merged): why, and the touch's size
+            probeNote("EPp/\(reason)/\(r.diagPhase)/r\(String(format: "%.2f", r.diagRadius))/t\(String(format: "%.2f", r.diagTolerance))")
             guard reason != .otherTouches else { return }
             sendEvent([.palmRefused])
         }

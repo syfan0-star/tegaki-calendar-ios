@@ -662,6 +662,11 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
     private(set) var cancelReason: EventGesture.Cancel?
     /// A duration given while a touch was down, used from the next sequence (§3.15: a press keeps its own).
     private var waitingDuration: TimeInterval?
+    /// r15-alt-ipad1 only (never merged): the last touch's size and tolerance and where it was refused (`b` touch-down,
+    /// `m` while it moved), for the trace.
+    var diagRadius: CGFloat = -1
+    var diagTolerance: CGFloat = -1
+    var diagPhase = "-"
 
     override init(target: Any?, action: Selector?) {
         super.init(target: target, action: action)
@@ -727,6 +732,7 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
             guard pressTouch == nil, touches.count == 1, let touch = touches.first else { return refuse(.otherTouches) }
             cancelReason = nil
             let all = touches.union(event.allTouches ?? [])
+            diagRadius = touch.majorRadius; diagTolerance = touch.majorRadiusTolerance; diagPhase = "b"
             if let reason = refusal(touch, otherTouches: EventPress.otherTouches(excluding: touch, in: all)) { return refuse(reason) }
             pressTouch = touch
             onTouchDown(touch)
@@ -741,6 +747,7 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesMoved(touches, with: event)
         guard let touch = pressTouch, touches.contains(touch), EventPress.isPalmSized(touch.majorRadius) else { return }
+        diagRadius = touch.majorRadius; diagTolerance = touch.majorRadiusTolerance; diagPhase = "m"
         switch state {
         case .possible:
             refuse(.palmSized)
