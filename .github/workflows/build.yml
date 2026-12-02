@@ -2323,10 +2323,11 @@ jobs:
       # `event-drag UI:` lines, which D1's C adds to the grep below with the tests): about 10 min more [estimate, §6.1] on
       # 1.4.4's V (the job 34.8 min, attempt 1), so about 41–45 for the step and 70 keeps 25 or more.
       # 1.5 D1 (docs/R1_5_CONTRACT.md §5.6, §6.1; C's part): EventDragUITests runs here on the iPhone 17 with 「指でも書く」 on
-      # and its `event-drag UI:` lines are in the grep below. Without TEGAKI_EVENT_DRAG_UI (given only by fixed-rows-shots'
-      # "Event drag UI on an iPad (1.5)") its iPad cases skip themselves, and EventShotsUITests (the photos of that job's
-      # "Event shots (1.5)") skips itself without TEGAKI_EVENT_SHOT_OUT, as FixedRowsShotsUITests does. The step's 70 and the
-      # job's 85 are D0's (above).
+      # and its `event-drag UI:` lines are in the grep below. The device's idiom picks the setting and the cases (U's
+      # EventDragUITests reads no environment variable): on this iPhone 「指でも書く」 on and the iPhone's cases; the iPad's
+      # cases skip themselves (fixed-rows-shots' "Event drag UI on an iPad (1.5)" runs them). EventShotsUITests (the photos
+      # of that job's "Event shots (1.5)") skips itself without TEGAKI_EVENT_SHOT_OUT, as FixedRowsShotsUITests does. The
+      # step's 70 and the job's 85 are D0's (above).
       - name: UI tests on an iPhone (the year page's tap, 1.0.1)
         timeout-minutes: 70
         run: |
@@ -6310,12 +6311,12 @@ jobs:
       # (「指でも書く」 off, a long press on an empty spot opening the new event's sheet at its time, an event carried into the
       # next week that peeks at the right of the joined weeks) can only be seen on an iPad (§6.1). Every simulator is shut
       # down first (the 6.9-inch iPhone of the PDF, if a step before left it booted), then the iPad is booted again (60 s for
-      # its banner); it stays booted for "Event shots (1.5)". What the tests and this step share (C's name, which U's tests
-      # follow): the class runs whole (-only-testing:TegakiCalendarUITests/EventDragUITests) with TEGAKI_EVENT_DRAG_UI=ipad13
-      # (TEST_RUNNER_…: xcodebuild hands it to the test runner without the prefix). With it the tests launch the app with
-      # 「指でも書く」 off (-allowFingerDrawing NO, -allowFingerDrawingChosen YES) and run their iPad cases; without it
-      # (ui-tests) they launch it with 「指でも書く」 on and the iPad cases skip themselves; the iPhone's own cases may skip
-      # themselves here. Its `event-drag UI:` lines are shown here; the log, the app's output (tools/ci/xcresult-app-output.sh),
+      # its banner); it stays booted for "Event shots (1.5)". What the tests and this step share: the class runs whole
+      # (-only-testing:TegakiCalendarUITests/EventDragUITests) and no environment variable is passed; the device's idiom picks
+      # the setting and the cases (U's EventDragUITests, `makeRig()`). On this iPad the tests launch the app with 「指でも書く」
+      # off (-allowFingerDrawing NO, -allowFingerDrawingChosen YES) and run their iPad cases, and the iPhone's own cases skip
+      # themselves; on ui-tests' iPhone 17 they launch it with 「指でも書く」 on and the iPad cases skip themselves.
+      # Its `event-drag UI:` lines are shown here; the log, the app's output (tools/ci/xcresult-app-output.sh),
       # the tests' screenshots, a crash report if any and result.txt ("event-drag UI (13-inch iPad): N passed, K skipped, F
       # failed (xcodebuild S)…") go to the artifact event-drag-ipad. Like blank-paper's palette UI step, and unlike the
       # photos, this step fails, and the job with it, when a test failed, when xcodebuild ended with a status other than 0, or
@@ -6346,7 +6347,7 @@ jobs:
           sleep 60    # the banner of a freshly booted simulator, docs/M6.md §5.1
           echo "ipad13: booted, $(( $(date +%s) - STARTED )) s with the banner's 60"
           STATUS=0
-          TEST_RUNNER_TEGAKI_EVENT_DRAG_UI=ipad13 xcodebuild \
+          xcodebuild \
             -project TegakiCalendar.xcodeproj \
             -scheme TegakiCalendar \
             -configuration Debug \
@@ -6372,7 +6373,7 @@ jobs:
             exit 1
           fi
           if [ "$PASSED" = 0 ]; then
-            echo "::error::No test of EventDragUITests passed on the 13-inch iPad ($SKIPPED skipped): the class or TEGAKI_EVENT_DRAG_UI was not there (shots/event-drag-ipad/event-drag-ipad-log.txt)."
+            echo "::error::No test of EventDragUITests passed on the 13-inch iPad ($SKIPPED skipped): the class was not there or every case skipped (the iPad's cases go by the device's idiom; shots/event-drag-ipad/event-drag-ipad-log.txt)."
             exit 1
           fi
           echo "EventDragUITests: $PASSED passed on the 13-inch iPad ($SKIPPED skipped)."
@@ -6394,9 +6395,11 @@ jobs:
       #   job runs the class whole (-only-testing:TegakiCalendarUITests/EventShotsUITests): the tests' names and steps are U's.
       # - The photos: <device>-portrait-event-<state>.png in the folder, <state> the value of `--screenshot-drag`: ipad13's
       #   lifted, selected, undo, create and month-menu; iphone69's lifted, selected, undo, create-here and day-lifted.
-      # - Each photo's line starts `event shots:` and carries ok=yes or ok=no (U's reading that the box, the handles, the menu
-      #   or the button is there); it is printed and appended to <folder>/lines/<device>.txt (the test log's lines are read
-      #   when there is no such file). ok=no is a warning, never a failure (§6.5: the lead looks at the photos).
+      # - Each photo's line starts `event shots:` and carries ok=yes, ok=no or ok=eye (U's reading: yes, the menu, the toast
+      #   or the button that shows the state is there; no, one is missing; eye, the state is drawn only, ipad13's lifted and
+      #   create and iphone69's lifted and day-lifted, hidden from VoiceOver, so the lead looks by eye); it is printed and
+      #   appended to <folder>/lines/<device>.txt (the test log's lines are read when there is no such file). ok=no is a
+      #   warning, never a failure (§6.5: the lead looks at the photos).
       # Photos only: continue-on-error, a failed test is a warning, as in the photos' step of FixedRowsShotsUITests above, whose
       # watchdog and one more run after a new boot on the simulator's failures this step keeps (docs/M7C.md FLAKE-1,
       # docs/M7D.md D0b). The limit (§6.1: the length + 15): xcodebuild's start on the booted iPad about 1 min, its 5 photos 2–4
@@ -6519,9 +6522,10 @@ jobs:
 
       # The counts and the lines of the event photos (see "Event shots (1.5)"; the style of the counts of the photos past a
       # cell's bottom, without a PDF): the 10 photos expected (§6.5), then the tests' `event shots:` lines, one a photo with
-      # ok=yes or ok=no. Warnings only (§6.5: nothing here fails the job; the lead looks at the photos): a missing or extra
-      # photo, a photo not taller than wide, a line count other than 10, and each ok=no. photos.txt ends with the lines
-      # "event-shots: N photos (10 expected)" and "event shots lines: …".
+      # ok=yes, ok=no or ok=eye (eye: drawn only, the lead looks by eye; 4 of the 10). Warnings only (§6.5: nothing here fails
+      # the job; the lead looks at the photos): a missing or extra photo, a photo not taller than wide, a line count other
+      # than 10, and each ok=no. photos.txt ends with the lines "event-shots: N photos (10 expected)" and "event shots
+      # lines: N with ok= (10 expected, one a photo), ok=no K, ok=eye E (drawn only: the lead looks)".
       - name: The counts and the lines of the event photos (1.5)
         if: ${{ !cancelled() }}
         timeout-minutes: 10
@@ -6580,15 +6584,17 @@ jobs:
           }
           LINES=0
           NO=0
+          EYE=0
           while IFS= read -r LINE; do
             case "$(value ok "$LINE")" in
               yes) LINES=$(( LINES + 1 )) ;;
               no) LINES=$(( LINES + 1 )); NO=$(( NO + 1 )); echo "::warning::ok=no (§6.5: the lead looks at this photo): ${LINE:0:300}" ;;
+              eye) LINES=$(( LINES + 1 )); EYE=$(( EYE + 1 )) ;;
               *) ;;
             esac
           done < <(grep '^event shots: ' "$OUT/lines.txt" || true)
-          echo "event shots lines: $LINES with ok= ($PHOTOS expected, one a photo), ok=no $NO" >> "$OUT/photos.txt"
-          if [ "$LINES" != "$PHOTOS" ]; then echo "::warning::$LINES event shots lines with ok=yes or ok=no, $PHOTOS expected (one a photo)."; fi
+          echo "event shots lines: $LINES with ok= ($PHOTOS expected, one a photo), ok=no $NO, ok=eye $EYE (drawn only: the lead looks)" >> "$OUT/photos.txt"
+          if [ "$LINES" != "$PHOTOS" ]; then echo "::warning::$LINES event shots lines with ok=yes, ok=no or ok=eye, $PHOTOS expected (one a photo)."; fi
           cat "$OUT/photos.txt"
           echo "lines (shots/events/lines.txt):"
           cut -c1-400 "$OUT/lines.txt" || true
