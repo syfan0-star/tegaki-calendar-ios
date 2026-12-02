@@ -16,6 +16,7 @@
 > - §14.26 消した予定
 > - §14.30 店の写真と宣伝文の確認ページ（1.5 の確認ページより前に 1 回）
 > - §14.32 確かめ表の替わり（手のひらと指を見分ける数を 32 から 68 に直したため。行 3 の字、表の最後の 3 行 34〜36、× のときに「記録」を送っていただく 1 文）
+> - §14.33 確かめ表の行 37（iPad で予定を指で長押しして離したとき、Apple の「すべてを選択」「空白を挿入」のメニューが出ないこと）
 >
 > **本人が読む所**: すぐ下の §0（まとめ）だけで足ります。§0.4 の 3 つの問いに答えていただけると確定します（答えが無ければ既定で進めます）。§9 の確かめ表は、TestFlight のビルドが届いたときに Claude が番号を書いて改めて渡します（今は開かなくて大丈夫です）。§1 から後は、作る人のための約束です。
 >
@@ -477,7 +478,7 @@ enum EventAccessibility {
 - **認識器**: `Coordinator` に `eventPressRecognizer`（`EventPressRecognizer`、`UILongPressGestureRecognizer` の子のクラス。`allowedTouchTypes = [.direct]`、指 1 本、`allowableMovement` 10 pt、`minimumPressDuration` は「指でも書く」オフで 0.5 秒・オンで 0.7 秒）を足し、`canvas` に付ける（`tapRecognizer` と同じ。`location(in: canvas)` は紙の座標 × 倍率、:1702）。子のクラスと型と数と純粋な判定は `Ink/EventPress.swift`（凍結の外）、凍結の 1 行目には付ける行・delegate の行・状態の行だけ（§4.5）。
 - **押した所の予定**: 画面が渡す `eventAt(point, zoom)`。中身はタップと同じ答え（1 ページの道は `Self.tapTarget`、横つなぎは `ScreenPaths.tapTarget`。`.allDayBar(id)`・`.timedChip(id)`・`.timedBox(id)` なら予定、それ以外は nil）。iPhone の 44 pt の的（`DateTap`）も同じ。
 - **有効・無効**（`syncRecognizers()`、:860-903 に足す。画面は `eventPressMode` で渡す）: 次のときは無効 — 投げなわ・予定ツール（`tool.isOverlayTool`）、投げなわの選びがある、シート・設定・繰り返しの問い・アカウントの問いが開いている、**消しゴムで「指でも書く」がオン**（指が消す方を優先。§0.2）。**シートの止めは画面が `eventPressMode = .off` で渡す**（1 ページの道の `InkCanvasView(` は `isSheetOpen` を渡していない、`CalendarRootScreen.swift:1372-1441`。横つなぎだけが渡す、:3249-3250。どちらの道でも `sheetIsUp` などから画面が決める）。閲覧専用のときは有効（メニューの「開く」は使える。動かす・作るは止める、§3.9）。
-- **同時に動く組**（delegate :1845-1875 に足す。0i-59）: 長押しは、`canvas.drawingGestureRecognizer` と、**canvas の子のビューにある指を取る認識器のすべて**（PencilKit の描画の 2 本目・クリックの表示 ×2・副クリック。クリックの表示の 1 つは自分の側で同時を「いいえ」と答える、`docs/R1_0_1.md:118-128`。どちらか一方が「はい」なら同時になる）と同時に動ける、と長押しの側で答える。**canvas 本体の `panGestureRecognizer`・`pinchGestureRecognizer` とは同時にしない**（スクロールとは取り合う）。`touchObserver`・`pencilOverlayRecognizer`・`blockedInputRecognizer` は今のまますべてと同時。**タップとダブルタップの答えは変えない**（凍結のテストの答え）。長押しが始まったら、`tapRecognizer` と `doubleTapRecognizer` を `isEnabled = false → true` で取り消す（その指で編集の画面や日のページが開かないように）。本当に取り合わないかは、iPhone（「指でも書く」YES）の `EventDragUITests` の通しの run で見る（§5.6。単体テストは delegate の答えと「finger-press graph」のログまで、§5.5）。
+- **同時に動く組**（delegate :1845-1875 に足す。0i-59）: 長押しは、`canvas.drawingGestureRecognizer` と、**canvas の子のビューにある指を取る認識器のすべて**（PencilKit の描画の 2 本目・クリックの表示 ×2・副クリック。クリックの表示の 1 つは自分の側で同時を「いいえ」と答える、`docs/R1_0_1.md:118-128`。どちらか一方が「はい」なら同時になる）と同時に動ける、と長押しの側で答える。**canvas 本体の `panGestureRecognizer`・`pinchGestureRecognizer` とは同時にしない**（スクロールとは取り合う）。`touchObserver`・`pencilOverlayRecognizer`・`blockedInputRecognizer` は今のまますべてと同時。**タップとダブルタップの答えは変えない**（凍結のテストの答え）。長押しが始まったら、`tapRecognizer` と `doubleTapRecognizer` を `isEnabled = false → true` で取り消す（その指で編集の画面や日のページが開かないように）。本当に取り合わないかは、iPhone（「指でも書く」YES）の `EventDragUITests` の通しの run で見る（§5.6。単体テストは delegate の答えと「finger-press graph」のログまで、§5.5）。（§14.33: PencilKit の長押しとタップは、長押しの失敗を待つ。答えるのは長押しの子のクラス）
 - **スクロール・ピンチ**: 指が先に 10 pt 動けば長押しは不成立でスクロールが勝つ（今のまま）。長押しが成立したら、離すまで `canvas.panGestureRecognizer` を止める（`isEnabled = false`、離したら戻す）。
 - **取り消し（浮いている・つまみ・長押し無しのドラッグの最中のどれでも同じ）**: 2 本目の指（`touchObserver` の `fingersDown` ≥ 2、または認識器の `numberOfTouches` ≥ 2）→ `.cancelled(.secondFinger)`。Pencil が紙に触れている（`pencilsDown` > 0。触れ始めの知らせ `touchObserved(.down(.pencil))`、:1984-1991 と、その時の数の両方で見る）→ `.cancelled(.pencil)`、選びも解く。指の触れ方の大きさが手のひらの数を超えた（§3.3）→ `.cancelled(.palm)`。UIKit が触れ方を取り消した（アプリが後ろへ・通知・コントロールセンター・下の端のシステムの身ぶり。認識器が `.cancelled`）→ `.cancelled(.inactive)`。**どれも書かずに、箱は元へ戻る**。認識器の `.ended` と `.cancelled` を同じ「離した」として扱わない（`EventPressTracker` の表のテスト、§5.5）。
 - **Pencil**: 長押しの認識器は指だけなので取り合わない。選んでいる間（指が離れている間）に Pencil が紙に触れたら選びを解く。**新しい Pencil 専用の認識器は足さない**（M7_PLAN §2.9.7 の案より小さい形。`InkOverlayView` の「Pencil が指に勝つ」前例 :192-201 と同じ考え）。
@@ -790,7 +791,7 @@ enum EventAccessibility {
 | E | `EventStoreModelMoveTests.swift` | 写真モード（`screenshot: true`）で `--screenshot-event-writes` 相当の見本: `move`・`duplicate`・`delete` が見本を替え、`reload` の後の `events` と `revision` に出る。**`events(from:to:allDayOnly:)`（横つなぎの窓の読み）の答えにも出る**。見本の無い写真モードは今と同じく何もしない。**どの道でも `EventKitService` の書く口を呼ばない**（写真モードの道は `service` に触れない形にし、`#if DEBUG` だけの書き込みの数え（static）が 0 のままであることを確かめる。`EventKitService` は final class で差し替えの口が無い、`EventKitService.swift:15`。形は E が決めて記録） | ME4・ME6 |
 | E | `DemoEventBookTests.swift` | 写しの id（K-10 の字を含まない）、元の demo は 1 バイトも同じ（`demoEvents(for:)`） | — |
 | Z | `EventPressTests.swift` | `pressAllowed` の表（Pencil が触れている、離して 1.0 秒・1.6 秒、時計が戻った、`majorRadius` 31・33、**`otherTouches` 0 と 1**）。`EventPress` の数（0.5・0.7・10・1.5・32）。`pressStrokeIds` の表（触れた時刻から 0.05 秒・0.2 秒、触れた点から 8 pt・14 pt、Pencil が触れていた → 空、2 本の候補 → 決まりに合う 1 本だけ）。**`EventPressTracker` の表**: 手のひらが触れる → 0.2 秒で Pencil → 0.6 秒たって成立の時 → `pressBegan` 0（`pencilTouched`）、成立の時に Pencil が下りたまま → 0、成立の後に `majorRadius` が 33 → `.cancelled(.palm)`、認識器が `.cancelled`（UIKit の取り消し）→ `.cancelled(.inactive)` が 1 回・`.ended` は 0 回、`began` のたびにちょうど 1 つの `ended` か `cancelled`、`detach` → `.cancelled(.window)`（§14.32 で 68 pt） | MZ1・MZ8・MZ9 |
-| Z | `InkCanvasEventPressTests.swift`（凍結の `InkCanvasViewTests` の rig の形を写す。凍結のテストには触れない） | 2 つの認識器が `canvas` に付き、canvas の子のビューには無い（finger-tap graph の調べの外）。**「finger-press graph」**: 凍結の finger-tap graph と同じ形で、canvas と子のビューの指を取る認識器と長押しの「同時」の答えをログ（`finger-press graph:`）に出し、子のビューの指を取る認識器と `drawingGestureRecognizer` のすべてと同時、canvas 本体の pan・pinch とは同時でない、と断言する。タップ・ダブルタップの答えが今と同じ（`testTapRecognizersAllowSimultaneousDrawing` の 6 つを新しい rig でも）。`syncRecognizers` で無効になる時（重ね描きの道具・投げなわの選び・`eventPressMode == .off`・消しゴムで指でも書く）。**手のひらの配線**: `eventPressRecognizer` と `eventSelectionPan` の `admits`（`touchesBegan` が呼ぶ判定）が、Pencil が触れている／離して 1.0 秒／`majorRadius` 33／もう 1 本の触れ方があるときは偽、ふつうの指 1 本なら真。`gestureRecognizerShouldBegin` が成立の時に当て直す（Pencil が下りた後 → 偽）。`eventSelection` がある間 `drawingPolicy == .pencilOnly`、無ければ今の値。**`holdForEvent` の間**: `requestApply` も、「指でも書く」オンで End の後の落ち着き待ちの終わり（`endSettleWaitForTesting`）も紙を当てない（待ちの印は残る）、偽に戻すと当てて `.paperApplied` が 1 回、`isAtRest` が偽。1 ページの道でも `lastPencilUpAt` が書かれる。Pencil が触れると `.cancelled(.pencil)`。選んだ予定の `selectedDrag`・`handle` の最中に 2 本目の指・Pencil → `.cancelled`。`detach()` で押した操作が残っていれば `.cancelled(.window)`。**ハンドラを直接呼んで**（状態は `UIGestureRecognizerSubclass` で置く）`began` に `ended` か `cancelled` が 1 つ。`.pressStrokes` が、線が台帳に入った後に 1 回だけ、1 ページの道と横つなぎの両方で来る。(b) を入れたときは、長押しの指の線が台帳に入らず `ledger.canUndo` が変わらないことと、**外してはいけない物**（ふるいの時間の中に書いた Pencil の線・ほかの指の線は台帳に残る）を、**1 ページの道と横つなぎの両方**で（§14.32 で 68 pt） | MZ2・MZ3・MZ4・MZ5・MZ6・MZ7 |
+| Z | `InkCanvasEventPressTests.swift`（凍結の `InkCanvasViewTests` の rig の形を写す。凍結のテストには触れない） | 2 つの認識器が `canvas` に付き、canvas の子のビューには無い（finger-tap graph の調べの外）。**「finger-press graph」**: 凍結の finger-tap graph と同じ形で、canvas と子のビューの指を取る認識器と長押しの「同時」の答えをログ（`finger-press graph:`）に出し、子のビューの指を取る認識器と `drawingGestureRecognizer` のすべてと同時、canvas 本体の pan・pinch とは同時でない、と断言する。タップ・ダブルタップの答えが今と同じ（`testTapRecognizersAllowSimultaneousDrawing` の 6 つを新しい rig でも）。`syncRecognizers` で無効になる時（重ね描きの道具・投げなわの選び・`eventPressMode == .off`・消しゴムで指でも書く）。**手のひらの配線**: `eventPressRecognizer` と `eventSelectionPan` の `admits`（`touchesBegan` が呼ぶ判定）が、Pencil が触れている／離して 1.0 秒／`majorRadius` 33／もう 1 本の触れ方があるときは偽、ふつうの指 1 本なら真。`gestureRecognizerShouldBegin` が成立の時に当て直す（Pencil が下りた後 → 偽）。`eventSelection` がある間 `drawingPolicy == .pencilOnly`、無ければ今の値。**`holdForEvent` の間**: `requestApply` も、「指でも書く」オンで End の後の落ち着き待ちの終わり（`endSettleWaitForTesting`）も紙を当てない（待ちの印は残る）、偽に戻すと当てて `.paperApplied` が 1 回、`isAtRest` が偽。1 ページの道でも `lastPencilUpAt` が書かれる。Pencil が触れると `.cancelled(.pencil)`。選んだ予定の `selectedDrag`・`handle` の最中に 2 本目の指・Pencil → `.cancelled`。`detach()` で押した操作が残っていれば `.cancelled(.window)`。**ハンドラを直接呼んで**（状態は `UIGestureRecognizerSubclass` で置く）`began` に `ended` か `cancelled` が 1 つ。`.pressStrokes` が、線が台帳に入った後に 1 回だけ、1 ページの道と横つなぎの両方で来る。(b) を入れたときは、長押しの指の線が台帳に入らず `ledger.canUndo` が変わらないことと、**外してはいけない物**（ふるいの時間の中に書いた Pencil の線・ほかの指の線は台帳に残る）を、**1 ページの道と横つなぎの両方**で（§14.32 で 68 pt）（§14.33 で 1 本足す） | MZ2・MZ3・MZ4・MZ5・MZ6・MZ7 |
 | S | `EventDragControllerTests.swift` | 偽のモデルで: 持ち上げ → 動かす → 離すで `move` がちょうど 1 回、同じ所・丸めた差 0 で離すと 0 回、**2 本目の指・Pencil・手のひら・`.cancelled(.inactive)`・`.cancelled(.window)` で 0 回**、**選んだ予定の `selectedDrag`・`handle` の最中に 2 本目の指 → 0 回**、**浮かせた後に画面の `show`（紙の外のボタン）→ `.cancelled` の扱いがちょうど 1 つ・書き込み 0・`holdForEvent` が偽**。繰り返し → 問い →「この回だけ」で 1 回（`.thisEvent` しか無い）・「キャンセル」で 0 回・**問いが答え無しで閉じた → 0 回・hold が偽**。動かせない予定（§3.9 の表）でメニューの並び。閲覧専用の止め（§3.9 の表の 5 行、`GatedAction` の種類で。**移動も複製も**）。**保存の後に選びが解ける**。`holdForEvent` が真なのは浮いている・ドラッグの最中・問い・保存の途中だけで、選んでいるだけの間は偽。取り消しの枠: 「取り消す」で `mayRestore` が真なら元へ 1 回、偽なら 0 回とトースト。↶ の順: 書いた後に予定 → ↶ は予定、予定の後に書いた → ↶ は手書き（手書きの数え）。枠を捨てる時（§3.11。**10 分**・アプリが後ろへ・**編集の画面でその予定を保存・削除**）。**複製 → 写しを編集の画面で保存 → ↶ で削除 0 回**。複製の取り消しは写しの削除。削除は枠を作らない。選んでいる間の ↶ は先に選びを解く。「ここに予定を作る」: 「指でも書く」オンで動かさずに離した時だけ出る、`.pressStrokes(ids)` の id を持ち、押すと `.removeStrokes(ids)` と作成の画面（開始は 15 分に切り下げ、1 時間）、id が来ないときは 0.5 秒待って点を消さずに開く。「指でも書く」オフの空いた所: 仮の枠（`EventDrag.draft`）、離すと作成の画面で、書き込みは 0 回。**問い 3 の切り替えの定数（`EventFeatures`、§8.5）から期待を引く** | MS1・MS2・MS3・MS5・MS6・MS7・MS8・MS9・MS10 |
 | S | `ToastActionTests.swift` | `ToastView.duration == 3`・`errorDuration == 6`・`actionDuration == 10`・`lineLimit == 3`（今の値のまま）、`ToastMessage(text:)` の `action` は nil、action のあるトーストだけボタンが別の要素 | MS4 |
 | S | `ScreenPathsEventTests.swift` | 横つなぎの `eventAt` が `ScreenPaths.tapTarget` と同じ答え（予定の id。日付・「+n件」は nil）。行き先が `eventTarget` のページと列、窓の端で留まる、問い 1 で B のとき（と落とし所 1 を回したとき）は元のページに留まる。月曜・日曜始まり | MK4 |
@@ -804,7 +805,7 @@ enum EventAccessibility {
 
 | ファイル（新しい） | 道 | テスト |
 | --- | --- | --- |
-| `EventDragUITests.swift` | ui-tests の iPhone 17（「指でも書く」YES）と、**fixed-rows-shots のジョブの iPad 13**（NO。iPad 13 をもう起こしているジョブに置く、§6.1。0i-26）。ログ `event-drag UI:` | `--screenshot-mode --screenshot-page week --screenshot-event-writes --screenshot-probe`（`--screenshot-span on` と `off` の両方）。見本の予定を `press(forDuration:thenDragTo:)`（`EraserAndBelowDayUITests.swift:489-499` の前例）で 1 時間下へ → 状態の要素 `events.state`（`--screenshot-event-writes` のときだけ出る、予定の id と時刻の並び）が新しい時刻、トーストの「取り消す」がある → 押すと元へ → もう一度動かして ↶ → 元へ。動かさずに離す → 「開く」「複製」「削除」→ 複製で 2 件 → 写しを削除（確かめを押す）。つまみで長さ。**選んだ予定を長押し無しで動かす（`press(forDuration: 0.05, thenDragTo:)`）→ 動く／選んだ予定の外から同じ指の動き → 紙がスクロールし、予定は動かない**（スクロールより先に取る形の本当の確かめ、§3.2）。**iPhone: 動かした後と、動かさずに離した後に、probe の `pk` と `ink` が押す前と同じ**（`Uf` と `E` の後に 1 秒後とさらに 2 秒後の 2 回読む、§3.7）。iPhone の通しの run で、長押しが PencilKit の部品と取り合わずに成立すること（`press` で浮いて `events.state` が替わる）。iPhone の空いた所の長押し → 「ここに予定を作る」→ 押すと作成の画面と `pk` が元へ。押さないと 5 秒で消え、`pk` は 1 増えたまま。iPad の空いた所の長押し → 作成の画面に時刻。iPad 13 縦の一覧で右にのぞく次の週へ運ぶ（問い 1 の既定。`--screenshot-span on`）。日のページで縦。月のページで長押し → メニュー、動かない。帯のバーの長押し → メニュー。閲覧専用（`--screenshot-readonly`）で動かない・案内かトースト（確かめ表には入れない。§9 の表の後）。日曜始まり（`--screenshot-week-start sunday`）で 1 本。**問い 3 の切り替えの定数から期待を引く**（回した部分のテストは、定数がオフなら「出ない」を確かめる形） |
+| `EventDragUITests.swift` | ui-tests の iPhone 17（「指でも書く」YES）と、**fixed-rows-shots のジョブの iPad 13**（NO。iPad 13 をもう起こしているジョブに置く、§6.1。0i-26）。ログ `event-drag UI:` | `--screenshot-mode --screenshot-page week --screenshot-event-writes --screenshot-probe`（`--screenshot-span on` と `off` の両方）。見本の予定を `press(forDuration:thenDragTo:)`（`EraserAndBelowDayUITests.swift:489-499` の前例）で 1 時間下へ → 状態の要素 `events.state`（`--screenshot-event-writes` のときだけ出る、予定の id と時刻の並び）が新しい時刻、トーストの「取り消す」がある → 押すと元へ → もう一度動かして ↶ → 元へ。動かさずに離す → 「開く」「複製」「削除」→ 複製で 2 件 → 写しを削除（確かめを押す）。つまみで長さ。**選んだ予定を長押し無しで動かす（`press(forDuration: 0.05, thenDragTo:)`）→ 動く／選んだ予定の外から同じ指の動き → 紙がスクロールし、予定は動かない**（スクロールより先に取る形の本当の確かめ、§3.2）。**iPhone: 動かした後と、動かさずに離した後に、probe の `pk` と `ink` が押す前と同じ**（`Uf` と `E` の後に 1 秒後とさらに 2 秒後の 2 回読む、§3.7）。iPhone の通しの run で、長押しが PencilKit の部品と取り合わずに成立すること（`press` で浮いて `events.state` が替わる）。iPhone の空いた所の長押し → 「ここに予定を作る」→ 押すと作成の画面と `pk` が元へ。押さないと 5 秒で消え、`pk` は 1 増えたまま。iPad の空いた所の長押し → 作成の画面に時刻。iPad 13 縦の一覧で右にのぞく次の週へ運ぶ（問い 1 の既定。`--screenshot-span on`）。日のページで縦。月のページで長押し → メニュー、動かない。帯のバーの長押し → メニュー。閲覧専用（`--screenshot-readonly`）で動かない・案内かトースト（確かめ表には入れない。§9 の表の後）。日曜始まり（`--screenshot-week-start sunday`）で 1 本。**問い 3 の切り替えの定数から期待を引く**（回した部分のテストは、定数がオフなら「出ない」を確かめる形）（§14.33: つまみの前に PencilKit のメニューが無いこと） |
 | `EventShotsUITests.swift` | §6.5 の写真のジョブ（fixed-rows-shots の新しい段） | §6.5 の写真（`--screenshot-drag` の状態で開いて撮る） |
 
 - 写真モードの書き込みは `DemoEventBook` だけ（E-6）。Pencil・手のひら・2 本指・トラックパッドは XCUITest で作れないので、本人の確かめ表に残す（§9 の手のひらの行 9〜14・23・24・27、`docs/M7_PLAN.md:446`）。
@@ -1208,7 +1209,7 @@ CI の時間の見込み: build.yml は 1 回 2 時間前後（1.4.4 の V は a
   - 震える（振動）のは iPhone だけです。iPad は震えません。
   - （この準備の字は、確認ページの最初の画面にも同じ字で書きます。）
 
-**記録を送っていただく時**: 行 3・23・36（指の行）と、手のひらの行（9〜14・34・35）で × になったときは、その場で 設定 › 情報 の「バージョン」を長押し →「記録」→〔コピー〕で写して送ってください（操作の短い印と、触れ方の大きさ・時間だけで、書いた字や予定の中身は入っていません）。行 34〜36 は表の最後にありますが、行 32 の後片付けの前に試してください。
+**記録を送っていただく時**: 行 3・23・36（指の行）と、手のひらの行（9〜14・34・35）で × になったときは、その場で 設定 › 情報 の「バージョン」を長押し →「記録」→〔コピー〕で写して送ってください（操作の短い印と、触れ方の大きさ・時間だけで、書いた字や予定の中身は入っていません）。行 34〜37 は表の最後にありますが、行 32 の後片付けの前に試してください。
 
 | # | 端末 | すること（1 文目は始まりの形） | こうなれば合格 |
 | --- | --- | --- | --- |
@@ -1243,11 +1244,12 @@ CI の時間の見込み: build.yml は 1 回 2 時間前後（1.4.4 の V は a
 | 29 | iPad Air 11（任意） | 設定 › アクセシビリティ › VoiceOver をオンにする。週のページで「テスト1」に触れる。上か下に 1 本指でスワイプして「15分遅く」を選び、2 回タップ。もう一度触れて名前を聞く。VoiceOver をオフにする（VoiceOver では、オフにするのもスワイプと 2 回タップです。不安なら「—」で構いません） | 「10:00から11:00、テスト1」と読む。「15分遅く」で 10:15〜11:15 になり、「予定を移動しました」も読む。VoiceOver をお使いにならなければ「—」 |
 | 30 | iPad Pro 13 | 前の版のくり返し。月のページで準備の月を開き、**Apple Pencil で**マスの下の線を越えて字を書く（1.4.4）。2 本の指でいちばん小さくし、指で横にすべらせてとなりの月を見る（1.4.3）。等倍（虫めがねに「1」）を押す。「‹ 今日 ›」を押す | 行は伸びない。となりの月が続いて出る。等倍で幅にちょうど。今日へ戻る（前の版と同じ） |
 | 31 | どれか 1 台 | 機内モードにして、週のページで「テスト1」を 1 時間動かす。手書きも 1 本書く。機内モードを切る。しばらくして、ほかの端末のカレンダーのアプリで「テスト1」を見る | 機内モードでも予定は動き、手書きは「オフライン」、戻すと「保存済み」。機内モードを切った後、ほかの端末でも動いた時刻になる |
-| 32 | iPhone | （先に行 34〜36 を試してから）後片付け。「カレンダー」のアプリで、下の「カレンダー」→「てがきテスト」の ⓘ →「カレンダーを削除」。行 17 で「テストG」を作っていたら、それも消す | 準備の週に、試しの予定（テスト1〜4・テスト毎週）が残っていない（試しに書いた字は、消しても残しても構いません） |
+| 32 | iPhone | （先に行 34〜37 を試してから）後片付け。「カレンダー」のアプリで、下の「カレンダー」→「てがきテスト」の ⓘ →「カレンダーを削除」。行 17 で「テストG」を作っていたら、それも消す | 準備の週に、試しの予定（テスト1〜4・テスト毎週）が残っていない（試しに書いた字は、消しても残しても構いません） |
 | 33 | iPhone Duo | — | 「—」（Duo はお持ちでないので、自動の確かめだけで見ます） |
 | 34 | iPad Pro 13 | （行 31 の後、行 32 の後片付けの前に）週のページで準備の週を開き、2 本の指で広げて 15 時ごろが画面の真ん中に来るようにする。Apple Pencil を持った手を、木曜（準備の日の右のとなり）の予定の無い時間（例: 15:00 のあたり）に 2 秒置いてから離す | 仮の枠も、作成の画面も出ない（出てしまったら × にして、作成の画面は「キャンセル」で閉じてください） |
 | 35 | iPad Pro 13 | 2 本の指で 10 時ごろが画面の真ん中に来るようにする。「テスト1」を指で長押しして、**動かさずに**離す（つまみとメニューが出る）。そのまま、Apple Pencil を持った手の側面で「テスト1」の上を速くこする。紙の何も無い所を指でタップしてメニューを閉じる | 予定は動かない（「テスト1」の時刻は変わらない。動いてしまったら × にして、「取り消す」で戻してください） |
 | 36 | iPhone | 週のページで準備の週を開き、2 本の指で広げる。**親指の腹で**「テスト1」を長押しし（少し長め）、浮いたら**動かさずに**離す。紙の何も無い所をタップしてメニューを閉じる | 長押しで予定が浮く（持ち上がる。小さく震える）。動かさずに離すとメニューが出る。紙に点が残っていない |
+| 37 | iPad Pro 13 | 週のページで準備の週を開き、2 本の指で 10 時ごろが画面の真ん中に来るようにする。**指で**「テスト1」を長押しして、**動かさずに**離す。そのまま 3 秒待つ。紙の何も無い所を指でタップしてメニューを閉じる | 「開く」「複製」「削除」と上下の丸いつまみだけが出る。3 秒待っても、黒い小さなメニュー「すべてを選択」「空白を挿入」は出ない |
 
 - **「—」でよい行**: 17 の Google の分、18、29、33。問い 1・2 で B を選んだときの行 5・16・20・28 は、表の括弧の形で見ます。落とし所で一部を回したときは、§8.5 の表の行を「—」か括弧の形で見ます（そのときは番号を書いてお知らせします）。
 - **閲覧専用（購読していないとき）の動き**（動かそうとすると購読のご案内が出る、「開く」は使える）は、自動の確かめ（`EventDragUITests` の `--screenshot-readonly`）で見ます。本人の端末で購読を外していただく手間を省くため、この表には入れません（`docs/M7_PLAN.md:591` の行）。
@@ -1376,7 +1378,7 @@ CI の時間の見込み: build.yml は 1 回 2 時間前後（1.4.4 の V は a
 
 1. 長押しの始まりで描画の認識器を切って入れ直すと、PencilKit が描きかけの線を確定せずに捨てるか（§3.7 の (a)。S0'' の取り込まない枝 `r15-alt-a` の UI テストで、D1b の前に見る）。
 2. `touch.majorRadius` で手のひらと指を分ける境目（仮に 32 pt）と、Pencil を離してから 1.5 秒・成立の時の当て直しが、本人の書き方に合うか（確かめ表の行 9〜14）。手のひらだけを先に置いてじっとしている場合は、仮の数と「ほかの触れ方」だけが守る（§3.3 の残る危険）。（§14.32 で 68 pt）
-3. 長押しが PencilKit の中の部品（クリックの表示など、`docs/R1_0_1.md:118-128`）と取り合わないか（長押しの側で同時を「はい」と答える形。iPhone の `EventDragUITests` の通しの run で見る）。UIKit のタップの長さの上限（非公開）と 0.5 秒の境目。
+3. 長押しが PencilKit の中の部品（クリックの表示など、`docs/R1_0_1.md:118-128`）と取り合わないか（長押しの側で同時を「はい」と答える形。iPhone の `EventDragUITests` の通しの run で見る）。UIKit のタップの長さの上限（非公開）と 0.5 秒の境目。（§14.33: iPad の PencilKit の編集メニュー）
 4. 選んでいる間の長押し無しのドラッグと、canvas のスクロールの先取りの形（`shouldBeRequiredToFailBy` か、ずっと掛けた `require(toFail:)` と `shouldReceive` か、§3.2）。`shouldReceive` で触れ方を受けない認識器を、スクロールが待たないこと【推定】。`EventDragUITests` で見る。
 5. `EKEvent.refresh()`・`rollback()` の働き（保存の前の最新の読み、失敗の後の手元の戻し）、繰り返しの回に `refresh()` したときに同じ回の値が保たれるか（違えば `mayWrite` で止まる）、`store.events(matching:)` が `fetched` と別の新しいオブジェクトを返すか、保存の後の読み直しの id が §3.10 の 7 の形と同じか、「この回だけ」で動かした後の id が変わらないこと、取り消しで戻しても切り離された回が残ること（写真モードは EventKit を呼ばないので CI では見られない。確かめ表の行 16・17）。
 6. 「以降すべて」で曜日を替えたときの EventKit の答え（問い 2 の B を選んだときだけ要る）。
@@ -1761,3 +1763,56 @@ CI の時間の見込み: build.yml は 1 回 2 時間前後（1.4.4 の V は a
 11. **残ること**【未確認】
    - 止まったまま広がる手のひらで、UIKit が `touchesMoved` を届けるのか、`UITouch.majorRadius` をその場で替えるのかは確かめていない。成立の時の当て直しが古い大きさを読めば、置いたまま広がる手のひらを見逃す（行 10・11）。記録の `EPb` の大きさで分かる。
    - 68 にして残る危険が広がる所は、空いた所の手のひら（行 34。空いた所では仮の枠と作成の画面、月・年ではメニュー）と、選んだ予定の上の速いかすり（行 35。ドラッグには長押しの待ちが無い）。守りは、ほかの触れ方・成立の時の当て直し・`touchesMoved`・「取り消す」・↶・移動の後に選びが解けること。× なら 9 の決め方で直す。
+
+### 14.33 PencilKit の編集メニュー「すべてを選択」「空白を挿入」と指の長押し（§3.2・§5.5・§5.6・§9・§12.1 の 3。本人向け。iPad の診断の run の落ちで、リードが決めた）
+
+- **出どころ**: `docs/R1_5.md`「PencilKit の編集メニューと指の長押し（D1' の前）」。リードの決め（2026-12-03 02:50 JST の仕様）と、作る役の調べ（Mac Catalyst の調べ・動画・ログ）。作りは枝 `r15-w-palm` の d4c5c47（コードとテスト）。行番号は断りが無ければ d4c5c47 の物。
+- **前の字**: §3.2 の「同時に動く組」（:481）、§5.5 の `InkCanvasEventPressTests` の行（:794）、§5.6 の `EventDragUITests` の行（:808）、§12.1 の 3（:1381）。どの行も字は替えず、末尾に §14.33 の指しを足した。頭の注の「本人の方へ」に 1 行（:19）。§9 は表の前の 1 文（:1212）と行 32（:1247）の「34〜36」を「34〜37」にし、表の最後に行 37（:1252）を足した。
+
+1. **事実**【事実】
+   - 診断の run 46932076951（枝 `r15-alt-ipad2`。`r15-w-palm` の木と `EventDragUITests` を 13 インチの iPad で。「指でも書く」オフ。取り込まない）: 10 passed・1 skipped・1 failed。落ちは `testAHandleChangesTheLength` の「the bottom handle 80 lu down did not make 歯科 14:00–16:00」（5f97794 の `EventDragUITests.swift:330`）。
+   - その押しの探りは `Df@7195 EP@7684 Ea@7684 Uf@7948 EM@7962` で終わる。つまみのドラッグの触れ方（423.4, 334.4）は、キャンバスに届いていない（`Df` が無い）。
+   - 落ちの写真では、歯科の箱（水曜 10/7 の 14:00〜15:00、画面の y 約 289〜336）の下、y 約 336〜376 pt・x 約 316〜543 pt に、UIKit の編集メニュー「すべてを選択」「空白を挿入」がある。PencilKit のキャンバスのメニュー（AX の木の `_UIEditMenuListViewCell`）。つまみの触れ方は、このメニューの上に落ちた。
+   - 動画（変わった時だけ絵が替わる）では、このメニューは私たちのメニュー（「開く」「複製」「削除」とつまみ）の約 1.3 秒後に出た。app の出力でも、17:22:24.8 の AX の木には無く、17:22:25.7 の木にある。ドラッグの合成はその後（17:22:26.0）に始まった（時刻はログの字のまま）。
+   - 同じ run で、動かさずに 0.8 秒押したどの押しの後にも、このメニューが出た（つまみ・選び 2 回・月・閲覧専用・メニューの試し）。押して動かした時と、0.05 秒のドラッグの後には出なかった。D1 の run 46870975458 の iPad（どの押しも、触れた時に手のひらとして断られた）でも 70 回出た。だから、私たちの長押しや (a) の切り替えではなく、指をじっと置いて離したことへの PencilKit の答え。
+   - この Mac の Mac Catalyst（macOS SDK 27.2 の iOSSupport）の調べ: キャンバスの中の `PKSelectionGestureView` に、`PKSelectionInteraction` を delegate にする `UILongPressGestureRecognizer` 2 つ（0.5 秒・10 pt）・`UITapGestureRecognizer` 2 つ・`UIPanGestureRecognizer` 3 つ・`UITapAndAHalfRecognizer` 1 つ。`UIEditMenuInteraction` は `PKTiledView` にある。Pencil の `PKLongPressGestureRecognizer` と描画の `PKDrawingGestureRecognizer` は、`UIGestureRecognizer` の直の子のクラス（長押しやタップの子ではない）。
+   - Apple はこのメニューを止める公開の口を出していない（開発者の掲示板の 3 件に答えが無い）。`canvas.canPerformAction` は `selectAll:`・`paste:`・`insertSpace:` で偽（キャンバスの応答の動きから出ていない）。
+   - 認識器 1 つを 1 回の触れ方だけ止める公開の形は、失敗の要求。ビューの木をまたいで置け（UIGestureRecognizer.h:102-107）、待たれる方が始まれば待つ方は失敗する（:69-70）。子のクラスの答えは delegate の答えと同じに扱われる（UIGestureRecognizerSubclass.h:41-43）。
+2. **推定**【推定】
+   - メニューを開くのは、`PKSelectionInteraction` の長押しかタップのどれか。どれかは iPadOS で測っていない（この Mac には Xcode もシミュレーターも無い）。だから両方の種類を待たせる。
+   - Mac では、これらは触れ方を何も取らない（`allowedTouchTypes` が空）。iPadOS では「指でも書く」オフ（`.pencilOnly`）のときだけ指を取る見込み（オンの iPhone の finger-press graph のログにも出ない）。メニューが「指でも書く」オフでだけ出たことと合う。
+   - 本当の iPad でも 2 つのメニューが一緒に出て、PencilKit の方が下のつまみを覆う → 本当の不具合。「指でも書く」オフの iPhone でも同じ。
+3. **決め**（リードの決め 1〜3。形は作る役の調べで細かくした）
+   - 長押し（`EventPressRecognizer`）が、子のクラスの `shouldBeRequiredToFail(by:)` で答える（`Ink/EventPress.swift:793-795`）。中身は新しい関数 `EventPress.waitsForPress`（:204-217）。
+   - 長押しの失敗を待たせる物: `UILongPressGestureRecognizer` か `UITapGestureRecognizer` で、キャンバスか、その中のビューに付いている物。
+   - 待たせない物: 長押し自身とほかの `EventPressRecognizer`。私たちの物（長押しと同じ delegate を持つ物。Coordinator の認識器は、どれも delegate が Coordinator: `Ink/InkCanvasView.swift:414`・`:425`・`:434`・`:446`・`:454`・`:468`・`:476`・`:486`）。`canvas.drawingGestureRecognizer`。スクロールの pan と pinch。もう長押しを待たせている物（その物の子のクラスか delegate が `shouldBeRequiredToFail(by: 長押し)` に真と答える。待ち合いの輪を作らない）。
+   - 見分けは公開の事実だけ（種類・`view`・`delegate`）。private なクラスの名前は使わない。
+   - **delegate ではなく子のクラスにしたわけ**: リードの決め 3（`Ink/InkCanvasView.swift` の外に置けるなら、そちら）。`InkCanvasView.swift` は 1 字も替えない。`DATA_1_1` の 1 行目（120322c4…）もそのまま。凍結の表は何も替わらない（`EventPress.swift` と 2 つのテストのファイルは、どの `*.sha256` にも無い。grep で確かめた）。決め 1 の字（Coordinator の delegate が答える）とは置き場所だけが違う。delegate の `shouldBeRequiredToFailBy`（`Ink/InkCanvasView.swift:2221-2223`）は今までどおり、選んだ予定のドラッグとスクロールだけに答える。
+   - 選んだ予定のドラッグ（`eventSelectionPan`）には足さない: iPad の run で、ドラッグの後にメニューが出たことは無い。ドラッグが有効な時は長押しもいつも有効（`Ink/InkCanvasView.swift:950-951`）なので、選んだ箱の上でじっとした指は長押しが取る。
+4. **これで替わること**（本人向けの字は下の 6）
+   - 長押しが有効な所では、長押しが始まった時に、PencilKit の長押しとタップは失敗する。だから「空白を挿入」のメニューは出ない。週と日の時間軸では、予定が浮くか、「指でも書く」オフの空いた所では仮の枠が出る（長押しが取る）。
+   - 長押しは、予定の上だけでなく、受けたどの押しでも始まる（`EventPressTracker.mayBegin` は何の上かを見ない: `Ink/EventPress.swift:514-516`。何の上かは始まった後に読む: `Ink/InkCanvasView.swift:1968`）。画面は、週・日・月・年のどのページでも、閲覧専用でも長押しを有効にする（`Views/EventDragController.swift:1955-1960`・`Views/CalendarRootScreen.swift:4108-4115`）。だから空いた所・月・年・閲覧専用でも、長押しが取った押しの後には出ない【推定】。
+   - 長押しが失敗する時（触れた時の手のひら、2 本目の指、触れてから Pencil、成立の時の当て直し）は、PencilKit の長押しがすぐ続き、メニューは 1.4.4 と同じ。長押しが無効な時（シート・投げなわ・予定ツール・投げなわの選び・「指でも書く」オンの消しゴム）も 1.4.4 と同じ。
+   - Apple Pencil の道は替わらない: 長押しは Pencil を取らない。Pencil の `PKLongPressGestureRecognizer` と描画の認識器は、長押しやタップの種類ではないので待たない。
+   - 指のタップ: PencilKit のタップも長押しの失敗を待つ。指を 0.5 秒より前に離せば、長押しは離した時に失敗するので、待ちは目に見えない【推定】。私たちのタップ・ダブルタップの答えは替わらない。
+5. **テスト**（凍結していない 2 ファイルだけ）
+   - 単体 `InkCanvasEventPressTests.testPencilKitsOwnLongPressesAndTapsWaitForThePress`（:490）: 週・「指でも書く」オフ（`.pencilOnly`）。長押しの答えが、キャンバスに付けた長押しの代わり・中のビューの長押しの代わり・そこのタップの代わりで真（:518）。中のビューの pan の代わり、入れ物の長押しの代わり、長押し自身、選んだ予定のドラッグ、`blockedInputRecognizer`、タップ・ダブルタップ、`fingerRecognizer`・`pencilOverlayRecognizer`・`touchObserver`、`drawingGestureRecognizer`、スクロールの pan・pinch で偽（:531）。delegate の答えは今までどおり（:534-535）。本物の認識器は `press-wait graph:` のログに出し、断言しない。目に見える答えだけで、認識器の状態は置かない。前の断言（`testFingerPressGraphOnAnIPhoneYearPage` の :387-391）はそのまま。
+   - 決め 2 の字は「delegate が答える」。子のクラスの形なので、単体テストは長押し自身に聞く（`press.shouldBeRequiredToFail(by:)`）。
+   - 手元の Mac Catalyst のログ【事実】: `PKSelectionGestureView` の長押し 2 つとタップ 2 つが待つ（`waits=true`）。どれも長押しを待たせていない（`theirBeRequired=nil`・`subclassBeRequired=false`）。pan 3 つ・`UITapAndAHalfRecognizer`・描画の 2 つ・Pencil の長押し・ホバー・クリックの表示・副クリックは待たない。クリックの表示の 1 つ（`_UIRelationshipGestureRecognizer`）は、前から長押しを待たせている（`theirBeRequired=true`。長押しやタップの種類ではないので、輪にならない）。iOS のシミュレーターの答えは CI のログで読む。
+   - UI `EventDragUITests.testAHandleChangesTheLength`（:329）: 動かさずに離した押しと、つまみのドラッグの間に、3 秒、「空白を挿入」（英語の "Insert Space" も）が無いことを見る（`noPencilKitMenu`、:1076-1089）。落ちの字は PencilKit のメニューを名前で言い、写真を残す。ほかのテストの期待は替えない。
+     - 探し方: `app.menuItems` ではなく、全部の要素から字（label）で探す（同じファイルの `textElement` と同じ形）。XCTest はこの行を MenuItem と読む（D1 の iPad の app の出力）が、どの種類の要素でも当たる。手元の型の確かめの XCTest の代わり（`tools/typecheck/XCTestStandIn.swift`）に `menuItems` が無いので、道具を替えずに済むこの形にした。
+     - 3 秒: メニューは離してから約 1〜2.5 秒後に出た。選びは 10 秒もつ（:325 の注）。
+     - `press`・`waitForMenu` には足さない: 1 回 3 秒かかり（押しは 10 回ほど）、ほかのテストの期待が増える（決め 2 の「ほかのテストの期待を替えない」）。
+     - iPhone（「指でも書く」オン）では出ない見込みなので、3 秒待って通る。iPhone のこのテストが約 3 秒長くなる。
+6. **本人向けの字**（§9）
+   - 表の最後に行 37 を足した（番号は替えない）。iPad Pro 13 で「テスト1」を指で長押しして**動かさずに**離し、3 秒待つ。「開く」「複製」「削除」とつまみだけが出て、「すべてを選択」「空白を挿入」は出ない。
+   - 行 37 も「テスト1」が要るので、行 32 の後片付けの前に試す。表の前の 1 文と行 32 の頭を「34〜37」にした。行 37 の × は大きさの × ではないので、「記録を送っていただく時」の行には入れない（画面の写真で足りる）。
+   - 確認ページ: §14.32 の 10 の `build_page15.py` の守り（§9 の行が 1〜33）は、行 37 でも止まる（止まるので害は無い）。D3 の前に、行 34〜37 を教える。
+   - 本人への平易な 1 行（問いにはしない）: 「iPad で予定を指で長押しして離すと、Apple の『すべてを選択』『空白を挿入』の小さなメニューが一緒に出て、下のつまみを隠していました。長押しの間は出ないように直しました。確かめ表の最後に 1 行（37）を足しました。」
+7. **残ること**【未確認】
+   - メニューを開く認識器がどれか（長押しかタップか、ほかの種類か）。iPadOS の PencilKit が長押し・タップ以外の種類でメニューを開くなら、この決まりは当たらない。そのときは UI テストの新しい断言が目に見えて落ちる（本当の落ち。直し方はその時に決める）。
+   - iPadOS の PencilKit の答え（待ち合いの輪が無いこと）。Mac では無い。単体テストのログ（`press-wait graph:`）で CI の答えを読む。
+   - スクロールの線（`_UIScrollViewScrollIndicator`）の `_UIPointerInteractionPressGestureRecognizer` は、`UILongPressGestureRecognizer` の子のクラス（Mac の調べ）。iOS ではキャンバスの中にあって指を取る（`d1-15/logs/qm2-1.txt` の finger-press graph）。これも長押しを待つ。3 pt の線の上に指を置いた時だけの違い。
+   - 長押しが無効な所（「指でも書く」オフの投げなわの選び・シート）では、1.4.4 と同じく「空白を挿入」が出うる。閲覧専用で「空白を挿入」がインクを替えうるかは確かめていない（直しの後は、閲覧専用でも長押しが取る）。
+   - 私たちの認識器の見分けは「長押しと同じ delegate」。後で Coordinator 以外を delegate にする長押しかタップをキャンバスに足すと、それも長押しを待つ。
+   - 変異は置かない（§5.8 に足していない）。置くかはリードが決める。
