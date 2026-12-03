@@ -46,7 +46,8 @@ enum ManualSync {
         if running {
             return .ignore
         }
-        if status == .syncing, !pacerRound {
+        // MUTATION MC6: the pacer's round trip's .syncing is ignored too (☁ does nothing during it)
+        if status == .syncing {
             return .ignore
         }
         return .syncNow
