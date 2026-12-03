@@ -12,7 +12,8 @@ import XCTest
 /// wait a stand-in. The pacer is made with `engineLive: true` (except P9) and started with the test's own
 /// `NotificationCenter`, to which the test posts `didBecomeActive` / `willResignActive`. The periodic tests leave the
 /// follow-ups out (`Timing(followUps: [])`); the follow-up tests keep the default 5 s and 15 s. Tests 95–117 (P1–P10, P12,
-/// P13, P14, A1–A4, H1–H5, and the idle stretch that is off by default). The pacer never uses the engine's sleep (P8).
+/// P13, P14, A1–A4, H1–H5, and the idle stretch that is off by default) and 154–155 (P15, P16: the review of D1).
+/// The pacer never uses the engine's sleep (P8).
 @MainActor
 final class ForegroundPacerTests: XCTestCase {
     private var rig: EngineRig!
@@ -354,6 +355,56 @@ final class ForegroundPacerTests: XCTestCase {
         serverWaitUntil = nil
         await ticker.advance(by: 30)
         XCTAssertGreaterThan(rig.db.calls.count, mark)
+    }
+
+    /// 154 (P15, the review of D1): a pacer round trip that does not reach iCloud and leaves the status `.synced` and
+    /// `lastSyncAt` where they were (the account check due after the background answers `.temporarilyUnavailable`:
+    /// the engine asks for the check again, schedules its retry and stays `.synced`, so gates 2 and 3 stay open): the
+    /// next tick is one interval later, never the 1 s floor. Five minutes: one `accountStatus` a tick, 10 in all (271
+    /// before the fix). The account back: that tick checks it and fetches, the next one only fetches.
+    func testRoundThatLeavesLastSyncAtSleepsAnInterval() async throws {
+        await rig.startSynced()
+        makePacer()
+        network()
+        rig.engine.applicationDidEnterBackground()
+        rig.db.status = .temporarilyUnavailable
+        rig.engine.applicationDidBecomeActive()
+        await rig.engine.waitUntilIdle()
+        XCTAssertEqual(rig.status, .synced)
+        let last = rig.engine.snapshot.lastSyncAt
+        becomeActive()
+        var mark = rig.db.calls.count
+        await ticker.advance(by: 300)
+        XCTAssertEqual(rig.calls(since: mark), Array(repeating: .accountStatus, count: 10), "one check a tick")
+        XCTAssertEqual(rig.engine.snapshot.lastSyncAt, last)
+        XCTAssertEqual(rig.status, .synced)
+
+        rig.db.status = .available
+        mark = rig.db.calls.count
+        await ticker.advance(by: 30)
+        XCTAssertEqual(rig.calls(since: mark), [.accountStatus, .userRecordName, .fetchChanges])
+        mark = rig.db.calls.count
+        await ticker.advance(by: 30)
+        XCTAssertEqual(rig.calls(since: mark), [.fetchChanges])
+    }
+
+    /// 155 (P16, the review of D1): the device's clock set back an hour (`lastSyncAt` an hour ahead of it): the first
+    /// wake is one interval away, not `lastSyncAt` + interval (an hour and 30 s); once the foreground's round trip has
+    /// moved `lastSyncAt` to the clock, that tick fetches.
+    func testLastSyncAtAheadOfTheClockWakesWithinAnInterval() async throws {
+        await rig.startSynced()
+        rig.now = rig.now.addingTimeInterval(-3600)
+        makePacer()
+        network()
+        becomeActive()
+        await settle()
+        XCTAssertEqual(ticker.nextDue, rig.now.addingTimeInterval(30))
+        rig.engine.applicationDidBecomeActive()
+        await rig.engine.waitUntilIdle()
+        XCTAssertEqual(rig.engine.snapshot.lastSyncAt, rig.now)
+        let before = fetches
+        await ticker.advance(by: 30)
+        XCTAssertEqual(fetches, before + 1)
     }
 
     // MARK: - The follow-ups

@@ -10,10 +10,12 @@ import UIKit
 ///   2 `.synced` (nothing to send, no wait of the server), 3 the last sync (`lastSyncAt`, moved by every pull and push) at
 ///   least the interval − 2 s ago, 4 the network reachable (or not known yet), 5 neither Low Power Mode, Low Data Mode nor
 ///   `thermalState` `.serious` or above, 6 `engineLive` (no clock at all otherwise), 7 no server wait (`serverWait`), 8 not
-///   on a Mac (no periodic clock there, 0j-29). The next wake is max(now + 1 s, `lastSyncAt` + interval) (now + interval
-///   without one); a tick whose gates are shut sleeps one interval. So from the end of one of its round trips to the start
-///   of the next is about one interval, never two (a fixed beat with gate 3 compared without slack skips every other beat).
-///   No backoff of its own (第 3 版): failures shut gate 2 and the engine retries.
+///   on a Mac (no periodic clock there, 0j-29). The next wake is max(now + 1 s, `lastSyncAt` + interval), never later
+///   than now + interval (now + interval without one); a tick whose gates are shut, and a round trip of its own that
+///   left `lastSyncAt` where it was, sleep one interval. So from the end of one of its round trips to the start of the
+///   next is about one interval, never two (a fixed beat with gate 3 compared without slack skips every other beat).
+///   No backoff of its own (第 3 版): failures shut gate 2 and the engine retries; a failure that keeps `.synced` (the
+///   account check `.temporarilyUnavailable`) is asked once an interval (P15).
 /// - The follow-ups (0j-9, 0j-26): `syncNow()` 5 s and 15 s after `didBecomeActive` (the screen's own round trip at 0 s
 ///   moves `lastSyncAt`, so gate 3 would stop them; they use gates 1, 2, 4, 6, 7 and skip a follow-up within 3 s of the
 ///   last sync). Gate 2 is `statusAllowsRound`, the one function both ask.
@@ -236,20 +238,27 @@ final class ForegroundPacer {
             await pause(delay)
             guard current == generation else { return }
             if periodicGatesOpen() {
+                let before = sync.snapshot.lastSyncAt
                 await round(.poll)
                 guard current == generation else { return }
-                delay = nextPeriodicDelay()
+                // A round trip that left `lastSyncAt` where it was did not reach iCloud and may have left `.synced`
+                // as it was (the account check answering `.temporarilyUnavailable` asks for the check again and
+                // schedules the engine's retry, nothing more): gates 2 and 3 stay open, so the formula's 1 s floor
+                // would ask every second (P15).
+                delay = sync.snapshot.lastSyncAt == before ? periodicInterval : nextPeriodicDelay()
             } else {
                 delay = periodicInterval
             }
         }
     }
 
-    /// max(now + 1 s, `lastSyncAt` + interval) − now; the interval without a `lastSyncAt`.
+    /// max(now + 1 s, `lastSyncAt` + interval) − now, never more than the interval (a `lastSyncAt` ahead of the clock,
+    /// the device's clock set back, would park the clock until `lastSyncAt` + interval, P16); the interval without a
+    /// `lastSyncAt`.
     private func nextPeriodicDelay() -> TimeInterval {
         let interval = periodicInterval
         guard let last = sync.snapshot.lastSyncAt else { return interval }
-        return max(1, last.addingTimeInterval(interval).timeIntervalSince(clock()))
+        return min(interval, max(1, last.addingTimeInterval(interval).timeIntervalSince(clock())))
     }
 
     private func followUps(_ current: Int) async {
