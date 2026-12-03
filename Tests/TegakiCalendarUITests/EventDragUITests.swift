@@ -931,7 +931,7 @@ final class EventDragUITests: XCTestCase {
             XCTFail("\(name): the canvas probe (--screenshot-probe) is missing")
             return nil
         }
-        waitUntilResponsive(canvas)
+        waitUntilResponsive(canvas, name)
         let deadline = Date().addingTimeInterval(30)
         var previous: EventDragScreen?
         var last: EventDragScreen?
@@ -1494,17 +1494,36 @@ final class EventDragUITests: XCTestCase {
         XCTAssertFalse(sheetIsUp(app, title), "\(name): 「キャンセル」 closed the sheet 「\(title)」 (its bar and title are gone)")
     }
 
-    /// Waits (at most `timeout` s) until a query of `element` answers within 1 s (a freshly booted simulator can be busy).
+    /// Waits (at most `timeout` s) until a look at `element` answers within 1 s (a freshly booted or loaded simulator can be busy).
+    /// The look is `snapshot()`, which throws when XCTest's own work on the app's main run loop times out (60 s), instead of
+    /// `frame`, which records a failure the test cannot take back: D1 (run 46870975458, :1203) and D1'' (run 47005343720,
+    /// :1465) failed on that `frame` with "Failed to get matching snapshot: Timed out while evaluating UI query." while XCTest's
+    /// in-app log said the app's main thread answered at once ("MT responded in time") and only the snapshot's work ran past
+    /// 60 s; both stalls ended about 130 s after they began. A look that throws or takes 1 s or more counts as slow (logged);
+    /// after `timeout` s with no quick look the test fails here with those counts (docs/R1_5.md, D1''').
     @discardableResult
-    private func waitUntilResponsive(_ element: XCUIElement, timeout: TimeInterval = 60) -> Int {
+    private func waitUntilResponsive(_ element: XCUIElement, timeout: TimeInterval = 180, _ name: String) -> Int {
         let start = Date()
+        var slow = 0
+        var thrown = 0
         while Date().timeIntervalSince(start) < timeout {
-            let queried = Date()
-            _ = element.frame
-            if Date().timeIntervalSince(queried) < 1 { break }
+            let looked = Date()
+            let answered = (try? element.snapshot()) != nil
+            let took = Date().timeIntervalSince(looked)
+            if answered, took < 1 {
+                let waited = Int(Date().timeIntervalSince(start).rounded())
+                if slow > 0 {
+                    log("\(name): the app answered a look quickly after \(waited) s (\(slow) slow looks, \(thrown) of them timed out)")
+                }
+                return waited
+            }
+            slow += 1
+            if !answered { thrown += 1 }
             Thread.sleep(forTimeInterval: 1)
         }
-        return Int(Date().timeIntervalSince(start).rounded())
+        XCTFail("\(name): the app's accessibility answered no look within 1 s for \(Int(timeout)) s (\(slow) slow looks, "
+                + "\(thrown) timed out)")
+        return Int(timeout)
     }
 
     // MARK: - Writing

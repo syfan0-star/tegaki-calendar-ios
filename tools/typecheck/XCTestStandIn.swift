@@ -96,6 +96,9 @@ open class XCUICoordinate: NSObject {
                       withVelocity velocity: XCUIGestureVelocity, thenHoldForDuration holdDuration: TimeInterval) {}
 }
 
+/// 1.5 D1''': the part of XCTest's `XCUIElementSnapshot` the UI tests read.
+public protocol XCUIElementSnapshot { var frame: CGRect { get } }
+
 open class XCUIElement: NSObject {
     public enum ElementType: UInt { case any, other, application, button, staticText, window, scrollView }
     public var exists: Bool { false }
@@ -111,6 +114,8 @@ open class XCUIElement: NSObject {
     /// 1.4.1 (ZoomResetUITests): the iOS gesture.
     public func pinch(withScale scale: CGFloat, velocity: CGFloat) {}
     public func screenshot() -> XCUIScreenshot { XCUIScreenshot() }
+    /// 1.5 D1''' (EventDragUITests.waitUntilResponsive): XCTest's snapshot, which throws instead of recording a failure.
+    public func snapshot() throws -> XCUIElementSnapshot { throw NSError(domain: "XCTestStandIn", code: 1) }
     public func descendants(matching type: ElementType) -> XCUIElementQuery { XCUIElementQuery() }
     public var buttons: XCUIElementQuery { XCUIElementQuery() }
     public var staticTexts: XCUIElementQuery { XCUIElementQuery() }
