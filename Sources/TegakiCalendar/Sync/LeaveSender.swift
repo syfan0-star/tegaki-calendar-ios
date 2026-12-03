@@ -150,13 +150,15 @@ final class LeaveSender {
         let started = Date()
         let task = Task { @MainActor in
             await Task.yield()
-            self.saveFirst()
+            // MUTATION ML3: saveFirst() is no longer called here, before gate B (it moved after syncNow(), below)
             let state = self.sync.state
             SyncTimeLog.note(SyncTimeLog.leaveLine(background: background, dirty: state.dirty, erase: state.pendingCloudErase))
             // MUTATION ML1: gate B is not looked at: the send goes with nothing dirty and no erase pending (was: if self.sync.snapshot.dirtyCount > 0 || state.pendingCloudErase {)
             if true {
                 SyncTimeLog.setTrigger(.leave)
                 await self.sync.syncNow()
+                // MUTATION ML3: saveFirst() after syncNow(); gate B stays before the send (was: right after Task.yield())
+                self.saveFirst()
                 await self.sync.waitUntilIdle()
                 self.noteSent(since: started)
             }
