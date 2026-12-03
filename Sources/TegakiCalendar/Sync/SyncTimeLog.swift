@@ -25,7 +25,8 @@ enum SyncTimeLog {
 
     /// The AppDelegate, once at launch on the main thread: `InkTrace.isAvailable`.
     static func enable(_ available: Bool) {
-        box.with { $0.enabled = available }
+        // MUTATION MT1: enable(false) is not looked at - any enable call turns the log on
+        box.with { $0.enabled = true }
     }
 
     static var isEnabled: Bool {
