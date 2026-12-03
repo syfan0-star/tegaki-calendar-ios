@@ -4,13 +4,13 @@
 
 **問い 1（画面の上の ☁ を押した時、A すぐに同期する・B 今のまま設定を開く。契約 §0.4）の答えはまだ無い**ので、文は全部、既定 A の形で書いた。B を選ばれたときに替わる文は §4 に、訳まで用意した。
 
-§1 は新機能の文（契約 §7.2）、§2 は審査メモ（§7.3）、§3 は宣伝文の取り込み（§7.2）、§4 は問い 1 で B のとき、§5 は確かめたこととまだのこと。書いた人は D2 の役 A（訳の X も兼ねた。2026-12-03 13:4x、枝 `r145-w-text`（`r145-w-all` cf5e618 から）、手元だけ）。SUPPORT 日英（§7.4、役 W）と GLOSSARY・逆翻訳・判定（役 R）はこの commit に無い。語の決まりは [GLOSSARY.md](../i18n/GLOSSARY.md) §1（書き方）・§2（手書き・同期・予定・この端末）と、アプリの今の訳（`tools/l10n/translations`、`Sources/TegakiCalendar/Resources/Localizable.xcstrings`）。
+§1 は新機能の文（契約 §7.2）、§2 は審査メモ（§7.3）、§3 は宣伝文の取り込み（§7.2）、§4 は問い 1 で B のとき、§5 は確かめたこととまだのこと。書いた人は D2 の役 A（訳の X も兼ねた。2026-12-03 13:4x、枝 `r145-w-text`（`r145-w-all` cf5e618 から）、手元だけ）。SUPPORT 日英（§7.4、役 W）と GLOSSARY・逆翻訳・判定（役 R）はこの commit に無い。語の決まりは [GLOSSARY.md](../i18n/GLOSSARY.md) §1（書き方）・§2（手書き・同期・予定・この端末）と、アプリの今の訳（`tools/l10n/translations`、`Sources/TegakiCalendar/Resources/Localizable.xcstrings`）。**判定の後の直し**（リードの決め 0j-51〜0j-59 と、役 N の iOS の名前の確かめ。2026-12-03 16 時台、D2 の役 W2、同じ枝、手元だけ）は、所ごとに「判定の後」と書いた。決めとわけは [R1_4_5.md](../R1_4_5.md) の「D2 の見直し（low）の決め」。
 
 ## 1. 新機能の文
 
-### 1.1 ja と source-ja（契約の字を、この木のコードと照らして 4 か所直した）
+### 1.1 ja と source-ja（契約の字を、この木のコードと照らして 4 か所直した。判定の後に 1 か所）
 
-- `ja/whatsnew.txt` は契約 §7.2 の 3 つの `>` の行を元に書き、文の言うことを 1 つずつ、この木（`r145-w-all` cf5e618）のコードと照らした。**コードと違った 3 か所と、言い方をそろえた 1 か所を直した**（下の表）。消した中身は無い（「除く」を「回数を減らします」にした所だけ、言い切りを弱めた）。3 つ目の点（K-8 の文の 1.4.5 の形）は契約の字のまま。1 文目「iPad と iPhone の両方をこの版にしてください。」は 1.4.4 の 3 つ目の点の 1 文目と 1 バイトも同じ（契約 §7.2）。
+- `ja/whatsnew.txt` は契約 §7.2 の 3 つの `>` の行を元に書き、文の言うことを 1 つずつ、この木（`r145-w-all` cf5e618）のコードと照らした。**コードと違った 3 か所と、言い方をそろえた 1 か所を直した**（下の表）。判定の後に、記号に語を添えた (e) を足した（0j-57）。消した中身は無い（「除く」を「回数を減らします」にした所だけ、言い切りを弱めた）。3 つ目の点（K-8 の文の 1.4.5 の形）は契約の字のまま。1 文目「iPad と iPhone の両方をこの版にしてください。」は 1.4.4 の 3 つ目の点の 1 文目と 1 バイトも同じ（契約 §7.2）。
 - `source-ja/whatsnew.txt` は ja と同じ 3 つの点 → 空の行 → 訳についての 1 行（1.4.4 と 1 字も同じ。機械で照らした）。
 - 問い 1 の答えが無いので、2 つ目の点は既定 A の文。
 
@@ -20,6 +20,7 @@
 | (b) 1 つ目の点の括弧 | （低電力モード・低データモードの時を除く） | （低電力モード・低データモードの時は**回数を減らします**） | 低電力モードと低データモードで止まるのは **30 秒ごとの取得だけ**（門 5、`ForegroundPacer.swift:202`（`constrained`）・:205（`lowPowerMode`））。アプリに戻った 5 秒後・15 秒後の追いかけ（`followUpGatesOpen`、:210-223）は電力と低データの門を持たず、その間も取りに行く（契約 §3.3「門 5 の電力の決まりはかけない」）。「除く」だと、その間は取りに行かないと読める。0j-18 が Mac を書かない理由（「Mac でも前面への戻り・+5／+15 秒・回線の戻りでは取りに行くので『ときどき取りに行き』は Mac でも外れない」）と同じ事が、この 2 つのモードにも当たる |
 | (c) 1 つ目の点の最後 | 回線が戻るとすぐに同期します | **回線が切れて同期できなかった分は、つながると**すぐに同期します | 回線が戻った時に同期するのは、状態が `.offline`（回線が無くて往復に失敗した後）の時だけ（`networkGatesOpen`、`ForegroundPacer.swift:227-231`。2 秒待ってから、:46）。`.synced` のままなら何もせず、次の 30 秒ごとの取得が拾う（契約 §0.1「開いていただけで同期を待っていなかった時は、次に見に行く時（30 秒以内）に取ります」・§3.3）。「回線が戻ると」だけだと、いつでも戻るとすぐ同期すると読める |
 | (d) 2 つ目の点の頭 | 画面の上の ☁ を押すと、すぐに同期します | **iCloud で同期している時は、**画面の上の ☁ を押すと、すぐに同期します | ☁ は、状態が `.localOnly`（iCloud を使っていない・サインインしていない）と `.accountMismatch`（別の iCloud アカウント。同期は止まっている）の時、今までどおり設定を開く（`ManualSync.tapAction`、`ManualSync.swift:36-39`。契約 §0.4・§3.4・0j-11）。字のままだと、iCloud を使っていない人には「押しても同期しない（設定が開く）」が書いた事と違って見える。審査メモの To check を iCloud の有無で分けた（0j-45）のと同じ理由 |
+| (e) 2 つ目の点の ☁ と ⚙（判定の後、0j-57） | 画面の上の ☁ を押すと…設定は ⚙ から開きます | 画面の上の ☁**（雲のボタン）**を押すと…設定は ⚙**（歯車のボタン）**から開きます | 記号だけでは何のボタンか分かりにくいので、1 回目だけ形の語を添えた（2 文目の「☁ と」は語なし）。⚙ はヘッダーの設定のボタン（`PageHeaderView.swift:380` の `gearshape`。押すと `onSettings` → `showSettings = true`、`CalendarRootScreen.swift:1101`）で、広い並び（`HeaderOrder.swift:57`）にも狭い時の 1 段目（:60）にもある。どちらのファイルも 1.4.5 で替えていない（5583b0e との差は 0）。☁ は状態の SF Symbols の `icloud` 系（`SyncStatus.swift:63-80`）。訳は前から語で言っている（§1.2）ので替えない |
 
 **照らして、替えなかった所**（コードと合っていた。または契約が決めて書かない所）:
 
@@ -33,11 +34,13 @@
 | ☁ と、設定 › 同期 の「今すぐ同期」では、カレンダーの予定も読み直します | どちらも `ManualSync.run` → `model.refreshFromSources()`（`CalendarRootScreen.swift:3202-3208`、`EventRefresh.swift:145-149`）。カレンダーの許可があり写真モードでない時だけ、`refreshSourcesIfNecessary()` → 読み直し（`EventRefresh.swift:33-37`）。iOS が取りに行くかは iOS が決める。「今すぐ同期」は設定の「同期」の節にある（`SettingsScreen.swift:576`・:584） | そのまま（「読み直します」は約束の言い過ぎにならない。届くとは書かない、契約 §3.5） |
 | 古い版の端末では、書いてすぐ閉じると、…送られないことがあります | 離れる時の送り（`LeaveSender`）は 1.4.5 で足した新しいファイル。1.4.4 は離れても待ちの送りだけ（契約 §3.1 の「今」） | そのまま |
 
-- 字数（L-9 の数え方。ファイルの末尾の改行 1 つを除く）: ja 342・source-ja 387。ファイルのバイト（`wc -c`）: ja 947・source-ja 1,070。
+**判定の後も替えなかった所**（リードの決め）: 1 つ目の点の括弧「（低電力モード・低データモードの時は回数を減らします）」は残す（0j-51。30 秒ごとの取得は止まり、アプリに戻った後の追いかけだけが残るので、回数が減るのは本当。替えると 11 の訳もやり直しになる）。3 つ目の点の 2 文目も残す（0j-52。「閉じる」はホーム画面に戻ることで、1.4.5 はその時も送り続ける。アプリを終わらせた時のことは SUPPORT の「同期しない」の 5。1 文目は 1.4.4 と 1 バイトも同じのまま）。
+
+- 字数（L-9 の数え方。ファイルの末尾の改行 1 つを除く）: ja 355・source-ja 400（判定の後。前は 342・387）。ファイルのバイト（`wc -c`）: ja 990・source-ja 1,113（前は 947・1,070）。
 
 ### 1.2 訳の字の選び（11 組）
 
-1 つ目と 2 つ目の点と、3 つ目の点の 2 文目は新しく訳した。3 つ目の点の 1 文目は、1.4.4 の各フォルダの 3 つ目の点の 1 文目（「iPad と iPhone の両方をこの版にしてください。」の訳。1.3 の K-8 の点から使ってきた字）を 1 バイトも替えずに使った（機械で照らした）。訳についての 1 行は 1.4.4 の各フォルダの最後の行と 1 字も同じ。en-GB・en-AU・en-CA は en-US、fr-CA は fr-FR の写し（`locales.json` の `copyOf`。フォルダは無い）。es-ES は es-MX と同じ字で、過去の形の 2 か所（no se ha podido sincronizar porque se ha cortado la conexión・lo que ha escrito）だけを替えた。pt-PT は別に書いた（passa a sincronizar mais depressa、ecrã principal、a aplicação continua o envio、vai buscar、ligação、secção、roda dentada、voltar a ser aberta）。
+1 つ目と 2 つ目の点と、3 つ目の点の 2 文目は新しく訳した。3 つ目の点の 1 文目は、1.4.4 の各フォルダの 3 つ目の点の 1 文目（「iPad と iPhone の両方をこの版にしてください。」の訳。1.3 の K-8 の点から使ってきた字）を 1 バイトも替えずに使った（機械で照らした）。訳についての 1 行は 1.4.4 の各フォルダの最後の行と 1 字も同じ。en-GB・en-AU・en-CA は en-US、fr-CA は fr-FR の写し（`locales.json` の `copyOf`。フォルダは無い）。es-ES は es-MX と同じ字で、過去の形の 2 か所（no se ha podido sincronizar porque se ha cortado la conexión・lo que ha escrito）だけを替えた。判定の後、es-MX の 1 つ目の点の括弧の iOS の名前を Apple の es-MX の名前（modo Ahorrar batería・modo Ahorrar datos）にしたので、es-ES とはその括弧も違う（es-ES は Apple の es-ES の名前 modo de bajo consumo・modo de datos reducidos のまま。下の「iOS の名前の確かめ」）。pt-PT は別に書いた（passa a sincronizar mais depressa、ecrã principal、a aplicação continua o envio、vai buscar、ligação、secção、roda dentada、voltar a ser aberta）。
 
 | ja の語 | 選んだ語（どの語にそろえたか） |
 | --- | --- |
@@ -48,9 +51,9 @@
 | ☁・⚙ | **記号を使わず、形の語で言った**（店の欄の字の形で ☁・⚙ が絵文字に見えることがあり、読み上げでも読めないため）。en the cloud button・the gear button（契約 §7.2 の字。SUPPORT 英もこの語にそろえる、W へ）、de die Wolken-Schaltfläche・die Zahnrad-Schaltfläche（ボタンは 1.4.1 の Schaltflächen と同じ語）、fr le bouton en forme de nuage・le bouton en forme d’engrenage、es el botón de la nube・el botón del engranaje、it il pulsante a forma di nuvola・il pulsante a forma di ingranaggio、pt-BR o botão da nuvem・o botão da engrenagem、pt-PT o botão da nuvem・o botão da roda dentada、zh-Hans 云朵按钮・齿轮按钮、zh-Hant 雲朵按鈕・齒輪按鈕、ko 구름 버튼・톱니바퀴 버튼。アプリの ☁ は SF Symbols の `icloud` 系（`SyncStatus.swift:63-80`）、⚙ は `gearshape`（`PageHeaderView.swift:380`） |
 | 画面の上の | 1.4.1 の新機能の文の「画面の上のボタンの並び」の各言語の字: en at the top of the screen、de oben auf dem Bildschirm、fr en haut de l’écran、es en la parte superior de la pantalla、it in alto sullo schermo、pt-BR no alto da tela、pt-PT no topo do ecrã、zh-Hans 屏幕顶部、zh-Hant 螢幕頂端、ko 화면 위쪽 |
 | 押す | Apple の各言語の「タップ」の語: en tap、de tippen、fr toucher、es tocar、it toccare、pt tocar、zh-Hans 轻点、zh-Hant 點一下、ko 탭하다 |
-| ホーム画面 | iOS の名前【未確認】: en Home Screen、de Home-Bildschirm、fr écran d’accueil、es pantalla de inicio、it schermata Home、pt-BR Tela de Início、pt-PT ecrã principal、zh-Hans 主屏幕、zh-Hant 主畫面、ko 홈 화면 |
-| 低電力モード | iOS の名前【未確認】: en Low Power Mode、de Stromsparmodus、fr mode Économie d’énergie、es modo de bajo consumo、it modalità Risparmio energetico、pt-BR Modo Pouca Energia、pt-PT modo de poupança de energia、zh-Hans 低电量模式、zh-Hant 低耗電模式、ko 저전력 모드 |
-| 低データモード | iOS の名前【未確認】: en Low Data Mode、de Datensparmodus、fr mode Données faibles、es modo de datos reducidos、it modalità Dati ridotti、pt-BR Modo Dados Reduzidos、pt-PT modo de poucos dados、zh-Hans 低数据模式、zh-Hant 低數據模式、ko 저데이터 모드 |
+| ホーム画面 | iOS の名前（判定の後に役 N が Apple の記事で確かめた。11 の言語とも同じ）: en Home Screen、de Home-Bildschirm、fr écran d’accueil、es pantalla de inicio、it schermata Home、pt-BR Tela de Início、pt-PT ecrã principal、zh-Hans 主屏幕、zh-Hant 主畫面、ko 홈 화면 |
+| 低電力モード | iOS の名前（判定の後に役 N が確かめ、違った 2 つを替えた）: en Low Power Mode、de Stromsparmodus、fr mode Économie d’énergie、es-ES modo de bajo consumo、**es-MX modo Ahorrar batería**（前は modo de bajo consumo）、it modalità Risparmio energetico、pt-BR Modo Pouca Energia、**pt-PT Modo de baixo consumo**（前は modo de poupança de energia）、zh-Hans 低电量模式、zh-Hant 低耗電模式、ko 저전력 모드 |
+| 低データモード | iOS の名前（判定の後に役 N が確かめ、違った 5 つを替えた）: en Low Data Mode、de Datensparmodus、**fr mode Faibles données**（前は mode Données faibles）、es-ES modo de datos reducidos、**es-MX modo Ahorrar datos**（前は modo de datos reducidos）、**it modalità Consumo limitato di dati**（前は modalità Dati ridotti）、**pt-BR Modo de Economia de Dados**（前は Modo Dados Reduzidos）、**pt-PT Modo de dados reduzidos**（前は modo de poucos dados）、zh-Hans 低数据模式、zh-Hant 低數據模式、ko 저데이터 모드 |
 | iOS・iPadOS | en iOS or iPadOS、de iOS bzw. iPadOS、fr iOS ou iPadOS、es iOS o iPadOS、it iOS o iPadOS、pt o iOS ou o iPadOS、zh iOS 或 iPadOS、ko iOS나 iPadOS |
 | ときどき | from time to time、von Zeit zu Zeit、de temps en temps、de vez en cuando、di tanto in tanto、de vez em quando、不时・不時、때때로 |
 | 回数を減らします | less often、seltener、moins souvent、con menos frecuencia、meno spesso、com menos frequência、减少获取的次数・減少取得的次數、가져오는 횟수를 줄여요 |
@@ -63,16 +66,41 @@
 - **en の 2 つ目の点の “; ”** は審査メモと同じ形（括弧の中の 2 文）。fr・de・it・es・pt は関係詞でつないで「;」を使っていない（fr の「;」の前の空白の決まりを避けた）。zh は「，」でつないだ。ko は ja と同じく括弧の中で 2 文。
 - **zh の 1 つ目の点**は、取りに行く文と回線の文の間を「；」にした（1 つの文の中の 2 つの事）。
 
+**iOS の名前の確かめ（判定の後。役 N）**
+
+役 N が 2026-12-03 15:30 ごろ（JST）に Apple の各言語のサポートの記事を読み、新機能の文の iOS の名前（ホーム画面・低電力モード・低データモード）と、SUPPORT 英の 4・5 の名前（Low Power Mode・Low Data Mode・Home Screen・App Switcher）を照らした。読んだのは、低電力モードの記事 `https://support.apple.com/<loc>/101604`、低データモードの記事 `https://support.apple.com/<loc>/102433`、iPhone の使い方の 4 ページ（`https://support.apple.com/<loc>/guide/iphone/<id>/ios` の iphcab9aecd1（電力モード）・iph3dd5f213（モバイルデータ通信の低データモード）・iph1a1f981ad（App スイッチャー）・iphd2fc8ce30（ホーム画面））、iPad の使い方の 2 ページ（`https://support.apple.com/<loc>/guide/ipad/<id>/ipados` の ipadbaefc31d（低電力モード）・ipadf6ea1ce5（ホーム画面））。`<loc>` は en-us・de-de・fr-fr・it-it・es-es・es-mx・pt-br・pt-pt・ko-kr・zh-cn・zh-tw・zh-hk（写しのロケールの確かめに fr-ca・en-gb・en-au・en-ca も）。どれも HTTP 200。読んだ字の写しは scratchpad の `applepages`（リポジトリには入れていない）。**違ったのは 7 つで、どれも 1 つ目の点の括弧の中**（N の返事のまとめは「8」と書いたが、N の表で違うとした行は 7）。その言語の `whatsnew.txt` の括弧の中の名前だけを替えた:
+
+| ロケール | 前の字 | 替えた字 | Apple の字（読んだ URL） |
+| --- | --- | --- | --- |
+| fr-FR | mode Données faibles | mode Faibles données | 「Utiliser le mode Faibles données」「activer le mode Faibles données」（https://support.apple.com/fr-fr/102433。iPhone の使い方も「Mode Faibles données」） |
+| it | modalità Dati ridotti | modalità Consumo limitato di dati | 「l'opzione Consumo limitato di dati」「In modalità Consumo limitato di dati, le app …」（https://support.apple.com/it-it/102433。iPhone の使い方は「Consumo limitato di dati」）。N の案は「con l’opzione Consumo limitato di dati attiva」だったが、同じ記事が「modalità」でも言うので、低電力モードの側と同じ「in modalità …」の形のまま名前だけ替えた |
+| es-MX | modo de bajo consumo | modo Ahorrar batería | 「Usar el modo Ahorrar batería」「activa el modo Ahorrar batería」（https://support.apple.com/es-mx/101604。iPhone と iPad の使い方も Ahorrar batería） |
+| es-MX | modo de datos reducidos | modo Ahorrar datos | 「Usar Ahorrar datos」「el modo Ahorrar datos」（https://support.apple.com/es-mx/102433。iPhone の使い方も Ahorrar datos） |
+| pt-BR | Modo Dados Reduzidos | Modo de Economia de Dados | 「Usar o Modo de Economia de Dados」「ativar o Modo de Economia de Dados」（https://support.apple.com/pt-br/102433。iPhone の使い方も同じ） |
+| pt-PT | modo de poupança de energia | Modo de baixo consumo | 「Utilizar o Modo de baixo consumo」「ativar ou desativar o Modo de baixo consumo」（https://support.apple.com/pt-pt/101604。iPhone の使い方の手順も「Modo de baixo consumo」。「poupança de energia」は機能の説明の語で、モードの名前ではない） |
+| pt-PT | modo de poucos dados | Modo de dados reduzidos | 「Utilizar o Modo de dados reduzidos」「ativar o Modo de dados reduzidos」（https://support.apple.com/pt-pt/102433。iPhone の使い方も「Modo de dados reduzidos」） |
+
+- 大文字と小文字は Apple の記事の文の中の形に合わせた（pt-PT は文の中でも「Modo de …」、es-MX の「modo」は小文字）。
+- 字数（L-9）: fr-FR 1,337（同じ）、it 1,293 → 1,305、es-MX 1,215 → 1,210、pt-BR 1,135 → 1,140、pt-PT 1,164 → 1,161。どれも 4,000 字より下。
+- **同じだった物**: ホーム画面は 11 の言語とも Apple の字と同じ（iPhone・iPad とも）。低電力モードは en・de・fr・it・es-ES・pt-BR・ko・zh-Hans・zh-Hant、低データモードは en・de・es-ES・ko・zh-Hans・zh-Hant が同じ。SUPPORT 英の Low Power Mode・Low Data Mode・Home Screen・App Switcher も同じ。en-GB・en-AU・en-CA は en-US と同じ字。
+- **替えなかった物**:
+  - es-ES の「modo de datos reducidos」: Apple の es-ES の記事は文の中でも「Modo de datos reducidos」と M を大文字で書く（小文字の形は 0 回）。N の判定は「同じ（大文字だけ違う。替えるかは任意）」。この直しは N が違うとした所だけを替える決まりなので替えていない（替えるなら「en el Modo de datos reducidos」、字数は同じ。リードが決める）。es-ES の「modo de bajo consumo」は Apple の es-ES の記事の文の中の字（「el modo de bajo consumo」）と同じ。
+  - fr-CA（fr-FR の写し、`locales.json` の `copyOf`）: Apple のカナダのフランス語は低データモードを「le mode de données réduites」と言う（https://support.apple.com/fr-ca/102433）。写しのままだと fr-CA の店では「mode Faibles données」と出る。低電力モード・ホーム画面は fr-FR と同じ。fr-CA に自分のフォルダを作るかは【リードが決める】（作らなければ小さな地域の違いが残る）。
+  - zh-Hant: 香港の iPhone の使い方の電力モードのページ（iphcab9aecd1）は見出しが「低耗電模式」、手順が「低電量模式」とそろっていないが、香港の記事 101604 と iPad の使い方が「低耗電模式」なので、台湾・香港とも「低耗電模式」のまま。
+  - es-MX の「Ajustes」: Apple の es-MX の iOS の設定のアプリの名前は「Configuración」だが、この文の「Ajustes」はアプリ自身の設定の画面（アプリの `settings.title`。アプリの es は 1 つ）なので替えない。
+- 【未確認】で残った名前は無い（N が全部を Apple の記事で読んだ）。W2 は通信していない。N の写しの字で、替えた 7 つの大文字と小文字、it の「In modalità」の形を照らした。
+- 前の名前は、逆翻訳と判定の記録（`docs/i18n/back/store-1_4_5.md`、[REVIEW.md](../i18n/REVIEW.md) の §24）にそのまま残る（その時の字の記録なので替えない）。替えた 5 つの言語の 1 つ目の点は、元を見ない逆翻訳と判定をやり直す（§5）。
+
 ### 1.3 字数（上限 4,000 字）
 
-数え方は L-9（`tools/l10n/lint.py` の `store_text`）と同じで、ファイルの末尾の改行 1 つを除いた字の数。機械で数えた（2026-12-03）。
+数え方は L-9（`tools/l10n/lint.py` の `store_text`）と同じで、ファイルの末尾の改行 1 つを除いた字の数。機械で数えた（2026-12-03。下の表は判定の後の字。判定の前は ja 342・source-ja 387・it 1,293・pt-BR 1,135・pt-PT 1,164・es-MX 1,215 で、ほかは同じ）。
 
 | ロケール | 字 | バイト（`wc -c`） | ロケール | 字 | バイト |
 | --- | ---: | ---: | --- | ---: | ---: |
-| ja | 342 | 947 | it | 1,293 | 1,333 |
-| source-ja | 387 | 1,070 | pt-BR | 1,135 | 1,186 |
-| en-US（en-GB・en-AU・en-CA も） | 1,061 | 1,076 | pt-PT | 1,164 | 1,221 |
-| zh-Hans | 362 | 961 | es-MX | 1,215 | 1,252 |
+| ja | 355 | 990 | it | 1,305 | 1,345 |
+| source-ja | 400 | 1,113 | pt-BR | 1,140 | 1,191 |
+| en-US（en-GB・en-AU・en-CA も） | 1,061 | 1,076 | pt-PT | 1,161 | 1,217 |
+| zh-Hans | 362 | 961 | es-MX | 1,210 | 1,248 |
 | zh-Hant | 363 | 964 | es-ES | 1,228 | 1,263 |
 | ko | 489 | 1,148 | fr-FR（fr-CA も） | 1,337 | 1,424 |
 | de-DE | 1,351 | 1,387 | | | |
@@ -81,26 +109,27 @@
 
 ## 2. 審査メモ（契約 §7.3）
 
-- `review-note.txt` は **3,997 バイト**（`wc -c`。最後の改行を除くと 3,996 バイト・3,798 字。1.4.4 の文は 3,766 バイト）。替えたのは「What is new in 1.4.4」の段（3 つ）→「What is new in 1.4.5」の段（5 つ）と、日本語の要約の 1.4.4 の文だけ。「What is new in」の行は 1 つだけ。ほかの段（サインイン不要・言語・To test・購読・「記録」・サーバー無し・6 つの URL）と、要約の最後の「データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。」は 1 バイトも替えていない（機械で照らした）。**4,000 バイトまで 4 バイト残る**（L-9 の数え方）。
+- `review-note.txt` は **3,996 バイト**（`wc -c`。最後の改行を除くと 3,995 バイト・3,803 字。判定の前は 3,997 バイト、1.4.4 の文は 3,766 バイト）。替えたのは「What is new in 1.4.4」の段（3 つ）→「What is new in 1.4.5」の段（5 つ）と、日本語の要約の 1.4.4 の文だけ。「What is new in」の行は 1 つだけ。ほかの段（サインイン不要・言語・To test・購読・「記録」・サーバー無し・6 つの URL）と、要約の最後の「データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。」は 1 バイトも替えていない（機械で照らした）。**4,000 バイトまで 5 バイト残る**（L-9 の数え方。判定の前は 4）。
 - 新しい段（英語）:
   1. Handwriting is now sent as soon as the app leaves the screen (Home, another app or the app switcher). While it finishes, the app asks iOS for a short background time with UIApplication.beginBackgroundTask and ends it when the upload is done or the time runs out. No new background modes are added.
   2. While open, it checks iCloud for changes every 30 s (60 s on cellular or a hotspot), except in Low Power or Low Data Mode, when the device is hot and on a Mac, and syncs a few seconds after it becomes active and when the network returns after a failed sync.
   3. Tapping the cloud icon at the top now syncs at once (it used to open Settings; Settings is the gear next to it). The cloud icon and Settings > Sync > Sync Now also ask iOS to refresh the calendars (EKEventStore.refreshSourcesIfNecessary).
-  4. To check (signed in to iCloud): tap the cloud icon at the top; a "Synced" or "Syncing…" message appears and Settings does not open. Without iCloud the cloud icon opens Settings as before, which shows why.
+  4. To check (signed in to iCloud): tap the cloud icon at the top; a message such as "Synced" or "Syncing…" appears and Settings does not open. Without iCloud the cloud icon opens Settings as before, which shows why.（判定の後に「a message such as …」にした。§2.1 の (c)）
   5. Unchanged: data (App Privacy stays "Data Not Collected"; the sync times in the log sheet stay on the device), handwriting storage, purchases and the age rating.
-- 日本語の要約の新しい文（契約 §7.3 の字のまま、139 バイト）: 「手書きの同期を速くしました（離れた時にすぐ送る・開いている間も取りに行く・☁ で今すぐ同期）。」
+- 日本語の要約の新しい文（判定の後に下の 130 バイトの案にした、0j-55。契約 §7.3 の字「手書きの同期を速くしました（離れた時にすぐ送る・開いている間も取りに行く・☁ で今すぐ同期）。」は 139 バイト）: 「手書きの同期を速くしました（離れる時にすぐ送る・開いている間も取る・☁ で今すぐ同期）。」（130 バイト）
 
-### 2.1 契約 §7.3 の英語から替えた所（2 つ。コードと照らした）
+### 2.1 契約 §7.3 の英語から替えた所（2 つ。コードと照らした。判定の後に 1 つ）
 
 | 所 | 契約の字 | 入れた字 | 理由（コード） |
 | --- | --- | --- | --- |
 | (a) 2 | every 30 s on Wi-Fi (60 s on cellular), except in Low Power Mode, in Low Data Mode and on a Mac, and syncs … and when the network comes back. | every 30 s (60 s on cellular or a hotspot), except in Low Power or Low Data Mode, when the device is hot and on a Mac, and syncs … and when the network returns after a failed sync. | 3 つの違い: (1) 60 秒は `NWPath.isExpensive` で決まり（`ForegroundPacer.swift:182`、`NetworkWatch.swift:7`）、テザリング（Personal Hotspot）の Wi-Fi も 60 秒。「on Wi-Fi」だとテザリングで違う。Wi-Fi の字を外し、60 秒の方にテザリングを足した（Ethernet も 30 秒になり、こちらが合う）。(2) 本体が熱い時（`thermalState` が `.serious` 以上、`PowerState.swift:14-21`）も 30 秒ごとの取得を止める（門 5、:205）。(3) 回線の戻りで同期するのは状態が `.offline` の時だけ（`ForegroundPacer.swift:227-231`）。バイトを収めるため「Low Power Mode, in Low Data Mode」を「Low Power or Low Data Mode」に、「comes back」を「returns」にした（そのままの言い方で足すと +57 バイトの所を、+39 バイトにした） |
 | (b) 5 | the sync times shown in TestFlight builds stay on the device | the sync times in the log sheet stay on the device | 時間の記録（`SyncTimeLog`）は TestFlight の版だけでなく**審査の版でも書く**（`SyncTimeLog.enable(InkTrace.isAvailable)`、`AppDelegate.swift:29`。`InkTrace.isAvailable` は sandbox の receipt、`InkTrace.swift:40-42`）。審査の人の版で「記録」を開くと時間の行が出るので、「TestFlight builds」だけだと書いた事と違う。「the log sheet」は同じメモの記録の段（16 行目、替えない段）が「TestFlight and App Review builds (sandbox receipt) only」と言っているシート（−10 バイト） |
+| (c) 4（判定の後、0j-55） | a "Synced" or "Syncing…" message appears | a message such as "Synced" or "Syncing…" appears | ☁ の後のトーストは、iCloud に届けば「Synced」（`sync.status.synced`）、届かなければ状態の設定の字（`ManualSync.swift:24-25`、`SyncStatus.settingsText`。「Syncing…」のほか、回線が無ければ「Offline」（`sync.status.offline`）など。契約 §7.1）。2 つだけと読めない形にした（+8 バイト。要約の文を 130 バイトの案にして収めた） |
 
-- 1・3・4 は契約の字のまま。1 は `LeaveSender`（`beginBackgroundTask(withName:)`、期限のハンドラで返す）と `project.yml`（`UIBackgroundModes` は替えていない。1.4.4 からの差は `MARKETING_VERSION` だけ）と合う。3 は `ManualSync.run` と `EventRefresh.run` と合う。4 の「"Synced" or "Syncing…"」は en の `sync.status.synced`・`sync.status.syncing`（…は U+2026）と同じ字で、`.localOnly` で設定が開く（`ManualSync.swift:36-39`）のとも合う。
+- 1・3 は契約の字のまま。4 は判定の後の (c) のほかは契約の字のまま。1 は `LeaveSender`（`beginBackgroundTask(withName:)`、期限のハンドラで返す）と `project.yml`（`UIBackgroundModes` は替えていない。1.4.4 からの差は `MARKETING_VERSION` だけ）と合う。3 は `ManualSync.run` と `EventRefresh.run` と合う。4 の「"Synced" or "Syncing…"」は en の `sync.status.synced`・`sync.status.syncing`（…は U+2026）と同じ字で、`.localOnly` で設定が開く（`ManualSync.swift:36-39`）のとも合う。
 - 引用符は 1.4.4 と同じ ASCII。
-- **上限まで 4 バイト**: 判定の後に字を足すときは、契約 §7.3 の決まりどおり日本語の要約の 1.4.5 の文を短くする（英語の 1〜5 は削らない）。案: 「手書きの同期を速くしました（離れる時にすぐ送る・開いている間も取る・☁ で今すぐ同期）。」（130 バイト、−9）、「手書きの同期を速くしました（離れる時にすぐ送る・開いている間も取る・☁ で同期）。」（121 バイト、−18）。
-- 契約 §7.3 の字のままだと 3,967 バイト（契約の計算と同じ）。(a) で +39、(b) で −10、合わせて +29 で 3,996。
+- **上限まで 4 バイト**（判定の前）: 判定の後に字を足すときは、契約 §7.3 の決まりどおり日本語の要約の 1.4.5 の文を短くする（英語の 1〜5 は削らない）。案: 「手書きの同期を速くしました（離れる時にすぐ送る・開いている間も取る・☁ で今すぐ同期）。」（130 バイト、−9）、「手書きの同期を速くしました（離れる時にすぐ送る・開いている間も取る・☁ で同期）。」（121 バイト、−18）。**判定の後**（0j-55）: 4 に 8 バイト足し（(c)）、要約の文を 130 バイトの案にした。上限まで **5 バイト**。121 バイトの案は残してある。R の F4（3・4 の「cloud icon」を、新機能の文・SUPPORT 英と同じ「cloud button」に）は、4 か所で +8 バイトになり 4,003 バイトで超えるので替えていない（0j-59。121 バイトの案にすれば 3,994 バイトで入る。替えるかはリード）。
+- 契約 §7.3 の字のままだと 3,967 バイト（契約の計算と同じ）。(a) で +39、(b) で −10、合わせて +29 で 3,996。判定の後に (c) で +8、要約で −9 の 3,995。
 
 ## 3. 宣伝文の取り込み（契約 §7.2・0j-23）
 
@@ -126,8 +155,18 @@
   - zh-Hans: • “设置”的“同步”中的“立即同步”还会重新读取日历中的日程。
   - zh-Hant: • 「設定」的「同步」中的「立即同步」也會重新讀取行事曆中的行程。
   - ko: • 설정의 ‘동기화’에 있는 ‘지금 동기화’는 캘린더의 일정도 다시 읽어 와요.
-- **審査メモ**（契約 §7.3 の B の形）: 3 と 4 を 1 つの項目「3. Settings > Sync > Sync Now also asks iOS to refresh the calendars (EKEventStore.refreshSourcesIfNecessary).」にし、5 を 4 にする（To check は無くす）。日本語の要約の 1.4.5 の文は「手書きの同期を速くしました（離れた時にすぐ送る・開いている間も取りに行く）。」（114 バイト）。このとき L-9 の数え方で 3,630 バイト（機械で数えた）。
-- SUPPORT 日英の B の字（契約 §7.4）は W、`README.md:77` はリード（契約 §7.5。B なら今のまま）。
+- **審査メモ**（契約 §7.3 の B の形）: 3 と 4 を 1 つの項目「3. Settings > Sync > Sync Now also asks iOS to refresh the calendars (EKEventStore.refreshSourcesIfNecessary).」にし、5 を 4 にする（To check は無くす）。日本語の要約の 1.4.5 の文は「手書きの同期を速くしました（離れた時にすぐ送る・開いている間も取りに行く）。」（114 バイト）。このとき L-9 の数え方で 3,630 バイト（機械で数えた。判定の後の 4 の替えと 130 バイトの要約は、B では 4 と要約の文ごと替わるので、判定の後に数え直しても 3,630 バイト）。
+- `README.md:77` はリード（契約 §7.5。B なら今のまま）。新機能の文の B の 2 つ目の点には ☁・⚙ が無いので、判定の後の 0j-57（記号に語を添える）は B の字には当たらない。
+
+### 4.1 SUPPORT 日英（契約 §7.4。B のときの字）
+
+役 W（7108ee7）が返事に書いた B の字に、判定の後の 0j-53（本体が熱いとき）を足した形（2026-12-03、W2 が写した）。B のときに替わるのは「同期しない」の 4 と、既知の制限の「同期の間隔」の行の最後の 1 文（R の F5。契約 §7.4 の B の字に無かった所）。5 と版の FAQ の 1 文は ☁ を言わないので替わらない。B の字は、まだ誰も元を見ずに逆翻訳していない（B を選ばれたら、元を読んでいない R が。契約 §8.5）。
+
+- **ja の 4**（全文）: 「4. 両方の端末がインターネットにつながっていますか？ 同期には数秒〜数分かかることがあります。1.4.5 からは、アプリを開いている間も、ほかの端末で書いた手書きを 30 秒〜1 分ごとに取りに行きます（低電力モード・低データモードのとき、本体が熱いときと Mac では、30 秒〜1 分ごとには取りに行きません。「今すぐ同期」を押すと同期します）。すぐに取り込みたいときは、受け取る側の端末でアプリの 設定 › 同期 の「今すぐ同期」を押してください。1.4.4 までの版では、設定 › 同期 の「今すぐ同期」を押すか、ほかのアプリに切り替えてから戻ってください。」（最後の文は、契約の B の決まり（2 か所の置き換えだけ）どおり残す。前の文と重なるが本当の字、W）
+- **en の 4**（全文）: "4. Are both devices connected to the internet? Sync can take from a few seconds to a few minutes. From version 1.4.5, while the App is open, it also checks for handwriting written on your other devices every 30 seconds to 1 minute (in Low Power Mode, in Low Data Mode, when the device is hot and on a Mac, it does not check every 30 seconds to 1 minute; tap “Sync Now” to sync). To bring in the changes right away, tap “Sync Now” in the App's Settings > Sync on the receiving device. On version 1.4.4 or earlier, tap “Sync Now” in the App's Settings > Sync, or switch to another app and come back."
+- **ja の「同期の間隔」の行の最後の 1 文**: 「1.4.5 から、手書きを iCloud で同期しているときは、アプリの 設定 › 同期 の「今すぐ同期」を押すと、iOS・iPadOS に予定の取得を頼んでから読み直します（取りに行くかどうかは iOS・iPadOS が決めるので、すぐには届かないことがあります）。」
+- **en の “Sync interval” の行の最後の 1 文**: "From version 1.4.5, while your handwriting syncs with iCloud, tapping “Sync Now” in the App's Settings > Sync asks iOS and iPadOS to fetch events before reading them again (iOS and iPadOS decide whether to fetch, so changes may not arrive right away)."
+- 道具の B の字（scratchpad の `asc145/whatsnew145.py:73` の `SUPPORT_JA_B`、「設定 › 同期 の「今すぐ同期」を押してください」と「「今すぐ同期」を押すと同期します」）は、上の ja の 4 に両方とも入っている。R の案（[REVIEW.md](../i18n/REVIEW.md) §24 の「問い 1 で B のときの字」）とは、en の 4 の括弧の終わりだけが違う（R「tap “Sync Now” in the App's Settings > Sync to sync」、W「tap “Sync Now” to sync」。ここは W の字。すぐ後の文が場所を言う）。
 
 ## 5. 確かめたことと、まだのこと
 
@@ -140,11 +179,19 @@
 - `locales.json` は JSON として読める（ja の `whatsnewSource` の頭に 1.4.5 の行を足し、1.4.4 の行を「前の版の 1.4.4」にした）。
 - `tools/l10n/lint.py`（L-1〜L-14）: ok（L-2 532 keys・L-6 4,617 translations で 1.4.4 と同じ。L-9 は 12 のロケールで ok。L-12 の警告 58 は前からのアプリの字だけで、この commit の前と同じ数）。
 
+**機械で照らしたこと（W2、判定の後、2026-12-03 16:04 JST）**（使い捨ての道具は scratchpad の `w145lows-tools/`。リポジトリには入れていない）:
+
+- 9661e58 との差は、決めた所だけ: 新機能の文は ja・source-ja の 2 つ目の点の 2 か所（☁ と ⚙ の後の空白を「（雲のボタン）」「（歯車のボタン）」に）と、fr-FR・it・es-MX・pt-BR・pt-PT の 1 つ目の点の括弧の名前だけ。審査メモは 4 と要約の文の 2 行だけ。SUPPORT は日英とも「同期しない」の 4 と 5 の 2 行だけ。宣伝文・ほかの店のファイルは替えていない。
+- 16 のロケールの 3 つ目の点の 1 文目（13 のファイル）は 1.4.4（cfeceb1）の 3 つ目の点の 1 文目と 1 バイトも同じ。訳についての 1 行（ja のほかの 12 のファイル）も 1.4.4 と 1 バイトも同じ（ja は 1.4.4 も今もこの行が無い）。
+- 審査メモは L-9 の数え方で 3,995 バイト（`wc -c` 3,996、3,803 字）。B の形に替えると 3,630 バイト。
+- `tools/l10n/lint.py`（L-1〜L-14）: ok（L-2 532 keys・L-6 4,617 translations、L-9 は 12 のロケールで ok、L-12 の警告 58 は前と同じ数）。`build.py --check`・`baseline.py --check` も ok。`locales.json` は JSON として読める。
+
 **まだのこと**:
 
-- **元を見ない逆翻訳と判定**（役 R。`docs/i18n/back/store-1_4_5.md`・`store-1_4_5-en.md`、判定は [REVIEW.md](../i18n/REVIEW.md) の §24。契約 §7.2）。英語の審査メモの新しい 5 文も、元を見ずに逆翻訳する（契約 §7.3）。
-- **iOS の名前の確かめ**【未確認】: ホーム画面・低電力モード・低データモードの各言語の字（§1.2）は、この作業が通信しない決まりなので Apple のサポート記事では読んでいない。GLOSSARY §3 の形で、各言語の Apple の記事（Low Power Mode・Low Data Mode・Home Screen）の語と照らしてから確認ページに出す（リードか R）。特に de の Datensparmodus、pt-BR の Modo Pouca Energia・Modo Dados Reduzidos、pt-PT の modo de poupança de energia・modo de poucos dados、zh-Hant の低數據模式は、版によって字が違うことがある。
+- **元を見ない逆翻訳と判定は済み**（2026-12-03、役 R、9661e58）: 10 の訳の 3 つの点の 30 行と英語の 23 行（`docs/i18n/back/store-1_4_5.md`・`store-1_4_5-en.md`）、判定は [REVIEW.md](../i18n/REVIEW.md) の §24 で **○ 54・△ 0・× 0**、気づき F1〜F5（どれも nit）。扱い（リードの決め、[R1_4_5.md](../R1_4_5.md) の「D2 の見直し（low）の決め」）: F1 は 0j-54 で直した。F2 は R の扱いのまま（直さない）。F3 は 0j-56 で今は替えない（`r15` が 16 行目を替える時に足せる）。F4 は 0j-59（130 バイトの案では入らないので替えない）。F5 は B のときだけの字で、§4.1 に入れた。
+- **判定の後に替えた行の、元を見ない逆翻訳と判定（2 回目）**: まだ。替えた行は、新機能の文の 1 つ目の点（fr-FR・it・es-MX・pt-BR・pt-PT）、ja・source-ja の 2 つ目の点（日本語だけ。訳は替えていない）、審査メモの 4（英語）と日本語の要約の文、SUPPORT 日英の 4 の括弧（S.s4c）と 5 の 4 文目（S.s5d）。1.4.4 と同じく、元を読んでいない役が訳し戻し、REVIEW の §24 に足す（リード）。
+- **iOS の名前の確かめは済み**（判定の後、役 N、2026-12-03 15:30 ごろ）: §1.2 の「iOS の名前の確かめ」。違った 7 つを Apple の字に替えた。fr-CA の低データモードの名前（写しの元の fr-FR と Apple の字が違う）と es-ES の大文字は【リードが決める】。
 - GLOSSARY §10（足すならリード。§1.2 の表が元）。
-- SUPPORT 日英（役 W。☁・⚙ の英語は the cloud button・the gear button にそろえる）と `r145-legal`。
+- SUPPORT 日英は済み（役 W、7108ee7。英語の ☁ は「the cloud button (☁)」で、新機能の文とそろっている。⚙ は SUPPORT に出ない）。判定の後に 4 の括弧（0j-53、本体が熱いとき）と 5 の 4 文目（0j-54、送り終える前なら次に開くまで送られない）を日英とも直した。`r145-legal`（Web の枝）への写しはリード（契約 §7.4）。
 - 問い 1 の答え（無ければ既定 A のまま。B なら §4）。
 - 本人の確認ページで見せる（16 ロケール・審査メモ・SUPPORT 日英の差）。Connect に入れるのは「この内容で入れてよい」の後（リード）。
