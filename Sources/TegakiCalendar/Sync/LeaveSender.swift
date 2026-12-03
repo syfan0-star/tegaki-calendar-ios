@@ -161,6 +161,9 @@ final class LeaveSender {
                 self.saveFirst()
                 await self.sync.waitUntilIdle()
                 self.noteSent(since: started)
+                // MUTATION ML4: a send that went never gives the time back after waitUntilIdle(); gate B's return still does (was: on to self.finished(turn: myTurn))
+                self.running[myTurn] = nil
+                return
             }
             self.finished(turn: myTurn)
         }
