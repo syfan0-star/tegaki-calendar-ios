@@ -87,6 +87,8 @@ enum ManualSync {
     @MainActor
     static func run(save: () -> Void, events: () -> Void, sync: SyncEngine, engineLive: Bool, limit: TimeInterval,
                     sleep: @escaping @MainActor (TimeInterval) async -> Void) async -> Outcome? {
+        // MUTATION MC7: a gate of the server's wait in run (0j-47 undone): no save, no syncNow while ServerWait is ahead
+        if ServerWait.notBefore() != nil { return Outcome(status: sync.snapshot.status, reached: false) }
         runs += 1
         defer { runs -= 1 }
         let before = sync.snapshot.lastSyncAt
