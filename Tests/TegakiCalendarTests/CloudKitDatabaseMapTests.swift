@@ -6,6 +6,18 @@ import XCTest
 /// `NSError(domain: CKErrorDomain, …)`, so nothing talks to iCloud; `CKRecord` objects can be made
 /// without a container. `encodeToken` / `decodeToken` need a real `CKServerChangeToken` (device only).
 final class CloudKitDatabaseMapTests: XCTestCase {
+    /// 1.4.5 (docs/R1_4_5_CONTRACT.md §5, 0j-28): `map` writes `ServerWait` on every `.retryLater` (`testRetryLater` does
+    /// too), so the class starts and ends with it empty.
+    override func setUp() {
+        super.setUp()
+        ServerWait.resetForTests()
+    }
+
+    override func tearDown() {
+        ServerWait.resetForTests()
+        super.tearDown()
+    }
+
     private func ckError(_ code: CKError.Code, userInfo: [String: Any] = [:]) -> NSError {
         NSError(domain: CKErrorDomain, code: code.rawValue, userInfo: userInfo)
     }
@@ -38,6 +50,35 @@ final class CloudKitDatabaseMapTests: XCTestCase {
         XCTAssertEqual(CloudKitDatabase.map(ckError(.serviceUnavailable, userInfo: [CKErrorRetryAfterKey: 30.5])), .retryLater(after: 30.5))
         XCTAssertEqual(CloudKitDatabase.map(ckError(.requestRateLimited)), .retryLater(after: nil))
         XCTAssertEqual(CloudKitDatabase.map(ckError(.accountTemporarilyUnavailable, userInfo: [CKErrorRetryAfterKey: 5])), .retryLater(after: nil))
+    }
+
+    /// 137 (R1, 1.4.5: docs/R1_4_5_CONTRACT.md §3.2, §5.4, 0j-28): `map` still returns what it returned, and its
+    /// `.retryLater` branch writes the end of the server's wait: the hint (120 s), 15 s without one; no other error writes;
+    /// a hint-less `.retryLater` after a 120 s hint keeps the later end (第 4 版, MR2). Each part starts from an empty
+    /// `ServerWait`.
+    func testRetryLaterNotesTheServerWait() {
+        XCTAssertEqual(CloudKitDatabase.map(ckError(.requestRateLimited, userInfo: [CKErrorRetryAfterKey: 120])), .retryLater(after: 120))
+        XCTAssertEqual(ServerWait.notBefore()?.timeIntervalSinceNow ?? 0, 120, accuracy: 5)
+
+        ServerWait.resetForTests()
+        XCTAssertEqual(CloudKitDatabase.map(ckError(.accountTemporarilyUnavailable)), .retryLater(after: nil))
+        XCTAssertEqual(ServerWait.notBefore()?.timeIntervalSinceNow ?? 0, 15, accuracy: 5)
+
+        ServerWait.resetForTests()
+        XCTAssertEqual(CloudKitDatabase.map(ckError(.zoneBusy)), .retryLater(after: nil))
+        XCTAssertEqual(ServerWait.notBefore()?.timeIntervalSinceNow ?? 0, 15, accuracy: 5)
+
+        ServerWait.resetForTests()
+        for code in [CKError.Code.networkUnavailable, .quotaExceeded, .notAuthenticated, .unknownItem, .zoneNotFound,
+                     .changeTokenExpired, .limitExceeded, .permissionFailure, .badContainer, .internalError] {
+            _ = CloudKitDatabase.map(ckError(code))
+            XCTAssertNil(ServerWait.notBefore(), "\(code)")
+        }
+
+        ServerWait.resetForTests()
+        _ = CloudKitDatabase.map(ckError(.serviceUnavailable, userInfo: [CKErrorRetryAfterKey: 120]))
+        _ = CloudKitDatabase.map(ckError(.accountTemporarilyUnavailable))
+        XCTAssertEqual(ServerWait.notBefore()?.timeIntervalSinceNow ?? 0, 120, accuracy: 5, "not shortened to 15 s")
     }
 
     func testConfiguration() {
