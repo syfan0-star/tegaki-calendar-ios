@@ -676,7 +676,7 @@ final class SyncEngine: ObservableObject {
         // 1.2.3 (docs/R1_2_3.md §3): work already running for the old account stops at its next epoch check
         // (a push does not send its remaining pages, a pull in flight does not merge), like the erase and the
         // account choice. The round trip queued here confirms the account and sets the status.
-        workEpoch += 1
+        // MUTATION MG3: accountChanged no longer moves the epoch (work running for the old account goes on)
         enqueueCycle()
     }
 
