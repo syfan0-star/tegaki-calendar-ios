@@ -1,0 +1,296 @@
+# 1.4.5 D1c: the app's mutations of r145-q-m1 (docs/R1_4_5_CONTRACT.md section 5.7; never merged). All 54 live on this one
+# branch, made from r145 c1c2ec3 (the D1 merge; its tree is origin/r145-w-all cf5e618's, whose CI run 47035248391 is green),
+# one commit each in the contract's order:
+#   ML1 626e327, ML2 5ed86d8, ML3 21f273e, ML4 65ec454, ML5 944f930, ML6 8498457, ML7 5847ac2, ML8 52d37ff, ML9 c56fbae,
+#   ML10 017e621, ML11 6a6c9c7, ML12 0ff5a4c, ML13 c142c88, MP1 219c8fc, MP2 26e7e3a, MP3 f2cf06a, MP4 0fc6bde,
+#   MP5 5dd2f0c, MP6 8dc2207, MP7 e12a4db, MP9 2f72384, MP10 6172d24, MP11 87f1ee6, MP12 4da8697, MA1 6cd1fc8,
+#   MA2 1bdceaf, MH1 1476f7b, MH2 378c2a7, MH3 72eac9a, MN1 6196be5, MN2 d32ca12, MN3 c85c67b, MN4 65c2966, MN5 6894e10,
+#   MN6 250f521, MC1 588668b, MC2 c8bffdc, MC3 af70769, MC4 a893c81, MC5 a99f605, MC6 aacdb71, MC7 1e72bab, MC8 6b163f7,
+#   MC9 a68466d, MW1 d4a27dd, MT1 99883f8, MT2 54e631d, MT3 a9c51d1, MT4 b09a91c, MR1 26d7f27, MR2 d382394, MG1 c164479,
+#   MG2 2e5c8b8, MG3 f44f625;
+# this table is the branch's last commit. MP8 does not exist (taken out in the contract's 第 3 版). MG3's commit also rebuilds
+# row 11 (SyncEngine.swift) of tools/compat10/DATA_1_1.sha256 for this branch only, as r15-q-m1 did for row 1.
+# The reading rule (section 5.7): the failing unit tests of the MUTATIONS run must be exactly the tests this table says fail on
+# this branch (72 tests: every row whose third column says "fails"); a failure outside them, or such a row that passes, is
+# written with its reason (R1_4_2_CONTRACT section 6.4's form). The 6 rows that say "passes here" are mutations' own rows hidden on
+# this branch by another mutation; they are rows so that the single runs are read too. On r145-q-m1 build.yml runs every unit
+# test class and compat-v1.0 (MUTATIONS, build.yml:217; "every unit test class" :860; compat-v1.0's if: :2470); the repeated
+# sync engine tests, the photos and the UI tests do not run (QUICK). build.yml does not read this table (nor did 1.4.4's): the
+# lead compares the run's failing tests with it. No Kit mutation (TegakiKit is not changed): KitChecks and the Kit's tests as
+# on the base run.
+# Columns: the test; the mutations that fail it, each alone; where it fails with all 54 together (this branch); the contract
+# row it proves (section 5.7 names its test; "added" says why a test beyond the row's "at least" list fails); the first
+# failing line of each mutation alone and how many. Test numbers (L3, K1, O3, P1, A1, H1, N1, C1, W1, T1, R1, E2) are section
+# 5.4's; 40-53 are the frozen SyncEngineTests of docs/R1_2_3.md section 5 (MG1-MG3's rows name that table); 117 is
+# ForegroundPacerTests' own number for testIdleStretchOnlyWhenAsked (no row of its own: MP4 fails it).
+#
+# How the table was made (2026-12-03, local Mac Catalyst runs, Swift 6.4.2, SDK 27.2, app -D DEBUG, an XCTest stand-in, each
+# class in its own process, XCTestSessionIdentifier=local-harness so that the two harness-only frozen failures
+# SyncEngineTests.test00TestHostUsesTheFake and SyncEngineSpanTests.testInactiveEngineIgnoresBothHooks pass):
+#   - c1c2ec3 alone (the base): all 110 classes, 1,228 tests: 1,193 pass, 12 skip, 9 fail, 14 crash (the 23 local failures
+#     below; CI is green on the same tree).
+#   - each mutation alone on c1c2ec3 (54 runs): the reachable classes of its file (the classes that name its types or
+#     functions, read its file as text, or scan every source), plus the classes its row names; MG1-MG3 also on all 110
+#     classes (the same kills, nothing else). Each fails every test its row lists; the extras are the "added" rows.
+#   - this branch's tree (all 54): all 110 classes, Tests.o built from this tree: 1,121 pass, 12 skip, 81 fail, 14 crash, so
+#     72 tests fail beyond the base's 23 local failures (which fail here as there and are not rows), with 286 failing assertion
+#     lines in all (a reference: CI's "with N failures" counts the same lines if every line is reached). No test fails here
+#     that no mutation fails alone; 6 tests that some mutation fails alone pass here (the "passes here" rows).
+#   - this tree without each one mutation (leave-one-out, 32 runs) on the classes of that mutation's rows: every mutation
+#     with code here that no test fails alone with it only (27; ML11 and MP12 have no code here), and ML4, ML7, MP4, MP6
+#     and MC1: what each shows of its own here (the interactions below).
+# The sites (at c1c2ec3 -> on this branch; every site has a one-line '// MUTATION <id>: ...' comment above its code, or in the
+# place of a line taken out; paths under Sources/TegakiCalendar/; "alone" = the form of the local single run on c1c2ec3):
+# Sync/LeaveSender.swift
+# ML1  :155 -> comment :156, code :157   if self.sync.snapshot.dirtyCount > 0 || state.pendingCloudErase {   ->   if true {
+# ML2  :136 -> comment :139, code :140   (case .localOnly, .accountMismatch:) return nil   ->   break
+# ML3  :152 -> comment :153 (taken out there) and comment :160, code :162   self.saveFirst() moved from right after
+#        Task.yield() to right after await self.sync.syncNow() (inside gate B's if; gate B stays before the send)
+# ML4  after :159 -> comment :165, code :166-167   self.running[myTurn] = nil; return   after noteSent: a send that went never
+#        reaches self.finished(turn:) and gives no time back; gate B's own return still does
+# ML5  :205 -> comment :215   (timeRanOut) self.held = nil taken out: the expiry ends the time but keeps it held
+# ML6  after :185 -> comment :194, code :195   (guard let id else) time.end(UIBackgroundTaskIdentifier.invalid.rawValue)
+# ML7  :110 -> comment :111, code :113   let task = fromActive ? startSend(...) : nil   ->   (fromActive && background) ? ...
+# ML8  :110 -> comment :112, code :113   with ML7 (hand-combined): let task = ((fromActive && background) || (!fromActive &&
+#        !background)) ? startSend(background: background) : nil; alone: (fromActive || !background) ? ...
+# ML9  :140-143 -> comment :144   if let until = serverWait(), until > clock() { note "leave skip wait"; return nil } taken out
+# ML10 :190 -> comment :200   (if expiredInsideBegin) time.end(id) taken out
+# ML11 :152 -> comment :161 only   alone: saveFirst() moved into gate B's if, before SyncTimeLog.setTrigger(.leave). Here
+#        ML3's saveFirst() (:162, after syncNow()) is already after gate B, so ML11 has no code of its own on this branch
+# ML12 :70 -> comment :70, code :71   (endsTime) finishedTurn == latestTurn   ->   true
+# ML13 :158 -> comment :163   await self.sync.waitUntilIdle() taken out (ML3's saveFirst() is between syncNow() and noteSent)
+# Sync/ForegroundPacer.swift
+# MP1  :143, :192 -> comment :143 (resignedActive: stopClocks() taken out) and comment :199 (periodicGatesOpen's first guard
+#        drops foreground; with MP6 and MP10 the guard line is gone)
+# MP2  :38-39 -> comment :38, code :39-40   Timing: wifi = 30, cellular = 60   ->   wifi = 5, cellular = 5
+# MP3  :175 -> comment :180, code :181-182   (statusAllowsRound) status == .synced   ->   if case .localOnly = status { return
+#        false }; return status != .accountMismatch
+# MP4  :338 -> comment :353, code :354   (pause) await sleep(seconds)   ->   await (Mirror(reflecting: sync).descendant("sleep")
+#        as! @MainActor (TimeInterval) async -> Void)(seconds)   (the engine's sleep is private in the frozen SyncEngine.swift)
+# MP5  :199-201 -> comment :208   gate 3 (if let last = snapshot.lastSyncAt, now - last < periodicInterval - timing.slack
+#        { return false }) taken out
+# MP6  :125, :192 -> comment :126 (becameActive: guard engineLive else { return } taken out) and comment :200 (the guard drops
+#        engineLive)
+# MP7  :205 -> comment :213   guard !power.lowPowerMode(), !power.hot() else { return false } taken out
+# MP9  :199, :260-261 -> comment :209 (gate 3 without the slack: a comment only, gate 3 is gone with MP5) and comment :272,
+#        code :274   (nextPeriodicDelay) the formula   ->   return interval (a fixed beat)
+# MP10 :135-137, :192 -> comment :136, code :137 (the periodic spawn without if !isMac) and comment :201 (the guard drops !isMac)
+# MP11 :241, :248 -> comment :253 (let before = ... taken out), code :260   delay = lastSyncAt == before ? periodicInterval :
+#        nextPeriodicDelay()   ->   delay = nextPeriodicDelay()
+# MP12 :261 -> comment :273 only (alone: return min(interval, max(1, ...)) -> return max(1, ...); no formula is left after MP9)
+# MA1  :132-134 -> comment :135   becameActive: if !timing.followUps.isEmpty { clocks.append(spawn { followUps }) } taken out
+# MA2  :219 -> comment :227, code :228   (followUpGatesOpen) now - last < timing.followUpSpacing   ->   now - last <
+#        periodicInterval - timing.slack
+# MH1  :155 -> comment :157; MH2 :155 -> comment :158; MH3 :155 -> comment :159; their one line, code :160 (hand-combined):
+#        if roundRunning, snapshot.status == .syncing, snapshot.dirtyCount == 0 {   ->   if snapshot.status != .synced,
+#        snapshot.status != .pending, snapshot.status != .accountMismatch {   (MH1 drops roundRunning, MH2 drops dirtyCount,
+#        MH3 widens .syncing to .syncing/.offline/.error/.localOnly)
+# MN1  :283-284 -> comment :297, code :298   (networkChanged, the first report) if networkGatesOpen() { spawn { await
+#        self.round(.network) } }
+# MN2  :229 -> comment :238; MN4 :229 -> comment :239; MN5 :229 -> comment :240; their one line, code :241 (hand-combined):
+#        guard sync.snapshot.status == .offline else { return false }   ->   switch sync.snapshot.status { case .offline,
+#        .synced, .pending, .accountMismatch, .localOnly: break; default: return false }   (MN2 .synced, MN4 .pending, MN5
+#        .accountMismatch and .localOnly)
+# MN3  :301 -> comment :316   (networkBack) await pause(timing.networkSettle) taken out
+# MN6  :127, :144 -> comments :129, :145, code :130 network.start() (becameActive), :146 network.stop() (resignedActive); and
+#        Sync/NetworkWatch.swift :41, :85, :95-96, :107-108 -> comments :42, :88, :100, :114, code :43 func stop() (the
+#        protocol), :89 private var stopped = false, :101 if let monitor, stopped { stopped = false; monitor.start(queue:
+#        queue); return }, :115 func stop() { monitor?.cancel(); stopped = monitor != nil }
+# Sync/ManualSync.swift
+# MC1  :36-37 -> comment :37, code :38   return .openSettings (tapAction's first statement; the compiler warns that the code
+#        after it will never be executed: a warning, as in typecheck.sh and CI)
+# MC2  :93 -> comment :98   events() taken out
+# MC3  :92 -> comment :97   save() taken out
+# MC4  :122 -> comment :128, code :129-130   case .pending, .syncing, .offline, .error:   ->   case .pending: return
+#        (L.text("sync.status.synced"), false) / case .syncing, .offline, .error:
+# MC5  :43-45 -> comment :45   if serverWaiting { return .showStatus } taken out
+# MC6  :49 -> comment :49, code :50   if status == .syncing, !pacerRound {   ->   if status == .syncing {
+# MC7  :89 -> comment :92, code :93   (run's head) if ServerWait.notBefore() != nil { return Outcome(status:
+#        sync.snapshot.status, reached: false) }
+# MC8  :59 -> comment :60, code :61-62   (waitingToast) let status = MainActor.assumeIsolated {
+#        SyncEngine.shared.snapshot.status }; return (status.settingsText, status.isError)
+# MC9  :121 -> comment :126, code :127   (.synced) return outcome.reached ? synced : syncing   ->   return
+#        (L.text("sync.status.synced"), false)
+# Views/CalendarRootScreen.swift
+# MW1  :1103 -> comment :1103, code :1104   onSyncTap: { syncTapped() },   ->   onSyncTap: { showSettings = true },
+# Sync/SyncTimeLog.swift
+# MT1  :28 -> comment :28, code :29   (enable) $0.enabled = available   ->   $0.enabled = true
+# MT2  :256 -> comment :258, code :259   if entries.count > SyncTimeLog.limit {   ->   if entries.count > SyncTimeLog.limit, false {
+# MT3  :130 -> comment :131, code :132   (leaveLine) dirty=\(dirty.count)   ->   dirty=\(dirty.count) \(dirty.joined(separator: ","))
+# MT4  :108 -> comment :109   (pullLine) continue taken out
+# Sync/CloudKitDatabase.swift, Sync/ServerWait.swift
+# MR1  :364, :367 -> comments :364, :367   ServerWait.note(after: retryAfter(ckError)) and ServerWait.note(after: nil) taken out
+# MR2  ServerWait.swift:49 -> comment :49   (Box.extend) if let end, end >= date { return } taken out
+# Sync/SyncEngine.swift (row 11 of tools/compat10/DATA_1_1.sha256, rebuilt on this branch in MG3's commit:
+#   c25862f06cae2bbea098b963b67076936bd6da5fb35d858aa05379b27be38aec -> 55914105b6aacef198959b3c6af101f0aa62f314223dccc2399d0a2c011ba850)
+# MG1  :471 -> comment :471, code :472   (run, .pushOnly) guard await confirmedForSending() else { return 0 }   ->   guard
+#        accountConfirmed else { return 0 }   (1.2.2's line)
+# MG2  :568 -> comment :569, code :570   (checkStillFresh) guard awayFromForeground else { return }   ->   guard
+#        awayFromForeground, false else { return }
+# MG3  :677 -> comment :679   (accountChanged) workEpoch += 1 taken out
+#
+# The tests that reach each mutated file (section 5.7's grep; a class that names the file's types or distinctive functions,
+# or a test helper that does, reads the file as text, or scans every source):
+#   LeaveSender.swift: LeaveSenderTests, ScreenLeaveOrderTests, SyncTimeLogEngineTests, SyncWiringTests (text).
+#   ForegroundPacer.swift and NetworkWatch.swift: ForegroundPacerTests, NetworkWatchTests, ManualSyncTests (pacerRound),
+#     SyncTimeLogEngineTests, SyncWiringTests (text).
+#   ManualSync.swift: ManualSyncTests, EventRefreshTests, SyncWiringTests (text).
+#   CalendarRootScreen.swift (MW1, onSyncTap only): SyncWiringTests (W1 reads its code), and the screen's 33 classes; none
+#     but W1 taps the cloud.
+#   SyncTimeLog.swift: SyncTimeLogTests, SyncTimeLogEngineTests, EventRefreshTests, LeaveSenderTests, ForegroundPacerTests.
+#   ServerWait.swift and CloudKitDatabase.swift: CloudKitDatabaseMapTests (map), ManualSyncTests (C9 writes ServerWait).
+#   SyncEngine.swift (MG1-MG3): 36 classes; MG1-MG3 alone were run on all 110 (their kills only: LeaveSenderTests and
+#     SyncEngineTests). The three scanners (ScreenPathsSpanTests, SnapshotScaleTests, WeekMemoSpanTests) read every source
+#     for InkSnapshot.render(, SpanPlan(, SpanSession(, WeekLayoutInput( and ZoomPolicy.bounds(: no mutation touches them.
+#
+# The job's other steps on r145-q-m1 (decided by running them locally or by reading):
+#   - The nine frozen shasum steps: 164 OK, 0 FAILED (FROZEN 11, DATA_1_1 20, TESTS_1_2_3 8, TESTS_1_3 29, TESTS_1_4_1 16,
+#     TESTS_1_4_2 15, TESTS_1_4_3 19, FIXTURES_1_3 37, FIXTURES_1_4_3 9). SyncEngine.swift (MG1-MG3) is DATA_1_1's row 11, so
+#     the row is rebuilt in MG3's commit for this branch only (the step "Data code frozen" runs before the unit tests in the
+#     same job, set -euo pipefail): c25862f0... at c1c2ec3 -> 55914105... here (the full hashes above). Every other row and
+#     table is byte for byte c1c2ec3's; no other frozen file changes.
+#   - Localization lint ok (L-1 to L-14), the idiom watch ok (10 lines, 10 allowed), Age range isolation and the hinge mark
+#     untouched (no import or project.yml change). The build has one warning, MC1's "code after 'return' will never be
+#     executed" (CI and typecheck.sh treat warnings as warnings).
+#   - KitChecks and the Kit's tests as on the base run (TegakiKit is untouched). compat-v1.0 builds and runs the old trees only
+#     (v10, v123app, v13app): its count lines as on the base run.
+#
+# The rows beyond section 5.7's "at least" lists ("added" in the fourth column), each from the single runs: ML4 K5, L18; ML5
+# L14; ML7 L9, K4, K6, K9, L18, O3 (every test that leaves on .inactive from .active); MP2 P1, P2, P12, P15, P16, A1, A3 (the
+# default Timing's windows); MP3 H5; MP4 24 tests (every tick, follow-up and network wait); MA1 and MA2 N11, T5 (the +5 s
+# follow-up); MH1 and MH3 H4; MN3 N2 (the row's own "no 2 s wait"); MC1 C7, C8 (tapAction); MC2 and MC3 C5 (asked == 1,
+# saved == 1: section 5.7's "MC2 は C2 だけ" was written against E2, which passes); MT1 T5, E2 (both call enable(false));
+# MG1 53 (its 1.5 s push is a run(.pushOnly)); MG2 L18 (its first round trip stops at checkStillFresh, section 5.4's text).
+#
+# The interactions on this branch (this tree without each one mutation, on the classes of its rows: LeaveSenderTests and
+# ScreenLeaveOrderTests for ML*, ForegroundPacerTests, NetworkWatchTests and SyncTimeLogEngineTests for MP*, MA*, MH*, MN*,
+# ManualSyncTests for MC*, CloudKitDatabaseMapTests for MR*; the whole head run was made twice, the same 72 tests at the
+# same lines both times):
+#   Show nothing of their own here (without each, the same tests fail at the same lines the same number of times; their
+#     proof is the local single run, the second and fifth columns): ML5 (K2 is hidden by ML4, L14 fails by MG2), ML11 (no
+#     code here, and its own form is hidden by ML1 too: with gate B always open, saveFirst() before the send saves the late
+#     write-back; this tree without ML3, i.e. with ML11's form, passes O5), ML13 (L18 fails first by ML7's timed out :433),
+#     MP1, MP2, MP3, MP7, MP9, MP10, MP11, MP12 (no code here), MA1, MA2, MH2, MC5, MC6, MC8 (MC1's early return makes their
+#     code unreachable: C1 and C8 fail by MC1), MR2 (R1 fails by MR1's :61). MP4 is the reason for most of the pacer's: the
+#     pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes, so no periodic tick and no follow-up
+#     runs under it (P1, P3, P10, P12, P13, P15, P16, A1, A3, H3 and H5 fail here by MP4).
+#   Hidden here (the six "passes here" rows): K2 by ML4 (without ML4 it fails at :481); P2, P4, P5, A2 by MP4 (without MP4
+#     they fail at :143, :190, :204, :444, as alone); N6 by MN3 (without MN3 it fails at NetworkWatchTests.swift:186, MP4's
+#     line: the return's 2 s wait parked in TestSleeper). Also not seen, though the test still fails by another mutation: MP4's
+#     own N10 lines (:267, :268): without MN6 N10 passes (by reading, MN3's return without the wait runs the round trip).
+#   Fail here only through two mutations together (no single run shows these lines): P9 at ForegroundPacerTests.swift:285
+#     ("no network receiver either", 1 line) by MP6 and MN6: MP6 takes becameActive's engineLive guard away and MN6's
+#     network.start() (after it) makes a monitor for the inert engine; MP6's own lines (:283, :284) are hidden by MP4 (without
+#     MP6 or without MN6 P9 passes). N7 by MN5 and MN3: without MN3 the return's 2 s wait parks under MP4 and MN5's round trip
+#     never runs (without MN3 N7 passes). N2's second line :121 by MP4 and MP5 (the tests' advance() wakes the engine's
+#     TestSleeper, so under MP4 the pacer's parked tick runs, and without gate 3 it fetches). N9's first line moves to :241
+#     (MN3 with MP4).
+#   Show a line or a count of their own here (the rest): ML3 (O5), ML4 (K1; L3's second line), ML7 (L2, L9, K6, and the first
+#     lines of K4, K5, K9, L18, O3), ML12 (K9 :600), MP4 (P6, P8, P14, H1, 117, N9), MP5 (N2 :121), MP6 and MN6 (P9), MH3 (3 of
+#     H4's 7 lines), MN3 (N7, N2, N4, N9's lines), MN4 (N5 :170), MN6 (N10), MC1 (C7, and C1's and C8's counts), MC2 and MC3 (C2's and
+#     C5's lines), MC4 (C3's count), MR1 (R1's :61, :65, :69). Not run without them, as each has a test that it alone fails
+#     alone and that fails here: ML1 L3, ML2 L4, ML6 K3, ML8 L12, ML9 L17, ML10 K7, MH1 H2, MN1 N1, MN2 N3, MN5 N7, MC7 C9,
+#     MC9 C10, MW1 W1, MT1 T1 and E2, MT2 T2, MT3 T3, MT4 T6, MG1 L16, 40, 45, 51, 53, MG2 L7, 50, MG3 L6, 43, 48, 52.
+#   To see a hidden mutation's own line on CI would need a branch per mutation and its MUTATIONS entry (as in 1.4.4).
+#
+# Not run locally (decided by reading; on CI all of these are expected to pass, or skip, as on the base run): the 23 local
+# failures of c1c2ec3 itself, which fail here the same way and are not rows: CalendarRootScreenTests.testMarketingVersion
+# (the harness Info.plist has no version), MeasureLineFileTests (2), PaletteMoveButtonTests.testTheBarKeepsItsHeightAndThe
+# ButtonSitsBeforeHide, PaperSpanTests.testTheOnePageBandIs1_2_3OnScreen, PaperViewScaleTests (2) (no window or window
+# scene), PaperSpanTests.testAWindowOfOnePageKeepsThePageHeading (Catalyst rendering), ToolbarFitTests.testFingerToggleFits
+# TheThirteenInchRow (Catalyst text width), and 14 that crash at UIWindow(frame:) without an app: ColorPanelWatchTests (5),
+# PaletteGripTests (4), PencilPhoneTests (5). StoreKitSessionTests (8), three InkCanvasViewTests and
+# PencilPhoneTests.testHingeIsNilOffTheDuo skip locally. None of them reads a mutated path: none is in the reachable set of a
+# Sync/ file, and the ones in the screen's set (CalendarRootScreenTests, PaletteMoveButtonTests, PaperSpanTests,
+# PencilPhoneTests) do not tap the cloud, the only thing MW1 changes there.
+#
+# Must still pass (nearest): LeaveSenderTests' testLeavingSendsAtOnceAfterTheCheck (L1), testSilentAccountSwitchStopsTheSend
+# (L5), testBackDuringTheSendLetsTheForegroundFinish (L8), testPendingCloudEraseIsFinishedOnLeaving (L10),
+# testInertEngineDoesNothing (L11), testEraseElsewhereIsAppliedBeforeAnythingIsSent (L13), testSaveDuringTheSendIsSentAgain
+# (L15), testBudgetIsLoggedOnceInTheBackground (K8) and K2; ScreenLeaveOrderTests O1, O2, O4; ForegroundPacerTests
+# testLocalOnlyAndAccountMismatchStopTheClock (P7), testNoFollowUpDuringTheServerWait (A4) and P2, P4, P5, A2;
+# NetworkWatchTests testReturnInTheBackgroundDoesNothing (N8), testReturnDuringTheServerWaitDoesNothing (N12) and N6;
+# ManualSyncTests testRunStopsWaitingAtTheLimit (C4), testSpokenNameStaysSaved (C6); EventRefreshTests E1, E3, E4;
+# SyncTimeLogTests T4, T7; CloudKitDatabaseMapTests' other 12; SyncWiringTests.testSettingsWiresSyncNowAndTheLog; the other
+# 53 SyncEngineTests (the frozen 41, 42, 44, 46, 47, 49 among them) and every other frozen sync class (SyncEngineEraseFetchTests,
+# SyncEngineZoneAccountTests, SyncEngineSpanTests); the scanners (ScreenPathsSpanTests, SnapshotScaleTests,
+# WeekMemoSpanTests) and every other class as on the base run.
+test	mutations that fail it (each alone)	on this branch (all 54 together)	contract row it proves	notes (the first failing line of each mutation alone and how many)
+CloudKitDatabaseMapTests.testRetryLaterNotesTheServerWait	MR1 MR2	fails at CloudKitDatabaseMapTests.swift:61 first (4 line(s) in all)	section 5.7 MR1 (R1); section 5.7 MR2 (R1)	MR1 alone: CloudKitDatabaseMapTests.swift:61 first, 4 line(s); MR2 alone: CloudKitDatabaseMapTests.swift:81 first, 1 line(s)
+EventRefreshTests.testPermissionRefreshesThenReloads	MT1	fails at EventRefreshTests.swift:104 first (6 line(s) in all)	added for MT1 (E2): it calls enable(false) itself and needs no observer, no 60 s task and no second line after it	MT1 alone: EventRefreshTests.swift:104 first, 6 line(s)
+ForegroundPacerTests.testAnHourOfTicksKeepsTheInterval	MP2 MP4 MP9	fails at ForegroundPacerTests.swift:154 first (4 line(s) in all)	section 5.7 MP2 (P3); added for MP4 (P3): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes; section 5.7 MP9 (P3)	MP2 alone: ForegroundPacerTests.swift:156 first, 2 line(s); MP4 alone: ForegroundPacerTests.swift:154 first, 4 line(s); MP9 alone: ForegroundPacerTests.swift:155 first, 2 line(s)
+ForegroundPacerTests.testDirtyDuringThePacerRoundIsNotSmoothed	MP4 MH2	fails at ForegroundPacerTests.swift:524 first (3 line(s) in all)	added for MP4 (H3): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes; section 5.7 MH2 (H3)	MP4 alone: ForegroundPacerTests.swift:524 first, 3 line(s); MH2 alone: ForegroundPacerTests.swift:528 first, 1 line(s)
+ForegroundPacerTests.testErrorsStopTheClock	MP3	passes here (MP3's own row, hidden by MP4: no tick runs, so gate 2's loosening is never asked in .error; without MP4 it fails at ForegroundPacerTests.swift:190, 3 lines, as MP3 alone)	section 5.7 MP3 (P4)	MP3 alone: ForegroundPacerTests.swift:190 first, 3 line(s)
+ForegroundPacerTests.testFailedPacerRoundShowsItsHeaderAtOnce	MP3 MP4 MH3	fails at ForegroundPacerTests.swift:597 first (6 line(s) in all)	added for MP3 (H5): its second tick runs in the failed state, fetches and leaves .synced (gate 2 read through the clock); added for MP4 (H5): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes; section 5.7 MH3 (H5)	MP3 alone: ForegroundPacerTests.swift:597 first, 4 line(s); MP4 alone: ForegroundPacerTests.swift:597 first, 6 line(s); MH3 alone: ForegroundPacerTests.swift:598 first, 3 line(s)
+ForegroundPacerTests.testFollowUpRightAfterAnotherRoundIsSkipped	MP2 MP4 MA1 MA2	fails at ForegroundPacerTests.swift:462 first (2 line(s) in all)	added for MP2 (A3): it counts the requests in a window with the default Timing: a 5 s interval puts more ticks there; added for MP4 (A3): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes; section 5.7 MA1 (A3); section 5.7 MA2 (A3)	MP2 alone: ForegroundPacerTests.swift:464 first, 1 line(s); MP4 alone: ForegroundPacerTests.swift:464 first, 1 line(s); MA1 alone: ForegroundPacerTests.swift:462 first, 2 line(s); MA2 alone: ForegroundPacerTests.swift:464 first, 1 line(s)
+ForegroundPacerTests.testFollowUpsAfterBecomingActive	MP2 MP4 MA1 MA2	fails at ForegroundPacerTests.swift:428 first (2 line(s) in all)	added for MP2 (A1): it counts the requests in a window with the default Timing: a 5 s interval puts more ticks there; added for MP4 (A1): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes; section 5.7 MA1 (A1); section 5.7 MA2 (A1)	MP2 alone: ForegroundPacerTests.swift:430 first, 1 line(s); MP4 alone: ForegroundPacerTests.swift:428 first, 2 line(s); MA1 alone: ForegroundPacerTests.swift:428 first, 2 line(s); MA2 alone: ForegroundPacerTests.swift:428 first, 2 line(s)
+ForegroundPacerTests.testIdleStretchOnlyWhenAsked	MP4	fails at ForegroundPacerTests.swift:616 first (2 line(s) in all)	added for MP4 (117): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes	MP4 alone: ForegroundPacerTests.swift:616 first, 2 line(s)
+ForegroundPacerTests.testLastSyncAtAheadOfTheClockWakesWithinAnInterval	MP2 MP4 MP12	fails at ForegroundPacerTests.swift:404 first (2 line(s) in all)	added for MP2 (P16): its first wake is now + the default interval (30 s); added for MP4 (P16): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes; section 5.7 MP12 (P16)	MP2 alone: ForegroundPacerTests.swift:404 first, 2 line(s); MP4 alone: ForegroundPacerTests.swift:404 first, 2 line(s); MP12 alone: ForegroundPacerTests.swift:404 first, 2 line(s)
+ForegroundPacerTests.testNoClockWithoutALiveEngine	MP6	fails at ForegroundPacerTests.swift:285 first (1 line(s) in all)	section 5.7 MP6 (P9)	MP6 alone: ForegroundPacerTests.swift:283 first, 2 line(s)
+ForegroundPacerTests.testNoFollowUpWhilePending	MP3	passes here (MP3's own row, hidden by MP4 (no tick runs) and by MA1 (no follow-up is made at all); without MP4 it fails at ForegroundPacerTests.swift:444, 1 line, as MP3 alone (the periodic tick, open in .pending under MP3, fetches))	section 5.7 MP3 (A2)	MP3 alone: ForegroundPacerTests.swift:444 first, 1 line(s)
+ForegroundPacerTests.testNoPeriodicClockOnAMac	MP4 MP10 MA1 MA2	fails at ForegroundPacerTests.swift:344 first (1 line(s) in all)	added for MP4 (P13): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes; section 5.7 MP10 (P13); section 5.7 MA1 (P13); section 5.7 MA2 (P13)	MP4 alone: ForegroundPacerTests.swift:344 first, 1 line(s); MP10 alone: ForegroundPacerTests.swift:344 first, 2 line(s); MA1 alone: ForegroundPacerTests.swift:344 first, 1 line(s); MA2 alone: ForegroundPacerTests.swift:344 first, 1 line(s)
+ForegroundPacerTests.testOfflineAndServerRetryStopTheClock	MP3	passes here (MP3's own row, hidden by MP4: no tick runs in .offline or .pending; without MP4 it fails at ForegroundPacerTests.swift:204, 2 lines, as MP3 alone)	section 5.7 MP3 (P5)	MP3 alone: ForegroundPacerTests.swift:204 first, 2 line(s)
+ForegroundPacerTests.testOtherRoundsShowTheirOwnHeader	MH1	fails at ForegroundPacerTests.swift:510 first (1 line(s) in all)	section 5.7 MH1 (H2)	MH1 alone: ForegroundPacerTests.swift:510 first, 1 line(s)
+ForegroundPacerTests.testPacerRoundShowsSaved	MP4	fails at ForegroundPacerTests.swift:491 first (2 line(s) in all)	added for MP4 (H1): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes	MP4 alone: ForegroundPacerTests.swift:491 first, 2 line(s)
+ForegroundPacerTests.testPeriodicFetchRunsOnlyInTheForeground	MP1 MP2 MP4	fails at ForegroundPacerTests.swift:116 first (3 line(s) in all)	section 5.7 MP1 (P1); added for MP2 (P1): it counts the requests in a window with the default Timing: a 5 s interval puts more ticks there; added for MP4 (P1): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes	MP1 alone: ForegroundPacerTests.swift:123 first, 3 line(s); MP2 alone: ForegroundPacerTests.swift:116 first, 3 line(s); MP4 alone: ForegroundPacerTests.swift:116 first, 3 line(s)
+ForegroundPacerTests.testPowerGateStopsAndRestarts	MP4 MP7	fails at ForegroundPacerTests.swift:300 first (3 line(s) in all)	added for MP4 (P10): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes; section 5.7 MP7 (P10)	MP4 alone: ForegroundPacerTests.swift:300 first, 3 line(s); MP7 alone: ForegroundPacerTests.swift:297 first, 2 line(s)
+ForegroundPacerTests.testRecentSyncSkipsTheTick	MP2 MP5	passes here (MP5's and MP2's row, hidden by MP4: no periodic tick ever runs (the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes), so no request follows the recent sync; without MP4 it fails at ForegroundPacerTests.swift:143, 1 line)	added for MP2 (P2): it counts the requests in a window with the default Timing: a 5 s interval puts more ticks there; section 5.7 MP5 (P2)	MP2 alone: ForegroundPacerTests.swift:143 first, 1 line(s); MP5 alone: ForegroundPacerTests.swift:143 first, 1 line(s)
+ForegroundPacerTests.testRoundThatLeavesLastSyncAtSleepsAnInterval	MP2 MP4 MP11	fails at ForegroundPacerTests.swift:381 first (3 line(s) in all)	added for MP2 (P15): it counts the requests in a window with the default Timing: a 5 s interval puts more ticks there; added for MP4 (P15): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes; section 5.7 MP11 (P15)	MP2 alone: ForegroundPacerTests.swift:381 first, 3 line(s); MP4 alone: ForegroundPacerTests.swift:381 first, 3 line(s); MP11 alone: ForegroundPacerTests.swift:381 first, 1 line(s)
+ForegroundPacerTests.testScreenshotModeHeaderIsTheStatusHeader	MP4 MH1 MH3	fails at ForegroundPacerTests.swift:551 first (7 line(s) in all)	added for MP4 (H4): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes; added for MH1 (H4): the inert screenshot-mode pacer now smooths .syncing too (H4's equalities hold only because that pacer never starts a round trip); added for MH3 (H4): its live-pacer loop now sees a .offline snapshot smoothed	MP4 alone: ForegroundPacerTests.swift:561 first, 3 line(s); MH1 alone: ForegroundPacerTests.swift:551 first, 2 line(s); MH3 alone: ForegroundPacerTests.swift:566 first, 1 line(s)
+ForegroundPacerTests.testServerWaitStopsTheClock	MP4	fails at ForegroundPacerTests.swift:360 first (1 line(s) in all)	added for MP4 (P14): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes	MP4 alone: ForegroundPacerTests.swift:360 first, 1 line(s)
+ForegroundPacerTests.testSilentSwitchInTheForegroundIsNotCheckedByATick	MP2 MP4	fails at ForegroundPacerTests.swift:330 first (1 line(s) in all)	added for MP2 (P12): it counts the requests in a window with the default Timing: a 5 s interval puts more ticks there; added for MP4 (P12): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes	MP2 alone: ForegroundPacerTests.swift:330 first, 1 line(s); MP4 alone: ForegroundPacerTests.swift:330 first, 1 line(s)
+ForegroundPacerTests.testTicksDoNotUseTheEngineSleep	MP4	fails at ForegroundPacerTests.swift:269 first (2 line(s) in all)	section 5.7 MP4 (P8)	MP4 alone: ForegroundPacerTests.swift:269 first, 2 line(s)
+ForegroundPacerTests.testZoneLossOnATickChecksTheAccount	MP4	fails at ForegroundPacerTests.swift:231 first (2 line(s) in all)	added for MP4 (P6): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes	MP4 alone: ForegroundPacerTests.swift:231 first, 2 line(s)
+LeaveSenderTests.testAccountChangeDuringTheCheckChecksAgainBeforeSending	MG3	fails at LeaveSenderTests.swift:183 first (2 line(s) in all)	section 5.7 MG3 (L6)	MG3 alone: LeaveSenderTests.swift:183 first, 2 line(s)
+LeaveSenderTests.testComingBackGivesTheTimeBack	ML7	fails at LeaveSenderTests.swift:555 first (3 line(s) in all)	added for ML7 (K6): it leaves on .inactive from .active: with no send its waitUntil times out (5 s)	ML7 alone: LeaveSenderTests.swift:555 first, 3 line(s)
+LeaveSenderTests.testExpiredSendWokenLaterChecksTheAccount	ML5 MG2	fails at LeaveSenderTests.swift:354 first (4 line(s) in all)	added for ML5 (L14): the same path as K2 (time.expire() during the paused save, then the send finishes) and the same final time.ends.count == 1; section 5.7 MG2 (L14)	ML5 alone: LeaveSenderTests.swift:358 first, 1 line(s); MG2 alone: LeaveSenderTests.swift:354 first, 4 line(s)
+LeaveSenderTests.testExpiryGivesTheTimeBackOnce	ML5	passes here (ML5's own row, hidden by ML4: a send that went never reaches finished(turn:), so the second end ML5 leaves held never comes and time.ends stays 1; without ML4 it fails at LeaveSenderTests.swift:481, 1 line, as ML5 alone)	section 5.7 ML5 (K2)	ML5 alone: LeaveSenderTests.swift:481 first, 1 line(s)
+LeaveSenderTests.testExpiryInsideBeginGivesTheTimeBackOnce	ML10	fails at LeaveSenderTests.swift:573 first (3 line(s) in all)	section 5.7 ML10 (K7)	ML10 alone: LeaveSenderTests.swift:573 first, 3 line(s)
+LeaveSenderTests.testFailedSendsGiveTheTimeBack	ML4 ML7	fails at LeaveSenderTests.swift:506 first (8 line(s) in all)	section 5.7 ML4 (K4); added for ML7 (K4): it leaves on .inactive from .active: with no send no time is begun or given back	ML4 alone: LeaveSenderTests.swift:507 first, 4 line(s); ML7 alone: LeaveSenderTests.swift:506 first, 7 line(s)
+LeaveSenderTests.testInactiveOnTheWayBackDoesNothing	ML8	fails at LeaveSenderTests.swift:299 first (5 line(s) in all)	section 5.7 ML8 (L12)	ML8 alone: LeaveSenderTests.swift:299 first, 5 line(s)
+LeaveSenderTests.testInactiveSendThatReachesTheBackgroundIsFinishedByTheNextRound	ML4 ML7 ML13 MG2	fails at LeaveSenderTests.swift:433 first (6 line(s) in all)	added for ML4 (L18): L18 also asserts time.ends.count == 1 after a send that went (:442); added for ML7 (L18): it starts on .inactive from .active: with no send its waitUntil times out (5 s); section 5.7 ML13 (L18); added for MG2 (L18): its first round trip stops at checkStillFresh (section 5.4's own text, SyncEngine.swift:889 -> :567-575)	ML4 alone: LeaveSenderTests.swift:442 first, 2 line(s); ML7 alone: LeaveSenderTests.swift:433 first, 6 line(s); ML13 alone: LeaveSenderTests.swift:443 first, 1 line(s); MG2 alone: LeaveSenderTests.swift:439 first, 1 line(s)
+LeaveSenderTests.testInactiveSendsWithoutACheck	ML7	fails at LeaveSenderTests.swift:103 first (3 line(s) in all)	section 5.7 ML7 (L2)	ML7 alone: LeaveSenderTests.swift:103 first, 3 line(s)
+LeaveSenderTests.testInactiveThenBackgroundBeginsOnce	ML4 ML7	fails at LeaveSenderTests.swift:538 first (4 line(s) in all)	added for ML4 (K5): K5 also asserts time.ends.count == 1 after a send that went (:542); section 5.7 ML7 (K5)	ML4 alone: LeaveSenderTests.swift:542 first, 1 line(s); ML7 alone: LeaveSenderTests.swift:538 first, 4 line(s)
+LeaveSenderTests.testLocalOnlyAndAccountMismatchDoNothing	ML2	fails at LeaveSenderTests.swift:130 first (4 line(s) in all)	section 5.7 ML2 (L4)	ML2 alone: LeaveSenderTests.swift:130 first, 4 line(s)
+LeaveSenderTests.testNoNetworkLeavesThePageMarked	ML7	fails at LeaveSenderTests.swift:249 first (2 line(s) in all)	added for ML7 (L9): it leaves on .inactive from .active: with no send it sees no request	ML7 alone: LeaveSenderTests.swift:249 first, 2 line(s)
+LeaveSenderTests.testNoTimeStillSends	ML6	fails at LeaveSenderTests.swift:493 first (1 line(s) in all)	section 5.7 ML6 (K3)	ML6 alone: LeaveSenderTests.swift:493 first, 1 line(s)
+LeaveSenderTests.testNothingToSendMakesNoRequest	ML1	fails at LeaveSenderTests.swift:116 first (2 line(s) in all)	section 5.7 ML1 (L3)	ML1 alone: LeaveSenderTests.swift:116 first, 1 line(s)
+LeaveSenderTests.testOnlyTheLatestSendGivesTheTimeBack	ML7 ML12	fails at LeaveSenderTests.swift:600 first (7 line(s) in all)	added for ML7 (K9): it leaves on .inactive from .active: with no send its waitUntil times out (5 s); section 5.7 ML12 (K9)	ML7 alone: LeaveSenderTests.swift:610 first, 6 line(s); ML12 alone: LeaveSenderTests.swift:600 first, 1 line(s)
+LeaveSenderTests.testSaveDuringTheSendAfterASilentSwitchIsNotSent	MG1	fails at LeaveSenderTests.swift:396 first (4 line(s) in all)	section 5.7 MG1 (L16)	MG1 alone: LeaveSenderTests.swift:396 first, 4 line(s)
+LeaveSenderTests.testServerWaitStartsNothing	ML9	fails at LeaveSenderTests.swift:414 first (2 line(s) in all)	section 5.7 ML9 (L17)	ML9 alone: LeaveSenderTests.swift:414 first, 2 line(s)
+LeaveSenderTests.testStaleCheckDuringTheSendChecksAgain	MG2	fails at LeaveSenderTests.swift:207 first (1 line(s) in all)	section 5.7 MG2 (L7)	MG2 alone: LeaveSenderTests.swift:207 first, 1 line(s)
+LeaveSenderTests.testTimeIsHeldAroundTheRequests	ML4	fails at LeaveSenderTests.swift:458 first (2 line(s) in all)	section 5.7 ML4 (K1)	ML4 alone: LeaveSenderTests.swift:458 first, 2 line(s)
+ManualSyncTests.testInertEngineSaysSynced	MC2 MC3	fails at ManualSyncTests.swift:245 first (2 line(s) in all)	added for MC2 (C5): it asserts the calendars were asked once (asked == 1, :246); added for MC3 (C5): it asserts the page was saved once (saved == 1, :245)	MC2 alone: ManualSyncTests.swift:246 first, 1 line(s); MC3 alone: ManualSyncTests.swift:245 first, 1 line(s)
+ManualSyncTests.testRoundThatDidNotReachICloudSaysSyncing	MC9	fails at ManualSyncTests.swift:380 first (2 line(s) in all)	section 5.7 MC9 (C10)	MC9 alone: ManualSyncTests.swift:380 first, 2 line(s)
+ManualSyncTests.testRunSavesThenAsksTheCalendarsThenSyncs	MC2 MC3	fails at ManualSyncTests.swift:153 first (5 line(s) in all)	section 5.7 MC2 (C2); section 5.7 MC3 (C2)	MC2 alone: ManualSyncTests.swift:153 first, 1 line(s); MC3 alone: ManualSyncTests.swift:148 first, 6 line(s)
+ManualSyncTests.testServerWaitTapShowsOnlySyncing	MC1 MC5 MC8	fails at ManualSyncTests.swift:310 first (13 line(s) in all)	added for MC1 (C8): it decides its taps through tapAction; section 5.7 MC5 (C8); section 5.7 MC8 (C8)	MC1 alone: ManualSyncTests.swift:310 first, 13 line(s); MC5 alone: ManualSyncTests.swift:310 first, 12 line(s); MC8 alone: ManualSyncTests.swift:311 first, 3 line(s)
+ManualSyncTests.testSettingsSyncNowKeeps144sWayDuringTheServerWait	MC7	fails at ManualSyncTests.swift:354 first (5 line(s) in all)	section 5.7 MC7 (C9)	MC7 alone: ManualSyncTests.swift:354 first, 5 line(s)
+ManualSyncTests.testTapActionTable	MC1 MC5 MC6	fails at ManualSyncTests.swift:107 first (65 line(s) in all)	section 5.7 MC1 (C1); section 5.7 MC5 (C1); section 5.7 MC6 (C1)	MC1 alone: ManualSyncTests.swift:107 first, 65 line(s); MC5 alone: ManualSyncTests.swift:107 first, 30 line(s); MC6 alone: ManualSyncTests.swift:107 first, 2 line(s)
+ManualSyncTests.testTapsWhileRunningStartAtMostTwoRoundTrips	MC1	fails at ManualSyncTests.swift:289 first (3 line(s) in all)	added for MC1 (C7): it decides its taps through tapAction	MC1 alone: ManualSyncTests.swift:289 first, 3 line(s)
+ManualSyncTests.testToastAfterTheRound	MC4 MC9	fails at ManualSyncTests.swift:178 first (7 line(s) in all)	section 5.7 MC4 (C3); section 5.7 MC9 (C3)	MC4 alone: ManualSyncTests.swift:181 first, 5 line(s); MC9 alone: ManualSyncTests.swift:178 first, 2 line(s)
+NetworkWatchTests.testFirstReportStartsNothing	MN1	fails at NetworkWatchTests.swift:99 first (1 line(s) in all)	section 5.7 MN1 (N1)	MN1 alone: NetworkWatchTests.swift:99 first, 1 line(s)
+NetworkWatchTests.testFlickerMakesOneRound	MP4 MN3	fails at NetworkWatchTests.swift:151 first (2 line(s) in all)	added for MP4 (N4): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes; section 5.7 MN3 (N4)	MP4 alone: NetworkWatchTests.swift:153 first, 1 line(s); MN3 alone: NetworkWatchTests.swift:151 first, 2 line(s)
+NetworkWatchTests.testOneMonitorForTheProcess	MP4 MN6	fails at NetworkWatchTests.swift:262 first (3 line(s) in all)	added for MP4 (N10): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes; section 5.7 MN6 (N10)	MP4 alone: NetworkWatchTests.swift:267 first, 2 line(s); MN6 alone: NetworkWatchTests.swift:262 first, 3 line(s)
+NetworkWatchTests.testReturnAfterAFailedLaunchCheckChecksFirst	MP4	passes here (MP4's row (the network return's 2 s wait parked in TestSleeper), hidden by MN3: the return no longer waits, so its round trip runs at once and checks the account first; without MN3 it fails at NetworkWatchTests.swift:186, 2 lines, as MP4 alone)	added for MP4 (N6): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes	MP4 alone: NetworkWatchTests.swift:186 first, 2 line(s)
+NetworkWatchTests.testReturnDuringTheServerRetryDoesNothing	MP4 MN4	fails at NetworkWatchTests.swift:170 first (2 line(s) in all)	added for MP4 (N5): TestSleeper records the pacer's 2 s sleep (sleeper.recorded.last 2.0, not 120); section 5.7 MN4 (N5)	MP4 alone: NetworkWatchTests.swift:171 first, 1 line(s); MN4 alone: NetworkWatchTests.swift:170 first, 1 line(s)
+NetworkWatchTests.testReturnSyncsTwoSecondsLater	MP4 MN3	fails at NetworkWatchTests.swift:114 first (2 line(s) in all)	added for MP4 (N2): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes; added for MN3 (N2): it asserts no request at +1.9 s: any form without the 2 s wait (the row's own words) fails it	MP4 alone: NetworkWatchTests.swift:116 first, 3 line(s); MN3 alone: NetworkWatchTests.swift:114 first, 1 line(s)
+NetworkWatchTests.testReturnWhileSyncedDoesNothing	MN2	fails at NetworkWatchTests.swift:134 first (1 line(s) in all)	section 5.7 MN2 (N3)	MN2 alone: NetworkWatchTests.swift:134 first, 1 line(s)
+NetworkWatchTests.testReturnWithoutAnAccountDoesNothing	MN5	fails at NetworkWatchTests.swift:202 first (2 line(s) in all)	section 5.7 MN5 (N7)	MN5 alone: NetworkWatchTests.swift:202 first, 2 line(s)
+NetworkWatchTests.testStillOfflineTriesOnceMore	MP4	fails at NetworkWatchTests.swift:241 first (2 line(s) in all)	added for MP4 (N9): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes	MP4 alone: NetworkWatchTests.swift:239 first, 3 line(s)
+NetworkWatchTests.testUnknownNetworkIsOpen	MP4 MA1 MA2	fails at NetworkWatchTests.swift:288 first (1 line(s) in all)	added for MP4 (N11): it needs a tick, a follow-up or the network wait: the pacer's sleeps park in the engine's TestSleeper, which TickerStandIn never wakes; added for MA1 (N11): it shows gate 4 open before the first network report with the +5 s follow-up; added for MA2 (N11): it shows gate 4 open before the first network report with the +5 s follow-up, 5 s after the foreground round trip	MP4 alone: NetworkWatchTests.swift:288 first, 1 line(s); MA1 alone: NetworkWatchTests.swift:288 first, 1 line(s); MA2 alone: NetworkWatchTests.swift:288 first, 1 line(s)
+ScreenLeaveOrderTests.testLateWriteBackIsSavedBeforeGateB	ML3 ML11	fails at ScreenLeaveOrderTests.swift:212 first (3 line(s) in all)	section 5.7 ML3 (O5); section 5.7 ML11 (O5)	ML3 alone: ScreenLeaveOrderTests.swift:212 first, 2 line(s); ML11 alone: ScreenLeaveOrderTests.swift:212 first, 2 line(s)
+ScreenLeaveOrderTests.testSaveFirstRunsBeforeTheFirstRequest	ML3 ML7	fails at ScreenLeaveOrderTests.swift:180 first (3 line(s) in all)	section 5.7 ML3 (O3); added for ML7 (O3): it leaves on .inactive from .active: with no send there is no request after saveFirst	ML3 alone: ScreenLeaveOrderTests.swift:181 first, 1 line(s); ML7 alone: ScreenLeaveOrderTests.swift:180 first, 3 line(s)
+SyncEngineTests.testAccountAnswerFrozenInTheBackgroundIsAskedAgain	MG1	fails at SyncEngineTests.swift:1509 first (7 line(s) in all)	added for MG1 (53): its 1.5 s push is a run(.pushOnly) whose account check is this gate's check	MG1 alone: SyncEngineTests.swift:1509 first, 7 line(s)
+SyncEngineTests.testAccountChangeDuringTheEraseCheckStopsTheErase	MG3	fails at SyncEngineTests.swift:1484 first (2 line(s) in all)	section 5.7 MG3 (52)	MG3 alone: SyncEngineTests.swift:1484 first, 2 line(s)
+SyncEngineTests.testAccountChangeStopsThePushUnderWay	MG3	fails at SyncEngineTests.swift:1290 first (3 line(s) in all)	section 5.7 MG3 (43)	MG3 alone: SyncEngineTests.swift:1290 first, 3 line(s)
+SyncEngineTests.testAccountChangeWhileTheZoneIsMadeStopsTheRoundTrip	MG3	fails at SyncEngineTests.swift:1392 first (2 line(s) in all)	section 5.7 MG3 (48)	MG3 alone: SyncEngineTests.swift:1392 first, 2 line(s)
+SyncEngineTests.testFrozenPushWokenLaterChecksTheAccountFirst	MG2	fails at SyncEngineTests.swift:1437 first (4 line(s) in all)	section 5.7 MG2 (50)	MG2 alone: SyncEngineTests.swift:1437 first, 4 line(s)
+SyncEngineTests.testPushQueuedBeforeAnAccountChangeConfirmsFirst	MG1	fails at SyncEngineTests.swift:1217 first (3 line(s) in all)	section 5.7 MG1 (40)	MG1 alone: SyncEngineTests.swift:1217 first, 3 line(s)
+SyncEngineTests.testTimerAfterTheBackgroundConfirmsTheAccountFirst	MG1	fails at SyncEngineTests.swift:1318 first (1 line(s) in all)	section 5.7 MG1 (45)	MG1 alone: SyncEngineTests.swift:1318 first, 1 line(s)
+SyncEngineTests.testZoneLossInTheBackgroundConfirmsTheAccountFirst	MG1	fails at SyncEngineTests.swift:1462 first (1 line(s) in all)	section 5.7 MG1 (51)	MG1 alone: SyncEngineTests.swift:1462 first, 1 line(s)
+SyncTimeLogEngineTests.testTheLogChangesNoRequestAndNoStateKey	MP4 MA1 MA2 MT1	fails at SyncTimeLogEngineTests.swift:30 first (2 line(s) in all)	added for MP4 (T5): no follow-up runs, so no "follow +5" is logged; added for MA1 (T5): it asserts the log has "follow +5"; added for MA2 (T5): it asserts the log has "follow +5", 5 s after the foreground round trip; added for MT1 (T5): it calls enable(false) itself and needs the log empty after it	MP4 alone: SyncTimeLogEngineTests.swift:32 first, 1 line(s); MA1 alone: SyncTimeLogEngineTests.swift:32 first, 1 line(s); MA2 alone: SyncTimeLogEngineTests.swift:32 first, 1 line(s); MT1 alone: SyncTimeLogEngineTests.swift:30 first, 1 line(s)
+SyncTimeLogTests.testEchoIsNotCountedAndNamesOnlyMakesNoLine	MT4	fails at SyncTimeLogTests.swift:89 first (3 line(s) in all)	section 5.7 MT4 (T6)	MT4 alone: SyncTimeLogTests.swift:89 first, 3 line(s)
+SyncTimeLogTests.testNothingIsWrittenWhenNotEnabled	MT1	fails at SyncTimeLogTests.swift:28 first (5 line(s) in all)	section 5.7 MT1 (T1)	MT1 alone: SyncTimeLogTests.swift:28 first, 5 line(s)
+SyncTimeLogTests.testOnlyTheLastHundredLinesStay	MT2	fails at SyncTimeLogTests.swift:45 first (2 line(s) in all)	section 5.7 MT2 (T2)	MT2 alone: SyncTimeLogTests.swift:45 first, 2 line(s)
+SyncTimeLogTests.testPageNamesNeverReachTheText	MT3	fails at SyncTimeLogTests.swift:56 first (5 line(s) in all)	section 5.7 MT3 (T3)	MT3 alone: SyncTimeLogTests.swift:56 first, 5 line(s)
+SyncWiringTests.testScreenWiresTheNewSyncParts	MW1	fails at SyncWiringTests.swift:27 first (1 line(s) in all)	section 5.7 MW1 (W1)	MW1 alone: SyncWiringTests.swift:27 first, 1 line(s)
