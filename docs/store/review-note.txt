@@ -27,4 +27,4 @@ https://syfan0-star.github.io/tegaki-calendar/app/privacy.html
 https://syfan0-star.github.io/tegaki-calendar/app/support.html
 
 --- 日本語の要約 ---
-手書きの同期を速くしました（離れる時にすぐ送る・開いている間も取る・☁ で今すぐ同期）。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
+手書きの同期を速くしました（離れる時にすぐ送る・開いている間も取る・雲のボタンで同期）。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
