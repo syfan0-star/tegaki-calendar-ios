@@ -217,7 +217,8 @@ final class ForegroundPacer {
         }
         let now = clock()
         guard !serverWaiting(at: now) else { return false }
-        if let last = snapshot.lastSyncAt, now.timeIntervalSince(last) < timing.followUpSpacing {
+        // MUTATION MA2: the follow-ups get gate 3 (`lastSyncAt` older than the interval - slack) instead of the 3 s spacing
+        if let last = snapshot.lastSyncAt, now.timeIntervalSince(last) < periodicInterval - timing.slack {
             return false
         }
         return true
