@@ -2,7 +2,7 @@ No sign-in, no account creation and no demo account are needed.
 
 What is new in 1.4.5
 1. Handwriting is now sent as soon as the app leaves the screen (Home, another app or the app switcher). While it finishes, the app asks iOS for a short background time with UIApplication.beginBackgroundTask and ends it when the upload is done or the time runs out. No new background modes are added.
-2. While open, it checks iCloud for changes every 30 s (60 s on cellular or a hotspot), except in Low Power or Low Data Mode, when the device is hot and on a Mac, and syncs a few seconds after it becomes active and when the network returns after a failed sync.
+2. While open, it checks iCloud for changes every 30 s (60 s on cellular or a hotspot), except on a Mac, in Low Power or Low Data Mode or when the device is hot, and syncs a few seconds after it becomes active and when the network returns after a failed sync.
 3. Tapping the cloud icon at the top now syncs at once (it used to open Settings; Settings is the gear next to it). The cloud icon and Settings > Sync > Sync Now also ask iOS to refresh the calendars (EKEventStore.refreshSourcesIfNecessary).
 4. To check (signed in to iCloud): tap the cloud icon at the top; a message such as "Synced" or "Syncing…" appears and Settings does not open. Without iCloud the cloud icon opens Settings as before, which shows why.
 5. Unchanged: data (App Privacy stays "Data Not Collected"; the sync times in the log sheet stay on the device), handwriting storage, purchases and the age rating.
