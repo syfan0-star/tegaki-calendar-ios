@@ -46,7 +46,7 @@ enum ServerWait {
         func extend(to date: Date) {
             lock.lock()
             defer { lock.unlock() }
-            if let end, end >= date { return }
+            // MUTATION MR2: note overwrites the end, never keeping the later one
             end = date
         }
 
