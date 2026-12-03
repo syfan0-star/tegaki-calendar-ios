@@ -339,7 +339,8 @@ final class ForegroundPacer {
 
     private func pause(_ seconds: TimeInterval) async {
         endJob()
-        await sleep(seconds)
+        // MUTATION MP4: the pacer ticks with the engine's sleep (read from the engine), not its own `sleep`
+        await (Mirror(reflecting: sync).descendant("sleep") as! @MainActor (TimeInterval) async -> Void)(seconds)
         activeJobs += 1
     }
 
