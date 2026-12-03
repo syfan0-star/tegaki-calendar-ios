@@ -1100,7 +1100,8 @@ struct CalendarRootScreen: View {
                 onAddEvent: addEvent,
                 onSettings: { showSettings = true },
                 sync: ForegroundPacer.shared.header(for: sync.snapshot),
-                onSyncTap: { syncTapped() },
+                // MUTATION MW1: ☁ opens 設定 again (1.4.4's wiring)
+                onSyncTap: { showSettings = true },
                 width: proxy.size.width,
                 readOnly: readOnly,
                 onReadOnlyTap: { showPaywall(reason: .badge) },
