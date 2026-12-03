@@ -160,7 +160,7 @@ final class LeaveSender {
                 // MUTATION ML3: saveFirst() after syncNow(); gate B stays before the send (was: right after Task.yield())
                 // MUTATION ML11: gate B is looked at before saveFirst() (the first edition's order): already so with ML3's line here
                 self.saveFirst()
-                await self.sync.waitUntilIdle()
+                // MUTATION ML13: the time is given back when syncNow() returns, without waitUntilIdle() (was: await self.sync.waitUntilIdle())
                 self.noteSent(since: started)
                 // MUTATION ML4: a send that went never gives the time back after waitUntilIdle(); gate B's return still does (was: on to self.finished(turn: myTurn))
                 self.running[myTurn] = nil
