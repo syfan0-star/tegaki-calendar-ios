@@ -106,7 +106,7 @@ enum SyncTimeLog {
         for record in changed {
             if let tag = record.changeTag, sent.contains(tag) {
                 echo += 1
-                continue
+                // MUTATION MT4: this device's own save coming back is counted in pull n (and age) too: no continue
             }
             fresh += 1
             if let modified = record.modified {
