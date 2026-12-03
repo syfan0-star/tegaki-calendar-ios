@@ -388,7 +388,7 @@ enum EventPress {
     static let palmRadius: CGFloat = 32                // majorRadius（pt）がこれより大きい触れ方は受けない（仮の数。§3.3）（§14.32 で 68 pt）
     /// otherTouches = その触れ方の `event.allTouches` のうち、この触れ方を除いた `.direct` と `.pencil` の数（順番に頼らない。§3.3）。
     static func pressAllowed(touchRadius: CGFloat, pencilsDown: Int, otherTouches: Int, lastPencilUp: Date?, now: Date) -> Bool
-    /// 長押しの指の線（§3.6・§3.7 の (b)）: 指が触れた時刻から ±0.1 秒に作られ、最初の点が触れた点から 10 pt（画面）以内の 1 本だけ。
+    /// 長押しの指の線（§3.6・§3.7 の (b)）: 指が触れた時刻から ±0.1 秒に作られ、最初の点が触れた点から 10 pt（画面）以内の 1 本だけ。（§14.34 で触れた時刻の 0.1 秒前から 0.5 秒後）
     /// その長押しの間に Pencil が 1 度でも紙に触れていたら空（Pencil の線を外さない・消さない）。
     static func pressStrokeIds(_ candidates: [PressStrokeCandidate], touchDownAt: Date, touchDownPoint: CGPoint, zoom: CGFloat,
                                pencilTouched: Bool) -> [String]
@@ -533,7 +533,7 @@ enum EventAccessibility {
 
 - **「指でも書く」オフ**（iPad の既定）: 週・日の時間軸（0:00〜24:00。メモ欄の上は何もしない）の空いた所で `pressBegan(nil)` → 閲覧専用なら `blocked(.createEvent)` だけ。そうでなければ 1 時間の仮の枠（開始 = 指の分を 15 分に切り下げ、終了 = 開始 ＋ 60 分。24:00 を越えない）を出し、押したまま上下に動かすと**終わり ＝ 指の今の分を 15 分に丸めた時刻**（最短 15 分、24:00 まで。指が開始より上へ行ったら、その時刻が始まりで、押した所が終わり。`EventDrag.draft`）。離すと、その時刻の入った作成の画面（今の `openCreate(range:…)`、:2372-2396）。**作成の画面で保存するまで、何も書かない**。2 本目の指・Pencil・手のひらで取り消し。横つなぎでは行き先のページの日（§3.4 と同じ）。
 - **「指でも書く」オン**（P-3 の D）: 空いた所の長押しは、ふつうに書く操作のまま（点が描かれる）。**指を動かさずに離したら**（`.ended(moved: false)`、長押しの時間 0.7 秒を過ぎていた）、指の所に小さな「**ここに予定を作る**」を出す。書いている途中（10 pt より動いた）なら出さない。
-  - 消す線の id: `.ended` の時点では、その指の線がまだ台帳に入っていないことがある（線は PencilKit が確定した後の `canvasViewDrawingDidChange` → `applyCanvasChange` で入る、`InkCanvasView.swift:2063-2108`。長押しの認識器の `touchesEnded` とは別の順で届く）。そこでキャンバスは、その線が台帳に入った時（1 ページの道のふるい・横つなぎのふるいの後、R4-9）に `EventPress.pressStrokeIds`（指が触れた時刻から ±0.1 秒に作られ、最初の点が触れた点から 10 pt 以内の 1 本だけ。その間に Pencil が触れていたら空）で選んだ id を `.pressStrokes(ids)` で 1 回送る。画面はボタンにその id を持たせる。
+  - 消す線の id: `.ended` の時点では、その指の線がまだ台帳に入っていないことがある（線は PencilKit が確定した後の `canvasViewDrawingDidChange` → `applyCanvasChange` で入る、`InkCanvasView.swift:2063-2108`。長押しの認識器の `touchesEnded` とは別の順で届く）。そこでキャンバスは、その線が台帳に入った時（1 ページの道のふるい・横つなぎのふるいの後、R4-9）に `EventPress.pressStrokeIds`（指が触れた時刻から ±0.1 秒に作られ、最初の点が触れた点から 10 pt 以内の 1 本だけ。その間に Pencil が触れていたら空）で選んだ id を `.pressStrokes(ids)` で 1 回送る。画面はボタンにその id を持たせる。（§14.34 で ±0.1 秒は触れた時刻の 0.1 秒前から 0.5 秒後）
   - 押すと: 持っている id（`.pressStrokes` の答え）を `send(.removeStrokes(ids))`（今の「予定にする」で線を消すのと同じ命令、`CalendarRootScreen.swift:2444`。手書きの ↶ の 1 歩になり、↶ で点は戻る。今の形の墓標が付く）で消し、作成の画面（開始 = 押した所の分を 15 分に切り下げ、1 時間）を開く。id がまだ届いていなければ 0.5 秒待ち、それでも無ければ点を消さずに作成の画面を開く（点は ↶ で消せる。記録の印 `EHx`）。
   - 押さなければ: 点はそのまま残る。ボタンは 5 秒たつか、紙・ツールバー・見出しのどこかに触れると消える。
   - 閲覧専用では指で書けない（今の `blocked`）ので、ボタンも出さない。
@@ -541,10 +541,10 @@ enum EventAccessibility {
 
 ### 3.7 「指でも書く」の描きかけの線（0i-7）
 
-- **課題**: オンのとき、PencilKit は指が触れた瞬間に線を書き始め、離したときに線を確定する【事実（コードの読み）: 描画の認識器は `.anyInput`、:954-957】。予定の長押し（0.7 秒）は、その線の途中で成立する。何もしないと、ドラッグの軌跡が 1 本の線として台帳に入り、保存・同期され、↶ の対象になる。今の点の消去（`removeDots`、1 秒以内・画面で 16 pt 以内）はページを移るタップだけ（:1717-1725）。
+- **課題**: オンのとき、PencilKit は指が触れた瞬間に線を書き始め、離したときに線を確定する【事実（コードの読み）: 描画の認識器は `.anyInput`、:954-957】。予定の長押し（0.7 秒）は、その線の途中で成立する。何もしないと、ドラッグの軌跡が 1 本の線として台帳に入り、保存・同期され、↶ の対象になる。今の点の消去（`removeDots`、1 秒以内・画面で 16 pt 以内）はページを移るタップだけ（:1717-1725）。（§14.34: 負荷の下では、書き始めが指の触れた時から 109 ms 遅れた）
 - **直し方（順に試し、効いた物を Z が記録する）**:
   - **(a) 確定させない**: `pressBegan` が予定の上（`hit` が nil でない）のとき、`canvas.drawingGestureRecognizer.isEnabled = false → true` で描きかけの線を取り消す（M7_PLAN §2.9.7 の ②）。台帳には何も入らず、保存も墓標も無い【未確認: PencilKit が捨てるか】。**Pencil が紙に触れている間（`pencilsDown` > 0）はしない**（書いている Pencil の線を消さない。§3.3）。**(a) が効くかは D1b の前に、取り込まない試しの枝で先に確かめる**（S0''、§8.1。0i-61）。
-  - **(b) 台帳に入る前に外す**: (a) で線が届いてしまうとき、キャンバスが新しい線を台帳へ渡す前のふるいで、**その長押しの指の線 1 本だけ**（`EventPress.pressStrokeIds` と同じ決まり: 指が触れた時刻から ±0.1 秒に作られ、最初の点が触れた点から 10 pt 以内。**その長押しの間に Pencil が 1 度でも触れていたら外さない**）を、履歴の歩を作らずにキャンバスから外す。同じ時間に書いた Pencil の線・ほかの指の線は外さない。ふるいは `EventPress.swift` の 1 つの関数にし、**2 つの道の両方**から呼ぶ（R4-9）: 1 ページの道の `screenNewStrokes`（`InkCanvasView.swift:2087`。台帳の `applyCanvasChange` を呼ぶ :2097 より前）と、横つなぎの `screenNewStrokesInBand`（:3649。`applyBandDrawing` :3568-3580 の中で台帳より前。窓のずらし・決め直しの `applyCanvasDrawing`（:3381・:3412）も `applyBandDrawing` を通り、窓を閉じる `detachSpan`（:2823-2827）も `screenNewStrokesInBand` を呼ぶので、この 2 か所で全部の入口が通る）。横つなぎは既定オンで、iPhone の既定は「指でも書く」オンなので、いちばん多く通るのは横つなぎの道。
+  - **(b) 台帳に入る前に外す**: (a) で線が届いてしまうとき、キャンバスが新しい線を台帳へ渡す前のふるいで、**その長押しの指の線 1 本だけ**（`EventPress.pressStrokeIds` と同じ決まり: 指が触れた時刻から ±0.1 秒に作られ、最初の点が触れた点から 10 pt 以内。**その長押しの間に Pencil が 1 度でも触れていたら外さない**）を、履歴の歩を作らずにキャンバスから外す。同じ時間に書いた Pencil の線・ほかの指の線は外さない。ふるいは `EventPress.swift` の 1 つの関数にし、**2 つの道の両方**から呼ぶ（R4-9）: 1 ページの道の `screenNewStrokes`（`InkCanvasView.swift:2087`。台帳の `applyCanvasChange` を呼ぶ :2097 より前）と、横つなぎの `screenNewStrokesInBand`（:3649。`applyBandDrawing` :3568-3580 の中で台帳より前。窓のずらし・決め直しの `applyCanvasDrawing`（:3381・:3412）も `applyBandDrawing` を通り、窓を閉じる `detachSpan`（:2823-2827）も `screenNewStrokesInBand` を呼ぶので、この 2 か所で全部の入口が通る）。横つなぎは既定オンで、iPhone の既定は「指でも書く」オンなので、いちばん多く通るのは横つなぎの道。（§14.34 で ±0.1 秒は触れた時刻の 0.1 秒前から 0.5 秒後）
   - **(c) 最後の手**: (a) も (b) も効かないと D1b の CI で分かったときだけ、台帳（`DATA_1_1` の 2 行目）に「直前に足した線を、履歴を残さず墓標にする」関数を足す R4-L（§4.5）。リードが決めて記録する。(c) では墓標が保存・同期される（K-5 の今の形。M7_PLAN :136 の「点を消す墓標」は、この場合と、「ここに予定を作る」を押した時（§3.6。今の `removeStrokes` と同じ形で、↶ で戻る）のこと）。
 - **確かめ**: UI テスト（iPhone 17、`-allowFingerDrawing YES`、`--screenshot-probe`・`--screenshot-event-writes`、`--screenshot-span on` と `off` の両方）で、見本の予定を 0.9 秒押して動かして離し、probe の trace に指の離れ（`Uf`）と道具の使い終わり（`E`）が出た後に、1 秒後と、さらに 2 秒後の 2 回 `pk`（PencilKit の線の数）と `ink`（台帳の生きている線の数）を読み、**2 回とも押す前と同じ**（`InkCanvasView.swift:796-816`。遅い実行機で台帳に入る前に読んで通ってしまわないように。R1_4_2_CONTRACT §1.5 の「期限の後にもう 1 回読む」形）。動かさずに離した時（メニュー）も。空いた所の長押し（P-3 D）では点が 1 本増え、「ここに予定を作る」を押すと元に戻る。(b) を入れたときは、単体テストで「外してはいけない物」（ふるいの時間の中に書いた Pencil の線・ほかの指の線は台帳に残る）を 2 つの道の両方で見る（§5.5）。確かめ表の行 23（本人の iPhone）。
 - **触れた瞬間の `onPenDown`**（ツールバーが畳まれる、横つなぎの案内が閉じる）は今のまま（指が紙に書く触れ方の扱い）。
@@ -790,7 +790,7 @@ enum EventAccessibility {
 | E | `EventMoveRulesTests.swift` | `canDrag` の表（§3.9 の 9 行と答えの順。`EventFacts` を作って当てる。出席者のいる自分の予定 → `.hasAttendees`、長さ 0 → `.zeroLength`）、`menu(for:readOnly:)` の表（招待・書けない → 開くだけ、出席者 → 開く・複製、日をまたぐ → 3 つ）、`mayWrite`（同じ・開始が 1 秒違い・終了が違い・`occurrenceDate` が違う・`calendarItemIdentifier` が違う・nil）、`mayRestore`（移動: 同じ秒・1 秒違い・消えた・nil。複製: 時刻が同じで題名かメモが違う → 偽）、`exactMatch`（毎日の繰り返しの見本で前後 1 日に 3 回ある → id がちょうど同じ回だけ、0 件・2 件 → nil） | ME2・ME3・ME5・ME7・ME8・ME9 |
 | E | `EventStoreModelMoveTests.swift` | 写真モード（`screenshot: true`）で `--screenshot-event-writes` 相当の見本: `move`・`duplicate`・`delete` が見本を替え、`reload` の後の `events` と `revision` に出る。**`events(from:to:allDayOnly:)`（横つなぎの窓の読み）の答えにも出る**。見本の無い写真モードは今と同じく何もしない。**どの道でも `EventKitService` の書く口を呼ばない**（写真モードの道は `service` に触れない形にし、`#if DEBUG` だけの書き込みの数え（static）が 0 のままであることを確かめる。`EventKitService` は final class で差し替えの口が無い、`EventKitService.swift:15`。形は E が決めて記録） | ME4・ME6 |
 | E | `DemoEventBookTests.swift` | 写しの id（K-10 の字を含まない）、元の demo は 1 バイトも同じ（`demoEvents(for:)`） | — |
-| Z | `EventPressTests.swift` | `pressAllowed` の表（Pencil が触れている、離して 1.0 秒・1.6 秒、時計が戻った、`majorRadius` 31・33、**`otherTouches` 0 と 1**）。`EventPress` の数（0.5・0.7・10・1.5・32）。`pressStrokeIds` の表（触れた時刻から 0.05 秒・0.2 秒、触れた点から 8 pt・14 pt、Pencil が触れていた → 空、2 本の候補 → 決まりに合う 1 本だけ）。**`EventPressTracker` の表**: 手のひらが触れる → 0.2 秒で Pencil → 0.6 秒たって成立の時 → `pressBegan` 0（`pencilTouched`）、成立の時に Pencil が下りたまま → 0、成立の後に `majorRadius` が 33 → `.cancelled(.palm)`、認識器が `.cancelled`（UIKit の取り消し）→ `.cancelled(.inactive)` が 1 回・`.ended` は 0 回、`began` のたびにちょうど 1 つの `ended` か `cancelled`、`detach` → `.cancelled(.window)`（§14.32 で 68 pt） | MZ1・MZ8・MZ9 |
+| Z | `EventPressTests.swift` | `pressAllowed` の表（Pencil が触れている、離して 1.0 秒・1.6 秒、時計が戻った、`majorRadius` 31・33、**`otherTouches` 0 と 1**）。`EventPress` の数（0.5・0.7・10・1.5・32）。`pressStrokeIds` の表（触れた時刻から 0.05 秒・0.2 秒、触れた点から 8 pt・14 pt、Pencil が触れていた → 空、2 本の候補 → 決まりに合う 1 本だけ）。**`EventPressTracker` の表**: 手のひらが触れる → 0.2 秒で Pencil → 0.6 秒たって成立の時 → `pressBegan` 0（`pencilTouched`）、成立の時に Pencil が下りたまま → 0、成立の後に `majorRadius` が 33 → `.cancelled(.palm)`、認識器が `.cancelled`（UIKit の取り消し）→ `.cancelled(.inactive)` が 1 回・`.ended` は 0 回、`began` のたびにちょうど 1 つの `ended` か `cancelled`、`detach` → `.cancelled(.window)`（§14.32 で 68 pt）（§14.34 で 0.2 秒は取る側。行を足した） | MZ1・MZ8・MZ9 |
 | Z | `InkCanvasEventPressTests.swift`（凍結の `InkCanvasViewTests` の rig の形を写す。凍結のテストには触れない） | 2 つの認識器が `canvas` に付き、canvas の子のビューには無い（finger-tap graph の調べの外）。**「finger-press graph」**: 凍結の finger-tap graph と同じ形で、canvas と子のビューの指を取る認識器と長押しの「同時」の答えをログ（`finger-press graph:`）に出し、子のビューの指を取る認識器と `drawingGestureRecognizer` のすべてと同時、canvas 本体の pan・pinch とは同時でない、と断言する。タップ・ダブルタップの答えが今と同じ（`testTapRecognizersAllowSimultaneousDrawing` の 6 つを新しい rig でも）。`syncRecognizers` で無効になる時（重ね描きの道具・投げなわの選び・`eventPressMode == .off`・消しゴムで指でも書く）。**手のひらの配線**: `eventPressRecognizer` と `eventSelectionPan` の `admits`（`touchesBegan` が呼ぶ判定）が、Pencil が触れている／離して 1.0 秒／`majorRadius` 33／もう 1 本の触れ方があるときは偽、ふつうの指 1 本なら真。`gestureRecognizerShouldBegin` が成立の時に当て直す（Pencil が下りた後 → 偽）。`eventSelection` がある間 `drawingPolicy == .pencilOnly`、無ければ今の値。**`holdForEvent` の間**: `requestApply` も、「指でも書く」オンで End の後の落ち着き待ちの終わり（`endSettleWaitForTesting`）も紙を当てない（待ちの印は残る）、偽に戻すと当てて `.paperApplied` が 1 回、`isAtRest` が偽。1 ページの道でも `lastPencilUpAt` が書かれる。Pencil が触れると `.cancelled(.pencil)`。選んだ予定の `selectedDrag`・`handle` の最中に 2 本目の指・Pencil → `.cancelled`。`detach()` で押した操作が残っていれば `.cancelled(.window)`。**ハンドラを直接呼んで**（状態は `UIGestureRecognizerSubclass` で置く）`began` に `ended` か `cancelled` が 1 つ。`.pressStrokes` が、線が台帳に入った後に 1 回だけ、1 ページの道と横つなぎの両方で来る。(b) を入れたときは、長押しの指の線が台帳に入らず `ledger.canUndo` が変わらないことと、**外してはいけない物**（ふるいの時間の中に書いた Pencil の線・ほかの指の線は台帳に残る）を、**1 ページの道と横つなぎの両方**で（§14.32 で 68 pt）（§14.33 で 1 本足す） | MZ2・MZ3・MZ4・MZ5・MZ6・MZ7 |
 | S | `EventDragControllerTests.swift` | 偽のモデルで: 持ち上げ → 動かす → 離すで `move` がちょうど 1 回、同じ所・丸めた差 0 で離すと 0 回、**2 本目の指・Pencil・手のひら・`.cancelled(.inactive)`・`.cancelled(.window)` で 0 回**、**選んだ予定の `selectedDrag`・`handle` の最中に 2 本目の指 → 0 回**、**浮かせた後に画面の `show`（紙の外のボタン）→ `.cancelled` の扱いがちょうど 1 つ・書き込み 0・`holdForEvent` が偽**。繰り返し → 問い →「この回だけ」で 1 回（`.thisEvent` しか無い）・「キャンセル」で 0 回・**問いが答え無しで閉じた → 0 回・hold が偽**。動かせない予定（§3.9 の表）でメニューの並び。閲覧専用の止め（§3.9 の表の 5 行、`GatedAction` の種類で。**移動も複製も**）。**保存の後に選びが解ける**。`holdForEvent` が真なのは浮いている・ドラッグの最中・問い・保存の途中だけで、選んでいるだけの間は偽。取り消しの枠: 「取り消す」で `mayRestore` が真なら元へ 1 回、偽なら 0 回とトースト。↶ の順: 書いた後に予定 → ↶ は予定、予定の後に書いた → ↶ は手書き（手書きの数え）。枠を捨てる時（§3.11。**10 分**・アプリが後ろへ・**編集の画面でその予定を保存・削除**）。**複製 → 写しを編集の画面で保存 → ↶ で削除 0 回**。複製の取り消しは写しの削除。削除は枠を作らない。選んでいる間の ↶ は先に選びを解く。「ここに予定を作る」: 「指でも書く」オンで動かさずに離した時だけ出る、`.pressStrokes(ids)` の id を持ち、押すと `.removeStrokes(ids)` と作成の画面（開始は 15 分に切り下げ、1 時間）、id が来ないときは 0.5 秒待って点を消さずに開く。「指でも書く」オフの空いた所: 仮の枠（`EventDrag.draft`）、離すと作成の画面で、書き込みは 0 回。**問い 3 の切り替えの定数（`EventFeatures`、§8.5）から期待を引く** | MS1・MS2・MS3・MS5・MS6・MS7・MS8・MS9・MS10 |
 | S | `ToastActionTests.swift` | `ToastView.duration == 3`・`errorDuration == 6`・`actionDuration == 10`・`lineLimit == 3`（今の値のまま）、`ToastMessage(text:)` の `action` は nil、action のあるトーストだけボタンが別の要素 | MS4 |
@@ -1827,4 +1827,48 @@ CI の時間の見込み: build.yml は 1 回 2 時間前後（1.4.4 の V は a
    - スクロールの線（`_UIScrollViewScrollIndicator`）の `_UIPointerInteractionPressGestureRecognizer` は、`UILongPressGestureRecognizer` の子のクラス（Mac の調べ）。iOS ではキャンバスの中にあって指を取る（`r15-q-m2` 5454419 の run 46932070349 の「Build and test (iOS Simulator)」のジョブの finger-press graph）。これも長押しを待つ。3 pt の線の上に指を置いた時だけの違い。
    - 長押しが無効な所（「指でも書く」オフの投げなわの選び・シート）では、1.4.4 と同じく「空白を挿入」が出うる。閲覧専用で「空白を挿入」がインクを替えうるかは確かめていない（直しの後は、閲覧専用でも長押しが取る）。
    - 私たちの認識器の見分けは「長押しと同じ delegate」。後で Coordinator 以外を delegate にする長押しかタップをキャンバスに足すと、それも長押しを待つ。
+   - 変異は置かない（§5.8 に足していない）。置くかはリードが決める。
+
+### 14.34 「ここに予定を作る」の点と、押しの線の時刻の決まり ±0.1 秒 → 触れた時刻の 0.1 秒前から 0.5 秒後（§2・§3.6・§3.7・§5.5。D1'' の iPhone の落ちで、リードの指示で作る役が書いた。リードが確かめる）
+
+- **出どころ**: `docs/R1_5.md`「D1'' の通しの run の読み（47005343720）と「ここに予定を作る」の直し」。読みは作る役の調べと、その確かめ（Workflow の確かめ役。分類は real に同意）。作りは枝 `r15-w-ch`（`r15` e1bfc07 から）の d503403（コードとテスト）。行番号は、断りが無ければ d503403 の物。e1bfc07 の行は「e1bfc07 の :n」と書く。
+- **前の字**: §2 のコードの写し（:391）、§3.6 の「消す線の id」（:536）、§3.7 の課題（:544）と (b)（:547）、§5.5 の Z の `EventPressTests.swift` の行（:793）。どの行も字は替えず、末尾に §14.34 の指しを足した。
+
+1. **事実**【事実】
+   - D1'' の通しの run 47005343720（`r15` e1bfc07）の UI tests (iPhone) で、`EventDragUITests.testOnAPhoneALongPressOnAnEmptySlotOffersCreateHere` の 1 ページの 1 回目の押しが 2 か所で落ちた: :814「create here (one page): the button took the dot away (pk 2 → 3, ink 2 → 3)」と :1233「… the canvas noted EH1 (Df@9326 B@9435 EP@10038 Uf@10261 EM@10262 E@10263 C+1-0s@10389)」。作成の画面は 17:00–18:00 で出た。同じ run のつなぎの道は `EH1` で通った。
+   - その押しでは、PencilKit の書き始め `B` が指の下ろし `Df` の **109 ms 後**だった。同じテストが通った 16 回（D1・D1'・D1''・試しの e・f・g）は −44〜+37 ms。触れた時と離した時はふだんどおり（`Uf`−`Df` 935 ms は通った回の 928〜1009 の中、`EP`−`Df` 712 ms は 688〜742 の中）。外れたのは `B` だけ。
+   - 点が台帳に入ったのは押しの終わりの 127 ms 後（`C+1`−`EM`）。通った 16 回も 108〜149 ms 後で、その順はコードが待つ形（`pendingStrokes` は `.ended` の後も残る。e1bfc07 の `Ink/EventPress.swift:618-631`・:679-684）。**台帳に入るのが遅かったのではない**。
+   - 押しの線を選ぶ決まりは `EventPress.pressStrokeIds`（e1bfc07 の :154-170）: 線の `PKStroke.path.creationDate` が触れた時刻（`parent.clock()`、`Ink/InkCanvasView.swift:1976`）から **±0.1 秒**（:53）、最初の点が 10 pt 以内の 1 本。外れると `strokesLanded` は何も送らず待ち続ける（:658-669）。呼ぶのは `strokesLanded` だけ（grep）。
+   - ボタンは id を持たないと 0.5 秒待ち、`EHx` を書いて点を消さずに作成の画面を開く（`Views/EventDragController.swift:1441-1471`）。`EHx` は `InkTrace` だけに行き、UI テストの探りには出ない（`Views/CalendarRootScreen.swift:4215-4216`）。
+2. **推定**【推定】
+   - `creationDate` は PencilKit が線を始めた時（`B` の頃）に付く。だから触れた時刻との差が 0.1 秒を超え、決まりで外れた。Apple の文書には値の付け方が無く、手元でも測っていない（下の 7 の印で測る）。
+   - 本当の端末でも起きうる。触れた直後に main が 0.1 秒以上ふさがる時（起動の直後、ページの取り込み・並べ直し、古い機種）。起きると「ここに予定を作る」で作成の画面は開くが、押した所の点が 1 つ残る（↶ で消せる。データは失わない）。§3.6 の逃げ道（`EHx`）と同じ見え方だが、逃げ道は id がまだ届かない時の物で、届いた線を決まりが落とすのは決まりの穴。分類は **real**（0i-27 の値の落ち）。
+   - 契約 §3.7 の課題の「PencilKit は指が触れた瞬間に線を書き始め」は、負荷の下では当たらない（D1'' で 109 ms 遅れた）。
+3. **決め**
+   - 押しの線の時刻の決まりを、**触れた時刻の 0.1 秒前（`EventPress.strokeTimeWindow`、今のまま）から 0.5 秒後（新しい `EventPress.strokeTimeAfter` ＝ `EventPress.duration`）**にする（`Ink/EventPress.swift:54-59`・:166）。近さの順（時刻の差の絶対値 → 距離 → id）、10 pt、1 本だけ、Pencil が触れていたら空、は替わらない。
+   - 0.5 秒にしたわけ: 押しはどれも触れてから 0.5 秒（「指でも書く」オンは 0.7 秒）たって成り、指はその後に離れる。だから決まりの中の線は、どれも指が下りている間に始まった線。その間に 10 pt 以内で始まる線は、押しの決まりで指の線しかありえない（2 本目の指は押しの前なら失敗、後なら `.secondFinger` で取り消して `pendingStrokes` が残らない。Pencil は `pencilTouched` で空）。離した後に始まった線（Pencil の線など）は入らない。
+   - 前の側（0.1 秒）は替えない。押しの直前に書いた短い点を取る危うさは今と同じ。
+   - `Ink/InkCanvasView.swift` は 1 字も替えない（`DATA_1_1` の 1 行目 120322c4… もそのまま。凍結の段 OK 171）。替えたのは `EventPress.swift` と、凍結していない 4 つのテストのファイル（どの `*.sha256` にも無い。grep）。
+4. **採らなかった案とわけ**
+   - ボタンを押した時に探し直す: 同じ ±0.1 秒で探せばまた外れる。キャンバス（凍結）に手が要る。
+   - 遅れて入った線を探し直す: もうある（`pendingStrokes` は `.ended` の後も残り、後の束でも呼ぶ）。D1'' は線が入った時に決まりで落とした。
+   - 両側を ±0.3 秒などに広げる: 前の側が広がり、押しの直前の点を取りうる。
+   - 後ろの上限を「`.ended` を受けた時刻」にする（構造の上の上限）: 時刻を tracker に渡すにはキャンバス（凍結）の行が要る。
+5. **テスト**（凍結していないファイルだけ）
+   - `EventPressTests.testPressStrokeIdsTable`（:87）: 0.2 秒後の行は「別の線」から「取る」に替えた。足した行: +0.109（D1''）・+0.2・+0.5（端）は取る、+0.51 は取らない、−0.09 は取る、−0.11 は取らない（前の側は今のまま）。「2 本の候補 → 決まりに合う 1 本だけ」の行は、Pencil の線を 0.3 → 0.8 秒にした（0.3 秒は今は決まりの中）。両方が決まりに合う時は時刻の近い方、の行を足した。
+   - `EventPressTests.testTheNumbers`（:31）: `strokeTimeWindow` 0.1・`strokeTimeAfter` ＝ `duration`・`strokeReach` 10。
+   - 足した `EventPressTests.testAStrokePencilKitBeganLateThatLandsAfterTheEndIsThePresss`（:291）: D1'' の順（触れる → 押し → 離す → 触れた 0.109 秒後に作られた点が `.ended` の後に台帳へ）で `.pressStrokes(["dot"])` が 1 回。離した後に始まった線（0.75 秒）と、触れる 0.15 秒前の点は取らない。
+   - 足した `EventPressTests.testThePressStrokeNote`（:316）: 下の 7 の印の字。
+   - `InkCanvasEventPressTests.testThePressStrokeComesOnceOnBothPaths`（:1049）の `check` に 3 つ目の場面（:1095-1108）: 1 ページとつなぎの両方で、触れた 0.109 秒後に作られた点を `.ended` の後に台帳へ入れると `.pressStrokes([id])`。
+   - `EventDragControllerTests.testCreateHere`（:1010）: 点の id が押しの終わりの 1.3 秒後に届き、ボタンを押さずに 5 秒たった時、点は残る（`.removeStrokes` が無い）、を足した。
+   - 手元の Mac Catalyst の試し（`docs/R1_5.md` の同じ節）: 直しの前（e1bfc07 の `EventPress.swift`）では、足した・替えた行で 3 本が落ち、直しの後は 3 クラス 83 本が全部通る。直しの 2 行だけを e1bfc07 の形に戻すと、同じ 3 本が落ちる。
+   - UI テストの断言は替えない。`EventDragUITests.createHere` には、落ちた時の読みの手がかりだけを足した（`docs/R1_5.md` の同じ節）。テストの関数の数は替わらない。
+6. **本人向けの字**
+   - 確かめ表（§9）は替えない。行 26（「ここに予定を作る」を押すと点が消える）の「こうなれば合格」のまま。
+   - 本人への平易な 1 行（問いにはしない）: 「自動の確かめで、『ここに予定を作る』を押しても、押した所の点がまれに消えずに残ることが見つかりました（機械が混んでいて、点を書き始めるのが少し遅れた時）。点を見分ける時間の幅を広げて直しました。確かめ表は変わりません。」
+7. **残ること**【未確認】と、次に出た時の印
+   - 触れた直後に main が 0.5 秒より長く止まると、線の始まりが決まりの後ろに外れ、また点が残りうる（D1' の試し f では 4,774 ms の止まりがあった）。構造の上の上限（離した時刻）にするにはキャンバスの行が要る。
+   - `creationDate` が PencilKit の書き始めでなく触れた時（`UITouch` の時刻）から付くなら、時刻の窓で外れることは無く、D1'' の原因は id の引き当てか距離になり、この直しは効かない。逆に、触れた事の配りが遅れて触れた時刻が後ろにずれた時は、0.1 秒前より前に外れうる（前の側は替えていない）。17 回で一度も無い。
+   - **印**: `--screenshot-probe`（UI テスト）の時だけ、`strokesLanded` が読んだ物をアプリの出力に 1 行書く（`EventPress.pressStrokeNote`、`Ink/EventPress.swift:186`・:699）。「event press: the press's stroke found among N landed (+109 ms 0.0 pt *; the rule -100..+500 ms, 10 pt)」か「event press: no stroke of the press among N landed (…)」。候補ごとに触れた時刻からの ms（符号つき）と距離（画面の pt）、取った物に `*`、4 つまで。id・時刻・点は書かない（§2.1）。UI tests (iPhone) のジョブは、アプリの出力を成果物の `shots/ui-tests/ui-tests-app-output.txt` に残す（build.yml の「Export the UI test's screenshots」の段）。通った押しでも 1 行出るので、同じ押しの探りの `B`−`Df` と比べて、`creationDate` が `B` に付くかを測れる。
+   - **テストからは読めない**: UI テストが読むのはキャンバスの探り（`probeNote`、凍結の `Ink/InkCanvasView.swift`）だけで、`EventPress.swift` から探りに書く道は無い。だから印はアプリの出力にだけ出る（キャンバスを替えずに、テストから読める所へは出せない）。UI テストは探りの側（`B`−`Df`・`C+1`−`EM`）を、点が残った時か `EH1` が無い時に 1 行書く。
    - 変異は置かない（§5.8 に足していない）。置くかはリードが決める。
