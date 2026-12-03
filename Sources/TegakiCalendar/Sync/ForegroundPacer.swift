@@ -133,9 +133,8 @@ final class ForegroundPacer {
         if !timing.followUps.isEmpty {
             clocks.append(spawn { await self.followUps(current) })
         }
-        if !isMac {
-            clocks.append(spawn { await self.periodic(current) })
-        }
+        // MUTATION MP10: the periodic clock is made on a Mac too
+        clocks.append(spawn { await self.periodic(current) })
     }
 
     /// The app resigned active: the clock stops, the follow-ups not yet run are dropped.
@@ -194,7 +193,7 @@ final class ForegroundPacer {
     private func periodicGatesOpen() -> Bool {
         // MUTATION MP1: the periodic gates no longer look at the foreground (gate 1, part 2)
         // MUTATION MP6: (the periodic gates no longer ask for a live engine)
-        guard !isMac else { return false }
+        // MUTATION MP10: (the periodic gates no longer ask for not-a-Mac)
         let snapshot = sync.snapshot
         let now = clock()
         if snapshot.dirtyCount > 0 || snapshot.status != .synced {
