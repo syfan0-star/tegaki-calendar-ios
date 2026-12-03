@@ -255,6 +255,9 @@ struct CalendarRootScreen: View {
     @State private var paletteMenuShown = false
     /// What the screen measures for the edges and the drag, kept outside SwiftUI's state (writing it draws nothing).
     @State private var paletteRoom: PaletteRoom
+    /// 1.4.5 (docs/R1_4_5_CONTRACT.md §3.1, 0j-49): the send when the screen leaves the foreground (`scenePhaseChanged`), in
+    /// `@State` so every new struct of this View keeps the same sender, with its "was in the foreground" mark and its time.
+    @State private var leaveSender: LeaveSender
     /// Where the slots under the header and the notices begin (the window's points): a drag's outlines (`PaletteDragLayer`).
     @State private var paletteBodyTop: CGFloat = 0
     /// 1.4.2 (docs/R1_4_2_CONTRACT.md §2.1, §3.4–§3.7, 0f-10–0f-13): the pen dot whose colour panel is open (nil: closed). The
@@ -560,7 +563,12 @@ struct CalendarRootScreen: View {
             : InkPage.empty(pageId: PageNavigation.pageId(startKind, focus: startFocus, weekStart: startWeekStart))
         let shownPage = OnePageSession(sync: SyncEngine.shared, page: startPage)
         _onePage = StateObject(wrappedValue: shownPage)
-        _paths = StateObject(wrappedValue: ScreenPaths(sync: SyncEngine.shared, onePage: shownPage))
+        let screenPaths = ScreenPaths(sync: SyncEngine.shared, onePage: shownPage)
+        _paths = StateObject(wrappedValue: screenPaths)
+        // 1.4.5 (§3.1, 0j-46, 0j-49): the leaving send saves through the same `ScreenPaths` (this init's closures cannot hold
+        // `self`); both inits only store their arguments, so a new struct of this View costs no work.
+        _leaveSender = State(initialValue: LeaveSender(sync: SyncEngine.shared, engineLive: SyncEngine.usesCloudKit,
+                                                       saveFirst: { _ = screenPaths.saveCurrent() }, time: .live))
         _paper = State(initialValue: Self.makePaper(kind: startKind, focus: startFocus, events: [], inkBottoms: startPage.inkBottoms(), now: startNow,
                                                     holidays: startHolidays, weekStart: startWeekStart))
     }
@@ -1091,8 +1099,8 @@ struct CalendarRootScreen: View {
                 onKindChange: { show(kind: $0, focus: focus) },
                 onAddEvent: addEvent,
                 onSettings: { showSettings = true },
-                sync: sync.snapshot.status.header,
-                onSyncTap: { showSettings = true },
+                sync: ForegroundPacer.shared.header(for: sync.snapshot),
+                onSyncTap: { syncTapped() },
                 width: proxy.size.width,
                 readOnly: readOnly,
                 onReadOnlyTap: { showPaywall(reason: .badge) },
@@ -1186,7 +1194,7 @@ struct CalendarRootScreen: View {
             sync: sync,
             allowFinger: allowFingerBinding,
             onRequestAccess: { await model.requestAccess() },
-            onSyncNow: { Task { await sync.syncNow() } },
+            onSyncNow: { await manualSync(fromTap: false) },
             onImportWeb: importWeb,
             onEraseAllInk: eraseAllInk,
             onResolveAccountChange: resolveAccountChangeFromSettings,
@@ -1580,6 +1588,8 @@ struct CalendarRootScreen: View {
     private func appear() {
         guard !appeared else { return }
         appeared = true
+        // 1.4.5 (§3.1, 0j-27): a launch already `.active` (`.onChange` does not report the first value) was in the foreground.
+        if scenePhase == .active { leaveSender.cameBack() }
         // 1.2.1 (docs/R1_2_1.md §2.4): the rating prompt's first day of use, written once.
         noteReviewUse()
         // M5 (M5_CONTRACT §2.4 / §4.2): the cached access state first, then the store's own refresh.
@@ -1742,6 +1752,9 @@ struct CalendarRootScreen: View {
             }
             // 1.2.3 (docs/R1_2_3.md §3, G3): the next round trips confirm the iCloud account first (`sceneLeft` calls
             // `sync.applicationDidEnterBackground()` after the save).
+            // 1.4.5 (§3.1, 0j-4, 0j-27): then the send, at once, with iOS's background time (on the first move away from
+            // `.active` only: the sender keeps that mark).
+            leaveSender.sceneLeft(background: scenePhase == .background)
         case .active:
             // 1.2.1 (docs/R1_2_1.md §2.3): the rating prompt waits `ReviewPrompt.activeAtLeast` after a return.
             activeSince = Date()
@@ -1761,6 +1774,8 @@ struct CalendarRootScreen: View {
                 // 1.1.1: a wait that found the app away left the hint for this return.
                 schedulePinchHint()
             }
+            // 1.4.5 (§3.1): the leaving send's time goes back, and it is marked as in the foreground.
+            leaveSender.cameBack()
             // M4 contract §5.3: one sync round on every return to the foreground (catches up what a
             // silent push did not deliver).
             sync.applicationDidBecomeActive()
@@ -3160,6 +3175,36 @@ struct CalendarRootScreen: View {
     /// comes back through `onSaveFailed` into `saveError`).
     private func saveNow() {
         paths.saveCurrent()
+    }
+
+    // MARK: - 1.4.5: ☁ and 「今すぐ同期」 (docs/R1_4_5_CONTRACT.md §3.4, §3.5)
+
+    /// ☁ (0j-11, 0j-28): 設定 when there is nothing to sync with, only 「同期中…」 while the server said wait, nothing while a
+    /// manual sync or a round trip that is not the pacer's runs, else one round trip now with a toast at its end.
+    private func syncTapped() {
+        switch ManualSync.tapAction(status: sync.snapshot.status, running: ManualSync.isRunning,
+                                    pacerRound: ForegroundPacer.shared.roundRunning, serverWaiting: ServerWait.notBefore() != nil) {
+        case .openSettings:
+            showSettings = true
+        case .ignore:
+            break
+        case .showStatus:
+            let waiting = ManualSync.waitingToast()
+            showToast(waiting.text, isError: waiting.isError)
+        case .syncNow:
+            Task { await manualSync(fromTap: true) }
+        }
+    }
+
+    /// ☁ (`fromTap`) and 設定's 「今すぐ同期」: the pages saved, the calendars asked to fetch, one round trip (`ManualSync.run`,
+    /// up to `ManualSync.limit`); the toast for ☁ only (設定 shows its status row). 「今すぐ同期」's way never reads the
+    /// server's wait (0j-47).
+    private func manualSync(fromTap: Bool) async {
+        let outcome = await ManualSync.run(save: saveNow, events: model.refreshFromSources, sync: sync,
+                                           engineLive: SyncEngine.usesCloudKit, limit: ManualSync.limit,
+                                           sleep: { try? await Task.sleep(for: .seconds($0)) })
+        guard fromTap, let shown = ManualSync.toast(after: outcome) else { return }
+        showToast(shown.text, isError: shown.isError)
     }
 }
 

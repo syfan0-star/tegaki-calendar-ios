@@ -26,6 +26,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         }
         // The one and only call of `start()` (App.swift does not call it).
         SyncEngine.shared.start()
+        SyncTimeLog.enable(InkTrace.isAvailable) // 1.4.5 (§3.6): TestFlight and review builds only, read once on main
+        if SyncEngine.usesCloudKit { ForegroundPacer.shared.start() } // 1.4.5 (§3.2, §3.3): the periodic fetch, the network
         return true
     }
 
@@ -33,6 +35,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didReceiveRemoteNotification userInfo: [AnyHashable: Any]
     ) async -> UIBackgroundFetchResult {
+        SyncTimeLog.trigger(.push, note: "push-notice") // 1.4.5 (§3.6): the pull it brings is `via push`
         let changed = await SyncEngine.shared.handleRemoteNotification(userInfo)
         return changed ? .newData : .noData
     }

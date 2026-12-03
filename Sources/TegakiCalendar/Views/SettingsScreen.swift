@@ -28,8 +28,9 @@ struct SettingsScreen: View {
     @Binding var allowFinger: Bool
     /// 「許可する」 while the permission is undecided.
     var onRequestAccess: () async -> Void
-    /// 「今すぐ同期」 (`Task { await sync.syncNow() }`).
-    var onSyncNow: () -> Void
+    /// 「今すぐ同期」: 1.4.5 (docs/R1_4_5_CONTRACT.md §3.5) the owner's `ManualSync.run` (the pages saved, the calendars asked
+    /// to fetch, one round trip), returning when it ends or after `ManualSync.limit` seconds.
+    var onSyncNow: () async -> Void
     /// 「Web 版の手書きを取り込む」: the owner closes this sheet and shows the file picker (§6.3).
     var onImportWeb: () -> Void
     /// Called after the second confirmation; the owner empties the page and asks the engine (§6.2).
@@ -77,7 +78,7 @@ struct SettingsScreen: View {
     @State private var confirmEraseStep1 = false
     @State private var confirmEraseStep2 = false
     @State private var requestingAccess = false
-    /// 「今すぐ同期」 shows a spinner for one second after the tap.
+    /// 「今すぐ同期」 shows a spinner from the tap until the sync ends, one second at least (1.4.5; one second only until 1.4.4).
     @State private var syncingNow = false
     /// 「サブスクリプションを管理」 → `.manageSubscriptionsSheet` (M5-21).
     @State private var showManage = false
@@ -333,7 +334,7 @@ struct SettingsScreen: View {
                 .task { await countStrokes() }
                 .manageSubscriptionsSheet(isPresented: $showManage)
                 .sheet(isPresented: $showTrace) {
-                    InkTraceSheet(text: InkTrace.text, onDone: { showTrace = false })
+                    InkTraceSheet(text: InkTrace.text + "\n--- sync ---\n" + SyncTimeLog.text, onDone: { showTrace = false })
                 }
             }
         }
@@ -586,13 +587,18 @@ struct SettingsScreen: View {
         }
     }
 
-    /// 「今すぐ同期」: one round now, and a spinner for a second so the tap is seen.
+    /// 「今すぐ同期」: one round now (the owner's `onSyncNow`), and a spinner until it ends (`ManualSync.limit` at most), shown
+    /// one second at least so the tap is seen (1.4.5, §3.5). No toast in the sheet: the status row and 「最後に同期」 change.
     private func syncNow() {
         guard !syncingNow else { return }
         syncingNow = true
-        onSyncNow()
+        let started = Date()
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(1))
+            await onSyncNow()
+            let left = 1 - Date().timeIntervalSince(started)
+            if left > 0 {
+                try? await Task.sleep(for: .seconds(left))
+            }
             syncingNow = false
         }
     }

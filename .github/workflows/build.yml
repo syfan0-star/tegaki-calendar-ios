@@ -836,8 +836,10 @@ jobs:
       # SyncEngineEraseFetchTests and SyncEngineZoneAccountTests (TESTS_1_2_3, TESTS_1_3; the other four frozen classes
       # 1.4.5 leans on, SyncEngineSpanTests, SpanSessionTests, ScreenEraseTests and ScreenPathsSpanTests, are met by the
       # first list's endings). D0 names the new ones before they are written, so the role branches cut from r145 run them
-      # in their quick lane; a class not written yet is not found and not run. CloudKitDatabaseMapTests, which 1.4.5 only
-      # adds to (R1), runs off the quick lane and on r145-q-m1, as 1.4.2's and 1.4.3's classes only added to.
+      # in their quick lane; a class not written yet is not found and not run. 1.4.5 D1 (role C; the contract's 第 4 版
+      # §5.4, §6.1): SyncTimeLogEngineTests (T5 alone, its own class since the 第 4 版, role Y) by its whole name too, and
+      # CloudKitDatabaseMapTests (not frozen; 1.4.5 adds R1, ServerWait from map's .retryLater, role Y), so the role
+      # branches run R1 in their quick lane; unlike 1.4.2's and 1.4.3's classes only added to, which run off it.
       # 1.4 D0c (docs/M7D_CONTRACT.md §3.8; docs/M7D.md, D0c): xcodebuild boots the 13-inch iPad here itself again, as
       # until D0. D0b booted it with simctl in the background from the job's start (a step "Boot the 13-inch iPad in the
       # background" and a wait here, both removed in D0c). That boot took 129 s, but the macOS steps beside it ran 3 to 19
@@ -860,7 +862,7 @@ jobs:
           elif [ "$QUICK" = "true" ]; then
             CLASSES="$(grep -rhE '^(@[A-Za-z]+ +)*(final +)?class +[A-Za-z0-9_]+ *:' Tests/TegakiCalendarTests \
               | sed -E 's/^(@[A-Za-z]+ +)*(final +)?class +([A-Za-z0-9_]+).*/\3/' \
-              | grep -E '(SpanTests|SpanSessionTests|ScreenEraseTests|OnePageSession[A-Za-z0-9_]*Tests|SettingsPageSectionTests)$|^(WindowClassTests|PencilPhoneTests|CappedOverviewWideTests|OnePageRevealTests|SnapshotScaleTests|DuoFoldTests|PaperViewScaleTests|MeasureLineFileTests|PageHeaderRoomTests|HeaderOrderTests|HandSettingTests|ScreenshotModeHandPaletteTests|HeaderGlyphTests|InkCanvasZoomResetTests|InkCanvasSpanZoomResetTests|InkCanvasWidthCentreTests|ToolbarPlacementTests|PaletteGripTests|HeaderTitleTests|ZoomResetTargetTests|ZoomFitWiringTests|PaletteMoveButtonTests|PenSlotsTests|ColorPanelLogicTests|ColorPanelWatchTests|SwatchRimTests|ColorPanelFitTests|InkColorRoundTripTests|ColorPanelWiringTests|ScreenshotModeColorMemoTests|MemoPaperStyleTests|MemoPaperDrawTests|MemoPaperRedrawTests|SpanKindsTests|ScreenPathsMonthYearTests|SpanSessionMonthYearTests|EventStoreModelYearTests|ZoomResetMonthYearTests|SpanGuideMonthYearTests|ScreenshotModeMonthYearTests|SpanWeightLogTests|PaperSpanMonthYearTests|MonthPaperLineTests|StickyHeaderMonthYearTests|PDFMonthYearTests|InkCanvasMonthYearTests|FixedRowsTests|SpanSessionFixedRowsTests|ScreenshotModeOverflowTests|InkCanvasFixedRowsTests|PDFFixedRowsTests|LeaveSenderTests|ScreenLeaveOrderTests|ForegroundPacerTests|NetworkWatchTests|SyncTimeLogTests|ManualSyncTests|EventRefreshTests|SyncWiringTests|SyncEngineTests|SyncEngineEraseFetchTests|SyncEngineZoneAccountTests)$' | sort -u || true)"
+              | grep -E '(SpanTests|SpanSessionTests|ScreenEraseTests|OnePageSession[A-Za-z0-9_]*Tests|SettingsPageSectionTests)$|^(WindowClassTests|PencilPhoneTests|CappedOverviewWideTests|OnePageRevealTests|SnapshotScaleTests|DuoFoldTests|PaperViewScaleTests|MeasureLineFileTests|PageHeaderRoomTests|HeaderOrderTests|HandSettingTests|ScreenshotModeHandPaletteTests|HeaderGlyphTests|InkCanvasZoomResetTests|InkCanvasSpanZoomResetTests|InkCanvasWidthCentreTests|ToolbarPlacementTests|PaletteGripTests|HeaderTitleTests|ZoomResetTargetTests|ZoomFitWiringTests|PaletteMoveButtonTests|PenSlotsTests|ColorPanelLogicTests|ColorPanelWatchTests|SwatchRimTests|ColorPanelFitTests|InkColorRoundTripTests|ColorPanelWiringTests|ScreenshotModeColorMemoTests|MemoPaperStyleTests|MemoPaperDrawTests|MemoPaperRedrawTests|SpanKindsTests|ScreenPathsMonthYearTests|SpanSessionMonthYearTests|EventStoreModelYearTests|ZoomResetMonthYearTests|SpanGuideMonthYearTests|ScreenshotModeMonthYearTests|SpanWeightLogTests|PaperSpanMonthYearTests|MonthPaperLineTests|StickyHeaderMonthYearTests|PDFMonthYearTests|InkCanvasMonthYearTests|FixedRowsTests|SpanSessionFixedRowsTests|ScreenshotModeOverflowTests|InkCanvasFixedRowsTests|PDFFixedRowsTests|LeaveSenderTests|ScreenLeaveOrderTests|ForegroundPacerTests|NetworkWatchTests|SyncTimeLogTests|ManualSyncTests|EventRefreshTests|SyncWiringTests|SyncEngineTests|SyncEngineEraseFetchTests|SyncEngineZoneAccountTests|SyncTimeLogEngineTests|CloudKitDatabaseMapTests)$' | sort -u || true)"
             if [ -z "$CLASSES" ]; then
               echo "::notice::the quick lane: no Span or 1.4 test class in Tests/TegakiCalendarTests yet; the app's unit tests are not run"
               exit 0
@@ -1008,6 +1010,18 @@ jobs:
       # so the step passes. SyncTimeLogTests' T5 alone (its one test over the live engine, by the method's name) is D1's
       # (role C): the name is the owner's, and the check at the end reads whole-class lines only, so D1 also makes it read
       # that line. D1's C declares the tests added and the minutes before D1's full run; the limit (20) changes only then.
+      # 1.4.5 D1 (role C; the contract's 第 4 版 §5.4, §6.1): T5 is now a class of its own, SyncTimeLogEngineTests (role
+      # Y), so it is listed by its whole name as the others are. The check at the end reads class/method lines as well
+      # (-only-testing:TegakiCalendarTests/<class>/<method>): such a test must have run when Tests/TegakiCalendarTests
+      # has its class and its method, and it is a warning when it has not. ManualSyncTests stays whole (C10 with it).
+      # The classes as written (D1 after c0ef7f5 and the review's low fixes, counted with grep; docs/R1_4_5.md, 「D1 の見直し
+      # （low）の直し」, which corrects the declaration's 77) have 80 methods: LeaveSenderTests 27, ScreenLeaveOrderTests 5,
+      # ForegroundPacerTests 25 (P1-P10, P12-P16, A1-A4, H1-H5 and test 117), NetworkWatchTests 12, ManualSyncTests 10,
+      # SyncTimeLogEngineTests 1; the seven classes before them 200 (201, less the one -skip-testing). So 4,000 + 20 x 80 =
+      # 5,600 tests, and the 13 "per class:" lines read N passes of N with N = 20 x those counts (the check compares each
+      # class's passes with 20 x the tests it saw start; no total is written in it). About 1 more minute at 1.4.4's pace
+      # (4.7 at the slowest pace per test seen), on 5.4 to 10.0 min in 1.4.2 to 1.4.4: at most about 14.7 of 20, so more
+      # than 5 are left and the limit stays.
       - name: Sync engine tests, repeated (1.2.3)
         if: env.QUICK != 'true'
         timeout-minutes: 20
@@ -1032,6 +1046,7 @@ jobs:
             -only-testing:TegakiCalendarTests/ForegroundPacerTests \
             -only-testing:TegakiCalendarTests/NetworkWatchTests \
             -only-testing:TegakiCalendarTests/ManualSyncTests \
+            -only-testing:TegakiCalendarTests/SyncTimeLogEngineTests \
             -skip-testing:TegakiCalendarTests/SyncEngineTests/testMergeRemoteOfATruncatedPageMarksDirty \
             -test-iterations "$ITERATIONS" \
             -run-tests-until-failure \
@@ -1062,25 +1077,40 @@ jobs:
           # none fails the step when Tests/TegakiCalendarTests has its file (<class>.swift, §10.2's names) or its
           # class line; when it has neither (S's two classes on a branch without S's tests, ScreenPathsSpanTests
           # before wave C's screen branch) it is a warning.
+          # 1.4.5 D1 (docs/R1_4_5_CONTRACT.md §6.1): a class/method line is read too. Its test must be in the log when
+          # Tests/TegakiCalendarTests has the class (as above) and a `func <method>(`; otherwise it is a warning. The
+          # -skip-testing line is not read.
           LISTED=""
           if [ -f "$0" ]; then
-            LISTED="$(sed -nE 's/^[[:space:]]*-only-testing:TegakiCalendarTests\/([A-Za-z0-9_]+)[[:space:]]*\\$/\1/p' "$0" | sort -u)"
+            LISTED="$(sed -nE 's/^[[:space:]]*-only-testing:TegakiCalendarTests\/([A-Za-z0-9_]+(\/[A-Za-z0-9_]+)?)[[:space:]]*\\$/\1/p' "$0" | sort -u)"
           fi
           if [ -z "$LISTED" ]; then
             echo "::warning::The classes this step lists could not be read from its script ($0), so none is checked."
             exit 0
           fi
           LOST=0
-          for CLASS in $LISTED; do
-            if grep -qE "Test Case .-\[TegakiCalendarTests\.$CLASS [A-Za-z0-9_]+\]. " "$RUNNER_TEMP/sync-repeat.log"; then
+          for ITEM in $LISTED; do
+            CLASS="${ITEM%%/*}"
+            METHOD=""
+            if [ "$ITEM" != "$CLASS" ]; then METHOD="${ITEM#*/}"; fi
+            if grep -qE "Test Case .-\[TegakiCalendarTests\.$CLASS ${METHOD:-[A-Za-z0-9_]+}\]. " "$RUNNER_TEMP/sync-repeat.log"; then
               continue
             fi
+            HAS_CLASS=0
             if [ -f "Tests/TegakiCalendarTests/$CLASS.swift" ] \
               || grep -rqE "^(@[A-Za-z]+ +)*(final +)?class +$CLASS *:" Tests/TegakiCalendarTests; then
+              HAS_CLASS=1
+            fi
+            if [ -z "$METHOD" ] && [ "$HAS_CLASS" = 1 ]; then
               echo "::error::$CLASS is in Tests/TegakiCalendarTests and listed here, but none of its tests ran (§10.6: it is repeated 20 times). Was it renamed, moved or left out of the build?"
               LOST=1
-            else
+            elif [ -z "$METHOD" ]; then
               echo "::warning::$CLASS is listed here but not in Tests/TegakiCalendarTests on this branch, so it is not repeated."
+            elif [ "$HAS_CLASS" = 1 ] && grep -rqE "func +$METHOD *\(" Tests/TegakiCalendarTests; then
+              echo "::error::$CLASS/$METHOD is in Tests/TegakiCalendarTests and listed here, but it did not run (§10.6: it is repeated 20 times). Was it renamed, moved or left out of the build?"
+              LOST=1
+            else
+              echo "::warning::$CLASS/$METHOD is listed here but not in Tests/TegakiCalendarTests on this branch, so it is not repeated."
             fi
           done
           exit "$LOST"
