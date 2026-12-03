@@ -74,8 +74,9 @@ Please check these in order.
 1. Are both devices signed in to iCloud with the **same Apple Account**?
 2. Is Settings > your name (your Apple Account; called Apple ID on iOS and iPadOS 17) > iCloud > (See All) > Tegaki turned on?
 3. Is there iCloud storage left? (Handwriting uses your iCloud storage.)
-4. Are both devices connected to the internet? Sync can take from a few seconds to a few minutes. Opening the page again brings in the changes.
-5. Even if you write on the same page on both devices at the same time, the App is made to keep the strokes from both (please contact us if any disappear).
+4. Are both devices connected to the internet? Sync can take from a few seconds to a few minutes. From version 1.4.5, while the App is open, it also checks for handwriting written on your other devices every 30 seconds to 1 minute (on a Mac, in Low Power Mode, in Low Data Mode or when the device is hot, it does not check every 30 seconds to 1 minute; tap the cloud button to sync). To bring in the changes right away, tap the cloud button (☁) at the top of the screen on the receiving device (“Sync Now” in the App's Settings > Sync does the same). On version 1.4.4 or earlier, tap “Sync Now” in the App's Settings > Sync, or switch to another app and come back.
+5. If the device you wrote on has version 1.4.4 or earlier, wait a few seconds after you finish writing before you close the App. If you close it right away, your handwriting may not be sent until you open the App again on that device (nothing you wrote is lost). From version 1.4.5, even if you go back to the Home Screen right after writing, the App keeps sending for as long as iOS and iPadOS allow. If you close the App by swiping it up in the App Switcher before it finishes sending, your handwriting may not be sent until you open the App again. A device where you closed the App that way also gets no notices from iCloud until you open the App again.
+6. Even if you write on the same page on both devices at the same time, the App is made to keep the strokes from both (please contact us if any disappear).
 
 ### How do I cancel?
 
@@ -234,7 +235,7 @@ Strokes written in the colors that became available in version 1.4.2 also appear
 
 On a device with version 1.4.2 or earlier, a stroke written across the boundary between month pages or between year pages (from version 1.4.3) appears only on the page where it is saved and looks cut off at the edge of the paper (it has not been deleted; if you erase that stroke on that device, it is erased on the new version too).
 
-On month and year pages, version 1.4.4 shows a stroke written past a cell over the cell below or the notes area, without making the row taller. On a device with version 1.4.3 or earlier, the row still gets taller to fit that stroke, as before, and parts of characters may look out of place (the data is the same).
+On month and year pages, version 1.4.4 shows a stroke written past a cell over the cell below or the notes area, without making the row taller. On a device with version 1.4.3 or earlier, the row still gets taller to fit that stroke, as before, and parts of characters may look out of place (the data is the same). On a device with version 1.4.4 or earlier, if you close the App right after writing, your handwriting may not be sent until you open the App again on that device (nothing you wrote is lost; from version 1.4.5, the App keeps sending even if you go back to the Home Screen right away, for as long as iOS and iPadOS allow).
 
 ### How do I change the display language?
 
@@ -281,7 +282,7 @@ Handwriting on week pages is saved separately for weeks that start on Monday and
 | Item | Details |
 | --- | --- |
 | Colors of single events | Colors given to single events in Google Calendar cannot be shown. Events are shown in the color of their calendar (because the sync of iOS and iPadOS brings only one color per calendar). |
-| Sync interval | How often Google events reach your device depends on the “Fetch New Data” setting of iOS and iPadOS. With “Automatically”, new data may be fetched only while the device is charging and on Wi-Fi. To see changes right away, choose a setting such as “Every 15 Minutes”, or open the Calendar app and pull down to refresh. |
+| Sync interval | How often Google events reach your device depends on the “Fetch New Data” setting of iOS and iPadOS. With “Automatically”, new data may be fetched only while the device is charging and on Wi-Fi. To see changes right away, choose a setting such as “Every 15 Minutes”, or open the Calendar app and pull down to refresh. From version 1.4.5, while your handwriting syncs with iCloud, tapping the cloud button (☁) at the top of the screen or “Sync Now” in the App's Settings > Sync asks iOS and iPadOS to fetch events before reading them again (iOS and iPadOS decide whether to fetch, so changes may not arrive right away). |
 | Features only in Google | Email notifications for events, creating new Google calendars, and Google Tasks are not supported. |
 | Calendar permission | iOS and iPadOS have no permission for only reading. Even just showing events needs “Full Access”. |
 | iCloud needed | Syncing handwriting needs a sign-in to iCloud. Without signing in, you can still use the App on the device only. |

@@ -4036,3 +4036,255 @@ R の気づきは 2 つのファイルの最後にあります（直していな
 ### lint
 
 この節の字を入れた後の枝 `r144-w-d2` の木で、`tools/l10n/lint.py`（L-1〜L-14。L-9 は「ok: 12 locales, the URLs on the English side」）・`build.py --check`・`baseline.py --check` は 3 つとも ok です（L-2 532 keys・L-6 4,617 translations は 1.4.3 と同じ。L-12 の警告は前からのアプリの字の幅の目安だけで、この節の文はアプリの文字列ではない）。凍結の表（`tools/compat10/DATA_1_1.sha256` 20 行、`tools/span/` の 7 つの表）は `shasum -a 256 -c` で全部 OK です。SUPPORT の Web のページ（Web の枝 `r144-legal`）はこのリポジトリには無く、リードの段です（契約 §7.4）。
+
+## 24. 1.4.5 の店と Web の文（新機能の文・審査メモの 1.4.5 の段・SUPPORT 日英、2026-12-03）
+
+元は契約の第 4 版 §7.2〜§7.4（[R1_4_5_CONTRACT.md](../R1_4_5_CONTRACT.md)）と、本人の 2026-12-03 の言葉「同期方法の改善は、前倒しした方が良いかもしれません」です。**本人への問い 1（画面の上の ☁ を押した時、A すぐに同期する・B 今のまま設定を開く。契約 §0.4）の答えはまだ無いので、文は全部、既定 A の形です。** B の字は下の「問い 1 で B のときの字」に用意しました。替わった文は 3 つの所にあります。(1) 新機能の文の 3 つの点（`docs/store/source-ja/whatsnew.txt`・`ja/whatsnew.txt`。契約 §7.2 の `>` の行を元に、役 A がコードと照らして 4 か所を直した。[PROPOSALS_1_4_5.md](../store/PROPOSALS_1_4_5.md) §1.1 の (a)〜(d)。3 つ目の点は K-8 の文の 1.4.5 の形で、1 文目は 1.4.4 の 3 つ目の点の 1 文目と同じ字。訳についての 1 行は 1.4.4 と同じ字で、18 の判定が今も有効）。(2) 審査メモの「What is new in 1.4.5」の 1〜5（`docs/store/review-note.txt`。契約 §7.3 の英語から 2 か所を直した、PROPOSALS §2.1）と、日本語の要約の 1.4.5 の文。(3) `docs/SUPPORT.md`・`docs/SUPPORT.en.md` の「手書きが別の端末と同期しない」の 4（書き直し）と 5（新しい項。前の 5 は 6 に）、版の FAQ の最後の段落の 1 文、既知の制限の「同期の間隔」の行の 1 文。アプリの字は 1 字も替えていません（契約 §7.1。`Localizable.xcstrings` と `tools/l10n` の訳に差は無い。足されたのは `tools/l10n/ja-baseline-ref-1.4.5.txt` の 1 行だけ）。宣伝文（13 の `promo.txt`）は afc66fc の字と 1 字も同じで（機械で照らした）、この節の対象ではありません（12/2 に公開中の 1.4.4 に入れた字。PROPOSALS §3）。
+
+- **訳**: D2 の役 A（訳の X も兼ねた）が、新機能の文の 11 のフォルダ（en-US・zh-Hans・zh-Hant・ko・fr-FR・de-DE・it・pt-BR・pt-PT・es-MX・es-ES）の `whatsnew.txt`、審査メモ、字の選び [PROPOSALS_1_4_5.md](../store/PROPOSALS_1_4_5.md)、`docs/store/README.md`、`locales.json` を書きました（枝 `r145-w-text` の aa0f10a。手元だけ）。SUPPORT 日英は役 W です（7108ee7）。en-GB・en-AU・en-CA は en-US、fr-CA は fr-FR の写しで、フォルダは無い（`locales.json` の `copyOf`）。アプリの語は各言語の `settings.title`・`settings.sync.header`・`settings.sync.now`、予定・手書き・同期・端末は GLOSSARY §2 です。GLOSSARY には足していません（§10 は無い。☁・⚙ の言い方と iOS の 3 つの名前は PROPOSALS §1.2 の表）。
+- **元を見ない逆翻訳（53 行）**: D2 の R が、日本語の元・契約・GLOSSARY・PROPOSALS・README・locales.json・記録・アプリの字を開かずに訳し戻しました（2026-12-03 14:54〜 JST）。10 の訳の 3 つの点の 30 行は [docs/i18n/back/store-1_4_5.md](back/store-1_4_5.md)、英語の 23 行（新機能の文 4・審査メモの 1.4.5 の段 9・SUPPORT.en の足した文と替わった文 10）は [docs/i18n/back/store-1_4_5-en.md](back/store-1_4_5-en.md) です。どちらのファイルも、元を開いた後には表と気づきを 1 字も替えていません。
+- **元を見ない逆翻訳として弱い物**: R は、役への指示の文で問い 1 の中身（☁ で A すぐ同期・B 設定を開く）を、この枝の `git log` の件名で SUPPORT の中身の要点（開いている間は 30 秒〜1 分ごと・☁ ですぐ同期・1.4.4 以前でのすること・書いた側の新しい項・☁ と「今すぐ同期」は iOS に予定も頼む）を、D1 の件名でアプリの日本語の字「同期済み」を、先に知っていました（R が 2 つのファイルの頭に書いている）。だから、新機能の文の 2 つ目の点、SUPPORT.en の S.s4c〜S.s4e・S.s5a〜S.s5c・S.l.sync、審査メモの RN145.4a の「Synced」の（）と、3 つ目の点の 1 文目（＊。1.4.4 と同じ字）は、元を見ない逆翻訳として弱い物です。判定は、その行も訳の字そのものを日本語の元とアプリの字と照らしました。
+- **判定**: この節は、逆翻訳を書き終えた同じ R が、commit の前に日本語の元を開いて行いました（この作業の場には別の Claude を立てる道具がありません。1.4.4 の 21 の判定 J のような別の役ではない）。見方は 2 つです。**意味**: 逆翻訳と訳の字を、日本語の元（`docs/store/source-ja/whatsnew.txt`、`docs/SUPPORT.md` の同じ文、審査メモの日本語の要約。審査メモの英語は契約 §7.3 の字と PROPOSALS §2.1 の直し）と照らす。意味のずれ・元と違う言い切り・抜けと足しを見る。**語と事実**: アプリの語を `Localizable.xcstrings` の各言語の字と機械で照らし、書き方を GLOSSARY §1（敬語・引用符・fr の U+00A0）と、pt-PT・es-ES の決まりと照らし、中身を契約（§0.1・§0.4・§0.6・§3.4〜§3.6・§7）と PROPOSALS §1.1・§2.1 のコードの照らしと比べる。
+- **母語の人の確認ではありません。**
+
+### 結果
+
+| 対象 | 行 | 判定（意味・語と事実） | 指摘 | 最後 |
+| --- | --- | --- | --- | --- |
+| 新機能の文の 3 つの点（10 の訳） | 30 | ○ 30 | 無し | ○ |
+| 新機能の文（en-US。3 つの点と訳についての 1 行） | 4 | ○ 4 | 無し | ○ |
+| 審査メモの 1.4.5 の段（1a〜5 の 9 文）と日本語の要約（RN145.ja） | 10 | ○ 10（RN145.ja は日本語の元なので語と事実だけ） | nit F3（5 と記録の段）・F4（cloud icon） | ○ |
+| SUPPORT.en の 4 の 3 文・5 の 5 文 | 8 | ○ 8 | nit F1（S.s5d。日英とも）・F2（S.s4c） | ○ |
+| SUPPORT.en の版の FAQ の 1 文（S.v.3）・既知の制限の 1 文（S.l.sync） | 2 | ○ 2 | 無し（B のときの抜けは F5） | ○ |
+| 写し（en-GB・en-AU・en-CA＝en-US、fr-CA＝fr-FR） | — | —（`copyOf` でフォルダは無い） | — | ○ |
+| ja・source-ja | — | —（元の字。契約 §7.2 から替えた 4 か所を契約とコードの照らしで見た） | — | ○ |
+| 問い 1 で B のときの字（用意） | — | —（今は使わない） | nit F5（契約 §7.4 の B の字に「同期の間隔」の行が入っていない） | — |
+| **計** | **54** | **○ 54・△ 0・× 0** | **x 0・should 0・nit 5** | **× 0** |
+
+**× は 0、△ も 0 です。** 判定で替えた字はありません（この役は字を替えない。nit は下の表のとおり記録だけ）。
+
+| ロケール | 判定 | 一言 |
+| --- | --- | --- |
+| zh-Hans | ○（3 行） | 元のとおり。「；」で 1 文の中の 2 つの事をつなぐのは PROPOSALS §1.2 の決め。设置・同步・立即同步はアプリの字 |
+| zh-Hant | ○（3 行） | 元のとおり。「 」の引用符、點一下・行事曆中的行程 |
+| ko | ○（3 行） | 元のとおり。2 つ目の点の括弧の 2 文は元と同じ形。‘ ’ の引用符 |
+| fr-FR | ○（3 行） | 元のとおり。« » の内側に U+00A0（4 か所）。Réglages はアプリの `settings.title` |
+| de-DE | ○（3 行） | 元のとおり。括弧の「und」は元の「・」（どちらのモードでも）と同じ意味 |
+| it | ○（3 行） | 元のとおり。Lei（Suoi・Sua は大文字） |
+| pt-BR | ○（3 行） | 元のとおり |
+| pt-PT | ○（3 行） | 元のとおり。アプリの語は pt-BR の Ajustes、iOS の名前とほかの語はポルトガルの言い方（GLOSSARY §1 の決まり） |
+| es-MX | ○（3 行） | 元のとおり |
+| es-ES | ○（3 行） | es-MX と過去の形の 3 か所だけ違い、意味は同じ |
+| en-US（新機能の文） | ○（4 行） | 元のとおり。Settings・“Sync”・“Sync Now” はアプリの字 |
+| 審査メモ（英語） | ○（10 行） | 契約 §7.3 の字と PROPOSALS §2.1 の 2 つの直しのとおりで、コードの照らし（30 秒・60 秒の高い回線・熱い時・Mac・回線は失敗の後だけ）と合う |
+| SUPPORT.en | ○（10 行） | 日本語と文ごとに同じ中身・同じ順 |
+
+### 指摘と扱い
+
+| # | 重さ | 所 | 中身 | 確かめたこと | 扱い |
+| --- | --- | --- | --- | --- | --- |
+| F1 | nit | `docs/SUPPORT.md`・`docs/SUPPORT.en.md` の「同期しない」の 5 の 4 文目（S.s5d） | 「アプリの切り替え画面で上へ払って終わらせたときは、次に開いたときに送ることがあります」／「it may send your handwriting the next time you open it」は、日英とも「次に開いたら送るかもしれない」とも読め、言いたい事（送り終える前なら、次に開くまで送られない）より弱い。すぐ前の 2 文目と版の FAQ の 1 文は「次にアプリを開くまで送られないことがあります」の形（R の en の気づき 4） | 契約 §0.6「送り終える前だと、その端末で次に開くまで届きません（線は消えません）」。字は契約 §7.4 の案のまま。訳は日本語の元のとおりで、訳のずれではない | **直さない**（この役は字を替えない）。替えるなら日英とも、たとえば「…終わらせたときは、送り終える前だと、次に開くまで送られないことがあります。」／「If you close the App by swiping it up in the App Switcher before it finishes sending, your handwriting may not be sent until you open it again.」（W が決める。契約の字から離れる所になる） |
+| F2 | nit | `docs/SUPPORT.en.md` の 4 の 3 文目（S.s4c） | 「tap the cloud button to sync」で cloud button が先に出て、（☁）の印は次の文（S.s4d）で初めて付く。日本語は 2 か所とも ☁ | 意味は次の文で分かる | **直さない**（記録だけ）。替えるなら（☁）を S.s4c の 1 回目へ移す |
+| F3 | nit | `docs/store/review-note.txt` の 16 行目（記録の段。1.4.5 では替えていない段）と 1.4.5 の 5 | 記録の段は「It holds only the app and OS versions, device model, tool changes, page types, stroke counts, touch types and elapsed times」と言い切る。1.4.5 から同じシートに同期の行（`leave bg=1 dirty=2`・`pull n=1 age=4.2s echo=1 via poll`・`state 14KB`・`events refresh` など。契約 §3.6）が足され、数とバイトの大きさは列挙に無い。5 の「the sync times in the log sheet stay on the device」は合っている（「log sheet」は 16 行目が説明しているので、R の en の気づき 2 は当たらない） | 契約 §3.6（書かない物: ページの id・名前・中身・日付・アカウント）。契約 §7.3「記録の段は `r15` も替えたので触れない」。上限まで 4 バイト | **直さない**（契約の決め）。中身を外へ出さず、手書き・日付・個人の情報も無いので、16 行目の括弧の言うことは今も合う。足すなら `r15` の 16 行目と一緒に、日本語の要約を短くして（リードが決める） |
+| F4 | nit | 審査メモの 3・4（cloud icon）と、新機能の文・SUPPORT.en（cloud button） | 同じ ☁ を、審査メモは icon、利用者向けの文は button と言う | 審査メモは契約 §7.3 の字、利用者向けは PROPOSALS §1.2 の決め。どちらも ☁ と読める | **直さない**（記録だけ。審査メモは 4 バイトしか残らない） |
+| F5 | nit | 契約 §7.4 の問い 1 で B のときの字 | B の字は「同期しない」の 4 の 2 か所だけを替えるが、既知の制限の「同期の間隔」の 1 文（「画面の上の ☁ や、アプリの 設定 › 同期 の「今すぐ同期」を押すと、…予定の取得を頼んで…」）も ☁ を言う。B では ☁ は設定を開くだけで予定を読み直さないので、この 1 文も替えないと元と動きが違う | 契約 §8.5 の B の行（`onSyncTap` を今のまま）・§3.5（予定の読み直しは `ManualSync.run` の道）。版の FAQ の 1 文と 5 は ☁ を言わない | **B のときの字に足した**（下の「問い 1 で B のときの字」）。今は A なので、ファイルは替えない |
+
+### R の気づきの扱い（2 つのファイルの最後にある物）
+
+- `store-1_4_5.md` の 1（「設定」の字が iOS の設定の App と同じ）→ **当たらない**。11 のフォルダの設定の字は、どれもアプリの `settings.title` の字そのもの（機械で照らした。fr Réglages・de Einstellungen・it Impostazioni・pt と es Ajustes・zh 设置／設定・ko 설정）。iOS の名前と同じなのは、アプリが iOS の言い方に合わせて訳してあるためで、括弧の「設定は ⚙ から開きます」でアプリの中の物と分かる。2（3 文目の後ろ半分の掛かり）→ 元も「開いている間も、…取りに行き（…）、回線が切れて…同期します」と 1 文で同じ形。○。3（「回数が減る」と SUPPORT・審査メモの「30 秒ごとにはしない」「除く」）→ 元が「回数を減らします」で、訳はそのとおり。PROPOSALS §1.1 (b) のとおり、2 つのモードで止まるのは 30 秒ごとの取得だけで、前面に戻った後の追いかけは続くので、新機能の文の「回数が減る」と SUPPORT・審査メモの「30 秒ごとにはしない」は同じ事の言い方の違い。○。4（2 つ目の点の 2 文目の条件と「読み直す」）→ 元も 2 文目に条件を書かず、「読み直します」。iCloud が無いと ☁ は設定を開く（1 文目の条件の中）ので、2 文目は 1 文目の条件の中で読める。「読み直す」は届くと約束しない字（PROPOSALS §1.1、契約 §3.5）。○。5（3 つ目の点の「閉じる」）→ 元も「書いてすぐ閉じると」。1.4.5 でも上へ払うと止まることは SUPPORT の 5 と契約 §0.2・§0.6 にあり、新機能の文は 1.4.5 で「ホーム画面に戻っても」とだけ言うので、言い過ぎではない。○。6（de の und・bzw.、ko の括弧の 2 文、es と pt の冠詞）→ どれも PROPOSALS §1.2 の決めと書き方のとおり。○。7（pt-PT の語）→ GLOSSARY §1 の決まり（アプリの語は pt-BR の Ajustes、それ以外はポルトガルの言い方）のとおり。○。
+- `store-1_4_5-en.md` の 1 → 上の 3 と同じ（審査メモの「熱い時」は PROPOSALS §1.1 の照らしで、新機能の文と SUPPORT には書かない決め、0j-18）。○。2（log sheet）→ 16 行目が「a log sheet titled 「記録」」と説明している。○（関わる事は F3）。3（Synced・Syncing…）→ en の `sync.status.synced`「Synced」・`sync.status.syncing`「Syncing…」（U+2026）と同じ字（機械で照らした）。○。4 → F1。5（notices from iCloud）→ 元も「iCloud からの知らせ」で同じ言い方。契約 §0.6 も同じ字。○（替えない）。6（新機能の文の「Settings」）→ 上の 1 と同じ。○。7（新機能の文の「reload」）→ 上の 4 と同じ。○。8（外した「ページを開き直すと取り込まれます」）→ 契約 §7.4 が外すと決めた（同じページを 30 秒以内に取り直さないので効かないことがある、`SyncEngine.swift:205-209`）。日本語も同じに外している。○。
+
+### 元の日本語（照らした字）
+
+| 所 | 日本語の元 |
+| --- | --- |
+| W1 | ・手書きの同期を速くしました。書いてすぐホーム画面に戻っても、iOS・iPadOS が許す間、送り続けます。開いている間も、ほかの端末で書いた手書きをときどき取りに行き（低電力モード・低データモードの時は回数を減らします）、回線が切れて同期できなかった分は、つながるとすぐに同期します。 |
+| W2 | ・iCloud で同期している時は、画面の上の ☁ を押すと、すぐに同期します（これまでは設定が開きました。設定は ⚙ から開きます）。☁ と、設定 › 同期 の「今すぐ同期」では、カレンダーの予定も読み直します。 |
+| W3 | ・iPad と iPhone の両方をこの版にしてください。古い版の端末では、書いてすぐ閉じると、その端末で次にアプリを開くまで送られないことがあります（書いたものは消えません）。 |
+| RN145.ja | 手書きの同期を速くしました（離れた時にすぐ送る・開いている間も取りに行く・☁ で今すぐ同期）。（この後の「データ・購入・年齢区分は同じ。…サインイン不要。」は 1.4.4 と同じ字） |
+
+SUPPORT.en の行の元は、`docs/SUPPORT.md` の同じ所の同じ順の文です（下の表の「元」の列に頭の字を書いた）。
+
+### 全部の表（54 行）
+
+逆翻訳の字と R の注は、10 の訳が [docs/i18n/back/store-1_4_5.md](back/store-1_4_5.md)、英語が [docs/i18n/back/store-1_4_5-en.md](back/store-1_4_5-en.md) にあります。＊ は R が出だしを先に知っていた行です。
+
+| id | 元 | 意味 | 語と事実 | 注 |
+| --- | --- | --- | --- | --- |
+| 1.4.5.W1.zh-Hans | W1 | ○ | ○ | 3 文とも元のとおり。「取りに行き」を「获取（取ってくる）」、「回数を減らします」を「减少获取的次数」。低电量模式・低数据模式・主屏幕は iOS の名前【未確認】（PROPOSALS §5） |
+| 1.4.5.W1.zh-Hant | W1 | ○ | ○ | zh-Hans と同じ組み立て。低耗電模式・低數據模式・主畫面は iOS の名前【未確認】 |
+| 1.4.5.W1.ko | W1 | ○ | ○ | 「開いている間も」を「열려 있는 동안에도」で元と同じ「も」。저전력 모드・저데이터 모드・홈 화면【未確認】 |
+| 1.4.5.W1.fr-FR | W1 | ○ | ○ | 「ほかの端末で書いた手書き」を「ce que vous avez écrit à la main」（écriture manuscrite の重なりを避けた、PROPOSALS §1.2）。mode Économie d’énergie・mode Données faibles【未確認】 |
+| 1.4.5.W1.de-DE | W1 | ○ | ○ | 「低電力モード・低データモード」の「・」を und（どちらのモードでも）にした。iOS bzw. iPadOS。Stromsparmodus・Datensparmodus【未確認】 |
+| 1.4.5.W1.it | W1 | ○ | ○ | Lei の形（torna・ha scritto・Suoi）。Risparmio energetico・Dati ridotti【未確認】 |
+| 1.4.5.W1.pt-BR | W1 | ○ | ○ | 「送り続けます」を「continua o envio」（目的語は 1 文目から手書き）。Modo Pouca Energia・Modo Dados Reduzidos【未確認】 |
+| 1.4.5.W1.pt-PT | W1 | ○ | ○ | pt-BR と同じ意味。ecrã principal・aplicação・ligação と、小文字の modo de poupança de energia・modo de poucos dados（ポルトガルの iOS の言い方【未確認】） |
+| 1.4.5.W1.es-MX | W1 | ○ | ○ | 「lo que haya escrito」（接続法）は「ほかの端末で書いた手書き（があれば）」で元と同じ。modo de bajo consumo・modo de datos reducidos【未確認】 |
+| 1.4.5.W1.es-ES | W1 | ○ | ○ | es-MX と「no se ha podido」「se ha cortado」（現在完了）だけ違う |
+| 1.4.5.W2.zh-Hans | W2 | ○ | ○ | 设置・同步・立即同步はアプリの字（“ ” の中）。「押す」は iOS の「轻点」。「予定も」を「还会…日程」 |
+| 1.4.5.W2.zh-Hant | W2 | ○ | ○ | 設定・同步・立即同步はアプリの字（「 」の中）。「點一下」。行事曆中的行程 |
+| 1.4.5.W2.ko | W2 | ○ | ○ | 括弧の中の 2 文は元と同じ形。설정・‘동기화’・‘지금 동기화’ はアプリの字。「予定も」を「일정도」 |
+| 1.4.5.W2.fr-FR | W2 | ○ | ○ | Réglages・« Synchronisation »・« Synchroniser maintenant » はアプリの字（« » の内側に U+00A0）。évènements は GLOSSARY §1 の Apple のつづり |
+| 1.4.5.W2.de-DE | W2 | ○ | ○ | Einstellungen・„Synchronisierung“・„Jetzt synchronisieren“ はアプリの字。Schaltfläche は 1.4.1 からの語 |
+| 1.4.5.W2.it | W2 | ○ | ○ | Impostazioni・“Sincronizzazione”・“Sincronizza ora” はアプリの字。Suoi calendari |
+| 1.4.5.W2.pt-BR | W2 | ○ | ○ | Ajustes・“Sincronização”・“Sincronizar agora” はアプリの字 |
+| 1.4.5.W2.pt-PT | W2 | ○ | ○ | アプリの語は pt-BR の字（GLOSSARY §1）。secção・roda dentada・voltam a carregar はポルトガルの言い方 |
+| 1.4.5.W2.es-MX | W2 | ○ | ○ | Ajustes・“Sincronización”・“Sincronizar ahora” はアプリの es の字（アプリの話なので es-MX も Configuración ではない、GLOSSARY §3） |
+| 1.4.5.W2.es-ES | W2 | ○ | ○ | es-MX と 1 字も同じ |
+| 1.4.5.W3.zh-Hans ＊ | W3 | ○ | ○ | 1 文目は 1.4.4 と同じ字。2 文目は元のとおり（「古い版の端末」を「装有旧版本的设备」） |
+| 1.4.5.W3.zh-Hant ＊ | W3 | ○ | ○ | zh-Hans と同じ |
+| 1.4.5.W3.ko ＊ | W3 | ○ | ○ | 元のとおり |
+| 1.4.5.W3.fr-FR ＊ | W3 | ○ | ○ | 元のとおり |
+| 1.4.5.W3.de-DE ＊ | W3 | ○ | ○ | 「erst gesendet, wenn」で「次に開くまで送られない」と同じ |
+| 1.4.5.W3.it ＊ | W3 | ○ | ○ | 「inviata solo alla successiva apertura」で同じ |
+| 1.4.5.W3.pt-BR ＊ | W3 | ○ | ○ | 「pode só ser enviada quando」で同じ |
+| 1.4.5.W3.pt-PT ＊ | W3 | ○ | ○ | pt-BR と同じ意味 |
+| 1.4.5.W3.es-MX ＊ | W3 | ○ | ○ | 元のとおり |
+| 1.4.5.W3.es-ES ＊ | W3 | ○ | ○ | es-MX と lo ha escrito だけ違う |
+| 1.4.5.W1.en-US | W1 | ○ | ○ | 「取りに行き」を「checks … for handwriting」（確かめて取る）。Home Screen・Low Power Mode・Low Data Mode |
+| 1.4.5.W2.en-US | W2 | ○ | ○ | Settings・“Sync”・“Sync Now” はアプリの字。☁・⚙ は the cloud button・the gear button（PROPOSALS §1.2、SUPPORT.en と同じ） |
+| 1.4.5.W3.en-US ＊ | W3 | ○ | ○ | 元のとおり |
+| 1.4.5.AI.en-US | （1.4.4 と同じ字） | ○ | ○ | 1.4.4（b82a01e）と 1 字も同じ。18 の判定が今も有効 |
+| RN145.1a | 契約 §7.3 の 1 | ○ | ○ | 契約の字のまま。離れる時の送り（`LeaveSender`、`.active` から離れる時） |
+| RN145.1b | 同 | ○ | ○ | 契約の字のまま。`beginBackgroundTask` と期限で返す |
+| RN145.1c | 同 | ○ | ○ | `project.yml` の `UIBackgroundModes` は替えていない（PROPOSALS §2.1） |
+| RN145.2 | 契約 §7.3 の 2 と PROPOSALS §2.1 (a) | ○ | ○ | 60 秒は高い回線（携帯とテザリング）、熱い時も、回線の戻りは失敗の後だけ（`ForegroundPacer`。PROPOSALS §2.1）。「except」は 30 秒ごとの取得だけに掛かると読め、コードと合う |
+| RN145.3a | 契約 §7.3 の 3 | ○ | ○ | 契約の字のまま。iCloud の有無は 4 で分けた（0j-45）。cloud icon は F4 |
+| RN145.3b | 同 | ○ | ○ | 「ask iOS to refresh」は届くと約束しない字（契約 §3.5） |
+| RN145.4a | 契約 §7.3 の 4 | ○ | ○ | “Synced”・“Syncing…” は en の `sync.status.synced`・`sync.status.syncing` と同じ字（機械で照らした） |
+| RN145.4b | 同 | ○ | ○ | `.localOnly` で設定が開き、設定の脚注がわけを言う（`sync.footer.noAccount` など） |
+| RN145.5 | 契約 §7.3 の 5 と PROPOSALS §2.1 (b) | ○ | ○ | 時間の記録は審査の版でも書くので「TestFlight builds」を「the log sheet」にした直しは事実と合う。log sheet は 16 行目が説明。F3 |
+| RN145.ja | 日本語の要約（日本語の元そのもの） | — | ○ | 契約 §7.3 の字のまま。英語の 1〜3 の要約になっている。訳し戻す物ではない |
+| S.s4c | 4 の 3 文目「1.4.5 からは、アプリを開いている間も、…30 秒〜1 分ごとに取りに行きます（…☁ を押すと同期します）。」 | ○ | ○ | 「30 秒〜1 分ごとには取りに行きません」は契約 §7.4 の第 3 版の字（言い過ぎを直した字）のとおり。F2 |
+| S.s4d | 4 の 4 文目「すぐに取り込みたいときは、受け取る側の端末で…☁ を押してください（…でも同じです）。」 | ○ | ○ | the App's Settings > Sync・“Sync Now” はアプリの字 |
+| S.s4e | 4 の 5 文目「1.4.4 までの版では、…「今すぐ同期」を押すか、ほかのアプリに切り替えてから戻ってください。」 | ○ | ○ | 元のとおり（en は the App's を足して iOS の設定と分けた） |
+| S.s5a | 5 の 1 文目「書いた側の端末が 1.4.4 までの版のときは、…数秒おいてアプリを閉じてください。」 | ○ | ○ | 元のとおり |
+| S.s5b | 5 の 2 文目「すぐに閉じると、…送られないことがあります（書いたものは消えません）。」 | ○ | ○ | 元のとおり |
+| S.s5c | 5 の 3 文目「1.4.5 からは、書いてすぐホーム画面に戻っても、iOS・iPadOS が許す間、送り続けます。」 | ○ | ○ | 元のとおり（iOS and iPadOS） |
+| S.s5d | 5 の 4 文目「アプリの切り替え画面で上へ払って終わらせたときは、次に開いたときに送ることがあります。」 | ○ | ○ | 元のとおり。日英とも弱い言い方（F1） |
+| S.s5e | 5 の 5 文目「終わらせた端末には、次に開くまで iCloud からの知らせも届きません。」 | ○ | ○ | 元のとおり（契約 §0.6 と同じ字） |
+| S.v.3 | 版の FAQ の最後の段落の 3 文目「1.4.4 までの端末で、書いてすぐアプリを閉じると、…（書いたものは消えません。1.4.5 からは、…送り続けます）。」 | ○ | ○ | 元のとおり。段の最後に行を足していない（契約 §7.4。`r15` とぶつからない） |
+| S.l.sync | 「同期の間隔」の行の最後の文「1.4.5 から、手書きを iCloud で同期しているときは、画面の上の ☁ や、…「今すぐ同期」を押すと、…予定の取得を頼んでから読み直します（…すぐには届かないことがあります）。」 | ○ | ○ | 元のとおり。行の中に足した（契約 §7.4）。B のときは F5 |
+
+### 問い 1 で B のときの字（用意。今は A で書いた）
+
+答えが届くまでは A のままです（契約 §0.4。12/6 の最後の自動の確かめの前までに答えが無ければ既定 A）。B を選ばれたら、次の字に替え、替えた行は**元を見ない逆翻訳と判定をやり直します**（契約 §8.5。この R は元を読んだので、やり直しは別の R が要る）。
+
+- **新機能の文の 2 つ目の点**: 契約 §7.2 の B の字「・設定 › 同期 の「今すぐ同期」で、カレンダーの予定も読み直します。」と、11 の訳の B の字は [PROPOSALS_1_4_5.md](../store/PROPOSALS_1_4_5.md) §4 にあります（役 A が書いた。A の 2 つ目の点の 2 文目から「☁ と」を外し、動詞を単数にした形で、アプリの語は A と同じ字）。1 つ目と 3 つ目の点は替わりません。
+- **審査メモ**: 契約 §7.3 の B の形（3 と 4 を「3. Settings > Sync > Sync Now also asks iOS to refresh the calendars (EKEventStore.refreshSourcesIfNecessary).」の 1 項目にし、5 を 4 に。To check は無くす）。日本語の要約の 1.4.5 の文は「手書きの同期を速くしました（離れた時にすぐ送る・開いている間も取りに行く）。」（PROPOSALS §4。L-9 の数え方で 3,630 バイト）。
+- **SUPPORT 日英の「同期しない」の 4**（契約 §7.4 の B の字。英語は契約の「英語も同じにする」に合わせてこの R が書いた案で、まだ誰も逆翻訳していない。W が決める）:
+  - 括弧の「☁ を押すと同期します」→「「今すぐ同期」を押すと同期します」。en「tap the cloud button to sync」→「tap “Sync Now” in the App's Settings > Sync to sync」。
+  - 「すぐに取り込みたいときは、受け取る側の端末で画面の上の ☁ を押してください（アプリの 設定 › 同期 の「今すぐ同期」でも同じです）。」→「すぐに取り込みたいときは、受け取る側の端末でアプリの 設定 › 同期 の「今すぐ同期」を押してください。」。en「To bring in the changes right away, tap the cloud button (☁) at the top of the screen on the receiving device (“Sync Now” in the App's Settings > Sync does the same).」→「To bring in the changes right away, tap “Sync Now” in the App's Settings > Sync on the receiving device.」。
+- **SUPPORT 日英の「同期の間隔」の 1 文（F5。契約 §7.4 の B の字に無い所）**: 「画面の上の ☁ や、アプリの 設定 › 同期 の「今すぐ同期」を押すと」→「アプリの 設定 › 同期 の「今すぐ同期」を押すと」。en「tapping the cloud button (☁) at the top of the screen or “Sync Now” in the App's Settings > Sync asks」→「tapping “Sync Now” in the App's Settings > Sync asks」。
+- 版の FAQ の 1 文と 5 は ☁ を言わないので、B でも替わりません。`README.md:77` は B なら今のまま（契約 §7.5、リード）。
+
+### 元を見ない逆翻訳がまだの物
+
+- 無し（この節の 53 行。RN145.ja は日本語の元なので訳し戻さない）。
+- B のときの字（上）は、どれもまだです（B を選ばれたら、別の R が元を見ずに）。
+
+### リードが決める物
+
+- F1 の 5 の 4 文目を日英とも替えるか（替えるなら W。契約 §7.4 の字から離れる）。
+- F3 の審査メモの記録の段（16 行目）を `r15` と一緒に直すか（今は契約の決めで触れない。上限まで 4 バイト）。
+- **iOS の名前の確かめ**【未確認】: ホーム画面・低電力モード・低データモードの 10 の言語の字（PROPOSALS §1.2）は、この作業が通信しない決まりなので、Apple のサポート記事と照らしていません。R の知っている iOS の画面の名前とは、どれも食い違いません（とくに de の Datensparmodus、fr の mode Données faibles、pt-PT の modo de poupança de energia・modo de poucos dados、zh-Hant の低耗電模式・低數據模式）が、確かめではありません。確認ページの前に GLOSSARY §3 の形で照らし、足すなら GLOSSARY §10 に（PROPOSALS §5）。
+- 問い 1 の答え（上の「B のときの字」）。
+- Web の枝 `r145-legal` への SUPPORT 日英の写しと、最終更新の日（契約 §7.4、リードの段）。この段は逆翻訳の 2 つのファイルとこの節だけを足しました。
+
+### 機械で照らしたこと
+
+この節の R が、python で照らしました（スクラッチの使い捨てのスクリプト。リポジトリには入れていない）。
+
+- 逆翻訳のファイルの「訳」の列: 53 行とも、枝のファイルの字と 1 字も同じ（fr-FR の U+00A0 も）。
+- 新機能の文の 11 のフォルダ: どれも 3 つの点 → 空の行 → 訳についての 1 行。3 つ目の点の 1 文目と訳についての 1 行は 1.4.4（b82a01e）と同じ字。es-MX と es-ES の違いは 3 か所（pudo／ha podido・cortó／ha cortado・escribió／ha escrito）と、1.4.4 からの訳についての 1 行の 1 か所。
+- アプリの語: 11 のフォルダとも、2 つ目の点に、その言語の `settings.title`・`settings.sync.header`・`settings.sync.now` の字があり、節の名前と「今すぐ同期」は GLOSSARY §1 の引用符の中（en・zh-Hans・es・it・pt “ ”、zh-Hant 「 」、ko ‘ ’、fr « »（内側に U+00A0、4 か所）、de „ “）。ほかの引用符は無い。
+- 審査メモ: b82a01e と比べて替わったのは 3〜8 行目（1.4.5 の段）と 30 行目（日本語の要約）だけ。“Synced”・“Syncing…” は en のアプリの字と同じ。
+- SUPPORT 日英: b82a01e と比べて替わったのは、それぞれ「同期しない」の 4・5（足した）・6（前の 5 と同じ字）、版の FAQ の最後の段落、「同期の間隔」の行だけ。4 と 5 は日英とも 5 文ずつで同じ順。版の FAQ と「同期の間隔」は日英とも 1 文ずつ足した。
+- 宣伝文: 13 の `promo.txt` は afc66fc と同じ字。
+- アプリの字: `Localizable.xcstrings` と `tools/l10n` の訳に b82a01e からの差は無い（足されたのは `tools/l10n/ja-baseline-ref-1.4.5.txt` の 1 行）。
+
+### 字数とバイト
+
+| 物 | 字数（L-9。最後の改行を除く。上限 4,000） | ファイルのバイト（`wc -c`） |
+| --- | ---: | ---: |
+| `ja/whatsnew.txt` | 342（1.4.4 は 318） | 947（919） |
+| `source-ja/whatsnew.txt` | 387（363） | 1,070（1,042） |
+| `en-US/whatsnew.txt`（en-GB・en-AU・en-CA も） | 1,061（886） | 1,076（893） |
+| `zh-Hans/whatsnew.txt` | 362（288） | 961（809） |
+| `zh-Hant/whatsnew.txt` | 363（293） | 964（824） |
+| `ko/whatsnew.txt` | 489（420） | 1,148（989） |
+| `fr-FR/whatsnew.txt`（fr-CA も） | 1,337（1,125） | 1,424（1,202） |
+| `de-DE/whatsnew.txt` | 1,351（1,067） | 1,387（1,090） |
+| `it/whatsnew.txt` | 1,293（1,021） | 1,333（1,056） |
+| `pt-BR/whatsnew.txt` | 1,135（987） | 1,186（1,023） |
+| `pt-PT/whatsnew.txt` | 1,164（996） | 1,221（1,027） |
+| `es-MX/whatsnew.txt` | 1,215（1,006） | 1,252（1,035） |
+| `es-ES/whatsnew.txt` | 1,228（1,009） | 1,263（1,037） |
+| `review-note.txt`（上限 4,000 バイト） | 3,798 字（1.4.4 は 3,477） | 3,997（3,766。最後の改行を除くと 3,996。**4 バイト残る**） |
+
+いちばん長い de-DE でも 2,649 字残ります。R が逆翻訳のファイルの頭に書いた字の数は、ファイルの最後の改行を含めた数です（L-9 の数え方より 1 多い）。
+
+### lint
+
+この節の 2 つの逆翻訳のファイルを足した枝 `r145-w-text` の木で、`/usr/bin/python3 -I tools/l10n/lint.py`（L-1〜L-14）は ok です（L-2 532 keys・L-6 4,617 translations は 1.4.4 と同じ。L-9 は「ok: 12 locales, the URLs on the English side」。L-12 の警告 58 は前からのアプリの字の幅の目安だけで、この節の文はアプリの文字列ではない）。通信はしていません（App Store Connect にも触れていない）。
+
+### §24.1 直しの後の逆翻訳（R2）
+
+W2 の直し（枝 `r145-w-text` の f5da5f7・3ee1fe2。9661e58 の上）で替わった英語と訳の 9 行を、新しく呼ばれた役 R2 が日本語の元を見ずに訳し戻しました（[docs/i18n/back/store-1_4_5-fix.md](back/store-1_4_5-fix.md)、4740a7e、2026-12-03 16:08 JST から）。その commit の後に、R2 が日本語の元（`docs/SUPPORT.md` の「同期しない」の 4・5、`docs/store/ja/whatsnew.txt` の 1 つ目の点）を開いて照らしました（16:11 JST から）。**母語の人の確認ではありません。**
+
+- 【事実】R2 が逆翻訳の前に見た物は、逆翻訳のファイルの頭のとおりです。それに加えて、作業の初めに `git log --oneline -5` で W2 の 2 つの commit の件名（SUPPORT の 4 の熱い時、5 の App スイッチャーの文（F1）、審査メモの「a message such as」、5 つのロケールの低電力・低データモードの Apple の名前、など）を読みました。ファイルの頭に書き漏らしたので、ここに書きます（逆翻訳のファイルは、元を開いた後に 1 字も替えていない）。
+- 【推定】だから R2 は、9 行とも「何を直したか」を先に知っていました。直した後の日本語の字そのものは、`locales.json` の差分の頭 400 字に出た 1 か所（ja の新機能の文の、低電力モード・低データモードの時の書き方）を除いて見ていません。元を見ない逆翻訳として弱いのは、S.s4c の「熱い時」、S.s5d、RN145.4a、5 つのモードの名前です。
+- 見方は §24 と同じ 2 つ（意味、語と事実）です。モードの名前は、Apple のサポートの各国語のページ（低データモードは 102433、低電力モードは HT205234）の題と手順の字と照らしました（WebFetch で読んだ。iOS の画面そのものは見ていない）。
+
+#### 結果
+
+| 行 | 判定 ○/△/× | 注 |
+| --- | --- | --- |
+| S.s4c（`docs/SUPPORT.en.md`「同期しない」の 4 の 3 文目） | ○ | 元「…（低電力モード・低データモードのとき、本体が熱いときと Mac では、30 秒〜1 分ごとには取りに行きません。☁ を押すと同期します）」と同じ中身。熱い時が足され、日本語と同じ 4 つの時になった。nit G1: 英語の「when the device is hot and on a Mac」は、続けて読むと「熱く、かつ Mac の上」の 1 つの条件にも読める（R2 が逆翻訳で迷った所）。審査メモの 2（5 行目、§24 で ○）も同じ形。 |
+| S.s5d（同じ 5 の 4 文目） | ○ | 元「アプリの切り替え画面で上へ払って終わらせたときは、送り終える前だと、次に開くまで送られないことがあります。」と同じ。§24 の F1 の案のとおりで、2 文目と同じ「次に開くまで送られない」の形になった。「open the App again」の端末は、前の文の「on that device」で分かる。 |
+| RN145.4a（`docs/store/review-note.txt` 7 行目、4 の 1 文目） | ○ | 「a message such as」で、出る字が 2 つに限らないと分かる。“Synced”・“Syncing…” は §24 で en のアプリの字と機械で照らした字のまま。審査メモは英語が元で、日本語の要約の「☁ で今すぐ同期」と合う。 |
+| RN145.ja（同じ 30 行目、日本語の要約） | ○（語と事実だけ） | 「離れた時」→「離れる時」、「取りに行く」→「取る」。英語の 1〜3・5 と合う。「取る」は何を取るかを書かないが、要約の短さのためで意味は通る。ファイルは 3,996 バイト（最後の改行を除くと 3,995。上限 4,000 まで 5 バイト）。 |
+| W1 es-MX（3 文目） | ○ | 元「（低電力モード・低データモードの時は回数を減らします）」のとおり。Apple の es-MX の名前は「modo Ahorrar batería」（題の字）と「Ahorrar datos」（題では modo を付けない）。訳の「el modo Ahorrar datos」は名前の前に modo を足した形で、名前と意味は同じ。 |
+| W1 fr-FR（3 文目） | ○ | 元のとおり。Apple の fr-FR は「mode Économie d’énergie」「mode Faibles données」で、訳と同じ。 |
+| W1 it（3 文目） | ○ | 元のとおり。Apple の it は「modalità "Risparmio energetico"」と「Consumo limitato di dati」（題では「l’opzione Consumo limitato di dati」）。訳の「in modalità Consumo limitato di dati」は、名前は同じで、前の語が modalità。 |
+| W1 pt-BR（3 文目） | ○ | 元のとおり。Apple の pt-BR は「Modo Pouca Energia」「Modo de Economia de Dados」で、訳と同じ。 |
+| W1 pt-PT（3 文目） | ○ | 元のとおり。Apple の pt-PT は「Modo de baixo consumo」「Modo de dados reduzidos」で、訳と同じ。 |
+| ja・source-ja の 2 つ目の点（`docs/store/ja/whatsnew.txt`・`docs/store/source-ja/whatsnew.txt` の 2 行目。0j-57） | ○（逆翻訳なし。0j-61） | 「☁（雲のボタン）」「⚙（歯車のボタン）」は、日本語だけに語を足した替え。11 の訳は前から語で言っている（cloud button・gear button と、各言語の雲のボタン・歯車のボタンの語）ので、新しい逆翻訳はしない。訳は今も元と合う（11 のフォルダの 2 つ目の点はどれも語で言い、☁・⚙ の記号があるのは ja・source-ja だけ）。この行は R2 の判定ではなく、リードの決め（0j-61）を役 W3 が書いた（2026-12-03 16 時台 JST）。 |
+| **計** | **○ 10・△ 0・× 0**（R2 が逆翻訳した 9 行と、0j-61 の 1 行） | **nit 1（G1。0j-60 で直した）** |
+
+**× は 0、△ も 0 です。** 5 つの新機能の文は、どれも元と同じく「その時は回数が減る（止まるとは言わない）」の意味で、熱い時と Mac を書かないのも元と同じです。R2 は店の文と SUPPORT の字を替えていません。
+
+#### 指摘と扱い
+
+| # | 重さ | 所 | 中身 | 扱い |
+| --- | --- | --- | --- | --- |
+| G1 | nit | `docs/SUPPORT.en.md` の S.s4c と、`docs/store/review-note.txt` の 2（5 行目） | 「…, when the device is hot and on a Mac」の最後の 2 つが 1 つの条件にも読める。日本語の元（「本体が熱いときと Mac では」）は 2 つの時と読める | **直さない**（この役は字を替えない。記録だけ）。替えるなら並べ替えで、SUPPORT.en は「(on a Mac, in Low Power Mode, in Low Data Mode or when the device is hot, it does not check every 30 seconds to 1 minute; tap the cloud button to sync)」、審査メモは「except on a Mac, in Low Power or Low Data Mode or when the device is hot,」（審査メモは残り 5 バイトなので、替えたらバイトを数え直す。W かリードが決める） |
+
+#### ほかに見たこと
+
+- 【事実】替えていないロケールのかっこの名前: es-ES の「modo de bajo consumo」「modo de datos reducidos」は、Apple の es-ES のページの字と同じ（WebFetch）。en-US・de-DE・ko・zh-Hans・zh-Hant は Apple のページと照らしていない（【推定】どれも Apple の名前の形: Low Power Mode・Low Data Mode、Stromsparmodus・Datensparmodus、저전력 모드・저데이터 모드、低电量模式・低数据模式、低耗電模式・低數據模式）。
+- 【事実】機械で照らしたこと: 逆翻訳のファイルの「訳」の列の 9 行は、どれも枝のファイルの字にそのまま含まれる（python、スクラッチの使い捨て。リポジトリには入れていない）。替わったファイルのバイトは、es-MX 1,248・fr-FR 1,424・it 1,345・pt-BR 1,191・pt-PT 1,217・`review-note.txt` 3,996（`wc -c`）。
+- 【事実】lint: この節を足した木で `/usr/bin/python3 -I tools/l10n/lint.py`（L-1〜L-14）は ok（L-9「ok: 12 locales, the URLs on the English side」、L-12 の警告 58 は §24 と同じアプリの字の幅の目安だけ）。App Store Connect には触れていません。
+
+### §24.2 G1 の並べ替えの後の逆翻訳（R3）
+
+W3 の直し 39df7bb（0j-60。G1 の並べ替え）で替わった英語の 2 行を、新しく呼ばれた役 R3 が日本語の元を見ずに訳し戻しました（[docs/i18n/back/store-1_4_5-fix2.md](back/store-1_4_5-fix2.md)、9574bbc、2026-12-03 16:30 JST）。その commit の後に、R3 が日本語の元（`docs/SUPPORT.md` の「同期しない」の 4 のかっこ）と、契約 §7.3（あわせて §3.2・§3.3）、`Sources/TegakiCalendar/Sync/ForegroundPacer.swift` の門（:170-235）を開いて照らしました（16:31 JST から）。**母語の人の確認ではありません。**
+
+- 【事実】R3 が逆翻訳の前に見た物は、逆翻訳のファイルの頭のとおりです。依頼の文に旧と新の英語と「G1 の並べ替え」の名前があったので、R3 は「何を直したか」を先に知っていました。日本語の字は見ていません。直近 3 つの commit の件名は、逆翻訳の commit の後に読みました。
+- 【推定】だから、この逆翻訳で確かめられるのは「新しい英語が字どおりにどう読めるか」です。「旧の読み違いが消えたか」は、直しの狙いを知ったうえで見ています。
+
+#### 結果
+
+| 行 | 判定 ○/△/× | 注 |
+| --- | --- | --- |
+| S.s4c（`docs/SUPPORT.en.md` 77 行目、「同期しない」の 4 の 3 文目のかっこ） | ○ | 逆翻訳「（Mac では、低電力モードでは、低データモードでは、または端末が熱いときは、30 秒から 1 分ごとには確かめません。同期するにはクラウドのボタンをタップしてください）」。元「（低電力モード・低データモードのとき、本体が熱いときと Mac では、30 秒〜1 分ごとには取りに行きません。☁ を押すと同期します）」と同じ 4 つの時で、どれか 1 つで止まる意味。「には」（ほかのきっかけでは取りに行く）も残る。並びは元と違う（英語は Mac が先、元は最後）が、意味は替わらない（0j-60 の並べ替え。日本語は「…ときと Mac では」で 2 つの時と読めるので替えない、§24.1 の G1）。コードの門 5（低電力・低データ・`thermalState` が `.serious` 以上）と門 8（`isiOSAppOnMac`）と同じ（`ForegroundPacer.swift:192`・:202-205）。旧の「hot and on a Mac」の 1 つの条件の読みは、新では出なかった。 |
+| RN145.2（`docs/store/review-note.txt` 5 行目、2） | ○ | 逆翻訳「開いている間は、iCloud の変更を 30 秒ごと（モバイル通信かホットスポットでは 60 秒ごと）に確かめます。ただし、Mac では、低電力モードか低データモードでは、または端末が熱いときは除きます。そして、アクティブになってから数秒後と、同期に失敗したあとでネットワークが戻ったときに同期します。」契約 §7.3 の 2 の意味（開いている間の定期の取得、その例外、前面の後と回線の戻りの同期）と合う。§7.3 の第 3 版の字には「熱い」と「hotspot」が無いが、§3.2 の門 5 と間隔（`NWPath.isExpensive` で 60 秒）には有り、今の字の方がコードに近い。コード: 30／60 秒（`Timing.wifi`・`cellular` :38-39。`isExpensive` は携帯回線とインターネット共有、`NetworkWatch.swift:7`）。例外の 3 つは定期の取得の門だけ（`periodicGatesOpen` :191-207）。前面の後の 5 秒・15 秒（`Timing.followUps` :42、`followUpGatesOpen` :210-）と回線の戻り（`.offline` のときだけ、`networkGatesOpen` :227-）には、Mac と電力の門が無い。R3 は元を見る前に「except は 30 秒ごとの確認だけにかかり、後ろの同期は Mac でも行う」と読んだ（逆翻訳のファイルの気づき 4）。コードと同じ読み。 |
+| **計** | **○ 2・△ 0・× 0** | **nit 0。新しい指摘なし** |
+
+#### ほかに見たこと
+
+- 【推定】S.s4c の頭の「on a Mac,」は、「Mac では、（そのうえ）低電力モードなどのときは」と、Mac だけの前置きにも読めなくはない（逆翻訳のファイルの気づき 3）。ただ「in …」が 2 つ並んで最後が「or」なので列と読むのが自然で、R3 も迷わなかった。nit にしない。
+- 【推定】RN145.2 の「a few seconds after it becomes active」は、コードでは 5 秒後と 15 秒後（`Timing.followUps`）。15 秒は「数秒」より長いが、契約 §7.3 の字のままで、今回の直しで替わった所でもない。指摘にしない。
+- 【事実】範囲の外の 1 つ: S.s4c の「it also checks for handwriting …」の「also」を、R3 は「手書きも」と訳した。元の「も」は「アプリを開いている間も」にかかる。今回替わった所ではない（旧の字にもある）。意味はほぼ同じ（開いた時・戻った時に加えて、開いている間も取りに行く）なので、指摘にしない。
+- 【事実】機械で照らしたこと: 2 行の新しい英語は、枝のファイルの字にそのまま 1 回ずつ含まれる（`/usr/bin/grep -c -F`）。39df7bb で `docs/SUPPORT.en.md` と `docs/store/review-note.txt` は 1 行ずつ替わり、審査メモの日本語の要約・`docs/SUPPORT.md`・`docs/store/ja` は替わっていない。`review-note.txt` は 3,995 バイト（`wc -c`）で、`/usr/bin/python3 -I tools/l10n/lint.py --only L-9` は ok（12 locales）。
+- 【事実】見ていない物: 39df7bb で同じ形に並べ替えた PROPOSALS §4.1 の B の英語は、この 2 行に入っていないので逆翻訳していない。R3 は店の文と SUPPORT の字を替えていない。App Store Connect には触れていない。
