@@ -42,9 +42,7 @@ enum ManualSync {
         case .synced, .pending, .syncing, .offline, .error:
             break
         }
-        if serverWaiting {
-            return .showStatus
-        }
+        // MUTATION MC5: no gate of the server's wait (☁ syncs during it too)
         if running {
             return .ignore
         }
