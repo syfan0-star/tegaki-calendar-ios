@@ -128,7 +128,8 @@ enum SyncTimeLog {
 
     /// The line `LeaveSender` writes once it knows what it sends (T3): the number of dirty pages, never their names.
     static func leaveLine(background: Bool, dirty: [String], erase: Bool = false) -> String {
-        "leave bg=\(background ? 1 : 0) dirty=\(dirty.count)" + (erase ? " erase=1" : "")
+        // MUTATION MT3: the dirty pages' names go into the line
+        "leave bg=\(background ? 1 : 0) dirty=\(dirty.count) \(dirty.joined(separator: ","))" + (erase ? " erase=1" : "")
     }
 
     /// The line after `LeaveSender`'s round trip (T7): `leave sent 2.4s (pull 0.6s push 1.4s)`. `pull` and `push` count from
