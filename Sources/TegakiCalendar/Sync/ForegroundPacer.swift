@@ -202,6 +202,7 @@ final class ForegroundPacer {
         }
         guard ForegroundPacer.statusAllowsRound(snapshot.status) else { return false }
         // MUTATION MP5: gate 3 (the last round trip, `lastSyncAt`) is not looked at
+        // MUTATION MP9: (gate 3 compared without the slack: gate 3 is gone with MP5 above)
         if let state = network.current, !state.reachable || state.constrained {
             return false
         }
@@ -260,8 +261,8 @@ final class ForegroundPacer {
     /// `lastSyncAt`.
     private func nextPeriodicDelay() -> TimeInterval {
         let interval = periodicInterval
-        guard let last = sync.snapshot.lastSyncAt else { return interval }
-        return min(interval, max(1, last.addingTimeInterval(interval).timeIntervalSince(clock())))
+        // MUTATION MP9: a fixed beat (always the interval, whatever `lastSyncAt` says)
+        return interval
     }
 
     private func followUps(_ current: Int) async {
