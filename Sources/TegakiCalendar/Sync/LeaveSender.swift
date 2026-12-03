@@ -140,10 +140,7 @@ final class LeaveSender {
         default:
             break
         }
-        if let until = serverWait(), until > clock() {
-            SyncTimeLog.note("leave skip wait")
-            return nil
-        }
+        // MUTATION ML9: the server wait is not looked at: the send starts while the server said wait (0j-28) (was: if let until = serverWait(), until > clock() { note; return nil })
         turn += 1
         let myTurn = turn
         if held == nil {
