@@ -1,9 +1,11 @@
 No sign-in, no account creation and no demo account are needed.
 
-What is new in 1.4.4
-1. On month and year pages, handwriting alone no longer makes a row taller or moves what is below it. Writing that goes past the bottom of a cell stays where it was written and overlaps the cell below (in a month's last week, the notes area; on a year page, the row for the 31st ends at the bottom of the paper, and nothing below it appears). Rows still grow for events, so every all-day event stays visible (as before, a row that grows for events can still shift strokes that cross into it).
-2. To check: open a month page, write a large character across the bottom line of a day cell, lift the pencil (or finger) and wait a second: the row keeps its height and the character keeps its shape.
-3. Unchanged: data (App Privacy stays "Data Not Collected"), handwriting storage, purchases and the age rating.
+What is new in 1.4.5
+1. Handwriting is now sent as soon as the app leaves the screen (Home, another app or the app switcher). While it finishes, the app asks iOS for a short background time with UIApplication.beginBackgroundTask and ends it when the upload is done or the time runs out. No new background modes are added.
+2. While open, it checks iCloud for changes every 30 s (60 s on cellular or a hotspot), except in Low Power or Low Data Mode, when the device is hot and on a Mac, and syncs a few seconds after it becomes active and when the network returns after a failed sync.
+3. Tapping the cloud icon at the top now syncs at once (it used to open Settings; Settings is the gear next to it). The cloud icon and Settings > Sync > Sync Now also ask iOS to refresh the calendars (EKEventStore.refreshSourcesIfNecessary).
+4. To check (signed in to iCloud): tap the cloud icon at the top; a "Synced" or "Syncing…" message appears and Settings does not open. Without iCloud the cloud icon opens Settings as before, which shows why.
+5. Unchanged: data (App Privacy stays "Data Not Collected"; the sync times in the log sheet stay on the device), handwriting storage, purchases and the age rating.
 
 The app follows the device language (10 languages since 1.2; any other language shows English). Per-app language: Settings > Apps > Tegaki > Language.
 
@@ -25,4 +27,4 @@ https://syfan0-star.github.io/tegaki-calendar/app/privacy.html
 https://syfan0-star.github.io/tegaki-calendar/app/support.html
 
 --- 日本語の要約 ---
-月と年のページで、手書きしても行の高さが広がらなくなりました（はみ出した所は下のマスやメモ欄に重なって見えます。年の 31 日の行より下は紙の外で見えません。予定では今までどおり広がります）。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
+手書きの同期を速くしました（離れた時にすぐ送る・開いている間も取りに行く・☁ で今すぐ同期）。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
