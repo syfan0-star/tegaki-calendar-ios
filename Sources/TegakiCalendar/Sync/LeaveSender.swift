@@ -152,7 +152,8 @@ final class LeaveSender {
             self.saveFirst()
             let state = self.sync.state
             SyncTimeLog.note(SyncTimeLog.leaveLine(background: background, dirty: state.dirty, erase: state.pendingCloudErase))
-            if self.sync.snapshot.dirtyCount > 0 || state.pendingCloudErase {
+            // MUTATION ML1: gate B is not looked at: the send goes with nothing dirty and no erase pending (was: if self.sync.snapshot.dirtyCount > 0 || state.pendingCloudErase {)
+            if true {
                 SyncTimeLog.setTrigger(.leave)
                 await self.sync.syncNow()
                 await self.sync.waitUntilIdle()
