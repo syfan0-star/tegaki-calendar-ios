@@ -107,7 +107,8 @@ final class LeaveSender {
     func sceneLeft(background: Bool) -> Task<Void, Never>? {
         let fromActive = wasActive
         wasActive = false
-        let task = fromActive ? startSend(background: background) : nil
+        // MUTATION ML7: .inactive sends nothing: the mark is lowered, no time and no send start (was: let task = fromActive ? startSend(background: background) : nil)
+        let task = (fromActive && background) ? startSend(background: background) : nil
         if background {
             noteBudget()
         }
