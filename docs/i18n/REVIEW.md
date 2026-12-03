@@ -4249,7 +4249,8 @@ W2 の直し（枝 `r145-w-text` の f5da5f7・3ee1fe2。9661e58 の上）で替
 | W1 it（3 文目） | ○ | 元のとおり。Apple の it は「modalità "Risparmio energetico"」と「Consumo limitato di dati」（題では「l’opzione Consumo limitato di dati」）。訳の「in modalità Consumo limitato di dati」は、名前は同じで、前の語が modalità。 |
 | W1 pt-BR（3 文目） | ○ | 元のとおり。Apple の pt-BR は「Modo Pouca Energia」「Modo de Economia de Dados」で、訳と同じ。 |
 | W1 pt-PT（3 文目） | ○ | 元のとおり。Apple の pt-PT は「Modo de baixo consumo」「Modo de dados reduzidos」で、訳と同じ。 |
-| **計** | **○ 9・△ 0・× 0** | **nit 1（G1）** |
+| ja・source-ja の 2 つ目の点（`docs/store/ja/whatsnew.txt`・`docs/store/source-ja/whatsnew.txt` の 2 行目。0j-57） | ○（逆翻訳なし。0j-61） | 「☁（雲のボタン）」「⚙（歯車のボタン）」は、日本語だけに語を足した替え。11 の訳は前から語で言っている（cloud button・gear button と、各言語の雲のボタン・歯車のボタンの語）ので、新しい逆翻訳はしない。訳は今も元と合う（11 のフォルダの 2 つ目の点はどれも語で言い、☁・⚙ の記号があるのは ja・source-ja だけ）。この行は R2 の判定ではなく、リードの決め（0j-61）を役 W3 が書いた（2026-12-03 16 時台 JST）。 |
+| **計** | **○ 10・△ 0・× 0**（R2 が逆翻訳した 9 行と、0j-61 の 1 行） | **nit 1（G1。0j-60 で直した）** |
 
 **× は 0、△ も 0 です。** 5 つの新機能の文は、どれも元と同じく「その時は回数が減る（止まるとは言わない）」の意味で、熱い時と Mac を書かないのも元と同じです。R2 は店の文と SUPPORT の字を替えていません。
 
