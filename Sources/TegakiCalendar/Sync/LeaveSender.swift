@@ -108,7 +108,8 @@ final class LeaveSender {
         let fromActive = wasActive
         wasActive = false
         // MUTATION ML7: .inactive sends nothing: the mark is lowered, no time and no send start (was: let task = fromActive ? startSend(background: background) : nil)
-        let task = (fromActive && background) ? startSend(background: background) : nil
+        // MUTATION ML8: an .inactive that does not come from .active sends too (0j-27); with ML7 above: (fromActive && background) || (!fromActive && !background) (was, before ML7: fromActive)
+        let task = ((fromActive && background) || (!fromActive && !background)) ? startSend(background: background) : nil
         if background {
             noteBudget()
         }
