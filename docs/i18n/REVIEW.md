@@ -4227,3 +4227,40 @@ SUPPORT.en の行の元は、`docs/SUPPORT.md` の同じ所の同じ順の文で
 ### lint
 
 この節の 2 つの逆翻訳のファイルを足した枝 `r145-w-text` の木で、`/usr/bin/python3 -I tools/l10n/lint.py`（L-1〜L-14）は ok です（L-2 532 keys・L-6 4,617 translations は 1.4.4 と同じ。L-9 は「ok: 12 locales, the URLs on the English side」。L-12 の警告 58 は前からのアプリの字の幅の目安だけで、この節の文はアプリの文字列ではない）。通信はしていません（App Store Connect にも触れていない）。
+
+### §24.1 直しの後の逆翻訳（R2）
+
+W2 の直し（枝 `r145-w-text` の f5da5f7・3ee1fe2。9661e58 の上）で替わった英語と訳の 9 行を、新しく呼ばれた役 R2 が日本語の元を見ずに訳し戻しました（[docs/i18n/back/store-1_4_5-fix.md](back/store-1_4_5-fix.md)、4740a7e、2026-12-03 16:08 JST から）。その commit の後に、R2 が日本語の元（`docs/SUPPORT.md` の「同期しない」の 4・5、`docs/store/ja/whatsnew.txt` の 1 つ目の点）を開いて照らしました（16:11 JST から）。**母語の人の確認ではありません。**
+
+- 【事実】R2 が逆翻訳の前に見た物は、逆翻訳のファイルの頭のとおりです。それに加えて、作業の初めに `git log --oneline -5` で W2 の 2 つの commit の件名（SUPPORT の 4 の熱い時、5 の App スイッチャーの文（F1）、審査メモの「a message such as」、5 つのロケールの低電力・低データモードの Apple の名前、など）を読みました。ファイルの頭に書き漏らしたので、ここに書きます（逆翻訳のファイルは、元を開いた後に 1 字も替えていない）。
+- 【推定】だから R2 は、9 行とも「何を直したか」を先に知っていました。直した後の日本語の字そのものは、`locales.json` の差分の頭 400 字に出た 1 か所（ja の新機能の文の、低電力モード・低データモードの時の書き方）を除いて見ていません。元を見ない逆翻訳として弱いのは、S.s4c の「熱い時」、S.s5d、RN145.4a、5 つのモードの名前です。
+- 見方は §24 と同じ 2 つ（意味、語と事実）です。モードの名前は、Apple のサポートの各国語のページ（低データモードは 102433、低電力モードは HT205234）の題と手順の字と照らしました（WebFetch で読んだ。iOS の画面そのものは見ていない）。
+
+#### 結果
+
+| 行 | 判定 ○/△/× | 注 |
+| --- | --- | --- |
+| S.s4c（`docs/SUPPORT.en.md`「同期しない」の 4 の 3 文目） | ○ | 元「…（低電力モード・低データモードのとき、本体が熱いときと Mac では、30 秒〜1 分ごとには取りに行きません。☁ を押すと同期します）」と同じ中身。熱い時が足され、日本語と同じ 4 つの時になった。nit G1: 英語の「when the device is hot and on a Mac」は、続けて読むと「熱く、かつ Mac の上」の 1 つの条件にも読める（R2 が逆翻訳で迷った所）。審査メモの 2（5 行目、§24 で ○）も同じ形。 |
+| S.s5d（同じ 5 の 4 文目） | ○ | 元「アプリの切り替え画面で上へ払って終わらせたときは、送り終える前だと、次に開くまで送られないことがあります。」と同じ。§24 の F1 の案のとおりで、2 文目と同じ「次に開くまで送られない」の形になった。「open the App again」の端末は、前の文の「on that device」で分かる。 |
+| RN145.4a（`docs/store/review-note.txt` 7 行目、4 の 1 文目） | ○ | 「a message such as」で、出る字が 2 つに限らないと分かる。“Synced”・“Syncing…” は §24 で en のアプリの字と機械で照らした字のまま。審査メモは英語が元で、日本語の要約の「☁ で今すぐ同期」と合う。 |
+| RN145.ja（同じ 30 行目、日本語の要約） | ○（語と事実だけ） | 「離れた時」→「離れる時」、「取りに行く」→「取る」。英語の 1〜3・5 と合う。「取る」は何を取るかを書かないが、要約の短さのためで意味は通る。ファイルは 3,996 バイト（最後の改行を除くと 3,995。上限 4,000 まで 5 バイト）。 |
+| W1 es-MX（3 文目） | ○ | 元「（低電力モード・低データモードの時は回数を減らします）」のとおり。Apple の es-MX の名前は「modo Ahorrar batería」（題の字）と「Ahorrar datos」（題では modo を付けない）。訳の「el modo Ahorrar datos」は名前の前に modo を足した形で、名前と意味は同じ。 |
+| W1 fr-FR（3 文目） | ○ | 元のとおり。Apple の fr-FR は「mode Économie d’énergie」「mode Faibles données」で、訳と同じ。 |
+| W1 it（3 文目） | ○ | 元のとおり。Apple の it は「modalità "Risparmio energetico"」と「Consumo limitato di dati」（題では「l’opzione Consumo limitato di dati」）。訳の「in modalità Consumo limitato di dati」は、名前は同じで、前の語が modalità。 |
+| W1 pt-BR（3 文目） | ○ | 元のとおり。Apple の pt-BR は「Modo Pouca Energia」「Modo de Economia de Dados」で、訳と同じ。 |
+| W1 pt-PT（3 文目） | ○ | 元のとおり。Apple の pt-PT は「Modo de baixo consumo」「Modo de dados reduzidos」で、訳と同じ。 |
+| **計** | **○ 9・△ 0・× 0** | **nit 1（G1）** |
+
+**× は 0、△ も 0 です。** 5 つの新機能の文は、どれも元と同じく「その時は回数が減る（止まるとは言わない）」の意味で、熱い時と Mac を書かないのも元と同じです。R2 は店の文と SUPPORT の字を替えていません。
+
+#### 指摘と扱い
+
+| # | 重さ | 所 | 中身 | 扱い |
+| --- | --- | --- | --- | --- |
+| G1 | nit | `docs/SUPPORT.en.md` の S.s4c と、`docs/store/review-note.txt` の 2（5 行目） | 「…, when the device is hot and on a Mac」の最後の 2 つが 1 つの条件にも読める。日本語の元（「本体が熱いときと Mac では」）は 2 つの時と読める | **直さない**（この役は字を替えない。記録だけ）。替えるなら並べ替えで、SUPPORT.en は「(on a Mac, in Low Power Mode, in Low Data Mode or when the device is hot, it does not check every 30 seconds to 1 minute; tap the cloud button to sync)」、審査メモは「except on a Mac, in Low Power or Low Data Mode or when the device is hot,」（審査メモは残り 5 バイトなので、替えたらバイトを数え直す。W かリードが決める） |
+
+#### ほかに見たこと
+
+- 【事実】替えていないロケールのかっこの名前: es-ES の「modo de bajo consumo」「modo de datos reducidos」は、Apple の es-ES のページの字と同じ（WebFetch）。en-US・de-DE・ko・zh-Hans・zh-Hant は Apple のページと照らしていない（【推定】どれも Apple の名前の形: Low Power Mode・Low Data Mode、Stromsparmodus・Datensparmodus、저전력 모드・저데이터 모드、低电量模式・低数据模式、低耗電模式・低數據模式）。
+- 【事実】機械で照らしたこと: 逆翻訳のファイルの「訳」の列の 9 行は、どれも枝のファイルの字にそのまま含まれる（python、スクラッチの使い捨て。リポジトリには入れていない）。替わったファイルのバイトは、es-MX 1,248・fr-FR 1,424・it 1,345・pt-BR 1,191・pt-PT 1,217・`review-note.txt` 3,996（`wc -c`）。
+- 【事実】lint: この節を足した木で `/usr/bin/python3 -I tools/l10n/lint.py`（L-1〜L-14）は ok（L-9「ok: 12 locales, the URLs on the English side」、L-12 の警告 58 は §24 と同じアプリの字の幅の目安だけ）。App Store Connect には触れていません。
