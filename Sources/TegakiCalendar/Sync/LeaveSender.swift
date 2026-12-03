@@ -190,6 +190,8 @@ final class LeaveSender {
         beginning = nil
         guard let id else {
             SyncTimeLog.note("leave no-time")
+            // MUTATION ML6: no time was given (nil), yet one is given back (was: return without an end)
+            time.end(UIBackgroundTaskIdentifier.invalid.rawValue)
             return
         }
         if expiredInsideBegin {
