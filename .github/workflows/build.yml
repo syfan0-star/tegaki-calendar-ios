@@ -2359,6 +2359,32 @@ jobs:
             test-without-building 2>&1 | tee shots/ui-tests/ui-tests.log
           grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|event-drag UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
 
+      # 1.5 D1'' (docs/R1_5.md, 「帯と月のテストの直し」 and its review): EventDragUITests' second presses on this iPhone (the
+      # band's "the press came as a tap (…), attempt 2", the month's "the menu went before the tap (…), attempt 2", and a
+      # RESULT "(attempt 2)") out of the UI tests' log, each once, here and in the job's summary, so a test that passed on
+      # its second press is seen without opening the log (the band's line in two runs is a real failure, §8.1). Also after
+      # a failure; never fails the job.
+      - name: EventDragUITests' second presses (1.5 D1'')
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          set -uo pipefail
+          LOG="shots/ui-tests/ui-tests.log"
+          LINES=""
+          if [ -f "$LOG" ]; then
+            LINES="$(grep -a -E 'event-drag UI: (.*, attempt 2$|[^:]*: attempt 2 \(|RESULT .*\(attempt 2\))' "$LOG" | awk '{ i = index($0, "event-drag UI:"); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' || true)"
+          fi
+          COUNT="$(printf '%s' "$LINES" | grep -c 'RESULT .*(attempt 2)' || true)"
+          echo "event-drag UI (iPhone): ${COUNT:-0} passed on attempt 2"
+          if [ -n "$LINES" ]; then printf '%s\n' "$LINES"; fi
+          {
+            echo "### EventDragUITests on the iPhone: second presses (1.5 D1'')"
+            echo ""
+            echo "- ${COUNT:-0} passed on attempt 2. The band's \"the press came as a tap\" line in two runs is a real failure (§8.1, docs/R1_5.md)."
+            if [ -n "$LINES" ]; then printf '%s\n' "$LINES" | sed 's/^/- `/; s/$/`/'; fi
+          } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+
       # The screenshots YearTapUITests kept (best effort, also after a failure).
       - name: Export the UI test's screenshots
         if: always()
@@ -6376,7 +6402,13 @@ jobs:
               | sed -E 's/^EventDragUITests[ .]([A-Za-z0-9_]+).*$/\1/' | sort -u | wc -l | tr -d ' '
           }
           PASSED="$(count passed)"; SKIPPED="$(count skipped)"; FAILURES="$(count failed)"
-          echo "event-drag UI (13-inch iPad): $PASSED passed, $SKIPPED skipped, $FAILURES failed (xcodebuild $STATUS), $(( $(date +%s) - STARTED )) s with the boot" | tee "$OUT/result.txt"
+          # 1.5 D1'' (docs/R1_5.md, 「帯と月のテストの直し」 and its review): the band's and the month's second presses ("…,
+          # attempt 2" and a RESULT "(attempt 2)"), each once, into retried.txt (the summary of the event steps lists them)
+          # and their count at result.txt's end, so a test that passed on its second press is seen without opening the log.
+          { grep -a -E 'event-drag UI: (.*, attempt 2$|[^:]*: attempt 2 \(|RESULT .*\(attempt 2\))' "$LOG" || true; } \
+            | awk '{ i = index($0, "event-drag UI:"); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' > "$OUT/retried.txt"
+          RETRIED="$(grep -c 'RESULT .*(attempt 2)' "$OUT/retried.txt" || true)"
+          echo "event-drag UI (13-inch iPad): $PASSED passed, $SKIPPED skipped, $FAILURES failed (xcodebuild $STATUS), $(( $(date +%s) - STARTED )) s with the boot, ${RETRIED:-0} passed on attempt 2" | tee "$OUT/result.txt"
           if [ "$FAILURES" != 0 ] || [ "$STATUS" != 0 ]; then
             echo "::error::EventDragUITests ended with $STATUS on the 13-inch iPad, $FAILURES failed (shots/event-drag-ipad/event-drag-ipad-log.txt in the artifact event-drag-ipad)."
             exit 1
@@ -6646,6 +6678,7 @@ jobs:
             echo "### Moving an event with a finger (1.5: EventDragUITests on the 13-inch iPad, the event photos)"
             echo ""
             echo "- $(cat shots/event-drag-ipad/result.txt 2>/dev/null || echo 'event-drag UI (13-inch iPad): no result.txt')"
+            if [ -s shots/event-drag-ipad/retried.txt ]; then sed 's/^/  - `/; s/$/`/' shots/event-drag-ipad/retried.txt; fi
             echo "- $(grep '^event-shots: ' "$OUT/photos.txt" 2>/dev/null || echo 'event-shots: no photos.txt')"
             echo "- missing: $(grep -c ' missing$' "$OUT/photos.txt" 2>/dev/null || true); not expected: $(grep -c '(not expected)' "$OUT/photos.txt" 2>/dev/null || true)"
             echo "- $(grep '^event shots lines: ' "$OUT/photos.txt" 2>/dev/null || echo 'event shots lines: not read')"
