@@ -209,7 +209,7 @@ final class LeaveSender {
         }
         guard let held, held.token == token else { return } // an earlier time, already given back
         time.end(held.id)
-        self.held = nil
+        // MUTATION ML5: the expiry keeps the time as held, so the send's end gives it back a second time (was: self.held = nil)
         SyncTimeLog.note("leave expired \(SyncTimeLog.seconds(Date().timeIntervalSince(held.since)))")
     }
 
