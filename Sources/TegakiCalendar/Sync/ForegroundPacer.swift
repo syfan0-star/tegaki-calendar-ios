@@ -287,6 +287,8 @@ final class ForegroundPacer {
         heardNetwork = state
         guard let previous else {
             SyncTimeLog.note("net now \(state.logWords)")
+            // MUTATION MN1: the first report starts a round trip (at once, when the return's gates are open)
+            if networkGatesOpen() { spawn { await self.round(.network) } }
             return
         }
         guard state.reachable else {
