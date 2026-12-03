@@ -140,7 +140,7 @@ final class ForegroundPacer {
     /// The app resigned active: the clock stops, the follow-ups not yet run are dropped.
     func resignedActive() {
         guard engineLive else { return }
-        stopClocks()
+        // MUTATION MP1: resigning active no longer stops the periodic clock (gate 1, part 1)
         foreground = false
     }
 
@@ -189,7 +189,8 @@ final class ForegroundPacer {
 
     /// Gates 1–8 of the periodic fetch (6 and 8 also decide that no clock is made at all).
     private func periodicGatesOpen() -> Bool {
-        guard foreground, engineLive, !isMac else { return false }
+        // MUTATION MP1: the periodic gates no longer look at the foreground (gate 1, part 2)
+        guard engineLive, !isMac else { return false }
         let snapshot = sync.snapshot
         let now = clock()
         if snapshot.dirtyCount > 0 || snapshot.status != .synced {
