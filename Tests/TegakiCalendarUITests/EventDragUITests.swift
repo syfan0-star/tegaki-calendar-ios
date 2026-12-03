@@ -45,9 +45,11 @@ import XCTest
 ///   under its own id again and 「元に戻しました」; moved again, then the toolbar's ↶ (「元に戻す」, the bar's or the round
 ///   button's) → back. On the iPhone, after each move: `pk` and `ink` as before the press, read 1 s and 3 s after the trace
 ///   showed the finger's lift (`Uf`) and PencilKit's End (`E`) (§3.7: a slow runner must not pass by reading too early).
-/// - `testReleasedInPlaceTheMenuDuplicatesAndDeletes` (joined): pressed and let go in place → 「開く」「複製」「削除」
-///   (`event.menu.*`), nothing moved; 「複製」 → 27 events, the copy `demo-26-copy-1` at 14:00–15:00, 「予定を複製しました」
-///   with 「取り消す」; the copy's 「削除」 → the confirmation's 「削除」 → 26 again, the original where it was, 「予定を削除しました」.
+/// - `testReleasedInPlaceTheMenuDuplicatesAndDeletes` (joined): pressed and let go in place → the menu's 「複製」 and 「開く」
+///   (`event.menu.*`), 「複製」 pressed as soon as they are seen → 27 events, the copy `demo-26-copy-1` at 14:00–15:00 and the
+///   original where it was (read before the toast), 「予定を複製しました」 with 「取り消す」; the copy's menu (the same items), its
+///   「削除」 → the confirmation's 「削除」 → 26 again, the original where it was, 「予定を削除しました」. A menu gone before its button's
+///   tap, 10 s or more after it came (at most), is pressed for once more ("…, attempt 2"; `tapMenuButton`), as the month's.
 ///   On the iPhone `pk` and `ink` as before (the press that selected writes nothing).
 /// - `testAHandleChangesTheLength` (one page): selected, then its bottom handle 80 lu down without a long press → 14:00–16:00,
 ///   「予定の時間を変えました」 with 「取り消す」; the trace has the handle's `ED` … `EM`. Between the two, for 3 s, no row of
@@ -85,7 +87,8 @@ import XCTest
 ///   real failure (§8.1, docs/R1_5.md).
 /// - `testReadOnlyMovesNothing` (one page, `--screenshot-readonly`): a press and drag moves nothing; let go in place → the
 ///   menu as it is; 「複製」 → nothing written; the read-only toast is up (screenshot mode's `blocked` shows the toast; the
-///   launch's own read-only toast has the same words, so the book is what decides).
+///   launch's own read-only toast has the same words, so the book is what decides). 「複製」 is pressed as the menu test's; a
+///   tap that ended 10 s or more after the lift (at most) with no toast after it is pressed for once more ("…, attempt 2").
 /// - `testOnASundayFirstWeekTheSampleMovesToTheNextColumn` (one page, `--screenshot-week-start sunday`, w-2026-10-04): 歯科 from
 ///   Wednesday's column (3) to Thursday's (4) → 10/8 14:00–15:00 (K-11).
 /// Pencil, the palm, two fingers and the trackpad cannot be made by XCUITest: the owner's check (§9).
@@ -271,47 +274,128 @@ final class EventDragUITests: XCTestCase {
         let centre = start.screen(CGPoint(x: Paper.column(2), y: Paper.week(14.5)))
         guard inside(start, [centre], name) else { return }
 
+        // A menu goes 10 s after the lift, untouched (`EventDragController.selectionTimeout`, §3.5), and a loaded iPhone runner
+        // took 1–2.6 s a query in run 47202719093: its 「複製」 tap (after `waitForMenu`'s three looks, the screenshot, `exists`
+        // and the tap's own look) reached the app 10.0–10.6 s after the lift, at the menu's end, and was lost (no copy; :1313
+        // "no toast", :311). So each menu button is pressed as soon as it is seen, in one look and a tap at its place
+        // (`tapMenuButton`), and what it did is read after, the book first (a toast lives 20 s in probe mode; a failed look at
+        // it cannot be taken back): 「複製」 seen, 「開く」 seen, 「複製」 pressed; the book (27 events, the copy at 14:00–15:00,
+        // 歯科 where it was), the toast; then the copy's menu (a new 10 s from 「複製」, `duplicate`, the same items): its
+        // 「削除」 pressed at once, and the book again behind the confirmation (nothing is removed before it). 「開く」 is looked
+        // at in the original's 10 s, which then hold three looks before the tap, not in the copy's, which hold five (the book's
+        // two, the toast's two, 「削除」's). A menu gone before the tap 10 s or more after it came (at most) is pressed for once
+        // more, as the month's 「開く」 (`pressInPlaceAndOpen`), once the screen is checked (`stillAsBefore`): the original, or
+        // the copy from its right half (it lies right of the original now, two columns), each logged "…, attempt 2". A menu
+        // gone sooner fails (§3.5), and so does a tap that met its menu and brought nothing.
         let mark = start.probe.lastTime
-        press(app, at: centre, for: rig.hold, name)
-        let released = Date()
-        guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
-        guard waitForMenu(app, timeout: 5) else {
-            keepScreenshot(app, "\(name) — no menu")
-            return XCTFail("\(name): let go in place, the menu 「開く」「複製」「削除」 did not come (book \(read(app)?.book.raw ?? "-"))")
+        let shortest = Self.menuLife - Self.menuLifeMargin
+        let failures = recordedFailures
+        let copiedHere: (EventBook) -> Bool = {
+            $0.count == Self.demoCount + 1 && $0.range(of: Self.sampleCopy) == Self.sampleHome && $0.range(of: Self.sample) == Self.sampleHome
         }
-        keepScreenshot(app, "\(name) — the menu")
-
-        // A menu goes 10 s after it came, untouched (`EventDragController.selectionTimeout`, §3.5), and on the iPhone runner
-        // each query takes 0.5–1 s (run 46833132357: 「複製」 landed about 9.5 s after the release, the copy's 「削除」 11.2 s
-        // after 「複製」, when the copy's menu had gone). So each menu button is pressed at once and the book is read after:
-        // 「複製」 now, the copy's 「削除」 (its menu is a new 10 s, `duplicate`) right after the toast, the book while the
-        // confirmation is up (nothing is removed before it).
-        tapElement(app, Ids.menuDuplicate, name, menuCame: released)
-        var copyMenuCame = Date()
+        var attempt = 1
+        var lateTaps = 0
+        var copied: EventBook?
+        var copyMenuSince = Date()
+        duplicating: while true {
+            let pressStart = Date()
+            press(app, at: centre, for: rig.hold, name)
+            guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
+            guard appears(element(app, Ids.menuDuplicate), within: 5) else {
+                keepScreenshot(app, "\(name) — no menu")
+                return XCTFail("\(name): let go in place, the menu 「開く」「複製」「削除」 did not come (book \(bookNow(app)?.raw ?? "-"))")
+            }
+            let openSeen = element(app, Ids.menuOpen).exists
+            let late: String
+            switch tapMenuButton(app, Ids.menuDuplicate, since: pressStart.addingTimeInterval(rig.hold), name) {
+            case .gone(let most):
+                guard most >= shortest else {
+                    keepScreenshot(app, "\(name) — 「複製」 gone early")
+                    return XCTFail("\(name): the menu went \(seconds(most)) after the lift at most (< \(seconds(Self.menuLife)), §3.5)")
+                }
+                late = "「複製」 gone \(seconds(most)) after the lift at most"
+            case .tapped(let began, let most):
+                // 「複製」 was there at its look, so its menu was up at 「開く」's look just before (a menu does not come back).
+                XCTAssertTrue(openSeen, "\(name): the menu has 「開く」 (「開く」「複製」「削除」; its 「削除」 is pressed on the copy's)")
+                copyMenuSince = began
+                copied = waitForBook(app, timeout: 6, "\(name): the copy", until: copiedHere)
+                if copied != nil { break duplicating }
+                let menuUp = element(app, Ids.menuDuplicate).exists
+                guard !menuUp, most >= shortest else {
+                    keepScreenshot(app, "\(name) — no copy")
+                    return XCTFail("\(name): 「複製」 pressed \(seconds(most)) after the lift at most made no copy, not 歯科 at home and one copy at the "
+                                   + "same time, \(Self.demoCount + 1) events (\(menuUp ? "its menu still up" : "< \(seconds(Self.menuLife)): its menu was up then unless it went early, §3.5"); "
+                                   + "book \(bookNow(app)?.raw ?? "-"))")
+                }
+                lateTaps += 1
+                late = "no copy and no menu after a tap that ended \(seconds(most)) after the lift at most"
+            }
+            guard attempt == 1 else {
+                keepScreenshot(app, "\(name) — the menu went twice")
+                return XCTFail("\(name): no copy (attempts: 2; the menu went before the tap both times; \(late))")
+            }
+            // XCTest's own failure meanwhile (a query that timed out) stands alone: no second press.
+            guard recordedFailures == failures else { return }
+            log("\(name): the menu went before the tap (\(late)); the screen is checked before pressing again")
+            keepScreenshot(app, "\(name) — the menu went")
+            guard stillAsBefore(app, as: start, book: start.book.raw, tapped: lateTaps > 0, at: Words.duplicate, joined: true, page: "week", name) else { return }
+            log("\(name): the menu went before the tap (\(late)), attempt 2")
+            attempt = 2
+        }
+        guard let copied else { return }
+        log("\(name): copied: \(copied.rows(item: Self.sampleCopy).map(\.text).joined(separator: ", "))")
         _ = checkToast(app, Words.duplicated, action: true, name)
-        if !element(app, Ids.menuDelete).exists {
-            // The copy's menu went (a slow runner past the 10 s): the copy lies right of the original now (two columns).
-            log("\(name): the copy's menu is gone; pressing the copy (the right half of 10/7's column)")
+
+        var copyAttempt = 1
+        var confirmation: XCUIElement?
+        deleting: while true {
+            let late: String
+            var tapped = false
+            switch tapMenuButton(app, Ids.menuDelete, since: copyMenuSince, name) {
+            case .gone(let most):
+                guard most >= shortest else {
+                    keepScreenshot(app, "\(name) — the copy's menu gone early")
+                    return XCTFail("\(name): the copy's menu went \(seconds(most)) after it came at most (< \(seconds(Self.menuLife)), §3.5)")
+                }
+                late = "the copy's 「削除」 gone \(seconds(most)) after its menu came at most"
+            case .tapped(_, let most):
+                confirmation = deleteConfirmation(app)
+                if confirmation != nil { break deleting }
+                let menuUp = element(app, Ids.menuDelete).exists
+                guard !menuUp, most >= shortest else {
+                    keepScreenshot(app, "\(name) — no confirmation")
+                    return XCTFail("\(name): 「削除」 asked nothing (no 「削除」 of the confirmation 「この予定を削除しますか？」; the tap ended \(seconds(most)) "
+                                   + "after its menu came at most, \(menuUp ? "its menu still up" : "< \(seconds(Self.menuLife)): its menu was up then unless it went early, §3.5"))")
+                }
+                tapped = true
+                late = "no confirmation and no menu after a tap that ended \(seconds(most)) after its menu came at most"
+            }
+            guard copyAttempt == 1 else {
+                keepScreenshot(app, "\(name) — the copy's menu went twice")
+                return XCTFail("\(name): the copy's 「削除」 not pressed (attempts: 2; its menu went before the tap both times; \(late))")
+            }
+            guard recordedFailures == failures else { return }
+            log("\(name): the copy's menu went before the tap (\(late)); the screen is checked before pressing the copy")
+            keepScreenshot(app, "\(name) — the copy's menu went")
+            if tapped { lateTaps += 1 }
+            guard stillAsBefore(app, as: start, book: copied.raw, tapped: tapped, at: Words.delete, joined: true, page: "week", name) else { return }
+            log("\(name): the copy's menu went before the tap (\(late)); pressing the copy (the right half of 10/7's column), attempt 2")
+            copyAttempt = 2
+            let pressStart = Date()
             press(app, at: start.screen(CGPoint(x: Paper.column(2) + Paper.weekColumn * 0.25, y: Paper.week(14.5))), for: rig.hold, name)
-            copyMenuCame = Date()
-            guard waitForMenu(app, timeout: 5) else {
-                return XCTFail("\(name): the copy's menu did not come back (book \(read(app)?.book.raw ?? "-"))")
+            copyMenuSince = pressStart.addingTimeInterval(rig.hold)
+            guard appears(element(app, Ids.menuDelete), within: 5) else {
+                keepScreenshot(app, "\(name) — no copy's menu")
+                return XCTFail("\(name): the copy's menu did not come back (book \(bookNow(app)?.raw ?? "-"))")
             }
         }
-        tapElement(app, Ids.menuDelete, name, menuCame: copyMenuCame)
-        guard let confirm = deleteConfirmation(app) else {
-            keepScreenshot(app, "\(name) — no confirmation")
-            return XCTFail("\(name): 「削除」 asked nothing (no 「削除」 of the confirmation 「この予定を削除しますか？」)")
-        }
-        // Behind the confirmation: the release in place moved and wrote nothing, 「複製」 made one copy at the same time, and
-        // nothing is removed yet.
-        guard let copied = waitForBook(app, timeout: 6, "\(name): the copy", until: {
-            $0.count == Self.demoCount + 1 && $0.range(of: Self.sampleCopy) == Self.sampleHome && $0.range(of: Self.sample) == Self.sampleHome
-        }) else {
+        guard let confirm = confirmation else { return }
+        keepScreenshot(app, "\(name) — the confirmation")
+        // Behind the confirmation: nothing is removed yet (the copy and 歯科 as 「複製」 left them).
+        guard waitForBook(app, timeout: 6, "\(name): the copy behind the confirmation", until: copiedHere) != nil else {
             return XCTFail("\(name): before the confirmation, not 歯科 at home and one copy at the same time, \(Self.demoCount + 1) events "
                            + "(book \(read(app)?.book.raw ?? "-"))")
         }
-        log("\(name): copied: \(copied.book.rows(item: Self.sampleCopy).map(\.text).joined(separator: ", "))")
         confirm.tap()
         let deletedSeen = toastNow(app, Words.deleted)
         guard waitForBook(app, timeout: 6, "\(name): the copy removed", until: {
@@ -322,9 +406,11 @@ final class EventDragUITests: XCTestCase {
         _ = checkToast(app, Words.deleted, action: false, name, seen: deletedSeen)
         checkTrace(app, after: mark, name, expect: ["EP", "EM"] + (rig.phone ? ["Ea"] : []), absent: ["EPx"])
         if rig.phone {
-            checkInkStays(app, before: start.probe, mark: mark, delta: 0, "\(name): let go in place")
+            // A tap that met no menu landed on the paper at its button's place (`tapMenuButton`): its dot may stay.
+            let fell = lateTaps > 0 ? "; a late tap at a menu button's place may have fallen on the paper" : ""
+            checkInkStays(app, before: start.probe, mark: mark, delta: 0, "\(name): let go in place\(fell)")
         }
-        result("\(name): menu ○, copy ○, the copy's 削除 through its confirmation ○")
+        result("\(name): menu ○, copy ○ (attempt \(attempt)), the copy's 削除 through its confirmation ○ (attempt \(copyAttempt))")
     }
 
     func testAHandleChangesTheLength() throws {
@@ -350,7 +436,7 @@ final class EventDragUITests: XCTestCase {
             keepScreenshot(app, "\(name) — not longer")
             return XCTFail("\(name): the bottom handle 80 lu down did not make 歯科 14:00–16:00 (book \(read(app)?.book.raw ?? "-"))")
         }
-        log("\(name): \(longer.book.rows(item: Self.sample).map(\.text).joined(separator: ", "))")
+        log("\(name): \(longer.rows(item: Self.sample).map(\.text).joined(separator: ", "))")
         keepScreenshot(app, "\(name) — longer")
         _ = checkToast(app, Words.resized, action: true, name)
         checkTrace(app, after: mark, name, expect: ["EP", "ED", "EM"], absent: ["EPx"])
@@ -466,7 +552,7 @@ final class EventDragUITests: XCTestCase {
             return XCTFail("\(name): 通院 dropped on the next week's Monday is not at \(expected) (carryAcrossPages=\(rig.features.carryAcrossPages); "
                            + "book \(read(app)?.book.raw ?? "-"))")
         }
-        log("\(name): \(carried.book.rows(item: Self.friday).map(\.text).joined(separator: ", ")); span.state \(carried.stateRaw)")
+        log("\(name): \(carried.rows(item: Self.friday).map(\.text).joined(separator: ", ")); span.state \(stateText(app))")
         keepScreenshot(app, "\(name) — carried")
         _ = checkToast(app, Words.moved, action: true, name)
         checkTrace(app, after: mark, name, expect: ["EP", "EM"], absent: ["EPx"])
@@ -530,7 +616,7 @@ final class EventDragUITests: XCTestCase {
         // pressed for once more (one retry, logged). A menu gone sooner is `failed` (§3.5), never pressed again. A sheet is
         // taken only as 電話's (10:30, `monthChipStart`): a tap after the menu went falls on the paper at 「開く」's place, and
         // an event there opens its own edit sheet under the same title. Before the second press the screen must still be
-        // the month as it was (`stillOnTheMonth`): the same tap on a date there opens the day page.
+        // the month as it was (`stillAsBefore`): the same tap on a date there opens the day page.
         var attempt = 1
         var firstTapped = false
         var answer = pressInPlaceAndOpen(app, at: chip, hold: rig.hold, sheetStarts: Self.monthChipStart, name)
@@ -538,7 +624,7 @@ final class EventDragUITests: XCTestCase {
             // The line with "attempt 2" (CI copies it to the job's summary) only once the screen is checked.
             log("\(name): the menu went before the tap (\(why)); the screen is checked before pressing again")
             keepScreenshot(app, "\(name) — the menu went")
-            guard stillOnTheMonth(app, as: still, book: start.book.raw, tapped: tapped, name) else { return }
+            guard stillAsBefore(app, as: still, book: start.book.raw, tapped: tapped, name) else { return }
             log("\(name): the menu went before the tap (\(why)), attempt 2")
             attempt = 2
             firstTapped = tapped
@@ -663,17 +749,54 @@ final class EventDragUITests: XCTestCase {
         checkTrace(app, after: mark, name, expect: ["EP", "EM"], absent: ["EPx"])
 
         guard let still = settled(app, joined: false, "\(name): before the press in place") else { return }
-        press(app, at: centre, for: rig.hold, name)
-        guard waitForMenu(app, timeout: 5) else {
-            keepScreenshot(app, "\(name) — no menu")
-            return XCTFail("\(name): let go in place, read only shows the menu as it is (「開く」「複製」「削除」)")
+        // 「複製」 as the menu test's (`tapMenuButton`, the same 10 s; 「複製」 gone at its look is read the same way). Its effect
+        // here is the toast alone, and the drag's own toast may still be up, so of the taps made only one that ended 10 s or
+        // more after the lift (at most) and found no toast 1.5 s after it is pressed for once more (the book is checked before
+        // that press, `stillAsBefore`); a sooner one is read as it is.
+        let shortest = Self.menuLife - Self.menuLifeMargin
+        let failures = recordedFailures
+        var attempt = 1
+        var lateTap = false
+        pressing: while true {
+            let pressStart = Date()
+            press(app, at: centre, for: rig.hold, name)
+            guard waitForMenu(app, timeout: 5) else {
+                keepScreenshot(app, "\(name) — no menu")
+                return XCTFail("\(name): let go in place, read only shows the menu as it is (「開く」「複製」「削除」)")
+            }
+            let late: String
+            switch tapMenuButton(app, Ids.menuDuplicate, since: pressStart.addingTimeInterval(rig.hold), name) {
+            case .gone(let most):
+                guard most >= shortest else {
+                    keepScreenshot(app, "\(name) — 「複製」 gone early")
+                    return XCTFail("\(name): the menu went \(seconds(most)) after the lift at most (< \(seconds(Self.menuLife)), §3.5)")
+                }
+                late = "「複製」 gone \(seconds(most)) after the lift at most"
+            case .tapped(_, let most):
+                Thread.sleep(forTimeInterval: 1.5)
+                let toast = textElement(app, Words.readOnly).exists
+                if toast || most < shortest {
+                    XCTAssertEqual(read(app)?.book.raw, still.book.raw, "\(name): 「複製」 wrote nothing (`.createEvent` is stopped)")
+                    XCTAssertTrue(toast, "\(name): the read-only toast is up after 「複製」")
+                    break pressing
+                }
+                lateTap = true
+                late = "no read-only toast after a tap that ended \(seconds(most)) after the lift at most"
+            }
+            guard attempt == 1 else {
+                keepScreenshot(app, "\(name) — the menu went twice")
+                XCTAssertEqual(read(app)?.book.raw, still.book.raw, "\(name): 「複製」 wrote nothing (`.createEvent` is stopped)")
+                return XCTFail("\(name): 「複製」 not pressed (attempts: 2; the menu went before the tap both times; \(late))")
+            }
+            guard recordedFailures == failures else { return }
+            log("\(name): the menu went before the tap (\(late)); the screen is checked before pressing again")
+            keepScreenshot(app, "\(name) — the menu went")
+            guard stillAsBefore(app, as: still, book: still.book.raw, tapped: lateTap, at: Words.duplicate, page: "week", name) else { return }
+            log("\(name): the menu went before the tap (\(late)), attempt 2")
+            attempt = 2
         }
-        tapElement(app, Ids.menuDuplicate, name)
-        Thread.sleep(forTimeInterval: 1.5)
-        XCTAssertEqual(read(app)?.book.raw, still.book.raw, "\(name): 「複製」 wrote nothing (`.createEvent` is stopped)")
-        XCTAssertTrue(textElement(app, Words.readOnly).exists, "\(name): the read-only toast is up after 「複製」")
         keepScreenshot(app, "\(name) — after 複製")
-        result("\(name): nothing moved, 複製 stopped ○")
+        result("\(name): nothing moved, 複製 stopped ○ (attempt \(attempt))")
     }
 
     func testOnASundayFirstWeekTheSampleMovesToTheNextColumn() throws {
@@ -719,7 +842,7 @@ final class EventDragUITests: XCTestCase {
             return XCTFail("\(name): 歯科 pressed and dragged 80 lu down is not at 15:00–16:00 (book \(read(app)?.book.raw ?? "-"); "
                            + "probe \(probe(app)?.raw ?? "-"))")
         }
-        let movedId = moved.book.id(of: Self.sample) ?? "-"
+        let movedId = moved.id(of: Self.sample) ?? "-"
         log("\(name): moved: \(movedId) \(Self.sampleAnHourLater)")
         XCTAssertNotEqual(movedId, Self.sample, "\(name): the moved event's id follows its new start (\"<item>@<seconds>\", as EventKit's)")
         keepScreenshot(app, "\(name) — moved")
@@ -735,7 +858,7 @@ final class EventDragUITests: XCTestCase {
         }) else {
             return XCTFail("\(name): 「取り消す」 did not put 歯科 back at 14:00–15:00 under its own id (book \(read(app)?.book.raw ?? "-"))")
         }
-        XCTAssertEqual(back.book.count, Self.demoCount, "\(name): the undo wrote nothing else")
+        XCTAssertEqual(back.count, Self.demoCount, "\(name): the undo wrote nothing else")
         _ = checkToast(app, Words.undone, action: false, name, seen: undoneSeen)
         if rig.phone {
             checkInkStays(app, before: start.probe, mark: mark, delta: 0, "\(name): moved")
@@ -787,6 +910,7 @@ final class EventDragUITests: XCTestCase {
         let slot2 = start.screen(CGPoint(x: Paper.column(3), y: Paper.week(20 + 7.0 / 60)))
         guard inside(start, [slot, slot2], name) else { return }
         let mark = start.probe.lastTime
+        let pressStart = Date()
         press(app, at: slot, for: rig.hold, name)
         guard offered else {
             XCTAssertNotNil(waitForProbe(app, timeout: 6, "\(name): the dot", until: { $0.pk == start.probe.pk + 1 && $0.ink == start.probe.ink + 1 }),
@@ -796,12 +920,16 @@ final class EventDragUITests: XCTestCase {
                            + "fingerDrawingPress=\(rig.features.fingerDrawingPress)): no button")
             return result("\(name): cut, no button, the dot stays ○")
         }
-        guard button.waitForExistence(timeout: 4) else {
+        guard appears(button, within: 4) else {
             keepScreenshot(app, "\(name) — no button")
             return XCTFail("\(name): let go in place on an empty slot, no 「ここに予定を作る」 (pk \(start.probe.pk) → \(probe(app)?.pk ?? -1); "
                            + "trace \(probe(app).map { tokensText($0, after: mark) } ?? "-"))")
         }
-        button.tap()
+        // In one look and a tap at its place, as the menus' buttons (`tapMenuButton`): its 5 s are half a menu's.
+        if case .gone(let most) = tapMenuButton(app, Ids.createHere, since: pressStart.addingTimeInterval(rig.hold), name) {
+            keepScreenshot(app, "\(name) — the button went")
+            return XCTFail("\(name): 「ここに予定を作る」 went before its tap (\(seconds(most)) after the lift at most; it lives 5 s, §3.6)")
+        }
         log("\(name): pressed 「ここに予定を作る」")
         guard sheetUp(app, Words.createTitle, timeout: 10) else {
             keepScreenshot(app, "\(name) — no sheet")
@@ -1042,19 +1170,54 @@ final class EventDragUITests: XCTestCase {
         log("\(name): pressed 「\(identifier)」\(age)")
     }
 
+    /// What `tapMenuButton` met.
+    private enum MenuTap {
+        /// Tapped at its place: when the tap began, and how long its menu can have lived when the tap ended (s).
+        case tapped(began: Date, most: TimeInterval)
+        /// Not there at the look, so not tapped: how long its menu can have lived then (s).
+        case gone(most: TimeInterval)
+    }
+
+    /// A button of a menu that goes by itself (the menu's 10 s, §3.5; 「ここに予定を作る」's 5 s, §3.6) pressed at once: one look
+    /// (`snapshot()`, which throws for an element not there instead of recording a failure the test cannot take back, as
+    /// `frame` and `tap()` do) and a tap at the middle of its frame (a coordinate's tap does not look for the element again:
+    /// run 47202719093's 「複製」 tap spent 1.47 s in its own look and 0.23 s checking for interrupting elements). `since`: the
+    /// earliest its menu can have come (the press's start and hold, or the start of the tap that made it), so `most` is the
+    /// longest it can have lived. A tap that reaches the app after the menu went is no tap of the menu (`menuChose` drops it,
+    /// or it falls on the paper at the button's place: on the iPhone it may leave a dot); the caller reads what it did.
+    private func tapMenuButton(_ app: XCUIApplication, _ identifier: String, since: Date, _ name: String) -> MenuTap {
+        guard let frame = (try? element(app, identifier).snapshot())?.frame, frame.width > 0, frame.height > 0 else {
+            let most = Date().timeIntervalSince(since)
+            log("\(name): 「\(identifier)」 is gone at the tap (\(seconds(most)) after its menu came at most)")
+            return .gone(most: most)
+        }
+        let target = CGPoint(x: frame.midX, y: frame.midY)
+        let began = Date()
+        coordinate(app, target).tap()
+        let most = Date().timeIntervalSince(since)
+        log("\(name): pressed 「\(identifier)」 at \(text(target)) (the tap began \(seconds(began.timeIntervalSince(since))) and ended "
+            + "\(seconds(most)) after its menu came at most)")
+        return .tapped(began: began, most: most)
+    }
+
+    /// The failures recorded in this test so far, XCTest's own (a query that timed out, «Timed out while evaluating UI query»)
+    /// included: a retry after a late tap is made only when none came meanwhile, so such a failure stands alone (§8.1).
+    private var recordedFailures: Int { testRun?.totalFailureCount ?? 0 }
+
     /// What the month test's press in place and its 「開く」 brought (`pressInPlaceAndOpen`).
     private enum OpenAnswer {
         /// The edit sheet 「予定を編集」 of the pressed event (`sheetStarts` shown).
         case sheet
         /// The menu went before the tap, 10 s or more after the lift at most (§3.5): pressed for once more, after
-        /// `stillOnTheMonth`. Why, for the log; `tapped`: 「開く」's place was tapped (the tap met no menu and fell on the paper).
+        /// `stillAsBefore`. Why, for the log; `tapped`: 「開く」's place was tapped (the tap met no menu and fell on the paper).
         case late(String, tapped: Bool)
         /// A real failure: no menu, a menu gone sooner than 10 s after the lift could explain, a tap that met the menu and
         /// opened no sheet, or a sheet of another event. The failure's words.
         case failed(String)
     }
 
-    /// The month test's press in place and 「開く」 (`tapElement` stays as it was for the rest): `point` pressed for `hold` s,
+    /// The month test's press in place and 「開く」 (the other menus' buttons go through `tapMenuButton`, the toasts' 「取り消す」
+    /// through `tapElement`): `point` pressed for `hold` s,
     /// the menu (5 s, `waitForMenu`), and 「開く」 pressed at once, before any screenshot or read (the test's comment).
     ///
     /// The finger went down after `pressStart` and stayed `hold` s, and the menu's 10 s begin when the app takes the lift
@@ -1077,7 +1240,7 @@ final class EventDragUITests: XCTestCase {
     /// (on the iPhone's month 10/6's 192 × 24 date frame, run 46983979631's photo of the menu). Without a sheet, with the
     /// menu gone: `late` (`tapped`) when the tap ended 10 s or more after the lift at most, else `failed`; with the menu
     /// still up, `failed`. The day page is no sheet and no menu, so the caller checks the screen before it presses again
-    /// (`stillOnTheMonth`); on the iPhone a tap that fell on the paper may leave its dot (`checkInkStays` then fails).
+    /// (`stillAsBefore`); on the iPhone a tap that fell on the paper may leave its dot (`checkInkStays` then fails).
     private func pressInPlaceAndOpen(_ app: XCUIApplication, at point: CGPoint, hold: TimeInterval,
                                      sheetStarts: (hour: Int, minute: Int), _ name: String) -> OpenAnswer {
         let pressStart = Date()
@@ -1129,30 +1292,32 @@ final class EventDragUITests: XCTestCase {
                        + (menuUp ? "its menu still up)" : "< \(seconds(Self.menuLife)): its menu was up then unless it went early, §3.5)"))
     }
 
-    /// Before the month test's second press (`late`): the screen is still `before` (settled before the press in place). No
-    /// edit sheet; settled again on one page (`settled`) with the same `kind` and `focus` in `span.state` (the month,
-    /// m1-2026-10) and the same probe page; the same canvas frame, zoom and offset (the chip's point holds); the book is
-    /// `book` (the start's). A tap at 「開く」's place that met no menu (`tapped`) fell on the paper there
-    /// (`pressInPlaceAndOpen`): on a date it opened the day page, where the same point is no chip. Never presses: fails
+    /// Before a second press after a late tap (the month test's `late`, the menu and read-only tests'): the screen is still
+    /// `before` (settled before the press in place). No edit sheet; settled again on its path (`joined`, `settled`) with the
+    /// same `kind`, `focus` and `origin` in `span.state` (the month m1-2026-10 on one page, the week w-2026-10-05) and the
+    /// same probe page; the same canvas frame, zoom and offset (the press's point holds); the book is `book` (the start's,
+    /// or the copy's). A tap at `button`'s place that met no menu (`tapped`) fell on the paper there (`pressInPlaceAndOpen`,
+    /// `tapMenuButton`): on the month's date it opened the day page, where the same point is no chip. Never presses: fails
     /// (with a screenshot) and gives false otherwise. The probe's `pk` and `ink` are only logged (on the iPhone the tap's
-    /// dot may stay; `checkInkStays` reads them at the end).
-    private func stillOnTheMonth(_ app: XCUIApplication, as before: EventDragScreen, book: String, tapped: Bool, _ name: String) -> Bool {
-        let what = tapped ? "the tap at 「\(Words.open)」's place" : "attempt 1"
+    /// dot may stay; `checkInkStays` reads them at the end). `page` names the page in the words (the month's are as before).
+    private func stillAsBefore(_ app: XCUIApplication, as before: EventDragScreen, book: String, tapped: Bool, at button: String = Words.open,
+                               joined: Bool = false, page: String = "month", _ name: String) -> Bool {
+        let what = tapped ? "the tap at 「\(button)」's place" : "attempt 1"
         guard !sheetIsUp(app, Words.editTitle) else {
             keepScreenshot(app, "\(name) — a sheet before the second press")
             XCTFail("\(name): \(what) left an edit sheet 「\(Words.editTitle)」 up; not pressed again")
             return false
         }
-        guard let now = settled(app, joined: false, "\(name): before the second press") else { return false }
-        guard ["kind", "focus"].allSatisfy({ now.state[$0] == before.state[$0] }), now.probe.page == before.probe.page else {
-            keepScreenshot(app, "\(name) — left the month page")
-            XCTFail("\(name): \(what) left the month page (span.state \(now.stateRaw); probe page \(now.probe.page); before: "
+        guard let now = settled(app, joined: joined, "\(name): before the second press") else { return false }
+        guard ["kind", "focus", "origin"].allSatisfy({ now.state[$0] == before.state[$0] }), now.probe.page == before.probe.page else {
+            keepScreenshot(app, "\(name) — left the \(page) page")
+            XCTFail("\(name): \(what) left the \(page) page (span.state \(now.stateRaw); probe page \(now.probe.page); before: "
                     + "span.state \(before.stateRaw), probe page \(before.probe.page)); not pressed again")
             return false
         }
         guard now.probe.frame == before.probe.frame, now.probe.zoom == before.probe.zoom, now.probe.offset == before.probe.offset else {
             keepScreenshot(app, "\(name) — the paper moved")
-            XCTFail("\(name): after \(what) the month's paper is not as before (canvas \(text(now.probe.frame)) zoom \(now.probe.values["zoom"] ?? "?") "
+            XCTFail("\(name): after \(what) the \(page)'s paper is not as before (canvas \(text(now.probe.frame)) zoom \(now.probe.values["zoom"] ?? "?") "
                     + "ox \(number(now.probe.offset.x)) oy \(number(now.probe.offset.y)); before: canvas \(text(before.probe.frame)) zoom "
                     + "\(before.probe.values["zoom"] ?? "?") ox \(number(before.probe.offset.x)) oy \(number(before.probe.offset.y))); not pressed again")
             return false
@@ -1161,7 +1326,7 @@ final class EventDragUITests: XCTestCase {
             XCTFail("\(name): \(what) changed the book (book \(now.book.raw)); not pressed again")
             return false
         }
-        log("\(name): still on the month as before attempt 1 (span.state \(now.stateRaw); pk \(before.probe.pk) → \(now.probe.pk), "
+        log("\(name): still on the \(page) as before attempt 1 (span.state \(now.stateRaw); pk \(before.probe.pk) → \(now.probe.pk), "
             + "ink \(before.probe.ink) → \(now.probe.ink)); pressed again")
         return true
     }
@@ -1197,24 +1362,32 @@ final class EventDragUITests: XCTestCase {
         return EventDragScreen(probe: probe, stateRaw: state.label, book: EventBook(raw: book.label))
     }
 
-    /// Polls every 0.3 s until `until` holds on the book. The deadline is `timeout` s; it reads once more after it, at
-    /// least 4 reads in all. nil (logged) otherwise.
-    private func waitForBook(_ app: XCUIApplication, timeout: TimeInterval, _ what: String, until: (EventBook) -> Bool) -> EventDragScreen? {
+    /// `events.state` alone now (two queries; `read` makes seven, the probe's three and `span.state`'s two too); nil while it
+    /// is missing.
+    private func bookNow(_ app: XCUIApplication) -> EventBook? {
+        let book = element(app, Ids.state)
+        return book.exists ? EventBook(raw: book.label) : nil
+    }
+
+    /// Polls every 0.3 s until `until` holds on the book (`bookNow`: inside a menu's 10 s or a toast's 20 s a read is two
+    /// queries, not seven). The deadline is `timeout` s; it reads once more after it, at least 4 reads in all. nil (logged)
+    /// otherwise.
+    private func waitForBook(_ app: XCUIApplication, timeout: TimeInterval, _ what: String, until: (EventBook) -> Bool) -> EventBook? {
         let deadline = Date().addingTimeInterval(timeout)
-        var last: EventDragScreen?
+        var last: EventBook?
         var count = 0
         var pastDeadline = false
         while true {
             count += 1
-            if let now = read(app) {
+            if let now = bookNow(app) {
                 last = now
-                if until(now.book) { return now }
+                if until(now) { return now }
             }
             if pastDeadline, count >= 4 { break }
             if Date() >= deadline { pastDeadline = true }
             Thread.sleep(forTimeInterval: 0.3)
         }
-        log("\(what): not within \(seconds(timeout)) and \(count) reads; events.state \(last?.book.raw ?? "-")")
+        log("\(what): not within \(seconds(timeout)) and \(count) reads; events.state \(last?.raw ?? "-")")
         return nil
     }
 
@@ -1309,12 +1482,12 @@ final class EventDragUITests: XCTestCase {
             log("\(name): the toast 「\(text)」 was on the screen right after the action")
             return true
         }
-        guard textElement(app, text).waitForExistence(timeout: 5) else {
+        guard appears(textElement(app, text), within: 5) else {
             XCTFail("\(name): no toast 「\(text)」")
             return false
         }
         guard action else { return true }
-        guard element(app, Ids.toastAction).waitForExistence(timeout: 3) else {
+        guard appears(element(app, Ids.toastAction), within: 3) else {
             XCTFail("\(name): the toast 「\(text)」 has no 「取り消す」 (toast.action)")
             return false
         }
@@ -1345,12 +1518,24 @@ final class EventDragUITests: XCTestCase {
     /// A first look for a toast without 「取り消す」 right after the action that shows it (up to 5 s): true when it is on the screen.
     /// Nothing fails here; `checkToast(…, seen:)` looks again later when this one did not see it.
     private func toastNow(_ app: XCUIApplication, _ text: String) -> Bool {
-        textElement(app, text).waitForExistence(timeout: 5)
+        appears(textElement(app, text), within: 5)
+    }
+
+    /// `element` there within `timeout` s: looked at at once, then every 0.3 s, and once more after the deadline. XCTest's
+    /// `waitForExistence` makes its first look about 1 s after it is called (run 47202719093: 1.02 s for the menu's 「複製」,
+    /// 1.05 s for the toast), a second the menus' 10 s and 「ここに予定を作る」's 5 s cannot spare.
+    private func appears(_ element: XCUIElement, within timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while true {
+            if element.exists { return true }
+            if Date() >= deadline { return false }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
     }
 
     /// The menu 「開く」「複製」「削除」 within `timeout` s.
     private func waitForMenu(_ app: XCUIApplication, timeout: TimeInterval) -> Bool {
-        guard element(app, Ids.menuDuplicate).waitForExistence(timeout: timeout) else { return false }
+        guard appears(element(app, Ids.menuDuplicate), within: timeout) else { return false }
         return element(app, Ids.menuOpen).exists && element(app, Ids.menuDelete).exists
     }
 
@@ -1443,9 +1628,12 @@ final class EventDragUITests: XCTestCase {
     /// Never "any element labelled `title`": the header's 「＋予定」 button is read out 「予定を追加」 (`header.addEvent.spoken`,
     /// the same words as the create sheet's title `event.title.create`) in every header layout of both devices
     /// (`HeaderOrder`), so a label would find it with no sheet up and after the sheet closed. That button has no identifier
-    /// and is no static text, so neither of the two finds it.
+    /// and is no static text, so neither of the two finds it. One query for both (`sheetBar`'s predicate or a static text so
+    /// labelled, its type read only for an element with that label): with no sheet up it walks the whole tree once, not
+    /// twice (run 47202719093's app output: the bar's look about 1,750 lines of XCTest's own log, `staticTexts`' 3,160).
     private func sheetIsUp(_ app: XCUIApplication, _ title: String) -> Bool {
-        sheetBar(app, title).exists || app.staticTexts.matching(NSPredicate(format: "label == %@", title)).firstMatch.exists
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ OR (label == %@ AND elementType == %@)", title, title,
+                                                             NSNumber(value: XCUIElement.ElementType.staticText.rawValue))).firstMatch.exists
     }
 
     /// The navigation bar of the sheet titled `title`: UIKit gives the bar its title as its accessibility identifier. Found by
@@ -1462,36 +1650,64 @@ final class EventDragUITests: XCTestCase {
     /// 歯科」, `event.spoken.timed`).
     private func sheetShows(_ app: XCUIApplication, hour: Int, minute: Int) -> Bool {
         let forms = [String(format: "%d:%02d", hour, minute), String(format: "%d時%02d分", hour, minute)]
-        let queries = forms.map {
-            app.descendants(matching: .any).matching(NSPredicate(
-                format: "label CONTAINS %@ AND identifier != %@ AND NOT (label CONTAINS %@)", $0, Ids.state, "から")).firstMatch
-        }
+        // Both forms in one query (one walk of the tree a look; run 47202719093: a look of one form about 3,900 lines of
+        // XCTest's own log when it walked the whole tree).
+        let query = app.descendants(matching: .any).matching(NSPredicate(
+            format: "(label CONTAINS %@ OR label CONTAINS %@) AND identifier != %@ AND NOT (label CONTAINS %@)", forms[0], forms[1], Ids.state, "から")).firstMatch
         let deadline = Date().addingTimeInterval(3)
-        var found = queries.contains { $0.exists }
+        var found = query.exists
         while !found, Date() < deadline {
             Thread.sleep(forTimeInterval: 0.3)
-            found = queries.contains { $0.exists }
+            found = query.exists
         }
         log("sheet: \(forms[0]) \(found ? "shown" : "NOT shown")")
         return found
     }
 
     /// 「キャンセル」 of the sheet titled `title` (the one in its navigation bar; any button so labelled when the bar shows
-    /// none), then the sheet gone (5 s, `sheetIsUp`).
+    /// none), then the sheet gone (5 s, `sheetIsUp`). The bar's is found in one look at the bar (its `snapshot()` holds its
+    /// buttons and their frames; looked at for up to 3 s, every 0.3 s) and tapped at its place: run 47202719093's month made
+    /// four looks before the touch (the wait's two, `exists` and the tap's own), the last three 3.6–17 s on a stalling runner.
     private func closeSheet(_ app: XCUIApplication, _ title: String, _ name: String) {
-        let labelled = NSPredicate(format: "label == %@", Words.cancel)
-        let inBar = sheetBar(app, title).buttons.matching(labelled).firstMatch
-        let cancel = inBar.waitForExistence(timeout: 3) ? inBar : app.buttons.matching(labelled).firstMatch
-        guard cancel.exists || cancel.waitForExistence(timeout: 2) else {
-            XCTFail("\(name): the sheet 「\(title)」 has no 「キャンセル」")
-            return
+        let deadline = Date().addingTimeInterval(3)
+        var inBar: CGRect?
+        while inBar == nil {
+            if let bar = try? sheetBar(app, title).snapshot(), let button = Self.snapshotButton(in: bar, labelled: Words.cancel),
+               button.frame.width > 0, button.frame.height > 0 {
+                inBar = button.frame
+            } else if Date() >= deadline {
+                break
+            } else {
+                Thread.sleep(forTimeInterval: 0.3)
+            }
         }
-        cancel.tap()
+        if let inBar {
+            coordinate(app, CGPoint(x: inBar.midX, y: inBar.midY)).tap()
+        } else {
+            let cancel = app.buttons.matching(NSPredicate(format: "label == %@", Words.cancel)).firstMatch
+            guard appears(cancel, within: 2) else {
+                XCTFail("\(name): the sheet 「\(title)」 has no 「キャンセル」")
+                return
+            }
+            cancel.tap()
+        }
+        // The loop's last look decides, with no look again after it (a look after the sheet went walks the whole tree).
         let start = Date()
-        while sheetIsUp(app, title), Date().timeIntervalSince(start) < 5 {
+        var up = sheetIsUp(app, title)
+        while up, Date().timeIntervalSince(start) < 5 {
             Thread.sleep(forTimeInterval: 0.3)
+            up = sheetIsUp(app, title)
         }
-        XCTAssertFalse(sheetIsUp(app, title), "\(name): 「キャンセル」 closed the sheet 「\(title)」 (its bar and title are gone)")
+        XCTAssertFalse(up, "\(name): 「キャンセル」 closed the sheet 「\(title)」 (its bar and title are gone)")
+    }
+
+    /// The first button labelled `label` in `snapshot`'s tree (depth first), or nil.
+    private static func snapshotButton(in snapshot: XCUIElementSnapshot, labelled label: String) -> XCUIElementSnapshot? {
+        if snapshot.elementType == .button, snapshot.label == label { return snapshot }
+        for child in snapshot.children {
+            if let found = snapshotButton(in: child, labelled: label) { return found }
+        }
+        return nil
     }
 
     /// Waits (at most `timeout` s) until a look at `element` answers within 1 s (a freshly booted or loaded simulator can be busy).
