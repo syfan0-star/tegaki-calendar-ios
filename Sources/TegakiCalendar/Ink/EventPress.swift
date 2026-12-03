@@ -49,8 +49,14 @@ enum EventPress {
     /// 13-inch iPad simulator touches were 37.15 (run 46895704366). Provisional: the owner's check table rows 3, 9–14, 23
     /// and 34–36 may change it, as `palmHold` (§14.32's rules, decided beforehand).
     static let palmRadius: CGFloat = 68
-    /// The finger's own stroke (`pressStrokeIds`): created within this long of the touch-down (s), either side …
+    /// The finger's own stroke (`pressStrokeIds`): created from this long before the touch-down (s; the clocks of the touch
+    /// and of the stroke) …
     static let strokeTimeWindow: TimeInterval = 0.1
+    /// … to this long after it (s; §14.34, 0.1 until D1''). PencilKit may begin the finger's stroke late while the main thread
+    /// is busy: in the D1'' run 47005343720 its Begin came 109 ms after the finger's touch, and the button left the dot (its
+    /// id never came, `EHx`). Not longer than the shortest press (`duration`): a press is recognised at least this long after
+    /// the touch-down and the finger lifts after that, so a stroke begun after the lift (a Pencil's) is never taken.
+    static let strokeTimeAfter: TimeInterval = duration
     /// … and starting within this distance of where the finger touched (screen pt).
     static let strokeReach: CGFloat = 10
     /// The side of a selected box's handle as a target (screen pt; the handle looks smaller, §3.5).
@@ -146,18 +152,19 @@ enum EventPress {
     }
 
     /// The finger's own stroke of a press (§3.6, §3.7 (b)): of `candidates` (the strokes the canvas has just added),
-    /// the one created within `strokeTimeWindow` (±0.1 s) of `touchDownAt` whose first point is within `strokeReach`
-    /// (10 screen pt) of `touchDownPoint` — the points in paper coordinates (lu), the distance × `zoom`. At most one
-    /// id: when several qualify, the nearest in time, then in distance, then the smallest id. Empty when a Pencil
-    /// touched the paper during the press (`pencilTouched`: a Pencil's stroke is never taken off nor erased), when the
-    /// zoom is not a positive number, or when none qualifies.
+    /// the one created from `strokeTimeWindow` (0.1 s) before `touchDownAt` to `strokeTimeAfter` (0.5 s, §14.34) after it
+    /// whose first point is within `strokeReach` (10 screen pt) of `touchDownPoint` — the points in paper coordinates
+    /// (lu), the distance × `zoom`. At most one id: when several qualify, the nearest in time (either side), then in
+    /// distance, then the smallest id. Empty when a Pencil touched the paper during the press (`pencilTouched`: a Pencil's
+    /// stroke is never taken off nor erased), when the zoom is not a positive number, or when none qualifies.
     static func pressStrokeIds(_ candidates: [PressStrokeCandidate], touchDownAt: Date, touchDownPoint: CGPoint, zoom: CGFloat,
                                pencilTouched: Bool) -> [String] {
         guard !pencilTouched, zoom.isFinite, zoom > 0, touchDownPoint.x.isFinite, touchDownPoint.y.isFinite else { return [] }
         var best: (seconds: TimeInterval, distance: CGFloat, id: String)?
         for candidate in candidates {
-            let seconds = abs(candidate.createdAt.timeIntervalSince(touchDownAt))
-            guard seconds.isFinite, seconds <= strokeTimeWindow else { continue }
+            let offset = candidate.createdAt.timeIntervalSince(touchDownAt)
+            guard offset.isFinite, offset >= -strokeTimeWindow, offset <= strokeTimeAfter else { continue }
+            let seconds = abs(offset)
             let dx = candidate.firstPoint.x - touchDownPoint.x
             let dy = candidate.firstPoint.y - touchDownPoint.y
             let distance = (dx * dx + dy * dy).squareRoot() * zoom
@@ -167,6 +174,31 @@ enum EventPress {
             best = entry
         }
         return best.map { [$0.id] } ?? []
+    }
+
+    /// What `pressStrokeIds` read, as one line of the app's output for the UI tests (§14.34; `EventPressTracker.strokesLanded`
+    /// writes it with `--screenshot-probe` only, which the UI tests' job keeps in `ui-tests-app-output.txt`): whether the
+    /// press's stroke was found, the number of candidates, each one's time from the touch-down (signed ms: its
+    /// `PKStroke.path.creationDate` against the canvas's clock at the touch-down) and its first point's distance from the
+    /// touch-down point (screen pt), `*` after the one taken — at most four — and the rule. It tells a stroke begun late
+    /// (D1'') from one whose time comes from the touch, or whose id or place did not match. No id, no time of day, no point
+    /// (§2.1). ASCII.
+    static func pressStrokeNote(_ candidates: [PressStrokeCandidate], touchDownAt: Date, touchDownPoint: CGPoint, zoom: CGFloat,
+                                taken: [String]) -> String {
+        let shown = candidates.prefix(4).map { candidate -> String in
+            let ms = candidate.createdAt.timeIntervalSince(touchDownAt) * 1000
+            let dx = candidate.firstPoint.x - touchDownPoint.x
+            let dy = candidate.firstPoint.y - touchDownPoint.y
+            let distance = Double((dx * dx + dy * dy).squareRoot() * zoom)
+            let time = ms.isFinite ? String(format: "%+.0f ms", ms) : "? ms"
+            let reach = distance.isFinite ? String(format: "%.1f pt", distance) : "? pt"
+            return time + " " + reach + (taken.contains(candidate.id) ? " *" : "")
+        }
+        let more = candidates.count > shown.count ? ", ..." : ""
+        let head = taken.isEmpty ? "event press: no stroke of the press" : "event press: the press's stroke found"
+        let rule = String(format: "-%.0f..+%.0f ms, %.0f pt", strokeTimeWindow * 1000, strokeTimeAfter * 1000, Double(strokeReach))
+        let list = shown.isEmpty ? "none" : shown.joined(separator: ", ") + more
+        return "\(head) among \(candidates.count) landed (\(list); the rule \(rule))"
     }
 
     /// The candidates of `pressStrokeIds` among the strokes the canvas holds (R4-9): each stroke whose ledger id (`id`, the
@@ -654,7 +686,8 @@ struct EventPressTracker: Equatable, Sendable {
     /// The canvas just added these strokes to the ledger (after the screening, on both paths, R4-9): once a press on an
     /// empty slot was let go in place, `.pressStrokes` with the finger's stroke (`EventPress.pressStrokeIds`), once —
     /// empty at once when a Pencil touched during the press. Nothing while no such press waits, or while none of
-    /// `candidates` is its stroke (it may come with a later batch).
+    /// `candidates` is its stroke (it may come with a later batch). With `--screenshot-probe` (the UI tests) what it read goes to
+    /// the app's output (`EventPress.pressStrokeNote`, §14.34).
     mutating func strokesLanded(_ candidates: [PressStrokeCandidate]) -> EventGesture? {
         guard let pending = pendingStrokes else { return nil }
         if pending.pencilTouched {
@@ -663,6 +696,10 @@ struct EventPressTracker: Equatable, Sendable {
         }
         let ids = EventPress.pressStrokeIds(candidates, touchDownAt: pending.touchDownAt, touchDownPoint: pending.touchDownPoint,
                                             zoom: pending.zoom, pencilTouched: false)
+        if ScreenshotMode.current?.probe == true {
+            NSLog("%@", EventPress.pressStrokeNote(candidates, touchDownAt: pending.touchDownAt, touchDownPoint: pending.touchDownPoint,
+                                                   zoom: pending.zoom, taken: ids))
+        }
         guard !ids.isEmpty else { return nil }
         pendingStrokes = nil
         return .pressStrokes(ids)

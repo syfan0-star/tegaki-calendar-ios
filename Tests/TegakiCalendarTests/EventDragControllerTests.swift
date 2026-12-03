@@ -1048,6 +1048,16 @@ final class EventDragControllerTests: XCTestCase {
         left.clock.advance(EventDragController.createHereLifetime)
         XCTAssertNil(left.controller.createHere)
         XCTAssertTrue(left.effects.allSatisfy { if case .removeStrokes = $0 { return false } else { return true } }, "the dot stays")
+        // §14.34: the dot's id came after the end (the canvas found it late), and the button was left alone: the dot stays too.
+        let leftWithId = Rig(allowFinger: true)
+        leftWithId.press(point, nil)
+        leftWithId.end(point, moved: false)
+        leftWithId.clock.advance(1.3)
+        leftWithId.controller.handle(.pressStrokes(["dot"]))
+        leftWithId.clock.advance(EventDragController.createHereLifetime)
+        XCTAssertNil(leftWithId.controller.createHere)
+        XCTAssertTrue(leftWithId.effects.allSatisfy { if case .removeStrokes = $0 { return false } else { return true } },
+                      "the dot's id came, the button was left: the dot stays")
     }
 
     /// The cut 2 of §8.5 off by hand: the press only writes, no button, the dot's id unused.

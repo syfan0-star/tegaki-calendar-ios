@@ -9,7 +9,8 @@ import XCTest
 // after it lifts, a palm-sized touch, another touch), the finger's own stroke (`pressStrokeIds`), the rule of §3.7 (a), the
 // parts of a selected event, and the pressing finger's state (`EventPressTracker`): no press after a Pencil touched since the
 // touch-down, a UIKit cancel is a cancel and never an end, one began gets exactly one ended or cancelled, the 10 pt slop
-// latch is `.ended(moved:)`, the canvas leaving cancels with `.window`, the stroke of a press let go in place comes once.
+// latch is `.ended(moved:)`, the canvas leaving cancels with `.window`, the stroke of a press let go in place comes once (also
+// when PencilKit began it late and it landed after the end, §14.34, with the line the UI tests' app output gets of it).
 // The recognisers' own setting and their palm rule when a touch comes down and while it moves (stand-in touches,
 // `touchesBegan` and `touchesMoved` read through their side effects: a recogniser's `state` set outside UIKit's delivery of
 // touches is not kept, as the frozen `InkCanvasViewTests` notes), and the sizes that decide in the record (§14.32). The
@@ -33,6 +34,9 @@ final class EventPressTests: XCTestCase {
         XCTAssertEqual(EventPress.allowableMovement, 10)
         XCTAssertEqual(EventPress.palmHold, 1.5)
         XCTAssertEqual(EventPress.palmRadius, 68)
+        XCTAssertEqual(EventPress.strokeTimeWindow, 0.1, "the press's stroke from 0.1 s before the touch-down …")
+        XCTAssertEqual(EventPress.strokeTimeAfter, EventPress.duration, "… to 0.5 s after it, the shortest press (§14.34)")
+        XCTAssertEqual(EventPress.strokeReach, 10, "… within 10 pt")
         XCTAssertEqual(EventPress.duration(allowFinger: false), 0.5, "the setting decides (§3.15)")
         XCTAssertEqual(EventPress.duration(allowFinger: true), 0.7)
         XCTAssertEqual(EventDrag.touchSlop, EventPress.allowableMovement, "the slop latch and the press move the same 10 pt")
@@ -78,8 +82,8 @@ final class EventPressTests: XCTestCase {
 
     // MARK: The finger's own stroke (§3.6, §3.7)
 
-    /// `pressStrokeIds`: created within 0.1 s of the touch-down and starting within 10 screen pt of it (paper points × zoom),
-    /// at most one id; empty when a Pencil touched during the press.
+    /// `pressStrokeIds`: created from 0.1 s before the touch-down to 0.5 s after it (§14.34; 0.1 s either side until D1'') and
+    /// starting within 10 screen pt of it (paper points × zoom), at most one id; empty when a Pencil touched during the press.
     func testPressStrokeIdsTable() {
         let down = CGPoint(x: 400, y: 700)
         func stroke(_ id: String, after seconds: TimeInterval, dx: CGFloat = 0, dy: CGFloat = 0) -> PressStrokeCandidate {
@@ -90,14 +94,21 @@ final class EventPressTests: XCTestCase {
         }
         XCTAssertEqual(ids([stroke("a", after: 0.05)]), ["a"], "0.05 s after the touch-down")
         XCTAssertEqual(ids([stroke("a", after: -0.05)]), ["a"], "0.05 s before it (the clocks of the touch and the stroke)")
-        XCTAssertEqual(ids([stroke("a", after: 0.2)]), [], "0.2 s after: another stroke")
+        XCTAssertEqual(ids([stroke("a", after: 0.109)]), ["a"], "0.109 s after: PencilKit began late (D1'' run 47005343720)")
+        XCTAssertEqual(ids([stroke("a", after: 0.2)]), ["a"], "0.2 s after: PencilKit began later still (§14.34)")
+        XCTAssertEqual(ids([stroke("a", after: 0.5)]), ["a"], "0.5 s after: the last moment taken, the shortest press")
+        XCTAssertEqual(ids([stroke("a", after: 0.51)]), [], "0.51 s after: begun after a press could have been let go")
+        XCTAssertEqual(ids([stroke("a", after: -0.09)]), ["a"], "0.09 s before: the side before the touch-down is as it was")
+        XCTAssertEqual(ids([stroke("a", after: -0.11)]), [], "0.11 s before: a dot written just before the press is not taken")
         XCTAssertEqual(ids([stroke("a", after: 0, dx: 8)]), ["a"], "8 pt away")
         XCTAssertEqual(ids([stroke("a", after: 0, dx: 14)]), [], "14 pt away")
         XCTAssertEqual(ids([stroke("a", after: 0, dx: 8)], zoom: 2), [], "8 lu at zoom 2 is 16 pt")
         XCTAssertEqual(ids([stroke("a", after: 0, dx: 8)], zoom: 0.5), ["a"], "8 lu at zoom 0.5 is 4 pt")
         XCTAssertEqual(ids([stroke("a", after: 0)], pencil: true), [], "a Pencil touched during the press: nothing is taken")
-        XCTAssertEqual(ids([stroke("pencil", after: 0.3), stroke("finger", after: 0.01, dx: 3)]), ["finger"],
-                       "of two strokes, the one of the rule")
+        XCTAssertEqual(ids([stroke("pencil", after: 0.8), stroke("finger", after: 0.01, dx: 3)]), ["finger"],
+                       "of two strokes, the one of the rule (0.3 s until §14.34, now inside the rule: 0.8)")
+        XCTAssertEqual(ids([stroke("other", after: 0.3), stroke("finger", after: 0.109, dx: 3)]), ["finger"],
+                       "both qualify since §14.34: the nearer in time")
         XCTAssertEqual(ids([stroke("late", after: 0.08), stroke("early", after: 0.01, dy: 6)]), ["early"], "both qualify: the nearer in time")
         XCTAssertEqual(ids([]), [])
         XCTAssertEqual(ids([stroke("a", after: 0)], zoom: 0), [], "no zoom, no distance")
@@ -271,6 +282,57 @@ final class EventPressTests: XCTestCase {
         _ = tracker.step(.began, .press, paper: p, screen: p, zoom: 1, hit: nil)
         _ = tracker.step(.ended, .press, paper: CGPoint(x: p.x, y: p.y + 40), screen: p, zoom: 1)
         XCTAssertNil(tracker.strokesLanded([finger]), "it moved (writing): no 「ここに予定を作る」")
+    }
+
+    /// §14.34, the D1'' run 47005343720 (one page): the finger came down, PencilKit began its stroke 109 ms later (the main thread
+    /// busy), the press ended and the dot landed in the ledger 127 ms after the end. The dot is the press's: `.pressStrokes` with
+    /// it, once (until D1'' nothing came, and 「ここに予定を作る」 opened the sheet leaving the dot, `EHx`). A stroke begun after
+    /// the finger could have lifted (0.75 s, a Pencil's) and a dot written just before the touch-down (0.15 s) are not.
+    func testAStrokePencilKitBeganLateThatLandsAfterTheEndIsThePresss() {
+        var tracker = EventPressTracker()
+        let p = CGPoint(x: 186.8, y: 433.6)
+        let zoom: CGFloat = 0.5625
+        let dot = PressStrokeCandidate(id: "dot", createdAt: t0.addingTimeInterval(0.109), firstPoint: p)
+        let afterLift = PressStrokeCandidate(id: "after", createdAt: t0.addingTimeInterval(0.75), firstPoint: p)
+        let before = PressStrokeCandidate(id: "before", createdAt: t0.addingTimeInterval(-0.15), firstPoint: p)
+        tracker.touchDown(at: t0, paper: p, screen: p)
+        XCTAssertEqual(tracker.step(.began, .press, paper: p, screen: p, zoom: zoom, hit: nil),
+                       [.pressBegan(nil, paper: p, screen: p, zoom: zoom)])
+        XCTAssertEqual(tracker.step(.ended, .press, paper: p, screen: p, zoom: zoom), [.ended(paper: p, screen: p, moved: false)])
+        XCTAssertNil(tracker.strokesLanded([afterLift, before]), "begun after the lift, or before the touch-down: not the press's")
+        XCTAssertEqual(tracker.strokesLanded([dot]), .pressStrokes(["dot"]), "the dot PencilKit began 109 ms late, landing after the end")
+        XCTAssertNil(tracker.strokesLanded([dot]), "once")
+
+        // Later still and a little aside: PencilKit began 0.3 s late, 4 lu away at zoom 0.5625 (2.25 pt).
+        tracker.touchDown(at: t0.addingTimeInterval(10), paper: p, screen: p)
+        _ = tracker.step(.began, .press, paper: p, screen: p, zoom: zoom, hit: nil)
+        _ = tracker.step(.ended, .press, paper: p, screen: p, zoom: zoom)
+        let late = PressStrokeCandidate(id: "late", createdAt: t0.addingTimeInterval(10.3), firstPoint: CGPoint(x: p.x + 4, y: p.y))
+        XCTAssertEqual(tracker.strokesLanded([late]), .pressStrokes(["late"]), "begun 0.3 s late, 2.25 pt away at this zoom")
+    }
+
+    /// §14.34: the line of the UI tests' app output that tells what `pressStrokeIds` read — no id, the time from the touch-down
+    /// (signed ms) and the distance (screen pt) of each candidate, `*` after the one taken, at most four, and the rule.
+    func testThePressStrokeNote() {
+        let p = CGPoint(x: 400, y: 700)
+        func stroke(_ id: String, _ seconds: TimeInterval, dx: CGFloat = 0) -> PressStrokeCandidate {
+            PressStrokeCandidate(id: id, createdAt: t0.addingTimeInterval(seconds), firstPoint: CGPoint(x: p.x + dx, y: p.y))
+        }
+        func note(_ candidates: [PressStrokeCandidate], zoom: CGFloat = 1) -> String {
+            let taken = EventPress.pressStrokeIds(candidates, touchDownAt: t0, touchDownPoint: p, zoom: zoom, pencilTouched: false)
+            return EventPress.pressStrokeNote(candidates, touchDownAt: t0, touchDownPoint: p, zoom: zoom, taken: taken)
+        }
+        XCTAssertEqual(note([stroke("dot-uuid", 0.109)]),
+                       "event press: the press's stroke found among 1 landed (+109 ms 0.0 pt *; the rule -100..+500 ms, 10 pt)")
+        XCTAssertEqual(note([stroke("a", 0.6), stroke("b", -0.25, dx: 20)], zoom: 0.5),
+                       "event press: no stroke of the press among 2 landed (+600 ms 0.0 pt, -250 ms 10.0 pt; the rule -100..+500 ms, 10 pt)")
+        XCTAssertEqual(note([]), "event press: no stroke of the press among 0 landed (none; the rule -100..+500 ms, 10 pt)",
+                       "none with an id: the ledger's id did not match")
+        let five = (0..<5).map { stroke("s\($0)", 1 + Double($0)) }
+        XCTAssertTrue(note(five).hasPrefix("event press: no stroke of the press among 5 landed (+1000 ms 0.0 pt, +2000 ms"), note(five))
+        XCTAssertTrue(note(five).contains("+4000 ms 0.0 pt, ...; the rule"), "at most four: \(note(five))")
+        XCTAssertFalse(note([stroke("dot-uuid", 0.109)]).contains("dot-uuid"), "no id")
+        XCTAssertTrue(note(five).allSatisfy(\.isASCII))
     }
 
     // MARK: The auto scroll and VoiceOver's actions (§3.4, §3.14)

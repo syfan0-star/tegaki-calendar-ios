@@ -808,19 +808,30 @@ final class EventDragUITests: XCTestCase {
             return XCTFail("\(name): 「ここに予定を作る」 opened no create sheet (「\(Words.createTitle)」)")
         }
         keepScreenshot(app, "\(name) — the create sheet")
-        XCTAssertTrue(sheetShows(app, hour: 17, minute: 0), "\(name): the sheet starts at 17:00 (the pressed 17:07's quarter)")
-        XCTAssertTrue(sheetShows(app, hour: 18, minute: 0), "\(name): the sheet ends at 18:00 (an hour)")
+        let starts = sheetShows(app, hour: 17, minute: 0)
+        let ends = sheetShows(app, hour: 18, minute: 0)
+        XCTAssertTrue(starts, "\(name): the sheet starts at 17:00 (the pressed 17:07's quarter)")
+        XCTAssertTrue(ends, "\(name): the sheet ends at 18:00 (an hour)")
         closeSheet(app, Words.createTitle, name)
-        XCTAssertNotNil(waitForProbe(app, timeout: 6, "\(name): the dot gone", until: { $0.pk == start.probe.pk && $0.ink == start.probe.ink }),
+        let dotGone = waitForProbe(app, timeout: 6, "\(name): the dot gone", until: { $0.pk == start.probe.pk && $0.ink == start.probe.ink })
+        XCTAssertNotNil(dotGone,
                         "\(name): the button took the dot away (pk \(start.probe.pk) → \(probe(app)?.pk ?? -1), ink \(start.probe.ink) → \(probe(app)?.ink ?? -1))")
         // What the press left in the trace: the press and its end, no switch of (a) (no event under it), the dot landing in
         // the ledger (`C+1…`) and the press's one stroke found (`EH1`, `.pressStrokes`).
         checkTrace(app, after: mark, name, expect: ["EP", "EM", "EH1"], absent: ["EPx", "Ea"])
-        let names = probe(app)?.tokens(after: mark).map(\.name) ?? []
+        let trace = probe(app)?.tokens(after: mark) ?? []
+        let names = trace.map(\.name)
         XCTAssertTrue(names.contains { $0.hasPrefix("C+1") }, "\(name): the press's dot landed in the ledger before the button took it away (C+1…)")
+        let taken = dotGone != nil && names.contains("EH1")
+        if !taken {
+            // §14.34 (D1'' run 47005343720: B−Df 109 ms, C+1−EM 127 ms): the probe's side of what tells a stroke PencilKit began
+            // late from a late landing; the app's output has its side, the line «event press: …» (`EventPress.pressStrokeNote`).
+            log("\(name): the press's stroke not found (\(strokeGaps(trace)))")
+        }
 
         // 2. 20:07, still, the button left alone: gone within 5 s of the lift (and some), the dot stays.
         guard let base = settled(app, joined: joined, "\(name): before the second press") else { return }
+        let mark2 = base.probe.lastTime
         press(app, at: base.screen(CGPoint(x: Paper.column(3), y: Paper.week(20 + 7.0 / 60))), for: rig.hold, name)
         let lift = Date()
         guard button.waitForExistence(timeout: 4) else {
@@ -839,10 +850,37 @@ final class EventDragUITests: XCTestCase {
         log("\(name): the button left alone was seen gone \(seconds(lasted)) after the lift")
         XCTAssertTrue(gone, "\(name): 「ここに予定を作る」 left alone went within 5 s of the lift (still up after \(seconds(lasted)))")
         XCTAssertGreaterThanOrEqual(lasted, 3, "\(name): it did not go at once (its life is 5 s from the lift)")
-        XCTAssertNotNil(waitForProbe(app, timeout: 4, "\(name): the second dot", until: { $0.pk == base.probe.pk + 1 && $0.ink == base.probe.ink + 1 }),
+        let stays = waitForProbe(app, timeout: 4, "\(name): the second dot", until: { $0.pk == base.probe.pk + 1 && $0.ink == base.probe.ink + 1 })
+        XCTAssertNotNil(stays,
                         "\(name): the dot of a press whose button was left stays (pk \(base.probe.pk) → \(probe(app)?.pk ?? -1), "
-                        + "ink \(base.probe.ink) → \(probe(app)?.ink ?? -1))")
-        result("\(name): the button ○, the sheet 17:00–18:00 ○, the dot taken away ○, left alone: gone, the dot stays ○")
+                        + "ink \(base.probe.ink) → \(probe(app)?.ink ?? -1))\(stays == nil ? noCommitNote(app, after: mark2) : "")")
+        // The RESULT line says what was seen (until D1'' it said ○ for every part, also after a part failed).
+        func sign(_ ok: Bool) -> String { ok ? "○" : "×" }
+        result("\(name): the button ○, the sheet 17:00–18:00 \(sign(starts && ends)), the dot taken away \(sign(taken)), "
+               + "left alone: \(gone ? "gone" : "still up"), the dot stays \(sign(stays != nil))")
+    }
+
+    /// §14.34: the press's PencilKit Begin after the finger's touch (`B`−`Df`) and the dot's landing in the ledger after the press's
+    /// end (`C+1…`−`EM`), in ms of the probe's clock (their first marks after the press's mark); `-` for a mark not there.
+    private func strokeGaps(_ trace: [EventDragToken]) -> String {
+        func time(_ match: (String) -> Bool) -> Int? { trace.first { match($0.name) }?.time }
+        func gap(_ later: Int?, _ earlier: Int?) -> String {
+            guard let later, let earlier else { return "-" }
+            return "\(later - earlier) ms"
+        }
+        let down = time { $0 == "Df" }
+        return "B−Df \(gap(time { $0 == "B" }, down)), C+1−EM \(gap(time { $0.hasPrefix("C+1") }, time { $0 == "EM" }))"
+    }
+
+    /// The arm e of D1' (run 46983973780, the second press's :763): after the press's PencilKit End (`E`) no drawing change (`C+…`,
+    /// `C0`) and no redraw (`c`) — PencilKit never committed the finger's stroke (outside the app's code, an inference). The trace
+    /// after the mark goes with it; nothing when the trace has a C after its last `E` (or no `E`).
+    private func noCommitNote(_ app: XCUIApplication, after mark: Int) -> String {
+        guard let seen = probe(app) else { return "" }
+        let trace = seen.tokens(after: mark)
+        guard let end = trace.lastIndex(where: { $0.name == "E" }),
+              !trace[trace.index(after: end)...].contains(where: { $0.name == "c" || $0.name.hasPrefix("C") }) else { return "" }
+        return "; no C after E (PencilKit never committed the stroke: \(tokensText(seen, after: mark)))"
     }
 
     /// Cut 4 of §8.5 on the iPhone: the press never begins (no `EP`), nothing is written.

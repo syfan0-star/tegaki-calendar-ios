@@ -1043,8 +1043,9 @@ final class InkCanvasEventPressTests: XCTestCase {
     // MARK: The press's own stroke (R4-9, §3.6)
 
     /// After a press on an empty slot let go in place, the finger's stroke goes to the screen once, after the ledger took it — when
-    /// it lands after the finger's `.ended` and when it landed before — on the one page and on the window; a stroke of another
-    /// time is not it, and nothing comes twice.
+    /// it lands after the finger's `.ended`, when it landed before, and when PencilKit began it 109 ms after the touch-down and it
+    /// landed after the end (§14.34, D1'') — on the one page and on the window; a stroke of another time is not it, and nothing
+    /// comes twice.
     func testThePressStrokeComesOnceOnBothPaths() async throws {
         let (layout, paper) = makeWeek()
         var o = Options()
@@ -1090,6 +1091,21 @@ final class InkCanvasEventPressTests: XCTestCase {
         XCTAssertEqual(log.flow, [.pressBegan(nil, paper: rig.paper(p), screen: rig.screen(p), zoom: rig.zoom),
                                   .ended(paper: rig.paper(p), screen: rig.screen(p), moved: false),
                                   .pressStrokes(early.map { [$0] } ?? [])], "\(path): right after the end", line: line)
+
+        // §14.34, the D1'' run 47005343720: PencilKit began the finger's stroke 109 ms after the touch-down (the main thread
+        // busy), and it landed after the finger's end. Until D1'' nothing came (the rule was 0.1 s either side), and the button
+        // opened the sheet leaving the dot (`EHx`).
+        log.gestures.removeAll()
+        log.now = t0.addingTimeInterval(10)
+        let t2 = log.now
+        c.eventTouchDown(at: p, screen: rig.screen(p))
+        c.eventGestureStep(.began, .press, at: p, screen: rig.screen(p))
+        c.eventGestureStep(.ended, .press, at: p, screen: rig.screen(p))
+        let late = land(makeStroke(at: rig.paper(p), created: t2.addingTimeInterval(0.109)), on: rig)
+        XCTAssertNotNil(late, "\(path): the ledger took the late-begun stroke", line: line)
+        XCTAssertEqual(log.flow, [.pressBegan(nil, paper: rig.paper(p), screen: rig.screen(p), zoom: rig.zoom),
+                                  .ended(paper: rig.paper(p), screen: rig.screen(p), moved: false),
+                                  .pressStrokes(late.map { [$0] } ?? [])], "\(path): PencilKit began it 109 ms late (§14.34)", line: line)
     }
 
     /// R4-9's third place (`detachSpan`): a press on an empty slot let go in place whose stroke PencilKit finished and has not told
