@@ -261,6 +261,7 @@ final class ForegroundPacer {
     private func nextPeriodicDelay() -> TimeInterval {
         let interval = periodicInterval
         // MUTATION MP9: a fixed beat (always the interval, whatever `lastSyncAt` says)
+        // MUTATION MP12: (the next wake not held to now + the interval: no formula is left with MP9 above)
         return interval
     }
 
