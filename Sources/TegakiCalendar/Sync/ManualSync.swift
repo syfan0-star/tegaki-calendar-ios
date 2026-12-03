@@ -123,7 +123,8 @@ enum ManualSync {
         case .localOnly, .accountMismatch:
             return nil
         case .synced:
-            return outcome.reached ? (L.text("sync.status.synced"), false) : (L.text("sync.status.syncing"), false)
+            // MUTATION MC9: 「同期済み」 for every .synced (reached not read)
+            return (L.text("sync.status.synced"), false)
         // MUTATION MC4: .pending says 「同期済み」
         case .pending: return (L.text("sync.status.synced"), false)
         case .syncing, .offline, .error:
