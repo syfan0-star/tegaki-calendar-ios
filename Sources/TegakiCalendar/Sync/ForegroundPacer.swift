@@ -173,7 +173,9 @@ final class ForegroundPacer {
 
     /// Gate 2 (§3.2): the one function the periodic clock and the follow-ups both ask.
     nonisolated static func statusAllowsRound(_ status: SyncStatus) -> Bool {
-        status == .synced
+        // MUTATION MP3: gate 2 loosened to "not .localOnly, not .accountMismatch" (.error, .offline, .pending go round too)
+        if case .localOnly = status { return false }
+        return status != .accountMismatch
     }
 
     private var periodicInterval: TimeInterval {
