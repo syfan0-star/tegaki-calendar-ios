@@ -32,7 +32,7 @@ final class LeaveSenderTests: XCTestCase {
         // K8 reads the log (§5: the log is one per process; other tests' sends write it too).
         SyncTimeLog.resetForTests()
         SyncTimeLog.enable(true)
-        leave = makeSender()
+        leave = makeSender(engineLive: true) // every test but L11, which makes its own sender
     }
 
     override func tearDown() async throws {
@@ -43,7 +43,8 @@ final class LeaveSenderTests: XCTestCase {
         time = nil
     }
 
-    private func makeSender(engineLive: Bool = true, sync: SyncEngine? = nil) -> LeaveSender {
+    /// `engineLive` has no default: every caller says it (§5, 0j-46).
+    private func makeSender(engineLive: Bool, sync: SyncEngine? = nil) -> LeaveSender {
         let clock = rig.clock
         return LeaveSender(sync: sync ?? rig.engine, engineLive: engineLive,
                            saveFirst: { [weak self] in self?.saves += 1 },
@@ -277,6 +278,7 @@ final class LeaveSenderTests: XCTestCase {
     /// 73 (L11): `engineLive: false` over the inert engine (screenshot mode, the XCTest host): no request, no time.
     func testInertEngineDoesNothing() async throws {
         let inert = SyncEngine.screenshotDemo(now: rig.now)
+        // false: the case itself (the app passes `SyncEngine.usesCloudKit`, false in screenshot mode and the XCTest host).
         let sender = makeSender(engineLive: false, sync: inert)
         sender.cameBack()
         XCTAssertNil(sender.sceneLeft(background: false))

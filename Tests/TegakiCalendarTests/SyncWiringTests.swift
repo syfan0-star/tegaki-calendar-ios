@@ -17,6 +17,9 @@ final class SyncWiringTests: XCTestCase {
     /// one `@State` made in `init` with `engineLive: SyncEngine.usesCloudKit` and the same `ScreenPaths` as `_paths` (a `let`
     /// would be a new sender, without its mark and its time, every time SwiftUI makes the struct again); the one
     /// `.onChange(of: scenePhase) { scenePhaseChanged() }` stays (the frozen ColorPanelWiringTests reads it too).
+    /// `syncTapped()`'s switch is read branch by branch (the D1 review): each of the four cases has exactly its own lines,
+    /// so `.showStatus` (the server's wait) shows only the waiting toast and never starts `manualSync(fromTap: true)`,
+    /// which only `.syncNow` starts (ManualSyncTests C8 runs the same four branches over the fake DB).
     func testScreenWiresTheNewSyncParts() throws {
         let code = try Self.flatCode("Sources/TegakiCalendar/Views/CalendarRootScreen.swift")
 
@@ -65,6 +68,15 @@ final class SyncWiringTests: XCTestCase {
         XCTAssertTrue(tapped.contains("case .ignore: break"), tapped)
         XCTAssertTrue(tapped.contains("let waiting = ManualSync.waitingToast() showToast(waiting.text, isError: waiting.isError)"), tapped)
         XCTAssertTrue(tapped.contains("case .syncNow: Task { await manualSync(fromTap: true) }"), tapped)
+        let branches = try Self.switchBranches(after: "serverWaiting: ServerWait.notBefore() != nil) {", in: tapped)
+        XCTAssertEqual(branches, ["openSettings": "showSettings = true", "ignore": "break",
+                                  "showStatus": "let waiting = ManualSync.waitingToast() showToast(waiting.text, isError: waiting.isError)",
+                                  "syncNow": "Task { await manualSync(fromTap: true) }"], tapped)
+        XCTAssertFalse(branches["showStatus", default: "manualSync"].contains("manualSync"),
+                       "the server's wait starts no round trip (0j-28)")
+        XCTAssertFalse(branches["showStatus", default: "Task"].contains("Task"))
+        XCTAssertEqual(Self.count("manualSync(", in: tapped), 1, "only .syncNow starts the manual sync")
+        XCTAssertEqual(Self.count("manualSync(fromTap: true)", in: code), 1, "☁'s one way, from syncTapped() only")
         let manual = try Self.body(of: "private func manualSync(fromTap: Bool) async {", in: code)
         XCTAssertTrue(manual.contains("ManualSync.run(save: saveNow, events: model.refreshFromSources, sync: sync, "
                                       + "engineLive: SyncEngine.usesCloudKit, limit: ManualSync.limit,"), manual)
@@ -117,6 +129,24 @@ final class SyncWiringTests: XCTestCase {
             end = code.index(after: end)
         }
         return code[start.upperBound..<end].split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// The branches of the switch whose head ends with `head` (to its "{") in the flat `code`: each `case .<name>:` with its
+    /// lines (one space between words), keyed by `<name>`. Fails when anything stands before the first case or a case
+    /// comes twice (a `default:` would be inside the last branch's lines and so not equal to them).
+    private static func switchBranches(after head: String, in code: String) throws -> [String: String] {
+        let whole = try body(of: head, in: code)
+        XCTAssertTrue(whole.hasSuffix("}"), whole)
+        let inner = String(whole.dropLast())
+        let parts = inner.components(separatedBy: "case .")
+        XCTAssertEqual(parts.first?.trimmingCharacters(in: .whitespaces), "", "nothing before the first case: \(whole)")
+        var branches: [String: String] = [:]
+        for part in parts.dropFirst() {
+            let name = String(part.prefix { $0 != ":" })
+            XCTAssertNil(branches[name], "case .\(name) once")
+            branches[name] = String(part.dropFirst(name.count + 1)).trimmingCharacters(in: .whitespaces)
+        }
+        return branches
     }
 
     /// How often `needle` occurs in `text`.

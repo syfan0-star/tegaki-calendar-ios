@@ -9,7 +9,8 @@ import XCTest
 /// periodic fetch, the follow-ups after becoming active and the header's smoothing, over a live `SyncEngine` and the fake
 /// iCloud (`EngineRig`). The pacer's clock is a `TickerStandIn` (its `advance(by:)` settles the pacer and the engine after
 /// each woken sleep), the network a real `NetworkWatch` over a `PathMonitorStandIn`, the power a `PowerStandIn`, the server
-/// wait a stand-in. The pacer is made with `engineLive: true` (except P9) and started with the test's own
+/// wait a stand-in. The pacer is made with `engineLive` said at every call (true, except P9 and H4's screenshot mode: §5,
+/// 0j-46) and started with the test's own
 /// `NotificationCenter`, to which the test posts `didBecomeActive` / `willResignActive`. The periodic tests leave the
 /// follow-ups out (`Timing(followUps: [])`); the follow-up tests keep the default 5 s and 15 s. Tests 95–117 (P1–P10, P12,
 /// P13, P14, A1–A4, H1–H5, and the idle stretch that is off by default) and 154–155 (P15, P16: the review of D1).
@@ -53,8 +54,9 @@ final class ForegroundPacerTests: XCTestCase {
 
     private static let periodicOnly = ForegroundPacer.Timing(followUps: [])
 
+    /// `engineLive` has no default: every test says it (§5, 0j-46).
     @discardableResult
-    private func makePacer(engineLive: Bool = true, timing: ForegroundPacer.Timing? = nil, isMac: Bool = false,
+    private func makePacer(engineLive: Bool, timing: ForegroundPacer.Timing? = nil, isMac: Bool = false,
                            sync: SyncEngine? = nil) -> ForegroundPacer {
         let timing = timing ?? ForegroundPacerTests.periodicOnly
         let ticker = self.ticker!
@@ -129,7 +131,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// 96 (P2): another round trip a moment ago (`lastSyncAt` new): the tick fetches nothing.
     func testRecentSyncSkipsTheTick() async throws {
         await rig.startSynced()
-        makePacer()
+        makePacer(engineLive: true)
         network()
         becomeActive()
         await ticker.advance(by: 25)
@@ -145,7 +147,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// later than the clock the gates read): 100–121 fetches on Wi-Fi, 50–61 on cellular. The interval never doubles.
     func testAnHourOfTicksKeepsTheInterval() async throws {
         await rig.startSynced()
-        makePacer()
+        makePacer(engineLive: true)
         network(expensive: false)
         becomeActive()
         rig.clock.engineLead = 1
@@ -176,7 +178,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// 98 (P4): `.error(.quota)`, `.error(.permission)`, `.error(.server)`: no fetch for an hour.
     func testErrorsStopTheClock() async throws {
         await rig.startSynced()
-        makePacer()
+        makePacer(engineLive: true)
         network()
         becomeActive()
         for error in [CloudError.quotaExceeded, .permissionFailure, .configuration("bad")] {
@@ -193,7 +195,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// engine's 120 s untouched (no server wait given here: gate 2 alone).
     func testOfflineAndServerRetryStopTheClock() async throws {
         await rig.startSynced()
-        makePacer()
+        makePacer(engineLive: true)
         network()
         becomeActive()
         await goOffline()
@@ -219,7 +221,7 @@ final class ForegroundPacerTests: XCTestCase {
         await rig.startSynced()
         try rig.engine.save(rig.page(month, ["a"]))
         await rig.flushDebounce()
-        makePacer()
+        makePacer(engineLive: true)
         network()
         becomeActive()
         rig.db.userName = "_user-b"
@@ -238,7 +240,7 @@ final class ForegroundPacerTests: XCTestCase {
         rig.engine.start()
         await rig.engine.waitUntilIdle()
         XCTAssertEqual(rig.status, .localOnly(.noAccount))
-        makePacer()
+        makePacer(engineLive: true)
         network()
         becomeActive()
         var mark = rig.db.calls.count
@@ -259,7 +261,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// 102 (P8): the ticks never use the engine's sleep.
     func testTicksDoNotUseTheEngineSleep() async throws {
         await rig.startSynced()
-        makePacer()
+        makePacer(engineLive: true)
         network()
         becomeActive()
         let recorded = rig.sleeper.recorded
@@ -271,6 +273,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// 103 (P9): `engineLive: false` (screenshot mode, the XCTest host, `--no-icloud`): no clock, no follow-up.
     func testNoClockWithoutALiveEngine() async throws {
         await rig.startSynced()
+        // false: the case itself (the app passes `SyncEngine.usesCloudKit`, false in screenshot mode, the host, --no-icloud).
         makePacer(engineLive: false, timing: ForegroundPacer.Timing())
         network()
         becomeActive()
@@ -285,7 +288,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// 104 (P10): Low Power Mode, Low Data Mode, a hot device: no fetch; each starts again once it is over.
     func testPowerGateStopsAndRestarts() async throws {
         await rig.startSynced()
-        makePacer()
+        makePacer(engineLive: true)
         network()
         becomeActive()
         power.lowPower = true
@@ -318,7 +321,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// foreground round trip. (Changes with making way E-3.)
     func testSilentSwitchInTheForegroundIsNotCheckedByATick() async throws {
         await rig.startSynced()
-        makePacer()
+        makePacer(engineLive: true)
         network()
         becomeActive()
         rig.db.userName = "_user-b"
@@ -331,7 +334,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// 106 (P13, 0j-29): on a Mac no periodic clock is made; the follow-ups still run, twice (A1's order).
     func testNoPeriodicClockOnAMac() async throws {
         await rig.startSynced()
-        makePacer(timing: ForegroundPacer.Timing(), isMac: true)
+        makePacer(engineLive: true, timing: ForegroundPacer.Timing(), isMac: true)
         network()
         rig.engine.applicationDidBecomeActive()
         await rig.engine.waitUntilIdle()
@@ -345,7 +348,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// 107 (P14, 0j-28): `.synced`, but the server wait is ahead: no fetch.
     func testServerWaitStopsTheClock() async throws {
         await rig.startSynced()
-        makePacer()
+        makePacer(engineLive: true)
         network()
         becomeActive()
         serverWaitUntil = rig.now.addingTimeInterval(3600)
@@ -364,7 +367,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// before the fix). The account back: that tick checks it and fetches, the next one only fetches.
     func testRoundThatLeavesLastSyncAtSleepsAnInterval() async throws {
         await rig.startSynced()
-        makePacer()
+        makePacer(engineLive: true)
         network()
         rig.engine.applicationDidEnterBackground()
         rig.db.status = .temporarilyUnavailable
@@ -394,7 +397,7 @@ final class ForegroundPacerTests: XCTestCase {
     func testLastSyncAtAheadOfTheClockWakesWithinAnInterval() async throws {
         await rig.startSynced()
         rig.now = rig.now.addingTimeInterval(-3600)
-        makePacer()
+        makePacer(engineLive: true)
         network()
         becomeActive()
         await settle()
@@ -413,7 +416,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// hears `didBecomeActive`: one fetch at +5 s and one at +15 s, none at 0 s.
     func testFollowUpsAfterBecomingActive() async throws {
         await rig.startSynced()
-        makePacer(timing: ForegroundPacer.Timing())
+        makePacer(engineLive: true, timing: ForegroundPacer.Timing())
         network()
         rig.engine.applicationDidBecomeActive()
         await rig.engine.waitUntilIdle()
@@ -430,7 +433,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// 109 (A2): `.pending` (written here, the debounce asleep): no follow-up.
     func testNoFollowUpWhilePending() async throws {
         await rig.startSynced()
-        makePacer(timing: ForegroundPacer.Timing())
+        makePacer(engineLive: true, timing: ForegroundPacer.Timing())
         network()
         try rig.engine.save(rig.page(month, ["a"]))
         await rig.engine.waitUntilIdle()
@@ -444,7 +447,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// 110 (A3): a push round trip at +4 s: the +5 s follow-up (within 3 s of it) is skipped and logged, the +15 s one runs.
     func testFollowUpRightAfterAnotherRoundIsSkipped() async throws {
         await rig.startSynced()
-        makePacer(timing: ForegroundPacer.Timing())
+        makePacer(engineLive: true, timing: ForegroundPacer.Timing())
         network()
         rig.engine.applicationDidBecomeActive()
         await rig.engine.waitUntilIdle()
@@ -464,7 +467,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// 111 (A4, 0j-28): the server wait ahead: no follow-up.
     func testNoFollowUpDuringTheServerWait() async throws {
         await rig.startSynced()
-        makePacer(timing: ForegroundPacer.Timing())
+        makePacer(engineLive: true, timing: ForegroundPacer.Timing())
         network()
         rig.engine.applicationDidBecomeActive()
         await rig.engine.waitUntilIdle()
@@ -480,7 +483,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// 112 (H1): during the pacer's round trip, `.syncing` with nothing dirty shows `.synced`'s header (「保存済み」).
     func testPacerRoundShowsSaved() async throws {
         await rig.startSynced()
-        makePacer()
+        makePacer(engineLive: true)
         network()
         becomeActive()
         rig.db.pause(.fetchChanges)
@@ -497,7 +500,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// 113 (H2): a round trip the pacer did not start (☁, a push, the foreground's) shows the status's own header.
     func testOtherRoundsShowTheirOwnHeader() async throws {
         await rig.startSynced()
-        makePacer()
+        makePacer(engineLive: true)
         network()
         becomeActive()
         rig.db.pause(.fetchChanges)
@@ -513,7 +516,7 @@ final class ForegroundPacerTests: XCTestCase {
     /// 114 (H3): something to send during the pacer's round trip: the status's own header.
     func testDirtyDuringThePacerRoundIsNotSmoothed() async throws {
         await rig.startSynced()
-        makePacer()
+        makePacer(engineLive: true)
         network()
         becomeActive()
         rig.db.pause(.fetchChanges)
@@ -527,22 +530,53 @@ final class ForegroundPacerTests: XCTestCase {
         await settle()
     }
 
-    /// 115 (H4): screenshot mode (`engineLive: false`, the inert engine): always the status's own header.
+    /// 115 (H4): screenshot mode (`engineLive: false`, the inert engine): always the status's own header. The pacer made as
+    /// the app makes it there hears `didBecomeActive` and an hour passes: no clock and no round trip of its own, and every
+    /// status, `.syncing` with nothing dirty included, has its own header. The variant with `engineLive: true` (the D1
+    /// review: one that can fail) is what H4 rules out: a live pacer during its own round trip gives the same `.syncing`
+    /// snapshot `.synced`'s header (H1), so the equalities hold only because the inert pacer never starts a round trip.
     func testScreenshotModeHeaderIsTheStatusHeader() async throws {
+        await rig.startSynced()
         let inert = SyncEngine.screenshotDemo(now: rig.now)
-        makePacer(engineLive: false, sync: inert)
-        for status in [SyncStatus.synced, .syncing, .pending, .offline] {
+        // false: the case itself, screenshot mode's pacer (the app passes `SyncEngine.usesCloudKit`, false there).
+        let screenshot = makePacer(engineLive: false, sync: inert)
+        network()
+        becomeActive()
+        await ticker.advance(by: 3600)
+        XCTAssertEqual(ticker.waiting, 0, "no clock in screenshot mode")
+        XCTAssertFalse(screenshot.roundRunning)
+        let statuses: [SyncStatus] = [.synced, .syncing, .pending, .offline]
+        for status in statuses {
             let snapshot = SyncSnapshot(status: status, lastSyncAt: rig.now, dirtyCount: 0, webImportedAt: nil)
-            XCTAssertEqual(pacer.header(for: snapshot), status.header, "\(status)")
+            XCTAssertEqual(screenshot.header(for: snapshot), status.header, "\(status)")
         }
-        XCTAssertEqual(pacer.header(for: inert.snapshot), inert.snapshot.status.header)
+        XCTAssertEqual(screenshot.header(for: inert.snapshot), inert.snapshot.status.header)
+
+        // The variant that can fail: `engineLive: true` over the live engine, during the pacer's own round trip.
+        let live = makePacer(engineLive: true)
+        network()
+        becomeActive()
+        rig.db.pause(.fetchChanges)
+        await ticker.wakeNext()
+        await rig.waitUntil { self.rig.db.calls.last == .fetchChanges && self.rig.status == .syncing }
+        XCTAssertTrue(live.roundRunning)
+        XCTAssertNotEqual(SyncStatus.synced.header, SyncStatus.syncing.header)
+        for status in statuses {
+            let snapshot = SyncSnapshot(status: status, lastSyncAt: rig.now, dirtyCount: 0, webImportedAt: nil)
+            XCTAssertEqual(live.header(for: snapshot), status == .syncing ? SyncStatus.synced.header : status.header,
+                           "\(status): the live pacer's round trip smooths .syncing alone")
+            XCTAssertEqual(screenshot.header(for: snapshot), status.header, "\(status): never the inert pacer")
+        }
+        rig.db.resume()
+        await settle()
+        XCTAssertFalse(live.roundRunning)
     }
 
     /// 116 (H5): the pacer's round trip ending `.offline`, `.error` or `.localOnly` shows that header at once (read at each
     /// change of the snapshot, as the screen draws it, while the round trip still counts as the pacer's).
     func testFailedPacerRoundShowsItsHeaderAtOnce() async throws {
         await rig.startSynced()
-        makePacer()
+        makePacer(engineLive: true)
         network()
         becomeActive()
         var headers: [HeaderSync] = []
@@ -573,7 +607,7 @@ final class ForegroundPacerTests: XCTestCase {
     func testIdleStretchOnlyWhenAsked() async throws {
         XCTAssertNil(ForegroundPacer.Timing().idleAfter)
         await rig.startSynced()
-        makePacer(timing: ForegroundPacer.Timing(followUps: [], idleAfter: 600, idleInterval: 120))
+        makePacer(engineLive: true, timing: ForegroundPacer.Timing(followUps: [], idleAfter: 600, idleInterval: 120))
         network()
         becomeActive()
         let start = fetches

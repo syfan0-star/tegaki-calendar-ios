@@ -13,7 +13,9 @@ import Foundation
 /// The time log (TestFlight builds only, `SyncTimeLog`): `events refresh` when iOS was asked, then `events changed +3.2s`
 /// for the first `.EKEventStoreChanged` after it, so the check list's row 10 can tell "iOS did not fetch" from "it came
 /// late". One watcher at a time (a new refresh replaces it), gone after `EventRefresh.watchLimit` (60 s): a watcher left
-/// over would write `+3600s` for some unrelated change later, and every ☁ would add one (第 3 版).
+/// over would write `+3600s` for some unrelated change later, and every ☁ would add one (第 3 版). Only while the time log is
+/// on (`SyncTimeLog.isEnabled`, the D1 review): an App Store build writes nothing from the watcher, so it makes no observer and
+/// no 60 s task at all (iOS is still asked and the events still read again).
 @MainActor
 enum EventRefresh {
     /// How long the watcher waits for the first `.EKEventStoreChanged` after a refresh.
@@ -24,7 +26,8 @@ enum EventRefresh {
 
     /// The pure part (E1, E2): only with the permission to read and outside screenshot mode, `refresh` (iOS asked to fetch)
     /// and then `reload` (the device's copy read again); `events refresh` written and `watch` started before `refresh`, so a
-    /// change iOS reports at once is heard too. False when it asked nothing.
+    /// change iOS reports at once is heard too (`watch.start()` makes nothing while the time log is off). False when it asked
+    /// nothing.
     @discardableResult
     static func run(canRead: Bool, screenshot: Bool, refresh: () -> Void, reload: () -> Void, watch: ChangeWatch) -> Bool {
         guard canRead, !screenshot else { return false }
@@ -37,13 +40,15 @@ enum EventRefresh {
 
     /// The watcher of the first `.EKEventStoreChanged` after a refresh (E4): one observer at a time, removed when it heard
     /// one, when `start()` replaces it, or `watchLimit` seconds after its start; a change heard later than that writes
-    /// nothing. Its clock, sleep, notification centre and log are handed in (the tests hand stand-ins).
+    /// nothing. Nothing at all while `enabled()` is false (the time log off: the App Store build). Its clock, sleep,
+    /// notification centre, log and `enabled` are handed in (the tests hand stand-ins; E4's centre counts the observers).
     @MainActor
     final class ChangeWatch {
         private let center: NotificationCenter
         private let clock: () -> Date
         private let sleep: @MainActor (TimeInterval) async -> Void
         private let note: (String) -> Void
+        private let enabled: () -> Bool
         private var observer: NSObjectProtocol?
         private var since: Date?
         private var generation = 0
@@ -51,11 +56,13 @@ enum EventRefresh {
 
         init(center: NotificationCenter = .default, clock: @escaping () -> Date = Date.init,
              sleep: @escaping @MainActor (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) },
-             note: @escaping (String) -> Void = { SyncTimeLog.note($0) }) {
+             note: @escaping (String) -> Void = { SyncTimeLog.note($0) },
+             enabled: @escaping () -> Bool = { SyncTimeLog.isEnabled }) {
             self.center = center
             self.clock = clock
             self.sleep = sleep
             self.note = note
+            self.enabled = enabled
         }
 
         /// True while an observer waits.
@@ -63,9 +70,11 @@ enum EventRefresh {
             observer != nil
         }
 
-        /// A new watch (the one before removed first): from now, for `watchLimit` seconds.
+        /// A new watch (the one before removed first): from now, for `watchLimit` seconds. While `enabled()` is false only the
+        /// one before is removed: no observer and no timer (nothing would be written).
         func start() {
             stop()
+            guard enabled() else { return }
             generation += 1
             let mine = generation
             since = clock()
