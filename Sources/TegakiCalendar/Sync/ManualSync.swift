@@ -92,7 +92,7 @@ enum ManualSync {
         defer { runs -= 1 }
         let before = sync.snapshot.lastSyncAt
         save()
-        events()
+        // MUTATION MC2: the calendars are not asked again (events() is not called)
         SyncTimeLog.setTrigger(.tap)
         let inTime = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
             let race = Race(continuation)
