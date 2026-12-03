@@ -111,62 +111,77 @@ final class CloudKitDatabase: CloudDatabase {
     }
 
     func fetchChanges(since token: Data?, namesOnly: Bool) async throws -> CloudZoneChanges {
-        let zoneID = CloudKitDatabase.zoneID
-        let database = self.database
-        var previous = token.flatMap(CloudKitDatabase.decodeToken)
-        var changed: [CloudRecord] = []
-        var deleted: [String] = []
-        var newToken: Data? = token
-        // `fetchAllChanges` already follows `moreComing`; the loop is a belt for the braces.
-        for _ in 0..<64 {
-            let batch = ChangeBatch()
-            let configuration = CKFetchRecordZoneChangesOperation.ZoneConfiguration()
-            configuration.previousServerChangeToken = previous
-            if namesOnly { configuration.desiredKeys = [] }
-            let operation = CKFetchRecordZoneChangesOperation(recordZoneIDs: [zoneID], configurationsByRecordZoneID: [zoneID: configuration])
-            operation.fetchAllChanges = true
-            operation.qualityOfService = .userInitiated
-            operation.recordWasChangedBlock = { _, result in
-                if case .success(let record) = result {
-                    batch.changed.append(CloudKitDatabase.cloudRecord(from: record))
-                }
-            }
-            operation.recordWithIDWasDeletedBlock = { recordID, _ in
-                batch.deleted.append(recordID.recordName)
-            }
-            operation.recordZoneFetchResultBlock = { _, result in
-                switch result {
-                case .success(let outcome):
-                    batch.token = outcome.serverChangeToken
-                    batch.moreComing = outcome.moreComing
-                case .failure(let error):
-                    batch.zoneError = error
-                }
-            }
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                operation.fetchRecordZoneChangesResultBlock = { result in
-                    if let zoneError = batch.zoneError {
-                        continuation.resume(throwing: CloudKitDatabase.map(zoneError))
-                        return
+        // 1.4.5 (docs/R1_4_5_CONTRACT.md §3.6, 0j-15): the time log, written after the await, on main (this class is
+        // @MainActor). Additions only: the requests, the continuation, `newToken`, the value and the error are 1.4.4's, and
+        // a failure is thrown again as it came. The erase's listings (`namesOnly`) are no pull line.
+        let pullStarted = Date()
+        do {
+            let zoneID = CloudKitDatabase.zoneID
+            let database = self.database
+            var previous = token.flatMap(CloudKitDatabase.decodeToken)
+            var changed: [CloudRecord] = []
+            var deleted: [String] = []
+            var newToken: Data? = token
+            var timed: [(changeTag: String?, modified: Date?)] = []
+            // `fetchAllChanges` already follows `moreComing`; the loop is a belt for the braces.
+            for _ in 0..<64 {
+                let batch = ChangeBatch()
+                let configuration = CKFetchRecordZoneChangesOperation.ZoneConfiguration()
+                configuration.previousServerChangeToken = previous
+                if namesOnly { configuration.desiredKeys = [] }
+                let operation = CKFetchRecordZoneChangesOperation(recordZoneIDs: [zoneID], configurationsByRecordZoneID: [zoneID: configuration])
+                operation.fetchAllChanges = true
+                operation.qualityOfService = .userInitiated
+                operation.recordWasChangedBlock = { _, result in
+                    if case .success(let record) = result {
+                        batch.changed.append(CloudKitDatabase.cloudRecord(from: record))
+                        if record.recordType == InkPageRecord.recordType {
+                            batch.timed.append((changeTag: record.recordChangeTag, modified: record.modificationDate))
+                        }
                     }
+                }
+                operation.recordWithIDWasDeletedBlock = { recordID, _ in
+                    batch.deleted.append(recordID.recordName)
+                }
+                operation.recordZoneFetchResultBlock = { _, result in
                     switch result {
-                    case .success:
-                        continuation.resume()
+                    case .success(let outcome):
+                        batch.token = outcome.serverChangeToken
+                        batch.moreComing = outcome.moreComing
                     case .failure(let error):
-                        continuation.resume(throwing: CloudKitDatabase.map(error))
+                        batch.zoneError = error
                     }
                 }
-                database.add(operation)
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                    operation.fetchRecordZoneChangesResultBlock = { result in
+                        if let zoneError = batch.zoneError {
+                            continuation.resume(throwing: CloudKitDatabase.map(zoneError))
+                            return
+                        }
+                        switch result {
+                        case .success:
+                            continuation.resume()
+                        case .failure(let error):
+                            continuation.resume(throwing: CloudKitDatabase.map(error))
+                        }
+                    }
+                    database.add(operation)
+                }
+                changed.append(contentsOf: batch.changed)
+                deleted.append(contentsOf: batch.deleted)
+                timed.append(contentsOf: batch.timed)
+                if let serverToken = batch.token {
+                    previous = serverToken
+                    newToken = CloudKitDatabase.encodeToken(serverToken)
+                }
+                if !batch.moreComing { break }
             }
-            changed.append(contentsOf: batch.changed)
-            deleted.append(contentsOf: batch.deleted)
-            if let serverToken = batch.token {
-                previous = serverToken
-                newToken = CloudKitDatabase.encodeToken(serverToken)
-            }
-            if !batch.moreComing { break }
+            SyncTimeLog.pulled(changed: timed, deleted: deleted.count, namesOnly: namesOnly)
+            return CloudZoneChanges(changed: changed, deletedNames: deleted, token: newToken)
+        } catch {
+            SyncTimeLog.pullFailed(error, namesOnly: namesOnly, seconds: Date().timeIntervalSince(pullStarted))
+            throw error
         }
-        return CloudZoneChanges(changed: changed, deletedNames: deleted, token: newToken)
     }
 
     func fetchRecords(names: [String]) async throws -> [String: CloudRecord] {
@@ -210,42 +225,51 @@ final class CloudKitDatabase: CloudDatabase {
     }
 
     func save(_ record: CloudRecord) async throws -> CloudRecord {
-        let (ckRecord, temporaryFiles) = try CloudKitDatabase.ckRecord(from: record)
-        defer {
-            for url in temporaryFiles { try? FileManager.default.removeItem(at: url) }
-        }
-        let database = self.database
-        let batch = SaveBatch()
-        let operation = CKModifyRecordsOperation(recordsToSave: [ckRecord], recordIDsToDelete: nil)
-        operation.savePolicy = .ifServerRecordUnchanged
-        operation.qualityOfService = .userInitiated
-        operation.perRecordSaveBlock = { _, result in
-            switch result {
-            case .success(let saved):
-                batch.saved = saved
-            case .failure(let error):
-                if batch.firstError == nil { batch.firstError = error }
+        // 1.4.5 (§3.6, 0j-15): as in `fetchChanges`, the time log after the await, and the change tag remembered so the
+        // pull's line counts this device's own save coming back as an echo. Additions only.
+        let pushStarted = Date()
+        do {
+            let (ckRecord, temporaryFiles) = try CloudKitDatabase.ckRecord(from: record)
+            defer {
+                for url in temporaryFiles { try? FileManager.default.removeItem(at: url) }
             }
-        }
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            operation.modifyRecordsResultBlock = { result in
-                if let error = batch.firstError {
-                    continuation.resume(throwing: CloudKitDatabase.map(error))
-                    return
-                }
+            let database = self.database
+            let batch = SaveBatch()
+            let operation = CKModifyRecordsOperation(recordsToSave: [ckRecord], recordIDsToDelete: nil)
+            operation.savePolicy = .ifServerRecordUnchanged
+            operation.qualityOfService = .userInitiated
+            operation.perRecordSaveBlock = { _, result in
                 switch result {
-                case .success:
-                    continuation.resume()
+                case .success(let saved):
+                    batch.saved = saved
                 case .failure(let error):
-                    continuation.resume(throwing: CloudKitDatabase.map(error))
+                    if batch.firstError == nil { batch.firstError = error }
                 }
             }
-            database.add(operation)
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                operation.modifyRecordsResultBlock = { result in
+                    if let error = batch.firstError {
+                        continuation.resume(throwing: CloudKitDatabase.map(error))
+                        return
+                    }
+                    switch result {
+                    case .success:
+                        continuation.resume()
+                    case .failure(let error):
+                        continuation.resume(throwing: CloudKitDatabase.map(error))
+                    }
+                }
+                database.add(operation)
+            }
+            guard let saved = batch.saved else {
+                throw CloudError.other("The save returned no record")
+            }
+            SyncTimeLog.pushed(changeTag: saved.recordChangeTag, seconds: Date().timeIntervalSince(pushStarted))
+            return CloudKitDatabase.cloudRecord(from: saved)
+        } catch {
+            SyncTimeLog.pushFailed(error, seconds: Date().timeIntervalSince(pushStarted))
+            throw error
         }
-        guard let saved = batch.saved else {
-            throw CloudError.other("The save returned no record")
-        }
-        return CloudKitDatabase.cloudRecord(from: saved)
     }
 
     func delete(names: [String]) async throws {
@@ -336,8 +360,11 @@ final class CloudKitDatabase: CloudDatabase {
         case .quotaExceeded:
             return .quotaExceeded
         case .zoneBusy, .serviceUnavailable, .requestRateLimited:
+            // 1.4.5 (§3.2, 0j-28): the end of the server's wait for the new triggers (the value returned is 1.4.4's).
+            ServerWait.note(after: retryAfter(ckError))
             return .retryLater(after: retryAfter(ckError))
         case .accountTemporarilyUnavailable:
+            ServerWait.note(after: nil)
             return .retryLater(after: nil)
         case .limitExceeded:
             return .limitExceeded
@@ -477,6 +504,8 @@ final class CloudKitDatabase: CloudDatabase {
         var token: CKServerChangeToken?
         var moreComing = false
         var zoneError: Error?
+        /// 1.4.5 (§3.6): each `InkPage` record's change tag and `modificationDate`, for the time log (appended here only).
+        var timed: [(changeTag: String?, modified: Date?)] = []
     }
 
     private final class FetchBatch: @unchecked Sendable {
