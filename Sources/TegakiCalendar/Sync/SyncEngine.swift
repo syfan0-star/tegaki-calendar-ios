@@ -468,7 +468,8 @@ final class SyncEngine: ObservableObject {
         case .pushOnly:
             // 1.2.3 (docs/R1_2_3.md §3, G2): a push queued before an account change, after a failed check or
             // across the background confirms the account first; nothing goes to an account not confirmed.
-            guard await confirmedForSending() else { return 0 }
+            // MUTATION MG1: run(.pushOnly) without the confirmedForSending gate (1.2.2's guard accountConfirmed, G2 undone)
+            guard accountConfirmed else { return 0 }
         }
         do {
             // 1.2.3 (M1): an account change (or the return from the background) during the check stops the
