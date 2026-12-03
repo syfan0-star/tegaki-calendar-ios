@@ -39,6 +39,8 @@ protocol NetworkWatching: AnyObject {
     var current: NetworkState? { get }
     /// However often it is called, one monitor; it is never cancelled (0j-10).
     func start()
+    // MUTATION MN6: the background's cancel (ForegroundPacer.resignedActive calls it)
+    func stop()
 }
 
 /// The part of `NWPathMonitor` `NetworkWatch` uses (第 4 版). The real one is `SystemPathMonitor`; the tests hand a
@@ -83,6 +85,8 @@ final class NetworkWatch: NetworkWatching {
     private let toMain: (@escaping @MainActor @Sendable () -> Void) -> Void
     private var monitor: (any PathMonitoring)?
     private let queue = DispatchQueue(label: "com.syfan0.tegakicalendar.network-watch")
+    // MUTATION MN6: set by stop(), cleared when start() starts the same monitor again
+    private var stopped = false
 
     /// The tests (ForegroundPacerTests, NetworkWatchTests) hand a `PathMonitorStandIn` maker and a `toMain` that runs the
     /// job at once on the main actor (the stand-in reports on the main thread), then wait for the pacer's `settle()`.
@@ -93,6 +97,8 @@ final class NetworkWatch: NetworkWatching {
     }
 
     func start() {
+        // MUTATION MN6: a monitor cancelled in the background is started again (the same one)
+        if let monitor, stopped { stopped = false; monitor.start(queue: queue); return }
         guard monitor == nil else { return }
         let made = makeMonitor()
         let toMain = self.toMain
@@ -104,6 +110,9 @@ final class NetworkWatch: NetworkWatching {
         monitor = made
         made.start(queue: queue)
     }
+
+    // MUTATION MN6: the monitor cancelled in the background (ForegroundPacer.resignedActive)
+    func stop() { monitor?.cancel(); stopped = monitor != nil }
 
     private func heard(_ state: NetworkState) {
         current = state

@@ -126,6 +126,8 @@ final class ForegroundPacer {
         // MUTATION MP6: the clock is made without a live engine too (screenshot mode)
         stopClocks()
         foreground = true
+        // MUTATION MN6: the network watch's monitor started again in the foreground
+        network.start()
         lastBusyAt = clock()
         let current = generation
         SyncTimeLog.trigger(.active, note: "active")
@@ -140,6 +142,8 @@ final class ForegroundPacer {
         guard engineLive else { return }
         // MUTATION MP1: resigning active no longer stops the periodic clock (gate 1, part 1)
         foreground = false
+        // MUTATION MN6: the network watch's monitor cancelled in the background
+        network.stop()
     }
 
     /// True only during a round trip this started (periodic, follow-up, network): ☁'s tap (`ManualSync.tapAction`).
