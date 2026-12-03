@@ -35,8 +35,9 @@ final class ForegroundPacer {
                                         sleep: { try? await Task.sleep(for: .seconds($0)) })
 
     struct Timing {
-        var wifi: TimeInterval = 30
-        var cellular: TimeInterval = 60
+        // MUTATION MP2: the periodic interval is 5 s (Wi-Fi and cellular)
+        var wifi: TimeInterval = 5
+        var cellular: TimeInterval = 5
         /// Gate 3's slack (the ticks' drift and `lastSyncAt`'s rounding to ms).
         var slack: TimeInterval = 2
         var followUps: [TimeInterval] = [5, 15]
