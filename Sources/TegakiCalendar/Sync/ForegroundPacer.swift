@@ -241,14 +241,14 @@ final class ForegroundPacer {
             await pause(delay)
             guard current == generation else { return }
             if periodicGatesOpen() {
-                let before = sync.snapshot.lastSyncAt
+                // MUTATION MP11: after its own round trip it sleeps by the formula even when `lastSyncAt` did not move
                 await round(.poll)
                 guard current == generation else { return }
                 // A round trip that left `lastSyncAt` where it was did not reach iCloud and may have left `.synced`
                 // as it was (the account check answering `.temporarilyUnavailable` asks for the check again and
                 // schedules the engine's retry, nothing more): gates 2 and 3 stay open, so the formula's 1 s floor
                 // would ask every second (P15).
-                delay = sync.snapshot.lastSyncAt == before ? periodicInterval : nextPeriodicDelay()
+                delay = nextPeriodicDelay()
             } else {
                 delay = periodicInterval
             }
