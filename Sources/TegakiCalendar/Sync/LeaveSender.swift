@@ -67,7 +67,8 @@ final class LeaveSender {
     /// K9 (§3.1 4): a send ends the background time only when it is the latest call's; a send of an earlier call that ends
     /// later leaves the latest one's time alone.
     nonisolated static func endsTime(finishedTurn: Int, latestTurn: Int) -> Bool {
-        finishedTurn == latestTurn
+        // MUTATION ML12: the turn is not checked: every turn's send gives the time back (was: finishedTurn == latestTurn)
+        true
     }
 
     private let sync: SyncEngine
