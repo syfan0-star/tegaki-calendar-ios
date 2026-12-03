@@ -200,9 +200,7 @@ final class ForegroundPacer {
             lastBusyAt = now
         }
         guard ForegroundPacer.statusAllowsRound(snapshot.status) else { return false }
-        if let last = snapshot.lastSyncAt, now.timeIntervalSince(last) < periodicInterval - timing.slack {
-            return false
-        }
+        // MUTATION MP5: gate 3 (the last round trip, `lastSyncAt`) is not looked at
         if let state = network.current, !state.reachable || state.constrained {
             return false
         }
