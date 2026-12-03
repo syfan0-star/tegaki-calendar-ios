@@ -313,12 +313,13 @@ final class EventDragUITests: XCTestCase {
         }
         log("\(name): copied: \(copied.book.rows(item: Self.sampleCopy).map(\.text).joined(separator: ", "))")
         confirm.tap()
+        let deletedSeen = toastNow(app, Words.deleted)
         guard waitForBook(app, timeout: 6, "\(name): the copy removed", until: {
             $0.count == Self.demoCount && $0.rows(item: Self.sampleCopy).isEmpty && $0.range(of: Self.sample) == Self.sampleHome
         }) != nil else {
             return XCTFail("\(name): the confirmed 「削除」 did not remove the copy alone (book \(read(app)?.book.raw ?? "-"))")
         }
-        _ = checkToast(app, Words.deleted, action: false, name)
+        _ = checkToast(app, Words.deleted, action: false, name, seen: deletedSeen)
         checkTrace(app, after: mark, name, expect: ["EP", "EM"] + (rig.phone ? ["Ea"] : []), absent: ["EPx"])
         if rig.phone {
             checkInkStays(app, before: start.probe, mark: mark, delta: 0, "\(name): let go in place")
@@ -633,12 +634,13 @@ final class EventDragUITests: XCTestCase {
         }
         guard checkToast(app, Words.duplicated, action: true, name) else { return }
         tapElement(app, Ids.toastAction, name)
+        let undoneSeen = toastNow(app, Words.undone)
         guard waitForBook(app, timeout: 6, "\(name): the copy undone", until: {
             $0.count == Self.demoCount && $0.rows(item: Self.deadlineCopy).isEmpty
         }) != nil else {
             return XCTFail("\(name): 「取り消す」 did not remove the bar's copy (book \(read(app)?.book.raw ?? "-"))")
         }
-        _ = checkToast(app, Words.undone, action: false, name)
+        _ = checkToast(app, Words.undone, action: false, name, seen: undoneSeen)
         result("\(name): the bar's menu ○ (attempt \(attempt)), 複製 ○, 取り消す ○")
     }
 
@@ -727,13 +729,14 @@ final class EventDragUITests: XCTestCase {
         // 2. 「取り消す」 (pressed before the reads of the ink below, well inside the toast's time; the undo writes no ink).
         guard toast else { return }
         tapElement(app, Ids.toastAction, name)
+        let undoneSeen = toastNow(app, Words.undone)
         guard let back = waitForBook(app, timeout: 6, "\(name): undone", until: {
             $0.range(of: Self.sample) == Self.sampleHome && $0.id(of: Self.sample) == Self.sample
         }) else {
             return XCTFail("\(name): 「取り消す」 did not put 歯科 back at 14:00–15:00 under its own id (book \(read(app)?.book.raw ?? "-"))")
         }
         XCTAssertEqual(back.book.count, Self.demoCount, "\(name): the undo wrote nothing else")
-        _ = checkToast(app, Words.undone, action: false, name)
+        _ = checkToast(app, Words.undone, action: false, name, seen: undoneSeen)
         if rig.phone {
             checkInkStays(app, before: start.probe, mark: mark, delta: 0, "\(name): moved")
         }
@@ -754,13 +757,14 @@ final class EventDragUITests: XCTestCase {
         }
         log("\(name): ↶ at \(text(undo.frame))")
         undo.tap()
+        let undoSeen = toastNow(app, Words.undone)
         guard waitForBook(app, timeout: 6, "\(name): ↶", until: {
             $0.range(of: Self.sample) == Self.sampleHome && $0.id(of: Self.sample) == Self.sample
         }) != nil else {
             keepScreenshot(app, "\(name) — ↶ did not undo")
             return XCTFail("\(name): ↶ did not put 歯科 back at 14:00–15:00 (book \(read(app)?.book.raw ?? "-"))")
         }
-        _ = checkToast(app, Words.undone, action: false, name)
+        _ = checkToast(app, Words.undone, action: false, name, seen: undoSeen)
         if rig.phone {
             checkInkStays(app, before: again.probe, mark: mark2, delta: 0, "\(name): moved again")
         }
@@ -1258,8 +1262,15 @@ final class EventDragUITests: XCTestCase {
         }
     }
 
-    /// The toast `text` (with 「取り消す」 when `action`) within 5 s. False (failed) otherwise.
-    private func checkToast(_ app: XCUIApplication, _ text: String, action: Bool, _ name: String) -> Bool {
+    /// The toast `text` (with 「取り消す」 when `action`) within 5 s. False (failed) otherwise. `seen`: the toast was already on the
+    /// screen at a first look right after the action (`toastNow`), so a later look that comes after its 20 s (probe mode,
+    /// `ScreenshotMode.probeToastDuration`) does not fail it: run 46999047298 looked 36 s after ↶ (the tap's idle wait 16 s, the
+    /// book's reads 20 s) and found no 「元に戻しました」. Only for toasts without 「取り消す」 (`action` false).
+    private func checkToast(_ app: XCUIApplication, _ text: String, action: Bool, _ name: String, seen: Bool = false) -> Bool {
+        if seen, !action {
+            log("\(name): the toast 「\(text)」 was on the screen right after the action")
+            return true
+        }
         guard textElement(app, text).waitForExistence(timeout: 5) else {
             XCTFail("\(name): no toast 「\(text)」")
             return false
@@ -1291,6 +1302,12 @@ final class EventDragUITests: XCTestCase {
         keepScreenshot(app, "\(name) — PencilKit's menu")
         XCTFail("\(name): PencilKit's own menu 「すべてを選択」「空白を挿入」 came after the press let go in place (§14.33; 「\(row.label)」 "
                 + "after \(seconds(came)))")
+    }
+
+    /// A first look for a toast without 「取り消す」 right after the action that shows it (up to 5 s): true when it is on the screen.
+    /// Nothing fails here; `checkToast(…, seen:)` looks again later when this one did not see it.
+    private func toastNow(_ app: XCUIApplication, _ text: String) -> Bool {
+        textElement(app, text).waitForExistence(timeout: 5)
     }
 
     /// The menu 「開く」「複製」「削除」 within `timeout` s.
