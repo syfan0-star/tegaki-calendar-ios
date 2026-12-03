@@ -205,7 +205,7 @@ final class ForegroundPacer {
         if let state = network.current, !state.reachable || state.constrained {
             return false
         }
-        guard !power.lowPowerMode(), !power.hot() else { return false }
+        // MUTATION MP7: the power gate (Low Power Mode, thermal state) is not looked at
         return !serverWaiting(at: now)
     }
 
