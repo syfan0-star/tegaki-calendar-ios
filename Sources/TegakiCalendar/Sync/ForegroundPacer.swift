@@ -123,7 +123,7 @@ final class ForegroundPacer {
 
     /// The app became active: the periodic clock (not on a Mac) and the follow-ups at +5 s and +15 s.
     func becameActive() {
-        guard engineLive else { return }
+        // MUTATION MP6: the clock is made without a live engine too (screenshot mode)
         stopClocks()
         foreground = true
         lastBusyAt = clock()
@@ -193,7 +193,8 @@ final class ForegroundPacer {
     /// Gates 1–8 of the periodic fetch (6 and 8 also decide that no clock is made at all).
     private func periodicGatesOpen() -> Bool {
         // MUTATION MP1: the periodic gates no longer look at the foreground (gate 1, part 2)
-        guard engineLive, !isMac else { return false }
+        // MUTATION MP6: (the periodic gates no longer ask for a live engine)
+        guard !isMac else { return false }
         let snapshot = sync.snapshot
         let now = clock()
         if snapshot.dirtyCount > 0 || snapshot.status != .synced {
