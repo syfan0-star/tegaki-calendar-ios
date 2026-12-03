@@ -121,7 +121,9 @@ enum ManualSync {
             return nil
         case .synced:
             return outcome.reached ? (L.text("sync.status.synced"), false) : (L.text("sync.status.syncing"), false)
-        case .pending, .syncing, .offline, .error:
+        // MUTATION MC4: .pending says 「同期済み」
+        case .pending: return (L.text("sync.status.synced"), false)
+        case .syncing, .offline, .error:
             return (outcome.status.settingsText, outcome.status.isError)
         }
     }
