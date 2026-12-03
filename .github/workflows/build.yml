@@ -2373,7 +2373,7 @@ jobs:
           LOG="shots/ui-tests/ui-tests.log"
           LINES=""
           if [ -f "$LOG" ]; then
-            LINES="$(grep -a 'event-drag UI: .*attempt 2' "$LOG" | awk '{ i = index($0, "event-drag UI:"); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' || true)"
+            LINES="$(grep -a -E 'event-drag UI: (.*, attempt 2$|[^:]*: attempt 2 \(|RESULT .*\(attempt 2\))' "$LOG" | awk '{ i = index($0, "event-drag UI:"); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' || true)"
           fi
           COUNT="$(printf '%s' "$LINES" | grep -c 'RESULT .*(attempt 2)' || true)"
           echo "event-drag UI (iPhone): ${COUNT:-0} passed on attempt 2"
@@ -6405,7 +6405,7 @@ jobs:
           # 1.5 D1'' (docs/R1_5.md, 「帯と月のテストの直し」 and its review): the band's and the month's second presses ("…,
           # attempt 2" and a RESULT "(attempt 2)"), each once, into retried.txt (the summary of the event steps lists them)
           # and their count at result.txt's end, so a test that passed on its second press is seen without opening the log.
-          { grep -a 'event-drag UI: .*attempt 2' "$LOG" || true; } \
+          { grep -a -E 'event-drag UI: (.*, attempt 2$|[^:]*: attempt 2 \(|RESULT .*\(attempt 2\))' "$LOG" || true; } \
             | awk '{ i = index($0, "event-drag UI:"); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' > "$OUT/retried.txt"
           RETRIED="$(grep -c 'RESULT .*(attempt 2)' "$OUT/retried.txt" || true)"
           echo "event-drag UI (13-inch iPad): $PASSED passed, $SKIPPED skipped, $FAILURES failed (xcodebuild $STATUS), $(( $(date +%s) - STARTED )) s with the boot, ${RETRIED:-0} passed on attempt 2" | tee "$OUT/result.txt"
