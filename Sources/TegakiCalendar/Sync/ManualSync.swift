@@ -57,7 +57,9 @@ enum ManualSync {
     /// `.retryLater` (a page fetch or `ensureZone` the engine drops silently too, SyncEngine.swift:862, :1321-1322, :681-700),
     /// so the status may still say `.synced` while nothing was synced.
     static func waitingToast() -> (text: String, isError: Bool) {
-        (L.text("sync.status.syncing"), false)
+        // MUTATION MC8: the status's own text (status.settingsText, 「同期済み」 for .synced): the screen's engine's status
+        let status = MainActor.assumeIsolated { SyncEngine.shared.snapshot.status }
+        return (status.settingsText, status.isError)
     }
 
     /// The end of a manual sync: the status after the round trip, and whether it reached iCloud.
