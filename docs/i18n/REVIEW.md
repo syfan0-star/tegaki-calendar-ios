@@ -4288,3 +4288,11 @@ W3 の直し 39df7bb（0j-60。G1 の並べ替え）で替わった英語の 2 �
 - 【事実】範囲の外の 1 つ: S.s4c の「it also checks for handwriting …」の「also」を、R3 は「手書きも」と訳した。元の「も」は「アプリを開いている間も」にかかる。今回替わった所ではない（旧の字にもある）。意味はほぼ同じ（開いた時・戻った時に加えて、開いている間も取りに行く）なので、指摘にしない。
 - 【事実】機械で照らしたこと: 2 行の新しい英語は、枝のファイルの字にそのまま 1 回ずつ含まれる（`/usr/bin/grep -c -F`）。39df7bb で `docs/SUPPORT.en.md` と `docs/store/review-note.txt` は 1 行ずつ替わり、審査メモの日本語の要約・`docs/SUPPORT.md`・`docs/store/ja` は替わっていない。`review-note.txt` は 3,995 バイト（`wc -c`）で、`/usr/bin/python3 -I tools/l10n/lint.py --only L-9` は ok（12 locales）。
 - 【事実】見ていない物: 39df7bb で同じ形に並べ替えた PROPOSALS §4.1 の B の英語は、この 2 行に入っていないので逆翻訳していない。R3 は店の文と SUPPORT の字を替えていない。App Store Connect には触れていない。
+
+### §24.3 日本語の名前の直し（判定の後。2026-12-04 00:57 JST）
+
+判定（§24・§24.1・§24.2）の後に、日本語の元の 1 語を替えました（リード。確認ページの見直しから）。**訳と逆翻訳と判定は、やり直しません。**
+
+- 替えた語: 「低データモード」→「省データモード」（Apple の日本語の画面の名前。https://support.apple.com/ja-jp/102433 の題は「iPhoneやiPadで省データモードを使う」で、「低データモード」の字は無い。リードが 2026-12-04 00:47 JST に読んだ）。所は、新機能の文の 1 つ目の点の括弧（`docs/store/ja/whatsnew.txt`・`docs/store/source-ja/whatsnew.txt`。[PROPOSALS_1_4_5.md](../store/PROPOSALS_1_4_5.md) §1.1 の (f)）と、`docs/SUPPORT.md` の「同期しない」の 4 の括弧。低電力モードは Apple の字と同じ（https://support.apple.com/ja-jp/101604）なので替えていません。名前は [GLOSSARY.md](GLOSSARY.md) §10。
+- 11 の訳と SUPPORT.en は、すでに各言語の Apple の名前を使っています（PROPOSALS §1.2 の役 N の確かめ。en は Low Data Mode）。1 回目の元を見ない逆翻訳の R も、Low Data Mode などを「省データモード」と訳し戻していました（[back/store-1_4_5.md](back/store-1_4_5.md) の「用語の読み方」、[back/store-1_4_5-en.md](back/store-1_4_5-en.md) の頭）。だから、訳は 1 字も替えず、どの行の判定も替わりません（§24 の ○ 54・△ 0・× 0、§24.1・§24.2 のまま）。
+- 上の「元の日本語（照らした字）」の W1 と、§24.1・§24.2 の注の「低データモード」は、判定の時の元の字の記録なので替えていません。
