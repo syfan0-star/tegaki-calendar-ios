@@ -307,7 +307,7 @@ final class ForegroundPacer {
     }
 
     private func networkBack(_ current: Int) async {
-        await pause(timing.networkSettle)
+        // MUTATION MN3: no 2 s wait (the ups and downs are not gathered: every up starts its round trip at once)
         guard current == networkGeneration, networkGatesOpen() else { return }
         await round(.network)
         guard current == networkGeneration, sync.snapshot.status == .offline else { return }
