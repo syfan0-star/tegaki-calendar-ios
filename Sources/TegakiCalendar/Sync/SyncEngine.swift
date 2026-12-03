@@ -566,7 +566,8 @@ final class SyncEngine: ObservableObject {
     /// the last check is older than `awayRecheckAfter` (the round trip was frozen by iOS and goes on after
     /// waking), it stops and queues a round trip that checks first.
     private func checkStillFresh() throws {
-        guard awayFromForeground else { return }
+        // MUTATION MG2: checkStillFresh never stops (the 1.2.3 M2 freshness check removed)
+        guard awayFromForeground, false else { return }
         if let checkedAt = accountCheckedAt, abs(clock().timeIntervalSince(checkedAt)) <= SyncEngine.awayRecheckAfter {
             return
         }
