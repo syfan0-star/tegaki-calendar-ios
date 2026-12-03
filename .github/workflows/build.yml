@@ -108,6 +108,14 @@
 # past a cell's bottom on the month and the year (`--screenshot-overflow`: 8 photos on the 13-inch iPad and the 6.9-inch
 # iPhone and the month's PDF, artifact "fixed-rows-shots", kept 7 days; outside J-4 and ja-baseline.yml). It `needs`
 # compat-v1.0, as span-shots-my does.
+# 1.4.5's D0 (docs/R1_4_5_CONTRACT.md §6.1, §6.3, §8.1 D0, 0j-1, 0j-20, 0j-40; CI only; cut from main 5583b0e, 1.4.4 as
+# released): the names of 1.4 to 1.4.4 are kept and 1.4.5's are added the same way — the quick lane r145-quick, r145-q-*
+# and the work branches r145-w-* (QUICK and the jobs' if:), the app's mutations on r145-q-m1 (MUTATIONS; compat-v1.0 runs
+# there too), the language photos on r145, and the branches r145-duo* left to duo.yml. The quick lane also names 1.4.5's
+# new unit test classes (§5.4) and the three frozen sync engine classes its first list did not meet (SyncEngineTests,
+# SyncEngineEraseFetchTests, SyncEngineZoneAccountTests); the repeated sync engine tests also name 1.4.5's classes over
+# the live engine (§6.1), and the UI tests' grep the `sync tap UI:` lines (§5.5). No new job, no new frozen table (§5.3,
+# 0j-22). J-4's reference for 1.4.5 is tools/l10n/ja-baseline-ref-1.4.5.txt (b12b648, 1.4.4's verified commit, build 34).
 # Nothing here touches iCloud: the Simulator build is unsigned (the entitlements are not embedded)
 # and the test host / screenshot mode use the in-memory fake database.
 # Public repository → GitHub-hosted macOS runners are free.
@@ -132,6 +140,8 @@ on:
       - 'r143-duo*'
       # 1.4.4 (docs/R1_4_4_CONTRACT.md §6.1, D0): the same for r144-duo*.
       - 'r144-duo*'
+      # 1.4.5 (docs/R1_4_5_CONTRACT.md §6.1, D0): the same for r145-duo*.
+      - 'r145-duo*'
   pull_request:
 
 concurrency:
@@ -193,7 +203,9 @@ jobs:
       # same way; the older names stay.
       # 1.4.4 (docs/R1_4_4_CONTRACT.md §6.1, 0h-30): r144-quick, r144-q-<name> and the work branches r144-w-<name> the
       # same way; the older names stay.
-      QUICK: ${{ github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') }}
+      # 1.4.5 (docs/R1_4_5_CONTRACT.md §6.1, 0j-20): r145-quick, r145-q-<name> and the work branches r145-w-<name> the
+      # same way; the older names stay.
+      QUICK: ${{ github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') }}
       # 1.4 (docs/M7D_CONTRACT.md §3.10, §5.3 6, §6): "true" on r14-q-m1 only, the quick branch that holds all the app's
       # mutations at once. They are caught by unit test classes that are not Span ones (WindowClassTests, PencilPhoneTests,
       # CappedOverviewWideTests, DuoFoldTests, …) and by compat-v1.0 (Real13LedgerTests), so there "Run unit tests on the
@@ -201,7 +213,8 @@ jobs:
       # off, as on every quick branch. 1.4.2 (docs/R1_4_2_CONTRACT.md §6.4, §6.5): r142-q-m1 the same way.
       # 1.4.3 (docs/R1_4_3_CONTRACT.md §11.5, §12.1): r143-q-m1 the same way.
       # 1.4.4 (docs/R1_4_4_CONTRACT.md §5.7, §6.1): r144-q-m1 the same way.
-      MUTATIONS: ${{ github.ref_name == 'r14-q-m1' || github.ref_name == 'r141-q-m1' || github.ref_name == 'r142-q-m1' || github.ref_name == 'r143-q-m1' || github.ref_name == 'r144-q-m1' }}
+      # 1.4.5 (docs/R1_4_5_CONTRACT.md §5.7, §6.1): r145-q-m1 the same way.
+      MUTATIONS: ${{ github.ref_name == 'r14-q-m1' || github.ref_name == 'r141-q-m1' || github.ref_name == 'r142-q-m1' || github.ref_name == 'r143-q-m1' || github.ref_name == 'r144-q-m1' || github.ref_name == 'r145-q-m1' }}
       # J-4 (docs/M7B_CONTRACT.md §1.3, §7.5, 0-25): every screenshot launch ends with these, as in
       # ja-baseline.yml (the runner's simulator is English; without them the app would be in English since
       # 1.2 and the kanji would fall back to PingFang SC). Expanded unquoted on purpose: four words, none
@@ -816,6 +829,15 @@ jobs:
       # class not written yet is not found and not run. The four 1.4.3 classes 1.4.4 rewrites (§5.2:
       # SpanSessionMonthYearTests, InkCanvasMonthYearTests, PDFMonthYearTests, PaperSpanMonthYearTests) are in the lane
       # already by name.
+      # 1.4.5 (docs/R1_4_5_CONTRACT.md §5.4, §6.1, 0j-20, 0j-40): the quick lane (r145-quick, r145-q-*, r145-w-*) also runs
+      # 1.4.5's new classes, each by its whole name: LeaveSenderTests, ScreenLeaveOrderTests, ForegroundPacerTests,
+      # NetworkWatchTests and SyncTimeLogTests (role Y), ManualSyncTests, EventRefreshTests and SyncWiringTests (role S),
+      # and the three frozen sync engine classes the first list does not meet by its endings: SyncEngineTests,
+      # SyncEngineEraseFetchTests and SyncEngineZoneAccountTests (TESTS_1_2_3, TESTS_1_3; the other four frozen classes
+      # 1.4.5 leans on, SyncEngineSpanTests, SpanSessionTests, ScreenEraseTests and ScreenPathsSpanTests, are met by the
+      # first list's endings). D0 names the new ones before they are written, so the role branches cut from r145 run them
+      # in their quick lane; a class not written yet is not found and not run. CloudKitDatabaseMapTests, which 1.4.5 only
+      # adds to (R1), runs off the quick lane and on r145-q-m1, as 1.4.2's and 1.4.3's classes only added to.
       # 1.4 D0c (docs/M7D_CONTRACT.md §3.8; docs/M7D.md, D0c): xcodebuild boots the 13-inch iPad here itself again, as
       # until D0. D0b booted it with simctl in the background from the job's start (a step "Boot the 13-inch iPad in the
       # background" and a wait here, both removed in D0c). That boot took 129 s, but the macOS steps beside it ran 3 to 19
@@ -834,11 +856,11 @@ jobs:
           mkdir -p shots/fixtures
           ONLY=""
           if [ "$QUICK" = "true" ] && [ "$MUTATIONS" = "true" ]; then
-            echo "the quick lane on the mutation branch ($GITHUB_REF_NAME; the app's mutations, docs/M7D_CONTRACT.md §6, docs/R1_4_1_CONTRACT.md, docs/R1_4_2_CONTRACT.md §6.4, docs/R1_4_3_CONTRACT.md §11.5, docs/R1_4_4_CONTRACT.md §5.7): every unit test class"
+            echo "the quick lane on the mutation branch ($GITHUB_REF_NAME; the app's mutations, docs/M7D_CONTRACT.md §6, docs/R1_4_1_CONTRACT.md, docs/R1_4_2_CONTRACT.md §6.4, docs/R1_4_3_CONTRACT.md §11.5, docs/R1_4_4_CONTRACT.md §5.7, docs/R1_4_5_CONTRACT.md §5.7): every unit test class"
           elif [ "$QUICK" = "true" ]; then
             CLASSES="$(grep -rhE '^(@[A-Za-z]+ +)*(final +)?class +[A-Za-z0-9_]+ *:' Tests/TegakiCalendarTests \
               | sed -E 's/^(@[A-Za-z]+ +)*(final +)?class +([A-Za-z0-9_]+).*/\3/' \
-              | grep -E '(SpanTests|SpanSessionTests|ScreenEraseTests|OnePageSession[A-Za-z0-9_]*Tests|SettingsPageSectionTests)$|^(WindowClassTests|PencilPhoneTests|CappedOverviewWideTests|OnePageRevealTests|SnapshotScaleTests|DuoFoldTests|PaperViewScaleTests|MeasureLineFileTests|PageHeaderRoomTests|HeaderOrderTests|HandSettingTests|ScreenshotModeHandPaletteTests|HeaderGlyphTests|InkCanvasZoomResetTests|InkCanvasSpanZoomResetTests|InkCanvasWidthCentreTests|ToolbarPlacementTests|PaletteGripTests|HeaderTitleTests|ZoomResetTargetTests|ZoomFitWiringTests|PaletteMoveButtonTests|PenSlotsTests|ColorPanelLogicTests|ColorPanelWatchTests|SwatchRimTests|ColorPanelFitTests|InkColorRoundTripTests|ColorPanelWiringTests|ScreenshotModeColorMemoTests|MemoPaperStyleTests|MemoPaperDrawTests|MemoPaperRedrawTests|SpanKindsTests|ScreenPathsMonthYearTests|SpanSessionMonthYearTests|EventStoreModelYearTests|ZoomResetMonthYearTests|SpanGuideMonthYearTests|ScreenshotModeMonthYearTests|SpanWeightLogTests|PaperSpanMonthYearTests|MonthPaperLineTests|StickyHeaderMonthYearTests|PDFMonthYearTests|InkCanvasMonthYearTests|FixedRowsTests|SpanSessionFixedRowsTests|ScreenshotModeOverflowTests|InkCanvasFixedRowsTests|PDFFixedRowsTests)$' | sort -u || true)"
+              | grep -E '(SpanTests|SpanSessionTests|ScreenEraseTests|OnePageSession[A-Za-z0-9_]*Tests|SettingsPageSectionTests)$|^(WindowClassTests|PencilPhoneTests|CappedOverviewWideTests|OnePageRevealTests|SnapshotScaleTests|DuoFoldTests|PaperViewScaleTests|MeasureLineFileTests|PageHeaderRoomTests|HeaderOrderTests|HandSettingTests|ScreenshotModeHandPaletteTests|HeaderGlyphTests|InkCanvasZoomResetTests|InkCanvasSpanZoomResetTests|InkCanvasWidthCentreTests|ToolbarPlacementTests|PaletteGripTests|HeaderTitleTests|ZoomResetTargetTests|ZoomFitWiringTests|PaletteMoveButtonTests|PenSlotsTests|ColorPanelLogicTests|ColorPanelWatchTests|SwatchRimTests|ColorPanelFitTests|InkColorRoundTripTests|ColorPanelWiringTests|ScreenshotModeColorMemoTests|MemoPaperStyleTests|MemoPaperDrawTests|MemoPaperRedrawTests|SpanKindsTests|ScreenPathsMonthYearTests|SpanSessionMonthYearTests|EventStoreModelYearTests|ZoomResetMonthYearTests|SpanGuideMonthYearTests|ScreenshotModeMonthYearTests|SpanWeightLogTests|PaperSpanMonthYearTests|MonthPaperLineTests|StickyHeaderMonthYearTests|PDFMonthYearTests|InkCanvasMonthYearTests|FixedRowsTests|SpanSessionFixedRowsTests|ScreenshotModeOverflowTests|InkCanvasFixedRowsTests|PDFFixedRowsTests|LeaveSenderTests|ScreenLeaveOrderTests|ForegroundPacerTests|NetworkWatchTests|SyncTimeLogTests|ManualSyncTests|EventRefreshTests|SyncWiringTests|SyncEngineTests|SyncEngineEraseFetchTests|SyncEngineZoneAccountTests)$' | sort -u || true)"
             if [ -z "$CLASSES" ]; then
               echo "::notice::the quick lane: no Span or 1.4 test class in Tests/TegakiCalendarTests yet; the app's unit tests are not run"
               exit 0
@@ -979,6 +1001,13 @@ jobs:
       # 1.4.3 D1y (docs/R1_4_3.md, the D1y full run 46168395751; contract §12.1): the step took 8.85 min there (D1b's second
       # run 9.97, V 9.28), about 5 short of 14, and it has no continue-on-error, so a cut fails the run: 14 → 20 (the job's
       # 160 still keeps more than 10 over its 101.6 min with 6 more). Only the ceiling changes.
+      # 1.4.5 (docs/R1_4_5_CONTRACT.md §6.1, 0j-20; D0): 1.4.5's classes over the live engine and the fake database are
+      # repeated with them: LeaveSenderTests, ScreenLeaveOrderTests, ForegroundPacerTests, NetworkWatchTests (role Y) and
+      # ManualSyncTests (role S). D0 names them before they are written: until D1's branches add them each line finds no
+      # test, and the check at the end of the step warns (no <class>.swift and no class line in Tests/TegakiCalendarTests),
+      # so the step passes. SyncTimeLogTests' T5 alone (its one test over the live engine, by the method's name) is D1's
+      # (role C): the name is the owner's, and the check at the end reads whole-class lines only, so D1 also makes it read
+      # that line. D1's C declares the tests added and the minutes before D1's full run; the limit (20) changes only then.
       - name: Sync engine tests, repeated (1.2.3)
         if: env.QUICK != 'true'
         timeout-minutes: 20
@@ -998,6 +1027,11 @@ jobs:
             -only-testing:TegakiCalendarTests/ScreenEraseTests \
             -only-testing:TegakiCalendarTests/ScreenPathsSpanTests \
             -only-testing:TegakiCalendarTests/SyncEngineZoneAccountTests \
+            -only-testing:TegakiCalendarTests/LeaveSenderTests \
+            -only-testing:TegakiCalendarTests/ScreenLeaveOrderTests \
+            -only-testing:TegakiCalendarTests/ForegroundPacerTests \
+            -only-testing:TegakiCalendarTests/NetworkWatchTests \
+            -only-testing:TegakiCalendarTests/ManualSyncTests \
             -skip-testing:TegakiCalendarTests/SyncEngineTests/testMergeRemoteOfATruncatedPageMarksDirty \
             -test-iterations "$ITERATIONS" \
             -run-tests-until-failure \
@@ -1921,7 +1955,7 @@ jobs:
   # keeps 10 or more over the step's 65 with the other steps (3–4).
   ui-tests:
     name: UI tests (iPhone)
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-')) }}
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     timeout-minutes: 80
@@ -2258,6 +2292,10 @@ jobs:
       # page and joined), each a launch, a line and a read of the probe, as long as SpanMonthYearUITests' slide-and-line
       # test, 35–64 s; the tests are U's], so about 47–50 and 65 keeps 15 or more (60 would keep 10–13, under 10 as soon
       # as U's tests take longer than the estimate).
+      # 1.4.5 (docs/R1_4_5_CONTRACT.md §5.5, §6.1; D0): SyncTapUITests (☁ shows the 「同期済み」 toast within 3 s and no
+      # settings sheet, ⚙ opens the sheet; in the screenshot mode the engine does not run; its steps the `sync tap UI:`
+      # lines) runs here with the others (the step runs every UI test class); D0 adds its lines to the grep below before
+      # U writes the test, and the grep finds none until then. The step's limit changes only with U's test (D1).
       - name: UI tests on an iPhone (the year page's tap, 1.0.1)
         timeout-minutes: 65
         run: |
@@ -2281,7 +2319,7 @@ jobs:
             -resultBundlePath build/ui-tests.xcresult \
             -only-testing:TegakiCalendarUITests \
             test-without-building 2>&1 | tee shots/ui-tests/ui-tests.log
-          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
+          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
 
       # The screenshots YearTapUITests kept (best effort, also after a failure).
       - name: Export the UI test's screenshots
@@ -2397,8 +2435,9 @@ jobs:
     # 1.4.1 and 1.4.2 (docs/R1_4_2_CONTRACT.md §6.5) the same way: not on r141-quick, r141-q-*, r142-quick, r142-q-* and
     # r142-w-*, but on the mutation branches r141-q-m1 and r142-q-m1. 1.4.3 (docs/R1_4_3_CONTRACT.md §12.1) the same way:
     # not on r143-quick, r143-q-* and r143-w-*, but on r143-q-m1. 1.4.4 (docs/R1_4_4_CONTRACT.md §6.1) the same way:
-    # not on r144-quick, r144-q-* and r144-w-*, but on r144-q-m1.
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || (startsWith(github.ref_name, 'r14-q-') && github.ref_name != 'r14-q-m1') || github.ref_name == 'r141-quick' || (startsWith(github.ref_name, 'r141-q-') && github.ref_name != 'r141-q-m1') || github.ref_name == 'r142-quick' || (startsWith(github.ref_name, 'r142-q-') && github.ref_name != 'r142-q-m1') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || (startsWith(github.ref_name, 'r143-q-') && github.ref_name != 'r143-q-m1') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || (startsWith(github.ref_name, 'r144-q-') && github.ref_name != 'r144-q-m1') || startsWith(github.ref_name, 'r144-w-')) }}
+    # not on r144-quick, r144-q-* and r144-w-*, but on r144-q-m1. 1.4.5 (docs/R1_4_5_CONTRACT.md §6.1) the same way: not on
+    # r145-quick, r145-q-* and r145-w-*, but on r145-q-m1.
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || (startsWith(github.ref_name, 'r14-q-') && github.ref_name != 'r14-q-m1') || github.ref_name == 'r141-quick' || (startsWith(github.ref_name, 'r141-q-') && github.ref_name != 'r141-q-m1') || github.ref_name == 'r142-quick' || (startsWith(github.ref_name, 'r142-q-') && github.ref_name != 'r142-q-m1') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || (startsWith(github.ref_name, 'r143-q-') && github.ref_name != 'r143-q-m1') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || (startsWith(github.ref_name, 'r144-q-') && github.ref_name != 'r144-q-m1') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || (startsWith(github.ref_name, 'r145-q-') && github.ref_name != 'r145-q-m1') || startsWith(github.ref_name, 'r145-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.9, 0d-2): stays on macos-26 and Xcode 26.6 (the old versions with the Xcode they were
     # made with); only XcodeGen is pinned as in the other jobs. Since D1 1.3 (955fe67) is a partner too (§5.3), and a missing
     # Xcode 26.6 fails the job ("Select Xcode", §3.9).
@@ -2860,7 +2899,7 @@ jobs:
     name: Localized shots (1.2)
     # 1.3's work branches (r13-w-*) skip the two photo jobs so the macOS runners stay free for the jobs the
     # work needs; r13 and main run everything (docs/M7C.md, S1 の残り). Nor on r13-quick (§10.6).
-    if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-')) }}
+    if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     timeout-minutes: 110
@@ -3441,7 +3480,7 @@ jobs:
   # 25 → 30, the job 130 → 140 (80 + 25 + 30 + the rest, 2.9–3.2 min measured). An ordinary run is not longer.
   blank-paper:
     name: Blank paper shots (1.1.1)
-    if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-')) }}
+    if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     timeout-minutes: 140
@@ -4029,7 +4068,7 @@ jobs:
   # the run: the four devices' step 90 → 100 and the job 120 → 135 (the rest of the job 19.2–24.8 min, so ≥ 10 under it).
   span-shots-app:
     name: span-shots (1.3 app)
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-')) }}
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     timeout-minutes: 135
@@ -4726,14 +4765,14 @@ jobs:
       # 1.4 (docs/M7D_CONTRACT.md §3.6): on r14 too, so D0's run on r14 has the artifact span-shots-app-languages that the
       # map of the SDK's differences compares with run 44474759145's. 1.4.1 and 1.4.2 (docs/R1_4_2_CONTRACT.md §6.5): on r141
       # and r142 too. 1.4.3 (docs/R1_4_3_CONTRACT.md §12.1): on r143 too. 1.4.4 (docs/R1_4_4_CONTRACT.md §6.1): on r144
-      # too.
+      # too. 1.4.5 (docs/R1_4_5_CONTRACT.md §6.1): on r145 too.
       # 1.4.3 D1y (docs/R1_4_3.md, the D1y full run 46168395751's attempt 2; contract §12.1): the step took 20.63 min
       # (testLanguages 1,146.9 s; D1b's second run 15.47, V 19.07), 4.4 short of 25, and it has no continue-on-error, so a
       # cut fails the run: 25 → 35. The job's 135 still keeps more than 10 (108.9 min there, 10 more is 118.9). Only the
       # ceiling changes.
-      - name: Language photos (iPhone 17; r13, r13-s5c*, r14, r141, r142, r143 and r144 only)
+      - name: Language photos (iPhone 17; r13, r13-s5c*, r14, r141, r142, r143, r144 and r145 only)
         id: languages
-        if: ${{ !cancelled() && steps.devices.outputs.iphone != '' && (github.ref_name == 'r13' || startsWith(github.ref_name, 'r13-s5c') || github.ref_name == 'r14' || github.ref_name == 'r141' || github.ref_name == 'r142' || github.ref_name == 'r143' || github.ref_name == 'r144') }}
+        if: ${{ !cancelled() && steps.devices.outputs.iphone != '' && (github.ref_name == 'r13' || startsWith(github.ref_name, 'r13-s5c') || github.ref_name == 'r14' || github.ref_name == 'r141' || github.ref_name == 'r142' || github.ref_name == 'r143' || github.ref_name == 'r144' || github.ref_name == 'r145') }}
         timeout-minutes: 35
         run: |
           set -uo pipefail
@@ -4820,7 +4859,7 @@ jobs:
             echo ""
             if [ -s "$OUT/shift-pairs.txt" ]; then sed 's/^/- /' "$OUT/shift-pairs.txt"; else echo "- (none)"; fi
             echo ""
-            echo "#### Languages (r13, r13-s5c*, r14, r141, r142, r143 and r144 only)"
+            echo "#### Languages (r13, r13-s5c*, r14, r141, r142, r143, r144 and r145 only)"
             echo ""
             if [ -d "$OUT/lang" ]; then
               echo "| language | photos (6 expected) |"
@@ -4932,7 +4971,7 @@ jobs:
   span-shots-my:
     name: span-shots-my (1.4.3 months)
     needs: compat-v1-0
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-')) }}
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     timeout-minutes: 160
@@ -5627,7 +5666,7 @@ jobs:
   fixed-rows-shots:
     name: fixed-rows-shots (1.4.4)
     needs: compat-v1-0
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-')) }}
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     timeout-minutes: 95
