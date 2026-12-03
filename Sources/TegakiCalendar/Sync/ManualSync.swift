@@ -91,7 +91,7 @@ enum ManualSync {
         runs += 1
         defer { runs -= 1 }
         let before = sync.snapshot.lastSyncAt
-        save()
+        // MUTATION MC3: syncNow without saving (save() is not called)
         // MUTATION MC2: the calendars are not asked again (events() is not called)
         SyncTimeLog.setTrigger(.tap)
         let inTime = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
