@@ -133,7 +133,8 @@ final class LeaveSender {
         guard engineLive else { return nil }
         switch sync.snapshot.status {
         case .localOnly, .accountMismatch:
-            return nil
+            // MUTATION ML2: .localOnly and .accountMismatch do not stop the send at gate A (was: return nil)
+            break
         default:
             break
         }
