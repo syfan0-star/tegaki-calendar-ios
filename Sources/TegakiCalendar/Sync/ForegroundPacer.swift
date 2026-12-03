@@ -233,7 +233,8 @@ final class ForegroundPacer {
         guard foreground, engineLive, (network.current ?? heardNetwork)?.reachable == true else { return false }
         // MUTATION MN2: .synced also starts the return's round trip
         // MUTATION MN4: .pending (the server's retryLater) also starts the return's round trip
-        switch sync.snapshot.status { case .offline, .synced, .pending: break; default: return false }
+        // MUTATION MN5: .accountMismatch and .localOnly also start the return's round trip
+        switch sync.snapshot.status { case .offline, .synced, .pending, .accountMismatch, .localOnly: break; default: return false }
         return !serverWaiting(at: clock())
     }
 
