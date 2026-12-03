@@ -361,10 +361,10 @@ final class CloudKitDatabase: CloudDatabase {
             return .quotaExceeded
         case .zoneBusy, .serviceUnavailable, .requestRateLimited:
             // 1.4.5 (§3.2, 0j-28): the end of the server's wait for the new triggers (the value returned is 1.4.4's).
-            ServerWait.note(after: retryAfter(ckError))
+            // MUTATION MR1: map's .retryLater branch writes no ServerWait (the hint's seconds are not noted)
             return .retryLater(after: retryAfter(ckError))
         case .accountTemporarilyUnavailable:
-            ServerWait.note(after: nil)
+            // MUTATION MR1: map's .retryLater branch writes no ServerWait (no 15 s without a hint either)
             return .retryLater(after: nil)
         case .limitExceeded:
             return .limitExceeded
