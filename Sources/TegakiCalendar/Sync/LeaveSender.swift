@@ -157,6 +157,7 @@ final class LeaveSender {
                 SyncTimeLog.setTrigger(.leave)
                 await self.sync.syncNow()
                 // MUTATION ML3: saveFirst() after syncNow(); gate B stays before the send (was: right after Task.yield())
+                // MUTATION ML11: gate B is looked at before saveFirst() (the first edition's order): already so with ML3's line here
                 self.saveFirst()
                 await self.sync.waitUntilIdle()
                 self.noteSent(since: started)
