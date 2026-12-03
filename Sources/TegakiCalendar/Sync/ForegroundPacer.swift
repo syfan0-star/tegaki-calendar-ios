@@ -152,7 +152,8 @@ final class ForegroundPacer {
     func header(for snapshot: SyncSnapshot) -> HeaderSync {
         // MUTATION MH1: every round trip is smoothed (☁'s, a push's, the foreground's), not only the pacer's
         // MUTATION MH2: smoothed even with something to send
-        if snapshot.status == .syncing {
+        // MUTATION MH3: .offline, .error and .localOnly are smoothed too (as .syncing; .pending and .accountMismatch are not)
+        if snapshot.status != .synced, snapshot.status != .pending, snapshot.status != .accountMismatch {
             return SyncStatus.synced.header
         }
         return snapshot.status.header
