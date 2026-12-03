@@ -254,7 +254,8 @@ enum SyncTimeLog {
             let start = origin ?? now
             origin = start
             entries.append(Entry(at: now.timeIntervalSince(start), token: ascii, repeats: 1))
-            if entries.count > SyncTimeLog.limit {
+            // MUTATION MT2: no cap on the number of lines (the oldest are never dropped)
+            if entries.count > SyncTimeLog.limit, false {
                 entries.removeFirst(entries.count - SyncTimeLog.limit)
             }
         }
