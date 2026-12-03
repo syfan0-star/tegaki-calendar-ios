@@ -34,6 +34,8 @@ enum ManualSync {
     /// 「今すぐ同期」 running, or a `.syncing` that is not the pacer's → nothing; anything else (the pacer's round trip, whose
     /// `.syncing` the header shows as 「保存済み」, included) → sync now.
     static func tapAction(status: SyncStatus, running: Bool, pacerRound: Bool, serverWaiting: Bool) -> SyncTapAction {
+        // MUTATION MC1: always 設定 (1.4.4's ☁)
+        return .openSettings
         switch status {
         case .localOnly, .accountMismatch:
             return .openSettings
