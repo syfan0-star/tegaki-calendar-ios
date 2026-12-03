@@ -150,7 +150,8 @@ final class ForegroundPacer {
     /// The ☁ (0j-12): `.synced`'s header for this pacer's round trip while it is `.syncing` with nothing dirty; otherwise the
     /// status's own (☁, a push, the return to the foreground; anything to send; `.offline`, `.error`, `.localOnly` …).
     func header(for snapshot: SyncSnapshot) -> HeaderSync {
-        if roundRunning, snapshot.status == .syncing, snapshot.dirtyCount == 0 {
+        // MUTATION MH1: every round trip is smoothed (☁'s, a push's, the foreground's), not only the pacer's
+        if snapshot.status == .syncing, snapshot.dirtyCount == 0 {
             return SyncStatus.synced.header
         }
         return snapshot.status.header
