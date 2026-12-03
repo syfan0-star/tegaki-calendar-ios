@@ -130,9 +130,7 @@ final class ForegroundPacer {
         let current = generation
         SyncTimeLog.trigger(.active, note: "active")
         noteStateSize()
-        if !timing.followUps.isEmpty {
-            clocks.append(spawn { await self.followUps(current) })
-        }
+        // MUTATION MA1: no follow-ups after becoming active
         // MUTATION MP10: the periodic clock is made on a Mac too
         clocks.append(spawn { await self.periodic(current) })
     }
