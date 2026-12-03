@@ -232,7 +232,8 @@ final class ForegroundPacer {
     private func networkGatesOpen() -> Bool {
         guard foreground, engineLive, (network.current ?? heardNetwork)?.reachable == true else { return false }
         // MUTATION MN2: .synced also starts the return's round trip
-        guard sync.snapshot.status == .offline || sync.snapshot.status == .synced else { return false }
+        // MUTATION MN4: .pending (the server's retryLater) also starts the return's round trip
+        switch sync.snapshot.status { case .offline, .synced, .pending: break; default: return false }
         return !serverWaiting(at: clock())
     }
 
