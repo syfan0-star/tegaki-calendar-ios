@@ -195,7 +195,7 @@ final class LeaveSender {
         }
         if expiredInsideBegin {
             expiredInsideBegin = false
-            time.end(id)
+            // MUTATION ML10: an expiry that came inside begin does not give the time back (was: time.end(id))
             SyncTimeLog.note("leave expired \(SyncTimeLog.seconds(0))")
             return
         }
