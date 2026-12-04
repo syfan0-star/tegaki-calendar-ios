@@ -14,9 +14,10 @@
 - **判定の後（[REVIEW.md](../i18n/REVIEW.md) の 23、2026-12-02）に、4 つ目の点の 2 か所を替えた**（直しの役。source-ja も同じ字）:
   - (a) 1 文目「すぐ下に出る「取り消す」」→「**画面の下に**すぐ出る「取り消す」」（判定 J1 の F4・J2 の nit。ja だけでは「予定のすぐ下」とも読める。トーストは画面の下に出る、契約 §0.1。11 の訳は前から「画面の下にすぐ出るメッセージの」の意味なので、訳は替えていない）。
   - (b) 3 文目「招待された予定や出席者のいる予定は、指では動かさず、編集画面で変えます。」→「招待された予定や出席者のいる予定は、**指では動かせません（出席者のいる予定は、編集画面で変えます）**。」（判定 J1 の F1・J2 の should。アプリは招待された予定に「この予定は変更できません」と出し、メニューは「開く」だけ（契約 §0.1・§3.9・§7.1 の `toast.event.cannotMove`）。前の字は招待された予定も編集画面へ案内していて、契約が 1.5 では直さないとした「編集の画面の穴」（§3.9）へ店の文が案内する形だった。字は J1 の案のまま）。11 の訳も、この 1 文を訳し直した（§1.2）。
-  - **契約 §7.4 の `>` の行から離れる所が 2 つになった**ので、確認ページで本人に見せる。リードが契約の字を守ると決めたときは、REVIEW 23 の「リードが決める物」のとおり戻す。
+  - (c) **2026-12-04（D3 の前。本人にはまだ見せていない）に、1 文目の「ツールバーの ↶ で元に戻せます」→「ツールバーの「元に戻す」ボタンで戻せます」**（§8。1.4.5 の新機能の文の ☁・⚙ を App Store Connect が 409 INVALID_CHARACTERS で拒んだので、Connect が受け付けた前例の無い ↶ も外した（リードの決め）。「元に戻す」はアプリの `toolbar.undo` の ja。11 の訳も同じ所を各言語の `toolbar.undo` の字にした）。
+  - **契約 §7.4 の `>` の行から離れる所が 2 つになった**（12/4 の (c) で 3 つ）ので、確認ページで本人に見せる。リードが契約の字を守ると決めたときは、REVIEW 23 の「リードが決める物」のとおり戻す。
 - `source-ja/whatsnew.txt` は ja と同じ 8 つの点 → 空の行 → 訳についての 1 行（1.4.4 の最後の行と 1 字も同じ。機械で照らした）。
-- 字数（L-9 の数え方。ファイルの末尾の改行 1 つを除く）: ja 613・source-ja 658（判定の前は 597・642）。ファイルのバイト（`wc -c`）: ja 1,758・source-ja 1,881（判定の前は 1,710・1,833）。4,000 字まで ja は 3,387 字残る。
+- 字数（L-9 の数え方。ファイルの末尾の改行 1 つを除く）: ja 617・source-ja 662（12/4 の (c) の前は 613・658、判定の前は 597・642）。ファイルのバイト（`wc -c`）: ja 1,774・source-ja 1,897（(c) の前は 1,758・1,881、判定の前は 1,710・1,833）。4,000 字まで ja は 3,383 字残る。
 
 **言い過ぎの照らし**（契約 §7.4 の決まり。R1_4_3_CONTRACT.md:1003・0e-28）と、契約の §0.1・§3 の動きとの照らし:
 
@@ -25,7 +26,7 @@
 | 1 指で動かす | 週・日のページだけ（月・年はメニューだけ、契約 §0.1）と書いている。括弧の「となりの週や日へも運べます」は問い 1 の既定（つながって読み込まれている前後のページまで） | 契約の字のまま |
 | 2 メニューとつまみ | 招待された予定・書けないカレンダーは「開く」だけ、出席者のいる予定は「開く」「複製」（契約 §3.5）だが、この点は動かせるふつうの予定の話で、4 つ目の点が招待された予定と出席者のいる予定を別に言う。月・年・終日の欄は「開く」「複製」「削除」（同じ決まり） | 契約の字のまま |
 | 3 空いた所の長押し | 「作成画面が開きます」と書き、「予定を作れます」とは書いていない（保存するまで作らない、契約 §0.1・§3.6）。「指でも書く」オンは「ここに予定を作る」を押したときだけ開く（P-3 の D） | 契約の字のまま。言い過ぎの決まりに合う |
-| 4 取り消し・繰り返し・招待 | 「すぐ下に出る」は、画面の下に 10 秒出るトースト（契約 §0.1）を「すぐ（に）・下に出る」と言う形だったが、「予定のすぐ下」とも読めるので、判定の後に「画面の下にすぐ出る」にした（上の (a)）。↶ は「手書きより後に動かした予定のとき・動かしてから 10 分の間」の条件があるが、点では書かない（条件は SUPPORT の FAQ が言う、契約 §7.6。判定も ○、R の気づき 11）。招待された予定は、アプリでは持ち上がらず「この予定は変更できません」と出て、メニューは「開く」だけ（契約 §0.1・§3.9）。A は「編集の画面では時刻を変えられる（契約 §3.9 の「編集の画面の穴」）ので『編集画面で変えます』は今のアプリで正しい」と見たが、判定（J1 の F1・J2 の should）は、指で動かさない理由（§0.5「主催者の方の予定を変えてしまうため」）と食い違い、契約が直さないとした穴へ案内する形だとした。そこで判定の後に、2 つの組とも「指では動かせません」と言い、編集画面へ案内するのは出席者のいる予定だけにした（上の (b)） | **判定の後に 2 か所を替えた**（契約 §7.4 の字から離れる。確認ページで見せる） |
+| 4 取り消し・繰り返し・招待 | 「すぐ下に出る」は、画面の下に 10 秒出るトースト（契約 §0.1）を「すぐ（に）・下に出る」と言う形だったが、「予定のすぐ下」とも読めるので、判定の後に「画面の下にすぐ出る」にした（上の (a)）。↶ は「手書きより後に動かした予定のとき・動かしてから 10 分の間」の条件があるが、点では書かない（条件は SUPPORT の FAQ が言う、契約 §7.6。判定も ○、R の気づき 11）。招待された予定は、アプリでは持ち上がらず「この予定は変更できません」と出て、メニューは「開く」だけ（契約 §0.1・§3.9）。A は「編集の画面では時刻を変えられる（契約 §3.9 の「編集の画面の穴」）ので『編集画面で変えます』は今のアプリで正しい」と見たが、判定（J1 の F1・J2 の should）は、指で動かさない理由（§0.5「主催者の方の予定を変えてしまうため」）と食い違い、契約が直さないとした穴へ案内する形だとした。そこで判定の後に、2 つの組とも「指では動かせません」と言い、編集画面へ案内するのは出席者のいる予定だけにした（上の (b)） | **判定の後に 2 か所を替えた**（契約 §7.4 の字から離れる。確認ページで見せる）。**12/4 に ↶ をボタンの名前（「元に戻す」ボタン）にした**（上の (c)、§8） |
 | 5 Apple Pencil と手のひら | 「動かないようにしています」で、「動きません」と言い切らない（手のひらの見分けは仮の数、契約 §7.4） | 契約の字のまま。言い過ぎの決まりに合う |
 | 6 手書きは元の時刻に | P-11 の A（0i-45） | 契約の字のまま |
 | 7 VoiceOver | 読み上げの操作は、週・日の動かせる予定で「15分早く」「15分遅く」「前の日へ」「次の日へ」（契約 §3.14）。点は「時刻を変えられる」と言い、日を変えられることは言わない（言い足りないが、言い過ぎではない） | 契約の字のまま |
@@ -54,7 +55,7 @@
 | その時間の入った予定の作成画面が開きます | 作成画面は GLOSSARY §9.1 の 21 行目（en the Add Event screen、zh “添加日程”屏幕、zh-Hant 「加入行程」畫面、ko ‘일정 추가’ 화면、fr l’écran « Ajouter un évènement »、de der Bildschirm „Termin hinzufügen“、it la schermata “Aggiungi evento”、es la pantalla “Añadir evento”（es-MX も。画面の題名はアプリの es の字で、説明の es-MX の agregar とは別）、pt-BR a tela “Adicionar evento”、pt-PT o ecrã “Adicionar evento”）。「その時間の入った」は en with that time filled in（SUPPORT.en と同じ）、zh 已填入该时间的・已填入該時間的、ko 그 시간이 들어간、fr avec cette heure déjà indiquée、de in dem diese Uhrzeit bereits eingetragen ist、it con quell’orario già inserito、es con esa hora ya indicada、pt com esse horário já preenchido（pt-PT essa hora）。「予定を作れます」とは書かない（言い過ぎの決まり。§1.1 の表の 3） |
 | 指を離すと出る「ここに予定を作る」を押します | 押すは各言語の説明の「タップ」の語（en tap、zh-Hans 轻点、zh-Hant 點一下、ko 탭하다、fr toucher、de tippen auf、it toccare、es tocar、pt tocar em） |
 | 画面の下にすぐ出る「取り消す」（判定の前の ja は「すぐ下に出る」） | **「画面の下にすぐ出るメッセージの『取り消す』」の意味で訳した**: en “Undo” in the message that appears right away at the bottom of the screen、zh-Hans 屏幕下方随即出现的提示中的“撤销”、zh-Hant 螢幕下方隨即出現的提示中的「還原」、ko 화면 아래쪽에 바로 나오는 메시지의 ‘실행 취소’、fr « Annuler » dans le message qui apparaît aussitôt en bas de l’écran、de „Widerrufen“ in der Meldung, die sofort unten auf dem Bildschirm erscheint、it “Annulla” nel messaggio che compare subito in basso sullo schermo、es “Deshacer” en el mensaje que aparece enseguida en la parte inferior de la pantalla、pt “Desfazer” na mensagem que aparece logo na parte de baixo da tela（pt-PT do ecrã）。A が §6 に書いたとおり、ja は「予定のすぐ下」とも読めるが、トーストは画面の下に 10 秒出る（契約 §0.1「画面の下に『予定を移動しました』と『取り消す』が 10 秒出ます」）。GLOSSARY §9 の決めたこと（“Undo” in the message）の形で、「メッセージ」と「画面の」を足して、その読み違いが起きない字にした。逆翻訳には ja に無い「画面の」「メッセージ」が出る（わざと。判定で見てほしい所）。**判定の後**: ja・source-ja を「画面の下にすぐ出る」にした（§1.1 の (a)）ので、訳の「画面の」は ja に無い字ではなくなった。「メッセージ」だけは訳が足した字のまま（トーストの文を指す。判定は ○、REVIEW 23 の F4） |
-| ツールバーの ↶ | en は GLOSSARY §9 の決めたことの the toolbar's undo button (↶)。ほかも「ツールバーの ↶ のボタン」の形（zh 工具栏上的 ↶ 按钮・工具列上的 ↶ 按鈕、ko 도구 막대의 ↶ 버튼、fr le bouton ↶ de la barre d’outils、de die Schaltfläche ↶ in der Werkzeugleiste、it il pulsante ↶ nella barra degli strumenti、es el botón ↶ de la barra de herramientas、pt o botão ↶ da barra de ferramentas）。ツールバーは GLOSSARY §5、ボタンは 1.4.3 の点の字（Schaltfläche・pulsante・botón・botão） |
+| ツールバーの ↶（12/4 から「元に戻す」ボタン） | en は GLOSSARY §9 の決めたことの the toolbar's undo button (↶)。ほかも「ツールバーの ↶ のボタン」の形（zh 工具栏上的 ↶ 按钮・工具列上的 ↶ 按鈕、ko 도구 막대의 ↶ 버튼、fr le bouton ↶ de la barre d’outils、de die Schaltfläche ↶ in der Werkzeugleiste、it il pulsante ↶ nella barra degli strumenti、es el botón ↶ de la barra de herramientas、pt o botão ↶ da barra de ferramentas）。ツールバーは GLOSSARY §5、ボタンは 1.4.3 の点の字（Schaltfläche・pulsante・botón・botão）。**2026-12-04 に ↶ を外した**（§8）:各言語のアプリの `toolbar.undo` の字を、その言語の引用符（GLOSSARY §1）で囲んで ↶ の所に入れた（en the toolbar's undo button、zh-Hans 工具栏上的“撤销”按钮、zh-Hant 工具列上的「還原」按鈕、ko 도구 막대의 ‘실행 취소’ 버튼、fr le bouton « Annuler » de la barre d’outils、de die Schaltfläche „Widerrufen“ in der Werkzeugleiste、it il pulsante “Annulla” nella barra degli strumenti、es el botón “Deshacer” de la barra de herramientas、pt o botão “Desfazer” da barra de ferramentas）。en は前から undo button と名前を言っていたので、括弧の (↶) だけを外した。ほかの語は替えていない |
 | 繰り返しの予定は「この回だけ」動かします（問い 2 の既定） | 繰り返しの予定はアプリの `recurrence.title`（繰り返しの予定です）の語: en repeating event、zh 重复日程・重複行程、ko 반복 일정、fr évènement périodique、de wiederkehrender Termin、it evento ripetuto、es evento que se repite、pt-BR evento repetido、pt-PT evento que se repete。zh・ko はボタンの名前をそのまま動かし方の語にした（zh 会按“仅此次”移动・會按「僅此次」移動、ko ‘이번만’ 옮겨요）。fr・de・it・es・pt と en は「その回だけが動く」と書いてボタンの名前を括弧で添えた（en は判定の後に For a repeating event, only that occurrence is moved (“This Event Only”) にした。前の is moved for “This Event Only” は英語として不自然（判定 J1 の F2）。SUPPORT.en の同じ文も替えた）（fr seule cette occurrence est déplacée (« Celui-ci seulement »)、de wird nur dieser eine Termin verschoben („Nur dieser Termin“)、it viene spostata solo questa occorrenza、es solo se mueve esta ocurrencia、pt só esta ocorrência é movida）。ボタンの名前を動詞の目的に置くと文にならないため |
 | 招待された予定や出席者のいる予定は、指では動かせません（出席者のいる予定は、編集画面で変えます）（判定の後の字。§1.1 の (b)） | GLOSSARY §9.1 の 18・19・20 行目。判定の後に、11 の訳ともこの 1 文を訳し直した（前の字は「指では動かさず、編集画面で変えます」の訳）。「動かせません」は en cannot be moved with your finger（前からの字）、zh-Hans 不能用手指移动・zh-Hant 無法用手指移動（前からの字）、ko 옮길 수 없어요、fr ne peuvent pas être déplacés au doigt、de können nicht mit dem Finger verschoben werden、it non si possono spostare con il dito、pt não podem ser movidos com o dedo、es no se pueden mover con el dedo。括弧は ja と同じく 1 つ目の文の終わりの前に置き、「出席者のいる予定」を GLOSSARY §9.1 の 19 行目の語でくり返した（代名詞にすると、2 つの組のどちらを指すかが分からないため）: en (change events with invitees on the Edit Event screen)、zh-Hans（有受邀人的日程请在“编辑日程”屏幕中更改）、zh-Hant（有受邀者的行程請在「編輯行程」畫面中更改）、ko (참석자가 있는 일정은 ‘일정 편집’ 화면에서 바꿔요)、fr (pour les évènements avec des invités, passez par l’écran « Modifier l’évènement »)（§9 のトーストと同じ形）、de (Termine mit eingeladenen Personen ändern Sie auf dem Bildschirm „Termin bearbeiten“)、it (per cambiare gli eventi con invitati, usi la schermata “Modifica evento”)（modificare を 2 回続けない形のまま）、pt-BR (altere os eventos com convidados na tela “Editar evento”)、pt-PT (… no ecrã “Editar evento”)、es (cambie los eventos con invitados en la pantalla “Editar evento”)。zh の括弧は全角、ko は半角を語にすき間なく付けた（§1.2 の下の点のとおり） |
 | Apple Pencil は今までどおり書くためのものです。Pencil で書いているとき | ja の 2 つ目の「Pencil」も、どの言語も Apple Pencil と全部書いた（製品の名前。各言語の説明もいつも全部書く）。冠詞は各言語の説明のとおり（fr l’Apple Pencil、de der／dem Apple Pencil、es el Apple Pencil、pt o Apple Pencil、it・en・zh・ko は無し） |
@@ -73,21 +74,21 @@
 
 | ロケール | 字 | バイト（`wc -c`） | 1.4.4 の字 |
 | --- | ---: | ---: | ---: |
-| ja | 613（判定の前 597） | 1,758 | 318 |
-| source-ja | 658（642） | 1,881 | 363 |
-| en-US（en-GB・en-AU・en-CA も） | 1,850（1,809） | 1,909 | 886 |
-| zh-Hans | 580（572） | 1,601 | 288 |
-| zh-Hant | 586（578） | 1,619 | 293 |
-| ko | 853（836） | 2,016 | 420 |
-| fr-FR（fr-CA も） | 2,305（2,275） | 2,510 | 1,125 |
-| de-DE | 2,288（2,252） | 2,393 | 1,067 |
-| it | 2,085（2,053） | 2,179 | 1,021 |
-| pt-BR | 2,037（2,007） | 2,156 | 987 |
-| pt-PT | 2,035（2,005） | 2,147 | 996 |
-| es-MX | 2,109（2,071） | 2,202 | 1,006 |
-| es-ES | 2,114（2,076） | 2,207 | 1,009 |
+| ja | 617（12/4 の前 613、判定の前 597） | 1,774（1,758） | 318 |
+| source-ja | 662（658・642） | 1,897（1,881） | 363 |
+| en-US（en-GB・en-AU・en-CA も） | 1,846（1,850・1,809） | 1,903（1,909） | 886 |
+| zh-Hans | 581（580・572） | 1,608（1,601） | 288 |
+| zh-Hant | 587（586・578） | 1,626（1,619） | 293 |
+| ko | 859（853・836） | 2,032（2,016） | 420 |
+| fr-FR（fr-CA も） | 2,315（2,305・2,275） | 2,522（2,510） | 1,125 |
+| de-DE | 2,299（2,288・2,252） | 2,406（2,393） | 1,067 |
+| it | 2,093（2,085・2,053） | 2,189（2,179） | 1,021 |
+| pt-BR | 2,046（2,037・2,007） | 2,167（2,156） | 987 |
+| pt-PT | 2,044（2,035・2,005） | 2,158（2,147） | 996 |
+| es-MX | 2,118（2,109・2,071） | 2,213（2,202） | 1,006 |
+| es-ES | 2,123（2,114・2,076） | 2,218（2,207） | 1,009 |
 
-- 判定の後（REVIEW 23）の字数。括弧は判定の前の X の字数。どれも 4,000 字より下（いちばん長い fr-FR でも 1,695 字残る。判定の前は 1,725）。source-ja に対して fr-FR は約 3.5 倍で、下の目安（約 3.1 倍・約 2,000 字）より約 305 字長い（判定の前は約 275 字）。L-9 は ok（12 のロケール）。
+- 2026-12-04 に ↶ を外した後（§8）の字数とバイト。字の括弧は「↶ を外す前（判定の後、REVIEW 23）・判定の前の X の字数」、バイトの括弧は ↶ を外す前。どれも 4,000 字より下（いちばん長い fr-FR でも 1,685 字残る。↶ を外す前は 1,695、判定の前は 1,725）。source-ja に対して fr-FR は約 3.5 倍で、下の目安（約 3.1 倍・約 2,000 字）より約 315 字長い（↶ を外す前は約 305 字、判定の前は約 275 字）。L-9 は ok（12 のロケール）。
 - 目安【計算】（訳す前に A が書いた行）: 1.4.4 では source-ja 363 字に対していちばん長い fr-FR が 1,125 字（約 3.1 倍）。同じ割合なら 1.5 の fr-FR は約 2,000 字で、4,000 字より下。
 - プロモーションテキスト（`promo.txt`）は替えていない（契約 §7.4・0i-62。1.5 では文を替えず、版を作った後に 16 ロケールとも読み戻し、空なら今の文を入れ直す）。
 
@@ -199,15 +200,17 @@
 
 ## 3. 審査メモ（契約 §7.5）
 
-- `review-note.txt` は **3,766 → 3,992 バイト**（`wc -c`。最後の改行を除くと 3,991 バイト。A の時点は 3,970 で、判定の後に +10（下の §3.1 の (c)〜(e)）、リードの決めの後に日本語の要約で +12（§7 の 3））。4,000 バイトまで 8 バイト残る。
+- `review-note.txt` は **3,766 → 3,992 バイト**（`wc -c`。最後の改行を除くと 3,991 バイト。A の時点は 3,970 で、判定の後に +10（下の §3.1 の (c)〜(e)）、リードの決めの後に日本語の要約で +12（§7 の 3））。4,000 バイトまで 8 バイト残る。**その後**、2026-12-03 の D1 の c7b97ce で記録の段に "sizes" の 1 語が入って **3,999 バイト**（L-9 の数え方で 3,998。契約 §14.32）、2026-12-04 に §3.1 の (b) の「 (↶)」を外して **3,993 バイト**（−6。L-9 の数え方で 3,992、3,740 字。§8）。今は 4,000 バイトまで 7 バイト（L-9 の数え方で 8 バイト）残る。
 - 替えたのは「What is new in 1.4.4」の段（4 行、828 バイト（後ろの空の行を含む））→「What is new in 1.5」の段（4 行、1,089 バイト）と、日本語の要約の 1.4.4 の文（280 バイト）→ 1.5 の文（235 バイト。リードの決めの前は 223 バイト）だけ。「What is new in」の行は 1 つだけで、1.4.4 の段は残していない。ほかの段（サインイン不要・言語・To test・購読・記録・サーバー無し・6 つの URL）と要約の最後の「データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。」は 1 バイトも替えていない（行ごとに機械で照らした）。
 - 契約の字のままなら 3,951 バイト（契約 §7.5 の計算と同じ数になることを確かめた）。
 
 **新しい段（英語）**:
 
-1. Events move with a finger. On week and day pages, touch and hold a timed event (0.5 s; 0.7 s with "Use Finger" on) and drag it up or down to change the time in 15-minute steps, or sideways to another day. It is saved once, when the finger lifts; "Undo" in the message or the toolbar's undo button (↶) puts it back. Lifting without moving shows Open, Duplicate and Delete (Delete asks first) and handles for the length. With "Use Finger" off, holding an empty time slot opens the Add Event screen at that time (nothing is saved until Save); with it on, tap "Create Event Here" after the hold.
+1. Events move with a finger. On week and day pages, touch and hold a timed event (0.5 s; 0.7 s with "Use Finger" on) and drag it up or down to change the time in 15-minute steps, or sideways to another day. It is saved once, when the finger lifts; "Undo" in the message or the toolbar's undo button puts it back. Lifting without moving shows Open, Duplicate and Delete (Delete asks first) and handles for the length. With "Use Finger" off, holding an empty time slot opens the Add Event screen at that time (nothing is saved until Save); with it on, tap "Create Event Here" after the hold.
 2. Apple Pencil never moves events; the app is designed to ignore a palm while the Pencil writes and for 1.5 s after. Handwriting stays where it was written. Events change only after the user's own touch, within the full calendar access already requested.
 3. To check (trial or subscription; in View Only, moving shows the purchase screen): add a timed event in the Calendar app, open its week page, hold it with one finger and drag it down. App Privacy stays "Data Not Collected".
+
+（1 の 3 文目の「 (↶)」は 2026-12-04 に外した。§3.1 の (b)、§8。「What is new in 1.5」の段は 6 バイト短くなった。）
 
 **日本語の要約の新しい文**: 「指で予定を動かせるようになりました（週・日のページで長押しして時刻・日・長さを変える。開く・複製・削除のメニュー。取り消せる。Apple Pencil では予定は動かない）。」（契約 §7.5 の案の最後の句「Apple Pencil は書くだけ」を、リードの決め（2026-12-02 05:1x）で英語の 2 の「Apple Pencil never moves events」（§3.1 の (d)）にそろえた。§7 の 3。ほかは契約の案のまま）
 
@@ -216,13 +219,13 @@
 | 所 | 契約の字 | 入れた字 | 理由 |
 | --- | --- | --- | --- |
 | (a) 1 の 5 文目 | holding an empty time opens the new-event sheet at that time | holding an empty time **slot** opens the **Add Event screen** at that time | GLOSSARY §9.1 の 21 行目（作成画面 = the Add Event screen。題名はアプリの `event.title.create` の en の Add Event）と 22 行目（空いている時間 = an empty time slot）。審査の人は画面の題名で見つけられる（+6 バイト） |
-| (b) 1 の 3 文目 | the toolbar's undo puts it back | the toolbar's undo button (↶) puts it back | GLOSSARY §9 の決めたことの「両方を 1 つの文に書くときは場所で分ける」形（“Undo” in the message, or the toolbar's undo button (↶)）。↶ の名前（`toolbar.undo` の Undo）は読み上げだけで、画面には ↶ の形しか出ないので、形を添えた（+13 バイト） |
+| (b) 1 の 3 文目 | the toolbar's undo puts it back | the toolbar's undo button puts it back（2026-12-04 までは the toolbar's undo button (↶) puts it back） | GLOSSARY §9 の決めたことの「両方を 1 つの文に書くときは場所で分ける」形（“Undo” in the message, or the toolbar's undo button (↶)）。↶ の名前（`toolbar.undo` の Undo）は読み上げだけで、画面には ↶ の形しか出ないので、形を添えた（+13 バイト）。**2026-12-04 に「 (↶)」を外した**（−6 バイト。§8。↶ は Connect が受け付けた前例の無い字で、1.4.5 で ☁・⚙ が 409 で拒まれたため。名前の undo button は残る） |
 | (c) 1 の 4 文目（判定の後） | Holding without moving shows Open, Duplicate and Delete … | **Lifting** without moving shows Open, Duplicate and Delete … | 判定 J1 の F3・J2 の should。Holding だと押さえている間にメニューとつまみが出るように読めるが、出るのは動かさずに指を離したとき（契約 §0.1、§3.5 の `.ended(moved: false)`。新機能の文の 2 つ目の点・SUPPORT も同じ）。審査の人の確かめ方に効く。Holding と Lifting は同じ 7 字（±0 バイト） |
 | (d) 2 の 1 文目（判定の後） | Apple Pencil still only writes; | Apple Pencil **never moves events**; | 判定 J1 の nit F5・J2 の nit。既知の制限（契約 0i-48、SUPPORT の S.l.c）では、週・日の上の終日の欄のメニューは Apple Pencil の長押しでも開く。審査の人が Pencil で終日の欄を長押ししてメニューが出ても、「only writes」と食い違わない字にした（Pencil で予定は動かない、は契約 §0.1 のとおり）（+1 バイト）。日本語の要約の「Apple Pencil は書くだけ」は、判定の後には契約 §7.5 の案のまま替えなかった（REVIEW 23 の F5 の扱い）が、リードの決めの後に「Apple Pencil では予定は動かない」にした（§7 の 3） |
 | (e) 2 の 3 文目（判定の後） | within the full access already requested | within the full **calendar** access already requested | 判定 J1 の nit F7（R の気づき 4）。この文は許可の説明の文を替えない代わり（0i-34）の 1 文なので、何のフルアクセスかを書いた（+9 バイト） |
 
 - 契約の字のままにしたアプリの語: "Use Finger"（`toolbar.fingerToggle`）、"Undo"（`toast.event.undo`）、Open・Duplicate・Delete（`event.menu.open`・`event.menu.duplicate`・`event.delete`）、"Create Event Here"（`event.createHere`）、Save（`event.save`）、View Only（`kit.plan.badge.readOnly`）、handles（GLOSSARY §9.1 の 9 行目）、touch and hold（1 行目）。どれも GLOSSARY §9 とアプリの en の今の字と同じ。引用符は 1.4.4 と同じ ASCII の "。
-- 契約 §7.5 は「アプリの en の字が D2 の訳で長くなったら、1 の『(Delete asks first)』の外の字から削る」と言う。X の §9 の字は契約の案と同じ長さで、削らずに入った。判定の後の (c)〜(e) で +10 バイト、3,980 バイト。リードの決めの後の日本語の要約で +12 バイト、**3,992 バイト（8 バイト残る）**。
+- 契約 §7.5 は「アプリの en の字が D2 の訳で長くなったら、1 の『(Delete asks first)』の外の字から削る」と言う。X の §9 の字は契約の案と同じ長さで、削らずに入った。判定の後の (c)〜(e) で +10 バイト、3,980 バイト。リードの決めの後の日本語の要約で +12 バイト、**3,992 バイト（8 バイト残る）**。その後 c7b97ce（記録の段の "sizes"）で 3,999、2026-12-04 の §8 で 3,993（7 バイト残る）。
 - 判定 J1 の nit F6（長押しの時間と手のひらの数は仮の数で、確かめ表の結果で直す。契約 §0.5）: 確かめ表の後に数を替えたら、この段の 0.5 s・0.7 s・1.5 s も替えて、バイトを測り直す（数の桁が同じなら ±0 バイト）。この手順は記録 `docs/R1_5.md`（リードのファイル）の D3・D4 の段取りに書く物で、この段では書いていない。
 - **言い過ぎの照らし**（契約 §7.5 の最後の段）: 「X だけが変わった」の形の文は無い。手のひらは「is designed to ignore」で、「決して動かない」と言い切らない（判定の後の (d)「Apple Pencil never moves events」は Pencil の話で、Pencil で予定を押しても動かないことは仮の数に頼らない。契約 §0.1・§3.3）。空いた所の長押しは「opens the Add Event screen … (nothing is saved until Save)」で、「予定を作る」と言わない。2 の最後の文は、許可の説明の文を替えない代わりの 1 文（0i-34）。
 - 問い 1 の既定（となりの週・日へ運べる）は「or sideways to another day」に含まれる（となりの週の日も「another day」）。問い 2 の既定（繰り返しは「この回だけ」）は、審査メモでは言わない（契約 §7.5 の字に無く、A の時点で 30 バイト、今は 8 バイトしか残らない）。
@@ -285,3 +288,73 @@
    - リードの指示の字は「§3.11 が ↶ でその操作を取り消すと言うときだけ足す」だったが、足す字は「↶ でも戻らない」と言う字なので、そのまま読むと、正しくない字を足す条件になる。そこで「§3.11 が、削除に対する ↶ の働きを決めているときだけ」と読んで足した。指示の字どおりの意味だったときは、この 4 か所（SUPPORT 日英・Web の 2 ページ）を戻す。
 5. **まだのこと**: (a) 元を見ない逆翻訳（R）: SUPPORT.en の S.m.1・S.h.6b、説明の 1.5.D1 の 10 の字（en-US と 9 つの訳。es-ES は es-MX と同じ字）。審査メモの日本語の要約は ja の元なので逆翻訳は要らない。(b) 判定（REVIEW 23 に足すのはリード・判定の役）。(c) `docs/store/README.md` の 1.5 の審査メモの行（:100）は「3,980 バイト」「Apple Pencil は書くだけ」のままで、この commit では替えていない（この役が替えるファイルに入っていないため。リードが替える）。REVIEW 23 の Web の commit（caf1695）の行も、新しい Web の commit に合わせてリードが書く。(d) 確認ページで、替えた行を見せる。
 6. **判定 J3 の後（2026-12-02 05:4x JST、D2 の直しの役）**: 5 の (a) は R2 が書いた（60d89fb。[store-1_5.md](../i18n/back/store-1_5.md)・[store-1_5-en.md](../i18n/back/store-1_5-en.md) の最後の節「第 2 回」）。(b) は判定 J3 が見て、○ 12・△ 1（SUPPORT.en の S.m.1）・× 0、指摘は should 2・nit 4（REVIEW 23 の「リードの決めの後」の節）。should の 2 つを直した: S.m.1 の en の括弧（上の 1。Web の en のページも）と、(c) の `README.md` の 1.5 の審査メモの行（3,992 バイト・要約の字・8 バイト残る）。**S.m.1 の新しい en の字の逆翻訳は、直しの役が書いた又聞きの形だけ**（REVIEW 23）で、元を見ない逆翻訳はまだ。REVIEW 23 の Web の頭も新しい commit にした。契約 §0.1・§7.5・§7.6 の字と GLOSSARY §9.1 の「時刻のある予定」の行はリードの段（REVIEW 23 の H4・H6）。(d) はそのまま。
+
+## 8. 2026-12-04 の直し: ↶ を外した（App Store Connect が受け付けない字の用心）
+
+書いた人は 1.5 の記号の直しの役（2026-12-04 10 時台 JST、枝 `r15-w-sym`（origin/r15 103131b から）、手元だけ。リードの指示）。新機能の文の 4 つ目の点の 1 文目（13 のファイル）と審査メモの 1 の 3 文目だけを替えた。ほかの字・説明・宣伝文・SUPPORT は替えていない。
+
+- **わけ**【事実】: 2026-12-04 07:14 JST、App Store Connect が 1.4.5 の ja の新機能の文を 409 `ENTITY_ERROR.ATTRIBUTE.INVALID.INVALID_CHARACTERS` で拒んだ（☁ U+2601 と ⚙ U+2699。2 字とも Unicode の Emoji=Yes）。Apple は受け付けない字の一覧を出していない。1.4.5 は言葉に替えて出した（[PROPOSALS_1_4_5.md](PROPOSALS_1_4_5.md) §1.1 の (g)）。
+- 1.5 の文には ↶（U+21B6 ANTICLOCKWISE TOP SEMICIRCLE ARROW。Emoji=No）が、新機能の文の 4 つ目の点（12 のフォルダと source-ja。写しを入れて 16 ロケール）と審査メモの 1 の 3 文目にあった。Connect がこの字を受け付けた前例は無い（下の「数えたこと」）。通るかは【未確認】で、拒まれると 1.5 の提出の時に 1.4.5 と同じ手戻り（本人の言葉のもらい直し）になる。
+- **リードの決め**: 1.5 の店の文はまだ本人に見せていない（確認ページは D3）ので、今のうちに ↶ を外す。
+
+### 8.1 替えた字
+
+ボタンの名前は、アプリの `toolbar.undo`（ツールバーと丸ボタンの ↶ の読み上げの名前。`Sources/TegakiCalendar/Views/ToolbarView.swift` の 2 か所と `ToolbarDock.swift` の `.accessibilityLabel(L.text("toolbar.undo"))`。画面には字が出ず、左向きの矢印だけ）の、そのフォルダの画面の言語（`locales.json` の `language`）の字。その言語の引用符（GLOSSARY §1）で囲み、前の字の「↶」の所に入れた。
+
+| フォルダ | 前 | 後 |
+| --- | --- | --- |
+| ja・source-ja | ツールバーの ↶ で元に戻せます。 | ツールバーの「元に戻す」ボタンで戻せます。 |
+| en-US（en-GB・en-AU・en-CA も） | or the toolbar's undo button (↶). | or the toolbar's undo button. |
+| zh-Hans | 或工具栏上的 ↶ 按钮还原。 | 或工具栏上的“撤销”按钮还原。 |
+| zh-Hant | 或工具列上的 ↶ 按鈕恢復原狀。 | 或工具列上的「還原」按鈕恢復原狀。 |
+| ko | 도구 막대의 ↶ 버튼으로 되돌릴 수 있어요. | 도구 막대의 ‘실행 취소’ 버튼으로 되돌릴 수 있어요. |
+| fr-FR（fr-CA も） | ou le bouton ↶ de la barre d’outils. | ou le bouton « Annuler » de la barre d’outils. |
+| de-DE | oder mit der Schaltfläche ↶ in der Werkzeugleiste zurückverschieben. | oder mit der Schaltfläche „Widerrufen“ in der Werkzeugleiste zurückverschieben. |
+| it | oppure il pulsante ↶ nella barra degli strumenti. | oppure il pulsante “Annulla” nella barra degli strumenti. |
+| pt-BR・pt-PT | ou no botão ↶ da barra de ferramentas. | ou no botão “Desfazer” da barra de ferramentas. |
+| es-MX・es-ES | o el botón ↶ de la barra de herramientas. | o el botón “Deshacer” de la barra de herramientas. |
+| 審査メモ（`review-note.txt` 4 行目、1 の 3 文目） | "Undo" in the message or the toolbar's undo button (↶) puts it back. | "Undo" in the message or the toolbar's undo button puts it back. |
+
+- **ja の字の選び**: 「ツールバーの「元に戻す」で元に戻せます」の形だと「元に戻す」が 2 回続くので、後ろを「戻せます」にした。名前の後に「ボタン」を足したのは、画面のボタンに字が無く（左向きの矢印だけ）、名前だけだと字のボタンを探しうるため（11 の訳は前から「ボタン」の語を持っていた）。名前は SUPPORT の「丸ボタンの ↶ は「元に戻す」です」と同じ。
+- **訳の字の選び**: 「↶」の所に、その言語の `toolbar.undo` の字（pt-PT はアプリの pt-BR、es-MX・es-ES はアプリの es の字）を引用符ごと入れただけで、ほかの語（ボタン・ツールバー・動詞）は替えていない（GLOSSARY §5・§9.1 の 14 行目）。fr の « » の内側は改行しない空白（U+00A0。§1.2 の下の点）。en は前から the toolbar's undo button と名前を言っていたので、括弧の「 (↶)」だけを外した（審査メモも同じ）。
+- **同じ名前が 1 つの文に 2 回出る言語**: トーストのボタン（`toast.event.undo`）も 9 言語は `toolbar.undo` と同じ Undo の語（GLOSSARY §9 の決めたこと）なので、zh-Hans “撤销”・zh-Hant「還原」・ko ‘실행 취소’・fr « Annuler »・de „Widerrufen“・it “Annulla”・es “Deshacer”・pt “Desfazer” が 1 つの文に 2 回出る。GLOSSARY §9 の決めたことのとおり、場所（画面の下のメッセージ・ツールバー）で分けているので、どちらのボタンかは読み違えない。ja は「取り消す」と「元に戻す」で字が分かれる。
+- **言い過ぎ**: 「元に戻す」ボタンで戻せるのは、手書きより後に動かした予定のとき・動かしてから 10 分の間（契約 §3.11）。条件は前の字と同じく点では書かない（§1.1 の表の 4。判定 ○、R の気づき 11）。
+- **判定で見てほしい所**: (1) 名前は画面に字で出ない（読み上げの名前）が、店の文で名前で呼んでよいか（Apple の記事も字の無いボタンを名前で呼ぶ形）。形を言葉で添える案（ja「ツールバーの「元に戻す」ボタン（左向きの矢印）」など）は、字が増えて 11 の訳が要るので入れていない。(2) 同じ名前が 2 回出る 8 つの言語の読みやすさ。
+
+### 8.2 数
+
+字は L-9 の数え方（ファイルの末尾の改行 1 つを除く）、バイトは `wc -c`。
+
+| ファイル | 字（前 → 後） | バイト（前 → 後） |
+| --- | ---: | ---: |
+| ja/whatsnew.txt | 613 → 617 | 1,758 → 1,774 |
+| source-ja/whatsnew.txt | 658 → 662 | 1,881 → 1,897 |
+| en-US/whatsnew.txt | 1,850 → 1,846 | 1,909 → 1,903 |
+| zh-Hans/whatsnew.txt | 580 → 581 | 1,601 → 1,608 |
+| zh-Hant/whatsnew.txt | 586 → 587 | 1,619 → 1,626 |
+| ko/whatsnew.txt | 853 → 859 | 2,016 → 2,032 |
+| fr-FR/whatsnew.txt | 2,305 → 2,315 | 2,510 → 2,522 |
+| de-DE/whatsnew.txt | 2,288 → 2,299 | 2,393 → 2,406 |
+| it/whatsnew.txt | 2,085 → 2,093 | 2,179 → 2,189 |
+| pt-BR/whatsnew.txt | 2,037 → 2,046 | 2,156 → 2,167 |
+| pt-PT/whatsnew.txt | 2,035 → 2,044 | 2,147 → 2,158 |
+| es-MX/whatsnew.txt | 2,109 → 2,118 | 2,202 → 2,213 |
+| es-ES/whatsnew.txt | 2,114 → 2,123 | 2,207 → 2,218 |
+| review-note.txt | 3,744 → 3,740 | 3,999 → 3,993（L-9 の数え方で 3,998 → 3,992） |
+
+- 新機能の文は、どれも 4,000 字より下（いちばん長い fr-FR で 1,685 字残る）。
+- 審査メモは、2026-12-03 の D1 の c7b97ce（記録の段に "sizes" の 1 語。契約 §14.32）で 3,999 バイト（L-9 の数え方で 3,998。2 バイトしか残っていなかった）になっていた。§3 の 3,992 はその前の数。今は 4,000 バイトまで 7 バイト（L-9 の数え方で 8 バイト）残る。
+
+### 8.3 数えたこと（Connect に書く欄の字）
+
+この役が、替えた後の木（と、比べるために origin/r15 103131b）を python で数えた（使い捨ての道具は scratchpad の `asc15-work/sym15/tools/symscan15.py`。1.4.5 の調べの `ci145/sym/research/tools/symscan.py` を写して、1.4.5 で Connect に入れた 9c02744 を前例に足した。リポジトリには入れていない）。
+
+- 欄: 16 ロケール（12 のフォルダ）の新機能の文・宣伝文・説明（ja も）・キーワード・サブタイトル・名前（`name.txt`。Connect に入るのは `nameLine` の行だけで、1.5 は名前を書かない）と審査メモ。source-ja は Connect に入れないが、元の字として数えた。
+- **Emoji=Yes（Unicode の emoji-data.txt、Emoji 16.0。ASCII の # * 0-9 を除く）・U+1F000 以上・異体字セレクタ（U+FE00〜U+FE0F）・ゼロ幅（U+200B〜U+200D・U+2060）・BOM（U+FEFF）・制御文字（改行を除く）・私用領域（U+E000〜U+F8FF）: 0**（替えた後。替える前も 0。↶ は Emoji=No なので、この決まりには当たらない）。
+- **前例**（同じ欄に、Connect が受け付けた前の版の字にあったか。前の版は main の公開の commit（1.2〜1.4.4）、今の宣伝文 afc66fc、1.4.5 で Connect に入れた 9c02744、Connect の読み戻しの控え（1.4.1〜1.4.5 の before*.json））:
+  - ↶ U+21B6: 替える前は 14 のファイル（新機能の文 13・審査メモ）にあり、どの欄にも前例が無かった。替えた後は 0。
+  - … U+2026（ja の説明の 20 行目「その他の色…」。アプリのボタンの字 `Localizable.xcstrings` の「その他の色…」を引いた。Emoji=No）: 説明の欄には前例が無い。審査メモで 1.4.2・1.4.3 に受け付けられた。
+  - · U+00B7（ko の説明の 17 行目の見出し「확대·축소」。Emoji=No）: 説明の欄には前例が無いが、ko の新機能の文（1.4.1）と ko の宣伝文（今の Connect の字）で受け付けられた。
+  - – U+2013・’ U+2019・： U+FF1A（`name.txt` の 2・3 行目の名前の案）: Connect に入る行ではない（1.5 は名前を書かない）。
+  - ほかの字（■ • “ ” „ ‘ ’ « » › ※ → 、 。 「 」 ・ （ ） ＋ ， ／ ： と改行しない空白）は、どれも同じ欄に前例がある。
+- **見立て**: … と · は替えなくてよい【推定】。どちらも Emoji=No の句読点で、Connect のほかの欄（…）か同じロケールのほかの欄（·）で受け付けられている。1.4.5 の 409 は Emoji=Yes の 2 字だけだった。ただし説明の欄では前例が無いので、拒まれたときの替え方を決めておく: … はアプリの読み上げの名前「その他の色」（`toolbar.color.unknown`）にして「…」を外す、· は ko の「확대 및 축소」など。替えるなら本人に見せる前（D3 の前）がよい。1.5 の店の道具（`asc15/whatsnew15.py` の `char_problems`）は、Emoji=Yes などの決まりの字を D4 の plan・verify・apply の前に止める（… と · は止めない）。
