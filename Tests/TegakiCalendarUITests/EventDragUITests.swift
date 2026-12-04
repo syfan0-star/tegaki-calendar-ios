@@ -73,7 +73,7 @@ import XCTest
 ///   (question 1's default; `carryAcrossPages` off: kept on its page, the end column, Sunday 10/11).
 /// - `testOnTheDayPageTheSampleMovesDownAnHour` (one page): 歯科 on the day page, 100 lu (an hour) down → 15:00–16:00.
 /// - `testOnTheMonthPageALongPressShowsTheMenuAndMovesNothing` (one page): a chip of 10/7 pressed and dragged a row down →
-///   no menu (a look a stalling runner did not answer made once more, `checkNoMenu`) and nothing moved; pressed in place →
+///   no menu (one `exists` before the book is read, `checkNoMenu`) and nothing moved; pressed in place →
 ///   the menu with its three buttons; 「開く」 at once → the edit sheet (「予定を編集」) of 電話 (10:30);
 ///   after its 「キャンセル」 nothing moved. 「開く」 is pressed before the screenshot and the book's read (D1's order read them
 ///   first and the menu went, 10 s after the lift (§3.5), before a slow tap: runs 46949274060 :920, 46983979631 :924). A
@@ -599,13 +599,14 @@ final class EventDragUITests: XCTestCase {
         guard inside(start, [chip, below], name) else { return }
 
         // 1. Pressed and dragged a row down: a month never moves an event (§3.8), and a move is no menu. The menu is looked
-        //    for first, well inside the 10 s a menu would live (`checkNoMenu`, which bears a stalling runner's look once), then
+        //    for first, well inside the 10 s a menu would live (`checkNoMenu`: one `exists`, as at 1191127), then
         //    the book (`events.state` alone: two queries, not `read`'s seven; the probe is read by `checkTrace` below).
         let mark = start.probe.lastTime
         pressAndDrag(app, from: chip, to: below, hold: rig.hold, velocity: 150, after: 0.3, name)
+        let returned = Date()
         guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
         Thread.sleep(forTimeInterval: 1.5)
-        checkNoMenu(app, "\(name): a press that moved shows no menu", name)
+        checkNoMenu(app, "\(name): a press that moved shows no menu", name, since: returned)
         XCTAssertEqual(bookNow(app)?.raw, start.book.raw, "\(name): a chip pressed and dragged moved nothing")
         checkTrace(app, after: mark, name, expect: ["EP", "EM"] + (rig.phone ? ["Ea"] : []), absent: ["EPx"])
 
@@ -1259,6 +1260,11 @@ final class EventDragUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.3)
         }
         guard items > 0 else { return .none }
+        guard items <= Self.menuIds.count else {
+            // More than the three: not a menu going (review of 7dc0361, N3). A fail whatever the time (most 0: never late).
+            log("\(name): the menu has \(items) buttons, more than its \(Self.menuIds.count) 「開く」「複製」「削除」")
+            return .missed("the menu had \(items) buttons, more than its \(Self.menuIds.count) 「開く」「複製」「削除」", most: 0)
+        }
         guard items == Self.menuIds.count else {
             let most = Date().timeIntervalSince(since)
             log("\(name): the menu has \(items) of its \(Self.menuIds.count) buttons 「開く」「複製」「削除」 at its look (\(seconds(most)) after it came at most)")
@@ -1292,35 +1298,17 @@ final class EventDragUITests: XCTestCase {
         return true
     }
 
-    /// No menu (its 「開く」) after a press that moved (§3.8; the month test's step 1). Run 47202719093's iPad (job 144656218126,
-    /// 63b2f04's :603 then :517) met a stalling runner here: `exists` looked 31.25 s, again 31.80 s ("(retry 1)"), again
-    /// from 118.63 s, and XCTest recorded "Failed to get matching snapshots: Timed out while evaluating UI query." at 250.8 s
-    /// into the test, while the app's last answers (after 45 s and 20 s on its main thread, its first look's work having timed
-    /// out there after 60 s) were "no match found". So the first look is `snapshot()`, which throws instead of recording: an
-    /// element there fails here (`message`); "No matches found" in its error passes; any other error (a time-out among them)
-    /// is logged and the look made once more with `exists`, XCTest's own, whose second time-out XCTest records itself and
-    /// whose true fails here. Never looser than one `exists`: a menu there fails at either look.
-    private func checkNoMenu(_ app: XCUIApplication, _ message: String, _ name: String) {
-        let menu = element(app, Ids.menuOpen)
+    /// No menu (its 「開く」) after a press that moved (§3.8; the month test's step 1): ONE `exists`, as at 1191127, made before
+    /// the book is read (1.5 s after the press returned, well inside the 10 s a menu would live). Run 47202719093's iPad (job
+    /// 144656218126, 63b2f04's :603 then :517) met a stalling runner at this look ("Failed to get matching snapshots: Timed out
+    /// while evaluating UI query."): such a stall fails here in XCTest's own words, as before (a runner's kind, 0i-27: a real
+    /// fail until the same code passes once). A second look after a stall is not made: it would come after the 10 s, when a
+    /// wrong menu would be gone, and would pass for nothing (review of 7dc0361, M1).
+    private func checkNoMenu(_ app: XCUIApplication, _ message: String, _ name: String, since returned: Date) {
         let looked = Date()
-        do {
-            let found = try menu.snapshot()
-            XCTFail("\(message) (「\(Ids.menuOpen)」 at \(text(found.frame)))")
-            return
-        } catch {
-            let took = Date().timeIntervalSince(looked)
-            let words = errorText(error)
-            if words.contains("No matches found") {
-                log("\(name): no menu after the press that moved (the look took \(seconds(took)): \(words))")
-                return
-            }
-            log("\(name): the look for a menu after the press that moved did not answer (it took \(seconds(took)) and threw \(words)); "
-                + "looked once more")
-        }
-        let again = Date()
-        let there = menu.exists
-        log("\(name): the second look for a menu after the press that moved: \(there ? "a menu" : "no menu") (\(seconds(Date().timeIntervalSince(again))))")
-        XCTAssertFalse(there, "\(message) (the second look)")
+        let there = element(app, Ids.menuOpen).exists
+        log("\(name): the look for a menu after the press that moved: \(there ? "a menu" : "no menu") (it took \(seconds(Date().timeIntervalSince(looked))), \(seconds(Date().timeIntervalSince(returned))) after the press returned)")
+        XCTAssertFalse(there, message)
     }
 
     /// What the month test's press in place and its 「開く」 brought (`pressInPlaceAndOpen`).
