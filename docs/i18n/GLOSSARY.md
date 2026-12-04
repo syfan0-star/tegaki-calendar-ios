@@ -1,6 +1,6 @@
 # 用語集（1.2「世界対応」）
 
-アプリ・ストアの文の語を、言語ごとに 1 つに決めた表です（[M7B_CONTRACT.md](../M7B_CONTRACT.md) §6.1・§6.2、書いた人は X）。英語は契約が決めた語です。1.4.1 で足した語（等倍・利き手・ツールバーを動かす）は §5 です（[R1_4_1_CONTRACT.md](../R1_4_1_CONTRACT.md) §8.1・§8.2。等倍の語は §16.9 で直し、「動かす」ボタンの名前は §17.3 で足した）。1.4.2 で足した語（ペンの色の名前 4 つ・色の板・メモ欄の紙）は §6 です（[R1_4_2_CONTRACT.md](../R1_4_2_CONTRACT.md) §8.1・§8.2）。1.4.2 では §2 の「指でも書く」の de・es・pt-BR と en も短くしました（§4 の「指でも書く」）。1.4.3 で足した語（月と年の横つなぎ・下のメモ欄でまたぐ・月の札と年の札・等倍のボタンの見た目）は §7 です（[R1_4_3_CONTRACT.md](../R1_4_3_CONTRACT.md) §13.2）。1.4.3 では §5 の等倍の定義を「日・週・月・年とも 1 ページの幅が画面の幅にちょうど合う大きさ」に直しました（語は替えていない）。1.4.4 で足した語（マス・行・行が広がる・はみ出して書く・重なる・割れて見える・ずれて見える・31 日の行・紙の端）は §8 です（[R1_4_4_CONTRACT.md](../R1_4_4_CONTRACT.md) §7.2〜§7.4。アプリの字は替えない版なので、店と Web の文だけの語）。
+アプリ・ストアの文の語を、言語ごとに 1 つに決めた表です（[M7B_CONTRACT.md](../M7B_CONTRACT.md) §6.1・§6.2、書いた人は X）。英語は契約が決めた語です。1.4.1 で足した語（等倍・利き手・ツールバーを動かす）は §5 です（[R1_4_1_CONTRACT.md](../R1_4_1_CONTRACT.md) §8.1・§8.2。等倍の語は §16.9 で直し、「動かす」ボタンの名前は §17.3 で足した）。1.4.2 で足した語（ペンの色の名前 4 つ・色の板・メモ欄の紙）は §6 です（[R1_4_2_CONTRACT.md](../R1_4_2_CONTRACT.md) §8.1・§8.2）。1.4.2 では §2 の「指でも書く」の de・es・pt-BR と en も短くしました（§4 の「指でも書く」）。1.4.3 で足した語（月と年の横つなぎ・下のメモ欄でまたぐ・月の札と年の札・等倍のボタンの見た目）は §7 です（[R1_4_3_CONTRACT.md](../R1_4_3_CONTRACT.md) §13.2）。1.4.3 では §5 の等倍の定義を「日・週・月・年とも 1 ページの幅が画面の幅にちょうど合う大きさ」に直しました（語は替えていない）。1.4.4 で足した語（マス・行・行が広がる・はみ出して書く・重なる・割れて見える・ずれて見える・31 日の行・紙の端）は §8 です（[R1_4_4_CONTRACT.md](../R1_4_4_CONTRACT.md) §7.2〜§7.4。アプリの字は替えない版なので、店と Web の文だけの語）。1.4.5 で足した語（iOS の低電力モードと省データモードの名前）は §10 です（[R1_4_5_CONTRACT.md](../R1_4_5_CONTRACT.md) §7.2。§9 は 1.5 の番号なので空けています）。
 
 **正直に書くこと**: 訳は Claude が書き、別の Claude が日本語の元を見ずに訳し戻して照らします（`REVIEW.md`）。**各言語を母語とする人の確認はありません。** 本人は日本語しか読めません。誤りはサポートのメールで受け、次の版で直します（§6.1 の 8）。
 
@@ -434,3 +434,32 @@ it の短い形は Tutto が 25 pt で入らないので 24h にしました（�
 - fr の「les cases (lignes) ne s’agrandissent plus en hauteur」、it の「non rende più alte le caselle」、es の「ya no hace más altas las casillas」、pt-BR の「não deixa mais as células (linhas) mais altas」（mais が 2 回）が、母語の人に自然か。
 - ko の 31일 줄・종이의 끝、zh の 纸的边缘・紙的邊緣、it の il bordo della carta が、カレンダーの紙の下の端を指すふつうの言い方か（13・14 行目。判定の後に足した語で、元を見ない逆翻訳は直しの役の 2 回目だけ）。
 - 元を見ない逆翻訳と判定は `REVIEW.md` の 21 です（× 0。判定の後に 5 行目の en の注と 13・14 行目を足し、it の「予定が増えて」を più eventi にした。替えた訳の行は 2 回目の逆翻訳で ○）。
+
+## 10. 1.4.5 の語（iOS の低電力モードと省データモードの名前）
+
+[R1_4_5_CONTRACT.md](../R1_4_5_CONTRACT.md) §7.2（新機能の文）・§7.3（審査メモ）・§7.4（SUPPORT）で使う、iOS の画面の名前です（2026-12-04 00:57 に足した。書いた人は文書の役、決めはリード）。§3 と同じく、Apple のサポート記事の各言語版の語に合わせます（[M7B_CONTRACT.md](../M7B_CONTRACT.md) §6.1 の 4）。アプリの字には無い語で、新機能の文の 1 つ目の点の括弧、審査メモの英語、SUPPORT 日英の「同期しない」の 4 の括弧だけで使います。番号が §10 なのは、§9 を 1.5（枝 `r15`）が使うためです（契約 §7.2）。
+
+| 日本語（Apple の日本語の名前） | en-US | de-DE | fr-FR | it | es-ES | es-MX | pt-BR | pt-PT | zh-Hans | zh-Hant | ko |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 低電力モード | Low Power Mode | Stromsparmodus | mode Économie d’énergie | modalità Risparmio energetico | modo de bajo consumo | modo Ahorrar batería | Modo Pouca Energia | Modo de baixo consumo | 低电量模式 | 低耗電模式 | 저전력 모드 |
+| 省データモード | Low Data Mode | Datensparmodus | mode Faibles données | modalità Consumo limitato di dati | modo de datos reducidos | modo Ahorrar datos | Modo de Economia de Dados | Modo de dados reduzidos | 低数据模式 | 低數據模式 | 저데이터 모드 |
+
+読んだ記事:
+
+| 語 | 日本語（リードが 2026-12-04 00:47 JST に読んだ） | ほかの言語（役 N が 2026-12-03 15:30 ごろ JST に読んだ。`<loc>` は [PROPOSALS_1_4_5.md](../store/PROPOSALS_1_4_5.md) §1.2） |
+| --- | --- | --- |
+| 低電力モード | https://support.apple.com/ja-jp/101604（題「iPhoneやiPadで低電力モードを使ってバッテリーを長持ちさせる」。「低電力モード」が 21 回） | `https://support.apple.com/<loc>/101604` と、iPhone・iPad の使い方の電力モードのページ |
+| 省データモード | https://support.apple.com/ja-jp/102433（題「iPhoneやiPadで省データモードを使う」。「省データモード」が 20 回、「低データモード」は 0 回） | `https://support.apple.com/<loc>/102433` と、iPhone の使い方のモバイルデータ通信のページ |
+
+### 決めたこと
+
+- **日本語は「省データモード」です**（「低データモード」ではない）。1.4.5 の契約の本文は「低データモード」と書いていますが、Apple の日本語の記事に無い字なので、店の文（`docs/store/ja/whatsnew.txt`・`source-ja/whatsnew.txt`）と SUPPORT の日本語は Apple の字にしました（[PROPOSALS_1_4_5.md](../store/PROPOSALS_1_4_5.md) §1.1 の (f)。契約の本文は書き直さず、契約 §13 の第 4 版への注で読み替える）。低電力モードは Apple の字と同じです。
+- 表の各言語の字は、店の新機能の文に入っている字です（11 のフォルダの `whatsnew.txt` に 1 回ずつあることを機械で照らした）。大文字と小文字は Apple の記事の文の中の形にそろえ、es-ES の「modo de datos reducidos」だけは、Apple の記事の「Modo」（M が大文字）でなく、同じ括弧の「modo de bajo consumo」とそろえた小文字です（[R1_4_5.md](../R1_4_5.md) の 0j-63）。
+- en-GB・en-AU・en-CA は en-US、fr-CA は fr-FR の写しです。Apple のカナダのフランス語は省データモードを「mode de données réduites」と言いますが、fr-CA にフォルダは作りません（[R1_4_5.md](../R1_4_5.md) の 0j-62）。
+- zh-Hant は台湾・香港とも「低耗電模式」です（香港の iPhone の使い方の 1 ページだけ、手順が「低電量模式」。PROPOSALS §1.2）。
+- 英語の審査メモと SUPPORT.en は Low Power Mode・Low Data Mode（「Low Power or Low Data Mode」の形もある）で、この表の en-US と同じ名前です。
+
+### 確かめていないこと
+
+- 日本語以外の 11 の言語の名前は、役 N が 2026-12-03 に Apple の記事で読んだ字で、この節を足した時には読み直していません。iOS の画面そのものは見ていません。
+- 母語の人の確認が無いことは、上の「正直に書くこと」のとおりです。
