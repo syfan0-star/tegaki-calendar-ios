@@ -65,7 +65,11 @@ import XCTest
 ///   (「予定を追加」) with 17:00 and 18:00, and after its 「キャンセル」 `pk` and `ink` as before the press (the dot went,
 ///   `.removeStrokes`); the trace has `EP`, `EM`, `EH1` (the press's one stroke) and the dot's landing `C+1…`, no `Ea`;
 ///   pressed in place at 20:07 and left → the button is seen gone 3–9 s after the lift, and the dot (one stroke more) stays.
-///   With `createHere` or `fingerDrawingPress` off: the dot stays and no button comes.
+///   With `createHere` or `fingerDrawingPress` off: the dot stays and no button comes. A press in place that brings no
+///   button and came as a tap, on the app's own clock (the canvas began no press, `EP`, and held the finger, `Df` → `Uf`,
+///   less than the press's 0.7 s; or with no `Df` → `Uf` to measure took a tap, `T`: run 47239628051, 609 ms) is pressed
+///   once more, as the band's, "the press came as a tap (…), attempt 2", after its dot is taken back with ↶ and the screen
+///   is checked (`pressForCreateHere`); a press held 0.7 s or longer with no button is a failure, never pressed again.
 /// - `testOnAnIPadALongPressOnAnEmptySlotOpensTheCreateSheet` (iPad, one page): pressed on 10/8 at 17:07, dragged to 19:05 →
 ///   the create sheet with 17:00 and 19:00; after its 「キャンセル」 nothing was written.
 /// - `testOnAnIPadAnEventIsCarriedToTheNextWeekThatPeeks` (iPad, joined, `--screenshot-offset-x 0.25` so the next week peeks
@@ -201,7 +205,10 @@ final class EventDragUITests: XCTestCase {
         let features: Features
 
         var fingerDraws: Bool { phone }
-        /// The press's duration (`EventPress.durationWithFinger` 0.7 s with 「指でも書く」, `duration` 0.5 s without) and 0.3 s.
+        /// The app's press duration (Sources/TegakiCalendar/Ink/EventPress.swift: `EventPress.durationWithFinger` 0.7 s with
+        /// 「指でも書く」, `duration` 0.5 s without; `EventPressRecognizer.minimumPressDuration`), on the app's own clock.
+        var pressDuration: TimeInterval { phone ? 0.7 : 0.5 }
+        /// The press's duration (`pressDuration`) and 0.3 s.
         var hold: TimeInterval { phone ? 1.0 : 0.8 }
         /// Does a long press work here at all (cut 4 of §8.5 stops it while 「指でも書く」 is on)?
         var pressWorks: Bool { !phone || features.fingerDrawingPress }
@@ -913,7 +920,8 @@ final class EventDragUITests: XCTestCase {
 
     /// 「ここに予定を作る」 pressed (the sheet, the dot gone) and left (gone within 5 s, the dot stays). The button lives 5 s from
     /// the lift (`EventDragController.createHereLifetime`), so it is pressed as soon as it is seen and what the press left (the
-    /// dot's landing, the trace) is read after the sheet.
+    /// dot's landing, the trace) is read after the sheet. Each of the two presses in place is pressed once more when it came as
+    /// a tap (`pressForCreateHere`); what follows reads the press that brought the button (its start and its mark).
     private func createHere(_ rig: Rig, joined: Bool) {
         let name = "create here (\(joined ? "joined" : "one page"))"
         let app = launch(rig, page: "week", joined: joined, name)
@@ -923,13 +931,13 @@ final class EventDragUITests: XCTestCase {
         let button = element(app, Ids.createHere)
 
         // 1. Thursday 10/8 at 17:07, still: the button; pressed: the sheet 17:00–18:00, and after it no dot.
-        let slot = start.screen(CGPoint(x: Paper.column(3), y: Paper.week(17 + 7.0 / 60)))
-        let slot2 = start.screen(CGPoint(x: Paper.column(3), y: Paper.week(20 + 7.0 / 60)))
+        let slotPage = CGPoint(x: Paper.column(3), y: Paper.week(17 + 7.0 / 60))
+        let slot2Page = CGPoint(x: Paper.column(3), y: Paper.week(20 + 7.0 / 60))
+        let slot = start.screen(slotPage)
+        let slot2 = start.screen(slot2Page)
         guard inside(start, [slot, slot2], name) else { return }
-        let mark = start.probe.lastTime
-        let pressStart = Date()
-        press(app, at: slot, for: rig.hold, name)
         guard offered else {
+            press(app, at: slot, for: rig.hold, name)
             XCTAssertNotNil(waitForProbe(app, timeout: 6, "\(name): the dot", until: { $0.pk == start.probe.pk + 1 && $0.ink == start.probe.ink + 1 }),
                             "\(name): the finger's long press on an empty slot wrote its dot, as before")
             Thread.sleep(forTimeInterval: 2)
@@ -937,14 +945,12 @@ final class EventDragUITests: XCTestCase {
                            + "fingerDrawingPress=\(rig.features.fingerDrawingPress)): no button")
             return result("\(name): cut, no button, the dot stays ○")
         }
-        guard appears(button, within: 4) else {
-            keepScreenshot(app, "\(name) — no button")
-            return XCTFail("\(name): let go in place on an empty slot, no 「ここに予定を作る」 (pk \(start.probe.pk) → \(probe(app)?.pk ?? -1); "
-                           + "trace \(probe(app).map { tokensText($0, after: mark) } ?? "-"))")
-        }
+        guard let first = pressForCreateHere(app, rig, at: slotPage, before: start, joined: joined,
+                                             failure: "let go in place on an empty slot, no 「ここに予定を作る」", shot: "no button", name) else { return }
+        let mark = first.mark
         // In one look and a tap at its place, as the menus' buttons (`tapMenuButton`): its 5 s are half a menu's. Gone at the
         // look, it is a failure with no second press (the dot's count would have to be read again; docs/R1_5.md).
-        if case .missed(let why, _) = tapMenuButton(app, Ids.createHere, since: pressStart.addingTimeInterval(rig.hold), name) {
+        if case .missed(let why, _) = tapMenuButton(app, Ids.createHere, since: first.start.addingTimeInterval(rig.hold), name) {
             keepScreenshot(app, "\(name) — the button went")
             return XCTFail("\(name): 「ここに予定を作る」 went before its tap (\(why); it lives 5 s from the lift, §3.6)")
         }
@@ -975,14 +981,13 @@ final class EventDragUITests: XCTestCase {
             log("\(name): the press's stroke not found (\(strokeGaps(trace)))")
         }
 
-        // 2. 20:07, still, the button left alone: gone within 5 s of the lift (and some), the dot stays.
+        // 2. 20:07, still, the button left alone: gone within 5 s of the lift (and some), the dot stays. Seen within 4 s as the
+        // first (`appears`, `waitForExistence` until run 47239628051's fix).
         guard let base = settled(app, joined: joined, "\(name): before the second press") else { return }
-        let mark2 = base.probe.lastTime
-        press(app, at: base.screen(CGPoint(x: Paper.column(3), y: Paper.week(20 + 7.0 / 60))), for: rig.hold, name)
-        let lift = Date()
-        guard button.waitForExistence(timeout: 4) else {
-            return XCTFail("\(name): the second press in place showed no 「ここに予定を作る」")
-        }
+        guard let second = pressForCreateHere(app, rig, at: slot2Page, before: base, joined: joined,
+                                              failure: "the second press in place showed no 「ここに予定を作る」", shot: "no button at 20:07", name) else { return }
+        let mark2 = second.mark
+        let lift = second.returned
         var gone = false
         while Date().timeIntervalSince(lift) < 9 {
             if !button.exists {
@@ -1002,8 +1007,121 @@ final class EventDragUITests: XCTestCase {
                         + "ink \(base.probe.ink) → \(probe(app)?.ink ?? -1))\(stays == nil ? noCommitNote(app, after: mark2) : "")")
         // The RESULT line says what was seen (until D1'' it said ○ for every part, also after a part failed).
         func sign(_ ok: Bool) -> String { ok ? "○" : "×" }
-        result("\(name): the button ○, the sheet 17:00–18:00 \(sign(starts && ends)), the dot taken away \(sign(taken)), "
-               + "left alone: \(gone ? "gone" : "still up"), the dot stays \(sign(stays != nil))")
+        result("\(name): the button ○ (attempt \(first.attempt)), the sheet 17:00–18:00 \(sign(starts && ends)), the dot taken away \(sign(taken)), "
+               + "left alone (attempt \(second.attempt)): \(gone ? "gone" : "still up"), the dot stays \(sign(stays != nil))")
+    }
+
+    /// The press in place that brought 「ここに予定を作る」 (`pressForCreateHere`).
+    private struct SlotPress {
+        /// When that press began (the button's 5 s run from its lift, at most its hold later).
+        let start: Date
+        /// When that press's synthesis returned.
+        let returned: Date
+        /// The probe's newest trace time before that press: its marks are those after it.
+        let mark: Int
+        /// 1, or 2 when the first press came as a tap and the slot was pressed once more.
+        let attempt: Int
+    }
+
+    /// `page` (a point of the focus page, lu) pressed in place for `rig.hold` s until 「ここに予定を作る」 is seen within 4 s
+    /// (`appears`); `before` is the screen settled before the press. No button: the canvas's trace after the press's mark
+    /// says why (`cameAsATap`). Run 47239628051 (the iPhone, the joined path of the second iteration): the press asked
+    /// 1.00 s and its synthesis took 4.90 s (SLOW); the app held the finger 609 ms (`Df` → `Uf`), under the press's 0.7 s,
+    /// began no press (no `EP`), kept the finger's dot (pk 12 → 13) and took a tap (`T`): the press came as a tap, the form
+    /// of the band's in D1' (docs/R1_5.md), here read on the app's own clock. Such a press is pressed once more, as the
+    /// band's (`testALongPressOnAnAllDayBarShowsItsMenu`): when XCTest recorded no failure of its own since the first press
+    /// (`noFailureSince`), the line "the press came as a tap (…; the press took N s, SLOW or not SLOW), attempt 2"; then
+    /// the press's dot, one stroke more (pk and ink, within 6 s), taken back with the toolbar's ↶ (`enabledButton`; no
+    /// event was written, so ↶ undoes the ink) and pk and ink seen as `before`'s again (8 s); the screen as `before`
+    /// (`stillAsBefore`: no sheet, the same page, paper and book); then the same point for the same time. One retry; a
+    /// step of it that does not hold fails here, not pressed again. Any other form fails at once in `failure`'s words with
+    /// pk and the trace, as before: a finger the app held for the press's duration or longer with no button (a real
+    /// failure, `T` or not), a press that began, the palm rule's refusal, two fingers. A second press with no button fails
+    /// "(attempts: 2; the first came as a tap; …)" after a line of what it was. nil after a failure.
+    private func pressForCreateHere(_ app: XCUIApplication, _ rig: Rig, at page: CGPoint, before: EventDragScreen, joined: Bool,
+                                    failure: String, shot: String, _ name: String) -> SlotPress? {
+        let button = element(app, Ids.createHere)
+        let point = before.screen(page)
+        let failures = recordedFailures
+        var mark = before.probe.lastTime
+        var attempt = 1
+        while true {
+            let start = Date()
+            let took = press(app, at: point, for: rig.hold, name)
+            let returned = Date()
+            if appears(button, within: 4) {
+                return SlotPress(start: start, returned: returned, mark: mark, attempt: attempt)
+            }
+            let seen = probe(app)
+            let came = cameAsATap(seen?.tokens(after: mark) ?? [], rig)
+            let pressed = "the press took \(seconds(took)), \(took > rig.hold + Self.slowGesture ? "SLOW" : "not SLOW")"
+            let read = "pk \(before.probe.pk) → \(seen?.pk ?? -1); trace \(seen.map { tokensText($0, after: mark) } ?? "-")"
+            guard attempt == 1 else {
+                keepScreenshot(app, "\(name) — \(shot), twice")
+                log("\(name): attempt 2 (\(pressed); \(came ?? "not as a tap")) showed no 「ここに予定を作る」")
+                XCTFail("\(name): \(failure) (attempts: 2; the first came as a tap; \(read))")
+                return nil
+            }
+            guard let came else {
+                keepScreenshot(app, "\(name) — \(shot)")
+                XCTFail("\(name): \(failure) (\(read))")
+                return nil
+            }
+            guard noFailureSince(failures, late: "the press came as a tap (\(came); \(pressed))", name) else { return nil }
+            log("\(name): the press came as a tap (\(came); \(pressed)), attempt 2")
+            keepScreenshot(app, "\(name) — came as a tap")
+            guard waitForProbe(app, timeout: 6, "\(name): the dot of the press that came as a tap", until: {
+                $0.pk == before.probe.pk + 1 && $0.ink == before.probe.ink + 1
+            }) != nil else {
+                XCTFail("\(name): the press that came as a tap did not leave one stroke more (pk \(before.probe.pk) → \(probe(app)?.pk ?? -1), "
+                        + "ink \(before.probe.ink) → \(probe(app)?.ink ?? -1)); not pressed again")
+                return nil
+            }
+            guard let undo = enabledButton(app, label: Words.toolbarUndo, timeout: 5) else {
+                keepScreenshot(app, "\(name) — no ↶")
+                XCTFail("\(name): no 「\(Words.toolbarUndo)」 (↶) that can be pressed to take back the dot of the press that came as a tap; "
+                        + "not pressed again")
+                return nil
+            }
+            undo.tap()
+            guard waitForProbe(app, timeout: 8, "\(name): ↶ of the dot", until: { $0.pk == before.probe.pk && $0.ink == before.probe.ink }) != nil else {
+                keepScreenshot(app, "\(name) — ↶ left the dot")
+                XCTFail("\(name): ↶ did not take back the dot of the press that came as a tap (pk \(before.probe.pk) → \(probe(app)?.pk ?? -1), "
+                        + "ink \(before.probe.ink) → \(probe(app)?.ink ?? -1)); not pressed again")
+                return nil
+            }
+            log("\(name): ↶ took back the dot of the press that came as a tap (pk \(before.probe.pk), ink \(before.probe.ink))")
+            guard stillAsBefore(app, as: before, book: before.book.raw, tapped: false, joined: joined, page: "week", name) else { return nil }
+            guard let now = probe(app) else {
+                XCTFail("\(name): no probe before pressing again")
+                return nil
+            }
+            mark = now.lastTime
+            attempt = 2
+        }
+    }
+
+    /// Did a press in place that brought no 「ここに予定を作る」 come as a tap? Read from the canvas's trace after the press's
+    /// mark, on the probe's clock (the app's own time). Yes, with the words for the log, when the canvas began no press (no
+    /// `EP`, no `EPx`, and no `EPp`, the palm rule's refusal, another form) and its one finger was held less than the press's
+    /// duration (`Rig.pressDuration`): one `Df` and one `Uf` after it, `Uf` − `Df` under that; or, with no `Df` or no `Uf`
+    /// to measure, when the canvas took the touch as a tap (`T`, the band's form: its tap opened the edit sheet). nil
+    /// otherwise: the finger held for the press's duration or longer (`T` or not: the press reached the app as long as it
+    /// asks, and no button came), a press began, two fingers.
+    private func cameAsATap(_ trace: [EventDragToken], _ rig: Rig) -> String? {
+        let names = trace.map(\.name)
+        guard !names.contains(where: { ["EP", "EPx", "EPp"].contains($0) }) else { return nil }
+        let downs = trace.filter { $0.name == "Df" }
+        let ups = trace.filter { $0.name == "Uf" }
+        guard downs.count <= 1, ups.count <= 1 else { return nil }
+        let tap = names.contains("T") ? "T" : "no T"
+        if let down = downs.first, let up = ups.first {
+            let held = up.time - down.time
+            guard held >= 0, Double(held) < rig.pressDuration * 1000 else { return nil }
+            return "no EP, Df→Uf \(held) ms under the press's \(seconds(rig.pressDuration)), \(tap)"
+        }
+        guard names.contains("T") else { return nil }
+        return "no EP, Df→Uf not measured (Df \(downs.count), Uf \(ups.count)), T"
     }
 
     /// §14.34: the press's PencilKit Begin after the finger's touch (`B`−`Df`) and the dot's landing in the ledger after the press's
@@ -1285,10 +1403,10 @@ final class EventDragUITests: XCTestCase {
     /// included: a retry after a late tap is made only when none came meanwhile, so such a failure stands alone (§8.1).
     private var recordedFailures: Int { testRun?.totalFailureCount ?? 0 }
 
-    /// Before a second press (the menu, read-only, month and band tests): true when no failure was recorded since `before`
-    /// (`recordedFailures`, taken before the first press, after which these tests assert nothing of their own until here, or
-    /// with the test's own failures counted in: the menu test's toast before the copy's 「削除」). Otherwise one line says why
-    /// the test stops here with XCTest's failure alone, and false.
+    /// Before a second press (the menu, read-only, month, band and create-here tests): true when no failure was recorded since
+    /// `before` (`recordedFailures`, taken before the first press, after which these tests assert nothing of their own until
+    /// here, or with the test's own failures counted in: the menu test's toast before the copy's 「削除」). Otherwise one line
+    /// says why the test stops here with XCTest's failure alone, and false.
     private func noFailureSince(_ before: Int, late: String, _ name: String) -> Bool {
         let now = recordedFailures
         guard now == before else {
