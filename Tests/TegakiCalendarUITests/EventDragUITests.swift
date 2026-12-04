@@ -66,10 +66,12 @@ import XCTest
 ///   `.removeStrokes`); the trace has `EP`, `EM`, `EH1` (the press's one stroke) and the dot's landing `C+1…`, no `Ea`;
 ///   pressed in place at 20:07 and left → the button is seen gone 3–9 s after the lift, and the dot (one stroke more) stays.
 ///   With `createHere` or `fingerDrawingPress` off: the dot stays and no button comes. A press in place that brings no
-///   button and came as a tap, on the app's own clock (the canvas began no press, `EP`, and held the finger, `Df` → `Uf`,
-///   less than the press's 0.7 s; or with no `Df` → `Uf` to measure took a tap, `T`: run 47239628051, 609 ms) is pressed
-///   once more, as the band's, "the press came as a tap (…), attempt 2", after its dot is taken back with ↶ and the screen
-///   is checked (`pressForCreateHere`); a press held 0.7 s or longer with no button is a failure, never pressed again.
+///   button and came as a tap, on the app's own clock (the canvas began no press, `EP`, held its one finger from the
+///   earlier of `Df` and PencilKit's `B` to `Uf` less than the press's 0.7 s, and took a tap, `T`: run 47239628051, 660 ms
+///   from `B`, `Df` → `Uf` 609 ms) is pressed once more, as the band's, after its dot is taken back with ↶ and the screen
+///   is checked, and only then "the press came as a tap (…), attempt 2" (`pressForCreateHere`, `cameAsATap`); a press
+///   held 0.7 s or longer with no button, or with no `T`, or with a touch or lift not noted, is a failure, never pressed
+///   again.
 /// - `testOnAnIPadALongPressOnAnEmptySlotOpensTheCreateSheet` (iPad, one page): pressed on 10/8 at 17:07, dragged to 19:05 →
 ///   the create sheet with 17:00 and 19:00; after its 「キャンセル」 nothing was written.
 /// - `testOnAnIPadAnEventIsCarriedToTheNextWeekThatPeeks` (iPad, joined, `--screenshot-offset-x 0.25` so the next week peeks
@@ -206,8 +208,9 @@ final class EventDragUITests: XCTestCase {
 
         var fingerDraws: Bool { phone }
         /// The app's press duration (Sources/TegakiCalendar/Ink/EventPress.swift: `EventPress.durationWithFinger` 0.7 s with
-        /// 「指でも書く」, `duration` 0.5 s without; `EventPressRecognizer.minimumPressDuration`), on the app's own clock.
-        var pressDuration: TimeInterval { phone ? 0.7 : 0.5 }
+        /// 「指でも書く」, `duration` 0.5 s without; `EventPressRecognizer.minimumPressDuration`), on the app's own clock. Chosen
+        /// by the setting, as the app's `EventPress.duration(allowFinger:)` (§3.15: the setting decides, not the device).
+        var pressDuration: TimeInterval { fingerDraws ? 0.7 : 0.5 }
         /// The press's duration (`pressDuration`) and 0.3 s.
         var hold: TimeInterval { phone ? 1.0 : 0.8 }
         /// Does a long press work here at all (cut 4 of §8.5 stops it while 「指でも書く」 is on)?
@@ -1026,18 +1029,22 @@ final class EventDragUITests: XCTestCase {
     /// `page` (a point of the focus page, lu) pressed in place for `rig.hold` s until 「ここに予定を作る」 is seen within 4 s
     /// (`appears`); `before` is the screen settled before the press. No button: the canvas's trace after the press's mark
     /// says why (`cameAsATap`). Run 47239628051 (the iPhone, the joined path of the second iteration): the press asked
-    /// 1.00 s and its synthesis took 4.90 s (SLOW); the app held the finger 609 ms (`Df` → `Uf`), under the press's 0.7 s,
-    /// began no press (no `EP`), kept the finger's dot (pk 12 → 13) and took a tap (`T`): the press came as a tap, the form
-    /// of the band's in D1' (docs/R1_5.md), here read on the app's own clock. Such a press is pressed once more, as the
-    /// band's (`testALongPressOnAnAllDayBarShowsItsMenu`): when XCTest recorded no failure of its own since the first press
-    /// (`noFailureSince`), the line "the press came as a tap (…; the press took N s, SLOW or not SLOW), attempt 2"; then
-    /// the press's dot, one stroke more (pk and ink, within 6 s), taken back with the toolbar's ↶ (`enabledButton`; no
-    /// event was written, so ↶ undoes the ink) and pk and ink seen as `before`'s again (8 s); the screen as `before`
-    /// (`stillAsBefore`: no sheet, the same page, paper and book); then the same point for the same time. One retry; a
-    /// step of it that does not hold fails here, not pressed again. Any other form fails at once in `failure`'s words with
-    /// pk and the trace, as before: a finger the app held for the press's duration or longer with no button (a real
-    /// failure, `T` or not), a press that began, the palm rule's refusal, two fingers. A second press with no button fails
-    /// "(attempts: 2; the first came as a tap; …)" after a line of what it was. nil after a failure.
+    /// 1.00 s and its synthesis took 4.90 s (SLOW); the app held the finger 609 ms (`Df` → `Uf`; 660 ms from PencilKit's
+    /// `B`, 51 ms before `Df`), under the press's 0.7 s, began no press (no `EP`), kept the finger's dot (pk 12 → 13) and
+    /// took a tap (`T`): the press came as a tap, the form of the band's in D1' (docs/R1_5.md), here read on the app's own
+    /// clock. Such a press is pressed once more, as the band's (`testALongPressOnAnAllDayBarShowsItsMenu`): when XCTest
+    /// recorded no failure of its own since the first press (`noFailureSince`), the line "the press came as a tap (…; the
+    /// press took N s, SLOW or not SLOW); the dot is taken back and the screen is checked before pressing again"; then the
+    /// press's dot, one stroke more (pk and ink, within 6 s), taken back with the toolbar's ↶ (`enabledButton`; no event
+    /// was written, so ↶ undoes the ink) and pk and ink seen as `before`'s again (8 s); the screen as `before`
+    /// (`stillAsBefore`: no sheet, the same page, paper and book); only then the line "the press came as a tap (…),
+    /// attempt 2" (CI copies it to the job's summary; the month's and the menu's order) and the same point for the same
+    /// time. One retry for each press (so at most two in `createHere`, four in the test's two paths); a step of it that
+    /// does not hold fails here, not pressed again, and with no "attempt 2" line. Any other form fails at once in
+    /// `failure`'s words with pk and the trace, as before: a finger the app held for the press's duration or longer with no
+    /// button (a real failure, `T` or not), a press that began, the palm rule's refusal, two fingers, no `T`, a touch or
+    /// lift not noted. A second press with no button fails "(attempts: 2; the first came as a tap; …)" after a line of what
+    /// it was. nil after a failure.
     private func pressForCreateHere(_ app: XCUIApplication, _ rig: Rig, at page: CGPoint, before: EventDragScreen, joined: Bool,
                                     failure: String, shot: String, _ name: String) -> SlotPress? {
         let button = element(app, Ids.createHere)
@@ -1068,7 +1075,9 @@ final class EventDragUITests: XCTestCase {
                 return nil
             }
             guard noFailureSince(failures, late: "the press came as a tap (\(came); \(pressed))", name) else { return nil }
-            log("\(name): the press came as a tap (\(came); \(pressed)), attempt 2")
+            // The line with "attempt 2" (CI copies it to the job's summary) only once the dot is taken back and the screen is
+            // checked, as the month's and the menu's: a step below that fails is no second press.
+            log("\(name): the press came as a tap (\(came); \(pressed)); the dot is taken back and the screen is checked before pressing again")
             keepScreenshot(app, "\(name) — came as a tap")
             guard waitForProbe(app, timeout: 6, "\(name): the dot of the press that came as a tap", until: {
                 $0.pk == before.probe.pk + 1 && $0.ink == before.probe.ink + 1
@@ -1096,32 +1105,38 @@ final class EventDragUITests: XCTestCase {
                 XCTFail("\(name): no probe before pressing again")
                 return nil
             }
+            log("\(name): the press came as a tap (\(came); \(pressed)), attempt 2")
             mark = now.lastTime
             attempt = 2
         }
     }
 
-    /// Did a press in place that brought no 「ここに予定を作る」 come as a tap? Read from the canvas's trace after the press's
-    /// mark, on the probe's clock (the app's own time). Yes, with the words for the log, when the canvas began no press (no
-    /// `EP`, no `EPx`, and no `EPp`, the palm rule's refusal, another form) and its one finger was held less than the press's
-    /// duration (`Rig.pressDuration`): one `Df` and one `Uf` after it, `Uf` − `Df` under that; or, with no `Df` or no `Uf`
-    /// to measure, when the canvas took the touch as a tap (`T`, the band's form: its tap opened the edit sheet). nil
-    /// otherwise: the finger held for the press's duration or longer (`T` or not: the press reached the app as long as it
-    /// asks, and no button came), a press began, two fingers.
+    /// Did a press in place that brought no 「ここに予定を作る」 come as a tap? Read from the canvas's trace after the press's mark,
+    /// on the probe's clock (the app's own time). Yes, with the words for the log, only when all of these hold: the canvas
+    /// began no press (no `EP`, no `EPx`, and no `EPp`, the palm rule's refusal, another form); one finger, its touch and
+    /// its lift both noted (one `Df` and one `Uf` after the mark, the lift after the touch); that finger held less than the
+    /// press's duration (`Rig.pressDuration`), measured from the earlier of its touch `Df` and PencilKit's Begin `B` to
+    /// `Uf` (the observer's `Df` is not the moment the press's recogniser got the touch: run 47239628051's failed press
+    /// noted `B` 51 ms before `Df`, and one of its iPad presses, the draft's, began 494 ms after `Df`, under the iPad's
+    /// 0.5 s; the earlier start only makes the time longer, so only stricter); and the canvas took the touch as a tap (`T`,
+    /// `fingerTapped`; not `T:<tool>`), the sign that it reached the app as one. nil otherwise, a failure with no second
+    /// press: a finger held for the press's duration or longer (`T` or not: the press reached the app as long as it asks,
+    /// and no button came), a press began, two fingers, no `T`, and a touch or a lift not noted (the observer notes every
+    /// finger, so that is not the form of a press that came as a tap; until run 47239628051's review a `T` alone was taken
+    /// then).
     private func cameAsATap(_ trace: [EventDragToken], _ rig: Rig) -> String? {
         let names = trace.map(\.name)
         guard !names.contains(where: { ["EP", "EPx", "EPp"].contains($0) }) else { return nil }
         let downs = trace.filter { $0.name == "Df" }
         let ups = trace.filter { $0.name == "Uf" }
-        guard downs.count <= 1, ups.count <= 1 else { return nil }
-        let tap = names.contains("T") ? "T" : "no T"
-        if let down = downs.first, let up = ups.first {
-            let held = up.time - down.time
-            guard held >= 0, Double(held) < rig.pressDuration * 1000 else { return nil }
-            return "no EP, Df→Uf \(held) ms under the press's \(seconds(rig.pressDuration)), \(tap)"
-        }
-        guard names.contains("T") else { return nil }
-        return "no EP, Df→Uf not measured (Df \(downs.count), Uf \(ups.count)), T"
+        guard downs.count == 1, ups.count == 1, let down = downs.first, let up = ups.first, up.time >= down.time,
+              names.contains("T") else { return nil }
+        let begins = trace.filter { $0.name == "B" && $0.time < down.time }
+        let from = begins.min(by: { $0.time < $1.time }) ?? down
+        let held = up.time - from.time
+        guard Double(held) < rig.pressDuration * 1000 else { return nil }
+        let measured = from.name == "B" ? "B→Uf \(held) ms (Df→Uf \(up.time - down.time) ms)" : "Df→Uf \(held) ms"
+        return "no EP, \(measured) under the press's \(seconds(rig.pressDuration)), T"
     }
 
     /// §14.34: the press's PencilKit Begin after the finger's touch (`B`−`Df`) and the dot's landing in the ledger after the press's
