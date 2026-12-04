@@ -1439,6 +1439,9 @@ final class EventDragController: ObservableObject {
     /// The button: the dot goes (`.removeStrokes`, one ↶ step) and the sheet opens with the pressed time; without the
     /// dot's id yet it waits 0.5 s, then opens without taking the dot away (`EHx`).
     func pressCreateHere() {
+        // r15-alt-ui8 only (never merged): the probe's mutation MA2, the button does nothing (EventDragUITests passes this
+        // argument only when the test runner's CH_PROBE is MA2).
+        if ProcessInfo.processInfo.arguments.contains("--probe-ch-MA2") { return }
         guard let button = createHere, !waitingForStrokes else { return }
         // The photo's button works as the real one (its dot never came: the sheet opens after 0.5 s, `EHx`).
         forgetPhoto()
