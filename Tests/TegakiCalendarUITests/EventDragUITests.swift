@@ -50,8 +50,8 @@ import XCTest
 ///   14:00–15:00 and the original where it was (read before the toast), 「予定を複製しました」 with 「取り消す」; the copy's menu (the
 ///   same items), its 「削除」 → the confirmation's 「削除」 → 26 again, the original where it was, 「予定を削除しました」. A menu gone
 ///   before its button's tap, or seen without one of its buttons, 10 s or more after it came (at most), is pressed for once
-///   more ("…, attempt 2"; `menuAndTap`), as the month's. On the iPhone `pk` and `ink` as before (the press that selected
-///   writes nothing).
+///   more ("…, attempt 2"; `menuAndTap`), as the month's, and as the month's that line is not counted across runs (the
+///   lead's decision of 12/4). On the iPhone `pk` and `ink` as before (the press that selected writes nothing).
 /// - `testAHandleChangesTheLength` (one page): selected, then its bottom handle 80 lu down without a long press → 14:00–16:00,
 ///   「予定の時間を変えました」 with 「取り消す」; the trace has the handle's `ED` … `EM`. Between the two, for 3 s, no row of
 ///   PencilKit's own edit menu 「すべてを選択」「空白を挿入」 (`noPencilKitMenu`; §14.33: the iPad run 46932076951 had it come
@@ -61,17 +61,20 @@ import XCTest
 ///   selected again where it landed, then the same finger's drag from 19:00 below it → the paper scrolled (`oy` moved), the
 ///   event did not, and on the iPhone no stroke came (a finger does not write while an event is selected).
 /// - `testOnAPhoneALongPressOnAnEmptySlotOffersCreateHere` (iPhone, both paths; P-3 D): pressed in place on Thursday 10/8 at
-///   17:07 → 「ここに予定を作る」 (`event.createHere`), pressed at once (it lives 5 s from the lift) → the create sheet
+///   17:07 → 「ここに予定を作る」 (`event.createHere`), pressed at once at the frame of the look that saw it (it lives 5 s
+///   from the lift; one look between the press and the tap, `createHereLook`) → the create sheet
 ///   (「予定を追加」) with 17:00 and 18:00, and after its 「キャンセル」 `pk` and `ink` as before the press (the dot went,
 ///   `.removeStrokes`); the trace has `EP`, `EM`, `EH1` (the press's one stroke) and the dot's landing `C+1…`, no `Ea`;
-///   pressed in place at 20:07 and left → the button is seen gone 3–9 s after the lift, and the dot (one stroke more) stays.
+///   pressed in place at 20:07 and left → the button is seen gone 3 s or more after the lift, by a look begun within 9 s
+///   of it or the first look begun after them (still up then is a failure), and the dot (one stroke more) stays.
 ///   With `createHere` or `fingerDrawingPress` off: the dot stays and no button comes. A press in place that brings no
 ///   button and came as a tap, on the app's own clock (the canvas began no press, `EP`, held its one finger from the
 ///   earlier of `Df` and PencilKit's `B` to `Uf` less than the press's 0.7 s, and took a tap, `T`: run 47239628051, 660 ms
 ///   from `B`, `Df` → `Uf` 609 ms) is pressed once more, as the band's, after its dot is taken back with ↶ and the screen
-///   is checked, and only then "the press came as a tap (…), attempt 2" (`pressForCreateHere`, `cameAsATap`); a press
-///   held 0.7 s or longer with no button, or with no `T`, or with a touch or lift not noted, is a failure, never pressed
-///   again.
+///   is checked, and only then "the press came as a tap (…), attempt 2" (`pressForCreateHere`, `cameAsATap`); that line of
+///   this test in two runs is a real failure (§8.1, the lead's decision of 12/4, counted from the runs of a tree that
+///   presses again; the band's are counted apart); a press held 0.7 s or longer with no button, or with no `T`, or with a
+///   touch or lift not noted, is a failure, never pressed again.
 /// - `testOnAnIPadALongPressOnAnEmptySlotOpensTheCreateSheet` (iPad, one page): pressed on 10/8 at 17:07, dragged to 19:05 →
 ///   the create sheet with 17:00 and 19:00; after its 「キャンセル」 nothing was written.
 /// - `testOnAnIPadAnEventIsCarriedToTheNextWeekThatPeeks` (iPad, joined, `--screenshot-offset-x 0.25` so the next week peeks
@@ -87,17 +90,18 @@ import XCTest
 ///   menu went before the tap (…), attempt 2", once the screen is still the month as before and XCTest recorded no failure
 ///   of its own meanwhile (a tap after the menu went falls on the paper at 「開く」's place: a date there opens the day page,
 ///   "… left the month page", and an event its own sheet, "… fell on the paper (another event's sheet: no 10:30)", both
-///   failures); sooner it fails, "「event.menu.open」 gone at the tap, … after it came at most (…) (< 10.00 s, §3.5)".
+///   failures); sooner it fails, "「event.menu.open」 gone at the tap, … after it came at most (…) (< 10.00 s, §3.5)". The
+///   late line is not counted across runs (it comes only when the menu can have lived its 10 s: a slow runner's sign).
 /// - `testALongPressOnAnAllDayBarShowsItsMenu` (one page): 「締切（予定を編集）」's long press (1.5 s) → its `.contextMenu` 「開く」
 ///   「複製」「削除」; 「複製」 → the copy `demo-23-copy-1` on 10/7 all day; 「取り消す」 → gone again. A press that came as a
 ///   tap (the edit sheet: runs 46949274060, 46956012507; the cause is not known, docs/R1_5.md) is cancelled and pressed
-///   once more, "the press came as a tap (the edit sheet; the press took N s, …), attempt 2"; that line in two runs is a
-///   real failure (§8.1, docs/R1_5.md).
+///   once more, "the press came as a tap (the edit sheet; the press took N s, …), attempt 2"; that line of this test in two
+///   runs is a real failure (§8.1, docs/R1_5.md; create here's are counted apart).
 /// - `testReadOnlyMovesNothing` (one page, `--screenshot-readonly`): a press and drag moves nothing; let go in place → the
 ///   menu as it is; 「複製」 → nothing written; the read-only toast is up (screenshot mode's `blocked` shows the toast; the
 ///   launch's own read-only toast has the same words, so the book is what decides). 「複製」 is pressed as the menu test's; a
 ///   tap that ended 10 s or more after the lift (at most) with neither the toast nor the menu after it is pressed for once
-///   more ("…, attempt 2").
+///   more ("…, attempt 2"; not counted across runs, as the month's: the lead's decision of 12/4).
 /// - `testOnASundayFirstWeekTheSampleMovesToTheNextColumn` (one page, `--screenshot-week-start sunday`, w-2026-10-04): 歯科 from
 ///   Wednesday's column (3) to Thursday's (4) → 10/8 14:00–15:00 (K-11).
 /// Pencil, the palm, two fingers and the trackpad cannot be made by XCUITest: the owner's check (§9).
@@ -198,6 +202,12 @@ final class EventDragUITests: XCTestCase {
     /// month test reads a menu gone before `menuLife - menuLifeMargin` s after the lift (at most) as gone early, a failure.
     private static let menuLife: TimeInterval = 10
     private static let menuLifeMargin: TimeInterval = 0.5
+    /// A look that took this long or longer met a runner's stall, whatever it threw (XCTest retries a query about every 30 s:
+    /// "(retry 1)", "(retry 2)"; the reading of `tapMenuButton`'s gone line, docs/R1_5.md).
+    private static let stalledLook: TimeInterval = 30
+    /// How long after the second press's return the test watches 「ここに予定を作る」 left alone (its life is 5 s from the lift,
+    /// `EventDragController.createHereLifetime`; the rest is the runner's looks): a look begun at or after it decides.
+    private static let createHereWatch: TimeInterval = 9
 
     // MARK: - The device and the parts of §8.5
 
@@ -951,9 +961,14 @@ final class EventDragUITests: XCTestCase {
         guard let first = pressForCreateHere(app, rig, at: slotPage, before: start, joined: joined,
                                              failure: "let go in place on an empty slot, no 「ここに予定を作る」", shot: "no button", name) else { return }
         let mark = first.mark
-        // In one look and a tap at its place, as the menus' buttons (`tapMenuButton`): its 5 s are half a menu's. Gone at the
-        // look, it is a failure with no second press (the dot's count would have to be read again; docs/R1_5.md).
-        if case .missed(let why, _) = tapMenuButton(app, Ids.createHere, since: first.start.addingTimeInterval(rig.hold), name) {
+        // One look between the press and the tap: the look that saw it after the press (`createHereLook`, a `snapshot()`)
+        // gives the frame, and the tap goes to its middle with no look of its own (`tapAt`, the menus' tap): its 5 s are half
+        // a menu's. Run 47263557057 (the iPhone's third iteration, the joined path) made two whole-tree looks there,
+        // `appears`' `exists` and `tapMenuButton`'s `snapshot()`, of 1.70 s and 1.72 s, and the button took the dot away
+        // (after the tap) 4.80 s after the lift (`EM` → `c`), 0.20 s inside the 5 s. A frame that cannot be pressed is
+        // `missed`: a failure with no second press, as before (the dot's count would have to be read again; docs/R1_5.md);
+        // so is a tap that reaches the app after the button went (no sheet, below).
+        if case .missed(let why, _) = tapAt(app, Ids.createHere, frame: first.frame, since: first.start.addingTimeInterval(rig.hold), name) {
             keepScreenshot(app, "\(name) — the button went")
             return XCTFail("\(name): 「ここに予定を作る」 went before its tap (\(why); it lives 5 s from the lift, §3.6)")
         }
@@ -985,24 +1000,38 @@ final class EventDragUITests: XCTestCase {
         }
 
         // 2. 20:07, still, the button left alone: gone within 5 s of the lift (and some), the dot stays. Seen within 4 s as the
-        // first (`appears`, `waitForExistence` until run 47239628051's fix).
+        // first (`createHereLook`; `waitForExistence` until run 47239628051's fix). Then looked at every 0.3 s, and decided by
+        // a look that saw it gone, or by the first look begun `createHereWatch` (9 s) or more after the press returned: a look
+        // begun sooner that still saw it is followed by one more, as `appears` looks once more after its deadline. Until run
+        // 47263557057's fix the watch ended at 9 s whatever its last look had begun: that run's first iteration (the iPhone,
+        // the joined path) made a look of 4.6 s and its last look began 8.66 s after the return (0.34 s inside the 9 s; seen
+        // gone 11.46 s), and a last look begun after the 9 s would have been none, failing "still up after …" for a button
+        // the app may have taken away at 5 s. The app notes nothing when the button goes by itself (`hideCreateHere` clears
+        // `createHere` and writes no trace mark, to the probe or to `InkTrace`), so its 5 s are not read on the app's clock;
+        // what is checked stays: seen gone, not within 3 s, and still up at a look begun after the 9 s is a failure.
         guard let base = settled(app, joined: joined, "\(name): before the second press") else { return }
         guard let second = pressForCreateHere(app, rig, at: slot2Page, before: base, joined: joined,
                                               failure: "the second press in place showed no 「ここに予定を作る」", shot: "no button at 20:07", name) else { return }
         let mark2 = second.mark
         let lift = second.returned
+        let watched = lift.addingTimeInterval(Self.createHereWatch)
         var gone = false
-        while Date().timeIntervalSince(lift) < 9 {
+        var lastLook = Date()
+        while true {
+            lastLook = Date()
             if !button.exists {
                 gone = true
                 break
             }
+            if lastLook >= watched { break }
             Thread.sleep(forTimeInterval: 0.3)
         }
         // Measured from the lift to when it was seen gone, so never shorter than its life.
         let lasted = Date().timeIntervalSince(lift)
-        log("\(name): the button left alone was seen gone \(seconds(lasted)) after the lift")
-        XCTAssertTrue(gone, "\(name): 「ここに予定を作る」 left alone went within 5 s of the lift (still up after \(seconds(lasted)))")
+        let begun = "its look began \(seconds(lastLook.timeIntervalSince(lift))) after the lift"
+        log("\(name): the button left alone was \(gone ? "seen gone" : "still up") \(seconds(lasted)) after the lift (\(begun); "
+            + "the watch's \(seconds(Self.createHereWatch)))")
+        XCTAssertTrue(gone, "\(name): 「ここに予定を作る」 left alone went within 5 s of the lift (still up after \(seconds(lasted)); \(begun))")
         XCTAssertGreaterThanOrEqual(lasted, 3, "\(name): it did not go at once (its life is 5 s from the lift)")
         let stays = waitForProbe(app, timeout: 4, "\(name): the second dot", until: { $0.pk == base.probe.pk + 1 && $0.ink == base.probe.ink + 1 })
         XCTAssertNotNil(stays,
@@ -1024,16 +1053,61 @@ final class EventDragUITests: XCTestCase {
         let mark: Int
         /// 1, or 2 when the first press came as a tap and the slot was pressed once more.
         let attempt: Int
+        /// The button's frame at the look that saw it (`createHereLook`): the first press's tap goes there (`tapAt`).
+        let frame: CGRect
+    }
+
+    /// What `createHereLook` met.
+    private enum CreateHereLook {
+        /// Seen: its frame at that look.
+        case seen(CGRect)
+        /// Not seen: every look until the deadline, and one after it, answered "No matches found" in less than `stalledLook`.
+        case notSeen
+        /// A look threw anything else or took `stalledLook` or longer (why: how long, and the error's domain, code and words).
+        case threw(String)
+    }
+
+    /// 「ここに予定を作る」 looked for within `timeout` s after a press in place, as `appears` (at once, then every 0.3 s, and
+    /// once more after the deadline), each look a `snapshot()`, so the look that sees it also gives the frame the first
+    /// press's tap goes to (`tapAt`): one whole-tree look between the press and the tap, not `appears`' `exists` and then
+    /// `tapMenuButton`'s `snapshot()` (run 47263557057: 1.70 s and 1.72 s, 0.20 s left of the 5 s). `exists` records XCTest's
+    /// own failure for a runner's time-out and says false for no match; `snapshot()` throws for both, so they are read
+    /// apart: "No matches found" in less than `stalledLook` is a look that did not see it, and anything else (a time-out,
+    /// "Timed out while evaluating UI query", or a look of 30 s and more) is `threw`, which the caller fails on with its
+    /// words and never presses again for (as `exists`' recorded failure stopped the second press, `noFailureSince`). Logged.
+    private func createHereLook(_ app: XCUIApplication, within timeout: TimeInterval, _ name: String) -> CreateHereLook {
+        let button = element(app, Ids.createHere)
+        let deadline = Date().addingTimeInterval(timeout)
+        while true {
+            let looked = Date()
+            do {
+                return .seen(try button.snapshot().frame)
+            } catch {
+                let took = Date().timeIntervalSince(looked)
+                let words = errorText(error)
+                guard words.contains("No matches found"), took < Self.stalledLook else {
+                    let why = "the look took \(seconds(took)) and threw \(words)"
+                    log("\(name): the look for 「ここに予定を作る」 after the press threw (\(why))")
+                    return .threw(why)
+                }
+            }
+            if Date() >= deadline { return .notSeen }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
     }
 
     /// `page` (a point of the focus page, lu) pressed in place for `rig.hold` s until 「ここに予定を作る」 is seen within 4 s
-    /// (`appears`); `before` is the screen settled before the press. No button: the canvas's trace after the press's mark
-    /// says why (`cameAsATap`). Run 47239628051 (the iPhone, the joined path of the second iteration): the press asked
-    /// 1.00 s and its synthesis took 4.90 s (SLOW); the app held the finger 609 ms (`Df` → `Uf`; 660 ms from PencilKit's
-    /// `B`, 51 ms before `Df`), under the press's 0.7 s, began no press (no `EP`), kept the finger's dot (pk 12 → 13) and
-    /// took a tap (`T`): the press came as a tap, the form of the band's in D1' (docs/R1_5.md), here read on the app's own
-    /// clock. Such a press is pressed once more, as the band's (`testALongPressOnAnAllDayBarShowsItsMenu`): when XCTest
-    /// recorded no failure of its own since the first press (`noFailureSince`), the line "the press came as a tap (…; the
+    /// (`createHereLook`, whose seeing look gives the frame the first press's tap goes to); `before` is the screen settled
+    /// before the press. A look that threw other than "No matches found", or took 30 s or more, fails here with its words,
+    /// not pressed again ("the look for 「ここに予定を作る」 after the press in place (attempt n) threw (…)"; a runner's
+    /// stall when its words say "Timed out…" or it took 30 s or more, as the gone line of `tapMenuButton`). No button: the
+    /// canvas's trace after the press's mark says why (`cameAsATap`). Run 47239628051 (the iPhone, the joined path of the
+    /// second iteration): the press asked 1.00 s and its synthesis took 4.90 s (SLOW); the app held the finger 609 ms
+    /// (`Df` → `Uf`; 660 ms from PencilKit's `B`, 51 ms before `Df`), under the press's 0.7 s, began no press (no `EP`),
+    /// kept the finger's dot (pk 12 → 13) and took a tap (`T`): the press came as a tap, the form of the band's in D1'
+    /// (docs/R1_5.md), here read on the app's own clock. Such a press is pressed once more, as the band's
+    /// (`testALongPressOnAnAllDayBarShowsItsMenu`): when XCTest recorded no failure of its own since the first press
+    /// (`noFailureSince`), the line "the press came as a tap (…; the
     /// press took N s, SLOW or not SLOW); the dot is taken back and the screen is checked before pressing again"; then the
     /// press's dot, one stroke more (pk and ink, within 6 s), taken back with the toolbar's ↶ (`enabledButton`; no event
     /// was written, so ↶ undoes the ink) and pk and ink seen as `before`'s again (8 s); the screen as `before`
@@ -1047,7 +1121,6 @@ final class EventDragUITests: XCTestCase {
     /// it was. nil after a failure.
     private func pressForCreateHere(_ app: XCUIApplication, _ rig: Rig, at page: CGPoint, before: EventDragScreen, joined: Bool,
                                     failure: String, shot: String, _ name: String) -> SlotPress? {
-        let button = element(app, Ids.createHere)
         let point = before.screen(page)
         let failures = recordedFailures
         var mark = before.probe.lastTime
@@ -1056,8 +1129,15 @@ final class EventDragUITests: XCTestCase {
             let start = Date()
             let took = press(app, at: point, for: rig.hold, name)
             let returned = Date()
-            if appears(button, within: 4) {
-                return SlotPress(start: start, returned: returned, mark: mark, attempt: attempt)
+            switch createHereLook(app, within: 4, name) {
+            case .seen(let frame):
+                return SlotPress(start: start, returned: returned, mark: mark, attempt: attempt, frame: frame)
+            case .threw(let why):
+                keepScreenshot(app, "\(name) — \(shot), the look threw")
+                XCTFail("\(name): the look for 「ここに予定を作る」 after the press in place (attempt \(attempt)) threw (\(why)); not pressed again")
+                return nil
+            case .notSeen:
+                break
             }
             let seen = probe(app)
             let came = cameAsATap(seen?.tokens(after: mark) ?? [], rig)
@@ -1353,6 +1433,13 @@ final class EventDragUITests: XCTestCase {
             log("\(name): 「\(identifier)」 is gone at the tap (\(seconds(most)) after it came at most; \(look))")
             return .missed("「\(identifier)」 gone at the tap, \(seconds(most)) after it came at most (\(look))", most: most)
         }
+        return tapAt(app, identifier, frame: frame, since: since, name)
+    }
+
+    /// `identifier`'s button tapped at the middle of `frame`, the frame of the look just made (`tapMenuButton`'s, or for
+    /// 「ここに予定を作る」 the look that saw it after its press, `createHereLook`), with no look of its own: `missed` when that
+    /// frame cannot be pressed (not finite, or empty), else `tapped`. Its log line is the same for every button.
+    private func tapAt(_ app: XCUIApplication, _ identifier: String, frame: CGRect, since: Date, _ name: String) -> MenuStep {
         guard frame.minX.isFinite, frame.minY.isFinite, frame.width > 0, frame.height > 0 else {
             let most = Date().timeIntervalSince(since)
             log("\(name): 「\(identifier)」 has no frame at the tap (\(text(frame)), \(seconds(most)) after it came at most)")
