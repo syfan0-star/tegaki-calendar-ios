@@ -249,6 +249,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 1.5 (the lead's decisions L19 and L21 of 12/5; docs/R1_5.md): GitHub refuses a workflow file over 500 KB and runs
+      # nothing of it (run 47426069558). Each file's size: a warning over 470,000 bytes, an error (the step fails) over 490,000.
+      - name: Workflow file sizes (1.5)
+        run: |
+          set -uo pipefail
+          BIG=0
+          for F in .github/workflows/*.yml; do
+            N="$(wc -c < "$F" | tr -d ' ')"
+            echo "$F: $N bytes"
+            if [ "$N" -gt 490000 ]; then echo "::error::$F is $N bytes, over 490,000 (GitHub refuses over 500 KB)."; BIG=1
+            elif [ "$N" -gt 470000 ]; then echo "::warning::$F is $N bytes, over 470,000 (490,000 at most)."; fi
+          done
+          exit "$BIG"
+
       # 1.4 (docs/M7D_CONTRACT.md §3.1, 0d-1): Xcode 27.2, chosen by what each candidate says it is, never by its path.
       # Every /Applications/Xcode_27.2*.app is read with `xcodebuild -version` (DEVELOPER_DIR set to it); one whose version is
       # 27.2 or 27.2.x and whose build ends in a digit is a release (a beta's build ends in a lower-case letter, as 27.3
@@ -4224,87 +4238,15 @@ jobs:
             uptime || true
           fi
 
-  # 1.3 (docs/M7C_CONTRACT.md §10.5 (2); the wave C plan §3.3, §7.6 with DECISIONS C3-m1, C3-m3, C3-m4 and C3-M4; docs/M7C.md,
-  # wave C1's lead decisions and the plan of wave C2): the joined pages photographed from the NORMAL app (the prototype's job,
-  # span-shots (1.3 prototype), went with S6; tag r13-proto-1). The Debug app and its two test bundles are built for testing once
-  # (build/SpanAppData); then, one device at a time (the owner's iPad Air 11-inch, the iPad mini, the iPad Pro 13-inch and the
-  # iPhone 17, which stays booted for the steps after it), SpanShotsUITests (Tests/TegakiCalendarUITests/SpanShotsUITests.swift)
-  # takes:
-  #   - the bands: week and day, the focus page's left boundary in the middle (`--screenshot-offset-x -0.5`, the crossing demo
-  #     there) and the overview, portrait on every device and landscape on the iPhone (C3-m1: no iPad landscape band), and
-  #     the week starting on Sunday on the iPad Air 11-inch (<device>-<orientation>-<week|day>-<boundary|overview>.png);
-  #   - the pairs before and after a shift (C3-M4; the iPad Air 11-inch and the iPhone, week and day, one launch each:
-  #     `--screenshot-span-shift`, "before" while span.state says hold=on and reads the same twice, `span.release` tapped,
-  #     "after" once shifts=1 has settled; <device>-portrait-shift-<kind>-before|after.png);
-  #   - the old versions' margins (C3-m4; wave D's text decision 11): `--screenshot-single-page` (one page holding the halves
-  #     of the strokes drawn across its left boundary, as 1.2.3 shows it) and its control (the same without it, 1.2.3's
-  #     demo), week and day, portrait and landscape on the three iPads, the iPhone's portrait day and landscape week and day
-  #     (<device>-<orientation>-margin-<kind>-single|control.png);
-  #   - the week memo below 24:00 (§5.2, §11.2; the week memo plan PLAN_W §7.3, outside J-4; the iPad Air 11-inch and the
-  #     iPhone, portrait, `--screenshot-week-memo --screenshot-offset 0,1500`): one page (the setting off) and the band with
-  #     the focus page's left boundary in the middle (<device>-portrait-week-memo-single|band.png). Each photo's paper must
-  #     be 7,920 lu tall (the probe's `ph`: the 24 hours and the memo's 6,000), and the gates step fails unless there are 4.
-  # XCUIScreenshot cuts a screen turned with XCUIDevice (blank-paper's landscape photos of run 43584152837: a third of the
-  # screen, sideways), so the test asks this job for those photos: it writes a request into $RUNNER_TEMP, and `watch_photos`
-  # answers with `simctl io screenshot`, stood up with `sips -r 270` as the first job's iPhone landscape photos are (1.4
-  # D0b: as there, only a PNG taller than wide; the iOS 27.2 simulator writes it in landscape already).
-  # The test's lines for the job are in shots/span-app/lines/<device>.txt (not read from xcodebuild's output, where an app's
-  # log line can cut one, as in the prototype's span-shots job, removed in S6). Then the neighbour ink's PDF (ScreenPathsSpanTests'
-  # testPDFDrawsNeighborInkWithoutPrefixedNamesInThePage writes it with TEST_RUNNER_TEGAKI_SPAN_SHOT_OUT; `sips` makes a
-  # PNG of it), and the gates: tools/shots/shift_pair.swift on each pair with the rows above the canvas left out (the status
-  # bar, the heading, the sticky heading and the all-day band, C3-m3 (b)), no pixel differing strongly, or else
-  # tools/shots/shift_subpixel.swift finds the strong pixels explained by a re-drawing less than a pixel away (a shift places
-  # the band again by a page width that is rarely a whole number of pixels; run 43596500507), at most 100 left, with a
-  # warning, or the job fails; and once more with only the status bar left out (a warning only: a version-paired viewport
-  # that slips is testViewportIsPairedWithTheWindowVersion's to find); tools/shots/span_margin.swift counts the pixels of the desk beside
-  # the page that are not the desk's colour (#ecebe6 ± 8; the canvas's rows, the bottom toolbar outside them), every control
-  # must count 0 or the job fails, and each single photo gives a line
-  # `span margin: <device> <kind> <orientation> left=<n> right=<n> cols=… frame=… side=left control=<l>,<r> photo=…` (the
-  # crossing demo overflows on the left only, ScreenshotModeSpanTests). Artifact "span-shots-app" (kept 7 days).
-  # On r13 and the integration branches r13-s5c* only (C3-m1): testLanguages on the iPhone 17, 10 languages × 6 photos
-  # (設定 › ページ, the guide's cards of the week and the day for one and two fingers, and N-8, whose 20 s toast the test
-  # waits for by its text in the string catalogue), with the app's `l10n: missing` keys; artifact
-  # "span-shots-app-languages" (kept 7 days, uploaded separately so a slow run that reaches the limit there keeps the
-  # first one). The job's summary has the margins, the pairs, the photos per language and the missing keys.
-  # Not on r13-quick and r13-q-* (§10.6); it runs on r13-w-*, r13-s5c*, r13 and everywhere else. No `needs`. The limits
-  # (estimates until the first runs measure them): XcodeGen and the build about 8 min, a device about 6–8 (its boot 1–3,
-  # the 60 s for the system banner, 13–16 launches of about 10 s), the PDF 2, the gates 3 (two swiftc), the languages about
-  # 12 (60 launches): about 50 of the 75 on r13, 38 elsewhere. Each step has its own limit. Measured (docs/M7C.md): the
-  # four devices took 30–42 min on r13-w-* but 48 and 51 min in runs with every job (r13 43655539165, r13-s5c3
-  # 43689057415, whose first attempt hit the old 50), so that step has 65 and the job 90. The week memo adds 2 launches
-  # on each of 2 devices (each waits at most 45 s for its path; SpanShotsUITests.weekMemo), about 2–4 min; the four
-  # devices took 44.8 min in r13-w-s5w-screen 44260458163 just before it. Its first runs are measured in docs/M7C.md; past
-  # 60 min the limit is looked at again.
-  # 1.4 D0b (docs/M7D_CONTRACT.md §3.3 9, §3.8; docs/M7D.md, D0b): the four devices' step 65 → 80 and the job 90 → 110.
-  # 1.3's step took 45.8 min (run 44474759145). In D0 (run 44632524223) the iPad Air 11-inch kept 1.3's pace (9:47 from
-  # choosing it to "Running tests", 9:21 in 1.3) until XCUITest's "Setting device orientation to Portrait" hung; the
-  # other jobs on xcode-27 took 1.11–1.19 times 1.3's (l10n-shots, ui-tests) and blank-paper about 1.5. At 1.2 the step
-  # is 55 min, and one watchdog stop with its one more run (the step below) adds about 25: 10 of silence, 1 to end
-  # xcodebuild, 5 to boot the device again, 1 for the banner, 8 for the four tests, so 80. The job: 80 + 1.3's other
-  # steps (20.1 min, the languages 15.5 of it) × 1.2 ≈ 104, so 110.
-  # 1.4.1 (docs/R1_4_1_CONTRACT.md §6.6, §7.4, §9.1 D1b, 0e-23, 0e-24): the same xcodebuild also runs PaletteShotsUITests on
-  # each device (it skips itself on the iPad Air 11-inch): 1.4.1's new photos outside J-4 — the 13-inch iPad's month and week
-  # with the open toolbar on the top, the left and the right, its month with the left hand and with a drag's look, its
-  # landscape month with the bar on the left; the iPad mini's portrait month on the left and its landscape week on the right
-  # (and scrolled); the iPhone 17's week with the left hand in portrait and landscape. The landscape ones through
-  # `watch_photos` (XCUIDevice's turn, `simctl io screenshot`; iPadOS ignores --screenshot-landscape). 14 launches of about
-  # 12 s, 3–4 min in all: the four devices' step 80 → 85 and the job 110 → 115. The photos go to shots/span-app/palette, the
-  # artifact palette-shots (left out of span-shots-app's, whose 64 photos do not change), and their `palette shot:` lines to
-  # shots/span-app/palette/lines-<id>.txt (not to lines/, which the gates read).
-  # 1.4.2 D1b (docs/R1_4_2_CONTRACT.md §3.9, §7.3, 0f-30): PaletteShotsUITests adds the pen colour panel's photos (9 launches) and,
-  # last on the 13-inch iPad and the iPhone 17, a second xcodebuild with the simulator in dark mode for the 2 dark photos (about
-  # 1.5 min each with its build of the runner): the four devices' step 85 → 90 and the job 115 → 120. Their lines go to the same
-  # lines-<id>.txt; the dark run's app output to <id>-dark-app-output.txt (not the gates' <id>-app-output.txt).
-  # 1.4.3 D1b (docs/R1_4_3.md, the second full run 46129477127; contract §12.1): the same code's photo step took 60.3 min
-  # (46119423355) and 82.6 (46129477127 attempt 2), and V's attempt 1 (45721608435) hit the 90-minute limit 30 s after the
-  # four devices' tests had passed (docs/R1_4_2.md:1083; about 92 needed). This job has no continue-on-error, so a cut fails
-  # the run: the four devices' step 90 → 100 and the job 120 → 135 (the rest of the job 19.2–24.8 min, so ≥ 10 under it).
+  # span-shots-app (1.3 app; docs/M7C_CONTRACT.md §10.5 (2)): the joined pages photographed from the normal app on four
+  # devices, and the gates of the shift pairs and the old versions' margins. The job's whole comment (its photos, gates and
+  # limits, 1.3 to 1.5) is at the head of tools/ci/span-photos.sh (1.5, the lead's decisions L19–L20 of 12/5).
   span-shots-app:
     name: span-shots (1.3 app)
     if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
-    timeout-minutes: 135
+    timeout-minutes: 155
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -4482,7 +4424,7 @@ jobs:
       # the other devices have had their turn.
       - name: Shots on four devices (SpanShotsUITests)
         id: devices
-        timeout-minutes: 100
+        timeout-minutes: 110
         run: |
           set -uo pipefail
           OUT="$PWD/shots/span-app"
@@ -4513,40 +4455,11 @@ jobs:
           '
           }
           FAILED=0
-          # The photos of a turned screen (SpanShotsUITests.simulatorPhoto): a request <name>.request holds the file (under
-          # $OUT) and the turn; the answer <name>.request.done ("ok" or "failed") is written whole, then renamed.
-          watch_photos() {  # watch_photos <udid>: answers the requests until it is stopped
-            local REQ FILE TURN ANSWER
-            while :; do
-              for REQ in "$REQUESTS"/*.request; do
-                [ -f "$REQ" ] || continue
-                FILE="$(sed -n 1p "$REQ")"
-                TURN="$(sed -n 2p "$REQ")"
-                rm -f "$REQ"
-                ANSWER=failed
-                if [ -n "$FILE" ] && mkdir -p "$(dirname "$OUT/$FILE")" && xcrun simctl io "$1" screenshot "$OUT/$FILE" > /dev/null 2>&1; then
-                  ANSWER=ok
-                  # 1.4 D0b (docs/M7D.md, D0b; the rule of docs/M7D_CONTRACT.md §3.5 (g)): the iOS 27.2 simulator writes a
-                  # turned screen's photo in landscape already (D0, run 44632524223: turned by the test's 270° the iPad Air
-                  # 11-inch's landscape margin photos came out 1640x2360, and span_margin cannot count them), so the photo
-                  # is turned only when the PNG is taller than wide (until iOS 26 it always was); a PNG whose size cannot be
-                  # read is a failed photo, as a failed turn was. The test's request (SpanShotsUITests.swift, frozen in
-                  # TESTS_1_3) still says 270.
-                  if [ -n "$TURN" ]; then
-                    TURN_SIZE="$(sips -g pixelWidth -g pixelHeight "$OUT/$FILE" 2>/dev/null | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print w + 0, h + 0 }' || true)"
-                    case "$TURN_SIZE" in
-                      ''|"0 "*|*" 0") ANSWER=failed ;;
-                      *) if [ "${TURN_SIZE#* }" -gt "${TURN_SIZE% *}" ] && ! sips -r "$TURN" "$OUT/$FILE" > /dev/null 2>&1; then ANSWER=failed; fi ;;
-                    esac
-                  fi
-                fi
-                echo "the photo $FILE for the test: $ANSWER"
-                echo "$ANSWER" > "$REQ.done.part"
-                mv "$REQ.done.part" "$REQ.done"
-              done
-              sleep 0.3
-            done
-          }
+          # 1.5 (docs/R1_5.md; the lead's decisions L11–L16 and L20 of 12/5): the turned photos' watcher, margins_infra_only,
+          # the run once more's set-aside and the margins' re-take (shapes B and C) are tools/ci/span-photos.sh's, with their
+          # comments; span-shots-my sources the same watcher.
+          . tools/ci/span-photos.sh
+          span_photo_setup "$RUNNER_TEMP/span-photo-parts"
           # device-id | exact first choice | prefix fallbacks (in order)
           for SPEC in "ipad11|iPad Air 11-inch (M4)|iPad Air 11,iPad Pro 11" \
                       "ipadmini|iPad mini (A17 Pro)|iPad mini" \
@@ -4619,7 +4532,7 @@ jobs:
               done
             }
             run_shots() {  # run_shots <result bundle suffix>: the four tests on $UDID, the photo watcher and the watchdog beside them
-              watch_photos "$UDID" &
+              watch_photos "$UDID" "$ID$1" &
               WATCHER=$!
               STATUS=0
               TEST_RUNNER_TEGAKI_SPAN_SHOT_OUT="$OUT" TEST_RUNNER_TEGAKI_SPAN_SHOT_DEVICE="$ID" \
@@ -4669,11 +4582,13 @@ jobs:
                 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
                 sleep 60
               fi
+              span_again_set_aside
               run_shots "-again"
               if [ -s "$OUT/$ID-watchdog-again.txt" ]; then echo "::error::$ID: $(cat "$OUT/$ID-watchdog-again.txt") (the one more run)."; fi
             fi
             grep -E "Test Case .*(passed|failed|skipped)|error:|Executed " "$OUT/$ID-tests.log" | tail -n 30 || true
-            if [ "$STATUS" != 0 ]; then echo "::error::SpanShotsUITests on $ID ended with $STATUS (shots/span-app/$ID-tests.log)."; FAILED=1; fi
+            span_margins_shape
+            span_margins_retake
             # 1.4.2 (docs/R1_4_2_CONTRACT.md §3.9, §7.3, 0f-30): the dark photos, last on this device: the simulator in dark mode,
             # PaletteShotsUITests' testDarkPalettePhotos alone (TEST_RUNNER_TEGAKI_PALETTE_DARK=1; it skips itself otherwise, and
             # testPalettePhotos skips itself here), then light again at once. Photos only: a failure is a warning. The watchdog
@@ -4714,7 +4629,7 @@ jobs:
             # (tools/ci/xcresult-app-output.sh, best effort; NSLog writes its lines there too). Gate 3 reads
             # shots/span-app/lines/<id>.txt (frame=, the state).
             bash tools/ci/log-reach.sh "span-shots $ID (log show)" "$OUT/$ID-log.txt" 'toolbar: paperArea=' || true
-            bash tools/ci/xcresult-app-output.sh "$OUT/$ID-app-output.txt" "build/span-app-$ID.xcresult" "build/span-app-$ID-again.xcresult" || true
+            bash tools/ci/xcresult-app-output.sh "$OUT/$ID-app-output.txt" "build/span-app-$ID.xcresult" "build/span-app-$ID-again.xcresult" "build/span-app-$ID-retake.xcresult" || true
             bash tools/ci/log-reach.sh "span-shots $ID (the app's output)" "$OUT/$ID-app-output.txt" 'toolbar: paperArea=' || true
             grep -h -E 'span shot: ' "$OUT/$ID-log.txt" "$OUT/$ID-app-output.txt" 2>/dev/null | awk '{ i = index($0, "span shot: "); if (i > 1) $0 = substr($0, i); print }' || true
             # 1.4.1 (§7.4): PaletteShotsUITests' lines (the photos are the lead's to compare; `ok=no` is a warning only) and the
@@ -4731,6 +4646,7 @@ jobs:
               xcrun simctl shutdown "$UDID" || true
             fi
           done
+          span_late_parts shots/span-app
           ls -la "$OUT"
           exit "$FAILED"
 
@@ -4920,11 +4836,12 @@ jobs:
           : > "$OUT/span-margin.txt"
           while read -r DEVICE KIND ORIENT VARIANT LEFT RIGHT COLS FRAME TURNED HOW; do
             [ "$VARIANT" = single ] || continue
-            CONTROL="$(awk -v d="$DEVICE" -v k="$KIND" -v o="$ORIENT" '$1 == d && $2 == k && $3 == o && $4 == "control" { print $5 " " $6; exit }' "$RECORDS")"
-            CL="${CONTROL%% *}"; CR="${CONTROL##* }"
+            CONTROL="$(awk -v d="$DEVICE" -v k="$KIND" -v o="$ORIENT" '$1 == d && $2 == k && $3 == o && $4 == "control" { print $5 " " $6 " " $10; exit }' "$RECORDS")"
+            CL=""; CR=""; CHOW=""
+            if [ -n "$CONTROL" ]; then read -r CL CR CHOW <<< "$CONTROL" || true; fi
             NOTE=""
             if [ "$TURNED" = no ]; then NOTE=" (the screen did not turn: a portrait count)"; fi
-            echo "span margin: $DEVICE $KIND $ORIENT left=$LEFT right=$RIGHT cols=$COLS frame=$FRAME side=left control=${CL:-?},${CR:-?} photo=$HOW$NOTE" | tee -a "$OUT/span-margin.txt"
+            echo "span margin: $DEVICE $KIND $ORIENT left=$LEFT right=$RIGHT cols=$COLS frame=$FRAME side=left control=${CL:-?},${CR:-?} photo=$HOW control-photo=${CHOW:-?}$NOTE" | tee -a "$OUT/span-margin.txt"
             if [ -z "$CONTROL" ]; then
               echo "::error::no control photo for $DEVICE $KIND $ORIENT."
               FAILED=1
@@ -5065,6 +4982,7 @@ jobs:
           set -uo pipefail
           OUT="shots/span-app"
           SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
+          . tools/ci/span-photos.sh
           count() {  # count <folder> <pattern>: the PNGs
             { find "$1" -maxdepth 1 -name "$2" 2>/dev/null || true; } | wc -l | tr -d ' '
           }
@@ -5074,16 +4992,18 @@ jobs:
             BANDS=$(( $(count "$OUT" '*-boundary.png') + $(count "$OUT" '*-overview.png') + $(count "$OUT" '*-sunday.png') ))
             echo "Photos: bands $BANDS (21 expected), pairs $(count "$OUT" '*-shift-*.png') (8), margins $(count "$OUT" '*-margin-*.png') (30), week memo $(count "$OUT" '*-portrait-week-memo-*.png') (4), the neighbour ink's PDF $(count "$OUT" 'span-pdf-neighbor-ink.png') (1)."
             echo ""
+            span_retakes_summary "$OUT"
+            echo ""
             echo "1.4.1's and 1.4.2's palette photos (artifact palette-shots): $(count "$OUT/palette" '*.png') (33 expected: the 13-inch iPad 21, the iPad mini 5, the iPhone 17 7; 1.4.1's 22 + 1.4.2's 11: the colour panel 6 + 1 + 1, the dots 1, dark 2); \`ok=no\` lines: $({ cat "$OUT"/palette/lines-*.txt 2>/dev/null || true; } | grep -c ' ok=no' || true)."
             echo ""
             echo "#### The old versions' margins (pixels beside the page that are not the desk; the control must be 0,0)"
             echo ""
-            echo "| device | page | orientation | left | right | control | columns | canvas (pt) | photo |"
+            echo "| device | page | orientation | left | right | control | columns | canvas (pt) | photo (single / control) |"
             echo "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"
             if [ -s "$OUT/span-margin.txt" ]; then
               awk '{ v["device"] = $3; v["kind"] = $4; v["orientation"] = $5
                      for (i = 6; i <= NF; i++) { n = index($i, "="); if (n > 1) v[substr($i, 1, n - 1)] = substr($i, n + 1) }
-                     printf "| %s | %s | %s | %s | %s | %s | %s | %s | %s |\n", v["device"], v["kind"], v["orientation"], v["left"], v["right"], v["control"], v["cols"], v["frame"], v["photo"] }' "$OUT/span-margin.txt"
+                     printf "| %s | %s | %s | %s | %s | %s | %s | %s | %s |\n", v["device"], v["kind"], v["orientation"], v["left"], v["right"], v["control"], v["cols"], v["frame"], v["photo"] " / " v["control-photo"] }' "$OUT/span-margin.txt"
             else
               echo "| (none) | | | | | | | | |"
             fi
@@ -5432,36 +5352,9 @@ jobs:
             xcrun simctl status_bar "$1" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             sleep 60
           }
-          # The photos of a turned screen (SpanMonthYearShotsUITests.simulatorPhoto): a request <name>.request holds the file
-          # (under $OUT) and the turn; the answer <name>.request.done ("ok" or "failed") is written whole, then renamed.
-          watch_photos() {  # watch_photos <udid>: answers the requests until it is stopped
-            local REQ FILE TURN ANSWER TURN_SIZE
-            while :; do
-              for REQ in "$REQUESTS"/*.request; do
-                [ -f "$REQ" ] || continue
-                FILE="$(sed -n 1p "$REQ")"
-                TURN="$(sed -n 2p "$REQ")"
-                rm -f "$REQ"
-                ANSWER=failed
-                if [ -n "$FILE" ] && mkdir -p "$(dirname "$OUT/$FILE")" && xcrun simctl io "$1" screenshot "$OUT/$FILE" > /dev/null 2>&1; then
-                  ANSWER=ok
-                  # The iOS 27.2 simulator writes a turned screen in landscape already: turned only when taller than wide
-                  # (span-shots-app's rule); a PNG whose size cannot be read is a failed photo.
-                  if [ -n "$TURN" ]; then
-                    TURN_SIZE="$(sips -g pixelWidth -g pixelHeight "$OUT/$FILE" 2>/dev/null | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print w + 0, h + 0 }' || true)"
-                    case "$TURN_SIZE" in
-                      ''|"0 "*|*" 0") ANSWER=failed ;;
-                      *) if [ "${TURN_SIZE#* }" -gt "${TURN_SIZE% *}" ] && ! sips -r "$TURN" "$OUT/$FILE" > /dev/null 2>&1; then ANSWER=failed; fi ;;
-                    esac
-                  fi
-                fi
-                echo "the photo $FILE for the test: $ANSWER"
-                echo "$ANSWER" > "$REQ.done.part"
-                mv "$REQ.done.part" "$REQ.done"
-              done
-              sleep 0.3
-            done
-          }
+          # 1.5 (docs/R1_5.md): span-shots-app's watcher of the turned photos, simctl guarded (tools/ci/span-photos.sh).
+          . tools/ci/span-photos.sh
+          span_photo_setup "$RUNNER_TEMP/span-my-photo-parts"
           # span-shots-app's watchdog (docs/M7D.md, D0b): xcodebuild is stopped when its log has not grown for STALL s.
           STALL=600
           watchdog() {  # watchdog <pid> <log> <file>: ends <pid> when <log> has not grown for $STALL s, writing <file>
@@ -5481,7 +5374,7 @@ jobs:
             done
           }
           run_photos() {  # run_photos <suffix>: the ten tests on $UDID, the photo watcher and the watchdog beside them
-            watch_photos "$UDID" &
+            watch_photos "$UDID" "$ID$1" &
             WATCHER=$!
             STATUS=0
             TEST_RUNNER_TEGAKI_SPAN_MY_SHOT_OUT="$OUT" TEST_RUNNER_TEGAKI_SPAN_MY_SHOT_DEVICE="$ID" \
@@ -5554,6 +5447,7 @@ jobs:
             fi
           done
           wait "$TOOLS_PID" || { echo "::warning::the gates' tools did not build in the background (the gate step builds them):"; cat "$TOOLS/build.log" || true; }
+          span_late_parts shots/span-my
           ls -la "$OUT"
           exit "$FAILED"
 
