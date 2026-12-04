@@ -1286,6 +1286,16 @@ final class EventDragUITests: XCTestCase {
     private func launch(_ rig: Rig, page: String, joined: Bool, extra: [String] = [], _ name: String) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
+        // r15-alt-ui6 only (the check after run 47284593321; never merged as it is): XCTest's own lines in the app
+        // ("Fetching AX attributes …", "… faulted in {…}": 99.8 % of that run's iPhone app output, 329 MB) are os_log's
+        // copies to the app's stderr (the launch's OS_ACTIVITY_DT_MODE [estimate]), and while xcodebuild read that pty
+        // slowly the main thread waited in those writes (93–94 % of a 24 s look; the toast's 20 s ran out). Off for this
+        // class's apps only: no step of build.yml reads their output (the CI reads the test runner's `event-drag UI:` lines
+        // and the canvas's probe, an accessibility value). NSLog's own lines (`event press:`, §14.34; `toolbar:`, `l10n:`)
+        // still go to stderr, written by CoreFoundation itself (CFLOG_FORCE_STDERR) [estimate; the per-iteration step counts
+        // them]. Into r15-w-ui only after a check shows the output fell and those lines are there once each.
+        app.launchEnvironment["OS_ACTIVITY_DT_MODE"] = "NO"
+        app.launchEnvironment["CFLOG_FORCE_STDERR"] = "1"
         app.launchArguments = [
             "--screenshot-mode", "--screenshot-month", "2026-10", "--screenshot-page", page,
             "--screenshot-span", joined ? "on" : "off", "--screenshot-event-writes", "--screenshot-probe",
