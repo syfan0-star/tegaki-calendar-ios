@@ -77,7 +77,21 @@ import XCTest
 ///   is checked, and only then "the press came as a tap (…), attempt 2" (`pressForCreateHere`, `cameAsATap`); that line of
 ///   this test in two runs is a real failure (§8.1, the lead's decision of 12/4, counted from the runs of a tree that
 ///   presses again; the band's are counted apart); a press held 0.7 s or longer with no button, or with no `T`, or with a
-///   touch or lift not noted, is a failure, never pressed again.
+///   touch or lift not noted, is a failure, never pressed again. A first tap of the button that opened no sheet is read on
+///   the app's clock (`tapLanding`): one that fell on the paper (after the press's one `EM`, one finger's `Df` and then its
+///   `Uf`, no gesture begun after `EM` and no `c` between `EM` and that `Df`) 5 s or more after `EM`, the button's life,
+///   came late (run 47354360173, the joined path: XCTest's synthesis of the tap stalled 3.75 s, and the tap reached the app
+///   about 6.6 s after the lift, wrote a dot where the button had been and opened no sheet). When the step's one second
+///   press is left (one a step: the press that came as a tap takes it too, the lead's decision of 12/5) and XCTest recorded
+///   no failure meanwhile, the two dots (the press's and the tap's) are taken back with exactly two ↶, the screen is
+///   checked, and only then "the tap came late (Df N ms after EM, …), attempt 2" and the slot is pressed once more; until
+///   12/5 such a tap was a failure with no second press (7075c8f; the lead's decision of 12/5 changed it, docs/R1_5.md).
+///   That line is not counted across runs, as the menus' late lines (the lead's decision of 12/5: it comes only when the
+///   app's clock says the tap came after the button's 5 s, a slow runner's sign). Any other form fails, "「ここに予定を作る」
+///   opened no create sheet (「予定を追加」; …)" with its form, the tap's times on the runner, pk and ink and the trace: a tap
+///   on the paper sooner than 5 s after `EM`, no `Df` after `EM` (the tap reached no paper), no `EM` in the trace's last 48
+///   tokens or more than one, not one finger, a gesture begun, `c` before the tap, late twice, or late after the press
+///   that came as a tap.
 /// - `testOnAnIPadALongPressOnAnEmptySlotOpensTheCreateSheet` (iPad, one page): pressed on 10/8 at 17:07, dragged to 19:05 →
 ///   the create sheet with 17:00 and 19:00; after its 「キャンセル」 nothing was written.
 /// - `testOnAnIPadAnEventIsCarriedToTheNextWeekThatPeeks` (iPad, joined, `--screenshot-offset-x 0.25` so the next week peeks
@@ -212,6 +226,10 @@ final class EventDragUITests: XCTestCase {
     /// How long after the second press's return the test watches 「ここに予定を作る」 left alone (its life is 5 s from the lift,
     /// `EventDragController.createHereLifetime`; the rest is the runner's looks): a look begun at or after it decides.
     private static let createHereWatch: TimeInterval = 9
+    /// 「ここに予定を作る」's life from the lift (`EventDragController.createHereLifetime`; its timer is set when the app takes
+    /// the press's end, after the canvas notes `EM`, and never fires early): a first tap that fell on the paper (`Df`) this
+    /// long or longer after `EM` came late and may be pressed for once more (`createHere`, `tapLanding`); sooner is a failure.
+    private static let createHereLife: TimeInterval = 5
     /// A toast's life with the probe (`ScreenshotMode.probeToastDuration` in Sources/TegakiCalendar/Support/ScreenshotMode.swift:
     /// `--screenshot-probe` keeps every toast 20 s, one with 「取り消す」 too, whose own is `ToastView.actionDuration`, 10 s), for
     /// the words of `pressToastAction`'s failures (a UI test cannot import the app).
@@ -962,8 +980,9 @@ final class EventDragUITests: XCTestCase {
 
     /// 「ここに予定を作る」 pressed (the sheet, the dot gone) and left (gone within 5 s, the dot stays). The button lives 5 s from
     /// the lift (`EventDragController.createHereLifetime`), so it is pressed as soon as it is seen and what the press left (the
-    /// dot's landing, the trace) is read after the sheet. Each of the two presses in place is pressed once more when it came as
-    /// a tap (`pressForCreateHere`); what follows reads the press that brought the button (its start and its mark).
+    /// dot's landing, the trace) is read after the sheet. Each of the two steps presses its slot once more at most: when the
+    /// press came as a tap (`pressForCreateHere`), or, in step 1, when the button's tap came late (`tapLanding`); what follows
+    /// reads the press that brought the button that was pressed (its start and its mark).
     private func createHere(_ rig: Rig, joined: Bool) {
         let name = "create here (\(joined ? "joined" : "one page"))"
         let app = launch(rig, page: "week", joined: joined, name)
@@ -987,25 +1006,85 @@ final class EventDragUITests: XCTestCase {
                            + "fingerDrawingPress=\(rig.features.fingerDrawingPress)): no button")
             return result("\(name): cut, no button, the dot stays ○")
         }
-        guard let first = pressForCreateHere(app, rig, at: slotPage, before: start, joined: joined,
+        let failures = recordedFailures
+        guard var first = pressForCreateHere(app, rig, at: slotPage, before: start, joined: joined,
                                              failure: "let go in place on an empty slot, no 「ここに予定を作る」", shot: "no button", name) else { return }
-        let mark = first.mark
+        // What took the step's one second press (§8.1: one a step, the press that came as a tap's or the late tap's), and the
+        // first late tap's Df − EM (ms), for the words of a failure after it.
+        var secondFor: String? = first.attempt == 2 ? "the first press came as a tap" : nil
+        var firstLate: Int?
         // One look between the press and the tap: the look that saw it after the press (`createHereLook`, a `snapshot()`)
         // gives the frame, and the tap goes to its middle with no look of its own (`tapAt`, the menus' tap): its 5 s are half
         // a menu's. Run 47263557057 (the iPhone's third iteration, the joined path) made two whole-tree looks there,
         // `appears`' `exists` and `tapMenuButton`'s `snapshot()`, of 1.70 s and 1.72 s, and the button took the dot away
         // (after the tap) 4.80 s after the lift (`EM` → `c`), 0.20 s inside the 5 s. A frame that cannot be pressed is
-        // `missed`: a failure with no second press, as before (the dot's count would have to be read again; docs/R1_5.md);
-        // so is a tap that reaches the app after the button went (no sheet, below).
-        if case .missed(let why, _) = tapAt(app, Ids.createHere, frame: first.frame, since: first.start.addingTimeInterval(rig.hold), name) {
-            keepScreenshot(app, "\(name) — the button went")
-            return XCTFail("\(name): 「ここに予定を作る」 went before its tap (\(why); it lives 5 s from the lift, §3.6)")
+        // `missed`: a failure with no second press, as before (the dot's count would have to be read again; docs/R1_5.md).
+        // No sheet: the canvas's trace after the press's mark says where the tap went, on the app's clock (`tapLanding`).
+        // Run 47354360173 (the joined path): XCTest's synthesis of the tap stalled 3.75 s between two of its looks, and the
+        // tap reached the app about 6.6 s after the lift, after the button's 5 s, and wrote a dot where it had been. Until
+        // 12/5 a tap that reached the app after the button went was a failure with no second press (7075c8f: the dots'
+        // count would have had to be read again); the lead's decision of 12/5 presses once more for it, as `takeBack` now
+        // reads and takes back the two dots. A tap that fell on the paper 5 s or more after `EM` came late: when the step's
+        // second press is left (one a step, `secondFor`) and XCTest recorded no failure since the first press
+        // (`noFailureSince`), its two dots (the press's and the tap's) are taken back with exactly two ↶ (`takeBack`), the
+        // screen is checked (`stillAsBefore`), and only then "the tap came late (…), attempt 2" (not counted across runs, as
+        // the menus' late lines: the lead's decision of 12/5) and the slot pressed once more, with no second press left
+        // (`SecondPress.spent`). Any other form fails here with the tap's times, pk and ink and the trace (run 47354360173
+        // needed the app's 499 MB output and the screen recording to tell).
+        while true {
+            let since = first.start.addingTimeInterval(rig.hold)
+            let tap = tapAt(app, Ids.createHere, frame: first.frame, since: since, name)
+            if case .missed(let why, _) = tap {
+                keepScreenshot(app, "\(name) — the button went")
+                return XCTFail("\(name): 「ここに予定を作る」 went before its tap (\(why); it lives 5 s from the lift, §3.6)")
+            }
+            log("\(name): pressed 「ここに予定を作る」")
+            if sheetUp(app, Words.createTitle, timeout: 10) { break }
+            keepScreenshot(app, "\(name) — no sheet\(first.attempt == 2 ? " (attempt 2)" : "")")
+            let seen = probe(app)
+            let landing: TapLanding = seen.map { tapLanding($0.tokens(after: first.mark)) } ?? .other("no probe of the canvas after the tap")
+            var times = "the tap's times not known"
+            if case .tapped(let began, let most) = tap {
+                times = "the tap began \(seconds(began.timeIntervalSince(since))) and ended \(seconds(most)) after the button came at most"
+            }
+            let read = "pk \(start.probe.pk) → \(seen?.pk ?? -1), ink \(start.probe.ink) → \(seen?.ink ?? -1); "
+                + "trace \(seen.map { tokensText($0, after: first.mark) } ?? "-")"
+            var late: Int?
+            if case .paper(let ms) = landing, Double(ms) >= Self.createHereLife * 1000 { late = ms }
+            guard let ms = late, secondFor == nil else {
+                let form: String
+                switch landing {
+                case .paper(let ms) where late == nil:
+                    form = "the tap fell on the paper, Df \(ms) ms after EM: inside the button's \(seconds(Self.createHereLife)) "
+                        + "(it went early, or the tap missed it)"
+                case .paper(let ms):
+                    form = firstLate.map { "the tap came late both times (Df \($0) ms, then \(ms) ms after EM)" }
+                        ?? "this tap came late (Df \(ms) ms after EM) after the step's second press: \(secondFor ?? "-")"
+                case .other(let why):
+                    form = why
+                }
+                return XCTFail("\(name): 「ここに予定を作る」 opened no create sheet (「\(Words.createTitle)」; "
+                               + "\(first.attempt == 2 ? "attempts: 2; " : "")\(form); \(times); \(read))")
+            }
+            let why = "Df \(ms) ms after EM, past the button's \(seconds(Self.createHereLife)); \(times)"
+            guard noFailureSince(failures, late: "the tap came late (\(why))", name) else { return }
+            // The line with "attempt 2" (CI copies it to the job's summary) only once the dots are taken back and the screen is
+            // checked, as the press that came as a tap's: a step below that fails is no second press.
+            log("\(name): the tap came late (\(why); \(read)); the two dots are taken back and the screen is checked before pressing again")
+            keepScreenshot(app, "\(name) — the tap came late")
+            guard takeBack(2, of: "the press and its late tap", app, before: start.probe, name),
+                  stillAsBefore(app, as: start, book: start.book.raw, tapped: true, at: "ここに予定を作る", joined: joined, page: "week", name)
+            else { return }
+            guard let now = probe(app) else { return XCTFail("\(name): no probe before pressing again") }
+            log("\(name): the tap came late (\(why)), attempt 2")
+            guard let again = pressForCreateHere(app, rig, at: slotPage, before: start, joined: joined,
+                                                 failure: "let go in place on an empty slot, no 「ここに予定を作る」", shot: "no button",
+                                                 left: .spent(why: "the first's tap came late", mark: now.lastTime), name) else { return }
+            first = again
+            secondFor = "the first's tap came late"
+            firstLate = ms
         }
-        log("\(name): pressed 「ここに予定を作る」")
-        guard sheetUp(app, Words.createTitle, timeout: 10) else {
-            keepScreenshot(app, "\(name) — no sheet")
-            return XCTFail("\(name): 「ここに予定を作る」 opened no create sheet (「\(Words.createTitle)」)")
-        }
+        let mark = first.mark
         keepScreenshot(app, "\(name) — the create sheet")
         let starts = sheetShows(app, hour: 17, minute: 0)
         let ends = sheetShows(app, hour: 18, minute: 0)
@@ -1021,6 +1100,14 @@ final class EventDragUITests: XCTestCase {
         let trace = probe(app)?.tokens(after: mark) ?? []
         let names = trace.map(\.name)
         XCTAssertTrue(names.contains { $0.hasPrefix("C+1") }, "\(name): the press's dot landed in the ledger before the button took it away (C+1…)")
+        // How much of the button's 5 s the tap left, on the app's clock (its drawing after the press's end, `EM` → `c`; run
+        // 47263557057's joined path took 4.80 s, 0.20 s inside the 5 s): logged for each path, never asserted.
+        if let end = trace.first(where: { $0.name == "EM" }), let drawn = trace.first(where: { $0.name == "c" && $0.time >= end.time }) {
+            log("\(name): the button took the dot \(drawn.time - end.time) ms after the lift (EM → c; its life \(seconds(Self.createHereLife)), "
+                + "attempt \(first.attempt))")
+        } else {
+            log("\(name): the button's drawing after the lift is not in the trace (EM → c not read; attempt \(first.attempt))")
+        }
         let taken = dotGone != nil && names.contains("EH1")
         if !taken {
             // §14.34 (D1'' run 47005343720: B−Df 109 ms, C+1−EM 127 ms): the probe's side of what tells a stroke PencilKit began
@@ -1080,7 +1167,8 @@ final class EventDragUITests: XCTestCase {
         let returned: Date
         /// The probe's newest trace time before that press: its marks are those after it.
         let mark: Int
-        /// 1, or 2 when the first press came as a tap and the slot was pressed once more.
+        /// 1, or 2 when the slot was pressed once more: the first press came as a tap, or (`createHere`'s step 1) the first
+        /// button's tap came late (`SecondPress.spent`).
         let attempt: Int
         /// The button's frame at the look that saw it (`createHereLook`): the first press's tap goes there (`tapAt`).
         let frame: CGRect
@@ -1142,18 +1230,27 @@ final class EventDragUITests: XCTestCase {
     /// was written, so ↶ undoes the ink) and pk and ink seen as `before`'s again (8 s); the screen as `before`
     /// (`stillAsBefore`: no sheet, the same page, paper and book); only then the line "the press came as a tap (…),
     /// attempt 2" (CI copies it to the job's summary; the month's and the menu's order) and the same point for the same
-    /// time. One retry for each press (so at most two in `createHere`, four in the test's two paths); a step of it that
-    /// does not hold fails here, not pressed again, and with no "attempt 2" line. Any other form fails at once in
+    /// time. One second press for each step, the press that came as a tap's or (`createHere`'s step 1) the late tap's (the
+    /// lead's decision of 12/5; so at most two in `createHere`, four in the test's two paths): `left` says whether this call
+    /// still has it (`.one`) or the step spent it before the call (`.spent`, step 1's late tap: this call's press is
+    /// attempt 2, its marks read after the given mark, and a press with no button fails at once). A step of the second
+    /// press that does not hold fails here, not pressed again, and with no "attempt 2" line. Any other form fails at once in
     /// `failure`'s words with pk and the trace, as before: a finger the app held for the press's duration or longer with no
     /// button (a real failure, `T` or not), a press that began, the palm rule's refusal, two fingers, no `T`, a touch or
-    /// lift not noted. A second press with no button fails "(attempts: 2; the first came as a tap; …)" after a line of what
-    /// it was. nil after a failure.
+    /// lift not noted. A second press with no button fails "(attempts: 2; the first came as a tap; …)", or "(attempts: 2;
+    /// the first's tap came late; …)" after `.spent`, after a line of what it was. nil after a failure.
     private func pressForCreateHere(_ app: XCUIApplication, _ rig: Rig, at page: CGPoint, before: EventDragScreen, joined: Bool,
-                                    failure: String, shot: String, _ name: String) -> SlotPress? {
+                                    failure: String, shot: String, left: SecondPress = .one, _ name: String) -> SlotPress? {
         let point = before.screen(page)
         let failures = recordedFailures
         var mark = before.probe.lastTime
         var attempt = 1
+        var spentOn = "the first came as a tap"
+        if case .spent(let why, let from) = left {
+            mark = from
+            attempt = 2
+            spentOn = why
+        }
         while true {
             let start = Date()
             let took = press(app, at: point, for: rig.hold, name)
@@ -1175,7 +1272,7 @@ final class EventDragUITests: XCTestCase {
             guard attempt == 1 else {
                 keepScreenshot(app, "\(name) — \(shot), twice")
                 log("\(name): attempt 2 (\(pressed); \(came ?? "not as a tap")) showed no 「ここに予定を作る」")
-                XCTFail("\(name): \(failure) (attempts: 2; the first came as a tap; \(read))")
+                XCTFail("\(name): \(failure) (attempts: 2; \(spentOn); \(read))")
                 return nil
             }
             guard let came else {
@@ -1246,6 +1343,94 @@ final class EventDragUITests: XCTestCase {
         guard Double(held) < rig.pressDuration * 1000 else { return nil }
         let measured = from.name == "B" ? "B→Uf \(held) ms (Df→Uf \(up.time - down.time) ms)" : "Df→Uf \(held) ms"
         return "no EP, \(measured) under the press's \(seconds(rig.pressDuration)), T"
+    }
+
+    /// What is left of a step's one second press (§8.1) when `pressForCreateHere` is called: `one` (a press that came as a tap
+    /// may be pressed once more there), or `spent` before the call (`createHere`'s step 1, for its late tap): why, for the
+    /// words "(attempts: 2; <why>; …)", and the probe's newest trace time before the call's press, which is attempt 2.
+    private enum SecondPress {
+        case one
+        case spent(why: String, mark: Int)
+    }
+
+    /// Where a tap of 「ここに予定を作る」 that opened no create sheet went (`tapLanding`).
+    private enum TapLanding {
+        /// On the paper: `Df` − `EM` in ms of the app's clock.
+        case paper(ms: Int)
+        /// Any other form, in words for the failure (never read as late).
+        case other(String)
+    }
+
+    /// The canvas's trace after the press's mark, read when the tap of 「ここに予定を作る」 opened no create sheet (`createHere`):
+    /// `paper` when the press's one `EM` is there and after it one finger came down and lifted (one `Df`, then one `Uf`),
+    /// with no gesture begun after `EM` (`EP`, `ED`, `EPx`, `EPp`) and no drawing of the app's own (`c`: the button's
+    /// `.removeStrokes`) between `EM` and that `Df`; its `ms` is `Df` − `EM`. A tap that the button took notes no `Df`:
+    /// the overlay is no part of the canvas's container, and every trace of a tapped button so far has the press's own
+    /// `Df` … `Uf` alone, then `c` (the one page's `… EM@8400 … C+1-0s@8523 c@9732` in run 47354360173). A tap that fell on
+    /// the paper notes `Df`, `B`, `Uf`, `E`, `C+1…` and `T`. `other`, in words: no `EM` (the probe keeps the trace's last
+    /// 48 tokens, `InkCanvasView.probeNote`; on the joined path other marks could push the press's out) or more than one,
+    /// no `Df` after it (the tap reached no paper: the button took it and opened no sheet, or it touched the button as the
+    /// button went at its 5 s), not one finger, a gesture begun, or `c` before the tap.
+    private func tapLanding(_ trace: [EventDragToken]) -> TapLanding {
+        let ends = trace.indices.filter { trace[$0].name == "EM" }
+        guard ends.count == 1, let end = ends.first else {
+            return .other(ends.isEmpty ? "no EM of the press in the trace's last 48 tokens: not read as late"
+                                       : "\(ends.count) EM after the press's mark: not read as late")
+        }
+        let after = Array(trace[trace.index(after: end)...])
+        let downs = after.indices.filter { after[$0].name == "Df" }
+        guard let down = downs.first else {
+            return .other("the tap did not reach the paper (no Df after EM): the button took it and opened no sheet, "
+                          + "or it met the button as the button went")
+        }
+        // The lift after the tap's touch (a `Uf` before it can only be the press's own, noted after `EM`).
+        let ups = after[down...].filter { $0.name == "Uf" }.count
+        guard downs.count == 1, ups == 1 else {
+            return .other("not one finger on the paper after EM (\(downs.count) Df, \(ups) Uf after the first): not read as late")
+        }
+        let begun = after.map(\.name).filter { ["EP", "ED", "EPx", "EPp"].contains($0) }
+        guard begun.isEmpty else {
+            return .other("a gesture began after EM (\(begun.joined(separator: " "))): not read as late")
+        }
+        guard !after[..<down].contains(where: { $0.name == "c" }) else {
+            return .other("the app drew its own (c) between EM and the tap's Df: not read as late")
+        }
+        return .paper(ms: after[down].time - trace[end].time)
+    }
+
+    /// `dots` strokes that `what` left (pk and ink `before`'s plus `dots`, within 6 s) taken back with the toolbar's ↶ exactly
+    /// `dots` times (`enabledButton`; no event was written, so ↶ undoes the ink, one stroke a step), pk and ink seen one
+    /// less after each (8 s), as `pressForCreateHere` takes back the one dot of a press that came as a tap. Logged; fails
+    /// ("…; not pressed again") and gives false at the first step that does not hold.
+    private func takeBack(_ dots: Int, of what: String, _ app: XCUIApplication, before: EventDragProbe, _ name: String) -> Bool {
+        guard waitForProbe(app, timeout: 6, "\(name): the \(dots) dots of \(what)", until: {
+            $0.pk == before.pk + dots && $0.ink == before.ink + dots
+        }) != nil else {
+            keepScreenshot(app, "\(name) — not \(dots) dots")
+            XCTFail("\(name): \(what) did not leave \(dots) strokes more (pk \(before.pk) → \(probe(app)?.pk ?? -1), "
+                    + "ink \(before.ink) → \(probe(app)?.ink ?? -1)); not pressed again")
+            return false
+        }
+        for step in 1...dots {
+            guard let undo = enabledButton(app, label: Words.toolbarUndo, timeout: 5) else {
+                keepScreenshot(app, "\(name) — no ↶")
+                XCTFail("\(name): no 「\(Words.toolbarUndo)」 (↶) that can be pressed to take back the dots of \(what) "
+                        + "(↶ \(step) of \(dots)); not pressed again")
+                return false
+            }
+            undo.tap()
+            let left = dots - step
+            guard waitForProbe(app, timeout: 8, "\(name): ↶ \(step) of \(dots)", until: {
+                $0.pk == before.pk + left && $0.ink == before.ink + left
+            }) != nil else {
+                keepScreenshot(app, "\(name) — ↶ left a dot")
+                XCTFail("\(name): ↶ \(step) of \(dots) did not take back one dot of \(what) (pk \(before.pk + left + 1) → "
+                        + "\(probe(app)?.pk ?? -1), ink \(before.ink + left + 1) → \(probe(app)?.ink ?? -1)); not pressed again")
+                return false
+            }
+        }
+        log("\(name): ↶ \(dots) times took back the dots of \(what) (pk \(before.pk), ink \(before.ink))")
+        return true
     }
 
     /// §14.34: the press's PencilKit Begin after the finger's touch (`B`−`Df`) and the dot's landing in the ledger after the press's

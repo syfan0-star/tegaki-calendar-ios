@@ -2437,7 +2437,10 @@ jobs:
       # 2 passed, is a real failure (§8.1: the same line of the same file, in the same words), counted from the runs of a
       # tree that presses again. The late lines ("the menu went before the tap", of the month, the menu test and the
       # read-only test: only when the menu can have lived its 10 s, 9.5 s or more) are not counted across runs, as the
-      # month's. Also after a failure; never fails the job.
+      # month's. 12/5 (run 47354360173, docs/R1_5.md): create here's "the tap came late (Df N ms after EM, …), attempt 2",
+      # a first tap of 「ここに予定を作る」 that fell on the paper 5 s or more after the press's end on the app's clock (the
+      # button's life), is one more late line: the regex below takes it as it is (it ends in ", attempt 2"), and it is not
+      # counted across runs, as the menus' late lines (the lead's decision of 12/5). Also after a failure; never fails the job.
       - name: EventDragUITests' second presses (1.5 D1'')
         if: always()
         continue-on-error: true
@@ -2455,7 +2458,7 @@ jobs:
           {
             echo "### EventDragUITests on the iPhone: second presses (1.5 D1'')"
             echo ""
-            echo "- ${COUNT:-0} passed on attempt 2. The same test's \"the press came as a tap (…), attempt 2\" line (the band's, or create here's) in two runs is a real failure, on any device or path and even when attempt 2 passed (§8.1, docs/R1_5.md); the menus' late lines (\"the menu went before the tap\") are not counted across runs."
+            echo "- ${COUNT:-0} passed on attempt 2. The same test's \"the press came as a tap (…), attempt 2\" line (the band's, or create here's) in two runs is a real failure, on any device or path and even when attempt 2 passed (§8.1, docs/R1_5.md); the menus' late lines (\"the menu went before the tap\") and create here's (\"the tap came late\") are not counted across runs."
             if [ -n "$LINES" ]; then printf '%s\n' "$LINES" | sed 's/^/- `/; s/$/`/'; fi
           } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
