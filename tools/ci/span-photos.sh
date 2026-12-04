@@ -132,13 +132,23 @@ watch_photos() {  # watch_photos <udid> <tag>: answers the requests until it is 
       FILE="$(sed -n 1p "$REQ" 2>/dev/null || true)"
       TURN="$(sed -n 2p "$REQ" 2>/dev/null || true)"
       rm -f "$REQ"
+      # r15-alt-span3 only (never merged; PROBE "B, never answered"): span-shots-app's iPad Air 11-inch, the first run.
+      if [ "$GITHUB_REF_NAME" = r15-alt-span3 ] && [ "${2:-}/$FILE" = ipad11/ipad11-landscape-margin-week-control.png ]; then
+        echo "probe: no answer for $FILE (the test's own 90 s, then photo=xcui)"
+        continue
+      fi
       ANSWER=failed
       WHY=""
       N=$((N + 1))
       if [ -n "$FILE" ] && mkdir -p "$(dirname "$OUT/$FILE")"; then
         PHOTO_PART="$PARTS/${2:-run}-$N-${FILE##*/}"
         rm -f "$PHOTO_PART"
-        "$SIMCTL" io "$1" screenshot "$PHOTO_PART" > /dev/null 2>&1 &
+        PHOTO_TOOL="$SIMCTL"
+        # r15-alt-span3 only (never merged; PROBE "B, late"): span-shots-app's iPad mini, the first run (the step's fake).
+        if [ "$GITHUB_REF_NAME" = r15-alt-span3 ] && [ "${2:-}/$FILE" = ipadmini/ipadmini-landscape-margin-week-control.png ]; then
+          PHOTO_TOOL="$RUNNER_TEMP/probe/late/simctl"
+        fi
+        "$PHOTO_TOOL" io "$1" screenshot "$PHOTO_PART" > /dev/null 2>&1 &
         PHOTO_PID=$!
         while kill -0 "$PHOTO_PID" 2>/dev/null && [ $(( $(date +%s) - BEGAN )) -lt "$PHOTO_LIMIT" ]; do sleep 0.2; done
         if kill -0 "$PHOTO_PID" 2>/dev/null; then
