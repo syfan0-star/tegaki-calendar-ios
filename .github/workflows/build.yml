@@ -172,6 +172,11 @@ concurrency:
 jobs:
   build-and-test:
     name: Build and test (iOS Simulator)
+    # r15-alt-ui8 only (1.5, the probe of r15-w-ui's fix after run 47354360173: create here's first tap that reached the
+    # paper 5 s or more after the lift is pressed for once more; the lead's decision L4 of 12/5; never merged): on
+    # r15-alt-* only the job ui-tests runs (this one and the six others below are skipped), as r15-alt-ui4's to
+    # r15-alt-ui7's did.
+    if: ${{ !startsWith(github.ref_name, 'r15-alt-') }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     # 1.1: 75 → 90 (1.0.1's run took 56 min; 1.1 adds Compat10Tests, more unit tests and 10 shots, and a
@@ -2052,6 +2057,8 @@ jobs:
     if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
+    # r15-alt-ui8 only (never merged): 105 stays: the setup and the build (25–35), the probe's step (its 60 below) and
+    # the steps after it (5).
     timeout-minutes: 105
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -2402,30 +2409,56 @@ jobs:
       # step's 70 and the job's 85 were D0's (above).
       # 1.5 D1 (§6.1, the job's comment): the step 70 → 90 and the job 85 → 105. D0's run 46812937551 took this step 43.25 min
       # (the job 45.8) and the control run 46833132357 took EventDragUITests 794.5 s here, so about 55–65 and 90 keeps 25 or more.
+      # r15-alt-ui8 only (never merged): create here's probe (the lead's decision L4 of 12/5) of r15-w-ui's fix after run
+      # 47354360173, on the products built above: testOnAPhoneALongPressOnAnEmptySlotOffersCreateHere alone, in five sets,
+      # each its own `test-without-building` with the test runner's CH_PROBE (TEST_RUNNER_CH_PROBE; only this branch's
+      # EventDragUITests reads it): asis 5 iterations (none), mt1 3 (MT1: 5.5 s before the first tap), mt2 1 (MT2: 5.5 s
+      # before both taps), ma2 1 (MA2: the app's button does nothing, `--probe-ch-MA2`, the one mutation of the app) and
+      # mhp 1 (MHp, the lead's MH': the first tap on the paper 80 pt below the button's frame, inside its 5 s; the test
+      # alone). No `-retry-tests-on-failure`. Each set's log (ch-<set>.log), app output and attachments
+      # (attachments-<set>) go to shots/ui-tests (the artifact ui-tests); the five logs make ui-tests.log, which the
+      # second presses' step below reads. Never fails by itself (mt2, ma2 and mhp fail the test on purpose); "Create
+      # here's probe, the expected lines" reads them. The test took 64–121 s an iteration (runs 47354360173 and the
+      # ones before), so the 11 iterations and five launches of the runner about 15–30 min, and 60 keeps 30 or more.
       - name: UI tests on an iPhone (the year page's tap, 1.0.1)
-        timeout-minutes: 90
+        timeout-minutes: 60
         run: |
-          set -euo pipefail
+          set -uo pipefail
           UDID="${{ steps.uibuild.outputs.udid }}"
           echo "UI tests on: ${{ steps.uibuild.outputs.name }} ($UDID)"
-          # A freshly booted simulator stays busy for a while (and posts a system banner 15–35 s after
-          # the boot, docs/M6.md §5.1). In run 41172398011 the last UI test met that load (5–10 s per
-          # query) and its tap never reached the app. Boot first and let it settle.
+          # A freshly booted simulator stays busy for a while (docs/M6.md §5.1): boot first and let it settle.
           xcrun simctl boot "$UDID" 2>/dev/null || true
           xcrun simctl bootstatus "$UDID" -b
           sleep 60
           mkdir -p shots/ui-tests
-          rm -rf build/ui-tests.xcresult
-          xcodebuild \
-            -project TegakiCalendar.xcodeproj \
-            -scheme TegakiCalendar \
-            -configuration Debug \
-            -destination "platform=iOS Simulator,id=$UDID" \
-            -derivedDataPath build/UITestData \
-            -resultBundlePath build/ui-tests.xcresult \
-            -only-testing:TegakiCalendarUITests \
-            test-without-building 2>&1 | tee shots/ui-tests/ui-tests.log
-          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
+          CASE="TegakiCalendarUITests/EventDragUITests/testOnAPhoneALongPressOnAnEmptySlotOffersCreateHere"
+          run_case() {  # run_case <set> <CH_PROBE, or empty for none> <iterations>
+            local label="$1" probe="$2" n="$3" log="shots/ui-tests/ch-$1.log" status=0 began
+            began="$(date +%s)"
+            rm -rf "build/ch-$label.xcresult"
+            TEST_RUNNER_CH_PROBE="$probe" xcodebuild \
+              -project TegakiCalendar.xcodeproj \
+              -scheme TegakiCalendar \
+              -configuration Debug \
+              -destination "platform=iOS Simulator,id=$UDID" \
+              -derivedDataPath build/UITestData \
+              -resultBundlePath "build/ch-$label.xcresult" \
+              -only-testing:"$CASE" \
+              -test-iterations "$n" \
+              test-without-building > "$log" 2>&1 || status=$?
+            echo "ch-$label (CH_PROBE ${probe:-none}, $n iterations): xcodebuild $status, $(( $(date +%s) - began )) s"
+            grep -a -E '^event-drag UI: |Test Case .*(passed|failed|skipped)|EventDragUITests\.swift:[0-9]+: error' "$log" || true
+            bash tools/ci/xcresult-app-output.sh "$PWD/shots/ui-tests/ch-$label-app-output.txt" "build/ch-$label.xcresult" || true
+            mkdir -p "shots/ui-tests/attachments-$label"
+            xcrun xcresulttool export attachments --path "build/ch-$label.xcresult" --output-path "shots/ui-tests/attachments-$label" > /dev/null 2>&1 \
+              || echo "::warning::xcresulttool could not export the attachments of ch-$label"
+          }
+          run_case asis "" 5
+          run_case mt1 MT1 3
+          run_case mt2 MT2 1
+          run_case ma2 MA2 1
+          run_case mhp MHp 1
+          for SET in asis mt1 mt2 ma2 mhp; do cat "shots/ui-tests/ch-$SET.log" 2>/dev/null || true; done > shots/ui-tests/ui-tests.log
 
       # 1.5 D1'' (docs/R1_5.md, 「帯と月のテストの直し」 and its review; r15-w-ui after runs 47202719093 and 47239628051, and
       # the lead's decisions of 12/4): EventDragUITests' second presses on this iPhone (the band's and create here's "the
@@ -2461,6 +2494,122 @@ jobs:
             echo "- ${COUNT:-0} passed on attempt 2. The same test's \"the press came as a tap (…), attempt 2\" line (the band's, or create here's) in two runs is a real failure, on any device or path and even when attempt 2 passed (§8.1, docs/R1_5.md); the menus' late lines (\"the menu went before the tap\") and create here's (\"the tap came late\") are not counted across runs."
             if [ -n "$LINES" ]; then printf '%s\n' "$LINES" | sed 's/^/- `/; s/$/`/'; fi
           } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+
+      # r15-alt-ui8 only (never merged): the probe's expected lines, counted in each set's log (the test's own lines,
+      # `^event-drag UI: `, not their NSLog copies; XCTest's case and failure lines): "ok …" or "::error::…" a count, the
+      # photos' names in each set's attachments (a warning only), and the numbers to read (Df − EM of the late taps and of
+      # mhp's, EM → c of the passing paths, the press's and the tap's places, to be read beside run 47354360173's photo:
+      # on the joined path the press at (185.7, 495.6) and the tap at (185.7, 465.7), two dots and no sheet). Fails the job
+      # when a count is not the expected one.
+      - name: Create here's probe, the expected lines (r15-alt-ui8 only)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: |
+          set -uo pipefail
+          FAIL=0
+          c() { grep -a -c -E "$2" "shots/ui-tests/ch-$1.log" 2>/dev/null || true; }   # c <set> <regex>: the lines
+          eq() {  # eq <set> <what> <count> <expected>
+            if [ "$3" = "$4" ]; then echo "ok  $1: $2 = $3"; else echo "::error::$1: $2 = $3, $4 expected"; FAIL=1; fi
+          }
+          photos() {  # photos <set> <name's end> <expected>: the attachments named "create here (…) — <name's end>_…" (a warning only)
+            local n
+            n="$(python3 -I -c 'import json, sys
+          try:
+              tests = json.load(open(sys.argv[1], encoding="utf-8"))
+          except Exception:
+              print("-"); sys.exit(0)
+          names = [str(a.get("suggestedHumanReadableName") or "") for t in tests if isinstance(t, dict) for a in (t.get("attachments") or []) if isinstance(a, dict)]
+          print(sum(1 for n in names if n.startswith("create here (") and (" \u2014 " + sys.argv[2] + "_") in n))' "shots/ui-tests/attachments-$1/manifest.json" "$2" 2>/dev/null || echo -)"
+            if [ "$n" = "$3" ]; then echo "ok  $1: photos — $2 = $n"; else echo "::warning::$1: photos — $2 = $n, $3 expected"; fi
+          }
+          T="Test Case '-\[TegakiCalendarUITests\.EventDragUITests testOnAPhoneALongPressOnAnEmptySlotOffersCreateHere\]'"
+          L='^event-drag UI: '
+          CH='create here \((one page|joined)\): '
+          LATE='the tap came late \(Df [0-9]+ ms after EM, past the button.s 5\.00 s; the tap began [0-9.]+ s and ended [0-9.]+ s after the button came at most\), attempt 2$'
+          NOSHEET='「ここに予定を作る」 opened no create sheet \(「予定を追加」; '
+          EMC='the button took the dot [0-9]+ ms after the lift \(EM → c; its life 5\.00 s, attempt '
+          RES1='the button ○ \(attempt 1\), the sheet 17:00–18:00 ○, the dot taken away ○, left alone \(attempt 1\): gone, the dot stays ○$'
+          RES2='the button ○ \(attempt 2\), the sheet 17:00–18:00 ○, the dot taken away ○, left alone \(attempt 1\): gone, the dot stays ○$'
+          for SET in asis mt1 mt2 ma2 mhp; do
+            [ -f "shots/ui-tests/ch-$SET.log" ] || { echo "::error::no shots/ui-tests/ch-$SET.log"; FAIL=1; }
+            echo "$SET: came as a tap $(c "$SET" "${L}${CH}the press came as a tap \(.*\), attempt 2$"), XCTest's failure meanwhile $(c "$SET" "${L}${CH}XCTest recorded a failure meanwhile"), EM → c not read $(c "$SET" "${L}${CH}the button.s drawing after the lift is not in the trace")"
+          done
+          echo "== asis (none, 5 iterations)"
+          eq asis passed "$(c asis "$T passed")" 5
+          eq asis failed "$(c asis "$T failed")" 0
+          eq asis "probe mutation none" "$(c asis "${L}.*; probe mutation none$")" 5
+          eq asis "the tap came late" "$(c asis "${L}.*the tap came late")" 0
+          eq asis "lines ending in \", attempt 2\"" "$(c asis "${L}.*, attempt 2$")" 0
+          eq asis "EM → c, attempt 1" "$(c asis "${L}${CH}${EMC}1\)$")" 10
+          eq asis "RESULT (attempt 1) all ○" "$(c asis "${L}RESULT ${CH}${RES1}")" 10
+          eq asis "opened no create sheet" "$(c asis "$NOSHEET")" 0
+          grep -a -E "${L}${CH}${EMC}" shots/ui-tests/ch-asis.log | sed -E 's/.*took the dot ([0-9]+) ms.*/\1/' | sort -n | awk '{ v[NR] = $1 } END { if (NR) printf "asis: EM → c %d lines, %d–%d ms, the longest %d ms inside the 5 s\n", NR, v[1], v[NR], 5000 - v[NR] }'
+          photos asis "the create sheet" 10
+          photos asis "no sheet" 0
+          photos asis "the tap came late" 0
+          echo "== mt1 (MT1: 5.5 s before the first tap, 3 iterations)"
+          eq mt1 passed "$(c mt1 "$T passed")" 3
+          eq mt1 failed "$(c mt1 "$T failed")" 0
+          eq mt1 "probe mutation MT1" "$(c mt1 "${L}.*; probe mutation MT1$")" 3
+          eq mt1 "5.5 s before the tap, attempt 1" "$(c mt1 "${L}${CH}probe MT1: 5\.5 s before the tap \(attempt 1\)$")" 6
+          eq mt1 "5.5 s before the tap, attempt 2" "$(c mt1 "${L}${CH}probe MT1: 5\.5 s before the tap \(attempt 2\)$")" 0
+          eq mt1 "late, attempt 2 (one page)" "$(c mt1 "${L}create here \(one page\): ${LATE}")" 3
+          eq mt1 "late, attempt 2 (joined)" "$(c mt1 "${L}create here \(joined\): ${LATE}")" 3
+          eq mt1 "two dots before ↶ (one page, pk 2 → 4)" "$(c mt1 "${L}create here \(one page\): the tap came late \(.*; pk 2 → 4, ink 2 → 4; trace .*\); the two dots are taken back and the screen is checked before pressing again$")" 3
+          eq mt1 "two dots before ↶ (joined, pk 12 → 14)" "$(c mt1 "${L}create here \(joined\): the tap came late \(.*; pk 12 → 14, ink 12 → 14; trace .*\); the two dots are taken back and the screen is checked before pressing again$")" 3
+          eq mt1 "↶ 2 times (one page)" "$(c mt1 "${L}create here \(one page\): ↶ 2 times took back the dots of the press and its late tap \(pk 2, ink 2\)$")" 3
+          eq mt1 "↶ 2 times (joined)" "$(c mt1 "${L}create here \(joined\): ↶ 2 times took back the dots of the press and its late tap \(pk 12, ink 12\)$")" 3
+          eq mt1 "still on the week" "$(c mt1 "${L}${CH}still on the week as before attempt 1 \(.*\); pressed again$")" 6
+          eq mt1 "EM → c, attempt 2" "$(c mt1 "${L}${CH}${EMC}2\)$")" 6
+          eq mt1 "RESULT (attempt 2) all ○" "$(c mt1 "${L}RESULT ${CH}${RES2}")" 6
+          eq mt1 "opened no create sheet" "$(c mt1 "$NOSHEET")" 0
+          grep -a -E "${L}${CH}the tap came late \(Df [0-9]+ ms" shots/ui-tests/ch-mt1.log | grep -a -v ', attempt 2$' | sed -E 's/^event-drag UI: (create here \([a-z ]+\)): the tap came late \(Df ([0-9]+) ms .*the tap began ([0-9.]+ s) and ended ([0-9.]+ s) .*; (pk [0-9]+ → [0-9]+, ink [0-9]+ → [0-9]+); trace (.*)\); the two dots.*/mt1: \1 Df − EM \2 ms, the tap began \3 and ended \4, \5; trace \6/' || true
+          grep -a -E "${L}${CH}(pressed \([0-9.]+, [0-9.]+\) for|pressed 「event\.createHere」 at)" shots/ui-tests/ch-mt1.log | sed 's/^event-drag UI: /mt1: /' || true
+          photos mt1 "no sheet" 6
+          photos mt1 "the tap came late" 6
+          photos mt1 "the create sheet" 6
+          echo "== mt2 (MT2: 5.5 s before both taps, 1 iteration)"
+          eq mt2 passed "$(c mt2 "$T passed")" 0
+          eq mt2 failed "$(c mt2 "$T failed")" 1
+          eq mt2 "probe mutation MT2" "$(c mt2 "${L}.*; probe mutation MT2$")" 1
+          eq mt2 "5.5 s before the tap, attempt 1" "$(c mt2 "${L}${CH}probe MT2: 5\.5 s before the tap \(attempt 1\)$")" 2
+          eq mt2 "5.5 s before the tap, attempt 2" "$(c mt2 "${L}${CH}probe MT2: 5\.5 s before the tap \(attempt 2\)$")" 2
+          eq mt2 "late, attempt 2" "$(c mt2 "${L}${CH}${LATE}")" 2
+          eq mt2 "↶ 2 times" "$(c mt2 "${L}${CH}↶ 2 times took back the dots of the press and its late tap")" 2
+          eq mt2 "late both times (one page)" "$(c mt2 "create here \(one page\): ${NOSHEET}attempts: 2; the tap came late both times \(Df [0-9]+ ms, then [0-9]+ ms after EM\); the tap began")" 1
+          eq mt2 "late both times (joined)" "$(c mt2 "create here \(joined\): ${NOSHEET}attempts: 2; the tap came late both times \(Df [0-9]+ ms, then [0-9]+ ms after EM\); the tap began")" 1
+          eq mt2 "opened no create sheet, all" "$(c mt2 "$NOSHEET")" 2
+          eq mt2 "RESULT" "$(c mt2 "${L}RESULT ")" 0
+          photos mt2 "no sheet" 2
+          photos mt2 "no sheet (attempt 2)" 2
+          photos mt2 "the tap came late" 2
+          echo "== ma2 (MA2: the app's button does nothing, 1 iteration)"
+          eq ma2 passed "$(c ma2 "$T passed")" 0
+          eq ma2 failed "$(c ma2 "$T failed")" 1
+          eq ma2 "probe mutation MA2" "$(c ma2 "${L}.*; probe mutation MA2$")" 1
+          eq ma2 "launched with --probe-ch-MA2" "$(c ma2 "${L}${CH}launched on .* --probe-ch-MA2 ")" 2
+          eq ma2 "no Df after EM" "$(c ma2 "${CH}${NOSHEET}the tap did not reach the paper \(no Df after EM\): ")" 2
+          eq ma2 "opened no create sheet, all" "$(c ma2 "$NOSHEET")" 2
+          eq ma2 "the tap came late" "$(c ma2 "${L}.*the tap came late")" 0
+          eq ma2 "lines ending in \", attempt 2\"" "$(c ma2 "${L}.*, attempt 2$")" 0
+          eq ma2 "RESULT" "$(c ma2 "${L}RESULT ")" 0
+          photos ma2 "no sheet" 2
+          photos ma2 "the tap came late" 0
+          echo "== mhp (MH': the first tap on the paper 80 pt below the button, 1 iteration)"
+          eq mhp passed "$(c mhp "$T passed")" 0
+          eq mhp failed "$(c mhp "$T failed")" 1
+          eq mhp "probe mutation MHp" "$(c mhp "${L}.*; probe mutation MHp$")" 1
+          eq mhp "the tap 80 pt below" "$(c mhp "${L}${CH}probe MHp: the tap at \([0-9.]+, [0-9.]+\), 80 pt below the button.s frame ")" 2
+          eq mhp "launched with --probe-ch" "$(c mhp "${L}${CH}launched on .*--probe-ch")" 0
+          eq mhp "on the paper inside 5 s" "$(c mhp "${CH}${NOSHEET}the tap fell on the paper, Df [0-9]+ ms after EM: inside the button.s 5\.00 s \(it went early, or the tap missed it\); the tap began")" 2
+          eq mhp "opened no create sheet, all" "$(c mhp "$NOSHEET")" 2
+          eq mhp "the tap came late" "$(c mhp "${L}.*the tap came late")" 0
+          eq mhp "lines ending in \", attempt 2\"" "$(c mhp "${L}.*, attempt 2$")" 0
+          eq mhp "RESULT" "$(c mhp "${L}RESULT ")" 0
+          grep -a -E "${CH}${NOSHEET}the tap fell on the paper" shots/ui-tests/ch-mhp.log | sed -E 's/.*(create here \([a-z ]+\)): .*the tap fell on the paper, Df ([0-9]+) ms after EM.*/mhp: \1 Df − EM \2 ms/' || true
+          photos mhp "no sheet" 2
+          photos mhp "the tap came late" 0
+          exit $FAIL
 
       # The screenshots YearTapUITests kept (best effort, also after a failure).
       - name: Export the UI test's screenshots
@@ -2582,7 +2731,7 @@ jobs:
     # not on r144-quick, r144-q-* and r144-w-*, but on r144-q-m1. 1.4.5 (docs/R1_4_5_CONTRACT.md §6.1) the same way: not on
     # r145-quick, r145-q-* and r145-w-*, but on r145-q-m1. 1.5 (docs/R1_5_CONTRACT.md §6.1) the same way: not on
     # r15-quick, r15-q-* and r15-w-*, but on r15-q-m1.
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || (startsWith(github.ref_name, 'r14-q-') && github.ref_name != 'r14-q-m1') || github.ref_name == 'r141-quick' || (startsWith(github.ref_name, 'r141-q-') && github.ref_name != 'r141-q-m1') || github.ref_name == 'r142-quick' || (startsWith(github.ref_name, 'r142-q-') && github.ref_name != 'r142-q-m1') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || (startsWith(github.ref_name, 'r143-q-') && github.ref_name != 'r143-q-m1') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || (startsWith(github.ref_name, 'r144-q-') && github.ref_name != 'r144-q-m1') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || (startsWith(github.ref_name, 'r145-q-') && github.ref_name != 'r145-q-m1') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || (startsWith(github.ref_name, 'r15-q-') && github.ref_name != 'r15-q-m1') || startsWith(github.ref_name, 'r15-w-')) }}
+    if: ${{ !startsWith(github.ref_name, 'r15-alt-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || (startsWith(github.ref_name, 'r14-q-') && github.ref_name != 'r14-q-m1') || github.ref_name == 'r141-quick' || (startsWith(github.ref_name, 'r141-q-') && github.ref_name != 'r141-q-m1') || github.ref_name == 'r142-quick' || (startsWith(github.ref_name, 'r142-q-') && github.ref_name != 'r142-q-m1') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || (startsWith(github.ref_name, 'r143-q-') && github.ref_name != 'r143-q-m1') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || (startsWith(github.ref_name, 'r144-q-') && github.ref_name != 'r144-q-m1') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || (startsWith(github.ref_name, 'r145-q-') && github.ref_name != 'r145-q-m1') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || (startsWith(github.ref_name, 'r15-q-') && github.ref_name != 'r15-q-m1') || startsWith(github.ref_name, 'r15-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.9, 0d-2): stays on macos-26 and Xcode 26.6 (the old versions with the Xcode they were
     # made with); only XcodeGen is pinned as in the other jobs. Since D1 1.3 (955fe67) is a partner too (§5.3), and a missing
     # Xcode 26.6 fails the job ("Select Xcode", §3.9).
@@ -3054,7 +3203,7 @@ jobs:
     name: Localized shots (1.2)
     # 1.3's work branches (r13-w-*) skip the two photo jobs so the macOS runners stay free for the jobs the
     # work needs; r13 and main run everything (docs/M7C.md, S1 の残り). Nor on r13-quick (§10.6).
-    if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
+    if: ${{ !startsWith(github.ref_name, 'r15-alt-') && !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     timeout-minutes: 155
@@ -3713,7 +3862,7 @@ jobs:
   # (attempt 1) and 106.0 min (attempt 4). An ordinary run is not longer.
   blank-paper:
     name: Blank paper shots (1.1.1)
-    if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
+    if: ${{ !startsWith(github.ref_name, 'r15-alt-') && !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     timeout-minutes: 175
@@ -4301,7 +4450,7 @@ jobs:
   # the run: the four devices' step 90 → 100 and the job 120 → 135 (the rest of the job 19.2–24.8 min, so ≥ 10 under it).
   span-shots-app:
     name: span-shots (1.3 app)
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
+    if: ${{ !startsWith(github.ref_name, 'r15-alt-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     timeout-minutes: 135
@@ -5204,7 +5353,7 @@ jobs:
   span-shots-my:
     name: span-shots-my (1.4.3 months)
     needs: compat-v1-0
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
+    if: ${{ !startsWith(github.ref_name, 'r15-alt-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     timeout-minutes: 160
@@ -5916,7 +6065,7 @@ jobs:
   fixed-rows-shots:
     name: fixed-rows-shots (1.4.4)
     needs: compat-v1-0
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
+    if: ${{ !startsWith(github.ref_name, 'r15-alt-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
     timeout-minutes: 190

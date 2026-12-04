@@ -230,6 +230,11 @@ final class EventDragUITests: XCTestCase {
     /// the press's end, after the canvas notes `EM`, and never fires early): a first tap that fell on the paper (`Df`) this
     /// long or longer after `EM` came late and may be pressed for once more (`createHere`, `tapLanding`); sooner is a failure.
     private static let createHereLife: TimeInterval = 5
+    /// r15-alt-ui8 only (never merged): the probe's mutation of create here's step 1 (the test runner's CH_PROBE, from
+    /// build.yml's TEST_RUNNER_CH_PROBE), "" for none. MT1: 5.5 s before the first tap (attempt 1); MT2: 5.5 s before the
+    /// tap on both attempts; MA2: the app's button does nothing (`--probe-ch-MA2`, the one mutation of the app); MHp (the
+    /// lead's MH'): the first tap at the paper 80 pt below the button's frame, inside its 5 s (the test alone).
+    private static let probeMutation = ProcessInfo.processInfo.environment["CH_PROBE"] ?? ""
     /// A toast's life with the probe (`ScreenshotMode.probeToastDuration` in Sources/TegakiCalendar/Support/ScreenshotMode.swift:
     /// `--screenshot-probe` keeps every toast 20 s, one with 「取り消す」 too, whose own is `ToastView.actionDuration`, 10 s), for
     /// the words of `pressToastAction`'s failures (a UI test cannot import the app).
@@ -308,7 +313,7 @@ final class EventDragUITests: XCTestCase {
         guard idiom == .phone || idiom == .pad else { throw XCTSkip("the finger's UI tests are for an iPhone or an iPad") }
         continueAfterFailure = true
         let rig = Rig(phone: idiom == .phone, features: Features.read())
-        log("\(rig.name); EventFeatures \(rig.features.text)")
+        log("\(rig.name); EventFeatures \(rig.features.text); probe mutation \(Self.probeMutation.isEmpty ? "none" : Self.probeMutation)")
         return rig
     }
 
@@ -1033,7 +1038,18 @@ final class EventDragUITests: XCTestCase {
         // needed the app's 499 MB output and the screen recording to tell).
         while true {
             let since = first.start.addingTimeInterval(rig.hold)
-            let tap = tapAt(app, Ids.createHere, frame: first.frame, since: since, name)
+            // r15-alt-ui8 only (never merged): the probe's mutations of the tap (`probeMutation`).
+            var target = first.frame
+            if Self.probeMutation == "MT2" || (Self.probeMutation == "MT1" && first.attempt == 1) {
+                log("\(name): probe \(Self.probeMutation): 5.5 s before the tap (attempt \(first.attempt))")
+                Thread.sleep(forTimeInterval: 5.5)
+            }
+            if Self.probeMutation == "MHp" && first.attempt == 1 {
+                target = first.frame.offsetBy(dx: 0, dy: first.frame.height / 2 + 80)
+                log("\(name): probe MHp: the tap at \(text(CGPoint(x: target.midX, y: target.midY))), 80 pt below the button's "
+                    + "frame \(text(first.frame)) (attempt \(first.attempt))")
+            }
+            let tap = tapAt(app, Ids.createHere, frame: target, since: since, name)
             if case .missed(let why, _) = tap {
                 keepScreenshot(app, "\(name) — the button went")
                 return XCTFail("\(name): 「ここに予定を作る」 went before its tap (\(why); it lives 5 s from the lift, §3.6)")
@@ -1485,7 +1501,7 @@ final class EventDragUITests: XCTestCase {
         app.launchArguments = [
             "--screenshot-mode", "--screenshot-month", "2026-10", "--screenshot-page", page,
             "--screenshot-span", joined ? "on" : "off", "--screenshot-event-writes", "--screenshot-probe",
-        ] + view(rig, page: page) + extra + [
+        ] + view(rig, page: page) + extra + (Self.probeMutation == "MA2" ? ["--probe-ch-MA2"] : []) + [
             "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP",
             "-allowFingerDrawing", rig.fingerDraws ? "YES" : "NO", "-allowFingerDrawingChosen", "YES",
         ]
