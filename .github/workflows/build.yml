@@ -4296,12 +4296,19 @@ jobs:
   # (46119423355) and 82.6 (46129477127 attempt 2), and V's attempt 1 (45721608435) hit the 90-minute limit 30 s after the
   # four devices' tests had passed (docs/R1_4_2.md:1083; about 92 needed). This job has no continue-on-error, so a cut fails
   # the run: the four devices' step 90 → 100 and the job 120 → 135 (the rest of the job 19.2–24.8 min, so ≥ 10 under it).
+  # 1.5 (docs/R1_5.md, the full run 47354360173; contract §8.1, R1_5.md:1197; the lead's rule (c), "under 10 min left"):
+  # a device's margins are taken once more when a turned one fell back to XCUIScreenshot (the step's comment). In the 21
+  # finished attempts read (46192807241–47354360173) the step took 47.3–90.9 min (47023397157: 90.9) and the rest of the job
+  # up to 31.4 (47354360173, the language photos 24.2 of it). A re-take adds about 4 (xcodebuild's start and
+  # testOldVersionMargins, 127–183 s), 13–14 when its watchdog stops it: the step 100 → 110 (≥ 14 over 90.9 + 4, ≥ 6 with a
+  # stopped re-take) and the job 135 → 155 (≥ 10 after a step stopped at 110). A device's one more run (-again, 25–36 more)
+  # was not within 100 and is not within 110 either.
   span-shots-app:
     name: span-shots (1.3 app)
     if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
-    timeout-minutes: 135
+    timeout-minutes: 155
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -4479,7 +4486,7 @@ jobs:
       # the other devices have had their turn.
       - name: Shots on four devices (SpanShotsUITests)
         id: devices
-        timeout-minutes: 100
+        timeout-minutes: 110
         run: |
           set -uo pipefail
           OUT="$PWD/shots/span-app"
@@ -4512,32 +4519,72 @@ jobs:
           FAILED=0
           # The photos of a turned screen (SpanShotsUITests.simulatorPhoto): a request <name>.request holds the file (under
           # $OUT) and the turn; the answer <name>.request.done ("ok" or "failed") is written whole, then renamed.
-          watch_photos() {  # watch_photos <udid>: answers the requests until it is stopped
-            local REQ FILE TURN ANSWER
+          # 1.5 (docs/R1_5.md, the full run 47354360173 attempt 1 and D1'' 47005343720; contract §8.1): `simctl io screenshot`
+          # twice did not return for 150–163 s; the frozen test stops waiting at 90 s (SpanShotsUITests.swift:430) and writes
+          # its own XCUIScreenshot, and the late simctl then wrote the next launch's white window over it (C3-m4, control
+          # 860264,860264). So simctl is called by its own path (`xcrun -f`: no xcrun between, a signal reaches simctl), into a
+          # part file outside $OUT with a name of its own ($RUNNER_TEMP/span-photo-parts/<tag>-<n>-<file>); after PHOTO_LIMIT s
+          # it is stopped (TERM, KILL 2 s later) and the answer is "failed"; the part is moved over $OUT/<file> only when it
+          # came, was stood up and is still within PHOTO_DEADLINE s of the request (the test waits 90). The watcher's TERM
+          # (run_shots' kill) stops a simctl in flight and removes its part. The answer's line gives the seconds.
+          SIMCTL="$(xcrun -f simctl 2>/dev/null || true)"
+          if [ ! -x "$SIMCTL" ]; then echo "::error::xcrun -f simctl gave no simctl (\"$SIMCTL\"): no turned photos."; exit 1; fi
+          PARTS="$RUNNER_TEMP/span-photo-parts"
+          mkdir -p "$PARTS"
+          PHOTO_LIMIT=75
+          PHOTO_DEADLINE=80
+          watch_photos() {  # watch_photos <udid> <tag>: answers the requests until it is stopped
+            local REQ FILE TURN ANSWER WHY BEGAN TURN_SIZE N=0
+            PHOTO_PID=""
+            PHOTO_PART=""
+            trap 'if [ -n "$PHOTO_PID" ]; then kill -TERM "$PHOTO_PID" 2>/dev/null || true; sleep 2; kill -KILL "$PHOTO_PID" 2>/dev/null || true; wait "$PHOTO_PID" 2>/dev/null || true; fi; if [ -n "$PHOTO_PART" ]; then rm -f "$PHOTO_PART"; fi; exit 0' TERM
             while :; do
               for REQ in "$REQUESTS"/*.request; do
                 [ -f "$REQ" ] || continue
-                FILE="$(sed -n 1p "$REQ")"
-                TURN="$(sed -n 2p "$REQ")"
+                BEGAN="$(date +%s)"
+                FILE="$(sed -n 1p "$REQ" 2>/dev/null || true)"
+                TURN="$(sed -n 2p "$REQ" 2>/dev/null || true)"
                 rm -f "$REQ"
                 ANSWER=failed
-                if [ -n "$FILE" ] && mkdir -p "$(dirname "$OUT/$FILE")" && xcrun simctl io "$1" screenshot "$OUT/$FILE" > /dev/null 2>&1; then
-                  ANSWER=ok
-                  # 1.4 D0b (docs/M7D.md, D0b; the rule of docs/M7D_CONTRACT.md §3.5 (g)): the iOS 27.2 simulator writes a
-                  # turned screen's photo in landscape already (D0, run 44632524223: turned by the test's 270° the iPad Air
-                  # 11-inch's landscape margin photos came out 1640x2360, and span_margin cannot count them), so the photo
-                  # is turned only when the PNG is taller than wide (until iOS 26 it always was); a PNG whose size cannot be
-                  # read is a failed photo, as a failed turn was. The test's request (SpanShotsUITests.swift, frozen in
-                  # TESTS_1_3) still says 270.
-                  if [ -n "$TURN" ]; then
-                    TURN_SIZE="$(sips -g pixelWidth -g pixelHeight "$OUT/$FILE" 2>/dev/null | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print w + 0, h + 0 }' || true)"
-                    case "$TURN_SIZE" in
-                      ''|"0 "*|*" 0") ANSWER=failed ;;
-                      *) if [ "${TURN_SIZE#* }" -gt "${TURN_SIZE% *}" ] && ! sips -r "$TURN" "$OUT/$FILE" > /dev/null 2>&1; then ANSWER=failed; fi ;;
-                    esac
+                WHY=""
+                N=$((N + 1))
+                if [ -n "$FILE" ] && mkdir -p "$(dirname "$OUT/$FILE")"; then
+                  PHOTO_PART="$PARTS/${2:-run}-$N-${FILE##*/}"
+                  rm -f "$PHOTO_PART"
+                  "$SIMCTL" io "$1" screenshot "$PHOTO_PART" > /dev/null 2>&1 &
+                  PHOTO_PID=$!
+                  while kill -0 "$PHOTO_PID" 2>/dev/null && [ $(( $(date +%s) - BEGAN )) -lt "$PHOTO_LIMIT" ]; do sleep 0.2; done
+                  if kill -0 "$PHOTO_PID" 2>/dev/null; then
+                    kill -TERM "$PHOTO_PID" 2>/dev/null || true
+                    sleep 2
+                    kill -KILL "$PHOTO_PID" 2>/dev/null || true
+                    wait "$PHOTO_PID" 2>/dev/null || true
+                    WHY=" (simctl gave no photo in $PHOTO_LIMIT s: stopped)"
+                  elif wait "$PHOTO_PID" && [ -s "$PHOTO_PART" ]; then
+                    ANSWER=ok
+                    # 1.4 D0b (docs/M7D.md, D0b; the rule of docs/M7D_CONTRACT.md §3.5 (g)): the iOS 27.2 simulator writes a
+                    # turned screen's photo in landscape already (D0, run 44632524223: turned by the test's 270° the iPad Air
+                    # 11-inch's landscape margin photos came out 1640x2360, and span_margin cannot count them), so the photo
+                    # is turned only when the PNG is taller than wide (until iOS 26 it always was); a PNG whose size cannot be
+                    # read is a failed photo, as a failed turn was. The test's request (SpanShotsUITests.swift, frozen in
+                    # TESTS_1_3) still says 270.
+                    if [ -n "$TURN" ]; then
+                      TURN_SIZE="$(sips -g pixelWidth -g pixelHeight "$PHOTO_PART" 2>/dev/null | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print w + 0, h + 0 }' || true)"
+                      case "$TURN_SIZE" in
+                        ''|"0 "*|*" 0") ANSWER=failed; WHY=" (its size could not be read)" ;;
+                        *) if [ "${TURN_SIZE#* }" -gt "${TURN_SIZE% *}" ] && ! sips -r "$TURN" "$PHOTO_PART" > /dev/null 2>&1; then ANSWER=failed; WHY=" (not turned)"; fi ;;
+                      esac
+                    fi
+                    if [ "$ANSWER" = ok ] && [ $(( $(date +%s) - BEGAN )) -gt "$PHOTO_DEADLINE" ]; then ANSWER=failed; WHY=" (ready after $PHOTO_DEADLINE s: left out)"; fi
+                    if [ "$ANSWER" = ok ] && ! mv -f "$PHOTO_PART" "$OUT/$FILE"; then ANSWER=failed; WHY=" (not moved into place)"; fi
+                  else
+                    WHY=" (simctl failed or wrote nothing)"
                   fi
+                  PHOTO_PID=""
+                  rm -f "$PHOTO_PART"
+                  PHOTO_PART=""
                 fi
-                echo "the photo $FILE for the test: $ANSWER"
+                echo "the photo $FILE for the test: $ANSWER$WHY, $(( $(date +%s) - BEGAN )) s"
                 echo "$ANSWER" > "$REQ.done.part"
                 mv "$REQ.done.part" "$REQ.done"
               done
@@ -4616,7 +4663,7 @@ jobs:
               done
             }
             run_shots() {  # run_shots <result bundle suffix>: the four tests on $UDID, the photo watcher and the watchdog beside them
-              watch_photos "$UDID" &
+              watch_photos "$UDID" "$ID$1" &
               WATCHER=$!
               STATUS=0
               TEST_RUNNER_TEGAKI_SPAN_SHOT_OUT="$OUT" TEST_RUNNER_TEGAKI_SPAN_SHOT_DEVICE="$ID" \
@@ -4671,6 +4718,61 @@ jobs:
             fi
             grep -E "Test Case .*(passed|failed|skipped)|error:|Executed " "$OUT/$ID-tests.log" | tail -n 30 || true
             if [ "$STATUS" != 0 ]; then echo "::error::SpanShotsUITests on $ID ended with $STATUS (shots/span-app/$ID-tests.log)."; FAILED=1; fi
+            # 1.5 (docs/R1_5.md, the full run 47354360173 attempt 1 and D1'' 47005343720; contract §8.1, R1_5.md:1197): a turned
+            # margin photo the test took itself (photo=xcui: the job's simctl photo did not come in time) is the portrait frame
+            # buffer cut sideways, never a count (SpanShotsUITests' class comment); twice it failed C3-m4. The test is frozen
+            # (TESTS_1_3), so the job takes the device's margins once more: testOldVersionMargins alone, after its margin lines
+            # are taken out of lines/<id>.txt (the gate counts 30) and kept with the photo=xcui photos in $OUT/retake/ (not
+            # .png: no count reads them), any simctl screenshot still running on this device is stopped (KILL 2 s after TERM)
+            # and the requests are emptied; the photo watcher and the watchdog stand beside it (<id>-tests-retake.log,
+            # span-app-<id>-retake.xcresult, <id>-watchdog-retake.txt). Only after a run that passed (any other failure stands).
+            # A warning each time and a line in retakes.txt (the summary's count); the re-take's failure, its watchdog's stop
+            # or a turned margin photo with photo=xcui again fails the step.
+            RETAKE_FILES="$({ grep -E "^span margin shot: device=$ID .*orientation=landscape .* photo=xcui( |$)" "$OUT/lines/$ID.txt" 2>/dev/null || true; } | sed -E 's/.* file=([^ ]+).*/\1/' | tr '\n' ' ')"
+            if [ "$STATUS" = 0 ] && [ -n "$RETAKE_FILES" ]; then
+              echo "::warning::$ID: turned margin photos the test took itself (photo=xcui: ${RETAKE_FILES% }); testOldVersionMargins runs once more on $ID."
+              mkdir -p "$OUT/retake"
+              grep -E "^span margin shot: device=$ID " "$OUT/lines/$ID.txt" > "$OUT/retake/$ID-lines-first.txt" || true
+              for F in $RETAKE_FILES; do
+                if [ -f "$OUT/$F" ]; then cp "$OUT/$F" "$OUT/retake/${F%.png}.first-png" || true; fi
+              done
+              if ! sed -i '' "/^span margin shot: device=$ID /d" "$OUT/lines/$ID.txt"; then echo "::error::$ID: the margin lines could not be taken out of lines/$ID.txt before the re-take."; FAILED=1; fi
+              LEFT="$({ pgrep -f "simctl io $UDID screenshot" || true; } | wc -l | tr -d ' ')"
+              if [ "$LEFT" != 0 ]; then
+                echo "::warning::$ID: $LEFT simctl screenshots still running on $ID before the re-take; stopped."
+                pkill -TERM -f "simctl io $UDID screenshot" || true
+                sleep 2
+                pkill -KILL -f "simctl io $UDID screenshot" || true
+              fi
+              rm -f "$REQUESTS"/*.request "$REQUESTS"/*.request.done "$REQUESTS"/*.request.done.part
+              watch_photos "$UDID" "$ID-retake" &
+              RETAKE_WATCHER=$!
+              RETAKE_STATUS=0
+              TEST_RUNNER_TEGAKI_SPAN_SHOT_OUT="$OUT" TEST_RUNNER_TEGAKI_SPAN_SHOT_DEVICE="$ID" \
+              TEST_RUNNER_TEGAKI_SPAN_SHOT_REQUESTS="$REQUESTS" xcodebuild \
+                -project TegakiCalendar.xcodeproj \
+                -scheme TegakiCalendar \
+                -configuration Debug \
+                -destination "platform=iOS Simulator,id=$UDID" \
+                -derivedDataPath build/SpanAppData \
+                -resultBundlePath "build/span-app-$ID-retake.xcresult" \
+                -only-testing:TegakiCalendarUITests/SpanShotsUITests/testOldVersionMargins \
+                test-without-building > "$OUT/$ID-tests-retake.log" 2>&1 &
+              RETAKE_PID=$!
+              watchdog "$RETAKE_PID" "$OUT/$ID-tests-retake.log" "$OUT/$ID-watchdog-retake.txt" &
+              RETAKE_DOG=$!
+              wait "$RETAKE_PID" || RETAKE_STATUS=$?
+              kill "$RETAKE_DOG" "$RETAKE_WATCHER" 2>/dev/null || true
+              wait "$RETAKE_DOG" 2>/dev/null || true
+              wait "$RETAKE_WATCHER" 2>/dev/null || true
+              if [ -s "$OUT/$ID-watchdog-retake.txt" ] && [ "$RETAKE_STATUS" = 0 ]; then RETAKE_STATUS=143; fi
+              grep -E "Test Case .*(passed|failed|skipped)|error:|Executed " "$OUT/$ID-tests-retake.log" | tail -n 5 || true
+              XCUI_AGAIN="$({ grep -E "^span margin shot: device=$ID .*orientation=landscape .* photo=xcui( |$)" "$OUT/lines/$ID.txt" 2>/dev/null || true; } | wc -l | tr -d ' ')"
+              echo "$ID: ${RETAKE_FILES% } (photo=xcui) taken again: status $RETAKE_STATUS, photo=xcui again $XCUI_AGAIN" | tee -a "$OUT/retakes.txt"
+              if [ -s "$OUT/$ID-watchdog-retake.txt" ]; then echo "::error::$ID: $(cat "$OUT/$ID-watchdog-retake.txt") (the margins' re-take)."; fi
+              if [ "$RETAKE_STATUS" != 0 ]; then echo "::error::testOldVersionMargins taken again on $ID ended with $RETAKE_STATUS (shots/span-app/$ID-tests-retake.log)."; FAILED=1; fi
+              if [ "$XCUI_AGAIN" != 0 ]; then echo "::error::$ID: $XCUI_AGAIN turned margin photos with photo=xcui in the re-take too (shots/span-app/lines/$ID.txt): the job's simctl photo did not come twice."; FAILED=1; fi
+            fi
             # 1.4.2 (docs/R1_4_2_CONTRACT.md §3.9, §7.3, 0f-30): the dark photos, last on this device: the simulator in dark mode,
             # PaletteShotsUITests' testDarkPalettePhotos alone (TEST_RUNNER_TEGAKI_PALETTE_DARK=1; it skips itself otherwise, and
             # testPalettePhotos skips itself here), then light again at once. Photos only: a failure is a warning. The watchdog
@@ -4711,7 +4813,7 @@ jobs:
             # (tools/ci/xcresult-app-output.sh, best effort; NSLog writes its lines there too). Gate 3 reads
             # shots/span-app/lines/<id>.txt (frame=, the state).
             bash tools/ci/log-reach.sh "span-shots $ID (log show)" "$OUT/$ID-log.txt" 'toolbar: paperArea=' || true
-            bash tools/ci/xcresult-app-output.sh "$OUT/$ID-app-output.txt" "build/span-app-$ID.xcresult" "build/span-app-$ID-again.xcresult" || true
+            bash tools/ci/xcresult-app-output.sh "$OUT/$ID-app-output.txt" "build/span-app-$ID.xcresult" "build/span-app-$ID-again.xcresult" "build/span-app-$ID-retake.xcresult" || true
             bash tools/ci/log-reach.sh "span-shots $ID (the app's output)" "$OUT/$ID-app-output.txt" 'toolbar: paperArea=' || true
             grep -h -E 'span shot: ' "$OUT/$ID-log.txt" "$OUT/$ID-app-output.txt" 2>/dev/null | awk '{ i = index($0, "span shot: "); if (i > 1) $0 = substr($0, i); print }' || true
             # 1.4.1 (§7.4): PaletteShotsUITests' lines (the photos are the lead's to compare; `ok=no` is a warning only) and the
@@ -4728,6 +4830,11 @@ jobs:
               xcrun simctl shutdown "$UDID" || true
             fi
           done
+          # 1.5: a part left in $RUNNER_TEMP/span-photo-parts is a simctl photo that came after the watcher had let it go (stopped
+          # at PHOTO_LIMIT, or by the watcher's TERM): it never reached $OUT. Listed with a warning (the re-take's reason, or a
+          # simctl that escaped its stop).
+          LATE_PARTS="$({ find "$PARTS" -type f 2>/dev/null || true; } | wc -l | tr -d ' ')"
+          if [ "$LATE_PARTS" != 0 ]; then echo "::warning::$LATE_PARTS simctl photos came after their watcher let them go (in \$RUNNER_TEMP/span-photo-parts, never in shots/span-app):"; ls -la "$PARTS" || true; fi
           ls -la "$OUT"
           exit "$FAILED"
 
@@ -4917,11 +5024,12 @@ jobs:
           : > "$OUT/span-margin.txt"
           while read -r DEVICE KIND ORIENT VARIANT LEFT RIGHT COLS FRAME TURNED HOW; do
             [ "$VARIANT" = single ] || continue
-            CONTROL="$(awk -v d="$DEVICE" -v k="$KIND" -v o="$ORIENT" '$1 == d && $2 == k && $3 == o && $4 == "control" { print $5 " " $6; exit }' "$RECORDS")"
-            CL="${CONTROL%% *}"; CR="${CONTROL##* }"
+            CONTROL="$(awk -v d="$DEVICE" -v k="$KIND" -v o="$ORIENT" '$1 == d && $2 == k && $3 == o && $4 == "control" { print $5 " " $6 " " $10; exit }' "$RECORDS")"
+            CL=""; CR=""; CHOW=""
+            if [ -n "$CONTROL" ]; then read -r CL CR CHOW <<< "$CONTROL" || true; fi
             NOTE=""
             if [ "$TURNED" = no ]; then NOTE=" (the screen did not turn: a portrait count)"; fi
-            echo "span margin: $DEVICE $KIND $ORIENT left=$LEFT right=$RIGHT cols=$COLS frame=$FRAME side=left control=${CL:-?},${CR:-?} photo=$HOW$NOTE" | tee -a "$OUT/span-margin.txt"
+            echo "span margin: $DEVICE $KIND $ORIENT left=$LEFT right=$RIGHT cols=$COLS frame=$FRAME side=left control=${CL:-?},${CR:-?} photo=$HOW control-photo=${CHOW:-?}$NOTE" | tee -a "$OUT/span-margin.txt"
             if [ -z "$CONTROL" ]; then
               echo "::error::no control photo for $DEVICE $KIND $ORIENT."
               FAILED=1
@@ -5071,16 +5179,19 @@ jobs:
             BANDS=$(( $(count "$OUT" '*-boundary.png') + $(count "$OUT" '*-overview.png') + $(count "$OUT" '*-sunday.png') ))
             echo "Photos: bands $BANDS (21 expected), pairs $(count "$OUT" '*-shift-*.png') (8), margins $(count "$OUT" '*-margin-*.png') (30), week memo $(count "$OUT" '*-portrait-week-memo-*.png') (4), the neighbour ink's PDF $(count "$OUT" 'span-pdf-neighbor-ink.png') (1)."
             echo ""
+            echo "Margins taken again (a turned margin photo the test took itself, photo=xcui; 0 expected): $({ cat "$OUT/retakes.txt" 2>/dev/null || true; } | grep -c . || true)"
+            if [ -s "$OUT/retakes.txt" ]; then sed 's/^/- /' "$OUT/retakes.txt"; fi
+            echo ""
             echo "1.4.1's and 1.4.2's palette photos (artifact palette-shots): $(count "$OUT/palette" '*.png') (33 expected: the 13-inch iPad 21, the iPad mini 5, the iPhone 17 7; 1.4.1's 22 + 1.4.2's 11: the colour panel 6 + 1 + 1, the dots 1, dark 2); \`ok=no\` lines: $({ cat "$OUT"/palette/lines-*.txt 2>/dev/null || true; } | grep -c ' ok=no' || true)."
             echo ""
             echo "#### The old versions' margins (pixels beside the page that are not the desk; the control must be 0,0)"
             echo ""
-            echo "| device | page | orientation | left | right | control | columns | canvas (pt) | photo |"
+            echo "| device | page | orientation | left | right | control | columns | canvas (pt) | photo (single / control) |"
             echo "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"
             if [ -s "$OUT/span-margin.txt" ]; then
               awk '{ v["device"] = $3; v["kind"] = $4; v["orientation"] = $5
                      for (i = 6; i <= NF; i++) { n = index($i, "="); if (n > 1) v[substr($i, 1, n - 1)] = substr($i, n + 1) }
-                     printf "| %s | %s | %s | %s | %s | %s | %s | %s | %s |\n", v["device"], v["kind"], v["orientation"], v["left"], v["right"], v["control"], v["cols"], v["frame"], v["photo"] }' "$OUT/span-margin.txt"
+                     printf "| %s | %s | %s | %s | %s | %s | %s | %s | %s |\n", v["device"], v["kind"], v["orientation"], v["left"], v["right"], v["control"], v["cols"], v["frame"], v["photo"] " / " v["control-photo"] }' "$OUT/span-margin.txt"
             else
               echo "| (none) | | | | | | | | |"
             fi
@@ -5431,28 +5542,64 @@ jobs:
           }
           # The photos of a turned screen (SpanMonthYearShotsUITests.simulatorPhoto): a request <name>.request holds the file
           # (under $OUT) and the turn; the answer <name>.request.done ("ok" or "failed") is written whole, then renamed.
-          watch_photos() {  # watch_photos <udid>: answers the requests until it is stopped
-            local REQ FILE TURN ANSWER TURN_SIZE
+          # 1.5 (docs/R1_5.md, span-shots-app's C3-m4 of the full run 47354360173): span-shots-app's guard, the same lines: simctl
+          # by its own path into a part outside $OUT ($RUNNER_TEMP/span-my-photo-parts), stopped after PHOTO_LIMIT s, moved over
+          # $OUT/<file> only within PHOTO_DEADLINE s of the request (this test waits 90 too, SpanMonthYearShotsUITests.swift:516),
+          # and a simctl in flight stopped with the watcher; a late simctl can no longer write over the test's own photo.
+          SIMCTL="$(xcrun -f simctl 2>/dev/null || true)"
+          if [ ! -x "$SIMCTL" ]; then echo "::error::xcrun -f simctl gave no simctl (\"$SIMCTL\"): no turned photos."; exit 1; fi
+          PARTS="$RUNNER_TEMP/span-my-photo-parts"
+          mkdir -p "$PARTS"
+          PHOTO_LIMIT=75
+          PHOTO_DEADLINE=80
+          watch_photos() {  # watch_photos <udid> <tag>: answers the requests until it is stopped
+            local REQ FILE TURN ANSWER WHY BEGAN TURN_SIZE N=0
+            PHOTO_PID=""
+            PHOTO_PART=""
+            trap 'if [ -n "$PHOTO_PID" ]; then kill -TERM "$PHOTO_PID" 2>/dev/null || true; sleep 2; kill -KILL "$PHOTO_PID" 2>/dev/null || true; wait "$PHOTO_PID" 2>/dev/null || true; fi; if [ -n "$PHOTO_PART" ]; then rm -f "$PHOTO_PART"; fi; exit 0' TERM
             while :; do
               for REQ in "$REQUESTS"/*.request; do
                 [ -f "$REQ" ] || continue
-                FILE="$(sed -n 1p "$REQ")"
-                TURN="$(sed -n 2p "$REQ")"
+                BEGAN="$(date +%s)"
+                FILE="$(sed -n 1p "$REQ" 2>/dev/null || true)"
+                TURN="$(sed -n 2p "$REQ" 2>/dev/null || true)"
                 rm -f "$REQ"
                 ANSWER=failed
-                if [ -n "$FILE" ] && mkdir -p "$(dirname "$OUT/$FILE")" && xcrun simctl io "$1" screenshot "$OUT/$FILE" > /dev/null 2>&1; then
-                  ANSWER=ok
-                  # The iOS 27.2 simulator writes a turned screen in landscape already: turned only when taller than wide
-                  # (span-shots-app's rule); a PNG whose size cannot be read is a failed photo.
-                  if [ -n "$TURN" ]; then
-                    TURN_SIZE="$(sips -g pixelWidth -g pixelHeight "$OUT/$FILE" 2>/dev/null | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print w + 0, h + 0 }' || true)"
-                    case "$TURN_SIZE" in
-                      ''|"0 "*|*" 0") ANSWER=failed ;;
-                      *) if [ "${TURN_SIZE#* }" -gt "${TURN_SIZE% *}" ] && ! sips -r "$TURN" "$OUT/$FILE" > /dev/null 2>&1; then ANSWER=failed; fi ;;
-                    esac
+                WHY=""
+                N=$((N + 1))
+                if [ -n "$FILE" ] && mkdir -p "$(dirname "$OUT/$FILE")"; then
+                  PHOTO_PART="$PARTS/${2:-run}-$N-${FILE##*/}"
+                  rm -f "$PHOTO_PART"
+                  "$SIMCTL" io "$1" screenshot "$PHOTO_PART" > /dev/null 2>&1 &
+                  PHOTO_PID=$!
+                  while kill -0 "$PHOTO_PID" 2>/dev/null && [ $(( $(date +%s) - BEGAN )) -lt "$PHOTO_LIMIT" ]; do sleep 0.2; done
+                  if kill -0 "$PHOTO_PID" 2>/dev/null; then
+                    kill -TERM "$PHOTO_PID" 2>/dev/null || true
+                    sleep 2
+                    kill -KILL "$PHOTO_PID" 2>/dev/null || true
+                    wait "$PHOTO_PID" 2>/dev/null || true
+                    WHY=" (simctl gave no photo in $PHOTO_LIMIT s: stopped)"
+                  elif wait "$PHOTO_PID" && [ -s "$PHOTO_PART" ]; then
+                    ANSWER=ok
+                    # The iOS 27.2 simulator writes a turned screen in landscape already: turned only when taller than wide
+                    # (span-shots-app's rule); a PNG whose size cannot be read is a failed photo.
+                    if [ -n "$TURN" ]; then
+                      TURN_SIZE="$(sips -g pixelWidth -g pixelHeight "$PHOTO_PART" 2>/dev/null | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print w + 0, h + 0 }' || true)"
+                      case "$TURN_SIZE" in
+                        ''|"0 "*|*" 0") ANSWER=failed; WHY=" (its size could not be read)" ;;
+                        *) if [ "${TURN_SIZE#* }" -gt "${TURN_SIZE% *}" ] && ! sips -r "$TURN" "$PHOTO_PART" > /dev/null 2>&1; then ANSWER=failed; WHY=" (not turned)"; fi ;;
+                      esac
+                    fi
+                    if [ "$ANSWER" = ok ] && [ $(( $(date +%s) - BEGAN )) -gt "$PHOTO_DEADLINE" ]; then ANSWER=failed; WHY=" (ready after $PHOTO_DEADLINE s: left out)"; fi
+                    if [ "$ANSWER" = ok ] && ! mv -f "$PHOTO_PART" "$OUT/$FILE"; then ANSWER=failed; WHY=" (not moved into place)"; fi
+                  else
+                    WHY=" (simctl failed or wrote nothing)"
                   fi
+                  PHOTO_PID=""
+                  rm -f "$PHOTO_PART"
+                  PHOTO_PART=""
                 fi
-                echo "the photo $FILE for the test: $ANSWER"
+                echo "the photo $FILE for the test: $ANSWER$WHY, $(( $(date +%s) - BEGAN )) s"
                 echo "$ANSWER" > "$REQ.done.part"
                 mv "$REQ.done.part" "$REQ.done"
               done
@@ -5478,7 +5625,7 @@ jobs:
             done
           }
           run_photos() {  # run_photos <suffix>: the ten tests on $UDID, the photo watcher and the watchdog beside them
-            watch_photos "$UDID" &
+            watch_photos "$UDID" "$ID$1" &
             WATCHER=$!
             STATUS=0
             TEST_RUNNER_TEGAKI_SPAN_MY_SHOT_OUT="$OUT" TEST_RUNNER_TEGAKI_SPAN_MY_SHOT_DEVICE="$ID" \
@@ -5551,6 +5698,11 @@ jobs:
             fi
           done
           wait "$TOOLS_PID" || { echo "::warning::the gates' tools did not build in the background (the gate step builds them):"; cat "$TOOLS/build.log" || true; }
+          # 1.5: a part left in $RUNNER_TEMP/span-my-photo-parts is a simctl photo that came after the watcher had let it go (stopped
+          # at PHOTO_LIMIT, or by the watcher's TERM): it never reached $OUT. Listed with a warning (a simctl that escaped its
+          # stop).
+          LATE_PARTS="$({ find "$PARTS" -type f 2>/dev/null || true; } | wc -l | tr -d ' ')"
+          if [ "$LATE_PARTS" != 0 ]; then echo "::warning::$LATE_PARTS simctl photos came after their watcher let them go (in \$RUNNER_TEMP/span-my-photo-parts, never in shots/span-my):"; ls -la "$PARTS" || true; fi
           ls -la "$OUT"
           exit "$FAILED"
 
