@@ -2427,11 +2427,17 @@ jobs:
             test-without-building 2>&1 | tee shots/ui-tests/ui-tests.log
           grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
 
-      # 1.5 D1'' (docs/R1_5.md, 「帯と月のテストの直し」 and its review): EventDragUITests' second presses on this iPhone (the
-      # band's "the press came as a tap (…), attempt 2", the month's "the menu went before the tap (…), attempt 2", and a
-      # RESULT "(attempt 2)") out of the UI tests' log, each once, here and in the job's summary, so a test that passed on
-      # its second press is seen without opening the log (the band's line in two runs is a real failure, §8.1). Also after
-      # a failure; never fails the job.
+      # 1.5 D1'' (docs/R1_5.md, 「帯と月のテストの直し」 and its review; r15-w-ui after runs 47202719093 and 47239628051, and
+      # the lead's decisions of 12/4): EventDragUITests' second presses on this iPhone (the band's and create here's "the
+      # press came as a tap (…), attempt 2", the month's, the menu test's and the read-only test's "the menu went before the
+      # tap (…), attempt 2", the copy's "…; pressing the copy (…), attempt 2", "attempt 2 (…) showed …", and a RESULT
+      # "(attempt 2)") out of the UI tests' log, each once, here and in the job's summary, so a test that passed on its
+      # second press is seen without opening the log. A "the press came as a tap (…), attempt 2" line of the same test (the
+      # band's with the band's, create here's with create here's) in two runs, on any device or path and even when attempt
+      # 2 passed, is a real failure (§8.1: the same line of the same file, in the same words), counted from the runs of a
+      # tree that presses again. The late lines ("the menu went before the tap", of the month, the menu test and the
+      # read-only test: only when the menu can have lived its 10 s, 9.5 s or more) are not counted across runs, as the
+      # month's. Also after a failure; never fails the job.
       - name: EventDragUITests' second presses (1.5 D1'')
         if: always()
         continue-on-error: true
@@ -2449,7 +2455,7 @@ jobs:
           {
             echo "### EventDragUITests on the iPhone: second presses (1.5 D1'')"
             echo ""
-            echo "- ${COUNT:-0} passed on attempt 2. The band's \"the press came as a tap\" line in two runs is a real failure (§8.1, docs/R1_5.md)."
+            echo "- ${COUNT:-0} passed on attempt 2. The same test's \"the press came as a tap (…), attempt 2\" line (the band's, or create here's) in two runs is a real failure, on any device or path and even when attempt 2 passed (§8.1, docs/R1_5.md); the menus' late lines (\"the menu went before the tap\") are not counted across runs."
             if [ -n "$LINES" ]; then printf '%s\n' "$LINES" | sed 's/^/- `/; s/$/`/'; fi
           } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
@@ -6471,9 +6477,12 @@ jobs:
               | sed -E 's/^EventDragUITests[ .]([A-Za-z0-9_]+).*$/\1/' | sort -u | wc -l | tr -d ' '
           }
           PASSED="$(count passed)"; SKIPPED="$(count skipped)"; FAILURES="$(count failed)"
-          # 1.5 D1'' (docs/R1_5.md, 「帯と月のテストの直し」 and its review): the band's and the month's second presses ("…,
-          # attempt 2" and a RESULT "(attempt 2)"), each once, into retried.txt (the summary of the event steps lists them)
-          # and their count at result.txt's end, so a test that passed on its second press is seen without opening the log.
+          # 1.5 D1'' (docs/R1_5.md, 「帯と月のテストの直し」 and its review; r15-w-ui and the lead's decisions of 12/4): the second
+          # presses of the band, the month, the menu test and the read-only test (their "…, attempt 2" lines and a RESULT
+          # "(attempt 2)"; create here skips itself on the iPad), each once, into retried.txt (the summary of the event steps
+          # lists them) and their count at result.txt's end, so a test that passed on its second press is seen without opening
+          # the log. The band's "the press came as a tap (…), attempt 2" line in two runs, with the iPhone's (any device), is a
+          # real failure (§8.1); the late lines ("the menu went before the tap") are not counted across runs.
           { grep -a -E 'event-drag UI: (.*, attempt 2$|[^:]*: attempt 2 \(|RESULT .*\(attempt 2\))' "$LOG" || true; } \
             | awk '{ i = index($0, "event-drag UI:"); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' > "$OUT/retried.txt"
           RETRIED="$(grep -c 'RESULT .*(attempt 2)' "$OUT/retried.txt" || true)"
@@ -6733,8 +6742,8 @@ jobs:
           if-no-files-found: warn
           overwrite: true
 
-      # The event steps' summary (GITHUB_STEP_SUMMARY): the iPad's result, the counts and the lines. Writes what there is;
-      # never fails.
+      # The event steps' summary (GITHUB_STEP_SUMMARY): the iPad's result, the counts and the lines, and how EventDragUITests'
+      # second presses are read across runs (1.5, the lead's decisions of 12/4). Writes what there is; never fails.
       - name: Summary of the event steps (1.5)
         if: always()
         timeout-minutes: 3
@@ -6748,6 +6757,7 @@ jobs:
             echo ""
             echo "- $(cat shots/event-drag-ipad/result.txt 2>/dev/null || echo 'event-drag UI (13-inch iPad): no result.txt')"
             if [ -s shots/event-drag-ipad/retried.txt ]; then sed 's/^/  - `/; s/$/`/' shots/event-drag-ipad/retried.txt; fi
+            echo "  - The same test's \"the press came as a tap (…), attempt 2\" line (the band's; create here's on the iPhone) in two runs, on any device, is a real failure (§8.1, docs/R1_5.md); the menus' late lines (\"the menu went before the tap\") are not counted across runs."
             echo "- $(grep '^event-shots: ' "$OUT/photos.txt" 2>/dev/null || echo 'event-shots: no photos.txt')"
             echo "- missing: $(grep -c ' missing$' "$OUT/photos.txt" 2>/dev/null || true); not expected: $(grep -c '(not expected)' "$OUT/photos.txt" 2>/dev/null || true)"
             echo "- $(grep '^event shots lines: ' "$OUT/photos.txt" 2>/dev/null || echo 'event shots lines: not read')"
