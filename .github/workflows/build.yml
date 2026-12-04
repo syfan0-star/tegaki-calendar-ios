@@ -4302,7 +4302,9 @@ jobs:
   # up to 31.4 (47354360173, the language photos 24.2 of it). A re-take adds about 4 (xcodebuild's start and
   # testOldVersionMargins, 127–183 s), 13–14 when its watchdog stops it: the step 100 → 110 (≥ 14 over 90.9 + 4, ≥ 6 with a
   # stopped re-take) and the job 135 → 155 (≥ 10 after a step stopped at 110). A device's one more run (-again, 25–36 more)
-  # was not within 100 and is not within 110 either.
+  # was not within 100 and is not within 110 either. 1.5 (the lead's decisions L11–L12 of 12/5, run 47354360173 attempt 2):
+  # the re-take also follows XCTest's query time-out in testOldVersionMargins (that attempt's step took 87.3 min; a re-take
+  # adds about 4–6), never after a device's one more run (one more xcodebuild on a device at most), so the limits stay.
   span-shots-app:
     name: span-shots (1.3 app)
     if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
@@ -4591,6 +4593,41 @@ jobs:
               sleep 0.3
             done
           }
+          # 1.5 (docs/R1_5.md, run 47354360173 attempt 2, job 145213818347; 1.4.4 V 46435922519 attempts 1 and 2; contract
+          # §8.1; the lead's decision L11 of 12/5): testOldVersionMargins on the iPad Air 11-inch failed with XCTest's own
+          # "Failed to get matching snapshot: Timed out while evaluating UI query." (SpanShotsUITests.swift:495; :494
+          # "snapshots" in 1.4.4), not on a value the test compared. The runner's side was slow: the Terminate before it took
+          # 15.5 s and the next launch's automation session 15 s (about 1 and 0.5 otherwise; ipad11-tests.log:294-301), and in
+          # attempt 1 and D1'' the same launch's simctl photo did not return for 150–163 s; the app's main thread answered at
+          # once all 223 times. margins_infra_only <tests log> prints "SpanShotsUITests.swift:<n>[,<n>]" only when that
+          # time-out is the run's one failure: every " error: " line is it in testOldVersionMargins (at any line of
+          # SpanShotsUITests.swift; an XCTFail "failed - …" such as "the canvas never settled", an XCTAssert… "… failed",
+          # "Failed to terminate", "No matches found", "Lost connection", "not running" or a thrown error is not), the one
+          # "Test Case … failed" line and xcodebuild's "Failing tests:" list name testOldVersionMargins alone, the last count's
+          # failures are those lines and no count has an unexpected failure, and no simulator text (SIMULATOR: the device's
+          # run once more is theirs), runner restart or crash is in the log. Else nothing. Bash 3.2, safe under -e, -u and
+          # pipefail (no grep -q at the end of a pipe).
+          MARGIN_INFRA='Failed to get matching snapshots?: Timed out while evaluating UI query\.'
+          margins_infra_only() {
+            local LOG="$1" ISSUES ALL OK CASES FAILING SUMMARY K U
+            [ -s "$LOG" ] || return 0
+            ISSUES="$({ grep -E ' error: ' "$LOG" || true; } | sed -E 's/[[:space:]]+$//')"
+            [ -n "$ISSUES" ] || return 0
+            ALL="$(printf '%s\n' "$ISSUES" | grep -c . || true)"
+            OK="$(printf '%s\n' "$ISSUES" | { grep -cE "^/[^ ]+/Tests/TegakiCalendarUITests/SpanShotsUITests\.swift:[0-9]+: error: -\[TegakiCalendarUITests\.SpanShotsUITests testOldVersionMargins\] : ${MARGIN_INFRA}\$" || true; })"
+            [ "$OK" = "$ALL" ] || return 0
+            CASES="$({ grep -E "^Test Case '-\[[^]]+\]' failed \(" "$LOG" || true; } | sed -E "s/^Test Case '-\[([^]]+)\]'.*/\1/" | sort -u)"
+            [ "$CASES" = "TegakiCalendarUITests.SpanShotsUITests testOldVersionMargins" ] || return 0
+            FAILING="$(awk '/^Failing tests:/ { on = 1; next } on && /^[[:space:]]+[^[:space:]]/ { sub(/^[[:space:]]+/, ""); print; next } on { exit }' "$LOG")"
+            [ "$FAILING" = "SpanShotsUITests.testOldVersionMargins()" ] || return 0
+            SUMMARY="$({ grep -E '^[[:space:]]+Executed [0-9]+ tests?, with .*\([0-9]+ unexpected\)' "$LOG" || true; } | tail -n 1)"
+            K="$(printf '%s' "$SUMMARY" | sed -nE 's/.* ([0-9]+) failures? \(([0-9]+) unexpected\).*/\1/p')"
+            U="$(printf '%s' "$SUMMARY" | sed -nE 's/.* ([0-9]+) failures? \(([0-9]+) unexpected\).*/\2/p')"
+            [ "$K" = "$OK" ] && [ "$U" = 0 ] || return 0
+            [ -z "$({ grep -E '^[[:space:]]+Executed [0-9]+ tests?, with ' "$LOG" || true; } | { grep -vE '\(0 unexpected\)' || true; })" ] || return 0
+            if grep -qE "${SIMULATOR:-kAXErrorIPC}|Restarting after unexpected exit|crashed|Test crashed with signal|Early unexpected exit" "$LOG"; then return 0; fi
+            printf '%s\n' "$ISSUES" | sed -E 's/^.*\/(SpanShotsUITests\.swift:[0-9]+): .*/\1/' | sort -u | paste -sd , -
+          }
           # device-id | exact first choice | prefix fallbacks (in order)
           for SPEC in "ipad11|iPad Air 11-inch (M4)|iPad Air 11,iPad Pro 11" \
                       "ipadmini|iPad mini (A17 Pro)|iPad mini" \
@@ -4713,30 +4750,70 @@ jobs:
                 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
                 sleep 60
               fi
+              # 1.5 (the lead's decision L14 of 12/5): run_shots takes every test of the device again (the same -only-testing
+              # list) and the tests append their lines, so the first run's lines (lines/<id>.txt, palette/lines-<id>.txt) are
+              # set aside in lines-first/ (span-shots-my's way) and its photos (<id>-*.png, palette/<id>-*.png) in first/ as
+              # .first-png (no count reads them). The gates count the one more run alone (a first run cut by kAXErrorIPC in
+              # attempt 2's place would leave 5 margin lines, and 8 more make 35, not 30); one that stops early leaves them short.
+              mkdir -p "$OUT/lines-first" "$OUT/first"
+              if [ -f "$OUT/lines/$ID.txt" ] && ! mv -f "$OUT/lines/$ID.txt" "$OUT/lines-first/$ID.txt"; then echo "::error::$ID: lines/$ID.txt could not be set aside before the one more run."; FAILED=1; fi
+              if [ -f "$OUT/palette/lines-$ID.txt" ]; then mv -f "$OUT/palette/lines-$ID.txt" "$OUT/lines-first/palette-$ID.txt" || true; fi
+              for P in "$OUT/$ID"-*.png "$OUT/palette/$ID"-*.png; do
+                [ -f "$P" ] || continue
+                Q="$(basename "${P%.png}")"
+                case "$P" in "$OUT/palette/"*) Q="palette-$Q" ;; esac
+                mv -f "$P" "$OUT/first/$Q.first-png" || true
+              done
               run_shots "-again"
               if [ -s "$OUT/$ID-watchdog-again.txt" ]; then echo "::error::$ID: $(cat "$OUT/$ID-watchdog-again.txt") (the one more run)."; fi
             fi
             grep -E "Test Case .*(passed|failed|skipped)|error:|Executed " "$OUT/$ID-tests.log" | tail -n 30 || true
-            if [ "$STATUS" != 0 ]; then echo "::error::SpanShotsUITests on $ID ended with $STATUS (shots/span-app/$ID-tests.log)."; FAILED=1; fi
-            # 1.5 (docs/R1_5.md, the full run 47354360173 attempt 1 and D1'' 47005343720; contract §8.1, R1_5.md:1197): a turned
-            # margin photo the test took itself (photo=xcui: the job's simctl photo did not come in time) is the portrait frame
-            # buffer cut sideways, never a count (SpanShotsUITests' class comment); twice it failed C3-m4. The test is frozen
-            # (TESTS_1_3), so the job takes the device's margins once more: testOldVersionMargins alone, after its margin lines
-            # are taken out of lines/<id>.txt (the gate counts 30) and kept with the photo=xcui photos in $OUT/retake/ (not
-            # .png: no count reads them), any simctl screenshot still running on this device is stopped (KILL 2 s after TERM)
+            # 1.5 (docs/R1_5.md, the full run 47354360173 attempts 1 and 2 and D1'' 47005343720; contract §8.1, R1_5.md:1197;
+            # the lead's decisions L11–L16 of 12/5): the job takes the device's margins once more (testOldVersionMargins alone,
+            # and the device is judged on that run) in two shapes. B: a run that passed with a turned margin photo the test
+            # took itself (photo=xcui: the job's simctl photo did not come in time; the portrait frame buffer cut sideways,
+            # never a count, SpanShotsUITests' class comment), which failed C3-m4 twice (D1'', attempt 1). C: xcodebuild's 65
+            # whose one failure is XCTest's query time-out in testOldVersionMargins (margins_infra_only above; attempt 2). Both
+            # only when the device's run once more (SIMULATOR, watchdog) did not run, one more xcodebuild on a device at most
+            # (L12; a photo=xcui after the run once more fails the step), and with no new boot (L15). Before it every margin
+            # photo of the device goes to $OUT/retake/ as .first-png (no count reads them), and its "span margin shot:" lines
+            # and the test's own "span-shots UI: <id>-<orientation>-margin-…" lines out of lines/<id>.txt into
+            # retake/<id>-lines-first.txt (L13): after it only the re-take's photos and lines are there, and one that stops
+            # early leaves the count short. Any simctl screenshot still running on this device is stopped (KILL 2 s after TERM)
             # and the requests are emptied; the photo watcher and the watchdog stand beside it (<id>-tests-retake.log,
-            # span-app-<id>-retake.xcresult, <id>-watchdog-retake.txt). Only after a run that passed (any other failure stands).
-            # A warning each time and a line in retakes.txt (the summary's count); the re-take's failure, its watchdog's stop
-            # or a turned margin photo with photo=xcui again fails the step.
+            # span-app-<id>-retake.xcresult, <id>-watchdog-retake.txt). The re-take's failure of any kind (its own time-out
+            # again too: no third run), its watchdog's stop or photo=xcui again fails the step.
+            # §8.1 (L16): each re-take is one occurrence of its shape (B the turned photo's stall, C3-m4; C the time-out at its
+            # SpanShotsUITests.swift line), with a warning and a line in retakes.txt (the summary counts both shapes); the same
+            # C file:line or another B in a later r15 or main run is a real failure to look into, not taken in silently. This
+            # leaves contract §8.1's "a job with a photo missing: gh run rerun --job; .github is not changed"
+            # (R1_5_CONTRACT.md:1110) by the lead's decision: the same stall in ipad11's testOldVersionMargins three runs in a
+            # row in 1.5 (D1'', attempts 1 and 2) and twice in 1.4.4's V (46435922519), and the frozen test (TESTS_1_3) cannot
+            # change.
+            QUERY_LINES=""
+            if [ "$STATUS" = 65 ] && [ ! -s "$OUT/$ID-watchdog.txt" ] && [ ! -e "$OUT/$ID-tests-first.log" ]; then
+              QUERY_LINES="$(margins_infra_only "$OUT/$ID-tests.log")"
+            fi
+            if [ "$STATUS" != 0 ] && [ -z "$QUERY_LINES" ]; then echo "::error::SpanShotsUITests on $ID ended with $STATUS (shots/span-app/$ID-tests.log)."; FAILED=1; fi
             RETAKE_FILES="$({ grep -E "^span margin shot: device=$ID .*orientation=landscape .* photo=xcui( |$)" "$OUT/lines/$ID.txt" 2>/dev/null || true; } | sed -E 's/.* file=([^ ]+).*/\1/' | tr '\n' ' ')"
-            if [ "$STATUS" = 0 ] && [ -n "$RETAKE_FILES" ]; then
-              echo "::warning::$ID: turned margin photos the test took itself (photo=xcui: ${RETAKE_FILES% }); testOldVersionMargins runs once more on $ID."
+            RETAKE_WHY=""
+            if [ -n "$QUERY_LINES" ]; then
+              RETAKE_WHY="shape C ($QUERY_LINES): testOldVersionMargins failed only with XCTest's own \"Timed out while evaluating UI query\" (xcodebuild $STATUS, no other test failed)"
+              echo "::warning::SpanShotsUITests on $ID ended with $STATUS (shots/span-app/$ID-tests.log): $RETAKE_WHY; testOldVersionMargins runs once more on $ID, and the device is judged on it (§8.1: one occurrence of shape C at $QUERY_LINES; the same again in a later r15 or main run is a real failure)."
+            elif [ "$STATUS" = 0 ] && [ -n "$RETAKE_FILES" ] && [ -e "$OUT/$ID-tests-first.log" ]; then
+              echo "::error::$ID: turned margin photos the test took itself in the device's run once more (photo=xcui: ${RETAKE_FILES% }); not taken again (one more xcodebuild on a device at most)."; FAILED=1
+            elif [ "$STATUS" = 0 ] && [ -n "$RETAKE_FILES" ]; then
+              RETAKE_WHY="shape B (C3-m4, the turned photo's stall): turned margin photos the test took itself (photo=xcui: ${RETAKE_FILES% })"
+              echo "::warning::$ID: $RETAKE_WHY; testOldVersionMargins runs once more on $ID (§8.1: one occurrence of shape B; another in a later r15 or main run is a real failure)."
+            fi
+            if [ -n "$RETAKE_WHY" ]; then
               mkdir -p "$OUT/retake"
-              grep -E "^span margin shot: device=$ID " "$OUT/lines/$ID.txt" > "$OUT/retake/$ID-lines-first.txt" || true
-              for F in $RETAKE_FILES; do
-                if [ -f "$OUT/$F" ]; then cp "$OUT/$F" "$OUT/retake/${F%.png}.first-png" || true; fi
+              grep -E "^span margin shot: device=$ID |^span-shots UI: $ID-[a-z]+-margin-" "$OUT/lines/$ID.txt" > "$OUT/retake/$ID-lines-first.txt" || true
+              for P in "$OUT/$ID"-*-margin-*.png; do
+                [ -f "$P" ] || continue
+                mv -f "$P" "$OUT/retake/$(basename "${P%.png}").first-png" || true
               done
-              if ! sed -i '' "/^span margin shot: device=$ID /d" "$OUT/lines/$ID.txt"; then echo "::error::$ID: the margin lines could not be taken out of lines/$ID.txt before the re-take."; FAILED=1; fi
+              if ! sed -i '' -E "/^span margin shot: device=$ID |^span-shots UI: $ID-[a-z]+-margin-/d" "$OUT/lines/$ID.txt"; then echo "::error::$ID: the margin lines could not be taken out of lines/$ID.txt before the re-take."; FAILED=1; fi
               LEFT="$({ pgrep -f "simctl io $UDID screenshot" || true; } | wc -l | tr -d ' ')"
               if [ "$LEFT" != 0 ]; then
                 echo "::warning::$ID: $LEFT simctl screenshots still running on $ID before the re-take; stopped."
@@ -4768,7 +4845,7 @@ jobs:
               if [ -s "$OUT/$ID-watchdog-retake.txt" ] && [ "$RETAKE_STATUS" = 0 ]; then RETAKE_STATUS=143; fi
               grep -E "Test Case .*(passed|failed|skipped)|error:|Executed " "$OUT/$ID-tests-retake.log" | tail -n 5 || true
               XCUI_AGAIN="$({ grep -E "^span margin shot: device=$ID .*orientation=landscape .* photo=xcui( |$)" "$OUT/lines/$ID.txt" 2>/dev/null || true; } | wc -l | tr -d ' ')"
-              echo "$ID: ${RETAKE_FILES% } (photo=xcui) taken again: status $RETAKE_STATUS, photo=xcui again $XCUI_AGAIN" | tee -a "$OUT/retakes.txt"
+              echo "$ID: $RETAKE_WHY: taken again, status $RETAKE_STATUS, photo=xcui again $XCUI_AGAIN" | tee -a "$OUT/retakes.txt"
               if [ -s "$OUT/$ID-watchdog-retake.txt" ]; then echo "::error::$ID: $(cat "$OUT/$ID-watchdog-retake.txt") (the margins' re-take)."; fi
               if [ "$RETAKE_STATUS" != 0 ]; then echo "::error::testOldVersionMargins taken again on $ID ended with $RETAKE_STATUS (shots/span-app/$ID-tests-retake.log)."; FAILED=1; fi
               if [ "$XCUI_AGAIN" != 0 ]; then echo "::error::$ID: $XCUI_AGAIN turned margin photos with photo=xcui in the re-take too (shots/span-app/lines/$ID.txt): the job's simctl photo did not come twice."; FAILED=1; fi
@@ -5179,7 +5256,7 @@ jobs:
             BANDS=$(( $(count "$OUT" '*-boundary.png') + $(count "$OUT" '*-overview.png') + $(count "$OUT" '*-sunday.png') ))
             echo "Photos: bands $BANDS (21 expected), pairs $(count "$OUT" '*-shift-*.png') (8), margins $(count "$OUT" '*-margin-*.png') (30), week memo $(count "$OUT" '*-portrait-week-memo-*.png') (4), the neighbour ink's PDF $(count "$OUT" 'span-pdf-neighbor-ink.png') (1)."
             echo ""
-            echo "Margins taken again (a turned margin photo the test took itself, photo=xcui; 0 expected): $({ cat "$OUT/retakes.txt" 2>/dev/null || true; } | grep -c . || true)"
+            echo "Margins taken again (0 expected; §8.1: each is one occurrence of its shape, and the same shape again in a later r15 or main run is a real failure): $({ cat "$OUT/retakes.txt" 2>/dev/null || true; } | grep -c . || true) (shape B, a turned margin photo the test took itself, photo=xcui: $({ cat "$OUT/retakes.txt" 2>/dev/null || true; } | grep -c ': shape B ' || true); shape C, testOldVersionMargins' one failure XCTest's query time-out: $({ cat "$OUT/retakes.txt" 2>/dev/null || true; } | grep -c ': shape C ' || true))"
             if [ -s "$OUT/retakes.txt" ]; then sed 's/^/- /' "$OUT/retakes.txt"; fi
             echo ""
             echo "1.4.1's and 1.4.2's palette photos (artifact palette-shots): $(count "$OUT/palette" '*.png') (33 expected: the 13-inch iPad 21, the iPad mini 5, the iPhone 17 7; 1.4.1's 22 + 1.4.2's 11: the colour panel 6 + 1 + 1, the dots 1, dark 2); \`ok=no\` lines: $({ cat "$OUT"/palette/lines-*.txt 2>/dev/null || true; } | grep -c ' ok=no' || true)."
