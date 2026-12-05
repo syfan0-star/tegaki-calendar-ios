@@ -376,7 +376,9 @@ jobs:
           fi
           xcrun simctl ui "$UDID" appearance light || true
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
-          sleep 30
+          # r15-alt-lang1: the iPhone's first boot in this job (the Shots step that waited 120 s is taken out): the same 120 s,
+          # past the first boot's banner (docs/M7B.md C1, 85-105 s after the boot).
+          sleep 120
           # 1.5 D0: span-shots-my's watchdog (span-shots-app's, docs/M7D.md D0b): xcodebuild is stopped when its log has not
           # grown for STALL s.
           STALL=600
