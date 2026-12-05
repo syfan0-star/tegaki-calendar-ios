@@ -1372,6 +1372,7 @@ struct CalendarRootScreen: View {
         if probeArguments.contains("--probe-eraser-MUT") { return }
         if probeArguments.contains("--probe-eraser-MUT_LATE") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) {
+                NSLog("eraser probe: the late return fired (erased %ld)", erased)
                 if let next = ToolbarLogic.toolAfterErase(origin: eraserOrigin, erased: erased, setting: eraserAutoReturnOn,
                                                           current: tool, lastInk: lastInkTool) {
                     tool = next

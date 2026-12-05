@@ -735,7 +735,7 @@ jobs:
           expect asis "A2 along: $GONE after" "$(c asis "${L}A2 along: along \(attempt [12], [0-9.]+ s\): $GONE after [0-9.]+ s; probe ")" eq 5
           expect asis "A3 dock: $GONE after" "$(c asis "${L}A3 dock: cross \(attempt [12], [0-9.]+ s\): $GONE after [0-9.]+ s; probe ")" eq 5
           expect asis "A4 6b: back on the pen after" "$(c asis "${L}A4 6b: the event took [0-9.]+ s; .*; back on the pen after [0-9.]+ s; probe ")" eq 5
-          expect asis "NOT within 3.00 s (A1, A2 along, A3, A4)" "$(c asis "${L}(A1 cross|A2 along|A3 dock|A4 6b): .*back on the pen NOT within 3\.00 s")" eq 0
+          expect asis "NOT within 3.00 s (A1, A2 along, A3 with the line erased; A4)" "$(c asis "${L}(A1 cross: cross|A2 along: along|A3 dock: cross) \(attempt [12], [0-9.]+ s\): $GONE NOT within 3\.00 s|${L}A4 6b: .*back on the pen NOT within 3\.00 s")" eq 0
           expect asis "return reads held (A1, A2 along, A3)" "$(c asis "${L}(A1 cross: cross|A2 along: along|A3 dock: cross) \(attempt [12]\): return reads: isBack read [0-9]+ times, .*, held at [0-9.]+ s; then the canvas probe read [0-9]+ times")" ge 15
           expect asis "return reads held (A4)" "$(c asis "${L}A4 6b: return reads: isBack read [0-9]+ times, .*, held at [0-9.]+ s$")" eq 5
           expect asis "probe mutation MUT or MUT_LATE" "$(c asis "${L}launched .*; probe mutation MUT(_LATE)?$")" eq 0
@@ -796,6 +796,8 @@ jobs:
           expect late "return reads never held (A4)" "$(c late "${L}A4 6b: return reads: .*, never held inside 3\.00 s$")" eq 1
           expect late "probe mutation MUT_LATE" "$(c late "${L}launched .*; probe mutation MUT_LATE$")" ge 1
           expect late "probe mutation none or MUT" "$(c late "${L}launched .*; probe mutation (none|MUT)$")" eq 0
+          LF=0; if [ -f "$D/eraser-late-app-output.txt" ]; then LF="$(grep -a -c 'eraser probe: the late return fired' "$D/eraser-late-app-output.txt" || true)"; fi
+          expect late "the app's late return fired (app output; a test that fails first may end before it)" "${LF:-0}" ge 1
           LS="$(cat "$D/eraser-late.status" 2>/dev/null || echo 0)"
           expect late "xcodebuild failed (status not 0)" "$([ "$LS" != 0 ] && echo 1 || echo 0)" eq 1
           values late "$OM held at ([0-9.]+) s" "isBack once more: held, read at (s after the lift)" 2
