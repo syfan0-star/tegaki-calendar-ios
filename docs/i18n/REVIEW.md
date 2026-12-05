@@ -5070,6 +5070,95 @@ c7b97ce（契約 §14.32 の 6）で審査メモの記録の段（`docs/store/re
 - R5 の訳し戻しを `back/store-1_5-en.md` に「第 5 回」として写すかは、リードの段です（上の表に 14 行目の全体を写したので、字は残る）。
 - 14 行目の中身の一覧に、1.4.5 の同期の行（数・秒・`state …KB`・回線の言葉）を足すかは、24 の F3 のとおりリードが決める物のままです（この追記では触れていない）。
 
+### 23 の追記 6（審査メモの記録の段の「sync times」の元を見ない逆翻訳、2026-12-05）
+
+リードの決め L24（2026-12-05。`docs/R1_5.md` の「審査メモの記録の段の同期の時間と道具の直し・リードの決め L24〜L28」、契約 §15.11）で、審査メモの記録の段（`docs/store/review-note.txt` の 14 行目）の "touch types, sizes and elapsed times" を `touch types, sizes, elapsed and sync times` にしました（+6 バイト）。その段を別の役 R6 が元を見ずに訳し戻し、別の判定の役 J6 が契約とアプリの記録のコードと照らした段です。23 の追記 5 の「元を見ない逆翻訳がまだの物と、リードが決める物」の最後の点（14 行目の一覧に 1.4.5 の同期の行を足すか）のうち、同期の時間を足した所に当たります。
+
+- **書き手**: この追記は、R6 と J6 の返事を、書き手の役 W2 が写して書きました。W2 は R6 でも J6 でもなく、逆翻訳も判定もしていません。14 行目の字も書いていません（字は前倒しの Workflow の案で、L24 で 1 バイトも替えずに採った）。W2 は、下の「機械で照らしたこと」と、J6 が挙げたコードの所を読んで確かめました。
+- **元を見ない逆翻訳（第 6 回、1 件）**: R6（新しく入った別の役）は、14 行目の段（記録の段の 2 文）を、R6 への指示の文の中で受け取りました。`sed` などでファイルから読んだのではありません。R6 が返した「開いた物」の一覧は空です（ファイルを 1 つも開いていない。R6 の申し立て）。日本語の元・契約・この REVIEW・アプリのコード・審査メモのほかの行は開いていません。R6 への指示の文に、段の字のほかに何が書かれていたかは、J6 にも W2 にも見えていません（見えるのは R6 の返事だけ）。そのため、R6 が受け取った英語が今の 14 行目と 1 バイトも同じかは、機械で照らせていません（R6 の訳し戻しの並びは、今の 14 行目の英語の並びと合う）。R6 は段の全体を 2 文に分けて訳し戻し、気づきを 12 出しました。
+- **R6 の表の置き場**: R6 の返事はファイルに無く、workflow の中の字だけです。そのため、下の「全部の表」に R6 の訳し戻しを写し（R6 の字のまま。文 1 と文 2 の間の改行だけを空白にした）、気づきの要点と扱いを「R6 の気づきの扱い」に書きました。`back/store-1_5-en.md` には写していません（下の「リードが決める物」）。
+- **判定**: 判定の役 J6（逆翻訳も 14 行目の字もこの追記も書いていない。2026-12-05 11:43 JST に時計を読み、どのファイルも書かずに読んだだけ）が、23 の追記 5 と同じ 2 つの見方で、段を 6 つの所に分けて見ました。**意味**: R6 の訳し戻しを、L24 の意図（1.4.5 から「記録」の「--- sync ---」の下に入る同期の時間を、記録の段で言う）、1.4.5 の契約 §3.6「(f) 端末の中だけの時間の記録」（`docs/R1_4_5_CONTRACT.md:516`）、`Sync/SyncTimeLog.swift` の頭の注（"how long syncing takes"、:3）と、14 行目のほかの所の意図（23 の追記 5 で ○ にした段）と照らす。**語と事実**: 14 行目の一覧と約束を、今の木（`r15` 2509538 と同じコード。この追記の commit はコードを替えていない）の記録のコードと照らす。○・△・× の決まりは 23 の追記 4・5 と同じです（○ は意味が元と合い、語と事実に誤りが無い物、△ は直した方がよい（should）物、× は意味が元と違う物）。
+- **母語の人の確認ではありません。**
+
+#### 結果
+
+| 対象 | 行 | 意味 | 語と事実 | 判定 |
+| --- | --- | --- | --- | --- |
+| 審査メモの記録の段（14 行目。L24 で `touch types, sizes and elapsed times` を `touch types, sizes, elapsed and sync times` にした） | 1 | ○（6 つの所とも ○） | ○（6 つの所とも ○） | ○（nit 4 つ。J6-1〜J6-4） |
+| **計** | **1** | **○ 1** | **○ 1** | **○ 1・△ 0・× 0（nit 4 つ。直していない。J6-4 の契約の記録は L25 の §15.11）** |
+
+**× は 0、△ も 0 です。** 足した「sync times」は、R6 が先に挙げた読み (a)（経過時間と同期の時間の 2 種類）でも、読み (b)（elapsed が両方に掛かり、どちらも長さ）でも、記録の中身と合いました。同期の行にあるのは、秒の長さ（`push ok 0.6s`・`leave sent 2.4s`・`pull err net 1.2s`・`age=4.2s`・`events changed +3.2s`）と、最初の行からの秒（行の頭の `[12.3]`）だけです。読み (c) のうち「同期した時刻（何時何分）」は、記録に無い物を多く見積もる側の読みです。「同期の回数」は、記録にある物（`n=`・`dirty=`・`x12`）です。どの読みも、14 行目の約束（手書きの中身・日付・個人の情報は入らない、自動では送らない、App Store のビルドには出ない）を偽にしません。審査の人の確かめ方（長押しの場所・出るビルド・送らないこと）にも効かないので、should ではなく nit（J6-1）にしました。14 行目のほかの所（今回替わっていない所）も、R6 の訳し戻しは前からの意図と合い、今のコードと照らして誤りがありません。23 の × 0 は替わりません（23 の 232 行、追記の 13 行、追記 3・4 の 12 行、追記 5 の 1 行、この追記の 1 行）。
+
+#### J6 の 6 つの所
+
+| # | 所 | 意味 | 語と事実 | J6 が照らしたこと（要点） |
+| --- | --- | --- | --- | --- |
+| 1 | 文 1 の前半: 出るビルドと開き方（In TestFlight and App Review builds (sandbox receipt) only, touching and holding Settings > About > Version opens a log sheet titled 「記録」 (in Japanese in every language)） | ○ | ○ | 今回替わっていない所。R6 の訳は、23 の追記 5 で ○ にした意図と同じ。シートが出る条件はレシートの名前だけで、バイナリは同じ（`InkTrace.isAvailable` は、スクリーンショットのモードでなく、`appStoreReceiptURL` の名前が `sandboxReceipt` の時。`Ink/InkTrace.swift:39-41`）。長押しの入口はその時だけ付く（`Views/SettingsScreen.swift:750-756`、:753 の `onLongPressGesture`）。題「記録」とボタン「閉じる」「コピー」は訳さない字（`Ink/InkTrace.swift:61`・:65・:68）。en のアプリの字は About・Version（23 の追記 5 で機械で照らした物のまま）。 |
+| 2 | 文 1 の後半: コピーして送れる・自動では送らない（that the user can copy and send to the developer; nothing is sent automatically） | ○ | ○ | 今回替わっていない所。〔コピー〕を押した時だけ `UIPasteboard` に写す（`Ink/InkTrace.swift:67-71`）。同期の行はメモリだけで、`state.json`・UserDefaults・ファイル・CloudKit に書かず、どこへも送らない（`Sync/SyncTimeLog.swift:8-10`。置き場は鍵の付いた `State` だけ、:237-273）。`InkTrace` もメモリの 64 行だけ（`Ink/InkTrace.swift:15-28`）。 |
+| 3 | 文 2 の「It holds only」の一覧（the app and OS versions, device model, tool changes, page types, stroke counts, touch types, sizes, elapsed and sync times）。新しい語は「, elapsed and sync times」 | ○ | ○ | R6 の「アプリと OS のバージョン、端末の機種、道具の切り替え、ページの種類、ストローク（線）の数、タッチの種類、大きさ、経過時間と同期の時間だけです」は、英語と同じ並びで意味を落としていない。シートの字は `InkTrace.text` の後に「--- sync ---」と `SyncTimeLog.text`（`Views/SettingsScreen.swift:337`）。版・OS・機種は頭の 1 行（`Ink/InkTrace.swift:33`）、道具は `T:<種類>:<色>:<太さ>`（`Ink/InkCanvasView.swift:886-897`・:1046）、ページの種類は `A:<kind>`（:813）、線の数は `C+a-r`・`R<n>`・`L<n>`（:2458・:2321・:2742 ほか）、触れ方の種類は `Dp`/`Df`/`Di`・`Up`/`Uf`/`Ui`（:2343・:2369・:2380-2386）、大きさは `EventPress.sizeMark` の `majorRadius`（`Ink/EventPress.swift:99-117`）と、23 の追記 5 のとおりペンの太さ・`state …KB`。「sync times」に当たる物は、`push ok 0.6s`・`push err net 0.6s`（`Sync/SyncTimeLog.swift:143-148`）、`leave sent 2.4s (pull 0.6s push 1.4s)`（:135-140）、`pull err net 1.2s`（:200-203）、pull の `age=4.2s`（今 − 記録の modificationDate の秒、:96-121）、`events changed +3.2s`（`Calendar/EventRefresh.swift:114`）、各行の頭の `[12.3]`（同期の最初の行からの秒、:231-233・:253-255）。どれも秒の長さか相対の秒で、壁の時計の時刻は無い。一覧が全部ではないことは、知っている nit（J6-2、L24）。 |
+| 4 | 新しい語だけ: 「touch types, sizes and elapsed times」→「touch types, sizes, elapsed and sync times」（+6 バイト） | ○ | ○ | R6 は「touch」を sync times にまで掛けず、elapsed と sync を times に掛かる 2 つの語と読んだ。1.4.5 の審査メモの 5「the sync times in the log sheet stay on the device」（f253227 の `review-note.txt` の 8 行目）と同じ語なので、1.5 で入れ替わる 1.4.5 の段の言うことを、記録の段へ移した形として読める。WT の `review-note.txt` は案（scratchpad の `ci15m3/d2/review-note.proposed.txt`）と 1 バイトも同じで、2509538 との差は 14 行目の 1 か所だけ。読み (c)（時刻）の恐れは J6-1。 |
+| 5 | 括弧（no handwriting content, dates or personal information） | ○ | ○ | 今回替わっていない所。R6 の気づき 5（dates が記録の日時か予定の日付か）は、どちらの読みも記録に無いので、括弧は両方の読みで合う。同期の行は ASCII だけで、ASCII でない字は「?」に替える（`Sync/SyncTimeLog.swift:248`）。ページは数だけ（`leaveLine` は `dirty.count`、:129-131）、失敗は決まった短い語（:151-166）、回線は `up`/`down`・`wifi`/`cell`・`low` だけ（`Sync/NetworkWatch.swift:28-31`）、state は KB の数だけ（`Sync/ForegroundPacer.swift:355-362`）。age は modificationDate から出した秒の長さで、日付そのものは書かない（`Sync/SyncTimeLog.swift:111-121`）。1.5 の予定の印は決まった字（`Views/EventDragController.swift:656`・:903・:1008・:1078・:1468。注 :194 に「id・題・時刻・日付を書かない」）と大きさの印（`Ink/EventPress.swift:99-117`）。`InkTrace` の時刻は `Date` で測った最初の行からの ms で、`systemUptime` は使わない（`Ink/InkTrace.swift:9-12`・:20-28）。新しい語が括弧の直前に来たので、時刻の読みとの関係は J6-1 で見た（偽にならない）。 |
+| 6 | App Store の約束（and it never appears in App Store builds） | ○ | ○ | 今回替わっていない所。App Store のビルドでは、バージョンの行は長押しの無いただの行（`Views/SettingsScreen.swift:750-756`）。同期の行は App Store のビルドでは 1 行も書かない（`Support/AppDelegate.swift:29` の `SyncTimeLog.enable(InkTrace.isAvailable)`、`Sync/SyncTimeLog.swift:36-41` の `guard state.enabled`）。`InkTrace` の行はどのビルドでもメモリに最後の 64 行を持つ（`Ink/InkCanvasView.swift:846-849` の「always」）が、表示も保存も送りもしない（23 の追記 5 の R5 の気づき 9 と同じ事実。英語は「現れない」とだけ言い、偽ではない）。 |
+
+#### R6 の気づきの扱い
+
+| # | R6 の気づき（要点） | 照らしたこと | 扱い |
+| --- | --- | --- | --- |
+| 1 | 「elapsed and sync times」は読み方が 3 つある。(a) 経過時間と同期の時間の 2 種類（自然な読み）。(b) elapsed が両方に掛かり、どちらも長さ。(c)「sync times」だけで「同期した時刻」とも「同期の回数」とも読め、時刻と読むとすぐ後の「no ... dates」と食い違って見える。長さだけなら「elapsed time and sync duration」の形が迷わない | 上の 3・4 の所。同期の行は秒の長さと相対の秒だけで、壁の時計の時刻も日付も無い（`Sync/SyncTimeLog.swift:8-9`・:111-121・:135-148・:231-233・:253-255）。回数に当たる `n=`・`dirty=`・`x12` は記録にある。1.4.5 の役 R も同じ語を「同期の時刻」と訳し戻していた（`docs/i18n/back/store-1_4_5-en.md:37`） | ○。(a)・(b) はコードと合う。(c) の「時刻」は多く見積もる側の読みで、約束を偽にしない。nit J6-1（直していない。直すには余りのバイトが足りない） |
+| 2 | 「touch types」は、指か Apple Pencil かという入力の道具の種類とも、タップ・長押し・スワイプという触り方の種類とも読める。文 1 の「touching and holding」と同じ touch なので、触り方に寄って読まれやすい | 記録の触れ方の種類は `UITouch.TouchType` の 1 字（`p` Pencil・`f` 指・`i` ポインタ。`Ink/InkCanvasView.swift:2343`・:2369・:2380-2386） | ○。入力の道具の読みが正しい。触り方の読みでも、記録に無い物を言う約束にはならない。1.1 からの字で、今回替わっていない（替えない） |
+| 3 | 「sizes」に名詞が無く、何の大きさか分からない | 23 の追記 5 の「「sizes」の判定のわけ」と同じ | ○。nit J6-3（23 の追記 5 の案 L1 の扱いのまま。上げ直さない） |
+| 4 | 「It holds only」の only と括弧の並びで、一覧が中身の全部と読める。一覧に無い物（ビルド番号・言語や地域の設定・記録の時刻など）が 1 つでも入れば、文は正しくなくなる | ビルド番号は版の字の中にある（`SettingsScreen.versionText` は「<版> (<ビルド>)」の形、`Views/SettingsScreen.swift:209-213`。頭の 1 行に出る）。言語・地域は記録の行に無い（`InkTrace.swift`・`SyncTimeLog.swift` に `Locale` の読みは無い）。記録の時刻は相対の秒か ms だけ。ただし同期の行の数・回線の種類・失敗の語・きっかけの名前・events の行・`state …KB` は一覧に名前が無い | ○。R6 が挙げた 3 つは、版の中にあるか、記録に無いか、「elapsed and sync times」に入る。名前の無い物が残ることは、知っている nit（J6-2。下の「知っている nit」、リードの決め L24） |
+| 5 | 「dates」は記録の日時とも、カレンダーなので予定の日付とも読める。同期や記録の時刻が残るなら「日付なし」との関係が問われるかもしれない | 上の 5 の所。どちらの読みの日付も記録に無い | ○ |
+| 6 | 「Settings > About > Version」は、アプリの中の設定とも、iOS の「設定」アプリとも読める | 23 の追記 5 の R5 の気づき 10 と同じ（en のアプリの字は About・Version） | ○。1.1 からの字で、今回替わっていない |
+| 7 | 「(in Japanese in every language)」は、題だけか、シートの中身もか | 23 の追記 5 の R5 の気づき 6 と同じ（題とボタンは訳さない字、中身の行は ASCII） | ○。R6 は題だけと読み、それが正しい |
+| 8 | 審査用のビルドと店のビルドが別物と受け取られるおそれ。「sandbox receipt」だけでは見分け方として伝わりにくい | 23 の追記 5 の R5 の気づき 5 と同じ（バイナリは同じで、レシートの名前で見分ける。`Ink/InkTrace.swift:39-41`） | ○。英語は条件を言い、偽ではない |
+| 9 | 「tool changes」は、道具を切り替えた記録とも、道具の設定を変えた記録とも読める | 23 の追記 5 の R5 の気づき 3 と同じ（`T:<種類>:<色>:<太さ>`） | ○。2 つの読みとも記録にある |
+| 10 | 「send to the developer」の送り方が書かれていない | 〔コピー〕で写すだけ（`Ink/InkTrace.swift:67-71`）。送るのは利用者の手 | ○。R6 も「コピーして手で送る」と読んでいる |
+| 11 | 「log sheet」の sheet は iOS の画面のシートと読むのが自然だが、記録用紙とも読める | 23 の追記 5 の R5 の気づき 7 と同じ | ○ |
+| 12 | 「page types」は日・週・月などの画面の種類、「stroke counts」は線の本数と読め、「no handwriting content」と矛盾しない | `A:<kind>`（`Ink/InkCanvasView.swift:813`）、線の数（:2458・:2321・:2742 ほか） | ○。R6 の読みのとおり |
+
+#### 全部の表（第 6 回の 1 件）
+
+| # | id | R6 の訳し戻し（14 行目の全体。R6 の字のまま。文 1 と文 2 の間の改行だけを空白にした） | 意味 | 語と事実 | 判定 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 審査メモの記録の段（`review-note.txt` 14 行目。替えたのは「 and elapsed」を「, elapsed and sync」にした 1 か所だけ） | 【文 1】TestFlight 版と App Review（審査）用のビルド（サンドボックスのレシートのもの）に限り、［設定］＞［このアプリについて］＞［バージョン］を長押しすると、「記録」という題のログのシートが開きます（題はどの言語でも日本語で出ます）。利用者はこのシートの中身をコピーして、開発者に送ることができます。自動では何も送信されません。 【文 2】このシートに入っているのは、アプリと OS のバージョン、端末の機種、道具の切り替え、ページの種類、ストローク（線）の数、タッチの種類、大きさ、経過時間と同期の時間だけです（手書きの内容、日付、個人情報は入っていません）。また、このシートは App Store 版には決して出てきません。 | ○ | ○ | ○（nit J6-1〜J6-4） |
+
+#### nit（直していない）
+
+- **J6-1（新しい指摘。14 行目の「sync times」）**: 「同期にかかった時間」のほかに「同期した時刻（何時何分）」とも読めます（R6 の気づき 1 の (c)）。1.4.5 でも別の役 R が同じ語を「同期の時刻」と訳し戻していました（`docs/i18n/back/store-1_4_5-en.md:37`）。2 人の別々の読み手がこの読みに行ったことになります。記録には壁の時計の時刻も日付も無く、行は秒の長さと相対の秒だけなので、この読みは記録の中身を多く見積もる側です。括弧の「no ... dates」も、ほかの約束も偽になりません。審査の人の確かめ方にも効かないので should ではありません。直すなら「elapsed and sync durations」（+4 バイト）などですが、審査メモは今 L-9 の数え方で 3,998 バイト（上限 4,000）なので、どこかを削らないと入りません（契約 §7.5・§15.11 のとおり、先に英語の 1 を短くする）。判定の見方は「直さず記録だけ」です。
+- **J6-2（知っている nit の再掲。リードの決め L24。should に上げ直さない）**: 「only」の一覧は全部ではありません（下の「知っている nit」）。新しい語は「--- sync ---」の段そのものに名前を付けたので、差は前より狭くなりました。R6 の「times＝回数」の読みでは数も覆われます。どれも手書き・日付・個人の情報ではないので、括弧の約束は今も合います。
+- **J6-3（23 の追記 5 の案 L1 の再掲）**: 「sizes」が何の大きさか、字では決まりません（R6 の気づき 3）。新しい語で sizes の前後の形は替わっておらず、R6 も「タッチの種類、大きさ」と英語の並びのまま訳しました。L1 の扱い（直していない・リードが決める）のままです。
+- **J6-4（契約の記録）**: J6 が見た時（11:43 JST）、契約 §14.32 の 6（`docs/R1_5_CONTRACT.md:1742`）は審査メモの替えを「touch types, sizes and elapsed times」とバイトの数（wc 3,999・余り 1）で書いたままで、この替えを言っていませんでした。契約だけを読む人には、14 行目の今の字の元が分かりません。→ リードの決め L25 で、契約に §15.11「審査メモの記録の段の 2 つ目の形（同期の時間、2026-12-05）」を足しました（この追記と同じ commit。§14.32 の 6 は大きさの段の記録として残す）。R6 の訳し戻しを `back/store-1_5-en.md` に写すかは、リードの段のままです（23 の追記 5 と同じ）。
+
+#### 知っている nit（リードの決め L24。足していない物）
+
+「It holds only」の後の一覧は、記録の中身のすべてではありません。同期の行には時間のほかに、次の物も入ります。
+
+- ページの数: pull の `n=`・`del=`・`echo=`（`Sync/SyncTimeLog.swift:96-124`）、leave の `dirty=`（:129-131）・`leave unsent dirty=`（`Sync/LeaveSender.swift:226`）。
+- 回線の種類と省データ: `net now up cell low`・`net lost`・`net back up wifi` など（`Sync/ForegroundPacer.swift:283`・:289・:296、`Sync/NetworkWatch.swift:28-31`）。
+- 失敗の種類の語: `net`・`wait`・`conflict`・`quota`・`auth` など（`Sync/SyncTimeLog.swift:151-166`）。
+- きっかけの名前: `via launch`・`active`・`follow`・`poll`・`network`・`tap`・`push`・`leave`（`Sync/SyncTimeLog.swift:17-19`）。
+- `events refresh`・`events changed` の行（`Calendar/EventRefresh.swift:34`・:114。`events changed` の秒は「sync times」に入る）。
+- `state …KB`（`Sync/ForegroundPacer.swift:355-362`。23 の追記 5 の読みでは "sizes" に入る）。
+
+どれも ASCII で、書いた字や個人の情報ではないので、括弧の約束と「nothing is sent automatically」は正しいままです。足すには余りの 1 バイト（L-9 の数え方で 2 バイト）では足りないので、足していません（リードの決め L24）。同じ一覧は `docs/store/PROPOSALS_1_5.md` §3.2 と契約 §15.11 にもあります。
+
+#### 機械で照らしたこと
+
+W2 が python で照らしました（使い捨て。scratchpad の `w2d2s/mech.py`。リポジトリには入れていない）。
+
+- WT の `review-note.txt` は、案（scratchpad の `ci15m3/d2/review-note.proposed.txt`）と 1 バイトも同じ。2509538 との差は 14 行目の 1 か所だけで、「 and elapsed」が「, elapsed and sync」になった。`touch types, sizes, elapsed and sync times` は審査メモに 1 回で、前の `touch types, sizes and elapsed times` は残っていない。
+- 審査メモは `wc -c` 3,999・L-9 の数え方（最後の改行を除く）3,998 バイト・3,746 字（2509538 は 3,993・3,992・3,740）。14 行目は 488 → 494 バイト。
+- 1.4.5（f253227）の審査メモで "sync times" を持つのは 8 行目（What is new の 5）の 1 行だけ。記録の段（16 行目、481 バイト）に "sync" は無い。1.5 の「What is new in 1.5」に "sync times" は無い。
+- J6 が挙げたコードの所は、W2 が今の木で行の番号ごとに読んで、合っていました。1 つだけ、`InkTrace.isAvailable` は 39-41 行（J6 は 40-42 と書いた。この追記では 39-41 にした）。`EventPress.sizeMark` の注と本体は 99-117 行。
+- この見出しの字と、上の「× は 0、△ も 0 です。」「母語の人の確認ではありません。」と、句 `touch types, sizes, elapsed and sync times` は、確認ページの道具（scratchpad の `confirm15` の `REV23_6`）が判定済みと読む印です（道具の役の決め。23 の追記 5 の印と同じ形）。見出しの字を替えるときは、道具も替えます。
+
+#### 元を見ない逆翻訳がまだの物と、リードが決める物
+
+- J6-1 を直すか（直すなら、先に英語の 1 を短くしてバイトを空け、替えた字の元を見ない逆翻訳をもう一度する）。判定の見方は「直さず記録だけ」。
+- R6 の訳し戻しを `back/store-1_5-en.md` に「第 6 回」として写すかは、リードの段です（上の表に 14 行目の全体を写したので、字は残る）。
+- 23 の追記 5 の最後の点（14 行目の一覧に 1.4.5 の同期の行を足すか）は、L24 で同期の時間だけを足し、ほかは足さないと決まりました（上の「知っている nit」）。追記 5 の点の字は替えていません。
+
 ## 24. 1.4.5 の店と Web の文（新機能の文・審査メモの 1.4.5 の段・SUPPORT 日英、2026-12-03）
 
 元は契約の第 4 版 §7.2〜§7.4（[R1_4_5_CONTRACT.md](../R1_4_5_CONTRACT.md)）と、本人の 2026-12-03 の言葉「同期方法の改善は、前倒しした方が良いかもしれません」です。**本人への問い 1（画面の上の ☁ を押した時、A すぐに同期する・B 今のまま設定を開く。契約 §0.4）の答えはまだ無いので、文は全部、既定 A の形です。** B の字は下の「問い 1 で B のときの字」に用意しました。替わった文は 3 つの所にあります。(1) 新機能の文の 3 つの点（`docs/store/source-ja/whatsnew.txt`・`ja/whatsnew.txt`。契約 §7.2 の `>` の行を元に、役 A がコードと照らして 4 か所を直した。[PROPOSALS_1_4_5.md](../store/PROPOSALS_1_4_5.md) §1.1 の (a)〜(d)。3 つ目の点は K-8 の文の 1.4.5 の形で、1 文目は 1.4.4 の 3 つ目の点の 1 文目と同じ字。訳についての 1 行は 1.4.4 と同じ字で、18 の判定が今も有効）。(2) 審査メモの「What is new in 1.4.5」の 1〜5（`docs/store/review-note.txt`。契約 §7.3 の英語から 2 か所を直した、PROPOSALS §2.1）と、日本語の要約の 1.4.5 の文。(3) `docs/SUPPORT.md`・`docs/SUPPORT.en.md` の「手書きが別の端末と同期しない」の 4（書き直し）と 5（新しい項。前の 5 は 6 に）、版の FAQ の最後の段落の 1 文、既知の制限の「同期の間隔」の行の 1 文。アプリの字は 1 字も替えていません（契約 §7.1。`Localizable.xcstrings` と `tools/l10n` の訳に差は無い。足されたのは `tools/l10n/ja-baseline-ref-1.4.5.txt` の 1 行だけ）。宣伝文（13 の `promo.txt`）は afc66fc の字と 1 字も同じで（機械で照らした）、この節の対象ではありません（12/2 に公開中の 1.4.4 に入れた字。PROPOSALS §3）。
