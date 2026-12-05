@@ -15,9 +15,10 @@
   - (a) 1 文目「すぐ下に出る「取り消す」」→「**画面の下に**すぐ出る「取り消す」」（判定 J1 の F4・J2 の nit。ja だけでは「予定のすぐ下」とも読める。トーストは画面の下に出る、契約 §0.1。11 の訳は前から「画面の下にすぐ出るメッセージの」の意味なので、訳は替えていない）。
   - (b) 3 文目「招待された予定や出席者のいる予定は、指では動かさず、編集画面で変えます。」→「招待された予定や出席者のいる予定は、**指では動かせません（出席者のいる予定は、編集画面で変えます）**。」（判定 J1 の F1・J2 の should。アプリは招待された予定に「この予定は変更できません」と出し、メニューは「開く」だけ（契約 §0.1・§3.9・§7.1 の `toast.event.cannotMove`）。前の字は招待された予定も編集画面へ案内していて、契約が 1.5 では直さないとした「編集の画面の穴」（§3.9）へ店の文が案内する形だった。字は J1 の案のまま）。11 の訳も、この 1 文を訳し直した（§1.2）。
   - (c) **2026-12-04（D3 の前。本人にはまだ見せていない）に、1 文目の「ツールバーの ↶ で元に戻せます」→「ツールバーの『元に戻す』ボタンで戻せます」**（§8。1.4.5 の新機能の文の ☁・⚙ を App Store Connect が 409 INVALID_CHARACTERS で拒んだので、Connect が受け付けた前例の無い ↶ も外した（リードの決め）。「元に戻す」はアプリの `toolbar.undo` の ja。11 の訳も同じ所を各言語の `toolbar.undo` の字にした）。
-  - **契約 §7.4 の `>` の行から離れる所が 2 つになった**（12/4 の (c) で 3 つ）ので、確認ページで本人に見せる。リードが契約の字を守ると決めたときは、REVIEW 23 の「リードが決める物」のとおり戻す。
+  - (d) **2026-12-06（D3。確認ページを本人に渡す前）に、2 つ目の点の 2 文目の「上下の丸い つまみ で長さも変えられます」→「上下の丸いつまみで長さも変えられます」**（確認ページの本人の目の見直しの S9 と、リードの決め（2026-12-06 02:3x JST）。「つまみ」の前後の空白は、契約 §0.1 の太字（`**つまみ**`）を写した時の名残で、店でそのまま出ると打ち間違いに見える。ja と source-ja だけの直し。11 の訳は、もともと空白を写していない（§1.2）ので替えない。逆翻訳と判定の要る字も無い）。
+  - **契約 §7.4 の `>` の行から離れる所が 2 つになった**（12/4 の (c) で 3 つ）。**12/6 の (d) で 4 つになった**（替わった文は 3 つ）ので、確認ページで本人に見せる。リードが契約の字を守ると決めたときは、REVIEW 23 の「リードが決める物」のとおり戻す。
 - `source-ja/whatsnew.txt` は ja と同じ 8 つの点 → 空の行 → 訳についての 1 行（1.4.4 の最後の行と 1 字も同じ。機械で照らした）。
-- 字数（L-9 の数え方。ファイルの末尾の改行 1 つを除く）: ja 617・source-ja 662（12/4 の (c) の前は 613・658、判定の前は 597・642）。ファイルのバイト（`wc -c`）: ja 1,774・source-ja 1,897（(c) の前は 1,758・1,881、判定の前は 1,710・1,833）。4,000 字まで ja は 3,383 字残る。
+- 字数（L-9 の数え方。ファイルの末尾の改行 1 つを除く）: ja 615・source-ja 660（12/6 の (d) の前は 617・662、12/4 の (c) の前は 613・658、判定の前は 597・642）。ファイルのバイト（`wc -c`）: ja 1,772・source-ja 1,895（(d) の前は 1,774・1,897、(c) の前は 1,758・1,881、判定の前は 1,710・1,833）。4,000 字まで ja は 3,385 字残る。
 
 **言い過ぎの照らし**（契約 §7.4 の決まり。R1_4_3_CONTRACT.md:1003・0e-28）と、契約の §0.1・§3 の動きとの照らし:
 
@@ -33,7 +34,7 @@
 | 8 カレンダーに保存（K-8 の 1.5 の形） | 手書きは変わらないので「両方の端末を新しい版に」は書かない（契約 §7.4） | 契約の字のまま |
 
 - **アプリの語**（「指でも書く」「開く」「複製」「削除」「取り消す」「ここに予定を作る」「この回だけ」）は、アプリの ja と同じ字（機械で照らした）: 今あるキーは `toolbar.fingerToggle`・`event.delete`・`recurrence.thisEvent` の ja、新しいキーは契約 §7.1 の `event.menu.open`・`event.menu.duplicate`・`toast.event.undo`・`event.createHere` の ja（キーはまだ `tools/l10n/source` に無い。V と S が D1v・D1c で足す）。「編集画面」「作成画面」は鉤括弧で引かない語（シートの題名は「予定を編集」「予定を追加」）で、`toast.event.useEditor` の「編集画面」と同じ。
-- 2 つ目の点の「上下の丸い つまみ で」の「つまみ」の前後の空白は、契約の字のまま（ひらがなが「丸いつまみで」と続くのを分ける形。GLOSSARY §9 の決めたことの「上下の丸い つまみ」も同じ形）。
+- 2 つ目の点の「上下の丸いつまみで」は、12/6 の (d) で「つまみ」の前後の空白を外した字。それまでは契約の字のまま「上下の丸い つまみ で」で、ひらがなが続くのを分ける形として残していたが、空白は契約 §0.1 の太字の名残で、店では打ち間違いに見えるため外した（上の (d)。GLOSSARY §9 の決めたことの引用も同じ字にした）。
 - README の「事実だけを書く」（比べる言い方・いちばん・約束・感嘆符をしない）にも当たらない。
 
 ### 1.2 訳の字の選び（11 組）
@@ -49,7 +50,7 @@
 | 時刻・日・長さ | GLOSSARY §9.1 の 6・7 行目（en time・day・length、zh 时间・日期・时长、zh-Hant 時間・日期・時長、ko 시간・날짜・길이、fr heure・jour・durée、de Uhrzeit・Tag・Dauer、es hora・día・duración、it orario・giorno・durata、pt-BR horário・dia・duração）。pt-PT は時刻を a hora（説明の「As horas nas páginas」と同じ語） |
 | 横につないだページでは、となりの週や日へも運べます（問い 1 の既定） | 「横につないだ」はアプリの `settings.page.span`（前後のページを横につなげる）の語: en pages joined sideways、zh-Hans 横向连接的页面、zh-Hant 橫向連接的頁面、ko 가로로 이어진 페이지、fr pages reliées côte à côte、de seitlich verbundene Seiten、it pagine unite in orizzontale、es páginas unidas en horizontal、pt páginas unidas na horizontal。「となりの」は en neighboring（同じキーの en Join Neighboring Pages Sideways）、zh 相邻的一周或一天・相鄰的一週或一天（1.4.3 の点の「相邻的一个月」）、ko 이웃한 주나 날（1.4.3 の 이웃한 달）、fr la semaine voisine ou le jour voisin（1.4.3 の le mois voisin）、de die benachbarte Woche bzw. den benachbarten Tag（1.3 の点）、it nella settimana o nel giorno accanto（1.4.3）、es la semana contigua o al día contiguo（1.4.3）、pt a semana vizinha ou o dia vizinho（1.3）。「運ぶ」は en carry（SUPPORT.en の FAQ と同じ）、ほかは「持って行く」のふつうの動詞（移到・옮기다・emmener・bringen・portare・llevar・levar） |
 | 長押しして指を離すと | 指を離すは GLOSSARY §9.1 の 3 行目（en lift your finger、zh 松开手指・放開手指、ko 손가락을 떼다、fr relâcher le doigt、de loslassen、it staccare il dito、es soltar el dedo、pt levantar o dedo） |
-| 上下の丸い つまみ で長さも変えられます | GLOSSARY §9 の決めたこと（店の文は各言語で「丸い」を添える）: en the round handles above and below it、zh 上下的圆形抓取点・上下的圓形抓取點、ko 위아래의 둥근 선택 포인트、fr les poignées rondes en haut et en bas、de den runden Aktivpunkten oben und unten、it i punti di trascinamento rotondi in alto e in basso、es los puntos de selección redondos de arriba y abajo、pt-BR os puxadores redondos em cima e embaixo、pt-PT as pontas de seleção redondas em cima e em baixo。ja の「つまみ」の前後の空白は、ひらがなを分けるための ja だけの形なので写していない。en の above and below は SUPPORT.en（round handles above and below the event）と同じ |
+| 上下の丸いつまみで長さも変えられます（12/6 の (d) の前は「丸い つまみ で」） | GLOSSARY §9 の決めたこと（店の文は各言語で「丸い」を添える）: en the round handles above and below it、zh 上下的圆形抓取点・上下的圓形抓取點、ko 위아래의 둥근 선택 포인트、fr les poignées rondes en haut et en bas、de den runden Aktivpunkten oben und unten、it i punti di trascinamento rotondi in alto e in basso、es los puntos de selección redondos de arriba y abajo、pt-BR os puxadores redondos em cima e embaixo、pt-PT as pontas de seleção redondas em cima e em baixo。ja の「つまみ」の前後の空白（12/6 の (d) で外した）は、写していない。en の above and below は SUPPORT.en（round handles above and below the event）と同じ |
 | 週・日の上の終日の欄（アプリの字にも GLOSSARY §9 にも無い語） | en は W の SUPPORT.en の字 the all-day area at the top of week and day pages。ほかは、各言語の説明（`description.txt` の 8 行目）の「終日の予定」の語に「欄」を足した形: zh-Hans 全天日程栏、zh-Hant 整天行程欄、ko 종일 일정 칸、fr la zone des évènements sur la journée entière、de der Bereich für ganztägige Termine、it l’area degli eventi di tutto il giorno、es la zona de los eventos de todo el día、pt a área dos eventos de dia inteiro。「上の」は en at the top、zh 顶部・頂端、ko 위쪽、fr en haut、de oben、it in cima、es en la parte superior、pt no topo。**判定（REVIEW 23）で見てほしい語**で、○ なら GLOSSARY §9 に行を足す |
 | 空いている時間 | GLOSSARY §9.1 の 22 行目（an empty time slot、空白时段・空白時段、비어 있는 시간、un créneau libre、ein freier Zeitraum、una franja horaria libre（判定の後に un espacio libre から替えた。es だけ「時間帯」の語が無く、紙の空いた所とも読めたため。it の fascia oraria と同じ形。判定 J1 の F9。性に合わせて mantiene pulsada）、una fascia oraria libera、pt-BR um horário livre）。pt-PT だけは um intervalo de tempo livre にした（ポルトガルの horário は「時間割・予定表」と読まれやすく、§9.1 に pt-PT の字が無いため） |
 | その時間の入った予定の作成画面が開きます | 作成画面は GLOSSARY §9.1 の 21 行目（en the Add Event screen、zh “添加日程”屏幕、zh-Hant 「加入行程」畫面、ko ‘일정 추가’ 화면、fr l’écran « Ajouter un évènement »、de der Bildschirm „Termin hinzufügen“、it la schermata “Aggiungi evento”、es la pantalla “Añadir evento”（es-MX も。画面の題名はアプリの es の字で、説明の es-MX の agregar とは別）、pt-BR a tela “Adicionar evento”、pt-PT o ecrã “Adicionar evento”）。「その時間の入った」は en with that time filled in（SUPPORT.en と同じ）、zh 已填入该时间的・已填入該時間的、ko 그 시간이 들어간、fr avec cette heure déjà indiquée、de in dem diese Uhrzeit bereits eingetragen ist、it con quell’orario già inserito、es con esa hora ya indicada、pt com esse horário já preenchido（pt-PT essa hora）。「予定を作れます」とは書かない（言い過ぎの決まり。§1.1 の表の 3） |
@@ -74,8 +75,8 @@
 
 | ロケール | 字 | バイト（`wc -c`） | 1.4.4 の字 |
 | --- | ---: | ---: | ---: |
-| ja | 617（12/4 の前 613、判定の前 597） | 1,774（1,758） | 318 |
-| source-ja | 662（658・642） | 1,897（1,881） | 363 |
+| ja | 615（12/6 の前 617、12/4 の前 613、判定の前 597） | 1,772（1,774・1,758） | 318 |
+| source-ja | 660（662・658・642） | 1,895（1,897・1,881） | 363 |
 | en-US（en-GB・en-AU・en-CA も） | 1,846（1,850・1,809） | 1,903（1,909） | 886 |
 | zh-Hans | 581（580・572） | 1,608（1,601） | 288 |
 | zh-Hant | 587（586・578） | 1,626（1,619） | 293 |
@@ -89,6 +90,7 @@
 | es-ES | 2,123（2,114・2,076） | 2,218（2,207） | 1,009 |
 
 - 2026-12-04 に ↶ を外した後（§8）の字数とバイト。字の括弧は「↶ を外す前（判定の後、REVIEW 23）・判定の前の X の字数」、バイトの括弧は ↶ を外す前。どれも 4,000 字より下（いちばん長い fr-FR でも 1,685 字残る。↶ を外す前は 1,695、判定の前は 1,725）。source-ja に対して fr-FR は約 3.5 倍で、下の目安（約 3.1 倍・約 2,000 字）より約 315 字長い（↶ を外す前は約 305 字、判定の前は約 275 字）。L-9 は ok（12 のロケール）。
+- ja と source-ja の行は、2026-12-06 の (d)（§1.1。「つまみ」の前後の空白を外した）の後の字数とバイト。括弧の最初の数が (d) の前（ほかの行は (d) で替わらない）。
 - 目安【計算】（訳す前に A が書いた行）: 1.4.4 では source-ja 363 字に対していちばん長い fr-FR が 1,125 字（約 3.1 倍）。同じ割合なら 1.5 の fr-FR は約 2,000 字で、4,000 字より下。
 - プロモーションテキスト（`promo.txt`）は替えていない（契約 §7.4・0i-62。1.5 では文を替えず、版を作った後に 16 ロケールとも読み戻し、空なら今の文を入れ直す）。
 
