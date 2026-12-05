@@ -52,7 +52,7 @@ class EraserAndBelowDayUITests: XCTestCase {
     private let slowGesture: TimeInterval = 2.5
     /// How long the tool may take to go back to the pen after the lift (s). The design is 0.3 s (the
     /// settle wait) in build 12 and at most 0.5 s after the fix (a finger on the week, month and year
-    /// pages), and a turn; the rest is a slow CI.
+    /// pages), and a turn; the rest is a slow CI. 1.5 (L37): inside it only the pen's state is read (`watchForReturn`).
     private let returnTimeout: TimeInterval = 3
 
     private static let penLabel = "ペン"
@@ -215,7 +215,9 @@ class EraserAndBelowDayUITests: XCTestCase {
         let started = Date()
         try TouchSynthesizer.perform([erase, again], name: "erase then touch again", in: self)
         let took = Date().timeIntervalSince(started)
-        let returned = waitUntil(timeout: returnTimeout) { app.buttons[Self.penLabel].isSelected }
+        // L37: only the pen's state inside the window (`watchForReturn`, as A1–A3), the probe after it.
+        let watch = watchForReturn(since: Date()) { app.buttons[Self.penLabel].isSelected }
+        let returned = watch.back
         let after = probe(app)
         keepScreenshot(app, "\(name) — after")
         attach(after?.raw ?? "-", "\(name) — probe")
@@ -227,6 +229,7 @@ class EraserAndBelowDayUITests: XCTestCase {
         default: what = "unexpected (ink \(delta >= 0 ? "+" : "")\(delta))"
         }
         log("\(name): the event took \(seconds(took)); \(what); back on the pen \(returned.map { "after \(seconds($0))" } ?? "NOT within \(seconds(returnTimeout))"); probe \(after?.raw ?? "-")")
+        log(returnReadsLine(name, watch, probes: nil, lateBack: nil))
         XCTAssertTrue(delta == -2 || delta == 0, "\(name): the first touch erased its line (\(what))")
         XCTAssertNotNil(returned, "\(name) (確認 6b): back on the pen after the touches (tool \(after?.tool ?? "?"); trace \(after?.trace ?? "-"))")
     }
@@ -545,9 +548,73 @@ class EraserAndBelowDayUITests: XCTestCase {
         var after: CanvasProbe?
     }
 
+    /// How the reads of one wait went (`watchForReturn`'s of `isBack`, `eraseAndWatch`'s of the canvas probe), for the
+    /// `return reads` line: how many, when the first and the last one began (s after the lift) and the slowest one (s).
+    private struct Reads {
+        var count = 0
+        var first: TimeInterval = 0
+        var last: TimeInterval = 0
+        var slowest: TimeInterval = 0
+
+        mutating func add(began: TimeInterval, ended: TimeInterval) {
+            if count == 0 { first = began }
+            count += 1
+            last = began
+            slowest = max(slowest, ended - began)
+        }
+    }
+
+    /// The watch for the return after a lift (`watchForReturn`).
+    private struct ReturnWatch {
+        /// Seconds from the lift until a read of `isBack` that began inside `returnTimeout` saw it hold (measured when that
+        /// read answered, as before L37); nil = none did.
+        var back: TimeInterval?
+        var reads = Reads()
+    }
+
+    /// 1.5, the lead's decision L37 (docs/R1_5.md; docs/M7D.md §5.5 (a): the 3 s window stays, the reading in it is finer):
+    /// from `lifted`, reads only `isBack` — the toolbar's state, a cheap query — every 0.1 s until it holds or
+    /// `returnTimeout` s passed (a read begins only inside the window), and never the canvas probe. The probe's query
+    /// (`ink-canvas` among all the elements, then its value) is a walk of the app's element tree that XCTest does on the
+    /// app's main thread: in run 47452998732 (A1: the walk held it 1.4 s) and in V's run 47481970107 (A1: the probe's read
+    /// ended at +3.4 s with `tool=eraser;pending=1`) it held the main thread through the app's 0.5 s `Task.sleep` (trace
+    /// S0.5 → R1, T:pen; about 0.52 s in the runs that passed), so the return waited behind the test's own read and the
+    /// next read of `isBack` came after the window. The same assert failed first as M7D's A3 dock (docs/M7D.md, 1.4 D0b:
+    /// back after 2.33 s, `canvas.exists` 2.12 s), when the lead kept the test and named this change for the next time.
+    private func watchForReturn(since lifted: Date, _ isBack: () -> Bool) -> ReturnWatch {
+        var watch = ReturnWatch()
+        repeat {
+            let began = Date().timeIntervalSince(lifted)
+            let held = isBack()
+            let ended = Date().timeIntervalSince(lifted)
+            watch.reads.add(began: began, ended: ended)
+            if held {
+                watch.back = ended
+                break
+            }
+            Thread.sleep(forTimeInterval: 0.1)
+        } while Date().timeIntervalSince(lifted) < returnTimeout
+        return watch
+    }
+
+    /// The `return reads` line: the reads of `isBack` (and of the canvas probe after them, when there were any), so a red
+    /// run shows when the test looked. Its words are not those of the line with 「back on the pen」, which stays as it was.
+    private func returnReadsLine(_ name: String, _ watch: ReturnWatch, probes: Reads?, lateBack: (held: Bool, at: TimeInterval)?) -> String {
+        let r = watch.reads
+        var line = "\(name): return reads: isBack read \(r.count) times, the first at \(seconds(r.first)) and the last at \(seconds(r.last)) after the lift (the slowest \(seconds(r.slowest))), "
+        line += watch.back.map { "held at \(seconds($0))" } ?? "never held inside \(seconds(returnTimeout))"
+        if let p = probes {
+            line += "; then the canvas probe read \(p.count) times, the first at \(seconds(p.first)) and the last at \(seconds(p.last)) (the slowest \(seconds(p.slowest)))"
+        }
+        if let late = lateBack {
+            line += "; isBack once more after them: \(late.held ? "held" : "not held") at \(seconds(late.at))"
+        }
+        return line
+    }
+
     /// Erases `line` with `gesture` (tried once more when an overloaded synthesis erased nothing),
-    /// then watches for `isBack` (the pen selected again) for `returnTimeout` s, reading the probe on
-    /// the way. Keeps a screenshot and the last probe.
+    /// then watches for `isBack` (the pen selected again) for `returnTimeout` s and only then reads the probe (L37:
+    /// `watchForReturn`). Keeps a screenshot and the last probe.
     private func eraseAndWatch(_ line: Line, with gesture: EraseGesture, in app: XCUIApplication, _ name: String,
                                isBack: () -> Bool) -> EraseOutcome {
         guard let before = settledProbe(app) else {
@@ -577,21 +644,31 @@ class EraserAndBelowDayUITests: XCTestCase {
             }
             outcome.gestureSeconds = took
             let lifted = Date()
-            var back: TimeInterval?
-            while Date().timeIntervalSince(lifted) < returnTimeout {
-                if back == nil, isBack() {
-                    back = Date().timeIntervalSince(lifted)
-                }
-                if let now = probe(app) {
+            // L37: first the return, with `isBack` alone, inside the 3 s window (`watchForReturn`) …
+            let watch = watchForReturn(since: lifted, isBack)
+            let back = watch.back
+            // … then the erase, with the canvas probe: until the line left PencilKit and the ledger, at most `returnTimeout`
+            // s from here (read at least once). The old loop read the probe up to `returnTimeout` s after the lift, so this
+            // never waits less for the erase: it starts at the return (or at the window's end) and waits as long again.
+            var probes = Reads()
+            let probing = Date()
+            repeat {
+                let began = Date().timeIntervalSince(lifted)
+                let now = probe(app)
+                probes.add(began: began, ended: Date().timeIntervalSince(lifted))
+                if let now {
                     outcome.after = now
                     outcome.erasedOnCanvas = now.pk == before.pk - 1
                     outcome.erasedInLedger = now.ink == before.ink - 1
                 }
-                if back != nil, outcome.erasedOnCanvas, outcome.erasedInLedger { break }
+                if outcome.erasedOnCanvas, outcome.erasedInLedger { break }
                 Thread.sleep(forTimeInterval: 0.15)
-            }
+            } while Date().timeIntervalSince(probing) < returnTimeout
+            // Not back inside the window: one more read of `isBack` (logged only), to tell a late return from none.
+            let lateBack: (held: Bool, at: TimeInterval)? = back == nil ? (isBack(), Date().timeIntervalSince(lifted)) : nil
             outcome.returnedAfter = back
             log("\(name): \(gesture.rawValue) (attempt \(attempt), \(seconds(took))): canvas \(outcome.erasedOnCanvas ? "erased" : "NOT erased"), ledger \(outcome.erasedInLedger ? "erased" : "NOT erased"), back on the pen \(back.map { "after \(seconds($0))" } ?? "NOT within \(seconds(returnTimeout))"); probe \(outcome.after?.raw ?? "-")")
+            log(returnReadsLine("\(name): \(gesture.rawValue) (attempt \(attempt))", watch, probes: probes, lateBack: lateBack))
             if outcome.erasedOnCanvas || took <= expected + 0.2 + slowGesture { break }
             log("\(name): RETRY the eraser (the simulator was overloaded and nothing was erased)")
         }
@@ -702,16 +779,6 @@ class EraserAndBelowDayUITests: XCTestCase {
     }
 
     // MARK: - Waiting, logs, attachments (as YearTapUITests)
-
-    /// Seconds until `condition` held (polled every 0.15 s), nil after `timeout`.
-    private func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> TimeInterval? {
-        let start = Date()
-        repeat {
-            if condition() { return Date().timeIntervalSince(start) }
-            Thread.sleep(forTimeInterval: 0.15)
-        } while Date().timeIntervalSince(start) < timeout
-        return nil
-    }
 
     /// Waits (at most `timeout` seconds) until a query of `element` answers within 1 s: a freshly
     /// booted simulator can be busy for a minute or two (run 41172398011: 5–10 s per query). Returns
