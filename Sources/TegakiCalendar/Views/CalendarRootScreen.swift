@@ -1364,6 +1364,9 @@ struct CalendarRootScreen: View {
     /// toolbar's eraser goes back to the last pen or marker when the setting is on; a tool the person
     /// chose before the report stays (`toolAfterErase` is nil unless the tool is still the eraser).
     private func eraseEnded(_ erased: Int) {
+        // r15-alt-ui11 only (never merged): the probe's mutation MUT, the toolbar's eraser never goes back to the pen
+        // (EraserAndBelowDayUITests passes this argument only when the test runner's ERASER_PROBE is MUT).
+        if ProcessInfo.processInfo.arguments.contains("--probe-eraser-MUT") { return }
         if let next = ToolbarLogic.toolAfterErase(origin: eraserOrigin, erased: erased, setting: eraserAutoReturnOn,
                                                   current: tool, lastInk: lastInkTool) {
             tool = next

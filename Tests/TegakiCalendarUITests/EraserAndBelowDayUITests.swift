@@ -55,6 +55,11 @@ class EraserAndBelowDayUITests: XCTestCase {
     /// pages), and a turn; the rest is a slow CI. 1.5 (L37): inside it only the pen's state is read (`watchForReturn`).
     private let returnTimeout: TimeInterval = 3
 
+    /// r15-alt-ui11 only (never merged): the probe's mutation (the test runner's ERASER_PROBE, from build.yml's
+    /// TEST_RUNNER_ERASER_PROBE), "" for none. MUT: the app never goes back to the pen after an erase (`--probe-eraser-MUT`,
+    /// the one mutation of the app, in `CalendarRootScreen.eraseEnded`); the launch line ends in "; probe mutation <it>".
+    private static let probeMutation = ProcessInfo.processInfo.environment["ERASER_PROBE"] ?? ""
+
     private static let penLabel = "ペン"
     private static let eraserLabel = "消しゴム"
     private static let lassoLabel = "投げなわ"
@@ -337,9 +342,9 @@ class EraserAndBelowDayUITests: XCTestCase {
             // UserDefaults' argument domain (YearTapUITests): 「指でも書く」 on and already chosen, so a
             // simulator finger draws and erases.
             "-allowFingerDrawing", "YES", "-allowFingerDrawingChosen", "YES",
-        ] + extra + Self.extraArguments
+        ] + extra + Self.extraArguments + (Self.probeMutation == "MUT" ? ["--probe-eraser-MUT"] : [])
         app.launch()
-        log("launched \(extra.joined(separator: " "))")
+        log("launched \(extra.joined(separator: " ")); probe mutation \(Self.probeMutation.isEmpty ? "none" : Self.probeMutation)")
         return app
     }
 
