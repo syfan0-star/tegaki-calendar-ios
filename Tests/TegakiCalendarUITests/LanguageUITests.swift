@@ -208,7 +208,8 @@ final class LanguageUITests: XCTestCase {
     /// - `<language>/iphone-portrait-sheet-settings-memo-paper.png`, the ten languages and `pseudo/` (11): 設定 › 「メモ欄の紙」
     ///   and its footnote. The settings sheet (`--screenshot-sheet settings`) is dragged until the row (`settings.memoPaper`)
     ///   lies in the upper part of the screen under the sheet's bar and its footnote above the screen's bottom, as
-    ///   MemoPaperUITests moves it (`--screenshot-settings-section` keeps its one case).
+    ///   MemoPaperUITests moves it (`--screenshot-settings-section` keeps its one case); a row that was in the tree and left
+    ///   it went past the top and is dragged back down (1.5, L39).
     /// - `{de,fr,pseudo}/iphone-portrait-sheet-memo-paper-choices.png` (3): in the same launch, the row tapped: its own screen
     ///   with 罫線・ドット方眼・無地, none chosen.
     /// - `{de,fr,pseudo}/iphone-portrait-week-color-panel.png` (3): the week page, its lit dot (the `toolbar.swatch.<n>` that is
@@ -311,20 +312,36 @@ final class LanguageUITests: XCTestCase {
         // The row under the sheet's bar (its top 140 pt) and in the upper 60 % of the screen, so that its footnote (at most
         // about 130 pt, the pseudo language's) lies above the screen's bottom: checked after the photo, not waited for (a
         // footnote not found by its words would only drag the sheet back and forth).
+        // 1.5 L39 (docs/R1_5.md, contract §8.1): `seen` is whether the row has been in the tree since the launch. The sheet
+        // opens at its top, so a row not seen yet is below the screen and the sheet goes up. A row seen and then gone from the
+        // tree went past the top: an up drag (420–440 pt for the finger's 262 in the runs' logs, now and then more) from a row
+        // whose bottom lay just past the 60 % line carried it above the sheet's bar and out of the tree. It is dragged back
+        // down, as a row under the bar is. Until 1.5 a row not in the tree always read as below, and the loop dragged up for
+        // the rest of its 12 attempts and photographed the bottom of the settings (placed=false: 1.4.4's V ko, 1.5's D1
+        // zh-Hans, V2 zh-Hant twice). Each move's line names the rule that chose its direction.
         var row = memoRow(app, title: words.title)
         var placed = false
+        var seen = false
         for attempt in 1...12 {
             row = memoRow(app, title: words.title)
-            let above = row.exists && row.frame.minY < window.minY + 140
-            if row.exists, row.isHittable, !above, row.frame.maxY <= window.minY + window.height * 0.6 {
+            let inTree = row.exists
+            let frame = inTree ? row.frame : CGRect.null
+            let gone = !inTree && seen
+            if inTree { seen = true }
+            let above = inTree ? frame.minY < window.minY + 140 : gone
+            let below = inTree && frame.maxY > window.minY + window.height * 0.6
+            if inTree, !above, !below, row.isHittable {
                 placed = true
                 break
             }
+            let rule = !inTree ? (gone ? "gone above" : "not seen yet") : above ? "under the bar" : below ? "below the line" : "not hittable"
             let (from, to): (CGFloat, CGFloat) = above ? (0.45, 0.65) : (0.75, 0.45)
             shotDrag(app, from: CGPoint(x: window.midX, y: window.minY + window.height * from),
                      to: CGPoint(x: window.midX, y: window.minY + window.height * to), velocity: 600)
-            log("\(name): moved the settings \(above ? "down" : "up") (attempt \(attempt)); the row "
-                + "\(row.exists ? shotRect(row.frame) : "not in the tree yet")")
+            let after = row.exists
+            if after { seen = true }
+            log("\(name): moved the settings \(above ? "down" : "up") (attempt \(attempt)) (\(rule)); the row "
+                + "\(after ? shotRect(row.frame) : seen ? "not in the tree" : "not in the tree yet")")
         }
         if !placed { row = memoRow(app, title: words.title) }
         if row.exists { _ = shotStableFrame(of: row) }
