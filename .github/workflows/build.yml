@@ -175,9 +175,9 @@ jobs:
     if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-')) }}
     # 1.4 (docs/M7D_CONTRACT.md §3.1, §3.3 1, 0d-2): the image with Xcode 27 (macos-26 and macos-15 do not get it).
     runs-on: xcode-27
-    # r15-alt-ui11 only (never merged): 105 stays: the setup and the build (3–35 min), the probe's step (its 70 below) and
-    # the steps after it (5).
-    timeout-minutes: 105
+    # r15-alt-ui11 only (never merged): 105 → 115 for the probe's third part (late): the setup and the build (3–35 min), the
+    # probe's step (its 75 below) and the steps after it (5).
+    timeout-minutes: 115
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -529,17 +529,20 @@ jobs:
       # (the job 45.8) and the control run 46833132357 took EventDragUITests 794.5 s here, so about 55–65 and 90 keeps 25 or more.
       # r15-alt-ui11 only (never merged): the probe of r15-w-eraser's fix (the lead's decision L37: the eraser's return is watched
       # with the pen's state alone inside its 3 s window, the canvas probe only after it), on the products built above:
-      # EraserAndBelowDayUITests alone (its 8 tests), in two parts, each its own `test-without-building` with the test runner's
+      # EraserAndBelowDayUITests alone (its 8 tests), in three parts, each its own `test-without-building` with the test runner's
       # ERASER_PROBE (TEST_RUNNER_ERASER_PROBE; only this branch's EraserAndBelowDayUITests reads it): asis 5 iterations (none:
-      # the fixed test as it is) and mut 1 (MUT: the test passes `--probe-eraser-MUT` and the app's eraseEnded returns at once,
-      # so the toolbar's eraser never goes back to the pen; A1, A2 along, A3 dock and A4 6b must fail, "NOT within 3.00 s").
-      # No `-retry-tests-on-failure`. Each part's log (eraser-<part>.log), its xcodebuild status (eraser-<part>.status), app
-      # output and attachments (attachments-<part>) go to shots/ui-tests (the artifact ui-tests); the two logs make
-      # ui-tests.log. Never fails by itself (mut fails on purpose); "Eraser probe, the expectations" reads them. The class took
-      # 341 and 367 s an iteration (runs 47481970107 and 47452998732), so the six iterations about 35–55 min with the boot and
-      # two launches of the runner, and 70 keeps 15 or more.
+      # the fixed test as it is), mut 1 (MUT: the test passes `--probe-eraser-MUT` and the app's eraseEnded returns at once,
+      # so the toolbar's eraser never goes back to the pen; A1, A2 along, A3 dock and A4 6b must fail, "NOT within 3.00 s")
+      # and late 1 (MUT_LATE: `--probe-eraser-MUT_LATE`, eraseEnded goes back to the pen 3.5 s after the report, about 4 s
+      # after the lift, past the 3 s window; the same four must fail the same way). No `-retry-tests-on-failure`. Each part's
+      # log (eraser-<part>.log), its xcodebuild status (eraser-<part>.status), app output and attachments (attachments-<part>)
+      # go to shots/ui-tests (the artifact ui-tests); the three logs make ui-tests.log. Never fails by itself (mut and late fail
+      # on purpose); "Eraser probe, the expectations" reads them. The class took 341 and 367 s an iteration (runs 47481970107
+      # and 47452998732), so the seven iterations 40–43 min, about 43–49 with the boot, its 60 s and three launches of the
+      # runner, and about 62 if every iteration is 30 % slower; 75 keeps 13 over that, and 35 (the setup and the build at
+      # most) + 75 + 5 (the steps after it) is the job's 115.
       - name: UI tests on an iPhone (the year page's tap, 1.0.1)
-        timeout-minutes: 70
+        timeout-minutes: 75
         run: |
           set -uo pipefail
           UDID="${{ steps.uibuild.outputs.udid }}"
@@ -575,7 +578,8 @@ jobs:
           }
           run_part asis "" 5
           run_part mut MUT 1
-          for PART in asis mut; do cat "shots/ui-tests/eraser-$PART.log" 2>/dev/null || true; done > shots/ui-tests/ui-tests.log
+          run_part late MUT_LATE 1
+          for PART in asis mut late; do cat "shots/ui-tests/eraser-$PART.log" 2>/dev/null || true; done > shots/ui-tests/ui-tests.log
 
       # 1.5 D1'' (docs/R1_5.md, 「帯と月のテストの直し」 and its review; r15-w-ui after runs 47202719093 and 47239628051, and
       # the lead's decisions of 12/4): EventDragUITests' second presses on this iPhone (the band's and create here's "the
@@ -669,8 +673,11 @@ jobs:
 
       # r15-alt-ui11 only (never merged): the probe's expectations, counted in each part's log (the test's own lines,
       # `^eraser-memo UI: `, not their NSLog copies; XCTest's case and failure lines), each a PASS or a FAIL line and a row of
-      # the job's summary, then the numbers to read (the return's seconds, the reads of isBack and of the canvas probe). A log
-      # that is not there counts 0 (never a grep's failure). Fails the job when an expectation fails.
+      # the job's summary, then the numbers to read (the return's seconds, the reads of isBack and of the canvas probe; the
+      # rows marked "read" are in the summary too, never counted). A log that is not there counts 0 (never a grep's failure).
+      # Fails the job when an expectation fails. late's "isBack once more after them" may be "held" or "not held": that read
+      # comes right after the first canvas probe read past the window (3.0 s plus that read after the lift) and the late
+      # return about 4.0 s after the lift, so "held" only when that probe read took about 1 s or more (a read row, not counted).
       - name: Eraser probe, the expectations (r15-alt-ui11 only)
         if: ${{ !cancelled() }}
         timeout-minutes: 5
@@ -696,12 +703,15 @@ jobs:
               NFAIL=$((NFAIL + 1)); FAIL=1; echo "| $1 | $2 | $3 | $4 $5 | FAIL |" >> "$ROWS"
             fi
           }
-          values() {  # values <part> <regex with one ([0-9.]+) group> <what>: min–max of the numbers (a line to read)
+          values() {  # values <part> <regex with a ([0-9.]+) group> <what> [<that group's number, 1>]: min–max of the numbers (a line to read)
             local v=""
             if [ -f "$D/eraser-$1.log" ]; then
-              v="$(grep -a -E "$2" "$D/eraser-$1.log" | sed -E "s/$2.*/\1/" | sort -n | awk '{ a[NR] = $1 } END { if (NR) printf "%d values, %s–%s", NR, a[1], a[NR] }' || true)"
+              v="$(grep -a -E "$2" "$D/eraser-$1.log" | sed -E "s/$2.*/\\${4:-1}/" | sort -n | awk '{ a[NR] = $1 } END { if (NR) printf "%d values, %s–%s", NR, a[1], a[NR] }' || true)"
             fi
             echo "read  $1: $3: ${v:-none}"
+          }
+          note() {  # note <part> <what> <value>: a number to read, a row of the summary marked "read" (not counted)
+            echo "read  $1: $2: $3"; echo "| $1 | $2 | $3 | (read) | read |" >> "$ROWS"
           }
           T="Test Case '-\[TegakiCalendarUITests\.EraserAndBelowDayUITests"
           E="EraserAndBelowDayUITests\.swift:[0-9]+: error: -\[TegakiCalendarUITests\.EraserAndBelowDayUITests"
@@ -712,7 +722,7 @@ jobs:
           A4=testTouchingAgainRightAfterErasingStillEndsOnThePen
           GONE='canvas erased, ledger erased, back on the pen'
           RET='the toolbar.s eraser went back to the pen within 3\.00 s of the lift'
-          for PART in asis mut; do
+          for PART in asis mut late; do
             if [ -f "$D/eraser-$PART.log" ]; then echo "eraser-$PART.log: $(wc -l < "$D/eraser-$PART.log" | tr -d ' ') lines, xcodebuild $(cat "$D/eraser-$PART.status" 2>/dev/null || echo '?')"
             else echo "::error::no $D/eraser-$PART.log"; fi
           done
@@ -728,8 +738,14 @@ jobs:
           expect asis "NOT within 3.00 s (A1, A2 along, A3, A4)" "$(c asis "${L}(A1 cross|A2 along|A3 dock|A4 6b): .*back on the pen NOT within 3\.00 s")" eq 0
           expect asis "return reads held (A1, A2 along, A3)" "$(c asis "${L}(A1 cross: cross|A2 along: along|A3 dock: cross) \(attempt [12]\): return reads: isBack read [0-9]+ times, .*, held at [0-9.]+ s; then the canvas probe read [0-9]+ times")" ge 15
           expect asis "return reads held (A4)" "$(c asis "${L}A4 6b: return reads: isBack read [0-9]+ times, .*, held at [0-9.]+ s$")" eq 5
-          expect asis "probe mutation MUT" "$(c asis "${L}launched .*; probe mutation MUT$")" eq 0
+          expect asis "probe mutation MUT or MUT_LATE" "$(c asis "${L}launched .*; probe mutation MUT(_LATE)?$")" eq 0
           expect asis "probe mutation none" "$(c asis "${L}launched .*; probe mutation none$")" ge 1
+          # Every "back on the pen after X s" of asis (A1, A2, A3, A4): a read that began inside the window and ended after it
+          # gives X > 3.00 and passes; none is expected. "N M X": the lines, those over 3.00, the largest X ("none": no line).
+          XS="$( { grep -a -E "${L}.*back on the pen after [0-9.]+ s" "$D/eraser-asis.log" 2>/dev/null || true; } | sed -E 's/.*back on the pen after ([0-9.]+) s.*/\1/' | awk 'BEGIN { n = 0; over = 0; max = "none" } { n++; if ($1 + 0 > 3.00) over++; if (max == "none" || $1 + 0 > max + 0) max = $1 } END { printf "%d %d %s", n, over, max }' || true)"
+          read -r XN XOVER XMAX <<< "${XS:-0 0 none}"
+          expect asis "back on the pen after X s with X > 3.00 (of $XN such lines)" "$XOVER" eq 0
+          note asis "the largest X of back on the pen after X s (s)" "$XMAX"
           values asis "${L}A1 cross: cross \(attempt [12], [0-9.]+ s\): $GONE after ([0-9.]+) s" "A1 cross back on the pen (s)"
           values asis "${L}A2 along: along \(attempt [12], [0-9.]+ s\): $GONE after ([0-9.]+) s" "A2 along back on the pen (s)"
           values asis "${L}A3 dock: cross \(attempt [12], [0-9.]+ s\): $GONE after ([0-9.]+) s" "A3 dock back on the pen (s)"
@@ -760,6 +776,33 @@ jobs:
           expect mut "xcodebuild failed (status not 0)" "$([ "$MS" != 0 ] && echo 1 || echo 0)" eq 1
           grep -a -E "${L}(A1 cross|A2 along|A2 tap|A3 dock|A4 6b).*return reads: " "$D/eraser-mut.log" 2>/dev/null | sed 's/^/read  mut: /' || true
           echo "read  mut: A2 tap: PencilKit erased nothing $(c mut "${L}A2 tap: tap \(attempt [12], [0-9.]+ s\): canvas NOT erased") times; the gesture missed (A1, A3) $(c mut "the eraser did not take the line off PencilKit")"
+          echo "== late (MUT_LATE: the app goes back to the pen 3.5 s after the erase's report, past the 3 s window, 1 iteration)"
+          for X in "A1 $A1" "A2 $A2" "A3 $A3" "A4 $A4"; do
+            expect late "${X%% *} failed" "$(c late "$T ${X#* }\]' failed")" eq 1
+            expect late "${X%% *} passed" "$(c late "$T ${X#* }\]' passed")" eq 0
+          done
+          expect late "A1 cross: $GONE NOT within 3.00 s" "$(c late "${L}A1 cross: cross \(attempt [12], [0-9.]+ s\): $GONE NOT within 3\.00 s; probe ")" ge 1
+          expect late "A2 along: $GONE NOT within 3.00 s" "$(c late "${L}A2 along: along \(attempt [12], [0-9.]+ s\): $GONE NOT within 3\.00 s; probe ")" ge 1
+          expect late "A3 dock: $GONE NOT within 3.00 s" "$(c late "${L}A3 dock: cross \(attempt [12], [0-9.]+ s\): $GONE NOT within 3\.00 s; probe ")" ge 1
+          expect late "A4 6b: back on the pen NOT within 3.00 s" "$(c late "${L}A4 6b: the event took [0-9.]+ s; .*; back on the pen NOT within 3\.00 s; probe ")" eq 1
+          expect late "A1 cross: the return's assert" "$(c late "$E $A1\] : XCTAssertNotNil failed - A1 cross: $RET")" eq 1
+          expect late "A2 along: the return's assert" "$(c late "$E $A2\] : XCTAssertNotNil failed - A2 along: $RET")" eq 1
+          expect late "A3 dock: the return's assert" "$(c late "$E $A3\] : XCTAssertNotNil failed - A3 dock: $RET")" eq 1
+          expect late "A4 6b: the return's assert" "$(c late "$E $A4\] : XCTAssertNotNil failed - A4 6b \(確認 6b\): back on the pen after the touches")" eq 1
+          OM="${L}(A1 cross: cross|A2 along: along|A3 dock: cross) \(attempt [12]\): return reads: .*, never held inside 3\.00 s; then the canvas probe read .*; isBack once more after them:"
+          expect late "return reads never held, then isBack once more (A1, A2 along, A3)" "$(c late "$OM (held|not held) at ")" ge 3
+          note late "isBack once more after them: held (A1, A2 along, A3)" "$(c late "$OM held at ")"
+          note late "isBack once more after them: not held (A1, A2 along, A3)" "$(c late "$OM not held at ")"
+          expect late "return reads never held (A4)" "$(c late "${L}A4 6b: return reads: .*, never held inside 3\.00 s$")" eq 1
+          expect late "probe mutation MUT_LATE" "$(c late "${L}launched .*; probe mutation MUT_LATE$")" ge 1
+          expect late "probe mutation none or MUT" "$(c late "${L}launched .*; probe mutation (none|MUT)$")" eq 0
+          LS="$(cat "$D/eraser-late.status" 2>/dev/null || echo 0)"
+          expect late "xcodebuild failed (status not 0)" "$([ "$LS" != 0 ] && echo 1 || echo 0)" eq 1
+          values late "$OM held at ([0-9.]+) s" "isBack once more: held, read at (s after the lift)" 2
+          values late "$OM not held at ([0-9.]+) s" "isBack once more: not held, read at (s after the lift)" 2
+          values late "${L}.*: return reads: .*; then the canvas probe read [0-9]+ times, .* \(the slowest ([0-9.]+) s\)" "the slowest canvas probe read after the window (s)"
+          grep -a -E "${L}(A1 cross|A2 along|A2 tap|A3 dock|A4 6b).*return reads: " "$D/eraser-late.log" 2>/dev/null | sed 's/^/read  late: /' || true
+          echo "read  late: A2 tap: PencilKit erased nothing $(c late "${L}A2 tap: tap \(attempt [12], [0-9.]+ s\): canvas NOT erased") times, its return's assert $(c late "$E $A2\] : XCTAssertNotNil failed - A2 tap: $RET"); the gesture missed (A1, A3) $(c late "the eraser did not take the line off PencilKit"); A4 skipped $(c late "$T $A4\]' skipped"); B0–B3 passed $(c late "$T test[A-Za-z0-9]*Below24[A-Za-z]*\]' passed|$T testPreselectedHandwritingAbove24OpensTheCreateSheet\]' passed") of 4"
           if [ "$FAIL" = 0 ]; then RESULT="PASS ($NPASS expectations)"; else RESULT="FAIL ($NFAIL of $((NPASS + NFAIL)) expectations failed)"; fi
           echo "== eraser probe (r15-alt-ui11): $RESULT"
           {

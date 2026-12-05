@@ -1364,9 +1364,21 @@ struct CalendarRootScreen: View {
     /// toolbar's eraser goes back to the last pen or marker when the setting is on; a tool the person
     /// chose before the report stays (`toolAfterErase` is nil unless the tool is still the eraser).
     private func eraseEnded(_ erased: Int) {
-        // r15-alt-ui11 only (never merged): the probe's mutation MUT, the toolbar's eraser never goes back to the pen
-        // (EraserAndBelowDayUITests passes this argument only when the test runner's ERASER_PROBE is MUT).
-        if ProcessInfo.processInfo.arguments.contains("--probe-eraser-MUT") { return }
+        // r15-alt-ui11 only (never merged): the probe's mutations (EraserAndBelowDayUITests passes the argument only when the
+        // test runner's ERASER_PROBE names it). MUT: the toolbar's eraser never goes back to the pen. MUT_LATE: it goes back
+        // 3.5 s after this report (about 4 s after a finger's lift on the month page, past the test's 3 s window), decided
+        // then as below (a tool chosen in between stays).
+        let probeArguments = ProcessInfo.processInfo.arguments
+        if probeArguments.contains("--probe-eraser-MUT") { return }
+        if probeArguments.contains("--probe-eraser-MUT_LATE") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) {
+                if let next = ToolbarLogic.toolAfterErase(origin: eraserOrigin, erased: erased, setting: eraserAutoReturnOn,
+                                                          current: tool, lastInk: lastInkTool) {
+                    tool = next
+                }
+            }
+            return
+        }
         if let next = ToolbarLogic.toolAfterErase(origin: eraserOrigin, erased: erased, setting: eraserAutoReturnOn,
                                                   current: tool, lastInk: lastInkTool) {
             tool = next

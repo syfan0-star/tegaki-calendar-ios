@@ -56,8 +56,9 @@ class EraserAndBelowDayUITests: XCTestCase {
     private let returnTimeout: TimeInterval = 3
 
     /// r15-alt-ui11 only (never merged): the probe's mutation (the test runner's ERASER_PROBE, from build.yml's
-    /// TEST_RUNNER_ERASER_PROBE), "" for none. MUT: the app never goes back to the pen after an erase (`--probe-eraser-MUT`,
-    /// the one mutation of the app, in `CalendarRootScreen.eraseEnded`); the launch line ends in "; probe mutation <it>".
+    /// TEST_RUNNER_ERASER_PROBE), "" for none. MUT: the app never goes back to the pen after an erase (`--probe-eraser-MUT`);
+    /// MUT_LATE: it goes back 3.5 s after the erase's report, past the 3 s window (`--probe-eraser-MUT_LATE`); both are
+    /// in `CalendarRootScreen.eraseEnded`, the app's only mutations. The launch line ends in "; probe mutation <it>".
     private static let probeMutation = ProcessInfo.processInfo.environment["ERASER_PROBE"] ?? ""
 
     private static let penLabel = "ペン"
@@ -342,7 +343,7 @@ class EraserAndBelowDayUITests: XCTestCase {
             // UserDefaults' argument domain (YearTapUITests): 「指でも書く」 on and already chosen, so a
             // simulator finger draws and erases.
             "-allowFingerDrawing", "YES", "-allowFingerDrawingChosen", "YES",
-        ] + extra + Self.extraArguments + (Self.probeMutation == "MUT" ? ["--probe-eraser-MUT"] : [])
+        ] + extra + Self.extraArguments + (["MUT", "MUT_LATE"].contains(Self.probeMutation) ? ["--probe-eraser-\(Self.probeMutation)"] : [])
         app.launch()
         log("launched \(extra.joined(separator: " ")); probe mutation \(Self.probeMutation.isEmpty ? "none" : Self.probeMutation)")
         return app
