@@ -232,6 +232,9 @@ final class LanguageUITests: XCTestCase {
         let out = URL(fileURLWithPath: path, isDirectory: true)
         let catalogue = Self.shotCatalogue(environment["TEGAKI_L10N_SHOT_STRINGS"])
         log("shots: into \(out.path); the string catalogue: \(catalogue.isEmpty ? "not given, no words checked" : "\(catalogue.count) keys")")
+        // r15-alt-lang1 only (never merged): the probe's mode (TEST_RUNNER_LANG_PROBE; settingsShots reads it).
+        let probe = environment["LANG_PROBE"] ?? ""
+        log("probe: LANG_PROBE \(probe.isEmpty ? "none" : probe)")
         var written = 0
         for (language, region) in Self.shotLanguages {
             let arguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", region,
@@ -322,6 +325,12 @@ final class LanguageUITests: XCTestCase {
         var row = memoRow(app, title: words.title)
         var placed = false
         var seen = false
+        // r15-alt-lang1 only (never merged): with LANG_PROBE=OVERSHOOT the first up drag made with the row in the tree goes
+        // from 0.9 to 0.1 of the window at 3000 pt/s (held 0.3 s before the lift, as every drag here), so the row leaves the
+        // tree past the top, as in V2's zh-Hant; the loop must bring it back. Not the very first up drag: that one starts
+        // with the row below the screen, out of the tree, and could carry it past the top unseen.
+        let overshoot = ProcessInfo.processInfo.environment["LANG_PROBE"] == "OVERSHOOT"
+        var overshot = false
         for attempt in 1...12 {
             row = memoRow(app, title: words.title)
             let inTree = row.exists
@@ -335,9 +344,15 @@ final class LanguageUITests: XCTestCase {
                 break
             }
             let rule = !inTree ? (gone ? "gone above" : "not seen yet") : above ? "under the bar" : below ? "below the line" : "not hittable"
-            let (from, to): (CGFloat, CGFloat) = above ? (0.45, 0.65) : (0.75, 0.45)
+            let fling = overshoot && !overshot && inTree && !above
+            if fling {
+                overshot = true
+                log("\(name): probe OVERSHOOT: the first up drag with the row in the tree, 0.9 -> 0.1 at 3000 pt/s (attempt \(attempt); "
+                    + "the row \(shotRect(frame)))")
+            }
+            let (from, to): (CGFloat, CGFloat) = above ? (0.45, 0.65) : fling ? (0.9, 0.1) : (0.75, 0.45)
             shotDrag(app, from: CGPoint(x: window.midX, y: window.minY + window.height * from),
-                     to: CGPoint(x: window.midX, y: window.minY + window.height * to), velocity: 600)
+                     to: CGPoint(x: window.midX, y: window.minY + window.height * to), velocity: fling ? 3000 : 600)
             let after = row.exists
             if after { seen = true }
             log("\(name): moved the settings \(above ? "down" : "up") (attempt \(attempt)) (\(rule)); the row "
