@@ -5687,3 +5687,5 @@ R の 2 つのファイルの表を写しました。es-ES は es-MX と同じ�
 ### lint
 
 この節の直しの後の木（枝 `r151-w-d2`）で、`/usr/bin/python3 -I tools/l10n/lint.py .`（L-1〜L-14）は ok です（L-9 は「ok: 12 locales, the URLs on the English side」。L-12 の警告は前からのアプリの字の幅の目安だけで、この節の文はアプリの文字列ではない）。
+
+- **リードの決め（2026-12-09 21:0x）**: N3 は直した（en-US の 2 つ目の点を “Sync Now” に。GLOSSARY §1・1.4.5 の en-US と同じ）。N5 は直した（SUPPORT.en の O5 をアプリの sync.footer.events の字のとおり「The app asks」に）。N2・N6・N7 は替えない（どれも意味は同じで、約束も増えない）。N9 の iOS 17 の道（設定 → カレンダー → アカウント → データの取得方法）は今の字のまま。審査メモは 3,999／4,000 で、3 の「(Japan time)」と N8 の「when hot」は足さない。

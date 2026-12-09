@@ -339,7 +339,7 @@ Handwriting on week pages is saved separately for weeks that start on Monday and
 
 ## Known limitations
 
-Events are the ones iOS or iPadOS has brought to this device from each calendar. The App asks iOS or iPadOS to fetch them when you open it, while it is open, and when you tap the cloud button at the top of the screen.
+Events are the ones iOS or iPadOS has brought to this device from each calendar. The app asks iOS or iPadOS to fetch them when you open it, while it is open, and when you tap the cloud button at the top of the screen.
 
 | Item | Details |
 | --- | --- |
