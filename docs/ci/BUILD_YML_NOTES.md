@@ -2629,8 +2629,20 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # find" counts): the ten languages of the job's photos × the 13-inch iPad's month page with the row (simctl), the
       # iPhone 17's month page with the row, its sheet (「内容を見る」 tapped) and 設定 › 情報 with the row (XCUI,
       # TermsNoticeShotsUITests on build/L10nUITestData), every launch with --screenshot-mode, --screenshot-notice and
-      # -termsNotice20270215Seen NO. The step is tools/ci/terms-notice-shots.sh (its head says how); its line is "terms
-      # notice shots: <n> photos (40 expected)" and it fails when n is not 40 or the XCUI test failed (continue-on-error,
-      # as the job's other photo steps: the job stays green). After "Upload the shots", so the 80 are kept whatever this
-      # step does; the photos are the artifact terms-notice-shots. About 15 min (V3's job: 61.62 of 155), 30 at most.
+      # -termsNotice20270215Seen NO. The job's pseudo language (pseudo/, English with every text doubled) is not among
+      # them: it would make 44 and change V's declaration (§5.6), so the widths seen are de's, fr's and pt-BR's. The step
+      # is tools/ci/terms-notice-shots.sh (its head says how); its line is "terms notice shots: <n> photos (40 expected)"
+      # and it fails when n is not 40 or the XCUI test failed (continue-on-error, as the job's other photo steps: the job
+      # stays green). After "Upload the shots", so the 80 are kept whatever this step does; the photos are the artifact
+      # terms-notice-shots.
+      # About 20-25 min: the XCUI test launches the app 20 times (two per language) at 34-46 s a launch, as
+      # LanguageUITests' 14 launches of its photos took (473 s in D0's run, 648 s in V3's), 11-15 min; the 13-inch
+      # iPad's boot, install, first launch's 60 s and ten photos 4-5; the iPhone's boot, 30 s and xcodebuild's start
+      # 2-4. 60 at most, as "Localized XCUI shots", because the script takes the iPhone's photos once more after a new
+      # boot when a simulator's failure (its list; §8.1's among them) or the watchdog stopped the first run. Counted as
+      # N94 counts that step: the iPad 5-8 (its boot 1-5), the iPhone's boot and the 30 s wait 1.5, xcodebuild about 16
+      # with a stall at its end, the watchdog's 5 of silence and 1 to end xcodebuild, the shutdown, the boot again (5 on
+      # a slow image) and the 30 s wait about 6, the second run 16 and the count 0.5: about 51-54. At 30 (C's first
+      # commit) a first run that failed late left no time for the second, and the runner would have stopped the step
+      # before its line and its summary.
 ```

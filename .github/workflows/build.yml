@@ -2620,7 +2620,7 @@ jobs:
       # N185
       - name: Terms notice shots (1.5.1)
         if: ${{ !cancelled() }}
-        timeout-minutes: 30
+        timeout-minutes: 60
         continue-on-error: true
         env:
           IPAD_UDID: ${{ steps.required.outputs.ipad13 }}

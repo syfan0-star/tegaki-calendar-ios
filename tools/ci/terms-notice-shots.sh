@@ -1,7 +1,8 @@
 #!/bin/bash
 # 1.5.1 (docs/R1_5_1_CONTRACT.md §5.5, §5.6, §6.4, 0k-29; C): the 40 photos of the notice of the revised terms, for the
 # lead's eyes (the row stays within three lines, the sheet's words and the date on the right of 設定 › 情報's row are not
-# cut; de, fr and pt-BR are the widest): l10n-shots' ten languages × 4 —
+# cut; de, fr and pt-BR are the widest; the job's pseudo/ is not among them, as 44 would change V's declaration, §5.6):
+# l10n-shots' ten languages × 4 —
 #
 #   <language>/ipad13-portrait-month-notice.png       the 13-inch iPad's month page with the row (simctl, the way the step
 #                                                     "Shots (13-inch iPad and iPhone 17)" takes its photos)
@@ -22,6 +23,8 @@
 # build/DerivedData. Prints "terms notice shots: <n> photos (40 expected)" and a section of the job's summary; exits 1 when
 # n is not 40, else with the XCUI test's status (a check of TermsNoticeShotsUITests failed). The folder also gets the
 # XCUI log (xcui-log.txt, and xcui-log-again.txt after a new boot) and the watchdog's line when it stopped a run.
+# About 20-25 min (the XCUI test's 20 launches at 34-46 s, the iPad 4-5, the iPhone's boot and xcodebuild's start 2-4);
+# the step allows 60 for the one more run after a new boot (docs/ci/BUILD_YML_NOTES.md N185).
 set -uo pipefail
 
 mkdir -p "${1:-shots/terms-notice}"
