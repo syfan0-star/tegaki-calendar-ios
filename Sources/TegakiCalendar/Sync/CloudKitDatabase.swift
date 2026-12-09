@@ -49,6 +49,10 @@ final class CloudKitDatabase: CloudDatabase {
     // MARK: - CloudDatabase
 
     func accountStatus() async throws -> CloudAccountStatus {
+        // 1.5.1 (docs/R1_5_1_CONTRACT.md §3.5 11, 0k-13): the time log's `return acct` (an addition: the value and the error
+        // are 1.4.4's).
+        let asked = Date()
+        defer { SyncTimeLog.accountChecked(seconds: Date().timeIntervalSince(asked)) }
         do {
             switch try await container.accountStatus() {
             case .available: return .available
@@ -64,6 +68,8 @@ final class CloudKitDatabase: CloudDatabase {
     }
 
     func userRecordName() async throws -> String {
+        let asked = Date() // 1.5.1 (§3.5 11): `return acct` adds this question's seconds too (the slower one, `userRecordID`)
+        defer { SyncTimeLog.accountChecked(seconds: Date().timeIntervalSince(asked)) }
         do {
             return try await container.userRecordID().recordName
         } catch {
@@ -176,7 +182,8 @@ final class CloudKitDatabase: CloudDatabase {
                 }
                 if !batch.moreComing { break }
             }
-            SyncTimeLog.pulled(changed: timed, deleted: deleted.count, namesOnly: namesOnly)
+            SyncTimeLog.pulled(changed: timed, deleted: deleted.count, namesOnly: namesOnly,
+                               seconds: Date().timeIntervalSince(pullStarted)) // 1.5.1 (§3.5 11): `return … pull Y`
             return CloudZoneChanges(changed: changed, deletedNames: deleted, token: newToken)
         } catch {
             SyncTimeLog.pullFailed(error, namesOnly: namesOnly, seconds: Date().timeIntervalSince(pullStarted))
