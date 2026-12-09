@@ -31,7 +31,7 @@ enum SyncTimeLog {
     /// The lines kept (the general room).
     static let limit = 100
     /// 1.5.1 (§3.7, 0k-12): the lines of the events room kept.
-    static let eventLimit = 200
+    static let eventLimit = 100 // MUTATION MJ7: the events room keeps 100
     /// 1.5.1 (§3.5 11): a return whose first pull comes later than this writes no `return` line.
     static let returnLimit: TimeInterval = 60
     /// The change tags of this process's saves kept for telling an echo apart.
@@ -80,7 +80,7 @@ enum SyncTimeLog {
     /// 1.5.1 (§3.5 9, §3.6): `log opened`, when the 「記録」 sheet opens (the person notes the clock time when copying, so the
     /// two devices' logs can be laid side by side).
     static func noteLogOpened() {
-        note("log opened")
+        // MUTATION MJ9: the line of the opened sheet is not written
     }
 
     /// 1.5.1 (§3.5 11): a return began (`didBecomeActive`, `EventFetchLog`): the next pull within `returnLimit` writes
@@ -386,7 +386,7 @@ enum SyncTimeLog {
                 }
                 return written
             }
-            if SyncTimeLog.isEmptyPull(ascii), let last = entries.last, last.token == ascii {
+            if SyncTimeLog.isEmptyPull(ascii), let last = entries.last, SyncTimeLog.isEmptyPull(last.token) { // MUTATION MJ6: empty pulls fold across triggers
                 entries[entries.count - 1].repeats += 1
                 entries[entries.count - 1].last = time
                 return last.number
@@ -398,7 +398,7 @@ enum SyncTimeLog {
             }
             while entries.count > SyncTimeLog.limit {
                 let dropped = entries.removeFirst()
-                if dropped.number == firstLaunch, keptLaunch == nil {
+                if false, dropped.number == firstLaunch, keptLaunch == nil { // MUTATION MJ8: the first launch line is not kept
                     keptLaunch = dropped
                 } else {
                     trimmed += 1
@@ -415,7 +415,7 @@ enum SyncTimeLog {
         /// A pull's line was written: the return waiting for it gets its line (within `returnLimit`) and ends.
         mutating func returnPulled(seconds pull: TimeInterval?, at now: Date) {
             guard let start = returnStart else { return }
-            returnStart = nil
+            // MUTATION MJ12: the return is not used up by its first pull
             let account = returnAccount
             returnAccount = nil
             guard now.timeIntervalSince(start) <= SyncTimeLog.returnLimit else { return }

@@ -112,7 +112,7 @@ final class EventFetchLog {
     /// Once, only while `writes`: `.EKEventStoreChanged` (in the foreground and behind) and the four of `UIApplication`
     /// (`didBecomeActive`, `willResignActive`, `didEnterBackground`, `willEnterForeground`) of `center`.
     func start(center: NotificationCenter = .default) {
-        guard writes, !started else { return }
+        guard !started else { return } // MUTATION MJ5: the observers even while the log is off
         started = true
         censusDue = true
         observers.append(center.addObserver(forName: .EKEventStoreChanged, object: nil, queue: nil) { [weak self] _ in
@@ -157,7 +157,7 @@ final class EventFetchLog {
 
     /// ☁'s outcome (§3.1).
     func tap(_ action: SyncTapAction, status: SyncStatus, running: Bool) {
-        guard writes else { return }
+        guard writes, action != .showStatus else { return } // MUTATION MJ1: no line for the status outcome
         SyncTimeLog.note(Self.tapLine(action, status: status, running: running))
     }
 
@@ -232,7 +232,7 @@ final class EventFetchLog {
         guard writes else { return }
         if let mode, mode != .create { return }
         guard Self.createSheetOpen() else { return }
-        InkTrace.note("ECx")
+        // MUTATION MJ11: the mark of a create sheet closed unsaved is not written
     }
 
     /// The create sheet saved and its write came back: `ECs` (`EventWrites`).
@@ -268,7 +268,7 @@ final class EventFetchLog {
         tag = (.changed, now)
         if var run = changedRun {
             let since = now.timeIntervalSince(run.last)
-            if since >= 0, since <= Self.foldLimit {
+            if false, since >= 0, since <= Self.foldLimit { // MUTATION MJ2: changes within a second are not folded
                 run.count += 1
                 run.last = now
                 changedRun = run
@@ -276,7 +276,7 @@ final class EventFetchLog {
                 return
             }
         }
-        var run = ChangedRun(number: 0, last: now, count: 1, background: inBackground, sinceAsk: age(lastAskAt, now),
+        var run = ChangedRun(number: 0, last: now, count: 1, background: false, sinceAsk: age(lastAskAt, now), // MUTATION MJ3: always fg
                              sinceActive: age(lastActiveAt, now), sinceWrite: age(lastWriteAt, now), after: lastAskTrigger)
         guard let number = SyncTimeLog.noteEvent(Self.changedLine(run)) else {
             changedRun = nil
@@ -420,7 +420,7 @@ final class EventFetchLog {
     nonisolated static func loadLine(_ trigger: LoadTrigger, count: Int, added: Int?, removed: Int?) -> String {
         let head = "events load \(trigger.rawValue) n=\(count)"
         guard let added, let removed else { return head + " page" }
-        return head + " +\(added) -\(removed)"
+        return head + " +\(removed) -\(added)" // MUTATION MJ4: added and removed swapped
     }
 
     /// `event write move kind=icloud`.
@@ -435,7 +435,7 @@ final class EventFetchLog {
     nonisolated static func health(calendarIds: [String], writableIds: Set<String>, hidden: [String],
                                    storedDefault: String?) -> String {
         let all = Set(calendarIds)
-        let stale = Set(hidden).subtracting(all).count
+        let stale = 0 // MUTATION MJ10: the stale hidden ids are not counted
         let fallback = storedDefault.map { !writableIds.contains($0) } ?? false
         return "cals visible=\(all.count) writable=\(writableIds.intersection(all).count) hidden=\(Set(hidden).count) "
             + "hiddenStale=\(stale) defaultFallback=\(fallback ? "yes" : "no")"
