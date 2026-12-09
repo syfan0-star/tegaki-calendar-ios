@@ -147,14 +147,17 @@ final class SyncTimeLogRoomsTests: XCTestCase {
 
     /// `return acct X pull Y` once a return: the account checks' seconds added and the first pull's (a failed one too),
     /// `-` for what was not measured; not when the pull comes more than 60 s later; a second return before the pull
-    /// replaces the first (MJ12).
+    /// replaces the first (MJ12). `start` is 300 s before the clock: `pullFailed` takes no time and writes its lines at
+    /// the clock's, which then come after the first return's line (the log's first line, at `start + 2`) and after the
+    /// first return of the second pair (`start + 100`). With `start` at the clock they would be 2 s before the log's
+    /// first line, and `text`, in the order of time, would show the second return's line first.
     func testReturnLineOncePerReturn() {
         XCTAssertEqual(SyncTimeLog.returnLine(account: 0.4, pull: 1.2), "return acct 0.4s pull 1.2s")
         XCTAssertEqual(SyncTimeLog.returnLine(account: nil, pull: nil), "return acct - pull -")
         XCTAssertEqual(SyncTimeLog.returnLimit, 60)
 
         SyncTimeLog.accountChecked(seconds: 9) // no return waiting: nothing
-        let start = Date()
+        let start = Date().addingTimeInterval(-300)
         SyncTimeLog.markReturn(at: start)
         SyncTimeLog.accountChecked(seconds: 0.3)
         SyncTimeLog.accountChecked(seconds: 0.1)
