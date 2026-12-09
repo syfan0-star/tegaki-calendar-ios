@@ -29,7 +29,7 @@
 
 ## 2. 法律でない確かめ【未確認】
 
-1. 【未確認】Google アカウントの画面の名前。改定後の §9 は、Web 版のプライバシーポリシー（`tegaki-calendar/privacy.html`）に合わせて「サードパーティ製のアプリとサービス」と書いた（§7.6 の P-8 の字は「サードパーティのアプリとサービス」）。Google の今の日本語の画面で確かめる。ヘルプ <https://support.google.com/accounts/answer/13533235> が今もその案内かも。
+1. 【未確認】Google アカウントの画面の名前。改定後の §9 は、Web 版のプライバシーポリシー（`tegaki-calendar/privacy.html`）に合わせて「サードパーティ製のアプリとサービス」と書いた（§7.6 の P-8 の字は「サードパーティのアプリとサービス」）。Google の今の日本語の画面で確かめる。ヘルプ <https://support.google.com/accounts/answer/13533235> が今もその案内かも。en の全文（`docs/PRIVACY_20270215.en.md` の §9）は “Third-party apps & services” と書いた。これも Google の今の英語の画面で確かめる。
 2. 【未確認】`calendar.calendarlist.readonly` の区分（GOOGLE_SYNC_STUDY §6.1。本人の手順 10 の写真で決まる）。替われば 2 度目のお知らせ（0k-23）。
 3. 【未確認】メインのカレンダーの ID がメールアドレスであること（3 の 2 の 3「多くの場合」）。
 4. 【未確認】キーチェーンの項目がアプリの削除の後に残ること（GOOGLE_SYNC_STUDY §4.3。改定後の §9 は「残ることがあり」と書いた）。

@@ -4,7 +4,7 @@
 >
 > **元**: `docs/R1_5_1_CONTRACT.md` §7.6（T-1〜T-10・P-1〜P-11・P-6 の 11 点・ページの頭・施行日の決まり）と §0、`docs/GOOGLE_SYNC_STUDY.md` §8.1 の表（と、そこから指す §4.2 ログイン・§4.3 鍵の置き場・§4.4 端末の控え・§4.8 外し方とアカウントの切り替え・§6.1 許可の範囲）。
 >
-> **行番号**: 「今」は今の `docs/TERMS.md`・`docs/PRIVACY.md`（枝 `r151` の 38b420b の木）。「新」は `docs/TERMS_20270215.md`・`docs/PRIVACY_20270215.md`（この commit）。en の行は今の `.en.md` の行（どちらも ja の行 ＋ 4）。en の改定後の全文（`docs/*_20270215.en.md`）はまだ書いていません（D2 で ja から作り、逆翻訳で読む）。
+> **行番号**: 「今」は今の `docs/TERMS.md`・`docs/PRIVACY.md`（枝 `r151` の 38b420b の木）。「新」は `docs/TERMS_20270215.md`・`docs/PRIVACY_20270215.md`（この commit）。en の行は今の `.en.md` の行（どちらも ja の行 ＋ 4）。en の改定後の全文（`docs/*_20270215.en.md`）は次の commit で書きました（§9。逆翻訳は D2 の R が読む）。
 >
 > **法律の判断はしていません**。開いている法律の点は `docs/legal151/OPEN_POINTS.md` に【要確認】で書きました（文書の中には書いていません）。
 
@@ -201,3 +201,40 @@
 14. **P-6 の 11（商標の行）**: §7.6 のとおり書いていない（決めてから足す）。
 15. **P-6 の 2 の許可の範囲の名前**: 短い名前（calendar.events・calendar.calendarlist.readonly）を、コードの字の印を付けずに書いた（今の文書は字の印を使わないため）。
 16. **T-4 の「あなたの操作に応じて予定を読み、作成・変更・削除します」**: §7.6 の字のまま入れた。ただし、読むのは開いた時や開いている間にも起きる（GOOGLE_SYNC_STUDY §4.4）ので、「予定を読み、あなたの操作に応じて作成・変更・削除します」の方が正確、という直しの案がある（入れていない。リードが決める）。
+
+---
+
+## 9. en の全文（`docs/TERMS_20270215.en.md`・`docs/PRIVACY_20270215.en.md`）
+
+- 作り方: 今の `docs/TERMS.en.md`・`docs/PRIVACY.en.md` を写し、ja で替わった所だけを訳した。ほかの行は今の en の字のまま（`diff` で、書き替えた行は利用規約 12・プライバシーポリシー 14 だけ。ほかは足した行）。
+- 行: 利用規約は全部、新 ja の行 ＋ 4。プライバシーポリシーは新 ja の :77（Limited Use の英語の文）まで ＋ 4、その後は ＋ 3（en には「日本語の訳」の行を置かない。§9.2 の 6）。
+- 頭の 4 つ（en だけの形）: 見出し、ページの頭の行、「This is a translation for convenience…」、「[日本語版（正本）](…_20270215.md)」。ページの頭の行は ja と同じく見出しのすぐ下（§5）。
+- 小さな直しの 3 点（`SMALL_FIX_NOW.md` の §2.2）は、新 en の :53・:54・:56 と 1 字も違わない（`grep -xF` で確かめた）。
+
+### 9.1 ページの頭と「最終更新」の en の形
+
+| いつ | 利用規約 | プライバシーポリシー |
+| --- | --- | --- |
+| 頭の行（E の日の入れ替えまで。この commit の字） | These are the new Terms of Service, which apply from February 15, 2027 (Japan time). Until February 14, 2027, the [Terms of Service before this change](TERMS.en.md) apply. | This is the new Privacy Policy, which applies from February 15, 2027 (Japan time). Until February 14, 2027, the [Privacy Policy before this change](PRIVACY.en.md) applies. |
+| 頭の行（E の日の入れ替えの後） | This version has been in effect since February 15, 2027. | This version has been in effect since February 15, 2027. |
+| 「最終更新」（審査の前。この commit の字） | Effective date: February 15, 2027 | Effective date: February 15, 2027 |
+| 「最終更新」（公開日に `release151 web` が入れる） | Last updated: December XX, 2026 (announced). Effective date: February 15, 2027 (effective date of the version before this change: the date the App was released on the App Store) | Last updated: December XX, 2026 (announced). Effective date: February 15, 2027 |
+
+- 頭の行の語は、§7.6 の今のページの頭の en（"the new Terms of Service apply"・"the new Privacy Policy applies"）と、アプリの `notice.terms.newTerms`（"New Terms of Service"）にそろえた。§7.6 は改定後のページの頭の en の字を書いていないので、ここで作った。
+- 「（公表）」は "(announced)" にした。公開日が 2027年1月になれば "January XX, 2027"。
+- Web の日付つきのページでは、リンクの先は `terms.html`・`privacy.html`（`app/en/` の中。§7）。
+
+### 9.2 en で選んだ語
+
+1. 「3 の 2」は "Section 3-2"、「3 の 2 の 9」は "Section 3-2, item 9"、「第 3 条 第 5 項」は "item 5 of Article 3"（今の en の第 5 条が自分の項を "item 4" と呼ぶのに合わせた）。
+2. 「この機能のある版のアプリでだけ使えます」は、アプリの `notice.terms.body` の en（"only in a version of the app that offers it"）にそろえ、"in a version of the App that offers it / this feature" と書いた（後の版が出ると約束して読める "available from a later version" は使わない。§7.1 の決まり）。
+3. 「接続を外す」は "disconnect"、「控え」は今の en の "saved copy"、「鍵」は "key"、「印」は "marker"、「出席者」は今の `SUPPORT.en.md` の "invitees"、「閲覧専用」は今の en の "View Only"。
+4. P-2 の「開発者のアカウントの登録もなく」は "no account to register with the developer"、§1 の「開発者のアカウントの登録やログインはありません」は "There is no registration of, or login to, an account with the developer"。利用規約の要約の "There is no account to create." は ja を替えていないので替えなかった（§8 の 3 の食い違いは en にもそのまま残る）。
+5. T-4 の「あなたの操作に応じて予定を読み、作成・変更・削除します」は、ja のあいまいさ（§8 の 16）をそのまま残して "in response to what you do, reads events and creates, changes and deletes them" と訳した。ja を直すなら en も直す。
+6. 3 の 2 の 10: en には「日本語の訳：…」の行を置かなかった（英語の文をそのまま載せているので、訳すと同じ文になる）。頭の 1 文は "Google requires the following English sentence … It is shown here as it is."。英語の文は §7.6 の字のまま。
+7. 「その端末」（利用規約 第 4 条 第 2 項、§2 の表の 3 行）は、en では指す端末が前に無いので "the device where you connected" と書いた。3 の 2 の 6 は "the device's Keychain"・"on the device"。
+8. P-5「何をしないか」は、ja の 1 文を "The App reads the events in the device's calendars with this permission, and never sends their contents outside the device (to the developer, to Google, or to anyone else)" と動詞 2 つに分けた（太字の範囲は ja と同じ）。
+9. 「サードパーティ製のアプリとサービス」は、Google の英語の画面の名前として “Third-party apps & services” と書いた（`OPEN_POINTS.md` の 2.1）。
+10. 「AI の学習」は "training AI"、「信用の判断」は "decisions about creditworthiness"（Google の Limited Use の要件の語に近い形。要件の字そのものではない）。
+11. 付則の見出し "Supplementary provision" は、ja の見出しが替わらないので単数のまま（点が 2 つになる。"provisions" にするなら見た目だけの直し）。
+12. 作成の経緯の "checked by translating it back into Japanese" は今の字のまま。R の逆翻訳が済んでから公開するので、その時に正しくなる。
