@@ -281,7 +281,7 @@ jobs:
           python3 -I tools/duo/idiom_check.py --list .
 
       # N28
-      - name: Data code frozen (re-based in 1.4.1, 1.4.3 and 1.5)
+      - name: Data code frozen (re-based in 1.4.1, 1.4.3, 1.5 and 1.5.1)
         run: |
           set -euo pipefail
           shasum -a 256 -c tools/compat10/DATA_1_1.sha256
@@ -1629,6 +1629,7 @@ jobs:
           EOF
 
       # N68
+      # N184
       - name: UI tests on an iPhone (the year page's tap, 1.0.1)
         timeout-minutes: 90
         run: |
@@ -1651,8 +1652,9 @@ jobs:
             -derivedDataPath build/UITestData \
             -resultBundlePath build/ui-tests.xcresult \
             -only-testing:TegakiCalendarUITests \
+            -skip-testing:TegakiCalendarUITests/TermsNoticeShotsUITests \
             test-without-building 2>&1 | tee shots/ui-tests/ui-tests.log
-          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
+          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|terms notice UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
 
       # N69
       - name: EventDragUITests' second presses (1.5 D1'')
@@ -2117,7 +2119,8 @@ jobs:
     if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
     # N96
     runs-on: xcode-27
-    timeout-minutes: 155
+    # N186
+    timeout-minutes: 215
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -2612,6 +2615,28 @@ jobs:
         with:
           name: l10n-screenshots
           path: shots/l10n
+          retention-days: 7
+          if-no-files-found: warn
+
+      # N185
+      - name: Terms notice shots (1.5.1)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 60
+        continue-on-error: true
+        env:
+          IPAD_UDID: ${{ steps.required.outputs.ipad13 }}
+          IPHONE_UDID: ${{ steps.required.outputs.iphone }}
+          UI_BUILD: ${{ steps.l10nuibuild.outcome }}
+        run: |
+          set -uo pipefail
+          bash tools/ci/terms-notice-shots.sh shots/terms-notice
+
+      - name: Upload the terms notice shots (1.5.1)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: terms-notice-shots
+          path: shots/terms-notice
           retention-days: 7
           if-no-files-found: warn
 
