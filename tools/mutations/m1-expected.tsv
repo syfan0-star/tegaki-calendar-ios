@@ -1,0 +1,335 @@
+# 1.5.1 D1c: the mutations of r151-q-m1 (docs/R1_5_1_CONTRACT.md section 5.7; never merged, never pushed by the builder).
+# All 45 of section 5.7 live on this one branch, made from 2eb44eb (origin r151 when the branch was made, "1.5.1 D1 fix: the
+# terms notice row is never cut at the standard text sizes (L49)"): MQ0-MQ18, MJ1-MJ12, MY1-MY3, MO1-MO4, MX1-MX5 and
+# MI1-MI2. Commits: MQ0-MQ18 d8ac3a2, MJ1-MJ12 4707318, MY1-MY3 8dc3368, MO1-MO4 8370191, MX1-MX5 f965cea, MI1-MI2 with
+# DATA_1_1's row 7 4c281ec; this table is the branch's last commit. No test file, no workflow, no project.yml and nothing of
+# TegakiKit is changed here.
+#
+# The reading rule (section 5.7): the failing unit tests of the MUTATIONS run must be exactly the tests of this table: 55
+# rows. 50 fail locally with each class in its own process (exactly the union of the 45 single runs; MQ15 fails none), and 5
+# more fail only when every class runs in one process, as xcodebuild runs them on CI (MI1 and MI2 together: InkTrace's record
+# is full; proven below). A failure outside the 55, or a row that passes, is written with its reason (R1_4_2_CONTRACT section
+# 6.4's form; MQ3's host effect (next paragraph) and OPEN 2 below name the ones this head already thinks possible). Locally
+# the 55 fail with 219 failures in one process (the 50 with 195 when each class runs alone; each EventStoreModelMoveTests row
+# ends at one thrown error): a reference only, CI's "with N failures" counts the assertions it reaches. CI's line is expected
+# to read "Executed 1441 tests, with 2 tests skipped and N failures" (the 2 are StoreKitSessionTests' testIneligibleAfterATrial
+# and testUSStorefrontPrices, skipped in every r151 run).
+# MQ3's host effect (decided by the lead, 2026-12-10; OPEN 1 below has the mechanism): MQ3 makes EventFetchPacer.isLive true
+# in CI's host app too, so its AppDelegate starts the live shared pacer and log there, and a stray "events refresh <trigger>"
+# line can make a test that reads the time log fail on CI only, timing dependent (an estimate, not measured: about 1 percent
+# of runs). An extra failure is read as MQ3's host effect (explained, not a new row) only when all four hold: (1) the test is
+# E4 (EventRefreshTests.testFirstChangeAfterARefreshIsLoggedOnce) or another test in the 7 classes that turn SyncTimeLog on
+# (OPEN 1 names them); (2) its only difference from the expected text is one or more extra "events refresh <trigger>"
+# lines (nothing missing, no other line changed); (3) the same test passes, or fails only as its table row says, when the
+# same commit runs again (rerun of the job); (4) at most one such failure in the run. The tests write "events refresh"
+# lines themselves (EventFetchPacerTests counts "events refresh poll"), so (3) is what tells a stray host line from a real
+# extra ask. Any other extra failure is not excused; a stray "phase", "events changed" or "events load" line is not
+# excused either (it is read as a failure: a false red, never a false excuse).
+# And the job's other steps on r151-q-m1 (build.yml as at 2eb44eb: QUICK is true there ('r151-q-') and MUTATIONS names
+# r151-q-m1 (:52), so "Run unit tests on the simulator" runs every unit test class (:502); the photos, the store set and "Sync
+# engine tests, repeated" do not run (env.QUICK); the ui-tests job does not run (its if: excludes 'r151-q-'); compat-v1.0
+# runs (its if: excepts r151-q-m1, :1747)):
+#   - "Workflow file sizes (1.5)": build.yml 307,490 bytes, unchanged, no warning.
+#   - "Run KitChecks (macOS)": untouched, "all 43134 checks passed" and "KitChecks count: 43134 (required: 43084 or more)"
+#     (no mutation is in TegakiKit; the Kit's tree is 2eb44eb's byte for byte). "Test TegakiKit (macOS)": the Kit's 369 tests.
+#   - Localization lint ok (its output line for line 2eb44eb's), age range isolation and the hinge tests' mark ok, the idiom
+#     watch ok (10 lines in 96 Swift files, 10 allowed, 0 problems).
+#   - The twelve frozen steps: 200 OK, 0 FAILED (each step's shasum -a 256 -c read on this tree): Frozen 1.0 copy 11, Data code
+#     frozen 20, 1.2.3 8, TESTS_1_3 29, 1.4.1 16, 1.4.2 15, 1.4.3 19, 1.4.4 7, 1.4.5 12, 1.5 17, FIXTURES_1_3 37,
+#     FIXTURES_1_4_3 9. InkTrace.swift is DATA_1_1's row 7, so row 7 is rebuilt in 4c281ec for this branch only (contract
+#     section 4.4; 1.5's r15-q-m1 rebuilt row 1 the same way in 9c6fe40): "Data code frozen" (set -euo pipefail) runs before
+#     the unit tests in the same job.
+#       row 7 at 2eb44eb: 78826fe7ea7a9590302e0de38ea6a5dbf8b88d5be1a9792dd54c1e9bb01a6f77
+#       row 7 here:       205f417321ca9deb16f9d7eda23d29359ffafe18677e6ab26c223f0e9051be9a (MI1 and MI2 together)
+#     Rows 1-6 and 8-20, the row's path and the other eleven tables are byte for byte 2eb44eb's. No other mutated file is in a
+#     frozen table. SettingsPageSectionTests and EventStoreModelMoveTests are frozen tests: their files are not touched, and
+#     a row each of theirs fails (MO4, MO2).
+#   - "Build for the iOS Simulator": no warning expected (the local Mac Catalyst build of this tree, the app in DEBUG and all
+#     135 files of the unit tests, gave 0 warnings in the app; a type-check of the app and of the unit tests on this tree, 0).
+#   - "Run unit tests on the simulator": red by design (this table). The steps after it with if: always() and
+#     continue-on-error (the repro lines, the two weight steps) run; the job ends red.
+#   - compat-v1.0: its 131 count lines as at 2eb44eb (decided by reading: it reads the Kit, tools/compat10's run.sh and the
+#     old trees, none of which reads Sources/TegakiCalendar; DATA_1_1 is read by build-and-test's step only).
+# Columns: the test; the mutations that fail it, each alone; where it fails with all 45 together (this branch); the contract
+# row it proves (section 5.7 names it for that mutation, or why it was added); notes (the first failing line of each mutation
+# alone and how many lines).
+#
+# How the table was made (2026-12-10, 01:00-04:10 JST; the leave-one-out trees 04:32-04:48). Local Mac Catalyst builds of
+# TegakiKit, the app (DEBUG) and all 135 files of the unit tests with a stand-in XCTest that asserts (never committed; each
+# tree with its own bundle id and TMPDIR; the tests that read the repository read the built copy, #filePath): 2eb44eb (the
+# base: 1,441 test methods in 131 classes, every one with one result; 35 do not pass there, below); 2eb44eb + each of the 45
+# mutations alone (every class, each class in its own process; a class that crashes has its unreported tests run one by one);
+# the all tree (below), the same way: 50 tests beyond the base's own, exactly the union of the 45 single runs, and the 35 kept
+# their base status; the same tree with every class but the three that crash there in ONE process, in alphabetical order
+# (CI's way): the 50 and 5 more; for those 5, MI1 alone, MI2 alone, this tree without MI1 and this tree without MI2, each in
+# one process; and, after this commit was first made, the all tree without X for each of the 30 mutations that fail a row
+# alone, with X's classes each in its own process (leave-one-out, in the hidden combinations below).
+# The all tree was not built from the commits: it is an export of 2eb44eb (git archive) with the 45 mutations applied as one
+# patch, made and built at 03:39-03:41 JST, before the mutations' six commits (03:49-03:50). It is a byte-identical export:
+# checked afterwards against this commit, each of its 1,072 files is byte for byte this branch's (git hash-object against
+# git ls-tree), but tools/compat10/DATA_1_1.sha256 (row 7, rebuilt in 4c281ec; no build reads it) and this table, which it
+# does not have.
+#
+# The sites and the text written (line at 2eb44eb -> the line here; every changed line has a '// MUTATION <id>' comment):
+# MQ0  Sources/TegakiCalendar/Sync/ManualSync.swift:93   ManualSync.run: events() taken out
+# MQ6  Calendar/EventFetchPacer.swift:28+ -> :29   EventStoreModel.askSources: reload() after refreshSourcesIfNecessary()
+# MQ3  EventFetchPacer.swift:59 -> :60   isLive: !ScreenshotMode.isActive && !SyncEngine.isTestHost   ->   true
+# MQ4  EventFetchPacer.swift:67 -> :68   Timing.followUps: [5, 15]   ->   [5]
+# MQ18 EventFetchPacer.swift:125+ -> :127-:130   start: a third observer, .EKEventStoreChanged -> ask(.active, fold: true)
+# MQ2  EventFetchPacer.swift:152 -> :157   becameActive: if !isMac {   ->   if true {   (and pollGatesOpen's !isMac, below)
+# MQ9  EventFetchPacer.swift:160 -> :165   resignedActive: stopClocks() taken out (foreground = false kept)
+# MQ5  EventFetchPacer.swift:168 -> :173   wrote: guard !writeWaiting else { return }   ->   else { ask(.write, fold: false); return }
+# MQ7, MQ8  EventFetchPacer.swift:209 -> :214   tapAsksEvents: action != .syncNow   ->   action != .openSettings
+# MQ14 EventFetchPacer.swift:235 -> :240   ask: guard target.canAskSources else {   ->   guard target.canAskSources || true else {
+# MQ10 EventFetchPacer.swift:239 -> :244   ask: if fold, let last = lastAsk {   ->   if fold, false, let last = lastAsk {
+# MQ11 EventFetchPacer.swift:255 -> :260   noteAsk: askCount += 1   ->   if line { askCount += 1 }
+# MQ16 EventFetchPacer.swift:290 -> :295   poll: a dropped tick's delay = timing.poll   ->   delay = 1
+# MQ1, MQ2, MQ15  EventFetchPacer.swift:297 -> :302   pollGatesOpen:
+#        foreground && !isMac && !power.lowPowerMode() && !power.hot()   ->   !power.hot()
+# MQ17 EventFetchPacer.swift:303 -> :308   nextPollDelay: min(timing.poll, max(1, ...))   ->   max(1, ...)
+# MQ13 EventFetchPacer.swift:475 -> :479   EventWriteWatch.move: fingerWrote(calendarId:) before the write, not after it
+# MQ12 Views/SettingsScreen.swift:588 -> :589   .disabled(syncingNow)   ->   .disabled(!Self.canSyncNow(status) || syncingNow)
+# MJ5  Calendar/EventFetchLog.swift:115   start: guard writes, !started   ->   guard !started
+# MJ1  EventFetchLog.swift:160   tap: guard writes   ->   guard writes, action != .showStatus
+# MJ11 EventFetchLog.swift:235   closedSheet: InkTrace.note("ECx") taken out
+# MJ2  EventFetchLog.swift:271   storeChanged: if since >= 0, since <= Self.foldLimit {   ->   if false, since >= 0, ... {
+# MJ3  EventFetchLog.swift:279   storeChanged: ChangedRun(... background: inBackground ...)   ->   background: false
+# MJ4  EventFetchLog.swift:423   loadLine: " +\(added) -\(removed)"   ->   " +\(removed) -\(added)"
+# MJ10 EventFetchLog.swift:438   health: let stale = Set(hidden).subtracting(all).count   ->   let stale = 0
+# MJ7  Sync/SyncTimeLog.swift:34   eventLimit = 200   ->   100
+# MJ9  SyncTimeLog.swift:83   noteLogOpened: note("log opened") taken out
+# MJ6  SyncTimeLog.swift:389   State.append: an empty pull folds when last.token == ascii   ->   when isEmptyPull(last.token)
+# MJ8  SyncTimeLog.swift:401   State.append: if dropped.number == firstLaunch, keptLaunch == nil {   ->   if false, ... {
+# MJ12 SyncTimeLog.swift:418   State.returnPulled: returnStart = nil taken out
+# MY1  Calendar/EventSourceCensus.swift:30+ -> :31, :57 -> :58, :99 -> :100   SourceSample gets var title = "", sample()
+#        stores the title, lines() writes at=<title> instead of at=yes|no
+# MY3  EventSourceCensus.swift:37 -> :38   kind: if <title is iCloud>   ->   if type != .calDAV, <title is iCloud>
+# MY2  EventSourceCensus.swift:62 -> :63   googleExternal: hasSuffix("@google.com")   ->   contains("@google.com")
+# MO1  Calendar/EventStoreModel.swift:267   update: if status.canRead { try readAgainBeforeWrite(eventId: eventId) } taken out
+# MO2  EventStoreModel.swift:282 -> :276 (comment at :283)   delete: the same line moved above guard !screenshot
+# MO4  Views/SettingsScreen.swift:272+ -> :273 and :598-:601 -> :599   the sentence leaves the sync footer; the Form gets
+#        if showsEventsNote { Section { Text(L.text("sync.footer.events")) } } after syncSection
+# MO3  SettingsScreen.swift:613 -> :611   showsEventsNote(screenshot:): !screenshot   ->   true
+# MX3  Views/TermsNotice.swift:26   effective: DateComponents(year: 2027, month: 2, day: 15)   ->   day: 16
+# MX4  TermsNotice.swift:46   page: LegalLinks.englishPagesPublished && language != .ja   ->   false
+# MX5  TermsNotice.swift:56   isDue: guard !seen, !coverShown   ->   guard !seen, !coverShown, !readOnly
+# MX2  TermsNotice.swift:58   isDue: return !screenshot && !testHost && now < effective   ->   return !testHost && now < effective
+# MX1  TermsNotice.swift:84   wasSeen: defaults.bool(forKey: seenKey)   ->   false
+# MI1  Ink/InkTrace.swift:15   static let limit = 256   ->   64
+# MI2  InkTrace.swift:26   entries.removeFirst(entries.count - limit)   ->   entries.removeLast(entries.count - limit)
+# Shared lines (each single patch changes its own line; here they cannot all stand): MQ1, MQ2 and MQ15 share pollGatesOpen's
+# one line (:302); MQ7 and MQ8 share tapAsksEvents' one line (:214: .syncNow asks here too, MQ7; .openSettings asks nothing,
+# MQ8). Alone, MO1 and MO2 each take both update and delete; here MO1 is in update only and MO2 in delete only.
+# Checks on this tree: the local build above (0 warnings in the app); lint.py ok; idiom_check ok; the twelve frozen steps 200 OK.
+#
+# The grep before the table (section 5.7 step (1)): the tests that read each mutated function, directly, through the screen's
+# wiring or as source text (no UI test runs on this branch).
+#   EventFetchPacer (MQ1-MQ11, MQ13-MQ18) and EventStoreModel.askSources (MQ6): EventFetchPacerTests (18) and
+#     EventFetchWiringTests (8; the AppDelegate's, the screen's and the settings' text); EventFetchLogTests reads the shared log
+#     whose live is EventFetchPacer.isLive (MQ3); EventReloadDuringFingerTests and EventFetchWiringTests read EventWriteWatch
+#     (MQ13).
+#   ManualSync.run (MQ0): ManualSyncTests (10), SyncWiringTests and EventFetchWiringTests (text).
+#   SettingsScreen (MQ12, MO3, MO4), as text: EventFetchWiringTests, SettingsSyncNoteTests (2), SettingsPageSectionTests
+#     (frozen), SettingsScreenTests, ScreenshotModeSpanTests, SyncWiringTests.
+#   EventFetchLog (MJ1-MJ5, MJ10, MJ11): EventFetchLogTests (12), EventFetchPacerTests (the tap lines), EventFetchWiringTests
+#     (the sheet's writes).
+#   SyncTimeLog's two rooms (MJ6-MJ9, MJ12): SyncTimeLogRoomsTests (8), SyncTimeLogTests, EventFetchLogTests.
+#   EventSourceCensus (MY1-MY3): EventFetchLogTests' testGoogleShapedSourceCounts and testNoLineCarriesAnAtSignATitleOrAnId.
+#   EventStoreModel update and delete (MO1, MO2): EventSheetCheckTests (2), EventStoreModelMoveTests (7, frozen; screenshot
+#     mode's demo book), DemoEventBookTests, the write watches of EventFetchPacerTests and EventFetchWiringTests.
+#   TermsNotice (MX1-MX5): TermsNoticeTests (6); TermsNoticeUITests and TermsNoticeShotsUITests do not run here.
+#   InkTrace (MI1, MI2): InkTraceLimitTests, and every test that reads InkTrace.entries after its own marks:
+#     EventFetchLogTests (PA, EC, ECs, ECx, ET...), EventPressTests and InkCanvasEventPressTests (the size marks);
+#     SyncWiringTests reads the sheet's text only. The one-process rows come from these.
+#   Every grep hit that is not a row passed on this tree, both ways.
+# Section 5.7 step (3), decided: MQ3's E4 (EventRefreshTests.testFirstChangeAfterARefreshIsLoggedOnce) passes alone and here,
+# both ways: not a row (on CI it can fail by MQ3's host effect, read as the rule near the top says). MO2's other five
+# EventStoreModelMoveTests (testMoveWritesTheBookAndBothReadings, testWhatWasChangedIsNotWritten, testUndoFindsTheEventAgain,
+# testTheWriteCounterCounts, testABookIsScreenshotModesOnly) pass: not rows. MO4's frozen
+# SettingsPageSectionTests.testPageSectionSitsBetweenInputAndSync fails (:133): a row; its other 11 pass. Section 5.7's notes
+# of tests that do not fail hold for MO1 (testAGoneEventThrowsTodaysNotFound passes) and MQ12
+# (testSettingsNowAsksOnlyEventsWhenInkCannotSync passes), not for MQ3: testAppDelegateStartsBothOnlyWhenLive fails at :93
+# (OPEN 3: the lead corrects section 5.7's note).
+# The rows beyond section 5.7 (section 5.7 names the test for none of the mutations of its second column; the fourth column
+# has "added for" only): 7 by name - ManualSyncTests.testInertEngineSaysSynced (MQ0's C5),
+# EventFetchWiringTests.testAppDelegateStartsBothOnlyWhenLive (MQ3), EventFetchPacerTests.testFollowUpsAndWritesIgnoreThe-
+# PowerGate (MQ4), EventFetchPacerTests.testPollNeverRunsWhileInactive (MQ9; section 5.7 names it for MQ15),
+# SyncTimeLogRoomsTests.testResetEmptiesBothRooms and SyncTimeLogRoomsTests.testTheTextIsBothRoomsInTimeOrder (MJ7) and the
+# frozen SettingsPageSectionTests.testPageSectionSitsBetweenInputAndSync (MO4), each seen failing in its mutation's single
+# run and proven by leave-one-out (below) - and the 5 one-process rows: 12 rows; each of the other 43 carries a section 5.7
+# claim. The other 13 "added for" entries add a further mutation to a row that section 5.7 names for another one: MQ2's two
+# Mac-pacer lines (on MQ4's and MQ5's rows), MQ3's testNothingWhileTheLogIsOff (MJ5's), MQ4's testNoPermissionAsksNothing
+# (MQ14's), MQ7's two XCTFail lines (MQ11's), MQ8's two (MQ4's and MQ3's), MQ9's testNoPollInLowPowerHotOrOnAMac (MQ1's,
+# MQ2's and MQ16's), MQ10's testReturnAsksAtOnceThenAtFiveAndFifteen (MQ4's), MQ14's testAsksNeverReload (MQ6's), MJ1's
+# pacer row (MQ7's and MQ8's) and MY1's testGoogleShapedSourceCounts (MY2's and MY3's).
+#
+# MQ15 (section 5.7: the poll while inactive) stays a note: it is an equivalent mutant by design (the D1 review's item 2,
+# docs/R1_5_1.md). At 2eb44eb the rule "no poll while inactive" has three independent guards in EventFetchPacer.swift:
+# (a) resignedActive() calls stopClocks() (:160), which moves the generation on, so the poll loop returns at its generation
+# check (:282) instead of ticking after a resign; (b) pollGatesOpen() reads foreground (:297); (c) ask() itself starts with
+# guard foreground (:234). Each one alone keeps the app from asking iOS while inactive (without (a) the clock itself stays,
+# which MQ9 shows at :246), so no single-site mutation can make it
+# poll: MQ15 takes out (b) only, and nothing a test can see changes. Its single run fails nothing (the base's DONE line), and
+# its named test testPollNeverRunsWhileInactive passes there. Here that test fails, by MQ9, which takes out (a) (the clock
+# stays after a resign; the test passes on this tree without MQ9, below); (b) is gone here too (pollGatesOpen's shared line),
+# and (c) still stops the ask, so MQ15 adds nothing here either. MQ15 has no row of its own. Only a form that takes out all
+# three (resign keeps the clocks, and neither pollGatesOpen nor ask() reads foreground) really polls; it would fail
+# testPollNeverRunsWhileInactive, testNoPollInLowPowerHotOrOnAMac and testBackgroundDropsTheClocksAndThePendingWrite by
+# reading (the comment of testPollNeverRunsWhileInactive). OPEN 4.
+#
+# The hidden combinations on this branch (accepted, as 1.4.3's, 1.4.4's and 1.5's were). A mutation whose every failing test
+# also fails with another mutation alone has no test of its own here: the test-level rule cannot see it on this branch, and
+# its proof is its single run (second and fifth columns).
+#   No test of its own here (14; no leave-one-out tree was built for these), with the lines it still shows here (the same
+#     text as alone unless said): MQ1 (testNoPollInLowPowerHotOrOnAMac :260, :264, :267); MQ2 (:286 of the same test;
+#     testWritesCoalesceIntoOneAskTwoSecondsLater :377; its :130, :135, :137 of testReturnAsksAtOnceThenAtFiveAndFifteen hold
+#     here: its extra Mac poll and MQ4's missing +15 cancel in the running count); MQ5 (testWritesCoalesceIntoOneAskTwo-
+#     SecondsLater :362-:376, 7 lines); MQ7 (the XCTFail of :216 and :414); MQ8 (testNotLiveMakesNoObserverAndNoClock :467,
+#     :469); MQ11 (:218; :417, :425, :427); MQ14 (testAsksNeverReload :504; testNoPermissionAsksNothing :441-:445); MQ16
+#     (testNoPollInLowPowerHotOrOnAMac :268, :269: the 1 s sleeps once hot; its :261 holds here because MQ1 lets the Low Power
+#     ticks ask and sleep 60 s); MJ5 (testNothingWhileTheLogIsOff :403, :440, observers [5, 0, 5]); MY2
+#     (testGoogleShapedSourceCounts :285); MY3 (:266, :267, :296); MO1 (EventSheetCheckTests :66, :67 with 1 of 2 instead of
+#     0 of 2, and update's :85, :86, :89); MI1 (InkTraceLimitTests :17, :21: 64, not 256); MI2 (:27, :28: it keeps ITL1
+#     onwards, the oldest).
+#   MO2 keeps its two frozen rows but not its EventSheetCheckTests lines (:78, :81 alone, in update's pass): here MO2 is in
+#     delete only, update's pass comes first and MO1's update throws at the XCTUnwrap of :89, so delete's pass is not reached.
+#   With a test of its own here (30), measured by leave-one-out (2026-12-10 04:32-04:48 JST; d1c/loo/loo-g1.tsv,
+#     loo-g2.tsv, loo-g3.tsv, not committed): for each X of the 30, the all tree without X (2eb44eb exported, with the 45
+#     mutations' patch less X's lines; each such tree checked to differ from the all tree in X's lines only, exactly X's
+#     single patch reversed (MO2 aside: its tree removes only the branch's delete lines, since MO2.patch also moves update's
+#     line, which the branch gives to MO1), and from this branch's files the same way), built (1,441 tests in 131 classes, 0 warnings in the
+#     app) and the classes of X's rows run, each in its own process. Every one of the 30 has at least one row that passes
+#     without X and fails here: proven, X alone makes it fail on this branch. Of the 47 rows that name one of the 30 in the
+#     second column, 37 are proven and 10 still fail without X, each because another mutation of its second column fails it
+#     alone (the lines left are among those mutations' single-run lines). No other test of the classes run changed status.
+#     Per mutation, the proven rows, then the rows that still fail (the lines that go without X):
+#     MQ0 both (C2, C5). MQ3 testAppDelegateStartsBothOnlyWhenLive; testNothingWhileTheLogIsOff still fails (MJ5's :403,
+#     :440 stay; :394, :448 go) and testNotLiveMakesNoObserverAndNoClock too (MQ8's :467, :469 stay; :452 goes). MQ4
+#     testFollowUpsAndWritesIgnoreThePowerGate; testReturnAsksAtOnceThenAtFiveAndFifteen still fails (MQ2, MQ8, MQ10; :128,
+#     :142, :148, :159 go, and MQ2's :130, :135, :137 come back: the cancellation in MQ2's entry above; MQ8's :148 does not
+#     show without MQ4, because there MQ2's +1 and MQ8's -1 cancel), and testNoPermissionAsksNothing still fails with the same 7 lines (MQ14): MQ4's one line there,
+#     :443, is MQ14's too, so that row shows nothing of MQ4 on this branch (exception 1). MQ6 testNewFilesNeverWrite;
+#     testAsksNeverReload still fails (MQ14's :504 stays; :492, :500 go). MQ9 testBackgroundDropsTheClocksAndThePendingWrite
+#     and testPollNeverRunsWhileInactive; testNoPollInLowPowerHotOrOnAMac still fails (MQ1, MQ2, MQ16; :273 goes). MQ10
+#     testAsksWithinThreeSecondsAreFolded; testReturnAsksAtOnceThenAtFiveAndFifteen still fails (:152 goes). MQ12, MQ13,
+#     MQ17, MQ18 their one row each. MJ1 testTapLinesForEveryOutcome; EventFetchPacerTests.testTapAsksExactlyOnceForEvery-
+#     Outcome still fails (MQ7, MQ8; :545 goes, 14 lines stay). MJ2, MJ3, MJ4, MJ6, MJ8, MJ9, MJ10, MJ11 and MJ12 their one
+#     row each; MJ7 its 3. MY1 testNoLineCarriesAnAtSignATitleOrAnId; testGoogleShapedSourceCounts still fails (MY2, MY3;
+#     :278 goes). MO2 its two frozen EventStoreModelMoveTests rows; EventSheetCheckTests' row still fails with the same 5
+#     lines, all MO1's: MO2 adds nothing to that row here (exception 2, as in MO2's entry above). MO3 its one row, MO4 its 2
+#     (one frozen), MX1 its 2, MX2-MX5 their one row each.
+#     One value differs, not a status: here testResetEmptiesBothRooms' :201 reads 201 lines (MJ7 with MJ8); without MJ8 it
+#     reads 203, as with MJ7 alone (the fourth column's "lines 203" is MJ7 alone).
+#   To see a hidden one alone on CI would need a branch per mutation and its MUTATIONS entry.
+#
+# The 5 one-process rows (MI1 and MI2 together). InkTrace has no reset: with limit 64 (MI1) and removeLast (MI2) the record
+# keeps the first 64 marks of the process and drops every later one. With each class in its own process these tests pass. In
+# one process the canvas tests before them (the canvas writes its trace tokens to InkTrace always, InkCanvasView.swift:849)
+# fill the record long before they run (its last mark stayed "c@148": full 148 ms after the process's first mark), and
+# EventFetchLogTests.testPhaseLinesAndBackgroundBudget (:382, [] for ["PA"]), .testWriteLineForEveryKindAndOperation (:240, []
+# for ["ECs"]), EventPressTests' two and InkCanvasEventPressTests.testTheSecondAskingReadsTheFingersSizeNow (their size marks)
+# fail. Proof, each in one process: MI1 alone and MI2 alone fail InkTraceLimitTests only; this tree without MI1 and this tree
+# without MI2 fail exactly the 50; this tree fails the 55. On CI every class runs in one xcodebuild process in alphabetical
+# order (no parallel or random testing in project.yml or build.yml), and the host app's own screen and the three classes not
+# run locally can only add marks: the record is full no later there, so the 5 are expected. In one process two other rows
+# change lines too: testInkMarksForTheSheetAndTheFingerToasts adds :485, and testNothingWhileTheLogIsOff's :448 holds (the
+# shared log's marks are dropped as well).
+#
+# Not run (or not passing) locally, expected to pass on CI as in 2eb44eb's runs (decided by reading: none of them reads a
+# mutated function, InkTrace's record, the time log or the pacer): 14 that crash on Mac Catalyst ("NSApplication has not been
+# created yet": ColorPanelWatchTests 5, PaletteGripTests 4, PencilPhoneTests 5); 13 that skip there (StoreKitSessionTests 8,
+# of which CI runs 6 and skips testIneligibleAfterATrial and testUSStorefrontPrices as always; InkCanvasViewTests' real
+# Pencil eraser and lasso and the long paper at the maximum zoom; EventAccessibilityTests.testElementFramesFollowTheCanvas-
+# Scroll, no window scene; PencilPhoneTests.testHingeIsNilOffTheDuo, no UIHingeInteraction on Catalyst); 8 that fail on the
+# base tree too (no window scene: MeasureLineFileTests 2, PaletteMoveButtonTests.testTheBarKeepsItsHeightAndTheButtonSits-
+# BeforeHide, PaperSpanTests.testTheOnePageBandIs1_2_3OnScreen, PaperViewScaleTests 2; the drawing: PaperSpanTests.
+# testAWindowOfOnePageKeepsThePageHeading; the Catalyst font width: ToolbarFitTests.testFingerToggleFitsTheThirteenInchRow).
+# All 35 kept their base status in every local run (the 45 single runs and this tree).
+#
+# OPEN (for the lead; written before the run; none of them is a row). OPEN 1, 3 and 4 are decided by the lead (2026-12-10);
+# OPEN 2 stays open:
+#   OPEN 1 - MQ3 in CI's host app; decided: MQ3's host effect, the rule near the top. The local runner has no AppDelegate.
+#     On CI the unit tests run inside the app, whose AppDelegate starts the shared pacer and log when EventFetchPacer.isLive
+#     (AppDelegate.swift:31), true here. The live shared pacer then asks the host screen's model at launch, at +5 s and about
+#     every 60 s of real time for the whole run (MQ14 asks without the permission, MQ10 never folds, MQ6 reloads the host's
+#     model, MQ18 also asks at every .EKEventStoreChanged of the default centre). Each ask writes "events refresh <trigger>"
+#     through the shared log when the time log is on at that moment: inside the tests that turn it on, and on the simulator
+#     also from launch until the first resetForTests (AppDelegate.swift:29 turns it on with InkTrace.isAvailable, true on the
+#     simulator, InkTrace.swift:37-41; every class that reads the log resets in setUp). The classes that turn it on:
+#     EventFetchLogTests, EventFetchPacerTests, EventRefreshTests, ForegroundPacerTests, LeaveSenderTests,
+#     SyncTimeLogRoomsTests and SyncTimeLogTests. A tick that resumes inside one of them can add a stray line to a test that
+#     counts lines: an extra failure on CI only, by timing (an estimate: about 1 percent of runs), which no local run can
+#     show (E4 is one
+#     such test). If the run shows one, the stray line names its trigger (launch, follow5, poll, active, write) and the
+#     failure is written with this reason: explained, not a new row.
+#   OPEN 2 - The 5 one-process rows rest on CI running every class in one process (above). If CI passes them, that ordering is
+#     the reason.
+#   OPEN 3 - decided: section 5.7's MQ3 row says testAppDelegateStartsBothOnlyWhenLive does not fail; it does (its :93 reads
+#     the value EventFetchPacer.isLive, not only the AppDelegate's text; leave-one-out: it passes without MQ3). It is a row
+#     here; the lead corrects the contract's note.
+#   OPEN 4 - decided: MQ15 has no row and stays the note above, an equivalent mutant by design (three independent guards; no
+#     single-site mutation can make the app poll while inactive); the lead writes so in section 5.7.
+#   Every test section 5.7 names for the other 44 mutations fails in its single run and on this tree.
+#
+# Must still pass (nearest): in the rows' 13 classes the other 72 tests (127 in all): EventFetchLogTests.testNowLines,
+# EventFetchPacerTests' testLaunchAsksOnceAfterActiveAndAttachInEitherOrder and testSettingsNowAsksOnlyEventsWhenInkCannotSync,
+# EventFetchWiringTests' other 5, EventSheetCheckTests.testAGoneEventThrowsTodaysNotFound, EventStoreModelMoveTests' other 5,
+# ManualSyncTests' other 8, SettingsPageSectionTests' other 11, SyncTimeLogRoomsTests.testPollAsksFoldIntoOneLine,
+# EventPressTests' other 17 and InkCanvasEventPressTests' other 21 - and EventRefreshTests (E1-E4; E4 but for MQ3's host
+# effect), SyncTimeLogTests, SyncWiringTests, every frozen test and the three byte gates of section 4.5.
+test	mutations that fail it (each alone)	on this branch (all together)	contract row it proves	notes (the first failing line of each mutation alone)
+EventFetchLogTests.testCalendarHealthAfterAGoogleToggle	MJ10	fails at EventFetchLogTests.swift:254 first (1 line(s) in all)	section 5.7 MJ10	MJ10 alone: EventFetchLogTests.swift:254 first, 1 line(s)
+EventFetchLogTests.testChangedInTheBackgroundSaysBg	MJ3	fails at EventFetchLogTests.swift:172 first (1 line(s) in all)	section 5.7 MJ3	MJ3 alone: EventFetchLogTests.swift:172 first, 1 line(s)
+EventFetchLogTests.testChangedLineCarriesTheThreeAgesAndFoldsWithinASecond	MJ2	fails at EventFetchLogTests.swift:151 first (1 line(s) in all)	section 5.7 MJ2	MJ2 alone: EventFetchLogTests.swift:151 first, 1 line(s)
+EventFetchLogTests.testGoogleShapedSourceCounts	MY1 MY2 MY3	fails at EventFetchLogTests.swift:266 first (7 line(s) in all)	added for MY1: it compares whole SourceSample values (the title breaks ==, :278) and the lines (at=<title>, :288); section 5.7 MY2; section 5.7 MY3	MY1 alone: EventFetchLogTests.swift:278 first, 2 line(s); MY2 alone: EventFetchLogTests.swift:285 first, 3 line(s); MY3 alone: EventFetchLogTests.swift:266 first, 4 line(s)
+EventFetchLogTests.testInkMarksForTheSheetAndTheFingerToasts	MJ11	fails at EventFetchLogTests.swift:469 first (1 line(s) in all); in one process 2 line(s): also EventFetchLogTests.swift:485 (MI1 and MI2 together: the full record)	section 5.7 MJ11	MJ11 alone: EventFetchLogTests.swift:469 first, 1 line(s)
+EventFetchLogTests.testLoadLineCountsAddedAndRemoved	MJ4	fails at EventFetchLogTests.swift:182 first (2 line(s) in all)	section 5.7 MJ4	MJ4 alone: EventFetchLogTests.swift:182 first, 2 line(s)
+EventFetchLogTests.testNoLineCarriesAnAtSignATitleOrAnId	MY1	fails at EventFetchLogTests.swift:355 first (2 line(s) in all)	section 5.7 MY1	MY1 alone: EventFetchLogTests.swift:355 first, 2 line(s)
+EventFetchLogTests.testNothingWhileTheLogIsOff	MQ3 MJ5	fails at EventFetchLogTests.swift:394 first (4 line(s) in all); in one process 3 line(s): EventFetchLogTests.swift:448 holds (MI1 and MI2 together: the full record)	added for MQ3: EventFetchLog.shared is made with live: EventFetchPacer.isLive (:394 asserts it is not live, :448 the shared log then writes its marks EC and ETd); section 5.7 MJ5	MQ3 alone: EventFetchLogTests.swift:394 first, 2 line(s); MJ5 alone: EventFetchLogTests.swift:403 first, 2 line(s)
+EventFetchLogTests.testPhaseLinesAndBackgroundBudget	none alone: MI1 and MI2 together, in one process	fails when every class runs in one process (CI's way) at EventFetchLogTests.swift:382 first (1 line(s) in all); passes when each class runs in its own process	added for MI1 and MI2 together, in one process only (CI runs every class in one process): with the limit 64 and removeLast the record is full after 64 marks and every later mark is dropped, so a test that reads the mark it has just made (InkTrace.entries) finds the stale last one	MI1 alone and MI2 alone pass it in one process (out-MI1-1p, out-MI2-1p), and so do this tree without MI1 and this tree without MI2 (out-allxMI1-1p, out-allxMI2-1p); the stuck last mark here was "c@148" (the record was full 148 ms after the process's first mark)
+EventFetchLogTests.testTapLinesForEveryOutcome	MJ1	fails at EventFetchLogTests.swift:93 first (1 line(s) in all)	section 5.7 MJ1	MJ1 alone: EventFetchLogTests.swift:93 first, 1 line(s)
+EventFetchLogTests.testWriteLineForEveryKindAndOperation	none alone: MI1 and MI2 together, in one process	fails when every class runs in one process (CI's way) at EventFetchLogTests.swift:240 first (1 line(s) in all); passes when each class runs in its own process	added for MI1 and MI2 together, in one process only (CI runs every class in one process): with the limit 64 and removeLast the record is full after 64 marks and every later mark is dropped, so a test that reads the mark it has just made (InkTrace.entries) finds the stale last one	MI1 alone and MI2 alone pass it in one process (out-MI1-1p, out-MI2-1p), and so do this tree without MI1 and this tree without MI2 (out-allxMI1-1p, out-allxMI2-1p); the stuck last mark here was "c@148" (the record was full 148 ms after the process's first mark)
+EventFetchPacerTests.testAsksNeverReload	MQ6 MQ14	fails at EventFetchPacerTests.swift:492 first (3 line(s) in all)	section 5.7 MQ6; added for MQ14: its last part runs the real model on a host without permission (CI's host has none either) and expects "events skip launch noread" (:504)	MQ6 alone: EventFetchPacerTests.swift:492 first, 2 line(s); MQ14 alone: EventFetchPacerTests.swift:504 first, 1 line(s)
+EventFetchPacerTests.testAsksWithinThreeSecondsAreFolded	MQ10	fails at EventFetchPacerTests.swift:393 first (5 line(s) in all)	section 5.7 MQ10	MQ10 alone: EventFetchPacerTests.swift:393 first, 5 line(s)
+EventFetchPacerTests.testBackgroundDropsTheClocksAndThePendingWrite	MQ9	fails at EventFetchPacerTests.swift:174 first (2 line(s) in all)	section 5.7 MQ9	MQ9 alone: EventFetchPacerTests.swift:174 first, 2 line(s)
+EventFetchPacerTests.testFollowUpsAndWritesIgnoreThePowerGate	MQ4	fails at EventFetchPacerTests.swift:336 first (3 line(s) in all)	added for MQ4: it counts the +15 s follow-up too (:336)	MQ4 alone: EventFetchPacerTests.swift:336 first, 3 line(s)
+EventFetchPacerTests.testNoPermissionAsksNothing	MQ4 MQ14	fails at EventFetchPacerTests.swift:440 first (7 line(s) in all)	added for MQ4: it expects the follow15 noread line (:443); section 5.7 MQ14	MQ4 alone: EventFetchPacerTests.swift:443 first, 1 line(s); MQ14 alone: EventFetchPacerTests.swift:440 first, 7 line(s)
+EventFetchPacerTests.testNoPollInLowPowerHotOrOnAMac	MQ1 MQ2 MQ9 MQ16	fails at EventFetchPacerTests.swift:260 first (8 line(s) in all); :261 (MQ16 alone) holds here: MQ1 lets the Low Power ticks ask and sleep 60 s; MQ16's 1 s sleeps show at :268 and :269 once hot	section 5.7 MQ1; section 5.7 MQ2; added for MQ9: after resignActive the first pacer's poll clock still waits (:273), and the shared ticker still counts it at :284 ("no clock on a Mac"); section 5.7 MQ16	MQ1 alone: EventFetchPacerTests.swift:260 first, 3 line(s); MQ2 alone: EventFetchPacerTests.swift:284 first, 2 line(s); MQ9 alone: EventFetchPacerTests.swift:273 first, 2 line(s); MQ16 alone: EventFetchPacerTests.swift:261 first, 3 line(s)
+EventFetchPacerTests.testNotLiveMakesNoObserverAndNoClock	MQ3 MQ8	fails at EventFetchPacerTests.swift:452 first (3 line(s) in all)	section 5.7 MQ3; added for MQ8: it taps .openSettings and counts one ask (:467, then :469)	MQ3 alone: EventFetchPacerTests.swift:452 first, 1 line(s); MQ8 alone: EventFetchPacerTests.swift:467 first, 2 line(s)
+EventFetchPacerTests.testPollEverySixtySecondsFromTheLastAsk	MQ7 MQ11	fails at EventFetchPacerTests.swift:216 first (2 line(s) in all)	added for MQ7: its .syncNow ask closure is XCTFail("syncNow asks through ManualSync.run") (:216); section 5.7 MQ11	MQ7 alone: EventFetchPacerTests.swift:216 first, 1 line(s); MQ11 alone: EventFetchPacerTests.swift:218 first, 1 line(s)
+EventFetchPacerTests.testPollNeverRunsWhileInactive	MQ9	fails at EventFetchPacerTests.swift:246 first (1 line(s) in all)	added for MQ9: the poll clock waits after resignActive (:246). Section 5.7 names this test for MQ15, an equivalent mutant (head)	MQ9 alone: EventFetchPacerTests.swift:246 first, 1 line(s)
+EventFetchPacerTests.testPollNeverWaitsPastSixtyWhenTheClockGoesBack	MQ17	fails at EventFetchPacerTests.swift:298 first (4 line(s) in all)	section 5.7 MQ17	MQ17 alone: EventFetchPacerTests.swift:298 first, 4 line(s)
+EventFetchPacerTests.testReturnAsksAtOnceThenAtFiveAndFifteen	MQ2 MQ4 MQ8 MQ10	fails at EventFetchPacerTests.swift:128 first (10 line(s) in all); :130, :135 and :137 (MQ2 and MQ4 alone) hold here: MQ2's extra Mac poll and MQ4's missing +15 cancel in the running count	added for MQ2: the test's pacer is a Mac one (isMac true): with a poll clock it asks again at t=75 (:130); section 5.7 MQ4; added for MQ8: the test taps .openSettings, which now asks nothing (:148); added for MQ10: the didBecomeActive within 3 s of the tap's ask is no longer folded (:151)	MQ2 alone: EventFetchPacerTests.swift:130 first, 9 line(s); MQ4 alone: EventFetchPacerTests.swift:128 first, 12 line(s); MQ8 alone: EventFetchPacerTests.swift:148 first, 5 line(s); MQ10 alone: EventFetchPacerTests.swift:151 first, 5 line(s)
+EventFetchPacerTests.testStoreChangesNeverAsk	MQ18	fails at EventFetchPacerTests.swift:319 first (2 line(s) in all)	section 5.7 MQ18	MQ18 alone: EventFetchPacerTests.swift:319 first, 2 line(s)
+EventFetchPacerTests.testTapAndNowRestartThePollClock	MQ7 MQ11	fails at EventFetchPacerTests.swift:414 first (4 line(s) in all)	added for MQ7: the same XCTFail in its .syncNow ask closure (:414); section 5.7 MQ11	MQ7 alone: EventFetchPacerTests.swift:414 first, 1 line(s); MQ11 alone: EventFetchPacerTests.swift:417 first, 3 line(s)
+EventFetchPacerTests.testTapAsksExactlyOnceForEveryOutcome	MQ7 MQ8 MJ1	fails at EventFetchPacerTests.swift:539 first (15 line(s) in all)	section 5.7 MQ7; section 5.7 MQ8; added for MJ1: it counts one " tap " line per tap: 18 of 24 without the .showStatus lines (:545)	MQ7 alone: EventFetchPacerTests.swift:539 first, 7 line(s); MQ8 alone: EventFetchPacerTests.swift:539 first, 7 line(s); MJ1 alone: EventFetchPacerTests.swift:545 first, 1 line(s)
+EventFetchPacerTests.testWriteWatchForwardsAndReportsOnlyWritesThatReturned	MQ13	fails at EventFetchPacerTests.swift:615 first (4 line(s) in all)	section 5.7 MQ13	MQ13 alone: EventFetchPacerTests.swift:615 first, 4 line(s)
+EventFetchPacerTests.testWritesCoalesceIntoOneAskTwoSecondsLater	MQ2 MQ5	fails at EventFetchPacerTests.swift:362 first (8 line(s) in all)	added for MQ2: the test's pacer is a Mac one: its poll clock stays parked (:377 ticker.waiting 1, not 0); section 5.7 MQ5	MQ2 alone: EventFetchPacerTests.swift:377 first, 1 line(s); MQ5 alone: EventFetchPacerTests.swift:362 first, 7 line(s)
+EventFetchWiringTests.testAppDelegateStartsBothOnlyWhenLive	MQ3	fails at EventFetchWiringTests.swift:93 first (1 line(s) in all)	added for MQ3: section 5.7's MQ3 row says this test does not fail (it reads the AppDelegate's text only); it does: its last line, :93, is XCTAssertFalse(EventFetchPacer.isLive), the value, not the text (OPEN 3 in the head)	MQ3 alone: EventFetchWiringTests.swift:93 first, 1 line(s)
+EventFetchWiringTests.testNewFilesNeverWrite	MQ6	fails at EventFetchWiringTests.swift:170 first (2 line(s) in all)	section 5.7 MQ6	MQ6 alone: EventFetchWiringTests.swift:170 first, 2 line(s)
+EventFetchWiringTests.testSettingsNowIsNeverGreyedForTheInkState	MQ12	fails at EventFetchWiringTests.swift:64 first (3 line(s) in all)	section 5.7 MQ12	MQ12 alone: EventFetchWiringTests.swift:64 first, 3 line(s)
+EventPressTests.testATouchThatGrowsIntoAPalmIsRefusedWhileItMoves	none alone: MI1 and MI2 together, in one process	fails when every class runs in one process (CI's way) at EventPressTests.swift:529 first (6 line(s) in all); passes when each class runs in its own process	added for MI1 and MI2 together, in one process only (CI runs every class in one process): with the limit 64 and removeLast the record is full after 64 marks and every later mark is dropped, so a test that reads the mark it has just made (InkTrace.entries) finds the stale last one	MI1 alone and MI2 alone pass it in one process (out-MI1-1p, out-MI2-1p), and so do this tree without MI1 and this tree without MI2 (out-allxMI1-1p, out-allxMI2-1p); the stuck last mark here was "c@148" (the record was full 148 ms after the process's first mark)
+EventPressTests.testTheDecidingSizesGoToTheRecordOnly	none alone: MI1 and MI2 together, in one process	fails when every class runs in one process (CI's way) at EventPressTests.swift:619 first (12 line(s) in all); passes when each class runs in its own process	added for MI1 and MI2 together, in one process only (CI runs every class in one process): with the limit 64 and removeLast the record is full after 64 marks and every later mark is dropped, so a test that reads the mark it has just made (InkTrace.entries) finds the stale last one	MI1 alone and MI2 alone pass it in one process (out-MI1-1p, out-MI2-1p), and so do this tree without MI1 and this tree without MI2 (out-allxMI1-1p, out-allxMI2-1p); the stuck last mark here was "c@148" (the record was full 148 ms after the process's first mark)
+EventSheetCheckTests.testUpdateAndDeleteReadAgainAfterTheScreenshotGuard	MO1 MO2	fails at EventSheetCheckTests.swift:66 first (5 line(s) in all); all five lines are update's pass (MO1's form: :66 and :67 read 1 of 2); its XCTUnwrap at :89 throws, so the delete pass, the only one MO2 changes here (alone it failed :78 and :81 in update's pass), is not reached	section 5.7 MO1; section 5.7 MO2	MO1 alone: EventSheetCheckTests.swift:66 first, 5 line(s); MO2 alone: EventSheetCheckTests.swift:78 first, 5 line(s)
+EventStoreModelMoveTests.testDuplicateAndDeleteChangeTheBook	MO2	fails at 'threw eventNotFound' (the stand-in gives no line for a thrown error); by reading the throw is its first delete (:112)	section 5.7 MO2	MO2 alone: threw eventNotFound (no line)
+EventStoreModelMoveTests.testWithoutTheBookScreenshotModeDoesNothing	MO2	fails at 'threw eventNotFound' (the stand-in gives no line for a thrown error); by reading the throw is its delete (:204)	section 5.7 MO2	MO2 alone: threw eventNotFound (no line)
+InkCanvasEventPressTests.testTheSecondAskingReadsTheFingersSizeNow	none alone: MI1 and MI2 together, in one process	fails when every class runs in one process (CI's way) at InkCanvasEventPressTests.swift:754 first (4 line(s) in all); passes when each class runs in its own process	added for MI1 and MI2 together, in one process only (CI runs every class in one process): with the limit 64 and removeLast the record is full after 64 marks and every later mark is dropped, so a test that reads the mark it has just made (InkTrace.entries) finds the stale last one	MI1 alone and MI2 alone pass it in one process (out-MI1-1p, out-MI2-1p), and so do this tree without MI1 and this tree without MI2 (out-allxMI1-1p, out-allxMI2-1p); the stuck last mark here was "c@148" (the record was full 148 ms after the process's first mark)
+InkTraceLimitTests.testTheRecordKeepsTheLast256	MI1 MI2	fails at InkTraceLimitTests.swift:17 first (5 line(s) in all)	section 5.7 MI1; section 5.7 MI2	MI1 alone: InkTraceLimitTests.swift:17 first, 4 line(s); MI2 alone: InkTraceLimitTests.swift:27 first, 3 line(s)
+ManualSyncTests.testInertEngineSaysSynced	MQ0	fails at ManualSyncTests.swift:246 first (1 line(s) in all)	added for MQ0: C5: ManualSync.run with the inert engine still asks the calendars once (events() is the asking closure)	MQ0 alone: ManualSyncTests.swift:246 first, 1 line(s)
+ManualSyncTests.testRunSavesThenAsksTheCalendarsThenSyncs	MQ0	fails at ManualSyncTests.swift:153 first (1 line(s) in all)	section 5.7 MQ0 (C2)	MQ0 alone: ManualSyncTests.swift:153 first, 1 line(s)
+SettingsPageSectionTests.testPageSectionSitsBetweenInputAndSync	MO4	fails at SettingsPageSectionTests.swift:133 first (1 line(s) in all)	added for MO4: section 5.7 step (3), decided: it fails. formSections() reads the new "if" between syncSection and dataSection (:133). The test is frozen (TESTS_1_3, TESTS_1_5) and its file is not touched; its other 11 tests pass	MO4 alone: SettingsPageSectionTests.swift:133 first, 1 line(s)
+SettingsSyncNoteTests.testHiddenInScreenshotMode	MO3	fails at SettingsSyncNoteTests.swift:37 first (2 line(s) in all)	section 5.7 MO3 (SN2)	MO3 alone: SettingsSyncNoteTests.swift:37 first, 2 line(s)
+SettingsSyncNoteTests.testNoNewSection	MO4	fails at SettingsSyncNoteTests.swift:24 first (2 line(s) in all)	section 5.7 MO4 (SN1)	MO4 alone: SettingsSyncNoteTests.swift:24 first, 2 line(s)
+SyncTimeLogRoomsTests.testEmptyPullsFoldOnlyWithTheSameTriggerAndShowFirstAndLast	MJ6	fails at SyncTimeLogRoomsTests.swift:126 first (1 line(s) in all)	section 5.7 MJ6	MJ6 alone: SyncTimeLogRoomsTests.swift:126 first, 1 line(s)
+SyncTimeLogRoomsTests.testEventLinesHaveTheirOwnTwoHundred	MJ7	fails at SyncTimeLogRoomsTests.swift:37 first (5 line(s) in all)	section 5.7 MJ7	MJ7 alone: SyncTimeLogRoomsTests.swift:37 first, 5 line(s)
+SyncTimeLogRoomsTests.testLogOpenedLine	MJ9	fails at SyncTimeLogRoomsTests.swift:182 first (1 line(s) in all)	section 5.7 MJ9	MJ9 alone: SyncTimeLogRoomsTests.swift:182 first, 1 line(s)
+SyncTimeLogRoomsTests.testResetEmptiesBothRooms	MJ7	fails at SyncTimeLogRoomsTests.swift:201 first (1 line(s) in all)	added for MJ7: it fills the events room to 200 before the reset (:201 lines 203, more than 300 expected)	MJ7 alone: SyncTimeLogRoomsTests.swift:201 first, 1 line(s)
+SyncTimeLogRoomsTests.testReturnLineOncePerReturn	MJ12	fails at SyncTimeLogRoomsTests.swift:166 first (2 line(s) in all)	section 5.7 MJ12	MJ12 alone: SyncTimeLogRoomsTests.swift:166 first, 2 line(s)
+SyncTimeLogRoomsTests.testTheFirstLaunchLineStaysWhenTrimmed	MJ8	fails at SyncTimeLogRoomsTests.swift:98 first (6 line(s) in all)	section 5.7 MJ8	MJ8 alone: SyncTimeLogRoomsTests.swift:98 first, 6 line(s)
+SyncTimeLogRoomsTests.testTheTextIsBothRoomsInTimeOrder	MJ7	fails at SyncTimeLogRoomsTests.swift:86 first (2 line(s) in all)	added for MJ7: it writes 201 event lines: "events trimmed n=101" instead of n=1 (:86)	MJ7 alone: SyncTimeLogRoomsTests.swift:86 first, 2 line(s)
+TermsNoticeTests.testDismissalIsRemembered	MX1	fails at TermsNoticeTests.swift:170 first (2 line(s) in all)	section 5.7 MX1 (X6)	MX1 alone: TermsNoticeTests.swift:170 first, 2 line(s)
+TermsNoticeTests.testHiddenInScreenshotModeTheTestHostAndUITests	MX2	fails at TermsNoticeTests.swift:72 first (1 line(s) in all)	section 5.7 MX2 (X2)	MX2 alone: TermsNoticeTests.swift:72 first, 1 line(s)
+TermsNoticeTests.testItShowsInViewOnly	MX5	fails at TermsNoticeTests.swift:151 first (3 line(s) in all)	section 5.7 MX5 (X5)	MX5 alone: TermsNoticeTests.swift:151 first, 3 line(s)
+TermsNoticeTests.testItShowsOnceNotEveryLaunch	MX1	fails at TermsNoticeTests.swift:51 first (9 line(s) in all)	section 5.7 MX1 (X1)	MX1 alone: TermsNoticeTests.swift:51 first, 9 line(s)
+TermsNoticeTests.testLinksPerLanguage	MX4	fails at TermsNoticeTests.swift:138 first (18 line(s) in all)	section 5.7 MX4 (X4)	MX4 alone: TermsNoticeTests.swift:138 first, 18 line(s)
+TermsNoticeTests.testTheDateMatchesTheDocuments	MX3	fails at TermsNoticeTests.swift:106 first (18 line(s) in all)	section 5.7 MX3 (X3)	MX3 alone: TermsNoticeTests.swift:106 first, 18 line(s)
