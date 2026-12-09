@@ -270,9 +270,10 @@
     "event.close": {
       "ja": "閉じる",
       "target": "app",
-      "comment": "見るだけの予定のシートを閉じるボタン",
+      "comment": "見るだけの予定のシートを閉じるボタン。1.5.1 から、規約の改定のお知らせの行の × の読み上げと、そのシートの閉じるボタンにも使う（契約 §3.11）",
       "where": [
-        "Views/EventEditorSheet.swift"
+        "Views/EventEditorSheet.swift",
+        "Views/TermsNotice.swift"
       ],
       "was": [
         "Views/EventEditorSheet.swift:207"

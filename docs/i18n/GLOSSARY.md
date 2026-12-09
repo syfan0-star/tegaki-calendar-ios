@@ -1,6 +1,6 @@
 # 用語集（1.2「世界対応」）
 
-アプリ・ストアの文の語を、言語ごとに 1 つに決めた表です（[M7B_CONTRACT.md](../M7B_CONTRACT.md) §6.1・§6.2、書いた人は X）。英語は契約が決めた語です。1.4.1 で足した語（等倍・利き手・ツールバーを動かす）は §5 です（[R1_4_1_CONTRACT.md](../R1_4_1_CONTRACT.md) §8.1・§8.2。等倍の語は §16.9 で直し、「動かす」ボタンの名前は §17.3 で足した）。1.4.2 で足した語（ペンの色の名前 4 つ・色の板・メモ欄の紙）は §6 です（[R1_4_2_CONTRACT.md](../R1_4_2_CONTRACT.md) §8.1・§8.2）。1.4.2 では §2 の「指でも書く」の de・es・pt-BR と en も短くしました（§4 の「指でも書く」）。1.4.3 で足した語（月と年の横つなぎ・下のメモ欄でまたぐ・月の札と年の札・等倍のボタンの見た目）は §7 です（[R1_4_3_CONTRACT.md](../R1_4_3_CONTRACT.md) §13.2）。1.4.3 では §5 の等倍の定義を「日・週・月・年とも 1 ページの幅が画面の幅にちょうど合う大きさ」に直しました（語は替えていない）。1.4.4 で足した語（マス・行・行が広がる・はみ出して書く・重なる・割れて見える・ずれて見える・31 日の行・紙の端）は §8 です（[R1_4_4_CONTRACT.md](../R1_4_4_CONTRACT.md) §7.2〜§7.4。アプリの字は替えない版なので、店と Web の文だけの語）。1.5 で足した語（長押し・持ち上げる・つまみ・複製・取り消す・この回だけ・変更できない予定・ここに予定を作る・読み上げの操作）と、アプリの新しい 18 キーの訳は §9 です（[R1_5_CONTRACT.md](../R1_5_CONTRACT.md) §7.1・§7.3）。1.4.5 で足した語（iOS の低電力モードと省データモードの名前）は §10 です（[R1_4_5_CONTRACT.md](../R1_4_5_CONTRACT.md) §7.2。1.4.5 は 1.5 より先に出ましたが、§9 は 1.5 の番号なので、1.4.5 の main では §9 を空けていました）。
+アプリ・ストアの文の語を、言語ごとに 1 つに決めた表です（[M7B_CONTRACT.md](../M7B_CONTRACT.md) §6.1・§6.2、書いた人は X）。英語は契約が決めた語です。1.4.1 で足した語（等倍・利き手・ツールバーを動かす）は §5 です（[R1_4_1_CONTRACT.md](../R1_4_1_CONTRACT.md) §8.1・§8.2。等倍の語は §16.9 で直し、「動かす」ボタンの名前は §17.3 で足した）。1.4.2 で足した語（ペンの色の名前 4 つ・色の板・メモ欄の紙）は §6 です（[R1_4_2_CONTRACT.md](../R1_4_2_CONTRACT.md) §8.1・§8.2）。1.4.2 では §2 の「指でも書く」の de・es・pt-BR と en も短くしました（§4 の「指でも書く」）。1.4.3 で足した語（月と年の横つなぎ・下のメモ欄でまたぐ・月の札と年の札・等倍のボタンの見た目）は §7 です（[R1_4_3_CONTRACT.md](../R1_4_3_CONTRACT.md) §13.2）。1.4.3 では §5 の等倍の定義を「日・週・月・年とも 1 ページの幅が画面の幅にちょうど合う大きさ」に直しました（語は替えていない）。1.4.4 で足した語（マス・行・行が広がる・はみ出して書く・重なる・割れて見える・ずれて見える・31 日の行・紙の端）は §8 です（[R1_4_4_CONTRACT.md](../R1_4_4_CONTRACT.md) §7.2〜§7.4。アプリの字は替えない版なので、店と Web の文だけの語）。1.5 で足した語（長押し・持ち上げる・つまみ・複製・取り消す・この回だけ・変更できない予定・ここに予定を作る・読み上げの操作）と、アプリの新しい 18 キーの訳は §9 です（[R1_5_CONTRACT.md](../R1_5_CONTRACT.md) §7.1・§7.3）。1.4.5 で足した語（iOS の低電力モードと省データモードの名前）は §10 です（[R1_4_5_CONTRACT.md](../R1_4_5_CONTRACT.md) §7.2。1.4.5 は 1.5 より先に出ましたが、§9 は 1.5 の番号なので、1.4.5 の main では §9 を空けていました）。1.5.1 で足した語（雲のボタン・日本時間・規約の改定のお知らせ・改定後の・この機能のある版）と、アプリの新しい 9 キーの訳は §11 です（[R1_5_1_CONTRACT.md](../R1_5_1_CONTRACT.md) §7.1）。
 
 **正直に書くこと**: 訳は Claude が書き、別の Claude が日本語の元を見ずに訳し戻して照らします（`REVIEW.md`）。**各言語を母語とする人の確認はありません。** 本人は日本語しか読めません。誤りはサポートのメールで受け、次の版で直します（§6.1 の 8）。
 
@@ -581,3 +581,42 @@ V と S が D1v・D1c で足す仮の訳は、この表の字にします（D2 �
 
 - 日本語以外の 11 の言語の名前は、役 N が 2026-12-03 に Apple の記事で読んだ字で、この節を足した時には読み直していません。iOS の画面そのものは見ていません。
 - 母語の人の確認が無いことは、上の「正直に書くこと」のとおりです。
+
+## 11. 1.5.1 の語（雲のボタン・画面の上の・予定を取りに行くよう頼む・日本時間・規約の改定のお知らせ・改定後の・この機能のある版）
+
+[R1_5_1_CONTRACT.md](../R1_5_1_CONTRACT.md) §7.1 の語です（2026-12-09、書いた人は D1 の役 X、枝 `r151-w-x`）。使う所は、アプリの新しい 9 キー（`app-U.json`。設定 › 同期 の脚注の一文 `sync.footer.events` と、規約の改定のお知らせの 8 キー）です。D2 の新機能の文（契約 §7.2）と SUPPORT の英語（§7.4）も、この語にそろえます。雲のボタンの語は契約 §7.1 の字で、1.4.5 の店の文の語（[PROPOSALS_1_4_5.md](../store/PROPOSALS_1_4_5.md) の ☁・⚙ の行）と同じです。利用規約・プライバシーポリシー・サブスクリプション・解約は、アプリの今の字（`settings.info.terms`・`settings.info.privacy`・§2・§3）にそろえました。訳し戻しは R が `REVIEW.md` §25 に書きます。母語の人の確認が無いことは、上の「正直に書くこと」のとおりです。
+
+### 11.1 語
+
+| 日本語 | en | zh-Hans | zh-Hant | ko | fr | de | es | it | pt-BR |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1. 雲のボタン（☁。記号を書かず言葉で書く） | the cloud button | 云朵按钮 | 雲朵按鈕 | 구름 버튼 | le bouton en forme de nuage | die Wolken-Schaltfläche | el botón de la nube | il pulsante a forma di nuvola | o botão da nuvem |
+| 2. 画面の上の（雲のボタンの場所） | at the top of the screen | 屏幕顶部的 | 螢幕頂端的 | 화면 위쪽의 | en haut de l’écran | oben auf dem Bildschirm | en la parte superior de la pantalla | in alto sullo schermo | no alto da tela |
+| 3. 予定を取りに行くよう（iOS・iPadOS に）頼む | ask iOS or iPadOS to fetch events | 请求 iOS 或 iPadOS 获取日程 | 請求 iOS 或 iPadOS 擷取行程 | iOS나 iPadOS에 일정을 가져오도록 요청하다 | demander à iOS ou iPadOS de récupérer les évènements | iOS oder iPadOS bitten, die Termine abzurufen | pedir a iOS o iPadOS que obtenga los eventos | chiedere a iOS o iPadOS di recuperare gli eventi | pedir ao iOS ou ao iPadOS que busque os eventos |
+| 4. 日本時間 | Japan time | 日本时间 | 日本時間 | 일본 시간 | heure du Japon | japanische Zeit | hora de Japón | ora del Giappone | horário do Japão |
+| 5. （規約を）改定する | change（the Terms … will change） | 修订 | 修訂 | 개정되다 | changer | sich ändern | cambiar | cambiare | mudar |
+| 6. 規約の改定のお知らせ（シートの題名と 設定 › 情報 の行） | Changes to the Terms | 条款修订通知 | 條款修訂通知 | 약관 개정 안내 | Modification des conditions | Änderungen der Bedingungen | Cambios en las condiciones | Modifiche alle condizioni | Alterações nos termos |
+| 7. 改定後の利用規約 | New Terms of Service | 修订后的服务条款 | 修訂後的服務條款 | 개정된 서비스 약관 | Nouvelles Conditions de service | Neue Nutzungsbedingungen des Dienstes | Nuevas Condiciones del servicio | Nuove Condizioni del servizio | Novos Termos de Serviço |
+| 8. 改定後のプライバシーポリシー | New Privacy Policy | 修订后的隐私政策 | 修訂後的隱私權政策 | 개정된 개인정보 처리방침 | Nouvelle Politique de confidentialité | Neue Datenschutzerklärung | Nueva Política de privacidad | Nuova Informativa sulla privacy | Nova Política de Privacidade |
+| 9. 内容を見る（行の右のボタン） | Details | 查看内容 | 查看內容 | 내용 보기 | Détails | Details | Detalles | Dettagli | Detalhes |
+| 10. 任意（の機能） | optional | 可选 | 可選用 | 선택 사항 | facultative | optional | opcional | facoltativa | opcional |
+| 11. この機能のある版のアプリでだけ使えます | only in a version of the app that offers it | 仅在具备此功能的 App 版本中可用 | 僅在具備此功能的 App 版本中可使用 | 이 기능이 있는 버전의 앱에서만 쓸 수 있어요 | utilisable seulement dans une version de l’app qui la propose | nur in einer Version der App nutzbar, die diese Funktion hat | solo se puede usar en una versión de la app que tenga esta función | utilizzabile solo in una versione dell’app che la offra | só pode ser usado em uma versão do app que tenha esse recurso |
+| 12. （施行日）から（設定の行の右） | From %@ | %@起 | %@起 | %@부터 | À partir du %@ | Ab %@ | A partir del %@ | Dal %@ | A partir de %@ |
+| 13. （利用規約）第 11 条 | Article 11 | 第 11 条 | 第 11 條 | 제11조 | article 11 | Artikel 11 | artículo 11 | articolo 11 | artigo 11 |
+
+### 決めたこと
+
+- **利用規約とプライバシーポリシーの名前は、設定 › 情報 の行の字にそろえました**（`settings.info.terms`・`settings.info.privacy`。シートのボタンと本文）。de の設定の行は「Nutzungsbedingungen des Dienstes」で、Apple の使用許諾の行「Nutzungsbedingungen (Apple Standard-EULA)」（`kit.legal.appleEULATitle`）と分けています。**紙の上の 1 行（`notice.terms.banner`）だけは、行の幅のため短い「Nutzungsbedingungen」にしました**（日付を入れて 116 字 → 103 字。en は 90 字）。Apple の使用許諾と取り違えて読まれないかは、R とリードが見てください。
+- 「規約の改定のお知らせ」は en「Changes to the Terms」にそろえ、de・es・fr・it・pt-BR は利用規約とプライバシーポリシーの両方を指せる「条件」の語（Bedingungen・condiciones・conditions・condizioni・termos）にしました。ko・zh は「約款・条項の改定の案内・通知」です。シートの題名と設定の行は同じ字です。
+- 「内容を見る」は、en「Details」と同じく名詞にしました（行の右のボタンが短いほど、字が 3 行に入りやすいため）。ko・zh は「内容を見る」の形です。
+- es・fr・it・pt-BR の紙の上の行と本文の 1 段落目は、決まった日のことを言う今の形（cambian・changent・cambiano・mudam）です。ja「改定します」・en「will change」と同じ意味で、少し短くなります。
+- 「この機能のある版のアプリでだけ使えます」は、後の版が出ると約束して読める語（later・später・prochaine・próxima・futura・이후 버전・以后的版本 など）を使いません。es・fr・it・pt-BR は接続法（que tenga・qui la propose・che la offra・que tenha）で、そういう版があると言い切りません（契約 §7.1）。
+- 「改定の日以後」は当日を含みます。zh は「当天及以后」「當天及以後」（当日とその後）と書き、de は「ab dem Tag der Änderung」、es・fr・it・pt-BR は「a partir de」の形です。
+- 「（日本時間）」は紙の上の行と本文の 1 段落目に書き、設定の行の右の字には書きません（契約 §3.11）。
+- 閉じるは今の `event.close` の字です（契約 §7.1）。
+
+### 確かめていないこと
+
+- 紙の上の行が 3 行に入るか、シートと設定の行の字が切れないかは、お知らせの写真（契約 §5.5、0k-29）で目で見ます。日付を入れた字の長さは、en 90 字に対して de 103・es 106・fr 107・it 105・pt-BR 102 です（全角を 2 と数えて ja 73・ko 72・zh 54〜56）。
+- 日付の字（`TermsNotice.dateText`。DateFormatter の `.long`）の形は、各言語で「15. Februar 2027」「15 de febrero de 2027」「15 février 2027」「15 febbraio 2027」「2027년 2월 15일」「15 de fevereiro de 2027」「2027年2月15日」の見込みで訳しました【推定】。施行日が 1 日の時（2027-03-01 に替えた時）は、fr「1er」・it「1º」・pt-BR「1º」の形にならず「1 mars 2027」などのままになる見込みです（文としては読める）。
+- 母語の人の確認は無い（上の「正直に書くこと」）。
