@@ -585,7 +585,7 @@ struct SettingsScreen: View {
             }
             // 1.5.1 (§3.2, 0k-6): tappable in every state but while its own round runs; where the ink cannot sync
             // (`.localOnly`, `.accountMismatch`, `.syncing`) it asks only for the calendars (`EventFetchPacer.manual`).
-            .disabled(syncingNow)
+            .disabled(!Self.canSyncNow(status) || syncingNow) // MUTATION MQ12: greyed by the ink's state again
             if status == .accountMismatch {
                 Button(L.text("settings.sync.newAccount"), action: onResolveAccountChange)
             }

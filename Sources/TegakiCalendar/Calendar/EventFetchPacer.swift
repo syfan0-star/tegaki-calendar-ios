@@ -26,6 +26,7 @@ extension EventStoreModel: EventSourceAsking {
 
     func askSources() {
         service.store.refreshSourcesIfNecessary()
+        reload() // MUTATION MQ6: the ask reloads the events too
     }
 }
 
@@ -56,7 +57,7 @@ final class EventFetchPacer {
     /// True only outside screenshot mode and outside an XCTest host. `--no-icloud` is not read (the events are not the
     /// ink's iCloud, 0k-40).
     static var isLive: Bool {
-        !ScreenshotMode.isActive && !SyncEngine.isTestHost
+        true // MUTATION MQ3: live in screenshot mode and under XCTest too
     }
 
     /// The app's: the AppDelegate starts it only when `isLive`.
@@ -64,7 +65,7 @@ final class EventFetchPacer {
                                         sleep: { try? await Task.sleep(for: .seconds($0)) })
 
     struct Timing {
-        var followUps: [TimeInterval] = [5, 15]
+        var followUps: [TimeInterval] = [5] // MUTATION MQ4: no follow-up at 15 s
         var poll: TimeInterval = 60
         var writeDelay: TimeInterval = 2
         var spacing: TimeInterval = 3
@@ -123,6 +124,10 @@ final class EventFetchPacer {
             let pacer = self
             EventFetchPacer.onMain { pacer?.resignedActive() }
         })
+        observers.append(center.addObserver(forName: .EKEventStoreChanged, object: nil, queue: nil) { [weak self] _ in // MUTATION MQ18: hears the store's changes
+            let pacer = self // MUTATION MQ18
+            EventFetchPacer.onMain { pacer?.ask(.active, fold: true) } // MUTATION MQ18: and asks
+        }) // MUTATION MQ18
     }
 
     /// The screen's model, from its `appear` (weak; a second call replaces it: the screen was made again). The launch's ask
@@ -149,7 +154,7 @@ final class EventFetchPacer {
             ask(.active, fold: true)
             spawnFollowUps(current, from: now)
         }
-        if !isMac {
+        if true { // MUTATION MQ2: the poll's clock on a Mac too
             clocks.append(spawn { await self.poll(current) })
         }
     }
@@ -157,7 +162,7 @@ final class EventFetchPacer {
     /// The app resigned active: the clock, the follow-ups and the waiting write are dropped; nothing is asked behind.
     func resignedActive() {
         guard live else { return }
-        stopClocks()
+        // MUTATION MQ9: the clocks are not stopped when the app resigns active
         foreground = false
     }
 
@@ -165,7 +170,7 @@ final class EventFetchPacer {
     func wrote() {
         guard live, foreground else { return }
         writeDue = clock().addingTimeInterval(timing.writeDelay)
-        guard !writeWaiting else { return }
+        guard !writeWaiting else { ask(.write, fold: false); return } // MUTATION MQ5: a write while one waits asks at once
         writeWaiting = true
         let current = generation
         clocks.append(spawn { await self.waitForTheWrite(current) })
@@ -206,7 +211,7 @@ final class EventFetchPacer {
 
     /// Whether ☁'s outcome asks here: all but `.syncNow`, whose `ManualSync.run` asks (`events()`).
     nonisolated static func tapAsksEvents(_ action: SyncTapAction) -> Bool {
-        action != .syncNow
+        action != .openSettings // MUTATION MQ7 MQ8: the sync asks here too (MQ7), the settings outcome asks nothing (MQ8)
     }
 
     /// Until the clock, the follow-ups and the write have ended what they do now (a sleeping one does not count).
@@ -232,11 +237,11 @@ final class EventFetchPacer {
     @discardableResult
     private func ask(_ trigger: EventFetchTrigger, fold: Bool) -> Bool {
         guard foreground, let target else { return false }
-        guard target.canAskSources else {
+        guard target.canAskSources || true else { // MUTATION MQ14: asks without the permission too
             if trigger != .poll { log.skipped(trigger, reason: .noread) }
             return false
         }
-        if fold, let last = lastAsk {
+        if fold, false, let last = lastAsk { // MUTATION MQ10: no fold of an ask within 3 s
             let since = clock().timeIntervalSince(last)
             if since >= 0, since < timing.spacing {
                 if trigger != .poll { log.skipped(trigger, reason: .recent) }
@@ -252,7 +257,7 @@ final class EventFetchPacer {
     /// 「今すぐ同期」 leave theirs to `EventRefresh.run`).
     private func noteAsk(_ trigger: EventFetchTrigger, line: Bool) {
         lastAsk = clock()
-        askCount += 1
+        if line { askCount += 1 } // MUTATION MQ11: the tap and the settings button do not restart the poll's clock
         log.asked(trigger, line: line)
     }
 
@@ -287,20 +292,20 @@ final class EventFetchPacer {
             if pollGatesOpen(), ask(.poll, fold: true) {
                 delay = nextPollDelay()
             } else {
-                delay = timing.poll
+                delay = 1 // MUTATION MQ16: a dropped tick sleeps 1 s
             }
         }
     }
 
     /// The poll's own gates (with `ask`'s): the foreground, not a Mac, neither Low Power Mode nor hot.
     private func pollGatesOpen() -> Bool {
-        foreground && !isMac && !power.lowPowerMode() && !power.hot()
+        !power.hot() // MUTATION MQ1 MQ2 MQ15: neither Low Power Mode, a Mac nor the foreground stops the poll's own gate
     }
 
     /// min(60, max(1, last ask + 60 − now)): never past 60 s, a last ask ahead of the clock (set back) included.
     private func nextPollDelay() -> TimeInterval {
         guard let last = lastAsk else { return timing.poll }
-        return min(timing.poll, max(1, last.addingTimeInterval(timing.poll).timeIntervalSince(clock())))
+        return max(1, last.addingTimeInterval(timing.poll).timeIntervalSince(clock())) // MUTATION MQ17: no cap of 60 s
     }
 
     /// The waiting write: until `writeDue` (moved on by a later write) and the last ask + 3 s, then one `write` ask.
@@ -471,8 +476,8 @@ final class EventWriteWatch: EventDragModel {
 
     func move(eventId: String, expected: EventFacts, start: Date, end: Date) throws -> String {
         expect()
+        fingerWrote(calendarId: expected.calendarId) // MUTATION MQ13: reported before the write, so a write that throws reports too
         let id = try inner.move(eventId: eventId, expected: expected, start: start, end: end)
-        fingerWrote(calendarId: expected.calendarId)
         return id
     }
 
