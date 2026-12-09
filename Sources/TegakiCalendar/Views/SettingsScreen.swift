@@ -270,6 +270,7 @@ struct SettingsScreen: View {
                     // 1.3 (§3.14): between 入力 and 同期; the rows above and below do not move.
                     pageSection
                     syncSection
+                    if showsEventsNote { Section { Text(L.text("sync.footer.events")) } } // MUTATION MO4: the sentence as a Section of its own
                     dataSection
                     purchaseSection
                     infoSection
@@ -595,10 +596,7 @@ struct SettingsScreen: View {
             // 1.5.1 (§3.9, O4): what the calendars' events are and when the app asks iOS to fetch them, under the status's
             // footer (no new Section, no new button); not in screenshot mode (06-settings, sheet-sync and J-4 stay).
             VStack(alignment: .leading, spacing: 4) {
-                Text(status.settingsFooter)
-                if showsEventsNote {
-                    Text(L.text("sync.footer.events"))
-                }
+                Text(status.settingsFooter) // MUTATION MO4: the sentence moved out of the footer
             }
         }
     }
@@ -610,7 +608,7 @@ struct SettingsScreen: View {
 
     /// `showsEventsNote` for a launch in or out of screenshot mode.
     static func showsEventsNote(screenshot: Bool) -> Bool {
-        !screenshot
+        true // MUTATION MO3: shown in screenshot mode too
     }
 
     /// 「今すぐ同期」: one round now (the owner's `onSyncNow`), and a spinner until it ends (`ManualSync.limit` at most), shown

@@ -264,7 +264,7 @@ final class EventStoreModel: ObservableObject {
 
     func update(eventId: String, with draft: EventDraft, span: EventSpan) throws {
         guard !screenshot else { return }
-        if status.canRead { try readAgainBeforeWrite(eventId: eventId) }
+        // MUTATION MO1: no reading again before the write (here in update only: delete carries MO2)
         EventKitService.noteWriteEntry()
         try service.update(eventId: eventId, with: draft, span: span)
         reload()
@@ -273,13 +273,14 @@ final class EventStoreModel: ObservableObject {
     /// 1.5: in screenshot mode with the writable demo, removes the demo event (the menu's 「削除」 and the undo of a duplicate
     /// in the UI tests; `span` does not matter there: no demo event recurs) and reloads; without it, nothing, as before.
     func delete(eventId: String, span: EventSpan) throws {
+        if status.canRead { try readAgainBeforeWrite(eventId: eventId) } // MUTATION MO2: before the screenshot guard
         guard !screenshot else {
             guard demoBook != nil else { return }
             try demoBook?.delete(eventId: eventId)
             reload()
             return
         }
-        if status.canRead { try readAgainBeforeWrite(eventId: eventId) }
+        // MUTATION MO2: moved above the screenshot guard
         EventKitService.noteWriteEntry()
         try service.delete(eventId: eventId, span: span)
         reload()
