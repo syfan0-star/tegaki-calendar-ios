@@ -258,6 +258,21 @@ struct InkCanvasView: UIViewRepresentable {
     /// now is the fit state (true after 等倍 or an `initialFit` opening of a week or a day; false after a pinch, an opening
     /// without `initialFit`, and on a month or a year).
     var onZoomFitChange: (Bool) -> Void = { _ in }
+    /// 1.5 (docs/R1_5_CONTRACT.md §2.1, §3.2–§3.7, §3.12, §3.14, §4.5 R4-1; the types and the rules are `Ink/EventPress.swift`'s):
+    /// the finger's long press on the events. Every default leaves the canvas as 1.4.4's. `eventAt`: the event under a
+    /// paper point (lu; the window's lu on the joined path) at a zoom, the tap's answer on the screen's current layout
+    /// (never `appliedLayout`, docs/R1_5.md S0''); nil is an empty slot. `eventPressMode`: on or off and the press's
+    /// duration, as the screen decides it. `onEventGesture`: what the finger did (`EventGesture`). `eventSelection`: the
+    /// selected event's paper rectangle (its handles and the drag without a long press; the finger writes nothing meanwhile).
+    /// `holdForEvent`: while true no paper, command or undo is applied and the window does not shift (`.paperApplied`
+    /// follows once it is false again). `eventSpoken` / `makeEventElements`: VoiceOver's elements of the events.
+    var eventAt: (CGPoint, CGFloat) -> EventHit? = { _, _ in nil }
+    var eventPressMode: EventPressMode = .off
+    var onEventGesture: (EventGesture) -> Void = { _ in }
+    var eventSelection: CGRect? = nil
+    var holdForEvent: Bool = false
+    var eventSpoken: [EventSpokenItem] = []
+    var makeEventElements: ([EventSpokenItem], CGFloat, UIView) -> [UIAccessibilityElement] = { _, _, _ in [] }
 
     /// How long after the pen lifts a pending relayout is applied (M2 contract §3).
     static let settleDelay: TimeInterval = 0.3
@@ -453,11 +468,60 @@ extension InkCanvasView {
             r.delegate = self
             return r
         }()
+        /// 1.5 (R4-2, R4-3, §3.2, §3.3): the finger's long press and the drag of a selected event without one, on the canvas
+        /// (`syncRecognizers` turns them on); their palm rule reads the Pencil here (`pencilsDown`, `lastPencilUpAt`).
+        private(set) lazy var eventPressRecognizer: EventPressRecognizer = {
+            let r = EventPressRecognizer(target: self, action: #selector(handleEventPress(_:)))
+            r.isEnabled = false
+            r.delegate = self
+            r.pencil = { [weak self] in EventPress.PencilState(pencilsDown: self?.pencilsDown ?? 0, lastPencilUp: self?.lastPencilUpAt) }
+            r.clock = { [weak self] in self?.parent.clock() ?? Date() }
+            r.onTouchDown = { [weak self] touch in self?.eventTouchDown(touch) }
+            r.onRefused = { [weak self] reason in self?.eventRefused(reason) }
+            return r
+        }()
+        private(set) lazy var eventSelectionPan: EventSelectionPanRecognizer = {
+            let r = EventSelectionPanRecognizer(target: self, action: #selector(handleEventSelectionPan(_:)))
+            r.isEnabled = false
+            r.delegate = self
+            r.pencil = eventPressRecognizer.pencil
+            r.clock = eventPressRecognizer.clock
+            r.onTouchDown = { [weak self] touch in self?.eventTouchDown(touch) }
+            r.partAt = { [weak self] point in self?.eventSelectionPart(at: point) }
+            return r
+        }()
+        /// 1.5 (R4-2): the pressing finger (one began, exactly one ended or cancelled), when a Pencil last lifted (both
+        /// paths), `holdForEvent` as last seen and whether `.paperApplied` is owed, the canvas's pan held during a gesture,
+        /// the strokes landed while a press on an empty slot runs, the auto scroll's aim and clock (R4-12), the last overlay
+        /// sent (R4-10) and VoiceOver's elements as last made (R4-13).
+        private(set) var eventTracker = EventPressTracker()
+        private(set) var lastPencilUpAt: Date?
+        private var lastHoldForEvent = false
+        private var eventPaperWaiting = false
+        private var eventPanHeld = false
+        private var eventLandedStrokes: [PressStrokeCandidate] = []
+        private var eventScrollAim: CGPoint?
+        private(set) lazy var eventAutoScroll: EventAutoScrollClock = {
+            let clock = EventAutoScrollClock()
+            clock.onFrame = { [weak self] seconds in self?.eventAutoScrollFrame(seconds) }
+            return clock
+        }()
+        private var lastEventOverlay: EventOverlayGeometry?
+        /// How the paper lay (no box) when the last gesture ended, until the one `.overlay` of the first scroll after it
+        /// (`notifyEventOverlay`; the lead's decision 3, docs/R1_5.md D1b).
+        private var eventPaperAtEnd: EventOverlayGeometry?
+        private var spokenItems: [EventSpokenItem]?
+        private var spokenZoom: CGFloat?
 
         /// The layout the canvas currently shows (strokes placed, contentSize set, paper drawn).
         private var appliedLayout: any PageLayout
         private var appliedTool: CanvasTool?
         private var publishedSignature: PageSignature
+        /// 1.5 (R4-9, §3.6; docs/R1_5.md D1m): the page the owner's `page` still holds while a `publishPage` made inside
+        /// `update(from:)` waits for the next turn (`deliver`). The screen may update the canvas again before that turn
+        /// (「ここに予定を作る」 sends `.removeStrokes` and presents the create sheet in one action): that old page is not a
+        /// change from outside, and reloading it would bring the removed strokes back and drop the write as superseded.
+        private var lagSignature: PageSignature?
         private var lastUndoTrigger: Int
         private var lastRedoTrigger: Int
         private var lastCommandTrigger: Int
@@ -723,6 +787,9 @@ extension InkCanvasView {
             container.addGestureRecognizer(fingerRecognizer)
             canvas.panGestureRecognizer.require(toFail: fingerRecognizer)
             tapRecognizer.require(toFail: fingerRecognizer)
+            // 1.5 (R4-3): the finger's long press and the selected event's drag, on the canvas as the tap (`syncRecognizers`).
+            canvas.addGestureRecognizer(eventPressRecognizer)
+            canvas.addGestureRecognizer(eventSelectionPan)
             // 1.1 fix (ずれ 47): the Pencil of the lasso / 予定 tool reaches the overlay through this one
             // (nothing waits for it). 1.1 fix (ずれ 46): the touches on the paper, for the eraser's report.
             pencilOverlayRecognizer.overlay = container.overlayView
@@ -831,6 +898,9 @@ extension InkCanvasView {
 
         func detach() {
             if spanState != nil { detachSpan() }
+            // 1.5 (R4-14): a press, a handle or a drag still running ends as `.cancelled(.window)`, on the next turn.
+            if let gesture = eventTracker.detach() { let send = parent.onEventGesture; deliverNextTurn { send(gesture) } }
+            eventAutoScroll.stop()
             settleGeneration += 1
             isSettling = false
             erasedSinceReport = 0
@@ -873,6 +943,16 @@ extension InkCanvasView {
             if blockedInputRecognizer.isEnabled != parent.readOnly {
                 blockedInputRecognizer.isEnabled = parent.readOnly
             }
+            // 1.5 (R4-4, §3.2): the long press while the screen has it on, without an overlay tool, a lasso selection or the
+            // eraser under 「指でも書く」 (the finger erases); the selected event's drag while it is on too and an event is
+            // selected. A gesture running on a recogniser going off is cancelled first (`.sheet`: the screen's off; `.tool`).
+            let eventToolOff = parent.tool.isOverlayTool || !selectedIds.isEmpty || (parent.tool.isEraser && parent.allowFinger)
+            let eventPress = parent.eventPressMode.isOn && !eventToolOff
+            let eventDrag = eventPress && parent.eventSelection != nil
+            if eventTracker.isActive, !eventPress || (!eventDrag && eventTracker.source != .press) { cancelEventGesture(eventToolOff ? .tool : .sheet) }
+            if eventPressRecognizer.isEnabled != eventPress { eventPressRecognizer.isEnabled = eventPress }
+            if eventSelectionPan.isEnabled != eventDrag { eventSelectionPan.isEnabled = eventDrag }
+            if let duration = parent.eventPressMode.duration { eventPressRecognizer.use(duration: duration) }
             if let canvas {
                 let drawing = !parent.tool.isOverlayTool && !parent.readOnly
                 if canvas.drawingGestureRecognizer.isEnabled != drawing {
@@ -926,6 +1006,7 @@ extension InkCanvasView {
                 clearSelection()
                 ledger = InkLedger(page: newParent.page, layout: newParent.layout, deviceId: deviceId)
                 publishedSignature = signature
+                lagSignature = nil
                 pendingDrawing = true
                 resetScroll = true
                 pendingHistory.removeAll()
@@ -933,9 +1014,10 @@ extension InkCanvasView {
                 recentAdds.removeAll()
                 removedSinceTouch = []
                 notifyHistory()
-            } else if signature != publishedSignature {
+            } else if signature != publishedSignature, signature != lagSignature {
                 ledger.reload(page: newParent.page, keepHistory: true)
                 publishedSignature = signature
+                lagSignature = nil
                 pendingDrawing = true
                 notifyHistory()
             }
@@ -951,7 +1033,8 @@ extension InkCanvasView {
             }
 
             // 3. Tool and input policy apply at once (they affect the next stroke only).
-            let policy: PKCanvasViewDrawingPolicy = newParent.allowFinger ? .anyInput : .pencilOnly
+            // 1.5 (R4-5, §3.5): while an event is selected the finger writes nothing (it moves the event or scrolls).
+            let policy: PKCanvasViewDrawingPolicy = newParent.allowFinger && newParent.eventSelection == nil ? .anyInput : .pencilOnly
             if canvas.drawingPolicy != policy {
                 canvas.drawingPolicy = policy
             }
@@ -1010,6 +1093,12 @@ extension InkCanvasView {
             }
 
             if spanState != nil { noteSpanTriggers(newParent) }
+            // 1.5 (R4-6b, §3.12): the screen let go of the event: what waited is applied (and `.paperApplied` follows it).
+            if newParent.holdForEvent != lastHoldForEvent {
+                lastHoldForEvent = newParent.holdForEvent
+                if !newParent.holdForEvent { eventPaperWaiting = true; requestApply() }
+                syncEventHold()
+            }
             if pendingDrawing || pendingPaper || pendingGeometry || !pendingCommands.isEmpty {
                 requestApply()
             }
@@ -1028,6 +1117,10 @@ extension InkCanvasView {
                 lastZoomResetTrigger = newParent.zoomResetTrigger
                 Task { @MainActor [weak self] in self?.resetZoom() }
             }
+
+            // 9. 1.5 (R4-10, R4-13): the overlay's geometry when an event floats or is selected; VoiceOver's elements.
+            notifyEventOverlay()
+            syncEventElements()
         }
 
         // MARK: Applying queued work (pen up only)
@@ -1038,6 +1131,10 @@ extension InkCanvasView {
         }
 
         private func applyPending() {
+            // 1.5 (R4-6, §3.12): nothing lands while the screen holds an event (the queued work stays queued); the first apply
+            // after the hold owes the screen `.paperApplied`, on the next turn.
+            if parent.holdForEvent { return }
+            defer { if eventPaperWaiting { eventPaperWaiting = false; let send = parent.onEventGesture; deliverNextTurn { send(.paperApplied) } } }
             if spanState != nil { applyPendingSpan(); return }
             let wasApplyingGeometry = isApplyingGeometry
             isApplyingGeometry = true
@@ -1414,6 +1511,9 @@ extension InkCanvasView {
             container.overlayView.viewportChanged()
             notifySelection()
             notifyViewport()
+            // 1.5 (R4-10, R4-13): the event's overlay follows every scroll and zoom; VoiceOver's frames follow the zoom.
+            notifyEventOverlay()
+            if spokenZoom != zoom { syncEventElements() }
         }
 
         /// Sends the viewport (offset x, zoom, container width) when it changed since the last time
@@ -1667,9 +1767,13 @@ extension InkCanvasView {
             if spanState != nil { putJournalIntoInbox(); return }
             let page = ledger.page
             let signature = PageSignature(page)
+            // Inside `update(from:)` the write waits for the next turn: until it lands the owner still holds the page
+            // published before (the first one, when two writes wait).
+            lagSignature = isUpdating ? (lagSignature ?? publishedSignature) : nil
             publishedSignature = signature
             deliver { [weak self] in
                 guard let self, self.publishedSignature == signature else { return } // superseded
+                self.lagSignature = nil
                 self.parent.page = page
             }
         }
@@ -1839,6 +1943,223 @@ extension InkCanvasView {
             parent.onBlockedInput()
         }
 
+        // MARK: 1.5 The finger's long press on the events (docs/R1_5_CONTRACT.md §3.2–§3.7, §4.5 R4; the rules: Ink/EventPress.swift)
+
+        @objc private func handleEventPress(_ recognizer: EventPressRecognizer) {
+            guard let canvas, let container else { return }
+            eventGestureStep(recognizer.state, .press, at: recognizer.location(in: canvas), screen: recognizer.location(in: container),
+                             reason: recognizer.cancelReason)
+        }
+
+        @objc private func handleEventSelectionPan(_ recognizer: EventSelectionPanRecognizer) {
+            guard let canvas, let container, let source = recognizer.source else { return }
+            eventGestureStep(recognizer.state, source, at: recognizer.location(in: canvas), screen: recognizer.location(in: container),
+                             reason: recognizer.cancelReason)
+        }
+
+        /// One action of the two recognisers (`location` in the canvas: paper × zoom; `screen` in the container) through the
+        /// tracker to the screen; the event under a press that begins is the screen's `eventAt` (its current layout). Internal:
+        /// the tests stand in for UIKit's action with it (as `fingerTapped`).
+        func eventGestureStep(_ state: UIGestureRecognizer.State, _ source: EventPressTracker.Source, at location: CGPoint, screen: CGPoint,
+                              reason: EventGesture.Cancel? = nil) {
+            guard let canvas else { return }
+            let zoom = max(canvas.zoomScale, 0.0001)
+            let paper = CGPoint(x: location.x / zoom, y: location.y / zoom)
+            let hit = state == .began && source == .press ? parent.eventAt(paper, zoom) : nil
+            sendEvent(eventTracker.step(state, source, paper: paper, screen: screen, zoom: zoom, hit: hit, reason: reason))
+        }
+
+        /// An admitted finger came down (either recogniser's `onTouchDown`): the tracker's new sequence. Internal for the tests.
+        func eventTouchDown(at location: CGPoint, screen: CGPoint) {
+            guard let canvas else { return }
+            let zoom = max(canvas.zoomScale, 0.0001)
+            eventTracker.touchDown(at: parent.clock(), paper: CGPoint(x: location.x / zoom, y: location.y / zoom), screen: screen)
+            eventLandedStrokes.removeAll()
+        }
+
+        private func eventTouchDown(_ touch: UITouch) {
+            guard let canvas, let container else { return }
+            eventTouchDown(at: touch.location(in: canvas), screen: touch.location(in: container))
+        }
+
+        /// The press's palm rule refused a touch: `.palmRefused` (the trace only, §3.3) — not for another touch on the paper,
+        /// which is also every pinch.
+        private func eventRefused(_ reason: EventPress.Refusal) {
+            guard reason != .otherTouches else { return }
+            sendEvent([.palmRefused])
+        }
+
+        /// The part of the selected event under a point of the canvas (paper × zoom; the drag's `partAt`).
+        private func eventSelectionPart(at point: CGPoint) -> EventPress.SelectionPart? {
+            guard let canvas else { return nil }
+            let zoom = max(canvas.zoomScale, 0.0001)
+            return EventPress.selectionPart(at: CGPoint(x: point.x / zoom, y: point.y / zoom), selection: parent.eventSelection, zoom: zoom)
+        }
+
+        /// Sends gestures to the screen in order (`deliver`: never inside a SwiftUI update; `nextTurn`: always on the next turn,
+        /// for the canvas going away inside SwiftUI's update), with short trace marks (§2.1: no id, no time). The canvas's marks
+        /// say what the finger did, never what the screen did with it: `EP` a press began (over an event or an empty slot), `ED`
+        /// a selected box's or a handle's drag began, `EM` one of the three ended (the finger lifted; whether anything was
+        /// written is the screen's), `EPx` one was cancelled, `EPp` the palm rule refused a touch, `EH<n>` the press's own
+        /// strokes (n ids), `Ea` the switch of §3.7 (a) ran. A press that begins first drops the finger's stroke and the taps
+        /// (`eventPressBegan`); a press on an empty slot let go in place looks for its stroke among those that landed while it
+        /// ran (R4-9). Then the canvas's pan and the auto scroll follow the tracker (`syncEventHold`).
+        private func sendEvent(_ gestures: [EventGesture], nextTurn: Bool = false) {
+            for gesture in gestures {
+                if case .pressBegan(let hit, _, _, _) = gesture {
+                    probeNote("EP")
+                    eventPressBegan(over: hit)
+                } else if case .cancelled = gesture {
+                    probeNote("EPx")
+                } else if case .palmRefused = gesture {
+                    probeNote("EPp")
+                } else if case .pressStrokes(let ids) = gesture {
+                    probeNote("EH\(ids.count)")
+                } else if gesture.begins || gesture.ends {
+                    probeNote(gesture.begins ? "ED" : "EM")
+                }
+                if gesture.ends { eventPaperAtEnd = eventPaperNow() }
+                if nextTurn {
+                    let send = parent.onEventGesture
+                    deliverNextTurn { send(gesture) }
+                } else {
+                    deliver { [weak self] in self?.parent.onEventGesture(gesture) }
+                }
+            }
+            if eventTracker.pendingStrokes != nil, !eventLandedStrokes.isEmpty {
+                let landed = eventLandedStrokes
+                eventLandedStrokes.removeAll()
+                if let gesture = eventTracker.strokesLanded(landed) { sendEvent([gesture], nextTurn: nextTurn) }
+            }
+            syncEventHold()
+        }
+
+        /// As a press begins (§3.7 (a), §3.2): over an event, with no Pencil on the paper, PencilKit's drawing recogniser is
+        /// switched off and on, which drops the stroke the finger has been drawing (docs/R1_5.md S0'', run 46714477690); the taps
+        /// are switched off and on, so the finger opens no sheet and no day.
+        private func eventPressBegan(over hit: EventHit?) {
+            if EventPress.dropsFingerStroke(hit: hit, pencilsDown: pencilsDown), let drawing = canvas?.drawingGestureRecognizer, drawing.isEnabled {
+                probeNote("Ea")
+                drawing.isEnabled = false
+                drawing.isEnabled = true
+            }
+            for tap in [tapRecognizer, doubleTapRecognizer] where tap.isEnabled {
+                tap.isEnabled = false
+                tap.isEnabled = true
+            }
+        }
+
+        /// While a gesture runs the canvas's pan is off (§3.2: the scroll never takes the pressing finger), on again after it;
+        /// the auto scroll runs while the screen holds the event and the slop latch is true (R4-12).
+        private func syncEventHold() {
+            let active = eventTracker.isActive
+            if active != eventPanHeld, let pan = canvas?.panGestureRecognizer {
+                eventPanHeld = active
+                pan.isEnabled = !active
+            }
+            if eventTracker.mayAutoScroll(holding: parent.holdForEvent) {
+                eventAutoScroll.start()
+            } else {
+                eventAutoScroll.stop()
+                eventScrollAim = nil
+            }
+        }
+
+        /// A cancel the canvas starts itself (a second finger, a sheet, a tool; R4-4, R4-8): the tracker's `.cancelled` first,
+        /// then the recognisers end (their own `.cancelled` then finds the tracker idle and sends nothing).
+        private func cancelEventGesture(_ reason: EventGesture.Cancel) {
+            guard let gesture = eventTracker.cancel(reason) else { return }
+            sendEvent([gesture])
+            cancelEventRecognizers(reason)
+        }
+
+        private func cancelEventRecognizers(_ reason: EventGesture.Cancel) {
+            eventPressRecognizer.cancel(reason)
+            eventSelectionPan.cancel(reason)
+        }
+
+        /// One frame of the auto scroll (R4-12): the paper flows toward the edge the still finger is near (`EventAutoScroll`;
+        /// the hidden insets left out), within the scroll range, going on from where the last frame aimed (`eventScrollAim`),
+        /// and the paper point now under the finger is a move. The arithmetic is `EventAutoScroll`'s; here only the canvas.
+        private func eventAutoScrollFrame(_ seconds: TimeInterval) {
+            guard let canvas, let container, eventTracker.mayAutoScroll(holding: parent.holdForEvent), let finger = eventTracker.lastScreen else {
+                eventAutoScroll.stop()
+                return
+            }
+            let before = canvas.contentOffset
+            let step = EventAutoScroll.frame(
+                from: before, lastAim: eventScrollAim,
+                velocity: EventAutoScroll.velocity(finger: finger, visible: container.bounds.inset(by: parent.eventPressMode.edgeInsets)),
+                seconds: seconds, low: clampedOffset(CGPoint(x: -CGFloat.greatestFiniteMagnitude, y: -CGFloat.greatestFiniteMagnitude)),
+                high: clampedOffset(CGPoint(x: CGFloat.greatestFiniteMagnitude, y: CGFloat.greatestFiniteMagnitude)))
+            eventScrollAim = step.aim
+            guard step.moves else { return }
+            canvas.contentOffset = step.aim
+            guard canvas.contentOffset != before else { return }
+            let paper = EventAutoScroll.paperPoint(screen: finger, canvasOrigin: CGPoint(x: canvas.frame.minX, y: canvas.frame.minY),
+                                                   offset: canvas.contentOffset, zoom: max(canvas.zoomScale, 0.0001))
+            sendEvent(eventTracker.move(paper: paper, screen: finger).map { [$0] } ?? [])
+        }
+
+        /// R4-9 (§3.6): strokes the ledger just took, from its three places (the one page, the window, `detachSpan`). While a press
+        /// on an empty slot runs they are kept (its stroke may land before the finger's `.ended`, `sendEvent`); after one was let
+        /// go in place, its own stroke among them goes to the screen once — on the next turn when the canvas is `leaving`
+        /// (`detachSpan`, inside SwiftUI's update).
+        private func noteEventStrokes(_ change: InkChange, on canvasView: PKCanvasView, leaving: Bool = false) {
+            let pressing = eventTracker.source == .press && eventTracker.hit == nil
+            guard !change.added.isEmpty, pressing || eventTracker.pendingStrokes != nil else { return }
+            let candidates = EventPress.strokeCandidates(canvasView.drawing.strokes, added: Set(change.added.map(\.id)), id: ledger.id(of:))
+            if pressing {
+                eventLandedStrokes += candidates
+            } else if let gesture = eventTracker.strokesLanded(candidates) {
+                sendEvent([gesture], nextTurn: leaving)
+            }
+        }
+
+        /// R4-10: while an event floats or is selected, how the paper lies on the screen (the container's coordinates) and the
+        /// original box there, to the screen on the next turn whenever it changed (every scroll and zoom, as the lasso's). After a
+        /// gesture ended, with nothing floating, held or selected, the first scroll or zoom (the paper no longer where it lay at the
+        /// end) sends it once more, without a box: the screen closes a menu that selects nothing on it (the lead's decision 3,
+        /// docs/R1_5.md D1b). A hold, a running gesture or a selection takes that one back (their own overlays follow the paper).
+        private func notifyEventOverlay() {
+            guard let canvas, parent.holdForEvent || eventTracker.isActive || parent.eventSelection != nil else {
+                lastEventOverlay = nil
+                if let ended = eventPaperAtEnd, let now = eventPaperNow(), now != ended {
+                    eventPaperAtEnd = nil
+                    let send = parent.onEventGesture
+                    deliverNextTurn { send(.overlay(now)) }
+                }
+                return
+            }
+            eventPaperAtEnd = nil
+            let geometry = EventOverlayGeometry(canvasOrigin: CGPoint(x: canvas.frame.minX, y: canvas.frame.minY), offset: canvas.contentOffset,
+                                                zoom: canvas.zoomScale, original: eventTracker.hit?.paperRect ?? parent.eventSelection)
+            guard geometry != lastEventOverlay else { return }
+            lastEventOverlay = geometry
+            let send = parent.onEventGesture
+            deliverNextTurn { send(.overlay(geometry)) }
+        }
+
+        /// How the paper lies on the screen now, without a box; nil without a canvas.
+        private func eventPaperNow() -> EventOverlayGeometry? {
+            guard let canvas else { return nil }
+            return EventOverlayGeometry(canvasOrigin: CGPoint(x: canvas.frame.minX, y: canvas.frame.minY), offset: canvas.contentOffset,
+                                        zoom: canvas.zoomScale, original: nil)
+        }
+
+        /// R4-13 (§3.14): VoiceOver's elements of the events, made by the screen's `makeEventElements`, again when `eventSpoken` or
+        /// the zoom changed (not during a pinch). An empty list never given before (screenshot mode) and the UI tests' probe leave
+        /// the canvas's elements alone.
+        private func syncEventElements() {
+            guard let canvas, let container, container.probe == nil, !isLive else { return }
+            let items = parent.eventSpoken
+            let zoom = canvas.zoomScale
+            guard !items.isEmpty || spokenItems != nil, items != spokenItems || zoom != spokenZoom else { return }
+            spokenItems = items.isEmpty ? nil : items
+            spokenZoom = zoom
+            canvas.accessibilityElements = items.isEmpty ? nil : parent.makeEventElements(items, zoom, canvas)
+        }
+
         // MARK: UIGestureRecognizerDelegate
 
         /// The tap recognisers take direct touches only (the Pencil never taps or double-taps the
@@ -1869,9 +2190,36 @@ extension InkCanvasView {
                 return true
             }
             if gestureRecognizer === blockedInputRecognizer || otherGestureRecognizer === blockedInputRecognizer { return true }
+            // 1.5 (R4-7, §3.2, 0i-59): the long press runs alongside PencilKit — the canvas's drawing recogniser and every
+            // recogniser of the canvas's subviews — and never alongside the canvas's own pan and pinch, the taps or the drag.
+            if gestureRecognizer === eventPressRecognizer || otherGestureRecognizer === eventPressRecognizer {
+                let other = gestureRecognizer === eventPressRecognizer ? otherGestureRecognizer : gestureRecognizer
+                guard let canvas, other !== eventPressRecognizer else { return false }
+                return other === canvas.drawingGestureRecognizer || (other.view !== canvas && other.view?.isDescendant(of: canvas) == true)
+            }
             guard let canvas else { return false }
             let isTap = gestureRecognizer === tapRecognizer || gestureRecognizer === doubleTapRecognizer
             return isTap && otherGestureRecognizer === canvas.drawingGestureRecognizer
+        }
+
+        /// 1.5 (R4-7, §3.3): the palm rule asked again as the long press or the selected event's drag is about to begin — the
+        /// Pencil, the other touches on the paper, the finger's size now — and never after a Pencil touched since the finger
+        /// came down (`EventPressTracker.mayBegin`). Every other recogniser begins as before.
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            let others = max(0, fingersDown - 1) + pencilsDown + pointersDown
+            if gestureRecognizer === eventPressRecognizer {
+                return eventTracker.mayBegin(admitted: eventPressRecognizer.admitsNow(otherTouches: others))
+            }
+            if gestureRecognizer === eventSelectionPan {
+                return eventTracker.mayBegin(admitted: eventSelectionPan.admitsNow(otherTouches: others))
+            }
+            return true
+        }
+
+        /// 1.5 (R4-7, §3.2): the canvas's scroll waits for the selected event's drag, which is on only while an event is
+        /// selected and fails at once outside it and its handles — the form "always required" (docs/R1_5.md D1b).
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            gestureRecognizer === eventSelectionPan && otherGestureRecognizer === canvas?.panGestureRecognizer
         }
 
         // MARK: The pen on the paper (canvas or overlay)
@@ -1993,6 +2341,10 @@ extension InkCanvasView {
                 default: return
                 }
                 probeNote("D\(Self.touchToken(type))")
+                // 1.5 (R4-8, §3.2, §3.3): a Pencil cancels the event's gesture (a finger that has not begun never will); so
+                // does a second finger.
+                if type == .pencil, let gesture = eventTracker.pencilDown() { sendEvent([gesture]); cancelEventRecognizers(.pencil) }
+                if type == .direct, fingersDown >= 2 { cancelEventGesture(.secondFinger) }
                 if writes(type) {
                     eraseReportGeneration += 1
                     eraseReportPending = false
@@ -2015,6 +2367,8 @@ extension InkCanvasView {
                 default: return
                 }
                 probeNote("U\(Self.touchToken(type))")
+                // 1.5 (R4-8, §3.3): when a Pencil last lifted, on both paths (the press's palm rule).
+                if type == .pencil { lastPencilUpAt = parent.clock() }
                 guard writes(type), !touchingPaper else { return }
                 lastLiftWasFinger = type != .pencil
                 scheduleEraseReport(.lift)
@@ -2099,6 +2453,7 @@ extension InkCanvasView {
                 probeNote("C0")
                 return false
             }
+            noteEventStrokes(change, on: canvasView) // 1.5 (R4-9, §3.6): the press's own stroke landed: `.pressStrokes`
             // The UI tests' probe: `e` = the tool is the eraser (⑥ counts r − a when it is positive).
             probeNote("C+\(change.added.count)-\(change.removedIds.count)\(isUsingTool ? "u" : "")\(isSettling ? "s" : "")\(parent.tool.isEraser ? "e" : "")")
             // ④' Only what this canvas added itself can be a finger tap's dot (§4.1, 0-21).
@@ -2828,6 +3183,8 @@ extension InkCanvasView.Coordinator {
             if !change.isEmpty {
                 probeNote("C+\(change.added.count)-\(change.removedIds.count)d")
             }
+            // 1.5 (R4-9's third place, §3.6): a press's own stroke told of only now still reaches the screen, on the next turn.
+            noteEventStrokes(change, on: canvas, leaving: true)
         }
         putJournalIntoInbox(relayout: false)
         state.watchGeneration += 1
@@ -3332,10 +3689,11 @@ extension InkCanvasView.Coordinator {
         }
     }
 
-    /// A finger holds or drags the band, a fling or a pinch runs, or an arrow's slide.
+    /// A finger holds or drags the band, a fling or a pinch runs, or an arrow's slide. 1.5 (R4-11, §3.12): or the screen holds an
+    /// event (`holdForEvent`: the auto scroll may move the band) — so `isAtRest` is false, and no stop is told, no window shifts.
     fileprivate func isBandMoving(_ canvas: PKCanvasView) -> Bool {
         let finger = spanState?.motionOverride ?? (canvas.isTracking || canvas.isDragging || canvas.isDecelerating)
-        return finger || isLive || spanState?.slideTargetX != nil
+        return finger || isLive || spanState?.slideTargetX != nil || parent.holdForEvent
     }
 
     /// §3.6 ずらす条件: the canvas is attached, has its zoom and its session is open; no pen or writing finger is on
@@ -3583,6 +3941,7 @@ extension InkCanvasView.Coordinator {
             probeNote("C0")
             return false
         }
+        noteEventStrokes(change, on: canvasView) // 1.5 (R4-9, §3.6): the press's own stroke landed: `.pressStrokes`
         probeNote("C+\(change.added.count)-\(change.removedIds.count)\(isUsingTool ? "u" : "")\(isSettling ? "s" : "")\(parent.tool.isEraser ? "e" : "")")
         let addedAt = uptime()
         for stroke in change.added {

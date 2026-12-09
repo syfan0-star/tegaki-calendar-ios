@@ -132,3 +132,39 @@ R が日本語の元を見ずに `docs/store/en-US/*.txt` と `docs/store/subscr
 | id | 訳（2 回目に読んだ字） | 元を見ない逆翻訳（2 回目） | 注 |
 | --- | --- | --- | --- |
 | 1.4.3.WCN.en-US（2 回目） | • China's holidays and substitute working days for 2027 now follow the Chinese government's announcement of November 5, 2026 (previously, 2027 was an estimate made before the announcement). | ・中国の 2027 年の祝日と代わりの勤務日（substitute working days）は、今は、2026 年 11 月 5 日の中国政府の発表に従います（以前は、2027 年は発表の前に作った見積もりでした）。 | 1 回目から替わったのは括弧の頭の「until now,」→「previously,」だけ（判定の J-CN5）。「now」と「until now」が 1 文に並ぶ形は無くなった。括弧の中は今も年そのものが主語（英語では「2027 was an estimate」で通る）。en-GB・en-AU・en-CA は写しなので同じ字になる |
+
+## プロモーション用テキストの新しい文（2026-12-02）
+
+`docs/store/en-US/promo.txt` の新しい文（作業中の木の字。まだコミットしていない）の、元を見ない逆翻訳です。R（元を見ない逆翻訳の役の Claude）が、日本語の元（`docs/store/source-ja`・`docs/store/ja`・`docs/store/PROPOSALS_STORE_1202.md`）を見ずに、この `promo.txt` の字だけから訳し戻しました（2026-12-02 01:15〜 JST に書いた）。上の「promo.txt」の節（promo.1）は前の文（HEAD ab07342 の字。1.2 のときに書いた字）の逆翻訳で、記録として残しています。元との照らし合わせ（○・△・×）は R の仕事に入れていません。母語の人の確認ではありません。文は 1 つずつ訳し戻し、文の数（4）と順を訳と同じにしました。訳の列の字はファイルから機械で写しました。アプリの語らしい語は、逆翻訳のあとに訳の字を（）で添えました（R はアプリの字を見ていないので、アプリの ja の字と違ってかまいません）。R の注の「前の文」は promo.1 の字です。字数は 169 字（Python の `len`。末尾の改行を除く）。表の後に、R が読んだもの・読んでいないもの・先に目に入ったものと、11 のロケールをまたぐ気づきを書きました。
+
+訳の全文（R が読んだ字）: Write by hand right over your calendar events. Day, week and month pages each have a large notes area at the bottom. Zoom in and out with two fingers. Syncs with iCloud.
+
+| id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
+| --- | --- | --- | --- |
+| promo.1202.en-US.1 | Write by hand right over your calendar events. | あなたのカレンダーの予定の上に、じかに手で書いてください。 | 命令（勧め）の形。「right over」は「予定のすぐ上に・予定に重ねて」で、予定に重ねて書くと読める。何で書くか（ペン・指）は書いていない |
+| promo.1202.en-US.2 | Day, week and month pages each have a large notes area at the bottom. | 日・週・月のページには、それぞれいちばん下に大きなメモの領域（notes area）があります。 | 「each」で、3 種のページのどれにも 1 つずつあると読める。「at the bottom」はページの中のいちばん下の部分。「large」がどのくらいかは書いていない。何を書く所か（自由に書ける所か、何時の下か）は書いていない。年のページには触れていない |
+| promo.1202.en-US.3 | Zoom in and out with two fingers. | 2 本の指で、拡大と縮小をしてください。 | 命令の形。拡大（zoom in）と縮小（zoom out）の両方を言っている。指の動き（つまむ・広げる）は書いていない。元の大きさに戻す手立て（ボタンなど）は書いていない |
+| promo.1202.en-US.4 | Syncs with iCloud. | iCloud と同期します。 | 主語なし（アプリが、と読める）。どの端末の間の同期か（iPad と iPhone など）は書いていない。前の文（promo.1）と同じ字 |
+
+- **R が読んだもの**（逆翻訳を書く前。どれも枝 `r15-w-storetext` の作業中の木。HEAD は ab07342）: 11 の `docs/store/<ロケール>/promo.txt`（en-US・zh-Hans・zh-Hant・ko・fr-FR・de-DE・it・pt-BR・pt-PT・es-MX・es-ES）を丸ごと。同じ 11 のファイルの HEAD の字と `git log`（前の文から何が消えたかを見るため。前の文の逆翻訳は各ファイルの promo.1）。`docs/store/README.md` は、頭の約 2 KB と、「back」「訳し戻」「promo」「プロモーション」を含む行だけ（grep）。形を見るために、この `back/` の store-de-DE.md（1〜31 行・86〜134 行）、store-1_4_3-en.md（1〜14 行・135〜148 行・155〜164 行）、store-en-US.md（116〜124 行）、10 のファイルの promo.1 の行、11 のファイルの最後の 2 行。
+- **読んでいないもの**: 日本語の元（`docs/store/source-ja`・`docs/store/ja` の字も差分も。どちらの `promo.txt` も替わっていることだけは `git status` で見えた）、`docs/store/PROPOSALS_STORE_1202.md`、`docs/store/source-ja/description-1.5-draft.txt`、`docs/store/locales.json`（README と一緒に出したが、画面に出た 2 KB の中に無かった）、`docs/i18n/GLOSSARY.md`・`docs/i18n/REVIEW.md`、`Sources/`、アプリの字（`tools/l10n`・`Localizable.xcstrings`。日本語も各言語の訳も）、契約、書き手（X）の報告。
+- **先に目に入ったもの**（正直に書きます）:
+  1. この役への指示の文（英語）。リードの決めとして、16 のローカライズのプロモーションテキストに「日・週のページの下の大きな自由メモ（と月のメモ）」と「2 本指で拡大・縮小できること（1 回押せば合った大きさに戻るボタンもある）」を入れ、核の中身（カレンダーの予定の上に手で書く・2027 年の手帳の季節の話（今使っている所では）・iPad と iPhone の間の iCloud 同期・入れば 14 日間の無料のお試し）を残す、とありました。本人の言葉として、日・週のページの 23:00 の下に自由メモがあることを店で見せたい、ということと、日本語の一言「また拡大、縮小出来ることも書いておく方が良いかもしれません。」もありました。だから、訳の「notes area」などが「自由メモ」の欄のことで、23:00 の下にあることは、訳の字からではなく先に知っていました。逆翻訳には、訳の字に書いてあることだけを書きました（「自由」「23:00」は入れていない）。下の気づきの 2 の「どのロケールにも無いこと」は、この先に知った中身と照らして挙げた所があります。
+  2. README の grep で出た行（日本語）に、1.4.x の新機能の文の中身の説明があり、アプリの語として「メモ欄」（`toast.growthCap` の語）と欄の名前「メモ」「自由メモ」（`paper.memo`・`paper.freeMemo`）の名前が出ていました。zh・ko の「备忘栏・備忘欄・메모 칸」を「メモ欄」と訳し戻したのは、栏・欄・칸 が字のとおり「欄」だからですが、元を見ない逆翻訳として少し弱い所です。ほかの言語の「area・zone・Bereich」は、字のとおり「領域・区域・エリア・ゾーン」にしました。
+  3. `git status --short` のファイルの名前（`docs/store/ja/promo.txt`・`docs/store/source-ja/promo.txt` が替わっていること、`PROPOSALS_STORE_1202.md` と `source-ja/description-1.5-draft.txt` が新しいこと）。中は開いていません。
+  4. この Mac の Claude の覚え書きの目次（版の歩みの記録。この文の中身は無い）。
+- en-GB・en-AU・en-CA（en-US の写し）と fr-CA（fr-FR の写し）は、`docs/store` に別のフォルダが無いので、別に訳し戻していません。
+- **機械で数えたこと**（逆翻訳の中身ではない。Python の `len` で数え、末尾の改行 1 つを除く。どれも 1 行）: en-US 169・zh-Hans 54・zh-Hant 55・ko 94・fr-FR 168・de-DE 166・it 165・pt-BR 169・pt-PT 170・es-MX 168・es-ES 168。どれも 170 字の中。**pt-PT はちょうど 170 字で、残りが 0 字**。en-US・pt-BR は残り 1 字。Apple の数え方と同じかは R は確かめていません。es-MX と es-ES は 1 字も同じ。pt-BR と pt-PT の違いは「embaixo」と「em baixo」だけ。
+
+### R の気づき（リードへ。直していない）
+
+1. **11 のロケールは同じ 4 つの事を、同じ順で言う**: (1) カレンダーの予定の上に手で書く、(2) 日・週・月のページの下に大きな（広い）メモの場所がある、(3) 2 本の指で拡大・縮小、(4) iCloud で同期。zh-Hans と zh-Hant の違いは字体と語（日历／行事曆、日程／行程、双指／兩指、通过／透過）だけ。
+2. **どのロケールにも無いこと**（前の文 promo.1 にあって消えた物を含む）: 14 日間の無料のお試し（前の文にあった）。Apple Pencil と指（前の文にあった。何で書くかが無くなった）。年のページ（前の文は「月・週・日・年のページ」）。拡大・縮小のあと 1 回で元の（合った）大きさに戻るボタン。iCloud の同期がどの端末の間か（iPad と iPhone）。2027 年や手帳の季節の話（前の文にも無かった）。メモの場所が何時の下にあるか・自由に書ける所であること（「自由」にあたる語は無い）。—— 先に目に入ったものの 1 のとおり、これはリードの決めと照らして挙げました。
+3. **拡大と縮小の言い方**: en・zh-Hans・zh-Hant・ko・fr-FR・pt-BR・pt-PT・es-MX・es-ES は拡大と縮小の両方を言う。de-DE「Mit zwei Fingern zoomen」・it「Zoom con due dita」は「ズーム」だけで、縮小を言う語が無い（両方を言うかは字からははっきりせず、拡大と受け取られやすい）。本人の一言は「拡大、縮小」の両方。
+4. **「じかに・そのまま」**: en「right over」・zh「直接」・ko「바로」にはある。fr・de・it・pt・es には無い（de は前の文の「direkt」が消えた）。
+5. **「sur・su・sobre」は「〜について」とも読める**: fr「sur les évènements」・it「sugli eventi」・pt「sobre os eventos」・es「sobre los eventos」。「手で」と並ぶので「予定の上に」と読むのが自然だが、「予定について手で書く」とも読める。前の文から同じ形（de の「auf」はこの読みにならない）。
+6. **メモの場所の位置**: en「at the bottom」・fr「en bas des pages」・zh「页面的下方／頁面的下方」・ko「페이지 아래쪽」・de「unten」・it「in basso」は、ページの中の下の方と読める。pt「embaixo／em baixo」・es「abajo」は「下に」だけで、ページの中の下の部分か、ページの下（外）かは字からははっきりしない。fr・pt・es は「大きな区域」が単数（3 種のページに 1 つずつと読むのが普通）。
+7. **大きさの語**: en「large」・fr・pt「grande」・de「groß」・es「gran」は「大きい」、zh「宽敞／寬敞」は「広々とした」、ko「넓은」・it「ampia」は「広い」。どのくらいかはどれも書いていない。
+8. **メモの場所の名前**: notes area・备忘栏・備忘欄・메모 칸・zone de notes・Notizbereich・area delle note・área de notas・zona de notas。R はアプリの字を見ていないので、アプリの欄の名前と同じかは分からない。it の「area delle note」は定冠詞つきで少し硬い。
+9. **文の形がそろっていない所**（店の短い文としてはよくある形）: en は命令 → 言い切り → 命令 → 主語なしの言い切り。fr は命令 → 名詞の句 → 命令 → 名詞の句。de は命令 → 言い切り → 不定詞 → 名詞の句。it は命令 → 言い切り → 名詞の句 → 名詞の句。pt・es は命令 → 名詞の句 → 命令 → 言い切り。ko は「〜어요」が 3 つ → 名詞止め。zh は 4 つとも主語なしの言い切り。
+10. **ko の「손글씨」**: 「手書きの字」の意味が強く、線や絵を描くことを含みにくい。

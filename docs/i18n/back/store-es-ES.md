@@ -130,3 +130,16 @@ R が日本語の元を見ずに `docs/store/es-ES/*.txt` と `docs/store/subscr
 | id | 訳（2 回目に読んだ字） | 元を見ない逆翻訳（2 回目） | 注 |
 | --- | --- | --- | --- |
 | 1.4.3.WCN.es-ES（2 回目） | • Los días festivos y los días laborables de recuperación de China en 2027 ahora se ajustan al anuncio del Gobierno chino del 5 de noviembre de 2026 (antes, 2027 era una estimación previa al anuncio). | ・中国の 2027 年の祝日と取り戻しの労働日（días laborables de recuperación）は、今は、2026 年 11 月 5 日の中国政府の発表に合わせてあります（以前は、2027 年は発表の前の見積もりでした）。 | 1 回目から替わったのは「gobierno」→「Gobierno」（判定の J-CN6。国の政府（行政府）を指すときの大文字。RAE・FundéuRAE の書き方）と、括弧の頭の「hasta ahora,」→「antes,」（J-CN5。「ahora … hasta ahora」の重なりが無くなった）の 2 か所。「antes」は文の中で 1 回だけ（「previa al anuncio」は「発表に先立つ」）。es-MX と 1 字も同じ（機械で照らした） |
+
+## プロモーション用テキストの新しい文（2026-12-02）
+
+`docs/store/es-ES/promo.txt` の新しい文（作業中の木の字。まだコミットしていない）の、元を見ない逆翻訳です。R（元を見ない逆翻訳の役の Claude）が、日本語の元（`docs/store/source-ja`・`docs/store/ja`・`docs/store/PROPOSALS_STORE_1202.md`）を見ずに、この `promo.txt` の字だけから訳し戻しました（2026-12-02 01:15〜 JST に書いた）。上の「promo.txt」の節（promo.1）は前の文（HEAD ab07342 の字。1.2 のときに書いた字）の逆翻訳で、記録として残しています。元との照らし合わせ（○・△・×）は R の仕事に入れていません。母語の人の確認ではありません。文は 1 つずつ訳し戻し、文の数（4）と順を訳と同じにしました。訳の列の字はファイルから機械で写しました。アプリの語らしい語は、逆翻訳のあとに訳の字を（）で添えました（R はアプリの字を見ていないので、アプリの ja の字と違ってかまいません）。R の注の「前の文」は promo.1 の字です。字数は 168 字（Python の `len`。末尾の改行を除く）。R が読んだもの・読んでいないもの・先に目に入ったものと、ロケールをまたぐ気づきは、[store-en-US.md](store-en-US.md) の最後の節「プロモーション用テキストの新しい文（2026-12-02）」にあります。
+
+訳の全文（R が読んだ字）: Escriba a mano sobre los eventos de su calendario. Páginas de día, semana y mes con una gran zona de notas abajo. Amplíe y reduzca con dos dedos. Sincroniza con iCloud.
+
+| id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
+| --- | --- | --- | --- |
+| promo.1202.es-ES.1 | Escriba a mano sobre los eventos de su calendario. | あなた（usted）のカレンダーの予定の上に、手で書いてください。 | es-MX と 1 字も同じ。命令の形（usted）。「じかに」にあたる語は無い。「escribir sobre」は「〜について書く」とも読めるが、「a mano」と並ぶので「予定の上に書く」と読むのが自然（前の文から同じ形） |
+| promo.1202.es-ES.2 | Páginas de día, semana y mes con una gran zona de notas abajo. | 下に大きなメモのゾーン（zona de notas）がある、日・週・月のページ。 | es-MX と 1 字も同じ。動詞の無い名詞の句。「abajo」は「下に」だけで、ページの中の下の部分か、ページの下（外）かは字からははっきりしない。「una gran zona」は単数 |
+| promo.1202.es-ES.3 | Amplíe y reduzca con dos dedos. | 2 本の指で、拡大と縮小をしてください。 | es-MX と 1 字も同じ。命令の形。目的語が無い。元の大きさに戻す手立ては書いていない |
+| promo.1202.es-ES.4 | Sincroniza con iCloud. | iCloud と同期します。 | es-MX と 1 字も同じ。主語なし。「Sincroniza」は tú への命令の形とも同じ字だが、ほかの文が usted の命令なので、3 人称の「（アプリが）同期する」と読むのが自然（前の文と同じ字） |

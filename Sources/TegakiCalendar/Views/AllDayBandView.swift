@@ -47,6 +47,17 @@ struct AllDayBandView: View {
     var onColumnTap: (DayKey) -> Void
     /// A finger (or Pencil) double tap on a week column → that day's page (M4C-15).
     var onColumnDoubleTap: (DayKey) -> Void = { _ in }
+    /// 1.5 (docs/R1_5_CONTRACT.md §2 (the S row), §3.8, 0i-11, 0i-48): a bar's long-press menu, SwiftUI's `.contextMenu`
+    /// with 「開く」「複製」「削除」: the items of an event (`EventDragController.bandMenu`; an invitation or a calendar that
+    /// cannot be changed has 「開く」 only, an event with attendees 「開く」「複製」), asked when the menu opens. nil, the
+    /// default, is no menu (1.4.4's bar). The tap (`onBarTap`) and the spoken words (`barLabel`) do not change. A known
+    /// limit: `.contextMenu` cannot tell the touch, so a Pencil's long press opens it too (the band is not written on; 1.10
+    /// makes the band again in UIKit, finger only).
+    var barMenu: ((String) -> [EventMenuItem])? = nil
+    /// The title of a menu item (the screen's words).
+    var menuTitle: (EventMenuItem) -> String = { _ in "" }
+    /// A menu item chosen for an event (`EventDragController.bandChose`).
+    var onBarMenu: (String, EventMenuItem) -> Void = { _, _ in }
 
     /// Corner radius of a bar (0 on a side that continues past the band's range).
     static let barCorner: CGFloat = 4
@@ -223,6 +234,7 @@ struct AllDayBandView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .modifier(BandBarMenu(eventId: bar.eventId, items: barMenu, title: menuTitle, onChoose: onBarMenu))
         .accessibilityLabel(Self.barLabel(bar))
         .offset(x: x, y: metrics.laneTop(bar.lane))
     }
@@ -266,6 +278,43 @@ struct AllDayBandView: View {
     private var paperColor: Color { Color(uiColor: PaperPalette.paper) }
     private var ink3: Color { Color(uiColor: PaperPalette.ink3) }
     private var lineStrongColor: Color { Color(uiColor: PaperPalette.lineStrong) }
+}
+
+/// 1.5 (docs/R1_5_CONTRACT.md §3.8): a bar's `.contextMenu`, only when the screen gives the items (`AllDayBandView.barMenu`);
+/// without them the bar is 1.4.4's. The items are read when the menu is shown (`BandMenuItems`), not on every scroll.
+private struct BandBarMenu: ViewModifier {
+    var eventId: String
+    var items: ((String) -> [EventMenuItem])?
+    var title: (EventMenuItem) -> String
+    var onChoose: (String, EventMenuItem) -> Void
+
+    func body(content: Content) -> some View {
+        if let items {
+            content.contextMenu {
+                BandMenuItems(eventId: eventId, items: items, title: title, onChoose: onChoose)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// The buttons of a bar's menu, in the order of `EventMoveRules.menu` (「削除」 destructive; it asks before it removes).
+private struct BandMenuItems: View {
+    var eventId: String
+    var items: (String) -> [EventMenuItem]
+    var title: (EventMenuItem) -> String
+    var onChoose: (String, EventMenuItem) -> Void
+
+    var body: some View {
+        ForEach(Array(items(eventId).enumerated()), id: \.offset) { _, item in
+            Button(role: item == .delete ? .destructive : nil) {
+                onChoose(eventId, item)
+            } label: {
+                Label(title(item), systemImage: EventDragOverlay.symbol(for: item))
+            }
+        }
+    }
 }
 
 /// 1.3 (docs/M7C_CONTRACT.md §3.8, B_DESIGN.md §3.1): the lanes of a window's all-day band through one

@@ -1,11 +1,9 @@
 No sign-in, no account creation and no demo account are needed.
 
-What is new in 1.4.5
-1. Handwriting is now sent as soon as the app leaves the screen (Home, another app or the app switcher). While it finishes, the app asks iOS for a short background time with UIApplication.beginBackgroundTask and ends it when the upload is done or the time runs out. No new background modes are added.
-2. While open, it checks iCloud for changes every 30 s (60 s on cellular or a hotspot), except on a Mac, in Low Power or Low Data Mode or when the device is hot, and syncs a few seconds after it becomes active and when the network returns after a failed sync.
-3. Tapping the cloud icon at the top now syncs at once (it used to open Settings; Settings is the gear next to it). The cloud icon and Settings > Sync > Sync Now also ask iOS to refresh the calendars (EKEventStore.refreshSourcesIfNecessary).
-4. To check (signed in to iCloud): tap the cloud icon at the top; a message such as "Synced" or "Syncing…" appears and Settings does not open. Without iCloud the cloud icon opens Settings as before, which shows why.
-5. Unchanged: data (App Privacy stays "Data Not Collected"; the sync times in the log sheet stay on the device), handwriting storage, purchases and the age rating.
+What is new in 1.5
+1. Events move with a finger. On week and day pages, touch and hold a timed event (0.5 s; 0.7 s with "Use Finger" on) and drag it up or down to change the time in 15-minute steps, or sideways to another day. It is saved once, when the finger lifts; "Undo" in the message or the toolbar's undo button puts it back. Lifting without moving shows Open, Duplicate and Delete (Delete asks first) and handles for the length. With "Use Finger" off, holding an empty time slot opens the Add Event screen at that time (nothing is saved until Save); with it on, tap "Create Event Here" after the hold.
+2. Apple Pencil never moves events; the app is designed to ignore a palm while the Pencil writes and for 1.5 s after. Handwriting stays where it was written. Events change only after the user's own touch, within the full calendar access already requested.
+3. To check (trial or subscription; in View Only, moving shows the purchase screen): add a timed event in the Calendar app, open its week page, hold it with one finger and drag it down. App Privacy stays "Data Not Collected".
 
 The app follows the device language (10 languages since 1.2; any other language shows English). Per-app language: Settings > Apps > Tegaki > Language.
 
@@ -13,7 +11,7 @@ To test: add 2 or 3 events (one all-day, one timed) in the Calendar app, then op
 
 Subscriptions and prices are unchanged (com.syfan0.tegakicalendar.monthly and .yearly, auto-renewable, 14-day free trial). The purchase screen appears once after the first-time guide, and it also opens from the View Only badge in the header and from Settings > Purchase. Restore: Settings > Purchase > Restore Purchases. Links to the Terms of Service, the Privacy Policy and Apple's standard EULA are on the purchase screen and in Settings > About. The Japanese Terms of Service and Privacy Policy are the governing text; the English pages are translations for convenience and say so.
 
-In TestFlight and App Review builds (sandbox receipt) only, touching and holding Settings > About > Version opens a log sheet titled 「記録」 (in Japanese in every language) that the user can copy and send to the developer; nothing is sent automatically. It holds only the app and OS versions, device model, tool changes, page types, stroke counts, touch types and elapsed times (no handwriting content, dates or personal information), and it never appears in App Store builds.
+In TestFlight and App Review builds (sandbox receipt) only, touching and holding Settings > About > Version opens a log sheet titled 「記録」 (in Japanese in every language) that the user can copy and send to the developer; nothing is sent automatically. It holds only the app and OS versions, device model, tool changes, page types, stroke counts, touch types, sizes, elapsed and sync times (no handwriting content, dates or personal information), and it never appears in App Store builds.
 
 No server: calendar data is used with EventKit on the device only, and handwriting stays on the device and in the user's own iCloud private database, which the developer cannot access. No analytics, ads or third-party SDKs.
 
@@ -27,4 +25,4 @@ https://syfan0-star.github.io/tegaki-calendar/app/privacy.html
 https://syfan0-star.github.io/tegaki-calendar/app/support.html
 
 --- 日本語の要約 ---
-手書きの同期を速くしました（離れる時にすぐ送る・開いている間も取る・雲のボタンで同期）。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
+指で予定を動かせるようになりました（週・日のページで長押しして時刻・日・長さを変える。開く・複製・削除のメニュー。取り消せる。Apple Pencil では予定は動かない）。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。

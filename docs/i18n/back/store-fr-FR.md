@@ -120,3 +120,16 @@ R が日本語の元を見ずに `docs/store/fr-FR/*.txt` と `docs/store/subscr
 | id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
 | --- | --- | --- | --- |
 | 1.4.3.WCN.fr-FR | • En Chine, les jours fériés et les jours de travail de rattrapage de 2027 correspondent désormais à l’annonce du gouvernement chinois du 5 novembre 2026 (jusqu’ici, il s’agissait d’une estimation faite avant l’annonce officielle). | ・中国では、2027 年の祝日と取り戻しの勤務日（jours de travail de rattrapage）は、これからは、2026 年 11 月 5 日の中国政府の発表と一致します（これまでは、公式の発表の前に作った見積もりでした）。 | 括弧の中の主語は「il s’agissait（それは〜だった）」で、「2027」とは書いていない（前の文から 2027 年の分と読める）。括弧の中の「annonce」にだけ、ほかのロケールに無い「officielle（公式の）」が付いている（前半の「l’annonce du gouvernement chinois」には無い）。「désormais」は「これからは・今後は」。「rattrapage」は取り戻し・埋め合わせ |
+
+## プロモーション用テキストの新しい文（2026-12-02）
+
+`docs/store/fr-FR/promo.txt` の新しい文（作業中の木の字。まだコミットしていない）の、元を見ない逆翻訳です。R（元を見ない逆翻訳の役の Claude）が、日本語の元（`docs/store/source-ja`・`docs/store/ja`・`docs/store/PROPOSALS_STORE_1202.md`）を見ずに、この `promo.txt` の字だけから訳し戻しました（2026-12-02 01:15〜 JST に書いた）。上の「promo.txt」の節（promo.1）は前の文（HEAD ab07342 の字。1.2 のときに書いた字）の逆翻訳で、記録として残しています。元との照らし合わせ（○・△・×）は R の仕事に入れていません。母語の人の確認ではありません。文は 1 つずつ訳し戻し、文の数（4）と順を訳と同じにしました。訳の列の字はファイルから機械で写しました。アプリの語らしい語は、逆翻訳のあとに訳の字を（）で添えました（R はアプリの字を見ていないので、アプリの ja の字と違ってかまいません）。R の注の「前の文」は promo.1 の字です。字数は 168 字（Python の `len`。末尾の改行を除く）。R が読んだもの・読んでいないもの・先に目に入ったものと、ロケールをまたぐ気づきは、[store-en-US.md](store-en-US.md) の最後の節「プロモーション用テキストの新しい文（2026-12-02）」にあります。
+
+訳の全文（R が読んだ字）: Écrivez à la main sur les évènements de votre calendrier. Grande zone de notes en bas des pages jour, semaine et mois. Zoomez et dézoomez à deux doigts. Synchro iCloud.
+
+| id | 訳（R が読んだ字） | 元を見ない逆翻訳 | R の注 |
+| --- | --- | --- | --- |
+| promo.1202.fr-FR.1 | Écrivez à la main sur les évènements de votre calendrier. | あなたのカレンダーの予定（évènements）の上に、手で書いてください。 | 命令の形（vous）。「じかに」にあたる語は無い。「écrire sur」は「〜について書く」とも読めるが、「à la main」と並ぶので「予定の上に書く」と読むのが自然（前の文から同じ形） |
+| promo.1202.fr-FR.2 | Grande zone de notes en bas des pages jour, semaine et mois. | 日・週・月のページの下の部分に、大きなメモの区域（zone de notes）。 | 動詞の無い名詞の句。「Grande zone」は単数で、3 種のページに 1 つずつと読むのが普通だが、字の上では 1 つの区域とも取れる。「en bas des pages」は「ページの下部に」で、ページの中の下の部分 |
+| promo.1202.fr-FR.3 | Zoomez et dézoomez à deux doigts. | 2 本の指で、ズームイン・ズームアウトしてください。 | 命令の形。「dézoomer」（ズームアウトする）は話し言葉寄りの、くだけた印象の語。拡大と縮小の両方を言っている。元の大きさに戻す手立ては書いていない |
+| promo.1202.fr-FR.4 | Synchro iCloud. | iCloud 同期。 | 「Synchro」は「synchronisation」の略で、くだけた言い方（前の文と同じ字）。どの端末の間かは書いていない |
