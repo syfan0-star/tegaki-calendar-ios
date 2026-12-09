@@ -12,7 +12,7 @@ import UIKit
 /// measured with `Date` from the first entry. The last `limit` are kept.
 @MainActor
 enum InkTrace {
-    static let limit = 256
+    static let limit = 64 // MUTATION MI1: back to 64
     private(set) static var entries: [String] = []
     /// The wall-clock moment of the first entry (the entries' times count from it).
     private static var origin: Date?
@@ -23,7 +23,7 @@ enum InkTrace {
         origin = start
         entries.append("\(token)@\(Int((now.timeIntervalSince(start) * 1000).rounded()))")
         if entries.count > limit {
-            entries.removeFirst(entries.count - limit)
+            entries.removeLast(entries.count - limit) // MUTATION MI2: the newer marks dropped
         }
     }
 
