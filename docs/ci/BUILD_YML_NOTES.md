@@ -2662,9 +2662,11 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
 
 ```text
       # 1.5.1 (docs/R1_5_1_CONTRACT.md §8.1, 0k-41): -retry-tests-on-failure -test-iterations 2 runs a failed test once
-      # more at once. Checked on Xcode 27.2 (27B52) with a small package before the first CI run: a test that fails and
-      # then passes ends xcodebuild with "** TEST EXECUTE SUCCEEDED **" and status 0; failing both runs gives 65; failing
-      # and then throwing XCTSkip also gives 0 (so N188 names that case too). Each run opens with "Test Case '-[...]'
+      # more at once. Checked on Xcode 27.2 (27B52) with a small macOS package (not the simulator's UI tests) before the
+      # first CI run: a test that fails and then passes ends xcodebuild with "** TEST EXECUTE SUCCEEDED **" and status 0;
+      # failing both runs gives "** TEST EXECUTE FAILED **" and 65; failing and then throwing XCTSkip also gives 0 (so N188
+      # names that case too). When the run is red for another reason, xcodebuild's "Failing tests:" list also names the tests
+      # that passed or skipped on the retry: read N188's list, not that one. Each run opens with "Test Case '-[...]'
       # started (Iteration n of 2)."; the result lines have no suffix; the first run's "failed" and "error:" lines stay;
       # "Executed N tests" counts both runs. Why: the D1 fix run 48343112833 lost the job three times to three different
       # tests (EventDragUITests:2024 and EraserAndBelowDayUITests:791 "Failed to get matching snapshot: Timed out",
@@ -2684,7 +2686,10 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # "Test Case '-[...]' passed|failed|skipped (" lines, the "started" lines and the "<file>:<line>: error: -[...] : <text>"
       # lines. It names each test whose last run passed after a failure, each test skipped on the retry after a failure
       # (not a pass, §8.1), and each test whose "started" and result lines do not pair up (only when the log has "started"
-      # lines), with the error lines of the failed run (file, line and text, which §8.1 compares across runs): a
+      # lines), each test that started and left no result line (a crash restarts the runner and is not retried; counted as
+      # failed), and each retried EventDragUITests or EventShotsUITests test whose failed run is a value and not one of
+      # 1.5's five runner strings ("not a pass" by 0i-27), with the error lines of the failed run (file, line and text,
+      # cut at 300 characters and 6 lines a test: compare the shapes in the artifact's ui-tests.log): a
       # "::warning::" line each, the line "retried tests: UI tests (iPhone): <n> tests by name, <s> skipped, <r> passed only
       # on the retry, <k> skipped on the retry after a failure, <f> failed" and the list in the step summary. It only
       # reports (exit 0, continue-on-error). The lead writes the names and lines in docs/R1_5_1.md. Two known effects of a

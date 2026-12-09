@@ -9,7 +9,8 @@
 # log and the same in the step summary. It counts the tests by name, as the contract's gates read them (a retried test is
 # one test, though "Executed N tests" counts it twice), and warns when a test's "started" and result lines do not pair up.
 #
-# Usage: tools/ci/retried-tests.sh <xcodebuild log> <label>
+# Usage: tools/ci/retried-tests.sh <xcodebuild log> <label>   (the tee'd xcodebuild log, not a job's log: a job's log
+# repeats the result lines through the step's own grep, so every test would look unpaired)
 # Always exits 0: it only reports. xcodebuild's own status still decides the step.
 set -uo pipefail
 LOG="${1:-}"
@@ -20,7 +21,15 @@ if [ -z "$LOG" ] || [ ! -f "$LOG" ]; then
 fi
 python3 -I - "$LOG" "$LABEL" <<'PY' || echo "retried tests ($LABEL): the script stopped (see above)."
 import os, re, sys
+try:
+    sys.stdout.reconfigure(errors='replace')
+except Exception:
+    pass
 log, label = sys.argv[1], sys.argv[2]
+# 1.5's five runner strings (docs/R1_5_CONTRACT.md section 8.1) and the classes of 0i-27 (section 8.1 of 1.5.1, exception 1)
+RUNNER = ('Failed to terminate', 'Timed out while evaluating UI query', 'background assertion', 'Timed out while launching',
+          'the canvas never settled')
+STRICT = ('.EventDragUITests', '.EventShotsUITests')
 result = re.compile(r"Test Case '-\[(\S+) (\S+)\]' (passed|failed|skipped) \(")
 started = re.compile(r"Test Case '-\[(\S+) (\S+)\]' started")
 error = re.compile(r"(\S+\.swift:\d+): error: -\[(\S+) (\S+)\] : (.*)$")
@@ -46,17 +55,29 @@ except OSError as e:
     print('retried tests (%s): the log could not be read (%s).' % (label, e))
     sys.exit(0)
 retried = sorted(t for t, r in runs.items() if 'failed' in r and r[-1] == 'passed')
+# 0i-27: a retried test of those classes whose failed run is not one of the five strings is not a pass
+strict = [t for t in retried if t.rsplit('.', 1)[0].endswith(STRICT)
+          and not all(any(x in e for x in RUNNER) for e in errors.get(t, ['?']))]
 skipped_after = sorted(t for t, r in runs.items() if 'failed' in r and r[-1] == 'skipped')
-failed = sorted(t for t, r in runs.items() if r[-1] == 'failed')
+# a test with more "started" lines than results (a crash restarts the runner and is not retried) counts as failed
+unfinished = sorted(t for t, n in starts.items() if n > len(runs.get(t, [])) and t not in runs) if starts else []
+failed = sorted(set(t for t, r in runs.items() if r[-1] == 'failed') | set(unfinished))
 skipped = sum(1 for r in runs.values() if r[-1] == 'skipped')
 # A log cut to its result lines (no "started" line at all) cannot be paired: no warning then.
 unpaired = sorted(t for t in set(runs) | set(starts) if starts.get(t, 0) != len(runs.get(t, []))) if starts else []
-head = '%s: %d tests by name, %d skipped, %d passed only on the retry, %d skipped on the retry after a failure, %d failed' % (
-    label, len(runs), skipped, len(retried), len(skipped_after), len(failed))
+head = '%s: %d tests by name, %d skipped, %d passed only on the retry (%d of them not a pass by 0i-27), %d skipped on the retry after a failure, %d failed' % (
+    label, len(set(runs) | set(unfinished)), skipped, len(retried), len(strict), len(skipped_after), len(failed))
 lines = ['retried tests: ' + head]
 warn = []
 for t in retried:
-    warn.append('%s: %s failed once and passed on the retry (docs/R1_5_1_CONTRACT.md section 8.1)' % (label, t))
+    if t in strict:
+        warn.append('%s: %s failed once on a value and passed on the retry: not a pass until its cause is recorded (0i-27; docs/R1_5_1_CONTRACT.md section 8.1, exception 1)' % (label, t))
+    else:
+        warn.append('%s: %s failed once and passed on the retry (docs/R1_5_1_CONTRACT.md section 8.1)' % (label, t))
+for t in unfinished:
+    warn.append('%s: %s started but left no result line (a crash or a timeout of the runner): counted as failed' % (label, t))
+if not runs and not starts:
+    warn.append('%s: no "Test Case" line in the log (the tests did not run)' % label)
 for t in skipped_after:
     warn.append('%s: %s failed once and was skipped on the retry: not a pass (docs/R1_5_1_CONTRACT.md section 8.1)' % (label, t))
 for t in unpaired:
@@ -78,7 +99,7 @@ if summary:
                 out.write('- %s.\n' % w)
             for t in retried + skipped_after + failed:
                 for e in errors.get(t, [])[:6]:
-                    out.write('  - `%s` %s\n' % (t, e.replace('`', "'")))
+                    out.write('  - `%s` `%s`\n' % (t, e.replace('`', "'")))
             out.write('\n')
     except OSError as e:
         print('retried tests (%s): the step summary could not be written (%s).' % (label, e))
