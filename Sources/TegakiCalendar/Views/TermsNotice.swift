@@ -98,11 +98,14 @@ enum TermsNotice {
     }
 }
 
-/// The paper's row (the shape of `CalendarRootScreen.noticeRow`, up to three lines): the date of the revision, 「内容を見る」
-/// and an × that VoiceOver reads 「閉じる」.
+/// The paper's row (the shape of `CalendarRootScreen.noticeRow`): the date of the revision, 「内容を見る」 and an × that
+/// VoiceOver reads 「閉じる」. At every size that is not an accessibility size (xSmall to xxxLarge) the text is never cut:
+/// it takes as many lines as the width needs (the narrower the screen, the more lines) and the paper goes down by them
+/// (L49). Only at the accessibility sizes does it stop at three lines; the whole text is in the sheet and in 設定 › 情報.
 struct TermsNoticeRow: View {
     var onOpen: () -> Void
     var onClose: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 10) {
@@ -111,7 +114,8 @@ struct TermsNoticeRow: View {
             Text(L.format("notice.terms.banner", TermsNotice.dateText(L.language)))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-                .lineLimit(3)
+                .lineLimit(typeSize.isAccessibilitySize ? 3 : nil)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button(L.text("notice.terms.open"), action: onOpen)
                 .buttonStyle(.bordered)

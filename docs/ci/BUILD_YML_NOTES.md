@@ -2624,7 +2624,7 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
 
 ```text
       # 1.5.1 (docs/R1_5_1_CONTRACT.md §5.5, §5.6, §6.4, 0k-29): the 40 photos of the notice of the revised terms for the
-      # lead's eyes (the row within three lines, the sheet's words and the date on the right of 設定 › 情報's row not cut;
+      # lead's eyes (the row's text not cut (L49), the sheet's words and the date on the right of 設定 › 情報's row not cut;
       # de, fr and pt-BR the widest), outside J-4 and outside shots/l10n (whose 80 photos the step "The words the app did not
       # find" counts): the ten languages of the job's photos × the 13-inch iPad's month page with the row (simctl), the
       # iPhone 17's month page with the row, its sheet (「内容を見る」 tapped) and 設定 › 情報 with the row (XCUI,

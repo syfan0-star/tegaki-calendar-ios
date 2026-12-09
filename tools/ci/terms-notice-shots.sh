@@ -1,6 +1,6 @@
 #!/bin/bash
 # 1.5.1 (docs/R1_5_1_CONTRACT.md §5.5, §5.6, §6.4, 0k-29; C): the 40 photos of the notice of the revised terms, for the
-# lead's eyes (the row stays within three lines, the sheet's words and the date on the right of 設定 › 情報's row are not
+# lead's eyes (the row's text is not cut (L49), the sheet's words and the date on the right of 設定 › 情報's row are not
 # cut; de, fr and pt-BR are the widest; the job's pseudo/ is not among them, as 44 would change V's declaration, §5.6):
 # l10n-shots' ten languages × 4 —
 #

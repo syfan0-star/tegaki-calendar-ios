@@ -516,7 +516,7 @@ enum TermsNotice {
 ### 3.11 規約の改定のお知らせ（範囲 7）
 
 - **施行日**: `TermsNotice.effective` ＝ 2027-02-15 00:00（Asia/Tokyo）（0k-21）。画面の日付は `DateFormatter`（`.long`、timeZone Asia/Tokyo、その言葉の locale）で作り、`%@` に入れる。コードに日本語を書かない（L-1）。
-- **紙の上の行**: `accessNotice`（`CalendarRootScreen.swift:1576-1591` と `noticeRow`）と同じ形の 1 行（`notice.terms.banner`、「内容を見る」、× は VoiceOver で「閉じる」（`event.close`））。`lineLimit(3)`。出る時（`TermsNotice.isDue`）: 施行日より前・この端末でまだ「内容を見る」も × も押していない・オンボーディングと購入の画面が閉じている・写真モードでない・テストのホストでない。閲覧専用でも出す。**`accessNotice` が出ている時（許可が無い・書くだけ・制限・まだ決めていない）は、その下にもう 1 行として出す**（許可の行は許可が無い人には消えないので、「許可の行の後」にすると、その人には紙の上の行が出ず、設定 › 情報 の行だけになる。第 11 条の「アプリ内の表示」を確かにするため。0k-39）。紙はその分下がる。
+- **紙の上の行**: `accessNotice`（`CalendarRootScreen.swift:1576-1591` と `noticeRow`）と同じ形の 1 行（`notice.terms.banner`、「内容を見る」、× は VoiceOver で「閉じる」（`event.close`））。標準の文字の大きさ（`DynamicTypeSize` の xSmall〜xxxLarge。アクセシビリティの大きさでない全部。以下同じ）では字を切らない（`.lineLimit(nil)` にあたる形と `.fixedSize(horizontal: false, vertical: true)`。幅が狭いほど行が増え、紙はその分下がる）。アクセシビリティの大きさ（`dynamicTypeSize.isAccessibilitySize`）の時だけ 3 行で止める（全文はシートと 設定 › 情報 で読める）。L49。出る時（`TermsNotice.isDue`）: 施行日より前・この端末でまだ「内容を見る」も × も押していない・オンボーディングと購入の画面が閉じている・写真モードでない・テストのホストでない。閲覧専用でも出す。**`accessNotice` が出ている時（許可が無い・書くだけ・制限・まだ決めていない）は、その下にもう 1 行として出す**（許可の行は許可が無い人には消えないので、「許可の行の後」にすると、その人には紙の上の行が出ず、設定 › 情報 の行だけになる。第 11 条の「アプリ内の表示」を確かにするため。0k-39）。紙はその分下がる。
 - **`--screenshot-notice`**（写真と UI テストだけ）: 外すのは写真モード・テストのホスト・**日付**の門だけ（2027-02-15 の後の CI でも UI テストと写真が同じに走るように。0k-28 で次の版がこのテストを凍結するため、必ず当たる）。見た印（seen）は見る（`testTheNoticeStaysClosedAfterRelaunch` の 2 回目に出ないように）。写真の段は毎回 `-termsNotice20270215Seen NO` を渡す。単体テスト（X）は `now` を渡すので、施行日の後も同じに通る。`--screenshot-notice` の時は設定 › 情報 の行も出す（お知らせの写真で行の字の長さを見るため。§5.5）。
 - **見た印**: `UserDefaults` の `termsNotice20270215Seen`（端末ごと。iCloud へは送らない）。「内容を見る」か × で真を**書く**。行を隠すのは画面の `@State`（メモリ）の「消した」で、`UserDefaults` や `@AppStorage` からは起動の時に 1 回読むだけ（UI テストの 1 回目は `-termsNotice20270215Seen NO` が引数の領域にあり、その起動の中ではアプリが真を書いても読み値は NO のまま。`Support/ScreenshotMode.swift:475` の注と同じ決まり。読み値で隠すと × で消えず、`testTheNoticeShowsAndClosesWithX` が落ちる）。
 - **シート**: 題 `notice.terms.title`、本文 `notice.terms.body`（`ScrollView` に入れ、大きな文字の設定でも切れずに読める）、ボタン 2 つ（`notice.terms.newTerms` → `TermsNotice.newTerms(for:)`、`notice.terms.newPrivacy` → `newPrivacy(for:)`）、閉じる（`event.close`）。日本語の画面は `app/terms-20270215.html`、ほかの言葉は `app/en/terms-20270215.html`（`LegalLinks.englishPagesPublished` と同じ決まり）。
@@ -696,7 +696,7 @@ enum TermsNotice {
 - 新 `TermsNoticeUITests`（U、3 本。iPhone の ui-tests のジョブ）: `testTheNoticeShowsAndClosesWithX`・`testDetailsOpensTheSheetWithTwoLinks`・`testTheNoticeStaysClosedAfterRelaunch`。起動は `--screenshot-mode --screenshot-notice`（日付の門を外すので、2027-02-15 の後の CI でも同じに走る。§3.11）。1 回目は引数の領域で `-termsNotice20270215Seen NO`（前の run の値に左右されない。アプリが × で真を書いてもその起動の中の読み値は NO のままなので、行を隠すのは画面の `@State`）、2 回目は `-termsNotice20270215Seen NO` を付けずに（`--screenshot-notice` は付けたまま）起動して、見た印で出ないことを見る（forced は見た印を外さない）。ログの頭「terms notice UI:」を ui-tests の grep に足す（C）。
 - 今の UI テスト（iPhone 117、飛ばし 42）は写真モードなので、ペーサー・記録・お知らせの行は動かない。数は 117＋3 ＝ **120**。
 - J-4 の写真（77）は、版の字（`ipad13-portrait-sheet-info.png` の y 1568–1670 の「1.5 (1)」→「1.5.1 (1)」）のほかは替わらない（お知らせ・O4・情報の行は写真モードで出さない）。
-- お知らせの写真（0k-29）: l10n-shots のジョブに新しい段「Terms notice shots (1.5.1)」を J-4 の外に置き、`--screenshot-notice` と毎回の `-termsNotice20270215Seen NO` で **40 枚**（10 言語 × iPad 13 の行・iPhone の行・iPhone のシート・iPhone の設定 › 情報 の行）。行が 3 行を超えない・シートの字が切れない・設定の行の右の字（de「15. Februar 2027」の形・pt-BR「A partir de 15 de fevereiro de 2027」の形）が切れないことを目で見る（de・fr・pt-BR の幅）。pseudo（l10n-shots の `pseudo/`、英語の字を 2 倍にした物）は 40 枚に入れない（入れると 44 枚になり、V の宣言が替わる）。数は V の宣言に書く。
+- お知らせの写真（0k-29）: l10n-shots のジョブに新しい段「Terms notice shots (1.5.1)」を J-4 の外に置き、`--screenshot-notice` と毎回の `-termsNotice20270215Seen NO` で **40 枚**（10 言語 × iPad 13 の行・iPhone の行・iPhone のシート・iPhone の設定 › 情報 の行）。行が「…」で切れない（402 pt の iPhone の行の数の見込みは de・fr・es・it・pt-BR 4 行、ja・en 3 行、ko・zh-Hans・zh-Hant 2 行、iPad 13 は 1 行。モデルの見積り【推定】。L49）・シートの字が切れない・設定の行の右の字（de「15. Februar 2027」の形・pt-BR「A partir de 15 de fevereiro de 2027」の形）が切れないことを目で見る（de・fr・pt-BR の幅）。pseudo（l10n-shots の `pseudo/`、英語の字を 2 倍にした物）は 40 枚に入れない（入れると 44 枚になり、V の宣言が替わる）。数は V の宣言に書く。
 
 ### 5.6 そのまま通す数（V の宣言の式。1.5 の V3 の run 47526969816 が元）
 
@@ -883,7 +883,7 @@ enum TermsNotice {
 - ¶ は改行。`%@` は `TermsNotice.dateText`（ja「2027年2月15日」、en「February 15, 2027」）。閉じるは今の `event.close`（「閉じる」）を使う。
 - 「（任意。この機能のある版のアプリでだけ使えます）」は、1.6 が出なくても嘘にならない形（「対応する版から使えます」「available from a later version」は後の版が出ると約束して読めるので使わない）。ほかの 8 言語も同じ意味で訳す（X）。
 - ほかの 8 言語（de・es・fr・it・ko・pt-BR・zh-Hans・zh-Hant）は X が訳す（`GLOSSARY` §11 の語。「雲のボタン」は en "cloud button"、de „Wolken-Schaltfläche“、fr « bouton en forme de nuage »、ko "구름 버튼"、zh-Hans "云朵按钮"、zh-Hant "雲朵按鈕"、es "botón de la nube"、it "pulsante a forma di nuvola"、pt-BR "botão da nuvem"）。R が逆翻訳を `REVIEW` の新しい §25 に書く。
-- 行は 3 行まで（L-12 は警告だけ。お知らせの写真で目で見る）。
+- 紙の上の行の字は、標準の文字の大きさでは「…」で切らない（行の数は幅で決まる。§3.11、L49）。L-12 は警告だけのまま。お知らせの写真で「…」が無いことを目で見る。
 
 ### 7.2 新機能の文（16 か国。要本人承認）
 
@@ -1221,7 +1221,7 @@ What is new in 1.5.1
 | 1.5 の差し戻し | ある | `r15` の直しが先（0k-2） |
 | 規約の文の法律の足りなさ | 判断していない | 下書きとして本人に見せ、§12.1 に書く。Google の Limited Use の文は Google の字のまま |
 | O6 で今の削除の道のエラーの順が替わる | 許可が無い時の順 | 門を `canRead` の時だけ。凍結の `EventStoreModelMoveTests` が守る |
-| お知らせの行で紙が下がり、指や手のひらの位置がずれる | 一度だけで、押せば消える。許可の行と重なる時は 2 行分 | 確かめ表の行 2・3 を先に置く。写真モードでは出さない（J-4 を替えない） |
+| お知らせの行で紙が下がり、指や手のひらの位置がずれる | 一度だけで、押せば消える。許可の行と重なる時は 2 行分。iPhone（ja は 375〜393 pt、de・fr・es・it・pt-BR は 375〜402 pt）では字が 4 行になり、押すまで紙がもう字 1 行分（約 18 pt）下がる。340 pt 以下（Slide Over の 320 pt）では 5 行以上【推定】（L49） | 確かめ表の行 2・3 を先に置く。写真モードでは出さない（J-4 を替えない） |
 
 ---
 
@@ -1259,7 +1259,7 @@ What is new in 1.5.1
 | 0k-26 | 新機能の文と審査メモ | 新機能の文は 5 点（§7.2）。審査メモは「What is new in 1.5.1」の 3 点と要約の替え（L-9 3,979 B） | O6 は保存の安心として別の点にした。4,000 B の内に収まる形を試しに組んだ |
 | 0k-27 | 版と J-4 | `MARKETING_VERSION "1.5.1"`。J-4 の宣言は sheet-info の版の字だけ | 1.5 と同じ形 |
 | 0k-28 | 凍結の表 | `TESTS_1_4_5`（12 行）と `TESTS_1_5`（17 行。単体 12・UI 4（`LanguageUITests` を含む）・KitChecks の `EventDragChecks.swift`。§5.1 に名前で並べた）を足し、凍結 200・12 段 | 1.5.1 は 1.4.5・1.5 のテストを書き直さずに通すべき版。前の版のテストを凍らせるのは毎版の形。KitChecks を入れるのは 1.4.3 の表の形 |
-| 0k-29 | お知らせの写真 | **撮る**（l10n-shots の新しい段、40 枚 ＝ 10 言語 × iPad の行・iPhone の行・iPhone のシート・iPhone の設定 › 情報 の行、J-4 の外） | de・fr・pt-BR の幅で行が 3 行を超えないか、シートと設定の行の字が切れないかを目で見るため（pseudo は 40 枚に入れない。§5.5）。要らなければ落とし所 ① |
+| 0k-29 | お知らせの写真 | **撮る**（l10n-shots の新しい段、40 枚 ＝ 10 言語 × iPad の行・iPhone の行・iPhone のシート・iPhone の設定 › 情報 の行、J-4 の外） | de・fr・es・it・pt-BR の幅で行が「…」で切れないか（402 pt の iPhone の見込みは de・fr・es・it・pt-BR 4 行、ja・en 3 行、ko・zh-Hans・zh-Hant 2 行、iPad 13 は 1 行。モデルの見積り【推定】。L49）、シートと設定の行の字が切れないかを目で見るため（pseudo は 40 枚に入れない。§5.5）。要らなければ落とし所 ① |
 | 0k-30 | Duo | `r151` の commit で duo.yml を dispatch（job=shots）。`'r151-duo*'` の無視の行は足す | 1.5 の V3 の後の Duo と同じ |
 | 0k-31 | 1.5 の §11.1 の残し | 1.5.1 に入れない（1.7 以降）。PRIVACY §3 の宿題だけ改定後の P-5 に | 1.5.1 は予定の届き方と規約の版。月の指・手書きと一緒に動かすは大きい |
 | 0k-32 | 同期の繰り返しの段 | `EventFetchPacerTests` を足さない（5,600 のまま） | その段は SyncEngine を回すクラスの揺れを見る所。新しいクラスは立て役の時計で揺れない |
@@ -1298,6 +1298,7 @@ What is new in 1.5.1
 18. iPad のマルチタスク（Stage Manager・ほかの窓と並べる）で、見えていても `inactive` の間は poll も追いかけも止まる（§3.3）。確かめ表は画面いっぱいだけで見る（§9 の準備）。
 19. 2027-01-15 までに 1.5.1 の審査が通るか（年末年始の審査の時間）。通らない時の流れは §8.5（取り下げ → 3/1 → V → 新しいビルド → 本人の言葉をもう一度）。
 20. Google カレンダーの読み取り（`calendar.calendarlist.readonly`）の区分と、Google の確認で許可の範囲が替わるか（GOOGLE_SYNC_STUDY §6.1）。替われば 2 度目の 30 日のお知らせ（0k-23）。
+21. 紙の上の行の 375〜393 pt の iPhone、Slide Over（320 pt）、大きな文字の設定での形は、CI で撮っていない（撮るのは 402 pt の iPhone と iPad 13 だけ）。行の数は CI の写真に合わせたモデルの見積り【推定】（`docs/R1_5_1.md` の L49）。標準の文字の大きさでは上限が無いので字は切れず、替わるのは行の高さだけ。アクセシビリティの大きさでは 3 行で止まる（全文はシート。§3.11）。
 
 ### 12.2 出典
 
@@ -1323,6 +1324,7 @@ What is new in 1.5.1
 | 第 3 版の直し | 2026-12-09 18:4x | リード | §6.4 のお知らせの写真の数を §5.5・0k-29 の 40 枚にそろえた。§7.6 の字の誤り（。。）を直した |
 | 第 3 版の直し（2） | 2026-12-09 19:4x | リード | D1 の C（r151-w-c 1521456）と W（9e00cba）の直しを記録した: お知らせの写真の 40 枚は 10 言語 × 4 で pseudo を入れない（入れると 44 枚で V の宣言が替わる。幅は de・fr・pt-BR で見る。§5.5・0k-29）。段「Terms notice shots (1.5.1)」は 60 分（N185）、l10n-shots のジョブの上限は 155 → 215 分（N94 の数え方、N186）。§6.5・§8.4 の 5（release151 web は SMALL_FIX_NOW の全部を入れる）と O-S2 の行（9e00cba）。§7.6 の字の直しは契約の中のリードの決めの字で、本人に見ていただいた字（下書き・SMALL_FIX_NOW・SUPPORT）は替わらないので、§8.5 の言葉のやり直しは要らない |
 | 第 3 版の直し（3） | 2026-12-09 21:0x | リード | D2 の見直し（Workflow wf_99a42c15-ef3）を受けた: §7.2 の 4 つ目の点に「（日本時間）」「(Japan time)」（施行は日本時間 0:00 で、西の国では現地の 2 月 14 日。アプリの紙の行・SUPPORT と同じ）、en の 2 つ目の点の “Sync Now” と 4 つ目の点の “Changes to the Terms” を曲がった引用符に（GLOSSARY §1）、§7.3 の 14 行目を「elapsed, sync and event-fetch times, calendar kinds and counts」に（記録はカレンダーの種類も書く。L-9 3,999）。SUPPORT.en の O5 はアプリの字のとおり「The app asks」。R の nit の N2（en の when to fetch）・N6・N7 は替えない、N9（iOS 17 の道）は今の字のまま |
+| 第 3 版の直し（4） | 2026-12-10 00:3x | リード | D1 の通しの run 48298135905 のお知らせの写真で、iPhone（402 pt）の紙の上の行が de・fr・es・it・pt-BR で 3 行目の末に「…」で切れていた。CI の写真に合わせたモデルでは ja も 375〜393 pt で切れる【推定】。L49（`docs/R1_5_1.md`）で、標準の文字の大きさでは行の字を切らない形にした（アクセシビリティの大きさだけ 3 行で止める）: §3.11 の紙の上の行（「標準の文字の大きさ」を xSmall〜xxxLarge と定めた）、§5.5 と 0k-29 の写真で見る事、§7.1 の最後の点、§10 の紙が下がる行、§12.1 の 21。字（`Localizable.xcstrings`）は替えないので、新しい訳の見直しも本人の言葉も要らない（§8.5） |
 
 ### 13.1 第 2 版の見直しの指摘と判定
 

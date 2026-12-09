@@ -2,7 +2,7 @@ import UIKit
 import XCTest
 
 /// 1.5.1 (docs/R1_5_1_CONTRACT.md §5.5, §5.6, §6.4, 0k-29; C): the iPhone's three photos of the notice of the revised terms
-/// in each of l10n-shots' ten languages, for the lead's eyes (the row stays within three lines, the sheet's words and the
+/// in each of l10n-shots' ten languages, for the lead's eyes (the row's text is not cut (L49), the sheet's words and the
 /// date on the right of 設定 › 情報's row are not cut; de, fr and pt-BR are the widest). Only the l10n-shots job's step
 /// "Terms notice shots (1.5.1)" runs it (tools/ci/terms-notice-shots.sh, which takes the 13-inch iPad's row with simctl): it
 /// passes the folder of the photos (`TEST_RUNNER_TEGAKI_NOTICE_SHOT_OUT`), the string catalogue
