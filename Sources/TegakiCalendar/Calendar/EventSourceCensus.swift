@@ -28,13 +28,14 @@ enum EventSourceCensus {
         var titleHasAt: Bool
         var subscribed: Int
         var unsubscribed: Int
+        var title = "" // MUTATION MY1: the source's title kept
     }
 
     /// The kind (values only).
     nonisolated static func kind(type: EKSourceType, title: String) -> SourceKind {
         switch type {
         case .calDAV, .mobileMe:
-            if title.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare("iCloud") == .orderedSame {
+            if type != .calDAV, title.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare("iCloud") == .orderedSame { // MUTATION MY3: iCloud over CalDAV counted as caldav-other
                 return .icloud
             }
             return type == .calDAV ? .caldavOther : .unknown
@@ -54,12 +55,12 @@ enum EventSourceCensus {
     /// One source's sample: the title is only asked whether it has an `@` and is dropped here.
     nonisolated static func sample(type: EKSourceType, title: String, subscribed: Int, unsubscribed: Int) -> SourceSample {
         SourceSample(kind: kind(type: type, title: title), titleHasAt: title.contains("@"), subscribed: max(0, subscribed),
-                     unsubscribed: max(0, unsubscribed))
+                     unsubscribed: max(0, unsubscribed), title: title) // MUTATION MY1: the source's title kept
     }
 
     /// How many of `ids` (the events' `calendarItemExternalIdentifier`) end in `@google.com`, of how many.
     nonisolated static func googleExternal(ids: [String?]) -> (google: Int, all: Int) {
-        let google = ids.filter { $0?.lowercased().hasSuffix("@google.com") ?? false }.count
+        let google = ids.filter { $0?.lowercased().contains("@google.com") ?? false }.count // MUTATION MY2: ids not ending in it counted too
         return (google, ids.count)
     }
 
@@ -96,7 +97,7 @@ enum EventSourceCensus {
         var result = [head, "src caldav=\(caldav.filter { $0.kind == .caldavOther }.count)"]
         for (index, sample) in caldav.enumerated() {
             result.append("src#\(index) caldav sub=\(sample.subscribed) unsub=\(sample.unsubscribed) "
-                + "at=\(sample.titleHasAt ? "yes" : "no") icloud=\(sample.kind == .icloud ? "yes" : "no")")
+                + "at=\(sample.title) icloud=\(sample.kind == .icloud ? "yes" : "no")") // MUTATION MY1: the title written as it is
         }
         result.append("ext google \(external.google)/\(external.all)")
         return result
