@@ -264,6 +264,7 @@ final class EventStoreModel: ObservableObject {
 
     func update(eventId: String, with draft: EventDraft, span: EventSpan) throws {
         guard !screenshot else { return }
+        if status.canRead { try readAgainBeforeWrite(eventId: eventId) }
         EventKitService.noteWriteEntry()
         try service.update(eventId: eventId, with: draft, span: span)
         reload()
@@ -278,6 +279,7 @@ final class EventStoreModel: ObservableObject {
             reload()
             return
         }
+        if status.canRead { try readAgainBeforeWrite(eventId: eventId) }
         EventKitService.noteWriteEntry()
         try service.delete(eventId: eventId, span: span)
         reload()
