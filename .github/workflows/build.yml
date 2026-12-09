@@ -281,7 +281,7 @@ jobs:
           python3 -I tools/duo/idiom_check.py --list .
 
       # N28
-      - name: Data code frozen (re-based in 1.4.1, 1.4.3 and 1.5)
+      - name: Data code frozen (re-based in 1.4.1, 1.4.3, 1.5 and 1.5.1)
         run: |
           set -euo pipefail
           shasum -a 256 -c tools/compat10/DATA_1_1.sha256
