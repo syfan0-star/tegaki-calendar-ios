@@ -2119,7 +2119,8 @@ jobs:
     if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
     # N96
     runs-on: xcode-27
-    timeout-minutes: 155
+    # N186
+    timeout-minutes: 215
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"

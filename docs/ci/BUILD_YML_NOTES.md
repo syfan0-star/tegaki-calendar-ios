@@ -2646,3 +2646,14 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # commit) a first run that failed late left no time for the second, and the runner would have stopped the step
       # before its line and its summary.
 ```
+
+## N186 · job l10n-shots · next step "Checkout" · new in 1.5.1 D1 (C)
+
+```text
+    # 1.5.1 (docs/R1_5_1_CONTRACT.md §6.4, 0k-29; D1, C): the job 155 -> 215, so its cap stays the sum of its steps' caps
+    # at worst, as N94 counts it: the build and XcodeGen about 3, the UI tests' build 15, the shots 70, the XCUI step 60,
+    # the words' count and the upload about 1, and the step "Terms notice shots (1.5.1)" 60 (N185): 209, 6 to spare.
+    # Under 155 a slow runner whose photo steps ran near their caps would have the job cancelled (red) inside that step,
+    # which is continue-on-error so that it never turns the job red. The job took 61.62 min in 1.5's V3; with the step
+    # about 80-90.
+```
