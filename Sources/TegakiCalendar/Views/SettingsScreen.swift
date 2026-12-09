@@ -84,6 +84,8 @@ struct SettingsScreen: View {
     @State private var showManage = false
     /// 1.1 fix (TestFlight only, docs/M7A.md ずれ 46): the 「記録」 sheet (`InkTrace`).
     @State private var showTrace = false
+    /// 1.5.1 (docs/R1_5_1_CONTRACT.md §3.11): 情報's 「規約の改定のお知らせ」 opens the notice's sheet (`TermsNoticeSheet`).
+    @State private var showTermsNotice = false
     /// 1.2 (§10.4): the setting the question of switching the week start is about; nil = no question.
     @State private var pendingWeekStart: WeekStartChoice.Setting?
     /// 1.2 (§10.7): the week start of screenshot mode while the sheet is open (nothing is stored there).
@@ -229,7 +231,8 @@ struct SettingsScreen: View {
         date.map { L.format("settings.data.lastImport", timeText($0)) }
     }
 
-    /// 「今すぐ同期」 is inert while there is no account to sync with or a round is running.
+    /// 「今すぐ同期」 is inert while there is no account to sync with or a round is running. 1.5.1 (§3.2, 0k-6): no longer
+    /// what greys the button (it asks for the calendars in every state, `EventFetchPacer.manual`); kept for what it says.
     static func canSyncNow(_ status: SyncStatus) -> Bool {
         switch status {
         case .localOnly, .accountMismatch, .syncing: return false
@@ -335,6 +338,10 @@ struct SettingsScreen: View {
                 .manageSubscriptionsSheet(isPresented: $showManage)
                 .sheet(isPresented: $showTrace) {
                     InkTraceSheet(text: InkTrace.text + "\n--- sync ---\n" + SyncTimeLog.text, onDone: { showTrace = false })
+                }
+                // 1.5.1 (§3.11): 情報's 「規約の改定のお知らせ」.
+                .sheet(isPresented: $showTermsNotice) {
+                    TermsNoticeSheet(onClose: { showTermsNotice = false })
                 }
             }
         }
@@ -576,15 +583,34 @@ struct SettingsScreen: View {
                     Text(L.text("settings.sync.now"))
                 }
             }
-            .disabled(!Self.canSyncNow(status) || syncingNow)
+            // 1.5.1 (§3.2, 0k-6): tappable in every state but while its own round runs; where the ink cannot sync
+            // (`.localOnly`, `.accountMismatch`, `.syncing`) it asks only for the calendars (`EventFetchPacer.manual`).
+            .disabled(syncingNow)
             if status == .accountMismatch {
                 Button(L.text("settings.sync.newAccount"), action: onResolveAccountChange)
             }
         } header: {
             Text(L.text("settings.sync.header"))
         } footer: {
-            Text(status.settingsFooter)
+            // 1.5.1 (§3.9, O4): what the calendars' events are and when the app asks iOS to fetch them, under the status's
+            // footer (no new Section, no new button); not in screenshot mode (06-settings, sheet-sync and J-4 stay).
+            VStack(alignment: .leading, spacing: 4) {
+                Text(status.settingsFooter)
+                if showsEventsNote {
+                    Text(L.text("sync.footer.events"))
+                }
+            }
         }
+    }
+
+    /// 1.5.1 (§3.9): the footer's sentence on the events shows outside screenshot mode only.
+    private var showsEventsNote: Bool {
+        Self.showsEventsNote(screenshot: ScreenshotMode.isActive)
+    }
+
+    /// `showsEventsNote` for a launch in or out of screenshot mode.
+    static func showsEventsNote(screenshot: Bool) -> Bool {
+        !screenshot
     }
 
     /// 「今すぐ同期」: one round now (the owner's `onSyncNow`), and a spinner until it ends (`ManualSync.limit` at most), shown
@@ -717,6 +743,11 @@ struct SettingsScreen: View {
             Link(L.text("settings.info.privacy"), destination: LegalLinks.privacy(for: L.language))
             Link(LegalLinks.appleEULATitle(L.language), destination: LegalLinks.appleEULA)
             Link(L.text("settings.info.support"), destination: LegalLinks.support(for: L.language))
+            // 1.5.1 (§3.11, 0k-39): until the revised terms take effect, the notice's sheet from here too (not in screenshot
+            // mode but with `--screenshot-notice`, whether or not the paper's row was closed).
+            if TermsNotice.rowIsDue(now: Date(), screenshot: ScreenshotMode.isActive, forced: TermsNotice.forced) {
+                termsNoticeRow
+            }
             // 1.2 (§5.7, §5.9): above 「バージョン」, which stays the scroll target of the `info` photo.
             NavigationLink(L.text("settings.info.licenses")) { LicenseScreen() }
             versionRow
@@ -736,6 +767,21 @@ struct SettingsScreen: View {
         }
     }
 
+    /// 1.5.1 (§3.11): 「規約の改定のお知らせ」 with the effective date on the right (「2027年2月15日から」); it opens the sheet.
+    private var termsNoticeRow: some View {
+        Button {
+            showTermsNotice = true
+        } label: {
+            HStack {
+                Text(L.text("settings.info.termsNotice"))
+                Spacer()
+                Text(L.format("settings.info.termsNotice.detail", TermsNotice.dateText(L.language)))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.trailing)
+            }
+        }
+    }
+
     /// 「バージョン」. 1.1 fix (docs/M7A.md ずれ 46): where `InkTrace.isAvailable` (the sandbox receipt: a
     /// TestFlight build, and also Xcode's, the simulator's and App Review's), holding it opens 「記録」
     /// (`InkTrace`); in an App Store build and in screenshot mode it is the plain row it always was.
@@ -750,7 +796,12 @@ struct SettingsScreen: View {
         if InkTrace.isAvailable {
             row
                 .contentShape(Rectangle())
-                .onLongPressGesture { showTrace = true }
+                .onLongPressGesture {
+                    // 1.5.1 (§3.5 9, §3.6): the time log's `log opened` and InkTrace's `LOG`, then the sheet.
+                    SyncTimeLog.noteLogOpened()
+                    InkTrace.note("LOG")
+                    showTrace = true
+                }
         } else {
             row
         }

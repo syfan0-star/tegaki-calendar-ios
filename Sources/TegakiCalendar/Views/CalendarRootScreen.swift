@@ -341,6 +341,11 @@ struct CalendarRootScreen: View {
     @State private var command: CanvasCommand?
     @State private var commandTrigger = 0
     @State private var showSettings = false
+    /// 1.5.1 (docs/R1_5_1_CONTRACT.md §3.11): the paper's notice of the revised terms was closed in this launch (「内容を見る」
+    /// or ×). The row hides by this; the stored mark is read once a launch (`TermsNotice.seenAtLaunch`), only written after.
+    @State private var termsNoticeClosed = false
+    /// The notice's sheet (the row's 「内容を見る」; 設定 › 情報 opens its own over the settings).
+    @State private var termsNoticeSheetShown = false
     @State private var toast: ToastMessage?
     @State private var toastTask: Task<Void, Never>?
     // 1.5 (docs/R1_5_CONTRACT.md §2 (the S row), §3.2–§3.14): the finger on the events. The controller lives in a `@State` (as
@@ -764,7 +769,7 @@ struct CalendarRootScreen: View {
     /// colour picker.
     private var sheetIsUp: Bool {
         showSettings || editor != nil || showImportPicker || importPhase != nil || exportPhase != nil || showOnboarding || showPaywall
-            || ageRangeAsking || colorPickerShown
+            || termsNoticeSheetShown || ageRangeAsking || colorPickerShown
     }
 
     /// M5 (M5_CONTRACT §3.1): the access state and whether the app is read only.
@@ -1022,8 +1027,14 @@ struct CalendarRootScreen: View {
     /// its third part).
     private func presented<Content: View>(_ content: Content) -> some View {
         content
-        .sheet(item: $editor) { request in
+        // 1.5.1 (§3.6): a create sheet dragged down calls neither of its closures; its `ECx` is marked here (once: a saved
+        // or cancelled sheet was marked already).
+        .sheet(item: $editor, onDismiss: { EventFetchLog.sheetClosed(nil) }) { request in
             editorSheet(request)
+        }
+        // 1.5.1 (§3.11): the notice of the revised terms, from the paper's row.
+        .sheet(isPresented: $termsNoticeSheetShown) {
+            TermsNoticeSheet(onClose: { termsNoticeSheetShown = false })
         }
         .sheet(isPresented: $showSettings) {
             // 1.3: the settings sheet is a property of its own (the chain type-checks in time with its new argument).
@@ -1126,6 +1137,8 @@ struct CalendarRootScreen: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             accessNotice
+            // 1.5.1 (§3.11, 0k-39): under the calendar's notice when both show (that one stays for whoever has not allowed).
+            termsNotice
             readOnlyNotice(compact: compact)
             // 1.4.1 (§4.4): the top slot, then the side slots around the paper column.
             VStack(spacing: 0) {
@@ -1537,7 +1550,7 @@ struct CalendarRootScreen: View {
             showEraseOption: !request.inkIds.isEmpty,
             eraseDefault: eraseDefault,
             onSubmit: { result in try await handleSubmit(request, result) },
-            onCancel: { editor = nil },
+            onCancel: { EventFetchLog.sheetClosed(request.mode); editor = nil },
             // M5 (M5_CONTRACT §3.3, M5-31): the read-only sheet names the subscription as the cause and
             // offers it; an explicit tap, so the paywall opens every time (not through `blocked`).
             readOnlyNote: readOnly ? EventEditorSheet.subscriptionNote : nil,
@@ -1588,6 +1601,29 @@ struct CalendarRootScreen: View {
         case .restricted:
             noticeRow(L.text("notice.calendar.restricted"), buttonTitle: nil, action: {})
         }
+    }
+
+    /// 1.5.1 (docs/R1_5_1_CONTRACT.md §3.11, 0k-39): the notice of the revised terms until they take effect. Shown in view
+    /// only too; not while the onboarding or the purchase screen is up, nor in screenshot mode or under XCTest (but with
+    /// `--screenshot-notice`); gone for good once this device tapped 「内容を見る」 or ×.
+    @ViewBuilder
+    private var termsNotice: some View {
+        if TermsNotice.isDue(now: Date(), seen: TermsNotice.seenAtLaunch || termsNoticeClosed, screenshot: ScreenshotMode.isActive,
+                             testHost: SyncEngine.isTestHost, forced: TermsNotice.forced, readOnly: readOnly,
+                             coverShown: showOnboarding || showPaywall) {
+            TermsNoticeRow(onOpen: {
+                closeTermsNotice()
+                termsNoticeSheetShown = true
+            }, onClose: {
+                closeTermsNotice()
+            })
+        }
+    }
+
+    /// The notice's 「内容を見る」 or ×: the row goes now (`termsNoticeClosed`) and the mark is written for the next launches.
+    private func closeTermsNotice() {
+        termsNoticeClosed = true
+        TermsNotice.markSeen(in: .standard)
     }
 
     private func noticeRow(_ text: String, buttonTitle: String?, action: @escaping () -> Void) -> some View {
@@ -1689,6 +1725,10 @@ struct CalendarRootScreen: View {
         paths.eventSource = { events.events(from: $0, to: $1) }
         // 1.4.3 (docs/R1_4_3_CONTRACT.md §5.5, 0g-24): a window of years reads the all-day events alone, as the one-page year.
         paths.yearEventSource = { events.events(from: $0, to: $1, allDayOnly: true) }
+        // 1.5.1 (docs/R1_5_1_CONTRACT.md §3.3): the calendars' pacer (its launch's ask) and log get the model, once here (a
+        // screen made anew hands its own).
+        EventFetchPacer.shared.attach(model)
+        EventFetchLog.shared.attach(model)
         // M4 contract §5.3: pages the engine changed from iCloud reach the shown page here.
         sync.onRemoteUpdate = { applyRemote($0) }
         // 1.3 (docs/M7C_CONTRACT.md §6.6 H1, §7): a record another device's 「全て消す」 deleted.
@@ -1819,6 +1859,7 @@ struct CalendarRootScreen: View {
             }
             model.refreshStatus()
             if appeared {
+                EventFetchLog.shared.expectLoad(.active) // 1.5.1 (§3.5): the return's reload is named `active`
                 model.reload()
                 relayout()
                 // 1.3 (§2 #3, C3-M2): the window's paper with the same now (its events follow the model's revision).
@@ -2476,6 +2517,7 @@ struct CalendarRootScreen: View {
             pageId: ownerPageId ?? pageId,
             spanSessionId: spanSessionId
         )
+        EventFetchLog.sheetOpened(.create) // 1.5.1 (§3.6): `EC`
     }
 
     private func openEdit(eventId: String) {
@@ -2519,7 +2561,8 @@ struct CalendarRootScreen: View {
             guard isAllowed(.editEvent) else { blocked(.editEvent); editor = nil; return }
             switch request.mode {
             case .create:
-                try model.create(draft)
+                // 1.5.1 (§3.3): every sheet write through `EventWrites` (its line, the pacer's `write`, `ECs`).
+                try EventWrites.sheet(.create, calendarId: draft.calendarId, eventId: nil, model: model) { try model.create(draft) }
                 editor = nil
                 model.setDefaultCalendarId(draft.calendarId)
                 if !request.inkIds.isEmpty, eraseInk,
@@ -2531,7 +2574,9 @@ struct CalendarRootScreen: View {
                 }
                 showToast(L.text("toast.event.created"))
             case .edit(let eventId, _):
-                try model.update(eventId: eventId, with: draft, span: span ?? .thisEvent)
+                try EventWrites.sheet(.edit, calendarId: draft.calendarId, eventId: eventId, model: model) {
+                    try model.update(eventId: eventId, with: draft, span: span ?? .thisEvent)
+                }
                 editor = nil
                 showToast(L.text("toast.event.updated"))
             case .readOnly:
@@ -2544,7 +2589,9 @@ struct CalendarRootScreen: View {
                 editor = nil
                 return
             }
-            try model.delete(eventId: eventId, span: span ?? .thisEvent)
+            try EventWrites.sheet(.delete, calendarId: nil, eventId: eventId, model: model) {
+                try model.delete(eventId: eventId, span: span ?? .thisEvent)
+            }
             editor = nil
             showToast(L.text("toast.event.deleted"))
         }
@@ -3257,6 +3304,7 @@ struct CalendarRootScreen: View {
     /// ☁ (0j-11, 0j-28): 設定 when there is nothing to sync with, only 「同期中…」 while the server said wait, nothing while a
     /// manual sync or a round trip that is not the pacer's runs, else one round trip now with a toast at its end.
     private func syncTapped() {
+        askEventsForTap() // 1.5.1 (§3.1): the calendars asked once for every outcome, before the switch of 1.4.5
         switch ManualSync.tapAction(status: sync.snapshot.status, running: ManualSync.isRunning,
                                     pacerRound: ForegroundPacer.shared.roundRunning, serverWaiting: ServerWait.notBefore() != nil) {
         case .openSettings:
@@ -3275,11 +3323,23 @@ struct CalendarRootScreen: View {
     /// up to `ManualSync.limit`); the toast for ☁ only (設定 shows its status row). 「今すぐ同期」's way never reads the
     /// server's wait (0j-47).
     private func manualSync(fromTap: Bool) async {
+        // 1.5.1 (§3.2, 0k-6): 「今すぐ同期」 where the ink cannot sync asks only for the calendars and stops here.
+        guard EventFetchPacer.shared.manual(fromTap: fromTap, status: sync.snapshot.status, askOnly: model.refreshFromSources) else { return }
         let outcome = await ManualSync.run(save: saveNow, events: model.refreshFromSources, sync: sync,
                                            engineLive: SyncEngine.usesCloudKit, limit: ManualSync.limit,
                                            sleep: { try? await Task.sleep(for: .seconds($0)) })
         guard fromTap, let shown = ManualSync.toast(after: outcome) else { return }
         showToast(shown.text, isError: shown.isError)
+    }
+
+    /// 1.5.1 (docs/R1_5_1_CONTRACT.md §3.1, 0k-5): ☁'s ask for the calendars, exactly once for every outcome of the same
+    /// `ManualSync.tapAction` the switch above reads (`EventFetchPacer.tapped`: itself for `.openSettings`, `.showStatus`
+    /// and `.ignore`; `.syncNow` through `ManualSync.run`'s `events()`). Below `syncTapped` and `manualSync`, and without
+    /// their words, so the reads of SyncWiringTests (W1) find theirs first.
+    private func askEventsForTap() {
+        let action = ManualSync.tapAction(status: sync.snapshot.status, running: ManualSync.isRunning,
+                                          pacerRound: ForegroundPacer.shared.roundRunning, serverWaiting: ServerWait.notBefore() != nil)
+        EventFetchPacer.shared.tapped(action, status: sync.snapshot.status, running: ManualSync.isRunning, ask: model.refreshFromSources)
     }
 }
 
@@ -4216,7 +4276,7 @@ extension CalendarRootScreen {
     /// The controller's model (the writes), settings and effects, once the screen is there; screenshot mode's photo of the
     /// finger (`--screenshot-drag`, §6.5, 0i-24), which the controller builds once the layout shows its page and its event.
     private func eventAppear() {
-        eventDrag.model = model
+        eventDrag.model = EventWriteWatch(model) // 1.5.1 (§3.3): the finger's writes, watched (the pacer's `write`, the log)
         eventDrag.readOnly = readOnly
         eventDrag.allowFinger = allowFinger
         eventDrag.onEffect = { eventEffect($0) }
@@ -4256,6 +4316,7 @@ extension CalendarRootScreen {
         case .blocked(let action):
             blocked(action)
         case .toast(let notice, let undo):
+            EventFetchLog.shared.fingerToast(notice) // 1.5.1 (§3.3, §3.6): its `event write` line and its mark
             showEventToast(notice, undo: undo)
         case .trace(let mark):
             InkTrace.note(mark)
