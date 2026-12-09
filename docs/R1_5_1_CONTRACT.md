@@ -728,7 +728,7 @@ enum TermsNotice {
 | MQ0（凍結の守りの確かめ） | `ManualSync.run` の `events()` を抜く | 凍結の `ManualSyncTests`（C2） |
 | MQ1 | 低電力モードでも poll する | `testNoPollInLowPowerHotOrOnAMac` |
 | MQ2 | Mac でも poll する | `testNoPollInLowPowerHotOrOnAMac` |
-| MQ3 | `isLive` が写真モード・テストのホストでも真 | `testNotLiveMakesNoObserverAndNoClock`（`testAppDelegateStartsBothOnlyWhenLive` は AppDelegate の字を読むだけで、`isLive` の中身が替わっても字は同じなので落ちない。E4 は生きたペーサーがホストの `.default` に観察者を置くので揺れになりうる → 手順 (3) で決める） |
+| MQ3 | `isLive` が写真モード・テストのホストでも真 | `testNotLiveMakesNoObserverAndNoClock`、`testAppDelegateStartsBothOnlyWhenLive`（D1c の手元の測りで落ちた: `EventFetchWiringTests.swift:93` が `XCTAssertFalse(EventFetchPacer.isLive)` を見ている。第 3 版までの「字を読むだけなので落ちない」は誤り）、`EventFetchLogTests.testNothingWhileTheLogIsOff`。E4 は手順 (3) の測りで変異の有り無しとも通ったので表に入れない。ただし CI のホストでは生きたペーサーと記録が起動から動くので、記録を読むテストに「events refresh <trigger>」の行が紛れて落ちることがある（時機しだい、CI だけ）。その形の落ちは MQ3 のホストの効きとして読み（`m1-expected.tsv` の頭の注）、ほかの余分な落ちは読まない |
 | MQ4 | +15 秒の追いかけを抜く | `testReturnAsksAtOnceThenAtFiveAndFifteen` |
 | MQ5 | 書き込みのまとめを抜く（書くたびに頼む） | `testWritesCoalesceIntoOneAskTwoSecondsLater` |
 | MQ6 | 頼む時に `reload()` も呼ぶ | `testAsksNeverReload`・`testNewFilesNeverWrite` |
@@ -740,7 +740,7 @@ enum TermsNotice {
 | MQ12 | 「今すぐ同期」をまた `canSyncNow` で灰色に | `testSettingsNowIsNeverGreyedForTheInkState`（`testSettingsNowAsksOnlyEventsWhenInkCannotSync` は `EventFetchPacer.manual` の働きを見るので落ちない） |
 | MQ13 | 投げた書き込みも `wrote()` に知らせる | `testWriteWatchForwardsAndReportsOnlyWritesThatReturned` |
 | MQ14 | 許可が無くても頼む | `testNoPermissionAsksNothing` |
-| MQ15 | inactive でも poll する | `testPollNeverRunsWhileInactive` |
+| MQ15 | inactive でも poll する | なし（**等価の変異**。「inactive の間は poll しない」は 3 重に守られている: 前面を離れた時の `stopClocks`（世代の確かめ）、`pollGatesOpen` の `foreground`、`ask()` の `guard foreground`。どれか 1 か所の変異では inactive の poll にならない。手順 (4) のリードの決め（2026-12-10）: テストも場所も足さず、`m1-expected.tsv` の頭の注に書く。`testPollNeverRunsWhileInactive` は MQ9 の行で落ちる） |
 | MJ1 | `.showStatus` で行を書かない | `testTapLinesForEveryOutcome` |
 | MJ2 | `events changed` を 1 秒でまとめない | `testChangedLineCarriesTheThreeAgesAndFoldsWithinASecond` |
 | MJ3 | 裏の知らせを `fg` と書く | `testChangedInTheBackgroundSaysBg` |
@@ -1327,6 +1327,7 @@ What is new in 1.5.1
 | 第 3 版の直し（3） | 2026-12-09 21:0x | リード | D2 の見直し（Workflow wf_99a42c15-ef3）を受けた: §7.2 の 4 つ目の点に「（日本時間）」「(Japan time)」（施行は日本時間 0:00 で、西の国では現地の 2 月 14 日。アプリの紙の行・SUPPORT と同じ）、en の 2 つ目の点の “Sync Now” と 4 つ目の点の “Changes to the Terms” を曲がった引用符に（GLOSSARY §1）、§7.3 の 14 行目を「elapsed, sync and event-fetch times, calendar kinds and counts」に（記録はカレンダーの種類も書く。L-9 3,999）。SUPPORT.en の O5 はアプリの字のとおり「The app asks」。R の nit の N2（en の when to fetch）・N6・N7 は替えない、N9（iOS 17 の道）は今の字のまま |
 | 第 3 版の直し（4） | 2026-12-10 00:3x | リード | D1 の通しの run 48298135905 のお知らせの写真で、iPhone（402 pt）の紙の上の行が de・fr・es・it・pt-BR で 3 行目の末に「…」で切れていた。CI の写真に合わせたモデルでは ja も 375〜393 pt で切れる【推定】。L49（`docs/R1_5_1.md`）で、標準の文字の大きさでは行の字を切らない形にした（アクセシビリティの大きさだけ 3 行で止める）: §3.11 の紙の上の行（「標準の文字の大きさ」を xSmall〜xxxLarge と定めた）、§5.5 と 0k-29 の写真で見る事、§7.1 の最後の点、§10 の紙が下がる行、§12.1 の 21。字（`Localizable.xcstrings`）は替えないので、新しい訳の見直しも本人の言葉も要らない（§8.5） |
 | 第 3 版の直し（5） | 2026-12-10 03:3x | リード | §8.5 に「web を出したが release が止まった／夜遅くで web を押せない」の行を足した（T0b の見直しの直し F2・F6 の願い 1。道具の `REMEDY_85`・`--notice-day`・`web_late_problem`） |
+| 第 3 版の直し（6） | 2026-12-10 04:4x | リード | D1c（変異の手元の測り）を受けて §5.7 を直した: MQ3 の行（`testAppDelegateStartsBothOnlyWhenLive` は落ちる、E4 は表に入れない、CI のホストの効きの読み方）と MQ15 の行（等価の変異、手順 (4) の決め） |
 
 ### 13.1 第 2 版の見直しの指摘と判定
 
