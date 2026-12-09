@@ -1630,6 +1630,7 @@ jobs:
 
       # N68
       # N184
+      # N187
       - name: UI tests on an iPhone (the year page's tap, 1.0.1)
         timeout-minutes: 90
         run: |
@@ -1653,8 +1654,17 @@ jobs:
             -resultBundlePath build/ui-tests.xcresult \
             -only-testing:TegakiCalendarUITests \
             -skip-testing:TegakiCalendarUITests/TermsNoticeShotsUITests \
+            -retry-tests-on-failure \
+            -test-iterations 2 \
             test-without-building 2>&1 | tee shots/ui-tests/ui-tests.log
           grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|terms notice UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
+
+      # N188
+      - name: UI tests that passed only on the retry (1.5.1)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 3
+        run: bash tools/ci/retried-tests.sh shots/ui-tests/ui-tests.log "UI tests (iPhone)"
 
       # N69
       - name: EventDragUITests' second presses (1.5 D1'')
@@ -2949,6 +2959,7 @@ jobs:
           ls -la shots/blank
 
       # N116
+      # N189
       - name: Palette UI tests on the 13-inch iPad (1.4.1, 1.4.2)
         if: ${{ !cancelled() }}
         timeout-minutes: 35
@@ -2974,7 +2985,10 @@ jobs:
             -resultBundlePath build/palette-ui.xcresult \
             -only-testing:TegakiCalendarUITests/PaletteMoveUITests \
             -only-testing:TegakiCalendarUITests/ColorPanelPadUITests \
+            -retry-tests-on-failure \
+            -test-iterations 2 \
             test-without-building > "$OUT/palette-ui-log.txt" 2>&1 || STATUS=$?
+          bash tools/ci/retried-tests.sh "$OUT/palette-ui-log.txt" "Palette UI tests (13-inch iPad)" || true
           grep 'palette UI:' "$OUT/palette-ui-log.txt" | awk '{ i = index($0, "palette UI:"); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' || true
           grep 'color-panel UI:' "$OUT/palette-ui-log.txt" | awk '{ i = index($0, "color-panel UI:"); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' || true
           grep -E 'Test Case .*(passed|failed|skipped)|error:|Executed ' "$OUT/palette-ui-log.txt" | tail -n 30 || true

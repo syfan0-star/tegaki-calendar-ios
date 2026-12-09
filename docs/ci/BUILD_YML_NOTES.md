@@ -2657,3 +2657,40 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
     # which is continue-on-error so that it never turns the job red. The job took 61.62 min in 1.5's V3; with the step
     # about 80-90.
 ```
+
+## N187 · job ui-tests · next step "UI tests on an iPhone (the year page's tap, 1.0.1)" · new in 1.5.1 (the D1 fix run's third attempt)
+
+```text
+      # 1.5.1 (docs/R1_5_1_CONTRACT.md §8.1, 0k-41): -retry-tests-on-failure -test-iterations 2 runs a failed test once
+      # more at once; xcodebuild counts it as passed when the second run passes, and the first run's "failed" line and its
+      # "error:" lines stay in the log. Why: the D1 fix run 48343112833 lost the job three times to three different
+      # tests (EventDragUITests:2024 and EraserAndBelowDayUITests:791 "Failed to get matching snapshot: Timed out",
+      # EventDragUITests:892 a drag that landed after a 115 s stall of the "ink-canvas" query, "(retry 1)" and
+      # "(retry 2)" 31 s apart), and the study of 26 UI job logs (1.5.1 D1 fix, records 151) found the stalls on 1.5's
+      # unchanged code too (r151's D0 55a6eb9) and clustered by date, not by code: about one stall episode a run, soon
+      # after an app launch, which a single query cannot outlast (two retries, about 90 s). One failing test case in about
+      # a hundred made about half the jobs red on the first attempt; the retry relaunches the app, after the stall.
+      # A real failure fails both runs and the job stays red. The next step (N188) names every test that passed only on
+      # the retry. The tests are counted by name for §5.6 (120, 42 skipped): "Executed N tests" counts a retried test twice.
+```
+
+## N188 · job ui-tests · next step "UI tests that passed only on the retry (1.5.1)" · new in 1.5.1 (the D1 fix run's third attempt)
+
+```text
+      # 1.5.1 (docs/R1_5_1_CONTRACT.md §8.1): tools/ci/retried-tests.sh reads the "Test Case '-[…]' passed|failed|skipped"
+      # lines of ui-tests.log, by name, and names each test whose last line is "passed" after a "failed": a "::warning::"
+      # line each, one line "retried tests: UI tests (iPhone): <n> tests by name, <s> skipped, <r> passed only on the
+      # retry, <f> failed" in the job's log, and the list in the step summary. It only reports (exit 0, continue-on-error).
+      # The lead writes the names in docs/R1_5_1.md; the same test needing the retry in two runs is read as §8.1 says.
+```
+
+## N189 · job blank-paper · next step "Palette UI tests on the 13-inch iPad (1.4.1, 1.4.2)" · new in 1.5.1 (the D1 fix run's third attempt)
+
+```text
+      # 1.5.1 (docs/R1_5_1_CONTRACT.md §8.1): the same one retry (N187) for PaletteMoveUITests and ColorPanelPadUITests,
+      # and the same list (N188) right after xcodebuild, with the label "Palette UI tests (13-inch iPad)". In the D1 fix
+      # run's third attempt PaletteMoveUITests.testTheGripMovesTheBarToEveryEdge:95 missed a finger's stroke ("ink 2 -> 2");
+      # the same test failed on 1.5's code in runs 47005343720 (e1bfc07) and 47452998732 (4543f51, "the canvas never
+      # settled"). The step's own check, that each of the five tests has a "passed" line, is unchanged: a test that passed
+      # on the retry has one.
+```
