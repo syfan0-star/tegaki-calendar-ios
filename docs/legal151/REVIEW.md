@@ -1,4 +1,4 @@
-# 規約とプライバシーポリシーの改定：見直しの指摘と判定（1.5.1 D2、第 2 稿）
+# 規約とプライバシーポリシーの改定：見直しの指摘と判定（1.5.1 D2、第 2 稿・第 3 稿）
 
 > **元**: 第 1 稿（ja 058824b・en 8908336）への 4 つの目の見直し、56 件。目は design（設計との食い違い）・nolie（嘘が無いか）・policy（Apple と Google の決まり）・backtrans（逆翻訳）。重さは must・should・nit。
 >
@@ -93,3 +93,75 @@
 - 開発者の名前・メール・サポートページの URL は今の文書と同じ所にだけある（新しい個人の情報は足していない）。
 - Google の節は「この機能のある版のアプリでだけ」の形のまま。1.6 が出なければ、どの字も働かない。
 - 今のページの小さな直しの 3 点（`SMALL_FIX_NOW.md`）は、第 2 稿の ja :49・:50・:52、en :53・:54・:56 と 1 字も違わない（`grep -cxF` で各 1）。
+
+---
+
+## 4. Round 2（見直し 2）：第 2 稿への指摘と判定（→ 第 3 稿）
+
+> **元**: 第 2 稿（e49e355・b61fc48）への 2 つの目の見直し、37 件。目は truth（事実と違わないか。番号 r2-t）と reader（ふつうの読み手に分かるか。番号 r2-r）。重さは must・should・nit。
+>
+> **判定**: §2 と同じ（fixed・partly・rejected）。どれも文書と元（`docs/R1_5_1_CONTRACT.md` §0・§7.6、`docs/GOOGLE_SYNC_STUDY.md` §4.2・§4.3・§4.4・§4.6・§4.8・§5、`docs/SUPPORT.md`、`Sources/TegakiCalendar/Export/PDFPageRenderer.swift`、`git diff`）に当てて確かめてから決めた。直しは ja が先、en は同じ中身を写した。
+>
+> **場所**: 行は第 3 稿の行。第 3 稿の直しはどれも行の中だけなので、行の数と番号は第 2 稿と同じ（ja 利用規約 142・プライバシーポリシー 173、en 146・176）。直した行の一覧は ROWS §10.3。
+
+### 4.1 数
+
+| 重さ | 件数 | fixed | partly | rejected |
+| --- | --- | --- | --- | --- |
+| must | 1 | 1 | 0 | 0 |
+| should | 17 | 17 | 0 | 0 |
+| nit | 19 | 19 | 0 | 0 |
+| 計 | 37 | 37 | 0 | 0 |
+
+同じ所を指す指摘は同じ直しで閉じた（PDF: r2-t1・r2-t2・r2-r19。ほかの端末も外れる: r2-t4・r2-t5・r2-r5・r2-r15。隠す側: r2-t3・r2-r10。要約: r2-t9・r2-r17。§10 の「最終更新」: r2-t7・r2-r23。まとめ: r2-t12・r2-r1〜r2-r4）。r2-t2 のうち今のページ（`docs/PRIVACY.md`）の同じ穴は、指摘のとおりリードの決めに渡した（`OPEN_POINTS.md` の 1.19 の (4)。`SMALL_FIX_NOW.md` には足していない）。
+
+### 4.2 指摘ごとの判定
+
+| # | 目 | 重さ | 判定 | 場所（第 3 稿） | 中身・わけ |
+| --- | --- | --- | --- | --- | --- |
+| r2-t1 | truth | must | fixed | PRIVACY :74・:88（en :78・:91）、OPEN 1.5 の (4)・1.19・§3 の 11 | 確かめた: `PDFPageRenderer.swift` の頭の説明（紙・予定・祝日を画面と同じ描き方で描く）と `SUPPORT.md` :191（「紙・予定・祝日・手書き」）。PDF は共有シートで選んだ先へ渡るので、つないだ人が送ると「だれにも渡りません」は事実と違い、§4 とも食い違った。3 の 2 の 8 を「アプリは…渡しません」にし、「ただし、あなたが「手書きを書き出す」で PDF を作って送り先を選んだときは、そのページの予定（Google の予定を含みます）が、あなたの選んだ先に渡ります（第 4 節）」と「また、…第 12 節のとおりに扱います」を足した。§4 にも「PDF には、開いているページの予定も入ります（…Google の予定も入ります）」。Limited Use で足りるかは OPEN 1.5 の (4)・1.19 に【要確認】。1.6 で PDF に Google の予定を描くことを OPEN §3 の 11 の前提に |
+| r2-t2 | truth | should | fixed | PRIVACY :5・:54・:167・:168（en :9・:58・:170・:171）、OPEN 1.18・1.19、`SMALL_FIX_NOW.md` の頭 | r2-t1 と同じ PDF。要約・§3「何をしないか」・付録 B の考え方と審査の説明文に例外を添えた。今のページの同じ穴（`PRIVACY.md` :3・:42・:127・:128、en :7・:46・:131・:132）は 1.0 からで、1.5・1.5.1 の人にも当たるが、契約 §7.6 の小さな直しは P-5 の Google でない所に限るので足さず、OPEN 1.19 の (4) でリードに渡した。`SMALL_FIX_NOW.md` の頭の「今の働きでは今の字が正しい」は正しくなかったので直した。付録 B の許可の説明文はアプリの字の引用なので替えず、OPEN 1.18 に書き足した |
+| r2-t3 | truth | should | fixed | TERMS :36（en :40）、OPEN §3 の 9 | 調べ §5 の 5（Keep rule の例外: 書き込める端末のカレンダーと閲覧だけの Google のカレンダーの組は Google 側を隠す）と §4.8 の Freshness（Connecting・Reconnect needed は端末の側を出す）を確かめた。「同じと見分けたカレンダーは、本アプリの中ではどちらか片方だけを出します。ふつうは、端末の設定を通して iOS・iPadOS が同期した側を隠します」に。設定の切り替えが例外の組にも効くことを OPEN §3 の 9 の前提に |
+| r2-t4 | truth | should | fixed | TERMS :40（en :44）、PRIVACY :75（en :79）、OPEN 2.5・§3 の 2 | 3 の 2 の 9「通信できないときにアプリで外すと、Google 側の許可が残ることがあります」と食い違った。どちらの文書も「Google に取り消しが届くと（届いたときは）」の形にし、届かないとほかの端末は外れないことがある、と添えた |
+| r2-t5 | truth | should | fixed | PRIVACY :63・:75・:116（en :67・:79・:119） | 調べ §4.2（片方だけの許可は revoke しない）・§4.3（入れ直しで revoke しない）・§4.8（取り消しはプロジェクトの全部のクライアントに効く）を確かめた。アプリを削除するときの案内に「ほかの端末で同じ Google アカウントにつないでいなければ」の条件と、つないだまま使う端末も外れるという注意を足した。片方だけの許可は「取り消してください」→「つながないままにするときは、…取り消せます（…その端末の接続も外れます）」。Google アカウントの設定で取り消したときもほかの端末が外れる、と 3 の 2 の 9 に書いた |
+| r2-t6 | truth | should | fixed | PRIVACY :67（en :71）、OPEN §3 の 10 | 調べ §4.4 の窓の取得（`fields` で使う項目だけ）と §4.6 の `PUT`（丸ごと置き換え、控えの JSON から作る）が食い違い、ラベルは UNCONFIRMED（G-12）。字を「消さないようにしています」（en "the App takes care not to erase"）にし、PUT の元の JSON に全部の項目を持つこと（`fields` で絞らないか、PUT の前に GET）と、G-12・G-26 が ○ でなければ出さないことを 1.6 の前提にした |
+| r2-t7 | truth | nit | fixed | ROWS §6 | 審査の前の形は T-1・P-1 のとおり「施行日」だけで、§10 の指す「最終更新」の行が無い。§10 は今の字なので替えず、公開日までの承知の上の食い違いとして ROWS §6 に書いた（この間のページはどこからもつながず、小さな直しもしない） |
+| r2-t8 | truth | nit | fixed | PRIVACY :35・:39（en :39・:43） | 表の下を「表の終わりの 3 行のデータは、…接続した端末の中に作られます」にし、表の接続の設定の行に「（端末のバックアップから戻すと、戻した端末にも入ることがあります）」を添えた |
+| r2-t9 | truth | nit | fixed | TERMS :5（en :9） | 「あなたの Google カレンダーのデータは開発者に届きません」（en "your Google Calendar data"）。3 の 2 の 7 の集計の文とぶつからない |
+| r2-t10 | truth | nit | fixed | PRIVACY :34・:72（en :38・:76）、OPEN §3 の 12 | 調べ §4.8 の Reconnect needed（端末の側が無ければ控えの Google の予定を読むだけで出す）を確かめた。「一時的」を外し、「表示を速くするためと、Google とやりとりできないときに表示するため」の 2 つを書いた |
+| r2-t11 | truth | nit | fixed | ROWS §9・§10.2 | `diff` で数え直した（今の文書から書き替えた en の行: 第 2 稿は利用規約 14・プライバシーポリシー 14、第 3 稿は 14・15）。`git diff 8908336 e49e355` に en :39 の塊は無く、第 1 稿から同じ字。ROWS §9 に稿ごとの数を書き、§10.2 のその行の en を「—」に |
+| r2-t12 | truth | nit | fixed | OWNER_SUMMARY :10・:11・:14・:15・:16 | 本文の直しに合わせた（隠す側、ほかの端末と通信できない時の例外、PDF、控えの範囲と使い道、アプリを消す前の条件） |
+| r2-r1 | reader | should | fixed | OWNER_SUMMARY :15 | 「およそ 1 年前から 2 年先までと、この 7 日間に見た所だけを置き」に |
+| r2-r2 | reader | should | fixed | OWNER_SUMMARY :14 | 「開発者は…数を見ることがあります（何が出るかは 1.6 の準備のときに確かめます）」に（OPEN 2.8） |
+| r2-r3 | reader | should | fixed | OWNER_SUMMARY :3・:18 | 今のページの小さな直し（`SMALL_FIX_NOW.md`、契約 §7.6）の 1 行を足し、Web に置くのは問い 2・問い 3 の答えの後、を :3 に添えた |
+| r2-r4 | reader | should | fixed | OWNER_SUMMARY :12・:13・:17 | (a) 第 7 条の Google の仕組みと第 9 条の免責の例、(b) 第 4 条の見出しから「だけ」を落としたこと、(c) §6 の見出しは今のままであること、を足した |
+| r2-r5 | reader | should | fixed | TERMS :40、PRIVACY :75（en も） | r2-t4 と同じ直し |
+| r2-r6 | reader | should | fixed | TERMS :5・:44・:46、PRIVACY :5・:22（en TERMS :48） | 「開発者のところでのアカウント登録」、見出し「開発者への登録は不要、データはあなたの手元に」、括弧「（開発者のところにアカウントを作ることはありません）」。en は見出しだけ "No account with the developer needed; your data stays with you"（本文はもとからはっきりしている） |
+| r2-r7 | reader | should | fixed | OPEN §3 の 13 | 調べ :310・:500 の 1.6 の画面の字（「Google との接続を解除」）を確かめた。文書の字は替えず、1.6 で画面と文書の動詞をそろえることを前提にした（字だけの替えで済む） |
+| r2-r8 | reader | should | fixed | PRIVACY en :19・:37・:43・:76・:79・:118・:119 | "marker" を "identifier"（"the identifier showing which account you connected"、短くは "the account identifier"）に。利用規約 en の道具の "marker" とも、§4 の "marks" とも別の語になった（`grep` で "marker" 0 件） |
+| r2-r9 | reader | should | fixed | PRIVACY :71 | 「（予定の作成・編集・移動・時間の変更・複製・削除と、それを元に戻す操作）」 |
+| r2-r10 | reader | should | fixed | TERMS :36（en :40） | r2-t3 と一緒に 2 文に分け、「本アプリの設定で変えられます」（en "in the App's settings"）に |
+| r2-r11 | reader | should | fixed | PRIVACY :39（en :43） | 「表の終わりの 3 行のデータは、…作られます」、「鍵・印・Google の予定の控え」（en "the saved copy of Google events"） |
+| r2-r12 | reader | should | fixed | PRIVACY :33・:72・:80、TERMS :84（en も） | 「（Google が発行するもの）」、第 7 条「Google カレンダーとやりとりするための Google の窓口」、訳に「スコープ（Google にお願いする許可の範囲）」。3 の 2 の 2 の許可の名前は括弧の中に残した。英語の Limited Use の文は替えていない |
+| r2-r13 | reader | nit | fixed | TERMS :34・:36・:84、PRIVACY :64 | 「仕組み」「とき」「変えられます」にそろえた。「アカウントが替わった」は入れ替えの意味なので残した |
+| r2-r14 | reader | nit | fixed | TERMS :34、PRIVACY :64 | 「予定を読むのは、アプリを開いたとき、ほかのアプリから戻ったとき、それと開いている間です（開いている間は、くり返し読みます）」。en はもとから読みやすいので替えない |
+| r2-r15 | reader | nit | fixed | PRIVACY :63 | 「（この節の 9）」「受け取った鍵」 |
+| r2-r16 | reader | nit | fixed | PRIVACY :60（en :64） | 「この機能が入っていない版のアプリには、この節は当てはまりません。」（後の版が出ると約束しない形のまま） |
+| r2-r17 | reader | nit | fixed | TERMS :5（en :9） | r2-t9 と一緒に「任意。」を外した（「あなたが選んだときだけ」と同じことのため） |
+| r2-r18 | reader | nit | fixed | PRIVACY :56 | 「（直接つないだ Google カレンダーの予定の表示は、この許可とは別です。3 の 2）」 |
+| r2-r19 | reader | nit | fixed | PRIVACY :74（en :78） | r2-t1 と一緒に、括弧をやめて 1 文にした（ja「また、あなたが自分でサポートへのメールに書いたり添えたりしたものは、第 12 節のとおりに扱います。」、en "Also, anything you yourself write in, or attach to, an email to support is handled as described in Section 12."） |
+| r2-r20 | reader | nit | fixed | PRIVACY :75（en :79） | 「Google アカウントの設定（やり方: <URL>）」（en "(how to: <URL>)"） |
+| r2-r21 | reader | nit | fixed | TERMS :35 | 「アプリの中で元に戻します」 |
+| r2-r22 | reader | nit | fixed | PRIVACY :15・:64・:72 | 「どのアカウントにつないだかの印」にそろえた（:33・:116 はもとからこの形）。「予定のタイトル」、「この 7 日間に表示した期間」（en "periods"） |
+| r2-r23 | reader | nit | fixed | ROWS §6 | r2-t7 と同じ |
+| r2-r24 | reader | nit | fixed | TERMS en :68 | 指摘の字のまま |
+| r2-r25 | reader | nit | fixed | PRIVACY en :58・:80・:119 | (1) 太字を "The contents of the events the App reads from the device's calendars with this permission are never sent outside the device (…)" に（ROWS §9.2 の 8）。(2) 指摘の字のまま。(3) :119 を "Google account" に（文書の中で "Google Account" は 0 件になった） |
+
+### 4.3 第 3 稿の確かめ
+
+- 番号と行の数は第 2 稿のまま（`wc -l`: ja 142・173、en 146・176）。
+- 【要確認】【未確認】は文書の中に 0 件（`grep -c`）。開いている点は `OPEN_POINTS.md` にだけ（1.19 と §3 の 10〜13 を足した）。
+- 開発者の名前・メール・サポートページの URL は今の文書と同じ所にだけある（新しい個人の情報は足していない）。
+- 今のページの小さな直しの 3 点は替えていない（ja :49・:50・:52 ／ en :53・:54・:56 が `SMALL_FIX_NOW.md` に `grep -cxF` で 1 回ずつ）。
+- 替えた文を、次の 5 つの人ごとに読み直した: (1) 今 1.5・1.5.1 を使う人（Google の文はどれも「この機能のある版」「直接つないだとき」の条件の中。PDF の文は今も正しい）、(2) 古い版の人（PDF の書き出しの無い版では、PDF の文は当たる物が無いだけ）、(3) 1.6 が出ない時（3 の 2 は頭の 1 文で当てはまらない。利用規約 第 3 条 第 5 項は「この機能のある版のアプリでは」）、(4) つないだ人・つながない人（ほかの端末が外れる文は「Google に取り消しが届くと」の条件つき。隠す文は「ふつうは」）、(5) 共有のカレンダーを使う人（3 の 2 の 5・§6 の「共有している人にも見える」は替えていない。PDF の例外は共有のカレンダーの予定にも当たる書き方）。
+- 確かめの途中で見た所（替えていない）: 3 の 2 の 7・§13・付録 B の「開発者には届きません」は、アプリが Google とやりとりすることについての文で、利用者が自分でサポートに送るものは 3 の 2 の 8 の「また」の文と第 12 節が書いているので、そのままにした。
