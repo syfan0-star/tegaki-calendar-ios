@@ -2609,3 +2609,28 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # sorted; TESTS_1_4_5, TESTS_1_4_4, TESTS_1_4_3, TESTS_1_4_2, TESTS_1_4_1, TESTS_1_3, TESTS_1_2_3, FIXTURES_1_3 and
       # FIXTURES_1_4_3 stay (200 rows with Compat10's FROZEN.sha256 and DATA_1_1, in 12 steps).
 ```
+
+## N184 · job ui-tests · next step "UI tests on an iPhone (the year page's tap, 1.0.1)" · new in 1.5.1 D1 (C)
+
+```text
+      # 1.5.1 (docs/R1_5_1_CONTRACT.md §5.5, §5.6, 0k-29): TermsNoticeUITests (role U, 3 tests) runs here with the rest of
+      # the target and prints `terms notice UI:` lines, which the grep after the tests shows with the other heads. The
+      # class of the notice's photos, TermsNoticeShotsUITests (role C; l10n-shots' step "Terms notice shots (1.5.1)" runs
+      # it), is left out with -skip-testing: it would skip itself here, but a skipped test is still counted ("Executed N
+      # tests, with M tests skipped"), and §5.6 declares 120 (42 skipped) = 1.5's 117 (42 skipped) + U's 3.
+```
+
+## N185 · job l10n-shots · next step "Terms notice shots (1.5.1)" · new in 1.5.1 D1 (C)
+
+```text
+      # 1.5.1 (docs/R1_5_1_CONTRACT.md §5.5, §5.6, §6.4, 0k-29): the 40 photos of the notice of the revised terms for the
+      # lead's eyes (the row within three lines, the sheet's words and the date on the right of 設定 › 情報's row not cut;
+      # de, fr and pt-BR the widest), outside J-4 and outside shots/l10n (whose 80 photos the step "The words the app did not
+      # find" counts): the ten languages of the job's photos × the 13-inch iPad's month page with the row (simctl), the
+      # iPhone 17's month page with the row, its sheet (「内容を見る」 tapped) and 設定 › 情報 with the row (XCUI,
+      # TermsNoticeShotsUITests on build/L10nUITestData), every launch with --screenshot-mode, --screenshot-notice and
+      # -termsNotice20270215Seen NO. The step is tools/ci/terms-notice-shots.sh (its head says how); its line is "terms
+      # notice shots: <n> photos (40 expected)" and it fails when n is not 40 or the XCUI test failed (continue-on-error,
+      # as the job's other photo steps: the job stays green). After "Upload the shots", so the 80 are kept whatever this
+      # step does; the photos are the artifact terms-notice-shots. About 15 min (V3's job: 61.62 of 155), 30 at most.
+```

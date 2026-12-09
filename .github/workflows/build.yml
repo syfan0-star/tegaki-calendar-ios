@@ -1629,6 +1629,7 @@ jobs:
           EOF
 
       # N68
+      # N184
       - name: UI tests on an iPhone (the year page's tap, 1.0.1)
         timeout-minutes: 90
         run: |
@@ -1651,8 +1652,9 @@ jobs:
             -derivedDataPath build/UITestData \
             -resultBundlePath build/ui-tests.xcresult \
             -only-testing:TegakiCalendarUITests \
+            -skip-testing:TegakiCalendarUITests/TermsNoticeShotsUITests \
             test-without-building 2>&1 | tee shots/ui-tests/ui-tests.log
-          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
+          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|terms notice UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
 
       # N69
       - name: EventDragUITests' second presses (1.5 D1'')
@@ -2612,6 +2614,28 @@ jobs:
         with:
           name: l10n-screenshots
           path: shots/l10n
+          retention-days: 7
+          if-no-files-found: warn
+
+      # N185
+      - name: Terms notice shots (1.5.1)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        continue-on-error: true
+        env:
+          IPAD_UDID: ${{ steps.required.outputs.ipad13 }}
+          IPHONE_UDID: ${{ steps.required.outputs.iphone }}
+          UI_BUILD: ${{ steps.l10nuibuild.outcome }}
+        run: |
+          set -uo pipefail
+          bash tools/ci/terms-notice-shots.sh shots/terms-notice
+
+      - name: Upload the terms notice shots (1.5.1)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: terms-notice-shots
+          path: shots/terms-notice
           retention-days: 7
           if-no-files-found: warn
 
