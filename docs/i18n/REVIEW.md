@@ -5418,3 +5418,274 @@ W3 の直し 39df7bb（0j-60。G1 の並べ替え）で替わった英語の 2 �
 - 替えた語: 「低データモード」→「省データモード」（Apple の日本語の画面の名前。https://support.apple.com/ja-jp/102433 の題は「iPhoneやiPadで省データモードを使う」で、「低データモード」の字は無い。リードが 2026-12-04 00:47 JST に読んだ）。所は、新機能の文の 1 つ目の点の括弧（`docs/store/ja/whatsnew.txt`・`docs/store/source-ja/whatsnew.txt`。[PROPOSALS_1_4_5.md](../store/PROPOSALS_1_4_5.md) §1.1 の (f)）と、`docs/SUPPORT.md` の「同期しない」の 4 の括弧。低電力モードは Apple の字と同じ（https://support.apple.com/ja-jp/101604）なので替えていません。名前は [GLOSSARY.md](GLOSSARY.md) §10。
 - 11 の訳と SUPPORT.en は、すでに各言語の Apple の名前を使っています（PROPOSALS §1.2 の役 N の確かめ。en は Low Data Mode）。1 回目の元を見ない逆翻訳の R も、Low Data Mode などを「省データモード」と訳し戻していました（[back/store-1_4_5.md](back/store-1_4_5.md) の「用語の読み方」、[back/store-1_4_5-en.md](back/store-1_4_5-en.md) の頭）。だから、訳は 1 字も替えず、どの行の判定も替わりません（§24 の ○ 54・△ 0・× 0、§24.1・§24.2 のまま）。
 - §24・§24.1・§24.2 の「低データモード」（「元の日本語（照らした字）」の W1、判定の注、R2・R3 の逆翻訳の字。R2・R3 の逆翻訳（[back/store-1_4_5-fix.md](back/store-1_4_5-fix.md)・[back/store-1_4_5-fix2.md](back/store-1_4_5-fix2.md)）は「低データモード」と書いています）は、その時の字の記録なので替えていません。確認ページは、逆翻訳を書かれたままの字で見せます。
+
+## 26. 1.5.1 の店と SUPPORT の文（新機能の文・審査メモの 1.5.1 の段・SUPPORT 日英、2026-12-09）
+
+元は契約の第 3 版 §7.2〜§7.4（[R1_5_1_CONTRACT.md](../R1_5_1_CONTRACT.md)）です。替わった文は 3 つの所にあります。(1) 新機能の文の 5 つの点（`docs/store/ja/whatsnew.txt`・`source-ja/whatsnew.txt`・`en-US/whatsnew.txt` は契約 §7.2 の `>` の行を機械で写した字で、en-US も今回は訳ではなく契約の字。ほかの 10 のフォルダは source-ja から新しく訳した。訳についての 1 行は 1.5 と 1 字も同じなので、前の判定がそのまま使える）。(2) 審査メモの「What is new in 1.5.1」の 1〜3（`docs/store/review-note.txt` の 3〜6 行目）、14 行目（記録の段）の 1 か所、28 行目の日本語の要約。(3) `docs/SUPPORT.md`・`docs/SUPPORT.en.md` の「予定が出ない」の 5 の 1 文、新しい問い「ほかの端末や Google カレンダーで変えた予定が、なかなか出ない」、版の FAQ の 1 文、既知の制限の前の段落（O5）、「同期の間隔」の行の 2 文、en のお知らせ（ja のお知らせは本人が 1 字ずつ承認した字で、替えていない）。アプリの文（契約 §7.1）の判定は 25 で、この節とは別です（この節を書いた時、25 はまだ無い）。Web のサポートページは公開の前に道具が `docs/SUPPORT*.md` から作るので、この節の対象ではありません。**どの文も下書き**で、TestFlight 1.5.1 の確認ページで本人に見せます（契約 §7 の頭）。
+
+- **訳**: D2 の役 X が、新機能の文の 13 のファイル・`locales.json`・`README.md`・字の選び [PROPOSALS_1_5_1.md](../store/PROPOSALS_1_5_1.md) を書きました（枝 `r151-w-d2` の 06fa139。手元だけ）。審査メモと SUPPORT 日英は役 W です（3afdad2）。en-GB・en-AU・en-CA は en-US、fr-CA は fr-FR の写しで、フォルダは無い（`locales.json` の `copyOf`）。アプリの語は各言語の `Localizable.xcstrings` の字（es-MX・es-ES はアプリの es、pt-PT はアプリの pt-BR）、ほかの語は GLOSSARY §11 です。
+- **逆翻訳（86 行）。元を見ない逆翻訳ではありません**: D2 の R が 2026-12-09 20:36〜 JST に訳し戻しました。R への指示の文に X と W の報告（字の選び 15 項と SUPPORT の要点）がそのまま入っていて、R は訳し戻す前に、契約 §7.2 の ja の字・`source-ja/whatsnew.txt`・PROPOSALS_1_5_1.md・GLOSSARY §1 と §11 も読んでいます。だから、どの行も「元を知ったうえでの逆翻訳」です（24 の「＊」の印は、この節では全部の行に付く）。R の 2 つのファイル（10 の訳と、英語の分）はスクラッチに置いた物で、リポジトリには入れず、下の「全部の表」に写しました。
+- **判定**: 逆翻訳を書いた同じ R が行いました（この作業の場には別の Claude を立てる道具がありません）。見方は 2 つです。**意味**: 逆翻訳を日本語の元と点ごと・文ごとに照らし、足し・抜け・弱め・約束（Google 対応や後の版を言うこと）を見る。**語と事実**: アプリの語を `Localizable.xcstrings` の各言語の字と機械で照らし（`settings.title`・`settings.sync.header`・`settings.sync.now`・`settings.info.header`・`settings.info.termsNotice`・`settings.info.terms`・`settings.info.privacy`・`event.title.edit`）、引用符を GLOSSARY §1、日付を Foundation の DateFormatter `.long` の字（swift で出した）、丁寧さを 1.5 の各フォルダの字（1352e95）と照らす。ほかに、2 つの見直し（4 つ目の点の日付とコード、審査メモの記録の段とコード）からも指摘があり、扱いを下の S1・S2 にまとめました。
+- **判定の後の直し**: D2 の直しの役が、S1 と S2 を直しました（2026-12-09 20:5x JST、この節と同じ commit）。直しで足した字の逆翻訳は、直しの役が R の逆翻訳の同じ所に足した物で、R の逆翻訳ではありません（全部の表の † の行）。
+- **母語の人の確認ではありません。**
+
+### 結果
+
+| 対象 | 行 | 判定（意味・語と事実） | 指摘 | 最後 |
+| --- | --- | --- | --- | --- |
+| 新機能の文の 5 つの点（10 の訳） | 50 | ○ 50 | should S1（4 つ目の点。元の字の事）・nit N1 | ○（S1 は直した） |
+| 新機能の文（en-US の 5 つの点） | 5 | 意味 ○ 5、語と事実 ○ 4・△ 1（N3） | should S1・nit N2・N3・N4 | ○（S1 は直した） |
+| 審査メモの 1.5.1 の段（1a〜3c）と 14 行目 | 7 | ○ 7 | should S2（14 行目）・nit N8 | ○（S2 は直した） |
+| 審査メモの日本語の要約（RN151.ja） | 1 | —（日本語の元なので語と事実だけ。○） | 無し | ○ |
+| SUPPORT.en の足した文 | 23 | 意味 ○ 23、語と事実 ○ 22・△ 1（N5） | nit N5・N6・N7・N9 | ○ |
+| 写し（en-GB・en-AU・en-CA＝en-US、fr-CA＝fr-FR） | — | —（`copyOf` でフォルダは無い） | — | ○ |
+| ja・source-ja | — | —（元の字。契約 §7.2 の字に S1 の「（日本時間）」だけを足した） | S1 | ○ |
+| **計** | **86** | **意味 ○ 85・— 1・△ 0・× 0、語と事実 ○ 84・△ 2・× 0** | **must 0・should 2・nit 9** | **× 0** |
+
+**× は 0 です。** △ の 2 つ（N3・N5）はどちらも書き方の事で、意味は同じです。should の 2 つは訳のずれではなく、元の字（契約の字）がコードと合っていなかった所で、判定の後に直しました。
+
+| ロケール | 行 | 意味 | 語と事実 | 一言 |
+| --- | ---: | --- | --- | --- |
+| de-DE | 5 | ○ 5 | ○ 5 | eher（N1）。Sie |
+| fr-FR | 5 | ○ 5 | ○ 5 | vous。« » の内側の U+00A0 は 6 個 |
+| it | 5 | ○ 5 | ○ 5 | Lei（Suoi は大文字） |
+| es-MX | 5 | ○ 5 | ○ 5 | usted |
+| es-ES | 5 | ○ 5 | ○ 5 | es-MX と 3 つ目の点の過去の形だけ違う |
+| pt-BR | 5 | ○ 5 | ○ 5 | você |
+| pt-PT | 5 | ○ 5 | ○ 5 | アプリの語は pt-BR、ほかはポルトガルの語 |
+| ko | 5 | ○ 5 | ○ 5 | 해요체 |
+| zh-Hans | 5 | ○ 5 | ○ 5 | 1 つ目の点の並べ替えは中身が同じ |
+| zh-Hant | 5 | ○ 5 | ○ 5 | zh-Hans と同じ |
+| en-US（新機能の文） | 5 | ○ 5 | ○ 4・△ 1 | 契約の字。W2 の Sync Now に引用符が無い（N3） |
+| 審査メモ（英語） | 7 | ○ 7 | ○ 7 | 契約 §7.3 の字と、判定の後の S2 |
+| SUPPORT.en | 23 | ○ 23 | ○ 22・△ 1 | 日本語と文ごとに同じ中身・同じ順。O5 の「The App」（N5） |
+
+- 約束になる字（Google の名前・対応・後の版・「必ず出る」「すぐ出る」）は、どの訳にも、利用者向けの英語にも無い（審査メモの「planned for a later version」は審査の人への説明で、日本語の要約と同じ。契約 §7.3 の字）。弱めも無い（「頼む」「iOS・iPadOS が決める」の 2 つは 10 の訳ともそのまま残っている）。
+- 足したのは、10 の訳の 3 つ目の点の画面の名前（アプリの題名どおり）と、es・it・pt の 2 つ目の点の主語の組み替えで、どちらも意味は同じ。
+
+### 指摘と扱い
+
+| # | 重さ | 所 | 中身 | 確かめたこと | 扱い |
+| --- | --- | --- | --- | --- | --- |
+| S1 | should | 16 ロケールの新機能の文の 4 つ目の点（ja・source-ja・en-US と 10 の訳） | 「2027年2月15日に改定します」／「will change on February 15, 2027」に「（日本時間）」が無い。アプリの紙の上の行（`notice.terms.banner`）とシート、SUPPORT 日英のお知らせ、規約の全文は、どれも日本時間と書く。訳は ja のとおりで、訳のずれではない（R の S1 と、en の見直しの指摘。X も PROPOSALS_1_5_1 §3 の (g) に挙げていた） | コード: `TermsNotice.effective` は 2027-02-15 0:00 Asia/Tokyo（`TermsNotice.swift:20-25`。2027-02-14 15:00 UTC）で、設定 › 情報 の行もその時に消える（`rowIsDue`、:62-65）。米州・欧州など日本より西の国では現地の 2 月 14 日に始まるので、時間帯の無い日付は 1 日ずれて読める（契約 §3.11）。4,000 字まで余裕がある | **直した**。ja・source-ja「2027年2月15日（日本時間）に改定します」、en-US「will change on February 15, 2027 (Japan time).」、10 の訳は日付のすぐ後に GLOSSARY §11 の 4 行目の語（アプリの `notice.terms.banner` の各言語の形。§11 に列の無い pt-PT は hora do Japão、ko はアプリと同じく括弧の前に空白なし）。下の「判定の後に替えた字」。**契約 §7.2 の ja と en の字も同じにする要がある（リード）** |
+| S2 | should | 審査メモの 14 行目（記録の段） | 「It holds only … elapsed, sync and event-fetch times and counts」の「only」の一覧に、1.5.1 の記録が書くカレンダーの種類が無い。審査の人へのプライバシーの説明なので、一覧が言い切る物が足りない（見直しの指摘） | コード: `EventSourceCensus.lines`（`EventSourceCensus.swift:85-103`）が `src icloud=I caldav-other=C exchange=E local=L subscribed=S birthdays=B`・`src#i caldav sub=a unsub=b at=yes\|no icloud=yes\|no` を、`EventFetchLog.writeLine`（`EventFetchLog.swift:427-429`）が `event write <op> kind=icloud\|…` を書く（ほかの新しい行 `phase …`・`bg budget=…`・`tap …`・`now …` と InkTrace の `EC`・`ECs`・`ECx`・`ET*` の印は、同期と予定の取得の出来事と時間）。名前・アドレス・id・日付は書かない（`EventSourceCensus.swift:8-10`、`EventFetchLog.swift:12-13`）ので、括弧の「no handwriting content, dates or personal information」は今も合う | **直した**。「elapsed, sync and event-fetch times, calendar kinds and counts」（+16 バイト）。L-9 は 3,983 → **3,999 バイト**（4,000 まで 1 バイト）。**契約 §7.3 の字と数（3,983）、asc151 の `whatsnew151.NOTE_EDITS`、confirm151 の写しも同じ字にする要がある（リード）**。道具のままの `consistency` は、この段を問題 1 つにする（下の「機械で照らしたこと」） |
+| N1 | nit | de-DE の W1・W5「erscheinen jetzt eher」 | ふつう「前より早く出る」と読まれ、元の「出やすく」とは言い方が違う。どちらの読みも正しく、「すぐ」「必ず」とは言っていないので意味の違いではない | — | **替えない**（R の見立て）。元に寄せるなら「werden jetzt leichter angezeigt」の形もあるが、ドイツ語として硬い |
+| N2 | nit | en-US の W1 の括弧 | 「when to fetch」（いつ取ってくるか）で、元の「いつ届くか」と違う。10 の訳は ja に従った。どちらも正しい（契約の ja と en の差） | 契約 §7.2 の en の字 | **リードが決める**。そろえるなら en を「(iOS and iPadOS decide whether to fetch and when events arrive)」に |
+| N3 | nit（△） | en-US の W2「Sync Now (Settings › Sync)」 | ボタンの名前を引用符で囲んでいない。同じファイルの W4 は “Changes to the Terms” と囲み、GLOSSARY §1（en は “ ”）・1.4.5 の en-US（“Sync Now”）・10 の訳はどれも囲む。字はアプリと同じ。en-GB・en-AU・en-CA にも写る | 契約 §7.2 の en の字 | **リードが決める**。「“Sync Now” (Settings › Sync)」に（契約の字から離れる。2 字増える） |
+| N4 | nit | en-US の W5 | 元は条件の文（「両方をこの版にすると、…出やすくなります」）、en は勧めの文（「Update both … so …」）。中身は同じで、約束は増えていない（10 の訳は ja の条件の形） | 契約 §7.2 の en の字 | **替えない**（R の見立て） |
+| N5 | nit（△） | `docs/SUPPORT.en.md` の既知の制限の前の段落（O5） | 契約 §7.4 は「設定の一文と同じ字」だが、アプリの en の `sync.footer.events` は「The app asks」、ここは「The App asks」（ファイルの決めた呼び方に W が替えた）。ja はアプリと 1 字も同じ | `web151_support` は頭の字だけを照らすので通る | **リードが決める**。アプリと同じ字にするなら「The app asks」に戻す（ファイルのほかの所は the App のまま） |
+| N6 | nit | `docs/SUPPORT.en.md` のお知らせの「What changes」 | 「the feature that connects the App directly to Google Calendar」は、アプリの en のシートの「an optional feature that …」より、機能があると言い切る形に少し寄る。すぐ後の「(optional; only in a version of the App that offers it)」があるので、後の版の約束にはなっていない | — | **リードが決める**。替えるなら「when you use an optional feature that connects the App directly to Google Calendar (only in a version of the App that offers it)」（アプリの en の字の形） |
+| N7 | nit | `docs/SUPPORT.en.md` の版の FAQ の 1 文 | 「on the devices you have updated」に「その版に」が無い（元「その版にした端末」）。文の頭に version 1.5.1 があるので読める | 契約 §7.4 の en の字 | **リードが決める**。替えるなら「on the devices you have updated to it」 |
+| N8 | nit | 審査メモの 1（RN151.1a） | 60 秒ごとを止める条件が「Low Power Mode or on a Mac」だけで、契約 §3.3・PROPOSALS_1_5_1 §1.1 の「熱い時」が無い。審査の人への説明で、利用者向けの文ではない | 契約 §7.3 の字 | **替えない**。足すなら「not in Low Power Mode, when hot or on a Mac」で +10 バイトだが、S2 の後は 1 バイトしか残らないので、ほかを削る要がある（リード） |
+| N9 | nit（訳ではない） | `docs/SUPPORT.md`・`docs/SUPPORT.en.md` の新しい問いの 2 | iOS・iPadOS 17 の道（設定 > カレンダー > アカウント > データの取得方法）は W の【未確認】。日英とも同じ字で、訳のずれではない | — | **リードが決める**。本人の確認ページで【未確認】と見せるか、確かめてから |
+
+### 判定の後に替えた字（S1・S2）
+
+直しの役が 2026-12-09 20:5x JST に替えました。どれも字を足しただけで、ほかの字は 1 字も替えていません（`git diff` で照らした）。
+
+| ファイル | 前（R が見た字） | 後 |
+| --- | --- | --- |
+| `ja/whatsnew.txt`・`source-ja/whatsnew.txt` の 4 行目 | 2027年2月15日に改定します | 2027年2月15日（日本時間）に改定します |
+| `en-US/whatsnew.txt` の 4 行目（en-GB・en-AU・en-CA も） | will change on February 15, 2027. See | will change on February 15, 2027 (Japan time). See |
+| `de-DE` | Am 15. Februar 2027 ändern sich | Am 15. Februar 2027 (japanische Zeit) ändern sich |
+| `fr-FR`（fr-CA も） | changent le 15 février 2027. L’annonce | changent le 15 février 2027 (heure du Japon). L’annonce |
+| `it` | cambiano il 15 febbraio 2027. L’avviso | cambiano il 15 febbraio 2027 (ora del Giappone). L’avviso |
+| `es-MX`・`es-ES` | cambian el 15 de febrero de 2027. Encontrará | cambian el 15 de febrero de 2027 (hora de Japón). Encontrará |
+| `pt-BR` | mudam em 15 de fevereiro de 2027. O aviso | mudam em 15 de fevereiro de 2027 (horário do Japão). O aviso |
+| `pt-PT` | mudam a 15 de fevereiro de 2027. O aviso | mudam a 15 de fevereiro de 2027 (hora do Japão). O aviso |
+| `ko` | 2027년 2월 15일에 개정돼요 | 2027년 2월 15일(일본 시간)에 개정돼요 |
+| `zh-Hans` | 将于 2027年2月15日修订 | 将于 2027年2月15日（日本时间）修订 |
+| `zh-Hant` | 將於 2027年2月15日修訂 | 將於 2027年2月15日（日本時間）修訂 |
+| `review-note.txt` の 14 行目 | elapsed, sync and event-fetch times and counts | elapsed, sync and event-fetch times, calendar kinds and counts |
+
+- 足した字の逆翻訳: 10 の訳と en-US の「（日本時間）」の所は「（日本時間）」、審査メモの「calendar kinds」は「カレンダーの種類」（直しの役が、R の逆翻訳の同じ所に足した。全部の表の † の行）。どれもアプリの `notice.terms.banner` の各言語の字と同じ語なので、25 のアプリの判定とも食い違わない。元を見ない 2 回目の逆翻訳はしていない。
+- `locales.json` の ja と en-US の `whatsnewSource`、`README.md` の 1.5.1 の行、PROPOSALS_1_5_1.md の §1.1〜§1.3・§2・§3 も、この直しに合わせた。
+
+### 全部の表（86 行）
+
+R の 2 つのファイルの表を写しました。es-ES は es-MX と同じ字の所を es-MX の行にまとめてあります（3 つ目の点だけ別の行）。id は `1.5.1.W<点>.<ロケール>`・`RN151.<所>`・`S151.<所>` です。日本語の元は `source-ja/whatsnew.txt` の 1〜5 行目（審査メモは日本語の要約と契約 §7.3、SUPPORT.en は `docs/SUPPORT.md` の同じ所の同じ順の文）。語の読み方: event・évènement・Termin・evento・일정・日程・行程 は「予定」、fetch・abrufen・récupérer・obtener・recuperare・buscar・obter・가져오다・获取・擷取 は「取ってくる」（pt-PT の obter と zh の获取・擷取は「取得する」）、Wolken-Schaltfläche・bouton en forme de nuage・botón de la nube などは「雲のボタン」。引用符の中のアプリの語は、アプリの ja の字に戻して「」に入れ、（）に元の語を添えた所があります。**† の行は、判定の後に直しの役が字を足した行**です（訳の列は今の枝の字、逆翻訳の列の足した所は直しの役の字）。
+
+#### 1 つ目の点（W1）（10 の訳）
+
+元: ・ほかの端末やほかのアプリで作ったり変えたりした予定が、「カレンダー」のアプリを開かなくても出やすくなりました。てがきカレンダーを開いた時、ほかのアプリから戻った時、開いている間もときどき、てがきカレンダーで予定を作ったり変えたりした後にも、iOS・iPadOS に予定を取りに行くよう頼みます（取りに行くかどうかと、いつ届くかは iOS・iPadOS が決めます）。
+
+| id | 訳 | 逆翻訳 | 意味 | 語と事実 | 注 |
+| --- | --- | --- | --- | --- | --- |
+| 1.5.1.W1.de-DE | • Termine, die auf Ihren anderen Geräten oder in anderen Apps erstellt oder geändert wurden, erscheinen jetzt eher, auch wenn Sie die App „Kalender“ nicht öffnen. Die App bittet iOS oder iPadOS, die Termine abzurufen, wenn Sie die App öffnen, wenn Sie aus einer anderen App zurückkehren, von Zeit zu Zeit, während sie geöffnet ist, und nachdem Sie in der App einen Termin erstellt oder geändert haben (ob abgerufen wird und wann die Termine ankommen, entscheidet iOS oder iPadOS). | ・あなたのほかの端末やほかのアプリで作られたり変えられたりした予定が、「カレンダー」のアプリを開かなくても、今は前より早く（eher。「前より起こりやすく」とも読める）出ます。アプリは、あなたがアプリを開いた時、ほかのアプリから戻った時、開いている間ときどき、そしてアプリで予定を作ったり変えたりした後に、iOS または iPadOS に予定を取ってくるよう頼みます（取ってくるかどうかと、予定がいつ着くかは、iOS または iPadOS が決めます）。 | ○ | ○ | 「eher」はふつう「より早く」と読まれる。元の「出やすく」とは言い方が違うが、どちらの読みでも正しく、「必ず」「すぐに」とは言っていない（nit N1）。4 つの時は元の順のまま。iOS oder iPadOS は GLOSSARY §11 とアプリの `sync.footer.events` の字 |
+| 1.5.1.W1.fr-FR | • Les évènements créés ou modifiés sur vos autres appareils ou dans d’autres apps s’affichent désormais plus facilement, sans que vous ayez à ouvrir l’app Calendrier. L’app demande à iOS ou iPadOS de récupérer les évènements quand vous l’ouvrez, quand vous revenez d’une autre app, de temps en temps lorsqu’elle est ouverte, et après que vous avez créé ou modifié un évènement dans l’app (c’est iOS ou iPadOS qui décide s’il les récupère et quand ils arrivent). | ・あなたのほかの端末やほかのアプリで作ったり変えたりした予定が、「カレンダー」のアプリを開かなくても、これからは前より出やすく（表示されやすく）なります。アプリは、あなたがアプリを開いた時、ほかのアプリから戻った時、開いている間ときどき、そしてあなたがアプリで予定を作ったり変えたりした後に、iOS または iPadOS に予定を取ってくるよう頼みます（取ってくるかどうかと、いつ届くかを決めるのは iOS または iPadOS です）。 | ○ | ○ | 元のとおり。l’app Calendrier は説明の字 |
+| 1.5.1.W1.it | • Gli eventi creati o modificati sugli altri Suoi dispositivi o in altre app ora compaiono più facilmente, anche senza aprire l’app Calendario. L’app chiede a iOS o iPadOS di recuperare gli eventi quando la apre, quando torna da un’altra app, di tanto in tanto mentre è aperta e dopo che ha creato o modificato un evento nell’app (è iOS o iPadOS a decidere se recuperarli e quando arrivano). | ・あなたのほかの端末やほかのアプリで作ったり変えたりした予定が、今は「カレンダー」のアプリを開かなくても、前より出やすくなりました。アプリは、あなたがアプリを開いた時、ほかのアプリから戻った時、開いている間ときどき、そしてアプリで予定を作ったり変えたりした後に、iOS または iPadOS に予定を取ってくるよう頼みます（取ってくるかどうかと、いつ届くかを決めるのは iOS または iPadOS です）。 | ○ | ○ | 元のとおり。Lei の形（Suoi・apre・torna・ha creato） |
+| 1.5.1.W1.es-MX（es-ES も同じ字） | • Los eventos creados o modificados en sus otros dispositivos o en otras apps ahora aparecen con más facilidad, sin necesidad de abrir la app Calendario. La app pide a iOS o iPadOS que obtenga los eventos al abrirla, al volver de otra app, de vez en cuando mientras está abierta y después de que usted cree o modifique un evento en la app (iOS o iPadOS decide si los obtiene y cuándo llegan). | ・あなたのほかの端末やほかのアプリで作ったり変えたりした予定が、今は「カレンダー」のアプリを開かなくても、前より出やすくなりました。アプリは、アプリを開いた時、ほかのアプリから戻った時、開いている間ときどき、そしてあなたがアプリで予定を作ったり変えたりした後に、iOS または iPadOS に予定を取ってくるよう頼みます（取ってくるかどうかと、いつ届くかは iOS または iPadOS が決めます）。 | ○ | ○ | 元のとおり。usted |
+| 1.5.1.W1.pt-BR | • Os eventos criados ou alterados nos seus outros dispositivos ou em outros apps agora aparecem com mais facilidade, sem precisar abrir o app Calendário. O app pede ao iOS ou ao iPadOS que busque os eventos quando você abre o app, quando volta de outro app, de vez em quando enquanto ele está aberto e depois que você cria ou altera um evento no app (o iOS ou o iPadOS decide se busca os eventos e quando eles chegam). | ・あなたのほかの端末やほかのアプリで作ったり変えたりした予定が、今は「カレンダー」のアプリを開かなくても、前より出やすくなりました。アプリは、あなたがアプリを開いた時、ほかのアプリから戻った時、アプリが開いている間ときどき、そしてあなたがアプリで予定を作ったり変えたりした後に、iOS または iPadOS に予定を取ってくる（buscar）よう頼みます（予定を取ってくるかどうかと、いつ届くかは iOS または iPadOS が決めます）。 | ○ | ○ | 元のとおり。você |
+| 1.5.1.W1.pt-PT | • Os eventos criados ou alterados nos seus outros dispositivos ou noutras aplicações passam a aparecer com mais facilidade, sem ser preciso abrir a aplicação Calendário. A aplicação pede ao iOS ou ao iPadOS que obtenha os eventos quando a abre, quando volta de outra aplicação, de vez em quando enquanto está aberta e depois de criar ou alterar um evento na aplicação (é o iOS ou o iPadOS que decide se os obtém e quando chegam). | ・あなたのほかの端末やほかのアプリで作ったり変えたりした予定が、「カレンダー」のアプリを開かなくても、これからは前より出やすくなります。アプリは、あなたがアプリを開いた時、ほかのアプリから戻った時、開いている間ときどき、そしてアプリで予定を作ったり変えたりした後に、iOS または iPadOS に予定を取得する（obter）よう頼みます（取得するかどうかと、いつ届くかを決めるのは iOS または iPadOS です）。 | ○ | ○ | 元のとおり。you を言わない 3 人称の丁寧な形で、1.5 の pt-PT（Passa a poder…）と同じ。aplicação・noutras はポルトガルの語 |
+| 1.5.1.W1.ko | • 다른 기기나 다른 앱에서 만들거나 바꾼 일정이 이제 ‘캘린더’ 앱을 열지 않아도 더 쉽게 표시돼요. 앱을 열 때, 다른 앱에서 돌아왔을 때, 앱이 열려 있는 동안에도 때때로, 그리고 앱에서 일정을 만들거나 바꾼 뒤에도 iOS나 iPadOS에 일정을 가져오도록 요청해요(가져올지 여부와 언제 도착할지는 iOS나 iPadOS가 정해요). | ・ほかの端末やほかのアプリで作ったり変えたりした予定が、これからは「カレンダー」のアプリを開かなくても、前より表示されやすくなります。アプリを開く時、ほかのアプリから戻った時、アプリが開いている間もときどき、そしてアプリで予定を作ったり変えたりした後にも、iOS か iPadOS に予定を持ってくるよう頼みます（持ってくるかどうかと、いつ着くかは iOS か iPadOS が決めます）。 | ○ | ○ | 元のとおり（2 文目の主語を言わないのも元と同じ）。해요체 |
+| 1.5.1.W1.zh-Hans | • 在其他设备或其他 App 中创建或更改的日程，现在即使不打开“日历”App，也更容易显示出来。打开 App 时、从其他 App 返回时，以及在 App 中创建或更改日程之后，App 都会请求 iOS 或 iPadOS 获取日程；App 打开期间也会不时请求（是否获取以及何时送达，由 iOS 或 iPadOS 决定）。 | ・ほかの端末やほかの App で作ったり変えたりした予定が、今は「カレンダー」App を開かなくても、前より表示されやすくなりました。App を開いた時、ほかの App から戻った時、そして App で予定を作ったり変えたりした後には、どの時も App が iOS か iPadOS に予定を取得するよう頼みます。App が開いている間も、ときどき頼みます（取得するかどうかと、いつ届くかは、iOS か iPadOS が決めます）。 | ○ | ○ | 「開いている間もときどき」を「；」の後に分けた（X の字の選び 4）。4 つの時は全部そろい、中身は同じ。「都」は「どの時も」で「いつも」ではない |
+| 1.5.1.W1.zh-Hant | • 在其他裝置或其他 App 中製作或更改的行程，現在即使不開啟「行事曆」App，也更容易顯示出來。開啟 App 時、從其他 App 返回時，以及在 App 中製作或更改行程之後，App 都會請求 iOS 或 iPadOS 擷取行程；App 開啟期間也會不時請求（是否擷取以及何時送達，由 iOS 或 iPadOS 決定）。 | （zh-Hans と同じ） | ○ | ○ | zh-Hans と同じ組み立て。製作・擷取は 1.5 とアプリの `sync.footer.events` の字 |
+
+#### 2 つ目の点（W2）（10 の訳）
+
+元: ・画面の上の雲のボタンと、設定 › 同期 の「今すぐ同期」は、手書きの同期の様子にかかわらず、押すたびに予定も取りに行くよう頼みます（これまでは、手書きを送っている途中などには頼まないことがありました）。
+
+| id | 訳 | 逆翻訳 | 意味 | 語と事実 | 注 |
+| --- | --- | --- | --- | --- | --- |
+| 1.5.1.W2.de-DE | • Die Wolken-Schaltfläche oben auf dem Bildschirm und „Jetzt synchronisieren“ unter Einstellungen › Synchronisierung bitten jetzt bei jedem Tippen auch darum, die Termine abzurufen, unabhängig vom Stand der Synchronisierung der Handschrift (bisher geschah das manchmal nicht, etwa während Handschrift gesendet wurde). | ・画面の上の雲のボタンと、設定 › 同期 の「今すぐ同期」は、今は、タップするたびに予定を取ってくることも頼みます。手書きの同期の進み具合にかかわらずです（これまでは、たとえば手書きを送っている間に、それが起きないことがときどきありました）。 | ○ | ○ | Einstellungen・Synchronisierung・„Jetzt synchronisieren“ はアプリの字 |
+| 1.5.1.W2.fr-FR | • Le bouton en forme de nuage en haut de l’écran et « Synchroniser maintenant » dans Réglages › Synchronisation demandent désormais aussi la récupération des évènements chaque fois que vous les touchez, quel que soit l’état de la synchronisation de l’écriture manuscrite (auparavant, il arrivait qu’ils ne la demandent pas, par exemple pendant l’envoi de l’écriture manuscrite). | ・画面の上の雲の形のボタンと、設定 › 同期 の「今すぐ同期」は、これからは、あなたが触れるたびに予定の取得も頼みます。手書きの同期の状態がどうであってもです（以前は、たとえば手書きを送っている間に、それを頼まないことがありました）。 | ○ | ○ | Réglages・Synchronisation・« Synchroniser maintenant » はアプリの字（U+00A0 あり） |
+| 1.5.1.W2.it | • Ogni volta che tocca il pulsante a forma di nuvola in alto sullo schermo o “Sincronizza ora” in Impostazioni › Sincronizzazione, l’app chiede anche di recuperare gli eventi, qualunque sia lo stato della sincronizzazione della scrittura a mano (prima, a volte non lo chiedeva, ad esempio mentre la scrittura a mano veniva inviata). | ・画面の上の雲の形のボタンか、設定 › 同期 の「今すぐ同期」をタップするたびに、アプリは予定を取ってくることも頼みます。手書きの同期の状態がどうであってもです（以前は、たとえば手書きが送られている間に、それを頼まないことがときどきありました）。 | ○ | ○ | 主語をアプリに組み替えた（X の字の選び 5）。「押すたびに・予定も」は同じ。Impostazioni・Sincronizzazione・“Sincronizza ora” はアプリの字 |
+| 1.5.1.W2.es-MX（es-ES も同じ字） | • Cada vez que toca el botón de la nube en la parte superior de la pantalla o “Sincronizar ahora” en Ajustes › Sincronización, la app también pide obtener los eventos, sea cual sea el estado de la sincronización de la escritura a mano (antes, a veces no lo pedía, por ejemplo, mientras se enviaba la escritura a mano). | ・画面の上の雲のボタンか、設定 › 同期 の「今すぐ同期」をタップするたびに、アプリは予定を取ってくることも頼みます。手書きの同期の状態がどうであってもです（以前は、たとえば手書きを送っている間に、それを頼まないことがときどきありました）。 | ○ | ○ | it と同じ組み替え。Ajustes・Sincronización・“Sincronizar ahora” はアプリの es の字 |
+| 1.5.1.W2.pt-BR | • Sempre que você toca no botão da nuvem no alto da tela ou em “Sincronizar agora” em Ajustes › Sincronização, o app agora também pede que os eventos sejam buscados, seja qual for o estado da sincronização da escrita à mão (antes, às vezes ele não pedia, por exemplo, enquanto a escrita à mão estava sendo enviada). | ・画面の上の雲のボタンか、設定 › 同期 の「今すぐ同期」をタップするたびに、アプリは今は予定を取ってくることも頼みます。手書きの同期の状態がどうであってもです（以前は、たとえば手書きが送られている途中に、頼まないことがときどきありました）。 | ○ | ○ | it と同じ組み替え。Ajustes・Sincronização・“Sincronizar agora” はアプリの字 |
+| 1.5.1.W2.pt-PT | • Sempre que toca no botão da nuvem no topo do ecrã ou em “Sincronizar agora” em Ajustes › Sincronização, a aplicação passa também a pedir que os eventos sejam obtidos, seja qual for o estado da sincronização da escrita à mão (antes, por vezes não o pedia, por exemplo, enquanto a escrita à mão estava a ser enviada). | ・画面の上の雲のボタンか、設定 › 同期 の「今すぐ同期」をタップするたびに、アプリはこれから予定の取得も頼むようになります。手書きの同期の状態がどうであってもです（以前は、たとえば手書きを送っている途中に、頼まないことがときどきありました）。 | ○ | ○ | アプリの語は pt-BR の字（GLOSSARY §1）。no topo do ecrã・estava a ser はポルトガルの形 |
+| 1.5.1.W2.ko | • 화면 위쪽의 구름 버튼과 설정 › 동기화의 ‘지금 동기화’는 이제 손글씨 동기화 상태와 관계없이 탭할 때마다 일정도 가져오도록 요청해요(전에는 손글씨를 보내는 중일 때 등에는 요청하지 않을 때가 있었어요). | ・画面の上の方の雲のボタンと、設定 › 同期 の「今すぐ同期」は、これからは手書きの同期の状態に関係なく、タップするたびに予定も持ってくるよう頼みます（前は、手書きを送っている途中などには、頼まないことがありました）。 | ○ | ○ | 元と同じ形。설정・동기화・‘지금 동기화’ はアプリの字 |
+| 1.5.1.W2.zh-Hans | • 屏幕顶部的云朵按钮和“设置” › “同步”中的“立即同步”，现在无论手写内容的同步状态如何，每次轻点都会同时请求获取日程（以前在发送手写内容期间等情况下，有时不会请求）。 | ・画面の上の雲のボタンと、「設定」›「同期」の中の「今すぐ同期」は、今は手書きの同期の状態にかかわらず、タップするたびに、あわせて（同时）予定の取得も頼みます（以前は、手書きを送っている間などには、頼まないことがときどきありました）。 | ○ | ○ | 「同时」は「あわせて・も」の意味で元の「予定も」。设置・同步・立即同步 はアプリの字。道の語も引用符で囲む（X の字の選び 1。説明の形） |
+| 1.5.1.W2.zh-Hant | • 螢幕頂端的雲朵按鈕和「設定」›「同步」中的「立即同步」，現在無論手寫內容的同步狀態如何，每次點一下都會同時請求擷取行程（以前在傳送手寫內容期間等情況下，有時不會請求）。 | （zh-Hans と同じ） | ○ | ○ | 設定・同步・立即同步 はアプリの字。點一下 |
+
+#### 3 つ目の点（W3）（10 の訳）
+
+元: ・予定の編集の画面で保存や削除をする前に、予定を読み直すようにしました。ほかの端末で消された予定は、その変化がこの端末に届いていれば、古い中身で書き戻しません。
+
+| id | 訳 | 逆翻訳 | 意味 | 語と事実 | 注 |
+| --- | --- | --- | --- | --- | --- |
+| 1.5.1.W3.de-DE | • Auf dem Bildschirm „Termin bearbeiten“ liest die App den Termin jetzt erneut, bevor sie ihn sichert oder löscht. Ein Termin, der auf einem anderen Gerät gelöscht wurde, wird nicht mit dem alten Inhalt zurückgeschrieben, wenn diese Änderung bereits auf diesem Gerät angekommen ist. | ・「予定を編集」の画面で、アプリは今は、予定を保存（sichern）か削除する前に、予定を読み直します。ほかの端末で削除された予定は、その変化がもうこの端末に着いていれば、古い中身で書き戻されません。 | ○ | ○ | „Termin bearbeiten“ はアプリの `event.title.edit`。sichern はアプリの保存の字 |
+| 1.5.1.W3.fr-FR | • Sur l’écran « Modifier l’évènement », l’app relit désormais l’évènement avant de l’enregistrer ou de le supprimer. Un évènement supprimé sur un autre appareil n’est pas réécrit avec son ancien contenu si cette modification est déjà parvenue sur cet appareil. | ・「予定を編集」の画面で、アプリはこれから、予定を保存または削除する前に読み直します。ほかの端末で削除された予定は、その変化がもうこの端末に届いていれば、前の中身で書き直されません。 | ○ | ○ | « Modifier l’évènement » はアプリの字（’ は U+2019） |
+| 1.5.1.W3.it | • Nella schermata “Modifica evento”, l’app ora rilegge l’evento prima di salvarlo o eliminarlo. Un evento eliminato su un altro dispositivo non viene riscritto con il contenuto precedente, se quella modifica è già arrivata su questo dispositivo. | ・「予定を編集」の画面で、アプリは今は、予定を保存または削除する前に読み直します。ほかの端末で削除された予定は、その変化がもうこの端末に届いていれば、前の中身で書き直されません。 | ○ | ○ | “Modifica evento” はアプリの字 |
+| 1.5.1.W3.es-MX | • En la pantalla “Editar evento”, la app ahora vuelve a leer el evento antes de guardarlo o eliminarlo. Un evento eliminado en otro dispositivo no se vuelve a escribir con su contenido anterior si ese cambio ya llegó a este dispositivo. | ・「予定を編集」の画面で、アプリは今は、予定を保存または削除する前に読み直します。ほかの端末で削除された予定は、その変化がもうこの端末に届いていれば、前の中身で書き直されません。 | ○ | ○ | “Editar evento” はアプリの es の字 |
+| 1.5.1.W3.es-ES | （es-MX の「ya llegó」を「ya ha llegado」にした字） | （es-MX と同じ） | ○ | ○ | スペインの現在完了。意味は同じ |
+| 1.5.1.W3.pt-BR | • Na tela “Editar evento”, o app agora lê o evento de novo antes de salvar ou apagar. Um evento apagado em outro dispositivo não é gravado de volta com o conteúdo antigo, se essa alteração já tiver chegado a este dispositivo. | ・「予定を編集」の画面で、アプリは今は、保存または削除の前に予定をもう一度読みます。ほかの端末で削除された予定は、その変化がもうこの端末に届いていれば、古い中身で書き戻されません。 | ○ | ○ | “Editar evento” はアプリの字 |
+| 1.5.1.W3.pt-PT | • No ecrã “Editar evento”, a aplicação passa a ler novamente o evento antes de o guardar ou eliminar. Um evento eliminado noutro dispositivo não volta a ser gravado com o conteúdo antigo, se essa alteração já tiver chegado a este dispositivo. | ・「予定を編集」の画面で、アプリはこれから、予定を保存（guardar）または削除（eliminar）する前に読み直します。ほかの端末で削除された予定は、その変化がもうこの端末に届いていれば、古い中身でもう一度書き込まれることはありません。 | ○ | ○ | 画面の名前はアプリの pt-BR の字。guardar・eliminar は動詞なので pt-PT の語でよい（ボタンの名前として囲んでいない） |
+| 1.5.1.W3.ko | • ‘일정 편집’ 화면에서 저장하거나 삭제하기 전에 일정을 다시 읽도록 했어요. 다른 기기에서 삭제된 일정은 그 변경이 이 기기에 전달되었다면 예전 내용으로 다시 쓰지 않아요. | ・「予定を編集」の画面で、保存したり削除したりする前に、予定を読み直すようにしました。ほかの端末で削除された予定は、その変化がこの端末に届いていれば、前の中身でもう一度書きません。 | ○ | ○ | 元と同じ形。‘일정 편집’ はアプリの字 |
+| 1.5.1.W3.zh-Hans | • 现在在“编辑日程”屏幕中保存或删除之前，会重新读取日程。在其他设备上删除的日程，如果该更改已送达此设备，就不会用旧内容写回。 | ・今は「予定を編集」の画面で保存や削除をする前に、予定を読み直します。ほかの端末で削除された予定は、その変更がこの端末に届いていれば、古い中身で書き戻されません。 | ○ | ○ | “编辑日程” はアプリの字 |
+| 1.5.1.W3.zh-Hant | • 現在在「編輯行程」畫面中儲存或刪除之前，會重新讀取行程。在其他裝置上刪除的行程，如果該變更已送達這部裝置，就不會用舊內容寫回。 | （zh-Hans と同じ） | ○ | ○ | 「編輯行程」はアプリの字 |
+
+- 10 の訳とも、画面の名前を引用符で言う（元は「予定の編集の画面」で、名前を囲まない）。アプリの題名どおりなので、意味は同じで、読み手には見つけやすい（X の字の選び 6）。
+
+#### 4 つ目の点（W4）（10 の訳）
+
+元: ・利用規約とプライバシーポリシーを、2027年2月15日（日本時間）に改定します。お知らせは、設定 › 情報 の「規約の改定のお知らせ」と、サポートページにあります。（判定の後の字。R が訳し戻した時の元と訳には「（日本時間）」が無かった）
+
+| id | 訳 | 逆翻訳 | 意味 | 語と事実 | 注 |
+| --- | --- | --- | --- | --- | --- |
+| 1.5.1.W4.de-DE | • Am 15. Februar 2027 (japanische Zeit) ändern sich die Nutzungsbedingungen des Dienstes und die Datenschutzerklärung. Den Hinweis dazu finden Sie unter Einstellungen › Info bei „Änderungen der Bedingungen“ und auf der Support-Seite. | ・2027年2月15日（日本時間）に、サービスの利用規約とプライバシーポリシーが変わります。そのお知らせは、設定 › 情報 の「規約の改定」（Änderungen der Bedingungen）と、サポートページにあります。 | ○ | ○ | † 設定の行の長い字 Nutzungsbedingungen des Dienstes（紙の上の行は短い Nutzungsbedingungen。GLOSSARY §11 の決め）。Info・„Änderungen der Bedingungen“ はアプリの字。日付は DateFormatter の字 |
+| 1.5.1.W4.fr-FR | • Les Conditions de service et la Politique de confidentialité changent le 15 février 2027 (heure du Japon). L’annonce se trouve dans Réglages › Informations, sous « Modification des conditions », et sur la page d’assistance. | ・利用規約（Conditions de service）とプライバシーポリシーは、2027年2月15日（日本時間）に変わります。お知らせは、設定 › 情報 の「規約の改定」（Modification des conditions）の下と、サポートページにあります。 | ○ | ○ | † アプリの字。現在形は GLOSSARY §11 の決め |
+| 1.5.1.W4.it | • Le Condizioni del servizio e l’Informativa sulla privacy cambiano il 15 febbraio 2027 (ora del Giappone). L’avviso si trova in Impostazioni › Informazioni, alla voce “Modifiche alle condizioni”, e sulla pagina di supporto. | ・利用規約とプライバシーポリシーは、2027年2月15日（日本時間）に変わります。お知らせは、設定 › 情報 の「規約の改定」（Modifiche alle condizioni）の項と、サポートページにあります。 | ○ | ○ | † アプリの字 |
+| 1.5.1.W4.es-MX（es-ES も同じ字） | • Las Condiciones del servicio y la Política de privacidad cambian el 15 de febrero de 2027 (hora de Japón). Encontrará el aviso en “Cambios en las condiciones”, en Ajustes › Información, y en la página de soporte. | ・利用規約とプライバシーポリシーは、2027年2月15日（日本時間）に変わります。お知らせは、設定 › 情報 の「規約の改定」（Cambios en las condiciones）と、サポートページにあります。 | ○ | ○ | † アプリの es の字 |
+| 1.5.1.W4.pt-BR | • Os Termos de Serviço e a Política de Privacidade mudam em 15 de fevereiro de 2027 (horário do Japão). O aviso está em “Alterações nos termos”, em Ajustes › Sobre, e na página de suporte. | ・利用規約とプライバシーポリシーは、2027年2月15日（日本時間）に変わります。お知らせは、設定 › 情報（Sobre）の「規約の変更」（Alterações nos termos）と、サポートページにあります。 | ○ | ○ | † アプリの字 |
+| 1.5.1.W4.pt-PT | • Os Termos de Serviço e a Política de Privacidade mudam a 15 de fevereiro de 2027 (hora do Japão). O aviso está em “Alterações nos termos”, em Ajustes › Sobre, e na página de suporte. | （pt-BR と同じ） | ○ | ○ | † 日付の前置詞 a はポルトガルの形。規約の名前は設定とシートに出る pt-BR の字（X の字の選び 7） |
+| 1.5.1.W4.ko | • 서비스 약관과 개인정보 처리방침이 2027년 2월 15일(일본 시간)에 개정돼요. 안내는 설정 › 정보의 ‘약관 개정 안내’와 지원 페이지에 있어요. | ・サービス約款（利用規約）と個人情報処理方針（プライバシーポリシー）が、2027年2月15日（日本時間）に改定されます。案内は、設定 › 情報 の「約款改定の案内」と、サポートページにあります。 | ○ | ○ | † アプリの字 |
+| 1.5.1.W4.zh-Hans | • 服务条款和隐私政策将于 2027年2月15日（日本时间）修订。通知可在“设置” › “关于”中的“条款修订通知”和支持页面查看。 | ・利用規約とプライバシーポリシーは、2027年2月15日（日本時間）に改定されます。お知らせは、「設定」›「情報」の中の「規約の改定のお知らせ」と、サポートページで見られます。 | ○ | ○ | † アプリの字。「将于 」の後の空白はアプリの紙の上の行と同じ |
+| 1.5.1.W4.zh-Hant | • 服務條款和隱私權政策將於 2027年2月15日（日本時間）修訂。通知可在「設定」›「關於」中的「條款修訂通知」和支援頁面查看。 | （zh-Hans と同じ） | ○ | ○ | † アプリの字 |
+
+- R が見た時は、元にも訳にも「（日本時間）」が無かった（S1。訳の誤りではない）。判定の後に、元と 10 の訳の日付のすぐ後に「（日本時間）」の字を足した（† の行。訳の字は GLOSSARY §11 の 4 行目とアプリの `notice.terms.banner` の形、逆翻訳の「（日本時間）」は直しの役が足した。R の逆翻訳ではない）。
+
+#### 5 つ目の点（W5）（10 の訳）
+
+元: ・iPad と iPhone の両方をこの版にすると、どちらの端末でも予定が出やすくなります。手書きのデータは変わりません。
+
+| id | 訳 | 逆翻訳 | 意味 | 語と事実 | 注 |
+| --- | --- | --- | --- | --- | --- |
+| 1.5.1.W5.de-DE | • Wenn Sie sowohl Ihr iPad als auch Ihr iPhone auf diese Version aktualisieren, erscheinen Termine auf beiden Geräten eher. Ihre Handschriftdaten ändern sich nicht. | ・iPad と iPhone の両方をこの版に更新すると、両方の端末で予定が前より早く（出やすく）出ます。あなたの手書きのデータは変わりません。 | ○ | ○ | eher は W1 と同じ（N1） |
+| 1.5.1.W5.fr-FR | • Si vous mettez à jour à la fois votre iPad et votre iPhone vers cette version, les évènements s’affichent plus facilement sur les deux appareils. Vos données d’écriture manuscrite ne changent pas. | ・iPad と iPhone の両方をこの版に更新すると、両方の端末で予定が前より出やすくなります。あなたの手書きのデータは変わりません。 | ○ | ○ | 元のとおり |
+| 1.5.1.W5.it | • Se aggiorna a questa versione sia l’iPad sia l’iPhone, gli eventi compariranno più facilmente su entrambi i dispositivi. I dati della scrittura a mano non cambiano. | ・iPad と iPhone の両方をこの版に更新すると、両方の端末で予定が前より出やすくなります。手書きのデータは変わりません。 | ○ | ○ | 元のとおり |
+| 1.5.1.W5.es-MX（es-ES も同じ字） | • Si actualiza a esta versión tanto el iPad como el iPhone, los eventos aparecerán con más facilidad en ambos dispositivos. Los datos de su escritura a mano no cambian. | （it と同じ） | ○ | ○ | 元のとおり |
+| 1.5.1.W5.pt-BR | • Se você atualizar tanto o iPad quanto o iPhone para esta versão, os eventos vão aparecer com mais facilidade nos dois dispositivos. Os dados da sua escrita à mão não mudam. | （it と同じ） | ○ | ○ | 元のとおり |
+| 1.5.1.W5.pt-PT | • Se atualizar tanto o iPad como o iPhone para esta versão, os eventos passam a aparecer com mais facilidade nos dois dispositivos. Os dados da sua escrita à mão não mudam. | （it と同じ） | ○ | ○ | 元のとおり |
+| 1.5.1.W5.ko | • iPad와 iPhone을 모두 이 버전으로 업데이트하면 두 기기 모두에서 일정이 더 쉽게 표시돼요. 손글씨 데이터는 바뀌지 않아요. | ・iPad と iPhone を両方ともこの版に更新すると、両方の端末で予定が前より表示されやすくなります。手書きのデータは変わりません。 | ○ | ○ | 元のとおり |
+| 1.5.1.W5.zh-Hans | • 将 iPad 和 iPhone 都更新到此版本后，两台设备上的日程都会更容易显示。手写内容的数据不会改变。 | ・iPad と iPhone をどちらもこの版に更新すると、2 台の端末の予定がどちらも前より表示されやすくなります。手書きの中身のデータは変わりません。 | ○ | ○ | 「后」は「〜した後」で、元の「〜すると」と同じ |
+| 1.5.1.W5.zh-Hant | • 將 iPad 和 iPhone 都更新到此版本後，兩部裝置上的行程都會更容易顯示。手寫內容的資料不會改變。 | （zh-Hans と同じ） | ○ | ○ | 元のとおり |
+
+#### en-US の新機能の文（`docs/store/en-US/whatsnew.txt`）
+
+| id | 訳 | 逆翻訳 | 意味 | 語と事実 | 注 |
+| --- | --- | --- | --- | --- | --- |
+| 1.5.1.W1.en-US | • Events created or changed on your other devices or in other apps now show up more readily, without opening the Calendar app. The app asks iOS and iPadOS to fetch events when you open it, when you come back from another app, from time to time while it is open, and after you create or change an event in the app (iOS and iPadOS decide whether and when to fetch). | ・あなたのほかの端末やほかのアプリで作ったり変えたりした予定が、「カレンダー」のアプリを開かなくても、前より出やすくなりました。アプリは、あなたがアプリを開いた時、ほかのアプリから戻った時、開いている間ときどき、そしてアプリで予定を作ったり変えたりした後に、iOS と iPadOS に予定を取ってくるよう頼みます（取ってくるかどうかと、いつ取ってくるかは、iOS と iPadOS が決めます）。 | ○ | ○ | 括弧の後ろ半分が元の「いつ届くか」でなく「いつ取ってくるか」（契約の字。N2）。どちらも正しい。「iOS and iPadOS」はアプリの `sync.footer.events` の「iOS or iPadOS」と違うが、画面の名前ではない（1.4.5 の en-US も and） |
+| 1.5.1.W2.en-US | • The cloud button at the top of the screen and Sync Now (Settings › Sync) now always ask for events too, whatever the handwriting sync is doing (before, they sometimes did not ask, for example while handwriting was being sent). | ・画面の上の雲のボタンと Sync Now（今すぐ同期。Settings › Sync＝設定 › 同期）は、手書きの同期が何をしていても、今は必ず予定も頼みます（前は、たとえば手書きを送っている間に、頼まないことがときどきありました）。 | ○ | △（書き方） | 「always」は元の「押すたびに」と同じ意味（押した時に限る文脈）。字は `settings.sync.now`・`settings.title`・`settings.sync.header` のとおりだが、**Sync Now だけ引用符が無い**（4 つ目の点は “Changes to the Terms” と囲み、GLOSSARY §1 は en “ ”、1.4.5 の en-US は “Sync Now”、10 の訳はどれも囲む。nit N3） |
+| 1.5.1.W3.en-US | • The event editor now reads the event again before it saves or deletes, so an event deleted on another device is not written back with old details, once that change has reached this device. | ・予定の編集画面は、保存や削除の前に予定を読み直すようになったので、ほかの端末で消された予定は、その変化がこの端末に届いた後なら、古い中身で書き戻されません。 | ○ | ○ | 「once」は元の「届いていれば」と同じ条件。画面の題名（Edit Event）は言わない（契約の字） |
+| 1.5.1.W4.en-US | • The Terms of Service and the Privacy Policy will change on February 15, 2027 (Japan time). See “Changes to the Terms” in Settings › About, and the support page. | ・利用規約とプライバシーポリシーは、2027年2月15日（日本時間）に変わります。設定 › 情報 の「規約の改定のお知らせ」と、サポートページを見てください。 | ○ | ○ | † アプリの字（Terms of Service・Privacy Policy・About・Changes to the Terms）。日付は DateFormatter の en_US の字。「 (Japan time)」は判定の後に足した（S1。アプリの `notice.terms.banner` の en の字） |
+| 1.5.1.W5.en-US | • Update both your iPad and your iPhone to this version so events show up more readily on both. Your handwriting data does not change. | ・iPad と iPhone の両方をこの版に更新して、どちらでも予定が出やすくなるようにしてください。手書きのデータは変わりません。 | ○ | ○ | 元は「〜すると…出やすくなります」の条件の文で、en は「更新してください」の勧め（契約の字。N4）。言うことの中身は同じで、約束は増えていない |
+
+#### 審査メモの 1.5.1 の段（`docs/store/review-note.txt`。審査の人だけが読む）
+
+| id | 訳 | 逆翻訳 | 意味 | 語と事実 | 注 |
+| --- | --- | --- | --- | --- | --- |
+| RN151.1a | 1. The app asks iOS to fetch calendar events on launch, on return to the foreground (again 5 s and 15 s later), about every 60 s while open (not in Low Power Mode or on a Mac) and 2 s after its own event edits; never in the background. | 1. アプリは、起動の時、前面に戻った時（さらに 5 秒後と 15 秒後にもう一度）、開いている間はおよそ 60 秒ごと（低電力モードの時と Mac ではしない）、そして自分で予定を書き込んだ 2 秒後に、iOS にカレンダーの予定を取ってくるよう頼む。裏では決してしない。 | ○ | ○ | 日本語の要約「起動・戻り・開いている間・自分の書き込みの後。裏ではしない」と合う。60 秒ごとを止める条件に、契約 §3.3・PROPOSALS §1.1 の「熱い時」が無い（N8。契約の字） |
+| RN151.1b | The cloud button and Settings > Sync > Sync Now always ask too, whatever the handwriting sync state. | 雲のボタンと 設定 > 同期 > 今すぐ同期 も、手書きの同期の状態にかかわらず、必ず頼む。 | ○ | ○ | 要約「雲のボタンと今すぐ同期は必ず頼む」と合う。審査メモはほかの所も道の語を囲まない形 |
+| RN151.2 | 2. Before a save or delete in the event editor, the event is read again; if another device's deletion or move has arrived, "The event cannot be found" appears and nothing is written. | 2. 予定の編集画面で保存や削除をする前に、予定を読み直す。ほかの端末での削除か移動が届いていれば、「予定が見つかりません」が出て、何も書き込まない。 | ○ | ○ | "The event cannot be found" はアプリの en の `event.error.eventNotFound` の頭の字。要約「編集の保存の前に読み直す」と合う |
+| RN151.3a | 3. A one-time notice (also Settings > About > Changes to the Terms) says the Terms of Service and the Privacy Policy change on February 15, 2027, adding sections for an optional Google Calendar connection planned for a later version. | 3. 一度だけ出るお知らせ（設定 > 情報 > 規約の改定のお知らせ からも開ける）が、利用規約とプライバシーポリシーが 2027年2月15日に変わり、後の版で予定している任意の Google カレンダーの接続のための節が足されることを伝える。 | ○ | ○ | 要約「後の版の任意の Google 接続のため」と合う。「planned for a later version」は審査の人への説明で、利用者に見せる文ではない（店の文と SUPPORT とアプリは後の版を言わない。契約 §7.1・§7.3） |
+| RN151.3b | This version has no Google sign-in or Google code and does not connect to Google. | この版には Google のサインインも Google のコードも無く、Google とつながない。 | ○ | ○ | 要約「この版は Google とつながない」と合う |
+| RN151.3c | App Privacy stays "Data Not Collected". | App のプライバシーは「データの収集なし」のまま。 | ○ | ○ | 要約「データ…は同じ」と合う |
+| RN151.L14 | （14 行目の替えた所）… touch types, sizes, elapsed, sync and event-fetch times, calendar kinds and counts (no handwriting content, dates or personal information) … | …触れ方の種類、大きさ、経過・同期・予定の取得の時間、カレンダーの種類と回数（手書きの中身・日付・個人の情報は無い）… | ○ | ○ | † 判定の後に「calendar kinds」を足した（S2。契約 §7.3 の字から離れる。逆翻訳の「カレンダーの種類」は直しの役が足した） |
+| RN151.ja | （28 行目。日本語の要約） | —（日本語の元そのもの） | — | ○ | 契約 §7.3 の字と 1 字も同じ。英語の 1〜3 の要約になっている |
+
+#### SUPPORT.en で足した文（`docs/SUPPORT.en.md`。元は `docs/SUPPORT.md` の同じ所の同じ順の文）
+
+| id | 訳 | 逆翻訳 | 元 | 意味 | 語と事実 | 注 |
+| --- | --- | --- | --- | --- | --- | --- |
+| S151.s5 | If an event changed on another device takes a long time to appear, see also the next question. | ほかの端末で変えた予定が出るまでに長くかかるときは、次の問いも見てください。 | ほかの端末で変えた予定がなかなか出ないときは、下の問いも見てください。 | ○ | ○ | 新しい問いはすぐ次なので「next」で合う |
+| S151.q.h | ### Events changed on another device or in Google Calendar are slow to appear | ほかの端末や Google カレンダーで変えた予定が、出るのが遅い | ほかの端末や Google カレンダーで変えた予定が、なかなか出ない | ○ | ○ | SUPPORT は Google の名前を書いてよい（店の文ではない） |
+| S151.q.1 | 1. Tap the cloud button at the top of the screen, and wait about a minute. | 1. 画面の上の雲のボタンをタップして、1 分ほど待ってください。 | 1. 画面の上の雲のボタンを押して、1 分ほど待ってください。 | ○ | ○ | GLOSSARY §11 の語 |
+| S151.q.2a | 2. How often Google Calendar events arrive depends on the “Fetch New Data” setting of iOS and iPadOS. | 2. Google カレンダーの予定がどのくらいの間隔で届くかは、iOS と iPadOS の「データの取得方法」の設定で決まります。 | Google カレンダーの予定は、iOS・iPadOS の「データの取得方法」で届く間隔が決まります。 | ○ | ○ | 「Fetch New Data」は今の「同期の間隔」の行と同じ字 |
+| S151.q.2b | In Settings > Apps > Calendar > Calendar Accounts > Fetch New Data, set your Google account to “Fetch”, and choose a setting such as “Every 15 Minutes” (on iOS and iPadOS 17: Settings > Calendar > Accounts > Fetch New Data). | 設定 > アプリ > カレンダー > カレンダーアカウント > データの取得方法 で、Google のアカウントを「フェッチ」にし、「15 分ごと」などの設定を選んでください（iOS と iPadOS 17 では：設定 > カレンダー > アカウント > データの取得方法）。 | 「設定」→「アプリ」→「カレンダー」→「カレンダーアカウント」→「データの取得方法」で、…（iOS・iPadOS 17 では「設定」→「カレンダー」→「アカウント」→「データの取得方法」）。 | ○ | ○ | 日英で同じ道。17 の道は W の【未確認】で、日英とも同じ字（N9。訳のずれではない） |
+| S151.q.2c | With “Automatically”, new data may be fetched only while the device is charging and on Wi-Fi. | 「自動」だと、新しいデータは、端末が充電中で Wi-Fi につながっている間にしか取得されないことがあります。 | 「自動」だと、充電中で Wi‑Fi のときしか取得されないことがあります。 | ○ | ○ | 元のとおり |
+| S151.q.3 | 3. Open the Calendar app, and pull down on the list to refresh it. | 3. カレンダーのアプリを開き、一覧を下へ引いて更新してください。 | 3. 「カレンダー」のアプリを開き、一覧を下へ引いて更新してください。 | ○ | ○ | 元のとおり |
+| S151.q.4 | 4. If the event still does not appear, check on icloud.com or calendar.google.com that it is in that calendar. | 4. それでも予定が出ないときは、icloud.com か calendar.google.com で、予定がそのカレンダーに入っているかを確かめてください。 | 4. それでも出ないときは、icloud.com か calendar.google.com で、予定がそのカレンダーに入っているかを見てください。 | ○ | ○ | 元のとおり |
+| S151.q.p1 | Events you create or move in the App are saved to the calendar on your device right away. | このアプリで作ったり動かしたりした予定は、すぐに端末のカレンダーに保存されます。 | てがきカレンダーで作ったり動かしたりした予定は、すぐ端末のカレンダーに保存されます。 | ○ | ○ | 「the App」はファイルの決めた呼び方 |
+| S151.q.p2 | How quickly they reach your other devices is decided by iCloud or Google and by iOS and iPadOS. | それがほかの端末にどのくらい早く届くかは、iCloud か Google と、iOS と iPadOS が決めます。 | ほかの端末に届く早さは、iCloud や Google と iOS・iPadOS が決めます。 | ○ | ○ | 元のとおり |
+| S151.v | The event fetching of version 1.5.1 works on the devices you have updated. Events and handwriting data do not change. | 版 1.5.1 の予定の取りに行きは、あなたが更新した端末で働きます。予定と手書きのデータは変わりません。 | 1.5.1 の予定の取りに行きは、その版にした端末で働きます。予定と手書きのデータは変わりません。 | ○ | ○ | 「updated」に「その版に」が無い。文の頭に 1.5.1 があるので読めるが、元より少しあいまい（N7。契約の en の字） |
+| S151.o5 | Events are the ones iOS or iPadOS has brought to this device from each calendar. The App asks iOS or iPadOS to fetch them when you open it, while it is open, and when you tap the cloud button at the top of the screen. | 予定は、iOS か iPadOS が各カレンダーからこの端末に届けたものです。このアプリは、開いた時、開いている間、画面の上の雲のボタンをタップした時に、予定を取ってくるよう iOS か iPadOS に頼みます。 | 予定は、iOS・iPadOS が各カレンダーから端末に届けたものを表示します。このアプリは、開いた時・開いている間・画面の上の雲のボタンを押した時に、予定を取りに行くよう iOS・iPadOS に頼みます。 | ○ | △（字） | 意味は同じ。契約 §7.4 は「設定の一文と同じ字」だが、アプリの en の `sync.footer.events` は「The app asks」で、ここは「The App asks」（N5）。`web151_support` は頭の字だけを照らすので通る |
+| S151.l.1 | From 1.5.1, the App asks iOS or iPadOS to fetch events when you open it, when you come back from another app, from time to time while it is open, and after you create or change an event in the App. | 1.5.1 からは、アプリを開いた時、ほかのアプリから戻った時、開いている間ときどき、アプリで予定を作ったり変えたりした後に、このアプリは iOS か iPadOS に予定を取ってくるよう頼みます。 | 1.5.1 からは、アプリを開いた時、ほかのアプリから戻った時、開いている間もときどき、アプリで予定を作ったり変えたりした後にも、iOS・iPadOS に予定の取得を頼みます。 | ○ | ○ | 元のとおり。「From 1.5.1」は `web151_support` の MARK の字 |
+| S151.l.2 | The cloud button at the top of the screen and “Sync Now” in the App's Settings > Sync ask whenever you tap them, whatever the handwriting sync is doing. | 画面の上の雲のボタンと、このアプリの 設定 > 同期 の「今すぐ同期」は、手書きの同期が何をしていても、タップするたびに頼みます。 | 画面の上の雲のボタンと、設定 › 同期 の「今すぐ同期」は、押したときは、手書きの同期の状態にかかわらず頼みます。 | ○ | ○ | 「whenever」は「押したときはいつも」で元と同じ。“Sync Now” はアプリの字 |
+| S151.n1 | December XX, 2026: **The Terms of Service and the Privacy Policy will change on February 15, 2027 (Japan time).** | 2026年12月XX日：利用規約とプライバシーポリシーは、2027年2月15日（日本時間）に変わります。 | 2026年12月XX日：利用規約とプライバシーポリシーを、2027年2月15日（日本時間）に改定します。 | ○ | ○ | 「XX」は公開日に道具が入れる |
+| S151.n2 | What changes: They add how Google data is handled, and the rules, when you use the feature that connects the App directly to Google Calendar (optional; only in a version of the App that offers it). | 変わること：Google カレンダーにこのアプリを直接つなぐその機能（任意。その機能のある版のアプリでだけ）を使うときの、Google のデータの扱いと決まりを書き足します。 | 変わること: Google カレンダーにアプリから直接つなぐ機能（任意。この機能のある版のアプリでだけ使えます）を使うときの、Google のデータの扱いと決まりを書き足します。 | ○ | ○ | 後の版を約束する字は無い。「the feature」はアプリの en のシートの「an optional feature」より少し言い切る形（N6） |
+| S151.n3 | The Privacy Policy also adds how events are used by today's features, such as duplicating an event, creating one with a long press, and asking iOS or iPadOS to fetch events. | プライバシーポリシーには、予定の複製、長押しでの予定の作成、iOS か iPadOS に予定の取得を頼むことなど、今の機能での予定の使い方も書き足します。 | プライバシーポリシーには、予定の複製や長押しでの作成、iOS・iPadOS に予定の取得を頼むことなど、今の機能での予定の使い方も書き足します。 | ○ | ○ | 元のとおり |
+| S151.n4 | What does not change: The developer collects no information. There is no developer server. Your handwriting is saved only on your device and in your iCloud. If you do not connect, everything stays as it is now. | 変わらないこと：開発者は情報を集めません。開発者のサーバーはありません。手書きはあなたの端末とあなたの iCloud にだけ保存されます。つながなければ、すべて今のままです。 | 変わらないこと: 開発者は情報を集めません。開発者のサーバーはありません。手書きは端末とあなたの iCloud だけに保存されます。つながなければ、今までと同じです。 | ○ | ○ | 元のとおり |
+| S151.n5 | Full text of the new versions: [Terms of Service](TERMS_20270215.en.md) / [Privacy Policy](PRIVACY_20270215.en.md). | 新しい版の全文：利用規約／プライバシーポリシー。 | 改定後の全文: [利用規約](TERMS_20270215.md)・[プライバシーポリシー](PRIVACY_20270215.md)。 | ○ | ○ | 2 つのファイルはこの枝にある |
+| S151.n6 | Main changes: Terms of Service (Summary, Articles 3, 4, 5, 7, 8 and 9, Supplementary provision); Privacy Policy (Summary, Sections 1, 2, 3, 3-2 (new), 4, 6, 9 and 13, Appendices A and B). | 主な変更箇所：利用規約（要約、第 3・4・5・7・8・9 条、付則）、プライバシーポリシー（要約、第 1・2・3 節、3 の 2（新）、第 4・6・9・13 節、付録 A と B）。 | 主な変更箇所: 利用規約（要約・第 3 条・…・付則）、プライバシーポリシー（要約・第 1 節・…・付録 A・付録 B）。 | ○ | ○ | 一覧は日英で同じ。名前は en の全文の見出し（Summary・Article N・Supplementary provision・3-2.・Appendix A/B）と同じ |
+| S151.n7 | If you keep using the App on or after the effective date, you are considered to agree to the new Terms of Service. | 施行日以後もアプリを使い続けると、新しい利用規約に同意したものとみなされます。 | 施行日以後も本アプリを使い続けた場合、改定後の利用規約に同意したものとします。 | ○ | ○ | 元のとおり |
+| S151.n8 | If you do not agree, please cancel your subscription and stop using the App (Terms of Service, Article 11, paragraph 3; after you cancel, your subscription continues until the end of the period you have already paid for). | 同意しない場合は、サブスクリプションを解約し、アプリの利用をやめてください（利用規約 第 11 条 第 3 項。解約しても、もう支払った期間の終わりまではサブスクリプションが続きます）。 | 同意できない場合は、サブスクリプションを解約し、本アプリの利用をやめてください（利用規約 第 11 条 第 3 項。解約しても、支払い済みの期間の終わりまではサブスクリプションが続きます）。 | ○ | ○ | en の全文の Article 11 の 3 と合う |
+| S151.n9 | Contact: syfan0@gmail.com. | お問い合わせ：syfan0@gmail.com。 | お問い合わせ: syfan0@gmail.com。 | ○ | ○ | 元のとおり |
+
+### 元を見ない逆翻訳がまだの物
+
+- この節の 86 行の全部（R は元を読んでから訳し戻した。上の頭）。とくに † の 12 行（S1・S2 で足した字）は、R も見ていない。元を見ない逆翻訳が要るなら、別の R が `docs/store/<10 のロケール>/whatsnew.txt`・`en-US/whatsnew.txt`・審査メモの 3〜6 行目と 14 行目・`docs/SUPPORT.en.md` の足した文を、元・契約・PROPOSALS・この節を開かずに訳し戻す。
+
+### リードが決める物
+
+- **契約 §7.2 の ja と en の 4 つ目の点に「（日本時間）」「 (Japan time)」を足す**（S1。ファイルは直した。契約の字のままだと、確認ページの元の字と食い違う）。
+- **契約 §7.3 の 14 行目の字を「elapsed, sync and event-fetch times, calendar kinds and counts」に、L-9 の数を 3,983 から 3,999 に**し、asc151 の `whatsnew151.NOTE_EDITS` と confirm151 の写しも同じ字にする（S2。道具を替えるまで、`whatsnew151` の検査はこの段を問題にする）。審査メモは 4,000 バイトまで 1 バイトしか残らない。
+- 審査メモの 3（6 行目）の「change on February 15, 2027」にも「(Japan time)」を書くか（直しの役の気づき。指摘には無い。審査の人への説明で利用者向けではなく、足すと +13 バイトで上限を超えるので、ほかを削る要がある。今は書いていない）。
+- N2・N3・N5・N6・N7・N9 を替えるか（N1・N4・N8 は R の見立てで替えない）。
+- `docs/R1_5_1.md` の D2 の記録（この直しは REVIEW のこの節・PROPOSALS_1_5_1.md・`locales.json`・`README.md`・13 の新機能の文・審査メモだけを替えた）。
+
+### 機械で照らしたこと
+
+この節の直しの役が、python（`/usr/bin/python3 -I`。スクラッチの使い捨てのスクリプト。リポジトリには入れていない）で照らしました。どれも手元だけで、通信はしていません（App Store Connect にも触れていない）。
+
+- 全部の表の「訳」の列: 82 の表の行（es-ES を es-MX にまとめた行は es-ES のファイルとも）が、今の枝の字と 1 字も同じ（R のファイルの fr-FR の行は « » の内側が普通の空白だったので、表では枝のファイルどおり U+00A0 に戻した。W2〜W4 に 2 個ずつ）。es-MX と es-ES の違いは、3 つ目の点（ya llegó／ya ha llegado）と訳についての 1 行だけ。
+- 13 のファイルとも点は 5 つで、ja 以外は「5 つの点 → 空の行 → 訳についての 1 行」（1.5 と同じ字）。source-ja の 5 つの点は ja と同じ（「（日本時間）」も）。
+- 数字は日付の 15・2027（ja・source-ja・ko・zh は 2 も）だけで、秒や回数は無い。「Google」の字は 13 のファイルとも 0。
+- `asc151/whatsnew151.py` の `consistency(root, None)` を、道具のファイルは替えずに 1 回の実行の中だけ `base151.R15`・`R15_R` を 1352e95、`WEB_LIVE15` を仮の値にして回した（X と同じ立て役。`--approved` なし＝承認の照らしと `git ls-remote` をしない）。道具のままでは問題 1 つ（「review note: a paragraph is not 1.5's with the change the contract writes for it」。S2 の段。リードが `NOTE_EDITS` を替える所）。同じ実行の中だけ `NOTE_EDITS` を S2 の字にすると **AGREE**（問題 0）。Emoji=Yes の字（`emoji-data-16.0.txt`）・↶・U+1F000 から上・異体字セレクタ・幅の無い字・制御文字は、どのフィールドにも審査メモにも無い。アプリの語（`whatsnew151.APP_TERMS` の 4 つ）は各言語のアプリの字のとおり。
+- 直しの差: 13 のファイルは 4 行目に字を足しただけ、審査メモは 14 行目に「, calendar kinds」を足しただけ（`git diff`）。
+
+### 字数とバイト
+
+| 物 | 字数（L-9。最後の改行を除く。上限 4,000） | ファイルのバイト（`wc -c`） |
+| --- | ---: | ---: |
+| `ja/whatsnew.txt` | 515（直しの前 509、1.5 は 615） | 1,444（1,426） |
+| `source-ja/whatsnew.txt` | 560（554、660） | 1,567（1,549） |
+| `en-US/whatsnew.txt`（en-GB・en-AU・en-CA も） | 1,195（1,182、1,846） | 1,214（1,201） |
+| `zh-Hans/whatsnew.txt` | 471（465、581） | 1,218（1,200） |
+| `zh-Hant/whatsnew.txt` | 471（465、587） | 1,226（1,208） |
+| `ko/whatsnew.txt` | 618（611、859） | 1,443（1,428） |
+| `fr-FR/whatsnew.txt`（fr-CA も） | 1,654（1,637、2,315） | 1,792（1,775） |
+| `de-DE/whatsnew.txt` | 1,600（1,582、2,299） | 1,655（1,637） |
+| `it/whatsnew.txt` | 1,490（1,471、2,093） | 1,547（1,528） |
+| `pt-BR/whatsnew.txt` | 1,431（1,412、2,046） | 1,499（1,478） |
+| `pt-PT/whatsnew.txt` | 1,456（1,440、2,044） | 1,533（1,516） |
+| `es-MX/whatsnew.txt` | 1,449（1,433、2,118） | 1,496（1,479） |
+| `es-ES/whatsnew.txt` | 1,455（1,439、2,123） | 1,501（1,484） |
+| `review-note.txt`（上限 4,000 バイト） | L-9 の数え方で **3,999 バイト**（直しの前 3,983、1.5 は 3,998） | 4,000（3,984） |
+
+いちばん長い fr-FR でも 2,346 字残ります。審査メモは 1 バイトしか残りません。
+
+### lint
+
+この節の直しの後の木（枝 `r151-w-d2`）で、`/usr/bin/python3 -I tools/l10n/lint.py .`（L-1〜L-14）は ok です（L-9 は「ok: 12 locales, the URLs on the English side」。L-12 の警告は前からのアプリの字の幅の目安だけで、この節の文はアプリの文字列ではない）。
+
+- **リードの決め（2026-12-09 21:0x）**: N3 は直した（en-US の 2 つ目の点を “Sync Now” に。GLOSSARY §1・1.4.5 の en-US と同じ）。N5 は直した（SUPPORT.en の O5 をアプリの sync.footer.events の字のとおり「The app asks」に）。N2・N6・N7 は替えない（どれも意味は同じで、約束も増えない）。N9 の iOS 17 の道（設定 → カレンダー → アカウント → データの取得方法）は今の字のまま。審査メモは 3,999／4,000 で、3 の「(Japan time)」と N8 の「when hot」は足さない。

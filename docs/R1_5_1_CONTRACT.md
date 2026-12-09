@@ -895,22 +895,22 @@ enum TermsNotice {
 > ・ほかの端末やほかのアプリで作ったり変えたりした予定が、「カレンダー」のアプリを開かなくても出やすくなりました。てがきカレンダーを開いた時、ほかのアプリから戻った時、開いている間もときどき、てがきカレンダーで予定を作ったり変えたりした後にも、iOS・iPadOS に予定を取りに行くよう頼みます（取りに行くかどうかと、いつ届くかは iOS・iPadOS が決めます）。
 > ・画面の上の雲のボタンと、設定 › 同期 の「今すぐ同期」は、手書きの同期の様子にかかわらず、押すたびに予定も取りに行くよう頼みます（これまでは、手書きを送っている途中などには頼まないことがありました）。
 > ・予定の編集の画面で保存や削除をする前に、予定を読み直すようにしました。ほかの端末で消された予定は、その変化がこの端末に届いていれば、古い中身で書き戻しません。
-> ・利用規約とプライバシーポリシーを、2027年2月15日に改定します。お知らせは、設定 › 情報 の「規約の改定のお知らせ」と、サポートページにあります。
+> ・利用規約とプライバシーポリシーを、2027年2月15日（日本時間）に改定します。お知らせは、設定 › 情報 の「規約の改定のお知らせ」と、サポートページにあります。
 > ・iPad と iPhone の両方をこの版にすると、どちらの端末でも予定が出やすくなります。手書きのデータは変わりません。
 
 **en-US（5 点）**:
 
 > • Events created or changed on your other devices or in other apps now show up more readily, without opening the Calendar app. The app asks iOS and iPadOS to fetch events when you open it, when you come back from another app, from time to time while it is open, and after you create or change an event in the app (iOS and iPadOS decide whether and when to fetch).
-> • The cloud button at the top of the screen and Sync Now (Settings › Sync) now always ask for events too, whatever the handwriting sync is doing (before, they sometimes did not ask, for example while handwriting was being sent).
+> • The cloud button at the top of the screen and “Sync Now” (Settings › Sync) now always ask for events too, whatever the handwriting sync is doing (before, they sometimes did not ask, for example while handwriting was being sent).
 > • The event editor now reads the event again before it saves or deletes, so an event deleted on another device is not written back with old details, once that change has reached this device.
-> • The Terms of Service and the Privacy Policy will change on February 15, 2027. See "Changes to the Terms" in Settings › About, and the support page.
+> • The Terms of Service and the Privacy Policy will change on February 15, 2027 (Japan time). See “Changes to the Terms” in Settings › About, and the support page.
 > • Update both your iPad and your iPhone to this version so events show up more readily on both. Your handwriting data does not change.
 
 （行頭の記号は今の en-US の whatsnew の形「•」に合わせる。アプリは「the app」と呼ぶ【事実: 今の `docs/store/en-US/whatsnew.txt` は「the app」と書き、「Tegaki」とは書かない。en の名前は `name.txt` の 1 行目「Tegaki Calendar」】。ラベルの About・Sync・Sync Now は `Localizable.xcstrings` の en と同じ。）
 
 ### 7.3 審査メモ（要本人承認）
 
-- 4,000 バイトまで（L-9 は UTF-8 のバイトを最後の改行を除いて数える）。今の 1.5 のメモは `wc -c` 3,999、L-9 3,998 で、ほぼ余りが無い。**3〜6 行目（What is new in 1.5）を下に替え、14 行目の「elapsed and sync times」を「elapsed, sync and event-fetch times and counts」に、28 行目の日本語の要約を替える**。下の形で L-9 **3,983** バイト【事実: 第 1 版で試しに組んで数えた 3,979 に、2 の「届いていれば」の直し（+4 バイト、`if it was deleted or moved on another device,` 45 → `if another device's deletion or move has arrived,` 49）を足した。D2 で W が組み直して数え直す】。
+- 4,000 バイトまで（L-9 は UTF-8 のバイトを最後の改行を除いて数える）。今の 1.5 のメモは `wc -c` 3,999、L-9 3,998 で、ほぼ余りが無い。**3〜6 行目（What is new in 1.5）を下に替え、14 行目の「elapsed and sync times」を「elapsed, sync and event-fetch times, calendar kinds and counts」（D2 の事実の確かめで、記録にカレンダーの種類も書くので足した。L-9 3,999）に、28 行目の日本語の要約を替える**。下の形で L-9 **3,983** バイト【事実: 第 1 版で試しに組んで数えた 3,979 に、2 の「届いていれば」の直し（+4 バイト、`if it was deleted or moved on another device,` 45 → `if another device's deletion or move has arrived,` 49）を足した。D2 で W が組み直して数え直す】。
 
 ```text
 What is new in 1.5.1
@@ -1322,6 +1322,7 @@ What is new in 1.5.1
 | 第 3 版 | 2026-12-09 17:0x | リード | 規約の確認ページの見直し（Workflow wf_ca06c58c-010 の A1・A2・A6）に合わせた: §0 の頭「同じ字」→「同じ中身」、§0.4 問い 2 の理由（30 日は法律の確かめをしていない、安全のための選び）、問い 3 のページのつなぎ（公開の日までつながず、公開の日から今のページの頭の行と SUPPORT から）と答えが無い時（「1.5.1 を審査に提出して良い」を問い 3 の「はい」と受け取る）、§7.4 の「主な変更箇所」（字が変わる節。第 5 条を含む）。§7.6 の小さな直しに PDF の例外を足す（リードの決め。OPEN_POINTS 1.19 (4) の (a)） |
 | 第 3 版の直し | 2026-12-09 18:4x | リード | §6.4 のお知らせの写真の数を §5.5・0k-29 の 40 枚にそろえた。§7.6 の字の誤り（。。）を直した |
 | 第 3 版の直し（2） | 2026-12-09 19:4x | リード | D1 の C（r151-w-c 1521456）と W（9e00cba）の直しを記録した: お知らせの写真の 40 枚は 10 言語 × 4 で pseudo を入れない（入れると 44 枚で V の宣言が替わる。幅は de・fr・pt-BR で見る。§5.5・0k-29）。段「Terms notice shots (1.5.1)」は 60 分（N185）、l10n-shots のジョブの上限は 155 → 215 分（N94 の数え方、N186）。§6.5・§8.4 の 5（release151 web は SMALL_FIX_NOW の全部を入れる）と O-S2 の行（9e00cba）。§7.6 の字の直しは契約の中のリードの決めの字で、本人に見ていただいた字（下書き・SMALL_FIX_NOW・SUPPORT）は替わらないので、§8.5 の言葉のやり直しは要らない |
+| 第 3 版の直し（3） | 2026-12-09 21:0x | リード | D2 の見直し（Workflow wf_99a42c15-ef3）を受けた: §7.2 の 4 つ目の点に「（日本時間）」「(Japan time)」（施行は日本時間 0:00 で、西の国では現地の 2 月 14 日。アプリの紙の行・SUPPORT と同じ）、en の 2 つ目の点の “Sync Now” と 4 つ目の点の “Changes to the Terms” を曲がった引用符に（GLOSSARY §1）、§7.3 の 14 行目を「elapsed, sync and event-fetch times, calendar kinds and counts」に（記録はカレンダーの種類も書く。L-9 3,999）。SUPPORT.en の O5 はアプリの字のとおり「The app asks」。R の nit の N2（en の when to fetch）・N6・N7 は替えない、N9（iOS 17 の道）は今の字のまま |
 
 ### 13.1 第 2 版の見直しの指摘と判定
 
