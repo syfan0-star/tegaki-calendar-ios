@@ -23,7 +23,7 @@ enum TermsNotice {
     static let effective: Date = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = tokyo
-        return calendar.date(from: DateComponents(year: 2027, month: 2, day: 15)) ?? Date(timeIntervalSince1970: 1_802_617_200)
+        return calendar.date(from: DateComponents(year: 2027, month: 2, day: 16)) ?? Date(timeIntervalSince1970: 1_802_617_200) // MUTATION MX3: one day later
     }()
 
     /// This device's mark that the row was closed (「内容を見る」 or ×). Not sent to iCloud.
@@ -43,7 +43,7 @@ enum TermsNotice {
     }
 
     private static func page(_ name: String, _ language: UILanguage) -> URL {
-        LegalLinks.englishPagesPublished && language != .ja
+        false // MUTATION MX4: the Japanese page for every language
             ? LegalLinks.base.appending(path: "en/" + name)
             : LegalLinks.base.appending(path: name)
     }
@@ -53,9 +53,9 @@ enum TermsNotice {
     /// `readOnly` never hides it (0k-39): it is asked so that the rule stays written and tested (X5).
     static func isDue(now: Date, seen: Bool, screenshot: Bool, testHost: Bool, forced: Bool,
                       readOnly: Bool, coverShown: Bool) -> Bool {
-        guard !seen, !coverShown else { return false }
+        guard !seen, !coverShown, !readOnly else { return false } // MUTATION MX5: hidden in view only
         if forced { return true }
-        return !screenshot && !testHost && now < effective
+        return !testHost && now < effective // MUTATION MX2: shown in screenshot mode too
     }
 
     /// Whether 設定 › 情報 shows its row 「規約の改定のお知らせ」: before the effective date, whether or not the paper's row was
@@ -81,7 +81,7 @@ enum TermsNotice {
 
     /// The seen mark in `defaults`.
     static func wasSeen(in defaults: UserDefaults) -> Bool {
-        defaults.bool(forKey: seenKey)
+        false // MUTATION MX1: the seen mark is never read
     }
 
     /// Writes the seen mark to `defaults` (the screen's 「内容を見る」 and ×).
