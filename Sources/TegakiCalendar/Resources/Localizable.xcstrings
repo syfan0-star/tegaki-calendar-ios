@@ -3698,7 +3698,7 @@
       }
     },
     "event.close" : {
-      "comment" : "見るだけの予定のシートを閉じるボタン",
+      "comment" : "見るだけの予定のシートを閉じるボタン。1.5.1 から、規約の改定のお知らせの行の × の読み上げと、そのシートの閉じるボタンにも使う（契約 §3.11）",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -12541,6 +12541,402 @@
         }
       }
     },
+    "notice.terms.banner" : {
+      "comment" : "紙の上の 1 行のお知らせ（3 行まで）。施行日の前だけ、この端末で「内容を見る」か × を押すまで出る。%@ は施行日（TermsNotice.dateText。ja「2027年2月15日」、en「February 15, 2027」）。「（日本時間）」は、日本より西の国ではその国の 2 月 14 日に始まるため。右のボタンは notice.terms.open、× の読み上げは event.close（1.5.1、契約 §3.11・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am %@ (japanische Zeit) ändern sich die Nutzungsbedingungen und die Datenschutzerklärung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Terms of Service and the Privacy Policy will change on %@ (Japan time)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El %@ (hora de Japón) cambian las Condiciones del servicio y la Política de privacidad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le %@ (heure du Japon), les Conditions de service et la Politique de confidentialité changent."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il %@ (ora del Giappone) cambiano le Condizioni del servizio e l’Informativa sulla privacy."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（日本時間）に、利用規約とプライバシーポリシーを改定します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(일본 시간)에 서비스 약관과 개인정보 처리방침이 개정돼요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em %@ (horário do Japão), os Termos de Serviço e a Política de Privacidade mudam."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务条款和隐私政策将于 %@（日本时间）修订。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服務條款和隱私權政策將於 %@（日本時間）修訂。"
+          }
+        }
+      }
+    },
+    "notice.terms.body" : {
+      "comment" : "規約の改定のお知らせのシートの本文（スクロールする。4 つの段落）。%@ は施行日（notice.terms.banner と同じ）。2 つ目の段落の「この機能のある版のアプリでだけ使えます」は、後の版が出ると約束して読める形にしない（「対応する版から使えます」「available from a later version」は使わない）。最後の「第 11 条」は利用規約の条の番号（英語のページの Article 11）。ボタンは notice.terms.newTerms と notice.terms.newPrivacy、閉じるは event.close（1.5.1、契約 §3.11・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am %@ (japanische Zeit) ändern sich die Nutzungsbedingungen des Dienstes und die Datenschutzerklärung.\n\nErgänzt wird, wie Google-Daten behandelt werden und welche Regeln gelten, wenn Sie eine Funktion nutzen, die die App direkt mit Google Kalender verbindet (optional; nur in einer Version der App nutzbar, die diese Funktion hat). Die Datenschutzerklärung ergänzt außerdem, wie Termine von den aktuellen Funktionen verwendet werden, etwa beim Duplizieren eines Termins oder beim Erstellen eines Termins durch Gedrückthalten.\n\nWenn Sie keine Verbindung herstellen, ändert sich weder die Nutzung der App noch der Umgang mit Ihren Daten. Wie bisher sammelt der Entwickler keine Informationen über Sie.\n\nWenn Sie die App ab dem Tag der Änderung weiter nutzen, stimmen Sie den geänderten Nutzungsbedingungen des Dienstes zu. Wenn Sie nicht zustimmen können, kündigen Sie Ihr Abo und nutzen Sie die App nicht mehr (Artikel 11 der Nutzungsbedingungen des Dienstes)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On %@ (Japan time), the Terms of Service and the Privacy Policy will change.\n\nThey add how Google data is handled, and the rules, when you use an optional feature that connects the app directly to Google Calendar (only in a version of the app that offers it). The Privacy Policy also adds how events are used by today's features, such as duplicating an event or creating one with a long press.\n\nIf you do not connect, nothing changes in how you use the app or how your data is handled. The developer still collects no information about you.\n\nIf you keep using the app on or after that date, you agree to the new Terms of Service. If you do not agree, cancel your subscription and stop using the app (Article 11)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El %@ (hora de Japón) cambian las Condiciones del servicio y la Política de privacidad.\n\nSe añaden el tratamiento de los datos de Google y las reglas que se aplican cuando usa una función que conecta la app directamente con Google Calendar (opcional; solo se puede usar en una versión de la app que tenga esta función). La Política de privacidad también añade cómo se usan los eventos en las funciones actuales, como duplicar un evento o crearlo manteniendo pulsado.\n\nSi no hace la conexión, no cambia nada en cómo usa la app ni en cómo se tratan sus datos. Como hasta ahora, el desarrollador no recopila ninguna información sobre usted.\n\nSi sigue usando la app a partir de esa fecha, acepta las nuevas Condiciones del servicio. Si no puede aceptarlas, cancele su suscripción y deje de usar la app (artículo 11 de las Condiciones del servicio)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le %@ (heure du Japon), les Conditions de service et la Politique de confidentialité changent.\n\nElles ajoutent la manière dont les données Google sont traitées, et les règles qui s’appliquent, quand vous utilisez une fonction qui connecte l’app directement à Google Agenda (facultative ; utilisable seulement dans une version de l’app qui la propose). La Politique de confidentialité ajoute aussi la manière dont les évènements sont utilisés par les fonctions actuelles, comme dupliquer un évènement ou en créer un en maintenant le doigt dessus.\n\nSi vous n’établissez pas cette connexion, rien ne change dans votre utilisation de l’app ni dans le traitement de vos données. Comme avant, le développeur ne collecte aucune information sur vous.\n\nSi vous continuez à utiliser l’app à partir de cette date, vous acceptez les nouvelles Conditions de service. Si vous ne pouvez pas les accepter, résiliez votre abonnement et cessez d’utiliser l’app (article 11 des Conditions de service)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il %@ (ora del Giappone) cambiano le Condizioni del servizio e l’Informativa sulla privacy.\n\nSi aggiungono il trattamento dei dati di Google e le regole che valgono quando usa una funzione che collega l’app direttamente a Google Calendar (facoltativa; utilizzabile solo in una versione dell’app che la offra). L’Informativa sulla privacy aggiunge anche come vengono usati gli eventi dalle funzioni attuali, come duplicare un evento o crearlo tenendo premuto.\n\nSe non effettua il collegamento, non cambia nulla nell’uso dell’app né nel trattamento dei Suoi dati. Come prima, lo sviluppatore non raccoglie alcuna informazione su di Lei.\n\nSe continua a usare l’app a partire da quella data, accetta le nuove Condizioni del servizio. Se non può accettarle, disdica l’abbonamento e smetta di usare l’app (articolo 11 delle Condizioni del servizio)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（日本時間）に、利用規約とプライバシーポリシーを改定します。\n\nGoogle カレンダーにアプリから直接つなぐ機能（任意。この機能のある版のアプリでだけ使えます）を使うときの、Google のデータの扱いと決まりを書き足します。プライバシーポリシーには、予定の複製や長押しでの作成など、今の機能での予定の使い方も書き足します。\n\nつながなければ、使い方もデータの扱いも今までと変わりません。開発者があなたの情報を集めないことも、今までと同じです。\n\n改定の日以後もアプリを使い続けると、改定後の利用規約に同意したことになります。同意できない場合は、サブスクリプションを解約し、アプリの利用をやめてください（利用規約 第 11 条）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(일본 시간)에 서비스 약관과 개인정보 처리방침이 개정돼요.\n\n앱을 Google 캘린더에 직접 연결하는 기능(선택 사항이에요. 이 기능이 있는 버전의 앱에서만 쓸 수 있어요)을 쓸 때 Google 데이터를 다루는 방법과 규칙을 추가해요. 개인정보 처리방침에는 일정 복제나 길게 눌러 일정 만들기 등 현재 기능에서 일정을 쓰는 방법도 추가해요.\n\n연결하지 않으면 사용 방법도 데이터 처리도 지금까지와 달라지지 않아요. 개발자가 사용자의 정보를 수집하지 않는 것도 지금까지와 같아요.\n\n개정일 이후에도 앱을 계속 쓰면 개정된 서비스 약관에 동의한 것으로 봐요. 동의할 수 없다면 구독을 해지하고 앱 사용을 중단해 주세요(서비스 약관 제11조)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em %@ (horário do Japão), os Termos de Serviço e a Política de Privacidade mudam.\n\nPassam a incluir como os dados do Google são tratados e as regras que valem quando você usa um recurso que conecta o app diretamente ao Google Agenda (opcional; só pode ser usado em uma versão do app que tenha esse recurso). A Política de Privacidade também passa a incluir como os eventos são usados pelos recursos atuais, como duplicar um evento ou criá-lo mantendo pressionado.\n\nSe você não fizer a conexão, nada muda no uso do app nem no tratamento dos seus dados. Como até agora, o desenvolvedor não coleta nenhuma informação sobre você.\n\nAo continuar usando o app a partir dessa data, você concorda com os novos Termos de Serviço. Se não puder concordar, cancele sua assinatura e pare de usar o app (artigo 11 dos Termos de Serviço)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务条款和隐私政策将于 %@（日本时间）修订。\n\n本次修订将补充：使用让 App 直接连接 Google 日历的功能（可选。仅在具备此功能的 App 版本中可用）时，Google 数据的处理方式和相关规定。隐私政策还将补充当前功能使用日程的方式，例如复制日程或长按创建日程。\n\n如果不连接，使用方式和数据的处理方式都与以前相同。开发者不收集你的任何信息，这一点也与以前相同。\n\n在修订日期当天及以后继续使用 App，即表示你同意修订后的服务条款。如果无法同意，请取消订阅并停止使用 App（服务条款第 11 条）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服務條款和隱私權政策將於 %@（日本時間）修訂。\n\n本次修訂將補充：使用讓 App 直接連接 Google 日曆的功能（可選用。僅在具備此功能的 App 版本中可使用）時，Google 資料的處理方式和相關規定。隱私權政策也會補充目前功能使用行程的方式，例如複製行程或長按製作行程。\n\n如果不連接，使用方式和資料的處理方式都與以前相同。開發者不收集你的任何資訊，這一點也與以前相同。\n\n在修訂日期當天及以後繼續使用 App，即表示你同意修訂後的服務條款。如果無法同意，請取消訂閱並停止使用 App（服務條款第 11 條）。"
+          }
+        }
+      }
+    },
+    "notice.terms.newPrivacy" : {
+      "comment" : "シートのボタン。改定後のプライバシーポリシーの全文のページ（日付つき。ja の画面は日本語のページ、ほかの言語は英語のページ）を開く（1.5.1、契約 §3.11）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Datenschutzerklärung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Privacy Policy"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nueva Política de privacidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle Politique de confidentialité"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuova Informativa sulla privacy"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改定後のプライバシーポリシー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개정된 개인정보 처리방침"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nova Política de Privacidade"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修订后的隐私政策"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修訂後的隱私權政策"
+          }
+        }
+      }
+    },
+    "notice.terms.newTerms" : {
+      "comment" : "シートのボタン。改定後の利用規約の全文のページ（日付つき。ja の画面は日本語のページ、ほかの言語は英語のページ）を開く（1.5.1、契約 §3.11）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Nutzungsbedingungen des Dienstes"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Terms of Service"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevas Condiciones del servicio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelles Conditions de service"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuove Condizioni del servizio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改定後の利用規約"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개정된 서비스 약관"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novos Termos de Serviço"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修订后的服务条款"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修訂後的服務條款"
+          }
+        }
+      }
+    },
+    "notice.terms.open" : {
+      "comment" : "上のお知らせの行（notice.terms.banner）の右の小さなボタン。押すと規約の改定のお知らせのシートを開く（1.5.1、契約 §3.11）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dettagli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内容を見る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내용 보기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalhes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看內容"
+          }
+        }
+      }
+    },
+    "notice.terms.title" : {
+      "comment" : "規約の改定のお知らせのシートの題名。利用規約とプライバシーポリシーの両方の改定のこと（1.5.1、契約 §3.11）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen der Bedingungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes to the Terms"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambios en las condiciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modification des conditions"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifiche alle condizioni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "規約の改定のお知らせ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "약관 개정 안내"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterações nos termos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "条款修订通知"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "條款修訂通知"
+          }
+        }
+      }
+    },
     "onboarding.access.text" : {
       "comment" : "初回案内の 2 枚目。空行で 2 段落。「フルアクセス」は iOS のその言語の語",
       "extractionState" : "manual",
@@ -19933,6 +20329,138 @@
         }
       }
     },
+    "settings.info.termsNotice" : {
+      "comment" : "設定 › 情報 の行（「サポート」の下）。施行日の前だけ出る。押すと規約の改定のお知らせのシート。右の字は settings.info.termsNotice.detail。シートの題名 notice.terms.title と同じ字（1.5.1、契約 §3.11）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen der Bedingungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes to the Terms"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambios en las condiciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modification des conditions"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifiche alle condizioni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "規約の改定のお知らせ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "약관 개정 안내"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterações nos termos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "条款修订通知"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "條款修訂通知"
+          }
+        }
+      }
+    },
+    "settings.info.termsNotice.detail" : {
+      "comment" : "上の行（settings.info.termsNotice）の右の字。%@ は施行日（TermsNotice.dateText。ja「2027年2月15日」、en「February 15, 2027」）。短さのため「（日本時間）」は書かない（シートに書いてある）（1.5.1、契約 §3.11）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A partir del %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À partir du %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dal %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@から"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@부터"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A partir de %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@起"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@起"
+          }
+        }
+      }
+    },
     "settings.info.version" : {
       "comment" : "行の名前",
       "extractionState" : "manual",
@@ -24879,6 +25407,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這部裝置上的手寫內容屬於先前同步的 iCloud 帳號。請從「使用新帳號開始」中選擇。"
+          }
+        }
+      }
+    },
+    "sync.footer.events" : {
+      "comment" : "設定 › 同期 の脚注の 2 つ目の文（今の状態の脚注 sync.footer.* の下）。写真モードでは出ない。表示する予定がどこから来るかと、アプリが iOS・iPadOS に予定の取得を頼む時。「画面の上の雲のボタン」は ☁ の記号を書かず言葉で書く（GLOSSARY §11）（1.5.1、契約 §3.9・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angezeigt werden die Termine, die iOS oder iPadOS aus den einzelnen Kalendern auf dieses Gerät übertragen hat. Die App bittet iOS oder iPadOS, die Termine abzurufen: beim Öffnen der App, solange sie geöffnet ist, und wenn Sie auf die Wolken-Schaltfläche oben auf dem Bildschirm tippen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Events are the ones iOS or iPadOS has brought to this device from each calendar. The app asks iOS or iPadOS to fetch them when you open it, while it is open, and when you tap the cloud button at the top of the screen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los eventos que se muestran son los que iOS o iPadOS ha traído a este dispositivo desde cada calendario. La app pide a iOS o iPadOS que los obtenga al abrirla, mientras está abierta y al tocar el botón de la nube en la parte superior de la pantalla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les évènements affichés sont ceux qu’iOS ou iPadOS a fait parvenir sur cet appareil depuis chaque calendrier. L’app demande à iOS ou iPadOS de les récupérer quand vous l’ouvrez, tant qu’elle est ouverte et quand vous touchez le bouton en forme de nuage en haut de l’écran."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli eventi mostrati sono quelli che iOS o iPadOS ha fatto arrivare su questo dispositivo da ciascun calendario. L’app chiede a iOS o iPadOS di recuperarli quando la apre, mentre è aperta e quando tocca il pulsante a forma di nuvola in alto sullo schermo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予定は、iOS・iPadOS が各カレンダーから端末に届けたものを表示します。このアプリは、開いた時・開いている間・画面の上の雲のボタンを押した時に、予定を取りに行くよう iOS・iPadOS に頼みます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "표시되는 일정은 iOS나 iPadOS가 각 캘린더에서 이 기기로 가져온 일정이에요. 앱을 열 때, 앱이 열려 있는 동안, 화면 위쪽의 구름 버튼을 탭할 때 이 앱은 iOS나 iPadOS에 일정을 가져오도록 요청해요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os eventos exibidos são os que o iOS ou o iPadOS trouxe de cada calendário para este dispositivo. O app pede ao iOS ou ao iPadOS que busque os eventos quando você abre o app, enquanto ele está aberto e quando você toca no botão da nuvem no alto da tela."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示的日程是 iOS 或 iPadOS 从各个日历传送到此设备上的日程。在打开 App 时、App 打开期间，以及轻点屏幕顶部的云朵按钮时，此 App 会请求 iOS 或 iPadOS 获取日程。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示的行程是 iOS 或 iPadOS 從各個行事曆傳送到這部裝置上的行程。在開啟 App 時、App 開啟期間，以及點一下螢幕頂端的雲朵按鈕時，此 App 會請求 iOS 或 iPadOS 擷取行程。"
           }
         }
       }
