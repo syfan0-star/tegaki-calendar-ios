@@ -2576,3 +2576,36 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
 ```text
       # 1.5.1 (docs/R1_5_1_CONTRACT.md §6.1): on r151 too (the step's if:, name and summary heading).
 ```
+
+## N182 · job build-and-test · next step "1.4.5 tests frozen (1.5.1)" · new in 1.5.1 D0 c3
+
+```text
+      # 1.5.1 (docs/R1_5_1_CONTRACT.md §5.1, §6.1, 0k-28): the 12 test files that 1.4.5 added or rewrote (git diff
+      # --name-status b12b648 9788e79 -- Tests TegakiKit: 10 unit test files, CloudKitDatabaseMapTests (rewritten),
+      # EventRefreshTests, ForegroundPacerTests, LeaveSenderTests, ManualSyncTests, NetworkWatchTests,
+      # ScreenLeaveOrderTests, SyncTimeLogEngineTests, SyncTimeLogTests and SyncWiringTests; their stand-ins,
+      # SyncStandIns; 1 UI test, SyncTapUITests) are the bytes of 9788e79 (1.4.5's verified commit, tag r145-v-9788e79,
+      # build 35; f253227 on main holds the same bytes), so 1.5.1's work on asking iOS for the events, the cloud button,
+      # 「今すぐ同期」 and the sync log never passes by weakening them: a test of the table that fails is answered in the
+      # code, and a test found wrong stops the work and the contract is changed (1.5.1 makes no exception, §5.1). 12 rows,
+      # each made from 9788e79's blob with M7D_CONTRACT §5.5's printf line, sorted; the same bytes are in 5b15f0f and in
+      # D0's tree.
+```
+
+## N183 · job build-and-test · next step "1.5 tests frozen (1.5.1)" · new in 1.5.1 D0 c3
+
+```text
+      # 1.5.1 (docs/R1_5_1_CONTRACT.md §5.1, §6.1, 0k-28): the test files that 1.5 added or rewrote and the Kit's check
+      # it added (git diff --name-status b12b648 5b15f0f -- Tests gives 28 files; the 12 of TESTS_1_4_5 are left out, 16
+      # stay: 12 unit tests, AllDayBandMenuTests, DemoEventBookTests, EventAccessibilityTests, EventDragControllerTests,
+      # EventKitServiceMoveTests, EventMoveRulesTests, EventPressTests, EventStoreModelMoveTests, InkCanvasEventPressTests,
+      # ScreenPathsEventTests, ScreenshotModeStoreMemoTests and ToastActionTests; 4 UI tests, EraserAndBelowDayUITests and
+      # LanguageUITests (rewritten; LanguageUITests after L39's fix), EventDragUITests and EventShotsUITests; and
+      # TegakiKit/Sources/KitChecks/EventDragChecks.swift, as TESTS_1_4_3 holds KitChecks files; KitChecks' main.swift
+      # changes with every version and is not a row) are the bytes of 5b15f0f (1.5's verified commit, tag r15-v-5b15f0f,
+      # build 36), so 1.5.1 never passes by weakening the events' drag, press and move tests, the event photos or the
+      # language photos: a test of the table that fails is answered in the code, and a test found wrong stops the work and
+      # the contract is changed (§5.1). 17 rows, each made from 5b15f0f's blob with M7D_CONTRACT §5.5's printf line,
+      # sorted; TESTS_1_4_5, TESTS_1_4_4, TESTS_1_4_3, TESTS_1_4_2, TESTS_1_4_1, TESTS_1_3, TESTS_1_2_3, FIXTURES_1_3 and
+      # FIXTURES_1_4_3 stay (200 rows with Compat10's FROZEN.sha256 and DATA_1_1, in 12 steps).
+```
