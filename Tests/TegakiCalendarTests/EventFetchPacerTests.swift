@@ -226,6 +226,14 @@ final class EventFetchPacerTests: XCTestCase {
 
     /// Between `willResignActive` and the next `didBecomeActive` (inactive only, as for 通知センター) no poll asks and no
     /// clock is left (MQ15).
+    ///
+    /// For the mutant (docs/R1_5_1_CONTRACT.md §5.7 MQ15, written in `r151-q-m1`): the pacer's `foreground` gate
+    /// (`pollGatesOpen()` and the head of `ask(_:fold:)`) stands behind `resignedActive()`, which moves the generation and
+    /// drops the poll's clock, so a woken poll returns before any gate. Taking the gate away alone (in `pollGatesOpen()`,
+    /// or in both) is an equivalent mutant: no test fails. MQ15 that really polls while inactive is `resignedActive()`
+    /// setting `foreground = false` only (the clocks kept) with both gates ignoring `foreground`; this test, the MQ9 test
+    /// (`testBackgroundDropsTheClocksAndThePendingWrite`) and `testNoPollInLowPowerHotOrOnAMac` (it resigns and counts the
+    /// clocks left) then fail, the same three as MQ9 (§5.7 (2): replayed on macOS with this file's stand-ins, 2026-12-09).
     func testPollNeverRunsWhileInactive() async {
         let pacer = makePacer(timing: Self.noFollowUps)
         pacer.attach(source)
