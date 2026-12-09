@@ -1,7 +1,7 @@
 • Events created or changed on your other devices or in other apps now show up more readily, without opening the Calendar app. The app asks iOS and iPadOS to fetch events when you open it, when you come back from another app, from time to time while it is open, and after you create or change an event in the app (iOS and iPadOS decide whether and when to fetch).
 • The cloud button at the top of the screen and Sync Now (Settings › Sync) now always ask for events too, whatever the handwriting sync is doing (before, they sometimes did not ask, for example while handwriting was being sent).
 • The event editor now reads the event again before it saves or deletes, so an event deleted on another device is not written back with old details, once that change has reached this device.
-• The Terms of Service and the Privacy Policy will change on February 15, 2027. See “Changes to the Terms” in Settings › About, and the support page.
+• The Terms of Service and the Privacy Policy will change on February 15, 2027 (Japan time). See “Changes to the Terms” in Settings › About, and the support page.
 • Update both your iPad and your iPhone to this version so events show up more readily on both. Your handwriting data does not change.
 
 Translations were made with AI and have not yet been reviewed by native speakers. Please tell us about mistakes.
