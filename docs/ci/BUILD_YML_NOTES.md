@@ -2662,35 +2662,45 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
 
 ```text
       # 1.5.1 (docs/R1_5_1_CONTRACT.md §8.1, 0k-41): -retry-tests-on-failure -test-iterations 2 runs a failed test once
-      # more at once; xcodebuild counts it as passed when the second run passes, and the first run's "failed" line and its
-      # "error:" lines stay in the log. Why: the D1 fix run 48343112833 lost the job three times to three different
+      # more at once. Checked on Xcode 27.2 (27B52) with a small package before the first CI run: a test that fails and
+      # then passes ends xcodebuild with "** TEST EXECUTE SUCCEEDED **" and status 0; failing both runs gives 65; failing
+      # and then throwing XCTSkip also gives 0 (so N188 names that case too). Each run opens with "Test Case '-[...]'
+      # started (Iteration n of 2)."; the result lines have no suffix; the first run's "failed" and "error:" lines stay;
+      # "Executed N tests" counts both runs. Why: the D1 fix run 48343112833 lost the job three times to three different
       # tests (EventDragUITests:2024 and EraserAndBelowDayUITests:791 "Failed to get matching snapshot: Timed out",
-      # EventDragUITests:892 a drag that landed after a 115 s stall of the "ink-canvas" query, "(retry 1)" and
-      # "(retry 2)" 31 s apart), and the study of 26 UI job logs (1.5.1 D1 fix, records 151) found the stalls on 1.5's
-      # unchanged code too (r151's D0 55a6eb9) and clustered by date, not by code: about one stall episode a run, soon
-      # after an app launch, which a single query cannot outlast (two retries, about 90 s). One failing test case in about
-      # a hundred made about half the jobs red on the first attempt; the retry relaunches the app, after the stall.
-      # A real failure fails both runs and the job stays red. The next step (N188) names every test that passed only on
-      # the retry. The tests are counted by name for §5.6 (120, 42 skipped): "Executed N tests" counts a retried test twice.
+      # EventDragUITests:892 a drag that came after a stall of about 115 s of the "ink-canvas" query, "(retry 1)" and
+      # "(retry 2)" 31 s apart). The study of 26 UI job logs (docs/R1_5_1.md, the D1 fix run's section) found these XCUI
+      # query stalls on 1.5's unchanged code too (r151's D0, 55a6eb9), clustered by date, not by code: about one episode a
+      # run, soon after an app launch, which a single query cannot outlast (two retries, about 90 s). About one test case
+      # in a hundred failed, and the job was red on its first attempt in 10 of 13 runs of the 1.4.5 and 1.5 days and in
+      # 3 of 3 of 1.5.1's. The retry relaunches the app (each test's own launch), after the stall. A real failure fails
+      # both runs and the job stays red. The tests are counted by name for §5.6 (120, 42 skipped).
 ```
 
 ## N188 · job ui-tests · next step "UI tests that passed only on the retry (1.5.1)" · new in 1.5.1 (the D1 fix run's third attempt)
 
 ```text
-      # 1.5.1 (docs/R1_5_1_CONTRACT.md §8.1): tools/ci/retried-tests.sh reads the "Test Case '-[…]' passed|failed|skipped"
-      # lines of ui-tests.log, by name, and names each test whose last line is "passed" after a "failed": a "::warning::"
-      # line each, one line "retried tests: UI tests (iPhone): <n> tests by name, <s> skipped, <r> passed only on the
-      # retry, <f> failed" in the job's log, and the list in the step summary. It only reports (exit 0, continue-on-error).
-      # The lead writes the names in docs/R1_5_1.md; the same test needing the retry in two runs is read as §8.1 says.
+      # 1.5.1 (docs/R1_5_1_CONTRACT.md §8.1, 0k-41): tools/ci/retried-tests.sh reads ui-tests.log by test name: the
+      # "Test Case '-[...]' passed|failed|skipped (" lines, the "started" lines and the "<file>:<line>: error: -[...] : <text>"
+      # lines. It names each test whose last run passed after a failure, each test skipped on the retry after a failure
+      # (not a pass, §8.1), and each test whose "started" and result lines do not pair up (only when the log has "started"
+      # lines), with the error lines of the failed run (file, line and text, which §8.1 compares across runs): a
+      # "::warning::" line each, the line "retried tests: UI tests (iPhone): <n> tests by name, <s> skipped, <r> passed only
+      # on the retry, <k> skipped on the retry after a failure, <f> failed" and the list in the step summary. It only
+      # reports (exit 0, continue-on-error). The lead writes the names and lines in docs/R1_5_1.md. Two known effects of a
+      # retry on the steps after it, both warnings or notes only: tools/shots/xcui_ink.py keys a retried test's photos of
+      # the failed run with the plain name and those of the retry with "#2" (shown as having no reference line), and the
+      # step "EventDragUITests' second presses" can list a retried test's "attempt 2" lines twice.
 ```
 
 ## N189 · job blank-paper · next step "Palette UI tests on the 13-inch iPad (1.4.1, 1.4.2)" · new in 1.5.1 (the D1 fix run's third attempt)
 
 ```text
-      # 1.5.1 (docs/R1_5_1_CONTRACT.md §8.1): the same one retry (N187) for PaletteMoveUITests and ColorPanelPadUITests,
-      # and the same list (N188) right after xcodebuild, with the label "Palette UI tests (13-inch iPad)". In the D1 fix
-      # run's third attempt PaletteMoveUITests.testTheGripMovesTheBarToEveryEdge:95 missed a finger's stroke ("ink 2 -> 2");
-      # the same test failed on 1.5's code in runs 47005343720 (e1bfc07) and 47452998732 (4543f51, "the canvas never
-      # settled"). The step's own check, that each of the five tests has a "passed" line, is unchanged: a test that passed
-      # on the retry has one.
+      # 1.5.1 (docs/R1_5_1_CONTRACT.md §8.1, 0k-41): the same one retry (N187) for PaletteMoveUITests and ColorPanelPadUITests,
+      # and the same list (N188) right after xcodebuild on palette-ui-log.txt, with the label "Palette UI tests (13-inch
+      # iPad)"; §5.6's 6 (1 skipped) is read from its "tests by name" line. In the D1 fix run's third attempt
+      # PaletteMoveUITests.testTheGripMovesTheBarToEveryEdge:95 missed a finger's stroke ("ink 2 -> 2"); the same test
+      # failed on 1.5's code in runs 47005343720 (e1bfc07) and 47452998732 (4543f51, "the canvas never settled"). The
+      # step's own check, that each of the five tests has a "passed" line, is unchanged: a test that passed on the retry
+      # has one; one skipped on the retry after a failure has none, so the step fails there, as it should.
 ```
