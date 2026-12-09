@@ -2532,3 +2532,47 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # whole, nothing is written to disk: the repository is public). Not on success or failure; never fails the job. The
       # same lines at the end of every job on xcode-27 of build.yml and duo.yml.
 ```
+
+## N176 · top level (before `on.push.branches-ignore`) · next step - (no job) · new in 1.5.1 D0 c2
+
+```text
+      # 1.5.1 (docs/R1_5_1_CONTRACT.md §6.1, D0, 0k-30): the same for r151-duo* (duo.yml runs them).
+```
+
+## N177 · job build-and-test · next step "Checkout" · new in 1.5.1 D0 c2
+
+```text
+      # 1.5.1 (docs/R1_5_1_CONTRACT.md §6.1, 0k-4): r151-quick, r151-q-<name> and the work branches r151-w-<name> the same
+      # way (QUICK and the if: of ui-tests, l10n-shots, blank-paper, span-shots-app, span-shots-my and fixed-rows-shots; by
+      # their prefixes with the hyphen, never 'r151' alone, so r15-q-* and r151-q-* do not meet each other); the older names
+      # stay.
+```
+
+## N178 · job build-and-test · next step "Checkout" · new in 1.5.1 D0 c2
+
+```text
+      # 1.5.1 (docs/R1_5_1_CONTRACT.md §5.7, §6.1): r151-q-m1 the same way.
+```
+
+## N179 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.5.1 D0 c2
+
+```text
+      # 1.5.1 (docs/R1_5_1_CONTRACT.md §5.4, §6.1, 0k-4): the quick lane (r151-quick, r151-q-*, r151-w-*) also runs 1.5.1's
+      # new classes, each by its whole name: EventFetchPacerTests, EventFetchLogTests and SyncTimeLogRoomsTests (role Y),
+      # EventFetchWiringTests, EventReloadDuringFingerTests, TermsNoticeTests and SettingsSyncNoteTests (role U),
+      # EventSheetCheckTests (role S) and InkTraceLimitTests (role Z). D0 names them before they are written, so the role
+      # branches cut from r151 run them in their quick lane; a class not written yet is not found and not run. The line of
+      # the mutation branch names the contract's §5.7 too.
+```
+
+## N180 · job compat-v1-0 · next step "Checkout" · new in 1.5.1 D0 c2
+
+```text
+    # 1.5.1 (docs/R1_5_1_CONTRACT.md §6.1) the same way: not on r151-quick, r151-q-* and r151-w-*, but on r151-q-m1.
+```
+
+## N181 · job span-shots-app · next step "Language photos (iPhone 17; r13, r13-s5c*, r14, r141, r142, r143, r144, r145, r15 and r151 only)" · new in 1.5.1 D0 c2
+
+```text
+      # 1.5.1 (docs/R1_5_1_CONTRACT.md §6.1): on r151 too (the step's if:, name and summary heading).
+```
