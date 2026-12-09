@@ -696,7 +696,7 @@ enum TermsNotice {
 - 新 `TermsNoticeUITests`（U、3 本。iPhone の ui-tests のジョブ）: `testTheNoticeShowsAndClosesWithX`・`testDetailsOpensTheSheetWithTwoLinks`・`testTheNoticeStaysClosedAfterRelaunch`。起動は `--screenshot-mode --screenshot-notice`（日付の門を外すので、2027-02-15 の後の CI でも同じに走る。§3.11）。1 回目は引数の領域で `-termsNotice20270215Seen NO`（前の run の値に左右されない。アプリが × で真を書いてもその起動の中の読み値は NO のままなので、行を隠すのは画面の `@State`）、2 回目は `-termsNotice20270215Seen NO` を付けずに（`--screenshot-notice` は付けたまま）起動して、見た印で出ないことを見る（forced は見た印を外さない）。ログの頭「terms notice UI:」を ui-tests の grep に足す（C）。
 - 今の UI テスト（iPhone 117、飛ばし 42）は写真モードなので、ペーサー・記録・お知らせの行は動かない。数は 117＋3 ＝ **120**。
 - J-4 の写真（77）は、版の字（`ipad13-portrait-sheet-info.png` の y 1568–1670 の「1.5 (1)」→「1.5.1 (1)」）のほかは替わらない（お知らせ・O4・情報の行は写真モードで出さない）。
-- お知らせの写真（0k-29）: l10n-shots のジョブに新しい段「Terms notice shots (1.5.1)」を J-4 の外に置き、`--screenshot-notice` と毎回の `-termsNotice20270215Seen NO` で **40 枚**（10 言語 × iPad 13 の行・iPhone の行・iPhone のシート・iPhone の設定 › 情報 の行）。行が 3 行を超えない・シートの字が切れない・設定の行の右の字（de「15. Februar 2027」の形・pt-BR「A partir de 15 de fevereiro de 2027」の形）が切れないことを目で見る（de・fr・pt-BR・pseudo の幅）。数は V の宣言に書く。
+- お知らせの写真（0k-29）: l10n-shots のジョブに新しい段「Terms notice shots (1.5.1)」を J-4 の外に置き、`--screenshot-notice` と毎回の `-termsNotice20270215Seen NO` で **40 枚**（10 言語 × iPad 13 の行・iPhone の行・iPhone のシート・iPhone の設定 › 情報 の行）。行が 3 行を超えない・シートの字が切れない・設定の行の右の字（de「15. Februar 2027」の形・pt-BR「A partir de 15 de fevereiro de 2027」の形）が切れないことを目で見る（de・fr・pt-BR の幅）。pseudo（l10n-shots の `pseudo/`、英語の字を 2 倍にした物）は 40 枚に入れない（入れると 44 枚になり、V の宣言が替わる）。数は V の宣言に書く。
 
 ### 5.6 そのまま通す数（V の宣言の式。1.5 の V3 の run 47526969816 が元）
 
@@ -846,7 +846,7 @@ enum TermsNotice {
 ### 6.4 関門 3 と写真
 
 - 関門 3 の数（§5.6）は 1.5 と同じ。
-- お知らせの写真（0k-29）: l10n-shots のジョブに段「Terms notice shots (1.5.1)」を足す（J-4 の外）。出力の行「terms notice shots: 30 photos (30 expected)」。成果物 `terms-notice-shots`。l10n-shots は V3 で 61.62／155 分で、足す段は 15 分ほど【推定】。
+- お知らせの写真（0k-29）: l10n-shots のジョブに段「Terms notice shots (1.5.1)」を足す（J-4 の外）。出力の行「terms notice shots: 40 photos (40 expected)」。成果物 `terms-notice-shots`。l10n-shots は V3 で 61.62／155 分で、足す段は 20〜25 分ほど【推定】（XCUI の起動 20 回 × 34〜46 秒）。段の上限は 60 分（シミュレーターの失敗の後に新しく起動してもう 1 回撮る分。`docs/ci/BUILD_YML_NOTES.md` の N185）、ジョブの上限は段の上限の和に合わせて 155 → 215 分（N186）。
 - Duo（0k-30）: `r151` の commit で duo.yml を `workflow_dispatch`（job=shots）。DuoLayoutUITests 5（4＋飛ばし 1）、写真 16 が V3 の Duo（47537468834）と強い差 0（決め 8 のガラスの縁を除く）。**V ○ はこの Duo を含む**（§8.1 の V の行）。
 
 ### 6.5 確認ページの材料
@@ -1259,7 +1259,7 @@ What is new in 1.5.1
 | 0k-26 | 新機能の文と審査メモ | 新機能の文は 5 点（§7.2）。審査メモは「What is new in 1.5.1」の 3 点と要約の替え（L-9 3,979 B） | O6 は保存の安心として別の点にした。4,000 B の内に収まる形を試しに組んだ |
 | 0k-27 | 版と J-4 | `MARKETING_VERSION "1.5.1"`。J-4 の宣言は sheet-info の版の字だけ | 1.5 と同じ形 |
 | 0k-28 | 凍結の表 | `TESTS_1_4_5`（12 行）と `TESTS_1_5`（17 行。単体 12・UI 4（`LanguageUITests` を含む）・KitChecks の `EventDragChecks.swift`。§5.1 に名前で並べた）を足し、凍結 200・12 段 | 1.5.1 は 1.4.5・1.5 のテストを書き直さずに通すべき版。前の版のテストを凍らせるのは毎版の形。KitChecks を入れるのは 1.4.3 の表の形 |
-| 0k-29 | お知らせの写真 | **撮る**（l10n-shots の新しい段、40 枚 ＝ 10 言語 × iPad の行・iPhone の行・iPhone のシート・iPhone の設定 › 情報 の行、J-4 の外） | de・fr・pt-BR・pseudo の幅で行が 3 行を超えないか、シートと設定の行の字が切れないかを目で見るため。要らなければ落とし所 ① |
+| 0k-29 | お知らせの写真 | **撮る**（l10n-shots の新しい段、40 枚 ＝ 10 言語 × iPad の行・iPhone の行・iPhone のシート・iPhone の設定 › 情報 の行、J-4 の外） | de・fr・pt-BR の幅で行が 3 行を超えないか、シートと設定の行の字が切れないかを目で見るため（pseudo は 40 枚に入れない。§5.5）。要らなければ落とし所 ① |
 | 0k-30 | Duo | `r151` の commit で duo.yml を dispatch（job=shots）。`'r151-duo*'` の無視の行は足す | 1.5 の V3 の後の Duo と同じ |
 | 0k-31 | 1.5 の §11.1 の残し | 1.5.1 に入れない（1.7 以降）。PRIVACY §3 の宿題だけ改定後の P-5 に | 1.5.1 は予定の届き方と規約の版。月の指・手書きと一緒に動かすは大きい |
 | 0k-32 | 同期の繰り返しの段 | `EventFetchPacerTests` を足さない（5,600 のまま） | その段は SyncEngine を回すクラスの揺れを見る所。新しいクラスは立て役の時計で揺れない |
