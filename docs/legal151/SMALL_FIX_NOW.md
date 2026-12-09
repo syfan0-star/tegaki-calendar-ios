@@ -99,7 +99,7 @@ Last updated: December XX, 2026
 ```
 
 - 語は今の文書にそろえた: “+ Event” は `docs/store/en-US/description.txt:7`、"touching and holding" は `docs/SUPPORT.en.md:86`・`:95`、"Duplicate" は `docs/SUPPORT.en.md:90`、"iOS or iPadOS"・"fetch" は契約 §7.1 の `sync.footer.events`。逆翻訳は D2 の R が `REVIEW` に書く。
-- 改定後の英語の全文（`docs/PRIVACY_20270215.en.md`、まだ無い）の同じ 3 点は、この字と同じにする。
+- 改定後の英語の全文の同じ 3 点は、`docs/PRIVACY_20270215.en.md` の :53・:54・:56 と同じ字（見直しの後の第 2 稿で、3 行とも `grep -cxF` で 1 回ずつ当たることを確かめた。ja の `docs/PRIVACY_20270215.md` の :49・:50・:52 も同じ）。
 
 ---
 
