@@ -820,6 +820,15 @@ final class EventDragUITests: XCTestCase {
         guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
         checkTrace(app, after: mark, name, expect: ["EP", "EM"], absent: ["EPx"])
 
+        if let probe = MenuProbe.current, probe.delayed != nil {
+            // r151-alt-menu1 only (never merged): the drag's own read-only toast (20 s) gone before the press in place, so that
+            // the late 「複製」 tap finds no toast and the test takes its late path (stillAsBefore with tapped).
+            let began = Date()
+            while textElement(app, Words.readOnly).exists, Date().timeIntervalSince(began) < 30 { Thread.sleep(forTimeInterval: 0.5) }
+            let up = textElement(app, Words.readOnly).exists
+            log("\(name): event menu probe (r151-alt-menu1): part \(probe.part): the drag's read-only toast \(up ? "still up" : "gone") after "
+                + "\(seconds(Date().timeIntervalSince(began)))")
+        }
         guard let still = settled(app, joined: false, "\(name): before the press in place") else { return }
         // 「複製」 as the menu test's (`menuAndTap`: the menu seen with its three buttons in one query, then 「複製」 in one look
         // and a tap at its place, the same 10 s; a menu gone, or seen without one of its buttons, is read the same way). Its
@@ -1792,6 +1801,29 @@ final class EventDragUITests: XCTestCase {
             log("\(name): 「\(identifier)」 is gone at the tap (\(seconds(most)) after it came at most; \(look))")
             return .missed("「\(identifier)」 gone at the tap, \(seconds(most)) after it came at most (\(look))", most: most)
         }
+        if let probe = MenuProbe.current {
+            // r151-alt-menu1 only (never merged): one line a test with the part, then the part's button (`delayed`) held back
+            // MenuProbe.delay after its look, once a test, so that its tap comes after the menu's 10 s (V1's 8.85 s look).
+            // "Once a test" is once a run of it: each iteration of -test-iterations has its own XCTestRun, so the flags are
+            // cleared when the run is another (whether or not XCTest makes a new instance for each iteration).
+            let run = testRun
+            if run !== menuProbeRun {
+                menuProbeRun = run
+                menuProbeAnnounced = false
+                menuProbeDelayDone = false
+            }
+            if !menuProbeAnnounced {
+                menuProbeAnnounced = true
+                log("\(name): event menu probe (r151-alt-menu1): part \(probe.part), MENU_PROBE \"\(probe.raw)\": the delayed button "
+                    + "\(probe.delayed ?? "none"), 0k-50 \(probe.fix ? "on" : "off")")
+            }
+            if probe.delayed == identifier, !menuProbeDelayDone {
+                menuProbeDelayDone = true
+                log("\(name): event menu probe (r151-alt-menu1): part \(probe.part): 「\(identifier)」 found at \(text(frame)) "
+                    + "\(seconds(Date().timeIntervalSince(since))) after it came at most; waiting \(seconds(MenuProbe.delay)) before its tap")
+                Thread.sleep(forTimeInterval: MenuProbe.delay)
+            }
+        }
         return tapAt(app, identifier, frame: frame, since: since, name)
     }
 
@@ -2058,6 +2090,13 @@ final class EventDragUITests: XCTestCase {
         let came = Date().timeIntervalSince(started)
         let label = (try? row.snapshot())?.label ?? "?"
         keepScreenshot(app, "\(name) — PencilKit's menu before attempt 2")
+        if let probe = MenuProbe.current, !probe.fix {
+            // r151-alt-menu1 only (never merged): 0k-50 off, V1's way: the menu is left where it is and pressed again.
+            let rowFrame = (try? row.snapshot())?.frame
+            log("\(name): event menu probe (r151-alt-menu1): part \(probe.part): 0k-50 off: PencilKit's own menu 「\(label)」 is up after "
+                + "\(what) (seen after \(seconds(came)); its row at \(rowFrame.map { text($0) } ?? "?")); not closed")
+            return .none
+        }
         let stayed = "\(name): PencilKit's own menu stayed over the press point after a late tap; not pressed again"
         let title: CGRect
         do {
@@ -2541,6 +2580,37 @@ final class EventDragUITests: XCTestCase {
         print("event-drag UI: \(line)")
         NSLog("event-drag UI: %@", line)
     }
+
+    // MARK: - r151-alt-menu1 only (never merged)
+
+    /// r151-alt-menu1 only (never merged; docs/R1_5_1.md L53, the trial's expectations): MENU_PROBE from the test runner's
+    /// environment (build.yml's TEST_RUNNER_MENU_PROBE, as r151-alt-drag1's DRAG_PROBE): "<part> <the delayed button: open,
+    /// duplicate, delete or -> <0k-50: on or off>". Unset or empty: nil, the tests as they are.
+    private struct MenuProbe {
+        let raw: String
+        let part: String
+        /// The identifier of the button held back (`event.menu.<word>`), or nil.
+        let delayed: String?
+        let fix: Bool
+
+        /// The hold before the delayed button's tap, after its look.
+        static let delay: TimeInterval = 11
+
+        static let current: MenuProbe? = {
+            let raw = (ProcessInfo.processInfo.environment["MENU_PROBE"] ?? "").trimmingCharacters(in: .whitespaces)
+            let words = raw.split(separator: " ").map(String.init)
+            guard words.count == 3, ["-", "open", "duplicate", "delete"].contains(words[1]), ["on", "off"].contains(words[2]) else {
+                if !raw.isEmpty { NSLog("event-drag UI: event menu probe (r151-alt-menu1): MENU_PROBE \"%@\" not read", raw) }
+                return nil
+            }
+            return MenuProbe(raw: raw, part: words[0], delayed: words[1] == "-" ? nil : "event.menu.\(words[1])", fix: words[2] == "on")
+        }()
+    }
+
+    /// r151-alt-menu1 only: this test's probe line was logged; its delayed button was held back; the run they belong to.
+    private var menuProbeAnnounced = false
+    private var menuProbeDelayDone = false
+    private weak var menuProbeRun: XCTestRun?
 }
 
 // MARK: - What the screen reads out
