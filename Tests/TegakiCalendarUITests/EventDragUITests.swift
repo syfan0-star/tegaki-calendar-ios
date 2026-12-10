@@ -1979,8 +1979,9 @@ final class EventDragUITests: XCTestCase {
     /// `tapMenuButton`): on the month's date it opened the day page, where the same point is no chip. Never presses: fails
     /// (with a screenshot) and gives false otherwise. The probe's `pk` and `ink` are only logged (on the iPhone the tap's
     /// dot may stay; `checkInkStays` reads them at the end). `page` names the page in the words (the month's are as before).
-    /// 1.5.1 0k-50 (docs/R1_5_1.md L53): after such a tap, PencilKit's own edit menu is closed first when it came
-    /// (`closePencilKitMenu`), and the checks below are read after that, the sheet's again.
+    /// 1.5.1 0k-50 (docs/R1_5_1.md L53, its second form L54): after such a tap, PencilKit's own edit menu is closed first when
+    /// it came (`closePencilKitMenu`, a tap on the bar's free place below the paper), and the checks below are read after that,
+    /// the sheet's again.
     private func stillAsBefore(_ app: XCUIApplication, as before: EventDragScreen, book: String, tapped: Bool, at button: String = Words.open,
                                joined: Bool = false, page: String = "month", _ name: String) -> Bool {
         let what = tapped ? "the tap at 「\(button)」's place" : "attempt 1"
@@ -1990,7 +1991,7 @@ final class EventDragUITests: XCTestCase {
             return false
         }
         if tapped {
-            switch closePencilKitMenu(app, after: what, name) {
+            switch closePencilKitMenu(app, after: what, paper: before.probe.frame, name) {
             case .none:
                 break
             case .stayed:
@@ -2030,9 +2031,10 @@ final class EventDragUITests: XCTestCase {
     private enum PencilKitMenu {
         /// No row of PencilKit's own edit menu within the look.
         case none
-        /// It was there, and one tap on the page title closed it.
+        /// It was there, and one tap on the bar's free place closed it.
         case closed
-        /// It was there and is still there (or there was no title to tap): failed, not pressed again.
+        /// It was there and is still there (or there was no free place on the bar to tap, or 「指でも書く」 read otherwise after
+        /// the tap): failed, not pressed again.
         case stayed
     }
 
@@ -2041,13 +2043,23 @@ final class EventDragUITests: XCTestCase {
     /// 「すべてを選択」「空白を挿入」 about 20 pt below the tap, over the press point, about 6 s after the tap on that stalling runner:
     /// attempt 2's press went to 「すべてを選択」 and no menu of ours came. So before `stillAsBefore` reads the screen, its rows are
     /// looked for as `noPencilKitMenu` does (the same four labels among all elements, `waitForExistence`, here 3 s; the callers
-    /// have already spent 1.5–10 s since the tap). None: one line, `none`. There: a screenshot, then ONE tap at the start of the
-    /// page title's text (`page.title`, PageHeaderView's title: a `Text` with no gesture and no button, above the paper, not on
-    /// the status bar, whose tap scrolls to the top; its first 20 pt, about (32, 60) on the 13-inch iPad and (32, 90) on the
-    /// iPhone 17 in portrait, the frame read at the tap so it holds for any row), and the rows looked for every 0.3 s for 5 s
-    /// (once more after that): gone, one line and `closed`; still there, or no title to tap, a failure in its own words and
-    /// `stayed`. On the iPhone (「指でも書く」 on) the tap draws instead and no such menu is expected; the look is the same.
-    private func closePencilKitMenu(_ app: XCUIApplication, after what: String, _ name: String) -> PencilKitMenu {
+    /// have already spent 1.5–10 s since the tap). None: one line, `none`. There: its row's label and frame (one snapshot), a
+    /// screenshot, then ONE tap on the bottom bar's free place, and the rows looked for every 0.3 s for 5 s (once more after
+    /// that): gone, 「指でも書く」 read once more (a snapshot, which throws instead of recording a failure) and the same value as
+    /// before the tap, one line and `closed`; still there, no free place to tap, 「指でも書く」 another value or not read, a
+    /// failure in its own words and `stayed`.
+    /// The place (0k-50's second form, L54): the first trial of 0k-50 (run 48566405559) closed the menu 7 times of 7 with a tap
+    /// on the page title (about (32, 60)), and every time the paper then scrolled to its top about 0.2 s later (oy 496 → 0 on
+    /// the joined week, 525.5 → 0 on one page; frame, zoom and ox the same), as the system's scroll to the top does. So no place
+    /// in the top band. The bar's row is below the paper, far from it: between the end of 「指でも書く」 (the last item of its
+    /// scrolling row) and the start of 「動かす」 (`toolbar.move`, outside the row), at the toggle's middle height
+    /// (`freePlaceOnTheBar`, the frames read at the tap): an empty part of the row's horizontal `ScrollView`, which answers a tap
+    /// with nothing (ToolbarView's only gesture is the colour dots' long press), `barGap` or more from each of the two, `barRoom`
+    /// or more below the paper (`paper`, the canvas frame `stillAsBefore` read before attempt 1) and `barRoom` or more off the
+    /// menu's row. No such place: no tap and `stayed`. The tap's neighbours change things when touched (the switch writes the
+    /// finger setting; 「動かす」 opens its choice of edges), hence the switch read again. On the iPhone (「指でも書く」 on) the
+    /// tap draws instead and no such menu is expected; its bar scrolls and has no 「動かす」, so there it is `stayed` with no tap.
+    private func closePencilKitMenu(_ app: XCUIApplication, after what: String, paper: CGRect, _ name: String) -> PencilKitMenu {
         let labels = ["すべてを選択", "空白を挿入", "Select All", "Insert Space"]
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", labels)).firstMatch
         let started = Date()
@@ -2056,21 +2068,23 @@ final class EventDragUITests: XCTestCase {
             return .none
         }
         let came = Date().timeIntervalSince(started)
-        let label = (try? row.snapshot())?.label ?? "?"
+        var label = "?"
+        let menu: Result<CGRect, Error>
+        do {
+            let shot = try row.snapshot()
+            label = shot.label
+            menu = .success(shot.frame)
+        } catch {
+            menu = .failure(error)
+        }
         keepScreenshot(app, "\(name) — PencilKit's menu before attempt 2")
         let stayed = "\(name): PencilKit's own menu stayed over the press point after a late tap; not pressed again"
-        let title: CGRect
-        do {
-            title = try element(app, Self.pageTitle).snapshot().frame
-        } catch {
-            XCTFail("\(stayed) (「\(label)」 after \(what), seen after \(seconds(came)); no page title to tap: \(errorText(error)))")
+        let seen = "「\(label)」 after \(what), seen after \(seconds(came))"
+        let place = freePlaceOnTheBar(app, paper: paper, menu: menu)
+        guard let point = place.point else {
+            XCTFail("\(stayed) (\(seen); \(place.why))")
             return .stayed
         }
-        guard title.minX.isFinite, title.minY.isFinite, title.width > 0, title.height > 0 else {
-            XCTFail("\(stayed) (「\(label)」 after \(what), seen after \(seconds(came)); the page title has no frame to tap: \(text(title)))")
-            return .stayed
-        }
-        let point = CGPoint(x: title.minX + min(20, title.width / 2), y: title.midY)
         coordinate(app, point).tap()
         let tapped = Date()
         let deadline = tapped.addingTimeInterval(5)
@@ -2080,19 +2094,119 @@ final class EventDragUITests: XCTestCase {
             if Date() >= deadline { break }
             Thread.sleep(forTimeInterval: 0.3)
         }
+        let bar = "a tap on the bar between 「\(Self.fingerToggle)」 and 「\(Self.moveButton)」 at \(text(point))"
         guard gone else {
             keepScreenshot(app, "\(name) — PencilKit's menu stayed")
-            XCTFail("\(stayed) (「\(label)」 after \(what), seen after \(seconds(came)); still there \(seconds(Date().timeIntervalSince(tapped))) "
-                    + "after a tap on the page title at \(text(point)))")
+            XCTFail("\(stayed) (\(seen); still there \(seconds(Date().timeIntervalSince(tapped))) after \(bar))")
             return .stayed
         }
-        log("\(name): closed PencilKit's own menu before attempt 2 (「\(label)」 after \(what), seen after \(seconds(came)); a tap on the page "
-            + "title at \(text(point)); gone \(seconds(Date().timeIntervalSince(tapped))) after it)")
+        let goneAfter = seconds(Date().timeIntervalSince(tapped))
+        let fingerNow: String
+        do {
+            fingerNow = valueText(try textElement(app, Self.fingerToggle).snapshot())
+        } catch {
+            keepScreenshot(app, "\(name) — 「\(Self.fingerToggle)」 after the closing tap")
+            XCTFail("\(stayed) (\(seen); gone \(goneAfter) after \(bar), but 「\(Self.fingerToggle)」 could not be read again: "
+                    + "\(errorText(error)))")
+            return .stayed
+        }
+        guard fingerNow == place.finger else {
+            keepScreenshot(app, "\(name) — 「\(Self.fingerToggle)」 after the closing tap")
+            XCTFail("\(stayed) (\(seen); gone \(goneAfter) after \(bar), but 「\(Self.fingerToggle)」 reads \(fingerNow) now, "
+                    + "\(place.finger) before the tap)")
+            return .stayed
+        }
+        log("\(name): closed PencilKit's own menu before attempt 2 (\(seen); \(bar); gone \(goneAfter) after it)")
         return .closed
     }
 
-    /// The page title's identifier (PageHeaderView.titleIdentifier; a UI test cannot import the app).
-    private static let pageTitle = "page.title"
+    /// What `freePlaceOnTheBar` read: the closing tap's point, or nil and why in words; 「指でも書く」's value (`valueText`: the
+    /// switch's "0" or "1") and the frames of 「指でも書く」 and 「動かす」, as read for the point ("" and `.null` when not read).
+    private struct BarPlace {
+        var point: CGPoint?
+        var why = ""
+        var finger = ""
+        var fingerFrame = CGRect.null
+        var moveFrame = CGRect.null
+    }
+
+    /// The closing tap's place (`closePencilKitMenu`): on the iPad, the middle of the gap between the end of 「指でも書く」 and the
+    /// start of 「動かす」 (`toolbar.move`) at the toggle's middle height, both read now (snapshots, which throw instead of
+    /// recording a failure), when all of these hold, in this order: both frames are wider than 0; the gap is `barGap` × 2 (40
+    /// pt) or more; the two are on one row (middles within `barRoom`); the point lies `barRoom` or more below `paper`;
+    /// 「指でも書く」 has a value; and the point is outside PencilKit's menu row (`menu`, its frame read when it was seen) grown by
+    /// `barRoom` on each side. `menu` nil: no menu is up (the trial's part inert); a menu whose frame was not read gives no
+    /// point. Else no point, and why in words: an iPhone; the menu's frame not read, or a look that threw, with its error; the
+    /// first condition that failed, with the frames.
+    private func freePlaceOnTheBar(_ app: XCUIApplication, paper: CGRect, menu: Result<CGRect, Error>?) -> BarPlace {
+        guard UIDevice.current.userInterfaceIdiom == .pad else {
+            return BarPlace(why: "on the iPhone 「指でも書く」 is on: no such menu is expected and the bar has no free place to tap")
+        }
+        let keepOff: CGRect?
+        switch menu {
+        case nil:
+            keepOff = nil
+        case .success(let frame)?:
+            keepOff = frame
+        case .failure(let error)?:
+            return BarPlace(why: "no frame of PencilKit's menu row to keep the tap off: \(errorText(error))")
+        }
+        let fingerShot: XCUIElementSnapshot
+        let move: CGRect
+        do {
+            fingerShot = try textElement(app, Self.fingerToggle).snapshot()
+            move = try element(app, Self.moveButton).snapshot().frame
+        } catch {
+            return BarPlace(why: "no 「\(Self.fingerToggle)」 or 「\(Self.moveButton)」 on the bar to tap between: \(errorText(error))")
+        }
+        let finger = fingerShot.frame
+        var place = BarPlace(finger: valueText(fingerShot), fingerFrame: finger, moveFrame: move)
+        let point = CGPoint(x: (finger.maxX + move.minX) / 2, y: finger.midY)
+        let gap = move.minX - finger.maxX
+        let apart = abs(move.midY - finger.midY)
+        let below = point.y - paper.maxY
+        let problem: String?
+        if !(finger.width > 0 && move.width > 0) {
+            problem = "a frame with no width"
+        } else if !(gap >= 2 * Self.barGap) {
+            problem = "the gap between them is \(number(gap)) pt, less than \(number(2 * Self.barGap))"
+        } else if !(apart <= Self.barRoom) {
+            problem = "not on one row (their middles \(number(apart)) pt apart, more than \(number(Self.barRoom)))"
+        } else if !(below >= Self.barRoom) {
+            problem = "the point \(text(point)) is \(number(below)) pt below the paper, less than \(number(Self.barRoom))"
+        } else if place.finger == "-" {
+            problem = "「\(Self.fingerToggle)」 has no value to read again after the tap"
+        } else if let keepOff, !(keepOff.minX.isFinite && keepOff.minY.isFinite && keepOff.width.isFinite && keepOff.height.isFinite) {
+            problem = "PencilKit's menu row has no frame to keep the tap off (\(text(keepOff)))"
+        } else if let keepOff, keepOff.insetBy(dx: -Self.barRoom, dy: -Self.barRoom).contains(point) {
+            problem = "the point \(text(point)) is within \(number(Self.barRoom)) pt of PencilKit's menu row \(text(keepOff))"
+        } else {
+            problem = nil
+        }
+        if let problem {
+            place.why = "no free place on the bar to tap: \(problem) (「\(Self.fingerToggle)」 \(text(finger)), 「\(Self.moveButton)」 "
+                + "\(text(move)), the paper \(text(paper)))"
+            return place
+        }
+        place.point = point
+        return place
+    }
+
+    /// An element's accessibility value in words (a switch's "0" or "1"); "-" for none.
+    private func valueText(_ snapshot: XCUIElementSnapshot) -> String {
+        snapshot.value.map { "\($0)" } ?? "-"
+    }
+
+    /// The bar's 「指でも書く」 (`toolbar.fingerToggle`, a Toggle; the last item of the bar's scrolling row).
+    private static let fingerToggle = "指でも書く"
+    /// The bar's 「動かす」 (`PaletteMoveButtonView.identifier`; outside the scrolling row, after its divider; iPad only).
+    private static let moveButton = "toolbar.move"
+    /// The least room (pt) between the closing tap and the paper's bottom, and around PencilKit's menu row; also how far
+    /// apart the middles of 「指でも書く」 and 「動かす」 may be on one row.
+    private static let barRoom: CGFloat = 12
+    /// The least room (pt) between the closing tap and each of 「指でも書く」 and 「動かす」 (L54: a finger's touch may land a
+    /// little outside a button's frame), so their gap is twice this or more.
+    private static let barGap: CGFloat = 20
 
     // MARK: - Reading the screen
 
