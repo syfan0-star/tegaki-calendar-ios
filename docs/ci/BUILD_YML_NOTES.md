@@ -2696,6 +2696,8 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # retry on the steps after it, both warnings or notes only: tools/shots/xcui_ink.py keys a retried test's photos of
       # the failed run with the plain name and those of the retry with "#2" (shown as having no reference line), and the
       # step "EventDragUITests' second presses" can list a retried test's "attempt 2" lines twice.
+      # 0k-42: when the app crashed, XCTest writes the error line with "<unknown>:0" in place of "<file>:<line>"
+      # ("<unknown>:0: error: -[...] : <bundle id> crashed"); the script takes that line too, so a crashed run's line is listed.
 ```
 
 ## N189 · job blank-paper · next step "Palette UI tests on the 13-inch iPad (1.4.1, 1.4.2)" · new in 1.5.1 (the D1 fix run's third attempt)
