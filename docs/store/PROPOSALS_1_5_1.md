@@ -1,6 +1,8 @@
 # 1.5.1 の店の文の字の選び（本人の確認ページで見せる）
 
-**対象の版: 1.5.1**（契約 [R1_5_1_CONTRACT.md](../R1_5_1_CONTRACT.md) の第 3 版。予定を iOS・iPadOS に取りに行かせる・保存の前の読み直し・規約の改定のお知らせ）。ここにある字は、どれもまだ Connect に入れていない。**全部が下書き**で、TestFlight 1.5.1 の確認ページ（契約 §6.5・§9）で全部の行を見せ、本人の「この内容で入れてよい」をもらってから入れる（契約 §7 の頭「この節の文は全部『要本人承認』の下書き」）。
+> **L51（2026-12-10、契約の第 4 版・0k-43）**: 規約の改定のお知らせを 1.5.1 から外した（Google と直につなぐ件は番号なしで保留）。新機能の文は **5 つの点から 4 つの点**になった（前の 4 つ目の点「利用規約とプライバシーポリシーを、2027年2月15日（日本時間）に改定します。…」を 13 のファイルから外し、前の 5 つ目の点（K-8）が 4 つ目になった）。審査メモは 3 つ目の点と要約の「規約の改定のお知らせ（…）」を外した（L-9 3,494）。下の §1.1 の表の 4 の行と §1.2 の規約の語の 4 行は外し、§1.3 の字数は外した後に数え直した。ほかの字の選びの記録は書いた時のまま残す（外した点に触れる所は「L51 の前」の記録）。
+
+**対象の版: 1.5.1**（契約 [R1_5_1_CONTRACT.md](../R1_5_1_CONTRACT.md) の第 4 版。予定を iOS・iPadOS に取りに行かせる・保存の前の読み直し）。ここにある字は、どれもまだ Connect に入れていない。**全部が下書き**で、TestFlight 1.5.1 の確認ページ（契約 §6.5・§9）で全部の行を見せ、本人の「この内容で入れてよい」をもらってから入れる（契約 §7 の頭「この節の文は全部『要本人承認』の下書き」）。
 
 §1 は新機能の文（契約 §7.2）、§2 は審査メモ（§7.3）と SUPPORT（§7.4）への道しるべ、§3 は確かめたこととまだのこと。書いた人は D2 の役 X（店の文。2026-12-09 20 時台 JST、枝 `r151-w-d2`（`r151-w-all` 1352e95 から）、手元だけ）。元を見ない逆翻訳と判定は役 R が [REVIEW.md](../i18n/REVIEW.md) §26 に書く（まだ）。語の決まりは [GLOSSARY.md](../i18n/GLOSSARY.md) §1（書き方・引用符）・§2（予定・手書き・同期・この端末）・§11（1.5.1 の語。D1 の役 X が先に書いた）と、アプリの今の訳（`Sources/TegakiCalendar/Resources/Localizable.xcstrings`）。
 
@@ -21,8 +23,7 @@
 | 1 出やすく・頼む時 | §3.3 の表: `launch`（開いた時）・`active` と 5・15 秒後の追いかけ（ほかのアプリから戻った時）・`poll`（60 秒。低電力モード・熱い時・Mac ではしない）・`write`（自分の書き込みの 2 秒後）。裏では頼まない。「出やすく」「頼みます」「取りに行くかどうかと、いつ届くかは iOS・iPadOS が決めます」は §3.3 の「頼むだけで、取りに行くかは iOS が決める」と合い、「出ます」と言い切らない。秒の数は書いていない（審査メモだけが書く） | 契約の字のまま |
 | 2 雲のボタンと「今すぐ同期」 | §3.1（☁ はどの結果でもちょうど 1 回頼む）・§3.2（「今すぐ同期」は `.localOnly`・`.accountMismatch`・`.syncing` でも押せ、その時は予定だけを頼む） | 契約の字のまま |
 | 3 保存の前の読み直し | §3.10（O6）。「その変化がこの端末に届いていれば」は §3.10 の「まだ届いていない変化（iOS が取りに行く前）は、O6 でも分からない」と合う | 契約の字のまま |
-| 4 規約の改定 | §3.11・§7.6（施行日 E ＝ 2027-02-15 0:00 日本時間）。設定 › 情報 の行はアプリの `settings.info.termsNotice`。サポートページのお知らせは §7.4（公開日に出す）。契約の字は「（日本時間）」を書いていなかった（アプリの紙の上の行とシートは書く。§3.11「日本より西の国では、その国の 2 月 14 日に始まる」）。コードでは `TermsNotice.effective`（`TermsNotice.swift:20-25`）が 2027-02-15 0:00 Asia/Tokyo で、設定の行もその時に消える（`rowIsDue`、:62-65）ので、日本より西の国の人には日付が 1 日ずれて読める | **判定の後に「（日本時間）」「(Japan time)」を足した**（REVIEW 26 の S1。訳も足した。契約の字から離れる） |
-| 5 両方の端末（K-8 の文の 1.5.1 の形） | §7.4 の K-8 の文（「1.5.1 の予定の取りに行きは、その版にした端末で働きます」）。手書きのデータは変わらない（§4） | 契約の字のまま |
+| 4 両方の端末（K-8 の文の 1.5.1 の形。L51 の前は 5 つ目の点） | §7.4 の K-8 の文（「1.5.1 の予定の取りに行きは、その版にした端末で働きます」）。手書きのデータは変わらない（§4） | 契約の字のまま |
 
 - 字数（L-9 の数え方。ファイルの末尾の改行 1 つを除く）: ja 515・source-ja 560・en-US 1,195。ファイルのバイト（`wc -c`）: ja 1,444・source-ja 1,567・en-US 1,214（§1.3。「（日本時間）」を足す前は字 509・554・1,182）。
 
@@ -30,7 +31,7 @@
 
 書いた人は D2 の役 X（2026-12-09）。`source-ja/whatsnew.txt` を元に、契約の en-US を意味の確かめに使って訳した。5 つの点はどれも新しく訳した（1.4.5 の K-8 の点の 1 文目「iPad と iPhone の両方をこの版にしてください。」とは ja の字が違う（「この版にすると、…出やすくなります」）ので、前の字を使い回していない）。訳についての 1 行は 1.5 の各フォルダの最後の行と 1 バイトも同じ（機械で写した）。fr-CA は fr-FR の写し（`copyOf`）。es-ES は es-MX と同じ字で、3 つ目の点の過去の形だけを ya ha llegado にした（es-MX は ya llegó。1.4.5・1.5 と同じ扱い）。pt-PT は別に書いた（passa a aparecer、noutras aplicações、a aplicação、obter、ecrã、no topo do ecrã、por vezes、estava a ser enviada、guardar、eliminar、noutro dispositivo、a 15 de fevereiro）。
 
-**アプリの語**（各言語の引用符（GLOSSARY §1）で囲む。設定の道は囲まない）: `settings.title`（設定）・`settings.sync.header`（同期）・`settings.sync.now`（今すぐ同期）・`settings.info.header`（情報）・`settings.info.termsNotice`（規約の改定のお知らせ）・`settings.info.terms`（利用規約）・`settings.info.privacy`（プライバシーポリシー）・`event.title.edit`（予定を編集）の各言語の字（`Localizable.xcstrings` の今の字）。es-MX・es-ES はアプリの es、pt-PT はアプリの pt-BR の字（README の「X への手引き」、GLOSSARY §1 の表）。**10 のフォルダとも、8 つの字が入っていることを機械で照らした**（`whatsnew151` の APP_TERMS の 4 つを含む）。
+**アプリの語**（各言語の引用符（GLOSSARY §1）で囲む。設定の道は囲まない）: `settings.title`（設定）・`settings.sync.header`（同期）・`settings.sync.now`（今すぐ同期）・`event.title.edit`（予定を編集）の各言語の字（L51 で外した点にあった `settings.info.header`（情報）・`settings.info.termsNotice`・`settings.info.terms`・`settings.info.privacy` は、もう出ない）（`Localizable.xcstrings` の今の字）。es-MX・es-ES はアプリの es、pt-PT はアプリの pt-BR の字（README の「X への手引き」、GLOSSARY §1 の表）。**10 のフォルダとも、4 つの字が入っていることを機械で照らした**（2026-12-10、L51 の後。L51 の前は 8 つ）。
 
 | ja の語 | 選んだ語（どの語にそろえたか） |
 | --- | --- |
@@ -49,39 +50,35 @@
 | 予定の編集の画面 | アプリの `event.title.edit` を引用符で囲んだ画面の名前（1.5 の新機能の文の「編集画面」と同じ字）: de auf dem Bildschirm „Termin bearbeiten“、fr sur l’écran «&nbsp;Modifier l’évènement&nbsp;»、es en la pantalla “Editar evento”、it nella schermata “Modifica evento”、pt-BR na tela “Editar evento”、pt-PT no ecrã “Editar evento”、ko ‘일정 편집’ 화면、zh-Hans “编辑日程”屏幕、zh-Hant 「編輯行程」畫面。en-US（契約）は The event editor で題名を言わない（§1.1） |
 | 保存や削除をする前に、予定を読み直す | 保存・削除は動詞で（ボタンの名前として囲まない）。de bevor sie ihn sichert oder löscht（アプリの保存は Sichern）、fr avant de l’enregistrer ou de le supprimer、es antes de guardarlo o eliminarlo、it prima di salvarlo o eliminarlo、pt-BR antes de salvar ou apagar、**pt-PT antes de o guardar ou eliminar**（GLOSSARY §1 の pt-PT の語。アプリの pt-BR のボタンは Salvar・Apagar だが、ここは動詞）、ko 저장하거나 삭제하기 전에、zh 保存或删除之前・儲存或刪除之前。「読み直す」は liest … erneut・relit・vuelve a leer・rilegge・lê … de novo・ler novamente・다시 읽다・重新读取・重新讀取 |
 | ほかの端末で消された予定は、その変化がこの端末に届いていれば、古い中身で書き戻しません | 「届いていれば」は「その変更がこの端末にもう着いていれば」の条件の形: de wenn diese Änderung bereits auf diesem Gerät angekommen ist、fr si cette modification est déjà parvenue sur cet appareil、es si ese cambio ya llegó（es-ES ya ha llegado）a este dispositivo、it se quella modifica è già arrivata su questo dispositivo、pt se essa alteração já tiver chegado a este dispositivo、ko 그 변경이 이 기기에 전달되었다면、zh 如果该更改已送达此设备・如果該變更已送達這部裝置。「書き戻す」は zurückgeschrieben・réécrit・se vuelve a escribir・riscritto・gravado de volta／volta a ser gravado・다시 쓰지 않아요・写回・寫回。「古い中身」は mit dem alten Inhalt・avec son ancien contenu・con su contenido anterior・con il contenuto precedente・com o conteúdo antigo・예전 내용으로・用旧内容・用舊內容 |
-| 利用規約とプライバシーポリシー | アプリの `settings.info.terms`・`settings.info.privacy`（GLOSSARY §11 の決めたこと）: de die Nutzungsbedingungen des Dienstes und die Datenschutzerklärung（設定の行の長い字。紙の上の行の短い Nutzungsbedingungen ではない）、fr les Conditions de service et la Politique de confidentialité、es las Condiciones del servicio y la Política de privacidad、it le Condizioni del servizio e l’Informativa sulla privacy、pt os Termos de Serviço e a Política de Privacidade、ko 서비스 약관과 개인정보 처리방침、zh-Hans 服务条款和隐私政策、zh-Hant 服務條款和隱私權政策。**pt-PT もアプリの pt-BR の字**（Termos de Serviço・Política de Privacidade。pt-PT の説明の最後の行は Termos do serviço・Política de privacidade だが、設定の行とお知らせのシートに出る字にそろえた。1.2.x の pt-PT の点も同じ扱い） |
-| 改定します | GLOSSARY §11 の 5 行目（アプリの紙の上の行と同じ動詞）: de ändern sich、fr changent、es・it cambian・cambiano、pt mudam、ko 개정돼요、zh 将于…修订・將於…修訂。決まった日のことなので現在形（en の will change と同じ意味。§11 の決めたこと） |
-| 2027年2月15日 | 各言語の DateFormatter の `.long` の字（アプリの `TermsNotice.dateText` と同じ。Foundation で確かめた）に、その言語の日の前置詞: de Am 15. Februar 2027、fr le 15 février 2027、es el 15 de febrero de 2027、it il 15 febbraio 2027、pt-BR em 15 de fevereiro de 2027、**pt-PT a 15 de fevereiro de 2027**（ポルトガルの日付の前置詞）、ko 2027년 2월 15일에、zh-Hans 将于 2027年2月15日修订、zh-Hant 將於 2027年2月15日修訂（日付の前の空白はアプリの紙の上の行の `将于 %@` と同じ。日付の中は空白なし）。**判定の後に、日付のすぐ後に「（日本時間）」の訳を足した**（GLOSSARY §11 の 4 行目と、アプリの `notice.terms.banner` の各言語の字の形）: de Am 15. Februar 2027 (japanische Zeit)、fr le 15 février 2027 (heure du Japon)、es el 15 de febrero de 2027 (hora de Japón)、it il 15 febbraio 2027 (ora del Giappone)、pt-BR em 15 de fevereiro de 2027 (horário do Japão)、**pt-PT a 15 de fevereiro de 2027 (hora do Japão)**（§11 に pt-PT の列は無い。ポルトガルの言い方）、ko 2027년 2월 15일(일본 시간)에（アプリと同じく括弧の前に空白なし）、zh-Hans 2027年2月15日（日本时间）、zh-Hant 2027年2月15日（日本時間） |
-| お知らせは、設定 › 情報 の「規約の改定のお知らせ」と、サポートページにあります | 「お知らせ」は de den Hinweis、fr l’annonce、es el aviso、it l’avviso、pt o aviso、ko 안내、zh 通知。道は 2 つ目の点と同じ形で、行の名前だけ囲んだ: de unter Einstellungen › Info bei „Änderungen der Bedingungen“、fr dans Réglages › Informations, sous «&nbsp;Modification des conditions&nbsp;»、es en “Cambios en las condiciones”, en Ajustes › Información、it in Impostazioni › Informazioni, alla voce “Modifiche alle condizioni”、pt em “Alterações nos termos”, em Ajustes › Sobre、ko 설정 › 정보의 ‘약관 개정 안내’、zh-Hans “设置” › “关于”中的“条款修订通知”、zh-Hant 「設定」›「關於」中的「條款修訂通知」。**サポートページ**はアプリの `settings.info.support` の語に「ページ」を足した小文字の語（en の the support page と同じく囲まない）: de die Support-Seite、fr la page d’assistance、es la página de soporte、it la pagina di supporto、pt a página de suporte、ko 지원 페이지、zh-Hans 支持页面、zh-Hant 支援頁面（前の店の文に「サポートページ」の訳は無かった） |
 | iPad と iPhone の両方をこの版にすると、どちらの端末でも予定が出やすくなります（K-8 の文の 1.5.1 の形） | ja の「〜すると」の条件の形で訳した（en-US（契約）は Update both … so events show up … の命令の形）: de Wenn Sie sowohl Ihr iPad als auch Ihr iPhone auf diese Version aktualisieren, …、fr Si vous mettez à jour à la fois votre iPad et votre iPhone vers cette version, …、es Si actualiza a esta versión tanto el iPad como el iPhone, …、it Se aggiorna a questa versione sia l’iPad sia l’iPhone, …、pt-BR Se você atualizar tanto o iPad quanto o iPhone para esta versão, …、pt-PT Se atualizar tanto o iPad como o iPhone para esta versão, …、ko iPad와 iPhone을 모두 이 버전으로 업데이트하면 …、zh 将 iPad 和 iPhone 都更新到此版本后，…・將 iPad 和 iPhone 都更新到此版本後，…（「両方を…して」の語は 1.4.5 の K-8 の点の各言語の字）。「どちらの端末でも」は auf beiden Geräten・sur les deux appareils・en ambos dispositivos・su entrambi i dispositivi・nos dois dispositivos・두 기기 모두에서・两台设备上・兩部裝置上 |
 | 手書きのデータは変わりません | 1.5 の 8 つ目の点の各言語の字のまま（de Ihre Handschriftdaten ändern sich nicht、fr Vos données d’écriture manuscrite ne changent pas、es Los datos de su escritura a mano no cambian、it I dati della scrittura a mano non cambiano、pt Os dados da sua escrita à mão não mudam、ko 손글씨 데이터는 바뀌지 않아요、zh 手写内容的数据不会改变・手寫內容的資料不會改變） |
 
 - **zh の括弧**: ja と同じく全角の（）。ko は 1.4.5・1.5 と同じく半角の ( ) を語にすき間なく付けた。
 - **fr の空白**: 引用符 « » の内側は、1.4.5・1.5 の点と同じく改行しない空白（U+00A0。上の表の `&nbsp;`）。「:」「;」は使っていない。
 - **「›」**（U+203A）は ja・en-US と同じ字。Emoji=Yes ではなく、1.4.5 の新機能の文で Connect に通った（契約 §7.2）。
-- **書かなかったこと**: 秒・回数（「ときどき」「押すたびに」だけ）、Google の名前、☁ などの記号（契約 §7.2）。「（日本時間）」は、判定の後に ja と同じく 10 の訳にも足した（§1.1 の表の 4、§1.2 の「2027年2月15日」の行）。
+- **書かなかったこと**: 秒・回数（「ときどき」「押すたびに」だけ）、Google の名前、☁ などの記号（契約 §7.2）。「（日本時間）」は、判定の後に ja と同じく 10 の訳にも足していた（外した 4 つ目の点の日付。その点ごと L51 で外した）。
 
 ### 1.3 字数（上限 4,000 字）
 
-数え方は L-9（`tools/l10n/lint.py` の `store_text`）と同じで、ファイルの末尾の改行 1 つを除いた字の数。機械で数えた（2026-12-09、X。「（日本時間）」を足した後の字に、直しの役が数え直した）。「1.5」は 1.5 の字（この commit の前の各フォルダの字。1352e95）。
+数え方は L-9（`tools/l10n/lint.py` の `store_text`）と同じで、ファイルの末尾の改行 1 つを除いた字の数。機械で数えた（2026-12-09、X。「（日本時間）」を足した後の字に、直しの役が数え直した。**2026-12-10 に、L51 で 4 つ目の点を外した後の字に数え直した**。L51 の前は ja 515・source-ja 560・en-US 1,195・zh-Hans 471・zh-Hant 471・ko 618・fr-FR 1,654・de-DE 1,600・it 1,490・pt-BR 1,431・pt-PT 1,456・es-MX 1,449・es-ES 1,455 字で、どれも 5 点）。「1.5」は 1.5 の字（この commit の前の各フォルダの字。1352e95）。
 
 | ロケール | 字 | バイト（`wc -c`） | 点 | 1.5 の字 |
 | --- | ---: | ---: | ---: | ---: |
-| ja | 515 | 1,444 | 5 | 615 |
-| source-ja | 560 | 1,567 | 5 | 660 |
-| en-US（en-GB・en-AU・en-CA も） | 1,195 | 1,214 | 5 | 1,846 |
-| zh-Hans | 471 | 1,218 | 5 | 581 |
-| zh-Hant | 471 | 1,226 | 5 | 587 |
-| ko | 618 | 1,443 | 5 | 859 |
-| fr-FR（fr-CA も） | 1,654 | 1,792 | 5 | 2,315 |
-| de-DE | 1,600 | 1,655 | 5 | 2,299 |
-| it | 1,490 | 1,547 | 5 | 2,093 |
-| pt-BR | 1,431 | 1,499 | 5 | 2,046 |
-| pt-PT | 1,456 | 1,533 | 5 | 2,044 |
-| es-MX | 1,449 | 1,496 | 5 | 2,118 |
-| es-ES | 1,455 | 1,501 | 5 | 2,123 |
+| ja | 431 | 1,214 | 4 | 615 |
+| source-ja | 476 | 1,337 | 4 | 660 |
+| en-US（en-GB・en-AU・en-CA も） | 1,034 | 1,049 | 4 | 1,846 |
+| zh-Hans | 404 | 1,041 | 4 | 581 |
+| zh-Hant | 405 | 1,048 | 4 | 587 |
+| ko | 532 | 1,247 | 4 | 859 |
+| fr-FR（fr-CA も） | 1,428 | 1,551 | 4 | 2,315 |
+| de-DE | 1,366 | 1,410 | 4 | 2,299 |
+| it | 1,265 | 1,310 | 4 | 2,093 |
+| pt-BR | 1,242 | 1,294 | 4 | 2,046 |
+| pt-PT | 1,271 | 1,333 | 4 | 2,044 |
+| es-MX | 1,234 | 1,268 | 4 | 2,118 |
+| es-ES | 1,240 | 1,273 | 4 | 2,123 |
 
-- どれも 4,000 字より下（いちばん長い fr-FR でも 2,346 字残る）。「点」は行頭が「・」（ja・source-ja）か「• 」（ほか）の行の数で、どれも 5（契約 §7.2 の 5 点）。
+- どれも 4,000 字より下（いちばん長い fr-FR でも 2,572 字残る）。「点」は行頭が「・」（ja・source-ja）か「• 」（ほか）の行の数で、どれも 4（契約 §7.2 の 4 点。L51 の前は 5）。
 - プロモーションテキスト・説明・キーワード・サブタイトル・名前・URL は替えていない（1.5.1 は新機能の文と審査メモだけ。`whatsnew151` の UNCHANGED_FILES）。
 
 ## 2. 審査メモ（契約 §7.3）と SUPPORT（§7.4）
@@ -100,6 +97,7 @@
 - アプリの語: 10 の訳のフォルダとも、§1.2 の 8 つの字（その言語のアプリの `Localizable.xcstrings` の字）が入っている。ja・source-ja・en-US は、`event.title.edit` のほか 7 つが入っている（契約の字が画面の題名を言わないため）。
 - scratchpad の `asc151/whatsnew151.py` の検査（`consistency`）を、手元だけの立て役で回した: `show` は `base151.R15` などが T0' まで空なので止まる（「the values only 1.5's release gives」）。そこで、道具のファイルは替えずに、1 回の実行の中だけ `R15`・`R15_R` を 1.5 の字を持つ `r151-w-all` 1352e95 に、`WEB_LIVE15` を空でない仮の値にして `consistency(root, None)` を呼んだ（`--approved` なし＝承認の照らしと `git ls-remote` をしない）。1 回目（20:2x、W の commit の前）は、新機能の文・説明・宣伝文・キーワード・サブタイトル・URL・名前・`locales.json`・Connect が拒む字・アプリの語・審査メモは問題 0 で、残った問題は SUPPORT の 4 つ（`1.5.1 から` の印が無い・1.5 の字のまま。§2 の W の分）だけ。2 回目（20:35 ごろ、W の 3afdad2 の上にこの commit の字を置いた木）は **AGREE**（問題 0）。
 - **判定の後の直しの後**（2026-12-09 20:5x、D2 の直しの役。手元だけ）: 「（日本時間）」を 13 のファイルに、審査メモの 14 行目に「calendar kinds」を足した木で、`tools/l10n/lint.py .`（L-1〜L-14）は ok（L-12 は前からの警告だけ）、L-9 は審査メモ 3,999 バイト。上と同じ立て役の `consistency(root, None)` は、道具のままでは問題 1 つ（審査メモの記録の段が `NOTE_EDITS` の字でない。リードが契約 §7.3 と `NOTE_EDITS` を替える所）、1 回の実行の中だけ `NOTE_EDITS` を新しい字にすると **AGREE**（問題 0。Emoji=Yes の字・点の数・アプリの語・source-ja と ja の点の一致を含む）。
+- **L51 の後**（2026-12-10 19 時台 JST、手元だけ）: 13 のファイルの 4 行目（規約の改定の点。どのファイルでも「2027」を含む唯一の行）を外した。どれも点は 4 つ、ja 以外は「4 つの点 → 空の行 → 訳についての 1 行」で、その 1 行は 1.5 と 1 字も同じ。アプリの語は 10 の訳のフォルダとも 4 つ（設定・同期・今すぐ同期・予定を編集）、ja・en-US は 3 つ（予定を編集のほか）。「2027」・「Google」の字は 13 のファイルに 0。字数は §1.3。審査メモは 3 つ目の点と要約の規約の部分を外して L-9 3,494 バイト、「Google」0。
 
 **まだのこと**:
 

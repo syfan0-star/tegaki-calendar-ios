@@ -3,7 +3,6 @@ No sign-in, no account creation and no demo account are needed.
 What is new in 1.5.1
 1. The app asks iOS to fetch calendar events on launch, on return to the foreground (again 5 s and 15 s later), about every 60 s while open (not in Low Power Mode or on a Mac) and 2 s after its own event edits; never in the background. The cloud button and Settings > Sync > Sync Now always ask too, whatever the handwriting sync state.
 2. Before a save or delete in the event editor, the event is read again; if another device's deletion or move has arrived, "The event cannot be found" appears and nothing is written.
-3. A one-time notice (also Settings > About > Changes to the Terms) says the Terms of Service and the Privacy Policy change on February 15, 2027, adding sections for an optional Google Calendar connection planned for a later version. This version has no Google sign-in or Google code and does not connect to Google. App Privacy stays "Data Not Collected".
 
 The app follows the device language (10 languages since 1.2; any other language shows English). Per-app language: Settings > Apps > Tegaki > Language.
 
@@ -25,4 +24,4 @@ https://syfan0-star.github.io/tegaki-calendar/app/privacy.html
 https://syfan0-star.github.io/tegaki-calendar/app/support.html
 
 --- 日本語の要約 ---
-予定を iOS に取りに行かせる時を増やした（起動・戻り・開いている間・自分の書き込みの後。裏ではしない）。雲のボタンと今すぐ同期は必ず頼む。編集の保存の前に読み直す。規約の改定のお知らせ（2027年2月15日施行、後の版の任意の Google 接続のため。この版は Google とつながない）。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
+予定を iOS に取りに行かせる時を増やした（起動・戻り・開いている間・自分の書き込みの後。裏ではしない）。雲のボタンと今すぐ同期は必ず頼む。編集の保存の前に読み直す。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
