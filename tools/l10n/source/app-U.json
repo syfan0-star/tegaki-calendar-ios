@@ -771,104 +771,6 @@
         "購読"
       ]
     },
-    "notice.terms.banner": {
-      "ja": "%@（日本時間）に、利用規約とプライバシーポリシーを改定します。",
-      "target": "app",
-      "comment": "紙の上の 1 行のお知らせ（3 行まで）。施行日の前だけ、この端末で「内容を見る」か × を押すまで出る。%@ は施行日（TermsNotice.dateText。ja「2027年2月15日」、en「February 15, 2027」）。「（日本時間）」は、日本より西の国ではその国の 2 月 14 日に始まるため。右のボタンは notice.terms.open、× の読み上げは event.close（1.5.1、契約 §3.11・§7.1）",
-      "where": [
-        "Views/TermsNotice.swift"
-      ],
-      "was": [],
-      "args": [
-        "施行日"
-      ],
-      "glossary": [
-        "日本時間",
-        "利用規約",
-        "プライバシーポリシー",
-        "改定"
-      ]
-    },
-    "notice.terms.body": {
-      "ja": "%@（日本時間）に、利用規約とプライバシーポリシーを改定します。\n\nGoogle カレンダーにアプリから直接つなぐ機能（任意。この機能のある版のアプリでだけ使えます）を使うときの、Google のデータの扱いと決まりを書き足します。プライバシーポリシーには、予定の複製や長押しでの作成など、今の機能での予定の使い方も書き足します。\n\nつながなければ、使い方もデータの扱いも今までと変わりません。開発者があなたの情報を集めないことも、今までと同じです。\n\n改定の日以後もアプリを使い続けると、改定後の利用規約に同意したことになります。同意できない場合は、サブスクリプションを解約し、アプリの利用をやめてください（利用規約 第 11 条）。",
-      "target": "app",
-      "comment": "規約の改定のお知らせのシートの本文（スクロールする。4 つの段落）。%@ は施行日（notice.terms.banner と同じ）。2 つ目の段落の「この機能のある版のアプリでだけ使えます」は、後の版が出ると約束して読める形にしない（「対応する版から使えます」「available from a later version」は使わない）。最後の「第 11 条」は利用規約の条の番号（英語のページの Article 11）。ボタンは notice.terms.newTerms と notice.terms.newPrivacy、閉じるは event.close（1.5.1、契約 §3.11・§7.1）",
-      "where": [
-        "Views/TermsNotice.swift"
-      ],
-      "was": [],
-      "args": [
-        "施行日"
-      ],
-      "glossary": [
-        "日本時間",
-        "利用規約",
-        "プライバシーポリシー",
-        "改定",
-        "Google カレンダー",
-        "任意",
-        "この機能のある版",
-        "予定",
-        "複製",
-        "長押し",
-        "開発者",
-        "サブスクリプション",
-        "解約"
-      ]
-    },
-    "notice.terms.newPrivacy": {
-      "ja": "改定後のプライバシーポリシー",
-      "target": "app",
-      "comment": "シートのボタン。改定後のプライバシーポリシーの全文のページ（日付つき。ja の画面は日本語のページ、ほかの言語は英語のページ）を開く（1.5.1、契約 §3.11）",
-      "where": [
-        "Views/TermsNotice.swift"
-      ],
-      "was": [],
-      "args": [],
-      "glossary": [
-        "改定",
-        "プライバシーポリシー"
-      ]
-    },
-    "notice.terms.newTerms": {
-      "ja": "改定後の利用規約",
-      "target": "app",
-      "comment": "シートのボタン。改定後の利用規約の全文のページ（日付つき。ja の画面は日本語のページ、ほかの言語は英語のページ）を開く（1.5.1、契約 §3.11）",
-      "where": [
-        "Views/TermsNotice.swift"
-      ],
-      "was": [],
-      "args": [],
-      "glossary": [
-        "改定",
-        "利用規約"
-      ]
-    },
-    "notice.terms.open": {
-      "ja": "内容を見る",
-      "target": "app",
-      "comment": "上のお知らせの行（notice.terms.banner）の右の小さなボタン。押すと規約の改定のお知らせのシートを開く（1.5.1、契約 §3.11）",
-      "where": [
-        "Views/TermsNotice.swift"
-      ],
-      "was": [],
-      "args": [],
-      "glossary": []
-    },
-    "notice.terms.title": {
-      "ja": "規約の改定のお知らせ",
-      "target": "app",
-      "comment": "規約の改定のお知らせのシートの題名。利用規約とプライバシーポリシーの両方の改定のこと（1.5.1、契約 §3.11）",
-      "where": [
-        "Views/TermsNotice.swift"
-      ],
-      "was": [],
-      "args": [],
-      "glossary": [
-        "改定",
-        "規約"
-      ]
-    },
     "settings.calendar.a11y.hidden": {
       "ja": "非表示",
       "target": "app",
@@ -1708,33 +1610,6 @@
         "Views/SettingsScreen.swift:546"
       ],
       "args": [],
-      "glossary": []
-    },
-    "settings.info.termsNotice": {
-      "ja": "規約の改定のお知らせ",
-      "target": "app",
-      "comment": "設定 › 情報 の行（「サポート」の下）。施行日の前だけ出る。押すと規約の改定のお知らせのシート。右の字は settings.info.termsNotice.detail。シートの題名 notice.terms.title と同じ字（1.5.1、契約 §3.11）",
-      "where": [
-        "Views/SettingsScreen.swift"
-      ],
-      "was": [],
-      "args": [],
-      "glossary": [
-        "改定",
-        "規約"
-      ]
-    },
-    "settings.info.termsNotice.detail": {
-      "ja": "%@から",
-      "target": "app",
-      "comment": "上の行（settings.info.termsNotice）の右の字。%@ は施行日（TermsNotice.dateText。ja「2027年2月15日」、en「February 15, 2027」）。短さのため「（日本時間）」は書かない（シートに書いてある）（1.5.1、契約 §3.11）",
-      "where": [
-        "Views/SettingsScreen.swift"
-      ],
-      "was": [],
-      "args": [
-        "施行日"
-      ],
       "glossary": []
     },
     "settings.info.version": {

@@ -945,30 +945,6 @@
       "jaSha1": "183091940d",
       "text": "Lecture seule. Abonnez-vous pour écrire à la main et créer des évènements."
     },
-    "notice.terms.banner": {
-      "jaSha1": "f2a296c66b",
-      "text": "Le %@ (heure du Japon), les Conditions de service et la Politique de confidentialité changent."
-    },
-    "notice.terms.body": {
-      "jaSha1": "ef5f617a54",
-      "text": "Le %@ (heure du Japon), les Conditions de service et la Politique de confidentialité changent.\n\nElles ajoutent la manière dont les données Google sont traitées, et les règles qui s’appliquent, quand vous utilisez une fonction qui connecte l’app directement à Google Agenda (facultative ; utilisable seulement dans une version de l’app qui la propose). La Politique de confidentialité ajoute aussi la manière dont les évènements sont utilisés par les fonctions actuelles, comme dupliquer un évènement ou en créer un en maintenant le doigt dessus.\n\nSi vous n’établissez pas cette connexion, rien ne change dans votre utilisation de l’app ni dans le traitement de vos données. Comme avant, le développeur ne collecte aucune information sur vous.\n\nSi vous continuez à utiliser l’app à partir de cette date, vous acceptez les nouvelles Conditions de service. Si vous ne pouvez pas les accepter, résiliez votre abonnement et cessez d’utiliser l’app (article 11 des Conditions de service)."
-    },
-    "notice.terms.newPrivacy": {
-      "jaSha1": "7d643b1c92",
-      "text": "Nouvelle Politique de confidentialité"
-    },
-    "notice.terms.newTerms": {
-      "jaSha1": "a1110195f2",
-      "text": "Nouvelles Conditions de service"
-    },
-    "notice.terms.open": {
-      "jaSha1": "7e9480a958",
-      "text": "Détails"
-    },
-    "notice.terms.title": {
-      "jaSha1": "12f22f66c2",
-      "text": "Modification des conditions"
-    },
     "onboarding.access.text": {
       "jaSha1": "4ff6bcf2be",
       "text": "L’écran suivant demande l’« accès complet » à vos calendriers. C’est pour afficher les évènements sur les pages de l’agenda et créer des évènements à partir de votre écriture manuscrite.\n\niOS et iPadOS n’ont pas d’autorisation de lecture seule : l’accès doit donc être complet. Les évènements sont traités seulement sur cet appareil et ne sont envoyés ni au développeur ni à personne d’autre."
@@ -1416,14 +1392,6 @@
     "settings.info.terms": {
       "jaSha1": "5978cbf78a",
       "text": "Conditions de service"
-    },
-    "settings.info.termsNotice": {
-      "jaSha1": "12f22f66c2",
-      "text": "Modification des conditions"
-    },
-    "settings.info.termsNotice.detail": {
-      "jaSha1": "ae6c10acb1",
-      "text": "À partir du %@"
     },
     "settings.info.version": {
       "jaSha1": "7b193c28d4",

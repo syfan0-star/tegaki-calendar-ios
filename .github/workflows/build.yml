@@ -39,7 +39,7 @@ jobs:
     # N10
     runs-on: xcode-27
     # N11
-    timeout-minutes: 160
+    timeout-minutes: 200
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -504,7 +504,7 @@ jobs:
           elif [ "$QUICK" = "true" ]; then
             CLASSES="$(grep -rhE '^(@[A-Za-z]+ +)*(final +)?class +[A-Za-z0-9_]+ *:' Tests/TegakiCalendarTests \
               | sed -E 's/^(@[A-Za-z]+ +)*(final +)?class +([A-Za-z0-9_]+).*/\3/' \
-              | grep -E '(SpanTests|SpanSessionTests|ScreenEraseTests|OnePageSession[A-Za-z0-9_]*Tests|SettingsPageSectionTests)$|^(WindowClassTests|PencilPhoneTests|CappedOverviewWideTests|OnePageRevealTests|SnapshotScaleTests|DuoFoldTests|PaperViewScaleTests|MeasureLineFileTests|PageHeaderRoomTests|HeaderOrderTests|HandSettingTests|ScreenshotModeHandPaletteTests|HeaderGlyphTests|InkCanvasZoomResetTests|InkCanvasSpanZoomResetTests|InkCanvasWidthCentreTests|ToolbarPlacementTests|PaletteGripTests|HeaderTitleTests|ZoomResetTargetTests|ZoomFitWiringTests|PaletteMoveButtonTests|PenSlotsTests|ColorPanelLogicTests|ColorPanelWatchTests|SwatchRimTests|ColorPanelFitTests|InkColorRoundTripTests|ColorPanelWiringTests|ScreenshotModeColorMemoTests|MemoPaperStyleTests|MemoPaperDrawTests|MemoPaperRedrawTests|SpanKindsTests|ScreenPathsMonthYearTests|SpanSessionMonthYearTests|EventStoreModelYearTests|ZoomResetMonthYearTests|SpanGuideMonthYearTests|ScreenshotModeMonthYearTests|SpanWeightLogTests|PaperSpanMonthYearTests|MonthPaperLineTests|StickyHeaderMonthYearTests|PDFMonthYearTests|InkCanvasMonthYearTests|FixedRowsTests|SpanSessionFixedRowsTests|ScreenshotModeOverflowTests|InkCanvasFixedRowsTests|PDFFixedRowsTests|LeaveSenderTests|ScreenLeaveOrderTests|ForegroundPacerTests|NetworkWatchTests|SyncTimeLogTests|ManualSyncTests|EventRefreshTests|SyncWiringTests|SyncEngineTests|SyncEngineEraseFetchTests|SyncEngineZoneAccountTests|SyncTimeLogEngineTests|CloudKitDatabaseMapTests|EventKitServiceMoveTests|EventMoveRulesTests|EventStoreModelMoveTests|DemoEventBookTests|EventPressTests|InkCanvasEventPressTests|EventDragControllerTests|ToastActionTests|ScreenPathsEventTests|AllDayBandMenuTests|EventAccessibilityTests|ScreenshotModeStoreMemoTests|EventFetchPacerTests|EventFetchLogTests|SyncTimeLogRoomsTests|EventFetchWiringTests|EventSheetCheckTests|EventReloadDuringFingerTests|InkTraceLimitTests|TermsNoticeTests|SettingsSyncNoteTests)$' | sort -u || true)"
+              | grep -E '(SpanTests|SpanSessionTests|ScreenEraseTests|OnePageSession[A-Za-z0-9_]*Tests|SettingsPageSectionTests)$|^(WindowClassTests|PencilPhoneTests|CappedOverviewWideTests|OnePageRevealTests|SnapshotScaleTests|DuoFoldTests|PaperViewScaleTests|MeasureLineFileTests|PageHeaderRoomTests|HeaderOrderTests|HandSettingTests|ScreenshotModeHandPaletteTests|HeaderGlyphTests|InkCanvasZoomResetTests|InkCanvasSpanZoomResetTests|InkCanvasWidthCentreTests|ToolbarPlacementTests|PaletteGripTests|HeaderTitleTests|ZoomResetTargetTests|ZoomFitWiringTests|PaletteMoveButtonTests|PenSlotsTests|ColorPanelLogicTests|ColorPanelWatchTests|SwatchRimTests|ColorPanelFitTests|InkColorRoundTripTests|ColorPanelWiringTests|ScreenshotModeColorMemoTests|MemoPaperStyleTests|MemoPaperDrawTests|MemoPaperRedrawTests|SpanKindsTests|ScreenPathsMonthYearTests|SpanSessionMonthYearTests|EventStoreModelYearTests|ZoomResetMonthYearTests|SpanGuideMonthYearTests|ScreenshotModeMonthYearTests|SpanWeightLogTests|PaperSpanMonthYearTests|MonthPaperLineTests|StickyHeaderMonthYearTests|PDFMonthYearTests|InkCanvasMonthYearTests|FixedRowsTests|SpanSessionFixedRowsTests|ScreenshotModeOverflowTests|InkCanvasFixedRowsTests|PDFFixedRowsTests|LeaveSenderTests|ScreenLeaveOrderTests|ForegroundPacerTests|NetworkWatchTests|SyncTimeLogTests|ManualSyncTests|EventRefreshTests|SyncWiringTests|SyncEngineTests|SyncEngineEraseFetchTests|SyncEngineZoneAccountTests|SyncTimeLogEngineTests|CloudKitDatabaseMapTests|EventKitServiceMoveTests|EventMoveRulesTests|EventStoreModelMoveTests|DemoEventBookTests|EventPressTests|InkCanvasEventPressTests|EventDragControllerTests|ToastActionTests|ScreenPathsEventTests|AllDayBandMenuTests|EventAccessibilityTests|ScreenshotModeStoreMemoTests|EventFetchPacerTests|EventFetchLogTests|SyncTimeLogRoomsTests|EventFetchWiringTests|EventSheetCheckTests|EventReloadDuringFingerTests|InkTraceLimitTests|SettingsSyncNoteTests)$' | sort -u || true)"
             if [ -z "$CLASSES" ]; then
               echo "::notice::the quick lane: no Span or 1.4 test class in Tests/TegakiCalendarTests yet; the app's unit tests are not run"
               exit 0
@@ -586,8 +586,9 @@ jobs:
 
       # N46
       - name: Sync engine tests, repeated (1.2.3)
+        id: syncrepeat
         if: env.QUICK != 'true'
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: |
           set -euo pipefail
           ITERATIONS=20
@@ -677,6 +678,48 @@ jobs:
             fi
           done
           exit "$LOST"
+
+      # N190
+      - name: Sync engine tests, what their log holds when they did not pass (1.5.1)
+        if: ${{ always() && env.QUICK != 'true' && (steps.syncrepeat.outcome == 'failure' || steps.syncrepeat.outcome == 'cancelled') }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          set -uo pipefail; export LC_ALL=C
+          LOG="$RUNNER_TEMP/sync-repeat.log"
+          echo "sync log watch: now $(date -u '+%Y-%m-%d %H:%M:%S') UTC; the step \"Sync engine tests, repeated (1.2.3)\" ended ${{ steps.syncrepeat.outcome }}"
+          if [ ! -f "$LOG" ]; then
+            echo "sync log watch: $LOG is not there (the step stopped before xcodebuild wrote it)."
+            exit 0
+          fi
+          echo "sync log watch: $(wc -c < "$LOG" | tr -d ' ') bytes, $(wc -l < "$LOG" | tr -d ' ') lines, last written $(date -u -r "$LOG" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo '?') UTC"
+          echo "== sync log watch: the last 120 lines"
+          tail -n 120 "$LOG" | cut -c1-400 || echo "(the tail stopped early)"
+          echo "== sync log watch: test cases"
+          echo "passed: $(grep -a -c -E "Test Case '-\[[^]]+\]' passed" "$LOG"), failed: $(grep -a -c -E "Test Case '-\[[^]]+\]' failed" "$LOG"), started: $(grep -a -c -E "Test Case '-\[[^]]+\]' started" "$LOG")"
+          FIRST="$(grep -a -m 1 -E '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:.]+ xcodebuild' "$LOG" | cut -c1-300 || true)"
+          echo "xcodebuild's first timed line: ${FIRST:-(none)}"
+          FIRST="$(grep -a -m 1 -E "Test Suite '[^']+' started at " "$LOG" | cut -c1-300 || true)"
+          echo "the first test suite (its time is the first test case's): ${FIRST:-(none)}"
+          FIRST="$(grep -a -m 1 -E "Test Case '-\[[^]]+\]' started" "$LOG" | cut -c1-300 || true)"
+          echo "the first test case: ${FIRST:-(none)}"
+          echo "== sync log watch: the last test case that started with no passed, failed or skipped line"
+          awk '
+            match($0, /Test Case .-\[[^]]+\]. started/) {
+              n = substr($0, RSTART, RLENGTH); sub(/^Test Case .-\[/, "", n); sub(/\]. started$/, "", n)
+              open = n; line = $0; any = 1; next
+            }
+            match($0, /Test Case .-\[[^]]+\]. (passed|failed|skipped)/) {
+              n = substr($0, RSTART, RLENGTH); sub(/^Test Case .-\[/, "", n); sub(/\]. (passed|failed|skipped)$/, "", n)
+              if (n == open) { open = ""; line = "" }
+            }
+            END {
+              if (open != "") print "open: " substr(line, 1, 400)
+              else if (any) print "none (every test case that started has its passed, failed or skipped line)"
+              else print "none (no test case started)"
+            }' "$LOG" || echo "(awk stopped early)"
+          echo "== sync log watch: lockdown and the 120 s waits"
+          grep -a -n -i -E 'lockdown|failed to bless|timed out after 120' "$LOG" | tail -n 20 | cut -c1-400 || echo "(none)"
 
       # N47
       - name: Shut down the 13-inch iPad before the photos (1.4 D0b)
@@ -1629,7 +1672,6 @@ jobs:
           EOF
 
       # N68
-      # N184
       # N187
       - name: UI tests on an iPhone (the year page's tap, 1.0.1)
         timeout-minutes: 90
@@ -1653,11 +1695,10 @@ jobs:
             -derivedDataPath build/UITestData \
             -resultBundlePath build/ui-tests.xcresult \
             -only-testing:TegakiCalendarUITests \
-            -skip-testing:TegakiCalendarUITests/TermsNoticeShotsUITests \
             -retry-tests-on-failure \
             -test-iterations 2 \
             test-without-building 2>&1 | tee shots/ui-tests/ui-tests.log
-          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|terms notice UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
+          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
 
       # N188
       - name: UI tests that passed only on the retry (1.5.1)
@@ -2129,8 +2170,7 @@ jobs:
     if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
     # N96
     runs-on: xcode-27
-    # N186
-    timeout-minutes: 215
+    timeout-minutes: 155
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -2628,28 +2668,6 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
-      # N185
-      - name: Terms notice shots (1.5.1)
-        if: ${{ !cancelled() }}
-        timeout-minutes: 60
-        continue-on-error: true
-        env:
-          IPAD_UDID: ${{ steps.required.outputs.ipad13 }}
-          IPHONE_UDID: ${{ steps.required.outputs.iphone }}
-          UI_BUILD: ${{ steps.l10nuibuild.outcome }}
-        run: |
-          set -uo pipefail
-          bash tools/ci/terms-notice-shots.sh shots/terms-notice
-
-      - name: Upload the terms notice shots (1.5.1)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: terms-notice-shots
-          path: shots/terms-notice
-          retention-days: 7
-          if-no-files-found: warn
-
       # N106
       - name: The simulators used are the table's (1.4)
         if: ${{ !cancelled() && env.QUICK != 'true' }}
@@ -2712,7 +2730,7 @@ jobs:
     if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
     # N109
     runs-on: xcode-27
-    timeout-minutes: 175
+    timeout-minutes: 200
     continue-on-error: true
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -2860,7 +2878,7 @@ jobs:
 
       # N115
       - name: Shots on four devices
-        timeout-minutes: 95
+        timeout-minutes: 120
         continue-on-error: true
         run: |
           set -uo pipefail

@@ -1,5 +1,7 @@
 # 規約とプライバシーポリシーの改定：見直しの指摘と判定（1.5.1 D2、第 2 稿・第 3 稿）
 
+> **保留（L51）: この改定は行わない。Google と直につなぐ件を再開する時は、日付と文を作り直す**（2026-12-10。契約 `docs/R1_5_1_CONTRACT.md` の第 4 版、0k-43・0k-49。今のプライバシーポリシーの小さな直し `SMALL_FIX_NOW.md` だけは 9e00cba の字のまま公開の日に入れる、0k-44）。
+
 > **元**: 第 1 稿（ja 058824b・en 8908336）への 4 つの目の見直し、56 件。目は design（設計との食い違い）・nolie（嘘が無いか）・policy（Apple と Google の決まり）・backtrans（逆翻訳）。重さは must・should・nit。
 >
 > **判定**: fixed（直した）・partly（一部だけ直した）・rejected（退けた。わけと証拠つき）。どれも文書と元（`docs/R1_5_1_CONTRACT.md` §7.6・§0、`docs/GOOGLE_SYNC_STUDY.md`、Google と Apple の今のページ）に当てて確かめてから決めた。直しは ja が先、en は同じ中身を写した。

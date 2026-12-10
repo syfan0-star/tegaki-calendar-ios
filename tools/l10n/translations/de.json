@@ -945,30 +945,6 @@
       "jaSha1": "183091940d",
       "text": "Nur ansehen. Abonnieren Sie, um von Hand zu schreiben und Termine zu erstellen."
     },
-    "notice.terms.banner": {
-      "jaSha1": "f2a296c66b",
-      "text": "Am %@ (japanische Zeit) ändern sich die Nutzungsbedingungen und die Datenschutzerklärung."
-    },
-    "notice.terms.body": {
-      "jaSha1": "ef5f617a54",
-      "text": "Am %@ (japanische Zeit) ändern sich die Nutzungsbedingungen des Dienstes und die Datenschutzerklärung.\n\nErgänzt wird, wie Google-Daten behandelt werden und welche Regeln gelten, wenn Sie eine Funktion nutzen, die die App direkt mit Google Kalender verbindet (optional; nur in einer Version der App nutzbar, die diese Funktion hat). Die Datenschutzerklärung ergänzt außerdem, wie Termine von den aktuellen Funktionen verwendet werden, etwa beim Duplizieren eines Termins oder beim Erstellen eines Termins durch Gedrückthalten.\n\nWenn Sie keine Verbindung herstellen, ändert sich weder die Nutzung der App noch der Umgang mit Ihren Daten. Wie bisher sammelt der Entwickler keine Informationen über Sie.\n\nWenn Sie die App ab dem Tag der Änderung weiter nutzen, stimmen Sie den geänderten Nutzungsbedingungen des Dienstes zu. Wenn Sie nicht zustimmen können, kündigen Sie Ihr Abo und nutzen Sie die App nicht mehr (Artikel 11 der Nutzungsbedingungen des Dienstes)."
-    },
-    "notice.terms.newPrivacy": {
-      "jaSha1": "7d643b1c92",
-      "text": "Neue Datenschutzerklärung"
-    },
-    "notice.terms.newTerms": {
-      "jaSha1": "a1110195f2",
-      "text": "Neue Nutzungsbedingungen des Dienstes"
-    },
-    "notice.terms.open": {
-      "jaSha1": "7e9480a958",
-      "text": "Details"
-    },
-    "notice.terms.title": {
-      "jaSha1": "12f22f66c2",
-      "text": "Änderungen der Bedingungen"
-    },
     "onboarding.access.text": {
       "jaSha1": "4ff6bcf2be",
       "text": "Auf dem nächsten Bildschirm wird „Voller Zugriff“ auf Ihre Kalender angefragt. So können Termine auf den Planerseiten angezeigt und aus Handschrift Termine erstellt werden.\n\niOS und iPadOS haben keine reine Leseberechtigung, deshalb ist voller Zugriff nötig. Termine werden nur auf diesem Gerät verarbeitet und weder an den Entwickler noch an andere gesendet."
@@ -1416,14 +1392,6 @@
     "settings.info.terms": {
       "jaSha1": "5978cbf78a",
       "text": "Nutzungsbedingungen des Dienstes"
-    },
-    "settings.info.termsNotice": {
-      "jaSha1": "12f22f66c2",
-      "text": "Änderungen der Bedingungen"
-    },
-    "settings.info.termsNotice.detail": {
-      "jaSha1": "ae6c10acb1",
-      "text": "Ab %@"
     },
     "settings.info.version": {
       "jaSha1": "7b193c28d4",

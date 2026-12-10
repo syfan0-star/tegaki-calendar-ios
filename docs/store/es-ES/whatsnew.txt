@@ -1,7 +1,6 @@
 • Los eventos creados o modificados en sus otros dispositivos o en otras apps ahora aparecen con más facilidad, sin necesidad de abrir la app Calendario. La app pide a iOS o iPadOS que obtenga los eventos al abrirla, al volver de otra app, de vez en cuando mientras está abierta y después de que usted cree o modifique un evento en la app (iOS o iPadOS decide si los obtiene y cuándo llegan).
 • Cada vez que toca el botón de la nube en la parte superior de la pantalla o “Sincronizar ahora” en Ajustes › Sincronización, la app también pide obtener los eventos, sea cual sea el estado de la sincronización de la escritura a mano (antes, a veces no lo pedía, por ejemplo, mientras se enviaba la escritura a mano).
 • En la pantalla “Editar evento”, la app ahora vuelve a leer el evento antes de guardarlo o eliminarlo. Un evento eliminado en otro dispositivo no se vuelve a escribir con su contenido anterior si ese cambio ya ha llegado a este dispositivo.
-• Las Condiciones del servicio y la Política de privacidad cambian el 15 de febrero de 2027 (hora de Japón). Encontrará el aviso en “Cambios en las condiciones”, en Ajustes › Información, y en la página de soporte.
 • Si actualiza a esta versión tanto el iPad como el iPhone, los eventos aparecerán con más facilidad en ambos dispositivos. Los datos de su escritura a mano no cambian.
 
 Las traducciones se han hecho con IA y todavía no las han revisado hablantes nativos. Avísenos si encuentra errores.

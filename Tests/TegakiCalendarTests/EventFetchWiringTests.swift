@@ -21,7 +21,6 @@ final class EventFetchWiringTests: XCTestCase {
         "Sources/TegakiCalendar/Calendar/EventFetchLog.swift",
         "Sources/TegakiCalendar/Calendar/EventSourceCensus.swift",
         "Sources/TegakiCalendar/Calendar/EventSheetCheck.swift",
-        "Sources/TegakiCalendar/Views/TermsNotice.swift",
     ]
 
     /// §3.1 (0k-5): ☁'s `syncTapped()` asks first (`askEventsForTap()`, its first line) and then runs 1.4.5's switch, word for
@@ -180,7 +179,7 @@ final class EventFetchWiringTests: XCTestCase {
         let code = try Self.flatCode(Self.screen)
         XCTAssertEqual(Self.count(".onChange(of: scenePhase) { scenePhaseChanged() }", in: code), 1)
         XCTAssertEqual(Self.count(".onChange(of: scenePhase)", in: code), 3, "1.5's three (the phase, the colour panel, the palette's drag)")
-        for path in [Self.screen, Self.settings, "Sources/TegakiCalendar/Views/TermsNotice.swift"] {
+        for path in [Self.screen, Self.settings] {
             let view = try Self.flatCode(path)
             for word in ["didBecomeActiveNotification", "willResignActiveNotification", "scenePhase) {", "becameActive(", "resignedActive("]
                 where !(path == Self.screen && word == "scenePhase) {") {

@@ -582,9 +582,11 @@ V と S が D1v・D1c で足す仮の訳は、この表の字にします（D2 �
 - 日本語以外の 11 の言語の名前は、役 N が 2026-12-03 に Apple の記事で読んだ字で、この節を足した時には読み直していません。iOS の画面そのものは見ていません。
 - 母語の人の確認が無いことは、上の「正直に書くこと」のとおりです。
 
-## 11. 1.5.1 の語（雲のボタン・画面の上の・予定を取りに行くよう頼む・日本時間・規約の改定のお知らせ・改定後の・この機能のある版）
+## 11. 1.5.1 の語（雲のボタン・画面の上の・予定を取りに行くよう頼む。規約の改定のお知らせの語は使わない（L51））
 
 [R1_5_1_CONTRACT.md](../R1_5_1_CONTRACT.md) §7.1 の語です（2026-12-09、書いた人は D1 の役 X、枝 `r151-w-x`）。使う所は、アプリの新しい 9 キー（`app-U.json`。設定 › 同期 の脚注の一文 `sync.footer.events` と、規約の改定のお知らせの 8 キー）です。D2 の新機能の文（契約 §7.2）と SUPPORT の英語（§7.4）も、この語にそろえます。雲のボタンの語は契約 §7.1 の字で、1.4.5 の店の文の語（[PROPOSALS_1_4_5.md](../store/PROPOSALS_1_4_5.md) の ☁・⚙ の行）と同じです。利用規約・プライバシーポリシー・サブスクリプション・解約は、アプリの今の字（`settings.info.terms`・`settings.info.privacy`・§2・§3）にそろえました。訳し戻しは R が `REVIEW.md` §25 に書きます。母語の人の確認が無いことは、上の「正直に書くこと」のとおりです。
+
+> **L51（2026-12-10、契約の第 4 版・0k-43）**: 規約の改定のお知らせを 1.5.1 から外した（Google と直につなぐ件は番号なしで保留）。アプリの新しいキーは `sync.footer.events` の 1 つだけになり、お知らせの 8 キーは消した。1.5.1 で使う語は 11.1 の 1〜3 だけ（`sync.footer.events`・店の新機能の文・SUPPORT）。4〜13 の語と、お知らせのための決めたこと・確かめていないことは 11.2 に移した（使わない。Google と直につなぐ件を再開する時の材料として残す）。
 
 ### 11.1 語
 
@@ -593,6 +595,17 @@ V と S が D1v・D1c で足す仮の訳は、この表の字にします（D2 �
 | 1. 雲のボタン（☁。記号を書かず言葉で書く） | the cloud button | 云朵按钮 | 雲朵按鈕 | 구름 버튼 | le bouton en forme de nuage | die Wolken-Schaltfläche | el botón de la nube | il pulsante a forma di nuvola | o botão da nuvem |
 | 2. 画面の上の（雲のボタンの場所） | at the top of the screen | 屏幕顶部的 | 螢幕頂端的 | 화면 위쪽의 | en haut de l’écran | oben auf dem Bildschirm | en la parte superior de la pantalla | in alto sullo schermo | no alto da tela |
 | 3. 予定を取りに行くよう（iOS・iPadOS に）頼む | ask iOS or iPadOS to fetch events | 请求 iOS 或 iPadOS 获取日程 | 請求 iOS 或 iPadOS 擷取行程 | iOS나 iPadOS에 일정을 가져오도록 요청하다 | demander à iOS ou iPadOS de récupérer les évènements | iOS oder iPadOS bitten, die Termine abzurufen | pedir a iOS o iPadOS que obtenga los eventos | chiedere a iOS o iPadOS di recuperare gli eventi | pedir ao iOS ou ao iPadOS que busque os eventos |
+
+### 確かめていないこと
+
+- 母語の人の確認は無い（上の「正直に書くこと」）。
+
+### 11.2 使わない（L51）
+
+規約の改定のお知らせ（8 キー）・店の新機能の文の前の 4 つ目の点・SUPPORT のお知らせのための語と決めたこと（2026-12-09 に書いた時のまま）。1.5.1 では使わない。
+
+| 日本語 | en | zh-Hans | zh-Hant | ko | fr | de | es | it | pt-BR |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 4. 日本時間 | Japan time | 日本时间 | 日本時間 | 일본 시간 | heure du Japon | japanische Zeit | hora de Japón | ora del Giappone | horário do Japão |
 | 5. （規約を）改定する | change（the Terms … will change） | 修订 | 修訂 | 개정되다 | changer | sich ändern | cambiar | cambiare | mudar |
 | 6. 規約の改定のお知らせ（シートの題名と 設定 › 情報 の行） | Changes to the Terms | 条款修订通知 | 條款修訂通知 | 약관 개정 안내 | Modification des conditions | Änderungen der Bedingungen | Cambios en las condiciones | Modifiche alle condizioni | Alterações nos termos |
@@ -604,7 +617,7 @@ V と S が D1v・D1c で足す仮の訳は、この表の字にします（D2 �
 | 12. （施行日）から（設定の行の右） | From %@ | %@起 | %@起 | %@부터 | À partir du %@ | Ab %@ | A partir del %@ | Dal %@ | A partir de %@ |
 | 13. （利用規約）第 11 条 | Article 11 | 第 11 条 | 第 11 條 | 제11조 | article 11 | Artikel 11 | artículo 11 | articolo 11 | artigo 11 |
 
-### 決めたこと
+**決めたこと（お知らせのため。使わない）**
 
 - **利用規約とプライバシーポリシーの名前は、設定 › 情報 の行の字にそろえました**（`settings.info.terms`・`settings.info.privacy`。シートのボタンと本文）。de の設定の行は「Nutzungsbedingungen des Dienstes」で、Apple の使用許諾の行「Nutzungsbedingungen (Apple Standard-EULA)」（`kit.legal.appleEULATitle`）と分けています。**紙の上の 1 行（`notice.terms.banner`）だけは、行の幅のため短い「Nutzungsbedingungen」にしました**（日付を入れて 116 字 → 103 字。en は 90 字）。Apple の使用許諾と取り違えて読まれないかは、R とリードが見てください。
 - 「規約の改定のお知らせ」は en「Changes to the Terms」にそろえ、de・es・fr・it・pt-BR は利用規約とプライバシーポリシーの両方を指せる「条件」の語（Bedingungen・condiciones・conditions・condizioni・termos）にしました。ko・zh は「約款・条項の改定の案内・通知」です。シートの題名と設定の行は同じ字です。
@@ -615,8 +628,7 @@ V と S が D1v・D1c で足す仮の訳は、この表の字にします（D2 �
 - 「（日本時間）」は紙の上の行と本文の 1 段落目に書き、設定の行の右の字には書きません（契約 §3.11）。
 - 閉じるは今の `event.close` の字です（契約 §7.1）。
 
-### 確かめていないこと
+**確かめていないこと（お知らせのため。使わない）**
 
 - 紙の上の行の字が「…」で切れないか（行の数は幅で決まる。L49）、シートと設定の行の字が切れないかは、お知らせの写真（契約 §5.5、0k-29）で目で見ます。日付を入れた字の長さは、en 90 字に対して de 103・es 106・fr 107・it 105・pt-BR 102 です（全角を 2 と数えて ja 73・ko 72・zh 54〜56）。
 - 日付の字（`TermsNotice.dateText`。DateFormatter の `.long`）の形は、各言語で「15. Februar 2027」「15 de febrero de 2027」「15 février 2027」「15 febbraio 2027」「2027년 2월 15일」「15 de fevereiro de 2027」「2027年2月15日」の見込みで訳しました【推定】。施行日が 1 日の時（2027-03-01 に替えた時）は、fr「1er」・it「1º」・pt-BR「1º」の形にならず「1 mars 2027」などのままになる見込みです（文としては読める）。
-- 母語の人の確認は無い（上の「正直に書くこと」）。

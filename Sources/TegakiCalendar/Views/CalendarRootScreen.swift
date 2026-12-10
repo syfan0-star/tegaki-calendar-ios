@@ -341,11 +341,6 @@ struct CalendarRootScreen: View {
     @State private var command: CanvasCommand?
     @State private var commandTrigger = 0
     @State private var showSettings = false
-    /// 1.5.1 (docs/R1_5_1_CONTRACT.md §3.11): the paper's notice of the revised terms was closed in this launch (「内容を見る」
-    /// or ×). The row hides by this; the stored mark is read once a launch (`TermsNotice.seenAtLaunch`), only written after.
-    @State private var termsNoticeClosed = false
-    /// The notice's sheet (the row's 「内容を見る」; 設定 › 情報 opens its own over the settings).
-    @State private var termsNoticeSheetShown = false
     @State private var toast: ToastMessage?
     @State private var toastTask: Task<Void, Never>?
     // 1.5 (docs/R1_5_CONTRACT.md §2 (the S row), §3.2–§3.14): the finger on the events. The controller lives in a `@State` (as
@@ -769,7 +764,7 @@ struct CalendarRootScreen: View {
     /// colour picker.
     private var sheetIsUp: Bool {
         showSettings || editor != nil || showImportPicker || importPhase != nil || exportPhase != nil || showOnboarding || showPaywall
-            || termsNoticeSheetShown || ageRangeAsking || colorPickerShown
+            || ageRangeAsking || colorPickerShown
     }
 
     /// M5 (M5_CONTRACT §3.1): the access state and whether the app is read only.
@@ -1032,10 +1027,6 @@ struct CalendarRootScreen: View {
         .sheet(item: $editor, onDismiss: { EventFetchLog.sheetClosed(nil) }) { request in
             editorSheet(request)
         }
-        // 1.5.1 (§3.11): the notice of the revised terms, from the paper's row.
-        .sheet(isPresented: $termsNoticeSheetShown) {
-            TermsNoticeSheet(onClose: { termsNoticeSheetShown = false })
-        }
         .sheet(isPresented: $showSettings) {
             // 1.3: the settings sheet is a property of its own (the chain type-checks in time with its new argument).
             settingsSheet
@@ -1137,8 +1128,6 @@ struct CalendarRootScreen: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             accessNotice
-            // 1.5.1 (§3.11, 0k-39): under the calendar's notice when both show (that one stays for whoever has not allowed).
-            termsNotice
             readOnlyNotice(compact: compact)
             // 1.4.1 (§4.4): the top slot, then the side slots around the paper column.
             VStack(spacing: 0) {
@@ -1601,29 +1590,6 @@ struct CalendarRootScreen: View {
         case .restricted:
             noticeRow(L.text("notice.calendar.restricted"), buttonTitle: nil, action: {})
         }
-    }
-
-    /// 1.5.1 (docs/R1_5_1_CONTRACT.md §3.11, 0k-39): the notice of the revised terms until they take effect. Shown in view
-    /// only too; not while the onboarding or the purchase screen is up, nor in screenshot mode or under XCTest (but with
-    /// `--screenshot-notice`); gone for good once this device tapped 「内容を見る」 or ×.
-    @ViewBuilder
-    private var termsNotice: some View {
-        if TermsNotice.isDue(now: Date(), seen: TermsNotice.seenAtLaunch || termsNoticeClosed, screenshot: ScreenshotMode.isActive,
-                             testHost: SyncEngine.isTestHost, forced: TermsNotice.forced, readOnly: readOnly,
-                             coverShown: showOnboarding || showPaywall) {
-            TermsNoticeRow(onOpen: {
-                closeTermsNotice()
-                termsNoticeSheetShown = true
-            }, onClose: {
-                closeTermsNotice()
-            })
-        }
-    }
-
-    /// The notice's 「内容を見る」 or ×: the row goes now (`termsNoticeClosed`) and the mark is written for the next launches.
-    private func closeTermsNotice() {
-        termsNoticeClosed = true
-        TermsNotice.markSeen(in: .standard)
     }
 
     private func noticeRow(_ text: String, buttonTitle: String?, action: @escaping () -> Void) -> some View {

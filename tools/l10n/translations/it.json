@@ -945,30 +945,6 @@
       "jaSha1": "183091940d",
       "text": "Sola lettura. Si abboni per scrivere a mano e creare eventi."
     },
-    "notice.terms.banner": {
-      "jaSha1": "f2a296c66b",
-      "text": "Il %@ (ora del Giappone) cambiano le Condizioni del servizio e l’Informativa sulla privacy."
-    },
-    "notice.terms.body": {
-      "jaSha1": "ef5f617a54",
-      "text": "Il %@ (ora del Giappone) cambiano le Condizioni del servizio e l’Informativa sulla privacy.\n\nSi aggiungono il trattamento dei dati di Google e le regole che valgono quando usa una funzione che collega l’app direttamente a Google Calendar (facoltativa; utilizzabile solo in una versione dell’app che la offra). L’Informativa sulla privacy aggiunge anche come vengono usati gli eventi dalle funzioni attuali, come duplicare un evento o crearlo tenendo premuto.\n\nSe non effettua il collegamento, non cambia nulla nell’uso dell’app né nel trattamento dei Suoi dati. Come prima, lo sviluppatore non raccoglie alcuna informazione su di Lei.\n\nSe continua a usare l’app a partire da quella data, accetta le nuove Condizioni del servizio. Se non può accettarle, disdica l’abbonamento e smetta di usare l’app (articolo 11 delle Condizioni del servizio)."
-    },
-    "notice.terms.newPrivacy": {
-      "jaSha1": "7d643b1c92",
-      "text": "Nuova Informativa sulla privacy"
-    },
-    "notice.terms.newTerms": {
-      "jaSha1": "a1110195f2",
-      "text": "Nuove Condizioni del servizio"
-    },
-    "notice.terms.open": {
-      "jaSha1": "7e9480a958",
-      "text": "Dettagli"
-    },
-    "notice.terms.title": {
-      "jaSha1": "12f22f66c2",
-      "text": "Modifiche alle condizioni"
-    },
     "onboarding.access.text": {
       "jaSha1": "4ff6bcf2be",
       "text": "Nella prossima schermata viene chiesto l’“accesso completo” ai calendari. Serve per mostrare gli eventi sulle pagine dell’agenda e per creare eventi dalla scrittura a mano.\n\niOS e iPadOS non hanno un permesso di sola lettura, quindi l’accesso deve essere completo. Gli eventi sono trattati solo su questo dispositivo e non vengono inviati allo sviluppatore né ad altri."
@@ -1416,14 +1392,6 @@
     "settings.info.terms": {
       "jaSha1": "5978cbf78a",
       "text": "Condizioni del servizio"
-    },
-    "settings.info.termsNotice": {
-      "jaSha1": "12f22f66c2",
-      "text": "Modifiche alle condizioni"
-    },
-    "settings.info.termsNotice.detail": {
-      "jaSha1": "ae6c10acb1",
-      "text": "Dal %@"
     },
     "settings.info.version": {
       "jaSha1": "7b193c28d4",

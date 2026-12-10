@@ -1,7 +1,6 @@
 • Gli eventi creati o modificati sugli altri Suoi dispositivi o in altre app ora compaiono più facilmente, anche senza aprire l’app Calendario. L’app chiede a iOS o iPadOS di recuperare gli eventi quando la apre, quando torna da un’altra app, di tanto in tanto mentre è aperta e dopo che ha creato o modificato un evento nell’app (è iOS o iPadOS a decidere se recuperarli e quando arrivano).
 • Ogni volta che tocca il pulsante a forma di nuvola in alto sullo schermo o “Sincronizza ora” in Impostazioni › Sincronizzazione, l’app chiede anche di recuperare gli eventi, qualunque sia lo stato della sincronizzazione della scrittura a mano (prima, a volte non lo chiedeva, ad esempio mentre la scrittura a mano veniva inviata).
 • Nella schermata “Modifica evento”, l’app ora rilegge l’evento prima di salvarlo o eliminarlo. Un evento eliminato su un altro dispositivo non viene riscritto con il contenuto precedente, se quella modifica è già arrivata su questo dispositivo.
-• Le Condizioni del servizio e l’Informativa sulla privacy cambiano il 15 febbraio 2027 (ora del Giappone). L’avviso si trova in Impostazioni › Informazioni, alla voce “Modifiche alle condizioni”, e sulla pagina di supporto.
 • Se aggiorna a questa versione sia l’iPad sia l’iPhone, gli eventi compariranno più facilmente su entrambi i dispositivi. I dati della scrittura a mano non cambiano.
 
 Le traduzioni sono state fatte con l’IA e non sono ancora state riviste da madrelingua. La preghiamo di segnalarci gli errori.

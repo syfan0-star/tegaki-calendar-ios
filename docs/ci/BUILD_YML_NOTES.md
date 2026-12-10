@@ -206,6 +206,8 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
 
 ## N11 · job build-and-test · next step "Checkout" · build.yml:177-206 at 6ab5fd8
 
+> 0k-51 (L53, 2026-12-10; docs/R1_5_1_CONTRACT.md 0k-51, docs/R1_5_1.md L53): 160 → 200. Since 12/09 21:45Z every Build and test job has run on the image 20261207.0423.1, and those three are the three longest since 11/01: 138.7 and 147.1 min, and V1 (run 48500259686) cut by this limit at 160.9 with its photos at the 11-inch iPad (J-4 70 of 77) and two steps not run; the old image's longest was 121.4. The sync step took 20.7 min there (its limit is 30 now, N46), and the watch step N190 can add 3. At V1's pace with both used to their ends the job is about 180 min (an estimate); 200 keeps about 20 over it. A stalled step still stops at its own limit.
+
 ```text
     # 1.1: 75 → 90 (1.0.1's run took 56 min; 1.1 adds Compat10Tests, more unit tests and 10 shots, and a
     # simulator boot alone has taken 4 min). 1.1 fix, the lead's review: kept at 90. The last runs took
@@ -738,6 +740,8 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
 ```
 
 ## N46 · job build-and-test · next step "Sync engine tests, repeated (1.2.3)" · build.yml:1031-1094 at 6ab5fd8
+
+> 0k-51 (L53, 2026-12-10): `id: syncrepeat` (N190 reads its outcome) and timeout-minutes 20 → 30. The run block is not changed by one character (docs/R1_5_1_CONTRACT.md §6.1: it reads its own text). In V1 (run 48500259686) the step hit its 20 minutes; stopped by the runner, it printed neither its tail nor its per-class lines, so a hang and slowness could not be told apart. On the image 20261207.0423.1 the phase before the first test grew from 123–256 s (14 runs on 20261123.0387.2) to 415 and 576 s while the suite's own wall stayed at 292–310 s, and the step took 799 s, 885 s and at least 1,240 s (V1), against at most 727 s on the old image. 30 keeps a slow runner's step whole; a stall still stops at 30, and N190 then prints what the log holds.
 
 ```text
       # 1.2.3 (docs/R1_2_3.md §4): the sync engine's tests again, 20 times in a row, stopping at the first
@@ -1686,6 +1690,8 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
 
 ## N108 · job blank-paper · next step "Checkout" · build.yml:3692-3727 at 6ab5fd8
 
+> 0k-51 (L53, 2026-12-10): the job 175 → 200 (its timeout-minutes, under `# N109`) and "Shots on four devices" 95 → 120 (N115). In V1 (run 48500259686, image 20261207.0423.1) the step took 91.2 of its 95 min and the job 139.7 (98 on the old image in run 48450056105). The job is now 120 + 35 + 40 + the rest (2.9–3.2 min) ≈ 198. An ordinary run is not longer.
+
 ```text
   # 1.1.1 (docs/R1_1_1.md): the paper with no events and no handwriting on the owner's four kinds of
   # device, portrait and landscape, toolbar out and folded, to compare before and after the fix. Its
@@ -1782,6 +1788,8 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
 ```
 
 ## N115 · job blank-paper · next step "Shots on four devices" · build.yml:3899-3910 at 6ab5fd8
+
+> 0k-51 (L53, 2026-12-10): this step's timeout-minutes 95 → 120; the reasons are in N108's 0k-51 line.
 
 ```text
       # One device at a time, the iPhone and the 13-inch iPad first: if the limit stops the step, the
@@ -2556,10 +2564,12 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
 
 ## N179 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.5.1 D0 c2
 
+> L51 (2026-12-10): TermsNoticeTests left the list below with its class (docs/R1_5_1_CONTRACT.md 4th edition, 0k-43); the quick lane names eight classes.
+
 ```text
       # 1.5.1 (docs/R1_5_1_CONTRACT.md §5.4, §6.1, 0k-4): the quick lane (r151-quick, r151-q-*, r151-w-*) also runs 1.5.1's
       # new classes, each by its whole name: EventFetchPacerTests, EventFetchLogTests and SyncTimeLogRoomsTests (role Y),
-      # EventFetchWiringTests, EventReloadDuringFingerTests, TermsNoticeTests and SettingsSyncNoteTests (role U),
+      # EventFetchWiringTests, EventReloadDuringFingerTests and SettingsSyncNoteTests (role U),
       # EventSheetCheckTests (role S) and InkTraceLimitTests (role Z). D0 names them before they are written, so the role
       # branches cut from r151 run them in their quick lane; a class not written yet is not found and not run. The line of
       # the mutation branch names the contract's §5.7 too.
@@ -2610,7 +2620,9 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # FIXTURES_1_4_3 stay (200 rows with Compat10's FROZEN.sha256 and DATA_1_1, in 12 steps).
 ```
 
-## N184 · job ui-tests · next step "UI tests on an iPhone (the year page's tap, 1.0.1)" · new in 1.5.1 D1 (C)
+## N184 · job ui-tests · next step "UI tests on an iPhone (the year page's tap, 1.0.1)" · new in 1.5.1 D1 (C) · 使わない（L51）
+
+> 使わない（L51）: 2026-12-10, the notice of the revised terms was taken out of 1.5.1 (docs/R1_5_1_CONTRACT.md 4th edition, 0k-43). build.yml has no `# N184`, no `-skip-testing:…TermsNoticeShotsUITests` and no `terms notice UI:` head any more; the UI count is 117 (42 skipped) again. The entry is kept so that the numbering stays.
 
 ```text
       # 1.5.1 (docs/R1_5_1_CONTRACT.md §5.5, §5.6, 0k-29): TermsNoticeUITests (role U, 3 tests) runs here with the rest of
@@ -2620,7 +2632,9 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # tests, with M tests skipped"), and §5.6 declares 120 (42 skipped) = 1.5's 117 (42 skipped) + U's 3.
 ```
 
-## N185 · job l10n-shots · next step "Terms notice shots (1.5.1)" · new in 1.5.1 D1 (C)
+## N185 · job l10n-shots · next step "Terms notice shots (1.5.1)" · new in 1.5.1 D1 (C) · 使わない（L51）
+
+> 使わない（L51）: 2026-12-10, the notice of the revised terms was taken out of 1.5.1 (docs/R1_5_1_CONTRACT.md 4th edition, 0k-43). build.yml has no `# N185` and neither the step "Terms notice shots (1.5.1)" nor "Upload the terms notice shots (1.5.1)"; tools/ci/terms-notice-shots.sh is deleted; no notice photos. The entry is kept so that the numbering stays.
 
 ```text
       # 1.5.1 (docs/R1_5_1_CONTRACT.md §5.5, §5.6, §6.4, 0k-29): the 40 photos of the notice of the revised terms for the
@@ -2647,7 +2661,9 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # before its line and its summary.
 ```
 
-## N186 · job l10n-shots · next step "Checkout" · new in 1.5.1 D1 (C)
+## N186 · job l10n-shots · next step "Checkout" · new in 1.5.1 D1 (C) · 使わない（L51）
+
+> 使わない（L51）: 2026-12-10, the notice of the revised terms was taken out of 1.5.1 (docs/R1_5_1_CONTRACT.md 4th edition, 0k-43). build.yml has no `# N186`; the job's timeout-minutes is 155 again (1.5's value; the sum of the steps' caps without the notice step, as N94 counts it). The entry is kept so that the numbering stays.
 
 ```text
     # 1.5.1 (docs/R1_5_1_CONTRACT.md §6.4, 0k-29; D1, C): the job 155 -> 215, so its cap stays the sum of its steps' caps
@@ -2710,4 +2726,27 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # failed on 1.5's code in runs 47005343720 (e1bfc07) and 47452998732 (4543f51, "the canvas never settled"). The
       # step's own check, that each of the five tests has a "passed" line, is unchanged: a test that passed on the retry
       # has one; one skipped on the retry after a failure has none, so the step fails there, as it should.
+```
+
+## N190 · job build-and-test · next step "Sync engine tests, what their log holds when they did not pass (1.5.1)" · new in 1.5.1 (0k-51, L53)
+
+```text
+      # 1.5.1 (docs/R1_5_1_CONTRACT.md 0k-51; docs/R1_5_1.md L53): the step above writes all of xcodebuild's output to
+      # $RUNNER_TEMP/sync-repeat.log and prints its tail only when xcodebuild exits, and nothing uploads the file. In V1 (run
+      # 48500259686) the step hit its limit, the runner stopped it, and nothing told a hang from slowness or named a test.
+      # This step runs only when that step did not pass (outcome failure: a value failure or its limit; cancelled: a job or
+      # run cancel while it ran; always() lets it run then), never on the fast path or when the step was skipped. It only
+      # prints (continue-on-error, 3 minutes): the time and the outcome; the file's size, lines and last write; its last
+      # 120 lines (400 characters each); the counts of passed, failed and started test cases; xcodebuild's first timed line;
+      # the first "Test Suite ... started at" line (the time of the first test case) and the first test case; the last test
+      # case that started with no passed, failed or skipped line ("open: ...", or "none (...)"); and the lockdown, "failed
+      # to bless" and "timed out after 120" lines (the last 20). A missing file is one line. No GNU timeout (not on macOS).
+      # The runner's shell is bash -e, so every command that can fail is guarded (|| true, || echo), and LC_ALL=C keeps cut
+      # and awk from stopping on a broken UTF-8 byte (an xcodebuild killed mid-write; the review's S1 in L53). Read (L53): an
+      # open test case names the test for §8.1's rules; none, or a stop between test cases, is a runner-side stall with no
+      # test named (rerun --failed, attempt 3 at most; two in a row in one run: stop and read).
+      # Tried before the push under /bin/bash -e, in the C and en_US.UTF-8 locales, on fake logs made from job 148823673962's
+      # lines (run 48450056105): stopped in a test, finished, missing, before the first test, empty, NUL bytes, a broken UTF-8
+      # byte in the middle, a cut last character, and good Japanese; each ended 0 and printed every part (a missing file: its
+      # one line). Without LC_ALL=C, the two broken ones ended 1 right after the tail in the UTF-8 locale.
 ```

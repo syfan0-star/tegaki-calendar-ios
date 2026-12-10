@@ -84,8 +84,6 @@ struct SettingsScreen: View {
     @State private var showManage = false
     /// 1.1 fix (TestFlight only, docs/M7A.md ずれ 46): the 「記録」 sheet (`InkTrace`).
     @State private var showTrace = false
-    /// 1.5.1 (docs/R1_5_1_CONTRACT.md §3.11): 情報's 「規約の改定のお知らせ」 opens the notice's sheet (`TermsNoticeSheet`).
-    @State private var showTermsNotice = false
     /// 1.2 (§10.4): the setting the question of switching the week start is about; nil = no question.
     @State private var pendingWeekStart: WeekStartChoice.Setting?
     /// 1.2 (§10.7): the week start of screenshot mode while the sheet is open (nothing is stored there).
@@ -338,10 +336,6 @@ struct SettingsScreen: View {
                 .manageSubscriptionsSheet(isPresented: $showManage)
                 .sheet(isPresented: $showTrace) {
                     InkTraceSheet(text: InkTrace.text + "\n--- sync ---\n" + SyncTimeLog.text, onDone: { showTrace = false })
-                }
-                // 1.5.1 (§3.11): 情報's 「規約の改定のお知らせ」.
-                .sheet(isPresented: $showTermsNotice) {
-                    TermsNoticeSheet(onClose: { showTermsNotice = false })
                 }
             }
         }
@@ -743,11 +737,6 @@ struct SettingsScreen: View {
             Link(L.text("settings.info.privacy"), destination: LegalLinks.privacy(for: L.language))
             Link(LegalLinks.appleEULATitle(L.language), destination: LegalLinks.appleEULA)
             Link(L.text("settings.info.support"), destination: LegalLinks.support(for: L.language))
-            // 1.5.1 (§3.11, 0k-39): until the revised terms take effect, the notice's sheet from here too (not in screenshot
-            // mode but with `--screenshot-notice`, whether or not the paper's row was closed).
-            if TermsNotice.rowIsDue(now: Date(), screenshot: ScreenshotMode.isActive, forced: TermsNotice.forced) {
-                termsNoticeRow
-            }
             // 1.2 (§5.7, §5.9): above 「バージョン」, which stays the scroll target of the `info` photo.
             NavigationLink(L.text("settings.info.licenses")) { LicenseScreen() }
             versionRow
@@ -763,21 +752,6 @@ struct SettingsScreen: View {
                 if let note = Self.translationNote() {
                     Text(note)
                 }
-            }
-        }
-    }
-
-    /// 1.5.1 (§3.11): 「規約の改定のお知らせ」 with the effective date on the right (「2027年2月15日から」); it opens the sheet.
-    private var termsNoticeRow: some View {
-        Button {
-            showTermsNotice = true
-        } label: {
-            HStack {
-                Text(L.text("settings.info.termsNotice"))
-                Spacer()
-                Text(L.format("settings.info.termsNotice.detail", TermsNotice.dateText(L.language)))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.trailing)
             }
         }
     }
