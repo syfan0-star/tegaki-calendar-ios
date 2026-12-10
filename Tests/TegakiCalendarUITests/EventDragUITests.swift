@@ -120,8 +120,8 @@ import XCTest
 ///   launch's own read-only toast has the same words, so the book is what decides). 「複製」 is pressed as the menu test's; a
 ///   tap that ended 10 s or more after the lift (at most) with neither the toast nor the menu after it is pressed for once
 ///   more ("…, attempt 2"; not counted across runs, as the month's: the lead's decision of 12/4).
-/// - `testOnASundayFirstWeekTheSampleMovesToTheNextColumn` (one page, `--screenshot-week-start sunday`, w-2026-10-04): 歯科 from
-///   Wednesday's column (3) to Thursday's (4) → 10/8 14:00–15:00 (K-11).
+/// - `testOnASundayFirstWeekTheSampleMovesToTheNextColumn` (one page, `--screenshot-week-start sunday`, w-2026-10-04): 歯科, held
+///   `Rig.hold` and 0.6 s more (0k-42), from Wednesday's column (3) to Thursday's (4) → 10/8 14:00–15:00 (K-11).
 /// Pencil, the palm, two fingers and the trackpad cannot be made by XCUITest: the owner's check (§9).
 ///
 /// The UI tests before 1.5 (§5.6, "長押しの時間より長く押して離す既存のテスト"): `grep -n 'press(forDuration' Tests/TegakiCalendarUITests`
@@ -885,7 +885,7 @@ final class EventDragUITests: XCTestCase {
         let to = start.screen(CGPoint(x: Paper.column(4), y: Paper.week(14.5)))
         guard inside(start, [from, to], name) else { return }
         let mark = start.probe.lastTime
-        pressAndDrag(app, from: from, to: to, hold: rig.hold, velocity: 150, after: 0.3, name)
+        pressAndDrag(app, from: from, to: to, hold: rig.hold + Self.lateTouchRoom, velocity: 150, after: 0.3, name)
         guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
         guard waitForBook(app, timeout: 8, "\(name): moved", until: { $0.range(of: Self.sample) == Self.sampleNextDay }) != nil else {
             keepScreenshot(app, "\(name) — not moved")
@@ -894,6 +894,12 @@ final class EventDragUITests: XCTestCase {
         checkTrace(app, after: mark, name, expect: ["EP", "EM"], absent: ["EPx"])
         result("\(name): 10/8 14:00–15:00 ○")
     }
+
+    /// This test's extra stillness over `Rig.hold` (s; 0k-42). `Rig.hold` leaves 0.3 s over the press (0.7 s, 0.5 s on the
+    /// iPad); twice after a long XCUI stall (run 48343112833 attempt 3, run 48450056105 attempt 1, docs/R1_5_1.md L50) the
+    /// finger's down reached the app late, the press never began and PencilKit kept the stroke. The press's own time stays
+    /// tested at `Rig.hold` by `testALongPressMovesTheSampleAndBothUndosPutItBack`; this test is about the Sunday-first column.
+    private static let lateTouchRoom: TimeInterval = 0.6
 
     // MARK: - The steps shared by the paths
 

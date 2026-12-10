@@ -4,10 +4,11 @@
 # test once more at once and ends with success when the second run passes, or skips (checked on Xcode 27.2, 27B52, 1.5.1
 # D1 fix: a test that failed and then threw XCTSkip left "** TEST EXECUTE SUCCEEDED **" and status 0). The first run's
 # "failed" line and its "error:" lines stay in the log; "Test Case '-[...]' started (Iteration n of 2)." opens each run.
-# This script names every test that needed the retry, with the "error:" lines of its failed run (file, line and text,
-# which section 8.1 compares across runs), so such a test stays visible: a "::warning::" line each, lines for the job's
-# log and the same in the step summary. It counts the tests by name, as the contract's gates read them (a retried test is
-# one test, though "Executed N tests" counts it twice), and warns when a test's "started" and result lines do not pair up.
+# This script names every test that needed the retry, with the "error:" lines of its failed run (file and line, or
+# `<unknown>:0` for a crash, and text, which section 8.1 compares across runs; 0k-42), so such a test stays visible: a
+# "::warning::" line each, lines for the job's log and the same in the step summary. It counts the tests by name, as the
+# contract's gates read them (a retried test is one test, though "Executed N tests" counts it twice), and warns when a
+# test's "started" and result lines do not pair up.
 #
 # Usage: tools/ci/retried-tests.sh <xcodebuild log> <label>   (the tee'd xcodebuild log, not a job's log: a job's log
 # repeats the result lines through the step's own grep, so every test would look unpaired)
@@ -32,7 +33,7 @@ RUNNER = ('Failed to terminate', 'Timed out while evaluating UI query', 'backgro
 STRICT = ('.EventDragUITests', '.EventShotsUITests')
 result = re.compile(r"Test Case '-\[(\S+) (\S+)\]' (passed|failed|skipped) \(")
 started = re.compile(r"Test Case '-\[(\S+) (\S+)\]' started")
-error = re.compile(r"(\S+\.swift:\d+): error: -\[(\S+) (\S+)\] : (.*)$")
+error = re.compile(r"(\S+\.swift:\d+|<unknown>:\d+): error: -\[(\S+) (\S+)\] : (.*)$")
 runs, starts, errors = {}, {}, {}
 try:
     with open(log, encoding='utf-8', errors='replace') as f:
