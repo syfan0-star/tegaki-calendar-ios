@@ -945,30 +945,6 @@
       "jaSha1": "183091940d",
       "text": "View Only. Subscribe to write by hand and create events."
     },
-    "notice.terms.banner": {
-      "jaSha1": "f2a296c66b",
-      "text": "The Terms of Service and the Privacy Policy will change on %@ (Japan time)."
-    },
-    "notice.terms.body": {
-      "jaSha1": "ef5f617a54",
-      "text": "On %@ (Japan time), the Terms of Service and the Privacy Policy will change.\n\nThey add how Google data is handled, and the rules, when you use an optional feature that connects the app directly to Google Calendar (only in a version of the app that offers it). The Privacy Policy also adds how events are used by today's features, such as duplicating an event or creating one with a long press.\n\nIf you do not connect, nothing changes in how you use the app or how your data is handled. The developer still collects no information about you.\n\nIf you keep using the app on or after that date, you agree to the new Terms of Service. If you do not agree, cancel your subscription and stop using the app (Article 11)."
-    },
-    "notice.terms.newPrivacy": {
-      "jaSha1": "7d643b1c92",
-      "text": "New Privacy Policy"
-    },
-    "notice.terms.newTerms": {
-      "jaSha1": "a1110195f2",
-      "text": "New Terms of Service"
-    },
-    "notice.terms.open": {
-      "jaSha1": "7e9480a958",
-      "text": "Details"
-    },
-    "notice.terms.title": {
-      "jaSha1": "12f22f66c2",
-      "text": "Changes to the Terms"
-    },
     "onboarding.access.text": {
       "jaSha1": "4ff6bcf2be",
       "text": "On the next screen, the app asks for “Full Access” to your calendars. This is to show events on the planner pages and to create events from your handwriting.\n\niOS and iPadOS have no read-only permission, so it has to be Full Access. Events are handled only on this device and are not sent to the developer or anyone else."
@@ -1416,14 +1392,6 @@
     "settings.info.terms": {
       "jaSha1": "5978cbf78a",
       "text": "Terms of Service"
-    },
-    "settings.info.termsNotice": {
-      "jaSha1": "12f22f66c2",
-      "text": "Changes to the Terms"
-    },
-    "settings.info.termsNotice.detail": {
-      "jaSha1": "ae6c10acb1",
-      "text": "From %@"
     },
     "settings.info.version": {
       "jaSha1": "7b193c28d4",

@@ -1979,6 +1979,8 @@ final class EventDragUITests: XCTestCase {
     /// `tapMenuButton`): on the month's date it opened the day page, where the same point is no chip. Never presses: fails
     /// (with a screenshot) and gives false otherwise. The probe's `pk` and `ink` are only logged (on the iPhone the tap's
     /// dot may stay; `checkInkStays` reads them at the end). `page` names the page in the words (the month's are as before).
+    /// 1.5.1 0k-50 (docs/R1_5_1.md L53): after such a tap, PencilKit's own edit menu is closed first when it came
+    /// (`closePencilKitMenu`), and the checks below are read after that, the sheet's again.
     private func stillAsBefore(_ app: XCUIApplication, as before: EventDragScreen, book: String, tapped: Bool, at button: String = Words.open,
                                joined: Bool = false, page: String = "month", _ name: String) -> Bool {
         let what = tapped ? "the tap at 「\(button)」's place" : "attempt 1"
@@ -1986,6 +1988,20 @@ final class EventDragUITests: XCTestCase {
             keepScreenshot(app, "\(name) — a sheet before the second press")
             XCTFail("\(name): \(what) left an edit sheet 「\(Words.editTitle)」 up; not pressed again")
             return false
+        }
+        if tapped {
+            switch closePencilKitMenu(app, after: what, name) {
+            case .none:
+                break
+            case .stayed:
+                return false
+            case .closed:
+                guard !sheetIsUp(app, Words.editTitle) else {
+                    keepScreenshot(app, "\(name) — a sheet before the second press")
+                    XCTFail("\(name): \(what) left an edit sheet 「\(Words.editTitle)」 up; not pressed again")
+                    return false
+                }
+            }
         }
         guard let now = settled(app, joined: joined, "\(name): before the second press") else { return false }
         guard ["kind", "focus", "origin"].allSatisfy({ now.state[$0] == before.state[$0] }), now.probe.page == before.probe.page else {
@@ -2009,6 +2025,74 @@ final class EventDragUITests: XCTestCase {
             + "ink \(before.probe.ink) → \(now.probe.ink)); pressed again")
         return true
     }
+
+    /// What `closePencilKitMenu` met.
+    private enum PencilKitMenu {
+        /// No row of PencilKit's own edit menu within the look.
+        case none
+        /// It was there, and one tap on the page title closed it.
+        case closed
+        /// It was there and is still there (or there was no title to tap): failed, not pressed again.
+        case stayed
+    }
+
+    /// 1.5.1 0k-50 (docs/R1_5_1.md L53; run 48500259686's iPad, :365): a tap that met no menu fell on the paper at its button's
+    /// place, about 54 pt above the press point, and on the iPad (「指でも書く」 off) PencilKit answered it with its own edit menu
+    /// 「すべてを選択」「空白を挿入」 about 20 pt below the tap, over the press point, about 6 s after the tap on that stalling runner:
+    /// attempt 2's press went to 「すべてを選択」 and no menu of ours came. So before `stillAsBefore` reads the screen, its rows are
+    /// looked for as `noPencilKitMenu` does (the same four labels among all elements, `waitForExistence`, here 3 s; the callers
+    /// have already spent 1.5–10 s since the tap). None: one line, `none`. There: a screenshot, then ONE tap at the start of the
+    /// page title's text (`page.title`, PageHeaderView's title: a `Text` with no gesture and no button, above the paper, not on
+    /// the status bar, whose tap scrolls to the top; its first 20 pt, about (32, 60) on the 13-inch iPad and (32, 90) on the
+    /// iPhone 17 in portrait, the frame read at the tap so it holds for any row), and the rows looked for every 0.3 s for 5 s
+    /// (once more after that): gone, one line and `closed`; still there, or no title to tap, a failure in its own words and
+    /// `stayed`. On the iPhone (「指でも書く」 on) the tap draws instead and no such menu is expected; the look is the same.
+    private func closePencilKitMenu(_ app: XCUIApplication, after what: String, _ name: String) -> PencilKitMenu {
+        let labels = ["すべてを選択", "空白を挿入", "Select All", "Insert Space"]
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", labels)).firstMatch
+        let started = Date()
+        guard row.waitForExistence(timeout: 3) else {
+            log("\(name): no PencilKit menu after \(what) (looked for \(seconds(Date().timeIntervalSince(started))))")
+            return .none
+        }
+        let came = Date().timeIntervalSince(started)
+        let label = (try? row.snapshot())?.label ?? "?"
+        keepScreenshot(app, "\(name) — PencilKit's menu before attempt 2")
+        let stayed = "\(name): PencilKit's own menu stayed over the press point after a late tap; not pressed again"
+        let title: CGRect
+        do {
+            title = try element(app, Self.pageTitle).snapshot().frame
+        } catch {
+            XCTFail("\(stayed) (「\(label)」 after \(what), seen after \(seconds(came)); no page title to tap: \(errorText(error)))")
+            return .stayed
+        }
+        guard title.minX.isFinite, title.minY.isFinite, title.width > 0, title.height > 0 else {
+            XCTFail("\(stayed) (「\(label)」 after \(what), seen after \(seconds(came)); the page title has no frame to tap: \(text(title)))")
+            return .stayed
+        }
+        let point = CGPoint(x: title.minX + min(20, title.width / 2), y: title.midY)
+        coordinate(app, point).tap()
+        let tapped = Date()
+        let deadline = tapped.addingTimeInterval(5)
+        var gone = false
+        while true {
+            if !row.exists { gone = true; break }
+            if Date() >= deadline { break }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        guard gone else {
+            keepScreenshot(app, "\(name) — PencilKit's menu stayed")
+            XCTFail("\(stayed) (「\(label)」 after \(what), seen after \(seconds(came)); still there \(seconds(Date().timeIntervalSince(tapped))) "
+                    + "after a tap on the page title at \(text(point)))")
+            return .stayed
+        }
+        log("\(name): closed PencilKit's own menu before attempt 2 (「\(label)」 after \(what), seen after \(seconds(came)); a tap on the page "
+            + "title at \(text(point)); gone \(seconds(Date().timeIntervalSince(tapped))) after it)")
+        return .closed
+    }
+
+    /// The page title's identifier (PageHeaderView.titleIdentifier; a UI test cannot import the app).
+    private static let pageTitle = "page.title"
 
     // MARK: - Reading the screen
 

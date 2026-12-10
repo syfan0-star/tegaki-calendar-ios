@@ -402,13 +402,6 @@ enum ScreenshotMode {
         /// `--screenshot-drag <state>`: the state of a photo of the finger (`DragShot`); nil (no value or an unknown one) = none.
         var drag: DragShot? = nil
 
-        // 1.5.1 (docs/R1_5_1_CONTRACT.md §3.11, §5.5, 0k-28, 0k-29). Off by default: the Config of every earlier argument is the
-        // same value as before.
-        /// `--screenshot-notice`, a flag (the notice's photos and `TermsNoticeUITests` only): the notice of the revised terms
-        /// shows on the paper and in 設定 › 情報 although this is screenshot mode, whatever the date (`TermsNotice.isDue`'s
-        /// `forced`); this device's seen mark still hides the paper's row (the photos pass `-termsNotice20270215Seen NO`).
-        var notice: Bool = false
-
         /// 1.5: the demo events are the writable book (`DemoEventBook.atLaunch`) with `--screenshot-event-writes` only
         /// (docs/R1_5_CONTRACT.md §2.1, §3.10, 0i-24; `--screenshot-drag` alone does not make it, so `demoEventState` and
         /// the `events.state` element stay away from the photos). Without it, screenshot mode's writes do nothing, as in 1.4.4.
@@ -628,15 +621,13 @@ enum ScreenshotMode {
         if let index = arguments.firstIndex(of: "--screenshot-drag"), index + 1 < arguments.count {
             drag = DragShot(rawValue: arguments[index + 1])
         }
-        // 1.5.1 (§3.11): the notice of the revised terms (a flag).
-        let notice = arguments.contains("--screenshot-notice")
         return Config(page: page, month: month, today: todayInstant(for: month), focus: focusDay(for: month), sheet: sheet, landscape: landscape, zoomRatio: zoomRatio, offset: offset, readOnly: readOnly, toolbar: toolbar, tool: tool, grown: grown, probe: probe, select: select, empty: empty, tallYear: tallYear, pinchHint: pinchHint, holidays: holidays, weekStart: weekStart, storeInk: storeInk,
                       span: span, spanOffsetX: spanOffsetX, spanShift: spanShift, singlePage: singlePage, spanGuide: spanGuide, weekMemo: weekMemo, settingsSection: settingsSection,
                       measure: measure, pencilPhone: pencilPhone,
                       hand: hand, palette: palette, paletteDrag: paletteDrag, zoomFit: zoomFit, paletteMenu: paletteMenu,
                       memoPaper: memoPaper, colorPanel: colorPanel, penSlots: penSlots,
                       spanCrossingAll: spanCrossingAll, monthTall: monthTall, overflow: overflow, storeMemo: storeMemo,
-                      eventWrites: eventWrites, drag: drag, notice: notice)
+                      eventWrites: eventWrites, drag: drag)
     }
 
     /// 1.4.3 (§2.1): the value of `--screenshot-span-crossing` that turns `Config.spanCrossingAll` on.
