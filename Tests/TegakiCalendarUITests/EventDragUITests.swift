@@ -820,6 +820,15 @@ final class EventDragUITests: XCTestCase {
         guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
         checkTrace(app, after: mark, name, expect: ["EP", "EM"], absent: ["EPx"])
 
+        if let probe = MenuProbe.current, probe.delayed != nil {
+            // r151-alt-menu2 only (never merged): the drag's own read-only toast (20 s) gone before the press in place, so that
+            // the late 「複製」 tap finds no toast and the test takes its late path (stillAsBefore with tapped).
+            let began = Date()
+            while textElement(app, Words.readOnly).exists, Date().timeIntervalSince(began) < 30 { Thread.sleep(forTimeInterval: 0.5) }
+            let up = textElement(app, Words.readOnly).exists
+            log("\(name): event menu probe (r151-alt-menu2): part \(probe.part): the drag's read-only toast \(up ? "still up" : "gone") after "
+                + "\(seconds(Date().timeIntervalSince(began)))")
+        }
         guard let still = settled(app, joined: false, "\(name): before the press in place") else { return }
         // 「複製」 as the menu test's (`menuAndTap`: the menu seen with its three buttons in one query, then 「複製」 in one look
         // and a tap at its place, the same 10 s; a menu gone, or seen without one of its buttons, is read the same way). Its
@@ -1525,7 +1534,7 @@ final class EventDragUITests: XCTestCase {
                 if onPath, now.probe.idle, now.book.count > 0, let previous, now.isAlike(previous) {
                     log("\(name): settled: window \(text(app.windows.firstMatch.frame)) canvas \(text(now.probe.frame)) zoom \(now.probe.values["zoom"] ?? "?") "
                         + "ox \(number(now.probe.offset.x)) oy \(number(now.probe.offset.y)) pk \(now.probe.pk) ink \(now.probe.ink); span.state \(now.stateRaw)")
-                    return now
+                    return menuProbeInert(app, now, joined: joined, name)
                 }
             }
             previous = now
@@ -1791,6 +1800,29 @@ final class EventDragUITests: XCTestCase {
             let look = "the look took \(seconds(Date().timeIntervalSince(looked))) and threw \(errorText(error))"
             log("\(name): 「\(identifier)」 is gone at the tap (\(seconds(most)) after it came at most; \(look))")
             return .missed("「\(identifier)」 gone at the tap, \(seconds(most)) after it came at most (\(look))", most: most)
+        }
+        if let probe = MenuProbe.current {
+            // r151-alt-menu2 only (never merged): one line a test with the part, then the part's button (`delayed`) held back
+            // MenuProbe.delay after its look, once a test, so that its tap comes after the menu's 10 s (V1's 8.85 s look).
+            // "Once a test" is once a run of it: each iteration of -test-iterations has its own XCTestRun, so the flags are
+            // cleared when the run is another (whether or not XCTest makes a new instance for each iteration).
+            let run = testRun
+            if run !== menuProbeRun {
+                menuProbeRun = run
+                menuProbeAnnounced = false
+                menuProbeDelayDone = false
+            }
+            if !menuProbeAnnounced {
+                menuProbeAnnounced = true
+                log("\(name): event menu probe (r151-alt-menu2): part \(probe.part), MENU_PROBE \"\(probe.raw)\": the delayed button "
+                    + "\(probe.delayed ?? "none"), 0k-50 \(probe.fix ? "on" : "off")")
+            }
+            if probe.delayed == identifier, !menuProbeDelayDone {
+                menuProbeDelayDone = true
+                log("\(name): event menu probe (r151-alt-menu2): part \(probe.part): 「\(identifier)」 found at \(text(frame)) "
+                    + "\(seconds(Date().timeIntervalSince(since))) after it came at most; waiting \(seconds(MenuProbe.delay)) before its tap")
+                Thread.sleep(forTimeInterval: MenuProbe.delay)
+            }
         }
         return tapAt(app, identifier, frame: frame, since: since, name)
     }
@@ -2649,12 +2681,130 @@ final class EventDragUITests: XCTestCase {
 
     private func result(_ line: String) {
         log("RESULT \(line)")
+        // r151-alt-menu2 only (never merged): the part inert's page-title tap at the joined week test's end (read only).
+        menuProbeInertTitleTap()
     }
 
     private func log(_ line: String) {
         print("event-drag UI: \(line)")
         NSLog("event-drag UI: %@", line)
     }
+
+    // MARK: - r151-alt-menu2 only (never merged)
+
+    /// r151-alt-menu2 only (never merged; docs/R1_5_1.md L53 and L54, the trial's expectations, round 2): MENU_PROBE from the
+    /// test runner's environment (build.yml's TEST_RUNNER_MENU_PROBE, as r151-alt-drag1's DRAG_PROBE): "<part> <the delayed
+    /// button: open, duplicate, delete or -> <0k-50: on>". Unset or empty: nil, the tests as they are. Round 1's "off" (V1's
+    /// way, the part late-nofix) is gone in round 2: anything but "on" is not read.
+    private struct MenuProbe {
+        let raw: String
+        let part: String
+        /// The identifier of the button held back (`event.menu.<word>`), or nil.
+        let delayed: String?
+        let fix: Bool
+
+        /// The hold before the delayed button's tap, after its look.
+        static let delay: TimeInterval = 11
+
+        static let current: MenuProbe? = {
+            let raw = (ProcessInfo.processInfo.environment["MENU_PROBE"] ?? "").trimmingCharacters(in: .whitespaces)
+            let words = raw.split(separator: " ").map(String.init)
+            guard words.count == 3, ["-", "open", "duplicate", "delete"].contains(words[1]), words[2] == "on" else {
+                if !raw.isEmpty { NSLog("event-drag UI: event menu probe (r151-alt-menu2): MENU_PROBE \"%@\" not read", raw) }
+                return nil
+            }
+            return MenuProbe(raw: raw, part: words[0], delayed: words[1] == "-" ? nil : "event.menu.\(words[1])", fix: words[2] == "on")
+        }()
+    }
+
+    /// r151-alt-menu2 only (never merged; docs/R1_5_1.md L54, round 2's part "inert"): at the first settled screen of each
+    /// run of a test, one tap at 0k-50's closing place (`freePlaceOnTheBar` with no menu) with no menu up, then 2 s and the
+    /// screen settled again. Compared before and after the tap: the screen (`isAlike`: frame, page, zoom, offset, pk, ink,
+    /// span.state's path, focus, origin, first, pages, version, the book; and span.state's kind), 「指でも書く」's value and the
+    /// frames of 「指でも書く」 and 「動かす」 (read again by `freePlaceOnTheBar`), and no choice of edges of 「動かす」 up
+    /// (`moveDialogUp`, before the tap and 2 s after it). All the same: one line "… with no menu: the same (…)" and the new
+    /// screen (the test goes on as it is). Else, or no place: a failure and nil. On the joined week (the menu test) the app is
+    /// kept for one tap on the page title after its RESULT line (`menuProbeInertTitleTap`, read only).
+    private func menuProbeInert(_ app: XCUIApplication, _ now: EventDragScreen, joined: Bool, _ name: String) -> EventDragScreen? {
+        guard let probe = MenuProbe.current, probe.part == "inert" else { return now }
+        let run = testRun
+        if run !== menuProbeInertRun {
+            menuProbeInertRun = run
+            menuProbeInertDone = false
+            menuProbeInertTitle = nil
+        }
+        guard !menuProbeInertDone else { return now }
+        menuProbeInertDone = true
+        let place = freePlaceOnTheBar(app, paper: now.probe.frame, menu: nil)
+        guard let point = place.point else {
+            XCTFail("\(name): event menu probe (r151-alt-menu2): part inert: \(place.why)")
+            return nil
+        }
+        let dialogBefore = moveDialogUp(app)
+        coordinate(app, point).tap()
+        Thread.sleep(forTimeInterval: 2)
+        let dialogAfter = moveDialogUp(app)
+        guard let after = settled(app, joined: joined, "\(name): after the inert tap") else { return nil }
+        let bar = freePlaceOnTheBar(app, paper: after.probe.frame, menu: nil)
+        let screenSame = after.isAlike(now) && after.state["kind"] == now.state["kind"]
+        let barSame = bar.finger == place.finger && bar.fingerFrame == place.fingerFrame && bar.moveFrame == place.moveFrame
+        let same = screenSame && barSame && !dialogBefore && !dialogAfter
+        let values: (EventDragScreen) -> String = {
+            "canvas \(self.text($0.probe.frame)) zoom \($0.probe.values["zoom"] ?? "?") ox \(self.number($0.probe.offset.x)) "
+                + "oy \(self.number($0.probe.offset.y)) pk \($0.probe.pk) ink \($0.probe.ink); span.state \($0.stateRaw)"
+        }
+        log("\(name): event menu probe (r151-alt-menu2): part inert: a tap on the bar at \(text(point)) with no menu: "
+            + "\(same ? "the same" : "changed") (screen \(screenSame ? "the same" : "changed"); 「\(Self.fingerToggle)」 \(place.finger) → "
+            + "\(bar.finger), \(text(place.fingerFrame)) → \(text(bar.fingerFrame)); 「\(Self.moveButton)」 \(text(place.moveFrame)) → "
+            + "\(text(bar.moveFrame)); the choice of edges \(dialogBefore ? "up" : "not up") → \(dialogAfter ? "up" : "not up"); "
+            + "after: \(values(after)); before: \(values(now)))")
+        guard same else {
+            keepScreenshot(app, "\(name) — the inert tap changed the screen")
+            XCTFail("\(name): event menu probe (r151-alt-menu2): part inert: the tap on the bar at \(text(point)) changed the screen")
+            return nil
+        }
+        if joined, let run { menuProbeInertTitle = (app, name, run) }
+        return after
+    }
+
+    /// r151-alt-menu2 only: 「動かす」's choice of edges is up: its title 「ツールバーを動かす」 as a static text, or one of its
+    /// buttons 「上へ移す」「下へ移す」「左へ移す」「右へ移す」 (`ToolbarLogic.gripAccessibilityLabel`, `moveToTitle`). The button
+    /// 「動かす」 and the grip are read out 「ツールバーを動かす」 too, but neither is a static text (a button; no trait).
+    private func moveDialogUp(_ app: XCUIApplication) -> Bool {
+        app.descendants(matching: .any).matching(NSPredicate(format: "(label == %@ AND elementType == %@) OR label IN %@", "ツールバーを動かす",
+                                                             NSNumber(value: XCUIElement.ElementType.staticText.rawValue),
+                                                             ["上へ移す", "下へ移す", "左へ移す", "右へ移す"])).firstMatch.exists
+    }
+
+    /// r151-alt-menu2 only (round 2, L54): after the joined week test of the part inert has logged its RESULT line, one tap on
+    /// the page title at (32, 60) with no menu up (round 1's closing tap), and the paper's oy before it and 2 s after it, read
+    /// by snapshots of the canvas (which throw instead of recording a failure): one line, judging nothing. Only in the run
+    /// whose inert tap kept the app.
+    private func menuProbeInertTitleTap() {
+        guard let held = menuProbeInertTitle else { return }
+        menuProbeInertTitle = nil
+        guard held.run === testRun else { return }
+        let app = held.app
+        let oy: () -> String = {
+            guard let shot = try? self.element(app, Ids.canvas).snapshot(), let raw = shot.value as? String else { return "-" }
+            return self.number(EventDragProbe(raw: raw, frame: shot.frame).offset.y)
+        }
+        let before = oy()
+        let point = CGPoint(x: 32, y: 60)
+        coordinate(app, point).tap()
+        Thread.sleep(forTimeInterval: 2)
+        log("\(held.name): event menu probe (r151-alt-menu2): part inert: the page title tapped at \(text(point)) with no menu at the "
+            + "test's end (read only): oy \(before) → \(oy())")
+    }
+
+    private weak var menuProbeInertRun: XCTestRun?
+    private var menuProbeInertDone = false
+    private var menuProbeInertTitle: (app: XCUIApplication, name: String, run: XCTestRun)?
+
+    /// r151-alt-menu2 only: this test's probe line was logged; its delayed button was held back; the run they belong to.
+    private var menuProbeAnnounced = false
+    private var menuProbeDelayDone = false
+    private weak var menuProbeRun: XCTestRun?
 }
 
 // MARK: - What the screen reads out
