@@ -601,7 +601,7 @@ enum TermsNotice {
 | `FIXTURES_1_3`・`FIXTURES_1_4_3` | 37・9 | 互換の fixture |
 | Compat10 `FROZEN.sha256`・`DATA_1_1` | 11・20 | §4.4（7 行目だけ作り直す） |
 | **`TESTS_1_4_5`（新）** | **12** | `SyncWiringTests`（W1・W2）、`ManualSyncTests`（C1・C2）、`EventRefreshTests`（E1〜E4）、`SyncTimeLogTests`（T1〜T7）、`SyncTimeLogEngineTests`（T5）、`LeaveSenderTests`（K8）、`ForegroundPacerTests` ほか。行は C が D0 で 9788e79（f253227）の blob から作る（今の木と同じ【事実: CI の地図】） |
-| **`TESTS_1_5`（新）** | **17** | 名前で全部（`git diff --name-status b12b648..5b15f0f -- Tests` の 28 ファイルから `TESTS_1_4_5` の 12 を除いた 16【事実】と、1.5 が足した KitChecks の 1 つ。1.4.3 の表が KitChecks を持つのと同じ形）: 単体 12 `AllDayBandMenuTests`・`DemoEventBookTests`・`EventAccessibilityTests`・`EventDragControllerTests`（効果の並び）・`EventKitServiceMoveTests`・`EventMoveRulesTests`・`EventPressTests`（:571-574 の 64）・`EventStoreModelMoveTests`（:65-146 のモデルの口）・`InkCanvasEventPressTests`・`ScreenPathsEventTests`・`ScreenshotModeStoreMemoTests`・`ToastActionTests`、UI 4 `EraserAndBelowDayUITests`・`EventDragUITests`・`EventShotsUITests`・`LanguageUITests`（L39 の直しの後）、Kit 1 `TegakiKit/Sources/KitChecks/EventDragChecks.swift`（`main.swift` は版ごとに替わるので入れない）。C が D0 で 5b15f0f の blob の sha256 から作る（6ab5fd8 の木と同じ【事実: `git diff 5b15f0f HEAD -- Tests TegakiKit` が空】） |
+| **`TESTS_1_5`（新）** | **17** | 名前で全部（`git diff --name-status b12b648..5b15f0f -- Tests` の 28 ファイルから `TESTS_1_4_5` の 12 を除いた 16【事実】と、1.5 が足した KitChecks の 1 つ。1.4.3 の表が KitChecks を持つのと同じ形）: 単体 12 `AllDayBandMenuTests`・`DemoEventBookTests`・`EventAccessibilityTests`・`EventDragControllerTests`（効果の並び）・`EventKitServiceMoveTests`・`EventMoveRulesTests`・`EventPressTests`（:571-574 の 64）・`EventStoreModelMoveTests`（:65-146 のモデルの口）・`InkCanvasEventPressTests`・`ScreenPathsEventTests`・`ScreenshotModeStoreMemoTests`・`ToastActionTests`、UI 4 `EraserAndBelowDayUITests`・`EventDragUITests`（0k-42 の直しの後）・`EventShotsUITests`・`LanguageUITests`（L39 の直しの後）、Kit 1 `TegakiKit/Sources/KitChecks/EventDragChecks.swift`（`main.swift` は版ごとに替わるので入れない）。C が D0 で 5b15f0f の blob の sha256 から作る（6ab5fd8 の木と同じ【事実: `git diff 5b15f0f HEAD -- Tests TegakiKit` が空】）。`EventDragUITests` の 1 行だけは 0k-42 で、直した blob の `shasum -a 256` から作り直す（行は 17、凍結は 200 のまま） |
 
 - 凍結の OK の行は **171 → 200**、段は 10 → 12（「1.4.5 tests frozen (1.5.1)」「1.5 tests frozen (1.5.1)」を「1.4.4 tests frozen (1.5)」（`build.yml:651`）の後に置く）。
 - **落ちたら**: 凍結のテストが 1 つでも落ちたら、テストは直さずコードを直す。直せなければ止めて、契約を直す。
@@ -1063,7 +1063,7 @@ What is new in 1.5.1
 9. 速い道（`r151-quick`・`r151-q-*`・`r151-w-*`）で速い道の組だけが走る（G1 で見る）。
 10. duo.yml が `r151-duo*` の push か dispatch で起きる（起きることは D1 の通しの run の後の Duo で確かめ、見込みを読む。合否は V の同じ commit の Duo で読む。1.5 の D0 の関門 8 と同じ形）。
 
-**揺れの決まり**（1.5 の §8.1・0i-27 を受け継ぎ（0k-37）、UI の 1 回のやり直しを足す（0k-41））:
+**揺れの決まり**（1.5 の §8.1・0i-27 を受け継ぎ（0k-37）、UI の 1 回のやり直しを足す（0k-41）。`EventDragUITests:892` の 2 回目の後の読みは 0k-42）:
 
 - 落ちたジョブは `gh run rerun --failed` で **attempt 3 まで**。取り消し・実行機の止まりは数えない。
 - **同じテストが続けて 2 回、同じ形（同じファイル・同じ行・同じ失敗の字）で落ちたら本当の落ち**。
@@ -1077,6 +1077,11 @@ What is new in 1.5.1
   - **除く 3（続けて 2 回）**: 同じ attempt の中の 2 回（元とやり直し）が同じ形（同じファイル・同じ行・同じ失敗の字）で落ちたら、上の「同じテストが続けて 2 回」に当たる（ジョブは赤）。実行機の型の 5 つの文でも同じ（1.5 の §8.1 が 5 つの文を揺れと読むのは、落ちたテストが attempt ごとに違う時だけ）。また、同じテストが 2 つの run（または attempt）で続けてやり直しに頼り、それぞれのやり直しの前の落ちが同じ形なら、ジョブが緑でも本当の落ちとして直す（D1・V を ○ にしない）。
   - 数は名前で数える（§5.6。「Executed N tests」はやり直したテストを 2 回と数える）。やり直したテストの写真の手書きの警告（`xcui_ink.py`）は前の回の写真を比べるので読まない（やり直しの回の写真は「#2」の名前で「行が無い」と出る）。段「EventDragUITests' second presses」は、やり直したテストの「attempt 2」の行を 2 回ずつ出しうる（どちらの回かの印は無い）。同じジョブの元とやり直しの両方で「the press came as a tap (…), attempt 2」の行が出たら、1.5 の「2 つの run で出たら本当の落ち」（`docs/R1_5.md` の 1.5 D1'' の決まり）に当たると読む。やり直した `HeaderRoomUITests` の「header room:」の行（関門 3 の UI 8 行）は、「started (Iteration 2 of 2)」の後の行だけで読む（元の回の行は止まりで欠けた枠「-」を含みうる）。段の一覧の字は 1 行 300 字・1 本 6 行までなので、同じ形かどうかは成果物の `ui-tests.log` で比べる。
   - わけ: D1 の直しの run 48343112833 は UI のジョブを 3 回とも別のテストで落とした（`EventDragUITests:2024`・`EraserAndBelowDayUITests:791` の「Timed out」、`EventDragUITests:892` は「ink-canvas」の問いが約 115 秒止まった後の指の動き）。26 の UI のログの調べ（`docs/R1_5_1.md` の D1 の直しの run の節、Workflow wf_0f5bbd54-8dd。疑う役も否定できなかった）で、XCUI の問いの止まりは 1.5 のままのコード（D0 55a6eb9）にも同じ日に出ており、コードでなく日で固まっていた。1 run におよそ 1 回、アプリの起動のすぐ後に来る。テスト 1 本の落ちはおよそ 1%（1,337 本中 13・537 本中 5）だが、ジョブは 1 回目で 1.4.5・1.5 の頃 13 回中 10 回、1.5.1 で 3 回中 3 回赤だった。
+- **`EventDragUITests:892` の 2 回目の後（0k-42。run 48450056105 の attempt 1 の後に足した）**: D1 の直しの run の 3 回目と run 48450056105 の attempt 1 で、`testOnASundayFirstWeekTheSampleMovesToTheNextColumn` が同じ形（:892、時刻を除いた行がバイトまで同じ）で落ちた。上の「続けて 2 回」と除く 3 の最後の文で本当の落ち。1.5.1 のコードは関わらず、XCUI の問いの止まりの後に指の押し下げがアプリに遅れて届き、1.0 秒の押しがアプリから見て長押しの 0.7 秒に届かず、PencilKit が線として残した（`docs/R1_5_1.md` の L50）。凍結のテストなので §5.1 の「直せなければ止めて、契約を直す」で、このテスト 1 本だけ押す時間を `Rig.hold`＋0.6 秒（iPhone 1.6 秒、iPad 1.4 秒）にした。値の確かめは 1 字も替えず、:892 の行も同じ。読み方:
+  - **厳しい読み**: 直した後のこのテストが、どの回（元でもやり直しでも、どの attempt でも）でも線になった形（:892 で歯科が動かず、pk・ink が 2 → 3、印の後の trace に Df・B・Uf・E・C+1 があり EP・EPx・EM が無い）で 1 回でも落ちたら、3 回目として本当の落ち。0k-41 のやり直しで通っても、ジョブが緑でも、D1・V を ○ にしない。緑を待って回し直さない。止めて、P2（下）かアプリの調べに進む。ほかの形の落ちは、上の決まりと 0i-27 のとおりに読む。
+  - **見張り（関門の外）**: 通しの run のたびに、このテストの「the trace after the mark」の行の Df→Uf を読む。2,316 ms（操作の長さ 2,616 ms − 300 ms）より短ければ、「余りが吸った遅い指」として記録に書く（合否には入れない）。
+  - **P2（3 回目の時だけ。今は作らない）**: このファイルの形（`pressForCreateHere`・`cameAsATap`）で、門のある 2 回目の押しを足す。アプリの時計で次の全部の時だけ押し直す: 印の後に EP・EPx・EPp・ED・EM が無い。Df・Uf（Df の後）・B・E・C+1 が 1 つずつ。pk と ink が 6 秒のうちに 1 つずつ増えた。Df→Uf が操作の長さ − 150 ms より短い（押し下げが遅れて届いた印）。その時は、`noFailureSince` → ↶（`enabledButton(Words.toolbarUndo)`）で pk と ink が 8 秒のうちに戻る → 本が替わらない（`stillAsBefore`）→ そこで初めて「<name>: the press was taken as a stroke (…), attempt 2」の行を出す（段「EventDragUITests' second presses」の grep に当たる）→ もう一度押す。この行が 2 つの run で出たら本当の落ち（`cameAsATap` の行と同じ数え方）。時どおりに届いた押しの落ち（アプリの欠け）はすぐ落ちる。P2 も凍結のテストを替えるので、作る時は契約の直しと `TESTS_1_5` の 1 行の作り直しがまた要る。
+  - **パレットの見張り**: run 48450056105 の attempt 1 の Blank の段で、`PaletteMoveUITests.testThePeekedBarHasTheMoveButton` の 1 回目がアプリのクラッシュ（XCTest のアプリの中の問いが 60 秒の上限を越えた後の XCTest の assertion。アプリの欠けではない）で落ち、やり直しで通った。初めてなので通ったと数えた。次の run で同じテストがまたやり直しに頼り、落ちた回の行が同じ `<unknown>:0: … com.syfan0.tegakicalendar crashed` なら、除く 3 で本当の落ち。`tools/ci/retried-tests.sh` は 0k-42 でクラッシュの行（`<unknown>:0`）も出すようにした（前は `<file>.swift:<line>` の行だけで、クラッシュの行が段の一覧に出なかった）。
 
 ### 8.2 規模
 
@@ -1280,6 +1285,7 @@ What is new in 1.5.1
 | 0k-39 | お知らせの出し方の細部 | 閲覧専用でも出す。ja 以外の画面は英語のページ。**許可の行が出ている時はその下にもう 1 行として出す**（第 1 版の「許可の行の後」から替えた）。設定の行はいつも（E まで）。`--screenshot-notice` は写真モード・ホスト・日付の門だけを外す | 閲覧専用の人も規約の当事者。許可の行は許可の無い人には消えないので、「後」だと紙の上の行が出ない（第 11 条の「アプリ内の表示」） |
 | 0k-40 | `--no-icloud` | 予定の頼みは `--no-icloud` でも動く（`isLive` は見ない） | 予定は EventKit で、手書きの iCloud と別 |
 | 0k-41 | UI テストの 1 回のやり直し | iPhone の UI のジョブと iPad 13 のパレットの段は、落ちたテストをその場で 1 回やり直す。通ったテストは名前と落ちた回の行を出して記録に書く。0i-27 の値の違い・やり直しで飛ばした物・続けて 2 回は通ったと数えない（§8.1、BUILD_YML_NOTES N187〜N189） | XCUI の問いの止まりで UI のジョブが 3 回とも落ちた（D1 の直しの run）。V の前に入れるので V をやり直さない |
+| 0k-42 | `EventDragUITests:892` の 2 回目 | `testOnASundayFirstWeekTheSampleMovesToTheNextColumn` 1 本だけ押す時間を `Rig.hold`＋0.6 秒にする（値の確かめは 1 字も替えない。:892 の行も同じ）。`TESTS_1_5` の 1 行を作り直す（OK 200 のまま）。直しの後にまた線になった落ちが 1 回でも出たら本当の落ち（やり直しで通っても ○ にしない）で、止めて P2（門のある 2 回目の押し。§8.1）かアプリの調べへ。試し `r151-alt-drag1` の見込み（`docs/R1_5_1.md` の L50）が全部 ○ の後に取り込む。パレットのクラッシュは記録して見張る。`retried-tests.sh` はクラッシュの行も出す | D1 の直しの run の 3 回目と run 48450056105 の attempt 1 で同じ形＝ §8.1 の本当の落ち。1.5.1 のコードは関わらず、実行機の XCUI の止まりの後に指の押し下げが遅れて届き、1.0 秒の押しが 0.7 秒に届かなかった。凍結のテストで、コードに直す所が無い（押す道は 1.5 のまま、1.5.1 の道は写真モードで動かない）ので、§5.1 の「直せなければ止めて、契約を直す」。V の前に入れるので V をやり直さない |
 
 ---
 
@@ -1308,6 +1314,7 @@ What is new in 1.5.1
 19. 2027-01-15 までに 1.5.1 の審査が通るか（年末年始の審査の時間）。通らない時の流れは §8.5（取り下げ → 3/1 → V → 新しいビルド → 本人の言葉をもう一度）。
 20. Google カレンダーの読み取り（`calendar.calendarlist.readonly`）の区分と、Google の確認で許可の範囲が替わるか（GOOGLE_SYNC_STUDY §6.1）。替われば 2 度目の 30 日のお知らせ（0k-23）。
 21. 紙の上の行の 375〜393 pt の iPhone、Slide Over（320 pt）、大きな文字の設定での形は、CI で撮っていない（撮るのは 402 pt の iPhone と iPad 13 だけ）。行の数は CI の写真に合わせたモデルの見積り【推定】（`docs/R1_5_1.md` の L49）。標準の文字の大きさでは上限が無いので字は切れず、替わるのは行の高さだけ。アクセシビリティの大きさでは 3 行で止まる（全文はシート。§3.11）。
+22. XCUI では 1.5.1 の live の main thread の仕事と長押しの重なりを見ていない（行 5・12〜14 で見る）。写真モードでは、ペーサーの約 60 秒ごとの `refreshSourcesIfNecessary()`、EventFetchLog の書き込み、`.EKEventStoreChanged` の後の読み直しが止まるため（0k-42。押す道そのものは 1.5 のまま）。
 
 ### 12.2 出典
 
@@ -1339,6 +1346,7 @@ What is new in 1.5.1
 | 第 3 版の直し（7） | 2026-12-10 06:4x | リード | D1 の直しの run 48343112833 の UI のジョブが 3 回とも別のテストで落ちた（XCUI の問いの止まり）のを受けて、0k-41 を足した: iPhone の UI のジョブと iPad 13 のパレットの段は落ちたテストを 1 回だけその場でやり直し、通った名前を出す（§8.1 の新しい点、§5.6 の UI の行は名前で数える、`tools/ci/retried-tests.sh`、BUILD_YML_NOTES N187〜N189）。V の前なので V はやり直さない |
 | 第 3 版の直し（8） | 2026-12-10 07:0x | リード | 0k-41 の見直し（Workflow wf_b5dec9ad-467、CI の目と決まりの目）を受けた: 0i-27 と食い違わないよう、やり直しで通っても数えない 3 つ（0i-27 の値の違い・やり直しで飛ばした物・続けて 2 回）を書いた。§8.1 の頭と 0k-37 の「そのまま」を直した。「実行機の止まり」を XCUI の問いの止まりと呼び分けた。§5.6 のパレットの 6 も名前で数える。xcodebuild のやり直しの働き（終わりの値、行の形、Executed の数え方、飛ばしでも 0）を Xcode 27.2 で手元で確かめた。`retried-tests.sh` は落ちた回の `error:` の行・やり直しで飛ばした物・started と結果の行の組の合わなさも出す |
 | 第 3 版の直し（9） | 2026-12-10 07:1x | リード | もう一度の見直し（Workflow wf_68392b7f-6bf、must 0）を受けた: 試しは macOS のパッケージと書いた・「Failing tests:」の一覧で読まない・除く 3 は 5 つの文でも同じ・second presses の 2 回は 1.5 の「2 つの run」に当たる・やり直した HeaderRoomUITests の 8 行はやり直しの回だけで読む・段の字の長さの限り。`retried-tests.sh` は 0i-27 の値の違いを「not a pass」と出し、行を残さず止まったテスト（クラッシュ）を落ちと数え、テストの行の無いログに警告し、ASCII のロケールでも止まらない |
+| 第 3 版の直し（10） | 2026-12-10 15:2x | リード | 0k-42 を足した（§5.1 の表の 1 行・§8.1 の頭と点・§11・§12.1 の 22）: run 48450056105 の attempt 1 で `EventDragUITests:892` が D1 の直しの run の 3 回目と同じ形でもう一度落ちた（`docs/R1_5_1.md` の L50）。このテスト 1 本だけ押す時間を `Rig.hold`＋0.6 秒にし、`TESTS_1_5` の 1 行を作り直す（OK 200 のまま）。直しの後の厳しい読み・見張り・P2 の決まり（作らない）・パレットのクラッシュの見張り・`retried-tests.sh` のクラッシュの行。V の前なので V はやり直さない |
 
 ### 13.1 第 2 版の見直しの指摘と判定
 
