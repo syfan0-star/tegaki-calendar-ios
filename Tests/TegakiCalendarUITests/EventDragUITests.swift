@@ -877,15 +877,15 @@ final class EventDragUITests: XCTestCase {
     func testOnASundayFirstWeekTheSampleMovesToTheNextColumn() throws {
         let rig = try makeRig()
         let name = "Sunday first (one page)"
-        let app = launch(rig, page: "week", joined: false, extra: ["--screenshot-week-start", "sunday"], name)
+        let app = launch(rig, page: "week", joined: false, extra: ["--screenshot-week-start", "sunday"] + Self.dragProbeArguments, name)
         defer { app.terminate() }
         guard let start = settled(app, joined: false, name), sampleIsHome(start, name) else { return }
         XCTAssertEqual(start.probe.page, Self.sundayWeekPage, "\(name): the Sunday-first week of 10/7")
         let from = start.screen(CGPoint(x: Paper.column(3), y: Paper.week(14.5)))
         let to = start.screen(CGPoint(x: Paper.column(4), y: Paper.week(14.5)))
         guard inside(start, [from, to], name) else { return }
-        let mark = start.probe.lastTime
-        pressAndDrag(app, from: from, to: to, hold: rig.hold + Self.lateTouchRoom, velocity: 150, after: 0.3, name)
+        let mark = start.probe.lastTime; defer { logDragProbe(app, after: mark, name) }
+        pressAndDrag(app, from: from, to: to, hold: Self.dragProbeOldHold ? rig.hold : rig.hold + Self.lateTouchRoom, velocity: 150, after: 0.3, name)
         guard rig.pressWorks else { return expectNoPress(app, before: start, mark: mark, name) }
         guard waitForBook(app, timeout: 8, "\(name): moved", until: { $0.range(of: Self.sample) == Self.sampleNextDay }) != nil else {
             keepScreenshot(app, "\(name) — not moved")
@@ -900,6 +900,27 @@ final class EventDragUITests: XCTestCase {
     /// finger's down reached the app late, the press never began and PencilKit kept the stroke. The press's own time stays
     /// tested at `Rig.hold` by `testALongPressMovesTheSampleAndBothUndosPutItBack`; this test is about the Sunday-first column.
     private static let lateTouchRoom: TimeInterval = 0.6
+
+    /// r151-alt-drag1 only (never merged; docs/TRIAL_DRAG1.md, the trial of 0k-42): the part, from the test runner's environment
+    /// (build.yml's TEST_RUNNER_DRAG_PROBE and TEST_RUNNER_HOLD, as 1.5's LANG_PROBE of L39). DRAG_PROBE `late<ms>` passes
+    /// `--probe-press-late <ms>` (the app's press waits `ms` longer, `EventPressRecognizer.use(duration:)`), `off` passes
+    /// `--probe-press-off` (the press never begins); absent, empty or anything else: nothing. HOLD `old`: held `rig.hold`
+    /// (1.0 s on the iPhone), as before 0k-42; else `rig.hold + lateTouchRoom`. The lines before :892 keep their places.
+    private static let dragProbe = ProcessInfo.processInfo.environment["DRAG_PROBE"] ?? ""
+    private static let dragProbeOldHold = ProcessInfo.processInfo.environment["HOLD"] == "old"
+    private static var dragProbeArguments: [String] {
+        if dragProbe == "off" { return ["--probe-press-off"] }
+        if dragProbe.hasPrefix("late"), let ms = Int(dragProbe.dropFirst(4)), ms > 0 { return ["--probe-press-late", String(ms)] }
+        return []
+    }
+
+    /// r151-alt-drag1 only (never merged): one line when the Sunday-first test ends, passed or failed (a failure at :892 logs
+    /// no trace of its own): the part, the hold, the probe's pk and ink then, and the trace after the mark.
+    private func logDragProbe(_ app: XCUIApplication, after mark: Int, _ name: String) {
+        let now = probe(app)
+        log("\(name): probe DRAG_PROBE \(Self.dragProbe.isEmpty ? "none" : Self.dragProbe), HOLD \(Self.dragProbeOldHold ? "old" : "new"); "
+            + "at the end pk \(now?.pk ?? -1) ink \(now?.ink ?? -1); the trace after the mark: \(now.map { tokensText($0, after: mark) } ?? "-")")
+    }
 
     // MARK: - The steps shared by the paths
 

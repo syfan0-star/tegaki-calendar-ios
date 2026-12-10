@@ -779,12 +779,44 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
     /// Sets the press's duration (`EventPressMode.duration`); while a finger is down, from the next sequence.
     func use(duration: TimeInterval) {
         guard duration.isFinite, duration > 0 else { return }
+        let duration = probed(duration) // r151-alt-drag1 only (never merged): the trial's press, in screenshot mode alone
         if pressTouch == nil, state == .possible {
             minimumPressDuration = duration
             waitingDuration = nil
         } else {
             waitingDuration = duration
         }
+    }
+
+    /// r151-alt-drag1 only (never merged): the trial's press duration logged last (one line for each new value).
+    private var probeNoted: TimeInterval?
+
+    /// r151-alt-drag1 only (never merged; docs/TRIAL_DRAG1.md, the trial of 0k-42): `duration` as the trial's launch arguments
+    /// change it. Read only in screenshot mode (`ScreenshotMode.isActive`): outside it (a user's app, the unit tests' host)
+    /// this returns `duration` before it reads any argument. `--probe-press-late <ms>` (1–10,000): `ms` longer, as for a
+    /// finger whose down reached this recogniser `ms` late. `--probe-press-off`: an hour, so the press never begins (the
+    /// finger fails it once it moves `EventPress.allowableMovement`, or lifts). Each new value is logged once with NSLog
+    /// ("event press probe (r151-alt-drag1): …"), which the trial's expectations count in the app's output.
+    private func probed(_ duration: TimeInterval) -> TimeInterval {
+        guard ScreenshotMode.isActive else { return duration }
+        let arguments = ProcessInfo.processInfo.arguments
+        let probed: TimeInterval
+        let what: String
+        if arguments.contains("--probe-press-off") {
+            probed = 3600
+            what = "off, the press never begins"
+        } else if let index = arguments.firstIndex(of: "--probe-press-late"), index + 1 < arguments.count,
+                  let ms = Int(arguments[index + 1]), (1...10_000).contains(ms) {
+            probed = duration + TimeInterval(ms) / 1000
+            what = "late \(ms) ms"
+        } else {
+            return duration
+        }
+        if probeNoted != probed {
+            probeNoted = probed
+            NSLog("event press probe (r151-alt-drag1): %@: the press %.3f s (the app's %.3f s)", what, probed, duration)
+        }
+        return probed
     }
 
     /// The palm rule's answer for `touch` now (`EventPress.refusal`).
