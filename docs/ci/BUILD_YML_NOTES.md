@@ -2750,3 +2750,188 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # byte in the middle, a cut last character, and good Japanese; each ended 0 and printed every part (a missing file: its
       # one line). Without LC_ALL=C, the two broken ones ended 1 right after the tail in the UTF-8 locale.
 ```
+
+## N191 · job span-shots-app · four places: above the job's timeout-minutes; in step "Shots on four devices (SpanShotsUITests)" above its timeout-minutes, after `span_photo_setup` and before the device's photo count · next step "The simulators used are the table's (1.4)" · new in 1.5.1 V4 (0k-52, L56, L57)
+
+```text
+      # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52; docs/R1_5_1.md L56, L57): the palette photos' handwriting is
+      # checked on each device right after its photos, and one short photo is taken again inside this step
+      # (tools/ci/ink-photos.sh, sourced; its head says how). Why: in V3's attempt 1 (run 48689199149) the 13-inch iPad's
+      # ipad13-portrait-month-top showed none of its three strokes (5,009 strongly differing pixels against 1.5's V3)
+      # while the probe's lines said pk=3;ink=3: the strokes were in the canvas and not drawn yet when the photo was taken
+      # (the first launch after the simulator's boot). With span-shots-my's short photo (N195) it needed three counted
+      # reruns, one more than V3's declaration allowed, so V3 was not V with no real failure (L56); L57 took this design.
+      # XCUITest photos cannot be taken again after their test, so the check runs in the device loop, before the device is
+      # shut down. `inkp_setup palette 120`, after span_photo_setup: the step's start (its time, a few seconds after the
+      # step really starts; the 10-minute margin below covers that), the retake budget (600 s for the whole step, every
+      # device) and the background builds of tools/shots/ink_check.swift and tools/shots/shift_pair.swift into
+      # $RUNNER_TEMP/inkp/bin-palette (the first check waits 300 s at most; without ink_check this step checks and retakes
+      # nothing, as before, with one warning; without shift_pair no retake is used). `inkp_palette`, after the device's
+      # dark photos and before its photo count: palette/<id>-*.png checked against tools/shots/ink_ref_xcui_151.tsv
+      # (N193), one line each in palette/ink-retake/ink-steps.txt, and the late photos of N192 beside them. Exactly one
+      # short photo on the device: that photo's launch alone once more, one xcodebuild of testPalettePhotos with
+      # TEST_RUNNER_TEGAKI_PALETTE_ONLY=<name> (testDarkPalettePhotos for a -dark- photo, dark again for it and light by a
+      # trap, which on a cancel also stops that xcodebuild, its hard limit and the watchdog; the appearance read back
+      # after it), its own result bundle (build/span-app-<id>-ink-light|dark.xcresult) and log, the photo watcher, the
+      # step's watchdog and a hard limit of 300 s (TERM, KILL 30 s later). The retake takes the photo's place only when
+      # all hold: xcodebuild ended 0 and was not stopped; the photo is there with take 1's size; its "palette shot:" line
+      # is take 1's byte for byte; shift_pair finds no strong pixel outside ink_check's box of the short tiles widened by
+      # 48 px (the iPads without the rows 20-47); the retake is complete, or short by fewer pixels (a warning, "stayed
+      # short"). ink_check's and shift_pair's exit statuses are read through files, not pipes (right without pipefail
+      # too). Take 1 then moves to palette/ink-retake/<name>.first-png; a retake photo not used stays as
+      # palette/ink-retake/<id>/<name>.retake-png; the retake's lines, log and app output are in palette/ink-retake/<id>/
+      # and palette/ink-retake/; one line per short photo in palette/ink-retake/ink-retakes.txt. No such name ends in .png
+      # directly in palette/, so no count, gate, check or upload count reads it, and palette/lines-<id>.txt and
+      # <id>-app-output.txt do not change (the 33 photos, the 33 lines and gate 3 read as before). Not taken again (a
+      # warning each, take 1 stays): two or more short photos on the device (stop form C of the V4 declaration), three or
+      # more in the step at take 1 or as retake photos not used, the photo's own unused retake included (stop form B: this
+      # step of this job run alone; the whole run's B, over both jobs and every attempt, is the reader's sum of the
+      # Summaries' "Stop form B" lines, N194, N197), a photo whose line is missing, not once, or ok=no, a device that
+      # already had one more xcodebuild (-again or the margins' re-take: one more on a device at most), a photo ink_check
+      # cannot read, and when the budget or the step's time (its start + the retake's hard limit > 120 - 10 min) would be
+      # passed. The stop forms A-F are warnings that name the declaration's form; ipad11 has no palette photo. Stop form D
+      # also comes from a retake stopped before it wrote the photo's line (hard limit, watchdog): "the retake has no line
+      # for it" with xcodebuild's status; the status, hard-limit and watchdog lines tell it from a data or screen
+      # difference. A "palette only:" line in the photos' own lines (the variable leaked into a real take), a named test
+      # failure in the retake's log and a move that cannot be done or undone are errors and fail the step (FAILED=1, as
+      # span_margins_retake's errors; take 1 not put back changes the photo count: stop form F too). It never fails the
+      # job for a short photo, retaken or not (as tools/shots/ink_retake.sh and xcui_ink.py): the photos' pass or fail
+      # stays the lead's strong-pixel reading (docs/R1_5_1.md). The job 155 -> 165 and the step 110 -> 120: in V3's
+      # attempt 1 the job took 125.65 min (81%) and the step 95.05 (86%) on a slow runner (the second longest span-shots
+      # job of 21 runs); 95.05 + the budget 10 + the late photos about 1 + 1 = about 107, and the step's own guard stops
+      # retakes 10 min before 120; after the step 1.5's runs spent at most 31.4 (the language photos with it) and the
+      # steps before it about 8: 120 + 31.4 + 8 = about 159. Only the ceilings change: a step or a job that reaches its
+      # limit is still a counted failure.
+```
+
+## N192 · job span-shots-app · in step "Shots on four devices (SpanShotsUITests)", in `run_shots` above its xcodebuild · next step "The simulators used are the table's (1.4)" · new in 1.5.1 V4 (0k-52, L56, L57)
+
+```text
+              # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52): TEST_RUNNER_TEGAKI_PALETTE_LATE=4 for the device's own run and
+              # its -again: PaletteShotsUITests' portrait photos with no scrolledToo, no panel and no move take one more photo
+              # 4 s later in the same launch, after the photo and its line (palette/late/<name>.late-png and
+              # palette/late/lines-<id>.txt, "palette late: device=… name=… photo=… wait=4"), so the photo, its line and the
+              # next launch do not change. inkp_palette (N191) checks them: take 1 short and its late photo complete says the
+              # handwriting came late in the same launch (recorded); both short is stop form E of the V4 declaration (read by
+              # eye whether the strokes are there). A retake that tells late from never was not possible before: the retake is
+              # a new launch (tools/shots/ink_retake.sh: "Whether such tiles come late or never is not known"). After
+              # -again, a late photo older than the run once more's log (<id>-tests.log, made new when it began) is the
+              # first run's (span_again_set_aside does not move late/) and is not read (a "late-first" line). About 14
+              # photos × 4.5 s, about 1 min a run. Only run_shots passes it: not the dark run and not N191's retakes. Never
+              # counted, never uploaded as a PNG, never fails anything.
+```
+
+## N193 · job span-shots-app · in step "The span shots' handwriting (a warning only, 1.4 D1d)" · next step "Upload the span shots of the app" · new in 1.5.1 V4 (0k-52, L56, L57)
+
+```text
+          # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52): the palette photos' handwriting too, after the photo step's own
+          # retakes (N191): tools/shots/xcui_ink.py check --ref tools/shots/ink_ref_xcui_151.tsv --prefix palette-shots/
+          # --folder shots/span-app/palette --out shots/span-app/palette/ink-xcui.tsv (the 33 photos directly in that folder;
+          # .first-png, .retake-png and late/ are not read), the line "XCUITest handwriting, palette-shots: 33 photos, …". It
+          # runs when shots/span-app or shots/span-app/palette has a photo, so the palette is checked when span-app has none,
+          # and span-app's check (tools/shots/ink_ref_xcui.tsv, unchanged) follows as before. tools/shots/ink_ref_xcui_151.tsv:
+          # 80 lines (palette-shots/ 33, span-shots-my/ 47) made with `xcui_ink.py ref` from 1.5's V3 photos (run 47526969816,
+          # image 20261123.0387.2), its head naming the run, the image and the commands. A warning only (continue-on-error,
+          # exit 0): never fails the job; the photos' pass or fail stays the lead's strong-pixel reading.
+```
+
+## N194 · job span-shots-app · in step "Summary" · next step "Diagnostics of a cancelled job (1.4 D1d)" · new in 1.5.1 V4 (0k-52)
+
+```text
+          # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52): tools/ci/ink-photos.sh sourced (functions only), and after the
+          # palette photos' count `inkp_summary shots/span-app/palette palette`: "Handwriting retakes (palette): N (complete,
+          # stayed short, not taken, not used); stop forms: …; photos checked at take 1: …, short …; retake photos short
+          # and not used: …", the line "Stop form B (3 or more short over the whole run): this job run's step has …" with
+          # those two numbers (the step's own stop-B line counts that step alone; the whole run's B is the reader's sum of
+          # both jobs' Summaries of every attempt), every line of palette/ink-retake/ink-retakes.txt and the stop,
+          # xcodebuild, failure, retake-short, late-first and short late photo lines of ink-steps.txt (no ink-steps.txt:
+          # one line that says so). Writes what there is; never fails.
+```
+
+## N195 · job span-shots-my · two places in step "The joined months' photos on four devices (SpanMonthYearShotsUITests)": after `span_photo_setup` and after the device's lines are shown · next step "The simulators used are the table's (1.4)" · new in 1.5.1 V4 (0k-52, L56, L57)
+
+```text
+          # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52; docs/R1_5_1.md L56, L57): the joined months' handwriting is checked
+          # on each device right after its photos, and one short photo is taken again inside this step (tools/ci/ink-photos.sh;
+          # `inkp_setup my 140` after span_photo_setup, `inkp_my` after the device's lines are shown and before its app
+          # output and paper areas). Why: in V3's attempt 1 (run 48689199149) ipad13-portrait-month-overview's yellow marker
+          # stopped at x 400 px, on the edge of one 512-lu PencilKit tile (2,142 strongly differing pixels against 1.5's V3),
+          # while its lines said pk=15;ink=15; with N191's photo it took V3 past its counted reruns (L56). The photo's test
+          # alone (SpanMonthYearShotsUITests is frozen, so the name gives the test: the month's bands, fit, old version,
+          # guides or dots, the year's bands, fit, old version or guides), its own result bundle
+          # (build/span-my-<id>-ink.xcresult) and log, the photo watcher, the step's watchdog and a hard limit of twice
+          # 60 s + that test's first run on the device (its "passed (N seconds)" line; 240 s when there is none). The same
+          # conditions as N191's, the lines compared being the name's "span-my shots:", "span cap:" and "span-my paper:"
+          # lines without " attempt=<n>" and ";trace=" to the line's end (times that differ in every run). Not for the
+          # shift pair's two photos (ipad11-portrait-month-shift-before|after: one taken again alone would split the pair),
+          # a name with no known test, a device that ran -again or whose last xcodebuild did not end 0, lines that are
+          # missing, not once, or say ok=no or same=no, and the same budget (600 s), step guard (inkp_setup's time + hard
+          # limit > 140 - 10 min) and stop forms B and C (B counted in this step alone, short retake photos not used
+          # included: testMonthBands' other photos and the photo's own unused retake; the whole run's B is the reader's).
+          # The retake's lines and app output stay in shots/span-my/ink-retake/ and never go into lines/<id>.txt or
+          # paper-area-<id>.txt (the step after the PDF counts the 22 paper lines and gate 3 from those), take 1 as
+          # ink-retake/<name>.first-png, unused retake photos (testMonthBands takes three on the 13-inch iPad) as
+          # ink-retake/<id>/<name>.retake-png. A named failure in the retake's log is a warning and FAILED=1 (this step is
+          # continue-on-error, so the job stays green: the lead counts it, and the Summary shows it, N197). A photo that stays
+          # short never fails anything. The limits do not change: V3's step took 61.72 of 140 min, the job 67.33 of 160; one
+          # retake of the 13-inch iPad's testMonthBands is about 210 s.
+```
+
+## N196 · job span-shots-my · next step "The joined months' handwriting (a warning only, 1.5.1)" · new in 1.5.1 V4 (0k-52, L56, L57)
+
+```text
+      # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52): the joined months' handwriting as span-shots-app's "The span shots'
+      # handwriting" checks its photos, after the photo step's own retakes (N195): tools/shots/xcui_ink.py check --ref
+      # tools/shots/ink_ref_xcui_151.tsv --prefix span-shots-my/ --folder shots/span-my --out shots/span-my/ink-xcui.tsv
+      # (the 46 photos and the PDF's PNG directly in that folder: 47; ink-retake/ is not read), the line "XCUITest
+      # handwriting, span-shots-my: 47 photos, …". ink_check is built here, as in that step (a warning and no check when
+      # it does not compile). After the PDF's PNG and the counts and gates, before the upload, so ink-xcui.tsv is in the
+      # artifact. A warning only (continue-on-error, 6 minutes, exit 0): never fails the job; the photos' pass or fail
+      # stays the lead's strong-pixel reading.
+```
+
+## N197 · job span-shots-my · in step "Summary" · next step "Diagnostics of a cancelled job (1.4 D1d)" · new in 1.5.1 V4 (0k-52)
+
+```text
+          # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52): tools/ci/ink-photos.sh sourced (functions only), and after the
+          # paper areas' line `inkp_summary shots/span-my span-my`, as in span-shots-app's Summary (N194, its "Stop form
+          # B" line too: the reader adds the two jobs' numbers of every attempt for the whole run). The retakes'
+          # xcodebuild status and named failures are always among its lines: the photo step is continue-on-error, so the
+          # job's colour does not show them. Writes what there is; never fails.
+```
+
+## N198 · job ui-tests · in step "UI tests that passed only on the retry (1.5.1)" · next step "EventDragUITests' second presses (1.5 D1'')" · new in 1.5.1 V4 (0k-52 C2, L56, L57)
+
+```text
+          # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52 C2; docs/R1_5_1.md L56, L57): before tools/ci/retried-tests.sh,
+          # tools/ci/picker-wait.py reads ui-tests.log and prints, for each run (iteration) of
+          # ColorPanelUITests.testThePanelOnTheBottomBar, from XCTest's own "t = N.NNs" times: the seconds from the tap on
+          # 「その他の色…」 to the start of the 10 s window, from the tap to the system's colour picker seen (or "not seen by"
+          # the last poll before the photo), and the margin left (the window ends at tap + start + 10 s). Why: in V3's attempt
+          # 1 (run 48689199149) the test failed at :118 ("4: the system's colour picker"): the window starts after the panel's
+          # close check and ends 11-15 s after the tap, and in 33 runs the picker came 3.8-19.5 s after the tap (median 8.0);
+          # six runs past 12.4 s passed only because their window started late. The line is read for every V4 :118 (the
+          # declaration reads :118 strictly: one more in any attempt is a real failure) and for C1's trial (N199). Read only:
+          # `|| true`, and retried-tests.sh stays the last command, so the step ends with its status as before
+          # (continue-on-error, 3 minutes).
+```
+
+## N199 · job ui-tests · in step "UI tests on an iPhone (the year page's tap, 1.0.1)", after the 60 s wait · next step "UI tests that passed only on the retry (1.5.1)" · new in 1.5.1 V4 (0k-52 C1, L56, L57)
+
+```text
+          # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52 C1; docs/R1_5_1.md L56, L57): after the 60 s, the system's colour
+          # picker service (com.apple.UIKit.ColorPickerUIService, a hidden app of the iOS 27.2 image) is launched once:
+          # `xcrun simctl launch` in the background, killed when it has not ended after 15 s (no GNU timeout on macOS), its
+          # output in $RUNNER_TEMP/picker-warm-up.txt; the line "colour picker warm-up: launched | not launched (<the first
+          # 200 bytes of that output>)" ("launched" when the launch ended 0), and, right before xcodebuild, whether
+          # ColorPickerUIService is in the simulator's `launchctl list`. Every command that can fail is guarded (the step
+          # runs `set -euo pipefail`). Why: in V3's attempt 1 (run 48689199149) ColorPanelUITests.testThePanelOnTheBottomBar
+          # failed at :118 ("4: the system's colour picker"; N198): the picker's process came after the test's 10 s window,
+          # and one already started may come sooner. It changes the frozen test's surroundings only, not the app and not the
+          # test, and :118 is read as strictly as before (one more :118 in any V4 attempt is a real failure, with N198's
+          # seconds and these lines in the record). Whether the hidden app starts and stays up is not known. Kept for V4
+          # only when the trial r151-alt-ink1 shows all four: "launched" and the process in the list before xcodebuild, the
+          # test passing on its first run, N198's line with the picker seen in less than 12.4 s, and no other new named
+          # failure in the trial's UI job; else the lead takes these lines out (N198 stays) and the V4 declaration says
+          # which. About 15 s more for the step (90 minutes; 69.65 in V3).
+```
