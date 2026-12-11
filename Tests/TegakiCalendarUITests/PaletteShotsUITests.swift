@@ -50,6 +50,9 @@ import XCTest
 ///   `scrolledToo`, no `panel` and no `move` and its line, the same launch waits that long and writes
 ///   `palette/late/<name>.late-png` and a line `palette late: device=… name=… photo=… wait=…` in
 ///   `palette/late/lines-<device>.txt` (whether short handwriting comes late or never; nothing the job counts).
+/// - 1.5.1 V4' (docs/R1_5_1_CONTRACT.md 0k-53): `TEGAKI_PALETTE_QUIET` (the iPhone's own run and its -again alone): after
+///   the iPhone's last photo and its line, the same launch waits, bounded, for the simulator's accessibility to answer
+///   fast again before testBands (`quietBeforeTheBands`, one printed line `palette quiet: …`); empty or not set, nothing.
 ///
 /// A landscape photo is the job's `simctl io screenshot` of the screen turned with `XCUIDevice` (SpanShotsUITests'
 /// `simulatorPhoto`: iPadOS ignores `--screenshot-landscape`, and XCUIScreenshot of a turned screen is cut); a portrait one is
@@ -137,8 +140,9 @@ final class PaletteShotsUITests: XCTestCase {
             // 1.4.2 (§7.3): the colour panel on the bottom bar, and the six added colours on the dots.
             shoot(setup, "iphone-portrait-week-color-panel", .portrait, ["--screenshot-page", "week", "--screenshot-color-panel"], edge: nil,
                   panel: .opened)
+            // 1.5.1 V4' (0k-53): the last launch of the iPhone's photos; the quiet guard in it, after its photo and line.
             shoot(setup, "iphone-portrait-week-pen-slots", .portrait, ["--screenshot-page", "week", "--screenshot-pen-slots", Self.addedSlots],
-                  edge: nil, panel: .slots)
+                  edge: nil, panel: .slots, quietAfter: true)
         default:
             throw XCTSkip("no palette photos on \(setup.device)")
         }
@@ -182,8 +186,11 @@ final class PaletteShotsUITests: XCTestCase {
     /// photos): the line also carries the canvas's zoom and x and that width at the zoom (`across=`, pt). `move` (the second
     /// rework's photos): the line also needs the 「動かす」 button (and with `.menu` its choice 「右へ移す」), waited for; with
     /// `.peek` (the third rework's) the round button's tool mark is tapped first and the line needs the tap and no grip.
+    /// `quietAfter` (1.5.1 V4', the iPhone's last launch): `quietBeforeTheBands` in the same launch after the photo and its
+    /// line, before the app is closed.
     private func shoot(_ setup: Setup, _ name: String, _ orientation: UIDeviceOrientation, _ arguments: [String], edge: String?,
-                       scrolledToo: Bool = false, pageWidth: CGFloat? = nil, move: MoveShot? = nil, panel: PanelShot? = nil) {
+                       scrolledToo: Bool = false, pageWidth: CGFloat? = nil, move: MoveShot? = nil, panel: PanelShot? = nil,
+                       quietAfter: Bool = false) {
         if let only = Self.onlyNames(), !only.contains(name) { return }
         XCUIDevice.shared.orientation = orientation
         let app = XCUIApplication()
@@ -240,6 +247,9 @@ final class PaletteShotsUITests: XCTestCase {
             + (pageWidth.map { zoomFields(canvas, pageWidth: $0) } ?? "") + moveFields)
         if !turned, !scrolledToo, panel == nil, move == nil, let late = Self.lateWait() {
             lateShot(app, setup, name, late)
+        }
+        if quietAfter {
+            quietBeforeTheBands(setup, canvas)
         }
         guard scrolledToo else { return }
         // The upright column scrolled: one slow drag from near its bottom to near its top, held before the lift. It starts
@@ -317,6 +327,83 @@ final class PaletteShotsUITests: XCTestCase {
         } else {
             try? data.write(to: url)
         }
+    }
+
+    // MARK: 1.5.1 V4': the quiet guard before the iPhone's bands (docs/R1_5_1_CONTRACT.md 0k-53)
+
+    /// The job's floor is the simulator's boot (`STARTED`, set right before `simctl boot`) + this, so T0 = floor - this.
+    private static let quietFloorAfterBoot: TimeInterval = 870
+    /// A read of the canvas this long or longer is slow. The iPhone's reads outside the stalls: median about 1.1 s, 3.3 %
+    /// at 5 s or more (13.7 % inside them); 5 s is half the stall's 10 s, and settled() needs two reads in its 30 s.
+    private static let quietSlowRead: TimeInterval = 5
+
+    /// `TEGAKI_PALETTE_QUIET` ("<floor>,<cap>,<quiet>": the floor in seconds since 1970, the cap and the quiet window in
+    /// seconds): nil when it is empty or not set; "malformed" when it is not three finite numbers with floor > 870, cap > 0
+    /// and quiet >= 0.
+    private static func quietSetting() -> (floor: TimeInterval, cap: TimeInterval, quiet: TimeInterval, malformed: String?)? {
+        let text = (ProcessInfo.processInfo.environment["TEGAKI_PALETTE_QUIET"] ?? "").trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return nil }
+        let parts = text.split(separator: ",", omittingEmptySubsequences: false)
+            .map { TimeInterval($0.trimmingCharacters(in: .whitespaces)) }
+        guard parts.count == 3, let floor = parts[0], let cap = parts[1], let quiet = parts[2],
+              floor.isFinite, cap.isFinite, quiet.isFinite, floor > quietFloorAfterBoot, cap > 0, quiet >= 0 else {
+            return (0, 0, 0, text)
+        }
+        return (floor, cap, quiet, nil)
+    }
+
+    /// 1.5.1 V4' (docs/R1_5_1_CONTRACT.md 0k-53; docs/R1_5_1.md L60): in the iPhone's last launch, after its photo and its
+    /// line, the canvas is read as SpanShotsUITests' `settled()` reads it (exists, value, frame), each read timed, 0.5 s
+    /// between reads, until the floor has passed and every read of the last <quiet> s took less than 5 s, or until <cap> s
+    /// after the guard began (the reads, the cap and the quiet window on the uptime clock, the floor on the wall clock, as
+    /// the job's boot time is). Then the app is closed and testBands begins. Why: a stall of the simulator's accessibility
+    /// about 10-13.5 min after each boot made the band's reads slower than settled()'s 30 s (the trial's iphone :191, twice).
+    /// One line, printed only (not in palette/lines-<device>.txt): `palette quiet: device=… floor=T0+…s start=T0+…s
+    /// end=T0+…s waited=…s reads=… slow=… max=…s median=…s ended=quiet|cap|passed` (T0 = floor - 870; passed: the floor had
+    /// passed when it began and the first quiet window had no slow read). No photo, no XCTFail; empty or not set, nothing.
+    private func quietBeforeTheBands(_ setup: Setup, _ canvas: XCUIElement) {
+        guard let setting = Self.quietSetting() else { return }
+        if let text = setting.malformed {
+            print("palette quiet: off device=\(setup.device) value=\(text)")
+            return
+        }
+        let uptime = { ProcessInfo.processInfo.systemUptime }
+        let began = Date().timeIntervalSince1970
+        let beganUp = uptime()
+        let floorHadPassed = began >= setting.floor
+        var reads: [TimeInterval] = []
+        var slow = 0
+        var cleanSince = beganUp
+        var ended = "cap"
+        while true {
+            let start = uptime()
+            if canvas.exists {
+                _ = canvas.value as? String
+                _ = canvas.frame
+            }
+            let end = uptime()
+            reads.append(end - start)
+            if end - start >= Self.quietSlowRead {
+                slow += 1
+                cleanSince = end
+            }
+            if Date().timeIntervalSince1970 >= setting.floor, end - cleanSince >= setting.quiet {
+                ended = floorHadPassed && slow == 0 ? "passed" : "quiet"
+                break
+            }
+            if end - beganUp >= setting.cap { break }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        let waited = uptime() - beganUp
+        let finished = Date().timeIntervalSince1970
+        let t0 = setting.floor - Self.quietFloorAfterBoot
+        let sorted = reads.sorted()
+        let middle = sorted.count / 2
+        let median = sorted.count % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
+        let s = { (value: TimeInterval) in String(format: "%.1f", value) }
+        print("palette quiet: device=\(setup.device) floor=T0+\(s(setting.floor - t0))s start=T0+\(s(began - t0))s "
+            + "end=T0+\(s(finished - t0))s waited=\(s(waited))s reads=\(reads.count) slow=\(slow) "
+            + "max=\(s(sorted.last ?? 0))s median=\(s(median))s ended=\(ended)")
     }
 
     /// 1.4.2 (§7.3): " peek=… dot=… panel=<frame>" (or " dot1=<label>" for the dots), waited for; `ok` false when it is not there.

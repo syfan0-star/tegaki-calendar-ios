@@ -2916,7 +2916,9 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
           # (continue-on-error, 3 minutes).
 ```
 
-## N199 · job ui-tests · in step "UI tests on an iPhone (the year page's tap, 1.0.1)", after the 60 s wait · next step "UI tests that passed only on the retry (1.5.1)" · new in 1.5.1 V4 (0k-52 C1, L56, L57)
+## N199 · job ui-tests · in step "UI tests on an iPhone (the year page's tap, 1.0.1)", after the 60 s wait · next step "UI tests that passed only on the retry (1.5.1)" · new in 1.5.1 V4 (0k-52 C1, L56, L57) · 使わない（V4 の試し）
+
+> 使わない（V4 の試し）: 2026-12-11, the trial r151-alt-ink1 (run 48765792811) did not show all four conditions (condition (1) did not hold: the warm-up printed 'launched' (pid 7141) but ColorPickerUIService was not in launchctl list before the tests; (2)-(4) held: iteration 1 passed, seen 11.1 s after the tap (under 12.4 s), no other failure), so C1 is taken out of V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52: "1 つでも欠けたら V4 から外す（C2 は残す）"; docs/R1_5_1.md, the V4 declaration's C1 line). build.yml has no `# N199`, no `colour picker warm-up:` lines and no `launchctl list` check any more: the step "UI tests on an iPhone (the year page's tap, 1.0.1)" is again as at 5fa6c7d. N198 (C2) stays. The entry is kept so that the numbering stays.
 
 ```text
           # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52 C1; docs/R1_5_1.md L56, L57): after the 60 s, the system's colour
@@ -2934,4 +2936,55 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
           # test passing on its first run, N198's line with the picker seen in less than 12.4 s, and no other new named
           # failure in the trial's UI job; else the lead takes these lines out (N198 stays) and the V4 declaration says
           # which. About 15 s more for the step (90 minutes; 69.65 in V3).
+```
+
+## N200 · job span-shots-app · four places in step "Shots on four devices (SpanShotsUITests)": after `STARTED` before the device's boot, in `run_shots` above N192, before the boot of the run once more, and after the run once more · next step "The simulators used are the table's (1.4)" · new in 1.5.1 V4' (0k-53, L58-L60)
+
+```text
+            # 1.5.1 V4' (docs/R1_5_1_CONTRACT.md §8.1, 0k-53; docs/R1_5_1.md L58-L60): the iPhone's quiet guard before its
+            # bands. BOOTED_AT is the time right before the device's `simctl boot` (STARTED's) and again right before the
+            # boot of the run once more, when the device is shut down and booted again (WEDGED or the watchdog), so it is
+            # always the boot of the run that uses it. run_shots passes TEST_RUNNER_TEGAKI_PALETTE_QUIET="<BOOTED_AT +
+            # 870>,300,30" for the iPhone's own run and its -again (empty for the iPads; not the dark run, not N191's
+            # retakes, which build their own variables). In the iPhone's last launch (iphone-portrait-week-pen-slots), after
+            # its photo and its line and before the app is closed, PaletteShotsUITests reads the canvas as SpanShotsUITests'
+            # settled() reads it (exists, value, frame), every 0.5 s, each read timed, until the floor (boot + 870 s, 14.5
+            # min) has passed and every read of the last 30 s took less than 5 s, or 300 s after it began (the reads, the
+            # cap and the 30 s on the uptime clock, the floor on the wall clock); then testBands begins. No new launch (a
+            # launch inside the stall can fail "Timed out while launching", one of SIMULATOR's strings), no photo, no
+            # XCTFail, no new test; the 7 photos, their lines and the late photos do not change. A read that errors, not
+            # only one that is slow, is still testPalettePhotos' failure (WEDGED's strings: the run once more, with no
+            # retake after it; any other: a named failure of PaletteShotsUITests), and a read that never returns is stopped
+            # by the 600 s watchdog, not by the cap; band 1's reads met the same before, but the guard reads for minutes
+            # near the stall's end. One line, printed only (not in palette/lines-iphone.txt): "palette quiet: device=iphone
+            # floor=T0+870.0s start=T0+…s end=T0+…s waited=…s reads=… slow=… max=…s median=…s ended=quiet|cap|passed" (T0 =
+            # BOOTED_AT; passed: the floor had passed when it began and its first 30 s had no slow read; a value that is not
+            # three finite numbers with floor > 870, cap > 0 and quiet >= 0: "palette quiet: off device=… value=…" and no
+            # wait; no line when pen-slots' canvas never came, reason=no-canvas). After the run (and the run once more, if
+            # any) this step prints it (grep -H: "iphone-tests.log:", and "iphone-tests-first.log:" after a run once more),
+            # so it is read without the artifacts. Why: in the trial r151-alt-ink1 (run 48765792811) span-shots failed twice
+            # in a row, attempts 1 and 2, with SpanShotsUITests.swift:191 "iphone-portrait-week-boundary: the canvas never
+            # settled" (the frozen test and the app unchanged; a1 had one query unanswered for 31 s, a2 three of 16.7-27.3
+            # s). The simulator's accessibility stalls 10-13.5 min after each boot: in 14 of 15 device runs (the iPad mini,
+            # the iPad Air 11-inch and the iPhone; runs before V4 too) the first query of 14.5 s or more came between
+            # T0+10.08 and T0+12.79 min, and the last one of a2 ended at about T0+13.5. Since 1.5.1's runs the iPhone's band
+            # 1 starts at T0+10.75..14.57 min (the boot -> runner time grew from 4.2-5.4 to 7.8-9.9 min): V3 passed narrowly
+            # (band 1 50.6 s), the trial's a1 and a2 failed. The floor is the cluster's tail + 0.2 min. The 5 s: the
+            # iPhone's reads of the canvas in 13 runs' tests logs (exists to the next query) took median 1.11 s, p90 2.73 s
+            # and p95 4.41 s outside T0+9..14.5 min (302 reads) and median 1.91 s and p90 5.50 s inside (131); 5 s or more:
+            # 3.3 % outside, 2.9 % after T0+14.5, 13.7 % inside. 5 s is half the stall's 10 s, and settled() passes with two
+            # agreeing reads in its 30 s. The first choice, 2.5 s (about p90 outside), counted 15 % of the reads after the
+            # floor slow, so a 30 s window was seldom clean: the guard's rule run on the measured reads ended at the cap in
+            # 31-81 % (5 s: 0-7 %) and moved band 1 to T0+15.8..18.2 (median), toward the milder stalls at T0+17..21. A cap
+            # is time only (the floor has passed by then); the logged reads were mostly within 40 s of a launch, the guard's
+            # may differ. The cost: the iPhone's run waits about (14.5 min - its start) + 0-1 min (it ends at the first read
+            # after the floor, or 30 s after the last slow read), median 0.5-4.3 min from 1.5.1's band-1 starts, at most 300
+            # s + the read in progress; the run once more waits again. The step (120 min; V3 95.05) and the iPhone's retakes
+            # (N191: none when the step's time so far + 300 s > 110 min) have that much less room. A guard that begins more
+            # than 300 s before the floor (a runner as fast as 1.5's, band 1 at T0+5.9..7.3) ends at the cap before the
+            # floor (end < T0+870 s in its line), and band 1 may then start inside the stall. The iPad Air 11-inch has no
+            # guard (L60 (3)): its bands start at T0+6.9..13.5 with no palette before them, a guard there would cost up to
+            # 7.6 min in a step whose retakes stop at 110 min, and its :191 (one in about 9 of 1.5.1's runs, 0ca244e's band
+            # 3) is older than V4 and accepted. :191 is read as strictly as before (docs/R1_5_1_CONTRACT.md §8.1: the same
+            # form twice in a row is a real failure).
 ```

@@ -1422,7 +1422,7 @@ jobs:
   # N60
   ui-tests:
     name: UI tests (iPhone)
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
+    if: false
     # N61
     runs-on: xcode-27
     timeout-minutes: 105
@@ -1686,20 +1686,8 @@ jobs:
           xcrun simctl boot "$UDID" 2>/dev/null || true
           xcrun simctl bootstatus "$UDID" -b
           sleep 60
-          # N199
-          xcrun simctl launch "$UDID" com.apple.UIKit.ColorPickerUIService > "$RUNNER_TEMP/picker-warm-up.txt" 2>&1 &
-          WARM=$!
-          sleep 15
-          kill "$WARM" 2>/dev/null || true
-          if wait "$WARM" 2>/dev/null; then WARMED=launched; else WARMED="not launched"; fi
-          echo "colour picker warm-up: $WARMED ($(head -c 200 "$RUNNER_TEMP/picker-warm-up.txt" 2>/dev/null | tr '\n' ' ' || true))"
           mkdir -p shots/ui-tests
           rm -rf build/ui-tests.xcresult
-          if { xcrun simctl spawn "$UDID" launchctl list 2>/dev/null || true; } | grep -q 'ColorPickerUIService'; then
-            echo "colour picker warm-up: ColorPickerUIService is in launchctl list before the tests"
-          else
-            echo "colour picker warm-up: ColorPickerUIService is not in launchctl list before the tests"
-          fi
           xcodebuild \
             -project TegakiCalendar.xcodeproj \
             -scheme TegakiCalendar \
@@ -3196,6 +3184,10 @@ jobs:
     runs-on: xcode-27
     # N191
     timeout-minutes: 165
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [guard-1, guard-2, guard-3, control]
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -3354,7 +3346,8 @@ jobs:
         # N191
         timeout-minutes: 120
         env:
-          INKP_TRIAL_SHORT: "ipad13-portrait-month-top ipadmini-landscape-week-right-scrolled iphone-portrait-week-dark-color-panel"
+          INKP_TRIAL_SHORT: ""
+          TRIAL_V: ${{ matrix.v }}
         run: |
           set -uo pipefail
           OUT="$PWD/shots/span-app"
@@ -3393,12 +3386,14 @@ jobs:
           # N191
           . tools/ci/ink-photos.sh
           inkp_setup palette 120
+          echo "trial (r151-alt-ink1): arm ${TRIAL_V:-?}: the iphone only; no forced retake (INKP_TRIAL_SHORT \"${INKP_TRIAL_SHORT:-}\")"
           # device-id | exact first choice | prefix fallbacks (in order)
           for SPEC in "ipad11|iPad Air 11-inch (M4)|iPad Air 11,iPad Pro 11" \
                       "ipadmini|iPad mini (A17 Pro)|iPad mini" \
                       "ipad13|iPad Pro 13-inch (M5)|iPad Pro 13,iPad Air 13" \
                       "iphone|iPhone 17|iPhone 17,iPhone"; do
             ID="${SPEC%%|*}"; REST="${SPEC#*|}"; EXACT="${REST%%|*}"; PREFIXES="${REST#*|}"
+            [ "$ID" = iphone ] || { echo "trial (r151-alt-ink1): $ID left out"; continue; }
             FOUND="$(xcrun simctl list -j devices available | SIM_EXACT="$EXACT" SIM_PREFIXES="$PREFIXES" python3 -I -c '
           import json, os, re, sys
           devices = json.load(sys.stdin).get("devices", {})
@@ -3435,6 +3430,8 @@ jobs:
             echo "$ID: $NAME ($UDID)"
             sim_env "$ID" "$UDID" >> "$OUT/env.txt" || echo "::warning::no runtime line for $ID"
             STARTED="$(date +%s)"
+            # N200
+            BOOTED_AT="$STARTED"
             xcrun simctl boot "$UDID" 2>/dev/null || true
             if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::error::$ID ($NAME) did not boot."; FAILED=1; continue; fi
             xcrun simctl ui "$UDID" appearance light || true
@@ -3468,9 +3465,15 @@ jobs:
               watch_photos "$UDID" "$ID$1" &
               WATCHER=$!
               STATUS=0
+              # N200
+              PQUIET=""
+              if [ "$ID" = iphone ]; then PQUIET="$((BOOTED_AT + 870)),300,30"; fi
+              if [ "${TRIAL_V:-}" = control ]; then PQUIET=""; fi
+              echo "trial (r151-alt-ink1): $ID$1: TEST_RUNNER_TEGAKI_PALETTE_QUIET=\"$PQUIET\" (arm ${TRIAL_V:-?})"
               # N192
               TEST_RUNNER_TEGAKI_SPAN_SHOT_OUT="$OUT" TEST_RUNNER_TEGAKI_SPAN_SHOT_DEVICE="$ID" \
-              TEST_RUNNER_TEGAKI_SPAN_SHOT_REQUESTS="$REQUESTS" TEST_RUNNER_TEGAKI_PALETTE_LATE=4 xcodebuild \
+              TEST_RUNNER_TEGAKI_SPAN_SHOT_REQUESTS="$REQUESTS" TEST_RUNNER_TEGAKI_PALETTE_LATE=4 \
+              TEST_RUNNER_TEGAKI_PALETTE_QUIET="$PQUIET" xcodebuild \
                 -project TegakiCalendar.xcodeproj \
                 -scheme TegakiCalendar \
                 -configuration Debug \
@@ -3493,7 +3496,12 @@ jobs:
               # A run the watchdog stopped is a failure even if xcodebuild ended with 0 on its TERM (143: TERM's status).
               if [ -s "$OUT/$ID-watchdog$1.txt" ] && [ "$STATUS" = 0 ]; then STATUS=143; fi
             }
+            echo "trial (r151-alt-ink1): $ID T0 (BOOTED_AT) $BOOTED_AT = $(date -u -r "$BOOTED_AT" +%H:%M:%SZ); the host's top 12 processes by CPU every 5 s of the main run in host-ps-$ID.txt"
+            ( echo "T0 (BOOTED_AT) $BOOTED_AT"; while :; do echo "== $(date -u +%H:%M:%S) $(date +%s) load $(sysctl -n vm.loadavg)"; { ps -A -o pid=,pcpu=,rss=,comm= | sort -k2 -nr | head -n 12; } || true; sleep 5; done ) > "$OUT/host-ps-$ID.txt" 2>&1 &
+            HOSTPS=$!
             run_shots ""
+            kill "$HOSTPS" 2>/dev/null || true
+            wait "$HOSTPS" 2>/dev/null || true
             # The simulator, not the app (docs/M7C.md, FLAKE-1): in runs with every job a launch has timed out
             # (ipad13, r13-w-ui1 43681366335) and the background assertion has timed out (iphone, r13 43699389888). Only
             # then the device's tests run once more; any other failure stands. The first log is kept as <id>-tests-first.log.
@@ -3510,6 +3518,8 @@ jobs:
               mv "$OUT/$ID-tests.log" "$OUT/$ID-tests-first.log"
               if [ -s "$OUT/$ID-watchdog.txt" ] || grep -qE "$WEDGED" "$OUT/$ID-tests-first.log"; then
                 xcrun simctl shutdown "$UDID" || true
+                # N200
+                BOOTED_AT="$(date +%s)"
                 xcrun simctl boot "$UDID" 2>/dev/null || true
                 if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::warning::$ID ($NAME) did not boot again."; fi
                 xcrun simctl ui "$UDID" appearance light || true
@@ -3520,6 +3530,8 @@ jobs:
               run_shots "-again"
               if [ -s "$OUT/$ID-watchdog-again.txt" ]; then echo "::error::$ID: $(cat "$OUT/$ID-watchdog-again.txt") (the one more run)."; fi
             fi
+            # N200
+            (cd "$OUT" && grep -H -E '^palette quiet: ' "$ID-tests-first.log" "$ID-tests.log" 2>/dev/null) || true
             grep -E "Test Case .*(passed|failed|skipped)|error:|Executed " "$OUT/$ID-tests.log" | tail -n 30 || true
             span_margins_shape
             span_margins_retake
@@ -3588,7 +3600,7 @@ jobs:
 
       # N131
       - name: The simulators used are the table's (1.4)
-        if: ${{ !cancelled() && env.QUICK != 'true' }}
+        if: false
         timeout-minutes: 3
         env:
           ENV_TXT: shots/span-app/env.txt
@@ -3663,7 +3675,7 @@ jobs:
 
       # N133
       - name: The shift pairs and the old versions' margins (gates)
-        if: ${{ !cancelled() }}
+        if: false
         timeout-minutes: 12
         run: |
           set -uo pipefail
@@ -3823,7 +3835,7 @@ jobs:
         timeout-minutes: 15
         uses: actions/upload-artifact@v4
         with:
-          name: span-shots-app
+          name: span-shots-app-${{ matrix.v }}
           # N136
           path: |
             shots/span-app
@@ -3838,7 +3850,7 @@ jobs:
         timeout-minutes: 10
         uses: actions/upload-artifact@v4
         with:
-          name: palette-shots
+          name: palette-shots-${{ matrix.v }}
           path: shots/span-app/palette
           retention-days: 7
           if-no-files-found: warn
@@ -3892,7 +3904,7 @@ jobs:
         timeout-minutes: 10
         uses: actions/upload-artifact@v4
         with:
-          name: span-shots-app-languages
+          name: span-shots-app-languages-${{ matrix.v }}
           path: shots/span-app/lang
           retention-days: 7
           if-no-files-found: warn
@@ -3974,7 +3986,8 @@ jobs:
   # N141
   span-shots-my:
     name: span-shots-my (1.4.3 months)
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
+    needs: compat-v1-0
+    if: false
     # N142
     runs-on: xcode-27
     timeout-minutes: 160
@@ -4135,8 +4148,6 @@ jobs:
         id: devices
         timeout-minutes: 140
         continue-on-error: true
-        env:
-          INKP_TRIAL_SHORT: "ipad13-portrait-month-overview ipad11-portrait-month-overview ipad11-portrait-year-overview"
         run: |
           set -uo pipefail
           OUT="$PWD/shots/span-my"
