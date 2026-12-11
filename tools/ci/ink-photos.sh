@@ -307,6 +307,9 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
     B="$(basename "$P" .png)"
     N=$((N + 1))
     inkp_ink "$P" "$INKP_PREFIX$B.png"
+    # r151-alt-ink1 only, never merged: a complete take 1 named in INKP_TRIAL_SHORT (names, spaces between) is short here,
+    # with no box, so the retake runs; it does not count for stop form B (INKP_SHORTS adds SN below).
+    case " ${INKP_TRIAL_SHORT:-} " in *" $B "*) if [ "$INKP_R" = complete ]; then INKP_R=short; INKP_SHORTS=$((INKP_SHORTS - 1)); INKP_TEXT="short $INKP_PX px in $INKP_TILES tiles, px box ? (INKP_TRIAL_SHORT; ink_check: complete)"; echo "trial (INKP_TRIAL_SHORT, r151-alt-ink1): $ID: $B: complete at take 1, treated as short (not counted for stop form B)."; fi ;; esac
     inkp_step "take 1 $ID $B.png $INKP_TEXT"
     case "$INKP_R" in
       short)
