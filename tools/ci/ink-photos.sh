@@ -241,7 +241,7 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
   local SB="" SPX=0 STILES=0 SBOX="" WHY="" LINE1="" LAUNCH="?" LATEP="none" EST=150 HARD=300 TEST="" D="" DARK=no ONLY=""
   local RT="" REQ="" PHOTOS="" RLINES="" LOG="" W="" T0=0 ST=0 TESTS=0 FAILS="" USE=no RESULT="" KEPT=1 RPX=0 A="" C=""
   local SIZE1="" SIZE2="" PAIRLINE="" PS=0 X0=0 Y0=0 X1=0 Y1=0 BX="" BX0=0 BY0=0 BX1=0 BY1=0 FORM_D="" XSHORT=0 TRAPS="" SEV=""
-  local NOW=0 R="" STEM="" TAKEN="" NOTT=""
+  local NOW=0 R="" LOK="" POK="" STEM="" TAKEN="" NOTT=""
   if [ "${INKP_KIND:-}" != "$K" ] || [ -z "${OUT:-}" ] || [ -z "${ID:-}" ] || [ -z "${UDID:-}" ]; then
     echo "::warning::inkp_$K: no inkp_setup $K in this step, or no OUT, ID or UDID: the photos' handwriting is not checked here (tools/ci/ink-photos.sh)."
     return 0
@@ -566,63 +566,87 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
         echo "$ID: $B: short in the retake of $SB ($INKP_PX px; the retake photo is not used, and it counts for stop form B)."
       fi
     done
-    # The conditions of use, in order; the first that fails says why (closed: not there is not the same).
+    # The conditions of use (all must hold; closed: not there is not the same). Condition 3 (the lines) is read whenever
+    # the retake left anything (status 0, a test line, a lines file or the photo) and condition 4 (the strong pixels)
+    # whenever both photos are there with one size, each even when an earlier condition fails: either failing gives stop
+    # form D too (the V4 design: "when 3 or 4 fails, the line of stop D too"; a landscape retake that fell back to XCUI
+    # has another size and its line says photo=xcui). A retake that left nothing at all is the stop with no test line
+    # (its warning above, take 1 kept). WHY names the first condition that fails (and the lines when they differ too).
     USE=no
     FORM_D=""
+    LOK=""
+    POK=""
+    PAIRLINE=""
     SIZE1="$(inkp_size "$DIR/$SB.png")"
     SIZE2="0x0"
     if [ -f "$PHOTOS/$SB.png" ]; then SIZE2="$(inkp_size "$PHOTOS/$SB.png")"; fi
+    if [ "$ST" = 0 ] || [ "$TESTS" != 0 ] || [ -f "$RLINES" ] || [ -f "$PHOTOS/$SB.png" ]; then
+      A="$(inkp_lines "$K" "$LINES" "$ID" "$SB")"
+      C="$(inkp_lines "$K" "$RLINES" "$ID" "$SB")"
+      if [ -n "$C" ] && [ "$A" = "$C" ]; then
+        LOK=yes
+      else
+        LOK=no
+        FORM_D="its lines differ from take 1's"
+        if [ -z "$C" ]; then FORM_D="the retake has no line for it"; fi
+      fi
+    fi
+    if [ -f "$PHOTOS/$SB.png" ] && [ "$SIZE1" != 0x0 ] && [ "$SIZE1" = "$SIZE2" ]; then
+      inkp_pair_ready use
+      if [ "$INKP_PAIR_STATE" != ready ]; then
+        POK=off
+      else
+        PS=0
+        case "$ID" in
+          ipad*) PAIRLINE="$("$INKP_PAIR" "$DIR/$SB.png" "$PHOTOS/$SB.png" --exclude-rows 20-47 --max-strong 0 2>&1 | tail -n 1)" || PS=$? ;;
+          *) PAIRLINE="$("$INKP_PAIR" "$DIR/$SB.png" "$PHOTOS/$SB.png" --max-strong 0 2>&1 | tail -n 1)" || PS=$? ;;
+        esac
+        inkp_step "pair $ID $SB.png take 1 / take 2: $PAIRLINE"
+        if [ "$PS" = 0 ]; then
+          POK=yes
+        elif [ "$PS" = 1 ]; then
+          BX="$(printf '%s\n' "$PAIRLINE" | sed -nE 's/.*; within y ([0-9]+)-([0-9]+) x ([0-9]+)-([0-9]+)$/\1,\2,\3,\4/p')"
+          X0="${SBOX%%,*}"; A="${SBOX#*,}"; Y0="${A%%-*}"; A="${A#*-}"; X1="${A%%,*}"; Y1="${A#*,}"
+          case "$X0,$Y0,$X1,$Y1" in *[!0-9,]*|*,,*|,*) BX="" ;; esac
+          BY0="${BX%%,*}"; A="${BX#*,}"; BY1="${A%%,*}"; A="${A#*,}"; BX0="${A%%,*}"; BX1="${A#*,}"
+          case "$BX" in *[0-9],*[0-9],*[0-9],*[0-9]) ;; *) BX="" ;; esac
+          if [ -n "$BX" ] && [ "$BY0" -ge $((Y0 - 48)) ] && [ "$BY1" -le $((Y1 + 48)) ] && [ "$BX0" -ge $((X0 - 48)) ] && [ "$BX1" -le $((X1 + 48)) ]; then
+            POK=yes
+          else
+            POK=no
+            FORM_D="${FORM_D:+$FORM_D; }strong pixels outside the box: $PAIRLINE"
+          fi
+        else
+          POK=err
+        fi
+      fi
+    fi
     if [ "$ST" != 0 ]; then
       WHY="the retake's xcodebuild ended with $ST"
     elif [ ! -f "$PHOTOS/$SB.png" ]; then
       WHY="the retake wrote no $SB.png"
     elif [ "$SIZE1" = 0x0 ] || [ "$SIZE1" != "$SIZE2" ]; then
       WHY="the retake is $SIZE2, take 1 $SIZE1"
+    elif [ "$LOK" != yes ]; then
+      WHY="the retake's lines are not take 1's"
+    elif [ "$POK" = off ] || [ -z "$POK" ]; then
+      WHY="no shift_pair"
+    elif [ "$POK" = err ]; then
+      WHY="shift_pair could not compare them ($PAIRLINE)"
+    elif [ "$POK" = no ]; then
+      WHY="strong pixels between take 1 and the retake outside the short tiles' box widened by 48 px ($PAIRLINE)"
     else
-      A="$(inkp_lines "$K" "$LINES" "$ID" "$SB")"
-      C="$(inkp_lines "$K" "$RLINES" "$ID" "$SB")"
-      if [ -z "$C" ] || [ "$A" != "$C" ]; then
-        WHY="the retake's lines are not take 1's"
-        FORM_D="its lines differ from take 1's"
-        if [ -z "$C" ]; then FORM_D="the retake has no line for it"; fi
-      else
-        inkp_pair_ready use
-        if [ "$INKP_PAIR_STATE" != ready ]; then
-          WHY="no shift_pair"
-        else
-          PS=0
-          case "$ID" in
-            ipad*) PAIRLINE="$("$INKP_PAIR" "$DIR/$SB.png" "$PHOTOS/$SB.png" --exclude-rows 20-47 --max-strong 0 2>&1 | tail -n 1)" || PS=$? ;;
-            *) PAIRLINE="$("$INKP_PAIR" "$DIR/$SB.png" "$PHOTOS/$SB.png" --max-strong 0 2>&1 | tail -n 1)" || PS=$? ;;
-          esac
-          inkp_step "pair $ID $SB.png take 1 / take 2: $PAIRLINE"
-          if [ "$PS" = 1 ]; then
-            BX="$(printf '%s\n' "$PAIRLINE" | sed -nE 's/.*; within y ([0-9]+)-([0-9]+) x ([0-9]+)-([0-9]+)$/\1,\2,\3,\4/p')"
-            X0="${SBOX%%,*}"; A="${SBOX#*,}"; Y0="${A%%-*}"; A="${A#*-}"; X1="${A%%,*}"; Y1="${A#*,}"
-            case "$X0,$Y0,$X1,$Y1" in *[!0-9,]*|*,,*|,*) BX="" ;; esac
-            BY0="${BX%%,*}"; A="${BX#*,}"; BY1="${A%%,*}"; A="${A#*,}"; BX0="${A%%,*}"; BX1="${A#*,}"
-            case "$BX" in *[0-9],*[0-9],*[0-9],*[0-9]) ;; *) BX="" ;; esac
-            if [ -n "$BX" ] && [ "$BY0" -ge $((Y0 - 48)) ] && [ "$BY1" -le $((Y1 + 48)) ] && [ "$BX0" -ge $((X0 - 48)) ] && [ "$BX1" -le $((X1 + 48)) ]; then
-              PS=0
-            else
-              WHY="strong pixels between take 1 and the retake outside the short tiles' box widened by 48 px ($PAIRLINE)"
-              FORM_D="strong pixels outside the box: $PAIRLINE"
-            fi
-          elif [ "$PS" != 0 ]; then
-            WHY="shift_pair could not compare them ($PAIRLINE)"
-          fi
-          if [ "$PS" = 0 ]; then
-            case "$R" in
-              complete) USE=yes; RESULT="complete"; KEPT=2 ;;
-              short)
-                RESULT="stayed short"
-                if [ "${RPX:-0}" -lt "$SPX" ]; then USE=yes; KEPT=2; else KEPT=1; fi
-                ;;
-              *) WHY="ink_check could not read the retake ($R)" ;;
-            esac
-          fi
-        fi
-      fi
+      case "$R" in
+        complete) USE=yes; RESULT="complete"; KEPT=2 ;;
+        short)
+          RESULT="stayed short"
+          if [ "${RPX:-0}" -lt "$SPX" ]; then USE=yes; KEPT=2; else KEPT=1; fi
+          ;;
+        *) WHY="ink_check could not read the retake ($R)" ;;
+      esac
+    fi
+    if [ "$LOK" = no ]; then
+      case "$WHY" in "the retake's lines are not take 1's") ;; *) WHY="$WHY; its lines are not take 1's either" ;; esac
     fi
     if [ -n "$FORM_D" ]; then
       echo "::warning::$ID: $SB: stop-and-read form D of the V4 declaration ($FORM_D)."
