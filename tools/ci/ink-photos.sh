@@ -25,11 +25,13 @@
 # Each photo of the device is checked with ink_check against tools/shots/ink_ref_xcui_151.tsv (the key
 # palette-shots/<file> or span-shots-my/<file>; exit 0 complete or no line, 1 short, 2 unreadable or another size), one
 # line each in <folder>/ink-retake/ink-steps.txt. A short photo is taken again only when it is the device's one short
-# photo; not when two or more are short (stop form C), its first line is missing or says ok=no, the device already had
-# one more xcodebuild (span-shots-app's -again or its margins' re-take; span-shots-my's -again), the device's last
-# xcodebuild did not end with 0 (span-my), it is a photo of span-my's shift pair, no test is known for it, 3 or more
-# photos of the step were short (stop form B), the budget or the step's time would be passed (its start + the retake's
-# hard limit > the limit - 10 min), or ink_check could not read it. The retake is one xcodebuild of the photo's launch
+# photo; not when two or more are short (stop form C), its first line is missing, not once, or says ok=no (span-my:
+# ok=no or same=no), the device already had one more xcodebuild (span-shots-app's -again or its margins' re-take;
+# span-shots-my's -again), the device's last xcodebuild did not end with 0 (span-my), it is a photo of span-my's shift
+# pair, no test is known for it, 3 or more photos of the step were short at take 1 or as a retake photo not used (stop
+# form B; this step of this job run alone: the whole run's count is the reader's, from both jobs' Summaries of every
+# attempt), the budget or the step's time would be passed (counted from inkp_setup + the retake's hard limit > the
+# limit - 10 min), or ink_check could not read it. The retake is one xcodebuild of the photo's launch
 # alone (palette: TEGAKI_PALETTE_ONLY, light or dark; span-my: the photo's test alone) into $RUNNER_TEMP/inkp, with the
 # photo watcher, the step's watchdog and a hard limit (TERM, KILL 30 s later). Its photo replaces the first take only
 # when all hold: xcodebuild ended with 0 and was not stopped; the photo is there with the first take's size (sips); its
@@ -41,8 +43,9 @@
 # app's output beside them: nothing that the steps count (*.png directly in the folder, lines-<id>.txt, lines/<id>.txt,
 # <id>-app-output.txt). One line per short photo in <folder>/ink-retake/ink-retakes.txt; a notice when the retake is used
 # complete, a warning otherwise; the stop forms A-F of the V4 declaration as warnings. A photo that stays short never
-# fails the job (as tools/shots/ink_retake.sh and xcui_ink.py); a named failure of a retake does (palette; span-my's
-# step is continue-on-error and says it with FAILED=1 and a warning).
+# fails the job (as tools/shots/ink_retake.sh and xcui_ink.py); a named failure of a retake, and a retake that cannot be
+# put in place (take 1 put back), do (palette; span-my's step is continue-on-error and says it with FAILED=1). The exit
+# statuses of ink_check and shift_pair are read through files, not pipes, so they hold without pipefail too.
 
 inkp_setup() {  # inkp_setup <palette|my> <the step's limit, minutes>
   INKP_KIND=""
@@ -62,6 +65,9 @@ inkp_setup() {  # inkp_setup <palette|my> <the step's limit, minutes>
   INKP_SHORTS=0
   INKP_STOP_B=0
   INKP_XST=0
+  INKP_XPID=""
+  INKP_LPID=""
+  INKP_DPID=""
   INKP_DIR=""
   INKP_REF="tools/shots/ink_ref_xcui_151.tsv"
   INKP_TMP="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/inkp"
@@ -122,12 +128,16 @@ inkp_step() {  # inkp_step <words…>: one line in ink-steps.txt
 }
 
 inkp_ink() {  # inkp_ink <photo> <key>: INKP_R (complete|short|none|unreadable), INKP_PX, INKP_TILES, INKP_BOX, INKP_LINE, INKP_TEXT
-  local S=0
+  # ink_check's own exit status, through a file and not a pipe (right without pipefail too); no output file: unreadable.
+  local S=0 F="$INKP_TMP/ink-check-out.txt"
   INKP_R=unreadable
   INKP_PX=0
   INKP_TILES=0
   INKP_BOX=""
-  INKP_LINE="$("$INKP_BIN" "$1" "$INKP_REF" "$2" 2>&1 | tail -n 1)" || S=$?
+  rm -f "$F" || true
+  "$INKP_BIN" "$1" "$INKP_REF" "$2" > "$F" 2>&1 || S=$?
+  if [ ! -f "$F" ]; then S=2; fi
+  INKP_LINE="$(tail -n 1 "$F" 2>/dev/null || true)"
   case "$S" in
     0) case "$INKP_LINE" in *"complete ("*) INKP_R=complete ;; *) INKP_R=none ;; esac ;;
     1)
@@ -200,19 +210,36 @@ inkp_limit() {  # inkp_limit <pid> <seconds> <file>, in the background: TERM <pi
 
 inkp_wait() {  # inkp_wait <pid> <log> <watchdog file> <limit file> <hard s> [<watcher pid>]: waits for the retake; INKP_XST
   local DOGP="" LIMP="" ST=0
+  INKP_XPID="$1"
   if declare -F watchdog > /dev/null 2>&1; then
     watchdog "$1" "$2" "$3" &
     DOGP=$!
+    INKP_DPID="$DOGP"
   fi
   inkp_limit "$1" "$5" "$4" &
   LIMP=$!
+  INKP_LPID="$LIMP"
   wait "$1" || ST=$?
   kill "$LIMP" 2>/dev/null || true
   wait "$LIMP" 2>/dev/null || true
   if [ -n "$DOGP" ]; then kill "$DOGP" 2>/dev/null || true; wait "$DOGP" 2>/dev/null || true; fi
   if [ -n "${6:-}" ]; then kill "$6" 2>/dev/null || true; wait "$6" 2>/dev/null || true; fi
+  INKP_XPID=""
+  INKP_LPID=""
+  INKP_DPID=""
   if { [ -s "$3" ] || [ -s "$4" ]; } && [ "$ST" = 0 ]; then ST=143; fi
   INKP_XST="$ST"
+}
+
+inkp_stop_retake() {  # the dark retake's INT/TERM trap: its xcodebuild, hard limit and watchdog TERM (xcodebuild KILL 2 s later)
+  local P=""
+  for P in "${INKP_XPID:-}" "${INKP_LPID:-}" "${INKP_DPID:-}"; do
+    if [ -n "$P" ]; then kill -TERM "$P" 2>/dev/null || true; fi
+  done
+  if [ -n "${INKP_XPID:-}" ] && kill -0 "$INKP_XPID" 2>/dev/null; then
+    sleep 2
+    kill -KILL "$INKP_XPID" 2>/dev/null || true
+  fi
 }
 
 inkp_quiet() {  # inkp_quiet <retake requests folder>: stops $UDID's simctl screenshots still running, empties the requests
@@ -241,7 +268,7 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
   local SB="" SPX=0 STILES=0 SBOX="" WHY="" LINE1="" LAUNCH="?" LATEP="none" EST=150 HARD=300 TEST="" D="" DARK=no ONLY=""
   local RT="" REQ="" PHOTOS="" RLINES="" LOG="" W="" T0=0 ST=0 TESTS=0 FAILS="" USE=no RESULT="" KEPT=1 RPX=0 A="" C=""
   local SIZE1="" SIZE2="" PAIRLINE="" PS=0 X0=0 Y0=0 X1=0 Y1=0 BX="" BX0=0 BY0=0 BX1=0 BY1=0 FORM_D="" XSHORT=0 TRAPS="" SEV=""
-  local NOW=0 R="" LOK="" POK="" STEM="" TAKEN="" NOTT=""
+  local NOW=0 R="" LOK="" POK="" STEM="" TAKEN="" NOTT="" LATE0=0 LATEOLD=0 M=0 LATETXT=""
   if [ "${INKP_KIND:-}" != "$K" ] || [ -z "${OUT:-}" ] || [ -z "${ID:-}" ] || [ -z "${UDID:-}" ]; then
     echo "::warning::inkp_$K: no inkp_setup $K in this step, or no OUT, ID or UDID: the photos' handwriting is not checked here (tools/ci/ink-photos.sh)."
     return 0
@@ -296,9 +323,26 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
     esac
   done
   if [ "$K" = palette ]; then
+    # After -again, palette/late/ still holds the first run's late photos where the run once more did not take its own
+    # (span_again_set_aside does not move late/): a late photo older than the creation of the run once more's log
+    # (<id>-tests.log, made new when it began) is the first run's, not read (one line in ink-steps.txt each).
+    if [ -e "$OUT/$ID-tests-first.log" ]; then
+      LATE0="$(/usr/bin/stat -f %B "$OUT/$ID-tests.log" 2>/dev/null || true)"
+      case "$LATE0" in ''|*[!0-9]*) LATE0=0 ;; esac
+      if [ "$LATE0" = 0 ]; then echo "$ID: the device ran -again and the start of its run once more cannot be read: its late photos are read as they are (some may be the first run's)."; fi
+    fi
     for P in "$DIR/late/$ID"-*.late-png; do
       [ -f "$P" ] || continue
       B="$(basename "$P" .late-png)"
+      if [ "$LATE0" != 0 ]; then
+        M="$(/usr/bin/stat -f %m "$P" 2>/dev/null || true)"
+        case "$M" in ''|*[!0-9]*) M=0 ;; esac
+        if [ "$M" != 0 ] && [ "$M" -lt "$LATE0" ]; then
+          LATEOLD=$((LATEOLD + 1))
+          inkp_step "late-first $ID $B.png (older than the device's run once more: the first run's, not read)"
+          continue
+        fi
+      fi
       LATEN=$((LATEN + 1))
       inkp_ink "$P" "$INKP_PREFIX$B.png"
       inkp_step "late $ID $B.png $INKP_TEXT"
@@ -309,6 +353,7 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
         *) if [ "$INKP_R" = short ]; then echo "$ID: $B: complete at take 1, but its late photo (the same launch, later) is short ($INKP_PX px): recorded only (a watch)."; fi ;;
       esac
     done
+    if [ "$LATEOLD" != 0 ]; then LATETXT=" ($LATEOLD more of the first run before -again, not read)"; fi
   fi
   if [ "$NONE" = "$N" ]; then
     echo "::warning::$ID: none of its $N $INKP_LABEL photos has a line in $INKP_REF: the handwriting check may be blind (names changed, or another reference)."
@@ -324,8 +369,8 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
   done
   if [ "$INKP_SHORTS" -ge 3 ] && [ "$INKP_STOP_B" = 0 ]; then
     INKP_STOP_B=1
-    echo "::warning::$ID:$NAMES: stop-and-read form B of the V4 declaration ($INKP_SHORTS photos short at take 1 in this step; no more retakes in it)."
-    inkp_step "stop B $ID$NAMES ($INKP_SHORTS short at take 1 in this step)"
+    echo "::warning::$ID:$NAMES: stop-and-read form B of the V4 declaration ($INKP_SHORTS photos short in this step, at take 1 or as retake photos not used; no more retakes in it; this step alone: the whole run's count is the reader's)."
+    inkp_step "stop B $ID$NAMES ($INKP_SHORTS short in this step, at take 1 or as retake photos not used)"
   fi
   if [ "$SN" -ge 2 ]; then
     echo "::warning::$ID:$NAMES: stop-and-read form C of the V4 declaration ($SN photos of this device short at take 1; none is taken again)."
@@ -335,7 +380,7 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
   if [ "$SN" = 0 ]; then
     LINE1="$ID: $INKP_LABEL handwriting: $N photos, all complete"
     if [ "$NONE" != 0 ] || [ "$UNREAD" != 0 ]; then LINE1="$LINE1 ($NONE with no reference line, $UNREAD not comparable)"; fi
-    if [ "$K" = palette ]; then LINE1="$LINE1; late photos $LATEN, $LATES short"; fi
+    if [ "$K" = palette ]; then LINE1="$LINE1; late photos $LATEN, $LATES short$LATETXT"; fi
     LINE1="$LINE1; budget left $((INKP_BUDGET - INKP_SPENT)) s; step left $(( (INKP_LIMIT_MIN * 60 - NOW + INKP_STEP_START) / 60 )) min"
     echo "$LINE1"
     inkp_step "device $LINE1"
@@ -347,6 +392,8 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
     RESULT="not taken"
     KEPT=1
     ST="-"
+    R=""
+    RPX=0
     LATEP="none"
     case "$LATE;" in
       *";$SB=complete;"*) LATEP="complete (the same launch, later: handwriting late, not missing)" ;;
@@ -382,7 +429,7 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
     if [ "$SN" -ge 2 ]; then
       WHY="$SN photos of this device short at take 1: stop form C"
     elif [ "$INKP_STOP_B" = 1 ]; then
-      WHY="$INKP_SHORTS photos short at take 1 in this step: stop form B"
+      WHY="$INKP_SHORTS photos short in this step, at take 1 or as retake photos not used: stop form B"
     elif [ "$K" = palette ] && [ "$D" != 1 ]; then
       WHY="its line is in palette/lines-$ID.txt $D times, not once"
     elif [ "$K" = palette ] && [ "$(inkp_lines palette "$LINES" "$ID" "$SB" | LC_ALL=C grep -cE ' ok=no( |$)' || true)" != 0 ]; then
@@ -460,7 +507,7 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
       rm -rf "build/span-app-${ID:?}-ink-dark.xcresult" || true
       TRAPS="$(trap -p EXIT INT TERM || true)"
       trap 'inkp_light "$UDID"' EXIT
-      trap 'inkp_light "$UDID"; exit 143' INT TERM
+      trap 'inkp_stop_retake; inkp_light "$UDID"; exit 143' INT TERM
       xcrun simctl ui "$UDID" appearance dark || true
       sleep 5
       TEST_RUNNER_TEGAKI_SPAN_SHOT_OUT="$RT" TEST_RUNNER_TEGAKI_SPAN_SHOT_DEVICE="$ID" TEST_RUNNER_TEGAKI_PALETTE_DARK=1 \
@@ -473,7 +520,8 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
         -resultBundlePath "build/span-app-$ID-ink-dark.xcresult" \
         -only-testing:TegakiCalendarUITests/PaletteShotsUITests/testDarkPalettePhotos \
         test-without-building > "$LOG" 2>&1 &
-      inkp_wait $! "$LOG" "$INKP_DIR/$ID-dark-watchdog.txt" "$INKP_DIR/$ID-dark-limit.txt" "$HARD"
+      INKP_XPID=$!
+      inkp_wait "$INKP_XPID" "$LOG" "$INKP_DIR/$ID-dark-watchdog.txt" "$INKP_DIR/$ID-dark-limit.txt" "$HARD"
       inkp_light "$UDID"
       trap - EXIT INT TERM
       if [ -n "$TRAPS" ]; then eval "$TRAPS" || true; fi
@@ -564,6 +612,7 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
       elif [ "$INKP_R" = short ]; then
         XSHORT=$((XSHORT + 1))
         echo "$ID: $B: short in the retake of $SB ($INKP_PX px; the retake photo is not used, and it counts for stop form B)."
+        inkp_step "retake-short $ID $B.png $INKP_PX px, a retake photo not used (stop form B counts it)"
       fi
     done
     # The conditions of use (all must hold; closed: not there is not the same). Condition 3 (the lines) is read whenever
@@ -588,7 +637,7 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
       else
         LOK=no
         FORM_D="its lines differ from take 1's"
-        if [ -z "$C" ]; then FORM_D="the retake has no line for it"; fi
+        if [ -z "$C" ]; then FORM_D="the retake has no line for it (xcodebuild status $ST: a retake stopped before the photo's line gives this too; its status, hard limit and watchdog lines tell)"; fi
       fi
     fi
     if [ -f "$PHOTOS/$SB.png" ] && [ "$SIZE1" != 0x0 ] && [ "$SIZE1" = "$SIZE2" ]; then
@@ -596,11 +645,15 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
       if [ "$INKP_PAIR_STATE" != ready ]; then
         POK=off
       else
+        # shift_pair's own exit status, through a file and not a pipe (right without pipefail too); no output file: err.
         PS=0
+        rm -f "$INKP_TMP/shift-pair-out.txt" || true
         case "$ID" in
-          ipad*) PAIRLINE="$("$INKP_PAIR" "$DIR/$SB.png" "$PHOTOS/$SB.png" --exclude-rows 20-47 --max-strong 0 2>&1 | tail -n 1)" || PS=$? ;;
-          *) PAIRLINE="$("$INKP_PAIR" "$DIR/$SB.png" "$PHOTOS/$SB.png" --max-strong 0 2>&1 | tail -n 1)" || PS=$? ;;
+          ipad*) "$INKP_PAIR" "$DIR/$SB.png" "$PHOTOS/$SB.png" --exclude-rows 20-47 --max-strong 0 > "$INKP_TMP/shift-pair-out.txt" 2>&1 || PS=$? ;;
+          *) "$INKP_PAIR" "$DIR/$SB.png" "$PHOTOS/$SB.png" --max-strong 0 > "$INKP_TMP/shift-pair-out.txt" 2>&1 || PS=$? ;;
         esac
+        if [ ! -f "$INKP_TMP/shift-pair-out.txt" ]; then PS=2; fi
+        PAIRLINE="$(tail -n 1 "$INKP_TMP/shift-pair-out.txt" 2>/dev/null || true)"
         inkp_step "pair $ID $SB.png take 1 / take 2: $PAIRLINE"
         if [ "$PS" = 0 ]; then
           POK=yes
@@ -661,8 +714,11 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
         KEPT=1
         WHY="take 1 could not be set aside"
       elif ! mv -f "$PHOTOS/$SB.png" "$DIR/$SB.png"; then
-        mv -f "$INKP_DIR/$SB.first-png" "$DIR/$SB.png" || true
-        echo "::error::$ID: $SB: the retake could not be put in place; take 1 put back."
+        if mv -f "$INKP_DIR/$SB.first-png" "$DIR/$SB.png"; then
+          echo "::error::$ID: $SB: the retake could not be put in place; take 1 put back."
+        else
+          echo "::error::$ID: $SB: the retake could not be put in place, and take 1 could not be put back either (it is ink-retake/$SB.first-png)."
+        fi
         FAILED=1
         USE=no
         RESULT="not used"
@@ -672,6 +728,13 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
     elif [ "$RESULT" != "stayed short" ]; then
       RESULT="not used"
       KEPT=1
+    fi
+    # The retake photo of $SB itself, short and not used (kept take 1, or not used at all), counts for stop form B too
+    # (the V4 design: a short retake photo not used is counted; the other photos of the retake are counted above).
+    if [ "$R" = short ] && [ "$USE" != yes ]; then
+      XSHORT=$((XSHORT + 1))
+      echo "$ID: $SB: its retake photo is short too ($RPX px) and not used: it counts for stop form B."
+      inkp_step "retake-short $ID $SB.png $RPX px, a retake photo not used (stop form B counts it)"
     fi
     for P in "$PHOTOS"/*.png; do
       [ -f "$P" ] || continue
@@ -697,8 +760,8 @@ INKP_SHORT_LIST
     INKP_SHORTS=$((INKP_SHORTS + XSHORT))
     if [ "$INKP_SHORTS" -ge 3 ] && [ "$INKP_STOP_B" = 0 ]; then
       INKP_STOP_B=1
-      echo "::warning::$ID: the retake's other photos: stop-and-read form B of the V4 declaration ($INKP_SHORTS photos short in this step, $XSHORT of them in a retake not used; no more retakes in it)."
-      inkp_step "stop B $ID ($INKP_SHORTS short in this step, $XSHORT in a retake not used)"
+      echo "::warning::$ID: the retake photos not used: stop-and-read form B of the V4 declaration ($INKP_SHORTS photos short in this step, $XSHORT of them retake photos not used; no more retakes in it)."
+      inkp_step "stop B $ID ($INKP_SHORTS short in this step, $XSHORT of them retake photos not used)"
     fi
   fi
   N=0
@@ -713,7 +776,7 @@ INKP_SHORT_LIST
   NOW="$(date +%s)"
   LINE1="$ID: $INKP_LABEL handwriting: $PH0 photos checked, $SN short (${NAMES# }); taken again: ${TAKEN:-none}${NOTT:+ (not taken again: $NOTT)}"
   if [ "$NONE" != 0 ] || [ "$UNREAD" != 0 ]; then LINE1="$LINE1, $NONE with no reference line, $UNREAD not comparable"; fi
-  if [ "$K" = palette ]; then LINE1="$LINE1; late photos $LATEN, $LATES short"; fi
+  if [ "$K" = palette ]; then LINE1="$LINE1; late photos $LATEN, $LATES short$LATETXT"; fi
   LINE1="$LINE1; budget left $((INKP_BUDGET - INKP_SPENT)) s; step left $(( (INKP_LIMIT_MIN * 60 - NOW + INKP_STEP_START) / 60 )) min"
   echo "$LINE1"
   inkp_step "device $LINE1"
@@ -721,7 +784,7 @@ INKP_SHORT_LIST
 }
 
 inkp_summary() {  # inkp_summary <folder> <palette|span-my>: the Summary's lines of <folder>/ink-retake (no inkp_setup needed)
-  local DIR="${1:-.}/ink-retake" KIND="${2:-?}" N=0 STOPS="" CHECKED=0 SHORT1=0 OFF=""
+  local DIR="${1:-.}/ink-retake" KIND="${2:-?}" N=0 STOPS="" CHECKED=0 SHORT1=0 OFF="" XS=0
   if [ ! -f "$DIR/ink-steps.txt" ]; then
     echo "Handwriting retakes ($KIND): 0; no photo was checked in the photo step (no ${1:-.}/ink-retake/ink-steps.txt: no photo, or the step did not reach its check)."
     return 0
@@ -729,9 +792,11 @@ inkp_summary() {  # inkp_summary <folder> <palette|span-my>: the Summary's lines
   N="$(inkp_nlines "$DIR/ink-retakes.txt")"
   CHECKED="$({ LC_ALL=C grep -c '^take 1 ' "$DIR/ink-steps.txt" 2>/dev/null || true; } | head -n 1)"
   SHORT1="$({ LC_ALL=C grep -cE '^take 1 [^ ]+ [^ ]+ short ' "$DIR/ink-steps.txt" 2>/dev/null || true; } | head -n 1)"
+  XS="$({ LC_ALL=C grep -c '^retake-short ' "$DIR/ink-steps.txt" 2>/dev/null || true; } | head -n 1)"
   STOPS="$({ LC_ALL=C grep -E '^stop [A-F] ' "$DIR/ink-steps.txt" 2>/dev/null || true; } | awk '{ print $2 }' | sort | uniq -c | awk '{ printf "%s%s %d", (NR > 1 ? ", " : ""), $2, $1 }' || true)"
   OFF="$({ LC_ALL=C grep -E '^off ' "$DIR/ink-steps.txt" 2>/dev/null || true; } | head -n 1 | sed 's/^off //' || true)"
-  echo "Handwriting retakes ($KIND): $N (complete $(inkp_count "$DIR/ink-retakes.txt" "| result: complete |"), stayed short $(inkp_count "$DIR/ink-retakes.txt" "| result: stayed short |"), not taken $(inkp_count "$DIR/ink-retakes.txt" "| result: not taken |"), not used $(inkp_count "$DIR/ink-retakes.txt" "| result: not used |")); stop forms: ${STOPS:-none}; photos checked at take 1: ${CHECKED:-0}, short ${SHORT1:-0}${OFF:+; $OFF} (${1:-.}/ink-retake/ink-steps.txt)."
+  echo "Handwriting retakes ($KIND): $N (complete $(inkp_count "$DIR/ink-retakes.txt" "| result: complete |"), stayed short $(inkp_count "$DIR/ink-retakes.txt" "| result: stayed short |"), not taken $(inkp_count "$DIR/ink-retakes.txt" "| result: not taken |"), not used $(inkp_count "$DIR/ink-retakes.txt" "| result: not used |")); stop forms: ${STOPS:-none}; photos checked at take 1: ${CHECKED:-0}, short ${SHORT1:-0}; retake photos short and not used: ${XS:-0}${OFF:+; $OFF} (${1:-.}/ink-retake/ink-steps.txt)."
+  echo "Stop form B (3 or more short over the whole run): this job run's step has ${SHORT1:-0} short at take 1 and ${XS:-0} short retake photos not used; the step's own stop-B line counts that step alone, so the reader adds span-shots-app's and span-shots-my's Summaries of every attempt."
   if [ -s "$DIR/ink-retakes.txt" ]; then sed 's/^/- /' "$DIR/ink-retakes.txt" || true; fi
-  { LC_ALL=C grep -E '^(stop [A-F]|xcodebuild|failure|late [^ ]+ [^ ]+ (short|unreadable)) ' "$DIR/ink-steps.txt" 2>/dev/null || true; } | sed 's/^/- /' || true
+  { LC_ALL=C grep -E '^(stop [A-F]|xcodebuild|failure|retake-short|late-first|late [^ ]+ [^ ]+ (short|unreadable)) ' "$DIR/ink-steps.txt" 2>/dev/null || true; } | sed 's/^/- /' || true
 }
