@@ -2938,7 +2938,9 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
           # which. About 15 s more for the step (90 minutes; 69.65 in V3).
 ```
 
-## N200 · job span-shots-app · four places in step "Shots on four devices (SpanShotsUITests)": after `STARTED` before the device's boot, in `run_shots` above N192, before the boot of the run once more, and after the run once more · next step "The simulators used are the table's (1.4)" · new in 1.5.1 V4' (0k-53, L58-L60)
+## N200 · job span-shots-app · four places in step "Shots on four devices (SpanShotsUITests)": after `STARTED` before the device's boot, in `run_shots` above N192, before the boot of the run once more, and after the run once more · next step "The simulators used are the table's (1.4)" · new in 1.5.1 V4' (0k-53, L58-L60) · 使わない（試し 2 で ×、L62）
+
+> 使わない（試し 2 で ×、L62）: 2026-12-12, the trial 2 r151-alt-ink1 07ce0d8 (run 48841004900; the iPhone only; three jobs with the guard and one control without it) did not show the guard to be enough (its expectations TQ4 and TQ6 were not met): guard-3 waited 226.7 s and ended quiet at T0+870.8 s, and then testBands failed at SpanShotsUITests.swift:191 in band 7 ("iphone-landscape-day-boundary: the canvas never settled"; launched at T0+17.48 min, as a burst of poster extensions began); guard-2's band 1 still had a first query of 12.4 s (16.3 s from idle) after its guard ended quiet; the control failed at :494 ("Timed out while evaluating UI query") in band 2. A wait anchored to the boot cannot cover a burst whose time floats, so the guard is not used, and N201 turns the bursts off instead (docs/R1_5_1_CONTRACT.md §8.1 and §11, 0k-53 and 0k-54; docs/R1_5_1.md, L62 and L63). build.yml has no `# N200`, no `BOOTED_AT`, no `TEST_RUNNER_TEGAKI_PALETTE_QUIET` and no `palette quiet:` grep any more, and Tests/TegakiCalendarUITests/PaletteShotsUITests.swift is again as at 069fc39 (sha256 0415529f…): the step is as at 069fc39 apart from N201's two places. The entry is kept so that the numbering stays.
 
 ```text
             # 1.5.1 V4' (docs/R1_5_1_CONTRACT.md §8.1, 0k-53; docs/R1_5_1.md L58-L60): the iPhone's quiet guard before its
@@ -2987,4 +2989,64 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
             # 7.6 min in a step whose retakes stop at 110 min, and its :191 (one in about 9 of 1.5.1's runs, 0ca244e's band
             # 3) is older than V4 and accepted. :191 is read as strictly as before (docs/R1_5_1_CONTRACT.md §8.1: the same
             # form twice in a row is a real failure).
+```
+
+## N201 · job span-shots-app · two places in step "Shots on four devices (SpanShotsUITests)": right after the device's `bootstatus`, and right after the `bootstatus` of the boot before the run once more · next step "The simulators used are the table's (1.4)" · new in 1.5.1 V4'' (0k-54, L62, L63)
+
+```text
+            # 1.5.1 V4'' (docs/R1_5_1_CONTRACT.md §8.1, 0k-54; docs/R1_5_1.md L62, L63): right after each device's boot, and
+            # again right after the boot before the run once more (when WEDGED or the watchdog shut the device down), the
+            # simulator's chronod and PosterBoard are turned off inside it. tools/ci/sim-quiet.sh, in the simulator's
+            # user/foreground launchd domain (the one they live in; for system/ launchctl only warns): `launchctl disable`
+            # and `launchctl bootout` for com.apple.chronod and com.apple.PosterBoard, then `launchctl print` (113: no such
+            # service). It runs as its own process (bash, not sourced), stops each call after 60 s, starts no call after 150
+            # s in all and always exits 0, so it never stops the step; it costs 15-60 s per boot (17-31 s locally), 1-3 min
+            # for the four devices (at most about 3.5 min for one boot). One line per boot: "sim quiet: <id> chronod=off|on
+            # PosterBoard=off|on (disable rc a/b, bootout rc c/d, print rc e/f, print tries g/h)" (<id>-again after the
+            # reboot; off: the last print's rc is not 0, and only 113 means the service is gone, another rc such as 149 means
+            # simctl got no answer; 113 also comes for a label that was never in the domain, so "off" is read with the
+            # bootout's rc: 0/0 on a first boot, non-zero (3/3 locally) after the reboot; a print that gives 0 after the
+            # bootout is made again every 2 s for up to 40 s, g and h are the prints made: chronod's print gives 0 until
+            # launchd kills it at its SIGTERM timeout, 13.6-22.3 s after the start locally, which leaves one chronod-*.ips
+            # crash report on the host each time, an effect of the bootout and not a fault; a call stopped after 60 s gives
+            # rc 124, the calls after it and any call after 150 s are not made and give "-", and the line says on). The
+            # disable stays when the same device boots again, so after the reboot its bootout gives a non-zero rc and its
+            # print 113. The iPhone stays booted for the next steps with both off (the neighbour ink's PDF and, on r151, the
+            # language photos). Why: after each boot iOS 27.2 (24B8117) runs two one-time bursts inside the simulator,
+            # chronod's widget extensions and PosterBoard's poster extensions. In the trial 2 (r151-alt-ink1 07ce0d8, run
+            # 48841004900; the iPhone only, 4 jobs) a widget burst (chronod, WidgetRenderer and 18-25 widget extensions of
+            # 150-390 MB) came at T0+10.9..15.9 min and a poster burst (up to 11 poster extensions at once, about 350 MB
+            # each, 3.8 GB) once per boot at a floating time, T0+6.45..17.45 min. XCUI's queries stalled as they began (the
+            # stalls and the bursts' onsets coincide; the host's own 5 s sampler paused up to 93 s too; a stall of the whole
+            # VM is one reading of that, not shown): the control (V4 as declared) failed at SpanShotsUITests.swift:494 "Timed
+            # out while evaluating UI query" in band 2, and N200's guard (not used) waited until T0+14.5 min and still met
+            # the poster burst in band 7 (:191). A wait cannot cover a burst whose time floats. On a Mac with the same
+            # runtime (Stage 0, a throw-away iPhone 17, not the runner): a first boot brought 20-24 poster extensions (2.1
+            # GB) at +1 min and 21 widget extensions at +3 and +11 min (5.1 GB of extensions in all); a second boot of the
+            # same device brought the poster burst again, larger (38-45, 7.0 GB), so a warm-up boot does not help; with
+            # chronod off no widget extension came; killing the poster extensions from the host every second never converged
+            # (993 kills in 12 min: PosterBoard started about one a second, the device at 70-130 % CPU); with chronod and
+            # PosterBoard both disabled and booted out, 12 min had no chronod, no PosterBoard, no widget extension and no new
+            # poster extension, the device at 1 % CPU (median); Settings launched twice, `simctl io screenshot` worked, and
+            # the home screen showed its wallpaper and icons (its widgets as empty boxes). Only this step: the frozen bands
+            # failed from the stalls in this step (SpanShotsUITests :191, :224, :494: the trial 1 twice, the trial 2's
+            # guard-3 and control, 0ca244e's iPad Air 11-inch), and the trial 3 measures it here (the iPhone and the iPad Air
+            # 11-inch). Other steps that boot simulators also had failures from runner stalls (the UI tests' EventDragUITests
+            # :892, a late touch after a 115 s stall, 0k-42; V1's fixed rows iPad EventDragUITests :365, a late tap after a
+            # stall, 0k-50; and a 31 s stall in span-shots-my in the trial 1, a watch); they were the same kind of stall, not
+            # yet tied to the bursts then, and each was handled by its own fix (green in V3's attempt 1 and in the trial 1).
+            # Nor is V3's UI tests' ColorPanelUITests :118 / :149 or SpanUITests :90 shown to be free of a stall. Turning the
+            # services off there is untested (several of those steps take `simctl io screenshot` photos read with strong 0),
+            # so it is not done there. Not shown before V4: stalls with neither burst (in the trial 2 guard-1's 15.7 s query
+            # at T0+12.93 and the control's first 22.7 s had neither family in the top 12 of the sampler, and the host's
+            # crash reporting came with the stalls); the other steps that boot simulators (UI tests, span-shots-my, fixed
+            # rows, J-4, l10n, blank paper) stay exposed to the bursts, the UI tests' V3 strict watch included
+            # (ColorPanelUITests :118 / :149, SpanUITests :90: one hit of the same form is a real failure); extensions
+            # started before the bootout outlive it, and one poster extension starts without PosterBoard (1 locally; on a
+            # throw-away iPad mini 12 poster extensions were alive at bootstatus and 1 after the bootout); the iPad mini (iOS
+            # 27.0 in the table) and the iPad Pro 13-inch with the services off (locally an iPad mini on iOS 27.2 gave the
+            # same domain and effect); the gates step and the four devices in order; the 1-3 min on the 110-min retake
+            # cutoff; the language photos on r151 on the quieted iPhone. The landscape photos are `simctl io screenshot`s of
+            # the whole screen, so what SpringBoard draws over the app is in them (the trial 3 reads the photos with strong
+            # 0).
 ```
