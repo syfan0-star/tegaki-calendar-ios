@@ -1685,8 +1685,20 @@ jobs:
           xcrun simctl boot "$UDID" 2>/dev/null || true
           xcrun simctl bootstatus "$UDID" -b
           sleep 60
+          # N199
+          xcrun simctl launch "$UDID" com.apple.UIKit.ColorPickerUIService > "$RUNNER_TEMP/picker-warm-up.txt" 2>&1 &
+          WARM=$!
+          sleep 15
+          kill "$WARM" 2>/dev/null || true
+          if wait "$WARM" 2>/dev/null; then WARMED=launched; else WARMED="not launched"; fi
+          echo "colour picker warm-up: $WARMED ($(head -c 200 "$RUNNER_TEMP/picker-warm-up.txt" 2>/dev/null | tr '\n' ' ' || true))"
           mkdir -p shots/ui-tests
           rm -rf build/ui-tests.xcresult
+          if { xcrun simctl spawn "$UDID" launchctl list 2>/dev/null || true; } | grep -q 'ColorPickerUIService'; then
+            echo "colour picker warm-up: ColorPickerUIService is in launchctl list before the tests"
+          else
+            echo "colour picker warm-up: ColorPickerUIService is not in launchctl list before the tests"
+          fi
           xcodebuild \
             -project TegakiCalendar.xcodeproj \
             -scheme TegakiCalendar \
