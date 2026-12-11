@@ -1705,7 +1705,10 @@ jobs:
         if: always()
         continue-on-error: true
         timeout-minutes: 3
-        run: bash tools/ci/retried-tests.sh shots/ui-tests/ui-tests.log "UI tests (iPhone)"
+        run: |
+          # N198
+          python3 -I tools/ci/picker-wait.py shots/ui-tests/ui-tests.log "UI tests (iPhone)" || true
+          bash tools/ci/retried-tests.sh shots/ui-tests/ui-tests.log "UI tests (iPhone)"
 
       # N69
       - name: EventDragUITests' second presses (1.5 D1'')
@@ -3178,7 +3181,8 @@ jobs:
     if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
     # N123
     runs-on: xcode-27
-    timeout-minutes: 155
+    # N191
+    timeout-minutes: 165
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -3334,7 +3338,8 @@ jobs:
       # N130
       - name: Shots on four devices (SpanShotsUITests)
         id: devices
-        timeout-minutes: 110
+        # N191
+        timeout-minutes: 120
         run: |
           set -uo pipefail
           OUT="$PWD/shots/span-app"
@@ -3370,6 +3375,9 @@ jobs:
           # comments; span-shots-my sources the same watcher.
           . tools/ci/span-photos.sh
           span_photo_setup "$RUNNER_TEMP/span-photo-parts"
+          # N191
+          . tools/ci/ink-photos.sh
+          inkp_setup palette 120
           # device-id | exact first choice | prefix fallbacks (in order)
           for SPEC in "ipad11|iPad Air 11-inch (M4)|iPad Air 11,iPad Pro 11" \
                       "ipadmini|iPad mini (A17 Pro)|iPad mini" \
@@ -3445,8 +3453,9 @@ jobs:
               watch_photos "$UDID" "$ID$1" &
               WATCHER=$!
               STATUS=0
+              # N192
               TEST_RUNNER_TEGAKI_SPAN_SHOT_OUT="$OUT" TEST_RUNNER_TEGAKI_SPAN_SHOT_DEVICE="$ID" \
-              TEST_RUNNER_TEGAKI_SPAN_SHOT_REQUESTS="$REQUESTS" xcodebuild \
+              TEST_RUNNER_TEGAKI_SPAN_SHOT_REQUESTS="$REQUESTS" TEST_RUNNER_TEGAKI_PALETTE_LATE=4 xcodebuild \
                 -project TegakiCalendar.xcodeproj \
                 -scheme TegakiCalendar \
                 -configuration Debug \
@@ -3529,6 +3538,8 @@ jobs:
               if [ "$DARK_STATUS" != 0 ]; then echo "::warning::$ID: the dark palette photos ended with $DARK_STATUS (shots/span-app/$ID-dark-tests.log)."; fi
               bash tools/ci/xcresult-app-output.sh "$OUT/$ID-dark-app-output.txt" "build/span-app-$ID-dark.xcresult" || true
             fi
+            # N191
+            inkp_palette
             echo "$ID: $(find "$OUT" -maxdepth 1 -name "$ID-*.png" | wc -l | tr -d ' ') photos, $(( $(date +%s) - STARTED )) s with the boot"
             MINUTES=$(( ($(date +%s) - STARTED) / 60 + 2 ))
             xcrun simctl spawn "$UDID" log show --last "${MINUTES}m" --style compact --predicate 'process == "TegakiCalendar"' > "$OUT/$ID-log.txt" 2>&1 || true
@@ -3767,13 +3778,24 @@ jobs:
           set -uo pipefail
           TOOL="$RUNNER_TEMP/xcui-ink"
           mkdir -p "$TOOL"
-          if ! ls shots/span-app/*.png > /dev/null 2>&1; then
-            echo "No photo in shots/span-app to check."
+          # N193
+          if ! ls shots/span-app/*.png > /dev/null 2>&1 && ! ls shots/span-app/palette/*.png > /dev/null 2>&1; then
+            echo "No photo in shots/span-app or shots/span-app/palette to check."
             exit 0
           fi
           if ! swiftc -O tools/shots/ink_check.swift -o "$TOOL/ink_check" > "$TOOL/build.log" 2>&1; then
             cat "$TOOL/build.log" || true
-            echo "::warning::tools/shots/ink_check.swift did not compile: the span shots' handwriting is not checked (docs/M7D.md, D1d)."
+            echo "::warning::tools/shots/ink_check.swift did not compile: the span shots' and the palette photos' handwriting is not checked (docs/M7D.md, D1d; 1.5.1)."
+            exit 0
+          fi
+          if ls shots/span-app/palette/*.png > /dev/null 2>&1; then
+            python3 -I tools/shots/xcui_ink.py check --ink "$TOOL/ink_check" --ref tools/shots/ink_ref_xcui_151.tsv \
+              --prefix palette-shots/ --folder shots/span-app/palette --out shots/span-app/palette/ink-xcui.tsv --label "palette-shots" || true
+          else
+            echo "No photo in shots/span-app/palette to check."
+          fi
+          if ! ls shots/span-app/*.png > /dev/null 2>&1; then
+            echo "No photo in shots/span-app to check."
             exit 0
           fi
           python3 -I tools/shots/xcui_ink.py check --ink "$TOOL/ink_check" --ref tools/shots/ink_ref_xcui.tsv \
@@ -3871,6 +3893,8 @@ jobs:
           OUT="shots/span-app"
           SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
           . tools/ci/span-photos.sh
+          # N194
+          . tools/ci/ink-photos.sh
           count() {  # count <folder> <pattern>: the PNGs
             { find "$1" -maxdepth 1 -name "$2" 2>/dev/null || true; } | wc -l | tr -d ' '
           }
@@ -3883,6 +3907,8 @@ jobs:
             span_retakes_summary "$OUT"
             echo ""
             echo "1.4.1's and 1.4.2's palette photos (artifact palette-shots): $(count "$OUT/palette" '*.png') (33 expected: the 13-inch iPad 21, the iPad mini 5, the iPhone 17 7; 1.4.1's 22 + 1.4.2's 11: the colour panel 6 + 1 + 1, the dots 1, dark 2); \`ok=no\` lines: $({ cat "$OUT"/palette/lines-*.txt 2>/dev/null || true; } | grep -c ' ok=no' || true)."
+            echo ""
+            inkp_summary shots/span-app/palette palette
             echo ""
             echo "#### The old versions' margins (pixels beside the page that are not the desk; the control must be 0,0)"
             echo ""
@@ -4139,6 +4165,9 @@ jobs:
           # 1.5 (docs/R1_5.md): span-shots-app's watcher of the turned photos, simctl guarded (tools/ci/span-photos.sh).
           . tools/ci/span-photos.sh
           span_photo_setup "$RUNNER_TEMP/span-my-photo-parts"
+          # N195
+          . tools/ci/ink-photos.sh
+          inkp_setup my 140
           # span-shots-app's watchdog (docs/M7D.md, D0b): xcodebuild is stopped when its log has not grown for STALL s.
           STALL=600
           watchdog() {  # watchdog <pid> <log> <file>: ends <pid> when <log> has not grown for $STALL s, writing <file>
@@ -4219,6 +4248,8 @@ jobs:
             grep -E 'Test Case .*(passed|failed|skipped)|error:|Executed ' "$LOG" | tail -n 24 || true   # D1y: ten tests now (16 lines until D1y)
             if [ "$STATUS" != 0 ]; then echo "::warning::SpanMonthYearShotsUITests ended with $STATUS on $ID (span-shots-my/${LOG##*/})."; FAILED=1; fi
             if [ -s "$OUT/lines/$ID.txt" ]; then cut -c1-400 "$OUT/lines/$ID.txt"; fi
+            # N195
+            inkp_my
             bash tools/ci/xcresult-app-output.sh "$OUT/$ID-app-output.txt" "build/span-my-$ID.xcresult" "build/span-my-$ID-again.xcresult" || true
             { grep -h -o 'toolbar: paperArea=[^ ]* mode=[a-z]*' "$OUT/$ID-app-output.txt" 2>/dev/null || true; } | sort | uniq -c > "$OUT/paper-area-$ID.txt"
             echo "$ID: the app's paper areas (count, value):"; cat "$OUT/paper-area-$ID.txt"
@@ -4452,6 +4483,28 @@ jobs:
           cat "$OUT/paper-area.txt"
           exit "$FAILED"
 
+      # N196
+      - name: The joined months' handwriting (a warning only, 1.5.1)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          set -uo pipefail
+          TOOL="$RUNNER_TEMP/xcui-ink"
+          mkdir -p "$TOOL"
+          if ! ls shots/span-my/*.png > /dev/null 2>&1; then
+            echo "No photo in shots/span-my to check."
+            exit 0
+          fi
+          if ! swiftc -O tools/shots/ink_check.swift -o "$TOOL/ink_check" > "$TOOL/build.log" 2>&1; then
+            cat "$TOOL/build.log" || true
+            echo "::warning::tools/shots/ink_check.swift did not compile: the joined months' handwriting is not checked (1.5.1)."
+            exit 0
+          fi
+          python3 -I tools/shots/xcui_ink.py check --ink "$TOOL/ink_check" --ref tools/shots/ink_ref_xcui_151.tsv \
+            --prefix span-shots-my/ --folder shots/span-my --out shots/span-my/ink-xcui.tsv --label "span-shots-my" || true
+          exit 0
+
       # N153
       - name: Upload the photos of the joined months
         if: always()
@@ -4473,12 +4526,16 @@ jobs:
           set -uo pipefail
           OUT="shots/span-my"
           SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
+          # N197
+          . tools/ci/ink-photos.sh
           {
             echo "### span-shots-my (1.4.3 months and years)"
             echo ""
             echo "- $(grep '^span-shots-my: ' "$OUT/photos.txt" 2>/dev/null || echo 'span-shots-my: no photos.txt')"
             echo "- missing: $(grep -c ' missing$' "$OUT/photos.txt" 2>/dev/null || true); not expected: $(grep -c '(not expected)' "$OUT/photos.txt" 2>/dev/null || true)"
             echo "- $(tail -n 1 "$OUT/paper.txt" 2>/dev/null || echo 'paper areas: not read')"
+            echo ""
+            inkp_summary shots/span-my span-my
             echo ""
             echo "#### Shift pair (the iPad Air 11-inch's month)"
             echo ""

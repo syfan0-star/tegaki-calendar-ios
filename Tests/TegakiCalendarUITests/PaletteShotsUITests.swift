@@ -42,6 +42,14 @@ import XCTest
 ///   dark rims. Every other photo of this class and of the job is light.
 /// The iPhone 18 Pro Max's portrait month (等倍 on the second row) and the iPhone 17's `iphone-portrait-week-zoom3` are J-4's
 /// photos already (the first job), so they are not taken again here.
+/// - 1.5.1 V4 (docs/R1_5_1_CONTRACT.md 0k-52; tools/ci/ink-photos.sh): two variables of the job, both empty in every other
+///   run, where the photos, their lines and their waits stay as they were. `TEGAKI_PALETTE_ONLY` (names of `shoot`, `,`
+///   between them): only those launches run, every other `shoot` returns at once, and the run writes one line
+///   `palette only: device=… names=…` (the job's retake of a photo whose handwriting came out short; a name with
+///   `-scrolled` is taken by its launch without it). `TEGAKI_PALETTE_LATE` (seconds): after a portrait photo with no
+///   `scrolledToo`, no `panel` and no `move` and its line, the same launch waits that long and writes
+///   `palette/late/<name>.late-png` and a line `palette late: device=… name=… photo=… wait=…` in
+///   `palette/late/lines-<device>.txt` (whether short handwriting comes late or never; nothing the job counts).
 ///
 /// A landscape photo is the job's `simctl io screenshot` of the screen turned with `XCUIDevice` (SpanShotsUITests'
 /// `simulatorPhoto`: iPadOS ignores `--screenshot-landscape`, and XCUIScreenshot of a turned screen is cut); a portrait one is
@@ -69,6 +77,7 @@ final class PaletteShotsUITests: XCTestCase {
     func testPalettePhotos() throws {
         let setup = try setup()
         try XCTSkipIf(ProcessInfo.processInfo.environment["TEGAKI_PALETTE_DARK"] == "1", "the dark run takes testDarkPalettePhotos only")
+        recordOnly(setup)
         defer { XCUIDevice.shared.orientation = .portrait }
         switch setup.device {
         case "ipad13":
@@ -140,6 +149,7 @@ final class PaletteShotsUITests: XCTestCase {
     func testDarkPalettePhotos() throws {
         let setup = try setup()
         try XCTSkipUnless(ProcessInfo.processInfo.environment["TEGAKI_PALETTE_DARK"] == "1", "only the job's dark run")
+        recordOnly(setup)
         defer { XCUIDevice.shared.orientation = .portrait }
         switch setup.device {
         case "ipad13":
@@ -174,6 +184,7 @@ final class PaletteShotsUITests: XCTestCase {
     /// `.peek` (the third rework's) the round button's tool mark is tapped first and the line needs the tap and no grip.
     private func shoot(_ setup: Setup, _ name: String, _ orientation: UIDeviceOrientation, _ arguments: [String], edge: String?,
                        scrolledToo: Bool = false, pageWidth: CGFloat? = nil, move: MoveShot? = nil, panel: PanelShot? = nil) {
+        if let only = Self.onlyNames(), !only.contains(name) { return }
         XCUIDevice.shared.orientation = orientation
         let app = XCUIApplication()
         app.launchArguments = ["--screenshot-mode", "--screenshot-month", "2026-10", "--screenshot-probe"] + arguments + Self.japanese
@@ -227,6 +238,9 @@ final class PaletteShotsUITests: XCTestCase {
         record(setup, "palette shot: device=\(setup.device) name=\(name) photo=\(how) ok=\(ok ? "yes" : "no") expected=\(edge ?? "-") "
             + "window=\(Self.text(app.windows.firstMatch.frame)) canvas=\(canvas.exists ? Self.text(canvas.frame) : "-") state=\(state)"
             + (pageWidth.map { zoomFields(canvas, pageWidth: $0) } ?? "") + moveFields)
+        if !turned, !scrolledToo, panel == nil, move == nil, let late = Self.lateWait() {
+            lateShot(app, setup, name, late)
+        }
         guard scrolledToo else { return }
         // The upright column scrolled: one slow drag from near its bottom to near its top, held before the lift. It starts
         // inside the scrolling column, 40 pt above 「しまう」, which sits under it outside the scroll (ToolbarView's
@@ -259,6 +273,50 @@ final class PaletteShotsUITests: XCTestCase {
         record(setup, "palette shot: device=\(setup.device) name=\(name)-scrolled photo=\(scrolled) ok=\(moved ? "yes" : "no") "
             + "expected=\(edge ?? "-") pen-before=\(before.map { Self.text($0) } ?? "-") pen=\(after.map { Self.text($0) } ?? "-") "
             + "state=\(stateLabel(app))" + (moved ? "" : " reason=not-scrolled"))
+    }
+
+    // MARK: 1.5.1 V4: the job's retake and late photo (tools/ci/ink-photos.sh)
+
+    /// The names of `TEGAKI_PALETTE_ONLY` (`,` between them), nil when it is empty or not set.
+    private static func onlyNames() -> Set<String>? {
+        let names = (ProcessInfo.processInfo.environment["TEGAKI_PALETTE_ONLY"] ?? "").split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        return names.isEmpty ? nil : Set(names)
+    }
+
+    /// `TEGAKI_PALETTE_LATE`: the seconds (more than 0) and their text, nil when it is empty, not set or not a number.
+    private static func lateWait() -> (seconds: TimeInterval, text: String)? {
+        let text = (ProcessInfo.processInfo.environment["TEGAKI_PALETTE_LATE"] ?? "").trimmingCharacters(in: .whitespaces)
+        guard let seconds = TimeInterval(text), seconds > 0 else { return nil }
+        return (seconds, text)
+    }
+
+    /// With `TEGAKI_PALETTE_ONLY`, the line `palette only: device=… names=…` (the job errs when it is in a run of its own).
+    private func recordOnly(_ setup: Setup) {
+        guard let only = Self.onlyNames() else { return }
+        record(setup, "palette only: device=\(setup.device) names=\(only.sorted().joined(separator: ","))")
+    }
+
+    /// The same launch, `late.seconds` after the photo and its line: `palette/late/<name>.late-png` (the app's screenshot)
+    /// and its line in `palette/late/lines-<device>.txt`, printed and logged too; never in the photos or the lines the
+    /// job counts.
+    private func lateShot(_ app: XCUIApplication, _ setup: Setup, _ name: String, _ late: (seconds: TimeInterval, text: String)) {
+        Thread.sleep(forTimeInterval: late.seconds)
+        let folder = setup.out.appendingPathComponent("palette", isDirectory: true).appendingPathComponent("late", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let written = (try? app.screenshot().pngRepresentation.write(to: folder.appendingPathComponent("\(name).late-png"))) != nil
+        let line = "palette late: device=\(setup.device) name=\(name) photo=\(written ? "xcui" : "failed") wait=\(late.text)"
+        print(line)
+        NSLog("%@", line)
+        let data = Data((line + "\n").utf8)
+        let url = folder.appendingPathComponent("lines-\(setup.device).txt")
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(data)
+            handle.closeFile()
+        } else {
+            try? data.write(to: url)
+        }
     }
 
     /// 1.4.2 (§7.3): " peek=… dot=… panel=<frame>" (or " dot1=<label>" for the dots), waited for; `ok` false when it is not there.
