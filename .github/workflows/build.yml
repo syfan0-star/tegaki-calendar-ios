@@ -3187,7 +3187,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        v: [guard-1, guard-2, guard-3, control]
+        v: [q-iphone-1, q-iphone-2, q-ipad11, control-iphone]
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -3386,14 +3386,16 @@ jobs:
           # N191
           . tools/ci/ink-photos.sh
           inkp_setup palette 120
-          echo "trial (r151-alt-ink1): arm ${TRIAL_V:-?}: the iphone only; no forced retake (INKP_TRIAL_SHORT \"${INKP_TRIAL_SHORT:-}\")"
+          case "${TRIAL_V:-}" in *ipad11) TRIAL_DEV=ipad11 ;; *) TRIAL_DEV=iphone ;; esac
+          case "${TRIAL_V:-}" in control*) TRIAL_QUIET=0 ;; *) TRIAL_QUIET=1 ;; esac
+          echo "trial (r151-alt-ink1): arm ${TRIAL_V:-?}: the $TRIAL_DEV only; TRIAL_QUIET=$TRIAL_QUIET (0: tools/ci/sim-quiet.sh is not called); no forced retake (INKP_TRIAL_SHORT \"${INKP_TRIAL_SHORT:-}\")"
           # device-id | exact first choice | prefix fallbacks (in order)
           for SPEC in "ipad11|iPad Air 11-inch (M4)|iPad Air 11,iPad Pro 11" \
                       "ipadmini|iPad mini (A17 Pro)|iPad mini" \
                       "ipad13|iPad Pro 13-inch (M5)|iPad Pro 13,iPad Air 13" \
                       "iphone|iPhone 17|iPhone 17,iPhone"; do
             ID="${SPEC%%|*}"; REST="${SPEC#*|}"; EXACT="${REST%%|*}"; PREFIXES="${REST#*|}"
-            [ "$ID" = iphone ] || { echo "trial (r151-alt-ink1): $ID left out"; continue; }
+            [ "$ID" = "$TRIAL_DEV" ] || { echo "trial (r151-alt-ink1): $ID left out (arm ${TRIAL_V:-?})"; continue; }
             FOUND="$(xcrun simctl list -j devices available | SIM_EXACT="$EXACT" SIM_PREFIXES="$PREFIXES" python3 -I -c '
           import json, os, re, sys
           devices = json.load(sys.stdin).get("devices", {})
@@ -3430,10 +3432,17 @@ jobs:
             echo "$ID: $NAME ($UDID)"
             sim_env "$ID" "$UDID" >> "$OUT/env.txt" || echo "::warning::no runtime line for $ID"
             STARTED="$(date +%s)"
-            # N200
-            BOOTED_AT="$STARTED"
+            echo "trial (r151-alt-ink1): $ID T0 (STARTED) $STARTED = $(date -u -r "$STARTED" +%H:%M:%SZ); hw.ncpu $(sysctl -n hw.ncpu 2>/dev/null || echo '?'), hw.memsize $(sysctl -n hw.memsize 2>/dev/null || echo '?'); the device's process census every 5 s in census-$ID.jsonl"
+            touch "$RUNNER_TEMP/trial-t0-$ID" || true
+            python3 -I tools/ci/trial-census.py "$UDID" "$ID" "$STARTED" "$OUT/census-$ID.jsonl" > /dev/null 2> "$OUT/census-$ID.err" &
+            CENSUS=$!
             xcrun simctl boot "$UDID" 2>/dev/null || true
             if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::error::$ID ($NAME) did not boot."; FAILED=1; continue; fi
+            echo "trial (r151-alt-ink1): $ID: before N201 at $(date +%s) (T0+$(( $(date +%s) - STARTED )) s)"
+            # N201
+            [ "${TRIAL_QUIET:-1}" = 0 ] && echo "trial (r151-alt-ink1): $ID: TRIAL_QUIET=0 (arm ${TRIAL_V:-?}): tools/ci/sim-quiet.sh is not called" || \
+            bash tools/ci/sim-quiet.sh "$UDID" "$ID" || true
+            echo "trial (r151-alt-ink1): $ID: after N201 at $(date +%s) (T0+$(( $(date +%s) - STARTED )) s)"
             xcrun simctl ui "$UDID" appearance light || true
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             sleep 60
@@ -3465,15 +3474,9 @@ jobs:
               watch_photos "$UDID" "$ID$1" &
               WATCHER=$!
               STATUS=0
-              # N200
-              PQUIET=""
-              if [ "$ID" = iphone ]; then PQUIET="$((BOOTED_AT + 870)),300,30"; fi
-              if [ "${TRIAL_V:-}" = control ]; then PQUIET=""; fi
-              echo "trial (r151-alt-ink1): $ID$1: TEST_RUNNER_TEGAKI_PALETTE_QUIET=\"$PQUIET\" (arm ${TRIAL_V:-?})"
               # N192
               TEST_RUNNER_TEGAKI_SPAN_SHOT_OUT="$OUT" TEST_RUNNER_TEGAKI_SPAN_SHOT_DEVICE="$ID" \
-              TEST_RUNNER_TEGAKI_SPAN_SHOT_REQUESTS="$REQUESTS" TEST_RUNNER_TEGAKI_PALETTE_LATE=4 \
-              TEST_RUNNER_TEGAKI_PALETTE_QUIET="$PQUIET" xcodebuild \
+              TEST_RUNNER_TEGAKI_SPAN_SHOT_REQUESTS="$REQUESTS" TEST_RUNNER_TEGAKI_PALETTE_LATE=4 xcodebuild \
                 -project TegakiCalendar.xcodeproj \
                 -scheme TegakiCalendar \
                 -configuration Debug \
@@ -3496,12 +3499,7 @@ jobs:
               # A run the watchdog stopped is a failure even if xcodebuild ended with 0 on its TERM (143: TERM's status).
               if [ -s "$OUT/$ID-watchdog$1.txt" ] && [ "$STATUS" = 0 ]; then STATUS=143; fi
             }
-            echo "trial (r151-alt-ink1): $ID T0 (BOOTED_AT) $BOOTED_AT = $(date -u -r "$BOOTED_AT" +%H:%M:%SZ); the host's top 12 processes by CPU every 5 s of the main run in host-ps-$ID.txt"
-            ( echo "T0 (BOOTED_AT) $BOOTED_AT"; while :; do echo "== $(date -u +%H:%M:%S) $(date +%s) load $(sysctl -n vm.loadavg)"; { ps -A -o pid=,pcpu=,rss=,comm= | sort -k2 -nr | head -n 12; } || true; sleep 5; done ) > "$OUT/host-ps-$ID.txt" 2>&1 &
-            HOSTPS=$!
             run_shots ""
-            kill "$HOSTPS" 2>/dev/null || true
-            wait "$HOSTPS" 2>/dev/null || true
             # The simulator, not the app (docs/M7C.md, FLAKE-1): in runs with every job a launch has timed out
             # (ipad13, r13-w-ui1 43681366335) and the background assertion has timed out (iphone, r13 43699389888). Only
             # then the device's tests run once more; any other failure stands. The first log is kept as <id>-tests-first.log.
@@ -3518,10 +3516,13 @@ jobs:
               mv "$OUT/$ID-tests.log" "$OUT/$ID-tests-first.log"
               if [ -s "$OUT/$ID-watchdog.txt" ] || grep -qE "$WEDGED" "$OUT/$ID-tests-first.log"; then
                 xcrun simctl shutdown "$UDID" || true
-                # N200
-                BOOTED_AT="$(date +%s)"
                 xcrun simctl boot "$UDID" 2>/dev/null || true
                 if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::warning::$ID ($NAME) did not boot again."; fi
+                echo "trial (r151-alt-ink1): $ID-again: before N201 at $(date +%s) (T0+$(( $(date +%s) - STARTED )) s)"
+                # N201
+                [ "${TRIAL_QUIET:-1}" = 0 ] && echo "trial (r151-alt-ink1): $ID-again: TRIAL_QUIET=0 (arm ${TRIAL_V:-?}): tools/ci/sim-quiet.sh is not called" || \
+                bash tools/ci/sim-quiet.sh "$UDID" "$ID-again" || true
+                echo "trial (r151-alt-ink1): $ID-again: after N201 at $(date +%s) (T0+$(( $(date +%s) - STARTED )) s)"
                 xcrun simctl ui "$UDID" appearance light || true
                 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
                 sleep 60
@@ -3530,8 +3531,6 @@ jobs:
               run_shots "-again"
               if [ -s "$OUT/$ID-watchdog-again.txt" ]; then echo "::error::$ID: $(cat "$OUT/$ID-watchdog-again.txt") (the one more run)."; fi
             fi
-            # N200
-            (cd "$OUT" && grep -H -E '^palette quiet: ' "$ID-tests-first.log" "$ID-tests.log" 2>/dev/null) || true
             grep -E "Test Case .*(passed|failed|skipped)|error:|Executed " "$OUT/$ID-tests.log" | tail -n 30 || true
             span_margins_shape
             span_margins_retake
@@ -3567,6 +3566,13 @@ jobs:
             fi
             # N191
             inkp_palette
+            kill "${CENSUS:-}" 2>/dev/null || true
+            wait "${CENSUS:-}" 2>/dev/null || true
+            echo "trial (r151-alt-ink1): $ID census stopped at $(date +%s): $( (wc -l < "$OUT/census-$ID.jsonl") 2>/dev/null | tr -d ' ') lines"
+            ( find "$HOME/Library/Logs/DiagnosticReports" "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Logs/CrashReporter" -type f -newer "$RUNNER_TEMP/trial-t0-$ID" -exec stat -f '%m %z %N' {} \; 2>/dev/null || true ) > "$OUT/crash-$ID.txt"
+            echo "trial (r151-alt-ink1): $ID crash reports since T0 (host and device): $( (wc -l < "$OUT/crash-$ID.txt") 2>/dev/null | tr -d ' ') (crash-$ID.txt)"
+            mkdir -p "$OUT/crash-$ID" && find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -type f \( -name 'chronod*' -o -iname '*poster*' -o -iname '*widget*' -o -name 'NewsToday*' -o -name 'NewsTag*' -o -name '*ControlsExtension*' -o -name 'SpringBoard*' -o -name 'backboardd*' \) -newer "$RUNNER_TEMP/trial-t0-$ID" -exec cp -p {} "$OUT/crash-$ID/" \; 2>/dev/null || true
+            echo "trial (r151-alt-ink1): $ID host crash reports of chronod, PosterBoard, the poster and widget extensions, SpringBoard and backboardd since T0, copied: $(find "$OUT/crash-$ID" -type f 2>/dev/null | wc -l | tr -d ' ') (crash-$ID/)"
             echo "$ID: $(find "$OUT" -maxdepth 1 -name "$ID-*.png" | wc -l | tr -d ' ') photos, $(( $(date +%s) - STARTED )) s with the boot"
             MINUTES=$(( ($(date +%s) - STARTED) / 60 + 2 ))
             xcrun simctl spawn "$UDID" log show --last "${MINUTES}m" --style compact --predicate 'process == "TegakiCalendar"' > "$OUT/$ID-log.txt" 2>&1 || true
