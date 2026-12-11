@@ -2916,7 +2916,9 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
           # (continue-on-error, 3 minutes).
 ```
 
-## N199 · job ui-tests · in step "UI tests on an iPhone (the year page's tap, 1.0.1)", after the 60 s wait · next step "UI tests that passed only on the retry (1.5.1)" · new in 1.5.1 V4 (0k-52 C1, L56, L57)
+## N199 · job ui-tests · in step "UI tests on an iPhone (the year page's tap, 1.0.1)", after the 60 s wait · next step "UI tests that passed only on the retry (1.5.1)" · new in 1.5.1 V4 (0k-52 C1, L56, L57) · 使わない（V4 の試し）
+
+> 使わない（V4 の試し）: 2026-12-11, the trial r151-alt-ink1 (run 48765792811) did not show all four conditions (condition (1) did not hold: the warm-up printed 'launched' (pid 7141) but ColorPickerUIService was not in launchctl list before the tests; (2)-(4) held: iteration 1 passed, seen 11.1 s after the tap (under 12.4 s), no other failure), so C1 is taken out of V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52: "1 つでも欠けたら V4 から外す（C2 は残す）"; docs/R1_5_1.md, the V4 declaration's C1 line). build.yml has no `# N199`, no `colour picker warm-up:` lines and no `launchctl list` check any more: the step "UI tests on an iPhone (the year page's tap, 1.0.1)" is again as at 5fa6c7d. N198 (C2) stays. The entry is kept so that the numbering stays.
 
 ```text
           # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52 C1; docs/R1_5_1.md L56, L57): after the 60 s, the system's colour
