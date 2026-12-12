@@ -3382,6 +3382,7 @@ jobs:
         id: devices
         # N191
         timeout-minutes: 120
+        # trial 5 (r151-alt-ink1, not for merge): rules = TRIAL5.md sha256 29dcaf01953df419c62a28bec65799735825e99919ce2c26f8e776e17ead13cc (TRIAL4 v2 + the iPhone band-1 rule in L64's form, L68)
         env:
           INKP_TRIAL_SHORT: ""
           TRIAL_V: ${{ matrix.v }}
