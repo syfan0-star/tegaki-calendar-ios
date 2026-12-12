@@ -3050,3 +3050,105 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
             # the whole screen, so what SpringBoard draws over the app is in them (the trial 3 reads the photos with strong
             # 0).
 ```
+
+## N202 · job span-shots-app · two places in step "Shots on four devices (SpanShotsUITests)": right after each `# N201` (the device's boot, and the boot before the run once more) · next step "The simulators used are the table's (1.4)" · new in 1.5.1 V4''' (0k-55, L65, L66)
+
+```text
+            # 1.5.1 V4''' (docs/R1_5_1_CONTRACT.md §8.1, 0k-55; docs/R1_5_1.md L65, L66): tools/ci/sim-quiet.sh (N201) now
+            # waits, after its prints, until the device's chronod, PosterBoard and widget extensions are gone (the
+            # settle). Every 2 s it reads the host's `ps` (stopped after 20 s) for the device's process tree (every
+            # descendant of the launchd_sim whose command line holds the udid) and counts them; poster extensions are
+            # counted, not waited for. It ends at the first sample with the tree found and the three at 0, after 90 s
+            # (SETTLE), or 240 s from its start (TOTAL); it kills nothing, and it never settles after a call it stopped
+            # (the simulator is taken as not answering). Its one line ends with "settled <n> s: chronod <c> PosterBoard <p>
+            # widget <w> poster <x>, samples <s> (no tree <t>)", "not settled after <n> s: …" or "settle skipped: <why>". It
+            # still always exits 0 and is called the same way (`bash`, `|| true`). Why: in the trial 3 (r151-alt-ink1
+            # 6a4403d, run 48899791947) the two quieted iPhones' 23 and 26 widget extensions were still alive 13-54 s after
+            # the "sim quiet:" line (gone by 24-59 s), at 0-2 % CPU, before the runner started (its Q2 x): launchd had killed
+            # chronod at its SIGTERM timeout 8.6-14.5 s before the line, and the extensions ended only about when the host
+            # wrote chronod's crash report (25 and 56 s after the line; locally 21 s after the kill); on the iPad Air
+            # 11-inch, where chronod left no report, they ended with chronod. Waiting reaches the state the trial reached by
+            # itself, only before the line; a host kill of the extensions, or of chronod before its timeout, would be a path
+            # not seen on CI (not taken). The trial's other readings (recorded, not used to adopt Q: L65): the three quieted
+            # arms had no stall of 15 s or more in the measured window (longest 6.09, 6.63, 5.03 s), the control (no Q) had
+            # 3 (50.0, 50.8 and 80.1 s in band 2, during a poster burst) and failed at SpanShotsUITests.swift:477; the one
+            # photo change of the quieted arms was the Dynamic Island (N203). Checked locally: 18 logic cases with a fake
+            # xcrun and ps (each one line, the step goes on) and a throw-away iPhone 17 (settled 1 s and 0 s). The cost: 0-90
+            # s a boot, expected 0-60 s on a first boot (about 59 and 24 s on the trial's two iPhones, 0 on the iPad Air
+            # 11-inch) and about 0 after a reboot (the disable holds, no extension starts); one run is at most about 262 s
+            # (TOTAL + 2 + 20), was 210. The step (120 min) and the iPhone's retakes (N191: none when the step's time so far
+            # + 300 s > 110 min) have that much less room. Not shown: a ReportCrash on the runner slower than 90 s after
+            # the prints ("not settled after 90 s", the extensions still there); the settle on CI (first in the trial 4).
+```
+
+## N203 · jobs build-and-test, l10n-shots, span-shots-app, span-shots-my · build-and-test: step "Screenshots (iPhone, 6.9-inch iPhone, iPad mini, 11-inch iPad; portrait, 4 pages each)" after `ink_build` (the same lines in ja-baseline.yml), and the new step "Upload the island photos of the iPhones (1.5.1)" after "Upload screenshots"; l10n-shots: step "Shots (13-inch iPad and iPhone 17)" after `ink_build`, and step "The words the app did not find" above `PHOTOS`; span-shots-app: step "Shots on four devices (SpanShotsUITests)" after `inkp_setup`, before `run_shots ""` and before the device's photo count; span-shots-my: step "The joined months' photos on four devices (SpanMonthYearShotsUITests)" after `inkp_setup`, before `run_photos ""` and before the device's photo count · new in 1.5.1 V4''' (0k-56, L65, L66)
+
+```text
+          # 1.5.1 V4''' (docs/R1_5_1_CONTRACT.md §8.1, 0k-56; docs/R1_5_1.md L65, L66): an iPhone photo that these steps
+          # take with `simctl io screenshot` and that has the Dynamic Island in it is taken once more after 3 s.
+          # tools/ci/island.sh (sourced; its head says how) builds tools/ci/island_check.swift once a job into
+          # $RUNNER_TEMP in the background (island_setup), turns the check on for an iPhone only (island_device <id>:
+          # ids iphone*, so the iPhone 17 and the iPhone 18 Pro Max; never an iPad) and ends each checked device with
+          # "island count: <id> <n>" (island_count). The sites: tools/ci/span-photos.sh's watch_photos (the turned
+          # photos of span-shots-app, span-shots-my and the palette's retake: its second photo is taken by its own
+          # guarded simctl, under the same 75 s limit from the request, so a photo that does not come, a size that
+          # cannot be read or a turn that fails is answered "failed" as for its first photo; no second photo when 13 s
+          # or less of the 75 are left), J-4's and l10n's `shoot` right after their own simctl photo (island_shot; a
+          # second photo that is not written leaves the first, with "::warning::screenshot failed (…)"), and
+          # tools/shots/ink_retake.sh's takes 2 and 3 (island_shot, when the step sourced island.sh). The photo taken
+          # again is kept, island or not: no comparison and no gate changes, and an island that stays fails as before.
+          # The first photo is kept as <name>.island-first.png in the step's island folder with one line per such photo,
+          # in the log and in <id>.txt of that folder: "island: <id> <photo>: first=island retake=<island|clear|failed>
+          # after 3 s" (retake=failed: the second photo was not written or island_check could not read it, or, in
+          # watch_photos, 13 s or less of the 75 were left and none was taken, which the photo's answer says; a photo
+          # island_check cannot read: "island: <id> <photo>: not checked (island_check ended with <status>)", not
+          # counted). The island folder is island/ of the step's photo folder for span-shots-app, span-shots-my and
+          # l10n-shots (in their artifacts; their counts read the top folder, and l10n's PHOTOS leaves island/ out), and
+          # shots-island/ for J-4, outside shots/: J-4's `screenshots` and ja-baseline's photos are compared with
+          # tools/l10n/compare_shots.swift, which walks the subfolders and fails on a photo on one side only, so J-4's
+          # island photos go to their own artifacts (screenshots-island here, ja-baseline-island-<sha> in
+          # ja-baseline.yml). Readers of these artifacts (V, the language comparisons) leave island/ and every
+          # *.island-first.png out of their comparisons and counts (l10n's listing at the end of "Shots", `find "$OUT"
+          # -name '*.png'`, shows them; island/<id>.txt is there even when it is empty). With the checker not built, or
+          # not an iPhone, every photo is taken exactly as before. iPads are not checked. tools/ci/island_check.swift:
+          # the photo is 1206x2622 (iPhone 17) or 1320x2868 (the 6.9-inch iPhone), either way up; the island's box, 42
+          # px from the top edge (portrait) or from the left or right edge (landscape), 110 px deep and 376 px long on
+          # the iPhone 17 (284 px on the 6.9-inch), has at least 36,000 black pixels (27,000 on the 6.9-inch, about the
+          # same share of its box) and at most 20 % of a 6-px ring around it black; exit 0 no island, 3 the island, 1 or
+          # 2 not read. Why: SpringBoard draws its island over the app, and a simctl capture leaves it out unless
+          # SpringBoard is late at that moment; then the photo has a black pill, 38,540 px on the iPhone 17 (the same
+          # pixels on the runner and locally) and 28,420 px on the 6.9-inch iPhone (measured on a throw-away iPhone 18
+          # Pro Max with its SpringBoard stopped; the runner's photo below has 28,416). The trial 3 (r151-alt-ink1
+          # 6a4403d, run 48899791947) stopped on one: the palette iphone-landscape-week-hand-left of a quieted iPhone
+          # (strong 39,447, box y 414-1205 x 0-152; all 506 other copies of that photo lack it), the lead's stop L65.
+          # Seen with nothing else changed, without Q: 1.5 V3's span-app iphone-landscape-week-boundary (12/5), 1.5.1
+          # V1's l10n pt-BR iphone-portrait-week (12/10) and at least 7 more in the kept artifacts (l10n es, fr and
+          # zh-Hans iphone-portrait-week, a J-4 read-only photo, a Duo photo, a span-app margin), and on the 6.9-inch
+          # iPhone 1.5's span-shots-my iphone69-landscape-month-fit (docs/R1_5.md: its strong 29,143 px; found to be the
+          # island in the review of 12/12), several at a device's first launch in a language or its first landscape
+          # launch (the trial's: its slowest launch, 21.4 s). Locally (throw-away iPhone 17s on iOS 27.2 24B8117) the
+          # island came at an app's launch or end and at an appearance switch (for less than 1.5 s), whenever
+          # SpringBoard was stopped (SIGSTOP; gone 0.3-0.5 s after SIGCONT) and when two simctl captures ran at once;
+          # never in an XCUIScreen capture. So the cause is a capture artifact of simctl, not the app and not Q (L66
+          # (1)); 3 s is twice the longest local transition. The checker: yes on the 3 known iPhone 17 island photos and
+          # on 6 of the 6.9-inch iPhone (5 local ones taken with its SpringBoard stopped, and the runner's one), no on
+          # 431 iPhone photos of V3's artifacts (285 + 35 iPhone 17, 91 + 20 iPhone 18 Pro Max) and on 1,639 kept
+          # 6.9-inch photos; it first had the iPhone 17's box for the 6.9-inch too and read no 6.9-inch island (fixed
+          # after the review). The watcher on throw-away iPhone 17s, its SpringBoard stopped (SIGSTOP) around a request:
+          # 3.5 s, 1 first photo of 4 with the island, taken again clear; 10 s, both with it, the second kept
+          # (retake=island); the step went on. Again after the review of 12/12, the amended tools on a throw-away iPhone
+          # 17 and a throw-away iPhone 18 Pro Max, one at a time, the watcher as span-shots-app and span-shots-my run
+          # it: SpringBoard stopped for 2.5 s (the request 0.8 s in) or 3.5 s gave the island in 11 of 12 first photos
+          # (6 of 6 and 5 of 6), each taken again clear; 10 s, both photos with it on both devices (retake=island,
+          # kept); J-4's shoot on the Pro Max (set -euo pipefail): 2 short stops island then clear, 1 long island then
+          # island; "island count: iphone 7", "iphone69 6" and "iphone69 3"; every step went on. The checker before that
+          # fix read those 9 Pro Max first photos "no". The cost: 3 s and one photo per island (none otherwise; the
+          # check itself is well under a second), the swiftc in the background (an iPhone waits for it at most 300 s;
+          # every iPhone here comes after a boot). Not shown: what makes SpringBoard late on the runner, and whether
+          # sim-quiet changes how often (rate ratio 0.23-260, L66); the retake on the 6.9-inch iPhone on the runner (its
+          # box is measured on 6 photos; the trial 4 has no 6.9-inch device); island_check has no time limit of its own
+          # (a photo takes well under a second; a hang would hold up the watcher, whose test then waits its 90 s, or the
+          # step); the photos XCTest takes itself (XCUIScreen; the frozen tests' photos) and the simctl photos of
+          # store-shots.yml and duo.yml, not checked; a SpringBoard late for more than about 4 s keeps the island in the
+          # photo taken again; the QUICK path takes no photo (the trial 4 first runs this on CI).
+```

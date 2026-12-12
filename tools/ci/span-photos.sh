@@ -120,6 +120,77 @@ span_photo_setup() {  # span_photo_setup <parts folder>: SIMCTL, PARTS, PHOTO_LI
   PHOTO_LIMIT=75
   PHOTO_DEADLINE=80
 }
+# One photo of watch_photos (its first, and the one after the island, N203): simctl into $PHOTO_PART (PHOTO_PID its
+# process), stopped PHOTO_LIMIT s after the request (BEGAN), then stood up by <turn>. ANSWER ok, or failed with WHY.
+span_photo_take() {  # span_photo_take <udid> <turn>
+  ANSWER=failed
+  WHY=""
+  rm -f "$PHOTO_PART"
+  "$SIMCTL" io "$1" screenshot "$PHOTO_PART" > /dev/null 2>&1 &
+  PHOTO_PID=$!
+  while kill -0 "$PHOTO_PID" 2>/dev/null && [ $(( $(date +%s) - BEGAN )) -lt "$PHOTO_LIMIT" ]; do sleep 0.2; done
+  if kill -0 "$PHOTO_PID" 2>/dev/null; then
+    kill -TERM "$PHOTO_PID" 2>/dev/null || true
+    sleep 2
+    kill -KILL "$PHOTO_PID" 2>/dev/null || true
+    wait "$PHOTO_PID" 2>/dev/null || true
+    WHY=" (simctl gave no photo in $PHOTO_LIMIT s: stopped)"
+  elif wait "$PHOTO_PID" && [ -s "$PHOTO_PART" ]; then
+    ANSWER=ok
+    # 1.4 D0b (docs/M7D.md, D0b; the rule of docs/M7D_CONTRACT.md §3.5 (g)): the iOS 27.2 simulator writes a
+    # turned screen's photo in landscape already (D0, run 44632524223: turned by the test's 270° the iPad Air
+    # 11-inch's landscape margin photos came out 1640x2360, and span_margin cannot count them), so the photo
+    # is turned only when the PNG is taller than wide (until iOS 26 it always was); a PNG whose size cannot be
+    # read is a failed photo, as a failed turn was. The test's request (SpanShotsUITests.swift, frozen in
+    # TESTS_1_3) still says 270.
+    if [ -n "$2" ]; then
+      TURN_SIZE="$(sips -g pixelWidth -g pixelHeight "$PHOTO_PART" 2>/dev/null | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print w + 0, h + 0 }' || true)"
+      case "$TURN_SIZE" in
+        ''|"0 "*|*" 0") ANSWER=failed; WHY=" (its size could not be read)" ;;
+        *) if [ "${TURN_SIZE#* }" -gt "${TURN_SIZE% *}" ] && ! sips -r "$2" "$PHOTO_PART" > /dev/null 2>&1; then ANSWER=failed; WHY=" (not turned)"; fi ;;
+      esac
+    fi
+  else
+    WHY=" (simctl failed or wrote nothing)"
+  fi
+  return 0
+}
+# 1.5.1 V4''' (N203; tools/ci/island.sh says why and what): an iPhone's photo with SpringBoard's Dynamic Island in it is
+# taken once more after ISLAND_WAIT s, by span_photo_take again, under the same PHOTO_LIMIT from the request: its
+# failure (no photo, a size that cannot be read, a turn that fails) is answered "failed" as the first photo's would be;
+# a photo that came is kept, island or not, and the gates read it as before. The first photo is kept as
+# island/<file>.island-first.png; the line "island: <id> <file>: first=island retake=<island|clear|failed> after 3 s".
+# When ISLAND_WAIT + 10 s or less of PHOTO_LIMIT are left, no photo is taken again and the first one stays
+# (retake=failed). Only when ISLAND_CHECK is set (island_device, for an iPhone) and tools/ci/island.sh was sourced.
+span_photo_island() {  # span_photo_island <udid> <turn>: after a first photo answered ok
+  local RETAKE=failed W
+  island_read "$PHOTO_PART"
+  case "$ISLAND_RC" in
+    0) return 0 ;;
+    3) ;;
+    *) island_note "$FILE" "not checked (island_check ended with $ISLAND_RC)"; return 0 ;;
+  esac
+  island_first "$PHOTO_PART" "$FILE"
+  if [ $(( $(date +%s) - BEGAN + ISLAND_WAIT + 10 )) -ge "$PHOTO_LIMIT" ]; then
+    WHY=" (island in the first photo; no time left to take it again: the first is kept)"
+  else
+    sleep "$ISLAND_WAIT"
+    span_photo_take "$1" "$2"
+    if [ "$ANSWER" = ok ]; then
+      island_read "$PHOTO_PART"
+      case "$ISLAND_RC" in
+        0) RETAKE=clear ;;
+        3) RETAKE=island ;;
+      esac
+      WHY=" (island in the first photo; taken again after $ISLAND_WAIT s: retake=$RETAKE)"
+    else
+      W="${WHY# (}"
+      WHY=" (island in the first photo; taken again after $ISLAND_WAIT s: ${W%)})"
+    fi
+  fi
+  island_event "$FILE" "$RETAKE"
+  return 0
+}
 watch_photos() {  # watch_photos <udid> <tag>: answers the requests until it is stopped
   local REQ FILE TURN ANSWER WHY BEGAN TURN_SIZE N=0
   PHOTO_PID=""
@@ -137,36 +208,13 @@ watch_photos() {  # watch_photos <udid> <tag>: answers the requests until it is 
       N=$((N + 1))
       if [ -n "$FILE" ] && mkdir -p "$(dirname "$OUT/$FILE")"; then
         PHOTO_PART="$PARTS/${2:-run}-$N-${FILE##*/}"
-        rm -f "$PHOTO_PART"
-        "$SIMCTL" io "$1" screenshot "$PHOTO_PART" > /dev/null 2>&1 &
-        PHOTO_PID=$!
-        while kill -0 "$PHOTO_PID" 2>/dev/null && [ $(( $(date +%s) - BEGAN )) -lt "$PHOTO_LIMIT" ]; do sleep 0.2; done
-        if kill -0 "$PHOTO_PID" 2>/dev/null; then
-          kill -TERM "$PHOTO_PID" 2>/dev/null || true
-          sleep 2
-          kill -KILL "$PHOTO_PID" 2>/dev/null || true
-          wait "$PHOTO_PID" 2>/dev/null || true
-          WHY=" (simctl gave no photo in $PHOTO_LIMIT s: stopped)"
-        elif wait "$PHOTO_PID" && [ -s "$PHOTO_PART" ]; then
-          ANSWER=ok
-          # 1.4 D0b (docs/M7D.md, D0b; the rule of docs/M7D_CONTRACT.md §3.5 (g)): the iOS 27.2 simulator writes a
-          # turned screen's photo in landscape already (D0, run 44632524223: turned by the test's 270° the iPad Air
-          # 11-inch's landscape margin photos came out 1640x2360, and span_margin cannot count them), so the photo
-          # is turned only when the PNG is taller than wide (until iOS 26 it always was); a PNG whose size cannot be
-          # read is a failed photo, as a failed turn was. The test's request (SpanShotsUITests.swift, frozen in
-          # TESTS_1_3) still says 270.
-          if [ -n "$TURN" ]; then
-            TURN_SIZE="$(sips -g pixelWidth -g pixelHeight "$PHOTO_PART" 2>/dev/null | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print w + 0, h + 0 }' || true)"
-            case "$TURN_SIZE" in
-              ''|"0 "*|*" 0") ANSWER=failed; WHY=" (its size could not be read)" ;;
-              *) if [ "${TURN_SIZE#* }" -gt "${TURN_SIZE% *}" ] && ! sips -r "$TURN" "$PHOTO_PART" > /dev/null 2>&1; then ANSWER=failed; WHY=" (not turned)"; fi ;;
-            esac
-          fi
-          if [ "$ANSWER" = ok ] && [ $(( $(date +%s) - BEGAN )) -gt "$PHOTO_DEADLINE" ]; then ANSWER=failed; WHY=" (ready after $PHOTO_DEADLINE s: left out)"; fi
-          if [ "$ANSWER" = ok ] && ! mv -f "$PHOTO_PART" "$OUT/$FILE"; then ANSWER=failed; WHY=" (not moved into place)"; fi
-        else
-          WHY=" (simctl failed or wrote nothing)"
+        span_photo_take "$1" "$TURN"
+        # N203
+        if [ "$ANSWER" = ok ] && [ -n "${ISLAND_CHECK:-}" ] && [ -x "$ISLAND_CHECK" ] && declare -F island_event > /dev/null 2>&1; then
+          span_photo_island "$1" "$TURN" || true
         fi
+        if [ "$ANSWER" = ok ] && [ $(( $(date +%s) - BEGAN )) -gt "$PHOTO_DEADLINE" ]; then ANSWER=failed; WHY=" (ready after $PHOTO_DEADLINE s: left out)"; fi
+        if [ "$ANSWER" = ok ] && ! mv -f "$PHOTO_PART" "$OUT/$FILE"; then ANSWER=failed; WHY=" (not moved into place)"; fi
         PHOTO_PID=""
         rm -f "$PHOTO_PART"
         PHOTO_PART=""
