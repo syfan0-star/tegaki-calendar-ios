@@ -1119,6 +1119,9 @@ jobs:
           # four pages (INK_SKIP: taken again at the end). INK_STALE counts per device. Same lines in both workflows.
           . "$GITHUB_WORKSPACE/tools/shots/ink_retake.sh"
           ink_build
+          # N203
+          . "$GITHUB_WORKSPACE/tools/ci/island.sh"
+          island_setup shots-island || true
           # device-id | exact first choice | prefix fallbacks (in order)
           for SPEC in "iphone|iPhone 17|iPhone 17,iPhone" \
                       "iphone69|iPhone 18 Pro Max|iPhone 18 Pro Max,iPhone 17 Pro Max" \
@@ -1184,6 +1187,7 @@ jobs:
               # none in the prototype's span-shots, removed in S6, which read the whole list). An app not in the list, or no list, still warns.
               xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep tegakicalendar > /dev/null || echo "::warning::The app is not running after 9 s ($FILE)"
               xcrun simctl io "$UDID" screenshot "shots/$FILE" || echo "::warning::screenshot failed ($FILE)"
+              island_shot "$UDID" "shots/$FILE" "$FILE" || true
               ink_retake "shots/$FILE" "$FILE" 9 --screenshot-mode "$@" $JA_ARGS
             }
             # 1.3 (docs/M7C.md, wave C1's lead decision 6; the 13-inch step's comment): the pinch hint's toast is up for 20 s
@@ -1217,6 +1221,7 @@ jobs:
             xcrun simctl launch "$UDID" "$BUNDLE" --screenshot-mode --screenshot-month 2026-10 --screenshot-page month $JA_ARGS || true
             sleep 40
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+            island_device "$ID" || true
             INK_SKIP=1   # 1.4 D0b: these four are taken again below; their handwriting is checked there
             for PAGE in month week day year; do
               shoot "$ID-portrait-$PAGE.png" --screenshot-month 2026-10 --screenshot-page "$PAGE"
@@ -1287,6 +1292,7 @@ jobs:
             grep 'zoom: ' "shots/$ID-log.txt" || true     # M4c: the canvas's zoom lines of this device
             grep 'store: ' "shots/$ID-log.txt" || true    # M5: the store's lines (0 in screenshot mode, see above)
             grep -E 'toolbar: (safeArea|paperArea)=|budget: largest=|canvas: tail-only' "shots/$ID-log.txt" || true   # 1.1 (see the 13-inch log)
+            island_count "$ID" || true
             [ "$UDID" = "$PRIMARY" ] || xcrun simctl shutdown "$UDID" || true
           done
           ls -la shots
@@ -1362,6 +1368,16 @@ jobs:
           path: shots
           retention-days: 7
           if-no-files-found: warn
+
+      # N203
+      - name: Upload the island photos of the iPhones (1.5.1)
+        if: ${{ always() && env.QUICK != 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-island
+          path: shots-island
+          retention-days: 7
+          if-no-files-found: ignore
 
       # N58
       - name: The simulators used are the table's (1.4)
@@ -2171,7 +2187,7 @@ jobs:
   l10n-shots:
     name: Localized shots (1.2)
     # N95
-    if: false
+    if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
     # N96
     runs-on: xcode-27
     timeout-minutes: 155
@@ -2321,6 +2337,7 @@ jobs:
       # N102
       - name: Build the UI tests for the iPhone 17 (1.4.2)
         id: l10nuibuild
+        if: false
         continue-on-error: true
         timeout-minutes: 15
         run: |
@@ -2340,6 +2357,8 @@ jobs:
       - name: Shots (13-inch iPad and iPhone 17)
         timeout-minutes: 70
         continue-on-error: true
+        env:
+          TRIAL_V: l10n-iphone
         run: |
           set -uo pipefail
           APP="$(find build/DerivedData -name "TegakiCalendar.app" -path "*iphonesimulator*" -not -path "*/Index.noindex/*" | head -1)"
@@ -2385,6 +2404,11 @@ jobs:
           INK_LOG="$OUT/ink.txt"
           . "$GITHUB_WORKSPACE/tools/shots/ink_retake.sh"
           ink_build
+          # N203
+          . "$GITHUB_WORKSPACE/tools/ci/island.sh"
+          island_setup "$OUT/island" || true
+          TRIAL_ISLAND_FORCE=en/iphone-portrait-year.png
+          echo "trial (r151-alt-ink1): arm ${TRIAL_V:-?}: the iphone only (ipad13 left out); no sim-quiet in this job (none in V4'''); the island check (N203) as in V4'''; forced island on the first photo of: $TRIAL_ISLAND_FORCE"
           # language|region (docs/M7B_CONTRACT.md §7.5). 1.4.2: LanguageUITests' shotLanguages has the same pairs (with
           # ja|ja_JP first) for the XCUI photos of the step "Localized XCUI shots": change both together.
           LANGS="en|en_US zh-Hans|zh_CN zh-Hant|zh_TW ko|ko_KR fr|fr_FR de|de_DE it|it_IT es|es_MX pt-BR|pt_BR"
@@ -2410,12 +2434,14 @@ jobs:
             # none in the prototype's span-shots, removed in S6, which read the whole list). An app not in the list, or no list, still warns.
             xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep tegakicalendar > /dev/null || echo "::warning::The app is not running after 9 s ($FOLDER/$FILE)"
             xcrun simctl io "$UDID" screenshot "$OUT/$FOLDER/$FILE" || echo "::warning::screenshot failed ($FOLDER/$FILE)"
+            island_shot "$UDID" "$OUT/$FOLDER/$FILE" "$FOLDER/$FILE" || true
             ink_retake "$OUT/$FOLDER/$FILE" "$FOLDER/$FILE" 9 --screenshot-mode --screenshot-month 2026-10 "$@"
           }
           # device-id | exact first choice | prefix fallbacks (in order)
           for SPEC in "ipad13|iPad Pro 13-inch (M5)|iPad Pro 13,iPad Air 13" \
                       "iphone|iPhone 17|iPhone 17,iPhone"; do
             ID="${SPEC%%|*}"; REST="${SPEC#*|}"; EXACT="${REST%%|*}"; PREFIXES="${REST#*|}"
+            [ "$ID" = iphone ] || { echo "trial (r151-alt-ink1): $ID left out (arm ${TRIAL_V:-?})"; continue; }
             FOUND="$(xcrun simctl list -j devices available | SIM_EXACT="$EXACT" SIM_PREFIXES="$PREFIXES" python3 -c '
           import json, os, re, sys
           devices = json.load(sys.stdin).get("devices", {})
@@ -2464,6 +2490,14 @@ jobs:
             xcrun simctl launch "$UDID" "$BUNDLE" --screenshot-mode --screenshot-month 2026-10 --screenshot-page month || true
             sleep 120
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+            island_device "$ID" || true
+            if [ -n "$TRIAL_ISLAND_FORCE" ] && [ -n "$ISLAND_CHECK" ] && [ -x "$PWD/tools/ci/trial-island-force.sh" ]; then
+              export TRIAL_ISLAND_FORCE TRIAL_ISLAND_REAL="$ISLAND_CHECK" TRIAL_ISLAND_MARK="$RUNNER_TEMP/trial-island-forced-$ID" TRIAL_ISLAND_LOG="$PWD/$OUT/trial-island-forced-$ID.txt"
+              ISLAND_CHECK="$PWD/tools/ci/trial-island-force.sh"
+              echo "trial (r151-alt-ink1): $ID: the island check answers \"island\" for the first photo of $TRIAL_ISLAND_FORCE only (tools/ci/trial-island-force.sh); that photo taken again and every other photo are read by island_check"
+            else
+              echo "trial (r151-alt-ink1): $ID: no forced island (force \"$TRIAL_ISLAND_FORCE\", checker \"$ISLAND_CHECK\")"
+            fi
             if [ "$ID" = "ipad13" ]; then
               for P in $LANGS; do
                 L="${P%%|*}"
@@ -2503,6 +2537,8 @@ jobs:
             for SHEET in settings paywall; do
               shoot pseudo "$ID-portrait-sheet-$SHEET.png" --screenshot-page month --screenshot-sheet "$SHEET" -AppleLanguages "(en)" -NSDoubleLocalizedStrings YES
             done
+            island_count "$ID" || true
+            if [ -s "$OUT/trial-island-forced-$ID.txt" ]; then cat "$OUT/trial-island-forced-$ID.txt"; else echo "trial (r151-alt-ink1): $ID: forced islands: none"; fi
             # The gaps in the app's words, once per device: Foundation logs what the Bundle does not have.
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
             sleep 1
@@ -2524,7 +2560,7 @@ jobs:
 
       # N104
       - name: Localized XCUI shots (iPhone 17, 1.4.2)
-        if: ${{ !cancelled() && steps.l10nuibuild.outcome == 'success' }}
+        if: false
         timeout-minutes: 60
         continue-on-error: true
         run: |
@@ -2636,7 +2672,8 @@ jobs:
           LOG="$OUT/pseudo/l10n-log.txt"
           mkdir -p "$OUT/pseudo"
           [ -f "$LOG" ] || : > "$LOG"
-          PHOTOS="$(find "$OUT" -name '*.png' | wc -l | tr -d ' ')"
+          # N203
+          PHOTOS="$(find "$OUT" -name '*.png' -not -path "$OUT/island/*" | wc -l | tr -d ' ')"
           MISSING="$({ grep 'l10n: missing' "$LOG" || true; } | sed 's/.*l10n: missing //' | sort -u | wc -l | tr -d ' ')"
           NOT_LOCALIZED="$({ grep 'not found in strings table' "$LOG" || true; } | { grep -c 'TegakiCalendar.app' || true; })"
           HOLIDAYS="$({ grep -E 'l10n: holidays loaded' "$LOG" || true; } | sed 's/.*l10n: holidays loaded //' | sort -n | tail -1)"
@@ -2667,14 +2704,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: l10n-screenshots
+          name: l10n-screenshots-l10n-iphone
           path: shots/l10n
           retention-days: 7
           if-no-files-found: warn
 
       # N106
       - name: The simulators used are the table's (1.4)
-        if: ${{ !cancelled() && env.QUICK != 'true' }}
+        if: false
         env:
           ENV_TXT: shots/l10n/env.txt
         run: |
@@ -3386,9 +3423,13 @@ jobs:
           # N191
           . tools/ci/ink-photos.sh
           inkp_setup palette 120
+          # N203
+          . tools/ci/island.sh
+          island_setup "$OUT/island" || true
           case "${TRIAL_V:-}" in *ipad11) TRIAL_DEV=ipad11 ;; *) TRIAL_DEV=iphone ;; esac
           case "${TRIAL_V:-}" in control*) TRIAL_QUIET=0 ;; *) TRIAL_QUIET=1 ;; esac
-          echo "trial (r151-alt-ink1): arm ${TRIAL_V:-?}: the $TRIAL_DEV only; TRIAL_QUIET=$TRIAL_QUIET (0: tools/ci/sim-quiet.sh is not called); no forced retake (INKP_TRIAL_SHORT \"${INKP_TRIAL_SHORT:-}\")"
+          case "${TRIAL_V:-}" in q-iphone-2) TRIAL_ISLAND_FORCE=iphone-landscape-week-overview.png ;; *) TRIAL_ISLAND_FORCE="" ;; esac
+          echo "trial (r151-alt-ink1): arm ${TRIAL_V:-?}: the $TRIAL_DEV only; TRIAL_QUIET=$TRIAL_QUIET (0: tools/ci/sim-quiet.sh is not called); the island check (N203) as in V4'''; forced island on the first photo of: ${TRIAL_ISLAND_FORCE:-none}; no forced retake (INKP_TRIAL_SHORT \"${INKP_TRIAL_SHORT:-}\")"
           # device-id | exact first choice | prefix fallbacks (in order)
           for SPEC in "ipad11|iPad Air 11-inch (M4)|iPad Air 11,iPad Pro 11" \
                       "ipadmini|iPad mini (A17 Pro)|iPad mini" \
@@ -3440,6 +3481,7 @@ jobs:
             if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::error::$ID ($NAME) did not boot."; FAILED=1; continue; fi
             echo "trial (r151-alt-ink1): $ID: before N201 at $(date +%s) (T0+$(( $(date +%s) - STARTED )) s)"
             # N201
+            # N202
             [ "${TRIAL_QUIET:-1}" = 0 ] && echo "trial (r151-alt-ink1): $ID: TRIAL_QUIET=0 (arm ${TRIAL_V:-?}): tools/ci/sim-quiet.sh is not called" || \
             bash tools/ci/sim-quiet.sh "$UDID" "$ID" || true
             echo "trial (r151-alt-ink1): $ID: after N201 at $(date +%s) (T0+$(( $(date +%s) - STARTED )) s)"
@@ -3499,6 +3541,15 @@ jobs:
               # A run the watchdog stopped is a failure even if xcodebuild ended with 0 on its TERM (143: TERM's status).
               if [ -s "$OUT/$ID-watchdog$1.txt" ] && [ "$STATUS" = 0 ]; then STATUS=143; fi
             }
+            # N203
+            island_device "$ID" || true
+            if [ -n "$TRIAL_ISLAND_FORCE" ] && [ -n "$ISLAND_CHECK" ] && [ -x "$PWD/tools/ci/trial-island-force.sh" ]; then
+              export TRIAL_ISLAND_FORCE TRIAL_ISLAND_REAL="$ISLAND_CHECK" TRIAL_ISLAND_MARK="$RUNNER_TEMP/trial-island-forced-$ID" TRIAL_ISLAND_LOG="$OUT/trial-island-forced-$ID.txt"
+              ISLAND_CHECK="$PWD/tools/ci/trial-island-force.sh"
+              echo "trial (r151-alt-ink1): $ID: the island check answers \"island\" for the first photo of $TRIAL_ISLAND_FORCE only (tools/ci/trial-island-force.sh); that photo taken again and every other photo are read by island_check"
+            else
+              echo "trial (r151-alt-ink1): $ID: no forced island (force \"$TRIAL_ISLAND_FORCE\", checker \"$ISLAND_CHECK\")"
+            fi
             run_shots ""
             # The simulator, not the app (docs/M7C.md, FLAKE-1): in runs with every job a launch has timed out
             # (ipad13, r13-w-ui1 43681366335) and the background assertion has timed out (iphone, r13 43699389888). Only
@@ -3520,6 +3571,7 @@ jobs:
                 if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::warning::$ID ($NAME) did not boot again."; fi
                 echo "trial (r151-alt-ink1): $ID-again: before N201 at $(date +%s) (T0+$(( $(date +%s) - STARTED )) s)"
                 # N201
+                # N202
                 [ "${TRIAL_QUIET:-1}" = 0 ] && echo "trial (r151-alt-ink1): $ID-again: TRIAL_QUIET=0 (arm ${TRIAL_V:-?}): tools/ci/sim-quiet.sh is not called" || \
                 bash tools/ci/sim-quiet.sh "$UDID" "$ID-again" || true
                 echo "trial (r151-alt-ink1): $ID-again: after N201 at $(date +%s) (T0+$(( $(date +%s) - STARTED )) s)"
@@ -3566,6 +3618,8 @@ jobs:
             fi
             # N191
             inkp_palette
+            # N203
+            island_count "$ID" || true
             kill "${CENSUS:-}" 2>/dev/null || true
             wait "${CENSUS:-}" 2>/dev/null || true
             echo "trial (r151-alt-ink1): $ID census stopped at $(date +%s): $( (wc -l < "$OUT/census-$ID.jsonl") 2>/dev/null | tr -d ' ') lines"
@@ -3573,6 +3627,7 @@ jobs:
             echo "trial (r151-alt-ink1): $ID crash reports since T0 (host and device): $( (wc -l < "$OUT/crash-$ID.txt") 2>/dev/null | tr -d ' ') (crash-$ID.txt)"
             mkdir -p "$OUT/crash-$ID" && find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -type f \( -name 'chronod*' -o -iname '*poster*' -o -iname '*widget*' -o -name 'NewsToday*' -o -name 'NewsTag*' -o -name '*ControlsExtension*' -o -name 'SpringBoard*' -o -name 'backboardd*' \) -newer "$RUNNER_TEMP/trial-t0-$ID" -exec cp -p {} "$OUT/crash-$ID/" \; 2>/dev/null || true
             echo "trial (r151-alt-ink1): $ID host crash reports of chronod, PosterBoard, the poster and widget extensions, SpringBoard and backboardd since T0, copied: $(find "$OUT/crash-$ID" -type f 2>/dev/null | wc -l | tr -d ' ') (crash-$ID/)"
+            if [ -s "$OUT/trial-island-forced-$ID.txt" ]; then cat "$OUT/trial-island-forced-$ID.txt"; else echo "trial (r151-alt-ink1): $ID: forced islands: none"; fi
             echo "$ID: $(find "$OUT" -maxdepth 1 -name "$ID-*.png" | wc -l | tr -d ' ') photos, $(( $(date +%s) - STARTED )) s with the boot"
             MINUTES=$(( ($(date +%s) - STARTED) / 60 + 2 ))
             xcrun simctl spawn "$UDID" log show --last "${MINUTES}m" --style compact --predicate 'process == "TegakiCalendar"' > "$OUT/$ID-log.txt" 2>&1 || true
@@ -4201,6 +4256,9 @@ jobs:
           # N195
           . tools/ci/ink-photos.sh
           inkp_setup my 140
+          # N203
+          . tools/ci/island.sh
+          island_setup "$OUT/island" || true
           # span-shots-app's watchdog (docs/M7D.md, D0b): xcodebuild is stopped when its log has not grown for STALL s.
           STALL=600
           watchdog() {  # watchdog <pid> <log> <file>: ends <pid> when <log> has not grown for $STALL s, writing <file>
@@ -4265,6 +4323,8 @@ jobs:
             STARTED="$(date +%s)"
             if ! boot_device "$UDID"; then echo "::warning::$ID did not boot; no photos of it."; FAILED=1; continue; fi
             echo "$ID: booted, $(( $(date +%s) - STARTED )) s with the banner's 60"
+            # N203
+            island_device "$ID" || true
             run_photos ""
             LOG="$OUT/$ID-tests.log"
             if [ "$STATUS" != 0 ] && { [ -s "$OUT/$ID-watchdog.txt" ] || grep -qE "$SIMULATOR" "$LOG"; }; then
@@ -4287,6 +4347,8 @@ jobs:
             { grep -h -o 'toolbar: paperArea=[^ ]* mode=[a-z]*' "$OUT/$ID-app-output.txt" 2>/dev/null || true; } | sort | uniq -c > "$OUT/paper-area-$ID.txt"
             echo "$ID: the app's paper areas (count, value):"; cat "$OUT/paper-area-$ID.txt"
             find "$HOME/Library/Logs/DiagnosticReports" -name 'TegakiCalendar*' -mmin -20 -exec cp {} "$OUT/" \; 2>/dev/null || true
+            # N203
+            island_count "$ID" || true
             echo "$ID: $(find "$OUT" -maxdepth 1 -name "$ID-*.png" | wc -l | tr -d ' ') photos, $(( $(date +%s) - STARTED )) s with the boot"
             if [ "$ID" = "iphone69" ]; then
               echo "iphone69=$UDID" >> "$GITHUB_OUTPUT"
