@@ -118,6 +118,9 @@ ink_retake() {  # ink_retake <file> <name in ink_ref.tsv> <wait s> <the launch's
     xcrun simctl launch "$UDID" "$BUNDLE" "$@" || { echo "::warning::$NAME: the launch of take $TAKE failed"; break; }
     sleep "$WAIT"
     xcrun simctl io "$UDID" screenshot "$FILE" > /dev/null 2>&1 || { echo "::warning::$NAME: take $TAKE could not be written"; break; }
+    # 1.5.1 V4''' (N203): an iPhone's take with the Dynamic Island in it is taken once more after 3 s, when the step
+    # sourced tools/ci/island.sh (J-4's iPhones and l10n's iPhone; island_shot does nothing for an iPad).
+    if declare -F island_shot > /dev/null 2>&1; then island_shot "$UDID" "$FILE" "$NAME" || true; fi
     TAKES="$TAKE"
     ink_read "$FILE" "$NAME" "$TAKE"
     [ "$INK_STATUS" = 1 ] || break

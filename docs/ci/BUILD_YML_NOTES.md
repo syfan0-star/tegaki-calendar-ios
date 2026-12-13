@@ -2750,3 +2750,405 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # byte in the middle, a cut last character, and good Japanese; each ended 0 and printed every part (a missing file: its
       # one line). Without LC_ALL=C, the two broken ones ended 1 right after the tail in the UTF-8 locale.
 ```
+
+## N191 · job span-shots-app · four places: above the job's timeout-minutes; in step "Shots on four devices (SpanShotsUITests)" above its timeout-minutes, after `span_photo_setup` and before the device's photo count · next step "The simulators used are the table's (1.4)" · new in 1.5.1 V4 (0k-52, L56, L57)
+
+```text
+      # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52; docs/R1_5_1.md L56, L57): the palette photos' handwriting is
+      # checked on each device right after its photos, and one short photo is taken again inside this step
+      # (tools/ci/ink-photos.sh, sourced; its head says how). Why: in V3's attempt 1 (run 48689199149) the 13-inch iPad's
+      # ipad13-portrait-month-top showed none of its three strokes (5,009 strongly differing pixels against 1.5's V3)
+      # while the probe's lines said pk=3;ink=3: the strokes were in the canvas and not drawn yet when the photo was taken
+      # (the first launch after the simulator's boot). With span-shots-my's short photo (N195) it needed three counted
+      # reruns, one more than V3's declaration allowed, so V3 was not V with no real failure (L56); L57 took this design.
+      # XCUITest photos cannot be taken again after their test, so the check runs in the device loop, before the device is
+      # shut down. `inkp_setup palette 120`, after span_photo_setup: the step's start (its time, a few seconds after the
+      # step really starts; the 10-minute margin below covers that), the retake budget (600 s for the whole step, every
+      # device) and the background builds of tools/shots/ink_check.swift and tools/shots/shift_pair.swift into
+      # $RUNNER_TEMP/inkp/bin-palette (the first check waits 300 s at most; without ink_check this step checks and retakes
+      # nothing, as before, with one warning; without shift_pair no retake is used). `inkp_palette`, after the device's
+      # dark photos and before its photo count: palette/<id>-*.png checked against tools/shots/ink_ref_xcui_151.tsv
+      # (N193), one line each in palette/ink-retake/ink-steps.txt, and the late photos of N192 beside them. Exactly one
+      # short photo on the device: that photo's launch alone once more, one xcodebuild of testPalettePhotos with
+      # TEST_RUNNER_TEGAKI_PALETTE_ONLY=<name> (testDarkPalettePhotos for a -dark- photo, dark again for it and light by a
+      # trap, which on a cancel also stops that xcodebuild, its hard limit and the watchdog; the appearance read back
+      # after it), its own result bundle (build/span-app-<id>-ink-light|dark.xcresult) and log, the photo watcher, the
+      # step's watchdog and a hard limit of 300 s (TERM, KILL 30 s later). The retake takes the photo's place only when
+      # all hold: xcodebuild ended 0 and was not stopped; the photo is there with take 1's size; its "palette shot:" line
+      # is take 1's byte for byte; shift_pair finds no strong pixel outside ink_check's box of the short tiles widened by
+      # 48 px (the iPads without the rows 20-47); the retake is complete, or short by fewer pixels (a warning, "stayed
+      # short"). ink_check's and shift_pair's exit statuses are read through files, not pipes (right without pipefail
+      # too). Take 1 then moves to palette/ink-retake/<name>.first-png; a retake photo not used stays as
+      # palette/ink-retake/<id>/<name>.retake-png; the retake's lines, log and app output are in palette/ink-retake/<id>/
+      # and palette/ink-retake/; one line per short photo in palette/ink-retake/ink-retakes.txt. No such name ends in .png
+      # directly in palette/, so no count, gate, check or upload count reads it, and palette/lines-<id>.txt and
+      # <id>-app-output.txt do not change (the 33 photos, the 33 lines and gate 3 read as before). Not taken again (a
+      # warning each, take 1 stays): two or more short photos on the device (stop form C of the V4 declaration), three or
+      # more in the step at take 1 or as retake photos not used, the photo's own unused retake included (stop form B: this
+      # step of this job run alone; the whole run's B, over both jobs and every attempt, is the reader's sum of the
+      # Summaries' "Stop form B" lines, N194, N197), a photo whose line is missing, not once, or ok=no, a device that
+      # already had one more xcodebuild (-again or the margins' re-take: one more on a device at most), a photo ink_check
+      # cannot read, and when the budget or the step's time (its start + the retake's hard limit > 120 - 10 min) would be
+      # passed. The stop forms A-F are warnings that name the declaration's form; ipad11 has no palette photo. Stop form D
+      # also comes from a retake stopped before it wrote the photo's line (hard limit, watchdog): "the retake has no line
+      # for it" with xcodebuild's status; the status, hard-limit and watchdog lines tell it from a data or screen
+      # difference. A "palette only:" line in the photos' own lines (the variable leaked into a real take), a named test
+      # failure in the retake's log and a move that cannot be done or undone are errors and fail the step (FAILED=1, as
+      # span_margins_retake's errors; take 1 not put back changes the photo count: stop form F too). It never fails the
+      # job for a short photo, retaken or not (as tools/shots/ink_retake.sh and xcui_ink.py): the photos' pass or fail
+      # stays the lead's strong-pixel reading (docs/R1_5_1.md). The job 155 -> 165 and the step 110 -> 120: in V3's
+      # attempt 1 the job took 125.65 min (81%) and the step 95.05 (86%) on a slow runner (the second longest span-shots
+      # job of 21 runs); 95.05 + the budget 10 + the late photos about 1 + 1 = about 107, and the step's own guard stops
+      # retakes 10 min before 120; after the step 1.5's runs spent at most 31.4 (the language photos with it) and the
+      # steps before it about 8: 120 + 31.4 + 8 = about 159. Only the ceilings change: a step or a job that reaches its
+      # limit is still a counted failure.
+```
+
+## N192 · job span-shots-app · in step "Shots on four devices (SpanShotsUITests)", in `run_shots` above its xcodebuild · next step "The simulators used are the table's (1.4)" · new in 1.5.1 V4 (0k-52, L56, L57)
+
+```text
+              # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52): TEST_RUNNER_TEGAKI_PALETTE_LATE=4 for the device's own run and
+              # its -again: PaletteShotsUITests' portrait photos with no scrolledToo, no panel and no move take one more photo
+              # 4 s later in the same launch, after the photo and its line (palette/late/<name>.late-png and
+              # palette/late/lines-<id>.txt, "palette late: device=… name=… photo=… wait=4"), so the photo, its line and the
+              # next launch do not change. inkp_palette (N191) checks them: take 1 short and its late photo complete says the
+              # handwriting came late in the same launch (recorded); both short is stop form E of the V4 declaration (read by
+              # eye whether the strokes are there). A retake that tells late from never was not possible before: the retake is
+              # a new launch (tools/shots/ink_retake.sh: "Whether such tiles come late or never is not known"). After
+              # -again, a late photo older than the run once more's log (<id>-tests.log, made new when it began) is the
+              # first run's (span_again_set_aside does not move late/) and is not read (a "late-first" line). About 14
+              # photos × 4.5 s, about 1 min a run. Only run_shots passes it: not the dark run and not N191's retakes. Never
+              # counted, never uploaded as a PNG, never fails anything.
+```
+
+## N193 · job span-shots-app · in step "The span shots' handwriting (a warning only, 1.4 D1d)" · next step "Upload the span shots of the app" · new in 1.5.1 V4 (0k-52, L56, L57)
+
+```text
+          # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52): the palette photos' handwriting too, after the photo step's own
+          # retakes (N191): tools/shots/xcui_ink.py check --ref tools/shots/ink_ref_xcui_151.tsv --prefix palette-shots/
+          # --folder shots/span-app/palette --out shots/span-app/palette/ink-xcui.tsv (the 33 photos directly in that folder;
+          # .first-png, .retake-png and late/ are not read), the line "XCUITest handwriting, palette-shots: 33 photos, …". It
+          # runs when shots/span-app or shots/span-app/palette has a photo, so the palette is checked when span-app has none,
+          # and span-app's check (tools/shots/ink_ref_xcui.tsv, unchanged) follows as before. tools/shots/ink_ref_xcui_151.tsv:
+          # 80 lines (palette-shots/ 33, span-shots-my/ 47) made with `xcui_ink.py ref` from 1.5's V3 photos (run 47526969816,
+          # image 20261123.0387.2), its head naming the run, the image and the commands. A warning only (continue-on-error,
+          # exit 0): never fails the job; the photos' pass or fail stays the lead's strong-pixel reading.
+```
+
+## N194 · job span-shots-app · in step "Summary" · next step "Diagnostics of a cancelled job (1.4 D1d)" · new in 1.5.1 V4 (0k-52)
+
+```text
+          # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52): tools/ci/ink-photos.sh sourced (functions only), and after the
+          # palette photos' count `inkp_summary shots/span-app/palette palette`: "Handwriting retakes (palette): N (complete,
+          # stayed short, not taken, not used); stop forms: …; photos checked at take 1: …, short …; retake photos short
+          # and not used: …", the line "Stop form B (3 or more short over the whole run): this job run's step has …" with
+          # those two numbers (the step's own stop-B line counts that step alone; the whole run's B is the reader's sum of
+          # both jobs' Summaries of every attempt), every line of palette/ink-retake/ink-retakes.txt and the stop,
+          # xcodebuild, failure, retake-short, late-first and short late photo lines of ink-steps.txt (no ink-steps.txt:
+          # one line that says so). Writes what there is; never fails.
+```
+
+## N195 · job span-shots-my · two places in step "The joined months' photos on four devices (SpanMonthYearShotsUITests)": after `span_photo_setup` and after the device's lines are shown · next step "The simulators used are the table's (1.4)" · new in 1.5.1 V4 (0k-52, L56, L57)
+
+```text
+          # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52; docs/R1_5_1.md L56, L57): the joined months' handwriting is checked
+          # on each device right after its photos, and one short photo is taken again inside this step (tools/ci/ink-photos.sh;
+          # `inkp_setup my 140` after span_photo_setup, `inkp_my` after the device's lines are shown and before its app
+          # output and paper areas). Why: in V3's attempt 1 (run 48689199149) ipad13-portrait-month-overview's yellow marker
+          # stopped at x 400 px, on the edge of one 512-lu PencilKit tile (2,142 strongly differing pixels against 1.5's V3),
+          # while its lines said pk=15;ink=15; with N191's photo it took V3 past its counted reruns (L56). The photo's test
+          # alone (SpanMonthYearShotsUITests is frozen, so the name gives the test: the month's bands, fit, old version,
+          # guides or dots, the year's bands, fit, old version or guides), its own result bundle
+          # (build/span-my-<id>-ink.xcresult) and log, the photo watcher, the step's watchdog and a hard limit of twice
+          # 60 s + that test's first run on the device (its "passed (N seconds)" line; 240 s when there is none). The same
+          # conditions as N191's, the lines compared being the name's "span-my shots:", "span cap:" and "span-my paper:"
+          # lines without " attempt=<n>" and ";trace=" to the line's end (times that differ in every run). Not for the
+          # shift pair's two photos (ipad11-portrait-month-shift-before|after: one taken again alone would split the pair),
+          # a name with no known test, a device that ran -again or whose last xcodebuild did not end 0, lines that are
+          # missing, not once, or say ok=no or same=no, and the same budget (600 s), step guard (inkp_setup's time + hard
+          # limit > 140 - 10 min) and stop forms B and C (B counted in this step alone, short retake photos not used
+          # included: testMonthBands' other photos and the photo's own unused retake; the whole run's B is the reader's).
+          # The retake's lines and app output stay in shots/span-my/ink-retake/ and never go into lines/<id>.txt or
+          # paper-area-<id>.txt (the step after the PDF counts the 22 paper lines and gate 3 from those), take 1 as
+          # ink-retake/<name>.first-png, unused retake photos (testMonthBands takes three on the 13-inch iPad) as
+          # ink-retake/<id>/<name>.retake-png. A named failure in the retake's log is a warning and FAILED=1 (this step is
+          # continue-on-error, so the job stays green: the lead counts it, and the Summary shows it, N197). A photo that stays
+          # short never fails anything. The limits do not change: V3's step took 61.72 of 140 min, the job 67.33 of 160; one
+          # retake of the 13-inch iPad's testMonthBands is about 210 s.
+```
+
+## N196 · job span-shots-my · next step "The joined months' handwriting (a warning only, 1.5.1)" · new in 1.5.1 V4 (0k-52, L56, L57)
+
+```text
+      # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52): the joined months' handwriting as span-shots-app's "The span shots'
+      # handwriting" checks its photos, after the photo step's own retakes (N195): tools/shots/xcui_ink.py check --ref
+      # tools/shots/ink_ref_xcui_151.tsv --prefix span-shots-my/ --folder shots/span-my --out shots/span-my/ink-xcui.tsv
+      # (the 46 photos and the PDF's PNG directly in that folder: 47; ink-retake/ is not read), the line "XCUITest
+      # handwriting, span-shots-my: 47 photos, …". ink_check is built here, as in that step (a warning and no check when
+      # it does not compile). After the PDF's PNG and the counts and gates, before the upload, so ink-xcui.tsv is in the
+      # artifact. A warning only (continue-on-error, 6 minutes, exit 0): never fails the job; the photos' pass or fail
+      # stays the lead's strong-pixel reading.
+```
+
+## N197 · job span-shots-my · in step "Summary" · next step "Diagnostics of a cancelled job (1.4 D1d)" · new in 1.5.1 V4 (0k-52)
+
+```text
+          # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52): tools/ci/ink-photos.sh sourced (functions only), and after the
+          # paper areas' line `inkp_summary shots/span-my span-my`, as in span-shots-app's Summary (N194, its "Stop form
+          # B" line too: the reader adds the two jobs' numbers of every attempt for the whole run). The retakes'
+          # xcodebuild status and named failures are always among its lines: the photo step is continue-on-error, so the
+          # job's colour does not show them. Writes what there is; never fails.
+```
+
+## N198 · job ui-tests · in step "UI tests that passed only on the retry (1.5.1)" · next step "EventDragUITests' second presses (1.5 D1'')" · new in 1.5.1 V4 (0k-52 C2, L56, L57)
+
+```text
+          # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52 C2; docs/R1_5_1.md L56, L57): before tools/ci/retried-tests.sh,
+          # tools/ci/picker-wait.py reads ui-tests.log and prints, for each run (iteration) of
+          # ColorPanelUITests.testThePanelOnTheBottomBar, from XCTest's own "t = N.NNs" times: the seconds from the tap on
+          # 「その他の色…」 to the start of the 10 s window, from the tap to the system's colour picker seen (or "not seen by"
+          # the last poll before the photo), and the margin left (the window ends at tap + start + 10 s). Why: in V3's attempt
+          # 1 (run 48689199149) the test failed at :118 ("4: the system's colour picker"): the window starts after the panel's
+          # close check and ends 11-15 s after the tap, and in 33 runs the picker came 3.8-19.5 s after the tap (median 8.0);
+          # six runs past 12.4 s passed only because their window started late. The line is read for every V4 :118 (the
+          # declaration reads :118 strictly: one more in any attempt is a real failure) and for C1's trial (N199). Read only:
+          # `|| true`, and retried-tests.sh stays the last command, so the step ends with its status as before
+          # (continue-on-error, 3 minutes).
+```
+
+## N199 · job ui-tests · in step "UI tests on an iPhone (the year page's tap, 1.0.1)", after the 60 s wait · next step "UI tests that passed only on the retry (1.5.1)" · new in 1.5.1 V4 (0k-52 C1, L56, L57) · 使わない（V4 の試し）
+
+> 使わない（V4 の試し）: 2026-12-11, the trial r151-alt-ink1 (run 48765792811) did not show all four conditions (condition (1) did not hold: the warm-up printed 'launched' (pid 7141) but ColorPickerUIService was not in launchctl list before the tests; (2)-(4) held: iteration 1 passed, seen 11.1 s after the tap (under 12.4 s), no other failure), so C1 is taken out of V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52: "1 つでも欠けたら V4 から外す（C2 は残す）"; docs/R1_5_1.md, the V4 declaration's C1 line). build.yml has no `# N199`, no `colour picker warm-up:` lines and no `launchctl list` check any more: the step "UI tests on an iPhone (the year page's tap, 1.0.1)" is again as at 5fa6c7d. N198 (C2) stays. The entry is kept so that the numbering stays.
+
+```text
+          # 1.5.1 V4 (docs/R1_5_1_CONTRACT.md §8.1, 0k-52 C1; docs/R1_5_1.md L56, L57): after the 60 s, the system's colour
+          # picker service (com.apple.UIKit.ColorPickerUIService, a hidden app of the iOS 27.2 image) is launched once:
+          # `xcrun simctl launch` in the background, killed when it has not ended after 15 s (no GNU timeout on macOS), its
+          # output in $RUNNER_TEMP/picker-warm-up.txt; the line "colour picker warm-up: launched | not launched (<the first
+          # 200 bytes of that output>)" ("launched" when the launch ended 0), and, right before xcodebuild, whether
+          # ColorPickerUIService is in the simulator's `launchctl list`. Every command that can fail is guarded (the step
+          # runs `set -euo pipefail`). Why: in V3's attempt 1 (run 48689199149) ColorPanelUITests.testThePanelOnTheBottomBar
+          # failed at :118 ("4: the system's colour picker"; N198): the picker's process came after the test's 10 s window,
+          # and one already started may come sooner. It changes the frozen test's surroundings only, not the app and not the
+          # test, and :118 is read as strictly as before (one more :118 in any V4 attempt is a real failure, with N198's
+          # seconds and these lines in the record). Whether the hidden app starts and stays up is not known. Kept for V4
+          # only when the trial r151-alt-ink1 shows all four: "launched" and the process in the list before xcodebuild, the
+          # test passing on its first run, N198's line with the picker seen in less than 12.4 s, and no other new named
+          # failure in the trial's UI job; else the lead takes these lines out (N198 stays) and the V4 declaration says
+          # which. About 15 s more for the step (90 minutes; 69.65 in V3).
+```
+
+## N200 · job span-shots-app · four places in step "Shots on four devices (SpanShotsUITests)": after `STARTED` before the device's boot, in `run_shots` above N192, before the boot of the run once more, and after the run once more · next step "The simulators used are the table's (1.4)" · new in 1.5.1 V4' (0k-53, L58-L60) · 使わない（試し 2 で ×、L62）
+
+> 使わない（試し 2 で ×、L62）: 2026-12-12, the trial 2 r151-alt-ink1 07ce0d8 (run 48841004900; the iPhone only; three jobs with the guard and one control without it) did not show the guard to be enough (its expectations TQ4 and TQ6 were not met): guard-3 waited 226.7 s and ended quiet at T0+870.8 s, and then testBands failed at SpanShotsUITests.swift:191 in band 7 ("iphone-landscape-day-boundary: the canvas never settled"; launched at T0+17.48 min, as a burst of poster extensions began); guard-2's band 1 still had a first query of 12.4 s (16.3 s from idle) after its guard ended quiet; the control failed at :494 ("Timed out while evaluating UI query") in band 2. A wait anchored to the boot cannot cover a burst whose time floats, so the guard is not used, and N201 turns the bursts off instead (docs/R1_5_1_CONTRACT.md §8.1 and §11, 0k-53 and 0k-54; docs/R1_5_1.md, L62 and L63). build.yml has no `# N200`, no `BOOTED_AT`, no `TEST_RUNNER_TEGAKI_PALETTE_QUIET` and no `palette quiet:` grep any more, and Tests/TegakiCalendarUITests/PaletteShotsUITests.swift is again as at 069fc39 (sha256 0415529f…): the step is as at 069fc39 apart from N201's two places. The entry is kept so that the numbering stays.
+
+```text
+            # 1.5.1 V4' (docs/R1_5_1_CONTRACT.md §8.1, 0k-53; docs/R1_5_1.md L58-L60): the iPhone's quiet guard before its
+            # bands. BOOTED_AT is the time right before the device's `simctl boot` (STARTED's) and again right before the
+            # boot of the run once more, when the device is shut down and booted again (WEDGED or the watchdog), so it is
+            # always the boot of the run that uses it. run_shots passes TEST_RUNNER_TEGAKI_PALETTE_QUIET="<BOOTED_AT +
+            # 870>,300,30" for the iPhone's own run and its -again (empty for the iPads; not the dark run, not N191's
+            # retakes, which build their own variables). In the iPhone's last launch (iphone-portrait-week-pen-slots), after
+            # its photo and its line and before the app is closed, PaletteShotsUITests reads the canvas as SpanShotsUITests'
+            # settled() reads it (exists, value, frame), every 0.5 s, each read timed, until the floor (boot + 870 s, 14.5
+            # min) has passed and every read of the last 30 s took less than 5 s, or 300 s after it began (the reads, the
+            # cap and the 30 s on the uptime clock, the floor on the wall clock); then testBands begins. No new launch (a
+            # launch inside the stall can fail "Timed out while launching", one of SIMULATOR's strings), no photo, no
+            # XCTFail, no new test; the 7 photos, their lines and the late photos do not change. A read that errors, not
+            # only one that is slow, is still testPalettePhotos' failure (WEDGED's strings: the run once more, with no
+            # retake after it; any other: a named failure of PaletteShotsUITests), and a read that never returns is stopped
+            # by the 600 s watchdog, not by the cap; band 1's reads met the same before, but the guard reads for minutes
+            # near the stall's end. One line, printed only (not in palette/lines-iphone.txt): "palette quiet: device=iphone
+            # floor=T0+870.0s start=T0+…s end=T0+…s waited=…s reads=… slow=… max=…s median=…s ended=quiet|cap|passed" (T0 =
+            # BOOTED_AT; passed: the floor had passed when it began and its first 30 s had no slow read; a value that is not
+            # three finite numbers with floor > 870, cap > 0 and quiet >= 0: "palette quiet: off device=… value=…" and no
+            # wait; no line when pen-slots' canvas never came, reason=no-canvas). After the run (and the run once more, if
+            # any) this step prints it (grep -H: "iphone-tests.log:", and "iphone-tests-first.log:" after a run once more),
+            # so it is read without the artifacts. Why: in the trial r151-alt-ink1 (run 48765792811) span-shots failed twice
+            # in a row, attempts 1 and 2, with SpanShotsUITests.swift:191 "iphone-portrait-week-boundary: the canvas never
+            # settled" (the frozen test and the app unchanged; a1 had one query unanswered for 31 s, a2 three of 16.7-27.3
+            # s). The simulator's accessibility stalls 10-13.5 min after each boot: in 14 of 15 device runs (the iPad mini,
+            # the iPad Air 11-inch and the iPhone; runs before V4 too) the first query of 14.5 s or more came between
+            # T0+10.08 and T0+12.79 min, and the last one of a2 ended at about T0+13.5. Since 1.5.1's runs the iPhone's band
+            # 1 starts at T0+10.75..14.57 min (the boot -> runner time grew from 4.2-5.4 to 7.8-9.9 min): V3 passed narrowly
+            # (band 1 50.6 s), the trial's a1 and a2 failed. The floor is the cluster's tail + 0.2 min. The 5 s: the
+            # iPhone's reads of the canvas in 13 runs' tests logs (exists to the next query) took median 1.11 s, p90 2.73 s
+            # and p95 4.41 s outside T0+9..14.5 min (302 reads) and median 1.91 s and p90 5.50 s inside (131); 5 s or more:
+            # 3.3 % outside, 2.9 % after T0+14.5, 13.7 % inside. 5 s is half the stall's 10 s, and settled() passes with two
+            # agreeing reads in its 30 s. The first choice, 2.5 s (about p90 outside), counted 15 % of the reads after the
+            # floor slow, so a 30 s window was seldom clean: the guard's rule run on the measured reads ended at the cap in
+            # 31-81 % (5 s: 0-7 %) and moved band 1 to T0+15.8..18.2 (median), toward the milder stalls at T0+17..21. A cap
+            # is time only (the floor has passed by then); the logged reads were mostly within 40 s of a launch, the guard's
+            # may differ. The cost: the iPhone's run waits about (14.5 min - its start) + 0-1 min (it ends at the first read
+            # after the floor, or 30 s after the last slow read), median 0.5-4.3 min from 1.5.1's band-1 starts, at most 300
+            # s + the read in progress; the run once more waits again. The step (120 min; V3 95.05) and the iPhone's retakes
+            # (N191: none when the step's time so far + 300 s > 110 min) have that much less room. A guard that begins more
+            # than 300 s before the floor (a runner as fast as 1.5's, band 1 at T0+5.9..7.3) ends at the cap before the
+            # floor (end < T0+870 s in its line), and band 1 may then start inside the stall. The iPad Air 11-inch has no
+            # guard (L60 (3)): its bands start at T0+6.9..13.5 with no palette before them, a guard there would cost up to
+            # 7.6 min in a step whose retakes stop at 110 min, and its :191 (one in about 9 of 1.5.1's runs, 0ca244e's band
+            # 3) is older than V4 and accepted. :191 is read as strictly as before (docs/R1_5_1_CONTRACT.md §8.1: the same
+            # form twice in a row is a real failure).
+```
+
+## N201 · job span-shots-app · two places in step "Shots on four devices (SpanShotsUITests)": right after the device's `bootstatus`, and right after the `bootstatus` of the boot before the run once more · next step "The simulators used are the table's (1.4)" · new in 1.5.1 V4'' (0k-54, L62, L63)
+
+```text
+            # 1.5.1 V4'' (docs/R1_5_1_CONTRACT.md §8.1, 0k-54; docs/R1_5_1.md L62, L63): right after each device's boot, and
+            # again right after the boot before the run once more (when WEDGED or the watchdog shut the device down), the
+            # simulator's chronod and PosterBoard are turned off inside it. tools/ci/sim-quiet.sh, in the simulator's
+            # user/foreground launchd domain (the one they live in; for system/ launchctl only warns): `launchctl disable`
+            # and `launchctl bootout` for com.apple.chronod and com.apple.PosterBoard, then `launchctl print` (113: no such
+            # service). It runs as its own process (bash, not sourced), stops each call after 60 s, starts no call after 150
+            # s in all and always exits 0, so it never stops the step; it costs 15-60 s per boot (17-31 s locally), 1-3 min
+            # for the four devices (at most about 3.5 min for one boot). One line per boot: "sim quiet: <id> chronod=off|on
+            # PosterBoard=off|on (disable rc a/b, bootout rc c/d, print rc e/f, print tries g/h)" (<id>-again after the
+            # reboot; off: the last print's rc is not 0, and only 113 means the service is gone, another rc such as 149 means
+            # simctl got no answer; 113 also comes for a label that was never in the domain, so "off" is read with the
+            # bootout's rc: 0/0 on a first boot, non-zero (3/3 locally) after the reboot; a print that gives 0 after the
+            # bootout is made again every 2 s for up to 40 s, g and h are the prints made: chronod's print gives 0 until
+            # launchd kills it at its SIGTERM timeout, 13.6-22.3 s after the start locally, which leaves one chronod-*.ips
+            # crash report on the host each time, an effect of the bootout and not a fault; a call stopped after 60 s gives
+            # rc 124, the calls after it and any call after 150 s are not made and give "-", and the line says on). The
+            # disable stays when the same device boots again, so after the reboot its bootout gives a non-zero rc and its
+            # print 113. The iPhone stays booted for the next steps with both off (the neighbour ink's PDF and, on r151, the
+            # language photos). Why: after each boot iOS 27.2 (24B8117) runs two one-time bursts inside the simulator,
+            # chronod's widget extensions and PosterBoard's poster extensions. In the trial 2 (r151-alt-ink1 07ce0d8, run
+            # 48841004900; the iPhone only, 4 jobs) a widget burst (chronod, WidgetRenderer and 18-25 widget extensions of
+            # 150-390 MB) came at T0+10.9..15.9 min and a poster burst (up to 11 poster extensions at once, about 350 MB
+            # each, 3.8 GB) once per boot at a floating time, T0+6.45..17.45 min. XCUI's queries stalled as they began (the
+            # stalls and the bursts' onsets coincide; the host's own 5 s sampler paused up to 93 s too; a stall of the whole
+            # VM is one reading of that, not shown): the control (V4 as declared) failed at SpanShotsUITests.swift:494 "Timed
+            # out while evaluating UI query" in band 2, and N200's guard (not used) waited until T0+14.5 min and still met
+            # the poster burst in band 7 (:191). A wait cannot cover a burst whose time floats. On a Mac with the same
+            # runtime (Stage 0, a throw-away iPhone 17, not the runner): a first boot brought 20-24 poster extensions (2.1
+            # GB) at +1 min and 21 widget extensions at +3 and +11 min (5.1 GB of extensions in all); a second boot of the
+            # same device brought the poster burst again, larger (38-45, 7.0 GB), so a warm-up boot does not help; with
+            # chronod off no widget extension came; killing the poster extensions from the host every second never converged
+            # (993 kills in 12 min: PosterBoard started about one a second, the device at 70-130 % CPU); with chronod and
+            # PosterBoard both disabled and booted out, 12 min had no chronod, no PosterBoard, no widget extension and no new
+            # poster extension, the device at 1 % CPU (median); Settings launched twice, `simctl io screenshot` worked, and
+            # the home screen showed its wallpaper and icons (its widgets as empty boxes). Only this step: the frozen bands
+            # failed from the stalls in this step (SpanShotsUITests :191, :224, :494: the trial 1 twice, the trial 2's
+            # guard-3 and control, 0ca244e's iPad Air 11-inch), and the trial 3 measures it here (the iPhone and the iPad Air
+            # 11-inch). Other steps that boot simulators also had failures from runner stalls (the UI tests' EventDragUITests
+            # :892, a late touch after a 115 s stall, 0k-42; V1's fixed rows iPad EventDragUITests :365, a late tap after a
+            # stall, 0k-50; and a 31 s stall in span-shots-my in the trial 1, a watch); they were the same kind of stall, not
+            # yet tied to the bursts then, and each was handled by its own fix (green in V3's attempt 1 and in the trial 1).
+            # Nor is V3's UI tests' ColorPanelUITests :118 / :149 or SpanUITests :90 shown to be free of a stall. Turning the
+            # services off there is untested (several of those steps take `simctl io screenshot` photos read with strong 0),
+            # so it is not done there. Not shown before V4: stalls with neither burst (in the trial 2 guard-1's 15.7 s query
+            # at T0+12.93 and the control's first 22.7 s had neither family in the top 12 of the sampler, and the host's
+            # crash reporting came with the stalls); the other steps that boot simulators (UI tests, span-shots-my, fixed
+            # rows, J-4, l10n, blank paper) stay exposed to the bursts, the UI tests' V3 strict watch included
+            # (ColorPanelUITests :118 / :149, SpanUITests :90: one hit of the same form is a real failure); extensions
+            # started before the bootout outlive it, and one poster extension starts without PosterBoard (1 locally; on a
+            # throw-away iPad mini 12 poster extensions were alive at bootstatus and 1 after the bootout); the iPad mini (iOS
+            # 27.0 in the table) and the iPad Pro 13-inch with the services off (locally an iPad mini on iOS 27.2 gave the
+            # same domain and effect); the gates step and the four devices in order; the 1-3 min on the 110-min retake
+            # cutoff; the language photos on r151 on the quieted iPhone. The landscape photos are `simctl io screenshot`s of
+            # the whole screen, so what SpringBoard draws over the app is in them (the trial 3 reads the photos with strong
+            # 0).
+```
+
+## N202 · job span-shots-app · two places in step "Shots on four devices (SpanShotsUITests)": right after each `# N201` (the device's boot, and the boot before the run once more) · next step "The simulators used are the table's (1.4)" · new in 1.5.1 V4''' (0k-55, L65, L66)
+
+```text
+            # 1.5.1 V4''' (docs/R1_5_1_CONTRACT.md §8.1, 0k-55; docs/R1_5_1.md L65, L66): tools/ci/sim-quiet.sh (N201) now
+            # waits, after its prints, until the device's chronod, PosterBoard and widget extensions are gone (the
+            # settle). Every 2 s it reads the host's `ps` (stopped after 20 s) for the device's process tree (every
+            # descendant of the launchd_sim whose command line holds the udid) and counts them; poster extensions are
+            # counted, not waited for. It ends at the first sample with the tree found and the three at 0, after 90 s
+            # (SETTLE), or 240 s from its start (TOTAL); it kills nothing, and it never settles after a call it stopped
+            # (the simulator is taken as not answering). Its one line ends with "settled <n> s: chronod <c> PosterBoard <p>
+            # widget <w> poster <x>, samples <s> (no tree <t>)", "not settled after <n> s: …" or "settle skipped: <why>". It
+            # still always exits 0 and is called the same way (`bash`, `|| true`). Why: in the trial 3 (r151-alt-ink1
+            # 6a4403d, run 48899791947) the two quieted iPhones' 23 and 26 widget extensions were still alive 13-54 s after
+            # the "sim quiet:" line (gone by 24-59 s), at 0-2 % CPU, before the runner started (its Q2 x): launchd had killed
+            # chronod at its SIGTERM timeout 8.6-14.5 s before the line, and the extensions ended only about when the host
+            # wrote chronod's crash report (25 and 56 s after the line; locally 21 s after the kill); on the iPad Air
+            # 11-inch, where chronod left no report, they ended with chronod. Waiting reaches the state the trial reached by
+            # itself, only before the line; a host kill of the extensions, or of chronod before its timeout, would be a path
+            # not seen on CI (not taken). The trial's other readings (recorded, not used to adopt Q: L65): the three quieted
+            # arms had no stall of 15 s or more in the measured window (longest 6.09, 6.63, 5.03 s), the control (no Q) had
+            # 3 (50.0, 50.8 and 80.1 s in band 2, during a poster burst) and failed at SpanShotsUITests.swift:477; the one
+            # photo change of the quieted arms was the Dynamic Island (N203). Checked locally: 18 logic cases with a fake
+            # xcrun and ps (each one line, the step goes on) and a throw-away iPhone 17 (settled 1 s and 0 s). The cost: 0-90
+            # s a boot, expected 0-60 s on a first boot (about 59 and 24 s on the trial's two iPhones, 0 on the iPad Air
+            # 11-inch) and about 0 after a reboot (the disable holds, no extension starts); one run is at most about 262 s
+            # (TOTAL + 2 + 20), was 210. The step (120 min) and the iPhone's retakes (N191: none when the step's time so far
+            # + 300 s > 110 min) have that much less room. Not shown: a ReportCrash on the runner slower than 90 s after
+            # the prints ("not settled after 90 s", the extensions still there); the settle on CI (first in the trial 4).
+```
+
+## N203 · jobs build-and-test, l10n-shots, span-shots-app, span-shots-my · build-and-test: step "Screenshots (iPhone, 6.9-inch iPhone, iPad mini, 11-inch iPad; portrait, 4 pages each)" after `ink_build` (the same lines in ja-baseline.yml), and the new step "Upload the island photos of the iPhones (1.5.1)" after "Upload screenshots"; l10n-shots: step "Shots (13-inch iPad and iPhone 17)" after `ink_build`, and step "The words the app did not find" above `PHOTOS`; span-shots-app: step "Shots on four devices (SpanShotsUITests)" after `inkp_setup`, before `run_shots ""` and before the device's photo count; span-shots-my: step "The joined months' photos on four devices (SpanMonthYearShotsUITests)" after `inkp_setup`, before `run_photos ""` and before the device's photo count · new in 1.5.1 V4''' (0k-56, L65, L66)
+
+```text
+          # 1.5.1 V4''' (docs/R1_5_1_CONTRACT.md §8.1, 0k-56; docs/R1_5_1.md L65, L66): an iPhone photo that these steps
+          # take with `simctl io screenshot` and that has the Dynamic Island in it is taken once more after 3 s.
+          # tools/ci/island.sh (sourced; its head says how) builds tools/ci/island_check.swift once a job into
+          # $RUNNER_TEMP in the background (island_setup), turns the check on for an iPhone only (island_device <id>:
+          # ids iphone*, so the iPhone 17 and the iPhone 18 Pro Max; never an iPad) and ends each checked device with
+          # "island count: <id> <n>" (island_count). The sites: tools/ci/span-photos.sh's watch_photos (the turned
+          # photos of span-shots-app, span-shots-my and the palette's retake: its second photo is taken by its own
+          # guarded simctl, under the same 75 s limit from the request, so a photo that does not come, a size that
+          # cannot be read or a turn that fails is answered "failed" as for its first photo; no second photo when 13 s
+          # or less of the 75 are left), J-4's and l10n's `shoot` right after their own simctl photo (island_shot; a
+          # second photo that is not written leaves the first, with "::warning::screenshot failed (…)"), and
+          # tools/shots/ink_retake.sh's takes 2 and 3 (island_shot, when the step sourced island.sh). The photo taken
+          # again is kept, island or not: no comparison and no gate changes, and an island that stays fails as before.
+          # The first photo is kept as <name>.island-first.png in the step's island folder with one line per such photo,
+          # in the log and in <id>.txt of that folder: "island: <id> <photo>: first=island retake=<island|clear|failed>
+          # after 3 s" (retake=failed: the second photo was not written or island_check could not read it, or, in
+          # watch_photos, 13 s or less of the 75 were left and none was taken, which the photo's answer says; a photo
+          # island_check cannot read: "island: <id> <photo>: not checked (island_check ended with <status>)", not
+          # counted). The island folder is island/ of the step's photo folder for span-shots-app, span-shots-my and
+          # l10n-shots (in their artifacts; their counts read the top folder, and l10n's PHOTOS leaves island/ out), and
+          # shots-island/ for J-4, outside shots/: J-4's `screenshots` and ja-baseline's photos are compared with
+          # tools/l10n/compare_shots.swift, which walks the subfolders and fails on a photo on one side only, so J-4's
+          # island photos go to their own artifacts (screenshots-island here, ja-baseline-island-<sha> in
+          # ja-baseline.yml). Readers of these artifacts (V, the language comparisons) leave island/ and every
+          # *.island-first.png out of their comparisons and counts (l10n's listing at the end of "Shots", `find "$OUT"
+          # -name '*.png'`, shows them; island/<id>.txt is there even when it is empty). With the checker not built, or
+          # not an iPhone, every photo is taken exactly as before. iPads are not checked. tools/ci/island_check.swift:
+          # the photo is 1206x2622 (iPhone 17) or 1320x2868 (the 6.9-inch iPhone), either way up; the island's box, 42
+          # px from the top edge (portrait) or from the left or right edge (landscape), 110 px deep and 376 px long on
+          # the iPhone 17 (284 px on the 6.9-inch), has at least 36,000 black pixels (27,000 on the 6.9-inch, about the
+          # same share of its box) and at most 20 % of a 6-px ring around it black; exit 0 no island, 3 the island, 1 or
+          # 2 not read. Why: SpringBoard draws its island over the app, and a simctl capture leaves it out unless
+          # SpringBoard is late at that moment; then the photo has a black pill, 38,540 px on the iPhone 17 (the same
+          # pixels on the runner and locally) and 28,420 px on the 6.9-inch iPhone (measured on a throw-away iPhone 18
+          # Pro Max with its SpringBoard stopped; the runner's photo below has 28,416). The trial 3 (r151-alt-ink1
+          # 6a4403d, run 48899791947) stopped on one: the palette iphone-landscape-week-hand-left of a quieted iPhone
+          # (strong 39,447, box y 414-1205 x 0-152; all 506 other copies of that photo lack it), the lead's stop L65.
+          # Seen with nothing else changed, without Q: 1.5 V3's span-app iphone-landscape-week-boundary (12/5), 1.5.1
+          # V1's l10n pt-BR iphone-portrait-week (12/10) and at least 7 more in the kept artifacts (l10n es, fr and
+          # zh-Hans iphone-portrait-week, a J-4 read-only photo, a Duo photo, a span-app margin), and on the 6.9-inch
+          # iPhone 1.5's span-shots-my iphone69-landscape-month-fit (docs/R1_5.md: its strong 29,143 px; found to be the
+          # island in the review of 12/12), several at a device's first launch in a language or its first landscape
+          # launch (the trial's: its slowest launch, 21.4 s). Locally (throw-away iPhone 17s on iOS 27.2 24B8117) the
+          # island came at an app's launch or end and at an appearance switch (for less than 1.5 s), whenever
+          # SpringBoard was stopped (SIGSTOP; gone 0.3-0.5 s after SIGCONT) and when two simctl captures ran at once;
+          # never in an XCUIScreen capture. So the cause is a capture artifact of simctl, not the app and not Q (L66
+          # (1)); 3 s is twice the longest local transition. The checker: yes on the 3 known iPhone 17 island photos and
+          # on 6 of the 6.9-inch iPhone (5 local ones taken with its SpringBoard stopped, and the runner's one), no on
+          # 431 iPhone photos of V3's artifacts (285 + 35 iPhone 17, 91 + 20 iPhone 18 Pro Max) and on 1,639 kept
+          # 6.9-inch photos; it first had the iPhone 17's box for the 6.9-inch too and read no 6.9-inch island (fixed
+          # after the review). The watcher on throw-away iPhone 17s, its SpringBoard stopped (SIGSTOP) around a request:
+          # 3.5 s, 1 first photo of 4 with the island, taken again clear; 10 s, both with it, the second kept
+          # (retake=island); the step went on. Again after the review of 12/12, the amended tools on a throw-away iPhone
+          # 17 and a throw-away iPhone 18 Pro Max, one at a time, the watcher as span-shots-app and span-shots-my run
+          # it: SpringBoard stopped for 2.5 s (the request 0.8 s in) or 3.5 s gave the island in 11 of 12 first photos
+          # (6 of 6 and 5 of 6), each taken again clear; 10 s, both photos with it on both devices (retake=island,
+          # kept); J-4's shoot on the Pro Max (set -euo pipefail): 2 short stops island then clear, 1 long island then
+          # island; "island count: iphone 7", "iphone69 6" and "iphone69 3"; every step went on. The checker before that
+          # fix read those 9 Pro Max first photos "no". The cost: 3 s and one photo per island (none otherwise; the
+          # check itself is well under a second), the swiftc in the background (an iPhone waits for it at most 300 s;
+          # every iPhone here comes after a boot). Not shown: what makes SpringBoard late on the runner, and whether
+          # sim-quiet changes how often (rate ratio 0.23-260, L66); the retake on the 6.9-inch iPhone on the runner (its
+          # box is measured on 6 photos; the trial 4 has no 6.9-inch device); island_check has no time limit of its own
+          # (a photo takes well under a second; a hang would hold up the watcher, whose test then waits its 90 s, or the
+          # step); the photos XCTest takes itself (XCUIScreen; the frozen tests' photos) and the simctl photos of
+          # store-shots.yml and duo.yml, not checked; a SpringBoard late for more than about 4 s keeps the island in the
+          # photo taken again; the QUICK path takes no photo (the trial 4 first runs this on CI).
+```
