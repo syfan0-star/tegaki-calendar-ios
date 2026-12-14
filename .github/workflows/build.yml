@@ -36,6 +36,7 @@ concurrency:
 jobs:
   build-and-test:
     name: Build and test (iOS Simulator)
+    # trial 6 (r151-alt-ink1, not for merge): rules = TRIAL6.md sha256 e437c356efc2b0acdb1d3c0f2cf57d637959ac126f2f0204a0dd32b53f8d9975
     if: false
     # N10
     runs-on: xcode-27
@@ -1438,7 +1439,7 @@ jobs:
   # N60
   ui-tests:
     name: UI tests (iPhone)
-    if: false
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
     # N61
     runs-on: xcode-27
     timeout-minutes: 105
@@ -1701,6 +1702,7 @@ jobs:
           # query) and its tap never reached the app. Boot first and let it settle.
           xcrun simctl boot "$UDID" 2>/dev/null || true
           xcrun simctl bootstatus "$UDID" -b
+          bash tools/ci/sim-quiet.sh "$UDID" iphone || true    # N204
           sleep 60
           mkdir -p shots/ui-tests
           rm -rf build/ui-tests.xcresult
@@ -2190,7 +2192,8 @@ jobs:
     if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
     # N96
     runs-on: xcode-27
-    timeout-minutes: 155
+    # N206
+    timeout-minutes: 175
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -2337,7 +2340,6 @@ jobs:
       # N102
       - name: Build the UI tests for the iPhone 17 (1.4.2)
         id: l10nuibuild
-        if: false
         continue-on-error: true
         timeout-minutes: 15
         run: |
@@ -2355,10 +2357,9 @@ jobs:
 
       # N103
       - name: Shots (13-inch iPad and iPhone 17)
-        timeout-minutes: 70
+        # N206
+        timeout-minutes: 90
         continue-on-error: true
-        env:
-          TRIAL_V: l10n-iphone
         run: |
           set -uo pipefail
           APP="$(find build/DerivedData -name "TegakiCalendar.app" -path "*iphonesimulator*" -not -path "*/Index.noindex/*" | head -1)"
@@ -2402,13 +2403,12 @@ jobs:
           # after 3 such photos of a device, or 180 s of them in this step). Every result is a line of shots/l10n/ink.txt
           # (tools/shots/ink_retake.sh). INK_STALE counts per device.
           INK_LOG="$OUT/ink.txt"
+          INK_KEEP="$OUT/ink-retake"    # N205
           . "$GITHUB_WORKSPACE/tools/shots/ink_retake.sh"
           ink_build
           # N203
           . "$GITHUB_WORKSPACE/tools/ci/island.sh"
           island_setup "$OUT/island" || true
-          TRIAL_ISLAND_FORCE=en/iphone-portrait-year.png
-          echo "trial (r151-alt-ink1): arm ${TRIAL_V:-?}: the iphone only (ipad13 left out); no sim-quiet in this job (none in V4'''); the island check (N203) as in V4'''; forced island on the first photo of: $TRIAL_ISLAND_FORCE"
           # language|region (docs/M7B_CONTRACT.md §7.5). 1.4.2: LanguageUITests' shotLanguages has the same pairs (with
           # ja|ja_JP first) for the XCUI photos of the step "Localized XCUI shots": change both together.
           LANGS="en|en_US zh-Hans|zh_CN zh-Hant|zh_TW ko|ko_KR fr|fr_FR de|de_DE it|it_IT es|es_MX pt-BR|pt_BR"
@@ -2421,27 +2421,27 @@ jobs:
             done
           }
           shoot() {  # shoot <folder> <file> <launch args…>: one shot; a failure only loses this one file
-            local FOLDER="$1" FILE="$2"
+            local FOLDER="$1" FILE="$2" WAIT=9
+            case "$2" in *-sheet-holidays.png) WAIT=15 ;; esac    # N205
             shift 2
             mkdir -p "$OUT/$FOLDER"
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
             sleep 1
             xcrun simctl launch "$UDID" "$BUNDLE" --screenshot-mode --screenshot-month 2026-10 "$@" || { echo "::warning::launch failed ($FOLDER/$FILE)"; return 0; }
-            sleep 9
+            sleep "$WAIT"
             # `grep` without -q reads the whole list (docs/M7C.md, S1 の残り, decision 8): with -q it stops at the first match,
             # simctl, still writing the list, gets SIGPIPE, and pipefail makes the pipeline fail although the app is in
             # the list (a false warning in 0–9 of build.yml's photos and 5–14 of l10n-shots' in the runs of 11/11–12;
             # none in the prototype's span-shots, removed in S6, which read the whole list). An app not in the list, or no list, still warns.
-            xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep tegakicalendar > /dev/null || echo "::warning::The app is not running after 9 s ($FOLDER/$FILE)"
+            xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep tegakicalendar > /dev/null || echo "::warning::The app is not running after $WAIT s ($FOLDER/$FILE)"
             xcrun simctl io "$UDID" screenshot "$OUT/$FOLDER/$FILE" || echo "::warning::screenshot failed ($FOLDER/$FILE)"
             island_shot "$UDID" "$OUT/$FOLDER/$FILE" "$FOLDER/$FILE" || true
-            ink_retake "$OUT/$FOLDER/$FILE" "$FOLDER/$FILE" 9 --screenshot-mode --screenshot-month 2026-10 "$@"
+            ink_retake "$OUT/$FOLDER/$FILE" "$FOLDER/$FILE" "$WAIT" --screenshot-mode --screenshot-month 2026-10 "$@"
           }
           # device-id | exact first choice | prefix fallbacks (in order)
           for SPEC in "ipad13|iPad Pro 13-inch (M5)|iPad Pro 13,iPad Air 13" \
                       "iphone|iPhone 17|iPhone 17,iPhone"; do
             ID="${SPEC%%|*}"; REST="${SPEC#*|}"; EXACT="${REST%%|*}"; PREFIXES="${REST#*|}"
-            [ "$ID" = iphone ] || { echo "trial (r151-alt-ink1): $ID left out (arm ${TRIAL_V:-?})"; continue; }
             FOUND="$(xcrun simctl list -j devices available | SIM_EXACT="$EXACT" SIM_PREFIXES="$PREFIXES" python3 -c '
           import json, os, re, sys
           devices = json.load(sys.stdin).get("devices", {})
@@ -2480,6 +2480,7 @@ jobs:
             sim_env "$ID" "$UDID" >> "$OUT/env.txt" || echo "::warning::no runtime line for $ID"
             xcrun simctl boot "$UDID" || true
             xcrun simctl bootstatus "$UDID" -b || { echo "::warning::$ID ($NAME) did not boot; skipping."; continue; }
+            bash tools/ci/sim-quiet.sh "$UDID" "$ID" 420 || true    # N204
             xcrun simctl ui "$UDID" appearance light || true
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             if ! xcrun simctl install "$UDID" "$APP"; then
@@ -2491,13 +2492,6 @@ jobs:
             sleep 120
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
             island_device "$ID" || true
-            if [ -n "$TRIAL_ISLAND_FORCE" ] && [ -n "$ISLAND_CHECK" ] && [ -x "$PWD/tools/ci/trial-island-force.sh" ]; then
-              export TRIAL_ISLAND_FORCE TRIAL_ISLAND_REAL="$ISLAND_CHECK" TRIAL_ISLAND_MARK="$RUNNER_TEMP/trial-island-forced-$ID" TRIAL_ISLAND_LOG="$PWD/$OUT/trial-island-forced-$ID.txt"
-              ISLAND_CHECK="$PWD/tools/ci/trial-island-force.sh"
-              echo "trial (r151-alt-ink1): $ID: the island check answers \"island\" for the first photo of $TRIAL_ISLAND_FORCE only (tools/ci/trial-island-force.sh); that photo taken again and every other photo are read by island_check"
-            else
-              echo "trial (r151-alt-ink1): $ID: no forced island (force \"$TRIAL_ISLAND_FORCE\", checker \"$ISLAND_CHECK\")"
-            fi
             if [ "$ID" = "ipad13" ]; then
               for P in $LANGS; do
                 L="${P%%|*}"
@@ -2538,7 +2532,6 @@ jobs:
               shoot pseudo "$ID-portrait-sheet-$SHEET.png" --screenshot-page month --screenshot-sheet "$SHEET" -AppleLanguages "(en)" -NSDoubleLocalizedStrings YES
             done
             island_count "$ID" || true
-            if [ -s "$OUT/trial-island-forced-$ID.txt" ]; then cat "$OUT/trial-island-forced-$ID.txt"; else echo "trial (r151-alt-ink1): $ID: forced islands: none"; fi
             # The gaps in the app's words, once per device: Foundation logs what the Bundle does not have.
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
             sleep 1
@@ -2560,7 +2553,7 @@ jobs:
 
       # N104
       - name: Localized XCUI shots (iPhone 17, 1.4.2)
-        if: false
+        if: ${{ !cancelled() && steps.l10nuibuild.outcome == 'success' }}
         timeout-minutes: 60
         continue-on-error: true
         run: |
@@ -2576,6 +2569,7 @@ jobs:
             echo "::warning::The iPhone 17 ($UDID) did not boot again: no XCUI photos (1.4.2)."
             exit 0
           fi
+          bash tools/ci/sim-quiet.sh "$UDID" iphone-xcui 240 || true    # N204
           xcrun simctl ui "$UDID" appearance light || true
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
           sleep 30
@@ -2635,6 +2629,7 @@ jobs:
             xcrun simctl shutdown "$UDID" || true
             xcrun simctl boot "$UDID" 2>/dev/null || true
             if xcrun simctl bootstatus "$UDID" -b > /dev/null; then
+              bash tools/ci/sim-quiet.sh "$UDID" iphone-xcui-again 240 || true    # N204
               xcrun simctl ui "$UDID" appearance light || true
               xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
               sleep 30
@@ -2704,14 +2699,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: l10n-screenshots-l10n-iphone
+          name: l10n-screenshots
           path: shots/l10n
           retention-days: 7
           if-no-files-found: warn
 
       # N106
       - name: The simulators used are the table's (1.4)
-        if: false
+        if: ${{ !cancelled() && env.QUICK != 'true' }}
         env:
           ENV_TXT: shots/l10n/env.txt
         run: |
@@ -2768,10 +2763,11 @@ jobs:
   # N108
   blank-paper:
     name: Blank paper shots (1.1.1)
-    if: false
+    if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
     # N109
     runs-on: xcode-27
-    timeout-minutes: 200
+    # N206
+    timeout-minutes: 240
     continue-on-error: true
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -2919,7 +2915,8 @@ jobs:
 
       # N115
       - name: Shots on four devices
-        timeout-minutes: 120
+        # N206
+        timeout-minutes: 150
         continue-on-error: true
         run: |
           set -uo pipefail
@@ -2991,6 +2988,7 @@ jobs:
             sim_env "$ID" "$UDID" >> shots/blank/env.txt || echo "::warning::no runtime line for $ID"
             xcrun simctl boot "$UDID" || true
             xcrun simctl bootstatus "$UDID" -b || { echo "::warning::$ID ($NAME) did not boot; skipping."; continue; }
+            bash tools/ci/sim-quiet.sh "$UDID" "$ID" || true    # N204
             xcrun simctl ui "$UDID" appearance light || true
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             sleep 60    # the banner of a freshly booted simulator, docs/M6.md §5.1
@@ -3031,6 +3029,7 @@ jobs:
           echo "ipad13: $UDID"
           xcrun simctl boot "$UDID" 2>/dev/null || true
           if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::error::The 13-inch iPad did not boot."; exit 1; fi
+          bash tools/ci/sim-quiet.sh "$UDID" ipad13-palette 240 || true    # N204
           xcrun simctl ui "$UDID" appearance light || true
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
           sleep 60    # the banner of a freshly booted simulator, docs/M6.md §5.1
@@ -3083,6 +3082,7 @@ jobs:
             echo "$ID: $UDID"
             xcrun simctl boot "$UDID" 2>/dev/null || true
             xcrun simctl bootstatus "$UDID" -b > /dev/null || { echo "::warning::$ID did not boot; skipping."; continue; }
+            bash tools/ci/sim-quiet.sh "$UDID" "$ID-memo" 240 || true    # N204
             xcrun simctl ui "$UDID" appearance light || true
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             sleep 60    # the banner of a freshly booted simulator, docs/M6.md §5.1
@@ -3216,15 +3216,12 @@ jobs:
   # N122
   span-shots-app:
     name: span-shots (1.3 app)
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
+    if: false
     # N123
     runs-on: xcode-27
     # N191
-    timeout-minutes: 165
-    strategy:
-      fail-fast: false
-      matrix:
-        v: [q-iphone-1, q-iphone-2, q-ipad11, control-iphone]
+    # N206
+    timeout-minutes: 185
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -3381,11 +3378,8 @@ jobs:
       - name: Shots on four devices (SpanShotsUITests)
         id: devices
         # N191
-        timeout-minutes: 120
-        # trial 5 (r151-alt-ink1, not for merge): rules = TRIAL5.md sha256 29dcaf01953df419c62a28bec65799735825e99919ce2c26f8e776e17ead13cc (TRIAL4 v2 + the iPhone band-1 rule in L64's form, L68)
-        env:
-          INKP_TRIAL_SHORT: ""
-          TRIAL_V: ${{ matrix.v }}
+        # N206
+        timeout-minutes: 140
         run: |
           set -uo pipefail
           OUT="$PWD/shots/span-app"
@@ -3423,21 +3417,16 @@ jobs:
           span_photo_setup "$RUNNER_TEMP/span-photo-parts"
           # N191
           . tools/ci/ink-photos.sh
-          inkp_setup palette 120
+          inkp_setup palette 140
           # N203
           . tools/ci/island.sh
           island_setup "$OUT/island" || true
-          case "${TRIAL_V:-}" in *ipad11) TRIAL_DEV=ipad11 ;; *) TRIAL_DEV=iphone ;; esac
-          case "${TRIAL_V:-}" in control*) TRIAL_QUIET=0 ;; *) TRIAL_QUIET=1 ;; esac
-          case "${TRIAL_V:-}" in q-iphone-2) TRIAL_ISLAND_FORCE=iphone-landscape-week-overview.png ;; *) TRIAL_ISLAND_FORCE="" ;; esac
-          echo "trial (r151-alt-ink1): arm ${TRIAL_V:-?}: the $TRIAL_DEV only; TRIAL_QUIET=$TRIAL_QUIET (0: tools/ci/sim-quiet.sh is not called); the island check (N203) as in V4'''; forced island on the first photo of: ${TRIAL_ISLAND_FORCE:-none}; no forced retake (INKP_TRIAL_SHORT \"${INKP_TRIAL_SHORT:-}\")"
           # device-id | exact first choice | prefix fallbacks (in order)
           for SPEC in "ipad11|iPad Air 11-inch (M4)|iPad Air 11,iPad Pro 11" \
                       "ipadmini|iPad mini (A17 Pro)|iPad mini" \
                       "ipad13|iPad Pro 13-inch (M5)|iPad Pro 13,iPad Air 13" \
                       "iphone|iPhone 17|iPhone 17,iPhone"; do
             ID="${SPEC%%|*}"; REST="${SPEC#*|}"; EXACT="${REST%%|*}"; PREFIXES="${REST#*|}"
-            [ "$ID" = "$TRIAL_DEV" ] || { echo "trial (r151-alt-ink1): $ID left out (arm ${TRIAL_V:-?})"; continue; }
             FOUND="$(xcrun simctl list -j devices available | SIM_EXACT="$EXACT" SIM_PREFIXES="$PREFIXES" python3 -I -c '
           import json, os, re, sys
           devices = json.load(sys.stdin).get("devices", {})
@@ -3474,18 +3463,11 @@ jobs:
             echo "$ID: $NAME ($UDID)"
             sim_env "$ID" "$UDID" >> "$OUT/env.txt" || echo "::warning::no runtime line for $ID"
             STARTED="$(date +%s)"
-            echo "trial (r151-alt-ink1): $ID T0 (STARTED) $STARTED = $(date -u -r "$STARTED" +%H:%M:%SZ); hw.ncpu $(sysctl -n hw.ncpu 2>/dev/null || echo '?'), hw.memsize $(sysctl -n hw.memsize 2>/dev/null || echo '?'); the device's process census every 5 s in census-$ID.jsonl"
-            touch "$RUNNER_TEMP/trial-t0-$ID" || true
-            python3 -I tools/ci/trial-census.py "$UDID" "$ID" "$STARTED" "$OUT/census-$ID.jsonl" > /dev/null 2> "$OUT/census-$ID.err" &
-            CENSUS=$!
             xcrun simctl boot "$UDID" 2>/dev/null || true
             if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::error::$ID ($NAME) did not boot."; FAILED=1; continue; fi
-            echo "trial (r151-alt-ink1): $ID: before N201 at $(date +%s) (T0+$(( $(date +%s) - STARTED )) s)"
             # N201
             # N202
-            [ "${TRIAL_QUIET:-1}" = 0 ] && echo "trial (r151-alt-ink1): $ID: TRIAL_QUIET=0 (arm ${TRIAL_V:-?}): tools/ci/sim-quiet.sh is not called" || \
-            bash tools/ci/sim-quiet.sh "$UDID" "$ID" || true
-            echo "trial (r151-alt-ink1): $ID: after N201 at $(date +%s) (T0+$(( $(date +%s) - STARTED )) s)"
+            bash tools/ci/sim-quiet.sh "$UDID" "$ID" 420 || true
             xcrun simctl ui "$UDID" appearance light || true
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             sleep 60
@@ -3544,13 +3526,6 @@ jobs:
             }
             # N203
             island_device "$ID" || true
-            if [ -n "$TRIAL_ISLAND_FORCE" ] && [ -n "$ISLAND_CHECK" ] && [ -x "$PWD/tools/ci/trial-island-force.sh" ]; then
-              export TRIAL_ISLAND_FORCE TRIAL_ISLAND_REAL="$ISLAND_CHECK" TRIAL_ISLAND_MARK="$RUNNER_TEMP/trial-island-forced-$ID" TRIAL_ISLAND_LOG="$OUT/trial-island-forced-$ID.txt"
-              ISLAND_CHECK="$PWD/tools/ci/trial-island-force.sh"
-              echo "trial (r151-alt-ink1): $ID: the island check answers \"island\" for the first photo of $TRIAL_ISLAND_FORCE only (tools/ci/trial-island-force.sh); that photo taken again and every other photo are read by island_check"
-            else
-              echo "trial (r151-alt-ink1): $ID: no forced island (force \"$TRIAL_ISLAND_FORCE\", checker \"$ISLAND_CHECK\")"
-            fi
             run_shots ""
             # The simulator, not the app (docs/M7C.md, FLAKE-1): in runs with every job a launch has timed out
             # (ipad13, r13-w-ui1 43681366335) and the background assertion has timed out (iphone, r13 43699389888). Only
@@ -3570,12 +3545,9 @@ jobs:
                 xcrun simctl shutdown "$UDID" || true
                 xcrun simctl boot "$UDID" 2>/dev/null || true
                 if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::warning::$ID ($NAME) did not boot again."; fi
-                echo "trial (r151-alt-ink1): $ID-again: before N201 at $(date +%s) (T0+$(( $(date +%s) - STARTED )) s)"
                 # N201
                 # N202
-                [ "${TRIAL_QUIET:-1}" = 0 ] && echo "trial (r151-alt-ink1): $ID-again: TRIAL_QUIET=0 (arm ${TRIAL_V:-?}): tools/ci/sim-quiet.sh is not called" || \
-                bash tools/ci/sim-quiet.sh "$UDID" "$ID-again" || true
-                echo "trial (r151-alt-ink1): $ID-again: after N201 at $(date +%s) (T0+$(( $(date +%s) - STARTED )) s)"
+                bash tools/ci/sim-quiet.sh "$UDID" "$ID-again" 240 || true
                 xcrun simctl ui "$UDID" appearance light || true
                 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
                 sleep 60
@@ -3621,14 +3593,6 @@ jobs:
             inkp_palette
             # N203
             island_count "$ID" || true
-            kill "${CENSUS:-}" 2>/dev/null || true
-            wait "${CENSUS:-}" 2>/dev/null || true
-            echo "trial (r151-alt-ink1): $ID census stopped at $(date +%s): $( (wc -l < "$OUT/census-$ID.jsonl") 2>/dev/null | tr -d ' ') lines"
-            ( find "$HOME/Library/Logs/DiagnosticReports" "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Logs/CrashReporter" -type f -newer "$RUNNER_TEMP/trial-t0-$ID" -exec stat -f '%m %z %N' {} \; 2>/dev/null || true ) > "$OUT/crash-$ID.txt"
-            echo "trial (r151-alt-ink1): $ID crash reports since T0 (host and device): $( (wc -l < "$OUT/crash-$ID.txt") 2>/dev/null | tr -d ' ') (crash-$ID.txt)"
-            mkdir -p "$OUT/crash-$ID" && find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -type f \( -name 'chronod*' -o -iname '*poster*' -o -iname '*widget*' -o -name 'NewsToday*' -o -name 'NewsTag*' -o -name '*ControlsExtension*' -o -name 'SpringBoard*' -o -name 'backboardd*' \) -newer "$RUNNER_TEMP/trial-t0-$ID" -exec cp -p {} "$OUT/crash-$ID/" \; 2>/dev/null || true
-            echo "trial (r151-alt-ink1): $ID host crash reports of chronod, PosterBoard, the poster and widget extensions, SpringBoard and backboardd since T0, copied: $(find "$OUT/crash-$ID" -type f 2>/dev/null | wc -l | tr -d ' ') (crash-$ID/)"
-            if [ -s "$OUT/trial-island-forced-$ID.txt" ]; then cat "$OUT/trial-island-forced-$ID.txt"; else echo "trial (r151-alt-ink1): $ID: forced islands: none"; fi
             echo "$ID: $(find "$OUT" -maxdepth 1 -name "$ID-*.png" | wc -l | tr -d ' ') photos, $(( $(date +%s) - STARTED )) s with the boot"
             MINUTES=$(( ($(date +%s) - STARTED) / 60 + 2 ))
             xcrun simctl spawn "$UDID" log show --last "${MINUTES}m" --style compact --predicate 'process == "TegakiCalendar"' > "$OUT/$ID-log.txt" 2>&1 || true
@@ -3662,7 +3626,7 @@ jobs:
 
       # N131
       - name: The simulators used are the table's (1.4)
-        if: false
+        if: ${{ !cancelled() && env.QUICK != 'true' }}
         timeout-minutes: 3
         env:
           ENV_TXT: shots/span-app/env.txt
@@ -3737,7 +3701,7 @@ jobs:
 
       # N133
       - name: The shift pairs and the old versions' margins (gates)
-        if: false
+        if: ${{ !cancelled() }}
         timeout-minutes: 12
         run: |
           set -uo pipefail
@@ -3897,7 +3861,7 @@ jobs:
         timeout-minutes: 15
         uses: actions/upload-artifact@v4
         with:
-          name: span-shots-app-${{ matrix.v }}
+          name: span-shots-app
           # N136
           path: |
             shots/span-app
@@ -3912,7 +3876,7 @@ jobs:
         timeout-minutes: 10
         uses: actions/upload-artifact@v4
         with:
-          name: palette-shots-${{ matrix.v }}
+          name: palette-shots
           path: shots/span-app/palette
           retention-days: 7
           if-no-files-found: warn
@@ -3966,7 +3930,7 @@ jobs:
         timeout-minutes: 10
         uses: actions/upload-artifact@v4
         with:
-          name: span-shots-app-languages-${{ matrix.v }}
+          name: span-shots-app-languages
           path: shots/span-app/lang
           retention-days: 7
           if-no-files-found: warn
@@ -4048,8 +4012,7 @@ jobs:
   # N141
   span-shots-my:
     name: span-shots-my (1.4.3 months)
-    needs: compat-v1-0
-    if: false
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
     # N142
     runs-on: xcode-27
     timeout-minutes: 160
@@ -4247,6 +4210,7 @@ jobs:
           boot_device() {  # boot_device <udid>: boots it, light, the status bar at 9:41, 60 s for the banner (docs/M6.md §5.1)
             xcrun simctl boot "$1" 2>/dev/null || true
             xcrun simctl bootstatus "$1" -b > /dev/null || return 1
+            bash tools/ci/sim-quiet.sh "$1" "$ID" || true    # N204
             xcrun simctl ui "$1" appearance light || true
             xcrun simctl status_bar "$1" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             sleep 60
@@ -4656,8 +4620,7 @@ jobs:
   # N156
   fixed-rows-shots:
     name: fixed-rows-shots (1.4.4)
-    needs: compat-v1-0
-    if: false
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
     # N157
     runs-on: xcode-27
     timeout-minutes: 190
@@ -4846,6 +4809,7 @@ jobs:
           boot_device() {  # boot_device <udid>: boots it, light, the status bar at 9:41, 60 s for the banner (docs/M6.md §5.1)
             xcrun simctl boot "$1" 2>/dev/null || true
             xcrun simctl bootstatus "$1" -b > /dev/null || return 1
+            bash tools/ci/sim-quiet.sh "$1" "$ID" || true    # N204
             xcrun simctl ui "$1" appearance light || true
             xcrun simctl status_bar "$1" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             sleep 60
@@ -5140,6 +5104,7 @@ jobs:
           touch "$RUNNER_TEMP/event-drag-ipad.start" || true    # the crash reports of this step only (find -newer below)
           xcrun simctl boot "$UDID" 2>/dev/null || true
           if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::error::The 13-inch iPad did not boot."; exit 1; fi
+          bash tools/ci/sim-quiet.sh "$UDID" ipad13-drag 240 || true    # N204
           xcrun simctl ui "$UDID" appearance light || true
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
           sleep 60    # the banner of a freshly booted simulator, docs/M6.md §5.1
@@ -5221,6 +5186,7 @@ jobs:
             local FRESH=0
             if xcrun simctl boot "$1" 2>/dev/null; then FRESH=1; fi
             xcrun simctl bootstatus "$1" -b > /dev/null || return 1
+            if [ "$FRESH" = 1 ]; then bash tools/ci/sim-quiet.sh "$1" "$ID-event" 240 || true; fi    # N204
             xcrun simctl ui "$1" appearance light || true
             xcrun simctl status_bar "$1" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             if [ "$FRESH" = 1 ]; then sleep 60; fi    # docs/M6.md §5.1
