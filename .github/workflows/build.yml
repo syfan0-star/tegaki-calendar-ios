@@ -36,6 +36,8 @@ concurrency:
 jobs:
   build-and-test:
     name: Build and test (iOS Simulator)
+    # trial 6 v3 (r151-alt-ink1, not for merge): rules = TRIAL6.md version 3 sha256 79a15468563d9677d1f4deb5f5069e7457ea449adb02bfd12bc21a575e04422d
+    if: false
     # N10
     runs-on: xcode-27
     # N11
@@ -1815,7 +1817,7 @@ jobs:
     name: compat-v1.0
     # N74
     # N180
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || (startsWith(github.ref_name, 'r14-q-') && github.ref_name != 'r14-q-m1') || github.ref_name == 'r141-quick' || (startsWith(github.ref_name, 'r141-q-') && github.ref_name != 'r141-q-m1') || github.ref_name == 'r142-quick' || (startsWith(github.ref_name, 'r142-q-') && github.ref_name != 'r142-q-m1') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || (startsWith(github.ref_name, 'r143-q-') && github.ref_name != 'r143-q-m1') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || (startsWith(github.ref_name, 'r144-q-') && github.ref_name != 'r144-q-m1') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || (startsWith(github.ref_name, 'r145-q-') && github.ref_name != 'r145-q-m1') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || (startsWith(github.ref_name, 'r15-q-') && github.ref_name != 'r15-q-m1') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || (startsWith(github.ref_name, 'r151-q-') && github.ref_name != 'r151-q-m1') || startsWith(github.ref_name, 'r151-w-')) }}
+    if: false
     # N75
     runs-on: macos-26
     timeout-minutes: 65
@@ -3214,7 +3216,7 @@ jobs:
   # N122
   span-shots-app:
     name: span-shots (1.3 app)
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
+    if: false
     # N123
     runs-on: xcode-27
     # N191
@@ -4010,7 +4012,6 @@ jobs:
   # N141
   span-shots-my:
     name: span-shots-my (1.4.3 months)
-    needs: compat-v1-0
     if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
     # N142
     runs-on: xcode-27
@@ -4619,7 +4620,6 @@ jobs:
   # N156
   fixed-rows-shots:
     name: fixed-rows-shots (1.4.4)
-    needs: compat-v1-0
     if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
     # N157
     runs-on: xcode-27
