@@ -617,6 +617,15 @@ extension InkCanvasView {
         /// How many times `setDrawing` put a drawing on the canvas (tests: the light path of §3.6
         /// must not rebuild it).
         private(set) var setDrawingCount = 0
+        // 1.5.1 (docs/R1_5_1_CONTRACT.md 0k-59, L74): the drawing put on again after the first zoom.
+        /// The newest redraw scheduled by a first zoom (`scheduleRedrawAfterFirstZoom`): an older one does nothing.
+        private var firstRedrawGeneration = 0
+        /// The redraw found the pen down, a settle wait, a lasso move or an event hold: the next apply (after the lift or the
+        /// hold) schedules it again.
+        private var firstRedrawOwed = false
+        /// Tests only (set in Debug builds): the last redraw after a first zoom — the strokes the canvas held after it and
+        /// the zoom it was done at. Read after the step, never between its two assignments (the step is the measured one).
+        private(set) var lastFirstRedraw: (drawn: Int, zoom: CGFloat)?
         /// Strokes the eraser erased since the last report (§2.5): added up until the report goes out
         /// (`scheduleEraseReport`), carried over when a new touch cuts the wait for it short.
         private var erasedSinceReport = 0
@@ -806,6 +815,8 @@ extension InkCanvasView {
             // M5 (M5_CONTRACT §3.1): after `tool` (its didSet sets this from the tool alone).
             overlay.isUserInteractionEnabled = parent.tool.isOverlayTool && !parent.readOnly
 
+            // 1.5.1 (0k-59, L74): the canvas has no size and zoom 1 here. PencilKit may leave tiles of this drawing undrawn
+            // for good, so it goes on again one turn after the first zoom (`scheduleRedrawAfterFirstZoom`).
             setDrawing(ledger.drawing(), on: canvas)
             canvas.contentSize = appliedLayout.size // zoom 1 until the first layout pass
             if spanState != nil { attachSpan(container) }
@@ -1135,6 +1146,8 @@ extension InkCanvasView {
             // after the hold owes the screen `.paperApplied`, on the next turn.
             if parent.holdForEvent { return }
             defer { if eventPaperWaiting { eventPaperWaiting = false; let send = parent.onEventGesture; deliverNextTurn { send(.paperApplied) } } }
+            // 1.5.1 (0k-59): the redraw after the first zoom found the pen down or the hold; it comes on the turn after this apply.
+            if firstRedrawOwed { firstRedrawOwed = false; scheduleRedrawAfterFirstZoom() }
             if spanState != nil { applyPendingSpan(); return }
             let wasApplyingGeometry = isApplyingGeometry
             isApplyingGeometry = true
@@ -1284,6 +1297,40 @@ extension InkCanvasView {
             canvas.undoManager?.removeAllActions()
         }
 
+        /// 1.5.1 (docs/R1_5_1_CONTRACT.md 0k-59, L74): PencilKit can leave whole tiles of a drawing undrawn for good when
+        /// the drawing came before the canvas had its size and first zoom (`attach`; on the simulator a tall year opened
+        /// short in 24 of 40 launches, the strokes all there and none drawn later). One main-actor turn after the first
+        /// zoom the ledger's drawing goes on again, the empty drawing first (the same drawing again healed nothing: 20 of
+        /// 40), as one synchronous step: nothing compares the canvas meanwhile (`isApplyingDrawing`; PencilKit tells of
+        /// each assignment at once), the map is bound to what the canvas holds, and PencilKit's undo is emptied last.
+        /// Split over a turn, the empty canvas would meet the full map in a diff and erase every stroke. Never under the
+        /// pen, a settle wait, a lasso move or an event hold (1.5 R4-6: nothing lands while the screen holds an event; owed
+        /// to the apply after the lift or the hold, `applyPending`); nothing after `detach` or a newer first zoom, or while
+        /// a new page waits for its rebuild (`resetScroll`: its own first zoom schedules its own).
+        private func scheduleRedrawAfterFirstZoom() {
+            firstRedrawGeneration += 1
+            let generation = firstRedrawGeneration
+            Task { @MainActor [weak self] in self?.redrawAfterFirstZoom(generation) }
+        }
+
+        private func redrawAfterFirstZoom(_ generation: Int) {
+            guard generation == firstRedrawGeneration, let canvas, !resetScroll else { return }
+            if isUsingTool || isSettling || isMovingSelection || parent.holdForEvent {
+                firstRedrawOwed = true
+                return
+            }
+            setDrawingCount += 1
+            isApplyingDrawing = true
+            canvas.drawing = PKDrawing()
+            canvas.drawing = ledger.drawing()
+            isApplyingDrawing = false
+            ledger.bind(to: canvas.drawing)
+            canvas.undoManager?.removeAllActions()
+            #if DEBUG
+            lastFirstRedraw = (canvas.drawing.strokes.count, canvas.zoomScale)
+            #endif
+        }
+
         // MARK: Geometry
 
         /// Recomputes the zoom limits (`ZoomPolicy.bounds`, M4C_CONTRACT §1.3) when the container's
@@ -1359,6 +1406,8 @@ extension InkCanvasView {
                 hasInitialZoom = true
                 lastLayoutSize = viewport
                 lastBounds = bounds
+                // 1.5.1 (0k-59, L74): the drawing set before this zoom goes on again on the next turn.
+                scheduleRedrawAfterFirstZoom()
                 syncPaperFrame()
                 // The screenshot and the first layout share the end-of-pinch path (M4C_CONTRACT §2.4).
                 scrollViewDidEndZooming(canvas, with: nil, atScale: zoom)

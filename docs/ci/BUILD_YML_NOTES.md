@@ -2566,6 +2566,8 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
 
 > L51 (2026-12-10): TermsNoticeTests left the list below with its class (docs/R1_5_1_CONTRACT.md 4th edition, 0k-43); the quick lane names eight classes.
 
+> 0k-59 (2026-12-16, after L74): InkFirstDrawingTests (the fix's own unit tests, not frozen) joined the list below as the ninth class, so the quick lane of r151-w-* runs them too (docs/R1_5_1_CONTRACT.md §5.4, §5.6, §6.1).
+
 ```text
       # 1.5.1 (docs/R1_5_1_CONTRACT.md §5.4, §6.1, 0k-4): the quick lane (r151-quick, r151-q-*, r151-w-*) also runs 1.5.1's
       # new classes, each by its whole name: EventFetchPacerTests, EventFetchLogTests and SyncTimeLogRoomsTests (role Y),
@@ -2759,7 +2761,12 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # (tools/ci/ink-photos.sh, sourced; its head says how). Why: in V3's attempt 1 (run 48689199149) the 13-inch iPad's
       # ipad13-portrait-month-top showed none of its three strokes (5,009 strongly differing pixels against 1.5's V3)
       # while the probe's lines said pk=3;ink=3: the strokes were in the canvas and not drawn yet when the photo was taken
-      # (the first launch after the simulator's boot). With span-shots-my's short photo (N195) it needed three counted
+      # (the first launch after the simulator's boot). [Corrected after L74 (contract 0k-59): "not drawn yet" was a guess.
+      # Measured on 2026-12-14, this shape (strokes all there, whole PencilKit tiles empty) is ink that is never drawn,
+      # not late, and V3's photo was very likely the same app fault (not shown for that photo itself): `attach` set the
+      # drawing before the canvas had its size and first zoom. 0k-59 fixes the order in the app; the retake below stays a
+      # check and does not show the ink is only late.]
+      # With span-shots-my's short photo (N195) it needed three counted
       # reruns, one more than V3's declaration allowed, so V3 was not V with no real failure (L56); L57 took this design.
       # XCUITest photos cannot be taken again after their test, so the check runs in the device loop, before the device is
       # shut down. `inkp_setup palette 120`, after span_photo_setup: the step's start (its time, a few seconds after the
@@ -2819,6 +2826,9 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
               # first run's (span_again_set_aside does not move late/) and is not read (a "late-first" line). About 14
               # photos × 4.5 s, about 1 min a run. Only run_shots passes it: not the dark run and not N191's retakes. Never
               # counted, never uploaded as a PNG, never fails anything.
+              # [After L75 (4), for V5: take 1 and its late photo both short (stop form E) is what L75 (4) calls a
+              # lasting miss; V5 reads it by L75 (4) (a residual case R-n, read first; N205), and V5's declaration says
+              # how the stop forms A-F read together with it.]
 ```
 
 ## N193 · job span-shots-app · in step "The span shots' handwriting (a warning only, 1.4 D1d)" · next step "Upload the span shots of the app" · new in 1.5.1 V4 (0k-52, L56, L57)
@@ -2993,6 +3003,8 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
 
 ## N201 · job span-shots-app · two places in step "Shots on four devices (SpanShotsUITests)": right after the device's `bootstatus`, and right after the `bootstatus` of the boot before the run once more · next step "The simulators used are the table's (1.4)" · new in 1.5.1 V4'' (0k-54, L62, L63)
 
+> Changed in part by N204 (1.5.1 V5, 0k-57): the order of the calls (`bootout` first), the limits, the places, `launchctl print` (gone) and the form of the line are N204's now. What is stopped, and why, still holds.
+
 ```text
             # 1.5.1 V4'' (docs/R1_5_1_CONTRACT.md §8.1, 0k-54; docs/R1_5_1.md L62, L63): right after each device's boot, and
             # again right after the boot before the run once more (when WEDGED or the watchdog shut the device down), the
@@ -3052,6 +3064,8 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
 ```
 
 ## N202 · job span-shots-app · two places in step "Shots on four devices (SpanShotsUITests)": right after each `# N201` (the device's boot, and the boot before the run once more) · next step "The simulators used are the table's (1.4)" · new in 1.5.1 V4''' (0k-55, L65, L66)
+
+> Changed in part by N204 (1.5.1 V5, 0k-57): the limits (read from the clock), the places and the form of the line are N204's now. The settle, and why, still holds.
 
 ```text
             # 1.5.1 V4''' (docs/R1_5_1_CONTRACT.md §8.1, 0k-55; docs/R1_5_1.md L65, L66): tools/ci/sim-quiet.sh (N201) now
@@ -3151,4 +3165,155 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
           # step); the photos XCTest takes itself (XCUIScreen; the frozen tests' photos) and the simctl photos of
           # store-shots.yml and duo.yml, not checked; a SpringBoard late for more than about 4 s keeps the island in the
           # photo taken again; the QUICK path takes no photo (the trial 4 first runs this on CI).
+```
+
+## N204 · jobs ui-tests, l10n-shots, blank-paper, span-shots-my, fixed-rows-shots · eleven new lines `bash tools/ci/sim-quiet.sh … || true    # N204`, each right after a device's `bootstatus`: ui-tests in the step that runs the UI tests; l10n-shots in "Shots (13-inch iPad and iPhone 17)" and twice in "Localized XCUI shots (iPhone 17, 1.4.2)" (the boot, and the boot before its retake); blank-paper in "Shots on four devices" and in its palette and memo steps; span-shots-my and fixed-rows-shots in `boot_device`; fixed-rows-shots also in "Event drag UI on an iPad (1.5)" and in the event shots' `boot_device` (a new boot only) · and span-shots-app's two calls (N201, N202) with a third argument · new in 1.5.1 V5 (0k-57, L72, L73)
+
+```text
+          # 1.5.1 V5 (docs/R1_5_1_CONTRACT.md §8.1, 0k-57; docs/R1_5_1.md L72, L73): tools/ci/sim-quiet.sh (N201, N202)
+          # is written again with limits read from the clock, and it runs at every simulator boot that XCUI tests use,
+          # not only span-shots-app's.
+          # Why: V4 (run 49171932272, 23b4902) was not accepted (L72). (1) In attempt 2 the l10n job's XCUI step, whose
+          # boot was not quieted, failed once at LanguageUITests.swift:545 "Timed out while evaluating UI query" (322 s)
+          # and passed after a new boot. In V3 and V4 queries of 14.5 s or more came on boots without the script in
+          # ui-tests, span-shots-my, blank-paper and l10n, all between T0+6 and T0+22 min. (2) On two of
+          # span-shots-app's four devices the script did not finish: it counted its limits in 0.2 s sleeps, and a sleep
+          # took 0.8 s or more on the loaded host. One "60 s" call (`disable` of chronod, which does nothing for the
+          # present boot) ran about 235 s on the iPad mini and used up the 150 s for all calls, so nothing was stopped
+          # there; on the iPhone PosterBoard and 16 poster extensions stayed.
+          # What changed in the script: every limit is a difference of $SECONDS (one launchctl call 300 s, 120 s of
+          # settling after the last call, the third argument in all, 600 s without it, one `ps` 20 s; a run ends at its
+          # total + 20 s at the latest); chronod and PosterBoard side by side; `bootout` first (it stops the burst now),
+          # then `disable` (it holds at the next boot); a stopped call cancels nothing; no `launchctl print` (the host's
+          # `ps` shows whether the service is gone). As before it runs as its own process, always exits 0, kills nothing
+          # but its own calls and prints one line: "sim quiet: <id> chronod=<off|on|?> PosterBoard=<off|on|?> (bootout
+          # rc a/b, disable rc c/d, call s e+f/g+h, <settled|not settled> after <n> s: chronod <c> PosterBoard <p>
+          # widget <w> poster <x>, samples <s> (no tree <t>))". a, c and e+f are chronod's, b, d and g+h PosterBoard's
+          # (the bootout's and the disable's seconds); rc 124 a call that was stopped, "-" one not made; n counts from
+          # the script's start.
+          # Names and totals in the order of the steps: ui-tests iphone (600); l10n ipad13 and iphone (420), iphone-xcui
+          # and iphone-xcui-again (240); blank-paper iphone69, ipad13, ipadmini, ipad11 (600), ipad13-palette (240), two
+          # <id>-memo (240); span-shots-app its four devices (420) and <id>-again (240); span-shots-my its four devices
+          # (600); fixed-rows its two devices (600), ipad13-drag (240), <id>-event (240, only when the device was not
+          # booted). 240 is for boots after the first, where the disable holds, and 420 where the step is tight. A run
+          # without a retake has 23 lines: ui-tests 1, l10n 3, blank-paper 7, span-shots-app 4, span-shots-my 4,
+          # fixed-rows 4.
+          # Reading: a record, not a gate. Quieted means off/off, `settled`, and bootout rc 0/0 on a device's first boot
+          # or 3/3 on a later one (no such service: the disable held). A disable with rc 124 leaves this boot quiet and
+          # the next one not. A bootout with rc 36 (still in progress) is printed as `on` even when the last sample counts
+          # 0: read the counts then (not seen so far). Not quieted, as before: build-and-test and ja-baseline.yml (no
+          # XCUI, the same lines in both), duo.yml, store-shots.yml. The app, its data and EventKit's daemon are not
+          # touched; no test looks at widgets, the wallpaper or notifications.
+          # Checked: with a fake xcrun and ps, 1 s for 20 s, 8 cases (normal, about 50 s a call as on V4's iPhone, a
+          # first call of about 235 s as on its iPad mini, the same for both services, nothing answers, a reboot, a `ps`
+          # that hangs, the total reached between bootout and disable): one line each, exit 0, the step goes on, no file
+          # left. On new simulators of this Mac's iOS 27.2 runtime, deleted afterwards: an iPhone 17, an iPad mini (A17
+          # Pro), an iPhone 18 Pro Max, and an iPhone 17 beside 16 busy loops (a host load of 60-200): off/off, bootout
+          # 0/0, disable 0/0, settled after 12, 24, 15 and 20 s, and no chronod or PosterBoard 60 s later; after a
+          # reboot bootout 3/3, settled after 8-14 s. `simctl ui` and `status_bar override` worked afterwards. With the
+          # two calls held about 110 s apart neither service came back in between (every sample 0), so `bootout` stays
+          # first. Measured again after the review on a new iPhone 17 (116 s) and a new iPad mini (A17 Pro) (122 s): 66
+          # samples, all 0, and both still gone after the disable and a reboot.
+          # Cost: 15-79 s a first boot in the trials with N202's script (a later boot a few seconds); the total + 20 s
+          # at worst (N206 has the steps' sums). Not shown: the script on a loaded runner (the case that broke N202's
+          # cannot be made there); the iPad mini on iOS 27.0 and the iPhone 18 Pro Max quieted on CI (first in the trial
+          # 6, r151-alt-ink1); stalls that have another cause than the two bursts.
+```
+
+## N205 · jobs l10n-shots and blank-paper · l10n-shots: step "Shots (13-inch iPad and iPhone 17)", `INK_KEEP` before ink_retake.sh is sourced and `WAIT` in `shoot`; blank-paper: no line of build.yml, only Tests/TegakiCalendarUITests/BlankPaperShotsUITests.swift · new in 1.5.1 V5 (0k-58, L72, L73)
+
+```text
+          # 1.5.1 V5 (docs/R1_5_1_CONTRACT.md §8.1, 0k-58; docs/R1_5_1.md L72, L73): two photos without (part of) the
+          # sample handwriting. V4's attempt 1 (run 49171932272) lacked all ink in blank-paper's
+          # iphone69-portrait-expanded-tall-year and the red memo dot in l10n's en/ipad13-portrait-sheet-holidays.
+          # Neither step looked at the ink. Of the photo sets kept since 1.4.4 the tall year was short in 2 of 64
+          # (both 1.5.1's), the holidays sheet in 6 of 46 (en 4, de 2); 3 of those 6 had not reached the holidays list
+          # 9 s after the launch.
+          # Late or never (measured on 2026-12-14 on this Mac's throw-away simulators, iOS 27.2, V4's app code): the
+          # holidays sheet's dot is late (1 launch of 9 short at 4 s, complete at 9 s). The tall year's ink is not late:
+          # 156 of 505 launches on an iPhone 18 Pro Max were short, none became complete by waiting, and all 16 that were
+          # followed for 60 s or more stayed short. Whole PencilKit tiles stay empty (one of the shapes, 3,643 px, is V4's
+          # iphone69 miss), while the probe says pk=31 ink=31. On the 13-inch iPad plain week, month and day pages did the
+          # same (5, 2 and 2 of 9 launches each, still short at 31 s). A pinch, another page and back, another view and
+          # back, or folding the toolbar brought the ink back; waiting, the home screen and a new stroke did not. Cause, by
+          # experiment in a scratch copy: the app's `attach` sets the drawing before the canvas has its size and zoom
+          # (InkCanvasView.swift, so since its first version); with the drawing set on the main queue's next turn after the
+          # first zoom 0 of 70 were short, against 26 of 70 in turn with it. That is the app's side: this change does not
+          # touch it, and the lead decides about it before the trial 6 or V5 is pushed. Not measured: a real device, iOS
+          # 27.0. The local rates swing widely and say nothing about CI's.
+          # [After L74 (2026-12-14 17:06 JST): the lead decided to fix the app inside 1.5.1 before any trial, V or
+          # TestFlight; trial 6 and V5 as built (1e7bdd2, 036e346) are not pushed. The fix is contract 0k-59: one
+          # main-actor turn after the first zoom the drawing goes on again, the empty drawing first, in one synchronous
+          # step. Compared on 2026-12-16 (40 launches per shape and arm, photos at 6 and 31 s): as it was 34 of 80 short,
+          # fixed 1 of 80, the first drawing only after the zoom (L74 next 1's own form, arm A) 4 of 80, the same drawing
+          # again 30 of 80. No arm reached 0; the fix was chosen as the lowest count (A against it: p = 0.36 on the tall
+          # year, not a real difference at this size). A 1,622 px miss of the bottom tile was seen in every arm (as it was
+          # 3, A 4, fixed 1, B 3 of 40). Whether the tall-year photo counts at 1 s again, and whether that residual shape
+          # stops a run, are still the lead's decisions (L74, next 4).]
+          # [After L75 (2026-12-16 21:48 JST): the fix (0k-59, 529523f) goes into 1.5.1, and it is not complete: misses
+          # with an unknown cause remain after it (arm C 1 of 40, the 1,622 px tile of the tall year; one launch of the
+          # iPad month, 592 px; one first stroke not visible, 1 of 8). The data stays (pk = ink), and a pinch or a page
+          # change brings the ink back as before. The residual goes to a later version as its own item. The tall-year
+          # photo still counts at 30 s (L75 (5)): with the fix the redraw comes up to about 0.6 s after attach, so 1 s
+          # would count late ink as missing; the photos at 1 s and 5 s stay records, and this is not a new loosening.
+          # V5's reading of a miss is L75 (4), below the reading of L73.]
+          # The tall year (BlankPaperShotsUITests, not frozen): the photo that counts is taken 30 s after the canvas has
+          # settled, not 1 s. On the way photos at 1 s (the old moment) and 5 s go to shots/blank/early/<name>.at-1s-png
+          # and .at-5s-png; the names do not end in .png, so no count, upload count or comparison reads them. After the
+          # photo the probe is read again: "blank UI: <name> photo <s> s after the canvas settled, early photos at <a>,
+          # <b> s; pk=<n> ink=<n> settled, pk=<n> ink=<n> after the photo" (the seconds are when the capture had
+          # returned; pk the strokes PencilKit holds, ink the page's; 31 and 31 expected, one a row of January). The
+          # other 39 photos, the 43 in all and their other `blank UI:` lines do not change. The wait does not cure a miss;
+          # with the early photos it tells ink that is late from ink that never comes (the test as it stands, run once on
+          # this Mac, caught one: 1,622 px short at 1.2, 5.2 and 30.2 s). No retake: ink that is missing after 30 s is not
+          # repaired by CI.
+          # The holidays sheet (en and de, 13-inch iPad): `shoot` waits 15 s instead of 9 s for *-sheet-holidays.png
+          # (J-4 takes the same screen at 14-17 s: 0 of 25 short). INK_KEEP: when a photo of this step is short,
+          # ink_retake.sh keeps take 1 as shots/l10n/ink-retake/<folder>/<name>.first-png and photographs the same
+          # launch once more 10 s later as .late-png, then takes it again as before. It tells late from not drawn;
+          # nothing in the job reads the two. J-4 and ja-baseline.yml do not set INK_KEEP, so nothing changes there.
+          # The reference lines (tools/shots/ink_ref.tsv; its notes say how): 15 lines of the two iPads lost stale
+          # toolbar tiles, which had made complete photos short and had used up the 13-inch iPad's three retakes before
+          # the sheets; 8 sheets have a line now (settings, holidays and paywall in en and de; settings and paywall in
+          # pseudo: the memo's dot, 192 px). 58 of the l10n photos have a line, 45 of J-4's.
+          # Reading (decided in L73 before the run; the declaration in docs/R1_5_1.md has it): a short l10n sheet stays
+          # a counted fail, as in V4, also when the step's own retake is complete, and en's holidays sheet, one of V4's two
+          # short names, is a stop to be read first (T2); a tall year short at 30 s is a stop, read at once, with no rerun
+          # of the job; pk or ink other than 31, `?` (not read) too, is a failure of a value; a tall year short
+          # at 5 s and complete at 30 s passes and is reported as a finding about the app, because a user could see the
+          # page without its ink for that long. A retake inside a step (J-4, l10n, palette, span-shots-my) starts the app
+          # again, so it can hide ink that never comes: every one is written into V5's record as a case of it.
+          # [After L75 (4) and (7), for V5; it replaces L74's "after the fix a lasting miss is a stop", which assumed a
+          # complete fix: late ink (short in an early photo, complete in the counted photo) is a record, not a case. A
+          # lasting miss (short in the counted photo and in the late photo) is a residual case R-n and is read first.
+          # ONE residual case in the whole V5 is accepted only if the step's own retake of that photo is complete; it is
+          # written as "explained by L75 (3)". A second case anywhere in V5, or a retake that is short too, is a stop:
+          # V5 not accepted. `?` (not read) stays a failure of a value and a stop. en's holidays sheet, T2 against L31,
+          # is the 0k-58 default: stop and read first; take 1 in the L31 form (Settings' root, the picker not reached)
+          # is a counted fail under V4's L31 text (one counted rerun; a second L31 is explained); a sheet that is shown
+          # with only the ink or the red dot missing stays a stop, and (4) applies to its ink. V5's declaration writes
+          # these in its own words and numbers.]
+          # Checked: `shoot` and ink_retake.sh as they stand in this tree with fakes (complete at 15 s and at 9 s, short
+          # then complete with a complete and with a short late photo, short three times, no INK_KEEP: 6 cases as
+          # designed); ink_check with the new lines on the kept photos (the notes in ink_ref.tsv); the test file
+          # type-checked against the iOS simulator SDK, built and run once on this Mac (iPhone 18 Pro Max, iOS 27.2). Not
+          # shown: how often CI's runners meet the app's miss (2 of 64 tall-year photos so far). Cost: about 30 s a
+          # device, 12 s for the two sheets.
+```
+
+## N206 · jobs l10n-shots, blank-paper, span-shots-app · above each job's `timeout-minutes` and above that of its photo step ("Shots (13-inch iPad and iPhone 17)", "Shots on four devices", "Shots on four devices (SpanShotsUITests)") · new in 1.5.1 V5 (0k-57, L73)
+
+```text
+    # 1.5.1 V5 (docs/R1_5_1_CONTRACT.md §8.1, 0k-57; docs/R1_5_1.md L73): limits raised for N204's calls and N205's
+    # waits, so that a slow runner whose calls also reach their totals does not cut a step (a cut step loses its photos,
+    # a counted fail). The slowest step times seen, read from 11 runs, plus the new waits plus every call at its total +
+    # 20 s: blank-paper's photos 94.0 + 2 + 41 = 137 min (limit 120 -> 150, job 200 -> 240: 140 + 56 = 196); l10n's
+    # photos 53.7 + 15 = 69 (70 -> 90, job 155 -> 175); span-shots-app's photos 97.2 + 29 = 126 (120 -> 140, job 165 ->
+    # 185). `inkp_setup palette 120` is now `inkp_setup palette 140`: its argument is the step's limit (N191), so a
+    # palette photo can be taken again until 130 min less the retake's hard limit, not 110 (a loosening that L73 does not
+    # name: contract 0k-58 (5)). Within their limits at the
+    # same sum, unchanged: UI 86 of 90, palette UI 25 of 35, memo 36 of 40, span-shots-my 123 of 140, fixed-rows 56 of
+    # 75, event drag 23 of 45, event shots 34 of 50.
+    # [L75 (6): `inkp_setup palette 140` is taken. It is a stall guard matched to the raised step limit, not a quality
+    # check; V5's declaration names it as loosening (5).]
 ```

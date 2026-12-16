@@ -25,6 +25,11 @@ import XCTest
 /// `<iPad>-portrait-pinned-month`: the month after the folded bar's long press 「ツールバーをいつも出す」,
 /// so the paper area shrinks with the paper where it was (docs/R1_1_1.md §2.3: before the fix a band
 /// should stay on the iPad mini and the Air 11, `oy` about −36 and −12).
+///
+/// The tall year is the only photo here with handwriting. Since 1.5.1 V5 (docs/R1_5_1_CONTRACT.md 0k-58) its photo is
+/// taken 30 s after the paper has settled; the photos at 1 s (the old moment) and 5 s go to `early/` as records, and its
+/// extra `blank UI:` line has the times and the strokes in memory. The wait does not cure a photo without ink (N205: whole
+/// PencilKit tiles can stay empty for good); it tells ink that is late from ink that never comes.
 @MainActor
 final class BlankPaperShotsUITests: XCTestCase {
     /// How long the photo waits after the probe has settled (s): the sticky heading follows the canvas's
@@ -50,7 +55,7 @@ final class BlankPaperShotsUITests: XCTestCase {
             }
         }
         shoot("\(device)-portrait-expanded-tall-year", out: out, orientation: .portrait, toolbar: nil,
-              page: "year", month: "2027-01", arguments: ["--screenshot-tall-year"])
+              page: "year", month: "2027-01", arguments: ["--screenshot-tall-year"], early: [1, 5], wait: 30)
         if device != "iphone69" {
             let name = "\(device)-portrait-pinned-month"
             shoot(name, out: out, orientation: .portrait, toolbar: "collapsed", page: "month", month: "2026-12") { app in
@@ -64,7 +69,8 @@ final class BlankPaperShotsUITests: XCTestCase {
     /// One launch, one photo. A photo without a probe is still kept (the test then fails, and goes on).
     /// `step` runs once the paper has settled; the probe is read again after it.
     private func shoot(_ name: String, out: String, orientation: UIDeviceOrientation, toolbar: String?, page: String, month: String,
-                       arguments: [String] = [], step: ((XCUIApplication) -> Void)? = nil) {
+                       arguments: [String] = [], early: [TimeInterval] = [], wait: TimeInterval? = nil,
+                       step: ((XCUIApplication) -> Void)? = nil) {
         XCUIDevice.shared.orientation = orientation
         let app = XCUIApplication()
         app.launchArguments = [
@@ -81,8 +87,41 @@ final class BlankPaperShotsUITests: XCTestCase {
             step(app)
             probe = settledProbe(of: canvas) ?? probe
         }
-        Thread.sleep(forTimeInterval: photoWait)
+        // 1.5.1 V5 (N205): the sample handwriting can be missing although the canvas has settled (V1 and V4: one photo
+        // each without any of it). Measured later: waiting does not bring it back, the app had set the drawing before the
+        // first zoom. `early`: photos on the way, for the record only, not counted; ink that is only late is short there
+        // and complete in the photo that counts.
+        let settled = Date()
+        func elapsed() -> TimeInterval { Date().timeIntervalSince(settled) }
+        func waitUntil(_ seconds: TimeInterval) { Thread.sleep(forTimeInterval: max(0, seconds - elapsed())) }
+        var earlyAt: [String] = []
+        for seconds in early {
+            waitUntil(seconds)
+            let folder = URL(fileURLWithPath: out).appendingPathComponent("early")
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let file = "\(name).at-\(Int(seconds))s-png"
+            let photo = app.screenshot()
+            earlyAt.append(String(format: "%.1f", elapsed()))
+            do {
+                try photo.pngRepresentation.write(to: folder.appendingPathComponent(file))
+            } catch {
+                log("\(name): the early photo \(file) was not written: \(error)")
+            }
+        }
+        waitUntil(wait ?? photoWait)
         let shot = app.screenshot()
+        if !early.isEmpty {
+            // `pk`, the strokes PencilKit holds, and `ink`, the page's, when the canvas settled and read again right after the
+            // photo: a photo without ink is then strokes not drawn or strokes lost. Printed, not judged here (0k-58: 31/31).
+            let taken = String(format: "%.1f", elapsed())
+            func strokes(_ raw: String?) -> String {
+                let values = Self.values(of: raw ?? "")
+                return "pk=\(values["pk"] ?? "?") ink=\(values["ink"] ?? "?")"
+            }
+            let after = canvas.exists ? canvas.value as? String : nil
+            log("\(name) photo \(taken) s after the canvas settled, early photos at \(earlyAt.joined(separator: ", ")) s; "
+                + "\(strokes(probe?.raw)) settled, \(strokes(after)) after the photo")
+        }
         do {
             try shot.pngRepresentation.write(to: URL(fileURLWithPath: out).appendingPathComponent("\(name).png"))
         } catch {

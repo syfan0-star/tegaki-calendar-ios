@@ -504,7 +504,7 @@ jobs:
           elif [ "$QUICK" = "true" ]; then
             CLASSES="$(grep -rhE '^(@[A-Za-z]+ +)*(final +)?class +[A-Za-z0-9_]+ *:' Tests/TegakiCalendarTests \
               | sed -E 's/^(@[A-Za-z]+ +)*(final +)?class +([A-Za-z0-9_]+).*/\3/' \
-              | grep -E '(SpanTests|SpanSessionTests|ScreenEraseTests|OnePageSession[A-Za-z0-9_]*Tests|SettingsPageSectionTests)$|^(WindowClassTests|PencilPhoneTests|CappedOverviewWideTests|OnePageRevealTests|SnapshotScaleTests|DuoFoldTests|PaperViewScaleTests|MeasureLineFileTests|PageHeaderRoomTests|HeaderOrderTests|HandSettingTests|ScreenshotModeHandPaletteTests|HeaderGlyphTests|InkCanvasZoomResetTests|InkCanvasSpanZoomResetTests|InkCanvasWidthCentreTests|ToolbarPlacementTests|PaletteGripTests|HeaderTitleTests|ZoomResetTargetTests|ZoomFitWiringTests|PaletteMoveButtonTests|PenSlotsTests|ColorPanelLogicTests|ColorPanelWatchTests|SwatchRimTests|ColorPanelFitTests|InkColorRoundTripTests|ColorPanelWiringTests|ScreenshotModeColorMemoTests|MemoPaperStyleTests|MemoPaperDrawTests|MemoPaperRedrawTests|SpanKindsTests|ScreenPathsMonthYearTests|SpanSessionMonthYearTests|EventStoreModelYearTests|ZoomResetMonthYearTests|SpanGuideMonthYearTests|ScreenshotModeMonthYearTests|SpanWeightLogTests|PaperSpanMonthYearTests|MonthPaperLineTests|StickyHeaderMonthYearTests|PDFMonthYearTests|InkCanvasMonthYearTests|FixedRowsTests|SpanSessionFixedRowsTests|ScreenshotModeOverflowTests|InkCanvasFixedRowsTests|PDFFixedRowsTests|LeaveSenderTests|ScreenLeaveOrderTests|ForegroundPacerTests|NetworkWatchTests|SyncTimeLogTests|ManualSyncTests|EventRefreshTests|SyncWiringTests|SyncEngineTests|SyncEngineEraseFetchTests|SyncEngineZoneAccountTests|SyncTimeLogEngineTests|CloudKitDatabaseMapTests|EventKitServiceMoveTests|EventMoveRulesTests|EventStoreModelMoveTests|DemoEventBookTests|EventPressTests|InkCanvasEventPressTests|EventDragControllerTests|ToastActionTests|ScreenPathsEventTests|AllDayBandMenuTests|EventAccessibilityTests|ScreenshotModeStoreMemoTests|EventFetchPacerTests|EventFetchLogTests|SyncTimeLogRoomsTests|EventFetchWiringTests|EventSheetCheckTests|EventReloadDuringFingerTests|InkTraceLimitTests|SettingsSyncNoteTests)$' | sort -u || true)"
+              | grep -E '(SpanTests|SpanSessionTests|ScreenEraseTests|OnePageSession[A-Za-z0-9_]*Tests|SettingsPageSectionTests)$|^(WindowClassTests|PencilPhoneTests|CappedOverviewWideTests|OnePageRevealTests|SnapshotScaleTests|DuoFoldTests|PaperViewScaleTests|MeasureLineFileTests|PageHeaderRoomTests|HeaderOrderTests|HandSettingTests|ScreenshotModeHandPaletteTests|HeaderGlyphTests|InkCanvasZoomResetTests|InkCanvasSpanZoomResetTests|InkCanvasWidthCentreTests|ToolbarPlacementTests|PaletteGripTests|HeaderTitleTests|ZoomResetTargetTests|ZoomFitWiringTests|PaletteMoveButtonTests|PenSlotsTests|ColorPanelLogicTests|ColorPanelWatchTests|SwatchRimTests|ColorPanelFitTests|InkColorRoundTripTests|ColorPanelWiringTests|ScreenshotModeColorMemoTests|MemoPaperStyleTests|MemoPaperDrawTests|MemoPaperRedrawTests|SpanKindsTests|ScreenPathsMonthYearTests|SpanSessionMonthYearTests|EventStoreModelYearTests|ZoomResetMonthYearTests|SpanGuideMonthYearTests|ScreenshotModeMonthYearTests|SpanWeightLogTests|PaperSpanMonthYearTests|MonthPaperLineTests|StickyHeaderMonthYearTests|PDFMonthYearTests|InkCanvasMonthYearTests|FixedRowsTests|SpanSessionFixedRowsTests|ScreenshotModeOverflowTests|InkCanvasFixedRowsTests|PDFFixedRowsTests|LeaveSenderTests|ScreenLeaveOrderTests|ForegroundPacerTests|NetworkWatchTests|SyncTimeLogTests|ManualSyncTests|EventRefreshTests|SyncWiringTests|SyncEngineTests|SyncEngineEraseFetchTests|SyncEngineZoneAccountTests|SyncTimeLogEngineTests|CloudKitDatabaseMapTests|EventKitServiceMoveTests|EventMoveRulesTests|EventStoreModelMoveTests|DemoEventBookTests|EventPressTests|InkCanvasEventPressTests|EventDragControllerTests|ToastActionTests|ScreenPathsEventTests|AllDayBandMenuTests|EventAccessibilityTests|ScreenshotModeStoreMemoTests|EventFetchPacerTests|EventFetchLogTests|SyncTimeLogRoomsTests|EventFetchWiringTests|EventSheetCheckTests|EventReloadDuringFingerTests|InkTraceLimitTests|SettingsSyncNoteTests|InkFirstDrawingTests)$' | sort -u || true)"
             if [ -z "$CLASSES" ]; then
               echo "::notice::the quick lane: no Span or 1.4 test class in Tests/TegakiCalendarTests yet; the app's unit tests are not run"
               exit 0
@@ -1700,6 +1700,7 @@ jobs:
           # query) and its tap never reached the app. Boot first and let it settle.
           xcrun simctl boot "$UDID" 2>/dev/null || true
           xcrun simctl bootstatus "$UDID" -b
+          bash tools/ci/sim-quiet.sh "$UDID" iphone || true    # N204
           sleep 60
           mkdir -p shots/ui-tests
           rm -rf build/ui-tests.xcresult
@@ -2189,7 +2190,8 @@ jobs:
     if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
     # N96
     runs-on: xcode-27
-    timeout-minutes: 155
+    # N206
+    timeout-minutes: 175
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -2353,7 +2355,8 @@ jobs:
 
       # N103
       - name: Shots (13-inch iPad and iPhone 17)
-        timeout-minutes: 70
+        # N206
+        timeout-minutes: 90
         continue-on-error: true
         run: |
           set -uo pipefail
@@ -2398,6 +2401,7 @@ jobs:
           # after 3 such photos of a device, or 180 s of them in this step). Every result is a line of shots/l10n/ink.txt
           # (tools/shots/ink_retake.sh). INK_STALE counts per device.
           INK_LOG="$OUT/ink.txt"
+          INK_KEEP="$OUT/ink-retake"    # N205
           . "$GITHUB_WORKSPACE/tools/shots/ink_retake.sh"
           ink_build
           # N203
@@ -2415,21 +2419,22 @@ jobs:
             done
           }
           shoot() {  # shoot <folder> <file> <launch args…>: one shot; a failure only loses this one file
-            local FOLDER="$1" FILE="$2"
+            local FOLDER="$1" FILE="$2" WAIT=9
+            case "$2" in *-sheet-holidays.png) WAIT=15 ;; esac    # N205
             shift 2
             mkdir -p "$OUT/$FOLDER"
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
             sleep 1
             xcrun simctl launch "$UDID" "$BUNDLE" --screenshot-mode --screenshot-month 2026-10 "$@" || { echo "::warning::launch failed ($FOLDER/$FILE)"; return 0; }
-            sleep 9
+            sleep "$WAIT"
             # `grep` without -q reads the whole list (docs/M7C.md, S1 の残り, decision 8): with -q it stops at the first match,
             # simctl, still writing the list, gets SIGPIPE, and pipefail makes the pipeline fail although the app is in
             # the list (a false warning in 0–9 of build.yml's photos and 5–14 of l10n-shots' in the runs of 11/11–12;
             # none in the prototype's span-shots, removed in S6, which read the whole list). An app not in the list, or no list, still warns.
-            xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep tegakicalendar > /dev/null || echo "::warning::The app is not running after 9 s ($FOLDER/$FILE)"
+            xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep tegakicalendar > /dev/null || echo "::warning::The app is not running after $WAIT s ($FOLDER/$FILE)"
             xcrun simctl io "$UDID" screenshot "$OUT/$FOLDER/$FILE" || echo "::warning::screenshot failed ($FOLDER/$FILE)"
             island_shot "$UDID" "$OUT/$FOLDER/$FILE" "$FOLDER/$FILE" || true
-            ink_retake "$OUT/$FOLDER/$FILE" "$FOLDER/$FILE" 9 --screenshot-mode --screenshot-month 2026-10 "$@"
+            ink_retake "$OUT/$FOLDER/$FILE" "$FOLDER/$FILE" "$WAIT" --screenshot-mode --screenshot-month 2026-10 "$@"
           }
           # device-id | exact first choice | prefix fallbacks (in order)
           for SPEC in "ipad13|iPad Pro 13-inch (M5)|iPad Pro 13,iPad Air 13" \
@@ -2473,6 +2478,7 @@ jobs:
             sim_env "$ID" "$UDID" >> "$OUT/env.txt" || echo "::warning::no runtime line for $ID"
             xcrun simctl boot "$UDID" || true
             xcrun simctl bootstatus "$UDID" -b || { echo "::warning::$ID ($NAME) did not boot; skipping."; continue; }
+            bash tools/ci/sim-quiet.sh "$UDID" "$ID" 420 || true    # N204
             xcrun simctl ui "$UDID" appearance light || true
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             if ! xcrun simctl install "$UDID" "$APP"; then
@@ -2561,6 +2567,7 @@ jobs:
             echo "::warning::The iPhone 17 ($UDID) did not boot again: no XCUI photos (1.4.2)."
             exit 0
           fi
+          bash tools/ci/sim-quiet.sh "$UDID" iphone-xcui 240 || true    # N204
           xcrun simctl ui "$UDID" appearance light || true
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
           sleep 30
@@ -2620,6 +2627,7 @@ jobs:
             xcrun simctl shutdown "$UDID" || true
             xcrun simctl boot "$UDID" 2>/dev/null || true
             if xcrun simctl bootstatus "$UDID" -b > /dev/null; then
+              bash tools/ci/sim-quiet.sh "$UDID" iphone-xcui-again 240 || true    # N204
               xcrun simctl ui "$UDID" appearance light || true
               xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
               sleep 30
@@ -2756,7 +2764,8 @@ jobs:
     if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-')) }}
     # N109
     runs-on: xcode-27
-    timeout-minutes: 200
+    # N206
+    timeout-minutes: 240
     continue-on-error: true
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -2904,7 +2913,8 @@ jobs:
 
       # N115
       - name: Shots on four devices
-        timeout-minutes: 120
+        # N206
+        timeout-minutes: 150
         continue-on-error: true
         run: |
           set -uo pipefail
@@ -2976,6 +2986,7 @@ jobs:
             sim_env "$ID" "$UDID" >> shots/blank/env.txt || echo "::warning::no runtime line for $ID"
             xcrun simctl boot "$UDID" || true
             xcrun simctl bootstatus "$UDID" -b || { echo "::warning::$ID ($NAME) did not boot; skipping."; continue; }
+            bash tools/ci/sim-quiet.sh "$UDID" "$ID" || true    # N204
             xcrun simctl ui "$UDID" appearance light || true
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             sleep 60    # the banner of a freshly booted simulator, docs/M6.md §5.1
@@ -3016,6 +3027,7 @@ jobs:
           echo "ipad13: $UDID"
           xcrun simctl boot "$UDID" 2>/dev/null || true
           if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::error::The 13-inch iPad did not boot."; exit 1; fi
+          bash tools/ci/sim-quiet.sh "$UDID" ipad13-palette 240 || true    # N204
           xcrun simctl ui "$UDID" appearance light || true
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
           sleep 60    # the banner of a freshly booted simulator, docs/M6.md §5.1
@@ -3068,6 +3080,7 @@ jobs:
             echo "$ID: $UDID"
             xcrun simctl boot "$UDID" 2>/dev/null || true
             xcrun simctl bootstatus "$UDID" -b > /dev/null || { echo "::warning::$ID did not boot; skipping."; continue; }
+            bash tools/ci/sim-quiet.sh "$UDID" "$ID-memo" 240 || true    # N204
             xcrun simctl ui "$UDID" appearance light || true
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             sleep 60    # the banner of a freshly booted simulator, docs/M6.md §5.1
@@ -3205,7 +3218,8 @@ jobs:
     # N123
     runs-on: xcode-27
     # N191
-    timeout-minutes: 165
+    # N206
+    timeout-minutes: 185
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -3362,7 +3376,8 @@ jobs:
       - name: Shots on four devices (SpanShotsUITests)
         id: devices
         # N191
-        timeout-minutes: 120
+        # N206
+        timeout-minutes: 140
         run: |
           set -uo pipefail
           OUT="$PWD/shots/span-app"
@@ -3400,7 +3415,7 @@ jobs:
           span_photo_setup "$RUNNER_TEMP/span-photo-parts"
           # N191
           . tools/ci/ink-photos.sh
-          inkp_setup palette 120
+          inkp_setup palette 140
           # N203
           . tools/ci/island.sh
           island_setup "$OUT/island" || true
@@ -3450,7 +3465,7 @@ jobs:
             if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::error::$ID ($NAME) did not boot."; FAILED=1; continue; fi
             # N201
             # N202
-            bash tools/ci/sim-quiet.sh "$UDID" "$ID" || true
+            bash tools/ci/sim-quiet.sh "$UDID" "$ID" 420 || true
             xcrun simctl ui "$UDID" appearance light || true
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             sleep 60
@@ -3530,7 +3545,7 @@ jobs:
                 if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::warning::$ID ($NAME) did not boot again."; fi
                 # N201
                 # N202
-                bash tools/ci/sim-quiet.sh "$UDID" "$ID-again" || true
+                bash tools/ci/sim-quiet.sh "$UDID" "$ID-again" 240 || true
                 xcrun simctl ui "$UDID" appearance light || true
                 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
                 sleep 60
@@ -4194,6 +4209,7 @@ jobs:
           boot_device() {  # boot_device <udid>: boots it, light, the status bar at 9:41, 60 s for the banner (docs/M6.md §5.1)
             xcrun simctl boot "$1" 2>/dev/null || true
             xcrun simctl bootstatus "$1" -b > /dev/null || return 1
+            bash tools/ci/sim-quiet.sh "$1" "$ID" || true    # N204
             xcrun simctl ui "$1" appearance light || true
             xcrun simctl status_bar "$1" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             sleep 60
@@ -4793,6 +4809,7 @@ jobs:
           boot_device() {  # boot_device <udid>: boots it, light, the status bar at 9:41, 60 s for the banner (docs/M6.md §5.1)
             xcrun simctl boot "$1" 2>/dev/null || true
             xcrun simctl bootstatus "$1" -b > /dev/null || return 1
+            bash tools/ci/sim-quiet.sh "$1" "$ID" || true    # N204
             xcrun simctl ui "$1" appearance light || true
             xcrun simctl status_bar "$1" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             sleep 60
@@ -5087,6 +5104,7 @@ jobs:
           touch "$RUNNER_TEMP/event-drag-ipad.start" || true    # the crash reports of this step only (find -newer below)
           xcrun simctl boot "$UDID" 2>/dev/null || true
           if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::error::The 13-inch iPad did not boot."; exit 1; fi
+          bash tools/ci/sim-quiet.sh "$UDID" ipad13-drag 240 || true    # N204
           xcrun simctl ui "$UDID" appearance light || true
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
           sleep 60    # the banner of a freshly booted simulator, docs/M6.md §5.1
@@ -5168,6 +5186,7 @@ jobs:
             local FRESH=0
             if xcrun simctl boot "$1" 2>/dev/null; then FRESH=1; fi
             xcrun simctl bootstatus "$1" -b > /dev/null || return 1
+            if [ "$FRESH" = 1 ]; then bash tools/ci/sim-quiet.sh "$1" "$ID-event" 240 || true; fi    # N204
             xcrun simctl ui "$1" appearance light || true
             xcrun simctl status_bar "$1" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             if [ "$FRESH" = 1 ]; then sleep 60; fi    # docs/M6.md §5.1
