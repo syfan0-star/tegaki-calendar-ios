@@ -36,7 +36,7 @@ concurrency:
 jobs:
   build-and-test:
     name: Build and test (iOS Simulator)
-    # trial 6 v3 (r151-alt-ink1, not for merge): rules = TRIAL6.md version 3 sha256 79a15468563d9677d1f4deb5f5069e7457ea449adb02bfd12bc21a575e04422d
+    # trial 6 v4 (r151-alt-ink1, not for merge): rules = TRIAL6.md version 4 sha256 b7cee747549920115d981b2877ea127f1c89f3f0ce3c929c4d89f34df2b0921d
     if: false
     # N10
     runs-on: xcode-27
