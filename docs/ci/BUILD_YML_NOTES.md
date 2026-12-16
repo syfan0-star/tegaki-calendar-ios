@@ -2566,6 +2566,8 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
 
 > L51 (2026-12-10): TermsNoticeTests left the list below with its class (docs/R1_5_1_CONTRACT.md 4th edition, 0k-43); the quick lane names eight classes.
 
+> 0k-59 (2026-12-16, after L74): InkFirstDrawingTests (the fix's own unit tests, not frozen) joined the list below as the ninth class, so the quick lane of r151-w-* runs them too (docs/R1_5_1_CONTRACT.md §5.4, §5.6, §6.1).
+
 ```text
       # 1.5.1 (docs/R1_5_1_CONTRACT.md §5.4, §6.1, 0k-4): the quick lane (r151-quick, r151-q-*, r151-w-*) also runs 1.5.1's
       # new classes, each by its whole name: EventFetchPacerTests, EventFetchLogTests and SyncTimeLogRoomsTests (role Y),
@@ -2759,7 +2761,12 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # (tools/ci/ink-photos.sh, sourced; its head says how). Why: in V3's attempt 1 (run 48689199149) the 13-inch iPad's
       # ipad13-portrait-month-top showed none of its three strokes (5,009 strongly differing pixels against 1.5's V3)
       # while the probe's lines said pk=3;ink=3: the strokes were in the canvas and not drawn yet when the photo was taken
-      # (the first launch after the simulator's boot). With span-shots-my's short photo (N195) it needed three counted
+      # (the first launch after the simulator's boot). [Corrected after L74 (contract 0k-59): "not drawn yet" was a guess.
+      # Measured on 2026-12-14, this shape (strokes all there, whole PencilKit tiles empty) is ink that is never drawn,
+      # not late, and V3's photo was very likely the same app fault (not shown for that photo itself): `attach` set the
+      # drawing before the canvas had its size and first zoom. 0k-59 fixes the order in the app; the retake below stays a
+      # check and does not show the ink is only late.]
+      # With span-shots-my's short photo (N195) it needed three counted
       # reruns, one more than V3's declaration allowed, so V3 was not V with no real failure (L56); L57 took this design.
       # XCUITest photos cannot be taken again after their test, so the check runs in the device loop, before the device is
       # shut down. `inkp_setup palette 120`, after span_photo_setup: the step's start (its time, a few seconds after the
@@ -3231,6 +3238,15 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
           # first zoom 0 of 70 were short, against 26 of 70 in turn with it. That is the app's side: this change does not
           # touch it, and the lead decides about it before the trial 6 or V5 is pushed. Not measured: a real device, iOS
           # 27.0. The local rates swing widely and say nothing about CI's.
+          # [After L74 (2026-12-14 17:06 JST): the lead decided to fix the app inside 1.5.1 before any trial, V or
+          # TestFlight; trial 6 and V5 as built (1e7bdd2, 036e346) are not pushed. The fix is contract 0k-59: one
+          # main-actor turn after the first zoom the drawing goes on again, the empty drawing first, in one synchronous
+          # step. Compared on 2026-12-16 (40 launches per shape and arm, photos at 6 and 31 s): as it was 34 of 80 short,
+          # fixed 1 of 80, the first drawing only after the zoom (L74 next 1's own form, arm A) 4 of 80, the same drawing
+          # again 30 of 80. No arm reached 0; the fix was chosen as the lowest count (A against it: p = 0.36 on the tall
+          # year, not a real difference at this size). A 1,622 px miss of the bottom tile was seen in every arm (as it was
+          # 3, A 4, fixed 1, B 3 of 40). Whether the tall-year photo counts at 1 s again, and whether that residual shape
+          # stops a run, are still the lead's decisions (L74, next 4).]
           # The tall year (BlankPaperShotsUITests, not frozen): the photo that counts is taken 30 s after the canvas has
           # settled, not 1 s. On the way photos at 1 s (the old moment) and 5 s go to shots/blank/early/<name>.at-1s-png
           # and .at-5s-png; the names do not end in .png, so no count, upload count or comparison reads them. After the
