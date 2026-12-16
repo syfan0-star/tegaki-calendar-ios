@@ -2826,6 +2826,9 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
               # first run's (span_again_set_aside does not move late/) and is not read (a "late-first" line). About 14
               # photos × 4.5 s, about 1 min a run. Only run_shots passes it: not the dark run and not N191's retakes. Never
               # counted, never uploaded as a PNG, never fails anything.
+              # [After L75 (4), for V5: take 1 and its late photo both short (stop form E) is what L75 (4) calls a
+              # lasting miss; V5 reads it by L75 (4) (a residual case R-n, read first; N205), and V5's declaration says
+              # how the stop forms A-F read together with it.]
 ```
 
 ## N193 · job span-shots-app · in step "The span shots' handwriting (a warning only, 1.4 D1d)" · next step "Upload the span shots of the app" · new in 1.5.1 V4 (0k-52, L56, L57)
@@ -3247,6 +3250,13 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
           # year, not a real difference at this size). A 1,622 px miss of the bottom tile was seen in every arm (as it was
           # 3, A 4, fixed 1, B 3 of 40). Whether the tall-year photo counts at 1 s again, and whether that residual shape
           # stops a run, are still the lead's decisions (L74, next 4).]
+          # [After L75 (2026-12-16 21:48 JST): the fix (0k-59, 529523f) goes into 1.5.1, and it is not complete: misses
+          # with an unknown cause remain after it (arm C 1 of 40, the 1,622 px tile of the tall year; one launch of the
+          # iPad month, 592 px; one first stroke not visible, 1 of 8). The data stays (pk = ink), and a pinch or a page
+          # change brings the ink back as before. The residual goes to a later version as its own item. The tall-year
+          # photo still counts at 30 s (L75 (5)): with the fix the redraw comes up to about 0.6 s after attach, so 1 s
+          # would count late ink as missing; the photos at 1 s and 5 s stay records, and this is not a new loosening.
+          # V5's reading of a miss is L75 (4), below the reading of L73.]
           # The tall year (BlankPaperShotsUITests, not frozen): the photo that counts is taken 30 s after the canvas has
           # settled, not 1 s. On the way photos at 1 s (the old moment) and 5 s go to shots/blank/early/<name>.at-1s-png
           # and .at-5s-png; the names do not end in .png, so no count, upload count or comparison reads them. After the
@@ -3273,6 +3283,16 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
           # at 5 s and complete at 30 s passes and is reported as a finding about the app, because a user could see the
           # page without its ink for that long. A retake inside a step (J-4, l10n, palette, span-shots-my) starts the app
           # again, so it can hide ink that never comes: every one is written into V5's record as a case of it.
+          # [After L75 (4) and (7), for V5; it replaces L74's "after the fix a lasting miss is a stop", which assumed a
+          # complete fix: late ink (short in an early photo, complete in the counted photo) is a record, not a case. A
+          # lasting miss (short in the counted photo and in the late photo) is a residual case R-n and is read first.
+          # ONE residual case in the whole V5 is accepted only if the step's own retake of that photo is complete; it is
+          # written as "explained by L75 (3)". A second case anywhere in V5, or a retake that is short too, is a stop:
+          # V5 not accepted. `?` (not read) stays a failure of a value and a stop. en's holidays sheet, T2 against L31,
+          # is the 0k-58 default: stop and read first; take 1 in the L31 form (Settings' root, the picker not reached)
+          # is a counted fail under V4's L31 text (one counted rerun; a second L31 is explained); a sheet that is shown
+          # with only the ink or the red dot missing stays a stop, and (4) applies to its ink. V5's declaration writes
+          # these in its own words and numbers.]
           # Checked: `shoot` and ink_retake.sh as they stand in this tree with fakes (complete at 15 s and at 9 s, short
           # then complete with a complete and with a short late photo, short three times, no INK_KEEP: 6 cases as
           # designed); ink_check with the new lines on the kept photos (the notes in ink_ref.tsv); the test file
@@ -3294,4 +3314,6 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
     # name: contract 0k-58 (5)). Within their limits at the
     # same sum, unchanged: UI 86 of 90, palette UI 25 of 35, memo 36 of 40, span-shots-my 123 of 140, fixed-rows 56 of
     # 75, event drag 23 of 45, event shots 34 of 50.
+    # [L75 (6): `inkp_setup palette 140` is taken. It is a stall guard matched to the raised step limit, not a quality
+    # check; V5's declaration names it as loosening (5).]
 ```
