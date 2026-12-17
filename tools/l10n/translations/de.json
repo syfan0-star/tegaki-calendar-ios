@@ -1693,6 +1693,10 @@
       "jaSha1": "15a61a77c5",
       "text": "Die Handschrift auf diesem Gerät gehört zu dem iCloud-Account, der zuvor synchronisiert wurde. Treffen Sie Ihre Wahl unter „Mit dem neuen Account beginnen“."
     },
+    "sync.footer.events": {
+      "jaSha1": "fefcffc54a",
+      "text": "Angezeigt werden die Termine, die iOS oder iPadOS aus den einzelnen Kalendern auf dieses Gerät übertragen hat. Die App bittet iOS oder iPadOS, die Termine abzurufen: beim Öffnen der App, solange sie geöffnet ist, und wenn Sie auf die Wolken-Schaltfläche oben auf dem Bildschirm tippen."
+    },
     "sync.footer.noAccount": {
       "jaSha1": "bc567caeb3",
       "text": "Melden Sie sich bei iCloud an, um mit Ihren anderen Geräten zu synchronisieren. Ihre Handschrift wird nur auf diesem Gerät gesichert."

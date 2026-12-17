@@ -1693,6 +1693,10 @@
       "jaSha1": "15a61a77c5",
       "text": "A escrita à mão deste dispositivo pertence à conta do iCloud sincronizada antes. Escolha em “Começar com a conta nova”."
     },
+    "sync.footer.events": {
+      "jaSha1": "fefcffc54a",
+      "text": "Os eventos exibidos são os que o iOS ou o iPadOS trouxe de cada calendário para este dispositivo. O app pede ao iOS ou ao iPadOS que busque os eventos quando você abre o app, enquanto ele está aberto e quando você toca no botão da nuvem no alto da tela."
+    },
     "sync.footer.noAccount": {
       "jaSha1": "bc567caeb3",
       "text": "Conecte-se ao iCloud para sincronizar com seus outros dispositivos. Sua escrita à mão é salva só neste dispositivo."

@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         SyncEngine.shared.start()
         SyncTimeLog.enable(InkTrace.isAvailable) // 1.4.5 (§3.6): TestFlight and review builds only, read once on main
         if SyncEngine.usesCloudKit { ForegroundPacer.shared.start() } // 1.4.5 (§3.2, §3.3): the periodic fetch, the network
+        if EventFetchPacer.isLive { EventFetchPacer.shared.start(); EventFetchLog.shared.start() } // 1.5.1 (§3.3): the calendars
         return true
     }
 

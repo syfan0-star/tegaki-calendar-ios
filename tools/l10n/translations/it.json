@@ -1693,6 +1693,10 @@
       "jaSha1": "15a61a77c5",
       "text": "La scrittura a mano su questo dispositivo appartiene all’account iCloud sincronizzato in precedenza. Scelga da “Inizia con il nuovo account”."
     },
+    "sync.footer.events": {
+      "jaSha1": "fefcffc54a",
+      "text": "Gli eventi mostrati sono quelli che iOS o iPadOS ha fatto arrivare su questo dispositivo da ciascun calendario. L’app chiede a iOS o iPadOS di recuperarli quando la apre, mentre è aperta e quando tocca il pulsante a forma di nuvola in alto sullo schermo."
+    },
     "sync.footer.noAccount": {
       "jaSha1": "bc567caeb3",
       "text": "Acceda a iCloud per sincronizzare con gli altri dispositivi. La scrittura a mano viene salvata solo su questo dispositivo."

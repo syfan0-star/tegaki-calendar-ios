@@ -24,14 +24,20 @@ enum EventRefresh {
     /// The app's one watcher (static: every refresh replaces the one before).
     static let watch = ChangeWatch()
 
+    /// 1.5.1 (docs/R1_5_1_CONTRACT.md §3.1, §3.2): what the next `run` was asked by (`EventFetchPacer.tapped` sets `.tap`,
+    /// `manual` `.now`); used up by that `run`, gate or not. nil writes 1.4.5's `events refresh` (E2).
+    static var nextTrigger: EventFetchTrigger?
+
     /// The pure part (E1, E2): only with the permission to read and outside screenshot mode, `refresh` (iOS asked to fetch)
     /// and then `reload` (the device's copy read again); `events refresh` written and `watch` started before `refresh`, so a
     /// change iOS reports at once is heard too (`watch.start()` makes nothing while the time log is off). False when it asked
     /// nothing.
     @discardableResult
     static func run(canRead: Bool, screenshot: Bool, refresh: () -> Void, reload: () -> Void, watch: ChangeWatch) -> Bool {
+        let trigger = nextTrigger
+        nextTrigger = nil
         guard canRead, !screenshot else { return false }
-        SyncTimeLog.note("events refresh")
+        SyncTimeLog.note("events refresh" + (trigger.map { " \($0.rawValue)" } ?? ""))
         watch.start()
         refresh()
         reload()
@@ -122,6 +128,7 @@ enum EventRefresh {
             observer = nil
             since = nil
             timer = nil
+            note("events quiet 60s") // 1.5.1 (§3.5 6): 60 s and no change heard after the refresh
         }
 
         /// `.EKEventStoreChanged` may come on any thread: on the main actor at once when it is the main thread.
@@ -141,8 +148,10 @@ extension EventStoreModel {
     /// 1.4.5 (0j-13): ☁ and 「今すぐ同期」 (`ManualSync.run`'s `events`): with the permission to read (`status.canRead`) and
     /// outside screenshot mode only, iOS is asked to fetch the calendars (`refreshSourcesIfNecessary()` on the service's
     /// store), then the events of the page are read again (`reload()`), with the time log's `events refresh` and the
-    /// watcher of the first change after it. Never on a return to the foreground (M7_PLAN's row; §0.5 says it can be added).
+    /// watcher of the first change after it. The automatic asks are `EventFetchPacer`'s (1.5.1, docs/R1_5_1_CONTRACT.md
+    /// §3.3: they never read again). 1.5.1 (§3.1): first the tag of the reload for the time log's `events load refresh`.
     func refreshFromSources() {
+        EventFetchLog.shared.expectLoad(.refresh)
         let store = service.store
         EventRefresh.run(canRead: status.canRead, screenshot: ScreenshotMode.isActive,
                          refresh: { store.refreshSourcesIfNecessary() }, reload: { reload() }, watch: EventRefresh.watch)

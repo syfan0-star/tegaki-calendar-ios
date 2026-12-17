@@ -1693,6 +1693,10 @@
       "jaSha1": "15a61a77c5",
       "text": "The handwriting on this device belongs to the iCloud account it synced with before. Choose from “Start with the New Account”."
     },
+    "sync.footer.events": {
+      "jaSha1": "fefcffc54a",
+      "text": "Events are the ones iOS or iPadOS has brought to this device from each calendar. The app asks iOS or iPadOS to fetch them when you open it, while it is open, and when you tap the cloud button at the top of the screen."
+    },
     "sync.footer.noAccount": {
       "jaSha1": "bc567caeb3",
       "text": "Sign in to iCloud to sync with your other devices. Your handwriting is saved only on this device."

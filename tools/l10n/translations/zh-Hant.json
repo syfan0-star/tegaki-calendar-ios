@@ -1693,6 +1693,10 @@
       "jaSha1": "15a61a77c5",
       "text": "這部裝置上的手寫內容屬於先前同步的 iCloud 帳號。請從「使用新帳號開始」中選擇。"
     },
+    "sync.footer.events": {
+      "jaSha1": "fefcffc54a",
+      "text": "顯示的行程是 iOS 或 iPadOS 從各個行事曆傳送到這部裝置上的行程。在開啟 App 時、App 開啟期間，以及點一下螢幕頂端的雲朵按鈕時，此 App 會請求 iOS 或 iPadOS 擷取行程。"
+    },
     "sync.footer.noAccount": {
       "jaSha1": "bc567caeb3",
       "text": "登入 iCloud 後可與其他裝置同步。手寫內容目前只儲存在這部裝置上。"

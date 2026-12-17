@@ -8,7 +8,7 @@ This is a translation for convenience. The Japanese version prevails.
 
 Related documents: [Terms of Service](TERMS.en.md) / [Privacy Policy](PRIVACY.en.md)
 
-Last updated: December 10, 2026
+Last updated: December 18, 2026
 
 ---
 
@@ -67,7 +67,16 @@ Please check these in order.
 2. Is Settings > Privacy & Security > Calendars > Tegaki set to **Full Access**?
 3. Is that calendar ticked in the App's settings?
 4. Are you looking at the right date, week or month? (Tap “Today” at the top of the screen to go back to today.)
-5. If it still does not appear, close the App once and open it again.
+5. If it still does not appear, close the App once and open it again. If an event changed on another device takes a long time to appear, see also the next question.
+
+### Events changed on another device or in Google Calendar are slow to appear
+
+1. Tap the cloud button at the top of the screen, and wait about a minute.
+2. How often Google Calendar events arrive depends on the “Fetch New Data” setting of iOS and iPadOS. In Settings > Apps > Calendar > Calendar Accounts > Fetch New Data, set your Google account to “Fetch”, and choose a setting such as “Every 15 Minutes” (on iOS and iPadOS 17: Settings > Calendar > Accounts > Fetch New Data). With “Automatically”, new data may be fetched only while the device is charging and on Wi-Fi.
+3. Open the Calendar app, and pull down on the list to refresh it.
+4. If the event still does not appear, check on icloud.com or calendar.google.com that it is in that calendar.
+
+Events you create or move in the App are saved to the calendar on your device right away. How quickly they reach your other devices is decided by iCloud or Google and by iOS and iPadOS.
 
 ### How do I move an event with my finger?
 
@@ -286,6 +295,8 @@ On month and year pages, version 1.4.4 shows a stroke written past a cell over t
 
 An event moved with your finger in version 1.5 is saved in the Calendar app on your device, so a device with an earlier version also shows it at its new time (handwriting does not change).
 
+The event fetching of version 1.5.1 works on the devices you have updated. Events and handwriting data do not change.
+
 ### How do I change the display language?
 
 The App's display switches to match the language of your device. It supports 10 languages: Japanese, English, Chinese (Simplified and Traditional), Korean, French, German, Spanish, Italian and Portuguese. On devices set to any other language, the App is shown in English.
@@ -328,10 +339,12 @@ Handwriting on week pages is saved separately for weeks that start on Monday and
 
 ## Known limitations
 
+Events are the ones iOS or iPadOS has brought to this device from each calendar. The app asks iOS or iPadOS to fetch them when you open it, while it is open, and when you tap the cloud button at the top of the screen.
+
 | Item | Details |
 | --- | --- |
 | Colors of single events | Colors given to single events in Google Calendar cannot be shown. Events are shown in the color of their calendar (because the sync of iOS and iPadOS brings only one color per calendar). |
-| Sync interval | How often Google events reach your device depends on the “Fetch New Data” setting of iOS and iPadOS. With “Automatically”, new data may be fetched only while the device is charging and on Wi-Fi. To see changes right away, choose a setting such as “Every 15 Minutes”, or open the Calendar app and pull down to refresh. From version 1.4.5, while your handwriting syncs with iCloud, tapping the cloud button (☁) at the top of the screen or “Sync Now” in the App's Settings > Sync asks iOS and iPadOS to fetch events before reading them again (iOS and iPadOS decide whether to fetch, so changes may not arrive right away). |
+| Sync interval | How often Google events reach your device depends on the “Fetch New Data” setting of iOS and iPadOS. With “Automatically”, new data may be fetched only while the device is charging and on Wi-Fi. To see changes right away, choose a setting such as “Every 15 Minutes”, or open the Calendar app and pull down to refresh. From version 1.4.5, while your handwriting syncs with iCloud, tapping the cloud button (☁) at the top of the screen or “Sync Now” in the App's Settings > Sync asks iOS and iPadOS to fetch events before reading them again (iOS and iPadOS decide whether to fetch, so changes may not arrive right away). From 1.5.1, the App asks iOS or iPadOS to fetch events when you open it, when you come back from another app, from time to time while it is open, and after you create or change an event in the App. The cloud button at the top of the screen and “Sync Now” in the App's Settings > Sync ask whenever you tap them, whatever the handwriting sync is doing. |
 | Features only in Google | Email notifications for events, creating new Google calendars, and Google Tasks are not supported. |
 | Calendar permission | iOS and iPadOS have no permission for only reading. Even just showing events needs “Full Access”. |
 | Moving events with your finger | From version 1.5, you can move timed events on week and day pages with your finger. Events on month and year pages, and events in the all-day area at the top of week and day pages, cannot be moved with your finger (touching and holding them only shows a menu). The menu in the all-day area also opens when you touch and hold with Apple Pencil. When you move an event, handwriting written over it stays at the original time. Events cannot be moved with a mouse or trackpad. Events you were invited to and events with invitees cannot be moved with your finger. If only your palm rests on an event first and stays still, the event may, in rare cases, be picked up. If it is picked up and moved, put it back with “Undo” or ↶. |

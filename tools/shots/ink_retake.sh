@@ -110,6 +110,13 @@ ink_retake() {  # ink_retake <file> <name in ink_ref.tsv> <wait s> <the launch's
   BEST_SHORT="$INK_SHORT"
   FIRST_SHORT="$INK_SHORT"
   STARTED="$(date +%s)"
+  # 1.5.1 V5 (N205): with INK_KEEP (a folder) take 1 stays as <name>.first-png, and the same launch is photographed
+  # once more 10 s later (<name>.late-png): late, or not drawn at all? For the reader; nothing here reads it.
+  if [ -n "${INK_KEEP:-}" ] && mkdir -p "$INK_KEEP/$(dirname "$NAME")"; then
+    cp -f "$FILE" "$INK_KEEP/${NAME%.png}.first-png" || echo "::warning::$NAME: take 1 could not be kept (INK_KEEP)"
+    sleep 10
+    xcrun simctl io "$UDID" screenshot "$INK_KEEP/${NAME%.png}.late-png" > /dev/null 2>&1 || echo "::warning::$NAME: no late photo of take 1"
+  fi
   for TAKE in 2 3; do
     xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
     sleep 1
@@ -118,6 +125,9 @@ ink_retake() {  # ink_retake <file> <name in ink_ref.tsv> <wait s> <the launch's
     xcrun simctl launch "$UDID" "$BUNDLE" "$@" || { echo "::warning::$NAME: the launch of take $TAKE failed"; break; }
     sleep "$WAIT"
     xcrun simctl io "$UDID" screenshot "$FILE" > /dev/null 2>&1 || { echo "::warning::$NAME: take $TAKE could not be written"; break; }
+    # 1.5.1 V4''' (N203): an iPhone's take with the Dynamic Island in it is taken once more after 3 s, when the step
+    # sourced tools/ci/island.sh (J-4's iPhones and l10n's iPhone; island_shot does nothing for an iPad).
+    if declare -F island_shot > /dev/null 2>&1; then island_shot "$UDID" "$FILE" "$NAME" || true; fi
     TAKES="$TAKE"
     ink_read "$FILE" "$NAME" "$TAKE"
     [ "$INK_STATUS" = 1 ] || break

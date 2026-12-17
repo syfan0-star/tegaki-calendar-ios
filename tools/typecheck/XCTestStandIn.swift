@@ -104,12 +104,14 @@ open class XCUICoordinate: NSObject {
 
 /// 1.5 D1''': the part of XCTest's `XCUIElementSnapshot` the UI tests read (since run 47202719093's fix also the type, the
 /// label and the children: EventDragUITests.closeSheet finds the bar's 「キャンセル」 in the bar's snapshot; since run
-/// 47284593321's fix the identifier: EventDragUITests.pressToastAction finds 「取り消す」 and `events.state` in the app's).
+/// 47284593321's fix the identifier: EventDragUITests.pressToastAction finds 「取り消す」 and `events.state` in the app's; since
+/// 1.5.1 0k-50's second form (docs/R1_5_1.md L54) the value: EventDragUITests.closePencilKitMenu reads 「指でも書く」's switch).
 public protocol XCUIElementSnapshot {
     var frame: CGRect { get }
     var elementType: XCUIElement.ElementType { get }
     var identifier: String { get }
     var label: String { get }
+    var value: Any? { get }
     var children: [XCUIElementSnapshot] { get }
 }
 

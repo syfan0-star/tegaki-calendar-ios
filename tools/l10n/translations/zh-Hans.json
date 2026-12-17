@@ -1693,6 +1693,10 @@
       "jaSha1": "15a61a77c5",
       "text": "此设备上的手写内容属于之前同步的 iCloud 账户。请从“使用新账户开始”中选择。"
     },
+    "sync.footer.events": {
+      "jaSha1": "fefcffc54a",
+      "text": "显示的日程是 iOS 或 iPadOS 从各个日历传送到此设备上的日程。在打开 App 时、App 打开期间，以及轻点屏幕顶部的云朵按钮时，此 App 会请求 iOS 或 iPadOS 获取日程。"
+    },
     "sync.footer.noAccount": {
       "jaSha1": "bc567caeb3",
       "text": "登录 iCloud 后可与其他设备同步。手写内容目前只保存在此设备上。"

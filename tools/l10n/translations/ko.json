@@ -1693,6 +1693,10 @@
       "jaSha1": "15a61a77c5",
       "text": "이 기기의 손글씨는 이전에 동기화하던 iCloud 계정의 것이에요. ‘새 계정으로 시작하기’에서 선택해 주세요."
     },
+    "sync.footer.events": {
+      "jaSha1": "fefcffc54a",
+      "text": "표시되는 일정은 iOS나 iPadOS가 각 캘린더에서 이 기기로 가져온 일정이에요. 앱을 열 때, 앱이 열려 있는 동안, 화면 위쪽의 구름 버튼을 탭할 때 이 앱은 iOS나 iPadOS에 일정을 가져오도록 요청해요."
+    },
     "sync.footer.noAccount": {
       "jaSha1": "bc567caeb3",
       "text": "iCloud에 로그인하면 다른 기기와 동기화할 수 있어요. 손글씨는 지금 이 기기 안에만 저장하고 있어요."

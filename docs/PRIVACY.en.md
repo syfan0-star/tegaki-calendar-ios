@@ -4,11 +4,11 @@ This is a translation for convenience. The Japanese version prevails.
 
 [日本語版（正本）](PRIVACY.md)
 
-**Summary**: “Tegaki”, the app for iPad and iPhone, collects **no information** about you. There is no developer server, no account registration, and no advertising or analytics. Your handwriting and settings are saved only on your device (iPad or iPhone) and in your own iCloud, and the developer cannot see them. The App reads and writes events through the Calendar on your device, but that data is never sent outside the App. Apple handles payments, and the developer does not receive card details. Section 12 explains what happens when you email support.
+**Summary**: “Tegaki”, the app for iPad and iPhone, collects **no information** about you. There is no developer server, no account registration, and no advertising or analytics. Your handwriting and settings are saved only on your device (iPad or iPhone) and in your own iCloud, and the developer cannot see them. The App reads and writes events through the Calendar on your device, but that data is never sent outside the App (except when you send a PDF you made with “Export Handwriting” to a place you choose; see Section 4). Apple handles payments, and the developer does not receive card details. Section 12 explains what happens when you email support.
 
 Related documents: [Terms of Service](TERMS.en.md) / [Support](SUPPORT.en.md)
 
-Last updated: November 8, 2026
+Last updated: December 18, 2026
 
 ---
 
@@ -42,8 +42,11 @@ In the guide shown when you first use the App, tapping the button that shows the
 - **What it is used for**:
   - to show events on the day, week, month and year pages
   - to save events you create from handwriting to the calendar you choose
+  - to save events you create by touching and holding, or with “+ Event”, to the calendar you choose
+  - to save the copies of events you duplicate to the same calendar as the original event
   - to apply the changes you make when you edit or delete events
-- **What it is not used for**: The App never sends the contents of events outside the device (to the developer or anyone else). It never creates or changes events on its own while you are not using it.
+  - to ask iOS or iPadOS to fetch events from each calendar (such as iCloud and Google) to the device (iOS and iPadOS decide whether to fetch and when the events arrive)
+- **What it is not used for**: The App never sends the contents of events outside the device (to the developer or anyone else) (this does not cover you sending a PDF you made with “Export Handwriting” to the place you choose; the PDF contains the events on the page that is open (Section 4)). It never creates or changes events on its own while you are not using it.
 - **About Google Calendar**: The App does not connect to Google. iOS or iPadOS syncs the Google account you added in the Settings app on your device, and the App reads the result from the Calendar on your device. How Google handles your data is governed by Google's privacy policy.
 - **Turning permission off**: You can change it at any time in Settings > Privacy & Security > Calendars > Tegaki. If you turn it off, events are not shown, but handwriting still works.
 
@@ -128,8 +131,8 @@ In App Store Connect, developers declare the types of data an app collects (the 
 | Does the app track users? | **No** | No advertising or analytics SDKs |
 | Privacy policy URL | <https://syfan0-star.github.io/tegaki-calendar/app/privacy.html> | Required under guideline 5.1.1 |
 
-- **How we see it**: In Apple's definition, “collecting” means sending data off the device so that the developer or third parties can use it later. In the App, events are only read from and written to the Calendar on the device, and handwriting is only saved in the user's own iCloud (an area the developer cannot access), so we consider that this is not “collecting”.
-- **Proposed explanation if App Review asks**: “This app has no server. Calendar data is used with EventKit only to show and edit the events on the device, and it is not sent off the device. Handwriting data is saved in the user's own iCloud private database, which the developer cannot access. The app contains no analytics, ads or third-party SDKs.”
+- **How we see it**: In Apple's definition, “collecting” means sending data off the device so that the developer or third parties can use it later. In the App, events are only read from and written to the Calendar on the device (except when the user sends a PDF made with “Export Handwriting” to a place the user chooses), and handwriting is only saved in the user's own iCloud (an area the developer cannot access), so we consider that this is not “collecting”.
+- **Proposed explanation if App Review asks**: “This app has no server. Calendar data is used with EventKit only to show and edit the events on the device, and it is not sent off the device (except when the user sends a PDF made with “Export Handwriting” to a place the user chooses). Handwriting data is saved in the user's own iCloud private database, which the developer cannot access. The app contains no analytics, ads or third-party SDKs.”
 - **Calendar permission text** (the text iOS and iPadOS show when asking for permission; on devices in other languages, a translation of it is shown): 「カレンダーの予定を手帳のページに表示し、手書きから予定を作るために使います。iOS と iPadOS には読み取りだけの許可が無いため、フルアクセスをお願いしています。予定はこの端末の中だけで扱い、外部には送りません。」 It means: “This is used to show the events in your calendars on the planner pages and to create events from handwriting. iOS and iPadOS have no permission for only reading, so the App asks for full access. Events are handled only on this device and are not sent outside.”
 
 ---

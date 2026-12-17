@@ -12,7 +12,7 @@ import UIKit
 /// measured with `Date` from the first entry. The last `limit` are kept.
 @MainActor
 enum InkTrace {
-    static let limit = 64
+    static let limit = 256
     private(set) static var entries: [String] = []
     /// The wall-clock moment of the first entry (the entries' times count from it).
     private static var origin: Date?

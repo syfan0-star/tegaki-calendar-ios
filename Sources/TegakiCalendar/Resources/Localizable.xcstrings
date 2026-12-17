@@ -24883,6 +24883,72 @@
         }
       }
     },
+    "sync.footer.events" : {
+      "comment" : "設定 › 同期 の脚注の 2 つ目の文（今の状態の脚注 sync.footer.* の下）。写真モードでは出ない。表示する予定がどこから来るかと、アプリが iOS・iPadOS に予定の取得を頼む時。「画面の上の雲のボタン」は ☁ の記号を書かず言葉で書く（GLOSSARY §11）（1.5.1、契約 §3.9・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angezeigt werden die Termine, die iOS oder iPadOS aus den einzelnen Kalendern auf dieses Gerät übertragen hat. Die App bittet iOS oder iPadOS, die Termine abzurufen: beim Öffnen der App, solange sie geöffnet ist, und wenn Sie auf die Wolken-Schaltfläche oben auf dem Bildschirm tippen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Events are the ones iOS or iPadOS has brought to this device from each calendar. The app asks iOS or iPadOS to fetch them when you open it, while it is open, and when you tap the cloud button at the top of the screen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los eventos que se muestran son los que iOS o iPadOS ha traído a este dispositivo desde cada calendario. La app pide a iOS o iPadOS que los obtenga al abrirla, mientras está abierta y al tocar el botón de la nube en la parte superior de la pantalla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les évènements affichés sont ceux qu’iOS ou iPadOS a fait parvenir sur cet appareil depuis chaque calendrier. L’app demande à iOS ou iPadOS de les récupérer quand vous l’ouvrez, tant qu’elle est ouverte et quand vous touchez le bouton en forme de nuage en haut de l’écran."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli eventi mostrati sono quelli che iOS o iPadOS ha fatto arrivare su questo dispositivo da ciascun calendario. L’app chiede a iOS o iPadOS di recuperarli quando la apre, mentre è aperta e quando tocca il pulsante a forma di nuvola in alto sullo schermo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予定は、iOS・iPadOS が各カレンダーから端末に届けたものを表示します。このアプリは、開いた時・開いている間・画面の上の雲のボタンを押した時に、予定を取りに行くよう iOS・iPadOS に頼みます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "표시되는 일정은 iOS나 iPadOS가 각 캘린더에서 이 기기로 가져온 일정이에요. 앱을 열 때, 앱이 열려 있는 동안, 화면 위쪽의 구름 버튼을 탭할 때 이 앱은 iOS나 iPadOS에 일정을 가져오도록 요청해요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os eventos exibidos são os que o iOS ou o iPadOS trouxe de cada calendário para este dispositivo. O app pede ao iOS ou ao iPadOS que busque os eventos quando você abre o app, enquanto ele está aberto e quando você toca no botão da nuvem no alto da tela."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示的日程是 iOS 或 iPadOS 从各个日历传送到此设备上的日程。在打开 App 时、App 打开期间，以及轻点屏幕顶部的云朵按钮时，此 App 会请求 iOS 或 iPadOS 获取日程。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示的行程是 iOS 或 iPadOS 從各個行事曆傳送到這部裝置上的行程。在開啟 App 時、App 開啟期間，以及點一下螢幕頂端的雲朵按鈕時，此 App 會請求 iOS 或 iPadOS 擷取行程。"
+          }
+        }
+      }
+    },
     "sync.footer.noAccount" : {
       "comment" : "設定の「同期」の節の脚注。",
       "extractionState" : "manual",

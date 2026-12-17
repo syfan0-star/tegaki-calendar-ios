@@ -12,14 +12,28 @@ import Foundation
 ///   later caller on another thread.
 /// - The lines are made by the pure functions below (`pullLine`, `leaveLine`, `leaveSentLine`, `pushLine`), so the tests
 ///   see them; `CloudKitDatabase` only hands its material over (its code never runs on CI).
+/// - 1.5.1 (docs/R1_5_1_CONTRACT.md §2.1, §3.5, §3.7; 0k-12, 0k-13): two rooms. The lines of the calendars (the first word
+///   `events`, `event`, `src` or `src#i`, `ext`, `cals`: `EventRefresh`, `EventFetchPacer`, `EventFetchLog`) go to the
+///   events room of `eventLimit` (200); every other line stays in the general room of `limit` (100, T2). `text` mixes the
+///   two by time (by the order written when the times are the same). The events room marks what it dropped with
+///   `events trimmed n=K` where the dropped lines were; the general room keeps the first `launch` line when it drops it,
+///   with `trimmed n=K` right after it (only then: T2 writes no `launch` line and sees exactly 100 lines). A run of empty
+///   pulls folds only with the same trigger (`[a..b] pull empty x2 via poll`; without one 1.4.5's `pull empty xN`, T4),
+///   a run of the events room's `events refresh poll` into `[a..b] events refresh poll xN`. `return acct X pull Y` once a
+///   return (`markReturn()`): the account check's seconds (`accountChecked(seconds:)`) and the first pull's, when that
+///   pull comes within `returnLimit` (60 s). `log opened` when the 「記録」 sheet opens.
 enum SyncTimeLog {
     /// What started the round trip the next pull belongs to (`via …` on the pull's line).
     enum Trigger: String {
         case launch, active, follow, poll, network, tap, push, leave
     }
 
-    /// The lines kept.
+    /// The lines kept (the general room).
     static let limit = 100
+    /// 1.5.1 (§3.7, 0k-12): the lines of the events room kept.
+    static let eventLimit = 200
+    /// 1.5.1 (§3.5 11): a return whose first pull comes later than this writes no `return` line.
+    static let returnLimit: TimeInterval = 60
     /// The change tags of this process's saves kept for telling an echo apart.
     static let sentLimit = 200
 
@@ -32,13 +46,65 @@ enum SyncTimeLog {
         box.with { $0.enabled }
     }
 
-    /// One line (made ASCII). Nothing while not enabled.
+    /// One line (made ASCII). Nothing while not enabled. Its room is the line's first word's (§3.7).
     static func note(_ token: String) {
         let now = Date()
         box.with { state in
             guard state.enabled else { return }
             state.append(token, at: now)
         }
+    }
+
+    /// 1.5.1 (§2.1): `note` for the calendars' lines (the room is still the first word's, so `EventRefresh`'s `note` lands
+    /// in the events room too). Returns the number of the line written or folded into (nil while not enabled), so
+    /// `EventFetchLog` can rewrite its `events changed` line when the next change comes within a second
+    /// (`replaceEvent`).
+    @discardableResult
+    static func noteEvent(_ token: String) -> Int? {
+        let now = Date()
+        return box.with { state in
+            guard state.enabled else { return nil }
+            return state.append(token, at: now)
+        }
+    }
+
+    /// 1.5.1: the events room's line `number` (from `noteEvent`) says `token` now (its time stays); nothing when it was
+    /// dropped or folded away, or while not enabled.
+    static func replaceEvent(_ number: Int, with token: String) {
+        box.with { state in
+            guard state.enabled else { return }
+            state.replace(number, with: token)
+        }
+    }
+
+    /// 1.5.1 (§3.5 9, §3.6): `log opened`, when the 「記録」 sheet opens (the person notes the clock time when copying, so the
+    /// two devices' logs can be laid side by side).
+    static func noteLogOpened() {
+        note("log opened")
+    }
+
+    /// 1.5.1 (§3.5 11): a return began (`didBecomeActive`, `EventFetchLog`): the next pull within `returnLimit` writes
+    /// `return acct X pull Y`. A return before that pull replaces this one (two returns are never mixed).
+    static func markReturn(at now: Date = Date()) {
+        box.with { state in
+            guard state.enabled else { return }
+            state.returnStart = now
+            state.returnAccount = nil
+        }
+    }
+
+    /// 1.5.1 (§3.5 11): the seconds of one account question (`CloudKitDatabase.accountStatus()` and `userRecordName()`,
+    /// each on its own), added to the return's `acct`. Nothing without a return waiting for its pull.
+    static func accountChecked(seconds: TimeInterval) {
+        box.with { state in
+            guard state.enabled, state.returnStart != nil else { return }
+            state.returnAccount = (state.returnAccount ?? 0) + max(0, seconds)
+        }
+    }
+
+    /// 1.5.1 (§3.5 11): the line of a return: `return acct 0.4s pull 1.2s` (`-` for a part not measured).
+    static func returnLine(account: TimeInterval?, pull: TimeInterval?) -> String {
+        "return acct \(account.map(seconds) ?? "-") pull \(pull.map(seconds) ?? "-")"
     }
 
     /// The trigger the next pull's line names; used up by that line.
@@ -78,13 +144,15 @@ enum SyncTimeLog {
         box.with { ($0.lastPullEnd, $0.lastPushEnd) }
     }
 
-    /// What the 「記録」 sheet shows after `--- sync ---`: the lines, oldest first.
+    /// What the 「記録」 sheet shows after `--- sync ---`: the lines, oldest first (1.5.1: the two rooms mixed by time, the
+    /// order written when the times are the same; the kept `launch` line and the marks of what was dropped among them).
     static var text: String {
-        box.with { state in state.entries.map(\.rendered).joined(separator: "\n") }
+        box.with { state in state.rendered().joined(separator: "\n") }
     }
 
     /// Empty, `enable` false. The tests that read the lines call it in `setUp` (then `enable(true)`) and in `tearDown`
-    /// (第 4 版: the log is one per process, and other tests' sends write it too).
+    /// (第 4 版: the log is one per process, and other tests' sends write it too). 1.5.1: both rooms, the kept `launch`
+    /// line, the marks and the return waiting for its pull.
     static func resetForTests() {
         box.with { $0 = State() }
     }
@@ -182,24 +250,35 @@ enum SyncTimeLog {
     // MARK: - The adapter's material (CloudKitDatabase, after its await, on main)
 
     /// A pull ended (`fetchChanges`): its line (nothing for the erase's listings) with the trigger set before it, which it
-    /// uses up.
-    static func pulled(changed: [(changeTag: String?, modified: Date?)], deleted: Int, namesOnly: Bool) {
+    /// uses up. 1.5.1 (§3.5 8, §3.7): an empty pull keeps its trigger (`pull empty via poll`, folded with the same trigger
+    /// only); `seconds` (the pull's own, `CloudKitDatabase`) goes into the line of a return waiting for its first pull.
+    static func pulled(changed: [(changeTag: String?, modified: Date?)], deleted: Int, namesOnly: Bool,
+                       seconds elapsed: TimeInterval? = nil, at now: Date = Date()) {
         guard !namesOnly else { return }
-        let now = Date()
         box.with { state in
             guard state.enabled else { return }
             state.lastPullEnd = now
-            let line = pullLine(changed: changed, sent: state.sentSet, now: now, namesOnly: false, via: state.trigger,
+            let via = state.trigger
+            let line = pullLine(changed: changed, sent: state.sentSet, now: now, namesOnly: false, via: via,
                                 deleted: deleted)
             state.trigger = nil
-            if let line { state.append(line, at: now) }
+            if let line {
+                state.append(line == emptyPull ? emptyPull + (via.map { " via \($0.rawValue)" } ?? "") : line, at: now)
+            }
+            state.returnPulled(seconds: elapsed, at: now)
         }
     }
 
-    /// A pull failed: `pull err net 1.2s` (nothing for the erase's listings).
+    /// A pull failed: `pull err net 1.2s` (nothing for the erase's listings). 1.5.1: a return's first pull too.
     static func pullFailed(_ error: Error, namesOnly: Bool, seconds elapsed: TimeInterval) {
         guard !namesOnly else { return }
-        note("pull err \(errorToken(error)) \(seconds(elapsed))")
+        let now = Date()
+        let line = "pull err \(errorToken(error)) \(seconds(elapsed))"
+        box.with { state in
+            guard state.enabled else { return }
+            state.append(line, at: now)
+            state.returnPulled(seconds: elapsed, at: now)
+        }
     }
 
     /// A save ended: its line, and the change tag remembered for the echo.
@@ -220,42 +299,146 @@ enum SyncTimeLog {
 
     // MARK: - Storage
 
-    /// The token of an empty pull; a run of them is one line with a count.
+    /// The token of an empty pull; a run of them is one line with a count (1.5.1: with the same trigger only).
     private static let emptyPull = "pull empty"
+    /// 1.5.1 (§3.7): the events room's poll asks, folded into one line.
+    private static let pollAsk = "events refresh poll"
+    /// 1.5.1 (§3.7): the first words of the events room's lines (and `src#i`).
+    private static let eventWords: Set<Substring> = ["events", "event", "src", "ext", "cals"]
+
+    /// 1.5.1: `pull empty` with or without its trigger (`pull empty via poll`).
+    private static func isEmptyPull(_ token: String) -> Bool {
+        token == emptyPull || token.hasPrefix(emptyPull + " via ")
+    }
+
+    /// 1.5.1 (§2.1, §3.7): the events room takes the lines whose first word is a calendar's.
+    static func isEventLine(_ token: String) -> Bool {
+        let first = token.prefix { $0 != " " }
+        return eventWords.contains(first) || first.hasPrefix("src#")
+    }
 
     private struct Entry {
+        /// Seconds since the first line: the first and (a fold) the last.
         var at: TimeInterval
+        var last: TimeInterval
+        /// The order written (both rooms count it).
+        var number: Int
         var token: String
         var repeats: Int
 
         var rendered: String {
-            let time = String(format: "[%.1f]", at)
-            return token == SyncTimeLog.emptyPull ? "\(time) \(token) x\(repeats)" : "\(time) \(token)"
+            let time = repeats > 1 ? String(format: "[%.1f..%.1f]", at, last) : String(format: "[%.1f]", at)
+            if SyncTimeLog.isEmptyPull(token) {
+                // `pull empty x3 via poll` (the trigger after the count, so 1.4.5's `pull empty x12` stays the end).
+                return "\(time) \(SyncTimeLog.emptyPull) x\(repeats)\(token.dropFirst(SyncTimeLog.emptyPull.count))"
+            }
+            if token == SyncTimeLog.pollAsk, repeats > 1 {
+                return "\(time) \(token) x\(repeats)"
+            }
+            return "\(time) \(token)"
         }
     }
 
     private struct State {
         var enabled = false
+        /// The general room (`limit`).
         var entries: [Entry] = []
+        /// 1.5.1: the events room (`eventLimit`).
+        var events: [Entry] = []
         var origin: Date?
         var trigger: Trigger?
         var sentSet: Set<String> = []
         var sentOrder: [String] = []
         var lastPullEnd: Date?
         var lastPushEnd: Date?
+        /// 1.5.1: the numbering of the lines, the first `launch` line's number, and that line once the room dropped it.
+        var written = 0
+        var firstLaunch: Int?
+        var keptLaunch: Entry?
+        /// 1.5.1: the general room's dropped lines (the kept `launch` not counted).
+        var trimmed = 0
+        /// 1.5.1: the events room's dropped lines and where the last of them was.
+        var eventsTrimmed = 0
+        var eventsTrimmedAt: (at: TimeInterval, number: Int)?
+        /// 1.5.1: the return waiting for its first pull, and its account seconds so far.
+        var returnStart: Date?
+        var returnAccount: TimeInterval?
 
-        mutating func append(_ token: String, at now: Date) {
+        /// Appends (or folds) `token` and returns the number of its line.
+        @discardableResult
+        mutating func append(_ token: String, at now: Date) -> Int {
             let ascii = String(String.UnicodeScalarView(token.unicodeScalars.map { $0.isASCII ? $0 : "?" }))
-            if ascii == SyncTimeLog.emptyPull, let last = entries.last, last.token == ascii {
-                entries[entries.count - 1].repeats += 1
-                return
-            }
             let start = origin ?? now
             origin = start
-            entries.append(Entry(at: now.timeIntervalSince(start), token: ascii, repeats: 1))
-            if entries.count > SyncTimeLog.limit {
-                entries.removeFirst(entries.count - SyncTimeLog.limit)
+            let time = now.timeIntervalSince(start)
+            if SyncTimeLog.isEventLine(ascii) {
+                if ascii == SyncTimeLog.pollAsk, let last = events.last, last.token == ascii {
+                    events[events.count - 1].repeats += 1
+                    events[events.count - 1].last = time
+                    return last.number
+                }
+                written += 1
+                events.append(Entry(at: time, last: time, number: written, token: ascii, repeats: 1))
+                while events.count > SyncTimeLog.eventLimit {
+                    let dropped = events.removeFirst()
+                    eventsTrimmed += 1
+                    eventsTrimmedAt = (dropped.last, dropped.number)
+                }
+                return written
             }
+            if SyncTimeLog.isEmptyPull(ascii), let last = entries.last, last.token == ascii {
+                entries[entries.count - 1].repeats += 1
+                entries[entries.count - 1].last = time
+                return last.number
+            }
+            written += 1
+            entries.append(Entry(at: time, last: time, number: written, token: ascii, repeats: 1))
+            if ascii == "launch", firstLaunch == nil {
+                firstLaunch = written
+            }
+            while entries.count > SyncTimeLog.limit {
+                let dropped = entries.removeFirst()
+                if dropped.number == firstLaunch, keptLaunch == nil {
+                    keptLaunch = dropped
+                } else {
+                    trimmed += 1
+                }
+            }
+            return written
+        }
+
+        mutating func replace(_ number: Int, with token: String) {
+            guard let index = events.lastIndex(where: { $0.number == number }) else { return }
+            events[index].token = String(String.UnicodeScalarView(token.unicodeScalars.map { $0.isASCII ? $0 : "?" }))
+        }
+
+        /// A pull's line was written: the return waiting for it gets its line (within `returnLimit`) and ends.
+        mutating func returnPulled(seconds pull: TimeInterval?, at now: Date) {
+            guard let start = returnStart else { return }
+            returnStart = nil
+            let account = returnAccount
+            returnAccount = nil
+            guard now.timeIntervalSince(start) <= SyncTimeLog.returnLimit else { return }
+            append(SyncTimeLog.returnLine(account: account, pull: pull), at: now)
+        }
+
+        /// Both rooms by time (then by the order written), with the kept `launch` line, `trimmed n=K` right after it and
+        /// `events trimmed n=K` where the events room's dropped lines were.
+        func rendered() -> [String] {
+            var lines: [(at: TimeInterval, number: Int, after: Int, text: String)] = []
+            for entry in entries + events {
+                lines.append((entry.at, entry.number, 0, entry.rendered))
+            }
+            if let kept = keptLaunch {
+                lines.append((kept.at, kept.number, 0, kept.rendered))
+                if trimmed > 0 {
+                    lines.append((kept.at, kept.number, 1, String(format: "[%.1f] trimmed n=%d", kept.at, trimmed)))
+                }
+            }
+            if eventsTrimmed > 0, let mark = eventsTrimmedAt {
+                lines.append((mark.at, mark.number, 1, String(format: "[%.1f] events trimmed n=%d", mark.at, eventsTrimmed)))
+            }
+            return lines.sorted { ($0.at, $0.number, $0.after) < ($1.at, $1.number, $1.after) }.map(\.text)
         }
     }
 

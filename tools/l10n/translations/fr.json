@@ -1693,6 +1693,10 @@
       "jaSha1": "15a61a77c5",
       "text": "L’écriture manuscrite de cet appareil appartient au compte iCloud synchronisé auparavant. Faites votre choix dans « Commencer avec le nouveau compte »."
     },
+    "sync.footer.events": {
+      "jaSha1": "fefcffc54a",
+      "text": "Les évènements affichés sont ceux qu’iOS ou iPadOS a fait parvenir sur cet appareil depuis chaque calendrier. L’app demande à iOS ou iPadOS de les récupérer quand vous l’ouvrez, tant qu’elle est ouverte et quand vous touchez le bouton en forme de nuage en haut de l’écran."
+    },
     "sync.footer.noAccount": {
       "jaSha1": "bc567caeb3",
       "text": "Connectez-vous à iCloud pour synchroniser avec vos autres appareils. Votre écriture manuscrite est enregistrée seulement sur cet appareil."
