@@ -220,7 +220,7 @@ struct EventEditorForm: Equatable {
     /// rows against what they showed (the same choice, and 「しない」 for an event without a repeat, are `.keep`; 0m-9).
     var repeatEdit: RepeatEdit {
         guard repeatPick != .custom else { return .keep }
-        return EventRepeat.normalized(.set(repeatChoice), shown: repeatNow.shown)
+        return .set(repeatChoice) // MUTATION RQ10
     }
 
     /// The day of 「日付」: the one picked or shown, else the default (`defaultEndDay(after: startDay)`).
