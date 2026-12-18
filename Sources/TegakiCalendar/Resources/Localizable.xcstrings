@@ -4832,7 +4832,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This event’s repeat was changed elsewhere. Close it and open it again."
+            "value" : "This event’s repeat was changed elsewhere. Close this screen and open the event again."
           }
         },
         "es" : {
@@ -4898,7 +4898,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The end date must be on or after the start date."
+            "value" : "The repeat must end on or after the event’s start date."
           }
         },
         "es" : {
@@ -4958,19 +4958,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieser Termin wurde auf den letzten Tag eines kürzeren Monats gelegt, daher lässt sich die Wiederholung von hier aus nicht mit „Jeden Monat“ oder „Jedes Jahr“ ändern. Öffnen Sie einen Termin an seinem üblichen Datum oder den ersten Termin."
+            "value" : "Dieser Termin wurde auf den letzten Tag eines kürzeren Monats gelegt, daher lässt sich die Wiederholung von hier aus nicht ändern, solange „Jeden Monat“ oder „Jedes Jahr“ beibehalten wird. Öffnen Sie einen Termin an seinem üblichen Datum oder den ersten Termin."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This event was moved to the last day of a shorter month, so it can’t keep Every Month or Every Year from here. Open an event on its usual date, or the first event."
+            "value" : "This event falls on the last day of a shorter month, so its repeat can’t be changed here while keeping “Every Month” or “Every Year”. Open an event on its usual date, or the first event."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este evento se pasó al último día de un mes más corto, así que desde aquí no se puede cambiar la repetición manteniendo “Cada mes” o “Cada año”. Abra un evento en su fecha habitual o el primer evento."
+            "value" : "Este evento cae el último día de un mes más corto, así que desde aquí no se puede cambiar la repetición manteniendo “Cada mes” o “Cada año”. Abra un evento en su fecha habitual o el primer evento."
           }
         },
         "fr" : {
@@ -4982,7 +4982,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo evento è stato spostato all’ultimo giorno di un mese più corto, quindi da qui la ripetizione non si può modificare mantenendo “Ogni mese” o “Ogni anno”. Apra un evento nella sua data abituale o il primo evento."
+            "value" : "Questo evento cade l’ultimo giorno di un mese più corto, quindi da qui la ripetizione non si può modificare mantenendo “Ogni mese” o “Ogni anno”. Apra un evento nella sua data abituale o il primo evento."
           }
         },
         "ja" : {
@@ -4994,25 +4994,25 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이번 일정은 더 짧은 달의 마지막 날로 옮겨진 회차라서 ‘매월’이나 ‘매년’인 채로는 반복을 변경할 수 없어요. 원래 날짜의 일정이나 첫 번째 일정을 열어 주세요."
+            "value" : "이번 일정은 더 짧은 달의 마지막 날에 놓인 회차라서 ‘매월’이나 ‘매년’인 채로는 반복을 변경할 수 없어요. 제날짜에 있는 일정이나 첫 번째 일정을 열어 주세요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este evento foi movido para o último dia de um mês mais curto, por isso daqui a repetição não pode ser alterada mantendo “Todos os meses” ou “Todos os anos”. Abra um evento na data habitual dele ou o primeiro evento."
+            "value" : "Este evento cai no último dia de um mês mais curto, por isso aqui não é possível alterar a repetição mantendo “Todos os meses” ou “Todos os anos”. Abra um evento na data habitual ou o primeiro evento."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此次日程落在较短月份的最后一天，因此无法从这里在保持“每月”或“每年”的情况下更改重复。请打开在原本日期的日程或第一次日程。"
+            "value" : "此次日程落在较短月份的最后一天，因此无法在保持“每月”或“每年”的情况下更改重复。请打开日期未调整的日程，或该系列的第一次日程。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此次行程落在較短月份的最後一天，因此無法從這裡在保持「每月」或「每年」的情況下更改重複。請打開在原本日期的行程或第一次行程。"
+            "value" : "此次行程落在較短月份的最後一天，因此無法在保持「每月」或「每年」的情況下更改重複。請打開日期未調整的行程，或該系列的第一次行程。"
           }
         }
       }
@@ -5072,13 +5072,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此重复使用了特殊的历法规则，无法从之后的某次日程更改。请打开该系列的第一次日程，或在“日历”App 中更改。"
+            "value" : "此重复包含较复杂的日期规则，无法从之后的某次日程更改。请打开该系列的第一次日程，或在“日历”App 中更改。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此重複使用了特殊的曆法規則，無法從之後的某次行程更改。請打開該系列的第一次行程，或在「行事曆」App 中更改。"
+            "value" : "此重複包含較複雜的日期規則，無法從之後的某次行程更改。請打開該系列的第一次行程，或在「行事曆」App 中更改。"
           }
         }
       }
@@ -6314,7 +6314,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "횟수는 이번 일정부터 세요."
+            "value" : "횟수는 이번 일정부터 계산돼요."
           }
         },
         "pt-BR" : {
@@ -6386,7 +6386,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta repetição foi configurada em outro app e não pode ser editada aqui. Se você escolher outra opção, ela será substituída a partir deste evento."
+            "value" : "Esta repetição foi configurada em outro app e não pode ser editada aqui. Se você escolher outra opção, esta repetição será substituída a partir deste evento."
           }
         },
         "zh-Hans" : {
@@ -6416,7 +6416,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This event was changed on its own, so its repeat can’t be changed here. Open another event of the series."
+            "value" : "This event was changed individually, so its repeat can’t be changed here. Open another event of the series."
           }
         },
         "es" : {
@@ -6518,7 +6518,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se você alterar a repetição, ao salvar só será oferecido “Este e os seguintes”."
+            "value" : "Se você alterar a repetição, ao salvar só será possível escolher “Este e os seguintes”."
           }
         },
         "zh-Hans" : {
@@ -17240,7 +17240,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Changing the repeat applies to this and future events. Earlier events stay as they are. Later events that were changed on their own are replaced by the new repeat too. Later events that were deleted on their own may come back."
+            "value" : "Changing the repeat applies to this and future events. Earlier events stay as they are. Later events that were changed individually are replaced by the new repeat too. Later events that were deleted individually may come back."
           }
         },
         "es" : {
@@ -17252,7 +17252,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifier la répétition s’applique à cet évènement et aux suivants. Les évènements précédents restent tels quels. Les évènements suivants modifiés individuellement sont aussi remplacés par la nouvelle répétition. Les évènements suivants supprimés individuellement peuvent réapparaître."
+            "value" : "La modification de la répétition s’applique à cet évènement et aux suivants. Les évènements précédents restent tels quels. Les évènements suivants modifiés individuellement sont aussi remplacés par la nouvelle répétition. Les évènements suivants supprimés individuellement peuvent réapparaître."
           }
         },
         "it" : {
@@ -17270,7 +17270,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "반복을 변경하면 이번 일정과 이후 일정이 새 반복이 돼요. 이전 일정은 그대로예요. 이번 일정 이후에 따로 변경한 일정도 새 반복에 맞춰 바뀌어요. 이번 일정 이후에 따로 삭제한 일정이 다시 나타날 수도 있어요."
+            "value" : "반복을 변경하면 이번 일정과 이후 일정이 새 반복이 돼요. 이전 일정은 그대로예요. 이번 일정 이후의 일정 중 따로 변경한 일정도 새 반복의 일정으로 대체돼요. 이번 일정 이후의 일정 중 따로 삭제한 일정이 다시 나타날 수도 있어요."
           }
         },
         "pt-BR" : {
@@ -17282,13 +17282,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更改重复后，此次及以后的日程将成为新的重复。之前的日程保持不变。此次之后单独更改过的日程也会按新的重复被替换。此次之后单独删除过的日程可能会重新出现。"
+            "value" : "更改重复后，此次及以后的日程将改为新的重复。之前的日程保持不变。此次之后单独更改过的日程也会被新的重复替换。此次之后单独删除过的日程可能会重新出现。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更改重複後，此次及之後的行程將成為新的重複。之前的行程維持不變。此次之後單獨更改過的行程也會依新的重複被取代。此次之後單獨刪除過的行程可能會重新出現。"
+            "value" : "更改重複後，此次及之後的行程將改為新的重複。之前的行程維持不變。此次之後單獨更改過的行程也會被新的重複取代。此次之後單獨刪除過的行程可能會重新出現。"
           }
         }
       }
@@ -17300,25 +17300,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn Sie die Wiederholung beenden, werden die Termine nach diesem entfernt. Frühere Termine bleiben unverändert. Spätere Termine, die einzeln geändert wurden, werden ebenfalls entfernt."
+            "value" : "Wenn Sie die Wiederholung aufheben, werden die Termine nach diesem entfernt. Frühere Termine bleiben unverändert. Spätere Termine, die einzeln geändert wurden, werden ebenfalls entfernt."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stopping the repeat removes the events after this one. Earlier events stay as they are. Later events that were changed on their own are removed too."
+            "value" : "Stopping the repeat removes the events after this one. Earlier events stay as they are. Later events that were changed individually are removed too."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si deja de repetir, se quitan los eventos posteriores a este. Los eventos anteriores quedan como están. Los eventos posteriores que se cambiaron por separado también se quitan."
+            "value" : "Si deja de repetir el evento, se quitan los eventos posteriores a este. Los eventos anteriores quedan como están. Los eventos posteriores que se cambiaron por separado también se quitan."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrêter la répétition supprime les évènements après celui-ci. Les évènements précédents restent tels quels. Les évènements suivants modifiés individuellement sont aussi supprimés."
+            "value" : "Si vous arrêtez la répétition, les évènements qui suivent celui-ci sont supprimés. Les évènements précédents restent tels quels. Les évènements suivants modifiés individuellement sont aussi supprimés."
           }
         },
         "it" : {
@@ -17336,7 +17336,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "반복을 그만두면 이번 일정 이후의 일정은 없어져요. 이전 일정은 그대로예요. 이번 일정 이후에 따로 변경한 일정도 없어져요."
+            "value" : "반복을 중단하면 이번 일정 이후의 일정은 없어져요. 이전 일정은 그대로예요. 이번 일정 이후의 일정 중 따로 변경한 일정도 없어져요."
           }
         },
         "pt-BR" : {

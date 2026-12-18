@@ -311,7 +311,7 @@
     },
     "event.error.repeatMonthEndBlocked": {
       "jaSha1": "0e7aa55b88",
-      "text": "Este evento se pasó al último día de un mes más corto, así que desde aquí no se puede cambiar la repetición manteniendo “Cada mes” o “Cada año”. Abra un evento en su fecha habitual o el primer evento."
+      "text": "Este evento cae el último día de un mes más corto, así que desde aquí no se puede cambiar la repetición manteniendo “Cada mes” o “Cada año”. Abra un evento en su fecha habitual o el primer evento."
     },
     "event.error.repeatSplitBlocked": {
       "jaSha1": "6847ddab35",
@@ -1235,7 +1235,7 @@
     },
     "recurrence.message.ruleOff": {
       "jaSha1": "c024e5b157",
-      "text": "Si deja de repetir, se quitan los eventos posteriores a este. Los eventos anteriores quedan como están. Los eventos posteriores que se cambiaron por separado también se quitan."
+      "text": "Si deja de repetir el evento, se quitan los eventos posteriores a este. Los eventos anteriores quedan como están. Los eventos posteriores que se cambiaron por separado también se quitan."
     },
     "recurrence.message.save": {
       "jaSha1": "f88f4cb3a1",

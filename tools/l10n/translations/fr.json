@@ -1231,11 +1231,11 @@
     },
     "recurrence.message.rule": {
       "jaSha1": "5064f71274",
-      "text": "Modifier la répétition s’applique à cet évènement et aux suivants. Les évènements précédents restent tels quels. Les évènements suivants modifiés individuellement sont aussi remplacés par la nouvelle répétition. Les évènements suivants supprimés individuellement peuvent réapparaître."
+      "text": "La modification de la répétition s’applique à cet évènement et aux suivants. Les évènements précédents restent tels quels. Les évènements suivants modifiés individuellement sont aussi remplacés par la nouvelle répétition. Les évènements suivants supprimés individuellement peuvent réapparaître."
     },
     "recurrence.message.ruleOff": {
       "jaSha1": "c024e5b157",
-      "text": "Arrêter la répétition supprime les évènements après celui-ci. Les évènements précédents restent tels quels. Les évènements suivants modifiés individuellement sont aussi supprimés."
+      "text": "Si vous arrêtez la répétition, les évènements qui suivent celui-ci sont supprimés. Les évènements précédents restent tels quels. Les évènements suivants modifiés individuellement sont aussi supprimés."
     },
     "recurrence.message.save": {
       "jaSha1": "f88f4cb3a1",

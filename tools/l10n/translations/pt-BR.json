@@ -311,7 +311,7 @@
     },
     "event.error.repeatMonthEndBlocked": {
       "jaSha1": "0e7aa55b88",
-      "text": "Este evento foi movido para o último dia de um mês mais curto, por isso daqui a repetição não pode ser alterada mantendo “Todos os meses” ou “Todos os anos”. Abra um evento na data habitual dele ou o primeiro evento."
+      "text": "Este evento cai no último dia de um mês mais curto, por isso aqui não é possível alterar a repetição mantendo “Todos os meses” ou “Todos os anos”. Abra um evento na data habitual ou o primeiro evento."
     },
     "event.error.repeatSplitBlocked": {
       "jaSha1": "6847ddab35",
@@ -395,7 +395,7 @@
     },
     "event.repeat.note.custom": {
       "jaSha1": "09a09b2c97",
-      "text": "Esta repetição foi configurada em outro app e não pode ser editada aqui. Se você escolher outra opção, ela será substituída a partir deste evento."
+      "text": "Esta repetição foi configurada em outro app e não pode ser editada aqui. Se você escolher outra opção, esta repetição será substituída a partir deste evento."
     },
     "event.repeat.note.detached": {
       "jaSha1": "1c01219d07",
@@ -403,7 +403,7 @@
     },
     "event.repeat.note.future": {
       "jaSha1": "44d69a1d2e",
-      "text": "Se você alterar a repetição, ao salvar só será oferecido “Este e os seguintes”."
+      "text": "Se você alterar a repetição, ao salvar só será possível escolher “Este e os seguintes”."
     },
     "event.repeat.note.locked": {
       "jaSha1": "a943875366",

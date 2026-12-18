@@ -311,7 +311,7 @@
     },
     "event.error.repeatMonthEndBlocked": {
       "jaSha1": "0e7aa55b88",
-      "text": "Questo evento è stato spostato all’ultimo giorno di un mese più corto, quindi da qui la ripetizione non si può modificare mantenendo “Ogni mese” o “Ogni anno”. Apra un evento nella sua data abituale o il primo evento."
+      "text": "Questo evento cade l’ultimo giorno di un mese più corto, quindi da qui la ripetizione non si può modificare mantenendo “Ogni mese” o “Ogni anno”. Apra un evento nella sua data abituale o il primo evento."
     },
     "event.error.repeatSplitBlocked": {
       "jaSha1": "6847ddab35",
