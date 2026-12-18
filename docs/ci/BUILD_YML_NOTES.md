@@ -3411,3 +3411,26 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # the zip; unpack it with ditto -x -k into a new empty folder, not unzip, which would leave the "._" files
       # inside TegakiCalendar.app.
 ```
+
+## N215 · job l10n-shots · next step "Repeat sheet shots (1.6)" and "Upload the repeat sheet shots (1.6)" · new in 1.6 D1
+
+```text
+      # 1.6 (docs/R1_6_CONTRACT.md §6.1, §5.6, 0m-16): on r16 only (not the quick lane, the mutation branches nor
+      # r16-alt-*), the event sheet's rows 「繰り返し」 and 「終わり」 in ja, en and de on the job's two devices (ipad13 and
+      # iphone, the UDIDs of "Required simulators", the table's iPad Pro 13-inch (M5) and iPhone 17), with the
+      # screenshot argument --screenshot-repeat (ScreenshotMode.RepeatShot): create-weekly (the create sheet at 毎週 and
+      # 回数 10) and edit-custom (the edit sheet's demo-3 read as a repeat made in another app: 「カスタム」, its note, no
+      # row 「終わり」). end-before is RepeatSheetUITests' only (no photo). 12 photos, shots/repeat/<lang>/<id>-portrait-
+      # sheet-repeat-<variant>.png, uploaded as their own artifact repeat-sheet-screenshots (7 days) by the second step,
+      # since a run step cannot upload: shots/l10n, its artifact l10n-screenshots and the count of "The words the app
+      # did not find" stay 1.5.1's (l10n 80; §5.6 "repeat 12" is counted apart), and tools/ci/island.sh is not sourced
+      # (the "island check:" and "island count:" lines stay 5 and 5). After "Upload the shots", so a failure or a hang
+      # here loses no l10n photo; both steps have continue-on-error: true and the photo step timeout-minutes: 30 (about
+      # 8-12 min: per device a boot, sim-quiet.sh with 120 s, the install, a 45 s first launch, then 6 launches of
+      # 12 s), so they never turn the job red (175 min, N206). Each device is booted again (the photo step and the
+      # XCUI step shut them down), quieted (one more "sim quiet: <id>-repeat" line per device, N204), set light with
+      # the 9:41 status bar, and given the app of build/DerivedData again, as in "Shots (13-inch iPad and iPhone 17)".
+      # The handwriting of each photo is checked with tools/shots/ink_retake.sh's ink_read into shots/repeat/ink.txt
+      # and never taken again, as build-and-test's 11 sheets (1.4 D0b); tools/shots/ink_ref.tsv has no line for these
+      # names, so each line says so. A count other than 12 is a warning; the Summary has the count and ink.txt's lines.
+```
