@@ -2503,9 +2503,12 @@ struct CalendarRootScreen: View {
             isSubscribed: false,
             isBirthday: false
         )
+        // 1.6 (docs/R1_6_CONTRACT.md §3.1 1): the repeat the row shows and its lock (the model logs `event repeat open`).
+        var draft = EventDraft(detail: detail)
+        draft.repeatNow = model.repeatNow(eventId: eventId)
         editor = EventEditorRequest(
             mode: mode,
-            draft: EventDraft(detail: detail),
+            draft: draft,
             calendars: [option],
             snapshot: nil,
             inkIds: [],
