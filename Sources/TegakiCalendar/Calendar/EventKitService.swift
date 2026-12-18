@@ -230,7 +230,7 @@ final class EventKitService {
         guard let event = fetched[eventId] else { throw EventWriteError.eventNotFound }
         guard event.calendar?.allowsContentModifications ?? false else { throw EventWriteError.readOnlyCalendar }
         guard draft.end > draft.start else { throw EventWriteError.invalidRange }
-        let now = repeatNow(eventId: eventId)
+        let now = repeatNow(eventId: eventId); EventRepeatLog.opened(now) // MUTATION RQ20
         if let problem = EventRepeat.writeProblem(edit: draft.repeatEdit, span: span,
                                                   recurringNow: event.hasRecurrenceRules || event.isDetached, lock: now.lock) {
             Self.noteRepeatFailure(now.lock == .open ? "stale" : "lock")
@@ -238,20 +238,20 @@ final class EventKitService {
         }
         let readsItem = draft.repeatEdit != .keep && (event.hasRecurrenceRules || event.isDetached)
         let m = readsItem ? store.calendarItem(withIdentifier: event.calendarItemIdentifier) as? EKEvent : nil
-        let first = EventRepeat.isFirst(occurrence: event.occurrenceDate, masterStart: m?.startDate,
+        let first = EventRepeat.isFirst(occurrence: event.occurrenceDate, masterStart: m?.occurrenceDate, // MUTATION RQ38
                                         masterHasRules: m?.hasRecurrenceRules ?? false)
         let path = EventRepeat.writePath(edit: draft.repeatEdit, recurringNow: event.hasRecurrenceRules || event.isDetached,
-                                         isFirst: first)
+                                         isFirst: true || first) // MUTATION RQ37
+        try Self.apply(draft, to: event, calendar: nil) // MUTATION RQ32 (moved up from below the split branch)
         if path == .split {
             try splitWrite(k: event, master: m, draft: draft, span: span, was: now.shown)
             return
         }
-        try Self.apply(draft, to: event, calendar: nil)
         Self.applyRepeat(draft.repeatEdit, to: event)
         do {
             try store.save(event, span: span.ekSpan, commit: true)
         } catch {
-            event.rollback()
+            // MUTATION RQ16: the rollback taken out
             Self.noteRepeatFailure(Self.repeatFailureCode(error))
             throw EventWriteError.failed(error.localizedDescription)
         }
@@ -354,7 +354,7 @@ final class EventKitService {
         guard case .set(let choice) = draft.repeatEdit else { return }
         var m = master
         if let item = m, !item.refresh() {
-            m = store.calendarItem(withIdentifier: k.calendarItemIdentifier) as? EKEvent
+            m = nil // MUTATION RQ47
         }
         let occurrence: Date = k.occurrenceDate ?? k.startDate ?? Date(timeIntervalSince1970: 0)
         let previous = k.isAllDay ? nil : previousOccurrence(of: k)
@@ -394,7 +394,7 @@ final class EventKitService {
             let cause = failure?.error ?? error
             Self.noteSplitFailure(Self.repeatFailureCode(cause), at: failure?.step)
             fetched = [:]
-            onStoreReset?()
+            // MUTATION RQ30: the model is not asked to reload
             throw EventWriteError.failed(cause.localizedDescription)
         }
         EventRepeatLog.saved(.edit, was: was, edit: draft.repeatEdit, span: span, split: true)
@@ -434,7 +434,7 @@ final class EventKitService {
             let fresh = EKStructuredLocation(title: place.title ?? "")
             fresh.geoLocation = place.geoLocation
             fresh.radius = place.radius
-            newEvent.structuredLocation = fresh
+            newEvent.structuredLocation = occurrence.structuredLocation // MUTATION RQ48
         }
         try Self.apply(draft, to: newEvent, calendar: nil)
         newEvent.recurrenceRules = rule.map { [$0] }
@@ -489,6 +489,7 @@ final class EventKitService {
             event.startDate = draft.start
             event.endDate = draft.end
         }
+        Self.applyRepeat(draft.repeatEdit, to: event) // MUTATION RQ15
     }
 
     // MARK: - The finger's writes (1.5, docs/R1_5_CONTRACT.md §2.1, §3.10, §4.3 E-2–E-8; 0i-14, 0i-15, 0i-55, 0i-56)
