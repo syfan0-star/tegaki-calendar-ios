@@ -1,6 +1,6 @@
-• Os eventos criados ou alterados nos seus outros dispositivos ou em outros apps agora aparecem com mais facilidade, sem precisar abrir o app Calendário. O app pede ao iOS ou ao iPadOS que busque os eventos quando você abre o app, quando volta de outro app, de vez em quando enquanto ele está aberto e depois que você cria ou altera um evento no app (o iOS ou o iPadOS decide se busca os eventos e quando eles chegam).
-• Sempre que você toca no botão da nuvem no alto da tela ou em “Sincronizar agora” em Ajustes › Sincronização, o app agora também pede que os eventos sejam buscados, seja qual for o estado da sincronização da escrita à mão (antes, às vezes ele não pedia, por exemplo, enquanto a escrita à mão estava sendo enviada).
-• Na tela “Editar evento”, o app agora lê o evento de novo antes de salvar ou apagar. Um evento apagado em outro dispositivo não é gravado de volta com o conteúdo antigo, se essa alteração já tiver chegado a este dispositivo.
-• Se você atualizar tanto o iPad quanto o iPhone para esta versão, os eventos vão aparecer com mais facilidade nos dois dispositivos. Os dados da sua escrita à mão não mudam.
+• Agora os eventos podem se repetir. Em “Repetir”, nas telas de criar e editar eventos, você pode escolher Todos os dias, Todas as semanas, A cada 2 semanas, Todos os meses ou Todos os anos. Para o fim, você pode escolher Nunca, uma data ou um número de vezes.
+• Ao abrir um evento repetido, a repetição atual dele aparece. Se você alterar a repetição, o evento aberto e os seguintes passam a ter a nova repetição, e os eventos anteriores ficam como estão (nesse caso, só é possível escolher “Este e os seguintes”).
+• Uma repetição detalhada criada em outro app aparece como “Personalizado” e é mantida mesmo que você edite o título ou outros detalhes.
+• Se você atualizar tanto o iPad quanto o iPhone para esta versão, poderá adicionar ou alterar repetições nos dois dispositivos. Os dados da sua escrita à mão não mudam.
 
 As traduções foram feitas com IA e ainda não foram revisadas por falantes nativos. Avise-nos sobre erros.

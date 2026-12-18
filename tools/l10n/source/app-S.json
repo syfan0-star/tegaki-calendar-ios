@@ -458,6 +458,74 @@
       ],
       "args": []
     },
+    "event.error.repeatChanged": {
+      "ja": "この予定の繰り返しは、ほかの所で変わりました。閉じてから開き直してください。",
+      "target": "app",
+      "comment": "保存できないとき: シートを開いている間に、ほかの所（ほかの端末・ほかのアプリ）でこの予定の繰り返しが変わった。何も書かない（1.6、契約 §3.5・§7.1）",
+      "where": [
+        "Calendar/EventDraft.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "繰り返し"
+      ]
+    },
+    "event.error.repeatEndBeforeStart": {
+      "ja": "終わりの日は、始まりの日と同じかその後にしてください。",
+      "target": "app",
+      "comment": "保存の前の赤い字: 「終わり」の日付が予定の始まりの日より前。「終わりの日」は「終わり」の行の日付（予定の終了ではない。予定の終了の誤りは event.error.endDayBeforeStart）（1.6、契約 §3.8・§7.1）",
+      "where": [
+        "Views/EventEditorForm.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "終わり（繰り返しの）"
+      ]
+    },
+    "event.error.repeatMonthEndBlocked": {
+      "ja": "この回は月の最後の日に寄った回のため、「毎月」「毎年」のままでは変えられません。月の日どおりの回か最初の回を開いてください。",
+      "target": "app",
+      "comment": "保存できないとき: 29〜31 日の毎月（2 月 29 日の毎年）の、その日の無い月（年）で月の最後の日に出た回から、「毎月」「毎年」のまま繰り返しを変えようとした。月の日どおりの回か最初の回を開く。「毎月」「毎年」は event.repeat.monthly・event.repeat.yearly と同じ字（1.6、契約 §3.14・§7.1、0m-64）",
+      "where": [
+        "Calendar/EventDraft.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "最初の回",
+        "月の最後の日に寄った回"
+      ]
+    },
+    "event.error.repeatSplitBlocked": {
+      "ja": "この繰り返しは細かい暦の決まりを持つため、途中の回からは変えられません。最初の回を開くか、「カレンダー」のアプリで変えてください。",
+      "target": "app",
+      "comment": "保存できないとき: 途中の回で繰り返しを変えようとしたが、元の繰り返しが細かい暦の決まり（旧暦など）や細かい週の決まりを持つため、2 つに分けて書けない。最初の回を開くか、Apple の「カレンダー」のアプリで変える。「カレンダー」のアプリはその言語の Apple のアプリの名前（onboarding.account.text と同じ字）（1.6、契約 §3.14・§7.1）",
+      "where": [
+        "Calendar/EventDraft.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "最初の回",
+        "途中の回",
+        "「カレンダー」のアプリ"
+      ]
+    },
+    "event.error.repeatTooLong": {
+      "ja": "予定が長すぎて、この繰り返しにできません。",
+      "target": "app",
+      "comment": "保存の前の赤い字: 予定の長さが繰り返しの間より長い（例: 2 日の終日の予定を毎日）。保存しない（1.6、契約 §3.8・§7.1）",
+      "where": [
+        "Views/EventEditorForm.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "繰り返し"
+      ]
+    },
     "event.location": {
       "ja": "場所",
       "target": "app",
@@ -494,6 +562,267 @@
         "Views/EventEditorSheet.swift:168"
       ],
       "args": []
+    },
+    "event.repeat": {
+      "ja": "繰り返し",
+      "target": "app",
+      "comment": "予定のシートの「繰り返し」の行の名前（メニューの Picker。日時の節の下。1.6、契約 §3.7・§7.1）。en は iOS のカレンダーの字（Repeat）。ほかの言語も、その言語の iOS のカレンダーの行の名前に近づける（GLOSSARY §12）",
+      "where": [
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "繰り返し"
+      ]
+    },
+    "event.repeat.biweekly": {
+      "ja": "2 週ごと",
+      "target": "app",
+      "comment": "「繰り返し」のメニューの選び: 2 週ごと（間 2 の毎週）。ja は iOS の「隔週」ではなく「2 週ごと」（契約 0m-11）。en は Every 2 Weeks。ほかの言語も「2 週ごと」の字どおりの形（GLOSSARY §12）（1.6、契約 §3.7・§7.1）",
+      "where": [
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "繰り返し"
+      ]
+    },
+    "event.repeat.custom": {
+      "ja": "カスタム",
+      "target": "app",
+      "comment": "「繰り返し」の行の字: ほかのアプリで作った、6 つの選びで表せない繰り返し（平日だけ・毎月第 2 火曜など）。今の繰り返しがそれの時だけメニューのいちばん上に出る。店の文・審査メモ・SUPPORT もこの字で引く（1.6、契約 §3.7・§7.1・§7.2・§7.3）",
+      "where": [
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "カスタム"
+      ]
+    },
+    "event.repeat.daily": {
+      "ja": "毎日",
+      "target": "app",
+      "comment": "「繰り返し」のメニューの選び: 毎日（1.6、契約 §3.7・§7.1）",
+      "where": [
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "繰り返し"
+      ]
+    },
+    "event.repeat.end": {
+      "ja": "終わり",
+      "target": "app",
+      "comment": "予定のシートの「終わり」の行の名前（繰り返しが 6 つのどれかの時だけ出る Picker）。ja は iOS の「繰り返しの終了」より短い字（契約 0m-11）。en は iOS の字（End Repeat）（1.6、契約 §3.7・§7.1）",
+      "where": [
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "終わり（繰り返しの）"
+      ]
+    },
+    "event.repeat.end.count": {
+      "ja": "回数",
+      "target": "app",
+      "comment": "「終わり」のメニューの選び: 回数（何回で終わるか）。選ぶと下に回数の行（event.repeat.end.times）が出る。en は After（下の行の「10 times」と続けて読む）（1.6、契約 §3.7・§7.1）",
+      "where": [
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "終わり（繰り返しの）",
+        "N 回"
+      ]
+    },
+    "event.repeat.end.date": {
+      "ja": "日付",
+      "target": "app",
+      "comment": "「終わり」のメニューの選び: 日付（その日まで。日だけを選ぶ）（1.6、契約 §3.7・§7.1）",
+      "where": [
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "終わり（繰り返しの）"
+      ]
+    },
+    "event.repeat.end.never": {
+      "ja": "なし",
+      "target": "app",
+      "comment": "「終わり」のメニューの選び: なし（ずっと続く）。「繰り返し」の「しない」（event.repeat.never）とは別のキー（1.6、契約 §3.7・§7.1）",
+      "where": [
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "終わり（繰り返しの）"
+      ]
+    },
+    "event.repeat.end.times.one": {
+      "ja": "%@ 回",
+      "target": "app",
+      "comment": "「終わり」が回数の時の Stepper の字（1 のときの形）。%@ は回数（DateText.number で書いた数。2〜999）。回数は 2 以上なので出ないが、.one／.other の組の決まり（L-4）のために置く（1.6、契約 §3.7・§7.1）",
+      "where": [
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [
+        "回数（DateText.number で書いた数）"
+      ],
+      "glossary": [
+        "N 回"
+      ]
+    },
+    "event.repeat.end.times.other": {
+      "ja": "%@ 回",
+      "target": "app",
+      "comment": "「終わり」が回数の時の Stepper の字（1 以外の形）。%@ は回数（DateText.number で書いた数。2〜999、既定 10）。L.plural(\"event.repeat.end.times\", …) で選ぶ（1.6、契約 §3.7・§7.1）",
+      "where": [
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [
+        "回数（DateText.number で書いた数）"
+      ],
+      "glossary": [
+        "N 回"
+      ]
+    },
+    "event.repeat.monthly": {
+      "ja": "毎月",
+      "target": "app",
+      "comment": "「繰り返し」のメニューの選び: 毎月（始まりの日と同じ日。その日の無い月は月の最後の日に出る。1.6、契約 §3.7・§7.1）",
+      "where": [
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "繰り返し"
+      ]
+    },
+    "event.repeat.never": {
+      "ja": "しない",
+      "target": "app",
+      "comment": "「繰り返し」のメニューの選び: 繰り返さない（1 回だけの予定）。「終わり」の「なし」（event.repeat.end.never）とは別のキー（1.6、契約 §3.7・§7.1）",
+      "where": [
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "繰り返し"
+      ]
+    },
+    "event.repeat.note.count": {
+      "ja": "回数は、この回から数えます。",
+      "target": "app",
+      "comment": "「繰り返し」の節の注記: 繰り返しの予定で、終わりを回数にした時。回数は開いた回から数える（前の回は数に入らない）（1.6、契約 §3.7・§7.1）",
+      "where": [
+        "Calendar/EventRepeat.swift",
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "N 回",
+        "この回"
+      ]
+    },
+    "event.repeat.note.custom": {
+      "ja": "ほかのアプリで作った繰り返しです。ここでは中身を変えられません。ほかの選びにすると、この回から後が置き換わります。",
+      "target": "app",
+      "comment": "「繰り返し」の節の注記（小さな灰色の字）: 今の繰り返しが「カスタム」の時。後ろの文は、ほかの選び（6 つか「しない」）を選んで「以降すべて」で保存すると、開いた回から後が置き換わること（お尋ね 2 の既定）（1.6、契約 §3.7・§7.1）",
+      "where": [
+        "Calendar/EventRepeat.swift",
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "カスタム",
+        "この回"
+      ]
+    },
+    "event.repeat.note.detached": {
+      "ja": "この回は 1 回だけ変えてあるため、繰り返しはここでは変えられません。ほかの回を開いてください。",
+      "target": "app",
+      "comment": "「繰り返し」の節の注記: 「この回だけ」や指で 1 回だけ変えた回を開いた時（繰り返しの行は見せるだけ）。「1 回だけ変えた回」は recurrence.message.rule・ruleOff と同じ語で（1.6、契約 §3.7・§3.9・§7.1）",
+      "where": [
+        "Calendar/EventRepeat.swift",
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "1 回だけ変えた回",
+        "この回"
+      ]
+    },
+    "event.repeat.note.future": {
+      "ja": "繰り返しを変えた時は、保存のときに「以降すべて」だけを選べます。",
+      "target": "app",
+      "comment": "繰り返しの予定のシートの注記: 繰り返しか終わりを替えている間だけ、今の event.recurringNote の代わりに同じ所に出す。「以降すべて」は recurrence.futureEvents と同じ字を、その言語の引用符で囲む（1.6、契約 §3.7・§7.1、0m-21）",
+      "where": [
+        "Calendar/EventRepeat.swift",
+        "Views/EventRepeatSection.swift",
+        "Views/EventEditorSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "以降すべて"
+      ]
+    },
+    "event.repeat.note.locked": {
+      "ja": "招待のある予定の繰り返しは、ここでは変えられません。",
+      "target": "app",
+      "comment": "「繰り返し」の節の注記: 招待された予定・出席者のいる予定では、繰り返しの行は見せるだけ（変えると相手に知らせが届くことがあるため）。en は「with invitees」で両方を指す（1.6、契約 §3.7・§3.9・§7.1）",
+      "where": [
+        "Calendar/EventRepeat.swift",
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "出席者のいる予定"
+      ]
+    },
+    "event.repeat.weekly": {
+      "ja": "毎週",
+      "target": "app",
+      "comment": "「繰り返し」のメニューの選び: 毎週（始まりの日と同じ曜日。1.6、契約 §3.7・§7.1）",
+      "where": [
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "繰り返し"
+      ]
+    },
+    "event.repeat.yearly": {
+      "ja": "毎年",
+      "target": "app",
+      "comment": "「繰り返し」のメニューの選び: 毎年（1.6、契約 §3.7・§7.1）",
+      "where": [
+        "Views/EventRepeatSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "繰り返し"
+      ]
     },
     "event.save": {
       "ja": "保存",
@@ -1986,6 +2315,38 @@
         "Views/RecurrenceScopeDialog.swift:21"
       ],
       "args": []
+    },
+    "recurrence.message.rule": {
+      "ja": "繰り返しを変えると、この回とその後の回が新しい繰り返しになります。前の回は今のままです。この回の後で 1 回だけ変えた回も、新しい繰り返しに合わせて置き換わります。1 回だけ消した回が戻る事もあります。",
+      "target": "app",
+      "comment": "繰り返しの予定で繰り返し（か終わり）を替えて保存する時の問い（題は recurrence.title、ボタンは「以降すべて」と「キャンセル」だけ）。後ろの 2 文は、開いた回より後の 1 回だけ変えた回が置き換わること、1 回だけ消した回が戻ることがあること（お尋ね 3 の既定）（1.6、契約 §3.6・§7.1、0m-38・0m-61）",
+      "where": [
+        "Views/RecurrenceScopeDialog.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "この回",
+        "前の回・後の回",
+        "1 回だけ変えた回",
+        "1 回だけ消した回"
+      ]
+    },
+    "recurrence.message.ruleOff": {
+      "ja": "繰り返しをやめると、この回の後の回は無くなります。前の回は今のままです。この回の後で 1 回だけ変えた回も無くなります。",
+      "target": "app",
+      "comment": "繰り返しの予定を「しない」にして保存する時の問い（題は recurrence.title、ボタンは赤い字の「以降すべて」と「キャンセル」だけ）。後の回は無くなる（1.6、契約 §3.6・§7.1、0m-38）",
+      "where": [
+        "Views/RecurrenceScopeDialog.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "この回",
+        "前の回・後の回",
+        "1 回だけ変えた回",
+        "繰り返しをやめる"
+      ]
     },
     "recurrence.message.save": {
       "ja": "この回だけ変更しますか？ 以降すべてに適用しますか？",

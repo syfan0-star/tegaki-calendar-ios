@@ -1,6 +1,6 @@
 # 用語集（1.2「世界対応」）
 
-アプリ・ストアの文の語を、言語ごとに 1 つに決めた表です（[M7B_CONTRACT.md](../M7B_CONTRACT.md) §6.1・§6.2、書いた人は X）。英語は契約が決めた語です。1.4.1 で足した語（等倍・利き手・ツールバーを動かす）は §5 です（[R1_4_1_CONTRACT.md](../R1_4_1_CONTRACT.md) §8.1・§8.2。等倍の語は §16.9 で直し、「動かす」ボタンの名前は §17.3 で足した）。1.4.2 で足した語（ペンの色の名前 4 つ・色の板・メモ欄の紙）は §6 です（[R1_4_2_CONTRACT.md](../R1_4_2_CONTRACT.md) §8.1・§8.2）。1.4.2 では §2 の「指でも書く」の de・es・pt-BR と en も短くしました（§4 の「指でも書く」）。1.4.3 で足した語（月と年の横つなぎ・下のメモ欄でまたぐ・月の札と年の札・等倍のボタンの見た目）は §7 です（[R1_4_3_CONTRACT.md](../R1_4_3_CONTRACT.md) §13.2）。1.4.3 では §5 の等倍の定義を「日・週・月・年とも 1 ページの幅が画面の幅にちょうど合う大きさ」に直しました（語は替えていない）。1.4.4 で足した語（マス・行・行が広がる・はみ出して書く・重なる・割れて見える・ずれて見える・31 日の行・紙の端）は §8 です（[R1_4_4_CONTRACT.md](../R1_4_4_CONTRACT.md) §7.2〜§7.4。アプリの字は替えない版なので、店と Web の文だけの語）。1.5 で足した語（長押し・持ち上げる・つまみ・複製・取り消す・この回だけ・変更できない予定・ここに予定を作る・読み上げの操作）と、アプリの新しい 18 キーの訳は §9 です（[R1_5_CONTRACT.md](../R1_5_CONTRACT.md) §7.1・§7.3）。1.4.5 で足した語（iOS の低電力モードと省データモードの名前）は §10 です（[R1_4_5_CONTRACT.md](../R1_4_5_CONTRACT.md) §7.2。1.4.5 は 1.5 より先に出ましたが、§9 は 1.5 の番号なので、1.4.5 の main では §9 を空けていました）。1.5.1 で足した語（雲のボタン・日本時間・規約の改定のお知らせ・改定後の・この機能のある版）と、アプリの新しい 9 キーの訳は §11 です（[R1_5_1_CONTRACT.md](../R1_5_1_CONTRACT.md) §7.1）。
+アプリ・ストアの文の語を、言語ごとに 1 つに決めた表です（[M7B_CONTRACT.md](../M7B_CONTRACT.md) §6.1・§6.2、書いた人は X）。英語は契約が決めた語です。1.4.1 で足した語（等倍・利き手・ツールバーを動かす）は §5 です（[R1_4_1_CONTRACT.md](../R1_4_1_CONTRACT.md) §8.1・§8.2。等倍の語は §16.9 で直し、「動かす」ボタンの名前は §17.3 で足した）。1.4.2 で足した語（ペンの色の名前 4 つ・色の板・メモ欄の紙）は §6 です（[R1_4_2_CONTRACT.md](../R1_4_2_CONTRACT.md) §8.1・§8.2）。1.4.2 では §2 の「指でも書く」の de・es・pt-BR と en も短くしました（§4 の「指でも書く」）。1.4.3 で足した語（月と年の横つなぎ・下のメモ欄でまたぐ・月の札と年の札・等倍のボタンの見た目）は §7 です（[R1_4_3_CONTRACT.md](../R1_4_3_CONTRACT.md) §13.2）。1.4.3 では §5 の等倍の定義を「日・週・月・年とも 1 ページの幅が画面の幅にちょうど合う大きさ」に直しました（語は替えていない）。1.4.4 で足した語（マス・行・行が広がる・はみ出して書く・重なる・割れて見える・ずれて見える・31 日の行・紙の端）は §8 です（[R1_4_4_CONTRACT.md](../R1_4_4_CONTRACT.md) §7.2〜§7.4。アプリの字は替えない版なので、店と Web の文だけの語）。1.5 で足した語（長押し・持ち上げる・つまみ・複製・取り消す・この回だけ・変更できない予定・ここに予定を作る・読み上げの操作）と、アプリの新しい 18 キーの訳は §9 です（[R1_5_CONTRACT.md](../R1_5_CONTRACT.md) §7.1・§7.3）。1.4.5 で足した語（iOS の低電力モードと省データモードの名前）は §10 です（[R1_4_5_CONTRACT.md](../R1_4_5_CONTRACT.md) §7.2。1.4.5 は 1.5 より先に出ましたが、§9 は 1.5 の番号なので、1.4.5 の main では §9 を空けていました）。1.5.1 で足した語（雲のボタン・日本時間・規約の改定のお知らせ・改定後の・この機能のある版）と、アプリの新しい 9 キーの訳は §11 です（[R1_5_1_CONTRACT.md](../R1_5_1_CONTRACT.md) §7.1）。1.6 で足した語（繰り返し・終わり・カスタム・1 回だけ変えた回・1 回だけ消した回・前の回と後の回・最初の回）と、アプリの新しい 26 キーの訳は §12 です（[R1_6_CONTRACT.md](../R1_6_CONTRACT.md) §7.1）。
 
 **正直に書くこと**: 訳は Claude が書き、別の Claude が日本語の元を見ずに訳し戻して照らします（`REVIEW.md`）。**各言語を母語とする人の確認はありません。** 本人は日本語しか読めません。誤りはサポートのメールで受け、次の版で直します（§6.1 の 8）。
 
@@ -632,3 +632,55 @@ V と S が D1v・D1c で足す仮の訳は、この表の字にします（D2 �
 
 - 紙の上の行の字が「…」で切れないか（行の数は幅で決まる。L49）、シートと設定の行の字が切れないかは、お知らせの写真（契約 §5.5、0k-29）で目で見ます。日付を入れた字の長さは、en 90 字に対して de 103・es 106・fr 107・it 105・pt-BR 102 です（全角を 2 と数えて ja 73・ko 72・zh 54〜56）。
 - 日付の字（`TermsNotice.dateText`。DateFormatter の `.long`）の形は、各言語で「15. Februar 2027」「15 de febrero de 2027」「15 février 2027」「15 febbraio 2027」「2027년 2월 15일」「15 de fevereiro de 2027」「2027年2月15日」の見込みで訳しました【推定】。施行日が 1 日の時（2027-03-01 に替えた時）は、fr「1er」・it「1º」・pt-BR「1º」の形にならず「1 mars 2027」などのままになる見込みです（文としては読める）。
+
+## 12. 1.6 の語（繰り返し・終わり・カスタム・1 回だけ変えた回・1 回だけ消した回・前の回と後の回・最初の回）
+
+[R1_6_CONTRACT.md](../R1_6_CONTRACT.md) §7.1 の語です（2026-12-18、書いた人は D1 の役 X、枝 `r16-w-x`）。契約 §7.1 は「`docs/i18n/GLOSSARY.md` §11 に足す」と書いていますが、§11 は 1.5.1 の語の節なので、1.6 の語はこの新しい §12 に書きました（§11 の表と決めたことは替えていません）。使う所は、アプリの新しい 26 キー（`app-S.json`。予定のシートの「繰り返し」「終わり」の行・注記、保存の前の赤い字と保存できない時の字、繰り返しを変える時とやめる時の問いの文）、新機能の文（契約 §7.2）、審査メモの英語（§7.3）、SUPPORT（§7.4）です。en は契約の字です（iOS のカレンダーの字にそろえた字。契約 0m-11。アポストロフィだけ、アプリの en の字にそろえて ’ にしました）。今のアプリの語（予定・この回だけ・以降すべて・キャンセル・「カレンダー」のアプリ・§9 の 19 行目の出席者のいる予定）は今の字にそろえました。訳し戻しは R が `REVIEW.md` に書きます。母語の人の確認が無いことは、上の「正直に書くこと」のとおりです。
+
+**本人のお尋ね 1〜3（契約 §0.3）には、まだ答えがありません。この節は既定で書きました**: お尋ね 1 は「てがきカレンダーの画面に行を足す」、お尋ね 2 は「ほかのアプリで作ったカスタムの繰り返しを置き換えてよい」、お尋ね 3 は「このまま出す」（繰り返しを変える時とやめる時の問いの文に、1 回だけ変えた回と 1 回だけ消した回の一文を入れる）です。答えが既定と違ったときは、下の「決めたこと」の最後の点のとおりに直します。
+
+### 12.1 語
+
+| 日本語 | en | zh-Hans | zh-Hant | ko | fr | de | es | it | pt-BR |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1. 繰り返し（行の名前。`event.repeat`） | Repeat | 重复 | 重複 | 반복 | Répéter | Wiederholen | Repetir | Ripeti | Repetir |
+| 2. 繰り返し（文の中の名詞） | repeat | 重复 | 重複 | 반복 | répétition | Wiederholung | repetición | ripetizione | repetição |
+| 3. しない（繰り返しの選び。`event.repeat.never`） | Never | 永不 | 永不 | 안 함 | Jamais | Nie | Nunca | Mai | Nunca |
+| 4. 毎日・毎週・2 週ごと・毎月・毎年（繰り返しの選び） | Every Day・Every Week・Every 2 Weeks・Every Month・Every Year | 每天・每周・每 2 周・每月・每年 | 每天・每週・每 2 週・每月・每年 | 매일・매주・2주마다・매월・매년 | Tous les jours・Toutes les semaines・Toutes les 2 semaines・Tous les mois・Tous les ans | Jeden Tag・Jede Woche・Alle 2 Wochen・Jeden Monat・Jedes Jahr | Cada día・Cada semana・Cada 2 semanas・Cada mes・Cada año | Ogni giorno・Ogni settimana・Ogni 2 settimane・Ogni mese・Ogni anno | Todos os dias・Todas as semanas・A cada 2 semanas・Todos os meses・Todos os anos |
+| 5. カスタム（ほかのアプリで作った、6 つで表せない繰り返し。`event.repeat.custom`） | Custom | 自定义 | 自訂 | 사용자 지정 | Personnalisé | Benutzerdefiniert | Personalizado | Personalizzato | Personalizado |
+| 6. 終わり（繰り返しの。行の名前。`event.repeat.end`） | End Repeat | 结束重复 | 結束重複 | 반복 종료 | Fin de la répétition | Wiederholung beenden | Fin de la repetición | Fine ripetizione | Fim da repetição |
+| 7. なし・日付・回数（終わりの選び） | Never・On Date・After | 永不・日期・次数 | 永不・日期・次數 | 안 함・날짜・횟수 | Jamais・À une date・Après | Nie・Am Datum・Nach | Nunca・En una fecha・Después de | Mai・In una data・Dopo | Nunca・Em uma data・Após |
+| 8. N 回（回数の行。`event.repeat.end.times.one`／`.other`） | %@ time／%@ times | %@ 次 | %@ 次 | %@회 | %@ fois | %@ Mal | %@ vez／%@ veces | %@ volta／%@ volte | %@ vez／%@ vezes |
+| 9. この回（開いた回） | this event | 此次（日程） | 此次（行程） | 이번 일정 | cet évènement | dieser Termin | este evento | questo evento | este evento |
+| 10. 前の回・後の回（開いた回より前・後の回） | earlier events・later events | 之前的日程・此次之后的日程 | 之前的行程・此次之後的行程 | 이전 일정・이번 일정 이후의 일정 | les évènements précédents・les évènements suivants | frühere Termine・spätere Termine | los eventos anteriores・los eventos posteriores | gli eventi precedenti・gli eventi successivi | os eventos anteriores・os eventos seguintes |
+| 11. 1 回だけ変えた回（「この回だけ」で直した回・指で動かした回） | events that were changed on their own | 单独更改过的日程 | 單獨更改過的行程 | 따로 변경한 일정 | évènements modifiés individuellement | einzeln geänderte Termine | eventos que se cambiaron por separado | eventi modificati singolarmente | eventos alterados individualmente |
+| 12. 1 回だけ消した回（「この回だけ」で消した回） | events that were deleted on their own | 单独删除过的日程 | 單獨刪除過的行程 | 따로 삭제한 일정 | évènements supprimés individuellement | einzeln gelöschte Termine | eventos que se eliminaron por separado | eventi eliminati singolarmente | eventos apagados individualmente |
+| 13. 最初の回 | the first event of the series | 该系列的第一次日程 | 該系列的第一次行程 | 첫 번째 일정 | le premier évènement de la série | der erste Termin der Serie | el primer evento de la serie | il primo evento della serie | o primeiro evento da série |
+| 14. 途中の回（最初でない回） | a later event | 之后的某次日程 | 之後的某次行程 | 중간 회차 | un évènement ultérieur | ein späterer Termin | un evento posterior | un evento successivo | um evento posterior |
+| 15. 繰り返しをやめる（「しない」にする） | stop the repeat | 停止重复 | 停止重複 | 반복을 그만두다 | arrêter la répétition | die Wiederholung beenden | dejar de repetir | interrompere la ripetizione | parar a repetição |
+| 16. 月の最後の日に寄った回（29〜31 日の毎月・2 月 29 日の毎年の、その日の無い月の回） | an event moved to the last day of a shorter month | 落在较短月份最后一天的日程 | 落在較短月份最後一天的行程 | 더 짧은 달의 마지막 날로 옮겨진 회차 | évènement placé au dernier jour d’un mois plus court | auf den letzten Tag eines kürzeren Monats gelegter Termin | evento que se pasó al último día de un mes más corto | evento spostato all’ultimo giorno di un mese più corto | evento movido para o último dia de um mês mais curto |
+| 17. 細かい暦の決まり（旧暦など） | calendar rules | 特殊的历法规则 | 特殊的曆法規則 | 세부적인 달력 규칙 | règles de calendrier | Kalenderregeln | reglas de calendario | regole di calendario | regras de calendário |
+| 18. 出席者のいる予定（§9 の 19 行目と同じ字。招待のある予定の注記 `event.repeat.note.locked` に使う） | events with invitees | 有受邀人的日程 | 有受邀者的行程 | 참석자가 있는 일정 | évènements avec des invités | Termine mit eingeladenen Personen | eventos con invitados | eventi con invitati | eventos com convidados |
+| 19. 「カレンダー」のアプリ（Apple のアプリ。今の `onboarding.account.text` の字） | the Calendar app | “日历”App | 「行事曆」App | ‘캘린더’ 앱 | l’app Calendrier | die App „Kalender“ | la app Calendario | l’app Calendario | o app Calendário |
+| 20. 以降すべて（今の `recurrence.futureEvents`。字は替えない。§9 の 16 行目） | This and Future Events | 此次及以后 | 此次及之後 | 이후 모두 | Celui-ci et les suivants | Dieser und alle folgenden | Este y los siguientes | Questo e i successivi | Este e os seguintes |
+
+### 決めたこと
+
+- **行の名前と選びは、en と同じく各言語の iOS のカレンダーの字に近づけました**（「繰り返し」「終わり」と、その選び）。ja だけは契約の決め（0m-11）で、iOS の「隔週」「繰り返しの終了」より短い・分かりやすい字です。
+- **「2 週ごと」は、どの言語も「2 週ごと」の字どおりの形にしました**（Every 2 Weeks・Alle 2 Wochen・Toutes les 2 semaines・Cada 2 semanas・Ogni 2 settimane・A cada 2 semanas・2주마다・每 2 周・每 2 週）。ko の 격주、zh の 隔周・隔週 のような「1 語の隔週」は使いません（ja が「隔週」を使わない決め（0m-11）に合わせ、数字の 2 で en とそろえました）。数字とほかの字の間の空白は、今の訳の「每 15 分钟」「15분마다」の形です。
+- **「終わり」の「回数」は、de・es・fr・it・pt-BR は en の After にそろえて前置詞だけ（Nach・Después de・Après・Dopo・Após）、ko・zh は ja にそろえて名詞（횟수・次数・次數）にしました。** 回数を選ぶと、その下の行に「10 Mal」「10 veces」「10 fois」「10 volte」「10 vezes」が出て、2 つの行を続けて「Nach / 10 Mal」と読む形です（Apple のカレンダーの「After 10 times」と同じ組み）。ko・zh は前置詞の形が 1 語で立たないので、名詞にしました。
+- **回数の字（N 回）は .one／.other の組です**（契約 §7.1。L-4）。ko・zh-Hans・zh-Hant は 2 つが同じ字です。fr は 1 も 2 以上も fois、de は Mal です。回数は 2〜999 なので .one は出ません。
+- **「1 回だけ変えた回」は、「この回だけ」で直した回と指で動かした回の両方を指します。** de einzeln geändert、fr modifié individuellement、it modificato singolarmente、pt-BR alterado individualmente、es se cambió por separado、ko 따로 변경한、zh 单独更改过・單獨更改過。切り離された回の注記（`event.repeat.note.detached`）と問いの文（`recurrence.message.rule`・`ruleOff`）で同じ語です。「1 回だけ消した回」も同じ組み（einzeln gelöscht・supprimé individuellement・eliminato singolarmente・apagado individualmente・se eliminó por separado・따로 삭제한・单独删除过・單獨刪除過）です。
+- **`recurrence.message.rule` の最後の文は、en と同じく「この回の後で」消した回と書きました**（ja は「1 回だけ消した回が戻る事もあります。」で、前の文の「この回の後で」を受けています。en は Later events that were deleted on their own）。試しでは、戻るのは開いた回より後に消した回だけでした（契約 §3.6、P0-30）。de Spätere Termine, die einzeln gelöscht wurden、fr Les évènements suivants supprimés individuellement、ko 이번 일정 이후에 따로 삭제한 일정、zh 此次之后单独删除过的日程・此次之後單獨刪除過的行程 など。
+- **招待のある予定の注記（`event.repeat.note.locked`）は、en と同じく §9 の 19 行目「出席者のいる予定」の字にしました**（招待された予定も、出席者のいる予定です）。
+- **`event.error.repeatEndBeforeStart` は、ja・en に無い「繰り返しの」を 8 言語で足しました**（Enddatum der Wiederholung・fecha de fin de la repetición・date de fin de la répétition・data di fine della ripetizione・data de término da repetição・반복 종료일・重复的结束日期・重複的結束日期）。今の `event.error.endDayBeforeStart`（予定の終了の日）とほぼ同じ字になり、どちらの誤りか分かりにくいためです。ja の「終わりの日」は「終わり」の行の日付です。
+- **ラベルの引用は、その言語のアプリの字です**: `event.repeat.note.future` の「以降すべて」は `recurrence.futureEvents`（「Dieser und alle folgenden」など）、`event.error.repeatMonthEndBlocked` の「毎月」「毎年」は `event.repeat.monthly`・`yearly` の字を、§1 の引用符で囲みました。「カレンダー」のアプリは今の `onboarding.account.text` の字です。
+- **fr は、« » の内側と「:」の前に、改行しない空白（U+00A0）を入れました**（今の訳と同じ）。
+- 丁寧さは §1 の表のとおりです（de Sie・es usted・it Lei・ko 해요체・pt-BR você・zh 你の形で命令にしない「请…」）。
+- **お尋ねの答えが既定と違ったとき**: お尋ね 1 がほかの道（Apple の予定の画面）なら、新しいキーの多くは使われなくなります（キーを消すかはリードが決める）。お尋ね 2 がほかの道なら、`event.repeat.note.custom` の後ろの文（ほかの選びにすると置き換わる）を、10 言語とも外します。お尋ね 3 がほかの道なら、契約 §7.1 のとおり `recurrence.message.rule` の最後の一文を外し、案 F のキーを足します（版を上げる）。どれも ja を替えるので、9 言語の訳し直しと R の訳し戻しがもう一度要ります。
+
+### 確かめていないこと
+
+- **各言語の iOS のカレンダーの字は、Apple の記事で確かめていません**（この段ではウェブを読んでいません）。en は契約の字です。ほかの言語の「繰り返し」「終わり」の行の名前と選び（Wiederholen・Wiederholung beenden・Jeden Tag・Am Datum・Benutzerdefiniert、Répéter・Fin de la répétition・Personnalisé、Repetir・Fin de la repetición・Personalizado、Ripeti・Fine ripetizione・Personalizzato、Repetir・Fim da repetição・Personalizado、반복・반복 종료・사용자 지정、重复・结束重复・自定义、重複・結束重複・自訂）は、覚えている iOS の字と、その言語の普段の語から書きました。D1 の後の手元の通し（契約 §8.1）か §9 の字の通しで、シミュレータの「カレンダー」のアプリをその言語で開けば見比べられます（違っても、意味は通じる字です）。
+- de・fr・es の長い行（Wiederholung beenden と Am Datum、Fin de la répétition と À une date、Fin de la repetición と En una fecha）と、問いの文（`recurrence.message.rule` は de で約 290 字）が iPhone で切れないかは、写真の段の de の 4 枚（契約 §6.1・§7.1）と TestFlight で見ます。
+- 「終わり」の「回数」の前置詞だけの選び（Nach・Après・Después de・Dopo・Após）が、メニューの中で 1 つで読みにくくないか。
