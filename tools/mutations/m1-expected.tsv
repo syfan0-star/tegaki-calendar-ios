@@ -1,0 +1,410 @@
+# 1.6 D1c: the mutations of r16-q-m1 (docs/R1_6_CONTRACT.md section 5.7; never merged, never pushed by the builder).
+# Decided on CI (section 5.7 steps 2-4; the lead's decision L11; docs/R1_6.md, D1c). The five group branches, each one commit
+# on 409567d, ran once each on CI's quick lane (push, attempt 1, 2026-12-18 22:33-23:05 JST; QUICK true, MUTATIONS false; the
+# one job "Build and test (iOS Simulator)", the 7 others skipped; 109 unit test classes by -only-testing, EventFetchWiringTests
+# and section 5.4's nine among them; the same 1,145 tests as D1's quick lane 50258412790):
+#   r16-q-m1-a b039683  run 50305978203  job 155171720446  "Executed 1145 tests, with 130 failures (32 unexpected)"  16 tests
+#   r16-q-m1-b eb79bd4  run 50306082712  job 155172073059  "Executed 1145 tests, with 61 failures (1 unexpected)"    17 tests
+#   r16-q-m1-c 70d0696  run 50306115589  job 155172184603  "Executed 1145 tests, with 9090 failures (0 unexpected)"   7 tests
+#   r16-q-m1-d cd7d432  run 50306150296  job 155172305992  "Executed 1145 tests, with 27 failures (3 unexpected)"    12 tests
+#   r16-q-m1-e 48a594e  run 50306182693  job 155172418502  "Executed 1145 tests, with 95 failures (0 unexpected)"    16 tests
+# (the Executed lines at job log :11816, :11650, :20673, :11618, :11678; cd7d432 is f83228f with RQ0's one line, the same
+# line as f5354a5's, L11 (2)). On each run the failing tests were exactly this table's rows that name a mutation of that
+# group (on d with RQ0's row): no such row passed, no other test failed, every test that started has its outcome, one test
+# host process ran the whole step (no restart, no crash), and the only failed step was "Run unit tests on the simulator".
+# So no group was split, no row went out and none came in (step 2): the 66 rows below are the draft's 66. Group a's 32
+# unexpected are RQ3's exception (OPEN 1); b's 1 and d's 3 are XCTUnwrap errors thrown inside an assertion (Apply :47;
+# Apply :112, Wiring :244, :174), as in the local runs.
+# The second and fifth columns and every single proof are the local harness's only (below): no one-mutation branch ran on CI
+# (L11 (1)); CI saw each mutation with its group. The fifth column's 95 entries (mutation, test) were compared with the
+# failing lines (file:line) of that test on that mutation's group run: 93 are among them (80 as CI's first line of the test;
+# in the other 13 another mutation of the group fails earlier in it); RQ37's :209 is not there (hidden by RQ38 on group d,
+# as on this branch, below); and RQ3's EventRepeatFormTests row is the one row changed from the draft (its third and fifth
+# columns): CI names EventRepeatFormTests.swift:194 for the exception the local harness reports with no line (<unknown>:0).
+#
+# All 49 mutations of section 5.7 live on this one branch, made from 409567d (the D1 build, "1.6 D1 review: the contract's
+# second amendment (second edition, no new edition)"; its full run is 50262142559): RQ0-RQ48. Commits, each group one
+# cherry-pick of its group branch's one commit (all five applied without a conflict; each has the same changed lines as its
+# group branch), then RQ0 on its own:
+#   8faad0d  group a: RQ1, RQ2, RQ3, RQ4, RQ5, RQ35, RQ36, RQ46 (from r16-q-m1-a b039683)
+#   61b6d57  group b: RQ6, RQ7, RQ8, RQ9, RQ10, RQ11, RQ12, RQ18 (from r16-q-m1-b eb79bd4)
+#   723e185  group c: RQ13, RQ14, RQ17, RQ31 (from r16-q-m1-c 70d0696)
+#   e47324c  group d: RQ15, RQ16, RQ19, RQ20, RQ30, RQ32, RQ37, RQ38, RQ47, RQ48 (from r16-q-m1-d f83228f; CI ran cd7d432,
+#            f83228f with RQ0's line)
+#   b99d776  group e: RQ21-RQ29, RQ33, RQ34, RQ39-RQ45 (from r16-q-m1-e 48a594e)
+#   f5354a5  RQ0 (the same one line as on r16-q-m1-d cd7d432, L11 (2))
+# This table is the branch's last commit, on f5354a5. No test file, no workflow, no project.yml, nothing of TegakiKit and no
+# doc is changed here (against 409567d: 7 files under Sources/TegakiCalendar, 51 lines in, 49 out; and this table).
+#
+# The reading rule (section 5.7): the failing unit tests of the MUTATIONS run must be exactly the tests of this table: 66 rows
+# (EventRepeatSplitTests 15, EventRepeatWiringTests 10, EventRepeatFormTests 9, EventRepeatClassifyTests 8, EventRepeatAskTests
+# 7, EventRepeatLogTests 5, EventRepeatRuleTests 5, EventRepeatApplyTests 4, EventRepeatShotsTests 2, EventFetchWiringTests 1).
+# They are the union of the five group runs' failing tests on CI (a 16, b 17, c 7, d 12 with RQ0's, e 16: 66 tests, as two
+# fail on two group branches: EventRepeatApplyTests.testAChoiceReplacesEveryRule by a's RQ1 and b's RQ7, and
+# EventRepeatSplitTests.testSplitEventCopiesTheOccurrenceAndAppliesTheDraft by d's RQ48 and e's RQ28 and RQ34); the same 66
+# are the union of the 49 single runs and what this tree fails locally (below). A failure outside the 66, or a row that
+# passes, is written with its reason (R1_4_2_CONTRACT section 6.4's form); OPEN 3 below names the classes CI has not yet run
+# with these mutations.
+# The UI test side of section 5.7 (RQ12's UI test 2, RQ17's UI test 3) is not in this table: no UI test runs on this branch,
+# and the app is not built locally, so they are not checked on a local simulator; the unit side catches RQ12 and RQ17 (their
+# rows here).
+# Locally the 66 fail with 9,404 failures (the third column's lines), both with each class in its own process and with every
+# class in one process (EventRepeatLogTests alone records 9,086: its tests loop over every shape): a reference only, CI's
+# "with N failures" counts the assertions it reaches. CI's line is expected to read "Executed 1552 tests, with 2 tests skipped
+# and N failures": D1's full run 50262142559 read "Executed 1552 tests, with 2 tests skipped and 0 failures (0 unexpected)"
+# (Build and test 155023172294 :13307, :13309; 140 classes, D0's 1,447 and section 5.4's 105; the 2 skipped are
+# StoreKitSessionTests' testIneligibleAfterATrial and testUSStorefrontPrices, as in D0), and this branch changes no test, so
+# its count is that run's.
+# And the job's other steps on r16-q-m1 (build.yml as at 409567d: QUICK is true there ('r16-q-', :52) and MUTATIONS names
+# r16-q-m1 (:56), so "Run unit tests on the simulator" runs every unit test class (:513-:514, no -only-testing;
+# -skip-testing:TegakiCalendarUITests, :535, as on every branch); the photos, the store set and "Sync engine tests, repeated
+# (1.2.3)" do not run (env.QUICK); the ui-tests job and the five shot jobs do not run (their if: excludes 'r16-q-');
+# compat-v1.0 runs (its if: excepts r16-q-m1, :1861)):
+#   - "Workflow file sizes (1.5)": build.yml 322,658 bytes, unchanged, no warning (it warns over 470,000).
+#   - "Run KitChecks (macOS)": untouched, "all 43134 checks passed" and "KitChecks count: 43134 (required: 43084 or more)" (no
+#     mutation is in TegakiKit; the Kit's tree is 409567d's byte for byte). "Test TegakiKit (macOS)": the Kit's 369 tests.
+#   - Localization lint ok, its output line for line 409567d's (L-1 168 Swift files, L-2 577 keys, L-6 5022 translations; the
+#     two added lines, EventKitService.swift:492 and EventRepeat.swift:490, come after every line tools/l10n/ja-baseline.tsv
+#     names in those files), age range isolation and the hinge tests' mark ok (they read no mutated file), the idiom watch ok
+#     (10 lines in 98 Swift files, 10 allowed, 0 problems), as at 409567d.
+#   - The thirteen frozen steps: 209 OK, 0 FAILED (shasum -a 256 -c of each table, on this tree and on 409567d): Frozen 1.0
+#     copy 11, Data code frozen 20, 1.2.3 8, TESTS_1_3 29, 1.4.1 16, 1.4.2 15, 1.4.3 19, 1.4.4 7, 1.4.5 12, 1.5 17, 1.5.1 9,
+#     FIXTURES_1_3 37, FIXTURES_1_4_3 9. None of the thirteen tables lists a mutated file, so no row is rebuilt on this branch.
+#     TegakiKit/Tests/Compat10/ORIGIN.sha256 does list Sources/TegakiCalendar/Views/CalendarRootScreen.swift (RQ0's file), but
+#     compat-v1.0 checks it only in the 1.0 tree v10 (build.yml :1909, tools/compat10/check-origin.sh), never in this tree, so
+#     it cannot fail here (L11 (6); f5354a5's message, "CalendarRootScreen.swift is in no frozen table", says too much and is
+#     not amended). EventFetchWiringTests is a frozen test (RQ0's row): its file is not touched.
+#   - "Build for the iOS Simulator": no warning expected (tools/typecheck/typecheck.sh on this tree: all OK, 0 warnings in the
+#     app, in the 144 files of TegakiCalendarTests and in the 27 of TegakiCalendarUITests; the same with TYPECHECK_DEFINES=DEBUG;
+#     the harness build of this tree: the app 0 warning lines).
+#   - "Run unit tests on the simulator": red by design (this table). The steps after it with if: always() run; the job ends red.
+#   - compat-v1.0: its 131 count lines as at 409567d (decided by reading: it reads the Kit, tools/compat10 and the old trees, and
+#     none of them is changed here).
+#   On the five group runs (build.yml as at 409567d, the same steps but the quick lane's 109 classes): build.yml 322658 bytes,
+#   "all 43134 checks passed", 209 OK and 0 FAILED, no warning line in Sources/TegakiCalendar or Tests/TegakiCalendar*, and
+#   the only failed step was the unit tests'; steps 8 and 9 (the compat-span fixtures, after a failed KitChecks only) were
+#   skipped.
+# Columns: the test; the mutations that fail it, each alone; where it fails with all 49 together (this branch); the contract
+# row it proves (section 5.7 names its class for that mutation, or why it was added); notes (the first failing line of each
+# mutation alone and how many lines, on the local harness; where CI's group run named another line, the cell says so).
+#
+# How the predictions were made (2026-12-18, JST; CI decided, above). Local Mac Catalyst builds of TegakiKit, the app and the
+# unit tests with a stand-in runner that runs XCTestCase classes by name (the D1 harness; nothing of it is committed; the tests
+# that read the repository read the built tree, #filePath):
+#   - 409567d, and 409567d with each of the 49 mutations alone (the D1c plan's runs, 18:21-18:44): 15 classes (the nine of
+#     section 5.4, EventFetchWiringTests, EventKitServiceTests, EventKitServiceMoveTests, EventEditorFormTests,
+#     ScreenshotModeTests and EventSheetCheckTests), each class in its own process, TZ Asia/Tokyo. Each mutation alone fails
+#     exactly its plan row's tests beyond the base, and nothing else; the fifth column comes from these runs. RQ4 and RQ46,
+#     RQ21 and RQ22, RQ25 and RQ41 were each run alone with its own form of their shared line (below).
+#   - the five group trees (the group reports, 18:5x-19:3x): each group's mutations alone and together. Group a: the 15 classes,
+#     and its tree again under TZ UTC, America/New_York and Pacific/Kiritimati (the same 16 tests). Group b: all 140 classes for
+#     each of its 8 and for the group, and a leave-one-out tree per mutation (no mutation of b hides another). Group c: 26
+#     classes. Groups d and e: the 15 classes (e's two catching classes also under TZ UTC). Each group tree failed exactly the
+#     union of its singles, which are this table's rows of that group. Group d's tree is f83228f's, without RQ0: cd7d432's tree
+#     was not run locally; CI's group d result is the local group d result and RQ0's single run, message for message.
+#   - this branch's tree (the worktree at f5354a5; its Sources and Tests are byte for byte the plan's all tree) and an export of
+#     409567d (git archive), built at 19:3x-19:41 and run at 19:42-19:47: all 140 XCTestCase classes of
+#     Tests/TegakiCalendarTests (1) each class in its own process (a class that crashes has its tests run one by one) and (2)
+#     the 126 classes that do not crash on the harness in ONE process, in alphabetical order (CI's way). The third column comes
+#     from (1); (2) gives the same 66 tests and the same lines but for one row (EventRepeatApplyTests.testAChoiceReplacesEveryRule,
+#     OPEN 2).
+#
+# The sites and the text written (line at 409567d -> line here; every changed line has a '// MUTATION <id>' comment; the files
+# are under Sources/TegakiCalendar):
+# RQ0  Views/CalendarRootScreen.swift:2547   handleSubmit, the edit: try model.update(eventId: eventId, with: draft, span: span ??
+#        .thisEvent)   ->   span: span ?? .futureEvents   (only the update line: the delete line, 2562, with the same default is
+#        left; the frozen test checks both texts with its one assertion at :127, so either line fails it there, L11 (6))
+# RQ1  Calendar/EventRepeat.swift:26   RepeatFrequency.interval: self == .biweekly ? 2 : 1   ->   self == .biweekly ? 1 : 1
+# RQ4, RQ46  EventRepeat.swift:197   classify: guard rules.count == 1, let rule = rules.first, rule.calendarIdentifier ==
+#        gregorian else { return .custom }   ->   guard let rule = rules.first else { return .custom }
+# RQ35 EventRepeat.swift:200   classify: if let shape = monthEndShape(rule) {   ->   if false, let shape = monthEndShape(rule) {
+# RQ5  EventRepeat.swift:227   fieldsMatch: guard frequency == .weekly || frequency == .biweekly, days.count == 1,   ->
+#        guard frequency == .weekly || frequency == .biweekly,   (the guard goes on on the next line)
+# RQ36 EventRepeat.swift:245   end(of:): .until(DayKey(date, calendar: allDay ? utcCalendar : calendar))   ->
+#        .until(DayKey(date, calendar: calendar))
+# RQ2  EventRepeat.swift:301   makeRule: EKRecurrenceEnd(end: lastSecond(of: day, calendar: calendar))   ->
+#        EKRecurrenceEnd(end: day.startOfDay(in: calendar))
+# RQ3  EventRepeat.swift:303   makeRule: EKRecurrenceEnd(occurrenceCount: min(max(count, 2), 999))   ->   min(max(count, 0), 999)
+# RQ9  EventRepeat.swift:319   ask: guard recurring else { return .nothing }   ->   guard recurring || edit != .keep else { ... }
+# RQ11 EventRepeat.swift:346-347   check: if last.dayNumber - first.dayNumber + 1 > gap {   ->   if false, last.dayNumber ...;
+#        } else if end.timeIntervalSince(start) > TimeInterval(gap) * 86_400 {   ->   } else if false, end.timeIntervalSince ...
+# RQ12 EventRepeat.swift:350   check: if case .until(let day) = choice.end, day < DayKey(start, calendar: calendar) {   ->
+#        if false, case .until(let day) = choice.end, ...
+# RQ18 EventRepeat.swift:361   writeProblem: guard case .set = edit else { return nil }   ->   guard case .set = edit, false else
+#        { return nil }
+# RQ21, RQ22  EventRepeat.swift:420   writePath: return isFirst ? .native : .split   ->   return isFirst ? .split : .native
+# RQ39 EventRepeat.swift:431   splitProblem: if !masterFound { return .gone }   ->   if true { return nil } else if !masterFound
+#        { return .gone }
+# RQ43 EventRepeat.swift:443   splitBlocked: rules.contains { rule in   ->   false && rules.contains { rule in
+# RQ45 EventRepeat.swift:457   splitMonthEnd: return rules.contains { rule in   ->   return false && rules.contains { rule in
+# RQ33 EventRepeat.swift:468   endBefore: let dayStart = calendar.startOfDay(for: occurrence)   ->
+#        let dayStart = DayKey(occurrence, calendar: calendar).startOfDay(in: utcCalendar)
+# RQ44 EventRepeat.swift:469   endBefore: if !allDay, let previous, previous >= dayStart, previous < occurrence {   ->
+#        if false, !allDay, let previous, ...
+# RQ23 EventRepeat.swift:472   endBefore: return dayStart.addingTimeInterval(-1)   ->   return dayStart
+# RQ42 EventRepeat.swift:482   splitRules: endBefore(occurrence: occurrence, ...)   ->   endBefore(occurrence: newStart, ...)
+# RQ29 EventRepeat.swift:483   splitRules: let earlier = old.map { rule in   ->   let earlier = choice.frequency == nil ? [] :
+#        old.map { rule in
+# RQ24 EventRepeat.swift:484-487   splitRules: the copy's daysOfTheWeek, daysOfTheMonth, monthsOfTheYear, weeksOfTheYear,
+#        daysOfTheYear and setPositions   ->   nil (still 4 lines)
+# RQ27 EventRepeat.swift:489 -> :489-:490   splitRules: return (earlier, makeRule(choice, start: newStart, calendar: calendar))
+#        ->   a .count(n) end makes the new rule with .count(n - 1) (guard case .count(let n) = choice.end else { return
+#        (earlier, makeRule(choice, ...)) }, then makeRule(RepeatChoice(frequency: choice.frequency, end: .count(n - 1)), ...))
+# RQ14 Calendar/EventRepeatLog.swift:68   note: guard writes else { return }   ->   taken out (the comment only)
+# RQ31 EventRepeatLog.swift:83   savedLine: return split ? line + " split=1" : line   ->   return line
+# RQ13 EventRepeatLog.swift:131   endWord: case .until: return "until"   ->   case .until(let day): return "until-\(day)"
+# RQ20 Calendar/EventKitService.swift:233   update: let now = repeatNow(eventId: eventId)   ->   the same line and
+#        EventRepeatLog.opened(now)
+# RQ38 EventKitService.swift:241   update: EventRepeat.isFirst(..., masterStart: m?.startDate,   ->
+#        masterStart: m?.occurrenceDate,
+# RQ37 EventKitService.swift:244   update: writePath(..., isFirst: first)   ->   isFirst: true || first
+# RQ32 EventKitService.swift:245-249   update: try Self.apply(draft, to: event, calendar: nil) moved from below the split branch
+#        (249) to above it (245); the same 5 lines in a new order
+# RQ16 EventKitService.swift:254   update's failure branch: event.rollback()   ->   taken out (the comment only)
+# RQ6  EventKitService.swift:311   applyRepeat: guard case .set(let choice) = edit else { return }   ->
+#        else { event.recurrenceRules = nil; return }
+# RQ7  EventKitService.swift:314   applyRepeat: event.recurrenceRules = [rule]   ->   event.addRecurrenceRule(rule)
+# RQ47 EventKitService.swift:357   splitWrite, refresh() false: m = store.calendarItem(withIdentifier: k.calendarItemIdentifier)
+#        as? EKEvent   ->   m = nil
+# RQ30 EventKitService.swift:397   splitWrite's failure branch: onStoreReset?()   ->   taken out (the comment only)
+# RQ34 EventKitService.swift:431   splitEvent: Self.copyFields(from: occurrence, to: newEvent)   ->
+#        newEvent.calendar = occurrence.calendar
+# RQ48 EventKitService.swift:437   splitEvent: newEvent.structuredLocation = fresh   ->   = occurrence.structuredLocation
+# RQ28 EventKitService.swift:439   splitEvent: try Self.apply(draft, to: newEvent, calendar: nil)   ->   taken out (the comment
+#        only)
+# RQ25, RQ41  EventKitService.swift:452   runSplit: try writer.save(master, span: .futureEvents, commit: false)   ->
+#        try writer.save(master, span: .thisEvent, commit: true)
+# RQ40 EventKitService.swift:456   runSplit: try writer.commit()   ->   taken out (the comment only)
+# RQ26 EventKitService.swift:458   runSplit's catch: writer.reset()   ->   taken out (the comment only)
+# RQ15 EventKitService.swift:491+ -> :492   apply: Self.applyRepeat(draft.repeatEdit, to: event) added as its last line
+# RQ17 Support/ScreenshotMode.swift:662   --screenshot-repeat: repeatShot = RepeatShot(rawValue: arguments[index + 1])   ->
+#        the same with .flatMap { $0 == .editCustom ? nil : $0 }
+# RQ10 Views/EventEditorForm.swift:223   repeatEdit: return EventRepeat.normalized(.set(repeatChoice), shown: repeatNow.shown)
+#        ->   return .set(repeatChoice)
+# RQ8  Views/RecurrenceScopeDialog.swift:29   RecurrenceScopeKind.offersThisEvent: self == .save || self == .delete   ->   true
+# RQ19 RecurrenceScopeDialog.swift:43   the future button's role: kind == .delete || kind == .ruleOff ? .destructive : nil   ->
+#        kind == .delete ? .destructive : nil
+# Shared lines (each single run changed its own form of the line; here one line carries both): RQ4 and RQ46 share classify's
+# guard (:197; RQ4 alone drops 'rules.count == 1,', RQ46 alone ', rule.calendarIdentifier == gregorian'); RQ21 and RQ22 share
+# writePath's return (:420; RQ21 alone 'return .split', RQ22 alone 'return .native'; together both pairs are wrong, as each
+# alone makes them); RQ25 and RQ41 share runSplit's first save (:452; RQ25 alone 'commit: true', RQ41 alone 'span:
+# .thisEvent'). The group branches carry the same joint lines. No other two mutations touch one line; in update RQ20 (233),
+# RQ38 (241), RQ37 (244), RQ32 (245-249) and RQ16 (254) touch different lines, and RQ48 (437) sits between RQ34 (431) and RQ28
+# (439) in splitEvent.
+# Checks on this tree: the type-check and the harness build above (0 warnings in the app); lint.py ok; the idiom watch ok; the
+# thirteen frozen steps 209 OK.
+#
+# The grep before the table (section 5.7 step (1)): the unit test classes that read each mutated function, directly or as
+# source text (no UI test runs on this branch).
+#   makeRule (RQ1-RQ3): EventRepeatRuleTests, EventRepeatFormTests; RepeatFrequency.interval (RQ1) also EventRepeatApplyTests
+#     through applyRepeat. classify and its parts (RQ4, RQ5, RQ35, RQ36, RQ46): EventRepeatClassifyTests, EventRepeatRuleTests
+#     (read back), EventRepeatApplyTests (repeatNow(of:)).
+#   ask, normalized, check, writeProblem (RQ9-RQ12, RQ18), offersThisEvent (RQ8) and the form's repeatEdit (RQ10):
+#     EventRepeatAskTests, EventRepeatFormTests; EventRepeatWiringTests reads the calls as text.
+#   applyRepeat and apply (RQ6, RQ7, RQ15): EventRepeatApplyTests; EventKitServiceTests calls apply; EventRepeatWiringTests (text).
+#   update, splitWrite, the dialog's role (RQ16, RQ19, RQ20, RQ30, RQ32, RQ37, RQ38, RQ47): EventRepeatWiringTests (text);
+#     EventSheetCheckTests, EventStoreModelMoveTests and EventKitServiceMoveTests call the model's or the service's writes.
+#   writePath, splitProblem, splitBlocked, splitMonthEnd, endBefore, splitRules, splitEvent, runSplit (RQ21-RQ29, RQ33,
+#     RQ34, RQ39-RQ45, RQ48): EventRepeatSplitTests; EventRepeatWiringTests (text); EventEditorFormTests, EventRepeatFormTests
+#     and EventRepeatShotsTests only name EventFormError.endBeforeStart and RepeatShot.endBefore, not EventRepeat.endBefore.
+#   EventRepeatLog (RQ13, RQ14, RQ31): EventRepeatLogTests; EventRepeatWiringTests (text).
+#   ScreenshotMode's --screenshot-repeat (RQ17): EventRepeatShotsTests; the other ScreenshotMode* classes read other arguments.
+#   handleSubmit (RQ0): EventFetchWiringTests (text, frozen), EventRepeatWiringTests (text: no 'repeat' in it; RQ0 adds none),
+#     EventDragControllerTests (the drag controller's part of the editor's answer, not the span).
+#   Every grep hit that is not a row passed on this tree and at 409567d alike, or does not pass on the harness at either (the
+#   list near the end).
+# The rows beyond section 5.7 (section 5.7 names a class per mutation; the fourth column has "added for" for a test of a class
+# it does not name for that mutation): 8 entries on 8 rows, each seen in its mutation's single run and in the group runs
+# (local and on CI) - RQ1's EventRepeatApplyTests.testAChoiceReplacesEveryRule (also RQ7's, named), RQ5's
+# EventRepeatApplyTests.testRepeatNowReadsTheRules, RQ10's EventRepeatFormTests.testCreateAtNeverIsKeep and
+# EventRepeatFormTests.testDraftHandsTheRepeatOver, RQ15's EventRepeatApplyTests.testApplyAloneNeverTouchesTheRules, RQ34's
+# EventRepeatWiringTests.testCopyFieldsAndResetAreCalledWhereTheContractSays, RQ35's
+# EventRepeatRuleTests.testEveryChoiceReadsBackAsItself (also RQ1's and RQ2's, named) and RQ48's
+# EventRepeatSplitTests.testSplitEventCopiesTheOccurrenceAndAppliesTheDraft (also RQ28's and RQ34's, named). Five of the 8
+# rows carry no section 5.7 claim at all (RQ5's, RQ10's two, RQ15's and RQ34's); every other row has one.
+# Section 5.7 step (4): every mutation fails at least one test alone, and every test section 5.7 names a class for fails with
+# its mutation, so no test is to be added and no site moved. On CI no row of any group passed, so step (4) asks for nothing
+# there either: every mutation's rows failed on its group's run (for the 16 of L11 (1) together with another mutation of the
+# group, below).
+#
+# The masking check (this branch's tree against the 49 single runs, and CI's group runs; section 5.7: on one branch the
+# mutation that fails first can hide a later one, and those combinations are written here and accepted):
+#   - At the test level there is none. With each class in its own process this tree fails exactly 66 tests beyond 409567d's own
+#     harness failures, exactly the union of the singles: no test fails here that no single fails, no test a single fails
+#     passes here, and every other test of the 140 classes keeps its status at 409567d (the base's failing and crashed tests
+#     fail or crash the same way, on the same lines). The one-process run gives the same, with 9,404 failures as well: the log
+#     lines RQ14 and RQ20 now write (the gate not read; opened() also from the service) reach no other test there.
+#   - At the line level five rows lose a single run's lines here (each still fails; the third column says how), the same on
+#     CI's group run wherever the row's mutations share a group: EventRepeatApplyTests.testAChoiceReplacesEveryRule (RQ1's :78
+#     shows or not by EventKit's order of the rules, OPEN 2; RQ1 and RQ7 are on different group branches),
+#     EventRepeatSplitTests.testEndBeforeIsTheSecondBeforeTheDay (RQ23's :86 and RQ33's :85 go: together the end is a third
+#     value; group e: :81, :83, :84, job 155172418502 :8666-:8668), EventRepeatSplitTests.
+#     testSplitEventCopiesTheOccurrenceAndAppliesTheDraft (RQ34's XCTUnwrap at :361 ends it before RQ48's :370, :371; group e
+#     ends there, :8722; group d, without RQ34, fails :370 and :371, job 155172305992 :8713-:8714, the only CI sight of them),
+#     EventRepeatSplitTests.testSplitRulesCopyTheOldFieldsAndEndThemBeforeTheOccurrence (RQ42's :226 goes, as RQ23 and RQ33
+#     move the end again; so on group e) and EventRepeatWiringTests.testTheFirstOccurrenceIsReadAndHandedOn (RQ38's XCTUnwrap
+#     at :204 ends it before RQ37's :209, :211; group d: :200, :201, :204, job 155172305992 :8780-:8782). The rows of several
+#     mutations show the union of their single lines (file:line); at the message level one row does not:
+#   - One row keeps its line but shows nothing of one of its mutations (as 1.5.1's exception 1):
+#     EventRepeatRuleTests.testEveryChoiceReadsBackAsItself fails 60 times at :63, not 90 (RQ1, RQ2 and RQ35 alone fail it 30
+#     times each). RQ1's 30 messages and RQ35's 30 are there; RQ2's 30 (an all-day until read back one day early) are not,
+#     here, in the local group a tree and on CI's group a run (job 155171720446 :8490-:8838). RQ2 writes the until end at 0:00
+#     of the day in the calendar given (EventRepeat.swift:301 at 409567d), and RQ36 reads an all-day end in that calendar
+#     instead of UTC (:245), so the day reads back right (deduced from the code and the messages; no leave-one-out tree). RQ2
+#     keeps its own row, EventRepeatRuleTests.testAnEndDayIsItsLastSecond (4 lines, as alone; :8473-:8476 on CI).
+#   - The hidden combinations (accepted, as 1.5.1's were). A mutation whose every failing test also fails with another mutation
+#     alone has no test of its own here: the test-level rule cannot see it on this branch, and its proof is its single run on
+#     the local harness only (second and fifth columns; L11 (1)). 17 of the 49:
+#       with lines of its own still seen here (a line no other single run shows in that test): RQ7 (Apply :67, :77), RQ24 (Split
+#       :232; :265-:271; :311, :312), RQ27 (Split :239; :310), RQ29 (Split :283, :285), RQ31 (Log :188, :189, :199 of
+#       testSplitMarkOnlyOnTheSplitWay), RQ38 (Wiring :200, :201, :204), RQ40 (Split :479; :496);
+#       with no line of its own here: RQ21 and RQ22 (one shared line; each alone fails testWritePathForEveryInput on the same
+#       lines); RQ23 and RQ33 (their own lines :86 and :85 go, above; each other test of theirs is failed alone by another too);
+#       RQ25, RQ26 and RQ41 (each of their lines in the two runSplit tests is a line of another of RQ25, RQ26, RQ40 and RQ41
+#       alone); RQ37 (hidden by RQ38, above); RQ42 (its :226 goes, above); RQ44 (its two tests fail on the same lines with RQ23
+#       or RQ33).
+#     The other 32 each have at least one row that no other mutation fails alone. On the group branches 16 of the 17 (all but
+#     RQ7: RQ1 is on group a) have no test of their own either, so CI saw them only with their group; no one-mutation branch
+#     r16-q-m1-<letter><n> ran (L11 (1); section 5.7 step 2 splits a group only when its run fails a test outside its rows, and
+#     none did). On CI 9 of the 16 still show lines or messages that no other mutation of their group gives alone: RQ31 (Log
+#     :188 x992, :189 x992, :199 and one :173), RQ38 (Wiring :200, :201, :204), RQ21 and RQ22 (each its own two messages at
+#     Split :51), RQ24 (12 lines), RQ26 (:504 twice), RQ27 (:239, :310), RQ29 (:283-:285) and RQ40 (:479, :496). 7 show
+#     nothing of their own: RQ37 (hidden by RQ38) and RQ23, RQ25, RQ33, RQ41, RQ42 and RQ44 (their tests fail there with
+#     values several mutations make together, the same as in the local group e tree; in testSplitRulesOfOff the :284 line is
+#     RQ29's, which leaves no earlier rule to end; RQ41's span is in no message, EKSpan prints as __C.EKSpan). Group b's
+#     leave-one-out trees found no hiding inside group b.
+#
+# Not passing locally (the harness's limits; 409567d and this tree alike, on the same lines), expected to pass on CI as they
+# did in D0's full run (1,447 tests, 0 failures), in D1's full run 50262142559 (1,552, 0 failures) and quick lane (1,145, 0
+# failures), and as those in the quick lane did on the five group runs: with each class in its own process 268 tests of 57
+# classes, 120 of them crashed (14 classes crash on the harness, for example "NSApplication has not been created yet") and
+# 148 failed (mostly the missing Localizable bundle: keys instead of the Japanese texts; also drawing, font widths and window
+# scenes).
+# PaperSpanTests.testAWindowOfOnePageKeepsThePageHeading (a rendered-bytes comparison) fails with each class in its own
+# process and passes in one process, at 409567d and here alike: a harness effect, not a row. Of these, the ones that read code
+# near a mutated line are OPEN 3.
+#
+# OPEN (for the lead; written before the run; none of them is a row). OPEN 1 and OPEN 4 are decided by the group runs (L11);
+# OPEN 2 and OPEN 3 stay open:
+#   OPEN 1 - decided (L11 (4)): RQ3 stays section 5.7's literal "the lower bound of the count to 0". EventKit raises
+#     NSInvalidArgumentException ('occurrenceCount == 0') for a count of 0 or less. On CI (Xcode 27.2 27B52, iOS 27.2 24B8117;
+#     group a's run 50305978203) XCTest recorded it as a failure and the test host went on, as on the harness: inside
+#     XCTAssertNotNil and XCTUnwrap as an assertion's failure, counted unexpected (EventRepeatRuleTests :147 x30, job
+#     155171720446 :8841-:8870; :129, :8877), and in EventRepeatFormTests.testTheCountStaysInTwoToNineHundredNinetyNine as one
+#     unexpected failure on the calling line, the makeRule call of :194 (:8438), where the test method ended (the harness:
+#     <unknown>:0). Both tests that fail only by the exception failed, so neither goes out; there was no crash or restart and
+#     group a failed exactly its 16 rows, so it was not split. The comment of EventRepeatRuleTests.testNoInputThrows (an
+#     Objective-C exception would end the test run) does not hold on CI; it is in a test file, not changed here.
+#   OPEN 2 - EventRepeatApplyTests.testAChoiceReplacesEveryRule: after addRecurrenceRule (RQ7) EventKit's order of the event's
+#     rules differs between runs (RQ7 alone: the new rule first in both parts; here per class: the old rules first in both;
+#     here in one process: the old daily rule first in the first part, the new biweekly rule first in the second). Its count
+#     lines :67 and :77 fail in every run, so the row stands; only its other lines vary. CI's group b run (one process, RQ7
+#     without RQ1) failed :67, :69, :71, :77 and passed :79 (job 155172073059 :8187-:8191): the one-process order, so :78 is
+#     expected on this branch; that is one run.
+#   OPEN 3 - Blind spots: tests that fail on the harness at 409567d already and read code near a mutated line cannot show a new
+#     failure here: EventSheetCheckTests.testAGoneEventThrowsTodaysNotFound (update of a gone event; :36),
+#     EventKitServiceTests.testWriteErrorMessagesAreJapanese, EventEditorFormTests.testDraftErrors and 8 ScreenshotModeTests
+#     (screenshot mode's demo; RQ17 is in its argument reading), most on the missing Japanese texts. Their failing lines are the
+#     same here as at 409567d. EventSheetCheckTests is in the quick lane and passed on all five group runs (2 tests each).
+#     EventKitServiceTests, EventEditorFormTests and ScreenshotModeTests are not in the quick lane, so CI runs them with these
+#     mutations first on r16-q-m1. If one of them fails there, it is written with its reason (step 2's rule) and is not
+#     excused here.
+#   OPEN 4 - decided (L11 (2)): the quick lane's class set (build.yml :518) names EventFetchWiringTests, so RQ0 was put on
+#     group d's branch too (cd7d432, the same one line as f5354a5's). It failed there at EventFetchWiringTests.swift:127, 1
+#     line (job 155172305992 :8045), as predicted.
+#   RQ48 (L11 (3); not an OPEN of the draft): EventRepeatSplitTests :370 and :371 fail only if the structuredLocation set from
+#     the occurrence reads back as the same object. On CI's group d run they failed (job 155172305992 :8713-:8714; iPad Pro
+#     13-inch (M5), iOS 27.2 24B8117), so RQ48 stays in that row's second column. On this branch RQ34 ends that row at :361
+#     first (third column), so the group d run is the only CI sight of the two lines.
+#
+# Must still pass (nearest): in the rows' 10 classes the other 47 tests (113 in all), listed below; and every other unit test
+# class (they passed in D0's full run, D1's full run and quick lane, and those in the quick lane on the five group runs), every
+# frozen test and the steps above.
+#   EventFetchWiringTests (7): testAppDelegateStartsBothOnlyWhenLive, testFingerWritesGoThroughTheWatch,
+#     testNewFilesNeverWrite, testOneScenePhaseWatchStays, testScreenAttachesTheModelOnceInAppear,
+#     testSettingsNowIsNeverGreyedForTheInkState, testTapAsksBeforeTheUnchangedSwitch.
+#   EventRepeatApplyTests (2): testOffTakesTheRulesAway, testTheDraftsNewFieldsHaveDefaults.
+#   EventRepeatAskTests (6): testCreateNeverAsksNothing, testCustomKeptIsKeep, testCustomReplacedAsksFutureOnly,
+#     testEditOfAnEventThatDoesNotRepeatKeptAsksNothing, testRepeatingEventKeptAsksThisOrFuture, testTheSameChoiceIsKeep.
+#   EventRepeatClassifyTests (7): testCounts, testSetPositionsWeeksAndDaysOfTheYear, testTheDaysOfTheMonthAndTheMonths,
+#     testTheFirstDayOfTheWeekDoesNotMatter, testTheFiveShapesAndOtherIntervals, testTheLastDayAloneIsCustom,
+#     testTheLockIsTheFirstThatHolds.
+#   EventRepeatFormTests (7): testADraftsChoiceIsWhatTheRowsShow, testDefaults, testNoCheckWithoutARepeat,
+#     testTheChecksOf151ComeFirst, testTheChoicesOfTheRows, testTheRowNotes,
+#     testTheScopeNoteSwitchesWhileTheRepeatIsChanged.
+#   EventRepeatLogTests (4): testFailLineForEveryCodeSplitAndStep, testTheCodeIsAWordOrAnEventKitNumber,
+#     testTheEventWriteLineIsAsBefore, testTheLinesGoToTheEventsRoom.
+#   EventRepeatRuleTests (1): testOffBuildsNoRule.
+#   EventRepeatShotsTests (8): testCreateWeeklyStartsAtEveryWeekTenTimes, testEndBeforeEndsTheDayBeforeTheStart,
+#     testEverythingElseIsNoRepeat, testItOpensNoSheetByItself, testTheCreateSheetIsLeftAloneOtherwise,
+#     testTheCreateSheetsTitleIsTheDemosWeeklyMeeting, testTheValuesAreTheContracts, testUnknownMissingAndNoArgumentAreNil.
+#   EventRepeatSplitTests (3): testIsFirst, testSplitEventWithoutARuleOrAPlace, testTheCodeOfAFailedSave.
+#   EventRepeatWiringTests (2): testHandleSubmitAndOpenCreateSayNothingOfTheRepeat,
+#     testTheStopsComeBeforeTheWritesAndTheLogLinesSayWhichWay.
+test	mutations that fail it (each alone)	on this branch (all together)	contract row it proves	notes (the first failing line of each mutation alone)
+EventFetchWiringTests.testSheetWritesGoThroughEventWrites	RQ0	fails at EventFetchWiringTests.swift:127 first (1 line(s) in all)	section 5.7 RQ0 (it names this test, EventFetchWiringTests.swift:116; a frozen test, its file is not touched)	RQ0 alone: EventFetchWiringTests.swift:127 first, 1 line(s)
+EventRepeatApplyTests.testAChoiceReplacesEveryRule	RQ1 RQ7	fails at EventRepeatApplyTests.swift:67 first (5 line(s) in all); :67 and :77 (RQ7's counts) fail in every run; the other lines follow EventKit's order of the rules after addRecurrenceRule (RQ7; OPEN 2): with each class in its own process :69 and :71 (the old daily rule first in the first part) and :79 (the custom rule, count 8, first in the second part), in one process :69, :71 and :78 (the new rule first in the second part, interval 1: RQ1's line)	added for RQ1: its second part sets biweekly over a custom rule and reads the interval 2 (:78); section 5.7 RQ7	RQ1 alone: EventRepeatApplyTests.swift:78 first, 1 line(s); RQ7 alone: EventRepeatApplyTests.swift:67 first, 2 line(s)
+EventRepeatApplyTests.testApplyAloneNeverTouchesTheRules	RQ15	fails at EventRepeatApplyTests.swift:111 first (7 line(s) in all)	added for RQ15: apply alone must keep the custom rule; with applyRepeat inside apply the .set edits replace it (:111, :112)	RQ15 alone: EventRepeatApplyTests.swift:111 first, 4 line(s)
+EventRepeatApplyTests.testKeepTouchesNoRule	RQ6	fails at EventRepeatApplyTests.swift:46 first (5 line(s) in all)	section 5.7 RQ6	RQ6 alone: EventRepeatApplyTests.swift:46 first, 5 line(s)
+EventRepeatApplyTests.testRepeatNowReadsTheRules	RQ5	fails at EventRepeatApplyTests.swift:142 first (1 line(s) in all)	added for RQ5: repeatNow(of:) must read the custom rule (two weekdays) as custom (:142)	RQ5 alone: EventRepeatApplyTests.swift:142 first, 1 line(s)
+EventRepeatAskTests.testAddingARepeatToAnEventThatDoesNotRepeatAsksNothing	RQ9	fails at EventRepeatAskTests.swift:64 first (2 line(s) in all)	section 5.7 RQ9	RQ9 alone: EventRepeatAskTests.swift:64 first, 2 line(s)
+EventRepeatAskTests.testCreateWithARepeatAsksNothing	RQ9	fails at EventRepeatAskTests.swift:46 first (10 line(s) in all)	section 5.7 RQ9	RQ9 alone: EventRepeatAskTests.swift:46 first, 10 line(s)
+EventRepeatAskTests.testOnlySaveAndDeleteOfferThisEvent	RQ8	fails at EventRepeatAskTests.swift:165 first (2 line(s) in all)	section 5.7 RQ8	RQ8 alone: EventRepeatAskTests.swift:165 first, 2 line(s)
+EventRepeatAskTests.testRepeatingEventChangedAsksFutureOnly	RQ8	fails at EventRepeatAskTests.swift:93 first (5 line(s) in all)	section 5.7 RQ8	RQ8 alone: EventRepeatAskTests.swift:93 first, 5 line(s)
+EventRepeatAskTests.testRepeatingEventTurnedOffAsksFutureOnlyInRed	RQ8	fails at EventRepeatAskTests.swift:103 first (1 line(s) in all)	section 5.7 RQ8	RQ8 alone: EventRepeatAskTests.swift:103 first, 1 line(s)
+EventRepeatAskTests.testTheFormsRowsLeadToTheTablesQuestion	RQ10	fails at EventRepeatAskTests.swift:151 first (3 line(s) in all)	section 5.7 RQ10	RQ10 alone: EventRepeatAskTests.swift:151 first, 3 line(s)
+EventRepeatAskTests.testWriteProblemsFourShapes	RQ18	fails at EventRepeatAskTests.swift:177 first (18 line(s) in all)	section 5.7 RQ18	RQ18 alone: EventRepeatAskTests.swift:177 first, 18 line(s)
+EventRepeatClassifyTests.testARuleOfAnotherCalendarIsCustom	RQ46	fails at EventRepeatClassifyTests.swift:232 first (8 line(s) in all)	section 5.7 RQ46	RQ46 alone: EventRepeatClassifyTests.swift:232 first, 8 line(s)
+EventRepeatClassifyTests.testLiveRulesWithFields	RQ5 RQ35	fails at EventRepeatClassifyTests.swift:253 first (2 line(s) in all)	section 5.7 RQ5; section 5.7 RQ35	RQ5 alone: EventRepeatClassifyTests.swift:253 first, 1 line(s); RQ35 alone: EventRepeatClassifyTests.swift:267 first, 1 line(s)
+EventRepeatClassifyTests.testNoRulesAndTwoRules	RQ4	fails at EventRepeatClassifyTests.swift:51 first (2 line(s) in all)	section 5.7 RQ4	RQ4 alone: EventRepeatClassifyTests.swift:51 first, 2 line(s)
+EventRepeatClassifyTests.testTheDaysOfTheWeek	RQ5	fails at EventRepeatClassifyTests.swift:89 first (2 line(s) in all)	section 5.7 RQ5	RQ5 alone: EventRepeatClassifyTests.swift:89 first, 2 line(s)
+EventRepeatClassifyTests.testTheEndDayOfAllDayAndTimedEvents	RQ36	fails at EventRepeatClassifyTests.swift:155 first (2 line(s) in all)	section 5.7 RQ36	RQ36 alone: EventRepeatClassifyTests.swift:155 first, 2 line(s)
+EventRepeatClassifyTests.testTheMonthEndShapeOfMonthly	RQ35	fails at EventRepeatClassifyTests.swift:174 first (9 line(s) in all)	section 5.7 RQ35	RQ35 alone: EventRepeatClassifyTests.swift:174 first, 9 line(s)
+EventRepeatClassifyTests.testTheMonthEndShapeOfYearly	RQ35	fails at EventRepeatClassifyTests.swift:215 first (4 line(s) in all)	section 5.7 RQ35	RQ35 alone: EventRepeatClassifyTests.swift:215 first, 4 line(s)
+EventRepeatClassifyTests.testTwoLiveRulesAreCustom	RQ4	fails at EventRepeatClassifyTests.swift:60 first (1 line(s) in all)	section 5.7 RQ4	RQ4 alone: EventRepeatClassifyTests.swift:60 first, 1 line(s)
+EventRepeatFormTests.testAllDaySevenDaysWeeklyPasses	RQ11	fails at EventRepeatFormTests.swift:80 first (2 line(s) in all)	section 5.7 RQ11	RQ11 alone: EventRepeatFormTests.swift:80 first, 2 line(s)
+EventRepeatFormTests.testAllDayTwoDaysDailyIsTooLong	RQ11	fails at EventRepeatFormTests.swift:64 first (1 line(s) in all)	section 5.7 RQ11	RQ11 alone: EventRepeatFormTests.swift:64 first, 1 line(s)
+EventRepeatFormTests.testAnEndDayBeforeTheStartIsRefused	RQ12	fails at EventRepeatFormTests.swift:111 first (2 line(s) in all)	section 5.7 RQ12	RQ12 alone: EventRepeatFormTests.swift:111 first, 2 line(s)
+EventRepeatFormTests.testCreateAtNeverIsKeep	RQ10	fails at EventRepeatFormTests.swift:245 first (2 line(s) in all)	added for RQ10: a new event left at never, or put back to it, must save .keep, which normalized gives (:245, :249)	RQ10 alone: EventRepeatFormTests.swift:245 first, 2 line(s)
+EventRepeatFormTests.testCustom	RQ11	fails at EventRepeatFormTests.swift:261 first (1 line(s) in all)	section 5.7 RQ11	RQ11 alone: EventRepeatFormTests.swift:261 first, 1 line(s)
+EventRepeatFormTests.testDraftHandsTheRepeatOver	RQ10	fails at EventRepeatFormTests.swift:218 first (1 line(s) in all)	added for RQ10: the same choice as the rows showed must save .keep (:218)	RQ10 alone: EventRepeatFormTests.swift:218 first, 1 line(s)
+EventRepeatFormTests.testTheCountStaysInTwoToNineHundredNinetyNine	RQ3	fails at EventRepeatFormTests.swift:194 first (1 line(s) in all); the failure is EventKit's NSInvalidArgumentException 'occurrenceCount == 0' thrown by the makeRule call of :194 outside any assertion, which ends the test method (OPEN 1): CI names :194 (group a, run 50305978203), the local harness no line (<unknown>:0)	section 5.7 RQ3	RQ3 alone: an exception outside any assertion (no line on the local harness: <unknown>:0) first, 1 line(s); on CI with group a (run 50305978203): EventRepeatFormTests.swift:194, 1 line(s)
+EventRepeatFormTests.testTheDayBeforeTheStartIsRefusedWhenSetAsAChoice	RQ12	fails at EventRepeatFormTests.swift:134 first (1 line(s) in all)	section 5.7 RQ12	RQ12 alone: EventRepeatFormTests.swift:134 first, 1 line(s)
+EventRepeatFormTests.testTimedTwentyFiveHoursDailyIsTooLong	RQ11	fails at EventRepeatFormTests.swift:93 first (1 line(s) in all)	section 5.7 RQ11	RQ11 alone: EventRepeatFormTests.swift:93 first, 1 line(s)
+EventRepeatLogTests.testNothingIsWrittenWhileTheGateIsClosed	RQ14	fails at EventRepeatLogTests.swift:272 first (4 line(s) in all)	section 5.7 RQ14	RQ14 alone: EventRepeatLogTests.swift:272 first, 4 line(s)
+EventRepeatLogTests.testOpenLineForEveryShapeAndLock	RQ13	fails at EventRepeatLogTests.swift:114 first (126 line(s) in all)	section 5.7 RQ13	RQ13 alone: EventRepeatLogTests.swift:114 first, 126 line(s)
+EventRepeatLogTests.testSavedLineForEveryShapeEditAndSpan	RQ13 RQ31	fails at EventRepeatLogTests.swift:140 first (5806 line(s) in all)	section 5.7 RQ13; section 5.7 RQ31	RQ13 alone: EventRepeatLogTests.swift:140 first, 5805 line(s); RQ31 alone: EventRepeatLogTests.swift:173 first, 2 line(s)
+EventRepeatLogTests.testSplitMarkOnlyOnTheSplitWay	RQ13 RQ31	fails at EventRepeatLogTests.swift:188 first (3145 line(s) in all)	section 5.7 RQ13; section 5.7 RQ31	RQ13 alone: EventRepeatLogTests.swift:191 first, 1160 line(s); RQ31 alone: EventRepeatLogTests.swift:188 first, 1985 line(s)
+EventRepeatLogTests.testTheSheetWriteReadsRepeatThenWrite	RQ13 RQ31	fails at EventRepeatLogTests.swift:355 first (5 line(s) in all)	section 5.7 RQ13; section 5.7 RQ31	RQ13 alone: EventRepeatLogTests.swift:355 first, 5 line(s); RQ31 alone: EventRepeatLogTests.swift:355 first, 1 line(s)
+EventRepeatRuleTests.testAnEndDayIsItsLastSecond	RQ2	fails at EventRepeatRuleTests.swift:110 first (4 line(s) in all)	section 5.7 RQ2	RQ2 alone: EventRepeatRuleTests.swift:110 first, 4 line(s)
+EventRepeatRuleTests.testEveryChoiceReadsBackAsItself	RQ1 RQ2 RQ35	fails at EventRepeatRuleTests.swift:63 first (60 line(s) in all)	section 5.7 RQ1; section 5.7 RQ2; added for RQ35: the monthly and yearly choices from 2027-01-31 and 2028-02-29 read back as custom: EventKit gives those rules the month-end shape (P0-9), which RQ35 stops reading (:63)	RQ1 alone: EventRepeatRuleTests.swift:63 first, 30 line(s); RQ2 alone: EventRepeatRuleTests.swift:63 first, 30 line(s); RQ35 alone: EventRepeatRuleTests.swift:63 first, 30 line(s)
+EventRepeatRuleTests.testNoInputThrows	RQ3	fails at EventRepeatRuleTests.swift:147 first (30 line(s) in all); every line is the XCTAssertNotNil of :147 recording EventKit's NSInvalidArgumentException 'occurrenceCount == 0' (OPEN 1)	section 5.7 RQ3	RQ3 alone: EventRepeatRuleTests.swift:147 first, 30 line(s)
+EventRepeatRuleTests.testTheCountIsTwoToNineHundredNinetyNine	RQ3	fails at EventRepeatRuleTests.swift:131 first (2 line(s) in all)	section 5.7 RQ3	RQ3 alone: EventRepeatRuleTests.swift:131 first, 2 line(s)
+EventRepeatRuleTests.testTheFrequencyAndTheInterval	RQ1	fails at EventRepeatRuleTests.swift:92 first (1 line(s) in all)	section 5.7 RQ1	RQ1 alone: EventRepeatRuleTests.swift:92 first, 1 line(s)
+EventRepeatShotsTests.testEditCustomIsCustomAndOpenForTheEditSheetsEvent	RQ17	fails at EventRepeatShotsTests.swift:99 first (1 line(s) in all)	section 5.7 RQ17	RQ17 alone: EventRepeatShotsTests.swift:99 first, 1 line(s)
+EventRepeatShotsTests.testTheThreeValuesAreRead	RQ17	fails at EventRepeatShotsTests.swift:58 first (3 line(s) in all)	section 5.7 RQ17	RQ17 alone: EventRepeatShotsTests.swift:58 first, 3 line(s)
+EventRepeatSplitTests.testEndBeforeIsTheSecondBeforeTheDay	RQ23 RQ33	fails at EventRepeatSplitTests.swift:81 first (3 line(s) in all); RQ23's :86 and RQ33's :85 do not show here: with both the end is 2027-01-07 0:00Z, neither 1/7 0:00 JST nor 1/6 23:59:59Z	section 5.7 RQ23; section 5.7 RQ33	RQ23 alone: EventRepeatSplitTests.swift:81 first, 4 line(s); RQ33 alone: EventRepeatSplitTests.swift:81 first, 4 line(s)
+EventRepeatSplitTests.testEndBeforeKeepsAnEarlierOccurrenceOfTheSameDay	RQ23 RQ33 RQ44	fails at EventRepeatSplitTests.swift:95 first (4 line(s) in all)	section 5.7 RQ23; section 5.7 RQ33; section 5.7 RQ44	RQ23 alone: EventRepeatSplitTests.swift:97 first, 3 line(s); RQ33 alone: EventRepeatSplitTests.swift:95 first, 4 line(s); RQ44 alone: EventRepeatSplitTests.swift:95 first, 1 line(s)
+EventRepeatSplitTests.testRunSplitResetsOnceWhereverItThrows	RQ25 RQ26 RQ40 RQ41	fails at EventRepeatSplitTests.swift:503 first (7 line(s) in all)	section 5.7 RQ25; section 5.7 RQ26; section 5.7 RQ40; section 5.7 RQ41	RQ25 alone: EventRepeatSplitTests.swift:503 first, 3 line(s); RQ26 alone: EventRepeatSplitTests.swift:503 first, 6 line(s); RQ40 alone: EventRepeatSplitTests.swift:496 first, 3 line(s); RQ41 alone: EventRepeatSplitTests.swift:503 first, 3 line(s)
+EventRepeatSplitTests.testRunSplitSavesTwiceAndCommitsOnce	RQ25 RQ40 RQ41	fails at EventRepeatSplitTests.swift:478 first (2 line(s) in all)	section 5.7 RQ25; section 5.7 RQ40; section 5.7 RQ41	RQ25 alone: EventRepeatSplitTests.swift:478 first, 1 line(s); RQ40 alone: EventRepeatSplitTests.swift:478 first, 2 line(s); RQ41 alone: EventRepeatSplitTests.swift:478 first, 1 line(s)
+EventRepeatSplitTests.testSplitBlocked	RQ43	fails at EventRepeatSplitTests.swift:152 first (6 line(s) in all)	section 5.7 RQ43	RQ43 alone: EventRepeatSplitTests.swift:152 first, 6 line(s)
+EventRepeatSplitTests.testSplitEventCopiesTheOccurrenceAndAppliesTheDraft	RQ28 RQ34 RQ48	fails at EventRepeatSplitTests.swift:353 first (7 line(s) in all); it ends at the XCTUnwrap of :361 (RQ34: no alarm is copied), so RQ48's :370 and :371 are not reached	section 5.7 RQ28; section 5.7 RQ34; added for RQ48: the new event's place must not be the occurrence's own object (:370, :371; P0-37)	RQ28 alone: EventRepeatSplitTests.swift:353 first, 4 line(s); RQ34 alone: EventRepeatSplitTests.swift:359 first, 3 line(s); RQ48 alone: EventRepeatSplitTests.swift:370 first, 2 line(s)
+EventRepeatSplitTests.testSplitEventThrowsWhatApplyThrows	RQ28	fails at EventRepeatSplitTests.swift:420 first (1 line(s) in all)	section 5.7 RQ28	RQ28 alone: EventRepeatSplitTests.swift:420 first, 1 line(s)
+EventRepeatSplitTests.testSplitMonthEnd	RQ45	fails at EventRepeatSplitTests.swift:185 first (4 line(s) in all)	section 5.7 RQ45	RQ45 alone: EventRepeatSplitTests.swift:185 first, 4 line(s)
+EventRepeatSplitTests.testSplitProblemForEveryInput	RQ39	fails at EventRepeatSplitTests.swift:130 first (31 line(s) in all)	section 5.7 RQ39	RQ39 alone: EventRepeatSplitTests.swift:130 first, 31 line(s)
+EventRepeatSplitTests.testSplitRulesCopyEveryField	RQ23 RQ24 RQ33	fails at EventRepeatSplitTests.swift:265 first (13 line(s) in all)	section 5.7 RQ23; section 5.7 RQ24; section 5.7 RQ33	RQ23 alone: EventRepeatSplitTests.swift:272 first, 4 line(s); RQ24 alone: EventRepeatSplitTests.swift:265 first, 9 line(s); RQ33 alone: EventRepeatSplitTests.swift:272 first, 4 line(s)
+EventRepeatSplitTests.testSplitRulesCopyTheOldFieldsAndEndThemBeforeTheOccurrence	RQ23 RQ24 RQ27 RQ33 RQ42	fails at EventRepeatSplitTests.swift:225 first (4 line(s) in all); RQ42's :226 does not show here: with RQ23 and RQ33 the old end is 2027-01-09 0:00Z, not 1/8 23:59:59 JST	section 5.7 RQ23; section 5.7 RQ24; section 5.7 RQ27; section 5.7 RQ33; section 5.7 RQ42	RQ23 alone: EventRepeatSplitTests.swift:225 first, 2 line(s); RQ24 alone: EventRepeatSplitTests.swift:232 first, 1 line(s); RQ27 alone: EventRepeatSplitTests.swift:239 first, 1 line(s); RQ33 alone: EventRepeatSplitTests.swift:225 first, 2 line(s); RQ42 alone: EventRepeatSplitTests.swift:225 first, 4 line(s)
+EventRepeatSplitTests.testSplitRulesOfOff	RQ23 RQ29 RQ33	fails at EventRepeatSplitTests.swift:283 first (3 line(s) in all)	section 5.7 RQ23; section 5.7 RQ29; section 5.7 RQ33	RQ23 alone: EventRepeatSplitTests.swift:284 first, 1 line(s); RQ29 alone: EventRepeatSplitTests.swift:283 first, 3 line(s); RQ33 alone: EventRepeatSplitTests.swift:284 first, 1 line(s)
+EventRepeatSplitTests.testSplitRulesWithAnEarlierOccurrenceOfTheSameDay	RQ33 RQ44	fails at EventRepeatSplitTests.swift:295 first (1 line(s) in all)	section 5.7 RQ33; section 5.7 RQ44	RQ33 alone: EventRepeatSplitTests.swift:295 first, 1 line(s); RQ44 alone: EventRepeatSplitTests.swift:295 first, 1 line(s)
+EventRepeatSplitTests.testTheNewRuleIsAlwaysMakeRules	RQ24 RQ27	fails at EventRepeatSplitTests.swift:310 first (3 line(s) in all)	section 5.7 RQ24; section 5.7 RQ27	RQ24 alone: EventRepeatSplitTests.swift:311 first, 2 line(s); RQ27 alone: EventRepeatSplitTests.swift:310 first, 1 line(s)
+EventRepeatSplitTests.testWritePathForEveryInput	RQ21 RQ22	fails at EventRepeatSplitTests.swift:51 first (4 line(s) in all)	section 5.7 RQ21; section 5.7 RQ22	RQ21 alone: EventRepeatSplitTests.swift:51 first, 2 line(s); RQ22 alone: EventRepeatSplitTests.swift:51 first, 2 line(s)
+EventRepeatWiringTests.testAFailedRefreshReadsTheItemAgain	RQ47	fails at EventRepeatWiringTests.swift:241 first (6 line(s) in all)	section 5.7 RQ47	RQ47 alone: EventRepeatWiringTests.swift:241 first, 6 line(s)
+EventRepeatWiringTests.testAFailedSplitForgetsAndReloads	RQ30	fails at EventRepeatWiringTests.swift:173 first (3 line(s) in all)	section 5.7 RQ30	RQ30 alone: EventRepeatWiringTests.swift:173 first, 3 line(s)
+EventRepeatWiringTests.testApplyIsUnchangedAndApplyRepeatFollowsIt	RQ15	fails at EventRepeatWiringTests.swift:104 first (1 line(s) in all)	section 5.7 RQ15	RQ15 alone: EventRepeatWiringTests.swift:104 first, 1 line(s)
+EventRepeatWiringTests.testCopyFieldsAndResetAreCalledWhereTheContractSays	RQ34	fails at EventRepeatWiringTests.swift:156 first (2 line(s) in all)	added for RQ34: it counts 'Self.copyFields(from:' in EventKitService.swift: 2 wanted, 1 here (:156)	RQ34 alone: EventRepeatWiringTests.swift:156 first, 2 line(s)
+EventRepeatWiringTests.testOpeningReadsTheRepeatOnceAndTheModelAloneLogsIt	RQ20	fails at EventRepeatWiringTests.swift:63 first (1 line(s) in all)	section 5.7 RQ20	RQ20 alone: EventRepeatWiringTests.swift:63 first, 1 line(s)
+EventRepeatWiringTests.testRuleOffIsDestructiveAndTheSheetAsksByTheKind	RQ19	fails at EventRepeatWiringTests.swift:86 first (1 line(s) in all)	section 5.7 RQ19	RQ19 alone: EventRepeatWiringTests.swift:86 first, 1 line(s)
+EventRepeatWiringTests.testTheFirstOccurrenceIsReadAndHandedOn	RQ37 RQ38	fails at EventRepeatWiringTests.swift:200 first (3 line(s) in all); RQ38's XCTUnwrap at :204 throws, so RQ37's :209 and :211 are not reached (as on r16-q-m1-d)	section 5.7 RQ37; section 5.7 RQ38	RQ37 alone: EventRepeatWiringTests.swift:209 first, 2 line(s); RQ38 alone: EventRepeatWiringTests.swift:200 first, 3 line(s)
+EventRepeatWiringTests.testTheNewEventsPlaceIsMadeAnew	RQ48	fails at EventRepeatWiringTests.swift:257 first (2 line(s) in all)	section 5.7 RQ48	RQ48 alone: EventRepeatWiringTests.swift:257 first, 2 line(s)
+EventRepeatWiringTests.testTheSplitIsChosenBeforeApplyAndNeverAppliesToTheFetchedEvent	RQ32	fails at EventRepeatWiringTests.swift:139 first (1 line(s) in all)	section 5.7 RQ32	RQ32 alone: EventRepeatWiringTests.swift:139 first, 1 line(s)
+EventRepeatWiringTests.testUpdateChecksChoosesTheWayAndRollsBack	RQ16	fails at EventRepeatWiringTests.swift:129 first (2 line(s) in all)	section 5.7 RQ16	RQ16 alone: EventRepeatWiringTests.swift:129 first, 2 line(s)
