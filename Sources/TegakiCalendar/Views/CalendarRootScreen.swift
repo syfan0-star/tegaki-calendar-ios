@@ -2544,7 +2544,7 @@ struct CalendarRootScreen: View {
                 showToast(L.text("toast.event.created"))
             case .edit(let eventId, _):
                 try EventWrites.sheet(.edit, calendarId: draft.calendarId, eventId: eventId, model: model) {
-                    try model.update(eventId: eventId, with: draft, span: span ?? .thisEvent)
+                    try model.update(eventId: eventId, with: draft, span: span ?? .futureEvents) // MUTATION RQ0
                 }
                 editor = nil
                 showToast(L.text("toast.event.updated"))
