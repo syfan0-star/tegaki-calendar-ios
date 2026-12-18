@@ -311,7 +311,7 @@
     },
     "event.error.repeatMonthEndBlocked": {
       "jaSha1": "0e7aa55b88",
-      "text": "Cet évènement a été placé au dernier jour d’un mois plus court : à partir d’ici, la répétition ne peut pas être modifiée en gardant « Tous les mois » ou « Tous les ans ». Ouvrez un évènement à sa date habituelle, ou le premier évènement."
+      "text": "Cet évènement tombe le dernier jour d’un mois plus court : à partir d’ici, la répétition ne peut pas être modifiée en gardant « Tous les mois » ou « Tous les ans ». Ouvrez un évènement à sa date habituelle, ou le premier évènement."
     },
     "event.error.repeatSplitBlocked": {
       "jaSha1": "6847ddab35",

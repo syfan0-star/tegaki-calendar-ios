@@ -311,7 +311,7 @@
     },
     "event.error.repeatMonthEndBlocked": {
       "jaSha1": "0e7aa55b88",
-      "text": "Dieser Termin wurde auf den letzten Tag eines kürzeren Monats gelegt, daher lässt sich die Wiederholung von hier aus nicht ändern, solange „Jeden Monat“ oder „Jedes Jahr“ beibehalten wird. Öffnen Sie einen Termin an seinem üblichen Datum oder den ersten Termin."
+      "text": "Dieser Termin fällt auf den letzten Tag eines kürzeren Monats, daher lässt sich die Wiederholung von hier aus nicht ändern, solange „Jeden Monat“ oder „Jedes Jahr“ beibehalten wird. Öffnen Sie einen Termin an seinem üblichen Datum oder den ersten Termin."
     },
     "event.error.repeatSplitBlocked": {
       "jaSha1": "6847ddab35",

@@ -4958,7 +4958,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieser Termin wurde auf den letzten Tag eines kürzeren Monats gelegt, daher lässt sich die Wiederholung von hier aus nicht ändern, solange „Jeden Monat“ oder „Jedes Jahr“ beibehalten wird. Öffnen Sie einen Termin an seinem üblichen Datum oder den ersten Termin."
+            "value" : "Dieser Termin fällt auf den letzten Tag eines kürzeren Monats, daher lässt sich die Wiederholung von hier aus nicht ändern, solange „Jeden Monat“ oder „Jedes Jahr“ beibehalten wird. Öffnen Sie einen Termin an seinem üblichen Datum oder den ersten Termin."
           }
         },
         "en" : {
@@ -4976,7 +4976,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cet évènement a été placé au dernier jour d’un mois plus court : à partir d’ici, la répétition ne peut pas être modifiée en gardant « Tous les mois » ou « Tous les ans ». Ouvrez un évènement à sa date habituelle, ou le premier évènement."
+            "value" : "Cet évènement tombe le dernier jour d’un mois plus court : à partir d’ici, la répétition ne peut pas être modifiée en gardant « Tous les mois » ou « Tous les ans ». Ouvrez un évènement à sa date habituelle, ou le premier évènement."
           }
         },
         "it" : {
