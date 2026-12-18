@@ -1255,7 +1255,9 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # docs/M7D.md and 4 more this check finds; it also counts "slide — after", whose paper stopped about 80 pt short), and
       # every test that took them passed. tools/shots/xcui_ink.py names each photo by its test and its attachment's name
       # (manifest.json; the files are named by UUIDs) and checks it with tools/shots/ink_check.swift against its line in
-      # tools/shots/ink_ref_xcui.tsv (complete photos of the image 20261104.0337.1): a summary line with the counts, a
+      # tools/shots/ink_ref_xcui.tsv (complete photos of the image 20261104.0337.1 [1.6, ee187a2 (docs/R1_6_CONTRACT.md
+      # §6.3, fix (3); docs/R1_6.md, L12 (b), L18): its two B3 lines "after 予定にする" were made again from 1.6 D1's photos,
+      # run 50262142559, image 20261216.0451.1, as the file's head says]): a summary line with the counts, a
       # warning for the photos with less ink, and shots/ui-tests/ink-xcui.tsv (one row a photo) in the artifact. Never fails
       # the job (continue-on-error, and every path exits 0). About 2 min: the job's first swiftc, then 0.1 s a photo.
 ```
