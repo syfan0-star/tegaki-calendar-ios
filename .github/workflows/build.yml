@@ -2743,6 +2743,86 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      # N215
+      - name: Repeat sheet shots (1.6)
+        if: ${{ !cancelled() && github.ref_name == 'r16' }}
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          set -uo pipefail
+          APP="$(find build/DerivedData -name "TegakiCalendar.app" -path "*iphonesimulator*" -not -path "*/Index.noindex/*" | head -1)"
+          BUNDLE="com.syfan0.tegakicalendar"
+          OUT="shots/repeat"
+          mkdir -p "$OUT"
+          if [ -z "$APP" ]; then
+            echo "::warning::TegakiCalendar.app not found under build/DerivedData; no repeat sheet shots (1.6)."
+            exit 0
+          fi
+          # The sheets' handwriting: checked into $OUT/ink.txt, never taken again (as build-and-test's 11 sheets).
+          INK_LOG="$OUT/ink.txt"
+          . "$GITHUB_WORKSPACE/tools/shots/ink_retake.sh"
+          ink_build
+          lang_args() {  # ja as JA_ARGS; en and de as "Shots" launches them (their region, its holidays and week start)
+            case "$1" in
+              ja) echo "$JA_ARGS" ;;
+              en) echo "-AppleLanguages (en) -AppleLocale en_US --screenshot-holidays auto --screenshot-week-start auto" ;;
+              de) echo "-AppleLanguages (de) -AppleLocale de_DE --screenshot-holidays auto --screenshot-week-start auto" ;;
+            esac
+          }
+          for SPEC in "ipad13|${{ steps.required.outputs.ipad13 }}" "iphone|${{ steps.required.outputs.iphone }}"; do
+            ID="${SPEC%%|*}"; UDID="${SPEC#*|}"
+            if [ -z "$UDID" ]; then echo "::warning::no $ID simulator: its repeat sheet shots are not taken."; continue; fi
+            xcrun simctl boot "$UDID" 2>/dev/null || true
+            if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::warning::$ID did not boot: its repeat sheet shots are not taken."; continue; fi
+            bash tools/ci/sim-quiet.sh "$UDID" "$ID-repeat" 120 || true    # N204
+            xcrun simctl ui "$UDID" appearance light || true
+            xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+            if ! xcrun simctl install "$UDID" "$APP"; then
+              echo "::warning::install failed on $ID: its repeat sheet shots are not taken."
+              xcrun simctl shutdown "$UDID" || true
+              continue
+            fi
+            xcrun simctl launch "$UDID" "$BUNDLE" --screenshot-mode --screenshot-month 2026-10 --screenshot-page month || true
+            sleep 45
+            for L in ja en de; do
+              mkdir -p "$OUT/$L"
+              for V in create-weekly edit-custom; do
+                FILE="$L/$ID-portrait-sheet-repeat-$V.png"
+                xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+                sleep 1
+                # ${V%%-*} is the sheet (create, edit); $(lang_args …) is split on purpose (no spaces in the values).
+                xcrun simctl launch "$UDID" "$BUNDLE" --screenshot-mode --screenshot-month 2026-10 --screenshot-page month \
+                  --screenshot-sheet "${V%%-*}" --screenshot-repeat "$V" $(lang_args "$L") || { echo "::warning::launch failed ($FILE)"; continue; }
+                sleep 12
+                xcrun simctl io "$UDID" screenshot "$OUT/$FILE" || echo "::warning::screenshot failed ($FILE)"
+                [ ! -f "$OUT/$FILE" ] || ink_read "$OUT/$FILE" "$FILE" 1
+              done
+            done
+            xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+            xcrun simctl shutdown "$UDID" || true
+          done
+          find "$OUT" -name '*.png' | sort
+          PHOTOS="$(find "$OUT" -name '*.png' | wc -l | tr -d ' ')"
+          echo "repeat sheet shots: $PHOTOS (12 expected)"
+          [ "$PHOTOS" = "12" ] || echo "::warning::$PHOTOS repeat sheet shots, 12 expected (docs/R1_6_CONTRACT.md §6.1)."
+          INK_LINES="$(cat "$INK_LOG" 2>/dev/null | wc -l | tr -d ' ')"
+          {
+            echo "### Repeat sheet shots (1.6)"
+            echo ""
+            echo "- photos: $PHOTOS (12 expected: ja, en and de × ipad13 and iphone × create-weekly and edit-custom)"
+            echo "- handwriting (checked, never taken again): ${INK_LINES:-0} lines in $INK_LOG"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the repeat sheet shots (1.6)
+        if: ${{ !cancelled() && github.ref_name == 'r16' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: repeat-sheet-screenshots
+          path: shots/repeat
+          retention-days: 7
+          if-no-files-found: warn
+
       # N106
       - name: The simulators used are the table's (1.4)
         if: ${{ !cancelled() && env.QUICK != 'true' }}

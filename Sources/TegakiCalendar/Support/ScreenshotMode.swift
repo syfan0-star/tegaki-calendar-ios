@@ -128,6 +128,16 @@ import UIKit
 /// never EventKit) and `--screenshot-drag lifted|selected|undo|create|create-here|day-lifted|month-menu` (`drag`, `DragShot`:
 /// the state of the finger's photos; alone it does not make the book, 0i-24: a photo that needs a written demo passes
 /// `--screenshot-event-writes` too). The demo events, pages and ink do not change.
+///
+/// 1.6 (docs/R1_6_CONTRACT.md §2.1, §3.12, §5.5, 0m-16, 0m-17): one argument, off unless given, so without it every photo, UI
+/// test and fixture is what 1.5.1 made (the sheets show the row 「繰り返し」 at 「しない」): `--screenshot-repeat
+/// create-weekly|edit-custom|end-before` (`repeatShot`, `RepeatShot`), the repeat the event sheet opens with for the photos of
+/// the step "Repeat sheet shots (1.6)" and for `RepeatSheetUITests`, whose choices come in here so that no test moves the menu
+/// `Picker`, the `Stepper` or the `DatePicker`. `create-weekly` and `end-before` are read by the create sheet's init
+/// (`repeatChoice`: 毎週 with 回数 10, or 毎週 ending the day before the start, which the save refuses), `edit-custom` by
+/// the model's `repeatNow(eventId:)` for the edit sheet's event (`repeatNow`: 「カスタム」, open). Not a `Sheet` (its 11 cases are
+/// fixed, F-4): it goes with `--screenshot-sheet create` or `edit`. The demo events and `DemoEventBook` never repeat (F-5), and
+/// screenshot mode writes nothing, so the save of a photo's or a UI test's repeat writes nothing either (§3.12).
 enum ScreenshotMode {
     /// The sheets a screenshot can show (`--screenshot-sheet`; M3b contract §5, M4 contract §6.6,
     /// M5 contract §7.5: `paywall`, M6 contract §3.5: `export`, 1.1 (M7A_CONTRACT §7.3): `info`,
@@ -233,6 +243,22 @@ enum ScreenshotMode {
     /// 1.2.3's tests): the argument opens the `settings` sheet itself.
     enum SettingsSection: String, Equatable, Sendable, CaseIterable {
         case page
+    }
+
+    /// `--screenshot-repeat` (1.6, docs/R1_6_CONTRACT.md §2.1, §3.12): the repeat the event sheet opens with. nil (no value or
+    /// an unknown one) = none: a new event's 「しない」 and the demo's events as they are (none repeats). Not a `Sheet` (its 11
+    /// cases are fixed by 1.2.3's tests, F-4), as `--screenshot-settings-section` is not; unlike that one it opens no sheet
+    /// itself (the photos and the UI tests pass `--screenshot-sheet create` or `edit` with it).
+    /// - `create-weekly`: the create sheet starts at 毎週 with 回数 10 (`repeatChoice`; the photos and UI test 1).
+    /// - `edit-custom`: the edit sheet's event (`editDemoEventId`) reads as a repeat these choices cannot express, open
+    ///   (`repeatNow`: 「カスタム」, its note, no row 「終わり」; the photos and UI test 3). Screenshot mode's `isRecurring` stays
+    ///   false (`EventStoreModel.isRecurring`), so that sheet is no recurring edit: it shows how the row looks, nothing more.
+    /// - `end-before`: the create sheet starts at 毎週 ending on the day before its start (`repeatChoice`), which the save
+    ///   refuses with `event.error.repeatEndBeforeStart` (UI test 2 only; no photo).
+    enum RepeatShot: String, Equatable, Sendable, CaseIterable {
+        case createWeekly = "create-weekly"
+        case editCustom = "edit-custom"
+        case endBefore = "end-before"
     }
 
     /// The tool a screenshot starts with (§7.3): the lasso for the `lasso` sheet or a preselection
@@ -401,6 +427,12 @@ enum ScreenshotMode {
         var eventWrites: Bool = false
         /// `--screenshot-drag <state>`: the state of a photo of the finger (`DragShot`); nil (no value or an unknown one) = none.
         var drag: DragShot? = nil
+
+        // 1.6 (docs/R1_6_CONTRACT.md §2.1, §3.12). Nil by default: the Config of every earlier argument is the same value as
+        // before.
+        /// `--screenshot-repeat create-weekly|edit-custom|end-before`: the repeat the event sheet opens with (`RepeatShot`,
+        /// `repeatChoice`, `repeatNow`); nil (no value or an unknown one) = none.
+        var repeatShot: RepeatShot? = nil
 
         /// 1.5: the demo events are the writable book (`DemoEventBook.atLaunch`) with `--screenshot-event-writes` only
         /// (docs/R1_5_CONTRACT.md §2.1, §3.10, 0i-24; `--screenshot-drag` alone does not make it, so `demoEventState` and
@@ -621,13 +653,49 @@ enum ScreenshotMode {
         if let index = arguments.firstIndex(of: "--screenshot-drag"), index + 1 < arguments.count {
             drag = DragShot(rawValue: arguments[index + 1])
         }
+        // 1.6 (docs/R1_6_CONTRACT.md §2.1, §3.12): the event sheet's repeat for the photos and the UI tests. A missing or unknown
+        // value is nil (none); it opens no sheet by itself.
+        var repeatShot: RepeatShot?
+        if let index = arguments.firstIndex(of: "--screenshot-repeat"), index + 1 < arguments.count {
+            repeatShot = RepeatShot(rawValue: arguments[index + 1])
+        }
         return Config(page: page, month: month, today: todayInstant(for: month), focus: focusDay(for: month), sheet: sheet, landscape: landscape, zoomRatio: zoomRatio, offset: offset, readOnly: readOnly, toolbar: toolbar, tool: tool, grown: grown, probe: probe, select: select, empty: empty, tallYear: tallYear, pinchHint: pinchHint, holidays: holidays, weekStart: weekStart, storeInk: storeInk,
                       span: span, spanOffsetX: spanOffsetX, spanShift: spanShift, singlePage: singlePage, spanGuide: spanGuide, weekMemo: weekMemo, settingsSection: settingsSection,
                       measure: measure, pencilPhone: pencilPhone,
                       hand: hand, palette: palette, paletteDrag: paletteDrag, zoomFit: zoomFit, paletteMenu: paletteMenu,
                       memoPaper: memoPaper, colorPanel: colorPanel, penSlots: penSlots,
                       spanCrossingAll: spanCrossingAll, monthTall: monthTall, overflow: overflow, storeMemo: storeMemo,
-                      eventWrites: eventWrites, drag: drag)
+                      eventWrites: eventWrites, drag: drag, repeatShot: repeatShot)
+    }
+
+    /// 1.6 (docs/R1_6_CONTRACT.md §3.12, 0m-12): the count `create-weekly` starts with (the sheet's default count, 回数 10).
+    static let repeatShotCount = 10
+
+    /// 1.6 (docs/R1_6_CONTRACT.md §2.1, §3.12): the choice the create sheet starts with (`EventEditorSheet.init` for the mode
+    /// `.create` reads it with `ScreenshotMode.current`, as `HolidaySettingsSection` reads `holidays`; `openCreate` is not
+    /// changed, F-10). `create-weekly`: 毎週 with 回数 10. `end-before`: 毎週 ending on the day before the day of `start` in
+    /// `calendar` (the app passes `DayKey.deviceCalendar` and the draft's start), which the save refuses
+    /// (`EventRepeat.check`: `.repeatEndBeforeStart`). nil — the sheet's own start, 「しない」 — for `edit-custom`, without the
+    /// argument, and outside screenshot mode (`config` nil).
+    static func repeatChoice(_ config: Config?, start: Date, calendar: Calendar) -> RepeatChoice? {
+        switch config?.repeatShot {
+        case .createWeekly?:
+            return RepeatChoice(frequency: .weekly, end: .count(repeatShotCount))
+        case .endBefore?:
+            return RepeatChoice(frequency: .weekly, end: .until(DayKey(start, calendar: calendar).adding(days: -1)))
+        case .editCustom?, nil:
+            return nil
+        }
+    }
+
+    /// 1.6 (docs/R1_6_CONTRACT.md §2.1, §3.1 1, §3.12): screenshot mode's answer of `EventStoreModel.repeatNow(eventId:)` (the
+    /// model reads it instead of the service there, and still writes its `event repeat open` line through the closed gate):
+    /// with `edit-custom`, the edit sheet's event (`editDemoEventId`) is 「カスタム」 and open; every other event, every other
+    /// value, no argument and normal use (`config` nil) give `RepeatNow()` (no repeat, open), since no demo event repeats
+    /// (F-5) and the demo book is not changed.
+    static func repeatNow(_ config: Config?, eventId: String) -> RepeatNow {
+        guard config?.repeatShot == .editCustom, eventId == editDemoEventId else { return RepeatNow() }
+        return RepeatNow(shown: .custom, lock: .open)
     }
 
     /// 1.4.3 (§2.1): the value of `--screenshot-span-crossing` that turns `Config.spanCrossingAll` on.
