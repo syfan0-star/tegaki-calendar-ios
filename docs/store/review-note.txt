@@ -1,8 +1,8 @@
 No sign-in, no account creation and no demo account are needed.
 
-What is new in 1.5.1
-1. The app asks iOS to fetch calendar events on launch, on return to the foreground (again 5 s and 15 s later), about every 60 s while open (not in Low Power Mode or on a Mac) and 2 s after its own event edits; never in the background. The cloud button and Settings > Sync > Sync Now always ask too, whatever the handwriting sync state.
-2. Before a save or delete in the event editor, the event is read again; if another device's deletion or move has arrived, "The event cannot be found" appears and nothing is written.
+What is new in 1.6
+1. The event editor has a Repeat row (Never, Every Day, Every Week, Every 2 Weeks, Every Month, Every Year) and, once a repeat is chosen, an End Repeat row (Never, On Date, or a number of times). Saving writes one standard EventKit recurrence rule into the chosen calendar; the app stores nothing of its own. Changing the repeat of a repeating event offers only "This and Future Events"; earlier events stay as they are. A repeat made in another app that these choices cannot express shows as "Custom" and is kept unless another choice is saved.
+2. To check: tap "+ Event", choose Every Week, then End Repeat with 3 times, and save; the event appears on three weeks in this app and in the Calendar app.
 
 The app follows the device language (10 languages since 1.2; any other language shows English). Per-app language: Settings > Apps > Tegaki > Language.
 
@@ -10,7 +10,7 @@ To test: add 2 or 3 events (one all-day, one timed) in the Calendar app, then op
 
 Subscriptions and prices are unchanged (com.syfan0.tegakicalendar.monthly and .yearly, auto-renewable, 14-day free trial). The purchase screen appears once after the first-time guide, and it also opens from the View Only badge in the header and from Settings > Purchase. Restore: Settings > Purchase > Restore Purchases. Links to the Terms of Service, the Privacy Policy and Apple's standard EULA are on the purchase screen and in Settings > About. The Japanese Terms of Service and Privacy Policy are the governing text; the English pages are translations for convenience and say so.
 
-In TestFlight and App Review builds (sandbox receipt) only, touching and holding Settings > About > Version opens a log sheet titled 「記録」 (in Japanese in every language) that the user can copy and send to the developer; nothing is sent automatically. It holds only the app and OS versions, device model, tool changes, page types, stroke counts, touch types, sizes, elapsed, sync and event-fetch times, calendar kinds and counts (no handwriting content, dates or personal information), and it never appears in App Store builds.
+In TestFlight and App Review builds (sandbox receipt) only, touching and holding Settings > About > Version opens a log sheet titled 「記録」 (in Japanese in every language) that the user can copy and send to the developer; nothing is sent automatically. It holds only the app and OS versions, device model, tool changes, page types, stroke counts, touch types, sizes, elapsed, sync and event-fetch times, calendar kinds and counts, repeat kinds and the this-or-future choice (no handwriting content, dates or personal information), and it never appears in App Store builds.
 
 No server: calendar data is used with EventKit on the device only, and handwriting stays on the device and in the user's own iCloud private database, which the developer cannot access. No analytics, ads or third-party SDKs.
 
@@ -24,4 +24,4 @@ https://syfan0-star.github.io/tegaki-calendar/app/privacy.html
 https://syfan0-star.github.io/tegaki-calendar/app/support.html
 
 --- 日本語の要約 ---
-予定を iOS に取りに行かせる時を増やした（起動・戻り・開いている間・自分の書き込みの後。裏ではしない）。雲のボタンと今すぐ同期は必ず頼む。編集の保存の前に読み直す。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
+繰り返しの予定を作れるようにした（しない・毎日・毎週・2 週ごと・毎月・毎年、終わりはなし・日付・回数。EventKit の標準の規則 1 つ）。繰り返しを変える時は「以降すべて」だけ。表せない繰り返しは「カスタム」で残す。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
