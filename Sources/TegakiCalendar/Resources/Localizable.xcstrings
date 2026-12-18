@@ -4970,7 +4970,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este evento se pasó al último día de un mes más corto, así que desde aquí no se puede cambiar manteniendo “Cada mes” o “Cada año”. Abra un evento en su fecha habitual o el primer evento."
+            "value" : "Este evento se pasó al último día de un mes más corto, así que desde aquí no se puede cambiar la repetición manteniendo “Cada mes” o “Cada año”. Abra un evento en su fecha habitual o el primer evento."
           }
         },
         "fr" : {
@@ -4994,7 +4994,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이번 일정은 더 짧은 달의 마지막 날로 옮겨진 회차라서 ‘매월’ ‘매년’인 채로는 변경할 수 없어요. 원래 날짜의 일정이나 첫 번째 일정을 열어 주세요."
+            "value" : "이번 일정은 더 짧은 달의 마지막 날로 옮겨진 회차라서 ‘매월’이나 ‘매년’인 채로는 반복을 변경할 수 없어요. 원래 날짜의 일정이나 첫 번째 일정을 열어 주세요."
           }
         },
         "pt-BR" : {
@@ -5006,13 +5006,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此次日程落在较短月份的最后一天，因此无法在保持“每月”或“每年”的情况下从这里更改。请打开在原本日期的日程或第一次日程。"
+            "value" : "此次日程落在较短月份的最后一天，因此无法从这里在保持“每月”或“每年”的情况下更改重复。请打开在原本日期的日程或第一次日程。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此次行程落在較短月份的最後一天，因此無法在保持「每月」或「每年」的情況下從這裡更改。請打開在原本日期的行程或第一次行程。"
+            "value" : "此次行程落在較短月份的最後一天，因此無法從這裡在保持「每月」或「每年」的情況下更改重複。請打開在原本日期的行程或第一次行程。"
           }
         }
       }
@@ -6290,7 +6290,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las veces se cuentan a partir de este evento."
+            "value" : "El número de veces se cuenta a partir de este evento."
           }
         },
         "fr" : {
@@ -6302,7 +6302,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le volte si contano a partire da questo evento."
+            "value" : "Il numero di volte si conta a partire da questo evento."
           }
         },
         "ja" : {
@@ -6320,7 +6320,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As vezes são contadas a partir deste evento."
+            "value" : "O número de vezes é contado a partir deste evento."
           }
         },
         "zh-Hans" : {
@@ -6380,7 +6380,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다른 앱에서 설정한 반복이에요. 여기서는 내용을 변경할 수 없어요. 다른 항목을 선택하면 이번 일정부터 이후가 바뀌어요."
+            "value" : "다른 앱에서 설정한 반복이에요. 여기서는 내용을 변경할 수 없어요. 다른 항목을 선택하면 이번 일정과 이후 일정이 새 반복으로 바뀌어요."
           }
         },
         "pt-BR" : {
@@ -6392,13 +6392,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此重复是在其他 App 中设置的，无法在此编辑。选择其他选项后，将从此次起替换。"
+            "value" : "此重复是在其他 App 中设置的，无法在此编辑。选择其他选项后，此次及以后的日程将改为新的重复。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此重複是在其他 App 中設定的，無法在此編輯。選擇其他選項後，將從此次起取代。"
+            "value" : "此重複是在其他 App 中設定的，無法在此編輯。選擇其他選項後，此次及之後的行程將改為新的重複。"
           }
         }
       }

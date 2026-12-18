@@ -311,7 +311,7 @@
     },
     "event.error.repeatMonthEndBlocked": {
       "jaSha1": "0e7aa55b88",
-      "text": "此次日程落在较短月份的最后一天，因此无法在保持“每月”或“每年”的情况下从这里更改。请打开在原本日期的日程或第一次日程。"
+      "text": "此次日程落在较短月份的最后一天，因此无法从这里在保持“每月”或“每年”的情况下更改重复。请打开在原本日期的日程或第一次日程。"
     },
     "event.error.repeatSplitBlocked": {
       "jaSha1": "6847ddab35",
@@ -395,7 +395,7 @@
     },
     "event.repeat.note.custom": {
       "jaSha1": "09a09b2c97",
-      "text": "此重复是在其他 App 中设置的，无法在此编辑。选择其他选项后，将从此次起替换。"
+      "text": "此重复是在其他 App 中设置的，无法在此编辑。选择其他选项后，此次及以后的日程将改为新的重复。"
     },
     "event.repeat.note.detached": {
       "jaSha1": "1c01219d07",

@@ -311,7 +311,7 @@
     },
     "event.error.repeatMonthEndBlocked": {
       "jaSha1": "0e7aa55b88",
-      "text": "Este evento se pasó al último día de un mes más corto, así que desde aquí no se puede cambiar manteniendo “Cada mes” o “Cada año”. Abra un evento en su fecha habitual o el primer evento."
+      "text": "Este evento se pasó al último día de un mes más corto, así que desde aquí no se puede cambiar la repetición manteniendo “Cada mes” o “Cada año”. Abra un evento en su fecha habitual o el primer evento."
     },
     "event.error.repeatSplitBlocked": {
       "jaSha1": "6847ddab35",
@@ -391,7 +391,7 @@
     },
     "event.repeat.note.count": {
       "jaSha1": "3d40c21742",
-      "text": "Las veces se cuentan a partir de este evento."
+      "text": "El número de veces se cuenta a partir de este evento."
     },
     "event.repeat.note.custom": {
       "jaSha1": "09a09b2c97",

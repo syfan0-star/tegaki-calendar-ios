@@ -391,7 +391,7 @@
     },
     "event.repeat.note.count": {
       "jaSha1": "3d40c21742",
-      "text": "Le volte si contano a partire da questo evento."
+      "text": "Il numero di volte si conta a partire da questo evento."
     },
     "event.repeat.note.custom": {
       "jaSha1": "09a09b2c97",
