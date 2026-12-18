@@ -434,7 +434,7 @@ final class EventKitService {
             let fresh = EKStructuredLocation(title: Self.placeTitle(text: occurrence.location, title: place.title))
             fresh.geoLocation = place.geoLocation
             fresh.radius = place.radius
-            newEvent.structuredLocation = fresh
+            newEvent.structuredLocation = place.copy() as? EKStructuredLocation // MUTATION RQ52
         }
         try Self.apply(draft, to: newEvent, calendar: nil)
         newEvent.recurrenceRules = rule.map { [$0] }
@@ -498,7 +498,7 @@ final class EventKitService {
     /// the map of the Calendar app reads its title and its address on two lines as the text but its title alone as the
     /// title: the title alone made `apply` replace the new event's place with a place of text only (P0-39 P3, D1c C1).
     static func placeTitle(text: String?, title: String?) -> String {
-        let shown = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let shown = text ?? "" // MUTATION RQ51
         return shown.isEmpty ? (title ?? "") : shown
     }
 
