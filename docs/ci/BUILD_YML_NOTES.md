@@ -3425,12 +3425,28 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # since a run step cannot upload: shots/l10n, its artifact l10n-screenshots and the count of "The words the app
       # did not find" stay 1.5.1's (l10n 80; §5.6 "repeat 12" is counted apart), and tools/ci/island.sh is not sourced
       # (the "island check:" and "island count:" lines stay 5 and 5). After "Upload the shots", so a failure or a hang
-      # here loses no l10n photo; both steps have continue-on-error: true and the photo step timeout-minutes: 30 (about
+      # here loses no l10n photo; both steps have continue-on-error: true, the photo step timeout-minutes: 30 (about
       # 8-12 min: per device a boot, sim-quiet.sh with 120 s, the install, a 45 s first launch, then 6 launches of
-      # 12 s), so they never turn the job red (175 min, N206). Each device is booted again (the photo step and the
-      # XCUI step shut them down), quieted (one more "sim quiet: <id>-repeat" line per device, N204), set light with
+      # 12 s) and the upload 10, and the job's limit has room for both (175 -> 215 min, N216; continue-on-error does
+      # not keep a job's own limit from cancelling it), so they never turn the job red. Each device is booted again
+      # (the photo step and the XCUI step shut them down), quieted (one more "sim quiet: <id>-repeat" line per device,
+      # N204), set light with
       # the 9:41 status bar, and given the app of build/DerivedData again, as in "Shots (13-inch iPad and iPhone 17)".
       # The handwriting of each photo is checked with tools/shots/ink_retake.sh's ink_read into shots/repeat/ink.txt
       # and never taken again, as build-and-test's 11 sheets (1.4 D0b); tools/shots/ink_ref.tsv has no line for these
       # names, so each line says so. A count other than 12 is a warning; the Summary has the count and ink.txt's lines.
+```
+
+## N216 · jobs ui-tests and l10n-shots · above the ui-tests job's `timeout-minutes` (after `# N61` and `runs-on`), above that of its step "UI tests on an iPhone (the year page's tap, 1.0.1)" (after `# N68`, `# N187` and the step's name), and above the l10n-shots job's `timeout-minutes` (after `# N206`) · new in 1.6 D1 (the D1 review)
+
+```text
+    # 1.6 D1 (docs/R1_6_CONTRACT.md §5.5, §6.1; the D1 review): the limits counted again for 1.6's new work, the way N206
+    # counted them (a job's own limit cancels the job, a red job and in V a counted fail; continue-on-error does not
+    # keep it off). UI: RepeatSheetUITests adds 3 cold launches, typically 1-2 min in all, about 9 min with every wait at
+    # its limit (30 s for 「保存」, 60 s until the app answers, 15 s until the sheet closes, the looks again), about 18 if
+    # each also takes its one retry (-retry-tests-on-failure, 0k-41): N206's 86 of 90 plus 18 is 104, so the step
+    # 90 -> 105 and the job 105 -> 120 (the same 15 over the step). l10n-shots: N206's 175 covered the steps up to
+    # "Upload the shots"; the two steps after it (N215) bring their own limits, 30 for the repeat sheet shots and 10 for
+    # their upload, so the job 175 -> 215: a hang in either is cut by its own limit and the job goes on. Both jobs stay
+    # below blank-paper's 240, so the full run's longest job is the same.
 ```

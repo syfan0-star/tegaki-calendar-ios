@@ -1480,7 +1480,8 @@ jobs:
     if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || startsWith(github.ref_name, 'r16-q-') || startsWith(github.ref_name, 'r16-w-')) }}
     # N61
     runs-on: xcode-27
-    timeout-minutes: 105
+    # N216
+    timeout-minutes: 120
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -1730,7 +1731,8 @@ jobs:
       # N68
       # N187
       - name: UI tests on an iPhone (the year page's tap, 1.0.1)
-        timeout-minutes: 90
+        # N216
+        timeout-minutes: 105
         run: |
           set -euo pipefail
           UDID="${{ steps.uibuild.outputs.udid }}"
@@ -1755,7 +1757,7 @@ jobs:
             -retry-tests-on-failure \
             -test-iterations 2 \
             test-without-building 2>&1 | tee shots/ui-tests/ui-tests.log
-          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
+          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|repeat-sheet UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
 
       # N188
       - name: UI tests that passed only on the retry (1.5.1)
@@ -2232,7 +2234,8 @@ jobs:
     # N96
     runs-on: xcode-27
     # N206
-    timeout-minutes: 175
+    # N216
+    timeout-minutes: 215
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -2816,6 +2819,7 @@ jobs:
       - name: Upload the repeat sheet shots (1.6)
         if: ${{ !cancelled() && github.ref_name == 'r16' }}
         continue-on-error: true
+        timeout-minutes: 10
         uses: actions/upload-artifact@v4
         with:
           name: repeat-sheet-screenshots
