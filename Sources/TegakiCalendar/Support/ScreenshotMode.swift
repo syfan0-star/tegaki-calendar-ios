@@ -134,7 +134,8 @@ import UIKit
 /// create-weekly|edit-custom|end-before` (`repeatShot`, `RepeatShot`), the repeat the event sheet opens with for the photos of
 /// the step "Repeat sheet shots (1.6)" and for `RepeatSheetUITests`, whose choices come in here so that no test moves the menu
 /// `Picker`, the `Stepper` or the `DatePicker`. `create-weekly` and `end-before` are read by the create sheet's init
-/// (`repeatChoice`: 毎週 with 回数 10, or 毎週 ending the day before the start, which the save refuses), `edit-custom` by
+/// (`repeatChoice`: 毎週 with 回数 10, or 毎週 ending the day before the start, which the save refuses; `repeatTitle`: the
+/// demo's weekly meeting as the title, so that 「保存」 reaches the repeat's check untyped), `edit-custom` by
 /// the model's `repeatNow(eventId:)` for the edit sheet's event (`repeatNow`: 「カスタム」, open). Not a `Sheet` (its 11 cases are
 /// fixed, F-4): it goes with `--screenshot-sheet create` or `edit`. The demo events and `DemoEventBook` never repeat (F-5), and
 /// screenshot mode writes nothing, so the save of a photo's or a UI test's repeat writes nothing either (§3.12).
@@ -249,12 +250,13 @@ enum ScreenshotMode {
     /// an unknown one) = none: a new event's 「しない」 and the demo's events as they are (none repeats). Not a `Sheet` (its 11
     /// cases are fixed by 1.2.3's tests, F-4), as `--screenshot-settings-section` is not; unlike that one it opens no sheet
     /// itself (the photos and the UI tests pass `--screenshot-sheet create` or `edit` with it).
-    /// - `create-weekly`: the create sheet starts at 毎週 with 回数 10 (`repeatChoice`; the photos and UI test 1).
+    /// - `create-weekly`: the create sheet starts at 毎週 with 回数 10 (`repeatChoice`) and the demo's title (`repeatTitle`;
+    ///   the photos and UI test 1).
     /// - `edit-custom`: the edit sheet's event (`editDemoEventId`) reads as a repeat these choices cannot express, open
     ///   (`repeatNow`: 「カスタム」, its note, no row 「終わり」; the photos and UI test 3). Screenshot mode's `isRecurring` stays
     ///   false (`EventStoreModel.isRecurring`), so that sheet is no recurring edit: it shows how the row looks, nothing more.
-    /// - `end-before`: the create sheet starts at 毎週 ending on the day before its start (`repeatChoice`), which the save
-    ///   refuses with `event.error.repeatEndBeforeStart` (UI test 2 only; no photo).
+    /// - `end-before`: the create sheet starts at 毎週 ending on the day before its start (`repeatChoice`) and the demo's
+    ///   title (`repeatTitle`), which the save refuses with `event.error.repeatEndBeforeStart` (UI test 2 only; no photo).
     enum RepeatShot: String, Equatable, Sendable, CaseIterable {
         case createWeekly = "create-weekly"
         case editCustom = "edit-custom"
@@ -683,6 +685,21 @@ enum ScreenshotMode {
             return RepeatChoice(frequency: .weekly, end: .count(repeatShotCount))
         case .endBefore?:
             return RepeatChoice(frequency: .weekly, end: .until(DayKey(start, calendar: calendar).adding(days: -1)))
+        case .editCustom?, nil:
+            return nil
+        }
+    }
+
+    /// 1.6 (docs/R1_6_CONTRACT.md §3.12, §5.5, 0m-17; the D1 review): the title the create sheet starts with under
+    /// `create-weekly` and `end-before`: the demo month's weekly meeting (`demo.event.weeklyMeeting` in `language`, a key the
+    /// demo already has, so no key is added). The save checks the title before the repeat (§3.8: an empty title is refused
+    /// first) and the create sheet opens without one, so with this title 「保存」 reaches the repeat's check and
+    /// `RepeatSheetUITests` only read words and press 「保存」 and 「キャンセル」 (no typing, §5.5). nil — the sheet's own, empty
+    /// title — for `edit-custom`, without the argument and outside screenshot mode (`config` nil).
+    static func repeatTitle(_ config: Config?, language: UILanguage = L.language) -> String? {
+        switch config?.repeatShot {
+        case .createWeekly?, .endBefore?:
+            return L.text("demo.event.weeklyMeeting", in: language)
         case .editCustom?, nil:
             return nil
         }

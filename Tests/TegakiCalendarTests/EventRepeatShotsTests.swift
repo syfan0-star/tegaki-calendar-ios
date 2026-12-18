@@ -12,6 +12,8 @@ import XCTest
 ///   no argument and an unknown value included — is `RepeatNow()` (RQ17: a screenshot mode that does not read `edit-custom`).
 /// - `repeatChoice`: the create sheet's start, 毎週 with 回数 10 for `create-weekly`, 毎週 ending on the day before the start
 ///   for `end-before`, nil otherwise.
+/// - `repeatTitle` (the D1 review): the demo's weekly meeting as the create sheet's title for `create-weekly` and
+///   `end-before`, so that UI tests 1 and 2 reach the repeat's check without typing (§5.5); nil otherwise.
 /// Pure functions of the arguments: no clock, no simulator screen, no store. The calendar is Asia/Tokyo whatever the
 /// machine's time zone is (0m-54).
 @MainActor
@@ -155,6 +157,26 @@ final class EventRepeatShotsTests: XCTestCase {
         for value in ["edit-custom", "weekly", ""] {
             let given = try config(["--screenshot-sheet", "create", "--screenshot-repeat", value])
             XCTAssertNil(ScreenshotMode.repeatChoice(given, start: start, calendar: tokyo), "「\(value)」")
+        }
+    }
+
+    /// `create-weekly` and `end-before` give the create sheet the demo's weekly meeting as its title, in the language asked
+    /// for (a key the demo month already has: no new key), so that 「保存」 gets past the title's check (§3.8) without typing;
+    /// `edit-custom`, no argument, an unknown value and normal use give none (the sheet's own title).
+    func testTheCreateSheetsTitleIsTheDemosWeeklyMeeting() throws {
+        for value in ["create-weekly", "end-before"] {
+            let given = try config(["--screenshot-sheet", "create", "--screenshot-repeat", value])
+            for language in [UILanguage.ja, .en, .de] {
+                let title = try XCTUnwrap(ScreenshotMode.repeatTitle(given, language: language), "\(value), \(language)")
+                XCTAssertEqual(title, L.text("demo.event.weeklyMeeting", in: language), "\(value), \(language)")
+                XCTAssertFalse(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "\(value), \(language): not empty")
+            }
+        }
+        XCTAssertNil(ScreenshotMode.repeatTitle(nil), "normal use")
+        XCTAssertNil(ScreenshotMode.repeatTitle(try config(["--screenshot-sheet", "create"])), "no argument")
+        for value in ["edit-custom", "weekly", ""] {
+            let given = try config(["--screenshot-sheet", "create", "--screenshot-repeat", value])
+            XCTAssertNil(ScreenshotMode.repeatTitle(given), "「\(value)」")
         }
     }
 }

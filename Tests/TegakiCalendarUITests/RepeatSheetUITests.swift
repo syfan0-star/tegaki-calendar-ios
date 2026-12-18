@@ -13,10 +13,9 @@ import XCTest
 ///    screenshot mode's events never repeat, so that sheet is no recurring edit).
 ///
 /// The save checks the title before the repeat (§3.8, `EventEditorForm.draft`: an empty title is `.emptyTitle` and nothing
-/// after it is checked), and the create sheet opens without a title (`EventDraft(range:calendarId:)`), so tests 1 and 2 type a
-/// short title into the title's field before 「保存」 and end it with a return (a second return when the first only fixed an
-/// input method's text), which puts the keyboard away. Any title will do: the test needs it not empty. That is the only
-/// typing; no other control is moved.
+/// after it is checked). The create sheet of `create-weekly` and `end-before` opens with the demo's title already in it
+/// (`ScreenshotMode.repeatTitle`, read by the sheet's init with the choice), so tests 1 and 2 type nothing: no test here
+/// types, moves a control or reads a private key; they read words and press 「保存」 and 「キャンセル」 only (§5.5, 0m-17).
 ///
 /// The words are matched in the elements' labels, then in the whole tree's text (`debugDescription`, which also holds the
 /// values: a menu picker shows its choice as its value). A row not in the tree yet is looked for again after a short drag
@@ -27,7 +26,6 @@ final class RepeatSheetUITests: XCTestCase {
     // The words (ja, docs/R1_6_CONTRACT.md §7.1 and the sheet's keys).
     private static let saveLabel = "保存"                  // event.save
     private static let cancelLabel = "キャンセル"            // event.cancel
-    private static let titlePlaceholder = "ここにペンで書くと文字になります"   // event.titlePlaceholder
     private static let repeatLabel = "繰り返し"             // event.repeat
     private static let weeklyLabel = "毎週"                 // event.repeat.weekly
     private static let endLabel = "終わり"                  // event.repeat.end
@@ -36,8 +34,7 @@ final class RepeatSheetUITests: XCTestCase {
     private static let customLabel = "カスタム"              // event.repeat.custom
     private static let customNote = "ほかのアプリで作った繰り返しです。"   // the start of event.repeat.note.custom
     private static let endBeforeStartError = "終わりの日は、始まりの日と同じかその後にしてください。"   // event.error.repeatEndBeforeStart
-    /// The title typed before 「保存」 (any title will do; an input method may change its letters).
-    private static let title = "Repeat"
+    private static let emptyTitleError = "タイトルを入力してください"   // event.error.emptyTitle (a save that stopped at the title)
 
     /// 1: the create sheet at 毎週・回数 10 shows its rows, and 「保存」 closes it (nothing is written in screenshot mode).
     func testCreateWeeklyShowsTheRowsAndSaveClosesTheSheet() {
@@ -56,13 +53,13 @@ final class RepeatSheetUITests: XCTestCase {
         XCTAssertTrue(Self.tenTimes.contains { found.contains($0) }, "\(name): 「10 回」 is on the sheet")
         keepScreenshot(app, "\(name) — the rows")
 
-        guard enterTitle(app, name) else { return }
         save.tap()
         let closed = waitUntilGone(save, timeout: 15)
         log("\(name): after 「保存」 the sheet \(closed ? "closed" : "is STILL UP")")
         if !closed {
             keepScreenshot(app, "\(name) — after 保存")
-            log("\(name): elements:\n\(app.debugDescription)")
+            let titleError = shows(app, Self.emptyTitleError) ? "SHOWN" : "not shown"
+            log("\(name): the title's error \(titleError); elements:\n\(app.debugDescription)")
         }
         XCTAssertTrue(closed, "\(name): 「保存」 closes the sheet")
         XCTAssertFalse(shows(app, Self.endBeforeStartError), "\(name): no error of the end day")
@@ -81,7 +78,6 @@ final class RepeatSheetUITests: XCTestCase {
         waitUntilResponsive(save)
         XCTAssertFalse(shows(app, Self.endBeforeStartError), "\(name): no error before 「保存」")
 
-        guard enterTitle(app, name) else { return }
         save.tap()
         let error = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", Self.endBeforeStartError)).firstMatch
         var shown = error.waitForExistence(timeout: 10)
@@ -89,7 +85,8 @@ final class RepeatSheetUITests: XCTestCase {
             shown = !reveal(app, [Self.endBeforeStartError], anyOf: [], name).isEmpty
         }
         keepScreenshot(app, "\(name) — after 保存")
-        log("\(name): after 「保存」 the end day's error \(shown ? "shown" : "NOT shown")")
+        log("\(name): after 「保存」 the end day's error \(shown ? "shown" : "NOT shown")"
+            + (shown ? "" : "; the title's error \(shows(app, Self.emptyTitleError) ? "SHOWN" : "not shown")"))
         XCTAssertTrue(shown, "\(name): 「\(Self.endBeforeStartError)」 is shown")
         Thread.sleep(forTimeInterval: 1)
         XCTAssertTrue(save.exists && cancel.exists, "\(name): the sheet stays up after the refused 「保存」")
@@ -127,7 +124,7 @@ final class RepeatSheetUITests: XCTestCase {
         XCTAssertTrue(waitUntilGone(save, timeout: 15), "\(name): 「キャンセル」 closes the sheet")
     }
 
-    // MARK: - Launching, words, typing
+    // MARK: - Launching, words
 
     /// Screenshot mode on the demo month 2026-10 in Japanese, portrait (as WeekStartUITests).
     private func launch(_ extra: [String], _ name: String) -> XCUIApplication {
@@ -173,36 +170,6 @@ final class RepeatSheetUITests: XCTestCase {
         }
         log("\(name): seen \(found.sorted().joined(separator: ", "))")
         return found
-    }
-
-    /// Types `title` into the title's field and ends it with a return; when the field still has the keyboard's focus (an
-    /// input method held the letters, and the first return only fixed them), one more return. Then the keyboard is away, so
-    /// the rows and the red words below stay in view. false (with a failure) when the field is not there or stays empty (an
-    /// empty field's value is its placeholder).
-    private func enterTitle(_ app: XCUIApplication, _ name: String) -> Bool {
-        let byPlaceholder = app.textFields[Self.titlePlaceholder]
-        let field = byPlaceholder.waitForExistence(timeout: 5) ? byPlaceholder : app.textFields.firstMatch
-        guard field.waitForExistence(timeout: 10) else {
-            failWithTree(app, "\(name): the title's field")
-            return false
-        }
-        field.tap()
-        _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)    // none when the simulator takes a hardware keyboard
-        field.typeText(Self.title + "\n")
-        Thread.sleep(forTimeInterval: 0.7)
-        if (field.value(forKey: "hasKeyboardFocus") as? Bool) == true {
-            log("\(name): the field still has the focus after the return: one more return")
-            field.typeText("\n")
-            Thread.sleep(forTimeInterval: 0.7)
-        }
-        let value = (field.value as? String) ?? ""
-        log("\(name): the title's field reads 「\(value)」; keyboard \(app.keyboards.firstMatch.exists ? "UP" : "away")")
-        guard !value.isEmpty, value != Self.titlePlaceholder else {
-            XCTFail("\(name): a title was typed (the field reads 「\(value)」)")
-            keepScreenshot(app, "\(name) — the title")
-            return false
-        }
-        return true
     }
 
     // MARK: - Waiting, logs, attachments

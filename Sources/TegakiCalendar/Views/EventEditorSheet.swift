@@ -26,8 +26,8 @@ enum EventEditorResult {
 ///
 /// 1.6 (docs/R1_6_CONTRACT.md §2, §3.6–§3.8, §3.12): the 「繰り返し」 rows below the dates (`EventRepeatSection`), the save's
 /// question chosen by `EventRepeat.ask` (none; 「この回だけ／以降すべて」; or 「以降すべて」 only, red for 「しない」), the
-/// scope note switched to `event.repeat.note.future` while the repeat is changed, and the create sheet's first choice under
-/// `--screenshot-repeat`.
+/// scope note switched to `event.repeat.note.future` while the repeat is changed, and the create sheet's first choice (and
+/// the demo's title) under `--screenshot-repeat`.
 struct EventEditorSheet: View {
     var mode: EventEditorMode
     /// The initial values.
@@ -109,9 +109,14 @@ struct EventEditorSheet: View {
         // 1.6 (docs/R1_6_CONTRACT.md §3.12): the create sheet's first choice under `--screenshot-repeat` (create-weekly:
         // 毎週・回数 10; end-before: 毎週 ending the day before the start), read here as `HolidaySettingsSection` reads its
         // setting (`openCreate` is not changed, F-10). nil outside screenshot mode, without the argument and for edit-custom.
+        // With it, an empty title becomes the demo's (`repeatTitle`), so that 「保存」 reaches the repeat's check (§3.8 checks
+        // the title first) and RepeatSheetUITests type nothing (§5.5).
         if mode == .create,
            let choice = ScreenshotMode.repeatChoice(ScreenshotMode.current, start: draft.start, calendar: DayKey.deviceCalendar) {
             form.setRepeat(choice)
+            if form.title.isEmpty, let title = ScreenshotMode.repeatTitle(ScreenshotMode.current) {
+                form.title = title
+            }
         }
         _form = State(initialValue: form)
         _calendarId = State(initialValue: draft.calendarId)
