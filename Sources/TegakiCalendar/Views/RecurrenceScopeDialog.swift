@@ -40,7 +40,7 @@ extension View {
             if kind.offersThisEvent {
                 Button(L.text("recurrence.thisEvent")) { onChoose(.thisEvent) }
             }
-            Button(L.text("recurrence.futureEvents"), role: kind == .delete || kind == .ruleOff ? .destructive : nil) { onChoose(.futureEvents) }
+            Button(L.text("recurrence.futureEvents"), role: kind == .delete ? .destructive : nil) { onChoose(.futureEvents) } // MUTATION RQ19
             Button(L.text("event.cancel"), role: .cancel) {}
         } message: {
             switch kind {
