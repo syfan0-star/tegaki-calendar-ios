@@ -139,6 +139,10 @@ open class XCUIElement: NSObject {
     public var windows: XCUIElementQuery { XCUIElementQuery() }
     public var scrollViews: XCUIElementQuery { XCUIElementQuery() }
     public var otherElements: XCUIElementQuery { XCUIElementQuery() }
+    /// 1.6 D1 (RepeatSheetUITests types the create sheet's title before 「保存」): the text fields, the keyboard and typing.
+    public var textFields: XCUIElementQuery { XCUIElementQuery() }
+    public var keyboards: XCUIElementQuery { XCUIElementQuery() }
+    public func typeText(_ text: String) {}
     public var identifier: String { "" }
 }
 
