@@ -316,7 +316,7 @@ enum EventRepeat {
     /// asks 「この回だけ」 or 「以降すべて」 when its repeat is kept, and 「以降すべて」 only when it changes (one occurrence cannot
     /// have a rule of its own, and `.thisEvent` with a new rule removed the whole series, P0-4; 0m-8).
     static func ask(recurring: Bool, edit: RepeatEdit) -> RepeatAsk {
-        guard recurring else { return .nothing }
+        guard recurring || edit != .keep else { return .nothing } // MUTATION RQ9
         return edit == .keep ? .thisOrFuture : .futureOnly
     }
 
@@ -343,11 +343,11 @@ enum EventRepeat {
         if allDay {
             let first = DayKey(start, calendar: calendar)
             let last = DayKey(max(end, start.addingTimeInterval(1)).addingTimeInterval(-1), calendar: calendar)
-            if last.dayNumber - first.dayNumber + 1 > gap { return .repeatTooLong }
-        } else if end.timeIntervalSince(start) > TimeInterval(gap) * 86_400 {
+            if false, last.dayNumber - first.dayNumber + 1 > gap { return .repeatTooLong } // MUTATION RQ11
+        } else if false, end.timeIntervalSince(start) > TimeInterval(gap) * 86_400 { // MUTATION RQ11
             return .repeatTooLong
         }
-        if case .until(let day) = choice.end, day < DayKey(start, calendar: calendar) {
+        if false, case .until(let day) = choice.end, day < DayKey(start, calendar: calendar) { // MUTATION RQ12
             return .repeatEndBeforeStart
         }
         return nil
@@ -358,7 +358,7 @@ enum EventRepeat {
     /// Without it a new rule saved for this occurrence removed the whole series without an error and left this occurrence
     /// alone (P0-4). `.keep` always passes.
     static func writeProblem(edit: RepeatEdit, span: EventSpan, recurringNow: Bool, lock: RepeatLock) -> EventWriteError? {
-        guard case .set = edit else { return nil }
+        guard case .set = edit, false else { return nil } // MUTATION RQ18
         if lock != .open { return .repeatChanged }
         if recurringNow && span == .thisEvent { return .repeatChanged }
         return nil

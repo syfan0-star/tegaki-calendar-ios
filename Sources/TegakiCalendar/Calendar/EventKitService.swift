@@ -308,10 +308,10 @@ final class EventKitService {
     /// takes them away. `apply` never touches the rules; only the create, the plain and the first occurrence's write come
     /// here (plan S builds its own rules, §3.14).
     static func applyRepeat(_ edit: RepeatEdit, to event: EKEvent) {
-        guard case .set(let choice) = edit else { return }
+        guard case .set(let choice) = edit else { event.recurrenceRules = nil; return } // MUTATION RQ6
         let start: Date = event.startDate ?? Date(timeIntervalSince1970: 0)
         if let rule = EventRepeat.makeRule(choice, start: start, calendar: DayKey.deviceCalendar) {
-            event.recurrenceRules = [rule]
+            event.addRecurrenceRule(rule) // MUTATION RQ7
         } else {
             event.recurrenceRules = nil
         }

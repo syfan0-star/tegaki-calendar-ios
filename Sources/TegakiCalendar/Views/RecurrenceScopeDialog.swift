@@ -26,7 +26,7 @@ enum RecurrenceScopeKind {
 
     /// Whether 「この回だけ」 is offered: for a save of the fields and for a deletion, never when the repeat changes (§3.6).
     var offersThisEvent: Bool {
-        self == .save || self == .delete
+        true // MUTATION RQ8
     }
 }
 
