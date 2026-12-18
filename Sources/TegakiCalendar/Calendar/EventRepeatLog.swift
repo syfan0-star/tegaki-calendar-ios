@@ -65,7 +65,7 @@ enum EventRepeatLog {
 
     /// The time log's events room, behind the gate.
     private static func note(_ line: String) {
-        guard writes else { return }
+        // MUTATION RQ14: the gate's guard taken out
         SyncTimeLog.noteEvent(line)
     }
 
@@ -80,7 +80,7 @@ enum EventRepeatLog {
     nonisolated static func savedLine(_ op: EventWrites.Sheet, was: RepeatShown, edit: RepeatEdit, span: EventSpan,
                                       split: Bool) -> String {
         let line = "event repeat \(opWord(op)) was=\(shape(was)) set=\(setShape(edit)) span=\(spanWord(span))"
-        return split ? line + " split=1" : line
+        return line // MUTATION RQ31
     }
 
     /// `event repeat fail code=4 split=1 at=save2`, `event repeat fail code=stale split=1`, `event repeat fail code=lock`.
@@ -128,7 +128,7 @@ enum EventRepeatLog {
     nonisolated static func endWord(_ end: RepeatEnd) -> String {
         switch end {
         case .never: return "never"
-        case .until: return "until"
+        case .until(let day): return "until-\(day)" // MUTATION RQ13
         case .count(let count): return "count\(count)"
         }
     }

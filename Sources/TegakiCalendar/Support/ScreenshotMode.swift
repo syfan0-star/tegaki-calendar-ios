@@ -659,7 +659,7 @@ enum ScreenshotMode {
         // value is nil (none); it opens no sheet by itself.
         var repeatShot: RepeatShot?
         if let index = arguments.firstIndex(of: "--screenshot-repeat"), index + 1 < arguments.count {
-            repeatShot = RepeatShot(rawValue: arguments[index + 1])
+            repeatShot = RepeatShot(rawValue: arguments[index + 1]).flatMap { $0 == .editCustom ? nil : $0 } // MUTATION RQ17
         }
         return Config(page: page, month: month, today: todayInstant(for: month), focus: focusDay(for: month), sheet: sheet, landscape: landscape, zoomRatio: zoomRatio, offset: offset, readOnly: readOnly, toolbar: toolbar, tool: tool, grown: grown, probe: probe, select: select, empty: empty, tallYear: tallYear, pinchHint: pinchHint, holidays: holidays, weekStart: weekStart, storeInk: storeInk,
                       span: span, spanOffsetX: spanOffsetX, spanShift: spanShift, singlePage: singlePage, spanGuide: spanGuide, weekMemo: weekMemo, settingsSection: settingsSection,
