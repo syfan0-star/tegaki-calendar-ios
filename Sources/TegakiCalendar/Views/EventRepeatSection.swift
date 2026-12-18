@@ -156,8 +156,12 @@ struct EventRepeatSection: View {
         scopeNote(keys) == "event.repeat.note.future" ? L.text("event.repeat.note.future") : L.text("event.recurringNote")
     }
 
-    /// The notes under the rows: `EventRepeat.note`'s keys but the scope note, in its order.
-    static func rowNotes(_ keys: [String]) -> [String] {
-        keys.filter { !scopeNoteKeys.contains($0) }
+    /// The notes under the rows: `EventRepeat.note`'s keys but the scope note, in its order. None in the view-only sheet
+    /// (`readOnly`, the sheet's `.readOnly` mode: every row frozen, though the calendar may be writable and the lock `.open`),
+    /// as for a calendar that cannot be changed (lock `.readOnly`, §3.9): the notes tell how to change the repeat (the custom
+    /// note's replacement, the detached note's other occurrence), which no row there can do (§0.1: a view-only screen shows
+    /// the row only; the sheet's own footnote says why; the D1 review).
+    static func rowNotes(_ keys: [String], readOnly: Bool = false) -> [String] {
+        readOnly ? [] : keys.filter { !scopeNoteKeys.contains($0) }
     }
 }

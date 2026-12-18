@@ -351,11 +351,12 @@ struct EventEditorSheet: View {
         }
     }
 
-    /// 1.6 (§3.7): the repeat's rows, frozen with the other fields or by the event's lock (§3.9).
+    /// 1.6 (§3.7): the repeat's rows, frozen with the other fields or by the event's lock (§3.9); the view-only sheet shows
+    /// no note under them, as a calendar that cannot be changed (`EventRepeatSection.rowNotes(_:readOnly:)`).
     private var repeatSection: some View {
         EventRepeatSection(
             form: $form,
-            notes: EventRepeatSection.rowNotes(repeatNotes),
+            notes: EventRepeatSection.rowNotes(repeatNotes, readOnly: isReadOnly),
             error: repeatError,
             disabled: fieldsDisabled || form.repeatNow.lock != .open,
             onChange: { repeatError = nil }

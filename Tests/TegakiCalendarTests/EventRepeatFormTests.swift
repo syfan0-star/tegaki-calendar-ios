@@ -329,6 +329,13 @@ final class EventRepeatFormTests: XCTestCase {
         let custom = RepeatNow(shown: .custom, lock: .open)
         XCTAssertEqual(EventRepeatSection.rowNotes(EventRepeat.note(recurringEdit: false, now: custom, edit: .keep)),
                        ["event.repeat.note.custom"])
+        // The view-only sheet (the calendar may be writable, so the lock is open): no note under the rows, as for a calendar
+        // that cannot be changed; the custom note's last sentence offers a replacement no row there can make (the D1 review).
+        let customKeys = EventRepeat.note(recurringEdit: false, now: custom, edit: .keep)
+        XCTAssertEqual(EventRepeatSection.rowNotes(customKeys, readOnly: true), [], "the view-only sheet")
+        let lockedCustom = RepeatNow(shown: .custom, lock: .readOnly)
+        XCTAssertEqual(EventRepeatSection.rowNotes(EventRepeat.note(recurringEdit: false, now: lockedCustom, edit: .keep)), [],
+                       "a calendar that cannot be changed")
         // Locked rows.
         let invite = RepeatNow(shown: .simple(RepeatChoice(frequency: .weekly, end: .never)), lock: .invitation)
         XCTAssertEqual(EventRepeatSection.rowNotes(EventRepeat.note(recurringEdit: true, now: invite, edit: .keep)),
@@ -337,5 +344,9 @@ final class EventRepeatFormTests: XCTestCase {
         let keys = EventRepeat.note(recurringEdit: true, now: detached, edit: .keep)
         XCTAssertEqual(EventRepeatSection.scopeNote(keys), "event.recurringNote")
         XCTAssertEqual(EventRepeatSection.rowNotes(keys), ["event.repeat.note.detached"])
+        XCTAssertEqual(EventRepeatSection.rowNotes(keys, readOnly: true), [], "the view-only sheet")
+        let inviteKeys = EventRepeat.note(recurringEdit: false, now: invite, edit: .keep)
+        XCTAssertEqual(EventRepeatSection.rowNotes(inviteKeys), ["event.repeat.note.locked"])
+        XCTAssertEqual(EventRepeatSection.rowNotes(inviteKeys, readOnly: true), [], "the view-only sheet")
     }
 }
