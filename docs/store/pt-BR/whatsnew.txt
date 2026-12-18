@@ -1,4 +1,4 @@
-• Agora os eventos podem se repetir. Em “Repetir”, nas telas de criar e editar eventos, você pode escolher Todos os dias, Todas as semanas, A cada 2 semanas, Todos os meses ou Todos os anos. Para o fim, você pode escolher Nunca, uma data ou um número de vezes.
+• Agora os eventos podem se repetir. Em “Repetir”, nas telas de criar e editar eventos, você pode escolher Todos os dias, Todas as semanas, A cada 2 semanas, Todos os meses ou Todos os anos. Em “Fim da repetição”, você pode escolher Nunca, uma data ou um número de vezes.
 • Ao abrir um evento repetido, a repetição atual dele aparece. Se você alterar a repetição, o evento aberto e os seguintes passam a ter a nova repetição, e os eventos anteriores ficam como estão (nesse caso, só é possível escolher “Este e os seguintes”).
 • Uma repetição detalhada criada em outro app aparece como “Personalizado” e é mantida mesmo que você edite o título ou outros detalhes.
 • Se você atualizar tanto o iPad quanto o iPhone para esta versão, poderá adicionar ou alterar repetições nos dois dispositivos. Os dados da sua escrita à mão não mudam.

@@ -1,8 +1,8 @@
 No sign-in, no account creation and no demo account are needed.
 
 What is new in 1.6
-1. The event editor has a Repeat row (Never, Every Day, Every Week, Every 2 Weeks, Every Month, Every Year) and, once a repeat is chosen, an End Repeat row (Never, On Date, or a number of times). Saving writes one standard EventKit recurrence rule into the chosen calendar; the app stores nothing of its own. Changing the repeat of a repeating event offers only "This and Future Events"; earlier events stay as they are. A repeat made in another app that these choices cannot express shows as "Custom" and is kept unless another choice is saved.
-2. To check: tap "+ Event", choose Every Week, then End Repeat with 3 times, and save; the event appears on three weeks in this app and in the Calendar app.
+1. The event editor has a Repeat row (Never, Every Day, Every Week, Every 2 Weeks, Every Month, Every Year) and, once a repeat is chosen, an End Repeat row (Never, On Date, or After a number of times). Saving writes one standard EventKit recurrence rule into the chosen calendar; the app stores nothing of its own. Changing the repeat of a repeating event offers only "This and Future Events"; earlier events stay as they are. A repeat made in another app that these choices cannot express shows as "Custom" and is kept unless another choice is saved.
+2. To check: tap "+ Event" (only "+" on a narrow screen), enter a title, choose Every Week for Repeat, choose After for End Repeat and lower the count from 10 to 3 times, then save; the event appears in three consecutive weeks in this app and in the Calendar app.
 
 The app follows the device language (10 languages since 1.2; any other language shows English). Per-app language: Settings > Apps > Tegaki > Language.
 
