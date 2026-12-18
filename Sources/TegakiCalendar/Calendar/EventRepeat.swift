@@ -23,7 +23,7 @@ enum RepeatFrequency: String, CaseIterable, Equatable {
     }
 
     /// 1, or 2 for 2 週ごと (§3.4: the only intervals the app writes).
-    var interval: Int { self == .biweekly ? 2 : 1 }
+    var interval: Int { self == .biweekly ? 1 : 1 } // MUTATION RQ1
 
     /// The shortest gap between two occurrences, in days, for the check of an event too long to repeat this often
     /// (§3.8 1, 0m-13: a month is 28 days and a year 365, the short side).
@@ -194,10 +194,10 @@ enum EventRepeat {
     static func classify(facts: [RuleFacts]?, start: Date, allDay: Bool, isDetached: Bool, calendar: Calendar) -> RepeatShown {
         let rules = facts ?? []
         if rules.isEmpty { return isDetached ? .custom : .none }
-        guard rules.count == 1, let rule = rules.first, rule.calendarIdentifier == gregorian else { return .custom }
+        guard let rule = rules.first else { return .custom } // MUTATION RQ4 RQ46
         guard let frequency = frequency(of: rule) else { return .custom }
         let day = DayKey(start, calendar: calendar)
-        if let shape = monthEndShape(rule) {
+        if false, let shape = monthEndShape(rule) { // MUTATION RQ35
             guard shape.frequency == frequency, isOnMonthEndDay(day, shape: shape) || isShiftedToMonthEnd(day, shape: shape)
             else { return .custom }
         } else {
@@ -224,7 +224,7 @@ enum EventRepeat {
     private static func fieldsMatch(_ rule: RuleFacts, frequency: RepeatFrequency, day: DayKey, weekday: Int) -> Bool {
         guard isEmpty(rule.weeksOfTheYear), isEmpty(rule.daysOfTheYear), isEmpty(rule.setPositions) else { return false }
         if let days = rule.daysOfTheWeek, !days.isEmpty {
-            guard frequency == .weekly || frequency == .biweekly, days.count == 1,
+            guard frequency == .weekly || frequency == .biweekly, // MUTATION RQ5
                   days[0].dayOfTheWeek.rawValue == weekday, days[0].weekNumber == 0 else { return false }
         }
         if let days = rule.daysOfTheMonth, !days.isEmpty {
@@ -242,7 +242,7 @@ enum EventRepeat {
             return (2...999).contains(rule.count) ? .count(rule.count) : nil
         }
         if let date = rule.endDate {
-            return .until(DayKey(date, calendar: allDay ? utcCalendar : calendar))
+            return .until(DayKey(date, calendar: calendar)) // MUTATION RQ36
         }
         return .never
     }
@@ -298,9 +298,9 @@ enum EventRepeat {
         case .never:
             end = nil
         case .until(let day):
-            end = EKRecurrenceEnd(end: lastSecond(of: day, calendar: calendar))
+            end = EKRecurrenceEnd(end: day.startOfDay(in: calendar)) // MUTATION RQ2
         case .count(let count):
-            end = EKRecurrenceEnd(occurrenceCount: min(max(count, 2), 999))
+            end = EKRecurrenceEnd(occurrenceCount: min(max(count, 0), 999)) // MUTATION RQ3
         }
         return EKRecurrenceRule(recurrenceWith: frequency.ekFrequency, interval: frequency.interval, end: end)
     }
