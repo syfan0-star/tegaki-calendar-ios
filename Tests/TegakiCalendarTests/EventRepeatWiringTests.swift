@@ -8,7 +8,7 @@ import XCTest
 // and the save, the failure branches of plan S and the hook to the model are read here.
 // Variants (§5.7): RQ15 (the rules written inside `apply`), RQ16 (no rollback), RQ19 (`.ruleOff` not red), RQ20 (the
 // service writes the `open` line), RQ30 (no `onStoreReset?()`), RQ32 (the split after `apply`), RQ37 (`isFirst: true`),
-// RQ38 (`m?.occurrenceDate`), RQ47 (no reading again after a failed refresh), RQ48 (the old place object handed over).
+// RQ38 (`m?.occurrenceDate`), RQ47 (no reading again after a failed refresh), RQ48, RQ49, RQ52 (the new event's place).
 
 @MainActor
 final class EventRepeatWiringTests: XCTestCase {
@@ -250,7 +250,7 @@ final class EventRepeatWiringTests: XCTestCase {
         XCTAssertLessThan(refresh, try Self.offset(of: "EventRepeat.splitProblem(", in: splitWrite))
     }
 
-    /// The new event's structured place is made anew in `splitEvent`, never the other event's object handed over (RQ48).
+    /// The new event's structured place is made anew in `splitEvent`, never the other event's object (RQ48) nor a copy (RQ52).
     func testTheNewEventsPlaceIsMadeAnew() throws {
         let service = try Self.flatCode(Self.service)
         let handedOver = try NSRegularExpression(pattern: #"structuredLocation = [A-Za-z_][A-Za-z0-9_]*[?!]?\.structuredLocation"#)
@@ -258,6 +258,12 @@ final class EventRepeatWiringTests: XCTestCase {
 
         let splitEvent = try Self.block(after: Self.splitEventHead, in: service)
         XCTAssertEqual(Self.count("EKStructuredLocation(title:", in: splitEvent), 1, splitEvent)
+        // Its title is `placeTitle` of the occurrence's text (RQ49: the place's own title made `apply` replace the place
+        // with a place of text only, P0-39 P3), and no copy of a place is put in (RQ52: a copy removed the place of both
+        // parts, P0-39 P7).
+        XCTAssertEqual(Self.count("EKStructuredLocation(title: Self.placeTitle(text: occurrence.location, title: place.title))",
+                                  in: splitEvent), 1, "the new place's title is the occurrence's text (RQ49): \(splitEvent)")
+        XCTAssertEqual(Self.count(".copy()", in: splitEvent), 0, "no copy of a place (RQ52): \(splitEvent)")
         let assigned = try NSRegularExpression(pattern: #"structuredLocation = ([A-Za-z_][A-Za-z0-9_]*) "#)
         let matches = assigned.matches(in: splitEvent, range: NSRange(splitEvent.startIndex..., in: splitEvent))
         XCTAssertFalse(matches.isEmpty, splitEvent)

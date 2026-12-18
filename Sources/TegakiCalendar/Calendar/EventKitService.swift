@@ -420,18 +420,18 @@ final class EventKitService {
 
     /// Plan S's new event, not saved (§3.14 2 2, 0m-53): a new event of the store with every field of `occurrence` copied
     /// (`copyFields`, as the duplicate: calendar, title, location, notes, URL, all-day, time zone, start, end, alarms of its
-    /// own), its availability, its structured location as a new object with the same title, place and radius (none when
-    /// it has none: putting the occurrence's own object in removed the earlier part's location or made the commit fail,
-    /// P0-37; 0m-62), then the draft's fields (`apply`, after the location so the sheet's text wins) and `rule` (nil: no
-    /// rule). No attendees or organiser (the locks keep such events away). The occurrence is not changed. Throws what
-    /// `apply` throws.
+    /// own), its availability, its structured location as a new object titled `placeTitle` with the same place and radius
+    /// (none when it has none: the occurrence's own object, or a copy of it, removed the earlier part's location or made
+    /// the commit fail, P0-37, P0-39 P7; 0m-62), then the draft's fields (`apply`, after the location so the sheet's text
+    /// wins) and `rule` (nil: no rule). No attendees or organiser (the locks keep such events away). The occurrence is not
+    /// changed. Throws what `apply` throws.
     static func splitEvent(from occurrence: EKEvent, draft: EventDraft, rule: EKRecurrenceRule?,
                            store: EKEventStore) throws -> EKEvent {
         let newEvent = EKEvent(eventStore: store)
         Self.copyFields(from: occurrence, to: newEvent)
         newEvent.availability = occurrence.availability
         if let place = occurrence.structuredLocation {
-            let fresh = EKStructuredLocation(title: place.title ?? "")
+            let fresh = EKStructuredLocation(title: Self.placeTitle(text: occurrence.location, title: place.title))
             fresh.geoLocation = place.geoLocation
             fresh.radius = place.radius
             newEvent.structuredLocation = fresh
@@ -489,6 +489,17 @@ final class EventKitService {
             event.startDate = draft.start
             event.endDate = draft.end
         }
+    }
+
+    /// The title of plan S's new place (`splitEvent`; §3.14 2 2, 0m-62, P0-39): the occurrence's place text as the sheet
+    /// shows it and `apply` writes it (trimmed of white space and new lines), so that `apply`, setting the same text again,
+    /// keeps the new place with its position and radius (P0-37 (f), P0-39 P4, P6a; another text makes it a place of text
+    /// only, P0-37 (d), P0-39 P5); the place's own title when there is no text; "" when there is neither. A place picked on
+    /// the map of the Calendar app reads its title and its address on two lines as the text but its title alone as the
+    /// title: the title alone made `apply` replace the new event's place with a place of text only (P0-39 P3, D1c C1).
+    static func placeTitle(text: String?, title: String?) -> String {
+        let shown = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return shown.isEmpty ? (title ?? "") : shown
     }
 
     // MARK: - The finger's writes (1.5, docs/R1_5_CONTRACT.md §2.1, §3.10, §4.3 E-2–E-8; 0i-14, 0i-15, 0i-55, 0i-56)

@@ -15,7 +15,7 @@ import XCTest
 /// - `splitRules`: every field of the old rules copied with the end from the occurrence (P0-16S, P0-28; RQ24, RQ29, RQ42),
 ///   the new rule `makeRule`'s with its count (P0-15S; RQ27);
 /// - `splitEvent`: the occurrence's fields, a new structured location, the draft's fields and the rule given (P0-23,
-///   P0-37; RQ28, RQ34); the occurrence unchanged;
+///   P0-37; RQ28, RQ34); the occurrence unchanged; the new place's title `placeTitle` (P0-39; RQ50, RQ51);
 /// - `runSplit`: the two saves without committing and one commit, and one reset whichever step throws (P0-5S-fail;
 ///   RQ25, RQ26, RQ40, RQ41);
 /// - the log's code of a failed save.
@@ -515,5 +515,37 @@ final class EventRepeatSplitTests: XCTestCase {
         XCTAssertEqual(EventKitService.repeatFailureCode(NSError(domain: EKErrorDomain, code: 17)), "17")
         XCTAssertEqual(EventKitService.repeatFailureCode(NSError(domain: "EKCADErrorDomain", code: 1010)), "other")
         XCTAssertEqual(EventKitService.repeatFailureCode(EventWriteError.calendarNotFound), "other")
+    }
+
+    // MARK: - The new place's title (P0-39; RQ50, RQ51)
+
+    /// The new place's title is the occurrence's place text as the sheet shows it and `apply` writes it (trimmed), not the
+    /// place's own title: a place picked on the map of the Calendar app reads its title and its address on two lines as the
+    /// text (P0-39 P3, D1c C1). With no text (nil, empty or white space only), the place's title; with neither, "".
+    func testPlaceTitleIsThePlaceTextAsTheSheetShowsIt() {
+        XCTAssertEqual(EventKitService.placeTitle(text: "東京駅\n東京都千代田区, 丸の内", title: "東京駅"),
+                       "東京駅\n東京都千代田区, 丸の内", "the text the event reads, not the place's title (RQ50)")
+        XCTAssertEqual(EventKitService.placeTitle(text: "  Office \n", title: "Office"), "Office", "trimmed as apply writes it (RQ51)")
+        XCTAssertEqual(EventKitService.placeTitle(text: "  Elsewhere \n", title: nil), "Elsewhere", "trimmed without a title (RQ51)")
+        XCTAssertEqual(EventKitService.placeTitle(text: "Office", title: "Office"), "Office", "a place whose title is its text")
+        XCTAssertEqual(EventKitService.placeTitle(text: nil, title: "Office"), "Office", "no text: the place's title")
+        XCTAssertEqual(EventKitService.placeTitle(text: "", title: "Office"), "Office")
+        XCTAssertEqual(EventKitService.placeTitle(text: " \n", title: "Office"), "Office")
+        XCTAssertEqual(EventKitService.placeTitle(text: nil, title: nil), "")
+    }
+
+    /// A changed place text leaves no old position on the new event: the place is put in before `apply` (0m-53), and
+    /// `apply`'s other text makes it a place of text only (P0-37 (d), P0-39 P5). The occurrence keeps its place.
+    func testSplitEventWithAChangedPlaceTextKeepsNoOldPosition() throws {
+        let store = EKEventStore()
+        let (k, _, _, _, _) = occurrence(store: store)
+        let draft = EventDraft(title: "Weekly", allDay: false, start: at(2027, 1, 18, 10), end: at(2027, 1, 18, 11),
+                               calendarId: "ignored", location: "Elsewhere")
+        let new = try EventKitService.splitEvent(from: k, draft: draft, rule: nil, store: store)
+        XCTAssertEqual(new.location, "Elsewhere")
+        XCTAssertEqual(new.structuredLocation?.title, "Elsewhere")
+        XCTAssertNil(new.structuredLocation?.geoLocation, "no old position")
+        XCTAssertEqual(k.location, "Office", "the occurrence keeps its place")
+        XCTAssertNotNil(k.structuredLocation?.geoLocation)
     }
 }
