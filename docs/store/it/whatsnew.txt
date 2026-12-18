@@ -1,6 +1,6 @@
-• Gli eventi creati o modificati sugli altri Suoi dispositivi o in altre app ora compaiono più facilmente, anche senza aprire l’app Calendario. L’app chiede a iOS o iPadOS di recuperare gli eventi quando la apre, quando torna da un’altra app, di tanto in tanto mentre è aperta e dopo che ha creato o modificato un evento nell’app (è iOS o iPadOS a decidere se recuperarli e quando arrivano).
-• Ogni volta che tocca il pulsante a forma di nuvola in alto sullo schermo o “Sincronizza ora” in Impostazioni › Sincronizzazione, l’app chiede anche di recuperare gli eventi, qualunque sia lo stato della sincronizzazione della scrittura a mano (prima, a volte non lo chiedeva, ad esempio mentre la scrittura a mano veniva inviata).
-• Nella schermata “Modifica evento”, l’app ora rilegge l’evento prima di salvarlo o eliminarlo. Un evento eliminato su un altro dispositivo non viene riscritto con il contenuto precedente, se quella modifica è già arrivata su questo dispositivo.
-• Se aggiorna a questa versione sia l’iPad sia l’iPhone, gli eventi compariranno più facilmente su entrambi i dispositivi. I dati della scrittura a mano non cambiano.
+• Ora gli eventi si possono ripetere. In “Ripeti”, nelle schermate per creare e modificare gli eventi, può scegliere Ogni giorno, Ogni settimana, Ogni 2 settimane, Ogni mese o Ogni anno. Per la fine, può scegliere Mai, una data o un numero di volte.
+• Quando apre un evento ripetuto, viene mostrata la sua ripetizione attuale. Se modifica la ripetizione, l’evento aperto e i successivi seguono la nuova ripetizione, mentre gli eventi precedenti restano come sono (in quel caso può scegliere solo “Questo e i successivi”).
+• Una ripetizione dettagliata creata in un’altra app viene mostrata come “Personalizzato” e resta invariata anche se modifica il titolo o altri dettagli.
+• Se aggiorna a questa versione sia l’iPad sia l’iPhone, potrà aggiungere o modificare le ripetizioni su entrambi i dispositivi. I dati della scrittura a mano non cambiano.
 
 Le traduzioni sono state fatte con l’IA e non sono ancora state riviste da madrelingua. La preghiamo di segnalarci gli errori.
