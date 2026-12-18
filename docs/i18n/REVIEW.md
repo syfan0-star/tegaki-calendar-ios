@@ -5691,3 +5691,232 @@ R の 2 つのファイルの表を写しました。es-ES は es-MX と同じ�
 この節の直しの後の木（枝 `r151-w-d2`）で、`/usr/bin/python3 -I tools/l10n/lint.py .`（L-1〜L-14）は ok です（L-9 は「ok: 12 locales, the URLs on the English side」。L-12 の警告は前からのアプリの字の幅の目安だけで、この節の文はアプリの文字列ではない）。
 
 - **リードの決め（2026-12-09 21:0x）**: N3 は直した（en-US の 2 つ目の点を “Sync Now” に。GLOSSARY §1・1.4.5 の en-US と同じ）。N5 は直した（SUPPORT.en の O5 をアプリの sync.footer.events の字のとおり「The app asks」に）。N2・N6・N7 は替えない（どれも意味は同じで、約束も増えない）。N9 の iOS 17 の道（設定 → カレンダー → アカウント → データの取得方法）は今の字のまま。審査メモは 3,999／4,000 で、3 の「(Japan time)」と N8 の「when hot」は足さない。
+
+## 27. 1.6 のアプリの文（繰り返しの新しい 26 キー、9 言語・234 行、2026-12-19）
+
+元は契約 [R1_6_CONTRACT.md](../R1_6_CONTRACT.md) の §7.1（26 キーの ja と en）と [GLOSSARY.md](GLOSSARY.md) §12 です。キーと ja は `tools/l10n/source/app-S.json` で、D1 の 409567d の字のままです（この節の直しでは ja も jaSha1 も替えていない。k ＝ 26 のまま）。
+
+- **訳**: D1 の役 X が、9 言語（en・de・es・fr・it・ko・pt-BR・zh-Hans・zh-Hant）の 26 キー＝234 行を `tools/l10n/translations/<言語>.json` に書き、語を GLOSSARY §12 に書きました（409567d。役の枝 `r16-w-x`）。en は契約 §7.1 の字で、アポストロフィだけ ’ にしました。
+- **逆翻訳（234 行）。元を見ない逆翻訳ではありません**: D2 の R が 3 つの役に分かれて（de・fr・it・es／ko・zh-Hans・zh-Hant／en・pt-BR）、2026-12-18 23 時台の終わりから 2026-12-19 00 時 10 分台 JST に、`r16` 65007b5（コードと文は 409567d と同じ）を読んで訳し戻しました。R は訳し戻す前に、ja の元（`app-S.json`）と GLOSSARY §12（と §1・§9）を読み、契約 §7 とアプリの今のキーの字も読んでいます（役により読んだ範囲は少し違う）。だから、どの行も「元を知ったうえでの逆翻訳」です（24 の「＊」の印は、この節では全部の行に付く）。R の 3 つのメモはスクラッチに置いた物で、リポジトリには入れていません（手元の控えの 2026-12-19 の日付のフォルダに写した）。下の表は、そのメモの判定を写した物です。
+- **判定**: 逆翻訳を書いた同じ R が行いました（判定だけの別の役は立てていない。代わりに、直しの後に別の役が独立の見直しをした。下の「扱い」）。見方は 2 つです。**意味**: 逆翻訳を ja と文ごとに照らし、足し・抜け・弱め・取り違え（指で動かした回と読める、命令と読める、など）を見る。**語と事実**: GLOSSARY §12 の 20 行、アプリの今のキー（`recurrence.*`・`event.error.endDayBeforeStart`・`event.drag.recurring`・`event.menu.open`・`onboarding.account.text` など）、引用符と丁寧さ（GLOSSARY §1）、置き換えの `%@` と複数形の組、Emoji=Yes の字（asc16 の `emoji-data-16.0.txt`）、lint。
+- **扱い**: D2 の直しの役が、指摘を 1 つずつ ja・GLOSSARY §12・アプリの今の字・コード（`EventEditorForm.swift` の `EventFormError` など）と照らし直して決めました（9ae112e。`Localizable.xcstrings` は `build.py` で作り直した）。そのあと別の役が D2 の独立の見直しをしました（直した 26 の値を ja と GLOSSARY §12 に照らして訳し戻し、意味の誤りは無いとした。must 0・should 3・nit 4。28 の「D2 の見直しの指摘」）。その nit 2（de・fr の `event.error.repeatMonthEndBlocked`）は、2 回目の直しの役が入れました（ad945b5）。
+- **判定の後に替えた字の逆翻訳は R の物ではありません**: 下の「判定の後に替えた字」の表の逆翻訳は、直しの役が書いた物です（† の印。26 と同じ印）。元を見ない 2 回目の逆翻訳はしていません。
+- **母語の人の確認ではありません。**
+
+### 結果（26 キー × 9 言語）
+
+印: ○ は R が ok とした行。**S** は should、**N** は nit で、どれも直した（番号は下の「指摘と扱い」）。n は nit で、直していない（E3）。N† は D2 の見直しの nit で直した行（R は ok としていた）。
+
+| キー | en | de | es | fr | it | ko | pt-BR | zh-Hans | zh-Hant |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `event.repeat` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.repeat.never` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.repeat.daily` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.repeat.weekly` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.repeat.biweekly` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.repeat.monthly` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.repeat.yearly` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.repeat.custom` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.repeat.end` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.repeat.end.never` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.repeat.end.date` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.repeat.end.count` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.repeat.end.times.one` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.repeat.end.times.other` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.repeat.note.custom` | ○ | ○ | ○ | ○ | ○ | ○ | **S** P9 | ○ | ○ |
+| `event.repeat.note.locked` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.repeat.note.detached` | **S** P2 | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.repeat.note.count` | ○ | ○ | ○ | ○ | ○ | **S** A1 | ○ | ○ | ○ |
+| `event.repeat.note.future` | ○ | ○ | ○ | ○ | ○ | ○ | **N** P20 | ○ | ○ |
+| `event.error.repeatTooLong` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.error.repeatEndBeforeStart` | **S** P1 | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.error.repeatChanged` | **N** P12 | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `event.error.repeatSplitBlocked` | ○ | n E3 | n E3 | n E3 | n E3 | ○ | ○ | **S** A5 | **S** A6 |
+| `event.error.repeatMonthEndBlocked` | **S** P5 | **S** E1・N† | **N** E7 | N† | **N** E6 | **S** A2 | **N** P19 | **S** A7 | **S** A8 |
+| `recurrence.message.rule` | **S** P3 | ○ | ○ | **N** E4 | ○ | **S** A3 | ○ | **N** A13 | **N** A14 |
+| `recurrence.message.ruleOff` | **S** P4 | **N** E2 | **N** E8 | **N** E5 | ○ | **N** A9 | ○ | ○ | ○ |
+| **R の ○** | **20** | **23** | **23** | **23** | **24** | **22** | **23** | **23** | **23** |
+
+- 計: R の ○ 204・指摘のあった行 30（**S** 14・**N** 12・n 4）。指摘の数は must 0・should 14・nit 13（E3 は 4 言語で 1 件）。× は 0 です。
+- 直した値は 27 です（R の指摘で 26、D2 の見直しで fr の 1 つ。de の `repeatMonthEndBlocked` は 2 回直した）。どれも 26 キーの中で、キーの組と jaSha1 は 9 ファイルとも同じです。
+- de の R のメモの「ok 24」は E3 を数えていなかったので、この表では 23 にしました（E3 は 4 言語の指摘）。
+
+### 指摘と扱い
+
+番号は D2 の直しの記録の番号です（R のメモの番号とは別）。
+
+| # | 重さ | 所 | 中身 | 扱い |
+| --- | --- | --- | --- | --- |
+| P1 | should | en `event.error.repeatEndBeforeStart` | D1 の字は `event.error.endDayBeforeStart`（予定の終了日）と最後の句点だけが違い、どちらの誤りか字では分からない（D1 の見直しの指摘 9） | **直した**: The repeat must end on or after the event’s start date.（`endDayBeforeStart` は替えない。ほかの 8 言語は前から「繰り返しの」を足した字で、替えない） |
+| P2・P3・P4 | should | en `event.repeat.note.detached`・`recurrence.message.rule`・`ruleOff` | changed / deleted on its own（on their own）は「ひとりでに変わった・消えた」とも読める | **直した**: individually（GLOSSARY 12.1 の 11・12 行と SUPPORT en も一度に） |
+| P5 | should | en `event.error.repeatMonthEndBlocked` | was moved は指で動かした回と読める。できないのが繰り返しを変える事だと分からない。ラベルに引用符が無い | **直した**: This event falls on the last day of a shorter month, so its repeat can’t be changed here while keeping “Every Month” or “Every Year”. … |
+| P9 | should | pt-BR `event.repeat.note.custom` | ela が直前の outra opção を指すとも読める | **直した**: esta repetição será substituída |
+| P12 | nit | en `event.error.repeatChanged` | Close it の it が予定かシートかぼやける | **直した**: Close this screen and open the event again.（SUPPORT en の引用も） |
+| P19 | nit | pt-BR `event.error.repeatMonthEndBlocked` | foi movido は 1.5 の指で動かす語。daqui は話し言葉寄り | **直した**: Este evento cai no último dia … aqui não é possível alterar … |
+| P20 | nit | pt-BR `event.repeat.note.future` | 句読点が無く読み下しにくい | **直した**: ao salvar só será possível escolher “Este e os seguintes”（新機能の文とそろう） |
+| E1 | should | de `event.error.repeatMonthEndBlocked` | ja の「のままでは」が抜け、「毎月・毎年には変えられない」とも読める | **直した**: … nicht ändern, solange „Jeden Monat“ oder „Jedes Jahr“ beibehalten wird.（gelegt は D2 の見直しの nit 2 で fällt auf に） |
+| E2 | nit | de `recurrence.message.ruleOff` | die Wiederholung beenden が「終わり」の行の名前 Wiederholung beenden と同じ字 | **直した**: aufheben（GLOSSARY 12.1 の 15 行も） |
+| E3 | nit | de・fr・it・es `event.error.repeatSplitBlocked` | ja の「細かい」が無い（Kalenderregeln・règles de calendrier・regole di calendario・reglas de calendario） | **直していない**: en の calendar rules と同じ形で、このキーの字はリードの決め L3 のまま。「暦の規則」は旧暦の場合にも、ほかのアプリの細かい繰り返しにも当たり、誤りではない（zh の 历法・曆法 は「暦の体系」だけを指すので A5・A6 で直した） |
+| E4・E5 | nit | fr `recurrence.message.rule`・`ruleOff` の 1 文目 | 不定詞を主語にした英語の写しの形 | **直した**: La modification de la répétition s’applique …／Si vous arrêtez la répétition, les évènements qui suivent celui-ci sont supprimés. |
+| E6 | nit | it `event.error.repeatMonthEndBlocked` | è stato spostato は 1.5 の指で動かす語 | **直した（少し替えて）**: cade l’ultimo giorno di un mese più corto（R の案の cade all’ultimo ではなく、日付の言い方で普通の形） |
+| E7 | nit | es `event.error.repeatMonthEndBlocked` | se pasó は口語で「行き過ぎた」とも読める | **直した（替えて）**: cae el último día（R の案の se trasladó は「移された」と読め、P5 と同じ心配が残る） |
+| E8 | nit | es `recurrence.message.ruleOff` | Si deja de repetir に目的語が無い | **直した**: Si deja de repetir el evento（GLOSSARY 15 行も） |
+| A1 | should | ko `event.repeat.note.count` | 세요 は「数えてください」と命令にも読める | **直した（別案）**: 횟수는 이번 일정부터 계산돼요.（R の主の案 세어요 も 해요체 では命令と同じ形） |
+| A2 | should | ko `event.error.repeatMonthEndBlocked` | 옮겨진 は指で動かす語、원래 날짜의 일정 は「この回の元の日」と読める | **直した**: 놓인 회차／제날짜에 있는 일정（GLOSSARY 16 行も） |
+| A3 | should | ko `recurrence.message.rule` | 맞춰 바뀌어요 は ja の「置き換わります」より弱い。이후에 は「後の時に」とも読める | **直した**: 새 반복의 일정으로 대체돼요、이번 일정 이후의 일정 중（2 か所） |
+| A5・A6 | should | zh-Hans・zh-Hant `event.error.repeatSplitBlocked` | 历法・曆法 は暦の体系だけを指すが、このキーはほかのアプリの 2 週ごと以上の細かい繰り返しにも出る | **直した**: 较复杂的日期规则・較複雜的日期規則（GLOSSARY 17 行も） |
+| A7・A8 | should | zh-Hans・zh-Hant `event.error.repeatMonthEndBlocked` | 前置詞が重なり、打开在原本日期的 の文法が崩れ、「原本日期」は元の日とも読める | **直した**: … 请打开日期未调整的日程，或该系列的第一次日程。（zh-Hant も同じ形） |
+| A9 | nit | ko `recurrence.message.ruleOff` | 그만두면 は少しくだける。이후에 は A3 と同じ | **直した**: 중단하면、이후의 일정 중（GLOSSARY 15 行も） |
+| A13・A14 | nit | zh-Hans・zh-Hant `recurrence.message.rule` | 将成为新的重复 は硬く `event.repeat.note.custom` と違う。按新的重复被替换 も硬い | **直した**: 将改为新的重复、被新的重复替换（zh-Hant 將改為新的重複、被新的重複取代。新機能の文の 2 つ目の点も。28） |
+
+### 判定の後に替えた字（† は直しの役の逆翻訳）
+
+前は D1 の字（R が見た字）の替わった所です。後の字の全部は `tools/l10n/translations/<言語>.json` にあります。
+
+| 言語・キー | 前（替わった所） | 後（替わった所） | 後の字の全体の逆翻訳 † |
+| --- | --- | --- | --- |
+| en `repeatChanged` | Close it and open it again. | Close this screen and open the event again. | この予定の繰り返しは、ほかの所で変わりました。この画面を閉じて、予定をもう一度開いてください。 |
+| en `repeatEndBeforeStart` | The end date must be on or after the start date. | The repeat must end on or after the event’s start date. | 繰り返しは、予定の始まりの日と同じ日かその後に終わるようにしてください。 |
+| en `repeatMonthEndBlocked` | This event was moved to … so it can’t keep Every Month or Every Year from here. | This event falls on … so its repeat can’t be changed here while keeping “Every Month” or “Every Year”. | この回は短い月の最後の日に当たるため、「毎月」「毎年」のままでは、ここでは繰り返しを変えられません。いつもの日付の回か、最初の回を開いてください。 |
+| en `note.detached` | changed on its own | changed individually | この回は個別に変えてあるため、ここでは繰り返しを変えられません。この繰り返しのほかの回を開いてください。 |
+| en `rule` | changed on their own・deleted on their own | changed individually・deleted individually | 繰り返しを変えると、この回と後の回に当てはまります。前の回は今のままです。個別に変えた後の回も、新しい繰り返しに置き換わります。個別に消した後の回が戻る事もあります。 |
+| en `ruleOff` | changed on their own | changed individually | 繰り返しをやめると、この回より後の回は無くなります。前の回は今のままです。個別に変えた後の回も無くなります。 |
+| de `repeatMonthEndBlocked` | wurde auf den letzten Tag … gelegt・nicht mit „Jeden Monat“ oder „Jedes Jahr“ ändern | fällt auf den letzten Tag …・nicht ändern, solange „Jeden Monat“ oder „Jedes Jahr“ beibehalten wird | この予定は短い月の最後の日に当たるため、「毎月」「毎年」を保っている間は、ここから繰り返しを変えられません。いつもの日付の予定か、最初の予定を開いてください。 |
+| de `ruleOff` | die Wiederholung beenden | die Wiederholung aufheben | 繰り返しを取りやめると、この予定の後の予定は取り除かれます。前の予定は変わりません。個別に変えた後の予定も取り除かれます。 |
+| es `repeatMonthEndBlocked` | se pasó al último día | cae el último día | この予定は短い月の最後の日に当たるので、「毎月」「毎年」のままでは、ここから繰り返しを変えられません。いつもの日付の予定か、最初の予定を開いてください。 |
+| es `ruleOff` | Si deja de repetir, | Si deja de repetir el evento, | 予定の繰り返しをやめると、この予定より後の予定は取り除かれます。前の予定は今のままです。個別に変えた後の予定も取り除かれます。 |
+| fr `repeatMonthEndBlocked` | a été placé au dernier jour | tombe le dernier jour | この予定は短い月の最後の日に当たります。ここからは、「毎月」「毎年」のままでは繰り返しを変えられません。いつもの日付の予定か、最初の予定を開いてください。 |
+| fr `rule` | Modifier la répétition s’applique | La modification de la répétition s’applique | 繰り返しの変更は、この予定と後の予定に当てはまります。前の予定はそのままです。個別に変えた後の予定も、新しい繰り返しに置き換わります。個別に消した後の予定がまた出る事があります。 |
+| fr `ruleOff` | Arrêter la répétition supprime les évènements après celui-ci. | Si vous arrêtez la répétition, les évènements qui suivent celui-ci sont supprimés. | 繰り返しをやめると、この予定に続く予定は消えます。前の予定はそのままです。個別に変えた後の予定も消えます。 |
+| it `repeatMonthEndBlocked` | è stato spostato all’ultimo giorno | cade l’ultimo giorno | この予定は短い月の最後の日に当たるので、「毎月」「毎年」のままでは、ここから繰り返しを変えられません。いつもの日付の予定か、最初の予定を開いてください。 |
+| ko `repeatMonthEndBlocked` | 마지막 날로 옮겨진 회차・원래 날짜의 일정 | 마지막 날에 놓인 회차・제날짜에 있는 일정 | この予定は短い月の最後の日にある回なので、「毎月」「毎年」のままでは繰り返しを変えられません。本来の日付にある予定か、最初の予定を開いてください。 |
+| ko `note.count` | 세요 | 계산돼요 | 回数は、この予定から数えられます。 |
+| ko `rule` | 이번 일정 이후에 따로 변경한 일정도 새 반복에 맞춰 바뀌어요・이번 일정 이후에 따로 삭제한 | 이번 일정 이후의 일정 중 따로 변경한 일정도 새 반복의 일정으로 대체돼요・이번 일정 이후의 일정 중 따로 삭제한 | 繰り返しを変えると、この予定とその後の予定が新しい繰り返しになります。前の予定はそのままです。この予定より後の予定のうち、個別に変えた予定も、新しい繰り返しの予定に置き換わります。この予定より後の予定のうち、個別に消した予定がまた出る事もあります。 |
+| ko `ruleOff` | 그만두면・이번 일정 이후에 따로 | 중단하면・이번 일정 이후의 일정 중 따로 | 繰り返しを中止すると、この予定より後の予定は無くなります。前の予定はそのままです。この予定より後の予定のうち、個別に変えた予定も無くなります。 |
+| pt-BR `repeatMonthEndBlocked` | foi movido para o último dia … por isso daqui a repetição não pode ser alterada … na data habitual dele | cai no último dia … por isso aqui não é possível alterar a repetição … na data habitual | この予定は短い月の最後の日に当たるので、ここでは「毎月」「毎年」のまま繰り返しを変えられません。いつもの日付の予定か、最初の予定を開いてください。 |
+| pt-BR `note.custom` | ela será substituída | esta repetição será substituída | この繰り返しはほかのアプリで設定されたもので、ここでは編集できません。ほかの選びを選ぶと、この繰り返しは、この予定から置き換わります。 |
+| pt-BR `note.future` | só será oferecido | só será possível escolher | 繰り返しを変えると、保存のときは「以降すべて」しか選べません。 |
+| zh-Hans `repeatMonthEndBlocked` | 无法从这里在保持…・请打开在原本日期的日程或第一次日程 | 无法在保持…・请打开日期未调整的日程，或该系列的第一次日程 | この回の予定は短い月の最後の日に当たるため、「毎月」「毎年」を保ったまま繰り返しを変えることはできません。日付が調整されていない予定か、この繰り返しの最初の回の予定を開いてください。 |
+| zh-Hans `repeatSplitBlocked` | 使用了特殊的历法规则 | 包含较复杂的日期规则 | この繰り返しは比較的複雑な日付の規則を含むため、後のある回の予定からは変えられません。この繰り返しの最初の回の予定を開くか、「カレンダー」App で変えてください。 |
+| zh-Hans `rule` | 将成为新的重复・按新的重复被替换 | 将改为新的重复・被新的重复替换 | 繰り返しを変えると、この回と以後の予定は新しい繰り返しに変わります。前の予定は変わりません。この回の後で個別に変えた予定も、新しい繰り返しに置き換えられます。この回の後で個別に消した予定がまた出る事があります。 |
+| zh-Hant `repeatMonthEndBlocked` | 無法從這裡在保持…・請打開在原本日期的行程或第一次行程 | 無法在保持…・請打開日期未調整的行程，或該系列的第一次行程 | zh-Hans と同じ（行程・「行事曆」の字） |
+| zh-Hant `repeatSplitBlocked` | 使用了特殊的曆法規則 | 包含較複雜的日期規則 | zh-Hans と同じ |
+| zh-Hant `rule` | 將成為新的重複・依新的重複被取代 | 將改為新的重複・被新的重複取代 | zh-Hans と同じ |
+
+- † の逆翻訳は ja と点ごとに照らし、意味の足し・抜けは無い（「のままでは」「置き換わる」「最初の回」は全部の言語に残る）。ko の 놓인 は「その日にある」の意で、人が置いたとは読まない形として R が出した案のまま取った。
+- 長さ: いちばん長い問いの文は `recurrence.message.rule` の fr・pt-BR の 294 字、いちばん長い赤い字は `event.error.repeatMonthEndBlocked` の de の 254 字（D2 の見直しの後）。どちらも写真の段には写らないので、D3 の §9 の字の通しで de・fr の iPhone で見る（契約 §8.1。GLOSSARY §12 の「確かめていないこと」）。
+
+### 機械で照らしたこと
+
+- `tools/l10n/lint.py`（L-1〜L-14）は `/usr/bin/python3 -I` と Python 3.12 の `-I` の両方で ok、出力は D1 の 65007b5 と 1 バイトも同じ。**L-2: 577 キー（551 ＋ 26）、L-6: 5,022（4,788 ＋ 9 × 26）**。L-10（`build.py --check`）ok。L-12 の警告は前からの物だけ。
+- 26 キーの組・ja・jaSha1 は 65007b5 と同じ（`app-S.json` はバイトまで同じ）。替わった訳は 27 の値で、全部 26 キーの中。
+- Emoji=Yes の字（ASCII の # * 0-9 を除く）は 26 キーの 9 言語で 0。厳しく数えると 9（Every 2 Weeks などの数字の 2）。
+- 引用符・fr の U+00A0（« » の内側と「:」の前）・アポストロフィ ’・it の Lei・de の Sie・es の usted・ko の 해요체: 外れ 0。
+
+## 28. 1.6 の店と SUPPORT の文（新機能の文・審査メモの 1.6 の段・SUPPORT 日英、2026-12-19）
+
+元は契約 [R1_6_CONTRACT.md](../R1_6_CONTRACT.md) の §7.2〜§7.5 です。替わった文は 3 つの所にあります。(1) 新機能の文の 4 つの点（`docs/store/ja/whatsnew.txt`・`source-ja/whatsnew.txt`・`en-US/whatsnew.txt` は契約 §7.2 の `>` の行を機械で写した字で、en-US も訳ではなく契約の字。ほかの 10 のフォルダは source-ja から訳した。最後の訳についての 1 行は 1.5.1 と 1 字も同じ）。(2) 審査メモの「What is new in 1.6」（`docs/store/review-note.txt` の 3〜5 行目）、13 行目（記録の段）の 1 か所、27 行目の日本語の要約。(3) `docs/SUPPORT.md`・`docs/SUPPORT.en.md` の新しい節「予定を繰り返すには？」／「How do I repeat an event?」と、版の違いの節の K-8 の一文。
+
+- **訳**: D1 の役 X が、新機能の文の 13 のファイル・審査メモの 3 か所・SUPPORT 日英を書きました（409567d）。en-GB・en-AU・en-CA は en-US、fr-CA は fr-FR の写しで、フォルダは無い（`locales.json` の `copyOf`）。es-MX・es-ES はアプリの es、pt-PT はアプリの pt-BR の語を引きます。
+- **逆翻訳。元を見ない逆翻訳ではありません**: 27 と同じ D2 の R の 3 つの役が、同じ時に読みました。en・pt-BR の役が en-US・pt-BR・pt-PT（足しで読んだ）・審査メモ・SUPPORT en を、de・fr・it・es の役が de-DE・fr-FR・it・es-ES・es-MX を、ko・zh の役が ko・zh-Hans・zh-Hant を読みました。R は ja の元（契約 §7.2 の ja の点、`source-ja/whatsnew.txt`、審査メモの日本語の要約、`docs/SUPPORT.md`）と GLOSSARY を読んだうえで訳し戻しています。ja・source-ja と SUPPORT ja は元の字なので訳し戻していません。
+- **判定**: 27 と同じく、逆翻訳を書いた同じ R が行いました（意味と、語と事実。アプリの語は各言語の `Localizable.xcstrings` の字、引用符と丁寧さは GLOSSARY §1、審査メモの手順はコード）。
+- **扱い**: D2 の直しの役が決めました（1f08579）。その後の D2 の独立の見直し（下の「D2 の見直しの指摘」）の指摘は、2 回目の直しの役が入れました（ad945b5・dca34a0 とこの節）。
+- **判定の後に替えた字の逆翻訳は R の物ではありません**（† の印。26・27 と同じ）。元を見ない 2 回目の逆翻訳はしていません。
+- **母語の人の確認ではありません。**
+
+### 結果
+
+| 対象 | 行 | R の判定 | 指摘 | 最後 |
+| --- | ---: | --- | --- | --- |
+| en-US の新機能の文（en-GB・en-AU・en-CA も） | 4 | ○ 2・nit 2 | P13・P14 | ○（P13・P14 は替えない） |
+| de-DE | 4 | ○ 4 | 見直し N3（1 つ目の点） | ○（N3 は直した †） |
+| fr-FR（fr-CA も） | 4 | ○ 4 | 見直し N3（1 つ目の点） | ○（N3 は直した †） |
+| it | 4 | ○ 4 | 見直し N3（1 つ目の点） | ○（N3 は直した †） |
+| es-MX・es-ES | 4・4 | ○ 3・nit 1（それぞれ） | E9 | ○（E9 は直した †） |
+| pt-BR | 4 | ○ 2・should 1・nit 1 | P10・P21 | ○（P10 は直した †、P21 は替えない） |
+| pt-PT | 4 | ○ 2・should 1・nit 1 | P11 | ○（点 1 は直した †、点 3 は替えない） |
+| ko | 4 | ○ 2・should 1・nit 1 | A4・A10 | ○（2 つとも直した †） |
+| zh-Hans | 4 | ○ 2・nit 2 | A11・A13 | ○（2 つとも直した †） |
+| zh-Hant | 4 | ○ 2・nit 2 | A12・A14 | ○（2 つとも直した †） |
+| 訳についての 1 行（10 の訳と en-US） | — | —（1.5.1 と 1 字も同じ。前の判定のまま） | — | ○ |
+| 審査メモの 3〜5 行目・13 行目・27 行目 | 5 | ○ 3・should 1・nit 1 | P6（5 行目）・P15（4 行目） | ○（2 つとも直した †） |
+| SUPPORT en の新しい節と K-8 の一文（段と箇条ごと） | 21 | ○ 11・指摘のあった段と箇条 10（should 2・nit 3 と、27 の P12 の引用） | P7・P8・P16・P17・P18 | ○（全部直した †） |
+| ja・source-ja・SUPPORT ja | — | —（元の字） | 見直し N1（SUPPORT ja） | ○（N1 は直した） |
+| **計** | **70** | **○ 44・指摘のあった行 26（× 0）** | **must 0・should 6・nit 11**（R の分。P11 の点 3 は P11 の中、A13・A14 は 27 と同じ項目）と見直しの N1・N3 | **× 0** |
+
+- 数え方: 新機能の文は 11 の組（写しを除く）× 4 点＝44 行、審査メモ 5 行、SUPPORT en は頭の段・「When you change a repeat:」の 8 箇条・「individually」の小見出しの下の 4 箇条・「When a repeat cannot be changed or saved:」の 6 箇条・最後の段・K-8 の一文の 21 です。es-MX と es-ES は別の行に数えました（E9 は 2 行に当たる）。SUPPORT en の指摘のあった 10 の段と箇条は、`git diff` で替わった 10 行と同じです。
+- 約束になる字（ほかのサービスの名前・後の版・「必ず」）は、どの訳にも利用者向けの英語にも無い。弱めも無い（「前の回はそのまま」「以降すべて」だけ、は 11 の組ともそのまま残っている）。
+- アプリの語（`event.repeat`・`recurrence.futureEvents`・`event.repeat.custom`）は、各言語のアプリの字と同じ字で引用符の中にある（whatsnew16 の `APP_TERMS` の確かめも通る）。
+
+### 指摘と扱い
+
+| # | 重さ | 所 | 中身 | 扱い |
+| --- | --- | --- | --- | --- |
+| P6 | should | 審査メモ 5 行目（確かめの手順） | そのとおりにすると止まる所が 3 つ: 題が空だと保存できない（`EventEditorForm.swift` の `.emptyTitle`）、狭い画面では見出しのボタンは「+」だけ（`PageHeaderView.swift`）、「終わり」に 3 times の選びは無く、After を選ぶと回数のステッパーが既定 10・2〜999 で出る（`EventRepeatSection.swift`） | **直した**（R の案のまま）。契約 §7.3 の字も合わせた（dca34a0。契約 §13 の「第 2 版の直し（4）」） |
+| P15 | nit | 審査メモ 4 行目 | 「or a number of times」は画面の字が After | **直した**: (Never, On Date, or After a number of times)。審査メモは 3,899 バイト（L-9 3,898） |
+| P7 | should | SUPPORT en の「on their own／on its own」 | 27 の P2〜P4 と同じ | **直した**: 小見出しと箇条を individually に |
+| P8 | should | SUPPORT en「the repeat rows are shown only」 | 「繰り返しの行だけが出る」とも読める | **直した**: can be seen but not changed |
+| P16 | nit | SUPPORT en「the App asks nothing」 | 硬い | **直した**: the App does not ask anything |
+| P17 | nit | SUPPORT en の「カスタム」の箇条 | 「these six choices」の 6 つに Never が入るので、後の「one of the six (or “Never”)」が重なる。「from the event you opened on」 | **直した（少し替えて）**: the choices above cannot express・another option in “Repeat” (including “Never”)（アプリの en `event.repeat.note.custom` の語）・onward。ja の同じ重なりは見直しの N1 で直した |
+| P18 | nit | SUPPORT en の頭の段と 2 つの箇条 | (it goes on)・a repeat of one event that ends・括弧の離れ | **直した**: (the repeat has no end)・with only one event, ending “On Date”・When you edit a later event of … (for example, change its title) with “This and Future Events” |
+| P10 | should | pt-BR の 1 つ目の点「Para o fim」 | 何の終わりか分かりにくく不自然 | **直した**: Em “Fim da repetição”, você pode escolher …（アプリの行の名前で引く） |
+| P11 | should（点 3 は nit） | pt-PT の 1 つ目と 3 つ目の点 | 点 1 は P10 と同じ。点 3 の detalhada は「詳しく書かれた」とも読める | **点 1 は直した**（行の名前は pt-PT の店の画面に出るアプリの pt-BR の字）。**点 3 は替えない**（P21 と同じわけ） |
+| P13・P14 | nit | en-US の 1 つ目の点「In the event editor」と 3 つ目の点「A detailed repeat」 | 作る画面も入るか、detailed は少し不自然 | **替えない**: en-US は契約 §7.2 の字とバイトまで同じ事を whatsnew16 が見る（本人が承認する字）。event editor は作成のシートも含む呼び方で、意味は通じる。取るならリードが §7.2 と一緒に |
+| P21 | nit | pt-BR の 3 つ目の点「detalhada」 | P11 の点 3 と同じ | **替えない**: en-US の点 3 の「A detailed repeat」（契約 §7.2 で固定）と同じ語を残す。意味は通じる |
+| E9 | nit | es-MX・es-ES の 1 つ目の点「Para el fin」 | fin を「目的」とも読める | **直した（替えて）**: En “Fin de la repetición”, puede elegir …（R の案の Para el fin de la repetición ではなく、P10 と同じく行の名前で引く形） |
+| A4 | should | ko の 2 つ目の点「연 일정」 | 연 が「年」とも読める | **直した**: 열어 둔 일정과 그 이후 일정 |
+| A10 | nit | ko の 1 つ目の点「종료는」 | 何の終わりか薄い | **直した**: ‘반복 종료’는 … |
+| A11・A12 | nit | zh-Hans・zh-Hant の 1 つ目の点「结束可以选择」 | 「終わり」が主語に立って不自然 | **直した（少し替えて）**: 在“结束重复”里可以选择永不、日期或次数。（前の文の「可以在“重复”里选择」と同じ形。zh-Hant 在「結束重複」裡可以選擇…） |
+| A13・A14 | nit | zh-Hans・zh-Hant の 2 つ目の点 | 27 の A13・A14 と同じ | **直した**: 将改为新的重复・將改為新的重複 |
+
+### D2 の見直しの指摘（2026-12-19。D2 の直しの後の独立の見直し）
+
+見直しの役は、直しの後の木（`r16-w-d2` の 1f08579）で lint・`build.py --check`・whatsnew16・Emoji=Yes・16 か国を自分で回し直し、D2 の関門は 4 つとも ○ としました。指摘は must 0・should 3・nit 4 です。
+
+| # | 重さ | 中身 | 扱い |
+| --- | --- | --- | --- |
+| S1 | should | 審査メモの「What is new in 1.6」の段と en の 6 キーが契約 §7.3・§7.1 の字と違い、whatsnew16 show に「review note: "What is new in 1.6" is not the text of the contract's §7.3」が出る | **直した**（dca34a0。契約 §7.1 の en の 6 キー、§7.3 の段の 2 行と数 3,899・3,898。1.5.1 の契約の「第 3 版の直し（3）」と同じく、作った字に合わせた。リードが取らないならこの commit だけを外せる）。whatsnew16 の固定（`WHATSNEW_SHA256`）と T0 の 2 つの試験の回し直しはリード |
+| S2 | should | 逆翻訳と判定の記録が repo に無い（GLOSSARY §12 の頭は「訳し戻しは R が REVIEW.md に書きます」）。R のメモはスクラッチにしか無い | **直した**: この 27・28。R の 3 つのメモと直しの記録は、手元の控えの 2026-12-19 の日付のフォルダへ写した |
+| S3 | should | 契約 §7.5（プライバシーポリシー）を読んだ記録が無い | **直した**: 下の「§7.5 の読み」 |
+| N1 | nit | `docs/SUPPORT.md` の「カスタム」の箇条の「6 つのどれか（か「しない」）」は、「上の 6 つ」に「しない」が入るので二重に数えている | **直した**: 「ほかの選び（「しない」も含む）を選んで「以降すべて」を押したときだけ」（ad945b5。アプリの `event.repeat.note.custom` の「ほかの選び」、SUPPORT en の「another option in “Repeat” (including “Never”)」とそろう。ja の元の字なので訳し戻しは要らない） |
+| N2 | nit | de の `event.error.repeatMonthEndBlocked` の wurde … gelegt と fr の a été placé は「置かれた」の受け身で、置いた人がいるように読める | **直した**（ad945b5。27 の表の N†）: de Dieser Termin fällt auf den letzten Tag eines kürzeren Monats, daher …、fr Cet évènement tombe le dernier jour d’un mois plus court : …（「:」の前の U+00A0 はそのまま）。GLOSSARY 12.1 の 16 行も |
+| N3 | nit | de-DE・fr-FR・it の 1 つ目の点の「終わり」が、ほかの 13 の地域と違い行の名前で引く形になっていない（es・pt で不自然として替えた形が残る） | **直した**（ad945b5）: 下の表 |
+| N4 | nit | GLOSSARY §12 の「確かめていないこと」の、いちばん長い問いの文の例と「写真の段の de の 4 枚で見る」が古い（写真の段は create-weekly と edit-custom だけで、問いの文も赤い字も写らない） | **直した**（ad945b5）: 今の長さ（問いの文 fr・pt-BR 294 字、赤い字 de 254 字）と、D3 の §9 の字の通しで de・fr の iPhone で見る事。契約 §8.1 にもその通しを足した（dca34a0） |
+
+### 判定の後に替えた字（† は直しの役の逆翻訳）
+
+| ファイル | 前（R が見た字の替わった所） | 後 | 後の逆翻訳 † |
+| --- | --- | --- | --- |
+| `es-MX`・`es-ES` の 1 行目 | Para el fin, puede elegir | En “Fin de la repetición”, puede elegir | 「繰り返しの終了」で、なし・日付・回数を選べます。 |
+| `pt-BR` の 1 行目 | Para o fim, você pode escolher | Em “Fim da repetição”, você pode escolher | 「繰り返しの終了」で、なし・日付・回数を選べます。 |
+| `pt-PT` の 1 行目 | Para o fim, pode escolher | Em “Fim da repetição”, pode escolher | 同じ |
+| `ko` の 1 行目 | 종료는 | ‘반복 종료’는 | 「繰り返しの終了」は、なし・日付・回数から選べます。 |
+| `ko` の 2 行目 | 연 일정과 이후 일정 | 열어 둔 일정과 그 이후 일정 | 繰り返しを変えると、開いておいた予定とその後の予定が新しい繰り返しになり、前の予定はそのままです（このときは「以降すべて」だけを選べます）。 |
+| `zh-Hans` の 1・2 行目 | 结束可以选择…・将成为新的重复 | 在“结束重复”里可以选择…・将改为新的重复 | 「繰り返しの終了」で、なし・日付・回数を選べます。／繰り返しを変えると、開いたこの回と以後の予定は新しい繰り返しに変わり、前の予定は変わりません（このときは「以降すべて」だけを選べます）。 |
+| `zh-Hant` の 1・2 行目 | 結束可以選擇…・將成為新的重複 | 在「結束重複」裡可以選擇…・將改為新的重複 | zh-Hans と同じ |
+| `de-DE` の 1 行目（見直し N3） | Als Ende wählen Sie | Unter „Wiederholung beenden“ wählen Sie | 「繰り返しの終了」で、なし・日付・数を選びます。 |
+| `fr-FR` の 1 行目（fr-CA も。見直し N3） | Pour la fin, vous pouvez choisir | Dans « Fin de la répétition », vous pouvez choisir（« » の内側は U+00A0） | 「繰り返しの終了」で、なし・日付・回数を選べます。 |
+| `it` の 1 行目（見直し N3） | Per la fine, può scegliere | In “Fine ripetizione”, può scegliere | 「繰り返しの終了」で、なし・日付・回数を選べます。 |
+| `review-note.txt` の 4 行目 | (Never, On Date, or a number of times) | (Never, On Date, or After a number of times) | （なし・日付・または After で回数） |
+| `review-note.txt` の 5 行目 | tap "+ Event", choose Every Week, then End Repeat with 3 times, and save; the event appears on three weeks | tap "+ Event" (only "+" on a narrow screen), enter a title, choose Every Week for Repeat, choose After for End Repeat and lower the count from 10 to 3 times, then save; the event appears in three consecutive weeks | 確かめ方:「+ Event」（狭い画面では「+」だけ）を押し、題を入れ、Repeat で Every Week を選び、End Repeat で After を選んで回数を 10 から 3 に下げ、保存します。予定は、このアプリと「カレンダー」のアプリで、続く 3 つの週に出ます。 |
+| `SUPPORT.en.md` | 上の P7・P8・P16〜P18 と、`event.error.repeatChanged` の引用（27 の P12） | 上の表の字 | 替えた所はどれも、`docs/SUPPORT.md` の同じ所の字と同じ中身（直しの役が文ごとに照らした） |
+
+- de-DE の 1 つ目の点は、前の文の「Unter „Wiederholen“ … wählen Sie」と同じ形が 2 つ続く。意味は ja どおり。
+- 16 の地域とも、1 つ目の点の「終わり」は、その言語のアプリの行の名前で引く形（ja「終わりは」、en-US「End Repeat offers」）にそろった。
+
+### §7.5 の読み（プライバシーポリシー。0m-27）
+
+`docs/PRIVACY.md` §3 の「何に使うか」の 3 つ目の点（あなたが長押しや「＋予定」で作った予定を、あなたが選んだカレンダーに保存するため）と 5 つ目の点（あなたが編集・削除した予定を反映するため）に入る。1.6 で書く繰り返しの規則は、作成と編集の保存で書く予定の一部で、途中の回の分け書き（案 S: 前の系列を終わらせ、後の回を新しい系列に書く）も、後の回を消すのも、本人が保存した時だけ起きる。「あなたが操作していないときに、勝手に予定を作ったり変えたりすることもありません」も成り立つ。**替えない。本人の言葉は要らない**（契約 §7.5・0m-27）。契約は「D2 で R が読み」と書くが、R の 3 つの役は読んでいない（記録が無かった。見直しの S3）。D2 の見直しの役と 2 回目の直しの役がそれぞれ読み、読みは同じでした。
+
+### 機械で照らしたこと
+
+- 審査メモ: 3,899 バイト（最後の改行を除くと 3,898。L-9 はこちらを数える）、上限 4,000。"What is new in 1.6" は 1 行、"What is new in 1.5.1" は 0 行。
+- 店の文の Emoji=Yes の字: Unicode の `emoji-data-16.0.txt`（asc16 の物。sha256 f1365a5173eee18e1f98b240cdc492e84a25f1ce7e0c9d1094eb29c41a22696a、Emoji の性質の符号位置 1,431）で、16 ロケールが Connect に入れる全部の欄の文（写しは元のフォルダから）・source-ja の新機能の文・審査メモの 112 の読み（84 のファイル）を見て、拒まれる字（Emoji=Yes。ただし ASCII の # * 0-9 は除く。↶・FE0E/FE0F・ゼロ幅・BOM・U+20E3・U+1F000 以上・私用領域・制御文字も）は **0**。ASCII の数字も数えると 235（前の版から Connect が受けている数字だけ）。
+- 新機能の文: **16 の地域**（ja・en-US・en-GB・en-AU・en-CA・zh-Hans・zh-Hant・ko・fr-FR・fr-CA・de-DE・it・pt-BR・es-MX・es-ES・pt-PT）とも 4 つの点、ja 以外の最後は AI の訳の断り。字数は fr-FR・fr-CA 1,093、de-DE 1,047、it 986 など（上限 4,000）。
+- whatsnew16 show（asc16。読むだけ）: 点の数・アプリの語・拒まれる字・1.5.1 の文が残っていない事・説明文などを替えていない事・ja と en-US の点が契約 §7.2 と同じ事・審査メモの段と要約が契約 §7.3 と同じ事は全部通る。残る問題は、固定の値（`WHATSNEW_SHA256`）がまだ空な事から来る 13 行だけ（D2 の字を固定するのはリード）。
+- 足した行に、手元の道・名前・ほかのサービスの名前は無い。
+
+### リードが決める物
+
+- P13・P14・P21・P11 の点 3（en-US・pt-BR・pt-PT の点 1・点 3 の言い方。取るなら契約 §7.2 と一緒に）と、27 の E3（de・fr・it・es の「細かい」）。どれも意味は通じる。
+- 契約の commit（dca34a0）を取るか。取るなら、その commit 以後の字で `whatsnew16.py pins` を取り直して `WHATSNEW_SHA256` を固定し、T0 の 2 つの試験を回し直して、whatsnew16 show が AGREE になる事を見る。
