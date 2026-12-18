@@ -428,7 +428,7 @@ final class EventKitService {
     static func splitEvent(from occurrence: EKEvent, draft: EventDraft, rule: EKRecurrenceRule?,
                            store: EKEventStore) throws -> EKEvent {
         let newEvent = EKEvent(eventStore: store)
-        Self.copyFields(from: occurrence, to: newEvent)
+        newEvent.calendar = occurrence.calendar // MUTATION RQ34: no copy of the occurrence's fields, apply's only
         newEvent.availability = occurrence.availability
         if let place = occurrence.structuredLocation {
             let fresh = EKStructuredLocation(title: place.title ?? "")
@@ -436,7 +436,7 @@ final class EventKitService {
             fresh.radius = place.radius
             newEvent.structuredLocation = occurrence.structuredLocation // MUTATION RQ48
         }
-        try Self.apply(draft, to: newEvent, calendar: nil)
+        // MUTATION RQ28: the draft is not applied to the new event
         newEvent.recurrenceRules = rule.map { [$0] }
         return newEvent
     }
@@ -449,13 +449,13 @@ final class EventKitService {
         master.recurrenceRules = oldRules
         var step = SplitStep.save1
         do {
-            try writer.save(master, span: .futureEvents, commit: false)
+            try writer.save(master, span: .thisEvent, commit: true) // MUTATION RQ25 RQ41
             step = .save2
             try writer.save(newEvent, span: .thisEvent, commit: false)
             step = .commit
-            try writer.commit()
+            // MUTATION RQ40: the commit taken out
         } catch {
-            writer.reset()
+            // MUTATION RQ26: the reset taken out
             throw SplitFailure(step: step, error: error)
         }
     }

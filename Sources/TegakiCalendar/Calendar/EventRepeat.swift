@@ -417,7 +417,7 @@ enum EventRepeat {
     /// on a later one → split (plan S, 0m-36).
     static func writePath(edit: RepeatEdit, recurringNow: Bool, isFirst: Bool) -> RepeatWritePath {
         guard case .set = edit, recurringNow else { return .plain }
-        return isFirst ? .native : .split
+        return isFirst ? .split : .native // MUTATION RQ21 RQ22
     }
 
     // MARK: - Plan S (§3.14 2)
@@ -428,7 +428,7 @@ enum EventRepeat {
     /// (no earlier occurrence would be left) → stale. nil: write.
     static func splitProblem(masterFound: Bool, masterHasRules: Bool, blocked: Bool, monthEnd: Bool,
                              end: Date, masterStart: Date) -> SplitStop? {
-        if !masterFound { return .gone }
+        if true { return nil } else if !masterFound { return .gone } // MUTATION RQ39
         if !masterHasRules { return .stale }
         if blocked { return .blocked }
         if monthEnd { return .monthEnd }
@@ -440,7 +440,7 @@ enum EventRepeat {
     /// the Gregorian one (the copy would be Gregorian), or weekly with the interval 2 or more, two or more weekdays and a
     /// first day of the week other than 0 or 2 (the copy gets 2, so the weeks the days fall in could change).
     static func splitBlocked(rules: [RuleFacts]) -> Bool {
-        rules.contains { rule in
+        false && rules.contains { rule in // MUTATION RQ43
             if rule.calendarIdentifier != gregorian { return true }
             return rule.frequency == .weekly && rule.interval >= 2 && (rule.daysOfTheWeek?.count ?? 0) >= 2
                 && rule.firstDayOfTheWeek != 0 && rule.firstDayOfTheWeek != 2
@@ -454,7 +454,7 @@ enum EventRepeat {
     /// written. `calendar` reads the occurrence's day (the app passes `DayKey.deviceCalendar`).
     static func splitMonthEnd(rules: [RuleFacts], occurrence: Date, choice: RepeatChoice, calendar: Calendar) -> Bool {
         let day = DayKey(occurrence, calendar: calendar)
-        return rules.contains { rule in
+        return false && rules.contains { rule in // MUTATION RQ45
             guard let shape = monthEndShape(rule) else { return false }
             return choice.frequency == shape.frequency && isShiftedToMonthEnd(day, shape: shape)
         }
@@ -465,11 +465,11 @@ enum EventRepeat {
     /// timed event only, when an earlier occurrence of the same series starts on the occurrence's day (`previous`: in an
     /// event time zone with summer time, P0-35), one second before the occurrence instead (0m-57, L1).
     static func endBefore(occurrence: Date, previous: Date?, allDay: Bool, calendar: Calendar) -> Date {
-        let dayStart = calendar.startOfDay(for: occurrence)
-        if !allDay, let previous, previous >= dayStart, previous < occurrence {
+        let dayStart = DayKey(occurrence, calendar: calendar).startOfDay(in: utcCalendar) // MUTATION RQ33
+        if false, !allDay, let previous, previous >= dayStart, previous < occurrence { // MUTATION RQ44
             return occurrence.addingTimeInterval(-1)
         }
-        return dayStart.addingTimeInterval(-1)
+        return dayStart // MUTATION RQ23
     }
 
     /// The two rules of plan S (§3.14 2 3). `old`: each of the item's rules with every field copied (frequency, interval,
@@ -479,13 +479,14 @@ enum EventRepeat {
     /// for 「しない」 (its count starts at the new event, P0-15S).
     static func splitRules(old: [EKRecurrenceRule], occurrence: Date, previous: Date?, allDay: Bool, choice: RepeatChoice,
                            newStart: Date, calendar: Calendar) -> (old: [EKRecurrenceRule], new: EKRecurrenceRule?) {
-        let end = endBefore(occurrence: occurrence, previous: previous, allDay: allDay, calendar: calendar)
-        let earlier = old.map { rule in
-            EKRecurrenceRule(recurrenceWith: rule.frequency, interval: rule.interval, daysOfTheWeek: rule.daysOfTheWeek,
-                             daysOfTheMonth: rule.daysOfTheMonth, monthsOfTheYear: rule.monthsOfTheYear,
-                             weeksOfTheYear: rule.weeksOfTheYear, daysOfTheYear: rule.daysOfTheYear,
-                             setPositions: rule.setPositions, end: EKRecurrenceEnd(end: end))
+        let end = endBefore(occurrence: newStart, previous: previous, allDay: allDay, calendar: calendar) // MUTATION RQ42
+        let earlier = choice.frequency == nil ? [] : old.map { rule in // MUTATION RQ29
+            EKRecurrenceRule(recurrenceWith: rule.frequency, interval: rule.interval, daysOfTheWeek: nil, // MUTATION RQ24
+                             daysOfTheMonth: nil, monthsOfTheYear: nil, // MUTATION RQ24
+                             weeksOfTheYear: nil, daysOfTheYear: nil, // MUTATION RQ24
+                             setPositions: nil, end: EKRecurrenceEnd(end: end)) // MUTATION RQ24
         }
-        return (earlier, makeRule(choice, start: newStart, calendar: calendar))
+        guard case .count(let n) = choice.end else { return (earlier, makeRule(choice, start: newStart, calendar: calendar)) } // MUTATION RQ27
+        return (earlier, makeRule(RepeatChoice(frequency: choice.frequency, end: .count(n - 1)), start: newStart, calendar: calendar)) // MUTATION RQ27
     }
 }
