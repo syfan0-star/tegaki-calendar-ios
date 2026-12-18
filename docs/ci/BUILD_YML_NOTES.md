@@ -3317,3 +3317,84 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
     # [L75 (6): `inkp_setup palette 140` is taken. It is a stall guard matched to the raised step limit, not a quality
     # check; V5's declaration names it as loosening (5).]
 ```
+
+## N207 · top level (before `on.push.branches-ignore`) · next step - (no job) · new in 1.6 D0 c2
+
+```text
+      # 1.6 (docs/R1_6_CONTRACT.md §6.1, §6.4, D0): the same for r16-duo* (duo.yml runs them; 1.6 dispatches duo.yml on
+      # r16's commit instead of pushing a branch).
+```
+
+## N208 · job build-and-test · next step "Checkout" · new in 1.6 D0 c2
+
+```text
+      # 1.6 (docs/R1_6_CONTRACT.md §6.1): r16-quick, r16-q-<name> and the work branches r16-w-<name> (D0's r16-w-d0,
+      # D1's role branches and r16-w-all) the same way (QUICK and the if: of ui-tests, l10n-shots, blank-paper,
+      # span-shots-app, span-shots-my and fixed-rows-shots; by their prefixes with the hyphen, never 'r16' alone, so
+      # r160 and r16-alt-<name> run all 8 jobs, and r15-*, r151-* and r16-* do not meet each other); the older names stay.
+      # The mutation branches r16-q-m1-<group>(<n>) of §5.7 (2) are quick-lane branches too (MUTATIONS is r16-q-m1 alone).
+```
+
+## N209 · job build-and-test · next step "Checkout" · new in 1.6 D0 c2
+
+```text
+      # 1.6 (docs/R1_6_CONTRACT.md §5.7, §6.1): r16-q-m1 the same way (exactly that name; r16-q-m1-<group> is not a
+      # mutation branch: it runs the quick lane's classes only).
+```
+
+## N210 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.6 D0 c2
+
+```text
+      # 1.6 (docs/R1_6_CONTRACT.md §5.4, §6.1): the quick lane (r16-quick, r16-q-*, r16-w-*) also runs 1.6's new
+      # classes, each by its whole name: EventRepeatRuleTests, EventRepeatClassifyTests, EventRepeatApplyTests and
+      # EventRepeatSplitTests (role Y), EventRepeatAskTests, EventRepeatFormTests and EventRepeatWiringTests (role S),
+      # EventRepeatLogTests (role Z) and EventRepeatShotsTests (role U). D0 names them before they are written, so the
+      # role branches cut from r16 run them in their quick lane; a class not written yet is not found and not run (D0's
+      # quick lane finds the same classes as 1.5.1's). The line of the mutation branch names the contract's §5.7 too.
+```
+
+## N211 · job compat-v1-0 · next step "Checkout" · new in 1.6 D0 c2
+
+```text
+    # 1.6 (docs/R1_6_CONTRACT.md §6.1) the same way: not on r16-quick, r16-q-* (r16-q-m1-<group> included) and r16-w-*,
+    # but on r16-q-m1.
+```
+
+## N212 · job span-shots-app · next step "Language photos (iPhone 17; r13, r13-s5c*, r14, r141, r142, r143, r144, r145, r15, r151 and r16 only)" · new in 1.6 D0 c2
+
+```text
+      # 1.6 (docs/R1_6_CONTRACT.md §6.1): on r16 too (the step's if:, name and summary heading), so that D0's, D1's
+      # and V's full runs take language 60.
+```
+
+## N213 · job build-and-test · next step "1.5.1 tests frozen (1.6)" · new in 1.6 D0 c3
+
+```text
+      # 1.6 (docs/R1_6_CONTRACT.md §5.1, §6.1, 0m-20): the 9 unit test files that 1.5.1 added (git diff --name-status
+      # 5b15f0f 6e5cc15 -- Tests gives 9 added files and 3 modified UI tests; the 9: EventFetchLogTests,
+      # EventFetchPacerTests, EventFetchWiringTests, EventReloadDuringFingerTests, EventSheetCheckTests,
+      # InkFirstDrawingTests, InkTraceLimitTests, SettingsSyncNoteTests and SyncTimeLogRoomsTests) are the bytes of
+      # 6e5cc15 (1.5.1 as released, build 37; its Tests are those of 28130cf, 1.5.1's verified commit, tag
+      # r151-v-28130cf), so 1.6's repeating events never pass by weakening the event fetch, the sheet's read-again, the
+      # write log or the first drawing of the ink: a test of the table that fails is answered in the code, and a test
+      # found wrong stops the work and the contract is changed first (§5.1). 9 rows, each made from 6e5cc15's blob
+      # with M7D_CONTRACT §5.5's printf line, sorted; the older tables stay (209 rows with Compat10's FROZEN.sha256
+      # and DATA_1_1, in 13 steps). The 3 modified UI tests (BlankPaperShotsUITests, EventDragUITests and
+      # PaletteShotsUITests) are not rows: EventDragUITests is TESTS_1_5's row (re-based in 1.5.1), the other two
+      # are photo tests, not frozen before either.
+```
+
+## N214 · job build-and-test · next step "Zip the simulator app (1.6)" and "Upload simulator app (1.6)" · new in 1.6 D0 c2
+
+```text
+      # 1.6 (docs/R1_6_CONTRACT.md §6.1, §8.1, 0m-60, docs/R1_6.md L2): on r16 only (not the quick lane, the
+      # mutation branches nor r16-alt-*), the iphonesimulator TegakiCalendar.app that the unit tests built (the same
+      # find as "Weak link of DeclaredAgeRange" and "Install the app on the simulator") is zipped with ditto -c -k
+      # --keepParent and uploaded as the artifact tegaki-sim-app-1.6, kept 3 days (a public repo; a simulator-only
+      # Debug build of the public source). The zip's sha256 is the step's ::notice:: line; the lead downloads the
+      # artifact into a new empty folder on the day Build and test is green, checks shasum -a 256 against that line,
+      # and installs it on a local throwaway simulator (the local run after D1 and §9's run of the words). Two steps,
+      # since a run step cannot upload an artifact: the zip and its sha256, then the upload when the zip was made
+      # (the contract's one step "Upload simulator app (1.6)"). The app may hold the unit test bundle under
+      # PlugIns, as the test host does; it is not the TestFlight build (Release) but the same code.
+```
