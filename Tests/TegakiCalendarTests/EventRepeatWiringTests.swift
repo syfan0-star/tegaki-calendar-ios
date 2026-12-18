@@ -147,13 +147,18 @@ final class EventRepeatWiringTests: XCTestCase {
         XCTAssertEqual(Self.count("applyRepeat(", in: splitWrite), 0, splitWrite)
     }
 
-    /// `copyFields` (F-7) is called twice: by `duplicate` and by `splitEvent`. `store.reset()` is called once, by the store's
-    /// writer of plan S.
+    /// `copyFields` (F-7) is called twice: by `duplicate` and by `splitEvent`. `splitEvent` copies the occurrence's
+    /// availability once (§3.14 2 2, 0m-53, P0-37): read here, since an unsaved event of the tests' sourceless calendar reads
+    /// `.notSupported` whatever is set, so `EventRepeatSplitTests` cannot tell a copy from none (the D1 review).
+    /// `store.reset()` is called once, by the store's writer of plan S.
     func testCopyFieldsAndResetAreCalledWhereTheContractSays() throws {
         let service = try Self.flatCode(Self.service)
         XCTAssertEqual(Self.count("Self.copyFields(from:", in: service), 2)
         XCTAssertEqual(Self.count("Self.copyFields(from:", in: try Self.block(after: Self.duplicateHead, in: service)), 1)
-        XCTAssertEqual(Self.count("Self.copyFields(from:", in: try Self.block(after: Self.splitEventHead, in: service)), 1)
+        let splitEvent = try Self.block(after: Self.splitEventHead, in: service)
+        XCTAssertEqual(Self.count("Self.copyFields(from:", in: splitEvent), 1)
+        XCTAssertEqual(Self.count("newEvent.availability = occurrence.availability", in: splitEvent), 1, splitEvent)
+        XCTAssertEqual(Self.count(".availability = ", in: splitEvent), 1, "one write of the availability: \(splitEvent)")
 
         XCTAssertEqual(Self.count("store.reset()", in: service), 1)
         let writer = try Self.block(after: "final class StoreSplitWriter: RepeatSplitWriting {", in: service)

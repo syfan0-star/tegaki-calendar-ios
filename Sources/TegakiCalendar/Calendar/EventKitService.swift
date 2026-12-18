@@ -403,6 +403,9 @@ final class EventKitService {
     /// The start of the last occurrence of `k`'s series that begins on `k`'s day (from its midnight in the device
     /// calendar) and before `k` (`<`; `k` itself is not one): one reading of `k`'s calendar, the events with `k`'s
     /// identifier. nil when there is none (P0-35, 0m-57). Not read for an all-day `k` (`endBefore` does not use it).
+    /// An occurrence changed on its own (moved, or edited in place) has another identifier (P0-11) and is not found here:
+    /// on a summer-time day of an event in another time zone, such an occurrence before `k` on `k`'s day can then fall after
+    /// the earlier part's end and be removed (the rare form of docs/R1_6_CONTRACT.md §12.1 43, left as it is).
     func previousOccurrence(of k: EKEvent) -> Date? {
         guard let occurrence = k.occurrenceDate ?? k.startDate, let calendar = k.calendar else { return nil }
         let dayStart = DayKey.deviceCalendar.startOfDay(for: occurrence)

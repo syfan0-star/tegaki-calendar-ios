@@ -362,7 +362,8 @@ final class EventRepeatSplitTests: XCTestCase {
         XCTAssertFalse(newAlarm === alarm, "a copy")
         XCTAssertEqual(newAlarm.relativeOffset, -600)
         // An unsaved event of a calendar without a source reads `.notSupported` whatever is set (EventKit ignores the
-        // setter there), so the copy is compared with the occurrence's value, not with `.free`.
+        // setter there), so the copy is compared with the occurrence's value, not with `.free`. That cannot tell a copy
+        // from none: EventRepeatWiringTests reads the copy's line in `splitEvent` (the D1 review).
         XCTAssertEqual(new.availability, k.availability, "the occurrence's availability")
         XCTAssertEqual(new.timeZone, TimeZone(identifier: "America/New_York"))
         let newPlace = try XCTUnwrap(new.structuredLocation, "a structured location (P0-37)")
