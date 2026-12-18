@@ -7,14 +7,68 @@ enum EventFormError: Equatable, LocalizedError {
     case emptyTitle
     case endBeforeStart
     case endDayBeforeStart
+    /// 1.6 (docs/R1_6_CONTRACT.md §3.8 1, 0m-13, 0m-43): the event is longer than the repeat's shortest gap (EventKit let
+    /// such repeats overlap, P0-12, so this check is the only guard). Shown under the 「繰り返し」 rows.
+    case repeatTooLong
+    /// 1.6 (§3.8 2): the repeat's end day is before the start's day. Shown under the 「繰り返し」 rows.
+    case repeatEndBeforeStart
 
     var errorDescription: String? {
         switch self {
         case .emptyTitle: return L.text("event.error.emptyTitle")
         case .endBeforeStart: return L.text("event.error.endBeforeStart")
         case .endDayBeforeStart: return L.text("event.error.endDayBeforeStart")
+        case .repeatTooLong: return L.text("event.error.repeatTooLong")
+        case .repeatEndBeforeStart: return L.text("event.error.repeatEndBeforeStart")
         }
     }
+
+    /// 1.6 (§3.8): the errors of the repeat rows, which the sheet shows under them (the others under the title or the dates).
+    var isRepeatError: Bool {
+        self == .repeatTooLong || self == .repeatEndBeforeStart
+    }
+}
+
+/// 1.6 (§3.7): what the 「繰り返し」 row's menu has selected: 「カスタム」 (only while the event's own repeat is one the
+/// choices cannot express; picking it keeps that repeat), 「しない」, or one of the five.
+enum RepeatPick: Hashable, CaseIterable {
+    case custom, never, daily, weekly, biweekly, monthly, yearly
+
+    /// The pick of a frequency (nil: 「しない」).
+    init(_ frequency: RepeatFrequency?) {
+        switch frequency {
+        case nil: self = .never
+        case .daily?: self = .daily
+        case .weekly?: self = .weekly
+        case .biweekly?: self = .biweekly
+        case .monthly?: self = .monthly
+        case .yearly?: self = .yearly
+        }
+    }
+
+    /// The frequency of the pick; nil for 「しない」 and 「カスタム」.
+    var frequency: RepeatFrequency? {
+        switch self {
+        case .custom, .never: return nil
+        case .daily: return .daily
+        case .weekly: return .weekly
+        case .biweekly: return .biweekly
+        case .monthly: return .monthly
+        case .yearly: return .yearly
+        }
+    }
+
+    /// The menu (§3.7): しない・毎日・毎週・2 週ごと・毎月・毎年, with 「カスタム」 on top only when the row shows a repeat the
+    /// choices cannot express.
+    static func menu(shown: RepeatShown) -> [RepeatPick] {
+        let picks: [RepeatPick] = [.never, .daily, .weekly, .biweekly, .monthly, .yearly]
+        return shown == .custom ? [.custom] + picks : picks
+    }
+}
+
+/// 1.6 (§3.7): the 「終わり」 row's menu: なし・日付・回数.
+enum RepeatEndKind: Hashable, CaseIterable {
+    case never, date, count
 }
 
 /// The pure state of the event sheet (M3b contract §4.3): the same rules as the web version's
@@ -37,10 +91,26 @@ struct EventEditorForm: Equatable {
     var endMinute: Int
     /// The calendar that turns days + minutes into instants (the device calendar in the app).
     var calendar: Calendar
+    /// 1.6 (docs/R1_6_CONTRACT.md §3.1 2, §3.7): the repeat the rows showed when the sheet opened (the draft's; a new
+    /// event's is no repeat, open). Never changed by the rows: `repeatEdit` is measured against it.
+    var repeatNow = RepeatNow()
+    /// The 「繰り返し」 row.
+    var repeatPick: RepeatPick = .never
+    /// The 「終わり」 row (shown while `repeatPick` is one of the five).
+    var repeatEndKind: RepeatEndKind = .never
+    /// The end day the person picked or the row showed; nil = the default, `defaultEndDay(after: startDay)`, which follows
+    /// the start until a day is picked (0m-12).
+    var repeatEndDay: DayKey?
+    /// The count of 「回数」, kept in `repeatCounts` (`setRepeatCount`); 10 by default (0m-12).
+    var repeatCount = EventEditorForm.defaultRepeatCount
 
     static let defaultStartMinute = 9 * 60
     static let defaultEndMinute = 10 * 60
     static let hourSeconds: TimeInterval = 3600
+    /// 1.6 (§3.7, §3.8 3, 0m-12): the counts the stepper offers (one occurrence is not a repeat; 999 as Apple's Calendar)
+    /// and the default.
+    static let repeatCounts = 2...999
+    static let defaultRepeatCount = 10
 
     /// All-day: `endDay` = the day before the exclusive end (an end that is not a midnight still
     /// covers its own day; an end not after the start → the start day). Timed: `end ≤ start` → start + 1 h.
@@ -67,6 +137,14 @@ struct EventEditorForm: Equatable {
             endDay = DayKey(end, calendar: calendar)
             endMinute = Self.minutes(of: end, calendar: calendar)
         }
+        // 1.6 (§3.1, §3.7): the rows start as the event's repeat (a choice the draft already carries wins).
+        repeatNow = draft.repeatNow
+        switch draft.repeatNow.shown {
+        case .none: break
+        case .custom: repeatPick = .custom
+        case .simple(let choice): setRepeat(choice)
+        }
+        if case .set(let choice) = draft.repeatEdit { setRepeat(choice) }
     }
 
     // MARK: Instants
@@ -105,7 +183,13 @@ struct EventEditorForm: Equatable {
             end = Self.date(endDay, minute: endMinute, calendar: calendar)
             if end <= start { return .failure(.endBeforeStart) }
         }
-        return .success(EventDraft(
+        // 1.6 (§3.8): the repeat's checks come after the title's and the dates', and only for a repeat that is written.
+        let edit = repeatEdit
+        if case .set(let choice) = edit,
+           let error = EventRepeat.check(choice, start: start, end: end, allDay: allDay, calendar: calendar) {
+            return .failure(error)
+        }
+        var draft = EventDraft(
             title: trimmedTitle,
             allDay: allDay,
             start: start,
@@ -113,7 +197,68 @@ struct EventEditorForm: Equatable {
             calendarId: calendarId,
             location: location.trimmingCharacters(in: .whitespacesAndNewlines),
             notes: Self.trimmingTrailingWhitespace(notes)
-        ))
+        )
+        draft.repeatNow = repeatNow
+        draft.repeatEdit = edit
+        return .success(draft)
+    }
+
+    // MARK: Repeat (1.6, docs/R1_6_CONTRACT.md §3.1 2, §3.7, §3.8)
+
+    /// The rows' choice: 「しない」 for 「しない」 and 「カスタム」, else the pick with its end (an end of 「日付」 is
+    /// `repeatUntilDay`, of 「回数」 `repeatCount`).
+    var repeatChoice: RepeatChoice {
+        guard let frequency = repeatPick.frequency else { return .off }
+        switch repeatEndKind {
+        case .never: return RepeatChoice(frequency: frequency, end: .never)
+        case .date: return RepeatChoice(frequency: frequency, end: .until(repeatUntilDay))
+        case .count: return RepeatChoice(frequency: frequency, end: .count(repeatCount))
+        }
+    }
+
+    /// What a save does to the rules (§3.1 2): `.keep` while 「カスタム」 is picked, else `EventRepeat.normalized` of the
+    /// rows against what they showed (the same choice, and 「しない」 for an event without a repeat, are `.keep`; 0m-9).
+    var repeatEdit: RepeatEdit {
+        guard repeatPick != .custom else { return .keep }
+        return EventRepeat.normalized(.set(repeatChoice), shown: repeatNow.shown)
+    }
+
+    /// The day of 「日付」: the one picked or shown, else the default (`defaultEndDay(after: startDay)`).
+    var repeatUntilDay: DayKey {
+        repeatEndDay ?? Self.defaultEndDay(after: startDay)
+    }
+
+    /// The menu of the 「繰り返し」 row (`RepeatPick.menu`).
+    var repeatMenu: [RepeatPick] {
+        RepeatPick.menu(shown: repeatNow.shown)
+    }
+
+    /// Sets the rows to `choice` (the event's repeat when the sheet opens, a screenshot's first choice).
+    mutating func setRepeat(_ choice: RepeatChoice) {
+        repeatPick = RepeatPick(choice.frequency)
+        switch choice.end {
+        case .never:
+            repeatEndKind = .never
+        case .until(let day):
+            repeatEndKind = .date
+            repeatEndDay = day
+        case .count(let count):
+            repeatEndKind = .count
+            setRepeatCount(count)
+        }
+    }
+
+    /// 「回数」, kept in `repeatCounts` (the stepper's range; no check error is made for it, §3.8 3).
+    mutating func setRepeatCount(_ count: Int) {
+        repeatCount = min(max(count, Self.repeatCounts.lowerBound), Self.repeatCounts.upperBound)
+    }
+
+    /// The default end day (0m-12): the same day of the next month, or that month's last day when it has no such day
+    /// (1/31 → 2/28).
+    static func defaultEndDay(after start: DayKey) -> DayKey {
+        let next = YearMonth(year: start.year, month: start.month).next
+        return DayKey(year: next.year, month: next.month,
+                      day: min(start.day, DayKey.daysInMonth(year: next.year, month: next.month)))
     }
 
     // MARK: Edits
