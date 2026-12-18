@@ -3395,6 +3395,19 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # artifact into a new empty folder on the day Build and test is green, checks shasum -a 256 against that line,
       # and installs it on a local throwaway simulator (the local run after D1 and §9's run of the words). Two steps,
       # since a run step cannot upload an artifact: the zip and its sha256, then the upload when the zip was made
-      # (the contract's one step "Upload simulator app (1.6)"). The app may hold the unit test bundle under
-      # PlugIns, as the test host does; it is not the TestFlight build (Release) but the same code.
+      # (the contract's one step "Upload simulator app (1.6)"; the contract names both since its D0 amendment,
+      # §13 "第 2 版の直し（1）"). The app may hold the unit test bundle under PlugIns, as the test host does; it is
+      # not the TestFlight build (Release) but the same code.
+      # Where and how they fail (the same amendment): they stand after "Sync engine tests, repeated (1.2.3)" and
+      # its log step, not right after the unit tests, and both have continue-on-error: true and timeout-minutes: 10,
+      # so an upload or ditto that fails or hangs neither turns Build and test red (a counted rerun at V, §8.1) nor
+      # skips the sync repeat (if: env.QUICK != 'true', so success() is implied), whose 5,600 is gate 6's count.
+      # Gate 4 reads their outcome and the artifact list, not the job's colour; a zip not uploaded is the
+      # contract's "not got: stop the local run and record it" (§8.1). With continue-on-error a failed zip step's
+      # outcome is failure (its conclusion success), so the upload's steps.simapp.outcome == 'success' still keeps
+      # it from running without a zip. The app is still the unit tests' build: the sync repeat is
+      # test-without-building and the background builds of the photo checks write under $RUNNER_TEMP.
+      # ditto -c -k stores extended attributes (com.apple.provenance and the like) as AppleDouble "._" entries in
+      # the zip; unpack it with ditto -x -k into a new empty folder, not unzip, which would leave the "._" files
+      # inside TegakiCalendar.app.
 ```

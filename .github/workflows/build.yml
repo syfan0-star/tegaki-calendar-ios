@@ -595,31 +595,6 @@ jobs:
             if [ -n "$LINES" ]; then printf '%s\n' "$LINES" | sed 's/^/- `/; s/$/`/'; fi
           } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
-      # N214
-      - name: Zip the simulator app (1.6)
-        id: simapp
-        if: ${{ !cancelled() && github.ref_name == 'r16' }}
-        run: |
-          set -euo pipefail
-          APP="$(find build/DerivedData -name "TegakiCalendar.app" -path "*iphonesimulator*" -not -path "*/Index.noindex/*" | head -1)"
-          if [ -z "$APP" ]; then echo "::error::TegakiCalendar.app not found under build/DerivedData."; exit 1; fi
-          ZIP="$RUNNER_TEMP/sim-app/TegakiCalendar-sim-1.6.zip"
-          mkdir -p "$RUNNER_TEMP/sim-app"
-          ditto -c -k --keepParent "$APP" "$ZIP"
-          SUM="$(shasum -a 256 "$ZIP" | cut -d' ' -f1)"
-          echo "App bundle: $APP"
-          echo "::notice title=tegaki-sim-app-1.6::sha256 $SUM  TegakiCalendar-sim-1.6.zip ($(wc -c < "$ZIP" | tr -d ' ') bytes, $GITHUB_SHA)"
-          echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
-
-      - name: Upload simulator app (1.6)
-        if: ${{ !cancelled() && github.ref_name == 'r16' && steps.simapp.outcome == 'success' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: tegaki-sim-app-1.6
-          path: ${{ steps.simapp.outputs.zip }}
-          retention-days: 3
-          if-no-files-found: error
-
       # N46
       - name: Sync engine tests, repeated (1.2.3)
         id: syncrepeat
@@ -756,6 +731,35 @@ jobs:
             }' "$LOG" || echo "(awk stopped early)"
           echo "== sync log watch: lockdown and the 120 s waits"
           grep -a -n -i -E 'lockdown|failed to bless|timed out after 120' "$LOG" | tail -n 20 | cut -c1-400 || echo "(none)"
+
+      # N214
+      - name: Zip the simulator app (1.6)
+        id: simapp
+        if: ${{ !cancelled() && github.ref_name == 'r16' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          APP="$(find build/DerivedData -name "TegakiCalendar.app" -path "*iphonesimulator*" -not -path "*/Index.noindex/*" | head -1)"
+          if [ -z "$APP" ]; then echo "::error::TegakiCalendar.app not found under build/DerivedData."; exit 1; fi
+          ZIP="$RUNNER_TEMP/sim-app/TegakiCalendar-sim-1.6.zip"
+          mkdir -p "$RUNNER_TEMP/sim-app"
+          ditto -c -k --keepParent "$APP" "$ZIP"
+          SUM="$(shasum -a 256 "$ZIP" | cut -d' ' -f1)"
+          echo "App bundle: $APP"
+          echo "::notice title=tegaki-sim-app-1.6::sha256 $SUM  TegakiCalendar-sim-1.6.zip ($(wc -c < "$ZIP" | tr -d ' ') bytes, $GITHUB_SHA)"
+          echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
+
+      - name: Upload simulator app (1.6)
+        if: ${{ !cancelled() && github.ref_name == 'r16' && steps.simapp.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: actions/upload-artifact@v4
+        with:
+          name: tegaki-sim-app-1.6
+          path: ${{ steps.simapp.outputs.zip }}
+          retention-days: 3
+          if-no-files-found: error
 
       # N47
       - name: Shut down the 13-inch iPad before the photos (1.4 D0b)
