@@ -301,6 +301,26 @@
       "jaSha1": "73cb30320e",
       "text": "無法更改此行事曆"
     },
+    "event.error.repeatChanged": {
+      "jaSha1": "6040c780ae",
+      "text": "此行程的重複已在其他地方更改。請關閉後重新打開。"
+    },
+    "event.error.repeatEndBeforeStart": {
+      "jaSha1": "ead6df7628",
+      "text": "重複的結束日期不能早於開始日期。"
+    },
+    "event.error.repeatMonthEndBlocked": {
+      "jaSha1": "0e7aa55b88",
+      "text": "此次行程落在較短月份的最後一天，因此無法在保持「每月」或「每年」的情況下從這裡更改。請打開在原本日期的行程或第一次行程。"
+    },
+    "event.error.repeatSplitBlocked": {
+      "jaSha1": "6847ddab35",
+      "text": "此重複使用了特殊的曆法規則，無法從之後的某次行程更改。請打開該系列的第一次行程，或在「行事曆」App 中更改。"
+    },
+    "event.error.repeatTooLong": {
+      "jaSha1": "3fff82fc78",
+      "text": "行程太長，無法設為這種重複。"
+    },
     "event.location": {
       "jaSha1": "07c4e81b27",
       "text": "地點"
@@ -320,6 +340,82 @@
     "event.recurringNote": {
       "jaSha1": "87717ca117",
       "text": "這是重複行程。儲存或刪除時，請選擇「僅此次」或「此次及之後」"
+    },
+    "event.repeat": {
+      "jaSha1": "f5969b332b",
+      "text": "重複"
+    },
+    "event.repeat.biweekly": {
+      "jaSha1": "c12aa141dc",
+      "text": "每 2 週"
+    },
+    "event.repeat.custom": {
+      "jaSha1": "041455b708",
+      "text": "自訂"
+    },
+    "event.repeat.daily": {
+      "jaSha1": "d63043a388",
+      "text": "每天"
+    },
+    "event.repeat.end": {
+      "jaSha1": "2d7e56996f",
+      "text": "結束重複"
+    },
+    "event.repeat.end.count": {
+      "jaSha1": "6e6f960e09",
+      "text": "次數"
+    },
+    "event.repeat.end.date": {
+      "jaSha1": "d2aee2e6d7",
+      "text": "日期"
+    },
+    "event.repeat.end.never": {
+      "jaSha1": "1a2e920ba7",
+      "text": "永不"
+    },
+    "event.repeat.end.times.one": {
+      "jaSha1": "3493c72fc2",
+      "text": "%@ 次"
+    },
+    "event.repeat.end.times.other": {
+      "jaSha1": "3493c72fc2",
+      "text": "%@ 次"
+    },
+    "event.repeat.monthly": {
+      "jaSha1": "c4fd40d052",
+      "text": "每月"
+    },
+    "event.repeat.never": {
+      "jaSha1": "24cbca46f5",
+      "text": "永不"
+    },
+    "event.repeat.note.count": {
+      "jaSha1": "3d40c21742",
+      "text": "次數從此次行程開始計算。"
+    },
+    "event.repeat.note.custom": {
+      "jaSha1": "09a09b2c97",
+      "text": "此重複是在其他 App 中設定的，無法在此編輯。選擇其他選項後，將從此次起取代。"
+    },
+    "event.repeat.note.detached": {
+      "jaSha1": "1c01219d07",
+      "text": "此次行程已單獨更改過，無法在此更改重複。請打開該系列中的其他行程。"
+    },
+    "event.repeat.note.future": {
+      "jaSha1": "44d69a1d2e",
+      "text": "更改重複後，儲存時只能選擇「此次及之後」。"
+    },
+    "event.repeat.note.locked": {
+      "jaSha1": "a943875366",
+      "text": "有受邀者的行程無法在此更改重複。"
+    },
+    "event.repeat.weekly": {
+      "jaSha1": "4af73d5eb3",
+      "text": "每週"
+    },
+    "event.repeat.yearly": {
+      "jaSha1": "4d564a3bda",
+      "text": "每年"
     },
     "event.save": {
       "jaSha1": "fadf24dbc5",
@@ -1132,6 +1228,14 @@
     "recurrence.message.delete": {
       "jaSha1": "a993eb1c14",
       "text": "要僅刪除此次，還是刪除此次及之後的全部行程？"
+    },
+    "recurrence.message.rule": {
+      "jaSha1": "5064f71274",
+      "text": "更改重複後，此次及之後的行程將成為新的重複。之前的行程維持不變。此次之後單獨更改過的行程也會依新的重複被取代。此次之後單獨刪除過的行程可能會重新出現。"
+    },
+    "recurrence.message.ruleOff": {
+      "jaSha1": "c024e5b157",
+      "text": "停止重複後，此次之後的行程將被移除。之前的行程維持不變。此次之後單獨更改過的行程也會被移除。"
     },
     "recurrence.message.save": {
       "jaSha1": "f88f4cb3a1",

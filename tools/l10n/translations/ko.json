@@ -301,6 +301,26 @@
       "jaSha1": "73cb30320e",
       "text": "이 캘린더는 변경할 수 없어요"
     },
+    "event.error.repeatChanged": {
+      "jaSha1": "6040c780ae",
+      "text": "이 일정의 반복이 다른 곳에서 변경되었어요. 닫은 다음 다시 열어 주세요."
+    },
+    "event.error.repeatEndBeforeStart": {
+      "jaSha1": "ead6df7628",
+      "text": "반복 종료일은 시작일과 같거나 그 이후여야 해요."
+    },
+    "event.error.repeatMonthEndBlocked": {
+      "jaSha1": "0e7aa55b88",
+      "text": "이번 일정은 더 짧은 달의 마지막 날로 옮겨진 회차라서 ‘매월’ ‘매년’인 채로는 변경할 수 없어요. 원래 날짜의 일정이나 첫 번째 일정을 열어 주세요."
+    },
+    "event.error.repeatSplitBlocked": {
+      "jaSha1": "6847ddab35",
+      "text": "이 반복은 세부적인 달력 규칙을 사용해서 중간 회차부터는 변경할 수 없어요. 첫 번째 일정을 열거나 ‘캘린더’ 앱에서 변경해 주세요."
+    },
+    "event.error.repeatTooLong": {
+      "jaSha1": "3fff82fc78",
+      "text": "일정이 너무 길어서 이 반복으로 설정할 수 없어요."
+    },
     "event.location": {
       "jaSha1": "07c4e81b27",
       "text": "위치"
@@ -320,6 +340,82 @@
     "event.recurringNote": {
       "jaSha1": "87717ca117",
       "text": "반복 일정이에요. 저장하거나 삭제할 때 ‘이번만’ 또는 ‘이후 모두’를 선택해요"
+    },
+    "event.repeat": {
+      "jaSha1": "f5969b332b",
+      "text": "반복"
+    },
+    "event.repeat.biweekly": {
+      "jaSha1": "c12aa141dc",
+      "text": "2주마다"
+    },
+    "event.repeat.custom": {
+      "jaSha1": "041455b708",
+      "text": "사용자 지정"
+    },
+    "event.repeat.daily": {
+      "jaSha1": "d63043a388",
+      "text": "매일"
+    },
+    "event.repeat.end": {
+      "jaSha1": "2d7e56996f",
+      "text": "반복 종료"
+    },
+    "event.repeat.end.count": {
+      "jaSha1": "6e6f960e09",
+      "text": "횟수"
+    },
+    "event.repeat.end.date": {
+      "jaSha1": "d2aee2e6d7",
+      "text": "날짜"
+    },
+    "event.repeat.end.never": {
+      "jaSha1": "1a2e920ba7",
+      "text": "안 함"
+    },
+    "event.repeat.end.times.one": {
+      "jaSha1": "3493c72fc2",
+      "text": "%@회"
+    },
+    "event.repeat.end.times.other": {
+      "jaSha1": "3493c72fc2",
+      "text": "%@회"
+    },
+    "event.repeat.monthly": {
+      "jaSha1": "c4fd40d052",
+      "text": "매월"
+    },
+    "event.repeat.never": {
+      "jaSha1": "24cbca46f5",
+      "text": "안 함"
+    },
+    "event.repeat.note.count": {
+      "jaSha1": "3d40c21742",
+      "text": "횟수는 이번 일정부터 세요."
+    },
+    "event.repeat.note.custom": {
+      "jaSha1": "09a09b2c97",
+      "text": "다른 앱에서 설정한 반복이에요. 여기서는 내용을 변경할 수 없어요. 다른 항목을 선택하면 이번 일정부터 이후가 바뀌어요."
+    },
+    "event.repeat.note.detached": {
+      "jaSha1": "1c01219d07",
+      "text": "이번 일정은 따로 변경한 일정이라서 여기서 반복을 변경할 수 없어요. 다른 회차의 일정을 열어 주세요."
+    },
+    "event.repeat.note.future": {
+      "jaSha1": "44d69a1d2e",
+      "text": "반복을 변경하면 저장할 때 ‘이후 모두’만 선택할 수 있어요."
+    },
+    "event.repeat.note.locked": {
+      "jaSha1": "a943875366",
+      "text": "참석자가 있는 일정의 반복은 여기서 변경할 수 없어요."
+    },
+    "event.repeat.weekly": {
+      "jaSha1": "4af73d5eb3",
+      "text": "매주"
+    },
+    "event.repeat.yearly": {
+      "jaSha1": "4d564a3bda",
+      "text": "매년"
     },
     "event.save": {
       "jaSha1": "fadf24dbc5",
@@ -1132,6 +1228,14 @@
     "recurrence.message.delete": {
       "jaSha1": "a993eb1c14",
       "text": "이번만 삭제할까요? 이후 모두 삭제할까요?"
+    },
+    "recurrence.message.rule": {
+      "jaSha1": "5064f71274",
+      "text": "반복을 변경하면 이번 일정과 이후 일정이 새 반복이 돼요. 이전 일정은 그대로예요. 이번 일정 이후에 따로 변경한 일정도 새 반복에 맞춰 바뀌어요. 이번 일정 이후에 따로 삭제한 일정이 다시 나타날 수도 있어요."
+    },
+    "recurrence.message.ruleOff": {
+      "jaSha1": "c024e5b157",
+      "text": "반복을 그만두면 이번 일정 이후의 일정은 없어져요. 이전 일정은 그대로예요. 이번 일정 이후에 따로 변경한 일정도 없어져요."
     },
     "recurrence.message.save": {
       "jaSha1": "f88f4cb3a1",
