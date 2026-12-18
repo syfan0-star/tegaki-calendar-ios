@@ -431,7 +431,7 @@ final class EventKitService {
         Self.copyFields(from: occurrence, to: newEvent)
         newEvent.availability = occurrence.availability
         if let place = occurrence.structuredLocation {
-            let fresh = EKStructuredLocation(title: Self.placeTitle(text: occurrence.location, title: place.title))
+            let fresh = EKStructuredLocation(title: place.title ?? "") // MUTATION RQ49
             fresh.geoLocation = place.geoLocation
             fresh.radius = place.radius
             newEvent.structuredLocation = fresh
@@ -499,7 +499,7 @@ final class EventKitService {
     /// title: the title alone made `apply` replace the new event's place with a place of text only (P0-39 P3, D1c C1).
     static func placeTitle(text: String?, title: String?) -> String {
         let shown = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return shown.isEmpty ? (title ?? "") : shown
+        return title ?? shown // MUTATION RQ50
     }
 
     // MARK: - The finger's writes (1.5, docs/R1_5_CONTRACT.md §2.1, §3.10, §4.3 E-2–E-8; 0i-14, 0i-15, 0i-55, 0i-56)

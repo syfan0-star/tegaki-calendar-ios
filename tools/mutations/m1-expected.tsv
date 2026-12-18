@@ -1,0 +1,32 @@
+# 1.6 third edition (lead decision L16): the mutations of group f, section 5.7's branch r16-q-m1-f
+# (docs/R1_6_CONTRACT.md section 5.7, rows RQ49 and RQ50; 0m-67). Never merged, never pushed by the builder.
+# Base: r16-w-loc 0658fd7, the code head of the D1 fix (section 8.1): ee187a2, the contract's third edition
+# (1d54167, 87fd2b3, 2befc1e), then the S-a place fix (the code commit of role branch r16-w-loc-code, cherry-picked).
+# This table and the two changed lines are this branch's one commit. Each changed line carries the comment
+# "// MUTATION <id>"; no line is added or removed, so every other line keeps its number.
+#
+# The mutations (file:line at 0658fd7, before -> after):
+# RQ49 Sources/TegakiCalendar/Calendar/EventKitService.swift:434  splitEvent, the new place's title:
+#        let fresh = EKStructuredLocation(title: Self.placeTitle(text: occurrence.location, title: place.title))
+#   ->   let fresh = EKStructuredLocation(title: place.title ?? "")   (the second edition's text, D1's)
+# RQ50 Sources/TegakiCalendar/Calendar/EventKitService.swift:502  placeTitle prefers the place's title:
+#        return shown.isEmpty ? (title ?? "") : shown
+#   ->   return title ?? shown
+#
+# The reading rule (section 5.7): on this branch's quick-lane run the failing unit tests must be exactly the rows
+# below. build.yml as at 0658fd7: QUICK is true ('r16-q-', :52) and MUTATIONS is false (it names r16-q-m1 only,
+# :56), so "Run unit tests on the simulator" runs the quick lane's classes only (:516-518, EventRepeatSplitTests
+# and EventRepeatWiringTests among them; -skip-testing:TegakiCalendarUITests, :535); compat and the photo jobs do not run.
+# The expected line is "Executed 1147 tests, with 2 failures" [estimate: D1's and D2's quick lanes ran 1,145
+# (runs 50258412790, 50330649537); the fix adds 2 tests; the failures are the failing lines below].
+# Predicted on this Mac only (CI decides): the Mac Catalyst harness of D1c (the app and its unit tests built with
+# swiftc into one executable, no simulator; 15 classes, TZ Asia/Tokyo, each class in its own process) ran this tree
+# (Sources, Tests and TegakiKit byte for byte the same) and each mutation alone on the fix. Beyond the fix's 30
+# harness-only failing lines (no Localizable bundle in the harness; the same at ee187a2; CI's quick lanes failed 0),
+# each mutation alone fails only its row's lines, and the two together fail exactly their union (no line hidden).
+# App build 0 warning lines.
+# RQ51 and RQ52 are on r16-q-m1-g: one splitEvent mutation and one placeTitle mutation per branch, so no two
+# mutations of a branch fail the same test (section 5.7).
+test	mutations that fail it (each alone)	on this branch (all together)	contract row it proves	notes (the first failing line of each mutation alone)
+EventRepeatSplitTests.testPlaceTitleIsThePlaceTextAsTheSheetShowsIt	RQ50	fails at EventRepeatSplitTests.swift:526 first (1 line(s) in all)	section 5.7 RQ50 (the two-line text with a one-line title gives the text)	RQ50 alone: EventRepeatSplitTests.swift:526 first, 1 line(s)
+EventRepeatWiringTests.testTheNewEventsPlaceIsMadeAnew	RQ49	fails at EventRepeatWiringTests.swift:264 first (1 line(s) in all)	section 5.7 RQ49 (the placeTitle line is in splitEvent once; no test in memory can tell RQ49)	RQ49 alone: EventRepeatWiringTests.swift:264 first, 1 line(s)
