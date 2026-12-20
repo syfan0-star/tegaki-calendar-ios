@@ -1,3 +1,4 @@
+import Layout
 import SwiftUI
 import XCTest
 @testable import TegakiCalendar
@@ -11,7 +12,12 @@ import XCTest
 ///   row; narrow, the open editor (a calendar from its top);
 /// - the strikethrough (`EventDatePill.isStruck`, RD-2): the two buttons of 「終了」 while the end is not after the start;
 /// - what a button reads (`EventDatePill.label`, RD-5): the row's name and the shown text, nothing joining them;
-/// - what a button shows (`EventDatePill.dayText` / `timeText`, RD-14): the compact picker's text until 1.6 (DP-4).
+/// - what a button shows (`EventDatePill.dayText` / `timeText`, RD-14): the compact picker's text until 1.6 (DP-4);
+/// - the time wheel (`EventTimeWheel`, RD-4): one minute at a time (the owner's decision, 0n-35), on a real `UIDatePicker`,
+///   and when it puts the form's value on the wheel (`needsSet`: never for seconds alone);
+/// - the calendars' week start (`WeekStartChoice.pickerCalendar`, RD-6): the app's, Monday 2 and Sunday 1;
+/// - the two rows (`EventDateRow.pair`): the same templates for the same kind of button, the same names under both, the
+///   strikethrough and its words on 「終了」 only, the open one selected, all-day without time buttons.
 @MainActor
 final class EventDateRowsTests: XCTestCase {
     private let all: [EventDateField] = [.startDay, .startTime, .endDay, .endTime, .repeatEnd]
@@ -171,7 +177,174 @@ final class EventDateRowsTests: XCTestCase {
         XCTAssertEqual(EventDatePill.timeText(nine, locale: ja, calendar: newYork), "19:00")
     }
 
+    // MARK: - The time wheel (§3.4, 0n-35, RD-4)
+
+    /// The owner's decision (2026-12-20 13:40, 0n-35): the wheel's minutes turn one at a time (00…59), so a train's 7:23 is
+    /// picked as it is; Apple's Calendar's 5 is not copied. Read on the constant and on a real `UIDatePicker` that
+    /// `configure` set (from 5, so a `configure` that left UIKit's default of 1 alone would fail too).
+    func testTimeWheelTurnsByOneMinute() {
+        XCTAssertEqual(EventTimeWheel.minuteInterval, 1)
+        let picker = UIDatePicker()
+        picker.minuteInterval = 5
+        picker.datePickerMode = .dateAndTime
+        EventTimeWheel.configure(picker)
+        XCTAssertEqual(picker.minuteInterval, 1, "one minute at a time (0n-35)")
+        XCTAssertEqual(picker.preferredDatePickerStyle, .wheels)
+        XCTAssertEqual(picker.datePickerMode, .time)
+    }
+
+    /// The wheel is given the form's value only when nothing was put yet or it is a minute or more away from the last value
+    /// put or read: seconds alone never put a value, and the wheel is never compared with itself (§3.4, R4).
+    func testTheWheelIsSetOnlyAMinuteAway() {
+        let seven = at(2026, 12, 20, 9, 7)
+        XCTAssertTrue(EventTimeWheel.needsSet(lastSet: nil, model: seven), "nothing put yet")
+        XCTAssertFalse(EventTimeWheel.needsSet(lastSet: seven, model: seven), "the same value")
+        XCTAssertFalse(EventTimeWheel.needsSet(lastSet: seven, model: seven.addingTimeInterval(59)), "9:07:00 and 9:07:59")
+        XCTAssertFalse(EventTimeWheel.needsSet(lastSet: seven.addingTimeInterval(59), model: seven), "the other way round")
+        XCTAssertTrue(EventTimeWheel.needsSet(lastSet: seven, model: seven.addingTimeInterval(60)), "60 s")
+        XCTAssertTrue(EventTimeWheel.needsSet(lastSet: seven, model: at(2026, 12, 20, 9, 8)), "9:07 and 9:08")
+        XCTAssertTrue(EventTimeWheel.needsSet(lastSet: at(2026, 12, 20, 9, 8), model: seven), "9:08 and 9:07")
+        XCTAssertTrue(EventTimeWheel.needsSet(lastSet: seven, model: at(2026, 12, 21, 9, 7)), "another day")
+    }
+
+    // MARK: - The calendars' week start (§3.5, 0n-9, RD-6)
+
+    /// The calendars start their weeks on the app's week start: `Calendar`'s first weekday counts from Sunday = 1. Only that
+    /// changes: the time zone, the identifier and the locale stay the form's (from either first weekday).
+    func testThePickerCalendarStartsOnTheAppsWeekStart() {
+        for first in [1, 2] {
+            var base = tokyo
+            base.firstWeekday = first
+            let monday = WeekStartChoice.pickerCalendar(base, weekStart: .monday)
+            let sunday = WeekStartChoice.pickerCalendar(base, weekStart: .sunday)
+            XCTAssertEqual(monday.firstWeekday, 2, "from \(first)")
+            XCTAssertEqual(sunday.firstWeekday, 1, "from \(first)")
+            for calendar in [monday, sunday] {
+                XCTAssertEqual(calendar.timeZone, base.timeZone)
+                XCTAssertEqual(calendar.identifier, base.identifier)
+                XCTAssertEqual(calendar.locale, base.locale)
+            }
+        }
+        // The days do not move: the same instant is the same day in either.
+        let nine = at(2026, 12, 20, 9)
+        let monday = WeekStartChoice.pickerCalendar(tokyo, weekStart: .monday)
+        XCTAssertEqual(monday.dateComponents([.year, .month, .day], from: nine), tokyo.dateComponents([.year, .month, .day], from: nine))
+    }
+
+    // MARK: - The two rows (§2.1, §3.1 3–5, §3.6, §3.7; 0n-6, 0n-7)
+
+    private let titles = EventDateTitles(start: "開始", end: "終了", startDay: "開始日", endDay: "終了日")
+
+    /// The two rows line up: a button's templates are both rows' texts of its kind (so 9:00 and 10:00 are as wide), the
+    /// same for both rows, and both rows lay their name over the same two names (so `ViewThatFits` picks one shape).
+    func testTheTwoRowsLineUp() {
+        let ja = Locale(identifier: "ja_JP")
+        let form = timed(at(2026, 12, 20, 9), at(2026, 12, 21, 10))
+        let rows = EventDateRow.pair(form: form, titles: titles, open: nil, locale: ja, tap: { _ in })
+        let startDay = EventDatePill.dayText(form.start, locale: ja, calendar: tokyo)
+        let endDay = EventDatePill.dayText(form.end, locale: ja, calendar: tokyo)
+        XCTAssertEqual([startDay, endDay], ["2026/12/20", "2026/12/21"])
+        XCTAssertEqual(rows.start.day.text, startDay)
+        XCTAssertEqual(rows.end.day.text, endDay)
+        XCTAssertEqual(rows.start.day.templates, [startDay, endDay])
+        XCTAssertEqual(rows.end.day.templates, rows.start.day.templates, "the day buttons line up")
+        let startTime = rows.start.time
+        let endTime = rows.end.time
+        XCTAssertNotNil(startTime, "timed: a time button")
+        XCTAssertNotNil(endTime)
+        XCTAssertEqual(startTime?.text, "9:00")
+        XCTAssertEqual(endTime?.text, "10:00")
+        XCTAssertEqual(startTime?.templates, ["9:00", "10:00"])
+        XCTAssertEqual(endTime?.templates, startTime?.templates, "the time buttons line up")
+        XCTAssertEqual(rows.start.titleTemplates, ["開始", "終了"])
+        XCTAssertEqual(rows.end.titleTemplates, rows.start.titleTemplates, "the same names under both rows")
+        XCTAssertEqual(rows.start.title, "開始")
+        XCTAssertEqual(rows.end.title, "終了")
+
+        // In another language too (en: "Dec 20, 2026", "9:00 AM").
+        let en = EventDateRow.pair(form: form, titles: titles, open: nil, locale: Locale(identifier: "en_US"), tap: { _ in })
+        XCTAssertEqual(en.start.day.templates, ["Dec 20, 2026", "Dec 21, 2026"])
+        XCTAssertEqual(en.end.time?.templates, ["9:00\u{202F}AM", "10:00\u{202F}AM"])
+    }
+
+    /// What each button is: its identifier, its spoken name, whether it is selected, struck and what it reads while struck,
+    /// and the field its tap hands on.
+    func testTheButtonsOfTheTwoRows() {
+        let ja = Locale(identifier: "ja_JP")
+        var tapped: [EventDateField] = []
+        let form = timed(at(2026, 12, 20, 9), at(2026, 12, 20, 10))
+        let rows = EventDateRow.pair(form: form, titles: titles, open: .endTime, locale: ja, tap: { tapped.append($0) })
+        let pills: [(EventDateField, EventDatePill?)] = [(.startDay, rows.start.day), (.startTime, rows.start.time),
+                                                         (.endDay, rows.end.day), (.endTime, rows.end.time)]
+        for (field, pill) in pills {
+            guard let pill else { XCTFail("\(field) has a button"); continue }
+            XCTAssertEqual(pill.identifier, field.pillIdentifier)
+            XCTAssertEqual(pill.isOpen, field == .endTime, "\(field): only the open one is selected")
+            XCTAssertFalse(pill.isStruck, "\(field): the end is after the start")
+            XCTAssertEqual(pill.spokenTitle, field == .startDay || field == .startTime ? "開始" : "終了")
+            pill.action()
+        }
+        XCTAssertEqual(tapped, [.startDay, .startTime, .endDay, .endTime], "each button hands on its own field")
+        XCTAssertEqual(rows.start.day.identifier, "event.date.start.day")
+        XCTAssertEqual(rows.end.time?.identifier, "event.date.end.time")
+        XCTAssertNil(rows.start.day.struckNote, "開始 is never struck")
+        XCTAssertNil(rows.start.time?.struckNote)
+
+        // An end before the start strikes both buttons of 「終了」, which read today's red text (§3.6).
+        var struck = form
+        struck.setEndTime(minute: 8 * 60)
+        let after = EventDateRow.pair(form: struck, titles: titles, open: nil, locale: ja, tap: { _ in })
+        XCTAssertTrue(after.end.day.isStruck)
+        XCTAssertTrue(after.end.time?.isStruck == true)
+        XCTAssertFalse(after.start.day.isStruck)
+        XCTAssertFalse(after.start.time?.isStruck == true)
+        XCTAssertEqual(after.end.day.struckNote, EventFormError.endBeforeStart.errorDescription)
+        XCTAssertEqual(after.end.time?.struckNote, EventFormError.endBeforeStart.errorDescription)
+        XCTAssertEqual(after.end.time?.text, "8:00", "the end is shown as picked, not corrected")
+    }
+
+    /// All-day: the names stay 「開始」 「終了」 (as Apple's Calendar, 0n-6), the day buttons are read 「開始日」 「終了日」, there is
+    /// no time button, and an end day before the start day is struck with the all-day red text.
+    func testAllDayRows() {
+        let ja = Locale(identifier: "ja_JP")
+        var form = EventEditorForm(draft: EventDraft(title: "", allDay: true, start: at(2026, 12, 20, 0), end: at(2026, 12, 23, 0),
+                                                     calendarId: "cal"), calendar: tokyo)
+        var rows = EventDateRow.pair(form: form, titles: titles, open: .startDay, locale: ja, tap: { _ in })
+        XCTAssertEqual(rows.start.title, "開始")
+        XCTAssertEqual(rows.end.title, "終了")
+        XCTAssertNil(rows.start.time)
+        XCTAssertNil(rows.end.time)
+        XCTAssertEqual(rows.start.day.spokenTitle, "開始日")
+        XCTAssertEqual(rows.end.day.spokenTitle, "終了日")
+        XCTAssertEqual(rows.start.day.text, "2026/12/20")
+        XCTAssertEqual(rows.end.day.text, "2026/12/22", "the inclusive last day")
+        XCTAssertTrue(rows.start.day.isOpen)
+        XCTAssertFalse(rows.end.day.isStruck)
+
+        form.setEndDay(DayKey(year: 2026, month: 12, day: 19))
+        rows = EventDateRow.pair(form: form, titles: titles, open: nil, locale: ja, tap: { _ in })
+        XCTAssertTrue(rows.end.day.isStruck)
+        XCTAssertFalse(rows.start.day.isStruck)
+        XCTAssertEqual(rows.end.day.struckNote, EventFormError.endDayBeforeStart.errorDescription)
+        XCTAssertEqual(rows.end.day.templates, ["2026/12/20", "2026/12/19"])
+        XCTAssertEqual(rows.start.day.templates, rows.end.day.templates)
+    }
+
+    /// The identifiers the UI tests read (ASCII, never translated).
+    func testTheIdentifiers() {
+        XCTAssertEqual(all.map(\.pillIdentifier), ["event.date.start.day", "event.date.start.time", "event.date.end.day",
+                                                    "event.date.end.time", "event.date.repeat.end"])
+        XCTAssertEqual(all.map(\.pickerIdentifier), ["event.date.picker.startDay", "event.date.picker.startTime",
+                                                     "event.date.picker.endDay", "event.date.picker.endTime",
+                                                     "event.date.picker.repeatEnd"])
+    }
+
     // MARK: - Helpers
+
+    /// A timed form from `start` to `end` on the Tokyo calendar.
+    private func timed(_ start: Date, _ end: Date) -> EventEditorForm {
+        EventEditorForm(draft: EventDraft(title: "", allDay: false, start: start, end: end, calendarId: "cal"), calendar: tokyo)
+    }
 
     /// The instant of a wall-clock time in Asia/Tokyo.
     private func at(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {

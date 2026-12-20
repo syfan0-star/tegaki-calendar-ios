@@ -11,6 +11,11 @@ import UIKit
 // shows are pure functions here (0n-3, 0n-34), so the unit tests and the mutations RD-2, RD-3, RD-5 and RD-11–RD-14 hold
 // them without the UI tests: the mutation branch runs no UI test (§5.4, §5.7). The words come in as arguments (the sheet
 // and the repeat section call `L.text`, 0n-13), so this file has no key and no Japanese string.
+//
+// The views: `EventDatePill` (a button), `EventDateRow` (a row, and `EventDateRow.pair`, which makes the two rows of a
+// form), `EventDateEditor` (the container of an open editor) and `EventTimeWheel` (the one-minute wheel, §3.4, 0n-35).
+// The week start of the calendars comes from the sheet (`WeekStartChoice.pickerCalendar`, lint L-14): this file never
+// names a first day of the week.
 
 // MARK: - What is open (pure)
 
@@ -23,6 +28,35 @@ enum EventDateField: Hashable {
     /// The two time wheels; the other three open a calendar.
     var isTime: Bool {
         self == .startTime || self == .endTime
+    }
+
+    /// The case's name in the identifiers (ASCII, never translated): "startDay", "startTime", "endDay", "endTime",
+    /// "repeatEnd".
+    var name: String {
+        switch self {
+        case .startDay: return "startDay"
+        case .startTime: return "startTime"
+        case .endDay: return "endDay"
+        case .endTime: return "endTime"
+        case .repeatEnd: return "repeatEnd"
+        }
+    }
+
+    /// The accessibility identifier of the button that opens this one (`EventDatePill.identifier`; the UI tests press it):
+    /// "event.date.start.day", "event.date.start.time", "event.date.end.day", "event.date.end.time", "event.date.repeat.end".
+    var pillIdentifier: String {
+        switch self {
+        case .startDay: return "event.date.start.day"
+        case .startTime: return "event.date.start.time"
+        case .endDay: return "event.date.end.day"
+        case .endTime: return "event.date.end.time"
+        case .repeatEnd: return "event.date.repeat.end"
+        }
+    }
+
+    /// The accessibility identifier of the open editor's row (§3.2; the UI tests look for it): "event.date.picker." + `name`.
+    var pickerIdentifier: String {
+        "event.date.picker." + name
     }
 
     /// What is open after the button of `tapped` is tapped while `open` is: the same one closes (nil), any other opens
@@ -197,5 +231,214 @@ struct EventDatePill: View {
         .accessibilityValue(isStruck ? (struckNote ?? "") : "")
         .accessibilityAddTraits(isOpen ? .isSelected : [])
         .accessibilityIdentifier(identifier)
+    }
+}
+
+// MARK: - The rows (view)
+
+/// The words of the 「開始」 and 「終了」 rows, which the sheet looks up (`L.text` in `EventEditorSheet.swift`, where the
+/// keys are used, 0n-13): this file holds no key.
+struct EventDateTitles: Equatable {
+    /// The rows' names, timed or all-day (0n-6): `event.start` 「開始」, `event.end` 「終了」.
+    var start: String
+    var end: String
+    /// What an all-day day button is read as (§3.7, kept for the reader): `event.startDay` 「開始日」, `event.endDay` 「終了日」.
+    var startDay: String
+    var endDay: String
+}
+
+/// One row of 「開始」 or 「終了」 (§2.1, §3.1 3, §3.11): its name on the left, its day button and (timed) its time button on
+/// the right. Three shapes by `ViewThatFits`: one line; two tiers (the name, then the buttons on the right under it); and
+/// a stack (the name, the day, the time, one under the other: the largest text sizes, R25). The name is laid over the
+/// hidden `titleTemplates` (both rows' names), so both rows' contents are as wide as each other and `ViewThatFits`, which
+/// decides each row on its own, picks the same shape for both (R24, DP-8); the buttons line up because each is as wide as
+/// the widest text of its kind (`EventDatePill.templates`). The row itself does nothing when tapped (as Apple's Calendar,
+/// whose 「開始」 does nothing either): only its `.borderless` buttons act (R3).
+struct EventDateRow: View {
+    var title: String
+    var titleTemplates: [String]
+    var day: EventDatePill
+    var time: EventDatePill?
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                name.fixedSize()
+                Spacer(minLength: 8)
+                HStack(spacing: 6) {
+                    day
+                    if let time { time }
+                }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                name.fixedSize()
+                HStack(spacing: 6) {
+                    Spacer(minLength: 0)
+                    day
+                    if let time { time }
+                }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                name
+                day
+                if let time { time }
+            }
+        }
+    }
+
+    /// The name over its hidden templates (by position: the two names may be the same text in a language).
+    private var name: some View {
+        ZStack(alignment: .leading) {
+            ForEach(titleTemplates.indices, id: \.self) { index in
+                Text(titleTemplates[index]).hidden()
+            }
+            Text(title)
+        }
+    }
+
+    /// The 「開始」 and 「終了」 rows of `form` (§2.1, §3.1 3–5, §3.6, §3.7; 0n-6, 0n-7, 0n-34), decided here and not in the
+    /// sheet's body so the unit tests read them: the texts are `EventDatePill.dayText` / `timeText` in `locale` (the sheet
+    /// passes `L.locale`, 0n-30) on the form's calendar; a button's templates are both rows' texts of its kind and both
+    /// rows' `titleTemplates` are the two names, so the two rows line up and take the same shape; the names stay 「開始」
+    /// 「終了」 when all-day, whose day buttons are read as 「開始日」 「終了日」 and have no time button; the two buttons of
+    /// 「終了」 are struck by `EventDatePill.isStruck` of `form.endIsBeforeStart` and read today's red text while struck
+    /// (`EventFormError`'s, §3.6); the open one is selected; a tap calls `tap` with its field.
+    static func pair(form: EventEditorForm, titles: EventDateTitles, open: EventDateField?, locale: Locale,
+                     tap: @escaping (EventDateField) -> Void) -> (start: EventDateRow, end: EventDateRow) {
+        let calendar = form.calendar
+        let startDay = EventDatePill.dayText(form.start, locale: locale, calendar: calendar)
+        let endDay = EventDatePill.dayText(form.endPickerDate, locale: locale, calendar: calendar)
+        let startTime = EventDatePill.timeText(form.start, locale: locale, calendar: calendar)
+        let endTime = EventDatePill.timeText(form.end, locale: locale, calendar: calendar)
+        let dayTemplates = [startDay, endDay]
+        let timeTemplates = [startTime, endTime]
+        let names = [titles.start, titles.end]
+        let struckNote = form.allDay ? EventFormError.endDayBeforeStart.errorDescription
+                                     : EventFormError.endBeforeStart.errorDescription
+        func pill(_ field: EventDateField, _ text: String, _ templates: [String], _ spokenTitle: String,
+                  _ note: String?) -> EventDatePill {
+            EventDatePill(text: text, templates: templates, spokenTitle: spokenTitle, isOpen: open == field,
+                          isStruck: EventDatePill.isStruck(field, endIsBeforeStart: form.endIsBeforeStart), struckNote: note,
+                          identifier: field.pillIdentifier, action: { tap(field) })
+        }
+        let start = EventDateRow(
+            title: titles.start, titleTemplates: names,
+            day: pill(.startDay, startDay, dayTemplates, form.allDay ? titles.startDay : titles.start, nil),
+            time: form.allDay ? nil : pill(.startTime, startTime, timeTemplates, titles.start, nil))
+        let end = EventDateRow(
+            title: titles.end, titleTemplates: names,
+            day: pill(.endDay, endDay, dayTemplates, form.allDay ? titles.endDay : titles.end, struckNote),
+            time: form.allDay ? nil : pill(.endTime, endTime, timeTemplates, titles.end, struckNote))
+        return (start, end)
+    }
+}
+
+/// The row of the open editor under its date row (§3.2): one accessibility container named `field.pickerIdentifier`
+/// ("event.date.picker.startDay" …), which the UI tests look for, around the calendar or the time wheel (a container, so the
+/// name is there whatever the system's control or the wrapped `UIDatePicker` makes of its own elements). The caller gives
+/// it the row's `.id(EventDateRowID.picker(field))` (the scroll's target, on the row itself).
+struct EventDateEditor<Content: View>: View {
+    var field: EventDateField
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            content()
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(field.pickerIdentifier)
+    }
+}
+
+// MARK: - The time wheel (view)
+
+/// The time wheel under a row (§2.1, §3.4; 0n-5, 0n-35): a `UIDatePicker` (`.time`, `.wheels`), its minute column turning
+/// **one minute** at a time (00…59, as the floating picker until 1.6; the owner's decision of 2026-12-20 13:40, for a
+/// train's or a bus's 7:23: the one place the owner chose to differ from Apple's Calendar, whose wheel turns by 5).
+/// `roundsToMinuteInterval` is left as UIKit has it (the form's values are whole minutes already).
+///
+/// - The value is written only on `.valueChanged` (the coordinator's `valueChanged`, the one place that writes): opening
+///   and closing the wheel writes nothing, so another app's 9:07 stays 9:07 until the wheel is turned (§3.1 24).
+/// - `setDate` only when the form's value is 60 s or more from the last value the coordinator put or read (`needsSet`),
+///   never compared with `picker.date`: a wheel being turned is not put back when something else redraws the sheet, and a
+///   difference of seconds alone puts nothing (DP-2 (a), (c), (d); R4).
+/// - The calendar, its time zone and the locale (`L.locale`, 0n-30) are set only when they change (setting them rebuilds
+///   the wheel); enabled with the environment (view only, saving).
+/// - `sizeThatFits` gives the picker's own height (about 216 pt), so the Form's row is as tall as the wheel (R23, DP-3).
+struct EventTimeWheel: UIViewRepresentable {
+    /// The minute column's step: 1 (00…59, one by one; the owner's decision, 0n-35). Apple's Calendar's 5 is not copied;
+    /// the unit tests read 1 here and on a real `UIDatePicker` (RD-4 makes it 5).
+    static let minuteInterval = 1
+
+    @Binding var date: Date
+    var calendar: Calendar
+    var locale: Locale
+
+    /// The wheel's settings (`makeUIView` calls it and adds the `.valueChanged` target; the unit tests call it on a real
+    /// `UIDatePicker`): the time only, as wheels, by `minuteInterval` (written here, not left to UIKit's default of 1).
+    static func configure(_ picker: UIDatePicker) {
+        picker.datePickerMode = .time
+        picker.preferredDatePickerStyle = .wheels
+        picker.minuteInterval = minuteInterval
+    }
+
+    /// Whether `updateUIView` puts `model` on the wheel: when nothing was put or read yet (`lastSet` nil), or `model` is 60 s
+    /// or more from `lastSet` (a minute of the wheel; seconds alone never put a value).
+    nonisolated static func needsSet(lastSet: Date?, model: Date) -> Bool {
+        guard let lastSet else { return true }
+        return abs(model.timeIntervalSince(lastSet)) >= 60
+    }
+
+    final class Coordinator: NSObject {
+        var parent: EventTimeWheel
+        /// The value last put on the wheel (`setDate`) or read from it (`.valueChanged`); nil before the first.
+        var lastSet: Date?
+        var calendar: Calendar?
+        var locale: Locale?
+
+        init(_ parent: EventTimeWheel) {
+            self.parent = parent
+        }
+
+        /// The person turned the wheel: the one place that writes the value.
+        @objc func valueChanged(_ picker: UIDatePicker) {
+            lastSet = picker.date
+            parent.date = picker.date
+        }
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+
+    func makeUIView(context: Context) -> UIDatePicker {
+        let picker = UIDatePicker()
+        Self.configure(picker)
+        picker.addTarget(context.coordinator, action: #selector(Coordinator.valueChanged(_:)), for: .valueChanged)
+        return picker
+    }
+
+    func updateUIView(_ picker: UIDatePicker, context: Context) {
+        let coordinator = context.coordinator
+        coordinator.parent = self
+        if coordinator.calendar != calendar {
+            picker.calendar = calendar
+            picker.timeZone = calendar.timeZone
+            coordinator.calendar = calendar
+        }
+        if coordinator.locale != locale {
+            picker.locale = locale
+            coordinator.locale = locale
+        }
+        picker.isEnabled = context.environment.isEnabled
+        if Self.needsSet(lastSet: coordinator.lastSet, model: date) {
+            picker.setDate(date, animated: false)
+            coordinator.lastSet = date
+        }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView picker: UIDatePicker, context: Context) -> CGSize? {
+        let size = picker.intrinsicContentSize
+        return CGSize(width: proposal.width ?? size.width, height: size.height)
     }
 }

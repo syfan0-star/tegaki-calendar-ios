@@ -64,6 +64,7 @@ struct EventRepeatSection: View {
                 Text(error)
                     .font(.footnote)
                     .foregroundStyle(.red)
+                    .id(EventDateRowID.repeatError)
             }
         }
     }
