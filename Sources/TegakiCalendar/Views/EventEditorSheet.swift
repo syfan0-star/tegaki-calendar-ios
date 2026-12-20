@@ -137,14 +137,20 @@ struct EventEditorSheet: View {
                 form.title = title
             }
         }
+        // 1.6.1 (docs/R1_6_1_CONTRACT.md §3.9, §5.5, 0n-15): the create sheet's first shape under `--screenshot-date` (the
+        // photos of "Date rows shots (1.6.1)" and DateRowsUITests), read here as `--screenshot-repeat` is above: the form
+        // through its own functions (`DateShot.apply(to:language:)`) and the first open editor (`DateShot.openField`, given
+        // below as `openField`'s first value; the sheet scrolls to it on appearing, §3.2). nil outside screenshot mode,
+        // without the argument and for the edit and view-only sheets: nothing is open at first, as in 1.6.
+        let dateShot = mode == .create ? ScreenshotMode.dateShot(ScreenshotMode.current) : nil
+        dateShot?.apply(to: &form)
         // 1.6.1 (docs/R1_6_1_CONTRACT.md §3.5, 0n-9): the calendars start their weeks on the app's week start, read here
-        // (`WeekStartChoice.current`, which the screen keeps; `openCreate` is not changed, F-10). Nothing is open at first;
-        // `--screenshot-date` (§3.9) is what may give the create sheet another first form and an open editor, here.
+        // (`WeekStartChoice.current`, which the screen keeps; `openCreate` is not changed, F-10).
         pickerCalendar = WeekStartChoice.pickerCalendar(form.calendar, weekStart: WeekStartChoice.current)
         _form = State(initialValue: form)
         _calendarId = State(initialValue: draft.calendarId)
         _eraseInk = State(initialValue: eraseDefault)
-        _openField = State(initialValue: nil)
+        _openField = State(initialValue: dateShot?.openField)
     }
 
     // MARK: - Derived
