@@ -1,6 +1,6 @@
 # 1.6.1 の契約（予定の画面の日にちと時刻を、純正の「カレンダー」の形に）
 
-> **版**: 第 2 版（2026-12-20 13 時台 JST。第 1 版（同じ日の 12 時台、1.6 を審査に出している間に前倒しで書いた版。本人の 12/20 の依頼と、お尋ね 1 の答え「そろえる」を入れた）を、だれにも見せる前に読むだけの見直し（must 4・should 13・nit 10。記録 `docs/R1_6_1.md` の L6）で直した版。iPad のカードで開いた物の下の行まで送る、断られた「保存」で閉じて赤い字へ送る、1 つだけ・閉じ方・線・送り先を純粋な関数にして変異を単体テストで落とす、道具の写しを 2 つに分けて TestFlight を 1.6 の公開と切り離す、D0 の関門を 1.6 の形に、5 分の輪の丸め、暦と輪の言葉を `L.locale` に、ほか）
+> **版**: 第 3 版（2026-12-20 15 時台 JST。第 2 版に、D0 の手元の試し DP-1〜DP-8 の結果（記録 `docs/R1_6_1.md` の L7）と、D0 の commit 70b73ae の読むだけの見直し（L9）を入れた版: ボタンの字を `DateFormatter` の `.medium`／`.short` に（DP-4・DP-8）、iPhone の横では暦の上の端から見せる（DP-6）、広い時の送りを 2 つに（下の行 → 押した行。DP-6 の 27.3 の切り替え）、DP の数と結果を §3・§5・§8・§10〜§12 に。第 2 版（同じ日の 13 時台）は、第 1 版（同じ日の 12 時台、1.6 を審査に出している間に前倒しで書いた版。本人の 12/20 の依頼と、お尋ね 1 の答え「そろえる」を入れた）を、だれにも見せる前に読むだけの見直し（must 4・should 13・nit 10。記録 `docs/R1_6_1.md` の L6）で直した版。iPad のカードで開いた物の下の行まで送る、断られた「保存」で閉じて赤い字へ送る、1 つだけ・閉じ方・線・送り先を純粋な関数にして変異を単体テストで落とす、道具の写しを 2 つに分けて TestFlight を 1.6 の公開と切り離す、D0 の関門を 1.6 の形に、5 分の輪の丸め、暦と輪の言葉を `L.locale` に、ほか）
 >
 > **本人が読む所**: すぐ下の §0（まとめ）だけで足ります。§9 の確かめ表は、TestFlight のビルドが届いた時に、番号を書いて改めてお渡しします（今は開かなくて大丈夫です）。§1 から後は、作る人のための約束です。
 >
@@ -16,7 +16,7 @@
 
 - 予定を作る画面・直す画面の「開始」「終了」の行を、**純正の「カレンダー」と同じ形**にします。
 - 「開始」と「終了」の行に、**日にちのボタン**（2026/12/20 のような所）と**時刻のボタン**（13:00 のような所）が並びます。2 つの行で、ボタンの位置がそろいます。
-- 日にちのボタンを押すと、**その行のすぐ下に月の暦**が開きます。下の行は押し下げられるだけで、隠れません（開いた時に、暦と、そのすぐ下の「終了」の行が見える所まで画面が送られます）。日を選んでも暦は開いたままで、「終了」も同じ長さのまま付いて動くのが見えます。
+- 日にちのボタンを押すと、**その行のすぐ下に月の暦**が開きます。下の行は押し下げられるだけで、隠れません（開いた時に、暦と、そのすぐ下の「終了」の行が見える所まで画面が送られます）。日を選んでも暦は開いたままで、「終了」も同じ長さのまま付いて動くのが見えます。iPhone を横にした時だけは、暦が画面の高さより高いので、暦の上の端（月の名前と矢印）から見え、下は指で送ると見えます（時刻の輪は横でも全部見えます）。
 - 時刻のボタンを押すと、同じ所に**時刻の輪**（時と分を回して選ぶ所）が開きます。分は **5 分ずつ**動きます（純正と同じ）。
 - 開くのは**いつも 1 つだけ**です。ほかのボタンを押せば 1 回で切り替わり、**同じボタンをもう一度押すと閉じます**。閉じるために外を押す手間はなくなります。
 - 終わりを始まりより前にすると、「終了」の日にちと時刻に**取り消し線**が付きます。今のように黙って直すことはしません。そのまま「保存」を押すと、開いていた暦や輪が閉じて、今と同じ赤い字「終了は開始より後にしてください」が見える所に出て、保存しません（お尋ね 2 の答え）。「開始」を前に動かせば線は消えます。
@@ -144,7 +144,7 @@
 | Y | `Views/EventDateRows.swift`（新しい） | `EventDateField`（1 つだけ・閉じ方・送り先の純粋な関数）・`EventDateChange`・`EventDateRowID`・`EventDatePill`・`EventDateRow`・`EventTimeWheel`（§2.1）。250 行ほど【見込み】 |
 | Y | `Views/EventEditorSheet.swift` | `dateSection`（:331-352）を新しい行に。日付の Binding（:394-426 の `startBinding`・`endBinding`）を 4 つに。`@State openField`、`ScrollViewReader`、閉じる・送る `.onChange` と `.onAppear`（§3.2）、`init` で週の始まりと写真モードの `dateShot` を読む。**`save()`（:430〜）・2 つの `.recurrenceScopeDialog`（:270・:275）・「保存」の `.disabled(isBusy)`（:262）・`usesFormSheet` は 1 字も替えない** |
 | Y | `Views/EventRepeatSection.swift` | :48 の `DatePicker`（「終わり」の日付）をボタン＋下に開く暦に。`open: EventDateField?`（シートの `openField` を読むだけ）と `onTapDate: (EventDateField) -> Void`（シートのボタンを押した時の関数をそのまま呼ぶ）を足す（1.6 の §2.1 の接点はこの契約が替える。第 2 版で Binding から替えた: 押した時に赤い字も消すため、シートの 1 つの関数を通す） |
-| Y | `Persistence/WeekStartChoice.swift` | 暦に渡す `Calendar` を作る関数を 1 つ足す（§3.5。lint L-14 のため、`firstWeekday` を書くのはこのファイルだけ。DP-1 の手当て (1) の `pickerLocale` を足す時もここ） |
+| Y | `Persistence/WeekStartChoice.swift` | 暦に渡す `Calendar` を作る関数を 1 つ足す（§3.5。lint L-14 のため、`firstWeekday` を書くのはこのファイルだけ。DP-1 は ○ で、手当て (1) の `pickerLocale` は要らない（第 3 版）） |
 | F | `Views/EventEditorForm.swift` | `setStartDay`・`setStartTime(minute:)`・`setEndDay`・`setEndTime(minute:)`・`endIsBeforeStart`。`setEnd` の直しを外す。注を直す（§2.1・§3.3） |
 | S | `Support/ScreenshotMode.swift` | `--screenshot-date`（`DateShot`、`dateShot(_:)`）。作る画面の `init` だけが読む。**`Sheet` の 11 の場合は替えない**（F-4） |
 | F・U | `Tests/TegakiCalendarTests/EventEditorFormTests.swift`（凍結でない） | `testSetEndCorrections` を書き直し、新しいテストを足す（§5.4） |
@@ -168,9 +168,14 @@ enum EventDateField: Hashable {
     static func next(open: EventDateField?, tapped: EventDateField) -> EventDateField?
     /// 何かが替わった後に開いている物（閉じ方の決まり。§3.2）。
     static func after(_ change: EventDateChange, open: EventDateField?) -> EventDateField?
-    /// 開いた時に送る先（§3.2）: roomy なら開いた物のすぐ下の行、狭ければ開いた物そのもの。anchor はいつも nil。
-    static func scrollTarget(open: EventDateField, roomy: Bool) -> EventDateRowID
+    /// 開いた時の送り（§3.2。第 3 版）: ids を前から順に、1 つずつ次の runloop で送る（anchor は全部に同じ物）。
+    /// roomy: 開始の物は [.endRow, .startRow]、終了の物は [.allDayRow, .endRow]（開いた物のすぐ下の行 → 押した行。anchor nil）。
+    /// .repeatEnd は [.picker(.repeatEnd)]（anchor nil）。狭い時はどれも [.picker(開いた物)] で、暦（.startDay・.endDay・.repeatEnd）は
+    /// anchor .top（暦の上の端から見せる。iPhone の横では暦が見える高さより高い。DP-6）、輪（.startTime・.endTime）は nil。
+    static func scrollTarget(open: EventDateField, roomy: Bool) -> EventDateScroll
 }
+/// 送りの中身（scrollTarget の戻り値。第 3 版）。
+struct EventDateScroll: Equatable { var ids: [EventDateRowID]; var anchor: UnitPoint? }
 /// 閉じ方のきっかけ（§3.2）。
 enum EventDateChange: Equatable {
     case allDay(Bool)                          // true: 時刻の輪（.startTime・.endTime）だけ閉じる。暦は残す
@@ -179,13 +184,13 @@ enum EventDateChange: Equatable {
     case repeatEndRow(shown: Bool)             // 繰り返しの「日付」の行が無くなった・使えなくなった（false）: .repeatEnd を閉じる
 }
 /// 送る先の id（ScrollViewReader）。.picker は開いた編集の行、ほかは行と赤い字。
-enum EventDateRowID: Hashable { case picker(EventDateField), endRow, allDayRow, dateError, repeatError }
+enum EventDateRowID: Hashable { case picker(EventDateField), startRow, endRow, allDayRow, dateError, repeatError }
 
 /// 日にちか時刻を見せる灰色の丸いボタン。templates は同じ種類のボタンの字（自分と、もう一方の行の物）。
 /// 見えないまま（.hidden()）重ねて、いちばん広い字の幅にそろえる（読み上げの木には出ない）。
 /// ForEach の id は字でなく位置（indices）: 開始と終了の字が同じ時（よくある形）に id が重ならないように。
 struct EventDatePill: View {
-    var text: String          // 見せる字（例 "2026/12/20"、"17:00"。L.locale の形。§3.4）
+    var text: String          // 見せる字（dayText・timeText の字。例 "2026/12/20"、"17:00"。§3.4）
     var templates: [String]   // 幅を決める字
     var spokenTitle: String   // 「開始」「終了」、終日は「開始日」「終了日」、繰り返しは「日付」（今あるキー）
     var isOpen: Bool
@@ -197,6 +202,11 @@ struct EventDatePill: View {
     static func label(_ spokenTitle: String, _ text: String) -> String
     /// 線を付けるか: 終了の 2 つ（.endDay・.endTime）で、endIsBeforeStart の時だけ（RD-2）。
     static func isStruck(_ field: EventDateField, endIsBeforeStart: Bool) -> Bool
+    /// ボタンの字（§3.4・DP-4。第 3 版）: DateFormatter の dateStyle .medium（日にち）か timeStyle .short（時刻）。locale は L.locale、
+    /// calendar（と時間帯）は形の暦（form.calendar）。今の compact の DatePicker と同じ字（ja「2026/12/20」「9:00」、
+    /// de「20.12.2026」「09:00」、en_US「Dec 20, 2026」「9:00 AM」（AM の前は U+202F））。templates の字もこれで作る（RD-14）。
+    static func dayText(_ date: Date, locale: Locale, calendar: Calendar) -> String
+    static func timeText(_ date: Date, locale: Locale, calendar: Calendar) -> String
 }
 // 値 = 線の時だけ struckNote。開いている時は .isSelected。.buttonStyle(.borderless)（1 行に 2 つのボタン）。
 // Button に .accessibilityElement(children: .ignore) を付けない（ボタンの trait が落ちることがある。隠した字は .hidden() で出ない）。
@@ -215,7 +225,7 @@ struct EventTimeWheel: UIViewRepresentable {
     /// makeUIView の中身（.valueChanged の target のほか全部）。単体テストが実物の UIDatePicker で読む（RD-4）。
     static func configure(_ picker: UIDatePicker)
     /// updateUIView で setDate するか: コーディネータが最後に置いた値（setDate で置いた値か .valueChanged で読んだ値。
-    /// 初めは nil）と形の値の差が 60 秒以上の時だけ。picker.date とは比べない（丸めで 9:07 は 5 分の目に読めるため。§3.4）。
+    /// 初めは nil）と形の値の差が 60 秒以上の時だけ。picker.date とは比べない（切り下げで 9:07 は 9:05 に読めるため。§3.4・DP-2）。
     static func needsSet(lastSet: Date?, model: Date) -> Bool
 }
 
@@ -257,7 +267,7 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 | 1 | 入れ物 | iPhone は高い sheet。iPad は「＋」からの吹き出し（幅 約 346 pt） | iPhone は `.large` の sheet。iPad は真ん中のカード（約 535×608 pt） | **替えない**（手書きのタイトル欄を広く使うため。0n-10） |
 | 2 | 行の順 | 開始・終了・終日・繰り返しが 1 つのカード | 終日・開始・終了。繰り返しは別のカード | **開始・終了・終日**。繰り返しは別のカードのまま |
 | 3 | ボタン | 各行の右に日にち＋時刻。2 つの行で同じ x | compact のボタンが右寄せ。「9:00」と「10:00」で日にちのボタンがずれる | 日にち＋時刻。**種類ごとに幅をそろえ**、2 つの行でそろう |
-| 4 | ボタンの字 | 「2026/12/20」「13:00」 | 「2026/12/20」「9:00」 | 今の compact と同じ字（言葉ごとの日付の短い形・時刻の短い形）。D0 で ja・en・de を見比べる（DP-4） |
+| 4 | ボタンの字 | 「2026/12/20」「13:00」 | 「2026/12/20」「9:00」 | 今の compact と同じ字: `DateFormatter` の日付 `.medium`・時刻 `.short`（`L.locale`。第 3 版）。DP-4 で、ja・en・de と言葉の違う 5 つの設定の全部で compact と同じ字になったのはこの形だけ（第 2 版の `.abbreviated`・`.shortened` は ja「2026年12月20日」、de「20. Dez. 2026」「9:00」で違った） |
 | 5 | 開いている時のボタン | 字の色は替わらない | 字が青くなる | 純正どおり**替えない**。読み上げには `.isSelected` |
 | 6 | 日にちを押す | 行のすぐ下に月の暦。下の行は押し下げ | 浮いた枠の暦が「終了」の行を隠す | **行の下に** `.graphical` の日付だけの暦 |
 | 7 | 暦の週の始まり | 月曜（何の設定に従うかは【未確認】） | 日曜（`Calendar` の既定の `firstWeekday` 1）。月のページは月曜 | **アプリの週の始まりの設定**（暦だけ） |
@@ -284,10 +294,10 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 - シートに `@State private var openField: EventDateField?` を 1 つ。`Form` を `ScrollViewReader` で包む。
 - **`openField` に入れるのは `EventDateField.next(…)` と `EventDateField.after(…)` の戻り値だけ**（`init` の `_openField = State(initialValue:)` を除く）。`EventDateWiringTests` が字で数える（RD-7: 「タイトルに触れたら閉じる」のような直の `openField = nil` を足すと落ちる）。
 - ボタンを押す: `titleFocused = false`（キーボードを閉じる）、`dateError = nil`・`repeatError = nil`（赤い字を消す。線は残る。次に断られた時に `.onChange(of: dateError)` が必ず起きるように。日付の Binding の setter も今どおり消す）、`openField = EventDateField.next(open: openField, tapped: f)`（同じ物なら nil、ほかなら f）。動きは `reduceMotion` なら無し、そうでなければ `.snappy`。
-- **送り**: `.onChange(of: openField)` で、nil でなければ**次の runloop で**（`DispatchQueue.main.async`。`Form` の行は遅れて作られるので、同じ更新の中で送ると外れることがある。R21・DP-7）`proxy.scrollTo(EventDateField.scrollTarget(open:roomy:), anchor: nil)`（いちばん少ない送り）。
-  - 送る先は、`roomy` の時は**開いた物のすぐ下の行**（開始の物 → 「終了」の行 `.endRow`、終了の物 → 「終日」の行 `.allDayRow`）。いちばん少ない送りで下の行が見えれば、その上の開いた物と押した行も見える。わけ: iPad の真ん中のカードは高さ約 659 pt（写真 ipad-tegaki-01 の px から【推定】）で、開始の行の下に暦（約 300〜330 pt）を入れると「終了」の行（と「終日」）がカードの下へ出る。開いた物だけを送ると「終了」の行が見えず、§0.1・§9 の行 1 の「終了も付いて来るのが見える」が守れない（R22・DP-6）。
+- **送り**: `.onChange(of: openField)` で、nil でなければ**次の runloop で**（`DispatchQueue.main.async`。`Form` の行は遅れて作られるので、同じ更新の中で送ると外れることがある。R21。DP-7 の試しでは同じ更新の中でも当たったが、決まりは替えない）`let s = EventDateField.scrollTarget(open:roomy:)` の `s.ids` を前から順に `proxy.scrollTo(id, anchor: s.anchor)`。2 つ目は 1 つ目を送った次の runloop で（第 3 版）。
+  - 送る先は、`roomy` の時は**開いた物のすぐ下の行、次に押した行**の 2 つ（開始の物 → `[.endRow, .startRow]`、終了の物 → `[.allDayRow, .endRow]`。anchor は nil ＝ いちばん少ない送り。第 3 版）。わけ: iPad の form sheet は 580×660 pt（横は 580×640）で見える高さは 596 pt（横 576）、暦の行は 405.5 pt（暦 375.5 pt。5 週の月でもいつも 6 週分の高さ）【事実: DP-3・DP-6 の試しのアプリ、27.2・27.3】。開始の行の下に暦を入れると「終了」の行（と「終日」）が見える所の下へ出るので、開いた物だけを送ると §0.1・§9 の行 1 の「終了も付いて来るのが見える」が守れない（R22）。下の行だけを送る第 2 版の形は、27.3 の iPad 13 で開いたまま「終了」の日にち → 「開始」の日にちと切り替えた時に、押した「開始」の行が見える所の上に 20.5 pt 出た（縦 3 回中 1 回、横 2 回中 2 回。27.2 の iPad 13 と iPad mini は 0 回。DP-6。R26）。だから次の runloop で押した行へもう 1 回、いちばん少なく送る。押した行・開いた暦・下の行は合わせても見える高さに入る（暦の行 405.5 pt と 2 つの行で 576 pt より低い）ので、2 つ目の送りで下の行は外れない【推定】。27.3 で揺れが消える事は D1 の後の手元の通しの 6 で見る【見込み】（CI のランタイムは 27.2 で、この揺れは出ない見込み）。
   - 繰り返しの日付（`.repeatEnd`）は開いた暦そのもの（`.picker(.repeatEnd)`）。
-  - `roomy` = `verticalSizeClass != .compact && !dynamicTypeSize.isAccessibilitySize`。狭い時（iPhone の横、字の大きさが最大の側）は、どれも開いた物そのもの（開いた物を見せるのが先。下の行は指で送れば見える）。
+  - `roomy` = `verticalSizeClass != .compact && !dynamicTypeSize.isAccessibilitySize`。狭い時（iPhone の横、字の大きさが最大の側）は、どれも開いた物そのもの（開いた物を見せるのが先。下の行は指で送れば見える）。狭い時の暦（`.startDay`・`.endDay`・`.repeatEnd`）は anchor `.top`（暦の上の端、月の名前と矢印から見せる）、輪は nil（第 3 版）。iPhone の横は見える高さが 304 pt で、暦（375 pt）は全部は入らない（上が見えて下が切れる。指で送れば見える）。輪（162 pt）は入る【事実: DP-6】。
   - **初めから開いた形**（写真モードの `start-day` など。`.onChange` が起きない）: `.onAppear` でも同じ送りを次の runloop でする。iPad のカードでは、ずっと下の繰り返しの暦（`repeat-end`）もこれで見える（DP-7・`DateRowsUITests` の 5）。
 - **閉じ方**（全部 `EventDateField.after(_:open:)` を通す）:
   - `.onChange(of: form.allDay)` → `.allDay(on)`: オンで時刻の輪（`.startTime`・`.endTime`）を閉じる。暦は閉じない。
@@ -296,7 +306,7 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
   - `.onChange(of: dateError)`・`.onChange(of: repeatError)` → nil でなくなったら（「保存」が断られた）`.refused` で閉じ、次の runloop で赤い字（`.dateError`・`.repeatError`）へ送る。断られた時に終わりの輪が開いていると、赤い字（日付の節の下）が iPad のカードの見えない所に出て、本人には「何も起きない」ように見えるため。**`save()` は 1 字も替えない**（赤い字を置くのは今の `save()`。シートはその替わりを見るだけ。題の誤りは今どおり `titleFocused = true` で、開いた物は閉じない）。
   - キャンセル・削除・通った保存: シートごと閉じる（か問いが出る）ので何もしない。
 - タイトルに触れても閉じない（純正どおり）。
-- 開いた物の下の行: `dateSection` の中で、開いた行のすぐ後に編集の行を 1 つ入れる。編集の行は `.id(EventDateRowID.picker(<場合>))` と `.accessibilityIdentifier("event.date.picker.<場合>")`（UI テストが読む）。「終了」の行・「終日」の行・2 つの赤い字にも `.id(EventDateRowID.…)` を付ける。
+- 開いた物の下の行: `dateSection` の中で、開いた行のすぐ後に編集の行を 1 つ入れる。編集の行は `.id(EventDateRowID.picker(<場合>))` と `.accessibilityIdentifier("event.date.picker.<場合>")`（UI テストが読む）。「開始」の行（`.startRow`。第 3 版）・「終了」の行・「終日」の行・2 つの赤い字にも `.id(EventDateRowID.…)` を付ける。
 - 繰り返しの「終わり」の日付（`.repeatEnd`）も同じ `openField` を使う（`EventRepeatSection` に `open: openField` と、シートのボタンを押した時の関数 `onTapDate` を渡す。節は開きの状態を自分で持たない）。だから日付の行の物が開いている時に「終わり」の日付を押すと、そちらへ切り替わる。
 
 ### 3.3 形の部品（`EventEditorForm`。0n-4・0n-19）
@@ -311,10 +321,10 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 ### 3.4 時刻の輪（`EventTimeWheel`。0n-5）
 
 - SwiftUI の `DatePicker` には `minuteInterval` が無いので、`UIDatePicker` を `UIViewRepresentable` で包む。`makeUIView` は `Self.configure(picker)` と `.valueChanged` の target だけ。`configure`: `.datePickerMode = .time`、`.preferredDatePickerStyle = .wheels`、`.minuteInterval = 5`、`.roundsToMinuteInterval = true`（iOS 15 からの既定。SDK の `UIDatePicker.h` の字「Default is YES」【事実】。既定に頼らず字で書いて決める）。`configure` は単体テストが実物の `UIDatePicker` で読む（§5.4・RD-4）。
-- `updateUIView`: `calendar`・`timeZone`・`locale`（`L.locale`。0n-30）は**替わった時だけ**置く（毎回置くと輪を作り直すことがある）。`isEnabled`（環境の）。`setDate(_:animated: false)` は `needsSet(lastSet:model:)` が true の時だけ。コーディネータが**最後に置いた値**（`setDate` で置いた値か、`.valueChanged` で読んだ値。初めは nil）を持ち、形の値との差が 60 秒以上の時だけ置いて、`lastSet` を替える。**`picker.date` とは比べない**: `roundsToMinuteInterval` のため、9:07 を置くと `picker.date` は 5 分の目に丸めて読める見込みで（DP-2）、比べると毎回「違う」になり、回している途中にほかの状態が替わると輪を戻してしまう。
+- `updateUIView`: `calendar`・`timeZone`・`locale`（`L.locale`。0n-30）は**替わった時だけ**置く（毎回置くと輪を作り直すことがある）。`isEnabled`（環境の）。`setDate(_:animated: false)` は `needsSet(lastSet:model:)` が true の時だけ。コーディネータが**最後に置いた値**（`setDate` で置いた値か、`.valueChanged` で読んだ値。初めは nil）を持ち、形の値との差が 60 秒以上の時だけ置いて、`lastSet` を替える。**`picker.date` とは比べない**: `roundsToMinuteInterval` のため、9:07 を置くと `picker.date` は 5 分の目に切り下げて読めるので（9:07 → 9:05、9:58 → 9:55。DP-2 で 27.2・27.3 とも確かめた）、比べると毎回「違う」になり、回している途中にほかの状態が替わると輪を戻してしまう。
 - **値を書くのは `.valueChanged` の時だけ**（コーディネータの 1 か所。書く時に `lastSet` も替える）。だから 9:07 の予定で輪を開いても形の値は 9:07 のまま（輪の目は 5 分に寄って見え、ボタンの字は 9:07。輪を回すと 5 分の目の値になる）。
-- 輪の行の高さ: `UIViewRepresentable` は `Form` の行で高さが決まらないことがあるので、`sizeThatFits` で `UIDatePicker` の `intrinsicContentSize`（輪は約 216 pt）を返す（R23・DP-3）。
-- 言葉: ボタンの字（日付の `.abbreviated`・時刻の `.shortened`）・暦・輪はどれも **`L.locale`**（アプリの字と同じ言葉と端末の地域。`Support/L10n.swift:24-26` の注のとおり `Locale.current` とは言葉が違うことがある）。暦には `.environment(\.locale, L.locale)`、輪には `locale` で渡す。シート全体には付けない（ほかの部品の今の見え方を替えない。0n-30）。
+- 輪の行の高さ: `UIViewRepresentable` は `Form` の行で高さが決まらないことがあるので、`sizeThatFits` で `UIDatePicker` の `intrinsicContentSize`（輪は約 216 pt）を返す（R23）。DP-3 で、輪の行は 216 pt（セル 246 pt）、暦の行も切れ・跳ねが無かった（27.2・27.3）。`sizeThatFits` が無くても 216 pt だったが、字で決めるために残す。
+- 言葉: ボタンの字（`EventDatePill.dayText`・`timeText` ＝ `DateFormatter` の `dateStyle = .medium`・`timeStyle = .short`。第 3 版、DP-4。第 2 版の `Date.FormatStyle` の `.abbreviated`・`.shortened` は ja・de で今の compact と違う字になった）・暦・輪はどれも **`L.locale`**（アプリの字と同じ言葉と端末の地域。`Support/L10n.swift:24-26` の注のとおり `Locale.current` とは言葉が違うことがある）。暦には `.environment(\.locale, L.locale)`、輪には `locale` で渡す。シート全体には付けない（ほかの部品の今の見え方を替えない。0n-30）。
 - 時刻つきの日付の暦と時刻を 1 つの `.graphical` に入れない（条件で入れた時に時刻の所が切れる不具合が報告されている【事実: Web の読み、FB13699023】）。
 
 ### 3.5 暦と週の始まり（0n-9。lint L-14）
@@ -323,7 +333,7 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 - `pickerCalendar` は、シートの `init` で 1 回、`WeekStartChoice.pickerCalendar(form.calendar, weekStart: WeekStartChoice.current)` で作る。暦（日付の行の 2 つと繰り返しの日付）と輪は、どれもこの `pickerCalendar` を使う（`EventDateWiringTests` が字で読む。RD-10）。
 - **lint L-14**（`tools/l10n/lint.py`）は、アプリのコードで `Persistence/WeekStartChoice.swift` の外に `firstWeekday` か `firstDayOfWeek` の字があると落とす【事実】。下調べの設計のメモは「L-14 は地域の話で当たらない」と書いたが誤り。だから `firstWeekday` を書く関数は `WeekStartChoice.swift` に置く。シートと新しいファイルには `firstWeekday` の字を書かない（`WeekStart.firstWeekday`（Kit の `DayKey.weekday` の 1/0）とも混ぜない: `Calendar.firstWeekday` は 1 = 日曜、2 = 月曜）。
 - `CalendarRootScreen` は替えない（F-10）。週の始まりは今ある `weekStart.setting` を `WeekStartChoice.current` で読むだけ（新しい保存の名前は無い）。
-- `.graphical` が `calendar.firstWeekday` に従うかは【未確認】（R6。iOS の版によって locale に従うという報告がある）。D0 の DP-1 で、地域の既定が日曜の ja_JP・en_US と、月曜の en_GB・de_DE の 4 つ × `firstWeekday` 1/2 で確かめる（ja_JP と en_US だけだと、1 で日曜始まりになっても根拠にならない）。従わなければ、次の順で手当てする（契約の版を上げる）: (1) 暦の locale を `@fw=mon`・`@fw=sun` 付きにする（`WeekStartChoice.pickerLocale(_:weekStart:)`。L-14 のため同じファイル。暦の見た目にだけ使う）、(2) `UICalendarView`（iOS 16 から。暦に従う）を同じ形で包む。iOS 17〜26 では見ない（手元にそのランタイムが無く、入れるにはダウンロードが要る。§12.1。外れても暦の列の並びだけで、選んだ値は替わらない）。
+- `.graphical` は `calendar.firstWeekday` に従う【事実: DP-1】（R6。iOS の版によって locale に従うという報告があった）。DP-1 で、地域の既定が日曜の ja_JP・en_US と、月曜の en_GB・de_DE の 4 つ × `firstWeekday` 1/2 の 8 通りとも、27.2・27.3 の 3 機種で、1 で日曜始まり・2 で月曜始まりだった。だから下の手当ては要らない（第 3 版。試しでは (1)・(2) も 8/8）。第 2 版の字（従わなければ、次の順で手当てする（契約の版を上げる））: (1) 暦の locale を `@fw=mon`・`@fw=sun` 付きにする（`WeekStartChoice.pickerLocale(_:weekStart:)`。L-14 のため同じファイル。暦の見た目にだけ使う）、(2) `UICalendarView`（iOS 16 から。暦に従う）を同じ形で包む。iOS 17〜26 では見ない（手元にそのランタイムが無く、入れるにはダウンロードが要る。§12.1。外れても暦の列の並びだけで、選んだ値は替わらない）。
 
 ### 3.6 線と保存（0n-4・0n-12）
 
@@ -369,12 +379,23 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 | --- | --- | --- | --- |
 | DP-1 | `.graphical` の日付の暦の週の始まりが `calendar.firstWeekday` に従う。ja_JP・en_US（地域の既定は日曜）と en_GB・de_DE（既定は月曜）の 4 つ × `firstWeekday` 1/2 の 8 通り、27.2 と 27.3 | 8 通りとも、1 で日曜始まり・2 で月曜始まり | §3.5 の手当て (1) `@fw=` の locale、だめなら (2) `UICalendarView`。契約の版を上げる（R6） |
 | DP-2 | `UIDatePicker`（`configure` の形: `.wheels`・`minuteInterval = 5`・`roundsToMinuteInterval = true`）を包みの形で使い、9:07 を置く。(a) `.valueChanged` が来ない、(b) `picker.date` が 5 分の目に丸めて読める（見込み。9:05 か 9:10）、(c) ほかの状態を替えて `updateUIView` を何度呼んでも `setDate` が呼ばれず（`lastSet` が 9:07 のまま）、形の値も 9:07 のまま、(d) 輪を回すと `.valueChanged` で 5 分の目の値が書かれる | (a)・(c)・(d)。(b) はどちらでも記録 | (a) が × なら、値を書く所に「ユーザーの操作の時だけ」の印を足す。(b) が丸められないなら §3.4 の注を直すだけ。(c) が × なら `needsSet` と書く所を直す。§3.4 を直し、版を上げる |
-| DP-3 | `Form` の行に条件で入れた `.graphical` の暦と輪（`UIViewRepresentable`・`sizeThatFits`）が、入れた時・6 週の月に替わった時に切れない・跳ねない。輪の行の高さが輪の高さ（約 216 pt）になる | 切れない・高さが合う | 暦の行に決まった `minHeight`、輪の行に `.frame(height:)`（R2・R23） |
-| DP-4 | ボタンの字の形（`Date.FormatStyle` の日付 `.abbreviated`・時刻 `.shortened`、`L.locale`）が、今の compact の `DatePicker` の字と ja・en・de で同じ。加えて、アプリの言葉と端末の言葉が違う時（`-AppleLanguages (en)` と `-AppleLocale ja_JP`、端末の言葉がアプリに無い時 `-AppleLanguages (ko)`）に、ボタンの字・暦の月の名前・輪の午前/午後がアプリの字の言葉にそろう | 同じ・そろう | 形を選び直し、§3.1 の 4・§3.4 を直す |
-| DP-5 | 1 つの `Form` の行の 2 つの `Button`（`.borderless`）が、押した方だけ動く | 押した方だけ | 行の作りを替える（R3） |
+| DP-3 | `Form` の行に条件で入れた `.graphical` の暦と輪（`UIViewRepresentable`・`sizeThatFits`）が、入れた時・6 週の月に替わった時に切れない・跳ねない。輪の行の高さが輪の高さ（約 216 pt）になる | 切れない・高さが合う | 暦の行に決まった `minHeight`、輪の行に `.frame(height:)`（R2・R23）。DP-3 は ○ で要らない（第 3 版） |
+| DP-4 | ボタンの字の形（`Date.FormatStyle` の日付 `.abbreviated`・時刻 `.shortened`、`L.locale`）が、今の compact の `DatePicker` の字と ja・en・de で同じ。加えて、アプリの言葉と端末の言葉が違う時（`-AppleLanguages (en)` と `-AppleLocale ja_JP`、端末の言葉がアプリに無い時 `-AppleLanguages (sv)`。第 2 版の ko はアプリの 10 の言葉に入っていた）に、ボタンの字・暦の月の名前・輪の午前/午後がアプリの字の言葉にそろう | 同じ・そろう | 形を選び直し、§3.1 の 4・§3.4 を直す |
+| DP-5 | 1 つの `Form` の行の 2 つの `Button`（`.borderless`）が、押した方だけ動く | 押した方だけ | 行の作りを替える（R3）。指で押した時は手元で測れない（合成の触れが `.borderless` の SwiftUI のジェスチャーに届かない）ので、CI の `DateRowsUITests` の 1（iPhone と iPad）で見る。D1 でそこが落ちたら、テストでなく行の作りを替える（第 3 版） |
 | DP-6 | iPad 13 の縦・横と iPad mini の縦の form sheet、iPhone の縦で、「開始」の日にち・時刻のボタンを押した後（§3.2 の送り）、開いた物と「終了」の行の frame が見える所に入る。「終了」の物を開いた後、開いた物と「終日」の行も同じ。iPhone の横では開いた物が見える所に入る | 全部入る | 送り先を直す。保てない形があれば §0.1・§9 の字を直し、版を上げる（R22） |
 | DP-7 | (a) 開いた直後に次の runloop で送ると当たる（同じ更新の中で送った時との比べも記録）、(b) `openField` が初めから入った形で `.onAppear` から送って当たる（iPad の form sheet で、いちばん下の繰り返しの暦）、(c) 断られた「保存」の形（終わりの輪を開いて `dateError` を置く）で、輪が閉じて赤い字が見える所に入る | (a)〜(c) | 送る時を直す（`.task` で 1 回待つなど）。§3.2 を直し、版を上げる（R21） |
 | DP-8 | 字の大きさ AX5 と de と pseudo（`-NSDoubleLocalizedStrings YES`）で、2 つの行が同じ形（1 行・2 段・縦積みのどれか）を選び、ボタンが切れない | 同じ形・切れない | 行の形を直す（R24・R25） |
+
+**結果**（第 3 版。記録 `docs/R1_6_1.md` の L7。2026-12-20 13:45〜15:24 JST、使い捨てのシミュレータ 6 台 ＝ iPhone 17・iPad Pro 13-inch (M5)・iPad mini (A17 Pro) × iOS 27.2・27.3。見込みは回す前に書いた）:
+
+- **DP-1 ○**: 8 通りとも暦は `calendar.firstWeekday` に従った（3 機種 × 2 ランタイム）。§3.5 の手当ては要らない。R6 は 27.2・27.3 で閉じた（17〜26 は見ない。§12.1 の 5）。
+- **DP-2 ○**: (a)・(c)・(d) ○。(b) は**切り下げ**（9:07 → 9:05、9:02 → 9:00、9:58 → 9:55）。`picker.date` と比べる素朴な形は 20 回とも `setDate` を呼んだ。§3.4 と §2.1 の注を直した。
+- **DP-3 ○**: 暦の行は iPhone 361 pt（暦 331 pt）・iPad 405.5 pt（暦 375.5 pt）で、5 週・6 週の月で替わらない（暦はいつも 6 週分の高さ）。切れ・跳ねは無い。輪の行 216 pt（セル 246 pt）。`minHeight`・`.frame(height:)` は要らない。
+- **DP-4 ×**: `.abbreviated`・`.shortened` は ja・de で今の compact と違った（ja「2026年12月20日」と「2026/12/20」、de「20. Dez. 2026」「9:00」と「20.12.2026」「09:00」。en は同じ）。言葉がそろう方は ○。8 つの設定の全部で compact と同じ字になったのは `DateFormatter` の `.medium`／`.short` だけ → §3.1 の 4・§3.4・§2.1 をこれにした（0n-34、RD-14、§5.4 のテスト）。
+- **DP-5 ○（読み上げの activate、4/4）**: 指で押した時は手元で測れない → CI の `DateRowsUITests` の 1（iPhone・iPad）で見る（§5.5・R3）。
+- **DP-6 ×（一部）**: 契約の 4 つの形（iPad 13 の縦・横、iPad mini の縦、iPhone の縦）は 4 つのボタンとも 2 ランタイムで ○。iPhone の横は、暦（375 pt）が見える高さ（304 pt）に入らない（輪は入る）→ §0.1・§3.2（狭い時の暦は anchor `.top`）・§8.1 の手元の通しの 3 の字を直した（§9 の行 9 は輪なので替えない）。27.3 の iPad 13 で開いたまま「終了」の日にち → 「開始」の日にちと切り替えると、押した行が見える所の上に 20.5 pt 出た（5 回中 3 回）→ 広い時の送りを 2 つにした（§3.2・§2.1・RD-13・R26）。iPad の横は、試しのアプリから向きを替えられず、横だけの双子（`UIRequiresFullScreen` true）で測った（本物は false）→ 手元の通しの 6 で本物を見る。
+- **DP-7 ○**: (a)〜(c) ○。送らないと iPad で暦が外れる（送りが要る事の確かめ）。同じ更新の中で送っても 3/3 当たったが、次の runloop の決まりは替えない。
+- **DP-8 ×（一部）**: 118/120。2 つの行はいつも同じ形を選んだ（120/120）。× は iPhone の ja の AX5 で `.abbreviated` の 2 つ（ボタン 435 pt が行の中身の幅 330 pt に入らない）。`.medium`（297 pt）は入る → DP-4 の直しで閉じた（R25）。
 
 ---
 
@@ -443,9 +464,10 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 - `EventDateRowsTests`（純粋な関数と実物の部品）:
   - `EventDateField.next`: nil から開く、同じ物で nil、ほかの物で 1 回で切り替え（日付の行と `.repeatEnd` の間も）。RD-3。
   - `EventDateField.after`: `.allDay(true)` で `.startTime`・`.endTime` は nil、`.startDay`・`.endDay`・`.repeatEnd` は残る、`.allDay(false)` は何も替えない。`.fieldsDisabled(true)` で nil。`.refused` で nil。`.repeatEndRow(shown: false)` で `.repeatEnd` だけ nil、ほかは残る。RD-11・RD-12。
-  - `EventDateField.scrollTarget`: roomy で `.startDay`・`.startTime` → `.endRow`、`.endDay`・`.endTime` → `.allDayRow`、`.repeatEnd` → `.picker(.repeatEnd)`。狭い時はどれも `.picker(その物)`。RD-13。
+  - `EventDateField.scrollTarget`（第 3 版）: roomy で `.startDay`・`.startTime` → ids `[.endRow, .startRow]`、`.endDay`・`.endTime` → `[.allDayRow, .endRow]`、`.repeatEnd` → `[.picker(.repeatEnd)]`、anchor はどれも nil。狭い時はどれも `[.picker(その物)]` で、anchor は暦（`.startDay`・`.endDay`・`.repeatEnd`）が `.top`、輪（`.startTime`・`.endTime`）が nil。RD-13。
   - `EventDatePill.isStruck`: `.endDay`・`.endTime` で `endIsBeforeStart` の時だけ true、開始の 2 つと `.repeatEnd` はいつも false。RD-2。
   - `EventDatePill.label`: 見える字を含み「から」を含まない（「開始 17:00」）。RD-5。
+  - `EventDatePill.dayText`・`timeText`（第 3 版。DP-4）: 時間帯を決めた暦で 2026-12-20 9:00 を、ja_JP で「2026/12/20」「9:00」、de_DE で「20.12.2026」「09:00」、en_US で「Dec 20, 2026」「9:00\u{202F}AM」（AM の前は U+202F。DP-4 で 27.2・27.3 の compact の字がこれだった）。RD-14。
   - `EventTimeWheel.configure`: 実物の `UIDatePicker()` に当てて、`minuteInterval == 5`・`preferredDatePickerStyle == .wheels`・`datePickerMode == .time`・`roundsToMinuteInterval == true`（単体テストはシミュレータのアプリの中で走るので UIKit が使える）。RD-4。
   - `EventTimeWheel.needsSet(lastSet:model:)`: nil で true、59 秒で false、60 秒で true。
   - `WeekStartChoice.pickerCalendar` が `.monday` で `firstWeekday` 2、`.sunday` で 1（元の暦の時間帯と識別は替えない）。RD-6。
@@ -459,8 +481,8 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 ### 5.5 UI テスト（`DateRowsUITests`。iPhone と iPad）
 
 - 写真モードで `--screenshot-sheet create`（と `--screenshot-date timed`・`start-day`・`end-before`・`repeat-end`）で起こす。**日付のボタンを押す・ラベルと値と frame を読む・「保存」「キャンセル」を押すだけ**。タイトルの欄・「終日」のスイッチに触れない、輪を回さない、暦の日を選ばない（1.6 の決まり: V に新しい揺れる触り方を入れない。Form の中のスイッチは、要素の真ん中を押しても切り替わらないことがある。0n-16）。タイトルに触れても閉じない事と、終日オンで輪が閉じる事は、`EventDateField.after` の単体テストと `EventDateWiringTests`（RD-7）で守る。
-- 1（`timed`）: 開始の日にちのボタン → 識別 `event.date.picker.startDay` がある。開始の時刻のボタン → 暦が無くなり輪がある（1 つだけ）。終了の日にち → 切り替わる。同じボタンをもう一度 → 何も開いていない。
-- 2（`start-day`。初めから開始の暦が開いた形）: 「終了」の行の 2 つのボタンが `isHittable`（§3.2 の送りで見える所にある。must の見直しの 1 件目、iPad のカードで大事）。
+- 1（`timed`）: 開始の日にちのボタン → 識別 `event.date.picker.startDay` がある。開始の時刻のボタン → 暦が無くなり輪がある（1 つだけ）。終了の日にち → 切り替わる。同じボタンをもう一度 → 何も開いていない。指で押した時に 1 行の 2 つのボタンの押した方だけが動く事も、これで見る（DP-5 の手元で測れなかった半分。iPhone と iPad。第 3 版）。落ちたら行の作りを替える（R3）。テストは緩めない。
+- 2（`start-day`。初めから開始の暦が開いた形）: 「開始」と「終了」の行の 4 つのボタンが `isHittable`（§3.2 の 2 つの送りで見える所にある。第 3 版で「開始」を足した。must の見直しの 1 件目、iPad のカードで大事）。
 - 3（`--screenshot-date` なし。見本は終日）: 時刻のボタンが無い、行の名前は「開始」「終了」（ラベルの頭）、「終日」の行の frame が「終了」の行より下。
 - 4（`end-before`。線の形で終了の輪が開いた形）: 終了の 2 つのボタンの値が赤い字の文。「保存」→ 輪（`event.date.picker.endTime`）が無くなり、赤い字が `isHittable`、シートが残る。「キャンセル」で閉じる。
 - 5（`repeat-end`。初めから繰り返しの暦が開いた形）: 暦 `event.date.picker.repeatEnd` が `isHittable`（`.onAppear` の送り）。「開始」の日にちのボタン → 繰り返しの暦が無くなり開始の暦がある。「日付」のボタン → 開始の暦が無くなり繰り返しの暦がある（1 つだけ。0n-11）。見える所の外のボタンは XCUITest が自分で送って押す。押せない時は D1 でテストの作りを直す（V で緩めない）。
@@ -495,7 +517,7 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 1.6 と同じ手順（C16 §5.7）: 落ちるはずのテストの表 `tools/mutations/m1-expected.tsv`（変異の枝にだけ置く）を run の前に書き、頭に変異ごとの場所（ファイル:行）と書き換える字を書く。先に速い道の `r161-q-m1-<組>` で回して表を決め（表に書いたのに落ちないテストは外し、落ちたのに表に無いテストは足す。どちらも `docs/R1_6_1.md` にわけを書く）、最後に `r161-q-m1`（単体の全部のクラス＋compat）で 1 回。
 
 - **`m1-expected.tsv` には、変異の枝で走る単体テストだけを書く**（第 2 版。第 1 版は UI テストで落ちる変異を表に入れていて、満たせなかった）。`r161-q-m1` は Build and test（単体の全部のクラス）＋ compat で、UI のジョブは走らない（UI のジョブの `if:` は `r161-q-` を外す。§6.1）。手元で変異したアプリを UI テストで試す道も無い（手元でアプリを組めず、CI の zip は `r161` の段でしか作られない）。
-- だから UI でしか見えなかった変異（1 つだけ・閉じ方・線・送り先）は、決めを純粋な関数（`EventDateField.next`・`after`・`scrollTarget`、`EventDatePill.isStruck`・`label`）と字の読み（`EventDateWiringTests`）に出し、単体テストで落とす（§2.1・§5.4）。UI テストの側（`DateRowsUITests`・凍結の `EventDragUITests`）は「落ちるはず」の記録だけで、表に入れない。
+- だから UI でしか見えなかった変異（1 つだけ・閉じ方・線・送り先）は、決めを純粋な関数（`EventDateField.next`・`after`・`scrollTarget`、`EventDatePill.isStruck`・`label`・`dayText`・`timeText`）と字の読み（`EventDateWiringTests`）に出し、単体テストで落とす（§2.1・§5.4）。UI テストの側（`DateRowsUITests`・凍結の `EventDragUITests`）は「落ちるはず」の記録だけで、表に入れない。
 - 全部を 1 つの枝に入れると先に落ちる物が後の物を隠すので、その組み合わせは表の頭に書いて受け入れる（C151 §5.7）。
 
 | # | 変異 | 落ちるはずの物（`m1-expected.tsv` は単体だけ） |
@@ -512,7 +534,8 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 | RD-10 | 暦に `form.calendar` を渡す（`pickerCalendar` を使わない） | `EventDateWiringTests`（暦の `.environment(\.calendar, pickerCalendar)`） |
 | RD-11 | `EventDateField.after(.repeatEndRow(shown: false), …)` が `.repeatEnd` を開いたままにする | `EventDateRowsTests`（閉じ方） |
 | RD-12 | `EventDateField.after(.refused, …)` が開いたままにする | `EventDateRowsTests`（閉じ方）。UI の 4 は記録だけ |
-| RD-13 | `EventDateField.scrollTarget` が roomy でも開いた物そのものを返す（下の行を見せない） | `EventDateRowsTests`（送り先）。UI の 2 は記録だけ |
+| RD-13 | `EventDateField.scrollTarget` が roomy でも開いた物そのものだけを返す（下の行と押した行へ送らない。第 3 版） | `EventDateRowsTests`（送り先）。UI の 2 は記録だけ |
+| RD-14 | `EventDatePill.dayText`・`timeText` を第 2 版の `Date.FormatStyle`（日付 `.abbreviated`・時刻 `.shortened`）に戻す（第 3 版） | `EventDateRowsTests`（ボタンの字。ja・de） |
 
 - 落ちたテストが表と**ちょうど同じ**なら ○。多くても少なくても、止めて読む（リードが決める）。
 
@@ -656,7 +679,7 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 | --- | --- | --- |
 | S0 | この契約（第 1 版、見直しの後の第 2 版）・`docs/R1_6_1.md`・`docs/M7_PLAN.md` 第 11 版（`[skip ci]` の docs の commit。第 2 版の commit で `r161` を初めて push する。§6.2） | — |
 | S0' | 1.6 の V と Duo の成果物の控え（§6.7） | `unzip -t`・`shasum -c` が全部 OK。**12/25 まで** |
-| DP | 手元の試し DP-1〜DP-8（§3.12） | 8 つとも合格か、落ちた物の手当てを契約に入れた（版を上げる） |
+| DP | 手元の試し DP-1〜DP-8（§3.12） | 8 つとも合格か、落ちた物の手当てを契約に入れた（版を上げる）。→ DP-4・DP-6・DP-8 が × で、手当てを第 3 版に入れた（§3.12 の結果） |
 | D0 | c2〜c4（§6.1）。`r161-w-d0`（速い道）→ `r161` の push ＝ **D0 の通しの run** | 下の D0 の関門 1〜17 |
 | D1 | 作り。役の枝 → `r161-w-all`（`--no-ff`）→ 速い道が全部緑 → `r161` へ 1 回だけ push ＝ D1 の通しの run。写真の段と iPad の UI の段もここで足す | 通しの run が緑（揺れの決まりで）。凍結 219、新しいテストが §5.4・§5.5 のとおり。J-4 の create・edit と繰り返しの写真 12 の y、B3 の参照を測った。新しい写真 28 をリードが読んだ。足した 2 つの段と 2 つのジョブの時間が §6.1 の見込みの中（上限との差 60 分以上） |
 | D1c | 変異（§5.7）と Duo（dispatch）。同じ時に、リードが **D1 の後の手元の通し**（下） | 落ちた単体テストが `m1-expected.tsv`（単体だけ。§5.7）とちょうど同じ。Duo の強い差 0（宣言の所を除く）。手元の通しが全部 ○ |
@@ -693,9 +716,10 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 **D1 の後の手元の通し**（D1 の通しの run の zip を手元のシミュレータ（iPad 13 と iPhone、iOS 27.2）に `--no-icloud` で入れる。C16 §8.1 の形）:
 1. 試しのアプリ（`swiftc` の単独のアプリ。EventKit で 9:07〜10:07 の予定を書く。純正の「カレンダー」は輪が 5 分ずつなので 9:07 を作れない）で予定を作り、てがきで開いて輪を開いて閉じる → 「保存」→ 9:07 のまま（§3.1 の 24）。
 2. 週の始まりを日曜にして暦が日曜始まり、月曜に戻して月曜始まり。
-3. 字の大きさを最大・iPhone の横・iPad の Slide Over・fr で、2 つの行が同じ形（2 段か縦積み）になり、開いた所が見える。
+3. 字の大きさを最大・iPhone の横・iPad の Slide Over・fr で、2 つの行が同じ形（2 段か縦積み）になり、開いた所が見える（輪は全部。暦は上の端（月の名前と矢印）が見え、指で送ると下まで見える。iPhone の横では暦が見える高さより高い。DP-6。第 3 版）。
 4. 読み上げ（Accessibility Inspector）で「開始 17:00」、線の時の値、`.isSelected`。
 5. 繰り返しの予定（毎週）の 2 回目の開始の日を替えて保存 → 1.6 と同じ「この回だけ／以降すべて」。
+6. iOS 27.3 の iPad 13（手元にある。第 3 版）で、縦と横のそれぞれ 3 回、開始の暦を開いてから「終了」の日にちのボタン → 「開始」の日にちのボタンと切り替え、押した「開始」の行・開いた暦・「終了」の行が見える所にある（DP-6 の 27.3 の揺れと §3.2 の 2 つの送り）。横はアプリの本物の form sheet で見る（DP-6 の iPad の横は、試しのアプリの `UIRequiresFullScreen` の双子で測った）。
 - どれかが × なら V に進まず、止めて読む（コードを替えるなら契約の版を上げ、D1 の形で直す）。
 
 ### 8.2 commit と push
@@ -850,11 +874,11 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 | # | 危険 | 見込み | 減らし方 |
 | --- | --- | --- | --- |
 | R1 | 凍結の `EventDragUITests` が時刻をラベルで探す | 中 | 見える字をラベルに（「開始 17:00」）。「から」を入れない。RD-5 |
-| R2 | `.graphical` の暦を `Form` の行に入れた時、切れる・跳ねる（6 週の月に替わる時も） | 中 | 日付だけの暦と別の輪（FB13699023 を避ける）。DP-3、D1 の写真、本人の 27.3 の端末（行 1・6）。手当ては暦の行の決まった `minHeight` |
-| R3 | 1 行の 2 つのボタンが両方動く | 低 | `.borderless`。行そのものは押せない（純正も名前を押しても何も起きない）。DP-5 |
+| R2 | `.graphical` の暦を `Form` の行に入れた時、切れる・跳ねる（6 週の月に替わる時も） | 中 | 日付だけの暦と別の輪（FB13699023 を避ける）。DP-3、D1 の写真、本人の 27.3 の端末（行 1・6）。DP-3 は ○（27.2・27.3。暦はいつも 6 週分の高さで、切れ・跳ねは無い）なので、`minHeight` の手当ては要らない（第 3 版） |
+| R3 | 1 行の 2 つのボタンが両方動く | 低 | `.borderless`。行そのものは押せない（純正も名前を押しても何も起きない）。DP-5 は読み上げで ○。指で押した時は CI の `DateRowsUITests` の 1（iPhone・iPad）で見て、落ちたら行の作りを替える（第 3 版） |
 | R4 | `minuteInterval` と 5 分の外の分（`roundsToMinuteInterval` の丸め） | 低〜中 | 値は `.valueChanged` の時だけ書く。`setDate` は最後に置いた値と比べ、`picker.date` と比べない（§3.4）。DP-2、手元の通しの 1 |
 | R5 | iPad の輪の数字の入れ方の不具合（FB22517457、27 で一部直った） | 中 | システムの部品で、今の浮いた枠の輪と同じ。行 5。回せばどちらでも選べる |
-| R6 | `.graphical` が `calendar.firstWeekday` に従わない（iOS の版によって locale に従う報告がある） | 低〜中 | 今の浮いた枠は日曜（既定の 1）、純正は月曜を同じシミュレータで見た。DP-1（既定が日曜と月曜の地域 4 つ × 1/2、27.2 と 27.3）。手当ては (1) `@fw=` の locale、(2) `UICalendarView`。iOS 17〜26 は見ない（§12.1） |
+| R6 | `.graphical` が `calendar.firstWeekday` に従わない（iOS の版によって locale に従う報告がある） | 低〜中 | 今の浮いた枠は日曜（既定の 1）、純正は月曜を同じシミュレータで見た。DP-1（既定が日曜と月曜の地域 4 つ × 1/2、27.2 と 27.3）。DP-1 は ○ で、27.2・27.3 では閉じた（手当て (1)・(2) は要らない。第 3 版）。iOS 17〜26 は見ない（§12.1） |
 | R7 | 時間帯・夏時間・終日の終わり（次の日の 0:00） | 低 | 形の値（`start`・`end`・`endPickerDate`・`draft`）は替えない。単体テスト（終日 3 日、日をまたぐ） |
 | R8 | 1.6 の繰り返しとの絡み | 低 | 規則は今どおり保存の時に開始から作る。問いの出し分けは `repeatEdit` だけを読む（替えない）。線の間は日付の誤りが先。行 4、手元の通しの 5 |
 | R9 | 黙って直さなくなる、ふるまいの替わり | 低 | 線がその場で知らせ、「保存」で赤い字（Q2）。行 2・7 |
@@ -870,10 +894,12 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 | R19 | build.yml の大きさ（330,000 B） | 中 | 新しい段の中身を `tools/ci/*.sh` に（§6.2）。push の前に測る |
 | R20 | 1.6 の V の成果物が消える前に控えられない | 低 | S0' を 12/25 まで（§6.7）。消えたら `ja-baseline.yml` で da70603 の写真を同じ日に撮り直して比べる |
 | R21 | `Form`（List）は行を遅れて作るので、開いた同じ更新の中で `scrollTo` すると、入れたばかりの行がまだ無く外れる。初めから開いた形では `.onChange` が起きず送られない | 中 | 次の runloop で送る。`.onAppear` でも送る（§3.2）。DP-7、`DateRowsUITests` の 2・5 |
-| R22 | iPad の真ん中のカード（高さ約 659 pt）で、開始の行の下に暦（約 300〜330 pt）が開くと「終了」の行がカードの外へ押し出される（第 2 版の見直し。写真の px からの【推定】） | 中 | 開いた物のすぐ下の行まで送る（§3.2 の `scrollTarget`）。DP-6、`DateRowsUITests` の 2、確かめ表の行 1 |
-| R23 | `UIViewRepresentable` の輪が `Form` の行で高さを取らない・取りすぎる（輪は約 216 pt） | 中 | `sizeThatFits` で `intrinsicContentSize` を返す。DP-3、写真 `start-time` |
+| R22 | iPad の form sheet（580×660 pt、横 580×640、見える高さ 596 pt・横 576 pt）で、開始の行の下に暦の行（405.5 pt）が開くと「終了」の行が見える所の外へ押し出される（第 2 版の見直しの【推定】を、第 3 版で DP-3・DP-6 の数に直した） | 中 | 開いた物のすぐ下の行と押した行へ送る（§3.2 の `scrollTarget`）。DP-6 は契約の 4 つの形で ○、`DateRowsUITests` の 2、確かめ表の行 1 |
+| R23 | `UIViewRepresentable` の輪が `Form` の行で高さを取らない・取りすぎる（輪は約 216 pt） | 中 | `sizeThatFits` で `intrinsicContentSize` を返す。DP-3 は ○（輪の行 216 pt）、写真 `start-time` |
 | R24 | `ViewThatFits` は行ごとに別々に決めるので、開始だけ 2 段・終了は 1 段になり、ボタンの位置がそろわない | 中 | 名前の列も 2 つの名前の幅にそろえ、2 つの行の中身の幅を同じにする（§2.1）。DP-8、写真 pseudo・de |
-| R25 | 字の大きさ AX5 では 2 段でもボタンが入らない | 低〜中 | 3 つ目の形（縦積み）を足す（§2.1）。DP-8、手元の通しの 3 |
+| R25 | 字の大きさ AX5 では 2 段でもボタンが入らない | 低〜中 | 3 つ目の形（縦積み）を足す（§2.1）。DP-8 で、iPhone の ja の AX5 は `.abbreviated` の字（ボタン 435 pt）だと縦積みでも入らなかった。`.medium`（297 pt）は入るので、DP-4 の直し（§3.4）で閉じた（第 3 版）。手元の通しの 3 |
+| R26 | 27.3 の iPad 13 で、開いたまま「終了」の日にち → 「開始」の日にちと切り替えると、押した行が見える所の上に出る（DP-6、5 回中 3 回、20.5 pt。27.2 と iPad mini は 0 回。第 3 版） | 中 | 広い時は下の行 → 押した行の 2 つの送り（§3.2）。CI は 27.2 で出ない見込みなので、D1 の後の手元の通しの 6（27.3）で見る。本人の端末は 27.3（確かめ表の行 1・3） |
+| R27 | iPhone の横では暦（375 pt）が見える高さ（304 pt）に入らない（DP-6。第 3 版） | 低 | 受け入れる（§0.1 に書いた）。狭い時の暦は anchor `.top` で上の端（月の名前と矢印）から見せ、下は指で送る。輪は入る（確かめ表の行 9） |
 
 ---
 
@@ -909,11 +935,12 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 | 0n-26 | 道具の写し | T0a（写しと分かる値）は D3 の前、T0b（1.6 の D5 の後に決まる値）は D4 の前。1.6 の道具と見張りは替えない（第 2 版） | 前の版の道具は前の版の D5 まで 1 バイトも替えない（写しは別のフォルダ）。TestFlight と確認ページを 1.6 の審査しだいにしない（§0.6） |
 | 0n-27 | Duo | D1c と V で dispatch。V ○ は Duo を含む | 1.6 の契約と同じ |
 | 0n-28 | ダークの写真 | 撮らない（ライトだけ） | どの版の契約もライトだけで撮る |
-| 0n-29 | 変異 | RD-1〜RD-13。`m1-expected.tsv` は単体テストだけで、表とちょうど同じで ○（第 2 版） | §5.7。変異の枝では UI テストが走らない |
+| 0n-29 | 変異 | RD-1〜RD-14（RD-14 は第 3 版）。`m1-expected.tsv` は単体テストだけで、表とちょうど同じで ○（第 2 版） | §5.7。変異の枝では UI テストが走らない |
 | 0n-30 | 暦と輪とボタンの字の言葉 | `L.locale`（暦は `.environment(\.locale, L.locale)`、輪は `locale` で渡す。シート全体には付けない） | アプリの字は `L.locale`。`Locale.current` と言葉が違う時に、ボタン・暦・輪の言葉がずれないように（第 2 版） |
-| 0n-31 | 開いた時の送り先 | 広い時は開いた物のすぐ下の行（開始 → 「終了」、終了 → 「終日」）、狭い時と繰り返しの日付は開いた物。次の runloop で、初めから開いた形は `.onAppear` でも | iPad のカードで「終了」の行が押し出される（R22）。Form の行は遅れて作られる（R21）（第 2 版） |
+| 0n-31 | 開いた時の送り先 | 広い時は開いた物のすぐ下の行（開始 → 「終了」、終了 → 「終日」）、次の runloop で押した行（2 つの送り。第 3 版）。狭い時と繰り返しの日付は開いた物（狭い時の暦は anchor `.top`。第 3 版）。次の runloop で、初めから開いた形は `.onAppear` でも | iPad のカードで「終了」の行が押し出される（R22）。Form の行は遅れて作られる（R21）（第 2 版）。27.3 の iPad 13 の切り替えで押した行が隠れた（R26）。iPhone の横では暦が見える高さより高い（R27）（第 3 版。DP-6） |
 | 0n-32 | 行の形 | 1 行・2 段・縦積みの 3 つ。名前の列も 2 つの名前の幅にそろえ、2 つの行は同じ形 | ViewThatFits が行ごとに決めるとボタンがそろわない（R24）。AX5（R25）（第 2 版） |
 | 0n-33 | 訳す人への注（`app-S.json` の `comment`） | 1.6.1 では替えない。次にこれらのキーを替える版で「行の名前とボタンの読み上げの名前」に直す（申し送り） | 注は `Localizable.xcstrings` にも写るので、替えると資源のファイルが替わる。訳は今のままで通じる（§7.1。第 2 版） |
+| 0n-34 | ボタンの字の形 | `DateFormatter` の `dateStyle = .medium`（日にち）・`timeStyle = .short`（時刻）、locale は `L.locale`、暦と時間帯は形の暦（`EventDatePill.dayText`・`timeText`。第 3 版） | DP-4: 第 2 版の `.abbreviated`・`.shortened` は ja・de で今の compact と違い、8 つの設定の全部で同じ字になったのはこの形だけ。DP-8 の iPhone の ja の AX5 の × もこれで消える |
 
 ---
 
@@ -927,8 +954,8 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 | 2 | 線のまま純正の ✓ を押した時に何が起きるか | 写さない（Q2 の既定で足りる） |
 | 3 | 純正で、終わり＝始まり、線の間に開始を動かす、繰り返しの終わりの暦、1 桁の時の字、輪の数字の入れ方、読み上げの言葉 | 1.6.1 は §3.1 の決まりで作る。本人の行 5 |
 | 4 | 純正の暦の週の始まりが何の設定に従うか | 写さない（てがきはアプリの設定） |
-| 5 | `.graphical` が `calendar.firstWeekday` に従うか（R6）。27.2・27.3 は DP-1 で見る。**iOS 17〜26（minOS は 17.0）では見ない**（手元にランタイムが無く、入れるにはダウンロードが要る。CI のワークフローにも iOS 17 のランタイムを選ぶ所は無い【事実: grep】。外れても暦の列の並びだけで、選んだ値は替わらない） | DP-1。17〜26 は見ない（本人の言葉があればランタイムを入れて見る） |
-| 6 | ボタンの字の形が言葉ごとに今の compact と同じか | DP-4 |
+| 5 | `.graphical` が `calendar.firstWeekday` に従うか（R6）。27.2・27.3 は DP-1 で ○（第 3 版。閉じた）。**iOS 17〜26（minOS は 17.0）では見ない**（手元にランタイムが無く、入れるにはダウンロードが要る。CI のワークフローにも iOS 17 のランタイムを選ぶ所は無い【事実: grep】。外れても暦の列の並びだけで、選んだ値は替わらない） | DP-1。17〜26 は見ない（本人の言葉があればランタイムを入れて見る） |
+| 6 | ~~ボタンの字の形が言葉ごとに今の compact と同じか~~ → **閉じた**（第 3 版）: DP-4 で第 2 版の `.abbreviated`・`.shortened` は ja・de で違い、`DateFormatter` の `.medium`／`.short` は 8 つの設定の全部で同じだった。§3.4 をこれにした（0n-34） | — |
 | 7 | ~~`project.yml` が新しいファイルをフォルダで拾うか~~ → **閉じた**（第 2 版の見直し）: `- path: Sources/TegakiCalendar`（`project.yml:51`）でフォルダごと拾う【事実】 | — |
 | 8 | ~~変異の枝で UI の変異をどこで落とすか~~ → **閉じた**（第 2 版）: 変異は単体テストで落とす形にした（決めを純粋な関数と字の読みに出した。`m1-expected.tsv` は単体だけ。§5.7）。手元の zip の案は、CI の zip が `r161` でしか作られず変異したコードを試せないので取らない | — |
 | 9 | 1.6 の審査が通る日と、1.6 の D5 の後の main の commit | 1.6 の見張り |
@@ -936,9 +963,11 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 | 11 | l10n-shots のジョブの時間（新しい写真の段の分。見込み 20〜25 分、上限は替えない見込み。§6.1） | D0 の関門 17・D1 の通しの run |
 | 12 | iPad の下調べの写真（終日・繰り返し・線）は撮っていない（iPhone で見た。てがきのコードは同じ） | D1 の写真 |
 | 13 | 下調べのメモでは、iPad の月のページの「予定を追加」は終日オンで開いたとあるが、残した写真は終日オフ 9:00〜10:00（写す前に切り替えた見込み）。最初の形は範囲外なので作りは替わらない | — |
-| 14 | iPad のカードで開いた時に「終了」の行が押し出される件と、断られた「保存」の赤い字が見えない件（第 2 版の見直し）は、写真の px からの見積り | DP-6・DP-7、`DateRowsUITests` の 2・4 |
-| 15 | `roundsToMinuteInterval` で `picker.date` が丸めて読めるか（SDK の見出しの字から見込み。17〜27 の動きは試していない） | DP-2 |
+| 14 | ~~iPad のカードで開いた時に「終了」の行が押し出される件と、断られた「保存」の赤い字が見えない件（第 2 版の見直し）は、写真の px からの見積り~~ → **試しで閉じた**（第 3 版）: DP-6（契約の 4 つの形で ○）・DP-7（(c) ○）。アプリの本物では `DateRowsUITests` の 2・4 で見る | D1（`DateRowsUITests` の 2・4） |
+| 15 | ~~`roundsToMinuteInterval` で `picker.date` が丸めて読めるか~~ → **閉じた**（第 3 版）: DP-2 で 27.2・27.3 とも切り下げ（9:07 → 9:05）。17〜26 の動きは試していないが、値は `.valueChanged` の時だけ書くので形の値は替わらない | — |
 | 16 | XCUITest で、見える所の外の日付のボタン（iPad のカードの「開始」と繰り返しの「日付」）を押せるか | D1（`DateRowsUITests` の 5） |
+| 17 | 2 つの送り（§3.2）で、27.3 の iPad 13 の切り替えの揺れ（DP-6、押した行が 20.5 pt 隠れた）が消えるか。iPad の横のアプリの本物の form sheet（DP-6 は試しのアプリの `UIRequiresFullScreen` true の双子で測った。本物は false）（第 3 版） | D1 の後の手元の通しの 6（27.3）・本人の端末（行 1・3） |
+| 18 | 指で押した時に 1 行の 2 つのボタンの押した方だけが動くか（DP-5 は読み上げで ○。合成の触れは `.borderless` の SwiftUI のジェスチャーに届かず、手元で測れない）（第 3 版） | D1（`DateRowsUITests` の 1、iPhone と iPad）。落ちたら行の作りを替える（R3） |
 
 ### 12.2 出典
 
@@ -955,3 +984,4 @@ enum DateShot: String, CaseIterable { case timed, startDay = "start-day", startT
 | --- | --- | --- | --- |
 | 第 1 版 | 2026-12-20 12 時台 JST | 契約の役（リードの Workflow の頼み。枝 `r161` の作業の木、手元だけ。push しない） | 初めの形。本人の依頼・L42・お尋ねの答え（1 そろえる、2 既定）と下調べの 4 つのメモから §0〜§13。決めどころ 0n-1〜0n-29、変異 RD-1〜RD-9、手元の試し DP-1〜DP-5、確かめ表 10 行。下調べの設計のメモの「L-14 は当たらない」を直した（§3.5） |
 | 第 2 版 | 2026-12-20 13 時台 JST | 見直しの直しの役（リードの Workflow の頼み。第 1 版を読むだけの見直し（must 4・should 13・nit 10）の正しい物を入れた。記録 L6） | must: iPad のカードで「終了」の行が押し出される → 開いた物のすぐ下の行まで送る（§3.2 の `scrollTarget`、R22・DP-6、UI の 2）。断られた「保存」 → `.onChange(of: dateError)` で閉じて赤い字へ送り、`save()` は替えない（§3.1 行 12・§3.2・§9 行 2、UI の 4）。変異の表を単体テストだけにし、1 つだけ・閉じ方・線・送り先・ラベルを純粋な関数に出し、RD-1〜RD-13（§5.7）。道具の写しを T0a（D3 の前）と T0b（1.6 の D5 の後）に分け、TestFlight と確認ページを 1.6 の審査と切り離した（§0.6・§8.1・§8.4）。should: お尋ね 2 の書き方（L4 でリードが確かめる）、D0 の関門 1〜17（1.6 の 14 の形）、繰り返しの「日付」の行が消えた・使えない時に閉じる、UI テストはタイトルとスイッチに触れない（0n-16）、輪の `roundsToMinuteInterval` と最後に置いた値で比べる `needsSet`、`configure` を実物で単体テスト、`pickerCalendar` を字で読む（RD-10）、暦と輪とボタンの言葉を `L.locale` に（0n-30）、DP-1 を 4 つの地域 × 1/2・27.2 と 27.3 に、初めから開いた形を `.onAppear` で送る、`base161` の表に `LEGAL_PAGE_SHA256`・`WEB_BASE`・`WEB_LATEST`、whatsnew161 に `NOTE_EDITS`・`NOTE_TERMS`、写真の段のジョブと時間（1.6 の V の実測）、R21〜R25 と DP-6〜DP-8。nit: templates の id は位置、Button に `.ignore` を付けない、`project.yml` の未確認を閉じた、`--screenshot-date` を 5 つの値に、輪の calendar・locale は替わった時だけ、手元の通し 1 は試しのアプリで、訳す人への注は替えず申し送り（0n-33）、線の読み上げは `EventFormError` から、夏時間のテスト、pseudo の写真 2 枚（28 枚）、J-4・Duo の数え方をそろえた。手元に iOS 27.3 のランタイムがある事を R15・§12.1 に書いた。決めどころ 0n-30〜0n-33 |
+| 第 3 版 | 2026-12-20 15 時台 JST | D0 の push の役（リードの Workflow の頼み。枝 `r161-w-d0` の作業の木、手元だけ。DP が契約の版上げの要る形で落ちたので push しない） | D0 の手元の試し DP-1〜DP-8 の結果（記録 L7）と、D0 の commit 70b73ae の読むだけの見直し（記録 L9。must 4・should 5・nit 8）のうち、must 4・契約の字の should 3（3〜5）・DP の結果に関わる nit 4（1〜4）を入れた。must: ボタンの字を `DateFormatter` の `.medium`／`.short` に（DP-4 ×。§3.1 の 4・§3.4・§2.1 の `dayText`・`timeText`、§5.4 のテスト、RD-14、0n-34。DP-8 の × もこれで閉じる）。iPhone の横では暦の上の端から見せる（DP-6 ×。§0.1、§3.2 の狭い時の暦は anchor `.top`、§8.1 の手元の通しの 3、R27）。広い時の送りを 2 つに（下の行 → 押した行。27.3 の iPad 13 の切り替えで押した行が 20.5 pt 隠れた。§3.2、§2.1 の `EventDateScroll`・`.startRow`、RD-13、`DateRowsUITests` の 2、手元の通しの 6、R26、0n-31）。DP の結果を §3.12 に、版をこの行と頭に。should: DP-5 の指は `DateRowsUITests` の 1 で見る（§3.12・§5.5・R3・§12.1 の 18）。DP-3 の数（form sheet 580×660、暦の行 405.5 pt・361 pt）を §3.2・R22 に、`minHeight`・`.frame(height:)` は要らない（§3.12・R2・R23）。DP-8 は DP-4 の直しで閉じる（R25）。nit: DP-2 は切り下げ（§2.1・§3.4、§12.1 の 15 を閉じた）。DP-4 の行のアプリに無い言葉は sv。DP-1 ○ で `pickerLocale` の手当ては要らない（§2・§3.5・R6・§12.1 の 5）。iPad の横は試しのアプリの双子で測った（§12.1 の 17・手元の通しの 6）。§9 の表は替えない（行 9 は輪で、横でも入る） |
