@@ -3452,3 +3452,90 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
     # their upload, so the job 175 -> 215: a hang in either is cut by its own limit and the job goes on. Both jobs stay
     # below blank-paper's 240, so the full run's longest job is the same.
 ```
+
+## N217 · top level (before `on.push.branches-ignore`) · next step - (no job) · new in 1.6.1 D0 c2
+
+```text
+      # 1.6.1 (docs/R1_6_1_CONTRACT.md §6.1, §6.4, D0): the same for r161-duo* (duo.yml runs them; 1.6.1 dispatches
+      # duo.yml on r161's commit instead of pushing a branch).
+```
+
+## N218 · job build-and-test · next step "Checkout" · new in 1.6.1 D0 c2
+
+```text
+      # 1.6.1 (docs/R1_6_1_CONTRACT.md §6.1): r161-quick, r161-q-<name> and the work branches r161-w-<name> (D0's
+      # r161-w-d0, D1's role branches and r161-w-all) the same way (QUICK and the if: of ui-tests, l10n-shots,
+      # blank-paper, span-shots-app, span-shots-my and fixed-rows-shots; by their prefixes with the hyphen, never 'r161'
+      # alone, so r161-alt-<name> runs all 8 jobs, and 'r16-...' does not meet r161-* nor 'r161-...' r16-*: the
+      # character after 'r16' is a hyphen in one and '1' in the other); the older names stay, r16's too. The mutation
+      # branches r161-q-m1-<group> of §5.7 are quick-lane branches too (MUTATIONS is r161-q-m1 alone).
+```
+
+## N219 · job build-and-test · next step "Checkout" · new in 1.6.1 D0 c2
+
+```text
+      # 1.6.1 (docs/R1_6_1_CONTRACT.md §5.7, §6.1): r161-q-m1 the same way (exactly that name; r161-q-m1-<group> is not
+      # a mutation branch: it runs the quick lane's classes only).
+```
+
+## N220 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.6.1 D0 c2
+
+```text
+      # 1.6.1 (docs/R1_6_1_CONTRACT.md §5.4, §6.1): the quick lane (r161-quick, r161-q-*, r161-w-*) also runs four
+      # classes, each by its whole name: EventEditorFormTests (written before 1.6.1, in no quick lane until now; 9
+      # tests at D0, rewritten and grown by role F at D1), and 1.6.1's new EventDateRowsTests (roles F and Y),
+      # DateShotTests (role S) and EventDateWiringTests (role Y). D0 names them before the new three are written, so
+      # the role branches cut from r161 run them in their quick lane; a class not written yet is not found and not
+      # run (D0's quick lane finds 1.6's 109 classes and EventEditorFormTests: 110). The line of the mutation branch
+      # names the contract's §5.7 too.
+```
+
+## N221 · job compat-v1-0 · next step "Checkout" · new in 1.6.1 D0 c2
+
+```text
+    # 1.6.1 (docs/R1_6_1_CONTRACT.md §6.1) the same way: not on r161-quick, r161-q-* (r161-q-m1-<group> included) and
+    # r161-w-*, but on r161-q-m1.
+```
+
+## N222 · job span-shots-app · next step "Language photos (iPhone 17; r13, r13-s5c*, r14, r141, r142, r143, r144, r145, r15, r151, r16 and r161 only)" · new in 1.6.1 D0 c2
+
+```text
+      # 1.6.1 (docs/R1_6_1_CONTRACT.md §6.1, gate 4 of §8.1): on r161 too (the step's if:, name and summary heading),
+      # so that D0's, D1's and V's full runs take language 60, as 1.6's V did.
+```
+
+## N223 · job build-and-test · next step "1.6 tests frozen (1.6.1)" · new in 1.6.1 D0 c3
+
+```text
+      # 1.6.1 (docs/R1_6_1_CONTRACT.md §5.1, §6.1): the 10 test files that 1.6 added (git diff --name-status 6e5cc15
+      # da70603 -- Tests gives 10 added files and nothing else: EventRepeatApplyTests, EventRepeatAskTests,
+      # EventRepeatClassifyTests, EventRepeatFormTests, EventRepeatLogTests, EventRepeatRuleTests,
+      # EventRepeatShotsTests, EventRepeatSplitTests and EventRepeatWiringTests of TegakiCalendarTests, and
+      # RepeatSheetUITests of TegakiCalendarUITests) are the bytes of da70603 (1.6's verified commit, tag
+      # r16-v-da70603, build 38), so 1.6.1's date rows never pass by weakening 1.6's repeating events: a test of the
+      # table that fails is answered in the code, and a test found wrong stops the work and the contract is changed
+      # first (§5.1). 10 rows, each made from da70603's blob with M7D_CONTRACT §5.5's printf line, sorted; the older
+      # tables stay (219 rows with Compat10's FROZEN.sha256 and DATA_1_1, in 14 steps).
+```
+
+## N224 · job build-and-test · next step "Zip the simulator app (1.6.1)" and "Upload simulator app (1.6.1)" · new in 1.6.1 D0 c2
+
+```text
+      # 1.6.1 (docs/R1_6_1_CONTRACT.md §6.1, gate 4 of §8.1): N214's two steps, renamed for 1.6.1: on r161 only (not
+      # the quick lane, the mutation branches nor r161-alt-*), the zip TegakiCalendar-sim-1.6.1.zip, the notice's
+      # title and the artifact tegaki-sim-app-1.6.1 (kept 3 days). Only r161's build.yml changes: r16's own
+      # build.yml keeps "Zip the simulator app (1.6)" on r16, so a run of r16 (should 1.6 come back from review)
+      # still uploads tegaki-sim-app-1.6. Everything else of N214 holds as written (the place after the sync repeat
+      # and its log step, continue-on-error, timeout-minutes 10, the upload only when the zip step succeeded, ditto
+      # -x -k into a new empty folder to unpack). Gate 4 reads their outcome, the ::notice:: line and the artifact
+      # list, not the job's colour.
+```
+
+## N225 · job l10n-shots · next step "Repeat sheet shots (1.6)" and "Upload the repeat sheet shots (1.6)" · new in 1.6.1 D0 c2
+
+```text
+      # 1.6.1 (docs/R1_6_1_CONTRACT.md §6.1, §6.5, gate 4 of §8.1): N215's two steps run on r161 too (the if: of
+      # both is r16 or r161; names, photos, artifact repeat-sheet-screenshots and limits unchanged), so that 1.6.1's
+      # full runs take the 12 repeat sheet photos whose date card is a declared area of V; without it they are not
+      # taken and cannot be compared. Not on the quick lane, the mutation branches nor r161-alt-*.
+```
