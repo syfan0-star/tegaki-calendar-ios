@@ -163,6 +163,21 @@ enum WeekStartChoice {
         }
     }
 
+    /// 1.6.1 (docs/R1_6_1_CONTRACT.md §2, §2.1, §3.5, 0n-9): the `Calendar` of the event sheet's calendars (the 「開始」 and
+    /// 「終了」 rows' and the repeat's 「日付」) and its time wheels: `base` with its first weekday set to `weekStart`, so the
+    /// calendar's columns start on the day the month page starts on (`.graphical` follows the calendar's first weekday,
+    /// DP-1). `Calendar.firstWeekday` counts from Sunday = 1, unlike `WeekStart.firstWeekday` (Kit's `DayKey.weekday`,
+    /// Sunday = 0): Monday is 2, Sunday 1. The time zone, the identifier and the locale stay `base`'s. Here because this is
+    /// the only file of the app that may write a first weekday (lint L-14); the sheet calls it once, in its `init`.
+    static func pickerCalendar(_ base: Calendar, weekStart: WeekStart) -> Calendar {
+        var calendar = base
+        switch weekStart {
+        case .monday: calendar.firstWeekday = 2
+        case .sunday: calendar.firstWeekday = 1
+        }
+        return calendar
+    }
+
     /// The name of `weekStart` as the setting's rows and the sentences say it.
     static func name(_ weekStart: WeekStart) -> String {
         switch weekStart {

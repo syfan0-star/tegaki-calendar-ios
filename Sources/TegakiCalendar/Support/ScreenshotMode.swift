@@ -139,6 +139,15 @@ import UIKit
 /// the model's `repeatNow(eventId:)` for the edit sheet's event (`repeatNow`: 「カスタム」, open). Not a `Sheet` (its 11 cases are
 /// fixed, F-4): it goes with `--screenshot-sheet create` or `edit`. The demo events and `DemoEventBook` never repeat (F-5), and
 /// screenshot mode writes nothing, so the save of a photo's or a UI test's repeat writes nothing either (§3.12).
+///
+/// 1.6.1 (docs/R1_6_1_CONTRACT.md §2.1, §3.9, §5.5, §6.5, 0n-15): one argument, off unless given, so without it every photo, UI
+/// test and fixture is what 1.6 made (the create sheet opens all-day with nothing open under its date rows; UI test 3 reads
+/// that shape): `--screenshot-date timed|start-day|start-time|end-before|repeat-end` (`dateShot`, `DateShot`), the state the
+/// create sheet's date rows open in for the photos of the step "Date rows shots (1.6.1)" and for `DateRowsUITests`, which only
+/// tap the date buttons and press 「保存」 and 「キャンセル」 (no title typed, no switch, no wheel turned, no day picked, 0n-16).
+/// The create sheet's init reads it (`DateShot.apply(to:language:)` for the form, `DateShot.openField` for its first
+/// `openField`; the sheet then scrolls to it on appearing, §3.2). Not a `Sheet` (its 11 cases are fixed, F-4): it goes with
+/// `--screenshot-sheet create`. Screenshot mode writes nothing, so a refused or a passed save writes nothing either.
 enum ScreenshotMode {
     /// The sheets a screenshot can show (`--screenshot-sheet`; M3b contract §5, M4 contract §6.6,
     /// M5 contract §7.5: `paywall`, M6 contract §3.5: `export`, 1.1 (M7A_CONTRACT §7.3): `info`,
@@ -261,6 +270,69 @@ enum ScreenshotMode {
         case createWeekly = "create-weekly"
         case editCustom = "edit-custom"
         case endBefore = "end-before"
+    }
+
+    /// `--screenshot-date` (1.6.1, docs/R1_6_1_CONTRACT.md §2.1, §3.9, §5.5, §6.5, 0n-15): the state the create sheet's date
+    /// rows open in. nil (no value or an unknown one) = none: the create sheet as 1.6 opened it (the demo's all-day day, nothing
+    /// open). Not a `Sheet` (its 11 cases are fixed by 1.2.3's tests, F-4), as `--screenshot-repeat` is not, and like that one it
+    /// opens no sheet itself (the photos and the UI tests pass `--screenshot-sheet create` with it). Only the create sheet's
+    /// init reads it (`dateShot(_:)`): the edit sheet never changes with it. Five values (the first edition's `end-day` and
+    /// `end-time` had no photo and no test, so the second left them out):
+    /// - `timed`: timed (the demo's all-day day turned timed by `setAllDay(false)`: 9:00–10:00), nothing open (the photos and
+    ///   UI test 1).
+    /// - `start-day`: timed, 「開始」's calendar open (the photos and UI test 2).
+    /// - `start-time`: timed, 「開始」's time wheel open (the photos).
+    /// - `end-before`: timed with the end an hour before the start on the start's day (struck, `endIsBeforeStart`), 「終了」's
+    ///   time wheel open, and the demo's title (`dateTitle`), so that 「保存」 gets past the title's check to the dates' red text
+    ///   and closes the wheel (the photos and UI test 4).
+    /// - `repeat-end`: all-day as the demo opens, the repeat at 毎週 ending on 「日付」 (as the two menus leave it), the
+    ///   calendar of that 「日付」 open (the photos and UI test 5).
+    enum DateShot: String, Equatable, Sendable, CaseIterable {
+        case timed
+        case startDay = "start-day"
+        case startTime = "start-time"
+        case endBefore = "end-before"
+        case repeatEnd = "repeat-end"
+
+        /// The create sheet's first `openField` (§3.9): none for `timed`, 「開始」's calendar for `start-day`, its time wheel for
+        /// `start-time`, 「終了」's time wheel for `end-before`, the repeat's 「日付」 calendar for `repeat-end`. The sheet puts
+        /// it with `State(initialValue:)` (the one assignment besides `EventDateField.next` and `.after`, §3.2) and scrolls to
+        /// it on appearing, since no `.onChange` fires for a first value (§3.2, R21).
+        var openField: EventDateField? {
+            switch self {
+            case .timed: return nil
+            case .startDay: return .startDay
+            case .startTime: return .startTime
+            case .endBefore: return .endTime
+            case .repeatEnd: return .repeatEnd
+            }
+        }
+
+        /// What the state does to the create sheet's form (§3.9), through the form's own functions only. The demo's create
+        /// sheet is all-day (`createDemoDay`), so `timed`, `start-day`, `start-time` and `end-before` first turn it timed
+        /// (`setAllDay(false)`: the remembered 9:00–10:00 on the start's day). `end-before` then puts the end an hour before
+        /// the start on the start's day (`setEndDay`, `setEndTime(minute: startMinute - 60)`; a start before 1:00 gives 0:00,
+        /// still not after the start, so it is struck whatever the start) and, when the title is empty, gives the demo's
+        /// title in `language` (`dateTitle`): the save checks the title first, and UI test 4 types nothing (0n-16).
+        /// `repeat-end` keeps the demo's all-day day and sets the repeat as the menus 「繰り返し」 毎週 and 「終わり」 日付 do
+        /// (`repeatEndDay` stays nil: the default end day, `EventEditorForm.defaultEndDay(after:)`, the same day of the next
+        /// month). Nothing else of the form changes.
+        func apply(to form: inout EventEditorForm, language: UILanguage = L.language) {
+            switch self {
+            case .timed, .startDay, .startTime:
+                form.setAllDay(false)
+            case .endBefore:
+                form.setAllDay(false)
+                form.setEndDay(form.startDay)
+                form.setEndTime(minute: form.startMinute - 60)
+                if form.title.isEmpty, let title = ScreenshotMode.dateTitle(self, language: language) {
+                    form.title = title
+                }
+            case .repeatEnd:
+                form.repeatPick = .weekly
+                form.repeatEndKind = .date
+            }
+        }
     }
 
     /// The tool a screenshot starts with (§7.3): the lasso for the `lasso` sheet or a preselection
@@ -435,6 +507,12 @@ enum ScreenshotMode {
         /// `--screenshot-repeat create-weekly|edit-custom|end-before`: the repeat the event sheet opens with (`RepeatShot`,
         /// `repeatChoice`, `repeatNow`); nil (no value or an unknown one) = none.
         var repeatShot: RepeatShot? = nil
+
+        // 1.6.1 (docs/R1_6_1_CONTRACT.md §2.1, §3.9). Nil by default: the Config of every earlier argument is the same value as
+        // before.
+        /// `--screenshot-date timed|start-day|start-time|end-before|repeat-end`: the state the create sheet's date rows open in
+        /// (`DateShot`, `dateShot(_:)`); nil (no value or an unknown one) = none.
+        var dateShot: DateShot? = nil
 
         /// 1.5: the demo events are the writable book (`DemoEventBook.atLaunch`) with `--screenshot-event-writes` only
         /// (docs/R1_5_CONTRACT.md §2.1, §3.10, 0i-24; `--screenshot-drag` alone does not make it, so `demoEventState` and
@@ -661,13 +739,19 @@ enum ScreenshotMode {
         if let index = arguments.firstIndex(of: "--screenshot-repeat"), index + 1 < arguments.count {
             repeatShot = RepeatShot(rawValue: arguments[index + 1])
         }
+        // 1.6.1 (docs/R1_6_1_CONTRACT.md §2.1, §3.9): the create sheet's date rows for the photos and the UI tests. A missing or
+        // unknown value is nil (none); it opens no sheet by itself.
+        var dateShot: DateShot?
+        if let index = arguments.firstIndex(of: "--screenshot-date"), index + 1 < arguments.count {
+            dateShot = DateShot(rawValue: arguments[index + 1])
+        }
         return Config(page: page, month: month, today: todayInstant(for: month), focus: focusDay(for: month), sheet: sheet, landscape: landscape, zoomRatio: zoomRatio, offset: offset, readOnly: readOnly, toolbar: toolbar, tool: tool, grown: grown, probe: probe, select: select, empty: empty, tallYear: tallYear, pinchHint: pinchHint, holidays: holidays, weekStart: weekStart, storeInk: storeInk,
                       span: span, spanOffsetX: spanOffsetX, spanShift: spanShift, singlePage: singlePage, spanGuide: spanGuide, weekMemo: weekMemo, settingsSection: settingsSection,
                       measure: measure, pencilPhone: pencilPhone,
                       hand: hand, palette: palette, paletteDrag: paletteDrag, zoomFit: zoomFit, paletteMenu: paletteMenu,
                       memoPaper: memoPaper, colorPanel: colorPanel, penSlots: penSlots,
                       spanCrossingAll: spanCrossingAll, monthTall: monthTall, overflow: overflow, storeMemo: storeMemo,
-                      eventWrites: eventWrites, drag: drag, repeatShot: repeatShot)
+                      eventWrites: eventWrites, drag: drag, repeatShot: repeatShot, dateShot: dateShot)
     }
 
     /// 1.6 (docs/R1_6_CONTRACT.md §3.12, 0m-12): the count `create-weekly` starts with (the sheet's default count, 回数 10).
@@ -713,6 +797,29 @@ enum ScreenshotMode {
     static func repeatNow(_ config: Config?, eventId: String) -> RepeatNow {
         guard config?.repeatShot == .editCustom, eventId == editDemoEventId else { return RepeatNow() }
         return RepeatNow(shown: .custom, lock: .open)
+    }
+
+    /// 1.6.1 (docs/R1_6_1_CONTRACT.md §2.1, §3.9, 0n-15): the state the create sheet's date rows open in, read by
+    /// `EventEditorSheet.init` for the mode `.create` only, with `ScreenshotMode.current` (as `repeatChoice` is; `openCreate` is
+    /// not changed, F-10): the sheet applies it to its form (`DateShot.apply(to:language:)`) after the repeat's first choice and
+    /// starts its `openField` at `DateShot.openField`. nil — the create sheet as 1.6 opened it — without the argument, for an
+    /// unknown value and outside screenshot mode (`config` nil).
+    static func dateShot(_ config: Config?) -> DateShot? {
+        config?.dateShot
+    }
+
+    /// 1.6.1 (docs/R1_6_1_CONTRACT.md §3.9, §5.5 4, 0n-16): the title `end-before` gives the create sheet when it has none: the
+    /// demo month's weekly meeting (`demo.event.weeklyMeeting` in `language`, the key 1.6's `repeatTitle` gives, so no key is
+    /// added). The save checks the title before the dates (`EventEditorForm.draft`), so with it 「保存」 is refused with the
+    /// dates' red text and closes the open wheel (UI test 4 types nothing). nil — the sheet's own, empty title — for the other
+    /// four states, whose photos and UI tests never save.
+    static func dateTitle(_ shot: DateShot, language: UILanguage = L.language) -> String? {
+        switch shot {
+        case .endBefore:
+            return L.text("demo.event.weeklyMeeting", in: language)
+        case .timed, .startDay, .startTime, .repeatEnd:
+            return nil
+        }
     }
 
     /// 1.4.3 (§2.1): the value of `--screenshot-span-crossing` that turns `Config.spanCrossingAll` on.
