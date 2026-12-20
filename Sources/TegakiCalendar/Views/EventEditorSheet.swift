@@ -35,7 +35,8 @@ enum EventEditorResult {
 /// decision) right under its row, one at a time (`openField`, set only by `EventDateField.next` / `.after`), and the sheet
 /// scrolls it into sight (`EventDateField.scrollTarget`, on the next run loop). An end before the start is struck, not
 /// corrected; 「保存」 stays enabled and `save()` refuses it with today's red text as before, then the open editor closes
-/// and the red text scrolls into sight. The calendars follow the app's week start (`pickerCalendar`).
+/// and the red text scrolls into sight. The calendars follow the app's week start (`pickerCalendar`). The repeat's
+/// 「日付」 opens the same way in the same `openField`.
 struct EventEditorSheet: View {
     var mode: EventEditorMode
     /// The initial values.
@@ -89,10 +90,10 @@ struct EventEditorSheet: View {
     @State private var pendingDraft: EventDraft?
     @FocusState private var titleFocused: Bool
     /// 1.6.1 (docs/R1_6_1_CONTRACT.md §3.2, 0n-3): the one editor open under a date row (the calendar or the time wheel of
-    /// 「開始」 or 「終了」); nil = none. Set only to what `EventDateField.next` and
+    /// 「開始」 or 「終了」, or the repeat's 「日付」 calendar); nil = none. Set only to what `EventDateField.next` and
     /// `EventDateField.after` return (RD-7), besides its first value in `init`.
     @State private var openField: EventDateField?
-    /// 1.6.1 (§3.5, 0n-9): the calendar of the date rows' calendars and the time wheels: the form's calendar
+    /// 1.6.1 (§3.5, 0n-9): the calendar of the date rows' calendars, the repeat's and the time wheels: the form's calendar
     /// with the app's week start (the month page's), made once in `init`.
     private let pickerCalendar: Calendar
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -166,6 +167,16 @@ struct EventEditorSheet: View {
     /// Every field is frozen while read-only or while a submit is running.
     private var fieldsDisabled: Bool { isReadOnly || isBusy }
 
+    /// 1.6 (§3.9): the repeat's rows are frozen with the other fields or by the event's lock.
+    private var repeatDisabled: Bool { fieldsDisabled || form.repeatNow.lock != .open }
+
+    /// 1.6.1 (docs/R1_6_1_CONTRACT.md §3.2): the repeat's 「日付」 row is there and can be used (`EventRepeatSection`'s
+    /// condition for the row and its `disabled`). When it goes, its calendar closes (`.repeatEndRow(shown: false)`), so it
+    /// does not open by itself when the row comes back.
+    private var repeatEndRowShown: Bool {
+        form.repeatPick.frequency != nil && form.repeatEndKind == .date && !repeatDisabled
+    }
+
     /// 1.6.1 (§3.2, 0n-31): room for the row under an opened editor: not a compact height (an iPhone on its side) and not
     /// an accessibility text size. Without it the sheet scrolls to the editor itself (`EventDateField.scrollTarget`).
     private var roomy: Bool {
@@ -227,8 +238,8 @@ struct EventEditorSheet: View {
                 fields
                     // 1.6.1 (docs/R1_6_1_CONTRACT.md §3.2): the one open editor scrolls into sight when it opens (and when the
                     // sheet opens with one open), and closes by `EventDateField.after` when 終日 is switched on (the wheels),
-                    // the fields freeze or 「保存」 is refused (then the red text scrolls into sight: under an open wheel it
-                    // would be out of the iPad's card, and `save()` is not changed, 0n-12).
+                    // the fields freeze, the repeat's 「日付」 row goes or 「保存」 is refused (then the red text scrolls into
+                    // sight: under an open wheel it would be out of the iPad's card, and `save()` is not changed, 0n-12).
                     .onAppear {
                         if let open = openField { scrollToOpen(open, proxy) }
                     }
@@ -240,6 +251,9 @@ struct EventEditorSheet: View {
                     }
                     .onChange(of: fieldsDisabled) { _, disabled in
                         openField = EventDateField.after(.fieldsDisabled(disabled), open: openField)
+                    }
+                    .onChange(of: repeatEndRowShown) { _, shown in
+                        openField = EventDateField.after(.repeatEndRow(shown: shown), open: openField)
                     }
                     .onChange(of: dateError) { _, error in
                         guard error != nil else { return }
@@ -456,14 +470,19 @@ struct EventEditorSheet: View {
     }
 
     /// 1.6 (§3.7): the repeat's rows, frozen with the other fields or by the event's lock (§3.9); the view-only sheet shows
-    /// no note under them, as a calendar that cannot be changed (`EventRepeatSection.rowNotes(_:readOnly:)`).
+    /// no note under them, as a calendar that cannot be changed (`EventRepeatSection.rowNotes(_:readOnly:)`). 1.6.1
+    /// (docs/R1_6_1_CONTRACT.md §2.1, §3.8, 0n-11): its 「日付」 opens below its row as the dates do, in the same one
+    /// `openField` (read there, never kept there) through the same `tapDate`, on the same `pickerCalendar`.
     private var repeatSection: some View {
         EventRepeatSection(
             form: $form,
             notes: EventRepeatSection.rowNotes(repeatNotes, readOnly: isReadOnly),
             error: repeatError,
-            disabled: fieldsDisabled || form.repeatNow.lock != .open,
-            onChange: { repeatError = nil }
+            disabled: repeatDisabled,
+            onChange: { repeatError = nil },
+            open: openField,
+            pickerCalendar: pickerCalendar,
+            onTapDate: tapDate
         )
     }
 
@@ -559,7 +578,7 @@ struct EventEditorSheet: View {
 
     // MARK: - Actions
 
-    /// 1.6.1 (docs/R1_6_1_CONTRACT.md §3.2, 0n-3): a date button (the rows' four) was tapped: the
+    /// 1.6.1 (docs/R1_6_1_CONTRACT.md §3.2, 0n-3): a date button (the rows' four, the repeat's 「日付」) was tapped: the
     /// keyboard goes (a title keeps its editor open, as Apple's Calendar), the red texts go (the strikethrough stays, and the
     /// next refused 「保存」 is a change again), and the one open editor opens, switches or closes (`EventDateField.next`),
     /// without motion under Reduce Motion.

@@ -9,8 +9,8 @@ import XCTest
 // - the dates have no compact picker; each calendar is the day-only `.graphical` one on `pickerCalendar` (RD-10);
 // - `save()` and 「保存」 are 5231309's, to the character (the owner's answer 2: a struck end is refused by today's `save()`,
 //   RD-9);
-// - the open editor is set only to `EventDateField.next` / `.after` (RD-7), and the closers and the scroll are hooked where
-//   §3.2 says;
+// - the open editor is set only to `EventDateField.next` / `.after` (RD-7), the repeat section reads it and keeps none of
+//   its own (RD-8), and the closers and the scroll are hooked where §3.2 says;
 // - the time wheel writes on `.valueChanged` only and is set up by `configure`;
 // - the buttons are struck by `EventDatePill.isStruck`, and no first weekday is written outside WeekStartChoice (L-14).
 
@@ -44,10 +44,10 @@ final class EventDateWiringTests: XCTestCase {
 
     // MARK: - The pickers (§3.1 6, §3.5, RD-10)
 
-    /// No compact `DatePicker` of the date and the time is left; each calendar of the sheet is the day-only `.graphical` one
-    /// on `pickerCalendar`; the dates' section places two calendars and two wheels.
+    /// No compact `DatePicker` of the date and the time is left; each calendar of the sheet and of the repeat's 「日付」 is the
+    /// day-only `.graphical` one on `pickerCalendar`; the dates' section places two calendars and two wheels.
     func testTheDatesHaveNoCompactPickerAndEachCalendarIsTheGraphicalOne() throws {
-        for path in [Self.sheet] {
+        for path in [Self.sheet, Self.repeatSection] {
             let code = try Self.flatCode(path)
             XCTAssertEqual(Self.count(".hourAndMinute", in: code), 0, "\(path): no picker of the time with the date")
             XCTAssertEqual(Self.count(".datePickerStyle(.compact)", in: code), 0, path)
@@ -81,6 +81,9 @@ final class EventDateWiringTests: XCTestCase {
         for wheel in wheels {
             XCTAssertEqual(wheel, "EventTimeWheel(date: selection, calendar: pickerCalendar, locale: L.locale)")
         }
+        let section = try Self.call("EventRepeatSection(", in: sheet)
+        XCTAssertTrue(section.contains("pickerCalendar: pickerCalendar,"), section)
+        XCTAssertEqual(Self.count(".environment(\\.calendar, pickerCalendar)", in: try Self.flatCode(Self.repeatSection)), 1)
     }
 
     // MARK: - The save (§3.6, 0n-12, RD-9)
@@ -101,7 +104,7 @@ final class EventDateWiringTests: XCTestCase {
         let sheet = try Self.flatCode(Self.sheet)
         let assignment = try NSRegularExpression(pattern: #"\bopenField\s*=(?!=)\s*(.{0,24})"#)
         let found = assignment.matches(in: sheet, range: NSRange(sheet.startIndex..., in: sheet))
-        XCTAssertEqual(found.count, 5, "tapDate's next and the four afters (allDay, fieldsDisabled, refused ×2)")
+        XCTAssertEqual(found.count, 6, "tapDate's next and the five afters (allDay, fieldsDisabled, repeatEndRow, refused ×2)")
         for match in found {
             let rest = try XCTUnwrap(Range(match.range(at: 1), in: sheet).map { String(sheet[$0]) })
             XCTAssertTrue(rest.hasPrefix("EventDateField.next(") || rest.hasPrefix("EventDateField.after("),
@@ -115,7 +118,27 @@ final class EventDateWiringTests: XCTestCase {
         XCTAssertEqual(Self.count("openField", in: try Self.flatCode(Self.root)), 0, "the screen does not know it (F-10)")
     }
 
-    /// The closers and the scroll of §3.2: 終日, frozen fields and a refused 「保存」 go through
+    /// The repeat section reads the sheet's `openField` and hands its tap to the sheet's `tapDate`; it keeps no open state of
+    /// its own (RD-8).
+    func testTheRepeatSectionReadsTheSheetsOpenEditor() throws {
+        let sheet = try Self.flatCode(Self.sheet)
+        let section = try Self.call("EventRepeatSection(", in: sheet)
+        XCTAssertTrue(section.contains("open: openField,"), section)
+        XCTAssertTrue(section.contains("onTapDate: tapDate )"), section)
+
+        let raw = try Self.codeLines(Self.repeatSection)
+        for line in raw where line.contains("@State") {
+            XCTAssertFalse(line.contains("EventDateField"), "no open state of its own: \(line)")
+        }
+        let code = try Self.flatCode(Self.repeatSection)
+        XCTAssertEqual(Self.count("var open: EventDateField?", in: code), 1)
+        XCTAssertEqual(Self.count("if open == .repeatEnd {", in: code), 1, "its calendar opens by the sheet's openField")
+        XCTAssertEqual(Self.count("isOpen: open == .repeatEnd,", in: code), 1)
+        XCTAssertEqual(Self.count("action: { onTapDate(.repeatEnd) }", in: code), 1)
+        XCTAssertEqual(Self.count("EventDateField?", in: code), 1, "only the one it reads")
+    }
+
+    /// The closers and the scroll of §3.2: 終日, frozen fields, the repeat's 「日付」 row and a refused 「保存」 go through
     /// `EventDateField.after`; a refusal then scrolls to its red text; an opened editor (and one open when the sheet
     /// appears) scrolls by `scrollTarget`, on the next run loop; a tap closes the keyboard and the red texts first.
     func testTheClosersAndTheScrollAreWired() throws {
@@ -125,6 +148,7 @@ final class EventDateWiringTests: XCTestCase {
             ".onChange(of: openField) { _, open in if let open { scrollToOpen(open, proxy) } }",
             ".onChange(of: form.allDay) { _, on in openField = EventDateField.after(.allDay(on), open: openField) }",
             ".onChange(of: fieldsDisabled) { _, disabled in openField = EventDateField.after(.fieldsDisabled(disabled), open: openField) }",
+            ".onChange(of: repeatEndRowShown) { _, shown in openField = EventDateField.after(.repeatEndRow(shown: shown), open: openField) }",
             ".onChange(of: dateError) { _, error in guard error != nil else { return } "
                 + "openField = EventDateField.after(.refused, open: openField) scroll([.dateError], anchor: nil, proxy) }",
             ".onChange(of: repeatError) { _, error in guard error != nil else { return } "
@@ -134,6 +158,11 @@ final class EventDateWiringTests: XCTestCase {
         }
         XCTAssertEqual(Self.count(".onChange(of: titleFocused)", in: sheet), 0, "a title keeps the editor open (as Apple's Calendar)")
 
+        XCTAssertEqual(try Self.block(after: "private var repeatEndRowShown: Bool {", in: sheet),
+                       "form.repeatPick.frequency != nil && form.repeatEndKind == .date && !repeatDisabled }")
+        XCTAssertEqual(try Self.block(after: "private var repeatDisabled: Bool {", in: sheet),
+                       "fieldsDisabled || form.repeatNow.lock != .open }")
+        XCTAssertTrue(try Self.call("EventRepeatSection(", in: sheet).contains("disabled: repeatDisabled,"))
         XCTAssertEqual(try Self.block(after: "private var roomy: Bool {", in: sheet),
                        "verticalSizeClass != .compact && !dynamicTypeSize.isAccessibilitySize }")
         XCTAssertEqual(try Self.block(after: "private func scrollToOpen(_ open: EventDateField, _ proxy: ScrollViewProxy) {", in: sheet),
@@ -173,7 +202,10 @@ final class EventDateWiringTests: XCTestCase {
             XCTAssertTrue(body.hasPrefix("EventDateEditor(field: field) {"), body)
             XCTAssertTrue(body.hasSuffix(".disabled(fieldsDisabled) .id(EventDateRowID.picker(field)) }"), body)
         }
-        XCTAssertEqual(Self.count(".id(EventDateRowID.repeatError)", in: try Self.flatCode(Self.repeatSection)), 1)
+        let repeatCode = try Self.flatCode(Self.repeatSection)
+        XCTAssertEqual(Self.count(".id(EventDateRowID.picker(.repeatEnd))", in: repeatCode), 1)
+        XCTAssertEqual(Self.count(".id(EventDateRowID.repeatError)", in: repeatCode), 1)
+        XCTAssertEqual(Self.count("EventDateEditor(field: .repeatEnd) {", in: repeatCode), 1)
     }
 
     // MARK: - The time wheel (§3.4)
@@ -208,7 +240,7 @@ final class EventDateWiringTests: XCTestCase {
 
     /// Every button is made with `isStruck: EventDatePill.isStruck(`, and the pill strikes its text by it.
     func testTheButtonsAreStruckByTheDecision() throws {
-        for path in [Self.rows] {
+        for path in [Self.rows, Self.repeatSection] {
             let code = try Self.flatCode(path)
             let made = Self.count("EventDatePill(text:", in: code)
             XCTAssertEqual(made, 1, path)
