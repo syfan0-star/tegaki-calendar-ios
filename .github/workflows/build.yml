@@ -3553,8 +3553,9 @@ jobs:
             echo "python3: $(python3 --version 2>&1)"
             xcrun simctl list runtimes
           } > "$OUT/env.txt" || echo "::warning::env.txt could not all be written"
+          # N228
           sim_env() {  # sim_env <device id> <udid>: "<id>: <device name> | <runtime name> (<runtime build>)"
-            xcrun simctl list -j | SIM_ID="$1" SIM_UDID="$2" python3 -I -c '
+            bash tools/ci/span-guard.sh run "$1" 60 list -j | SIM_ID="$1" SIM_UDID="$2" python3 -I -c '
           import json, os, sys
           data = json.load(sys.stdin)
           runtimes = {r.get("identifier"): r for r in data.get("runtimes", [])}
@@ -3598,7 +3599,8 @@ jobs:
                       "ipad13|iPad Pro 13-inch (M5)|iPad Pro 13,iPad Air 13" \
                       "iphone|iPhone 17|iPhone 17,iPhone"; do
             ID="${SPEC%%|*}"; REST="${SPEC#*|}"; EXACT="${REST%%|*}"; PREFIXES="${REST#*|}"
-            FOUND="$(xcrun simctl list -j devices available | SIM_EXACT="$EXACT" SIM_PREFIXES="$PREFIXES" python3 -I -c '
+            # N228
+            FOUND="$(bash tools/ci/span-guard.sh run "$ID" 60 list -j devices available | SIM_EXACT="$EXACT" SIM_PREFIXES="$PREFIXES" python3 -I -c '
           import json, os, re, sys
           devices = json.load(sys.stdin).get("devices", {})
           def version(runtime):                                  # "…iOS-26-5" → (26, 5)
@@ -3685,7 +3687,7 @@ jobs:
               TESTS=$!
               watchdog "$TESTS" "$OUT/$ID-tests.log" "$OUT/$ID-watchdog$1.txt" &
               DOG=$!
-              bash tools/ci/span-guard.sh limit "$TESTS" 1500 "$OUT/$ID-limit$1.txt" "$ID$1" &    # N228
+              bash tools/ci/span-guard.sh limit "$TESTS" 1800 "$OUT/$ID-limit$1.txt" "$ID$1" &    # N228
               SGL=$!
               wait "$TESTS" || STATUS=$?
               kill "$DOG" "$WATCHER" "$SGL" 2>/dev/null || true
@@ -3734,7 +3736,7 @@ jobs:
             # stands beside it as beside run_shots (a simulator that stops answering would else hold the step to its limit);
             # its stop is a warning too (<id>-dark-watchdog.txt), never FAILED.
             if [ "$ID" = "ipad13" ] || [ "$ID" = "iphone" ]; then
-              xcrun simctl ui "$UDID" appearance dark || true
+              bash tools/ci/span-guard.sh run "$ID-dark" 240 ui "$UDID" appearance dark || true    # N228
               sleep 5
               DARK_STATUS=0
               TEST_RUNNER_TEGAKI_SPAN_SHOT_OUT="$OUT" TEST_RUNNER_TEGAKI_SPAN_SHOT_DEVICE="$ID" TEST_RUNNER_TEGAKI_PALETTE_DARK=1 xcodebuild \
@@ -3752,7 +3754,7 @@ jobs:
               wait "$DARKPID" || DARK_STATUS=$?
               kill "$DARKDOG" 2>/dev/null || true
               wait "$DARKDOG" 2>/dev/null || true
-              xcrun simctl ui "$UDID" appearance light || true
+              bash tools/ci/span-guard.sh run "$ID-light" 240 ui "$UDID" appearance light || true    # N228
               grep -E "Test Case .*(passed|failed|skipped)|error:|Executed " "$OUT/$ID-dark-tests.log" | tail -n 5 || true
               if [ -s "$OUT/$ID-dark-watchdog.txt" ]; then echo "::warning::$ID: $(cat "$OUT/$ID-dark-watchdog.txt") (the dark palette photos, stopped)."; fi
               if [ "$DARK_STATUS" != 0 ]; then echo "::warning::$ID: the dark palette photos ended with $DARK_STATUS (shots/span-app/$ID-dark-tests.log)."; fi
@@ -3764,7 +3766,7 @@ jobs:
             island_count "$ID" || true
             echo "$ID: $(find "$OUT" -maxdepth 1 -name "$ID-*.png" | wc -l | tr -d ' ') photos, $(( $(date +%s) - STARTED )) s with the boot"
             MINUTES=$(( ($(date +%s) - STARTED) / 60 + 2 ))
-            xcrun simctl spawn "$UDID" log show --last "${MINUTES}m" --style compact --predicate 'process == "TegakiCalendar"' > "$OUT/$ID-log.txt" 2>&1 || true
+            bash tools/ci/span-guard.sh run "$ID-log" 300 spawn "$UDID" log show --last "${MINUTES}m" --style compact --predicate 'process == "TegakiCalendar"' > "$OUT/$ID-log.txt" 2>&1 || true    # N228
             # 1.4 D0b (docs/M7D_CONTRACT.md §3.3 3, §3.8; docs/M7D.md, D0b): on the iOS 27 simulators `log show` gives
             # the app's NSLog lines as "<compose failure …>" (D0, run 44632524223: no `toolbar: paperArea=` line on any
             # device), so the log's reach is printed and warned (tools/ci/log-reach.sh), and the stdout and stderr

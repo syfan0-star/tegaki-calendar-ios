@@ -6,11 +6,14 @@
 #   settled after 436 s: chronod ? PosterBoard ? widget ? poster ?, samples 16 (no tree 10))
 # and then nothing until the step's limit: the step's next calls, `xcrun simctl ui … appearance light` and `xcrun simctl
 # status_bar … override`, have no limit (attempt 2 left no ipadmini-tests.log, so its xcodebuild never started), and the
-# iPad Pro 13-inch and the iPhone 17 were never taken. The same "?" form with bootout rc 124 came before silences of
-# 1,366 s (1.6 D0, span-shots-my's ipadmini) and 3,388 s (1.6's run 50425963739, blank-paper's ipadmini) between the
-# quiet line and the next one, the same two calls and the 60 s for the banner, whose tests then passed (and twice with no
-# silence: 1.5.1 V5's blank-paper ipad13, 50425963739's span-shots-my ipadmini). In 1.6's V this step passed in 58-82 min
-# with the same runner image (macos27 20261216.0451.1) and runtimes. The simulator on the hosted runner, not the app.
+# iPad Pro 13-inch and the iPhone 17 were never taken. In 1.6's V this step passed in 58-82 min with the same runner
+# image (macos27 20261216.0451.1) and runtimes. The simulator on the hosted runner, not the app.
+# That "?" form (no process tree, bootout rc 124) is no sign by itself (the review of 2897143): of its 6 lines in the
+# saved logs, 3 came on devices that answered, the next line 107-146 s later with the two calls and the 60 s for the
+# banner (1.5.1 V5's blank-paper ipad13; 50425963739's span-shots-my ipadmini; 1.6's V, span-shots-my's ipadmini), 2
+# before long silences in those two calls that ended (1,366 s: 1.6 D0, span-shots-my's ipadmini; 3,388 s: 50425963739,
+# blank-paper's ipadmini; both with the 60 s; their tests then passed), and 1 before D1's. The two calls' own limits
+# tell them apart: together they took at most 86 s on a device that answered, and 1,300 s or more in a silence.
 #
 # Its own process: bash 3.2, `set -uo pipefail`, never -e; every simctl call is bounded by the clock ($SECONDS: TERM,
 # KILL 2 s later, then let go without a wait, as tools/ci/sim-quiet.sh does: a process stuck in the kernel must not hold
@@ -20,21 +23,25 @@
 #     The step's plain path, each call bounded: ("again": `simctl shutdown` first, 120 s), `simctl boot` and `simctl
 #     bootstatus -b` (900 s together on the first boot: a job's first boot took about 490 s in D1; 600 s for any other),
 #     tools/ci/sim-quiet.sh <udid> <label> <quiet total> (its own limits; stopped at total + 120 s), `simctl ui …
-#     appearance light` and `simctl status_bar … override --time 9:41 …` (120 s each). The device does not answer when
-#     the boot or bootstatus fails or runs past its limit, sim-quiet's line has the form "chronod=? PosterBoard=?
-#     (bootout rc 124" (its launchctl calls were stopped and the device's process tree was not found) or sim-quiet runs
-#     past its limit, or the appearance or status bar call runs past 120 s. Not a sign: "not settled", or bootout rc
-#     124 with the tree read ("chronod=on PosterBoard=on (bootout rc 124/124, …) not settled after 4xx s" is the iPad
-#     Pro 13-inch's line in green runs: V5, D0 and 1.6's V; the iPad mini and the iPad Air 11-inch give it in the other
-#     jobs). Then:
+#     appearance light` and `simctl status_bar … override --time 9:41 …` (240 s each). The device does not answer when
+#     the boot or bootstatus fails or runs past its limit, sim-quiet runs past its limit, or the appearance or status
+#     bar call runs past 240 s. sim-quiet's line is printed as before and not read: neither its "?" form (see above)
+#     nor "not settled" with bootout rc 124 (the iPad Pro 13-inch's line in green runs: V5, D0 and 1.6's V) is a sign.
+#     Then:
 #     (1) the reset: `simctl shutdown` (120 s), `simctl erase` (180 s), and the plain path again on the same device with
 #         sim-quiet's total 240 and the label <label>-reset (a shutdown that runs past its limit goes on at (2));
 #     (2) when the device still does not answer: a fresh device, `simctl create` with the name, device type and runtime
 #         of <udid> (read from `simctl list -j devices`, 60 s; the create 120 s), and the plain path on it (total 240,
 #         label <label>-fresh).
+#     A device given up is shut down in the background, not waited for (`simctl shutdown`, stopped after 120 s), unless
+#     a shutdown of it already ran past its limit: <udid> before the fresh device is made, the fresh one when it fails.
 #     All of it within a budget from the start (first 2100 s, again 1500 s): a call is given what is left at most. Writes
 #     the UDID to use (<udid>, or the fresh one) into <result file> and ends with 0; ends with 1, <result file> empty,
 #     when no device answers or the budget is used up (the step then marks the device failed and goes on).
+#   bash tools/ci/span-guard.sh run <label> <seconds> <simctl words…>
+#     One simctl call bounded at <seconds> (the device lookup's and sim_env's lists, the dark photos' appearance calls,
+#     `log show`): its stdout and stderr as its own (stdout first), its status; 124 when it was stopped, with its line
+#     on stderr.
 #   bash tools/ci/span-guard.sh limit <pid> <seconds> <file> <label>
 #     Beside a test run (in the background): when <pid> still runs after <seconds>, writes its line into <file>, TERM,
 #     KILL 30 s later. Ends at once when the step stops it (TERM) or when <pid> has ended.
@@ -52,6 +59,7 @@
 #   span guard: <label> failed (<why>; <n> s)
 #   span guard: <label> test limit: xcodebuild stopped after <n> s (limit <s> s)
 #   span guard: <label> shutdown did not end in <n> s
+#   span guard: <label> simctl <first word> did not end in <n> s
 # The limits can be set from the environment for a dry run (SG_SHUT, SG_ERASE, SG_BOOT1, SG_BOOT2, SG_SET, SG_LIST,
 # SG_CREATE, SG_QUIET_MORE, SG_BUDGET_FIRST, SG_BUDGET_AGAIN, SG_QUIET: another sim-quiet); build.yml sets none.
 set -uo pipefail
@@ -60,7 +68,7 @@ SG_SHUT="${SG_SHUT:-120}"
 SG_ERASE="${SG_ERASE:-180}"
 SG_BOOT1="${SG_BOOT1:-900}"
 SG_BOOT2="${SG_BOOT2:-600}"
-SG_SET="${SG_SET:-120}"
+SG_SET="${SG_SET:-240}"
 SG_LIST="${SG_LIST:-60}"
 SG_CREATE="${SG_CREATE:-120}"
 SG_QUIET_MORE="${SG_QUIET_MORE:-120}"
@@ -77,6 +85,7 @@ WHY=""
 TMPD=""
 NEWU=""
 INFO=""
+HUNG=0
 
 say() {  # say <words…>: one "span guard:" line, in the log and in $SPAN_GUARD_LINES
   echo "span guard: $*"
@@ -141,7 +150,7 @@ shown() {  # shown: the last call's own stderr, in the step's log as before (boo
 }
 
 plain() {  # plain <label> <udid> <quiet total> <boot limit>: the plain path, bounded. 0: the device answers; 1: WHY
-  local LABEL="$1" U="$2" Q="$3" BL="$4" T=$SECONDS LINE=""
+  local LABEL="$1" U="$2" Q="$3" BL="$4" T=$SECONDS
   sim "$BL" boot "$U"                                   # its status is not read, as before ("Unable to boot … Booted")
   if [ "$RC" = 124 ]; then late "simctl boot"; return 1; fi
   sim $((BL - (SECONDS - T))) bootstatus "$U" -b
@@ -156,15 +165,9 @@ plain() {  # plain <label> <udid> <quiet total> <boot limit>: the plain path, bo
   fi
   LIM="$CAP"
   timed "$CAP" "$TMPD/quiet" bash "$QUIET" "$U" "$LABEL" "$Q"
-  cat "$TMPD/quiet" 2> /dev/null                         # its "sim quiet:" line in the step's log, as before
+  cat "$TMPD/quiet" 2> /dev/null                         # its "sim quiet:" line in the step's log, as before (not read)
   if [ "$RC" = 124 ]; then late "sim-quiet"; return 1; fi
-  LINE="$(grep -m 1 '^sim quiet: ' "$TMPD/quiet" 2> /dev/null || true)"
-  if grep -qE 'chronod=\? PosterBoard=\? \(bootout rc (124/[0-9-]+|[0-9-]+/124),' <<< "$LINE"; then
-    WHY="sim-quiet: no process tree and bootout rc ${LINE#*bootout rc }"
-    WHY="${WHY%%,*}"
-    return 1
-  fi
-  sim "$SG_SET" ui "$U" appearance light
+  sim "$SG_SET" ui "$U" appearance light                  # the call that held D1's step (no limit before)
   shown
   if [ "$RC" = 124 ]; then late "simctl ui appearance light"; return 1; fi
   sim "$SG_SET" status_bar "$U" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3
@@ -177,7 +180,7 @@ reset() {  # reset <label> <udid>: shutdown, erase, the plain path again. 0: it 
   local E=0
   sim "$SG_SHUT" shutdown "$2"
   shown
-  if [ "$RC" = 124 ]; then late "the reset's simctl shutdown"; return 1; fi
+  if [ "$RC" = 124 ]; then late "the reset's simctl shutdown"; HUNG=1; return 1; fi
   sim "$SG_ERASE" erase "$2"
   E="$RC"
   shown
@@ -234,7 +237,7 @@ ready() {  # ready <label> <udid> <quiet total s> <result file> <first|again>
     BL="$SG_BOOT2"
     sim "$SG_SHUT" shutdown "$OLD"
     shown
-    if [ "$RC" = 124 ]; then late "simctl shutdown"; GO=0; fi
+    if [ "$RC" = 124 ]; then late "simctl shutdown"; GO=0; HUNG=1; fi
   fi
   if [ "$GO" = 1 ]; then
     if plain "$LABEL" "$OLD" "$Q" "$BL"; then echo "$OLD" > "$RES"; return 0; fi
@@ -246,13 +249,42 @@ ready() {  # ready <label> <udid> <quiet total s> <result file> <first|again>
     fi
   fi
   say "$LABEL fresh for $OLD ($WHY)"
+  if [ "$HUNG" = 0 ]; then let_go "$OLD"; fi             # the old device does not stay booted beside the next ones
   if fresh "$LABEL" "$OLD"; then
     say "$LABEL replaced $OLD with $NEWU ($INFO; $((SECONDS - G0)) s)"
     echo "$NEWU" > "$RES"
     return 0
   fi
+  if [ -n "$NEWU" ]; then let_go "$NEWU"; fi
   say "$LABEL failed ($WHY; $((SECONDS - G0)) s)"
   return 1
+}
+
+let_go() {  # let_go <udid>: `simctl shutdown` in the background, not waited for (it uses none of the budget), stopped
+  # after SG_SHUT s (TERM, KILL 2 s later); its output goes nowhere, so it cannot hold the step's log
+  (
+    "${SIM[@]}" shutdown "$1" > /dev/null 2>&1 < /dev/null &
+    P=$!
+    W=0
+    while kill -0 "$P" 2> /dev/null && [ "$W" -lt "$SG_SHUT" ]; do sleep 1; W=$((W + 1)); done
+    if kill -0 "$P" 2> /dev/null; then
+      kill -TERM "$P" 2> /dev/null
+      sleep 2
+      kill -KILL "$P" 2> /dev/null
+    fi
+  ) > /dev/null 2>&1 < /dev/null &
+}
+
+run_bounded() {  # run_bounded <label> <limit s> <simctl words…>: one simctl call; its output as its own, its status
+  local LABEL="$1"
+  shift
+  G0=$SECONDS
+  BUDGET="$1"
+  sim "$@"
+  cat "$TMPD/out" 2> /dev/null
+  if [ -s "$TMPD/out.err" ]; then cat "$TMPD/out.err" >&2; fi
+  if [ "$RC" = 124 ]; then say "$LABEL simctl $2 did not end in $LIM s" >&2; fi
+  return "$RC"
 }
 
 limit() {  # limit <pid> <seconds> <file> <label>, in the background beside a test run
@@ -306,6 +338,11 @@ case "$CMD" in
     setup || exit 1
     ready "$@"
     exit $? ;;
+  run)
+    if [ "$#" -lt 3 ] || ! [ "$2" -gt 0 ] 2> /dev/null; then say "usage: run <label> <seconds> <simctl words…>" >&2; exit 2; fi
+    if ! setup >&2; then shift 2; exec xcrun simctl "$@"; fi    # no temporary folder: the call as before, unbounded
+    run_bounded "$@"
+    exit $? ;;
   limit)
     if [ "$#" -ne 4 ]; then say "usage: limit <pid> <seconds> <file> <label>"; exit 0; fi
     limit "$@" ;;
@@ -318,6 +355,6 @@ case "$CMD" in
     summary "${1:-}"
     exit 0 ;;
   *)
-    say "usage: ready | limit | off | summary (tools/ci/span-guard.sh)"
+    say "usage: ready | run | limit | off | summary (tools/ci/span-guard.sh)"
     exit 1 ;;
 esac
