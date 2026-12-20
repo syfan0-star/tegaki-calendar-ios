@@ -4819,6 +4819,336 @@
         }
       }
     },
+    "event.error.repeatChanged" : {
+      "comment" : "保存できないとき: シートを開いている間に、ほかの所（ほかの端末・ほかのアプリ）でこの予定の繰り返しが変わった。何も書かない（1.6、契約 §3.5・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wiederholung dieses Termins wurde anderswo geändert. Schließen Sie ihn und öffnen Sie ihn erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This event’s repeat was changed elsewhere. Close this screen and open the event again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La repetición de este evento se cambió en otro lugar. Ciérrelo y vuelva a abrirlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La répétition de cet évènement a été modifiée ailleurs. Fermez-le, puis rouvrez-le."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ripetizione di questo evento è stata modificata altrove. Lo chiuda e lo riapra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この予定の繰り返しは、ほかの所で変わりました。閉じてから開き直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 일정의 반복이 다른 곳에서 변경되었어요. 닫은 다음 다시 열어 주세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A repetição deste evento foi alterada em outro lugar. Feche e abra o evento de novo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此日程的重复已在其他地方更改。请关闭后重新打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此行程的重複已在其他地方更改。請關閉後重新打開。"
+          }
+        }
+      }
+    },
+    "event.error.repeatEndBeforeStart" : {
+      "comment" : "保存の前の赤い字: 「終わり」の日付が予定の始まりの日より前。「終わりの日」は「終わり」の行の日付（予定の終了ではない。予定の終了の誤りは event.error.endDayBeforeStart）（1.6、契約 §3.8・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Enddatum der Wiederholung darf nicht vor dem Startdatum liegen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The repeat must end on or after the event’s start date."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fecha de fin de la repetición debe ser igual o posterior a la de inicio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La date de fin de la répétition doit être égale ou postérieure à la date de début."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La data di fine della ripetizione non può precedere quella di inizio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終わりの日は、始まりの日と同じかその後にしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반복 종료일은 시작일과 같거나 그 이후여야 해요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A data de término da repetição não pode ser anterior à de início."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重复的结束日期不能早于开始日期。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重複的結束日期不能早於開始日期。"
+          }
+        }
+      }
+    },
+    "event.error.repeatMonthEndBlocked" : {
+      "comment" : "保存できないとき: 29〜31 日の毎月（2 月 29 日の毎年）の、その日の無い月（年）で月の最後の日に出た回から、「毎月」「毎年」のまま繰り返しを変えようとした。月の日どおりの回か最初の回を開く。「毎月」「毎年」は event.repeat.monthly・event.repeat.yearly と同じ字（1.6、契約 §3.14・§7.1、0m-64）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Termin fällt auf den letzten Tag eines kürzeren Monats, daher lässt sich die Wiederholung von hier aus nicht ändern, solange „Jeden Monat“ oder „Jedes Jahr“ beibehalten wird. Öffnen Sie einen Termin an seinem üblichen Datum oder den ersten Termin."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This event falls on the last day of a shorter month, so its repeat can’t be changed here while keeping “Every Month” or “Every Year”. Open an event on its usual date, or the first event."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este evento cae el último día de un mes más corto, así que desde aquí no se puede cambiar la repetición manteniendo “Cada mes” o “Cada año”. Abra un evento en su fecha habitual o el primer evento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet évènement tombe le dernier jour d’un mois plus court : à partir d’ici, la répétition ne peut pas être modifiée en gardant « Tous les mois » ou « Tous les ans ». Ouvrez un évènement à sa date habituelle, ou le premier évènement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo evento cade l’ultimo giorno di un mese più corto, quindi da qui la ripetizione non si può modificare mantenendo “Ogni mese” o “Ogni anno”. Apra un evento nella sua data abituale o il primo evento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この回は月の最後の日に寄った回のため、「毎月」「毎年」のままでは変えられません。月の日どおりの回か最初の回を開いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 일정은 더 짧은 달의 마지막 날에 놓인 회차라서 ‘매월’이나 ‘매년’인 채로는 반복을 변경할 수 없어요. 제날짜에 있는 일정이나 첫 번째 일정을 열어 주세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este evento cai no último dia de um mês mais curto, por isso aqui não é possível alterar a repetição mantendo “Todos os meses” ou “Todos os anos”. Abra um evento na data habitual ou o primeiro evento."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此次日程落在较短月份的最后一天，因此无法在保持“每月”或“每年”的情况下更改重复。请打开日期未调整的日程，或该系列的第一次日程。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此次行程落在較短月份的最後一天，因此無法在保持「每月」或「每年」的情況下更改重複。請打開日期未調整的行程，或該系列的第一次行程。"
+          }
+        }
+      }
+    },
+    "event.error.repeatSplitBlocked" : {
+      "comment" : "保存できないとき: 途中の回で繰り返しを変えようとしたが、元の繰り返しが細かい暦の決まり（旧暦など）や細かい週の決まりを持つため、2 つに分けて書けない。最初の回を開くか、Apple の「カレンダー」のアプリで変える。「カレンダー」のアプリはその言語の Apple のアプリの名前（onboarding.account.text と同じ字）（1.6、契約 §3.14・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Wiederholung nutzt Kalenderregeln, die sich ab einem späteren Termin nicht ändern lassen. Öffnen Sie den ersten Termin der Serie oder ändern Sie sie in der App „Kalender“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This repeat uses calendar rules that can’t be changed from a later event. Open the first event of the series, or change it in the Calendar app."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta repetición usa reglas de calendario que no se pueden cambiar desde un evento posterior. Abra el primer evento de la serie o cámbiela en la app Calendario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette répétition utilise des règles de calendrier qui ne peuvent pas être modifiées à partir d’un évènement ultérieur. Ouvrez le premier évènement de la série ou modifiez-la dans l’app Calendrier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa ripetizione usa regole di calendario che non si possono modificare da un evento successivo. Apra il primo evento della serie o la modifichi nell’app Calendario."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この繰り返しは細かい暦の決まりを持つため、途中の回からは変えられません。最初の回を開くか、「カレンダー」のアプリで変えてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 반복은 세부적인 달력 규칙을 사용해서 중간 회차부터는 변경할 수 없어요. 첫 번째 일정을 열거나 ‘캘린더’ 앱에서 변경해 주세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta repetição usa regras de calendário que não podem ser alteradas a partir de um evento posterior. Abra o primeiro evento da série ou altere a repetição no app Calendário."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此重复包含较复杂的日期规则，无法从之后的某次日程更改。请打开该系列的第一次日程，或在“日历”App 中更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此重複包含較複雜的日期規則，無法從之後的某次行程更改。請打開該系列的第一次行程，或在「行事曆」App 中更改。"
+          }
+        }
+      }
+    },
+    "event.error.repeatTooLong" : {
+      "comment" : "保存の前の赤い字: 予定の長さが繰り返しの間より長い（例: 2 日の終日の予定を毎日）。保存しない（1.6、契約 §3.8・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Termin ist zu lang, um so oft wiederholt zu werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The event is too long to repeat this often."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El evento es demasiado largo para repetirse con esta frecuencia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’évènement est trop long pour être répété aussi souvent."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’evento è troppo lungo per ripetersi così spesso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予定が長すぎて、この繰り返しにできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일정이 너무 길어서 이 반복으로 설정할 수 없어요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O evento é longo demais para se repetir com essa frequência."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日程太长，无法设为这种重复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行程太長，無法設為這種重複。"
+          }
+        }
+      }
+    },
     "event.location" : {
       "comment" : "予定のシートの節の見出しと入力欄の案内",
       "extractionState" : "manual",
@@ -5145,6 +5475,1260 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這是重複行程。儲存或刪除時，請選擇「僅此次」或「此次及之後」"
+          }
+        }
+      }
+    },
+    "event.repeat" : {
+      "comment" : "予定のシートの「繰り返し」の行の名前（メニューの Picker。日時の節の下。1.6、契約 §3.7・§7.1）。en は iOS のカレンダーの字（Repeat）。ほかの言語も、その言語の iOS のカレンダーの行の名前に近づける（GLOSSARY §12）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederholen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repetir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répéter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripeti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繰り返し"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반복"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repetir"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重複"
+          }
+        }
+      }
+    },
+    "event.repeat.biweekly" : {
+      "comment" : "「繰り返し」のメニューの選び: 2 週ごと（間 2 の毎週）。ja は iOS の「隔週」ではなく「2 週ごと」（契約 0m-11）。en は Every 2 Weeks。ほかの言語も「2 週ごと」の字どおりの形（GLOSSARY §12）（1.6、契約 §3.7・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle 2 Wochen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every 2 Weeks"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada 2 semanas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les 2 semaines"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni 2 settimane"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 週ごと"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2주마다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A cada 2 semanas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每 2 周"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每 2 週"
+          }
+        }
+      }
+    },
+    "event.repeat.custom" : {
+      "comment" : "「繰り返し」の行の字: ほかのアプリで作った、6 つの選びで表せない繰り返し（平日だけ・毎月第 2 火曜など）。今の繰り返しがそれの時だけメニューのいちばん上に出る。店の文・審査メモ・SUPPORT もこの字で引く（1.6、契約 §3.7・§7.1・§7.2・§7.3）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benutzerdefiniert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalizado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personnalisé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalizzato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カスタム"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용자 지정"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalizado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂"
+          }
+        }
+      }
+    },
+    "event.repeat.daily" : {
+      "comment" : "「繰り返し」のメニューの選び: 毎日（1.6、契約 §3.7・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeden Tag"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every Day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada día"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les jours"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni giorno"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎日"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매일"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos os dias"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天"
+          }
+        }
+      }
+    },
+    "event.repeat.end" : {
+      "comment" : "予定のシートの「終わり」の行の名前（繰り返しが 6 つのどれかの時だけ出る Picker）。ja は iOS の「繰り返しの終了」より短い字（契約 0m-11）。en は iOS の字（End Repeat）（1.6、契約 §3.7・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederholung beenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Repeat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fin de la repetición"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fin de la répétition"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fine ripetizione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終わり"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반복 종료"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fim da repetição"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束重复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束重複"
+          }
+        }
+      }
+    },
+    "event.repeat.end.count" : {
+      "comment" : "「終わり」のメニューの選び: 回数（何回で終わるか）。選ぶと下に回数の行（event.repeat.end.times）が出る。en は After（下の行の「10 times」と続けて読む）（1.6、契約 §3.7・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después de"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回数"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "횟수"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Após"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次數"
+          }
+        }
+      }
+    },
+    "event.repeat.end.date" : {
+      "comment" : "「終わり」のメニューの選び: 日付（その日まで。日だけを選ぶ）（1.6、契約 §3.7・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am Datum"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On Date"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En una fecha"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À une date"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In una data"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日付"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "날짜"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em uma data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期"
+          }
+        }
+      }
+    },
+    "event.repeat.end.never" : {
+      "comment" : "「終わり」のメニューの選び: なし（ずっと続く）。「繰り返し」の「しない」（event.repeat.never）とは別のキー（1.6、契約 §3.7・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jamais"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mai"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "なし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안 함"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永不"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永不"
+          }
+        }
+      }
+    },
+    "event.repeat.end.times.one" : {
+      "comment" : "「終わり」が回数の時の Stepper の字（1 のときの形）。%@ は回数（DateText.number で書いた数。2〜999）。回数は 2 以上なので出ないが、.one／.other の組の決まり（L-4）のために置く（1.6、契約 §3.7・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Mal"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ time"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vez"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fois"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ volta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 回"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@회"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vez"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 次"
+          }
+        }
+      }
+    },
+    "event.repeat.end.times.other" : {
+      "comment" : "「終わり」が回数の時の Stepper の字（1 以外の形）。%@ は回数（DateText.number で書いた数。2〜999、既定 10）。L.plural(\"event.repeat.end.times\", …) で選ぶ（1.6、契約 §3.7・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Mal"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ times"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ veces"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fois"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ volte"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 回"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@회"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vezes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 次"
+          }
+        }
+      }
+    },
+    "event.repeat.monthly" : {
+      "comment" : "「繰り返し」のメニューの選び: 毎月（始まりの日と同じ日。その日の無い月は月の最後の日に出る。1.6、契約 §3.7・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeden Monat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every Month"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada mes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les mois"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni mese"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎月"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매월"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos os meses"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每月"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每月"
+          }
+        }
+      }
+    },
+    "event.repeat.never" : {
+      "comment" : "「繰り返し」のメニューの選び: 繰り返さない（1 回だけの予定）。「終わり」の「なし」（event.repeat.end.never）とは別のキー（1.6、契約 §3.7・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jamais"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mai"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "しない"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안 함"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永不"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永不"
+          }
+        }
+      }
+    },
+    "event.repeat.note.count" : {
+      "comment" : "「繰り返し」の節の注記: 繰り返しの予定で、終わりを回数にした時。回数は開いた回から数える（前の回は数に入らない）（1.6、契約 §3.7・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anzahl wird ab diesem Termin gezählt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The count starts from this event."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El número de veces se cuenta a partir de este evento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nombre de fois est compté à partir de cet évènement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il numero di volte si conta a partire da questo evento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回数は、この回から数えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "횟수는 이번 일정부터 계산돼요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O número de vezes é contado a partir deste evento."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次数从此次日程开始计算。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次數從此次行程開始計算。"
+          }
+        }
+      }
+    },
+    "event.repeat.note.custom" : {
+      "comment" : "「繰り返し」の節の注記（小さな灰色の字）: 今の繰り返しが「カスタム」の時。後ろの文は、ほかの選び（6 つか「しない」）を選んで「以降すべて」で保存すると、開いた回から後が置き換わること（お尋ね 2 の既定）（1.6、契約 §3.7・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Wiederholung wurde in einer anderen App eingerichtet und kann hier nicht bearbeitet werden. Wenn Sie eine andere Option wählen, wird sie ab diesem Termin ersetzt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This repeat was set up in another app and can’t be edited here. Choosing another option replaces it from this event on."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta repetición se configuró en otra app y no se puede editar aquí. Si elige otra opción, se reemplaza a partir de este evento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette répétition a été définie dans une autre app et ne peut pas être modifiée ici. Si vous choisissez une autre option, elle est remplacée à partir de cet évènement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa ripetizione è stata impostata in un’altra app e non si può modificare qui. Se sceglie un’altra opzione, viene sostituita a partire da questo evento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのアプリで作った繰り返しです。ここでは中身を変えられません。ほかの選びにすると、この回から後が置き換わります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 앱에서 설정한 반복이에요. 여기서는 내용을 변경할 수 없어요. 다른 항목을 선택하면 이번 일정과 이후 일정이 새 반복으로 바뀌어요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta repetição foi configurada em outro app e não pode ser editada aqui. Se você escolher outra opção, esta repetição será substituída a partir deste evento."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此重复是在其他 App 中设置的，无法在此编辑。选择其他选项后，此次及以后的日程将改为新的重复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此重複是在其他 App 中設定的，無法在此編輯。選擇其他選項後，此次及之後的行程將改為新的重複。"
+          }
+        }
+      }
+    },
+    "event.repeat.note.detached" : {
+      "comment" : "「繰り返し」の節の注記: 「この回だけ」や指で 1 回だけ変えた回を開いた時（繰り返しの行は見せるだけ）。「1 回だけ変えた回」は recurrence.message.rule・ruleOff と同じ語で（1.6、契約 §3.7・§3.9・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Termin wurde einzeln geändert, daher kann seine Wiederholung hier nicht geändert werden. Öffnen Sie einen anderen Termin der Serie."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This event was changed individually, so its repeat can’t be changed here. Open another event of the series."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este evento se cambió por separado, así que su repetición no se puede cambiar aquí. Abra otro evento de la serie."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet évènement a été modifié individuellement, sa répétition ne peut donc pas être modifiée ici. Ouvrez un autre évènement de la série."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo evento è stato modificato singolarmente, quindi la sua ripetizione non si può modificare qui. Apra un altro evento della serie."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この回は 1 回だけ変えてあるため、繰り返しはここでは変えられません。ほかの回を開いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 일정은 따로 변경한 일정이라서 여기서 반복을 변경할 수 없어요. 다른 회차의 일정을 열어 주세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este evento foi alterado individualmente, por isso a repetição dele não pode ser alterada aqui. Abra outro evento da série."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此次日程已单独更改过，无法在此更改重复。请打开该系列中的其他日程。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此次行程已單獨更改過，無法在此更改重複。請打開該系列中的其他行程。"
+          }
+        }
+      }
+    },
+    "event.repeat.note.future" : {
+      "comment" : "繰り返しの予定のシートの注記: 繰り返しか終わりを替えている間だけ、今の event.recurringNote の代わりに同じ所に出す。「以降すべて」は recurrence.futureEvents と同じ字を、その言語の引用符で囲む（1.6、契約 §3.7・§7.1、0m-21）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn Sie die Wiederholung ändern, wird beim Sichern nur „Dieser und alle folgenden“ angeboten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you change the repeat, saving offers only “This and Future Events”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si cambia la repetición, al guardar solo se ofrece “Este y los siguientes”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous modifiez la répétition, seul « Celui-ci et les suivants » est proposé à l’enregistrement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se modifica la ripetizione, al salvataggio è disponibile solo “Questo e i successivi”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繰り返しを変えた時は、保存のときに「以降すべて」だけを選べます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반복을 변경하면 저장할 때 ‘이후 모두’만 선택할 수 있어요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se você alterar a repetição, ao salvar só será possível escolher “Este e os seguintes”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改重复后，保存时只能选择“此次及以后”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改重複後，儲存時只能選擇「此次及之後」。"
+          }
+        }
+      }
+    },
+    "event.repeat.note.locked" : {
+      "comment" : "「繰り返し」の節の注記: 招待された予定・出席者のいる予定では、繰り返しの行は見せるだけ（変えると相手に知らせが届くことがあるため）。en は「with invitees」で両方を指す（1.6、契約 §3.7・§3.9・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wiederholung eines Termins mit eingeladenen Personen kann hier nicht geändert werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The repeat of an event with invitees can’t be changed here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La repetición de un evento con invitados no se puede cambiar aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La répétition d’un évènement avec des invités ne peut pas être modifiée ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ripetizione di un evento con invitati non si può modificare qui."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "招待のある予定の繰り返しは、ここでは変えられません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "참석자가 있는 일정의 반복은 여기서 변경할 수 없어요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A repetição de um evento com convidados não pode ser alterada aqui."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有受邀人的日程无法在此更改重复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有受邀者的行程無法在此更改重複。"
+          }
+        }
+      }
+    },
+    "event.repeat.weekly" : {
+      "comment" : "「繰り返し」のメニューの選び: 毎週（始まりの日と同じ曜日。1.6、契約 §3.7・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede Woche"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every Week"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada semana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les semaines"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni settimana"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎週"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매주"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas as semanas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每周"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每週"
+          }
+        }
+      }
+    },
+    "event.repeat.yearly" : {
+      "comment" : "「繰り返し」のメニューの選び: 毎年（1.6、契約 §3.7・§7.1）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Jahr"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every Year"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada año"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les ans"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni anno"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎年"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매년"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos os anos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每年"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每年"
           }
         }
       }
@@ -15639,6 +17223,138 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要僅刪除此次，還是刪除此次及之後的全部行程？"
+          }
+        }
+      }
+    },
+    "recurrence.message.rule" : {
+      "comment" : "繰り返しの予定で繰り返し（か終わり）を替えて保存する時の問い（題は recurrence.title、ボタンは「以降すべて」と「キャンセル」だけ）。後ろの 2 文は、開いた回より後の 1 回だけ変えた回が置き換わること、1 回だけ消した回が戻ることがあること（お尋ね 3 の既定）（1.6、契約 §3.6・§7.1、0m-38・0m-61）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn Sie die Wiederholung ändern, gilt das für diesen und alle folgenden Termine. Frühere Termine bleiben unverändert. Spätere Termine, die einzeln geändert wurden, werden ebenfalls durch die neue Wiederholung ersetzt. Spätere Termine, die einzeln gelöscht wurden, können wieder erscheinen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changing the repeat applies to this and future events. Earlier events stay as they are. Later events that were changed individually are replaced by the new repeat too. Later events that were deleted individually may come back."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si cambia la repetición, se aplica a este evento y a los siguientes. Los eventos anteriores quedan como están. Los eventos posteriores que se cambiaron por separado también se reemplazan por la nueva repetición. Los eventos posteriores que se eliminaron por separado pueden volver a aparecer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La modification de la répétition s’applique à cet évènement et aux suivants. Les évènements précédents restent tels quels. Les évènements suivants modifiés individuellement sont aussi remplacés par la nouvelle répétition. Les évènements suivants supprimés individuellement peuvent réapparaître."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se modifica la ripetizione, la modifica vale per questo evento e per i successivi. Gli eventi precedenti restano come sono. Anche gli eventi successivi modificati singolarmente vengono sostituiti dalla nuova ripetizione. Gli eventi successivi eliminati singolarmente potrebbero ricomparire."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繰り返しを変えると、この回とその後の回が新しい繰り返しになります。前の回は今のままです。この回の後で 1 回だけ変えた回も、新しい繰り返しに合わせて置き換わります。1 回だけ消した回が戻る事もあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반복을 변경하면 이번 일정과 이후 일정이 새 반복이 돼요. 이전 일정은 그대로예요. 이번 일정 이후의 일정 중 따로 변경한 일정도 새 반복의 일정으로 대체돼요. 이번 일정 이후의 일정 중 따로 삭제한 일정이 다시 나타날 수도 있어요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se você alterar a repetição, isso vale para este evento e os seguintes. Os eventos anteriores ficam como estão. Os eventos seguintes que foram alterados individualmente também são substituídos pela nova repetição. Os eventos seguintes que foram apagados individualmente podem voltar a aparecer."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改重复后，此次及以后的日程将改为新的重复。之前的日程保持不变。此次之后单独更改过的日程也会被新的重复替换。此次之后单独删除过的日程可能会重新出现。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改重複後，此次及之後的行程將改為新的重複。之前的行程維持不變。此次之後單獨更改過的行程也會被新的重複取代。此次之後單獨刪除過的行程可能會重新出現。"
+          }
+        }
+      }
+    },
+    "recurrence.message.ruleOff" : {
+      "comment" : "繰り返しの予定を「しない」にして保存する時の問い（題は recurrence.title、ボタンは赤い字の「以降すべて」と「キャンセル」だけ）。後の回は無くなる（1.6、契約 §3.6・§7.1、0m-38）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn Sie die Wiederholung aufheben, werden die Termine nach diesem entfernt. Frühere Termine bleiben unverändert. Spätere Termine, die einzeln geändert wurden, werden ebenfalls entfernt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopping the repeat removes the events after this one. Earlier events stay as they are. Later events that were changed individually are removed too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si deja de repetir el evento, se quitan los eventos posteriores a este. Los eventos anteriores quedan como están. Los eventos posteriores que se cambiaron por separado también se quitan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous arrêtez la répétition, les évènements qui suivent celui-ci sont supprimés. Les évènements précédents restent tels quels. Les évènements suivants modifiés individuellement sont aussi supprimés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se interrompe la ripetizione, gli eventi dopo questo vengono rimossi. Gli eventi precedenti restano come sono. Vengono rimossi anche gli eventi successivi modificati singolarmente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繰り返しをやめると、この回の後の回は無くなります。前の回は今のままです。この回の後で 1 回だけ変えた回も無くなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반복을 중단하면 이번 일정 이후의 일정은 없어져요. 이전 일정은 그대로예요. 이번 일정 이후의 일정 중 따로 변경한 일정도 없어져요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se você parar a repetição, os eventos depois deste serão removidos. Os eventos anteriores ficam como estão. Os eventos seguintes que foram alterados individualmente também são removidos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止重复后，此次之后的日程将被移除。之前的日程保持不变。此次之后单独更改过的日程也会被移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止重複後，此次之後的行程將被移除。之前的行程維持不變。此次之後單獨更改過的行程也會被移除。"
           }
         }
       }

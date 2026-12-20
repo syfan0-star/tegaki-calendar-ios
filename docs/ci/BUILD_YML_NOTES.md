@@ -1255,7 +1255,9 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # docs/M7D.md and 4 more this check finds; it also counts "slide — after", whose paper stopped about 80 pt short), and
       # every test that took them passed. tools/shots/xcui_ink.py names each photo by its test and its attachment's name
       # (manifest.json; the files are named by UUIDs) and checks it with tools/shots/ink_check.swift against its line in
-      # tools/shots/ink_ref_xcui.tsv (complete photos of the image 20261104.0337.1): a summary line with the counts, a
+      # tools/shots/ink_ref_xcui.tsv (complete photos of the image 20261104.0337.1 [1.6, ee187a2 (docs/R1_6_CONTRACT.md
+      # §6.3, fix (3); docs/R1_6.md, L12 (b), L18): its two B3 lines "after 予定にする" were made again from 1.6 D1's photos,
+      # run 50262142559, image 20261216.0451.1, as the file's head says]): a summary line with the counts, a
       # warning for the photos with less ink, and shots/ui-tests/ink-xcui.tsv (one row a photo) in the artifact. Never fails
       # the job (continue-on-error, and every path exits 0). About 2 min: the job's first swiftc, then 0.1 s a photo.
 ```
@@ -3316,4 +3318,137 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
     # 75, event drag 23 of 45, event shots 34 of 50.
     # [L75 (6): `inkp_setup palette 140` is taken. It is a stall guard matched to the raised step limit, not a quality
     # check; V5's declaration names it as loosening (5).]
+```
+
+## N207 · top level (before `on.push.branches-ignore`) · next step - (no job) · new in 1.6 D0 c2
+
+```text
+      # 1.6 (docs/R1_6_CONTRACT.md §6.1, §6.4, D0): the same for r16-duo* (duo.yml runs them; 1.6 dispatches duo.yml on
+      # r16's commit instead of pushing a branch).
+```
+
+## N208 · job build-and-test · next step "Checkout" · new in 1.6 D0 c2
+
+```text
+      # 1.6 (docs/R1_6_CONTRACT.md §6.1): r16-quick, r16-q-<name> and the work branches r16-w-<name> (D0's r16-w-d0,
+      # D1's role branches and r16-w-all) the same way (QUICK and the if: of ui-tests, l10n-shots, blank-paper,
+      # span-shots-app, span-shots-my and fixed-rows-shots; by their prefixes with the hyphen, never 'r16' alone, so
+      # r160 and r16-alt-<name> run all 8 jobs, and r15-*, r151-* and r16-* do not meet each other); the older names stay.
+      # The mutation branches r16-q-m1-<group>(<n>) of §5.7 (2) are quick-lane branches too (MUTATIONS is r16-q-m1 alone).
+```
+
+## N209 · job build-and-test · next step "Checkout" · new in 1.6 D0 c2
+
+```text
+      # 1.6 (docs/R1_6_CONTRACT.md §5.7, §6.1): r16-q-m1 the same way (exactly that name; r16-q-m1-<group> is not a
+      # mutation branch: it runs the quick lane's classes only).
+```
+
+## N210 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.6 D0 c2
+
+```text
+      # 1.6 (docs/R1_6_CONTRACT.md §5.4, §6.1): the quick lane (r16-quick, r16-q-*, r16-w-*) also runs 1.6's new
+      # classes, each by its whole name: EventRepeatRuleTests, EventRepeatClassifyTests, EventRepeatApplyTests and
+      # EventRepeatSplitTests (role Y), EventRepeatAskTests, EventRepeatFormTests and EventRepeatWiringTests (role S),
+      # EventRepeatLogTests (role Z) and EventRepeatShotsTests (role U). D0 names them before they are written, so the
+      # role branches cut from r16 run them in their quick lane; a class not written yet is not found and not run (D0's
+      # quick lane finds the same classes as 1.5.1's). The line of the mutation branch names the contract's §5.7 too.
+```
+
+## N211 · job compat-v1-0 · next step "Checkout" · new in 1.6 D0 c2
+
+```text
+    # 1.6 (docs/R1_6_CONTRACT.md §6.1) the same way: not on r16-quick, r16-q-* (r16-q-m1-<group> included) and r16-w-*,
+    # but on r16-q-m1.
+```
+
+## N212 · job span-shots-app · next step "Language photos (iPhone 17; r13, r13-s5c*, r14, r141, r142, r143, r144, r145, r15, r151 and r16 only)" · new in 1.6 D0 c2
+
+```text
+      # 1.6 (docs/R1_6_CONTRACT.md §6.1): on r16 too (the step's if:, name and summary heading), so that D0's, D1's
+      # and V's full runs take language 60.
+```
+
+## N213 · job build-and-test · next step "1.5.1 tests frozen (1.6)" · new in 1.6 D0 c3
+
+```text
+      # 1.6 (docs/R1_6_CONTRACT.md §5.1, §6.1, 0m-20): the 9 unit test files that 1.5.1 added (git diff --name-status
+      # 5b15f0f 6e5cc15 -- Tests gives 9 added files and 3 modified UI tests; the 9: EventFetchLogTests,
+      # EventFetchPacerTests, EventFetchWiringTests, EventReloadDuringFingerTests, EventSheetCheckTests,
+      # InkFirstDrawingTests, InkTraceLimitTests, SettingsSyncNoteTests and SyncTimeLogRoomsTests) are the bytes of
+      # 6e5cc15 (1.5.1 as released, build 37; its Tests are those of 28130cf, 1.5.1's verified commit, tag
+      # r151-v-28130cf), so 1.6's repeating events never pass by weakening the event fetch, the sheet's read-again, the
+      # write log or the first drawing of the ink: a test of the table that fails is answered in the code, and a test
+      # found wrong stops the work and the contract is changed first (§5.1). 9 rows, each made from 6e5cc15's blob
+      # with M7D_CONTRACT §5.5's printf line, sorted; the older tables stay (209 rows with Compat10's FROZEN.sha256
+      # and DATA_1_1, in 13 steps). The 3 modified UI tests (BlankPaperShotsUITests, EventDragUITests and
+      # PaletteShotsUITests) are not rows: EventDragUITests is TESTS_1_5's row (re-based in 1.5.1), the other two
+      # are photo tests, not frozen before either.
+```
+
+## N214 · job build-and-test · next step "Zip the simulator app (1.6)" and "Upload simulator app (1.6)" · new in 1.6 D0 c2
+
+```text
+      # 1.6 (docs/R1_6_CONTRACT.md §6.1, §8.1, 0m-60, docs/R1_6.md L2): on r16 only (not the quick lane, the
+      # mutation branches nor r16-alt-*), the iphonesimulator TegakiCalendar.app that the unit tests built (the same
+      # find as "Weak link of DeclaredAgeRange" and "Install the app on the simulator") is zipped with ditto -c -k
+      # --keepParent and uploaded as the artifact tegaki-sim-app-1.6, kept 3 days (a public repo; a simulator-only
+      # Debug build of the public source). The zip's sha256 is the step's ::notice:: line; the lead downloads the
+      # artifact into a new empty folder on the day Build and test is green, checks shasum -a 256 against that line,
+      # and installs it on a local throwaway simulator (the local run after D1 and §9's run of the words). Two steps,
+      # since a run step cannot upload an artifact: the zip and its sha256, then the upload when the zip was made
+      # (the contract's one step "Upload simulator app (1.6)"; the contract names both since its D0 amendment,
+      # §13 "第 2 版の直し（1）"). The app may hold the unit test bundle under PlugIns, as the test host does; it is
+      # not the TestFlight build (Release) but the same code.
+      # Where and how they fail (the same amendment): they stand after "Sync engine tests, repeated (1.2.3)" and
+      # its log step, not right after the unit tests, and both have continue-on-error: true and timeout-minutes: 10,
+      # so an upload or ditto that fails or hangs neither turns Build and test red (a counted rerun at V, §8.1) nor
+      # skips the sync repeat (if: env.QUICK != 'true', so success() is implied), whose 5,600 is gate 6's count.
+      # Gate 4 reads their outcome and the artifact list, not the job's colour; a zip not uploaded is the
+      # contract's "not got: stop the local run and record it" (§8.1). With continue-on-error a failed zip step's
+      # outcome is failure (its conclusion success), so the upload's steps.simapp.outcome == 'success' still keeps
+      # it from running without a zip. The app is still the unit tests' build: the sync repeat is
+      # test-without-building and the background builds of the photo checks write under $RUNNER_TEMP.
+      # ditto -c -k stores extended attributes (com.apple.provenance and the like) as AppleDouble "._" entries in
+      # the zip; unpack it with ditto -x -k into a new empty folder, not unzip, which would leave the "._" files
+      # inside TegakiCalendar.app.
+```
+
+## N215 · job l10n-shots · next step "Repeat sheet shots (1.6)" and "Upload the repeat sheet shots (1.6)" · new in 1.6 D1
+
+```text
+      # 1.6 (docs/R1_6_CONTRACT.md §6.1, §5.6, 0m-16): on r16 only (not the quick lane, the mutation branches nor
+      # r16-alt-*), the event sheet's rows 「繰り返し」 and 「終わり」 in ja, en and de on the job's two devices (ipad13 and
+      # iphone, the UDIDs of "Required simulators", the table's iPad Pro 13-inch (M5) and iPhone 17), with the
+      # screenshot argument --screenshot-repeat (ScreenshotMode.RepeatShot): create-weekly (the create sheet at 毎週 and
+      # 回数 10) and edit-custom (the edit sheet's demo-3 read as a repeat made in another app: 「カスタム」, its note, no
+      # row 「終わり」). end-before is RepeatSheetUITests' only (no photo). 12 photos, shots/repeat/<lang>/<id>-portrait-
+      # sheet-repeat-<variant>.png, uploaded as their own artifact repeat-sheet-screenshots (7 days) by the second step,
+      # since a run step cannot upload: shots/l10n, its artifact l10n-screenshots and the count of "The words the app
+      # did not find" stay 1.5.1's (l10n 80; §5.6 "repeat 12" is counted apart), and tools/ci/island.sh is not sourced
+      # (the "island check:" and "island count:" lines stay 5 and 5). After "Upload the shots", so a failure or a hang
+      # here loses no l10n photo; both steps have continue-on-error: true, the photo step timeout-minutes: 30 (about
+      # 8-12 min: per device a boot, sim-quiet.sh with 120 s, the install, a 45 s first launch, then 6 launches of
+      # 12 s) and the upload 10, and the job's limit has room for both (175 -> 215 min, N216; continue-on-error does
+      # not keep a job's own limit from cancelling it), so they never turn the job red. Each device is booted again
+      # (the photo step and the XCUI step shut them down), quieted (one more "sim quiet: <id>-repeat" line per device,
+      # N204), set light with
+      # the 9:41 status bar, and given the app of build/DerivedData again, as in "Shots (13-inch iPad and iPhone 17)".
+      # The handwriting of each photo is checked with tools/shots/ink_retake.sh's ink_read into shots/repeat/ink.txt
+      # and never taken again, as build-and-test's 11 sheets (1.4 D0b); tools/shots/ink_ref.tsv has no line for these
+      # names, so each line says so. A count other than 12 is a warning; the Summary has the count and ink.txt's lines.
+```
+
+## N216 · jobs ui-tests and l10n-shots · above the ui-tests job's `timeout-minutes` (after `# N61` and `runs-on`), above that of its step "UI tests on an iPhone (the year page's tap, 1.0.1)" (after `# N68`, `# N187` and the step's name), and above the l10n-shots job's `timeout-minutes` (after `# N206`) · new in 1.6 D1 (the D1 review)
+
+```text
+    # 1.6 D1 (docs/R1_6_CONTRACT.md §5.5, §6.1; the D1 review): the limits counted again for 1.6's new work, the way N206
+    # counted them (a job's own limit cancels the job, a red job and in V a counted fail; continue-on-error does not
+    # keep it off). UI: RepeatSheetUITests adds 3 cold launches, typically 1-2 min in all, about 9 min with every wait at
+    # its limit (30 s for 「保存」, 60 s until the app answers, 15 s until the sheet closes, the looks again), about 18 if
+    # each also takes its one retry (-retry-tests-on-failure, 0k-41): N206's 86 of 90 plus 18 is 104, so the step
+    # 90 -> 105 and the job 105 -> 120 (the same 15 over the step). l10n-shots: N206's 175 covered the steps up to
+    # "Upload the shots"; the two steps after it (N215) bring their own limits, 30 for the repeat sheet shots and 10 for
+    # their upload, so the job 175 -> 215: a hang in either is cut by its own limit and the job goes on. Both jobs stay
+    # below blank-paper's 240, so the full run's longest job is the same.
 ```

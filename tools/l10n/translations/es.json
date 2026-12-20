@@ -301,6 +301,26 @@
       "jaSha1": "73cb30320e",
       "text": "Este calendario no se puede cambiar"
     },
+    "event.error.repeatChanged": {
+      "jaSha1": "6040c780ae",
+      "text": "La repetición de este evento se cambió en otro lugar. Ciérrelo y vuelva a abrirlo."
+    },
+    "event.error.repeatEndBeforeStart": {
+      "jaSha1": "ead6df7628",
+      "text": "La fecha de fin de la repetición debe ser igual o posterior a la de inicio."
+    },
+    "event.error.repeatMonthEndBlocked": {
+      "jaSha1": "0e7aa55b88",
+      "text": "Este evento cae el último día de un mes más corto, así que desde aquí no se puede cambiar la repetición manteniendo “Cada mes” o “Cada año”. Abra un evento en su fecha habitual o el primer evento."
+    },
+    "event.error.repeatSplitBlocked": {
+      "jaSha1": "6847ddab35",
+      "text": "Esta repetición usa reglas de calendario que no se pueden cambiar desde un evento posterior. Abra el primer evento de la serie o cámbiela en la app Calendario."
+    },
+    "event.error.repeatTooLong": {
+      "jaSha1": "3fff82fc78",
+      "text": "El evento es demasiado largo para repetirse con esta frecuencia."
+    },
     "event.location": {
       "jaSha1": "07c4e81b27",
       "text": "Ubicación"
@@ -320,6 +340,82 @@
     "event.recurringNote": {
       "jaSha1": "87717ca117",
       "text": "Es un evento que se repite. Al guardar o eliminar, elija “Solo este evento” o “Este y los siguientes”"
+    },
+    "event.repeat": {
+      "jaSha1": "f5969b332b",
+      "text": "Repetir"
+    },
+    "event.repeat.biweekly": {
+      "jaSha1": "c12aa141dc",
+      "text": "Cada 2 semanas"
+    },
+    "event.repeat.custom": {
+      "jaSha1": "041455b708",
+      "text": "Personalizado"
+    },
+    "event.repeat.daily": {
+      "jaSha1": "d63043a388",
+      "text": "Cada día"
+    },
+    "event.repeat.end": {
+      "jaSha1": "2d7e56996f",
+      "text": "Fin de la repetición"
+    },
+    "event.repeat.end.count": {
+      "jaSha1": "6e6f960e09",
+      "text": "Después de"
+    },
+    "event.repeat.end.date": {
+      "jaSha1": "d2aee2e6d7",
+      "text": "En una fecha"
+    },
+    "event.repeat.end.never": {
+      "jaSha1": "1a2e920ba7",
+      "text": "Nunca"
+    },
+    "event.repeat.end.times.one": {
+      "jaSha1": "3493c72fc2",
+      "text": "%@ vez"
+    },
+    "event.repeat.end.times.other": {
+      "jaSha1": "3493c72fc2",
+      "text": "%@ veces"
+    },
+    "event.repeat.monthly": {
+      "jaSha1": "c4fd40d052",
+      "text": "Cada mes"
+    },
+    "event.repeat.never": {
+      "jaSha1": "24cbca46f5",
+      "text": "Nunca"
+    },
+    "event.repeat.note.count": {
+      "jaSha1": "3d40c21742",
+      "text": "El número de veces se cuenta a partir de este evento."
+    },
+    "event.repeat.note.custom": {
+      "jaSha1": "09a09b2c97",
+      "text": "Esta repetición se configuró en otra app y no se puede editar aquí. Si elige otra opción, se reemplaza a partir de este evento."
+    },
+    "event.repeat.note.detached": {
+      "jaSha1": "1c01219d07",
+      "text": "Este evento se cambió por separado, así que su repetición no se puede cambiar aquí. Abra otro evento de la serie."
+    },
+    "event.repeat.note.future": {
+      "jaSha1": "44d69a1d2e",
+      "text": "Si cambia la repetición, al guardar solo se ofrece “Este y los siguientes”."
+    },
+    "event.repeat.note.locked": {
+      "jaSha1": "a943875366",
+      "text": "La repetición de un evento con invitados no se puede cambiar aquí."
+    },
+    "event.repeat.weekly": {
+      "jaSha1": "4af73d5eb3",
+      "text": "Cada semana"
+    },
+    "event.repeat.yearly": {
+      "jaSha1": "4d564a3bda",
+      "text": "Cada año"
     },
     "event.save": {
       "jaSha1": "fadf24dbc5",
@@ -1132,6 +1228,14 @@
     "recurrence.message.delete": {
       "jaSha1": "a993eb1c14",
       "text": "¿Eliminar solo este evento, o este y todos los siguientes?"
+    },
+    "recurrence.message.rule": {
+      "jaSha1": "5064f71274",
+      "text": "Si cambia la repetición, se aplica a este evento y a los siguientes. Los eventos anteriores quedan como están. Los eventos posteriores que se cambiaron por separado también se reemplazan por la nueva repetición. Los eventos posteriores que se eliminaron por separado pueden volver a aparecer."
+    },
+    "recurrence.message.ruleOff": {
+      "jaSha1": "c024e5b157",
+      "text": "Si deja de repetir el evento, se quitan los eventos posteriores a este. Los eventos anteriores quedan como están. Los eventos posteriores que se cambiaron por separado también se quitan."
     },
     "recurrence.message.save": {
       "jaSha1": "f88f4cb3a1",

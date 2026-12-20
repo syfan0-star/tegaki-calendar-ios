@@ -301,6 +301,26 @@
       "jaSha1": "73cb30320e",
       "text": "无法更改此日历"
     },
+    "event.error.repeatChanged": {
+      "jaSha1": "6040c780ae",
+      "text": "此日程的重复已在其他地方更改。请关闭后重新打开。"
+    },
+    "event.error.repeatEndBeforeStart": {
+      "jaSha1": "ead6df7628",
+      "text": "重复的结束日期不能早于开始日期。"
+    },
+    "event.error.repeatMonthEndBlocked": {
+      "jaSha1": "0e7aa55b88",
+      "text": "此次日程落在较短月份的最后一天，因此无法在保持“每月”或“每年”的情况下更改重复。请打开日期未调整的日程，或该系列的第一次日程。"
+    },
+    "event.error.repeatSplitBlocked": {
+      "jaSha1": "6847ddab35",
+      "text": "此重复包含较复杂的日期规则，无法从之后的某次日程更改。请打开该系列的第一次日程，或在“日历”App 中更改。"
+    },
+    "event.error.repeatTooLong": {
+      "jaSha1": "3fff82fc78",
+      "text": "日程太长，无法设为这种重复。"
+    },
     "event.location": {
       "jaSha1": "07c4e81b27",
       "text": "位置"
@@ -320,6 +340,82 @@
     "event.recurringNote": {
       "jaSha1": "87717ca117",
       "text": "这是重复日程。保存或删除时，请选择“仅此次”或“此次及以后”"
+    },
+    "event.repeat": {
+      "jaSha1": "f5969b332b",
+      "text": "重复"
+    },
+    "event.repeat.biweekly": {
+      "jaSha1": "c12aa141dc",
+      "text": "每 2 周"
+    },
+    "event.repeat.custom": {
+      "jaSha1": "041455b708",
+      "text": "自定义"
+    },
+    "event.repeat.daily": {
+      "jaSha1": "d63043a388",
+      "text": "每天"
+    },
+    "event.repeat.end": {
+      "jaSha1": "2d7e56996f",
+      "text": "结束重复"
+    },
+    "event.repeat.end.count": {
+      "jaSha1": "6e6f960e09",
+      "text": "次数"
+    },
+    "event.repeat.end.date": {
+      "jaSha1": "d2aee2e6d7",
+      "text": "日期"
+    },
+    "event.repeat.end.never": {
+      "jaSha1": "1a2e920ba7",
+      "text": "永不"
+    },
+    "event.repeat.end.times.one": {
+      "jaSha1": "3493c72fc2",
+      "text": "%@ 次"
+    },
+    "event.repeat.end.times.other": {
+      "jaSha1": "3493c72fc2",
+      "text": "%@ 次"
+    },
+    "event.repeat.monthly": {
+      "jaSha1": "c4fd40d052",
+      "text": "每月"
+    },
+    "event.repeat.never": {
+      "jaSha1": "24cbca46f5",
+      "text": "永不"
+    },
+    "event.repeat.note.count": {
+      "jaSha1": "3d40c21742",
+      "text": "次数从此次日程开始计算。"
+    },
+    "event.repeat.note.custom": {
+      "jaSha1": "09a09b2c97",
+      "text": "此重复是在其他 App 中设置的，无法在此编辑。选择其他选项后，此次及以后的日程将改为新的重复。"
+    },
+    "event.repeat.note.detached": {
+      "jaSha1": "1c01219d07",
+      "text": "此次日程已单独更改过，无法在此更改重复。请打开该系列中的其他日程。"
+    },
+    "event.repeat.note.future": {
+      "jaSha1": "44d69a1d2e",
+      "text": "更改重复后，保存时只能选择“此次及以后”。"
+    },
+    "event.repeat.note.locked": {
+      "jaSha1": "a943875366",
+      "text": "有受邀人的日程无法在此更改重复。"
+    },
+    "event.repeat.weekly": {
+      "jaSha1": "4af73d5eb3",
+      "text": "每周"
+    },
+    "event.repeat.yearly": {
+      "jaSha1": "4d564a3bda",
+      "text": "每年"
     },
     "event.save": {
       "jaSha1": "fadf24dbc5",
@@ -1132,6 +1228,14 @@
     "recurrence.message.delete": {
       "jaSha1": "a993eb1c14",
       "text": "要仅删除此次，还是删除此次及以后的全部日程？"
+    },
+    "recurrence.message.rule": {
+      "jaSha1": "5064f71274",
+      "text": "更改重复后，此次及以后的日程将改为新的重复。之前的日程保持不变。此次之后单独更改过的日程也会被新的重复替换。此次之后单独删除过的日程可能会重新出现。"
+    },
+    "recurrence.message.ruleOff": {
+      "jaSha1": "c024e5b157",
+      "text": "停止重复后，此次之后的日程将被移除。之前的日程保持不变。此次之后单独更改过的日程也会被移除。"
     },
     "recurrence.message.save": {
       "jaSha1": "f88f4cb3a1",

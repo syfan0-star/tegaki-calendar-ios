@@ -23,6 +23,11 @@ enum EventEditorResult {
 /// it to the controls, validates on 「保存」, asks the recurrence scope and the delete confirmation,
 /// and runs `onSubmit`. A thrown error keeps the sheet open and shows `errorDescription` in red
 /// (so a handwritten title is never lost); the owner closes the sheet on success.
+///
+/// 1.6 (docs/R1_6_CONTRACT.md §2, §3.6–§3.8, §3.12): the 「繰り返し」 rows below the dates (`EventRepeatSection`), the save's
+/// question chosen by `EventRepeat.ask` (none; 「この回だけ／以降すべて」; or 「以降すべて」 only, red for 「しない」), the
+/// scope note switched to `event.repeat.note.future` while the repeat is changed, and the create sheet's first choice (and
+/// the demo's title) under `--screenshot-repeat`.
 struct EventEditorSheet: View {
     var mode: EventEditorMode
     /// The initial values.
@@ -63,10 +68,14 @@ struct EventEditorSheet: View {
     @State private var eraseInk: Bool
     @State private var titleError: String?
     @State private var dateError: String?
+    /// 1.6 (§3.8): the repeat's error, under its rows.
+    @State private var repeatError: String?
     @State private var footerError: String?
     @State private var isBusy = false
     @State private var showDeleteConfirmation = false
     @State private var showSaveScope = false
+    /// 1.6 (§3.6): what the save's question is about: `.save` (the fields), `.rule` or `.ruleOff` (the repeat changes).
+    @State private var saveScopeKind: RecurrenceScopeKind = .save
     @State private var showDeleteScope = false
     /// The validated draft waiting for the 「この回だけ／以降すべて」 answer.
     @State private var pendingDraft: EventDraft?
@@ -96,7 +105,20 @@ struct EventEditorSheet: View {
         self.readOnlyNote = readOnlyNote
         self.onSubscribe = onSubscribe
         self.windowSize = windowSize
-        _form = State(initialValue: EventEditorForm(draft: draft))
+        var form = EventEditorForm(draft: draft)
+        // 1.6 (docs/R1_6_CONTRACT.md §3.12): the create sheet's first choice under `--screenshot-repeat` (create-weekly:
+        // 毎週・回数 10; end-before: 毎週 ending the day before the start), read here as `HolidaySettingsSection` reads its
+        // setting (`openCreate` is not changed, F-10). nil outside screenshot mode, without the argument and for edit-custom.
+        // With it, an empty title becomes the demo's (`repeatTitle`), so that 「保存」 reaches the repeat's check (§3.8 checks
+        // the title first) and RepeatSheetUITests type nothing (§5.5).
+        if mode == .create,
+           let choice = ScreenshotMode.repeatChoice(ScreenshotMode.current, start: draft.start, calendar: DayKey.deviceCalendar) {
+            form.setRepeat(choice)
+            if form.title.isEmpty, let title = ScreenshotMode.repeatTitle(ScreenshotMode.current) {
+                form.title = title
+            }
+        }
+        _form = State(initialValue: form)
         _calendarId = State(initialValue: draft.calendarId)
         _eraseInk = State(initialValue: eraseDefault)
     }
@@ -135,6 +157,12 @@ struct EventEditorSheet: View {
         calendars.first { $0.id == calendarId } ?? calendars.first
     }
 
+    /// 1.6 (§3.7, 0m-21): the keys of the notes about the repeat (`EventRepeat.note`): the scope note (shown where 1.5.1
+    /// showed `event.recurringNote`) and the rows' notes.
+    private var repeatNotes: [String] {
+        EventRepeat.note(recurringEdit: isRecurringEdit, now: form.repeatNow, edit: form.repeatEdit)
+    }
+
     // MARK: - Body
 
     var body: some View {
@@ -164,6 +192,7 @@ struct EventEditorSheet: View {
                 snapshotSection
                 titleSection
                 dateSection
+                repeatSection
                 calendarSection
                 Section(L.text("event.location")) {
                     TextField(L.text("event.location"), text: $form.location)
@@ -183,7 +212,8 @@ struct EventEditorSheet: View {
                 }
                 if isRecurringEdit {
                     Section {
-                        Label(L.text("event.recurringNote"), systemImage: "repeat")
+                        // 1.6 (§3.7, 0m-21): 1.5.1's note while the repeat is not changed, else `event.repeat.note.future`.
+                        Label(EventRepeatSection.scopeNoteText(repeatNotes), systemImage: "repeat")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -237,7 +267,7 @@ struct EventEditorSheet: View {
                 Button(L.text("event.delete"), role: .destructive, action: confirmDelete)
                 Button(L.text("event.cancel"), role: .cancel) {}
             }
-            .recurrenceScopeDialog(isPresented: $showSaveScope, kind: .save) { span in
+            .recurrenceScopeDialog(isPresented: $showSaveScope, kind: saveScopeKind) { span in
                 guard let pending = pendingDraft else { return }
                 pendingDraft = nil
                 submit(.save(pending, span: span, eraseInk: showEraseOption && eraseInk))
@@ -321,6 +351,18 @@ struct EventEditorSheet: View {
         }
     }
 
+    /// 1.6 (§3.7): the repeat's rows, frozen with the other fields or by the event's lock (§3.9); the view-only sheet shows
+    /// no note under them, as a calendar that cannot be changed (`EventRepeatSection.rowNotes(_:readOnly:)`).
+    private var repeatSection: some View {
+        EventRepeatSection(
+            form: $form,
+            notes: EventRepeatSection.rowNotes(repeatNotes, readOnly: isReadOnly),
+            error: repeatError,
+            disabled: fieldsDisabled || form.repeatNow.lock != .open,
+            onChange: { repeatError = nil }
+        )
+    }
+
     @ViewBuilder
     private var calendarSection: some View {
         Section(L.text("event.calendar")) {
@@ -355,6 +397,7 @@ struct EventEditorSheet: View {
             set: { on in
                 form.setAllDay(on)
                 dateError = nil
+                repeatError = nil
             }
         )
     }
@@ -365,6 +408,7 @@ struct EventEditorSheet: View {
             set: { date in
                 form.setStart(date)
                 dateError = nil
+                repeatError = nil
             }
         )
     }
@@ -376,6 +420,7 @@ struct EventEditorSheet: View {
             set: { date in
                 form.setEnd(date)
                 dateError = nil
+                repeatError = nil
             }
         )
     }
@@ -386,18 +431,25 @@ struct EventEditorSheet: View {
         guard !isBusy, !isReadOnly else { return }
         titleError = nil
         dateError = nil
+        repeatError = nil
         footerError = nil
         switch form.draft(calendarId: calendarId) {
         case .failure(let error):
             if error == .emptyTitle {
                 titleError = error.errorDescription
                 titleFocused = true
+            } else if error.isRepeatError {
+                repeatError = error.errorDescription
             } else {
                 dateError = error.errorDescription
             }
         case .success(let validated):
-            if isRecurringEdit {
+            // 1.6 (§3.6): nothing for an event that does not repeat (a new one, or one the repeat is added to);
+            // 「この回だけ／以降すべて」 when a repeating event's repeat is kept; 「以降すべて」 only when it changes.
+            let ask = EventRepeat.ask(recurring: isRecurringEdit, edit: validated.repeatEdit)
+            if let kind = RecurrenceScopeKind(ask: ask, edit: validated.repeatEdit) {
                 pendingDraft = validated
+                saveScopeKind = kind
                 showSaveScope = true
             } else {
                 submit(.save(validated, span: nil, eraseInk: showEraseOption && eraseInk))

@@ -8,7 +8,7 @@ This is a translation for convenience. The Japanese version prevails.
 
 Related documents: [Terms of Service](TERMS.en.md) / [Privacy Policy](PRIVACY.en.md)
 
-Last updated: December 18, 2026
+Last updated: December 21, 2026
 
 ---
 
@@ -124,6 +124,40 @@ Apple Pencil, palm and more:
 - On iPhone, the device vibrates slightly, for example when an event is picked up. iPad does not vibrate (it has no part that vibrates).
 - Changes to events are saved in the Calendar app on your device. They also reach your other devices and Google Calendar, and, for a shared calendar, the devices of the people you share it with (they may get a notification).
 - Whether you are moving an event or tapping “Undo”, if the event has already been changed elsewhere (in Google Calendar or on another device), nothing is changed, so that the other change is not overwritten (“The event was updated elsewhere, so nothing was changed” appears).
+
+### How do I repeat an event?
+
+From version 1.6, you can repeat an event with “Repeat” on the screens where you create and edit events. The choices are “Never”, “Every Day”, “Every Week”, “Every 2 Weeks”, “Every Month” and “Every Year”. When you choose a repeat, an “End Repeat” row appears below it, with “Never” (the repeat has no end), “On Date” (until that day; the event on that day is included) and “After” (it ends after a number of times, from 2 to 999). A repeating event you create is saved in the Calendar app on your device and shows there as a repeating event too (in some languages, the Calendar app names the choices a little differently).
+
+When you change a repeat:
+
+- When you open a repeating event, its current repeat shows in the “Repeat” and “End Repeat” rows.
+- When you add a repeat to an event that does not repeat, the App does not ask anything, and the repeat starts on the day of that event.
+- When you change only the title, the time or other details (not the repeat rows), you choose “This Event Only” or “This and Future Events”, as before.
+- When you change the repeat choice or “End Repeat”, saving offers only “This and Future Events” (one event alone cannot have a different repeat). If the question has no “Cancel”, tap outside it to close it; nothing is saved. The event you opened and the ones after it get the new repeat, and earlier events stay as they are.
+- When you change the repeat to “Never”, saving also offers only “This and Future Events” (in red; tap outside the question to close it, and nothing is saved). The event you opened stays as a single event, and the events after it are removed. The App cannot bring back events removed this way.
+- When you choose “After” on a later event of the series, the count starts from the event you opened (earlier events do not count). When you set the count again on the first event, days deleted earlier with “This Event Only” are counted too (so fewer events show).
+- When you change or stop the repeat on a later event, the repeat of the earlier events ends on the day before the event you opened. When you open an earlier event again, “End Repeat” shows “On Date” (even if it was “Never” or “After”; the number of earlier events does not change). When you change it on the second event, the first event stays as a repeat with only one event, ending “On Date”.
+- When you edit a later event of a repeat that ends after a number of times (for example, change its title) with “This and Future Events”, the count is split between the earlier and the later events (the total stays the same).
+
+Events changed or deleted individually:
+
+- When you change or stop the repeat on a later event, the events after it that were changed individually (with “This Event Only”, or moved with your finger) are removed, along with what was changed in them. If the new repeat has an event on that day, that event shows. Events before it that were changed individually stay. Whether an event is before or after is decided by its original day (the day before it was moved).
+- When you change the repeat on a later event (not when you stop it), events after it that were deleted with “This Event Only” come back if they fall on a day of the new repeat. Events deleted before it do not come back.
+- When you change the repeat on the first event, deleted events do not come back. Later events that were changed individually stay if their original day is a day of the new repeat, and are removed if it is not (when you stop the repeat, they are removed).
+- The question shown when you save says this too.
+
+When a repeat cannot be changed or saved:
+
+- A repeat made in another app that the choices above cannot express (for example, weekdays only, or the second Tuesday of every month) shows as “Custom”. You cannot edit it here. If you edit the title or other details and save, that repeat is kept. Only when you choose another option in “Repeat” (including “Never”) and tap “This and Future Events” is it replaced, from the event you opened onward. Earlier events keep the original repeat. After it is replaced, the App cannot bring back the original repeat.
+- For events you were invited to and events with invitees, for events changed with “This Event Only” or moved with your finger, and for events in calendars that cannot be changed (holidays, for example), the repeat rows can be seen but not changed (for events with invitees, changing the repeat may send a notification to the people invited). To change the repeat of an event that was changed individually, open another event of the series.
+- Repeats with special calendar rules (for example, a yearly repeat on the lunar calendar), and some repeats made in another app that are every 2 weeks or longer on two or more days of the week, cannot be changed from a later event. When you save, the App says so in red at the bottom of the event screen and saves nothing (on iPhone, scroll down to see it). Open the first event of the series, or change it in the Calendar app.
+- A monthly repeat on the 29th to the 31st, and a yearly repeat on February 29, show on the last day of the month in months (or years) without that day (this can differ by calendar). From an event that shows on that last day (for example, April 30), the repeat cannot be changed while keeping “Every Month” or “Every Year”. When you save, the App says so in red at the bottom of the event screen and saves nothing (on iPhone, scroll down to see it). Open an event on its usual date (the 31st, for example) or the first event.
+- When the event is longer than the repeat’s interval (for example, a 2-day all-day event set to “Every Day”), the App says “The event is too long to repeat this often.” before saving, and does not save.
+- While you have an event open, it may be changed on another device or in another app. The App reads the event again just before it saves. If you changed the repeat rows and, in the meantime, the event became a repeating event, or became one whose repeat cannot be changed here (an event you were invited to, an event with invitees, and so on), the App says “This event’s repeat was changed elsewhere. Close this screen and open the event again.” at the bottom of the event screen and saves nothing. When you change it on a later event, the same message may also show if the start of the repeat was moved or the repeat was removed elsewhere. If only the content of the repeat was changed elsewhere (for example, from “Every Week” to “Every 2 Weeks”), this message does not show. Then, if you changed the repeat rows, the repeat you chose applies from the event you opened onward; if you did not, the repeat changed elsewhere stays. If the event was deleted, or its date or time was changed elsewhere, the App says “The event cannot be found (it may have been deleted on another device)”. The App cannot see changes that have not reached your device yet.
+- Even when the repeat is saved in the Calendar app on your device, the calendar server (iCloud, for example) might not accept it later when it syncs. In that case, the App will probably show no message. If you are unsure, check how the repeat shows on your other device or in the Calendar app.
+
+Moving with your finger, changing the length, duplicating and deleting work as before (moving an event of a repeating series with your finger changes only that event, as with “This Event Only”, and a duplicate is a single event).
 
 ### Handwriting does not sync with my other device
 
@@ -296,6 +330,8 @@ On month and year pages, version 1.4.4 shows a stroke written past a cell over t
 An event moved with your finger in version 1.5 is saved in the Calendar app on your device, so a device with an earlier version also shows it at its new time (handwriting does not change).
 
 The event fetching of version 1.5.1 works on the devices you have updated. Events and handwriting data do not change.
+
+A repeat added in version 1.6 also shows as a repeating event on a device with an earlier version (an earlier version cannot add or change repeats).
 
 ### How do I change the display language?
 

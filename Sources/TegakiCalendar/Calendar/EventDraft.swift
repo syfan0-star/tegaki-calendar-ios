@@ -14,6 +14,13 @@ struct EventDraft: Equatable {
     var calendarId: String
     var location: String
     var notes: String
+    /// 1.6 (docs/R1_6_CONTRACT.md §2.1, §3.1, 0m-4): the repeat of the event the sheet opened (`openEdit` reads it from the
+    /// store; a new event's is the default: no repeat, open). It travels in the draft so `EventDetail`, the requests and the
+    /// results keep their shapes (F-1–F-3).
+    var repeatNow: RepeatNow = RepeatNow()
+    /// 1.6 (§2.1, §3.1 2, §3.5): what the save does to the rules; the default `.keep` touches nothing. The initialisers do
+    /// not take either field, so every draft made as before has the defaults (F-2).
+    var repeatEdit: RepeatEdit = .keep
 
     init(title: String = "", allDay: Bool, start: Date, end: Date, calendarId: String, location: String = "", notes: String = "") {
         self.title = title
@@ -65,6 +72,15 @@ enum EventWriteError: LocalizedError, Equatable {
     case readOnlyCalendar
     case eventNotFound
     case invalidRange
+    /// 1.6 (§3.5, §3.14 2 1): the repeat of the event changed elsewhere since the sheet opened (it repeats now while a
+    /// new rule was to be written for this occurrence, its row is locked, or plan S found the item without rules).
+    case repeatChanged
+    /// 1.6 (§3.14 2 1 3 (1)): plan S would change the earlier occurrences of this repeat (another calendar than the
+    /// Gregorian one, or a first day of the week the copy cannot keep).
+    case repeatSplitBlocked
+    /// 1.6 (§3.14 2 1 3 (2), 0m-64): the occurrence was moved to the last day of a shorter month, so 毎月 or 毎年 cannot be
+    /// kept from it.
+    case repeatMonthEndBlocked
     /// EventKit's own message.
     case failed(String)
 
@@ -76,6 +92,9 @@ enum EventWriteError: LocalizedError, Equatable {
         case .readOnlyCalendar: return L.text("event.error.readOnlyCalendar")
         case .eventNotFound: return L.text("event.error.eventNotFound")
         case .invalidRange: return L.text("event.error.endBeforeStart")
+        case .repeatChanged: return L.text("event.error.repeatChanged")
+        case .repeatSplitBlocked: return L.text("event.error.repeatSplitBlocked")
+        case .repeatMonthEndBlocked: return L.text("event.error.repeatMonthEndBlocked")
         case .failed(let message): return L.format("event.error.failed", message)
         }
     }
@@ -89,7 +108,7 @@ struct CalendarOption: Identifiable, Equatable {
     var title: String
     /// "#rrggbb"
     var colorHex: String
-    /// `EKSource.title` (「iCloud」「Gmail」…); 「見本」 for the demo calendars.
+    /// `EKSource.title` (「iCloud」…); 「見本」 for the demo calendars.
     var sourceTitle: String
     /// `allowsContentModifications`
     var isWritable: Bool

@@ -52,6 +52,9 @@ on:
       # 1.5.1 (docs/R1_5_1_CONTRACT.md §6.1, D0): the Duo's jobs for 1.5.1 (dispatched on r151's commit at D1c and V, 0k-30;
       # a push of r151-duo<n> runs them too).
       - 'r151-duo*'
+      # 1.6 (docs/R1_6_CONTRACT.md §6.1, §6.4, D0): the Duo's jobs for 1.6 (dispatched on r16's commit at D1c and V;
+      # a push of r16-duo<n> runs them too).
+      - 'r16-duo*'
   workflow_dispatch:
     inputs:
       job:

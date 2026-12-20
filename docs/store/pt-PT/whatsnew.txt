@@ -1,6 +1,6 @@
-• Os eventos criados ou alterados nos seus outros dispositivos ou noutras aplicações passam a aparecer com mais facilidade, sem ser preciso abrir a aplicação Calendário. A aplicação pede ao iOS ou ao iPadOS que obtenha os eventos quando a abre, quando volta de outra aplicação, de vez em quando enquanto está aberta e depois de criar ou alterar um evento na aplicação (é o iOS ou o iPadOS que decide se os obtém e quando chegam).
-• Sempre que toca no botão da nuvem no topo do ecrã ou em “Sincronizar agora” em Ajustes › Sincronização, a aplicação passa também a pedir que os eventos sejam obtidos, seja qual for o estado da sincronização da escrita à mão (antes, por vezes não o pedia, por exemplo, enquanto a escrita à mão estava a ser enviada).
-• No ecrã “Editar evento”, a aplicação passa a ler novamente o evento antes de o guardar ou eliminar. Um evento eliminado noutro dispositivo não volta a ser gravado com o conteúdo antigo, se essa alteração já tiver chegado a este dispositivo.
-• Se atualizar tanto o iPad como o iPhone para esta versão, os eventos passam a aparecer com mais facilidade nos dois dispositivos. Os dados da sua escrita à mão não mudam.
+• Agora os eventos podem repetir-se. Em “Repetir”, nos ecrãs para criar e editar eventos, pode escolher Todos os dias, Todas as semanas, A cada 2 semanas, Todos os meses ou Todos os anos. Em “Fim da repetição”, pode escolher Nunca, uma data ou um número de vezes.
+• Ao abrir um evento que se repete, a repetição atual é apresentada. Se alterar a repetição, o evento aberto e os seguintes passam a ter a nova repetição, e os eventos anteriores ficam como estão (nesse caso, só é possível escolher “Este e os seguintes”).
+• Uma repetição detalhada criada noutra aplicação aparece como “Personalizado” e é mantida mesmo que edite o título ou outros detalhes.
+• Se atualizar tanto o iPad como o iPhone para esta versão, pode adicionar ou alterar repetições nos dois dispositivos. Os dados da sua escrita à mão não mudam.
 
 As traduções foram feitas com IA e ainda não foram revistas por falantes nativos. Informe-nos sobre erros.

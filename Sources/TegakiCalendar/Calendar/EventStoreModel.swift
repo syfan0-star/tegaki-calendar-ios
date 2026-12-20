@@ -99,6 +99,10 @@ final class EventStoreModel: ObservableObject {
                 self?.reload()
             }
             .store(in: &cancellables)
+        // 1.6 (docs/R1_6_CONTRACT.md §2.1, §3.14 3, 0m-49): after plan S failed in one of its writes the service has reset
+        // its store (every object it read is then invalid) and asks for a reload: the calendars, the shown page and the
+        // fetched events are read anew (`update` itself does not reload when it throws, F-11).
+        service.onStoreReset = { [weak self] in self?.reload() }
     }
 
     // MARK: - Permission
@@ -352,6 +356,20 @@ final class EventStoreModel: ObservableObject {
 
     func isRecurring(eventId: String) -> Bool {
         screenshot ? false : service.isRecurring(eventId: eventId)
+    }
+
+    /// 1.6 (docs/R1_6_CONTRACT.md §2.1, §3.1 1, §3.9, §3.11, §3.12; 0m-5): the repeat of the event `eventId` as its sheet
+    /// opens — what the 「繰り返し」 row shows and whether it may change (`EventKitService.repeatNow(eventId:)`) — and the log
+    /// line `event repeat open …` (`EventRepeatLog.opened`, written here alone; the service's own reading writes nothing,
+    /// so its check before writing never adds an `open` line). `openEdit` is the only caller: one line per opened sheet.
+    /// Screenshot mode never asks EventKit: no demo event repeats (`RepeatNow()`), but under `--screenshot-repeat
+    /// edit-custom` the edit sheet's event shows 「カスタム」, open (`ScreenshotMode.repeatNow`; the demo book is not changed).
+    func repeatNow(eventId: String) -> RepeatNow {
+        let now = screenshot
+            ? ScreenshotMode.repeatNow(ScreenshotMode.current, eventId: eventId)
+            : service.repeatNow(eventId: eventId)
+        EventRepeatLog.opened(now)
+        return now
     }
 
     /// Screenshot mode: every demo event is editable.

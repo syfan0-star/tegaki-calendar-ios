@@ -4,9 +4,10 @@ import Foundation
 import Layout
 
 /// Reads events from the iOS calendar database (every account the person added in
-/// Settings > Calendar, Google included) through EventKit and normalises them into the
-/// `LayoutEvent` shape the Layout module expects (contract §5). No Google API is involved.
-/// Since M3b it also creates, updates and deletes events (M3b contract §4.1).
+/// Settings > Calendar) through EventKit and normalises them into the
+/// `LayoutEvent` shape the Layout module expects (contract §5). No calendar service's own API is involved.
+/// Since M3b it also creates, updates and deletes events (M3b contract §4.1); since 1.6 it writes their repeat
+/// (docs/R1_6_CONTRACT.md §3.5, §3.14).
 ///
 /// Normalisation (DESIGN §4.4): an all-day event's `end` becomes the *exclusive* midnight after its
 /// last day (EventKit stores the end of the last day), colours are the calendar's colour as "#rrggbb",
@@ -32,6 +33,11 @@ final class EventKitService {
 
     /// The EKEvent behind each `LayoutEvent.id` of the last fetch (for the sheets and the writes).
     private var fetched: [String: EKEvent] = [:]
+
+    /// 1.6 (§2.1, §3.14 3, 0m-49): called once after plan S failed in one of its two saves or its commit and the store was
+    /// reset (every object it made or read is then invalid, `EKEventStore.h:438-446`). `EventStoreModel.init` sets it to
+    /// its `reload()`, which reads the calendars, the shown page and the fetched events anew.
+    var onStoreReset: (@MainActor () -> Void)?
 
     init() {
         accessState = Self.accessState(from: EKEventStore.authorizationStatus(for: .event))
@@ -181,7 +187,8 @@ final class EventKitService {
 
     /// Creates the event of `draft` in the calendar `draft.calendarId` and returns its layout id.
     /// Requires full access, a writable calendar and `end > start`; EventKit's own failure is
-    /// wrapped in `.failed`.
+    /// wrapped in `.failed`. 1.6 (§3.5): the draft's repeat is written after its fields (`.keep`: none), saved for this
+    /// event (a new event with a rule is the series, P0-1), and the log gets `event repeat create …` or `… fail …` (§3.11).
     @discardableResult
     func create(_ draft: EventDraft) throws -> String {
         guard accessState.canRead else { throw EventWriteError.noAccess }
@@ -191,11 +198,14 @@ final class EventKitService {
         guard Self.acceptsNewEvents(calendar) else { throw EventWriteError.readOnlyCalendar }
         let event = EKEvent(eventStore: store)
         try Self.apply(draft, to: event, calendar: calendar)
+        Self.applyRepeat(draft.repeatEdit, to: event)
         do {
             try store.save(event, span: .thisEvent, commit: true)
         } catch {
+            Self.noteRepeatFailure(Self.repeatFailureCode(error))
             throw EventWriteError.failed(error.localizedDescription)
         }
+        EventRepeatLog.saved(.create, was: .none, edit: draft.repeatEdit, span: .thisEvent, split: false)
         let id = Self.layoutId(for: event)
         fetched[id] = event
         return id
@@ -203,17 +213,49 @@ final class EventKitService {
 
     /// Rewrites the fetched event `eventId` (a `LayoutEvent.id`, `calendarItemIdentifier@occurrence`)
     /// with `draft` and saves it for `span`. The calendar is never changed.
+    ///
+    /// 1.6 (§3.5, §3.14 1): after the four checks of before, on the event as the sheet's check read it anew (O6):
+    /// 1. the check before writing (`EventRepeat.writeProblem`): a new rule on a locked row, or for this occurrence of an
+    ///    event that repeats now, writes nothing and throws `.repeatChanged` (P0-4 removed the whole series);
+    /// 2. the way of writing (`EventRepeat.writePath`): for a new rule on an event that repeats now, the item is read by
+    ///    its identifier (the first occurrence's start, R5, P0-25) to know whether this is the first occurrence;
+    /// 3. a later occurrence goes to plan S (`splitWrite`) and never comes back here: the draft is not applied to this
+    ///    occurrence;
+    /// 4. else the draft's fields and its repeat are written into this occurrence and saved once for `span` (the first
+    ///    occurrence's new rule is the sheet's `.futureEvents`); a failed save `rollback()`s it, so nothing half-written
+    ///    stays in the fetched object.
+    /// The log gets `event repeat edit …` or `… fail …` (§3.11).
     func update(eventId: String, with draft: EventDraft, span: EventSpan) throws {
         guard accessState.canRead else { throw EventWriteError.noAccess }
         guard let event = fetched[eventId] else { throw EventWriteError.eventNotFound }
         guard event.calendar?.allowsContentModifications ?? false else { throw EventWriteError.readOnlyCalendar }
         guard draft.end > draft.start else { throw EventWriteError.invalidRange }
+        let now = repeatNow(eventId: eventId)
+        if let problem = EventRepeat.writeProblem(edit: draft.repeatEdit, span: span,
+                                                  recurringNow: event.hasRecurrenceRules || event.isDetached, lock: now.lock) {
+            Self.noteRepeatFailure(now.lock == .open ? "stale" : "lock")
+            throw problem
+        }
+        let readsItem = draft.repeatEdit != .keep && (event.hasRecurrenceRules || event.isDetached)
+        let m = readsItem ? store.calendarItem(withIdentifier: event.calendarItemIdentifier) as? EKEvent : nil
+        let first = EventRepeat.isFirst(occurrence: event.occurrenceDate, masterStart: m?.startDate,
+                                        masterHasRules: m?.hasRecurrenceRules ?? false)
+        let path = EventRepeat.writePath(edit: draft.repeatEdit, recurringNow: event.hasRecurrenceRules || event.isDetached,
+                                         isFirst: first)
+        if path == .split {
+            try splitWrite(k: event, master: m, draft: draft, span: span, was: now.shown)
+            return
+        }
         try Self.apply(draft, to: event, calendar: nil)
+        Self.applyRepeat(draft.repeatEdit, to: event)
         do {
             try store.save(event, span: span.ekSpan, commit: true)
         } catch {
+            event.rollback()
+            Self.noteRepeatFailure(Self.repeatFailureCode(error))
             throw EventWriteError.failed(error.localizedDescription)
         }
+        EventRepeatLog.saved(.edit, was: now.shown, edit: draft.repeatEdit, span: span, split: false)
     }
 
     /// Removes the fetched event `eventId` for `span`.
@@ -238,6 +280,184 @@ final class EventKitService {
     /// `calendar.allowsContentModifications` of the fetched event (false when it is not loaded).
     func isEditable(eventId: String) -> Bool {
         fetched[eventId]?.calendar?.allowsContentModifications ?? false
+    }
+
+    /// 1.6 (§2.1, §3.1 1, §3.9): the repeat of the fetched event `eventId` (`RepeatNow()` when it is not loaded). Writes no
+    /// log line: the sheet's opening line is `EventStoreModel`'s, and `update`'s check reads this one.
+    func repeatNow(eventId: String) -> RepeatNow {
+        guard let event = fetched[eventId] else { return RepeatNow() }
+        return Self.repeatNow(of: event)
+    }
+
+    /// The test seam of `repeatNow(eventId:)`: what the row shows (`EventRepeat.classify` of the rules, the start, all-day
+    /// and detached, in the device calendar) and the lock (`EventRepeat.lock`: the calendar, the organiser read as
+    /// `facts(of:)` reads it, the attendees, detached).
+    static func repeatNow(of event: EKEvent) -> RepeatNow {
+        let start: Date = event.startDate ?? event.occurrenceDate ?? Date(timeIntervalSince1970: 0)
+        let shown = EventRepeat.classify(event.recurrenceRules, start: start, allDay: event.isAllDay,
+                                         isDetached: event.isDetached, calendar: DayKey.deviceCalendar)
+        let organizerIsSomeoneElse = event.organizer.map { !$0.isCurrentUser } ?? false
+        let lock = EventRepeat.lock(writable: event.calendar?.allowsContentModifications ?? false,
+                                    organizerIsSomeoneElse: organizerIsSomeoneElse,
+                                    hasAttendees: !(event.attendees ?? []).isEmpty, isDetached: event.isDetached)
+        return RepeatNow(shown: shown, lock: lock)
+    }
+
+    /// 1.6 (§3.5): writes the repeat of `edit` into `event` (nothing is saved): `.keep` touches nothing, a choice replaces
+    /// every rule with its own one (`EventRepeat.makeRule`; rules are immutable, so a change is a replacement), 「しない」
+    /// takes them away. `apply` never touches the rules; only the create, the plain and the first occurrence's write come
+    /// here (plan S builds its own rules, §3.14).
+    static func applyRepeat(_ edit: RepeatEdit, to event: EKEvent) {
+        guard case .set(let choice) = edit else { return }
+        let start: Date = event.startDate ?? Date(timeIntervalSince1970: 0)
+        if let rule = EventRepeat.makeRule(choice, start: start, calendar: DayKey.deviceCalendar) {
+            event.recurrenceRules = [rule]
+        } else {
+            event.recurrenceRules = nil
+        }
+    }
+
+    /// The log's code of a failed save (§3.11): EventKit's error code as a number, "other" for an error of another domain.
+    static func repeatFailureCode(_ error: Error) -> String {
+        let error = error as NSError
+        return error.domain == EKErrorDomain ? String(error.code) : "other"
+    }
+
+    /// `event repeat fail code=<code>` of a sheet's write that did not go plan S's way.
+    private static func noteRepeatFailure(_ code: String) {
+        EventRepeatLog.failed(code, split: false, at: nil)
+    }
+
+    /// `event repeat fail code=<code> split=1`, with ` at=<step>` when one of plan S's saves or its commit threw.
+    private static func noteSplitFailure(_ code: String, at step: SplitStep?) {
+        EventRepeatLog.failed(code, split: true, at: step)
+    }
+
+    // MARK: - Plan S (1.6, docs/R1_6_CONTRACT.md §3.14 2–3, 0m-36, 0m-37, 0m-49, 0m-53, 0m-62–0m-64)
+
+    /// A new rule from a later occurrence `k` (`writePath` gave split): the earlier part of the series ends the day before
+    /// `k`, and a new event from `k` carries the new rule (or none), both written by one commit. In this order:
+    /// 1. the item `master` (read by `update`) is refreshed; when it cannot be (a series whose first occurrence was deleted
+    ///    on its own still has its item, P0-33, P0-38 (a)), it is read again by `k`'s identifier and that object is used
+    ///    (`EKObject.h:29-32`; 0m-63);
+    /// 2. a timed `k` reads the start of an earlier occurrence on its own day (`previousOccurrence`), and the earlier
+    ///    part's end is `EventRepeat.endBefore` of `k`'s occurrence;
+    /// 3. the stops (`EventRepeat.splitProblem` with `splitBlocked` and `splitMonthEnd`): the log line
+    ///    `fail code=<gone|stale|blocked|monthend> split=1` and the error, nothing written, nothing reset;
+    /// 4. the rules (`EventRepeat.splitRules`) and the new event (`splitEvent`; a throw there is `fail code=other
+    ///    split=1` and the error as it came, nothing written);
+    /// 5. the two saves and the commit (`runSplit`). Their failure has reset the store: the log line with ` at=<step>`, the
+    ///    fetched objects dropped, `onStoreReset` (the model reloads) and `.failed` with EventKit's message;
+    /// 6. `event repeat edit … split=1`. The fetched objects are left as they are (the model's reload replaces them).
+    /// `k` itself is never changed or saved, so the commit cannot write a half-edited `k`.
+    private func splitWrite(k: EKEvent, master: EKEvent?, draft: EventDraft, span: EventSpan, was: RepeatShown) throws {
+        guard case .set(let choice) = draft.repeatEdit else { return }
+        var m = master
+        if let item = m, !item.refresh() {
+            m = store.calendarItem(withIdentifier: k.calendarItemIdentifier) as? EKEvent
+        }
+        let occurrence: Date = k.occurrenceDate ?? k.startDate ?? Date(timeIntervalSince1970: 0)
+        let previous = k.isAllDay ? nil : previousOccurrence(of: k)
+        let end = EventRepeat.endBefore(occurrence: occurrence, previous: previous, allDay: k.isAllDay,
+                                        calendar: DayKey.deviceCalendar)
+        let rules = m?.recurrenceRules ?? []
+        let facts = rules.map(RuleFacts.init)
+        let blocked = EventRepeat.splitBlocked(rules: facts)
+        let monthEnd = EventRepeat.splitMonthEnd(rules: facts, occurrence: occurrence, choice: choice,
+                                                 calendar: DayKey.deviceCalendar)
+        let itemHasRules = (m?.hasRecurrenceRules ?? false) && !rules.isEmpty
+        if let stop = EventRepeat.splitProblem(masterFound: m != nil, masterHasRules: itemHasRules, blocked: blocked,
+                                               monthEnd: monthEnd, end: end, masterStart: m?.startDate ?? end) {
+            Self.noteSplitFailure(stop.rawValue, at: nil)
+            switch stop {
+            case .gone: throw EventWriteError.eventNotFound
+            case .stale: throw EventWriteError.repeatChanged
+            case .blocked: throw EventWriteError.repeatSplitBlocked
+            case .monthEnd: throw EventWriteError.repeatMonthEndBlocked
+            }
+        }
+        guard let item = m else { throw EventWriteError.eventNotFound }
+        let newStart = draft.allDay ? DayKey(draft.start).startOfDay() : draft.start
+        let parts = EventRepeat.splitRules(old: rules, occurrence: occurrence, previous: previous, allDay: k.isAllDay,
+                                           choice: choice, newStart: newStart, calendar: DayKey.deviceCalendar)
+        let newEvent: EKEvent
+        do {
+            newEvent = try Self.splitEvent(from: k, draft: draft, rule: parts.new, store: store)
+        } catch {
+            Self.noteSplitFailure("other", at: nil)
+            throw error
+        }
+        do {
+            try Self.runSplit(master: item, oldRules: parts.old, newEvent: newEvent, writer: StoreSplitWriter(store: store))
+        } catch {
+            let failure = error as? SplitFailure
+            let cause = failure?.error ?? error
+            Self.noteSplitFailure(Self.repeatFailureCode(cause), at: failure?.step)
+            fetched = [:]
+            onStoreReset?()
+            throw EventWriteError.failed(cause.localizedDescription)
+        }
+        EventRepeatLog.saved(.edit, was: was, edit: draft.repeatEdit, span: span, split: true)
+    }
+
+    /// The start of the last occurrence of `k`'s series that begins on `k`'s day (from its midnight in the device
+    /// calendar) and before `k` (`<`; `k` itself is not one): one reading of `k`'s calendar, the events with `k`'s
+    /// identifier. nil when there is none (P0-35, 0m-57). Not read for an all-day `k` (`endBefore` does not use it).
+    /// An occurrence changed on its own (moved, or edited in place) has another identifier (P0-11) and is not found here:
+    /// on a summer-time day of an event in another time zone, such an occurrence before `k` on `k`'s day can then fall after
+    /// the earlier part's end and be removed (the rare form of docs/R1_6_CONTRACT.md §12.1 43, left as it is).
+    func previousOccurrence(of k: EKEvent) -> Date? {
+        guard let occurrence = k.occurrenceDate ?? k.startDate, let calendar = k.calendar else { return nil }
+        let dayStart = DayKey.deviceCalendar.startOfDay(for: occurrence)
+        guard dayStart < occurrence else { return nil }
+        let predicate = store.predicateForEvents(withStart: dayStart, end: occurrence, calendars: [calendar])
+        return store.events(matching: predicate)
+            .filter { $0.calendarItemIdentifier == k.calendarItemIdentifier }
+            .compactMap { $0.startDate }
+            .filter { $0 >= dayStart && $0 < occurrence }
+            .max()
+    }
+
+    /// Plan S's new event, not saved (§3.14 2 2, 0m-53): a new event of the store with every field of `occurrence` copied
+    /// (`copyFields`, as the duplicate: calendar, title, location, notes, URL, all-day, time zone, start, end, alarms of its
+    /// own), its availability, its structured location as a new object titled `placeTitle` with the same place and radius
+    /// (none when it has none: the occurrence's own object, or a copy of it, removed the earlier part's location or made
+    /// the commit fail, P0-37, P0-39 P7; 0m-62), then the draft's fields (`apply`, after the location so the sheet's text
+    /// wins) and `rule` (nil: no rule). No attendees or organiser (the locks keep such events away). The occurrence is not
+    /// changed. Throws what `apply` throws.
+    static func splitEvent(from occurrence: EKEvent, draft: EventDraft, rule: EKRecurrenceRule?,
+                           store: EKEventStore) throws -> EKEvent {
+        let newEvent = EKEvent(eventStore: store)
+        Self.copyFields(from: occurrence, to: newEvent)
+        newEvent.availability = occurrence.availability
+        if let place = occurrence.structuredLocation {
+            let fresh = EKStructuredLocation(title: Self.placeTitle(text: occurrence.location, title: place.title))
+            fresh.geoLocation = place.geoLocation
+            fresh.radius = place.radius
+            newEvent.structuredLocation = fresh
+        }
+        try Self.apply(draft, to: newEvent, calendar: nil)
+        newEvent.recurrenceRules = rule.map { [$0] }
+        return newEvent
+    }
+
+    /// Plan S's two saves and its commit (§3.14 2 4, 3): the item's rules become `oldRules`, the item is saved for
+    /// `.futureEvents` and the new event for `.thisEvent`, both without committing, then one commit. When any of the three
+    /// throws, `writer.reset()` is called once (a save that threw is not followed by the commit: the reset drops the first
+    /// save too, P0-5S-fail) and `SplitFailure` tells the step and the error.
+    static func runSplit(master: EKEvent, oldRules: [EKRecurrenceRule], newEvent: EKEvent, writer: RepeatSplitWriting) throws {
+        master.recurrenceRules = oldRules
+        var step = SplitStep.save1
+        do {
+            try writer.save(master, span: .futureEvents, commit: false)
+            step = .save2
+            try writer.save(newEvent, span: .thisEvent, commit: false)
+            step = .commit
+            try writer.commit()
+        } catch {
+            writer.reset()
+            throw SplitFailure(step: step, error: error)
+        }
     }
 
     /// Writes the draft's fields into `event` (nothing is saved):
@@ -271,22 +491,35 @@ final class EventKitService {
         }
     }
 
+    /// The title of plan S's new place (`splitEvent`; §3.14 2 2, 0m-62, P0-39): the occurrence's place text as the sheet
+    /// shows it and `apply` writes it (trimmed of white space and new lines), so that `apply`, setting the same text again,
+    /// keeps the new place with its position and radius (P0-37 (f), P0-39 P4, P6a; another text makes it a place of text
+    /// only, P0-37 (d), P0-39 P5); the place's own title when there is no text; "" when there is neither. A place picked on
+    /// the map of the Calendar app reads its title and its address on two lines as the text but its title alone as the
+    /// title: the title alone made `apply` replace the new event's place with a place of text only (P0-39 P3, D1c C1).
+    static func placeTitle(text: String?, title: String?) -> String {
+        let shown = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return shown.isEmpty ? (title ?? "") : shown
+    }
+
     // MARK: - The finger's writes (1.5, docs/R1_5_CONTRACT.md §2.1, §3.10, §4.3 E-2–E-8; 0i-14, 0i-15, 0i-55, 0i-56)
     //
-    // `create`, `update`, `delete` and `apply` above are 1.4.4's, word for word. The finger's writes never use the fetched
-    // object the sheets edit (`fetched`; `update` does not undo a failed save, so it may hold a title the person never
-    // saved): they read the event anew from the store, take the one whose layout id is exactly the id
-    // (`EventMoveRules.exactMatch`), compare it with what was lifted and write the start and the end only, once, for this
-    // occurrence. Screenshot mode never comes here (`EventStoreModel` writes its demo book instead, E-6).
+    // `delete` and `apply` above are 1.4.4's, word for word; `create` and `update` are 1.4.4's with 1.6's repeat added
+    // (docs/R1_6_CONTRACT.md §3.5, §3.14: the repeat after `apply`, the check before writing, the way of writing, plan S,
+    // and since 1.6 a failed save of `update` is undone). The finger's writes never use the fetched object the sheets
+    // edit (`fetched`, which the sheet's writes change): they read the event anew from the store, take the one whose
+    // layout id is exactly the id (`EventMoveRules.exactMatch`), compare it with what was lifted and write the start and
+    // the end only, once, for this occurrence. Screenshot mode never comes here (`EventStoreModel` writes its demo book
+    // instead, E-6).
 
     #if DEBUG
     private static var writeEntryCount = 0
     #endif
 
     /// 1.5 (§5.5, E-6): how many times one of the service's writes was entered in this process — `move` and `duplicate`
-    /// count themselves; `create`, `update` and `delete`, whose bodies are 1.4.4's, are counted by `EventStoreModel` just
-    /// before it calls them. A Debug build's count only (the unit tests check that screenshot mode leaves it alone); 0 in a
-    /// Release build.
+    /// count themselves; `create`, `update` and `delete` (1.4.4's bodies; 1.6 adds the repeat to the first two) are counted
+    /// by `EventStoreModel` just before it calls them. A Debug build's count only (the unit tests check that screenshot
+    /// mode leaves it alone); 0 in a Release build.
     static var writeEntriesForTesting: Int {
         #if DEBUG
         return writeEntryCount
@@ -578,5 +811,47 @@ final class EventKitService {
         }
         func byte(_ v: CGFloat) -> Int { Int((min(max(v, 0), 1) * 255).rounded()) }
         return String(format: "#%02x%02x%02x", byte(r), byte(g), byte(b))
+    }
+}
+
+// MARK: - Plan S's writer (1.6, docs/R1_6_CONTRACT.md §2.1, §3.14 2 4, 0m-54)
+
+/// The step of plan S that threw (the log's ` at=`).
+enum SplitStep: String {
+    case save1, save2, commit
+}
+
+/// What plan S writes with: the store's batched save, its commit and its reset. The live one wraps the store
+/// (`StoreSplitWriter`); the unit tests' records the calls and throws at the n-th.
+protocol RepeatSplitWriting: AnyObject {
+    func save(_ event: EKEvent, span: EKSpan, commit: Bool) throws
+    func commit() throws
+    func reset()
+}
+
+/// The step and the error of a failed `EventKitService.runSplit` (the store has been reset).
+struct SplitFailure: Error {
+    let step: SplitStep
+    let error: Error
+}
+
+/// The live writer of plan S: the service's store.
+final class StoreSplitWriter: RepeatSplitWriting {
+    private let store: EKEventStore
+
+    init(store: EKEventStore) {
+        self.store = store
+    }
+
+    func save(_ event: EKEvent, span: EKSpan, commit: Bool) throws {
+        try store.save(event, span: span, commit: commit)
+    }
+
+    func commit() throws {
+        try store.commit()
+    }
+
+    func reset() {
+        store.reset()
     }
 }
