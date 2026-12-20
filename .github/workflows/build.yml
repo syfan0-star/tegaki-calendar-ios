@@ -1769,7 +1769,7 @@ jobs:
             -retry-tests-on-failure \
             -test-iterations 2 \
             test-without-building 2>&1 | tee shots/ui-tests/ui-tests.log
-          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|repeat-sheet UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
+          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|repeat-sheet UI:|date-rows UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
 
       # N188
       - name: UI tests that passed only on the retry (1.5.1)
@@ -2838,6 +2838,27 @@ jobs:
         with:
           name: repeat-sheet-screenshots
           path: shots/repeat
+          retention-days: 7
+          if-no-files-found: warn
+
+      # N226
+      - name: Date rows shots (1.6.1)
+        if: ${{ !cancelled() && github.ref_name == 'r161' }}
+        continue-on-error: true
+        timeout-minutes: 45
+        env:
+          IPAD13_UDID: ${{ steps.required.outputs.ipad13 }}
+          IPHONE_UDID: ${{ steps.required.outputs.iphone }}
+        run: bash tools/ci/date-shots.sh
+
+      - name: Upload the date rows shots (1.6.1)
+        if: ${{ !cancelled() && github.ref_name == 'r161' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: actions/upload-artifact@v4
+        with:
+          name: date-rows-screenshots
+          path: shots/date
           retention-days: 7
           if-no-files-found: warn
 
@@ -5525,6 +5546,25 @@ jobs:
             echo ""
             echo "- **To look at by eye** (§6.5): the floating box, its time label and the cover of its place; the handles and the menu's 「開く」「複製」「削除」; 「予定を移動しました」 with 「取り消す」; the iPad's draft and the month's menu; 「ここに予定を作る」 and the day's lifted event (artifact event-shots)."
           } >> "$SUMMARY"
+
+      # N227
+      - name: Date rows UI on an iPad (1.6.1)
+        if: ${{ !cancelled() && github.ref_name == 'r161' }}
+        timeout-minutes: 30
+        env:
+          UDID: ${{ steps.required.outputs.ipad13 }}
+        run: bash tools/ci/date-rows-ipad.sh
+
+      - name: Upload the date rows UI tests' log on the iPad (1.6.1)
+        if: ${{ always() && github.ref_name == 'r161' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: actions/upload-artifact@v4
+        with:
+          name: date-rows-ipad
+          path: shots/date-rows-ipad
+          retention-days: 7
+          if-no-files-found: warn
 
       # N175
       - name: Diagnostics of a cancelled job (1.4 D1d)

@@ -3539,3 +3539,60 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # full runs take the 12 repeat sheet photos whose date card is a declared area of V; without it they are not
       # taken and cannot be compared. Not on the quick lane, the mutation branches nor r161-alt-*.
 ```
+
+## N226 · job l10n-shots · next step "Date rows shots (1.6.1)" and "Upload the date rows shots (1.6.1)" · new in 1.6.1 D1
+
+```text
+      # 1.6.1 D1 (docs/R1_6_1_CONTRACT.md §6.1, §6.5, 0n-15, 0n-17, 0n-28): on r161 only (not the quick lane, the
+      # mutation branches nor r161-alt-*), the create sheet's date rows opened by the screenshot argument
+      # --screenshot-date (ScreenshotMode.DateShot) on the job's two devices (ipad13 and iphone, the UDIDs of "Required
+      # simulators", the table's iPad Pro 13-inch (M5) and iPhone 17): ja, en and de x timed, start-day, start-time and
+      # end-before (24), ja x repeat-end (2) and pseudo (-AppleLanguages (en) -NSDoubleLocalizedStrings YES) x timed
+      # (2): 28 photos, shots/date/<lang>/<id>-portrait-sheet-date-<state>.png, uploaded as their own artifact
+      # date-rows-screenshots (7 days) by the second step, since a run step cannot upload. Light only. ja is the job's
+      # JA_ARGS (screenshot mode's Monday), en and de their region with --screenshot-week-start auto (en_US Sunday,
+      # de_DE Monday), as N215's repeat shots. The bash is tools/ci/date-shots.sh (its head says the rest): the step
+      # holds only the call, as §6.2 keeps build.yml at 330,000 bytes or less (1.6's repeat step, about 4.6 KB in the
+      # file, would not fit). It is N215's form: after "Upload the repeat sheet shots (1.6)", so a failure or a hang
+      # here loses no l10n or repeat photo; shots/l10n (l10n 80), shots/repeat (repeat 12), the l10n-screenshots
+      # artifact and build-and-test's J-4 photos (77) are not touched, and tools/ci/island.sh is not sourced (the
+      # "island check:" and "island count:" lines stay 5 and 5). Each device is booted again, quieted (one more "sim
+      # quiet: <id>-date" line per device, N204), set light with the 9:41 status bar and given the app of
+      # build/DerivedData again; a 45 s first launch, then one launch of 12 s per photo. The handwriting of each photo
+      # is checked with tools/shots/ink_retake.sh's ink_read into shots/date/ink.txt and never taken again (no line of
+      # tools/shots/ink_ref.tsv names them). shots/date/photos.txt has a line per expected photo (ok or missing), one
+      # per other photo (not expected) and the count line "date-rows-shots: <n> of 28 photos"; the app's crash reports
+      # of the step go to shots/date/crash/. A count other than 28 is a warning; the Summary has the count, ink.txt's
+      # lines, what to look at by eye (§6.5) and the declared areas of the run's other sheet photos (§6.3-§6.5; their
+      # y is measured from the full run's photos for V's declaration). Both steps have continue-on-error: true, the
+      # photo step timeout-minutes: 45 (§6.1; about 15-20 min: per device a boot, sim-quiet.sh with 120 s, the
+      # install, 45 s, then 14 launches of about 16 s) and the upload 10, so they never turn the job red; a hang in
+      # either is cut by its own limit. The job's limit stays 215 (§6.1: 1.6's V took 78 and 64 min, and with about
+      # 25 more the room is far over 60 min; D1's full run measures it, and only room under 60 min raises it, with a
+      # note). By the sum of the steps' limits (N216's way) the job's worst case is now 215 + 55.
+```
+
+## N227 · job fixed-rows-shots · next step "Date rows UI on an iPad (1.6.1)" and "Upload the date rows UI tests' log on the iPad (1.6.1)" · new in 1.6.1 D1
+
+```text
+      # 1.6.1 D1 (docs/R1_6_1_CONTRACT.md §5.5, §6.1, 0n-16, 0n-18): on r161 only (the class is 1.6.1's; not the quick
+      # lane, the mutation branches nor r161-alt-*), DateRowsUITests on the 13-inch iPad (the UDID of "Required
+      # simulators"' ipad13), in the form of N170's "Event drag UI on an iPad (1.5)": the iPad alone, a new boot,
+      # quieted (one more "sim quiet: ipad13-date" line, N204), light, the 9:41 status bar, the banner's 60 s, then
+      # xcodebuild test-without-building of build/FixedRowsData (the job's build-for-testing) with
+      # -only-testing:TegakiCalendarUITests/DateRowsUITests, no retry, its result bundle build/date-rows-ipad.xcresult.
+      # On the iPhone the class runs in ui-tests with every UI test class (its one retry), so no step is added there;
+      # that job's step "UI tests on an iPhone (the year page's tap, 1.0.1)" only gets "date-rows UI:" in its grep of
+      # the log, as 1.6 gave it "repeat-sheet UI:", and this step shows the same lines once each (if the tests write
+      # such lines).
+      # The bash is tools/ci/date-rows-ipad.sh (its head says the rest; §6.2's size). It fails the step, and so the
+      # job, when a test failed, xcodebuild did not end with 0 or no test passed, as N170's; its line "date-rows UI
+      # (13-inch iPad): <p> passed, <s> skipped, <f> failed (xcodebuild <status>), <n> s with the boot" is
+      # shots/date-rows-ipad/result.txt and the step's Summary. After "Summary of the event steps (1.5)", so 1.5's steps
+      # run and read as before; if: !cancelled(), so it runs when an event step failed. timeout-minutes: 30 (§6.1;
+      # about 6-10 min: the boot, sim-quiet.sh with 240 s, 60 s, 5 tests). The second step uploads
+      # shots/date-rows-ipad (the log, the app's output from the result bundle, the tests' screenshots, crash reports
+      # and result.txt) as the artifact date-rows-ipad (7 days), if: always() on r161 as N173's upload (a cancelled job
+      # keeps its log), continue-on-error: true, timeout-minutes: 10. The job's limit stays 190 (§6.1: 1.6's V took
+      # 44 min; D1's full run measures it).
+```
