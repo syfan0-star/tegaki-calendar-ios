@@ -3596,3 +3596,97 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # keeps its log), continue-on-error: true, timeout-minutes: 10. The job's limit stays 190 (§6.1: 1.6's V took
       # 44 min; D1's full run measures it).
 ```
+
+## N228 · job span-shots-app · step "Shots on four devices (SpanShotsUITests)": sim_env's list (after `# N228` before `sim_env()`), after `FAILED=0` (`SPAN_GUARD_LINES`, `sg_ready`, `sg_over`), the device lookup's list (after `# N228` before `FOUND=`), the device's boot (after `# N201` and `# N202`: `sg_ready "$ID" 420 first` in place of the boot, bootstatus, sim-quiet, light and status bar lines), `run_shots` (the limit beside xcodebuild, and its file in the line after `# A run the watchdog stopped …`), after `run_shots ""` and after the run once more (`sg_over`), the boot before the run once more (`sg_ready "$ID-again" 240 again` in place of its shutdown, boot, bootstatus, sim-quiet, light and status bar lines), the dark photos' appearance dark and light, `log show` and the device's last shutdown; step "Summary" after `span_retakes_summary` · next step "The simulators used are the table's (1.4)" · new in 1.6.1 D1 (docs/R1_6_1.md L13; the review of 2897143 applied in the next commit)
+
+```text
+          # 1.6.1 D1 (docs/R1_6_1.md L13): tools/ci/span-guard.sh (its head says the rest), so that one simulator that stops
+          # answering cannot hold this step to its 140 min. Why: D1's run 50630134970, attempts 1 and 2 (D0's run
+          # 50596796261 most likely alike: span-shots failed in both attempts, 2 h 33 min and 3 h 10 min; its logs were not
+          # read): the iPad Air 11-inch passed (19 photos, 1,099 s with the boot), then the iPad mini (A17 Pro) on iOS 27.0
+          # (24A434) gave "sim quiet: ipadmini chronod=? PosterBoard=? (bootout rc 124/124, disable rc 124/124, call s
+          # 300+119/300+121, not settled after 436 s: … samples 16 (no tree 10))" and the log had nothing more until the
+          # step's 140 min; the iPad Pro 13-inch and the iPhone 17 were never taken, and the gates failed on the missing
+          # photos. The next calls were `xcrun simctl ui … appearance light` and `xcrun simctl status_bar … override`, with
+          # no limit (attempt 2's artifact has env.txt's ipadmini line and no ipadmini-tests.log: its xcodebuild never
+          # started). 1.6's V passed this step in 58-82 min with the same runner image (macos27 20261216.0451.1) and
+          # runtimes, and the step and its tools have not changed since da70603. So: the simulator on the hosted runner,
+          # not the app.
+          # The sign is the time light and the status bar take, not sim-quiet's line (the review of 2897143): the "?" form
+          # with bootout rc 124 came 6 times in the saved logs, 3 times on a device that answered (the next line 107-146 s
+          # later, with the two calls and the 60 s for the banner: 1.5.1 V5's blank-paper ipad13, 50425963739's
+          # span-shots-my ipadmini, 1.6's V span-shots-my ipadmini), twice before a silence in those calls that ended
+          # (1,366 s: 1.6 D0's span-shots-my ipadmini; 3,388 s: 50425963739's blank-paper ipadmini; both with the 60 s,
+          # their tests then passed) and once before D1's. Light and the status bar together took at most 86 s on a device
+          # that answered and 1,300 s or more in a silence; 240 s each lies between.
+          # What: (1) `sg_ready` (`span-guard.sh ready`, its own process) does the device's boot as the lines it replaces
+          # did (boot, bootstatus, sim-quiet with the same totals 420 and 240 and the same "sim quiet:" line, light, the 9:41
+          # status bar; the 60 s for the banner stay here), every simctl call bounded by the clock (TERM, KILL 2 s later):
+          # boot and bootstatus 900 s on the first boot (the job's first boot took about 490 s in D1), 600 s on any other;
+          # sim-quiet its total + 120 s; light and the status bar 240 s each; shutdown 120 s, erase 180 s, the list 60 s,
+          # create 120 s. The device does not answer when the boot fails or runs past its limit, sim-quiet runs past its
+          # limit, or light or the status bar runs past 240 s (the calls that held the step); sim-quiet's line is printed as
+          # before and not read. Then the reset: shutdown, erase, and the boot again on the same device (sim-quiet 240,
+          # "<id>-reset"); when it still does not answer (or its shutdown or erase runs past its limit), a fresh device:
+          # `simctl create` with the same name, device type and runtime as the table's device (read from `simctl list -j
+          # devices`), booted the same way (sim-quiet 240, "<id>-fresh"), and its UDID is used from then on (the tests, the
+          # dark photos, the retakes, the iPhone's output for the next steps). A device given up is shut down in the
+          # background, not waited for (stopped after 120 s), unless a shutdown of it already ran past its limit: the
+          # table's device before the fresh one is made, the fresh one when it fails too, so no given-up device stays booted
+          # beside the next ones. sg_ready writes the fresh device's line into env.txt with sim_env, so "The simulators used
+          # are the table's (1.4)", unchanged, reads it as one more line of that id and checks its name, runtime and build
+          # against the table like the first (a fresh device of the same type and runtime passes; any other would fail
+          # it). The boot before the run once more uses the same guard ("again": its shutdown first, bounded). A budget
+          # bounds all of it (first boot 2100 s, the run once more's boot 1500 s): when no device answers within it, the
+          # step's own error ("did not boot", "did not boot again"), FAILED=1 and the next device. (2) `span-guard.sh
+          # limit` beside each run_shots: a test run (the four SpanShotsUITests and PaletteShotsUITests) still running
+          # after 1800 s is stopped (TERM, KILL 30 s later) and its line written into <id>-limit.txt or
+          # <id>-limit-again.txt; `sg_over` then marks the device failed (`::error::`, FAILED=1), shuts it down (bounded)
+          # and goes on with the next device (no run once more, no margins' re-take, no dark photos on it). 1800 s: the
+          # longest xcodebuild seen in this step took about 1,030 s (1.5.1 V5's ipad13, "Executed 6 tests" in 874 s), and
+          # ipad13's time from the quiet line to the end of its tests ranged 692-1,091 s in 5 green runs (a factor of 1.6),
+          # so the limit is 1.75 times the slowest seen; a silent run is stopped long before by the watchdog (600 s), and
+          # no run that prints without end has been seen. (3) `span-guard.sh run <label> <s> <simctl words>` bounds this
+          # step's other simctl calls that can wait on a device or on CoreSimulator: the device lookup's list and sim_env's
+          # list (60 s; a list that does not answer leaves FOUND empty, "No simulator for <id>", or no env.txt line, which
+          # the table's check then fails), the dark photos' appearance dark and light (240 s; photos only, a warning as
+          # before) and `log show` (300 s; it took 6-33 s in 5 green runs; when stopped its line goes into <id>-log.txt
+          # with the call's output, and into span-guard.txt). (4) The device's last shutdown is bounded too (`span-guard.sh
+          # off`, 120 s).
+          # Time: a device's time with the boot in 5 green runs was at most ipad11 1,232 s, ipadmini 1,387 s, ipad13 1,734 s
+          # and iphone 1,189 s (1.6's V 1,048-1,531 s), plus about 30 s each for the logs after it. One stalled device at
+          # its very worst (the budget 2,100 s, the 60 s, a run cut at 1,830 s and the shutdown 120 s: about 68.5 min) with
+          # the other three at their slowest ends at about 139 min when it is the iPad mini (about 133 min for the iPad Pro
+          # 13-inch): inside 140 by little. A margins' re-take, a run once more on another device or a second stalled
+          # device on top of that can pass 140. D1's own path (about 525 s to the quiet line, light stopped at 240 s, then
+          # the reset or a fresh device) needs about 1,350-1,700 s of the budget, and its tests then run as usual.
+          # Lines: every branch away from the plain path prints one line that starts with "span guard: " (reset, ready after
+          # the reset, fresh, replaced <old> with <new>, failed, test limit, shutdown did not end, simctl <word> did not end)
+          # and appends it to shots/span-app/span-guard.txt (written only then; uploaded with the artifact span-shots-app); a
+          # run in which every simulator answers has 0, its log and artifact as before. The Summary has their count and the
+          # lines.
+          # Unchanged: the device table and runtimes, the photo names, every gate and count, the tests and the app,
+          # tools/ci/sim-quiet.sh, the watchdog (600 s without output), the run once more (still one, still only for
+          # SIMULATOR and WEDGED), the step's and the job's limits; the other jobs that boot simulators (span-shots-my and
+          # blank-paper have the same unbounded light and status bar calls) and tools/ci/ink-photos.sh (shared with them)
+          # are not changed here. An erased or fresh device has no launchctl disable yet, so its sim-quiet line reads as a
+          # first boot's (bootout rc 0/0). Not covered: the handwriting's dark retake in tools/ci/ink-photos.sh (its
+          # appearance calls, inkp_light; only when a palette photo is short) and `simctl list runtimes` at the head of
+          # env.txt.
+          # Checked before the push (no simulator of the Mac used; fake xcrun, simctl and sim-quiet first in PATH):
+          # /bin/bash 3.2 `bash -n`, the five workflows' YAML and all 149 run blocks of build.yml (`bash -n`); the guard's
+          # `ready` in 25 cases with the shutdowns counted (normal; D1's "?" line on a device that answers, which now does
+          # nothing and calls light and the status bar; that line with light stopped once (reset) and twice (fresh);
+          # sim-quiet's other "?" and benign forms; the status bar, bootstatus and sim-quiet that do not return; bootstatus
+          # failing; the reset's and the run once more's shutdown that do not return, which are not sent again; create
+          # failing or writing no UDID; a device not in the list; the budget used up; a fresh device whose boot or light
+          # does not return, let go as well; slow calls inside their limits; the real sim-quiet.sh with a launchctl that does
+          # not answer); `run` in 7 cases (output kept, a call stopped with its line, a failing call's status and stderr,
+          # usage, the lookup's pipeline with a list that does not answer: FOUND empty); and this step's run block 9 times
+          # (60 s and the run limits shortened: every device answers; the iPad mini replaced; the iPad Pro 13-inch's run
+          # stopped by the limit; the iPad Air 11-inch's run once more after kAXErrorIPC; the iPad mini with no device that
+          # answers; the iPhone replaced, its output the fresh UDID; D1's line on a device that answers, 0 lines; the iPad
+          # Pro 13-inch's appearance dark that does not return; the iPad Air 11-inch's `log show` that does not return),
+          # each env.txt then read by "The simulators used are the table's (1.4)" (all passed), no process left. Not shown:
+          # the guard on the runner.
+```

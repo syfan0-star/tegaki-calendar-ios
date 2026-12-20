@@ -3553,8 +3553,9 @@ jobs:
             echo "python3: $(python3 --version 2>&1)"
             xcrun simctl list runtimes
           } > "$OUT/env.txt" || echo "::warning::env.txt could not all be written"
+          # N228
           sim_env() {  # sim_env <device id> <udid>: "<id>: <device name> | <runtime name> (<runtime build>)"
-            xcrun simctl list -j | SIM_ID="$1" SIM_UDID="$2" python3 -I -c '
+            bash tools/ci/span-guard.sh run "$1" 60 list -j | SIM_ID="$1" SIM_UDID="$2" python3 -I -c '
           import json, os, sys
           data = json.load(sys.stdin)
           runtimes = {r.get("identifier"): r for r in data.get("runtimes", [])}
@@ -3568,6 +3569,19 @@ jobs:
           '
           }
           FAILED=0
+          # N228
+          export SPAN_GUARD_LINES="$OUT/span-guard.txt"
+          sg_ready() {  # sg_ready <label> <quiet total> <first|again>: $UDID made ready (N228); a fresh device: UDID and env.txt
+            bash tools/ci/span-guard.sh ready "$1" "$UDID" "$2" "$RUNNER_TEMP/span-guard-udid" "$3" || return 1
+            NEW="$(cat "$RUNNER_TEMP/span-guard-udid" 2>/dev/null || true)"
+            if [ -n "$NEW" ] && [ "$NEW" != "$UDID" ]; then UDID="$NEW"; sim_env "$ID" "$UDID" >> "$OUT/env.txt" || true; fi
+          }
+          sg_over() {  # sg_over <run suffix>: the run hit N228's limit; the device fails, the loop goes on
+            [ -s "$OUT/$ID-limit$1.txt" ] || return 1
+            echo "::error::$ID: its tests ran past the limit (shots/span-app/$ID-limit$1.txt); the device fails (N228)."
+            FAILED=1
+            bash tools/ci/span-guard.sh off "$UDID" "$ID" || true
+          }
           # 1.5 (docs/R1_5.md; the lead's decisions L11–L16 and L20 of 12/5): the turned photos' watcher, margins_infra_only,
           # the run once more's set-aside and the margins' re-take (shapes B and C) are tools/ci/span-photos.sh's, with their
           # comments; span-shots-my sources the same watcher.
@@ -3585,7 +3599,8 @@ jobs:
                       "ipad13|iPad Pro 13-inch (M5)|iPad Pro 13,iPad Air 13" \
                       "iphone|iPhone 17|iPhone 17,iPhone"; do
             ID="${SPEC%%|*}"; REST="${SPEC#*|}"; EXACT="${REST%%|*}"; PREFIXES="${REST#*|}"
-            FOUND="$(xcrun simctl list -j devices available | SIM_EXACT="$EXACT" SIM_PREFIXES="$PREFIXES" python3 -I -c '
+            # N228
+            FOUND="$(bash tools/ci/span-guard.sh run "$ID" 60 list -j devices available | SIM_EXACT="$EXACT" SIM_PREFIXES="$PREFIXES" python3 -I -c '
           import json, os, re, sys
           devices = json.load(sys.stdin).get("devices", {})
           def version(runtime):                                  # "…iOS-26-5" → (26, 5)
@@ -3621,13 +3636,10 @@ jobs:
             echo "$ID: $NAME ($UDID)"
             sim_env "$ID" "$UDID" >> "$OUT/env.txt" || echo "::warning::no runtime line for $ID"
             STARTED="$(date +%s)"
-            xcrun simctl boot "$UDID" 2>/dev/null || true
-            if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::error::$ID ($NAME) did not boot."; FAILED=1; continue; fi
             # N201
             # N202
-            bash tools/ci/sim-quiet.sh "$UDID" "$ID" 420 || true
-            xcrun simctl ui "$UDID" appearance light || true
-            xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+            # N228
+            if ! sg_ready "$ID" 420 first; then echo "::error::$ID ($NAME) did not boot."; FAILED=1; continue; fi
             sleep 60
             # 1.4 D0b (docs/M7D_CONTRACT.md §3.8; docs/M7D.md, D0b; D0 run 44632524223): on the iPad Air 11-inch
             # XCUITest's "Setting device orientation to Portrait" (SpanShotsUITests.swift:184) wrote nothing for 32 min
@@ -3675,16 +3687,20 @@ jobs:
               TESTS=$!
               watchdog "$TESTS" "$OUT/$ID-tests.log" "$OUT/$ID-watchdog$1.txt" &
               DOG=$!
+              bash tools/ci/span-guard.sh limit "$TESTS" 1800 "$OUT/$ID-limit$1.txt" "$ID$1" &    # N228
+              SGL=$!
               wait "$TESTS" || STATUS=$?
-              kill "$DOG" "$WATCHER" 2>/dev/null || true
+              kill "$DOG" "$WATCHER" "$SGL" 2>/dev/null || true
               wait "$DOG" 2>/dev/null || true
               wait "$WATCHER" 2>/dev/null || true
+              wait "$SGL" 2>/dev/null || true
               # A run the watchdog stopped is a failure even if xcodebuild ended with 0 on its TERM (143: TERM's status).
-              if [ -s "$OUT/$ID-watchdog$1.txt" ] && [ "$STATUS" = 0 ]; then STATUS=143; fi
+              if { [ -s "$OUT/$ID-watchdog$1.txt" ] || [ -s "$OUT/$ID-limit$1.txt" ]; } && [ "$STATUS" = 0 ]; then STATUS=143; fi
             }
             # N203
             island_device "$ID" || true
             run_shots ""
+            if sg_over ""; then continue; fi
             # The simulator, not the app (docs/M7C.md, FLAKE-1): in runs with every job a launch has timed out
             # (ipad13, r13-w-ui1 43681366335) and the background assertion has timed out (iphone, r13 43699389888). Only
             # then the device's tests run once more; any other failure stands. The first log is kept as <id>-tests-first.log.
@@ -3700,19 +3716,16 @@ jobs:
               echo "::warning::$ID: $WHY; the device's tests run once more."
               mv "$OUT/$ID-tests.log" "$OUT/$ID-tests-first.log"
               if [ -s "$OUT/$ID-watchdog.txt" ] || grep -qE "$WEDGED" "$OUT/$ID-tests-first.log"; then
-                xcrun simctl shutdown "$UDID" || true
-                xcrun simctl boot "$UDID" 2>/dev/null || true
-                if ! xcrun simctl bootstatus "$UDID" -b > /dev/null; then echo "::warning::$ID ($NAME) did not boot again."; fi
                 # N201
                 # N202
-                bash tools/ci/sim-quiet.sh "$UDID" "$ID-again" 240 || true
-                xcrun simctl ui "$UDID" appearance light || true
-                xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+                # N228
+                if ! sg_ready "$ID-again" 240 again; then echo "::error::$ID ($NAME) did not boot again."; FAILED=1; continue; fi
                 sleep 60
               fi
               span_again_set_aside
               run_shots "-again"
               if [ -s "$OUT/$ID-watchdog-again.txt" ]; then echo "::error::$ID: $(cat "$OUT/$ID-watchdog-again.txt") (the one more run)."; fi
+              if sg_over -again; then continue; fi
             fi
             grep -E "Test Case .*(passed|failed|skipped)|error:|Executed " "$OUT/$ID-tests.log" | tail -n 30 || true
             span_margins_shape
@@ -3723,7 +3736,7 @@ jobs:
             # stands beside it as beside run_shots (a simulator that stops answering would else hold the step to its limit);
             # its stop is a warning too (<id>-dark-watchdog.txt), never FAILED.
             if [ "$ID" = "ipad13" ] || [ "$ID" = "iphone" ]; then
-              xcrun simctl ui "$UDID" appearance dark || true
+              bash tools/ci/span-guard.sh run "$ID-dark" 240 ui "$UDID" appearance dark || true    # N228
               sleep 5
               DARK_STATUS=0
               TEST_RUNNER_TEGAKI_SPAN_SHOT_OUT="$OUT" TEST_RUNNER_TEGAKI_SPAN_SHOT_DEVICE="$ID" TEST_RUNNER_TEGAKI_PALETTE_DARK=1 xcodebuild \
@@ -3741,7 +3754,7 @@ jobs:
               wait "$DARKPID" || DARK_STATUS=$?
               kill "$DARKDOG" 2>/dev/null || true
               wait "$DARKDOG" 2>/dev/null || true
-              xcrun simctl ui "$UDID" appearance light || true
+              bash tools/ci/span-guard.sh run "$ID-light" 240 ui "$UDID" appearance light || true    # N228
               grep -E "Test Case .*(passed|failed|skipped)|error:|Executed " "$OUT/$ID-dark-tests.log" | tail -n 5 || true
               if [ -s "$OUT/$ID-dark-watchdog.txt" ]; then echo "::warning::$ID: $(cat "$OUT/$ID-dark-watchdog.txt") (the dark palette photos, stopped)."; fi
               if [ "$DARK_STATUS" != 0 ]; then echo "::warning::$ID: the dark palette photos ended with $DARK_STATUS (shots/span-app/$ID-dark-tests.log)."; fi
@@ -3753,7 +3766,7 @@ jobs:
             island_count "$ID" || true
             echo "$ID: $(find "$OUT" -maxdepth 1 -name "$ID-*.png" | wc -l | tr -d ' ') photos, $(( $(date +%s) - STARTED )) s with the boot"
             MINUTES=$(( ($(date +%s) - STARTED) / 60 + 2 ))
-            xcrun simctl spawn "$UDID" log show --last "${MINUTES}m" --style compact --predicate 'process == "TegakiCalendar"' > "$OUT/$ID-log.txt" 2>&1 || true
+            bash tools/ci/span-guard.sh run "$ID-log" 300 spawn "$UDID" log show --last "${MINUTES}m" --style compact --predicate 'process == "TegakiCalendar"' > "$OUT/$ID-log.txt" 2>&1 || true    # N228
             # 1.4 D0b (docs/M7D_CONTRACT.md §3.3 3, §3.8; docs/M7D.md, D0b): on the iOS 27 simulators `log show` gives
             # the app's NSLog lines as "<compose failure …>" (D0, run 44632524223: no `toolbar: paperArea=` line on any
             # device), so the log's reach is printed and warned (tools/ci/log-reach.sh), and the stdout and stderr
@@ -3775,7 +3788,7 @@ jobs:
             if [ "$ID" = "iphone" ]; then
               echo "iphone=$UDID" >> "$GITHUB_OUTPUT"
             else
-              xcrun simctl shutdown "$UDID" || true
+              bash tools/ci/span-guard.sh off "$UDID" "$ID" || true    # N228
             fi
           done
           span_late_parts shots/span-app
@@ -4118,6 +4131,8 @@ jobs:
             echo "Photos: bands $BANDS (21 expected), pairs $(count "$OUT" '*-shift-*.png') (8), margins $(count "$OUT" '*-margin-*.png') (30), week memo $(count "$OUT" '*-portrait-week-memo-*.png') (4), the neighbour ink's PDF $(count "$OUT" 'span-pdf-neighbor-ink.png') (1)."
             echo ""
             span_retakes_summary "$OUT"
+            echo ""
+            bash tools/ci/span-guard.sh summary "$OUT/span-guard.txt" || true    # N228
             echo ""
             echo "1.4.1's and 1.4.2's palette photos (artifact palette-shots): $(count "$OUT/palette" '*.png') (33 expected: the 13-inch iPad 21, the iPad mini 5, the iPhone 17 7; 1.4.1's 22 + 1.4.2's 11: the colour panel 6 + 1 + 1, the dots 1, dark 2); \`ok=no\` lines: $({ cat "$OUT"/palette/lines-*.txt 2>/dev/null || true; } | grep -c ' ok=no' || true)."
             echo ""
