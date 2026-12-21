@@ -33,7 +33,8 @@ enum EventEditorResult {
 /// 「終日」 (in this order; the names stay 「開始」 「終了」 when all-day), each with a day button and a time button
 /// (`EventDateRow`, `EventDatePill`); a tap opens that one's calendar or time wheel (one minute at a time, the owner's
 /// decision) right under its row, one at a time (`openField`, set only by `EventDateField.next` / `.after`), and the sheet
-/// scrolls it into sight (`EventDateField.scrollTarget`, on the next run loop). An end before the start is struck, not
+/// scrolls it into sight (`EventDateField.scrollTarget`, on the next run loop, and a least scroll once more after
+/// `EventDateScroll.settleDelay`, when the editor has its height). An end before the start is struck, not
 /// corrected; 「保存」 stays enabled and `save()` refuses it with today's red text as before, then the open editor closes
 /// and the red text scrolls into sight. The calendars follow the app's week start (`pickerCalendar`). The repeat's
 /// 「日付」 opens the same way in the same `openField`.
@@ -598,10 +599,17 @@ struct EventEditorSheet: View {
     }
 
     /// 1.6.1 (§3.2, 0n-31): brings an opened editor into sight: `EventDateField.scrollTarget` (roomy: the row under it, then
-    /// the tapped row; narrow: the editor itself, a calendar from its top).
+    /// the tapped row; narrow: the editor itself, a calendar from its top). A least scroll is sent once more after
+    /// `EventDateScroll.settleDelay` while the same editor is open (`settles`, docs/R1_6_1.md L14): the first send can come
+    /// before the Form has the editor's height (a calendar grows after its first layout), and the row under it would stay
+    /// below the iPad's card. Sent as the first one is, with no animation of its own (nothing new under Reduce Motion).
     private func scrollToOpen(_ open: EventDateField, _ proxy: ScrollViewProxy) {
         let target = EventDateField.scrollTarget(open: open, roomy: roomy)
         scroll(target.ids, anchor: target.anchor, proxy)
+        guard target.settles else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + EventDateScroll.settleDelay) {
+            if openField == open { scroll(target.ids, anchor: target.anchor, proxy) }
+        }
     }
 
     /// 1.6.1 (§3.2): scrolls to `ids` in order, each on the next run loop after the one before (the first after this one):

@@ -140,7 +140,8 @@ final class EventDateWiringTests: XCTestCase {
 
     /// The closers and the scroll of §3.2: 終日, frozen fields, the repeat's 「日付」 row and a refused 「保存」 go through
     /// `EventDateField.after`; a refusal then scrolls to its red text; an opened editor (and one open when the sheet
-    /// appears) scrolls by `scrollTarget`, on the next run loop; a tap closes the keyboard and the red texts first.
+    /// appears) scrolls by `scrollTarget`, on the next run loop, and a least scroll once more after `settleDelay` while the
+    /// same editor is open (L14); a tap closes the keyboard and the red texts first.
     func testTheClosersAndTheScrollAreWired() throws {
         let sheet = try Self.flatCode(Self.sheet)
         for hook in [
@@ -165,9 +166,13 @@ final class EventDateWiringTests: XCTestCase {
         XCTAssertTrue(try Self.call("EventRepeatSection(", in: sheet).contains("disabled: repeatDisabled,"))
         XCTAssertEqual(try Self.block(after: "private var roomy: Bool {", in: sheet),
                        "verticalSizeClass != .compact && !dynamicTypeSize.isAccessibilitySize }")
+        // The settling send (docs/R1_6_1.md L14): the same ids and anchor once more after `settleDelay`, for a least scroll
+        // only, and only while the same editor is open (one that closed or switched meanwhile is not scrolled to).
         XCTAssertEqual(try Self.block(after: "private func scrollToOpen(_ open: EventDateField, _ proxy: ScrollViewProxy) {", in: sheet),
                        "let target = EventDateField.scrollTarget(open: open, roomy: roomy) "
-                       + "scroll(target.ids, anchor: target.anchor, proxy) }")
+                       + "scroll(target.ids, anchor: target.anchor, proxy) guard target.settles else { return } "
+                       + "DispatchQueue.main.asyncAfter(deadline: .now() + EventDateScroll.settleDelay) { "
+                       + "if openField == open { scroll(target.ids, anchor: target.anchor, proxy) } } }")
         let scroll = try Self.block(after: "private func scroll(_ ids: [EventDateRowID], anchor: UnitPoint?, _ proxy: ScrollViewProxy) {",
                                     in: sheet)
         XCTAssertEqual(scroll, "guard let first = ids.first else { return } DispatchQueue.main.async { "
