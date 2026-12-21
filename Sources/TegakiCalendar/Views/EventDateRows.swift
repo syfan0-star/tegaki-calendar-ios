@@ -130,7 +130,7 @@ struct EventDateScroll: Equatable {
     /// move when it grows below it, and sending it again would pull the sheet back under a finger that has begun to
     /// scroll to the calendar's lower weeks.
     var settles: Bool {
-        anchor == nil
+        false // MUTATION RD-15 (a proposal, docs/R1_6_1.md L14)
     }
 }
 
