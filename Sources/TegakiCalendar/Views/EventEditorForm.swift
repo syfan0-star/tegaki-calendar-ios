@@ -342,6 +342,11 @@ struct EventEditorForm: Equatable {
     /// kept. Never corrected: a day before the start's stays as picked (`endIsBeforeStart`).
     mutating func setEndDay(_ day: DayKey) {
         endDay = day
+        if allDay { if endDay < startDay { endDay = startDay } } else if end <= start { // MUTATION RD-1
+            let corrected = start.addingTimeInterval(Self.hourSeconds) // MUTATION RD-1
+            endDay = DayKey(corrected, calendar: calendar) // MUTATION RD-1
+            endMinute = Self.minutes(of: corrected, calendar: calendar) // MUTATION RD-1
+        } // MUTATION RD-1
     }
 
     /// 1.6.1 (§2.1, §3.3): the 「終了」 row's time wheel picked `minute` (0…1439): the end's day at that minute. Never
@@ -351,6 +356,11 @@ struct EventEditorForm: Equatable {
         let picked = Self.date(endDay, minute: minute, calendar: calendar)
         endDay = DayKey(picked, calendar: calendar)
         endMinute = Self.minutes(of: picked, calendar: calendar)
+        if !allDay, end <= start { // MUTATION RD-1
+            let corrected = start.addingTimeInterval(Self.hourSeconds) // MUTATION RD-1
+            endDay = DayKey(corrected, calendar: calendar) // MUTATION RD-1
+            endMinute = Self.minutes(of: corrected, calendar: calendar) // MUTATION RD-1
+        } // MUTATION RD-1
     }
 
     /// Sets the end from one instant (all-day: the inclusive last day; timed: its day and minute). 1.6.1 (§3.3, 0n-19):
