@@ -85,12 +85,13 @@ enum EventDateField: Hashable {
     }
 
     /// Where the sheet scrolls after `open` opened (§3.2, 0n-31; the sheet sends `ids` in order, one a run loop, each
-    /// with `anchor`). Roomy (not a compact height, not an accessibility text size): the row just under the open one,
-    /// then the tapped row, both with the least scroll (anchor nil), so the 「終了」 row stays in sight under a 「開始」
-    /// calendar on the iPad's card (R22) and the tapped row too (R26): 「開始」's → [「終了」, 「開始」], 「終了」's →
-    /// [「終日」, 「終了」]. The repeat's calendar is the open editor itself. Narrow (an iPhone on its side, the largest
-    /// text): the open editor itself; a calendar from its top (the month and its arrows; on an iPhone on its side it is
-    /// taller than the screen, R27), a wheel with the least scroll. RD-13.
+    /// with `anchor`, and a least scroll once more after `EventDateScroll.settleDelay`, L14). Roomy (not a compact
+    /// height, not an accessibility text size): the row just under the open one, then the tapped row, both with the
+    /// least scroll (anchor nil), so the 「終了」 row stays in sight under a 「開始」 calendar on the iPad's card (R22) and
+    /// the tapped row too (R26): 「開始」's → [「終了」, 「開始」], 「終了」's → [「終日」, 「終了」]. The repeat's calendar is
+    /// the open editor itself. Narrow (an iPhone on its side, the largest text): the open editor itself; a calendar from
+    /// its top (the month and its arrows; on an iPhone on its side it is taller than the screen, R27), a wheel with the
+    /// least scroll. RD-13.
     static func scrollTarget(open: EventDateField, roomy: Bool) -> EventDateScroll {
         guard roomy else {
             return EventDateScroll(ids: [.picker(open)], anchor: open.isTime ? nil : .top)
@@ -108,9 +109,29 @@ enum EventDateField: Hashable {
 
 /// The scroll after an editor opened (`EventDateField.scrollTarget`): the rows to bring into sight, in order, and the
 /// anchor of each `scrollTo` (nil: the least scroll).
+///
+/// A least scroll is sent once more, `settleDelay` after the first (`settles`; docs/R1_6_1.md L14): the first send can
+/// come before the Form has laid the open editor out at its height. A `.graphical` calendar is first laid out shorter
+/// than it renders (UIKit logs that its height is too small, twice at each opening) and has its 375.5 pt later; a row
+/// under it that was in sight by the short layout is then not scrolled to, and ends below the iPad's card (the reading of
+/// D1 run 50677518462, `DateRowsUITests` 2). The second send moves nothing that is in sight, so it changes nothing when
+/// the first one was right.
 struct EventDateScroll: Equatable {
     var ids: [EventDateRowID]
     var anchor: UnitPoint?
+
+    /// How long after the first send the sheet sends a settling scroll again: not before the open's `.snappy` (0.5 s) is
+    /// over, long after the calendar gets its height (its two short layouts were 24–56 ms apart on the CI's iPad), and
+    /// before a person has begun to scroll the sheet.
+    static let settleDelay: TimeInterval = 0.6
+
+    /// Whether the sheet sends `ids` once more after `settleDelay`: a least scroll (anchor nil), which never moves a row
+    /// that is in sight. An anchored one (a narrow calendar from its top, R27) is sent once: the calendar's top does not
+    /// move when it grows below it, and sending it again would pull the sheet back under a finger that has begun to
+    /// scroll to the calendar's lower weeks.
+    var settles: Bool {
+        anchor == nil
+    }
 }
 
 /// What changed besides a tap, for `EventDateField.after` (§3.2).

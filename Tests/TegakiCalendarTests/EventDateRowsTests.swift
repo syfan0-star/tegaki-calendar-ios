@@ -9,7 +9,8 @@ import XCTest
 /// - the other ways it closes (`EventDateField.after`, RD-11, RD-12): 終日 on closes the wheels only, disabled fields and a
 ///   refused 「保存」 close it, the repeat's 「日付」 row going away closes `.repeatEnd` only;
 /// - where the sheet scrolls (`EventDateField.scrollTarget`, RD-13): roomy, the row under the open one then the tapped
-///   row; narrow, the open editor (a calendar from its top);
+///   row; narrow, the open editor (a calendar from its top); and the least scrolls are sent again once the editor has its
+///   height (`EventDateScroll.settles`, `settleDelay`, docs/R1_6_1.md L14);
 /// - the strikethrough (`EventDatePill.isStruck`, RD-2): the two buttons of 「終了」 while the end is not after the start;
 /// - what a button reads (`EventDatePill.label`, RD-5): the row's name and the shown text, nothing joining them;
 /// - what a button shows (`EventDatePill.dayText` / `timeText`, RD-14): the compact picker's text until 1.6 (DP-4);
@@ -108,6 +109,29 @@ final class EventDateRowsTests: XCTestCase {
             XCTAssertEqual(EventDateField.scrollTarget(open: open, roomy: false), EventDateScroll(ids: [.picker(open)], anchor: nil),
                            "\(open)")
         }
+    }
+
+    /// docs/R1_6_1.md L14: a least scroll is sent once more after `settleDelay` (the first send can come before a calendar
+    /// has its height, and the row under it then stays below the iPad's card: D1 run 50677518462, `DateRowsUITests` 2); an
+    /// anchored one (a narrow calendar from its top) is sent once, so a sheet being scrolled is not pulled back. Read on the
+    /// values `testWhereTheSheetScrolls` expects, not through `scrollTarget`, so RD-13 fails only that test.
+    func testALeastScrollIsSentAgainOnceTheEditorHasItsHeight() {
+        let roomy = [EventDateScroll(ids: [.endRow, .startRow], anchor: nil),
+                     EventDateScroll(ids: [.allDayRow, .endRow], anchor: nil),
+                     EventDateScroll(ids: [.picker(.repeatEnd)], anchor: nil)]
+        for target in roomy {
+            XCTAssertTrue(target.settles, "roomy \(target.ids): sent again (the row under a calendar that grew)")
+        }
+        for open in wheels {
+            XCTAssertTrue(EventDateScroll(ids: [.picker(open)], anchor: nil).settles, "narrow \(open): a wheel, sent again")
+        }
+        for open in calendars {
+            XCTAssertFalse(EventDateScroll(ids: [.picker(open)], anchor: .top).settles,
+                           "narrow \(open): a calendar from its top, sent once")
+        }
+        // Not before the open's `.snappy` (0.5 s) is over, and within a second.
+        XCTAssertGreaterThanOrEqual(EventDateScroll.settleDelay, 0.5)
+        XCTAssertLessThanOrEqual(EventDateScroll.settleDelay, 1.0)
     }
 
     // MARK: - The strikethrough (§3.6, RD-2)
