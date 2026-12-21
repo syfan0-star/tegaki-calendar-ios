@@ -45,6 +45,79 @@
 #   RD-15  at 0405944 Views/EventDateRows.swift:132-134; here Views/EventDateRows.swift:133
 #          PROPOSAL (docs/R1_6_1.md L14, not a row of section 5.7): EventDateScroll.settles is always false (the settling scroll is never sent again)
 #
+# The text of each mutation, exactly as `git diff -U0 0405944 <this branch> -- Sources/TegakiCalendar` gives it (added in the
+# review of 2026-12-22, section 5.7: "the text that is written"): "-" a line at 0405944 that is replaced, "+" a line here;
+# a site with no "-" line only adds its "+" lines after the 0405944 line it names. Comment lines only: no row changed.
+#   RD-1   Views/EventEditorForm.swift, after :344 (here :345-349)
+#     +        if allDay { if endDay < startDay { endDay = startDay } } else if end <= start { // MUTATION RD-1
+#     +            let corrected = start.addingTimeInterval(Self.hourSeconds) // MUTATION RD-1
+#     +            endDay = DayKey(corrected, calendar: calendar) // MUTATION RD-1
+#     +            endMinute = Self.minutes(of: corrected, calendar: calendar) // MUTATION RD-1
+#     +        } // MUTATION RD-1
+#   RD-1   Views/EventEditorForm.swift, after :353 (here :359-363)
+#     +        if !allDay, end <= start { // MUTATION RD-1
+#     +            let corrected = start.addingTimeInterval(Self.hourSeconds) // MUTATION RD-1
+#     +            endDay = DayKey(corrected, calendar: calendar) // MUTATION RD-1
+#     +            endMinute = Self.minutes(of: corrected, calendar: calendar) // MUTATION RD-1
+#     +        } // MUTATION RD-1
+#   RD-2   Views/EventDateRows.swift:173 (here :173)
+#     -            return endIsBeforeStart
+#     +            return false // MUTATION RD-2
+#   RD-3   Views/EventDateRows.swift:66 (here :66)
+#     -        open == tapped ? nil : tapped
+#     +        open ?? tapped // MUTATION RD-3
+#   RD-4   Views/EventDateRows.swift:392 (here :396)
+#     -    static let minuteInterval = 1
+#     +    static let minuteInterval = 5 // MUTATION RD-4
+#   RD-5   Views/EventDateRows.swift:164 (here :164)
+#     -        spokenTitle + " " + text
+#     +        spokenTitle // MUTATION RD-5
+#   RD-6   Persistence/WeekStartChoice.swift:175-176 (here :175-176)
+#     -        case .monday: calendar.firstWeekday = 2
+#     -        case .sunday: calendar.firstWeekday = 1
+#     +        case .monday: calendar.firstWeekday = base.firstWeekday // MUTATION RD-6
+#     +        case .sunday: calendar.firstWeekday = base.firstWeekday // MUTATION RD-6
+#   RD-7   Views/EventEditorSheet.swift, after :255 (here :256)
+#     +                    .onChange(of: titleFocused) { openField = nil } // MUTATION RD-7
+#   RD-8   Views/EventRepeatSection.swift, after :37 (here :38)
+#     +    @State private var ownOpen: EventDateField? // MUTATION RD-8
+#   RD-8   Views/EventRepeatSection.swift:63 (here :64)
+#     -                    if open == .repeatEnd {
+#     +                    if ownOpen == .repeatEnd { // MUTATION RD-8
+#   RD-8   Views/EventRepeatSection.swift:100 (here :101)
+#     -        return EventDatePill(text: text, templates: [text], spokenTitle: L.text("event.repeat.end.date"), isOpen: open == .repeatEnd,
+#     +        return EventDatePill(text: text, templates: [text], spokenTitle: L.text("event.repeat.end.date"), isOpen: ownOpen == .repeatEnd, // MUTATION RD-8
+#   RD-8   Views/EventRepeatSection.swift:102 (here :103)
+#     -                             identifier: EventDateField.repeatEnd.pillIdentifier, action: { onTapDate(.repeatEnd) })
+#     +                             identifier: EventDateField.repeatEnd.pillIdentifier, action: { ownOpen = ownOpen == .repeatEnd ? nil : .repeatEnd }) // MUTATION RD-8
+#   RD-9   Views/EventEditorSheet.swift, after :627 (here :629)
+#     +        if form.endIsBeforeStart { return } // MUTATION RD-9
+#   RD-10  Views/EventEditorSheet.swift:463 (here :464)
+#     -                .environment(\.calendar, pickerCalendar)
+#     +                .environment(\.calendar, form.calendar) // MUTATION RD-10
+#   RD-11  Views/EventDateRows.swift:83 (here :83)
+#     -            return !shown && open == .repeatEnd ? nil : open
+#     +            return !shown && open == .repeatEnd ? open : open // MUTATION RD-11
+#   RD-12  Views/EventDateRows.swift:81 (here :81)
+#     -            return nil
+#     +            return open // MUTATION RD-12
+#   RD-13  Views/EventDateRows.swift:96 (here :96)
+#     -        guard roomy else {
+#     +        if roomy || !roomy { // MUTATION RD-13
+#   RD-14  Views/EventDateRows.swift:183 (here :183-185)
+#     -        formatter(locale: locale, calendar: calendar, dateStyle: .medium, timeStyle: .none).string(from: date)
+#     +        var style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale, calendar: calendar) // MUTATION RD-14
+#     +        style.timeZone = calendar.timeZone // MUTATION RD-14
+#     +        return date.formatted(style) // MUTATION RD-14
+#   RD-14  Views/EventDateRows.swift:189 (here :191-193)
+#     -        formatter(locale: locale, calendar: calendar, dateStyle: .none, timeStyle: .short).string(from: date)
+#     +        var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar) // MUTATION RD-14
+#     +        style.timeZone = calendar.timeZone // MUTATION RD-14
+#     +        return date.formatted(style) // MUTATION RD-14
+#   RD-15  Views/EventDateRows.swift:133 (here :133)
+#     -        anchor == nil
+#     +        false // MUTATION RD-15 (a proposal, docs/R1_6_1.md L14)
+#
 # The reading rule (section 5.7): the failing unit tests of this branch's run must be exactly this table's 26 rows (EventDateRowsTests 12, EventDateWiringTests 7, EventEditorFormTests 5, DateShotTests 2).
 # A row that passes, or a failing test that is not a row, stops the reading: the lead decides, and the reason is written
 # in docs/R1_6_1.md. A test is a row when a mutation of this branch, alone, fails it on the local harness (second column);
