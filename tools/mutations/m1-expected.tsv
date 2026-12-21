@@ -1,0 +1,54 @@
+# 1.6.1 D1c: the unit tests the mutations of r161-q-m1-d must fail (docs/R1_6_1_CONTRACT.md section 5.7; never merged, never pushed by the builder).
+# A PROPOSAL: RD-15 is not a row of section 5.7. The lead decides whether it joins the mutations (docs/R1_6_1.md L14,
+# "RD-15"); if it does not, this branch is not pushed and this table is not used.
+# A PREDICTION written before any run of this branch (section 5.7: the table is written before the run; the group runs
+# r161-q-m1-a to -c on the quick lane decide the rows, a row added or taken out with its reason in docs/R1_6_1.md, then
+# r161-q-m1 once). Written 2026-12-22 JST from the local harness only (below); CI has not run this branch.
+#
+# Base: r161 0405944 ("1.6.1 D1: merge r161-w-sf ...", D1's code). Its full run 50714382836, attempt 1, all 8 jobs green
+# (2026-12-21 JST); its Build and test 156492017607 read "Executed 1598 tests, with 2 tests skipped and 0 failures
+# (0 unexpected)". The quick lane of r161-w-all e3fef0f (run 50611254521) read "Executed 1199 tests, with 0 failures";
+# 0405944 adds one test to a quick-lane class (EventDateRowsTests.testALeastScrollIsSentAgainOnceTheEditorHasItsHeight,
+# L14), so the quick lane of 0405944 is 1200 tests (113 classes).
+#
+# The mutations (commit(s) on 0405944: f6644c6; each changed or added line carries "// MUTATION <id>"; files under
+# Sources/TegakiCalendar; "at 0405944" is the line(s) of the text replaced, "here" the lines that carry the comment):
+#   RD-15  at 0405944 Views/EventDateRows.swift:132-134; here Views/EventDateRows.swift:133
+#          PROPOSAL (docs/R1_6_1.md L14, not a row of section 5.7): EventDateScroll.settles is always false (the settling scroll is never sent again)
+#
+# The reading rule (section 5.7): the failing unit tests of this branch's run must be exactly this table's 1 rows (EventDateRowsTests 1).
+# A row that passes, or a failing test that is not a row, stops the reading: the lead decides, and the reason is written
+# in docs/R1_6_1.md. A test is a row when a mutation of this branch, alone, fails it on the local harness (second column);
+# each test that a single fails also fails on this branch's tree (third column), and this tree fails no other test.
+# On this group no two mutations fail the same test (each one's tests are its own on this run). Kept apart on purpose
+# (docs/R1_6_1.md L12): RD-1, RD-2 and RD-14 (RD-2's 4 tests are among RD-1's 10; testAllDayRows is failed by all
+# three), and RD-11 and RD-12 (both fail only testWhatAChangeCloses).
+#
+# Expected on CI (build.yml as at 0405944, a push of r161-q-m1-d): QUICK true, MUTATIONS false; one job, "Build and test
+# (iOS Simulator)"; the seven others and compat-v1.0 are skipped (their if: excludes r161-q-; docs/R1_6_1.md, D0's
+# table of the branches). "Run unit tests on the simulator" runs the quick lane's 113 classes by -only-testing,
+# among them the four of section 5.4 and the frozen EventRepeatWiringTests: "Executed 1200 tests, with N failures"
+# (N counts the assertions reached; not predicted), the step red by design and the job red. The steps before it as
+# at 0405944 (no file they read is changed: no test, no workflow, no frozen table lists a mutated file).
+# Not in this table (section 5.7: no UI job runs on r161-q-*, and the mutated app is not built locally): the UI tests that
+# would show some of them, a record only: DateRowsUITests 1 and 5 (RD-3), 2 (RD-13; RD-15 on the iPad), 4 (RD-2, RD-9,
+# RD-12), 5 (RD-8), the frozen EventDragUITests.sheetShows (RD-5), and the new photos (RD-2, RD-14).
+#
+# How predicted (2026-12-22 JST; nothing of it is committed; scratchpad r161/m1prep): a copy of the tree (git archive),
+# the app built as a static library for the iOS 27.2 simulator (-D DEBUG, the Kit of D1c's harness, TegakiKit unchanged
+# since), and (1) EventEditorFormTests (16), EventDateRowsTests (14) and DateShotTests (13), 43 tests, in an XCTest bundle
+# on a local iOS 27.2 simulator (xctest through simctl spawn; no app installed); there is no app bundle, so five assert
+# lines that read localized texts (EventEditorFormTests :385, :386, :441-:443) fail on the base too; a test counts here
+# only by an assert line the base does not fail (all pass on CI); (2) EventDateWiringTests (10) and the frozen
+# EventRepeatWiringTests (12) on macOS through D1c's shim, reading the copy's sources. The base: 43 tests, those 5 lines
+# only; 10/10 and 12/12. This tree: "43 tests, with 10 failures (0 unexpected)" on the simulator; EventRepeatWiringTests 12/12.
+# Each mutation was also run alone on 0405944 (the second and fifth columns), and each group's tree and the combined
+# trees were run as committed: every tree failed exactly the union of its singles. The other unit classes (the rest of
+# the 143 on r161-q-m1) by reading: only these five classes call the mutated functions (setEndDay, setEndTime, setEnd,
+# EventDateField, EventDatePill, EventTimeWheel, EventDateScroll, pickerCalendar) or read the five mutated files; the tests
+# that read every app source (EventFetchWiringTests, ScreenPathsSpanTests, SnapshotScaleTests, WeekMemoSpanTests) count
+# texts that no mutation touches.
+# Columns: the test; the mutations of this branch that fail it, each alone; where it fails on this tree (the lowest
+# failing line, file:line of the test file, and how many lines beyond the base); the contract row it proves (section 5.7
+# names its test for that mutation, or why docs/R1_6_1.md L12 added it); notes (each single's lowest line and line count).
+EventDateRowsTests.testALeastScrollIsSentAgainOnceTheEditorHasItsHeight	RD-15	fails at EventDateRowsTests.swift:123 first (2 line(s) in all)	PROPOSAL RD-15 (docs/R1_6_1.md L14; not in section 5.7)	RD-15 alone: EventDateRowsTests.swift:123 first, 2 line(s)
