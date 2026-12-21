@@ -1,0 +1,73 @@
+# 1.6.1 D1c: the unit tests the mutations of r161-q-m1-a must fail (docs/R1_6_1_CONTRACT.md section 5.7; never merged, never pushed by the builder).
+# A PREDICTION written before any run of this branch (section 5.7: the table is written before the run; the group runs
+# r161-q-m1-a to -c on the quick lane decide the rows, a row added or taken out with its reason in docs/R1_6_1.md, then
+# r161-q-m1 once). Written 2026-12-22 JST from the local harness only (below); CI has not run this branch.
+#
+# Base: r161 0405944 ("1.6.1 D1: merge r161-w-sf ...", D1's code). Its full run 50714382836, attempt 1, all 8 jobs green
+# (2026-12-21 JST); its Build and test 156492017607 read "Executed 1598 tests, with 2 tests skipped and 0 failures
+# (0 unexpected)". The quick lane of r161-w-all e3fef0f (run 50611254521) read "Executed 1199 tests, with 0 failures";
+# 0405944 adds one test to a quick-lane class (EventDateRowsTests.testALeastScrollIsSentAgainOnceTheEditorHasItsHeight,
+# L14), so the quick lane of 0405944 is 1200 tests (113 classes).
+#
+# The mutations (commit(s) on 0405944: e7771b5; each changed or added line carries "// MUTATION <id>"; files under
+# Sources/TegakiCalendar; "at 0405944" is the line(s) of the text replaced, "here" the lines that carry the comment):
+#   RD-1   at 0405944 Views/EventEditorForm.swift:343-345, Views/EventEditorForm.swift:353-354; here Views/EventEditorForm.swift:345,346,347,348,349,359,360,361,362,363
+#          1.6's correction back in setEndDay and setEndTime, the two setters the sheet calls (all-day: an end day before the start day becomes the start day; timed: an end not after the start becomes start + 1 h); L12's form (b)
+#   RD-3   at 0405944 Views/EventDateRows.swift:66; here Views/EventDateRows.swift:66
+#          EventDateField.next keeps what is open (open ?? tapped): no switch, no close
+#   RD-4   at 0405944 Views/EventDateRows.swift:392; here Views/EventDateRows.swift:392
+#          EventTimeWheel.minuteInterval = 5 (Apple's step and the 3rd edition's; the owner decided 1, 0n-35)
+#   RD-5   at 0405944 Views/EventDateRows.swift:164; here Views/EventDateRows.swift:164
+#          EventDatePill.label returns the row's name only (the time moves to the value)
+#   RD-11  at 0405944 Views/EventDateRows.swift:83; here Views/EventDateRows.swift:83
+#          EventDateField.after(.repeatEndRow(shown: false)) keeps .repeatEnd open (open on both sides of the ternary)
+#
+# The reading rule (section 5.7): the failing unit tests of this branch's run must be exactly this table's 14 rows (EventDateRowsTests 7, EventEditorFormTests 5, DateShotTests 2).
+# A row that passes, or a failing test that is not a row, stops the reading: the lead decides, and the reason is written
+# in docs/R1_6_1.md. A test is a row when a mutation of this branch, alone, fails it on the local harness (second column);
+# each test that a single fails also fails on this branch's tree (third column), and this tree fails no other test.
+# On this group no two mutations fail the same test (each one's tests are its own on this run). Kept apart on purpose
+# (docs/R1_6_1.md L12): RD-1, RD-2 and RD-14 (RD-2's 4 tests are among RD-1's 10; testAllDayRows is failed by all
+# three), and RD-11 and RD-12 (both fail only testWhatAChangeCloses).
+#
+# Expected on CI (build.yml as at 0405944, a push of r161-q-m1-a): QUICK true, MUTATIONS false; one job, "Build and test
+# (iOS Simulator)"; the seven others and compat-v1.0 are skipped (their if: excludes r161-q-; docs/R1_6_1.md, D0's
+# table of the branches). "Run unit tests on the simulator" runs the quick lane's 113 classes by -only-testing,
+# among them the four of section 5.4 and the frozen EventRepeatWiringTests: "Executed 1200 tests, with N failures"
+# (N counts the assertions reached; not predicted), the step red by design and the job red. The steps before it as
+# at 0405944 (no file they read is changed: no test, no workflow, no frozen table lists a mutated file).
+# Not in this table (section 5.7: no UI job runs on r161-q-*, and the mutated app is not built locally): the UI tests that
+# would show some of them, a record only: DateRowsUITests 1 and 5 (RD-3), 2 (RD-13; RD-15 on the iPad), 4 (RD-2, RD-9,
+# RD-12), 5 (RD-8), the frozen EventDragUITests.sheetShows (RD-5), and the new photos (RD-2, RD-14).
+#
+# How predicted (2026-12-22 JST; nothing of it is committed; scratchpad r161/m1prep): a copy of the tree (git archive),
+# the app built as a static library for the iOS 27.2 simulator (-D DEBUG, the Kit of D1c's harness, TegakiKit unchanged
+# since), and (1) EventEditorFormTests (16), EventDateRowsTests (14) and DateShotTests (13), 43 tests, in an XCTest bundle
+# on a local iOS 27.2 simulator (xctest through simctl spawn; no app installed); there is no app bundle, so five assert
+# lines that read localized texts (EventEditorFormTests :385, :386, :441-:443) fail on the base too; a test counts here
+# only by an assert line the base does not fail (all pass on CI); (2) EventDateWiringTests (10) and the frozen
+# EventRepeatWiringTests (12) on macOS through D1c's shim, reading the copy's sources. The base: 43 tests, those 5 lines
+# only; 10/10 and 12/12. This tree: "43 tests, with 107 failures (0 unexpected)" on the simulator; EventRepeatWiringTests 12/12.
+# Each mutation was also run alone on 0405944 (the second and fifth columns), and each group's tree and the combined
+# trees were run as committed: every tree failed exactly the union of its singles. The other unit classes (the rest of
+# the 143 on r161-q-m1) by reading: only these five classes call the mutated functions (setEndDay, setEndTime, setEnd,
+# EventDateField, EventDatePill, EventTimeWheel, EventDateScroll, pickerCalendar) or read the five mutated files; the tests
+# that read every app source (EventFetchWiringTests, ScreenPathsSpanTests, SnapshotScaleTests, WeekMemoSpanTests) count
+# texts that no mutation touches.
+# Columns: the test; the mutations of this branch that fail it, each alone; where it fails on this tree (the lowest
+# failing line, file:line of the test file, and how many lines beyond the base); the contract row it proves (section 5.7
+# names its test for that mutation, or why docs/R1_6_1.md L12 added it); notes (each single's lowest line and line count).
+DateShotTests.testEndBeforeIsStruckAndSavesToTheDatesRedText	RD-1	fails at DateShotTests.swift:216 first (5 line(s) in all)	docs/R1_6_1.md L12 for RD-1 (not named by section 5.7's row: it makes its struck end through setEndDay/setEndTime (as the screenshot mode's end-before does), so with the correction back no end is struck)	RD-1 alone: DateShotTests.swift:216 first, 5 line(s)
+DateShotTests.testEndBeforeIsStruckWhateverTheStart	RD-1	fails at DateShotTests.swift:243 first (3 line(s) in all)	docs/R1_6_1.md L12 for RD-1 (not named by section 5.7's row: it makes its struck end through setEndDay/setEndTime (as the screenshot mode's end-before does), so with the correction back no end is struck)	RD-1 alone: DateShotTests.swift:243 first, 3 line(s)
+EventDateRowsTests.testATapOpensClosesOrSwitches	RD-3	fails at EventDateRowsTests.swift:40 first (7 line(s) in all)	section 5.7 RD-3	RD-3 alone: EventDateRowsTests.swift:40 first, 7 line(s)
+EventDateRowsTests.testAllDayRows	RD-1	fails at EventDateRowsTests.swift:350 first (2 line(s) in all)	docs/R1_6_1.md L12 for RD-1 (not named by section 5.7's row: it makes its struck end through setEndDay/setEndTime (as the screenshot mode's end-before does), so with the correction back no end is struck)	RD-1 alone: EventDateRowsTests.swift:350 first, 2 line(s)
+EventDateRowsTests.testOnlyTheEndIsStruck	RD-1	fails at EventDateRowsTests.swift:154 first (2 line(s) in all)	docs/R1_6_1.md L12 for RD-1 (not named by section 5.7's row: it makes its struck end through setEndDay/setEndTime (as the screenshot mode's end-before does), so with the correction back no end is struck)	RD-1 alone: EventDateRowsTests.swift:154 first, 2 line(s)
+EventDateRowsTests.testTheButtonsOfTheTwoRows	RD-1	fails at EventDateRowsTests.swift:321 first (3 line(s) in all)	docs/R1_6_1.md L12 for RD-1 (not named by section 5.7's row: it makes its struck end through setEndDay/setEndTime (as the screenshot mode's end-before does), so with the correction back no end is struck)	RD-1 alone: EventDateRowsTests.swift:321 first, 3 line(s)
+EventDateRowsTests.testTheLabelHoldsTheShownText	RD-5	fails at EventDateRowsTests.swift:164 first (4 line(s) in all)	section 5.7 RD-5	RD-5 alone: EventDateRowsTests.swift:164 first, 4 line(s)
+EventDateRowsTests.testTimeWheelTurnsByOneMinute	RD-4	fails at EventDateRowsTests.swift:210 first (2 line(s) in all)	section 5.7 RD-4	RD-4 alone: EventDateRowsTests.swift:210 first, 2 line(s)
+EventDateRowsTests.testWhatAChangeCloses	RD-11	fails at EventDateRowsTests.swift:75 first (1 line(s) in all)	section 5.7 RD-11	RD-11 alone: EventDateRowsTests.swift:75 first, 1 line(s)
+EventEditorFormTests.testAllDayWithAStruckEnd	RD-1	fails at EventEditorFormTests.swift:313 first (2 line(s) in all)	docs/R1_6_1.md L12 for RD-1 (not named by section 5.7's row: it makes its struck end through setEndDay/setEndTime (as the screenshot mode's end-before does), so with the correction back no end is struck)	RD-1 alone: EventEditorFormTests.swift:313 first, 2 line(s)
+EventEditorFormTests.testDraftRefusesAStruckEnd	RD-1	fails at EventEditorFormTests.swift:363 first (3 line(s) in all)	docs/R1_6_1.md L12 for RD-1 (not named by section 5.7's row: it makes its struck end through setEndDay/setEndTime (as the screenshot mode's end-before does), so with the correction back no end is struck)	RD-1 alone: EventEditorFormTests.swift:363 first, 3 line(s)
+EventEditorFormTests.testEndDayAndTimeInEitherOrder	RD-1	fails at EventEditorFormTests.swift:280 first (7 line(s) in all)	section 5.7 RD-1	RD-1 alone: EventEditorFormTests.swift:280 first, 7 line(s)
+EventEditorFormTests.testSetEndKeepsAnEarlierEnd	RD-1	fails at EventEditorFormTests.swift:168 first (16 line(s) in all)	section 5.7 RD-1	RD-1 alone: EventEditorFormTests.swift:168 first, 16 line(s)
+EventEditorFormTests.testStartMoveClearsAStruckEnd	RD-1	fails at EventEditorFormTests.swift:334 first (3 line(s) in all)	docs/R1_6_1.md L12 for RD-1 (not named by section 5.7's row: it makes its struck end through setEndDay/setEndTime (as the screenshot mode's end-before does), so with the correction back no end is struck)	RD-1 alone: EventEditorFormTests.swift:334 first, 3 line(s)
