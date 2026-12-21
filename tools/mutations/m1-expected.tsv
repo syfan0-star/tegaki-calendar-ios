@@ -22,6 +22,34 @@
 #   RD-11  at 0405944 Views/EventDateRows.swift:83; here Views/EventDateRows.swift:83
 #          EventDateField.after(.repeatEndRow(shown: false)) keeps .repeatEnd open (open on both sides of the ternary)
 #
+# The text of each mutation, exactly as `git diff -U0 0405944 <this branch> -- Sources/TegakiCalendar` gives it (added in the
+# review of 2026-12-22, section 5.7: "the text that is written"): "-" a line at 0405944 that is replaced, "+" a line here;
+# a site with no "-" line only adds its "+" lines after the 0405944 line it names. Comment lines only: no row changed.
+#   RD-1   Views/EventEditorForm.swift, after :344 (here :345-349)
+#     +        if allDay { if endDay < startDay { endDay = startDay } } else if end <= start { // MUTATION RD-1
+#     +            let corrected = start.addingTimeInterval(Self.hourSeconds) // MUTATION RD-1
+#     +            endDay = DayKey(corrected, calendar: calendar) // MUTATION RD-1
+#     +            endMinute = Self.minutes(of: corrected, calendar: calendar) // MUTATION RD-1
+#     +        } // MUTATION RD-1
+#   RD-1   Views/EventEditorForm.swift, after :353 (here :359-363)
+#     +        if !allDay, end <= start { // MUTATION RD-1
+#     +            let corrected = start.addingTimeInterval(Self.hourSeconds) // MUTATION RD-1
+#     +            endDay = DayKey(corrected, calendar: calendar) // MUTATION RD-1
+#     +            endMinute = Self.minutes(of: corrected, calendar: calendar) // MUTATION RD-1
+#     +        } // MUTATION RD-1
+#   RD-3   Views/EventDateRows.swift:66 (here :66)
+#     -        open == tapped ? nil : tapped
+#     +        open ?? tapped // MUTATION RD-3
+#   RD-4   Views/EventDateRows.swift:392 (here :392)
+#     -    static let minuteInterval = 1
+#     +    static let minuteInterval = 5 // MUTATION RD-4
+#   RD-5   Views/EventDateRows.swift:164 (here :164)
+#     -        spokenTitle + " " + text
+#     +        spokenTitle // MUTATION RD-5
+#   RD-11  Views/EventDateRows.swift:83 (here :83)
+#     -            return !shown && open == .repeatEnd ? nil : open
+#     +            return !shown && open == .repeatEnd ? open : open // MUTATION RD-11
+#
 # The reading rule (section 5.7): the failing unit tests of this branch's run must be exactly this table's 14 rows (EventDateRowsTests 7, EventEditorFormTests 5, DateShotTests 2).
 # A row that passes, or a failing test that is not a row, stops the reading: the lead decides, and the reason is written
 # in docs/R1_6_1.md. A test is a row when a mutation of this branch, alone, fails it on the local harness (second column);
