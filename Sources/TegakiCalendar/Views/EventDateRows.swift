@@ -180,13 +180,17 @@ extension EventDatePill {
     /// zone (the form's). The same text as the compact `DatePicker` until 1.6 (DP-4, 0n-34): ja_JP 「2026/12/20」, de_DE
     /// "20.12.2026", en_US "Dec 20, 2026". The width templates are made with it too. RD-14.
     nonisolated static func dayText(_ date: Date, locale: Locale, calendar: Calendar) -> String {
-        formatter(locale: locale, calendar: calendar, dateStyle: .medium, timeStyle: .none).string(from: date)
+        var style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale, calendar: calendar) // MUTATION RD-14
+        style.timeZone = calendar.timeZone // MUTATION RD-14
+        return date.formatted(style) // MUTATION RD-14
     }
 
     /// The time button's text: `DateFormatter`'s `.short` time, as `dayText` (DP-4): ja_JP "9:00", de_DE "09:00", en_US
     /// "9:00 AM" (U+202F before AM). RD-14.
     nonisolated static func timeText(_ date: Date, locale: Locale, calendar: Calendar) -> String {
-        formatter(locale: locale, calendar: calendar, dateStyle: .none, timeStyle: .short).string(from: date)
+        var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar) // MUTATION RD-14
+        style.timeZone = calendar.timeZone // MUTATION RD-14
+        return date.formatted(style) // MUTATION RD-14
     }
 
     /// A formatter of the two texts. The locale goes first: setting it gives the formatter the locale's calendar, which
