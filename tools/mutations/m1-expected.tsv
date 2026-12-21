@@ -20,6 +20,24 @@
 #   RD-13  at 0405944 Views/EventDateRows.swift:96-98; here Views/EventDateRows.swift:96
 #          EventDateField.scrollTarget: `guard roomy else {` -> `if roomy || !roomy {` (roomy too scrolls to the open editor itself, not to the row under it and the tapped row)
 #
+# The text of each mutation, exactly as `git diff -U0 0405944 <this branch> -- Sources/TegakiCalendar` gives it (added in the
+# review of 2026-12-22, section 5.7: "the text that is written"): "-" a line at 0405944 that is replaced, "+" a line here;
+# a site with no "-" line only adds its "+" lines after the 0405944 line it names. Comment lines only: no row changed.
+#   RD-2   Views/EventDateRows.swift:173 (here :173)
+#     -            return endIsBeforeStart
+#     +            return false // MUTATION RD-2
+#   RD-6   Persistence/WeekStartChoice.swift:175-176 (here :175-176)
+#     -        case .monday: calendar.firstWeekday = 2
+#     -        case .sunday: calendar.firstWeekday = 1
+#     +        case .monday: calendar.firstWeekday = base.firstWeekday // MUTATION RD-6
+#     +        case .sunday: calendar.firstWeekday = base.firstWeekday // MUTATION RD-6
+#   RD-12  Views/EventDateRows.swift:81 (here :81)
+#     -            return nil
+#     +            return open // MUTATION RD-12
+#   RD-13  Views/EventDateRows.swift:96 (here :96)
+#     -        guard roomy else {
+#     +        if roomy || !roomy { // MUTATION RD-13
+#
 # The reading rule (section 5.7): the failing unit tests of this branch's run must be exactly this table's 8 rows (EventDateRowsTests 6, DateShotTests 1, EventDateWiringTests 1).
 # A row that passes, or a failing test that is not a row, stops the reading: the lead decides, and the reason is written
 # in docs/R1_6_1.md. A test is a row when a mutation of this branch, alone, fails it on the local harness (second column);
