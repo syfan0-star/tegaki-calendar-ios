@@ -63,7 +63,7 @@ enum EventDateField: Hashable {
     /// in that one tap (the same row's other button, the other row's, or the repeat's 「日付」), as Apple's Calendar
     /// (§3.1 11). RD-3.
     static func next(open: EventDateField?, tapped: EventDateField) -> EventDateField? {
-        open == tapped ? nil : tapped
+        open ?? tapped // MUTATION RD-3
     }
 
     /// What is open after `change` while `open` is (the ways it closes besides a tap, §3.2): 終日 on closes the time wheels
@@ -80,7 +80,7 @@ enum EventDateField: Hashable {
         case .refused:
             return nil
         case .repeatEndRow(let shown):
-            return !shown && open == .repeatEnd ? nil : open
+            return !shown && open == .repeatEnd ? open : open // MUTATION RD-11
         }
     }
 
@@ -161,7 +161,7 @@ extension EventDatePill {
     /// `EventDragUITests.sheetShows` finds the sheet by a label holding "17:00" (or 「17時00分」) and not 「から」
     /// (§5.2 1, R1). RD-5.
     nonisolated static func label(_ spokenTitle: String, _ text: String) -> String {
-        spokenTitle + " " + text
+        spokenTitle // MUTATION RD-5
     }
 
     /// Whether the button of `field` is struck: the two of 「終了」 (day and time, together, as Apple's Calendar) while the
@@ -389,7 +389,7 @@ struct EventDateEditor<Content: View>: View {
 struct EventTimeWheel: UIViewRepresentable {
     /// The minute column's step: 1 (00…59, one by one; the owner's decision, 0n-35). Apple's Calendar's 5 is not copied;
     /// the unit tests read 1 here and on a real `UIDatePicker` (RD-4 makes it 5).
-    static let minuteInterval = 1
+    static let minuteInterval = 5 // MUTATION RD-4
 
     @Binding var date: Date
     var calendar: Calendar
