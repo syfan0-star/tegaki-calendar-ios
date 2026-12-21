@@ -2,8 +2,8 @@
 # A PROPOSAL: RD-15 is not a row of section 5.7. The lead decides whether it joins the mutations (docs/R1_6_1.md L14,
 # "RD-15"); if it does not, this branch is not pushed and this table is not used.
 # A PREDICTION written before any run of this branch (section 5.7: the table is written before the run; the group runs
-# r161-q-m1-a to -c on the quick lane decide the rows, a row added or taken out with its reason in docs/R1_6_1.md, then
-# r161-q-m1 once). Written 2026-12-22 JST from the local harness only (below); CI has not run this branch.
+# r161-q-m1-a to -d (-d with RD-15) on the quick lane decide the rows, a row added or taken out with its reason in docs/R1_6_1.md,
+# then r161-q-m1 once). Written 2026-12-22 JST from the local harness only (below); CI has not run this branch.
 #
 # Base: r161 0405944 ("1.6.1 D1: merge r161-w-sf ...", D1's code). Its full run 50714382836, attempt 1, all 8 jobs green
 # (2026-12-21 JST); its Build and test 156492017607 read "Executed 1598 tests, with 2 tests skipped and 0 failures
