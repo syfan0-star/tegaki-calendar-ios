@@ -172,8 +172,8 @@ enum WeekStartChoice {
     static func pickerCalendar(_ base: Calendar, weekStart: WeekStart) -> Calendar {
         var calendar = base
         switch weekStart {
-        case .monday: calendar.firstWeekday = 2
-        case .sunday: calendar.firstWeekday = 1
+        case .monday: calendar.firstWeekday = base.firstWeekday // MUTATION RD-6
+        case .sunday: calendar.firstWeekday = base.firstWeekday // MUTATION RD-6
         }
         return calendar
     }

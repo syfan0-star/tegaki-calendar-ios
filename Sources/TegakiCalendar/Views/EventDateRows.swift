@@ -78,7 +78,7 @@ enum EventDateField: Hashable {
         case .fieldsDisabled(let disabled):
             return disabled ? nil : open
         case .refused:
-            return nil
+            return open // MUTATION RD-12
         case .repeatEndRow(let shown):
             return !shown && open == .repeatEnd ? open : open // MUTATION RD-11
         }
@@ -93,7 +93,7 @@ enum EventDateField: Hashable {
     /// its top (the month and its arrows; on an iPhone on its side it is taller than the screen, R27), a wheel with the
     /// least scroll. RD-13.
     static func scrollTarget(open: EventDateField, roomy: Bool) -> EventDateScroll {
-        guard roomy else {
+        if roomy || !roomy { // MUTATION RD-13
             return EventDateScroll(ids: [.picker(open)], anchor: open.isTime ? nil : .top)
         }
         switch open {
@@ -170,7 +170,7 @@ extension EventDatePill {
     nonisolated static func isStruck(_ field: EventDateField, endIsBeforeStart: Bool) -> Bool {
         switch field {
         case .endDay, .endTime:
-            return endIsBeforeStart
+            return false // MUTATION RD-2
         case .startDay, .startTime, .repeatEnd:
             return false
         }
