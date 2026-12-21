@@ -16,6 +16,13 @@
 #   RD-15  at 0405944 Views/EventDateRows.swift:132-134; here Views/EventDateRows.swift:133
 #          PROPOSAL (docs/R1_6_1.md L14, not a row of section 5.7): EventDateScroll.settles is always false (the settling scroll is never sent again)
 #
+# The text of each mutation, exactly as `git diff -U0 0405944 <this branch> -- Sources/TegakiCalendar` gives it (added in the
+# review of 2026-12-22, section 5.7: "the text that is written"): "-" a line at 0405944 that is replaced, "+" a line here;
+# a site with no "-" line only adds its "+" lines after the 0405944 line it names. Comment lines only: no row changed.
+#   RD-15  Views/EventDateRows.swift:133 (here :133)
+#     -        anchor == nil
+#     +        false // MUTATION RD-15 (a proposal, docs/R1_6_1.md L14)
+#
 # The reading rule (section 5.7): the failing unit tests of this branch's run must be exactly this table's 1 rows (EventDateRowsTests 1).
 # A row that passes, or a failing test that is not a row, stops the reading: the lead decides, and the reason is written
 # in docs/R1_6_1.md. A test is a row when a mutation of this branch, alone, fails it on the local harness (second column);
