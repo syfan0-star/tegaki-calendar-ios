@@ -1,0 +1,68 @@
+# 1.6.1 D1c: the unit tests the mutations of r161-q-m1-c must fail (docs/R1_6_1_CONTRACT.md section 5.7; never merged, never pushed by the builder).
+# A PREDICTION written before any run of this branch (section 5.7: the table is written before the run; the group runs
+# r161-q-m1-a to -c on the quick lane decide the rows, a row added or taken out with its reason in docs/R1_6_1.md, then
+# r161-q-m1 once). Written 2026-12-22 JST from the local harness only (below); CI has not run this branch.
+#
+# Base: r161 0405944 ("1.6.1 D1: merge r161-w-sf ...", D1's code). Its full run 50714382836, attempt 1, all 8 jobs green
+# (2026-12-21 JST); its Build and test 156492017607 read "Executed 1598 tests, with 2 tests skipped and 0 failures
+# (0 unexpected)". The quick lane of r161-w-all e3fef0f (run 50611254521) read "Executed 1199 tests, with 0 failures";
+# 0405944 adds one test to a quick-lane class (EventDateRowsTests.testALeastScrollIsSentAgainOnceTheEditorHasItsHeight,
+# L14), so the quick lane of 0405944 is 1200 tests (113 classes).
+#
+# The mutations (commit(s) on 0405944: ef52159; each changed or added line carries "// MUTATION <id>"; files under
+# Sources/TegakiCalendar; "at 0405944" is the line(s) of the text replaced, "here" the lines that carry the comment):
+#   RD-7   at 0405944 Views/EventEditorSheet.swift:256; here Views/EventEditorSheet.swift:256
+#          the sheet closes the open editor when the title is focused: .onChange(of: titleFocused) { openField = nil }
+#   RD-8   at 0405944 Views/EventRepeatSection.swift:37, Views/EventRepeatSection.swift:63, Views/EventRepeatSection.swift:100, Views/EventRepeatSection.swift:102; here Views/EventRepeatSection.swift:38,64,101,103
+#          EventRepeatSection keeps its own @State ownOpen and toggles it, not the sheet's openField through onTapDate
+#   RD-9   at 0405944 Views/EventEditorSheet.swift:626-627; here Views/EventEditorSheet.swift:629
+#          save() returns early on a struck end (no red text): if form.endIsBeforeStart { return }
+#   RD-10  at 0405944 Views/EventEditorSheet.swift:462-463; here Views/EventEditorSheet.swift:464
+#          the date rows' calendar gets form.calendar instead of pickerCalendar
+#   RD-14  at 0405944 Views/EventDateRows.swift:183, Views/EventDateRows.swift:189; here Views/EventDateRows.swift:183,184,185,191,192,193
+#          EventDatePill.dayText and timeText by the 2nd edition's Date.FormatStyle (date .abbreviated, time .shortened, the calendar's time zone)
+#
+# The reading rule (section 5.7): the failing unit tests of this branch's run must be exactly this table's 9 rows (EventDateWiringTests 6, EventDateRowsTests 3).
+# A row that passes, or a failing test that is not a row, stops the reading: the lead decides, and the reason is written
+# in docs/R1_6_1.md. A test is a row when a mutation of this branch, alone, fails it on the local harness (second column);
+# each test that a single fails also fails on this branch's tree (third column), and this tree fails no other test.
+# On this group no two mutations fail the same test (each one's tests are its own on this run). Kept apart on purpose
+# (docs/R1_6_1.md L12): RD-1, RD-2 and RD-14 (RD-2's 4 tests are among RD-1's 10; testAllDayRows is failed by all
+# three), and RD-11 and RD-12 (both fail only testWhatAChangeCloses).
+#
+# Expected on CI (build.yml as at 0405944, a push of r161-q-m1-c): QUICK true, MUTATIONS false; one job, "Build and test
+# (iOS Simulator)"; the seven others and compat-v1.0 are skipped (their if: excludes r161-q-; docs/R1_6_1.md, D0's
+# table of the branches). "Run unit tests on the simulator" runs the quick lane's 113 classes by -only-testing,
+# among them the four of section 5.4 and the frozen EventRepeatWiringTests: "Executed 1200 tests, with N failures"
+# (N counts the assertions reached; not predicted), the step red by design and the job red. The steps before it as
+# at 0405944 (no file they read is changed: no test, no workflow, no frozen table lists a mutated file).
+# Not in this table (section 5.7: no UI job runs on r161-q-*, and the mutated app is not built locally): the UI tests that
+# would show some of them, a record only: DateRowsUITests 1 and 5 (RD-3), 2 (RD-13; RD-15 on the iPad), 4 (RD-2, RD-9,
+# RD-12), 5 (RD-8), the frozen EventDragUITests.sheetShows (RD-5), and the new photos (RD-2, RD-14).
+#
+# How predicted (2026-12-22 JST; nothing of it is committed; scratchpad r161/m1prep): a copy of the tree (git archive),
+# the app built as a static library for the iOS 27.2 simulator (-D DEBUG, the Kit of D1c's harness, TegakiKit unchanged
+# since), and (1) EventEditorFormTests (16), EventDateRowsTests (14) and DateShotTests (13), 43 tests, in an XCTest bundle
+# on a local iOS 27.2 simulator (xctest through simctl spawn; no app installed); there is no app bundle, so five assert
+# lines that read localized texts (EventEditorFormTests :385, :386, :441-:443) fail on the base too; a test counts here
+# only by an assert line the base does not fail (all pass on CI); (2) EventDateWiringTests (10) and the frozen
+# EventRepeatWiringTests (12) on macOS through D1c's shim, reading the copy's sources. The base: 43 tests, those 5 lines
+# only; 10/10 and 12/12. This tree: "43 tests, with 13 failures (0 unexpected)" on the simulator; EventRepeatWiringTests 12/12.
+# Each mutation was also run alone on 0405944 (the second and fifth columns), and each group's tree and the combined
+# trees were run as committed: every tree failed exactly the union of its singles. The other unit classes (the rest of
+# the 143 on r161-q-m1) by reading: only these five classes call the mutated functions (setEndDay, setEndTime, setEnd,
+# EventDateField, EventDatePill, EventTimeWheel, EventDateScroll, pickerCalendar) or read the five mutated files; the tests
+# that read every app source (EventFetchWiringTests, ScreenPathsSpanTests, SnapshotScaleTests, WeekMemoSpanTests) count
+# texts that no mutation touches.
+# Columns: the test; the mutations of this branch that fail it, each alone; where it fails on this tree (the lowest
+# failing line, file:line of the test file, and how many lines beyond the base); the contract row it proves (section 5.7
+# names its test for that mutation, or why docs/R1_6_1.md L12 added it); notes (each single's lowest line and line count).
+EventDateRowsTests.testAllDayRows	RD-14	fails at EventDateRowsTests.swift:343 first (3 line(s) in all)	docs/R1_6_1.md L12 for RD-14 (not named by section 5.7's row: EventDateRow.pair's ja day text is 2026/12/20 (.abbreviated gives the long Japanese date))	RD-14 alone: EventDateRowsTests.swift:343 first, 3 line(s)
+EventDateRowsTests.testTheButtonTextsAreTheCompactPickers	RD-14	fails at EventDateRowsTests.swift:185 first (4 line(s) in all)	section 5.7 RD-14	RD-14 alone: EventDateRowsTests.swift:185 first, 4 line(s)
+EventDateRowsTests.testTheTwoRowsLineUp	RD-14	fails at EventDateRowsTests.swift:270 first (1 line(s) in all)	docs/R1_6_1.md L12 for RD-14 (not named by section 5.7's row: EventDateRow.pair's ja day text is 2026/12/20 (.abbreviated gives the long Japanese date))	RD-14 alone: EventDateRowsTests.swift:270 first, 1 line(s)
+EventDateWiringTests.testOnlyNextAndAfterSetTheOpenEditor	RD-7	fails at EventDateWiringTests.swift:107 first (2 line(s) in all)	section 5.7 RD-7	RD-7 alone: EventDateWiringTests.swift:107 first, 2 line(s)
+EventDateWiringTests.testSaveAndTheSaveButtonAreUnchanged	RD-9	fails at EventDateWiringTests.swift:94 first (2 line(s) in all)	section 5.7 RD-9	RD-9 alone: EventDateWiringTests.swift:94 first, 2 line(s)
+EventDateWiringTests.testTheCalendarsAndTheWheelsUseThePickerCalendar	RD-10	fails at EventDateWiringTests.swift:76 first (2 line(s) in all)	section 5.7 RD-10	RD-10 alone: EventDateWiringTests.swift:76 first, 2 line(s)
+EventDateWiringTests.testTheClosersAndTheScrollAreWired	RD-7	fails at EventDateWiringTests.swift:160 first (1 line(s) in all)	docs/R1_6_1.md L12 for RD-7 (not named by section 5.7's row: it counts no .onChange(of: titleFocused) in the sheet)	RD-7 alone: EventDateWiringTests.swift:160 first, 1 line(s)
+EventDateWiringTests.testTheDatesHaveNoCompactPickerAndEachCalendarIsTheGraphicalOne	RD-10	fails at EventDateWiringTests.swift:55 first (1 line(s) in all)	section 5.7 RD-10	RD-10 alone: EventDateWiringTests.swift:55 first, 1 line(s)
+EventDateWiringTests.testTheRepeatSectionReadsTheSheetsOpenEditor	RD-8	fails at EventDateWiringTests.swift:131 first (5 line(s) in all)	section 5.7 RD-8	RD-8 alone: EventDateWiringTests.swift:131 first, 5 line(s)
