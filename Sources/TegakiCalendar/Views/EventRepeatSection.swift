@@ -35,6 +35,7 @@ struct EventRepeatSection: View {
     var pickerCalendar: Calendar
     /// 1.6.1 (§3.2): 「日付」's button was tapped (the sheet's `tapDate`, with `.repeatEnd`).
     var onTapDate: (EventDateField) -> Void
+    @State private var ownOpen: EventDateField? // MUTATION RD-8
 
     var body: some View {
         Section {
@@ -60,7 +61,7 @@ struct EventRepeatSection: View {
                     EventDateRow(title: L.text("event.repeat.end.date"), titleTemplates: [L.text("event.repeat.end.date")],
                                  day: untilPill, time: nil)
                         .disabled(disabled)
-                    if open == .repeatEnd {
+                    if ownOpen == .repeatEnd { // MUTATION RD-8
                         EventDateEditor(field: .repeatEnd) {
                             DatePicker("", selection: untilBinding, displayedComponents: [.date])
                                 .datePickerStyle(.graphical)
@@ -97,9 +98,9 @@ struct EventRepeatSection: View {
     /// 「日付 …」, selected while its calendar is open, never struck.
     private var untilPill: EventDatePill {
         let text = EventDatePill.dayText(form.repeatUntilDay.startOfDay(in: form.calendar), locale: L.locale, calendar: form.calendar)
-        return EventDatePill(text: text, templates: [text], spokenTitle: L.text("event.repeat.end.date"), isOpen: open == .repeatEnd,
+        return EventDatePill(text: text, templates: [text], spokenTitle: L.text("event.repeat.end.date"), isOpen: ownOpen == .repeatEnd, // MUTATION RD-8
                              isStruck: EventDatePill.isStruck(.repeatEnd, endIsBeforeStart: form.endIsBeforeStart), struckNote: nil,
-                             identifier: EventDateField.repeatEnd.pillIdentifier, action: { onTapDate(.repeatEnd) })
+                             identifier: EventDateField.repeatEnd.pillIdentifier, action: { ownOpen = ownOpen == .repeatEnd ? nil : .repeatEnd }) // MUTATION RD-8
     }
 
     // MARK: - Bindings (every change goes through the pure form)

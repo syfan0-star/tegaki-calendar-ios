@@ -253,6 +253,7 @@ struct EventEditorSheet: View {
                     .onChange(of: openField) { _, open in
                         if let open { scrollToOpen(open, proxy) }
                     }
+                    .onChange(of: titleFocused) { openField = nil } // MUTATION RD-7
                     .onChange(of: form.allDay) { _, on in
                         openField = EventDateField.after(.allDay(on), open: openField)
                     }
@@ -460,7 +461,7 @@ struct EventEditorSheet: View {
             DatePicker("", selection: selection, displayedComponents: [.date])
                 .datePickerStyle(.graphical)
                 .labelsHidden()
-                .environment(\.calendar, pickerCalendar)
+                .environment(\.calendar, form.calendar) // MUTATION RD-10
                 .environment(\.locale, L.locale)
         }
         .disabled(fieldsDisabled)
@@ -625,6 +626,7 @@ struct EventEditorSheet: View {
 
     private func save() {
         guard !isBusy, !isReadOnly else { return }
+        if form.endIsBeforeStart { return } // MUTATION RD-9
         titleError = nil
         dateError = nil
         repeatError = nil
