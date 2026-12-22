@@ -53,6 +53,10 @@
       "jaSha1": "8a5d15aaf6",
       "text": "Could not save your handwriting"
     },
+    "allday.bar.action.content": {
+      "jaSha1": "18728cc15e",
+      "text": "Event Contents"
+    },
     "allday.bar.spoken": {
       "jaSha1": "1d0c529b57",
       "text": "%@ (edit event)"
