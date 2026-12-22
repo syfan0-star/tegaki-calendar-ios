@@ -109,12 +109,21 @@ private func cardPageEventKeyChecks() {
     for week in 0..<20 {
         let start = tokyoZone.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 9))!
         let rid = Int(start.timeIntervalSinceReferenceDate)
-        let plain = K.eventCard(externalId: series, occurrenceDate: start, timeZone: tokyoZone.timeZone, allDay: false, isSaved: true)
-        let detached = K.eventCard(externalId: "\(series)/RID=\(rid)", occurrenceDate: start, timeZone: tokyoZone.timeZone, allDay: false, isSaved: true)
+        let plain = K.eventCard(externalId: series, occurrenceDate: start, timeZone: tokyoZone.timeZone, allDay: false, repeats: true, isSaved: true,
+                                deviceTimeZone: tokyoZone.timeZone)
+        let detached = K.eventCard(externalId: "\(series)/RID=\(rid)", occurrenceDate: start, timeZone: tokyoZone.timeZone, allDay: false, repeats: true,
+                                   isSaved: true, deviceTimeZone: tokyoZone.timeZone)
         checkEqual(detached, plain, "card pages: week \(week): the detached occurrence keeps its key (RF-40)")
         // The series moved by 30 minutes keeps the day (RF-41).
-        let moved = K.eventCard(externalId: series, occurrenceDate: start.addingTimeInterval(1800), timeZone: tokyoZone.timeZone, allDay: false, isSaved: true)
+        let moved = K.eventCard(externalId: series, occurrenceDate: start.addingTimeInterval(1800), timeZone: tokyoZone.timeZone, allDay: false,
+                                repeats: true, isSaved: true, deviceTimeZone: tokyoZone.timeZone)
         checkEqual(moved, plain, "card pages: week \(week): the series moved by 30 minutes keeps its key (RF-41)")
+        // An event that does not repeat keeps one key on every day it is moved to (0r-71, RF-54), and it is not an
+        // occurrence's key.
+        let single = K.eventCard(externalId: series, occurrenceDate: start, timeZone: tokyoZone.timeZone, allDay: week % 2 == 0, repeats: false,
+                                 isSaved: true, deviceTimeZone: tokyoZone.timeZone)
+        checkEqual(single, K.eventCard(seriesExternalId: series, occurrenceDay: nil), "card pages: week \(week): a one-off event's key has no day (0r-71)")
+        check(single != plain, "card pages: week \(week): a one-off event's key is not an occurrence's")
         day = day.adding(days: 7)
     }
     // Only a trailing "/RID=<ASCII digits>" is cut.
@@ -127,9 +136,14 @@ private func cardPageEventKeyChecks() {
     }
     // Not saved, or no id: no key.
     let now = Date(timeIntervalSinceReferenceDate: 827_971_200)
-    check(K.eventCard(externalId: series, occurrenceDate: now, timeZone: nil, allDay: false, isSaved: false) == nil
-          && K.eventCard(externalId: "", occurrenceDate: now, timeZone: nil, allDay: false, isSaved: true) == nil,
-          "card pages: no ec- key before the save or without an id")
+    let utc = TimeZone(identifier: "UTC")!
+    for repeats in [false, true] {
+        check(K.eventCard(externalId: series, occurrenceDate: now, timeZone: nil, allDay: false, repeats: repeats, isSaved: false, deviceTimeZone: utc) == nil
+              && K.eventCard(externalId: "", occurrenceDate: now, timeZone: nil, allDay: false, repeats: repeats, isSaved: true, deviceTimeZone: utc) == nil,
+              "card pages: no ec- key before the save or without an id (repeats \(repeats))")
+    }
+    // sha256(<id>) without a day, worked out apart from the code.
+    checkEqual(K.eventCard(seriesExternalId: series, occurrenceDay: nil), "ec-4453f93a85ffc35cfa3a3edfe8c1b992", "card pages: the ec- key of a one-off event")
 }
 
 // MARK: - The cells

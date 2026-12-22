@@ -2,7 +2,7 @@ import Foundation
 import CoreGraphics
 import CryptoKit
 
-/// 1.8 (docs/R1_8_CONTRACT.md §3.10, §3.11, §4 K-10 and K-11, 0r-26〜0r-28, 0r-48, 0r-63; L288 7 and L289; role K): the ids
+/// 1.8 (docs/R1_8_CONTRACT.md §3.10, §3.11, §4 K-10 and K-11, 0r-26〜0r-28, 0r-48, 0r-63, 0r-71; L288 7 and L289; role K): the ids
 /// of the four new pages and their cells.
 ///
 /// - `wa-YYYY-MM-DD`: the week's all-day band (the date is the week's first day: a Monday or a Sunday, K-11), cells
@@ -61,29 +61,33 @@ public enum CardPageKey {
 
     /// The occurrence's day (§3.10, L289): `occurrenceDate` read as a calendar day in the event's time zone. An all-day
     /// event and a floating event (no time zone) are read in `deviceTimeZone` (EventKit gives their dates as the wall
-    /// clock of the device's zone, so every device reads the same day). A non-repeating event's occurrence day is its
-    /// start day.
+    /// clock of the device's zone, so every device reads the day it was written on; an estimate, not measured across zones).
     public static func occurrenceDay(_ occurrenceDate: Date, timeZone: TimeZone?, allDay: Bool,
-                                     deviceTimeZone: TimeZone = .current) -> DayKey {
+                                     deviceTimeZone: TimeZone) -> DayKey {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = (allDay ? nil : timeZone) ?? deviceTimeZone
         return DayKey(occurrenceDate, calendar: calendar)
     }
 
-    /// "ec-" + the first 32 characters (lower-case hex) of sha256(`seriesExternalId` + "\n" + "YYYY-MM-DD") in UTF-8. Give
-    /// the series' id (`seriesId`) and the occurrence's day (`occurrenceDay`); make it only for an event that is saved (an
-    /// event's external id changes when it is first saved, RP-8 (1)).
-    public static func eventCard(seriesExternalId: String, occurrenceDay: DayKey) -> String {
-        let input = Data((seriesExternalId + "\n" + occurrenceDay.description).utf8)
-        let hex = SHA256.hash(data: input).map { String(format: "%02x", $0) }.joined()
+    /// "ec-" + the first 32 characters (lower-case hex) of a sha256 in UTF-8: of `seriesExternalId` + "\n" + "YYYY-MM-DD"
+    /// with a day (an occurrence of a repeating event: give the series' id `seriesId` and the occurrence's day
+    /// `occurrenceDay`), of `seriesExternalId` alone without one (an event that does not repeat: its external id, 0r-71).
+    /// Make it only for an event that is saved (an event's external id changes when it is first saved, RP-8 (1)).
+    public static func eventCard(seriesExternalId: String, occurrenceDay: DayKey?) -> String {
+        let text = occurrenceDay.map { seriesExternalId + "\n" + $0.description } ?? seriesExternalId
+        let hex = SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
         return eventCardPrefix + String(hex.prefix(eventHexLength))
     }
 
-    /// `eventCard(seriesExternalId: seriesId(externalId), occurrenceDay: occurrenceDay(…))`: the key of a saved event read
-    /// from EventKit. nil for an event that is not saved yet (`isSaved` false: no key before the save) and for an empty id.
+    /// The key of a saved event read from EventKit (§3.10, 0r-27, 0r-63, 0r-71). An occurrence of a repeating event
+    /// (`repeats`: `hasRecurrenceRules` or `isDetached`) gets the series' id (`seriesId`, the trailing "/RID=<digits>" cut)
+    /// and the occurrence's day (`occurrenceDay`), so a detached occurrence and a series moved within the day keep their
+    /// margins. An event that does not repeat gets its external id alone, no day: moved to another day it keeps its
+    /// margin. nil for an event that is not saved yet (`isSaved` false: no key before the save) and for an empty id.
     public static func eventCard(externalId: String, occurrenceDate: Date, timeZone: TimeZone?, allDay: Bool,
-                                 isSaved: Bool, deviceTimeZone: TimeZone = .current) -> String? {
+                                 repeats: Bool, isSaved: Bool, deviceTimeZone: TimeZone) -> String? {
         guard isSaved, !externalId.isEmpty else { return nil }
+        guard repeats else { return eventCard(seriesExternalId: externalId, occurrenceDay: nil) }
         let day = occurrenceDay(occurrenceDate, timeZone: timeZone, allDay: allDay, deviceTimeZone: deviceTimeZone)
         return eventCard(seriesExternalId: seriesId(externalId), occurrenceDay: day)
     }
