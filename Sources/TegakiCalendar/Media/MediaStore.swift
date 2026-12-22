@@ -159,6 +159,10 @@ final class MediaStore {
     var bodyFetcher: ((String) async -> Bool)?
     /// How many decodes started (the tests count them: the paper's `draw` must never decode).
     private(set) var decodeCount = 0
+    /// How many pictures are over the paper's window (0q-61), set by the paper's item layers when the zoom has settled
+    /// (the seam for roles P and G: `PaperItemsLayer` counts them). `image(sha:pixels:)` decodes each at no more than the
+    /// budget's share, so the window's pictures always fit the cache together. 0 (not set): the caller's pixels decide.
+    var visibleItems = 0
 
     private struct CacheEntry {
         var image: CGImage
@@ -175,6 +179,9 @@ final class MediaStore {
     private var useClock = 0
     /// sha → the long side being decoded.
     private var decoding: [String: CGFloat] = [:]
+    /// Files whose decode gave nothing (a damaged body or thumbnail: `failureKey`): not decoded again on every draw until
+    /// the file is replaced or removed.
+    private var failedDecodes: Set<String> = []
     private var memoryObserver: NSObjectProtocol?
 
     init(folders: MediaFolders) {
@@ -315,6 +322,7 @@ final class MediaStore {
         }
         setRow(imported.sha, row)
         invalidate(imported.sha)
+        forgetFailures(imported.sha)
     }
 
     /// Writes the table (`state.json`, atomic). Failures are not fatal: the scan rebuilds the table from the pages.
@@ -374,6 +382,7 @@ final class MediaStore {
             table.rows[sha] = row
         }
         invalidate(sha)
+        forgetFailures(sha)
         return ext
     }
 
@@ -381,6 +390,7 @@ final class MediaStore {
     func storeThumb(from url: URL, sha: String) throws {
         try MediaStore.moveReplacing(url, to: folders.thumbURL(sha: sha), folder: folders.thumbs)
         if cache[sha] == nil || cache[sha]?.fromThumb == true { invalidate(sha) }
+        forgetFailures(sha)
         NotificationCenter.default.post(name: MediaStore.imageDidArrive, object: self, userInfo: ["sha": sha])
     }
 
@@ -392,6 +402,7 @@ final class MediaStore {
         }
         try? fm.removeItem(at: folders.thumbURL(sha: sha))
         invalidate(sha)
+        forgetFailures(sha)
     }
 
     /// (bytes of every body on this device, pointed-at bodies not yet in iCloud) — the table's sizes.
@@ -442,20 +453,24 @@ final class MediaStore {
 
     // MARK: - Pictures
 
-    /// The long side to decode an item's picture at (0q-61): the smaller of the item's pixels on the screen and the
-    /// budget's share (64 MB ÷ 4 bytes ÷ the items over the visible window, taken as a square); under 512 px the
-    /// thumbnail. Decided again when the zoom has settled.
+    /// The long side to decode an item's picture at (0q-61): the item's pixels on the screen (`decodeSide`), at most the
+    /// budget's share while `visibleItems` pictures are over the window: 64 MB ÷ 4 bytes ÷ the pictures, taken as a square
+    /// and snapped down to 64 px, so they always fit the cache together (no picture of the window pushes another out, which
+    /// would decode and draw again and again). A share under 512 px is drawn from the thumbnail, decoded at the share.
+    /// `visibleItems` 0: the screen's pixels alone. Decided again when the zoom has settled.
     nonisolated static func budgetedLongSide(screen: CGFloat, visibleItems: Int) -> CGFloat {
-        let share = Double(cacheLimit) / 4 / Double(max(visibleItems, 1))
-        let side = min(Double(max(screen, 1)), share.squareRoot())
-        return CGFloat(max(side, Double(thumbSide))).rounded(.up)
+        let asked = decodeSide(screen)
+        guard visibleItems > 0 else { return asked }
+        let share = (Double(cacheLimit) / 4 / Double(visibleItems)).squareRoot()
+        return min(asked, CGFloat(max(64, (share / 64).rounded(.down) * 64)))
     }
 
-    /// The picture of `sha` at about `pixels` on its long side, from the cache; nil when it is not there yet (the paper
-    /// draws the frame). A miss starts a decode off the main actor (`imageDidArrive` when it is done); a sha with neither
-    /// body nor thumbnail goes to `onMissing` (the fetch queue). Never decodes on the caller's thread.
+    /// The picture of `sha` at about `pixels` on its long side (within the budget: `visibleItems`), from the cache; nil
+    /// when it is not there yet (the paper draws the frame). A miss starts a decode off the main actor (`imageDidArrive`
+    /// when it is done); a sha with neither body nor thumbnail goes to `onMissing` (the fetch queue). Never decodes on the
+    /// caller's thread.
     func image(sha: String, pixels: CGFloat) -> CGImage? {
-        let want = MediaStore.decodeSide(pixels)
+        let want = MediaStore.budgetedLongSide(screen: pixels, visibleItems: visibleItems)
         if var entry = cache[sha] {
             useClock += 1
             entry.lastUse = useClock
@@ -495,6 +510,7 @@ final class MediaStore {
     func purgeCache() {
         cache = [:]
         cacheCost = 0
+        failedDecodes = []
     }
 
     /// The bytes the cache holds now (MediaStoreTests).
@@ -502,6 +518,15 @@ final class MediaStore {
 
     private func invalidate(_ sha: String) {
         if let entry = cache.removeValue(forKey: sha) { cacheCost -= entry.cost }
+    }
+
+    private static func failureKey(_ sha: String, fromThumb: Bool) -> String {
+        sha + (fromThumb ? ":thumb" : ":body")
+    }
+
+    private func forgetFailures(_ sha: String) {
+        failedDecodes.remove(MediaStore.failureKey(sha, fromThumb: true))
+        failedDecodes.remove(MediaStore.failureKey(sha, fromThumb: false))
     }
 
     /// The file to decode: the thumbnail when it is enough (or the body is missing), else the body.
@@ -519,13 +544,18 @@ final class MediaStore {
             onMissing?(sha)
             return
         }
+        let failure = MediaStore.failureKey(sha, fromThumb: fromThumb)
+        guard !failedDecodes.contains(failure) else { return }
         decoding[sha] = want
         decodeCount += 1
         Task { [weak self] in
             let image = await MediaStore.decodeOffMain(url: url, longSide: want)
             guard let self else { return }
             if self.decoding[sha] == want { self.decoding[sha] = nil }
-            guard let image else { return }
+            guard let image else {
+                self.failedDecodes.insert(failure)
+                return
+            }
             self.insert(sha, image, fromThumb: fromThumb, requested: want)
             NotificationCenter.default.post(name: MediaStore.imageDidArrive, object: self, userInfo: ["sha": sha])
         }

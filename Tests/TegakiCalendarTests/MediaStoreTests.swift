@@ -156,13 +156,73 @@ final class MediaStoreTests: XCTestCase {
         XCTAssertEqual(missing, [MediaFixtures.sha(77)])
     }
 
-    /// 0q-61: min(the item's pixels, 64 MB ÷ 4 ÷ the items in view as a square), at least the thumbnail.
+    /// 0q-61: min(the item's pixels snapped up to 64 px, 64 MB ÷ 4 ÷ the pictures in view as a square snapped down to
+    /// 64 px); not set (0): the item's pixels alone.
     func testBudgetedLongSide() {
-        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 1_200, visibleItems: 1), 1_200)
+        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 1_200, visibleItems: 1), 1_216)
         XCTAssertEqual(MediaStore.budgetedLongSide(screen: 8_000, visibleItems: 1), 4_096)
-        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 8_000, visibleItems: 30), 748)
-        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 8_000, visibleItems: 100), 512, "under 512: the thumbnail")
-        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 100, visibleItems: 1), 512)
+        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 8_000, visibleItems: 30), 704)
+        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 8_000, visibleItems: 100), 384, "under 512: from the thumbnail, smaller")
+        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 100, visibleItems: 1), 128)
+        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 8_000, visibleItems: 0), 8_000, "not set: the caller's pixels")
+        for count in [1, 2, 7, 30, 64, 100, 300] {
+            let side = MediaStore.budgetedLongSide(screen: 10_000, visibleItems: count)
+            XCTAssertLessThanOrEqual(Int(side * side) * 4 * count, MediaStore.cacheLimit, "\(count) square pictures fit together")
+        }
+    }
+
+    /// 30 pictures over the window, each asked at 2,048 px: decoded within the budget, they fit the cache together, and a
+    /// second layout after `imageDidArrive` finds every one of them (no decode pushes another out and starts again).
+    func testThirtyPicturesInViewFitTheCacheAndDecodeOnce() async throws {
+        let folders = MediaFixtures.folders()
+        let store = MediaStore(folders: folders)
+        var shas: [String] = []
+        for n in 0..<30 {
+            let picture = MediaFixtures.image(width: 1_024, height: 1_024, red: CGFloat(n) / 30)
+            let data = try XCTUnwrap(PhotoImport.encode(picture, type: "public.jpeg"))
+            let imported = try PhotoImport.write(data, ext: "jpg", use: .photo, image: picture, folders: folders)
+            store.adopt(imported)
+            shas.append(imported.sha)
+        }
+        XCTAssertEqual(Set(shas).count, 30)
+        store.visibleItems = 30
+        let arrived = expectation(forNotification: MediaStore.imageDidArrive, object: store)
+        arrived.expectedFulfillmentCount = 30
+        for sha in shas { XCTAssertNil(store.image(sha: sha, pixels: 2_048)) }
+        await fulfillment(of: [arrived], timeout: 30)
+        XCTAssertEqual(store.decodeCount, 30)
+        for sha in shas {
+            let image = try XCTUnwrap(store.image(sha: sha, pixels: 2_048), "still in the cache")
+            XCTAssertEqual(max(image.width, image.height), 704)
+        }
+        XCTAssertEqual(store.decodeCount, 30, "nothing decoded again")
+        XCTAssertLessThanOrEqual(store.cacheBytes, MediaStore.cacheLimit)
+    }
+
+    /// A damaged file is decoded once, not again on every draw; a new file is decoded again.
+    func testADamagedFileIsNotDecodedOnEveryDraw() async throws {
+        let folders = MediaFixtures.folders()
+        let store = MediaStore(folders: folders)
+        let body = try MediaFixtures.writeBody(1, in: folders)
+        store.adopt(body.imported)
+        XCTAssertNil(store.image(sha: body.sha, pixels: 800))
+        XCTAssertEqual(store.decodeCount, 1)
+        let deadline = Date().addingTimeInterval(1)
+        while Date() < deadline {
+            XCTAssertNil(store.image(sha: body.sha, pixels: 800))
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTAssertEqual(store.decodeCount, 1, "the failed decode is remembered")
+        let thumb = folders.media.deletingLastPathComponent().appendingPathComponent("thumb.jpg")
+        let picture = MediaFixtures.image(width: 64, height: 48)
+        try XCTUnwrap(PhotoImport.encode(picture, type: "public.jpeg")).write(to: thumb)
+        try store.storeThumb(from: thumb, sha: body.sha)
+        let arrived = expectation(forNotification: MediaStore.imageDidArrive, object: store) { note in
+            (note.userInfo?["sha"] as? String) == body.sha
+        }
+        XCTAssertNil(store.image(sha: body.sha, pixels: 300))
+        XCTAssertEqual(store.decodeCount, 2, "a new file is decoded")
+        await fulfillment(of: [arrived], timeout: 10)
     }
 
     func testEraseAllEmptiesTheFoldersAndKeepsThePendingErase() throws {
