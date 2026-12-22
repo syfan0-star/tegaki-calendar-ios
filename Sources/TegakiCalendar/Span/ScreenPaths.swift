@@ -899,6 +899,37 @@ final class ScreenPaths: ObservableObject {
         }
     }
 
+    /// 1.7 (docs/R1_7_CONTRACT.md §3.5): an item edit made on this device goes to the path on the screen — the window's
+    /// owner page (`SpanSession.applyLocalItemEdit`: the slot, never the window's page) or the one page
+    /// (`OnePageSession.applyLocalItemEdit`; the setting off, `fallenBack`). The page after the edit; nil while 「全て消す」 or
+    /// 「消して始める」 runs, and when the path does not hold the page (then nothing is written: the caller tells or puts back).
+    @discardableResult
+    func applyLocalItemEdit(pageId: String, _ edit: (InkPage) -> InkPage) -> InkPage? {
+        guard !erasingStore, !eraseAndStartWaits else { return nil }
+        switch path {
+        case .onePage:
+            return onePage.applyLocalItemEdit(pageId: pageId, edit)
+        case .joined:
+            return span?.applyLocalItemEdit(pageId: pageId, edit)
+        case .erasing:
+            return nil
+        }
+    }
+
+    /// 1.7 (§3.5): the real page `pageId` as the path on the screen holds it (the window's slot or the one page), for the
+    /// items' room and their edits; nil when the path does not hold it (or holds only a placeholder not read yet).
+    func itemPage(_ pageId: String) -> InkPage? {
+        switch path {
+        case .onePage:
+            return onePage.page.pageId == pageId ? onePage.page : nil
+        case .joined:
+            guard let span, span.isRead(pageId) else { return nil }
+            return span.page(pageId)
+        case .erasing:
+            return nil
+        }
+    }
+
     /// `SyncEngine.onRemoteDelete` (§2 #18, H1): every closing window empties the page too (its last save must not write it
     /// back); the window on the screen empties it; the one page does when it is the shown page (true: the screen clears
     /// the selection and lays the paper out again; its canvas is made anew).

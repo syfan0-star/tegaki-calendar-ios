@@ -168,6 +168,8 @@ final class OnePageSession: ObservableObject {
         guard updated.pageId == slot.page.pageId else { return false }
         // ペンを離した直後の未保存の線を落とさない。merge の後に帯の線を grid へ（M4B contract §3.3）
         let merged = BandMigration.migrate(InkPage.merge(slot.page, updated))
+            // 1.7 (docs/R1_7_CONTRACT.md §3.4 2): items that came or went raise `updatedAt`, so the canvas reads the page again.
+            .raisedForItems(from: slot.page, now: InkPage.itemClock(clock()))
         guard merged.contentDiffers(from: slot.page) || merged.updatedAt != slot.page.updatedAt else { return false }
         slot.page = merged                                  // Binding を通さない（dirty にしない）
         if merged.contentDiffers(from: updated) {           // 端末内にしか無い線があった → いつもの経路で保存・送信
@@ -190,6 +192,23 @@ final class OnePageSession: ObservableObject {
         slot.dirty = false
         epoch += 1
         return true
+    }
+
+    // MARK: 1.7: the items (docs/R1_7_CONTRACT.md §3.4, §3.5)
+
+    /// 1.7 (§3.5): an item edit made on this device (`PaperItemDragController`, through `ScreenPaths.applyLocalItemEdit`):
+    /// `edit` changes the shown page (`PaperItemEdit`, which raises `updatedAt`, so the canvas reads the page again, §3.4);
+    /// the page is dirty and saved by the timer, as a stroke. The page after the edit, or nil when `pageId` is not the shown
+    /// page, while saves are paused (H2: 「消して始める」 waits), or when the edit changed nothing.
+    @discardableResult
+    func applyLocalItemEdit(pageId: String, _ edit: (InkPage) -> InkPage) -> InkPage? {
+        guard pageId == slot.page.pageId, !pageId.isEmpty, !savePaused else { return nil }
+        let edited = edit(slot.page)
+        guard edited.pageId == pageId, edited != slot.page else { return nil }
+        slot.page = edited
+        slot.dirty = true
+        scheduleSave()
+        return edited
     }
 
     // MARK: Erasing (M4 §6.2, §6.4)
@@ -224,5 +243,26 @@ final class OnePageSession: ObservableObject {
         #if DEBUG
         NSLog("one page session: %@", message)
         #endif
+    }
+}
+
+// MARK: - 1.7: `updatedAt` and the items (docs/R1_7_CONTRACT.md §3.4)
+
+extension InkPage {
+    /// 1.7 (§3.4 2): this page — a merge of `before` with a page that came in — with `updatedAt` raised to
+    /// `max(updatedAt + 1, now)` when its items (their ids or their contents, `PaperItems.items(in:)`) differ from
+    /// `before`'s. An item counts in neither of the canvas's counts (`PageSignature`), so without the raise the one-page
+    /// canvas would keep its ledger without the item and write the page back without it at the next stroke. A page whose
+    /// items did not change comes back as it is.
+    func raisedForItems(from before: InkPage, now: Int64) -> InkPage {
+        guard PaperItems.items(in: self) != PaperItems.items(in: before) else { return self }
+        var out = self
+        out.updatedAt = max(updatedAt + 1, Int(min(max(now, 0), 999_999_999_999_999)))
+        return out
+    }
+
+    /// Milliseconds since 1970 of `date` (the pages' time).
+    static func itemClock(_ date: Date) -> Int64 {
+        Int64((date.timeIntervalSince1970 * 1000).rounded())
     }
 }
