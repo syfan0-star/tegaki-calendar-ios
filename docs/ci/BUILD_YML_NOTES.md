@@ -4208,3 +4208,12 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # if: always() on r17 as N227's upload (a cancelled job keeps its log), continue-on-error: true,
       # timeout-minutes: 10. The job's limit stays 190 (§6.1: D1's full run measures it).
 ```
+
+## N249 · job ui-tests · step "UI tests on an iPhone (the year page's tap, 1.0.1)": its grep of the log (after `# N249`) · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §5.5, §6.4): ItemsUITests runs here with every UI test class (N248's head), so the
+      # step's grep of the log also takes "items UI:" (ItemsUITests' step lines; it takes DuoItemsUITests' "duo items UI:"
+      # too, though both of that class skip on the iPhone 17), as 1.6.1 gave it "date-rows UI:" (N227). One line, no
+      # other change.
+```

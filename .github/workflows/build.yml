@@ -1805,7 +1805,8 @@ jobs:
             -retry-tests-on-failure \
             -test-iterations 2 \
             test-without-building 2>&1 | tee shots/ui-tests/ui-tests.log
-          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|repeat-sheet UI:|date-rows UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
+          # N249
+          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|repeat-sheet UI:|date-rows UI:|items UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
 
       # N188
       - name: UI tests that passed only on the retry (1.5.1)
