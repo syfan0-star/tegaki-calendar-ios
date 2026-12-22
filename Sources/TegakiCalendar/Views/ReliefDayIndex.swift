@@ -26,8 +26,8 @@ import Layout
 /// (`ReliefDayTable.encoded()`, compact JSON without a raw line feed). The journal: `{"pages":{id: updatedAt},"v":1}`.
 @MainActor
 final class ReliefDayIndex {
-    /// The screen's index.
-    static let shared = ReliefDayIndex()
+    /// The screen's index: the device's pages; the screenshot procedure's own samples in it (`ReliefDayIndex.shot`).
+    static let shared = ScreenshotMode.current.map(ReliefDayIndex.shot) ?? ReliefDayIndex()
 
     /// Posted (object: the index) after the table changed. `userInfo[pageIdsKey]` is the `Set<String>` of the page ids that
     /// changed; no key after a launch's build or a reset (every day may have changed).
@@ -52,7 +52,8 @@ final class ReliefDayIndex {
 
     private let fileURL: URL
     private let journalURL: URL
-    private let source: any MediaPageSource
+    /// The pages it reads (the cards read the same ones).
+    let source: any MediaPageSource
     private let clock: () -> Int
     private var loading = false
     /// Changes that came before the table was built (also before `start()`); applied after it, in order.

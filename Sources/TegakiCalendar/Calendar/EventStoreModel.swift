@@ -329,7 +329,8 @@ final class EventStoreModel: ObservableObject {
         guard let facts = facts(eventId: eventId) else { return nil }
         let shown = (demoBook?.events ?? events).first { $0.id == eventId }
         return EventCardFacts.demo(facts, colorHex: shown?.colorHex ?? "#3b82f6",
-                                   calendarTitle: ScreenshotMode.calendarTitle(forCalendarId: facts.calendarId))
+                                   calendarTitle: ScreenshotMode.calendarTitle(forCalendarId: facts.calendarId),
+                                   extra: ScreenshotMode.cardExtra(eventId: eventId))
     }
 
     /// The finger's move and handle, always for this occurrence (`EventKitService.move`, 0i-56), then a reload without
