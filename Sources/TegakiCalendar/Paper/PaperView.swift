@@ -319,10 +319,23 @@ final class PaperView: UIView {
 
     /// 1.7 (§3.10): a picture arrived (`PaperItemImages.didArrive`, `MediaStore.imageDidArrive`): the item layers take it at
     /// the next layout. The paper is not redrawn (`displayRequestCount` unchanged), and nothing happens without an item shown
-    /// or for a picture no item here shows.
-    @objc private func itemImageDidArrive(_ notification: Notification) {
+    /// or for a picture no item here shows. Posted on the main thread (the source's rule) it is taken at once; from another
+    /// thread it is taken on the main thread a moment later (UIKit and the stage are the main thread's).
+    @objc private nonisolated func itemImageDidArrive(_ notification: Notification) {
+        let sha = notification.userInfo?[PaperItemImages.shaKey] as? String
+        if Thread.isMainThread {
+            MainActor.assumeIsolated { takeArrivedImage(sha: sha) }
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated { self?.takeArrivedImage(sha: sha) }
+            }
+        }
+    }
+
+    /// `itemImageDidArrive` on the main thread.
+    private func takeArrivedImage(sha: String?) {
         guard let stage = itemStage else { return }
-        if let sha = notification.userInfo?[PaperItemImages.shaKey] as? String, !stage.shows(sha: sha) { return }
+        if let sha, !stage.shows(sha: sha) { return }
         setNeedsLayout()
     }
 
@@ -401,6 +414,8 @@ final class PaperView: UIView {
             contentScaleFactor = scale
             layer.contentsScale = scale
             setNeedsDisplay()
+            // 1.7 (§3.10): the item and events layers take the new scale at the next layout.
+            if itemStage != nil { setNeedsLayout() }
         }
     }
 
@@ -418,6 +433,8 @@ final class PaperView: UIView {
         contentScaleFactor = scale
         layer.contentsScale = scale
         setNeedsDisplay()
+        // 1.7 (§3.10): the item and events layers take the new scale at the next layout.
+        if itemStage != nil { setNeedsLayout() }
     }
 
     /// Tells the view what is visible (content coordinates). When the window already holds

@@ -67,11 +67,12 @@ enum PaperItemImages {
     /// every photo and PDF shows its frame.
     static var source: (any PaperItemImageSource)?
 
-    /// Posted when a picture asked through `image(sha:pixels:)` is ready (`userInfo[shaKey]`: its sha, optional). The media
-    /// store's `MediaStore.imageDidArrive` is this name, so the paper takes it without knowing the store.
-    static let didArrive = Notification.Name("MediaStore.imageDidArrive")
+    /// Posted on the main thread when a picture asked through `image(sha:pixels:)` is ready and held (`userInfo[shaKey]`:
+    /// its sha, optional). The media store's `MediaStore.imageDidArrive` is this name, so the paper takes it without knowing
+    /// the store. `PaperView` takes it on the main thread whatever thread posted it.
+    nonisolated static let didArrive = Notification.Name("MediaStore.imageDidArrive")
     /// The key of `didArrive`'s sha.
-    static let shaKey = "sha"
+    nonisolated static let shaKey = "sha"
 
     /// How many pictures the paper has asked for (RI-16: `PaperItemsDrawTests` sees that `draw` asks for none).
     private(set) static var requestCount = 0

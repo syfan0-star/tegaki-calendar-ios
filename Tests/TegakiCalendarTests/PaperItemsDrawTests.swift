@@ -890,6 +890,31 @@ final class PaperItemsDrawTests: XCTestCase {
 
     // MARK: - The pictures' arrival and the default status (the review's should and nit)
 
+    /// `didArrive` posted from another thread reaches the paper on the main thread.
+    func testArrivalPostedOffTheMainThreadIsTakenOnIt() throws {
+        let board = PaperItemsBoard()
+        let source = FakeImageSource()
+        let day = dayLayout()
+        let photo = try item(.photo, at: CGRect(x: 200, y: 400, width: 300, height: 200), on: day, sha: sha("f"))
+        board.set(pageId: day.pageId, items: [photo])
+        let view = paperView(.day(DayPaperContent(layout: day)), board: board, source: source)
+        view.layoutIfNeeded()
+        let layer = try XCTUnwrap(view.itemStage?.itemLayers.first)
+        XCTAssertTrue(layer.showsPlaceholder)
+        let image = solid(.green)
+        source.images[sha("f")] = image
+        let shaValue = sha("f")
+        let posted = expectation(description: "posted off the main thread")
+        DispatchQueue.global().async {
+            NotificationCenter.default.post(name: PaperItemImages.didArrive, object: nil, userInfo: [PaperItemImages.shaKey: shaValue])
+            posted.fulfill()
+        }
+        wait(for: [posted], timeout: 5)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        view.layoutIfNeeded()
+        XCTAssertTrue(layer.shownImage === image)
+    }
+
     /// A source that does not say what its pictures are doing shows the quiet frame (no words) while one is decoded.
     func testDefaultStatusIsLoading() throws {
         let board = PaperItemsBoard()
