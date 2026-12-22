@@ -29,6 +29,19 @@ enum PaperItemImageStatus: Equatable, Sendable {
 
 /// 1.7 (§2.1): where the paper takes the pictures of its items — the media store (`MediaStore`, role M, conforms; the screen
 /// sets `PaperItemImages.source` at the start), the screenshot mode's store, or a test's.
+///
+/// The rules a source keeps (§3.10, 0q-61, 0q-62), so that the paper neither waits nor asks without end:
+/// - Everything here is called on the main thread (the type is `@MainActor`). `PaperItemImages.didArrive` is posted on the
+///   main thread too, and only once the picture is held, so that the next `image(sha:pixels:)` at the same size gives it.
+///   (A post from another thread still reaches the paper on the main thread — `PaperView` hops there — but a source should
+///   not rely on that.)
+/// - `pixels` is a whole number of px for the long side, from `PaperImageBudget.pixels` (the sum over the window stays within
+///   the 64 MB memory, so the window's pictures all fit at once). At or below `PaperImageBudget.thumbnailPixels` the
+///   picture is decoded from the 512 px thumbnail, made smaller to `pixels` when that is smaller (§3.6, §3.10).
+/// - A held picture of at least `pixels` on its long side is given at once. A decode that cannot reach `pixels` (the
+///   original is smaller) is held as the whole picture (`PaperImageCache.insert(_:sha:whole:)`) and given for any bigger
+///   ask, never decoded again for it.
+/// - One decode in flight per sha: asking again while it runs starts no second one.
 @MainActor
 protocol PaperItemImageSource: AnyObject {
     /// The picture of `sha` when it is in memory at about `pixels` px on its long side (`PaperImageBudget`), else nil — and
@@ -38,12 +51,13 @@ protocol PaperItemImageSource: AnyObject {
     /// The same memory, waited for (the page's PDF, the big view, the export). `fetchBody`: fetch the body when it is not on
     /// this device; without it (offline) the thumbnail, and nil when there is neither.
     func loadImage(sha: String, pixels: CGFloat, fetchBody: Bool) async -> CGImage?
-    /// What to show while `image` gives nil.
+    /// What to show while `image` gives nil. The default is `.loading` (the frame and the mark, no words): a source says
+    /// `.notArrived` or `.missingInCloud` only when it knows the picture is not on this device.
     func status(sha: String) -> PaperItemImageStatus
 }
 
 extension PaperItemImageSource {
-    func status(sha: String) -> PaperItemImageStatus { .notArrived }
+    func status(sha: String) -> PaperItemImageStatus { .loading }
 }
 
 /// 1.7 (§2.1, §3.10): the paper's door to the pictures.
@@ -71,33 +85,47 @@ enum PaperItemImages {
 
 /// 1.7 (§3.10, 0q-61): how many pixels a picture is decoded at. The memory of decoded pictures holds at most `bytes` (64 MB,
 /// 4 bytes a pixel); each picture of the window gets an equal share of it and at most what it covers on the screen (zoom ×
-/// the screen's scale). A share below the 512 px thumbnail draws the thumbnail. Decided again once the zoom settles (the
-/// layout of the layers runs only then: a pinch stretches the window, `PaperView.show(live:)`).
+/// the screen's scale). Decided again once the zoom settles (the layout of the layers runs only then: a pinch stretches the
+/// window, `PaperView.show(live:)`).
+///
+/// The sum over the window always stays within `bytes` (§3.10: 「合計はいつも 64 MB 以下」), also with more than 64
+/// pictures over a joined window (up to 3 × 30): the share is a square of the share's area, so a picture of any ratio
+/// decoded with that long side fits it, and a share below the 512 px thumbnail is the thumbnail made smaller to the share
+/// (「縮小版で描く」: the thumbnail is what is decoded, `decodesFromThumbnail`), not the whole 512 px. Otherwise the window's
+/// pictures would push one another out of the memory and be decoded again without end.
 enum PaperImageBudget {
     /// The memory of the decoded pictures (64 MB).
     static let bytes = 64 * 1024 * 1024
     /// The long side of the thumbnail (§3.6).
     static let thumbnailPixels: CGFloat = 512
 
-    /// The long side, in px, to decode a picture at that covers `screenPixels` (width × height in px) on the screen while
-    /// `visibleItems` pictures are over the window: the smaller of the screen's long side and the share's (the share's area
-    /// `bytes / 4 / visibleItems` at the picture's ratio); when the share is below the thumbnail, the thumbnail (at most the
-    /// screen's long side). Always at least 1.
+    /// The long side, in whole px, to decode a picture at that covers `screenPixels` (width × height in px) on the screen
+    /// while `visibleItems` pictures are over the window: the smaller of the screen's long side (rounded up) and the share's
+    /// side (the square root of `bytes / 4 / visibleItems`, rounded down). Always at least 1. A whole number, so a picture
+    /// decoded at it is found again at it (`PaperImageCache.image(sha:pixels:)`).
     static func pixels(screenPixels: CGSize, visibleItems: Int) -> CGFloat {
         let w = max(1, screenPixels.width.isFinite ? screenPixels.width : 1)
         let h = max(1, screenPixels.height.isFinite ? screenPixels.height : 1)
-        let long = max(w, h)
-        let share = CGFloat(bytes) / 4 / CGFloat(max(1, visibleItems))
-        let shareLong = (share * long / min(w, h)).squareRoot()
-        if shareLong < thumbnailPixels {
-            return max(1, min(long, thumbnailPixels))
-        }
-        return max(1, min(long, shareLong))
+        let long = max(w, h).rounded(.up)
+        return max(1, min(long, shareSide(visibleItems: visibleItems)))
     }
 
-    /// The bytes of a decoded picture (what the memory counts).
+    /// The share's side in whole px: a picture whose long side is at most this costs at most `bytes / visibleItems`.
+    static func shareSide(visibleItems: Int) -> CGFloat {
+        let share = CGFloat(bytes) / 4 / CGFloat(max(1, visibleItems))
+        return max(1, share.squareRoot().rounded(.down))
+    }
+
+    /// True when a picture asked at `pixels` is decoded from the 512 px thumbnail (made smaller when `pixels` is smaller),
+    /// not from the body (§3.6, §3.10).
+    static func decodesFromThumbnail(pixels: CGFloat) -> Bool {
+        pixels <= thumbnailPixels
+    }
+
+    /// The bytes of a decoded picture as the memory counts them: its pixels × the bytes of a pixel (4 for the baked
+    /// pictures, §3.8; the contract's 64 MB ÷ 4 bytes).
     static func cost(of image: CGImage) -> Int {
-        image.bytesPerRow * image.height
+        image.width * image.height * max(4, image.bitsPerPixel / 8)
     }
 }
 
@@ -111,29 +139,42 @@ final class PaperImageCache {
         var image: CGImage
         var cost: Int
         var used: UInt64
+        /// The picture at the original's own size: it serves any bigger ask.
+        var whole: Bool
     }
     private var entries: [String: Entry] = [:]
     private var clock: UInt64 = 0
     private(set) var totalCost = 0
+    private let center: NotificationCenter
     private var warning: NSObjectProtocol?
 
-    init(limit: Int = PaperImageBudget.bytes, followsMemoryWarnings: Bool = true) {
+    /// `center`: where the memory warning (`UIApplication.didReceiveMemoryWarningNotification`) is heard (the tests hand
+    /// their own, so the app's other observers are not woken).
+    init(limit: Int = PaperImageBudget.bytes, followsMemoryWarnings: Bool = true, center: NotificationCenter = .default) {
         self.limit = max(0, limit)
+        self.center = center
         if followsMemoryWarnings {
-            warning = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
-                                                             object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.removeAll() }
+            warning = center.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
+                                         object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.handleMemoryWarning() }
             }
         }
     }
 
     deinit {
-        if let warning { NotificationCenter.default.removeObserver(warning) }
+        if let warning { center.removeObserver(warning) }
     }
 
-    /// The picture of `sha` when it is held at `pixels` px on its long side or more (marked as just used); else nil.
+    /// A memory warning: everything goes (§3.10).
+    func handleMemoryWarning() {
+        removeAll()
+    }
+
+    /// The picture of `sha` when it is held at `pixels` px on its long side or more, or held whole (marked as just used);
+    /// else nil.
     func image(sha: String, pixels: CGFloat) -> CGImage? {
-        guard var entry = entries[sha], CGFloat(max(entry.image.width, entry.image.height)) + 0.5 >= pixels else { return nil }
+        guard var entry = entries[sha],
+              entry.whole || CGFloat(max(entry.image.width, entry.image.height)) + 0.5 >= pixels else { return nil }
         clock += 1
         entry.used = clock
         entries[sha] = entry
@@ -146,15 +187,16 @@ final class PaperImageCache {
     }
 
     /// Holds `image` as the picture of `sha` (replacing the one held), then lets the least recently used go until the total
-    /// is at most `limit`. A picture bigger than `limit` is not held.
-    func insert(_ image: CGImage, sha: String) {
+    /// is at most `limit`. A picture bigger than `limit` is not held. `whole`: the decode could not be bigger (the original
+    /// is smaller than the size asked), so this picture serves any bigger ask and is not decoded again for it.
+    func insert(_ image: CGImage, sha: String, whole: Bool = false) {
         let cost = PaperImageBudget.cost(of: image)
         if let old = entries.removeValue(forKey: sha) {
             totalCost -= old.cost
         }
         guard cost <= limit else { return }
         clock += 1
-        entries[sha] = Entry(image: image, cost: cost, used: clock)
+        entries[sha] = Entry(image: image, cost: cost, used: clock, whole: whole)
         totalCost += cost
         while totalCost > limit, let oldest = entries.min(by: { $0.value.used < $1.value.used }) {
             entries.removeValue(forKey: oldest.key)

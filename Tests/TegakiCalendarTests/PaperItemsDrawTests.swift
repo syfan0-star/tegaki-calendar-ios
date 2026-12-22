@@ -414,8 +414,16 @@ final class PaperItemsDrawTests: XCTestCase {
         XCTAssertTrue(layer.showsPlaceholder)
         XCTAssertNil(layer.shownImage)
         let bits = try composite(view)
-        // The middle of the frame is the paper's colour; the mark and the words are in the grey somewhere inside.
+        // The corner of the frame is the paper's colour; the mark and the words are in the grey (#5f5a52) inside.
         XCTAssertTrue(isClose(bits.at(210, 410), (0xff, 0xfd, 0xf8), 6))
+        var grey = 0
+        for y in 405..<595 {
+            for x in 205..<495 where isClose(bits.at(CGFloat(x), CGFloat(y)), (0x5f, 0x5a, 0x52), 10) {
+                grey += 1
+            }
+        }
+        XCTAssertGreaterThan(grey, 20, "the mark and the words are drawn in the grey")
+        XCTAssertEqual(layer.placeholderStatus, .notArrived)
 
         let count = view.displayRequestCount
         let image = solid(.green)
@@ -616,7 +624,9 @@ final class PaperItemsDrawTests: XCTestCase {
     // MARK: - The memory of pictures and the budget (0q-61)
 
     func testCacheKeepsWithinItsLimitAndEmptiesOnMemoryWarning() {
-        let cache = PaperImageCache(limit: 4 * 1024 * 1024)
+        // Its own notification centre: the app's other observers of the system's memory warning are not woken.
+        let center = NotificationCenter()
+        let cache = PaperImageCache(limit: 4 * 1024 * 1024, center: center)
         let big = solid(.blue, width: 1024, height: 384)      // 1.5 MB
         let huge = solid(.blue, width: 1024, height: 1100)    // over the limit
         cache.insert(big, sha: sha("a"))
@@ -629,20 +639,49 @@ final class PaperItemsDrawTests: XCTestCase {
         XCTAssertNil(cache.image(sha: sha("a"), pixels: 2048), "too small for the size asked")
         cache.insert(huge, sha: sha("d"))
         XCTAssertNil(cache.anyImage(sha: sha("d")), "a picture over the limit is not held")
-        NotificationCenter.default.post(name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
+        center.post(name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
         RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         XCTAssertEqual(cache.count, 0)
         XCTAssertEqual(cache.totalCost, 0)
+
+        // The seam the warning goes through, called directly.
+        cache.insert(big, sha: sha("a"))
+        XCTAssertEqual(cache.count, 1)
+        cache.handleMemoryWarning()
+        XCTAssertEqual(cache.count, 0)
+    }
+
+    /// A picture held whole (its original is smaller than the size asked) serves any bigger ask, so a small original is not
+    /// decoded again and again; one not held whole is asked again.
+    func testCacheServesAWholePictureAtAnySize() {
+        let cache = PaperImageCache(followsMemoryWarnings: false)
+        cache.insert(solid(.red, width: 300, height: 200), sha: sha("a"), whole: true)
+        cache.insert(solid(.red, width: 300, height: 200), sha: sha("b"))
+        XCTAssertNotNil(cache.image(sha: sha("a"), pixels: 2048))
+        XCTAssertNil(cache.image(sha: sha("b"), pixels: 2048))
+        XCTAssertNotNil(cache.image(sha: sha("b"), pixels: 300))
+        XCTAssertEqual(PaperImageBudget.cost(of: solid(.red, width: 300, height: 200)), 300 * 200 * 4, "4 bytes a pixel")
     }
 
     func testBudgetDecidesTheDecodedSize() {
         XCTAssertEqual(PaperImageBudget.pixels(screenPixels: CGSize(width: 1000, height: 500), visibleItems: 1), 1000, accuracy: 0.01)
-        let share = PaperImageBudget.pixels(screenPixels: CGSize(width: 4000, height: 2000), visibleItems: 30)
-        XCTAssertLessThan(share, 4000)
-        XCTAssertLessThanOrEqual(share * share / 2 * 4 * 30, CGFloat(PaperImageBudget.bytes) + 1, "30 pictures stay within 64 MB")
-        XCTAssertEqual(PaperImageBudget.pixels(screenPixels: CGSize(width: 4000, height: 3000), visibleItems: 1_000), 512, accuracy: 0.01,
-                       "below the thumbnail: the thumbnail")
-        XCTAssertEqual(PaperImageBudget.pixels(screenPixels: CGSize(width: 200, height: 100), visibleItems: 1_000), 200, accuracy: 0.01)
+        XCTAssertEqual(PaperImageBudget.pixels(screenPixels: CGSize(width: 100.2, height: 50), visibleItems: 1), 101, accuracy: 0.01,
+                       "a whole number of px (the screen's side rounded up)")
+        // Whatever the count over the window (a joined window holds up to 3 × 30), the sum of the decodes, each a square of
+        // its long side at most, stays within the 64 MB memory.
+        for count in [1, 2, 30, 64, 65, 90, 1_000] {
+            let side = PaperImageBudget.pixels(screenPixels: CGSize(width: 4000, height: 3000), visibleItems: count)
+            XCTAssertEqual(side, side.rounded(), "a whole number of px")
+            XCTAssertLessThanOrEqual(side * side * 4 * CGFloat(count), CGFloat(PaperImageBudget.bytes), "\(count) pictures stay within 64 MB")
+        }
+        let thirty = PaperImageBudget.pixels(screenPixels: CGSize(width: 4000, height: 2000), visibleItems: 30)
+        XCTAssertEqual(thirty, 747, accuracy: 0.01, "the share of 30: the square root of 64 MB ÷ 4 ÷ 30, rounded down")
+        XCTAssertFalse(PaperImageBudget.decodesFromThumbnail(pixels: thirty))
+        // Below the thumbnail: the thumbnail, made smaller to the share (not the whole 512 px, which would pass 64 MB).
+        let ninety = PaperImageBudget.pixels(screenPixels: CGSize(width: 4000, height: 3000), visibleItems: 90)
+        XCTAssertEqual(ninety, 431, accuracy: 0.01)
+        XCTAssertTrue(PaperImageBudget.decodesFromThumbnail(pixels: ninety))
+        XCTAssertEqual(PaperImageBudget.pixels(screenPixels: CGSize(width: 200, height: 100), visibleItems: 90), 200, accuracy: 0.01)
     }
 
     // MARK: - Labels, hidden items, the growth
@@ -735,6 +774,59 @@ final class PaperItemsDrawTests: XCTestCase {
         XCTAssertFalse(isClose(bits.pixel(310, 120), (0xe0, 0xe9, 0xd4), 6), "the paper right of the label: \(bits.pixel(310, 120))")
     }
 
+    // MARK: - The budget over a full joined window (0q-61)
+
+    /// 90 pictures over the window (a joined window's 3 × 30), each large on the screen: every one is decoded once at the
+    /// budget's size, they all fit the 64 MB memory together, and later layouts ask for nothing more (no decode loop).
+    func testNinetyPicturesOverTheWindowAreDecodedOnce() throws {
+        let month = monthContent()
+        let source = DecodingSource()
+        var items: [PaperItem] = []
+        for index in 0..<90 {
+            let rect = CGRect(x: CGFloat(index % 10) * 140 + 5, y: CGFloat(index / 10) * 150 + 5, width: 130, height: 140)
+            items.append(try item(.photo, at: rect, on: month.layout, t: Int64(index + 1), sha: String(format: "%064x", index + 1)))
+        }
+        let board = PaperItemsBoard()
+        board.set(pageId: month.layout.pageId, items: items)
+        let view = PaperView(content: .month(month))
+        view.itemsBoard = board
+        view.itemImageSource = source
+        view.contentScaleFactor = 3
+        let zoom: CGFloat = 2
+        let size = CGSize(width: month.layout.size.width * zoom, height: month.layout.size.height * zoom)
+        view.show(visible: CGRect(origin: .zero, size: size), zoom: zoom, contentSize: size)
+        view.layoutIfNeeded()
+        XCTAssertEqual(view.itemPlacements.count, 90)
+        XCTAssertEqual(source.decodes, 90)
+        XCTAssertEqual(source.asked.max() ?? 0, 431, accuracy: 0.5, "the share of 90, under the 512 px thumbnail")
+        for _ in 0..<4 {
+            source.finish { side in self.solid(.gray, width: side, height: side) }
+            view.layoutIfNeeded()
+        }
+        XCTAssertEqual(source.decodes, 90, "no picture is decoded again")
+        XCTAssertEqual(source.cache.count, 90, "all 90 fit the memory")
+        XCTAssertLessThanOrEqual(source.cache.totalCost, PaperImageBudget.bytes)
+        let stage = try XCTUnwrap(view.itemStage)
+        XCTAssertTrue(stage.itemLayers.allSatisfy { $0.shownImage != nil }, "every photo shows its picture")
+    }
+
+    // MARK: - The pictures' arrival and the default status (the review's should and nit)
+
+    /// A source that does not say what its pictures are doing shows the quiet frame (no words) while one is decoded.
+    func testDefaultStatusIsLoading() throws {
+        let board = PaperItemsBoard()
+        let source = BareSource()
+        let day = dayLayout()
+        board.set(pageId: day.pageId, items: [try item(.photo, at: CGRect(x: 200, y: 400, width: 300, height: 200), on: day, sha: sha("f"))])
+        let view = PaperView(content: .day(DayPaperContent(layout: day)))
+        view.itemsBoard = board
+        view.itemImageSource = source
+        view.contentScaleFactor = 1
+        view.show(visible: CGRect(origin: .zero, size: PaperContent.day(DayPaperContent(layout: day)).size), zoom: 1,
+                  contentSize: PaperContent.day(DayPaperContent(layout: day)).size)
+        view.layoutIfNeeded()
+        XCTAssertEqual(try XCTUnwrap(view.itemStage?.itemLayers.first).placeholderStatus, .loading)
+    }
 }
 
 /// A source of pictures for the tests: what it holds by sha, the calls counted.
@@ -757,5 +849,45 @@ private final class FakeImageSource: PaperItemImageSource {
 
     func status(sha: String) -> PaperItemImageStatus {
         status
+    }
+}
+
+/// A source that says nothing of its pictures' status (the protocol's default) and never has one.
+@MainActor
+private final class BareSource: PaperItemImageSource {
+    func image(sha: String, pixels: CGFloat) -> CGImage? { nil }
+    func loadImage(sha: String, pixels: CGFloat, fetchBody: Bool) async -> CGImage? { nil }
+}
+
+/// A source like the media store's: a real `PaperImageCache`, a miss starts one decode per sha (counted) that `finish`
+/// completes — the picture baked at the size asked, held, then `didArrive` on the main thread.
+@MainActor
+private final class DecodingSource: PaperItemImageSource {
+    let cache = PaperImageCache(followsMemoryWarnings: false)
+    private(set) var decodes = 0
+    private(set) var asked: [CGFloat] = []
+    private var pending: [(sha: String, side: Int)] = []
+
+    func image(sha: String, pixels: CGFloat) -> CGImage? {
+        asked.append(pixels)
+        if let image = cache.image(sha: sha, pixels: pixels) { return image }
+        if !pending.contains(where: { $0.sha == sha }) {
+            pending.append((sha, Int(pixels)))
+            decodes += 1
+        }
+        return nil
+    }
+
+    func loadImage(sha: String, pixels: CGFloat, fetchBody: Bool) async -> CGImage? { nil }
+
+    func finish(_ bake: (Int) -> CGImage) {
+        let done = pending
+        pending = []
+        for (sha, side) in done {
+            cache.insert(bake(side), sha: sha)
+        }
+        for (sha, _) in done {
+            NotificationCenter.default.post(name: PaperItemImages.didArrive, object: nil, userInfo: [PaperItemImages.shaKey: sha])
+        }
     }
 }
