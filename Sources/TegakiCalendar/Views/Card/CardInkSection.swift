@@ -19,6 +19,12 @@ struct CardInkGroup: Equatable, Identifiable {
 
     var id: String { pageId }
 
+    /// The page the lines are on can be shown (「元のページで見る」): not the margins', which are written in the cards only.
+    var hasPage: Bool {
+        guard let source = source ?? CardSource(pageId: pageId) else { return false }
+        return source != .margin
+    }
+
     /// Where each of the group's cells is drawn: every cell at the origin (a group holds the lines of one cell), but the
     /// day page's `extra` below its grid (24 hours).
     var cells: [CellKey: CGRect] {
@@ -185,23 +191,51 @@ private struct CardInkPicture: View {
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white))
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             if !large, let source = group.source {
-                CardSourceChip(source: source)
+                if group.hasPage {
+                    // The chip goes to its page (§3.6 2), as the long press's 「元のページで見る」.
+                    Button {
+                        onShowSource(group.pageId)
+                    } label: {
+                        CardSourceChip(source: source)
+                            .padding(.vertical, 8)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    CardSourceChip(source: source)
+                }
             }
         }
         .contentShape(Rectangle())
-        .contextMenu {
-            Button {
-                onShowSource(group.pageId)
-            } label: {
-                Label(L.text("card.showSource"), systemImage: "arrow.up.forward.square")
-            }
-        }
+        .modifier(CardSourceMenu(group: group, onShowSource: onShowSource))
         .task(id: TaskKey(group: group, width: width)) {
             guard width > 0 else { return }
             image = CardInk.picture(group, maxSize: CGSize(width: width, height: large ? width : width * 0.6), scale: displayScale)?.image
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(group.source?.title ?? "")
+        .accessibilityActions {
+            if group.hasPage { Button(L.text("card.showSource")) { onShowSource(group.pageId) } }
+        }
+    }
+
+    private struct CardSourceMenu: ViewModifier {
+        var group: CardInkGroup
+        var onShowSource: (String) -> Void
+
+        func body(content: Content) -> some View {
+            if group.hasPage {
+                content.contextMenu {
+                    Button {
+                        onShowSource(group.pageId)
+                    } label: {
+                        Label(L.text("card.showSource"), systemImage: "arrow.up.forward.square")
+                    }
+                }
+            } else {
+                content
+            }
+        }
     }
 
     private struct TaskKey: Equatable {

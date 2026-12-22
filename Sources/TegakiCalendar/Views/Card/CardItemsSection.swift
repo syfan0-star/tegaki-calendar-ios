@@ -139,6 +139,13 @@ enum CardItems {
         return source.status(sha: sha) == .notArrived
     }
 
+    /// Whether `note` (`PaperItemImages.didArrive`) is about the picture `sha`; one without a sha is about any.
+    static func arrived(_ note: Notification, sha: String?) -> Bool {
+        guard let sha else { return false }
+        guard let came = note.userInfo?[PaperItemImages.shaKey] as? String else { return true }
+        return came == sha
+    }
+
     /// Photo columns: 2 on iPhone, 3 on iPad.
     static func columns(regular: Bool) -> Int {
         regular ? 3 : 2
@@ -247,6 +254,8 @@ private struct CardItemPicture: View {
     var sha: String?
     var imageSource: (any PaperItemImageSource)?
     var pixels: CGFloat
+    /// Moves on when this picture arrived (it was fetched, or iCloud brought it): it is read again.
+    var arrival: Int
 
     @State private var image: CGImage?
 
@@ -260,10 +269,28 @@ private struct CardItemPicture: View {
             }
         }
         .clipped()
-        .task(id: sha) {
+        .task(id: LoadKey(sha: sha, arrival: arrival)) {
             guard let sha, let imageSource else { return }
             image = imageSource.image(sha: sha, pixels: pixels)
             if image == nil { image = await imageSource.loadImage(sha: sha, pixels: pixels, fetchBody: false) }
+        }
+    }
+
+    private struct LoadKey: Equatable {
+        var sha: String?
+        var arrival: Int
+    }
+}
+
+/// A tile hears that its picture came to this device (`PaperItemImages.didArrive`, §3.8): 「まだ届いていません」 goes and the picture is
+/// read again while the card shows.
+private struct CardItemArrival: ViewModifier {
+    var sha: String?
+    @Binding var arrival: Int
+
+    func body(content: Content) -> some View {
+        content.onReceive(NotificationCenter.default.publisher(for: PaperItemImages.didArrive)) { note in
+            if CardItems.arrived(note, sha: sha) { arrival += 1 }
         }
     }
 }
@@ -272,13 +299,14 @@ private struct CardPhotoTile: View {
     var item: CardItem
     var imageSource: (any PaperItemImageSource)?
     var actions: CardItemActions
+    @State private var arrival = 0
 
     var body: some View {
         let missing = CardItems.notArrived(item, source: imageSource)
         Button {
             missing ? actions.fetch(item) : actions.open(item)
         } label: {
-            CardItemPicture(sha: item.item.img, imageSource: imageSource, pixels: 600)
+            CardItemPicture(sha: item.item.img, imageSource: imageSource, pixels: 600, arrival: arrival)
                 .aspectRatio(1, contentMode: .fill)
                 .overlay(alignment: .bottomLeading) {
                     if missing {
@@ -295,6 +323,7 @@ private struct CardPhotoTile: View {
         .buttonStyle(.plain)
         .accessibilityLabel(L.text("spoken.item.photo"))
         .modifier(CardItemMenu(item: item, actions: actions))
+        .modifier(CardItemArrival(sha: item.item.img, arrival: $arrival))
     }
 }
 
@@ -302,11 +331,12 @@ private struct CardDocumentRow: View {
     var item: CardItem
     var imageSource: (any PaperItemImageSource)?
     var actions: CardItemActions
+    @State private var arrival = 0
 
     var body: some View {
         let missing = CardItems.notArrived(item, source: imageSource)
         HStack(spacing: 12) {
-            CardItemPicture(sha: item.item.img, imageSource: imageSource, pixels: 200)
+            CardItemPicture(sha: item.item.img, imageSource: imageSource, pixels: 200, arrival: arrival)
                 .frame(width: 44, height: 56)
                 .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
@@ -329,6 +359,7 @@ private struct CardDocumentRow: View {
         .contentShape(Rectangle())
         .onTapGesture { missing ? actions.fetch(item) : actions.open(item) }
         .modifier(CardItemMenu(item: item, actions: actions))
+        .modifier(CardItemArrival(sha: item.item.img, arrival: $arrival))
     }
 }
 
