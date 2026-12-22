@@ -599,7 +599,7 @@ final class PaperItemDragController: ObservableObject {
         haptics.play(.drop)
         reselect(pageId: move.pageId, id: newId, in: page)
         keepUndo(UndoFrame(pageId: move.pageId, kind: .replaced(newId: newId, old: old), inkCount: inkCount, createdAt: clock.now),
-                 notice: "toast.item.moved")
+                 notice: L.text("toast.item.moved"))
     }
 
     private func commitResize(_ resize: Resize) {
@@ -617,7 +617,7 @@ final class PaperItemDragController: ObservableObject {
         haptics.play(.drop)
         reselect(pageId: resize.pageId, id: newId, in: page)
         keepUndo(UndoFrame(pageId: resize.pageId, kind: .replaced(newId: newId, old: old), inkCount: inkCount, createdAt: clock.now),
-                 notice: "toast.item.resized")
+                 notice: L.text("toast.item.resized"))
     }
 
     /// 「削除」 (no question: 「取り消す」 or ↶ brings it back, §3.1 row 14).
@@ -630,7 +630,7 @@ final class PaperItemDragController: ObservableObject {
         guard let old = storedJSON(pageId: pageId, id: item.id),
               write(pageId, { PaperItemEdit.remove(ids: [item.id], from: $0, now: now) }) != nil else { return }
         if selection?.item.id == item.id { deselect() }
-        keepUndo(UndoFrame(pageId: pageId, kind: .deleted(old), inkCount: inkCount, createdAt: clock.now), notice: "toast.item.deleted")
+        keepUndo(UndoFrame(pageId: pageId, kind: .deleted(old), inkCount: inkCount, createdAt: clock.now), notice: L.text("toast.item.deleted"))
         refreshMirror()
     }
 
@@ -756,7 +756,7 @@ final class PaperItemDragController: ObservableObject {
                 do {
                     imported = try await self.importer.picture(at: url, origin: origin, copy: copy)
                 } catch {
-                    failure = (error as? PhotoImport.Failure) == .tooLarge ? "import.imageTooLarge" : "import.photoFailed"
+                    failure = (error as? PhotoImport.Failure) == .tooLarge ? L.text("import.imageTooLarge") : L.text("import.photoFailed")
                     continue
                 }
                 // §3.5: the heading's page changed meanwhile (K-3): what is not added yet is not added.
@@ -799,8 +799,8 @@ final class PaperItemDragController: ObservableObject {
             do {
                 imported = try await self.importer.pdf(at: url)
             } catch {
-                let key = (error as? PDFImport.Failure) == .tooLarge ? "import.pdfTooLarge" : "import.pdfRefused"
-                self.endPaste(target: target, added: [], lastPage: nil, skipped: 0, notAdded: 0, failure: key)
+                let text = (error as? PDFImport.Failure) == .tooLarge ? L.text("import.pdfTooLarge") : L.text("import.pdfRefused")
+                self.endPaste(target: target, added: [], lastPage: nil, skipped: 0, notAdded: 0, failure: text)
                 return
             }
             guard generation == self.pasteGeneration, self.pasteTarget()?.pageId == target.pageId else {
@@ -873,7 +873,7 @@ final class PaperItemDragController: ObservableObject {
         } else if skipped > 0 {
             onEffect(.toast(L.plural("paste.someSkipped", count: skipped, L.count(skipped)), isError: false, undo: nil))
         } else if let failure {
-            onEffect(.toast(L.text(failure), isError: true, undo: nil))
+            onEffect(.toast(failure, isError: true, undo: nil))
         }
         refreshMirror()
     }
@@ -1001,7 +1001,7 @@ final class PaperItemDragController: ObservableObject {
         }
         onEffect(.keptUndo)
         if let notice {
-            onEffect(.toast(L.text(notice), isError: false, undo: id))
+            onEffect(.toast(notice, isError: false, undo: id))
         }
         refreshMirror()
     }

@@ -8,16 +8,17 @@ enum PaperItemMenuAction: Equatable, Hashable, Sendable {
     case pages
     /// 「削除」: no question first (「取り消す」 or ↶ brings it back; `.deleteSelection` while read only).
     case delete
-    /// The door a later version adds through (1.8's 「この日の中身」): an id of its own and the key of its title. 1.7 makes none.
-    case extra(id: String, titleKey: String)
+    /// The door a later version adds through (1.8's 「この日の中身」): an id of its own and its title (already in the person's
+    /// language: the caller's `L.text` with a literal key, so the strings lint sees the key). 1.7 makes none.
+    case extra(id: String, title: String)
 
-    /// The key of the title (§7.1).
-    var titleKey: String {
+    /// The title in the person's language (§7.1 `item.menu.*`; literal keys for the strings lint, L-8).
+    var title: String {
         switch self {
-        case .open: return "item.menu.open"
-        case .pages: return "item.menu.pages"
-        case .delete: return "item.menu.delete"
-        case .extra(_, let titleKey): return titleKey
+        case .open: return L.text("item.menu.open")
+        case .pages: return L.text("item.menu.pages")
+        case .delete: return L.text("item.menu.delete")
+        case .extra(_, let title): return title
         }
     }
 
