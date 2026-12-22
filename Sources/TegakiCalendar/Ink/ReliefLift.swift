@@ -89,8 +89,15 @@ enum ReliefLiftEvent: Equatable, Sendable {
 
 /// The finger's state of hold then up (§3.3), pure: the recogniser hands it the slab, the points (the window's coordinates, pt,
 /// y down) and the touches' times (`UITouch.timestamp`, s), and sends what it answers. The decisions are the Kit's
-/// `StopUpTracker` (role K); here the slab, the release velocity from the last move and the promise of `ReliefLiftEvent`.
+/// `StopUpTracker` (role K); here the slab, the release velocity from the last move, 1.5's press time by the touches' own times
+/// and the promise of `ReliefLiftEvent`.
 struct ReliefLiftTracker: Equatable, Sendable {
+    /// A lift-off this close to the last point (pt) is no move of its own: UIKit often hands the last moved point again a few ms
+    /// later as the lift-off, and the release velocity stays the last move's (a fast flick flips, §3.3 row 7).
+    static let liftOffStill: CGFloat = 0.5
+    /// A finger that rested longer than this (s) after its last move before it lifted was no flick: its release velocity is 0.
+    static let restBeforeLift: TimeInterval = 0.05
+
     /// The Kit's state of the finger (§3.3's table).
     private(set) var stopUp = StopUpTracker()
     /// The slab the finger came down on; nil before the first touch.
@@ -105,6 +112,10 @@ struct ReliefLiftTracker: Equatable, Sendable {
     private(set) var velocity: CGVector = .zero
     /// The last tilt sent (not sent again while the finger rests).
     private var lastProgress: CGFloat?
+    /// 1.5's press time after the touch-down (s; `EventPress.duration`, 「指でも書く」 off). A waiting or armed finger whose
+    /// time, move or lift comes at or after it fails as at the press's timer, so a late timer never lets the slab tilt beside the
+    /// long press (§3.3: one gesture begins, never two).
+    private(set) var pressDuration: TimeInterval = EventPress.duration
 
     init() {}
 
@@ -117,34 +128,44 @@ struct ReliefLiftTracker: Equatable, Sendable {
     }
 
     /// A finger came down on `slab` at `point` (window pt) at `time`. While the Pencil touches and for `liftPencilQuiet` after it
-    /// lifted (`sincePencilUp`), the Kit's tracker fails at once. Answers the phase (`.waiting` or `.failed`); sends nothing.
+    /// lifted (`sincePencilUp`), the Kit's tracker fails at once. `pressDuration`: 1.5's press time for this finger. Answers the
+    /// phase (`.waiting` or `.failed`); sends nothing.
     @discardableResult
     mutating func down(on slab: ReliefSlab, at point: CGPoint, time: TimeInterval, pencilDown: Bool,
-                       sincePencilUp: TimeInterval?) -> StopUpPhase {
+                       sincePencilUp: TimeInterval?, pressDuration: TimeInterval = EventPress.duration) -> StopUpPhase {
         self = ReliefLiftTracker()
         self.slab = slab
+        self.pressDuration = pressDuration
         lastPoint = point
         lastTime = time
         stopUp.down(at: point, time: time, pencilDown: pencilDown, sincePencilUp: sincePencilUp)
         return stopUp.phase
     }
 
-    /// The time went on with the finger still (the recogniser's timer at `armDelay`).
+    /// The time went on with the finger still (the recogniser's timer at `armDelay`; at or after the press time it fails).
     mutating func time(_ time: TimeInterval) -> [ReliefLiftEvent] {
-        step(nil) { $0.timeReached(time) }
+        pressTimeIfDue(time) + step(nil) { $0.timeReached(time) }
     }
 
-    /// The finger moved to `point` at `time`.
+    /// The finger moved to `point` at `time` (at or after the press time, a finger not yet tilting fails first).
     mutating func move(to point: CGPoint, time: TimeInterval) -> [ReliefLiftEvent] {
+        let press = pressTimeIfDue(time)
         sample(point, time)
-        return step(.moved) { $0.move(to: point, time: time) }
+        return press + step(.moved) { $0.move(to: point, time: time) }
     }
 
-    /// The finger lifted at `point` at `time`; the release velocity is the last move's (or this last bit's).
+    /// The finger lifted at `point` at `time`. The release velocity is the last move's: a lift-off within `liftOffStill` of the
+    /// last point adds no sample (it would make the velocity 0), one farther is the last bit's own move, and a finger that rested
+    /// longer than `restBeforeLift` before it lifted has none.
     mutating func up(at point: CGPoint, time: TimeInterval) -> [ReliefLiftEvent] {
-        sample(point, time)
+        let press = pressTimeIfDue(time)
+        if hypot(point.x - lastPoint.x, point.y - lastPoint.y) >= Self.liftOffStill {
+            sample(point, time)
+        } else if time - lastTime > Self.restBeforeLift {
+            velocity = .zero
+        }
         let velocity = self.velocity
-        return step(nil) { $0.up(at: point, velocity: velocity, time: time) }
+        return press + step(nil) { $0.up(at: point, velocity: velocity, time: time) }
     }
 
     /// 1.5's long press reached its time: a waiting or armed finger fails (the press goes on), a tilt goes on.
@@ -159,6 +180,13 @@ struct ReliefLiftTracker: Equatable, Sendable {
         guard isActive else { return [] }
         isActive = false
         return [.cancelled(reason)]
+    }
+
+    /// The press time by the touches' own times (§3.3 row 5): at or after `pressDuration` from the touch-down a waiting or armed
+    /// finger fails as at the press's timer (`pressTime()`); a tilt goes on.
+    private mutating func pressTimeIfDue(_ time: TimeInterval) -> [ReliefLiftEvent] {
+        guard time - stopUp.downTime >= pressDuration, stopUp.phase == .waiting || stopUp.phase == .armed else { return [] }
+        return pressTime()
     }
 
     /// The canvas leaves the window (R8-9): the owed end, if any, as `.cancelled(.window)`; the tracker is emptied.
@@ -236,6 +264,8 @@ final class ReliefLiftRecognizer: UIGestureRecognizer {
     var onLift: (ReliefLiftEvent) -> Void = { _ in }
     /// The clock of `UITouch.timestamp` (s), read by the timers; the tests pin it.
     var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    /// The timers' wait (s); the tests record it and go on at once.
+    var sleep: (TimeInterval) async -> Void = { seconds in try? await Task.sleep(for: .seconds(seconds)) }
     /// 1.5's press time with 「指でも書く」 off (hold then up is off with it on).
     var pressDuration: TimeInterval = EventPress.duration
     /// The finger's state.
@@ -317,7 +347,7 @@ final class ReliefLiftRecognizer: UIGestureRecognizer {
         let pencil = self.pencil()
         let since = pencil.lastPencilUp.map { clock().timeIntervalSince($0) }.flatMap { $0 >= 0 ? $0 : nil }
         guard tracker.down(on: slab, at: touch.location(in: nil), time: touch.timestamp, pencilDown: pencil.pencilsDown > 0,
-                           sincePencilUp: since) != .failed else {
+                           sincePencilUp: since, pressDuration: pressDuration) != .failed else {
             state = .failed
             return
         }
@@ -387,16 +417,20 @@ final class ReliefLiftRecognizer: UIGestureRecognizer {
         for event in events { onLift(event) }
     }
 
-    /// The arm at `armDelay` and 1.5's press time after the touch-down, on the main actor (the canvas's watches' form).
+    /// The arm at `armDelay` and 1.5's press time after the touch-down, on the main actor (the canvas's watches' form). Both are
+    /// counted from the touch's own time (`uptime` is `UITouch.timestamp`'s clock), so a late arm does not move the press later;
+    /// a timer later still is met by the tracker, which reads the press time from the touches' times too.
     private func startTimers() {
         timerGeneration += 1
         let generation = timerGeneration
-        let arm = ReliefNumbers.armDelay, press = pressDuration
+        let down = tracker.stopUp.downTime
+        let arm = down + ReliefNumbers.armDelay, press = down + pressDuration
+        let sleep = self.sleep, uptime = self.uptime
         Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(arm))
+            await sleep(max(0, arm - uptime()))
             guard let self, self.timerGeneration == generation else { return }
             self.armTimeReached()
-            try? await Task.sleep(for: .seconds(max(0, press - arm)))
+            await sleep(max(0, press - uptime()))
             guard self.timerGeneration == generation else { return }
             self.pressTimeReached()
         }
