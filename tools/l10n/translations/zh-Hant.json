@@ -529,6 +529,18 @@
       "jaSha1": "9ff79abfce",
       "text": "資料檔案（JSON，所有頁面）"
     },
+    "export.media.done": {
+      "jaSha1": "346708ac1c",
+      "text": "已匯出照片和 PDF"
+    },
+    "export.media.missing.one": {
+      "jaSha1": "51c3032c80",
+      "text": "尚未下載的 %@ 個項目未包含在內"
+    },
+    "export.media.missing.other": {
+      "jaSha1": "51c3032c80",
+      "text": "尚未下載的 %@ 個項目未包含在內"
+    },
     "export.nothing": {
       "jaSha1": "4c53d27de4",
       "text": "沒有可匯出的手寫內容"
@@ -749,6 +761,10 @@
       "jaSha1": "fde96141cf",
       "text": "有些頁面的線條非常多"
     },
+    "import.imageTooLarge": {
+      "jaSha1": "b1754cac0c",
+      "text": "此影像太大，無法插入"
+    },
     "import.invalidJSON": {
       "jaSha1": "2cdc2663c0",
       "text": "無法讀取檔案"
@@ -768,6 +784,18 @@
     "import.otherWeekStart.sunday": {
       "jaSha1": "56ce607cfd",
       "text": "匯入的週頁面中，有一部分在將一週的第一天設為週日後可以看到。"
+    },
+    "import.pdfRefused": {
+      "jaSha1": "28c8ca46a2",
+      "text": "無法插入此 PDF"
+    },
+    "import.pdfTooLarge": {
+      "jaSha1": "8a50900731",
+      "text": "此 PDF 太大，無法插入（最多 20 MB）"
+    },
+    "import.photoFailed": {
+      "jaSha1": "55fb61e79e",
+      "text": "無法插入此照片"
     },
     "import.progress.one": {
       "jaSha1": "2c2cacba2a",
@@ -828,6 +856,30 @@
     "info.translationNote": {
       "jaSha1": "759b80ff62",
       "text": "此 App 的譯文由 AI 製作，並透過譯回日文進行核對。目前尚未經過母語人士審閱。如果發現錯誤，請來信 syfan0@gmail.com。"
+    },
+    "item.menu.delete": {
+      "jaSha1": "5cbdf1fd70",
+      "text": "刪除"
+    },
+    "item.menu.open": {
+      "jaSha1": "119daf93ee",
+      "text": "打開"
+    },
+    "item.menu.pages": {
+      "jaSha1": "106933a6c1",
+      "text": "顯示的頁面"
+    },
+    "item.missingInCloud": {
+      "jaSha1": "0cd7462ead",
+      "text": "原始照片不在 iCloud 中"
+    },
+    "item.notArrived": {
+      "jaSha1": "c386d0aa68",
+      "text": "尚未下載"
+    },
+    "item.pdfBadge": {
+      "jaSha1": "519b80d8da",
+      "text": "PDF · %@"
     },
     "kit.app.name": {
       "jaSha1": "5b2537ae89",
@@ -1005,6 +1057,62 @@
       "jaSha1": "653f5f79ca",
       "text": "年繳"
     },
+    "label.color.rose": {
+      "jaSha1": "caaf2acdb2",
+      "text": "粉紅色"
+    },
+    "label.color.sage": {
+      "jaSha1": "f22758bf8f",
+      "text": "綠色"
+    },
+    "label.color.sky": {
+      "jaSha1": "d2dddf0d44",
+      "text": "淺藍色"
+    },
+    "label.color.stone": {
+      "jaSha1": "5378733ecf",
+      "text": "灰色"
+    },
+    "label.color.yellow": {
+      "jaSha1": "7720f8ea0a",
+      "text": "黃色"
+    },
+    "label.sheet.add": {
+      "jaSha1": "3fe4edb27d",
+      "text": "插入"
+    },
+    "label.sheet.color": {
+      "jaSha1": "1391f4a4c6",
+      "text": "顏色"
+    },
+    "label.sheet.done": {
+      "jaSha1": "1cae18a9a4",
+      "text": "完成"
+    },
+    "label.sheet.placeholder": {
+      "jaSha1": "2208d850af",
+      "text": "輸入文字"
+    },
+    "label.sheet.size": {
+      "jaSha1": "1014180b91",
+      "text": "文字大小"
+    },
+    "label.sheet.title": {
+      "jaSha1": "43f6623d1c",
+      "text": "文字標籤"
+    },
+    "label.size.large": {
+      "jaSha1": "0889c34972",
+      "text": "大"
+    },
+    "label.size.medium": {
+      "jaSha1": "0869071c92",
+      "text": "中"
+    },
+    "label.size.small": {
+      "jaSha1": "922517cc73",
+      "text": "小"
+    },
     "license.contributors": {
       "jaSha1": "303fb674b8",
       "text": "Contributors: %@"
@@ -1096,6 +1204,42 @@
     "paper.memo": {
       "jaSha1": "9060a06d59",
       "text": "備忘"
+    },
+    "paste.file": {
+      "jaSha1": "6422db7e92",
+      "text": "檔案"
+    },
+    "paste.full": {
+      "jaSha1": "8d6cfdc698",
+      "text": "此頁面無法再插入（最多 30 個）"
+    },
+    "paste.label": {
+      "jaSha1": "43f6623d1c",
+      "text": "文字標籤"
+    },
+    "paste.pageChanged.one": {
+      "jaSha1": "4955682135",
+      "text": "頁面已切換，有 %@ 張照片未插入"
+    },
+    "paste.pageChanged.other": {
+      "jaSha1": "4955682135",
+      "text": "頁面已切換，有 %@ 張照片未插入"
+    },
+    "paste.photo": {
+      "jaSha1": "1f4ae9397e",
+      "text": "照片"
+    },
+    "paste.someSkipped.one": {
+      "jaSha1": "13edf2c2e1",
+      "text": "有 %@ 張照片未插入（每頁最多 30 個）"
+    },
+    "paste.someSkipped.other": {
+      "jaSha1": "13edf2c2e1",
+      "text": "有 %@ 張照片未插入（每頁最多 30 個）"
+    },
+    "paste.yearRefused": {
+      "jaSha1": "31aad514fb",
+      "text": "年頁面無法插入。請在日、週或月頁面中插入"
     },
     "paywall.after.paid": {
       "jaSha1": "7eed0f4ad1",
@@ -1221,6 +1365,22 @@
       "jaSha1": "dcb5ff5c0d",
       "text": "每月 %@"
     },
+    "pdf.pages.page": {
+      "jaSha1": "e0587d9fa6",
+      "text": "第 %@ 頁"
+    },
+    "pdf.pages.title": {
+      "jaSha1": "106933a6c1",
+      "text": "顯示的頁面"
+    },
+    "preview.lowData": {
+      "jaSha1": "ff982891f0",
+      "text": "由於低數據模式已開啟，未下載原始照片"
+    },
+    "preview.notArrived": {
+      "jaSha1": "c386d0aa68",
+      "text": "尚未下載"
+    },
     "recurrence.futureEvents": {
       "jaSha1": "91127e54b9",
       "text": "此次及之後"
@@ -1344,6 +1504,10 @@
     "settings.data.erase.confirm": {
       "jaSha1": "cc735c87c7",
       "text": "清除"
+    },
+    "settings.data.erase.media": {
+      "jaSha1": "12c5be6b9f",
+      "text": "插入的照片、PDF 和文字標籤也會從這部裝置和 iCloud 中清除。"
     },
     "settings.data.erase.question.cloud": {
       "jaSha1": "0954331716",
@@ -1545,6 +1709,34 @@
       "jaSha1": "b18fc2bf4e",
       "text": "點兩下和擠壓會執行你在 iPad 的「設定」> Apple Pencil 中選擇的動作"
     },
+    "settings.media.export": {
+      "jaSha1": "9d828a63b6",
+      "text": "匯出照片和 PDF"
+    },
+    "settings.media.footer": {
+      "jaSha1": "97cc412cda",
+      "text": "「匯出照片和 PDF」可將這部裝置上的照片和 PDF 合併為一個 zip 檔案。「匯出手寫內容」的資料檔案不包含照片和 PDF 本身。"
+    },
+    "settings.media.header": {
+      "jaSha1": "e8dd9ef436",
+      "text": "照片和 PDF"
+    },
+    "settings.media.quota": {
+      "jaSha1": "fe569f0b91",
+      "text": "iCloud 儲存空間不足，照片和 PDF 暫未傳送。"
+    },
+    "settings.media.total": {
+      "jaSha1": "65b94008f9",
+      "text": "這部裝置：照片 %1$@ · PDF %2$@，共 %3$@"
+    },
+    "settings.media.unsent.one": {
+      "jaSha1": "f22a141199",
+      "text": "尚未傳送：%@"
+    },
+    "settings.media.unsent.other": {
+      "jaSha1": "f22a141199",
+      "text": "尚未傳送：%@"
+    },
     "settings.memoPaper.dots": {
       "jaSha1": "8d10b101a1",
       "text": "點陣"
@@ -1740,6 +1932,58 @@
     "span.stageTwo.notice": {
       "jaSha1": "a8da928830",
       "text": "此頁面的線條非常多，因此不橫向相連，而是一次顯示一頁。書寫的內容保持原樣。"
+    },
+    "spoken.item.bigger": {
+      "jaSha1": "824519f9d4",
+      "text": "放大"
+    },
+    "spoken.item.delete": {
+      "jaSha1": "5cbdf1fd70",
+      "text": "刪除"
+    },
+    "spoken.item.down": {
+      "jaSha1": "0173cd1c47",
+      "text": "向下移動"
+    },
+    "spoken.item.label": {
+      "jaSha1": "98905b7951",
+      "text": "文字標籤，%@"
+    },
+    "spoken.item.left": {
+      "jaSha1": "9b89b91767",
+      "text": "向左移動"
+    },
+    "spoken.item.notArrived": {
+      "jaSha1": "c0f4e500d1",
+      "text": "，尚未下載"
+    },
+    "spoken.item.pdf.one": {
+      "jaSha1": "eb2247b38d",
+      "text": "PDF，%1$@，%2$@ 頁"
+    },
+    "spoken.item.pdf.other": {
+      "jaSha1": "eb2247b38d",
+      "text": "PDF，%1$@，%2$@ 頁"
+    },
+    "spoken.item.pdfPage": {
+      "jaSha1": "1e85f69561",
+      "text": "顯示第 %@ 頁"
+    },
+    "spoken.item.photo": {
+      "jaSha1": "1f4ae9397e",
+      "text": "照片"
+    },
+    "spoken.item.right": {
+      "jaSha1": "2e70cc7695",
+      "text": "向右移動"
+    },
+    "spoken.item.smaller": {
+      "jaSha1": "5098966963",
+      "text": "縮小"
+    },
+    "spoken.item.up": {
+      "jaSha1": "ce8c023ffa",
+      "text": "向上移動"
     },
     "store.error.productNotFound": {
       "jaSha1": "a6f401a2bf",
@@ -1969,6 +2213,18 @@
       "jaSha1": "a7416b4c53",
       "text": "備忘欄到此為止"
     },
+    "toast.item.deleted": {
+      "jaSha1": "178ad17678",
+      "text": "已刪除"
+    },
+    "toast.item.moved": {
+      "jaSha1": "79bb708503",
+      "text": "已移動"
+    },
+    "toast.item.resized": {
+      "jaSha1": "a8764b4841",
+      "text": "已更改大小"
+    },
     "toast.pinchHint": {
       "jaSha1": "b5c7aed169",
       "text": "兩指張開可放大，兩指捏合可縮小"
@@ -2184,6 +2440,14 @@
     "toolbar.moveTo.top": {
       "jaSha1": "e500829f4a",
       "text": "移到頂端"
+    },
+    "toolbar.paste": {
+      "jaSha1": "3fe4edb27d",
+      "text": "插入"
+    },
+    "toolbar.paste.hint": {
+      "jaSha1": "a2396211c5",
+      "text": "插入照片、檔案或文字標籤"
     },
     "toolbar.pin": {
       "jaSha1": "16d003ddf3",

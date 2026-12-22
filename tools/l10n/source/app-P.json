@@ -539,6 +539,41 @@
         "Views/PageHeaderView.swift"
       ]
     },
+    "item.missingInCloud": {
+      "args": [],
+      "comment": "紙の上の写真・PDF の枠の字（12 pt）。取りに行ったが iCloud にも無い（1.7、契約 §3.7 の missing・§7.1 の字）。PDF の時も同じ字（契約の字のまま「写真」）。SUPPORT が引用符で引く",
+      "glossary": [],
+      "ja": "元の写真が iCloud にありません",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Paper/PaperItemsLayer.swift"
+      ]
+    },
+    "item.notArrived": {
+      "args": [],
+      "comment": "紙の上の、まだ届いていない写真・PDF の枠の、真ん中の印の下の字（12 pt。枠の幅に入る時だけ出る。1.7、契約 §3.10）。短く。preview.notArrived と同じ字。SUPPORT が引用符で引く",
+      "glossary": [],
+      "ja": "まだ届いていません",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Paper/PaperItemsLayer.swift"
+      ]
+    },
+    "item.pdfBadge": {
+      "args": [
+        "全部のページ数"
+      ],
+      "comment": "紙の上の小さな札（6 字まで。%@ のページ数を除いた字の数）。PDF の右上に、全部のページの数を「PDF・12」の形で出す（1.7、契約 §3.10・§7.1）。%@ はページ数（L.count）。複数形にしない（数字だけ）。ja の「・」はかなの字なので、ほかの言語は「 · 」（U+00B7、export.done.json と同じ）",
+      "glossary": [],
+      "ja": "PDF・%@",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Paper/PaperItemsLayer.swift"
+      ]
+    },
     "paper.freeMemo": {
       "args": [],
       "comment": "日と週のページの 24 時より下の欄の見出し。日のページには「メモ」もあるので別の語にする。字間 0.15 em/字。上限は「幅 ＋ 0.15 em × 字数」が 8.0 em（F-6。de「Freie Notizen」で 7.73 em）",
@@ -571,6 +606,175 @@
       "where": [
         "Paper/MonthPaper.swift",
         "Paper/DayPaper.swift"
+      ]
+    },
+    "spoken.item.bigger": {
+      "args": [],
+      "comment": "読み上げ（VoiceOver）の操作の名前。写真・PDF・文字の札を 1.2 倍に大きくする（1.7、契約 §3.13）",
+      "glossary": [
+        "読み上げの操作"
+      ],
+      "ja": "大きくする",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Views/ItemAccessibility.swift"
+      ]
+    },
+    "spoken.item.delete": {
+      "args": [],
+      "comment": "読み上げ（VoiceOver）の操作の名前。確かめを通して消す（1.7、契約 §3.13。1.5 の E-1）。event.delete と同じ字",
+      "glossary": [
+        "読み上げの操作"
+      ],
+      "ja": "削除",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Views/ItemAccessibility.swift"
+      ]
+    },
+    "spoken.item.down": {
+      "args": [],
+      "comment": "読み上げ（VoiceOver）の操作の名前。写真・PDF・文字の札を下へ 20 lu 動かす（1.7、契約 §3.13）。event.action.* と同じ形",
+      "glossary": [
+        "読み上げの操作"
+      ],
+      "ja": "下へ動かす",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Views/ItemAccessibility.swift"
+      ]
+    },
+    "spoken.item.label": {
+      "args": [
+        "札の文の頭 100 字"
+      ],
+      "comment": "読み上げ。紙の上の文字の札の要素の名前。%@ は札の文の頭 100 字（1.7、契約 §3.13）。「文字の札」は paste.label と同じ語。SUPPORT が「文字の札、文」で引く",
+      "glossary": [
+        "文字の札"
+      ],
+      "ja": "文字の札、%@",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Views/ItemAccessibility.swift"
+      ]
+    },
+    "spoken.item.left": {
+      "args": [],
+      "comment": "読み上げ（VoiceOver）の操作の名前。写真・PDF・文字の札を左へ 20 lu 動かす（1.7、契約 §3.13）。event.action.* と同じ形",
+      "glossary": [
+        "読み上げの操作"
+      ],
+      "ja": "左へ動かす",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Views/ItemAccessibility.swift"
+      ]
+    },
+    "spoken.item.notArrived": {
+      "args": [],
+      "comment": "読み上げ。写真・PDF の要素の名前（spoken.item.photo・spoken.item.pdf）の後ろにそのままつなぐ字（まだ届いていない時。1.7、契約 §3.13 の「、まだ届いていません」を足す）。名前にそのまま続くので、値の頭に区切りを入れる（ja「、」、en「, 」）。kit.holiday.estimatedSuffix と同じ扱い",
+      "glossary": [],
+      "ja": "、まだ届いていません",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Views/ItemAccessibility.swift"
+      ]
+    },
+    "spoken.item.pdf.one": {
+      "args": [
+        "PDF の名前",
+        "全部のページ数"
+      ],
+      "comment": "読み上げ。紙の上の PDF の要素の名前。%1$@ は PDF の名前（ファイル名、拡張子なし）、%2$@ は全部のページ数（L.count。複数形はこの数で選ぶ）（1.7、契約 §3.13）。SUPPORT が「PDF、名前、3 ページ」で引く",
+      "glossary": [],
+      "ja": "PDF、%1$@、%2$@ ページ",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Views/ItemAccessibility.swift"
+      ]
+    },
+    "spoken.item.pdf.other": {
+      "args": [
+        "PDF の名前",
+        "全部のページ数"
+      ],
+      "comment": "読み上げ。紙の上の PDF の要素の名前。%1$@ は PDF の名前（ファイル名、拡張子なし）、%2$@ は全部のページ数（L.count。複数形はこの数で選ぶ）（1.7、契約 §3.13）。SUPPORT が「PDF、名前、3 ページ」で引く",
+      "glossary": [],
+      "ja": "PDF、%1$@、%2$@ ページ",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Views/ItemAccessibility.swift"
+      ]
+    },
+    "spoken.item.pdfPage": {
+      "args": [
+        "ページの番号"
+      ],
+      "comment": "読み上げ。PDF の要素の値（accessibilityValue）。紙に出しているページ。%@ はページの番号（1 から、L.count）（1.7、契約 §3.13・§7.1。UI テストが読む印）",
+      "glossary": [],
+      "ja": "%@ ページ目を表示",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Views/ItemAccessibility.swift"
+      ]
+    },
+    "spoken.item.photo": {
+      "args": [],
+      "comment": "読み上げ（VoiceOver）。紙の上の写真の要素の名前（1.7、契約 §3.13）。まだ届いていない時は spoken.item.notArrived を後ろにつなぐ",
+      "glossary": [],
+      "ja": "写真",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Views/ItemAccessibility.swift"
+      ]
+    },
+    "spoken.item.right": {
+      "args": [],
+      "comment": "読み上げ（VoiceOver）の操作の名前。写真・PDF・文字の札を右へ 20 lu 動かす（1.7、契約 §3.13）。event.action.* と同じ形",
+      "glossary": [
+        "読み上げの操作"
+      ],
+      "ja": "右へ動かす",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Views/ItemAccessibility.swift"
+      ]
+    },
+    "spoken.item.smaller": {
+      "args": [],
+      "comment": "読み上げ（VoiceOver）の操作の名前。写真・PDF・文字の札を 1/1.2 倍に小さくする（1.7、契約 §3.13）",
+      "glossary": [
+        "読み上げの操作"
+      ],
+      "ja": "小さくする",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Views/ItemAccessibility.swift"
+      ]
+    },
+    "spoken.item.up": {
+      "args": [],
+      "comment": "読み上げ（VoiceOver）の操作の名前。写真・PDF・文字の札を上へ 20 lu 動かす（1.7、契約 §3.13）。event.action.* と同じ形",
+      "glossary": [
+        "読み上げの操作"
+      ],
+      "ja": "上へ動かす",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Views/ItemAccessibility.swift"
       ]
     }
   },
