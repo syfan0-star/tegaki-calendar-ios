@@ -14,11 +14,32 @@ enum MonthPaper: PaperRenderer {
     private static var readable: CGFloat { ZoomPolicy.readableZoom(.month) }
 
     static func draw(_ content: MonthPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView) {
+        drawPaper(content, in: ctx, dirty: dirty, zoom: zoom, view: view)
+        drawEvents(content, in: ctx, dirty: dirty, zoom: zoom, view: view)
+    }
+
+    /// 1.7 (docs/R1_7_CONTRACT.md §3.10, 0q-59): the paper part of `draw` — the tints, the grid, the memo area and the date
+    /// labels, the same calls in the same order. A paper that shows items draws this in `PaperView.draw`, the items above it
+    /// (`PaperItemsLayer`) and the events part above them (`drawEvents`, the events layer). `draw` is the two parts in a row,
+    /// so a paper without items is 1.6.1's, pixel for pixel.
+    static func drawPaper(_ content: MonthPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView) {
         let scale = view.contentScaleFactor
         drawTints(ctx, content: content, dirty: dirty)
         drawGridLines(ctx, layout: content.layout, zoom: zoom, scale: scale)
         drawMemoArea(ctx, layout: content.layout, dirty: dirty, zoom: zoom, scale: scale, style: view.memoPaper)
         drawDateLabels(ctx, content: content, dirty: dirty, zoom: zoom)
+    }
+
+    /// 1.7 (§3.10, 0q-59, 0q-70): the events part of `draw` — the all-day bars and the timed chips, the same calls in the same
+    /// order. `under` are the items' rects (paper units of this page): where a bar or a chip meets one, the paper's colour at
+    /// 0.85 is laid first (`PaperItemUnderlay`; the chip's text sits on the paper, so its frame is the text's box). Empty (the
+    /// default, every paper without items): nothing is laid.
+    static func drawEvents(_ content: MonthPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView,
+                           under items: [CGRect] = []) {
+        if !items.isEmpty {
+            PaperItemUnderlay.fill(ctx, events: content.bars.map(\.frame), corner: 4, items: items, dirty: dirty)
+            PaperItemUnderlay.fill(ctx, events: content.chips.map(\.frame), items: items, dirty: dirty)
+        }
         drawAllDayBars(ctx, content: content, dirty: dirty, zoom: zoom)
         drawTimedChips(ctx, content: content, dirty: dirty, zoom: zoom)
     }

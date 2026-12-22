@@ -1,3 +1,4 @@
+import InkModel
 import Layout
 import UIKit
 
@@ -173,12 +174,16 @@ protocol PaperRenderer {
 @MainActor
 final class PaperView: UIView {
     var content: PaperContent {
-        didSet { setNeedsDisplay() }
+        didSet {
+            setNeedsDisplay()
+            itemsDidChange(redrawing: true)
+        }
     }
 
     var zoomScale: CGFloat {
         didSet {
             if zoomScale != oldValue { setNeedsDisplay() }
+            if zoomScale != oldValue, itemStage != nil { setNeedsLayout() }
         }
     }
 
@@ -193,6 +198,7 @@ final class PaperView: UIView {
     var span: PaperSpan? {
         didSet {
             if span != oldValue { setNeedsDisplay() }
+            if span != oldValue { itemsDidChange(redrawing: true) }
         }
     }
 
@@ -219,6 +225,40 @@ final class PaperView: UIView {
     /// How many times a redraw was requested (`setNeedsDisplay()`); the tests watch it.
     private(set) var displayRequestCount = 0
 
+    /// 1.7 (docs/R1_7_CONTRACT.md §2.1, §3.5, §3.10, 0q-53): where the items (photos, PDFs, text labels) of the pages this view
+    /// draws are read, by each page's `layout.pageId` when the view draws — not from the content (the joined window's pages
+    /// are made from the layouts alone by the frozen canvas, `PaperSpan.window(for:focus:)`, so an item in the content would
+    /// never reach them). Not a setting: nothing is read from it until it holds an item of a page shown here. The tests hand
+    /// another board; an empty board (the frozen tests put nothing in it) leaves today's picture, pixel for pixel.
+    var itemsBoard: PaperItemsBoard = .shared {
+        didSet {
+            if itemsBoard !== oldValue { itemsDidChange(redrawing: false) }
+        }
+    }
+
+    /// 1.7 (§2.1, §3.10): the items by page id the page's PDF gives its own view (`PDFPageRenderer`); while it is set the
+    /// board is not read. nil (the default): the board.
+    var itemsOverride: [String: [PaperItem]]? = nil {
+        didSet {
+            if itemsOverride != oldValue { itemsDidChange(redrawing: false) }
+        }
+    }
+
+    /// 1.7 (§2.1, §3.10): where this view takes its items' pictures; nil (the default): `PaperItemImages.source` (the media
+    /// store, once the screen wired it). The tests and the screenshot mode hand their own.
+    var itemImageSource: (any PaperItemImageSource)? {
+        didSet {
+            if itemStage != nil { setNeedsLayout() }
+        }
+    }
+
+    /// 1.7 (§3.10, 0q-59): the items placed on the pages this view draws (bottom first), as last read; empty when none.
+    private(set) var itemPlacements: [PaperItemPlacement] = []
+
+    /// 1.7 (§3.10, 0q-59): the layers of the items and of the events while at least one item shows (`PaperItemsStage`); nil
+    /// otherwise — then no layer is made and `draw` draws the whole page as before.
+    private(set) var itemStage: PaperItemsStage?
+
     /// - Parameter zoomScale: the initial zoom (the owner sets it again whenever the scroll view zooms).
     /// The frame starts at `.zero`: the first `show` decides it.
     init(content: PaperContent, zoomScale: CGFloat = 1) {
@@ -229,6 +269,11 @@ final class PaperView: UIView {
         // 1.4.2 (§4.3): the settings' choice reaches every paper already made (no redraw is asked here).
         NotificationCenter.default.addObserver(self, selector: #selector(memoPaperDidChange),
                                                name: MemoPaperStyle.didChange, object: nil)
+        // 1.7 (§3.10): the items of the pages shown here, and the pictures as they arrive (no redraw is asked here).
+        NotificationCenter.default.addObserver(self, selector: #selector(itemsBoardDidChange(_:)),
+                                               name: PaperItemsBoard.didChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(itemImageDidArrive(_:)),
+                                               name: PaperItemImages.didArrive, object: nil)
         isOpaque = true
         backgroundColor = PaperPalette.paper
         contentMode = .redraw
@@ -241,6 +286,8 @@ final class PaperView: UIView {
         registerForTraitChanges([UITraitDisplayScale.self]) { (view: PaperView, _: UITraitCollection) in
             view.followDisplayScale()
         }
+        // 1.7 (§3.10): a board that already holds an item of this page (no redraw is asked here: the first `show` draws).
+        itemsDidChange(redrawing: true)
     }
 
     @available(*, unavailable)
@@ -251,6 +298,94 @@ final class PaperView: UIView {
     override func setNeedsDisplay() {
         displayRequestCount += 1
         super.setNeedsDisplay()
+        // 1.7 (§3.10, 0q-59): the events layer is drawn with the paper.
+        itemStage?.eventsLayer.setNeedsDisplay()
+    }
+
+    /// 1.7 (§3.10, 0q-59): the item layers follow the window and the zoom (no redraw of the paper).
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        itemStage?.layout(in: self)
+    }
+
+    /// 1.7 (§2.1, §3.10, 0q-53): `PaperItemsBoard.didChange` of this view's board: only when it names a page this view draws
+    /// (`shownPageIds`) are the items read again; another page's change asks for nothing (`displayRequestCount` unchanged).
+    @objc private func itemsBoardDidChange(_ notification: Notification) {
+        guard itemsOverride == nil, (notification.object as AnyObject?) === itemsBoard else { return }
+        let changed = notification.userInfo?[PaperItemsBoard.pageIdsKey] as? Set<String> ?? []
+        guard !changed.isDisjoint(with: shownPageIds()) else { return }
+        itemsDidChange(redrawing: false)
+    }
+
+    /// 1.7 (§3.10): a picture arrived (`PaperItemImages.didArrive`, `MediaStore.imageDidArrive`): the item layers take it at
+    /// the next layout. The paper is not redrawn (`displayRequestCount` unchanged), and nothing happens without an item shown
+    /// or for a picture no item here shows.
+    @objc private func itemImageDidArrive(_ notification: Notification) {
+        guard let stage = itemStage else { return }
+        if let sha = notification.userInfo?[PaperItemImages.shaKey] as? String, !stage.shows(sha: sha) { return }
+        setNeedsLayout()
+    }
+
+    /// 1.7 (§3.5): the page ids this view draws: the content's page, or every page of the joined window.
+    func shownPageIds() -> Set<String> {
+        if let span = span {
+            return Set(span.pages.map { $0.layout.pageId })
+        }
+        return [content.layout.pageId]
+    }
+
+    /// 1.7 (§3.10, 0q-59): the items of the pages shown here read again (`itemsOverride`, else the board). From none to some
+    /// the layers are made and the paper is drawn again without its events (`draw` draws the paper only); from some to none
+    /// the layers go and the paper is drawn again whole. `redrawing`: the caller has asked for the redraw already (the
+    /// content, the window), so no second one is asked. The layers are laid out at the next layout pass.
+    func itemsDidChange(redrawing: Bool) {
+        let placements = placedItems()
+        itemPlacements = placements
+        if placements.isEmpty {
+            guard let stage = itemStage else { return }
+            stage.detach()
+            itemStage = nil
+            if !redrawing { setNeedsDisplay() }
+            return
+        }
+        if itemStage == nil {
+            itemStage = PaperItemsStage(view: self)
+            if !redrawing { setNeedsDisplay() }
+        }
+        itemStage?.eventsLayer.setNeedsDisplay()
+        setNeedsLayout()
+    }
+
+    /// 1.7 (§3.3, §3.5, §3.10): where the items of the pages shown here lie, in the paper units of this view (the joined
+    /// window's: a page's at its slot's x), bottom first on each page (`PaperItems.drawsBefore`). Each item is drawn where
+    /// `PaperItems.paperRect(of:layout:)` puts it (moved inside its own page; an item whose cell is not on the layout is not
+    /// drawn). None on a year page (no item is pasted there, §1.4).
+    func placedItems() -> [PaperItemPlacement] {
+        if let span = span {
+            var out: [PaperItemPlacement] = []
+            for (slot, page) in span.pages.enumerated() {
+                out += placements(of: page, slot: slot, x: span.origin(ofSlot: slot))
+            }
+            return out
+        }
+        return placements(of: content, slot: 0, x: 0)
+    }
+
+    private func placements(of page: PaperContent, slot: Int, x: CGFloat) -> [PaperItemPlacement] {
+        guard page.kind != .year else { return [] }
+        let layout = page.layout
+        let items: [PaperItem]
+        if let override = itemsOverride {
+            items = override[layout.pageId] ?? []
+        } else {
+            items = itemsBoard.items(pageId: layout.pageId)
+        }
+        guard !items.isEmpty else { return [] }
+        return items.sorted(by: PaperItems.drawsBefore).compactMap { item in
+            guard let rect = PaperItems.paperRect(of: item, layout: layout) else { return nil }
+            return PaperItemPlacement(pageId: layout.pageId, slot: slot, item: item, pageRect: rect,
+                                      rect: rect.offsetBy(dx: x, dy: 0))
+        }
     }
 
     /// 1.4.2 (§4.3): `MemoPaperStyle.didChange`, posted on the main thread by `MemoPaperStyle.set`: the pattern in force now
@@ -338,6 +473,8 @@ final class PaperView: UIView {
         if !redrawRequested {
             setNeedsDisplay()
         }
+        // 1.7 (§3.10): the item layers follow the new window.
+        if itemStage != nil { setNeedsLayout() }
     }
 
     /// `visible` grown by half its width to the left and right and half its height above and below
@@ -367,6 +504,13 @@ final class PaperView: UIView {
 
         ctx.setFillColor(PaperPalette.paper.cgColor)
         ctx.fill(dirty)
+
+        // 1.7 (§3.10, 0q-59): with items shown, the paper only; the items and the events are the layers above.
+        if itemStage != nil {
+            drawPaperPart(in: ctx, dirty: dirty, zoom: zoom)
+            ctx.restoreGState()
+            return
+        }
 
         if let span = span {
             Self.drawSpan(span, in: ctx, dirty: dirty, zoom: zoom, view: self)
@@ -421,6 +565,92 @@ final class PaperView: UIView {
         }
         if joined, span.kind == .month {
             drawMonthBoundaries(span, in: ctx, dirty: dirty, zoom: zoom)
+        }
+    }
+
+    /// 1.7 (§3.10, 0q-59): which part of a page `drawPart` draws: the paper (into the view, under the items) or the events
+    /// and the now line (into the events layer, above the items; `under` the items' rects of each slot, in the page's units).
+    enum PagePart {
+        case paper
+        case events(under: [Int: [CGRect]])
+    }
+
+    /// 1.7 (§3.10, 0q-59): the events layer's drawing (`PaperEventsLayer.draw(in:)`, `size` its bounds' size, the view's):
+    /// the window's events and now line, through the same transform as `draw` (the window's origin, then the zoom), with the
+    /// underlay where they meet an item. The layer is transparent: the paper is the view's own picture below the items.
+    func drawEventsLayer(in ctx: CGContext, size: CGSize) {
+        let zoom = max(zoomScale, 0.01)
+        UIGraphicsPushContext(ctx)
+        defer { UIGraphicsPopContext() }
+        ctx.saveGState()
+        ctx.translateBy(x: -contentWindow.minX, y: -contentWindow.minY)
+        ctx.scaleBy(x: zoom, y: zoom)
+        let dirty = CGRect(x: contentWindow.minX / zoom, y: contentWindow.minY / zoom, width: size.width / zoom, height: size.height / zoom)
+        drawEventsPart(in: ctx, dirty: dirty, zoom: zoom)
+        ctx.restoreGState()
+    }
+
+    /// 1.7 (§3.10, 0q-59): the paper part of `draw` while items show (`ctx` already in paper units of the window).
+    func drawPaperPart(in ctx: CGContext, dirty: CGRect, zoom: CGFloat) {
+        drawPart(.paper, in: ctx, dirty: dirty, zoom: zoom)
+    }
+
+    /// 1.7 (§3.10, 0q-59): the events part (the events layer's drawing; `ctx` already in paper units of the window), with the
+    /// underlay where an event meets an item shown here.
+    func drawEventsPart(in ctx: CGContext, dirty: CGRect, zoom: CGFloat) {
+        var under: [Int: [CGRect]] = [:]
+        for placement in itemPlacements {
+            under[placement.slot, default: []].append(placement.pageRect)
+        }
+        drawPart(.events(under: under), in: ctx, dirty: dirty, zoom: zoom)
+    }
+
+    /// 1.7: `draw`'s page (or `drawSpan`'s pages, each cut to its rectangle and moved to its slot as there) through the part's
+    /// function of each renderer (`drawPaper` / `drawEvents`); the joined months' strong lines go with the paper. A year page
+    /// (no item) is drawn whole with the paper.
+    private func drawPart(_ part: PagePart, in ctx: CGContext, dirty: CGRect, zoom: CGFloat) {
+        guard let span = span else {
+            drawPage(content, slot: 0, part: part, in: ctx, dirty: dirty, zoom: zoom)
+            return
+        }
+        let joined = span.pages.count > 1
+        for (slot, page) in span.pages.enumerated() {
+            let x = span.origin(ofSlot: slot)
+            let rect = CGRect(x: x, y: 0, width: span.pageWidth, height: page.size.height)
+            let piece = rect.intersection(dirty)
+            guard !piece.isNull, piece.width > 0, piece.height > 0 else { continue }
+            ctx.saveGState()
+            if joined {
+                ctx.clip(to: rect)
+                ctx.translateBy(x: x, y: 0)
+            }
+            let local = joined ? piece.offsetBy(dx: -x, dy: 0) : dirty
+            drawPage(page, slot: slot, part: part, in: ctx, dirty: local, zoom: zoom)
+            ctx.restoreGState()
+        }
+        if case .paper = part, joined, span.kind == .month {
+            Self.drawMonthBoundaries(span, in: ctx, dirty: dirty, zoom: zoom)
+        }
+    }
+
+    private func drawPage(_ page: PaperContent, slot: Int, part: PagePart, in ctx: CGContext, dirty: CGRect, zoom: CGFloat) {
+        switch (page, part) {
+        case (.month(let month), .paper):
+            MonthPaper.drawPaper(month, in: ctx, dirty: dirty, zoom: zoom, view: self)
+        case (.month(let month), .events(let under)):
+            MonthPaper.drawEvents(month, in: ctx, dirty: dirty, zoom: zoom, view: self, under: under[slot] ?? [])
+        case (.week(let week), .paper):
+            WeekPaper.drawPaper(week, in: ctx, dirty: dirty, zoom: zoom, view: self)
+        case (.week(let week), .events(let under)):
+            WeekPaper.drawEvents(week, in: ctx, dirty: dirty, zoom: zoom, view: self, under: under[slot] ?? [])
+        case (.day(let day), .paper):
+            DayPaper.drawPaper(day, in: ctx, dirty: dirty, zoom: zoom, view: self)
+        case (.day(let day), .events(let under)):
+            DayPaper.drawEvents(day, in: ctx, dirty: dirty, zoom: zoom, view: self, under: under[slot] ?? [])
+        case (.year(let year), .paper):
+            YearPaper.draw(year, in: ctx, dirty: dirty, zoom: zoom, view: self)
+        case (.year, .events):
+            break
         }
     }
 

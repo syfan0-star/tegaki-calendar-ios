@@ -10,6 +10,15 @@ import UIKit
 /// 24:00, ruled lines every 50 lu run to the bottom of the paper, as in the month's memo area.
 enum DayPaper: PaperRenderer {
     static func draw(_ content: DayPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView) {
+        drawPaper(content, in: ctx, dirty: dirty, zoom: zoom, view: view)
+        drawEvents(content, in: ctx, dirty: dirty, zoom: zoom, view: view)
+    }
+
+    /// 1.7 (docs/R1_7_CONTRACT.md §3.10, 0q-59): the paper part of `draw` — steps 1 to 5 (the timeline, the hour grid, the
+    /// memo column and the free memo below 24:00), the same calls in the same order. A paper that shows items draws this in
+    /// `PaperView.draw`, the items above it and the events part (`drawEvents`) above them; `draw` is the two parts in a row,
+    /// so a paper without items is 1.6.1's, pixel for pixel.
+    static func drawPaper(_ content: DayPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView) {
         let layout = content.layout
         let scale = view.contentScaleFactor
         // 1.4.2 (docs/R1_4_2_CONTRACT.md §4.3, §4.4): the memo paper's pattern, read once here and passed down.
@@ -84,6 +93,19 @@ enum DayPaper: PaperRenderer {
 
         // 5. 1.1: the free memo area below 24:00 (`extra`).
         drawExtra(ctx, layout: layout, dirty: dirty, zoom: zoom, scale: scale, readable: readable, style: style)
+    }
+
+    /// 1.7 (§3.10, 0q-59, 0q-70): the events part of `draw` — today's step 6 (the timed boxes, then the now line across the
+    /// timeline column), the same calls in the same order. `under` are the items' rects (paper units of this page): where a box
+    /// meets one, the paper's colour at 0.85 is laid under the box first (`PaperItemUnderlay`). Empty (the default, every paper
+    /// without items): nothing is laid.
+    static func drawEvents(_ content: DayPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView,
+                           under items: [CGRect] = []) {
+        let layout = content.layout
+        let readable = ZoomPolicy.readableZoom(.day)
+        if !items.isEmpty {
+            PaperItemUnderlay.fill(ctx, events: layout.timedBoxes.map(\.frame), corner: 6, items: items, dirty: dirty)
+        }
 
         // 6. Timed boxes, then the now line across the timeline column.
         TimeGridPaper.drawBoxes(ctx, boxes: layout.timedBoxes, textSize: PaperText.dayEvent, dirty: dirty, zoom: zoom, readable: readable)
