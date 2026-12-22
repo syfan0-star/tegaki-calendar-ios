@@ -84,20 +84,27 @@ final class ReliefCardGlueTests: XCTestCase {
     func testTheDayCardScrollsOnceInTheFrameWithTheMargin() throws {
         let window = try openWindow()
         let start = d2.startOfDay()
-        let events = (0..<12).map { i in
+        let events = (0..<3).map { i in
             LayoutEvent(id: "e\(i)@1", title: "Glue \(i)", allDay: false, start: start.addingTimeInterval(Double(8 + i) * 3600),
                         end: start.addingTimeInterval(Double(9 + i) * 3600), colorHex: "#2563eb", calendarId: "c")
         }
+        // Three events with long memos (the day card shows each memo whole): taller than any card.
+        let memo = (1...60).map { "Line \($0) of the memo." }.joined(separator: "\n")
+        let read: (String) -> EventCardFacts? = { [unowned self] id in
+            var facts = self.facts(id)
+            facts.notes = memo
+            return facts
+        }
         let live = ReliefCardLive()
         live.allowFinger = true
-        let (controller, view) = host(values(events: events, facts: { _ in nil }, live: live), in: window)
+        let (controller, view) = host(values(events: events, facts: read, live: live), in: window)
         XCTAssertTrue(controller.open(ReliefCardOpening(subject: .day(d2, pressed: nil), source: .slab, from: nil)))
         spin(1.5)
         let scrolling = all(view).compactMap { $0 as? UIScrollView }
             .filter { !($0 is PKCanvasView) && !($0 is UITextView) && $0.isScrollEnabled }
         XCTAssertEqual(scrolling.count, 1, "one scroll: \(scrolling.map { String(describing: type(of: $0)) })")
         let scroll = try XCTUnwrap(scrolling.first as? CardScrollView, "the frame's")
-        XCTAssertGreaterThan(scroll.contentSize.height, scroll.bounds.height, "the content's own height (12 events and the margin)")
+        XCTAssertGreaterThan(scroll.contentSize.height, scroll.bounds.height, "the content's own height (three long memos and the margin)")
         let canvases = all(view).compactMap { $0 as? PKCanvasView }
         XCTAssertEqual(canvases.count, 1, "M's margin")
         XCTAssertTrue(view.scrollMargin === canvases.first, "the margin's canvas is the frame's scroll's")
