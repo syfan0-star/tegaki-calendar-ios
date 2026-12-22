@@ -609,8 +609,11 @@ final class PaperItemLayer: CALayer {
         nil
     }
 
+    /// Puts the layer at `frame` (the view's coordinates) for `placement` at `zoom`, showing `picture`. `over`: the item lies
+    /// over the view's window (an item off it is hidden and lets its picture go).
     func update(_ placement: PaperItemPlacement, frame: CGRect, zoom: CGFloat, scale: CGFloat, picture: Picture, over: Bool) {
         let changed = self.placement?.item != placement.item || self.zoom != zoom || bounds.size != frame.size
+        let samePicture = self.placement?.item.img == placement.item.img
         self.placement = placement
         self.zoom = zoom
         if self.frame != frame { self.frame = frame }
@@ -621,7 +624,7 @@ final class PaperItemLayer: CALayer {
         let next: Mode
         switch placement.item.kind {
         case .text:
-            next = .label
+            next = over ? .label : .hidden
         case .photo, .pdf:
             switch picture {
             case .image(let image):
@@ -629,7 +632,7 @@ final class PaperItemLayer: CALayer {
                 next = .picture
             case .missing(let status):
                 // A picture asked again at another size keeps the one it had until the new one arrives.
-                if mode == .picture, self.picture != nil {
+                if mode == .picture, self.picture != nil, samePicture {
                     next = .picture
                 } else {
                     show(nil)
@@ -660,6 +663,16 @@ final class PaperItemLayer: CALayer {
         guard picture !== image else { return }
         picture = image
         pictureLayer.contents = image
+    }
+
+    /// Only a label and a frame have a picture of their own: a photo's layer makes no backing store (its picture is the child
+    /// layer's `contents`).
+    override func display() {
+        guard mode.drawsItself else {
+            contents = nil
+            return
+        }
+        super.display()
     }
 
     private func applyMode(scale: CGFloat) {
