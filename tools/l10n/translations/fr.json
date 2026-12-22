@@ -53,6 +53,10 @@
       "jaSha1": "8a5d15aaf6",
       "text": "Impossible d’enregistrer l’écriture manuscrite"
     },
+    "allday.bar.action.content": {
+      "jaSha1": "18728cc15e",
+      "text": "Contenu de l’évènement"
+    },
     "allday.bar.spoken": {
       "jaSha1": "1d0c529b57",
       "text": "%@ (modifier l’évènement)"
@@ -72,6 +76,202 @@
     "app.name": {
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
+    },
+    "card.alarm.after": {
+      "jaSha1": "7b8eb8693b",
+      "text": "%@ après"
+    },
+    "card.alarm.atStart": {
+      "jaSha1": "1b47ee0e96",
+      "text": "À l’heure de l’évènement"
+    },
+    "card.alarm.before": {
+      "jaSha1": "34f167b5ef",
+      "text": "%@ avant"
+    },
+    "card.chip.documents.one": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ document"
+    },
+    "card.chip.documents.other": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ documents"
+    },
+    "card.chip.done": {
+      "jaSha1": "6e0efbc272",
+      "text": "Terminé"
+    },
+    "card.chip.events.one": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ évènement"
+    },
+    "card.chip.events.other": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ évènements"
+    },
+    "card.chip.ink": {
+      "jaSha1": "3b6bbd5e77",
+      "text": "Écriture manuscrite"
+    },
+    "card.chip.labels.one": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ étiquette"
+    },
+    "card.chip.labels.other": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ étiquettes"
+    },
+    "card.chip.now": {
+      "jaSha1": "d2130d70a0",
+      "text": "Maintenant"
+    },
+    "card.chip.photos.one": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ photo"
+    },
+    "card.chip.photos.other": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ photos"
+    },
+    "card.contents": {
+      "jaSha1": "6b1eeb27b1",
+      "text": "Sommaire"
+    },
+    "card.copyText": {
+      "jaSha1": "b51d0ed801",
+      "text": "Copier le texte"
+    },
+    "card.margin": {
+      "jaSha1": "3f4cde2785",
+      "text": "Marge"
+    },
+    "card.memo.characters.one": {
+      "jaSha1": "0d231d0b19",
+      "text": "Notes : %@ caractère"
+    },
+    "card.memo.characters.other": {
+      "jaSha1": "0d231d0b19",
+      "text": "Notes : %@ caractères"
+    },
+    "card.memo.chip": {
+      "jaSha1": "e5b5cc8ef1",
+      "text": "%1$@ · %2$@"
+    },
+    "card.memo.minutes.one": {
+      "jaSha1": "ca5939974d",
+      "text": "environ %@ min"
+    },
+    "card.memo.minutes.other": {
+      "jaSha1": "ca5939974d",
+      "text": "environ %@ min"
+    },
+    "card.nearby": {
+      "jaSha1": "e3a9b7659b",
+      "text": "Écrit à côté"
+    },
+    "card.next.event": {
+      "jaSha1": "da3b82ec87",
+      "text": "Évènement suivant"
+    },
+    "card.nowHere": {
+      "jaSha1": "318c0c4043",
+      "text": "Ici maintenant"
+    },
+    "card.open": {
+      "jaSha1": "fb792c2350",
+      "text": "Ouvrir ›"
+    },
+    "card.openInMaps": {
+      "jaSha1": "90e6b3dd51",
+      "text": "Ouvrir dans Plans"
+    },
+    "card.otherPages": {
+      "jaSha1": "41df92e480",
+      "text": "Écrit sur d’autres pages"
+    },
+    "card.position": {
+      "jaSha1": "e0c205cdd7",
+      "text": "%1$@ / %2$@"
+    },
+    "card.previous.event": {
+      "jaSha1": "1038ce5eb0",
+      "text": "Évènement précédent"
+    },
+    "card.readingTime.one": {
+      "jaSha1": "65f6425173",
+      "text": "Environ %@ minute de lecture"
+    },
+    "card.readingTime.other": {
+      "jaSha1": "65f6425173",
+      "text": "Environ %@ minutes de lecture"
+    },
+    "card.section.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "Détails"
+    },
+    "card.section.documents": {
+      "jaSha1": "aad0bc9770",
+      "text": "Documents"
+    },
+    "card.section.events": {
+      "jaSha1": "eb000e9544",
+      "text": "Évènements"
+    },
+    "card.section.labels": {
+      "jaSha1": "43f6623d1c",
+      "text": "Étiquettes de texte"
+    },
+    "card.section.photos": {
+      "jaSha1": "1f4ae9397e",
+      "text": "Photos"
+    },
+    "card.showAllEvents": {
+      "jaSha1": "47ec97849c",
+      "text": "Touchez pour afficher tous les évènements"
+    },
+    "card.showOnPaper": {
+      "jaSha1": "17c2eee7b7",
+      "text": "Afficher sur le papier"
+    },
+    "card.showSource": {
+      "jaSha1": "cb3bfb7a31",
+      "text": "Afficher sur la page d’origine"
+    },
+    "card.source.band": {
+      "jaSha1": "2e123161fc",
+      "text": "Zone « Journée entière »"
+    },
+    "card.source.day": {
+      "jaSha1": "3c4ce894e5",
+      "text": "Page du jour"
+    },
+    "card.source.margin": {
+      "jaSha1": "0da8a0f09f",
+      "text": "Marge de la fiche"
+    },
+    "card.source.month": {
+      "jaSha1": "fa5f89db3b",
+      "text": "Page du mois"
+    },
+    "card.source.week": {
+      "jaSha1": "6dd3673037",
+      "text": "Page de la semaine"
+    },
+    "card.source.year": {
+      "jaSha1": "847b0a54d1",
+      "text": "Page de l’année"
+    },
+    "card.thisPage": {
+      "jaSha1": "dbe29c06fb",
+      "text": "Cette page"
+    },
+    "card.toDayPage": {
+      "jaSha1": "37fa1e6334",
+      "text": "Aller à la page du jour"
+    },
+    "card.unlinked": {
+      "jaSha1": "f2bf4818c7",
+      "text": "Écriture manuscrite sans évènement"
     },
     "census.counting": {
       "jaSha1": "1dd488ea29",

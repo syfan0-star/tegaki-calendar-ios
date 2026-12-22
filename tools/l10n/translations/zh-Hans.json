@@ -53,6 +53,10 @@
       "jaSha1": "8a5d15aaf6",
       "text": "无法保存手写内容"
     },
+    "allday.bar.action.content": {
+      "jaSha1": "18728cc15e",
+      "text": "此日程的内容"
+    },
     "allday.bar.spoken": {
       "jaSha1": "1d0c529b57",
       "text": "%@（编辑日程）"
@@ -72,6 +76,202 @@
     "app.name": {
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
+    },
+    "card.alarm.after": {
+      "jaSha1": "7b8eb8693b",
+      "text": "%@后"
+    },
+    "card.alarm.atStart": {
+      "jaSha1": "1b47ee0e96",
+      "text": "日程开始时"
+    },
+    "card.alarm.before": {
+      "jaSha1": "34f167b5ef",
+      "text": "%@前"
+    },
+    "card.chip.documents.one": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ 份文稿"
+    },
+    "card.chip.documents.other": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ 份文稿"
+    },
+    "card.chip.done": {
+      "jaSha1": "6e0efbc272",
+      "text": "已结束"
+    },
+    "card.chip.events.one": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ 个日程"
+    },
+    "card.chip.events.other": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ 个日程"
+    },
+    "card.chip.ink": {
+      "jaSha1": "3b6bbd5e77",
+      "text": "手写内容"
+    },
+    "card.chip.labels.one": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ 个标签"
+    },
+    "card.chip.labels.other": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ 个标签"
+    },
+    "card.chip.now": {
+      "jaSha1": "d2130d70a0",
+      "text": "现在"
+    },
+    "card.chip.photos.one": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ 张照片"
+    },
+    "card.chip.photos.other": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ 张照片"
+    },
+    "card.contents": {
+      "jaSha1": "6b1eeb27b1",
+      "text": "目录"
+    },
+    "card.copyText": {
+      "jaSha1": "b51d0ed801",
+      "text": "拷贝文本"
+    },
+    "card.margin": {
+      "jaSha1": "3f4cde2785",
+      "text": "空白处"
+    },
+    "card.memo.characters.one": {
+      "jaSha1": "0d231d0b19",
+      "text": "备注 %@ 字"
+    },
+    "card.memo.characters.other": {
+      "jaSha1": "0d231d0b19",
+      "text": "备注 %@ 字"
+    },
+    "card.memo.chip": {
+      "jaSha1": "e5b5cc8ef1",
+      "text": "%1$@ · %2$@"
+    },
+    "card.memo.minutes.one": {
+      "jaSha1": "ca5939974d",
+      "text": "约 %@ 分钟"
+    },
+    "card.memo.minutes.other": {
+      "jaSha1": "ca5939974d",
+      "text": "约 %@ 分钟"
+    },
+    "card.nearby": {
+      "jaSha1": "e3a9b7659b",
+      "text": "写在旁边的内容"
+    },
+    "card.next.event": {
+      "jaSha1": "da3b82ec87",
+      "text": "下一个日程"
+    },
+    "card.nowHere": {
+      "jaSha1": "318c0c4043",
+      "text": "现在到这里"
+    },
+    "card.open": {
+      "jaSha1": "fb792c2350",
+      "text": "打开 ›"
+    },
+    "card.openInMaps": {
+      "jaSha1": "90e6b3dd51",
+      "text": "在“地图”中打开"
+    },
+    "card.otherPages": {
+      "jaSha1": "41df92e480",
+      "text": "写在其他页面的内容"
+    },
+    "card.position": {
+      "jaSha1": "e0c205cdd7",
+      "text": "%1$@ / %2$@"
+    },
+    "card.previous.event": {
+      "jaSha1": "1038ce5eb0",
+      "text": "上一个日程"
+    },
+    "card.readingTime.one": {
+      "jaSha1": "65f6425173",
+      "text": "阅读约需 %@ 分钟"
+    },
+    "card.readingTime.other": {
+      "jaSha1": "65f6425173",
+      "text": "阅读约需 %@ 分钟"
+    },
+    "card.section.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "详细信息"
+    },
+    "card.section.documents": {
+      "jaSha1": "aad0bc9770",
+      "text": "文稿"
+    },
+    "card.section.events": {
+      "jaSha1": "eb000e9544",
+      "text": "日程"
+    },
+    "card.section.labels": {
+      "jaSha1": "43f6623d1c",
+      "text": "文字标签"
+    },
+    "card.section.photos": {
+      "jaSha1": "1f4ae9397e",
+      "text": "照片"
+    },
+    "card.showAllEvents": {
+      "jaSha1": "47ec97849c",
+      "text": "轻点可展开全部日程"
+    },
+    "card.showOnPaper": {
+      "jaSha1": "17c2eee7b7",
+      "text": "在纸上查看"
+    },
+    "card.showSource": {
+      "jaSha1": "cb3bfb7a31",
+      "text": "在原页面中查看"
+    },
+    "card.source.band": {
+      "jaSha1": "2e123161fc",
+      "text": "全天栏"
+    },
+    "card.source.day": {
+      "jaSha1": "3c4ce894e5",
+      "text": "日页面"
+    },
+    "card.source.margin": {
+      "jaSha1": "0da8a0f09f",
+      "text": "卡片空白处"
+    },
+    "card.source.month": {
+      "jaSha1": "fa5f89db3b",
+      "text": "月页面"
+    },
+    "card.source.week": {
+      "jaSha1": "6dd3673037",
+      "text": "周页面"
+    },
+    "card.source.year": {
+      "jaSha1": "847b0a54d1",
+      "text": "年页面"
+    },
+    "card.thisPage": {
+      "jaSha1": "dbe29c06fb",
+      "text": "此页面"
+    },
+    "card.toDayPage": {
+      "jaSha1": "37fa1e6334",
+      "text": "前往当天页面"
+    },
+    "card.unlinked": {
+      "jaSha1": "f2bf4818c7",
+      "text": "没有关联日程的手写内容"
     },
     "census.counting": {
       "jaSha1": "1dd488ea29",

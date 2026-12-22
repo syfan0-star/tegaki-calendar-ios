@@ -53,6 +53,10 @@
       "jaSha1": "8a5d15aaf6",
       "text": "Handschrift konnte nicht gesichert werden"
     },
+    "allday.bar.action.content": {
+      "jaSha1": "18728cc15e",
+      "text": "Inhalt des Termins"
+    },
     "allday.bar.spoken": {
       "jaSha1": "1d0c529b57",
       "text": "%@ (Termin bearbeiten)"
@@ -72,6 +76,202 @@
     "app.name": {
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
+    },
+    "card.alarm.after": {
+      "jaSha1": "7b8eb8693b",
+      "text": "%@ danach"
+    },
+    "card.alarm.atStart": {
+      "jaSha1": "1b47ee0e96",
+      "text": "Bei Terminbeginn"
+    },
+    "card.alarm.before": {
+      "jaSha1": "34f167b5ef",
+      "text": "%@ vorher"
+    },
+    "card.chip.documents.one": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ Dokument"
+    },
+    "card.chip.documents.other": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ Dokumente"
+    },
+    "card.chip.done": {
+      "jaSha1": "6e0efbc272",
+      "text": "Beendet"
+    },
+    "card.chip.events.one": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ Termin"
+    },
+    "card.chip.events.other": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ Termine"
+    },
+    "card.chip.ink": {
+      "jaSha1": "3b6bbd5e77",
+      "text": "Handschrift"
+    },
+    "card.chip.labels.one": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ Etikett"
+    },
+    "card.chip.labels.other": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ Etiketten"
+    },
+    "card.chip.now": {
+      "jaSha1": "d2130d70a0",
+      "text": "Jetzt"
+    },
+    "card.chip.photos.one": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ Foto"
+    },
+    "card.chip.photos.other": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ Fotos"
+    },
+    "card.contents": {
+      "jaSha1": "6b1eeb27b1",
+      "text": "Inhaltsverzeichnis"
+    },
+    "card.copyText": {
+      "jaSha1": "b51d0ed801",
+      "text": "Text kopieren"
+    },
+    "card.margin": {
+      "jaSha1": "3f4cde2785",
+      "text": "Rand"
+    },
+    "card.memo.characters.one": {
+      "jaSha1": "0d231d0b19",
+      "text": "Notizen: %@ Zeichen"
+    },
+    "card.memo.characters.other": {
+      "jaSha1": "0d231d0b19",
+      "text": "Notizen: %@ Zeichen"
+    },
+    "card.memo.chip": {
+      "jaSha1": "e5b5cc8ef1",
+      "text": "%1$@ · %2$@"
+    },
+    "card.memo.minutes.one": {
+      "jaSha1": "ca5939974d",
+      "text": "ca. %@ Min."
+    },
+    "card.memo.minutes.other": {
+      "jaSha1": "ca5939974d",
+      "text": "ca. %@ Min."
+    },
+    "card.nearby": {
+      "jaSha1": "e3a9b7659b",
+      "text": "Daneben geschrieben"
+    },
+    "card.next.event": {
+      "jaSha1": "da3b82ec87",
+      "text": "Nächster Termin"
+    },
+    "card.nowHere": {
+      "jaSha1": "318c0c4043",
+      "text": "Jetzt hier"
+    },
+    "card.open": {
+      "jaSha1": "fb792c2350",
+      "text": "Öffnen ›"
+    },
+    "card.openInMaps": {
+      "jaSha1": "90e6b3dd51",
+      "text": "In „Karten“ öffnen"
+    },
+    "card.otherPages": {
+      "jaSha1": "41df92e480",
+      "text": "Auf anderen Seiten geschrieben"
+    },
+    "card.position": {
+      "jaSha1": "e0c205cdd7",
+      "text": "%1$@ / %2$@"
+    },
+    "card.previous.event": {
+      "jaSha1": "1038ce5eb0",
+      "text": "Vorheriger Termin"
+    },
+    "card.readingTime.one": {
+      "jaSha1": "65f6425173",
+      "text": "Etwa %@ Minute Lesezeit"
+    },
+    "card.readingTime.other": {
+      "jaSha1": "65f6425173",
+      "text": "Etwa %@ Minuten Lesezeit"
+    },
+    "card.section.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "Details"
+    },
+    "card.section.documents": {
+      "jaSha1": "aad0bc9770",
+      "text": "Dokumente"
+    },
+    "card.section.events": {
+      "jaSha1": "eb000e9544",
+      "text": "Termine"
+    },
+    "card.section.labels": {
+      "jaSha1": "43f6623d1c",
+      "text": "Textetiketten"
+    },
+    "card.section.photos": {
+      "jaSha1": "1f4ae9397e",
+      "text": "Fotos"
+    },
+    "card.showAllEvents": {
+      "jaSha1": "47ec97849c",
+      "text": "Tippen Sie, um alle Termine anzuzeigen"
+    },
+    "card.showOnPaper": {
+      "jaSha1": "17c2eee7b7",
+      "text": "Auf dem Papier anzeigen"
+    },
+    "card.showSource": {
+      "jaSha1": "cb3bfb7a31",
+      "text": "Auf der Originalseite anzeigen"
+    },
+    "card.source.band": {
+      "jaSha1": "2e123161fc",
+      "text": "Bereich „Ganztägig“"
+    },
+    "card.source.day": {
+      "jaSha1": "3c4ce894e5",
+      "text": "Tagesseite"
+    },
+    "card.source.margin": {
+      "jaSha1": "0da8a0f09f",
+      "text": "Kartenrand"
+    },
+    "card.source.month": {
+      "jaSha1": "fa5f89db3b",
+      "text": "Monatsseite"
+    },
+    "card.source.week": {
+      "jaSha1": "6dd3673037",
+      "text": "Wochenseite"
+    },
+    "card.source.year": {
+      "jaSha1": "847b0a54d1",
+      "text": "Jahresseite"
+    },
+    "card.thisPage": {
+      "jaSha1": "dbe29c06fb",
+      "text": "Diese Seite"
+    },
+    "card.toDayPage": {
+      "jaSha1": "37fa1e6334",
+      "text": "Zur Tagesseite"
+    },
+    "card.unlinked": {
+      "jaSha1": "f2bf4818c7",
+      "text": "Handschrift ohne Termin"
     },
     "census.counting": {
       "jaSha1": "1dd488ea29",

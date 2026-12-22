@@ -53,6 +53,10 @@
       "jaSha1": "8a5d15aaf6",
       "text": "손글씨를 저장하지 못했어요"
     },
+    "allday.bar.action.content": {
+      "jaSha1": "18728cc15e",
+      "text": "이 일정의 내용"
+    },
     "allday.bar.spoken": {
       "jaSha1": "1d0c529b57",
       "text": "%@(일정 편집)"
@@ -72,6 +76,202 @@
     "app.name": {
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
+    },
+    "card.alarm.after": {
+      "jaSha1": "7b8eb8693b",
+      "text": "%@ 후"
+    },
+    "card.alarm.atStart": {
+      "jaSha1": "1b47ee0e96",
+      "text": "시작 시간"
+    },
+    "card.alarm.before": {
+      "jaSha1": "34f167b5ef",
+      "text": "%@ 전"
+    },
+    "card.chip.documents.one": {
+      "jaSha1": "8ede8486dc",
+      "text": "문서 %@개"
+    },
+    "card.chip.documents.other": {
+      "jaSha1": "8ede8486dc",
+      "text": "문서 %@개"
+    },
+    "card.chip.done": {
+      "jaSha1": "6e0efbc272",
+      "text": "종료됨"
+    },
+    "card.chip.events.one": {
+      "jaSha1": "c1b2804fc3",
+      "text": "일정 %@개"
+    },
+    "card.chip.events.other": {
+      "jaSha1": "c1b2804fc3",
+      "text": "일정 %@개"
+    },
+    "card.chip.ink": {
+      "jaSha1": "3b6bbd5e77",
+      "text": "손글씨"
+    },
+    "card.chip.labels.one": {
+      "jaSha1": "7d1eec6025",
+      "text": "라벨 %@개"
+    },
+    "card.chip.labels.other": {
+      "jaSha1": "7d1eec6025",
+      "text": "라벨 %@개"
+    },
+    "card.chip.now": {
+      "jaSha1": "d2130d70a0",
+      "text": "지금"
+    },
+    "card.chip.photos.one": {
+      "jaSha1": "3d280e4f8c",
+      "text": "사진 %@장"
+    },
+    "card.chip.photos.other": {
+      "jaSha1": "3d280e4f8c",
+      "text": "사진 %@장"
+    },
+    "card.contents": {
+      "jaSha1": "6b1eeb27b1",
+      "text": "목차"
+    },
+    "card.copyText": {
+      "jaSha1": "b51d0ed801",
+      "text": "텍스트 복사"
+    },
+    "card.margin": {
+      "jaSha1": "3f4cde2785",
+      "text": "여백"
+    },
+    "card.memo.characters.one": {
+      "jaSha1": "0d231d0b19",
+      "text": "메모 %@자"
+    },
+    "card.memo.characters.other": {
+      "jaSha1": "0d231d0b19",
+      "text": "메모 %@자"
+    },
+    "card.memo.chip": {
+      "jaSha1": "e5b5cc8ef1",
+      "text": "%1$@ · %2$@"
+    },
+    "card.memo.minutes.one": {
+      "jaSha1": "ca5939974d",
+      "text": "약 %@분"
+    },
+    "card.memo.minutes.other": {
+      "jaSha1": "ca5939974d",
+      "text": "약 %@분"
+    },
+    "card.nearby": {
+      "jaSha1": "e3a9b7659b",
+      "text": "옆에 쓴 내용"
+    },
+    "card.next.event": {
+      "jaSha1": "da3b82ec87",
+      "text": "다음 일정"
+    },
+    "card.nowHere": {
+      "jaSha1": "318c0c4043",
+      "text": "지금 여기"
+    },
+    "card.open": {
+      "jaSha1": "fb792c2350",
+      "text": "열기 ›"
+    },
+    "card.openInMaps": {
+      "jaSha1": "90e6b3dd51",
+      "text": "지도에서 열기"
+    },
+    "card.otherPages": {
+      "jaSha1": "41df92e480",
+      "text": "다른 페이지에 쓴 내용"
+    },
+    "card.position": {
+      "jaSha1": "e0c205cdd7",
+      "text": "%1$@ / %2$@"
+    },
+    "card.previous.event": {
+      "jaSha1": "1038ce5eb0",
+      "text": "이전 일정"
+    },
+    "card.readingTime.one": {
+      "jaSha1": "65f6425173",
+      "text": "읽는 데 약 %@분 걸려요"
+    },
+    "card.readingTime.other": {
+      "jaSha1": "65f6425173",
+      "text": "읽는 데 약 %@분 걸려요"
+    },
+    "card.section.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "세부 정보"
+    },
+    "card.section.documents": {
+      "jaSha1": "aad0bc9770",
+      "text": "문서"
+    },
+    "card.section.events": {
+      "jaSha1": "eb000e9544",
+      "text": "일정"
+    },
+    "card.section.labels": {
+      "jaSha1": "43f6623d1c",
+      "text": "텍스트 라벨"
+    },
+    "card.section.photos": {
+      "jaSha1": "1f4ae9397e",
+      "text": "사진"
+    },
+    "card.showAllEvents": {
+      "jaSha1": "47ec97849c",
+      "text": "누르면 모든 일정을 펼쳐요"
+    },
+    "card.showOnPaper": {
+      "jaSha1": "17c2eee7b7",
+      "text": "종이 위에서 보기"
+    },
+    "card.showSource": {
+      "jaSha1": "cb3bfb7a31",
+      "text": "원래 페이지에서 보기"
+    },
+    "card.source.band": {
+      "jaSha1": "2e123161fc",
+      "text": "종일 칸"
+    },
+    "card.source.day": {
+      "jaSha1": "3c4ce894e5",
+      "text": "일 페이지"
+    },
+    "card.source.margin": {
+      "jaSha1": "0da8a0f09f",
+      "text": "카드 여백"
+    },
+    "card.source.month": {
+      "jaSha1": "fa5f89db3b",
+      "text": "월 페이지"
+    },
+    "card.source.week": {
+      "jaSha1": "6dd3673037",
+      "text": "주 페이지"
+    },
+    "card.source.year": {
+      "jaSha1": "847b0a54d1",
+      "text": "연 페이지"
+    },
+    "card.thisPage": {
+      "jaSha1": "dbe29c06fb",
+      "text": "이 페이지"
+    },
+    "card.toDayPage": {
+      "jaSha1": "37fa1e6334",
+      "text": "이날의 페이지로 이동"
+    },
+    "card.unlinked": {
+      "jaSha1": "f2bf4818c7",
+      "text": "연결된 일정이 없는 손글씨"
     },
     "census.counting": {
       "jaSha1": "1dd488ea29",
