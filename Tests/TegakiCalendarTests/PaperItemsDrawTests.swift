@@ -976,6 +976,16 @@ final class PaperItemsDrawTests: XCTestCase {
     }
 
     /// A source that does not say what its pictures are doing shows the quiet frame (no words) while one is decoded.
+    /// D2's X2: the words under the mark of a picture that is not here. A PDF's frame names the PDF, a photo's the photo.
+    func testPlaceholderWordsNameThePDF() {
+        XCTAssertEqual(PaperItemDrawing.placeholderWords(.pdf, status: .missingInCloud), "元の PDF が iCloud にありません")
+        XCTAssertEqual(PaperItemDrawing.placeholderWords(.photo, status: .missingInCloud), "元の写真が iCloud にありません")
+        XCTAssertEqual(PaperItemDrawing.placeholderWords(.pdf, status: .notArrived), "まだ届いていません")
+        XCTAssertEqual(PaperItemDrawing.placeholderWords(.photo, status: .notArrived), "まだ届いていません")
+        XCTAssertNil(PaperItemDrawing.placeholderWords(.pdf, status: .loading))
+        XCTAssertNil(PaperItemDrawing.placeholderWords(.photo, status: .loading))
+    }
+
     func testDefaultStatusIsLoading() throws {
         let board = PaperItemsBoard()
         let source = BareSource()

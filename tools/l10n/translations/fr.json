@@ -873,6 +873,10 @@
       "jaSha1": "0cd7462ead",
       "text": "La photo d’origine n’est pas dans iCloud"
     },
+    "item.missingInCloud.pdf": {
+      "jaSha1": "0a9584316b",
+      "text": "Le PDF d’origine n’est pas dans iCloud"
+    },
     "item.notArrived": {
       "jaSha1": "c386d0aa68",
       "text": "Pas encore téléchargé"
@@ -1377,6 +1381,10 @@
       "jaSha1": "ff982891f0",
       "text": "La photo d’origine n’a pas été téléchargée, car le mode Faibles données est activé"
     },
+    "preview.lowData.pdf": {
+      "jaSha1": "bdab921027",
+      "text": "Le PDF d’origine n’a pas été téléchargé, car le mode Faibles données est activé"
+    },
     "preview.notArrived": {
       "jaSha1": "c386d0aa68",
       "text": "Pas encore téléchargé"
@@ -1508,6 +1516,10 @@
     "settings.data.erase.media": {
       "jaSha1": "12c5be6b9f",
       "text": "Les photos, PDF et étiquettes de texte insérés sont aussi effacés de cet appareil et d’iCloud."
+    },
+    "settings.data.erase.media.local": {
+      "jaSha1": "f35915b110",
+      "text": "Les photos, PDF et étiquettes de texte insérés sont aussi effacés de cet appareil."
     },
     "settings.data.erase.question.cloud": {
       "jaSha1": "0954331716",

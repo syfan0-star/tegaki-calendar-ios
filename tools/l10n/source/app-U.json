@@ -1090,7 +1090,23 @@
     "settings.data.erase.media": {
       "ja": "貼った写真・PDF・文字の札も、この端末と iCloud から消えます。",
       "target": "app",
-      "comment": "設定 › データ ›「この端末の手書きを全て消す」の確かめの文の後ろに足す一文（この端末に写真か PDF がある時だけ。1.7、契約 §3.11 の字）。「消える」は settings.data.erase.* の「消す」と同じ語",
+      "comment": "設定 › データ ›「この端末の手書きを全て消す」の確かめの文の後ろに足す一文（この端末に写真か PDF がある時だけ。1.7、契約 §3.11 の字）。iCloud の分も消える時（手書きの確かめの文が settings.data.erase.warning.cloud の時）の字。そうでない時は settings.data.erase.media.local（D2 の X2）。「消える」は settings.data.erase.* の「消す」と同じ語",
+      "where": [
+        "Views/MediaSettingsSection.swift",
+        "Views/SettingsScreen.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "貼る",
+        "文字の札",
+        "この端末"
+      ]
+    },
+    "settings.data.erase.media.local": {
+      "ja": "貼った写真・PDF・文字の札も、この端末から消えます。",
+      "target": "app",
+      "comment": "settings.data.erase.media の、iCloud の分は消えない時の字（手書きの確かめの文が settings.data.erase.warning.local の時: この端末のみ・アカウントが違う時）。この端末に写真か PDF がある時だけ足す（1.7、契約 §3.11。D2 の X2 で足した: iCloud を使わない時に iCloud と言わないため）。「消える」は settings.data.erase.* の「消す」と同じ語",
       "where": [
         "Views/MediaSettingsSection.swift",
         "Views/SettingsScreen.swift"

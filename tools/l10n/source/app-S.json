@@ -2695,7 +2695,20 @@
     "preview.lowData": {
       "ja": "省データモードのため、元の写真を取っていません",
       "target": "app",
-      "comment": "大きく見る画面: 省データモードのため元を取りに行っていない（縮小版だけ）。このお知らせを押すと取りに行く（1.7、契約 §3.6・0q-25）。「省データモード」は iOS の設定の名前（GLOSSARY §10。契約の本文の「低データモード」は Apple の字に読み替えた）。es は es-ES の字",
+      "comment": "大きく見る画面: 写真の時の、省データモードのため元を取りに行っていない（縮小版だけ）。このお知らせを押すと取りに行く（1.7、契約 §3.6・0q-25）。PDF の時は preview.lowData.pdf。「省データモード」は iOS の設定の名前（GLOSSARY §10。契約の本文の「低データモード」は Apple の字に読み替えた）。es は es-ES の字",
+      "where": [
+        "Views/ItemPreview.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "省データモード"
+      ]
+    },
+    "preview.lowData.pdf": {
+      "ja": "省データモードのため、元の PDF を取っていません",
+      "target": "app",
+      "comment": "大きく見る画面: PDF の時の preview.lowData（省データモードのため元の PDF を取りに行っていない。縮小版だけ）。このお知らせを押すと取りに行く（1.7、契約 §3.6・0q-25。D2 の X2 で足した: 写真の字「元の写真」を PDF に出さないため）。「省データモード」は iOS の設定の名前（GLOSSARY §10）。es は es-ES の字",
       "where": [
         "Views/ItemPreview.swift"
       ],

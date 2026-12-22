@@ -873,6 +873,10 @@
       "jaSha1": "0cd7462ead",
       "text": "A foto original não está no iCloud"
     },
+    "item.missingInCloud.pdf": {
+      "jaSha1": "0a9584316b",
+      "text": "O PDF original não está no iCloud"
+    },
     "item.notArrived": {
       "jaSha1": "c386d0aa68",
       "text": "Ainda não baixado"
@@ -1377,6 +1381,10 @@
       "jaSha1": "ff982891f0",
       "text": "A foto original não foi baixada porque o Modo de Economia de Dados está ativado"
     },
+    "preview.lowData.pdf": {
+      "jaSha1": "bdab921027",
+      "text": "O PDF original não foi baixado porque o Modo de Economia de Dados está ativado"
+    },
     "preview.notArrived": {
       "jaSha1": "c386d0aa68",
       "text": "Ainda não baixado"
@@ -1508,6 +1516,10 @@
     "settings.data.erase.media": {
       "jaSha1": "12c5be6b9f",
       "text": "As fotos, os PDFs e as etiquetas de texto inseridos também são apagados deste dispositivo e do iCloud."
+    },
+    "settings.data.erase.media.local": {
+      "jaSha1": "f35915b110",
+      "text": "As fotos, os PDFs e as etiquetas de texto inseridos também são apagados deste dispositivo."
     },
     "settings.data.erase.question.cloud": {
       "jaSha1": "0954331716",

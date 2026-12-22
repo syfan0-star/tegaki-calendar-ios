@@ -350,7 +350,7 @@ struct PaperItemPreviewSheet: View {
     }
 
     var body: some View {
-        ItemPreview(state: state, title: item.kind == .pdf ? (item.name ?? "") : "", thumbnail: thumbnail,
+        ItemPreview(state: state, kind: item.kind, title: item.kind == .pdf ? (item.name ?? "") : "", thumbnail: thumbnail,
                     onFetch: { Task { await fetch(userAsked: true) } }, onDone: onDone)
             .task {
                 if ItemPreview.shouldFetch(state) { await fetch(userAsked: false) }

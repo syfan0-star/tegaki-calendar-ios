@@ -873,6 +873,10 @@
       "jaSha1": "0cd7462ead",
       "text": "原始照片不在 iCloud 中"
     },
+    "item.missingInCloud.pdf": {
+      "jaSha1": "0a9584316b",
+      "text": "原始 PDF 不在 iCloud 中"
+    },
     "item.notArrived": {
       "jaSha1": "c386d0aa68",
       "text": "尚未下載"
@@ -1377,6 +1381,10 @@
       "jaSha1": "ff982891f0",
       "text": "由於低數據模式已開啟，未下載原始照片"
     },
+    "preview.lowData.pdf": {
+      "jaSha1": "bdab921027",
+      "text": "由於低數據模式已開啟，未下載原始 PDF"
+    },
     "preview.notArrived": {
       "jaSha1": "c386d0aa68",
       "text": "尚未下載"
@@ -1508,6 +1516,10 @@
     "settings.data.erase.media": {
       "jaSha1": "12c5be6b9f",
       "text": "插入的照片、PDF 和文字標籤也會從這部裝置和 iCloud 中清除。"
+    },
+    "settings.data.erase.media.local": {
+      "jaSha1": "f35915b110",
+      "text": "插入的照片、PDF 和文字標籤也會從這部裝置中清除。"
     },
     "settings.data.erase.question.cloud": {
       "jaSha1": "0954331716",

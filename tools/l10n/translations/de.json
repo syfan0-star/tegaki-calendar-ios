@@ -873,6 +873,10 @@
       "jaSha1": "0cd7462ead",
       "text": "Das Originalfoto ist nicht in iCloud"
     },
+    "item.missingInCloud.pdf": {
+      "jaSha1": "0a9584316b",
+      "text": "Das Original-PDF ist nicht in iCloud"
+    },
     "item.notArrived": {
       "jaSha1": "c386d0aa68",
       "text": "Noch nicht geladen"
@@ -1377,6 +1381,10 @@
       "jaSha1": "ff982891f0",
       "text": "Das Originalfoto wurde nicht geladen, weil der Datensparmodus aktiv ist"
     },
+    "preview.lowData.pdf": {
+      "jaSha1": "bdab921027",
+      "text": "Das Original-PDF wurde nicht geladen, weil der Datensparmodus aktiv ist"
+    },
     "preview.notArrived": {
       "jaSha1": "c386d0aa68",
       "text": "Noch nicht geladen"
@@ -1508,6 +1516,10 @@
     "settings.data.erase.media": {
       "jaSha1": "12c5be6b9f",
       "text": "Eingefügte Fotos, PDFs und Textetiketten werden ebenfalls von diesem Gerät und aus iCloud gelöscht."
+    },
+    "settings.data.erase.media.local": {
+      "jaSha1": "f35915b110",
+      "text": "Eingefügte Fotos, PDFs und Textetiketten werden ebenfalls von diesem Gerät gelöscht."
     },
     "settings.data.erase.question.cloud": {
       "jaSha1": "0954331716",

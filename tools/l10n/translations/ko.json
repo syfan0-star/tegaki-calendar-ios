@@ -873,6 +873,10 @@
       "jaSha1": "0cd7462ead",
       "text": "원본 사진이 iCloud에 없어요"
     },
+    "item.missingInCloud.pdf": {
+      "jaSha1": "0a9584316b",
+      "text": "원본 PDF가 iCloud에 없어요"
+    },
     "item.notArrived": {
       "jaSha1": "c386d0aa68",
       "text": "아직 도착하지 않았어요"
@@ -1377,6 +1381,10 @@
       "jaSha1": "ff982891f0",
       "text": "저데이터 모드가 켜져 있어서 원본 사진을 받지 않았어요"
     },
+    "preview.lowData.pdf": {
+      "jaSha1": "bdab921027",
+      "text": "저데이터 모드가 켜져 있어서 원본 PDF를 받지 않았어요"
+    },
     "preview.notArrived": {
       "jaSha1": "c386d0aa68",
       "text": "아직 도착하지 않았어요"
@@ -1508,6 +1516,10 @@
     "settings.data.erase.media": {
       "jaSha1": "12c5be6b9f",
       "text": "삽입한 사진, PDF, 텍스트 라벨도 이 기기와 iCloud에서 지워져요."
+    },
+    "settings.data.erase.media.local": {
+      "jaSha1": "f35915b110",
+      "text": "삽입한 사진, PDF, 텍스트 라벨도 이 기기에서 지워져요."
     },
     "settings.data.erase.question.cloud": {
       "jaSha1": "0954331716",

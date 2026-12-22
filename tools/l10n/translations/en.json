@@ -873,6 +873,10 @@
       "jaSha1": "0cd7462ead",
       "text": "The original photo is not in iCloud"
     },
+    "item.missingInCloud.pdf": {
+      "jaSha1": "0a9584316b",
+      "text": "The original PDF is not in iCloud"
+    },
     "item.notArrived": {
       "jaSha1": "c386d0aa68",
       "text": "Not downloaded yet"
@@ -1377,6 +1381,10 @@
       "jaSha1": "ff982891f0",
       "text": "The original photo was not downloaded because Low Data Mode is on"
     },
+    "preview.lowData.pdf": {
+      "jaSha1": "bdab921027",
+      "text": "The original PDF was not downloaded because Low Data Mode is on"
+    },
     "preview.notArrived": {
       "jaSha1": "c386d0aa68",
       "text": "Not downloaded yet"
@@ -1508,6 +1516,10 @@
     "settings.data.erase.media": {
       "jaSha1": "12c5be6b9f",
       "text": "The photos, PDFs and text labels you inserted are also erased from this device and iCloud."
+    },
+    "settings.data.erase.media.local": {
+      "jaSha1": "f35915b110",
+      "text": "The photos, PDFs and text labels you inserted are also erased from this device."
     },
     "settings.data.erase.question.cloud": {
       "jaSha1": "0954331716",

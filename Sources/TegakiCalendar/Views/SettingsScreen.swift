@@ -681,13 +681,14 @@ struct SettingsScreen: View {
         Self.erasesCloud(status)
             ? L.text("settings.data.erase.warning.cloud")
             : L.text("settings.data.erase.warning.local")
-        return Self.eraseWarning(warning, hasMedia: media?.hasMedia == true)
+        return Self.eraseWarning(warning, hasMedia: media?.hasMedia == true, erasesCloud: Self.erasesCloud(status))
     }
 
     /// 1.7 (§3.11): the second confirmation's message, with 「貼った写真・PDF・文字の札も、この端末と iCloud から消えます。」
-    /// on a line of its own after it when there are pasted photos and PDFs (`MediaSettingsModel.eraseSentence`).
-    static func eraseWarning(_ warning: String, hasMedia: Bool) -> String {
-        guard let sentence = MediaSettingsModel.eraseSentence(hasMedia: hasMedia) else { return warning }
+    /// on a line of its own after it when there are pasted photos and PDFs (`MediaSettingsModel.eraseSentence`); when the
+    /// erase does not reach iCloud (`erasesCloud` false, as for the ink's words), 「…この端末から消えます。」.
+    static func eraseWarning(_ warning: String, hasMedia: Bool, erasesCloud: Bool) -> String {
+        guard let sentence = MediaSettingsModel.eraseSentence(hasMedia: hasMedia, erasesCloud: erasesCloud) else { return warning }
         return warning + "\n" + sentence
     }
 

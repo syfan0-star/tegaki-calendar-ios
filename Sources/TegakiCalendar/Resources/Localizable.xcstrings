@@ -14192,7 +14192,7 @@
       }
     },
     "item.missingInCloud" : {
-      "comment" : "紙の上の写真・PDF の枠の字（12 pt）。取りに行ったが iCloud にも無い（1.7、契約 §3.7 の missing・§7.1 の字）。PDF の時も同じ字（契約の字のまま「写真」）。SUPPORT が引用符で引く",
+      "comment" : "紙の上の写真の枠の字（12 pt）と、写真を大きく見る画面の字。取りに行ったが iCloud にも無い（1.7、契約 §3.7 の missing・§7.1 の字）。PDF の時は item.missingInCloud.pdf（D2 の X2）。SUPPORT が引用符で引く",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -14253,6 +14253,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "原始照片不在 iCloud 中"
+          }
+        }
+      }
+    },
+    "item.missingInCloud.pdf" : {
+      "comment" : "紙の上の PDF の枠の字（12 pt）と、PDF を大きく見る画面の字。取りに行ったが iCloud にも無い（1.7、契約 §3.7 の missing。D2 の X2 で足した: PDF の枠に「元の写真」と出さないため）。写真の時は item.missingInCloud。SUPPORT が引用符で引く",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Original-PDF ist nicht in iCloud"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The original PDF is not in iCloud"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El PDF original no está en iCloud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le PDF d’origine n’est pas dans iCloud"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il PDF originale non è in iCloud"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元の PDF が iCloud にありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원본 PDF가 iCloud에 없어요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PDF original não está no iCloud"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原始 PDF 不在 iCloud 中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原始 PDF 不在 iCloud 中"
           }
         }
       }
@@ -19604,7 +19670,7 @@
       }
     },
     "preview.lowData" : {
-      "comment" : "大きく見る画面: 省データモードのため元を取りに行っていない（縮小版だけ）。このお知らせを押すと取りに行く（1.7、契約 §3.6・0q-25）。「省データモード」は iOS の設定の名前（GLOSSARY §10。契約の本文の「低データモード」は Apple の字に読み替えた）。es は es-ES の字",
+      "comment" : "大きく見る画面: 写真の時の、省データモードのため元を取りに行っていない（縮小版だけ）。このお知らせを押すと取りに行く（1.7、契約 §3.6・0q-25）。PDF の時は preview.lowData.pdf。「省データモード」は iOS の設定の名前（GLOSSARY §10。契約の本文の「低データモード」は Apple の字に読み替えた）。es は es-ES の字",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -19665,6 +19731,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "由於低數據模式已開啟，未下載原始照片"
+          }
+        }
+      }
+    },
+    "preview.lowData.pdf" : {
+      "comment" : "大きく見る画面: PDF の時の preview.lowData（省データモードのため元の PDF を取りに行っていない。縮小版だけ）。このお知らせを押すと取りに行く（1.7、契約 §3.6・0q-25。D2 の X2 で足した: 写真の字「元の写真」を PDF に出さないため）。「省データモード」は iOS の設定の名前（GLOSSARY §10）。es は es-ES の字",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Original-PDF wurde nicht geladen, weil der Datensparmodus aktiv ist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The original PDF was not downloaded because Low Data Mode is on"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El PDF original no se ha descargado porque el modo de datos reducidos está activado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le PDF d’origine n’a pas été téléchargé, car le mode Faibles données est activé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il PDF originale non è stato scaricato perché è attiva la modalità Consumo limitato di dati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "省データモードのため、元の PDF を取っていません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저데이터 모드가 켜져 있어서 원본 PDF를 받지 않았어요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PDF original não foi baixado porque o Modo de Economia de Dados está ativado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由于低数据模式已开启，未下载原始 PDF"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由於低數據模式已開啟，未下載原始 PDF"
           }
         }
       }
@@ -21782,7 +21914,7 @@
       }
     },
     "settings.data.erase.media" : {
-      "comment" : "設定 › データ ›「この端末の手書きを全て消す」の確かめの文の後ろに足す一文（この端末に写真か PDF がある時だけ。1.7、契約 §3.11 の字）。「消える」は settings.data.erase.* の「消す」と同じ語",
+      "comment" : "設定 › データ ›「この端末の手書きを全て消す」の確かめの文の後ろに足す一文（この端末に写真か PDF がある時だけ。1.7、契約 §3.11 の字）。iCloud の分も消える時（手書きの確かめの文が settings.data.erase.warning.cloud の時）の字。そうでない時は settings.data.erase.media.local（D2 の X2）。「消える」は settings.data.erase.* の「消す」と同じ語",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -21843,6 +21975,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "插入的照片、PDF 和文字標籤也會從這部裝置和 iCloud 中清除。"
+          }
+        }
+      }
+    },
+    "settings.data.erase.media.local" : {
+      "comment" : "settings.data.erase.media の、iCloud の分は消えない時の字（手書きの確かめの文が settings.data.erase.warning.local の時: この端末のみ・アカウントが違う時）。この端末に写真か PDF がある時だけ足す（1.7、契約 §3.11。D2 の X2 で足した: iCloud を使わない時に iCloud と言わないため）。「消える」は settings.data.erase.* の「消す」と同じ語",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingefügte Fotos, PDFs und Textetiketten werden ebenfalls von diesem Gerät gelöscht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The photos, PDFs and text labels you inserted are also erased from this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las fotos, los PDF y las etiquetas de texto insertados también se borran de este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les photos, PDF et étiquettes de texte insérés sont aussi effacés de cet appareil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anche le foto, i PDF e le etichette di testo inseriti vengono cancellati da questo dispositivo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼った写真・PDF・文字の札も、この端末から消えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삽입한 사진, PDF, 텍스트 라벨도 이 기기에서 지워져요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As fotos, os PDFs e as etiquetas de texto inseridos também são apagados deste dispositivo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插入的照片、PDF 和文字标签也会从此设备中抹掉。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插入的照片、PDF 和文字標籤也會從這部裝置中清除。"
           }
         }
       }

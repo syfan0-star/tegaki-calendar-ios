@@ -167,12 +167,28 @@ final class ItemViewWiringTests: XCTestCase {
         XCTAssertFalse(sync.contains("MediaSettingsSection"), "not in the sync section")
         let body = flat(try block("var body: some View {", in: settings))
         XCTAssertFalse(body.contains("MediaSettingsSection"), "not a line of the form of its own")
-        XCTAssertTrue(all.contains("return Self.eraseWarning(warning, hasMedia: media?.hasMedia == true)"))
+        XCTAssertTrue(all.contains(
+            "return Self.eraseWarning(warning, hasMedia: media?.hasMedia == true, erasesCloud: Self.erasesCloud(status))"),
+                      "the media sentence follows the ink's words: iCloud only when the erase reaches it (D2's X2)")
     }
 
     func testTheEraseSentenceOnlyWithMedia() {
-        XCTAssertEqual(SettingsScreen.eraseWarning("今の文", hasMedia: false), "今の文", "today's words stay")
-        XCTAssertEqual(SettingsScreen.eraseWarning("今の文", hasMedia: true),
+        XCTAssertEqual(SettingsScreen.eraseWarning("今の文", hasMedia: false, erasesCloud: true), "今の文", "today's words stay")
+        XCTAssertEqual(SettingsScreen.eraseWarning("今の文", hasMedia: true, erasesCloud: true),
                        "今の文\n貼った写真・PDF・文字の札も、この端末と iCloud から消えます。")
+        XCTAssertEqual(SettingsScreen.eraseWarning("今の文", hasMedia: false, erasesCloud: false), "今の文")
+        XCTAssertEqual(SettingsScreen.eraseWarning("今の文", hasMedia: true, erasesCloud: false),
+                       "今の文\n貼った写真・PDF・文字の札も、この端末から消えます。", "D2's X2: no iCloud on 「この端末のみ」")
+        XCTAssertFalse(SettingsScreen.erasesCloud(.localOnly(.noAccount)), "「この端末のみ」: this device only")
+        XCTAssertFalse(SettingsScreen.erasesCloud(.accountMismatch), "another account: this device only")
+        XCTAssertTrue(SettingsScreen.erasesCloud(.synced))
+    }
+
+    /// D2's X2: the big view is told the item's kind, so a PDF's words name the PDF (`ItemPreview.message(_:kind:)`).
+    func testTheBigViewKnowsTheKind() throws {
+        let hooks = flat(try code("Sources/TegakiCalendar/Views/PaperItemHooks.swift"))
+        XCTAssertTrue(hooks.contains("ItemPreview(state: state, kind: item.kind,"), "the sheet passes the item's kind")
+        let preview = flat(try code("Sources/TegakiCalendar/Views/ItemPreview.swift"))
+        XCTAssertTrue(preview.contains("let words = Self.message(state, kind: kind) ??"), "the view's words by kind")
     }
 }

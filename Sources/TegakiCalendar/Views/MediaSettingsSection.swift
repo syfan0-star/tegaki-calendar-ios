@@ -71,7 +71,8 @@ struct MediaSettingsModel: Equatable {
                   quotaFull: summary.quotaFull, hasMedia: summary.hasMedia, usesICloud: usesICloud, language: language)
     }
 
-    /// The section is there only when this device has a body or an item.
+    /// The section is there only when this device has a body or an item. An item is a photo's or a PDF's (a row of the
+    /// table): a text label has no body, so labels alone do not show the section (its lines count photos and PDFs only).
     var isShown: Bool {
         hasMedia || photos > 0 || pdfs > 0
     }
@@ -100,8 +101,11 @@ struct MediaSettingsModel: Equatable {
     }
 
     /// The sentence added after 「全て消す」's confirmation (「貼った写真・PDF・文字の札も、この端末と iCloud から消えます。」),
-    /// only when this device has photos or PDFs; nil leaves today's words as they are.
-    static func eraseSentence(hasMedia: Bool) -> String? {
-        hasMedia ? L.text("settings.data.erase.media") : nil
+    /// only when this device has photos or PDFs; nil leaves today's words as they are. `erasesCloud`: the erase reaches iCloud
+    /// (the ink's confirmation is its iCloud one, `SettingsScreen.erasesCloud`); without it the sentence names this device
+    /// only, 「…この端末から消えます。」 (`settings.data.erase.media.local`, D2's X2), as the bodies in iCloud stay.
+    static func eraseSentence(hasMedia: Bool, erasesCloud: Bool) -> String? {
+        guard hasMedia else { return nil }
+        return erasesCloud ? L.text("settings.data.erase.media") : L.text("settings.data.erase.media.local")
     }
 }

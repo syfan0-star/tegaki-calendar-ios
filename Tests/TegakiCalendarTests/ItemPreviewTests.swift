@@ -38,6 +38,18 @@ final class ItemPreviewTests: XCTestCase {
         XCTAssertEqual(ItemPreview.message(state), "元の写真が iCloud にありません")
     }
 
+    /// D2's X2: a PDF's words name the PDF; a photo's stay 「元の写真」, and the words that name neither are the same.
+    func testAPDFsWordsNameThePDF() {
+        XCTAssertEqual(ItemPreview.message(.lowData, kind: .pdf), "省データモードのため、元の PDF を取っていません")
+        XCTAssertEqual(ItemPreview.message(.missingInCloud, kind: .pdf), "元の PDF が iCloud にありません")
+        XCTAssertEqual(ItemPreview.message(.notArrived, kind: .pdf), "まだ届いていません")
+        XCTAssertNil(ItemPreview.message(.ready(body), kind: .pdf))
+        XCTAssertEqual(ItemPreview.message(.lowData, kind: .photo), "省データモードのため、元の写真を取っていません")
+        XCTAssertEqual(ItemPreview.message(.missingInCloud, kind: .photo), "元の写真が iCloud にありません")
+        XCTAssertEqual(ItemPreview.message(.notArrived, kind: .photo), "まだ届いていません")
+        XCTAssertEqual(ItemPreview(state: .lowData, onDone: {}).kind, .photo, "a photo unless told")
+    }
+
     func testQuickLookShowsTheOneFileWithoutMarkup() {
         var done = 0
         let coordinator = QuickLookPreview.Coordinator(url: body, onDone: { done += 1 })

@@ -1,3 +1,4 @@
+import InkModel
 import QuickLook
 import SwiftUI
 import UIKit
@@ -11,6 +12,8 @@ import UIKit
 // - Low Data Mode: the body is not fetched by itself (§3.6, 0q-25): 「省データモードのため、元の写真を取っていません」
 //   (`preview.lowData`) is a button, and a tap fetches it (`onFetch`);
 // - not in iCloud either: 「元の写真が iCloud にありません」 (`item.missingInCloud`, P's words of the paper).
+// A PDF's words name the PDF (D2's X2): 「省データモードのため、元の PDF を取っていません」 (`preview.lowData.pdf`) and
+// 「元の PDF が iCloud にありません」 (`item.missingInCloud.pdf`), picked by `kind` (`message(_:kind:)`).
 // The screen presents it (a sheet over the paper) and decides the state with `ItemPreview.state`.
 
 /// The big view, as the screen presents it.
@@ -28,6 +31,8 @@ struct ItemPreview: View {
     }
 
     let state: State
+    /// The item's kind: a PDF's words name the PDF (`message(_:kind:)`). A photo by default.
+    var kind: PaperItemKind = .photo
     /// The navigation title while the body is not here (a PDF's name, or nothing for a photo).
     var title: String = ""
     /// The thumbnail behind the words (the 512 px one), when this device has it.
@@ -64,6 +69,17 @@ struct ItemPreview: View {
         case .notArrived: return L.text("preview.notArrived")
         case .lowData: return L.text("preview.lowData")
         case .missingInCloud: return L.text("item.missingInCloud")
+        }
+    }
+
+    /// The words of a state for an item of `kind`: a PDF's name the PDF, not the photo (D2's X2); a photo's (and the words
+    /// that name neither) are `message(_:)`'s.
+    static func message(_ state: State, kind: PaperItemKind) -> String? {
+        guard kind == .pdf else { return message(state) }
+        switch state {
+        case .lowData: return L.text("preview.lowData.pdf")
+        case .missingInCloud: return L.text("item.missingInCloud.pdf")
+        case .ready, .notArrived: return message(state)
         }
     }
 
@@ -108,7 +124,7 @@ struct ItemPreview: View {
 
     @ViewBuilder
     private var message: some View {
-        let words = Self.message(state) ?? ""
+        let words = Self.message(state, kind: kind) ?? ""
         switch state {
         case .lowData:
             Button(action: onFetch) {

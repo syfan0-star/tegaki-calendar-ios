@@ -56,8 +56,29 @@ final class MediaSettingsTests: XCTestCase {
     }
 
     func testTheEraseSentenceOnlyWithMedia() {
-        XCTAssertNil(MediaSettingsModel.eraseSentence(hasMedia: false), "today's words stay")
-        XCTAssertNotNil(MediaSettingsModel.eraseSentence(hasMedia: true))
+        XCTAssertNil(MediaSettingsModel.eraseSentence(hasMedia: false, erasesCloud: true), "today's words stay")
+        XCTAssertNotNil(MediaSettingsModel.eraseSentence(hasMedia: true, erasesCloud: true))
+    }
+
+    /// D2's X2: the sentence names iCloud only when the erase reaches it (the ink's confirmation is its iCloud one); on
+    /// 「この端末のみ」 (or while the account is another one) it names this device only.
+    func testTheEraseSentenceNamesICloudOnlyWhenTheEraseReachesIt() {
+        XCTAssertEqual(MediaSettingsModel.eraseSentence(hasMedia: true, erasesCloud: true),
+                       "貼った写真・PDF・文字の札も、この端末と iCloud から消えます。")
+        XCTAssertEqual(MediaSettingsModel.eraseSentence(hasMedia: true, erasesCloud: false),
+                       "貼った写真・PDF・文字の札も、この端末から消えます。")
+        XCTAssertNil(MediaSettingsModel.eraseSentence(hasMedia: false, erasesCloud: false), "today's words stay")
+    }
+
+    /// D2's X2 (§3.1 row 21, §3.11): the section counts photos and PDFs; a text label has no body and makes no row of the
+    /// table, so a device with labels only has no section (its lines would read 「写真 0・PDF 0」).
+    func testTextLabelsAloneShowNoSection() {
+        XCTAssertTrue(MediaSync.uses(in: MediaFixtures.page("2026-12", labels: ["かいもの", "メモ"])).isEmpty,
+                      "a label points at no body")
+        XCTAssertEqual(MediaSync.uses(in: MediaFixtures.page("2026-12", photos: [MediaFixtures.sha(1)], labels: ["メモ"])),
+                       [MediaFixtures.sha(1): .photo], "a photo does")
+        let store = MediaStore(folders: MediaFixtures.folders())
+        XCTAssertFalse(MediaSettingsModel(summary: store.summary(), usesICloud: true).isShown, "no row: no section")
     }
 
     func testTheIdentifiers() {

@@ -541,13 +541,26 @@
     },
     "item.missingInCloud": {
       "args": [],
-      "comment": "紙の上の写真・PDF の枠の字（12 pt）。取りに行ったが iCloud にも無い（1.7、契約 §3.7 の missing・§7.1 の字）。PDF の時も同じ字（契約の字のまま「写真」）。SUPPORT が引用符で引く",
+      "comment": "紙の上の写真の枠の字（12 pt）と、写真を大きく見る画面の字。取りに行ったが iCloud にも無い（1.7、契約 §3.7 の missing・§7.1 の字）。PDF の時は item.missingInCloud.pdf（D2 の X2）。SUPPORT が引用符で引く",
       "glossary": [],
       "ja": "元の写真が iCloud にありません",
       "target": "app",
       "was": [],
       "where": [
-        "Paper/PaperItemsLayer.swift"
+        "Paper/PaperItemsLayer.swift",
+        "Views/ItemPreview.swift"
+      ]
+    },
+    "item.missingInCloud.pdf": {
+      "args": [],
+      "comment": "紙の上の PDF の枠の字（12 pt）と、PDF を大きく見る画面の字。取りに行ったが iCloud にも無い（1.7、契約 §3.7 の missing。D2 の X2 で足した: PDF の枠に「元の写真」と出さないため）。写真の時は item.missingInCloud。SUPPORT が引用符で引く",
+      "glossary": [],
+      "ja": "元の PDF が iCloud にありません",
+      "target": "app",
+      "was": [],
+      "where": [
+        "Paper/PaperItemsLayer.swift",
+        "Views/ItemPreview.swift"
       ]
     },
     "item.notArrived": {

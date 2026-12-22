@@ -873,6 +873,10 @@
       "jaSha1": "0cd7462ead",
       "text": "La foto original no está en iCloud"
     },
+    "item.missingInCloud.pdf": {
+      "jaSha1": "0a9584316b",
+      "text": "El PDF original no está en iCloud"
+    },
     "item.notArrived": {
       "jaSha1": "c386d0aa68",
       "text": "Aún no descargado"
@@ -1377,6 +1381,10 @@
       "jaSha1": "ff982891f0",
       "text": "La foto original no se ha descargado porque el modo de datos reducidos está activado"
     },
+    "preview.lowData.pdf": {
+      "jaSha1": "bdab921027",
+      "text": "El PDF original no se ha descargado porque el modo de datos reducidos está activado"
+    },
     "preview.notArrived": {
       "jaSha1": "c386d0aa68",
       "text": "Aún no descargado"
@@ -1508,6 +1516,10 @@
     "settings.data.erase.media": {
       "jaSha1": "12c5be6b9f",
       "text": "Las fotos, los PDF y las etiquetas de texto insertados también se borran de este dispositivo y de iCloud."
+    },
+    "settings.data.erase.media.local": {
+      "jaSha1": "f35915b110",
+      "text": "Las fotos, los PDF y las etiquetas de texto insertados también se borran de este dispositivo."
     },
     "settings.data.erase.question.cloud": {
       "jaSha1": "0954331716",

@@ -408,12 +408,7 @@ enum PaperItemDrawing {
         ctx.setLineDash(phase: 0, lengths: [4, 3])
         ctx.stroke(rect.insetBy(dx: 0.5, dy: 0.5))
         ctx.setLineDash(phase: 0, lengths: [])
-        let words: String?
-        switch status {
-        case .loading: words = nil
-        case .notArrived: words = L.text("item.notArrived")
-        case .missingInCloud: words = L.text("item.missingInCloud")
-        }
+        let words = placeholderWords(kind, status: status)
         let markSize = min(28, max(6, min(rect.width, rect.height) * 0.3))
         let font = UIFont.systemFont(ofSize: 12, weight: .regular)
         let wordsFit = words.map { PaperText.width(of: $0, font: font) + 12 <= rect.width } ?? false
@@ -430,6 +425,16 @@ enum PaperItemDrawing {
                                font: font, color: PaperItemStyle.grey, alignment: .center)
         }
         ctx.restoreGState()
+    }
+
+    /// The words of `status` under the mark (nil: none while loading). A PDF names the PDF, not the photo (D2's X2):
+    /// 「元の PDF が iCloud にありません」 (`item.missingInCloud.pdf`); a photo 「元の写真が iCloud にありません」.
+    static func placeholderWords(_ kind: PaperItemKind, status: PaperItemImageStatus) -> String? {
+        switch status {
+        case .loading: return nil
+        case .notArrived: return L.text("item.notArrived")
+        case .missingInCloud: return kind == .pdf ? L.text("item.missingInCloud.pdf") : L.text("item.missingInCloud")
+        }
     }
 
     /// The words of a PDF's badge: 「PDF・12」 (`item.pdfBadge` with the page count), 「PDF」 when the count is not known.
