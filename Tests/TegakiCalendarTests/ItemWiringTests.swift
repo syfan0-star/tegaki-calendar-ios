@@ -47,7 +47,7 @@ final class ItemWiringTests: XCTestCase {
                        "the item's handles under the events' overlay, on both canvases")
         XCTAssertTrue(code.contains(".background(eventObservers()) .background(itemObservers())"))
         XCTAssertTrue(code.contains(".modifier(PaperItemSheetsHook(controller: itemDrag))"))
-        XCTAssertFalse(code.contains("itemPaste"), "「貼る」 goes through the bar's `paste:` (no environment value)")
+        XCTAssertFalse(code.contains("\\.itemPaste"), "「貼る」 goes through the bar's `paste:` (no environment value)")
     }
 
     /// The views half wired into the screen (the integration, §3.1 rows 2–6, 11 and 15, §3.11): 「貼る」 is the bar's `paste:`
