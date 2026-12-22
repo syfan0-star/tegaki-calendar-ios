@@ -4514,6 +4514,7 @@ extension CalendarRootScreen {
         itemDrag.applyEdit = { pageId, edit in paths.applyLocalItemEdit(pageId: pageId, edit) }
         itemDrag.pasteTarget = { itemPasteTarget() }
         itemDrag.onEffect = { itemEffect($0) }
+        reliefItemAppear() // 1.8 integration glue (§3.1 row 14, §3.8): 「この日の中身」, the label of a page that is not open
         feedItems()
         if let shot = ScreenshotMode.items { showItemShot(shot) }
     }
@@ -4726,7 +4727,8 @@ extension CalendarRootScreen {
 
     /// Which days hold contents (events, handwriting, items) on the canvas's pages. The other pages' handwriting and items
     /// (`ReliefDayIndex`, role D) join here at the integration.
-    private func reliefDays(joined: Bool) -> ReliefDayMap {
+    /// `every`: many days are asked (the card's steps), so the pages are read once for all of them.
+    private func reliefDays(joined: Bool, every: Bool = false) -> ReliefDayMap {
         let events: [LayoutEvent]
         let pages: [InkPage]
         if joined, let span = paths.span {
@@ -4742,6 +4744,7 @@ extension CalendarRootScreen {
         let table = index.isBuilt ? index.table : nil
         let open = Set(pages.map(\.pageId))
         let weekStart = weekStart
+        if every { return ReliefDayMap.every(events: events, pages: pages, table: table, weekStart: weekStart) }
         return ReliefDayMap { day in
             if !DayContents.make(day: day.description, events: events, pages: pages).isEmpty { return true }
             guard let other = table?.day(day, weekStart: weekStart, excluding: open) else { return false }
@@ -4783,20 +4786,48 @@ extension CalendarRootScreen {
                                         steps: reliefSteps(for: .event(eventId), joined: paths.path != .onePage)))
     }
 
-    /// Hold then up on a slab (§3.3): the card opens when the slab flips.
+    /// Hold then up on a slab (§3.3): at the arm the slab rises (its card's face is made under the resting finger), it tilts
+    /// with the finger, sits down when nothing opens, and the card opens when it flips.
     private func reliefLifted(_ event: ReliefLiftEvent, joined: Bool) {
-        guard case .flipped(let slab) = event else { return }
-        openReliefCard(Self.reliefSubject(slab), source: .lift, joined: joined, paperRect: slab.paperRect)
+        switch event {
+        case .armed(let slab):
+            flipCard.liftArmed(Self.reliefSubject(slab), at: reliefWindowRect(of: slab.paperRect))
+        case .tilted(_, let progress):
+            flipCard.liftTilted(progress)
+        case .settled:
+            flipCard.liftEnded(springs: true)
+        case .cancelled:
+            flipCard.liftEnded(springs: false)
+        case .flipped(let slab):
+            openReliefCard(Self.reliefSubject(slab), source: .lift, joined: joined, paperRect: slab.paperRect)
+        }
     }
 
     /// Opens `subject`'s card from its slab on the screen (the canvas's last point and the finger's place on the window).
     private func openReliefCard(_ subject: ReliefCardSubject, source: ReliefCardSource, joined: Bool, paperRect: CGRect? = nil) {
-        var from: CGRect?
-        if let anchor = flipCard.anchor, let window = pencilRecency.lastFingerDown,
-           let rect = paperRect ?? reliefSlabRect(at: anchor.paper, zoom: anchor.zoom, joined: joined) {
-            from = ReliefCardOpening.windowRect(of: rect, paperPoint: anchor.paper, windowPoint: window, zoom: anchor.zoom)
+        let rect = paperRect ?? flipCard.anchor.flatMap { reliefSlabRect(at: $0.paper, zoom: $0.zoom, joined: joined) }
+        flipCard.open(ReliefCardOpening(subject: subject, source: source, from: rect.flatMap { reliefWindowRect(of: $0) },
+                                        steps: reliefSteps(for: subject, joined: joined)))
+    }
+
+    /// A slab's rect (paper lu) on the window (pt): from the canvas's last point and the finger's place (nil: not known).
+    private func reliefWindowRect(of rect: CGRect) -> CGRect? {
+        guard let anchor = flipCard.anchor, let window = pencilRecency.lastFingerDown else { return nil }
+        return ReliefCardOpening.windowRect(of: rect, paperPoint: anchor.paper, windowPoint: window, zoom: anchor.zoom)
+    }
+
+    /// The slab a lifted finger tapped when the canvas asked nothing at its touch-down (hold then up is off: 「指でも書く」, read
+    /// only, an item selected; §3.4): the paper's point under it from the canvas on the screen, and the tap's own answer.
+    private func reliefTapped(at point: CGPoint, in window: UIWindow) -> ReliefCardSubject? {
+        guard !reliefCovered, !reliefSelecting, let place = ReliefPaperPlace.paperPoint(at: point, in: window) else { return nil }
+        let smallScreen = Self.usesMinTapTarget(isPhone: UIDevice.current.userInterfaceIdiom == .phone, width: viewport.width)
+        let anchor = flipCard.anchor
+        defer { flipCard.anchor = anchor }
+        switch reliefCanvas(smallScreen: smallScreen, joined: paths.path != .onePage).target(place.point, place.zoom) {
+        case .event(let id): return .event(id)
+        case .daySlab(let day, let pressed): return .day(day, pressed: pressed)
+        case .quiet, .item, .dateLabel, .paper: return nil
         }
-        flipCard.open(ReliefCardOpening(subject: subject, source: source, from: from, steps: reliefSteps(for: subject, joined: joined)))
     }
 
     /// The slab's rect under a paper point (nil: none there).
@@ -4817,7 +4848,7 @@ extension CalendarRootScreen {
             return page.timedBoxes.sorted { ($0.frame.minX, $0.frame.minY) < ($1.frame.minX, $1.frame.minY) }
                 .compactMap { seen.insert($0.eventId).inserted ? .event($0.eventId) : nil }
         case .day:
-            let days = reliefDays(joined: joined)
+            let days = reliefDays(joined: joined, every: true)
             let pages = (page as? SpanLayout)?.pages ?? [page]
             var out: [ReliefCardSubject] = []
             for page in pages {
@@ -4853,7 +4884,163 @@ extension CalendarRootScreen {
             .onChange(of: tool, initial: true) { reliefLive.tool = tool }
             .onChange(of: allowFinger, initial: true) { reliefLive.allowFinger = allowFinger }
             .onChange(of: readOnly, initial: true) { reliefLive.readOnly = readOnly }
-            .onChange(of: model.revision) { reliefLive.eventsChanged() }
+            // On the next turn: the window reads its events again at the same change (`pathObservers`), in no given order.
+            .onChange(of: model.revision) { Task { @MainActor in reliefEventsChanged() } }
+            // The card closed: its undo and its event's names go. A sheet over it closed: Esc and ⌘Z are the card's again.
+            .onChange(of: flipCard.isShown) { if !flipCard.isShown { reliefLive.cardClosed() } }
+            .onChange(of: sheetIsUp) { if !sheetIsUp, flipCard.isShown { flipCard.host?.becomeFirstResponder() } }
+    }
+
+    /// 1.8 integration glue (§3.5 「シートの間」): the events changed while a card shows (an edit saved, an event deleted, the
+    /// calendar changed). An event under a new id (its time moved) keeps its card (the margin stays open); an event that is
+    /// gone, or left the pages of the screen, closes its card (over a day's: back to the day); ‹ › take the neighbours as they
+    /// are now; the shown card reads its facts again.
+    private func reliefEventsChanged() {
+        defer { reliefLive.eventsChanged() }
+        guard flipCard.isShown else { return }
+        let events = reliefEvents()
+        let ids = Set(events.map(\.id))
+        for case .event(let id) in flipCard.state.stack where !ids.contains(id) {
+            guard let now = reliefLive.successor(of: id, among: events, cardPageId: { model.cardFacts(eventId: $0)?.cardPageId() }) else {
+                continue
+            }
+            reliefLive.follow(id, to: now)
+            flipCard.rename(event: id, to: now)
+        }
+        flipCard.keep { subject in
+            guard case .event(let id) = subject else { return true }
+            return ids.contains(id)
+        }
+        if let base = flipCard.state.stack.first {
+            flipCard.restep(reliefSteps(for: base, joined: paths.path != .onePage))
+        }
+    }
+
+    /// The events the screen holds now, each once (the window's pages', else the one page's).
+    private func reliefEvents() -> [LayoutEvent] {
+        guard paths.path != .onePage, let span = paths.span else { return model.events }
+        return Array(Dictionary(span.events.values.flatMap { $0 }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }).values)
+    }
+
+    /// 1.8 integration glue (`itemAppear()`'s new line): an item's menu opens its day's card (§3.1 row 14, §3.6), and the label
+    /// sheet opened from a card edits its page although it is not open (§3.8, K-3; that page only, and never while the pages
+    /// are being erased).
+    func reliefItemAppear() {
+        itemDrag.menuExtras = { item in
+            guard ReliefSourcePage.day(item.day) != nil else { return [] }
+            return [.extra(id: "dayContents", title: L.text("item.menu.dayContents"))]
+        }
+        itemDrag.onExtra = { action, _, item in
+            guard case .extra("dayContents", _) = action, let day = ReliefSourcePage.day(item.day) else { return }
+            flipCard.open(ReliefCardOpening(subject: .day(day, pressed: nil), source: .other, from: nil,
+                                            steps: reliefSteps(for: .day(day, pressed: nil), joined: paths.path != .onePage)))
+        }
+        let held = itemDrag.page
+        itemDrag.page = { id in held(id) ?? (reliefEditsAlone(id) ? ReliefLabelPage.page(id, sync: sync) : nil) }
+        let edits = itemDrag.applyEdit
+        itemDrag.applyEdit = { id, edit in
+            guard reliefEditsAlone(id) else { return edits(id, edit) }
+            return ReliefLabelPage.edit(id, sync: sync, saveFailed: { saveError = $0 }, edit)
+        }
+    }
+
+    /// Whether the page `id` is the label's of a card and no path of the screen has it (a closing window that still saves
+    /// counts as having it).
+    private func reliefEditsAlone(_ id: String) -> Bool {
+        guard id == reliefLive.labelPageId, !ScreenshotMode.isActive, paths.path != .erasing, !paths.erasingStore, !paths.eraseAndStartWaits,
+              sync.snapshot.status != .accountMismatch, onePage.page.pageId != id else { return false }
+        return paths.span?.pageIds.contains(id) != true && !paths.closing.contains { $0.session.pageIds.contains(id) }
+    }
+
+    /// 「元のページで見る」 (§3.6 2): the card closes and the page of its handwriting shows.
+    private func reliefShowSource(_ pageId: String, day: DayKey) {
+        guard let place = ReliefSourcePage.place(of: pageId, day: day, weekStart: weekStart) else { return }
+        reliefGo(to: place)
+    }
+
+    /// The card gives way to the page of `place`: at once when another page has to open, turning back when the page is
+    /// already the screen's.
+    private func reliefGo(to place: (kind: PageKind, focus: DayKey)) {
+        let id = PageNavigation.pageId(place.kind, focus: place.focus, weekStart: weekStart)
+        if place.kind == kind, id == pageId, paths.itemPage(id) != nil {
+            flipCard.close()
+        } else {
+            flipCard.closeNow()
+            show(kind: place.kind, focus: place.focus)
+        }
+    }
+
+    /// A time in a memo (§3.7): the card gives way to that minute of the day's page, and a blue line lights there once.
+    private func reliefGoToTime(_ day: DayKey, minute: Int) {
+        reliefGo(to: (.day, day))
+        let id = PageNavigation.pageId(.day, focus: day)
+        guard let page = reliefPageLayout(id) as? DayPageLayout else { return }
+        let around = ReliefSourcePage.around(minute: minute)
+        let top = page.minutesToY(around.lowerBound), bottom = page.minutesToY(around.upperBound)
+        let line = CGRect(x: page.timeline.minX, y: page.minutesToY(min(max(0, minute), 24 * 60)), width: page.timeline.width, height: 0)
+        reliefReveal(CGRect(x: line.minX, y: top, width: line.width, height: bottom - top), light: line, pageId: id)
+    }
+
+    /// 「紙の上で見る」 (§3.8): the card gives way to the item's page, which comes to the item and lights its frame once.
+    private func reliefShowOnPaper(_ card: CardItem) {
+        let day = ReliefSourcePage.day(card.item.day) ?? focus
+        guard let place = ReliefSourcePage.place(of: card.pageId, day: day, weekStart: weekStart) else { return }
+        if reliefPageLayout(card.pageId) != nil {
+            flipCard.close()
+        } else {
+            reliefGo(to: place)
+        }
+        guard let page = reliefPageLayout(card.pageId), let rect = PaperItems.paperRect(of: card.item, layout: page) else { return }
+        reliefReveal(rect, light: rect, pageId: card.pageId)
+    }
+
+    /// The layout of the page `id` on the screen: the one page's, or a page's of the window (its own lu); nil when the screen
+    /// does not show it.
+    private func reliefPageLayout(_ id: String) -> (any PageLayout)? {
+        if paths.path == .joined { return paths.span?.layout.pages.first { $0.pageId == id } }
+        return layout.pageId == id ? layout : nil
+    }
+
+    /// Brings `rect` of the page `pageId` (its lu) on screen with the least movement (1.1.1's `revealRect`), then lights `light`
+    /// there once the card has gone and the paper rests.
+    private func reliefReveal(_ rect: CGRect, light: CGRect, pageId: String) {
+        var place = light
+        if paths.path == .joined {
+            guard let span = paths.span, let slot = span.layout.slot(ofPage: pageId) else { return }
+            revealRect = paths.revealOnPage(rect, pageId: pageId)
+            place = light.offsetBy(dx: span.layout.origin(ofSlot: slot), dy: 0)
+        } else {
+            revealRect = rect
+        }
+        revealTrigger += 1
+        let card = flipCard
+        reliefLive.lightTask?.cancel()
+        reliefLive.lightTask = Task { @MainActor in
+            for _ in 0..<30 where card.isShown { try? await Task.sleep(for: .milliseconds(50)) }
+            guard !Task.isCancelled, !card.isShown, let window = card.host?.window,
+                  let shown = await ReliefPaperPlace.settledRect(of: place, in: window) else { return }
+            card.glow(shown.height < 4 ? shown.insetBy(dx: 0, dy: (shown.height - 4) / 2) : shown)
+        }
+    }
+
+    /// The photos, the documents and the labels in a card (§3.8): 1.7's big view, its fetch, its label sheet (each over the
+    /// card), and the item on its paper.
+    private var reliefCardItems: CardItemActions {
+        CardItemActions(open: { card in
+            itemDrag.open(ItemHit.Placed(pageId: card.pageId, item: card.item, rect: .zero))
+        }, fetch: { card in
+            guard let sha = card.item.img else { return }
+            Task { @MainActor in
+                // The tiles read the picture again when it is told to have come (`CardItems.arrived`).
+                guard await MediaSync.shared.fetchBody(sha: sha, userAsked: true) else { return }
+                NotificationCenter.default.post(name: PaperItemImages.didArrive, object: nil, userInfo: [PaperItemImages.shaKey: sha])
+            }
+        }, editLabel: { card in
+            reliefLive.labelPageId = card.pageId
+            itemDrag.open(ItemHit.Placed(pageId: card.pageId, item: card.item, rect: .zero))
+        }, showOnPaper: { card in
+            reliefShowOnPaper(card)
+        })
     }
 
     /// 1.8 integration glue (r18-w-int2, §3.12; `appear()`'s new line after `mediaAppear()`): the day index follows the items'
@@ -4902,6 +5089,15 @@ extension CalendarRootScreen {
     var reliefCardLayer: some View {
         ReliefCardLayer(controller: flipCard)
             .ignoresSafeArea()
+            // A notice while a card shows (read only, the margin is full, a copy made) is over the card too: the paper's own lies
+            // under the curtain.
+            .overlay(alignment: .bottom) {
+                if flipCard.isShown, let toast {
+                    ToastView(message: toast, onAction: { eventToastAction(toast) })
+                        .padding(.bottom, 24)
+                        .id(toast.id)
+                }
+            }
             .allowsHitTesting(flipCard.isShown)
             .background(PencilPhoneWindowReader { window in reliefWindowArrived(window) })
     }
@@ -4914,18 +5110,37 @@ extension CalendarRootScreen {
             swipe.touchBegan()
             card.touchBegan(at: time)
         }
-        pencilRecency.onTapCandidate = { [pencilRecency] _, time in
-            // The face is built in the double tap's wait when the canvas asked about a slab at this finger's touch-down.
+        pencilRecency.onTapCandidate = { [pencilRecency, weak window] point, time in
+            // The face is built in the double tap's wait: for the slab the canvas asked about at this finger's touch-down, else
+            // (hold then up is off, so it asked nothing) for the slab under the finger now.
             let began = time - (pencilRecency.snapshot().held ?? 0)
-            guard let anchor = card.anchor, let subject = anchor.subject, abs(anchor.time - began) < 0.15 else { return }
-            card.prepare(subject, liftedAt: time)
+            let subject: ReliefCardSubject?
+            if let anchor = card.anchor, abs(anchor.time - began) < 0.15 {
+                subject = anchor.subject
+            } else {
+                subject = window.flatMap { reliefTapped(at: point, in: $0) }
+            }
+            if let subject { card.prepare(subject, liftedAt: time) }
         }
         pencilRecency.attach(to: window)
         card.recency = { [pencilRecency] in pencilRecency.snapshot() }
         card.actions = ReliefCardActions(showDay: { day in
             card.closeNow()
             show(kind: .day, focus: day)
-        }, edit: { id in openEdit(eventId: id) })
+        }, edit: { id in openEdit(eventId: id) }, duplicate: { id in
+            // 1.5's copy, its toast and its undo; read only gives its notice over the card (which stays).
+            if !readOnly { card.close() }
+            eventDrag.bandChose(.duplicate, eventId: id)
+        }, showSource: { pageId, day in reliefShowSource(pageId, day: day) }, goToTime: { day, minute in reliefGoToTime(day, minute: minute) })
+        // ⌘Z and ⇧⌘Z while a card shows (§3.10): the card's row, with the bar's gate.
+        card.onUndo = {
+            guard isAllowed(.undoRedo) else { blocked(.undoRedo); return }
+            reliefLive.undo()
+        }
+        card.onRedo = {
+            guard isAllowed(.undoRedo) else { blocked(.undoRedo); return }
+            reliefLive.redo()
+        }
         // 1.8 integration glue (r18-w-int2): the card's face is role D's card with role M's margin (`ReliefCardContent`).
         card.content = { [weak card] subject, actions in
             AnyView(ReliefCardContent(subject: subject, actions: actions, values: reliefCardValues(step: { card?.step($0) })))
@@ -4940,38 +5155,40 @@ extension CalendarRootScreen {
 
     /// 1.8 integration glue (r18-w-int2): what the cards read of the screen when a face is made (`ReliefCardValues`).
     private func reliefCardValues(step: @escaping (CardStep) -> Void) -> ReliefCardValues {
-        let joined = paths.path != .onePage
-        var openPages = [onePage.page]
-        var near: [(page: InkPage, layout: ReliefNearPage)] = []
-        if joined, let span = paths.span {
-            openPages = span.layout.pages.compactMap { span.page($0.pageId) }
-        } else if let week = layout as? WeekPageLayout {
-            near = [(onePage.page, .week(week))]
-        } else if let day = layout as? DayPageLayout {
-            near = [(onePage.page, .day(day))]
-        }
         let index = ReliefDayIndex.shared
         let holidays = holidays
         let sync = sync
-        let paths = paths
         let model = model
-        // The events as the screen holds them when the face reads them (again after an edit, `ReliefCardLive.eventsRevision`).
-        let events: () -> [LayoutEvent] = {
-            if paths.path != .onePage, let span = paths.span {
-                return Array(Dictionary(span.events.values.flatMap { $0 }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }).values)
-            }
-            return model.events
-        }
+        // The events and the pages as the screen holds them when the face reads them (again after an edit,
+        // `ReliefCardLive.eventsRevision`; again when a page's items change).
         return ReliefCardValues(
-            events: events, facts: { model.cardFacts(eventId: $0) }, weekStart: weekStart,
+            events: { reliefEvents() }, facts: { model.cardFacts(eventId: $0) }, weekStart: weekStart,
             opener: layout is MonthPageLayout || layout is YearPageLayout ? .cell(pageId: pageId) : .paper(pageId: pageId),
-            openPages: openPages, near: near, source: InkPageFiles(store: InkPageStore()), table: index.isBuilt ? index.table : nil,
+            openPages: { reliefOpenPages() }, near: { reliefNearPages() }, source: InkPageFiles(store: InkPageStore()), table: index.isBuilt ? index.table : nil,
             imageSource: PaperItemImages.source, sync: sync, live: reliefLive,
             compact: CardSize.isCompact(width: viewport.width), holidayName: { holidays.names(for: [$0])[$0] }, now: Date(),
             sampleMap: ScreenshotMode.isActive, step: step,
             discardMargin: { sync.snapshot.status == .accountMismatch },
             budgetFull: { strokeBudgetReached(.full($0)) },
-            saveFailed: { saveError = $0 })
+            saveFailed: { saveError = $0 }, blockedInput: { blockedInput() }, items: reliefCardItems)
+    }
+
+    /// The pages open on the screen as their sessions hold them (the unsaved lines included).
+    private func reliefOpenPages() -> [InkPage] {
+        guard paths.path != .onePage, let span = paths.span else { return [onePage.page] }
+        return span.layout.pages.compactMap { span.page($0.pageId) }
+    }
+
+    /// The week and day pages among them with their layouts (the event card's 「そばに書いたこと」 and items, §3.8, §3.9).
+    private func reliefNearPages() -> [(page: InkPage, layout: ReliefNearPage)] {
+        var pages: [(InkPage?, any PageLayout)] = [(onePage.page, layout)]
+        if paths.path != .onePage, let span = paths.span { pages = span.layout.pages.map { (span.page($0.pageId), $0) } }
+        return pages.compactMap { page, layout in
+            guard let page else { return nil }
+            if let week = layout as? WeekPageLayout { return (page, .week(week)) }
+            if let day = layout as? DayPageLayout { return (page, .day(day)) }
+            return nil
+        }
     }
 }
 

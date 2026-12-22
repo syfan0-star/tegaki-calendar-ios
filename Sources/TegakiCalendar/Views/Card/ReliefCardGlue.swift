@@ -12,7 +12,9 @@ import UIKit
 // the open margins). The pages a day card gathers are read when the face appears (`CardInkPages`), the event's facts for that
 // event alone (`EventStoreModel.cardFacts`), again when the events change. The margin's session opens when the face appears and
 // closes when it goes (written; thrown away while the account question is pending and after 「全て消す」, as the screen's own
-// page); iCloud's updates and deletions of its page reach it, and the screen's boundaries write it.
+// page); iCloud's updates and deletions of its page reach it, and the screen's boundaries write it. Its lines are taken back
+// with ↶ ↷ above it and ⌘Z (one row, `SurfaceUndoBook`). A card follows its event when an edit gives it another id
+// (`ReliefCardLive.successor`), and reads its pages again when their items change (the label sheet over the card).
 
 /// What the cards read of the screen while a card shows (the screen keeps one, `@StateObject`).
 @MainActor
@@ -27,6 +29,23 @@ final class ReliefCardLive: ObservableObject {
     private(set) var marginEpoch = 0
     /// The card's host (the margin's canvas goes to its scroll; the event card's read bar follows its scroll).
     weak var host: FlipCardController?
+    /// ↶ ↷ while a card shows (§3.10): one row of the surfaces. Today the open margins (the paper and the band join with role B:
+    /// under the card's curtain only the card is written).
+    let undoBook = SurfaceUndoBook()
+    /// Moves on when the row changed: the buttons ↶ ↷ above the margin follow it.
+    @Published private(set) var undoRevision = 0
+    /// Who registered a surface last (a face that goes after the next one came leaves the next one's undo alone).
+    private var undoOwners: [UndoSurface: ObjectIdentifier] = [:]
+    /// The events of the card that got another id while it shows (old → now; `follow`).
+    private var links: [String: String] = [:]
+    /// The card margin's page id of an event whose card was read (`EventCardFacts.cardPageId`): the same event under a new id.
+    private var pageIds: [String: String] = [:]
+    /// The events as the shown card last read them.
+    private(set) var knownEvents: Set<String> = []
+    /// The page of the label whose sheet was opened from a card: only that page may be edited without being open (`ReliefLabelPage`).
+    var labelPageId: String?
+    /// The light on the paper after the card gave way to a page (one at a time).
+    var lightTask: Task<Void, Never>?
     /// The margins open now (at most one per face: a day's card and an event's card over it).
     private var margins: [ObjectIdentifier: WeakMargin] = [:]
 
@@ -38,6 +57,86 @@ final class ReliefCardLive: ObservableObject {
 
     func eventsChanged() {
         eventsRevision &+= 1
+    }
+
+    // MARK: The card's event under a new id (§3.5 「シートの間」)
+
+    /// The card read the screen's events.
+    func read(events: [LayoutEvent]) {
+        knownEvents = Set(events.map(\.id))
+    }
+
+    /// The card read its event's facts.
+    func read(event id: String, cardPageId: String?) {
+        pageIds[id] = cardPageId
+    }
+
+    /// The id the card's event has now.
+    func current(_ id: String) -> String {
+        links[id] ?? id
+    }
+
+    /// The event `old` of the card, gone from the screen's events, under its new id (its time or its day moved: the layout id
+    /// is `calendarItemIdentifier@start`): the one event that came since the card read them and has the same margin's page
+    /// (`cardPageId` of an id). nil when none or more than one has it (the event was deleted, or left the screen's pages).
+    func successor(of old: String, among events: [LayoutEvent], cardPageId: (String) -> String?) -> String? {
+        guard let wanted = pageIds[old] else { return nil }
+        let came = Set(events.map(\.id)).subtracting(knownEvents)
+        let same = came.filter { cardPageId($0) == wanted }
+        return same.count == 1 ? same.first : nil
+    }
+
+    func follow(_ old: String, to new: String) {
+        for (id, now) in links where now == old { links[id] = new }
+        links[old] = new
+        links[new] = nil
+        pageIds[new] = pageIds[old]
+    }
+
+    /// No card shows: what belonged to it is forgotten.
+    func cardClosed() {
+        links = [:]
+        pageIds = [:]
+        labelPageId = nil
+    }
+
+    // MARK: ↶ ↷
+
+    func registerUndo(_ surface: UndoSurface, owner: AnyObject, _ handlers: SurfaceUndoHandlers) {
+        undoOwners[surface] = ObjectIdentifier(owner)
+        undoBook.register(surface, handlers)
+        undoChanged()
+    }
+
+    func unregisterUndo(_ surface: UndoSurface, owner: AnyObject) {
+        guard undoOwners[surface] == ObjectIdentifier(owner) else { return }
+        undoOwners[surface] = nil
+        undoBook.unregister(surface)
+        undoChanged()
+    }
+
+    func wrote(on surface: UndoSurface) {
+        undoBook.wrote(on: surface)
+        undoChanged()
+    }
+
+    private func undoChanged() {
+        undoRevision &+= 1
+    }
+
+    var canUndo: Bool { !readOnly && undoBook.canUndo }
+    var canRedo: Bool { !readOnly && undoBook.canRedo }
+
+    func undo() {
+        guard !readOnly else { return }
+        undoBook.undo()
+        undoChanged()
+    }
+
+    func redo() {
+        guard !readOnly else { return }
+        undoBook.redo()
+        undoChanged()
     }
 
     func register(_ holder: ReliefCardMarginHolder) {
@@ -100,10 +199,11 @@ struct ReliefCardValues {
     var weekStart: WeekStart
     /// The page the card was opened over (`InkGather.Opener`).
     var opener: InkGather.Opener
-    /// The pages open on the screen (their sessions' lines, the unsaved ones included).
-    var openPages: [InkPage]
-    /// The week or day page open on the screen with its layout (the event card's 「そばに書いたこと」 and items).
-    var near: [(page: InkPage, layout: ReliefNearPage)]
+    /// The pages open on the screen (their sessions' lines, the unsaved ones included), as they are when asked.
+    var openPages: () -> [InkPage]
+    /// The week and day pages open on the screen with their layouts (the one page, or every page of the window; the event card's
+    /// 「そばに書いたこと」 and items), as they are when asked.
+    var near: () -> [(page: InkPage, layout: ReliefNearPage)]
     /// The device's pages (the day card reads the ones that are not open).
     var source: any MediaPageSource
     /// The day index's table once it is built (nil before).
@@ -126,6 +226,10 @@ struct ReliefCardValues {
     var budgetFull: (Int) -> Void = { _ in }
     /// The margin's page could not be saved (the screen's 「手書きを保存できませんでした」).
     var saveFailed: (String) -> Void = { _ in }
+    /// The Pencil touched the read-only margin (the paper's notice, once in 2 s, §3.5).
+    var blockedInput: () -> Void = {}
+    /// The photos, the documents and the labels of the card (1.7's ways, §3.8).
+    var items = CardItemActions()
 }
 
 /// The face of one card: role D's card of `subject` in its hosted form, with role M's margin. Tells the frame its height (the
@@ -143,6 +247,8 @@ struct ReliefCardContent: View {
     @State private var dayFacts: [String: EventCardFacts] = [:]
     @State private var eventFacts: EventCardFacts?
     @State private var loaded = false
+    /// Moves on when the items of a page changed under the card (the event card reads the open pages again).
+    @State private var itemsRevision = 0
 
     init(subject: ReliefCardSubject, actions: ReliefCardActions, values: ReliefCardValues) {
         self.subject = subject
@@ -164,6 +270,9 @@ struct ReliefCardContent: View {
         .onPreferenceChange(ReliefCardHeightKey.self) { height in actions.contentHeight(height) }
         .task(id: subject) { await load() }
         .onChange(of: live.eventsRevision) { reread() }
+        .onReceive(NotificationCenter.default.publisher(for: PaperItemsBoard.didChange)) { _ in
+            Task { @MainActor in await rereadPages() }
+        }
         .onAppear { followScroll() }
         .onDisappear { margin.close(discard: values.discardMargin()) }
     }
@@ -175,7 +284,7 @@ struct ReliefCardContent: View {
             dayCard(day, pressed: pressed)
         case .event(let id):
             if let facts = eventFacts {
-                eventCard(id, facts: facts)
+                eventCard(live.current(id), facts: facts)
             } else {
                 ReliefCardPlaceholder()
             }
@@ -183,7 +292,7 @@ struct ReliefCardContent: View {
     }
 
     private func dayCard(_ day: DayKey, pressed: String?) -> some View {
-        let pages = self.pages ?? values.openPages
+        let pages = self.pages ?? values.openPages()
         let events = loaded ? self.events : values.events()
         let contents = DayContents.make(day: day.description, events: events, pages: pages)
         let model = DayCardModel.make(day: day, events: events, facts: dayFacts, contents: contents,
@@ -196,7 +305,8 @@ struct ReliefCardContent: View {
                            imageSource: values.imageSource, sampleMap: values.sampleMap,
                            actions: DayCardActions(close: actions.close, previousDay: { values.step(.previous) },
                                                    nextDay: { values.step(.next) }, openDayPage: { actions.showDay(day) },
-                                                   openEvent: actions.openEvent, goToTime: { day, _ in actions.showDay(day) },
+                                                   openEvent: actions.openEvent, goToTime: actions.goToTime,
+                                                   showSource: { actions.showSource($0, day) }, items: values.items,
                                                    reveal: actions.reveal),
                            chrome: .hosted) {
             ReliefCardMarginSlot(holder: margin, live: live, compact: values.compact)
@@ -206,12 +316,15 @@ struct ReliefCardContent: View {
     private func eventCard(_ id: String, facts: EventCardFacts) -> some View {
         let actions = self.actions
         let values = self.values
+        _ = itemsRevision
+        let near = values.near()
         return EventCardView(model: EventCardModel.make(facts, now: values.now),
-                             nearby: values.near.compactMap { CardInk.nearEvent(id, page: $0.page, near: $0.layout) },
-                             items: CardItems.forEvent(id, pages: values.near),
+                             nearby: near.compactMap { CardInk.nearEvent(id, page: $0.page, near: $0.layout) },
+                             items: CardItems.forEvent(id, pages: near),
                              imageSource: values.imageSource, backTitle: nil, sampleMap: values.sampleMap,
                              actions: EventCardActions(close: actions.close, back: nil, edit: { actions.edit(id) },
-                                                       goToTime: { day, _ in actions.showDay(day) }),
+                                                       duplicate: { actions.duplicate(id) }, goToTime: actions.goToTime,
+                                                       showSource: { actions.showSource($0, DayKey(facts.start)) }, items: values.items),
                              chrome: .hosted, progress: progress) {
             ReliefCardMarginSlot(holder: margin, live: live, compact: values.compact)
         }
@@ -233,34 +346,49 @@ struct ReliefCardContent: View {
         guard !loaded else { return }
         loaded = true
         events = values.events()
+        live.read(events: events)
         switch subject {
         case .day(let day, _):
             dayFacts = readDayFacts(day)
             margin.open(.day(day), values: values)
-            let ids = CardInkPages.ids(forDay: day, weekStart: values.weekStart, table: values.table)
-            pages = await CardInkPages.read(ids: ids, open: values.openPages, source: values.source)
+            await readPages(day)
         case .event(let id):
+            let id = live.current(id)
             let facts = values.facts(id)
             eventFacts = facts
             guard let facts else { return }
-            let identity = CardEventIdentity(externalId: facts.externalId, itemId: facts.calendarItemIdentifier,
-                                             occurrenceDate: facts.occurrenceDate ?? facts.start, timeZone: facts.timeZone,
-                                             allDay: facts.allDay, repeats: facts.repeats, isSaved: facts.isSaved,
-                                             startDay: DayKey(facts.start))
+            live.read(event: id, cardPageId: facts.cardPageId())
             // Before the event is saved there is no margin (RF-42): `event` gives nil.
-            margin.open(CardMarginTarget.event(identity, deviceTimeZone: .current), values: values)
+            margin.open(CardMarginTarget.event(facts.marginIdentity, deviceTimeZone: .current), values: values)
         }
+    }
+
+    private func readPages(_ day: DayKey) async {
+        let ids = CardInkPages.ids(forDay: day, weekStart: values.weekStart, table: values.table)
+        pages = await CardInkPages.read(ids: ids, open: values.openPages(), source: values.source)
+    }
+
+    /// An item of a page changed while the card shows (its label's words edited, §3.8; iCloud brought one): the pages are read
+    /// again. The margin stays.
+    private func rereadPages() async {
+        guard loaded else { return }
+        itemsRevision += 1
+        if case .day(let day, _) = subject { await readPages(day) }
     }
 
     /// The events changed while the card shows (an edit saved): the facts are read again; the margin stays.
     private func reread() {
         guard loaded else { return }
         events = values.events()
+        live.read(events: events)
         switch subject {
         case .day(let day, _):
             dayFacts = readDayFacts(day)
         case .event(let id):
-            if let facts = values.facts(id), facts != eventFacts { eventFacts = facts }
+            let id = live.current(id)
+            guard let facts = values.facts(id) else { return }
+            live.read(event: id, cardPageId: facts.cardPageId())
+            if facts != eventFacts { eventFacts = facts }
         }
     }
 
@@ -271,6 +399,83 @@ struct ReliefCardContent: View {
             if let read = values.facts(event.id) { facts[event.id] = read }
         }
         return facts
+    }
+}
+
+extension EventCardFacts {
+    /// The event's margin as role M keys it: one place for the values both sides read (`cardPageId` gives the same page).
+    var marginIdentity: CardEventIdentity {
+        CardEventIdentity(externalId: externalId, itemId: calendarItemIdentifier, occurrenceDate: occurrenceDate ?? start,
+                          timeZone: timeZone, allDay: allDay, repeats: repeats, isSaved: isSaved, startDay: DayKey(start))
+    }
+}
+
+extension ReliefDayMap {
+    /// The days that hold anything, for many days at once (a year's page asks 366, a window of years three times that): the
+    /// open pages' lines and items read once (`ReliefDayTable`, the rule of `DayContents`) and the table's days in one pass,
+    /// where one day at a time reads every line again for each day. The answers are the same.
+    static func every(events: [LayoutEvent], pages: [InkPage], table: ReliefDayTable?, weekStart: WeekStart) -> ReliefDayMap {
+        let open = ReliefDayTable(reading: pages).days(weekStart: weekStart)
+        let others = table?.days(weekStart: weekStart, excluding: Set(pages.map(\.pageId))) ?? [:]
+        return ReliefDayMap { day in
+            open[day] != nil || others[day] != nil || !DayContents.make(day: day.description, events: events, pages: []).isEmpty
+        }
+    }
+}
+
+/// A label's page that is not open on the screen (§3.8, K-3): the label sheet over a card edits it through the save path — the
+/// file as it is now (never a copy kept from before), the edit, `PageSlot.persist` and the engine's `save` (which queues it for
+/// iCloud) — with 1.7's `OnePageSession`. Nothing is kept between two edits, so an undo later reads the page anew too.
+@MainActor
+enum ReliefLabelPage {
+    static func page(_ pageId: String, sync: SyncEngine) -> InkPage {
+        sync.load(pageId)
+    }
+
+    /// The page after the edit; nil when nothing was written.
+    static func edit(_ pageId: String, sync: SyncEngine, saveFailed: @escaping (String) -> Void = { _ in },
+                     _ edit: (InkPage) -> InkPage) -> InkPage? {
+        let session = OnePageSession(sync: sync)
+        var failed = false
+        session.onSaveFailed = { text in
+            failed = true
+            saveFailed(text)
+        }
+        session.open(sync.load(pageId))
+        guard let edited = session.applyLocalItemEdit(pageId: pageId, edit) else { return nil }
+        session.saveNow()
+        return failed ? nil : edited
+    }
+}
+
+/// Where 「元のページで見る」 and 「紙の上で見る」 go (§3.6 2, §3.8), pure.
+enum ReliefSourcePage {
+    /// The page `pageId` and the day it is opened at: the card's `day` when the page holds it, else the page's own first day.
+    /// The band's page is seen on its week or its day; a margin has no page.
+    static func place(of pageId: String, day: DayKey, weekStart: WeekStart) -> (kind: PageKind, focus: DayKey)? {
+        switch InkGather.place(of: pageId) {
+        case .year, .month, .weekColumn, .day:
+            guard let page = PageNavigation.parse(pageId: pageId) else { return nil }
+            let holds = PageNavigation.pageId(page.kind, focus: day, weekStart: weekStart) == pageId
+            return (page.kind, holds ? day : page.focus)
+        case .bandWeek:
+            return (.week, day)
+        case .bandDay:
+            return (.day, day)
+        case .dayCard, .eventCard, nil:
+            return nil
+        }
+    }
+
+    /// An item's day (`PaperItem.day`, 「2027-03-03」); nil without one (an item in a memo).
+    static func day(_ text: String?) -> DayKey? {
+        text.flatMap { PageNavigation.parse(pageId: "d-" + $0)?.focus }
+    }
+
+    /// The minutes around `minute` a day's page brings on screen (half an hour before, an hour after, inside the day).
+    static func around(minute: Int) -> ClosedRange<Int> {
+        let minute = min(max(0, minute), 24 * 60)
+        return max(0, minute - 30)...min(24 * 60, minute + 60)
     }
 }
 
@@ -302,6 +507,19 @@ final class ReliefCardMarginHolder: ObservableObject {
         session.onSaveFailed = values.saveFailed
         let model = CardMarginModel(session: session, deviceId: UIDevice.current.identifierForVendor?.uuidString)
         model.onBudgetFull = { count in values.budgetFull(count) }
+        model.onBlockedInput = { values.blockedInput() }
+        // ↶ ↷ (§3.10): the margin's steps join the one row, and leave it when this margin goes.
+        let surface = UndoSurface.margin(session.pageId)
+        live.registerUndo(surface, owner: self, SurfaceUndoHandlers(
+            canUndo: { [weak model] in model?.canUndo ?? false }, canRedo: { [weak model] in model?.canRedo ?? false },
+            undo: { [weak model] in _ = model?.undoStep() }, redo: { [weak model] in _ = model?.redoStep() }))
+        model.onUndoNote = { [weak live, weak self] note in
+            guard let live, let self else { return }
+            switch note {
+            case .stepped: live.wrote(on: surface)
+            case .closed: live.unregisterUndo(surface, owner: self)
+            }
+        }
         // The margin's canvas goes to the frame's scroll (「指でも書く」 and the Pencil's own touches, §3.5).
         model.onCanvas = { [weak live] canvas, attached in
             guard let live, let host = live.host else { return }
@@ -352,6 +570,7 @@ struct ReliefCardMarginSlot: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let model = holder.model, width > 0 {
+                ReliefCardUndoButtons(live: live)
                 CardMarginView(model: model, width: width, compact: compact, tool: live.tool, allowFinger: live.allowFinger,
                                readOnly: live.readOnly)
             }
@@ -362,5 +581,35 @@ struct ReliefCardMarginSlot: View {
                 .onAppear { width = proxy.size.width }
                 .onChange(of: proxy.size.width) { _, new in width = new }
         })
+    }
+}
+
+/// ↶ ↷ above the margin (§3.10; the bar's own lie under the card's curtain): the row's newest step back or again, off when there
+/// is none and while read only.
+struct ReliefCardUndoButtons: View {
+    @ObservedObject var live: ReliefCardLive
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Spacer(minLength: 0)
+            Button {
+                live.undo()
+            } label: {
+                Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .disabled(!live.canUndo)
+            .accessibilityLabel(L.text("toolbar.undo"))
+            .accessibilityIdentifier("card.undo")
+            Button {
+                live.redo()
+            } label: {
+                Image(systemName: "arrow.uturn.forward").frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .disabled(!live.canRedo)
+            .accessibilityLabel(L.text("toolbar.redo"))
+            .accessibilityIdentifier("card.redo")
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.primary)
     }
 }

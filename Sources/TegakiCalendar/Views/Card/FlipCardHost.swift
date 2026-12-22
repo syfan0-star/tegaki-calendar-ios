@@ -316,10 +316,10 @@ enum CardChrome {
         }
     }
 
-    /// The header's counter 「2 / 7」 (numbers only; nil without steps).
+    /// The header's counter 「2 / 7」 (the card's words, `card.position`, with the language's numbers; nil without steps).
     static func counter(_ position: (index: Int, count: Int)?) -> String? {
         guard let position, position.count > 1 else { return nil }
-        return "\(position.index + 1) / \(position.count)"
+        return L.format("card.position", L.count(position.index + 1), L.count(position.count))
     }
 
     /// The curtain's darkness: black 35 %, 60 % with Reduce Transparency (§3.5).

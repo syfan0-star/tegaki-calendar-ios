@@ -1,4 +1,5 @@
 import CoreGraphics
+import CryptoKit
 import InkModel
 import Layout
 import SwiftUI
@@ -39,6 +40,32 @@ final class ReliefWiringTests: XCTestCase {
             XCTAssertTrue(code.contains(chain), chain)
         }
         XCTAssertFalse(code.contains(".withItems(itemCanvas) .withRelief("), "never after the items")
+    }
+
+    /// The two places of the calendar the relief reads beside, unchanged (§5.4; review R2): the screen's `openEdit(eventId:)`
+    /// (「編集」 of a card goes through it) and what the finger's writes know of an event, `EventFacts` (the card's facts are
+    /// their own type). The text in code only is pinned by its SHA-256: of 1.8's base (1.7's code) now, of 1.7's V at S0.
+    func testOpenEditAndTheEventsFactsAreAsTheyWere() throws {
+        let screen = try Self.code(Self.screen)
+        XCTAssertEqual(try Self.sha256(Self.block("private func openEdit(eventId: String) {", in: screen)), "a91002857aa65fa145899e946314807f6620697554d9a964fa85e68dfabe6600")
+        let rules = try Self.code("Sources/TegakiCalendar/Calendar/EventMoveRules.swift")
+        XCTAssertEqual(try Self.sha256(Self.block("struct EventFacts: Equatable, Sendable {", in: rules)), "e1eb5a0b13b090efb08e5cd37796c8e638f543ce082b2250416c483fdd3ec837")
+    }
+
+    /// `head` and the text to its closing brace.
+    private static func block(_ head: String, in code: String) throws -> String {
+        let start = try XCTUnwrap(code.range(of: head), head)
+        var depth = 1
+        var end = start.upperBound
+        while end < code.endIndex, depth > 0 {
+            if code[end] == "{" { depth += 1 } else if code[end] == "}" { depth -= 1 }
+            end = code.index(after: end)
+        }
+        return String(code[start.lowerBound..<end])
+    }
+
+    private static func sha256(_ text: String) -> String {
+        SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
     /// The four R8-1 properties are set only inside `withRelief` (RF-49): no argument of the screen's calls names them, and the
