@@ -592,6 +592,46 @@ final class PaperView: UIView {
         ctx.restoreGState()
     }
 
+    /// 1.7 (§3.10, 0q-59): true when the events layer has anything to draw over the window: an all-day bar or a timed chip
+    /// (the month), a timed box or the now line (the week, the day) of a page shown here meets the window (in paper units,
+    /// with a margin for the now line's dot and the words' edges). False: the events layer makes no backing store.
+    func eventsPartMeetsWindow() -> Bool {
+        let zoom = max(zoomScale, 0.01)
+        let window = CGRect(x: contentWindow.minX / zoom, y: contentWindow.minY / zoom,
+                            width: bounds.width / zoom, height: bounds.height / zoom)
+        guard window.width > 0, window.height > 0 else { return false }
+        let margin = 12 + 8 / zoom
+        let pages: [(page: PaperContent, x: CGFloat)]
+        if let span = span {
+            pages = span.pages.enumerated().map { ($0.element, span.origin(ofSlot: $0.offset)) }
+        } else {
+            pages = [(content, 0)]
+        }
+        for (page, x) in pages {
+            var rects: [CGRect] = []
+            var line: NowLine?
+            switch page {
+            case .month(let month):
+                rects = month.bars.map(\.frame) + month.chips.map(\.frame)
+            case .week(let week):
+                rects = week.layout.timedBoxes.map(\.frame)
+                line = week.layout.nowLine
+            case .day(let day):
+                rects = day.layout.timedBoxes.map(\.frame)
+                line = day.layout.nowLine
+            case .year:
+                break
+            }
+            if let line {
+                rects.append(CGRect(x: line.x0, y: line.y, width: max(0, line.x1 - line.x0), height: 0))
+            }
+            if rects.contains(where: { $0.offsetBy(dx: x, dy: 0).insetBy(dx: -margin, dy: -margin).intersects(window) }) {
+                return true
+            }
+        }
+        return false
+    }
+
     /// 1.7 (§3.10, 0q-59): the paper part of `draw` while items show (`ctx` already in paper units of the window).
     func drawPaperPart(in ctx: CGContext, dirty: CGRect, zoom: CGFloat) {
         drawPart(.paper, in: ctx, dirty: dirty, zoom: zoom)

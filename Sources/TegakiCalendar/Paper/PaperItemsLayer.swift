@@ -876,7 +876,8 @@ final class PaperItemBadgeLayer: CALayer {
 
 /// 1.7 (§3.10, 0q-59): the layer of the events and the now line above the items (made only while items show). It draws
 /// what the view's renderers draw in their events part (`PaperView.drawEventsLayer`), with the underlay where an event
-/// meets an item (0q-70); it is drawn again whenever the view is.
+/// meets an item (0q-70); it is drawn again whenever the view is. When no event and no now line meets the window
+/// (`PaperView.eventsPartMeetsWindow`) it makes no backing store at all (a transparent window-sized picture of nothing).
 final class PaperEventsLayer: CALayer {
     weak var paper: PaperView?
 
@@ -893,6 +894,18 @@ final class PaperEventsLayer: CALayer {
 
     required init?(coder: NSCoder) {
         nil
+    }
+
+    /// True while the layer holds a picture of the events (for the tests).
+    var drawsEvents: Bool { contents != nil }
+
+    override func display() {
+        let meets = MainActor.assumeIsolated { paper?.eventsPartMeetsWindow() ?? false }
+        guard meets else {
+            contents = nil
+            return
+        }
+        super.display()
     }
 
     override func draw(in ctx: CGContext) {

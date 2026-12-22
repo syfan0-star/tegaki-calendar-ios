@@ -810,6 +810,30 @@ final class PaperItemsDrawTests: XCTestCase {
         XCTAssertTrue(stage.itemLayers.allSatisfy { $0.shownImage != nil }, "every photo shows its picture")
     }
 
+    // MARK: - The events layer without events (the review's should)
+
+    /// A page with items but no event and no now line over the window: the events layer makes no backing store; with an
+    /// event it draws.
+    func testEventsLayerMakesNoPictureWithoutEvents() throws {
+        let source = FakeImageSource()
+        source.images[sha("a")] = solid(.red)
+        let empty = monthContent()
+        let photo = try item(.photo, at: CGRect(x: 220, y: 300, width: 300, height: 200), on: empty.layout, sha: sha("a"))
+        let board = PaperItemsBoard()
+        board.set(pageId: empty.layout.pageId, items: [photo])
+        let quiet = paperView(.month(empty), board: board, source: source)
+        _ = try composite(quiet)
+        let quietStage = try XCTUnwrap(quiet.itemStage)
+        XCTAssertFalse(quiet.eventsPartMeetsWindow())
+        XCTAssertFalse(quietStage.eventsLayer.drawsEvents, "no event, no now line: no picture")
+
+        let busy = monthContent(events: [event("m1", day: DayKey(year: 2026, month: 10, day: 14), from: 9, to: 10)])
+        let busyView = paperView(.month(busy), board: board, source: source)
+        _ = try composite(busyView)
+        XCTAssertTrue(busyView.eventsPartMeetsWindow())
+        XCTAssertTrue(try XCTUnwrap(busyView.itemStage).eventsLayer.drawsEvents)
+    }
+
     // MARK: - The pictures' arrival and the default status (the review's should and nit)
 
     /// A source that does not say what its pictures are doing shows the quiet frame (no words) while one is decoded.
