@@ -353,6 +353,8 @@ struct CalendarRootScreen: View {
     // is (not observed), and what the screen mirrors of it (`PaperItemWatch` → `itemMirror`).
     @State private var itemDrag = PaperItemDragController()
     @State private var itemMirror = PaperItemDragController.Mirror()
+    // 1.7 (§3.1 rows 2 and 3): the picker 「貼る」's menu chose (`PastePickers`).
+    @State private var pasteShown: PasteChoice?
     /// VoiceOver is on: only then are the events' VoiceOver items made (`eventSpoken`; each event's facts are read once per
     /// reload of the events).
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
@@ -841,6 +843,7 @@ struct CalendarRootScreen: View {
                         onMoveEdge: { toolbarEvent(.moveEdgeChosen) },
                         onPin: { toolbarEvent(.pinChosen) }
                     )
+                    .undoing(alsoItem: itemMirror.undoable) // 1.7 (§3.1 row 15): ↶ also for the item's last write
                     .padding(.horizontal, ToolbarLogic.sidePadding)
                     .padding(.bottom, ToolbarLogic.bottomPadding)
                     .transition(.opacity)
@@ -1279,14 +1282,15 @@ struct CalendarRootScreen: View {
             onRedo: redo,
             showsCollapseButton: true,
             onCollapse: { toolbarEvent(.collapseTapped) },
+            paste: pasteMenuButton, // 1.7 (§3.12, L287 2): 「貼る」 at the end of the row and the column
             eraserReturnsTo: Self.eraserReturnTarget(tool: tool, origin: eraserOrigin, setting: eraserAutoReturnOn, lastInk: lastInkTool),
             // 1.4.2 (docs/R1_4_2_CONTRACT.md §2.1, 0f-36): the colour panel, before `axis:` (the memberwise order).
             colorPanel: ColorPanelHook(openSlot: $colorPanelSlot),
             axis: axis,
             move: paletteMoveButton
         )
-        // 1.7 (docs/R1_7_CONTRACT.md §3.1 rows 2–6): 「貼る」 (`PasteMenuButton`) reads what it does from the environment.
-        .environment(\.itemPaste, itemPasteActions)
+        // 1.7 (docs/R1_7_CONTRACT.md §3.1 row 15): ↶ also for the item's last write.
+        .undoing(alsoItem: itemMirror.undoable)
     }
 
     /// 1.4 (docs/M7D_CONTRACT.md §2.1, §4.8): 「指でも書く」 as the toolbar and the settings switch it — the person's own choice
@@ -4431,11 +4435,15 @@ extension CalendarRootScreen {
                 if showAccountChange { itemDrag.cancelForScreen() }
             }
             .modifier(PaperItemSheetsHook(controller: itemDrag))
+            // 1.7 (§3.1 rows 2 and 3, L287 12): 「貼る」's pickers on this view, which stays while they are up.
+            .pastePickers(shown: $pasteShown, room: { itemDrag.pasteRoom() }, onPicked: { pastePicked($0) },
+                          onFailed: { showToast(PasteMenuLogic.failureText($0), isError: true) })
     }
 
     /// The items' controller wired once the screen is there: the pages through the paths (the window's slot or the one page,
     /// §3.5), where a paste goes, its effects.
     private func itemAppear() {
+        ScreenshotItems.prepareAtLaunch() // 1.7 (§3.15): the set's bodies before the paper asks for them; nothing in normal use
         itemDrag.attach()
         itemDrag.readOnly = readOnly
         itemDrag.page = { paths.itemPage($0) }
@@ -4443,6 +4451,18 @@ extension CalendarRootScreen {
         itemDrag.pasteTarget = { itemPasteTarget() }
         itemDrag.onEffect = { itemEffect($0) }
         feedItems()
+        if let shot = ScreenshotMode.items { showItemShot(shot) }
+    }
+
+    /// Screenshot mode's `--screenshot-items` (§3.15, `ScreenshotItems`): once the paper is laid out, the month's first photo
+    /// selected (`selected`), the PDF's page chooser (`pdf-pages`), the label sheet (`label-sheet`) or the settings (`settings`).
+    private func showItemShot(_ shot: ScreenshotMode.ItemShot) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Self.sheetGap))
+            itemDrag.showForScreenshot(selected: ScreenshotItems.selectedItemId(shot), chooser: ScreenshotItems.chooserItemId(shot),
+                                       labelSheet: shot == .labelSheet)
+            if shot.opensSettings { showSettings = true }
+        }
     }
 
     /// The layout the items' controller reads (the window's on the joined path, else the one page's, as the events'), and the
@@ -4470,13 +4490,34 @@ extension CalendarRootScreen {
         return PaperItemPasteTarget(pageId: pageId, visible: visible, zoom: zoom)
     }
 
-    /// 「貼る」's actions (`\.itemPaste`, read by `PasteMenuButton`).
-    private var itemPasteActions: PaperItemPasteActions {
+    /// 「貼る」 (`ToolbarView`'s `paste:`, §3.12): a press asks the items' controller (read only, the year page and a full
+    /// page refuse with their toast or the purchase, `pastePress`); 「文字の札」 opens the label sheet, 「写真」「ファイル」
+    /// their picker once the menu has gone (`pasteShown`, `PastePickers`).
+    private var pasteMenuButton: PasteMenuButton {
         let drag = itemDrag
-        return PaperItemPasteActions(refusesPaste: { drag.refusesPaste() },
-                                     photos: { drag.pastePictures($0, origin: .picker, copy: false) },
-                                     file: { drag.pasteFile($0) },
-                                     newLabel: { drag.newLabel() })
+        return PasteMenuButton(press: { drag.pastePress() }, onRefused: { _ in }, onChoose: { pasteChosen($0) })
+    }
+
+    private func pasteChosen(_ choice: PasteChoice) {
+        guard choice != .label else {
+            itemDrag.newLabel()
+            return
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Self.sheetGap))
+            pasteShown = choice
+        }
+    }
+
+    /// What a picker handed over (L287 12): the photos as the picker's own copies (`.picker`, no 50 MB limit), the file of the
+    /// file picker (`.file`: a PDF or a picture), each to the items' controller, which places them (§3.5).
+    private func pastePicked(_ pick: PastePick) {
+        switch pick {
+        case .photos(let files, let skipped, let failed):
+            itemDrag.pastePictures(files.map(\.url), origin: .picker, copy: false, pickerSkipped: skipped, pickerFailed: failed)
+        case .file(let file):
+            itemDrag.pasteFile(file.url)
+        }
     }
 
     /// What the items' controller asks the screen to do (`PaperItemEffect`).

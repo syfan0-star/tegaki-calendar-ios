@@ -47,7 +47,23 @@ final class ItemWiringTests: XCTestCase {
                        "the item's handles under the events' overlay, on both canvases")
         XCTAssertTrue(code.contains(".background(eventObservers()) .background(itemObservers())"))
         XCTAssertTrue(code.contains(".modifier(PaperItemSheetsHook(controller: itemDrag))"))
-        XCTAssertTrue(code.contains(".environment(\\.itemPaste, itemPasteActions)"))
+        XCTAssertFalse(code.contains("itemPaste"), "「貼る」 goes through the bar's `paste:` (no environment value)")
+    }
+
+    /// The views half wired into the screen (the integration, §3.1 rows 2–6, 11 and 15, §3.11): 「貼る」 is the bar's `paste:`
+    /// argument (a new line between `onCollapse:` and `eraserReturnsTo:`), its pickers sit on the observers' view, and ↶ is
+    /// also enabled by the item's last write on both bars (a new modifier, the frozen `canUndo:` lines kept).
+    func testTheViewsHalfIsWiredIntoTheScreen() throws {
+        let code = try Self.code(Self.screen)
+        XCTAssertEqual(Self.count("paste: pasteMenuButton,", in: code), 1)
+        XCTAssertTrue(code.contains("onCollapse: { toolbarEvent(.collapseTapped) }, paste: pasteMenuButton, eraserReturnsTo:"))
+        XCTAssertEqual(Self.count(".pastePickers(shown: $pasteShown,", in: code), 1)
+        let observers = try Self.body(of: "private func itemObservers() -> some View {", in: code)
+        XCTAssertTrue(observers.contains(".pastePickers(shown: $pasteShown,"), observers)
+        XCTAssertEqual(Self.count(".undoing(alsoItem: itemMirror.undoable)", in: code), 2, "the bar and the folded bar")
+        let picked = try Self.body(of: "private func pastePicked(_ pick: PastePick) {", in: code)
+        XCTAssertTrue(picked.contains("origin: .picker"), picked)
+        XCTAssertFalse(picked.contains("origin: .file"), "a photo of the photo picker has no 50 MB limit (L287 12)")
     }
 
     /// `tapLeavesPage`'s item answer: the canvas's closure is composed by `withItems` (`PaperItemRouting.tapLeavesPage`), which
