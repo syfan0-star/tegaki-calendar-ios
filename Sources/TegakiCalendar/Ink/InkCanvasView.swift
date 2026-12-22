@@ -273,6 +273,15 @@ struct InkCanvasView: UIViewRepresentable {
     var holdForEvent: Bool = false
     var eventSpoken: [EventSpokenItem] = []
     var makeEventElements: ([EventSpokenItem], CGFloat, UIView) -> [UIAccessibilityElement] = { _, _, _ in [] }
+    /// 1.8 (docs/R1_8_CONTRACT.md §2.1, §3.3, §5.1 R8-1, 0r-66; the types and the rules are `Ink/ReliefLift.swift`'s): the relief.
+    /// Declared only, every default leaves the canvas as 1.7's: never an argument of the screen's two calls (the frozen
+    /// `ZoomFitWiringTests` counts how they end); `.withRelief(…)` sets them. `paperRelief`: what the paper draws in relief and the
+    /// desk with it (nil: flat). `reliefSlabAt`: the slab under a paper point at a zoom (nil: none). `reliefLiftMode`: hold then up
+    /// on or off, as the screen decides it. `onReliefLift`: what the finger did on a slab.
+    var paperRelief: ReliefStyle? = nil
+    var reliefSlabAt: (CGPoint, CGFloat) -> ReliefSlab? = { _, _ in nil }
+    var reliefLiftMode: ReliefLiftMode = .off
+    var onReliefLift: (ReliefLiftEvent) -> Void = { _ in }
 
     /// How long after the pen lifts a pending relayout is applied (M2 contract §3).
     static let settleDelay: TimeInterval = 0.3
@@ -285,6 +294,8 @@ struct InkCanvasView: UIViewRepresentable {
         let coordinator = context.coordinator
         // Integration point: PaperView belongs to 担当 U. Only this line assumes its initializer.
         let paperView = PaperView(content: paper)
+        // 1.8 (R8-2): the relief to the paper (nil, the default, draws today's paper).
+        paperView.relief = paperRelief
         paperView.zoomScale = 1
         paperView.isUserInteractionEnabled = false
 
@@ -292,6 +303,8 @@ struct InkCanvasView: UIViewRepresentable {
         let container = span == nil
             ? InkCanvasContainerView(paperView: paperView)
             : InkCanvasContainerView(paperView: paperView, canvasView: InkBandCanvasView())
+        // 1.8 (R8-10): with the relief on, the desk darkens in dark mode; without, today's desk (set by the container).
+        if paperRelief != nil { container.backgroundColor = ReliefLift.desk }
         // Everything the canvas, the overlay and the recognisers need is wired in `attach` (the
         // tests build the same container without a `Context`).
         coordinator.attach(container)
@@ -488,6 +501,13 @@ extension InkCanvasView {
             r.clock = eventPressRecognizer.clock
             r.onTouchDown = { [weak self] touch in self?.eventTouchDown(touch) }
             r.partAt = { [weak self] point in self?.eventSelectionPart(at: point) }
+            return r
+        }()
+        /// 1.8 (R8-3, §3.3): hold then up on a slab, on the canvas as the press (`attach` wires it, `syncRecognizers` turns it on).
+        /// The finger's state (the Kit's `StopUpTracker`) is the recogniser's own (`ReliefLiftRecognizer.tracker`).
+        private(set) lazy var reliefLiftRecognizer: ReliefLiftRecognizer = {
+            let r = ReliefLiftRecognizer(target: nil, action: nil)
+            r.isEnabled = false
             return r
         }()
         /// 1.5 (R4-2): the pressing finger (one began, exactly one ended or cancelled), when a Pencil last lifted (both
@@ -799,6 +819,14 @@ extension InkCanvasView {
             // 1.5 (R4-3): the finger's long press and the selected event's drag, on the canvas as the tap (`syncRecognizers`).
             canvas.addGestureRecognizer(eventPressRecognizer)
             canvas.addGestureRecognizer(eventSelectionPan)
+            // 1.8 (R8-4, §3.3): hold then up, on the canvas as the press. The slab under a point is the screen's, the palm rule reads
+            // the Pencil here (`pencilsDown`, `lastPencilUpAt`), and what the finger did goes to the screen (never inside its update).
+            canvas.addGestureRecognizer(reliefLiftRecognizer)
+            reliefLiftRecognizer.delegate = self
+            reliefLiftRecognizer.pencil = eventPressRecognizer.pencil
+            reliefLiftRecognizer.clock = eventPressRecognizer.clock
+            reliefLiftRecognizer.slabAt = { [weak self] point, zoom in self?.parent.reliefSlabAt(point, zoom) }
+            reliefLiftRecognizer.onLift = { [weak self] event in self?.deliver { [weak self] in self?.parent.onReliefLift(event) } }
             // 1.1 fix (ずれ 47): the Pencil of the lasso / 予定 tool reaches the overlay through this one
             // (nothing waits for it). 1.1 fix (ずれ 46): the touches on the paper, for the eraser's report.
             pencilOverlayRecognizer.overlay = container.overlayView
@@ -911,6 +939,8 @@ extension InkCanvasView {
             if spanState != nil { detachSpan() }
             // 1.5 (R4-14): a press, a handle or a drag still running ends as `.cancelled(.window)`, on the next turn.
             if let gesture = eventTracker.detach() { let send = parent.onEventGesture; deliverNextTurn { send(gesture) } }
+            // 1.8 (R8-9): hold then up still running ends as `.cancelled(.window)`, on the next turn; the finger's state is emptied.
+            if let lift = reliefLiftRecognizer.detach() { let send = parent.onReliefLift; deliverNextTurn { send(lift) } }
             eventAutoScroll.stop()
             settleGeneration += 1
             isSettling = false
@@ -964,6 +994,12 @@ extension InkCanvasView {
             if eventPressRecognizer.isEnabled != eventPress { eventPressRecognizer.isEnabled = eventPress }
             if eventSelectionPan.isEnabled != eventDrag { eventSelectionPan.isEnabled = eventDrag }
             if let duration = parent.eventPressMode.duration { eventPressRecognizer.use(duration: duration) }
+            // 1.8 (R8-5, §3.3): hold then up while the screen has it on, without an overlay tool (the lasso, 予定), a selection (the
+            // lasso's, an event's) or the eraser. One running on it going off is cancelled first (`.sheet`: the screen's off; `.tool`).
+            let liftToolOff = parent.tool.isOverlayTool || !selectedIds.isEmpty || parent.eventSelection != nil || parent.tool.isEraser
+            let reliefLift = parent.reliefLiftMode != .off && !liftToolOff
+            if !reliefLift, reliefLiftRecognizer.isEnabled { reliefLiftRecognizer.cancel(liftToolOff ? .tool : .sheet) }
+            if reliefLiftRecognizer.isEnabled != reliefLift { reliefLiftRecognizer.isEnabled = reliefLift }
             if let canvas {
                 let drawing = !parent.tool.isOverlayTool && !parent.readOnly
                 if canvas.drawingGestureRecognizer.isEnabled != drawing {
@@ -1041,6 +1077,12 @@ extension InkCanvasView {
             }
             if let paperView = container?.paperView, paperView.content != newParent.paper {
                 pendingPaper = true
+            }
+            // 1.8 (R8-2, R8-10): the relief to the paper at once (it moves nothing; `PaperView.relief` redraws once) and the desk with
+            // it (dark in dark mode with the relief on, today's desk without), on both paths, only when it changed.
+            if let container, container.paperView.relief != newParent.paperRelief {
+                container.paperView.relief = newParent.paperRelief
+                container.backgroundColor = ReliefLift.deskColor(newParent.paperRelief)
             }
 
             // 3. Tool and input policy apply at once (they affect the next stroke only).
@@ -2234,6 +2276,12 @@ extension InkCanvasView {
         /// (Unchanged in 1.0.1: PencilKit's second drawing recogniser allows the taps itself,
         /// docs/R1_0_1.md §5.2, and the iPhone UI test taps through all of them.)
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            // 1.8 (R8-6, §3.3): a pair with hold then up in it — alongside 1.5's long press, the taps, the touch observer and the two
+            // that only watch or report; never alongside the canvas's pan and pinch, PencilKit's drawing recogniser or anything else.
+            // A pair without it goes on below as before.
+            if let together = ReliefLift.together(gestureRecognizer, otherGestureRecognizer, lift: reliefLiftRecognizer, alongside: [
+                eventPressRecognizer, tapRecognizer, doubleTapRecognizer, touchObserver, pencilOverlayRecognizer, blockedInputRecognizer,
+            ], canvas: canvas) { return together }
             if gestureRecognizer === touchObserver || otherGestureRecognizer === touchObserver
                 || gestureRecognizer === pencilOverlayRecognizer || otherGestureRecognizer === pencilOverlayRecognizer {
                 return true
@@ -2262,6 +2310,8 @@ extension InkCanvasView {
             if gestureRecognizer === eventSelectionPan {
                 return eventTracker.mayBegin(admitted: eventSelectionPan.admitsNow(otherTouches: others))
             }
+            // 1.8 (R8-7, §3.3): hold then up begins only while its finger tilts a slab, alone on the paper and not palm-sized.
+            if gestureRecognizer === reliefLiftRecognizer { return reliefLiftRecognizer.mayBegin(otherTouches: others) }
             return true
         }
 
@@ -2394,6 +2444,8 @@ extension InkCanvasView {
                 // does a second finger.
                 if type == .pencil, let gesture = eventTracker.pencilDown() { sendEvent([gesture]); cancelEventRecognizers(.pencil) }
                 if type == .direct, fingersDown >= 2 { cancelEventGesture(.secondFinger) }
+                // 1.8 (R8-8, §3.3): the Pencil and a second finger cancel hold then up too.
+                if type == .pencil || (type == .direct && fingersDown >= 2) { reliefLiftRecognizer.cancel(type == .pencil ? .pencil : .secondFinger) }
                 if writes(type) {
                     eraseReportGeneration += 1
                     eraseReportPending = false
