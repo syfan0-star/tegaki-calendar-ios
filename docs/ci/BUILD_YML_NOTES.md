@@ -4153,3 +4153,34 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # integrated tree (role C, no simulator): real N 852, 750 without compat-span-17 (+102), the four counts
       # K's. The bash is tools/ci/compat-17.sh read (§6.2's size).
 ```
+
+## N247 · job l10n-shots · next step "Item shots (1.7)" and "Upload the item shots (1.7)" · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §3.15, §6.1, §6.5, 0q-31, 0q-42): on r17 only (not the quick lane, the mutation
+      # branches, r17-alt-* nor r17-plan; r161 and its branches never), the photos, the PDF and the text labels of
+      # screenshot mode's --screenshot-items <set> (drawn in code at launch: nobody's photo, nothing from a file)
+      # on the job's two devices (ipad13 and iphone, the UDIDs of "Required simulators"): ja, en and de x month,
+      # week, day, selected, label-sheet and pdf-pages (36), ja x missing and settings (4; settings with
+      # --screenshot-sheet sync so that 「写真と PDF」 under 「同期」 is in view, the fifth edition's form, unconfirmed
+      # before these photos) and pseudo (-AppleLanguages (en) -NSDoubleLocalizedStrings YES) x label-sheet (2): 42
+      # photos, shots/items/<lang>/<id>-portrait-items-<set>.png, all on February 2028 (--screenshot-month 2028-02,
+      # the page of each set's kind), uploaded as their own artifact item-screenshots (7 days) by the second step.
+      # Light only. ja is the job's JA_ARGS, en and de their region with --screenshot-week-start auto, as N226.
+      # The bash is tools/ci/item-shots.sh (its head says the rest; `bash tools/ci/item-shots.sh --dry-run` lists
+      # the 42 names and their launch arguments without a simulator): the step holds only the call (§6.2's size).
+      # It is N226's form: after "Upload the date rows shots (1.6.1)", so a failure or a hang here loses no l10n,
+      # repeat or date rows photo; shots/l10n, shots/repeat, shots/date and build-and-test's J-4 photos are not
+      # touched. Each device is booted again, quieted (one more "sim quiet: <id>-items" line per device, N204),
+      # set light with the 9:41 status bar and given the app of build/DerivedData again; a 45 s first launch, then
+      # one launch of 15 s per photo (3 s more than the date rows: the set's bodies are drawn and stored at launch).
+      # The handwriting of each photo is checked with ink_read into shots/items/ink.txt and never taken again.
+      # shots/items/photos.txt has a line per expected photo (ok or missing), one per other photo (not expected)
+      # and the count line "item-shots: <n> of 42 photos"; the app's crash reports go to shots/items/crash/. A count
+      # other than 42 is a warning; the Summary has the count, ink.txt's lines and what to look at by eye (§6.5: the
+      # lead's first reading makes the first baseline). Both steps have continue-on-error: true, the photo step
+      # timeout-minutes: 50 (§6.1; about 20-26 min: per device a boot, sim-quiet.sh with 120 s, the install, 45 s,
+      # then 21 launches of about 19 s) and the upload 10, so they never turn the job red. The job's limit stays
+      # 215 (§6.1: D1's full run measures it; only room under 60 min raises it, with a note). By the sum of the
+      # steps' limits (N216's way) the job's worst case is now 215 + 115.
+```

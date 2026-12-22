@@ -2913,6 +2913,27 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      # N247
+      - name: Item shots (1.7)
+        if: ${{ !cancelled() && github.ref_name == 'r17' }}
+        continue-on-error: true
+        timeout-minutes: 50
+        env:
+          IPAD13_UDID: ${{ steps.required.outputs.ipad13 }}
+          IPHONE_UDID: ${{ steps.required.outputs.iphone }}
+        run: bash tools/ci/item-shots.sh
+
+      - name: Upload the item shots (1.7)
+        if: ${{ !cancelled() && github.ref_name == 'r17' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: actions/upload-artifact@v4
+        with:
+          name: item-screenshots
+          path: shots/items
+          retention-days: 7
+          if-no-files-found: warn
+
       # N106
       - name: The simulators used are the table's (1.4)
         if: ${{ !cancelled() && env.QUICK != 'true' }}
