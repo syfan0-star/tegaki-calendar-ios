@@ -1,6 +1,6 @@
 # 1.7 の契約（写真・文字の札・PDF の取り込み）
 
-> **版**: **第 4 版**（2026-12-22 16 時台 JST。リードの決め **L287** の 15 項目（設定の節の置き場所、「貼る」の置き場所、D0 の関門 19 のパス、iPad の log の上げ方、記録のぶつかりの解き方、絵の覚えを 1 つに、ページの PDF の書き出しの入口、§3.7 の行、予算の字、変異の期待の組、MP-2' のメモリの線、取り込みの出どころ、文のキー、DESIGN.md の一文、1.6.1 の V の commit での見直し）と、それを出した役 M・P の作りと見直し・直し（手元の枝 `r17-w-m` a5657fa・`r17-w-p` 44cb09e、まとめの枝 `r17-w-int` 2523a11）と D0 の関門の読み（`r17-w-d0` 486d175）を入れた。入れた所は §13 の第 4 版の行と §16）。第 3 版は同じ日の 12 時台（MP・K の結果、L273、日程、MP と K の見直し。§15）、第 2 版は 09 時台（見直しの直し。§14）、第 1 版は 08 時台。枝 `r17-plan` の作業の木、手元だけ。push しない。設計 [DESIGN_1_7_1_8.md](DESIGN_1_7_1_8.md) 第 2 版（第 1 版は a386e7c。以下 D78）の 1.7 の部分を、1.6.1 の契約 [R1_6_1_CONTRACT.md](R1_6_1_CONTRACT.md)（第 5 版。以下 C161）と 1.6 の契約 [R1_6_CONTRACT.md](R1_6_CONTRACT.md)（第 5 版。以下 C16）の形で、作る・確かめる・出すための約束にした。1.6.1 はまだ公開されていない（V の commit eff7c01 は push 済み、V の判定の前。§1.1）ので、1.6.1 の数・ビルドの番号は【見込み】で書き、1.6.1 の V と D5 の後に、記録と道具の当てはめで確かめる（§1.1・§5.6・§8.4）。
+> **版**: **第 5 版**（2026-12-22 20 時台 JST。G2 のまとめ（`r17-w-g2`）の見直し 3 つ（契約・正しさ・訳と読み上げ）の直しを入れた。**決まりの替えは 1 つ**: §2 の「新しい行だけ」の例外として、伸びる欄の高さのために `CalendarRootScreen` と `SpanSession` の `inkBottoms` の式 4 か所を替える（§3.3。0q-92）。ほかは作りの字を合わせた物。入れた所は §13 の第 5 版の行と §17）。第 4 版は同じ日の 16 時台（リードの決め **L287** の 15 項目（設定の節の置き場所、「貼る」の置き場所、D0 の関門 19 のパス、iPad の log の上げ方、記録のぶつかりの解き方、絵の覚えを 1 つに、ページの PDF の書き出しの入口、§3.7 の行、予算の字、変異の期待の組、MP-2' のメモリの線、取り込みの出どころ、文のキー、DESIGN.md の一文、1.6.1 の V の commit での見直し）と、それを出した役 M・P の作りと見直し・直し（手元の枝 `r17-w-m` a5657fa・`r17-w-p` 44cb09e、まとめの枝 `r17-w-int` 2523a11）と D0 の関門の読み（`r17-w-d0` 486d175）を入れた。入れた所は §13 の第 4 版の行と §16）。第 3 版は同じ日の 12 時台（MP・K の結果、L273、日程、MP と K の見直し。§15）、第 2 版は 09 時台（見直しの直し。§14）、第 1 版は 08 時台。枝 `r17-plan` の作業の木、手元だけ。push しない。設計 [DESIGN_1_7_1_8.md](DESIGN_1_7_1_8.md) 第 2 版（第 1 版は a386e7c。以下 D78）の 1.7 の部分を、1.6.1 の契約 [R1_6_1_CONTRACT.md](R1_6_1_CONTRACT.md)（第 5 版。以下 C161）と 1.6 の契約 [R1_6_CONTRACT.md](R1_6_CONTRACT.md)（第 5 版。以下 C16）の形で、作る・確かめる・出すための約束にした。1.6.1 はまだ公開されていない（V の commit eff7c01 は push 済み、V の判定の前。§1.1）ので、1.6.1 の数・ビルドの番号は【見込み】で書き、1.6.1 の V と D5 の後に、記録と道具の当てはめで確かめる（§1.1・§5.6・§8.4）。
 >
 > **本人が読む所**: すぐ下の §0（まとめ）だけで足ります。お尋ねは 1 つ（§0.3）で、おすすめを書いてあります。お返事が無ければ、おすすめで作ります。§9 の確かめ表は、TestFlight のビルドが届いた時に、番号を書いて改めてお渡しします（今は開かなくて大丈夫です）。§1 から後は、作る人のための約束です。
 >
@@ -220,7 +220,7 @@
 | `Paper/PaperItemsBoard.swift` | 新 | P・G | 画面が開いているページの項目を page id ごとに置く覚え（保存しない・同期しない。作り直せる）。替わった page id を `didChange` で知らせる（§3.10） |
 | `Paper/PaperView.swift`・`MonthPaper.swift`・`WeekPaper.swift`・`DayPaper.swift` | 替 | P | 項目がある紙は、`PaperView` の `draw` で紙だけを描き、子の層に項目の層と予定と今の線の層を置く（§3.10。第 3 版）。紙の 3 ファイルは「紙の部分」と「予定と今の線の部分」を別々に呼べる形にする（呼ぶ順と字の描き方は今のまま）。項目が無い時は今と同じ 1 枚（`draw` で全部、子の層を作らない）。項目は描く時に各ページの `layout.pageId` で `PaperItemsBoard` から読む（紙の中身の型には足さない。横つなぎの窓 `PaperSpan.window(for:focus:)` は layout だけから紙を作るため）。`PaperItemsBoard.didChange`・`MediaStore.imageDidArrive` の観察（`MemoPaperStyle.didChange` と同じ形。自分のページの id が入っている時だけ描き直す） |
 | `Export/PDFPageRenderer.swift` | 替 | P | ページの PDF に項目（JPEG・札の字はベクタ。項目は `PaperView.itemsOverride` で渡す）。メモ欄（月の `memo`、週・日の `extra`）を「手書きか項目がある時」に入れる（§3.3。新しい引数 `itemBottoms`、既定 nil で今の形）。第 4 版: 項目は `render(…, items: PDFPageItems?)` で受ける（既定 nil で今のバイト。P の作り） |
-| `Export/ExportBuilder.swift` | 替（新しい行だけ） | G | **第 4 版（L287 の 7。0q-83）**: `exportPDF` に引数 `items: PDFPageItems?`（既定 nil で今の形。凍結でない `ExportBuilderTests` の今の呼び方はそのまま組める）。画面は書き出しの前に `await PDFPageItems.load(page:layout:source:)` で絵を待って解き、それを渡す（§3.1 の 20。ページの PDF に項目が出る） |
+| `Export/ExportBuilder.swift` | 替（引数を 1 つ足す・新しい行。第 5 版で字を作りに合わせた） | G | **第 4 版（L287 の 7。0q-83）**: `exportPDF` に引数 `items: PDFPageItems?`（既定 nil で今の形。凍結でない `ExportBuilderTests` の今の呼び方はそのまま組める）。画面は書き出しの前に `await PDFPageItems.load(page:layout:source:)` で絵を待って解き、それを渡す（§3.1 の 20。ページの PDF に項目が出る） |
 | `Views/ItemHit.swift` | 新 | G | 当たりの純粋な関数（§3.2 の R1） |
 | `Views/PaperItemDragController.swift` | 新 | G | 持ち上げ・動かす・大きさ・消す・↶ の 1 枠・長押しのメニュー |
 | `Views/ItemHandlesView.swift` | 新 | G | 四隅のつまみ（UIKit。指とポインタだけ。`Views/PaletteGrip.swift` の `PanView` の形） |
@@ -229,11 +229,11 @@
 | `Views/ItemAccessibility.swift` | 新 | G | 項目の読み上げの要素と操作（§3.13） |
 | `Views/MediaSettingsSection.swift` | 新 | M・G | 設定の「写真と PDF」の節（§3.11）。中身は M、置き場所は G（`SettingsScreen` の `dataSection` の頭。第 4 版。0q-77） |
 | `Views/ToolbarView.swift` | 替（新しい行だけ） | G | 「貼る」を置く行。**第 4 版（L287 の 2。0q-78）**: 行 `scrollingRow` の終わり（:168 `fingerToggle` の後ろ）と柱 `scrollingColumn` の終わり（:524 `verticalFingerToggle` の後ろ）に、区切りと「貼る」を 1 つずつ（§3.12） |
-| `Views/CalendarRootScreen.swift` | 替（新しい行だけ） | G | 配線: `eventAt` に項目、タップで開く、`tapLeavesPage` に項目、`makeEventElements` に項目、`eraseAllInk` の後ろに本体の消し、アカウントの答え・`onRemoteDelete` を `MediaSync` へ、閲覧専用の止め。`MediaSync` の走査と送り直しの新しい行（`appear`・`scenePhaseChanged`・`manualSync(fromTap:)` の中。凍結のテストが読む字の連なりの間には入れない。§3.7）、項目を選んでいる間の `onEventGesture` の回し先（§3.2 の R5）、取り消しのお知らせ、`PaperItemsBoard` へページの項目を渡す行 |
+| `Views/CalendarRootScreen.swift` | 替（新しい行だけ） | G | 配線: `eventAt` に項目、タップで開く、`tapLeavesPage` に項目、`makeEventElements` に項目、`eraseAllInk` の後ろに本体の消し、アカウントの答え・`onRemoteDelete` を `MediaSync` へ、閲覧専用の止め。`MediaSync` の走査と送り直しの新しい行（`appear`・`scenePhaseChanged`・`manualSync(fromTap:)` の中。凍結のテストが読む字の連なりの間には入れない。§3.7）、項目を選んでいる間の `onEventGesture` の回し先（§3.2 の R5）、取り消しのお知らせ、`PaperItemsBoard` へページの項目を渡す行。**第 5 版の例外（0q-92）**: `inkBottoms:` の式 2 か所（`init` の `_paper` の初期値と `relayout()`）は `PaperItemsGrowth.screenBottoms(of:kind:)` に替える（§3.3。凍結のテストが読まない行【事実: grep】。項目の無いページでは今と同じ値） |
 | `Views/SettingsScreen.swift` | 替（新しい行だけ） | G | 「写真と PDF」の節を **`dataSection` の頭**に（`@ViewBuilder` を新しい行で付け、`Section {` の前に `MediaSettingsSection(…)`。画面では「同期」と「データ」の間に出る。`Form` の 1 段目は 9 行のまま。第 4 版。§3.11・§5.2 の 13・0q-77）、全て消すの確かめに一文（写真と PDF がある時だけ） |
 | `Views/EventDragController.swift` | 替（`switch hit.kind` に 1 行） | G | `.item` の当たりは項目の controller へ渡す（:626 の switch。予定のふるまいは替えない） |
 | `Ink/EventPress.swift` | 替（case を 1 つ） | G | `EventHit.Kind` に `case item`（凍結のテストは case を並べるだけで switch しない【事実: D78 §2.6】）。`SelectionPart`・`EventSpokenAction` には足さない |
-| `Span/SpanSession.swift`・`Span/OnePageSession.swift`・`Span/ScreenPaths.swift` | 替（新しい入口だけ） | G | 「この端末での項目の操作」の入口、`applyRemote` の updatedAt（§3.4） |
+| `Span/SpanSession.swift`・`Span/OnePageSession.swift`・`Span/ScreenPaths.swift` | 替（新しい入口だけ） | G | 「この端末での項目の操作」の入口、`applyRemote` の updatedAt（§3.4）。**第 5 版の例外（0q-92）**: `SpanSession` の `layoutPages`・`relayoutPages` の `inkBottoms()` の式 2 か所を `PaperItemsGrowth.screenBottoms(of:kind:)` に替える（§3.3。凍結のテストが読まない行【事実: grep】） |
 | `Support/ScreenshotMode.swift`・`Support/ScreenshotItems.swift`（新） | 替・新 | S | `--screenshot-items <組>` と見本の項目（その場で描いた絵と PDF。§3.15） |
 | `tools/l10n/source/*.json` | 替 | X | 新しいキー（§7.1） |
 | `.github/workflows/build.yml`・`duo.yml`・`ja-baseline.yml`、`tools/ci/*.sh`（新） | 替・新 | C | 配線・段（§6） |
@@ -453,10 +453,10 @@ struct PDFPageItems {                                         // ページの PD
 | # | 場面 | 今（1.6.1） | 1.7 |
 | --- | --- | --- | --- |
 | 1 | ツールバー | 道具・色・太さ・↶ ↷・指で書く | 「貼る」を行と柱の**終わり**（「指でも書く」の後ろ）に足す（0q-18・0q-78。第 4 版）。押すとメニュー「写真」「ファイル（PDF・画像）」「文字の札」 |
-| 2 | 貼る › 写真 | — | `PhotosPicker`（許可の画面なし）で 10 枚まで。見えている紙の真ん中に、20 pt ずつ右下へずらして並べ、最後の 1 枚を選んだ形にする。貼る先は押した時の見出しのページ（§3.5 の貼る先）。大きさは長い辺が見えている範囲の短い辺の 40%（画面で 44 pt 以上、ページの幅以下）【見込み】 |
+| 2 | 貼る › 写真 | — | `PhotosPicker`（許可の画面なし）で 10 枚まで。見えている紙の真ん中に、20 pt ずつ右下へずらして並べ、最後の 1 枚を選んだ形にする。貼る先は押した時の見出しのページ（§3.5 の貼る先）。大きさは長い辺が見えている範囲の短い辺の 40%（画面で 44 pt 以上、ページの幅以下）【見込み】。見えている紙は画面のキャンバスの bounds ÷ 倍率で読む（`PaperSeen`。紙の `PaperViewport` は縦の位置を持たないので、送った日・週のページでも真ん中に。第 5 版。0q-94） |
 | 3 | 貼る › ファイル | — | `fileImporter`（`[.pdf, .image]`）。PDF は書類の札（§3.9）、画像のファイルは写真（§3.8）。1 回に 1 つ |
 | 4 | 貼る › 文字の札 | — | 札のシート（文・色 5・大きさ 3）→「貼る」で真ん中に、選んだ形で |
-| 5 | 年のページで「貼る」 | — | お知らせ「年のページには貼れません。日・週・月のページで貼ってください」（メニューは出さない） |
+| 5 | 年のページで「貼る」 | — | お知らせ「年のページには貼れません。日・週・月のページで貼ってください」（メニューは出さない）。閲覧専用でも年のページはこのお知らせ（順は 年 → 閲覧専用 → 30 個。`PasteMenuLogic.press` と画面の `pastePress`・貼る道の全部で同じ。第 5 版。0q-95） |
 | 6 | 1 ページに 30 個ある時に貼る | — | お知らせ「このページにはこれ以上貼れません（30 個まで）」。写真を 10 枚選んで残りが 3 なら、3 枚だけ貼ってお知らせ |
 | 7 | Pencil で項目に触れる | — | 書く（項目の上に線。項目は動かない） |
 | 8 | 指で項目をタップ | — | 写真・PDF は大きく見る画面、札はシート。「指でも書く」の時、その点は消す（0q-5） |
@@ -474,7 +474,7 @@ struct PDFPageItems {                                         // ページの PD
 | 20 | ページの PDF の書き出し | 線・予定 | 項目も（写真は JPEG、札の字はベクタ）。入口は `ExportBuilder.exportPDF`（G。書き出しの前に `await PDFPageItems.load(page:layout:source:)` で絵を待って解き、`items` で渡す。第 4 版。0q-83） |
 | 21 | 設定 › 同期 | iCloud・最後の同期・今すぐ | 画面は変えない（「今すぐ同期」は写真と PDF の送り直しも始める。§3.7 の送り直し）。新しい節「写真と PDF」（この端末に 1 つ以上ある時だけ。「同期」の後・「データ」の前。`dataSection` の頭に置く。第 4 版。0q-77）: 合計の大きさ、送っていない数、「写真と PDF を書き出す」 |
 | 22 | 全て消す | 手書き（端末と iCloud） | ＋項目と本体（端末と iCloud）。確かめの文に一文（写真と PDF がある時だけ）。iCloud から消せなかった時は次の機会に消し直す。ほかの端末では、届いたページの消えで端末の本体と縮小版を消す（iCloud は消さない。§3.7） |
-| 23 | 閲覧専用・購読なし | 書く・予定の変更はお知らせ | 貼る・動かす・大きさ・消す・札の字の直しもお知らせ。開く・見るはできる |
+| 23 | 閲覧専用・購読なし | 書く・予定の変更はお知らせ | 貼る・動かす・大きさ・消す・札の字の直しもお知らせ。開く・見るはできる。札のシートは開いて見せ、字・色・大きさに触れるとシートを閉じ、シートの間（0.35 秒）の後に `.moveSelection` のお知らせ（第 5 版。0q-95） |
 | 24 | VoiceOver | 予定の要素 | 項目の要素と操作（§3.13） |
 | 25 | 横つなぎの窓 | 隣のページの線と予定 | 隣のページの項目も描き、操作できる（持ち主のページへ書く。§3.5） |
 | 26 | 予定の画面・繰り返し・日付の行 | 1.6.1 | 替えない |
@@ -520,7 +520,7 @@ struct PDFPageItems {                                         // ページの PD
   - ↶: 直前の 1 回を逆にする（足したら消す、写しなら写しを消して元の id の JSON を新しい id で戻す、消したら新しい id で戻す）。どれも新しい id と墓標の形（墓標の付いた id を生き返らせない）。
 - **持ち主のページの紙の中に収める**（`PaperItems.clamped`。置く時・動かす時・大きさを変える時）。ページの端をまたいで描かない（1.3 の fixture はまたぐ項目も壊さないので、またぐ項目が届いても描く所を寄せるだけで書き替えない）。月では日付の字の帯を項目が覆ってもよい（日のページへはダブルタップで行ける）。
 - 線の予算（K-9）: 項目も 1 本に数える。1 ページの項目は合わせて **30 個まで**（0q-22）。
-- **伸びる欄**（日・週の自由メモ）の高さ: 手書きの下端に項目の下端（`PaperItems.bottom`）も足した値を、画面と PDF の両方で渡す（凍結の `InkPage.inkBottoms` は替えない）。月と年は 1.4.4 から手書きで広がらないので、項目でも広げない（0q-46）。
+- **伸びる欄**（日・週の自由メモ）の高さ: 手書きの下端に項目の下端（`PaperItems.bottom`）も足した値を、画面と PDF の両方で渡す（凍結の `InkPage.inkBottoms` は替えない）。月と年は 1.4.4 から手書きで広がらないので、項目でも広げない（0q-46）。**画面の配線（第 5 版。0q-92）**: 1 ページの道（`CalendarRootScreen` の `makePaper` の 2 か所）と窓（`SpanSession.layoutPages`・`relayoutPages`）に `PaperItemsGrowth.screenBottoms(of:kind:)` を渡す（§2 の例外）。1 ページの道は、自由メモの項目の下端（`PaperItemsGrowth.extraItemsBottom`）が替わった時に並べ直す（窓は `applyLocalItemEdit` の組み直しで並べ直す）。
 - **ページの PDF のメモ欄**（本人の決め「PDF の書き出しにも出す」）: 今の PDF は、月の `memo`、週・日の `extra` を**手書きがある時だけ**入れる【事実: Export/PDFPageRenderer.swift:50-67・:107-132、`PaperGrowth.exportTailHeight`】。1.7 では入れる条件を「**手書きか項目がある時**」にする（横つなぎで隣から入る物を含む）。下端は手書きの下端と項目の下端（`PaperItems.bottom`）の大きい方。判定は PDF を呼ぶ側（`PDFPageRenderer` の新しい引数 `itemBottoms: [CellKey: CGFloat]?`、既定 nil で今の形。月も PDF の中だけの話で、画面のメモ欄は広げない）。`PaperItemsDrawTests` に「メモ欄に写真だけ → PDF にメモ欄と写真が出る」（月・週・日）。RI-30。
 
 ### 3.4 updatedAt の手当て（0q-9。D78 §3.5）
@@ -617,7 +617,7 @@ struct PDFPageItems {                                         // ページの PD
   - 手書きの状態（`sync.snapshot.status`）が `.error(.quota)`・`.accountMismatch`・`.localOnly` の間と、`pendingZoneErase` の間は送らない（`MediaRules.maySend`）。取るのは取る（`.localOnly` は取りもしない）。
   - **今すぐ同期の入口**: `MediaSync.syncNow()`。配線は凍結のテストが字を読む関数の中に**新しい行**で足す: `manualSync(fromTap:)` の中（`ManualSync.run` の行の後、`guard fromTap, let shown = …` の行の前。凍結の `SyncWiringTests:81-85` は `contains` で読み、`ServerWait` の字が無い事を見るので、足す行に `ServerWait` を書かない）、`scenePhaseChanged()` の中（前面に戻った時。`EventFetchWiringTests:107-109` と `ColorPanelWiringTests` は `contains` と「`EventFetchPacer`・`colorPanelSlot`・`closeColorPanel` が無い」を見る）、`appear()` の中（走査。`EventFetchWiringTests` が読む連なり `paths.yearEventSource = … EventFetchLog.shared.attach(model) ` の間には入れない）。**`syncTapped()` には触れない**（`EventFetchWiringTests:36` が全文を `XCTAssertEqual` で縛る）。`SettingsScreen` の `onSyncNow()` は 1 回のまま（`SyncWiringTests:103`。設定の「今すぐ同期」は `manualSync(fromTap: false)` を通るので、そこで写真も動く）。
   - `MediaSyncTests` に「容量不足の後、今すぐ同期で戻る」（RI-32）・「手書きが容量不足の間は写真を送らない」（RI-33）・「`configuration` の後、前面に戻ると送る」・「`zoneMissing` → `ensureZone` → 送る」。
-- **アカウント**（0q-12。G4 の守りを写真にも）: 送る・消す前に `SyncEngine` の状態（アカウントの状態と `snapshot.status`）を見て、さらに `MediaSync` 自身でも `userRecordName` を確かめる（`SyncEngine` の確かめは private【事実: D78 §4.4】）。`.CKAccountChanged` で止める。アカウントの問いの答え（今の画面の道）の後に、画面から `MediaSync.accountAnswered` を呼ぶ。
+- **アカウント**（0q-12。G4 の守りを写真にも）: 送る・消す前に `SyncEngine` の状態（アカウントの状態と `snapshot.status`）を見て、さらに `MediaSync` 自身でも `userRecordName` を確かめる（`SyncEngine` の確かめは private【事実: D78 §4.4】）。`.CKAccountChanged` で止める。アカウントの問いの答え（今の画面の道）の後に、画面から `MediaSync.accountAnswered` を呼ぶ。**「あとで」（とダイアログの取り消し）は写真と PDF に触れない**（`MediaAccountAnswer`: 「残す」→ `keep: true`、「消して始める」→ `keep: false`、「あとで」→ 呼ばない。問いは次の起動でまた出る。第 5 版。0q-93）。
 - iCloud の設定でアプリのデータを消された時: ゾーンが無くなる（`zoneMissing`）。手書きと同じく作り直し、本体のある物を送り直す。
 - **ほかの端末で全て消すを押した時**（押した端末の版に関わらない。凍結の `SyncEngine.apply` は、消えたページごとに `onRemoteDelete` を呼ぶ【事実: SyncEngine.swift:776-789】。レコードを消すのは押した端末の `cloudErase` だけ）: この端末は、指されなくなった本体と縮小版を**端末からすぐ消す**。iCloud の物は、1.7 で押した時は押した端末がゾーンごと消している。古い版（1.6.1 まで）で押した時は写真のゾーンが残るので、1.7 の端末の掃除の 4 条件（30 日の猶予つき）で消える。プライバシーポリシーと SUPPORT の字はこの 1 つの形で書く（§0.2・§7.4・§7.5）。`MediaSyncTests` に「全て消すの直後に別の端末が貼った本体を、ページの届いていない端末が iCloud から消さない」。RI-31。
 
@@ -655,7 +655,7 @@ struct PDFPageItems {                                         // ページの PD
 - **予定の字と箱の下の地（第 3 版。0q-70。見直しの should）**: 予定の字・箱が項目に重なる所だけ、その下に紙の色の地（不透明度 0.85）を敷いてから予定を描く。月の予定は紙の上にじかに字を描くので字の外接の四角に、週・日の予定は箱に（過ぎた予定の箱は実際の不透明度が約 0.64 なので、箱の下に）。重ならない所は今のまま（項目の無い紙は 0 差）。`PaperItemsDrawTests` に「黒い写真と白い写真の上で、月の予定の字・週と日の箱の字（過ぎた予定を含む）と地のコントラストが 4.5:1 以上」。RI-39。MP-8 の試しの薄い箱では、写真の上の予定の字が 1.53:1 だった。
 - 項目は紙の中身の型に**足さない**。`PaperView` が描く時に各ページの `layout.pageId` で `PaperItemsBoard` から読む（§3.5 の「紙に届く道」。横つなぎの窓は layout だけから紙を作るので、中身の型に足すと既定の道で届かない）。ページの PDF は `PaperView.itemsOverride` で渡す。板が空の時は今の絵を 1 画素も替えない（凍結のテストは板に何も入れない）。`PaperItemsBoard.didChange` は、自分の描くページの id が入っている時だけ描き直しを頼む（`displayRequestCount` を増やさない）。
 - `draw` の中で絵を解かない。`MediaStore.image(sha:pixels:)` が覚えに無ければ枠を描いて、裏で解き、できたら `imageDidArrive` で描き直しを頼む（`PaperView` が `MemoPaperStyle.didChange` を観察するのと同じ形【事実: Paper/PaperView.swift:230-258】）。覚えは 64 MB まで、メモリの警告で捨てる。描き直しの回数を増やさない（`PaperViewTests` の `displayRequestCount`）。
-- **解いた絵の覚えは 1 つ（第 4 版。L287 の 6。0q-82）**: P の `PaperImageCache`（64 MB）だけ。`MediaStore` は `PaperItemImageSource` に従い、焼いた絵をこの覚えに入れる（本体・縮小版・表は持つが、2 つ目の解いた絵の覚えは持たない。M の作りの 64 MB の覚えはこれに替える。2 つあると合計 128 MB になり、§3.17 の 64 MB を守れない）。紙は `PaperItemImages.source`（画面が始めに `MediaStore` を入れる）から絵をもらう。源の決まりは `PaperItemImageSource` に書く: (a) 呼ぶのも `didArrive` を出すのも main thread、`didArrive` は絵を覚えに入れた後だけ（`PaperView` は別の thread から出されても main thread へ移ってから触る）、(b) 1 つの sha を解くのは同時に 1 つ（解いている間の頼みで 2 つ目を始めない）、(c) 元が頼まれた大きさより小さい時は `insert(_:sha:whole: true)` で入れ、どの大きさの頼みにもその絵を返して解き直さない、(d) 縮小版から解くかどうかは `PaperImageBudget.decodesFromThumbnail(pixels:)` で決める、(e) `.notArrived`・`.missingInCloud` は分かっている時だけ返し、既定は `.loading`（枠と印だけ、字なし）。`MediaStore.visibleItems` の予算は `PaperImageBudget` の式に寄せる（`MediaStore` の自前の式（64 px に切り下げる形）は使わない）。この継ぎ目は **G** が配線する（§2）。テスト: `MediaStoreTests` に「覚えは 1 つで、合計が 64 MB を越えない」「`didArrive` は main thread で、絵を入れた後」「解いている間の 2 度目の頼みで解きを 2 つ始めない」「小さい元は whole で入り、大きい頼みにも返る」。
+- **解いた絵の覚えは 1 つ（第 4 版。L287 の 6。0q-82）**: P の `PaperImageCache`（64 MB）だけ。`MediaStore` は `PaperItemImageSource` に従い、焼いた絵をこの覚えに入れる（本体・縮小版・表は持つが、2 つ目の解いた絵の覚えは持たない。M の作りの 64 MB の覚えはこれに替える。2 つあると合計 128 MB になり、§3.17 の 64 MB を守れない）。紙は `PaperItemImages.source`（画面が始めに `MediaStore` を入れる）から絵をもらう。源の決まりは `PaperItemImageSource` に書く: (a) 呼ぶのも `didArrive` を出すのも main thread、`didArrive` は絵を覚えに入れた後だけ（`PaperView` は別の thread から出されても main thread へ移ってから触る。縮小版が届いた時（`storeThumb`）も同じで、紙がファイルの無い時に頼んだ sha だけを頼まれた大きさで解き、入れた後に出す。頼まれていない縮小版は解かない。第 5 版）、(b) 1 つの sha を解くのは同時に 1 つ（解いている間の頼みで 2 つ目を始めない）、(c) 元が頼まれた大きさより小さい時は `insert(_:sha:whole: true)` で入れ、どの大きさの頼みにもその絵を返して解き直さない、(d) 縮小版から解くかどうかは `PaperImageBudget.decodesFromThumbnail(pixels:)` で決める、(e) `.notArrived`・`.missingInCloud` は分かっている時だけ返し、既定は `.loading`（枠と印だけ、字なし）。`MediaStore.visibleItems` の予算は `PaperImageBudget` の式に寄せる（`MediaStore` の自前の式（64 px に切り下げる形）は使わない）。この継ぎ目は **G** が配線する（§2）。テスト: `MediaStoreTests` に「覚えは 1 つで、合計が 64 MB を越えない」「`didArrive` は main thread で、絵を入れた後」「解いている間の 2 度目の頼みで解きを 2 つ始めない」「小さい元は whole で入り、大きい頼みにも返る」。
 - **解く大きさは予算で決める（第 3 版。0q-61。第 4 版で P の作りの字に直した。L287 の 9。0q-85）**: 窓にかかる絵の数を n として、取り分の辺 ＝ floor(√(64 MB ÷ 4 バイト ÷ n)) px（`PaperImageBudget.shareSide`。正方形の取り分なので、どの縦横の比の絵も長い辺をこの値で解けば取り分に収まる）。解く長い辺 ＝ min(その項目の画面の長い辺の画素（倍率 × 画面の倍）の切り上げ, 取り分の辺)（`PaperImageBudget.pixels`。1 以上の整数 px なので、同じ大きさの頼みで覚えから見つかる）。**512 px より下**の時は縮小版を解き、取り分の大きさに縮める（`decodesFromThumbnail`。512 px のまま覚えに入れない。窓に 64 を越える絵（横つなぎで 3 × 30 まで）があっても合計が 64 MB に収まる）。覚えが数える重さ ＝ 幅 × 高さ × 4 バイト（`PaperImageBudget.cost`）。元が頼まれた大きさより小さい絵は「whole」の印で入れ、どの大きさの頼みにも返す（解き直さない）。倍率が落ち着いた後（ピンチの最中でない時）に決め直し、合計はいつも 64 MB 以下。MP-2 の覚えの大きさ（窓 1 枚、要る画素で解いた時）は、開いた倍率で重ねた配置 43.2 MB・散らした配置 4.7 MB、2 倍で 165.5 / 18.2 MB、最大の倍率で 142.9 / 47.5 MB だった（予算の形で 64 MB に収める。上限を上げる形は取らない）。
 - ページの PDF・大きく見る画面の前の絵・書き出しは、同じ覚えを使う `MediaStore.loadImage(sha:pixels:fetchBody:) async` で待って解く（§2.1）。オフラインで本体が無い時は縮小版で描き、それも無ければ枠（PDF にも枠と「まだ届いていません」）。`ItemWiringTests` が見る「絵を解くのは `Media/` の中だけ」はこのまま守れる。
 - まだ届いていない・解けていない: 薄い灰の枠（#e6e2da の 1 lu の破線）と、真ん中に小さな印（写真・書類の SF Symbols を灰で）。大きさが足りれば下に「まだ届いていません」。印と字の色は **#5f5a52**（紙の上で 6.73:1、4.5:1 以上。PDF の札の字と同じ灰。第 3 版。0q-71。MP-8 の試しで選んだ #8a847a は 3.65:1 で足りなかった）。
@@ -680,7 +680,7 @@ struct PDFPageItems {                                         // ページの PD
 
 - 設定に新しい節「**写真と PDF**」を「同期」と「データ」の間に置く（`MediaSettingsSection`）。**置き方（第 4 版。L287 の 1。0q-77）**: `Form` の 1 段目の新しい行にしない（凍結の `SettingsPageSectionTests` が `Form` の 1 段目の 9 行を字で比べる【事実: D0 の読み】）。`SettingsScreen` の `dataSection`（:628-656）に `@ViewBuilder` を新しい行で付け、その中の `Section {` の前に `MediaSettingsSection(…)` を置く（画面では「同期」の後、「データ」の前に出る）。`syncSection` の中身は 3 つのテスト（`SyncWiringTests`・`SettingsSyncNoteTests`・`EventFetchWiringTests`）が数えるので触らない（§5.2 の 13）。**この端末に本体か項目が 1 つも無い時は節ごと出さない**（今の設定の写真と J-4 の `sheet-*` を替えない）。中身: 「この端末: 写真 12・PDF 3、合計 48 MB」、「送っていない: 2」（0 の時と、iCloud を使っていない時（この端末のみ）は出さない）、容量不足の時の一文、「写真と PDF を書き出す」のボタン。
 - iCloud の残りの容量は出さない（読む公の API が無い【推定。§12.1 の 7】）。
-- **全て消す**: 今の確かめの文の後ろに「貼った写真・PDF・文字の札も、この端末と iCloud から消えます。」を足す（この端末に写真と PDF がある時だけ。無い時は今の字のまま）。消す順は 手書き（今の `sync.eraseEverything()`）→ 本体（`MediaSync.eraseEverything()`）。画面の流れは `CalendarRootScreen.eraseAllInk()`（:2578-2603）の後ろに新しい行で足す（読まれている行は替えない）。**手書きの消しが throw しても、写真と PDF の消しまで必ず届く形にする**（今の流れでは throw で `do` を抜けるので、写真の消しは `do` の外の新しい行で呼ぶ。端末の本体はいつも消す）。iCloud から消せなかった時は `pendingZoneErase` を残して次の機会に消し直す（§3.7）。本体の消しに失敗した時は今の `toast.eraseCloudFailed` と同じお知らせ（新しいキーは作らない）。iCloud を使っていない時は端末だけ（手書きと同じ）。`MediaSyncTests` に「手書きの消しが失敗しても端末の本体は消える」「オフラインで押す → 次に通信できた時にゾーンを消す、その間は送らない」。RI-37。
+- **全て消す**: 今の確かめの文の後ろに「貼った写真・PDF・文字の札も、この端末と iCloud から消えます。」を足す（この端末に写真と PDF がある時だけ。無い時は今の字のまま）。消す順は 手書き（今の `sync.eraseEverything()`）→ 本体（`MediaSync.eraseEverything()`）。画面の流れは `CalendarRootScreen.eraseAllInk()`（:2578-2603）の後ろに新しい行で足す（読まれている行は替えない）。**手書きの消しが throw しても、写真と PDF の消しまで必ず届く形にする**（今の流れでは throw で `do` を抜けるので、写真の消しは `do` の外の新しい行で呼ぶ。端末の本体はいつも消す）。iCloud から消せなかった時は `pendingZoneErase` を残して次の機会に消し直す（§3.7）。本体の消しに失敗した時は今の `toast.eraseCloudFailed` と同じお知らせ（新しいキーは作らない）。**第 5 版**: 本体の消しは別の task で走らせ、窓の読み直し（`paths.eraseDidFinish()`）は iCloud を待たない。紙の `PaperItemsBoard` はその前に空にする。本体の消しの失敗のお知らせは手書きのお知らせの後に出て上に重なる。iCloud を使っていない時は端末だけ（手書きと同じ）。`MediaSyncTests` に「手書きの消しが失敗しても端末の本体は消える」「オフラインで押す → 次に通信できた時にゾーンを消す、その間は送らない」。RI-37。
 - **写真と PDF を書き出す**（規約 第 8 条 2 項の「書き出す手段」）: 端末にある本体を 1 つのフォルダに集め、`NSFileCoordinator` の `.forUploading` で zip にして共有の画面へ（`tegaki-media-YYYY-MM-DD.zip`。中は `<sha>.heic|jpg|pdf` と、項目の一覧 `items.json`（どのページのどの項目がどの本体か。文字の札の字も入る））。まだ届いていない本体は入らず、数を完了の字に出す。今の JSON の書き出しは替えない（項目は今でも入る）。zip からの取り込みはしない（後の版）。
 - **バックアップ**: iCloud へ送り終えた本体（`synced`）だけ `isExcludedFromBackup`（容量を 2 回使わない）。送っていない物と、iCloud を使わない人の物は端末のバックアップに残す（0q-14）。
 - 大きさと時刻は自前の表に書き、ファイルの日時・大きさを読む API を使わない（Required Reason API の申告を増やさない【事実: PrivacyInfo.xcprivacy の申告は UserDefaults と起動からの時間の 2 つ】。0q-45）。
@@ -700,7 +700,8 @@ struct PDFPageItems {                                         // ページの PD
 - 名前: 「写真」「PDF、（名前）、3 ページ」「文字の札、（中の文の頭 100 字）」。まだ届いていない時は「、まだ届いていません」を足す。PDF の要素の値（`accessibilityValue`）は表示しているページ「2 ページ目を表示」（`spoken.item.pdfPage`。UI テスト 6 が読む印）。
 - 読み上げの順: 予定の要素の後に、項目を紙の上の位置の順（上から下、左から右。同じ高さなら `t` の順）で並べる（`eventSpoken` の並びの後ろに足す）。
 - 活性化 ＝ 開く。操作「上へ動かす」「下へ動かす」「左へ動かす」「右へ動かす」（1 回 20 lu）「大きくする」「小さくする」（1 回 1.2 倍・1/1.2 倍）「削除」（確かめを通す。1.5 の E-1）。閲覧専用では開くだけ。
-- 大きく見る画面（Quick Look）と札のシート・表示ページの一覧は Dynamic Type（AX5 まで）。札のシートの色の選びは、色の名を字でも読む（ja は「黄」「桃」「緑」「水色」「灰」の見込み。名 `yellow`・`rose`・`sage`・`sky`・`stone` の順。字は D2 で決める）。
+- **第 5 版**: 項目の要素は、`--screenshot-items` の組では VoiceOver が無くても作る（§5.5 の UI テストが読む。画面の写真は替わらない。`PaperItemCanvasWiring.speaks`）。絵が届いたら要素を作り直す（「、まだ届いていません」が消える。`PaperItemCanvasWiring.arrivals`）。iCloud にも無い本体（`.missingInCloud`）も読み上げは「、まだ届いていません」（新しいキーを作らない）。
+- 大きく見る画面（Quick Look）と札のシート・表示ページの一覧は Dynamic Type（AX5 まで。札のシートの大きさの 3 つのボタンの字も 12・16・22 pt を本文の字の割合で大きくする。第 5 版）。札のシートの色の選びは、色の名を字でも読む（ja は「黄」「桃」「緑」「水色」「灰」の見込み。名 `yellow`・`rose`・`sage`・`sky`・`stone` の順。字は D2 で決める）。
 
 ### 3.14 閲覧専用・購読なし（0q-30）
 
@@ -712,6 +713,7 @@ struct PDFPageItems {                                         // ページの PD
 - 新しい引数 `--screenshot-items <組>`（`ScreenshotMode.Sheet` に足さない）。組: `month`（2028 年 2 月の月に写真 2・PDF 1・札 3 色）、`week`、`day`（予定 1 と重なる写真、`extra` の札）、`selected`（写真を選んだ形、四隅）、`label-sheet`（札のシート、字の入った形）、`pdf-pages`（表示ページの一覧）、`missing`（まだ届いていない枠）、`settings`（設定の「写真と PDF」の節）。
 - 見本の絵は**その場で描いた物**（空・山・海・格子の絵を Core Graphics で）。人の写った写真・借り物の写真・ネットの写真を使わない。見本の PDF も起動の時に `UIGraphicsPDFRenderer` で 3 ページ（大きな数字と線）を作る。`MediaStore` を写真モードの一時の場所に向け、iCloud に触れない（`--screenshot-mode` は今も触れない）。
 - `ItemShotTests`: 引数の読み（8 つの値・無い時・知らない値は nil）と、それぞれが置く物（画面なし）。
+- **第 5 版**: 項目の組でない写真モードは、起動の時に写真モードの一時の置き場（`tegaki-screenshot-media`）を 1 回空にする（`ScreenshotItems.clearLeftovers`。前に同じ端末で撮った項目の組の本体を、ほかの組の設定に「写真と PDF」として出さない。一時のフォルダの下の置き場だけ）。`settings` の組は設定を開くだけで送らないので、撮る道具は `--screenshot-sheet sync` と対で渡し、「同期」の下の「写真と PDF」が見える所で撮る【未確認: D1 の画面の写真で確かめる】。
 
 ### 3.16 記録の行（0q-48）
 
@@ -929,13 +931,13 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 - `PDFImportTests`（その場で作った PDF: ページ数、20 MB、開くのに鍵が要る物は断る・権限だけの暗号の物は貼れる、読めない物（ページ 0 を含む。§3.9。テストの名前もこの字で）、壊れた物、表示ページの絵の大きさ（2,048 px の固定の CGContext）、1 ページ 10 秒で諦める（時計を差し替えて）。RI-13）
 - `MediaExportTests`（zip の中身と `items.json`、届いていない物の数）
 - `ItemAccessibilityTests`（要素の名前、`item:` の id が `eventSpoken` に入る（RI-18）、操作の並び、閲覧専用で開くだけ）
-- `ItemGateTests`（§3.14 の当てはめ、閲覧専用・購読なしで貼る・動かす・消すが止まる（RI-17）、開く・見るは止まらない）
-- `ItemWiringTests`（字の読み: 紙・ページの PDF・大きく見る画面・読み上げ・設定が `PaperItems`・`DayContents`・`MediaStore.image`・`loadImage` を使い、`Media/` の中で `CGImageSourceCreateThumbnailAtIndex` の結果を `CGContext` に描いて焼いてから返す（`makeImage()` を通る。第 3 版）、ほかに絵を解く所（`CGImageSourceCreate`）が `Media/` の外に無い、`eraseAllInk` の後ろに `MediaSync` の消し（手書きの消しの `do` の外）、`EventHit.Kind` の `item` を `EventDragController` が項目へ渡す、`manualSync(fromTap:)`・`scenePhaseChanged()`・`appear()` に `MediaSync` の行があり `syncTapped()` に無い。`tapLeavesPage:` の閉包は `ItemHit.leavesPage(` を含む事だけを `contains` で見る（閉包の全文を留めない。1.8 が立体の行き先の行を前に足す）。**写真の許可を求めない守り**: `Sources` に `PHPhotoLibrary`・`PHAsset`・`requestAuthorization`・`photoLibrary:` の字が無い、Info.plist（`project.yml` の `info.properties` と生成物）に `NSPhotoLibraryUsageDescription`・`NSCameraUsageDescription` が無い（RI-35）。**1.8 のために**: 字の**数**を数える読みは、1.7 が作る・替えるファイルの名前の一覧の中だけで数える（1.8 が足すファイルを数えない）。「`Media/` の外で絵を解かない」「`import CloudKit` は 1 つ」「許可を求めない」のような禁止の読みは全部のファイルで）
+- `ItemGateTests`（§3.14 の当てはめ、閲覧専用・購読なしで貼る・動かす・消すが止まる（RI-17）、開く・見るは止まらない。第 5 版: 本物の `PaperItemDragController` で、貼る道の全部・年のページが先・VoiceOver の操作・札のシートの止めを読む）
+- `ItemWiringTests`（字の読み: 紙・ページの PDF・大きく見る画面・読み上げ・設定が `PaperItems`・`DayContents`・`MediaStore.image`・`loadImage` を使い、`Media/` の中で `CGImageSourceCreateThumbnailAtIndex` の結果を `CGContext` に描いて焼いてから返す（`makeImage()` を通る。第 3 版）、ほかに絵を解く所（`CGImageSourceCreate`）が `Media/` の外に無い（第 5 版: `DayContents` は 1.8 が画面で使うので、1.7 の読みからは外す）、`eraseAllInk` の後ろに `MediaSync` の消し（手書きの消しの `do` の外）、`EventHit.Kind` の `item` を `EventDragController` が項目へ渡す、`manualSync(fromTap:)`・`scenePhaseChanged()`・`appear()` に `MediaSync` の行があり `syncTapped()` に無い。`tapLeavesPage:` の閉包は `ItemHit.leavesPage(` を含む事だけを `contains` で見る（閉包の全文を留めない。1.8 が立体の行き先の行を前に足す）。**写真の許可を求めない守り**: `Sources` に `PHPhotoLibrary`・`PHAsset`・`requestAuthorization`・`photoLibrary:` の字が無い、Info.plist（`project.yml` の `info.properties` と生成物）に `NSPhotoLibraryUsageDescription`・`NSCameraUsageDescription` が無い（RI-35）。**1.8 のために**: 字の**数**を数える読みは、1.7 が作る・替えるファイルの名前の一覧の中だけで数える（1.8 が足すファイルを数えない）。「`Media/` の外で絵を解かない」「`import CloudKit` は 1 つ」「許可を求めない」のような禁止の読みは全部のファイルで）
 - `ItemShotTests`（§3.15）
 - `MediaSettingsTests`（節が 0 の時に出ない、合計の字、全て消すの一文が写真と PDF のある時だけ）
 
-- 第 4 版（L287 の 7。0q-83）: 凍結でない `ExportBuilderTests`（今あるクラス）に、G が「`exportPDF` に `items` を渡すとページの PDF に項目が出る」「渡さない時は今のバイト」を足す。
-- 速い道の組（build.yml の `CLASSES=` の正規表現）に上の 18 クラスを名前で足す。単体のクラスは 143 → 161【見込み】。テストの数は 1,598 → 1,830 前後【見込み。D1 で数える】。
+- 第 4 版（L287 の 7。0q-83）: 凍結でない `ExportBuilderTests`（今あるクラス）に、G が「`exportPDF` に `items` を渡すとページの PDF に項目が出る」「渡さない時は今のバイト」を足す。**第 5 版**: G はこの 2 つを新しいクラス `ExportBuilderItemsTests` に置いた（`ExportBuilderTests` は替えていない）。G が足したほかの新しいクラス: `MediaStoreImageSourceTests`（§3.10 の (a)〜(e) と縮小版の届き）・`PasteMenuTests`・`ItemPreviewTests`・`ItemViewWiringTests`（見る側の配線と写真の許可の守り）。G の新しいファイル（§2 の表の外）: `Views/PaperItemCanvas.swift`（キャンバスの閉包の組み・`PaperSeen`）・`Views/PaperItemHooks.swift`（画面の掛け口・シート）・`Views/MediaExportSheet.swift`・`Views/MediaAccountAnswer.swift`。
+- 速い道の組（build.yml の `CLASSES=` の正規表現）に上の 18 クラスを名前で足す（第 5 版: G の作りの 24 クラス ＝ 上の 18 から `DayContents`（Kit）を除いた分と、`ExportBuilderItemsTests`・`MediaStoreImageSourceTests`・`PasteMenuTests`・`ItemPreviewTests`・`ItemViewWiringTests`。数は D1 で数える）。単体のクラスは 143 → 161【見込み。第 5 版: G の作りでは 167】。テストの数は 1,598 → 1,830 前後【見込み。D1 で数える】。
 
 ### 5.5 UI テスト（`ItemsUITests`。iPhone と iPad）
 
@@ -1000,7 +1002,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | RI-14 | b | 本体のゾーンを `tegaki` に | `MediaCloudWiringTests`・`MediaSyncTests` |
 | RI-15 | d | 項目が 0 でも段を呼び、地を塗る | `PaperItemsDrawTests` |
 | RI-16 | d | `draw` の中で絵を解く | `PaperItemsDrawTests` |
-| RI-17 | e | 閲覧専用で貼るを止めない | `ItemGateTests` |
+| RI-17 | e | 閲覧専用で貼るを止めない | `ItemGateTests`・`PaperItemDragControllerTests`（第 5 版） |
 | RI-18 | e | 項目を `eventSpoken` に入れない | `ItemAccessibilityTests` |
 | RI-19 | e | 純粋な関数 `ItemHit.leavesPage` が項目で false（画面の閉包は替えない。閉包の字は `ItemWiringTests` が読む） | `ItemHitTests` |
 | RI-20 | b | 送っていない本体もバックアップから外す | `MediaStoreTests` |
@@ -1018,7 +1020,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | RI-32 | b | 容量不足の後、今すぐ同期・前面に戻っても送らない（`retry` が `stop` を返す） | `MediaRulesTests`・`MediaSyncTests` |
 | RI-33 | b | `maySend` が手書きの `.error(.quota)` の間も真 | `MediaRulesTests`・`MediaSyncTests` |
 | RI-34 | a | `PaperItemEdit.add` の `+ 1` を外す（`max(updatedAt, now)`） | `PaperItemTests`・`ItemUpdatedAtTests` |
-| RI-35 | e | `PasteMenuButton.swift` に `PHPhotoLibrary.requestAuthorization` の行を足す | `ItemWiringTests` |
+| RI-35 | e | `PasteMenuButton.swift` に `PHPhotoLibrary.requestAuthorization` の行を足す | `ItemWiringTests`・`ItemViewWiringTests`（第 5 版） |
 | RI-36 | b | `CloudKitMediaCloud` が `serverRecordChanged` も `map` に渡す | `MediaCloudWiringTests` |
 | RI-37 | b | 全て消すでゾーンを消せない時に `pendingZoneErase` を残さない | `MediaSyncTests` |
 | RI-38 | b | `orphan(sent: false)` を猶予の後も消さない | `MediaRulesTests` |
@@ -1148,7 +1150,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
   - 読み上げ: `spoken.item.photo`・`spoken.item.pdf`（名前・ページ数。複数形）・`spoken.item.label`・`spoken.item.notArrived`・`spoken.item.up`・`spoken.item.down`・`spoken.item.left`・`spoken.item.right`・`spoken.item.bigger`・`spoken.item.smaller`・`spoken.item.delete`・`spoken.item.pdfPage`（「%@ ページ目を表示」）
   - 設定: ［M］`settings.media.header`（「写真と PDF」/ Photos and PDFs）・［M］`settings.media.footer`・［M］`settings.media.total`（引数 3 つ: 写真の数・PDF の数・大きさの字（`ExportSheet.byteText`）。「この端末: 写真 %1$@・PDF %2$@、合計 %3$@」）・［M］`settings.media.unsent.one`・`.other`（「送っていない: %@」）・［M］`settings.media.quota`・［M］`settings.media.export`（「写真と PDF を書き出す」/ Export Photos and PDFs）・［M］`settings.data.erase.media`（「貼った写真・PDF・文字の札も、この端末と iCloud から消えます。」。§3.11）
   - 書き出し: ［M］`export.media.done`・［M］`export.media.missing.one`・`.other`（届いていない本体の数 `%@`）
-  - 第 2 版で足した物: 取り消しのお知らせ `toast.item.moved`・`toast.item.resized`・`toast.item.deleted`（「取り消す」のボタンは 1.5 の今のキーを使う）、`paste.pageChanged`（複数形。「%@ 枚は貼りませんでした（ページが替わったため）」）、`import.imageTooLarge`（「この画像は大きすぎて貼れません」）
+  - 第 2 版で足した物: 取り消しのお知らせ `toast.item.moved`・`toast.item.resized`・`toast.item.deleted`（「取り消す」のボタンは 1.5 の今のキーを使う）、`paste.pageChanged`（複数形。「%@ 枚は貼りませんでした（ページが変わったため）」。第 5 版で字を作りに合わせた）、`import.imageTooLarge`（「この画像は大きすぎて貼れません」）
 - 数: キー 61、うち複数形 5（`paste.someSkipped`・`paste.pageChanged`・`spoken.item.pdf`・`settings.media.unsent`・`export.media.missing`）。JSON の行は 66。lint の L-2 は 577 → 643、L-4 は 19 → 24【見込み。今の `tools/l10n/source` の 577 行・複数形 19 組から数えた。D1 で数えて V の宣言に書く】。M・P のコードが呼ぶキーはこの一覧の外に無い（`app.name`・`paper.memo` は今のキー）【事実: `r17-w-int` の grep】。M・P の作りの手元の lint の L-8 は、X の行がまだ無いので `item.*` の 3 つで落ちる（X が足すと通る）。
 - 今あるキーで足りる物は使う（閲覧専用のお知らせ、全て消すの失敗、`toast.erased`、「キャンセル」など）。今のキーの中身は替えない（§5.3）。
 - lint: L-2（キーの数）・L-4（複数形の組）・L-6 の数は D1 で数えて V の宣言に書く。訳の注（`tools/l10n` の注の欄）に、`label.color.*` は色の名（短く。札のシートの丸の下に出る）、`item.pdfBadge` は紙の上の小さな札（6 字まで）、と書く。
@@ -1552,6 +1554,10 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | 0q-88 | 取り込みの出どころ（第 4 版。L287 の 12） | `PhotoImport.importPicture(at:store:copy:origin:)` に G が `PhotosPicker` から `.picker`、`fileImporter` から `.file`。50 MB は `.file` だけ、1 億画素は両方（§3.8） | 48 MP の ProRAW はアルバムの写真でも 75 MB を越えうる。M の作り（43ab964） |
 | 0q-89 | 文のキーの書き手と字（第 4 版。L287 の 13） | 訳の行は役 X だけが書く。§7.1 の一覧（M の 11 行・P の 3 行・G の残り）。字は §7.1、無ければ `REVIEW_1_7.md` §2 の案、それも無ければ D2 で X。数は `%@`、複数形は `.one`・`.other` | M・P の作りが呼ぶキーの名前と引数をそのまま一覧にした（`L(` の grep）。`%d` の字はコードの `L.format` と合わない |
 | 0q-90 | DESIGN.md の一文（第 4 版。L287 の 14） | 「全て消すの後に取り込む」の手順の所に、写真と PDF は JSON では戻らない（文字の札は戻る、写真と PDF は枠だけ。zip を残す）を、契約の役がこの版と同じ docs の commit で足した（§7.4） | §7.4 が求めた一文。文の役（`r17-w-text`）は設計書を替えないとした |
+| 0q-92 | 伸びる欄の高さの画面の配線（第 5 版。決まりの替え） | `CalendarRootScreen` の `inkBottoms:` の式 2 か所と `SpanSession` の 2 か所を `PaperItemsGrowth.screenBottoms(of:kind:)` に替える（§2 の「新しい行だけ」の例外）。1 ページの道は自由メモの項目の下端が替わった時に並べ直す | 新しい行だけでは今の式の値を替えられない（§3.3 の「画面と PDF の両方で渡す」が作れない）。4 か所とも凍結のテストが読まない【事実: grep】。項目の無いページは同じ値 |
+| 0q-93 | アカウントの「あとで」（第 5 版） | 写真と PDF に触れない（`MediaAccountAnswer`） | 「あとで」を「消して始める」と同じに扱うと、端末の本体が消える（G2 の正しさの見直しの must 1） |
+| 0q-94 | 貼る先の見えている紙（第 5 版） | 画面のキャンバスの bounds ÷ 倍率（`PaperSeen`）。キャンバスが無い時は今の横の位置とページの上 | 凍結のキャンバスは縦の位置を知らせない（G2 の見直しの must 3） |
+| 0q-95 | 閲覧専用の止めの順と札のシート（第 5 版） | 年のページ → 閲覧専用 → 30 個（`PasteMenuLogic.press`）。札のシートは触れると閉じてお知らせ | 純粋な表と画面の道で順が違った。シートは黙っていた（§3.1 の 23） |
 | 0q-91 | 1.6.1 の V の commit での見直し（第 4 版。L287 の 15） | 1.6.1 の V の commit は eff7c01（コードは 0405944 ＋ B3 の手書きの参照の行）。V が ○ になったら、リードが S0・D0 で `ja-baseline-ref-1.7.txt` と `TESTS_1_6_1` を eff7c01 で見直す（§1.1 の 1） | 第 3 版は候補 0221533・07f75ab で書いた。eff7c01 のコードの道はどちらとも同じ【事実: `git diff`】 |
 
 ---
@@ -1606,6 +1612,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | 第 2 版 | 2026-12-22 09 時台 JST | 契約の役（リードの Workflow の頼み。見直しの直し。手元だけ。push しない） | 1.7 の契約の見直し（must 4・should 17・nit 10）を全部入れ、1.8 の契約の見直しが 1.7 に求めた行（must 2 の紙に届く道、must 3 の「1.8 のために留めない」）も入れた。主な替え: §3.7 に走査（0q-49）・ほかの端末の全て消すは端末だけ（0q-50）・送り直しの表と今すぐ同期の配線（0q-51）・`pendingZoneErase`・`orphan(sent:)`（0q-55）、§3.3 に PDF のメモ欄（0q-52）と必須の鍵、§3.5 に `PaperItemsBoard`（0q-53）と貼る先、§3.4 の `+ 1`（0q-54）、§3.6 の誤りの扱い（0q-56）、§3.8・§3.9 のメモリ（0q-57）、§1.6 の 10 と §5.4 の留め方（0q-58）、§9 を 13 行（行 2 で早めに 2 台）、取り消しのお知らせ、写真の許可を求めない守り（D0 の関門 19・RI-35）、RI-29〜RI-38、§5.6 の数（133・飛ばし 44、キー 約 57）、規約類の文（全て消すの 1 つの形、第 4 条 2 項、§2 の点、SUPPORT の JSON の一文）、§0.7 の日程を「1 月下旬〜2 月中旬」に。入れた物・入れなかった物は §14 |
 | 第 3 版 | 2026-12-22 12 時台 JST | 契約の役（リードの Workflow の頼み「FIX + EDITION 3」。手元だけ。push しない） | 手元の試し MP-1〜MP-11 の結果と手当て（新しい §3.19。§3.4・§3.7・§3.8・§3.9・§3.10・§3.17 の線と決まり。0q-59〜0q-73）。K の段の結果（§2.1 の形を作りに合わせて直した・§4.2・§5.4・§5.6・§5.7。0q-74・0q-75）。リードの決め L273（§1.1 を書き替え、§0.3・§0.5・§1.3・§1.5・§6.2・§6.6・§8.1・§8.4・§8.5・§10・§11 の 0q-2 と 0q-76）。日程（§0.7 を測った速さから数え直した）。§6.6・§8.4 の `ROWS` を 13 に（§9 と合わせた）。§9 の行 6 に月のページの見方を足した（13 行のまま）。§12.1 の済んだ行と 20〜23。見直し（must 3・should 13・nit 7）の扱いは §15。記録 `docs/R1_7.md` を作った（S0・MP・K の節） |
 | 第 4 版 | 2026-12-22 16 時台 JST | 契約の役（リードの Workflow の頼み「EDITION 4」。手元だけ。push しない） | リードの決め L287 の 15 項目を入れた（§16）。主な替え: 設定の節は `dataSection` の頭（§2・§3.1 の 21・§3.11・§5.2 の 13。0q-77）、「貼る」は行と柱の終わり（§0.1・§2・§3.1 の 1・§3.12・§6.3・§9 の行 1・§10 の R12・§12.1 の 9。0q-78）、関門 19 のパス（§2・§8.1。0q-79）、iPad の log の Upload の `if:`（§6.1。0q-80）、`docs/R1_7.md` のぶつかり（§1.1 の 2。0q-81）、解いた絵の覚えは P の 1 つ（§2・§2.1・§3.10・§3.17・§5.4。0q-82）、`ExportBuilder.swift` を G に（§2・§3.1 の 20・§5.4。0q-83）、§3.7 の行（§3.7・§3.16。0q-84）、予算の字（§3.10・§3.17。0q-85）、RI-24・RI-40・RI-15（§5.7。0q-86）、MP-2' のメモリの線 240 MB【見込み】（§3.17・§3.19。0q-87）、取り込みの出どころ（§3.8・§3.17・§5.4。0q-88）、文のキーの書き手と字・数の書き方（§5.6・§7.1・0q-38。0q-89）、DESIGN.md の一文（§7.4。0q-90）、1.6.1 の V の commit eff7c01（版の行・§1.1 の 1。0q-91）。本人向けの字は §0.1 の 1 文（「ツールバーの終わりに足す」と「送ると出ます」）と §9 の行 1（「終わりの」と「見えなければツールバーを送る」）だけ替えた。お尋ね・いただく言葉・確かめ表の行の数は替えない |
+| 第 5 版 | 2026-12-22 20 時台 JST | 直しの役（リードの Workflow の頼み「FIX」。手元だけ。push しない） | G2 のまとめ（`r17-w-g2`）の見直し 3 つの直しを入れた（§17）。決まりの替えは 0q-92（§2 の例外 4 か所）だけ。ほかは作りに字を合わせた: §2（`ExportBuilder` の字）・§3.1 の 2・5・23・§3.3・§3.7（「あとで」）・§3.10 の (a)・§3.11・§3.13・§3.15・§5.4（新しいクラスとファイル）・§5.7 の RI-17・RI-35・§7.1 の `paste.pageChanged`、0q-92〜0q-95。本人の見る字（§0・§9）は替えない |
 
 ---
 
@@ -1713,3 +1720,33 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 
 - 本人の見る字（§0・§9）で替えたのは、決め 2 に伴う 2 か所だけ（§0.1 の「貼る」の 1 文、§9 の行 1 の押す所）。お尋ね（§0.3）・いただく言葉（§0.4）・確かめ表の行の数と答えの欄は替えない。
 - 契約の役が見て、この版で決めなかった物（リードへ）: M の作りが `MediaEvent` に足した `cleanedUp`・`remoteErase(at:)` は §2.1 の一覧に無い（意味は §3.7 の行と同じなので、D1 の記録で §2.1 に足すかを決める）。MP-2' の線の (b)（Core Animation の写し）は【未確認】のまま。P の計画にあった「ExportBuilder が項目を渡す」は P の作りに無く、決め 7 で G の仕事にした。
+
+---
+
+## 17. 第 5 版の G2 の見直しの扱い
+
+G2 のまとめ（`r17-w-g2`。土台 cd4c72c）に、見直し 3 つ（契約・正しさ・訳と読み上げ）が出した物を、直しの役がコードと契約で確かめて入れた。コードは `r17-w-g2` の新しい commit（手元だけ）。決まりの替えは 0q-92 だけ。
+
+| 見直し | 中身 | 扱い | 入れた所 |
+| --- | --- | --- | --- |
+| 正しさ must 1 | アカウントの「あとで」で写真と PDF が消える（`keep: choice == .keepInk`） | 入れた | §3.7・0q-93、`MediaAccountAnswer` |
+| 正しさ must 2 | 画面の伸びる欄が項目で伸びない（`screenBottoms` を誰も呼ばない） | 入れた（決まりの替え） | §2・§3.3・0q-92 |
+| 正しさ must 3 | 貼る先の見えている紙の縦がいつも 0 | 入れた | §3.1 の 2・0q-94、`PaperSeen` |
+| 正しさ should | 四隅を引く間の 2 本目の指で書かずに戻らない（`cancelTrigger: 0`） | 入れた | `handleCancel` と紙の動きでの戻し |
+| 契約 must・訳 should | `ItemGateTests` が無い・本物の止めを読むテストが無い | 入れた | §5.4、`ItemGateTests`。順は 0q-95 |
+| 契約 should | `eventAt` が `ItemHit` を通らない | 入れた | `ItemHit.canvasHit` |
+| 契約 should | 閲覧専用の札のシートが黙っている | 入れた | §3.1 の 23・0q-95 |
+| 契約 should | `ItemWiringTests` の読みが足りない | 入れた（`DayContents` は 1.8 なので外した） | §5.4 |
+| 訳 must | 写真モードの項目の組に項目の要素が無い | 入れた | §3.13 |
+| 訳 should | 札のシートの大きさのボタンの字が固定 | 入れた | §3.13 |
+| 訳 should | 写真モードの一時の置き場が残る | 入れた | §3.15 |
+| 訳 should | 絵が届いても「まだ届いていません」のまま | 入れた | §3.13 |
+| nit | `storeThumb` が絵を入れる前に `didArrive` | 入れた | §3.10 の (a) |
+| nit | 全て消すの窓の読み直しが iCloud を待つ | 入れた | §3.11 |
+| nit | テストの穴（whole・重なり） | 入れた | `MediaStoreImageSourceTests`・`ItemHitTests` |
+| nit | `.missingInCloud` の読み上げ | 入れない（契約の読み上げの字は 1 つ。新しいキーを作らない。§3.13 に一文） | §3.13 |
+| nit | 持ち上げた写しの絵の大きさ・つまみの跳び・貼る世代の印 | 入れない（見え方の細部。D1 の写真と §9 の確かめで見る） | — |
+| 文（D2 へ） | `preview.lowData` の字が PDF でも「元の写真」 | D2 で字を決める（文の役 X のキー。コードは替えない） | — |
+| 文（D2 へ） | 全て消すの一文が iCloud を使っていない時も「iCloud から」 | D2 で字を決める（§3.11 の一文。使っていない時の字は X と D2） | — |
+| 字 | `paste.pageChanged` の「替わった」・`ExportBuilder` の「新しい行だけ」・RI-17・RI-35 の期待の組・新しいクラスとファイルの名 | 入れた | §7.1・§2・§5.7・§5.4 |
+
