@@ -68,6 +68,8 @@ extension ToolbarDock {
 /// 「削除」 (`controller.spokenDelete`).
 struct PaperItemOverlayHook: View {
     @ObservedObject var controller: PaperItemDragController
+    /// VoiceOver is on: the items' mirror stands by (`PaperItemSpokenMirror.shown`, §3.13's sixth edition).
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
 
     @State private var menuSize = CGSize(width: 200, height: 44)
 
@@ -75,7 +77,7 @@ struct PaperItemOverlayHook: View {
         GeometryReader { proxy in
             let bounds = CGRect(origin: .zero, size: proxy.size)
             ZStack(alignment: .topLeading) {
-                if PaperItemSpokenMirror.shown {
+                if PaperItemSpokenMirror.shown(voiceOver: voiceOverOn) {
                     PaperItemSpokenMirror(controller: controller)
                         .frame(width: proxy.size.width, height: proxy.size.height)
                         .allowsHitTesting(false)
@@ -450,19 +452,27 @@ enum PaperItemAccessibilityHook {
     }
 }
 
-/// The items' elements over the paper in the items' screenshot sets only (`--screenshot-items`, §3.13's fifth edition, §5.5),
-/// so the UI tests read them: the canvas's own elements (`eventSpoken` → `makeEventElements` → `canvas.accessibilityElements`)
-/// do not reach the accessibility tree once the page has ink, because PencilKit's canvas then answers its strokes' elements in
-/// their place (a local run on the iOS 27.2 simulator: 6 elements set, 3 read back, the strokes'). The same names, values,
-/// identifiers and actions (`PaperItemAccessibilityHook`), each frame the canvas route's (`EventAccessibility.frame`: the
-/// paper rectangle × the zoom on the paper's canvas) brought onto this view, made again when the items or the paper's place
-/// change. Nothing in normal use; it never takes a touch.
+/// The items' elements over the paper where the canvas loses them (§3.13's sixth edition, §5.5): the canvas's own elements
+/// (`eventSpoken` → `makeEventElements` → `canvas.accessibilityElements`) do not reach the accessibility tree once the page
+/// has ink, because PencilKit's canvas then answers its strokes' elements in their place (a local run on the iOS 27.2
+/// simulator: 6 elements set, 3 read back, the strokes'). The same names, values, identifiers and actions
+/// (`PaperItemAccessibilityHook`), each frame the canvas route's (`EventAccessibility.frame`: the paper rectangle × the zoom on
+/// the paper's canvas) brought onto this view, made again when the items or the paper's place change. It stands by whenever
+/// the items' elements are made (`shown`: VoiceOver outside the screenshot mode, and the items' screenshot sets, where the UI
+/// tests read them) and gives its elements only while the canvas does not hand back its own items' elements
+/// (`canvasCarriesItems`), so no item is read twice and VoiceOver reaches the items the way the UI tests do. Nothing without
+/// VoiceOver outside those sets; it never takes a touch.
 struct PaperItemSpokenMirror: UIViewRepresentable {
     let controller: PaperItemDragController
 
-    /// Only in the items' screenshot sets.
-    static var shown: Bool {
-        ScreenshotMode.items != nil
+    /// When the items' elements are made (`PaperItemCanvasWiring.speaks`, as the screen's `itemsSpeak`).
+    static func shown(voiceOver: Bool) -> Bool {
+        PaperItemCanvasWiring.speaks(voiceOver: voiceOver, screenshot: ScreenshotMode.isActive, itemShot: ScreenshotMode.items != nil)
+    }
+
+    /// The canvas hands back its own items' elements (the canvas route reaches the tree): the mirror then gives none.
+    static func canvasCarriesItems(_ elements: [Any]?) -> Bool {
+        (elements ?? []).contains { $0 is ItemSpokenElement }
     }
 
     func makeUIView(context: Context) -> MirrorView {
@@ -475,8 +485,9 @@ struct PaperItemSpokenMirror: UIViewRepresentable {
         view.controller = controller
     }
 
-    /// A clear view the size of the overlay whose elements are the items' (none before the paper is laid out). The elements
-    /// are kept until the items' entries, their values or their frames change (the accessibility tree holds them).
+    /// A clear view the size of the overlay whose elements are the items' (none before the paper is laid out, none while the
+    /// canvas carries them). The elements are kept until the items' entries, their values or their frames change (the
+    /// accessibility tree holds them).
     final class MirrorView: UIView {
         weak var controller: PaperItemDragController?
         private var made: (spoken: [EventSpokenItem], values: [String: String], frames: [String: CGRect], elements: [Any])?
@@ -499,6 +510,10 @@ struct PaperItemSpokenMirror: UIViewRepresentable {
 
         private func elements() -> [Any] {
             guard let controller, let canvas = paperCanvas() else { return [] }
+            if PaperItemSpokenMirror.canvasCarriesItems(canvas.accessibilityElements) {
+                made = nil
+                return []
+            }
             let placed = controller.placements()
             let spoken = PaperItemAccessibilityHook.spokenItems(placed, readOnly: controller.readOnly)
             let values = ItemAccessibility.values(PaperItemAccessibilityHook.entries(placed))

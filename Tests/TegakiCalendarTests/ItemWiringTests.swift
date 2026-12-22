@@ -180,6 +180,27 @@ final class ItemWiringTests: XCTestCase {
                       observers)
     }
 
+    /// §3.13's sixth edition: the mirror over the paper stands by whenever the items' elements are made (as `itemsSpeak`), and
+    /// gives them only while the paper's canvas does not hand back its own items' elements (no item read twice).
+    func testTheMirrorStandsInOnlyWhereTheCanvasLosesTheItems() throws {
+        for voiceOver in [false, true] {
+            XCTAssertEqual(PaperItemSpokenMirror.shown(voiceOver: voiceOver),
+                           PaperItemCanvasWiring.speaks(voiceOver: voiceOver, screenshot: ScreenshotMode.isActive, itemShot: ScreenshotMode.items != nil),
+                           "voiceOver \(voiceOver)")
+        }
+        let container = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: 400))
+        let stroke = UIAccessibilityElement(accessibilityContainer: container)
+        let entry = EventSpokenItem(eventId: "item:x", paperRect: CGRect(x: 10, y: 10, width: 40, height: 30), label: "写真", actions: [])
+        let item = ItemSpokenElement(item: entry, itemId: "x", zoom: 1, container: container, value: nil, perform: { _, _ in true })
+        XCTAssertFalse(PaperItemSpokenMirror.canvasCarriesItems(nil), "no elements: the mirror gives them")
+        XCTAssertFalse(PaperItemSpokenMirror.canvasCarriesItems([stroke]), "the strokes' elements only: the mirror gives them")
+        XCTAssertTrue(PaperItemSpokenMirror.canvasCarriesItems([stroke, item]), "the canvas carries the items: the mirror gives none")
+        let hooks = try Self.code("Sources/TegakiCalendar/Views/PaperItemHooks.swift")
+        XCTAssertTrue(hooks.contains("if PaperItemSpokenMirror.shown(voiceOver: voiceOverOn) {"), "the overlay's mirror")
+        XCTAssertTrue(hooks.contains("@Environment(\\.accessibilityVoiceOverEnabled) private var voiceOverOn"), "VoiceOver's switch")
+        XCTAssertTrue(hooks.contains("if PaperItemSpokenMirror.canvasCarriesItems(canvas.accessibilityElements) {"), "no item twice")
+    }
+
     /// R1 and R0 in the views' half: the canvas's `eventAt` goes through `ItemHit`'s order; a corner's drag is ended when the
     /// controller puts it back (`handleCancel`).
     func testTheCanvasHitAndTheCornersCancelGoThroughTheController() throws {
