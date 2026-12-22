@@ -94,5 +94,19 @@ func versionLayout(_ ref: PageRef, page: InkPage) -> (pageId: String, cells: [Ce
 }
 
 /// The checks only one version has (docs/M7D_CONTRACT.md §5.3 2: v13's runs 1.3's guard of the save over every
-/// fixture page). <1.1.1> has none: Probe/main.swift calls this once, after the files.
-func versionExtraChecks(pages: [InkPage]) {}
+/// fixture page). Probe/main.swift calls this once, after the files. 1.8 (docs/R1_8_CONTRACT.md §4, §5.4; compat-relief): a page
+/// whose id is none of <1.1.1>'s forms ("wa-", "da-", "dc-", "ec-") goes through <1.1.1>'s real `PageNavigation.parse` too, which must
+/// read no page of it (<1.1.1> never opens it; the Probe decides that with its own `pageRef`). The other folders hold no such page.
+func versionExtraChecks(pages: [InkPage]) {
+    var notOwn = 0, read = 0
+    for (index, page) in pages.enumerated() where pageRef(page.pageId) == nil {
+        notOwn += 1
+        let readsNone = PageNavigation.parse(pageId: page.pageId) == nil
+        if !readsNone { read += 1 }
+        check(readsNone,
+              "\(page.pageId) (fixture page \(index + 1) of \(pages.count)): <1.1.1>'s PageNavigation.parse reads no page of it (<1.1.1> never opens it)")
+    }
+    if notOwn > 0 {
+        print("PageNavigation of \(versionName): \(notOwn) pages not of its forms, \(read) read")
+    }
+}
