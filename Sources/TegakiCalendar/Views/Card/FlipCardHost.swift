@@ -1,0 +1,895 @@
+import Combine
+import Layout
+import SwiftUI
+import UIKit
+
+// 1.8 (docs/R1_8_CONTRACT.md §2 (the F rows), §2.1, §3.4, §3.5, §3.16 1, 3, 4, 6; 0r-10, 0r-11, 0r-12, 0r-56; L288 1, L289; role F):
+// くるり and the card's frame. The host turns a slab over into a card (600 ms open, 470 ms close, `MotionPlan`), keeps one card
+// (a day's card may hold one event's card over it), closes it on ×, the header pulled down, the content pulled down at its top,
+// the curtain's tap, Esc, ⌘W and VoiceOver's escape, steps to the next or the previous card (the header swiped sideways, ‹ ›,
+// ← →), and builds the slab's picture and the card's face in the double tap's wait (§3.4). What a card shows is not the host's:
+// the screen gives `content` (role D's `DayCardView` / `EventCardView` plug in there); without it an empty card is shown.
+// The decisions are pure (`FlipCardState`, `FlipPrebuild`, `CardChrome`); `FlipCardController` holds them and drives the UIKit
+// view (`FlipCardHostView`) that the screen lays over everything (`ReliefCardLayer`).
+
+// MARK: - What a card is about
+
+/// The subject of a card.
+enum ReliefCardSubject: Hashable {
+    /// A day (`pressed`: the event pressed on the month or the year, which the card scrolls to and lights once).
+    case day(DayKey, pressed: String?)
+    /// An event (its layout id).
+    case event(String)
+
+    /// The same subject regardless of `pressed` (the steps' list holds days without it).
+    var stepKey: ReliefCardSubject {
+        if case .day(let day, _) = self { return .day(day, pressed: nil) }
+        return self
+    }
+}
+
+/// Where an opening came from (`InkTrace`'s `relief.card.opened source=…`, §5.2 row 10).
+enum ReliefCardSource: String, Equatable {
+    /// A timed box of the week or the day.
+    case box
+    /// A bar of the all-day band.
+    case bar
+    /// A day's slab (the month, the year: its empty part, 「+n件」, a bar or a chip).
+    case slab
+    /// Hold then up (§3.3).
+    case lift
+    /// The header's date swiped up (§3.3).
+    case header
+    /// An item's menu 「この日の中身」, a VoiceOver action, another way in.
+    case other
+}
+
+/// One opening: what, from where (`from`: the slab on the screen, window pt; nil opens from the middle with a fade) and its
+/// neighbours for the steps (`steps`, in order; the subject among them).
+struct ReliefCardOpening: Equatable {
+    var subject: ReliefCardSubject
+    var source: ReliefCardSource
+    var from: CGRect?
+    var steps: [ReliefCardSubject] = []
+}
+
+// MARK: - The card's state (pure)
+
+/// The host's state (§3.5): one card at a time (an opening while one is shown is refused), a day's card may hold one event's
+/// card over it (「開く ›」; 「‹ 12月19日」 goes back), the steps along the neighbours.
+struct FlipCardState: Equatable {
+    enum Phase: Equatable {
+        case closed
+        case opening
+        case open
+        case closing
+    }
+
+    private(set) var phase: Phase = .closed
+    /// The cards, the base first; at most two (a day's, then one event's over it).
+    private(set) var stack: [ReliefCardSubject] = []
+    /// The base card's neighbours (step keys), in order.
+    private(set) var steps: [ReliefCardSubject] = []
+    /// Where the base card came from (window pt); where it goes back to.
+    private(set) var from: CGRect?
+    /// How the base card was opened.
+    private(set) var source: ReliefCardSource?
+
+    /// Something of the host is on the screen (the paper is covered).
+    var isShown: Bool { phase != .closed }
+
+    /// The card on top.
+    var top: ReliefCardSubject? { stack.last }
+
+    /// One card begins only from the closed state (§3.5 「1 枚だけ」): true when it begins.
+    @discardableResult
+    mutating func open(_ opening: ReliefCardOpening) -> Bool {
+        guard phase == .closed else { return false }
+        phase = .opening
+        stack = [opening.subject]
+        steps = opening.steps.map(\.stepKey)
+        from = opening.from
+        source = opening.source
+        return true
+    }
+
+    /// The opening's motion ended.
+    mutating func opened() {
+        if phase == .opening { phase = .open }
+    }
+
+    /// 「開く ›」 of a day's card: the event's card over it (once; never a third).
+    @discardableResult
+    mutating func push(event id: String) -> Bool {
+        guard phase == .open || phase == .opening, stack.count == 1, case .day = stack[0] else { return false }
+        stack.append(.event(id))
+        return true
+    }
+
+    /// 「‹ 12月19日」: back to the day's card.
+    @discardableResult
+    mutating func back() -> Bool {
+        guard phase == .open || phase == .opening, stack.count == 2 else { return false }
+        stack.removeLast()
+        return true
+    }
+
+    /// The card begins to close (from opening or open).
+    @discardableResult
+    mutating func close() -> Bool {
+        guard phase == .opening || phase == .open else { return false }
+        phase = .closing
+        return true
+    }
+
+    /// The closing's motion ended: nothing is shown.
+    mutating func closed() {
+        guard phase == .closing else { return }
+        self = FlipCardState()
+    }
+
+    /// Where the base card is among its steps (0-based) and how many there are; nil without steps or with a card over it.
+    var position: (index: Int, count: Int)? {
+        guard stack.count == 1, let key = stack.first?.stepKey, let index = steps.firstIndex(of: key) else { return nil }
+        return (index, steps.count)
+    }
+
+    /// The neighbour `step` gives, nil at an end (the card bounces and stays) or without steps.
+    func neighbour(_ step: CardStep) -> ReliefCardSubject? {
+        guard phase == .open, let position else { return nil }
+        let next = step == .next ? position.index + 1 : position.index - 1
+        guard steps.indices.contains(next) else { return nil }
+        return steps[next]
+    }
+
+    /// Steps the base card to its neighbour (true when it moved).
+    @discardableResult
+    mutating func step(_ step: CardStep) -> Bool {
+        guard let subject = neighbour(step) else { return false }
+        stack = [subject]
+        return true
+    }
+
+    /// The events changed (an edit saved, an event deleted): an event's card whose event is gone closes, an event card over a
+    /// day's goes back to the day (true when something was taken off).
+    @discardableResult
+    mutating func keep(where exists: (ReliefCardSubject) -> Bool) -> Bool {
+        guard phase != .closed, phase != .closing else { return false }
+        if stack.count == 2, !exists(stack[1]) {
+            stack.removeLast()
+            return true
+        }
+        if let base = stack.first, !exists(base) {
+            phase = .closing
+            return true
+        }
+        return false
+    }
+}
+
+// MARK: - Built in the double tap's wait (pure)
+
+/// The slab's picture and the card's face are built when a finger lifts on a slab (a tap candidate), in the frozen double tap's
+/// wait (§3.4, L289). A touch that begins within `ReliefNumbers.secondTapWithin` of that lift (the touches' own times) makes
+/// it a double tap: what was built is dropped (the day's page goes the frozen double tap's way).
+struct FlipPrebuild: Equatable {
+    /// What was built, and when its finger lifted (the touch's time).
+    private(set) var built: (subject: ReliefCardSubject, liftedAt: TimeInterval)?
+
+    static func == (a: FlipPrebuild, b: FlipPrebuild) -> Bool {
+        a.built?.subject == b.built?.subject && a.built?.liftedAt == b.built?.liftedAt
+    }
+
+    /// A tap candidate on `subject`'s slab, its finger lifted at `time`: build (true) unless the same is built already.
+    @discardableResult
+    mutating func candidate(_ subject: ReliefCardSubject, liftedAt time: TimeInterval) -> Bool {
+        if built?.subject == subject {
+            built = (subject, time)
+            return false
+        }
+        built = (subject, time)
+        return true
+    }
+
+    /// A touch began at `time`: within the second tap's time of the built one's lift it is a double tap — dropped (true).
+    @discardableResult
+    mutating func touchBegan(at time: TimeInterval) -> Bool {
+        guard let built, time >= built.liftedAt, time - built.liftedAt <= ReliefNumbers.secondTapWithin else { return false }
+        self.built = nil
+        return true
+    }
+
+    /// The opening takes what was built for `subject` (true), and nothing stays built.
+    mutating func take(_ subject: ReliefCardSubject) -> Bool {
+        defer { built = nil }
+        return built?.subject == subject
+    }
+
+    /// Nothing stays built.
+    mutating func drop() {
+        built = nil
+    }
+}
+
+extension ReliefCardOpening {
+    /// A paper rect (lu) on the window (pt), from one point known on both (`paperPoint` on the paper is `windowPoint` on the
+    /// window) at `zoom`; nil when the zoom is not a positive number.
+    static func windowRect(of rect: CGRect, paperPoint: CGPoint, windowPoint: CGPoint, zoom: CGFloat) -> CGRect? {
+        guard zoom.isFinite, zoom > 0, !rect.isNull, !rect.isInfinite else { return nil }
+        return CGRect(x: windowPoint.x + (rect.minX - paperPoint.x) * zoom, y: windowPoint.y + (rect.minY - paperPoint.y) * zoom,
+                      width: rect.width * zoom, height: rect.height * zoom)
+    }
+}
+
+// MARK: - The chrome's inputs (pure)
+
+/// What the card's chrome does with an input (§3.5).
+enum CardChrome {
+    enum Input: Equatable {
+        case closeButton
+        /// The header pulled (translation, velocity; pt, pt/s, y down) at its end.
+        case headerPulled(translation: CGVector, velocity: CGVector)
+        /// The header swiped sideways: the swipe's values (`CardGesture.swipe`).
+        case headerSwiped(translation: CGVector, velocity: CGVector, startedAfter: TimeInterval, startX: CGFloat, screenWidth: CGFloat)
+        /// The content pulled down while it was at its top.
+        case contentPulledAtTop(CGVector)
+        /// The curtain tapped: the window's watch of that tap, whether the touch was a Pencil's, its radius (pt).
+        case curtainTapped(PencilRecency.Snapshot, pencil: Bool, radius: CGFloat)
+        case escape
+        case commandW
+        /// VoiceOver's two-finger Z.
+        case accessibilityEscape
+        case arrowLeft
+        case arrowRight
+        /// ‹ or › of the header.
+        case stepButton(CardStep)
+        /// 「‹ 12月19日」.
+        case backButton
+    }
+
+    enum Action: Equatable {
+        case none
+        case close
+        case step(CardStep)
+        case back
+    }
+
+    /// A touch bigger than this (its radius, pt) is a palm (1.5's number): the curtain's tap does not close.
+    static let palmRadius: CGFloat = 68
+
+    static func action(_ input: Input) -> Action {
+        switch input {
+        case .closeButton, .escape, .commandW, .accessibilityEscape:
+            return .close
+        case .headerPulled(let translation, let velocity):
+            return CardGesture.dismiss(fromHeader: translation, velocity: velocity) ? .close : .none
+        case .headerSwiped(let translation, let velocity, let startedAfter, let startX, let screenWidth):
+            return CardGesture.swipe(translation: translation, velocity: velocity, startedAfter: startedAfter, startX: startX,
+                                     screenWidth: screenWidth).map(Action.step) ?? .none
+        case .contentPulledAtTop(let translation):
+            return CardGesture.dismiss(fromContentAtTop: translation) ? .close : .none
+        case .curtainTapped(let snapshot, let pencil, let radius):
+            return pencil || snapshot.pencilQuiet || radius > palmRadius ? .none : .close
+        case .arrowLeft:
+            return .step(.previous)
+        case .arrowRight:
+            return .step(.next)
+        case .stepButton(let step):
+            return .step(step)
+        case .backButton:
+            return .back
+        }
+    }
+
+    /// The header's counter 「2 / 7」 (numbers only; nil without steps).
+    static func counter(_ position: (index: Int, count: Int)?) -> String? {
+        guard let position, position.count > 1 else { return nil }
+        return "\(position.index + 1) / \(position.count)"
+    }
+
+    /// The curtain's darkness: black 35 %, 60 % with Reduce Transparency (§3.5).
+    static func curtainAlpha(reduceTransparency: Bool) -> CGFloat {
+        reduceTransparency ? 0.6 : 0.35
+    }
+}
+
+// MARK: - What the card's content can ask
+
+/// The content's ways out (role D's cards call these).
+struct ReliefCardActions {
+    /// 「開く ›」 of an event in a day's card.
+    var openEvent: (String) -> Void = { _ in }
+    /// 「‹ 12月19日」.
+    var back: () -> Void = {}
+    /// ×.
+    var close: () -> Void = {}
+    /// 「この日のページへ」 (the card closes first).
+    var showDay: (DayKey) -> Void = { _ in }
+    /// 「編集」 of an event (today's edit sheet over the card).
+    var edit: (String) -> Void = { _ in }
+}
+
+/// The empty card shown until the cards' content is given (role D's at the integration): no words, only the card's paper.
+struct ReliefCardPlaceholder: View {
+    var body: some View {
+        Color.clear.frame(minHeight: 200)
+    }
+}
+
+// MARK: - The controller
+
+/// The host's state and its view; the screen holds one (`@StateObject`).
+@MainActor
+final class FlipCardController: ObservableObject {
+    @Published private(set) var state = FlipCardState()
+    private(set) var prebuild = FlipPrebuild()
+    /// The card's content for a subject (role D's views; an empty card without them).
+    var content: (ReliefCardSubject, ReliefCardActions) -> AnyView = { _, _ in AnyView(ReliefCardPlaceholder()) }
+    /// The content's ways out (the screen's).
+    var actions = ReliefCardActions()
+    /// The motion (`MotionPlan.make(reduceMotion:)`), read at each opening.
+    var reduceMotion: () -> Bool = { UIAccessibility.isReduceMotionEnabled }
+    var reduceTransparency: () -> Bool = { UIAccessibility.isReduceTransparencyEnabled }
+    /// The curtain's tap reads the window's watch (the Pencil before it).
+    var recency: () -> PencilRecency.Snapshot = { .calm }
+    /// How many times a card's face was made (the tests: one per opening, none at the closing, §3.4).
+    private(set) var facesMade = 0
+    /// The face made in the wait, with its subject.
+    private var builtFace: (subject: ReliefCardSubject, view: UIViewController)?
+    /// The view on the screen (none in the tests: the motions end at once).
+    weak var host: FlipCardHostView?
+    /// The paper point the canvas last asked about (`reliefSlabAt` at a finger's touch-down, `target` at a tap), its zoom, the
+    /// slab's subject there and when it was asked (the touches' clock): the flip's start on the screen and the face built in the
+    /// double tap's wait read it.
+    var anchor: (paper: CGPoint, zoom: CGFloat, subject: ReliefCardSubject?, time: TimeInterval)?
+
+    init() {}
+
+    var isShown: Bool { state.isShown }
+
+    /// The content's ways out, with the host's own (back, close) wrapped in.
+    private var wrappedActions: ReliefCardActions {
+        var actions = self.actions
+        actions.back = { [weak self] in self?.back() }
+        actions.close = { [weak self] in self?.close() }
+        actions.openEvent = { [weak self] id in self?.push(event: id) }
+        return actions
+    }
+
+    /// A card's face for `subject` (counted).
+    func makeFace(_ subject: ReliefCardSubject) -> UIViewController {
+        facesMade += 1
+        let controller = UIHostingController(rootView: content(subject, wrappedActions))
+        controller.view.backgroundColor = .clear
+        return controller
+    }
+
+    /// A tap candidate on `subject`'s slab (its finger lifted at `time`): the face is made now, in the double tap's wait.
+    func prepare(_ subject: ReliefCardSubject, liftedAt time: TimeInterval) {
+        guard !state.isShown else { return }
+        if prebuild.candidate(subject, liftedAt: time) {
+            builtFace = (subject, makeFace(subject))
+        }
+    }
+
+    /// A touch began (the window's watch, its time): a double tap drops what was built.
+    func touchBegan(at time: TimeInterval) {
+        if prebuild.touchBegan(at: time) { builtFace = nil }
+    }
+
+    /// Opens a card (false while one is shown: one at a time).
+    @discardableResult
+    func open(_ opening: ReliefCardOpening) -> Bool {
+        guard state.open(opening) else { return false }
+        InkTrace.note("relief.card.opened source=\(opening.source.rawValue)")
+        let face: UIViewController
+        if prebuild.take(opening.subject), let built = builtFace, built.subject == opening.subject {
+            face = built.view
+        } else {
+            face = makeFace(opening.subject)
+        }
+        builtFace = nil
+        if let host {
+            host.present(opening, face: face, plan: MotionPlan.make(reduceMotion: reduceMotion())) { [weak self] in
+                self?.state.opened()
+            }
+        } else {
+            state.opened()
+        }
+        return true
+    }
+
+    /// 「開く ›」: an event's card over the day's.
+    func push(event id: String) {
+        guard state.push(event: id) else { return }
+        host?.showTop(makeFace(.event(id)), stacked: true)
+    }
+
+    /// 「‹ 12月19日」.
+    func back() {
+        guard state.back(), let top = state.top else { return }
+        host?.showTop(makeFace(top), stacked: false)
+    }
+
+    /// Closes the card (from opening or open); the slab goes back to its place.
+    func close() {
+        guard state.close() else { return }
+        prebuild.drop()
+        builtFace = nil
+        if let host {
+            host.dismiss(to: state.from, plan: MotionPlan.make(reduceMotion: reduceMotion())) { [weak self] in
+                self?.state.closed()
+            }
+        } else {
+            state.closed()
+        }
+    }
+
+    /// Steps to the next or the previous card (a bounce at an end).
+    func step(_ step: CardStep) {
+        guard state.step(step), let top = state.top else {
+            host?.bounce(step)
+            return
+        }
+        host?.showTop(makeFace(top), stacked: false, step: step)
+    }
+
+    /// One input of the chrome.
+    func input(_ input: CardChrome.Input) {
+        switch CardChrome.action(input) {
+        case .none: break
+        case .close: close()
+        case .step(let step): self.step(step)
+        case .back: back()
+        }
+    }
+
+    /// The events changed: a card whose event is gone closes (or goes back to its day).
+    func keep(where exists: (ReliefCardSubject) -> Bool) {
+        let wasClosing = state.phase == .closing
+        guard state.keep(where: exists) else { return }
+        if state.phase == .closing, !wasClosing {
+            if let host {
+                host.dismiss(to: state.from, plan: MotionPlan.make(reduceMotion: reduceMotion())) { [weak self] in self?.state.closed() }
+            } else {
+                state.closed()
+            }
+        } else if let top = state.top {
+            host?.showTop(makeFace(top), stacked: false)
+        }
+    }
+
+    /// Everything stops (the account changed, 全て消す, the app went to the background with the card opening): the card goes
+    /// at once, without motion.
+    func closeNow() {
+        prebuild.drop()
+        builtFace = nil
+        guard state.isShown else { return }
+        if state.phase != .closing { state.close() }
+        host?.removeAll()
+        state.closed()
+    }
+}
+
+// MARK: - The view
+
+/// The UIKit layer over the screen: the curtain, the hollow at the slab's place, the card and its motion. Lets every touch
+/// through while nothing is shown.
+@MainActor
+final class FlipCardHostView: UIView {
+    weak var controller: FlipCardController?
+    private let curtain = UIView()
+    private let hollow = UIView()
+    private let card = UIView()
+    private let header = UIView()
+    private let closeButton = UIButton(type: .system)
+    private let previousButton = UIButton(type: .system)
+    private let nextButton = UIButton(type: .system)
+    private let backButton = UIButton(type: .system)
+    private let counter = UILabel()
+    private let scroll = CardScrollView()
+    private var face: UIViewController?
+    private var touchDownTime: TimeInterval?
+    private var touchDownX: CGFloat = 0
+    private var animating = false
+
+    /// The header's height (pt).
+    static let headerHeight: CGFloat = 52
+    /// The card's corner (pt).
+    static let corner: CGFloat = 18
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        curtain.backgroundColor = .black
+        curtain.alpha = 0
+        curtain.isAccessibilityElement = false
+        addSubview(curtain)
+        hollow.backgroundColor = PaperPalette.color(hex: ReliefPalette.paper)
+        hollow.layer.cornerRadius = 6
+        hollow.alpha = 0
+        addSubview(hollow)
+        card.backgroundColor = PaperPalette.color(hex: ReliefPalette.paper)
+        card.layer.cornerRadius = Self.corner
+        card.layer.cornerCurve = .continuous
+        card.layer.shadowColor = UIColor(red: 0.27, green: 0.2, blue: 0.13, alpha: 1).cgColor
+        card.layer.shadowOpacity = 0.25
+        card.layer.shadowRadius = 24
+        card.layer.shadowOffset = CGSize(width: 0, height: 10)
+        card.accessibilityViewIsModal = true
+        card.isHidden = true
+        addSubview(card)
+        scroll.alwaysBounceVertical = true
+        scroll.layer.cornerRadius = Self.corner
+        scroll.layer.cornerCurve = .continuous
+        scroll.clipsToBounds = true
+        card.addSubview(scroll)
+        card.addSubview(header)
+        buildHeader()
+        let tap = UITapGestureRecognizer(target: self, action: #selector(curtainTapped(_:)))
+        tap.delegate = self
+        tap.allowedTouchTypes = [UITouch.TouchType.direct, .indirectPointer, .pencil].map { NSNumber(value: $0.rawValue) }
+        curtain.addGestureRecognizer(tap)
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(headerPanned(_:)))
+        pan.delegate = self
+        header.addGestureRecognizer(pan)
+        scroll.onPulledAtTop = { [weak self] translation in self?.controller?.input(.contentPulledAtTop(translation)) }
+        isHidden = true
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    private func buildHeader() {
+        header.backgroundColor = .clear
+        let grabber = UIView(frame: CGRect(x: 0, y: 6, width: 36, height: 5))
+        grabber.backgroundColor = UIColor.black.withAlphaComponent(0.18)
+        grabber.layer.cornerRadius = 2.5
+        grabber.tag = 1
+        header.addSubview(grabber)
+        for (button, symbol) in [(closeButton, "xmark"), (previousButton, "chevron.left"), (nextButton, "chevron.right"),
+                                 (backButton, "chevron.backward")] {
+            var configuration = UIButton.Configuration.plain()
+            configuration.image = UIImage(systemName: symbol)
+            configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
+            configuration.baseForegroundColor = PaperPalette.color(hex: ReliefPalette.ink1)
+            configuration.background = Self.floatingBackground()
+            configuration.cornerStyle = .capsule
+            button.configuration = configuration
+            header.addSubview(button)
+        }
+        closeButton.accessibilityLabel = L.text("event.close")
+        closeButton.accessibilityIdentifier = "card.close"
+        previousButton.accessibilityIdentifier = "card.previous"
+        nextButton.accessibilityIdentifier = "card.next"
+        backButton.accessibilityIdentifier = "card.back"
+        closeButton.addAction(UIAction { [weak self] _ in self?.controller?.input(.closeButton) }, for: .primaryActionTriggered)
+        previousButton.addAction(UIAction { [weak self] _ in self?.controller?.input(.stepButton(.previous)) }, for: .primaryActionTriggered)
+        nextButton.addAction(UIAction { [weak self] _ in self?.controller?.input(.stepButton(.next)) }, for: .primaryActionTriggered)
+        backButton.addAction(UIAction { [weak self] _ in self?.controller?.input(.backButton) }, for: .primaryActionTriggered)
+        counter.font = UIFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)
+        counter.textColor = PaperPalette.color(hex: ReliefPalette.ink2)
+        counter.textAlignment = .center
+        header.addSubview(counter)
+    }
+
+    /// The floating buttons' ground: Liquid Glass on iOS 26 and later, the regular material before (§3.5); the paper's colour
+    /// with Reduce Transparency.
+    static func floatingBackground() -> UIBackgroundConfiguration {
+        var background = UIBackgroundConfiguration.clear()
+        if UIAccessibility.isReduceTransparencyEnabled {
+            background.backgroundColor = PaperPalette.color(hex: ReliefPalette.paper)
+        } else if #available(iOS 26.0, *) {
+            background.visualEffect = UIGlassEffect()
+        } else {
+            background.visualEffect = UIBlurEffect(style: .systemMaterial)
+        }
+        return background
+    }
+
+    // MARK: Touches pass through while nothing is shown
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard !isHidden, controller?.state.isShown == true else { return nil }
+        return super.hitTest(point, with: event) ?? curtain
+    }
+
+    // MARK: Layout
+
+    private var cardFrame: CGRect {
+        CardSize.frame(in: bounds.size)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        curtain.frame = bounds
+        guard !animating, !card.isHidden else { return }
+        card.transform3D = CATransform3DIdentity
+        card.frame = cardFrame
+        layoutCard()
+    }
+
+    private func layoutCard() {
+        let size = card.bounds.size
+        header.frame = CGRect(x: 0, y: 0, width: size.width, height: Self.headerHeight)
+        scroll.frame = CGRect(origin: .zero, size: size)
+        scroll.contentInset.top = Self.headerHeight
+        if let grabber = header.viewWithTag(1) { grabber.center = CGPoint(x: size.width / 2, y: 8.5) }
+        let side: CGFloat = 36, y: CGFloat = 12
+        closeButton.frame = CGRect(x: size.width - side - 12, y: y, width: side, height: side)
+        let stacked = controller?.state.stack.count == 2
+        backButton.isHidden = !stacked
+        backButton.frame = CGRect(x: 12, y: y, width: side, height: side)
+        let counterText = CardChrome.counter(controller?.state.position)
+        counter.text = counterText
+        counter.isHidden = counterText == nil
+        previousButton.isHidden = counterText == nil
+        nextButton.isHidden = counterText == nil
+        counter.frame = CGRect(x: size.width / 2 - 40, y: y, width: 80, height: side)
+        previousButton.frame = CGRect(x: size.width / 2 - 40 - side, y: y, width: side, height: side)
+        nextButton.frame = CGRect(x: size.width / 2 + 40, y: y, width: side, height: side)
+        if let face {
+            let width = size.width
+            let fitted = face.view.systemLayoutSizeFitting(CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+                                                           withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
+            let height = max(size.height - Self.headerHeight, fitted.height)
+            face.view.frame = CGRect(x: 0, y: 0, width: width, height: height)
+            scroll.contentSize = CGSize(width: width, height: height)
+        }
+    }
+
+    // MARK: Presenting
+
+    private func install(_ face: UIViewController) {
+        self.face?.view.removeFromSuperview()
+        self.face = face
+        scroll.addSubview(face.view)
+        scroll.contentOffset = CGPoint(x: 0, y: -Self.headerHeight)
+    }
+
+    /// The opening: the slab's picture turns over at `opening.from` into the card (`plan`'s times); reduced motion fades.
+    func present(_ opening: ReliefCardOpening, face: UIViewController, plan: MotionPlan, done: @escaping () -> Void) {
+        isHidden = false
+        superview?.bringSubviewToFront(self)
+        install(face)
+        let final = cardFrame
+        card.transform3D = CATransform3DIdentity
+        card.frame = final
+        card.isHidden = false
+        layoutCard()
+        layoutIfNeeded()
+        let target = CardChrome.curtainAlpha(reduceTransparency: controller?.reduceTransparency() ?? false)
+        let from = opening.from.map { convert($0, from: nil) }
+        if let from, !from.isEmpty {
+            hollow.frame = from
+        }
+        becomeFirstResponder()
+        animating = true
+        let finish: () -> Void = { [weak self] in
+            guard let self else { return }
+            self.animating = false
+            self.card.transform3D = CATransform3DIdentity
+            self.card.frame = self.cardFrame
+            self.layoutCard()
+            UIAccessibility.post(notification: .screenChanged, argument: self.closeButton)
+            done()
+        }
+        guard plan.turnDegrees != 0, let from, !from.isEmpty, let window else {
+            card.alpha = 0
+            UIView.animate(withDuration: plan.open, animations: {
+                self.curtain.alpha = target
+                self.card.alpha = 1
+                self.hollow.alpha = from == nil ? 0 : 1
+            }, completion: { _ in finish() })
+            return
+        }
+        // The slab's picture (what the window shows there, not redrawn) turns to 90°, then the card turns from −90° and grows.
+        let picture = window.resizableSnapshotView(from: opening.from ?? from, afterScreenUpdates: false, withCapInsets: .zero) ?? UIView()
+        picture.frame = from
+        addSubview(picture)
+        card.alpha = 1
+        card.isHidden = true
+        let half = max(0.05, (plan.turnEnd - plan.turnStart) / 2)
+        var lift = CATransform3DIdentity
+        lift.m34 = plan.m34
+        haptic(.light)
+        UIView.animate(withDuration: plan.liftEnd, delay: 0, options: [.curveEaseOut], animations: {
+            picture.transform3D = CATransform3DScale(lift, plan.liftScale, plan.liftScale, 1)
+            self.curtain.alpha = target
+            self.hollow.alpha = 1
+        })
+        UIView.animate(withDuration: half, delay: plan.turnStart, options: [.curveEaseIn], animations: {
+            picture.transform3D = CATransform3DRotate(CATransform3DScale(lift, plan.liftScale, plan.liftScale, 1),
+                                                      .pi / 2 * (plan.turnDegrees / 180), 0, 1, 0)
+        }, completion: { _ in
+            picture.removeFromSuperview()
+            self.haptic(.light)
+            self.card.isHidden = false
+            self.card.transform3D = Self.transform(from: final, to: from, m34: plan.m34, degrees: -90)
+            UIView.animate(withDuration: plan.growSpring.duration, delay: 0, usingSpringWithDamping: 1 - CGFloat(plan.growSpring.bounce),
+                           initialSpringVelocity: 0, options: [], animations: {
+                self.card.transform3D = CATransform3DIdentity
+            }, completion: { _ in
+                self.haptic(.soft)
+                finish()
+            })
+        })
+    }
+
+    /// A transform that puts a view laid out at `final` onto `rect`, turned by `degrees` about y.
+    static func transform(from final: CGRect, to rect: CGRect, m34: CGFloat, degrees: CGFloat) -> CATransform3D {
+        guard final.width > 0, final.height > 0 else { return CATransform3DIdentity }
+        var t = CATransform3DIdentity
+        t.m34 = m34
+        t = CATransform3DTranslate(t, rect.midX - final.midX, rect.midY - final.midY, 0)
+        t = CATransform3DScale(t, rect.width / final.width, rect.height / final.height, 1)
+        return CATransform3DRotate(t, degrees * .pi / 180, 0, 1, 0)
+    }
+
+    /// The closing: the card's picture as it is (`snapshotView(afterScreenUpdates: false)`, the card is not drawn again) turns back
+    /// to the slab's place; reduced motion fades.
+    func dismiss(to rect: CGRect?, plan: MotionPlan, done: @escaping () -> Void) {
+        let to = rect.map { convert($0, from: nil) }
+        animating = true
+        let end: () -> Void = { [weak self] in
+            guard let self else { return }
+            self.removeAll()
+            done()
+        }
+        guard plan.turnDegrees != 0, let to, !to.isEmpty, let picture = card.snapshotView(afterScreenUpdates: false) else {
+            UIView.animate(withDuration: plan.close, animations: {
+                self.curtain.alpha = 0
+                self.card.alpha = 0
+                self.hollow.alpha = 0
+            }, completion: { _ in end() })
+            return
+        }
+        picture.frame = card.frame
+        addSubview(picture)
+        card.isHidden = true
+        let final = picture.frame
+        UIView.animate(withDuration: plan.close, delay: 0, usingSpringWithDamping: 1 - CGFloat(plan.closeSpring.bounce),
+                       initialSpringVelocity: 0, options: [], animations: {
+            picture.transform3D = Self.transform(from: final, to: to, m34: plan.m34, degrees: 90)
+            picture.alpha = 0.2
+            self.curtain.alpha = 0
+        }, completion: { _ in
+            picture.removeFromSuperview()
+            UIView.animate(withDuration: 0.12, animations: { self.hollow.alpha = 0 }, completion: { _ in end() })
+        })
+    }
+
+    /// Everything off the screen at once.
+    func removeAll() {
+        animating = false
+        layer.removeAllAnimations()
+        for view in subviews where view !== curtain && view !== hollow && view !== card {
+            view.removeFromSuperview()
+        }
+        face?.view.removeFromSuperview()
+        face = nil
+        card.isHidden = true
+        card.alpha = 1
+        card.transform3D = CATransform3DIdentity
+        curtain.alpha = 0
+        hollow.alpha = 0
+        isHidden = true
+        resignFirstResponder()
+    }
+
+    /// Another card's face on the card (a step, the event's card over the day's, back), with a short slide.
+    func showTop(_ face: UIViewController, stacked: Bool, step: CardStep? = nil) {
+        install(face)
+        layoutCard()
+        guard let step, controller?.reduceMotion() == false else { return }
+        let dx: CGFloat = step == .next ? 40 : -40
+        face.view.transform = CGAffineTransform(translationX: dx, y: 0)
+        face.view.alpha = 0
+        UIView.animate(withDuration: MotionPlan.full.step) {
+            face.view.transform = .identity
+            face.view.alpha = 1
+        }
+        UIAccessibility.post(notification: .layoutChanged, argument: counter.isHidden ? closeButton : counter)
+    }
+
+    /// At an end the card bounces a little and stays.
+    func bounce(_ step: CardStep) {
+        guard controller?.reduceMotion() == false, !card.isHidden else { return }
+        let dx: CGFloat = step == .next ? -12 : 12
+        UIView.animate(withDuration: 0.12, animations: { self.card.transform = CGAffineTransform(translationX: dx, y: 0) },
+                       completion: { _ in UIView.animate(withDuration: 0.2) { self.card.transform = .identity } })
+    }
+
+    private func haptic(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        UIImpactFeedbackGenerator(style: style).impactOccurred()
+    }
+
+    // MARK: Inputs
+
+    @objc private func curtainTapped(_ tap: UITapGestureRecognizer) {
+        guard tap.state == .ended else { return }
+        controller?.input(.curtainTapped(controller?.recency() ?? .calm, pencil: lastCurtainTouch.pencil, radius: lastCurtainTouch.radius))
+    }
+
+    private var lastCurtainTouch: (pencil: Bool, radius: CGFloat) = (false, 0)
+
+    @objc private func headerPanned(_ pan: UIPanGestureRecognizer) {
+        if pan.state == .began, let down = touchDownTime {
+            // From the touch-down to the pan's start (s): a swipe begins within `ReliefNumbers.swipeStartWithin`.
+            panStartedAfter = max(0, ProcessInfo.processInfo.systemUptime - down)
+        }
+        guard pan.state == .ended else { return }
+        let t = pan.translation(in: self), v = pan.velocity(in: self)
+        let translation = CGVector(dx: t.x, dy: t.y), velocity = CGVector(dx: v.x, dy: v.y)
+        if abs(t.x) > abs(t.y) {
+            controller?.input(.headerSwiped(translation: translation, velocity: velocity, startedAfter: panStartedAfter,
+                                            startX: touchDownX, screenWidth: window?.bounds.width ?? bounds.width))
+        } else {
+            controller?.input(.headerPulled(translation: translation, velocity: velocity))
+        }
+    }
+
+    /// From the header's touch-down to the moment its pan began (s).
+    private var panStartedAfter: TimeInterval = .infinity
+
+    override var canBecomeFirstResponder: Bool { controller?.state.isShown == true }
+
+    override var keyCommands: [UIKeyCommand]? {
+        let commands = [
+            UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(keyEscape)),
+            UIKeyCommand(input: "w", modifierFlags: .command, action: #selector(keyCommandW)),
+            UIKeyCommand(input: UIKeyCommand.inputLeftArrow, modifierFlags: [], action: #selector(keyLeft)),
+            UIKeyCommand(input: UIKeyCommand.inputRightArrow, modifierFlags: [], action: #selector(keyRight)),
+        ]
+        for command in commands { command.wantsPriorityOverSystemBehavior = true }
+        return commands
+    }
+
+    @objc private func keyEscape() { controller?.input(.escape) }
+    @objc private func keyCommandW() { controller?.input(.commandW) }
+    @objc private func keyLeft() { controller?.input(.arrowLeft) }
+    @objc private func keyRight() { controller?.input(.arrowRight) }
+
+    override func accessibilityPerformEscape() -> Bool {
+        guard controller?.state.isShown == true else { return false }
+        controller?.input(.accessibilityEscape)
+        return true
+    }
+}
+
+extension FlipCardHostView: UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if gestureRecognizer.view === curtain {
+            lastCurtainTouch = (touch.type == .pencil, touch.majorRadius)
+        } else {
+            touchDownTime = touch.timestamp
+            touchDownX = touch.location(in: nil).x
+            panStartedAfter = .infinity
+        }
+        return true
+    }
+}
+
+// MARK: - The screen's layer
+
+/// The host laid over the whole screen (`CalendarRootScreen`'s `arranged`): it takes no touch while no card is shown.
+struct ReliefCardLayer: UIViewRepresentable {
+    let controller: FlipCardController
+
+    func makeUIView(context: Context) -> FlipCardHostView {
+        let view = FlipCardHostView(frame: .zero)
+        view.controller = controller
+        controller.host = view
+        return view
+    }
+
+    func updateUIView(_ view: FlipCardHostView, context: Context) {
+        if view.controller !== controller {
+            view.controller = controller
+            controller.host = view
+        }
+        view.setNeedsLayout()
+    }
+}
