@@ -96,25 +96,34 @@ enum PDFPageRenderer {
     /// ("as before", not a step back). When no grid stroke reaches below `memo.minY` the rectangle is 1.4.3's (and the PDF
     /// its bytes): every earlier branch is untouched. A neighbour's grid stroke still never counts. The year is unchanged:
     /// its whole paper, which ends at the 31st's row since 1.4.4 (§3.5).
-    static func paperRect(_ paper: PaperContent, page: InkPage, neighborInk: [SpanPDFInk] = []) -> CGRect {
+    ///
+    /// 1.7 (docs/R1_7_CONTRACT.md §3.3, 0q-52): `itemBottoms` are the bottoms of the page's items in its growing memo
+    /// (`PaperItemsGrowth.pdfBottoms`: the month's `memo`, the week's and the day's `extra`, cell-relative). An item there
+    /// brings the memo into the PDF as handwriting does, as deep as the deeper of the two (`PaperItems.bottom` and
+    /// `InkPage.inkBottoms()`). nil (the default) or no such key: the rectangle above, unchanged.
+    static func paperRect(_ paper: PaperContent, page: InkPage, neighborInk: [SpanPDFInk] = [],
+                          itemBottoms: [CellKey: CGFloat]? = nil) -> CGRect {
         switch paper {
         case .month(let content):
-            let memoHasInk = page.liveStrokes.contains { $0.cell.isMemo }
+            let itemMemo = itemBottoms?[.memo]
+            let memoHasInk = page.liveStrokes.contains { $0.cell.isMemo } || itemMemo != nil
             let incoming = neighborInk.isEmpty ? nil : neighborMemoBottom(neighborInk, memo: content.layout.memo, pageWidth: content.layout.size.width)
             let reaching = gridMemoBottom(page, layout: content.layout)
+            let memoBottom = itemMemo.map { max(page.inkBottoms()[.memo] ?? 0, $0) } ?? (page.inkBottoms()[.memo] ?? 0)
             guard memoHasInk || incoming != nil || reaching != nil else { return CGRect(origin: .zero, size: ZoomPolicy.overviewSize(content.layout)) }
             guard incoming != nil || reaching != nil else {
-                let tail = PaperGrowth.exportTailHeight(inkBottom: page.inkBottoms()[.memo] ?? 0)
+                let tail = PaperGrowth.exportTailHeight(inkBottom: memoBottom)
                 return CGRect(x: 0, y: 0, width: content.layout.size.width, height: content.layout.memo.minY + tail)
             }
-            let tail = PaperGrowth.exportTailHeight(inkBottom: max(page.inkBottoms()[.memo] ?? 0, incoming ?? 0, reaching ?? 0))
+            let tail = PaperGrowth.exportTailHeight(inkBottom: max(memoBottom, incoming ?? 0, reaching ?? 0))
             return CGRect(x: 0, y: 0, width: content.layout.size.width,
                           height: min(content.layout.memo.minY + tail, content.layout.size.height))
         case .day(let content):
-            let extraHasInk = page.liveStrokes.contains { $0.cell.isExtra }
+            let itemExtra = itemBottoms?[.extra]
+            let extraHasInk = page.liveStrokes.contains { $0.cell.isExtra } || itemExtra != nil
             let incoming = neighborInk.isEmpty ? nil : neighborExtraBottom(neighborInk, extra: content.layout.extra, pageWidth: content.layout.size.width)
             guard extraHasInk || incoming != nil else { return CGRect(origin: .zero, size: ZoomPolicy.overviewSize(content.layout)) }
-            var inkBottom = page.inkBottoms()[.extra] ?? 0
+            var inkBottom = itemExtra.map { max(page.inkBottoms()[.extra] ?? 0, $0) } ?? (page.inkBottoms()[.extra] ?? 0)
             if let incoming = incoming {
                 inkBottom = max(inkBottom, incoming)
             }
@@ -122,10 +131,11 @@ enum PDFPageRenderer {
             return CGRect(x: 0, y: 0, width: content.layout.size.width, height: content.layout.grid.maxY + tail)
         case .week(let content):
             guard content.layout.cells[.extra] != nil else { return CGRect(origin: .zero, size: content.layout.size) }
-            let extraHasInk = page.liveStrokes.contains { $0.cell.isExtra }
+            let itemExtra = itemBottoms?[.extra]
+            let extraHasInk = page.liveStrokes.contains { $0.cell.isExtra } || itemExtra != nil
             let incoming = neighborInk.isEmpty ? nil : neighborExtraBottom(neighborInk, extra: content.layout.extra, pageWidth: content.layout.size.width)
             guard extraHasInk || incoming != nil else { return CGRect(origin: .zero, size: ZoomPolicy.overviewSize(content.layout)) }
-            var inkBottom = page.inkBottoms()[.extra] ?? 0
+            var inkBottom = itemExtra.map { max(page.inkBottoms()[.extra] ?? 0, $0) } ?? (page.inkBottoms()[.extra] ?? 0)
             if let incoming = incoming {
                 inkBottom = max(inkBottom, incoming)
             }
@@ -230,9 +240,11 @@ enum PDFPageRenderer {
         return CGFloat(band.laneCount) * laneStep(paper.kind) + bandPad
     }
 
-    /// The PDF page: as wide as the paper, `headingHeight + paperRect.height` tall, no margins.
-    static func pageSize(_ paper: PaperContent, page: InkPage, neighborInk: [SpanPDFInk] = []) -> CGSize {
-        let rect = paperRect(paper, page: page, neighborInk: neighborInk)
+    /// The PDF page: as wide as the paper, `headingHeight + paperRect.height` tall, no margins. 1.7: `itemBottoms` as
+    /// `paperRect`'s (nil, the default: unchanged).
+    static func pageSize(_ paper: PaperContent, page: InkPage, neighborInk: [SpanPDFInk] = [],
+                         itemBottoms: [CellKey: CGFloat]? = nil) -> CGSize {
+        let rect = paperRect(paper, page: page, neighborInk: neighborInk, itemBottoms: itemBottoms)
         return CGSize(width: rect.width, height: headingHeight(paper) + rect.height)
     }
 
@@ -282,13 +294,22 @@ enum PDFPageRenderer {
     /// the part on the paper shows (the picture is the paper's rectangle). They are no `InkPage` and are not
     /// checked as one (`TransferGuard.cleanNeighborInk` only leaves out one with a window name). Without them
     /// (the default) the handwriting is 1.2.3's picture of `page.liveStrokes`.
-    static func render(_ paper: PaperContent, page: InkPage, title: String, neighborInk: [SpanPDFInk] = []) -> Data {
+    ///
+    /// 1.7 (docs/R1_7_CONTRACT.md §2, §3.3, §3.10, 0q-52, 0q-64): `items` are the page's items and their pictures
+    /// (`PDFPageItems.load`, waited for before this). They reach the paper through the dummy view's `itemsOverride` and are
+    /// drawn in the screen's order — the paper, the items (`PaperItemsCPU`: the photos made smaller to their frame × 2
+    /// px/pt and written as JPEG), the events with the paper's colour under them where they meet an item, the handwriting.
+    /// `itemBottoms` (or else `items.bottoms`) bring the growing memo in (`paperRect`). nil (the default, and a page without
+    /// items): 1.6.1's PDF, byte for byte.
+    static func render(_ paper: PaperContent, page: InkPage, title: String, neighborInk: [SpanPDFInk] = [],
+                       itemBottoms: [CellKey: CGFloat]? = nil, items: PDFPageItems? = nil) -> Data {
         guard TransferGuard.allowsPDFPage(page) else { return Data() }
         let neighborInk = neighborInk.isEmpty ? neighborInk : TransferGuard.cleanNeighborInk(neighborInk)
         let paper = stripNowLine(paper)
-        let rect = paperRect(paper, page: page, neighborInk: neighborInk)
+        let itemBottoms = itemBottoms ?? items?.bottoms
+        let rect = paperRect(paper, page: page, neighborInk: neighborInk, itemBottoms: itemBottoms)
         let heading = headingHeight(paper)
-        let size = pageSize(paper, page: page, neighborInk: neighborInk)
+        let size = pageSize(paper, page: page, neighborInk: neighborInk, itemBottoms: itemBottoms)
         guard size.width > 0, size.height > 0, size.width.isFinite, size.height.isFinite else { return Data() }
 
         let format = UIGraphicsPDFRendererFormat()
@@ -299,6 +320,14 @@ enum PDFPageRenderer {
         let renderer = UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: size), format: format)
         let dummy = PaperView(content: paper)
         dummy.contentScaleFactor = inkScale
+        // 1.7 (§3.10): the items through the view's `itemsOverride`; their JPEGs are made before the page is drawn.
+        var placements: [PaperItemPlacement] = []
+        var pictures: [String: CGImage] = [:]
+        if let items = items, !items.items.isEmpty {
+            dummy.itemsOverride = [paper.layout.pageId: items.items]
+            placements = dummy.itemPlacements.filter { $0.rect.intersects(rect) }
+            pictures = PaperItemsCPU.pdfPictures(PaperItemsCPU.shown(placements), images: items.images).pictures
+        }
 
         return renderer.pdfData { context in
             context.beginPage()
@@ -311,15 +340,19 @@ enum PDFPageRenderer {
             ctx.saveGState()
             ctx.translateBy(x: 0, y: heading)
             ctx.clip(to: rect)
-            switch paperInRect(paper, rect: rect) {
-            case .month(let content):
-                MonthPaper.draw(content, in: ctx, dirty: rect, zoom: 1, view: dummy)
-            case .week(let content):
-                WeekPaper.draw(content, in: ctx, dirty: rect, zoom: 1, view: dummy)
-            case .day(let content):
-                DayPaper.draw(content, in: ctx, dirty: rect, zoom: 1, view: dummy)
-            case .year(let content):
-                YearPaper.draw(content, in: ctx, dirty: rect, zoom: 1, view: dummy)
+            if !placements.isEmpty {
+                drawWithItems(paperInRect(paper, rect: rect), placements: placements, pictures: pictures, in: ctx, rect: rect, view: dummy)
+            } else {
+                switch paperInRect(paper, rect: rect) {
+                case .month(let content):
+                    MonthPaper.draw(content, in: ctx, dirty: rect, zoom: 1, view: dummy)
+                case .week(let content):
+                    WeekPaper.draw(content, in: ctx, dirty: rect, zoom: 1, view: dummy)
+                case .day(let content):
+                    DayPaper.draw(content, in: ctx, dirty: rect, zoom: 1, view: dummy)
+                case .year(let content):
+                    YearPaper.draw(content, in: ctx, dirty: rect, zoom: 1, view: dummy)
+                }
             }
             if neighborInk.isEmpty {
                 if let image = InkSnapshot.image(strokes: page.liveStrokes, cells: paper.layout.cells, bounds: rect, zoom: 1, scale: inkScale) {
@@ -332,6 +365,29 @@ enum PDFPageRenderer {
                 }
             }
             ctx.restoreGState()
+        }
+    }
+
+    /// 1.7 (§3.10, 0q-70): the paper of `render` with items: the renderer's paper part, the items (`PaperItemsCPU.draw`), then
+    /// its events part with the paper's colour laid where an event meets an item (the page's own rects of `placements`).
+    private static func drawWithItems(_ paper: PaperContent, placements: [PaperItemPlacement], pictures: [String: CGImage],
+                                      in ctx: CGContext, rect: CGRect, view: PaperView) {
+        let under = placements.map(\.pageRect)
+        switch paper {
+        case .month(let content):
+            MonthPaper.drawPaper(content, in: ctx, dirty: rect, zoom: 1, view: view)
+            PaperItemsCPU.draw(placements, pictures: pictures, in: ctx, dirty: rect)
+            MonthPaper.drawEvents(content, in: ctx, dirty: rect, zoom: 1, view: view, under: under)
+        case .week(let content):
+            WeekPaper.drawPaper(content, in: ctx, dirty: rect, zoom: 1, view: view)
+            PaperItemsCPU.draw(placements, pictures: pictures, in: ctx, dirty: rect)
+            WeekPaper.drawEvents(content, in: ctx, dirty: rect, zoom: 1, view: view, under: under)
+        case .day(let content):
+            DayPaper.drawPaper(content, in: ctx, dirty: rect, zoom: 1, view: view)
+            PaperItemsCPU.draw(placements, pictures: pictures, in: ctx, dirty: rect)
+            DayPaper.drawEvents(content, in: ctx, dirty: rect, zoom: 1, view: view, under: under)
+        case .year(let content):
+            YearPaper.draw(content, in: ctx, dirty: rect, zoom: 1, view: view)
         }
     }
 
