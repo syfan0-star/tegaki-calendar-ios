@@ -44,6 +44,29 @@ final class CardItemsTests: XCTestCase {
         XCTAssertFalse(CardItems.isNear(itemRect: .zero, box: box), "an empty rect is on nothing")
     }
 
+    // MARK: - A picture that arrives, a group's page
+
+    /// A tile takes `PaperItemImages.didArrive` for its own picture (one without a sha is about any), so 「まだ届いていません」 goes
+    /// while the card shows.
+    func testATileHearsItsOwnPictureArrive() {
+        func note(_ info: [AnyHashable: Any]?) -> Notification { Notification(name: PaperItemImages.didArrive, object: nil, userInfo: info) }
+        XCTAssertTrue(CardItems.arrived(note([PaperItemImages.shaKey: "aa"]), sha: "aa"))
+        XCTAssertFalse(CardItems.arrived(note([PaperItemImages.shaKey: "aa"]), sha: "bb"))
+        XCTAssertTrue(CardItems.arrived(note(nil), sha: "bb"))
+        XCTAssertFalse(CardItems.arrived(note(nil), sha: nil), "a label has no picture")
+    }
+
+    /// 「元のページで見る」 (§3.6 2) is offered for a page of the calendar and its band, not for the cards' margins.
+    func testOnlyAGroupWithAPageGoesToIt() {
+        for id in ["m1-2027-03", "w-2027-03-01", "d-2027-03-03", "y1-2027"] {
+            let group = CardInkGroup(pageId: id, source: CardSource(pageId: id), strokes: [])
+            XCTAssertEqual(group.hasPage, CardSource(pageId: id) != nil, id)
+        }
+        XCTAssertTrue(CardInkGroup(pageId: "w-2027-03-01", source: nil, strokes: []).hasPage, "「このページ」 carries no chip")
+        XCTAssertFalse(CardInkGroup(pageId: "dc-2027-03-03", source: .margin, strokes: []).hasPage)
+        XCTAssertFalse(CardInkGroup(pageId: "x", source: nil, strokes: []).hasPage, "a page of no known form")
+    }
+
     // MARK: - The day card
 
     func testTheDayCardTakesTheItemsOfTheDayInPaperOrder() {
