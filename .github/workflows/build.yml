@@ -5717,6 +5717,25 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      # N248
+      - name: Items UI on an iPad (1.7)
+        if: ${{ !cancelled() && github.ref_name == 'r17' }}
+        timeout-minutes: 30
+        env:
+          UDID: ${{ steps.required.outputs.ipad13 }}
+        run: bash tools/ci/items-ipad.sh
+
+      - name: Upload the items UI tests' log on the iPad (1.7)
+        if: ${{ always() && github.ref_name == 'r17' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: actions/upload-artifact@v4
+        with:
+          name: items-ipad
+          path: shots/items-ipad
+          retention-days: 7
+          if-no-files-found: warn
+
       # N175
       - name: Diagnostics of a cancelled job (1.4 D1d)
         if: cancelled()

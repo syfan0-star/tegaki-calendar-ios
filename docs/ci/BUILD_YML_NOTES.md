@@ -4184,3 +4184,27 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # 215 (§6.1: D1's full run measures it; only room under 60 min raises it, with a note). By the sum of the
       # steps' limits (N216's way) the job's worst case is now 215 + 115.
 ```
+
+## N248 · job fixed-rows-shots · next step "Items UI on an iPad (1.7)" and "Upload the items UI tests' log on the iPad (1.7)" · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §5.5, §5.6, §6.1): on r17 only (the class is 1.7's; not the quick lane, the
+      # mutation branches, r17-alt-* nor r17-plan; r161 and its branches never), ItemsUITests on the 13-inch iPad
+      # (the UDID of "Required simulators"' ipad13), in the form of N227's "Date rows UI on an iPad (1.6.1)": the
+      # iPad alone, a new boot, quieted (one more "sim quiet: ipad13-items" line, N204), light, the 9:41 status bar,
+      # the banner's 60 s, then xcodebuild test-without-building of build/FixedRowsData (the job's
+      # build-for-testing, which builds every UI test class) with -only-testing:TegakiCalendarUITests/ItemsUITests,
+      # no retry (§5.5: a failure is answered in the test), its result bundle build/items-ipad.xcresult. On the
+      # iPhone the class runs in ui-tests with every UI test class, so no step is added there.
+      # The bash is tools/ci/items-ipad.sh (date-rows-ipad.sh with the class, the folder and the words changed; §6.2's
+      # size). It fails the step, and so the job, when a test failed, xcodebuild did not end with 0 or no test passed
+      # (the class not there, or every case skipped), as N227's; its line "items UI (13-inch iPad): <p> passed, <s>
+      # skipped, <f> failed (xcodebuild <status>), <n> s with the boot" is shots/items-ipad/result.txt and the
+      # step's Summary (§5.6's estimate: 6 on the iPad; V declares the number). After "Upload the date rows UI
+      # tests' log on the iPad (1.6.1)", so the steps of 1.5 and 1.6.1 run and read as before; if: !cancelled(),
+      # so it runs when an earlier step failed. timeout-minutes: 30 (§6.1; about 8-10 min: the boot, sim-quiet.sh
+      # with 240 s, 60 s, 6 tests). The second step uploads shots/items-ipad (the log, the app's output from the
+      # result bundle, the tests' screenshots, crash reports and result.txt) as the artifact items-ipad (7 days),
+      # if: always() on r17 as N227's upload (a cancelled job keeps its log), continue-on-error: true,
+      # timeout-minutes: 10. The job's limit stays 190 (§6.1: D1's full run measures it).
+```
