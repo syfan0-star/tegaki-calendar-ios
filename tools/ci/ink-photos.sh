@@ -36,10 +36,11 @@
 # stop form A for ipad11-portrait-week-boundary (the photo that stopped 1.6.1's V); a used complete retake is told as a
 # residual case read on take 1 (no "handwriting late": a retake is another launch). One handwriting retake on a device at
 # most in that step: inkp_app runs first, and a device whose own photo was taken again has its palette photo not taken
-# again (with -again and the margins' re-take: one more xcodebuild on a device at most). A short photo is taken again only when it is the device's one short photo; not when two or more are short
-# (stop form C), its first line is missing, not once, or says ok=no (span-my: ok=no or same=no), the device already had
-# one more xcodebuild (span-shots-app's -again or its margins' re-take; span-shots-my's -again), the device's last
-# xcodebuild did not end with 0 (span-my, span-app), it is a photo of span-my's or span-app's shift
+# again (with -again and the margins' re-take: one more xcodebuild on a device at most). A short photo is taken again
+# only when it is the device's one short photo; not when two or more are short (stop form C), its first line is missing,
+# not once, or says ok=no (span-my: ok=no or same=no), the device already had one more xcodebuild (span-shots-app's
+# -again or its margins' re-take; span-shots-my's -again), the device's last xcodebuild did not end with 0 (span-my,
+# span-app), it is a photo of span-my's or span-app's shift
 # pair, no test is known for it, 3 or more photos of the step were short at take 1 or as a retake photo not used (stop
 # form B; this step of this job run alone: the whole run's count is the reader's, from both jobs' Summaries of every
 # attempt), the budget or the step's time would be passed (counted from inkp_setup + the retake's hard limit > the
