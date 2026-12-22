@@ -1,0 +1,311 @@
+import InkModel
+import SwiftUI
+
+// 1.7 (docs/R1_7_CONTRACT.md §3.1 rows 4 and 8, §3.10's label, §3.13, §3.14; 0q-21, 0q-22, 0q-29, 0q-30): 文字の札's sheet.
+// A new label (「貼る」 › 「文字の札」) and an open one (a tap on a label) share it: the words (a field of several lines; the
+// keyboard, and the Pencil's handwriting into the field, never a field on the paper — DESIGN.md's promise), the five
+// colours by name (`yellow` `rose` `sage` `sky` `stone`, each a dot with its name under it: VoiceOver and the eye read the
+// name, not only the colour) and the three sizes (small, medium, large). 「貼る」 (`label.sheet.add`) places a new label,
+// 「完了」 (`label.sheet.done`) keeps the changes of an open one; 「キャンセル」 leaves everything as it was. Read only, the
+// sheet opens and shows the label, and nothing in it can be changed (§3.14: changing the words or the colour is
+// `.moveSelection`); 「完了」 closes it. The sheet follows Dynamic Type up to AX5 (system fonts in a Form).
+
+/// The words, the colour and the size of a label in the sheet.
+struct LabelDraft: Equatable, Sendable {
+    var text: String
+    var color: LabelColor
+    var size: LabelSize
+
+    /// A new label: no words, yellow, medium (the defaults of §3.3).
+    static let new = LabelDraft(text: "", color: .yellow, size: .medium)
+
+    init(text: String, color: LabelColor, size: LabelSize) {
+        self.text = text
+        self.color = color
+        self.size = size
+    }
+
+    /// An open label as the sheet shows it: its words, its colour by name (an unknown name reads yellow) and the nearest
+    /// size step (§2.1's `LabelColor.named`, `LabelSize.nearest`). Nothing is written back unless it is changed.
+    init(item: PaperItem) {
+        self.init(text: item.text ?? "", color: item.labelColor, size: item.labelSize)
+    }
+}
+
+/// The sheet's decisions and names, pure (LabelSheetTests).
+enum LabelSheetLogic {
+    /// What the sheet's confirming button does.
+    enum Commit: Equatable, Sendable {
+        /// A new label with these words, colour and size (the screen places it, §3.1 row 4).
+        case add(LabelDraft)
+        /// The open label changed (the screen writes its copy and tombstone, `PaperItemEdit.replace`).
+        case update(LabelDraft)
+        /// Nothing to write: an open label unchanged, or read only.
+        case close
+        /// Not possible now (no words): the button is greyed.
+        case none
+    }
+
+    /// The words as the sheet keeps them: at most `PaperItem.maxTextLength` (1,000) characters ("the sheet stops there").
+    static func clamp(_ text: String) -> String {
+        text.count > PaperItem.maxTextLength ? String(text.prefix(PaperItem.maxTextLength)) : text
+    }
+
+    /// The words that are written: without the blank lines and spaces at both ends (the line breaks inside are kept).
+    static func trimmed(_ draft: LabelDraft) -> LabelDraft {
+        var out = draft
+        out.text = clamp(draft.text.trimmingCharacters(in: .whitespacesAndNewlines))
+        return out
+    }
+
+    /// What 「貼る」 / 「完了」 does with `draft` for a sheet opened as `mode` on `initial`.
+    static func commit(_ draft: LabelDraft, initial: LabelDraft, mode: LabelSheet.Mode, readOnly: Bool) -> Commit {
+        if readOnly { return .close }
+        let words = trimmed(draft)
+        guard !words.text.isEmpty else { return .none }
+        switch mode {
+        case .new:
+            return .add(words)
+        case .edit:
+            return words == trimmed(initial) ? .close : .update(words)
+        }
+    }
+
+    /// The confirming button's words: 「貼る」 for a new label, 「完了」 for an open one and whenever read only (§7.1).
+    static func confirmTitle(_ mode: LabelSheet.Mode, readOnly: Bool = false) -> String {
+        mode == .new && !readOnly ? L.text("label.sheet.add") : L.text("label.sheet.done")
+    }
+
+    /// The colours in the sheet's order (the names' order, §3.13).
+    static let colors: [LabelColor] = LabelColor.allCases
+    /// The sizes in the sheet's order.
+    static let sizes: [LabelSize] = [.small, .medium, .large]
+
+    /// The name a colour is shown and read with (`label.color.<name>`, §3.13): the word, not only the colour.
+    static func colorName(_ color: LabelColor) -> String {
+        switch color {
+        case .yellow: return L.text("label.color.yellow")
+        case .rose: return L.text("label.color.rose")
+        case .sage: return L.text("label.color.sage")
+        case .sky: return L.text("label.color.sky")
+        case .stone: return L.text("label.color.stone")
+        }
+    }
+
+    /// The name of a size (`label.size.small` …).
+    static func sizeTitle(_ size: LabelSize) -> String {
+        switch size {
+        case .small: return L.text("label.size.small")
+        case .medium: return L.text("label.size.medium")
+        case .large: return L.text("label.size.large")
+        }
+    }
+
+    /// A size's name in the keys and identifiers.
+    static func sizeName(_ size: LabelSize) -> String {
+        switch size {
+        case .small: return "small"
+        case .medium: return "medium"
+        case .large: return "large"
+        }
+    }
+
+    // The accessibility identifiers (§7.1: `label.sheet.*`, not translated).
+    static let textIdentifier = "label.sheet.text"
+    static let previewIdentifier = "label.sheet.preview"
+    static let cancelIdentifier = "label.sheet.cancel"
+    static func confirmIdentifier(_ mode: LabelSheet.Mode, readOnly: Bool = false) -> String {
+        mode == .new && !readOnly ? "label.sheet.add" : "label.sheet.done"
+    }
+    static func colorIdentifier(_ color: LabelColor) -> String { "label.sheet.color.\(color.rawValue)" }
+    static func sizeIdentifier(_ size: LabelSize) -> String { "label.sheet.size.\(sizeName(size))" }
+}
+
+/// 文字の札's sheet (§3.1 rows 4 and 8). The screen presents it and takes what it gives: `onCommit` with the words, the
+/// colour and the size of a new or a changed label, `onCancel` for 「キャンセル」 and for an unchanged or read-only close.
+struct LabelSheet: View {
+    enum Mode: Equatable, Sendable {
+        /// 「貼る」 › 「文字の札」: 「貼る」 places it.
+        case new
+        /// A tap on a label: 「完了」 keeps the changes.
+        case edit
+    }
+
+    let mode: Mode
+    let initial: LabelDraft
+    let readOnly: Bool
+    let onCommit: (LabelDraft) -> Void
+    let onCancel: () -> Void
+
+    @State private var draft: LabelDraft
+    @FocusState private var typing: Bool
+
+    init(mode: Mode, initial: LabelDraft = .new, readOnly: Bool = false, onCommit: @escaping (LabelDraft) -> Void,
+         onCancel: @escaping () -> Void) {
+        self.mode = mode
+        self.initial = initial
+        self.readOnly = readOnly
+        self.onCommit = onCommit
+        self.onCancel = onCancel
+        _draft = State(initialValue: initial)
+    }
+
+    private var commit: LabelSheetLogic.Commit {
+        LabelSheetLogic.commit(draft, initial: initial, mode: mode, readOnly: readOnly)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(L.text("label.sheet.placeholder"), text: $draft.text, axis: .vertical)
+                        .lineLimit(3...12)
+                        .focused($typing)
+                        .disabled(readOnly)
+                        .accessibilityIdentifier(LabelSheetLogic.textIdentifier)
+                        .onChange(of: draft.text) {
+                            let kept = LabelSheetLogic.clamp(draft.text)
+                            if kept != draft.text { draft.text = kept }
+                        }
+                    LabelSheetPreview(draft: draft)
+                }
+                Section {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: 8)], spacing: 12) {
+                        ForEach(LabelSheetLogic.colors, id: \.self) { color in
+                            colorButton(color)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                } header: {
+                    Text(L.text("label.sheet.color"))
+                }
+                Section {
+                    HStack(spacing: 8) {
+                        ForEach(LabelSheetLogic.sizes, id: \.self) { size in
+                            sizeButton(size)
+                        }
+                    }
+                } header: {
+                    Text(L.text("label.sheet.size"))
+                }
+            }
+            .navigationTitle(L.text("label.sheet.title"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    if !readOnly {
+                        Button(L.text("event.cancel"), action: onCancel)
+                            .accessibilityIdentifier(LabelSheetLogic.cancelIdentifier)
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(LabelSheetLogic.confirmTitle(mode, readOnly: readOnly)) {
+                        confirm()
+                    }
+                    .fontWeight(.semibold)
+                    .disabled(commit == .none)
+                    .accessibilityIdentifier(LabelSheetLogic.confirmIdentifier(mode, readOnly: readOnly))
+                }
+            }
+        }
+        .onAppear {
+            if !readOnly, mode == .new { typing = true }
+        }
+    }
+
+    private func confirm() {
+        switch commit {
+        case .add(let words), .update(let words):
+            onCommit(words)
+        case .close:
+            onCancel()
+        case .none:
+            break
+        }
+    }
+
+    /// A colour: its dot (the label's face with its darker edge) and its name under it; the chosen one ringed.
+    private func colorButton(_ color: LabelColor) -> some View {
+        let chosen = draft.color == color
+        return Button {
+            draft.color = color
+        } label: {
+            VStack(spacing: 4) {
+                Circle()
+                    .fill(Color(uiColor: PaperItemStyle.face(color)))
+                    .overlay(Circle().strokeBorder(Color(uiColor: PaperItemStyle.edge(color)), lineWidth: 2))
+                    .frame(width: 30, height: 30)
+                    .padding(4)
+                    .overlay(Circle().strokeBorder(chosen ? Color.accentColor : Color.clear, lineWidth: 2.5))
+                Text(LabelSheetLogic.colorName(color))
+                    .font(.caption)
+                    .foregroundStyle(chosen ? Color.accentColor : Color.primary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(readOnly)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(LabelSheetLogic.colorName(color))
+        .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier(LabelSheetLogic.colorIdentifier(color))
+    }
+
+    /// A size: its name in letters of that step (12, 16, 22 pt at the default text size, following Dynamic Type).
+    private func sizeButton(_ size: LabelSize) -> some View {
+        let chosen = draft.size == size
+        return Button {
+            draft.size = size
+        } label: {
+            Text(LabelSheetLogic.sizeTitle(size))
+                .font(.system(size: CGFloat(size.lu)))
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .foregroundStyle(chosen ? Color.accentColor : Color.primary)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(chosen ? Color.accentColor.opacity(0.14) : Color.clear)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(readOnly)
+        .accessibilityLabel(LabelSheetLogic.sizeTitle(size))
+        .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier(LabelSheetLogic.sizeIdentifier(size))
+    }
+}
+
+/// The label as it will look on the paper (§3.10: the face, the darker bottom edge, the dark brown words from the top left),
+/// at the paper's size, for the eye only (VoiceOver reads the field).
+private struct LabelSheetPreview: View {
+    let draft: LabelDraft
+
+    var body: some View {
+        let words = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        Text(words.isEmpty ? L.text("label.sheet.placeholder") : words)
+            .font(.system(size: CGFloat(draft.size.lu)))
+            .foregroundStyle(Color(uiColor: PaperItemStyle.labelText).opacity(words.isEmpty ? 0.45 : 1))
+            .lineLimit(6)
+            .frame(maxWidth: PaperItemStyle.labelWidth, alignment: .topLeading)
+            .padding(PaperItemStyle.labelPadding)
+            .background(
+                RoundedRectangle(cornerRadius: PaperItemStyle.corner, style: .continuous)
+                    .fill(Color(uiColor: PaperItemStyle.edge(draft.color)))
+                    .offset(y: PaperItemStyle.labelEdge)
+            )
+            .background(
+                RoundedRectangle(cornerRadius: PaperItemStyle.corner, style: .continuous)
+                    .fill(Color(uiColor: PaperItemStyle.face(draft.color)))
+            )
+            .shadow(color: Color(uiColor: PaperItemStyle.shadowColor).opacity(Double(PaperItemStyle.shadowOpacity)),
+                    radius: PaperItemStyle.shadowBlur, y: PaperItemStyle.shadowOffset)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.vertical, 6)
+            .accessibilityHidden(true)
+            .accessibilityIdentifier(LabelSheetLogic.previewIdentifier)
+    }
+}
