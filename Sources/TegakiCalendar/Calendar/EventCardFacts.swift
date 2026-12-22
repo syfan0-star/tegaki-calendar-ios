@@ -182,6 +182,9 @@ struct ReliefEventNotes: Equatable {
     /// loop's `map` does; a joined window's pages read one by one add only what is new).
     private(set) var timed: [TimedNote] = []
     private var seen: Set<String> = []
+    /// The own facts of each event the readings kept (week and day pages: the richness of their slabs, §3.12), by layout
+    /// id, taken in the same loop.
+    private(set) var own: [String: ReliefOwnFacts] = [:]
 
     /// One timed event of the year's reading: its occurrence's id, its range and its calendar's colour.
     struct TimedNote: Equatable {
@@ -213,6 +216,17 @@ struct ReliefEventNotes: Equatable {
                  colorHex: EventKitService.hexString(from: event.calendar?.cgColor), ownScore: Self.ownScore(of: event).score)
     }
 
+    /// Notes the own facts of an event the loop keeps (`map`): its slab's score and its card's margin key.
+    @MainActor
+    mutating func noteOwn(_ layoutId: String, _ event: EKEvent) {
+        own[layoutId] = ReliefOwnFacts(event)
+    }
+
+    /// The pure part of `noteOwn`.
+    mutating func addOwn(_ layoutId: String, _ facts: ReliefOwnFacts) {
+        own[layoutId] = facts
+    }
+
     /// The pure part of `noteTimed`.
     mutating func addTimed(id: String, start: Date, end: Date, colorHex: String, ownScore: Double = 0) {
         guard seen.insert(id).inserted else { return }
@@ -224,6 +238,7 @@ struct ReliefEventNotes: Equatable {
         for note in other.timed {
             addTimed(id: note.id, start: note.start, end: note.end, colorHex: note.colorHex, ownScore: note.ownScore)
         }
+        own.merge(other.own) { _, found in found }
     }
 
     /// The year's timed events by day, as `DayContents` counts a day's events: on every day an event touches (`[start,
@@ -322,12 +337,12 @@ extension EventKitService {
     }
 
     /// 1.8 (§3.12, 0r-19): the own facts of the fetched events `layoutIds` (those the screen shows on a week or day page)
-    /// as their slabs count them, read from the `EKEvent`s the last readings kept; an id the readings did not keep is left
+    /// as their slabs count them, kept by the readings' loop (`reliefNotes.own`); an id the readings did not keep is left
     /// out (no query).
     func reliefFacts(layoutIds: [String]) -> [String: ReliefOwnFacts] {
         var out: [String: ReliefOwnFacts] = [:]
         for id in layoutIds {
-            if let event = event(withLayoutId: id) { out[id] = ReliefOwnFacts(event) }
+            if let facts = reliefNotes.own[id] { out[id] = facts }
         }
         return out
     }

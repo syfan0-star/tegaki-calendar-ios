@@ -52,6 +52,18 @@ final class YearSummaryTests: XCTestCase {
         XCTAssertEqual(first.timed.map(\.id), ["a@1", "b@1"])
     }
 
+    func testTheOwnFactsOfTheKeptEventsMergeLikeTheReadings() {
+        var first = ReliefEventNotes()
+        first.addOwn("a@1", ReliefOwnFacts(score: EventScore(memoLength: 10), cardPageId: "ec-a"))
+        var second = ReliefEventNotes()
+        second.addOwn("a@1", ReliefOwnFacts(score: EventScore(memoLength: 400), cardPageId: "ec-a"))
+        second.addOwn("b@1", ReliefOwnFacts(score: EventScore(), cardPageId: nil))
+        first.merge(second)
+        XCTAssertEqual(first.own["a@1"]?.score.memoLength, 400, "the newer reading's facts, as `fetched` merges")
+        XCTAssertEqual(Set(first.own.keys), ["a@1", "b@1"])
+        XCTAssertTrue(first.timed.isEmpty, "own facts are not the year's timed events")
+    }
+
     func testTheDemoNotesTakeTheTimedEventsOnly() {
         let events = [
             LayoutEvent(id: "t@1", title: "T", allDay: false, start: at(day, 9), end: at(day, 10), colorHex: "#aaaaaa", calendarId: "c"),
@@ -100,6 +112,8 @@ final class YearSummaryTests: XCTestCase {
         XCTAssertEqual(Self.count("predicateForEvents(", in: body), 1)
         XCTAssertTrue(body.contains("if allDayOnly, !event.isAllDay { notes.noteTimed(event); continue }"),
                       "the year's timed events are noted before they are dropped")
+        XCTAssertTrue(body.contains("map[layoutEvent.id] = event notes.noteOwn(layoutEvent.id, event)"),
+                      "the week and day slabs' own facts are taken where the loop keeps the event")
         XCTAssertTrue(body.contains("reliefNotes.merge(notes)") && body.contains("reliefNotes = notes"), "kept as `fetched` is")
 
         let facts = try Self.flat("Sources/TegakiCalendar/Calendar/EventCardFacts.swift")

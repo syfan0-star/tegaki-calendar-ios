@@ -169,6 +169,7 @@ final class EventKitService {
             guard let layoutEvent = Self.makeLayoutEvent(event) else { continue }
             if map[layoutEvent.id] != nil { continue } // the same occurrence twice (defensive)
             map[layoutEvent.id] = event
+            notes.noteOwn(layoutEvent.id, event) // 1.8: the slab's richness on the week and day pages
             result.append(layoutEvent)
         }
         if keepingEarlier {
