@@ -94,14 +94,14 @@ final class MediaStoreTests: XCTestCase {
         let store = MediaStore(folders: folders)
         let body = try MediaFixtures.writeBody(1, in: folders)
         store.adopt(body.imported)
-        XCTAssertEqual(try MediaFixtures.excludedFromBackup(folders.bodyURL(sha: body.sha, ext: "jpg")), false, "local stays in the backup")
+        XCTAssertEqual(MediaFixtures.backupFlag(folders.bodyURL(sha: body.sha, ext: "jpg"), settlesAt: false), false, "local stays in the backup")
         store.apply(.sendStarted, to: body.sha)
-        XCTAssertEqual(try MediaFixtures.excludedFromBackup(folders.bodyURL(sha: body.sha, ext: "jpg")), false, "uploading too")
+        XCTAssertEqual(MediaFixtures.backupFlag(folders.bodyURL(sha: body.sha, ext: "jpg"), settlesAt: false), false, "uploading too")
         store.apply(.sendDone, to: body.sha)
-        XCTAssertEqual(try MediaFixtures.excludedFromBackup(folders.bodyURL(sha: body.sha, ext: "jpg")), true, "synced leaves it")
+        XCTAssertEqual(MediaFixtures.backupFlag(folders.bodyURL(sha: body.sha, ext: "jpg"), settlesAt: true), true, "synced leaves it")
         store.apply(.remoteGone, to: body.sha)
         XCTAssertEqual(store.phase(body.sha), .local)
-        XCTAssertEqual(try MediaFixtures.excludedFromBackup(folders.bodyURL(sha: body.sha, ext: "jpg")), false, "local again: back in")
+        XCTAssertEqual(MediaFixtures.backupFlag(folders.bodyURL(sha: body.sha, ext: "jpg"), settlesAt: false), false, "local again: back in")
         XCTAssertFalse(MediaStore.excludesFromBackup(.local))
         XCTAssertFalse(MediaStore.excludesFromBackup(.missing))
         XCTAssertTrue(MediaStore.excludesFromBackup(.synced))
@@ -235,8 +235,20 @@ enum MediaFixtures {
         return Body(data: data, sha: sha, imported: imported)
     }
 
-    static func excludedFromBackup(_ url: URL) throws -> Bool? {
-        try url.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+    /// The file's backup flag once it reads `expected`, or the last value read after `seconds`. The flag goes through
+    /// the file system: a change right after the opposite one can land a moment later (seen on the first change in a
+    /// process), so the test waits for it instead of reading once.
+    static func backupFlag(_ url: URL, settlesAt expected: Bool, seconds: TimeInterval = 2) -> Bool? {
+        let deadline = Date().addingTimeInterval(seconds)
+        var value: Bool?
+        repeat {
+            var fresh = URL(fileURLWithPath: url.path)
+            fresh.removeAllCachedResourceValues()
+            value = try? fresh.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+            if value == expected { return value }
+            Thread.sleep(forTimeInterval: 0.02)
+        } while Date() < deadline
+        return value
     }
 
     /// A lower-case UUID numbered `n`.
