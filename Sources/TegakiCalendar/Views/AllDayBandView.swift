@@ -66,6 +66,11 @@ struct AllDayBandView: View {
     /// (role B) the screen lays `.columns` (the column tints, the 「終日」 gutter, the paper and the line under the band) below the
     /// canvas and `.bars` (the bars and their menus, on no paper) above it.
     var layer: BandLayer = .all
+    /// 1.8 (§2 (the P・B row), §3.1 row 5, §3.15, §5.2 row 9): VoiceOver's default activation of a bar (the edit, the screen's
+    /// `openEdit`) once the bar's tap opens the card; nil (the default): the button's own activation, today's bar (`BandBarSpoken`).
+    var onBarSpokenOpen: ((String) -> Void)? = nil
+    /// 1.8 (§3.7): the bar's named action 「この予定の中身」 (the event's card); only with `onBarSpokenOpen`.
+    var onBarSpokenContent: ((String) -> Void)? = nil
 
     /// Corner radius of a bar (0 on a side that continues past the band's range).
     static let barCorner: CGFloat = 4
@@ -291,6 +296,7 @@ struct AllDayBandView: View {
         .buttonStyle(.plain)
         .modifier(BandBarMenu(eventId: bar.eventId, items: barMenu, title: menuTitle, onChoose: onBarMenu))
         .accessibilityLabel(Self.barLabel(bar))
+        .modifier(BandBarSpoken(eventId: bar.eventId, open: onBarSpokenOpen, content: onBarSpokenContent))
         .offset(x: x, y: metrics.laneTop(bar.lane))
     }
 

@@ -727,6 +727,24 @@
         }
       }
     },
+    "allday.bar.action.content" : {
+      "comment" : "読み上げ（VoiceOver の操作の名前）。終日の帯の予定のボタンの、名前つきの操作。押すとその予定のカード（中身の一覧）が開く（1.8、契約 §3.7・§3.15）。既定の活性化は今どおり編集",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Event Contents"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この予定の中身"
+          }
+        }
+      }
+    },
     "allday.bar.spoken" : {
       "comment" : "読み上げ。終日の帯の予定のボタン。%@ は予定の題名",
       "extractionState" : "manual",
