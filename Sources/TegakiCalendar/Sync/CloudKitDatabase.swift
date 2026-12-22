@@ -665,8 +665,13 @@ final class CloudKitMediaCloud: MediaCloud {
         operation.perRecordResultBlock = { recordID, result in
             switch result {
             case .success(let record):
-                // The asset files are CloudKit's: copy them out while the block runs.
-                batch.records[recordID.recordName] = CloudKitMediaCloud.mediaRecord(from: record, into: folder)
+                // The asset files are CloudKit's: copy them out while the block runs. A copy that fails here is a
+                // local error (the retry table's), not a record missing in iCloud.
+                do {
+                    batch.records[recordID.recordName] = try CloudKitMediaCloud.mediaRecord(from: record, into: folder)
+                } catch {
+                    if batch.firstError == nil { batch.firstError = error }
+                }
             case .failure(let error):
                 if !CloudKitDatabase.isUnknownItem(error), batch.firstError == nil { batch.firstError = error }
             }
@@ -815,26 +820,33 @@ final class CloudKitMediaCloud: MediaCloud {
 
     // MARK: - Records
 
-    /// The record's small fields, and its asset files copied into `folder` (never read into memory).
-    nonisolated static func mediaRecord(from record: CKRecord, into folder: URL) -> MediaRecord {
+    /// The record's small fields, and its asset files copied into `folder` (never read into memory). An asset that is not
+    /// there gives nil; a copy that fails throws (`CloudError.other`, the retry table's: never "not in iCloud") and
+    /// leaves no file behind.
+    nonisolated static func mediaRecord(from record: CKRecord, into folder: URL) throws -> MediaRecord {
         func int(_ key: String) -> Int64 { (record[key] as? NSNumber)?.int64Value ?? 0 }
-        func copy(_ key: String, _ suffix: String) -> URL? {
+        var copied: [URL] = []
+        func copy(_ key: String, _ suffix: String) throws -> URL? {
             guard let asset = record[key] as? CKAsset, let source = asset.fileURL else { return nil }
             let target = folder.appendingPathComponent("\(record.recordID.recordName)-\(UUID().uuidString.lowercased()).\(suffix)",
                                                        isDirectory: false)
-            do {
-                try FileManager.default.copyItem(at: source, to: target)
-                return target
-            } catch {
-                return nil
-            }
+            try FileManager.default.copyItem(at: source, to: target)
+            copied.append(target)
+            return target
         }
-        return MediaRecord(name: record.recordID.recordName,
-                           kind: record[MediaCloudSchema.kindField] as? String ?? MediaCloudSchema.imageKind,
-                           bytes: int(MediaCloudSchema.bytesField), w: int(MediaCloudSchema.widthField),
-                           h: int(MediaCloudSchema.heightField), pages: int(MediaCloudSchema.pagesField),
-                           body: copy(MediaCloudSchema.bodyField, "body"), thumb: copy(MediaCloudSchema.thumbField, "thumb"),
-                           app: record[MediaCloudSchema.appField] as? String ?? "", created: record.creationDate)
+        do {
+            let body = try copy(MediaCloudSchema.bodyField, "body")
+            let thumb = try copy(MediaCloudSchema.thumbField, "thumb")
+            return MediaRecord(name: record.recordID.recordName,
+                               kind: record[MediaCloudSchema.kindField] as? String ?? MediaCloudSchema.imageKind,
+                               bytes: int(MediaCloudSchema.bytesField), w: int(MediaCloudSchema.widthField),
+                               h: int(MediaCloudSchema.heightField), pages: int(MediaCloudSchema.pagesField),
+                               body: body, thumb: thumb,
+                               app: record[MediaCloudSchema.appField] as? String ?? "", created: record.creationDate)
+        } catch {
+            for url in copied { try? FileManager.default.removeItem(at: url) }
+            throw CloudError.other("localCopy")
+        }
     }
 
     private func modifyZone(save: CKRecordZone?, delete: CKRecordZone.ID?) async throws {
