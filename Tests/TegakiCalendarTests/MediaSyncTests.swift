@@ -1,0 +1,578 @@
+import InkModel
+import XCTest
+@testable import TegakiCalendar
+
+// 1.7 (docs/R1_7_CONTRACT.md §3.6, §3.7, §3.11, §5.4 MediaSyncTests; 0q-10〜0q-14, 0q-25, 0q-26, 0q-72; RI-10, RI-11,
+// RI-14, RI-25, RI-29, RI-31, RI-32, RI-33, RI-37): the bodies' sync over `InMemoryMediaCloud`. Sending, the two stages of
+// fetching, 「もうある」, the quota and 「今すぐ同期」, the ink's quota, configuration and the foreground, zoneMissing,
+// Low Data Mode, the account (its own check and the stream), the account's answers, 「全て消す」 (online, offline, after a
+// failed ink erase), another device's erase, the scan (a page that came under 1.6.1, a restore, after an import, a crash
+// while sending, the "img" pre-scan, the diff scan), the waits of the retry table and the daily clean-up. The clean-up's
+// conditions themselves are MediaRulesTests' (RI-8, RI-9, RI-38 are not read here).
+
+@MainActor
+final class MediaRig {
+    let folders = MediaFixtures.folders()
+    let cloud = InMemoryMediaCloud()
+    let store: MediaStore
+    var status: SyncStatus = .synced
+    var imported = true
+    var account: String? = "_user-a"
+    var now: Int64 = 1_900_000_000_000
+    var network: NetworkState? = NetworkState(reachable: true, expensive: false, constrained: false)
+    private(set) var sync: MediaSync!
+
+    static let day: Int64 = 24 * 60 * 60 * 1000
+
+    init() {
+        store = MediaStore(folders: folders)
+    }
+
+    @discardableResult
+    func start(pages: (any MediaPageSource)? = nil) -> MediaSync {
+        let ink = MediaInkState(status: { self.status }, allPagesImported: { self.imported }, account: { self.account })
+        sync = MediaSync(cloud: cloud, store: store, ink: ink, network: { self.network }, pages: pages,
+                         clock: { self.now }, sleeper: { _ in })
+        return sync
+    }
+
+    func name(_ sha: String) -> String {
+        MediaCloudSchema.recordName(sha: sha)
+    }
+
+    func date(_ ms: Int64) -> Date {
+        Date(timeIntervalSince1970: TimeInterval(ms) / 1000)
+    }
+
+    /// A body on this device, taken in as an import would.
+    func local(_ n: Int, use: MediaUse = .photo) throws -> MediaFixtures.Body {
+        let body = try MediaFixtures.writeBody(n, in: folders, use: use)
+        store.adopt(body.imported)
+        return body
+    }
+
+    /// A body another device sent (the record with a thumbnail).
+    func remote(_ n: Int, created: Int64? = nil) -> (data: Data, sha: String) {
+        let body = MediaFixtures.bodyData(n)
+        cloud.simulateRemoteSave(name: name(body.sha), body: body.data, thumb: Data("thumb \(n)".utf8), w: 40, h: 30,
+                                 created: created.map(date))
+        return body
+    }
+
+    var saves: Int { cloud.calls.filter { $0 == .save }.count }
+}
+
+@MainActor
+final class MediaSyncTests: XCTestCase {
+    private let page = "m1-2026-12"
+
+    // MARK: - Send, fetch, 「もうある」
+
+    func testSendsALocalBodyToTheMediaZone() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try rig.local(1)
+        sync.pageEdited(MediaFixtures.page(page, photos: [body.sha]))
+        await sync.waitUntilIdle()
+        let record = try XCTUnwrap(rig.cloud.records[rig.name(body.sha)])
+        XCTAssertEqual(record.kind, "image")
+        XCTAssertEqual(record.bytes, Int64(body.data.count))
+        XCTAssertEqual(record.w, 40)
+        XCTAssertEqual(record.h, 30)
+        XCTAssertEqual(record.body, body.data)
+        XCTAssertTrue(record.app.hasPrefix("ios/"))
+        XCTAssertEqual(rig.store.phase(body.sha), .synced)
+        XCTAssertTrue(rig.name(body.sha).hasPrefix("media-"))
+        // RI-14: the photos' own zone, never the handwriting's.
+        XCTAssertEqual(rig.cloud.zoneName, "tegaki-media")
+        XCTAssertEqual(MediaCloudSchema.zoneName, "tegaki-media")
+    }
+
+    func testZoneMissingMakesTheZoneThenSends() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try rig.local(1)
+        sync.pageEdited(MediaFixtures.page(page, photos: [body.sha]))
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.cloud.calls.filter { $0 == .save || $0 == .ensureZone }, [.save, .ensureZone, .save])
+        XCTAssertEqual(rig.store.phase(body.sha), .synced)
+    }
+
+    func testFetchesTheThumbnailFirstAndTheBodyWhenOpened() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let remote = rig.remote(2)
+        sync.pageArrived(MediaFixtures.page(page, photos: [remote.sha]))
+        await sync.waitUntilIdle()
+        XCTAssertTrue(rig.store.hasThumb(remote.sha))
+        XCTAssertFalse(rig.store.hasBody(remote.sha))
+        XCTAssertEqual(rig.store.phase(remote.sha), .missing)
+        XCTAssertEqual(rig.cloud.fetches.map { $0.thumbOnly }, [true], "stage 1: the thumbnail only")
+        let fetched = await sync.fetchBody(sha: remote.sha, userAsked: false)
+        XCTAssertTrue(fetched)
+        XCTAssertTrue(rig.store.hasBody(remote.sha))
+        XCTAssertEqual(rig.store.phase(remote.sha), .synced)
+        XCTAssertEqual(rig.cloud.fetches.last?.thumbOnly, false, "stage 2: the body")
+        XCTAssertEqual(try Data(contentsOf: try XCTUnwrap(rig.store.fileURL(sha: remote.sha))), remote.data)
+    }
+
+    func testAlreadyThereIsASuccess() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try rig.local(3)
+        rig.cloud.simulateRemoteSave(name: rig.name(body.sha), body: body.data, thumb: nil)
+        sync.pageEdited(MediaFixtures.page(page, photos: [body.sha]))
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.cloud.alreadyThere, 1)
+        XCTAssertEqual(rig.store.phase(body.sha), .synced)
+    }
+
+    // MARK: - Quota, configuration, the retry table
+
+    /// RI-32: after the quota, 「今すぐ同期」 sends again.
+    func testQuotaStopsSendingUntilSyncNow() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try rig.local(1)
+        rig.cloud.failNext[.save] = .quotaExceeded
+        let edited = MediaFixtures.page(page, photos: [body.sha])
+        sync.pageEdited(edited)
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(body.sha), .local)
+        XCTAssertEqual(sync.sendHold, .untilSyncNowOrForeground)
+        XCTAssertTrue(rig.store.quotaFull, "the settings' sentence")
+        sync.pageEdited(edited)
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.saves, 1, "stopped: a change does not send")
+        await sync.syncNow()
+        XCTAssertEqual(rig.store.phase(body.sha), .synced)
+        XCTAssertFalse(rig.store.quotaFull)
+    }
+
+    /// RI-33: while the handwriting is out of quota, no photo is sent (fetching goes on).
+    func testNothingIsSentWhileTheInkIsOutOfQuota() async throws {
+        let rig = MediaRig()
+        rig.status = .error(.quota)
+        let sync = rig.start()
+        let body = try rig.local(1)
+        let remote = rig.remote(2)
+        sync.pageEdited(MediaFixtures.page(page, photos: [body.sha, remote.sha]))
+        await sync.waitUntilIdle()
+        XCTAssertFalse(rig.cloud.calls.contains(.save))
+        XCTAssertEqual(rig.store.phase(body.sha), .local)
+        XCTAssertTrue(rig.store.hasThumb(remote.sha), "取るのは取る")
+    }
+
+    func testConfigurationWaitsForTheForeground() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try rig.local(1)
+        rig.cloud.failNext[.save] = .configuration("no Media type")
+        let edited = MediaFixtures.page(page, photos: [body.sha])
+        sync.pageEdited(edited)
+        await sync.waitUntilIdle()
+        sync.pageEdited(edited)
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(body.sha), .local)
+        XCTAssertEqual(rig.saves, 1)
+        await sync.syncNow(.foreground)
+        XCTAssertEqual(rig.store.phase(body.sha), .synced)
+    }
+
+    func testNetworkWaitsTenThirtySixtySecondsThenTheForeground() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try rig.local(1)
+        rig.cloud.failing[.save] = .networkUnavailable
+        sync.pageEdited(MediaFixtures.page(page, photos: [body.sha]))
+        await sync.waitUntilIdle(includingWakes: true)
+        XCTAssertEqual(sync.waits, [10, 30, 60])
+        XCTAssertEqual(rig.saves, 4)
+        XCTAssertEqual(sync.sendHold, .untilSyncNowOrForeground)
+        rig.cloud.failing = [:]
+        await sync.syncNow()
+        XCTAssertEqual(rig.store.phase(body.sha), .synced)
+    }
+
+    // MARK: - Low Data Mode
+
+    /// RI-25: thumbnails only; the body on the person's tap; bodies are still sent.
+    func testLowDataFetchesThumbnailsOnly() async throws {
+        let rig = MediaRig()
+        rig.network = NetworkState(reachable: true, expensive: true, constrained: true)
+        let sync = rig.start()
+        let body = try rig.local(1)
+        let remote = rig.remote(2)
+        sync.pageArrived(MediaFixtures.page(page, photos: [body.sha, remote.sha]))
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(body.sha), .synced, "sent in Low Data Mode")
+        XCTAssertTrue(rig.store.hasThumb(remote.sha))
+        XCTAssertTrue(sync.lowDataHoldsBodies)
+        let automatic = await sync.fetchBody(sha: remote.sha, userAsked: false)
+        XCTAssertFalse(automatic)
+        XCTAssertFalse(rig.store.hasBody(remote.sha))
+        XCTAssertFalse(rig.cloud.fetches.contains { !$0.thumbOnly }, "no body fetched")
+        let asked = await sync.fetchBody(sha: remote.sha, userAsked: true)
+        XCTAssertTrue(asked)
+        XCTAssertTrue(rig.store.hasBody(remote.sha))
+    }
+
+    // MARK: - The account
+
+    /// RI-10: `MediaSync`'s own check: another user signed in to iCloud (no event heard) → nothing sent or deleted.
+    func testNothingIsSentOrDeletedForAnotherSignedInUser() async throws {
+        let rig = MediaRig()
+        rig.cloud.userName = "_user-b"
+        let sync = rig.start()
+        let body = try rig.local(1)
+        let old = rig.now - 40 * MediaRig.day
+        let orphan = rig.remote(5, created: old)
+        rig.store.setRow(orphan.sha, MediaRow(phase: .orphan(since: old, sent: true), use: .photo))
+        sync.pageEdited(MediaFixtures.page(page, photos: [body.sha]))
+        await sync.waitUntilIdle()
+        await sync.cleanUpIfDue(now: rig.now)
+        await sync.syncNow()
+        XCTAssertFalse(rig.cloud.calls.contains(.save))
+        XCTAssertFalse(rig.cloud.calls.contains(.delete))
+        XCTAssertNotNil(rig.cloud.records[rig.name(orphan.sha)])
+        XCTAssertEqual(rig.store.phase(body.sha), .local)
+    }
+
+    /// RI-10 (the stream): `accountChanges` in the middle of a round stops it; the next round's check finds another user.
+    func testAnAccountChangeStopsTheRound() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        try await rig.cloud.ensureZone()
+        let a = try rig.local(1)
+        let b = try rig.local(2)
+        let first = min(a.sha, b.sha), second = max(a.sha, b.sha)
+        rig.cloud.pause(.save)
+        sync.pageEdited(MediaFixtures.page(page, photos: [a.sha, b.sha]))
+        try await Self.wait { rig.cloud.isPaused }
+        XCTAssertTrue(rig.cloud.isPaused)
+        rig.cloud.simulateAccountChange(status: .available, userName: "_user-b")
+        try await Self.wait(seconds: 2) { sync.accountChangesHeard > 0 }
+        rig.cloud.resume()
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.cloud.savedNames, [rig.name(first)], "the send in flight ends; nothing after it")
+        XCTAssertEqual(rig.store.phase(second), .local)
+    }
+
+    func testKeepSendsEveryBodyToTheNewAccount() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try rig.local(1)
+        rig.store.apply(.sendStarted, to: body.sha)
+        rig.store.apply(.sendDone, to: body.sha)
+        rig.store.account = "_user-a"
+        rig.account = "_user-b"
+        rig.cloud.userName = "_user-b"
+        sync.pageEdited(MediaFixtures.page(page, photos: [body.sha]))
+        await sync.waitUntilIdle()
+        XCTAssertFalse(rig.cloud.calls.contains(.save), "the bodies here are the other account's: wait for the answer")
+        await sync.accountAnswered(keep: true)
+        XCTAssertNotNil(rig.cloud.records[rig.name(body.sha)])
+        XCTAssertEqual(rig.store.phase(body.sha), .synced)
+        XCTAssertEqual(rig.store.account, "_user-b")
+    }
+
+    func testClearDeletesTheBodiesHereOnly() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try rig.local(1)
+        rig.store.apply(.sendStarted, to: body.sha)
+        rig.store.apply(.sendDone, to: body.sha)
+        rig.store.account = "_user-a"
+        rig.account = "_user-b"
+        rig.cloud.userName = "_user-b"
+        await sync.accountAnswered(keep: false)
+        XCTAssertFalse(rig.store.hasBody(body.sha))
+        XCTAssertTrue(rig.store.table.rows.isEmpty)
+        XCTAssertFalse(rig.cloud.calls.contains(.delete))
+        XCTAssertFalse(rig.cloud.calls.contains(.deleteZone))
+    }
+
+    // MARK: - 「全て消す」
+
+    /// RI-11: the zone and this device are empty.
+    func testEraseEmptiesTheZoneAndTheDevice() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try rig.local(1)
+        sync.pageEdited(MediaFixtures.page(page, photos: [body.sha]))
+        await sync.waitUntilIdle()
+        XCTAssertNotNil(rig.cloud.records[rig.name(body.sha)])
+        try await sync.eraseEverything()
+        XCTAssertTrue(rig.cloud.records.isEmpty)
+        XCTAssertEqual(rig.cloud.zoneDeletes, 1)
+        XCTAssertFalse(rig.store.hasBody(body.sha))
+        XCTAssertTrue(rig.store.table.rows.isEmpty)
+        XCTAssertFalse(rig.store.pendingZoneErase)
+    }
+
+    /// RI-37: offline, the zone's erase waits in `pendingZoneErase`; nothing is sent until it is done, and it goes first.
+    func testOfflineEraseDeletesTheZoneFirstAndSendsNothingMeanwhile() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try rig.local(1)
+        sync.pageEdited(MediaFixtures.page(page, photos: [body.sha]))
+        await sync.waitUntilIdle()
+        rig.cloud.failNext[.deleteZone] = .networkUnavailable
+        do {
+            try await sync.eraseEverything()
+            XCTFail("the zone could not be deleted")
+        } catch {}
+        XCTAssertTrue(rig.store.pendingZoneErase)
+        XCTAssertFalse(rig.store.hasBody(body.sha), "the bodies here are erased anyway")
+        let savesBefore = rig.saves
+        let fresh = try rig.local(3)
+        rig.cloud.failNext[.deleteZone] = .networkUnavailable
+        sync.pageEdited(MediaFixtures.page(page, photos: [fresh.sha]))
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.saves, savesBefore, "nothing sent while the erase is pending")
+        XCTAssertTrue(rig.store.pendingZoneErase)
+        await sync.syncNow()
+        XCTAssertFalse(rig.store.pendingZoneErase)
+        XCTAssertEqual(rig.store.phase(fresh.sha), .synced)
+        XCTAssertEqual(Set(rig.cloud.records.keys), [rig.name(fresh.sha)])
+        let lastErase = try XCTUnwrap(rig.cloud.calls.lastIndex(of: .deleteZone))
+        let lastSave = try XCTUnwrap(rig.cloud.calls.lastIndex(of: .save))
+        XCTAssertLessThan(lastErase, lastSave, "the zone first")
+    }
+
+    func testBodiesHereAreErasedEvenWhenTheInkEraseFails() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try rig.local(1)
+        sync.pageEdited(MediaFixtures.page(page, photos: [body.sha]))
+        await sync.waitUntilIdle()
+        let outcome = await MediaSync.eraseAll(ink: { throw CloudError.networkUnavailable }, media: sync)
+        XCTAssertNotNil(outcome.ink)
+        XCTAssertNil(outcome.media)
+        XCTAssertFalse(rig.store.hasBody(body.sha))
+        XCTAssertEqual(rig.cloud.zoneDeletes, 1)
+    }
+
+    /// RI-31: another device's erase deletes the bodies here at once and never deletes from iCloud a body that another
+    /// device pasted again (its page has not arrived here yet).
+    func testAnotherDevicesEraseDeletesOnlyHere() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let sent = try rig.local(1)
+        await sync.scan(pages: [MediaFixtures.page(page, photos: [sent.sha])])
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(sent.sha), .synced)
+        try FileManager.default.createDirectory(at: rig.folders.thumbs, withIntermediateDirectories: true)
+        try Data("thumb".utf8).write(to: rig.folders.thumbURL(sha: sent.sha))
+        XCTAssertTrue(rig.store.hasThumb(sent.sha))
+        rig.cloud.failing[.save] = .quotaExceeded
+        let unsent = try rig.local(2)
+        sync.pageEdited(MediaFixtures.page(page, photos: [sent.sha, unsent.sha]))
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(unsent.sha), .local)
+        // The record of `sent` is still in iCloud: another 1.7 device pasted it again after the erase.
+        sync.pageDeleted(page)
+        XCTAssertFalse(rig.store.hasBody(sent.sha))
+        XCTAssertFalse(rig.store.hasThumb(sent.sha))
+        XCTAssertEqual(rig.store.phase(sent.sha), .orphan(since: rig.now, sent: true))
+        XCTAssertEqual(rig.store.phase(unsent.sha), .deleted)
+        XCTAssertFalse(rig.store.hasBody(unsent.sha))
+        rig.cloud.failing = [:]
+        await sync.syncNow()
+        XCTAssertNotNil(rig.cloud.records[rig.name(sent.sha)], "iCloud is the clean-up's")
+        XCTAssertFalse(rig.cloud.calls.contains(.delete))
+    }
+
+    // MARK: - The scan (§3.7)
+
+    /// RI-29: a page that arrived while this device ran 1.6.1 (no row, no file) → the scan fetches the thumbnail.
+    func testScanFetchesTheThumbnailOfAPageThatCameUnder161() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let remote = rig.remote(2)
+        await sync.scan(pages: [MediaFixtures.page(page, photos: [remote.sha])])
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(remote.sha), .missing)
+        XCTAssertTrue(rig.store.hasThumb(remote.sha))
+        XCTAssertEqual(sync.lastScanDecodes, 1)
+    }
+
+    func testScanAfterARestoreFetchesAgain() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let remote = rig.remote(2)
+        rig.store.setRow(remote.sha, MediaRow(phase: .synced, use: .photo, ext: "heic", bytes: 10))
+        await sync.scan(pages: [MediaFixtures.page(page, photos: [remote.sha])])
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(remote.sha), .missing)
+        XCTAssertTrue(rig.store.hasThumb(remote.sha))
+    }
+
+    func testScanAfterAnImportFetches() async throws {
+        let rig = MediaRig()
+        let remote = rig.remote(2)
+        let sync = rig.start(pages: MediaPageList([MediaFixtures.page(page, photos: [remote.sha])]))
+        await sync.scanAfterImport()
+        await sync.waitUntilIdle()
+        XCTAssertTrue(rig.store.hasThumb(remote.sha))
+    }
+
+    func testScanSendsABodyLeftUploadingByACrash() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try MediaFixtures.writeBody(1, in: rig.folders)
+        rig.store.setRow(body.sha, MediaRow(phase: .uploading, use: .photo, ext: "jpg", bytes: Int64(body.data.count)))
+        await sync.scan(pages: [MediaFixtures.page(page, photos: [body.sha])])
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(body.sha), .synced)
+        XCTAssertNotNil(rig.cloud.records[rig.name(body.sha)])
+    }
+
+    /// 0q-72: the key text `"img"` is found whatever the writer's spaces; a page without it is not decoded.
+    func testPreScanFindsTheKeyWhateverTheSpaces() throws {
+        for text in ["{\"img\":\"a\"}", "{\"img\" : \"a\"}", "{\n  \"img\"\n  :\n  \"a\"\n}", "{\"strokes\":{\"x\":{\"tool\":\"photo\",\"img\": \"a\"}}}"] {
+            XCTAssertTrue(MediaSync.mayHoldItems(Data(text.utf8)), text)
+        }
+        for text in ["{\"strokes\":{}}", "{\"imgs\":1}", "{\"img_\":1}", "{ img : 1 }", ""] {
+            XCTAssertFalse(MediaSync.mayHoldItems(Data(text.utf8)), text)
+        }
+        let withPhoto = try InkPageCodec.encode(MediaFixtures.page(page, photos: [MediaFixtures.sha(1)]))
+        XCTAssertTrue(MediaSync.mayHoldItems(withPhoto))
+        let labelsOnly = try InkPageCodec.encode(MediaFixtures.page(page, labels: ["memo"]))
+        XCTAssertFalse(MediaSync.mayHoldItems(labelsOnly), "a label has no img")
+        let word = try InkPageCodec.encode(MediaFixtures.page(page, labels: ["img"]))
+        XCTAssertTrue(MediaSync.mayHoldItems(word), "a label that says the word is decoded too: harmless")
+        let plain = try InkPageCodec.encode(InkPage(pageId: page, updatedAt: 5))
+        XCTAssertFalse(MediaSync.mayHoldItems(plain))
+        XCTAssertEqual(MediaSync.updatedAt(in: Data("{\"updatedAt\" : 123, \"v\":1}".utf8)), 123)
+        XCTAssertEqual(MediaSync.updatedAt(in: plain), 5)
+    }
+
+    /// 2,000 pages, 10 with photos: only those 10 are decoded (MP-2: the full scan within 2 s).
+    func testScanDecodesOnlyPagesThatHoldTheKey() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        var pages: [InkPage] = []
+        for n in 0..<2_000 {
+            if n % 200 == 0 {
+                pages.append(MediaFixtures.page("p\(n)", photos: [MediaFixtures.sha(n + 1)], updatedAt: n + 1))
+            } else if n % 7 == 0 {
+                pages.append(MediaFixtures.page("p\(n)", labels: ["memo \(n)"], updatedAt: n + 1))
+            } else {
+                pages.append(InkPage(pageId: "p\(n)", updatedAt: n + 1))
+            }
+        }
+        let source = MediaPageList(pages)
+        let started = Date()
+        await sync.scan(source: source, full: true)
+        let seconds = Date().timeIntervalSince(started)
+        await sync.waitUntilIdle()
+        XCTAssertEqual(sync.lastScanPages, 2_000)
+        XCTAssertEqual(sync.lastScanDecodes, 10)
+        XCTAssertEqual(rig.store.table.rows.count, 10)
+        print("media scan 2000 pages: \(String(format: "%.3f", seconds)) s")
+        XCTAssertLessThan(seconds, 10, "the line is 2 s on a device (MP-2); the test machine gets room")
+    }
+
+    /// The foreground's scan reads only the pages newer than the last scan, and still finds a body that left this device.
+    func testDiffScanDecodesOnlyNewerPages() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let x = try rig.local(1)
+        let y = try rig.local(2)
+        let a = MediaFixtures.page("pa", photos: [x.sha], updatedAt: 10)
+        let b = MediaFixtures.page("pb", photos: [y.sha], updatedAt: 20)
+        await sync.scan(pages: [a, b])
+        await sync.waitUntilIdle()
+        XCTAssertEqual(sync.lastScanDecodes, 2)
+        XCTAssertEqual(rig.store.phase(x.sha), .synced)
+        let z = rig.remote(3)
+        let c = MediaFixtures.page("pc", photos: [z.sha], updatedAt: 30)
+        await sync.scan(source: MediaPageList([a, b, c]), full: false)
+        await sync.waitUntilIdle()
+        XCTAssertEqual(sync.lastScanDecodes, 1, "only the newer page")
+        XCTAssertTrue(rig.store.hasThumb(z.sha))
+        try FileManager.default.removeItem(at: try XCTUnwrap(rig.store.fileURL(sha: x.sha)))
+        await sync.scan(source: MediaPageList([a, b, c]), full: false)
+        XCTAssertEqual(sync.lastScanDecodes, 0)
+        XCTAssertEqual(rig.store.phase(x.sha), .missing, "the files did not match the table")
+        await sync.waitUntilIdle()
+    }
+
+    /// Not in iCloud: the next try after 1 hour, 6 hours, 1 day, then only the foreground and 「今すぐ同期」.
+    func testNotInICloudWaitsAnHourSixHoursAndADay() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let absent = MediaFixtures.sha(5)
+        await sync.scan(pages: [MediaFixtures.page(page, photos: [absent])])
+        await sync.waitUntilIdle(includingWakes: true)
+        let hour: Int64 = 3_600_000
+        XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, 1)
+        XCTAssertEqual(rig.store.row(absent)?.nextFetchAt, rig.now + hour)
+        XCTAssertTrue(rig.store.isMissingInCloud(absent))
+        rig.now += hour
+        await sync.wakeForRetry()
+        await sync.waitUntilIdle(includingWakes: true)
+        XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, 2)
+        XCTAssertEqual(rig.store.row(absent)?.nextFetchAt, rig.now + 6 * hour)
+        rig.now += 6 * hour
+        await sync.wakeForRetry()
+        await sync.waitUntilIdle(includingWakes: true)
+        XCTAssertEqual(rig.store.row(absent)?.nextFetchAt, rig.now + 24 * hour)
+        rig.now += 24 * hour
+        await sync.wakeForRetry()
+        await sync.waitUntilIdle(includingWakes: true)
+        XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, 4)
+        XCTAssertNil(rig.store.row(absent)?.nextFetchAt)
+        let fetches = rig.cloud.fetches.count
+        rig.now += 100 * hour
+        await sync.wakeForRetry()
+        XCTAssertEqual(rig.cloud.fetches.count, fetches, "after a day: only the foreground and 「今すぐ同期」")
+        await sync.syncNow()
+        XCTAssertEqual(rig.cloud.fetches.count, fetches + 1)
+    }
+
+    // MARK: - The daily clean-up
+
+    func testCleanUpDeletesAnOldOrphanHereAndInICloud() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try MediaFixtures.writeBody(1, in: rig.folders)
+        let old = rig.now - 40 * MediaRig.day
+        rig.store.setRow(body.sha, MediaRow(phase: .orphan(since: rig.now - 31 * MediaRig.day, sent: true), use: .photo, ext: "jpg"))
+        rig.cloud.simulateRemoteSave(name: rig.name(body.sha), body: body.data, thumb: nil, created: rig.date(old))
+        await sync.cleanUpIfDue(now: rig.now)
+        XCTAssertFalse(rig.store.hasBody(body.sha))
+        XCTAssertEqual(rig.store.phase(body.sha), .deleted)
+        XCTAssertEqual(rig.store.lastCleanUp, rig.now)
+        await sync.waitUntilIdle()
+        XCTAssertNil(rig.cloud.records[rig.name(body.sha)])
+        XCTAssertEqual(rig.cloud.deletedNames, [rig.name(body.sha)])
+        XCTAssertTrue(rig.store.table.cloudDeletes.isEmpty)
+        let listsBefore = rig.cloud.calls.filter { $0 == .listNames }.count
+        await sync.cleanUpIfDue(now: rig.now + 1_000)
+        XCTAssertEqual(rig.cloud.calls.filter { $0 == .listNames }.count, listsBefore, "once a day")
+    }
+
+    func testABodyGoneFromICloudIsSentAgain() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try rig.local(1)
+        await sync.scan(pages: [MediaFixtures.page(page, photos: [body.sha])])
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(body.sha), .synced)
+        rig.cloud.simulateRemoteDelete(rig.name(body.sha))
+        await sync.cleanUpIfDue(now: rig.now)
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(body.sha), .synced)
+        XCTAssertNotNil(rig.cloud.records[rig.name(body.sha)], "sent again")
+    }
+
+    /// Waits (polling the main actor) until `condition` holds or `seconds` pass.
+    private static func wait(seconds: TimeInterval = 10, _ condition: () -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(seconds)
+        while !condition(), Date() < deadline {
+            try await Task.sleep(nanoseconds: 2_000_000)
+        }
+    }
+}
