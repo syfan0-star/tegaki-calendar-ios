@@ -107,6 +107,8 @@ enum PaperItemRouting {
         { spoken, zoom, container in
             let mine = spoken.filter { ItemHit.itemId(of: $0.eventId) != nil }
             let theirs = spoken.filter { ItemHit.itemId(of: $0.eventId) == nil }
+            // 1.8 (§3.15): with the days in the list, a day, its events, then its items (`inCellOrder`; without days as it was).
+            if theirs.contains(where: { ReliefCanvasWiring.day(of: $0.eventId) != nil }) { return DayAccessibility.inCellOrder(base(theirs, zoom, container) + PaperItemAccessibilityHook.elements(mine, zoom: zoom, container: container, controller: items)) }
             return base(theirs, zoom, container)
                 + PaperItemAccessibilityHook.elements(mine, zoom: zoom, container: container, controller: items)
         }

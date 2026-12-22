@@ -1,0 +1,53 @@
+{
+  "keys": {
+    "day.spoken.ink": {
+      "comment": "読み上げ（VoiceOver）。月・年の日のマスと、週・日の見出しの日付の名前の中の語。その日の手書きがある（1.8、契約 §3.15）。例:「12月19日 土曜日、予定 3、手書きあり、写真 2」",
+      "glossary": [
+        "手書き"
+      ],
+      "ja": "手書きあり",
+      "target": "app",
+      "where": [
+        "Paper/DayAccessibility.swift"
+      ]
+    },
+    "day.spoken.join": {
+      "args": [
+        "前の語",
+        "次の語"
+      ],
+      "comment": "読み上げ（VoiceOver）。日の名前の語のつなぎ方。1 つ目は日付からここまでの語、2 つ目は次の語（休日の名前・予定の数・手書き・写真の数など）。繰り返して使う（1.8、契約 §3.15）",
+      "glossary": [],
+      "ja": "%1$@、%2$@",
+      "target": "app",
+      "where": [
+        "Paper/DayAccessibility.swift"
+      ]
+    },
+    "day.spoken.others.one": {
+      "args": [
+        "数"
+      ],
+      "comment": "読み上げ（VoiceOver）。日の名前の中の語。その日の、開いていないページに貼った写真・PDF・文字の札を合わせた数（種類は分からない）。%@ は数（L.count）（1.8、契約 §3.12・§3.15）",
+      "glossary": [],
+      "ja": "ほかのページの写真・PDF・札 %@",
+      "target": "app",
+      "where": [
+        "Paper/DayAccessibility.swift"
+      ]
+    },
+    "day.spoken.others.other": {
+      "args": [
+        "数"
+      ],
+      "comment": "読み上げ（VoiceOver）。日の名前の中の語。その日の、開いていないページに貼った写真・PDF・文字の札を合わせた数（種類は分からない）。%@ は数（L.count）（1.8、契約 §3.12・§3.15）",
+      "glossary": [],
+      "ja": "ほかのページの写真・PDF・札 %@",
+      "target": "app",
+      "where": [
+        "Paper/DayAccessibility.swift"
+      ]
+    }
+  },
+  "owner": "Y"
+}

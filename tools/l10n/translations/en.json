@@ -289,6 +289,22 @@
       "jaSha1": "1aaec544c9",
       "text": "No handwriting yet"
     },
+    "day.spoken.ink": {
+      "jaSha1": "b279250395",
+      "text": "handwriting"
+    },
+    "day.spoken.join": {
+      "jaSha1": "14d55d8e33",
+      "text": "%1$@, %2$@"
+    },
+    "day.spoken.others.one": {
+      "jaSha1": "2639c96467",
+      "text": "%@ photo, PDF, or label on other pages"
+    },
+    "day.spoken.others.other": {
+      "jaSha1": "2639c96467",
+      "text": "%@ photos, PDFs, and labels on other pages"
+    },
     "demo.calendar.events": {
       "jaSha1": "fadc771a23",
       "text": "Events"

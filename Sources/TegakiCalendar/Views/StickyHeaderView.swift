@@ -185,6 +185,7 @@ struct StickyHeaderView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L.format("header.day.spoken", Self.dayLabel(label)))
+        .modifier(DaySpokenDate(day: label.day))
         .modifier(ReliefDateFrame(day: label.day, reports: onDateFrames != nil))
     }
 
@@ -231,6 +232,7 @@ struct StickyHeaderView: View {
         .overlay(alignment: .bottom) { bottomLine }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(label.map { Self.dayLabel($0) } ?? "")
+        .modifier(DaySpokenDate(day: label?.day))
         .modifier(ReliefDateFramesReport(report: onDateFrames))
     }
 
@@ -992,6 +994,7 @@ struct StickyHeaderView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L.format("header.day.spoken", Self.dayLabel(label)))
+        .modifier(DaySpokenDate(day: label.day))
         .modifier(ReliefDateFrame(day: label.day, reports: onDateFrames != nil))
     }
 
@@ -1025,6 +1028,7 @@ struct StickyHeaderView: View {
             dayDateBlock(label)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(Self.dayLabel(label, language: language))
+                .modifier(DaySpokenDate(day: label.day))
         case .numberAndWeekday, .number:
             thinDayDateBlock(label, showsWeekday: form == .numberAndWeekday)
         }
@@ -1059,6 +1063,7 @@ struct StickyHeaderView: View {
         .overlay(alignment: .leading) { columnLine }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.dayLabel(label, language: language))
+        .modifier(DaySpokenDate(day: label.day))
         .modifier(ReliefDateFrame(day: label.day, reports: onDateFrames != nil))
     }
 

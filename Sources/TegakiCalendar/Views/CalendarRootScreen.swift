@@ -361,6 +361,8 @@ struct CalendarRootScreen: View {
     // 1.8 integration glue (r18-w-int2): what the card's faces read while a card shows (the tool, 「指でも書く」, read only,
     // the events' revision, the open margins; `ReliefCardLive`).
     @StateObject private var reliefLive = ReliefCardLive()
+    // 1.8 (§3.15, role Y): VoiceOver's focus over a card, back to the element that opened it when the card is gone.
+    @State private var spokenFocus = SpokenFocus()
     // 1.7 (§3.1 rows 2 and 3): the picker 「貼る」's menu chose (`PastePickers`), and 「写真と PDF を書き出す」's sheet (§3.11).
     @State private var pasteShown: PasteChoice?
     @State private var mediaExportPhase: MediaExportPhase?
@@ -1169,6 +1171,8 @@ struct CalendarRootScreen: View {
                         )
                         // 1.8 integration glue (r18-w-int2, §3.3): the header's dates (window pt) for the swipe up.
                         .reliefDateFrames { frames in headerSwipe.dateFrames = frames.map { HeaderDateFrame(day: $0.key, frame: $0.value) } }
+                        // 1.8 (§3.15, role Y): VoiceOver's dates of the heading (nil while it is off: the heading as it is).
+                        .environment(\.daySpokenHeader, reliefSpokenHeader)
                         // The band and the canvas share this area; its height is the base of the band's
                         // 35 % cap (M4B contract §2.2 / §2.6).
                         GeometryReader { area in
@@ -4710,8 +4714,66 @@ extension CalendarRootScreen {
                 if flipCard.anchor?.paper != point { flipCard.anchor = (point, zoom, nil, ProcessInfo.processInfo.systemUptime) }
                 return target
             },
-            open: { reliefOpen($0, joined: joined) }
+            open: { reliefOpen($0, joined: joined) },
+            // §3.15 (role Y): VoiceOver's days of the month and the year.
+            daySpoken: reliefDaySpoken(joined: joined),
+            makeDayElements: { items, zoom, canvas in
+                DayAccessibility.elements(items, zoom: zoom, container: canvas) { reliefDaySpoke($0, $1, from: $2, joined: joined) }
+            }
         )
+    }
+
+    // MARK: VoiceOver's days (§3.15, role Y; `DayAccessibility`)
+
+    private var reliefDaysSpeak: Bool {
+        DayAccessibility.speaks(voiceOver: voiceOverOn, switchControl: UIAccessibility.isSwitchControlRunning,
+                                screenshot: ScreenshotMode.isActive)
+    }
+
+    /// The days' entries of the canvas (the month and the year; none while VoiceOver is off).
+    private func reliefDaySpoken(joined: Bool) -> [EventSpokenItem] {
+        guard reliefDaysSpeak, let page = joined ? paths.span?.layout : layout else { return [] }
+        let cells = DayAccessibility.cells(page)
+        return DayAccessibility.items(cells, contents: reliefDayContents(Set(cells.map(\.day)), joined: joined))
+    }
+
+    /// The heading's dates of the week and the day (nil while VoiceOver is off).
+    private var reliefSpokenHeader: DaySpokenHeader? {
+        let joined = paths.path != .onePage
+        guard reliefDaysSpeak, kind == .week || kind == .day, let page = joined ? paths.span?.layout : layout else { return nil }
+        let labels = ((page as? SpanLayout)?.pages ?? [page]).flatMap(\.dateLabels)
+        let names = DaySpokenHeader.names(labels, contents: reliefDayContents(Set(labels.map(\.day)), joined: joined))
+        return DaySpokenHeader(names: names, offersPage: kind != .day || joined) { day, action in
+            _ = reliefDaySpoke(day, action, from: headerSwipe.dateFrames.first { $0.day == day }?.frame, joined: joined)
+        }
+    }
+
+    /// What `days` hold (the canvas's events and pages, the year's timed events, the other pages from the day index).
+    private func reliefDayContents(_ days: Set<DayKey>, joined: Bool) -> [DayKey: DaySpokenContents] {
+        let span = joined ? paths.span : nil
+        let index = ReliefDayIndex.shared
+        return DayAccessibility.contents(of: days, events: span.map { $0.events.values.flatMap { $0 } } ?? model.events,
+                                         yearTimed: kind == .year ? model.reliefNotes.yearTimed().mapValues(\.count) : [:],
+                                         openPages: span.map { span in span.layout.pages.compactMap { span.page($0.pageId) } } ?? [onePage.page],
+                                         table: index.isBuilt ? index.table : nil, weekStart: weekStart)
+    }
+
+    /// VoiceOver's action on a day: its card (as a finger's tap on its slab) or its page; nothing under a card or a sheet. A
+    /// selection goes first (the finger's tap clears it).
+    private func reliefDaySpoke(_ day: DayKey, _ action: DaySpokenAction, from: CGRect?, joined: Bool) -> Bool {
+        guard !reliefCovered else { return false }
+        eventDrag.cancelForScreen()
+        itemDrag.cancelForScreen()
+        switch action {
+        case .card:
+            reviewTask?.cancel()
+            let subject = ReliefCardSubject.day(day, pressed: nil)
+            return flipCard.open(ReliefCardOpening(subject: subject, source: .other, from: from,
+                                                   steps: reliefSteps(for: subject, joined: joined)))
+        case .page:
+            show(kind: .day, focus: day)
+            return true
+        }
     }
 
     /// Something lies over the paper (a sheet, the account question, a question of the finger's, a card).
@@ -4854,6 +4916,8 @@ extension CalendarRootScreen {
             .onChange(of: allowFinger, initial: true) { reliefLive.allowFinger = allowFinger }
             .onChange(of: readOnly, initial: true) { reliefLive.readOnly = readOnly }
             .onChange(of: model.revision) { reliefLive.eventsChanged() }
+            // §3.15 (role Y): VoiceOver's focus back to the element that opened the card.
+            .onChange(of: flipCard.isShown) { spokenFocus.cardShown(flipCard.isShown) }
     }
 
     /// 1.8 integration glue (r18-w-int2, §3.12; `appear()`'s new line after `mediaAppear()`): the day index follows the items'
