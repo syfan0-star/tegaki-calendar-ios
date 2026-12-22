@@ -1057,6 +1057,852 @@
         }
       }
     },
+    "card.alarm.after" : {
+      "comment" : "予定のカードの通知。%@ は「15分」の形（端末の書式）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ after"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@後"
+          }
+        }
+      }
+    },
+    "card.alarm.atStart" : {
+      "comment" : "予定のカードの通知。予定の始まりの時刻に知らせる",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At start time"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始時刻"
+          }
+        }
+      }
+    },
+    "card.alarm.before" : {
+      "comment" : "予定のカードの通知。%@ は「15分」「1時間」の形（端末の書式）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ before"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@前"
+          }
+        }
+      }
+    },
+    "card.chip.documents.one" : {
+      "comment" : "日のカードの見出しの札。%@ は PDF の数（L.count）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ document"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書類 %@"
+          }
+        }
+      }
+    },
+    "card.chip.documents.other" : {
+      "comment" : "日のカードの見出しの札。%@ は PDF の数（L.count）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ documents"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書類 %@"
+          }
+        }
+      }
+    },
+    "card.chip.done" : {
+      "comment" : "予定のカードの札。終わった予定",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "済み"
+          }
+        }
+      }
+    },
+    "card.chip.events.one" : {
+      "comment" : "日のカードの見出しの札。%@ はその日の予定の数（L.count）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ event"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予定 %@"
+          }
+        }
+      }
+    },
+    "card.chip.events.other" : {
+      "comment" : "日のカードの見出しの札。%@ はその日の予定の数（L.count）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ events"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予定 %@"
+          }
+        }
+      }
+    },
+    "card.chip.ink" : {
+      "comment" : "日のカードの見出しの札。その日の手書きがある",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handwriting"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手書き"
+          }
+        }
+      }
+    },
+    "card.chip.labels.one" : {
+      "comment" : "日のカードの見出しの札。%@ は文字の札の数（L.count）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ label"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "札 %@"
+          }
+        }
+      }
+    },
+    "card.chip.labels.other" : {
+      "comment" : "日のカードの見出しの札。%@ は文字の札の数（L.count）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ labels"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "札 %@"
+          }
+        }
+      }
+    },
+    "card.chip.now" : {
+      "comment" : "予定のカードの札。今している予定",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今"
+          }
+        }
+      }
+    },
+    "card.chip.photos.one" : {
+      "comment" : "日のカードの見出しの札。%@ は写真の数（L.count）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ photo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真 %@"
+          }
+        }
+      }
+    },
+    "card.chip.photos.other" : {
+      "comment" : "日のカードの見出しの札。%@ は写真の数（L.count）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ photos"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真 %@"
+          }
+        }
+      }
+    },
+    "card.contents" : {
+      "comment" : "予定のカードのメモの目次（見出しが 4 つ以上の時）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contents"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目次"
+          }
+        }
+      }
+    },
+    "card.copyText" : {
+      "comment" : "予定のメモのメニュー。メモの全文を写す",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Text"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文をコピー"
+          }
+        }
+      }
+    },
+    "card.margin" : {
+      "comment" : "カードの節の名前。カードの中の書ける余白",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Margin"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "余白"
+          }
+        }
+      }
+    },
+    "card.memo.characters.one" : {
+      "comment" : "予定のカードの札。%@ はメモの字数（3 桁ごとに区切る）。card.memo.chip の 1 つ目に入る",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes: %@ character"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メモ %@ 字"
+          }
+        }
+      }
+    },
+    "card.memo.characters.other" : {
+      "comment" : "予定のカードの札。%@ はメモの字数（3 桁ごとに区切る）。card.memo.chip の 1 つ目に入る",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes: %@ characters"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メモ %@ 字"
+          }
+        }
+      }
+    },
+    "card.memo.chip" : {
+      "comment" : "予定のカードの札「メモ 1,398 字・約 3 分」。%1$@ は card.memo.characters、%2$@ は card.memo.minutes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@・%2$@"
+          }
+        }
+      }
+    },
+    "card.memo.minutes.one" : {
+      "comment" : "予定のカードの札。%@ はメモを読むのにかかる分。card.memo.chip の 2 つ目に入る",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "about %@ min"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "約 %@ 分"
+          }
+        }
+      }
+    },
+    "card.memo.minutes.other" : {
+      "comment" : "予定のカードの札。%@ はメモを読むのにかかる分。card.memo.chip の 2 つ目に入る",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "about %@ min"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "約 %@ 分"
+          }
+        }
+      }
+    },
+    "card.nearby" : {
+      "comment" : "予定のカードの節の名前。週・日のページで予定のそばに書いた手書き",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Written Nearby"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そばに書いたこと"
+          }
+        }
+      }
+    },
+    "card.nowHere" : {
+      "comment" : "予定のカードのメモの印。今日の予定の、今の節",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Here Now"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いまここ"
+          }
+        }
+      }
+    },
+    "card.open" : {
+      "comment" : "日のカードの予定の行のボタン。その予定のカードを開く",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open ›"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開く ›"
+          }
+        }
+      }
+    },
+    "card.openInMaps" : {
+      "comment" : "予定の場所の小さな地図の下のボタン。マップのアプリで開く",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Maps"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マップで開く"
+          }
+        }
+      }
+    },
+    "card.otherPages" : {
+      "comment" : "日のカードの節の名前。その日のことをほかのページに書いた手書き",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Written on Other Pages"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのページに書いたこと"
+          }
+        }
+      }
+    },
+    "card.position" : {
+      "comment" : "予定のカードの見出し。その日の予定を横に払う時の位置。%1$@ は何番目、%2$@ は全部の数",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "card.readingTime.one" : {
+      "comment" : "日のカードの予定のメモの下。%@ は読むのにかかる分（L.count。複数形はこの数で選ぶ）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %@ minute to read"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "約 %@ 分で読めます"
+          }
+        }
+      }
+    },
+    "card.readingTime.other" : {
+      "comment" : "日のカードの予定のメモの下。%@ は読むのにかかる分（L.count。複数形はこの数で選ぶ）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %@ minutes to read"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "約 %@ 分で読めます"
+          }
+        }
+      }
+    },
+    "card.section.details" : {
+      "comment" : "予定のカードの節の名前（URL・通知・繰り返し）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詳しく"
+          }
+        }
+      }
+    },
+    "card.section.documents" : {
+      "comment" : "カードの節の名前（PDF）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documents"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書類"
+          }
+        }
+      }
+    },
+    "card.section.events" : {
+      "comment" : "日のカードの節の名前",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Events"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予定"
+          }
+        }
+      }
+    },
+    "card.section.labels" : {
+      "comment" : "カードの節の名前",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text Labels"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字の札"
+          }
+        }
+      }
+    },
+    "card.section.photos" : {
+      "comment" : "カードの節の名前",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真"
+          }
+        }
+      }
+    },
+    "card.showAllEvents" : {
+      "comment" : "読み上げのヒント。日のカードの、縮めた予定の行",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to show every event"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "押すと全部の予定を広げます"
+          }
+        }
+      }
+    },
+    "card.showOnPaper" : {
+      "comment" : "カードの写真・書類・文字の札のメニュー。カードを閉じて、紙の上のその物へ送る",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show on the Paper"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紙の上で見る"
+          }
+        }
+      }
+    },
+    "card.showSource" : {
+      "comment" : "カードの手書きのメニュー。カードを閉じて、その手書きのページを開く",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show on Its Page"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元のページで見る"
+          }
+        }
+      }
+    },
+    "card.source.band" : {
+      "comment" : "カードの出どころの札。週・日のページの終日の欄",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All-Day Row"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終日の欄"
+          }
+        }
+      }
+    },
+    "card.source.day" : {
+      "comment" : "カードの出どころの札",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day Page"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日のページ"
+          }
+        }
+      }
+    },
+    "card.source.margin" : {
+      "comment" : "カードの出どころの札。日・予定のカードの余白",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Card Margin"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カードの余白"
+          }
+        }
+      }
+    },
+    "card.source.month" : {
+      "comment" : "カードの出どころの札",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Month Page"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月のページ"
+          }
+        }
+      }
+    },
+    "card.source.week" : {
+      "comment" : "カードの出どころの札",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Week Page"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "週のページ"
+          }
+        }
+      }
+    },
+    "card.source.year" : {
+      "comment" : "カードの出どころの札",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Year Page"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年のページ"
+          }
+        }
+      }
+    },
+    "card.thisPage" : {
+      "comment" : "日のカードの節の名前。年・月のページから開いた時の、そのマスの手書き",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Page"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このページ"
+          }
+        }
+      }
+    },
+    "card.toDayPage" : {
+      "comment" : "日のカードの見出しと最後のボタン。その日の日のページを開く",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to This Day's Page"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この日のページへ"
+          }
+        }
+      }
+    },
+    "card.unlinked" : {
+      "comment" : "日のカードの節の名前。もう無い予定のカードの余白に書いた手書き",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handwriting Without an Event"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結び先の無い手書き"
+          }
+        }
+      }
+    },
     "census.counting" : {
       "comment" : "設定 › 情報 の線の数の行。数えている間",
       "extractionState" : "manual",
