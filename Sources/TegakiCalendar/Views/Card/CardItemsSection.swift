@@ -132,6 +132,13 @@ enum CardItems {
         index.isMultiple(of: 2) ? -0.8 : 0.8
     }
 
+    /// Whether an item's picture has not arrived on this device (the frame and 「まだ届いていません」; a press fetches it).
+    @MainActor
+    static func notArrived(_ item: CardItem, source: (any PaperItemImageSource)?) -> Bool {
+        guard let sha = item.item.img, let source else { return false }
+        return source.status(sha: sha) == .notArrived
+    }
+
     /// Photo columns: 2 on iPhone, 3 on iPad.
     static func columns(regular: Bool) -> Int {
         regular ? 3 : 2
@@ -261,20 +268,13 @@ private struct CardItemPicture: View {
     }
 }
 
-/// Whether an item's picture has not arrived on this device.
-@MainActor
-private func notArrived(_ item: CardItem, _ source: (any PaperItemImageSource)?) -> Bool {
-    guard let sha = item.item.img, let source else { return false }
-    return source.status(sha: sha) == .notArrived
-}
-
 private struct CardPhotoTile: View {
     var item: CardItem
     var imageSource: (any PaperItemImageSource)?
     var actions: CardItemActions
 
     var body: some View {
-        let missing = notArrived(item, imageSource)
+        let missing = CardItems.notArrived(item, source: imageSource)
         Button {
             missing ? actions.fetch(item) : actions.open(item)
         } label: {
@@ -304,7 +304,7 @@ private struct CardDocumentRow: View {
     var actions: CardItemActions
 
     var body: some View {
-        let missing = notArrived(item, imageSource)
+        let missing = CardItems.notArrived(item, source: imageSource)
         HStack(spacing: 12) {
             CardItemPicture(sha: item.item.img, imageSource: imageSource, pixels: 200)
                 .frame(width: 44, height: 56)

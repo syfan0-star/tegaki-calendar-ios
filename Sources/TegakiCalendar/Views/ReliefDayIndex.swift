@@ -26,8 +26,8 @@ final class ReliefDayIndex {
 
     /// Posted (object: the index) after the table changed. `userInfo[pageIdsKey]` is the `Set<String>` of the page ids that
     /// changed; no key after a launch's build or a reset (every day may have changed).
-    static let didChange = Notification.Name("ReliefDayIndex.didChange")
-    static let pageIdsKey = "pageIds"
+    nonisolated static let didChange = Notification.Name("ReliefDayIndex.didChange")
+    nonisolated static let pageIdsKey = "pageIds"
 
     /// The envelope's form. Another form is read as no table (it is built again).
     nonisolated static let envelopeVersion = 1
@@ -47,7 +47,7 @@ final class ReliefDayIndex {
     private let source: any MediaPageSource
     private let clock: () -> Int
     private var loading = false
-    /// Changes that came while the launch read the pages; applied after it, in order.
+    /// Changes that came before the table was built (also before `start()`); applied after it, in order.
     private var pending: [Change] = []
     private var writeTask: Task<Void, Never>?
     private var generation = 0
@@ -225,7 +225,7 @@ final class ReliefDayIndex {
     }
 
     private func enqueue(_ change: Change) {
-        if loading {
+        if !isBuilt {
             pending.append(change)
             return
         }
