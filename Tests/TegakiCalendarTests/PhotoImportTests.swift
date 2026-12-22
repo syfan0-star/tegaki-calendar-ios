@@ -166,6 +166,24 @@ final class PhotoImportTests: XCTestCase {
         }
     }
 
+    /// §3.8: the 50 MB limit is the picture files' (`fileImporter`). A picker's photo of 60 MB (a 48 MP ProRAW is 75 MB
+    /// and more) is not refused by its size; the same file from the file importer is.
+    func testOnlyPictureFilesHaveThe50MBLimit() async throws {
+        let folders = MediaFixtures.folders()
+        try FileManager.default.createDirectory(at: folders.media, withIntermediateDirectories: true)
+        let url = folders.media.deletingLastPathComponent().appendingPathComponent("picked.png")
+        let png = MediaFixtures.encoded(MediaFixtures.image(width: 8, height: 8), type: "public.png")
+        try MediaFixtures.sparseFile(url, bytes: 60 * 1_048_576, head: png)
+        XCTAssertThrowsError(try PhotoImport.importPicture(at: url, folders: folders, origin: .file)) { error in
+            XCTAssertEqual(error as? PhotoImport.Failure, .tooLarge)
+        }
+        let store = MediaStore(folders: folders)
+        let picked = try await PhotoImport.importPicture(at: url, store: store, copy: true, origin: .picker)
+        XCTAssertEqual(picked.w, 8, "taken by its pixels, not refused by its size")
+        XCTAssertEqual(store.phase(picked.sha), .local)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), "the picked file is copied, not moved")
+    }
+
     /// Over 100 million pixels: refused from the header, before decoding (a small JPEG whose frame header says 12000 ×
     /// 9000, padded to 1 MB so that ImageIO reports the size; with no padding ImageIO itself reports no size → unreadable).
     func testPicturesOver100MegapixelsAreRefusedBeforeDecoding() throws {

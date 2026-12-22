@@ -8,7 +8,8 @@ import ImageIO
 // removed by `.photosPickerMetadataOptions` where it exists: the picker's part is `PasteMenuButton`, role G);
 // `fileImporter` hands a picture file. Either way this:
 //
-// 1. refuses a file over 50 MB or 100 million pixels before decoding anything (the pixel count from the properties);
+// 1. refuses a picture file over 50 MB (`fileImporter` only: a picker's 48 MP ProRAW is 75 MB and more) or any picture
+//    over 100 million pixels before decoding anything (the pixel count from the properties);
 // 2. decodes at most 2,048 px on the long side with the orientation applied (`CGImageSourceCreateThumbnailAtIndex`; a
 //    smaller picture keeps its size);
 // 3. bakes it into a plain 8-bit sRGB bitmap on white (`MediaStore.bake`): a picture made from a HEIC stays undecoded
@@ -21,7 +22,7 @@ import ImageIO
 // It runs off the main actor (one photo at a time, the caller's task); `MediaStore.adopt` takes the result in on main.
 
 enum PhotoImport {
-    /// A picture file is refused above this many bytes (the picker's photos are not limited by it).
+    /// A picture file is refused above this many bytes (the picker's photos are not limited by it: `Origin`).
     static let maxFileBytes: Int64 = 50 * 1_048_576
     /// …and above this many pixels (a decompression bomb), read before decoding.
     static let maxPixels: Int64 = 100_000_000
@@ -32,6 +33,13 @@ enum PhotoImport {
     /// At most this many photos per pick (the picker's `maxSelectionCount`).
     static let maxPerPick = 10
 
+    /// Where a picture comes from (§3.8): the 50 MB limit is the picture files' (`fileImporter`); a photo from the picker
+    /// (`PhotosPicker`'s `FileRepresentation`) has only the 100 million pixel limit.
+    enum Origin: Sendable {
+        case picker
+        case file
+    }
+
     enum Failure: Error, Equatable {
         /// 「この画像は大きすぎて貼れません」 (`import.imageTooLarge`).
         case tooLarge
@@ -41,8 +49,19 @@ enum PhotoImport {
         case writeFailed
     }
 
-    /// Tests only (MP-10's CI half): write JPEG even where HEIC can be written, so both ways run.
+    #if DEBUG
+    /// Tests only (MP-10's CI half): write JPEG even where HEIC can be written, so both ways run. Not in a release build.
     nonisolated(unsafe) static var forceJPEG = false
+    #endif
+
+    /// `forceJPEG`, false in a release build.
+    private static var jpegForced: Bool {
+        #if DEBUG
+        return forceJPEG
+        #else
+        return false
+        #endif
+    }
 
     /// The type identifiers this system's ImageIO can write (`CGImageDestinationCopyTypeIdentifiers`).
     static func writableTypes() -> [String] {
@@ -61,10 +80,11 @@ enum PhotoImport {
             + types.joined(separator: ",")
     }
 
-    /// Imports the picture file at `url` (a local file: see `localCopy`) into `folders`. Off the main actor.
-    static func importPicture(at url: URL, folders: MediaFolders) throws -> MediaImported {
+    /// Imports the picture at `url` (a local file: see `localCopy`) into `folders`. Off the main actor. A picture file
+    /// (`.file`) over 50 MB is refused by its size; every picture over 100 million pixels by its header.
+    static func importPicture(at url: URL, folders: MediaFolders, origin: Origin = .file) throws -> MediaImported {
         guard let bytes = try? MediaStore.byteCount(url) else { throw Failure.unreadable }
-        guard bytes <= maxFileBytes else { throw Failure.tooLarge }
+        guard origin == .picker || bytes <= maxFileBytes else { throw Failure.tooLarge }
         guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else {
             throw Failure.unreadable
         }
@@ -108,7 +128,7 @@ enum PhotoImport {
     /// The pixels of `image` as HEIC (or JPEG), quality 0.8. `sourceProperties` is always nil in the app (the importer
     /// copies nothing of the source); it is there so the one line that decides it is plain to read.
     static func encode(_ image: CGImage, sourceProperties: [CFString: Any]?) throws -> (Data, String) {
-        if !forceJPEG, let heic = encode(image, type: "public.heic", sourceProperties: sourceProperties) { return (heic, "heic") }
+        if !jpegForced, let heic = encode(image, type: "public.heic", sourceProperties: sourceProperties) { return (heic, "heic") }
         if let jpeg = encode(image, type: "public.jpeg", sourceProperties: sourceProperties) { return (jpeg, "jpg") }
         throw Failure.writeFailed
     }
@@ -191,14 +211,15 @@ enum PhotoImport {
         return copy
     }
 
-    /// Imports a picked photo or picture file and takes it into `store` (the heavy part off the main actor).
+    /// Imports a picked photo (`.picker`) or picture file (`.file`) and takes it into `store` (the heavy part off the main
+    /// actor). The caller says which: only a picture file has the 50 MB limit.
     @MainActor
-    static func importPicture(at url: URL, store: MediaStore, copy: Bool) async throws -> MediaImported {
+    static func importPicture(at url: URL, store: MediaStore, copy: Bool, origin: Origin) async throws -> MediaImported {
         let folders = store.folders
         let imported = try await Task.detached(priority: .userInitiated) { () throws -> MediaImported in
             let local = copy ? try localCopy(of: url, folders: folders) : url
             defer { if copy { try? FileManager.default.removeItem(at: local) } }
-            return try importPicture(at: local, folders: folders)
+            return try importPicture(at: local, folders: folders, origin: origin)
         }.value
         store.adopt(imported)
         return imported
