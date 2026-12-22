@@ -174,6 +174,63 @@ final class ReliefLiftTests: XCTestCase {
         XCTAssertEqual(slow.up(at: at(0, -22), time: t0 + 0.33), [.settled(slab)])
     }
 
+    /// Row 7 as UIKit hands a flick over: the lift-off repeats the last moved point a few ms later. It adds no sample, so the
+    /// release velocity stays the last move's (600 pt/s flips, 400 pt/s sits down); a lift-off that moved is the last bit's own
+    /// velocity; a finger that rested longer than `restBeforeLift` before it lifted has none (30 pt up, rested: sits down).
+    func testALiftOffRepeatingTheLastPointKeepsTheFlick() {
+        var fast = tilting()
+        _ = fast.move(to: at(0, -22), time: t0 + 0.32)   // 600 pt/s up
+        XCTAssertEqual(fast.up(at: at(0, -22), time: t0 + 0.328), [.flipped(slab)], "8 ms later at the same point")
+        XCTAssertEqual(fast.velocity.dy, -600, accuracy: 0.5)
+
+        var slow = tilting()
+        _ = slow.move(to: at(0, -22), time: t0 + 0.33)   // 400 pt/s up
+        XCTAssertEqual(slow.up(at: at(0, -22), time: t0 + 0.338), [.settled(slab)])
+
+        var on = tilting()
+        _ = on.move(to: at(0, -22), time: t0 + 0.32)
+        XCTAssertEqual(on.up(at: at(0, -27), time: t0 + 0.328), [.flipped(slab)], "5 pt more in 8 ms: 625 pt/s")
+        var off = tilting()
+        _ = off.move(to: at(0, -22), time: t0 + 0.32)
+        XCTAssertEqual(off.up(at: at(0, -23), time: t0 + 0.34), [.settled(slab)], "1 pt more in 20 ms: 50 pt/s, its own")
+
+        var rested = tilting()
+        _ = rested.move(to: at(0, -30), time: t0 + 0.32)  // 1000 pt/s up
+        XCTAssertEqual(rested.up(at: at(0, -30), time: t0 + 0.40), [.settled(slab)], "rested 80 ms: no flick")
+        XCTAssertEqual(rested.velocity, .zero)
+        XCTAssertEqual(ReliefLiftTracker.liftOffStill, 0.5)
+        XCTAssertEqual(ReliefLiftTracker.restBeforeLift, 0.05)
+    }
+
+    /// Row 5 by the touches' own times (a late press timer): at or after 1.5's press time a finger not yet tilting fails before
+    /// anything else — an armed slab goes back (`.cancelled(.pressTime)`) and never tilts, a waiting finger fails with nothing
+    /// sent; a tilt begun before it goes on. The press time is the one the finger came down with (`EventPress.duration`).
+    func testThePressTimeByTheTouchesOwnTimes() {
+        var late = armed()
+        XCTAssertEqual(late.move(to: at(0, -12), time: t0 + 0.6), [.cancelled(.pressTime)], "up 12 pt at 0.6 s, no timer yet")
+        XCTAssertEqual(late.phase, .failed)
+        var lifted = armed()
+        XCTAssertEqual(lifted.up(at: at(0, 0), time: t0 + 0.6), [.cancelled(.pressTime)], "held and lifted at 0.6 s")
+        var timer = armed()
+        XCTAssertEqual(timer.time(t0 + 0.5), [.cancelled(.pressTime)], "the arm's timer itself at the press time")
+        var waiting = waiting()
+        XCTAssertEqual(waiting.move(to: at(0, -3), time: t0 + 0.55), [], "never armed: nothing sent")
+        XCTAssertEqual(waiting.phase, .failed)
+
+        var before = armed()
+        XCTAssertEqual(before.move(to: at(0, -12), time: t0 + 0.499), [.tilted(slab, progress: 12 / 44)])
+        XCTAssertEqual(before.move(to: at(0, -22), time: t0 + 0.6), [.tilted(slab, progress: 0.5)], "a tilt goes on")
+        var edge = armed()
+        XCTAssertEqual(edge.move(to: at(0, -12), time: t0 + 0.5), [.cancelled(.pressTime)], "at 0.5 s the press")
+
+        var finger = ReliefLiftTracker()
+        finger.down(on: slab, at: origin, time: t0, pencilDown: false, sincePencilUp: nil, pressDuration: 0.7)
+        _ = finger.time(t0 + 0.25)
+        XCTAssertEqual(finger.move(to: at(0, -12), time: t0 + 0.6), [.tilted(slab, progress: 12 / 44)], "its own press time")
+        XCTAssertEqual(ReliefLiftTracker().pressDuration, EventPress.duration)
+        XCTAssertEqual(EventPress.duration, 0.5)
+    }
+
     /// Row 8: a second finger, the Pencil or a palm springs a tilt back (`.cancelled(reason)`, the Kit's `.settled`) and ends an
     /// armed slab; a finger not yet armed fails silently. Nothing more is sent after.
     func testASecondFingerThePencilOrAPalmSpringsBack() {
@@ -329,6 +386,9 @@ final class ReliefLiftTests: XCTestCase {
     }
 
     private final class StandInEvent: UIEvent {
+        /// The event's touches (`allTouches`); nil as a plain event.
+        var all: Set<UITouch>?
+        override var allTouches: Set<UITouch>? { all }
         override func coalescedTouches(for touch: UITouch) -> [UITouch]? { nil }
     }
 
@@ -660,6 +720,59 @@ final class ReliefLiftTests: XCTestCase {
         await settle()
         XCTAssertEqual(window.log.lifts.count, 2, "nothing after")
         withExtendedLifetime(held) {}
+    }
+
+    /// The recogniser's timers count the arm and 1.5's press time from the touch's own time (`UITouch.timestamp`): the finger came
+    /// down 10 ms before the recogniser saw it and the arm woke 50 ms late, and the press still comes at 0.5 s from the touch —
+    /// the waits asked are 0.24 s and 0.20 s, not 0.25 s twice — and reaches the screen once.
+    func testTheTimersCountFromTheTouchsOwnTime() async {
+        let rig = await makeRig()
+        final class Clock { var now: TimeInterval = 0; var asked: [TimeInterval] = [] }
+        let clock = Clock()
+        clock.now = t0 + 0.01
+        rig.lift.uptime = { clock.now }
+        rig.lift.sleep = { seconds in
+            clock.asked.append(seconds)
+            clock.now += seconds + 0.05
+        }
+        let finger = StandInTouch(at: rig.content(CGPoint(x: slab.paperRect.midX, y: slab.paperRect.midY)), time: t0, in: rig.canvas)
+        rig.lift.touchesBegan([finger], with: StandInEvent())
+        for _ in 0..<400 where rig.log.lifts.count < 2 {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(clock.asked.count, 2, "\(clock.asked)")
+        XCTAssertEqual(clock.asked.first ?? 0, 0.24, accuracy: 0.000_1, "the arm: 0.25 s from the touch")
+        XCTAssertEqual(clock.asked.last ?? 0, 0.20, accuracy: 0.000_1, "the press: 0.5 s from the touch, not 0.25 s after the arm")
+        XCTAssertEqual(rig.log.lifts, [.armed(slab), .cancelled(.pressTime)])
+        withExtendedLifetime(finger) {}
+    }
+
+    /// §3.3 row 5 through the recogniser: held still past 1.5's press time with the press timer not yet run, then up 12 pt — no
+    /// tilt; the slab goes back and the recogniser fails (the long press goes on). Row 7 through it: a flick whose lift-off repeats
+    /// the last point 8 ms later flips.
+    func testThePressTimeAndTheFlickThroughTheRecogniser() async {
+        let held = await makeRig()
+        let f1 = touchDown(held)
+        held.lift.armTimeReached()
+        f1.point.y -= 12
+        f1.time = t0 + 0.6
+        held.lift.touchesMoved([f1], with: StandInEvent())
+        XCTAssertEqual(held.log.lifts, [.armed(slab), .cancelled(.pressTime)])
+        XCTAssertEqual(held.lift.tracker.phase, .failed)
+
+        let flick = await makeRig()
+        let f2 = touchDown(flick)
+        flick.lift.armTimeReached()
+        f2.point.y -= 10
+        f2.time = t0 + 0.30
+        flick.lift.touchesMoved([f2], with: StandInEvent())
+        f2.point.y -= 20   // 1000 pt/s up
+        f2.time = t0 + 0.32
+        flick.lift.touchesMoved([f2], with: StandInEvent())
+        f2.time = t0 + 0.328
+        flick.lift.touchesEnded([f2], with: StandInEvent())
+        XCTAssertEqual(flick.log.lifts.last, .flipped(slab), "\(flick.log.lifts)")
+        withExtendedLifetime([f1, f2]) {}
     }
 
     /// R8-2: the relief reaches the paper in the update, once per change (`PaperView.relief` redraws once), and goes back to nil.
