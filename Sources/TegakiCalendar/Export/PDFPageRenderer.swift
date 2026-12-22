@@ -322,13 +322,14 @@ enum PDFPageRenderer {
         let renderer = UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: size), format: format)
         let dummy = PaperView(content: paper)
         dummy.contentScaleFactor = inkScale
-        // 1.7 (§3.10): the items through the view's `itemsOverride`; their JPEGs are made before the page is drawn.
+        // 1.7 (§3.10): the items through the view's `itemsOverride`; their JPEGs are made before the page is drawn (by
+        // `PDFPageItems.load` off the main thread when it made them, else here).
         var placements: [PaperItemPlacement] = []
         var pictures: [String: CGImage] = [:]
         if let items = items, !items.items.isEmpty {
             dummy.itemsOverride = [paper.layout.pageId: items.items]
             placements = dummy.itemPlacements.filter { $0.rect.intersects(rect) }
-            pictures = PaperItemsCPU.pdfPictures(PaperItemsCPU.shown(placements), images: items.images).pictures
+            pictures = items.pictures ?? PaperItemsCPU.pdfPictures(PaperItemsCPU.shown(placements), images: items.images).pictures
         }
 
         return renderer.pdfData { context in

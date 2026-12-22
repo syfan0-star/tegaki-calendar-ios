@@ -921,15 +921,21 @@ final class PaperEventsLayer: CALayer {
 
 /// 1.7 (§2.1, §3.10): the items of the page a PDF is made of, and their pictures (by sha), loaded before the PDF is drawn
 /// (`load`, through `loadImage`: the PDF waits). `bottoms` is the PDF's `itemBottoms` (`PaperItemsGrowth.pdfBottoms`).
+/// `pictures` are the page's JPEGs already made (`PaperItemsCPU.pdfPictures`, by `PaperItemPlacement.key`): `load` makes
+/// them off the main thread, so `PDFPageRenderer.render` (on the main thread) only draws them; nil (made by hand): `render`
+/// makes them itself.
 struct PDFPageItems {
     var items: [PaperItem]
     var images: [String: CGImage]
     var bottoms: [CellKey: CGFloat]?
+    var pictures: [String: CGImage]?
 
-    init(items: [PaperItem], images: [String: CGImage] = [:], bottoms: [CellKey: CGFloat]? = nil) {
+    init(items: [PaperItem], images: [String: CGImage] = [:], bottoms: [CellKey: CGFloat]? = nil,
+         pictures: [String: CGImage]? = nil) {
         self.items = items
         self.images = images
         self.bottoms = bottoms
+        self.pictures = pictures
     }
 
     /// The live items of `page` (`PaperItems.items(in:)`) with the bottoms of `layout`'s growing memo.
@@ -938,8 +944,10 @@ struct PDFPageItems {
     }
 
     /// `init(page:layout:)` with each picture waited for at its frame × `PaperItemsCPU.pdfPixelsPerPoint` on its long side
-    /// (`loadImage`; `fetchBody` true: the body is fetched when it is not on this device, and offline the thumbnail comes).
-    /// A picture that is not there stays out of `images` (its frame is drawn).
+    /// (`loadImage`; `fetchBody` true: the body is fetched when it is not on this device, and offline the thumbnail comes),
+    /// then the page's JPEGs made in a task off the main thread (`pictures`: the cutting, the shrinking and up to three
+    /// JPEG passes of up to 30 photos would otherwise hold the main thread during the export). A picture that is not there
+    /// stays out of `images` (its frame is drawn).
     @MainActor
     static func load(page: InkPage, layout: any PageLayout, source: (any PaperItemImageSource)?, fetchBody: Bool = true) async -> PDFPageItems {
         var out = PDFPageItems(page: page, layout: layout)
@@ -954,6 +962,11 @@ struct PDFPageItems {
                 out.images[sha] = image
             }
         }
+        let shown = PaperItemsCPU.shown(PaperItemsCPU.placements(of: out.items, layout: layout))
+        let images = out.images
+        out.pictures = await Task.detached(priority: .userInitiated) {
+            PaperItemsCPU.pdfPictures(shown, images: images).pictures
+        }.value
         return out
     }
 }
@@ -965,15 +978,26 @@ struct PDFPageItems {
 @MainActor
 enum PaperItemsCPU {
     /// The pixels per point of a photo in the page's PDF (144 dpi).
-    static let pdfPixelsPerPoint: CGFloat = 2
+    nonisolated static let pdfPixelsPerPoint: CGFloat = 2
     /// The JPEG qualities, tried in this order while the page's photos are over `pageBudget` together.
-    static let qualities: [CGFloat] = [0.8, 0.6, 0.45]
+    nonisolated static let qualities: [CGFloat] = [0.8, 0.6, 0.45]
     /// 4.5 MB: over this, the page's photos are written again at the next quality (a page stays within 5 MB).
-    static let pageBudget = 4_500_000
+    nonisolated static let pageBudget = 4_500_000
+
+    /// The items of `items` placed on `layout`'s page as the page's PDF draws them (slot 0, the page's own units): where
+    /// `PaperItems.paperRect(of:layout:)` puts each, bottom first (`PaperItems.drawsBefore`), as `PaperView.itemPlacements`
+    /// gives them for one page; an item whose cell is not on the layout, and every item of a year page, is left out.
+    nonisolated static func placements(of items: [PaperItem], layout: any PageLayout) -> [PaperItemPlacement] {
+        guard layout.kind != .year else { return [] }
+        return items.sorted(by: PaperItems.drawsBefore).compactMap { item in
+            guard let rect = PaperItems.paperRect(of: item, layout: layout) else { return nil }
+            return PaperItemPlacement(pageId: layout.pageId, slot: 0, item: item, pageRect: rect, rect: rect)
+        }
+    }
 
     /// The items of `placements` that show: an item whose rect lies wholly inside a later item's (inset by the corner) is
     /// left out (§3.10).
-    static func shown(_ placements: [PaperItemPlacement]) -> [PaperItemPlacement] {
+    nonisolated static func shown(_ placements: [PaperItemPlacement]) -> [PaperItemPlacement] {
         placements.enumerated().filter { index, placement in
             !placements[(index + 1)...].contains { later in
                 later.rect.insetBy(dx: PaperItemStyle.corner, dy: PaperItemStyle.corner).contains(placement.rect)
@@ -983,9 +1007,12 @@ enum PaperItemsCPU {
 
     /// The JPEG pictures of the photos and PDFs of `placements` (by `PaperItemPlacement.key`): each picture of `images` cut
     /// to its frame's ratio (filled, as on the screen) and made no bigger than the frame (inside the white border) ×
-    /// `pdfPixelsPerPoint`, then written at the first of `qualities` that keeps the page within `pageBudget` (the last one
-    /// whatever it gives). `bytes` is what the page's JPEGs weigh together.
-    static func pdfPictures(_ placements: [PaperItemPlacement], images: [String: CGImage]) -> (pictures: [String: CGImage], bytes: Int) {
+    /// `pdfPixelsPerPoint`, then written at the first of `qualities` that keeps the page within `budget` (`pageBudget`,
+    /// 4.5 MB; the last quality whatever it gives). `bytes` is what the page's JPEGs weigh together and `quality` the one
+    /// they were written at (0 when there is no picture). Safe off the main thread (CoreGraphics and `UIImage.jpegData`
+    /// only): `PDFPageItems.load` runs it in a task.
+    nonisolated static func pdfPictures(_ placements: [PaperItemPlacement], images: [String: CGImage],
+                                        budget: Int = pageBudget) -> (pictures: [String: CGImage], bytes: Int, quality: CGFloat) {
         var cut: [(key: String, image: CGImage)] = []
         for placement in placements where placement.item.kind != .text {
             guard let sha = placement.item.img, let image = images[sha] else { continue }
@@ -993,8 +1020,8 @@ enum PaperItemsCPU {
             guard inner.width > 0, inner.height > 0, let small = fitted(image, to: inner.size, pixelsPerPoint: pdfPixelsPerPoint) else { continue }
             cut.append((placement.key, small))
         }
-        guard !cut.isEmpty else { return ([:], 0) }
-        var best: ([String: CGImage], Int) = ([:], 0)
+        guard !cut.isEmpty else { return ([:], 0, 0) }
+        var best: ([String: CGImage], Int, CGFloat) = ([:], 0, 0)
         for quality in qualities {
             var pictures: [String: CGImage] = [:]
             var bytes = 0
@@ -1005,15 +1032,15 @@ enum PaperItemsCPU {
                 pictures[key] = jpeg
                 bytes += data.count
             }
-            best = (pictures, bytes)
-            if bytes <= pageBudget { break }
+            best = (pictures, bytes, quality)
+            if bytes <= budget { break }
         }
         return best
     }
 
     /// `image` cut to the ratio of `size` (the middle kept, as `resizeAspectFill`) and drawn at most `size` × `pixelsPerPoint`
     /// (never bigger than the cut), on white (a transparent picture's see-through parts are the border's white).
-    static func fitted(_ image: CGImage, to size: CGSize, pixelsPerPoint: CGFloat) -> CGImage? {
+    nonisolated static func fitted(_ image: CGImage, to size: CGSize, pixelsPerPoint: CGFloat) -> CGImage? {
         let iw = CGFloat(image.width), ih = CGFloat(image.height)
         guard iw > 0, ih > 0, size.width > 0, size.height > 0 else { return nil }
         let ratio = size.width / size.height

@@ -782,6 +782,66 @@ final class PaperItemsDrawTests: XCTestCase {
         XCTAssertFalse(isClose(bits.pixel(310, 120), (0xe0, 0xe9, 0xd4), 6), "the paper right of the label: \(bits.pixel(310, 120))")
     }
 
+    // MARK: - The page's JPEG quality ladder (§3.10, 0q-64)
+
+    /// Over the page's budget the photos are written again at 0.6, then at 0.45 (whatever that gives); within it, 0.8.
+    func testQualityLadderKeepsThePageWithinItsBudget() throws {
+        let month = monthContent()
+        let photo = noisyPhoto(width: 1600, height: 1200)
+        var items: [PaperItem] = []
+        var images: [String: CGImage] = [:]
+        for index in 0..<2 {
+            let key = sha(Character(String(index + 1)))
+            images[key] = photo
+            let rect = CGRect(x: 100 + 600 * CGFloat(index), y: 200, width: 500, height: 400 - 20 * CGFloat(index))
+            items.append(try item(.photo, at: rect, on: month.layout, t: Int64(index + 1), sha: key))
+        }
+        let placements = PaperItemsCPU.placements(of: items, layout: month.layout)
+        XCTAssertEqual(placements.count, 2)
+        XCTAssertEqual(PaperItemsCPU.pageBudget, 4_500_000)
+        let roomy = PaperItemsCPU.pdfPictures(placements, images: images, budget: .max)
+        XCTAssertEqual(roomy.quality, 0.8, accuracy: 0.001)
+        let tight = PaperItemsCPU.pdfPictures(placements, images: images, budget: roomy.bytes - 1)
+        XCTAssertEqual(tight.quality, 0.6, accuracy: 0.001, "over the budget at 0.8: 0.6")
+        XCTAssertLessThanOrEqual(tight.bytes, roomy.bytes - 1)
+        let none = PaperItemsCPU.pdfPictures(placements, images: images, budget: 1)
+        XCTAssertEqual(none.quality, 0.45, accuracy: 0.001, "still over at 0.6: 0.45, the last")
+        XCTAssertLessThan(none.bytes, tight.bytes)
+        XCTAssertEqual(none.pictures.count, 2, "the last quality is kept whatever it weighs")
+        log("quality ladder: 0.8 \(roomy.bytes) B, 0.6 \(tight.bytes) B, 0.45 \(none.bytes) B")
+    }
+
+    /// `PDFPageItems.load` makes the page's JPEGs (off the main thread) and the PDF draws them as they are.
+    func testLoadMakesThePagesJPEGsBeforeTheRender() async throws {
+        let month = monthContent()
+        let photo = try item(.photo, at: CGRect(x: 220, y: 300, width: 300, height: 200), on: month.layout, t: 1, sha: sha("1"))
+        let ink = page(month.layout.pageId, items: [photo])
+        let source = FakeImageSource()
+        source.images[sha("1")] = solid(.red, width: 1200, height: 800)
+        let items = await PDFPageItems.load(page: ink, layout: month.layout, source: source)
+        let pictures = try XCTUnwrap(items.pictures)
+        let jpeg = try XCTUnwrap(pictures[month.layout.pageId + "#" + photo.id])
+        XCTAssertLessThanOrEqual(CGFloat(jpeg.width), (300 - 2 * PaperItemStyle.border) * PaperItemsCPU.pdfPixelsPerPoint + 1)
+        let data = PDFPageRenderer.render(.month(month), page: ink, title: "T", items: items)
+        let bits = try render(pdf: data, heading: PDFPageRenderer.headingHeight(.month(month)))
+        XCTAssertTrue(isClose(bits.at(370, 400), (255, 0, 0), 30), "the photo: \(bits.at(370, 400))")
+    }
+
+    /// The CPU shadow's 9-part picture is made once per scale and kept: a second page with photos makes none.
+    func testPDFKeepsItsShadowPicture() throws {
+        let month = monthContent()
+        let a = try item(.photo, at: CGRect(x: 100, y: 100, width: 300, height: 200), on: month.layout, t: 1, sha: sha("a"))
+        let b = try item(.photo, at: CGRect(x: 500, y: 100, width: 300, height: 200), on: month.layout, t: 2, sha: sha("b"))
+        let label = try item(.text, at: CGRect(x: 900, y: 100, width: 192, height: 60), on: month.layout, t: 3, text: "A")
+        let ink = page(month.layout.pageId, items: [a, b, label])
+        let items = PDFPageItems(page: ink, layout: month.layout, images: [sha("a"): solid(.red), sha("b"): solid(.blue)])
+        XCTAssertFalse(PDFPageRenderer.render(.month(month), page: ink, title: "T", items: items).isEmpty)
+        let made = PaperItemShadow.made
+        XCTAssertGreaterThanOrEqual(made, 1)
+        XCTAssertFalse(PDFPageRenderer.render(.month(month), page: ink, title: "T", items: items).isEmpty)
+        XCTAssertEqual(PaperItemShadow.made, made, "the shadow picture is kept per scale")
+    }
+
     // MARK: - The budget over a full joined window (0q-61)
 
     /// 90 pictures over the window (a joined window's 3 × 30), each large on the screen: every one is decoded once at the
