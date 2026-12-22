@@ -42,7 +42,8 @@ final class ReliefCardLive: ObservableObject {
     private var pageIds: [String: String] = [:]
     /// The events as the shown card last read them.
     private(set) var knownEvents: Set<String> = []
-    /// The page of the label whose sheet was opened from a card: only that page may be edited without being open (`ReliefLabelPage`).
+    /// The page of the label whose sheet was opened from a card last: only that page may be edited without being open
+    /// (`ReliefLabelPage`). Kept when the card closes: the sheet may still be up, and 1.7's undo of the label comes after.
     var labelPageId: String?
     /// The light on the paper after the card gave way to a page (one at a time).
     var lightTask: Task<Void, Never>?
@@ -97,7 +98,6 @@ final class ReliefCardLive: ObservableObject {
     func cardClosed() {
         links = [:]
         pageIds = [:]
-        labelPageId = nil
     }
 
     // MARK: ↶ ↷
