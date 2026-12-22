@@ -1,0 +1,1201 @@
+import Combine
+import CoreGraphics
+import Foundation
+import InkModel
+import Layout
+import UIKit
+import UniformTypeIdentifiers
+
+// 1.7 (docs/R1_7_CONTRACT.md §2.1, §3.1 rows 2–15 and 23, §3.2 R0–R5, §3.5, §3.14): the finger on the items of the paper —
+// a long press lifts an item (or, let go in place, shows its menu), a selected item moves with the finger and its corners
+// resize it, 「削除」 removes it, and ↶ or the toast's 「取り消す」 undoes the last of these once (one frame, shared with the
+// events' frame: the newer wins). Every write goes to the owner page's real page through the screen
+// (`ScreenPaths.applyLocalItemEdit`: the window's slot or the one page), as a copy with a new id and a tombstone on the old
+// one (K-2, `PaperItemEdit`). No view here: the views (`ItemHandlesView`, the menu, `ItemPreview`, `LabelSheet`,
+// `PDFPageChooser`, `PasteMenuButton`) read the published state and call the entry points below (`Views/PaperItemHooks.swift`).
+
+/// A corner of the selected item (the handles' ids `item.handle.<tl|tr|bl|br>`, §7.1).
+enum PaperItemCorner: String, CaseIterable, Sendable {
+    case tl, tr, bl, br
+}
+
+/// What the label sheet edits (§3.1 row 4, 0q-21): the words, the colour's name and the size step.
+struct PaperItemLabelDraft: Equatable, Sendable {
+    var text: String
+    var color: LabelColor
+    var size: LabelSize
+
+    init(text: String = "", color: LabelColor = .yellow, size: LabelSize = .medium) {
+        self.text = String(text.prefix(PaperItem.maxTextLength))
+        self.color = color
+        self.size = size
+    }
+
+    /// The draft of an existing label (its colour and size as drawn).
+    init(item: PaperItem) {
+        self.init(text: item.text ?? "", color: item.labelColor, size: item.labelSize)
+    }
+}
+
+/// What the views present for the controller (`presentation`): the big view, the label sheet, a PDF's page chooser.
+enum PaperItemPresentation: Equatable, Identifiable {
+    /// 「開く」 on a photo or a PDF (Quick Look, `ItemPreview`).
+    case preview(pageId: String, item: PaperItem)
+    /// The label sheet: a new label (`item` nil, pasted on `pageId` when the sheet's 「貼る」 is pressed) or the label `item`.
+    case label(pageId: String, item: PaperItem?)
+    /// 「表示するページ」 of a PDF (`PDFPageChooser`).
+    case pages(pageId: String, item: PaperItem)
+
+    var id: String {
+        switch self {
+        case .preview(let pageId, let item): return "preview|" + pageId + "|" + item.id
+        case .label(let pageId, let item): return "label|" + pageId + "|" + (item?.id ?? "new")
+        case .pages(let pageId, let item): return "pages|" + pageId + "|" + item.id
+        }
+    }
+}
+
+/// What the controller asks the screen to do.
+enum PaperItemEffect: Equatable {
+    /// A toast; `undo`: the frame its 「取り消す」 (the events' key `toast.event.undo`) undoes.
+    case toast(String, isError: Bool, undo: UUID?)
+    /// Read only stopped an operation (the screen's `blocked`, the same words as today's, §3.14).
+    case blocked(GatedAction)
+    /// The controller wrote the page (`MediaSync.pageEdited`, the board is already set).
+    case pageEdited(InkPage)
+    /// The controller kept an undo frame: the events' frame goes (one frame at a time, the newer wins, §3.1 row 15).
+    case keptUndo
+}
+
+/// Where a paste goes (§3.5 「貼る先のページ」): the heading's page when 「貼る」 was pressed, the paper seen on the screen (the
+/// canvas's paper units: a joined window's band lu) and the zoom.
+struct PaperItemPasteTarget: Equatable {
+    var pageId: String
+    var visible: CGRect
+    var zoom: CGFloat
+}
+
+/// The importers the paste uses (the media store's, `PhotoImport` and `PDFImport`; the tests pass their own).
+@MainActor
+protocol PaperItemImporting: AnyObject {
+    func picture(at url: URL, origin: PhotoImport.Origin, copy: Bool) async throws -> MediaImported
+    func pdf(at url: URL) async throws -> PDFImport.Imported
+    func pdfPage(documentSha: String, page: Int) async throws -> MediaImported
+}
+
+/// The app's importers, into `MediaStore.shared`.
+@MainActor
+final class PaperItemMediaImporter: PaperItemImporting {
+    let store: MediaStore
+
+    /// `store` nil: `MediaStore.shared`.
+    init(store: MediaStore? = nil) {
+        self.store = store ?? .shared
+    }
+
+    func picture(at url: URL, origin: PhotoImport.Origin, copy: Bool) async throws -> MediaImported {
+        try await PhotoImport.importPicture(at: url, store: store, copy: copy, origin: origin)
+    }
+
+    func pdf(at url: URL) async throws -> PDFImport.Imported {
+        try await PDFImport.importPDF(at: url, store: store)
+    }
+
+    func pdfPage(documentSha: String, page: Int) async throws -> MediaImported {
+        try await PDFImport.choosePage(documentSha: documentSha, page: page, store: store)
+    }
+}
+
+@MainActor
+final class PaperItemDragController: ObservableObject {
+    // MARK: Numbers
+
+    /// The selection goes after this long untouched (s; §3.1 row 12, as the events').
+    static let selectionTimeout: TimeInterval = EventDragController.selectionTimeout
+    /// The undo frame lives this long (s; as the events').
+    static let undoLifetime: TimeInterval = EventDragController.undoLifetime
+    /// The smallest item on the screen (pt; §3.1 row 13).
+    static let minScreenSide: CGFloat = 44
+    /// A paste's long side: this part of the short side of the paper seen (§3.1 row 2).
+    static let pasteShare: CGFloat = 0.4
+    /// The step between the pictures of one paste (pt on the screen, right and down).
+    static let pasteStep: CGFloat = 20
+
+    // MARK: The screen's wiring
+
+    /// The controller the screen shows (`attach()`): `handOff` reaches it from `EventDragController`.
+    private(set) static weak var live: PaperItemDragController?
+
+    /// The layout the canvas draws (the window's `SpanLayout` on the joined path, else the one page's), as the screen feeds
+    /// the events' controller.
+    var layout: (any PageLayout)? {
+        didSet { if !sameLayout(oldValue, layout) { layoutChanged() } }
+    }
+    var readOnly = false {
+        didSet { if readOnly && !oldValue { cancelForScreen() } }
+    }
+    /// The items of a page as the paper draws them (the board).
+    var board: PaperItemsBoard
+    /// The real page `pageId` as the path holds it (`ScreenPaths.itemPage`).
+    var page: (String) -> InkPage? = { _ in nil }
+    /// Writes an edit to the page `pageId` (`ScreenPaths.applyLocalItemEdit`); the page after it, nil when nothing was written.
+    var applyEdit: (String, (InkPage) -> InkPage) -> InkPage? = { _, _ in nil }
+    /// Where a paste goes now (`PaperItemPasteTarget`); nil when there is no page to paste on.
+    var pasteTarget: () -> PaperItemPasteTarget? = { nil }
+    var onEffect: (PaperItemEffect) -> Void = { _ in }
+    /// The 1.8 door of the menu (`PaperItemMenu.actions(kind:extras:)`); 1.7 gives none.
+    var menuExtras: (PaperItem) -> [PaperItemMenuAction] = { _ in [] }
+    /// 1.8's door for a chosen extra; 1.7 has none.
+    var onExtra: ((PaperItemMenuAction, String, PaperItem) -> Void)?
+
+    // MARK: What the views read
+
+    /// The selected item: its owner page, the item and its rect on the canvas's paper (moving with the finger while it is
+    /// lifted or resized).
+    struct Selection: Equatable {
+        var pageId: String
+        var item: PaperItem
+        var rect: CGRect
+    }
+
+    /// The menu of a long press let go in place (§3.1 row 14).
+    struct Menu: Equatable {
+        var pageId: String
+        var item: PaperItem
+        var rect: CGRect
+        var actions: [PaperItemMenuAction]
+    }
+
+    /// What the screen mirrors into its state (`PaperItemWatch`): the canvas's selection box, whether ↶ may undo an item,
+    /// whether a press, move or resize runs, and whether an item's sheet or big view is up (the canvas's press is off then).
+    struct Mirror: Equatable {
+        var selectionRect: CGRect?
+        var undoable = false
+        var active = false
+        var presenting = false
+    }
+
+    @Published private(set) var selection: Selection?
+    @Published private(set) var menu: Menu?
+    /// True while the selected item follows the finger (lifted, dragged or resized): the views draw it raised.
+    @Published private(set) var lifted = false
+    /// How the paper lies on the screen (the canvas's `.overlay`), for the handles and the menu.
+    @Published private(set) var geometry: EventOverlayGeometry?
+    /// The sheet or the big view to present (the views set it back to nil when it closes: `dismissPresentation()`).
+    @Published var presentation: PaperItemPresentation? {
+        didSet { refreshMirror() }
+    }
+    /// A paste is importing (the views may show a spinner after `PDFImport.slowAfter`).
+    @Published private(set) var importing = false
+    @Published private(set) var mirror = Mirror()
+
+    // MARK: State
+
+    private enum Active {
+        /// A long press on an item, not lifted yet past the slop (read only: never lifted).
+        case press(Press)
+        /// The item follows the finger (lifted by a long press, or the selected item's body dragged).
+        case move(Move)
+        /// A corner of the selected item follows the finger.
+        case resize(Resize)
+    }
+
+    private struct Press {
+        var pageId: String
+        var item: PaperItem
+        var rect: CGRect
+        var anchor: CGPoint
+        var zoom: CGFloat
+        var blocked: Bool
+    }
+
+    private struct Move {
+        var pageId: String
+        var item: PaperItem
+        var start: CGRect
+        var anchor: CGPoint
+        var rect: CGRect
+        var zoom: CGFloat
+    }
+
+    private struct Resize {
+        var pageId: String
+        var item: PaperItem
+        var start: CGRect
+        var corner: PaperItemCorner
+        var rect: CGRect
+        var zoom: CGFloat
+    }
+
+    /// The one undo frame (§3.1 row 15): the page and how to bring it back.
+    private struct UndoFrame {
+        enum Kind {
+            /// Items were pasted: they go.
+            case added([String])
+            /// An item was moved, resized, edited or given another page: the copy `newId` goes back to `old` (a new id).
+            case replaced(newId: String, old: JSONValue)
+            /// An item was deleted: it comes back (a new id).
+            case deleted(JSONValue)
+        }
+
+        let id = UUID()
+        let pageId: String
+        let kind: Kind
+        let inkCount: Int
+        let createdAt: Date
+    }
+
+    private var active: Active?
+    private var undoFrame: UndoFrame?
+    private var undoTimer: EventDragTimer?
+    private var selectionTimer: EventDragTimer?
+    private var inkCount = 0
+    private var pasteGeneration = 0
+
+    private let clock: any EventDragClock
+    private let haptics: any EventHapticsPlaying
+    private let importer: any PaperItemImporting
+    private let makeId: () -> String
+    private let deviceId: @MainActor () -> String?
+
+    /// - Parameters: `clock` nil = the main queue's; `haptics` nil = `EventHaptics()` (silent in screenshot mode);
+    ///   `importer` nil = the media store's; `makeId` a new lower-case UUID (K-10); `deviceId` nil = this device's
+    ///   `identifierForVendor` (the items' `dev`).
+    init(board: PaperItemsBoard? = nil, clock: (any EventDragClock)? = nil, haptics: (any EventHapticsPlaying)? = nil,
+         importer: (any PaperItemImporting)? = nil, makeId: @escaping () -> String = { UUID().uuidString.lowercased() },
+         deviceId: (@MainActor () -> String?)? = nil) {
+        self.board = board ?? .shared
+        self.clock = clock ?? EventDragMainClock()
+        self.haptics = haptics ?? EventHaptics()
+        self.importer = importer ?? PaperItemMediaImporter()
+        self.makeId = makeId
+        self.deviceId = deviceId ?? { UIDevice.current.identifierForVendor?.uuidString }
+    }
+
+    /// The screen shows this controller (`EventDragController`'s `.item` reaches it through `handOff`).
+    func attach() {
+        Self.live = self
+    }
+
+    // MARK: - The canvas's questions
+
+    /// Every item the canvas's paper shows (the board's, per page; none on a year page), bottom first.
+    func placements() -> [ItemHit.Placed] {
+        guard let layout else { return [] }
+        let board = self.board
+        return ItemHit.placements(layout: layout, items: { board.items(pageId: $0) })
+    }
+
+    /// The topmost item at `point` (the canvas's paper units).
+    func item(at point: CGPoint) -> ItemHit.Placed? {
+        ItemHit.top(at: point, in: placements())
+    }
+
+    /// The canvas's `eventAt` for the items (after the events): the item under the finger as an `EventHit` of kind `.item`.
+    func eventHit(at point: CGPoint) -> EventHit? {
+        item(at: point).map(ItemHit.eventHit)
+    }
+
+    /// True while the canvas's gestures are this controller's (§3.2 R5): a press, a move or a resize runs.
+    var isActive: Bool { active != nil }
+
+    /// Which controller takes `gesture` (the screen's router, §3.2 R5): every case while an item's press, move or resize runs,
+    /// a press that begins on an item, and the drags and handles of the canvas's selection while an item is selected (the
+    /// canvas's selection box is the item's then). The overlay goes to both (`handle` keeps the geometry); the rest is the
+    /// events'.
+    func takes(_ gesture: EventGesture) -> Bool {
+        switch gesture {
+        case .pressBegan(let hit, _, _, _):
+            return hit?.kind == .item
+        case .moved, .ended, .cancelled:
+            return active != nil
+        case .selectedDrag, .handle:
+            return active != nil || selection != nil
+        case .overlay, .pressStrokes, .paperApplied, .palmRefused:
+            return false
+        }
+    }
+
+    /// `EventDragController`'s `.item` (a press the events' controller got): the live controller takes it.
+    static func handOff(_ hit: EventHit, paper: CGPoint, screen: CGPoint, zoom: CGFloat) {
+        live?.handle(.pressBegan(hit, paper: paper, screen: screen, zoom: zoom))
+    }
+
+    // MARK: - The canvas's gestures
+
+    /// One gesture of the canvas the router gave this controller (`takes`), or an overlay.
+    func handle(_ gesture: EventGesture) {
+        switch gesture {
+        case .pressBegan(let hit, let paper, _, let zoom):
+            if let hit, hit.kind == .item {
+                beginPress(hit, paper: paper, zoom: zoom)
+            } else {
+                // A press on something else: the selection and the menu go (one selection at a time, §3.2 R3).
+                cancelForScreen()
+            }
+        case .moved(let paper, _):
+            moved(to: paper)
+        case .ended(let paper, _, let moved):
+            ended(at: paper, moved: moved)
+        case .selectedDrag(let phase, let paper, _), .handle(_, let phase, let paper, _):
+            // R5: the canvas's handles of a selected item (`.top`, `.bottom`) move the item as its body does.
+            selectedDrag(phase, paper: paper)
+        case .cancelled:
+            putBack()
+        case .overlay(let geometry):
+            self.geometry = geometry
+        case .pressStrokes, .paperApplied, .palmRefused:
+            break
+        }
+        refreshMirror()
+    }
+
+    private func beginPress(_ hit: EventHit, paper: CGPoint, zoom: CGFloat) {
+        active = nil
+        lifted = false
+        hideMenu()
+        haptics.prepare()
+        guard let id = ItemHit.itemId(of: hit.eventId), let found = placements().last(where: { $0.item.id == id }) else {
+            deselect()
+            return
+        }
+        if readOnly {
+            // §3.14: nothing is lifted; a move asks for `.moveSelection`, a release in place shows the menu (open is allowed).
+            haptics.play(.press)
+            active = .press(Press(pageId: found.pageId, item: found.item, rect: found.rect, anchor: paper, zoom: zoom, blocked: true))
+            select(found, timed: false)
+            return
+        }
+        select(found, timed: false)
+        active = .move(Move(pageId: found.pageId, item: found.item, start: found.rect, anchor: paper, rect: found.rect, zoom: zoom))
+        lifted = true
+        haptics.play(.lift)
+    }
+
+    private func moved(to paper: CGPoint) {
+        switch active {
+        case .press(var press)?:
+            if press.blocked {
+                // Read only: the first move past the slop asks for the purchase, then nothing more.
+                onEffect(.blocked(.moveSelection))
+                press.blocked = false
+                active = .press(press)
+            }
+        case .move(var move)?:
+            move.rect = movedRect(move, to: paper)
+            active = .move(move)
+            selection?.rect = move.rect
+        case .resize, nil:
+            break
+        }
+    }
+
+    private func ended(at paper: CGPoint, moved: Bool) {
+        switch active {
+        case .press(let press)?:
+            active = nil
+            showMenu(pageId: press.pageId, item: press.item, rect: press.rect)
+        case .move(var move)?:
+            active = nil
+            lifted = false
+            move.rect = movedRect(move, to: paper)
+            if moved, move.rect != move.start {
+                commitMove(move)
+            } else {
+                // A long press let go in place: the menu (§3.1 row 14), the item stays selected.
+                selection?.rect = move.start
+                showMenu(pageId: move.pageId, item: move.item, rect: move.start)
+            }
+        case .resize, nil:
+            active = nil
+            lifted = false
+        }
+        restartSelectionTimer()
+    }
+
+    private func selectedDrag(_ phase: EventGesture.Phase, paper: CGPoint) {
+        switch phase {
+        case .began:
+            guard let selection else { return }
+            hideMenu()
+            guard !readOnly else {
+                onEffect(.blocked(.moveSelection))
+                return
+            }
+            stopSelectionTimer()
+            active = .move(Move(pageId: selection.pageId, item: selection.item, start: selection.rect, anchor: paper,
+                                rect: selection.rect, zoom: geometry?.zoom ?? 1))
+            lifted = true
+        case .changed:
+            moved(to: paper)
+        case .ended:
+            if case .move = active {
+                ended(at: paper, moved: true)
+            }
+        case .cancelled:
+            putBack()
+        }
+    }
+
+    /// The finger's item put back where it was, nothing written (a second finger, a Pencil, a palm, a scroll, a sheet, §3.2 R0).
+    private func putBack() {
+        switch active {
+        case .move(let move)?:
+            selection?.rect = move.start
+        case .resize(let resize)?:
+            selection?.rect = resize.start
+        case .press, nil:
+            break
+        }
+        active = nil
+        lifted = false
+        restartSelectionTimer()
+    }
+
+    // MARK: - The corners (`ItemHandlesView`, §3.1 row 13)
+
+    /// A corner of the selected item dragged by a finger or the pointer (`paper`: the canvas's paper units). Photos and PDFs
+    /// keep their ratio; a label changes its width only (its height follows its words). At least 44 pt on the screen, at
+    /// most the page's width, inside the owner page.
+    func resize(_ corner: PaperItemCorner, phase: EventGesture.Phase, paper: CGPoint) {
+        switch phase {
+        case .began:
+            guard let selection, active == nil else { return }
+            hideMenu()
+            guard !readOnly else {
+                onEffect(.blocked(.moveSelection))
+                return
+            }
+            stopSelectionTimer()
+            active = .resize(Resize(pageId: selection.pageId, item: selection.item, start: selection.rect, corner: corner,
+                                    rect: selection.rect, zoom: geometry?.zoom ?? 1))
+            lifted = true
+        case .changed:
+            guard case .resize(var resize)? = active else { return }
+            resize.rect = resizedRect(resize, to: paper)
+            active = .resize(resize)
+            selection?.rect = resize.rect
+        case .ended:
+            guard case .resize(var resize)? = active else { return }
+            resize.rect = resizedRect(resize, to: paper)
+            active = nil
+            lifted = false
+            if resize.rect != resize.start {
+                commitResize(resize)
+            } else {
+                selection?.rect = resize.start
+            }
+            restartSelectionTimer()
+        case .cancelled:
+            putBack()
+        }
+        refreshMirror()
+    }
+
+    /// `resize(_:phase:paper:)` with a point of the screen (the overlay's coordinates, `geometry`).
+    func resize(_ corner: PaperItemCorner, phase: EventGesture.Phase, screen: CGPoint) {
+        let paper = geometry?.paperPoint(screen: screen) ?? screen
+        resize(corner, phase: phase, paper: paper)
+    }
+
+    /// A Pencil touched a handle (§3.2 R5: the selection goes; that touch writes nothing).
+    func pencilTouchedHandle() {
+        putBack()
+        deselect()
+        refreshMirror()
+    }
+
+    // MARK: - Taps (§3.2 R2, R3)
+
+    /// A finger's single tap on `point` with no event under it (the screen asks the events first). With an item selected or
+    /// its menu shown, the tap only clears it — unless it is on that item, which opens; otherwise the item under it opens.
+    /// True when the tap was this controller's (the screen does nothing else).
+    func tap(at point: CGPoint) -> Bool {
+        let shown = selection?.item.id ?? menu?.item.id
+        let found = item(at: point)
+        if let shown {
+            deselect()
+            hideMenu()
+            guard let found, found.item.id == shown else { refreshMirror(); return true }
+            open(found)
+            refreshMirror()
+            return true
+        }
+        guard let found else { return false }
+        open(found)
+        refreshMirror()
+        return true
+    }
+
+    /// A tap on an event while an item is selected or its menu is shown: it only clears them (true), as R3.
+    func tapOnEvent() -> Bool {
+        guard selection != nil || menu != nil else { return false }
+        deselect()
+        hideMenu()
+        refreshMirror()
+        return true
+    }
+
+    /// 「開く」: the big view of a photo or a PDF, the sheet of a label (never stopped by read only, §3.14).
+    func open(_ placed: ItemHit.Placed) {
+        switch placed.item.kind {
+        case .photo, .pdf:
+            presentation = .preview(pageId: placed.pageId, item: placed.item)
+        case .text:
+            presentation = .label(pageId: placed.pageId, item: placed.item)
+        }
+    }
+
+    /// The views closed what they presented.
+    func dismissPresentation() {
+        presentation = nil
+    }
+
+    // MARK: - The menu (§3.1 row 14)
+
+    /// A row of the menu chosen.
+    func choose(_ action: PaperItemMenuAction) {
+        guard let menu else { return }
+        hideMenu()
+        if let gate = action.gate, readOnly {
+            onEffect(.blocked(gate))
+            refreshMirror()
+            return
+        }
+        let placed = ItemHit.Placed(pageId: menu.pageId, item: menu.item, rect: menu.rect)
+        switch action {
+        case .open:
+            open(placed)
+        case .pages:
+            presentation = .pages(pageId: menu.pageId, item: menu.item)
+        case .delete:
+            delete(pageId: menu.pageId, item: menu.item)
+        case .extra:
+            onExtra?(action, menu.pageId, menu.item)
+        }
+        refreshMirror()
+    }
+
+    /// The menu goes without a choice (a tap outside, a scroll).
+    func dismissMenu() {
+        hideMenu()
+        refreshMirror()
+    }
+
+    // MARK: - Writes
+
+    private func commitMove(_ move: Move) {
+        guard let frame = pageFrame(move.pageId) else { return putBackAfterRefusal(move.start) }
+        let local = move.rect.offsetBy(dx: -frame.x, dy: 0)
+        guard let placement = PaperItems.place(paperRect: local, layout: frame.layout) else { return putBackAfterRefusal(move.start) }
+        let newId = makeId()
+        let now = nowMs
+        guard let old = storedJSON(pageId: move.pageId, id: move.item.id),
+              let page = write(move.pageId, { PaperItemEdit.replace(id: move.item.id, newId: newId, in: $0, now: now) { obj in
+                  obj["cell"] = .string(placement.cell)
+                  obj["rect"] = PaperItem.rectJSON(placement.rect)
+                  if let day = placement.day { obj["day"] = .string(day) } else { obj["day"] = nil }
+              } }) else { return putBackAfterRefusal(move.start) }
+        haptics.play(.drop)
+        reselect(pageId: move.pageId, id: newId, in: page)
+        keepUndo(UndoFrame(pageId: move.pageId, kind: .replaced(newId: newId, old: old), inkCount: inkCount, createdAt: clock.now),
+                 notice: "toast.item.moved")
+    }
+
+    private func commitResize(_ resize: Resize) {
+        guard let frame = pageFrame(resize.pageId) else { return putBackAfterRefusal(resize.start) }
+        let local = resize.rect.offsetBy(dx: -frame.x, dy: 0)
+        guard let placement = PaperItems.place(paperRect: local, layout: frame.layout) else { return putBackAfterRefusal(resize.start) }
+        let newId = makeId()
+        let now = nowMs
+        guard let old = storedJSON(pageId: resize.pageId, id: resize.item.id),
+              let page = write(resize.pageId, { PaperItemEdit.replace(id: resize.item.id, newId: newId, in: $0, now: now) { obj in
+                  obj["cell"] = .string(placement.cell)
+                  obj["rect"] = PaperItem.rectJSON(placement.rect)
+                  if let day = placement.day { obj["day"] = .string(day) } else { obj["day"] = nil }
+              } }) else { return putBackAfterRefusal(resize.start) }
+        haptics.play(.drop)
+        reselect(pageId: resize.pageId, id: newId, in: page)
+        keepUndo(UndoFrame(pageId: resize.pageId, kind: .replaced(newId: newId, old: old), inkCount: inkCount, createdAt: clock.now),
+                 notice: "toast.item.resized")
+    }
+
+    /// 「削除」 (no question: 「取り消す」 or ↶ brings it back, §3.1 row 14).
+    func delete(pageId: String, item: PaperItem) {
+        guard !readOnly else {
+            onEffect(.blocked(.deleteSelection))
+            return
+        }
+        let now = nowMs
+        guard let old = storedJSON(pageId: pageId, id: item.id),
+              write(pageId, { PaperItemEdit.remove(ids: [item.id], from: $0, now: now) }) != nil else { return }
+        if selection?.item.id == item.id { deselect() }
+        keepUndo(UndoFrame(pageId: pageId, kind: .deleted(old), inkCount: inkCount, createdAt: clock.now), notice: "toast.item.deleted")
+        refreshMirror()
+    }
+
+    /// The label sheet's 「完了」 on an existing label (the words, the colour or the size changed): a copy with a new id, its
+    /// height made to fit the words at its width (§3.1 row 13).
+    func editLabel(pageId: String, item: PaperItem, draft: PaperItemLabelDraft) {
+        guard !readOnly else {
+            onEffect(.blocked(.moveSelection))
+            return
+        }
+        guard item.kind == .text else { return }
+        let height = PaperLabelText.height(text: draft.text, width: item.rect.width, size: draft.size)
+        let newId = makeId()
+        let now = nowMs
+        guard let old = storedJSON(pageId: pageId, id: item.id),
+              let page = write(pageId, { PaperItemEdit.replace(id: item.id, newId: newId, in: $0, now: now) { obj in
+                  obj["text"] = .string(draft.text)
+                  obj["color"] = .string(draft.color.rawValue)
+                  obj["size"] = .number(draft.size.lu)
+                  obj["rect"] = PaperItem.rectJSON(CGRect(origin: item.rect.origin, size: CGSize(width: item.rect.width, height: height)))
+              } }) else { return }
+        if selection?.item.id == item.id { reselect(pageId: pageId, id: newId, in: page) }
+        keepUndo(UndoFrame(pageId: pageId, kind: .replaced(newId: newId, old: old), inkCount: inkCount, createdAt: clock.now), notice: nil)
+        refreshMirror()
+    }
+
+    /// 「表示するページ」's choice (§3.9): the page's picture is made (`PDFImport.choosePage`), then a copy of the item with
+    /// a new id shows it (`img`, `page`, `iw`, `ih`, `ib`).
+    func choosePage(_ number: Int, pageId: String, item: PaperItem) {
+        guard !readOnly else {
+            onEffect(.blocked(.moveSelection))
+            return
+        }
+        guard item.kind == .pdf, let doc = item.doc, number >= 1, number != item.page else { return }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let picture: MediaImported
+            do {
+                picture = try await self.importer.pdfPage(documentSha: doc, page: number)
+            } catch {
+                self.onEffect(.toast(L.text("import.pdfRefused"), isError: true, undo: nil))
+                return
+            }
+            let newId = self.makeId()
+            let now = self.nowMs
+            guard let old = self.storedJSON(pageId: pageId, id: item.id),
+                  let page = self.write(pageId, { PaperItemEdit.replace(id: item.id, newId: newId, in: $0, now: now) { obj in
+                      obj["img"] = .string(picture.sha)
+                      obj["page"] = .number(Double(number))
+                      obj["iw"] = .number(Double(picture.w))
+                      obj["ih"] = .number(Double(picture.h))
+                      obj["ib"] = .number(Double(picture.bytes))
+                  } }) else { return }
+            if self.selection?.item.id == item.id { self.reselect(pageId: pageId, id: newId, in: page) }
+            self.keepUndo(UndoFrame(pageId: pageId, kind: .replaced(newId: newId, old: old), inkCount: self.inkCount,
+                                    createdAt: self.clock.now), notice: nil)
+            self.refreshMirror()
+        }
+    }
+
+    // MARK: - Paste (§3.1 rows 2–6, §3.5)
+
+    /// The tap on 「貼る」 before its menu (§3.1 rows 5 and 23): read only asks for the purchase (`.draw`), a year page shows its
+    /// toast; true then (no menu).
+    func refusesPaste() -> Bool {
+        guard !readOnly else {
+            onEffect(.blocked(.draw))
+            return true
+        }
+        return refusesYear()
+    }
+
+    /// A year page: the toast 「年のページには貼れません…」 (true).
+    private func refusesYear() -> Bool {
+        guard let target = pasteTarget(), let frame = pageFrame(target.pageId) else { return false }
+        guard frame.layout.kind == .year else { return false }
+        onEffect(.toast(L.text("paste.yearRefused"), isError: false, undo: nil))
+        return true
+    }
+
+    /// 「文字の札」: the label sheet for a new label on the page a paste goes to (`presentation`).
+    func newLabel() {
+        guard let target = beginPaste() else { return }
+        presentation = .label(pageId: target.pageId, item: nil)
+    }
+
+    /// Photos from the picker (`.picker`: the views' own copies, taken with `copy: false` and removed after) or one picture
+    /// file (`.file`: a security-scoped URL, copied). Up to the page's room (30 items); the rest is told.
+    func pastePictures(_ urls: [URL], origin: PhotoImport.Origin, copy: Bool) {
+        guard let target = beginPaste() else {
+            if origin == .picker, !copy { urls.forEach { try? FileManager.default.removeItem(at: $0) } }
+            return
+        }
+        let room = PaperItems.room(in: page(target.pageId) ?? InkPage(pageId: target.pageId))
+        guard room > 0 else {
+            onEffect(.toast(L.text("paste.full"), isError: false, undo: nil))
+            if origin == .picker, !copy { urls.forEach { try? FileManager.default.removeItem(at: $0) } }
+            return
+        }
+        let taken = Array(urls.prefix(room))
+        let skipped = urls.count - taken.count
+        if origin == .picker, !copy { urls.dropFirst(taken.count).forEach { try? FileManager.default.removeItem(at: $0) } }
+        pasteGeneration += 1
+        let generation = pasteGeneration
+        importing = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            var added: [String] = []
+            var failure: String?
+            var notAdded = 0
+            var lastPage: InkPage?
+            var done = 0
+            defer {
+                // The picker's copies not imported (the page changed) go too.
+                if origin == .picker, !copy { taken.dropFirst(done).forEach { try? FileManager.default.removeItem(at: $0) } }
+            }
+            for (index, url) in taken.enumerated() {
+                defer {
+                    if origin == .picker, !copy { try? FileManager.default.removeItem(at: url) }
+                    done = index + 1
+                }
+                let imported: MediaImported
+                do {
+                    imported = try await self.importer.picture(at: url, origin: origin, copy: copy)
+                } catch {
+                    failure = (error as? PhotoImport.Failure) == .tooLarge ? "import.imageTooLarge" : "import.photoFailed"
+                    continue
+                }
+                // §3.5: the heading's page changed meanwhile (K-3): what is not added yet is not added.
+                guard generation == self.pasteGeneration, self.pasteTarget()?.pageId == target.pageId else {
+                    notAdded = taken.count - index
+                    break
+                }
+                let size = CGSize(width: max(1, imported.w), height: max(1, imported.h))
+                guard let item = self.newItem(kind: .photo, size: size, target: target, step: added.count, configure: { item in
+                    item.img = imported.sha
+                    item.iw = imported.w
+                    item.ih = imported.h
+                    item.ib = Int(imported.bytes)
+                }), let page = self.add(item, to: target.pageId) else { continue }
+                added.append(item.id)
+                lastPage = page
+            }
+            self.endPaste(target: target, added: added, lastPage: lastPage, skipped: skipped, notAdded: notAdded, failure: failure)
+        }
+    }
+
+    /// One file from `fileImporter` (`[.pdf, .image]`): a PDF becomes a PDF item (§3.9), a picture a photo (§3.8, `.file`).
+    func pasteFile(_ url: URL) {
+        let isPDF = UTType(filenameExtension: url.pathExtension.lowercased())?.conforms(to: .pdf) ?? false
+        guard isPDF else {
+            pastePictures([url], origin: .file, copy: true)
+            return
+        }
+        guard let target = beginPaste() else { return }
+        guard PaperItems.room(in: page(target.pageId) ?? InkPage(pageId: target.pageId)) > 0 else {
+            onEffect(.toast(L.text("paste.full"), isError: false, undo: nil))
+            return
+        }
+        pasteGeneration += 1
+        let generation = pasteGeneration
+        importing = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let imported: PDFImport.Imported
+            do {
+                imported = try await self.importer.pdf(at: url)
+            } catch {
+                let key = (error as? PDFImport.Failure) == .tooLarge ? "import.pdfTooLarge" : "import.pdfRefused"
+                self.endPaste(target: target, added: [], lastPage: nil, skipped: 0, notAdded: 0, failure: key)
+                return
+            }
+            guard generation == self.pasteGeneration, self.pasteTarget()?.pageId == target.pageId else {
+                self.endPaste(target: target, added: [], lastPage: nil, skipped: 0, notAdded: 1, failure: nil)
+                return
+            }
+            let picture = imported.picture
+            let size = CGSize(width: max(1, picture.w), height: max(1, picture.h))
+            var added: [String] = []
+            var lastPage: InkPage?
+            if let item = self.newItem(kind: .pdf, size: size, target: target, step: 0, configure: { item in
+                item.img = picture.sha
+                item.iw = picture.w
+                item.ih = picture.h
+                item.ib = Int(picture.bytes)
+                item.doc = imported.document.sha
+                item.db = Int(imported.document.bytes)
+                item.page = imported.page
+                item.pages = max(1, imported.document.pages)
+                item.name = String(imported.name.prefix(PaperItem.maxNameLength))
+            }), let page = self.add(item, to: target.pageId) {
+                added.append(item.id)
+                lastPage = page
+            }
+            self.endPaste(target: target, added: added, lastPage: lastPage, skipped: 0, notAdded: 0, failure: nil)
+        }
+    }
+
+    /// The label sheet's 「貼る」 (§3.1 row 4): in the middle of the paper seen, selected; its height fits its words.
+    func pasteLabel(_ draft: PaperItemLabelDraft) {
+        guard let target = beginPaste() else { return }
+        guard PaperItems.room(in: page(target.pageId) ?? InkPage(pageId: target.pageId)) > 0 else {
+            onEffect(.toast(L.text("paste.full"), isError: false, undo: nil))
+            return
+        }
+        let width = PaperItemStyle.labelWidth
+        let height = PaperLabelText.height(text: draft.text, width: width, size: draft.size)
+        guard let item = newItem(kind: .text, size: CGSize(width: width, height: height), target: target, step: 0, exact: true,
+                                 configure: { item in
+                                     item.text = draft.text
+                                     item.color = draft.color.rawValue
+                                     item.size = draft.size.lu
+                                 }),
+              let page = add(item, to: target.pageId) else { return }
+        endPaste(target: target, added: [item.id], lastPage: page, skipped: 0, notAdded: 0, failure: nil)
+    }
+
+    /// The gates of every paste: read only (`.draw`), a year page (the toast), a page to paste on.
+    private func beginPaste() -> PaperItemPasteTarget? {
+        guard !readOnly else {
+            onEffect(.blocked(.draw))
+            return nil
+        }
+        guard let target = pasteTarget() else { return nil }
+        if refusesYear() { return nil }
+        guard pageFrame(target.pageId) != nil else { return nil }
+        cancelForScreen()
+        return target
+    }
+
+    private func endPaste(target: PaperItemPasteTarget, added: [String], lastPage: InkPage?, skipped: Int, notAdded: Int,
+                          failure: String?) {
+        importing = false
+        if let lastPage, let last = added.last {
+            reselect(pageId: target.pageId, id: last, in: lastPage)
+            keepUndo(UndoFrame(pageId: target.pageId, kind: .added(added), inkCount: inkCount, createdAt: clock.now), notice: nil)
+        }
+        if notAdded > 0 {
+            onEffect(.toast(L.plural("paste.pageChanged", count: notAdded, L.count(notAdded)), isError: false, undo: nil))
+        } else if skipped > 0 {
+            onEffect(.toast(L.plural("paste.someSkipped", count: skipped, L.count(skipped)), isError: false, undo: nil))
+        } else if let failure {
+            onEffect(.toast(L.text(failure), isError: true, undo: nil))
+        }
+        refreshMirror()
+    }
+
+    /// A new item of `kind` whose long side is 40% of the short side of the paper seen (at least 44 pt, at most the page's
+    /// width; `exact`: `size` as it is, a label), in the middle of the paper seen, `step` × 20 pt right and down, inside the
+    /// target page, filed under the cell of its centre (`PaperItems.place`).
+    private func newItem(kind: PaperItemKind, size: CGSize, target: PaperItemPasteTarget, step: Int, exact: Bool = false,
+                         configure: (inout PaperItem) -> Void) -> PaperItem? {
+        guard let frame = pageFrame(target.pageId), size.width > 0, size.height > 0 else { return nil }
+        let zoom = target.zoom.isFinite && target.zoom > 0 ? target.zoom : 1
+        var rectSize = size
+        if !exact {
+            let long = Self.pasteShare * min(target.visible.width, target.visible.height)
+            let side = min(max(long, Self.minScreenSide / zoom), frame.layout.size.width)
+            let scale = side / max(size.width, size.height)
+            rectSize = CGSize(width: size.width * scale, height: size.height * scale)
+        }
+        let offset = CGFloat(step) * Self.pasteStep / zoom
+        let center = CGPoint(x: target.visible.midX - frame.x + offset, y: target.visible.midY + offset)
+        let local = CGRect(x: center.x - rectSize.width / 2, y: center.y - rectSize.height / 2,
+                           width: rectSize.width, height: rectSize.height)
+        guard let placement = PaperItems.place(paperRect: local, layout: frame.layout) else { return nil }
+        var item = PaperItem(id: makeId(), kind: kind, cell: placement.cell, rect: placement.rect, t: nowMs, dev: deviceId(),
+                             day: placement.day)
+        configure(&item)
+        return item
+    }
+
+    private func add(_ item: PaperItem, to pageId: String) -> InkPage? {
+        let now = nowMs
+        return write(pageId) { page in
+            guard PaperItems.room(in: page) > 0 else { return page }
+            return PaperItemEdit.add(item.jsonValue, id: item.id, to: page, now: now)
+        }
+    }
+
+    // MARK: - Undo (§3.1 row 15)
+
+    /// The person's own ink (the screen's notice of it): after it, ↶ is the ink's (RI-26).
+    func noteOwnInk() {
+        inkCount += 1
+        refreshMirror()
+    }
+
+    /// May ↶ undo the item's last write? A frame younger than 10 minutes, no ink of the person's after it, not read only.
+    var canUndo: Bool {
+        guard let frame = undoFrame, !readOnly else { return false }
+        return frame.inkCount == inkCount && clock.now.timeIntervalSince(frame.createdAt) < Self.undoLifetime
+    }
+
+    /// The toolbar's ↶ (after the screen's `.undoRedo` gate): what runs is put back and the selection goes; then true when
+    /// the item's frame was undone, false when ↶ is the events' or the ink's.
+    func undo() -> Bool {
+        cancelForScreen()
+        guard canUndo, let frame = undoFrame else { return false }
+        restore(frame)
+        return true
+    }
+
+    /// 「取り消す」 of the toast: the frame it was shown for, whatever ink came meanwhile. Another frame's id: nothing.
+    func undoFromToast(_ frameId: UUID) {
+        guard let frame = undoFrame, frame.id == frameId else { return }
+        guard clock.now.timeIntervalSince(frame.createdAt) < Self.undoLifetime else {
+            discardUndo()
+            return
+        }
+        cancelForScreen()
+        restore(frame)
+    }
+
+    /// Forgets the frame (an event's write, the page or the kind changed, the account, 全て消す, an import).
+    func discardUndo() {
+        undoTimer?.cancel()
+        undoTimer = nil
+        undoFrame = nil
+        refreshMirror()
+    }
+
+    /// The events' controller showed a toast with its own frame (`EventDragEffect.toast(_, undo:)`): one frame at a time.
+    func eventKeptUndo() {
+        discardUndo()
+    }
+
+    private func restore(_ frame: UndoFrame) {
+        discardUndo()
+        guard !readOnly else {
+            onEffect(.blocked(.undoRedo))
+            return
+        }
+        let now = nowMs
+        let written: InkPage?
+        switch frame.kind {
+        case .added(let ids):
+            written = write(frame.pageId) { PaperItemEdit.remove(ids: Set(ids), from: $0, now: now) }
+        case .replaced(let newId, let old):
+            let fresh = makeId()
+            written = write(frame.pageId) { page in
+                PaperItemEdit.replace(id: newId, newId: fresh, in: page, now: now) { obj in
+                    guard case .object(let stored) = old else { return }
+                    obj = stored
+                }
+            }
+        case .deleted(let old):
+            let fresh = makeId()
+            written = write(frame.pageId) { PaperItemEdit.add(old, id: fresh, to: $0, now: now) }
+        }
+        if written != nil {
+            haptics.play(.drop)
+            onEffect(.toast(L.text("toast.event.undone"), isError: false, undo: nil))
+        } else {
+            haptics.play(.refuse)
+            onEffect(.toast(L.text("toast.event.changedElsewhere"), isError: false, undo: nil))
+        }
+        refreshMirror()
+    }
+
+    private func keepUndo(_ frame: UndoFrame, notice: String?) {
+        undoTimer?.cancel()
+        undoFrame = frame
+        let id = frame.id
+        undoTimer = clock.schedule(after: Self.undoLifetime) { [weak self] in
+            guard let self, self.undoFrame?.id == id else { return }
+            self.discardUndo()
+        }
+        onEffect(.keptUndo)
+        if let notice {
+            onEffect(.toast(L.text(notice), isError: false, undo: id))
+        }
+        refreshMirror()
+    }
+
+    // MARK: - The screen's moments
+
+    /// A button outside the paper, a sheet, the tool, a page that opens: what follows the finger goes back unwritten, the
+    /// selection and the menu go.
+    func cancelForScreen() {
+        if active != nil { putBack() }
+        deselect()
+        hideMenu()
+        refreshMirror()
+    }
+
+    /// A stroke began on the paper (`onPenDown`): the selection and the menu go.
+    func penDown() {
+        cancelForScreen()
+    }
+
+    /// The screen opens a page (`show`): as `cancelForScreen`; the frame goes with the page when `dropsUndo`.
+    func pageWillOpen(dropsUndo: Bool) {
+        cancelForScreen()
+        if dropsUndo { discardUndo() }
+    }
+
+    /// The app went to the background: the frame goes, what runs is put back.
+    func appWentToBackground() {
+        cancelForScreen()
+        discardUndo()
+    }
+
+    // MARK: - Helpers
+
+    private var nowMs: Int64 {
+        InkPage.itemClock(clock.now)
+    }
+
+    /// Writes through the screen, then puts the page's items on the board and tells the screen (`MediaSync.pageEdited`).
+    private func write(_ pageId: String, _ edit: (InkPage) -> InkPage) -> InkPage? {
+        guard let page = applyEdit(pageId, edit) else { return nil }
+        board.set(page: page)
+        onEffect(.pageEdited(page))
+        return page
+    }
+
+    /// The JSON the page stores for the item (every key, also a later version's).
+    private func storedJSON(pageId: String, id: String) -> JSONValue? {
+        guard let page = page(pageId), page.deleted[id] == nil else { return nil }
+        return page.unknownStrokes[id]
+    }
+
+    /// The owner page's layout and its x on the canvas's paper (the slot's origin on a joined window, else 0).
+    private func pageFrame(_ pageId: String) -> (layout: any PageLayout, x: CGFloat)? {
+        guard let layout else { return nil }
+        if let span = layout as? SpanLayout {
+            guard let slot = span.slot(ofPage: pageId) else { return nil }
+            return (span.pages[slot], span.origin(ofSlot: slot))
+        }
+        return layout.pageId == pageId ? (layout, 0) : nil
+    }
+
+    /// The move's rect under the finger, kept inside the owner page's paper (`PaperItems.clamped`, §1.6 8). No snapping.
+    private func movedRect(_ move: Move, to paper: CGPoint) -> CGRect {
+        guard paper.x.isFinite, paper.y.isFinite else { return move.rect }
+        let moved = move.start.offsetBy(dx: paper.x - move.anchor.x, dy: paper.y - move.anchor.y)
+        return clampedIntoPage(moved, pageId: move.pageId, cell: move.item.cell) ?? move.rect
+    }
+
+    /// A rect of the canvas's paper moved inside the owner page (through the cell `cell` of the page's layout).
+    private func clampedIntoPage(_ rect: CGRect, pageId: String, cell: String) -> CGRect? {
+        guard let frame = pageFrame(pageId), let cellRect = frame.layout.cells[CellKey(raw: cell)] else { return nil }
+        let origin = CGPoint(x: frame.x + cellRect.minX, y: cellRect.minY)
+        let relative = rect.offsetBy(dx: -origin.x, dy: -origin.y)
+        return PaperItems.clamped(relative, cell: cell, layout: frame.layout).offsetBy(dx: origin.x, dy: origin.y)
+    }
+
+    /// The resize's rect: the corner opposite `corner` stays; photos and PDFs keep the ratio of where they began, a label
+    /// changes its width only (its height fits its words); at least 44 pt on the screen, at most the page's width; inside the
+    /// owner page.
+    private func resizedRect(_ resize: Resize, to paper: CGPoint) -> CGRect {
+        guard paper.x.isFinite, paper.y.isFinite, let frame = pageFrame(resize.pageId) else { return resize.rect }
+        let start = resize.start
+        let fixed: CGPoint
+        switch resize.corner {
+        case .tl: fixed = CGPoint(x: start.maxX, y: start.maxY)
+        case .tr: fixed = CGPoint(x: start.minX, y: start.maxY)
+        case .bl: fixed = CGPoint(x: start.maxX, y: start.minY)
+        case .br: fixed = CGPoint(x: start.minX, y: start.minY)
+        }
+        let zoom = resize.zoom.isFinite && resize.zoom > 0 ? resize.zoom : 1
+        let minSide = Self.minScreenSide / zoom
+        let maxWidth = frame.layout.size.width
+        var width = abs(paper.x - fixed.x)
+        var height = abs(paper.y - fixed.y)
+        if resize.item.kind == .text {
+            width = min(max(width, minSide), maxWidth)
+            let draft = PaperItemLabelDraft(item: resize.item)
+            height = PaperLabelText.height(text: draft.text, width: width, size: draft.size)
+        } else {
+            let ratio = start.height > 0 ? start.width / start.height : 1
+            // The larger of the two moves decides (the corner follows the finger's farther axis).
+            let scale = max(width / max(start.width, 0.001), height / max(start.height, 0.001))
+            width = start.width * scale
+            height = start.height * scale
+            let smallest = min(width, height)
+            if smallest < minSide {
+                let up = minSide / max(smallest, 0.001)
+                width *= up
+                height *= up
+            }
+            if width > maxWidth {
+                width = maxWidth
+                height = width / max(ratio, 0.001)
+            }
+        }
+        let x = resize.corner == .tl || resize.corner == .bl ? fixed.x - width : fixed.x
+        let y = resize.corner == .tl || resize.corner == .tr ? fixed.y - height : fixed.y
+        let rect = CGRect(x: x, y: y, width: width, height: height)
+        return clampedIntoPage(rect, pageId: resize.pageId, cell: resize.item.cell) ?? rect
+    }
+
+    private func putBackAfterRefusal(_ start: CGRect) {
+        selection?.rect = start
+        haptics.play(.refuse)
+        refreshMirror()
+    }
+
+    private func select(_ placed: ItemHit.Placed, timed: Bool = true) {
+        selection = Selection(pageId: placed.pageId, item: placed.item, rect: placed.rect)
+        if timed { restartSelectionTimer() } else { stopSelectionTimer() }
+    }
+
+    /// Selects the item `id` of `page` where the paper draws it now (after a write: the board holds the page).
+    private func reselect(pageId: String, id: String, in page: InkPage) {
+        if let found = placements().last(where: { $0.pageId == pageId && $0.item.id == id }) {
+            select(found)
+        } else {
+            deselect()
+        }
+    }
+
+    private func deselect() {
+        stopSelectionTimer()
+        if selection != nil { selection = nil }
+    }
+
+    private func showMenu(pageId: String, item: PaperItem, rect: CGRect) {
+        menu = Menu(pageId: pageId, item: item, rect: rect, actions: PaperItemMenu.actions(kind: item.kind, extras: menuExtras(item)))
+    }
+
+    private func hideMenu() {
+        if menu != nil { menu = nil }
+    }
+
+    private func restartSelectionTimer() {
+        stopSelectionTimer()
+        guard selection != nil, active == nil else { return }
+        selectionTimer = clock.schedule(after: Self.selectionTimeout) { [weak self] in
+            guard let self, self.active == nil, self.menu == nil else { return }
+            self.deselect()
+            self.refreshMirror()
+        }
+    }
+
+    private func stopSelectionTimer() {
+        selectionTimer?.cancel()
+        selectionTimer = nil
+    }
+
+    /// The window moved or another page opened: an item that is no longer on the canvas's paper is let go.
+    private func layoutChanged() {
+        guard let shown = selection ?? menu.map({ Selection(pageId: $0.pageId, item: $0.item, rect: $0.rect) }) else { return }
+        guard let found = placements().last(where: { $0.pageId == shown.pageId && $0.item.id == shown.item.id }) else {
+            cancelForScreen()
+            return
+        }
+        if active == nil, selection != nil { selection?.rect = found.rect }
+        if menu != nil { menu?.rect = found.rect }
+        refreshMirror()
+    }
+
+    private func sameLayout(_ a: (any PageLayout)?, _ b: (any PageLayout)?) -> Bool {
+        switch (a, b) {
+        case (nil, nil): return true
+        case (let a?, let b?): return a.pageId == b.pageId && a.size == b.size && a.kind == b.kind
+            && (a as? SpanLayout)?.pages.map(\.pageId) == (b as? SpanLayout)?.pages.map(\.pageId)
+        default: return false
+        }
+    }
+
+    private func refreshMirror() {
+        let now = Mirror(selectionRect: selection?.rect ?? menu?.rect, undoable: !readOnly && undoFrame.map { $0.inkCount == inkCount } == true,
+                         active: active != nil, presenting: presentation != nil)
+        if mirror != now { mirror = now }
+    }
+}
