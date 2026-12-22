@@ -4078,3 +4078,15 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
           # hangs, fails or writes no JSON once and twice. Not run on GitHub's machines yet: the first run that uses it shows
           # it in the step's log, "make simulator: ipadmini ... made: <udid>".
 ```
+
+## N241 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §5.4, §6.1; the contract's fifth edition): the quick lane also names the 6 app
+      # unit test classes of 1.7 that D0's 18 (N233) did not: ExportBuilderItemsTests, MediaStoreImageSourceTests,
+      # PasteMenuTests, ItemPreviewTests and ItemViewWiringTests (G's, §5.4's fifth edition) and LabelSheetTests (the
+      # label sheet's, found in the tests as written; not in §5.4's list), each by its whole name. So the 24 test
+      # classes that 1.7 adds to Tests/TegakiCalendarTests all run in the quick lane: on the integrated tree the
+      # lane finds 137 classes, 1.6.1's 113 and 1.7's 24, of the app's 167 (143 before 1.7). Every class 1.6.1's
+      # lane found is still found; no other class name is met.
+```
