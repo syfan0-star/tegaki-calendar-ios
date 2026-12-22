@@ -169,6 +169,7 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
         model.showDrawing = { [weak self] drawing in self?.show(drawing) }
         apply(settings, force: true)
         show(model.drawing())
+        model.onCanvas?(canvas, true)
     }
 
     /// SwiftUI drew again: new settings are applied; a page changed from outside is shown on the next turn (never inside the
@@ -188,6 +189,7 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
     func detach() {
         model.showDrawing = nil
         canvas?.delegate = nil
+        if let canvas { model.onCanvas?(canvas, false) }
         canvas = nil
     }
 

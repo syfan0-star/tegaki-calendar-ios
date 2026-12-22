@@ -54,6 +54,23 @@ final class CardMarginCanvasTests: XCTestCase {
         XCTAssertEqual(canvas.drawingPolicy, .anyInput, "on: a finger that starts in the margin writes")
     }
 
+    /// The card's frame hears of the margin's canvas (§3.5: its `CardScrollView.margin`, for 「指でも書く」 and start4).
+    func testTheFrameHearsOfTheCanvasMadeAndLetGo() {
+        let model = bed.model(.day(d2))
+        var heard: [(PKCanvasView, Bool)] = []
+        model.onCanvas = { heard.append(($0, $1)) }
+        let (canvas, coordinator) = attached(model, settings())
+        XCTAssertEqual(heard.count, 1)
+        XCTAssertTrue(heard.first?.0 === canvas)
+        XCTAssertEqual(heard.first?.1, true)
+        coordinator.detach()
+        XCTAssertEqual(heard.count, 2)
+        XCTAssertTrue(heard.last?.0 === canvas)
+        XCTAssertEqual(heard.last?.1, false)
+        coordinator.detach()
+        XCTAssertEqual(heard.count, 2, "let go once")
+    }
+
     func testDrawingIsOffWithTheLassoTheEventToolAndReadOnly() {
         let model = bed.model(.day(d2))
         let (canvas, coordinator) = attached(model, settings())
