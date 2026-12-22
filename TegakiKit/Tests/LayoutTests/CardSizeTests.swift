@@ -3,7 +3,7 @@ import Foundation
 import CoreGraphics
 import Layout
 
-/// 1.8 (docs/R1_8_CONTRACT.md §3.5, §5.4, 0r-11): the open card's size and place.
+/// 1.8 (docs/R1_8_CONTRACT.md §3.5, §5.4, RF-18, 0r-11): the open card's size and place.
 final class CardSizeTests: XCTestCase {
     func testTheIPadSizes() {
         // iPad 13 inch landscape (1376 × 1032): 720 wide, 86 % of 1032 = 887.52 → 887.

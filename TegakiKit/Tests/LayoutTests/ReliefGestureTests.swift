@@ -3,7 +3,7 @@ import Foundation
 import CoreGraphics
 import Layout
 
-/// 1.8 (docs/R1_8_CONTRACT.md §2.1, §3.3, §3.5, §5.4, RF-3〜RF-7, RF-35〜RF-37, RF-50; L288 4, L289): the hand's numbers and
+/// 1.8 (docs/R1_8_CONTRACT.md §2.1, §3.3, §3.5, §5.4, RF-3〜RF-7, RF-32, RF-35〜RF-37; L288 4, L288 11, L289): the hand's numbers and
 /// the pure decisions of hold-then-up, the header's swipe and the card's dismiss and step.
 final class ReliefGestureTests: XCTestCase {
     private typealias N = ReliefNumbers
@@ -75,7 +75,7 @@ final class ReliefGestureTests: XCTestCase {
     }
 
     func testAnEarlyMoveFailsAtSixPoints() {
-        // RF-4 (stop before up): a finger that moves before the arm is the scroll.
+        // RF-35 (6 pt before the arm): a finger that moves before the arm is the scroll.
         for (dx, dy, fails) in [(0.0, -5.9, false), (0.0, -6.0, true), (4.0, 4.0, false), (4.3, 4.3, true), (-6.0, 0.0, true), (0.0, 6.0, true)] {
             var t = StopUpTracker()
             t.down(at: origin, time: 0, pencilDown: false, sincePencilUp: nil)
@@ -90,7 +90,7 @@ final class ReliefGestureTests: XCTestCase {
     }
 
     func testAfterTheArmTenPointsDecide() {
-        // RF-50: after the arm, 6–9 pt of drift does not fail (that was the one-number-of-6 failure in RP-1).
+        // RF-36: after the arm, 6–9 pt of drift does not fail (that was the one-number-of-6 failure in RP-1).
         var drift = armed()
         XCTAssertEqual(drift.move(to: moved(7, 3), time: 0.3), .armed)
         XCTAssertEqual(drift.move(to: moved(0, 9.9), time: 0.35), .armed)
@@ -100,7 +100,7 @@ final class ReliefGestureTests: XCTestCase {
             var t = armed()
             XCTAssertEqual(t.move(to: moved(CGFloat(dx), CGFloat(dy)), time: 0.3), .failed, "(\(dx), \(dy)) after the arm")
         }
-        // Up 10 but not steep enough (vertical < horizontal × 1.5): fails, not tilts.
+        // RF-4: up 10 but not steep enough (vertical < horizontal × 1.5): fails, not tilts.
         var slant = armed()
         XCTAssertEqual(slant.move(to: moved(8, -10), time: 0.3), .failed)
         var steep = armed()
@@ -115,7 +115,7 @@ final class ReliefGestureTests: XCTestCase {
     }
 
     func testHeldAndLetGoOpensNothing() {
-        // RF-36: held still and lifted: no flip, no tap (holdNoOpen).
+        // Held still and lifted: no flip, no tap (holdNoOpen).
         var t = armed()
         XCTAssertEqual(t.up(at: moved(1, 1), velocity: .zero, time: 0.6), .settled)
         // Moved up and back: settles.
@@ -130,7 +130,7 @@ final class ReliefGestureTests: XCTestCase {
     }
 
     func testThePencilKeepsItShut() {
-        // RF-3 / RF-5: while the Pencil touches, and for 1.5 s after it lifted, hold-then-up does not begin.
+        // RF-32: while the Pencil touches, and for 1.5 s after it lifted, hold-then-up does not begin.
         for (pencilDown, since, fails) in [(true, nil, true), (false, 0.0, true), (false, 1.49, true), (false, 1.5, false), (false, nil, false)] as [(Bool, Double?, Bool)] {
             var t = StopUpTracker()
             t.down(at: origin, time: 0, pencilDown: pencilDown, sincePencilUp: since)
@@ -139,7 +139,7 @@ final class ReliefGestureTests: XCTestCase {
     }
 
     func testTheLongPressAndCancel() {
-        // RF-7: 1.5's long press reaches 0.5 s with the finger not tilting: the tracker gives way.
+        // 1.5's long press reaches 0.5 s with the finger not tilting: the tracker gives way.
         var press = armed()
         XCTAssertEqual(press.pressTimeReached(), .failed)
         var tilting = armed()
@@ -202,7 +202,7 @@ final class ReliefGestureTests: XCTestCase {
         XCTAssertNil(step(-39.9, v: -900))
         XCTAssertNil(step(-80, 40), "horizontal must be more than twice the vertical")
         XCTAssertEqual(step(-80, 39.9), .next)
-        // RF-35: the screen's edges belong to the system.
+        // RF-7: the screen's edges belong to the system.
         XCTAssertNil(step(-80, x: 15.9))
         XCTAssertEqual(step(-80, x: 16), .next)
         XCTAssertNil(step(80, x: 984.1))

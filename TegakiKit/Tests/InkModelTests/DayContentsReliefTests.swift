@@ -3,7 +3,7 @@ import Foundation
 import CoreGraphics
 import InkModel
 
-/// 1.8 (docs/R1_8_CONTRACT.md §1.5 row 6, §3.11, §5.4, 0r-68): `DayContents.inkPageIds` reads the four new pages by the
+/// 1.8 (docs/R1_8_CONTRACT.md §1.5 row 6, §3.11, §5.4, RF-50, 0r-68): `DayContents.inkPageIds` reads the four new pages by the
 /// same rule as the cards (the old four keep their answers), `WeekStartImpact.weekPages` counts the week bands, and the
 /// week column of `InkGather` is the one of 1.7's items.
 final class DayContentsReliefTests: XCTestCase {

@@ -3,7 +3,7 @@ import Foundation
 import CoreGraphics
 import Layout
 
-/// 1.8 (docs/R1_8_CONTRACT.md §3.11, §5.4, K-4, K-11, RF-18, RF-19, 0r-48): the writable all-day band's page, cells,
+/// 1.8 (docs/R1_8_CONTRACT.md §3.11, §5.4, K-4, K-11, RF-19, 0r-48): the writable all-day band's page, cells,
 /// origins and heights; today's cap is read, never changed.
 final class BandInkLayoutTests: XCTestCase {
     private typealias B = BandInkLayout
