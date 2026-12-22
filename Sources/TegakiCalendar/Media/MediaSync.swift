@@ -419,17 +419,29 @@ final class MediaSync {
         let status = ink.status()
         guard !MediaSync.isLocalOnly(status), MediaRules.mayFetch(inkStatus: status) else { return false }
         if lowDataHoldsBodies && !userAsked { return false } // RI-25
+        let start = epoch
+        let erase = eraseGeneration
         guard await accountConfirmed() else { return false }
         let name = MediaCloudSchema.recordName(sha: sha)
         do {
             let got = try await cloud.fetch(names: [name], thumbOnly: false, into: store.folders.incoming)
+            guard epoch == start, eraseGeneration == erase else {
+                // 「全て消す」 or an account change while the fetch was out: nothing of it is kept.
+                MediaSync.discard(got.values)
+                return false
+            }
             guard let record = got[name], let body = record.body else {
+                MediaSync.discard(got.values)
                 noteNotInCloud(sha, now: clock())
                 return false
             }
             guard await MediaSync.matches(body, sha: sha) else {
-                try? FileManager.default.removeItem(at: body)
+                MediaSync.discard([record])
                 log("media fetch 1 body mismatch")
+                return false
+            }
+            guard epoch == start, eraseGeneration == erase else {
+                MediaSync.discard([record])
                 return false
             }
             if store.row(sha) == nil {
@@ -699,6 +711,7 @@ final class MediaSync {
     private func round(_ triggers: Set<MediaSyncTrigger>) async {
         guard !MediaSync.isLocalOnly(ink.status()) else { return }
         let start = epoch
+        let erase = eraseGeneration
         guard await accountConfirmed(), epoch == start else { return }
         if store.pendingZoneErase {
             do {
@@ -711,8 +724,8 @@ final class MediaSync {
             }
         }
         await deleteQueued(start)
-        if sendHold == .none { await sendLocal(start) }
-        if fetchHold == .none { await fetchThumbs(triggers, start) }
+        if sendHold == .none { await sendLocal(start, erase) }
+        if fetchHold == .none { await fetchThumbs(triggers, start, erase) }
     }
 
     /// The records the clean-up queued, 200 per operation.
@@ -732,24 +745,26 @@ final class MediaSync {
         }
     }
 
-    private func sendLocal(_ start: Int) async {
-        while epoch == start, sendHold == .none,
+    private func sendLocal(_ start: Int, _ erase: Int) async {
+        while epoch == start, eraseGeneration == erase, sendHold == .none,
               MediaRules.maySend(inkStatus: ink.status(), pendingZoneErase: store.pendingZoneErase) {
             let queue = store.table.rows.filter { $0.value.phase == .local && store.hasBody($0.key) }.keys.sorted()
             guard let sha = queue.first else { return }
-            guard await sendOne(sha) else { return }
+            guard await sendOne(sha, start, erase) else { return }
         }
     }
 
-    /// Sends one body; false when the queue has to wait (the hold is set).
-    private func sendOne(_ sha: String) async -> Bool {
-        guard let row = store.row(sha), let body = store.bodyURL(sha) else { return true }
+    /// Sends one body; false when the queue has to wait (the hold is set) or the round has to stop (an account change,
+    /// 「全て消す」: `stillSending`).
+    private func sendOne(_ sha: String, _ start: Int, _ erase: Int) async -> Bool {
+        guard store.row(sha) != nil, let body = store.bodyURL(sha) else { return true }
         if !store.hasThumb(sha) {
             let folders = store.folders
             _ = await Task.detached(priority: .utility) {
                 PhotoImport.remakeThumb(sha: sha, bodyURL: body, folders: folders)
             }.value
         }
+        guard stillSending(sha, start, erase), let row = store.row(sha) else { return false }
         let record = MediaRecord(name: MediaCloudSchema.recordName(sha: sha), kind: row.use.kind, bytes: row.bytes,
                                  w: row.w, h: row.h, pages: row.pages, body: body, thumb: store.thumbURL(sha),
                                  app: MediaCloudSchema.appString)
@@ -768,11 +783,23 @@ final class MediaSync {
                 return true
             } catch {
                 let cloudError = MediaSync.cloudError(error)
+                guard stillSending(sha, start, erase) else {
+                    // 「全て消す」 (or an account change) while the save was out: the zone is never made again for it,
+                    // so nothing of before the erase is left in iCloud.
+                    store.apply(.sendFailed(cloudError), to: sha)
+                    log("media send 1 \(record.kind) stopped")
+                    return false
+                }
                 let retry = decide(cloudError, attempt: &sendAttempt, key: &sendErrorKey)
                 if retry == .ensureZoneThenRetry, !zoneMade {
                     zoneMade = true
                     do {
                         try await cloud.ensureZone()
+                        guard stillSending(sha, start, erase) else {
+                            store.apply(.sendFailed(cloudError), to: sha)
+                            log("media send 1 \(record.kind) stopped")
+                            return false
+                        }
                         continue
                     } catch {
                         let zoneError = MediaSync.cloudError(error)
@@ -790,6 +817,12 @@ final class MediaSync {
         }
     }
 
+    /// The body may still be sent: the same account and no erase since the round started, no erase of the zone pending,
+    /// and the row is still there (「全て消す」 drops every row).
+    private func stillSending(_ sha: String, _ start: Int, _ erase: Int) -> Bool {
+        epoch == start && eraseGeneration == erase && !store.pendingZoneErase && store.row(sha) != nil
+    }
+
     private func succeeded(_ sha: String, _ record: MediaRecord) {
         store.apply(.sendDone, to: sha)
         sendAttempt = 0
@@ -799,7 +832,7 @@ final class MediaSync {
     }
 
     /// The first stage: thumbnails of the bodies pages point at and this device has not got.
-    private func fetchThumbs(_ triggers: Set<MediaSyncTrigger>, _ start: Int) async {
+    private func fetchThumbs(_ triggers: Set<MediaSyncTrigger>, _ start: Int, _ erase: Int) async {
         guard MediaRules.mayFetch(inkStatus: ink.status()) else { return }
         let now = clock()
         let asked = !triggers.isDisjoint(with: [.tap, .foreground, .launch])
@@ -812,7 +845,7 @@ final class MediaSync {
         var soonest: Int64?
         var index = 0
         while index < due.count {
-            guard epoch == start, fetchHold == .none else { return }
+            guard epoch == start, eraseGeneration == erase, fetchHold == .none else { return }
             let batch = Array(due[index..<min(index + MediaSync.fetchBatch, due.count)])
             index += batch.count
             var got: [String: MediaRecord] = [:]
@@ -827,6 +860,11 @@ final class MediaSync {
                 let cloudError = MediaSync.cloudError(error)
                 hold(decide(cloudError, attempt: &fetchAttempt, key: &fetchErrorKey), send: false)
                 log("media fetch \(batch.count) thumb failed \(MediaSync.logWord(cloudError))")
+                return
+            }
+            guard epoch == start, eraseGeneration == erase else {
+                // 「全て消す」 or an account change while the fetch was out: no thumbnail of it is stored.
+                MediaSync.discard(got.values)
                 return
             }
             var found = 0
@@ -976,6 +1014,15 @@ final class MediaSync {
         case .permissionFailure: return "permission"
         case .configuration: return "configuration"
         case .other: return "other"
+        }
+    }
+
+    /// Removes the files a fetch downloaded that are not taken in.
+    nonisolated static func discard<S: Sequence>(_ records: S) where S.Element == MediaRecord {
+        for record in records {
+            for url in [record.body, record.thumb].compactMap({ $0 }) {
+                try? FileManager.default.removeItem(at: url)
+            }
         }
     }
 

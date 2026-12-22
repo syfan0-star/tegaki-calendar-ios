@@ -340,6 +340,76 @@ final class MediaSyncTests: XCTestCase {
         XCTAssertLessThan(lastErase, lastSave, "the zone first")
     }
 
+    /// 「全て消す」 while a save is out: the save that fails on the deleted zone does not make the zone again, so nothing of
+    /// this device is left in iCloud.
+    func testEraseDuringASendLeavesNothingInICloud() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let a = try rig.local(1)
+        sync.pageEdited(MediaFixtures.page(page, photos: [a.sha]))
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(a.sha), .synced)
+        let b = try rig.local(2)
+        rig.cloud.pause(.save)
+        sync.pageEdited(MediaFixtures.page(page, photos: [a.sha, b.sha]))
+        try await Self.wait { rig.cloud.isPaused }
+        XCTAssertTrue(rig.cloud.isPaused, "a save is out")
+        let erasing = Task { try await sync.eraseEverything() }
+        try await Self.wait { rig.cloud.zoneDeletes == 1 }
+        rig.cloud.resume()
+        try await erasing.value
+        await sync.waitUntilIdle()
+        XCTAssertTrue(rig.cloud.records.isEmpty, "\(rig.cloud.records.keys.sorted())")
+        XCTAssertFalse(rig.cloud.zoneExists, "the zone is not made again")
+        XCTAssertTrue(rig.store.table.rows.isEmpty)
+        XCTAssertFalse(rig.store.hasBody(b.sha))
+    }
+
+    /// 「全て消す」 (offline: the zone stays for later) while a thumbnail fetch is out: no thumbnail is stored after it.
+    func testEraseDuringAThumbnailFetchStoresNothing() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let remote = rig.remote(2)
+        rig.cloud.pause(.fetch)
+        sync.pageArrived(MediaFixtures.page(page, photos: [remote.sha]))
+        try await Self.wait { rig.cloud.isPaused }
+        XCTAssertTrue(rig.cloud.isPaused, "a fetch is out")
+        rig.cloud.failNext[.deleteZone] = .networkUnavailable
+        do {
+            try await sync.eraseEverything()
+            XCTFail("the zone could not be deleted")
+        } catch {}
+        rig.cloud.resume()
+        await sync.waitUntilIdle()
+        XCTAssertFalse(rig.store.hasThumb(remote.sha))
+        XCTAssertTrue(rig.store.table.rows.isEmpty)
+        XCTAssertTrue(rig.store.pendingZoneErase)
+    }
+
+    /// 「全て消す」 while a body fetch is out: the body is not stored and its row is not made again.
+    func testEraseDuringABodyFetchStoresNothing() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let remote = rig.remote(2)
+        try await rig.cloud.ensureZone()
+        rig.cloud.pause(.fetch)
+        let fetching = Task { await sync.fetchBody(sha: remote.sha, userAsked: true) }
+        try await Self.wait { rig.cloud.isPaused }
+        XCTAssertTrue(rig.cloud.isPaused, "the body's fetch is out")
+        rig.cloud.failNext[.deleteZone] = .networkUnavailable
+        do {
+            try await sync.eraseEverything()
+            XCTFail("the zone could not be deleted")
+        } catch {}
+        rig.cloud.resume()
+        let fetched = await fetching.value
+        XCTAssertFalse(fetched)
+        XCTAssertFalse(rig.store.hasBody(remote.sha))
+        XCTAssertNil(rig.store.row(remote.sha))
+        let incoming = (try? FileManager.default.contentsOfDirectory(atPath: rig.folders.incoming.path)) ?? []
+        XCTAssertTrue(incoming.isEmpty, "\(incoming)")
+    }
+
     func testBodiesHereAreErasedEvenWhenTheInkEraseFails() async throws {
         let rig = MediaRig()
         let sync = rig.start()
