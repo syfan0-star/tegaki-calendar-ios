@@ -1738,7 +1738,6 @@ struct CalendarRootScreen: View {
             // 1.5 (§3.11): as the one page's binding.
             eventDrag.noteOwnInk()
             itemDrag.noteOwnInk() // 1.7: as the one page's binding
-            undoLine.paperInk() // 1.8 (S8): as the one page's binding
         }
         bandInkAppear() // 1.8 (§3.11, S8; role B): the band's canvas, its notes and the line of ↶ ↷
         paths.onStageTwo = { _ in
@@ -5011,18 +5010,18 @@ extension CalendarRootScreen {
     /// photos are 1.7's), its notes reach the screen as the paper's do, and ↶ ↷ are one line.
     private func bandInkAppear() {
         paths.band.isOn = { ReliefFeatures.bandInk && !ScreenshotMode.isActive }
-        let ownInk: (Date) -> Void = { at in
-            inkChangedThisVisit = true
-            lastInkChangeAt = at
-            noteReviewInk()
-            eventDrag.noteOwnInk()
-            itemDrag.noteOwnInk()
+        // The person's own ink is one note for the window, the band and the margins (`paths.onOwnInk` above); the window's is also the
+        // paper's turn in the line of ↶ ↷.
+        let ownInk = paths.onOwnInk
+        paths.onOwnInk = { at in
+            ownInk?(at)
+            undoLine.paperInk()
         }
-        paths.band.onOwnInk = ownInk
+        paths.band.onOwnInk = { ownInk?($0) }
         let ink = paths.bandInk
         ink.onStrokeBudget = { notice, pageId in pageStrokeBudgetReached(pageId, notice == .many ? .many(StrokeBudget.noticeAt) : .full(StrokeBudget.refuseAt)) }
         ink.onEraseEnded = { eraseEnded($0) }
-        undoLine.onOwnInk = { ownInk(Date()) }
+        undoLine.onOwnInk = { ownInk?(Date()) }
         undoLine.attach(ink)
         reliefLive.onMargin = { [undoLine] margin in undoLine.attach(margin) }
     }

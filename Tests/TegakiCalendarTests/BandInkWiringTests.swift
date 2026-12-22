@@ -50,6 +50,8 @@ final class BandInkWiringTests: XCTestCase {
         // The band's own note of ink is not the paper's: it comes after the paths' own.
         let paths = try XCTUnwrap(appear.range(of: "paths.onOwnInk = {"))
         XCTAssertLessThan(paths.lowerBound, on.lowerBound)
+        let made = try body(of: "private func bandInkAppear() {", in: code)
+        XCTAssertTrue(made.contains("let ownInk = paths.onOwnInk paths.onOwnInk = { at in ownInk?(at) undoLine.paperInk() } paths.band.onOwnInk = { ownInk?($0) }"))
     }
 
     /// ↶ ↷ ask the line right before the paper's trigger, after the item's and the event's own.

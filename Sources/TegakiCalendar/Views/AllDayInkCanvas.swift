@@ -347,6 +347,8 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         canvas.contentInsetAdjustmentBehavior = .never
         canvas.bounces = false
         canvas.bouncesZoom = false
+        // A tap on the status bar stays the paper's (UIKit asks no one when two scroll views would answer).
+        canvas.scrollsToTop = false
         canvas.showsHorizontalScrollIndicator = false
         canvas.isDirectionalLockEnabled = true
         canvas.maximumSupportedContentVersion = .version1
