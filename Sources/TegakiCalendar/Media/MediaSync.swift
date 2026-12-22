@@ -153,6 +153,8 @@ final class MediaSync {
     private(set) var lastScanDecodes = 0
     private(set) var lastScanPages = 0
     private(set) var scanCount = 0
+    /// `accountChanges` heard (the tests wait for it).
+    private(set) var accountChangesHeard = 0
 
     private var sendAttempt = 0
     private var sendErrorKey: String?
@@ -639,6 +641,7 @@ final class MediaSync {
     }
 
     private func accountChanged() {
+        accountChangesHeard += 1
         epoch += 1
         confirmed = nil
         log("media account changed")
