@@ -2562,7 +2562,7 @@ struct CalendarRootScreen: View {
     }
 
     private func openEdit(eventId: String) {
-        guard let detail = model.detail(forEventId: eventId, among: paths.windowEvents + reliefYearEvents()) else { return }
+        guard let detail = model.detail(forEventId: eventId, among: paths.windowEvents) else { return }
         // M5 (M5_CONTRACT §3.1): viewing is allowed while read only; editing is not.
         let mode: EventEditorMode = readOnly
             ? .readOnly(eventId: eventId)
@@ -4991,12 +4991,6 @@ extension CalendarRootScreen {
         return nil
     }
 
-    /// 1.8 (role S): the events of that day while its card shows, for 「編集」 on one of them (`openEdit`); empty otherwise.
-    private func reliefYearEvents() -> [LayoutEvent] {
-        guard flipCard.isShown, let day = reliefYearDay(of: nil) else { return [] }
-        return model.events(from: day, to: day.adding(days: 1))
-    }
-
     /// 1.8 integration glue (r18-w-int2): what the cards read of the screen when a face is made (`ReliefCardValues`).
     private func reliefCardValues(of subject: ReliefCardSubject, step: @escaping (CardStep) -> Void) -> ReliefCardValues {
         let joined = paths.path != .onePage
@@ -5017,9 +5011,8 @@ extension CalendarRootScreen {
         // The events as the screen holds them when the face reads them (again after an edit, `ReliefCardLive.eventsRevision`).
         // 1.8 (role S): the year page holds its all-day events only; a day's card opened there reads that day's events, the timed
         // ones too (they make the slab, §3.12).
-        let yearDay = reliefYearDay(of: subject)
         let events: () -> [LayoutEvent] = {
-            if let yearDay { return model.events(from: yearDay, to: yearDay.adding(days: 1)) }
+            if let day = reliefYearDay(of: subject) { return model.eventsForCard(on: day) }
             if paths.path != .onePage, let span = paths.span {
                 return Array(Dictionary(span.events.values.flatMap { $0 }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }).values)
             }

@@ -284,9 +284,8 @@ final class ReliefSettingsTests: XCTestCase {
         XCTAssertEqual(ReliefStyleMaker.levels(before).dayLevels[wednesday], .two, "before the index is built the week's line is not counted (RF-45)")
     }
 
-    /// The year: the days counted are only those that may hold something, with the same answer as counting them all; the timed
-    /// events of the notes count and give the grains.
-    func testTheYearCountsItsTimedEventsAndSkipsOnlyEmptyDays() {
+    /// The year: its all-day events are counted with the timed ones of the notes (each once), which give the grains.
+    func testTheYearCountsItsTimedEvents() {
         let layout = YearLayoutEngine.layout(YearLayoutInput(year: 2026, events: [], inkBottoms: [:], now: now))
         var notes = ReliefEventNotes()
         for (n, color) in ["#111111", "#222222", "#333333", "#444444"].enumerated() {
@@ -304,10 +303,63 @@ final class ReliefSettingsTests: XCTestCase {
         both.events = ["": [trip, late] + (0..<4).map { timed("t\($0)", wednesday, 9 + $0, 10 + $0) }]
         XCTAssertEqual(ReliefStyleMaker.levels(both), style, "the screenshot procedure's year holds the timed events too: counted once")
         XCTAssertEqual(Set(style.dayLevels.keys), [T.day(2026, 1, 1), T.day(2026, 1, 2), T.day(2026, 3, 5), T.day(2026, 5, 9), wednesday, T.day(2026, 12, 31)])
-        let all = ReliefDayScores.dayLevels(ReliefDayScores.dayScores(days: input.days, events: input.distinctEvents, yearTimed: notes.yearTimed(),
-                                                                      openPages: input.ink, table: table, weekStart: .monday))
         XCTAssertEqual(input.days.count, 365)
-        XCTAssertEqual(style.dayLevels, all)
+    }
+
+    /// A day's card opened on the year page reads that day's events, the timed ones too (the page's own are the all-day ones), and
+    /// 「編集」 on one of them finds it until the page is read again; the screen gives the card that reading on the year page only.
+    func testADaysCardOnTheYearPageReadsItsTimedEvents() throws {
+        let model = EventStoreModel(defaults: try scratch(), screenshot: true, demoBook: DemoEventBook(events: [timed("t", wednesday, 9, 10), allDay("a", wednesday, days: 1), timed("u", wednesday.adding(days: 1), 9, 10)]))
+        model.load(kind: .month, focus: T.day(2026, 1, 7), weekStart: .monday)
+        XCTAssertEqual(Set(model.eventsForCard(on: wednesday).map(\.id)), ["t", "a"])
+        let screen = try Self.code("Sources/TegakiCalendar/Views/CalendarRootScreen.swift")
+        XCTAssertEqual(Self.count("if let day = reliefYearDay(of: subject) { return model.eventsForCard(on: day) }", in: screen), 1)
+        XCTAssertEqual(Self.count("private func reliefYearDay(of subject: ReliefCardSubject?) -> DayKey? { guard kind == .year else { return nil }", in: screen), 1)
+        XCTAssertEqual(Self.count("guard let detail = model.detail(forEventId: eventId, among: paths.windowEvents) else { return }", in: screen), 1, "the edit's lookup is 1.7's")
+        let store = try Self.code("Sources/TegakiCalendar/Calendar/EventStoreModel.swift")
+        XCTAssertEqual(Self.count("layoutEvent(id: id) ?? others.first { $0.id == id } ?? cardDayEvents.first { $0.id == id }", in: store), 1)
+        XCTAssertEqual(Self.count("func reload() { cardDayEvents = []", in: store), 1, "nothing of an earlier reading is found")
+    }
+
+    /// The days' scores, whichever way they are counted, are `DayContents`' counts of each day, one by one: events over midnight, of no length, of
+    /// several days, before and after the days asked; lines and items of every kind of page, of both week forms.
+    func testTheDaysScoresAreTheContentsOfEachDay() {
+        var seed: UInt64 = 18
+        func random(_ below: Int) -> Int {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int((seed >> 33) % UInt64(below))
+        }
+        let first = T.day(2027, 2, 20), days = (0..<28).map { first.adding(days: $0) }
+        var events: [LayoutEvent] = []
+        for n in 0..<120 {
+            let day = first.adding(days: random(40) - 6)
+            if n % 3 == 0 {
+                events.append(allDay("a\(n)", day, days: 1 + random(5)))
+            } else {
+                let start = at(day, random(24), random(2) * 30)
+                events.append(LayoutEvent(id: "t\(n)", title: "t", allDay: false, start: start, end: start.addingTimeInterval(Double([0, 1_800, 7_200, 50_400, 100_800][random(5)])),
+                                          colorHex: "#2563eb", calendarId: "c"))
+            }
+        }
+        var pages = T.pages
+        var more = T.page("w-2027-03-08", (0..<20).map { T.stroke(100 + $0, cell: random(4) == 0 ? .extra : .grid, x: CGFloat(random(1_400)), y: 200) })
+        for n in 0..<8 { T.paste(&more, 20 + n, day: n == 7 ? nil : first.adding(days: random(28)).description, kind: [.photo, .pdf, .text][n % 3]) }
+        pages += [more, T.page("d-2027-02-22", [T.stroke(130, cell: .grid)]), T.page("da-2027-02-23", [T.stroke(131, cell: CardPageKey.bandDayCell)]),
+                  T.page("m1-2027-02", (0..<12).map { T.stroke(140 + $0, cell: .day(first.adding(days: random(12)))) }),
+                  T.page("ec-" + String(repeating: "b", count: 32), [T.stroke(160, cell: CardPageKey.eventNoteCell(T.day(2027, 3, 4)))])]
+        for weekStart in [WeekStart.monday, .sunday] {
+            for split in [0, 4, pages.count] {
+                let open = Array(pages.prefix(split)), table = ReliefDayTable(reading: Array(pages.dropFirst(split)))
+                let scores = ReliefDayScores.dayScores(days: days, events: events, openPages: open, table: table, weekStart: weekStart)
+                XCTAssertEqual(scores.count, days.count)
+                for day in days {
+                    let contents = DayContents.make(day: day.description, events: events, pages: open.filter { InkGather.isCurrentForm(pageId: $0.pageId, weekStart: weekStart) })
+                    let other = table.day(day, weekStart: weekStart)
+                    XCTAssertEqual(scores[day], DayScore(events: contents.timedEvents + contents.allDayEvents, inkPlaces: contents.inkPageIds.count + other.inkPageIds.count,
+                                                         items: contents.photos + contents.pdfs + contents.labels + other.items), "\(day) \(weekStart) \(split) open")
+                }
+            }
+        }
     }
 
     /// The week: an event's slab takes its own facts, the items and the lines near one of its boxes, and its card's margin; over

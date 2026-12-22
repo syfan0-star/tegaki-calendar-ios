@@ -85,9 +85,8 @@ enum ReliefStyleMaker {
     static func levels(_ input: ReliefPaperInput) -> ReliefStyle {
         var style = ReliefStyle()
         let yearTimed = input.kind == .year ? input.notes.yearTimed() : [:]
-        let events = input.distinctEvents
         style.dayLevels = ReliefDayScores.dayLevels(ReliefDayScores.dayScores(
-            days: daysToCount(input, events: events, yearTimed: yearTimed), events: events, yearTimed: yearTimed, openPages: input.ink,
+            days: input.days, events: input.distinctEvents, yearTimed: yearTimed, openPages: input.ink,
             table: input.table, weekStart: input.weekStart))
         switch input.kind {
         case .year:
@@ -98,29 +97,6 @@ enum ReliefStyleMaker {
             break
         }
         return style
-    }
-
-    /// The shown days that may hold something: the others' score is 0 without counting (a year of 365 days, most of them empty).
-    static func daysToCount(_ input: ReliefPaperInput, events: [LayoutEvent], yearTimed: [DayKey: ReliefEventNotes.YearTimedNote]) -> [DayKey] {
-        let days = input.days
-        guard days.count > 7, let first = days.min(), let last = days.max() else { return days }
-        var held = Set(yearTimed.keys)
-        for event in events {
-            var day = max(first, DayKey(event.start))
-            while day <= last, day.startOfDay() < event.end || day == DayKey(event.start) {
-                held.insert(day)
-                day = day.adding(days: 1)
-            }
-        }
-        for page in input.ink {
-            let entry = ReliefDayTable.Entry(page: page)
-            held.formUnion(entry.ink.compactMap(DayKey.init(ymd:)))
-            held.formUnion(entry.items.keys.compactMap(DayKey.init(ymd:)))
-        }
-        if let table = input.table {
-            held.formUnion(table.days(weekStart: input.weekStart, excluding: Set(input.ink.map(\.pageId))).keys)
-        }
-        return days.filter(held.contains)
     }
 
     /// The week's and the day's event slabs. Each box is scored alone, and an event with several boxes (over midnight, or on two
