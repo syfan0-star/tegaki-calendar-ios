@@ -50,6 +50,10 @@ final class ExportBuilder {
     let calendar: Calendar
     /// The offset of `exportedAt`.
     let timeZone: TimeZone
+    /// 1.7 (docs/R1_7_CONTRACT.md §3.1 row 20, L287 7): the items of the page `itemsPageId` with their pictures, waited for by
+    /// `loadItems` before the PDF (`exportPDF` takes them when its page is that page and it gets no `items` of its own).
+    private(set) var items: PDFPageItems?
+    private(set) var itemsPageId: String?
 
     init(store: InkPageStore,
          directory: URL = ExportBuilder.defaultDirectory(),
@@ -197,12 +201,18 @@ final class ExportBuilder {
     /// (`SpanComposer.neighborInk`); the renderer draws both and its door (`TransferGuard.allowsPDFPage`)
     /// turns a page holding a window name into `renderFailed`. Without `neighborInk` (the default, the
     /// one-page path) this is 1.2.3's PDF.
-    func exportPDF(paper: PaperContent, page: InkPage, kind: PageKind, focus: DayKey, neighborInk: [SpanPDFInk] = []) throws -> ExportResult {
+    ///
+    /// 1.7 (§3.1 row 20, §3.10, L287 7): `items` (or else what `loadItems` waited for, for this page) are the page's photos, PDFs
+    /// and labels with their pictures (`PDFPageItems.load`); nil, and a page without items: 1.6.1's PDF, byte for byte.
+    func exportPDF(paper: PaperContent, page: InkPage, kind: PageKind, focus: DayKey, neighborInk: [SpanPDFInk] = [],
+                   items: PDFPageItems? = nil) throws -> ExportResult {
         cleanUp()
         let holidays = HolidayChoice.current
         let weekStart = WeekStartChoice.current
         let title = PageNavigation.title(kind, focus: focus, holidays: holidays, language: L.language, weekStart: weekStart)
-        let data = PDFPageRenderer.render(paper, page: BandMigration.migrate(page), title: title, neighborInk: neighborInk)
+        let pageItems = items ?? (itemsPageId == page.pageId ? self.items : nil)
+        let data = PDFPageRenderer.render(paper, page: BandMigration.migrate(page), title: title, neighborInk: neighborInk,
+                                          items: pageItems)
         guard !data.isEmpty else { throw ExportError.renderFailed }
         let fileName = AppExport.pdfFileName(kind: kind, focus: focus, holidays: holidays, language: L.language, weekStart: weekStart)
         let url = directory.appendingPathComponent(fileName, isDirectory: false)
@@ -213,6 +223,23 @@ final class ExportBuilder {
             throw ExportError.writeFailed(error.localizedDescription)
         }
         return ExportResult(kind: .pdf, url: url, fileName: fileName, byteCount: data.count, pageCount: 1)
+    }
+}
+
+// MARK: - 1.7: the items of the page's PDF (docs/R1_7_CONTRACT.md §3.1 row 20, L287 7)
+
+extension ExportBuilder {
+    /// Waits for the items of `page` drawn on `layout` and their pictures (`PDFPageItems.load`: each picture at its frame ×
+    /// 2 px/pt, the body fetched when it is not here; offline the thumbnail, else the frame), for the next `exportPDF` of that
+    /// page. A page without items keeps none (its PDF stays 1.6.1's).
+    func loadItems(page: InkPage, layout: any PageLayout, source: (any PaperItemImageSource)?) async {
+        guard PaperItems.count(in: page) > 0 else {
+            items = nil
+            itemsPageId = nil
+            return
+        }
+        items = await PDFPageItems.load(page: page, layout: layout, source: source)
+        itemsPageId = page.pageId
     }
 }
 
