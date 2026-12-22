@@ -14,8 +14,8 @@
 | --- | --- |
 | `Probe/Common.swift`・`Probe/main.swift` | 4 つの版で同じ確かめ。4 つの版のどれにもある API だけを使う。`main.swift` は最後に、版ごとの確かめの口 `versionExtraChecks(pages:)` を 1 回呼ぶ。1.4.3 から、読むフォルダの名前で期待の表（`expectedDrawn`・`expectedDrawn143`、1.7 から `expectedDrawn17`）を選ぶ。compat-span-143 と compat-span-17 の月のページは形 `monday` か、メモの線だけの `sunday`（日曜始まりの窓で書いた月。id とメモ欄は週の始まりで変わらないが、4 つの版は月を月曜始まりで並べるので、日のマスの線は別の所に読まれる）。compat-span の月は `monday` のまま。compat-span-143 では、描く線がその版のマスに上から下まで収まることも見る。1.8 から compat-relief（`expectedDrawnRelief`。行は全部 `monday`、ページは「その版に無い id・開かない」） |
 | `v10/Version.swift` | 1.0（a21e469）のレイアウトの作り方と、各見本で描く線の数。`versionExtraChecks` は何もしない |
-| `v11/Version.swift` | `<1.1.1>`（`tools/l10n/ja-baseline-ref.txt` の commit、9cbc3c9）の同じもの。`versionExtraChecks` は何もしない |
-| `v123/Version.swift` | 1.2.3（43fe366）の同じもの。日曜の `w-` は日曜始まりで開く（K-11）。`versionExtraChecks` は何もしない |
+| `v11/Version.swift` | `<1.1.1>`（`tools/l10n/ja-baseline-ref.txt` の commit、9cbc3c9）の同じもの。`versionExtraChecks` は 1.8 から、compat-relief のページ（その版の形でない id）を本物の `PageNavigation.parse` に通す（下） |
+| `v123/Version.swift` | 1.2.3（43fe366）の同じもの。日曜の `w-` は日曜始まりで開く（K-11）。`versionExtraChecks` は v11 と同じ（下） |
 | `v13/Version.swift` | 1.3（955fe67）の同じもの。1.3 の画面と同じに、週はメモ付き（`WeekLayoutInput(..., freeMemo: true)`。省くと 1.2.3 の週になる）、週と日の最後のマスに窓の床（`extraFloor`、`SpanAlign`）を渡す。日曜の `w-` は日曜始まり。`versionExtraChecks` は全部の見本を 1.3 の `SpanGuard` に通す（下） |
 | `run.sh` | 版の TegakiKit を指す Swift のパッケージを作業フォルダに作り、`Probe` を組み立てて走らせる。4 つ目の引数で読むフォルダ（`compat-span`（省いたとき）・`compat-span-143`・`compat-span-17`・`compat-relief`）を選ぶ |
 | `AppTests/Real123LedgerTests.swift` | 1.2.3 のアプリの台帳と同期のエンジンで、全部の見本を読む XCTest（`tools/compat10/AppTests/Real10LedgerTests.swift` と同じ形）。1.4.3 から compat-span-143 も読む（`TEGAKI_COMPAT_SPAN_143_FIXTURES`。無いと落ちる）。1.7 から compat-span-17 も読む（`TEGAKI_COMPAT_SPAN_17_FIXTURES`。無いと落ちる）。1.8 から compat-relief も読む（`TEGAKI_COMPAT_RELIEF_FIXTURES`。開かないので別のテスト 2 つ: 開かない・同期で運んで送り返さない） |
@@ -32,11 +32,13 @@
 - （compat-span-143 だけ）その版のレイアウトで、描く線がそのマスの中に上から下まで収まる。見本 12・13 では、1.4.3 が伸ばした行に書いた線を、古い版の行がそのページの手書きの下端 ＋ 12 まで伸びて収める（K-4、B_DESIGN §3.1）。x は見ない（見本 8・10 は横にはみ出す形）。
 - 版ごとの確かめ（`versionExtraChecks(pages:)`、下）。
 
-最後の行が `span-compat <版>: N checks, 0 failed` で、終了の状態が 0 なら合格。失敗は `FAIL` の行に出て、終了の状態は 1。手元で走らせた数（2026-11-20、`run.sh`）: v10 274・v11 274・v123 278・v13 310。compat-span-143（1.4.3 の D1a、`run.sh … compat-span-143`、11/28 07:07 に測り直し）: v10 150・v11 150・v123 150・v13 166（8 ファイル × 18 ＋ MANIFEST と書き出しの 6、v13 は SpanGuard の 8 × 2 を足す）。compat-span の数は変わらない。compat-span-17（1.7 の K、`run.sh … compat-span-17`、2026-12-22 に手元で測った）: v10 140・v11 140・v123 142・v13 158（8 ファイル × 17（開かない日曜の週は 15）＋ MANIFEST と書き出しの 6、v13 は SpanGuard の 8 × 2 を足す）。compat-span・compat-span-143 の数は変わらない。compat-relief（1.8 の D1a の G、`run.sh … compat-relief`、2026-12-22 に手元で測った）: v10 66・v11 66・v123 66・v13 78（4 ファイル × 15 ＋ MANIFEST と書き出しの 6、v13 は SpanGuard と 1.3 の `PageNavigation.parse` の 4 × 3 を足す）。ほかの 3 つのフォルダの数は変わらない。
+最後の行が `span-compat <版>: N checks, 0 failed` で、終了の状態が 0 なら合格。失敗は `FAIL` の行に出て、終了の状態は 1。手元で走らせた数（2026-11-20、`run.sh`）: v10 274・v11 274・v123 278・v13 310。compat-span-143（1.4.3 の D1a、`run.sh … compat-span-143`、11/28 07:07 に測り直し）: v10 150・v11 150・v123 150・v13 166（8 ファイル × 18 ＋ MANIFEST と書き出しの 6、v13 は SpanGuard の 8 × 2 を足す）。compat-span の数は変わらない。compat-span-17（1.7 の K、`run.sh … compat-span-17`、2026-12-22 に手元で測った）: v10 140・v11 140・v123 142・v13 158（8 ファイル × 17（開かない日曜の週は 15）＋ MANIFEST と書き出しの 6、v13 は SpanGuard の 8 × 2 を足す）。compat-span・compat-span-143 の数は変わらない。compat-relief（1.8 の D1a の G、`run.sh … compat-relief`、2026-12-22 に手元で測り、v11・v123 は 2026-12-23 に見直しの直しで測り直した）: v10 66・v11 70・v123 70・v13 78（4 ファイル × 15 ＋ MANIFEST と書き出しの 6、v11・v123 は本物の `PageNavigation.parse` の 4 を、v13 は SpanGuard と 1.3 の `PageNavigation.parse` の 4 × 3 を足す）。ほかの 3 つのフォルダの数は変わらない。
 
 ### 版ごとの確かめ `versionExtraChecks(pages:)`
 
-`run.sh` は `Common.swift`・`main.swift`・`Version.swift` を 1 つのパッケージにまとめる。上から順に動くコードは `main.swift` にしか書けないので、ある版にだけある確かめは、`main.swift` が見本を全部読んだ後に 1 回呼ぶ `versionExtraChecks(pages:)`（読めた見本のページ全部）に書く。どの `Version.swift` にもこの関数が要る（無いと組み立てが落ちる）。確かめの無い版（v10・v11・v123）は何もしない同じ名前の関数を持つ。
+`run.sh` は `Common.swift`・`main.swift`・`Version.swift` を 1 つのパッケージにまとめる。上から順に動くコードは `main.swift` にしか書けないので、ある版にだけある確かめは、`main.swift` が見本を全部読んだ後に 1 回呼ぶ `versionExtraChecks(pages:)`（読めた見本のページ全部）に書く。どの `Version.swift` にもこの関数が要る（無いと組み立てが落ちる）。確かめの無い版（v10。1.8 までの v11・v123 も）は何もしない同じ名前の関数を持つ。
+
+- **v11・v123**（1.8 から）: その版の形でない id のページ（compat-relief の 4 つ。Probe は自分の `pageRef` で「開かない」と決める）を、その版の本物の `PageNavigation.parse` にも通し、ページを読まないことを見る。ほかの 3 つのフォルダにはそういうページが無いので、数は変わらない。そういうページがあれば最後に行 `PageNavigation of <版>: 4 pages not of its forms, 0 read` を出す（読んだページは `FAIL` の行にも出る）。1.0（v10）は `PageNavigation.parse` を持たないので見ない。
 
 - **v13**: 全部の見本のページを 1.3 の `SpanGuard.checkForSave`（`PageSlot.persist` が両方の道で保存の前に通す）に通し、`.ok`（直した項目が 0、ページ id も 1.3 の書く形）であること。1.3 の端末がその見本を保存し直しても何も落とさない。あわせて `SpanGuard.checkForTransfer`（書き出し・取り込み・PDF のページ）も通ること。見本に窓の名前（`<pageId>|…`・`span~…`）が混じると落ちる。最後に `SpanGuard of 1.3 (955fe67): 16 pages …, 0 repaired or refused` の行を出す。1.8 から、compat-relief のページ（1.3 の書く形でない id）は逆に `.refused` であること（1.3 はそのページの画面を持たず保存しない。保存の口が断るので上書きもできない）、`checkForTransfer` を通ること、1.3 の `PageNavigation.parse` が読まないことを見て、行の末尾に `, 4 not of its write form (refused as expected)` を足す。
 
