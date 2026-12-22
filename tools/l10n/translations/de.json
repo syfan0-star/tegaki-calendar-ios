@@ -1103,11 +1103,11 @@
     },
     "kit.budget.page.dayCard": {
       "jaSha1": "797a855939",
-      "text": "Kartenrand des Tages (%@)"
+      "text": "Rand der Tageskarte (%@)"
     },
     "kit.budget.page.eventCard": {
       "jaSha1": "24fb1ba9d6",
-      "text": "Kartenrand eines Termins"
+      "text": "Rand einer Terminkarte"
     },
     "kit.budget.page.month": {
       "jaSha1": "40568f61af",
