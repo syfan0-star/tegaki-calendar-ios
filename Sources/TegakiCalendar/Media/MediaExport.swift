@@ -66,8 +66,9 @@ enum MediaExport {
         return try encoder.encode(Top(exported: exported, items: entries))
     }
 
-    /// Builds the zip in `folder` (a temporary folder when nil). `fetch` may fetch a body that is not here (the export
-    /// is the person's ask: `MediaSync.fetchBody(sha:userAsked: true)`); without it, missing bodies are only counted.
+    /// Builds the zip in `folder` (a temporary folder when nil; the zip of the export before is removed from it first, so
+    /// only the last one stays). `fetch` may fetch a body that is not here (the export is the person's ask:
+    /// `MediaSync.fetchBody(sha:userAsked: true)`); without it, missing bodies are only counted.
     @MainActor
     static func export(pages: [InkPage], store: MediaStore, date: Date = Date(), calendar: Calendar = .current,
                        folder: URL? = nil, fetch: ((String) async -> Bool)? = nil) async throws -> Outcome {
@@ -89,7 +90,8 @@ enum MediaExport {
             files[source.sha] = "\(source.sha).\(source.url.pathExtension)"
         }
         let json = try itemsJSON(pages: pages, files: files, exported: String(base.dropFirst("tegaki-media-".count)))
-        let output = folder ?? FileManager.default.temporaryDirectory.appendingPathComponent("tegaki-media-export", isDirectory: true)
+        let output = folder ?? defaultOutput
+        if folder == nil { try? FileManager.default.removeItem(at: output) }
         let copied = sources
         let zip = try await Task.detached(priority: .userInitiated) { () throws -> URL in
             try makeZip(base: base, sources: copied, itemsJSON: json, output: output)
@@ -98,7 +100,14 @@ enum MediaExport {
         return Outcome(url: zip, included: sources.count, missing: missing)
     }
 
-    /// Copies the bodies and `items.json` into `<tmp>/<base>/` and zips that folder into `output/<base>.zip`.
+    /// Where the share sheet's zip is made when no folder is given (one zip at a time: `export` empties it first).
+    static var defaultOutput: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("tegaki-media-export", isDirectory: true)
+    }
+
+    /// Links (or, across volumes, copies) the bodies and `items.json` into `<tmp>/<base>/` and zips that folder into
+    /// `output/<base>.zip`. A hard link takes no room of its own: the export needs the media's size once (the zip), not
+    /// twice.
     static func makeZip(base: String, sources: [(sha: String, url: URL)], itemsJSON: Data, output: URL) throws -> URL {
         let fm = FileManager.default
         let work = fm.temporaryDirectory.appendingPathComponent("tegaki-media-stage-" + UUID().uuidString.lowercased(), isDirectory: true)
@@ -106,7 +115,12 @@ enum MediaExport {
         defer { try? fm.removeItem(at: work) }
         try fm.createDirectory(at: stage, withIntermediateDirectories: true)
         for source in sources {
-            try fm.copyItem(at: source.url, to: stage.appendingPathComponent("\(source.sha).\(source.url.pathExtension)", isDirectory: false))
+            let staged = stage.appendingPathComponent("\(source.sha).\(source.url.pathExtension)", isDirectory: false)
+            do {
+                try fm.linkItem(at: source.url, to: staged)
+            } catch {
+                try fm.copyItem(at: source.url, to: staged)
+            }
         }
         try itemsJSON.write(to: stage.appendingPathComponent("items.json", isDirectory: false), options: [.atomic])
         try fm.createDirectory(at: output, withIntermediateDirectories: true)

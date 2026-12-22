@@ -94,6 +94,24 @@ final class MediaExportTests: XCTestCase {
         XCTAssertEqual(MediaExport.doneText(some).components(separatedBy: "\n").count, 2, "the missing count on its own line")
     }
 
+    /// The bodies are linked into the stage (the originals stay, byte for byte), and the share sheet's folder keeps only
+    /// the last zip.
+    func testOnlyTheLastZipStaysAndTheBodiesAreUntouched() async throws {
+        let f = try fixture()
+        let first = try await MediaExport.export(pages: f.pages, store: f.store, date: date, calendar: tokyo)
+        XCTAssertEqual(first.url.deletingLastPathComponent().standardizedFileURL.path,
+                       MediaExport.defaultOutput.standardizedFileURL.path)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: first.url.path))
+        let later = try await MediaExport.export(pages: f.pages, store: f.store, date: date.addingTimeInterval(86_400),
+                                                 calendar: tokyo)
+        XCTAssertEqual(later.url.lastPathComponent, "tegaki-media-2026-12-23.zip")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: first.url.path), "the zip before is removed")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: MediaExport.defaultOutput.path), [later.url.lastPathComponent])
+        XCTAssertEqual(try Data(contentsOf: try XCTUnwrap(f.store.fileURL(sha: f.photo.sha))), f.photo.data)
+        XCTAssertEqual(try Data(contentsOf: try XCTUnwrap(f.store.fileURL(sha: f.doc.sha))), f.doc.data)
+        try? FileManager.default.removeItem(at: MediaExport.defaultOutput)
+    }
+
     func testTheFileNameIsTheDate() {
         XCTAssertEqual(MediaExport.fileName(date: date, calendar: tokyo), "tegaki-media-2026-12-22.zip")
     }
