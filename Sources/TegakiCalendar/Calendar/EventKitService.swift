@@ -34,6 +34,10 @@ final class EventKitService {
     /// The EKEvent behind each `LayoutEvent.id` of the last fetch (for the sheets and the writes).
     private var fetched: [String: EKEvent] = [:]
 
+    /// 1.8 (§2 row D, §3.12, 0r-19): what the last readings noted for the paper's slabs, in the same loop and with no query
+    /// of their own (the year's timed events, which `allDayOnly` drops); kept and merged as `fetched` is.
+    private(set) var reliefNotes = ReliefEventNotes()
+
     /// 1.6 (§2.1, §3.14 3, 0m-49): called once after plan S failed in one of its two saves or its commit and the store was
     /// reset (every object it made or read is then invalid, `EKEventStore.h:438-446`). `EventStoreModel.init` sets it to
     /// its `reload()`, which reads the calendars, the shown page and the fetched events anew.
@@ -144,11 +148,11 @@ final class EventKitService {
     func events(from start: DayKey, to end: DayKey, calendars: [EKCalendar]?, allDayOnly: Bool = false,
                 keepingEarlier: Bool = false) -> [LayoutEvent] {
         guard accessState.canRead else {
-            if !keepingEarlier { fetched = [:] }
+            if !keepingEarlier { fetched = [:]; reliefNotes = ReliefEventNotes() }
             return []
         }
         if let calendars = calendars, calendars.isEmpty {
-            if !keepingEarlier { fetched = [:] }
+            if !keepingEarlier { fetched = [:]; reliefNotes = ReliefEventNotes() }
             return []
         }
         let startDate = start.startOfDay()
@@ -158,18 +162,22 @@ final class EventKitService {
 
         var map: [String: EKEvent] = [:]
         var result: [LayoutEvent] = []
+        var notes = ReliefEventNotes()
         result.reserveCapacity(found.count)
         for event in found {
-            if allDayOnly, !event.isAllDay { continue }
+            if allDayOnly, !event.isAllDay { notes.noteTimed(event); continue } // 1.8: counted for the year's slabs
             guard let layoutEvent = Self.makeLayoutEvent(event) else { continue }
             if map[layoutEvent.id] != nil { continue } // the same occurrence twice (defensive)
             map[layoutEvent.id] = event
+            notes.noteOwn(layoutEvent.id, event) // 1.8: the slab's richness on the week and day pages
             result.append(layoutEvent)
         }
         if keepingEarlier {
             fetched.merge(map) { _, found in found }
+            reliefNotes.merge(notes)
         } else {
             fetched = map
+            reliefNotes = notes
         }
         return result.sorted { a, b in
             if a.allDay != b.allDay { return a.allDay }
