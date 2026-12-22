@@ -162,6 +162,9 @@ final class MediaSync {
     private var fetchErrorKey: String?
     /// Bumped by every account change: a round that sees it change stops.
     private var epoch = 0
+    /// Bumped by 「全て消す」 on this device: a clean-up, send or fetch that was out when it ran and sees it change stops
+    /// (nothing of before the erase is deleted, saved, stored or queued after it).
+    private var eraseGeneration = 0
     private var confirmed: (epoch: Int, name: String)?
     private var refsByPage: [String: MediaPageRefs] = [:]
     private var firstScanDone = false
@@ -272,6 +275,7 @@ final class MediaSync {
     /// cannot be deleted now, `pendingZoneErase` stays and the next round deletes it before anything is sent. Throws when
     /// iCloud (or a file here) could not be erased; the bodies here are erased in any case.
     func eraseEverything() async throws {
+        eraseGeneration += 1
         let usesICloud = !inert && !MediaSync.isLocalOnly(ink.status())
         if usesICloud { store.pendingZoneErase = true } // RI-37
         var localError: Error?
@@ -333,15 +337,19 @@ final class MediaSync {
 
     /// The daily clean-up (§3.7): orphans that may be deleted (`MediaRules.mayDelete`) leave this device, and the ones in
     /// iCloud are queued to be deleted there; a body iCloud lost while a page points at it is sent again.
+    ///
+    /// The list of iCloud's records is awaited, and meanwhile a page may arrive and point at an orphan again, the account
+    /// may change or 「全て消す」 may run: after the awaits the clean-up stops on an account change or an erase (the next
+    /// foreground tries again), and it deletes only a body that was an orphan before the awaits and still is the same
+    /// orphan in the table now.
     func cleanUpIfDue(now: Int64) async {
         guard !inert else { return }
         if let last = store.lastCleanUp, now - last < MediaSync.cleanUpEvery { return }
         let usesICloud = !MediaSync.isLocalOnly(ink.status())
-        let rows = store.table.rows
-        let needsList = usesICloud && rows.values.contains { row in
-            if case .orphan(_, true) = row.phase { return true }
-            return row.phase == .synced
-        }
+        let startEpoch = epoch
+        let startErase = eraseGeneration
+        let before = store.table.rows
+        let needsList = usesICloud && before.values.contains { $0.isOrphan || $0.phase == .synced }
         var created: [String: Int64] = [:]
         var listed = false
         var confirmedNow = false
@@ -362,15 +370,27 @@ final class MediaSync {
                 }
             }
         }
+        guard epoch == startEpoch, eraseGeneration == startErase else {
+            // The account changed or 「全て消す」 ran while the list was out: nothing is deleted or queued with it.
+            log("media cleanup stopped")
+            return
+        }
         let allImported = ink.allPagesImported()
         var deleted = 0
         var queued: [String] = []
-        for (sha, row) in rows {
-            guard case .orphan(let since, let sent) = row.phase else { continue }
+        for (sha, old) in before {
+            // Only the same orphan as before the awaits (a page that arrived meanwhile made it `synced` or `local` again).
+            guard case .orphan(let since, let sent) = old.phase, let row = store.row(sha), row.phase == old.phase else { continue }
             var phase = row.phase
-            if sent, usesICloud, listed, created[sha] == nil {
-                // Not in iCloud (never reached it, or the zone was erased): only this device holds it.
-                phase = .orphan(since: since, sent: false)
+            if usesICloud, listed {
+                if sent, created[sha] == nil {
+                    // Not in iCloud (never reached it, or the zone was erased): only this device holds it.
+                    phase = .orphan(since: since, sent: false)
+                } else if !sent, created[sha] != nil {
+                    // The record is in iCloud although this device never heard the save end (the app ended in
+                    // between): the four conditions decide, and the record is deleted there too.
+                    phase = .orphan(since: since, sent: true)
+                }
             }
             guard MediaRules.mayDelete(phase, now: now, allPagesImported: allImported, serverCreated: created[sha],
                                        accountConfirmed: confirmedNow, usesICloud: usesICloud) else { continue }
@@ -381,7 +401,7 @@ final class MediaSync {
         }
         if !queued.isEmpty { store.queueCloudDeletes(queued) }
         if listed {
-            for (sha, row) in rows where row.phase == .synced && created[sha] == nil {
+            for (sha, old) in before where old.phase == .synced && created[sha] == nil && store.phase(sha) == .synced {
                 store.apply(.remoteGone, to: sha)
             }
         }

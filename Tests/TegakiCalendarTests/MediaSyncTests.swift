@@ -554,6 +554,69 @@ final class MediaSyncTests: XCTestCase {
         XCTAssertEqual(rig.cloud.calls.filter { $0 == .listNames }.count, listsBefore, "once a day")
     }
 
+    /// A slow device's page arrives while the clean-up waits on iCloud's list and points at the orphan again: the body
+    /// stays on this device and in iCloud.
+    func testCleanUpKeepsABodyPointedAtAgainWhileTheListIsOut() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try MediaFixtures.writeBody(1, in: rig.folders)
+        let old = rig.now - 40 * MediaRig.day
+        rig.store.setRow(body.sha, MediaRow(phase: .orphan(since: rig.now - 31 * MediaRig.day, sent: true), use: .photo, ext: "jpg"))
+        rig.cloud.simulateRemoteSave(name: rig.name(body.sha), body: body.data, thumb: nil, created: rig.date(old))
+        rig.cloud.pause(.listNames)
+        let cleaning = Task { await sync.cleanUpIfDue(now: rig.now) }
+        try await Self.wait { rig.cloud.isPaused }
+        XCTAssertTrue(rig.cloud.isPaused, "the clean-up waits on the list")
+        sync.pageArrived(MediaFixtures.page(page, photos: [body.sha]))
+        XCTAssertEqual(rig.store.phase(body.sha), .synced)
+        rig.cloud.resume()
+        await cleaning.value
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(body.sha), .synced)
+        XCTAssertTrue(rig.store.hasBody(body.sha))
+        XCTAssertNotNil(rig.cloud.records[rig.name(body.sha)])
+        XCTAssertTrue(rig.store.table.cloudDeletes.isEmpty)
+    }
+
+    /// An account change while the list is out: nothing is deleted or queued, and the next foreground tries again.
+    func testCleanUpStopsWhenTheAccountChangesWhileTheListIsOut() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try MediaFixtures.writeBody(1, in: rig.folders)
+        let old = rig.now - 40 * MediaRig.day
+        rig.store.setRow(body.sha, MediaRow(phase: .orphan(since: rig.now - 31 * MediaRig.day, sent: true), use: .photo, ext: "jpg"))
+        rig.cloud.simulateRemoteSave(name: rig.name(body.sha), body: body.data, thumb: nil, created: rig.date(old))
+        rig.cloud.pause(.listNames)
+        let cleaning = Task { await sync.cleanUpIfDue(now: rig.now) }
+        try await Self.wait { rig.cloud.isPaused }
+        rig.cloud.simulateAccountChange(status: .available, userName: "_user-b")
+        try await Self.wait(seconds: 2) { sync.accountChangesHeard > 0 }
+        rig.cloud.resume()
+        await cleaning.value
+        XCTAssertTrue(rig.store.hasBody(body.sha))
+        XCTAssertTrue(rig.store.table.cloudDeletes.isEmpty)
+        XCTAssertNil(rig.store.lastCleanUp, "tried again at the next foreground")
+        await sync.waitUntilIdle()
+        XCTAssertNotNil(rig.cloud.records[rig.name(body.sha)])
+    }
+
+    /// The record of an orphan this device never heard sent is in iCloud (the app ended after the save reached the
+    /// server): the four conditions delete it there too, so nothing is left using the quota.
+    func testCleanUpDeletesTheRecordOfAnUnsentOrphanFoundInICloud() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try MediaFixtures.writeBody(1, in: rig.folders)
+        let old = rig.now - 40 * MediaRig.day
+        rig.store.setRow(body.sha, MediaRow(phase: .orphan(since: rig.now - 31 * MediaRig.day, sent: false), use: .photo, ext: "jpg"))
+        rig.cloud.simulateRemoteSave(name: rig.name(body.sha), body: body.data, thumb: nil, created: rig.date(old))
+        await sync.cleanUpIfDue(now: rig.now)
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(body.sha), .deleted)
+        XCTAssertFalse(rig.store.hasBody(body.sha))
+        XCTAssertNil(rig.cloud.records[rig.name(body.sha)], "deleted in iCloud too")
+        XCTAssertEqual(rig.cloud.deletedNames, [rig.name(body.sha)])
+    }
+
     func testABodyGoneFromICloudIsSentAgain() async throws {
         let rig = MediaRig()
         let sync = rig.start()
