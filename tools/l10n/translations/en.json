@@ -1097,6 +1097,18 @@
       "jaSha1": "4ed1d179a0",
       "text": "Day page (%@)"
     },
+    "kit.budget.page.dayBand": {
+      "jaSha1": "01e57e5208",
+      "text": "All-day area of the day page (%@)"
+    },
+    "kit.budget.page.dayCard": {
+      "jaSha1": "797a855939",
+      "text": "Margin of the day card (%@)"
+    },
+    "kit.budget.page.eventCard": {
+      "jaSha1": "24fb1ba9d6",
+      "text": "Margin of an event card"
+    },
     "kit.budget.page.month": {
       "jaSha1": "40568f61af",
       "text": "Month page (%@)"
@@ -1104,6 +1116,10 @@
     "kit.budget.page.week": {
       "jaSha1": "0026a4ade1",
       "text": "Week page (%@)"
+    },
+    "kit.budget.page.weekBand": {
+      "jaSha1": "1b313dc238",
+      "text": "All-day area of the week page (%@)"
     },
     "kit.budget.page.year": {
       "jaSha1": "9e1122aeb8",

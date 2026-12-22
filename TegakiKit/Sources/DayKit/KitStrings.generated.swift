@@ -4,7 +4,7 @@
 // sources and tools/l10n/translations/<language>.json. To change a text, change those files and
 // run the generator again: this file is written over.
 //
-// Sources: tools/l10n/source/kit-H.json (2 keys), tools/l10n/source/kit-K.json (61 keys).
+// Sources: tools/l10n/source/kit-H.json (2 keys), tools/l10n/source/kit-K.json (65 keys).
 
 /// The strings of TegakiKit, one table per language (D4: no `.strings`, `.xcstrings` or
 /// `Bundle.module`, so the language is always the one passed in, the same on a Mac, in CI and in
@@ -19,8 +19,12 @@ public enum KitStrings {
         "kit.budget.count.one",
         "kit.budget.count.other",
         "kit.budget.page.day",
+        "kit.budget.page.dayBand",
+        "kit.budget.page.dayCard",
+        "kit.budget.page.eventCard",
         "kit.budget.page.month",
         "kit.budget.page.week",
+        "kit.budget.page.weekBand",
         "kit.budget.page.year",
         "kit.export.jsonFileName",
         "kit.export.kind.day",
@@ -165,14 +169,18 @@ public enum KitStrings {
 
     // MARK: - The tables
 
-    // ja: 63 texts
+    // ja: 67 texts
     private static let ja: [String: String] = [
         "kit.app.name": "てがきカレンダー",
         "kit.budget.count.one": "%@ 本",
         "kit.budget.count.other": "%@ 本",
         "kit.budget.page.day": "日のページ（%@）",
+        "kit.budget.page.dayBand": "日の終日の欄（%@）",
+        "kit.budget.page.dayCard": "日のカードの余白（%@）",
+        "kit.budget.page.eventCard": "予定のカードの余白",
         "kit.budget.page.month": "月のページ（%@）",
         "kit.budget.page.week": "週のページ（%@）",
+        "kit.budget.page.weekBand": "週の終日の欄（%@）",
         "kit.budget.page.year": "年のページ（%@）",
         "kit.date.ja.dayTitle": "%1$@年%2$@月%3$@日(%4$@)",
         "kit.date.ja.monthName": "%@月",
@@ -232,14 +240,18 @@ public enum KitStrings {
         "kit.weekday.letter.6": "土",
     ]
 
-    // en: 53 texts
+    // en: 57 texts
     private static let en: [String: String] = [
         "kit.app.name": "Tegaki",
         "kit.budget.count.one": "%@ stroke",
         "kit.budget.count.other": "%@ strokes",
         "kit.budget.page.day": "Day page (%@)",
+        "kit.budget.page.dayBand": "All-day area of the day page (%@)",
+        "kit.budget.page.dayCard": "Margin of the day card (%@)",
+        "kit.budget.page.eventCard": "Margin of an event card",
         "kit.budget.page.month": "Month page (%@)",
         "kit.budget.page.week": "Week page (%@)",
+        "kit.budget.page.weekBand": "All-day area of the week page (%@)",
         "kit.budget.page.year": "Year page (%@)",
         "kit.export.jsonFileName": "Tegaki Handwriting %@.json",
         "kit.export.kind.day": "Day",
@@ -289,14 +301,18 @@ public enum KitStrings {
         "kit.weekday.letter.6": "Sa",
     ]
 
-    // zh-Hans: 53 texts
+    // zh-Hans: 57 texts
     private static let zhHans: [String: String] = [
         "kit.app.name": "Tegaki",
         "kit.budget.count.one": "%@ 条线",
         "kit.budget.count.other": "%@ 条线",
         "kit.budget.page.day": "日页面（%@）",
+        "kit.budget.page.dayBand": "日页面的全天栏（%@）",
+        "kit.budget.page.dayCard": "日卡片的空白处（%@）",
+        "kit.budget.page.eventCard": "日程卡片的空白处",
         "kit.budget.page.month": "月页面（%@）",
         "kit.budget.page.week": "周页面（%@）",
+        "kit.budget.page.weekBand": "周页面的全天栏（%@）",
         "kit.budget.page.year": "年页面（%@）",
         "kit.export.jsonFileName": "Tegaki 手写 %@.json",
         "kit.export.kind.day": "日",
@@ -346,14 +362,18 @@ public enum KitStrings {
         "kit.weekday.letter.6": "六",
     ]
 
-    // zh-Hant: 53 texts
+    // zh-Hant: 57 texts
     private static let zhHant: [String: String] = [
         "kit.app.name": "Tegaki",
         "kit.budget.count.one": "%@ 條線",
         "kit.budget.count.other": "%@ 條線",
         "kit.budget.page.day": "日頁面（%@）",
+        "kit.budget.page.dayBand": "日頁面的整天欄（%@）",
+        "kit.budget.page.dayCard": "日卡片的空白處（%@）",
+        "kit.budget.page.eventCard": "行程卡片的空白處",
         "kit.budget.page.month": "月頁面（%@）",
         "kit.budget.page.week": "週頁面（%@）",
+        "kit.budget.page.weekBand": "週頁面的整天欄（%@）",
         "kit.budget.page.year": "年頁面（%@）",
         "kit.export.jsonFileName": "Tegaki 手寫 %@.json",
         "kit.export.kind.day": "日",
@@ -403,14 +423,18 @@ public enum KitStrings {
         "kit.weekday.letter.6": "六",
     ]
 
-    // ko: 53 texts
+    // ko: 57 texts
     private static let ko: [String: String] = [
         "kit.app.name": "Tegaki",
         "kit.budget.count.one": "선 %@개",
         "kit.budget.count.other": "선 %@개",
         "kit.budget.page.day": "일 페이지(%@)",
+        "kit.budget.page.dayBand": "일 페이지의 종일 칸(%@)",
+        "kit.budget.page.dayCard": "일 카드의 여백(%@)",
+        "kit.budget.page.eventCard": "일정 카드의 여백",
         "kit.budget.page.month": "월 페이지(%@)",
         "kit.budget.page.week": "주 페이지(%@)",
+        "kit.budget.page.weekBand": "주 페이지의 종일 칸(%@)",
         "kit.budget.page.year": "연 페이지(%@)",
         "kit.export.jsonFileName": "Tegaki 손글씨 %@.json",
         "kit.export.kind.day": "일",
@@ -460,14 +484,18 @@ public enum KitStrings {
         "kit.weekday.letter.6": "토",
     ]
 
-    // fr: 53 texts
+    // fr: 57 texts
     private static let fr: [String: String] = [
         "kit.app.name": "Tegaki",
         "kit.budget.count.one": "%@ trait",
         "kit.budget.count.other": "%@ traits",
         "kit.budget.page.day": "Page du jour (%@)",
+        "kit.budget.page.dayBand": "Zone «\u{A0}Journée entière\u{A0}» de la page du jour (%@)",
+        "kit.budget.page.dayCard": "Marge de la fiche du jour (%@)",
+        "kit.budget.page.eventCard": "Marge d’une fiche d’évènement",
         "kit.budget.page.month": "Page du mois (%@)",
         "kit.budget.page.week": "Page de la semaine (%@)",
+        "kit.budget.page.weekBand": "Zone «\u{A0}Journée entière\u{A0}» de la page de la semaine (%@)",
         "kit.budget.page.year": "Page de l’année (%@)",
         "kit.export.jsonFileName": "Tegaki Écriture manuscrite %@.json",
         "kit.export.kind.day": "Jour",
@@ -517,14 +545,18 @@ public enum KitStrings {
         "kit.weekday.letter.6": "sa",
     ]
 
-    // de: 53 texts
+    // de: 57 texts
     private static let de: [String: String] = [
         "kit.app.name": "Tegaki",
         "kit.budget.count.one": "%@ Strich",
         "kit.budget.count.other": "%@ Striche",
         "kit.budget.page.day": "Tagesseite (%@)",
+        "kit.budget.page.dayBand": "Bereich „Ganztägig“ der Tagesseite (%@)",
+        "kit.budget.page.dayCard": "Kartenrand des Tages (%@)",
+        "kit.budget.page.eventCard": "Kartenrand eines Termins",
         "kit.budget.page.month": "Monatsseite (%@)",
         "kit.budget.page.week": "Wochenseite (%@)",
+        "kit.budget.page.weekBand": "Bereich „Ganztägig“ der Wochenseite (%@)",
         "kit.budget.page.year": "Jahresseite (%@)",
         "kit.export.jsonFileName": "Tegaki Handschrift %@.json",
         "kit.export.kind.day": "Tag",
@@ -574,14 +606,18 @@ public enum KitStrings {
         "kit.weekday.letter.6": "Sa",
     ]
 
-    // es: 53 texts
+    // es: 57 texts
     private static let es: [String: String] = [
         "kit.app.name": "Tegaki",
         "kit.budget.count.one": "%@ trazo",
         "kit.budget.count.other": "%@ trazos",
         "kit.budget.page.day": "Página del día (%@)",
+        "kit.budget.page.dayBand": "Zona de todo el día de la página del día (%@)",
+        "kit.budget.page.dayCard": "Margen de la tarjeta del día (%@)",
+        "kit.budget.page.eventCard": "Margen de la tarjeta de un evento",
         "kit.budget.page.month": "Página del mes (%@)",
         "kit.budget.page.week": "Página de la semana (%@)",
+        "kit.budget.page.weekBand": "Zona de todo el día de la página de la semana (%@)",
         "kit.budget.page.year": "Página del año (%@)",
         "kit.export.jsonFileName": "Tegaki Escritura a mano %@.json",
         "kit.export.kind.day": "Día",
@@ -631,14 +667,18 @@ public enum KitStrings {
         "kit.weekday.letter.6": "sá",
     ]
 
-    // it: 53 texts
+    // it: 57 texts
     private static let it: [String: String] = [
         "kit.app.name": "Tegaki",
         "kit.budget.count.one": "%@ tratto",
         "kit.budget.count.other": "%@ tratti",
         "kit.budget.page.day": "Pagina del giorno (%@)",
+        "kit.budget.page.dayBand": "Area “Tutto il giorno” della pagina del giorno (%@)",
+        "kit.budget.page.dayCard": "Margine della scheda del giorno (%@)",
+        "kit.budget.page.eventCard": "Margine della scheda di un evento",
         "kit.budget.page.month": "Pagina del mese (%@)",
         "kit.budget.page.week": "Pagina della settimana (%@)",
+        "kit.budget.page.weekBand": "Area “Tutto il giorno” della pagina della settimana (%@)",
         "kit.budget.page.year": "Pagina dell’anno (%@)",
         "kit.export.jsonFileName": "Tegaki Scrittura a mano %@.json",
         "kit.export.kind.day": "Giorno",
@@ -688,14 +728,18 @@ public enum KitStrings {
         "kit.weekday.letter.6": "sa",
     ]
 
-    // pt-BR: 53 texts
+    // pt-BR: 57 texts
     private static let ptBR: [String: String] = [
         "kit.app.name": "Tegaki",
         "kit.budget.count.one": "%@ traço",
         "kit.budget.count.other": "%@ traços",
         "kit.budget.page.day": "Página do dia (%@)",
+        "kit.budget.page.dayBand": "Área de dia inteiro da página do dia (%@)",
+        "kit.budget.page.dayCard": "Margem do cartão do dia (%@)",
+        "kit.budget.page.eventCard": "Margem do cartão de um evento",
         "kit.budget.page.month": "Página do mês (%@)",
         "kit.budget.page.week": "Página da semana (%@)",
+        "kit.budget.page.weekBand": "Área de dia inteiro da página da semana (%@)",
         "kit.budget.page.year": "Página do ano (%@)",
         "kit.export.jsonFileName": "Tegaki Escrita à mão %@.json",
         "kit.export.kind.day": "Dia",

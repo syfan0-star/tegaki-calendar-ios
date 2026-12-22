@@ -1097,6 +1097,18 @@
       "jaSha1": "4ed1d179a0",
       "text": "Tagesseite (%@)"
     },
+    "kit.budget.page.dayBand": {
+      "jaSha1": "01e57e5208",
+      "text": "Bereich „Ganztägig“ der Tagesseite (%@)"
+    },
+    "kit.budget.page.dayCard": {
+      "jaSha1": "797a855939",
+      "text": "Kartenrand des Tages (%@)"
+    },
+    "kit.budget.page.eventCard": {
+      "jaSha1": "24fb1ba9d6",
+      "text": "Kartenrand eines Termins"
+    },
     "kit.budget.page.month": {
       "jaSha1": "40568f61af",
       "text": "Monatsseite (%@)"
@@ -1104,6 +1116,10 @@
     "kit.budget.page.week": {
       "jaSha1": "0026a4ade1",
       "text": "Wochenseite (%@)"
+    },
+    "kit.budget.page.weekBand": {
+      "jaSha1": "1b313dc238",
+      "text": "Bereich „Ganztägig“ der Wochenseite (%@)"
     },
     "kit.budget.page.year": {
       "jaSha1": "9e1122aeb8",
