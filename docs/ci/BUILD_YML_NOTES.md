@@ -3690,3 +3690,52 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
           # each env.txt then read by "The simulators used are the table's (1.4)" (all passed), no process left. Not shown:
           # the guard on the runner.
 ```
+
+## N229 · job span-shots-app · step "Shots on four devices (SpanShotsUITests)": before `# N191` and `inkp_palette` (`inkp_app`); step "Summary": after `inkp_summary shots/span-app/palette palette` (`inkp_summary shots/span-app span-app`) · next step "The simulators used are the table's (1.4)" · new in 1.6.1 after the V stop of run 51001338929 (branch r161-w-retake; not yet in a declaration)
+
+```text
+            # 1.6.1, after V's attempt 1 (run 51001338929, r161 eff7c01) stopped on one photo: the iPad Air 11-inch's
+            # ipad11-portrait-week-boundary, the first photo of testBands and the first app launch of that device's
+            # xcodebuild, showed none of its 12 strokes (ink_check: 6,641 px short in 66 tiles, box 0,480-1391,2063)
+            # while its probe said pk=12;ink=12; the next photo (week-overview, another launch) was complete. span-app's
+            # own photos had no retake of their own (docs/R1_5_1.md, the closed list of the V5 declaration: "自分の撮り直し
+            # 無し"), so one residual case stopped V. Now `inkp_app` (tools/ci/ink-photos.sh, its head) checks the device's
+            # own photos in shots/span-app right after its dark photos and before its palette photos, in the same step and
+            # with the palette's setup (`inkp_setup palette 140`): <id>-*.png against tools/shots/ink_ref_xcui.tsv (the key
+            # span-shots-app/<file>, the reference of the warning-only step N193 already reads), one line each in
+            # shots/span-app/ink-retake/ink-steps.txt. A turned photo whose line says photo=xcui is not read (one "skip"
+            # line). Exactly one short photo on the device: its test alone once more (testBands for the bands,
+            # testWeekMemo for the week memo, testOldVersionMargins for the margins; a shift pair photo is never taken
+            # again), one xcodebuild with TEST_RUNNER_TEGAKI_SPAN_SHOT_OUT in $RUNNER_TEMP/inkp/span-app-own/<id> (the
+            # step's own photos and lines are not touched), the photo watcher for the turned photos, its own result
+            # bundle build/span-app-<id>-ink-app.xcresult and log shots/span-app/ink-retake/<id>-tests.log, the step's
+            # watchdog and a hard limit of twice (60 + the test's passed seconds in the device's log + 1). Its other
+            # photos are checked ("take 2") and a short one counts for stop form B; only the short photo can take take
+            # 1's place, under the palette's conditions word for word (status 0, the same size, the photo's lines the
+            # same, shift_pair's strong pixels only inside the short tiles' box widened by 48 px, complete or fewer
+            # pixels short). The lines compared: the photo's "span-shots UI: <name> " line without ";trace=…" (the
+            # probe's own event times), the iPhone's "span cap: … kind=<name> " lines without " waited=…s", or the
+            # margin's "span margin shot: … file=<name>.png " line as it is. Not taken again when the device already ran
+            # once more (-again), its margins were taken again (RETAKE_WHY), its xcodebuild did not end 0, two or more
+            # of its photos are short (stop form C), or the device already had a handwriting retake in this step: one
+            # more xcodebuild on a device at most, so a device whose own photo was taken again has its palette photo not
+            # taken again (in a run that passes today the palette is unchanged: a span-app short photo stops V there).
+            # span-app keeps its own count for stop form B and its own 600 s budget (`inkp_app` swaps them), so the
+            # palette's stops and budget are as before; the step's limit check (10 min before 140) is shared. Take 1 of
+            # a used retake moves to shots/span-app/ink-retake/<name>.first-png and the retake's photos stay there as
+            # <id>/<name>.retake-png (uploaded with span-shots-app; nothing counts or compares that folder). The Summary
+            # adds "Handwriting retakes (span-app): …" with the same lines as the palette's (N194).
+            # Not changed: SpanShotsUITests.swift (frozen in tools/span/TESTS_1_3.sha256), the photo counts and gates,
+            # the warning-only check N193 (it reads the photos in place, so a used retake is what it reads), span-shots-my.
+            # Whether span-app is an accepting group (a residual case allowed when its own retake is complete) is the
+            # declaration's, written before the run that uses this; until then a short span-app photo stops V as before.
+            # Checked before any push (local only, no simulator): /bin/bash 3.2 `bash -n` of the file and of all 149 run
+            # blocks of build.yml, the five workflows' YAML, the parsed build.yml against eff7c01 (two run blocks
+            # changed), the 14 frozen tables (219 OK); dry runs with a fake xcodebuild on attempt 1's artifact
+            # span-shots-app (the R-1 case with a complete retake → used, take 2 kept; the retake short again → take 1
+            # kept, a retake-short line; other lines → stop D, not used; a margin → testOldVersionMargins; a shift
+            # photo, -again, the margins taken again, status 65, two short, the device already taken → not taken; a
+            # turned photo=xcui → skip), and the palette and span-my steps on 1.6's V artifacts with the old and the new
+            # file (the same output and ink-steps.txt; with inkp_app before each palette call 63 span-app photos complete,
+            # no xcodebuild).
+```
