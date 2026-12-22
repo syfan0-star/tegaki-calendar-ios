@@ -21,6 +21,15 @@
       "where": [
         "Views/Card/FlipCardHost.swift"
       ]
+    },
+    "item.menu.dayContents": {
+      "comment": "写真・書類・札を長押しして出るメニューの項目。押すと、その項目のある日のカード（その日の予定・手書き・写真を集めた一覧）が開く（1.8、契約 §3.1 の 14・§3.6）",
+      "glossary": [],
+      "ja": "この日の中身",
+      "target": "app",
+      "where": [
+        "Views/PaperItemMenu.swift"
+      ]
     }
   },
   "owner": "F"

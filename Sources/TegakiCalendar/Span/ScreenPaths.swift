@@ -1278,6 +1278,23 @@ final class ScreenPaths: ObservableObject {
         return rect
     }
 
+    /// 1.8 (docs/R1_8_CONTRACT.md §3.7, §3.8): a place of one page of the window (`rect`, page lu) for the screen's `revealRect`,
+    /// in band lu, made for this window. Its x is kept inside the page (5 % of the width from each side), so the least movement
+    /// that shows it never pulls the paper toward another page. nil on the one page (its canvas takes page lu) and for a page
+    /// the window does not hold.
+    func revealOnPage(_ rect: CGRect, pageId: String) -> CGRect? {
+        guard path == .joined, let session = span, let slot = session.layout.slot(ofPage: pageId) else { return nil }
+        revealWindowId = session.id
+        return Self.onPage(rect, origin: session.layout.origin(ofSlot: slot), width: session.layout.plan.pageWidth)
+    }
+
+    /// `rect` (page lu) on a page at `origin` (band lu) of `width`, its x kept 5 % of the width inside the page.
+    static func onPage(_ rect: CGRect, origin: CGFloat, width: CGFloat) -> CGRect {
+        let margin = width * 0.05
+        let minX = min(max(rect.minX, margin), width - margin), maxX = min(max(rect.maxX, margin), width - margin)
+        return CGRect(x: origin + minX, y: rect.minY, width: max(0, maxX - minX), height: rect.height)
+    }
+
     /// Whether the paper is zoomed in past the overview (the ratio of the reported zoom over the window's opening zoom,
     /// `SpanPlan.zoomBounds`: the cap's on an iPhone in landscape, P-B6 イ; before a report, the stored ratio, or with 1.4.1's
     /// `fit` (the kind kept at 等倍, docs/R1_4_1_CONTRACT.md §16.3.4) the ratio of the fit over `area`'s bounds: true wherever

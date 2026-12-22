@@ -865,6 +865,10 @@
       "jaSha1": "759b80ff62",
       "text": "The translations in this app were made with AI and checked by translating them back into Japanese. No native speaker has reviewed them yet. If you find a mistake, please write to syfan0@gmail.com."
     },
+    "item.menu.dayContents": {
+      "jaSha1": "932fe7bb12",
+      "text": "Contents of This Day"
+    },
     "item.menu.delete": {
       "jaSha1": "5cbdf1fd70",
       "text": "Delete"
