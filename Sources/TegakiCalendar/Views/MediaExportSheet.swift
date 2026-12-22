@@ -72,3 +72,15 @@ struct MediaExportSheet: View {
         }
     }
 }
+
+/// Presents `MediaExportSheet` while `phase` is set (its 「閉じる」 sets it to nil). A modifier of its own, so the screen keeps
+/// its one `.sheet(item:)` (the event editor's, counted by the frozen `EventFetchWiringTests`).
+struct MediaExportPresenter: ViewModifier {
+    @Binding var phase: MediaExportPhase?
+
+    func body(content: Content) -> some View {
+        content.sheet(item: $phase) { shown in
+            MediaExportSheet(phase: shown) { phase = nil }
+        }
+    }
+}

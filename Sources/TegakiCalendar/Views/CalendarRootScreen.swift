@@ -4442,9 +4442,7 @@ extension CalendarRootScreen {
             // 1.7 (§3.1 rows 2 and 3, L287 12): 「貼る」's pickers on this view, which stays while they are up.
             .pastePickers(shown: $pasteShown, room: { itemDrag.pasteRoom() }, onPicked: { pastePicked($0) },
                           onFailed: { showToast(PasteMenuLogic.failureText($0), isError: true) })
-            .sheet(item: $mediaExportPhase) { phase in
-                MediaExportSheet(phase: phase) { mediaExportPhase = nil }
-            }
+            .modifier(MediaExportPresenter(phase: $mediaExportPhase))
     }
 
     /// The items' controller wired once the screen is there: the pages through the paths (the window's slot or the one page,
