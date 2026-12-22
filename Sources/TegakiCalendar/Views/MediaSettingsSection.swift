@@ -2,8 +2,9 @@ import Layout
 import SwiftUI
 
 /// 設定 ›「写真と PDF」 (1.7, docs/R1_7_CONTRACT.md §3.11; 0q-14, 0q-27, 0q-28): one section between 「同期」 and 「データ」
-/// (where it goes is `SettingsScreen`'s, role G). It is not shown at all while this device has no body and no item
-/// (`MediaSettingsModel.isShown`: the settings' pictures and J-4's `sheet-*` stay as they are). The lines: 「この端末: 写真
+/// (where it goes is `SettingsScreen`'s, role G). It is not shown at all while this device has no photo and no PDF: no body,
+/// and no item that points at one (text labels make no row; `MediaSettingsModel.isShown`: the settings' pictures and J-4's
+/// `sheet-*` stay as they are). The lines: 「この端末: 写真
 /// 12・PDF 3、合計 48 MB」, 「送っていない: 2」 (not at 0, nor while iCloud is not used), the sentence when iCloud is full,
 /// and the button 「写真と PDF を書き出す」 (`onExport`: `MediaExport`, then the share sheet). iCloud's free space is not
 /// shown (no public API reads it).
@@ -46,7 +47,7 @@ struct MediaSettingsModel: Equatable {
     var bytes: Int64
     var unsent: Int
     var quotaFull: Bool
-    /// Any body or item on this device.
+    /// Any row of the table: a photo's or a PDF's body, or an item that points at one (text labels make no row).
     var hasMedia: Bool
     /// iCloud is used (not 「この端末のみ」).
     var usesICloud: Bool
