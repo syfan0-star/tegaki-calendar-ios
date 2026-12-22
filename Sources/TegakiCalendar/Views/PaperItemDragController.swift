@@ -188,6 +188,9 @@ final class PaperItemDragController: ObservableObject {
     /// A paste is importing (the views may show a spinner after `PDFImport.slowAfter`).
     @Published private(set) var importing = false
     @Published private(set) var mirror = Mirror()
+    /// VoiceOver's 「削除」 of an item waits for its confirmation (§3.13, 1.5's E-1): the views ask, then call
+    /// `confirmSpokenDelete()` or `cancelSpokenDelete()`.
+    @Published private(set) var spokenDelete: ItemHit.Placed?
 
     // MARK: State
 
@@ -717,9 +720,40 @@ final class PaperItemDragController: ObservableObject {
         presentation = .label(pageId: target.pageId, item: nil)
     }
 
+    /// The press of 「貼る」 (`PasteMenuButton.press`, §3.1 rows 5 and 6, §3.14): read only asks for the purchase (`.draw`),
+    /// the year page and a full page show their toast (`PasteRefusal.toastText`); none of them opens the menu.
+    func pastePress() -> PastePress {
+        guard !readOnly else {
+            onEffect(.blocked(PasteRefusal.gatedAction))
+            return .refuse(.readOnly)
+        }
+        guard let target = pasteTarget(), let frame = pageFrame(target.pageId) else { return .menu }
+        let press = PasteMenuLogic.press(kind: frame.layout.kind, canEdit: true, room: pasteRoom())
+        if case .refuse(let refusal) = press, let text = refusal.toastText {
+            onEffect(.toast(text, isError: false, undo: nil))
+        }
+        return press
+    }
+
+    /// How many more items the page a paste goes to takes now (`PaperItems.room`; the photo picker loads no more).
+    func pasteRoom() -> Int {
+        guard let target = pasteTarget() else { return 0 }
+        return PaperItems.room(in: page(target.pageId) ?? InkPage(pageId: target.pageId))
+    }
+
     /// Photos from the picker (`.picker`: the views' own copies, taken with `copy: false` and removed after) or one picture
-    /// file (`.file`: a security-scoped URL, copied). Up to the page's room (30 items); the rest is told.
-    func pastePictures(_ urls: [URL], origin: PhotoImport.Origin, copy: Bool) {
+    /// file (`.file`: a security-scoped URL, copied). Up to the page's room (30 items); the rest is told. `pickerSkipped`:
+    /// photos the picker chose beyond the room and did not load; `pickerFailed`: photos it could not hand over.
+    func pastePictures(_ urls: [URL], origin: PhotoImport.Origin, copy: Bool, pickerSkipped: Int = 0, pickerFailed: Int = 0) {
+        guard !urls.isEmpty else {
+            if pickerSkipped > 0 {
+                let text = pasteRoom() > 0 ? PasteMenuLogic.skippedText(pickerSkipped) : L.text("paste.full")
+                if let text { onEffect(.toast(text, isError: false, undo: nil)) }
+            } else if pickerFailed > 0 {
+                onEffect(.toast(L.text("import.photoFailed"), isError: true, undo: nil))
+            }
+            return
+        }
         guard let target = beginPaste() else {
             if origin == .picker, !copy { urls.forEach { try? FileManager.default.removeItem(at: $0) } }
             return
@@ -731,7 +765,7 @@ final class PaperItemDragController: ObservableObject {
             return
         }
         let taken = Array(urls.prefix(room))
-        let skipped = urls.count - taken.count
+        let skipped = urls.count - taken.count + max(0, pickerSkipped)
         if origin == .picker, !copy { urls.dropFirst(taken.count).forEach { try? FileManager.default.removeItem(at: $0) } }
         pasteGeneration += 1
         let generation = pasteGeneration
@@ -739,7 +773,7 @@ final class PaperItemDragController: ObservableObject {
         Task { @MainActor [weak self] in
             guard let self else { return }
             var added: [String] = []
-            var failure: String?
+            var failure: String? = pickerFailed > 0 ? L.text("import.photoFailed") : nil
             var notAdded = 0
             var lastPage: InkPage?
             var done = 0
@@ -1003,6 +1037,67 @@ final class PaperItemDragController: ObservableObject {
         if let notice {
             onEffect(.toast(notice, isError: false, undo: id))
         }
+        refreshMirror()
+    }
+
+    // MARK: - VoiceOver (§3.13)
+
+    /// One of VoiceOver's actions on the item `itemId` (its element, `ItemAccessibility`): 「開く」 opens it (never stopped by
+    /// read only); a move goes 20 lu that way and a new size × 1.2 or ÷ 1.2 (the ratio of a photo or a PDF kept, a label's
+    /// width only; 44 pt at least, the page's width at most, inside the owner page), each with its toast and 「取り消す」;
+    /// 「削除」 asks first (`spokenDelete`). Read only stops all but 「開く」 with the gate's words. True when the item is here.
+    func perform(_ action: ItemSpokenAction, itemId: String) -> Bool {
+        guard let placed = placements().last(where: { $0.item.id == itemId }) else { return false }
+        if let gate = action.gatedAction, readOnly {
+            onEffect(.blocked(gate))
+            return true
+        }
+        cancelForScreen()
+        let zoom = geometry?.zoom ?? 1
+        if action == .open {
+            open(placed)
+        } else if action == .delete {
+            spokenDelete = placed
+        } else if let offset = action.offset {
+            let moved = placed.rect.offsetBy(dx: offset.dx, dy: offset.dy)
+            guard let rect = clampedIntoPage(moved, pageId: placed.pageId, cell: placed.item.cell), rect != placed.rect else { return true }
+            commitMove(Move(pageId: placed.pageId, item: placed.item, start: placed.rect, anchor: .zero, rect: rect, zoom: zoom))
+        } else if let scale = action.scale {
+            let start = placed.rect
+            let resize = Resize(pageId: placed.pageId, item: placed.item, start: start, corner: .br, rect: start, zoom: zoom)
+            let corner = CGPoint(x: start.minX + start.width * CGFloat(scale), y: start.minY + start.height * CGFloat(scale))
+            let rect = resizedRect(resize, to: corner)
+            guard rect != start else { return true }
+            commitResize(Resize(pageId: placed.pageId, item: placed.item, start: start, corner: .br, rect: rect, zoom: zoom))
+        }
+        refreshMirror()
+        return true
+    }
+
+    /// VoiceOver's 「削除」 confirmed: the item goes (with the toast's 「取り消す」).
+    func confirmSpokenDelete() {
+        guard let placed = spokenDelete else { return }
+        spokenDelete = nil
+        delete(pageId: placed.pageId, item: placed.item)
+    }
+
+    /// VoiceOver's 「削除」 not confirmed: nothing changes.
+    func cancelSpokenDelete() {
+        if spokenDelete != nil { spokenDelete = nil }
+    }
+
+    // MARK: - Screenshot mode (§3.15)
+
+    /// Screenshot mode's sets (`ScreenshotItems`): the item `selected` selected with its four handles (no timer ends it), the
+    /// page chooser of the PDF `chooser`, or the label sheet of a new label. Nothing for an item the paper does not show.
+    func showForScreenshot(selected: String?, chooser: String?, labelSheet: Bool) {
+        if let selected, let found = placements().last(where: { $0.item.id == selected }) {
+            select(found, timed: false)
+        }
+        if let chooser, let found = placements().last(where: { $0.item.id == chooser }), found.item.kind == .pdf {
+            presentation = .pages(pageId: found.pageId, item: found.item)
+        }
+        if labelSheet { newLabel() }
         refreshMirror()
     }
 
