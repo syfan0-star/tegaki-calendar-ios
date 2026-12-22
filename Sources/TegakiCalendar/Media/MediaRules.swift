@@ -1,0 +1,228 @@
+import Foundation
+
+// 1.7 (docs/R1_7_CONTRACT.md §2.1, §3.7; 0q-12, 0q-13, 0q-14, 0q-25, 0q-26, 0q-49〜0q-51, 0q-55): the state of each body
+// (one per sha256, the photo's or the PDF's bytes) and its rules, as pure functions. `MediaStore` keeps the state in
+// `media/state.json`; `MediaSync` asks `next` for every change of state, `mayDelete` before the clean-up deletes,
+// `retry` after a failed send or fetch and `maySend` / `mayFetch` before it talks to iCloud. MediaRulesTests pins the
+// table row by row.
+
+/// Where one body is (§3.7). A body that is not in the table at all reads as `.deleted` (no file, nothing to do).
+enum MediaPhase: Equatable, Sendable {
+    /// On this device, not (yet) in iCloud: to be sent.
+    case local
+    /// Being sent now (a launch that finds it here crashed while sending: back to `.local`).
+    case uploading
+    /// On this device and in iCloud (the body is left out of the device backup).
+    case synced
+    /// A page points at it and this device has not got it: the thumbnail is fetched first, the body when it is opened.
+    case missing
+    /// No page points at it since `since` (ms). `sent`: iCloud has (or may have) it, so the clean-up's four conditions
+    /// decide; not sent: only the grace, and only on this device.
+    case orphan(since: Int64, sent: Bool)
+    /// Gone from this device (and from iCloud when it was sent): the row is dropped.
+    case deleted
+}
+
+/// What happened to one body (§3.7). Two cases are this role's additions to the contract's list (§2.1): `remoteErase`
+/// carries the time (the table writes `orphan(since: 今, …)`) and `cleanedUp` is the row 「`mayDelete` の 4 条件がそろった」
+/// (or the grace alone), so that `next` stays the only place that decides a state.
+enum MediaEvent: Equatable, Sendable {
+    case sendStarted, sendDone, sendFailed(CloudError)
+    /// A page points at it (an import on this device, a page that arrived, ↶, a copy from another device).
+    case referenced
+    /// No page points at it any more, counted once every page was fetched.
+    case unreferenced(at: Int64)
+    /// The record is not in iCloud although this device sent it (another device or the person removed it).
+    case remoteGone
+    case bodyArrived
+    /// 「全て消す」 on this device.
+    case eraseAll
+    /// 「全て消す」 on another device: the page that pointed at it was deleted (`SyncEngine.onRemoteDelete`).
+    case remoteErase(at: Int64)
+    case accountKept, accountCleared
+    /// The scan: a `synced` body whose body and thumbnail are both gone (a restore from a backup, the Caches purged).
+    case scanFoundMissing
+    /// The scan: the body is on this device although the table says it is not (or there is no row).
+    case scanFoundBody
+    /// The scan after a launch: the row says `uploading` and nothing is sending it.
+    case scanFoundUploading
+    /// A fetch found no record in iCloud (`recordNotFound`).
+    case cloudMissing
+    /// The clean-up deletes it (the four conditions, or the grace alone for a body never sent).
+    case cleanedUp
+}
+
+/// What to do after a failed send or fetch (§3.7's table of retries).
+enum MediaRetry: Equatable, Sendable {
+    /// Try again after this many seconds.
+    case after(TimeInterval)
+    /// Stop until the app comes back to the foreground or 「今すぐ同期」.
+    case onForegroundOrSyncNow
+    /// Stop sending photos until 「今すぐ同期」, the foreground or the daily try (quota, configuration).
+    case stopUntilSyncNowForegroundOrDaily
+    /// Create the zone, then send once more.
+    case ensureZoneThenRetry
+    /// Stop (the account's answer or the foreground starts it again).
+    case stop
+}
+
+enum MediaRules {
+    /// The grace before a body no page points at may be deleted: 30 days in ms (D78 §4.5,【見込み】).
+    static let grace: Int64 = 30 * 24 * 60 * 60 * 1000
+
+    /// The next state of a body (§3.7's table). `hasBody`: the body's file is on this device (read for `referenced`,
+    /// `accountKept` and `remoteGone`). A pair the table has no row for leaves the state as it is.
+    static func next(_ phase: MediaPhase, _ event: MediaEvent, hasBody: Bool) -> MediaPhase {
+        switch event {
+        case .eraseAll, .accountCleared, .cleanedUp:
+            return .deleted
+        case .remoteErase(let at):
+            switch phase {
+            case .synced, .missing, .uploading:
+                return .orphan(since: at, sent: true)
+            case .orphan(let since, true):
+                return .orphan(since: since, sent: true)
+            case .local, .orphan(_, false), .deleted:
+                return .deleted
+            }
+        case .accountKept:
+            switch phase {
+            case .deleted:
+                return .deleted
+            case .orphan(let since, _):
+                // Not referenced: the new account has nothing to receive; the grace alone removes it from this device.
+                return hasBody ? .orphan(since: since, sent: false) : .deleted
+            case .local, .uploading, .synced, .missing:
+                return hasBody ? .local : .missing
+            }
+        case .referenced:
+            switch phase {
+            case .deleted:
+                return hasBody ? .local : .missing
+            case .orphan(_, let sent):
+                return hasBody ? (sent ? .synced : .local) : .missing
+            case .local, .uploading, .synced, .missing:
+                return phase
+            }
+        case .unreferenced(let at):
+            switch phase {
+            case .local, .uploading:
+                return .orphan(since: at, sent: false)
+            case .synced, .missing:
+                return .orphan(since: at, sent: true)
+            case .orphan, .deleted:
+                return phase
+            }
+        case .sendStarted:
+            return phase == .local ? .uploading : phase
+        case .sendDone:
+            switch phase {
+            case .uploading, .local:
+                return .synced
+            case .orphan(let since, _):
+                return .orphan(since: since, sent: true)
+            case .synced, .missing, .deleted:
+                return phase
+            }
+        case .sendFailed:
+            return phase == .uploading ? .local : phase
+        case .bodyArrived:
+            switch phase {
+            case .missing:
+                return .synced
+            case .orphan(let since, _):
+                return .orphan(since: since, sent: true)
+            case .local, .uploading, .synced, .deleted:
+                return phase
+            }
+        case .remoteGone:
+            guard phase == .synced else { return phase }
+            return hasBody ? .local : .missing
+        case .scanFoundMissing:
+            return phase == .synced ? .missing : phase
+        case .scanFoundBody:
+            switch phase {
+            case .missing, .deleted:
+                return .local
+            case .local, .uploading, .synced, .orphan:
+                return phase
+            }
+        case .scanFoundUploading:
+            return phase == .uploading ? .local : phase
+        case .cloudMissing:
+            return phase
+        }
+    }
+
+    /// May the clean-up delete this body now (§3.7)? Only an orphan. A body that was sent, while iCloud is used, needs
+    /// all four conditions: (1) every page was fetched (`allPagesImported`: the ink engine's first fetch is done and it
+    /// is synced), (2) no page has pointed at it for the grace, (3) the record was made on the server before the grace
+    /// (`serverCreated`, ms; unknown → no), (4) the account is confirmed. A body never sent, and every body while iCloud
+    /// is not used (この端末のみ), only needs (2): (1), (3) and (4) would never come, and the body would stay forever.
+    static func mayDelete(_ phase: MediaPhase, now: Int64, allPagesImported: Bool,
+                          serverCreated: Int64?, accountConfirmed: Bool, usesICloud: Bool) -> Bool {
+        guard case .orphan(let since, let sent) = phase else { return false }
+        let graceOver = now - since >= grace
+        if !sent { return graceOver }
+        if !usesICloud { return graceOver }
+        guard allPagesImported else { return false }
+        guard let created = serverCreated, now - created >= grace else { return false }
+        return graceOver && accountConfirmed
+    }
+
+    /// The table of retries (§3.7), by the error and the number of the attempt (from 0).
+    static func retry(after error: CloudError, attempt: Int) -> MediaRetry {
+        switch error {
+        case .networkUnavailable:
+            let waits: [TimeInterval] = [10, 30, 60]
+            return attempt < waits.count ? .after(waits[max(attempt, 0)]) : .onForegroundOrSyncNow
+        case .retryLater(let seconds):
+            return attempt < 3 ? .after(max(seconds ?? 30, 0)) : .onForegroundOrSyncNow
+        case .quotaExceeded:
+            return .stopUntilSyncNowForegroundOrDaily
+        case .configuration:
+            // Also Production without the `Media` type (M4.md (2)): sent after the person's deploy, at the next launch
+            // or 「今すぐ同期」.
+            return .stopUntilSyncNowForegroundOrDaily
+        case .zoneMissing:
+            return attempt == 0 ? .ensureZoneThenRetry : .onForegroundOrSyncNow
+        case .notAuthenticated, .permissionFailure:
+            return .stop
+        case .limitExceeded:
+            // One body at a time: not expected. Stop and note it.
+            return .stop
+        case .recordNotFound:
+            // A fetch found nothing in iCloud: 1 hour, 6 hours, 1 day, then the foreground and 「今すぐ同期」.
+            let waits: [TimeInterval] = [3_600, 21_600, 86_400]
+            return attempt < waits.count ? .after(waits[max(attempt, 0)]) : .onForegroundOrSyncNow
+        case .serverRecordChanged:
+            // Never asked: 「もうある」 is a success (§3.6). Stopping is the harmless answer.
+            return .stop
+        case .changeTokenExpired, .other:
+            return attempt == 0 ? .after(60) : .onForegroundOrSyncNow
+        }
+    }
+
+    /// May photos be sent while the ink sync is in `inkStatus`? Not while the ink is out of quota (the ink goes first),
+    /// another account is signed in, iCloud is not used, nor while an erase of the zone is still pending.
+    static func maySend(inkStatus: SyncStatus, pendingZoneErase: Bool) -> Bool {
+        if pendingZoneErase { return false }
+        switch inkStatus {
+        case .error(.quota), .accountMismatch, .localOnly:
+            return false
+        case .synced, .pending, .syncing, .offline, .error:
+            return true
+        }
+    }
+
+    /// May bodies be fetched? Not while iCloud is not used (この端末のみ), nor while another account is signed in (this
+    /// role's reading of G4: nothing of another account is mixed in; see the report's gaps).
+    static func mayFetch(inkStatus: SyncStatus) -> Bool {
+        switch inkStatus {
+        case .localOnly, .accountMismatch:
+            return false
+        case .synced, .pending, .syncing, .offline, .error:
+            return true
+        }
+    }
+}
