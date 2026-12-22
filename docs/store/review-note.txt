@@ -1,9 +1,9 @@
 No sign-in, no account creation and no demo account are needed.
 
 What is new in 1.7
-1. A new toolbar button, "Insert", puts items on the day, week and month pages: "Photo" (the system PhotosPicker; no photo library permission), "File" (a PDF or an image from the system file picker) and "Text Label" (typed text on a sticky note). A PDF shows one page; Quick Look opens it. Touch and hold an item with a finger to move it; corner handles resize it; its menu deletes it. Apple Pencil only writes.
-2. Photos and PDFs are re-encoded (no location or other metadata) and stored only on the device and in the user's own iCloud private database, which the developer cannot access. No new permission, entitlement or Info.plist text; App Privacy stays "Data Not Collected".
-3. To check (no photo needed): on a month page tap "Insert" > "Text Label", type a word and tap "Insert"; then touch and hold the label to move it.
+1. A new toolbar button "Insert" puts items on day, week and month pages: "Photo" (PhotosPicker; no photo library permission), "File" (a PDF or image picked in Files) and "Text Label" (a typed sticky note). A PDF shows one page; Quick Look opens it. Touch and hold an item with a finger to move it; corner handles resize it; its menu deletes it.
+2. Photos and images are re-encoded without location or other metadata; PDFs are kept as picked. All stay only on the device and in the user's own iCloud private database, which the developer cannot access. No new permission, entitlement or Info.plist text; App Privacy stays "Data Not Collected".
+3. To check (no photo needed): on a month page tap "Insert" > "Text Label", type a word, tap "Insert", then touch and hold the label to move it.
 4. Earlier: 1.6.1 reworked the event editor's date and time rows; 1.6 added repeating events.
 
 The app follows the device language (10 languages since 1.2; any other language shows English). Per-app language: Settings > Apps > Tegaki > Language.
@@ -26,4 +26,4 @@ https://syfan0-star.github.io/tegaki-calendar/app/privacy.html
 https://syfan0-star.github.io/tegaki-calendar/app/support.html
 
 --- 日本語の要約 ---
-ツールバーの「貼る」で、日・週・月のページに写真・ファイル（PDF・画像）・文字の札を貼れる（写真の許可は求めない）。写真と PDF は端末と本人の iCloud だけに置き、開発者は読めない。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
+「貼る」で日・週・月のページに写真・PDF・画像・文字の札を貼れる（写真の許可は不要）。写真と PDF は端末と本人の iCloud だけに置き、開発者は読めない。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。

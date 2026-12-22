@@ -184,7 +184,7 @@ If you live in the EU (European Union), the law gives you a right of withdrawal.
 
 ### When the free trial ends, does my handwriting disappear?
 
-No. You can still view your events and handwriting. Only writing, erasing and moving anything new, creating and editing events, and importing from the web version stop ([Terms of Service, Article 5](TERMS.en.md#article-5-fees-subscription)). Exporting handwriting (Settings > Data > “Export Handwriting”) also works in View Only. The photos, PDFs and text labels you can insert from version 1.7 can also still be seen, opened and exported (inserting, moving and deleting them stop). If you subscribe again, everything works as before.
+No. You can still view your events and handwriting. Only writing, erasing and moving anything new, creating and editing events, and importing from the web version stop ([Terms of Service, Article 5](TERMS.en.md#article-5-fees-subscription)). Exporting handwriting (Settings > Data > “Export Handwriting”) also works in View Only. The photos, PDFs and text labels you can insert from version 1.7 can also still be seen, opened and exported (inserting, moving, resizing and deleting them, editing text labels and changing the page a PDF shows stop). If you subscribe again, everything works as before.
 
 ### How do I restore my purchase?
 
@@ -197,7 +197,7 @@ If renewing a paid period fails, for example because your card has expired, Appl
 ### How do I delete all my data?
 
 - **Handwriting (including iCloud)**: In the App, Settings > “Erase All Handwriting on This Device”. If iCloud can be used, the handwriting in iCloud is erased too, and it also disappears from your other devices (you are asked to confirm twice).
-- **Inserted photos, PDFs and text labels** (from version 1.7): the same “Erase All Handwriting on This Device” erases them together with your handwriting, from this device and from iCloud. If they could not be erased from iCloud because there was no connection, they are erased the next time there is a connection. The photos and PDFs on your other devices are erased too when those devices next sync. If you use it on a device with an earlier version (1.6.1 or earlier), the photos and PDFs left in iCloud are erased by a device with version 1.7 or later about 30 days later.
+- **Inserted photos, PDFs and text labels** (from version 1.7): the same “Erase All Handwriting on This Device” erases them together with your handwriting, from this device and from iCloud. If they could not be erased from iCloud because there was no connection, they are erased the next time there is a connection. The photos and PDFs on your other devices are erased too when those devices next sync. If you use it on a device with an earlier version (1.6.1 or earlier), the photos and PDFs left in iCloud are erased by a device with version 1.7 or later when you open it, once about 30 days have passed.
 - **Deleting only the iCloud data by hand**: Settings > your name > iCloud > Manage Account Storage > Tegaki > Delete Data (on iOS and iPadOS 17, your name opens Apple ID)
 - **Data on the device**: it is deleted when you delete the App (the data in iCloud remains).
 - **Events**: events created in the App are ordinary calendar events, so delete them in the Calendar app or in Google Calendar.
@@ -247,7 +247,7 @@ Inserting:
 
 - Tap “Insert” in the toolbar, and “Photo”, “File” and “Text Label” appear.
 - “Photo”: choose photos from your library (up to 10 at a time). The App does not ask for access to your whole library (it receives only the photos you choose). A Live Photo is inserted as a still photo.
-- “File”: in the Files screen, choose one PDF or image file (JPEG, PNG, HEIC and so on). An image file is inserted as a photo. PDFs can be up to 20 MB and image files up to 50 MB. A PDF that needs a password to open cannot be inserted.
+- “File”: in the Files screen, choose one PDF or image file (JPEG, PNG, HEIC and so on). An image file is inserted as a photo. PDFs can be up to 20 MB and image files up to 50 MB (photos and image files up to 100 megapixels). A PDF that needs a password to open cannot be inserted.
 - “Text Label”: type your text, choose a color (5 colors) and a text size (3 sizes), and tap “Insert”.
 - An inserted item appears in the middle of the paper you can see, selected, with round handles at its four corners, so that you can move it right away. If you choose several photos, they are placed a little apart from each other, and the last one is selected.
 - Nothing can be inserted on the year page (tapping “Insert” there shows a message). Please insert on a day, week or month page.
@@ -274,7 +274,7 @@ Opening and the page of a PDF:
 
 Sync and iCloud storage:
 
-- Inserted items reach your iPad and iPhone with the same Apple Account through your own iCloud. The developer cannot see them. When you are not signed in to iCloud, they are saved only on this device. Photos are saved without their location, date, camera model and other such information.
+- Inserted items reach your iPad and iPhone with the same Apple Account through your own iCloud. The developer cannot see them. When you are not signed in to iCloud, they are saved only on this device. Photos are saved without their location, date, camera model and other such information. PDFs are saved as the files you chose (information in them, such as the author, stays).
 - On your other devices, a small picture (a thumbnail) arrives first. The original photo or PDF is fetched when you see it large, for example. Until it arrives, a light frame and “Not downloaded yet” are shown.
 - In Low Data Mode, the original photos and PDFs are not fetched (only thumbnails). Tap the message on the screen where you see the item large to fetch it.
 - Photos and PDFs use your iCloud storage (about 0.3 to 1 MB per photo, and the size of the file for a PDF). If your iCloud storage runs out, even the sync of handwriting would stop, so the App stops sending photos and PDFs first and shows a message in Settings > Photos and PDFs. When there is space again, open the App again or tap “Sync Now” in Settings > Sync, and they are sent again.
@@ -285,7 +285,7 @@ Exporting and erasing:
 - With “Export Photos and PDFs” in Settings > Photos and PDFs, you can export the photos and PDFs on this device as one file (a zip). It also contains a list of what was inserted on which page (with the text of text labels). Items that have not arrived yet are not included, and the App tells you how many. Importing from the zip is not possible yet.
 - A PDF made with “This Page as PDF” also contains the inserted items.
 - “Erase All Handwriting on This Device” in Settings > Data also erases inserted photos, PDFs and text labels from this device and from iCloud (see “How do I delete all my data?” above).
-- In View Only, you cannot insert, move, resize or delete items, or edit text labels. You can still see, open and export them.
+- In View Only, you cannot insert, move, resize or delete items, edit text labels or change the page a PDF shows. You can still see, open and export them.
 - A device with an earlier version (1.6.1 or earlier) does not show inserted items, but they have not been deleted (see “What if my iPad and iPhone have different versions?” below).
 
 ### How do I hide the toolbar?
@@ -383,7 +383,7 @@ The event fetching of version 1.5.1 works on the devices you have updated. Event
 
 A repeat added in version 1.6 also shows as a repeating event on a device with an earlier version (an earlier version cannot add or change repeats).
 
-Photos, PDFs and text labels inserted in version 1.7 are not shown on a device with version 1.6.1 or earlier (they have not been deleted; they appear when you update that device to 1.7 or later). If you write there without seeing them, your writing appears on top of the photos and other items in version 1.7. If you use “Erase All Handwriting on This Device” on a device with version 1.6.1 or earlier, the inserted items are erased together with the pages (the photos and PDFs left in iCloud are erased by a device with version 1.7 or later about 30 days later). Please update both your iPad and your iPhone to version 1.7 or later.
+Photos, PDFs and text labels inserted in version 1.7 are not shown on a device with version 1.6.1 or earlier (they have not been deleted; they appear when you update that device to 1.7 or later). If you write there without seeing them, your writing appears on top of the photos and other items in version 1.7. If you use “Erase All Handwriting on This Device” on a device with version 1.6.1 or earlier, the inserted items are erased together with the pages (the photos and PDFs left in iCloud are erased by a device with version 1.7 or later when you open it, once about 30 days have passed). Please update both your iPad and your iPhone to version 1.7 or later.
 
 ### How do I change the display language?
 
