@@ -22,6 +22,11 @@ public enum WeekStartImpact {
     public static func weekPages(_ ids: [String]) -> (monday: Int, sunday: Int) {
         var monday = 0, sunday = 0
         for id in ids {
+            // 1.8 (docs/R1_8_CONTRACT.md §3.11, K-11): a week band `wa-` is of its first day's form too.
+            if let start = CardPageKey.bandWeekStart(id) {
+                if start == .monday { monday += 1 } else { sunday += 1 }
+                continue
+            }
             guard let parsed = PageNavigation.parse(pageId: id), parsed.kind == .week else { continue }
             switch WeekStart(weekPageDate: parsed.focus) {
             case .monday: monday += 1

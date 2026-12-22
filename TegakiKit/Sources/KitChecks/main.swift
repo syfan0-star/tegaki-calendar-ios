@@ -5469,6 +5469,8 @@ runSpanMonthYearChecks() // 1.4.3: the joined months and years, section "span mo
 runCompatSpan143Checks() // 1.4.3: the month's and the year's joined-path fixtures, section "compat-span-143 (1.4.3)" (CompatSpan143Checks.swift, docs/R1_4_3_CONTRACT.md §8.3)
 runEventDragChecks() // 1.5: moving an event with a finger, section "event drag (1.5)" (EventDragChecks.swift, docs/R1_5_CONTRACT.md §5.4)
 runPaperItemChecks() // 1.7: the items (photos, PDFs, labels) and the compat-span-17 fixtures, section "paper items (1.7)" (PaperItemChecks.swift, docs/R1_7_CONTRACT.md §4.2, §5.4)
+runCardPageChecks() // 1.8: the page ids wa-, da-, dc-, ec- and their cells, section "card pages (1.8)" (CardPageChecks.swift, docs/R1_8_CONTRACT.md §5.1, §5.4)
+runReliefChecks() // 1.8: the relief's colours, levels, hand, sizes, band, gather rules, day table and motion, section "relief (1.8)" (ReliefChecks.swift, docs/R1_8_CONTRACT.md §5.4)
 
 // MARK: - 1.2: the languages (docs/M7B_CONTRACT.md §0, §2.1, 0-1, 0-2, 0-8, §7.1)
 
