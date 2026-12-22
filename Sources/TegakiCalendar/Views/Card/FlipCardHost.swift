@@ -150,6 +150,26 @@ struct FlipCardState: Equatable {
         return true
     }
 
+    /// An edit gave an event another layout id (its time moved: `calendarItemIdentifier@start`): its card and its place among
+    /// the steps follow it (true when something changed). The face stays: the margin of the card is still open.
+    @discardableResult
+    mutating func rename(event old: String, to new: String) -> Bool {
+        guard phase != .closed, old != new else { return false }
+        let from = ReliefCardSubject.event(old), to = ReliefCardSubject.event(new)
+        guard stack.contains(from) || steps.contains(from) else { return false }
+        stack = stack.map { $0 == from ? to : $0 }
+        steps = steps.map { $0 == from ? to : $0 }
+        return true
+    }
+
+    /// The base card's neighbours as they are now (events came, went or moved while the card shows). Without the base card
+    /// among them (its day holds nothing any more) the old ones stay.
+    mutating func restep(_ steps: [ReliefCardSubject]) {
+        guard phase != .closed, phase != .closing, let base = stack.first?.stepKey else { return }
+        let keys = steps.map(\.stepKey)
+        if keys.contains(base) { self.steps = keys }
+    }
+
     /// The events changed (an edit saved, an event deleted): an event's card whose event is gone closes, an event card over a
     /// day's goes back to the day (true when something was taken off).
     @discardableResult
@@ -175,9 +195,11 @@ struct FlipCardState: Equatable {
 struct FlipPrebuild: Equatable {
     /// What was built, and when its finger lifted (the touch's time).
     private(set) var built: (subject: ReliefCardSubject, liftedAt: TimeInterval)?
+    /// Built while the finger rests on the slab (hold then up, §3.3): good until that finger ends.
+    private(set) var held: ReliefCardSubject?
 
     static func == (a: FlipPrebuild, b: FlipPrebuild) -> Bool {
-        a.built?.subject == b.built?.subject && a.built?.liftedAt == b.built?.liftedAt
+        a.built?.subject == b.built?.subject && a.built?.liftedAt == b.built?.liftedAt && a.held == b.held
     }
 
     /// What was built stays good this long after its finger lifted (s): the frozen double tap's wait and a little more for
@@ -190,7 +212,14 @@ struct FlipPrebuild: Equatable {
     mutating func candidate(_ subject: ReliefCardSubject, liftedAt time: TimeInterval) -> Bool {
         if let built, built.subject == subject, built.liftedAt == time { return false }
         built = (subject, time)
+        held = nil
         return true
+    }
+
+    /// The finger armed on `subject`'s slab: what is built now stays good while that finger is down.
+    mutating func hold(_ subject: ReliefCardSubject) {
+        built = nil
+        held = subject
     }
 
     /// A touch began at `time`: within the second tap's time of the built one's lift it is a double tap — dropped (true).
@@ -202,9 +231,10 @@ struct FlipPrebuild: Equatable {
     }
 
     /// The opening at `time` (the touches' clock) takes what was built for `subject` (true) when its finger lifted at most
-    /// `keepFor` before; nothing stays built.
+    /// `keepFor` before, or while its finger is still held; nothing stays built.
     mutating func take(_ subject: ReliefCardSubject, at time: TimeInterval) -> Bool {
-        defer { built = nil }
+        defer { drop() }
+        if held == subject { return true }
         guard let built, built.subject == subject else { return false }
         return time >= built.liftedAt && time - built.liftedAt <= Self.keepFor
     }
@@ -212,6 +242,7 @@ struct FlipPrebuild: Equatable {
     /// Nothing stays built.
     mutating func drop() {
         built = nil
+        held = nil
     }
 }
 
@@ -311,6 +342,12 @@ struct ReliefCardActions {
     var showDay: (DayKey) -> Void = { _ in }
     /// 「編集」 of an event (today's edit sheet over the card).
     var edit: (String) -> Void = { _ in }
+    /// 「複製」 of an event (1.5's way: the copy, its toast and its undo).
+    var duplicate: (String) -> Void = { _ in }
+    /// 「元のページで見る」 of handwriting: its page's id and the day of the card (the card closes first).
+    var showSource: (String, DayKey) -> Void = { _, _ in }
+    /// A time in a memo pressed: that minute of the day's page (the card closes first, a blue line lights once, §3.7).
+    var goToTime: (DayKey, Int) -> Void = { _, _ in }
     /// The content's height (pt) as it lays itself out: the frame's `CardScrollView` scrolls over it (§3.5; the content has
     /// no scroll of its own). The host wraps it.
     var contentHeight: (CGFloat) -> Void = { _ in }
@@ -350,6 +387,9 @@ final class FlipCardController: ObservableObject {
     var reduceTransparency: () -> Bool = { UIAccessibility.isReduceTransparencyEnabled }
     /// The curtain's tap reads the window's watch (the Pencil before it).
     var recency: () -> PencilRecency.Snapshot = { .calm }
+    /// ⌘Z and ⇧⌘Z while the card shows (§3.10: one row of undo; the screen's book). nil: the card takes neither key.
+    var onUndo: (() -> Void)?
+    var onRedo: (() -> Void)?
     /// The touches' clock (`UITouch.timestamp` is the system's uptime): the opening takes a face built in the wait only while it
     /// is fresh (`FlipPrebuild.keepFor`).
     var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
@@ -424,6 +464,37 @@ final class FlipCardController: ObservableObject {
         if prebuild.touchBegan(at: time) { builtFace = nil }
     }
 
+    // MARK: Hold then up (§3.3)
+
+    /// The finger armed on `subject`'s slab at `rect` (window pt; nil: not known, nothing rises): the slab rises one step (the
+    /// iPhone's selection haptic) and the card's face is made under the resting finger, so the flip starts at once.
+    func liftArmed(_ subject: ReliefCardSubject, at rect: CGRect?) {
+        guard !state.isShown else { return }
+        prebuild.hold(subject)
+        builtFace = (subject, makeFace(subject))
+        host?.lift(at: rect, plan: MotionPlan.make(reduceMotion: reduceMotion()))
+    }
+
+    /// The slab tilts with the finger (`progress` 0…1, the way up to the flip; none with reduced motion).
+    func liftTilted(_ progress: CGFloat) {
+        guard !state.isShown else { return }
+        host?.tilt(progress, plan: MotionPlan.make(reduceMotion: reduceMotion()))
+    }
+
+    /// The finger ended without opening: the slab sits down again (`springs`: let go or put back; else another gesture took it)
+    /// and what was made for it is dropped.
+    func liftEnded(springs: Bool) {
+        guard !state.isShown else { return }
+        prebuild.drop()
+        builtFace = nil
+        host?.settle(springs: springs)
+    }
+
+    /// Lights `rect` (window pt) once in the app's blue (§3.7 a memo's time, §3.8 「紙の上で見る」): over the paper, no touch.
+    func glow(_ rect: CGRect) {
+        host?.glow(rect, plan: MotionPlan.make(reduceMotion: reduceMotion()))
+    }
+
     /// Opens a card (false while one is shown: one at a time).
     @discardableResult
     func open(_ opening: ReliefCardOpening) -> Bool {
@@ -491,6 +562,19 @@ final class FlipCardController: ObservableObject {
         }
     }
 
+    /// An edit gave the event another id: its card follows it, its face and its margin as they are.
+    func rename(event old: String, to new: String) {
+        guard state.rename(event: old, to: new) else { return }
+        host?.setNeedsLayout()
+    }
+
+    /// The base card's neighbours as they are now (the events changed while the card shows).
+    func restep(_ steps: [ReliefCardSubject]) {
+        let before = state.steps
+        state.restep(steps)
+        if state.steps != before { host?.setNeedsLayout() }
+    }
+
     /// The events changed: a card whose event is gone closes (or goes back to its day).
     func keep(where exists: (ReliefCardSubject) -> Bool) {
         let wasClosing = state.phase == .closing
@@ -511,7 +595,10 @@ final class FlipCardController: ObservableObject {
     func closeNow() {
         prebuild.drop()
         builtFace = nil
-        guard state.isShown else { return }
+        guard state.isShown else {
+            host?.settle(springs: false)
+            return
+        }
         if state.phase != .closing { state.close() }
         host?.removeAll()
         state.closed()
@@ -548,6 +635,11 @@ final class FlipCardHostView: UIView {
     private var contentHeight: CGFloat?
     /// A place asked before the content was laid out tall enough (`reveal`), shown once at the next layout.
     private var pendingReveal: CGRect?
+    /// The slab's picture under a held finger (hold then up, §3.3): it rises, tilts with the finger and turns into the card.
+    private(set) var lifted: UIView?
+    /// The light of `glow(_:plan:)` (it stays a subview, over everything; hidden while nothing is lit).
+    private let light = UIView()
+    private var lights = 0
 
     /// The header's height (pt).
     static let headerHeight: CGFloat = 52
@@ -591,6 +683,13 @@ final class FlipCardHostView: UIView {
         pan.delegate = self
         header.addGestureRecognizer(pan)
         scroll.onPulledAtTop = { [weak self] translation in self?.controller?.input(.contentPulledAtTop(translation)) }
+        light.isUserInteractionEnabled = false
+        light.isHidden = true
+        light.backgroundColor = UIColor.systemBlue.withAlphaComponent(0.18)
+        light.layer.borderColor = UIColor.systemBlue.cgColor
+        light.layer.borderWidth = 2
+        light.layer.cornerRadius = 4
+        addSubview(light)
         isHidden = true
     }
 
@@ -780,7 +879,110 @@ final class FlipCardHostView: UIView {
                                     content: scroll.contentSize.height))
     }
 
+    // MARK: Hold then up (§3.3)
+
+    /// The slab under the held finger rises one step at `rect` (window pt): its picture (what the window shows there) over the
+    /// hollow it leaves, `plan.liftScale` and a shadow (reduced motion: the shadow only).
+    func lift(at rect: CGRect?, plan: MotionPlan) {
+        dropLifted()
+        if UIDevice.current.userInterfaceIdiom == .phone { UISelectionFeedbackGenerator().selectionChanged() }
+        guard let rect, !rect.isEmpty, let window,
+              let picture = window.resizableSnapshotView(from: rect, afterScreenUpdates: false, withCapInsets: .zero) else { return }
+        let frame = convert(rect, from: nil)
+        isHidden = false
+        superview?.bringSubviewToFront(self)
+        hollow.frame = frame
+        hollow.alpha = 1
+        picture.frame = frame
+        picture.isUserInteractionEnabled = false
+        picture.layer.shadowColor = card.layer.shadowColor
+        picture.layer.shadowRadius = 10
+        picture.layer.shadowOffset = CGSize(width: 0, height: 6)
+        picture.layer.shadowPath = UIBezierPath(roundedRect: picture.bounds, cornerRadius: 6).cgPath
+        picture.layer.shadowOpacity = 0.3
+        addSubview(picture)
+        lifted = picture
+        UIView.animate(withDuration: plan.liftEnd, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
+            picture.transform3D = Self.tilted(0, plan: plan)
+        }
+    }
+
+    /// The lifted slab tilts with the finger: `progress` (0…1) of `plan.rubberBandDegrees` about the flip's axis, so the opening
+    /// goes on from there (none with reduced motion).
+    func tilt(_ progress: CGFloat, plan: MotionPlan) {
+        guard let lifted, plan.rubberBandDegrees != 0 else { return }
+        UIView.performWithoutAnimation { lifted.transform3D = Self.tilted(progress, plan: plan) }
+    }
+
+    static func tilted(_ progress: CGFloat, plan: MotionPlan) -> CATransform3D {
+        var t = CATransform3DIdentity
+        t.m34 = plan.m34
+        t = CATransform3DScale(t, plan.liftScale, plan.liftScale, 1)
+        return CATransform3DRotate(t, min(1, max(0, progress)) * plan.rubberBandDegrees * .pi / 180, 0, 1, 0)
+    }
+
+    /// The lifted slab sits down again (`springs`: with the closing's small spring; else at once, another gesture goes on).
+    func settle(springs: Bool) {
+        guard let picture = lifted else { return }
+        lifted = nil
+        let mine = motion
+        let end: () -> Void = { [weak self] in
+            picture.removeFromSuperview()
+            guard let self, self.motion == mine, self.lifted == nil else { return }
+            self.hollow.alpha = 0
+            self.hideWhenEmpty()
+        }
+        UIView.animate(withDuration: springs ? 0.25 : 0.1, delay: 0, usingSpringWithDamping: springs ? 0.8 : 1, initialSpringVelocity: 0,
+                       options: [.allowUserInteraction], animations: {
+            picture.transform3D = CATransform3DIdentity
+            picture.layer.shadowOpacity = 0
+        }, completion: { _ in end() })
+    }
+
+    private func dropLifted() {
+        lifted?.removeFromSuperview()
+        lifted = nil
+    }
+
+    /// Off the screen while nothing shows: no card, no lifted slab, no light.
+    private func hideWhenEmpty() {
+        isHidden = controller?.state.isShown != true && lifted == nil && light.isHidden
+    }
+
+    // MARK: The light on the paper
+
+    /// `rect` (window pt) lights once for `plan.glow` (it is no motion, so reduced motion keeps it, §3.4). No touch, no words.
+    func glow(_ rect: CGRect, plan: MotionPlan) {
+        guard !rect.isNull, !rect.isInfinite, window != nil else { return }
+        lights += 1
+        let mine = lights
+        isHidden = false
+        superview?.bringSubviewToFront(self)
+        bringSubviewToFront(light)
+        light.layer.removeAllAnimations()
+        light.frame = convert(rect, from: nil)
+        light.isHidden = false
+        light.alpha = 0
+        let end: () -> Void = { [weak self] in
+            guard let self, self.lights == mine else { return }
+            self.light.isHidden = true
+            self.hideWhenEmpty()
+        }
+        UIView.animateKeyframes(withDuration: plan.glow, delay: 0, options: [.allowUserInteraction], animations: {
+            UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 0.2) { self.light.alpha = 1 }
+            UIView.addKeyframe(withRelativeStartTime: 0.6, relativeDuration: 0.4) { self.light.alpha = 0 }
+        }, completion: { _ in end() })
+    }
+
+    /// The host's light (the tests read it).
+    var lightFrame: CGRect? { light.isHidden ? nil : light.frame }
+
     // MARK: Presenting
+
+    /// What the host keeps on itself; every other subview is a motion's picture.
+    private func isOwn(_ view: UIView) -> Bool {
+        view === curtain || view === hollow || view === card || view === light
+    }
 
     private func install(_ face: UIViewController) {
         self.face?.view.removeFromSuperview()
@@ -825,19 +1027,32 @@ final class FlipCardHostView: UIView {
             UIAccessibility.post(notification: .screenChanged, argument: self.closeButton)
             done()
         }
+        // The slab lifted under the finger (hold then up) goes on into the card.
+        let held = lifted
+        lifted = nil
         guard plan.turnDegrees != 0, let from, !from.isEmpty, let window else {
             card.alpha = 0
             UIView.animate(withDuration: plan.open, animations: {
                 self.curtain.alpha = target
                 self.card.alpha = 1
                 self.hollow.alpha = from == nil ? 0 : 1
-            }, completion: { _ in finish() })
+                held?.alpha = 0
+            }, completion: { _ in
+                held?.removeFromSuperview()
+                finish()
+            })
             return
         }
-        // The slab's picture (what the window shows there, not redrawn) turns to 90°, then the card turns from −90° and grows.
-        let picture = window.resizableSnapshotView(from: opening.from ?? from, afterScreenUpdates: false, withCapInsets: .zero) ?? UIView()
-        picture.frame = from
-        addSubview(picture)
+        // The slab's picture (what the window shows there, not redrawn) turns to 90°, then the card turns from −90° and grows. A
+        // lifted slab turns on from its tilt.
+        let picture: UIView
+        if let held {
+            picture = held
+        } else {
+            picture = window.resizableSnapshotView(from: opening.from ?? from, afterScreenUpdates: false, withCapInsets: .zero) ?? UIView()
+            picture.frame = from
+            addSubview(picture)
+        }
         card.alpha = 1
         card.isHidden = true
         let half = max(0.05, (plan.turnEnd - plan.turnStart) / 2)
@@ -845,11 +1060,11 @@ final class FlipCardHostView: UIView {
         lift.m34 = plan.m34
         haptic(.light)
         UIView.animate(withDuration: plan.liftEnd, delay: 0, options: [.curveEaseOut], animations: {
-            picture.transform3D = CATransform3DScale(lift, plan.liftScale, plan.liftScale, 1)
+            if held == nil { picture.transform3D = CATransform3DScale(lift, plan.liftScale, plan.liftScale, 1) }
             self.curtain.alpha = target
             self.hollow.alpha = 1
         })
-        UIView.animate(withDuration: half, delay: plan.turnStart, options: [.curveEaseIn], animations: {
+        UIView.animate(withDuration: half, delay: held == nil ? plan.turnStart : 0, options: [.curveEaseIn], animations: {
             picture.transform3D = CATransform3DRotate(CATransform3DScale(lift, plan.liftScale, plan.liftScale, 1),
                                                       .pi / 2 * (plan.turnDegrees / 180), 0, 1, 0)
         }, completion: { _ in
@@ -885,9 +1100,10 @@ final class FlipCardHostView: UIView {
         let to = rect.map { convert($0, from: nil) }
         if isOpening {
             // Closed while it opens (§3.4: from where it is): the opening's motions stop where they are, its pictures go, and its
-            // completions do nothing (the motion's number moves on below).
+            // completions do nothing (the motion's number moves on first).
             isOpening = false
-            for view in subviews where view !== curtain && view !== hollow && view !== card { view.removeFromSuperview() }
+            motion += 1
+            for view in subviews where !isOwn(view) { view.removeFromSuperview() }
             for layer in [card.layer, curtain.layer, hollow.layer] {
                 if let shown = layer.presentation() {
                     layer.transform = shown.transform
@@ -936,7 +1152,8 @@ final class FlipCardHostView: UIView {
         card.layer.removeAllAnimations()
         curtain.layer.removeAllAnimations()
         hollow.layer.removeAllAnimations()
-        for view in subviews where view !== curtain && view !== hollow && view !== card {
+        lifted = nil
+        for view in subviews where !isOwn(view) {
             view.removeFromSuperview()
         }
         face?.view.removeFromSuperview()
@@ -947,7 +1164,7 @@ final class FlipCardHostView: UIView {
         card.transform3D = CATransform3DIdentity
         curtain.alpha = 0
         hollow.alpha = 0
-        isHidden = true
+        isHidden = light.isHidden
         resignFirstResponder()
     }
 
@@ -1010,12 +1227,16 @@ final class FlipCardHostView: UIView {
     override var canBecomeFirstResponder: Bool { controller?.state.isShown == true }
 
     override var keyCommands: [UIKeyCommand]? {
-        let commands = [
+        var commands = [
             UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(keyEscape)),
             UIKeyCommand(input: "w", modifierFlags: .command, action: #selector(keyCommandW)),
             UIKeyCommand(input: UIKeyCommand.inputLeftArrow, modifierFlags: [], action: #selector(keyLeft)),
             UIKeyCommand(input: UIKeyCommand.inputRightArrow, modifierFlags: [], action: #selector(keyRight)),
         ]
+        if controller?.onUndo != nil { commands.append(UIKeyCommand(input: "z", modifierFlags: .command, action: #selector(keyUndo))) }
+        if controller?.onRedo != nil {
+            commands.append(UIKeyCommand(input: "z", modifierFlags: [.command, .shift], action: #selector(keyRedo)))
+        }
         for command in commands { command.wantsPriorityOverSystemBehavior = true }
         return commands
     }
@@ -1024,6 +1245,8 @@ final class FlipCardHostView: UIView {
     @objc private func keyCommandW() { controller?.input(.commandW) }
     @objc private func keyLeft() { controller?.input(.arrowLeft) }
     @objc private func keyRight() { controller?.input(.arrowRight) }
+    @objc private func keyUndo() { controller?.onUndo?() }
+    @objc private func keyRedo() { controller?.onRedo?() }
 
     override func accessibilityPerformEscape() -> Bool {
         guard controller?.state.isShown == true else { return false }
