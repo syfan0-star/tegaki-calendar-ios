@@ -1239,7 +1239,7 @@
     },
     "paste.yearRefused": {
       "jaSha1": "31aad514fb",
-      "text": "You cannot insert on the year page. Insert on a day, week or month page"
+      "text": "You cannot insert anything on the year page. Use a day, week or month page"
     },
     "paywall.after.paid": {
       "jaSha1": "7eed0f4ad1",
@@ -1507,7 +1507,7 @@
     },
     "settings.data.erase.media": {
       "jaSha1": "12c5be6b9f",
-      "text": "Inserted photos, PDFs and text labels are also erased from this device and iCloud."
+      "text": "The photos, PDFs and text labels you inserted are also erased from this device and iCloud."
     },
     "settings.data.erase.question.cloud": {
       "jaSha1": "0954331716",

@@ -17366,31 +17366,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auf der Jahresseite können Sie nichts einfügen. Fügen Sie auf einer Tages-, Wochen- oder Monatsseite ein"
+            "value" : "Auf der Jahresseite kann nichts eingefügt werden. Verwenden Sie eine Tages-, Wochen- oder Monatsseite"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You cannot insert on the year page. Insert on a day, week or month page"
+            "value" : "You cannot insert anything on the year page. Use a day, week or month page"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se puede insertar en la página del año. Inserte en una página del día, de la semana o del mes"
+            "value" : "No se puede insertar nada en la página del año. Use una página del día, de la semana o del mes"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible d’insérer sur la page de l’année. Insérez sur une page du jour, de la semaine ou du mois"
+            "value" : "Rien ne peut être inséré sur la page de l’année. Utilisez une page du jour, de la semaine ou du mois"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non si può inserire nella pagina dell’anno. Inserisca in una pagina del giorno, della settimana o del mese"
+            "value" : "Nella pagina dell’anno non si può inserire nulla. Usi una pagina del giorno, della settimana o del mese"
           }
         },
         "ja" : {
@@ -17408,7 +17408,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não é possível inserir na página do ano. Insira em uma página do dia, da semana ou do mês"
+            "value" : "Não é possível inserir nada na página do ano. Use uma página do dia, da semana ou do mês"
           }
         },
         "zh-Hans" : {
@@ -21794,7 +21794,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inserted photos, PDFs and text labels are also erased from this device and iCloud."
+            "value" : "The photos, PDFs and text labels you inserted are also erased from this device and iCloud."
           }
         },
         "es" : {

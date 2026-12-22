@@ -1239,7 +1239,7 @@
     },
     "paste.yearRefused": {
       "jaSha1": "31aad514fb",
-      "text": "No se puede insertar en la página del año. Inserte en una página del día, de la semana o del mes"
+      "text": "No se puede insertar nada en la página del año. Use una página del día, de la semana o del mes"
     },
     "paywall.after.paid": {
       "jaSha1": "7eed0f4ad1",
