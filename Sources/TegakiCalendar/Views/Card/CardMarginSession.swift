@@ -146,6 +146,9 @@ final class CardMarginModel: ObservableObject, MarginUndoSurface {
     /// New lines were refused at the page's budget (`StrokeBudget.refuseAt`; the count before them). The host shows the
     /// paper's notice.
     var onBudgetFull: ((Int) -> Void)?
+    /// The Pencil touched the margin while it is read only (§3.5: 「書く」 gives the notice; the host shows the paper's, once in
+    /// 2 s). A finger never reports.
+    var onBlockedInput: (() -> Void)?
     /// The canvas shows this drawing (the coordinator sets it; nil without a canvas).
     var showDrawing: ((PKDrawing) -> Void)?
     /// The margin's `PKCanvasView` was made (true) or let go (false): the card's frame (role F's `CardScrollView.margin`) needs it

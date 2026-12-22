@@ -17,7 +17,7 @@ import UIKit
 //   that starts in the margin writes (`.anyInput`); a second finger is role F's (`CardScrollView`, start4, which turns this
 //   canvas's recognisers off and on once and drops the line being written).
 // - The pen, the marker and the eraser work as on the paper; the lasso and the 予定 tool do nothing here (the drawing
-//   recogniser is off with them, as on the paper). Read only (M5): no new line.
+//   recogniser is off with them, as on the paper). Read only (M5): no new line, and the Pencil's touch is told to the host.
 // - No `UIPencilInteraction` of its own: the screen's one (the frozen `Ink/PencilInteraction.swift`) is on the common parent
 //   and changes the one tool (§3.10, RP-11).
 // - PencilKit's own undo manager is emptied after every change: the history is the ledger's, reached through the one order of
@@ -143,6 +143,19 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
     /// The view the canvas zooms (its own drawing view), chosen once (as the paper's canvas, `viewForZooming(in:)`).
     private var zoomingView: UIView?
     private var refreshScheduled = false
+    /// Read only: a Pencil's touch is told to the host (`CardMarginModel.onBlockedInput`), the paper's form
+    /// (`InkCanvasView.blockedInputRecognizer`): Pencil only, it reports at the touch-down, takes nothing from any other
+    /// recogniser, and is off while the margin can be written.
+    private(set) lazy var blockedInputRecognizer: UILongPressGestureRecognizer = {
+        let r = UILongPressGestureRecognizer(target: self, action: #selector(blockedInput(_:)))
+        r.minimumPressDuration = 0
+        r.allowableMovement = .greatestFiniteMagnitude
+        r.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.pencil.rawValue)]
+        r.cancelsTouchesInView = false
+        r.delegate = self
+        r.isEnabled = false
+        return r
+    }()
 
     init(model: CardMarginModel) {
         self.model = model
@@ -166,6 +179,7 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
         canvas.showsVerticalScrollIndicator = false
         canvas.showsHorizontalScrollIndicator = false
         canvas.maximumSupportedContentVersion = .version1
+        canvas.addGestureRecognizer(blockedInputRecognizer)
         model.showDrawing = { [weak self] drawing in self?.show(drawing) }
         apply(settings, force: true)
         show(model.drawing())
@@ -206,6 +220,9 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
         let drawing = !new.tool.isOverlayTool && !new.readOnly
         if canvas.drawingGestureRecognizer.isEnabled != drawing {
             canvas.drawingGestureRecognizer.isEnabled = drawing
+        }
+        if blockedInputRecognizer.isEnabled != new.readOnly {
+            blockedInputRecognizer.isEnabled = new.readOnly
         }
         if force || old?.scale != new.scale || old?.height != new.height {
             let scale = new.scale.isFinite && new.scale > 0 ? new.scale : 1
@@ -251,6 +268,16 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
         model.penLifted()
     }
 
+    @objc private func blockedInput(_ recognizer: UILongPressGestureRecognizer) {
+        if recognizer.state == .began { pencilBlocked() }
+    }
+
+    /// The Pencil touched the read-only margin.
+    func pencilBlocked() {
+        guard settings?.readOnly == true else { return }
+        model.onBlockedInput?()
+    }
+
     // MARK: The zoom (the scale)
 
     /// `PKCanvasView` is a `UIScrollView`, which zooms the view its delegate gives: the canvas's own drawing view (the first
@@ -270,5 +297,13 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
         let scale = settings.scale.isFinite && settings.scale > 0 ? settings.scale : 1
         let size = CGSize(width: CardPageKey.marginWidth * scale, height: max(0, settings.height))
         if canvas.contentSize != size { canvas.contentSize = size }
+    }
+}
+
+extension CardMarginCoordinator: UIGestureRecognizerDelegate {
+    /// The read-only report runs alongside everything (the card's scroll, the canvas's own).
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        gestureRecognizer === blockedInputRecognizer
     }
 }
