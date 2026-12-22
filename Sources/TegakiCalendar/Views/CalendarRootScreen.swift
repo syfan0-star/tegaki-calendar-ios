@@ -874,6 +874,7 @@ struct CalendarRootScreen: View {
                         .padding(paletteEdge == .left ? .leading : .trailing, ToolbarLogic.toastSideInset(toolbarMode, edge: paletteEdge))
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                         .id(toast.id)
+                        .opacity(flipCard.isShown ? 0 : 1) // 1.8 (§3.5): over a card it is the card layer's (`reliefCardLayer`)
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: toast)
