@@ -38,6 +38,7 @@ final class CardChromeTests: XCTestCase {
         XCTAssertTrue(state.close())
         XCTAssertEqual(state.phase, .closing)
         XCTAssertFalse(state.close())
+        XCTAssertFalse(state.open(opening(.event("b"))), "no opening while the card closes (one at a time)")
         state.closed()
         XCTAssertEqual(state, FlipCardState())
         // An event's card holds no card over it.

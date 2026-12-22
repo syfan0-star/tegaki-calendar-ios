@@ -169,6 +169,10 @@
       "jaSha1": "e3a9b7659b",
       "text": "Written Nearby"
     },
+    "card.next.event": {
+      "jaSha1": "da3b82ec87",
+      "text": "Next Event"
+    },
     "card.nowHere": {
       "jaSha1": "318c0c4043",
       "text": "Here Now"
@@ -188,6 +192,10 @@
     "card.position": {
       "jaSha1": "e0c205cdd7",
       "text": "%1$@ of %2$@"
+    },
+    "card.previous.event": {
+      "jaSha1": "1038ce5eb0",
+      "text": "Previous Event"
     },
     "card.readingTime.one": {
       "jaSha1": "65f6425173",

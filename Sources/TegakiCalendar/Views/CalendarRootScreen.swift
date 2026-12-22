@@ -4824,6 +4824,10 @@ extension CalendarRootScreen {
             .onChange(of: showAccountChange) {
                 if showAccountChange { flipCard.closeNow() }
             }
+            // The header's swipe is off while the paper is covered and in the screenshots (§3.3).
+            .onChange(of: reliefCovered, initial: true) { headerSwipe.isEnabled = !reliefCovered && !ScreenshotMode.isActive }
+            // 「指でも書く」 for the card's scroll (the margin, §3.5).
+            .onChange(of: allowFinger) { flipCard.setFingerWrites(allowFinger) }
     }
 
     /// The card's host over the screen, with the window's watchers: the touches' watch and the header's swipe on the window
@@ -4861,6 +4865,8 @@ extension CalendarRootScreen {
                                                                step: { card?.step($0) })))
         }
         swipe.onSwipe = { day, frame in
+            // Never under a sheet or a question of the same window (the recogniser is off then too).
+            guard !reliefCovered else { return }
             card.open(ReliefCardOpening(subject: .day(day, pressed: nil), source: .header, from: frame))
         }
         swipe.attach(to: window)

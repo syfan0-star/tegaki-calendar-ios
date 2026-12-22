@@ -1,0 +1,27 @@
+{
+  "keys": {
+    "card.next.event": {
+      "comment": "読み上げ（ボタンの名前）。予定のカードの見出しの ›。時刻の順で次の予定のカードへ送る（1.8、契約 §3.5・§3.15）",
+      "glossary": [
+        "予定"
+      ],
+      "ja": "次の予定",
+      "target": "app",
+      "where": [
+        "Views/Card/FlipCardHost.swift"
+      ]
+    },
+    "card.previous.event": {
+      "comment": "読み上げ（ボタンの名前）。予定のカードの見出しの ‹。時刻の順で前の予定のカードへ送る（1.8、契約 §3.5・§3.15）",
+      "glossary": [
+        "予定"
+      ],
+      "ja": "前の予定",
+      "target": "app",
+      "where": [
+        "Views/Card/FlipCardHost.swift"
+      ]
+    }
+  },
+  "owner": "F"
+}

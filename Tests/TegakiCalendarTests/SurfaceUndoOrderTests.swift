@@ -39,14 +39,16 @@ final class SurfaceUndoOrderTests: XCTestCase {
         XCTAssertEqual(order.undo(canUndo: { _ in true }), .band, "never a closed card's stroke")
     }
 
-    /// An entry whose surface can no longer undo (its own stack was emptied) is skipped.
+    /// An entry whose surface cannot undo now (its own stack was emptied, or it is busy) is skipped; it keeps its place, so a
+    /// surface whose undo can go again is asked again (one whose stack was emptied keeps answering no).
     func testASurfaceThatCannotUndoIsSkipped() {
         var order = SurfaceUndoOrder()
         order.wrote(on: .paper)
         order.wrote(on: .items)
         XCTAssertEqual(order.nextUndo { $0 != .items }, .paper)
         XCTAssertEqual(order.undo { $0 != .items }, .paper)
-        XCTAssertNil(order.undo { _ in true })
+        XCTAssertNil(order.undo { $0 != .items }, "the emptied stack keeps answering no")
+        XCTAssertEqual(order.undo { _ in true }, .items, "skipped, not dropped")
     }
 
     /// The book calls each surface's own undo in the line's order.
@@ -72,5 +74,17 @@ final class SurfaceUndoOrderTests: XCTestCase {
         XCTAssertEqual(log.last, "undo paper", "the margin left with the card")
         XCTAssertFalse(book.undo())
         XCTAssertFalse(book.canUndo)
+    }
+
+    /// A surface that cannot go just now (a pen on the margin) keeps its place in the line (R1 of the integration).
+    func testATransientlyBusySurfaceKeepsItsPlace() {
+        var order = SurfaceUndoOrder()
+        order.wrote(on: .paper)
+        order.wrote(on: .margin("dc-1"))
+        XCTAssertEqual(order.undo(canUndo: { $0 == .paper }), .paper, "the margin is busy: the paper's goes")
+        XCTAssertEqual(order.done, [.margin("dc-1")], "the margin's entry stays")
+        XCTAssertEqual(order.undo(canUndo: { _ in true }), .margin("dc-1"))
+        XCTAssertEqual(order.redo(canRedo: { $0 == .paper }), .paper, "↷ of the margin waits; the paper's comes back")
+        XCTAssertEqual(order.undone, [.margin("dc-1")])
     }
 }
