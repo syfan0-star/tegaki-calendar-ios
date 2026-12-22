@@ -1224,6 +1224,8 @@ struct CalendarRootScreen: View {
         .background(eventObservers())
         // 1.7: what the finger on the items watches, and the items' sheets (`itemObservers`).
         .background(itemObservers())
+        // 1.8 (docs/R1_8_CONTRACT.md §3.4 止める時): what closes the card (`reliefObservers`).
+        .background(reliefObservers())
         // 1.4.1: what the toolbar's edges watch (`paletteObservers`).
         .background(paletteObservers(proxy))
     }
@@ -4814,6 +4816,16 @@ extension CalendarRootScreen {
         }
     }
 
+    /// What closes the card at once (docs/R1_8_CONTRACT.md §3.4 止める時): another page or window (the erase-all reopen too,
+    /// whose canvas is new) and the account switch (G4's kind). Read only keeps it (one may look, §3.5).
+    func reliefObservers() -> some View {
+        Color.clear
+            .onChange(of: ReliefPageKey(path: paths.path, span: paths.span?.id, canvas: canvasIdentity)) { flipCard.closeNow() }
+            .onChange(of: showAccountChange) {
+                if showAccountChange { flipCard.closeNow() }
+            }
+    }
+
     /// The card's host over the screen, with the window's watchers: the touches' watch and the header's swipe on the window
     /// (as `PencilPhone`, `pathObservers`).
     var reliefCardLayer: some View {
@@ -4847,4 +4859,11 @@ extension CalendarRootScreen {
         }
         swipe.attach(to: window)
     }
+}
+
+/// 1.8: the page the card belongs to; when it changes the card closes (`reliefObservers`).
+struct ReliefPageKey: Equatable {
+    var path: ScreenPaths.Path
+    var span: String?
+    var canvas: String
 }

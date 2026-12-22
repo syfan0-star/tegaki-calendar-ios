@@ -90,6 +90,17 @@ final class ReliefWiringTests: XCTestCase {
         XCTAssertFalse(body.contains("relief"), "the paper's relief is set by the canvas only")
     }
 
+    /// The card closes at once on another page or window (the erase-all reopen too) and on the account switch (§3.4 止める時),
+    /// next to 1.5's and 1.7's watchers.
+    func testTheCardClosesOnAnotherPageAndTheAccountSwitch() throws {
+        let code = try Self.code(Self.screen)
+        XCTAssertTrue(code.contains(".background(eventObservers()) .background(itemObservers()) .background(reliefObservers())"))
+        let start = try XCTUnwrap(code.range(of: "func reliefObservers() -> some View {"))
+        let body = code[start.upperBound...].prefix(400)
+        XCTAssertTrue(body.contains("ReliefPageKey(path: paths.path, span: paths.span?.id, canvas: canvasIdentity)) { flipCard.closeNow() }"))
+        XCTAssertTrue(body.contains(".onChange(of: showAccountChange) { if showAccountChange { flipCard.closeNow() } }"))
+    }
+
     /// Hold then up (L295 2): off while read only, with 「指でも書く」 on, under a card or a sheet, with an item selected; on only
     /// on a writable paper otherwise.
     func testTheLiftModeTable() {
