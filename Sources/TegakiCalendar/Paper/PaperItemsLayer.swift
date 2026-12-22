@@ -500,8 +500,9 @@ final class PaperItemsStage {
     }
 
     /// Lays the layers out for the view's window and zoom (`PaperView.layoutSubviews`): one layer per item in the order of
-    /// `itemPlacements`, each at its rect × zoom less the window's origin; the pictures of the items over the window asked
-    /// for at the size of the budget (`PaperImageBudget`, 0q-61), the others let go. Never draws a picture itself.
+    /// `itemPlacements`, each at its rect × zoom less the window's origin (a label and a frame cut to the window, so their
+    /// backing store is never bigger than the window's: M4b's 2 × 2 screens); the pictures of the items over the window
+    /// asked for at the size of the budget (`PaperImageBudget`, 0q-61), the others let go. Never draws a picture itself.
     func layout(in view: PaperView) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -538,7 +539,8 @@ final class PaperItemsStage {
                     picture = .missing(source?.status(sha: sha) ?? .notArrived)
                 }
             }
-            layer.update(placement, frame: frame, zoom: zoom, scale: scale, picture: picture, over: over)
+            layer.update(placement, frame: frame, window: CGRect(origin: .zero, size: bounds.size), zoom: zoom, scale: scale,
+                         picture: picture, over: over)
             ordered.append(layer)
         }
         layers = kept
@@ -551,7 +553,10 @@ final class PaperItemsStage {
 /// 1.7 (§3.10, 0q-59): the layer of one item. A photo or a PDF with its picture: white (the 3 lu border), 2 lu corners, the
 /// warm shadow by `shadowPath` (no offscreen pass), the picture in `pictureLayer` (`contents`, filled to the frame) and the
 /// PDF's badge as a small child layer. A label, and a picture that has not arrived, are drawn by `draw(in:)` in vectors at
-/// the screen's scale (`contentsScale`), so the order of all items is one list.
+/// the screen's scale (`contentsScale`), so the order of all items is one list. Those two make a backing store, so their
+/// layer is only the part of the item over the view's window (the view clips to its bounds, the window, anyway): at a high
+/// zoom a full-width label would otherwise ask for a picture of its whole frame × zoom × the screen's scale (hundreds of
+/// MB, or more than the GPU's largest texture). `drawOffset` is where the whole item starts in the layer.
 final class PaperItemLayer: CALayer {
     /// What a photo's or a PDF's layer shows.
     enum Picture {
@@ -575,6 +580,9 @@ final class PaperItemLayer: CALayer {
 
     private(set) var placement: PaperItemPlacement?
     private var zoom: CGFloat = 1
+    /// The whole item's size (pt, the view's) and where its top left lies in this layer (≤ 0 when the window cuts it).
+    private(set) var itemSize: CGSize = .zero
+    private(set) var drawOffset: CGPoint = .zero
     private var mode: Mode = .hidden
     private let pictureLayer = CALayer()
     private var badgeLayer: PaperItemBadgeLayer?
@@ -590,8 +598,13 @@ final class PaperItemLayer: CALayer {
 
     /// True while the layer draws the frame of a picture that has not arrived.
     var showsPlaceholder: Bool {
-        if case .placeholder = mode { return true }
-        return false
+        placeholderStatus != nil
+    }
+
+    /// What the frame says while it shows (nil: no frame), for the tests.
+    var placeholderStatus: PaperItemImageStatus? {
+        if case .placeholder(let status) = mode { return status }
+        return nil
     }
 
     override init() {
@@ -612,18 +625,19 @@ final class PaperItemLayer: CALayer {
     }
 
     /// Puts the layer at `frame` (the view's coordinates) for `placement` at `zoom`, showing `picture`. `over`: the item lies
-    /// over the view's window (an item off it is hidden and lets its picture go).
-    func update(_ placement: PaperItemPlacement, frame: CGRect, zoom: CGFloat, scale: CGFloat, picture: Picture, over: Bool) {
-        let changed = self.placement?.item != placement.item || self.zoom != zoom || bounds.size != frame.size
+    /// over the view's window (an item off it is hidden and lets its picture go). `window`: the view's bounds — a label and a
+    /// frame are cut to it (their layer is `frame ∩ window`, drawn from `drawOffset`); a picture's layer is the whole `frame`
+    /// (it has no backing store of its own).
+    func update(_ placement: PaperItemPlacement, frame: CGRect, window: CGRect, zoom: CGFloat, scale: CGFloat, picture: Picture,
+                over: Bool) {
+        let previousItem = self.placement?.item
         let samePicture = self.placement?.item.img == placement.item.img
         self.placement = placement
-        self.zoom = zoom
-        if self.frame != frame { self.frame = frame }
         if contentsScale != scale {
             contentsScale = scale
             pictureLayer.contentsScale = scale
         }
-        let next: Mode
+        var next: Mode
         switch placement.item.kind {
         case .text:
             next = over ? .label : .hidden
@@ -649,6 +663,23 @@ final class PaperItemLayer: CALayer {
                 }
             }
         }
+        // A label and a frame draw themselves: only their part over the window (the must of the review of role P).
+        var layerFrame = frame
+        if next.drawsItself {
+            let cut = frame.intersection(window)
+            if cut.isNull || cut.width <= 0 || cut.height <= 0 {
+                next = .hidden
+            } else {
+                layerFrame = cut
+            }
+        }
+        let offset = CGPoint(x: frame.minX - layerFrame.minX, y: frame.minY - layerFrame.minY)
+        let changed = previousItem != placement.item || self.zoom != zoom || bounds.size != layerFrame.size
+            || drawOffset != offset || itemSize != frame.size
+        self.zoom = zoom
+        itemSize = frame.size
+        drawOffset = offset
+        if self.frame != layerFrame { self.frame = layerFrame }
         let modeChanged = next != mode
         mode = next
         isHidden = next == .hidden
@@ -693,7 +724,8 @@ final class PaperItemLayer: CALayer {
             badgeLayer = nil
             backgroundColor = nil
             cornerRadius = 0
-            setShadow(corner: corner, opacity: PaperItemStyle.shadowOpacity * 0.7)
+            // The shadow of the whole label, in this (cut) layer's coordinates.
+            setShadow(CGRect(origin: drawOffset, size: itemSize), corner: corner, opacity: PaperItemStyle.shadowOpacity * 0.7)
         case .placeholder:
             pictureLayer.removeFromSuperlayer()
             badgeLayer?.removeFromSuperlayer()
@@ -705,7 +737,7 @@ final class PaperItemLayer: CALayer {
         case .picture:
             backgroundColor = PaperItemStyle.badge.cgColor
             cornerRadius = corner
-            setShadow(corner: corner, opacity: PaperItemStyle.shadowOpacity)
+            setShadow(bounds, corner: corner, opacity: PaperItemStyle.shadowOpacity)
             if pictureLayer.superlayer !== self { addSublayer(pictureLayer) }
             let inner = bounds.insetBy(dx: PaperItemStyle.border * z, dy: PaperItemStyle.border * z)
             pictureLayer.frame = inner.width > 0 && inner.height > 0 ? inner : bounds
@@ -725,22 +757,25 @@ final class PaperItemLayer: CALayer {
         }
     }
 
-    private func setShadow(corner: CGFloat, opacity: Float) {
+    private func setShadow(_ rect: CGRect, corner: CGFloat, opacity: Float) {
         shadowColor = PaperItemStyle.shadowColor.cgColor
         shadowOpacity = opacity
         shadowRadius = PaperItemStyle.shadowBlur * zoom
         shadowOffset = CGSize(width: 0, height: PaperItemStyle.shadowOffset * zoom)
-        shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: corner).cgPath
+        shadowPath = UIBezierPath(roundedRect: rect, cornerRadius: corner).cgPath
     }
 
     override func draw(in ctx: CGContext) {
         guard let placement, bounds.width > 0, bounds.height > 0 else { return }
         let mode = self.mode
         let zoom = self.zoom
+        let offset = drawOffset
         MainActor.assumeIsolated {
             UIGraphicsPushContext(ctx)
             defer { UIGraphicsPopContext() }
             ctx.saveGState()
+            // The whole item from its top left (outside the layer when the window cuts it), in lu.
+            ctx.translateBy(x: offset.x, y: offset.y)
             ctx.scaleBy(x: zoom, y: zoom)
             let rect = CGRect(origin: .zero, size: placement.rect.size)
             switch mode {

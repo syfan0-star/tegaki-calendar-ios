@@ -677,6 +677,64 @@ final class PaperItemsDrawTests: XCTestCase {
         let weekPage = page(week.pageId, items: [weekPhoto])
         XCTAssertEqual(PaperItemsGrowth.screenBottoms(of: weekPage, kind: .week)[.extra] ?? 0, weekPhoto.rect.maxY, accuracy: 0.11)
     }
+
+    // MARK: - A label's and a frame's backing store stays within the window (the review's must)
+
+    /// A full-width label at the highest zoom of an iPad's month: its layer is only the part over the view's window, so its
+    /// backing store (bounds × contentsScale) is no bigger than the window's; the shadow still follows the whole label.
+    func testLabelLayerIsCutToTheWindow() throws {
+        let month = monthContent()
+        let width = month.layout.size.width
+        let label = try item(.text, at: CGRect(x: 0, y: 200, width: width, height: 1200), on: month.layout,
+                             text: String(repeating: "あいうえお ", count: 40), color: "sky")
+        let board = PaperItemsBoard()
+        board.set(pageId: month.layout.pageId, items: [label])
+        let view = PaperView(content: .month(month))
+        view.itemsBoard = board
+        view.contentScaleFactor = 2
+        let screen = CGSize(width: 1032, height: 1376)
+        let zoom = ZoomPolicy.maxZoom(.month, viewportWidth: screen.width)
+        let size = CGSize(width: width * zoom, height: month.layout.size.height * zoom)
+        view.show(visible: CGRect(x: 0, y: 200 * zoom, width: screen.width, height: screen.height), zoom: zoom, contentSize: size)
+        view.layoutIfNeeded()
+        let layer = try XCTUnwrap(view.itemStage?.itemLayers.first)
+        XCTAssertFalse(layer.isHidden)
+        let window = CGRect(origin: .zero, size: view.bounds.size)
+        XCTAssertTrue(window.insetBy(dx: -0.5, dy: -0.5).contains(layer.frame), "the layer \(layer.frame) lies in the window \(window)")
+        let backing = layer.bounds.width * layer.contentsScale * layer.bounds.height * layer.contentsScale
+        let windowPixels = window.width * view.contentScaleFactor * window.height * view.contentScaleFactor
+        log("label at \(String(format: "%.2f", zoom))x: item \(layer.itemSize), layer \(layer.bounds.size), window \(window.size)")
+        XCTAssertLessThanOrEqual(backing, windowPixels + 1, "the backing store is no bigger than the window's")
+        XCTAssertGreaterThan(layer.itemSize.width * layer.itemSize.height, 1.5 * layer.bounds.width * layer.bounds.height,
+                             "the label is much bigger than its layer here")
+        let path = try XCTUnwrap(layer.shadowPath)
+        XCTAssertEqual(path.boundingBox.width, layer.itemSize.width, accuracy: 1, "the shadow is the whole label's")
+        XCTAssertEqual(path.boundingBox.minX, layer.drawOffset.x, accuracy: 0.5)
+    }
+
+    /// A label the window cuts draws from its own top left: its face, its darker bottom edge and its right edge land where the
+    /// whole label puts them.
+    func testCutLabelDrawsFromItsOwnCorner() throws {
+        let month = monthContent()
+        let label = try item(.text, at: CGRect(x: 300, y: 400, width: 400, height: 300), on: month.layout, text: "AB", color: "sage")
+        let board = PaperItemsBoard()
+        board.set(pageId: month.layout.pageId, items: [label])
+        let view = PaperView(content: .month(month))
+        view.itemsBoard = board
+        view.contentScaleFactor = 1
+        view.show(visible: CGRect(x: 600, y: 600, width: 400, height: 300), zoom: 1, contentSize: PaperContent.month(month).size)
+        XCTAssertEqual(view.contentWindow, CGRect(x: 400, y: 450, width: 800, height: 600))
+        view.layoutIfNeeded()
+        let layer = try XCTUnwrap(view.itemStage?.itemLayers.first)
+        XCTAssertEqual(layer.frame, CGRect(x: 0, y: 0, width: 300, height: 250), "the label's part over the window")
+        XCTAssertEqual(layer.drawOffset, CGPoint(x: -100, y: -50))
+        let bits = try composite(view)
+        XCTAssertTrue(isClose(bits.pixel(150, 120), (0xe0, 0xe9, 0xd4), 6), "the face: \(bits.pixel(150, 120))")
+        XCTAssertTrue(isClose(bits.pixel(150, 249), (0xb9, 0xc9, 0xa6), 10), "the bottom edge: \(bits.pixel(150, 249))")
+        XCTAssertTrue(isClose(bits.pixel(296, 120), (0xe0, 0xe9, 0xd4), 6), "the face at the right edge: \(bits.pixel(296, 120))")
+        XCTAssertFalse(isClose(bits.pixel(310, 120), (0xe0, 0xe9, 0xd4), 6), "the paper right of the label: \(bits.pixel(310, 120))")
+    }
+
 }
 
 /// A source of pictures for the tests: what it holds by sha, the calls counted.
