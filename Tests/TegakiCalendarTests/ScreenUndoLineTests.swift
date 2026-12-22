@@ -14,6 +14,7 @@ final class ScreenUndoLineTests: XCTestCase {
     private var line: ScreenUndoLine!
     private var log: [String] = []
     private var time: TimeInterval = 50
+    private var marks: [UndoSurface: ObjectIdentifier] = [:]
     private let nov16 = DayKey(year: 2026, month: 11, day: 16)
 
     override func setUp() async throws {
@@ -51,7 +52,22 @@ final class ScreenUndoLineTests: XCTestCase {
     private func makeMargin(_ day: DayKey) -> CardMarginModel {
         let session = CardMarginSession(target: .day(day), sync: bed.engine, sleep: { _ in try? await Task.sleep(for: .seconds(3600)) }, clock: { BandBed.now })
         let model = CardMarginModel(session: session, deviceId: "undo-line", nowMs: { BandBed.nowMs })
-        line.attach(model)
+        // As the cards register their margins in the row (`SurfaceUndoBook`, §3.10).
+        let surface = UndoSurface.margin(model.undoSurfaceId)
+        let row = line.book
+        row.unregister(surface)
+        row.register(surface, SurfaceUndoHandlers(canUndo: { [weak model] in model?.canUndo ?? false }, canRedo: { [weak model] in model?.canRedo ?? false },
+                                                  undo: { [weak model] in model?.undoStep() }, redo: { [weak model] in model?.redoStep() }))
+        let mark = ObjectIdentifier(model)
+        marks[surface] = mark
+        model.onUndoNote = { [weak self] note in
+            switch note {
+            case .stepped: row.wrote(on: surface)
+            case .closed:
+                guard self?.marks[surface] == mark else { return }
+                row.unregister(surface)
+            }
+        }
         return model
     }
 

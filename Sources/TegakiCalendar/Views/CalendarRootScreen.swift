@@ -5024,7 +5024,6 @@ extension CalendarRootScreen {
         undoLine.onOwnInk = { ownInk?(Date()) }
         undoLine.attach(ink)
         undoLine.isCovered = { [flipCard] in flipCard.isShown }
-        reliefLive.onMargin = { [undoLine] margin in undoLine.attach(margin) }
     }
 
     /// What the band's canvas needs of the screen; nil: today's band (a month or a year, 「消して始める」 waiting, the feature off).

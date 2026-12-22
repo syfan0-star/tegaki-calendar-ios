@@ -28,8 +28,6 @@ final class ScreenUndoLine: ObservableObject {
     /// The person's own ink on a margin (the screen's notes of it, as for the paper's; the band's session tells its own).
     var onOwnInk: () -> Void = {}
 
-    /// The margin registered under each page (a card opened again on the page replaces it).
-    private var margins: [String: ObjectIdentifier] = [:]
     private(set) var paperCanUndo = false
     private(set) var paperCanRedo = false
     private var paperRedoIsGone = false
@@ -109,7 +107,7 @@ final class ScreenUndoLine: ObservableObject {
         askedAt = uptime()
     }
 
-    // MARK: The band and the margins
+    // MARK: The band
 
     func attach(_ band: BandInkModel) {
         self.band = band
@@ -122,28 +120,6 @@ final class ScreenUndoLine: ObservableObject {
             if !band.canUndo, !band.canRedo { self.book.forget(.band) }
             self.refreshSoon()
         }
-    }
-
-    /// A card's margin opened (`ReliefCardLive.onMargin`): it goes when it tells of its close.
-    func attach(_ margin: CardMarginModel) {
-        let surface = UndoSurface.margin(margin.undoSurfaceId)
-        let mark = ObjectIdentifier(margin)
-        margins[margin.undoSurfaceId] = mark
-        book.unregister(surface) // the steps of a card closed before are nobody's
-        book.register(surface, SurfaceUndoHandlers(canUndo: { [weak margin] in margin?.canUndo ?? false }, canRedo: { [weak margin] in margin?.canRedo ?? false },
-                                                   undo: { [weak margin] in margin?.undoStep() }, redo: { [weak margin] in margin?.redoStep() }))
-        margin.onUndoNote = { [weak self] note in
-            guard let self else { return }
-            switch note {
-            case .stepped(let id): self.book.wrote(on: .margin(id))
-            case .closed(let id):
-                guard self.margins[id] == mark else { return }
-                self.margins[id] = nil
-                self.book.unregister(.margin(id))
-                self.refreshSoon()
-            }
-        }
-        refreshSoon()
     }
 
     // MARK: ↶ ↷

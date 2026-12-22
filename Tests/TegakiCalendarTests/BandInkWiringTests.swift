@@ -64,8 +64,7 @@ final class BandInkWiringTests: XCTestCase {
         XCTAssertTrue(try body(of: "private func historyChanged(canUndo newCanUndo: Bool, canRedo newCanRedo: Bool) {", in: code)
             .hasPrefix(" undoLine.paperHistory("), "before the guard: every report counts")
         XCTAssertEqual(count(".undoing(alsoItem: itemMirror.undoable) .undoing(line: undoLine.buttons, readOnly: readOnly)", in: code), 2, "the bar and the folded bar")
-        XCTAssertTrue(code.contains("undoLine.isCovered = { [flipCard] in flipCard.isShown } reliefLive.onMargin = { [undoLine] margin in undoLine.attach(margin) }"))
-        XCTAssertEqual(count("live.onMargin?(model)", in: try self.code("Views/Card/ReliefCardGlue.swift")), 1)
+        XCTAssertTrue(code.contains("undoLine.isCovered = { [flipCard] in flipCard.isShown }"))
     }
 
     /// A restore is a write: read only stops it, and it goes through the one function that saves the band first.
