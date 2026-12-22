@@ -62,6 +62,44 @@ final class MediaRig {
     var saves: Int { cloud.calls.filter { $0 == .save }.count }
 }
 
+/// Pages whose read waits until the test lets it go (the scan's read off the main actor, held in the middle).
+final class HeldPageSource: MediaPageSource, @unchecked Sendable {
+    private let pages: [String: Data]
+    private let gate = DispatchSemaphore(value: 0)
+    private let lock = NSLock()
+    private var reading = false
+
+    init(_ pages: [InkPage]) {
+        var out: [String: Data] = [:]
+        for page in pages { out[page.pageId] = try? InkPageCodec.encode(page) }
+        self.pages = out
+    }
+
+    var isReading: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return reading
+    }
+
+    func release() {
+        gate.signal()
+    }
+
+    func pageIds() -> [String] {
+        pages.keys.sorted()
+    }
+
+    func pageJSON(_ pageId: String) -> Data? {
+        lock.lock()
+        let first = !reading
+        reading = true
+        lock.unlock()
+        // Held once (at most 10 s, so a broken test does not hang).
+        if first { _ = gate.wait(timeout: .now() + 10) }
+        return pages[pageId]
+    }
+}
+
 @MainActor
 final class MediaSyncTests: XCTestCase {
     private let page = "m1-2026-12"
@@ -453,7 +491,108 @@ final class MediaSyncTests: XCTestCase {
         XCTAssertFalse(rig.cloud.calls.contains(.delete))
     }
 
+    /// `SyncEngine` gives `onRemoteUpdate` the empty page right before `onRemoteDelete`: the bodies the empty page took off
+    /// are still deleted from this device at once (iCloud untouched).
+    func testAnotherDevicesEraseAfterTheEmptyPageDeletesHere() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let sent = try rig.local(1)
+        await sync.scan(pages: [MediaFixtures.page(page, photos: [sent.sha])])
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(sent.sha), .synced)
+        sync.pageArrived(InkPage.empty(pageId: page))
+        sync.pageDeleted(page)
+        XCTAssertFalse(rig.store.hasBody(sent.sha), "deleted here at once")
+        XCTAssertEqual(rig.store.phase(sent.sha), .orphan(since: rig.now, sent: true))
+        await sync.syncNow()
+        XCTAssertNotNil(rig.cloud.records[rig.name(sent.sha)], "iCloud is the clean-up's")
+        XCTAssertFalse(rig.cloud.calls.contains(.delete))
+    }
+
+    /// Another device's erase heard before the first scan: the first scan, which knows every page, deletes here the
+    /// bodies no page points at.
+    func testAnotherDevicesEraseBeforeTheFirstScanDeletesHere() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let erased = try rig.local(1)
+        let kept = try rig.local(2)
+        sync.pageArrived(MediaFixtures.page(page, photos: [erased.sha, kept.sha]))
+        sync.pageArrived(InkPage.empty(pageId: page))
+        sync.pageDeleted(page)
+        XCTAssertTrue(rig.store.hasBody(erased.sha), "not every page is known yet")
+        await sync.scan(pages: [MediaFixtures.page("m1-2027-01", photos: [kept.sha])])
+        await sync.waitUntilIdle()
+        XCTAssertFalse(rig.store.hasBody(erased.sha), "deleted here by the first scan")
+        XCTAssertTrue(rig.store.hasBody(kept.sha), "another page points at it")
+        XCTAssertFalse(rig.cloud.calls.contains(.delete))
+    }
+
     // MARK: - The scan (§3.7)
+
+    /// A body put on a page while the scan reads the pages off the main actor stays referenced after the scan.
+    func testAnEditWhileTheScanReadsIsKept() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let a = try rig.local(1)
+        await sync.scan(pages: [MediaFixtures.page(page, photos: [a.sha])])
+        await sync.waitUntilIdle()
+        let source = HeldPageSource([MediaFixtures.page(page, photos: [a.sha])])
+        let scanning = Task { await sync.scan(source: source, full: true) }
+        try await Self.wait { source.isReading }
+        XCTAssertTrue(source.isReading, "the scan's read is held")
+        let b = try rig.local(2)
+        sync.pageEdited(MediaFixtures.page(page, photos: [a.sha, b.sha]))
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(b.sha), .synced)
+        source.release()
+        await scanning.value
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(b.sha), .synced, "the read was older than the edit")
+        XCTAssertEqual(rig.store.phase(a.sha), .synced)
+    }
+
+    /// A page another device's erase deleted while the scan reads stays deleted: the scan's older read does not bring
+    /// its bodies back (they would be fetched again).
+    func testAPageDeletedWhileTheScanReadsStaysDeleted() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let a = try rig.local(1)
+        await sync.scan(pages: [MediaFixtures.page(page, photos: [a.sha])])
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(a.sha), .synced)
+        let source = HeldPageSource([MediaFixtures.page(page, photos: [a.sha])])
+        let scanning = Task { await sync.scan(source: source, full: true) }
+        try await Self.wait { source.isReading }
+        sync.pageDeleted(page)
+        XCTAssertEqual(rig.store.phase(a.sha), .orphan(since: rig.now, sent: true))
+        source.release()
+        await scanning.value
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(a.sha), .orphan(since: rig.now, sent: true))
+        XCTAssertFalse(rig.store.hasThumb(a.sha), "not fetched again")
+    }
+
+    /// A page whose file cannot be read keeps the bodies it pointed at: nothing is marked unreferenced in that scan.
+    func testAnUnreadablePageKeepsItsBodies() async throws {
+        let rig = MediaRig()
+        let dir = rig.folders.media.deletingLastPathComponent().appendingPathComponent("ink", isDirectory: true)
+        let pages = InkPageStore(directory: dir)
+        let body = try rig.local(1)
+        let onPage = MediaFixtures.page(page, photos: [body.sha])
+        try pages.save(onPage)
+        let sync = rig.start(pages: InkPageFiles(store: pages))
+        await sync.scanAfterImport()
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(body.sha), .synced)
+        try Data("not lzfse".utf8).write(to: pages.url(for: onPage.pageId))
+        await sync.scanAfterImport()
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(body.sha), .synced, "still pointed at")
+        try pages.save(onPage)
+        await sync.scanAfterImport()
+        XCTAssertEqual(rig.store.phase(body.sha), .synced)
+        await sync.waitUntilIdle()
+    }
 
     /// RI-29: a page that arrived while this device ran 1.6.1 (no row, no file) → the scan fetches the thumbnail.
     func testScanFetchesTheThumbnailOfAPageThatCameUnder161() async throws {

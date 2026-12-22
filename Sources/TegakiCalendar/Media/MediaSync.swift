@@ -169,6 +169,20 @@ final class MediaSync {
     private var refsByPage: [String: MediaPageRefs] = [:]
     private var firstScanDone = false
     private var lastScanMaxUpdatedAt: Int?
+    /// Bumped by every page change heard (`pageArrived`, `pageEdited`, `pageDeleted`); `pageChangedAt[pageId]` is its value
+    /// at that page's last change. A scan's read may be older than a change heard while it ran: for those pages the scan
+    /// keeps what was heard (`applyScan`).
+    private var pageChangeCount = 0
+    private var pageChangedAt: [String: Int] = [:]
+    /// Each scan's number, and the newest one applied: an older scan that ends after a newer one is dropped.
+    private var scanSerial = 0
+    private var appliedScanSerial = 0
+    /// What the last page change took off its page (the empty page `SyncEngine` gives `onRemoteUpdate` right before
+    /// `onRemoteDelete`): `pageDeleted` of that page counts those bodies too.
+    private var lastDropped: (pageId: String, shas: Set<String>)?
+    /// Another device's 「全て消す」 heard before the first scan: the bodies its pages pointed at. The first scan that read
+    /// every page removes from this device the ones no page points at.
+    private var erasedBeforeScan: Set<String> = []
     private var sendingSha: String?
     private var running = false
     private var pendingTriggers: Set<MediaSyncTrigger> = []
@@ -221,10 +235,22 @@ final class MediaSync {
 
     /// Another device's 「全て消す」 deleted this page (`SyncEngine.onRemoteDelete`): the bodies no page points at any more
     /// are deleted from this device at once; iCloud is not touched (the clean-up's four conditions delete what is left
-    /// there, §3.7).
+    /// there, §3.7). The bodies the page pointed at are the ones known for it, and the ones the change just before took off
+    /// it (`SyncEngine` gives `onRemoteUpdate` the empty page right before `onRemoteDelete`). Before the first scan not every
+    /// page is known: the first scan decides (`erasedBeforeScan`).
     func pageDeleted(_ pageId: String) {
-        guard !inert, firstScanDone, let old = refsByPage.removeValue(forKey: pageId) else { return }
-        let gone = old.uses.keys.filter { !isReferenced($0) }.sorted()
+        guard !inert else { return }
+        notePageChange(pageId)
+        var shas = Set<String>()
+        if let old = refsByPage.removeValue(forKey: pageId) { shas.formUnion(old.uses.keys) }
+        if let dropped = lastDropped, dropped.pageId == pageId { shas.formUnion(dropped.shas) }
+        lastDropped = nil
+        guard !shas.isEmpty else { return }
+        guard firstScanDone else {
+            erasedBeforeScan.formUnion(shas)
+            return
+        }
+        let gone = shas.filter { !isReferenced($0) }.sorted()
         guard !gone.isEmpty else { return }
         removeFromThisDevice(gone, at: clock())
         log("media remote erase \(gone.count) local")
@@ -235,16 +261,26 @@ final class MediaSync {
         await scan(source: MediaPageList(pages), full: true)
     }
 
-    /// The scan (§3.7): every page (`full`) or only the pages changed since the last scan.
+    /// The scan (§3.7): every page (`full`) or only the pages changed since the last scan. The pages are read off the main
+    /// actor; a page changed while they are read keeps what was heard (`applyScan`), and a scan that ends after a newer one
+    /// (or after 「全て消す」) is dropped.
     func scan(source: any MediaPageSource, full: Bool) async {
         guard !inert else { return }
+        scanSerial += 1
+        let serial = scanSerial
+        let heard = pageChangeCount
         let known = refsByPage
         let lastMax = lastScanMaxUpdatedAt
         let everything = full || !firstScanDone
         let read = await Task.detached(priority: .utility) {
             MediaSync.readPages(source, known: known, lastMax: lastMax, full: everything)
         }.value
-        applyScan(read.refs, decoded: read.decoded) // RI-29: the scan's one line
+        guard serial > appliedScanSerial else {
+            log("media scan dropped")
+            return
+        }
+        appliedScanSerial = serial
+        applyScan(read, heardBefore: heard) // RI-29: the scan's one line
     }
 
     /// The full scan after a JSON import (`SyncEngine.importPages`) or a restore.
@@ -282,6 +318,9 @@ final class MediaSync {
         do { try store.eraseAll() } catch { localError = error }
         store.clearCloudDeletes()
         refsByPage = [:]
+        appliedScanSerial = scanSerial // a scan in flight read the pages before the erase
+        lastDropped = nil
+        erasedBeforeScan = []
         resetHolds()
         if usesICloud {
             guard await accountConfirmed() else {
@@ -481,14 +520,28 @@ final class MediaSync {
 
     // MARK: - The scan
 
+    /// What a scan read.
+    struct ScanRead: Sendable {
+        var refs: [String: MediaPageRefs]
+        var decoded: Int
+        /// Listed pages whose bytes could not be read or decoded (their known refs are kept in `refs`).
+        var failed: Set<String>
+    }
+
     /// Reads the pages (off the main actor): a page is decoded only when its bytes hold `"img"`; a diff scan reuses what
-    /// it knew of the pages not newer than `lastMax`.
+    /// it knew of the pages not newer than `lastMax`. A page that cannot be read or decoded keeps what was known of it and
+    /// is named in `failed` (it may still point at bodies another device's copy shows).
     nonisolated static func readPages(_ source: any MediaPageSource, known: [String: MediaPageRefs], lastMax: Int?,
-                                      full: Bool) -> (refs: [String: MediaPageRefs], decoded: Int) {
+                                      full: Bool) -> ScanRead {
         var refs: [String: MediaPageRefs] = [:]
         var decoded = 0
+        var failed: Set<String> = []
         for id in source.pageIds() {
-            guard let json = source.pageJSON(id) else { continue }
+            guard let json = source.pageJSON(id) else {
+                failed.insert(id)
+                refs[id] = known[id]
+                continue
+            }
             let updatedAt = MediaSync.updatedAt(in: json)
             guard mayHoldItems(json) else {
                 refs[id] = MediaPageRefs(updatedAt: updatedAt ?? 0, uses: [:])
@@ -498,11 +551,15 @@ final class MediaSync {
                 refs[id] = old
                 continue
             }
-            guard let page = try? InkPageCodec.decode(json) else { continue }
+            guard let page = try? InkPageCodec.decode(json) else {
+                failed.insert(id)
+                refs[id] = known[id]
+                continue
+            }
             decoded += 1
             refs[id] = MediaPageRefs(updatedAt: page.updatedAt, uses: uses(in: page))
         }
-        return (refs, decoded)
+        return ScanRead(refs: refs, decoded: decoded, failed: failed)
     }
 
     /// True when the page's JSON may hold an item: the 5 bytes `"img"` are in it (whatever the writer's spaces).
@@ -548,11 +605,18 @@ final class MediaSync {
         return out
     }
 
-    private func applyScan(_ refs: [String: MediaPageRefs], decoded: Int) {
+    /// Takes in a scan's read. A page changed while the read ran (after `heardBefore`) keeps what was heard: its entry now,
+    /// or none when it was deleted. When a page could not be read, nothing is marked unreferenced in this scan (the bodies
+    /// that page points at are not known) and the erase heard before the first scan waits for a scan that read every page.
+    private func applyScan(_ read: ScanRead, heardBefore: Int) {
+        var refs = read.refs
+        for (pageId, change) in pageChangedAt where change > heardBefore {
+            refs[pageId] = refsByPage[pageId]
+        }
         refsByPage = refs
         firstScanDone = true
         lastScanAt = clock()
-        lastScanDecodes = decoded
+        lastScanDecodes = read.decoded
         lastScanPages = refs.count
         lastScanMaxUpdatedAt = refs.values.map(\.updatedAt).max()
         scanCount += 1
@@ -561,8 +625,20 @@ final class MediaSync {
         for (sha, use) in all.sorted(by: { $0.key < $1.key }) {
             reconcile(sha, use: use)
         }
-        markUnreferenced(Set(store.table.rows.keys).subtracting(all.keys))
-        log("media scan \(refs.count) pages \(decoded) decoded \(all.count) bodies")
+        if read.failed.isEmpty {
+            markUnreferenced(Set(store.table.rows.keys).subtracting(all.keys))
+            if !erasedBeforeScan.isEmpty {
+                let erased = erasedBeforeScan.filter { !isReferenced($0) }.sorted()
+                erasedBeforeScan = []
+                if !erased.isEmpty {
+                    removeFromThisDevice(erased, at: clock())
+                    log("media remote erase \(erased.count) local")
+                }
+            }
+        } else {
+            log("media scan \(read.failed.count) unreadable")
+        }
+        log("media scan \(refs.count) pages \(read.decoded) decoded \(all.count) bodies")
         kick(.change)
     }
 
@@ -590,9 +666,12 @@ final class MediaSync {
 
     private func pageChanged(_ page: InkPage) {
         guard !inert else { return }
+        notePageChange(page.pageId)
         let uses = MediaSync.uses(in: page)
         let old = refsByPage[page.pageId]?.uses ?? [:]
         refsByPage[page.pageId] = MediaPageRefs(updatedAt: page.updatedAt, uses: uses)
+        let dropped = Set(old.keys).subtracting(uses.keys)
+        lastDropped = dropped.isEmpty ? nil : (page.pageId, dropped)
         for (sha, use) in uses.sorted(by: { $0.key < $1.key }) {
             if let row = store.row(sha) {
                 if row.isOrphan { store.apply(.referenced, to: sha) }
@@ -600,8 +679,13 @@ final class MediaSync {
                 store.apply(.referenced, to: sha, use: use)
             }
         }
-        markUnreferenced(Set(old.keys).subtracting(uses.keys))
+        markUnreferenced(dropped)
         kick(.change)
+    }
+
+    private func notePageChange(_ pageId: String) {
+        pageChangeCount += 1
+        pageChangedAt[pageId] = pageChangeCount
     }
 
     /// No page points at these any more: counted only once every page is known (after the first scan, and every page
