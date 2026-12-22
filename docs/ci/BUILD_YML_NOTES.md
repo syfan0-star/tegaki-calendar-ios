@@ -4090,3 +4090,66 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # lane finds 137 classes, 1.6.1's 113 and 1.7's 24, of the app's 167 (143 before 1.7). Every class 1.6.1's
       # lane found is still found; no other class name is met.
 ```
+
+## N242 · job build-and-test · next step "Test TegakiKit (macOS)" (new step "The compat-span-17 fixtures the Kit writes (after a failed KitChecks)") · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §4.2): N21's and N22's way for the compat-span-17 fixtures (the 8 pages with
+      # 1.7's items and MANIFEST, TegakiKit/Tests/Fixtures/compat-span-17): only after a failure (if: failure(),
+      # continue-on-error: true), and only when kitchecks.log has a line "FAIL: compat-span-17" (N21's grep
+      # 'compat-span[: ]' does not meet it), KitChecks writes the fixtures as it makes them
+      # (--write-compat-span-17 shots/fixtures/compat-span-17) for the artifact screenshots, to read the difference
+      # with the committed ones. The bash is tools/ci/compat-17.sh after-kitchecks (§6.2's size); it always ends 0.
+```
+
+## N243 · job build-and-test · next step "1.7 fixtures frozen (1.7)" · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §4.2, §5.1, §6.1): the last of the frozen steps. tools/span/FIXTURES_1_7.sha256
+      # (9 rows: compat-span-17's MANIFEST and its 8 fixtures, the bytes role K made on r17-w-kit, the same on the
+      # integrated tree; LC_ALL=C order of the paths) is checked with shasum -a 256 -c, and
+      # tools/ci/compat-17.sh folder sees that the folder holds those files and no other (git ls-files, as N36's
+      # step for FIXTURES_1_4_3). The fixtures come with the Kit's branch: on role C's branch alone this step
+      # fails, so that branch is not pushed by itself. So the
+      # compat checks of every version read the fixtures that were frozen: a fixture found wrong stops the work and
+      # the contract is changed first, with the table made again before (§4.2, §5.1). The frozen tables are now 233
+      # rows in 16 steps with Compat10's FROZEN.sha256 and DATA_1_1 (224 in 15 before).
+```
+
+## N244 · job compat-v1-0 · next step "The compat-span-17 fixtures written by the Kit, checked and of the Monday shape into the compat11 folder (1.7)" · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §4.2, §6.1 (a) and (b), 0q-35, 0q-75): before the real 1.0 runs (N82).
+      # (a) The committed fixtures are checked with tools/span/FIXTURES_1_7.sha256, KitChecks writes them again
+      # (--write-compat-span-17 into $RUNNER_TEMP/compat-span-17-written, after N79 built it) and the written files
+      # are the table's bytes and only the table's files; every read of this job then reads the committed folder.
+      # (b) The rows of shape monday of its MANIFEST (6; fixtures 2 and 4 are of shape sunday and stay out) are
+      # copied into $RUNNER_TEMP/compat11 in N81's form (no name may already be there), so the real 1.0
+      # (tools/compat10/run.sh, N82) reads them, its real N 17 x 6 = 102 higher (N246 checks it), and so does
+      # Real10LedgerTests, which reads every page of the folder as for compat-span and compat-span-143 (its file is
+      # not changed). The bash is tools/ci/compat-17.sh fixtures (§6.2's size).
+```
+
+## N245 · job compat-v1-0 · two places: steps "1.2.3's ledger and sync on the compat-span fixtures (Real123LedgerTests)" and "1.3's ledger and sync on the compat-span fixtures (Real13LedgerTests)", a new line `TEST_RUNNER_TEGAKI_COMPAT_SPAN_17_FIXTURES=…` after `TEST_RUNNER_TEGAKI_COMPAT_SPAN_FIXTURES=…` · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §4.2, §6.1): Real123LedgerTests and Real13LedgerTests also read compat-span-17
+      # (TEGAKI_COMPAT_SPAN_17_FIXTURES, the committed folder, as compat-span-143 since 1.4.3). Role K made both
+      # tests fail without the variable (XCTFail), so it is set in the same steps, no new step. Their test counts
+      # are unchanged (Real13LedgerTests still 5, the line "Executed 5 tests, with 0 failures" stays); their first
+      # run is D1's full run.
+```
+
+## N246 · job compat-v1-0 · next step "The compat-span-17 fixtures on the real 1.0, <1.1.1>, 1.2.3 and 1.3 (span-compat and real N, 1.7)" · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §4.2, §5.6, §6.1 (c), 0q-75): after N89, so every old TegakiKit is taken out.
+      # The real 1.0 ran at least tools/compat-span/EXPECTED_MIN + 17 x (the Monday rows of compat-span-143 and of
+      # compat-span-17) checks (N82's log; N84 only counts compat-span-143's), and tools/span-compat/run.sh reads
+      # compat-span-17 with v10, v11, v123 and v13 (each one's real TegakiKit, as N88 and N89). Each Probe's last
+      # line ("span-compat 1.2.3 (43fe366): 142 checks, 0 failed": the version as released) goes to the log and
+      # the Summary beside role K's local count (v10 140, v11 140, v123 142, v13 158), for D1's full run to read;
+      # another count with 0 failed is a warning, a failure or no count line fails the step. Rehearsed on the
+      # integrated tree (role C, no simulator): real N 852, 750 without compat-span-17 (+102), the four counts
+      # K's. The bash is tools/ci/compat-17.sh read (§6.2's size).
+```

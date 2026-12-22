@@ -237,6 +237,12 @@ jobs:
             echo "No compat-span-143 check failed."
           fi
 
+      # N242
+      - name: The compat-span-17 fixtures the Kit writes (after a failed KitChecks)
+        if: failure()
+        continue-on-error: true
+        run: bash tools/ci/compat-17.sh after-kitchecks
+
       - name: Test TegakiKit (macOS)
         run: |
           set -euo pipefail
@@ -395,6 +401,13 @@ jobs:
             echo "::error::The folder $FOLDER does not hold the files of tools/span/FIXTURES_1_4_3.sha256 (<: only in the table, >: only in the folder; docs/R1_4_3_CONTRACT.md §8.3)."
             exit 1
           fi
+
+      # N243
+      - name: 1.7 fixtures frozen (1.7)
+        run: |
+          set -euo pipefail
+          shasum -a 256 -c tools/span/FIXTURES_1_7.sha256
+          bash tools/ci/compat-17.sh folder
 
       # N37
       - name: Install XcodeGen
@@ -2022,6 +2035,10 @@ jobs:
           ls -la "$DEST"
           exit "$FAILED"
 
+      # N244
+      - name: The compat-span-17 fixtures written by the Kit, checked and of the Monday shape into the compat11 folder (1.7)
+        run: bash tools/ci/compat-17.sh fixtures
+
       # N82
       - name: The checks on the real 1.0 and on the frozen copy
         run: |
@@ -2133,6 +2150,10 @@ jobs:
           done
           exit "$FAILED"
 
+      # N246
+      - name: The compat-span-17 fixtures on the real 1.0, <1.1.1>, 1.2.3 and 1.3 (span-compat and real N, 1.7)
+        run: bash tools/ci/compat-17.sh read
+
       # N90
       - name: Install XcodeGen
         run: |
@@ -2180,6 +2201,7 @@ jobs:
           grep -E 'Test Case .*(passed|failed|skipped)|Executed [0-9]+ test' "$RUNNER_TEMP/real10.log" || true
 
       # N92
+      # N245
       - name: 1.2.3's ledger and sync on the compat-span fixtures (Real123LedgerTests)
         run: |
           set -euo pipefail
@@ -2208,6 +2230,7 @@ jobs:
           fi
           echo "Using simulator: $NAME"
           TEST_RUNNER_TEGAKI_COMPAT_SPAN_FIXTURES="$PWD/TegakiKit/Tests/Fixtures/compat-span" \
+          TEST_RUNNER_TEGAKI_COMPAT_SPAN_17_FIXTURES="$PWD/TegakiKit/Tests/Fixtures/compat-span-17" \
           TEST_RUNNER_TEGAKI_COMPAT_SPAN_143_FIXTURES="$PWD/TegakiKit/Tests/Fixtures/compat-span-143" xcodebuild \
             -project v123app/TegakiCalendar.xcodeproj \
             -scheme TegakiCalendar \
@@ -2221,6 +2244,7 @@ jobs:
           grep -E 'Test Case .*(passed|failed|skipped)|Executed [0-9]+ test' "$RUNNER_TEMP/real123.log" || true
 
       # N93
+      # N245
       - name: 1.3's ledger and sync on the compat-span fixtures (Real13LedgerTests)
         run: |
           set -euo pipefail
@@ -2249,6 +2273,7 @@ jobs:
           fi
           echo "Using simulator: $NAME"
           TEST_RUNNER_TEGAKI_COMPAT_SPAN_FIXTURES="$PWD/TegakiKit/Tests/Fixtures/compat-span" \
+          TEST_RUNNER_TEGAKI_COMPAT_SPAN_17_FIXTURES="$PWD/TegakiKit/Tests/Fixtures/compat-span-17" \
           TEST_RUNNER_TEGAKI_COMPAT_SPAN_143_FIXTURES="$PWD/TegakiKit/Tests/Fixtures/compat-span-143" xcodebuild \
             -project v13app/TegakiCalendar.xcodeproj \
             -scheme TegakiCalendar \
