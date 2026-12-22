@@ -58,6 +58,10 @@ if CommandLine.arguments.contains("--write-compat-span-143-fixtures") { writeCom
 // 1.7 (docs/R1_7_CONTRACT.md §4.2, 0q-35; CompatSpan17Fixtures.swift, PaperItemChecks.swift).
 if CommandLine.arguments.contains("--write-compat-span-17") { writeCompatSpan17Fixtures() }
 
+// 1.8: --write-compat-relief [<folder>] does the same for TegakiKit/Tests/Fixtures/compat-relief/, the pages wa-, da-, dc-, ec-
+// (docs/R1_8_CONTRACT.md §5.4; CompatRelief18Fixtures.swift, CompatRelief18Checks.swift).
+if CommandLine.arguments.contains("--write-compat-relief") { writeCompatReliefFixtures() }
+
 // 1.4: --span-state <kind> <class> <orientation> <w>x<h> [cap|nocap] prints one paper area's window plan and exits without
 // running the checks (docs/M7D_CONTRACT.md §3.3 gate 3 (b), §4.6; DuoChecks.swift).
 runSpanStateIfAsked()
@@ -5470,6 +5474,7 @@ runCompatSpan143Checks() // 1.4.3: the month's and the year's joined-path fixtur
 runEventDragChecks() // 1.5: moving an event with a finger, section "event drag (1.5)" (EventDragChecks.swift, docs/R1_5_CONTRACT.md §5.4)
 runPaperItemChecks() // 1.7: the items (photos, PDFs, labels) and the compat-span-17 fixtures, section "paper items (1.7)" (PaperItemChecks.swift, docs/R1_7_CONTRACT.md §4.2, §5.4)
 runCardPageChecks() // 1.8: the page ids wa-, da-, dc-, ec- and their cells, section "card pages (1.8)" (CardPageChecks.swift, docs/R1_8_CONTRACT.md §5.1, §5.4)
+runCompatReliefChecks() // 1.8: the compat-relief fixtures, section "compat-relief (1.8)" (CompatRelief18Checks.swift, docs/R1_8_CONTRACT.md §5.4)
 runReliefChecks() // 1.8: the relief's colours, levels, hand, sizes, band, gather rules, day table and motion, section "relief (1.8)" (ReliefChecks.swift, docs/R1_8_CONTRACT.md §5.4)
 
 // MARK: - 1.2: the languages (docs/M7B_CONTRACT.md §0, §2.1, 0-1, 0-2, 0-8, §7.1)
