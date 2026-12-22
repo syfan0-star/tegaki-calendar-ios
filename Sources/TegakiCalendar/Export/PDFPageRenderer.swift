@@ -103,9 +103,11 @@ enum PDFPageRenderer {
     /// `InkPage.inkBottoms()`). nil (the default) or no such key: the rectangle above, unchanged.
     static func paperRect(_ paper: PaperContent, page: InkPage, neighborInk: [SpanPDFInk] = [],
                           itemBottoms: [CellKey: CGFloat]? = nil) -> CGRect {
+        // The items' bottoms in the growing memo, read once (the mutation RI-30 empties this).
+        let bottoms = itemBottoms ?? [:]
         switch paper {
         case .month(let content):
-            let itemMemo = itemBottoms?[.memo]
+            let itemMemo = bottoms[.memo]
             let memoHasInk = page.liveStrokes.contains { $0.cell.isMemo } || itemMemo != nil
             let incoming = neighborInk.isEmpty ? nil : neighborMemoBottom(neighborInk, memo: content.layout.memo, pageWidth: content.layout.size.width)
             let reaching = gridMemoBottom(page, layout: content.layout)
@@ -119,7 +121,7 @@ enum PDFPageRenderer {
             return CGRect(x: 0, y: 0, width: content.layout.size.width,
                           height: min(content.layout.memo.minY + tail, content.layout.size.height))
         case .day(let content):
-            let itemExtra = itemBottoms?[.extra]
+            let itemExtra = bottoms[.extra]
             let extraHasInk = page.liveStrokes.contains { $0.cell.isExtra } || itemExtra != nil
             let incoming = neighborInk.isEmpty ? nil : neighborExtraBottom(neighborInk, extra: content.layout.extra, pageWidth: content.layout.size.width)
             guard extraHasInk || incoming != nil else { return CGRect(origin: .zero, size: ZoomPolicy.overviewSize(content.layout)) }
@@ -131,7 +133,7 @@ enum PDFPageRenderer {
             return CGRect(x: 0, y: 0, width: content.layout.size.width, height: content.layout.grid.maxY + tail)
         case .week(let content):
             guard content.layout.cells[.extra] != nil else { return CGRect(origin: .zero, size: content.layout.size) }
-            let itemExtra = itemBottoms?[.extra]
+            let itemExtra = bottoms[.extra]
             let extraHasInk = page.liveStrokes.contains { $0.cell.isExtra } || itemExtra != nil
             let incoming = neighborInk.isEmpty ? nil : neighborExtraBottom(neighborInk, extra: content.layout.extra, pageWidth: content.layout.size.width)
             guard extraHasInk || incoming != nil else { return CGRect(origin: .zero, size: ZoomPolicy.overviewSize(content.layout)) }

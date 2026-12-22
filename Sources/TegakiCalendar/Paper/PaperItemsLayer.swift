@@ -426,6 +426,7 @@ enum PaperItemUnderlay {
     /// Lays the underlay under `events` (rounded by `corner` as the events are) inside `items`, once (the overlaps are one
     /// area), within `dirty`. Nothing when no event meets an item.
     static func fill(_ ctx: CGContext, events: [CGRect], corner: CGFloat = 0, items: [CGRect], dirty: CGRect) {
+        // (RI-39 returns here always: no underlay.)
         guard !items.isEmpty else { return }
         let hit = events.filter { event in
             event.width > 0 && event.height > 0 && event.intersects(dirty) && items.contains { $0.intersects(event) }
@@ -475,6 +476,7 @@ final class PaperItemsStage {
         eventsLayer.contentsScale = view.contentScaleFactor
         eventsLayer.frame = view.bounds
         itemsLayer.frame = view.bounds
+        // The items below the events and the now line (RI-21 swaps these two lines).
         view.layer.addSublayer(itemsLayer)
         view.layer.addSublayer(eventsLayer)
     }
@@ -932,6 +934,7 @@ enum PaperItemsCPU {
             crop.size.height = iw / ratio
             crop.origin.y = (ih - crop.height) / 2
         }
+        // At most the frame × 2 px/pt (RI-40 keeps the picture's own size).
         let scale = min(1, size.width * pixelsPerPoint / crop.width)
         let w = max(1, Int((crop.width * scale).rounded()))
         let h = max(1, Int((crop.height * scale).rounded()))

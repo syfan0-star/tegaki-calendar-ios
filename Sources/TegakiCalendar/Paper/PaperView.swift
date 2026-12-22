@@ -341,6 +341,7 @@ final class PaperView: UIView {
     func itemsDidChange(redrawing: Bool) {
         let placements = placedItems()
         itemPlacements = placements
+        // No item: no layer, and `draw` paints the paper whole as before (RI-15 makes the layers even then).
         if placements.isEmpty {
             guard let stage = itemStage else { return }
             stage.detach()
@@ -490,6 +491,7 @@ final class PaperView: UIView {
         return clipped
     }
 
+    // Asks for no item's picture: the layers get theirs at layout (RI-16 asks here).
     override func draw(_ rect: CGRect) {
         guard let ctx = UIGraphicsGetCurrentContext() else { return }
         let zoom = max(zoomScale, 0.01)

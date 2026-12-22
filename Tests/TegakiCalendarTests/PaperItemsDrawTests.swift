@@ -293,8 +293,13 @@ final class PaperItemsDrawTests: XCTestCase {
         let bits = try composite(view)
         XCTAssertEqual(stage.itemLayers.count, 1)
         XCTAssertNotNil(stage.itemLayers.first?.shownImage)
-        let photoOnly = bits.at(box.frame.minX - 20, box.frame.midY)
+        // Beside the box near its top (the now line, at 10:00 in the box's middle, is above the photo too).
+        let photoOnly = bits.at(box.frame.minX - 20, box.frame.minY + 10)
         XCTAssertTrue(isClose(photoOnly, (0, 0, 0), 20), "the photo shows beside the box: \(photoOnly)")
+        if let line = week.nowLine, line.x0 < box.frame.minX - 22, line.x1 > box.frame.minX - 18 {
+            let onLine = bits.at(box.frame.minX - 20, line.y)
+            XCTAssertGreaterThan(onLine.r, 150, "the now line shows over the photo: \(onLine)")
+        }
         let onBox = bits.at(box.frame.maxX - 10, box.frame.maxY - 10)
         XCTAssertGreaterThan(onBox.r, 150, "the box shows over the photo: \(onBox)")
         XCTAssertGreaterThan(onBox.g, 120, "the box shows over the photo: \(onBox)")
