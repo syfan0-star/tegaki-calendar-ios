@@ -156,14 +156,17 @@ final class MediaStoreTests: XCTestCase {
         XCTAssertEqual(missing, [MediaFixtures.sha(77)])
     }
 
-    /// 0q-61: min(the item's pixels snapped up to 64 px, 64 MB ÷ 4 ÷ the pictures in view as a square snapped down to
-    /// 64 px); not set (0): the item's pixels alone.
+    /// 0q-61 (the lead's decision 6: the paper's `PaperImageBudget`): min(the item's pixels rounded up to a whole px, 64 MB ÷
+    /// 4 ÷ the pictures in view as a square rounded down); not set (0): the item's pixels alone.
     func testBudgetedLongSide() {
-        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 1_200, visibleItems: 1), 1_216)
+        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 1_200, visibleItems: 1), 1_200)
         XCTAssertEqual(MediaStore.budgetedLongSide(screen: 8_000, visibleItems: 1), 4_096)
-        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 8_000, visibleItems: 30), 704)
-        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 8_000, visibleItems: 100), 384, "under 512: from the thumbnail, smaller")
-        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 100, visibleItems: 1), 128)
+        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 8_000, visibleItems: 30), 747)
+        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 8_000, visibleItems: 100), 409, "the share, from the body")
+        XCTAssertTrue(PaperImageBudget.decodesFromThumbnail(pixels: MediaStore.budgetedLongSide(screen: 8_000, visibleItems: 200)),
+                      "under 512: from the thumbnail, smaller")
+        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 100, visibleItems: 1), 100)
+        XCTAssertEqual(MediaStore.budgetedLongSide(screen: 99.2, visibleItems: 0), 100, "a whole number of px")
         XCTAssertEqual(MediaStore.budgetedLongSide(screen: 8_000, visibleItems: 0), 8_000, "not set: the caller's pixels")
         for count in [1, 2, 7, 30, 64, 100, 300] {
             let side = MediaStore.budgetedLongSide(screen: 10_000, visibleItems: count)
@@ -193,7 +196,7 @@ final class MediaStoreTests: XCTestCase {
         XCTAssertEqual(store.decodeCount, 30)
         for sha in shas {
             let image = try XCTUnwrap(store.image(sha: sha, pixels: 2_048), "still in the cache")
-            XCTAssertEqual(max(image.width, image.height), 704)
+            XCTAssertEqual(max(image.width, image.height), 747, "PaperImageBudget.shareSide(visibleItems: 30)")
         }
         XCTAssertEqual(store.decodeCount, 30, "nothing decoded again")
         XCTAssertLessThanOrEqual(store.cacheBytes, MediaStore.cacheLimit)
