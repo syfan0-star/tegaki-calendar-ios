@@ -148,6 +148,9 @@ final class CardMarginModel: ObservableObject, MarginUndoSurface {
     var onBudgetFull: ((Int) -> Void)?
     /// The canvas shows this drawing (the coordinator sets it; nil without a canvas).
     var showDrawing: ((PKDrawing) -> Void)?
+    /// The margin's `PKCanvasView` was made (true) or let go (false): the card's frame (role F's `CardScrollView.margin`) needs it
+    /// for 「指でも書く」 and start4 (§3.5). Told by the coordinator.
+    var onCanvas: ((PKCanvasView, Bool) -> Void)?
     /// "Now" in ms since 1970 for `updatedAt` (the tests pin it).
     let nowMs: () -> Int
 
