@@ -49,6 +49,21 @@ let expectedDrawn143: [String: Int?] = [
     "m1-2026-11.last-row.json": 1,            // 13: 2026-12-03, 600 lu down row 6
 ]
 
+/// 1.7 (docs/R1_7_CONTRACT.md §4.2, 0q-35): what 1.2.3 draws of each compat-span-17 fixture (pages with 1.7's items:
+/// photos, PDFs and text labels, tools 1.2.3 does not know, so it keeps them and draws none), written out from the files.
+/// Only strokes count. 1.2.3's layout has: the Monday grid's day cells and the memo, the day's grid and extra, the week's grid (the Sunday
+/// start for a Sunday page). A new fixture of that folder needs its row here.
+let expectedDrawn17: [String: Int?] = [
+    "m1-2028-02.items.json": 2,          // 1: the day cell 2028-02-10 and the memo; the photo, the PDF and the 3 labels are not strokes
+    "m1-2028-02.sunday-memo.json": 0,    // 2: items only (shape sunday)
+    "w-2028-02-07.items.json": 0,        // 3: items only
+    "w-2028-02-06.items-sunday.json": 0, // 4: the Sunday start opens it; items only
+    "d-2028-02-14.items.json": 3,        // 5: grid and extra
+    "d-2028-02-15.moved.json": 0,        // 6: the moved copy and two tombstones, no stroke
+    "d-2028-02-16.cap.json": 1,          // 7: its one stroke (the 30 items are not strokes)
+    "m1-2028-03.future.json": 0,         // 8: items only
+]
+
 /// 1.2.3's layout of the page, as its screen makes it (no event, the page's ink bottoms, Japan's holidays).
 func versionLayout(_ ref: PageRef, page: InkPage) -> (pageId: String, cells: [CellKey: CGRect]) {
     let ink = page.inkBottoms()
