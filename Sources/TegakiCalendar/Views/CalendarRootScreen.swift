@@ -353,6 +353,11 @@ struct CalendarRootScreen: View {
     // is (not observed), and what the screen mirrors of it (`PaperItemWatch` → `itemMirror`).
     @State private var itemDrag = PaperItemDragController()
     @State private var itemMirror = PaperItemDragController.Mirror()
+    // 1.8 (docs/R1_8_CONTRACT.md §3.10, §3.11, §18.3 S8; role B): the one line of ↶ ↷ over the paper, the band and the margins, the
+    // band's lowest line (its height; `BandInkModel.inkBottom`) and the row of the former band's handwriting.
+    @StateObject private var undoLine = ScreenUndoLine()
+    @State private var bandInkBottom: CGFloat?
+    @StateObject private var bandRestore = BandRestoreBook()
     // 1.8 (docs/R1_8_CONTRACT.md §2 (the F rows), §3.2–§3.5): the card's host (observed: the paper is covered while a card is
     // shown), the window's watch of the touches and the header's swipe up (held, not observed).
     @StateObject private var flipCard = FlipCardController()
@@ -361,11 +366,6 @@ struct CalendarRootScreen: View {
     // 1.8 integration glue (r18-w-int2): what the card's faces read while a card shows (the tool, 「指でも書く」, read only,
     // the events' revision, the open margins; `ReliefCardLive`).
     @StateObject private var reliefLive = ReliefCardLive()
-    // 1.8 (docs/R1_8_CONTRACT.md §3.10, §3.11, §18.3 S8; role B): the one line of ↶ ↷ over the paper, the band and the margins, the
-    // band's lowest line (its height; `BandInkModel.inkBottom`) and the row of the former band's handwriting.
-    @StateObject private var undoLine = ScreenUndoLine()
-    @State private var bandInkBottom: CGFloat?
-    @StateObject private var bandRestore = BandRestoreBook()
     // 1.7 (§3.1 rows 2 and 3): the picker 「貼る」's menu chose (`PastePickers`), and 「写真と PDF を書き出す」's sheet (§3.11).
     @State private var pasteShown: PasteChoice?
     @State private var mediaExportPhase: MediaExportPhase?
@@ -4864,6 +4864,10 @@ extension CalendarRootScreen {
             .onChange(of: reliefCovered, initial: true) { headerSwipe.isEnabled = !reliefCovered && !ScreenshotMode.isActive }
             // 「指でも書く」 for the card's scroll (the margin, §3.5).
             .onChange(of: allowFinger) { flipCard.setFingerWrites(allowFinger) }
+            // 1.8 (§3.11, role B): the band grows with its handwriting (never under the pen, `BandInkModel.inkBottom`); the question about
+            // the former band's handwriting is one page's.
+            .onReceive(paths.bandInk.$inkBottom.removeDuplicates()) { if bandInkBottom != $0 { bandInkBottom = $0 } }
+            .onChange(of: paths.bandGridPage?.pageId) { if bandRestore.asking { bandRestore.asking = false } }
             // 1.8 integration glue (r18-w-int2): what the shown card's faces follow (the margin's tool, 「指でも書く」 and read
             // only, §3.10 RP-11; the events read again after an edit, §3.5). The app's boundaries for the margins and the day
             // index are `ReliefCardLive`'s own (the screen keeps its three watches of the scene phase).
@@ -4871,10 +4875,6 @@ extension CalendarRootScreen {
             .onChange(of: allowFinger, initial: true) { reliefLive.allowFinger = allowFinger }
             .onChange(of: readOnly, initial: true) { reliefLive.readOnly = readOnly }
             .onChange(of: model.revision) { reliefLive.eventsChanged() }
-            // 1.8 (§3.11, role B): the band grows with its handwriting (never under the pen, `BandInkModel.inkBottom`); the question about
-            // the former band's handwriting is one page's.
-            .onReceive(paths.bandInk.$inkBottom.removeDuplicates()) { if bandInkBottom != $0 { bandInkBottom = $0 } }
-            .onChange(of: paths.bandGridPage?.pageId) { if bandRestore.asking { bandRestore.asking = false } }
     }
 
     /// 1.8 integration glue (r18-w-int2, §3.12; `appear()`'s new line after `mediaAppear()`): the day index follows the items'
