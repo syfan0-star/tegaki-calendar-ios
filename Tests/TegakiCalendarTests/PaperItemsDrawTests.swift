@@ -1,0 +1,698 @@
+import InkModel
+import Layout
+import UIKit
+import XCTest
+@testable import TegakiCalendar
+
+/// 1.7 (docs/R1_7_CONTRACT.md §3.3, §3.10, §3.19, §5.4; 0q-52, 0q-53, 0q-59, 0q-61, 0q-64, 0q-69, 0q-70, 0q-71): the items
+/// (photos, PDFs, text labels) on the paper and in the page's PDF.
+///
+/// - A paper without items makes no layer and draws as before (RI-15); the item layers are below the events layer and an
+///   event's box shows over a photo (RI-21); the paper's colour is laid under the events where they meet an item, so the
+///   events' words stay readable on a black and on a white photo (RI-39); `draw` never asks for a picture (RI-16).
+/// - The page's PDF shows the items, opens the memo for an item alone (RI-30) and keeps a page of five full-width photos
+///   within 5 MB by making the photos smaller to their frame × 2 px/pt (RI-40).
+/// - The board: another board can be handed; a change of another page asks nothing of the paper (0q-53).
+/// - The memory of decoded pictures (64 MB, memory warning) and the budget of 0q-61; the colours' contrast (0q-69, 0q-71).
+@MainActor
+final class PaperItemsDrawTests: XCTestCase {
+    /// 2026-10-07, a Wednesday, 10:00 (the day page is today; Monday's event is past, Thursday's is not).
+    private let today = DayKey(year: 2026, month: 10, day: 7)
+    private var now: Date { today.startOfDay(in: DayKey.deviceCalendar).addingTimeInterval(10 * 3600) }
+    private let monday = DayKey(year: 2026, month: 10, day: 5)
+    /// A light event colour (its words are dark, `PaperPalette.readableText`): a past box over a black photo needs the
+    /// underlay to keep 4.5:1.
+    private let eventColor = "#f6bf26"
+
+    private func sha(_ c: Character) -> String { String(repeating: c, count: 64) }
+
+    // MARK: - Fixtures
+
+    private func event(_ id: String, day: DayKey, from: Double, to: Double) -> LayoutEvent {
+        let start = day.startOfDay(in: DayKey.deviceCalendar)
+        return LayoutEvent(id: id, title: "A", allDay: false, start: start.addingTimeInterval(from * 3600),
+                           end: start.addingTimeInterval(to * 3600), colorHex: eventColor, calendarId: "c")
+    }
+
+    private func monthContent(events: [LayoutEvent] = [], inkBottoms: [CellKey: CGFloat] = [:]) -> MonthPaperContent {
+        let layout = MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: 2026, month: 10), events: events,
+                                                               inkBottoms: inkBottoms, now: now))
+        return MonthPaperContent(layout: layout, labels: layout.dateLabels, bars: layout.allDayBars, chips: layout.timedChips, holidayNames: [:])
+    }
+
+    private func weekLayout(events: [LayoutEvent] = [], inkBottoms: [CellKey: CGFloat] = [:], first: DayKey? = nil) -> WeekPageLayout {
+        WeekLayoutEngine.layout(WeekLayoutInput(focus: first ?? monday, events: events, inkBottoms: inkBottoms, now: now,
+                                                weekStart: .monday, extraFloor: 0, freeMemo: true))
+    }
+
+    private func dayLayout(events: [LayoutEvent] = [], inkBottoms: [CellKey: CGFloat] = [:]) -> DayPageLayout {
+        DayLayoutEngine.layout(DayLayoutInput(day: today, events: events, inkBottoms: inkBottoms, now: now))
+    }
+
+    /// An item of `kind` placed at `paperRect` of `layout` (`PaperItems.place`: its cell, its cell-relative rect, its day).
+    private func item(_ kind: PaperItemKind, at paperRect: CGRect, on layout: any PageLayout, t: Int64 = 1, sha: String? = nil,
+                      text: String? = nil, color: String? = nil, pages: Int? = nil) throws -> PaperItem {
+        let placement = try XCTUnwrap(PaperItems.place(paperRect: paperRect, layout: layout))
+        return PaperItem(id: UUID().uuidString.lowercased(), kind: kind, cell: placement.cell, rect: placement.rect, t: t,
+                         day: placement.day, img: sha, pages: pages, text: text, color: color)
+    }
+
+    private func page(_ pageId: String, items: [PaperItem]) -> InkPage {
+        var page = InkPage.empty(pageId: pageId)
+        for (index, item) in items.enumerated() {
+            page = PaperItemEdit.add(item.jsonValue, id: item.id, to: page, now: 1_000 + Int64(index))
+        }
+        return page
+    }
+
+    /// A picture of one colour (drawn here, nothing decoded).
+    private func solid(_ color: UIColor, width: Int = 64, height: Int = 48) -> CGImage {
+        let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        ctx.setFillColor(color.cgColor)
+        ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        return ctx.makeImage()!
+    }
+
+    /// A big picture that JPEG compresses about as badly as a photo (a tile of noise over a gradient): 6000 × 4500 written
+    /// whole at quality 0.45 is near 2 MB, so five of them unshrunk are over 5 MB.
+    private func noisyPhoto(width: Int = 6000, height: Int = 4500) -> CGImage {
+        let size = 256
+        var state: UInt64 = 7
+        var bytes = [UInt8](repeating: 255, count: size * size * 4)
+        for y in 0..<size {
+            for x in 0..<size {
+                state = state &* 6364136223846793005 &+ 1442695040888963407
+                let n = Int((state >> 33) % 49) - 24
+                let base = 128 + (x - size / 2) / 8 + (y - size / 2) / 16
+                let i = (y * size + x) * 4
+                bytes[i] = UInt8(clamping: base + n)
+                bytes[i + 1] = UInt8(clamping: base + n / 2 + 10)
+                bytes[i + 2] = UInt8(clamping: base - n / 2 - 10)
+            }
+        }
+        let tile: CGImage = bytes.withUnsafeMutableBytes { buffer in
+            let ctx = CGContext(data: buffer.baseAddress, width: size, height: size, bitsPerComponent: 8, bytesPerRow: size * 4,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+            return ctx.makeImage()!
+        }
+        let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        ctx.draw(tile, in: CGRect(x: 0, y: 0, width: size, height: size), byTiling: true)
+        let colors = [UIColor(red: 0.9, green: 0.4, blue: 0.2, alpha: 0.35).cgColor, UIColor(red: 0.1, green: 0.5, blue: 0.9, alpha: 0.35).cgColor] as CFArray
+        let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1])!
+        ctx.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: width, y: height), options: [])
+        return ctx.makeImage()!
+    }
+
+    /// A paper view of `content` showing the whole page at zoom 1, reading `board`, its pictures from `source`.
+    private func paperView(_ content: PaperContent, board: PaperItemsBoard, source: FakeImageSource? = nil) -> PaperView {
+        let view = PaperView(content: content)
+        view.itemsBoard = board
+        view.itemImageSource = source
+        view.contentScaleFactor = 1
+        view.show(visible: CGRect(origin: .zero, size: content.size), zoom: 1, contentSize: content.size)
+        return view
+    }
+
+    // MARK: - Bitmaps
+
+    private struct Bitmap {
+        var bytes: [UInt8]
+        var width: Int
+        var height: Int
+        var pixelsPerLu: CGFloat = 1
+        var offsetY: CGFloat = 0
+
+        func pixel(_ x: Int, _ y: Int) -> (r: Int, g: Int, b: Int, a: Int) {
+            let i = (y * width + x) * 4
+            guard x >= 0, y >= 0, x < width, y < height else { return (-1, -1, -1, -1) }
+            return (Int(bytes[i]), Int(bytes[i + 1]), Int(bytes[i + 2]), Int(bytes[i + 3]))
+        }
+
+        /// The pixel at paper (x, y) lu.
+        func at(_ x: CGFloat, _ y: CGFloat) -> (r: Int, g: Int, b: Int, a: Int) {
+            pixel(Int((x * pixelsPerLu).rounded(.down)), Int(((y + offsetY) * pixelsPerLu).rounded(.down)))
+        }
+
+        func color(_ x: CGFloat, _ y: CGFloat) -> UIColor {
+            let p = at(x, y)
+            return UIColor(red: CGFloat(p.r) / 255, green: CGFloat(p.g) / 255, blue: CGFloat(p.b) / 255, alpha: 1)
+        }
+    }
+
+    private func bitmap(_ cg: CGImage) -> Bitmap {
+        let width = cg.width, height = cg.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        bytes.withUnsafeMutableBytes { buffer in
+            guard let ctx = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        return Bitmap(bytes: bytes, width: width, height: height)
+    }
+
+    private func displayAll(_ layer: CALayer) {
+        layer.displayIfNeeded()
+        layer.sublayers?.forEach(displayAll)
+    }
+
+    /// The view as the screen composes it: its own picture (`draw`), then its child layers in their order in the view's layer
+    /// (`render(in:)` of each, after they drew themselves), so the order of the layers decides what is on top.
+    private func composite(_ view: PaperView) throws -> Bitmap {
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+        for layer in view.layer.sublayers ?? [] {
+            displayAll(layer)
+        }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        format.preferredRange = .standard
+        let image = UIGraphicsImageRenderer(size: view.bounds.size, format: format).image { context in
+            view.draw(view.bounds)
+            for layer in view.layer.sublayers ?? [] {
+                context.cgContext.saveGState()
+                context.cgContext.translateBy(x: layer.frame.minX, y: layer.frame.minY)
+                layer.render(in: context.cgContext)
+                context.cgContext.restoreGState()
+            }
+        }
+        return bitmap(try XCTUnwrap(image.cgImage))
+    }
+
+    /// The first page of a PDF at 1 px per point, row 0 at the top; `offsetY` the heading, so `at` reads paper coordinates.
+    private func render(pdf data: Data, heading: CGFloat) throws -> Bitmap {
+        let provider = try XCTUnwrap(CGDataProvider(data: data as CFData))
+        let document = try XCTUnwrap(CGPDFDocument(provider))
+        let page = try XCTUnwrap(document.page(at: 1))
+        let box = page.getBoxRect(.mediaBox)
+        let width = Int(box.width.rounded(.up)), height = Int(box.height.rounded(.up))
+        var bytes = [UInt8](repeating: 255, count: width * height * 4)
+        bytes.withUnsafeMutableBytes { buffer in
+            guard let ctx = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+            ctx.translateBy(x: -box.minX, y: -box.minY)
+            ctx.drawPDFPage(page)
+        }
+        return Bitmap(bytes: bytes, width: width, height: height, pixelsPerLu: 1, offsetY: heading)
+    }
+
+    private func isClose(_ p: (r: Int, g: Int, b: Int, a: Int), _ q: (Int, Int, Int), _ tolerance: Int = 12) -> Bool {
+        abs(p.r - q.0) <= tolerance && abs(p.g - q.1) <= tolerance && abs(p.b - q.2) <= tolerance
+    }
+
+    private func log(_ line: String) {
+        print("paper items: \(line)")
+        NSLog("paper items: %@", line)
+    }
+
+    // MARK: - RI-15: no item, no layer, the same paper
+
+    /// A paper whose board holds nothing for its page makes no layer and draws through its renderers' `draw` as before; the
+    /// events part with no item lays nothing (outside the events' own shapes the canvas stays empty).
+    func testPaperWithoutItemsMakesNoLayerAndLaysNothing() throws {
+        let board = PaperItemsBoard()
+        let events = [event("e1", day: DayKey(year: 2026, month: 10, day: 14), from: 9, to: 10)]
+        let month = monthContent(events: events)
+        let view = paperView(.month(month), board: board)
+        let before = view.displayRequestCount
+        view.layoutIfNeeded()
+        XCTAssertNil(view.itemStage)
+        XCTAssertTrue(view.layer.sublayers?.isEmpty ?? true)
+        XCTAssertTrue(view.itemPlacements.isEmpty)
+        XCTAssertEqual(view.displayRequestCount, before)
+
+        // Another page's items on the same board change nothing here.
+        let other = try item(.photo, at: CGRect(x: 100, y: 100, width: 200, height: 150), on: month.layout, sha: sha("a"))
+        board.set(pageId: "month-2099-01", items: [other])
+        view.layoutIfNeeded()
+        XCTAssertNil(view.itemStage)
+        XCTAssertEqual(view.displayRequestCount, before)
+
+        // The events part on a clear canvas, with no item: the chip's frame keeps its empty pixels (no underlay).
+        let chip = try XCTUnwrap(month.chips.first { $0.eventId == "e1" })
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        format.preferredRange = .standard
+        for under in [[CGRect](), [CGRect(x: 0, y: 0, width: 10, height: 10)]] {
+            let image = UIGraphicsImageRenderer(size: month.layout.size, format: format).image { context in
+                MonthPaper.drawEvents(month, in: context.cgContext, dirty: CGRect(origin: .zero, size: month.layout.size), zoom: 1,
+                                      view: view, under: under)
+            }
+            let bits = bitmap(try XCTUnwrap(image.cgImage))
+            XCTAssertEqual(bits.at(chip.frame.maxX - 4, chip.frame.midY).a, 0, "nothing laid under a chip that meets no item")
+        }
+    }
+
+    /// `draw` of each kind is its paper part then its events part, so the view's own picture without items is the
+    /// renderer's whole page.
+    func testDrawIsPaperThenEvents() throws {
+        let week = weekLayout(events: [event("w1", day: monday, from: 9, to: 11)])
+        let content = WeekPaperContent(layout: week)
+        let view = paperView(.week(content), board: PaperItemsBoard())
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        format.preferredRange = .standard
+        let rect = CGRect(origin: .zero, size: week.size)
+        let whole = UIGraphicsImageRenderer(size: week.size, format: format).image { context in
+            context.cgContext.setFillColor(PaperPalette.paper.cgColor)
+            context.cgContext.fill(rect)
+            WeekPaper.draw(content, in: context.cgContext, dirty: rect, zoom: 1, view: view)
+        }
+        let parts = UIGraphicsImageRenderer(size: week.size, format: format).image { context in
+            context.cgContext.setFillColor(PaperPalette.paper.cgColor)
+            context.cgContext.fill(rect)
+            WeekPaper.drawPaper(content, in: context.cgContext, dirty: rect, zoom: 1, view: view)
+            WeekPaper.drawEvents(content, in: context.cgContext, dirty: rect, zoom: 1, view: view)
+        }
+        XCTAssertEqual(bitmap(try XCTUnwrap(whole.cgImage)).bytes, bitmap(try XCTUnwrap(parts.cgImage)).bytes)
+    }
+
+    // MARK: - RI-21: the items under the events
+
+    /// With an item the view holds two child layers, the items' below the events', and a box over a photo shows over it.
+    func testItemsLayerIsBelowTheEventsLayer() throws {
+        let board = PaperItemsBoard()
+        let source = FakeImageSource()
+        source.images[sha("b")] = solid(.black)
+        let thursday = DayKey(year: 2026, month: 10, day: 8)
+        let week = weekLayout(events: [event("w2", day: thursday, from: 9, to: 11)])
+        let box = try XCTUnwrap(week.timedBoxes.first { $0.eventId == "w2" })
+        let photo = try item(.photo, at: box.frame.insetBy(dx: -40, dy: -40), on: week, sha: sha("b"))
+        board.set(pageId: week.pageId, items: [photo])
+        let view = paperView(.week(WeekPaperContent(layout: week)), board: board, source: source)
+        let stage = try XCTUnwrap(view.itemStage)
+        let sublayers = try XCTUnwrap(view.layer.sublayers)
+        let itemsIndex = try XCTUnwrap(sublayers.firstIndex { $0 === stage.itemsLayer })
+        let eventsIndex = try XCTUnwrap(sublayers.firstIndex { $0 === stage.eventsLayer })
+        XCTAssertLessThan(itemsIndex, eventsIndex, "the items' layer is below the events' layer")
+
+        let bits = try composite(view)
+        XCTAssertEqual(stage.itemLayers.count, 1)
+        XCTAssertNotNil(stage.itemLayers.first?.shownImage)
+        let photoOnly = bits.at(box.frame.minX - 20, box.frame.midY)
+        XCTAssertTrue(isClose(photoOnly, (0, 0, 0), 20), "the photo shows beside the box: \(photoOnly)")
+        let onBox = bits.at(box.frame.maxX - 10, box.frame.maxY - 10)
+        XCTAssertGreaterThan(onBox.r, 150, "the box shows over the photo: \(onBox)")
+        XCTAssertGreaterThan(onBox.g, 120, "the box shows over the photo: \(onBox)")
+    }
+
+    // MARK: - RI-39: the underlay keeps the events readable
+
+    /// On a black and on a white photo, the month's chip words and the week's and the day's box words (a past box too) keep
+    /// 4.5:1 against what is under them.
+    func testEventWordsStayReadableOverPhotos() throws {
+        let readable = PaperPalette.readableText(on: eventColor)
+        for (name, color) in [("black", UIColor.black), ("white", UIColor.white)] {
+            let source = FakeImageSource()
+            source.images[sha("c")] = solid(color)
+
+            // The month: a chip's words are drawn on the paper (ink1).
+            let chipDay = DayKey(year: 2026, month: 10, day: 14)
+            let month = monthContent(events: [event("m1", day: chipDay, from: 9, to: 10)])
+            let chip = try XCTUnwrap(month.chips.first { $0.eventId == "m1" })
+            let monthBoard = PaperItemsBoard()
+            let cell = try XCTUnwrap(month.layout.cells[.day(chipDay)])
+            monthBoard.set(pageId: month.layout.pageId, items: [try item(.photo, at: cell.insetBy(dx: -20, dy: -20), on: month.layout, sha: sha("c"))])
+            let monthBits = try composite(paperView(.month(month), board: monthBoard, source: source))
+            let chipGround = monthBits.color(chip.frame.maxX - 6, chip.frame.midY)
+            let chipContrast = PaperItemStyle.contrast(chipGround, PaperPalette.ink1)
+            log("month chip on \(name): \(String(format: "%.2f", chipContrast))")
+            XCTAssertGreaterThanOrEqual(chipContrast, 4.5, "month chip on a \(name) photo")
+
+            // The week and the day: a past box (drawn at 0.75 × 0.85) and a box to come.
+            let thursday = DayKey(year: 2026, month: 10, day: 8)
+            let week = weekLayout(events: [event("past", day: monday, from: 9, to: 11), event("next", day: thursday, from: 9, to: 11)])
+            let day = dayLayout(events: [event("past", day: today, from: 6, to: 8), event("next", day: today, from: 13, to: 15)])
+            for (kind, layout, content) in [("week", week as any PageLayout, PaperContent.week(WeekPaperContent(layout: week))),
+                                            ("day", day as any PageLayout, PaperContent.day(DayPaperContent(layout: day)))] {
+                let boxes = kind == "week" ? week.timedBoxes : day.timedBoxes
+                let board = PaperItemsBoard()
+                let photos = try boxes.enumerated().map { index, box in
+                    try item(.photo, at: box.frame.insetBy(dx: -30, dy: -30), on: layout, t: Int64(index + 1), sha: sha("c"))
+                }
+                board.set(pageId: layout.pageId, items: photos)
+                let bits = try composite(paperView(content, board: board, source: source))
+                for box in boxes {
+                    let ground = bits.color(box.frame.maxX - 10, box.frame.maxY - 10)
+                    let alpha: CGFloat = box.isPast ? 0.75 : 1
+                    var gr: CGFloat = 0, gg: CGFloat = 0, gb: CGFloat = 0, ga: CGFloat = 0
+                    var tr: CGFloat = 0, tg: CGFloat = 0, tb: CGFloat = 0, ta: CGFloat = 0
+                    ground.getRed(&gr, green: &gg, blue: &gb, alpha: &ga)
+                    readable.getRed(&tr, green: &tg, blue: &tb, alpha: &ta)
+                    let words = UIColor(red: tr * alpha + gr * (1 - alpha), green: tg * alpha + gg * (1 - alpha),
+                                        blue: tb * alpha + gb * (1 - alpha), alpha: 1)
+                    let contrast = PaperItemStyle.contrast(ground, words)
+                    log("\(kind) \(box.isPast ? "past" : "next") box on \(name): \(String(format: "%.2f", contrast))")
+                    XCTAssertGreaterThanOrEqual(contrast, 4.5, "\(kind) \(box.isPast ? "past" : "next") box on a \(name) photo")
+                }
+                XCTAssertTrue(boxes.contains { $0.isPast }, "a past box is measured on the \(kind)")
+            }
+        }
+    }
+
+    // MARK: - RI-16: no picture asked in draw
+
+    /// The view's `draw` and the events layer's drawing ask for no picture; the layout of the layers does (once per item over
+    /// the window), at the budget's size.
+    func testDrawAsksForNoPicture() throws {
+        let board = PaperItemsBoard()
+        let source = FakeImageSource()
+        source.images[sha("d")] = solid(.red)
+        let month = monthContent()
+        let photo = try item(.photo, at: CGRect(x: 220, y: 300, width: 300, height: 200), on: month.layout, t: 1, sha: sha("d"))
+        let pdf = try item(.pdf, at: CGRect(x: 620, y: 300, width: 300, height: 400), on: month.layout, t: 2, sha: sha("e"), pages: 12)
+        let label = try item(.text, at: CGRect(x: 920, y: 300, width: 192, height: 60), on: month.layout, t: 3, text: "AB", color: "sky")
+        board.set(pageId: month.layout.pageId, items: [photo, pdf, label])
+        let view = paperView(.month(month), board: board, source: source)
+        view.layoutIfNeeded()
+        let stage = try XCTUnwrap(view.itemStage)
+        XCTAssertEqual(source.calls, 2, "the photo and the PDF are asked for at layout")
+        XCTAssertEqual(stage.itemLayers.count, 3)
+
+        let asked = PaperItemImages.requestCount
+        let calls = source.calls
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        _ = UIGraphicsImageRenderer(size: view.bounds.size, format: format).image { context in
+            view.draw(view.bounds)
+            stage.eventsLayer.draw(in: context.cgContext)
+            for layer in stage.itemLayers {
+                layer.draw(in: context.cgContext)
+                layer.badge?.draw(in: context.cgContext)
+            }
+        }
+        XCTAssertEqual(PaperItemImages.requestCount, asked, "draw asks for no picture")
+        XCTAssertEqual(source.calls, calls, "draw asks the source for nothing")
+
+        // The budget: one picture of the window gets at most what it covers on the screen.
+        XCTAssertEqual(source.asked.max() ?? 0, 400, accuracy: 0.5)
+    }
+
+    // MARK: - The frame of a picture that has not arrived
+
+    /// Without the picture the layer draws its frame; when it arrives (`didArrive`) the layer takes it without a redraw of
+    /// the paper.
+    func testFrameUntilThePictureArrives() throws {
+        let board = PaperItemsBoard()
+        let source = FakeImageSource()
+        source.status = .notArrived
+        let day = dayLayout()
+        let photo = try item(.photo, at: CGRect(x: 200, y: 400, width: 300, height: 200), on: day, sha: sha("f"))
+        board.set(pageId: day.pageId, items: [photo])
+        let view = paperView(.day(DayPaperContent(layout: day)), board: board, source: source)
+        view.layoutIfNeeded()
+        let layer = try XCTUnwrap(view.itemStage?.itemLayers.first)
+        XCTAssertTrue(layer.showsPlaceholder)
+        XCTAssertNil(layer.shownImage)
+        let bits = try composite(view)
+        // The middle of the frame is the paper's colour; the mark and the words are in the grey somewhere inside.
+        XCTAssertTrue(isClose(bits.at(210, 410), (0xff, 0xfd, 0xf8), 6))
+
+        let count = view.displayRequestCount
+        let image = solid(.green)
+        source.images[sha("f")] = image
+        NotificationCenter.default.post(name: PaperItemImages.didArrive, object: nil, userInfo: [PaperItemImages.shaKey: sha("f")])
+        view.layoutIfNeeded()
+        XCTAssertFalse(layer.showsPlaceholder)
+        XCTAssertTrue(layer.shownImage === image)
+        XCTAssertEqual(view.displayRequestCount, count, "a picture's arrival does not redraw the paper")
+    }
+
+    // MARK: - Contrast of the colours (0q-69, 0q-71)
+
+    func testLabelBadgeAndGreyContrast() {
+        for color in LabelColor.allCases {
+            let contrast = PaperItemStyle.contrast(PaperItemStyle.labelText, PaperItemStyle.face(color))
+            log("label \(color.rawValue): \(String(format: "%.2f", contrast))")
+            XCTAssertGreaterThanOrEqual(contrast, 7, "label words on \(color.rawValue)")
+        }
+        XCTAssertGreaterThanOrEqual(PaperItemStyle.contrast(PaperItemStyle.grey, PaperItemStyle.badge), 4.5, "the PDF's badge")
+        XCTAssertGreaterThanOrEqual(PaperItemStyle.contrast(PaperItemStyle.grey, PaperPalette.paper), 4.5, "the grey on the paper")
+        XCTAssertEqual(PaperItemStyle.faceHex(.yellow), "#f6ecc9")
+        XCTAssertEqual(PaperItemStyle.edgeHex(.stone), "#c8c1b4")
+    }
+
+    // MARK: - The page's PDF
+
+    /// The page's PDF shows a photo, a label and a PDF's badge where they lie; without items it is the page as before.
+    func testPagePDFShowsItems() throws {
+        let month = monthContent()
+        let photo = try item(.photo, at: CGRect(x: 220, y: 300, width: 300, height: 200), on: month.layout, t: 1, sha: sha("1"))
+        let label = try item(.text, at: CGRect(x: 820, y: 300, width: 192, height: 80), on: month.layout, t: 2, text: "AB", color: "rose")
+        let ink = page(month.layout.pageId, items: [photo, label])
+        let items = PDFPageItems(page: ink, layout: month.layout, images: [sha("1"): solid(.red)])
+        XCTAssertEqual(items.items.count, 2)
+        let data = PDFPageRenderer.render(.month(month), page: ink, title: "T", items: items)
+        XCTAssertFalse(data.isEmpty)
+        let heading = PDFPageRenderer.headingHeight(.month(month))
+        let bits = try render(pdf: data, heading: heading)
+        XCTAssertTrue(isClose(bits.at(370, 400), (255, 0, 0), 30), "the photo: \(bits.at(370, 400))")
+        XCTAssertTrue(isClose(bits.at(830, 370), (0xf4, 0xdc, 0xd8), 10), "the label's face: \(bits.at(830, 370))")
+
+        // No item (nil, or an empty list): the same pixels.
+        let plain = try render(pdf: PDFPageRenderer.render(.month(month), page: ink, title: "T"), heading: heading)
+        let empty = try render(pdf: PDFPageRenderer.render(.month(month), page: ink, title: "T", items: PDFPageItems(items: [])), heading: heading)
+        XCTAssertEqual(plain.bytes, empty.bytes)
+        XCTAssertTrue(isClose(plain.at(370, 400), (0xff, 0xfd, 0xf8), 12))
+    }
+
+    // MARK: - RI-30: an item alone opens the memo in the PDF
+
+    /// A photo alone in the month's memo, the week's and the day's free memo: the PDF holds the memo and the photo; without
+    /// `itemBottoms` the rectangle is the old one (no handwriting: no memo).
+    func testPhotoAloneInTheMemoIsInThePDF() throws {
+        let red = solid(.red)
+        // The month.
+        let month = monthContent()
+        let memo = month.layout.memo
+        let monthPhoto = try item(.photo, at: CGRect(x: 100, y: memo.minY + 40, width: 300, height: 200), on: month.layout, sha: sha("2"))
+        XCTAssertEqual(monthPhoto.cell, CellKey.memo.raw)
+        let monthPage = page(month.layout.pageId, items: [monthPhoto])
+        let overview = PDFPageRenderer.paperRect(.month(month), page: monthPage)
+        XCTAssertEqual(overview.height, memo.minY, accuracy: 0.01, "no handwriting, no itemBottoms: the overview")
+        let bottoms = try XCTUnwrap(PaperItemsGrowth.pdfBottoms(of: monthPage, layout: month.layout))
+        let withMemo = PDFPageRenderer.paperRect(.month(month), page: monthPage, itemBottoms: bottoms)
+        XCTAssertGreaterThan(withMemo.height, memo.minY + 240, "the memo is in, below the photo")
+        let monthData = PDFPageRenderer.render(.month(month), page: monthPage, title: "T", itemBottoms: bottoms,
+                                               items: PDFPageItems(page: monthPage, layout: month.layout, images: [sha("2"): red]))
+        let monthBits = try render(pdf: monthData, heading: PDFPageRenderer.headingHeight(.month(month)))
+        XCTAssertEqual(CGFloat(monthBits.height), PDFPageRenderer.headingHeight(.month(month)) + withMemo.height, accuracy: 1)
+        XCTAssertTrue(isClose(monthBits.at(250, memo.minY + 140), (255, 0, 0), 30), "the month's memo photo")
+
+        // The week and the day: a photo alone in the free memo below 24:00.
+        let weekEmpty = weekLayout()
+        let weekPhoto = try item(.photo, at: CGRect(x: 100, y: weekEmpty.extra.minY + 40, width: 300, height: 200), on: weekEmpty, sha: sha("3"))
+        XCTAssertEqual(weekPhoto.cell, CellKey.extra.raw)
+        let dayEmpty = dayLayout()
+        let dayPhoto = try item(.photo, at: CGRect(x: 100, y: dayEmpty.extra.minY + 40, width: 300, height: 200), on: dayEmpty, sha: sha("3"))
+        XCTAssertEqual(dayPhoto.cell, CellKey.extra.raw)
+        for (kind, photo, pageId) in [(PageKind.week, weekPhoto, weekEmpty.pageId), (.day, dayPhoto, dayEmpty.pageId)] {
+            let inkPage = page(pageId, items: [photo])
+            let screen = PaperItemsGrowth.screenBottoms(of: inkPage, kind: kind)
+            XCTAssertEqual(screen[.extra] ?? 0, photo.rect.maxY, accuracy: 0.11, "the screen's free memo grows with the item")
+            let content: PaperContent = kind == .week ? .week(WeekPaperContent(layout: weekLayout(inkBottoms: screen)))
+                : .day(DayPaperContent(layout: dayLayout(inkBottoms: screen)))
+            let layout = content.layout
+            let gridBottom = ZoomPolicy.overviewSize(layout).height
+            XCTAssertEqual(PDFPageRenderer.paperRect(content, page: inkPage).height, gridBottom, accuracy: 0.01, "\(kind): without itemBottoms, the 24 hours")
+            let items = PDFPageItems(page: inkPage, layout: layout, images: [sha("3"): red])
+            XCTAssertNotNil(items.bottoms?[.extra])
+            let rect = PDFPageRenderer.paperRect(content, page: inkPage, itemBottoms: items.bottoms)
+            XCTAssertGreaterThan(rect.height, gridBottom + 240, "\(kind): the free memo is in")
+            let data = PDFPageRenderer.render(content, page: inkPage, title: "T", items: items)
+            let bits = try render(pdf: data, heading: PDFPageRenderer.headingHeight(content))
+            let center = try XCTUnwrap(PaperItems.paperRect(of: photo, layout: layout))
+            XCTAssertTrue(isClose(bits.at(center.midX, center.midY), (255, 0, 0), 30), "\(kind): the memo's photo \(bits.at(center.midX, center.midY))")
+        }
+    }
+
+    // MARK: - RI-40: five full-width photos within 5 MB
+
+    /// A month page of five photos as wide as the page (each 6000 × 4500 px, partly over one another): every photo is made
+    /// smaller to its frame × 2 px/pt and the page's PDF stays within 5 MB. The frames differ in height, so the five JPEGs
+    /// differ (CoreGraphics keeps one copy of the same picture drawn twice in a PDF); written whole, they weigh near 8 MB at
+    /// 0.45.
+    func testFiveFullWidthPhotosStayWithinFiveMegabytes() throws {
+        let month = monthContent()
+        let tallest: CGFloat = 1050
+        let step = max(40, (month.layout.memo.minY - tallest) / 4)
+        let photo = noisyPhoto()
+        var images: [String: CGImage] = [:]
+        var items: [PaperItem] = []
+        for index in 0..<5 {
+            let key = sha(Character(String(index + 4)))
+            images[key] = photo
+            let rect = CGRect(x: 0, y: CGFloat(index) * step, width: 1400, height: tallest - 40 * CGFloat(index))
+            items.append(try item(.photo, at: rect, on: month.layout, t: Int64(index + 1), sha: key))
+        }
+        let inkPage = page(month.layout.pageId, items: items)
+        let pageItems = PDFPageItems(page: inkPage, layout: month.layout, images: images)
+        let view = PaperView(content: .month(month))
+        view.itemsOverride = [month.layout.pageId: pageItems.items]
+        let placements = view.itemPlacements
+        XCTAssertEqual(PaperItemsCPU.shown(placements).count, 5, "no photo is wholly under another")
+        let pictures = PaperItemsCPU.pdfPictures(placements, images: images)
+        for picture in pictures.pictures.values {
+            XCTAssertLessThanOrEqual(CGFloat(picture.width), (1400 - 2 * PaperItemStyle.border) * PaperItemsCPU.pdfPixelsPerPoint + 1)
+        }
+        let start = Date()
+        let data = PDFPageRenderer.render(.month(month), page: inkPage, title: "T", items: pageItems)
+        log("five full-width photos: JPEG \(pictures.bytes) bytes, PDF \(data.count) bytes, \(String(format: "%.2f", Date().timeIntervalSince(start))) s")
+        XCTAssertFalse(data.isEmpty)
+        XCTAssertLessThanOrEqual(data.count, 5_000_000)
+    }
+
+    // MARK: - The board (0q-53)
+
+    /// Another board is drawn when handed; the shared board is not read then.
+    func testAnotherBoardIsDrawn() throws {
+        let week = weekLayout()
+        let photo = try item(.photo, at: CGRect(x: 200, y: 300, width: 300, height: 200), on: week, sha: sha("9"))
+        let full = PaperItemsBoard()
+        full.set(pageId: week.pageId, items: [photo])
+        let view = paperView(.week(WeekPaperContent(layout: week)), board: PaperItemsBoard())
+        XCTAssertNil(view.itemStage)
+        let count = view.displayRequestCount
+        view.itemsBoard = full
+        XCTAssertNotNil(view.itemStage)
+        XCTAssertEqual(view.itemPlacements.map(\.item.id), [photo.id])
+        XCTAssertEqual(view.displayRequestCount, count + 1, "the paper is drawn again without its events once")
+        // The PDF's own items win over the board.
+        view.itemsOverride = [week.pageId: []]
+        XCTAssertNil(view.itemStage)
+    }
+
+    /// A change on the board redraws only the papers of its pages: another page's change asks nothing; this page's items
+    /// changing among themselves move the layers only (no redraw of the paper).
+    func testBoardChangeOnlyForOwnPages() throws {
+        let board = PaperItemsBoard()
+        let day = dayLayout()
+        let view = paperView(.day(DayPaperContent(layout: day)), board: board)
+        let start = view.displayRequestCount
+        let a = try item(.text, at: CGRect(x: 100, y: 300, width: 192, height: 60), on: day, t: 1, text: "A")
+        let b = try item(.text, at: CGRect(x: 400, y: 300, width: 192, height: 60), on: day, t: 2, text: "B")
+        board.set(pageId: "day-2099-01-01", items: [a])
+        XCTAssertNil(view.itemStage)
+        XCTAssertEqual(view.displayRequestCount, start, "another page's change asks nothing")
+        board.set(pageId: day.pageId, items: [a])
+        XCTAssertNotNil(view.itemStage)
+        XCTAssertEqual(view.displayRequestCount, start + 1)
+        board.set(pageId: day.pageId, items: [b, a])
+        XCTAssertEqual(view.itemPlacements.map(\.item.id), [a.id, b.id], "bottom first: t, then id")
+        XCTAssertEqual(view.displayRequestCount, start + 1, "the layers move, the paper is not redrawn")
+        board.removeAll()
+        XCTAssertNil(view.itemStage)
+        XCTAssertTrue(view.layer.sublayers?.isEmpty ?? true)
+        XCTAssertEqual(view.displayRequestCount, start + 2, "the paper is drawn whole again")
+    }
+
+    /// The joined window draws the items of its second page at that page's slot (read from the board by its page id).
+    func testJoinedWindowDrawsTheSecondPagesItems() throws {
+        let first = weekLayout()
+        let second = weekLayout(first: DayKey(year: 2026, month: 10, day: 12))
+        let span = try XCTUnwrap(PaperSpan(pages: [.week(WeekPaperContent(layout: first)), .week(WeekPaperContent(layout: second))],
+                                           bands: [first.allDayBand, second.allDayBand], focus: 0))
+        let photo = try item(.photo, at: CGRect(x: 200, y: 300, width: 300, height: 200), on: second, sha: sha("7"))
+        let board = PaperItemsBoard()
+        board.set(pageId: second.pageId, items: [photo])
+        let view = PaperView(content: .week(WeekPaperContent(layout: first)))
+        view.itemsBoard = board
+        view.span = span
+        let placement = try XCTUnwrap(view.itemPlacements.first)
+        XCTAssertEqual(placement.slot, 1)
+        XCTAssertEqual(placement.rect.minX, placement.pageRect.minX + span.origin(ofSlot: 1), accuracy: 0.01)
+        XCTAssertNotNil(view.itemStage)
+    }
+
+    // MARK: - The memory of pictures and the budget (0q-61)
+
+    func testCacheKeepsWithinItsLimitAndEmptiesOnMemoryWarning() {
+        let cache = PaperImageCache(limit: 4 * 1024 * 1024)
+        let big = solid(.blue, width: 1024, height: 384)      // 1.5 MB
+        let huge = solid(.blue, width: 1024, height: 1100)    // over the limit
+        cache.insert(big, sha: sha("a"))
+        cache.insert(solid(.red, width: 1024, height: 384), sha: sha("b"))
+        XCTAssertNotNil(cache.image(sha: sha("a"), pixels: 1024))
+        cache.insert(solid(.green, width: 1024, height: 384), sha: sha("c"))
+        XCTAssertLessThanOrEqual(cache.totalCost, cache.limit)
+        XCTAssertNil(cache.anyImage(sha: sha("b")), "the least recently used goes first")
+        XCTAssertNotNil(cache.anyImage(sha: sha("a")))
+        XCTAssertNil(cache.image(sha: sha("a"), pixels: 2048), "too small for the size asked")
+        cache.insert(huge, sha: sha("d"))
+        XCTAssertNil(cache.anyImage(sha: sha("d")), "a picture over the limit is not held")
+        NotificationCenter.default.post(name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertEqual(cache.count, 0)
+        XCTAssertEqual(cache.totalCost, 0)
+    }
+
+    func testBudgetDecidesTheDecodedSize() {
+        XCTAssertEqual(PaperImageBudget.pixels(screenPixels: CGSize(width: 1000, height: 500), visibleItems: 1), 1000, accuracy: 0.01)
+        let share = PaperImageBudget.pixels(screenPixels: CGSize(width: 4000, height: 2000), visibleItems: 30)
+        XCTAssertLessThan(share, 4000)
+        XCTAssertLessThanOrEqual(share * share / 2 * 4 * 30, CGFloat(PaperImageBudget.bytes) + 1, "30 pictures stay within 64 MB")
+        XCTAssertEqual(PaperImageBudget.pixels(screenPixels: CGSize(width: 4000, height: 3000), visibleItems: 1_000), 512, accuracy: 0.01,
+                       "below the thumbnail: the thumbnail")
+        XCTAssertEqual(PaperImageBudget.pixels(screenPixels: CGSize(width: 200, height: 100), visibleItems: 1_000), 200, accuracy: 0.01)
+    }
+
+    // MARK: - Labels, hidden items, the growth
+
+    func testLabelHeightFollowsItsLines() {
+        let one = PaperLabelText.height(text: "A", size: .medium)
+        let line = PaperLabelText.font(.medium).lineHeight
+        XCTAssertEqual(one, ceil(line) + 2 * PaperItemStyle.labelPadding + PaperItemStyle.labelEdge, accuracy: 0.01)
+        XCTAssertGreaterThan(PaperLabelText.height(text: "A\nB\nC", size: .medium), one + line)
+        XCTAssertGreaterThan(PaperLabelText.height(text: "A", size: .large), one)
+        XCTAssertLessThan(PaperLabelText.height(text: "A", size: .small), one)
+    }
+
+    func testItemWhollyUnderALaterOneIsNotDrawnInThePDF() throws {
+        let month = monthContent()
+        let under = try item(.photo, at: CGRect(x: 300, y: 300, width: 100, height: 100), on: month.layout, t: 1, sha: sha("a"))
+        let over = try item(.photo, at: CGRect(x: 250, y: 250, width: 200, height: 200), on: month.layout, t: 2, sha: sha("b"))
+        let side = try item(.photo, at: CGRect(x: 420, y: 420, width: 200, height: 200), on: month.layout, t: 3, sha: sha("c"))
+        let view = PaperView(content: .month(month))
+        view.itemsOverride = [month.layout.pageId: [side, under, over]]
+        XCTAssertEqual(PaperItemsCPU.shown(view.itemPlacements).map(\.item.id), [over.id, side.id])
+    }
+
+    func testScreenGrowthIsTheWeekAndTheDaysFreeMemoOnly() throws {
+        let month = monthContent()
+        let memoPhoto = try item(.photo, at: CGRect(x: 100, y: month.layout.memo.minY + 40, width: 300, height: 200), on: month.layout, sha: sha("a"))
+        let monthPage = page(month.layout.pageId, items: [memoPhoto])
+        XCTAssertNil(PaperItemsGrowth.screenBottoms(of: monthPage, kind: .month)[.memo], "the month's memo does not grow on the screen")
+        XCTAssertEqual(PaperItemsGrowth.pdfBottoms(of: monthPage, layout: month.layout)?[.memo] ?? 0, memoPhoto.rect.maxY, accuracy: 0.11)
+        let week = weekLayout()
+        let weekPhoto = try item(.photo, at: CGRect(x: 100, y: week.extra.minY + 500, width: 300, height: 300), on: week, sha: sha("b"))
+        let weekPage = page(week.pageId, items: [weekPhoto])
+        XCTAssertEqual(PaperItemsGrowth.screenBottoms(of: weekPage, kind: .week)[.extra] ?? 0, weekPhoto.rect.maxY, accuracy: 0.11)
+    }
+}
+
+/// A source of pictures for the tests: what it holds by sha, the calls counted.
+@MainActor
+private final class FakeImageSource: PaperItemImageSource {
+    var images: [String: CGImage] = [:]
+    var status: PaperItemImageStatus = .loading
+    private(set) var calls = 0
+    private(set) var asked: [CGFloat] = []
+
+    func image(sha: String, pixels: CGFloat) -> CGImage? {
+        calls += 1
+        asked.append(pixels)
+        return images[sha]
+    }
+
+    func loadImage(sha: String, pixels: CGFloat, fetchBody: Bool) async -> CGImage? {
+        images[sha]
+    }
+
+    func status(sha: String) -> PaperItemImageStatus {
+        status
+    }
+}
