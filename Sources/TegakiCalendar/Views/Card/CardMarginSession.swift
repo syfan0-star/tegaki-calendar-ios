@@ -8,17 +8,18 @@ import PencilKit
 // margin while its card is open — its page and saving (`CardMarginSession`: one more `OnePageSession`, so the save, the guard,
 // the timer, the updates and deletions from iCloud and 「全て消す」 are the one-page path's, unchanged), its ledger (the frozen
 // `InkLedger` as it is, `CardMarginModel`), and the seam through which the screen's one order of ↶ ↷ (role F's
-// `SurfaceUndoOrder`) reaches it (`UndoSurface`). No UIKit view here: the canvas (`CardMarginCanvas.swift`) drives the model,
+// `SurfaceUndoOrder`) reaches it (`MarginUndoSurface`). No UIKit view here: the canvas (`CardMarginCanvas.swift`) drives the model,
 // and `CardInkPageTests` drives it alone.
 
 // MARK: - The seam of ↶ ↷
 
-/// One writing surface of the screen as the one order of ↶ ↷ sees it (§3.10, RF-28; the paper, the all-day band, a card's
-/// margin, 1.7's items). The order (role F's `SurfaceUndoOrder`) keeps the surfaces in the order they were written and, at ↶,
-/// asks the newest one to undo its own newest step. This is the smallest form role M needs; role F may move it into
-/// `SurfaceUndoOrder.swift` at the integration (the names stay).
+/// A card's margin as the screen's one order of ↶ ↷ sees it (§3.10, RF-28). The order (role F's `SurfaceUndoOrder` and
+/// `SurfaceUndoBook`, whose surfaces are `UndoSurface.margin(pageId)` with `SurfaceUndoHandlers`) keeps the surfaces in the
+/// order they were written and, at ↶, asks the newest one to undo its own newest step. The smallest form role M needs: at the
+/// integration the screen registers `.margin(undoSurfaceId)` with handlers calling `canUndo`, `canRedo`, `undoStep()` and
+/// `redoStep()`, and turns `onUndoNote` into `wrote(on:)` (`.stepped`) and `unregister(_:)` (`.closed`).
 @MainActor
-protocol UndoSurface: AnyObject {
+protocol MarginUndoSurface: AnyObject {
     /// The surface's name in the order, one per surface on the screen (a card's margin: its page id).
     var undoSurfaceId: String { get }
     var canUndo: Bool { get }
@@ -30,7 +31,7 @@ protocol UndoSurface: AnyObject {
 }
 
 /// What a surface tells the order (`CardMarginModel.onUndoNote`).
-enum UndoSurfaceNote: Equatable {
+enum MarginUndoNote: Equatable {
     /// The surface took one new step that ↶ undoes (a line, an erasure): the order puts the surface on top (and empties ↷).
     case stepped(String)
     /// The surface is gone (the card closed): the order drops its entries (a closed card's lines are never undone unseen).
@@ -130,18 +131,18 @@ final class CardMarginSession {
 
 /// An open margin's ledger (the frozen `InkLedger`, as the paper's canvas uses it on the one-page path) and what the canvas
 /// asks of it: the drawing to show, the canvas's change taken in (lines centred outside the margin and lines over the page's
-/// budget dropped first, K-9), the page written back with `updatedAt` raised (約束 9), the height, ↶ ↷ through `UndoSurface`, and
+/// budget dropped first, K-9), the page written back with `updatedAt` raised (約束 9), the height, ↶ ↷ through `MarginUndoSurface`, and
 /// an update of the page from outside shown again. A step taken while a pen is on the margin waits until it lifts (the
 /// ledger and the canvas then agree on every line, as on the paper).
 @MainActor
-final class CardMarginModel: ObservableObject, UndoSurface {
+final class CardMarginModel: ObservableObject, MarginUndoSurface {
     let session: CardMarginSession
     private(set) var ledger: InkLedger
     private(set) var layout: CardMarginLayout
     /// The lowest point of the margin's lines (lu below its top; nil without any): the height follows it.
     @Published private(set) var inkBottom: CGFloat?
     /// The order of ↶ ↷ listens here (role F).
-    var onUndoNote: ((UndoSurfaceNote) -> Void)?
+    var onUndoNote: ((MarginUndoNote) -> Void)?
     /// New lines were refused at the page's budget (`StrokeBudget.refuseAt`; the count before them). The host shows the
     /// paper's notice.
     var onBudgetFull: ((Int) -> Void)?
@@ -297,7 +298,7 @@ final class CardMarginModel: ObservableObject, UndoSurface {
         inkBottom = CardMarginMetrics.inkBottom(of: page, layout: layout)
     }
 
-    // MARK: ↶ ↷ (`UndoSurface`)
+    // MARK: ↶ ↷ (`MarginUndoSurface`)
 
     var undoSurfaceId: String { target.pageId }
     var canUndo: Bool { !session.isClosed && ledger.canUndo }

@@ -11,7 +11,7 @@ import XCTest
 // - The margin in lu (K-4, RF-21): 1,000 lu wide whatever the card's width; a line keeps its lu at every width.
 // - The page written back: through the one-page session's guard and the engine's save, `updatedAt` raised to
 //   `max(updatedAt + 1, now)` at every step (約束 9), an update from iCloud taken in, 「全て消す」 throwing it away.
-// - ↶ ↷ through `UndoSurface` (the seam of role F's order) and what the order hears.
+// - ↶ ↷ through `MarginUndoSurface` (the seam of role F's order) and what the order hears.
 // - 「結び先の無い手書き」: an `ec-` page no event's key reaches (its external id changed) shows on its day.
 // - The height (160〜210 pt, 80 pt steps, at most +480) and the lines dropped before the ledger (outside the margin).
 // No window, no touches: the session runs over a live `SyncEngine` on a temporary store (as SpanSessionTests), the canvas's
@@ -277,7 +277,7 @@ final class CardInkPageTests: XCTestCase {
     /// 「全て消す」 and the account's switch throw the margin away unsaved and close it.
     func testClosingWithoutSavingWritesNothing() throws {
         let model = bed.model(.day(d2))
-        var notes: [UndoSurfaceNote] = []
+        var notes: [MarginUndoNote] = []
         model.onUndoNote = { notes.append($0) }
         XCTAssertTrue(CardMarginBed.write(model, at: CGPoint(x: 100, y: 50)))
         let epoch = model.session.one.epoch
@@ -302,11 +302,11 @@ final class CardInkPageTests: XCTestCase {
 
     func testUndoAndRedoThroughTheSurface() throws {
         let model = bed.model(.day(d2))
-        var notes: [UndoSurfaceNote] = []
+        var notes: [MarginUndoNote] = []
         model.onUndoNote = { notes.append($0) }
         var shown: [Int] = []
         model.showDrawing = { shown.append($0.strokes.count) }
-        let surface: any UndoSurface = model
+        let surface: any MarginUndoSurface = model
         XCTAssertEqual(surface.undoSurfaceId, "dc-2027-03-02")
         XCTAssertFalse(surface.canUndo)
         XCTAssertTrue(CardMarginBed.write(model, at: CGPoint(x: 100, y: 50)))

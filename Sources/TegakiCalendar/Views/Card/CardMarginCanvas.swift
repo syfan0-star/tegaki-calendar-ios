@@ -21,7 +21,7 @@ import UIKit
 // - No `UIPencilInteraction` of its own: the screen's one (the frozen `Ink/PencilInteraction.swift`) is on the common parent
 //   and changes the one tool (§3.10, RP-11).
 // - PencilKit's own undo manager is emptied after every change: the history is the ledger's, reached through the one order of
-//   ↶ ↷ (`UndoSurface`).
+//   ↶ ↷ (`MarginUndoSurface`).
 
 /// The margin as the card shows it: the ruled paper and the canvas, `width` points wide and as tall as its handwriting needs
 /// (`CardMarginModel.height`).

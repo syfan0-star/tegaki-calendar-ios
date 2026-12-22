@@ -89,7 +89,7 @@ final class CardMarginCanvasTests: XCTestCase {
 
     func testAChangeOfTheDrawingIsTakenAndPencilKitsUndoEmptied() throws {
         let model = bed.model(.day(d2))
-        var notes: [UndoSurfaceNote] = []
+        var notes: [MarginUndoNote] = []
         model.onUndoNote = { notes.append($0) }
         let (canvas, coordinator) = attached(model, settings())
         let outside = CardMarginBed.pen(at: CGPoint(x: 1200, y: 40), second: 1)
