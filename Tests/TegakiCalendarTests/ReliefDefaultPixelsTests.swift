@@ -62,6 +62,25 @@ final class ReliefDefaultPixelsTests: XCTestCase {
         return bytes(try XCTUnwrap(renderer.cgImage, "ImageRenderer gave no picture"))
     }
 
+    /// Hides the scroll edge effects UIKit gives a scroll view since iOS 26 (style `automatic`): in this test window the band's
+    /// `ScrollView` carries one over its top ~24 pt, which `drawHierarchy` draws over the bars (`PaperSpanTests.renderOnScreen`).
+    private func hideAutomaticScrollEdgeEffects(_ root: UIView) {
+        guard #available(iOS 26.0, *) else { return }
+        UIView.performWithoutAnimation {
+            var views: [UIView] = [root]
+            while let view = views.popLast() {
+                views.append(contentsOf: view.subviews)
+                guard let scroll = view as? UIScrollView else { continue }
+                for effect in [scroll.topEdgeEffect, scroll.leftEdgeEffect, scroll.bottomEdgeEffect, scroll.rightEdgeEffect]
+                where effect.style === UIScrollEdgeEffect.Style.automatic {
+                    effect.isHidden = true
+                }
+                scroll.setNeedsLayout()
+            }
+            root.layoutIfNeeded()
+        }
+    }
+
     /// In a window of the test host's scene, drawn by `drawHierarchy` (the band holds a `ScrollView`); `ImageRenderer` outside
     /// the app (the Catalyst runner has no scene).
     private func renderBand<V: View>(_ view: V, size: CGSize) throws -> [UInt8] {
@@ -82,8 +101,10 @@ final class ReliefDefaultPixelsTests: XCTestCase {
         host.view.frame = window.bounds
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()
+        hideAutomaticScrollEdgeEffects(host.view)
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
         host.view.layoutIfNeeded()
+        hideAutomaticScrollEdgeEffects(host.view)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true

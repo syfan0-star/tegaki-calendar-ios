@@ -305,6 +305,25 @@ final class ReliefPaperTests: XCTestCase {
 
     // MARK: - The band and the heading
 
+    /// Hides the scroll edge effects UIKit gives a scroll view since iOS 26 (style `automatic`): in this test window the band's
+    /// `ScrollView` carries one over its top ~24 pt, which `drawHierarchy` draws over the bars (`PaperSpanTests.renderOnScreen`).
+    private func hideAutomaticScrollEdgeEffects(_ root: UIView) {
+        guard #available(iOS 26.0, *) else { return }
+        UIView.performWithoutAnimation {
+            var views: [UIView] = [root]
+            while let view = views.popLast() {
+                views.append(contentsOf: view.subviews)
+                guard let scroll = view as? UIScrollView else { continue }
+                for effect in [scroll.topEdgeEffect, scroll.leftEdgeEffect, scroll.bottomEdgeEffect, scroll.rightEdgeEffect]
+                where effect.style === UIScrollEdgeEffect.Style.automatic {
+                    effect.isHidden = true
+                }
+                scroll.setNeedsLayout()
+            }
+            root.layoutIfNeeded()
+        }
+    }
+
     /// The window of the test host's scene (the unit tests run inside the app); nil outside it (the Catalyst runner).
     private func hosted<V: View>(_ view: V, size: CGSize) throws -> (UIWindow, UIHostingController<AnyView>) {
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
@@ -321,8 +340,10 @@ final class ReliefPaperTests: XCTestCase {
         host.view.frame = window.bounds
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()
+        hideAutomaticScrollEdgeEffects(host.view)
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
         host.view.layoutIfNeeded()
+        hideAutomaticScrollEdgeEffects(host.view)
         return (window, host)
     }
 
