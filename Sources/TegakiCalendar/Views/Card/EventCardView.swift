@@ -176,6 +176,11 @@ struct EventCardView<Margin: View>: View {
     /// Screenshot mode: the drawn sample map.
     var sampleMap = false
     var actions: EventCardActions
+    /// `.hosted` in the host's frame: no scroll and no header row of its own (the frame's header holds 「‹ 12月19日」, 「n / m」
+    /// and ×); the read bar follows the frame's scroll (`progress`).
+    var chrome: CardChromeForm = .own
+    /// The frame's scroll (`.hosted`), for the read bar.
+    var progress: CardReadProgress? = nil
     @ViewBuilder var margin: () -> Margin
 
     @State private var readRatio: CGFloat = 0
@@ -184,43 +189,66 @@ struct EventCardView<Margin: View>: View {
     private static var scrollSpace: String { "event-card-scroll" }
 
     var body: some View {
+        if chrome == .hosted {
+            // The frame's scroll moves the card (§3.5): the sections in a plain stack, the read bar at the frame's visible top.
+            VStack(alignment: .leading, spacing: 18) {
+                sections
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+            .overlay(alignment: .topLeading) {
+                if let progress {
+                    CardHostedReadBar(progress: progress, colorHex: model.facts.colorHex)
+                }
+            }
+        } else {
+            ownBody
+        }
+    }
+
+    @ViewBuilder
+    private var sections: some View {
+        header
+        facts
+        if let memo = model.memo {
+            Section {
+                CardMemoReader(memo: memo, nowBlock: model.nowBlock) { minute in
+                    actions.goToTime(DayKey(model.facts.start), minute)
+                }
+            } header: {
+                stickyTitle(L.text("event.notes"))
+            }
+        }
+        if !nearby.isEmpty {
+            Section {
+                CardInkSection(title: nil, groups: nearby, onShowSource: actions.showSource)
+            } header: {
+                stickyTitle(L.text("card.nearby"))
+            }
+        }
+        if !items.isEmpty {
+            CardItemsSection(items: items, imageSource: imageSource, actions: actions.items)
+        }
+        if !model.details.isEmpty {
+            Section {
+                details
+            } header: {
+                stickyTitle(L.text("card.section.details"))
+            }
+        }
+        Section {
+            margin()
+        } header: {
+            stickyTitle(L.text("card.margin"))
+        }
+        buttons
+    }
+
+    private var ownBody: some View {
         GeometryReader { outer in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 18, pinnedViews: [.sectionHeaders]) {
-                    header
-                    facts
-                    if let memo = model.memo {
-                        Section {
-                            CardMemoReader(memo: memo, nowBlock: model.nowBlock) { minute in
-                                actions.goToTime(DayKey(model.facts.start), minute)
-                            }
-                        } header: {
-                            stickyTitle(L.text("event.notes"))
-                        }
-                    }
-                    if !nearby.isEmpty {
-                        Section {
-                            CardInkSection(title: nil, groups: nearby, onShowSource: actions.showSource)
-                        } header: {
-                            stickyTitle(L.text("card.nearby"))
-                        }
-                    }
-                    if !items.isEmpty {
-                        CardItemsSection(items: items, imageSource: imageSource, actions: actions.items)
-                    }
-                    if !model.details.isEmpty {
-                        Section {
-                            details
-                        } header: {
-                            stickyTitle(L.text("card.section.details"))
-                        }
-                    }
-                    Section {
-                        margin()
-                    } header: {
-                        stickyTitle(L.text("card.margin"))
-                    }
-                    buttons
+                    sections
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)
@@ -242,22 +270,24 @@ struct EventCardView<Margin: View>: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                if let back = actions.back, let backTitle {
-                    Button(action: back) {
-                        Label(backTitle, systemImage: "chevron.backward")
+            if chrome == .own {
+                HStack {
+                    if let back = actions.back, let backTitle {
+                        Button(action: back) {
+                            Label(backTitle, systemImage: "chevron.backward")
+                        }
+                        .buttonStyle(.borderless)
                     }
-                    .buttonStyle(.borderless)
+                    Spacer()
+                    if let position = model.position {
+                        Text(position).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                    }
+                    Button(action: actions.close) {
+                        Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L.text("event.close"))
                 }
-                Spacer()
-                if let position = model.position {
-                    Text(position).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
-                }
-                Button(action: actions.close) {
-                    Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(L.text("event.close"))
             }
             Text(model.timeText)
                 .font(.system(.largeTitle, design: .rounded).monospacedDigit().weight(.semibold))
@@ -340,6 +370,38 @@ struct CardScrollOffsetKey: PreferenceKey {
     static let defaultValue = CardScrollOffset()
     static func reduce(value: inout CardScrollOffset, nextValue: () -> CardScrollOffset) {
         value = nextValue()
+    }
+}
+
+/// The frame's scroll as the read bar needs it (`.hosted`): its offset from the content's top, the visible height and the
+/// content's height (pt). The host's scroll view tells it (the integration's glue).
+@MainActor
+final class CardReadProgress: ObservableObject {
+    @Published private(set) var offset: CGFloat = 0
+    @Published private(set) var viewport: CGFloat = 0
+    @Published private(set) var content: CGFloat = 0
+
+    func update(offset: CGFloat, viewport: CGFloat, content: CGFloat) {
+        if self.offset != offset { self.offset = offset }
+        if self.viewport != viewport { self.viewport = viewport }
+        if self.content != content { self.content = content }
+    }
+
+    /// The share read (`CardMemo.readRatio`).
+    var ratio: CGFloat {
+        CardMemo.readRatio(offset: offset, contentHeight: content, viewportHeight: viewport)
+    }
+}
+
+/// The read bar in the host's frame: at the top of what the frame shows, as tall as it, filled to the share read.
+struct CardHostedReadBar: View {
+    @ObservedObject var progress: CardReadProgress
+    var colorHex: String
+
+    var body: some View {
+        CardReadBar(ratio: progress.ratio, colorHex: colorHex)
+            .frame(height: max(0, progress.viewport))
+            .offset(y: max(0, progress.offset))
     }
 }
 

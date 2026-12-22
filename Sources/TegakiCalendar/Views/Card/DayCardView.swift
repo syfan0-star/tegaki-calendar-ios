@@ -134,6 +134,18 @@ struct DayCardActions {
     /// 「元のページで見る」.
     var showSource: (String) -> Void = { _ in }
     var items = CardItemActions()
+    /// In the host's frame (`CardChromeForm.hosted`): the pressed event's row, in the card's coordinates (`DayCardView.space`),
+    /// for the frame's scroll to bring it to the middle.
+    var reveal: (CGRect) -> Void = { _ in }
+}
+
+/// How a card shows its frame (§3.5: the frame is role F's `FlipCardHost`).
+enum CardChromeForm: Equatable {
+    /// The card's own scroll and header row (the grip, ‹ ›, ×; the event card's 「‹ 12月19日」 and 「n / m」): the card alone.
+    case own
+    /// In the host's frame: the frame's `CardScrollView` scrolls, and its header holds the grip, ×, ‹ ›, 「‹ 12月19日」 and
+    /// 「n / m」. The card shows its content only (the big date or time, the title, the chips and 「この日のページへ」 stay).
+    case hosted
 }
 
 /// The day card. `margin` is the card's margin (role M's `CardMarginCanvas`), placed after the unlinked handwriting.
@@ -145,7 +157,12 @@ struct DayCardView<Margin: View>: View {
     /// Screenshot mode: the drawn sample maps.
     var sampleMap = false
     var actions: DayCardActions
+    /// `.hosted` in the host's frame (no scroll and no header row of its own).
+    var chrome: CardChromeForm = .own
     @ViewBuilder var margin: () -> Margin
+
+    /// The card's coordinate space (the frame of the pressed row for `DayCardActions.reveal`).
+    static var space: String { "day-card" }
 
     @State private var expanded = false
     @State private var chipsShown = false
@@ -153,37 +170,69 @@ struct DayCardView<Margin: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    header
-                    if !model.events.isEmpty {
-                        eventsSection
-                    }
-                    CardInkSection(title: L.text("card.thisPage"), groups: ink.thisPage.map { [$0] } ?? [], large: true,
-                                   onShowSource: actions.showSource)
-                    CardInkSection(title: L.text("card.otherPages"), groups: ink.otherPages, onShowSource: actions.showSource)
-                    CardItemsSection(items: items, imageSource: imageSource, actions: actions.items)
-                    CardInkSection(title: L.text("card.unlinked"), groups: ink.unlinked(cardPageIds: model.cardPageIds),
-                                   onShowSource: actions.showSource)
-                    VStack(alignment: .leading, spacing: 8) {
-                        CardSectionTitle(text: L.text("card.margin"))
-                        margin()
-                    }
-                    Button(L.text("card.toDayPage"), action: actions.openDayPage)
-                        .buttonStyle(.bordered)
-                        .frame(maxWidth: .infinity)
+        if chrome == .hosted {
+            // The frame's scroll moves the card: no scroll here; the pressed row tells its place (`reveal`).
+            column
+                .coordinateSpace(name: Self.space)
+                .onAppear {
+                    appeared()
+                    guard let id = model.highlightId else { return }
+                    DispatchQueue.main.async { shine(id) }
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 16)
+        } else {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    column
+                }
+                .onAppear {
+                    appeared()
+                    guard let id = model.highlightId else { return }
+                    DispatchQueue.main.async {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) }
+                        shine(id)
+                    }
+                }
             }
-            .onAppear {
-                withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) { chipsShown = true }
-                guard let id = model.highlightId else { return }
-                expanded = true
-                DispatchQueue.main.async {
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) }
-                    shine(id)
+        }
+    }
+
+    private var column: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            header
+            if !model.events.isEmpty {
+                eventsSection
+            }
+            CardInkSection(title: L.text("card.thisPage"), groups: ink.thisPage.map { [$0] } ?? [], large: true,
+                           onShowSource: actions.showSource)
+            CardInkSection(title: L.text("card.otherPages"), groups: ink.otherPages, onShowSource: actions.showSource)
+            CardItemsSection(items: items, imageSource: imageSource, actions: actions.items)
+            CardInkSection(title: L.text("card.unlinked"), groups: ink.unlinked(cardPageIds: model.cardPageIds),
+                           onShowSource: actions.showSource)
+            VStack(alignment: .leading, spacing: 8) {
+                CardSectionTitle(text: L.text("card.margin"))
+                margin()
+            }
+            Button(L.text("card.toDayPage"), action: actions.openDayPage)
+                .buttonStyle(.bordered)
+                .frame(maxWidth: .infinity)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+    }
+
+    private func appeared() {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) { chipsShown = true }
+        if model.highlightId != nil { expanded = true }
+    }
+
+    /// The pressed row's place in the card, told once to the frame (`.hosted`).
+    @ViewBuilder
+    private func revealMark(_ id: String) -> some View {
+        if chrome == .hosted, id == model.highlightId {
+            GeometryReader { proxy in
+                Color.clear.onAppear {
+                    let frame = proxy.frame(in: .named(Self.space))
+                    DispatchQueue.main.async { actions.reveal(frame) }
                 }
             }
         }
@@ -198,24 +247,27 @@ struct DayCardView<Margin: View>: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Capsule().fill(Color.secondary.opacity(0.4)).frame(width: 36, height: 5).frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
-            HStack(spacing: 10) {
-                Button(action: actions.previousDay) { Image(systemName: "chevron.backward") }
-                    .accessibilityLabel(L.text("header.previous.day"))
-                Text(model.title)
-                    .font(.title.weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
-                Button(action: actions.nextDay) { Image(systemName: "chevron.forward") }
-                    .accessibilityLabel(L.text("header.next.day"))
-                Spacer()
-                Button(action: actions.close) {
-                    Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary)
+            if chrome == .own {
+                Capsule().fill(Color.secondary.opacity(0.4)).frame(width: 36, height: 5).frame(maxWidth: .infinity)
+                    .accessibilityHidden(true)
+                HStack(spacing: 10) {
+                    Button(action: actions.previousDay) { Image(systemName: "chevron.backward") }
+                        .accessibilityLabel(L.text("header.previous.day"))
+                    title
+                    Button(action: actions.nextDay) { Image(systemName: "chevron.forward") }
+                        .accessibilityLabel(L.text("header.next.day"))
+                    Spacer()
+                    Button(action: actions.close) {
+                        Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L.text("event.close"))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(L.text("event.close"))
+                .buttonStyle(.borderless)
+            } else {
+                // The frame's header holds the grip, ‹ › and × (§3.5).
+                title
             }
-            .buttonStyle(.borderless)
             HStack {
                 CardFlowLayout(spacing: 6) {
                     ForEach(model.chips) { chip in
@@ -235,6 +287,12 @@ struct DayCardView<Margin: View>: View {
                     .buttonStyle(.borderless)
             }
         }
+    }
+
+    private var title: some View {
+        Text(model.title)
+            .font(.title.weight(.semibold))
+            .accessibilityAddTraits(.isHeader)
     }
 
     private var eventsSection: some View {
@@ -263,6 +321,7 @@ struct DayCardView<Margin: View>: View {
             } else {
                 ForEach(model.events) { event in
                     eventRow(event)
+                        .background(revealMark(event.id))
                         .id(event.id)
                 }
             }
