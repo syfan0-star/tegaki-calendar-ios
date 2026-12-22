@@ -4848,17 +4848,12 @@ extension CalendarRootScreen {
             // 「指でも書く」 for the card's scroll (the margin, §3.5).
             .onChange(of: allowFinger) { flipCard.setFingerWrites(allowFinger) }
             // 1.8 integration glue (r18-w-int2): what the shown card's faces follow (the margin's tool, 「指でも書く」 and read
-            // only, §3.10 RP-11; the events read again after an edit, §3.5), and the screen's boundary for the margins and the
-            // day index (written when the app leaves the foreground, as the pages are).
+            // only, §3.10 RP-11; the events read again after an edit, §3.5). The app's boundaries for the margins and the day
+            // index are `ReliefCardLive`'s own (the screen keeps its three watches of the scene phase).
             .onChange(of: tool, initial: true) { reliefLive.tool = tool }
             .onChange(of: allowFinger, initial: true) { reliefLive.allowFinger = allowFinger }
             .onChange(of: readOnly, initial: true) { reliefLive.readOnly = readOnly }
             .onChange(of: model.revision) { reliefLive.eventsChanged() }
-            .onChange(of: scenePhase) {
-                guard scenePhase != .active else { return }
-                reliefLive.saveMargins()
-                if scenePhase == .background { ReliefDayIndex.shared.writeNow() }
-            }
     }
 
     /// 1.8 integration glue (r18-w-int2, §3.12; `appear()`'s new line after `mediaAppear()`): the day index follows the items'
@@ -4869,6 +4864,7 @@ extension CalendarRootScreen {
         let index = ReliefDayIndex.shared
         let live = reliefLive
         index.follow(PaperItemsBoard.shared)
+        live.followBoundaries(index: index)
         if !index.isBuilt { Task { await index.start() } }
         PageSlot.didWrite = { page in index.pageSaved(page) }
         let updated = sync.onRemoteUpdate

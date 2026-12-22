@@ -72,6 +72,23 @@ final class ReliefCardLive: ObservableObject {
         marginEpoch &+= 1
         for holder in openMargins { holder.close(discard: true) }
     }
+
+    private var boundaries: [NSObjectProtocol] = []
+
+    /// The app's boundaries, heard here (the screen keeps its three watches of the scene phase, `EventFetchWiringTests`): the
+    /// open margins are written when the app resigns active, and the day index's table too when it goes to the background.
+    func followBoundaries(index: ReliefDayIndex, center: NotificationCenter = .default) {
+        guard boundaries.isEmpty else { return }
+        boundaries.append(center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.saveMargins() }
+        })
+        boundaries.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self, weak index] _ in
+            MainActor.assumeIsolated {
+                self?.saveMargins()
+                index?.writeNow()
+            }
+        })
+    }
 }
 
 /// What the cards read of the screen.

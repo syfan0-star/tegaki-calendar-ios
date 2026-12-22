@@ -192,6 +192,30 @@ final class ReliefCardGlueTests: XCTestCase {
         controller.closeNow()
     }
 
+    /// The app's boundaries write the open margin (resigning active, the background), heard by `ReliefCardLive` itself.
+    func testTheBoundariesWriteTheOpenMargin() throws {
+        let window = try openWindow()
+        let live = ReliefCardLive()
+        let center = NotificationCenter()
+        live.followBoundaries(index: ReliefDayIndex(fileURL: bed.directory.appendingPathComponent("relief-days.json"),
+                                                    source: InkPageFiles(store: bed.store)), center: center)
+        let (controller, view) = host(values(events: [], facts: { _ in nil }, live: live), in: window)
+        controller.open(ReliefCardOpening(subject: .day(d2, pressed: nil), source: .slab, from: nil))
+        spin(1.5)
+        let canvas = try XCTUnwrap(all(view).compactMap { $0 as? PKCanvasView }.first)
+        let delegate = try XCTUnwrap(canvas.delegate as? CardMarginCoordinator)
+        var drawing = canvas.drawing
+        drawing.strokes.append(CardMarginBed.pen(at: CGPoint(x: 100, y: 60)))
+        canvas.drawing = drawing
+        delegate.canvasViewDrawingDidChange(canvas)
+        XCTAssertEqual(bed.engine.load(CardPageKey.dayCard(d2)).liveStrokes.count, 0, "not written yet")
+        center.post(name: UIApplication.willResignActiveNotification, object: nil)
+        spin(0.2)
+        XCTAssertEqual(bed.engine.load(CardPageKey.dayCard(d2)).liveStrokes.count, 1, "written at the boundary, the card still open")
+        XCTAssertTrue(controller.isShown)
+        controller.closeNow()
+    }
+
     /// Must 3: every page written through `PageSlot.persist` is told after the write (the day index's feed); a failed write
     /// is not.
     func testEveryPageWrittenIsTold() {
@@ -261,9 +285,10 @@ final class ReliefCardGlueTests: XCTestCase {
         XCTAssertTrue(choose.hasSuffix("reliefAccountAnswered(choice) }"), choose)
         XCTAssertEqual(Self.count(".reliefSpoken(open: { openEdit(eventId: $0) }, content: { reliefOpenBar($0) })", in: code), 1)
         XCTAssertEqual(Self.count(".reliefDateFrames { frames in headerSwipe.dateFrames =", in: code), 1)
+        XCTAssertEqual(Self.count(".onChange(of: scenePhase)", in: code), 3, "no watch of the scene phase added (EventFetchWiringTests)")
         XCTAssertEqual(Self.count("reliefAppear()", in: code), 2, "the call and the function")
         let index = try Self.body(of: "func reliefAppear() {", in: code)
-        for line in ["index.follow(PaperItemsBoard.shared)", "PageSlot.didWrite = {", "index.pageArrived(page) live.pageArrived(page) updated?(page)",
+        for line in ["index.follow(PaperItemsBoard.shared)", "live.followBoundaries(index: index)", "PageSlot.didWrite = {", "index.pageArrived(page) live.pageArrived(page) updated?(page)",
                      "index.pageRemoved(pageId) live.pageRemoved(pageId) deleted?(pageId)"] {
             XCTAssertTrue(index.contains(line), line)
         }
