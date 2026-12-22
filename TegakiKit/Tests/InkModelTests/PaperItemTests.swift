@@ -257,10 +257,14 @@ final class PaperItemTests: XCTestCase {
             ("a tombstoned id", tombstoned, a), ("an id with |", empty, "d-2028-02-14|" + a), ("an id with ~", empty, "span~1"),
             ("an empty id", empty, ""), ("an id over 128 bytes", empty, String(repeating: "a", count: 129)),
             ("an id it holds as an item", holding, a), ("an id it holds as a stroke", withStroke, a),
+            ("an upper-case UUID (K-10)", empty, a.uppercased()), ("an id that is not a UUID (K-10)", empty, "item-1"),
         ]
         for (what, page, id) in cases {
             XCTAssertEqual(PaperItemEdit.add(photo(a).jsonValue, id: id, to: page, now: now + 10), page, what)
         }
+        XCTAssertEqual(PaperItemEdit.add(photo(a, cell: "allday").jsonValue, id: a, to: empty, now: now), empty, "a cell of the all-day band (K-1)")
+        XCTAssertEqual(PaperItemEdit.add(photo(a, cell: "allday-2028-02-14").jsonValue, id: a, to: empty, now: now), empty, "a cell that begins with allday (K-1)")
+        XCTAssertTrue(PaperItem.isWritableId(InkStroke.newId()), "a fresh InkStroke.newId() is writable")
         var noImg = object(photo(a).jsonValue)
         noImg["img"] = nil
         XCTAssertEqual(PaperItemEdit.add(.object(noImg), id: a, to: empty, now: now), empty, "not an item")
@@ -314,6 +318,9 @@ final class PaperItemTests: XCTestCase {
         XCTAssertEqual(PaperItemEdit.replace(id: a, newId: c, in: moved, now: now + 2) { _ in }, moved, "an id that is not live")
         XCTAssertEqual(PaperItemEdit.replace(id: a, newId: c, in: start, now: now + 2) { $0["img"] = nil }, start, "a copy that is not an item")
         XCTAssertEqual(PaperItemEdit.replace(id: a, newId: "x~y", in: start, now: now + 2) { _ in }, start, "a new id with ~")
+        XCTAssertEqual(PaperItemEdit.replace(id: a, newId: c.uppercased(), in: start, now: now + 2) { _ in }, start, "an upper-case new id (K-10)")
+        XCTAssertEqual(PaperItemEdit.replace(id: a, newId: c, in: start, now: now + 2) { $0["cell"] = .string("allday") }, start,
+                       "a copy into the all-day band (K-1)")
     }
 
     func testRemoveTombstonesAndRaisesUpdatedAt() {

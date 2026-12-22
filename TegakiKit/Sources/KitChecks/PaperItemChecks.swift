@@ -202,9 +202,12 @@ private func paperItemEditChecks() {
     tombstoned.remove(ids: [a], at: Int(now) - 5)
     for (what, page, id) in [("a tombstoned id", tombstoned, a), ("an id with |", empty, "d-2028-02-14|" + a), ("an id with ~", empty, "span~1"),
                              ("an empty id", empty, ""), ("an id over 128 bytes", empty, String(repeating: "a", count: 129)),
-                             ("an id it already holds", added, a)] {
+                             ("an id it already holds", added, a),
+                             ("an upper-case UUID (K-10)", empty, a.uppercased()), ("an id that is not a UUID (K-10)", empty, "item-1")] {
         checkEqual(PaperItemEdit.add(piPhoto(a).jsonValue, id: id, to: page, now: now + 10), page, "items: add refuses \(what) (the page is unchanged)")
     }
+    checkEqual(PaperItemEdit.add(piPhoto(a, cell: "allday").jsonValue, id: a, to: empty, now: now), empty, "items: add refuses a cell of the all-day band (K-1)")
+    check(PaperItem.isWritableId(InkStroke.newId()), "items: a fresh InkStroke.newId() is a writable id (K-10)")
     var withStroke = empty
     withStroke.add(piStroke(a, cell: .grid, x: 10, y: 10))
     checkEqual(PaperItemEdit.add(piPhoto(a).jsonValue, id: a, to: withStroke, now: now + 10), withStroke, "items: add refuses the id of a stroke")
@@ -237,6 +240,9 @@ private func paperItemEditChecks() {
     checkEqual(PaperItemEdit.replace(id: a, newId: c, in: moved, now: now + 1) { _ in }, moved, "items: replace refuses an id that is not live")
     checkEqual(PaperItemEdit.replace(id: a, newId: c, in: start, now: now + 1) { $0["img"] = nil }, start, "items: replace refuses a copy that is not an item")
     checkEqual(PaperItemEdit.replace(id: a, newId: "x|y", in: start, now: now + 1) { _ in }, start, "items: replace refuses a new id with |")
+    checkEqual(PaperItemEdit.replace(id: a, newId: c.uppercased(), in: start, now: now + 1) { _ in }, start, "items: replace refuses an upper-case new id (K-10)")
+    checkEqual(PaperItemEdit.replace(id: a, newId: c, in: start, now: now + 1) { $0["cell"] = .string("allday") }, start,
+               "items: replace refuses a copy into the all-day band (K-1)")
 
     // Remove: a tombstone, updatedAt raised; a live stroke's id is not the items' to remove.
     let removed = PaperItemEdit.remove(ids: [b], from: moved, now: now + 900)

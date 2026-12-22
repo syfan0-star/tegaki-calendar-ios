@@ -194,10 +194,17 @@ public struct PaperItem: Equatable, Sendable {
         text.utf8.count == 64 && text.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
     }
 
-    /// An id 1.7 may write (K-10): a valid stroke id (non-empty, at most 128 bytes) without `|` (the window's prefix)
-    /// and `~` (the window's name). 1.7 makes them with `InkStroke.newId()` (a lower-case UUID).
+    /// An id 1.7 may write (K-10): a lower-case UUID as `InkStroke.newId()` makes it (36 characters of hexadecimal digits
+    /// and `-`, so never `|`, the window's prefix, nor `~`, the window's name). Reading is wider: `PaperItem(id:json:)`
+    /// takes any valid stroke id (non-empty, at most 128 bytes), so an item another version wrote is still drawn and kept.
     public static func isWritableId(_ id: String) -> Bool {
-        InkStroke.isValidId(id) && !id.contains("|") && !id.contains("~")
+        id.utf8.count == 36 && id == id.lowercased() && UUID(uuidString: id) != nil
+    }
+
+    /// A cell 1.7 may write an item into (K-1): never a name that begins with `allday` (the all-day band's names, which
+    /// the old versions read as the band). The page's own cells (`YYYY-MM-DD`, `memo`, `grid`, `extra`) are the caller's.
+    public static func isWritableCell(_ cell: String) -> Bool {
+        !cell.hasPrefix("allday")
     }
 
     /// `[x, y, w, h]` rounded to 0.1 lu (as `InkPoint` rounds its position); a width or height that would round to 0 or
@@ -240,9 +247,10 @@ public struct PaperItem: Equatable, Sendable {
 /// page unchanged (no raise).
 public enum PaperItemEdit {
     /// Adds the item `json` (its `id` is set to `id`): `unknownStrokes[id] = json`, `updatedAt = max(updatedAt + 1, now)`.
-    /// Unchanged when `id` is not writable (`PaperItem.isWritableId`), is tombstoned (a tombstoned id never comes back),
-    /// is already a stroke or an item of the page, when `json` does not read as an item (`PaperItem(id:json:)`), or when
-    /// the page already holds `InkPage.maxStrokes` entries (a reader would drop the rest). The page's limit of 30 items
+    /// Unchanged when `id` is not writable (a lower-case UUID, K-10, `PaperItem.isWritableId`), is tombstoned (a
+    /// tombstoned id never comes back), is already a stroke or an item of the page, when `json` does not read as an item
+    /// (`PaperItem(id:json:)`), when its `cell` begins with `allday` (K-1, `PaperItem.isWritableCell`), or when the page
+    /// already holds `InkPage.maxStrokes` entries (a reader would drop the rest). The page's limit of 30 items
     /// (`PaperItems.maxPerPage`) is the caller's (it tells the user).
     public static func add(_ json: JSONValue, id: String, to page: InkPage, now: Int64) -> InkPage {
         guard PaperItem.isWritableId(id), page.deleted[id] == nil, page.strokes[id] == nil, page.unknownStrokes[id] == nil,
@@ -250,7 +258,7 @@ public enum PaperItemEdit {
               var obj = json.objectValue else { return page }
         obj["id"] = .string(id)
         let value = JSONValue.object(obj)
-        guard PaperItem(id: id, json: value) != nil else { return page }
+        guard let item = PaperItem(id: id, json: value), PaperItem.isWritableCell(item.cell) else { return page }
         var out = page
         out.unknownStrokes[id] = value
         raise(&out, from: page, now: now)
@@ -261,8 +269,10 @@ public enum PaperItemEdit {
     /// version wrote), `change` rewrites the keys the edit changes (`rect`, `cell`, `day`, `t`, `text`, `color`, `size`,
     /// `img`, `page`, `iw`, `ih`, `ib`), then `id` is set to `newId`; the old id gets a tombstone at `now` (K-2) and
     /// `updatedAt` is raised. Two devices that move the same item make two copies (the merge is a union by id), as the
-    /// lasso does. Unchanged when `id` is not a live item of the page, `newId` is not writable, is `id`, or is already a
-    /// stroke, an item or a tombstone of the page, or when the copy does not read as an item.
+    /// lasso does. Unchanged when `id` is not a live item of the page, `newId` is not writable (a lower-case UUID, K-10),
+    /// is `id`, or is already a stroke, an item or a tombstone of the page, when the copy does not read as an item, or
+    /// when the copy's `cell` begins with `allday` (K-1). The old `id` may be of any valid form (a later version's item
+    /// is moved to a new lower-case UUID).
     public static func replace(id: String, newId: String, in page: InkPage, now: Int64,
                                change: (inout [String: JSONValue]) -> Void) -> InkPage {
         guard newId != id, PaperItem.isWritableId(newId),
@@ -271,7 +281,7 @@ public enum PaperItemEdit {
         change(&obj)
         obj["id"] = .string(newId)
         let value = JSONValue.object(obj)
-        guard PaperItem(id: newId, json: value) != nil else { return page }
+        guard let copy = PaperItem(id: newId, json: value), PaperItem.isWritableCell(copy.cell) else { return page }
         var out = page
         out.unknownStrokes[newId] = value
         out.remove(ids: [id], at: clampedTime(now))
