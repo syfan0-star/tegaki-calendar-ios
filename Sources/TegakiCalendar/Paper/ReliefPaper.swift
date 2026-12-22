@@ -834,7 +834,7 @@ enum ReliefPaper {
         if !relief.reduceTransparency {
             for box in boxes where box.frame.intersects(dirty) && box.frame.width > 0 && box.frame.height > 0 {
                 let level = relief.eventRelief[box.eventId]?.level ?? .one
-                ReliefShadow.draw(under: box.frame, level: level, zoom: zoom)
+                ReliefShadow.draw(ctx, under: box.frame, level: level, zoom: zoom)
             }
         }
         for box in boxes {
@@ -990,14 +990,17 @@ enum ReliefShadow {
                          resizingMode: .stretch)
     }()
 
-    /// Draws the shadow of a slab whose outline is `slab` (lu) into the current context (in paper units at `zoom`): as wide as
+    /// Draws the shadow of a slab whose outline is `slab` (lu) into `ctx` (in paper units at `zoom`; made UIKit's current context
+    /// for the image, as the events layer's `draw(in:)` does not): as wide as
     /// the slab (the blur fades out at its sides, as the sample's `0 4px 10px -6px`), dropped `level + 2` points on the screen
     /// whatever the zoom, at a low alpha that grows a little with the level.
-    static func draw(under slab: CGRect, level: ReliefLevel, zoom: CGFloat) {
+    static func draw(_ ctx: CGContext, under slab: CGRect, level: ReliefLevel, zoom: CGFloat) {
         let z = max(zoom, 0.0001)
         let drop = CGFloat(level.rawValue + 2) / z
         let rect = CGRect(x: slab.minX, y: slab.minY + drop, width: slab.width, height: slab.height)
-        guard let ctx = UIGraphicsGetCurrentContext(), rect.width > 0, rect.height > 0 else { return }
+        guard rect.width > 0, rect.height > 0 else { return }
+        UIGraphicsPushContext(ctx)
+        defer { UIGraphicsPopContext() }
         ctx.saveGState()
         // The image's points become screen points: draw it at 1 / zoom so its blur keeps its size on the screen.
         ctx.translateBy(x: rect.minX, y: rect.minY)
