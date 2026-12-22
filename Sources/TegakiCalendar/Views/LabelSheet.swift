@@ -8,7 +8,9 @@ import SwiftUI
 // name, not only the colour) and the three sizes (small, medium, large). 「貼る」 (`label.sheet.add`) places a new label,
 // 「完了」 (`label.sheet.done`) keeps the changes of an open one; 「キャンセル」 leaves everything as it was. Read only, the
 // sheet opens and shows the label, and nothing in it can be changed (§3.14: changing the words or the colour is
-// `.moveSelection`); 「完了」 closes it. The sheet follows Dynamic Type up to AX5 (system fonts in a Form).
+// `.moveSelection`): a touch on the words, a colour or a size closes it with the notice of `.moveSelection` (`onBlocked`,
+// §3.1 row 23); 「完了」 closes it. The sheet follows Dynamic Type up to AX5 (system fonts in a Form; the size buttons' words
+// scale from their 12, 16 and 22 pt with the text size, `UIFontMetrics`).
 
 /// The words, the colour and the size of a label in the sheet.
 struct LabelDraft: Equatable, Sendable {
@@ -110,6 +112,18 @@ enum LabelSheetLogic {
         }
     }
 
+    /// Read only: a colour or a size touched changes nothing and gives the notice (`onBlocked`, §3.1 row 23, §3.14).
+    static func blocksChange(readOnly: Bool) -> Bool {
+        readOnly
+    }
+
+    /// A size button's letters: the step's points (12, 16, 22) at the default text size, scaled as body text is for
+    /// `category` (Dynamic Type up to AX5, `UIFontMetrics`).
+    static func sizeButtonPoints(_ size: LabelSize, category: UIContentSizeCategory) -> CGFloat {
+        let traits = UITraitCollection(preferredContentSizeCategory: category)
+        return UIFontMetrics(forTextStyle: .body).scaledValue(for: CGFloat(size.lu), compatibleWith: traits)
+    }
+
     // The accessibility identifiers (§7.1: `label.sheet.*`, not translated).
     static let textIdentifier = "label.sheet.text"
     static let previewIdentifier = "label.sheet.preview"
@@ -122,7 +136,8 @@ enum LabelSheetLogic {
 }
 
 /// 文字の札's sheet (§3.1 rows 4 and 8). The screen presents it and takes what it gives: `onCommit` with the words, the
-/// colour and the size of a new or a changed label, `onCancel` for 「キャンセル」 and for an unchanged or read-only close.
+/// colour and the size of a new or a changed label, `onCancel` for 「キャンセル」 and for an unchanged or read-only close,
+/// `onBlocked` for a change tried while read only.
 struct LabelSheet: View {
     enum Mode: Equatable, Sendable {
         /// 「貼る」 › 「文字の札」: 「貼る」 places it.
@@ -136,17 +151,20 @@ struct LabelSheet: View {
     let readOnly: Bool
     let onCommit: (LabelDraft) -> Void
     let onCancel: () -> Void
+    let onBlocked: () -> Void
 
     @State private var draft: LabelDraft
     @FocusState private var typing: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(mode: Mode, initial: LabelDraft = .new, readOnly: Bool = false, onCommit: @escaping (LabelDraft) -> Void,
-         onCancel: @escaping () -> Void) {
+         onCancel: @escaping () -> Void, onBlocked: @escaping () -> Void = {}) {
         self.mode = mode
         self.initial = initial
         self.readOnly = readOnly
         self.onCommit = onCommit
         self.onCancel = onCancel
+        self.onBlocked = onBlocked
         _draft = State(initialValue: initial)
     }
 
@@ -162,6 +180,15 @@ struct LabelSheet: View {
                         .lineLimit(3...12)
                         .focused($typing)
                         .disabled(readOnly)
+                        .overlay {
+                            // Read only: the words cannot be typed; a touch on them gives the notice (§3.1 row 23).
+                            if readOnly {
+                                Color.clear
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { onBlocked() }
+                                    .accessibilityHidden(true)
+                            }
+                        }
                         .accessibilityIdentifier(LabelSheetLogic.textIdentifier)
                         .onChange(of: draft.text) {
                             let kept = LabelSheetLogic.clamp(draft.text)
@@ -228,7 +255,7 @@ struct LabelSheet: View {
     private func colorButton(_ color: LabelColor) -> some View {
         let chosen = draft.color == color
         return Button {
-            draft.color = color
+            if LabelSheetLogic.blocksChange(readOnly: readOnly) { onBlocked() } else { draft.color = color }
         } label: {
             VStack(spacing: 4) {
                 Circle()
@@ -246,21 +273,22 @@ struct LabelSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(readOnly)
+        .opacity(readOnly && !chosen ? 0.45 : 1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(LabelSheetLogic.colorName(color))
         .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier(LabelSheetLogic.colorIdentifier(color))
     }
 
-    /// A size: its name in letters of that step (12, 16, 22 pt at the default text size, following Dynamic Type).
+    /// A size: its name in letters of that step (12, 16, 22 pt at the default text size, scaled with Dynamic Type up to AX5,
+    /// `LabelSheetLogic.sizeButtonPoints`).
     private func sizeButton(_ size: LabelSize) -> some View {
         let chosen = draft.size == size
         return Button {
-            draft.size = size
+            if LabelSheetLogic.blocksChange(readOnly: readOnly) { onBlocked() } else { draft.size = size }
         } label: {
             Text(LabelSheetLogic.sizeTitle(size))
-                .font(.system(size: CGFloat(size.lu)))
+                .font(.system(size: LabelSheetLogic.sizeButtonPoints(size, category: UIContentSizeCategory(dynamicTypeSize))))
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -272,7 +300,7 @@ struct LabelSheet: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(readOnly)
+        .opacity(readOnly && !chosen ? 0.45 : 1)
         .accessibilityLabel(LabelSheetLogic.sizeTitle(size))
         .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier(LabelSheetLogic.sizeIdentifier(size))

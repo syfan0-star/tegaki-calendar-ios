@@ -47,6 +47,25 @@ final class LabelSheetTests: XCTestCase {
         XCTAssertEqual(LabelSheetLogic.confirmTitle(.new, readOnly: true), "完了")
     }
 
+    /// §3.1 row 23: read only, a colour or a size touched changes nothing and gives the notice (`onBlocked`).
+    func testReadOnlyBlocksAChangeTried() {
+        XCTAssertTrue(LabelSheetLogic.blocksChange(readOnly: true))
+        XCTAssertFalse(LabelSheetLogic.blocksChange(readOnly: false))
+    }
+
+    /// §3.13: the size buttons' words are 12, 16 and 22 pt at the default text size and grow with Dynamic Type up to AX5.
+    func testTheSizeButtonsFollowDynamicType() {
+        for size in LabelSheetLogic.sizes {
+            XCTAssertEqual(LabelSheetLogic.sizeButtonPoints(size, category: .large), CGFloat(size.lu), accuracy: 0.01, "\(size)")
+            let biggest = LabelSheetLogic.sizeButtonPoints(size, category: .accessibilityExtraExtraExtraLarge)
+            XCTAssertGreaterThan(biggest, CGFloat(size.lu) * 2, "\(size) at AX5")
+            XCTAssertLessThan(LabelSheetLogic.sizeButtonPoints(size, category: .extraSmall), CGFloat(size.lu), "\(size)")
+        }
+        let small = LabelSheetLogic.sizeButtonPoints(.small, category: .accessibilityLarge)
+        let large = LabelSheetLogic.sizeButtonPoints(.large, category: .accessibilityLarge)
+        XCTAssertLessThan(small, large, "the steps stay apart")
+    }
+
     func testTheWordsStopAtAThousandCharacters() {
         XCTAssertEqual(PaperItem.maxTextLength, 1000)
         let long = String(repeating: "字", count: 1_200)

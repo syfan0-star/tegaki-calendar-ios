@@ -110,7 +110,7 @@ struct PaperItemOverlayHook: View {
             onEnded: { corner, point in drag.resize(PaperItemCorner(corner), phase: .ended, screen: point) },
             onCancelled: { corner in drag.resize(PaperItemCorner(corner), phase: .cancelled, screen: .zero) },
             onPencil: { drag.pencilTouchedHandle() },
-            cancelTrigger: 0
+            cancelTrigger: controller.handleCancel
         )
     }
 
@@ -304,12 +304,12 @@ struct PaperItemSheet: View {
             LabelSheet(mode: .edit, initial: LabelDraft(item: item), readOnly: controller.readOnly, onCommit: { draft in
                 controller.dismissPresentation()
                 controller.editLabel(pageId: pageId, item: item, draft: PaperItemLabelDraft(draft))
-            }, onCancel: { controller.dismissPresentation() })
+            }, onCancel: { controller.dismissPresentation() }, onBlocked: { controller.labelChangeBlocked() })
         } else {
             LabelSheet(mode: .new, initial: Self.newLabelDraft, readOnly: controller.readOnly, onCommit: { draft in
                 controller.dismissPresentation()
                 controller.pasteLabel(PaperItemLabelDraft(draft))
-            }, onCancel: { controller.dismissPresentation() })
+            }, onCancel: { controller.dismissPresentation() }, onBlocked: { controller.labelChangeBlocked() })
         }
     }
 

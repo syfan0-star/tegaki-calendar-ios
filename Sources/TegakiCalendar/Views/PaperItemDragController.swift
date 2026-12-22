@@ -191,6 +191,9 @@ final class PaperItemDragController: ObservableObject {
     /// VoiceOver's 「削除」 of an item waits for its confirmation (§3.13, 1.5's E-1): the views ask, then call
     /// `confirmSpokenDelete()` or `cancelSpokenDelete()`.
     @Published private(set) var spokenDelete: ItemHit.Placed?
+    /// Raised when a corner's drag is put back from here (a second finger moved the paper, a pen-down, a sheet, the page):
+    /// the views hand it to `ItemHandlesView.cancelTrigger`, so the finger on the corner drives nothing more (§3.2 R0).
+    @Published private(set) var handleCancel = 0
 
     // MARK: State
 
@@ -252,6 +255,8 @@ final class PaperItemDragController: ObservableObject {
     private var undoFrame: UndoFrame?
     private var undoTimer: EventDragTimer?
     private var selectionTimer: EventDragTimer?
+    /// The read-only notice that follows the label sheet's close (`labelChangeBlocked`).
+    private var blockedNoticeTimer: EventDragTimer?
     private var inkCount = 0
     private var pasteGeneration = 0
 
@@ -346,6 +351,10 @@ final class PaperItemDragController: ObservableObject {
         case .cancelled:
             putBack()
         case .overlay(let geometry):
+            // R0: the paper moved or zoomed under a corner's drag (a second finger on the paper): put back, nothing written.
+            if case .resize? = active, let old = self.geometry, old.zoom != geometry.zoom || old.paperOrigin != geometry.paperOrigin {
+                putBack()
+            }
             self.geometry = geometry
         case .pressStrokes, .paperApplied, .palmRefused:
             break
@@ -447,6 +456,7 @@ final class PaperItemDragController: ObservableObject {
             selection?.rect = move.start
         case .resize(let resize)?:
             selection?.rect = resize.start
+            handleCancel &+= 1
         case .press, nil:
             break
         }
@@ -696,16 +706,6 @@ final class PaperItemDragController: ObservableObject {
 
     // MARK: - Paste (§3.1 rows 2–6, §3.5)
 
-    /// The tap on 「貼る」 before its menu (§3.1 rows 5 and 23): read only asks for the purchase (`.draw`), a year page shows its
-    /// toast; true then (no menu).
-    func refusesPaste() -> Bool {
-        guard !readOnly else {
-            onEffect(.blocked(.draw))
-            return true
-        }
-        return refusesYear()
-    }
-
     /// A year page: the toast 「年のページには貼れません…」 (true).
     private func refusesYear() -> Bool {
         guard let target = pasteTarget(), let frame = pageFrame(target.pageId) else { return false }
@@ -720,17 +720,21 @@ final class PaperItemDragController: ObservableObject {
         presentation = .label(pageId: target.pageId, item: nil)
     }
 
-    /// The press of 「貼る」 (`PasteMenuButton.press`, §3.1 rows 5 and 6, §3.14): read only asks for the purchase (`.draw`),
-    /// the year page and a full page show their toast (`PasteRefusal.toastText`); none of them opens the menu.
+    /// The press of 「貼る」 (`PasteMenuButton.press`, §3.1 rows 5 and 6, §3.14), in `PasteMenuLogic.press`'s order: the year
+    /// page shows its toast (whatever the subscription), read only asks for the purchase (`.draw`), a full page shows its
+    /// toast (`PasteRefusal.toastText`); none of them opens the menu. Read only with no page under the paper yet asks too.
     func pastePress() -> PastePress {
-        guard !readOnly else {
-            onEffect(.blocked(PasteRefusal.gatedAction))
-            return .refuse(.readOnly)
+        guard let target = pasteTarget(), let frame = pageFrame(target.pageId) else {
+            guard !readOnly else {
+                onEffect(.blocked(PasteRefusal.gatedAction))
+                return .refuse(.readOnly)
+            }
+            return .menu
         }
-        guard let target = pasteTarget(), let frame = pageFrame(target.pageId) else { return .menu }
-        let press = PasteMenuLogic.press(kind: frame.layout.kind, canEdit: true, room: pasteRoom())
-        if case .refuse(let refusal) = press, let text = refusal.toastText {
-            onEffect(.toast(text, isError: false, undo: nil))
+        let press = PasteMenuLogic.press(kind: frame.layout.kind, canEdit: !readOnly, room: readOnly ? 0 : pasteRoom())
+        if case .refuse(let refusal) = press {
+            if refusal == .readOnly { onEffect(.blocked(PasteRefusal.gatedAction)) }
+            if let text = refusal.toastText { onEffect(.toast(text, isError: false, undo: nil)) }
         }
         return press
     }
@@ -884,13 +888,14 @@ final class PaperItemDragController: ObservableObject {
 
     /// The gates of every paste: read only (`.draw`), a year page (the toast), a page to paste on.
     private func beginPaste() -> PaperItemPasteTarget? {
+        // `pastePress`'s order: the year page, then read only (§3.1 rows 5 and 23, §3.14).
+        let target = pasteTarget()
+        if target != nil, refusesYear() { return nil }
         guard !readOnly else {
             onEffect(.blocked(.draw))
             return nil
         }
-        guard let target = pasteTarget() else { return nil }
-        if refusesYear() { return nil }
-        guard pageFrame(target.pageId) != nil else { return nil }
+        guard let target, pageFrame(target.pageId) != nil else { return nil }
         cancelForScreen()
         return target
     }
@@ -1079,6 +1084,20 @@ final class PaperItemDragController: ObservableObject {
         guard let placed = spokenDelete else { return }
         spokenDelete = nil
         delete(pageId: placed.pageId, item: placed.item)
+    }
+
+    /// A change tried in the label sheet while read only (§3.1 row 23, §3.14: the words, the colour or the size are
+    /// `.moveSelection`): the sheet closes, then the screen's notice for `.moveSelection` (the paywall once, then the
+    /// read-only toast) comes `CalendarRootScreen.sheetGap` later, as the screen's other sheets do (SwiftUI presents one
+    /// sheet at a time). Nothing is written.
+    func labelChangeBlocked() {
+        dismissPresentation()
+        blockedNoticeTimer?.cancel()
+        blockedNoticeTimer = clock.schedule(after: CalendarRootScreen.sheetGap) { [weak self] in
+            guard let self else { return }
+            self.blockedNoticeTimer = nil
+            self.onEffect(.blocked(.moveSelection))
+        }
     }
 
     /// VoiceOver's 「削除」 not confirmed: nothing changes.

@@ -297,6 +297,38 @@ final class PaperItemDragControllerTests: XCTestCase {
         XCTAssertEqual(big.width / big.height, 2, accuracy: 0.01)
     }
 
+    /// R0 on the corners: a second finger that moves or zooms the paper under a corner's drag puts the item back unwritten and
+    /// ends the corner's drag (`handleCancel`); the overlay told again without a move cancels nothing.
+    func testThePaperMovingUnderACornerPutsTheItemBack() throws {
+        let rig = rig([photo(1, rect: CGRect(x: 100, y: 200, width: 200, height: 100))])
+        let placed = try rig.press(ItemHitTests.id(1))
+        let still = EventOverlayGeometry(zoom: 1, paperOrigin: .zero, originalRect: nil)
+        rig.controller.handle(.overlay(still))
+        rig.controller.handle(.ended(paper: CGPoint(x: placed.rect.midX, y: placed.rect.midY), screen: .zero, moved: false))
+        rig.controller.dismissMenu()
+        let cancels = rig.controller.handleCancel
+        let corner = CGPoint(x: placed.rect.maxX, y: placed.rect.maxY)
+        rig.controller.resize(.br, phase: .began, paper: corner)
+        rig.controller.handle(.overlay(still))
+        XCTAssertTrue(rig.controller.isActive, "the same geometry: the drag goes on")
+        rig.controller.resize(.br, phase: .changed, paper: CGPoint(x: corner.x + 100, y: corner.y + 50))
+        XCTAssertNotEqual(rig.controller.selection?.rect, placed.rect)
+        rig.controller.handle(.overlay(EventOverlayGeometry(zoom: 1, paperOrigin: CGPoint(x: 0, y: -120), originalRect: nil)))
+        XCTAssertEqual(rig.controller.selection?.rect, placed.rect, "back where it was")
+        XCTAssertFalse(rig.controller.isActive)
+        XCTAssertFalse(rig.controller.lifted)
+        XCTAssertEqual(rig.controller.handleCancel, cancels + 1, "the corner's drag is ended")
+        rig.controller.resize(.br, phase: .ended, paper: CGPoint(x: corner.x + 100, y: corner.y + 50))
+        XCTAssertEqual(rig.writes, [], "the finger's late lift writes nothing")
+
+        // A zoom under the corner does the same.
+        rig.controller.resize(.br, phase: .began, paper: corner)
+        rig.controller.handle(.overlay(EventOverlayGeometry(zoom: 1.5, paperOrigin: CGPoint(x: 0, y: -120), originalRect: nil)))
+        XCTAssertFalse(rig.controller.isActive)
+        XCTAssertEqual(rig.controller.handleCancel, cancels + 2)
+        XCTAssertEqual(rig.writes, [])
+    }
+
     func testALabelCornerChangesItsWidthAndItsHeightFollowsItsWords() throws {
         let label = photo(1, rect: CGRect(x: 100, y: 200, width: 192, height: 40), kind: .text)
         let rig = rig([label])
@@ -462,7 +494,7 @@ final class PaperItemDragControllerTests: XCTestCase {
         rig.controller.handle(.ended(paper: CGPoint(x: placed.rect.midX, y: placed.rect.midY), screen: .zero, moved: false))
         rig.controller.choose(.open)
         XCTAssertEqual(rig.controller.presentation, .preview(pageId: pageId, item: menu.item), "「開く」 is never stopped")
-        XCTAssertTrue(rig.controller.refusesPaste())
+        XCTAssertEqual(rig.controller.pastePress(), .refuse(.readOnly))
         XCTAssertEqual(rig.blocked.last, .draw)
         XCTAssertFalse(rig.controller.undo())
     }
@@ -500,7 +532,7 @@ final class PaperItemDragControllerTests: XCTestCase {
         let year = ItemHitTests.yearLayout()
         let yearRig = ItemDragRig(layout: year, pages: [InkPage(pageId: year.pageId)])
         yearRig.target = PaperItemPasteTarget(pageId: year.pageId, visible: CGRect(x: 0, y: 0, width: 800, height: 600), zoom: 1)
-        XCTAssertTrue(yearRig.controller.refusesPaste())
+        XCTAssertEqual(yearRig.controller.pastePress(), .refuse(.yearPage))
         XCTAssertEqual(yearRig.toasts.last?.text, L.text("paste.yearRefused"))
         yearRig.controller.pasteLabel(PaperItemLabelDraft(text: "x"))
         XCTAssertEqual(yearRig.items(year.pageId), [])

@@ -123,6 +123,41 @@ final class ItemHitTests: XCTestCase {
         XCTAssertNil(ItemHit.itemId(of: "item:"), "an empty id")
     }
 
+    /// The canvas's `eventAt` answer keeps `target`'s order (R1): an event over an item is the event's hit; the item alone is
+    /// the topmost item's press; neither is nil.
+    func testTheCanvasHitKeepsTheTargetsOrder() throws {
+        let layout = Self.dayLayout(14)
+        let lower = item(1, rect: CGRect(x: 100, y: 100, width: 200, height: 150), t: 10)
+        let upper = item(2, rect: CGRect(x: 150, y: 120, width: 200, height: 150), t: 20)
+        let placed = ItemHit.placements(layout: layout, items: { $0 == layout.pageId ? [lower, upper] : [] })
+        let both = try paper(layout, CGPoint(x: 200, y: 150))
+        let outside = try paper(layout, CGPoint(x: 600, y: 900))
+        XCTAssertEqual(ItemHit.canvasHit(point: both, event: event("dentist"), placed: placed), event("dentist"), "the event wins")
+        XCTAssertEqual(ItemHit.canvasHit(point: both, event: event("dentist"), placed: []), event("dentist"))
+        let top = try XCTUnwrap(placed.last { $0.item.id == upper.id })
+        XCTAssertEqual(ItemHit.canvasHit(point: both, event: nil, placed: placed), ItemHit.eventHit(top), "the item drawn last")
+        XCTAssertNil(ItemHit.canvasHit(point: outside, event: nil, placed: placed))
+    }
+
+    /// Overlapping items on the canvas's paper (`placements`, then `top(at:in:)`, as the controller asks): the one drawn last
+    /// wins, also when the older one was put down later in the list.
+    func testOverlappingPlacementsTheLastDrawnIsOnTop() throws {
+        let layout = Self.dayLayout(14)
+        let rect = CGRect(x: 100, y: 100, width: 200, height: 150)
+        let point = try paper(layout, CGPoint(x: 150, y: 150))
+        let rows: [(String, [PaperItem], String)] = [
+            ("the newer t, listed first", [item(1, rect: rect, t: 50), item(2, rect: rect, t: 10)], Self.id(1)),
+            ("the same t: the larger id", [item(3, rect: rect, t: 10), item(2, kind: .text, rect: rect, t: 10)], Self.id(3)),
+            ("a label over a PDF", [item(4, kind: .text, rect: rect, t: 30), item(5, kind: .pdf, rect: rect, t: 20)], Self.id(4)),
+        ]
+        for (what, items, expected) in rows {
+            let placed = ItemHit.placements(layout: layout, items: { $0 == layout.pageId ? items : [] })
+            XCTAssertEqual(placed.count, items.count, what)
+            XCTAssertEqual(ItemHit.top(at: point, in: placed)?.item.id, expected, what)
+            XCTAssertEqual(placed.last?.item.id, expected, "\(what): drawn last")
+        }
+    }
+
     // MARK: - leavesPage (RI-19)
 
     func testLeavesPageIsTrueForAnItemAndNilOtherwise() {

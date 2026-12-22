@@ -83,6 +83,19 @@ enum ItemHit {
 
     // MARK: - The canvas's press
 
+    /// The canvas's `eventAt` answer (R1), from `target`'s order: the event's hit, else the topmost item's (`eventHit`), else
+    /// nil. `placed` may be empty when an event is given (the event wins whatever lies under it).
+    static func canvasHit(point: CGPoint, event: EventHit?, placed: [Placed]) -> EventHit? {
+        switch target(point: point, event: event, placed: placed) {
+        case .event(let hit)?:
+            return hit
+        case .item(let id, _, _)?:
+            return top(at: point, in: placed).flatMap { $0.item.id == id ? eventHit($0) : nil }
+        case nil:
+            return nil
+        }
+    }
+
     /// The canvas's `eventAt` answer for an item (`EventHit.Kind.item`): its id behind `eventIdPrefix`, its rect.
     static func eventHit(_ placed: Placed) -> EventHit {
         EventHit(eventId: eventIdPrefix + placed.item.id, paperRect: placed.rect, kind: .item)
