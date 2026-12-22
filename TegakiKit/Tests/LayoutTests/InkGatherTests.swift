@@ -3,7 +3,7 @@ import Foundation
 import CoreGraphics
 import Layout
 
-/// 1.8 (docs/R1_8_CONTRACT.md §3.9, §5.4, RF-13, RF-14, RF-46; L288 5): which lines of which pages belong to a day (the
+/// 1.8 (docs/R1_8_CONTRACT.md §3.9, §5.4, RF-13, RF-14, RF-46, RF-56; L288 5, 0r-72): which lines of which pages belong to a day (the
 /// day card, the slabs' scores) and to an event (form C: ±30 minutes, the box widened by 8 lu).
 final class InkGatherTests: XCTestCase {
     private typealias G = InkGather
@@ -164,6 +164,24 @@ final class InkGatherTests: XCTestCase {
         let inside = grid("in", x: meeting.frame.minX + 10, y: meeting.frame.midY)
         XCTAssertEqual(G.nearStrokes(box: meeting, week: w, strokes: [inside]), ["in"])
         XCTAssertEqual(G.nearStrokes(box: call, week: w, strokes: [inside]), [], "form C does not bind it to the call too")
+    }
+
+    /// RF-56 / 0r-72: form C decides each event apart, so where the widened boxes of two events side by side overlap (the
+    /// 2 lu gap between week boxes and 8 lu on each side) a line is bound to both; on one box's side only, to that one only.
+    func testWhereTheWidenedBoxesOverlapBothEventsGetTheLine() {
+        let w = week
+        let meeting = box("打合せ", in: w), call = box("電話", in: w)
+        XCTAssertEqual(call.frame.minX - meeting.frame.maxX, PaperSpec.weekBoxGap, accuracy: 1e-9, "the week's boxes are 2 lu apart")
+        let y = call.frame.midY
+        let lines = [
+            grid("between", x: (meeting.frame.maxX + call.frame.minX) / 2, y: y),
+            grid("callEdge", x: call.frame.minX + 5, y: y),            // inside the call, 7 lu right of the meeting
+            grid("meetingEdge", x: meeting.frame.maxX - 5, y: y),      // inside the meeting, 7 lu left of the call
+            grid("meetingOnly", x: call.frame.minX - 8.01, y: y),      // inside the meeting, just over 8 lu left of the call
+            grid("callOnly", x: meeting.frame.maxX + 8.01, y: y),      // inside the call, just over 8 lu right of the meeting
+        ]
+        XCTAssertEqual(G.nearStrokes(box: meeting, week: w, strokes: lines), ["between", "callEdge", "meetingEdge", "meetingOnly"])
+        XCTAssertEqual(G.nearStrokes(box: call, week: w, strokes: lines), ["between", "callEdge", "callOnly", "meetingEdge"])
     }
 
     func testTheEdgesOfFormC() {
