@@ -71,6 +71,30 @@ final class CardMarginCanvasTests: XCTestCase {
         XCTAssertEqual(heard.count, 2, "let go once")
     }
 
+    /// Read only (§3.5): the Pencil's touch gives the notice — the paper's form (Pencil only, at the touch-down, alongside
+    /// everything), and only while the margin is read only.
+    func testAReadOnlyMarginTellsOfThePencil() {
+        let model = bed.model(.day(d2))
+        var told = 0
+        model.onBlockedInput = { told += 1 }
+        let (canvas, coordinator) = attached(model, settings())
+        let watch = coordinator.blockedInputRecognizer
+        XCTAssertTrue(canvas.gestureRecognizers?.contains(watch) == true)
+        XCTAssertFalse(watch.isEnabled, "the margin can be written")
+        coordinator.pencilBlocked()
+        XCTAssertEqual(told, 0)
+        XCTAssertEqual(watch.minimumPressDuration, 0)
+        XCTAssertFalse(watch.cancelsTouchesInView)
+        XCTAssertEqual(watch.allowedTouchTypes, [NSNumber(value: UITouch.TouchType.pencil.rawValue)], "never a finger's scroll")
+        XCTAssertTrue(coordinator.gestureRecognizer(watch, shouldRecognizeSimultaneouslyWith: canvas.panGestureRecognizer))
+        coordinator.update(settings: settings(readOnly: true), page: model.session.page)
+        XCTAssertTrue(watch.isEnabled)
+        coordinator.pencilBlocked()
+        XCTAssertEqual(told, 1)
+        coordinator.update(settings: settings(), page: model.session.page)
+        XCTAssertFalse(watch.isEnabled)
+    }
+
     func testDrawingIsOffWithTheLassoTheEventToolAndReadOnly() {
         let model = bed.model(.day(d2))
         let (canvas, coordinator) = attached(model, settings())
