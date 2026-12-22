@@ -93,11 +93,14 @@ final class ItemHandlesTests: XCTestCase {
         XCTAssertEqual(began, [.br])
         XCTAssertEqual(changed, [.br])
         view.apply(cancelTrigger: view.lastCancelTrigger)
-        for _ in 0..<5 { await Task.yield() }
+        try await Task.sleep(nanoseconds: 50_000_000)
         XCTAssertTrue(cancelled.isEmpty, "the same trigger ends nothing")
         view.apply(cancelTrigger: view.lastCancelTrigger + 1)
-        for _ in 0..<5 { await Task.yield() }
-        XCTAssertEqual(cancelled, [.br], "a new trigger ends the running drag: the item goes back")
+        let deadline = Date().addingTimeInterval(5)
+        while cancelled.isEmpty, Date() < deadline {
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertEqual(cancelled, [.br], "a new trigger ends the running drag (on the next turn): the item goes back")
     }
 
     func testThePalmRuleCanStopADrag() throws {

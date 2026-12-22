@@ -105,9 +105,7 @@ final class LabelSheetTests: XCTestCase {
         thumbnails.request(2)
         thumbnails.request(1)
         thumbnails.cancel(2)
-        for _ in 0..<200 where thumbnails.images.count < 2 {
-            await Task.yield()
-        }
+        await waitUntil { thumbnails.images.count == 2 && thumbnails.running == nil }
         XCTAssertEqual(Set(thumbnails.images.keys), [1, 3])
         let order = await log.order
         XCTAssertEqual(order, [3, 1], "in the order asked; a cell that left (2) is not drawn; 1 once")
@@ -121,12 +119,18 @@ final class LabelSheetTests: XCTestCase {
     func testAPageThatCannotBeDrawnShowsItsNumberOnly() async {
         let thumbnails = PDFPageThumbnails(load: { _ in nil })
         thumbnails.request(1)
-        for _ in 0..<200 where thumbnails.failed.isEmpty {
-            await Task.yield()
-        }
+        await waitUntil { !thumbnails.failed.isEmpty && thumbnails.running == nil }
         XCTAssertEqual(thumbnails.failed, [1])
         thumbnails.request(1)
         XCTAssertEqual(thumbnails.loads, 1)
+    }
+
+    /// Until `condition` holds, at most 5 seconds (the pictures are drawn off the main actor).
+    private func waitUntil(_ condition: () -> Bool) async {
+        let deadline = Date().addingTimeInterval(5)
+        while !condition(), Date() < deadline {
+            try? await Task.sleep(nanoseconds: 5_000_000)
+        }
     }
 
     private actor DrawLog {
