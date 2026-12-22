@@ -226,28 +226,39 @@ enum PDFPageRenderer {
 
     /// Height of the heading above the paper: the title row + the page's own row (month: the
     /// weekday row; week / day: the date row + the all-day band `laneCount × laneStep + bandPad`, 0
-    /// without a lane; year: the month-name row).
-    static func headingHeight(_ paper: PaperContent) -> CGFloat {
+    /// without a lane; year: the month-name row). 1.8: `band` as `bandHeight`'s (nil, the default: unchanged).
+    static func headingHeight(_ paper: PaperContent, band: InkPage? = nil) -> CGFloat {
         switch paper {
         case .month, .year:
             return titleHeight + labelRowHeight
         case .week, .day:
-            return titleHeight + dateRowHeight + bandHeight(paper)
+            return titleHeight + dateRowHeight + bandHeight(paper, band: band)
         }
     }
 
     /// `laneCount × laneStep(kind) + bandPad`; 0 without a lane (and on the month / year pages).
-    static func bandHeight(_ paper: PaperContent) -> CGFloat {
-        guard let band = paper.allDayBand, band.laneCount > 0 else { return 0 }
-        return CGFloat(band.laneCount) * laneStep(paper.kind) + bandPad
+    /// 1.8 (docs/R1_8_CONTRACT.md §3.11, role B): `inked` is the page of the band's handwriting (`wa-…`, `da-…`); with lines in it the
+    /// band is as deep as they need (their lowest point + `bandPad`), without a lane too. nil, or no line: the height above.
+    static func bandHeight(_ paper: PaperContent, band inked: InkPage? = nil) -> CGFloat {
+        let ink = bandInk(paper, band: inked).map { $0.stroke.bottom + bandPad }.max() ?? 0
+        guard let band = paper.allDayBand, band.laneCount > 0 else { return ink }
+        return max(ink, CGFloat(band.laneCount) * laneStep(paper.kind) + bandPad)
+    }
+
+    /// 1.8 (§3.11): the lines of the band's page that this paper's band has a cell for, with that cell's origin (paper x, band top).
+    static func bandInk(_ paper: PaperContent, band inked: InkPage?) -> [(stroke: InkStroke, origin: CGPoint)] {
+        guard let inked, let band = paper.allDayBand else { return [] }
+        return inked.liveStrokes.compactMap { stroke in
+            BandInkLayout.origin(of: stroke.cell, band: band).map { (stroke: stroke, origin: $0) }
+        }
     }
 
     /// The PDF page: as wide as the paper, `headingHeight + paperRect.height` tall, no margins. 1.7: `itemBottoms` as
-    /// `paperRect`'s (nil, the default: unchanged).
+    /// `paperRect`'s (nil, the default: unchanged). 1.8: `band` as `bandHeight`'s.
     static func pageSize(_ paper: PaperContent, page: InkPage, neighborInk: [SpanPDFInk] = [],
-                         itemBottoms: [CellKey: CGFloat]? = nil) -> CGSize {
+                         itemBottoms: [CellKey: CGFloat]? = nil, band: InkPage? = nil) -> CGSize {
         let rect = paperRect(paper, page: page, neighborInk: neighborInk, itemBottoms: itemBottoms)
-        return CGSize(width: rect.width, height: headingHeight(paper) + rect.height)
+        return CGSize(width: rect.width, height: headingHeight(paper, band: band) + rect.height)
     }
 
     /// The week / day content with `layout.nowLine = nil` (a copy of the value-type layout, not a
@@ -303,15 +314,19 @@ enum PDFPageRenderer {
     /// px/pt and written as JPEG), the events with the paper's colour under them where they meet an item, the handwriting.
     /// `itemBottoms` (or else `items.bottoms`) bring the growing memo in (`paperRect`). nil (the default, and a page without
     /// items): 1.6.1's PDF, byte for byte.
+    ///
+    /// 1.8 (docs/R1_8_CONTRACT.md §3.11, role B): `band` is the page of the band's handwriting: its lines are drawn over the band at the
+    /// place they have on the screen (the band is at zoom 1 here, as the paper), through the same door as `page`. The paper stays
+    /// flat (no relief in a PDF). nil (the default), and a page without lines: 1.7's PDF, byte for byte.
     static func render(_ paper: PaperContent, page: InkPage, title: String, neighborInk: [SpanPDFInk] = [],
-                       itemBottoms: [CellKey: CGFloat]? = nil, items: PDFPageItems? = nil) -> Data {
-        guard TransferGuard.allowsPDFPage(page) else { return Data() }
+                       itemBottoms: [CellKey: CGFloat]? = nil, items: PDFPageItems? = nil, band: InkPage? = nil) -> Data {
+        guard TransferGuard.allowsPDFPage(page), band.map({ TransferGuard.allowsPDFPage($0) }) ?? true else { return Data() }
         let neighborInk = neighborInk.isEmpty ? neighborInk : TransferGuard.cleanNeighborInk(neighborInk)
         let paper = stripNowLine(paper)
         let itemBottoms = itemBottoms ?? items?.bottoms
         let rect = paperRect(paper, page: page, neighborInk: neighborInk, itemBottoms: itemBottoms)
-        let heading = headingHeight(paper)
-        let size = pageSize(paper, page: page, neighborInk: neighborInk, itemBottoms: itemBottoms)
+        let heading = headingHeight(paper, band: band)
+        let size = pageSize(paper, page: page, neighborInk: neighborInk, itemBottoms: itemBottoms, band: band)
         guard size.width > 0, size.height > 0, size.width.isFinite, size.height.isFinite else { return Data() }
 
         let format = UIGraphicsPDFRendererFormat()
@@ -338,7 +353,8 @@ enum PDFPageRenderer {
             ctx.setFillColor(PaperPalette.paper.cgColor)
             ctx.fill(CGRect(origin: .zero, size: size))
 
-            drawHeading(paper, in: ctx, width: size.width, title: title)
+            drawHeading(paper, in: ctx, width: size.width, title: title, band: band)
+            drawBandInk(paper, band: band, in: ctx, width: size.width)
 
             ctx.saveGState()
             ctx.translateBy(x: 0, y: heading)
@@ -430,7 +446,7 @@ enum PDFPageRenderer {
 
     // MARK: - Heading (§1.4: the title row, the page's row, the all-day band)
 
-    private static func drawHeading(_ paper: PaperContent, in ctx: CGContext, width: CGFloat, title: String) {
+    private static func drawHeading(_ paper: PaperContent, in ctx: CGContext, width: CGFloat, title: String, band: InkPage?) {
         let titleFont = UIFont.systemFont(ofSize: titleFontSize, weight: .semibold)
         PaperText.drawLine(title, in: CGRect(x: titleInset, y: 0, width: max(0, width - 2 * titleInset), height: titleHeight),
                            font: titleFont, color: PaperPalette.ink1)
@@ -440,10 +456,10 @@ enum PDFPageRenderer {
             drawMonthWeekdayRow(ctx, layout: content.layout, top: top, width: width)
         case .week(let content):
             drawWeekDateRow(ctx, layout: content.layout, top: top, width: width)
-            drawBand(ctx, paper: paper, top: top + dateRowHeight, width: width)
+            drawBand(ctx, paper: paper, top: top + dateRowHeight, width: width, inked: band)
         case .day(let content):
             drawDayDateRow(ctx, layout: content.layout, top: top, width: width)
-            drawBand(ctx, paper: paper, top: top + dateRowHeight, width: width)
+            drawBand(ctx, paper: paper, top: top + dateRowHeight, width: width, inked: band)
         case .year(let content):
             drawYearMonthRow(ctx, content: content, top: top, width: width)
         }
@@ -524,10 +540,10 @@ enum PDFPageRenderer {
     /// the column tints, 「終日」 in the gutter on the first lane, one rounded bar per event at
     /// `bar.minX … bar.maxX` (square on a side that continues past the range), lane `lane` at
     /// `bandPad / 2 + lane × laneStep(kind)`, 22 lu tall, its title in `PaperPalette.readableText`.
-    /// Nothing without a lane.
-    private static func drawBand(_ ctx: CGContext, paper: PaperContent, top: CGFloat, width: CGFloat) {
-        guard let band = paper.allDayBand, band.laneCount > 0 else { return }
-        let height = bandHeight(paper)
+    /// Nothing without a lane (1.8: nor handwriting in the band, `inked`).
+    private static func drawBand(_ ctx: CGContext, paper: PaperContent, top: CGFloat, width: CGFloat, inked: InkPage?) {
+        let height = bandHeight(paper, band: inked)
+        guard let band = paper.allDayBand, height > 0 else { return }
         let step = laneStep(paper.kind)
         let soft = paper.kind == .day
         for index in band.days.indices {
@@ -565,6 +581,20 @@ enum PDFPageRenderer {
             ctx.restoreGState()
         }
         horizontalLine(ctx, y: top + height, from: 0, to: width, color: PaperPalette.lineStrong)
+    }
+
+    /// 1.8 (§3.11): the band's handwriting over the band.
+    private static func drawBandInk(_ paper: PaperContent, band: InkPage?, in ctx: CGContext, width: CGFloat) {
+        let ink = bandInk(paper, band: band)
+        guard !ink.isEmpty else { return }
+        let rect = CGRect(x: 0, y: 0, width: width, height: bandHeight(paper, band: band))
+        let cells = Dictionary(ink.map { ($0.stroke.cell, CGRect(origin: $0.origin, size: rect.size)) }, uniquingKeysWith: { a, _ in a })
+        guard let image = InkSnapshot.image(strokes: ink.map(\.stroke), cells: cells, bounds: rect, zoom: 1, scale: inkScale) else { return }
+        ctx.saveGState()
+        ctx.translateBy(x: 0, y: titleHeight + dateRowHeight)
+        ctx.clip(to: rect)
+        image.draw(in: rect)
+        ctx.restoreGState()
     }
 
     // MARK: - Helpers

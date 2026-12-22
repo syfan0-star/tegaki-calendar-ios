@@ -1075,6 +1075,168 @@
         }
       }
     },
+    "band.restore.cancel" : {
+      "comment" : "ボタン。昔の終日の欄の手書きを戻す問いを閉じる（1.8）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "やめる"
+          }
+        }
+      }
+    },
+    "band.restore.close" : {
+      "comment" : "読み上げ（ボタンの名前）。「以前この欄に書いた手書きがあります（戻す）」の行の ×。閉じると同じページでは出ない（1.8）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close This Row"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この行を閉じる"
+          }
+        }
+      }
+    },
+    "band.restore.done" : {
+      "comment" : "お知らせ（トースト）。昔の終日の欄の手書きを戻した後（1.8）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moved back to the all-day row"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終日の欄へ戻しました"
+          }
+        }
+      }
+    },
+    "band.restore.failed" : {
+      "comment" : "お知らせ（トースト、失敗）。終日の欄を保存できなかった時（1.8）。何も変わっていない",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not move the handwriting. It is still where it was."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "戻せませんでした。手書きは元の場所にあります。"
+          }
+        }
+      }
+    },
+    "band.restore.none" : {
+      "comment" : "お知らせ（トースト）。設定 › 表示 の「以前の終日欄の手書きを戻す」を押した時、今のページに候補が無い（1.8）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This page has no handwriting from the old all-day row."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このページには、以前の終日の欄の手書きがありません。"
+          }
+        }
+      }
+    },
+    "band.restore.otherDevice" : {
+      "comment" : "上の問いの下の小さな字（1.8、契約 §4 の K-8）。1.8・1.7 は版の番号",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update your other device to 1.8 before you tap Restore. Devices on 1.7 or earlier will no longer show this handwriting."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう 1 台も 1.8 にしてから押してください。1.7 までの端末では見えなくなります。"
+          }
+        }
+      }
+    },
+    "band.restore.question" : {
+      "comment" : "上の行を押した時の問い（1.8、契約 §3.11 の P-7）。手書きの絵の下に出る",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move this handwriting back to the all-day row? It will leave 0:00 on this page."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この手書きを終日の欄へ戻しますか？ 0:00 の所からは消えます。"
+          }
+        }
+      }
+    },
+    "band.restore.restore" : {
+      "comment" : "ボタン。昔の終日の欄の手書きを終日の欄へ戻す（1.8）。ほかの「戻す」（取り消し）とは別",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "戻す"
+          }
+        }
+      }
+    },
+    "band.restore.row" : {
+      "comment" : "終日の欄の下の小さな行（1.8、契約 §3.11 の P-7）。押すと、その手書きの絵と「戻す」「やめる」が開く。昔の版で終日の欄に書いた手書きは、今は 0:00 のあたりにある",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handwriting from the old all-day row (restore)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以前この欄に書いた手書きがあります（戻す）"
+          }
+        }
+      }
+    },
     "card.alarm.after" : {
       "comment" : "予定のカードの通知。%@ は「15分」の形（端末の書式）",
       "extractionState" : "manual",

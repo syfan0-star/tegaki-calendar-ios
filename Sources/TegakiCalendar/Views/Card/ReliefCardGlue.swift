@@ -27,6 +27,8 @@ final class ReliefCardLive: ObservableObject {
     private(set) var marginEpoch = 0
     /// The card's host (the margin's canvas goes to its scroll; the event card's read bar follows its scroll).
     weak var host: FlipCardController?
+    /// A margin opened: the screen's one line of ↶ ↷ takes it (`ScreenUndoLine`, S8).
+    var onMargin: ((CardMarginModel) -> Void)?
     /// The margins open now (at most one per face: a day's card and an event's card over it).
     private var margins: [ObjectIdentifier: WeakMargin] = [:]
 
@@ -313,6 +315,7 @@ final class ReliefCardMarginHolder: ObservableObject {
         }
         self.model = model
         live.register(self)
+        live.onMargin?(model)
     }
 
     func close(discard: Bool) {

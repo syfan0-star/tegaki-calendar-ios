@@ -74,6 +74,12 @@ struct SurfaceUndoOrder: Equatable {
         undone.removeAll(where: leaves)
     }
 
+    /// `surface`'s history is gone (its canvas is made anew, its page is another): its entries leave the line.
+    mutating func forget(_ surface: UndoSurface) {
+        done.removeAll { $0 == surface }
+        undone.removeAll { $0 == surface }
+    }
+
     /// Everything off (another page, the account changed, 全て消す).
     mutating func clear() {
         done.removeAll()
@@ -110,6 +116,11 @@ final class SurfaceUndoBook {
 
     func wrote(on surface: UndoSurface) {
         order.wrote(on: surface)
+    }
+
+    /// The surface has nothing to undo or redo any more; it stays registered.
+    func forget(_ surface: UndoSurface) {
+        order.forget(surface)
     }
 
     func cardClosed() {

@@ -43,7 +43,9 @@ struct BandInkWindow: Equatable {
 
     init(bands: [(band: AllDayBandLayout, origin: CGFloat)]) {
         pages = bands.compactMap { item in
-            guard let id = BandInkLayout.pageId(of: item.band), CardPageKey.kind(of: id) != nil else { return nil }
+            // The band's page (as the Kit's `BandInkLayout` names it): its first day says the week start in use (K-11).
+            guard let first = item.band.days.first, item.band.kind == .week || item.band.kind == .day else { return nil }
+            let id = item.band.kind == .week ? CardPageKey.bandWeek(firstDay: first) : CardPageKey.bandDay(first)
             var band = item.band
             band.bars = []
             band.laneCount = 0
@@ -192,7 +194,7 @@ final class BandInkSession: ObservableObject {
     let sync: SyncEngine
     @Published private(set) var window = BandInkWindow.empty
     /// The lowest point of the window's lines (lu below the band's top; nil without any): the band's height follows it.
-    @Published private(set) var inkBottom: CGFloat?
+    private(set) var inkBottom: CGFloat?
     /// Moved on when what the canvas shows changed without it (another window, an update, an erase).
     private(set) var version = 0
     /// Moved on by 「全て消す」 and 「消して始める」: a canvas of before writes nothing, and its ↶ is gone.
@@ -437,6 +439,18 @@ final class BandInkSession: ObservableObject {
         return true
     }
 
+    /// Takes lines `addAndSave` put here back (their originals could not leave, `BandRestore`): tombstoned, so no device keeps them.
+    func takeBack(_ ids: [String], from pageId: String, at ms: Int) {
+        guard !savePaused, var slot = slots[pageId] ?? (writes ? PageSlot(page: read(pageId)) : nil) else { return }
+        let was = slot.page.updatedAt
+        slot.page.remove(ids: ids, at: ms)
+        slot.page.updatedAt = Self.raised(slot.page.updatedAt, over: was, now: InkPage.itemClock(clock()))
+        slot.dirty = true
+        slots[pageId] = slot
+        changed()
+        saveAll()
+    }
+
     // MARK: Saving
 
     /// `saveAll()` 1.5 s after the last call.
@@ -630,6 +644,12 @@ final class BandInkModel: ObservableObject {
     private(set) var ledger: InkLedger
     private(set) var paper: BandInkPaper
     @Published private(set) var selection: Selection?
+    /// `BandInkSession.inkBottom`, taken over only while no pen is on the band: its height never changes under a line.
+    @Published private(set) var inkBottom: CGFloat?
+    /// The selection changed (the lasso's box).
+    var onSelection: ((CGRect?) -> Void)?
+    /// The eraser took lines away and has left the band: how many (the toolbar's eraser goes back to the pen, as on the paper).
+    var onEraseEnded: ((Int) -> Void)?
     /// The canvas shows this drawing (it holds it when this returns).
     var showDrawing: ((PKDrawing) -> Void)?
     /// What the canvas holds now.
@@ -656,6 +676,8 @@ final class BandInkModel: ObservableObject {
     private var touchedWithEraser = false
     private var moving = false
     private var recentAdds: [(at: TimeInterval, id: String)] = []
+    private var erased = 0
+    private var erasedAt: TimeInterval?
 
     private let deviceId: String?
     private let nowMs: () -> Int
@@ -697,6 +719,17 @@ final class BandInkModel: ObservableObject {
     /// A pen or the wait after it: nothing replaces the drawing or moves the canvas.
     var isBusy: Bool { penDown || settling || moving }
 
+    /// The lasso's lines are off the canvas, following the pen.
+    var isMoving: Bool { moving }
+
+    /// The lasso's lines.
+    var selectedStrokes: [InkStroke] { ledger.strokes(ids: selection?.ids ?? []) }
+
+    private func takeHeight() {
+        guard !isBusy, session.inkBottom != inkBottom else { return }
+        inkBottom = session.inkBottom
+    }
+
     /// The session's window or a page changed from outside: shown now, or when the pen has left.
     func refresh() {
         guard session.version != loadedVersion, !isBusy else { return }
@@ -725,6 +758,7 @@ final class BandInkModel: ObservableObject {
         paper = next
         loadedVersion = session.version
         loadedEpoch = session.epoch
+        takeHeight()
     }
 
     /// The ledger's drawing goes on the canvas; the selection keeps its lines that are still there.
@@ -763,7 +797,11 @@ final class BandInkModel: ObservableObject {
         // A line that was refused, or one the canvas lost without the eraser: the canvas shows what the ledger holds.
         if rebuild || change.needsRebuild { showDrawing?(ledger.drawing()) }
         guard !change.isEmpty else { return false }
-        if !change.removedIds.isEmpty { reselect() }
+        if !change.removedIds.isEmpty {
+            erased += change.removedIds.count
+            erasedAt = uptime()
+            reselect()
+        }
         for page in screened.crossed(change.added) { onStrokeBudget?(.many, page) }
         stepped()
         return wrote
@@ -774,6 +812,7 @@ final class BandInkModel: ObservableObject {
     private func handOver() -> Bool {
         let journal = ledger.journal
         ledger.journal = []
+        defer { takeHeight() }
         return session.canvasWrote(journal, ledgerPage: ledger.page, epoch: loadedEpoch, version: loadedVersion)
     }
 
@@ -880,6 +919,7 @@ final class BandInkModel: ObservableObject {
         showDrawing = nil
         heldDrawing = nil
         onRest = nil
+        onSelection = nil
         clearSelection()
         refresh()
     }
@@ -902,7 +942,13 @@ final class BandInkModel: ObservableObject {
             case .redo: redoStep()
             }
         }
+        takeHeight()
         onRest?()
+        if erased > 0 {
+            let count = erased
+            erased = 0
+            onEraseEnded?(count)
+        }
     }
 
     // MARK: ↶ ↷ (one surface of `SurfaceUndoBook`)
@@ -952,7 +998,9 @@ final class BandInkModel: ObservableObject {
     private func setSelection(_ ids: [String]) {
         let live = ledger.strokes(ids: ids).map(\.id)
         let next = ledger.paperBounds(ids: live).map { Selection(ids: live, bounds: $0) }
-        if next != selection { selection = next }
+        guard next != selection else { return }
+        selection = next
+        onSelection?(next?.bounds)
     }
 
     private func reselect() {
@@ -1030,6 +1078,9 @@ final class BandInkModel: ObservableObject {
     /// How long a line this canvas added may still be a tap's dot (the paper's `recentAddWindow`, `singleTapDotWindow`).
     static let recentAddWindow: TimeInterval = 2
     static let dotWindow: TimeInterval = 1
+
+    /// The eraser took a line away within the last second (the touch of the tap that is told now).
+    var erasedJustNow: Bool { erasedAt.map { uptime() - $0 < Self.dotWindow } ?? false }
 
     /// The dots a finger's taps drew at `point` (lu) go, as one step: lines of the last second, at most 16 pt across, within 24 pt
     /// (the paper's rule, `InkCanvasView.Coordinator.dotStrokeIds`).

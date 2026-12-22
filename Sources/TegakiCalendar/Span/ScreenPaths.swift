@@ -199,6 +199,8 @@ final class ScreenPaths: ObservableObject {
     /// paths: every boundary below calls it right after the grid's session. It holds nothing until the screen turns it on
     /// (`BandInkSession.isOn`).
     let band: BandInkSession
+    /// The band's ledger and ↶ ↷, for its canvas (made when the screen first asks).
+    private(set) lazy var bandInk = BandInkModel(session: band, deviceId: PencilPhone.deviceMark())
     /// Screenshot mode (its engine never writes; nothing is remembered; the one-page path reads the demo page).
     let screenshot: Bool
     /// Screenshot mode's arguments (`ScreenshotMode.current`; nil in normal use): the joined pages' arguments of §3.12
@@ -273,7 +275,7 @@ final class ScreenPaths: ObservableObject {
     private(set) var eraseAndStartWaits = false
     /// The window (`SpanSession.id`) 「今日」's last `Today.reveal` was made for (S6, review S6-LT-1): its rect is in that
     /// window's band lu. Only that window's canvas is handed it (`revealRect(_:for:)`).
-    private(set) var revealWindowId: String?
+    var revealWindowId: String?
     /// 1.4.3 (review UX-3): 「今日」's mark on a window of months or years (`TodayMark`): made by `today`, read by `carriedFocus`,
     /// let go by `forgetToday()`.
     private var todayMark: TodayMark?
@@ -960,6 +962,14 @@ final class ScreenPaths: ObservableObject {
         case .erasing:
             return nil
         }
+    }
+
+    /// 1.8 (docs/R1_8_CONTRACT.md §3.11; role B): the band's handwriting of the shown grid page, for its PDF; nil: no line on it.
+    func pdfBand(of gridPageId: String) -> InkPage? {
+        guard let id = BandRestore.bandPageId(of: gridPageId), band.isShown else { return nil }
+        band.collect?()
+        guard let page = band.page(id), page.liveStrokeCount > 0 else { return nil }
+        return page
     }
 
     /// 1.7 (§3.5): the real page `pageId` as the path on the screen holds it (the window's slot or the one page), for the
