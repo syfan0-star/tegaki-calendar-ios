@@ -110,9 +110,11 @@ enum MediaRules {
             }
         case .unreferenced(let at):
             switch phase {
-            case .local, .uploading:
+            case .local:
                 return .orphan(since: at, sent: false)
-            case .synced, .missing:
+            case .uploading, .synced, .missing:
+                // A body being sent may reach iCloud (「sent」 is "has or may have"): the clean-up asks iCloud first, so
+                // another device's erase keeps the row and the record is not left behind without one.
                 return .orphan(since: at, sent: true)
             case .orphan, .deleted:
                 return phase

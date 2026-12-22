@@ -527,6 +527,27 @@ final class MediaSyncTests: XCTestCase {
         XCTAssertFalse(rig.cloud.calls.contains(.delete))
     }
 
+    /// A body taken off its page while its save is out, then another device's erase: the row stays as a sent orphan, so
+    /// the record the save leaves in iCloud is still the clean-up's (not left there with no row).
+    func testABodyUnreferencedWhileItIsSentStaysTheCleanUpsAfterAnErase() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        await sync.scan(pages: [])
+        try await rig.cloud.ensureZone()
+        let a = try rig.local(1)
+        rig.cloud.pause(.save)
+        sync.pageEdited(MediaFixtures.page(page, photos: [a.sha]))
+        try await Self.wait { rig.cloud.isPaused }
+        XCTAssertEqual(rig.store.phase(a.sha), .uploading)
+        sync.pageEdited(MediaFixtures.page(page))
+        sync.pageDeleted(page)
+        XCTAssertEqual(rig.store.phase(a.sha), .orphan(since: rig.now, sent: true))
+        rig.cloud.resume()
+        await sync.waitUntilIdle()
+        XCTAssertNotNil(rig.cloud.records[rig.name(a.sha)], "the save reached iCloud")
+        XCTAssertEqual(rig.store.phase(a.sha), .orphan(since: rig.now, sent: true), "and the clean-up knows it")
+    }
+
     // MARK: - The scan (§3.7)
 
     /// A body put on a page while the scan reads the pages off the main actor stays referenced after the scan.
