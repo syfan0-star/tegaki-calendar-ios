@@ -32,10 +32,11 @@
 # photo is never taken again (one taken alone would split its pair); the bands, the week memo and the margins are
 # (testBands, testWeekMemo, testOldVersionMargins: the photo's test alone, its other photos checked, not used); its
 # lines are the "span-shots UI: <name> " line without ";trace=…" (and the iPhone's "span cap:" lines without
-# " waited=…s"), or the margin's "span margin shot:" line as it is; its own count for stop form B and its own 600 s.
-# One handwriting retake on a device at most in that step: inkp_app runs first, and a device whose own photo was taken
-# again has its palette photo not taken again (with -again and the margins' re-take: one more xcodebuild on a device
-# at most). A short photo is taken again only when it is the device's one short photo; not when two or more are short
+# " waited=…s"), or the margin's "span margin shot:" line as it is; its own count for stop form B and its own 600 s;
+# stop form A for ipad11-portrait-week-boundary (the photo that stopped 1.6.1's V); a used complete retake is told as a
+# residual case read on take 1 (no "handwriting late": a retake is another launch). One handwriting retake on a device at
+# most in that step: inkp_app runs first, and a device whose own photo was taken again has its palette photo not taken
+# again (with -again and the margins' re-take: one more xcodebuild on a device at most). A short photo is taken again only when it is the device's one short photo; not when two or more are short
 # (stop form C), its first line is missing, not once, or says ok=no (span-my: ok=no or same=no), the device already had
 # one more xcodebuild (span-shots-app's -again or its margins' re-take; span-shots-my's -again), the device's last
 # xcodebuild did not end with 0 (span-my, span-app), it is a photo of span-my's or span-app's shift
@@ -421,6 +422,13 @@ inkp_device() {  # inkp_device <palette|my|app>: the check, and the retake of a 
     case "$K:$B" in
       palette:ipad13-portrait-month-top|my:ipad13-portrait-month-overview)
         echo "::warning::$ID: $B: stop-and-read form A of the V4 declaration (the photo V3 found short is short again at take 1; read even if its retake is complete)."
+        inkp_step "stop A $ID $B (short again at take 1)"
+        ;;
+      app:ipad11-portrait-week-boundary)
+        # N229: the photo that stopped 1.6.1's V (run 51001338929, R-1) is a stop-A photo as 0k-52 made V3's: on the
+        # iPad Air 11-inch it is the first app launch since the boot, and its retake runs later in the device's life, so
+        # a complete retake says nothing of that first launch.
+        echo "::warning::$ID: $B: stop-and-read form A (N229: the photo that stopped 1.6.1's V is short again at take 1; read even if its retake is complete)."
         inkp_step "stop A $ID $B (short again at take 1)"
         ;;
     esac
@@ -855,7 +863,13 @@ inkp_device() {  # inkp_device <palette|my|app>: the check, and the retake of a 
     done
     case "$RESULT" in
       complete)
-        echo "::notice::$ID: $SB: its handwriting was short ($SPX px in $STILES tiles, box ${SBOX:-?}); taken again, complete; lines the same; strong pixels inside the box (one occurrence of \"handwriting late\"; the first take is ink-retake/$SB.first-png)."
+        if [ "$K" = app ]; then
+          # N229: a retake is a new launch, so it does not show the handwriting late in the same launch; the reader
+          # counts take 1 (the photo the step's check N193 no longer sees once the retake is in place).
+          echo "::notice::$ID: $SB: its handwriting was short ($SPX px in $STILES tiles, box ${SBOX:-?}); taken again, complete; lines the same; strong pixels inside the box (a residual case of unknown kind, read on take 1: ink-retake/$SB.first-png; the photo in place is the retake)."
+        else
+          echo "::notice::$ID: $SB: its handwriting was short ($SPX px in $STILES tiles, box ${SBOX:-?}); taken again, complete; lines the same; strong pixels inside the box (one occurrence of \"handwriting late\"; the first take is ink-retake/$SB.first-png)."
+        fi
         WHY="-"
         ;;
       "stayed short")
