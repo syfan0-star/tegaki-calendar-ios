@@ -4217,3 +4217,23 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # too, though both of that class skip on the iPhone 17), as 1.6.1 gave it "date-rows UI:" (N227). One line, no
       # other change.
 ```
+
+## N250 · job build-and-test · two places: steps "Run KitChecks (macOS)" and "Test TegakiKit (macOS)", a new line `continue-on-error: ${{ startsWith(github.ref_name, 'r17-q-m1') }}` after `- name:` · new in 1.7 D1 (D1c's mutation branches)
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §5.7, §6.1; the lead's decision 1 after the D1c preparation, wiring c2): on the
+      # mutation branches only (names that start with 'r17-q-m1': r17-q-m1 and r17-q-m1-<group> of §5.7), a red
+      # KitChecks or swift test no longer stops the job. All 10 rows of group a and RI-1 of group e turn a Kit step
+      # red, and the steps after the Kit ("Build for the iOS Simulator", "Run unit tests on the simulator", and
+      # "Test TegakiKit (macOS)" itself after a red KitChecks) have the default success(), so without this
+      # r17-q-m1-a, r17-q-m1-e and r17-q-m1 would run no app unit test. On those branches the two steps end green
+      # (and so does the job when only the Kit failed): the Kit side is read from the log (KitChecks' "FAIL:" lines
+      # and swift test's failed test names), and the local per-row Kit measurements are the authority for the Kit
+      # (group a's tree cannot show the union: RI-3 stops the Kit test bundle at PaperItemTests.swift:340, RI-3 and
+      # RI-6 stop KitChecks at PaperItemChecks.swift:258). The three steps "... (after a failed KitChecks)" (N21,
+      # N22, N242, if: failure()) do not run there after a red KitChecks; the mutation branches need no fixtures.
+      # Every other name gives false, so r17, r17-quick, r17-q-<name>, r17-w-<name>, r17-alt-<name> and r17-plan keep
+      # both steps as before (a red Kit step fails the job and the steps after it do not run); r161's and main's own
+      # build.yml are not touched. Evaluated locally (eval_ifs with continue-on-error, 22 names): only the names
+      # starting with r17-q-m1 give true, and no if:, env value or trigger of any job or step changes.
+```
