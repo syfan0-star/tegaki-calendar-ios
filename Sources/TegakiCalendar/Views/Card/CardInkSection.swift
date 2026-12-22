@@ -82,6 +82,18 @@ struct CardInk: Equatable {
     }
 
     /// A page as `InkGather` reads it.
+    /// The group's lines cropped to their bounds + 12 lu and fitted into `maxSize` (the crop of the frozen snapshot,
+    /// `LassoGeometry.snapshotLayout`), drawn by the frozen `InkSnapshot` at the window's `scale` on a clear ground (the
+    /// card puts white paper under it). nil when nothing can be drawn.
+    @MainActor
+    static func picture(_ group: CardInkGroup, maxSize: CGSize, scale: CGFloat) -> (image: UIImage, size: CGSize)? {
+        let boxes = group.strokes.compactMap { s in group.cells[s.cell].flatMap { s.paperBounds(cellOrigin: $0.origin) } }
+        guard let bbox = LassoGeometry.union(boxes), let layout = LassoGeometry.snapshotLayout(bbox: bbox, maxSize: maxSize),
+              let image = InkSnapshot.image(strokes: group.strokes, cells: group.cells, bounds: layout.rect, zoom: layout.zoom, scale: scale)
+        else { return nil }
+        return (image, layout.size)
+    }
+
     static func gatherPage(_ page: InkPage) -> InkGather.Page {
         InkGather.Page(pageId: page.pageId, strokes: ReliefDayScores.strokes(of: page))
     }
@@ -150,6 +162,7 @@ private struct CardInkPicture: View {
     var large: Bool
     var onShowSource: (String) -> Void
 
+    @Environment(\.displayScale) private var displayScale
     @State private var image: UIImage?
     @State private var width: CGFloat = 0
 
@@ -185,8 +198,7 @@ private struct CardInkPicture: View {
         }
         .task(id: TaskKey(group: group, width: width)) {
             guard width > 0 else { return }
-            image = InkSnapshot.render(strokes: group.strokes, cells: group.cells,
-                                       maxSize: CGSize(width: width, height: large ? width : width * 0.6))
+            image = CardInk.picture(group, maxSize: CGSize(width: width, height: large ? width : width * 0.6), scale: displayScale)?.image
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(group.source?.title ?? "")

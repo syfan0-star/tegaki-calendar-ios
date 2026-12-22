@@ -94,41 +94,80 @@ final class ReliefDayIndexTests: XCTestCase {
         await second.start()
         XCTAssertEqual(second.lastLaunch?.rebuilt, false, "the saved table is read, not built again (RF-45)")
         XCTAssertEqual(second.lastLaunch?.decoded, [], "no page is decoded")
-        XCTAssertEqual(second.lastLaunch?.filesRead, Self.pages.count, "each file's stamp is read from its bytes, once")
+        XCTAssertEqual(second.lastLaunch?.filesRead, 0)
+        XCTAssertEqual(source.reads, 0, "no page file is opened: the pages are only listed")
         XCTAssertEqual(second.table, first.table)
         XCTAssertTrue(second.isBuilt)
     }
 
-    func testOnlyTheNewTheChangedAndTheGonePagesAreTouched() async {
+    /// The changed page of these tests: y-2027 with one more line, saved later.
+    private static let changedYear = page("y-2027", [stroke(3, cell: .yearDay(month: 3, day: 3)), stroke(30, cell: .yearDay(month: 3, day: 9))],
+                                          at: 1_900_000_500_000)
+
+    func testOnlyTheNewTheChangedAndTheGonePagesAreOpened() async {
         let source = CountingPages(Self.pages)
         let first = index(source)
         await first.start()
         first.writeNow()
+        // The year page is saved, the app ends before the table is written (the journal holds it).
+        first.pageSaved(Self.changedYear)
+        XCTAssertEqual(first.journal, ["y-2027": Self.changedYear.updatedAt])
 
         var pages = Self.pages.filter { $0.pageId != "d-2027-03-05" }
-        let changed = Self.page("y-2027", [Self.stroke(3, cell: .yearDay(month: 3, day: 3)), Self.stroke(30, cell: .yearDay(month: 3, day: 9))],
-                                at: 1_800_000_500_000)
-        pages[pages.firstIndex { $0.pageId == "y-2027" }!] = changed
+        pages[pages.firstIndex { $0.pageId == "y-2027" }!] = Self.changedYear
         pages.append(Self.page("d-2027-03-09", [Self.stroke(40, cell: .grid)]))
         let later = CountingPages(pages)
         let second = index(later)
         await second.start()
         XCTAssertEqual(second.lastLaunch?.rebuilt, false)
-        XCTAssertEqual(second.lastLaunch?.decoded.sorted(), ["d-2027-03-09", "y-2027"], "the new page and the changed one only")
+        XCTAssertEqual(second.lastLaunch?.decoded, ["d-2027-03-09", "y-2027"], "the new page and the journal's changed one only")
+        XCTAssertEqual(later.reads, 2, "the other pages are not opened")
         XCTAssertEqual(second.lastLaunch?.dropped, ["d-2027-03-05"], "the gone page is dropped")
         XCTAssertEqual(second.table, ReliefDayTable(reading: pages), "the same table as a full read")
     }
 
     func testAPageNewerThanTheTablesWrittenTimeIsReadAgain() async {
         let source = CountingPages(Self.pages)
-        let first = ReliefDayIndex(fileURL: file, source: source, clock: { 1_000 })
+        let first = ReliefDayIndex(fileURL: file, source: source, clock: { 1_900_000_000_000 })
         await first.start()
         first.writeNow()
-        let second = index(source)
+        XCTAssertEqual(first.journal, [:], "writing the table empties the journal")
+        let saved = Self.changedYear
+        first.pageSaved(saved) // and the app ends: the table was written before it
+        let pages = Self.pages.map { $0.pageId == "y-2027" ? saved : $0 }
+
+        let second = index(CountingPages(pages))
         await second.start()
-        XCTAssertEqual(second.lastLaunch?.rebuilt, false)
-        XCTAssertEqual(second.lastLaunch?.decoded.count, Self.pages.filter { $0.updatedAt > 1_000 }.count,
-                       "every page whose updatedAt is newer than the written time is decoded again (L293 5)")
+        XCTAssertEqual(second.lastLaunch?.decoded, ["y-2027"], "updatedAt newer than the table's written time: read again (L293 5)")
+        XCTAssertEqual(second.table.pages["y-2027"]?.ink, ["2027-03-03", "2027-03-09"])
+        XCTAssertEqual(second.journal, ["y-2027": saved.updatedAt], "kept until the table is written again")
+        second.writeNow()
+        XCTAssertEqual(second.journal, [:])
+
+        let third = index(CountingPages(pages))
+        await third.start()
+        XCTAssertEqual(third.lastLaunch?.decoded, [], "written: nothing to read again")
+    }
+
+    func testAJournalLeftOverAfterTheTableWasWrittenReadsNothing() async throws {
+        let source = CountingPages(Self.pages)
+        let first = ReliefDayIndex(fileURL: file, source: source, clock: { 1_900_000_000_000 })
+        await first.start()
+        first.writeNow()
+        // The app ended between writing the table and emptying the journal: the journal names a page the table already read.
+        let journal = folder.appendingPathComponent("relief-days.journal")
+        let stamp = try XCTUnwrap(first.stamps["y-2027"])
+        try ReliefDayIndex.Journal.data(["y-2027": stamp]).write(to: journal)
+        let second = index(source)
+        source.reads = 0
+        await second.start()
+        XCTAssertEqual(second.lastLaunch?.decoded, [], "older than the written time and the same as the table's: not read")
+        XCTAssertEqual(source.reads, 0)
+
+        try Data("broken".utf8).write(to: journal)
+        let third = index(source)
+        await third.start()
+        XCTAssertEqual(third.lastLaunch?.rebuilt, true, "a journal that cannot be read: every page is read")
     }
 
     func testATableOfAnotherFormIsBuiltAgain() async throws {

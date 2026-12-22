@@ -7,18 +7,23 @@ import Layout
 /// count the other pages' handwriting and items of a day without opening their files. Rebuildable: never synced, never
 /// exported, no saved name of its own beyond the cache file, and no file date or size is read.
 ///
-/// - Launch (`start()`): the saved table is read; each page file's `updatedAt` is read from its bytes without decoding
-///   (`MediaSync.updatedAt(in:)`), and only the pages that are new, whose stamp differs from the one the table kept, or
-///   whose `updatedAt` is newer than the moment the table was written are decoded and replaced (L293 5). Pages that are
-///   gone are dropped. Only when there is no table, or one of another form, is every page decoded (in the background).
+/// - Launch (`start()`): the saved table is read and the page ids are listed (`MediaPageSource.pageIds()`; no page file is
+///   opened for it). Only the pages that are new (not in the table), and the pages of the journal whose `updatedAt` is
+///   newer than the moment the table was written or differs from the one the table read, are opened, decoded and replaced
+///   (L293 5, 0r-80). Pages that are gone are dropped. Only when there is no table, one of another form, or a journal that
+///   cannot be read, is every page decoded (in the background).
+/// - The journal (`relief-days.journal`, next to the table): page id → `updatedAt` of each page saved, arrived or read
+///   again since the table was last written. It is written (atomically, a few bytes) at once when a page comes in, and
+///   emptied when the table is written: a page saved just before the app ends, whose table was not written yet, is read
+///   again at the next launch without opening the other pages.
 /// - While the app runs: a page saved, arrived or removed is put in alone (`pageSaved`, `pageArrived`, `pageRemoved`); the
 ///   page ids of `PaperItemsBoard.didChange` are read again from their files (`reread`). `reset()` after 「全て消す」 and
-///   the change of account.
+///   the change of account. A page file changed by any other path is not seen until it comes through one of these.
 /// - Until the table is built (`isBuilt`), the other pages' handwriting is not counted (`ReliefDayScores` takes nil); once
 ///   it is, `didChange` is posted once (the papers draw again).
 ///
 /// The file: one line of JSON (`{"stamps":{…},"v":1,"writtenAt":…}`), a line feed, then the Kit table's own bytes
-/// (`ReliefDayTable.encoded()`, compact JSON without a raw line feed).
+/// (`ReliefDayTable.encoded()`, compact JSON without a raw line feed). The journal: `{"pages":{id: updatedAt},"v":1}`.
 @MainActor
 final class ReliefDayIndex {
     /// The screen's index.
@@ -40,10 +45,13 @@ final class ReliefDayIndex {
     private(set) var isBuilt = false
     /// The `updatedAt` each page had when its entry was made.
     private(set) var stamps: [String: Int] = [:]
+    /// Page id → `updatedAt` of the pages that came in since the table was last written (the journal's file says the same).
+    private(set) var journal: [String: Int] = [:]
     /// What the last `start()` did (the tests count the reads, RF-45).
     private(set) var lastLaunch: LaunchReport?
 
     private let fileURL: URL
+    private let journalURL: URL
     private let source: any MediaPageSource
     private let clock: () -> Int
     private var loading = false
@@ -59,7 +67,9 @@ final class ReliefDayIndex {
     ///   - clock: milliseconds since 1970 (the `writtenAt` of the file).
     init(fileURL: URL? = nil, source: (any MediaPageSource)? = nil,
          clock: @escaping () -> Int = { Int((Date().timeIntervalSince1970 * 1000).rounded()) }) {
-        self.fileURL = fileURL ?? Self.defaultFileURL()
+        let url = fileURL ?? Self.defaultFileURL()
+        self.fileURL = url
+        self.journalURL = url.deletingPathExtension().appendingPathExtension("journal")
         self.source = source ?? InkPageFiles(store: InkPageStore())
         self.clock = clock
     }
@@ -77,7 +87,7 @@ final class ReliefDayIndex {
     struct LaunchReport: Equatable, Sendable {
         /// Every page was decoded (no table, or one of another form).
         var rebuilt: Bool
-        /// The page files whose bytes were read (each once).
+        /// The page files opened (each once): the new pages and the journal's changed pages, or every page on a rebuild.
         var filesRead: Int
         /// The pages decoded in full (the slow part, RP-3).
         var decoded: [String]
@@ -98,25 +108,30 @@ final class ReliefDayIndex {
         guard !loading else { return }
         loading = true
         isBuilt = false
+        // The journal is read here, before any page of this launch comes in (a few bytes); pages saved meanwhile are added.
+        let savedJournal: [String: Int]? = (try? Data(contentsOf: journalURL)).map { Journal.pages(in: $0) ?? Journal.broken } ?? [:]
+        if let savedJournal, savedJournal != Journal.broken { journal.merge(savedJournal) { now, _ in now } }
         let url = fileURL, source = source, mine = generation
         let loaded = await Task.detached(priority: .utility) {
-            Self.load(saved: try? Data(contentsOf: url), source: source)
+            Self.load(saved: try? Data(contentsOf: url), journal: savedJournal, source: source)
         }.value
         guard mine == generation else { return } // a reset came meanwhile: its empty table stands
         apply(loaded)
     }
 
-    /// The launch's work, pure but for reading `source`: the plan of the Kit table (`launchPlan`), then each kept page's
-    /// stamp from its bytes; a page is decoded when it is new, when its bytes cannot give a stamp, when the stamp differs
-    /// from the kept one, or when it is newer than the moment the table was written.
-    nonisolated static func load(saved: Data?, source: any MediaPageSource) -> Loaded {
+    /// The launch's work, pure but for reading `source`: the plan of the Kit table (`launchPlan`: the new pages to read and
+    /// the gone pages to drop), and the pages of `journal` whose `updatedAt` is newer than the moment the table was
+    /// written, or differs from the one the table read. Only those page files are opened. `journal` nil (a journal that
+    /// cannot be read) or `Journal.broken`: every page is read.
+    nonisolated static func load(saved: Data?, journal: [String: Int]?, source: any MediaPageSource) -> Loaded {
         let ids = source.pageIds()
-        let envelope = saved.flatMap(Envelope.init(data:))
+        let present = Set(ids)
+        let envelope = journal == nil || journal == Journal.broken ? nil : saved.flatMap(Envelope.init(data:))
         let plan = ReliefDayTable.launchPlan(saved: envelope?.table, pageIds: ids)
         var report = LaunchReport(rebuilt: false, filesRead: 0, decoded: [], dropped: [])
         var stamps: [String: Int] = [:]
         var table: ReliefDayTable
-        let toDecode: Set<String>
+        var toDecode: Set<String>
         switch plan {
         case .rebuild(let read):
             report.rebuilt = true
@@ -127,21 +142,16 @@ final class ReliefDayIndex {
             report.dropped = dropped
             toDecode = Set(read)
             stamps = (envelope?.stamps ?? [:]).filter { saved.contains(pageId: $0.key) }
-        }
-        let writtenAt = envelope?.writtenAt ?? 0
-        for id in ids.sorted() {
-            guard let json = source.pageJSON(id) else {
-                // The file cannot be read now: it is not counted (and is read again at the next launch).
-                table.remove(pageId: id)
-                stamps[id] = nil
-                continue
+            let writtenAt = envelope?.writtenAt ?? 0
+            for (id, updatedAt) in journal ?? [:] where present.contains(id) {
+                if updatedAt > writtenAt || stamps[id] != updatedAt { toDecode.insert(id) }
             }
+        }
+        for id in toDecode.sorted() {
             report.filesRead += 1
-            let stamp = MediaSync.updatedAt(in: json)
-            let changed = toDecode.contains(id) || stamp == nil || stamps[id] != stamp || (stamp ?? 0) > writtenAt
-            guard changed else { continue }
             report.decoded.append(id)
-            guard let page = try? InkPageCodec.decode(json) else {
+            guard let json = source.pageJSON(id), let page = try? InkPageCodec.decode(json) else {
+                // The file cannot be read now: it is not counted (and is read again at the next launch: no entry).
                 table.remove(pageId: id)
                 stamps[id] = nil
                 continue
@@ -161,7 +171,8 @@ final class ReliefDayIndex {
         let changes = pending
         pending = []
         for change in changes { perform(change, post: false) }
-        scheduleWrite()
+        let report = loaded.report
+        if report.rebuilt || !report.decoded.isEmpty || !report.dropped.isEmpty || !journal.isEmpty { scheduleWrite() }
         NotificationCenter.default.post(name: Self.didChange, object: self)
     }
 
@@ -172,19 +183,29 @@ final class ReliefDayIndex {
         case removed(String)
     }
 
-    /// A page this device saved: its entry is replaced.
+    /// A page this device saves: its entry is replaced, and the page goes into the journal at once. Call it just before
+    /// the store writes the page (or right after): a launch after a crash then reads that page again.
     func pageSaved(_ page: InkPage) {
+        note(page)
         enqueue(.page(page))
     }
 
-    /// A page that arrived from the other device (after its merge): its entry is replaced.
+    /// A page that arrived from the other device (after its merge): its entry is replaced (and journalled).
     func pageArrived(_ page: InkPage) {
+        note(page)
         enqueue(.page(page))
     }
 
-    /// A page that is gone (removed here or on the other device).
+    /// A page that is gone (removed here or on the other device). The launch drops it by the listing.
     func pageRemoved(_ pageId: String) {
+        if journal.removeValue(forKey: pageId) != nil { writeJournal() }
         enqueue(.removed(pageId))
+    }
+
+    private func note(_ page: InkPage) {
+        guard journal[page.pageId] != page.updatedAt else { return }
+        journal[page.pageId] = page.updatedAt
+        writeJournal()
     }
 
     /// Reads the pages `pageIds` again from their files (the page ids of `PaperItemsBoard.didChange`), off the main actor.
@@ -196,6 +217,7 @@ final class ReliefDayIndex {
         }.value
         guard mine == generation else { return }
         for (id, page) in read {
+            if let page { note(page) }
             enqueue(page.map(Change.page) ?? .removed(id))
         }
     }
@@ -219,6 +241,8 @@ final class ReliefDayIndex {
         pending = []
         table = ReliefDayTable()
         stamps = [:]
+        journal = [:]
+        writeJournal()
         isBuilt = true
         scheduleWrite()
         NotificationCenter.default.post(name: Self.didChange, object: self)
@@ -264,14 +288,47 @@ final class ReliefDayIndex {
         }
     }
 
-    /// Writes the table now (the tests, and before the app goes to the background).
+    /// Writes the table now (the tests, and before the app goes to the background), then empties the journal. Nothing is
+    /// written before the table is built (a half-read table is never saved as a whole one).
     func writeNow() {
         writeTask?.cancel()
         writeTask = nil
+        guard isBuilt else { return }
         let data = Envelope(writtenAt: clock(), stamps: stamps, table: table.encoded()).data()
         let url = fileURL
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: url, options: [.atomic])
+        guard (try? data.write(to: url, options: [.atomic])) != nil else { return } // the journal stays
+        journal = [:]
+        writeJournal()
+    }
+
+    /// The journal's file now (atomic; removed when empty).
+    private func writeJournal() {
+        if journal.isEmpty {
+            try? FileManager.default.removeItem(at: journalURL)
+            return
+        }
+        try? FileManager.default.createDirectory(at: journalURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? Journal.data(journal).write(to: journalURL, options: [.atomic])
+    }
+
+    /// The journal's form: `{"pages":{id: updatedAt},"v":1}`.
+    enum Journal {
+        /// Stands for a journal whose bytes cannot be read (every page is read at the launch).
+        nonisolated static let broken: [String: Int] = ["": -1]
+
+        /// nil when the bytes are not of this form.
+        nonisolated static func pages(in data: Data) -> [String: Int]? {
+            guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  (object["v"] as? Int) == ReliefDayIndex.envelopeVersion,
+                  let pages = object["pages"] as? [String: Int] else { return nil }
+            return pages
+        }
+
+        nonisolated static func data(_ pages: [String: Int]) -> Data {
+            let object: [String: Any] = ["v": ReliefDayIndex.envelopeVersion, "pages": pages]
+            return (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])) ?? Data()
+        }
     }
 
     // MARK: - The file
