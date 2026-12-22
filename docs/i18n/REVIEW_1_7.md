@@ -155,7 +155,7 @@ ja の元（`docs/store/ja/whatsnew.txt`。source-ja は同じ 6 つの点 → �
 | `paste.label`（メニューの項目と札の名前） | 文字の札 | Text Label | Textetikett | Étiquette de texte | Etiqueta de texto | Etichetta di testo | Etiqueta de texto | 텍스트 라벨 | 文字标签 | 文字標籤 |
 
 - 語を選んだわけ: 「貼る」の en を Paste にすると、iOS の「ペースト」（クリップボード）と取り違える。Insert はファイルの中に物を入れる時の iOS・iPadOS の言い方（Pages・Notes の「挿入」）。ほかの言語もその言語の「挿入」の字。札は「付箋」の字を避けた（メモの付箋の働きと思われないため）。
-- SUPPORT の日英だけが引く字（ja / en。10 言語の字は D2 のアプリの字で決まる）: メニューの「写真」/ “Photo”、「ファイル」/ “File”、札の画面の決めのボタン「貼る」/ “Insert”、長押しのメニュー「開く」/ “Open”・「表示するページ」/ “Page to Show”・「削除」/ “Delete”、設定の節「写真と PDF」/ “Photos and PDFs”、ボタン「写真と PDF を書き出す」/ “Export Photos and PDFs”、届いていない時の「まだ届いていません」/ “Not downloaded yet”、元が無い時の「元の写真が iCloud にありません」/ “The original photo is not in iCloud”、PDF の角の「PDF・12」/ “PDF · 12”。
+- SUPPORT の日英だけが引く字（ja / en。10 言語の字は D2 のアプリの字で決まる）: メニューの「写真」/ “Photo”、「ファイル」/ “File”、札の画面の決めのボタン「貼る」/ “Insert”、長押しのメニュー「開く」/ “Open”・「表示するページ」/ “Page to Show”・「削除」/ “Delete”、設定の節「写真と PDF」/ “Photos and PDFs”、ボタン「写真と PDF を書き出す」/ “Export Photos and PDFs”、届いていない時の「まだ届いていません」/ “Not downloaded yet”、元が無い時の「元の写真が iCloud にありません」/ “The original photo is not in iCloud”（PDF は「元の PDF が iCloud にありません」/ “The original PDF is not in iCloud”。D2 の X2）、PDF の角の「PDF・12」/ “PDF · 12”。
 - 今あるアプリの字（確かめ済み）: 「指でも書く」`toolbar.fingerToggle`（Use Finger ほか 9 言語）、「取り消す」`toast.event.undo`（Undo ほか）、「元に戻す」`toolbar.undo`、「今すぐ同期」`settings.sync.now`（Sync Now）、設定の「同期」`settings.sync.header`・「データ」`settings.data.header`、「このページを PDF」`export.pdf.title`（This Page as PDF）、「この端末の手書きを全て消す」`settings.data.eraseAll`、「手書きを書き出す」`settings.data.export`。
 
 ## 3. 審査メモ（`docs/store/review-note.txt`、3,895 B。見直しの前は 3,980 B）
@@ -255,6 +255,7 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `import.pdfRefused` | app-S | この PDF は貼れません | — | `Views/PasteMenuButton.swift`（まだ） |
 | `preview.notArrived` | app-S | まだ届いていません | — | `Views/ItemPreview.swift`（まだ） |
 | `preview.lowData` | app-S | 省データモードのため、元の写真を取っていません | — | `Views/ItemPreview.swift`（まだ） |
+| `preview.lowData.pdf` | app-S | 省データモードのため、元の PDF を取っていません | — | `Views/ItemPreview.swift`（PDF の時。D2 の X2） |
 | `label.sheet.title` | app-S | 文字の札 | — | `Views/LabelSheet.swift`（まだ） |
 | `label.sheet.placeholder` | app-S | 文字を入力 | — | `Views/LabelSheet.swift`（まだ） |
 | `label.sheet.add` | app-S | 貼る | — | `Views/LabelSheet.swift`（まだ） |
@@ -286,8 +287,10 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `settings.media.export` | app-U | 写真と PDF を書き出す | — | `Views/MediaSettingsSection.swift` |
 | `settings.media.footer` | app-U | 「写真と PDF を書き出す」は、この端末にある写真と PDF を 1 つの zip ファイルにします。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入りません。 | — | `Views/MediaSettingsSection.swift` |
 | `settings.data.erase.media` | app-U | 貼った写真・PDF・文字の札も、この端末と iCloud から消えます。 | — | `Views/MediaSettingsSection.swift`・`Views/SettingsScreen.swift` |
+| `settings.data.erase.media.local` | app-U | 貼った写真・PDF・文字の札も、この端末から消えます。 | — | `Views/MediaSettingsSection.swift`・`Views/SettingsScreen.swift`（iCloud の分が消えない時。D2 の X2） |
 | `item.notArrived` | app-P | まだ届いていません | — | `Paper/PaperItemsLayer.swift` |
 | `item.missingInCloud` | app-P | 元の写真が iCloud にありません | — | `Paper/PaperItemsLayer.swift` |
+| `item.missingInCloud.pdf` | app-P | 元の PDF が iCloud にありません | — | `Paper/PaperItemsLayer.swift`・`Views/ItemPreview.swift`（PDF の時。D2 の X2） |
 | `item.pdfBadge` | app-P | PDF・%@ | 全部のページ数 | `Paper/PaperItemsLayer.swift` |
 | `spoken.item.photo` | app-P | 写真 | — | `Views/ItemAccessibility.swift`（まだ） |
 | `spoken.item.pdf`（.one・.other） | app-P | PDF、%1$@、%2$@ ページ | PDF の名前・全部のページ数 | `Views/ItemAccessibility.swift`（まだ） |
@@ -323,6 +326,7 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `import.pdfRefused` | This PDF cannot be inserted | この PDF は挿入できません | ○ |
 | `preview.notArrived` | Not downloaded yet | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
 | `preview.lowData` | The original photo was not downloaded because Low Data Mode is on | 省データモードがオンなので、元の写真はダウンロードされていません | ○ |
+| `preview.lowData.pdf` | The original PDF was not downloaded because Low Data Mode is on | 省データモードがオンなので、元の PDF はダウンロードされていません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `label.sheet.title` | Text Label | 文字のラベル | ○ |
 | `label.sheet.placeholder` | Enter text | 文字を入力 | ○ |
 | `label.sheet.add` | Insert | 挿入する | ○ |
@@ -354,8 +358,10 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `settings.media.export` | Export Photos and PDFs | 写真と PDF を書き出す | ○ |
 | `settings.media.footer` | “Export Photos and PDFs” puts the photos and PDFs on this device into one zip file. The data file from “Export Handwriting” does not contain the photos and PDFs themselves. | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
 | `settings.data.erase.media` | The photos, PDFs and text labels you inserted are also erased from this device and iCloud. | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消されます。 | ○ |
+| `settings.data.erase.media.local` | The photos, PDFs and text labels you inserted are also erased from this device. | 挿入した写真・PDF・文字のラベルも、この端末から消されます。 | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.notArrived` | Not downloaded yet | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
 | `item.missingInCloud` | The original photo is not in iCloud | 元の写真が iCloud にありません | ○ |
+| `item.missingInCloud.pdf` | The original PDF is not in iCloud | 元の PDF が iCloud にありません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
 | `spoken.item.photo` | Photo | 写真 | ○ |
 | `spoken.item.pdf`（.one・.other） | one: PDF, %1$@, %2$@ page ／ other: PDF, %1$@, %2$@ pages | PDF、%1$@、%2$@ ページ | ○ |
@@ -389,6 +395,7 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `import.pdfRefused` | Dieses PDF kann nicht eingefügt werden | この PDF は挿入できません | ○ |
 | `preview.notArrived` | Noch nicht geladen | まだ読み込まれていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
 | `preview.lowData` | Das Originalfoto wurde nicht geladen, weil der Datensparmodus aktiv ist | 省データモードが有効なので、元の写真は読み込まれていません | ○ |
+| `preview.lowData.pdf` | Das Original-PDF wurde nicht geladen, weil der Datensparmodus aktiv ist | 省データモードが有効なので、元の PDF は読み込まれていません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `label.sheet.title` | Textetikett | 文字のラベル | ○ |
 | `label.sheet.placeholder` | Text eingeben | 文字を入力 | ○ |
 | `label.sheet.add` | Einfügen | 挿入する | ○ |
@@ -420,8 +427,10 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `settings.media.export` | Fotos und PDFs exportieren | 写真と PDF を書き出す | ○ |
 | `settings.media.footer` | „Fotos und PDFs exportieren“ fasst die Fotos und PDFs auf diesem Gerät in einer ZIP-Datei zusammen. Die Datendatei von „Handschrift exportieren“ enthält die Fotos und PDFs selbst nicht. | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
 | `settings.data.erase.media` | Eingefügte Fotos, PDFs und Textetiketten werden ebenfalls von diesem Gerät und aus iCloud gelöscht. | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消されます。 | ○ |
+| `settings.data.erase.media.local` | Eingefügte Fotos, PDFs und Textetiketten werden ebenfalls von diesem Gerät gelöscht. | 挿入した写真・PDF・文字のラベルも、この端末から消されます。 | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.notArrived` | Noch nicht geladen | まだ読み込まれていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
 | `item.missingInCloud` | Das Originalfoto ist nicht in iCloud | 元の写真が iCloud にありません | ○ |
+| `item.missingInCloud.pdf` | Das Original-PDF ist nicht in iCloud | 元の PDF が iCloud にありません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
 | `spoken.item.photo` | Foto | 写真 | ○ |
 | `spoken.item.pdf`（.one・.other） | one: PDF, %1$@, %2$@ Seite ／ other: PDF, %1$@, %2$@ Seiten | PDF、%1$@、%2$@ ページ | ○ |
@@ -455,6 +464,7 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `import.pdfRefused` | Impossible d’insérer ce PDF | この PDF は挿入できません | ○ |
 | `preview.notArrived` | Pas encore téléchargé | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
 | `preview.lowData` | La photo d’origine n’a pas été téléchargée, car le mode Faibles données est activé | 省データモードがオンなので、元の写真はダウンロードされていません | ○ |
+| `preview.lowData.pdf` | Le PDF d’origine n’a pas été téléchargé, car le mode Faibles données est activé | 省データモードがオンなので、元の PDF はダウンロードされていません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `label.sheet.title` | Étiquette de texte | 文字のラベル | ○ |
 | `label.sheet.placeholder` | Saisissez du texte | 文字を入力してください | ○ |
 | `label.sheet.add` | Insérer | 挿入する | ○ |
@@ -486,8 +496,10 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `settings.media.export` | Exporter les photos et PDF | 写真と PDF を書き出す | ○ |
 | `settings.media.footer` | « Exporter les photos et PDF » réunit les photos et PDF de cet appareil dans un seul fichier zip. Le fichier de données de « Exporter l’écriture manuscrite » ne contient pas les photos et PDF eux-mêmes. | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
 | `settings.data.erase.media` | Les photos, PDF et étiquettes de texte insérés sont aussi effacés de cet appareil et d’iCloud. | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消されます。 | ○ |
+| `settings.data.erase.media.local` | Les photos, PDF et étiquettes de texte insérés sont aussi effacés de cet appareil. | 挿入した写真・PDF・文字のラベルも、この端末から消されます。 | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.notArrived` | Pas encore téléchargé | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
 | `item.missingInCloud` | La photo d’origine n’est pas dans iCloud | 元の写真が iCloud にありません | ○ |
+| `item.missingInCloud.pdf` | Le PDF d’origine n’est pas dans iCloud | 元の PDF が iCloud にありません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
 | `spoken.item.photo` | Photo | 写真 | ○ |
 | `spoken.item.pdf`（.one・.other） | one: PDF, %1$@, %2$@ page ／ other: PDF, %1$@, %2$@ pages | PDF、%1$@、%2$@ ページ | ○ |
@@ -521,6 +533,7 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `import.pdfRefused` | Este PDF no se puede insertar | この PDF は挿入できません | ○ |
 | `preview.notArrived` | Aún no descargado | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
 | `preview.lowData` | La foto original no se ha descargado porque el modo de datos reducidos está activado | 省データモードがオンなので、元の写真はダウンロードされていません | ○ |
+| `preview.lowData.pdf` | El PDF original no se ha descargado porque el modo de datos reducidos está activado | 省データモードがオンなので、元の PDF はダウンロードされていません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `label.sheet.title` | Etiqueta de texto | 文字のラベル | ○ |
 | `label.sheet.placeholder` | Escriba un texto | 文字を書いてください | ○ |
 | `label.sheet.add` | Insertar | 挿入する | ○ |
@@ -552,8 +565,10 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `settings.media.export` | Exportar fotos y PDF | 写真と PDF を書き出す | ○ |
 | `settings.media.footer` | “Exportar fotos y PDF” reúne las fotos y los PDF de este dispositivo en un archivo zip. El archivo de datos de “Exportar escritura a mano” no contiene las fotos ni los PDF en sí. | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
 | `settings.data.erase.media` | Las fotos, los PDF y las etiquetas de texto insertados también se borran de este dispositivo y de iCloud. | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消されます。 | ○ |
+| `settings.data.erase.media.local` | Las fotos, los PDF y las etiquetas de texto insertados también se borran de este dispositivo. | 挿入した写真・PDF・文字のラベルも、この端末から消されます。 | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.notArrived` | Aún no descargado | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
 | `item.missingInCloud` | La foto original no está en iCloud | 元の写真が iCloud にありません | ○ |
+| `item.missingInCloud.pdf` | El PDF original no está en iCloud | 元の PDF が iCloud にありません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
 | `spoken.item.photo` | Foto | 写真 | ○ |
 | `spoken.item.pdf`（.one・.other） | one: PDF, %1$@, %2$@ página ／ other: PDF, %1$@, %2$@ páginas | PDF、%1$@、%2$@ ページ | ○ |
@@ -587,6 +602,7 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `import.pdfRefused` | Questo PDF non può essere inserito | この PDF は挿入できません | ○ |
 | `preview.notArrived` | Non ancora scaricato | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
 | `preview.lowData` | La foto originale non è stata scaricata perché è attiva la modalità Consumo limitato di dati | 省データモードがオンなので、元の写真はダウンロードされていません | ○ |
+| `preview.lowData.pdf` | Il PDF originale non è stato scaricato perché è attiva la modalità Consumo limitato di dati | 省データモードがオンなので、元の PDF はダウンロードされていません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `label.sheet.title` | Etichetta di testo | 文字のラベル | ○ |
 | `label.sheet.placeholder` | Scriva un testo | 文字を書いてください | ○ |
 | `label.sheet.add` | Inserisci | 挿入する | ○ |
@@ -618,8 +634,10 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `settings.media.export` | Esporta foto e PDF | 写真と PDF を書き出す | ○ |
 | `settings.media.footer` | “Esporta foto e PDF” riunisce le foto e i PDF di questo dispositivo in un file zip. Il file di dati di “Esporta scrittura a mano” non contiene le foto e i PDF stessi. | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
 | `settings.data.erase.media` | Anche le foto, i PDF e le etichette di testo inseriti vengono cancellati da questo dispositivo e da iCloud. | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消されます。 | ○ |
+| `settings.data.erase.media.local` | Anche le foto, i PDF e le etichette di testo inseriti vengono cancellati da questo dispositivo. | 挿入した写真・PDF・文字のラベルも、この端末から消されます。 | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.notArrived` | Non ancora scaricato | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
 | `item.missingInCloud` | La foto originale non è in iCloud | 元の写真が iCloud にありません | ○ |
+| `item.missingInCloud.pdf` | Il PDF originale non è in iCloud | 元の PDF が iCloud にありません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
 | `spoken.item.photo` | Foto | 写真 | ○ |
 | `spoken.item.pdf`（.one・.other） | one: PDF, %1$@, %2$@ pagina ／ other: PDF, %1$@, %2$@ pagine | PDF、%1$@、%2$@ ページ | ○ |
@@ -653,6 +671,7 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `import.pdfRefused` | Não é possível inserir este PDF | この PDF は挿入できません | ○ |
 | `preview.notArrived` | Ainda não baixado | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
 | `preview.lowData` | A foto original não foi baixada porque o Modo de Economia de Dados está ativado | 省データモードがオンなので、元の写真はダウンロードされていません | ○ |
+| `preview.lowData.pdf` | O PDF original não foi baixado porque o Modo de Economia de Dados está ativado | 省データモードがオンなので、元の PDF はダウンロードされていません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `label.sheet.title` | Etiqueta de texto | 文字のラベル | ○ |
 | `label.sheet.placeholder` | Digite um texto | 文字を入力してください | ○ |
 | `label.sheet.add` | Inserir | 挿入する | ○ |
@@ -684,8 +703,10 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `settings.media.export` | Exportar fotos e PDFs | 写真と PDF を書き出す | ○ |
 | `settings.media.footer` | “Exportar fotos e PDFs” reúne as fotos e os PDFs deste dispositivo em um arquivo zip. O arquivo de dados de “Exportar escrita à mão” não contém as fotos e os PDFs em si. | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
 | `settings.data.erase.media` | As fotos, os PDFs e as etiquetas de texto inseridos também são apagados deste dispositivo e do iCloud. | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消されます。 | ○ |
+| `settings.data.erase.media.local` | As fotos, os PDFs e as etiquetas de texto inseridos também são apagados deste dispositivo. | 挿入した写真・PDF・文字のラベルも、この端末から消されます。 | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.notArrived` | Ainda não baixado | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
 | `item.missingInCloud` | A foto original não está no iCloud | 元の写真が iCloud にありません | ○ |
+| `item.missingInCloud.pdf` | O PDF original não está no iCloud | 元の PDF が iCloud にありません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
 | `spoken.item.photo` | Foto | 写真 | ○ |
 | `spoken.item.pdf`（.one・.other） | one: PDF, %1$@, %2$@ página ／ other: PDF, %1$@, %2$@ páginas | PDF、%1$@、%2$@ ページ | ○ |
@@ -719,6 +740,7 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `import.pdfRefused` | 이 PDF는 삽입할 수 없어요 | この PDF は挿入できません | ○ |
 | `preview.notArrived` | 아직 도착하지 않았어요 | まだ届いていません | ○ |
 | `preview.lowData` | 저데이터 모드가 켜져 있어서 원본 사진을 받지 않았어요 | 省データモードがオンなので、元の写真を受け取っていません | ○ |
+| `preview.lowData.pdf` | 저데이터 모드가 켜져 있어서 원본 PDF를 받지 않았어요 | 省データモードがオンなので、元の PDF を受け取っていません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `label.sheet.title` | 텍스트 라벨 | 文字のラベル | ○ |
 | `label.sheet.placeholder` | 텍스트 입력 | 文字の入力 | ○ |
 | `label.sheet.add` | 삽입 | 挿入 | ○ |
@@ -750,8 +772,10 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `settings.media.export` | 사진 및 PDF 내보내기 | 写真と PDF を書き出す | ○ |
 | `settings.media.footer` | ‘사진 및 PDF 내보내기’는 이 기기에 있는 사진과 PDF를 zip 파일 1개로 만들어요. ‘손글씨 내보내기’의 데이터 파일에는 사진과 PDF 자체는 들어가지 않아요. | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
 | `settings.data.erase.media` | 삽입한 사진, PDF, 텍스트 라벨도 이 기기와 iCloud에서 지워져요. | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消えます。 | ○ |
+| `settings.data.erase.media.local` | 삽입한 사진, PDF, 텍스트 라벨도 이 기기에서 지워져요. | 挿入した写真・PDF・文字のラベルも、この端末から消えます。 | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.notArrived` | 아직 도착하지 않았어요 | まだ届いていません | ○ |
 | `item.missingInCloud` | 원본 사진이 iCloud에 없어요 | 元の写真が iCloud にありません | ○ |
+| `item.missingInCloud.pdf` | 원본 PDF가 iCloud에 없어요 | 元の PDF が iCloud にありません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
 | `spoken.item.photo` | 사진 | 写真 | ○ |
 | `spoken.item.pdf`（.one・.other） | PDF, %1$@, %2$@페이지 | PDF、%1$@、%2$@ ページ | ○ |
@@ -785,6 +809,7 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `import.pdfRefused` | 无法插入此 PDF | この PDF は挿入できません | ○ |
 | `preview.notArrived` | 尚未下载 | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
 | `preview.lowData` | 由于低数据模式已开启，未下载原始照片 | 省データモードがオンなので、元の写真をダウンロードしていません | ○ |
+| `preview.lowData.pdf` | 由于低数据模式已开启，未下载原始 PDF | 省データモードがオンなので、元の PDF をダウンロードしていません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `label.sheet.title` | 文字标签 | 文字のラベル | ○ |
 | `label.sheet.placeholder` | 输入文字 | 文字を入力 | ○ |
 | `label.sheet.add` | 插入 | 挿入 | ○ |
@@ -816,8 +841,10 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `settings.media.export` | 导出照片和 PDF | 写真と PDF を書き出す | ○ |
 | `settings.media.footer` | “导出照片和 PDF”可将此设备上的照片和 PDF 合并为一个 zip 文件。“导出手写内容”的数据文件不包含照片和 PDF 本身。 | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
 | `settings.data.erase.media` | 插入的照片、PDF 和文字标签也会从此设备和 iCloud 中抹掉。 | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消されます。 | ○ |
+| `settings.data.erase.media.local` | 插入的照片、PDF 和文字标签也会从此设备中抹掉。 | 挿入した写真・PDF・文字のラベルも、この端末から消されます。 | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.notArrived` | 尚未下载 | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
 | `item.missingInCloud` | 原始照片不在 iCloud 中 | 元の写真が iCloud にありません | ○ |
+| `item.missingInCloud.pdf` | 原始 PDF 不在 iCloud 中 | 元の PDF が iCloud にありません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
 | `spoken.item.photo` | 照片 | 写真 | ○ |
 | `spoken.item.pdf`（.one・.other） | PDF，%1$@，%2$@ 页 | PDF、%1$@、%2$@ ページ | ○ |
@@ -851,6 +878,7 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `import.pdfRefused` | 無法插入此 PDF | この PDF は挿入できません | ○ |
 | `preview.notArrived` | 尚未下載 | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
 | `preview.lowData` | 由於低數據模式已開啟，未下載原始照片 | 省データモードがオンなので、元の写真をダウンロードしていません | ○ |
+| `preview.lowData.pdf` | 由於低數據模式已開啟，未下載原始 PDF | 省データモードがオンなので、元の PDF をダウンロードしていません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `label.sheet.title` | 文字標籤 | 文字のラベル | ○ |
 | `label.sheet.placeholder` | 輸入文字 | 文字を入力 | ○ |
 | `label.sheet.add` | 插入 | 挿入 | ○ |
@@ -882,8 +910,10 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | `settings.media.export` | 匯出照片和 PDF | 写真と PDF を書き出す | ○ |
 | `settings.media.footer` | 「匯出照片和 PDF」可將這部裝置上的照片和 PDF 合併為一個 zip 檔案。「匯出手寫內容」的資料檔案不包含照片和 PDF 本身。 | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
 | `settings.data.erase.media` | 插入的照片、PDF 和文字標籤也會從這部裝置和 iCloud 中清除。 | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消されます。 | ○ |
+| `settings.data.erase.media.local` | 插入的照片、PDF 和文字標籤也會從這部裝置中清除。 | 挿入した写真・PDF・文字のラベルも、この端末から消されます。 | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.notArrived` | 尚未下載 | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
 | `item.missingInCloud` | 原始照片不在 iCloud 中 | 元の写真が iCloud にありません | ○ |
+| `item.missingInCloud.pdf` | 原始 PDF 不在 iCloud 中 | 元の PDF が iCloud にありません | ○（D2 の X2 が足した行。訳し戻しと判定も X2） |
 | `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
 | `spoken.item.photo` | 照片 | 写真 | ○ |
 | `spoken.item.pdf`（.one・.other） | PDF，%1$@，%2$@ 頁 | PDF、%1$@、%2$@ ページ | ○ |
@@ -903,6 +933,8 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 | 対象 | 行 | 判定（X） |
 | --- | ---: | --- |
 | 9 言語 × 61 キー（複数形の組は 1 行） | 549 | ○ 549・× 0（書いた人と同じ役の判定。元を見ない逆翻訳はまだ） |
+| D2 の X2 で足した 9 言語 × 3 キー（§7.14） | 27 | ○ 27・× 0（書いた X2 と同じ役の判定。元を見ない逆翻訳はまだ） |
+| **計**（9 言語 × 64 キー） | **576** | **○ 576・× 0** |
 
 ### 7.12 決めた事と開いている点（役 X）
 
@@ -912,7 +944,7 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 4. **`item.pdfBadge` の「6 字まで」**: 「PDF・」の 4 字（訳は「PDF · 」の 6 字）に数字が付く。数字を入れて数えると、ja の「PDF・12」は 6 字、訳の「PDF · 12」は 8 字。注には「%@ のページ数を除いた字の数」と書いた。札の幅は描く側（P）が測る。6 字を数字込みで読むなら、訳は「PDF·12」（空白なし）にする案がある。
 5. **`spoken.item.notArrived` は名前の後ろにつなぐ字**: 契約 §3.13 は「まだ届いていない時は『、まだ届いていません』を足す」。値の頭に区切り（ja「、」、en「, 」、zh「，」）を入れ、G は `spoken.item.photo` か `spoken.item.pdf` の後ろにそのまま足す（`L.format` の引数にしない）。`census.legacyNote`・`kit.holiday.estimatedSuffix` と同じ扱い。
 6. **`paste.pageChanged` の「変わった」**: 契約 §7.1 の ed.2 の字は「替わった」。アプリの画面の字の「変わる」（`settings.*` の「変わります」など）にそろえた。
-7. **`item.missingInCloud` は PDF の時も「元の写真」**: 契約 §7.1 の字のまま（P のコードは写真と PDF の両方の枠でこのキーを使う）。PDF の枠で「写真」と出るのが気になるなら、D2 で「元のファイルが iCloud にありません」にするか、PDF 用のキーを足す（P のコードの直しが要る）。
+7. **`item.missingInCloud` は PDF の時も「元の写真」**: 契約 §7.1 の字のまま（P のコードは写真と PDF の両方の枠でこのキーを使う）。PDF の枠で「写真」と出るのが気になるなら、D2 で「元のファイルが iCloud にありません」にするか、PDF 用のキーを足す（P のコードの直しが要る）。 → **D2 の X2 で決めた**: PDF 用のキー `item.missingInCloud.pdf`（「元の PDF が iCloud にありません」）を足し、紙と大きく見る画面が項目の種類で選ぶ（§7.14 の (e)）。
 8. **`paste.file` は「ファイル」**: 契約 §3.1 の 3 は「ファイル（PDF・画像）」と書くが、§7.1 と SUPPORT は「ファイル」。メニューの字は短い「ファイル」にした。
 9. **`settings.media.quota` の字**: M のコードの注の例は「iCloud の空きが足りません」。設定の同期の節の字（`sync.status.quota`・`sync.footer.quota` の「容量」）にそろえ、何が止まっているかまで書いた。M のテストは字を見ない（数と条件だけ）。
 10. **`%d` は `%@`**: 契約 §7.1 の「PDF・%d」「%d ページ」「%d ページ目を表示」は、lint L-5（`%@` と `%n$@` だけ）に合わせて `%@` にし、数は `L.count` で作った字を渡す。
@@ -934,3 +966,20 @@ D2 の文の見直し（別の役。保存された出力と契約で確かめ�
 - `Views/ItemAccessibility.swift`（予定）: `spoken.item.photo`、`spoken.item.pdf`（.one・.other）、`spoken.item.label`、`spoken.item.notArrived`、`spoken.item.pdfPage`、`spoken.item.up`、`spoken.item.down`、`spoken.item.left`、`spoken.item.right`、`spoken.item.bigger`、`spoken.item.smaller`、`spoken.item.delete`
 
 G への継ぎ目: `paste.someSkipped`・`paste.pageChanged`・`export.media.missing`・`settings.media.unsent`・`spoken.item.pdf` は `L.plural`（数は `L.count`）、`spoken.item.notArrived` は名前の後ろにつなぐ、取り消しのボタンは今の `toast.event.undo` を使う、メニューは `event.menu.*` ではなく `item.menu.*` を使う。
+
+### 7.14 D2 の X2 の直し（2026-12-22、枝 `r17-w-x2`。手元だけ）
+
+> 書いた人は役 X2（リードの書き付けの「開いている点 4」の 5 つ）。逆翻訳と判定も同じ X2（元を見ない逆翻訳ではない）。契約は第 5 版（`r17-plan` 1587428）で読んだ。
+
+| # | 開いていた点 | 決め | 直した所 |
+| --- | --- | --- | --- |
+| (a) | `preview.lowData` が PDF の時も「元の写真」 | PDF 用のキー `preview.lowData.pdf`（「省データモードのため、元の PDF を取っていません」/ “The original PDF was not downloaded because Low Data Mode is on”）を足した。写真の字は契約 §3.6 の字のまま | `Views/ItemPreview.swift` に `kind` と `message(_:kind:)`、`Views/PaperItemHooks.swift` の呼びに `kind: item.kind`。テスト `ItemPreviewTests.testAPDFsWordsNameThePDF`・`ItemViewWiringTests.testTheBigViewKnowsTheKind` |
+| (b) | 全て消すの一文が、iCloud を使っていない時も iCloud と言う | 手書きの確かめの文と同じ選び（`SettingsScreen.erasesCloud(status)`: この端末のみ・アカウントが違う時は iCloud の分を消さない）で、iCloud の分が消えない時はキー `settings.data.erase.media.local`（「貼った写真・PDF・文字の札も、この端末から消えます。」/ “… are also erased from this device.”） | `MediaSettingsModel.eraseSentence(hasMedia:erasesCloud:)`・`SettingsScreen.eraseWarning(_:hasMedia:erasesCloud:)`。テスト `MediaSettingsTests.testTheEraseSentenceNamesICloudOnlyWhenTheEraseReachesIt`・`ItemViewWiringTests.testTheEraseSentenceOnlyWithMedia` |
+| (c) | 規約の P4 の字（30 日の掃除） | 契約 §3.7 の掃除（(2) 使われなくなったと知った時から 30 日・(3) レコードも 30 日より前・前面に戻った時に 1 日 1 回まで・通信できる時だけ）に合わせ、「1.7 以上の端末が、それらが使われなくなったことを知ってから 30 日たった後に、その端末を開いたとき（通信できるとき）に消します」にした。プライバシーポリシー日英の契約 §7.5 の行（P1〜P4）を `docs/PRIVACY.md`・`docs/PRIVACY.en.md` に入れた（P5 の最終更新は D5。P6・P7 は契約の行に無いので入れていない） | `docs/PRIVACY*.md`、`docs/legal17/SMALL_FIX_1_7.md`（P4 の日英・§1 の表・§7 の逆翻訳・§8 の 5・頭の注）、SUPPORT 日英の 2 か所ずつ（同じ補い） |
+| (d) | 契約 §3.1 の 21（「1 つ以上ある時だけ」）と §3.11（「本体か項目が 1 つも無い時は出さない」）。文字の札だけの時 | **作りは替えない**。今の作りは、表（`state.json`）の行がある時だけ節を出す。行は写真・PDF の本体か、それを指す項目からだけでき、文字の札は行を作らない（`MediaSync.uses(in:)`）ので、**文字の札だけの時は節は出ない**（節の中身は写真と PDF の数と大きさだけなので、出せば「写真 0・PDF 0」になる）。リードの書き付けの「文字の札だけでも出る」は作りの事実ではなかった（契約 §3.11 の字の読み）。字を作りに合わせた: SUPPORT 日英「（写真か PDF があるときだけ出ます。文字の札だけのときは出ません）」 | テスト `MediaSettingsTests.testTextLabelsAloneShowNoSection`、`MediaSettingsSection.swift` の注。契約の字の直しの案はリードへ（契約の役） |
+| (e) | `item.missingInCloud` が PDF の時も「元の写真」 | PDF 用のキー `item.missingInCloud.pdf`（「元の PDF が iCloud にありません」/ “The original PDF is not in iCloud”）を足した。紙の枠（PDF の時は表示ページの絵が無い時）と大きく見る画面（元の PDF が無い時）の両方で、項目の種類で選ぶ | `Paper/PaperItemsLayer.swift` の `PaperItemDrawing.placeholderWords(_:status:)`（描く所はこれを呼ぶ）、`ItemPreview.message(_:kind:)`。テスト `PaperItemsDrawTests.testPlaceholderWordsNameThePDF`・`ItemPreviewTests.testAPDFsWordsNameThePDF`。SUPPORT 日英の「手書きを書き出すには？」の引用も 2 つの字に |
+
+- **数**（`tools/l10n/lint.py`、全部の検査 ok）: L-2 **646 キー**（643 ＋ 3）、L-4 **24 組**（替わらない。足したキーは複数形でない）、L-6 **5,643 訳**（5,616 ＋ 9 × 3）、L-8 724 の使い（720 ＋ 4）。1.7 の新しいキーは **64・行 69**（契約 §7.1 の 61・66 ＋ 3）。L-12 の注意は 58 のまま（足したキーに `maxEm` は無い）。
+- 足したキーの元: `preview.lowData.pdf` は app-S、`item.missingInCloud.pdf` は app-P、`settings.data.erase.media.local` は app-U（同じ並びの今のキーと同じファイル）。今のキー（1.6.1 まで）の行は 1 字も替えていない。1.7 のキー `preview.lowData`・`item.missingInCloud`・`settings.data.erase.media` の ja は替えず、注（`comment`）と `item.missingInCloud` の `where` だけを、PDF・この端末のみの時のキーを指す字にした（jaSha1 は替わらない）。
+- 字の選び方: 訳は今の対のキー（`preview.lowData`・`item.missingInCloud`・`settings.data.erase.media`）の字から「写真」を「PDF」に、「この端末と iCloud」を「この端末」に替えただけ（語・言い回しは対のキーと同じ。ko の助詞は PDF の読みに合わせて 가・를、de は Original-PDF、fr・es・it・pt-BR は PDF を男性名詞で受ける）。
+- 確かめていない事: 母語の人の確認、元を見ない逆翻訳（§7.12 の 14 と同じ）。
