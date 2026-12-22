@@ -2562,7 +2562,7 @@ struct CalendarRootScreen: View {
     }
 
     private func openEdit(eventId: String) {
-        guard let detail = model.detail(forEventId: eventId, among: paths.windowEvents) else { return }
+        guard let detail = model.detail(forEventId: eventId, among: paths.windowEvents + reliefYearEvents()) else { return }
         // M5 (M5_CONTRACT §3.1): viewing is allowed while read only; editing is not.
         let mode: EventEditorMode = readOnly
             ? .readOnly(eventId: eventId)
@@ -4983,6 +4983,20 @@ extension CalendarRootScreen {
         swipe.attach(to: window)
     }
 
+    /// 1.8 (role S): the day whose events a card opened on the year page reads: the day card's, and for an event's card over it
+    /// the day card's below; nil on every other page (their events are the screen's).
+    private func reliefYearDay(of subject: ReliefCardSubject?) -> DayKey? {
+        guard kind == .year else { return nil }
+        for case .day(let day, _)? in [subject, flipCard.state.stack.first] { return day }
+        return nil
+    }
+
+    /// 1.8 (role S): the events of that day while its card shows, for 「編集」 on one of them (`openEdit`); empty otherwise.
+    private func reliefYearEvents() -> [LayoutEvent] {
+        guard flipCard.isShown, let day = reliefYearDay(of: nil) else { return [] }
+        return model.events(from: day, to: day.adding(days: 1))
+    }
+
     /// 1.8 integration glue (r18-w-int2): what the cards read of the screen when a face is made (`ReliefCardValues`).
     private func reliefCardValues(of subject: ReliefCardSubject, step: @escaping (CardStep) -> Void) -> ReliefCardValues {
         let joined = paths.path != .onePage
@@ -5003,7 +5017,7 @@ extension CalendarRootScreen {
         // The events as the screen holds them when the face reads them (again after an edit, `ReliefCardLive.eventsRevision`).
         // 1.8 (role S): the year page holds its all-day events only; a day's card opened there reads that day's events, the timed
         // ones too (they make the slab, §3.12).
-        let yearDay: DayKey? = if kind == .year, case .day(let day, _) = subject { day } else { nil }
+        let yearDay = reliefYearDay(of: subject)
         let events: () -> [LayoutEvent] = {
             if let yearDay { return model.events(from: yearDay, to: yearDay.adding(days: 1)) }
             if paths.path != .onePage, let span = paths.span {

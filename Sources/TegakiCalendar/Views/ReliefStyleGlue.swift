@@ -70,11 +70,12 @@ struct ReliefPaperInput {
         }
     }
 
-    /// The events, each once.
+    /// The events, each once. The year's are its all-day events: its timed ones are the notes' (`yearTimed`), and the screenshot
+    /// procedure's year holds both.
     var distinctEvents: [LayoutEvent] {
-        if events.count <= 1 { return events.first?.value ?? [] }
         var seen = Set<String>()
-        return events.sorted { $0.key < $1.key }.flatMap(\.value).filter { seen.insert($0.id).inserted }
+        let all = events.count <= 1 ? events.first?.value ?? [] : events.sorted { $0.key < $1.key }.flatMap(\.value).filter { seen.insert($0.id).inserted }
+        return kind == .year ? all.filter(\.allDay) : all
     }
 }
 
@@ -84,8 +85,9 @@ enum ReliefStyleMaker {
     static func levels(_ input: ReliefPaperInput) -> ReliefStyle {
         var style = ReliefStyle()
         let yearTimed = input.kind == .year ? input.notes.yearTimed() : [:]
+        let events = input.distinctEvents
         style.dayLevels = ReliefDayScores.dayLevels(ReliefDayScores.dayScores(
-            days: daysToCount(input, yearTimed: yearTimed), events: input.distinctEvents, yearTimed: yearTimed, openPages: input.ink,
+            days: daysToCount(input, events: events, yearTimed: yearTimed), events: events, yearTimed: yearTimed, openPages: input.ink,
             table: input.table, weekStart: input.weekStart))
         switch input.kind {
         case .year:
@@ -99,11 +101,11 @@ enum ReliefStyleMaker {
     }
 
     /// The shown days that may hold something: the others' score is 0 without counting (a year of 365 days, most of them empty).
-    static func daysToCount(_ input: ReliefPaperInput, yearTimed: [DayKey: ReliefEventNotes.YearTimedNote]) -> [DayKey] {
+    static func daysToCount(_ input: ReliefPaperInput, events: [LayoutEvent], yearTimed: [DayKey: ReliefEventNotes.YearTimedNote]) -> [DayKey] {
         let days = input.days
         guard days.count > 7, let first = days.min(), let last = days.max() else { return days }
         var held = Set(yearTimed.keys)
-        for event in input.distinctEvents {
+        for event in events {
             var day = max(first, DayKey(event.start))
             while day <= last, day.startOfDay() < event.end || day == DayKey(event.start) {
                 held.insert(day)
