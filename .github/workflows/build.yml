@@ -3760,6 +3760,8 @@ jobs:
               if [ "$DARK_STATUS" != 0 ]; then echo "::warning::$ID: the dark palette photos ended with $DARK_STATUS (shots/span-app/$ID-dark-tests.log)."; fi
               bash tools/ci/xcresult-app-output.sh "$OUT/$ID-dark-app-output.txt" "build/span-app-$ID-dark.xcresult" || true
             fi
+            # N229
+            inkp_app
             # N191
             inkp_palette
             # N203
@@ -4137,6 +4139,8 @@ jobs:
             echo "1.4.1's and 1.4.2's palette photos (artifact palette-shots): $(count "$OUT/palette" '*.png') (33 expected: the 13-inch iPad 21, the iPad mini 5, the iPhone 17 7; 1.4.1's 22 + 1.4.2's 11: the colour panel 6 + 1 + 1, the dots 1, dark 2); \`ok=no\` lines: $({ cat "$OUT"/palette/lines-*.txt 2>/dev/null || true; } | grep -c ' ok=no' || true)."
             echo ""
             inkp_summary shots/span-app/palette palette
+            echo ""
+            inkp_summary shots/span-app span-app    # N229
             echo ""
             echo "#### The old versions' margins (pixels beside the page that are not the desk; the control must be 0,0)"
             echo ""
