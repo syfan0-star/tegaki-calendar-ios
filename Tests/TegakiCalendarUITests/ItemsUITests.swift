@@ -87,7 +87,9 @@ final class ItemsUITests: XCTestCase {
         let label = arrivedLabel(photo, name)
         XCTAssertEqual(label, Words.photo, "\(name): the photo's element reads 「写真」")
         let photos = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'item.' AND label == %@", Words.photo))
-        XCTAssertGreaterThanOrEqual(photos.count, 2, "\(name): the month's two photos are read 「写真」")
+        // By their identifiers, so one photo's two elements never pass for the two photos.
+        let read = Set(photos.allElementsBoundByIndex.map(\.identifier))
+        XCTAssertTrue(read.isSuperset(of: [Ids.monthSky, Ids.monthSea]), "\(name): the month's two photos are read 「写真」 (\(read.sorted()))")
         XCTAssertFalse(element(app, Ids.preview).exists, "\(name): no big view before the tap")
 
         let frame = photo.frame
@@ -312,13 +314,16 @@ final class ItemsUITests: XCTestCase {
 
     // MARK: - Launching and finding
 
-    /// Screenshot mode on 2028-02 with the items' set `set` on the page `page`, in Japanese, portrait.
+    /// Screenshot mode on 2028-02 with the items' set `set` on the page `page`, in Japanese, portrait. 「指でも書く」 is given
+    /// as `hold` takes it (on the iPhone, off on the iPad, chosen: each device's default), whatever an earlier test stored, as
+    /// the other touching tests do.
     private func launch(_ set: String, page: String, _ name: String) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = [
             "--screenshot-mode", "--screenshot-month", "2028-02", "--screenshot-page", page, "--screenshot-items", set,
             "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP",
+            "-allowFingerDrawing", UIDevice.current.userInterfaceIdiom == .phone ? "YES" : "NO", "-allowFingerDrawingChosen", "YES",
         ]
         app.launch()
         log("\(name): launched --screenshot-items \(set) on the \(page) page (\(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"))")
