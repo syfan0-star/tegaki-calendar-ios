@@ -21,6 +21,8 @@ enum WeekPaper: PaperRenderer {
     /// calls in the same order. A paper that shows items draws this in `PaperView.draw`, the items above it and the events part
     /// (`drawEvents`) above them; `draw` is the two parts in a row, so a paper without items is 1.6.1's, pixel for pixel.
     static func drawPaper(_ content: WeekPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView) {
+        // 1.8 (docs/R1_8_CONTRACT.md §3.12, §3.14): the relief paper (ReliefPaper.swift); nil, the default, draws on below as today.
+        if view.relief != nil { return ReliefPaper.drawWeekPaper(content, in: ctx, dirty: dirty, zoom: zoom, view: view) }
         let layout = content.layout
         let scale = view.contentScaleFactor
         // 1.4.2 (docs/R1_4_2_CONTRACT.md §4.3): the memo paper's pattern, read once here and passed to the memo.
@@ -82,6 +84,10 @@ enum WeekPaper: PaperRenderer {
     /// Empty (the default, every paper without items): nothing is laid.
     static func drawEvents(_ content: WeekPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView,
                            under items: [CGRect] = []) {
+        // 1.8 (docs/R1_8_CONTRACT.md §3.12, §3.14): the relief paper (ReliefPaper.swift); nil, the default, draws on below as today.
+        if let relief = view.relief {
+            return ReliefPaper.drawTimedEvents(content.layout, kind: .week, relief: relief, in: ctx, dirty: dirty, zoom: zoom, under: items)
+        }
         let layout = content.layout
         let readable = ZoomPolicy.readableZoom(.week)
         if !items.isEmpty {

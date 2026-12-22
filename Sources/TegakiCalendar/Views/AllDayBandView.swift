@@ -58,6 +58,14 @@ struct AllDayBandView: View {
     var menuTitle: (EventMenuItem) -> String = { _ in "" }
     /// A menu item chosen for an event (`EventDragController.bandChose`).
     var onBarMenu: (String, EventMenuItem) -> Void = { _, _ in }
+    /// 1.8 (docs/R1_8_CONTRACT.md §2 (the P・B row), §3.12, §3.13, §3.14): the relief of the band — its paper in the relief colour
+    /// and each bar as a thin slab in the event's tint (`ReliefInk.tint`), drawn over today's bar, which keeps the tap, the menu
+    /// and the spoken words (`barView` is not changed, §5.2 9). nil (the default): today's band, pixel for pixel.
+    var relief: ReliefStyle? = nil
+    /// 1.8 (§2, §3.11): which part of the band this view draws. `.all` (the default) is today's one view; with the band's ink canvas
+    /// (role B) the screen lays `.columns` (the column tints, the 「終日」 gutter, the paper and the line under the band) below the
+    /// canvas and `.bars` (the bars and their menus, on no paper) above it.
+    var layer: BandLayer = .all
 
     /// Corner radius of a bar (0 on a side that continues past the band's range).
     static let barCorner: CGFloat = 4
@@ -124,25 +132,72 @@ struct AllDayBandView: View {
     /// The columns (tint + tap target), the 「終日」 gutter and the bars, all placed by paper x
     /// through `viewport` and by lane through `metrics`. 1.3: of every placed band in turn (the columns of
     /// all, then the gutters, then the bars), each moved by its page's x; `band` alone is at x 0.
+    /// 1.8: `.columns` leaves out the bars, `.bars` the columns and the gutters; with `relief` each bar's slab lies over it.
     private func content(_ metrics: AllDayBandMetrics.Metrics) -> some View {
         let placed = self.placed
         let joined = span?.isJoined == true
         return ZStack(alignment: .topLeading) {
-            ForEach(placed, id: \.slot) { page in
-                ForEach(page.band.days.indices, id: \.self) { index in
-                    column(page, index, metrics)
+            if layer != .bars {
+                ForEach(placed, id: \.slot) { page in
+                    ForEach(page.band.days.indices, id: \.self) { index in
+                        column(page, index, metrics)
+                    }
+                }
+                ForEach(placed, id: \.slot) { page in
+                    gutterLabel(page, joined: joined, metrics)
                 }
             }
-            ForEach(placed, id: \.slot) { page in
-                gutterLabel(page, joined: joined, metrics)
-            }
-            ForEach(placed, id: \.slot) { page in
-                ForEach(page.band.bars) { bar in
-                    barView(page, bar, metrics)
+            if layer != .columns {
+                ForEach(placed, id: \.slot) { page in
+                    ForEach(page.band.bars) { bar in
+                        barView(page, bar, metrics)
+                    }
+                }
+                if let relief {
+                    ForEach(placed, id: \.slot) { page in
+                        ForEach(page.band.bars) { bar in
+                            reliefBar(page, bar, metrics, relief: relief)
+                        }
+                    }
                 }
             }
         }
         .frame(width: width, height: metrics.contentHeight, alignment: .topLeading)
+    }
+
+    /// 1.8 (§3.12, §3.13): a bar's thin slab, laid over today's bar (`barView`) at its place: the face in the event's tint over a
+    /// side band of `ReliefPaper.barThickness` in the edge colour, the event's stripe on the left (not where it continues), the
+    /// title in the tint's text colour. Neither touched nor read (the bar below takes the tap, the menu and VoiceOver); half a
+    /// point wider on every side, so no edge of the bar below shows past it.
+    private func reliefBar(_ page: PlacedBand, _ bar: AllDayBandBar, _ metrics: AllDayBandMetrics.Metrics, relief: ReliefStyle) -> some View {
+        let x = viewport.x(ofPaper: page.origin + bar.minX)
+        let barWidth = max(0, viewport.width(ofPaper: bar.maxX - bar.minX))
+        let shape = Self.barShape(bar)
+        let tint = ReliefInk.tint(hex: bar.colorHex, past: false, increasedContrast: relief.increasedContrast)
+        let side = ReliefPaper.barThickness
+        let stripe: CGFloat = bar.continuesLeft ? 0 : ReliefPaper.eventStripe
+        let cover: CGFloat = 0.5
+        return Text(bar.title)
+            .font(.system(size: metrics.text, weight: .semibold))
+            .foregroundStyle(Color(uiColor: tint.text))
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .padding(.leading, Self.textPad + stripe)
+            .padding(.trailing, Self.textPad)
+            .frame(width: barWidth + 2 * cover, height: max(0, metrics.lane + 2 * cover - side), alignment: .leading)
+            .background(alignment: .leading) {
+                Rectangle().fill(Color(uiColor: tint.event)).frame(width: stripe + cover)
+            }
+            .background(Color(uiColor: tint.face))
+            .clipShape(shape)
+            .overlay {
+                shape.stroke(Color(uiColor: tint.edge), lineWidth: relief.increasedContrast ? ReliefPalette.increasedEdgeWidth : 0.5)
+            }
+            .frame(width: barWidth + 2 * cover, height: metrics.lane + 2 * cover, alignment: .top)
+            .background(shape.fill(Color(uiColor: tint.edge)))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .offset(x: x - cover, y: metrics.laneTop(bar.lane) - cover)
     }
 
     /// One day column: the today / weekend tint over the whole content height, tappable for 「その日の
@@ -275,9 +330,22 @@ struct AllDayBandView: View {
         L.format("allday.column.spoken", DateText.spokenDay(day, L.language))
     }
 
-    private var paperColor: Color { Color(uiColor: PaperPalette.paper) }
-    private var ink3: Color { Color(uiColor: PaperPalette.ink3) }
-    private var lineStrongColor: Color { Color(uiColor: PaperPalette.lineStrong) }
+    // 1.8 (§3.13, §3.14): the relief colours when `relief` is set, no paper and no line on the `.bars` layer; today's otherwise.
+    private var paperColor: Color { layer == .bars ? Color.clear : Color(uiColor: relief == nil ? PaperPalette.paper : ReliefInk.paper) }
+    private var ink3: Color { Color(uiColor: relief == nil ? PaperPalette.ink3 : ReliefInk.ink3) }
+    private var lineStrongColor: Color {
+        layer == .bars ? Color.clear : Color(uiColor: relief == nil ? PaperPalette.lineStrong : ReliefInk.lineStrong)
+    }
+}
+
+/// 1.8 (docs/R1_8_CONTRACT.md §2, §3.11): the part of the all-day band an `AllDayBandView` draws (`AllDayBandView.layer`).
+enum BandLayer: Equatable, Sendable {
+    /// The whole band, today's one view (the default).
+    case all
+    /// The column tints and taps, the 「終日」 gutter, the paper and the line under the band: below the band's ink canvas.
+    case columns
+    /// The bars and their menus, on no paper: above the band's ink canvas.
+    case bars
 }
 
 /// 1.5 (docs/R1_5_CONTRACT.md §3.8): a bar's `.contextMenu`, only when the screen gives the items (`AllDayBandView.barMenu`);
