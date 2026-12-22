@@ -1,8 +1,10 @@
 No sign-in, no account creation and no demo account are needed.
 
-What is new in 1.6
-1. The event editor has a Repeat row (Never, Every Day, Every Week, Every 2 Weeks, Every Month, Every Year) and, once a repeat is chosen, an End Repeat row (Never, On Date, or After a number of times). Saving writes one standard EventKit recurrence rule into the chosen calendar; the app stores nothing of its own. Changing the repeat of a repeating event offers only "This and Future Events"; earlier events stay as they are. A repeat made in another app that these choices cannot express shows as "Custom" and is kept unless another choice is saved.
-2. To check: tap "+ Event" (only "+" on a narrow screen), enter a title, choose Every Week for Repeat, choose After for End Repeat and lower the count from 10 to 3 times, then save; the event appears in three consecutive weeks in this app and in the Calendar app.
+What is new in 1.7
+1. A new toolbar button, "Insert", puts items on the day, week and month pages: "Photo" (the system PhotosPicker; no photo library permission), "File" (a PDF or an image from the system file picker) and "Text Label" (typed text on a sticky note). A PDF shows one page; Quick Look opens it. Touch and hold an item with a finger to move it; corner handles resize it; its menu deletes it. Apple Pencil only writes.
+2. Photos and PDFs are re-encoded (no location or other metadata) and stored only on the device and in the user's own iCloud private database, which the developer cannot access. No new permission, entitlement or Info.plist text; App Privacy stays "Data Not Collected".
+3. To check (no photo needed): on a month page tap "Insert" > "Text Label", type a word and tap "Insert"; then touch and hold the label to move it.
+4. Earlier: 1.6.1 reworked the event editor's date and time rows; 1.6 added repeating events.
 
 The app follows the device language (10 languages since 1.2; any other language shows English). Per-app language: Settings > Apps > Tegaki > Language.
 
@@ -10,7 +12,7 @@ To test: add 2 or 3 events (one all-day, one timed) in the Calendar app, then op
 
 Subscriptions and prices are unchanged (com.syfan0.tegakicalendar.monthly and .yearly, auto-renewable, 14-day free trial). The purchase screen appears once after the first-time guide, and it also opens from the View Only badge in the header and from Settings > Purchase. Restore: Settings > Purchase > Restore Purchases. Links to the Terms of Service, the Privacy Policy and Apple's standard EULA are on the purchase screen and in Settings > About. The Japanese Terms of Service and Privacy Policy are the governing text; the English pages are translations for convenience and say so.
 
-In TestFlight and App Review builds (sandbox receipt) only, touching and holding Settings > About > Version opens a log sheet titled 「記録」 (in Japanese in every language) that the user can copy and send to the developer; nothing is sent automatically. It holds only the app and OS versions, device model, tool changes, page types, stroke counts, touch types, sizes, elapsed, sync and event-fetch times, calendar kinds and counts, repeat kinds and the this-or-future choice (no handwriting content, dates or personal information), and it never appears in App Store builds.
+In TestFlight and App Review builds (sandbox receipt) only, touching and holding Settings > About > Version opens a log sheet titled 「記録」 (in Japanese in every language) that the user can copy and send to the developer; nothing is sent automatically. It holds only the app and OS versions, device model, tool changes, page types, stroke counts, touch types, sizes, elapsed, sync and event-fetch times, calendar kinds and counts, repeat kinds, the this-or-future choice and item kinds and counts (no handwriting content, dates or personal information), and it never appears in App Store builds.
 
 No server: calendar data is used with EventKit on the device only, and handwriting stays on the device and in the user's own iCloud private database, which the developer cannot access. No analytics, ads or third-party SDKs.
 
@@ -24,4 +26,4 @@ https://syfan0-star.github.io/tegaki-calendar/app/privacy.html
 https://syfan0-star.github.io/tegaki-calendar/app/support.html
 
 --- 日本語の要約 ---
-繰り返しの予定を作れるようにした（しない・毎日・毎週・2 週ごと・毎月・毎年、終わりはなし・日付・回数。EventKit の標準の規則 1 つ）。繰り返しを変える時は「以降すべて」だけ。表せない繰り返しは「カスタム」で残す。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
+ツールバーの「貼る」で、日・週・月のページに写真・ファイル（PDF・画像）・文字の札を貼れる（写真の許可は求めない）。写真と PDF は端末と本人の iCloud だけに置き、開発者は読めない。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
