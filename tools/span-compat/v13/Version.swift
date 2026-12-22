@@ -9,7 +9,7 @@ import Layout
 // the week; without it the week is 1.2.3's), and the week's and the day's last cell with the floor of a window
 // (`extraFloor` from `SpanAlign`, as `SpanSession.layoutPages` passes it on the joined path). A week page of a
 // Sunday is laid out with the Sunday start, the others with the Monday start (K-11), as v123. Only this version has
-// an extra check (`versionExtraChecks`): 1.3's guard of the save.
+// an extra check (`versionExtraChecks`): 1.3's guard of the save (1.8: and that it refuses the page ids of compat-relief).
 
 let versionName = "1.3 (955fe67)"
 let versionFolder = "v13"
@@ -68,6 +68,17 @@ let expectedDrawn17: [String: Int?] = [
     "m1-2028-03.future.json": 0,         // 8: items only
 ]
 
+/// 1.8 (docs/R1_8_CONTRACT.md §4, §5.4): what 1.3 draws of each compat-relief fixture (one page of each id 1.8 adds: the week's
+/// and the day's all-day band, the day card's and an event card's margin). 1.3 has no page of these ids (its navigation makes
+/// only "d-", "w-", "m1-" and "y-"), so it never opens them: every row is nil. It carries them unchanged (the sync, the export,
+/// the import), which the Probe checks for every file. A new fixture of that folder needs its row here.
+let expectedDrawnRelief: [String: Int?] = [
+    "wa-2027-03-01.band.json": nil,                       // 1: the week band (3 columns, a tombstone, a label)
+    "da-2027-03-02.band.json": nil,                       // 2: the day band (a photo)
+    "dc-2027-03-02.note.json": nil,                       // 3: the day card's margin (a PDF)
+    "ec-5385a18d531e690c00d8aa77fabbc1e7.note.json": nil, // 4: an event card's margin (a label)
+]
+
 /// 1.3's layout of the page, as its screen makes it (no event, the page's ink bottoms, Japan's holidays). The floor
 /// of the last cell is the one a window whose tallest page is this one gives (`SpanAlign.dayFloors` /
 /// `weekFloors` of its `extra` bottom, `.redecide` as at an opening); the one-page path passes none (0). Neither is
@@ -102,8 +113,23 @@ func versionLayout(_ ref: PageRef, page: InkPage) -> (pageId: String, cells: [Ce
 /// PDF): no window name. A fixture that holds a window name ("<pageId>|…", "span~…") fails here.
 func versionExtraChecks(pages: [InkPage]) {
     var repaired = 0
+    var notOwn = 0
     for (index, page) in pages.enumerated() {
         let label = "\(page.pageId) (fixture page \(index + 1) of \(pages.count))"
+        if pageRef(page.pageId) == nil {
+            // 1.8 (docs/R1_8_CONTRACT.md §4, F2; compat-relief): a page id that is not of 1.3's write form ("wa-", "da-",
+            // "dc-", "ec-"). 1.3 has no screen for it and never saves it (its sync only carries it), and its save door
+            // refuses it, so 1.3 cannot write over it; its transfer door passes it (the export and the import keep it).
+            notOwn += 1
+            if case .refused = SpanGuard.checkForSave(page) {
+                check(true, "\(label): 1.3's SpanGuard.checkForSave refuses a page id that is not its own (it never saves it)")
+            } else {
+                check(false, "\(label): 1.3's SpanGuard.checkForSave refuses a page id that is not its own (it never saves it)")
+            }
+            check(SpanGuard.checkForTransfer(page), "\(label): 1.3's SpanGuard.checkForTransfer passes it (no window name)")
+            check(PageNavigation.parse(pageId: page.pageId) == nil, "\(label): 1.3's PageNavigation.parse reads no page of it (1.3 never opens it)")
+            continue
+        }
         switch SpanGuard.checkForSave(page) {
         case .ok:
             check(true, "\(label): 1.3's SpanGuard.checkForSave saves it as it is")
@@ -116,5 +142,6 @@ func versionExtraChecks(pages: [InkPage]) {
         }
         check(SpanGuard.checkForTransfer(page), "\(label): 1.3's SpanGuard.checkForTransfer passes it (no window name)")
     }
-    print("SpanGuard of \(versionName): \(pages.count) pages through checkForSave and checkForTransfer, \(repaired) repaired or refused")
+    print("SpanGuard of \(versionName): \(pages.count) pages through checkForSave and checkForTransfer, \(repaired) repaired or refused"
+          + (notOwn > 0 ? ", \(notOwn) not of its write form (refused as expected)" : ""))
 }

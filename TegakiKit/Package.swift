@@ -29,6 +29,9 @@
 //                  (docs/R1_4_3_CONTRACT.md §8.3, 0g-30); KitChecks reads them.
 // CompatSpan143Tests — 1.4.3: XCTest of the compat-span-143 fixtures through the frozen 1.0 copy and today's InkModel,
 //                  the shape of CompatSpanTests. It does not depend on CompatSpan143Fixtures: its expected values are written out.
+// CompatRelief18Tests — 1.8: XCTest of the compat-relief fixtures (Tests/Fixtures/compat-relief: the pages wa-, da-, dc-, ec-,
+//                  written by KitChecks --write-compat-relief) through the frozen 1.0 copy and today's InkModel, the shape of
+//                  CompatSpan143Tests (docs/R1_8_CONTRACT.md §5.4). Its expected values are written out.
 //
 // `import Layout` (or `import Holidays`) re-exports DayKit, so app code only needs the three
 // products named in the contract.
@@ -64,6 +67,7 @@ let package = Package(
         .testTarget(name: "Compat12Tests", dependencies: ["Compat10", "InkModel", "Layout"], path: "Tests/Compat12Tests"),
         .testTarget(name: "CompatSpanTests", dependencies: ["Compat10", "InkModel", "Layout"], path: "Tests/CompatSpanTests"),
         .testTarget(name: "CompatSpan143Tests", dependencies: ["Compat10", "InkModel", "Layout"], path: "Tests/CompatSpan143Tests"),
+        .testTarget(name: "CompatRelief18Tests", dependencies: ["Compat10", "InkModel", "Layout"], path: "Tests/CompatRelief18Tests"),
     ],
     swiftLanguageVersions: [.v5]
 )

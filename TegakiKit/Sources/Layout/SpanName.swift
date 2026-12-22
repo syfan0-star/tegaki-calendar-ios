@@ -15,6 +15,10 @@ import Foundation
 /// that merely holds a "|" somewhere (an imported or hand-edited id, a web stroke, a tool of a newer
 /// version) is not prefixed, so `strip` and `split` leave it alone: K-10 forbids "|" only in the names
 /// 1.3 and later make, data that exists keeps its names.
+///
+/// 1.8 (docs/R1_8_CONTRACT.md §3.11, §5.1, 0r-34; role G): the all-day band's pages are joined side by side
+/// too, so "wa-YYYY-MM-DD|" and "da-YYYY-MM-DD|" (ASCII digits) are prefixes as well. The pages of the cards'
+/// margins ("dc-…", "ec-…") make no window and are not.
 public enum SpanName {
     /// Between the page id and the page's own name. No page id holds it (K-10).
     public static let separator: Character = "|"
@@ -68,15 +72,16 @@ public enum SpanName {
         split(id)?.local ?? id
     }
 
-    /// Does the name start with a page id of the form `PageNavigation.pageId` writes and "|"? (The form
-    /// only: "w-2026-13-45|grid" counts, as it does for `SpanGuard`; real data never has it.)
+    /// Does the name start with a page id of the form `PageNavigation.pageId` writes, or (1.8) of a band
+    /// page "wa-…" / "da-…", and "|"? (The form only: "w-2026-13-45|grid" counts, as it does for
+    /// `SpanGuard`; real data never has it.)
     public static func isPrefixed(_ name: String) -> Bool {
         prefixLength(name) != nil
     }
 
     /// The byte length of the page id in front of the separator, when the name is prefixed.
     private static func prefixLength(_ name: String) -> Int? {
-        let bytes = Array(name.utf8.prefix(13))
+        let bytes = Array(name.utf8.prefix(14))
         func digits(_ range: Range<Int>) -> Bool {
             range.upperBound <= bytes.count && bytes[range].allSatisfy { $0 >= 0x30 && $0 <= 0x39 }
         }
@@ -98,6 +103,11 @@ public enum SpanName {
         // y-YYYY|
         if byte(0, UInt8(ascii: "y")), byte(1, dash), digits(2..<6), byte(6, bar) {
             return 6
+        }
+        // 1.8: wa-YYYY-MM-DD| or da-YYYY-MM-DD| (the all-day band's window)
+        if (byte(0, UInt8(ascii: "w")) || byte(0, UInt8(ascii: "d"))), byte(1, UInt8(ascii: "a")), byte(2, dash), digits(3..<7),
+           byte(7, dash), digits(8..<10), byte(10, dash), digits(11..<13), byte(13, bar) {
+            return 13
         }
         return nil
     }

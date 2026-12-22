@@ -1,0 +1,6 @@
+# compat-relief fixtures (docs/R1_8_CONTRACT.md §4 K-7, §5.4): the four pages of 1.8 (the week's and the day's all-day band, the day card's and an event card's margin), made by KitChecks --write-compat-relief.
+# One line per file: <file> <fixture number> <shape>.
+wa-2027-03-01.band.json 1 monday
+da-2027-03-02.band.json 2 monday
+dc-2027-03-02.note.json 3 monday
+ec-5385a18d531e690c00d8aa77fabbc1e7.note.json 4 monday
