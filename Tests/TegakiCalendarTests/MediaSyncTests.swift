@@ -126,6 +126,18 @@ final class MediaSyncTests: XCTestCase {
         XCTAssertEqual(MediaCloudSchema.zoneName, "tegaki-media")
     }
 
+    /// A row made before its size was known (the scan found the body) sends the body's real size.
+    func testTheRecordCarriesTheBodysSize() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let body = try MediaFixtures.writeBody(1, in: rig.folders)
+        await sync.scan(pages: [MediaFixtures.page(page, photos: [body.sha])])
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.store.phase(body.sha), .synced)
+        XCTAssertEqual(rig.cloud.records[rig.name(body.sha)]?.bytes, Int64(body.data.count))
+        XCTAssertEqual(rig.store.row(body.sha)?.bytes, Int64(body.data.count))
+    }
+
     func testZoneMissingMakesTheZoneThenSends() async throws {
         let rig = MediaRig()
         let sync = rig.start()
@@ -676,6 +688,10 @@ final class MediaSyncTests: XCTestCase {
         XCTAssertFalse(MediaSync.mayHoldItems(plain))
         XCTAssertEqual(MediaSync.updatedAt(in: Data("{\"updatedAt\" : 123, \"v\":1}".utf8)), 123)
         XCTAssertEqual(MediaSync.updatedAt(in: plain), 5)
+        // An item's own key of the same name (a later version's) comes before the page's in the sorted bytes.
+        var future = MediaFixtures.page(page, photos: [MediaFixtures.sha(1)], updatedAt: 77)
+        future.unknownStrokes[MediaFixtures.uuid(9)] = .object(["tool": .string("photo"), "updatedAt": .number(3)])
+        XCTAssertEqual(MediaSync.updatedAt(in: try InkPageCodec.encode(future)), 77)
     }
 
     /// 2,000 pages, 10 with photos: only those 10 are decoded (MP-2: the full scan within 2 s).

@@ -567,9 +567,10 @@ final class MediaSync {
         json.range(of: itemKey) != nil
     }
 
-    /// The page's `updatedAt` read from its bytes without decoding (nil when it is not found).
+    /// The page's `updatedAt` read from its bytes without decoding (nil when it is not found). The last occurrence of the
+    /// key: the writer sorts the keys, so the page's own comes after `strokes` (an item's key of the same name comes first).
     nonisolated static func updatedAt(in json: Data) -> Int? {
-        guard let key = json.range(of: Data("\"updatedAt\"".utf8)) else { return nil }
+        guard let key = json.range(of: Data("\"updatedAt\"".utf8), options: .backwards) else { return nil }
         var index = key.upperBound
         func skipSpaces() {
             while index < json.endIndex, [0x20, 0x09, 0x0A, 0x0D].contains(json[index]) { index += 1 }
@@ -848,7 +849,12 @@ final class MediaSync {
                 PhotoImport.remakeThumb(sha: sha, bodyURL: body, folders: folders)
             }.value
         }
-        guard stillSending(sha, start, erase), let row = store.row(sha) else { return false }
+        guard stillSending(sha, start, erase), var row = store.row(sha) else { return false }
+        if row.bytes == 0, let bytes = try? MediaStore.byteCount(body) {
+            // A row the scan or a page made before the size was known: the record carries the real size.
+            row.bytes = bytes
+            store.setRow(sha, row)
+        }
         let record = MediaRecord(name: MediaCloudSchema.recordName(sha: sha), kind: row.use.kind, bytes: row.bytes,
                                  w: row.w, h: row.h, pages: row.pages, body: body, thumb: store.thumbURL(sha),
                                  app: MediaCloudSchema.appString)
