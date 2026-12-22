@@ -184,7 +184,7 @@ If you live in the EU (European Union), the law gives you a right of withdrawal.
 
 ### When the free trial ends, does my handwriting disappear?
 
-No. You can still view your events and handwriting. Only writing, erasing and moving anything new, creating and editing events, and importing from the web version stop ([Terms of Service, Article 5](TERMS.en.md#article-5-fees-subscription)). Exporting handwriting (Settings > Data > “Export Handwriting”) also works in View Only. If you subscribe again, everything works as before.
+No. You can still view your events and handwriting. Only writing, erasing and moving anything new, creating and editing events, and importing from the web version stop ([Terms of Service, Article 5](TERMS.en.md#article-5-fees-subscription)). Exporting handwriting (Settings > Data > “Export Handwriting”) also works in View Only. The photos, PDFs and text labels you can insert from version 1.7 can also still be seen, opened and exported (inserting, moving and deleting them stop). If you subscribe again, everything works as before.
 
 ### How do I restore my purchase?
 
@@ -197,6 +197,7 @@ If renewing a paid period fails, for example because your card has expired, Appl
 ### How do I delete all my data?
 
 - **Handwriting (including iCloud)**: In the App, Settings > “Erase All Handwriting on This Device”. If iCloud can be used, the handwriting in iCloud is erased too, and it also disappears from your other devices (you are asked to confirm twice).
+- **Inserted photos, PDFs and text labels** (from version 1.7): the same “Erase All Handwriting on This Device” erases them together with your handwriting, from this device and from iCloud. If they could not be erased from iCloud because there was no connection, they are erased the next time there is a connection. The photos and PDFs on your other devices are erased too when those devices next sync. If you use it on a device with an earlier version (1.6.1 or earlier), the photos and PDFs left in iCloud are erased by a device with version 1.7 or later about 30 days later.
 - **Deleting only the iCloud data by hand**: Settings > your name > iCloud > Manage Account Storage > Tegaki > Delete Data (on iOS and iPadOS 17, your name opens Apple ID)
 - **Data on the device**: it is deleted when you delete the App (the data in iCloud remains).
 - **Events**: events created in the App are ordinary calendar events, so delete them in the Calendar app or in Google Calendar.
@@ -234,9 +235,58 @@ This import supports two formats. Besides the JSON exported by the web version, 
 
 In the App, tap Settings > Data > “Export Handwriting”, and choose “Data File (JSON, All Pages)” or “This Page as PDF”. When it is ready, you can use “Share…” to save it in the Files app, or send it by AirDrop or Mail. Exporting works without a subscription.
 
-A **data file** puts all the handwriting saved on this device (month, week, day and year) into one JSON file, and you can import it again from Settings > Data > “Import from the Web Version” (please import while you are subscribed). Importing the same file twice does not make duplicates. Importing only adds: strokes that you erased in the App after exporting do not come back when you import again (the record of the erasing wins). If you want to put everything back as it was, first erase everything with Settings > Data > “Erase All Handwriting on This Device”, and then import. The data file is for importing back into this App (its contents are readable text (JSON), and the format is described for developers in the design document and README). To keep a copy that people can read, make a PDF of each page. Files up to about 200 MB (tens of thousands of strokes) are expected. Larger files may take a long time to import, or may fail.
+A **data file** puts all the handwriting saved on this device (month, week, day and year) into one JSON file, and you can import it again from Settings > Data > “Import from the Web Version” (please import while you are subscribed). Importing the same file twice does not make duplicates. Importing only adds: strokes that you erased in the App after exporting do not come back when you import again (the record of the erasing wins). If you want to put everything back as it was, first erase everything with Settings > Data > “Erase All Handwriting on This Device”, and then import. However, the photos and PDFs you can insert from version 1.7 do not come back this way (the data file contains only where the items were inserted and the text of text labels, not the photos and PDFs themselves; if you import after erasing everything, the text labels come back, and “The original photo is not in iCloud” appears where the photos and PDFs were). To keep your photos and PDFs, export them as a zip with “Export Photos and PDFs” in Settings > Photos and PDFs before erasing (importing from the zip is not possible yet). The data file is for importing back into this App (its contents are readable text (JSON), and the format is described for developers in the design document and README). To keep a copy that people can read, make a PDF of each page. Files up to about 200 MB (tens of thousands of strokes) are expected. Larger files may take a long time to import, or may fail.
 
-A **PDF** is the page that is open now, as one sheet (paper, events, holidays and handwriting; the line for the current time is not included).
+A **PDF** is the page that is open now, as one sheet (paper, events, holidays and handwriting, and from version 1.7 also inserted photos, PDFs and text labels; the line for the current time is not included).
+
+### How do I insert photos, PDFs and text labels?
+
+From version 1.7, you can insert photos, PDFs and text labels on the day, week and month pages. You can also write over them with Apple Pencil (photos and other items go below your handwriting and your events).
+
+Inserting:
+
+- Tap “Insert” in the toolbar, and “Photo”, “File” and “Text Label” appear.
+- “Photo”: choose photos from your library (up to 10 at a time). The App does not ask for access to your whole library (it receives only the photos you choose). A Live Photo is inserted as a still photo.
+- “File”: in the Files screen, choose one PDF or image file (JPEG, PNG, HEIC and so on). An image file is inserted as a photo. PDFs can be up to 20 MB and image files up to 50 MB. A PDF that needs a password to open cannot be inserted.
+- “Text Label”: type your text, choose a color (5 colors) and a text size (3 sizes), and tap “Insert”.
+- An inserted item appears in the middle of the paper you can see, selected, with round handles at its four corners, so that you can move it right away. If you choose several photos, they are placed a little apart from each other, and the last one is selected.
+- Nothing can be inserted on the year page (tapping “Insert” there shows a message). Please insert on a day, week or month page.
+- One page can hold up to 30 items (photos, PDFs and text labels together).
+
+Moving, resizing and deleting:
+
+- Touch and hold an inserted item with your finger, and it is picked up (when “Use Finger” is on, hold a little longer). Move it without lifting your finger, and lift your finger where you want to put it. After you put it down, it stays selected.
+- While an item is selected, you can move it with your finger without touching and holding. Drag the round handles at its corners to resize it. Photos and PDFs keep their proportions. A text label changes its width, and the text wraps.
+- The selection goes away when you tap somewhere else on the paper, or after about 10 seconds (then touch and hold the item again).
+- If you touch and hold an item and lift your finger without moving it, a menu with “Open”, “Page to Show” (PDFs only) and “Delete” appears. “Delete” deletes the item right away, without asking.
+- After you move, resize or delete an item, “Undo” appears at the bottom of the screen. Tap it to put the item back. The toolbar's undo button also puts it back (if you write after that, the undo button undoes your writing instead).
+- An item can be moved within the paper of the page it was inserted on (that month, that week or that day). It stops at the edge of the paper and cannot be carried into the neighboring page joined sideways.
+- Apple Pencil is still for writing. Touching an inserted item with Apple Pencil does not pick it up or open it.
+- When “Use Finger” is on, you can draw lines over an inserted item with your finger. Tapping it with your finger opens it (the dot you wrote is erased).
+- When an item and an event overlap, the event is shown on top, and tapping there opens the event.
+- Two fingers still scroll and zoom the paper (they do not resize items). The lasso and the eraser work only on strokes.
+- With VoiceOver, inserted items are read aloud too (such as “Photo”, “PDF, name, 3 pages” or “Text label, text”). With VoiceOver actions, you can choose to open, move up, down, left or right, make larger, make smaller, or delete.
+
+Opening and the page of a PDF:
+
+- Tap a photo to see it large. Tap a PDF to read all of its pages (you can zoom and turn pages; you cannot write on the PDF and save it). Tap a text label to open a screen where you can change its text, color and size.
+- A PDF shows one page on the paper like a photo (the first page at first), with the number of pages in the top right corner, such as “PDF · 12”. To change the page shown on the paper, touch and hold the PDF, choose “Page to Show” and choose a page from the list.
+
+Sync and iCloud storage:
+
+- Inserted items reach your iPad and iPhone with the same Apple Account through your own iCloud. The developer cannot see them. When you are not signed in to iCloud, they are saved only on this device. Photos are saved without their location, date, camera model and other such information.
+- On your other devices, a small picture (a thumbnail) arrives first. The original photo or PDF is fetched when you see it large, for example. Until it arrives, a light frame and “Not downloaded yet” are shown.
+- In Low Data Mode, the original photos and PDFs are not fetched (only thumbnails). Tap the message on the screen where you see the item large to fetch it.
+- Photos and PDFs use your iCloud storage (about 0.3 to 1 MB per photo, and the size of the file for a PDF). If your iCloud storage runs out, even the sync of handwriting would stop, so the App stops sending photos and PDFs first and shows a message in Settings > Photos and PDFs. When there is space again, open the App again or tap “Sync Now” in Settings > Sync, and they are sent again.
+- Settings > Photos and PDFs (shown only when there is an inserted item) shows the number of photos and PDFs on this device, their total size, and the number not sent yet (only when there are some).
+
+Exporting and erasing:
+
+- With “Export Photos and PDFs” in Settings > Photos and PDFs, you can export the photos and PDFs on this device as one file (a zip). It also contains a list of what was inserted on which page (with the text of text labels). Items that have not arrived yet are not included, and the App tells you how many. Importing from the zip is not possible yet.
+- A PDF made with “This Page as PDF” also contains the inserted items.
+- “Erase All Handwriting on This Device” in Settings > Data also erases inserted photos, PDFs and text labels from this device and from iCloud (see “How do I delete all my data?” above).
+- In View Only, you cannot insert, move, resize or delete items, or edit text labels. You can still see, open and export them.
+- A device with an earlier version (1.6.1 or earlier) does not show inserted items, but they have not been deleted (see “What if my iPad and iPhone have different versions?” below).
 
 ### How do I hide the toolbar?
 
@@ -333,6 +383,8 @@ The event fetching of version 1.5.1 works on the devices you have updated. Event
 
 A repeat added in version 1.6 also shows as a repeating event on a device with an earlier version (an earlier version cannot add or change repeats).
 
+Photos, PDFs and text labels inserted in version 1.7 are not shown on a device with version 1.6.1 or earlier (they have not been deleted; they appear when you update that device to 1.7 or later). If you write there without seeing them, your writing appears on top of the photos and other items in version 1.7. If you use “Erase All Handwriting on This Device” on a device with version 1.6.1 or earlier, the inserted items are erased together with the pages (the photos and PDFs left in iCloud are erased by a device with version 1.7 or later about 30 days later). Please update both your iPad and your iPhone to version 1.7 or later.
+
 ### How do I change the display language?
 
 The App's display switches to match the language of your device. It supports 10 languages: Japanese, English, Chinese (Simplified and Traditional), Korean, French, German, Spanish, Italian and Portuguese. On devices set to any other language, the App is shown in English.
@@ -386,6 +438,7 @@ Events are the ones iOS or iPadOS has brought to this device from each calendar.
 | Moving events with your finger | From version 1.5, you can move timed events on week and day pages with your finger. Events on month and year pages, and events in the all-day area at the top of week and day pages, cannot be moved with your finger (touching and holding them only shows a menu). The menu in the all-day area also opens when you touch and hold with Apple Pencil. When you move an event, handwriting written over it stays at the original time. Events cannot be moved with a mouse or trackpad. Events you were invited to and events with invitees cannot be moved with your finger. If only your palm rests on an event first and stays still, the event may, in rare cases, be picked up. If it is picked up and moved, put it back with “Undo” or ↶. |
 | iCloud needed | Syncing handwriting needs a sign-in to iCloud. Without signing in, you can still use the App on the device only. |
 | Handwriting across cells | Handwriting is saved for each date cell. When the height of the cells changes because more all-day events are added, strokes written across cell borders may look slightly out of place. From version 1.4.4, on month and year pages, handwriting does not change the height of the cells (on a device with version 1.4.3 or earlier, it still does). From version 1.3, week and day pages are joined sideways with the pages before and after them, and you can write across the boundary between them. From version 1.4.3, month and year pages are joined in the same way (on month pages, you can write across in the notes area at the bottom). A stroke written across pages is saved as one stroke on the page where the middle of the stroke is. On a device still on a version before 1.3 (for month and year pages, on version 1.4.2 or earlier), that stroke appears only on the page where it is saved (it has not been deleted). If you erase that stroke on that device, it is erased on the new version too. Please update both your iPad and your iPhone to the latest version. If you turn off “Join Neighboring Pages Sideways” in the App's Settings > Pages, pages are shown one at a time, as before. On a device where it is turned off, a stroke written across pages appears on only one of the pages (it has not been deleted). |
+| Photos, PDFs and text labels | From version 1.7, you can insert them on day, week and month pages. They cannot be inserted on year pages. One page can hold up to 30 items. You cannot take a picture with the camera and insert it directly, rotate or crop photos, search the text in a PDF, write on a PDF and save it, or insert from another app with “Share” or by dragging. The lasso and the eraser do not work on inserted items. Inserted items cannot be picked up with a mouse or trackpad (the round handles at the corners of a selected item can be moved). A device with version 1.6.1 or earlier does not show inserted items (they have not been deleted). |
 | Relation to the web version | The web version and the app version are separate apps, and their handwriting does not sync. |
 
 ## About the translations

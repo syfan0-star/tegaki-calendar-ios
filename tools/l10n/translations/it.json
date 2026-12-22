@@ -529,6 +529,18 @@
       "jaSha1": "9ff79abfce",
       "text": "File di dati (JSON, tutte le pagine)"
     },
+    "export.media.done": {
+      "jaSha1": "346708ac1c",
+      "text": "Foto e PDF esportati"
+    },
+    "export.media.missing.one": {
+      "jaSha1": "51c3032c80",
+      "text": "%@ elemento non ancora scaricato non è incluso"
+    },
+    "export.media.missing.other": {
+      "jaSha1": "51c3032c80",
+      "text": "%@ elementi non ancora scaricati non sono inclusi"
+    },
     "export.nothing": {
       "jaSha1": "4c53d27de4",
       "text": "Nessuna scrittura a mano da esportare"
@@ -749,6 +761,10 @@
       "jaSha1": "fde96141cf",
       "text": "Alcune pagine hanno moltissimi tratti"
     },
+    "import.imageTooLarge": {
+      "jaSha1": "b1754cac0c",
+      "text": "Questa immagine è troppo grande per essere inserita"
+    },
     "import.invalidJSON": {
       "jaSha1": "2cdc2663c0",
       "text": "Impossibile leggere il file"
@@ -768,6 +784,18 @@
     "import.otherWeekStart.sunday": {
       "jaSha1": "56ce607cfd",
       "text": "Parte delle pagine della settimana importate si vede quando le settimane iniziano di domenica."
+    },
+    "import.pdfRefused": {
+      "jaSha1": "28c8ca46a2",
+      "text": "Questo PDF non può essere inserito"
+    },
+    "import.pdfTooLarge": {
+      "jaSha1": "8a50900731",
+      "text": "Questo PDF è troppo grande per essere inserito (fino a 20 MB)"
+    },
+    "import.photoFailed": {
+      "jaSha1": "55fb61e79e",
+      "text": "Questa foto non può essere inserita"
     },
     "import.progress.one": {
       "jaSha1": "2c2cacba2a",
@@ -828,6 +856,30 @@
     "info.translationNote": {
       "jaSha1": "759b80ff62",
       "text": "Le traduzioni di questa app sono state fatte con l’IA e verificate ritraducendole in giapponese. Nessun madrelingua le ha ancora riviste. Se trova un errore, scriva a syfan0@gmail.com."
+    },
+    "item.menu.delete": {
+      "jaSha1": "5cbdf1fd70",
+      "text": "Elimina"
+    },
+    "item.menu.open": {
+      "jaSha1": "119daf93ee",
+      "text": "Apri"
+    },
+    "item.menu.pages": {
+      "jaSha1": "106933a6c1",
+      "text": "Pagina da mostrare"
+    },
+    "item.missingInCloud": {
+      "jaSha1": "0cd7462ead",
+      "text": "La foto originale non è in iCloud"
+    },
+    "item.notArrived": {
+      "jaSha1": "c386d0aa68",
+      "text": "Non ancora scaricato"
+    },
+    "item.pdfBadge": {
+      "jaSha1": "519b80d8da",
+      "text": "PDF · %@"
     },
     "kit.app.name": {
       "jaSha1": "5b2537ae89",
@@ -1005,6 +1057,62 @@
       "jaSha1": "653f5f79ca",
       "text": "Annuale"
     },
+    "label.color.rose": {
+      "jaSha1": "caaf2acdb2",
+      "text": "Rosa"
+    },
+    "label.color.sage": {
+      "jaSha1": "f22758bf8f",
+      "text": "Verde"
+    },
+    "label.color.sky": {
+      "jaSha1": "d2dddf0d44",
+      "text": "Azzurro"
+    },
+    "label.color.stone": {
+      "jaSha1": "5378733ecf",
+      "text": "Grigio"
+    },
+    "label.color.yellow": {
+      "jaSha1": "7720f8ea0a",
+      "text": "Giallo"
+    },
+    "label.sheet.add": {
+      "jaSha1": "3fe4edb27d",
+      "text": "Inserisci"
+    },
+    "label.sheet.color": {
+      "jaSha1": "1391f4a4c6",
+      "text": "Colore"
+    },
+    "label.sheet.done": {
+      "jaSha1": "1cae18a9a4",
+      "text": "Fine"
+    },
+    "label.sheet.placeholder": {
+      "jaSha1": "2208d850af",
+      "text": "Scriva un testo"
+    },
+    "label.sheet.size": {
+      "jaSha1": "1014180b91",
+      "text": "Dimensione del testo"
+    },
+    "label.sheet.title": {
+      "jaSha1": "43f6623d1c",
+      "text": "Etichetta di testo"
+    },
+    "label.size.large": {
+      "jaSha1": "0889c34972",
+      "text": "Grande"
+    },
+    "label.size.medium": {
+      "jaSha1": "0869071c92",
+      "text": "Medio"
+    },
+    "label.size.small": {
+      "jaSha1": "922517cc73",
+      "text": "Piccolo"
+    },
     "license.contributors": {
       "jaSha1": "303fb674b8",
       "text": "Contributors: %@"
@@ -1096,6 +1204,42 @@
     "paper.memo": {
       "jaSha1": "9060a06d59",
       "text": "Note"
+    },
+    "paste.file": {
+      "jaSha1": "6422db7e92",
+      "text": "File"
+    },
+    "paste.full": {
+      "jaSha1": "8d6cfdc698",
+      "text": "Non si può inserire altro in questa pagina (fino a 30 elementi)"
+    },
+    "paste.label": {
+      "jaSha1": "43f6623d1c",
+      "text": "Etichetta di testo"
+    },
+    "paste.pageChanged.one": {
+      "jaSha1": "4955682135",
+      "text": "%@ foto non è stata inserita perché la pagina è cambiata"
+    },
+    "paste.pageChanged.other": {
+      "jaSha1": "4955682135",
+      "text": "%@ foto non sono state inserite perché la pagina è cambiata"
+    },
+    "paste.photo": {
+      "jaSha1": "1f4ae9397e",
+      "text": "Foto"
+    },
+    "paste.someSkipped.one": {
+      "jaSha1": "13edf2c2e1",
+      "text": "%@ foto non è stata inserita (fino a 30 elementi per pagina)"
+    },
+    "paste.someSkipped.other": {
+      "jaSha1": "13edf2c2e1",
+      "text": "%@ foto non sono state inserite (fino a 30 elementi per pagina)"
+    },
+    "paste.yearRefused": {
+      "jaSha1": "31aad514fb",
+      "text": "Nella pagina dell’anno non si può inserire nulla. Usi una pagina del giorno, della settimana o del mese"
     },
     "paywall.after.paid": {
       "jaSha1": "7eed0f4ad1",
@@ -1221,6 +1365,22 @@
       "jaSha1": "dcb5ff5c0d",
       "text": "%@ al mese"
     },
+    "pdf.pages.page": {
+      "jaSha1": "e0587d9fa6",
+      "text": "Pagina %@"
+    },
+    "pdf.pages.title": {
+      "jaSha1": "106933a6c1",
+      "text": "Pagina da mostrare"
+    },
+    "preview.lowData": {
+      "jaSha1": "ff982891f0",
+      "text": "La foto originale non è stata scaricata perché è attiva la modalità Consumo limitato di dati"
+    },
+    "preview.notArrived": {
+      "jaSha1": "c386d0aa68",
+      "text": "Non ancora scaricato"
+    },
     "recurrence.futureEvents": {
       "jaSha1": "91127e54b9",
       "text": "Questo e i successivi"
@@ -1344,6 +1504,10 @@
     "settings.data.erase.confirm": {
       "jaSha1": "cc735c87c7",
       "text": "Cancella"
+    },
+    "settings.data.erase.media": {
+      "jaSha1": "12c5be6b9f",
+      "text": "Anche le foto, i PDF e le etichette di testo inseriti vengono cancellati da questo dispositivo e da iCloud."
     },
     "settings.data.erase.question.cloud": {
       "jaSha1": "0954331716",
@@ -1545,6 +1709,34 @@
       "jaSha1": "b18fc2bf4e",
       "text": "Il doppio tocco e la pressione seguono le azioni scelte in Impostazioni > Apple Pencil su iPad"
     },
+    "settings.media.export": {
+      "jaSha1": "9d828a63b6",
+      "text": "Esporta foto e PDF"
+    },
+    "settings.media.footer": {
+      "jaSha1": "97cc412cda",
+      "text": "“Esporta foto e PDF” riunisce le foto e i PDF di questo dispositivo in un file zip. Il file di dati di “Esporta scrittura a mano” non contiene le foto e i PDF stessi."
+    },
+    "settings.media.header": {
+      "jaSha1": "e8dd9ef436",
+      "text": "Foto e PDF"
+    },
+    "settings.media.quota": {
+      "jaSha1": "fe569f0b91",
+      "text": "Foto e PDF non vengono inviati perché lo spazio iCloud non è sufficiente."
+    },
+    "settings.media.total": {
+      "jaSha1": "65b94008f9",
+      "text": "Questo dispositivo: foto %1$@ · PDF %2$@ · totale %3$@"
+    },
+    "settings.media.unsent.one": {
+      "jaSha1": "f22a141199",
+      "text": "Non ancora inviato: %@"
+    },
+    "settings.media.unsent.other": {
+      "jaSha1": "f22a141199",
+      "text": "Non ancora inviati: %@"
+    },
     "settings.memoPaper.dots": {
       "jaSha1": "8d10b101a1",
       "text": "Griglia a punti"
@@ -1740,6 +1932,58 @@
     "span.stageTwo.notice": {
       "jaSha1": "a8da928830",
       "text": "Questa pagina ha moltissimi tratti, quindi le pagine vengono mostrate una alla volta, senza unirle. Ciò che ha scritto resta com’è."
+    },
+    "spoken.item.bigger": {
+      "jaSha1": "824519f9d4",
+      "text": "Ingrandisci"
+    },
+    "spoken.item.delete": {
+      "jaSha1": "5cbdf1fd70",
+      "text": "Elimina"
+    },
+    "spoken.item.down": {
+      "jaSha1": "0173cd1c47",
+      "text": "Sposta in basso"
+    },
+    "spoken.item.label": {
+      "jaSha1": "98905b7951",
+      "text": "Etichetta di testo, %@"
+    },
+    "spoken.item.left": {
+      "jaSha1": "9b89b91767",
+      "text": "Sposta a sinistra"
+    },
+    "spoken.item.notArrived": {
+      "jaSha1": "c0f4e500d1",
+      "text": ", non ancora scaricato"
+    },
+    "spoken.item.pdf.one": {
+      "jaSha1": "eb2247b38d",
+      "text": "PDF, %1$@, %2$@ pagina"
+    },
+    "spoken.item.pdf.other": {
+      "jaSha1": "eb2247b38d",
+      "text": "PDF, %1$@, %2$@ pagine"
+    },
+    "spoken.item.pdfPage": {
+      "jaSha1": "1e85f69561",
+      "text": "Pagina %@ visualizzata"
+    },
+    "spoken.item.photo": {
+      "jaSha1": "1f4ae9397e",
+      "text": "Foto"
+    },
+    "spoken.item.right": {
+      "jaSha1": "2e70cc7695",
+      "text": "Sposta a destra"
+    },
+    "spoken.item.smaller": {
+      "jaSha1": "5098966963",
+      "text": "Rimpicciolisci"
+    },
+    "spoken.item.up": {
+      "jaSha1": "ce8c023ffa",
+      "text": "Sposta in alto"
     },
     "store.error.productNotFound": {
       "jaSha1": "a6f401a2bf",
@@ -1969,6 +2213,18 @@
       "jaSha1": "a7416b4c53",
       "text": "L’area delle note finisce qui"
     },
+    "toast.item.deleted": {
+      "jaSha1": "178ad17678",
+      "text": "Eliminato"
+    },
+    "toast.item.moved": {
+      "jaSha1": "79bb708503",
+      "text": "Spostato"
+    },
+    "toast.item.resized": {
+      "jaSha1": "a8764b4841",
+      "text": "Dimensione modificata"
+    },
     "toast.pinchHint": {
       "jaSha1": "b5c7aed169",
       "text": "Allarghi due dita per ingrandire, le avvicini per rimpicciolire"
@@ -2184,6 +2440,14 @@
     "toolbar.moveTo.top": {
       "jaSha1": "e500829f4a",
       "text": "Sposta in alto"
+    },
+    "toolbar.paste": {
+      "jaSha1": "3fe4edb27d",
+      "text": "Inserisci"
+    },
+    "toolbar.paste.hint": {
+      "jaSha1": "a2396211c5",
+      "text": "Inserisce foto, file o etichette di testo"
     },
     "toolbar.pin": {
       "jaSha1": "16d003ddf3",

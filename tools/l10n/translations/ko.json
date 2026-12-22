@@ -529,6 +529,18 @@
       "jaSha1": "9ff79abfce",
       "text": "데이터 파일(JSON, 모든 페이지)"
     },
+    "export.media.done": {
+      "jaSha1": "346708ac1c",
+      "text": "사진과 PDF를 내보냈어요"
+    },
+    "export.media.missing.one": {
+      "jaSha1": "51c3032c80",
+      "text": "아직 도착하지 않은 %@개는 들어 있지 않아요"
+    },
+    "export.media.missing.other": {
+      "jaSha1": "51c3032c80",
+      "text": "아직 도착하지 않은 %@개는 들어 있지 않아요"
+    },
     "export.nothing": {
       "jaSha1": "4c53d27de4",
       "text": "내보낼 손글씨가 없어요"
@@ -749,6 +761,10 @@
       "jaSha1": "fde96141cf",
       "text": "선이 아주 많은 페이지가 있어요"
     },
+    "import.imageTooLarge": {
+      "jaSha1": "b1754cac0c",
+      "text": "이 이미지는 너무 커서 삽입할 수 없어요"
+    },
     "import.invalidJSON": {
       "jaSha1": "2cdc2663c0",
       "text": "파일을 읽지 못했어요"
@@ -768,6 +784,18 @@
     "import.otherWeekStart.sunday": {
       "jaSha1": "56ce607cfd",
       "text": "가져온 주 페이지의 일부는 한 주의 첫째 날을 일요일로 하면 보여요."
+    },
+    "import.pdfRefused": {
+      "jaSha1": "28c8ca46a2",
+      "text": "이 PDF는 삽입할 수 없어요"
+    },
+    "import.pdfTooLarge": {
+      "jaSha1": "8a50900731",
+      "text": "이 PDF는 너무 커서 삽입할 수 없어요(20MB까지)"
+    },
+    "import.photoFailed": {
+      "jaSha1": "55fb61e79e",
+      "text": "이 사진은 삽입할 수 없어요"
     },
     "import.progress.one": {
       "jaSha1": "2c2cacba2a",
@@ -828,6 +856,30 @@
     "info.translationNote": {
       "jaSha1": "759b80ff62",
       "text": "이 앱의 번역은 AI로 만들었고, 일본어로 다시 번역해서 확인했어요. 아직 원어민의 검토는 받지 않았어요. 오류를 발견하면 syfan0@gmail.com으로 알려 주세요."
+    },
+    "item.menu.delete": {
+      "jaSha1": "5cbdf1fd70",
+      "text": "삭제"
+    },
+    "item.menu.open": {
+      "jaSha1": "119daf93ee",
+      "text": "열기"
+    },
+    "item.menu.pages": {
+      "jaSha1": "106933a6c1",
+      "text": "표시할 페이지"
+    },
+    "item.missingInCloud": {
+      "jaSha1": "0cd7462ead",
+      "text": "원본 사진이 iCloud에 없어요"
+    },
+    "item.notArrived": {
+      "jaSha1": "c386d0aa68",
+      "text": "아직 도착하지 않았어요"
+    },
+    "item.pdfBadge": {
+      "jaSha1": "519b80d8da",
+      "text": "PDF · %@"
     },
     "kit.app.name": {
       "jaSha1": "5b2537ae89",
@@ -1005,6 +1057,62 @@
       "jaSha1": "653f5f79ca",
       "text": "연간"
     },
+    "label.color.rose": {
+      "jaSha1": "caaf2acdb2",
+      "text": "분홍"
+    },
+    "label.color.sage": {
+      "jaSha1": "f22758bf8f",
+      "text": "초록"
+    },
+    "label.color.sky": {
+      "jaSha1": "d2dddf0d44",
+      "text": "하늘색"
+    },
+    "label.color.stone": {
+      "jaSha1": "5378733ecf",
+      "text": "회색"
+    },
+    "label.color.yellow": {
+      "jaSha1": "7720f8ea0a",
+      "text": "노랑"
+    },
+    "label.sheet.add": {
+      "jaSha1": "3fe4edb27d",
+      "text": "삽입"
+    },
+    "label.sheet.color": {
+      "jaSha1": "1391f4a4c6",
+      "text": "색상"
+    },
+    "label.sheet.done": {
+      "jaSha1": "1cae18a9a4",
+      "text": "완료"
+    },
+    "label.sheet.placeholder": {
+      "jaSha1": "2208d850af",
+      "text": "텍스트 입력"
+    },
+    "label.sheet.size": {
+      "jaSha1": "1014180b91",
+      "text": "글자 크기"
+    },
+    "label.sheet.title": {
+      "jaSha1": "43f6623d1c",
+      "text": "텍스트 라벨"
+    },
+    "label.size.large": {
+      "jaSha1": "0889c34972",
+      "text": "크게"
+    },
+    "label.size.medium": {
+      "jaSha1": "0869071c92",
+      "text": "보통"
+    },
+    "label.size.small": {
+      "jaSha1": "922517cc73",
+      "text": "작게"
+    },
     "license.contributors": {
       "jaSha1": "303fb674b8",
       "text": "Contributors: %@"
@@ -1096,6 +1204,42 @@
     "paper.memo": {
       "jaSha1": "9060a06d59",
       "text": "메모"
+    },
+    "paste.file": {
+      "jaSha1": "6422db7e92",
+      "text": "파일"
+    },
+    "paste.full": {
+      "jaSha1": "8d6cfdc698",
+      "text": "이 페이지에는 더 이상 삽입할 수 없어요(30개까지)"
+    },
+    "paste.label": {
+      "jaSha1": "43f6623d1c",
+      "text": "텍스트 라벨"
+    },
+    "paste.pageChanged.one": {
+      "jaSha1": "4955682135",
+      "text": "페이지가 바뀌어서 사진 %@장은 삽입하지 않았어요"
+    },
+    "paste.pageChanged.other": {
+      "jaSha1": "4955682135",
+      "text": "페이지가 바뀌어서 사진 %@장은 삽입하지 않았어요"
+    },
+    "paste.photo": {
+      "jaSha1": "1f4ae9397e",
+      "text": "사진"
+    },
+    "paste.someSkipped.one": {
+      "jaSha1": "13edf2c2e1",
+      "text": "사진 %@장은 삽입하지 않았어요(페이지당 30개까지)"
+    },
+    "paste.someSkipped.other": {
+      "jaSha1": "13edf2c2e1",
+      "text": "사진 %@장은 삽입하지 않았어요(페이지당 30개까지)"
+    },
+    "paste.yearRefused": {
+      "jaSha1": "31aad514fb",
+      "text": "연 페이지에는 삽입할 수 없어요. 일, 주, 월 페이지에서 삽입해 주세요"
     },
     "paywall.after.paid": {
       "jaSha1": "7eed0f4ad1",
@@ -1221,6 +1365,22 @@
       "jaSha1": "dcb5ff5c0d",
       "text": "월 %@"
     },
+    "pdf.pages.page": {
+      "jaSha1": "e0587d9fa6",
+      "text": "%@페이지"
+    },
+    "pdf.pages.title": {
+      "jaSha1": "106933a6c1",
+      "text": "표시할 페이지"
+    },
+    "preview.lowData": {
+      "jaSha1": "ff982891f0",
+      "text": "저데이터 모드가 켜져 있어서 원본 사진을 받지 않았어요"
+    },
+    "preview.notArrived": {
+      "jaSha1": "c386d0aa68",
+      "text": "아직 도착하지 않았어요"
+    },
     "recurrence.futureEvents": {
       "jaSha1": "91127e54b9",
       "text": "이후 모두"
@@ -1344,6 +1504,10 @@
     "settings.data.erase.confirm": {
       "jaSha1": "cc735c87c7",
       "text": "지우기"
+    },
+    "settings.data.erase.media": {
+      "jaSha1": "12c5be6b9f",
+      "text": "삽입한 사진, PDF, 텍스트 라벨도 이 기기와 iCloud에서 지워져요."
     },
     "settings.data.erase.question.cloud": {
       "jaSha1": "0954331716",
@@ -1545,6 +1709,34 @@
       "jaSha1": "b18fc2bf4e",
       "text": "두 번 탭과 스퀴즈는 iPad의 설정 > Apple Pencil에서 선택한 동작을 따라요"
     },
+    "settings.media.export": {
+      "jaSha1": "9d828a63b6",
+      "text": "사진 및 PDF 내보내기"
+    },
+    "settings.media.footer": {
+      "jaSha1": "97cc412cda",
+      "text": "‘사진 및 PDF 내보내기’는 이 기기에 있는 사진과 PDF를 zip 파일 1개로 만들어요. ‘손글씨 내보내기’의 데이터 파일에는 사진과 PDF 자체는 들어가지 않아요."
+    },
+    "settings.media.header": {
+      "jaSha1": "e8dd9ef436",
+      "text": "사진 및 PDF"
+    },
+    "settings.media.quota": {
+      "jaSha1": "fe569f0b91",
+      "text": "iCloud 저장 공간이 부족해서 사진과 PDF를 보내지 않고 있어요."
+    },
+    "settings.media.total": {
+      "jaSha1": "65b94008f9",
+      "text": "이 기기: 사진 %1$@ · PDF %2$@, 합계 %3$@"
+    },
+    "settings.media.unsent.one": {
+      "jaSha1": "f22a141199",
+      "text": "아직 보내지 않은 항목: %@"
+    },
+    "settings.media.unsent.other": {
+      "jaSha1": "f22a141199",
+      "text": "아직 보내지 않은 항목: %@"
+    },
     "settings.memoPaper.dots": {
       "jaSha1": "8d10b101a1",
       "text": "도트 격자"
@@ -1740,6 +1932,58 @@
     "span.stageTwo.notice": {
       "jaSha1": "a8da928830",
       "text": "이 페이지는 선이 아주 많아서 가로로 잇지 않고 한 페이지씩 보여 줘요. 쓴 내용은 그대로예요."
+    },
+    "spoken.item.bigger": {
+      "jaSha1": "824519f9d4",
+      "text": "크게 하기"
+    },
+    "spoken.item.delete": {
+      "jaSha1": "5cbdf1fd70",
+      "text": "삭제"
+    },
+    "spoken.item.down": {
+      "jaSha1": "0173cd1c47",
+      "text": "아래로 옮기기"
+    },
+    "spoken.item.label": {
+      "jaSha1": "98905b7951",
+      "text": "텍스트 라벨, %@"
+    },
+    "spoken.item.left": {
+      "jaSha1": "9b89b91767",
+      "text": "왼쪽으로 옮기기"
+    },
+    "spoken.item.notArrived": {
+      "jaSha1": "c0f4e500d1",
+      "text": ", 아직 도착하지 않았어요"
+    },
+    "spoken.item.pdf.one": {
+      "jaSha1": "eb2247b38d",
+      "text": "PDF, %1$@, %2$@페이지"
+    },
+    "spoken.item.pdf.other": {
+      "jaSha1": "eb2247b38d",
+      "text": "PDF, %1$@, %2$@페이지"
+    },
+    "spoken.item.pdfPage": {
+      "jaSha1": "1e85f69561",
+      "text": "%@페이지 표시 중"
+    },
+    "spoken.item.photo": {
+      "jaSha1": "1f4ae9397e",
+      "text": "사진"
+    },
+    "spoken.item.right": {
+      "jaSha1": "2e70cc7695",
+      "text": "오른쪽으로 옮기기"
+    },
+    "spoken.item.smaller": {
+      "jaSha1": "5098966963",
+      "text": "작게 하기"
+    },
+    "spoken.item.up": {
+      "jaSha1": "ce8c023ffa",
+      "text": "위로 옮기기"
     },
     "store.error.productNotFound": {
       "jaSha1": "a6f401a2bf",
@@ -1969,6 +2213,18 @@
       "jaSha1": "a7416b4c53",
       "text": "메모 칸은 여기까지예요"
     },
+    "toast.item.deleted": {
+      "jaSha1": "178ad17678",
+      "text": "삭제했어요"
+    },
+    "toast.item.moved": {
+      "jaSha1": "79bb708503",
+      "text": "옮겼어요"
+    },
+    "toast.item.resized": {
+      "jaSha1": "a8764b4841",
+      "text": "크기를 바꿨어요"
+    },
     "toast.pinchHint": {
       "jaSha1": "b5c7aed169",
       "text": "두 손가락을 벌리면 확대, 오므리면 축소돼요"
@@ -2184,6 +2440,14 @@
     "toolbar.moveTo.top": {
       "jaSha1": "e500829f4a",
       "text": "위로 옮기기"
+    },
+    "toolbar.paste": {
+      "jaSha1": "3fe4edb27d",
+      "text": "삽입"
+    },
+    "toolbar.paste.hint": {
+      "jaSha1": "a2396211c5",
+      "text": "사진, 파일, 텍스트 라벨을 삽입해요"
     },
     "toolbar.pin": {
       "jaSha1": "16d003ddf3",

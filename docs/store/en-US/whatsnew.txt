@@ -1,6 +1,8 @@
-• Events can now repeat. In the event editor, Repeat offers Every Day, Every Week, Every 2 Weeks, Every Month and Every Year, and End Repeat offers Never, On Date or a number of times.
-• A repeating event shows its repeat when you open it. Changing the repeat applies to the event you opened and the ones after it, and earlier events stay as they are (only “This and Future Events” is offered then).
-• A detailed repeat made in another app shows as “Custom” and is kept when you edit the title or other details.
-• Update both your iPad and your iPhone to this version so you can add or change repeats on both. Your handwriting data does not change.
+• You can now insert photos on the day, week and month pages. Tap “Insert” in the toolbar and choose photos from your library. The app does not ask for access to your whole library. You can write over an inserted photo with Apple Pencil.
+• You can insert PDFs too. The first page of a PDF appears on the paper like a photo, with the number of pages in its corner. Tap the PDF on the paper to read all of its pages. You can change which page appears on the paper later. Image files (such as JPEG and PNG) can also be inserted as photos.
+• Typed text can be inserted as a “Text Label”, which looks like a sticky note. Choose from 5 colors and 3 text sizes. Tap a label to edit its text.
+• Touch and hold an inserted item with your finger to pick it up, then move it (hold a little longer when “Use Finger” is on). Use the handles at its four corners to resize it, or delete it from its menu. After you move, resize or delete an item, tap “Undo” at the bottom of the screen to put it back. Items cannot be inserted on the year page.
+• Photos, PDFs and text labels are saved only on your device and in your iCloud, and they use your iCloud storage. The developer cannot see them. The location and other information of a photo are removed before it is saved.
+• Please update both your iPad and your iPhone to this version. A device with an earlier version does not show inserted items (they are not deleted). If you write there without seeing them, your writing appears on top of the photos and other items in this version.
 
 Translations were made with AI and have not yet been reviewed by native speakers. Please tell us about mistakes.
