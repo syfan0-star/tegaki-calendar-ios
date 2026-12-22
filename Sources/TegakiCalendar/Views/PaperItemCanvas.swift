@@ -1,3 +1,5 @@
+import InkModel
+import Layout
 import SwiftUI
 import UIKit
 
@@ -19,20 +21,32 @@ struct PaperItemCanvasWiring {
     var holding: Bool
     /// An item's sheet or big view is up (`Mirror.presenting`): no long press on the paper.
     var covered: Bool
-    /// VoiceOver's entries are made (VoiceOver on, not the screenshot mode).
+    /// VoiceOver's entries are made (`speaks(voiceOver:screenshot:itemShot:)`).
     var speaks: Bool
     /// Read only: the VoiceOver entries carry 「開く」 alone.
     var readOnly: Bool
+    /// How many pictures arrived while the elements are made (the screen's count): a new value makes the screen give the
+    /// canvas its elements again, so an item's 「まだ届いていません」 goes once its picture is here (§3.13).
+    var arrivals = 0
+
+    /// The items' elements are made with VoiceOver on outside the screenshot mode (as the events'), and always in the items'
+    /// screenshot sets (`--screenshot-items`, §3.15): the items' UI tests read the elements there (§5.5: 「写真」, the PDF's
+    /// value), while a picture of the screen does not change with them.
+    static func speaks(voiceOver: Bool, screenshot: Bool, itemShot: Bool) -> Bool {
+        itemShot || (voiceOver && !screenshot)
+    }
 }
 
 /// The composition of the canvas's closures (pure, so the tests read it without a canvas).
 @MainActor
 enum PaperItemRouting {
-    /// `eventAt`: the events' answer first, else the item under the point (an `EventHit` of kind `.item`, R1).
+    /// `eventAt`: the events' answer first, else the item under the point (an `EventHit` of kind `.item`), in
+    /// `ItemHit.target`'s order (R1, `ItemHit.canvasHit`).
     static func eventAt(base: @escaping (CGPoint, CGFloat) -> EventHit?,
                         items: PaperItemDragController) -> (CGPoint, CGFloat) -> EventHit? {
         { point, zoom in
-            base(point, zoom) ?? items.eventHit(at: point)
+            let event = base(point, zoom)
+            return ItemHit.canvasHit(point: point, event: event, placed: event == nil ? items.placements() : [])
         }
     }
 
@@ -118,5 +132,56 @@ extension InkCanvasView {
         }
         canvas.makeEventElements = PaperItemRouting.elements(base: makeEventElements, items: items)
         return canvas
+    }
+}
+
+extension PaperItemsGrowth {
+    /// 1.7 (docs/R1_7_CONTRACT.md §3.3): the deepest bottom of `page`'s items in the week's and the day's free memo
+    /// (`extra`, their stored rects); nil on the month and the year (their memo does not grow on the screen) and when the
+    /// memo has none. The one page lays its paper out again when this changes (an item pasted, moved, resized, deleted or
+    /// brought by iCloud low in the memo); the ink's own growth goes the canvas's way as before.
+    static func extraItemsBottom(of page: InkPage, kind: PageKind) -> CGFloat? {
+        guard kind == .week || kind == .day, !page.unknownStrokes.isEmpty else { return nil }
+        return PaperItems.items(in: page).filter { $0.cell == CellKey.extra.raw }.map { max(0, $0.rect.maxY) }.max()
+    }
+}
+
+/// 1.7 (docs/R1_7_CONTRACT.md §3.1 row 2, §3.5): the paper seen now, where a paste goes. The frozen canvas tells the screen its
+/// x, its zoom and its width (`PaperViewport`), never its y, so the screen reads the canvas on the screen itself: its bounds
+/// (the content offset and the size) over its zoom, in the canvas's paper units (a joined window's band lu, as the viewport's
+/// x). Without a canvas (before the first layout) the screen keeps its viewport's x and the page's top.
+@MainActor
+enum PaperSeen {
+    /// The visible paper of a canvas whose bounds are `bounds` (origin: the content offset) at `zoom`; nil without a positive,
+    /// finite zoom and size.
+    static func visible(bounds: CGRect, zoom: CGFloat) -> CGRect? {
+        guard zoom.isFinite, zoom > 0, bounds.width > 0, bounds.height > 0, bounds.minX.isFinite, bounds.minY.isFinite else {
+            return nil
+        }
+        return CGRect(x: bounds.minX / zoom, y: bounds.minY / zoom, width: bounds.width / zoom, height: bounds.height / zoom)
+    }
+
+    /// The canvas on the screen (the largest canvas container in the active scene's key window) and its zoom; nil before one
+    /// is laid out.
+    static func onScreen() -> (visible: CGRect, zoom: CGFloat)? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        guard let window = scene?.windows.first(where: \.isKeyWindow) ?? scene?.windows.first else { return nil }
+        var best: InkCanvasContainerView?
+        var bestArea: CGFloat = 0
+        var stack: [UIView] = [window]
+        while let view = stack.popLast() {
+            if let container = view as? InkCanvasContainerView {
+                let area = container.bounds.width * container.bounds.height
+                if !container.isHidden, container.window != nil, area > bestArea {
+                    best = container
+                    bestArea = area
+                }
+                continue
+            }
+            stack.append(contentsOf: view.subviews)
+        }
+        guard let canvas = best?.canvasView, let seen = visible(bounds: canvas.bounds, zoom: canvas.zoomScale) else { return nil }
+        return (seen, canvas.zoomScale)
     }
 }

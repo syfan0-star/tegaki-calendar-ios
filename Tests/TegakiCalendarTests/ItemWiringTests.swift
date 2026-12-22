@@ -100,7 +100,9 @@ final class ItemWiringTests: XCTestCase {
         XCTAssertTrue(media.contains("MediaSync.shared.pageArrived(page)"), media)
         XCTAssertTrue(media.contains("MediaSync.shared.pageDeleted(pageId)"), media)
         let choose = try Self.body(of: "private func chooseAccount(_ choice: AccountChangeChoice) {", in: code)
-        XCTAssertTrue(choose.contains("MediaSync.shared.accountAnswered(keep: choice == .keepInk)"), choose)
+        XCTAssertTrue(choose.contains("if let keep = MediaAccountAnswer.keep(for: choice) { Task { await MediaSync.shared.accountAnswered(keep: keep) } }"),
+                      choose)
+        XCTAssertFalse(choose.contains("choice == .keepInk"), "「あとで」 must not read as 「消して始める」")
         let effect = try Self.body(of: "private func itemEffect(_ effect: PaperItemEffect) {", in: code)
         XCTAssertTrue(effect.contains("MediaSync.shared.pageEdited(page)"), effect)
     }
@@ -117,6 +119,102 @@ final class ItemWiringTests: XCTestCase {
         XCTAssertTrue(between[caught.upperBound...].contains("}"), "the catch closes before the media's erase: \(between)")
         XCTAssertTrue(erase.contains("PaperItemsBoard.shared.removeAll()"))
         XCTAssertTrue(erase.contains("itemDrag.discardUndo()"))
+        // The media's erase is its own task: the windows' `eraseDidFinish` does not wait for iCloud.
+        XCTAssertTrue(erase.contains("PaperItemsBoard.shared.removeAll() Task { @MainActor in do { try await MediaSync.shared.eraseEverything() }"),
+                      erase)
+    }
+
+    /// §3.7: 「残す」 keeps the media, 「消して始める」 clears them here, 「あとで」 (and the dialog's cancel) leaves them alone.
+    func testOnlyTwoAccountAnswersReachTheMedia() {
+        XCTAssertEqual(MediaAccountAnswer.keep(for: .keepInk), true)
+        XCTAssertEqual(MediaAccountAnswer.keep(for: .eraseInk), false)
+        XCTAssertNil(MediaAccountAnswer.keep(for: .later))
+    }
+
+    /// §3.3: the week's and the day's free memo is as deep as its items on the screen too — both paths hand the layouts the
+    /// items' bottoms (`PaperItemsGrowth.screenBottoms`), and the one page lays out again when they change.
+    func testTheLayoutsTakeTheItemsBottoms() throws {
+        let code = try Self.code(Self.screen)
+        XCTAssertEqual(Self.count("inkBottoms: PaperItemsGrowth.screenBottoms(of: startPage, kind: startKind)", in: code), 1)
+        let relayout = try Self.body(of: "private func relayout() {", in: code)
+        XCTAssertTrue(relayout.contains("inkBottoms: PaperItemsGrowth.screenBottoms(of: onePage.page, kind: kind)"), relayout)
+        XCTAssertFalse(code.contains(".inkBottoms(), now:"), "no layout of the screen takes the ink's bottoms alone")
+        let observers = try Self.body(of: "private func itemObservers() -> some View {", in: code)
+        XCTAssertTrue(observers.contains("itemsBottom: PaperItemsGrowth.extraItemsBottom(of: onePage.page, kind: kind)"), observers)
+        XCTAssertTrue(observers.contains("old.itemsBottom != new.itemsBottom { relayout() }"), observers)
+        let span = try Self.code("Sources/TegakiCalendar/Span/SpanSession.swift")
+        XCTAssertEqual(Self.count("PaperItemsGrowth.screenBottoms(of: $0.page, kind: kind)", in: span), 2, "layoutPages and relayoutPages")
+        XCTAssertFalse(span.contains("page.inkBottoms()"), "the window's layouts take the items' bottoms too")
+    }
+
+    /// A paste goes to the middle of the paper seen, its y read from the canvas on the screen (the viewport has none).
+    func testThePasteReadsThePaperSeenFromTheCanvas() throws {
+        let code = try Self.code(Self.screen)
+        let target = try Self.body(of: "private func itemPasteTarget() -> PaperItemPasteTarget? {", in: code)
+        XCTAssertTrue(target.contains("if let seen = PaperSeen.onScreen() { return PaperItemPasteTarget(pageId: pageId, visible: seen.visible, zoom: seen.zoom) }"),
+                      target)
+        XCTAssertEqual(PaperSeen.visible(bounds: CGRect(x: 200, y: 900, width: 800, height: 600), zoom: 2),
+                       CGRect(x: 100, y: 450, width: 400, height: 300), "a scrolled canvas: its offset and size over its zoom")
+        XCTAssertNil(PaperSeen.visible(bounds: CGRect(x: 0, y: 0, width: 800, height: 600), zoom: 0))
+        XCTAssertNil(PaperSeen.visible(bounds: .zero, zoom: 1))
+    }
+
+    /// The items' elements (§3.13, §3.15, §5.5): with VoiceOver outside the screenshot mode, and always in the items'
+    /// screenshot sets (the UI tests read them); made again when a picture arrives.
+    func testTheItemsSpeakInTheirScreenshotSetsAndAfterAnArrival() throws {
+        let rows: [(Bool, Bool, Bool, Bool)] = [
+            (false, false, false, false), (true, false, false, true), (true, true, false, false), (false, true, true, true),
+            (true, true, true, true), (false, false, true, true),
+        ]
+        for (voiceOver, screenshot, itemShot, expected) in rows {
+            XCTAssertEqual(PaperItemCanvasWiring.speaks(voiceOver: voiceOver, screenshot: screenshot, itemShot: itemShot), expected,
+                           "voiceOver \(voiceOver) screenshot \(screenshot) itemShot \(itemShot)")
+        }
+        let code = try Self.code(Self.screen)
+        let speak = try Self.body(of: "private var itemsSpeak: Bool {", in: code)
+        XCTAssertTrue(speak.contains("PaperItemCanvasWiring.speaks(voiceOver: voiceOverOn, screenshot: ScreenshotMode.isActive, itemShot: ScreenshotMode.items != nil)"),
+                      speak)
+        XCTAssertTrue(code.contains("speaks: itemsSpeak, readOnly: readOnly, arrivals: itemArrivals)"))
+        let observers = try Self.body(of: "private func itemObservers() -> some View {", in: code)
+        XCTAssertTrue(observers.contains(".onReceive(NotificationCenter.default.publisher(for: PaperItemImages.didArrive)) { _ in if itemsSpeak { itemArrivals &+= 1 } }"),
+                      observers)
+    }
+
+    /// R1 and R0 in the views' half: the canvas's `eventAt` goes through `ItemHit`'s order; a corner's drag is ended when the
+    /// controller puts it back (`handleCancel`).
+    func testTheCanvasHitAndTheCornersCancelGoThroughTheController() throws {
+        let canvas = try Self.code("Sources/TegakiCalendar/Views/PaperItemCanvas.swift")
+        let route = try Self.body(of: "static func eventAt(", in: canvas)
+        XCTAssertTrue(route.contains("ItemHit.canvasHit(point: point, event: event,"), route)
+        let hooks = try Self.code("Sources/TegakiCalendar/Views/PaperItemHooks.swift")
+        XCTAssertTrue(hooks.contains("cancelTrigger: controller.handleCancel"))
+        XCTAssertFalse(hooks.contains("cancelTrigger: 0"))
+        XCTAssertEqual(Self.count("onBlocked: { controller.labelChangeBlocked() }", in: hooks), 2, "both label sheets")
+    }
+
+    /// §5.4: the paper, the page's PDF and the big view take their pictures from the one source (`MediaStore`: `image` and
+    /// `loadImage`), and `Media/` bakes every decode (`CGImageSourceCreateThumbnailAtIndex` → `CGContext` → `makeImage()`).
+    func testThePicturesComeFromTheOneSourceAndAreBaked() throws {
+        let layer = try Self.code("Sources/TegakiCalendar/Paper/PaperItemsLayer.swift")
+        XCTAssertTrue(layer.contains("PaperItemImages.image(sha: sha, pixels: pixels, source: source)"), "the paper")
+        let load = try Self.body(of: "static func load(page: InkPage, layout: any PageLayout, source: (any PaperItemImageSource)?, fetchBody: Bool = true) async -> PDFPageItems {",
+                                 in: layer)
+        XCTAssertTrue(load.contains("await source.loadImage(sha: sha, pixels: pixels, fetchBody: fetchBody)"), load)
+        XCTAssertTrue(load.contains("PDFPageItems(page: page, layout: layout)"), load)
+        let export = try Self.code("Sources/TegakiCalendar/Export/ExportBuilder.swift")
+        XCTAssertTrue(export.contains("await PDFPageItems.load(page: page, layout: layout, source: source)"), "the page's PDF")
+        let hooks = try Self.code("Sources/TegakiCalendar/Views/PaperItemHooks.swift")
+        XCTAssertTrue(hooks.contains("PaperItemImages.image(sha: $0, pixels: PaperImageBudget.thumbnailPixels, source: PaperItemImages.source)"),
+                      "the big view's thumbnail")
+        let store = try Self.code("Sources/TegakiCalendar/Media/MediaStore.swift")
+        XCTAssertTrue(store.contains("extension MediaStore: PaperItemImageSource {}"))
+        let decode = try Self.body(of: "nonisolated static func decode(url: URL, longSide: CGFloat) -> CGImage? {", in: store)
+        XCTAssertTrue(decode.contains("CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)"), decode)
+        XCTAssertTrue(decode.contains("return bake(thumbnail)"), decode)
+        let bake = try Self.body(of: "nonisolated static func bake(_ image: CGImage, size: CGSize? = nil) -> CGImage? {", in: store)
+        XCTAssertTrue(bake.contains("context.draw(image, in: rect) return context.makeImage()"), bake)
+        let media = try Self.code(Self.screen)
+        XCTAssertTrue(media.contains("PaperItemImages.source = MediaStore.shared"))
     }
 
     func testUndoAndTheToastReachTheItems() throws {

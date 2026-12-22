@@ -356,6 +356,9 @@ struct CalendarRootScreen: View {
     // 1.7 (§3.1 rows 2 and 3): the picker 「貼る」's menu chose (`PastePickers`), and 「写真と PDF を書き出す」's sheet (§3.11).
     @State private var pasteShown: PasteChoice?
     @State private var mediaExportPhase: MediaExportPhase?
+    // 1.7 (§3.13): raised when a picture arrives while the items' elements are made, so their 「まだ届いていません」 is read
+    // again (`PaperItemCanvasWiring.arrivals`).
+    @State private var itemArrivals = 0
     /// VoiceOver is on: only then are the events' VoiceOver items made (`eventSpoken`; each event's facts are read once per
     /// reload of the events).
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
@@ -585,7 +588,7 @@ struct CalendarRootScreen: View {
         // `self`); both inits only store their arguments, so a new struct of this View costs no work.
         _leaveSender = State(initialValue: LeaveSender(sync: SyncEngine.shared, engineLive: SyncEngine.usesCloudKit,
                                                        saveFirst: { _ = screenPaths.saveCurrent() }, time: .live))
-        _paper = State(initialValue: Self.makePaper(kind: startKind, focus: startFocus, events: [], inkBottoms: startPage.inkBottoms(), now: startNow,
+        _paper = State(initialValue: Self.makePaper(kind: startKind, focus: startFocus, events: [], inkBottoms: PaperItemsGrowth.screenBottoms(of: startPage, kind: startKind), now: startNow,
                                                     holidays: startHolidays, weekStart: startWeekStart))
     }
 
@@ -2150,7 +2153,8 @@ struct CalendarRootScreen: View {
     }
 
     private func relayout() {
-        paper = Self.makePaper(kind: kind, focus: focus, events: model.events, inkBottoms: onePage.page.inkBottoms(), now: now,
+        // 1.7 (docs/R1_7_CONTRACT.md §3.3): the week's and the day's free memo as deep as its items too (the PDF's rule).
+        paper = Self.makePaper(kind: kind, focus: focus, events: model.events, inkBottoms: PaperItemsGrowth.screenBottoms(of: onePage.page, kind: kind), now: now,
                                holidays: HolidayChoice.current, weekStart: weekStart)
         // 1.5 (§3.5, §3.10): the finger's controller reads the screen's layout (the landed box, the selection's box).
         feedEventLayout()
@@ -2644,9 +2648,13 @@ struct CalendarRootScreen: View {
                 showToast(L.text("toast.eraseCloudFailed"), isError: true)
             }
             // 1.7 (docs/R1_7_CONTRACT.md §3.1 row 22, §3.7, §3.11): then the photos and PDFs, here and in iCloud, also when the
-            // handwriting's erase threw (outside its `do`); the paper's board empties.
-            do { try await MediaSync.shared.eraseEverything() } catch { showToast(L.text("toast.eraseCloudFailed"), isError: true) }
+            // handwriting's erase threw (outside its `do`); the paper's board empties now. The media's erase runs as its own
+            // task, so the windows read the store again (`eraseDidFinish`) without waiting for iCloud; its failure's toast
+            // comes after (and over) the handwriting's.
             PaperItemsBoard.shared.removeAll()
+            Task { @MainActor in
+                do { try await MediaSync.shared.eraseEverything() } catch { showToast(L.text("toast.eraseCloudFailed"), isError: true) }
+            }
         }
     }
 
@@ -2938,9 +2946,14 @@ struct CalendarRootScreen: View {
             reload: { reloadShownPage() }
         )
         // 1.7 (docs/R1_7_CONTRACT.md §3.7): the photos and PDFs follow the same answer (kept: sent to the new account; erased:
-        // deleted here, iCloud untouched); the item's selection goes with the old canvas.
+        // deleted here, iCloud untouched; 「あとで」: left alone, `MediaAccountAnswer`); the item's selection goes with the old
+        // canvas. This task starts after `paths.chooseAccount`'s on the main actor, whose engine takes the answer (the account
+        // adopted, or the store emptied) before its first suspension, so the media hear it after the engine (were it ever the
+        // other way round, `MediaSync`'s own account check holds the sending until its next round).
         itemDrag.cancelForScreen()
-        Task { await MediaSync.shared.accountAnswered(keep: choice == .keepInk) }
+        if let keep = MediaAccountAnswer.keep(for: choice) {
+            Task { await MediaSync.shared.accountAnswered(keep: keep) }
+        }
     }
 
     /// Reads the shown page from the engine again (after the account answer). The band migration
@@ -4415,12 +4428,21 @@ extension CalendarRootScreen {
         var version: Int?
         var pageId: String
         var updatedAt: Int
+        /// The one page's items' bottom in the week's and the day's free memo (`PaperItemsGrowth.extraItemsBottom`): when it
+        /// changes the paper is laid out again (§3.3: the memo as deep as its items, as the PDF's).
+        var itemsBottom: CGFloat?
     }
 
     /// The canvas's item arguments (`InkCanvasView.withItems`, after `withEvents`).
     private var itemCanvas: PaperItemCanvasWiring {
         PaperItemCanvasWiring(items: itemDrag, events: eventDrag, selection: itemMirror.selectionRect, holding: itemMirror.active,
-                              covered: itemMirror.presenting, speaks: voiceOverOn && !ScreenshotMode.isActive, readOnly: readOnly)
+                              covered: itemMirror.presenting,
+                              speaks: itemsSpeak, readOnly: readOnly, arrivals: itemArrivals)
+    }
+
+    /// The items' elements are made (`PaperItemCanvasWiring.speaks`).
+    private var itemsSpeak: Bool {
+        PaperItemCanvasWiring.speaks(voiceOver: voiceOverOn, screenshot: ScreenshotMode.isActive, itemShot: ScreenshotMode.items != nil)
     }
 
     /// What the items' controller watches (as `eventObservers`), and the items' sheets (`PaperItemSheetsHook`).
@@ -4428,8 +4450,18 @@ extension CalendarRootScreen {
         PaperItemWatch(controller: itemDrag) { itemMirror = $0 }
             .onAppear { itemAppear() }
             .onChange(of: ItemFeedKey(path: paths.path, span: paths.span?.id, version: paths.span?.windowVersion,
-                                      pageId: onePage.page.pageId, updatedAt: onePage.page.updatedAt)) { feedItems() }
+                                      pageId: onePage.page.pageId, updatedAt: onePage.page.updatedAt,
+                                      itemsBottom: PaperItemsGrowth.extraItemsBottom(of: onePage.page, kind: kind))) { old, new in
+                if paths.path == .onePage, old.pageId == new.pageId, old.itemsBottom != new.itemsBottom {
+                    relayout()
+                } else {
+                    feedItems()
+                }
+            }
             .onChange(of: readOnly) { itemDrag.readOnly = readOnly }
+            .onReceive(NotificationCenter.default.publisher(for: PaperItemImages.didArrive)) { _ in
+                if itemsSpeak { itemArrivals &+= 1 }
+            }
             .onChange(of: allowFinger) { itemDrag.cancelForScreen() }
             .onChange(of: tool) { itemDrag.cancelForScreen() }
             .onChange(of: sheetIsUp) {
@@ -4484,10 +4516,14 @@ extension CalendarRootScreen {
         }
     }
 
-    /// Where a paste goes (§3.5): the heading's page, the paper seen (the viewport's x; its height is the paper area's, as the
-    /// viewport has none) and the zoom.
+    /// Where a paste goes (§3.5): the heading's page, the paper seen and the zoom — the canvas on the screen's (`PaperSeen`: its
+    /// x and its y, a scrolled day or week page included); before a canvas is laid out, the viewport's x and the page's top
+    /// (the viewport has no y), the paper area's height.
     private func itemPasteTarget() -> PaperItemPasteTarget? {
         guard !pageId.isEmpty else { return nil }
+        if let seen = PaperSeen.onScreen() {
+            return PaperItemPasteTarget(pageId: pageId, visible: seen.visible, zoom: seen.zoom)
+        }
         let shown = viewport.width > 0 ? viewport : PaperViewport.initial(kind, viewportWidth: paperArea.width)
         let zoom = shown.zoom.isFinite && shown.zoom > 0 ? shown.zoom : 1
         let height = paperArea.height > 0 ? paperArea.height : shown.width

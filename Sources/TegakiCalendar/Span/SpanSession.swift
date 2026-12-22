@@ -675,7 +675,8 @@ final class SpanSession: ObservableObject {
     /// change as the month's.
     private func layoutPages(change: SpanAlign.Change, reading: AlignedReading) {
         let firstIndex = windowFirstIndex
-        let bottoms = pageIds.map { slots[$0]?.page.inkBottoms() ?? [:] }
+        // 1.7 (docs/R1_7_CONTRACT.md §3.3): the week's and the day's free memo as deep as its items too (the PDF's rule).
+        let bottoms = pageIds.map { slots[$0].map { PaperItemsGrowth.screenBottoms(of: $0.page, kind: kind) } ?? [:] }
         switch kind {
         case .day:
             floors = SpanAlign.dayFloors(previous: floors, extraInkBottoms: bottoms.map { $0[.extra] ?? 0 }, change: change)
@@ -851,7 +852,8 @@ final class SpanSession: ObservableObject {
             return
         }
         let previous = floors.floor(for: kind)
-        let tallest = pageIds.map { SpanAlign.natural(inkBottom: slots[$0]?.page.inkBottoms()[.extra] ?? 0) }.max() ?? 0
+        // 1.7 (§3.3): with the items' bottoms, as `layoutPages`.
+        let tallest = pageIds.map { SpanAlign.natural(inkBottom: slots[$0].map { PaperItemsGrowth.screenBottoms(of: $0.page, kind: kind)[.extra] ?? 0 } ?? 0) }.max() ?? 0
         compose(change: tallest < previous ? .inkShrank : .inkGrew)
     }
 
