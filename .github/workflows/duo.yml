@@ -485,6 +485,12 @@ jobs:
       # run testInnerHeaderIsOneRow and the last three on the inner screen — 8 in all. The lead confirms it before setting
       # DUO_OPEN; with the inner screen opened and this empty the UI test step fails.
       DUO_UI_MIN_RAN_INNER: "8"
+      # 1.7 (docs/R1_7_CONTRACT.md §6.4, §5.6, 0q-96): DuoItemsUITests runs in the same step and is counted on its own:
+      # testOuterMonthItems in the outer screen's run, testInnerDayItems in the inner screen's (the other one skips in
+      # each run). At least 1 on path 3 (the outer screen's month; the inner screen's day skips), 2 over both runs on
+      # paths 1 and 2; a failure fails the step.
+      DUO_ITEMS_MIN_RAN_PATH3: "1"
+      DUO_ITEMS_MIN_RAN_INNER: "2"
       # DUO_USES_HINGE: PencilPhone.usesHinge as §4.2 decides it from the first duo-shots' lines ("true" when a Duo screen's
       # hinge= is not nil and the iPhone 17's is nil, else "false"; "unknown" records the first launch's 「指でも書く」
       # without checking it, §7.3). 1.4 D1c: "true", the same as PencilPhone.usesHinge, from run 44696154794 (path 3: the
@@ -1000,6 +1006,9 @@ jobs:
       # screen's skip), then DUO_CLOSE. At least the number of the path (DUO_UI_MIN_RAN_PATH3; DUO_UI_MIN_RAN_INNER over
       # both runs with the inner screen opened) must run, passed or failed, with 0 failures; skipped tests are not counted,
       # and each run counts its own (a test of both screens counts once in each). A DUO_OPEN that fails fails the step.
+      # 1.7 (docs/R1_7_CONTRACT.md §6.4, 0q-96): DuoItemsUITests runs in the same xcodebuild runs (its photos are its
+      # attachments, kept always: ui-attachments, ui-attachments-inner) and is counted on its own against
+      # DUO_ITEMS_MIN_RAN_PATH3 or DUO_ITEMS_MIN_RAN_INNER, with 0 failures.
       # The simulator, not the app (FLAKE-1, span-shots-app's list): a run goes once more only after those failures. As in
       # span-shots-app (1.4 D0b), a watchdog stops a run whose log has not grown for 10 min, and after its stop or an
       # accessibility error (kAXErrorIPC) the Duo is booted again before the one more run (1.4 D1b). The
@@ -1020,15 +1029,23 @@ jobs:
           if [ -n "$DUO_OPEN" ] && [ -n "$DUO_INNER_DISPLAY" ]; then
             INNER=1
             MIN="$DUO_UI_MIN_RAN_INNER"
+            MIN_ITEMS="$DUO_ITEMS_MIN_RAN_INNER"
             WHICH="paths 1 and 2 (the outer and the inner screen's runs, DUO_UI_MIN_RAN_INNER)"
           else
             INNER=0
             MIN="$DUO_UI_MIN_RAN_PATH3"
+            MIN_ITEMS="$DUO_ITEMS_MIN_RAN_PATH3"
             WHICH="path 3 (the outer screen only, DUO_UI_MIN_RAN_PATH3)"
           fi
           case "$MIN" in
             ''|*[!0-9]*)
               echo "::error::How many DuoLayoutUITests must run on $WHICH is not set (\"$MIN\"): the lead sets it from role U's test list (docs/M7D_CONTRACT.md §4.2)."
+              exit 1
+              ;;
+          esac
+          case "$MIN_ITEMS" in
+            ''|*[!0-9]*)
+              echo "::error::How many DuoItemsUITests must run on $WHICH is not set (\"$MIN_ITEMS\"): DUO_ITEMS_MIN_RAN_* (docs/R1_7_CONTRACT.md §6.4)."
               exit 1
               ;;
           esac
@@ -1119,6 +1136,7 @@ jobs:
               -derivedDataPath build/DuoData \
               -resultBundlePath "build/duo-ui$suffix.xcresult" \
               -only-testing:TegakiCalendarUITests/DuoLayoutUITests \
+              -only-testing:TegakiCalendarUITests/DuoItemsUITests \
               test-without-building > "$OUT/duo-ui-tests$suffix.log" 2>&1 &
             TESTS=$!
             watchdog "$TESTS" "$OUT/duo-ui-tests$suffix.log" "$OUT/duo-ui-watchdog$suffix.txt" &
@@ -1208,10 +1226,10 @@ jobs:
             xcrun xcresulttool export attachments --path "$INNER_RESULT" --output-path "$OUT/ui-attachments-inner" > /dev/null 2>&1 || echo "(no attachments of the inner run exported)"
             RUNS+=(inner "$INNER_STATUS" "$OUT/duo-ui-tests-inner.log")
           fi
-          python3 -I - "$MIN" "$OPEN_FAILED" "${RUNS[@]}" <<'EOF'
+          python3 -I - "$MIN" "$OPEN_FAILED" "$MIN_ITEMS" "${RUNS[@]}" <<'EOF'
           import re, sys
-          need, open_failed = int(sys.argv[1]), sys.argv[2] == "1"
-          runs = [sys.argv[i:i + 3] for i in range(3, len(sys.argv), 3)]   # (the screen, xcodebuild's status, the log)
+          need, open_failed, need_items = int(sys.argv[1]), sys.argv[2] == "1", int(sys.argv[3])
+          runs = [sys.argv[i:i + 3] for i in range(4, len(sys.argv), 3)]   # (the screen, xcodebuild's status, the log)
           seen = {}
           bad = False
           for screen, status, log in runs:
@@ -1219,25 +1237,29 @@ jobs:
               for line in open(log, encoding="utf-8", errors="replace"):
                   m = (re.search(r"Test [Cc]ase '-\[(?:\w+\.)?(\w+) (\w+)\]' (passed|failed|skipped)", line)
                        or re.search(r"Test [Cc]ase '(\w+)\.(\w+)\(\)' (passed|failed|skipped)", line))
-                  if m and m.group(1) == "DuoLayoutUITests":
-                      mine[m.group(2)] = m.group(3)
-              for test in sorted(mine):
-                  print("DuoLayoutUITests.%s (the %s screen's run): %s" % (test, screen, mine[test]))
-                  seen[(screen, test)] = mine[test]
+                  if m and m.group(1) in ("DuoLayoutUITests", "DuoItemsUITests"):
+                      mine[(m.group(1), m.group(2))] = m.group(3)
+              for cls, test in sorted(mine):
+                  print("%s.%s (the %s screen's run): %s" % (cls, test, screen, mine[(cls, test)]))
+                  seen[(screen, cls, test)] = mine[(cls, test)]
               if int(status) != 0 and "failed" not in mine.values():
                   print("::error::xcodebuild ended with %s on the %s screen's run (duo-shots/%s)" % (status, screen, log.split("/")[-1]))
                   bad = True
-          ran = [k for k, s in seen.items() if s != "skipped"]
-          failed = sorted("%s (%s)" % (t, s) for (s, t), r in seen.items() if r == "failed")
-          print("DuoLayoutUITests on the iPhone Duo: %d ran (%d failed), %d skipped over %d run(s); at least %d must run with 0 "
-                "failures (docs/M7D_CONTRACT.md §4.2, §6)" % (len(ran), len(failed), len(seen) - len(ran), len(runs), need))
-          if failed:
-              print("::error::DuoLayoutUITests failed on the iPhone Duo: %s (duo-shots/duo-ui-tests*.log)" % ", ".join(failed))
-              bad = True
-          if len(ran) < need:
-              print("::error::%d DuoLayoutUITests ran on the iPhone Duo (skipped ones are not counted); at least %d must "
-                    "(§4.2: the number written for this path)" % (len(ran), need))
-              bad = True
+          # 1.7 (docs/R1_7_CONTRACT.md §6.4, 0q-96): each class against its own minimum.
+          for cls, least, where in (("DuoLayoutUITests", need, "docs/M7D_CONTRACT.md §4.2, §6"),
+                                    ("DuoItemsUITests", need_items, "docs/R1_7_CONTRACT.md §6.4")):
+              mine = {(s, t): r for (s, c, t), r in seen.items() if c == cls}
+              ran = [k for k, r in mine.items() if r != "skipped"]
+              failed = sorted("%s (%s)" % (t, s) for (s, t), r in mine.items() if r == "failed")
+              print("%s on the iPhone Duo: %d ran (%d failed), %d skipped over %d run(s); at least %d must run with 0 "
+                    "failures (%s)" % (cls, len(ran), len(failed), len(mine) - len(ran), len(runs), least, where))
+              if failed:
+                  print("::error::%s failed on the iPhone Duo: %s (duo-shots/duo-ui-tests*.log)" % (cls, ", ".join(failed)))
+                  bad = True
+              if len(ran) < least:
+                  print("::error::%d %s ran on the iPhone Duo (skipped ones are not counted); at least %d must "
+                        "(%s: the number written for this path)" % (len(ran), cls, least, where))
+                  bad = True
           if open_failed:
               print("::error::DUO_OPEN failed: the inner screen's tests did not run (§4.2, paths 1 and 2)")
               bad = True
