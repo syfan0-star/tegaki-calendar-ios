@@ -10,7 +10,9 @@ import XCTest
 // - `save()` and 「保存」 are 5231309's, to the character (the owner's answer 2: a struck end is refused by today's `save()`,
 //   RD-9);
 // - the open editor is set only to `EventDateField.next` / `.after` (RD-7), the repeat section reads it and keeps none of
-//   its own (RD-8), and the closers and the scroll are hooked where §3.2 says;
+//   its own (RD-8), and the closers and the scroll are hooked where §3.2 says, with the settling of a least scroll
+//   (`EventDateSettle`, docs/R1_6_1.md L18: the editor's and the form's heights send it again, the person's touch ends it)
+//   and no modifier after a row's id (it would hide the row from `scrollTo`);
 // - the time wheel writes on `.valueChanged` only and is set up by `configure`;
 // - the buttons are struck by `EventDatePill.isStruck`, and no first weekday is written outside WeekStartChoice (L-14).
 
@@ -140,8 +142,12 @@ final class EventDateWiringTests: XCTestCase {
 
     /// The closers and the scroll of §3.2: 終日, frozen fields, the repeat's 「日付」 row and a refused 「保存」 go through
     /// `EventDateField.after`; a refusal then scrolls to its red text; an opened editor (and one open when the sheet
-    /// appears) scrolls by `scrollTarget`, on the next run loop, and a least scroll once more after `settleDelay` while the
-    /// same editor is open (L14); a tap closes the keyboard and the red texts first.
+    /// appears) scrolls by `scrollTarget`, on the next run loop, and a least scroll settles (L14, L18): it is sent again
+    /// after `settleDelay` and whenever the open editor's or the form's laid-out height changes, through `settleAgain`
+    /// (now and after the Form's next layout pass, `layoutDelay`), which asks `EventDateSettle.sendsAgain`; the editor's
+    /// height also marks its first layout (`heightReported`); a
+    /// change of the form, the person's scroll and a keyboard end the settling, which is started only by
+    /// `EventDateSettle.start`; a tap closes the keyboard and the red texts first.
     func testTheClosersAndTheScrollAreWired() throws {
         let sheet = try Self.flatCode(Self.sheet)
         for hook in [
@@ -154,6 +160,14 @@ final class EventDateWiringTests: XCTestCase {
                 + "openField = EventDateField.after(.refused, open: openField) scroll([.dateError], anchor: nil, proxy) }",
             ".onChange(of: repeatError) { _, error in guard error != nil else { return } "
                 + "openField = EventDateField.after(.refused, open: openField) scroll([.repeatError], anchor: nil, proxy) }",
+            // The settling (L18): the editor's height (`EventDateEditor` reports it here) and the form's send it again ...
+            ".environment(\\.eventDateEditorHeightChanged, { field in "
+                + "settle = settle?.heightReported(field, at: ProcessInfo.processInfo.systemUptime) settleAgain(field, proxy) })",
+            ".modifier(EventDateFormWatch(heightChanged: { if let open = openField { settleAgain(open, proxy) } }, "
+                + "personScrolled: { settle = nil }))",
+            // ... and the person's touch ends it.
+            ".onChange(of: form) { settle = nil }",
+            ".onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in settle = nil }",
         ] {
             XCTAssertEqual(Self.count(hook, in: sheet), 1, hook)
         }
@@ -166,13 +180,54 @@ final class EventDateWiringTests: XCTestCase {
         XCTAssertTrue(try Self.call("EventRepeatSection(", in: sheet).contains("disabled: repeatDisabled,"))
         XCTAssertEqual(try Self.block(after: "private var roomy: Bool {", in: sheet),
                        "verticalSizeClass != .compact && !dynamicTypeSize.isAccessibilitySize }")
-        // The settling send (docs/R1_6_1.md L14): the same ids and anchor once more after `settleDelay`, for a least scroll
-        // only, and only while the same editor is open (one that closed or switched meanwhile is not scrolled to).
+        // The settling (docs/R1_6_1.md L14, L18): the open starts it (`EventDateSettle.start`, nil for an anchored scroll);
+        // `settleDelay` later and on each height change `settleAgain` sends the same ids and anchor again when
+        // `EventDateSettle.sendsAgain` says so (a least scroll, the editor that opened, still open, within the window).
         XCTAssertEqual(try Self.block(after: "private func scrollToOpen(_ open: EventDateField, _ proxy: ScrollViewProxy) {", in: sheet),
                        "let target = EventDateField.scrollTarget(open: open, roomy: roomy) "
-                       + "scroll(target.ids, anchor: target.anchor, proxy) guard target.settles else { return } "
+                       + "scroll(target.ids, anchor: target.anchor, proxy) "
+                       + "settle = EventDateSettle.start(open, target: target, at: ProcessInfo.processInfo.systemUptime) "
+                       + "guard target.settles else { return } "
                        + "DispatchQueue.main.asyncAfter(deadline: .now() + EventDateScroll.settleDelay) { "
-                       + "if openField == open { scroll(target.ids, anchor: target.anchor, proxy) } } }")
+                       + "settleAgain(open, proxy) } }")
+        // Each settling send goes now and once more after the Form's next layout pass (`layoutDelay`): a height reported now
+        // is the editor's own, and the rows below it move only in a later pass (L18).
+        XCTAssertEqual(try Self.block(after: "private func settleAgain(_ field: EventDateField, _ proxy: ScrollViewProxy) {", in: sheet),
+                       "sendSettling(field, proxy) "
+                       + "DispatchQueue.main.asyncAfter(deadline: .now() + EventDateScroll.layoutDelay) { sendSettling(field, proxy) } }")
+        XCTAssertEqual(try Self.block(after: "private func sendSettling(_ field: EventDateField, _ proxy: ScrollViewProxy) {", in: sheet),
+                       "let target = EventDateField.scrollTarget(open: field, roomy: roomy) "
+                       + "let now = ProcessInfo.processInfo.systemUptime "
+                       + "guard let settle, settle.sendsAgain(field, open: openField, target: target, at: now) else { return } "
+                       + "scroll(target.ids, anchor: target.anchor, proxy) }")
+        XCTAssertEqual(Self.count("settleAgain(", in: sheet), 4, "its declaration, the settling send and the two heights")
+        XCTAssertEqual(Self.count("sendSettling(", in: sheet), 3, "its declaration and settleAgain's two sends")
+        let settleSet = try NSRegularExpression(pattern: #"\bsettle\s*=(?!=)\s*(.{0,24})"#)
+        let sets = settleSet.matches(in: sheet, range: NSRange(sheet.startIndex..., in: sheet)).compactMap {
+            Range($0.range(at: 1), in: sheet).map { String(sheet[$0]) }
+        }
+        XCTAssertEqual(sets.count, 5, "started at the open, laid out, ended by the form, a scroll and a keyboard: \(sets)")
+        XCTAssertEqual(sets.filter { $0.hasPrefix("EventDateSettle.start(") }.count, 1, "\(sets)")
+        XCTAssertEqual(sets.filter { $0.hasPrefix("settle?.heightReported(") }.count, 1, "\(sets)")
+        XCTAssertEqual(sets.filter { $0.hasPrefix("nil ") || $0 == "nil" || $0.hasPrefix("nil}") }.count, 3, "\(sets)")
+        XCTAssertEqual(Self.count("@State private var settle: EventDateSettle?", in: sheet), 1)
+
+        // The editor reports its laid-out height inside its row (its id stays the row's outermost modifier); the form's
+        // watch reports the form's heights (iOS 18: its content and visible heights, after the Form's layout; iOS 17: its
+        // frame) and every scroll a person makes (iOS 18 and later).
+        let rows = try Self.flatCode(Self.rows)
+        let editor = try Self.block(after: "struct EventDateEditor<Content: View>: View {", in: rows)
+        XCTAssertTrue(editor.contains("@Environment(\\.eventDateEditorHeightChanged) private var heightChanged"), editor)
+        XCTAssertTrue(editor.contains("VStack(spacing: 0) { content() } "
+                                      + ".onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { _ in heightChanged?(field) } "
+                                      + ".accessibilityElement(children: .contain)"), editor)
+        let watch = try Self.block(after: "struct EventDateFormWatch: ViewModifier {", in: rows)
+        XCTAssertTrue(watch.contains("if #available(iOS 18.0, *) { content "
+                                     + ".onScrollGeometryChange(for: [CGFloat].self, of: { [$0.contentSize.height, $0.containerSize.height] }) "
+                                     + "{ _, _ in heightChanged() } "
+                                     + ".onScrollPhaseChange { _, phase in if Self.personScrolls(phase) { personScrolled() } } } "
+                                     + "else { content.onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { _ in heightChanged() } }"),
+                      watch)
         let scroll = try Self.block(after: "private func scroll(_ ids: [EventDateRowID], anchor: UnitPoint?, _ proxy: ScrollViewProxy) {",
                                     in: sheet)
         XCTAssertEqual(scroll, "guard let first = ids.first else { return } DispatchQueue.main.async { "
@@ -206,6 +261,16 @@ final class EventDateWiringTests: XCTestCase {
             let body = try Self.block(after: helper, in: sheet)
             XCTAssertTrue(body.hasPrefix("EventDateEditor(field: field) {"), body)
             XCTAssertTrue(body.hasSuffix(".disabled(fieldsDisabled) .id(EventDateRowID.picker(field)) }"), body)
+        }
+        // No modifier after a row's id: a Form row wrapped outside its `.id` is not found by `scrollTo` (a logged build
+        // of 12/22 with a geometry hook after `.id(EventDateRowID.endRow)` never scrolled, docs/R1_6_1.md L18).
+        let afterID = try NSRegularExpression(pattern: #"\.id\(EventDateRowID\.\w+(\(\.?\w+\))?\)\s*\."#)
+        for path in [Self.sheet, Self.repeatSection] {
+            let code = try Self.flatCode(path)
+            let ids = Self.count(".id(EventDateRowID.", in: code)
+            XCTAssertGreaterThan(ids, 0, path)
+            XCTAssertEqual(afterID.numberOfMatches(in: code, range: NSRange(code.startIndex..., in: code)), 0,
+                           "\(path): a modifier after a row's id")
         }
         let repeatCode = try Self.flatCode(Self.repeatSection)
         XCTAssertEqual(Self.count(".id(EventDateRowID.picker(.repeatEnd))", in: repeatCode), 1)
