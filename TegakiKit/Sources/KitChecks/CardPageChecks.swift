@@ -241,7 +241,8 @@ private func cardPageGuardChecks() {
     let hex32 = "0123456789abcdef0123456789abcdef"
 
     // 1. The write form: the table of §5.4 (right forms, no date, a wrong weekday, a day that does not exist, upper-case
-    //    hex, 31 and 33 characters, "proto-" in front, prefixed names, wb- and db-, other spellings, white space).
+    //    hex, 31 and 33 characters, "proto-" in front, prefixed names, wb- and db-, other spellings, white space, a day
+    //    that exists written in 13 bytes another way).
     let rows: [(String, Bool)] = [
         ("wa-2027-03-01", true), ("wa-2027-02-28", true), ("wa-2026-12-27", true), ("wa-2028-02-28", true), ("da-2027-03-02", true),
         ("dc-2027-03-02", true), ("da-2028-02-29", true), ("dc-2024-02-29", true), ("ec-" + hex32, true), ("ec-" + String(repeating: "0", count: 32), true),
@@ -260,6 +261,8 @@ private func cardPageGuardChecks() {
         ("dc-\u{0662}\u{0660}\u{0662}\u{0667}-03-02", false), ("wa-\u{FF12}\u{FF10}\u{FF12}\u{FF17}-03-01", false),
         (" dc-2027-03-02", false), ("dc-2027-03-02 ", false), ("dc-2027-03-02\n", false), ("ec-\(hex32)\n", false), ("ec- \(String(hex32.dropLast()))", false),
         ("wa+2027-03-01", false), ("dc-+027-03-02", false), ("dc--027-03-02", false), ("ec_" + hex32, false), ("span~card~0", false),
+        // 13 bytes, digits and hyphens, a day that exists but not written exactly so (DayKey reads it; the guard does not).
+        ("dc-2027-3-002", false), ("da-02027-3-02", false), ("wa-2027-3-001", false), ("dc-2027-003-2", false), ("da-002027-3-2", false),
     ]
     for (id, want) in rows {
         checkEqual(E.writeForm(id), want, "card guard: the expectation of \(id.debugDescription) (the table itself)")
