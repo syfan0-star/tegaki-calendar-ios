@@ -55,21 +55,28 @@ final class HeaderSwipeUpRecognizer: UIGestureRecognizer {
         move(to: touch.location(in: nil))
     }
 
-    /// The finger at `point` (window pt): recognised, failed or still possible.
-    func move(to point: CGPoint) {
-        guard state == .possible else { return }
-        let translation = CGVector(dx: point.x - start.x, dy: point.y - start.y)
-        if HeaderSwipe.recognized(translation: translation) {
-            state = .ended
-        } else if HeaderSwipe.fails(translation: translation) {
-            state = .failed
-        }
+    /// What a move of the finger means before it is recognised.
+    enum Move: Equatable {
+        case recognized, failed, possible
     }
 
-    /// The touch began at `point` (tests; the window's touches call `touchesBegan`).
-    func begin(at point: CGPoint) {
-        start = point
-        startPoint = point
+    /// The finger from `start` to `point` (window pt): recognised (up 22 pt, vertical ≥ horizontal), failed (down or sideways
+    /// 10 pt first) or still possible.
+    static func move(from start: CGPoint, to point: CGPoint) -> Move {
+        let translation = CGVector(dx: point.x - start.x, dy: point.y - start.y)
+        if HeaderSwipe.recognized(translation: translation) { return .recognized }
+        if HeaderSwipe.fails(translation: translation) { return .failed }
+        return .possible
+    }
+
+    /// The finger at `point` (window pt).
+    private func move(to point: CGPoint) {
+        guard state == .possible else { return }
+        switch Self.move(from: start, to: point) {
+        case .recognized: state = .ended
+        case .failed: state = .failed
+        case .possible: break
+        }
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
