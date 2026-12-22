@@ -37,6 +37,8 @@ final class MediaRulesTests: XCTestCase {
         XCTAssertEqual(MediaRules.next(.missing, .unreferenced(at: now), hasBody: false), .orphan(since: now, sent: true))
         XCTAssertEqual(MediaRules.next(.uploading, .unreferenced(at: now), hasBody: true), .orphan(since: now, sent: true),
                        "being sent: iCloud may have it")
+        XCTAssertEqual(MediaRules.next(.orphan(since: now, sent: true), .sendFailed(.quotaExceeded), hasBody: true),
+                       .orphan(since: now, sent: false), "its save did not end: not in iCloud")
         XCTAssertEqual(MediaRules.next(.orphan(since: 5, sent: true), .unreferenced(at: now), hasBody: true),
                        .orphan(since: 5, sent: true), "the first time stays")
         XCTAssertEqual(MediaRules.next(.orphan(since: 5, sent: true), .referenced, hasBody: true), .synced)

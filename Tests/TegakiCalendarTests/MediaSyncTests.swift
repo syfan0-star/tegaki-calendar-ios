@@ -560,6 +560,31 @@ final class MediaSyncTests: XCTestCase {
         XCTAssertEqual(rig.store.phase(a.sha), .orphan(since: rig.now, sent: true), "and the clean-up knows it")
     }
 
+    /// A body taken off its page while its save is out, and the save fails: pointed at again, it is `local` and sent
+    /// again (not `synced` with nothing in iCloud).
+    func testABodyUnreferencedWhileItsSaveFailsIsSentAgainWhenPointedAt() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        await sync.scan(pages: [])
+        try await rig.cloud.ensureZone()
+        let a = try rig.local(1)
+        rig.cloud.pause(.save)
+        rig.cloud.failNext[.save] = .quotaExceeded
+        sync.pageEdited(MediaFixtures.page(page, photos: [a.sha]))
+        try await Self.wait { rig.cloud.isPaused }
+        sync.pageEdited(MediaFixtures.page(page))
+        rig.cloud.resume()
+        await sync.waitUntilIdle()
+        XCTAssertNil(rig.cloud.records[rig.name(a.sha)])
+        XCTAssertEqual(rig.store.phase(a.sha), .orphan(since: rig.now, sent: false))
+        sync.pageEdited(MediaFixtures.page(page, photos: [a.sha]))
+        XCTAssertEqual(rig.store.phase(a.sha), .local, "not in iCloud")
+        await sync.syncNow()
+        await sync.waitUntilIdle()
+        XCTAssertNotNil(rig.cloud.records[rig.name(a.sha)])
+        XCTAssertEqual(rig.store.phase(a.sha), .synced)
+    }
+
     // MARK: - The scan (§3.7)
 
     /// A body put on a page while the scan reads the pages off the main actor stays referenced after the scan.

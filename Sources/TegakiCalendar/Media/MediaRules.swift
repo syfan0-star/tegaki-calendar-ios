@@ -131,7 +131,16 @@ enum MediaRules {
                 return phase
             }
         case .sendFailed:
-            return phase == .uploading ? .local : phase
+            switch phase {
+            case .uploading:
+                return .local
+            case .orphan(let since, true):
+                // Taken off its page while it was being sent (`unreferenced`), and the save did not end: not in iCloud, so
+                // pointed at again it is `local` and sent again.
+                return .orphan(since: since, sent: false)
+            case .local, .synced, .missing, .orphan, .deleted:
+                return phase
+            }
         case .bodyArrived:
             switch phase {
             case .missing:
