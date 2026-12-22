@@ -963,14 +963,15 @@ final class FlipCardHostView: UIView {
         light.frame = convert(rect, from: nil)
         light.isHidden = false
         light.alpha = 0
-        UIView.animateKeyframes(withDuration: plan.glow, delay: 0, options: [.allowUserInteraction], animations: {
-            UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 0.2) { self.light.alpha = 1 }
-            UIView.addKeyframe(withRelativeStartTime: 0.6, relativeDuration: 0.4) { self.light.alpha = 0 }
-        }, completion: { [weak self] _ in
+        let end: () -> Void = { [weak self] in
             guard let self, self.lights == mine else { return }
             self.light.isHidden = true
             self.hideWhenEmpty()
-        })
+        }
+        UIView.animateKeyframes(withDuration: plan.glow, delay: 0, options: [.allowUserInteraction], animations: {
+            UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 0.2) { self.light.alpha = 1 }
+            UIView.addKeyframe(withRelativeStartTime: 0.6, relativeDuration: 0.4) { self.light.alpha = 0 }
+        }, completion: { _ in end() })
     }
 
     /// The host's light (the tests read it).
