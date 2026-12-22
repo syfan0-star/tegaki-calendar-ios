@@ -299,6 +299,39 @@ final class EventStoreModel: ObservableObject {
         return events.first { $0.id == eventId }.map(DemoEventBook.facts(of:))
     }
 
+    // MARK: - The relief and the cards (1.8, docs/R1_8_CONTRACT.md §2 row D, §3.7, §3.12)
+
+    /// What the last readings noted for the paper's slabs (`EventKitService.reliefNotes`: the year's timed events, counted in
+    /// the same loop with no query of their own). Screenshot mode: the loaded demo events' timed ones (EventKit is never
+    /// asked).
+    var reliefNotes: ReliefEventNotes {
+        guard screenshot else { return service.reliefNotes }
+        return ReliefEventNotes.demo(demoBook?.events ?? events)
+    }
+
+    /// The own facts (memo, coordinates, URL, place, the card margin's page id; §3.12) of the shown events `layoutIds`, from
+    /// the EKEvents the readings kept (`EventKitService.reliefFacts`, no query). Screenshot mode: the demo facts' (no
+    /// coordinates).
+    func reliefFacts(layoutIds: [String]) -> [String: ReliefOwnFacts] {
+        guard screenshot else { return service.reliefFacts(layoutIds: layoutIds) }
+        var out: [String: ReliefOwnFacts] = [:]
+        for id in layoutIds {
+            guard let card = cardFacts(eventId: id) else { continue }
+            out[id] = ReliefOwnFacts(score: card.ownScore, cardPageId: card.cardPageId())
+        }
+        return out
+    }
+
+    /// The event card's facts of `eventId` (§3.7, 0r-14): read anew for this event alone when the card opens
+    /// (`EventKitService.cardFacts`). Screenshot mode: the demo event's (`EventCardFacts.demo`); EventKit is never asked.
+    func cardFacts(eventId: String) -> EventCardFacts? {
+        guard screenshot else { return service.cardFacts(eventId: eventId) }
+        guard let facts = facts(eventId: eventId) else { return nil }
+        let shown = (demoBook?.events ?? events).first { $0.id == eventId }
+        return EventCardFacts.demo(facts, colorHex: shown?.colorHex ?? "#3b82f6",
+                                   calendarTitle: ScreenshotMode.calendarTitle(forCalendarId: facts.calendarId))
+    }
+
     /// The finger's move and handle, always for this occurrence (`EventKitService.move`, 0i-56), then a reload without
     /// waiting for `EKEventStoreChanged` (as `update`). Returns the id after the write. Screenshot mode writes the demo book
     /// (whose ids follow the start as EventKit's do, `DemoEventBook.move`) and never EventKit; without the book it does
