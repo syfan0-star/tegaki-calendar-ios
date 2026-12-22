@@ -26,9 +26,12 @@ public struct ReliefDayTable: Equatable, Sendable {
         /// The number of the page's live items of each day (`YYYY-MM-DD` → count); days without items are left out.
         public var items: [String: Int]
 
+        /// The entry of these days, kept in its one form: the ink days sorted and each once, only the days with at least one
+        /// item (so a saved table read back, or an entry put in with `set`, gives the same bytes and never counts a page
+        /// twice for one day).
         public init(ink: [String] = [], items: [String: Int] = [:]) {
-            self.ink = ink
-            self.items = items
+            self.ink = Array(Set(ink)).sorted()
+            self.items = items.filter { $0.value > 0 }
         }
 
         /// The entry of `page`: its days of ink by `InkGather`, its items by `day`.
@@ -145,7 +148,7 @@ public struct ReliefDayTable: Equatable, Sendable {
     /// again).
     public static func decoded(_ data: Data) -> ReliefDayTable? {
         guard let file = try? JSONDecoder().decode(File.self, from: data), file.v == formatVersion else { return nil }
-        return ReliefDayTable(pages: file.pages.mapValues { Entry(ink: $0.ink.sorted(), items: $0.items) })
+        return ReliefDayTable(pages: file.pages.mapValues { Entry(ink: $0.ink, items: $0.items) })
     }
 
     private struct File: Codable {

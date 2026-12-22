@@ -128,6 +128,23 @@ final class ReliefDayTableTests: XCTestCase {
         XCTAssertEqual(ReliefDayTable.decoded(Data("{\"v\":1,\"pages\":{}}".utf8)), ReliefDayTable())
     }
 
+    /// An entry keeps one form: a damaged saved file or a made entry with a day twice, out of order, or with no item does
+    /// not count a page twice for a day, and reads back as the same bytes.
+    func testAnEntryKeepsItsOneForm() {
+        let entry = ReliefDayTable.Entry(ink: ["2027-03-04", "2027-03-03", "2027-03-04"], items: ["2027-03-03": 2, "2027-03-05": 0, "2027-03-06": -1])
+        XCTAssertEqual(entry.ink, ["2027-03-03", "2027-03-04"])
+        XCTAssertEqual(entry.items, ["2027-03-03": 2])
+        let file = #"{"pages":{"dc-2027-03-04":{"ink":["2027-03-04","2027-03-04"],"items":{"2027-03-04":0}}},"v":1}"#
+        guard let table = ReliefDayTable.decoded(Data(file.utf8)) else { return XCTFail("a table of this form is read") }
+        XCTAssertEqual(table.day(day(2027, 3, 4), weekStart: .monday), ReliefDayTable.Day(inkPageIds: ["dc-2027-03-04"], items: 0))
+        XCTAssertEqual(table.days(weekStart: .monday)[day(2027, 3, 4)]?.inkPageIds, ["dc-2027-03-04"], "the page once")
+        XCTAssertEqual(ReliefDayTable.decoded(table.encoded()), table)
+        XCTAssertEqual(String(decoding: table.encoded(), as: UTF8.self), #"{"pages":{"dc-2027-03-04":{"ink":["2027-03-04"],"items":{}}},"v":1}"#)
+        var made = ReliefDayTable()
+        made.set(entry, pageId: "m1-2027-03")
+        XCTAssertEqual(ReliefDayTable.decoded(made.encoded()), made)
+    }
+
     /// RF-45: with a saved table, the launch reads only the pages the table does not hold.
     func testTheLaunchReadsOnlyTheNewPages() {
         let table = ReliefDayTable(reading: pages)
@@ -152,6 +169,55 @@ final class ReliefDayTableTests: XCTestCase {
             return XCTFail("a saved table is read")
         }
         XCTAssertEqual(read3, [])
+    }
+
+    /// The saved table and its per-page changes give the table a full read gives: pages written, erased, arrived and
+    /// removed while the app runs (`update`, `remove`), the table saved, then at the next launch a page added and one gone
+    /// while the app was closed (only the new page is read). Every day then says what `DayContents` says for the pages of
+    /// the current week form.
+    func testThePerPageWayEqualsAFullRead() {
+        var disk = pages
+        var table = ReliefDayTable(reading: disk)
+        func put(_ p: InkPage) {
+            disk.removeAll { $0.pageId == p.pageId }
+            disk.append(p)
+            table.update(p)
+        }
+        // A line on the week's Friday column; the day card's margin erased; a band page arrives from the other device; a
+        // photo pasted on the day page; the year page removed on the other device.
+        put(page("w-2027-03-01", [stroke(4, cell: .grid, x: 64 + 2.5 * colW, y: 300), stroke(9, cell: .grid, x: 64 + 4.5 * colW, y: 300)]))
+        var margin = disk.first { $0.pageId == "dc-2027-03-03" }!
+        margin.remove(ids: margin.liveStrokeIds, at: 1_800_000_002_000)
+        put(margin)
+        put(page("da-2027-03-06", [stroke(10, cell: CellKey(raw: "band"))]))
+        var dayPage = disk.first { $0.pageId == "d-2027-03-05" }!
+        paste(&dayPage, 5, day: "2027-03-05")
+        put(dayPage)
+        disk.removeAll { $0.pageId == "y-2027" }
+        table.remove(pageId: "y-2027")
+        XCTAssertEqual(table, ReliefDayTable(reading: disk), "while the app runs")
+        // Saved; while closed, an event card's margin is added and the month page is gone.
+        let saved = table.encoded()
+        disk.append(page("ec-" + String(repeating: "7e", count: 16), [stroke(11, cell: CellKey(raw: "note:2027-03-04"))]))
+        disk.removeAll { $0.pageId == "m1-2027-03" }
+        guard case let .refresh(loaded, read, dropped) = ReliefDayTable.launchPlan(saved: saved, pageIds: disk.map(\.pageId)) else {
+            return XCTFail("a saved table is read")
+        }
+        XCTAssertEqual(read, ["ec-" + String(repeating: "7e", count: 16)])
+        XCTAssertEqual(dropped, ["m1-2027-03"])
+        var launched = loaded
+        for id in read { launched.update(disk.first { $0.pageId == id }!) }
+        XCTAssertEqual(launched, ReliefDayTable(reading: disk), "after the launch")
+        // Every day of the fortnight: the table says what DayContents says, with the pages of the current form.
+        for ws in [WeekStart.monday, .sunday] {
+            let current = disk.filter { InkGather.isCurrentForm(pageId: $0.pageId, weekStart: ws) }
+            for d in 0..<14 {
+                let key = day(2027, 3, 1).adding(days: d)
+                let contents = DayContents.make(day: key.description, events: [], pages: current)
+                XCTAssertEqual(launched.day(key, weekStart: ws).inkPageIds, contents.inkPageIds, "\(key) \(ws)")
+                XCTAssertEqual(launched.day(key, weekStart: ws).items, contents.photos + contents.pdfs + contents.labels, "\(key) \(ws)")
+            }
+        }
     }
 
     func testTheLaunchBuildsAgainOnlyWithoutATable() {
