@@ -4881,7 +4881,7 @@ extension CalendarRootScreen {
             near = [(onePage.page, .day(day))]
         }
         var backTitle: String?
-        if stacked, case .day(let day, _)? = base { backTitle = EventDateText.dayTitle(day) }
+        if stacked, case .day(let day, _)? = base { backTitle = EventDateText.dayTitle(day, language: L.language) }
         let index = ReliefDayIndex.shared
         let holidays = holidays
         let sync = sync
