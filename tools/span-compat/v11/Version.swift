@@ -63,6 +63,17 @@ let expectedDrawn17: [String: Int?] = [
     "m1-2028-03.future.json": 0,           // 8: items only
 ]
 
+/// 1.8 (docs/R1_8_CONTRACT.md §4, §5.4): what <1.1.1> draws of each compat-relief fixture (one page of each id 1.8 adds: the week's
+/// and the day's all-day band, the day card's and an event card's margin). <1.1.1> has no page of these ids (its navigation makes
+/// only "d-", "w-", "m1-" and "y-"), so it never opens them: every row is nil. It carries them unchanged (the sync, the export,
+/// the import), which the Probe checks for every file. A new fixture of that folder needs its row here.
+let expectedDrawnRelief: [String: Int?] = [
+    "wa-2027-03-01.band.json": nil,                       // 1: the week band (3 columns, a tombstone, a label)
+    "da-2027-03-02.band.json": nil,                       // 2: the day band (a photo)
+    "dc-2027-03-02.note.json": nil,                       // 3: the day card's margin (a PDF)
+    "ec-5385a18d531e690c00d8aa77fabbc1e7.note.json": nil, // 4: an event card's margin (a label)
+]
+
 /// <1.1.1>'s layout of the page, as its screen makes it (no event, the page's ink bottoms).
 func versionLayout(_ ref: PageRef, page: InkPage) -> (pageId: String, cells: [CellKey: CGRect]) {
     let ink = page.inkBottoms()
