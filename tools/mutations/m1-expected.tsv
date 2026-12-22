@@ -1,61 +1,120 @@
-# 1.6.1 D1c: the unit tests the mutations of r161-q-m1-d must fail (docs/R1_6_1_CONTRACT.md section 5.7; never merged, never pushed by the builder).
-# A PROPOSAL: RD-15 is not a row of section 5.7. The lead decides whether it joins the mutations (docs/R1_6_1.md L14,
-# "RD-15"); if it does not, this branch is not pushed and this table is not used.
-# A PREDICTION written before any run of this branch (section 5.7: the table is written before the run; the group runs
-# r161-q-m1-a to -d (-d with RD-15) on the quick lane decide the rows, a row added or taken out with its reason in docs/R1_6_1.md,
-# then r161-q-m1 once). Written 2026-12-22 JST from the local harness only (below); CI has not run this branch.
+# 1.6.1 D1c, contract edition 7: the unit tests the mutations of r161-q-m1-d must fail (docs/R1_6_1_CONTRACT.md section 5.7;
+# never merged, never pushed by the builder). This table and the mutations below replace the edition-6 ones of this
+# branch (a8ec6eb, on 0405944); its commits stay in this branch's history.
+# A PREDICTION written before any run of this branch on the edition-7 code (section 5.7: the table is written before
+# the run; D1c of edition 7 = the quick-lane group runs of r161-q-m1-c and r161-q-m1-d, then r161-q-m1 once, then the
+# Duo; r161-q-m1-a and -b keep their edition-6 runs, their mutations apply to unchanged code; docs/R1_6_1.md L19).
+# Written 2026-12-23 JST from the local harness only (below); CI has not run this branch.
 #
-# Base: r161 0405944 ("1.6.1 D1: merge r161-w-sf ...", D1's code). Its full run 50714382836, attempt 1, all 8 jobs green
-# (2026-12-21 JST); its Build and test 156492017607 read "Executed 1598 tests, with 2 tests skipped and 0 failures
-# (0 unexpected)". The quick lane of r161-w-all e3fef0f (run 50611254521) read "Executed 1199 tests, with 0 failures";
-# 0405944 adds one test to a quick-lane class (EventDateRowsTests.testALeastScrollIsSentAgainOnceTheEditorHasItsHeight,
-# L14), so the quick lane of 0405944 is 1200 tests (113 classes).
+# Base: the edition-7 candidate c0d7226 (local branch r161-w-v4: origin/r161 eff7c01, then the merge of r161-w-sf2
+# 376b86a (the date settle, L18), a [skip ci] docs commit (contract edition 7, record L19), then the merge of
+# r161-w-retake 58d334e (span-app's own handwriting retake, N229)). Its unit tests: 1600 in 143 classes (L18's local
+# iPad 13 27.2, 0 failures); the quick lane (build.yml's CLASSES regex) is 113 classes, 1202 tests. CI has not run
+# this code yet: the D1-shape full run on r161 comes before D1c (the lead's L296 (e)).
+# This branch is a merge commit: parents a8ec6eb (the edition-6 head) and c0d7226; its tree is the candidate's tree with
+# the mutations below and this table, nothing else (`git diff c0d7226 <this branch>` lists the mutated files and this file).
 #
-# The mutations (commit(s) on 0405944: f6644c6; each changed or added line carries "// MUTATION <id>"; files under
-# Sources/TegakiCalendar; "at 0405944" is the line(s) of the text replaced, "here" the lines that carry the comment):
-#   RD-15  at 0405944 Views/EventDateRows.swift:132-134; here Views/EventDateRows.swift:133
-#          PROPOSAL (docs/R1_6_1.md L14, not a row of section 5.7): EventDateScroll.settles is always false (the settling scroll is never sent again)
+# The mutations (each changed or added line carries "// MUTATION <id>"; a removed line is replaced by one comment line
+# that carries it; files under Sources/TegakiCalendar; "at c0d7226" is the line(s) of the text replaced, "here" the
+# lines that carry the comment):
+#   RD-15  at c0d7226 Views/EventDateRows.swift:140-142; here Views/EventDateRows.swift:141
+#          EventDateScroll.settles is always false (the settling scroll is never sent again; edition 6, L14, the lead's L16)
+#   RD-16  at c0d7226 Views/EventDateRows.swift:432; here Views/EventDateRows.swift:432
+#          the open editor's height is not told (EventDateEditor's .onGeometryChange does nothing; edition 7, L18)
+#   RD-17  at c0d7226 Views/EventEditorSheet.swift:640-643; here Views/EventEditorSheet.swift:640
+#          settleAgain sends once: the send one EventDateScroll.layoutDelay later (after the Form's next layout) is removed (edition 7)
+#   RD-18  at c0d7226 Views/EventDateRows.swift:193; here Views/EventDateRows.swift:193
+#          EventDateSettle.sendsAgain counts the window from the open only (now - since), not from the first layout (edition 7)
+#   RD-19  at c0d7226 Views/EventDateRows.swift:171; here Views/EventDateRows.swift:171
+#          EventDateSettle.window is 60 s, not 2 s (no time limit to speak of; edition 7)
+#   RD-20  at c0d7226 Views/EventDateRows.swift:482; here Views/EventDateRows.swift:482
+#          EventDateFormWatch.personScrolls is true only for .interacting, not for .tracking or .decelerating (edition 7)
+#   RD-21  at c0d7226 Views/EventEditorSheet.swift:270; here Views/EventEditorSheet.swift:270
+#          a change of the form's values does not end the settling (.onChange(of: form) { settle = nil } removed; edition 7)
+#   RD-22  at c0d7226 Views/EventEditorSheet.swift:271-273; here Views/EventEditorSheet.swift:271
+#          a keyboard does not end the settling (the .onReceive of keyboardWillShowNotification removed; edition 7)
+#   RD-23  at c0d7226 Views/EventEditorSheet.swift:455; here Views/EventEditorSheet.swift:454
+#          the end row gets a modifier after its id (.onGeometryChange right after .id(EventDateRowID.endRow); L18's form in which the sheet never moved; edition 7)
 #
-# The text of each mutation, exactly as `git diff -U0 0405944 <this branch> -- Sources/TegakiCalendar` gives it (added in the
-# review of 2026-12-22, section 5.7: "the text that is written"): "-" a line at 0405944 that is replaced, "+" a line here;
-# a site with no "-" line only adds its "+" lines after the 0405944 line it names. Comment lines only: no row changed.
-#   RD-15  Views/EventDateRows.swift:133 (here :133)
+# The text of each mutation, as `git diff -U0` of c0d7226 and the tree with that mutation alone gives it ("-" a line at
+# c0d7226 that is replaced, "+" a line here; a site with no "-" line only adds its "+" lines after the line it names;
+# "here" is the line(s) in this branch). This branch's own `git diff -U0 c0d7226` shows the same lines; there RD-21 and RD-22
+# are next to each other and make one hunk.
+#   RD-15  Views/EventDateRows.swift:141 (here :141)
 #     -        anchor == nil
-#     +        false // MUTATION RD-15 (a proposal, docs/R1_6_1.md L14)
+#     +        false // MUTATION RD-15
+#   RD-16  Views/EventDateRows.swift:432 (here :432)
+#     -        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { _ in heightChanged?(field) }
+#     +        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { _ in } // MUTATION RD-16
+#   RD-17  Views/EventEditorSheet.swift:641-643 (here :640)
+#     -        DispatchQueue.main.asyncAfter(deadline: .now() + EventDateScroll.layoutDelay) {
+#     -            sendSettling(field, proxy)
+#     -        }
+#     +        // MUTATION RD-17 (the send one layout later is removed: three lines)
+#   RD-18  Views/EventDateRows.swift:193 (here :193)
+#     -            && now - max(since, laidOut ?? since) <= Self.window
+#     +            && now - since <= Self.window // MUTATION RD-18
+#   RD-19  Views/EventDateRows.swift:171 (here :171)
+#     -    static let window: TimeInterval = 2.0
+#     +    static let window: TimeInterval = 60 // MUTATION RD-19
+#   RD-20  Views/EventDateRows.swift:482 (here :482)
+#     -        case .tracking, .interacting, .decelerating:
+#     +        case .interacting: // MUTATION RD-20
+#   RD-21  Views/EventEditorSheet.swift:270 (here :270)
+#     -                    .onChange(of: form) { settle = nil }
+#     +                    // MUTATION RD-21 (the end on a change of the form is removed: one line)
+#   RD-22  Views/EventEditorSheet.swift:271-273 (here :271)
+#     -                    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+#     -                        settle = nil
+#     -                    }
+#     +                    // MUTATION RD-22 (the end on the keyboard is removed: three lines)
+#   RD-23  Views/EventEditorSheet.swift, after :455 (here :454)
+#     +                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { _ in } // MUTATION RD-23
 #
-# The reading rule (section 5.7): the failing unit tests of this branch's run must be exactly this table's 1 rows (EventDateRowsTests 1).
+# The reading rule (section 5.7): the failing unit tests of this branch's run must be exactly this table's 5 rows (EventDateRowsTests 3, EventDateWiringTests 2).
 # A row that passes, or a failing test that is not a row, stops the reading: the lead decides, and the reason is written
 # in docs/R1_6_1.md. A test is a row when a mutation of this branch, alone, fails it on the local harness (second column);
 # each test that a single fails also fails on this branch's tree (third column), and this tree fails no other test.
-# On this group no two mutations fail the same test (each one's tests are its own on this run). Kept apart on purpose
-# (docs/R1_6_1.md L12): RD-1, RD-2 and RD-14 (RD-2's 4 tests are among RD-1's 10; testAllDayRows is failed by all
-# three), and RD-11 and RD-12 (both fail only testWhatAChangeCloses).
+# Accepted on this branch (section 5.7, "the combination is written in the head and accepted", C151 5.7): a test
+# failed by more than one mutation does not tell which one failed it here:
+#   EventDateRowsTests.testALateFirstLayoutStartsTheWindowLate: RD-15, RD-18, RD-19
+#   EventDateRowsTests.testAnOpenedEditorsLeastScrollSettlesForAWhile: RD-15, RD-19, RD-20
+#   EventDateWiringTests.testTheClosersAndTheScrollAreWired: RD-16, RD-17, RD-21, RD-22
+# Each of them was seen alone on the local harness (the second and fifth columns; also L18's runs on the iPad 13
+# 27.2); on CI this group shows only their union.
+# No mutation hides another's test here: the tree fails the union of the singles, 5 tests, and nothing else.
 #
-# Expected on CI (build.yml as at 0405944, a push of r161-q-m1-d): QUICK true, MUTATIONS false; one job, "Build and test
+# Expected on CI (build.yml as at c0d7226, a push of r161-q-m1-d): QUICK true, MUTATIONS false; one job, "Build and test
 # (iOS Simulator)"; the seven others and compat-v1.0 are skipped (their if: excludes r161-q-; docs/R1_6_1.md, D0's
 # table of the branches). "Run unit tests on the simulator" runs the quick lane's 113 classes by -only-testing,
-# among them the four of section 5.4 and the frozen EventRepeatWiringTests: "Executed 1200 tests, with N failures"
+# among them the four of section 5.4 and the frozen EventRepeatWiringTests: "Executed 1202 tests, with N failures"
 # (N counts the assertions reached; not predicted), the step red by design and the job red. The steps before it as
-# at 0405944 (no file they read is changed: no test, no workflow, no frozen table lists a mutated file).
+# at c0d7226 (no file they read is changed: no test, no workflow, no frozen table lists a mutated file).
 # Not in this table (section 5.7: no UI job runs on r161-q-*, and the mutated app is not built locally): the UI tests that
-# would show some of them, a record only: DateRowsUITests 1 and 5 (RD-3), 2 (RD-13; RD-15 on the iPad), 4 (RD-2, RD-9,
-# RD-12), 5 (RD-8), the frozen EventDragUITests.sheetShows (RD-5), and the new photos (RD-2, RD-14).
+# would show some of them, a record only: DateRowsUITests 1 and 5 (RD-3), 2 (RD-13; RD-15 to RD-23, the settling, on
+# the iPad), 4 (RD-2, RD-9, RD-12), 5 (RD-8), the frozen EventDragUITests.sheetShows (RD-5), and the photos (RD-2,
+# RD-14; the settling ones the iPad's start-day and end-day photos).
 #
-# How predicted (2026-12-22 JST; nothing of it is committed; scratchpad r161/m1prep): a copy of the tree (git archive),
-# the app built as a static library for the iOS 27.2 simulator (-D DEBUG, the Kit of D1c's harness, TegakiKit unchanged
-# since), and (1) EventEditorFormTests (16), EventDateRowsTests (14) and DateShotTests (13), 43 tests, in an XCTest bundle
-# on a local iOS 27.2 simulator (xctest through simctl spawn; no app installed); there is no app bundle, so five assert
-# lines that read localized texts (EventEditorFormTests :385, :386, :441-:443) fail on the base too; a test counts here
-# only by an assert line the base does not fail (all pass on CI); (2) EventDateWiringTests (10) and the frozen
-# EventRepeatWiringTests (12) on macOS through D1c's shim, reading the copy's sources. The base: 43 tests, those 5 lines
-# only; 10/10 and 12/12. This tree: "43 tests, with 10 failures (0 unexpected)" on the simulator; EventRepeatWiringTests 12/12.
-# Each mutation was also run alone on 0405944 (the second and fifth columns), and each group's tree and the combined
-# trees were run as committed: every tree failed exactly the union of its singles. The other unit classes (the rest of
+# How predicted (2026-12-23 JST; nothing of it is committed; scratchpad r161/v4/mut): a copy of the candidate's Sources
+# and Tests (git archive), the mutation(s) applied, the app module built as a static library for the iOS 17.0 simulator
+# (SDK 27.3, -Onone -D DEBUG, the Kit of D1c's harness, TegakiKit unchanged since), and (1) EventEditorFormTests (16),
+# EventDateRowsTests (16) and DateShotTests (13), 45 tests, in an XCTest bundle on the local iOS 27.3 iPhone 17 simulator
+# (xctest through simctl spawn; no app installed); there is no app bundle, so five assert lines that read localized
+# texts (EventEditorFormTests :385, :386, :441-:443) fail on the base too; a test counts here only by an assert line the
+# base does not fail (all pass on CI); (2) EventDateWiringTests (10) and the frozen EventRepeatWiringTests (12) on macOS
+# through D1c's shim, reading the copy's sources. The base: 45 tests, those 5 lines only; 10/10 and 12/12. This tree:
+# "45 tests, with 26 failures (0 unexpected)" on the simulator; EventRepeatWiringTests 12/12.
+# Each mutation was also run alone on c0d7226 (the second and fifth columns), and each group's tree and the combined
+# tree were run as committed: every tree failed exactly the union of its singles. The other unit classes (the rest of
 # the 143 on r161-q-m1) by reading: only these five classes call the mutated functions (setEndDay, setEndTime, setEnd,
-# EventDateField, EventDatePill, EventTimeWheel, EventDateScroll, pickerCalendar) or read the five mutated files; the tests
-# that read every app source (EventFetchWiringTests, ScreenPathsSpanTests, SnapshotScaleTests, WeekMemoSpanTests) count
-# texts that no mutation touches.
+# EventDateField, EventDatePill, EventTimeWheel, EventDateScroll, EventDateSettle, EventDateFormWatch, pickerCalendar)
+# or read the five mutated files; the tests that read every app source (EventFetchWiringTests, ScreenPathsSpanTests,
+# SnapshotScaleTests, WeekMemoSpanTests) count texts that no mutation touches.
 # Columns: the test; the mutations of this branch that fail it, each alone; where it fails on this tree (the lowest
 # failing line, file:line of the test file, and how many lines beyond the base); the contract row it proves (section 5.7
 # names its test for that mutation, or why docs/R1_6_1.md L12 added it); notes (each single's lowest line and line count).
-EventDateRowsTests.testALeastScrollIsSentAgainOnceTheEditorHasItsHeight	RD-15	fails at EventDateRowsTests.swift:123 first (2 line(s) in all)	PROPOSAL RD-15 (docs/R1_6_1.md L14; not in section 5.7)	RD-15 alone: EventDateRowsTests.swift:123 first, 2 line(s)
+EventDateRowsTests.testALateFirstLayoutStartsTheWindowLate	RD-15 RD-18 RD-19	fails at EventDateRowsTests.swift:212 first (3 line(s) in all)	section 5.7 RD-15; section 5.7 RD-18; section 5.7 RD-19	RD-15 alone: EventDateRowsTests.swift:212 first, 3 line(s); RD-18 alone: EventDateRowsTests.swift:219 first, 2 line(s); RD-19 alone: EventDateRowsTests.swift:222 first, 1 line(s)
+EventDateRowsTests.testALeastScrollIsSentAgainOnceTheEditorHasItsHeight	RD-15	fails at EventDateRowsTests.swift:125 first (2 line(s) in all)	section 5.7 RD-15	RD-15 alone: EventDateRowsTests.swift:125 first, 2 line(s)
+EventDateRowsTests.testAnOpenedEditorsLeastScrollSettlesForAWhile	RD-15 RD-19 RD-20	fails at EventDateRowsTests.swift:157 first (4 line(s) in all)	section 5.7 RD-15; section 5.7 RD-19; section 5.7 RD-20	RD-15 alone: EventDateRowsTests.swift:157 first, 2 line(s); RD-19 alone: EventDateRowsTests.swift:201 first, 1 line(s); RD-20 alone: EventDateRowsTests.swift:189 first, 1 line(s)
+EventDateWiringTests.testTheClosersAndTheScrollAreWired	RD-16 RD-17 RD-21 RD-22	fails at EventDateWiringTests.swift:172 first (6 line(s) in all)	section 5.7 RD-16; section 5.7 RD-17; section 5.7 RD-21; section 5.7 RD-22	RD-16 alone: EventDateWiringTests.swift:221 first, 1 line(s); RD-17 alone: EventDateWiringTests.swift:195 first, 2 line(s); RD-21 alone: EventDateWiringTests.swift:172 first, 3 line(s); RD-22 alone: EventDateWiringTests.swift:172 first, 3 line(s)
+EventDateWiringTests.testTheRowsComeInTheirOrderWithTheirIds	RD-23	fails at EventDateWiringTests.swift:272 first (1 line(s) in all)	section 5.7 RD-23	RD-23 alone: EventDateWiringTests.swift:272 first, 1 line(s)
