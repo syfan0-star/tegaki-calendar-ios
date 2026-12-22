@@ -216,6 +216,15 @@ final class PaperView: UIView {
         }
     }
 
+    /// 1.8 (docs/R1_8_CONTRACT.md §2.1, §3.12, §3.14): the relief this view draws; nil (the default) is today's flat paper, pixel for
+    /// pixel. Never read from the settings here (`init` does not touch it: the frozen pixel tests run with nil); only the canvas
+    /// sets it (`InkCanvasView.paperRelief`, R8-2). A different value redraws once, as `span`'s and `memoPaper`'s.
+    var relief: ReliefStyle? = nil {
+        didSet {
+            if relief != oldValue { setNeedsDisplay() }
+        }
+    }
+
     /// The range this view holds, in content coordinates (paper × zoom, pt);
     /// `frame.size == contentWindow.size`. (Named `window` in M4B_CONTRACT §1.6; `UIView.window`
     /// is taken.)
