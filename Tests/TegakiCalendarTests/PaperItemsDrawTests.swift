@@ -28,9 +28,9 @@ final class PaperItemsDrawTests: XCTestCase {
 
     // MARK: - Fixtures
 
-    private func event(_ id: String, day: DayKey, from: Double, to: Double) -> LayoutEvent {
+    private func event(_ id: String, day: DayKey, from: Double, to: Double, title: String = "A") -> LayoutEvent {
         let start = day.startOfDay(in: DayKey.deviceCalendar)
-        return LayoutEvent(id: id, title: "A", allDay: false, start: start.addingTimeInterval(from * 3600),
+        return LayoutEvent(id: id, title: title, allDay: false, start: start.addingTimeInterval(from * 3600),
                            end: start.addingTimeInterval(to * 3600), colorHex: eventColor, calendarId: "c")
     }
 
@@ -323,10 +323,18 @@ final class PaperItemsDrawTests: XCTestCase {
             let cell = try XCTUnwrap(month.layout.cells[.day(chipDay)])
             monthBoard.set(pageId: month.layout.pageId, items: [try item(.photo, at: cell.insetBy(dx: -20, dy: -20), on: month.layout, sha: sha("c"))])
             let monthBits = try composite(paperView(.month(month), board: monthBoard, source: source))
-            let chipGround = monthBits.color(chip.frame.maxX - 6, chip.frame.midY)
+            // The ground of the chip's words: in the gap between the dot and the time (inside the text's box, no glyph).
+            let type = PaperText.fontSize(PaperText.monthChip, zoom: 1, readable: ZoomPolicy.readableZoom(.month))
+            let chipGround = monthBits.color(chip.frame.minX + type * (0.35 + 0.55 + 0.15), chip.frame.midY)
             let chipContrast = PaperItemStyle.contrast(chipGround, PaperPalette.ink1)
             log("month chip on \(name): \(String(format: "%.2f", chipContrast))")
             XCTAssertGreaterThanOrEqual(chipContrast, 4.5, "month chip on a \(name) photo")
+            // 0q-70: the underlay is the words' box, not the chip's whole frame: the photo shows right of a short title.
+            let box = try XCTUnwrap(MonthPaper.chipTextBox(chip, zoom: 1))
+            XCTAssertLessThan(box.maxX, chip.frame.maxX - 6, "a short title's box ends well inside its frame")
+            let beside = monthBits.at(chip.frame.maxX - 3, chip.frame.midY)
+            let photo = name == "black" ? (0, 0, 0) : (255, 255, 255)
+            XCTAssertTrue(isClose(beside, photo, 20), "the \(name) photo shows beside the chip's words: \(beside)")
 
             // The week and the day: a past box (drawn at 0.75 × 0.85) and a box to come.
             let thursday = DayKey(year: 2026, month: 10, day: 8)
@@ -832,6 +840,52 @@ final class PaperItemsDrawTests: XCTestCase {
         _ = try composite(busyView)
         XCTAssertTrue(busyView.eventsPartMeetsWindow())
         XCTAssertTrue(try XCTUnwrap(busyView.itemStage).eventsLayer.drawsEvents)
+    }
+
+    // MARK: - The month chip's text box (0q-70)
+
+    /// Nothing of a timed chip (a short title, a long one, 「+n件」) is drawn outside `MonthPaper.chipTextBox`, and a short
+    /// title's box stops well before its frame's end.
+    func testChipTextBoxHoldsWhatTheChipDraws() throws {
+        let short = DayKey(year: 2026, month: 10, day: 14)
+        let long = DayKey(year: 2026, month: 10, day: 15)
+        let busy = DayKey(year: 2026, month: 10, day: 16)
+        var events = [event("s", day: short, from: 9, to: 10),
+                      event("l", day: long, from: 9, to: 10, title: "A long title that runs past the end of its cell")]
+        for index in 0..<8 {
+            events.append(event("b\(index)", day: busy, from: 8 + Double(index), to: 9 + Double(index), title: "B\(index)"))
+        }
+        let month = monthContent(events: events)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        format.opaque = false
+        format.preferredRange = .standard
+        let view = PaperView(content: .month(month))
+        let image = UIGraphicsImageRenderer(size: month.layout.size, format: format).image { context in
+            MonthPaper.drawEvents(month, in: context.cgContext, dirty: CGRect(origin: .zero, size: month.layout.size), zoom: 1, view: view)
+        }
+        var bits = bitmap(try XCTUnwrap(image.cgImage))
+        bits.pixelsPerLu = 2
+        let chips = month.chips.filter { [short, long, busy].contains($0.day) }
+        XCTAssertTrue(chips.contains { $0.moreCount > 0 }, "a 「+n件」 chip is checked")
+        for chip in chips {
+            let box = try XCTUnwrap(MonthPaper.chipTextBox(chip, zoom: 1))
+            let allowed = box.insetBy(dx: -0.5, dy: -0.5)
+            var outside = 0
+            var inked = 0
+            for py in Int(chip.frame.minY * 2)..<Int(chip.frame.maxY * 2) {
+                for px in Int(chip.frame.minX * 2)..<Int(chip.frame.maxX * 2) where bits.pixel(px, py).a > 0 {
+                    inked += 1
+                    if !allowed.contains(CGPoint(x: (CGFloat(px) + 0.5) / 2, y: (CGFloat(py) + 0.5) / 2)) { outside += 1 }
+                }
+            }
+            XCTAssertGreaterThan(inked, 0, "the chip \(chip.title) draws")
+            XCTAssertEqual(outside, 0, "nothing of the chip \(chip.title) is drawn outside its box \(box) (frame \(chip.frame))")
+        }
+        let shortChip = try XCTUnwrap(month.chips.first { $0.eventId == "s" })
+        let longChip = try XCTUnwrap(month.chips.first { $0.eventId == "l" })
+        XCTAssertLessThan(try XCTUnwrap(MonthPaper.chipTextBox(shortChip, zoom: 1)).maxX, shortChip.frame.maxX - 20)
+        XCTAssertGreaterThan(try XCTUnwrap(MonthPaper.chipTextBox(longChip, zoom: 1)).maxX, longChip.frame.maxX - 8)
     }
 
     // MARK: - The pictures' arrival and the default status (the review's should and nit)
