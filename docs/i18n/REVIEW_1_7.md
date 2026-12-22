@@ -207,3 +207,711 @@ ja の元（`docs/store/ja/whatsnew.txt`。source-ja は同じ 6 つの点 → �
 6. **es-MX の「Mantenga pulsado」**: GLOSSARY §9 の es の語（mantener pulsado）にしたが、中南米では「mantener presionado」が多い。アプリの es は 1 つなので、店の文もアプリと同じ語のままにした。母語の人の確認の時に見る。
 7. **DESIGN.md の「全て消すの後に取り込む」手順**（契約 §7.4 の「その手順の所にも一文」）: DESIGN.md はこの役の文書ではない（設計書）ので、この枝では替えていない。D2 の直しの役か D1 の記録の役が、SUPPORT の「手書きを書き出すには？」に足した 1 文と同じ事を DESIGN.md に足す。
 8. **逆翻訳は元を見ない物ではなく、書いた同じ役が判定した**。D2 の独立の見直し（別の役）で、母語の目に近い読みをしてもらうのが良い。
+
+## 7. アプリの新しい字（契約 §7.1。役 X、2026-12-22）
+
+> **元を見ない逆翻訳は、まだです（別の役が D2 で行う）。** 下の逆翻訳は、訳を書いた同じ役 X が、元の日本語を知ったまま訳し戻した物で、判定も同じ役です。ずれを見落としている事があります。§1〜§4 と同じく、母語の人の確認でもありません。
+
+- **何を**: 契約 §7.1 の新しいキー（リードの決め L287 の 13: M の 11・P の 3 を含む）を `tools/l10n/source/*.json` に足し、9 言語の訳（`tools/l10n/translations/<言語>.json`、jaSha1 つき）と `Localizable.xcstrings`（`build.py` で作り直し）を足した。**61 キー・66 行**（複数形 5 組）。`app-S.json` 36 行・`app-U.json` 14 行・`app-P.json` 16 行。今のキーの字は 1 字も替えていない（契約 §5.3。元と訳の差は足した行だけ、`Localizable.xcstrings` の今の 512 キーも同じ中身）。
+- **枝**: `r17-w-x`（`r17-w-text` f6d9e5b から）。commit 474cd3a（足す）・3294602（2 つの訳の言い回し）。手元だけ（push していない）。
+- **ja の元**: 契約 §7.1・§3 に字がある物はその字（§7.12 の読み替えを除く）。店の文・SUPPORT が引く語は §2 の案（「貼る」= Insert、「文字の札」= Text Label など）と SUPPORT 日英の引用符の中の字。字の無い物（札のシートの見出し・脚注など）はこの役が書いた。
+- **lint**（`tools/l10n/lint.py`、全部の検査）: この枝で L-2 **643 キー**（577 ＋ 66）、L-4 **24 組**の複数形（19 ＋ 5）、L-6 **5,616 訳**（5,022 ＋ 9 × 66）、L-10 ok、L-1・L-3・L-5・L-7・L-9・L-11〜L-14 ok。L-8 はこの枝では 66 行とも「コードが使っていない」（この枝にコードが無いため）。`r17-w-int`（K・M・P）と `git merge-tree` で合わせた木（ぶつかりなし）では、M と P の 14 行は見つかり（「どの元にも無いキー」は 0）、残りの **52 行（49 キー）が G のコード待ち**（G は並んで作っている。§7.13）。
+
+### 7.1 ja・引数・使う所
+
+| キー | 元 | ja | 引数 | 使う所（コードがまだの物は契約 §2 の予定のファイル） |
+| --- | --- | --- | --- | --- |
+| `toolbar.paste` | app-S | 貼る | — | `Views/PasteMenuButton.swift`（まだ） |
+| `toolbar.paste.hint` | app-S | 写真・ファイル・文字の札を貼ります | — | `Views/PasteMenuButton.swift`（まだ） |
+| `paste.photo` | app-S | 写真 | — | `Views/PasteMenuButton.swift`（まだ） |
+| `paste.file` | app-S | ファイル | — | `Views/PasteMenuButton.swift`（まだ） |
+| `paste.label` | app-S | 文字の札 | — | `Views/PasteMenuButton.swift`（まだ） |
+| `paste.yearRefused` | app-S | 年のページには貼れません。日・週・月のページで貼ってください | — | `Views/PasteMenuButton.swift`（まだ） |
+| `paste.full` | app-S | このページにはこれ以上貼れません（30 個まで） | — | `Views/PasteMenuButton.swift`（まだ） |
+| `paste.someSkipped`（.one・.other） | app-S | %@ 枚は貼りませんでした（1 ページ 30 個まで） | 貼らなかった写真の枚数 | `Views/PasteMenuButton.swift`（まだ） |
+| `paste.pageChanged`（.one・.other） | app-S | %@ 枚は貼りませんでした（ページが変わったため） | 貼らなかった写真の枚数 | `Views/PasteMenuButton.swift`（まだ） |
+| `import.photoFailed` | app-S | この写真は貼れません | — | `Views/PasteMenuButton.swift`（まだ） |
+| `import.imageTooLarge` | app-S | この画像は大きすぎて貼れません | — | `Views/PasteMenuButton.swift`（まだ） |
+| `import.pdfTooLarge` | app-S | 大きすぎて貼れません（20 MB まで） | — | `Views/PasteMenuButton.swift`（まだ） |
+| `import.pdfRefused` | app-S | この PDF は貼れません | — | `Views/PasteMenuButton.swift`（まだ） |
+| `preview.notArrived` | app-S | まだ届いていません | — | `Views/ItemPreview.swift`（まだ） |
+| `preview.lowData` | app-S | 省データモードのため、元の写真を取っていません | — | `Views/ItemPreview.swift`（まだ） |
+| `label.sheet.title` | app-S | 文字の札 | — | `Views/LabelSheet.swift`（まだ） |
+| `label.sheet.placeholder` | app-S | 文字を入力 | — | `Views/LabelSheet.swift`（まだ） |
+| `label.sheet.add` | app-S | 貼る | — | `Views/LabelSheet.swift`（まだ） |
+| `label.sheet.done` | app-S | 完了 | — | `Views/LabelSheet.swift`（まだ） |
+| `label.sheet.color` | app-S | 色 | — | `Views/LabelSheet.swift`（まだ） |
+| `label.sheet.size` | app-S | 字の大きさ | — | `Views/LabelSheet.swift`（まだ） |
+| `label.color.yellow` | app-S | 黄 | — | `Views/LabelSheet.swift`（まだ） |
+| `label.color.rose` | app-S | ピンク | — | `Views/LabelSheet.swift`（まだ） |
+| `label.color.sage` | app-S | 緑 | — | `Views/LabelSheet.swift`（まだ） |
+| `label.color.sky` | app-S | 水色 | — | `Views/LabelSheet.swift`（まだ） |
+| `label.color.stone` | app-S | グレー | — | `Views/LabelSheet.swift`（まだ） |
+| `label.size.small` | app-S | 小 | — | `Views/LabelSheet.swift`（まだ） |
+| `label.size.medium` | app-S | 中 | — | `Views/LabelSheet.swift`（まだ） |
+| `label.size.large` | app-S | 大 | — | `Views/LabelSheet.swift`（まだ） |
+| `pdf.pages.title` | app-S | 表示するページ | — | `Views/PDFPageChooser.swift`（まだ） |
+| `pdf.pages.page` | app-S | %@ ページ | ページの番号 | `Views/PDFPageChooser.swift`（まだ） |
+| `export.media.done` | app-S | 写真と PDF を書き出しました | — | `Media/MediaExport.swift` |
+| `export.media.missing`（.one・.other） | app-S | まだ届いていない %@ 個は入っていません | 入らなかった数 | `Media/MediaExport.swift` |
+| `item.menu.open` | app-U | 開く | — | `Views/PaperItemMenu.swift`（まだ） |
+| `item.menu.pages` | app-U | 表示するページ | — | `Views/PaperItemMenu.swift`（まだ） |
+| `item.menu.delete` | app-U | 削除 | — | `Views/PaperItemMenu.swift`（まだ） |
+| `toast.item.moved` | app-U | 移動しました | — | `Views/PaperItemDragController.swift`（まだ） |
+| `toast.item.resized` | app-U | 大きさを変えました | — | `Views/PaperItemDragController.swift`（まだ） |
+| `toast.item.deleted` | app-U | 削除しました | — | `Views/PaperItemDragController.swift`（まだ） |
+| `settings.media.header` | app-U | 写真と PDF | — | `Views/MediaSettingsSection.swift` |
+| `settings.media.total` | app-U | この端末: 写真 %1$@・PDF %2$@、合計 %3$@ | 写真の数・PDF の数・合計の大きさ（48 MB） | `Views/MediaSettingsSection.swift` |
+| `settings.media.unsent`（.one・.other） | app-U | 送っていない: %@ | 送っていない数 | `Views/MediaSettingsSection.swift` |
+| `settings.media.quota` | app-U | iCloud の容量が足りないため、写真と PDF を送っていません。 | — | `Views/MediaSettingsSection.swift` |
+| `settings.media.export` | app-U | 写真と PDF を書き出す | — | `Views/MediaSettingsSection.swift` |
+| `settings.media.footer` | app-U | 「写真と PDF を書き出す」は、この端末にある写真と PDF を 1 つの zip ファイルにします。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入りません。 | — | `Views/MediaSettingsSection.swift` |
+| `settings.data.erase.media` | app-U | 貼った写真・PDF・文字の札も、この端末と iCloud から消えます。 | — | `Views/MediaSettingsSection.swift`・`Views/SettingsScreen.swift` |
+| `item.notArrived` | app-P | まだ届いていません | — | `Paper/PaperItemsLayer.swift` |
+| `item.missingInCloud` | app-P | 元の写真が iCloud にありません | — | `Paper/PaperItemsLayer.swift` |
+| `item.pdfBadge` | app-P | PDF・%@ | 全部のページ数 | `Paper/PaperItemsLayer.swift` |
+| `spoken.item.photo` | app-P | 写真 | — | `Views/ItemAccessibility.swift`（まだ） |
+| `spoken.item.pdf`（.one・.other） | app-P | PDF、%1$@、%2$@ ページ | PDF の名前・全部のページ数 | `Views/ItemAccessibility.swift`（まだ） |
+| `spoken.item.label` | app-P | 文字の札、%@ | 札の文の頭 100 字 | `Views/ItemAccessibility.swift`（まだ） |
+| `spoken.item.notArrived` | app-P | 、まだ届いていません | — | `Views/ItemAccessibility.swift`（まだ） |
+| `spoken.item.pdfPage` | app-P | %@ ページ目を表示 | ページの番号 | `Views/ItemAccessibility.swift`（まだ） |
+| `spoken.item.up` | app-P | 上へ動かす | — | `Views/ItemAccessibility.swift`（まだ） |
+| `spoken.item.down` | app-P | 下へ動かす | — | `Views/ItemAccessibility.swift`（まだ） |
+| `spoken.item.left` | app-P | 左へ動かす | — | `Views/ItemAccessibility.swift`（まだ） |
+| `spoken.item.right` | app-P | 右へ動かす | — | `Views/ItemAccessibility.swift`（まだ） |
+| `spoken.item.bigger` | app-P | 大きくする | — | `Views/ItemAccessibility.swift`（まだ） |
+| `spoken.item.smaller` | app-P | 小さくする | — | `Views/ItemAccessibility.swift`（まだ） |
+| `spoken.item.delete` | app-P | 削除 | — | `Views/ItemAccessibility.swift`（まだ） |
+
+訳の注（`comment`）は契約 §7.1 のとおり、`label.color.*` に「色の名（短く。札のシートの丸の下に出る）」、`item.pdfBadge` に「紙の上の小さな札（6 字まで）」を書いた。
+
+### 7.2 en（en-GB・en-AU・en-CA の画面も）
+
+| キー | 訳 | 逆翻訳（X） | 判定（X） |
+| --- | --- | --- | --- |
+| `toolbar.paste` | Insert | 挿入する | ○ |
+| `toolbar.paste.hint` | Inserts photos, files or text labels | 写真・ファイル・文字のラベルを挿入します | ○ |
+| `paste.photo` | Photo | 写真 | ○ |
+| `paste.file` | File | ファイル | ○ |
+| `paste.label` | Text Label | 文字のラベル | ○ |
+| `paste.yearRefused` | You cannot insert anything on the year page. Use a day, week or month page | 年のページには何も挿入できません。日・週・月のページを使ってください | ○（2 つ目の文は「日・週・月のページを使ってください」の形（目的語の無い「貼って」がこの言語で不自然なため）） |
+| `paste.full` | You cannot insert any more on this page (up to 30 items) | このページにはこれ以上挿入できません（30 個まで） | ○ |
+| `paste.someSkipped`（.one・.other） | one: %@ photo was not inserted (up to 30 items per page) ／ other: %@ photos were not inserted (up to 30 items per page) | %@ 枚の写真は挿入されませんでした（1 ページ 30 個まで） | ○ |
+| `paste.pageChanged`（.one・.other） | one: %@ photo was not inserted because the page changed ／ other: %@ photos were not inserted because the page changed | ページが変わったため %@ 枚の写真は挿入されませんでした | ○ |
+| `import.photoFailed` | This photo cannot be inserted | この写真は挿入できません | ○ |
+| `import.imageTooLarge` | This image is too large to insert | この画像は大きすぎて挿入できません | ○ |
+| `import.pdfTooLarge` | This PDF is too large to insert (up to 20 MB) | この PDF は大きすぎて挿入できません（20 MB まで） | ○（主語「この PDF は」を補った（キーが PDF の物。注で許した）） |
+| `import.pdfRefused` | This PDF cannot be inserted | この PDF は挿入できません | ○ |
+| `preview.notArrived` | Not downloaded yet | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
+| `preview.lowData` | The original photo was not downloaded because Low Data Mode is on | 省データモードがオンなので、元の写真はダウンロードされていません | ○ |
+| `label.sheet.title` | Text Label | 文字のラベル | ○ |
+| `label.sheet.placeholder` | Enter text | 文字を入力 | ○ |
+| `label.sheet.add` | Insert | 挿入する | ○ |
+| `label.sheet.done` | Done | 完了 | ○ |
+| `label.sheet.color` | Color | 色 | ○ |
+| `label.sheet.size` | Text Size | 文字の大きさ | ○ |
+| `label.color.yellow` | Yellow | 黄色 | ○ |
+| `label.color.rose` | Pink | ピンク | ○ |
+| `label.color.sage` | Green | 緑 | ○ |
+| `label.color.sky` | Light blue | 水色（薄い青） | ○ |
+| `label.color.stone` | Gray | 灰色 | ○ |
+| `label.size.small` | Small | 小 | ○ |
+| `label.size.medium` | Medium | 中 | ○ |
+| `label.size.large` | Large | 大 | ○ |
+| `pdf.pages.title` | Page to Show | 表示するページ | ○ |
+| `pdf.pages.page` | Page %@ | %@ ページ目 | ○（何ページ目かの番号として訳した（注のとおり）） |
+| `export.media.done` | Photos and PDFs exported | 写真と PDF を書き出しました | ○ |
+| `export.media.missing`（.one・.other） | one: %@ item that has not been downloaded yet is not included ／ other: %@ items that have not been downloaded yet are not included | まだダウンロードされていない %@ 個は入っていません | ○ |
+| `item.menu.open` | Open | 開く | ○ |
+| `item.menu.pages` | Page to Show | 表示するページ | ○ |
+| `item.menu.delete` | Delete | 削除 | ○ |
+| `toast.item.moved` | Moved | 移動した | ○ |
+| `toast.item.resized` | Size changed | 大きさを変えた | ○ |
+| `toast.item.deleted` | Deleted | 削除した | ○ |
+| `settings.media.header` | Photos and PDFs | 写真と PDF | ○ |
+| `settings.media.total` | This device: Photos %1$@ · PDFs %2$@ · Total %3$@ | この端末: 写真 %1$@・PDF %2$@・合計 %3$@ | ○（区切りは「 · 」（ja の「・」「、」の代わり）。「名前 数」の形で数の単複を避けた） |
+| `settings.media.unsent`（.one・.other） | Not sent yet: %@ | まだ送っていない: %@ | ○（単複で同じ形（「名前: 数」）） |
+| `settings.media.quota` | Photos and PDFs are not being sent because there is not enough iCloud storage. | iCloud の容量が足りないため、写真と PDF は送られていません。 | ○ |
+| `settings.media.export` | Export Photos and PDFs | 写真と PDF を書き出す | ○ |
+| `settings.media.footer` | “Export Photos and PDFs” puts the photos and PDFs on this device into one zip file. The data file from “Export Handwriting” does not contain the photos and PDFs themselves. | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
+| `settings.data.erase.media` | The photos, PDFs and text labels you inserted are also erased from this device and iCloud. | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消されます。 | ○ |
+| `item.notArrived` | Not downloaded yet | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
+| `item.missingInCloud` | The original photo is not in iCloud | 元の写真が iCloud にありません | ○ |
+| `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
+| `spoken.item.photo` | Photo | 写真 | ○ |
+| `spoken.item.pdf`（.one・.other） | one: PDF, %1$@, %2$@ page ／ other: PDF, %1$@, %2$@ pages | PDF、%1$@、%2$@ ページ | ○ |
+| `spoken.item.label` | Text label, %@ | 文字のラベル、%@ | ○ |
+| `spoken.item.notArrived` | , not downloaded yet | 、まだダウンロードされていない | ○（値の頭の区切りまで含めて名前につなぐ字（§7.12 の 5）） |
+| `spoken.item.pdfPage` | Showing page %@ | %@ ページ目を表示中 | ○ |
+| `spoken.item.up` | Move Up | 上へ動かす | ○ |
+| `spoken.item.down` | Move Down | 下へ動かす | ○ |
+| `spoken.item.left` | Move Left | 左へ動かす | ○ |
+| `spoken.item.right` | Move Right | 右へ動かす | ○ |
+| `spoken.item.bigger` | Make Larger | 大きくする | ○ |
+| `spoken.item.smaller` | Make Smaller | 小さくする | ○ |
+| `spoken.item.delete` | Delete | 削除 | ○ |
+
+### 7.3 de
+
+| キー | 訳 | 逆翻訳（X） | 判定（X） |
+| --- | --- | --- | --- |
+| `toolbar.paste` | Einfügen | 挿入する | ○ |
+| `toolbar.paste.hint` | Fügt Fotos, Dateien oder Textetiketten ein | 写真・ファイル・文字のラベルを挿入します | ○ |
+| `paste.photo` | Foto | 写真 | ○ |
+| `paste.file` | Datei | ファイル | ○ |
+| `paste.label` | Textetikett | 文字のラベル | ○ |
+| `paste.yearRefused` | Auf der Jahresseite kann nichts eingefügt werden. Verwenden Sie eine Tages-, Wochen- oder Monatsseite | 年のページには何も挿入できません。日・週・月のページを使ってください | ○（2 つ目の文は「日・週・月のページを使ってください」の形（目的語の無い「貼って」がこの言語で不自然なため）） |
+| `paste.full` | Auf dieser Seite kann nichts mehr eingefügt werden (bis zu 30 Elemente) | このページにはこれ以上挿入できません（30 個まで） | ○ |
+| `paste.someSkipped`（.one・.other） | one: %@ Foto wurde nicht eingefügt (bis zu 30 Elemente pro Seite) ／ other: %@ Fotos wurden nicht eingefügt (bis zu 30 Elemente pro Seite) | %@ 枚の写真は挿入されませんでした（1 ページ 30 個まで） | ○ |
+| `paste.pageChanged`（.one・.other） | one: %@ Foto wurde nicht eingefügt, weil sich die Seite geändert hat ／ other: %@ Fotos wurden nicht eingefügt, weil sich die Seite geändert hat | ページが変わったため %@ 枚の写真は挿入されませんでした | ○ |
+| `import.photoFailed` | Dieses Foto kann nicht eingefügt werden | この写真は挿入できません | ○ |
+| `import.imageTooLarge` | Dieses Bild ist zu groß zum Einfügen | この画像は大きすぎて挿入できません | ○ |
+| `import.pdfTooLarge` | Dieses PDF ist zu groß zum Einfügen (bis zu 20 MB) | この PDF は大きすぎて挿入できません（20 MB まで） | ○（主語「この PDF は」を補った（キーが PDF の物。注で許した）） |
+| `import.pdfRefused` | Dieses PDF kann nicht eingefügt werden | この PDF は挿入できません | ○ |
+| `preview.notArrived` | Noch nicht geladen | まだ読み込まれていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
+| `preview.lowData` | Das Originalfoto wurde nicht geladen, weil der Datensparmodus aktiv ist | 省データモードが有効なので、元の写真は読み込まれていません | ○ |
+| `label.sheet.title` | Textetikett | 文字のラベル | ○ |
+| `label.sheet.placeholder` | Text eingeben | 文字を入力 | ○ |
+| `label.sheet.add` | Einfügen | 挿入する | ○ |
+| `label.sheet.done` | Fertig | 完了 | ○ |
+| `label.sheet.color` | Farbe | 色 | ○ |
+| `label.sheet.size` | Schriftgröße | 書体の大きさ | ○ |
+| `label.color.yellow` | Gelb | 黄色 | ○ |
+| `label.color.rose` | Rosa | ピンク | ○ |
+| `label.color.sage` | Grün | 緑 | ○ |
+| `label.color.sky` | Hellblau | 水色（薄い青） | ○ |
+| `label.color.stone` | Grau | 灰色 | ○ |
+| `label.size.small` | Klein | 小 | ○ |
+| `label.size.medium` | Mittel | 中 | ○ |
+| `label.size.large` | Groß | 大 | ○ |
+| `pdf.pages.title` | Angezeigte Seite | 表示されるページ | ○ |
+| `pdf.pages.page` | Seite %@ | %@ ページ目 | ○（何ページ目かの番号として訳した（注のとおり）） |
+| `export.media.done` | Fotos und PDFs exportiert | 写真と PDF を書き出しました | ○ |
+| `export.media.missing`（.one・.other） | one: %@ noch nicht geladenes Element ist nicht enthalten ／ other: %@ noch nicht geladene Elemente sind nicht enthalten | まだ読み込まれていない %@ 個は入っていません | ○ |
+| `item.menu.open` | Öffnen | 開く | ○ |
+| `item.menu.pages` | Angezeigte Seite | 表示されるページ | ○ |
+| `item.menu.delete` | Löschen | 削除 | ○ |
+| `toast.item.moved` | Verschoben | 移動した | ○ |
+| `toast.item.resized` | Größe geändert | 大きさを変えた | ○ |
+| `toast.item.deleted` | Gelöscht | 削除した | ○ |
+| `settings.media.header` | Fotos und PDFs | 写真と PDF | ○ |
+| `settings.media.total` | Dieses Gerät: Fotos %1$@ · PDFs %2$@ · Gesamt %3$@ | この端末: 写真 %1$@・PDF %2$@・合計 %3$@ | ○（区切りは「 · 」（ja の「・」「、」の代わり）。「名前 数」の形で数の単複を避けた） |
+| `settings.media.unsent`（.one・.other） | Noch nicht gesendet: %@ | まだ送っていない: %@ | ○（単複で同じ形（「名前: 数」）） |
+| `settings.media.quota` | Fotos und PDFs werden nicht gesendet, weil der iCloud-Speicher nicht ausreicht. | iCloud の容量が足りないため、写真と PDF は送られていません。 | ○ |
+| `settings.media.export` | Fotos und PDFs exportieren | 写真と PDF を書き出す | ○ |
+| `settings.media.footer` | „Fotos und PDFs exportieren“ fasst die Fotos und PDFs auf diesem Gerät in einer ZIP-Datei zusammen. Die Datendatei von „Handschrift exportieren“ enthält die Fotos und PDFs selbst nicht. | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
+| `settings.data.erase.media` | Eingefügte Fotos, PDFs und Textetiketten werden ebenfalls von diesem Gerät und aus iCloud gelöscht. | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消されます。 | ○ |
+| `item.notArrived` | Noch nicht geladen | まだ読み込まれていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
+| `item.missingInCloud` | Das Originalfoto ist nicht in iCloud | 元の写真が iCloud にありません | ○ |
+| `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
+| `spoken.item.photo` | Foto | 写真 | ○ |
+| `spoken.item.pdf`（.one・.other） | one: PDF, %1$@, %2$@ Seite ／ other: PDF, %1$@, %2$@ Seiten | PDF、%1$@、%2$@ ページ | ○ |
+| `spoken.item.label` | Textetikett, %@ | 文字のラベル、%@ | ○ |
+| `spoken.item.notArrived` | , noch nicht geladen | 、まだ読み込まれていない | ○（値の頭の区切りまで含めて名前につなぐ字（§7.12 の 5）） |
+| `spoken.item.pdfPage` | Seite %@ wird angezeigt | %@ ページ目が表示されている | ○ |
+| `spoken.item.up` | Nach oben verschieben | 上へ動かす | ○ |
+| `spoken.item.down` | Nach unten verschieben | 下へ動かす | ○ |
+| `spoken.item.left` | Nach links verschieben | 左へ動かす | ○ |
+| `spoken.item.right` | Nach rechts verschieben | 右へ動かす | ○ |
+| `spoken.item.bigger` | Vergrößern | 大きくする | ○ |
+| `spoken.item.smaller` | Verkleinern | 小さくする | ○ |
+| `spoken.item.delete` | Löschen | 削除 | ○ |
+
+### 7.4 fr（fr-CA の画面も）
+
+| キー | 訳 | 逆翻訳（X） | 判定（X） |
+| --- | --- | --- | --- |
+| `toolbar.paste` | Insérer | 挿入する | ○ |
+| `toolbar.paste.hint` | Insère des photos, des fichiers ou des étiquettes de texte | 写真・ファイル・文字のラベルを挿入します | ○ |
+| `paste.photo` | Photo | 写真 | ○ |
+| `paste.file` | Fichier | ファイル | ○ |
+| `paste.label` | Étiquette de texte | 文字のラベル | ○ |
+| `paste.yearRefused` | Rien ne peut être inséré sur la page de l’année. Utilisez une page du jour, de la semaine ou du mois | 年のページには何も挿入できません。日・週・月のページを使ってください | ○（2 つ目の文は「日・週・月のページを使ってください」の形（目的語の無い「貼って」がこの言語で不自然なため）） |
+| `paste.full` | Impossible d’insérer davantage sur cette page (30 éléments au maximum) | このページにはこれ以上挿入できません（30 個まで） | ○ |
+| `paste.someSkipped`（.one・.other） | one: %@ photo n’a pas été insérée (30 éléments au maximum par page) ／ other: %@ photos n’ont pas été insérées (30 éléments au maximum par page) | %@ 枚の写真は挿入されませんでした（1 ページ 30 個まで） | ○ |
+| `paste.pageChanged`（.one・.other） | one: %@ photo n’a pas été insérée, car la page a changé ／ other: %@ photos n’ont pas été insérées, car la page a changé | ページが変わったため %@ 枚の写真は挿入されませんでした | ○ |
+| `import.photoFailed` | Impossible d’insérer cette photo | この写真は挿入できません | ○ |
+| `import.imageTooLarge` | Cette image est trop grande pour être insérée | この画像は大きすぎて挿入できません | ○ |
+| `import.pdfTooLarge` | Ce PDF est trop volumineux pour être inséré (20 MB au maximum) | この PDF は大きすぎて挿入できません（20 MB まで） | ○（主語「この PDF は」を補った（キーが PDF の物。注で許した）） |
+| `import.pdfRefused` | Impossible d’insérer ce PDF | この PDF は挿入できません | ○ |
+| `preview.notArrived` | Pas encore téléchargé | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
+| `preview.lowData` | La photo d’origine n’a pas été téléchargée, car le mode Faibles données est activé | 省データモードがオンなので、元の写真はダウンロードされていません | ○ |
+| `label.sheet.title` | Étiquette de texte | 文字のラベル | ○ |
+| `label.sheet.placeholder` | Saisissez du texte | 文字を入力してください | ○ |
+| `label.sheet.add` | Insérer | 挿入する | ○ |
+| `label.sheet.done` | OK | OK | ○（アプリの settings.done と同じ OK） |
+| `label.sheet.color` | Couleur | 色 | ○ |
+| `label.sheet.size` | Taille du texte | 文字の大きさ | ○ |
+| `label.color.yellow` | Jaune | 黄色 | ○ |
+| `label.color.rose` | Rose | ピンク | ○ |
+| `label.color.sage` | Vert | 緑 | ○ |
+| `label.color.sky` | Bleu clair | 水色（薄い青） | ○ |
+| `label.color.stone` | Gris | 灰色 | ○ |
+| `label.size.small` | Petit | 小 | ○ |
+| `label.size.medium` | Moyen | 中 | ○ |
+| `label.size.large` | Grand | 大 | ○ |
+| `pdf.pages.title` | Page à afficher | 表示するページ | ○ |
+| `pdf.pages.page` | Page %@ | %@ ページ目 | ○（何ページ目かの番号として訳した（注のとおり）） |
+| `export.media.done` | Photos et PDF exportés | 写真と PDF を書き出しました | ○ |
+| `export.media.missing`（.one・.other） | one: %@ élément pas encore téléchargé n’est pas inclus ／ other: %@ éléments pas encore téléchargés ne sont pas inclus | まだダウンロードされていない %@ 個は入っていません | ○ |
+| `item.menu.open` | Ouvrir | 開く | ○ |
+| `item.menu.pages` | Page à afficher | 表示するページ | ○ |
+| `item.menu.delete` | Supprimer | 削除 | ○ |
+| `toast.item.moved` | Déplacé | 移動した | ○ |
+| `toast.item.resized` | Taille modifiée | 大きさを変えた | ○ |
+| `toast.item.deleted` | Supprimé | 削除した | ○ |
+| `settings.media.header` | Photos et PDF | 写真と PDF | ○ |
+| `settings.media.total` | Cet appareil : photos %1$@ · PDF %2$@ · total %3$@ | この端末: 写真 %1$@・PDF %2$@・合計 %3$@ | ○（区切りは「 · 」（ja の「・」「、」の代わり）。「名前 数」の形で数の単複を避けた） |
+| `settings.media.unsent`（.one・.other） | one: Pas encore envoyé : %@ ／ other: Pas encore envoyés : %@ | まだ送っていない: %@ | ○ |
+| `settings.media.quota` | Les photos et PDF ne sont pas envoyés, car votre stockage iCloud est insuffisant. | iCloud の容量が足りないため、写真と PDF は送られていません。 | ○ |
+| `settings.media.export` | Exporter les photos et PDF | 写真と PDF を書き出す | ○ |
+| `settings.media.footer` | « Exporter les photos et PDF » réunit les photos et PDF de cet appareil dans un seul fichier zip. Le fichier de données de « Exporter l’écriture manuscrite » ne contient pas les photos et PDF eux-mêmes. | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
+| `settings.data.erase.media` | Les photos, PDF et étiquettes de texte insérés sont aussi effacés de cet appareil et d’iCloud. | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消されます。 | ○ |
+| `item.notArrived` | Pas encore téléchargé | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
+| `item.missingInCloud` | La photo d’origine n’est pas dans iCloud | 元の写真が iCloud にありません | ○ |
+| `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
+| `spoken.item.photo` | Photo | 写真 | ○ |
+| `spoken.item.pdf`（.one・.other） | one: PDF, %1$@, %2$@ page ／ other: PDF, %1$@, %2$@ pages | PDF、%1$@、%2$@ ページ | ○ |
+| `spoken.item.label` | Étiquette de texte, %@ | 文字のラベル、%@ | ○ |
+| `spoken.item.notArrived` | , pas encore téléchargé | 、まだダウンロードされていない | ○（値の頭の区切りまで含めて名前につなぐ字（§7.12 の 5）） |
+| `spoken.item.pdfPage` | Page %@ affichée | %@ ページ目が表示されている | ○ |
+| `spoken.item.up` | Déplacer vers le haut | 上へ動かす | ○ |
+| `spoken.item.down` | Déplacer vers le bas | 下へ動かす | ○ |
+| `spoken.item.left` | Déplacer vers la gauche | 左へ動かす | ○ |
+| `spoken.item.right` | Déplacer vers la droite | 右へ動かす | ○ |
+| `spoken.item.bigger` | Agrandir | 大きくする | ○ |
+| `spoken.item.smaller` | Réduire | 小さくする | ○ |
+| `spoken.item.delete` | Supprimer | 削除 | ○ |
+
+### 7.5 es（スペインと中南米の画面）
+
+| キー | 訳 | 逆翻訳（X） | 判定（X） |
+| --- | --- | --- | --- |
+| `toolbar.paste` | Insertar | 挿入する | ○ |
+| `toolbar.paste.hint` | Inserta fotos, archivos o etiquetas de texto | 写真・ファイル・文字のラベルを挿入します | ○ |
+| `paste.photo` | Foto | 写真 | ○ |
+| `paste.file` | Archivo | ファイル | ○ |
+| `paste.label` | Etiqueta de texto | 文字のラベル | ○ |
+| `paste.yearRefused` | No se puede insertar nada en la página del año. Use una página del día, de la semana o del mes | 年のページには何も挿入できません。日・週・月のページを使ってください | ○（2 つ目の文は「日・週・月のページを使ってください」の形（目的語の無い「貼って」がこの言語で不自然なため）） |
+| `paste.full` | No se puede insertar más en esta página (hasta 30 elementos) | このページにはこれ以上挿入できません（30 個まで） | ○ |
+| `paste.someSkipped`（.one・.other） | one: No se ha insertado %@ foto (hasta 30 elementos por página) ／ other: No se han insertado %@ fotos (hasta 30 elementos por página) | %@ 枚の写真は挿入されませんでした（1 ページ 30 個まで） | ○ |
+| `paste.pageChanged`（.one・.other） | one: No se ha insertado %@ foto porque la página ha cambiado ／ other: No se han insertado %@ fotos porque la página ha cambiado | ページが変わったため %@ 枚の写真は挿入されませんでした | ○ |
+| `import.photoFailed` | Esta foto no se puede insertar | この写真は挿入できません | ○ |
+| `import.imageTooLarge` | Esta imagen es demasiado grande para insertarla | この画像は大きすぎて挿入できません | ○ |
+| `import.pdfTooLarge` | Este PDF es demasiado grande para insertarlo (hasta 20 MB) | この PDF は大きすぎて挿入できません（20 MB まで） | ○（主語「この PDF は」を補った（キーが PDF の物。注で許した）） |
+| `import.pdfRefused` | Este PDF no se puede insertar | この PDF は挿入できません | ○ |
+| `preview.notArrived` | Aún no descargado | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
+| `preview.lowData` | La foto original no se ha descargado porque el modo de datos reducidos está activado | 省データモードがオンなので、元の写真はダウンロードされていません | ○ |
+| `label.sheet.title` | Etiqueta de texto | 文字のラベル | ○ |
+| `label.sheet.placeholder` | Escriba un texto | 文字を書いてください | ○ |
+| `label.sheet.add` | Insertar | 挿入する | ○ |
+| `label.sheet.done` | Listo | できた（完了） | ○ |
+| `label.sheet.color` | Color | 色 | ○ |
+| `label.sheet.size` | Tamaño del texto | 文字の大きさ | ○ |
+| `label.color.yellow` | Amarillo | 黄色 | ○ |
+| `label.color.rose` | Rosa | ピンク | ○ |
+| `label.color.sage` | Verde | 緑 | ○ |
+| `label.color.sky` | Azul claro | 水色（薄い青） | ○ |
+| `label.color.stone` | Gris | 灰色 | ○ |
+| `label.size.small` | Pequeño | 小 | ○ |
+| `label.size.medium` | Mediano | 中 | ○ |
+| `label.size.large` | Grande | 大 | ○ |
+| `pdf.pages.title` | Página que se muestra | 表示されるページ | ○ |
+| `pdf.pages.page` | Página %@ | %@ ページ目 | ○（何ページ目かの番号として訳した（注のとおり）） |
+| `export.media.done` | Fotos y PDF exportados | 写真と PDF を書き出しました | ○ |
+| `export.media.missing`（.one・.other） | one: No se incluye %@ elemento que aún no se ha descargado ／ other: No se incluyen %@ elementos que aún no se han descargado | まだダウンロードされていない %@ 個は入っていません | ○ |
+| `item.menu.open` | Abrir | 開く | ○ |
+| `item.menu.pages` | Página que se muestra | 表示されるページ | ○ |
+| `item.menu.delete` | Eliminar | 削除 | ○ |
+| `toast.item.moved` | Movido | 移動した | ○ |
+| `toast.item.resized` | Tamaño cambiado | 大きさを変えた | ○ |
+| `toast.item.deleted` | Eliminado | 削除した | ○ |
+| `settings.media.header` | Fotos y PDF | 写真と PDF | ○ |
+| `settings.media.total` | Este dispositivo: fotos %1$@ · PDF %2$@ · total %3$@ | この端末: 写真 %1$@・PDF %2$@・合計 %3$@ | ○（区切りは「 · 」（ja の「・」「、」の代わり）。「名前 数」の形で数の単複を避けた） |
+| `settings.media.unsent`（.one・.other） | Sin enviar: %@ | 未送信: %@ | ○（Sin enviar（未送信）。単複で形が替わらない） |
+| `settings.media.quota` | Las fotos y los PDF no se envían porque no hay suficiente almacenamiento de iCloud. | iCloud の容量が足りないため、写真と PDF は送られていません。 | ○ |
+| `settings.media.export` | Exportar fotos y PDF | 写真と PDF を書き出す | ○ |
+| `settings.media.footer` | “Exportar fotos y PDF” reúne las fotos y los PDF de este dispositivo en un archivo zip. El archivo de datos de “Exportar escritura a mano” no contiene las fotos ni los PDF en sí. | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
+| `settings.data.erase.media` | Las fotos, los PDF y las etiquetas de texto insertados también se borran de este dispositivo y de iCloud. | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消されます。 | ○ |
+| `item.notArrived` | Aún no descargado | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
+| `item.missingInCloud` | La foto original no está en iCloud | 元の写真が iCloud にありません | ○ |
+| `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
+| `spoken.item.photo` | Foto | 写真 | ○ |
+| `spoken.item.pdf`（.one・.other） | one: PDF, %1$@, %2$@ página ／ other: PDF, %1$@, %2$@ páginas | PDF、%1$@、%2$@ ページ | ○ |
+| `spoken.item.label` | Etiqueta de texto, %@ | 文字のラベル、%@ | ○ |
+| `spoken.item.notArrived` | , aún no descargado | 、まだダウンロードされていない | ○（値の頭の区切りまで含めて名前につなぐ字（§7.12 の 5）） |
+| `spoken.item.pdfPage` | Se muestra la página %@ | %@ ページ目が表示されている | ○ |
+| `spoken.item.up` | Mover hacia arriba | 上へ動かす | ○ |
+| `spoken.item.down` | Mover hacia abajo | 下へ動かす | ○ |
+| `spoken.item.left` | Mover a la izquierda | 左へ動かす | ○ |
+| `spoken.item.right` | Mover a la derecha | 右へ動かす | ○ |
+| `spoken.item.bigger` | Agrandar | 大きくする | ○ |
+| `spoken.item.smaller` | Reducir | 小さくする | ○ |
+| `spoken.item.delete` | Eliminar | 削除 | ○ |
+
+### 7.6 it
+
+| キー | 訳 | 逆翻訳（X） | 判定（X） |
+| --- | --- | --- | --- |
+| `toolbar.paste` | Inserisci | 挿入する | ○ |
+| `toolbar.paste.hint` | Inserisce foto, file o etichette di testo | 写真・ファイル・文字のラベルを挿入します | ○ |
+| `paste.photo` | Foto | 写真 | ○ |
+| `paste.file` | File | ファイル | ○ |
+| `paste.label` | Etichetta di testo | 文字のラベル | ○ |
+| `paste.yearRefused` | Nella pagina dell’anno non si può inserire nulla. Usi una pagina del giorno, della settimana o del mese | 年のページには何も挿入できません。日・週・月のページを使ってください | ○（2 つ目の文は「日・週・月のページを使ってください」の形（目的語の無い「貼って」がこの言語で不自然なため）） |
+| `paste.full` | Non si può inserire altro in questa pagina (fino a 30 elementi) | このページにはこれ以上挿入できません（30 個まで） | ○ |
+| `paste.someSkipped`（.one・.other） | one: %@ foto non è stata inserita (fino a 30 elementi per pagina) ／ other: %@ foto non sono state inserite (fino a 30 elementi per pagina) | %@ 枚の写真は挿入されませんでした（1 ページ 30 個まで） | ○ |
+| `paste.pageChanged`（.one・.other） | one: %@ foto non è stata inserita perché la pagina è cambiata ／ other: %@ foto non sono state inserite perché la pagina è cambiata | ページが変わったため %@ 枚の写真は挿入されませんでした | ○ |
+| `import.photoFailed` | Questa foto non può essere inserita | この写真は挿入できません | ○ |
+| `import.imageTooLarge` | Questa immagine è troppo grande per essere inserita | この画像は大きすぎて挿入できません | ○ |
+| `import.pdfTooLarge` | Questo PDF è troppo grande per essere inserito (fino a 20 MB) | この PDF は大きすぎて挿入できません（20 MB まで） | ○（主語「この PDF は」を補った（キーが PDF の物。注で許した）） |
+| `import.pdfRefused` | Questo PDF non può essere inserito | この PDF は挿入できません | ○ |
+| `preview.notArrived` | Non ancora scaricato | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
+| `preview.lowData` | La foto originale non è stata scaricata perché è attiva la modalità Consumo limitato di dati | 省データモードがオンなので、元の写真はダウンロードされていません | ○ |
+| `label.sheet.title` | Etichetta di testo | 文字のラベル | ○ |
+| `label.sheet.placeholder` | Scriva un testo | 文字を書いてください | ○ |
+| `label.sheet.add` | Inserisci | 挿入する | ○ |
+| `label.sheet.done` | Fine | 終わり（完了） | ○ |
+| `label.sheet.color` | Colore | 色 | ○ |
+| `label.sheet.size` | Dimensione del testo | 文字の大きさ | ○ |
+| `label.color.yellow` | Giallo | 黄色 | ○ |
+| `label.color.rose` | Rosa | ピンク | ○ |
+| `label.color.sage` | Verde | 緑 | ○ |
+| `label.color.sky` | Azzurro | 水色（薄い青） | ○（Azzurro（淡い青）。toolbar.color.lightBlue と同じ） |
+| `label.color.stone` | Grigio | 灰色 | ○ |
+| `label.size.small` | Piccolo | 小 | ○ |
+| `label.size.medium` | Medio | 中 | ○ |
+| `label.size.large` | Grande | 大 | ○ |
+| `pdf.pages.title` | Pagina da mostrare | 表示するページ | ○ |
+| `pdf.pages.page` | Pagina %@ | %@ ページ目 | ○（何ページ目かの番号として訳した（注のとおり）） |
+| `export.media.done` | Foto e PDF esportati | 写真と PDF を書き出しました | ○ |
+| `export.media.missing`（.one・.other） | one: %@ elemento non ancora scaricato non è incluso ／ other: %@ elementi non ancora scaricati non sono inclusi | まだダウンロードされていない %@ 個は入っていません | ○ |
+| `item.menu.open` | Apri | 開く | ○ |
+| `item.menu.pages` | Pagina da mostrare | 表示するページ | ○ |
+| `item.menu.delete` | Elimina | 削除 | ○ |
+| `toast.item.moved` | Spostato | 移動した | ○ |
+| `toast.item.resized` | Dimensione modificata | 大きさを変えた | ○ |
+| `toast.item.deleted` | Eliminato | 削除した | ○ |
+| `settings.media.header` | Foto e PDF | 写真と PDF | ○ |
+| `settings.media.total` | Questo dispositivo: foto %1$@ · PDF %2$@ · totale %3$@ | この端末: 写真 %1$@・PDF %2$@・合計 %3$@ | ○（区切りは「 · 」（ja の「・」「、」の代わり）。「名前 数」の形で数の単複を避けた） |
+| `settings.media.unsent`（.one・.other） | one: Non ancora inviato: %@ ／ other: Non ancora inviati: %@ | まだ送っていない: %@ | ○ |
+| `settings.media.quota` | Foto e PDF non vengono inviati perché lo spazio iCloud non è sufficiente. | iCloud の容量が足りないため、写真と PDF は送られていません。 | ○ |
+| `settings.media.export` | Esporta foto e PDF | 写真と PDF を書き出す | ○ |
+| `settings.media.footer` | “Esporta foto e PDF” riunisce le foto e i PDF di questo dispositivo in un file zip. Il file di dati di “Esporta scrittura a mano” non contiene le foto e i PDF stessi. | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
+| `settings.data.erase.media` | Anche le foto, i PDF e le etichette di testo inseriti vengono cancellati da questo dispositivo e da iCloud. | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消されます。 | ○ |
+| `item.notArrived` | Non ancora scaricato | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
+| `item.missingInCloud` | La foto originale non è in iCloud | 元の写真が iCloud にありません | ○ |
+| `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
+| `spoken.item.photo` | Foto | 写真 | ○ |
+| `spoken.item.pdf`（.one・.other） | one: PDF, %1$@, %2$@ pagina ／ other: PDF, %1$@, %2$@ pagine | PDF、%1$@、%2$@ ページ | ○ |
+| `spoken.item.label` | Etichetta di testo, %@ | 文字のラベル、%@ | ○ |
+| `spoken.item.notArrived` | , non ancora scaricato | 、まだダウンロードされていない | ○（値の頭の区切りまで含めて名前につなぐ字（§7.12 の 5）） |
+| `spoken.item.pdfPage` | Pagina %@ visualizzata | %@ ページ目が表示されている | ○ |
+| `spoken.item.up` | Sposta in alto | 上へ動かす | ○ |
+| `spoken.item.down` | Sposta in basso | 下へ動かす | ○ |
+| `spoken.item.left` | Sposta a sinistra | 左へ動かす | ○ |
+| `spoken.item.right` | Sposta a destra | 右へ動かす | ○ |
+| `spoken.item.bigger` | Ingrandisci | 大きくする | ○ |
+| `spoken.item.smaller` | Rimpicciolisci | 小さくする | ○ |
+| `spoken.item.delete` | Elimina | 削除 | ○ |
+
+### 7.7 pt-BR（pt-PT の画面も）
+
+| キー | 訳 | 逆翻訳（X） | 判定（X） |
+| --- | --- | --- | --- |
+| `toolbar.paste` | Inserir | 挿入する | ○ |
+| `toolbar.paste.hint` | Insere fotos, arquivos ou etiquetas de texto | 写真・ファイル・文字のラベルを挿入します | ○ |
+| `paste.photo` | Foto | 写真 | ○ |
+| `paste.file` | Arquivo | ファイル | ○ |
+| `paste.label` | Etiqueta de texto | 文字のラベル | ○ |
+| `paste.yearRefused` | Não é possível inserir nada na página do ano. Use uma página do dia, da semana ou do mês | 年のページには何も挿入できません。日・週・月のページを使ってください | ○（2 つ目の文は「日・週・月のページを使ってください」の形（目的語の無い「貼って」がこの言語で不自然なため）） |
+| `paste.full` | Não é possível inserir mais nesta página (até 30 itens) | このページにはこれ以上挿入できません（30 個まで） | ○ |
+| `paste.someSkipped`（.one・.other） | one: %@ foto não foi inserida (até 30 itens por página) ／ other: %@ fotos não foram inseridas (até 30 itens por página) | %@ 枚の写真は挿入されませんでした（1 ページ 30 個まで） | ○ |
+| `paste.pageChanged`（.one・.other） | one: %@ foto não foi inserida porque a página mudou ／ other: %@ fotos não foram inseridas porque a página mudou | ページが変わったため %@ 枚の写真は挿入されませんでした | ○ |
+| `import.photoFailed` | Não é possível inserir esta foto | この写真は挿入できません | ○ |
+| `import.imageTooLarge` | Esta imagem é grande demais para inserir | この画像は大きすぎて挿入できません | ○ |
+| `import.pdfTooLarge` | Este PDF é grande demais para inserir (até 20 MB) | この PDF は大きすぎて挿入できません（20 MB まで） | ○（主語「この PDF は」を補った（キーが PDF の物。注で許した）） |
+| `import.pdfRefused` | Não é possível inserir este PDF | この PDF は挿入できません | ○ |
+| `preview.notArrived` | Ainda não baixado | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
+| `preview.lowData` | A foto original não foi baixada porque o Modo de Economia de Dados está ativado | 省データモードがオンなので、元の写真はダウンロードされていません | ○ |
+| `label.sheet.title` | Etiqueta de texto | 文字のラベル | ○ |
+| `label.sheet.placeholder` | Digite um texto | 文字を入力してください | ○ |
+| `label.sheet.add` | Inserir | 挿入する | ○ |
+| `label.sheet.done` | OK | OK | ○（アプリの settings.done と同じ OK） |
+| `label.sheet.color` | Cor | 色 | ○ |
+| `label.sheet.size` | Tamanho do texto | 文字の大きさ | ○ |
+| `label.color.yellow` | Amarelo | 黄色 | ○ |
+| `label.color.rose` | Rosa | ピンク | ○ |
+| `label.color.sage` | Verde | 緑 | ○ |
+| `label.color.sky` | Azul-claro | 水色（薄い青） | ○ |
+| `label.color.stone` | Cinza | 灰色 | ○ |
+| `label.size.small` | Pequeno | 小 | ○ |
+| `label.size.medium` | Médio | 中 | ○ |
+| `label.size.large` | Grande | 大 | ○ |
+| `pdf.pages.title` | Página exibida | 表示されるページ | ○ |
+| `pdf.pages.page` | Página %@ | %@ ページ目 | ○（何ページ目かの番号として訳した（注のとおり）） |
+| `export.media.done` | Fotos e PDFs exportados | 写真と PDF を書き出しました | ○ |
+| `export.media.missing`（.one・.other） | one: %@ item ainda não baixado não foi incluído ／ other: %@ itens ainda não baixados não foram incluídos | まだダウンロードされていない %@ 個は入りませんでした | ○ |
+| `item.menu.open` | Abrir | 開く | ○ |
+| `item.menu.pages` | Página exibida | 表示されるページ | ○ |
+| `item.menu.delete` | Apagar | 削除 | ○ |
+| `toast.item.moved` | Movido | 移動した | ○ |
+| `toast.item.resized` | Tamanho alterado | 大きさを変えた | ○ |
+| `toast.item.deleted` | Apagado | 削除した | ○ |
+| `settings.media.header` | Fotos e PDFs | 写真と PDF | ○ |
+| `settings.media.total` | Este dispositivo: fotos %1$@ · PDFs %2$@ · total %3$@ | この端末: 写真 %1$@・PDF %2$@・合計 %3$@ | ○（区切りは「 · 」（ja の「・」「、」の代わり）。「名前 数」の形で数の単複を避けた） |
+| `settings.media.unsent`（.one・.other） | one: Ainda não enviado: %@ ／ other: Ainda não enviados: %@ | まだ送っていない: %@ | ○ |
+| `settings.media.quota` | As fotos e os PDFs não estão sendo enviados porque o armazenamento do iCloud é insuficiente. | iCloud の容量が足りないため、写真と PDF は送られていません。 | ○ |
+| `settings.media.export` | Exportar fotos e PDFs | 写真と PDF を書き出す | ○ |
+| `settings.media.footer` | “Exportar fotos e PDFs” reúne as fotos e os PDFs deste dispositivo em um arquivo zip. O arquivo de dados de “Exportar escrita à mão” não contém as fotos e os PDFs em si. | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
+| `settings.data.erase.media` | As fotos, os PDFs e as etiquetas de texto inseridos também são apagados deste dispositivo e do iCloud. | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消されます。 | ○ |
+| `item.notArrived` | Ainda não baixado | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
+| `item.missingInCloud` | A foto original não está no iCloud | 元の写真が iCloud にありません | ○ |
+| `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
+| `spoken.item.photo` | Foto | 写真 | ○ |
+| `spoken.item.pdf`（.one・.other） | one: PDF, %1$@, %2$@ página ／ other: PDF, %1$@, %2$@ páginas | PDF、%1$@、%2$@ ページ | ○ |
+| `spoken.item.label` | Etiqueta de texto, %@ | 文字のラベル、%@ | ○ |
+| `spoken.item.notArrived` | , ainda não baixado | 、まだダウンロードされていない | ○（値の頭の区切りまで含めて名前につなぐ字（§7.12 の 5）） |
+| `spoken.item.pdfPage` | Exibindo a página %@ | %@ ページ目を表示中 | ○ |
+| `spoken.item.up` | Mover para cima | 上へ動かす | ○ |
+| `spoken.item.down` | Mover para baixo | 下へ動かす | ○ |
+| `spoken.item.left` | Mover para a esquerda | 左へ動かす | ○ |
+| `spoken.item.right` | Mover para a direita | 右へ動かす | ○ |
+| `spoken.item.bigger` | Aumentar | 大きくする | ○ |
+| `spoken.item.smaller` | Diminuir | 小さくする | ○ |
+| `spoken.item.delete` | Apagar | 削除 | ○ |
+
+### 7.8 ko
+
+| キー | 訳 | 逆翻訳（X） | 判定（X） |
+| --- | --- | --- | --- |
+| `toolbar.paste` | 삽입 | 挿入 | ○ |
+| `toolbar.paste.hint` | 사진, 파일, 텍스트 라벨을 삽입해요 | 写真・ファイル・文字のラベルを挿入します | ○ |
+| `paste.photo` | 사진 | 写真 | ○ |
+| `paste.file` | 파일 | ファイル | ○ |
+| `paste.label` | 텍스트 라벨 | 文字のラベル | ○ |
+| `paste.yearRefused` | 연 페이지에는 삽입할 수 없어요. 일, 주, 월 페이지에서 삽입해 주세요 | 年のページには挿入できません。日・週・月のページで挿入してください | ○ |
+| `paste.full` | 이 페이지에는 더 이상 삽입할 수 없어요(30개까지) | このページにはこれ以上挿入できません（30 個まで） | ○ |
+| `paste.someSkipped`（.one・.other） | 사진 %@장은 삽입하지 않았어요(페이지당 30개까지) | %@ 枚の写真は挿入されませんでした（1 ページ 30 個まで） | ○ |
+| `paste.pageChanged`（.one・.other） | 페이지가 바뀌어서 사진 %@장은 삽입하지 않았어요 | ページが変わったので写真 %@ 枚は挿入しませんでした | ○ |
+| `import.photoFailed` | 이 사진은 삽입할 수 없어요 | この写真は挿入できません | ○ |
+| `import.imageTooLarge` | 이 이미지는 너무 커서 삽입할 수 없어요 | この画像は大きすぎて挿入できません | ○ |
+| `import.pdfTooLarge` | 이 PDF는 너무 커서 삽입할 수 없어요(20MB까지) | この PDF は大きすぎて挿入できません（20 MB まで） | ○（主語「この PDF は」を補った（キーが PDF の物。注で許した）） |
+| `import.pdfRefused` | 이 PDF는 삽입할 수 없어요 | この PDF は挿入できません | ○ |
+| `preview.notArrived` | 아직 도착하지 않았어요 | まだ届いていません | ○ |
+| `preview.lowData` | 저데이터 모드가 켜져 있어서 원본 사진을 받지 않았어요 | 省データモードがオンなので、元の写真を受け取っていません | ○ |
+| `label.sheet.title` | 텍스트 라벨 | 文字のラベル | ○ |
+| `label.sheet.placeholder` | 텍스트 입력 | 文字の入力 | ○ |
+| `label.sheet.add` | 삽입 | 挿入 | ○ |
+| `label.sheet.done` | 완료 | 完了 | ○ |
+| `label.sheet.color` | 색상 | 色 | ○ |
+| `label.sheet.size` | 글자 크기 | 字の大きさ | ○ |
+| `label.color.yellow` | 노랑 | 黄 | ○ |
+| `label.color.rose` | 분홍 | ピンク | ○ |
+| `label.color.sage` | 초록 | 緑 | ○ |
+| `label.color.sky` | 하늘색 | 空色 | ○ |
+| `label.color.stone` | 회색 | 灰色 | ○ |
+| `label.size.small` | 작게 | 小さく | ○（toolbar.width.* と同じ副詞の形） |
+| `label.size.medium` | 보통 | ふつう | ○（toolbar.width.medium と同じ 보통） |
+| `label.size.large` | 크게 | 大きく | ○（toolbar.width.* と同じ副詞の形） |
+| `pdf.pages.title` | 표시할 페이지 | 表示するページ | ○ |
+| `pdf.pages.page` | %@페이지 | %@ ページ | ○（何ページ目かの番号として訳した（注のとおり）） |
+| `export.media.done` | 사진과 PDF를 내보냈어요 | 写真と PDF を書き出しました | ○ |
+| `export.media.missing`（.one・.other） | 아직 도착하지 않은 %@개는 들어 있지 않아요 | まだ届いていない %@ 個は入っていません | ○ |
+| `item.menu.open` | 열기 | 開く | ○ |
+| `item.menu.pages` | 표시할 페이지 | 表示するページ | ○ |
+| `item.menu.delete` | 삭제 | 削除 | ○ |
+| `toast.item.moved` | 옮겼어요 | 移動しました | ○ |
+| `toast.item.resized` | 크기를 바꿨어요 | 大きさを変えました | ○ |
+| `toast.item.deleted` | 삭제했어요 | 削除しました | ○ |
+| `settings.media.header` | 사진 및 PDF | 写真と PDF | ○ |
+| `settings.media.total` | 이 기기: 사진 %1$@ · PDF %2$@, 합계 %3$@ | この端末: 写真 %1$@・PDF %2$@、合計 %3$@ | ○（区切りは「 · 」（ja の「・」「、」の代わり）。「名前 数」の形で数の単複を避けた） |
+| `settings.media.unsent`（.one・.other） | 아직 보내지 않은 항목: %@ | まだ送っていない項目: %@ | ○ |
+| `settings.media.quota` | iCloud 저장 공간이 부족해서 사진과 PDF를 보내지 않고 있어요. | iCloud の容量が足りないので、写真と PDF を送らずにいます。 | ○ |
+| `settings.media.export` | 사진 및 PDF 내보내기 | 写真と PDF を書き出す | ○ |
+| `settings.media.footer` | ‘사진 및 PDF 내보내기’는 이 기기에 있는 사진과 PDF를 zip 파일 1개로 만들어요. ‘손글씨 내보내기’의 데이터 파일에는 사진과 PDF 자체는 들어가지 않아요. | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
+| `settings.data.erase.media` | 삽입한 사진, PDF, 텍스트 라벨도 이 기기와 iCloud에서 지워져요. | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消えます。 | ○ |
+| `item.notArrived` | 아직 도착하지 않았어요 | まだ届いていません | ○ |
+| `item.missingInCloud` | 원본 사진이 iCloud에 없어요 | 元の写真が iCloud にありません | ○ |
+| `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
+| `spoken.item.photo` | 사진 | 写真 | ○ |
+| `spoken.item.pdf`（.one・.other） | PDF, %1$@, %2$@페이지 | PDF、%1$@、%2$@ ページ | ○ |
+| `spoken.item.label` | 텍스트 라벨, %@ | 文字のラベル、%@ | ○ |
+| `spoken.item.notArrived` | , 아직 도착하지 않았어요 | 、まだ届いていません | ○（値の頭の区切りまで含めて名前につなぐ字（§7.12 の 5）） |
+| `spoken.item.pdfPage` | %@페이지 표시 중 | %@ ページ目を表示中 | ○ |
+| `spoken.item.up` | 위로 옮기기 | 上へ動かす | ○ |
+| `spoken.item.down` | 아래로 옮기기 | 下へ動かす | ○ |
+| `spoken.item.left` | 왼쪽으로 옮기기 | 左へ動かす | ○ |
+| `spoken.item.right` | 오른쪽으로 옮기기 | 右へ動かす | ○ |
+| `spoken.item.bigger` | 크게 하기 | 大きくする | ○ |
+| `spoken.item.smaller` | 작게 하기 | 小さくする | ○ |
+| `spoken.item.delete` | 삭제 | 削除 | ○ |
+
+### 7.9 zh-Hans
+
+| キー | 訳 | 逆翻訳（X） | 判定（X） |
+| --- | --- | --- | --- |
+| `toolbar.paste` | 插入 | 挿入 | ○ |
+| `toolbar.paste.hint` | 插入照片、文件或文字标签 | 写真・ファイル・文字のラベルを挿入します | ○ |
+| `paste.photo` | 照片 | 写真 | ○ |
+| `paste.file` | 文件 | ファイル | ○ |
+| `paste.label` | 文字标签 | 文字のラベル | ○ |
+| `paste.yearRefused` | 年页面无法插入。请在日、周或月页面中插入 | 年のページは挿入できません。日・週・月のページで挿入してください | ○ |
+| `paste.full` | 此页面无法再插入（最多 30 个） | このページにはこれ以上挿入できません（30 個まで） | ○ |
+| `paste.someSkipped`（.one・.other） | 有 %@ 张照片未插入（每页最多 30 个） | %@ 枚の写真は挿入されませんでした（1 ページ 30 個まで） | ○ |
+| `paste.pageChanged`（.one・.other） | 页面已切换，有 %@ 张照片未插入 | ページが切り替わり、%@ 枚の写真が挿入されませんでした | ○ |
+| `import.photoFailed` | 无法插入此照片 | この写真は挿入できません | ○ |
+| `import.imageTooLarge` | 此图像太大，无法插入 | この画像は大きすぎて挿入できません | ○ |
+| `import.pdfTooLarge` | 此 PDF 太大，无法插入（最多 20 MB） | この PDF は大きすぎて挿入できません（20 MB まで） | ○（主語「この PDF は」を補った（キーが PDF の物。注で許した）） |
+| `import.pdfRefused` | 无法插入此 PDF | この PDF は挿入できません | ○ |
+| `preview.notArrived` | 尚未下载 | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
+| `preview.lowData` | 由于低数据模式已开启，未下载原始照片 | 省データモードがオンなので、元の写真をダウンロードしていません | ○ |
+| `label.sheet.title` | 文字标签 | 文字のラベル | ○ |
+| `label.sheet.placeholder` | 输入文字 | 文字を入力 | ○ |
+| `label.sheet.add` | 插入 | 挿入 | ○ |
+| `label.sheet.done` | 完成 | 完了 | ○ |
+| `label.sheet.color` | 颜色 | 色 | ○ |
+| `label.sheet.size` | 文字大小 | 文字の大きさ | ○ |
+| `label.color.yellow` | 黄色 | 黄色 | ○ |
+| `label.color.rose` | 粉色 | ピンク | ○ |
+| `label.color.sage` | 绿色 | 緑 | ○ |
+| `label.color.sky` | 浅蓝色 | 水色（薄い青） | ○ |
+| `label.color.stone` | 灰色 | 灰色 | ○ |
+| `label.size.small` | 小 | 小 | ○ |
+| `label.size.medium` | 中 | 中 | ○ |
+| `label.size.large` | 大 | 大 | ○ |
+| `pdf.pages.title` | 显示的页面 | 表示されるページ | ○ |
+| `pdf.pages.page` | 第 %@ 页 | %@ ページ目 | ○（何ページ目かの番号として訳した（注のとおり）） |
+| `export.media.done` | 已导出照片和 PDF | 写真と PDF を書き出しました | ○ |
+| `export.media.missing`（.one・.other） | 尚未下载的 %@ 个项目未包含在内 | まだダウンロードされていない %@ 個の項目は含まれていません | ○ |
+| `item.menu.open` | 打开 | 開く | ○ |
+| `item.menu.pages` | 显示的页面 | 表示されるページ | ○ |
+| `item.menu.delete` | 删除 | 削除 | ○ |
+| `toast.item.moved` | 已移动 | 移動しました | ○ |
+| `toast.item.resized` | 已更改大小 | 大きさを変えました | ○ |
+| `toast.item.deleted` | 已删除 | 削除しました | ○ |
+| `settings.media.header` | 照片和 PDF | 写真と PDF | ○ |
+| `settings.media.total` | 此设备：照片 %1$@ · PDF %2$@，共 %3$@ | この端末: 写真 %1$@・PDF %2$@、計 %3$@ | ○（区切りは「 · 」（ja の「・」「、」の代わり）。「名前 数」の形で数の単複を避けた） |
+| `settings.media.unsent`（.one・.other） | 尚未发送：%@ | まだ送っていない: %@ | ○ |
+| `settings.media.quota` | iCloud 储存空间不足，照片和 PDF 暂未发送。 | iCloud の容量が足りず、写真と PDF はまだ送っていません。 | ○ |
+| `settings.media.export` | 导出照片和 PDF | 写真と PDF を書き出す | ○ |
+| `settings.media.footer` | “导出照片和 PDF”可将此设备上的照片和 PDF 合并为一个 zip 文件。“导出手写内容”的数据文件不包含照片和 PDF 本身。 | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
+| `settings.data.erase.media` | 插入的照片、PDF 和文字标签也会从此设备和 iCloud 中抹掉。 | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消されます。 | ○ |
+| `item.notArrived` | 尚未下载 | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
+| `item.missingInCloud` | 原始照片不在 iCloud 中 | 元の写真が iCloud にありません | ○ |
+| `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
+| `spoken.item.photo` | 照片 | 写真 | ○ |
+| `spoken.item.pdf`（.one・.other） | PDF，%1$@，%2$@ 页 | PDF、%1$@、%2$@ ページ | ○ |
+| `spoken.item.label` | 文字标签，%@ | 文字のラベル、%@ | ○ |
+| `spoken.item.notArrived` | ，尚未下载 | 、まだダウンロードされていない | ○（値の頭の区切りまで含めて名前につなぐ字（§7.12 の 5）） |
+| `spoken.item.pdfPage` | 显示第 %@ 页 | %@ ページ目を表示 | ○ |
+| `spoken.item.up` | 向上移动 | 上へ動かす | ○ |
+| `spoken.item.down` | 向下移动 | 下へ動かす | ○ |
+| `spoken.item.left` | 向左移动 | 左へ動かす | ○ |
+| `spoken.item.right` | 向右移动 | 右へ動かす | ○ |
+| `spoken.item.bigger` | 放大 | 大きくする | ○ |
+| `spoken.item.smaller` | 缩小 | 小さくする | ○ |
+| `spoken.item.delete` | 删除 | 削除 | ○ |
+
+### 7.10 zh-Hant
+
+| キー | 訳 | 逆翻訳（X） | 判定（X） |
+| --- | --- | --- | --- |
+| `toolbar.paste` | 插入 | 挿入 | ○ |
+| `toolbar.paste.hint` | 插入照片、檔案或文字標籤 | 写真・ファイル・文字のラベルを挿入します | ○ |
+| `paste.photo` | 照片 | 写真 | ○ |
+| `paste.file` | 檔案 | ファイル | ○ |
+| `paste.label` | 文字標籤 | 文字のラベル | ○ |
+| `paste.yearRefused` | 年頁面無法插入。請在日、週或月頁面中插入 | 年のページは挿入できません。日・週・月のページで挿入してください | ○ |
+| `paste.full` | 此頁面無法再插入（最多 30 個） | このページにはこれ以上挿入できません（30 個まで） | ○ |
+| `paste.someSkipped`（.one・.other） | 有 %@ 張照片未插入（每頁最多 30 個） | %@ 枚の写真は挿入されませんでした（1 ページ 30 個まで） | ○ |
+| `paste.pageChanged`（.one・.other） | 頁面已切換，有 %@ 張照片未插入 | ページが切り替わり、%@ 枚の写真が挿入されませんでした | ○ |
+| `import.photoFailed` | 無法插入此照片 | この写真は挿入できません | ○ |
+| `import.imageTooLarge` | 此影像太大，無法插入 | この画像は大きすぎて挿入できません | ○ |
+| `import.pdfTooLarge` | 此 PDF 太大，無法插入（最多 20 MB） | この PDF は大きすぎて挿入できません（20 MB まで） | ○（主語「この PDF は」を補った（キーが PDF の物。注で許した）） |
+| `import.pdfRefused` | 無法插入此 PDF | この PDF は挿入できません | ○ |
+| `preview.notArrived` | 尚未下載 | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
+| `preview.lowData` | 由於低數據模式已開啟，未下載原始照片 | 省データモードがオンなので、元の写真をダウンロードしていません | ○ |
+| `label.sheet.title` | 文字標籤 | 文字のラベル | ○ |
+| `label.sheet.placeholder` | 輸入文字 | 文字を入力 | ○ |
+| `label.sheet.add` | 插入 | 挿入 | ○ |
+| `label.sheet.done` | 完成 | 完了 | ○ |
+| `label.sheet.color` | 顏色 | 色 | ○ |
+| `label.sheet.size` | 文字大小 | 文字の大きさ | ○ |
+| `label.color.yellow` | 黃色 | 黄色 | ○ |
+| `label.color.rose` | 粉紅色 | ピンク | ○ |
+| `label.color.sage` | 綠色 | 緑 | ○ |
+| `label.color.sky` | 淺藍色 | 水色（薄い青） | ○ |
+| `label.color.stone` | 灰色 | 灰色 | ○ |
+| `label.size.small` | 小 | 小 | ○ |
+| `label.size.medium` | 中 | 中 | ○ |
+| `label.size.large` | 大 | 大 | ○ |
+| `pdf.pages.title` | 顯示的頁面 | 表示されるページ | ○ |
+| `pdf.pages.page` | 第 %@ 頁 | %@ ページ目 | ○（何ページ目かの番号として訳した（注のとおり）） |
+| `export.media.done` | 已匯出照片和 PDF | 写真と PDF を書き出しました | ○ |
+| `export.media.missing`（.one・.other） | 尚未下載的 %@ 個項目未包含在內 | まだダウンロードされていない %@ 個の項目は含まれていません | ○ |
+| `item.menu.open` | 打開 | 開く | ○ |
+| `item.menu.pages` | 顯示的頁面 | 表示されるページ | ○ |
+| `item.menu.delete` | 刪除 | 削除 | ○ |
+| `toast.item.moved` | 已移動 | 移動しました | ○ |
+| `toast.item.resized` | 已更改大小 | 大きさを変えました | ○ |
+| `toast.item.deleted` | 已刪除 | 削除しました | ○ |
+| `settings.media.header` | 照片和 PDF | 写真と PDF | ○ |
+| `settings.media.total` | 這部裝置：照片 %1$@ · PDF %2$@，共 %3$@ | この端末: 写真 %1$@・PDF %2$@、計 %3$@ | ○（区切りは「 · 」（ja の「・」「、」の代わり）。「名前 数」の形で数の単複を避けた） |
+| `settings.media.unsent`（.one・.other） | 尚未傳送：%@ | まだ送っていない: %@ | ○ |
+| `settings.media.quota` | iCloud 儲存空間不足，照片和 PDF 暫未傳送。 | iCloud の容量が足りず、写真と PDF はまだ送っていません。 | ○ |
+| `settings.media.export` | 匯出照片和 PDF | 写真と PDF を書き出す | ○ |
+| `settings.media.footer` | 「匯出照片和 PDF」可將這部裝置上的照片和 PDF 合併為一個 zip 檔案。「匯出手寫內容」的資料檔案不包含照片和 PDF 本身。 | 「写真と PDF を書き出す」は、この端末の写真と PDF を 1 つの zip ファイルにまとめます。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入っていません。 | ○ |
+| `settings.data.erase.media` | 插入的照片、PDF 和文字標籤也會從這部裝置和 iCloud 中清除。 | 挿入した写真・PDF・文字のラベルも、この端末と iCloud から消されます。 | ○ |
+| `item.notArrived` | 尚未下載 | まだダウンロードされていない | ○（「届いて」を「ダウンロード」で（REVIEW_1_7 §2 の案の en と同じ）） |
+| `item.missingInCloud` | 原始照片不在 iCloud 中 | 元の写真が iCloud にありません | ○ |
+| `item.pdfBadge` | PDF · %@ | PDF・%@ | ○（「PDF · 」は 6 字（§7.12 の 4）） |
+| `spoken.item.photo` | 照片 | 写真 | ○ |
+| `spoken.item.pdf`（.one・.other） | PDF，%1$@，%2$@ 頁 | PDF、%1$@、%2$@ ページ | ○ |
+| `spoken.item.label` | 文字標籤，%@ | 文字のラベル、%@ | ○ |
+| `spoken.item.notArrived` | ，尚未下載 | 、まだダウンロードされていない | ○（値の頭の区切りまで含めて名前につなぐ字（§7.12 の 5）） |
+| `spoken.item.pdfPage` | 顯示第 %@ 頁 | %@ ページ目を表示 | ○ |
+| `spoken.item.up` | 向上移動 | 上へ動かす | ○ |
+| `spoken.item.down` | 向下移動 | 下へ動かす | ○ |
+| `spoken.item.left` | 向左移動 | 左へ動かす | ○ |
+| `spoken.item.right` | 向右移動 | 右へ動かす | ○ |
+| `spoken.item.bigger` | 放大 | 大きくする | ○ |
+| `spoken.item.smaller` | 縮小 | 小さくする | ○ |
+| `spoken.item.delete` | 刪除 | 削除 | ○ |
+
+### 7.11 まとめ
+
+| 対象 | 行 | 判定（X） |
+| --- | ---: | --- |
+| 9 言語 × 61 キー（複数形の組は 1 行） | 549 | ○ 549・× 0（書いた人と同じ役の判定。元を見ない逆翻訳はまだ） |
+
+### 7.12 決めた事と開いている点（役 X）
+
+1. **店の文と SUPPORT が引く語**: §2 の案のままにした（`toolbar.paste`・`label.sheet.add` = 「貼る」/ Insert ほか、`paste.label`・`label.sheet.title` = 「文字の札」/ Text Label ほか、`item.menu.open` = 開く / Open、`item.menu.pages`・`pdf.pages.title` = 表示するページ / Page to Show、`settings.media.header` = 写真と PDF、`settings.media.export` = 写真と PDF を書き出す、`item.notArrived`・`preview.notArrived` = まだ届いていません / Not downloaded yet、`item.missingInCloud` = 元の写真が iCloud にありません、`item.pdfBadge` = PDF・12 / PDF · 12）。§6 の 1 のとおり、D2 で字を替えるなら、店の文 13 のファイル・SUPPORT と一緒にこのキーも替える（ja を替えると jaSha1 が替わり、L-6 が 9 言語の訳の直しを求める）。
+2. **札の色の名（`label.color.*`）**: 契約 §3.13 の見込みは「黄」「桃」「緑」「水色」「灰」で「D2 で決める」。ペンの色の名（`toolbar.color.*`: 黄・ピンク・緑・水色・グレー）にそろえ、rose =「ピンク」、stone =「グレー」にした（同じ画面の中で同じ色の名が 2 通りにならないため。訳もペンの色と同じ字）。D2 で「桃」「灰」に決めるなら ja 2 行と訳 18 行を直す。
+3. **「省データモード」**: 契約 §3.6 の本文の「低データモード」は、iOS の日本語の設定の名前（GLOSSARY §10）に合わせて「省データモード」にした（`preview.lowData`）。訳も各言語の iOS の名前（GLOSSARY §10）。
+4. **`item.pdfBadge` の「6 字まで」**: 「PDF・」の 4 字（訳は「PDF · 」の 6 字）に数字が付く。数字を入れて数えると、ja の「PDF・12」は 6 字、訳の「PDF · 12」は 8 字。注には「%@ のページ数を除いた字の数」と書いた。札の幅は描く側（P）が測る。6 字を数字込みで読むなら、訳は「PDF·12」（空白なし）にする案がある。
+5. **`spoken.item.notArrived` は名前の後ろにつなぐ字**: 契約 §3.13 は「まだ届いていない時は『、まだ届いていません』を足す」。値の頭に区切り（ja「、」、en「, 」、zh「，」）を入れ、G は `spoken.item.photo` か `spoken.item.pdf` の後ろにそのまま足す（`L.format` の引数にしない）。`census.legacyNote`・`kit.holiday.estimatedSuffix` と同じ扱い。
+6. **`paste.pageChanged` の「変わった」**: 契約 §7.1 の ed.2 の字は「替わった」。アプリの画面の字の「変わる」（`settings.*` の「変わります」など）にそろえた。
+7. **`item.missingInCloud` は PDF の時も「元の写真」**: 契約 §7.1 の字のまま（P のコードは写真と PDF の両方の枠でこのキーを使う）。PDF の枠で「写真」と出るのが気になるなら、D2 で「元のファイルが iCloud にありません」にするか、PDF 用のキーを足す（P のコードの直しが要る）。
+8. **`paste.file` は「ファイル」**: 契約 §3.1 の 3 は「ファイル（PDF・画像）」と書くが、§7.1 と SUPPORT は「ファイル」。メニューの字は短い「ファイル」にした。
+9. **`settings.media.quota` の字**: M のコードの注の例は「iCloud の空きが足りません」。設定の同期の節の字（`sync.status.quota`・`sync.footer.quota` の「容量」）にそろえ、何が止まっているかまで書いた。M のテストは字を見ない（数と条件だけ）。
+10. **`%d` は `%@`**: 契約 §7.1 の「PDF・%d」「%d ページ」「%d ページ目を表示」は、lint L-5（`%@` と `%n$@` だけ）に合わせて `%@` にし、数は `L.count` で作った字を渡す。
+11. **30・20 MB の数**: `paste.full`・`paste.someSkipped` の「30」と `import.pdfTooLarge` の「20 MB」は字に書いた（契約 §3.17 の「仮」の値）。D1 で替わったら ja と 9 言語の訳を直す（引数にはしていない）。
+12. **字の無い失敗**: `PhotoImport.Failure.writeFailed`・`PDFImport.Failure.writeFailed`（この端末に書けない）に当たるキーは §7.1 に無い。G が `import.photoFailed`・`import.pdfRefused` を使うか、キーを足すか（足すなら X の仕事）。
+13. **GLOSSARY**: 1.7 の語（貼る・文字の札・表示するページ・省データモードの使い方）は GLOSSARY にまだ無い。§13 として足すのは D2（字が決まった後）。
+14. **逆翻訳**: §7.2〜§7.10 の逆翻訳と判定は、訳を書いた同じ役 X の物。**元を見ない逆翻訳（別の役）は、まだ**。
+
+### 7.13 G のコードがまだのキー（lint L-8）
+
+`r17-w-int`（2523a11）と合わせた木で、L-8 が「コードが使っていない」と言うのは次の **52 行（49 キー）**。G（貼る・札のシート・メニュー・読み上げ）が並んで作っているので、G の取り込みの後に L-8 が通るはず。
+
+- `Views/PasteMenuButton.swift`（予定）: `toolbar.paste`、`toolbar.paste.hint`、`paste.photo`、`paste.file`、`paste.label`、`paste.yearRefused`、`paste.full`、`paste.someSkipped`（.one・.other）、`paste.pageChanged`（.one・.other）、`import.photoFailed`、`import.imageTooLarge`、`import.pdfTooLarge`、`import.pdfRefused`
+- `Views/ItemPreview.swift`（予定）: `preview.notArrived`、`preview.lowData`
+- `Views/LabelSheet.swift`（予定）: `label.sheet.title`、`label.sheet.placeholder`、`label.sheet.add`、`label.sheet.done`、`label.sheet.color`、`label.sheet.size`、`label.color.yellow`、`label.color.rose`、`label.color.sage`、`label.color.sky`、`label.color.stone`、`label.size.small`、`label.size.medium`、`label.size.large`
+- `Views/PDFPageChooser.swift`（予定）: `pdf.pages.title`、`pdf.pages.page`
+- `Views/PaperItemMenu.swift`（予定）: `item.menu.open`、`item.menu.pages`、`item.menu.delete`
+- `Views/PaperItemDragController.swift`（予定）: `toast.item.moved`、`toast.item.resized`、`toast.item.deleted`
+- `Views/ItemAccessibility.swift`（予定）: `spoken.item.photo`、`spoken.item.pdf`（.one・.other）、`spoken.item.label`、`spoken.item.notArrived`、`spoken.item.pdfPage`、`spoken.item.up`、`spoken.item.down`、`spoken.item.left`、`spoken.item.right`、`spoken.item.bigger`、`spoken.item.smaller`、`spoken.item.delete`
+
+G への継ぎ目: `paste.someSkipped`・`paste.pageChanged`・`export.media.missing`・`settings.media.unsent`・`spoken.item.pdf` は `L.plural`（数は `L.count`）、`spoken.item.notArrived` は名前の後ろにつなぐ、取り消しのボタンは今の `toast.event.undo` を使う、メニューは `event.menu.*` ではなく `item.menu.*` を使う。
