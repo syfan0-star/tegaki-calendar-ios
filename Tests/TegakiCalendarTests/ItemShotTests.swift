@@ -248,6 +248,26 @@ final class ItemShotTests: XCTestCase {
         XCTAssertTrue(person.table.rows.isEmpty)
     }
 
+    /// A screenshot set without items after an items set on the same device: the scratch store is emptied, so 設定 shows no
+    /// 「写真と PDF」; a store outside the temporary folder is never touched.
+    func testASetWithoutItemsStartsFromAnEmptyScratchStore() throws {
+        let store = MediaStore(folders: .temporary("item-shot-tests-" + UUID().uuidString.lowercased()))
+        defer { try? FileManager.default.removeItem(at: store.folders.media.deletingLastPathComponent()) }
+        ScreenshotItems.install(.settings, into: store)
+        XCTAssertTrue(MediaSettingsModel(summary: store.summary(), usesICloud: true).isShown, "the items set left its bodies")
+        ScreenshotItems.clearLeftovers(in: store)
+        XCTAssertEqual(store.summary().photos, 0)
+        XCTAssertEqual(store.summary().pdfs, 0)
+        XCTAssertFalse(MediaSettingsModel(summary: store.summary(), usesICloud: true).isShown)
+
+        let elsewhere = URL(fileURLWithPath: "/item-shot-tests-not-a-scratch-folder", isDirectory: true)
+        let person = MediaStore(folders: MediaFolders(media: elsewhere.appendingPathComponent("media"),
+                                                      thumbs: elsewhere.appendingPathComponent("thumbs")))
+        XCTAssertFalse(ScreenshotItems.isScratch(person.folders))
+        ScreenshotItems.clearLeftovers(in: person)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: elsewhere.path), "a person's store is left alone")
+    }
+
     func testPrepareFillsTheBoardWithTheFocusPage() throws {
         let cases: [(Shot, [String], String)] = [
             (.month, [], "m1-2028-02"),

@@ -138,6 +138,72 @@ final class MediaStoreImageSourceTests: XCTestCase {
         XCTAssertEqual(store.decodeCount, 1, "decoded once, not on every draw")
     }
 
+    /// A picture decoded small (from the thumbnail) is not held whole: a bigger ask decodes again (from the body).
+    func testAPictureDecodedSmallIsNotHeldWhole() async throws {
+        let folders = MediaFixtures.folders()
+        let store = MediaStore(folders: folders)
+        let sha = try adopt(store, folders, width: 2_048, height: 2_048)
+        let smallImage = await store.loadImage(sha: sha, pixels: 256, fetchBody: false)
+        XCTAssertEqual(smallImage.map { max($0.width, $0.height) }, 256)
+        XCTAssertEqual(store.decodeCount, 1)
+        XCTAssertNil(store.cache.image(sha: sha, pixels: 1_024), "the 256 px picture does not answer a 1,024 px ask")
+        let bigImage = await store.loadImage(sha: sha, pixels: 1_024, fetchBody: false)
+        XCTAssertEqual(bigImage.map { max($0.width, $0.height) }, 1_024)
+        XCTAssertEqual(store.decodeCount, 2, "decoded again at the bigger size")
+    }
+
+    /// §3.10 rule (a): a thumbnail that arrives for a picture the paper asked for (no file here then) is decoded first, and
+    /// `didArrive` is posted once, with the picture held.
+    func testAThumbnailArrivingForAnAskIsSaidOnlyOnceHeld() async throws {
+        let folders = MediaFixtures.folders()
+        let store = MediaStore(folders: folders)
+        let sha = MediaFixtures.sha(9)
+        var missing: [String] = []
+        store.onMissing = { missing.append($0) }
+        let log = ArrivalLog()
+        let observer = NotificationCenter.default.addObserver(forName: PaperItemImages.didArrive, object: store, queue: nil) { note in
+            MainActor.assumeIsolated {
+                guard (note.userInfo?[PaperItemImages.shaKey] as? String) == sha else { return }
+                log.held.append(store.cache.image(sha: sha, pixels: 300) != nil)
+            }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        XCTAssertNil(store.image(sha: sha, pixels: 300))
+        XCTAssertEqual(missing, [sha], "no file: the fetch queue is asked")
+        XCTAssertEqual(store.decodeCount, 0)
+        try FileManager.default.createDirectory(at: folders.media, withIntermediateDirectories: true)
+        let thumb = folders.media.deletingLastPathComponent().appendingPathComponent("thumb-\(UUID().uuidString).jpg")
+        try XCTUnwrap(PhotoImport.encode(MediaFixtures.image(width: 512, height: 384), type: "public.jpeg")).write(to: thumb)
+        try store.storeThumb(from: thumb, sha: sha)
+        XCTAssertEqual(log.held, [], "not said before the picture is decoded")
+        XCTAssertEqual(store.decodeCount, 1, "the thumbnail is decoded at the size asked")
+        for _ in 0..<500 where log.held.isEmpty {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertEqual(log.held, [true], "said once, with the picture in the cache")
+        XCTAssertEqual(store.image(sha: sha, pixels: 300).map { max($0.width, $0.height) }, 300)
+    }
+
+    /// A thumbnail nobody asked for is put in place and neither decoded nor said.
+    func testAThumbnailNobodyAskedForIsNotDecoded() async throws {
+        let folders = MediaFixtures.folders()
+        let store = MediaStore(folders: folders)
+        let sha = MediaFixtures.sha(10)
+        let log = ArrivalLog()
+        let observer = NotificationCenter.default.addObserver(forName: PaperItemImages.didArrive, object: store, queue: nil) { _ in
+            log.count += 1
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        try FileManager.default.createDirectory(at: folders.media, withIntermediateDirectories: true)
+        let thumb = folders.media.deletingLastPathComponent().appendingPathComponent("thumb-\(UUID().uuidString).jpg")
+        try XCTUnwrap(PhotoImport.encode(MediaFixtures.image(width: 512, height: 384), type: "public.jpeg")).write(to: thumb)
+        try store.storeThumb(from: thumb, sha: sha)
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(store.decodeCount, 0)
+        XCTAssertEqual(log.count, 0)
+        XCTAssertEqual(store.status(sha: sha), .loading, "the thumbnail is here")
+    }
+
     func testEraseAllDuringADecodeHoldsNothing() async throws {
         let folders = MediaFixtures.folders()
         let store = MediaStore(folders: folders)

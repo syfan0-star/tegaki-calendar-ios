@@ -186,6 +186,10 @@ final class MediaStore {
     /// Files whose decode gave nothing (a damaged body or thumbnail: `failureKey`): not decoded again on every draw until
     /// the file is replaced or removed.
     private var failedDecodes: Set<String> = []
+    /// The shas asked for with no file on this device (the frame drawn, `onMissing`), with the size asked: when their
+    /// thumbnail arrives (`storeThumb`) it is decoded at that size, and `imageDidArrive` follows once the picture is held
+    /// (§3.10 rule (a)).
+    private var awaitingFile: [String: CGFloat] = [:]
     private var memoryObserver: NSObjectProtocol?
 
     init(folders: MediaFolders) {
@@ -390,12 +394,16 @@ final class MediaStore {
         return ext
     }
 
-    /// Moves a downloaded thumbnail into place.
+    /// Moves a downloaded thumbnail into place. When the paper asked for the sha with no file here (`awaitingFile`), the
+    /// thumbnail is decoded at the size asked, and `imageDidArrive` is posted once the picture is held (§3.10 rule (a): never
+    /// before it is in the cache); otherwise nothing is decoded until something asks.
     func storeThumb(from url: URL, sha: String) throws {
         try MediaStore.moveReplacing(url, to: folders.thumbURL(sha: sha), folder: folders.thumbs)
         if cache.anyImage(sha: sha) == nil || fromThumb.contains(sha) { invalidate(sha) }
         forgetFailures(sha)
-        NotificationCenter.default.post(name: MediaStore.imageDidArrive, object: self, userInfo: ["sha": sha])
+        if let want = awaitingFile.removeValue(forKey: sha) {
+            startDecode(sha, want: want)
+        }
     }
 
     /// Removes the body and the thumbnail of one sha (its row is the caller's).
@@ -440,6 +448,7 @@ final class MediaStore {
         purgeCache()
         cacheEpoch += 1
         flights = [:]
+        awaitingFile = [:]
         var firstError: Error?
         for folder in [folders.media, folders.thumbs] where fm.fileExists(atPath: folder.path) {
             do {
@@ -551,9 +560,11 @@ final class MediaStore {
     private func startDecode(_ sha: String, want: CGFloat) -> Task<CGImage?, Never>? {
         if let running = flights[sha] { return running.task }
         guard let (url, isThumb) = decodeSource(sha, want: want) else {
+            awaitingFile[sha] = max(awaitingFile[sha] ?? 0, want)
             onMissing?(sha)
             return nil
         }
+        awaitingFile[sha] = nil
         let failure = MediaStore.failureKey(sha, fromThumb: isThumb)
         guard !failedDecodes.contains(failure) else { return nil }
         decodeCount += 1

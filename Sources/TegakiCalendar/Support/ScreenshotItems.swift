@@ -340,12 +340,26 @@ enum ScreenshotItems {
     @MainActor private static var prepared = false
 
     /// Screenshot mode with `--screenshot-items`: once, at the screen's start, the set's bodies in the screenshot store and
-    /// the focus page's items on the board. Nothing in normal use or without the argument.
+    /// the focus page's items on the board. Screenshot mode without the argument: the screenshot store emptied once
+    /// (`clearLeftovers`). Nothing in normal use.
     @MainActor
     static func prepareAtLaunch() {
-        guard !prepared, let config = ScreenshotMode.current, let shot = ScreenshotMode.items else { return }
+        guard !prepared, let config = ScreenshotMode.current else { return }
         prepared = true
+        guard let shot = ScreenshotMode.items else {
+            clearLeftovers(in: MediaStore.shared)
+            return
+        }
         prepare(shot, config: config, store: MediaStore.shared, board: PaperItemsBoard.shared)
+    }
+
+    /// The screenshot store of a set without items emptied: an items set run before on the same device left its bodies in
+    /// the temporary folder, and the other sets (設定's 「写真と PDF」 among them) must show none. Only a store under the
+    /// temporary folder (`isScratch`); never the app's own.
+    @MainActor
+    static func clearLeftovers(in store: MediaStore) {
+        guard isScratch(store.folders) else { return }
+        try? store.eraseAll()
     }
 
     /// `install`, then the items of the set's page around the photos' day (`config.focus`, its week start) on `board`.
