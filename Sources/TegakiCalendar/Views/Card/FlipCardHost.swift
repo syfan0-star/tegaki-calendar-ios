@@ -180,13 +180,15 @@ struct FlipPrebuild: Equatable {
         a.built?.subject == b.built?.subject && a.built?.liftedAt == b.built?.liftedAt
     }
 
-    /// A tap candidate on `subject`'s slab, its finger lifted at `time`: build (true) unless the same is built already.
+    /// What was built stays good this long after its finger lifted (s): the frozen double tap's wait and a little more for
+    /// the single tap to arrive. Older, the opening makes its face anew (the paper, the time and the tools may have changed).
+    static var keepFor: TimeInterval { ReliefNumbers.secondTapWithin + 0.25 }
+
+    /// A tap candidate on `subject`'s slab, its finger lifted at `time`: build (true) unless this very lift built it already.
+    /// A later lift on the same subject builds anew (what was built for an earlier tap is never shown for this one).
     @discardableResult
     mutating func candidate(_ subject: ReliefCardSubject, liftedAt time: TimeInterval) -> Bool {
-        if built?.subject == subject {
-            built = (subject, time)
-            return false
-        }
+        if let built, built.subject == subject, built.liftedAt == time { return false }
         built = (subject, time)
         return true
     }
@@ -199,10 +201,12 @@ struct FlipPrebuild: Equatable {
         return true
     }
 
-    /// The opening takes what was built for `subject` (true), and nothing stays built.
-    mutating func take(_ subject: ReliefCardSubject) -> Bool {
+    /// The opening at `time` (the touches' clock) takes what was built for `subject` (true) when its finger lifted at most
+    /// `keepFor` before; nothing stays built.
+    mutating func take(_ subject: ReliefCardSubject, at time: TimeInterval) -> Bool {
         defer { built = nil }
-        return built?.subject == subject
+        guard let built, built.subject == subject else { return false }
+        return time >= built.liftedAt && time - built.liftedAt <= Self.keepFor
     }
 
     /// Nothing stays built.
@@ -307,6 +311,20 @@ struct ReliefCardActions {
     var showDay: (DayKey) -> Void = { _ in }
     /// 「編集」 of an event (today's edit sheet over the card).
     var edit: (String) -> Void = { _ in }
+    /// The content's height (pt) as it lays itself out: the frame's `CardScrollView` scrolls over it (§3.5; the content has
+    /// no scroll of its own). The host wraps it.
+    var contentHeight: (CGFloat) -> Void = { _ in }
+    /// A place of the content (its own points, from its top) to bring to the middle of what the frame shows (the pressed
+    /// event of a day's card, §3.6). The host wraps it.
+    var reveal: (CGRect) -> Void = { _ in }
+}
+
+/// Where the frame's scroll is (pt): from the content's top to the top of what shows under the header, what shows, and the
+/// content's height (the event card's read bar, §3.7).
+struct CardScrollPosition: Equatable {
+    var offset: CGFloat
+    var viewport: CGFloat
+    var content: CGFloat
 }
 
 /// The empty card shown until the cards' content is given (role D's at the integration): no words, only the card's paper.
@@ -332,6 +350,11 @@ final class FlipCardController: ObservableObject {
     var reduceTransparency: () -> Bool = { UIAccessibility.isReduceTransparencyEnabled }
     /// The curtain's tap reads the window's watch (the Pencil before it).
     var recency: () -> PencilRecency.Snapshot = { .calm }
+    /// The touches' clock (`UITouch.timestamp` is the system's uptime): the opening takes a face built in the wait only while it
+    /// is fresh (`FlipPrebuild.keepFor`).
+    var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    /// The frame's scroll moved or its content changed (the shown face's read bar listens; nil: nobody).
+    var onScroll: ((CardScrollPosition) -> Void)?
     /// How many times a card's face was made (the tests: one per opening, none at the closing, §3.4).
     private(set) var facesMade = 0
     /// The face made in the wait, with its subject.
@@ -353,7 +376,31 @@ final class FlipCardController: ObservableObject {
         actions.back = { [weak self] in self?.back() }
         actions.close = { [weak self] in self?.close() }
         actions.openEvent = { [weak self] id in self?.push(event: id) }
+        actions.contentHeight = { [weak self] height in self?.host?.contentHeight(height) }
+        actions.reveal = { [weak self] rect in self?.host?.reveal(rect) }
         return actions
+    }
+
+    /// The margin's canvas of the shown face (role M's `PKCanvasView`, §3.5): the frame's `CardScrollView` lets a finger that
+    /// began in it write (「指でも書く」 on) and runs start4 for a second finger.
+    func setMargin(_ canvas: UIView, fingerWrites: Bool) {
+        host?.setMargin(canvas, fingerWrites: fingerWrites)
+    }
+
+    /// The margin's canvas was let go (only that one is forgotten: the next face's may be set already).
+    func marginGone(_ canvas: UIView) {
+        host?.marginGone(canvas)
+    }
+
+    /// 「指でも書く」 changed while a card shows.
+    func setFingerWrites(_ on: Bool) {
+        host?.setFingerWrites(on)
+    }
+
+    /// The face on top made again (an edit saved: the content reads its facts anew), without motion.
+    func reloadTop() {
+        guard state.phase == .open || state.phase == .opening, let top = state.top else { return }
+        host?.showTop(makeFace(top), stacked: state.stack.count == 2)
     }
 
     /// A card's face for `subject` (counted).
@@ -383,7 +430,7 @@ final class FlipCardController: ObservableObject {
         guard state.open(opening) else { return false }
         InkTrace.note("relief.card.opened source=\(opening.source.rawValue)")
         let face: UIViewController
-        if prebuild.take(opening.subject), let built = builtFace, built.subject == opening.subject {
+        if prebuild.take(opening.subject, at: uptime()), let built = builtFace, built.subject == opening.subject {
             face = built.view
         } else {
             face = makeFace(opening.subject)
@@ -492,6 +539,15 @@ final class FlipCardHostView: UIView {
     private var touchDownTime: TimeInterval?
     private var touchDownX: CGFloat = 0
     private var animating = false
+    /// The motion's number: each opening, closing and removal takes the next one, and a motion's completion does nothing once
+    /// another has begun (an opening closed half way must not show the card again nor mark the next card open).
+    private var motion = 0
+    /// An opening's motion runs (its completion has not come).
+    private var isOpening = false
+    /// The content's height as it told it (`ReliefCardActions.contentHeight`); nil: measured by the hosting view.
+    private var contentHeight: CGFloat?
+    /// A place asked before the content was laid out tall enough (`reveal`), shown once at the next layout.
+    private var pendingReveal: CGRect?
 
     /// The header's height (pt).
     static let headerHeight: CGFloat = 52
@@ -520,6 +576,7 @@ final class FlipCardHostView: UIView {
         card.isHidden = true
         addSubview(card)
         scroll.alwaysBounceVertical = true
+        scroll.delegate = self
         scroll.layer.cornerRadius = Self.corner
         scroll.layer.cornerCurve = .continuous
         scroll.clipsToBounds = true
@@ -560,6 +617,7 @@ final class FlipCardHostView: UIView {
             header.addSubview(button)
         }
         closeButton.accessibilityLabel = L.text("event.close")
+        // ‹ › and 「‹ 12月19日」 are named at each layout (a day's or an event's steps, the day's title).
         closeButton.accessibilityIdentifier = "card.close"
         previousButton.accessibilityIdentifier = "card.previous"
         nextButton.accessibilityIdentifier = "card.next"
@@ -620,7 +678,15 @@ final class FlipCardHostView: UIView {
         closeButton.frame = CGRect(x: size.width - side - 12, y: y, width: side, height: side)
         let stacked = controller?.state.stack.count == 2
         backButton.isHidden = !stacked
-        backButton.frame = CGRect(x: 12, y: y, width: side, height: side)
+        let backTitle = Self.backTitle(controller?.state.stack ?? [])
+        if backButton.configuration?.title != backTitle { backButton.configuration?.title = backTitle }
+        backButton.accessibilityLabel = backTitle
+        let backWidth = backTitle == nil ? side : min(max(side, backButton.sizeThatFits(CGSize(width: 400, height: side)).width),
+                                                      max(side, size.width / 2 - 60))
+        backButton.frame = CGRect(x: 12, y: y, width: backWidth, height: side)
+        let names = Self.stepNames(controller?.state.stack.first)
+        previousButton.accessibilityLabel = names.previous
+        nextButton.accessibilityLabel = names.next
         let counterText = CardChrome.counter(controller?.state.position)
         counter.text = counterText
         counter.isHidden = counterText == nil
@@ -631,12 +697,87 @@ final class FlipCardHostView: UIView {
         nextButton.frame = CGRect(x: size.width / 2 + 40, y: y, width: side, height: side)
         if let face {
             let width = size.width
-            let fitted = face.view.systemLayoutSizeFitting(CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
-                                                           withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
-            let height = max(size.height - Self.headerHeight, fitted.height)
-            face.view.frame = CGRect(x: 0, y: 0, width: width, height: height)
-            scroll.contentSize = CGSize(width: width, height: height)
+            let fitted = contentHeight ?? face.view.systemLayoutSizeFitting(
+                CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+                withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height
+            let height = max(size.height - Self.headerHeight, fitted)
+            if face.view.frame.size != CGSize(width: width, height: height) {
+                face.view.frame = CGRect(x: 0, y: 0, width: width, height: height)
+            }
+            if scroll.contentSize != CGSize(width: width, height: height) {
+                scroll.contentSize = CGSize(width: width, height: height)
+            }
+            if let rect = pendingReveal, height >= rect.maxY {
+                pendingReveal = nil
+                reveal(rect)
+            }
+            tellScroll()
         }
+    }
+
+    /// The back button's words: the day's title under an event's card opened from it (「‹ 12月19日」, §3.7); nil otherwise.
+    static func backTitle(_ stack: [ReliefCardSubject]) -> String? {
+        guard stack.count == 2, case .day(let day, _) = stack[0] else { return nil }
+        return EventDateText.dayTitle(day, language: L.language)
+    }
+
+    /// The names of ‹ and › (§3.15: the card's buttons are named): a day's card steps to the previous and the next day, an
+    /// event's to the previous and the next event.
+    static func stepNames(_ base: ReliefCardSubject?) -> (previous: String, next: String) {
+        if case .day = base { return (L.text("header.previous.day"), L.text("header.next.day")) }
+        return (L.text("card.previous.event"), L.text("card.next.event"))
+    }
+
+    // MARK: The content in the frame's scroll
+
+    /// The content told its height (`ReliefCardActions.contentHeight`): the card is laid out again when it changed.
+    func contentHeight(_ height: CGFloat) {
+        guard height.isFinite, height >= 0 else { return }
+        if let old = contentHeight, abs(old - height) < 0.5 { return }
+        contentHeight = height
+        setNeedsLayout()
+    }
+
+    /// Brings `rect` (the content's points) to the middle of what the frame shows (`ReliefCardActions.reveal`); asked again at
+    /// the next layout when the content is not yet that tall.
+    func reveal(_ rect: CGRect) {
+        guard !rect.isNull, !rect.isInfinite else { return }
+        let inset = scroll.adjustedContentInset.top
+        let viewport = scroll.bounds.height - inset
+        let lowest = max(-inset, scroll.contentSize.height - scroll.bounds.height)
+        guard viewport > 0 else {
+            pendingReveal = rect
+            return
+        }
+        if scroll.contentSize.height < rect.maxY { pendingReveal = rect }
+        let y = min(max(-inset, rect.midY - viewport / 2 - inset), lowest)
+        scroll.setContentOffset(CGPoint(x: 0, y: y), animated: controller?.reduceMotion() == false)
+    }
+
+    /// The margin's canvas (role M's) and 「指でも書く」 for the frame's scroll (§3.5).
+    func setMargin(_ canvas: UIView, fingerWrites: Bool) {
+        scroll.margin = canvas
+        scroll.fingerWrites = fingerWrites
+    }
+
+    func marginGone(_ canvas: UIView) {
+        if scroll.margin === canvas { scroll.margin = nil }
+    }
+
+    func setFingerWrites(_ on: Bool) {
+        scroll.fingerWrites = on
+    }
+
+    /// The frame's margin and 「指でも書く」 (the tests read them).
+    var scrollMargin: UIView? { scroll.margin }
+    var scrollFingerWrites: Bool { scroll.fingerWrites }
+
+    /// Tells the controller where the frame's scroll is.
+    private func tellScroll() {
+        guard let onScroll = controller?.onScroll else { return }
+        let inset = scroll.adjustedContentInset.top
+        onScroll(CardScrollPosition(offset: scroll.contentOffset.y + inset, viewport: max(0, scroll.bounds.height - inset),
+                                    content: scroll.contentSize.height))
     }
 
     // MARK: Presenting
@@ -644,6 +785,8 @@ final class FlipCardHostView: UIView {
     private func install(_ face: UIViewController) {
         self.face?.view.removeFromSuperview()
         self.face = face
+        contentHeight = nil
+        pendingReveal = nil
         scroll.addSubview(face.view)
         scroll.contentOffset = CGPoint(x: 0, y: -Self.headerHeight)
     }
@@ -666,8 +809,12 @@ final class FlipCardHostView: UIView {
         }
         becomeFirstResponder()
         animating = true
+        motion += 1
+        let mine = motion
+        isOpening = true
         let finish: () -> Void = { [weak self] in
-            guard let self else { return }
+            guard let self, self.motion == mine else { return }
+            self.isOpening = false
             self.animating = false
             self.card.transform3D = CATransform3DIdentity
             self.card.frame = self.cardFrame
@@ -704,6 +851,7 @@ final class FlipCardHostView: UIView {
                                                       .pi / 2 * (plan.turnDegrees / 180), 0, 1, 0)
         }, completion: { _ in
             picture.removeFromSuperview()
+            guard self.motion == mine else { return }
             self.haptic(.light)
             self.card.isHidden = false
             self.card.transform3D = Self.transform(from: final, to: from, m34: plan.m34, degrees: -90)
@@ -711,6 +859,7 @@ final class FlipCardHostView: UIView {
                            initialSpringVelocity: 0, options: [], animations: {
                 self.card.transform3D = CATransform3DIdentity
             }, completion: { _ in
+                guard self.motion == mine else { return }
                 self.haptic(.soft)
                 finish()
             })
@@ -731,13 +880,28 @@ final class FlipCardHostView: UIView {
     /// to the slab's place; reduced motion fades.
     func dismiss(to rect: CGRect?, plan: MotionPlan, done: @escaping () -> Void) {
         let to = rect.map { convert($0, from: nil) }
+        if isOpening {
+            // Closed while it opens (§3.4: from where it is): the opening's motions stop where they are, its pictures go, and its
+            // completions do nothing (the motion's number moves on below).
+            isOpening = false
+            for view in subviews where view !== curtain && view !== hollow && view !== card { view.removeFromSuperview() }
+            for layer in [card.layer, curtain.layer, hollow.layer] {
+                if let shown = layer.presentation() {
+                    layer.transform = shown.transform
+                    layer.opacity = shown.opacity
+                }
+                layer.removeAllAnimations()
+            }
+        }
         animating = true
+        motion += 1
+        let mine = motion
         let end: () -> Void = { [weak self] in
-            guard let self else { return }
+            guard let self, self.motion == mine else { return }
             self.removeAll()
             done()
         }
-        guard plan.turnDegrees != 0, let to, !to.isEmpty, let picture = card.snapshotView(afterScreenUpdates: false) else {
+        guard plan.turnDegrees != 0, let to, !to.isEmpty, !card.isHidden, let picture = card.snapshotView(afterScreenUpdates: false) else {
             UIView.animate(withDuration: plan.close, animations: {
                 self.curtain.alpha = 0
                 self.card.alpha = 0
@@ -762,8 +926,13 @@ final class FlipCardHostView: UIView {
 
     /// Everything off the screen at once.
     func removeAll() {
+        motion += 1
+        isOpening = false
         animating = false
         layer.removeAllAnimations()
+        card.layer.removeAllAnimations()
+        curtain.layer.removeAllAnimations()
+        hollow.layer.removeAllAnimations()
         for view in subviews where view !== curtain && view !== hollow && view !== card {
             view.removeFromSuperview()
         }
@@ -856,6 +1025,12 @@ final class FlipCardHostView: UIView {
         guard controller?.state.isShown == true else { return false }
         controller?.input(.accessibilityEscape)
         return true
+    }
+}
+
+extension FlipCardHostView: UIScrollViewDelegate {
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        tellScroll()
     }
 }
 

@@ -16,20 +16,25 @@ final class FlipPrebuildTests: XCTestCase {
     func testThePrebuildsBook() {
         var book = FlipPrebuild()
         XCTAssertTrue(book.candidate(.event("e"), liftedAt: 10))
-        XCTAssertFalse(book.candidate(.event("e"), liftedAt: 10.5), "the same is built already")
+        XCTAssertFalse(book.candidate(.event("e"), liftedAt: 10), "this very lift built it already")
+        XCTAssertTrue(book.candidate(.event("e"), liftedAt: 10.5), "a later lift on the same subject builds anew (R1)")
         XCTAssertFalse(book.touchBegan(at: 10.85), "0.35 s after the lift: a new tap, kept")
         XCTAssertTrue(book.touchBegan(at: 10.75), "0.25 s after the lift: a double tap, dropped")
-        XCTAssertFalse(book.take(.event("e")))
+        XCTAssertFalse(book.take(.event("e"), at: 10.8))
         XCTAssertTrue(book.candidate(.day(day, pressed: nil), liftedAt: 20))
-        XCTAssertFalse(book.take(.event("e")), "another subject")
-        XCTAssertFalse(book.take(.day(day, pressed: nil)), "taking empties the book")
+        XCTAssertFalse(book.take(.event("e"), at: 20.1), "another subject")
+        XCTAssertFalse(book.take(.day(day, pressed: nil), at: 20.1), "taking empties the book")
         book.candidate(.event("e"), liftedAt: 30)
         XCTAssertFalse(book.touchBegan(at: 29.9), "a touch before the lift is not after it")
-        XCTAssertTrue(book.take(.event("e")))
+        XCTAssertTrue(book.take(.event("e"), at: 30.35))
+        book.candidate(.event("e"), liftedAt: 40)
+        XCTAssertFalse(book.take(.event("e"), at: 42), "built two seconds ago: stale, the opening makes its own")
+        XCTAssertEqual(FlipPrebuild.keepFor, ReliefNumbers.secondTapWithin + 0.25, accuracy: 1e-9)
     }
 
     func testTheControllerBuildsInTheWaitAndOpensWithIt() {
         let controller = FlipCardController()
+        controller.uptime = { 5.35 }
         controller.prepare(.event("e"), liftedAt: 5)
         XCTAssertEqual(controller.facesMade, 1, "built at the lift")
         controller.open(ReliefCardOpening(subject: .event("e"), source: .box, from: nil))
@@ -44,6 +49,22 @@ final class FlipPrebuildTests: XCTestCase {
         controller.touchBegan(at: 5.2)
         controller.open(ReliefCardOpening(subject: .day(day, pressed: "a"), source: .slab, from: nil))
         XCTAssertEqual(controller.facesMade, 2, "dropped: the opening makes its own")
+    }
+
+    /// A face built for a tap that opened nothing (the Pencil before it) is not shown seconds later by another tap's opening.
+    func testAFaceBuiltSecondsAgoIsNotReused() {
+        let controller = FlipCardController()
+        controller.prepare(.event("e"), liftedAt: 5)
+        controller.uptime = { 7 }
+        controller.open(ReliefCardOpening(subject: .event("e"), source: .box, from: nil))
+        XCTAssertEqual(controller.facesMade, 2, "stale: the opening makes its own")
+        controller.closeNow()
+        controller.prepare(.event("e"), liftedAt: 10)
+        controller.prepare(.event("e"), liftedAt: 12)
+        XCTAssertEqual(controller.facesMade, 4, "a later tap on the same builds anew")
+        controller.uptime = { 12.3 }
+        controller.open(ReliefCardOpening(subject: .event("e"), source: .box, from: nil))
+        XCTAssertEqual(controller.facesMade, 4, "the fresh one is taken")
     }
 
     func testNothingIsBuiltWhileACardIsShown() {

@@ -36,27 +36,23 @@ struct SurfaceUndoOrder: Equatable {
         undone.removeAll()
     }
 
-    /// ↶: the surface to undo (the newest whose undo can still go; entries of surfaces that cannot are dropped), moved to the
-    /// taken-back side. nil: nothing to undo.
+    /// ↶: the surface to undo (the newest whose undo can go now), moved to the taken-back side. The entries above it of surfaces
+    /// that cannot go now keep their places (a margin under a pen waits for its lift, §3.10; the next ↶ asks them again). nil:
+    /// nothing to undo.
     mutating func undo(canUndo: (UndoSurface) -> Bool) -> UndoSurface? {
-        while let last = done.popLast() {
-            if canUndo(last) {
-                undone.append(last)
-                return last
-            }
-        }
-        return nil
+        guard let index = done.lastIndex(where: canUndo) else { return nil }
+        let surface = done.remove(at: index)
+        undone.append(surface)
+        return surface
     }
 
-    /// ↷: the surface to redo (the most recently taken back that can still go), moved back to the done side.
+    /// ↷: the surface to redo (the most recently taken back that can go now), moved back to the done side; the others keep
+    /// their places.
     mutating func redo(canRedo: (UndoSurface) -> Bool) -> UndoSurface? {
-        while let last = undone.popLast() {
-            if canRedo(last) {
-                done.append(last)
-                return last
-            }
-        }
-        return nil
+        guard let index = undone.lastIndex(where: canRedo) else { return nil }
+        let surface = undone.remove(at: index)
+        done.append(surface)
+        return surface
     }
 
     /// The next ↶'s surface without taking it (the button's state).

@@ -50,13 +50,17 @@ struct PencilRecencyBook: Equatable {
         case tapCandidate(CGPoint, TimeInterval)
     }
 
-    /// A finger that moved this far (pt) is no tap.
+    /// A finger that moved this far (pt) is no tap candidate (the flip is not built for it).
     static let tapSlop: CGFloat = 10
+    /// A finger that moved less than this (pt) may still reach the canvas as a tap: `UITapGestureRecognizer`'s own allowance
+    /// (`allowableMovement`, 45 pt; the canvas's tap recogniser does not change it). Its lift is the last tap, so the canvas's
+    /// questions about that tap read its own Pencil, hold and double tap, never the tap before it.
+    static let tapAllowance: CGFloat = 45
 
     private(set) var pencilsDown = 0
     private(set) var lastPencilUp: TimeInterval?
     private(set) var fingers: [Int: FingerTouch] = [:]
-    /// The last finger touch that lifted tap-like (moved less than `tapSlop`).
+    /// The last finger touch that lifted tap-like (moved less than `tapAllowance`).
     private(set) var lastTap: FingerTouch?
     /// When the tap before `lastTap` lifted.
     private(set) var previousTapEnd: TimeInterval?
@@ -103,14 +107,14 @@ struct PencilRecencyBook: Equatable {
         case .finger:
             guard var finger = fingers.removeValue(forKey: id) else { return [] }
             finger.moved = max(finger.moved, hypot(point.x - finger.start.x, point.y - finger.start.y))
-            guard !cancelled, finger.moved < Self.tapSlop else { return [] }
+            guard !cancelled, finger.moved < Self.tapAllowance else { return [] }
             finger.ended = time
             finger.pencilDownAtEnd = pencilsDown > 0
             finger.pencilUpBeforeEnd = lastPencilUp.flatMap { $0 <= time ? $0 : nil }
             previousTapEnd = lastTap?.ended
             lastTap = finger
             touchAfterTap = nil
-            guard time - finger.began < ReliefNumbers.holdNoOpen else { return [] }
+            guard finger.moved < Self.tapSlop, time - finger.began < ReliefNumbers.holdNoOpen else { return [] }
             return [.tapCandidate(point, time)]
         }
     }

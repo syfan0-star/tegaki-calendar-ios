@@ -73,6 +73,14 @@
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
     },
+    "card.next.event": {
+      "jaSha1": "da3b82ec87",
+      "text": "Next Event"
+    },
+    "card.previous.event": {
+      "jaSha1": "1038ce5eb0",
+      "text": "Previous Event"
+    },
     "census.counting": {
       "jaSha1": "1dd488ea29",
       "text": "Counting…"

@@ -173,6 +173,24 @@ final class ReliefHitTests: XCTestCase {
         XCTAssertEqual(relief(week, centre(onPaper), placed: placed, event: itemHit), .item("photo-1"))
     }
 
+    /// On the month an item laid over a date's frame is the item, for a day with contents and for a day without (§3.2: 項目 ＞
+    /// 日付の字の枠), also on the small screen's 44 pt square (R1 of the integration: the order was not pinned).
+    func testAnItemOverAMonthsDateIsTheItem() throws {
+        let month = MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: 2026, month: 10), events: [], inkBottoms: [:],
+                                                               now: now))
+        let d20 = DayKey(year: 2026, month: 10, day: 20)
+        let label = try XCTUnwrap(month.dateLabels.first { $0.day == d20 }).frame
+        let number = CGPoint(x: label.minX + 6, y: label.midY)
+        let over = CGRect(x: number.x - 10, y: number.y - 10, width: 20, height: 20)
+        let placed = [ItemHit.Placed(pageId: month.pageId, item: PaperItem(id: "label-1", kind: .photo, cell: "grid",
+                                                                           rect: CGRect(x: 0, y: 0, width: 1, height: 1), t: 1),
+                                     rect: over)]
+        XCTAssertEqual(relief(month, number, days: [d20], placed: placed), .item("label-1"), "a day with contents")
+        XCTAssertEqual(relief(month, number, placed: placed), .item("label-1"), "a day without contents")
+        XCTAssertEqual(relief(month, number, small: true, days: [d20], placed: placed), .item("label-1"), "the small screen's square")
+        XCTAssertEqual(relief(month, number, days: [d20]), .dateLabel(d20), "without the item: the date")
+    }
+
     /// `leavesPage`: the relief's destinations are commands, quiet is not, the rest falls to the screen's closure.
     func testLeavesPage() {
         let day = DayKey(year: 2026, month: 10, day: 20)

@@ -74,15 +74,35 @@ final class PencilRecencyTests: XCTestCase {
         XCTAssertFalse(book.snapshot.secondTap, "a touch just past 0.3 s is a new tap")
     }
 
-    /// A moved finger (10 pt) is no tap: no candidate, and the last tap stays the one before.
-    func testAMovedFingerIsNoTap() {
+    /// A finger moved 10 pt is no tap candidate (nothing is built for it), yet up to `UITapGestureRecognizer`'s 45 pt it may still
+    /// reach the canvas as a tap: its lift is the last tap (R1 of the integration: a 12 pt tap 0.1 s after the Pencil read the
+    /// calm tap before it and opened a card). Past 45 pt, or cancelled, the last tap stays the one before.
+    func testAMovedFingerIsNoCandidateButItsOwnTap() {
         _ = tap(id: 1, down: 1, up: 1.05)
-        let before = book.snapshot
         let signals = tap(id: 2, down: 2, up: 2.1, moveTo: CGPoint(x: p.x, y: p.y - 10))
         XCTAssertFalse(signals.contains { if case .tapCandidate = $0 { return true } else { return false } })
-        XCTAssertEqual(book.snapshot.held, before.held)
+        XCTAssertEqual(book.snapshot.held ?? -1, 0.1, accuracy: 1e-9, "the moved tap's own value")
+        let before = book.snapshot
+        _ = tap(id: 5, down: 4, up: 4.2, moveTo: CGPoint(x: p.x, y: p.y - 45))
+        XCTAssertEqual(book.snapshot, before, "45 pt: no tap for the canvas, the last tap stays")
         let cancelled = book.began(id: 3, kind: .finger, at: p, time: 3) + book.ended(id: 3, kind: .finger, at: p, time: 3.05, cancelled: true)
         XCTAssertFalse(cancelled.contains { if case .tapCandidate = $0 { return true } else { return false } })
+        XCTAssertEqual(book.snapshot, before, "a cancelled touch is no tap")
+    }
+
+    /// The Pencil, then 0.1 s later a finger that moved 12 pt: quiet (its own snapshot), not the calm tap before it.
+    func testASnapshotAfterAMovedTapIsThatTapsOwn() {
+        _ = tap(id: 1, down: 1, up: 1.05)
+        XCTAssertFalse(book.snapshot.quiet)
+        book.began(id: 2, kind: .pencil, at: p, time: 3)
+        book.ended(id: 2, kind: .pencil, at: p, time: 3.5, cancelled: false)
+        _ = tap(id: 3, down: 3.52, up: 3.6, moveTo: CGPoint(x: p.x + 12, y: p.y))
+        XCTAssertEqual(book.snapshot.sincePencilUp ?? -1, 0.1, accuracy: 1e-9)
+        XCTAssertTrue(book.snapshot.quiet, "a tap 0.1 s after the Pencil opens nothing")
+        // A scroll (60 pt) between two taps makes no double tap of them.
+        _ = tap(id: 4, down: 6, up: 6.3, moveTo: CGPoint(x: p.x, y: p.y + 60))
+        _ = tap(id: 5, down: 6.4, up: 6.45)
+        XCTAssertFalse(book.snapshot.secondTap)
     }
 
     /// Every touch's beginning is told (any kind), a finger's down with its point.
