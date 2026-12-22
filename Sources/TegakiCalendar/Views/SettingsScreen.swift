@@ -60,17 +60,18 @@ struct SettingsScreen: View {
     /// screenshot mode, where nothing is stored). The owner saves the open pages and reopens them on the other path
     /// (S5's screen wave); by default nothing more happens.
     var onPageSpanChange: (Bool) -> Void = { _ in }
-    /// 1.3 (docs/M7C_CONTRACT.md §3.12; docs/M7C.md, wave D's text decision 10): screenshot mode's
-    /// `--screenshot-settings-section page` (the `settings` sheet): scroll to the 「ページ」 section once the form is on
-    /// screen (the same way as `scrollToSyncOnAppear`; it wins over the other targets). False by default: nothing moves.
-    var scrollToPageOnAppear: Bool = false
     /// 1.7 (docs/R1_7_CONTRACT.md §3.11; the lead's L287 decision 1): the 「写真と PDF」 section (`MediaSettingsSection`),
     /// at the head of the 「データ」 section's place (not a new line of the form), shown once this device has a pasted
     /// photo or PDF (`MediaSettingsModel.isShown`); with media, the erase's second confirmation says that they go too.
     /// nil (the default): no section and the erase's words of before.
     var media: MediaSettingsModel? = nil
-    /// 1.7 (§3.11): 「写真と PDF を書き出す」 (the owner makes the zip, `MediaExport`).
+    /// 1.7 (§3.11): 「写真と PDF を書き出す」 (the owner makes the zip, `MediaExport`). Declared before
+    /// `scrollToPageOnAppear`, so the owner passes them before that last argument, whose line stays as it is.
     var onExportMedia: () -> Void = {}
+    /// 1.3 (docs/M7C_CONTRACT.md §3.12; docs/M7C.md, wave D's text decision 10): screenshot mode's
+    /// `--screenshot-settings-section page` (the `settings` sheet): scroll to the 「ページ」 section once the form is on
+    /// screen (the same way as `scrollToSyncOnAppear`; it wins over the other targets). False by default: nothing moves.
+    var scrollToPageOnAppear: Bool = false
 
     @Environment(\.openURL) private var openURL
     @State private var eraseInkAfterConvert: Bool = ScreenshotMode.isActive ? true : AppSettings.eraseInkAfterConvert

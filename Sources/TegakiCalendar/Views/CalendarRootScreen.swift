@@ -353,8 +353,9 @@ struct CalendarRootScreen: View {
     // is (not observed), and what the screen mirrors of it (`PaperItemWatch` → `itemMirror`).
     @State private var itemDrag = PaperItemDragController()
     @State private var itemMirror = PaperItemDragController.Mirror()
-    // 1.7 (§3.1 rows 2 and 3): the picker 「貼る」's menu chose (`PastePickers`).
+    // 1.7 (§3.1 rows 2 and 3): the picker 「貼る」's menu chose (`PastePickers`), and 「写真と PDF を書き出す」's sheet (§3.11).
     @State private var pasteShown: PasteChoice?
+    @State private var mediaExportPhase: MediaExportPhase?
     /// VoiceOver is on: only then are the events' VoiceOver items made (`eventSpoken`; each event's facts are read once per
     /// reload of the events).
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
@@ -1245,6 +1246,9 @@ struct CalendarRootScreen: View {
             onScreenshotWeekStart: { switchWeekStart(to: $0) },
             // 1.3 (§3.1, §3.14): the setting saves the path on the screen and opens the page on the other one.
             onPageSpanChange: pageSpanChanged,
+            // 1.7 (docs/R1_7_CONTRACT.md §3.11, L287 1): 「写真と PDF」 at the head of 「データ」 and its export.
+            media: mediaSettings,
+            onExportMedia: openMediaExport,
             // 1.3 (§3.12; wave D's text decision 10): `--screenshot-settings-section page` scrolls to 「ページ」.
             scrollToPageOnAppear: ScreenshotMode.current?.settingsSection == .page
         )
@@ -4438,6 +4442,9 @@ extension CalendarRootScreen {
             // 1.7 (§3.1 rows 2 and 3, L287 12): 「貼る」's pickers on this view, which stays while they are up.
             .pastePickers(shown: $pasteShown, room: { itemDrag.pasteRoom() }, onPicked: { pastePicked($0) },
                           onFailed: { showToast(PasteMenuLogic.failureText($0), isError: true) })
+            .sheet(item: $mediaExportPhase) { phase in
+                MediaExportSheet(phase: phase) { mediaExportPhase = nil }
+            }
     }
 
     /// The items' controller wired once the screen is there: the pages through the paths (the window's slot or the one page,
@@ -4517,6 +4524,31 @@ extension CalendarRootScreen {
             itemDrag.pastePictures(files.map(\.url), origin: .picker, copy: false, pickerSkipped: skipped, pickerFailed: failed)
         case .file(let file):
             itemDrag.pasteFile(file.url)
+        }
+    }
+
+    /// The settings' 「写真と PDF」 (§3.11): this device's media from the store's table, iCloud in use or not.
+    private var mediaSettings: MediaSettingsModel {
+        MediaSettingsModel(summary: MediaStore.shared.summary(), usesICloud: !MediaSync.isLocalOnly(sync.snapshot.status))
+    }
+
+    /// 「写真と PDF を書き出す」 (§3.11): the settings close, then the zip of every body the pages point at (the ones not here
+    /// fetched first, the person asked) goes to the share sheet (`MediaExportSheet`).
+    private func openMediaExport() {
+        showSettings = false
+        let store = sync.store
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Self.sheetGap))
+            mediaExportPhase = .building
+            let pages = store.allPageIds().map { store.load($0) }
+            do {
+                let outcome = try await MediaExport.export(pages: pages, store: MediaStore.shared,
+                                                           fetch: { await MediaSync.shared.fetchBody(sha: $0, userAsked: true) })
+                if mediaExportPhase != nil { mediaExportPhase = .done(outcome) }
+            } catch {
+                guard mediaExportPhase != nil else { return }
+                mediaExportPhase = ExportSheet.failureText(error).map { .failed($0) }
+            }
         }
     }
 

@@ -51,8 +51,9 @@ final class ItemWiringTests: XCTestCase {
     }
 
     /// The views half wired into the screen (the integration, §3.1 rows 2–6, 11 and 15, §3.11): 「貼る」 is the bar's `paste:`
-    /// argument (a new line between `onCollapse:` and `eraserReturnsTo:`), its pickers sit on the observers' view, and ↶ is
-    /// also enabled by the item's last write on both bars (a new modifier, the frozen `canUndo:` lines kept).
+    /// argument (a new line between `onCollapse:` and `eraserReturnsTo:`), its pickers sit on the observers' view, ↶ is also
+    /// enabled by the item's last write on both bars (a new modifier, the frozen `canUndo:` lines kept), and the settings get
+    /// 「写真と PDF」 and its export before the last argument (whose line is kept).
     func testTheViewsHalfIsWiredIntoTheScreen() throws {
         let code = try Self.code(Self.screen)
         XCTAssertEqual(Self.count("paste: pasteMenuButton,", in: code), 1)
@@ -61,6 +62,7 @@ final class ItemWiringTests: XCTestCase {
         let observers = try Self.body(of: "private func itemObservers() -> some View {", in: code)
         XCTAssertTrue(observers.contains(".pastePickers(shown: $pasteShown,"), observers)
         XCTAssertEqual(Self.count(".undoing(alsoItem: itemMirror.undoable)", in: code), 2, "the bar and the folded bar")
+        XCTAssertTrue(code.contains("onPageSpanChange: pageSpanChanged, media: mediaSettings, onExportMedia: openMediaExport, scrollToPageOnAppear:"))
         let picked = try Self.body(of: "private func pastePicked(_ pick: PastePick) {", in: code)
         XCTAssertTrue(picked.contains("origin: .picker"), picked)
         XCTAssertFalse(picked.contains("origin: .file"), "a photo of the photo picker has no 50 MB limit (L287 12)")
