@@ -532,6 +532,8 @@ final class PaperView: UIView {
 
         ctx.setFillColor(PaperPalette.paper.cgColor)
         ctx.fill(dirty)
+        // 1.8 (docs/R1_8_CONTRACT.md §3.13): the relief paper's colour; nil (the default) keeps today's.
+        if relief != nil { ReliefPaper.fillPaper(ctx, dirty: dirty) }
 
         // 1.7 (§3.10, 0q-59): with items shown, the paper only; the items and the events are the layers above.
         if itemStage != nil {
