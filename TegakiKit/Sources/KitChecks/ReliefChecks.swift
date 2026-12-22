@@ -139,6 +139,7 @@ private func reliefHandChecks() {
         for dy in steps {
             let v = CGVector(dx: dx, dy: dy)
             checkEqual(HeaderSwipe.recognized(translation: v), -dy >= 22 && -dy >= abs(dx), "relief hand: the header at (\(dx), \(dy))")
+            checkEqual(HeaderSwipe.fails(translation: v), dy >= 10 || (abs(dx) >= 10 && abs(dx) > -dy), "relief hand: the header fails at (\(dx), \(dy))")
             checkEqual(CardGesture.dismiss(fromHeader: v, velocity: .zero), dy > 0 && dy >= abs(dx) && dy >= 60, "relief hand: the header pulled (\(dx), \(dy))")
             checkEqual(CardGesture.dismiss(fromHeader: v, velocity: CGVector(dx: 0, dy: 500)), dy > 0 && dy >= abs(dx), "relief hand: the header flicked (\(dx), \(dy))")
             checkEqual(CardGesture.dismiss(fromContentAtTop: v), dy > 0 && dy >= abs(dx) && dy >= 90, "relief hand: the content pulled (\(dx), \(dy))")
@@ -156,7 +157,43 @@ private func reliefHandChecks() {
             }
         }
     }
-    check(HeaderSwipe.swallowsTap(sameTouch: true) && !HeaderSwipe.swallowsTap(sameTouch: false), "relief hand: only the same touch's tap is swallowed (L289)")
+    // The header's fail rule on a finer grid near its edges (10 pt down, 10 pt sideways with sideways > up).
+    let near: [CGFloat] = [-14, -12, -10.5, -10, -9.9, -6, 0, 6, 9.9, 10, 10.5, 12, 14]
+    for dx in near {
+        for dy in near {
+            let v = CGVector(dx: dx, dy: dy)
+            checkEqual(HeaderSwipe.fails(translation: v), dy >= 10 || (abs(dx) >= 10 && abs(dx) > -dy), "relief hand: the header fails at (\(dx), \(dy))")
+            check(!(HeaderSwipe.recognized(translation: v) && HeaderSwipe.fails(translation: v)), "relief hand: (\(dx), \(dy)) is not both recognised and failed")
+        }
+    }
+    // The swallowed tap is tied to the touch (L289): every sequence of up to five steps against the rule written out here.
+    enum Step: CaseIterable { case touch, swipe, tap }
+    var sequences: [[Step]] = [[]]
+    var longest: [[Step]] = [[]]
+    for _ in 0..<5 {
+        longest = longest.flatMap { s in Step.allCases.map { s + [$0] } }
+        sequences += longest
+    }
+    checkEqual(sequences.count, 364, "relief hand: the swallow's sequences of up to five steps")
+    for sequence in sequences {
+        var swallow = HeaderSwallow()
+        var mark = false
+        for step in sequence {
+            switch step {
+            case .touch:
+                swallow.touchBegan(); mark = false
+            case .swipe:
+                swallow.recognized(); mark = true
+            case .tap:
+                let want = mark
+                mark = false
+                checkEqual(swallow.tapArrived(), want, "relief hand: the swallow after \(sequence)")
+            }
+        }
+        checkEqual(swallow.marked, mark, "relief hand: the mark after \(sequence)")
+    }
+    checkEqual(ReliefNumbers.headerFailDistance, 10, "relief hand: headerFailDistance 10 pt (RP-5)")
+    checkEqual(ReliefNumbers.secondTapWithin, 0.3, "relief hand: secondTapWithin 0.3 s (L289)")
 }
 
 // MARK: - The card's size

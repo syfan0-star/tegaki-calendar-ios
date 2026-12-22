@@ -3,7 +3,7 @@ import Foundation
 import CoreGraphics
 import Layout
 
-/// 1.8 (docs/R1_8_CONTRACT.md §2.1, §3.3, §3.5, §5.4, RF-3〜RF-7, RF-32, RF-35〜RF-37; L288 4, L288 11, L289): the hand's numbers and
+/// 1.8 (docs/R1_8_CONTRACT.md §2.1, §3.3, §3.5, §5.4, RF-3〜RF-7, RF-32, RF-35〜RF-37, RF-58; L288 4, L288 11, L289): the hand's numbers and
 /// the pure decisions of hold-then-up, the header's swipe and the card's dismiss and step.
 final class ReliefGestureTests: XCTestCase {
     private typealias N = ReliefNumbers
@@ -19,6 +19,7 @@ final class ReliefGestureTests: XCTestCase {
         XCTAssertEqual(N.flipShortDistance, 22)
         XCTAssertEqual(N.flipVelocity, 500)
         XCTAssertEqual(N.headerUpDistance, 22)
+        XCTAssertEqual(N.headerFailDistance, 10, "RP-5's form")
         XCTAssertEqual(N.dismissHeader, 60)
         XCTAssertEqual(N.dismissVelocity, 500)
         XCTAssertEqual(N.dismissContent, 90)
@@ -31,6 +32,7 @@ final class ReliefGestureTests: XCTestCase {
         XCTAssertEqual(N.pencilQuiet, 0.5)
         XCTAssertEqual(N.liftPencilQuiet, 1.5)
         XCTAssertEqual(N.holdNoOpen, 0.25)
+        XCTAssertEqual(N.secondTapWithin, 0.3, "the frozen double tap's wait (L289; measured at D1)")
         XCTAssertEqual(N.smallScreenDateTarget, 44)
         XCTAssertLessThan(N.earlyFailDistance, N.postArmFailDistance)
         XCTAssertLessThan(N.flipShortDistance, N.flipDistance)
@@ -169,9 +171,50 @@ final class ReliefGestureTests: XCTestCase {
         XCTAssertFalse(HeaderSwipe.recognized(translation: CGVector(dx: 22.1, dy: -22)))
         XCTAssertFalse(HeaderSwipe.recognized(translation: CGVector(dx: 0, dy: -21.9)))
         XCTAssertFalse(HeaderSwipe.recognized(translation: CGVector(dx: 0, dy: 40)), "down is not up")
-        // RF-37 / L289: the tap of the same touch is swallowed; another touch's tap goes on.
-        XCTAssertTrue(HeaderSwipe.swallowsTap(sameTouch: true))
-        XCTAssertFalse(HeaderSwipe.swallowsTap(sameTouch: false))
+    }
+
+    /// RF-58: before it is recognised the swipe fails on 10 pt down, or 10 pt sideways with sideways > up (RP-5's form).
+    func testTheHeadersSwipeFails() {
+        XCTAssertTrue(HeaderSwipe.fails(translation: CGVector(dx: 0, dy: 10)), "10 pt down")
+        XCTAssertFalse(HeaderSwipe.fails(translation: CGVector(dx: 0, dy: 9.9)))
+        XCTAssertTrue(HeaderSwipe.fails(translation: CGVector(dx: 10, dy: 0)), "10 pt sideways, not up")
+        XCTAssertTrue(HeaderSwipe.fails(translation: CGVector(dx: -10, dy: 0)), "either side")
+        XCTAssertFalse(HeaderSwipe.fails(translation: CGVector(dx: 9.9, dy: 0)))
+        XCTAssertTrue(HeaderSwipe.fails(translation: CGVector(dx: 12, dy: -11)), "sideways 12 > up 11")
+        XCTAssertFalse(HeaderSwipe.fails(translation: CGVector(dx: 12, dy: -12)), "sideways = up: not yet")
+        XCTAssertFalse(HeaderSwipe.fails(translation: CGVector(dx: 15, dy: -18)), "more up than sideways: it may still be recognised")
+        XCTAssertTrue(HeaderSwipe.fails(translation: CGVector(dx: 3, dy: 12)), "down wins over a small sideways move")
+        XCTAssertTrue(HeaderSwipe.fails(translation: CGVector(dx: CGFloat.nan, dy: 0)), "not a number fails")
+        // Where it is recognised it never fails.
+        for dx: CGFloat in stride(from: -40, through: 40, by: 2.5) {
+            for dy: CGFloat in stride(from: -60, through: 30, by: 2.5) {
+                let v = CGVector(dx: dx, dy: dy)
+                XCTAssertFalse(HeaderSwipe.recognized(translation: v) && HeaderSwipe.fails(translation: v), "(\(dx), \(dy))")
+            }
+        }
+    }
+
+    /// RF-37 / L289: the tap of the touch the swipe was recognised on is swallowed once, whatever the time; a later touch's
+    /// tap, a second tap and a tap without a swipe go on (the day's page).
+    func testTheSwallowIsTiedToTheTouch() {
+        var s = HeaderSwallow()
+        XCTAssertFalse(s.tapArrived(), "a tap without a swipe goes on")
+        // Swipe, then the same touch ends on the button (also after a second held still: there is no clock).
+        s.touchBegan()
+        s.recognized()
+        XCTAssertTrue(s.marked)
+        XCTAssertTrue(s.tapArrived(), "the same touch's tap is swallowed")
+        XCTAssertFalse(s.tapArrived(), "only once: a second tap goes on")
+        // A swipe whose touch ended without a tap: the next touch clears the mark, its tap goes on.
+        s.touchBegan()
+        s.recognized()
+        s.touchBegan()
+        XCTAssertFalse(s.marked)
+        XCTAssertFalse(s.tapArrived(), "a later touch's tap is not swallowed")
+        // A plain tap after a swallowed one.
+        s.touchBegan()
+        XCTAssertFalse(s.tapArrived())
+        XCTAssertEqual(HeaderSwallow(), HeaderSwallow(), "a new value holds no mark")
     }
 
     // MARK: - The card

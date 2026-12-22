@@ -28,6 +28,9 @@ public enum ReliefNumbers {
     public static let flipVelocity: CGFloat = 500
     /// The header's date swiped up this far (no wait, vertical ≥ horizontal).
     public static let headerUpDistance: CGFloat = 22
+    /// Before the header's swipe is recognised: down this far, or sideways this far with sideways > up, fails it (RP-5's
+    /// form).
+    public static let headerFailDistance: CGFloat = 10
     /// The card's header pulled down this far, or at `dismissVelocity`, closes it (provisional).
     public static let dismissHeader: CGFloat = 60
     public static let dismissVelocity: CGFloat = 500
@@ -50,6 +53,10 @@ public enum ReliefNumbers {
     public static let liftPencilQuiet: TimeInterval = 1.5
     /// A finger held at least this long and lifted without moving enough is no tap: it opens nothing.
     public static let holdNoOpen: TimeInterval = 0.25
+    /// From the time the first finger lifted to the start of the next touch (`UITouch` timestamps): within this the touch
+    /// is the second tap (the day's page, the frozen double tap) and the card built in the wait is dropped. Provisional,
+    /// matched to the frozen double tap's wait; measured at D1 (§3.4, L289).
+    public static let secondTapWithin: TimeInterval = 0.3
     /// On a small screen the month's date number is hit in a square this big around it, kept inside the cell.
     public static let smallScreenDateTarget: CGFloat = 44
 }
@@ -185,7 +192,8 @@ public struct StopUpTracker: Equatable, Sendable {
 // MARK: - The header's date swiped up (§3.3, 0r-62)
 
 /// The window's one recogniser of the header's date swiped up (UIKit, iOS 17–27 one path; `canBePrevented(by:)` false,
-/// recognised with the others, `allowedTouchTypes` direct and indirect pointer).
+/// recognised with the others, `allowedTouchTypes` direct and indirect pointer). Its pure decisions: where it receives,
+/// when it is recognised and when it fails; the swallowed tap is `HeaderSwallow`.
 public enum HeaderSwipe {
     /// It receives only touches inside a date frame of the header (`StickyHeaderView.onDateFrames`).
     public static func receives(point: CGPoint, dateFrames: [CGRect]) -> Bool {
@@ -199,11 +207,42 @@ public enum HeaderSwipe {
         return up.isFinite && up >= ReliefNumbers.headerUpDistance && up >= abs(translation.dx)
     }
 
-    /// The header button's tap that ends the same touch sequence the swipe was recognised on (the same `UITouch`, began to
-    /// ended) is swallowed, so a swipe never also goes to the day's page; a tap of another touch goes on as today (L289:
-    /// tied to the touch, not to a clock).
-    public static func swallowsTap(sameTouch: Bool) -> Bool {
-        sameTouch
+    /// Before it is recognised, the swipe fails on a move down `headerFailDistance`, or sideways `headerFailDistance` with
+    /// sideways > up (RP-5's form; never true where `recognized` is). A translation that is not a number fails.
+    public static func fails(translation: CGVector) -> Bool {
+        let up = -translation.dy, side = abs(translation.dx)
+        guard up.isFinite, side.isFinite else { return true }
+        return -up >= ReliefNumbers.headerFailDistance || (side >= ReliefNumbers.headerFailDistance && side > up)
+    }
+}
+
+/// The header button's tap that ends the touch the swipe was recognised on is swallowed once, so a swipe never also goes
+/// to the day's page (§3.3, L289: tied to the touch, not to a clock). The mark is set when the swipe is recognised and
+/// cleared when any new touch begins in the window (`PencilRecency` tells it) or when one tap was swallowed. So a finger
+/// held still for a second after the swipe and then lifted is still swallowed; a later touch's tap, a second tap and a tap
+/// without a swipe are not.
+public struct HeaderSwallow: Equatable, Sendable {
+    /// Is a swallow due (a swipe was recognised on the touch that is still on the glass)?
+    public private(set) var marked = false
+
+    public init() {}
+
+    /// A new touch began anywhere in the window: the mark is cleared.
+    public mutating func touchBegan() {
+        marked = false
+    }
+
+    /// The header's swipe was recognised: the mark is set.
+    public mutating func recognized() {
+        marked = true
+    }
+
+    /// A header button's tap arrived: true (swallow it) when marked, and the mark is cleared; false (today's tap, the
+    /// day's page) otherwise.
+    public mutating func tapArrived() -> Bool {
+        let swallow = marked
+        marked = false
+        return swallow
     }
 }
 
