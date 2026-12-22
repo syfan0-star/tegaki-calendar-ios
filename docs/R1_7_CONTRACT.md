@@ -1,6 +1,6 @@
 # 1.7 の契約（写真・文字の札・PDF の取り込み）
 
-> **版**: **第 2 版**（2026-12-22 09 時台 JST。1.7 の契約の見直し（must 4・should 17・nit 10）と、1.8 の契約の見直しのうち 1.7 に求める行（§1.6 の 10、§5.4 の「1.8 のために留めない物」）を入れた。入れた物・入れなかった物は §13 の第 2 版の行と §14）。第 1 版は同じ日の 08 時台。枝 `r17-plan` の作業の木、手元だけ。push しない。設計 [DESIGN_1_7_1_8.md](DESIGN_1_7_1_8.md) 第 2 版（第 1 版は a386e7c。以下 D78）の 1.7 の部分を、1.6.1 の契約 [R1_6_1_CONTRACT.md](R1_6_1_CONTRACT.md)（第 5 版。以下 C161）と 1.6 の契約 [R1_6_CONTRACT.md](R1_6_CONTRACT.md)（第 5 版。以下 C16）の形で、作る・確かめる・出すための約束にした。1.6.1 はまだ公開されていない（D1 ○、V の前）ので、1.6.1 の数・ビルドの番号・確かめた commit は【見込み】で書き、1.6.1 の V と D5 の後に、記録と道具の当てはめで確かめる（§1.1・§5.6・§8.4）。
+> **版**: **第 3 版**（2026-12-22 12 時台 JST。手元の試し MP-1〜MP-11 の結果と手当て（§3.18・§3.19）、Kit の段 K の結果（§2.1・§4.2・§5.6）、リードの決め **L273**（1.7 の枝 `r17` を、1.6.1 の公開を待たず、**1.6.1 の V の確かめた commit の直後**から作る。§1.1）、日程（§0.7。測った速さから数え直した）、MP と K の見直し（must 3・should 13・nit 7）の正しい物を入れた。入れた物・入れなかった物は §13 の第 3 版の行と §15）。第 2 版は同じ日の 09 時台（見直しの直し。§14）、第 1 版は 08 時台。枝 `r17-plan` の作業の木、手元だけ。push しない。設計 [DESIGN_1_7_1_8.md](DESIGN_1_7_1_8.md) 第 2 版（第 1 版は a386e7c。以下 D78）の 1.7 の部分を、1.6.1 の契約 [R1_6_1_CONTRACT.md](R1_6_1_CONTRACT.md)（第 5 版。以下 C161）と 1.6 の契約 [R1_6_CONTRACT.md](R1_6_CONTRACT.md)（第 5 版。以下 C16）の形で、作る・確かめる・出すための約束にした。1.6.1 はまだ公開されていない（D1 ○、V の前）ので、1.6.1 の数・ビルドの番号・確かめた commit は【見込み】で書き、1.6.1 の V と D5 の後に、記録と道具の当てはめで確かめる（§1.1・§5.6・§8.4）。
 >
 > **本人が読む所**: すぐ下の §0（まとめ）だけで足ります。お尋ねは 1 つ（§0.3）で、おすすめを書いてあります。お返事が無ければ、おすすめで作ります。§9 の確かめ表は、TestFlight のビルドが届いた時に、番号を書いて改めてお渡しします（今は開かなくて大丈夫です）。§1 から後は、作る人のための約束です。
 >
@@ -44,7 +44,7 @@
    - **ア（おすすめ）**: 紙には 1 ページ（初めは 1 ページ目）を写真のように出し、元の PDF もそのまま残す。押すと全ページを読め、紙に出すページは替えられる。
    - イ: 全部のページを絵にして、写真として並べて貼る（元の PDF は残らず、細かい字は読めない。10 ページなら 10 枚）。
 
-- 1.7 の作り始め（1.6.1 の公開の後）までにお返事が無ければ、**ア**で作ります。後でイに替える時は、作りと確かめ表の一部のやり直しになり、数日遅れます。
+- 1.7 の作り始め（1.6.1 の最後の確かめが済んだ直後。12/23 ごろの見込み）までにお返事が無ければ、**ア**で作ります。後でイに替える時は、作りと確かめ表の一部のやり直しになり、数日遅れます。
 - 設計のお尋ねの 2 と 3（週・日の見出しの日付を押した時、月の予定を押した時）は 1.8 の事なので、1.8 の契約の前に改めて伺います（今お返事をいただいても構いません）。
 
 ### 0.4 いただく言葉（字のまま）
@@ -59,7 +59,7 @@
 ### 0.5 お願いする作業: CloudKit の反映（1 回だけ）
 
 - 写真と PDF の置き場（`Media` という種類）を、Apple の CloudKit の管理画面で作り、本番へ反映していただきます。Apple のログインが要るので、ご本人の作業です（1.0 の時に手書きの置き場を作ったのと同じ種類の作業です。10〜15 分ほど）。
-- 時期は、作りの自動の確かめが緑になった後で、TestFlight をお渡しする前（1 月中旬ごろ）です。画面ごとの手順（欄の名前と種類を 9 つ、字のまま）をお渡しします。
+- 時期は、作りの自動の確かめが緑になった後で、TestFlight をお渡しする前（12 月末〜1 月上旬ごろの見込み。§0.7）です。画面ごとの手順（欄の名前と種類を 9 つ、字のまま）をお渡しします。
 - 一度本番へ反映した形は、後から替えられず、消せません。だから、作りで形を確かめてからお願いします。
 - 済むまで、TestFlight の 1.7 は写真と PDF を iCloud に送れません（端末には残り、手書きの同期は止まりません）。済んだら、アプリを開き直すか、設定 › 同期 の「今すぐ同期」を押すと送られます。
 - 1.8 では要りません。
@@ -73,25 +73,26 @@
 
 ### 0.7 日程の目安（外の締め切りはありません。進められる所は前倒しします）
 
-| いつ（目安） | すること | 本人にお願いすること |
+| いつ（見込み） | すること | 本人にお願いすること |
 | --- | --- | --- |
-| 12/22 | この約束（第 1 版）と、見直しを入れた第 2 版 | このまとめを読む・お尋ね 1 |
-| 12/23〜1.6.1 の公開まで | 手元で作れる所（手書きのデータの部品と、その古い版での確かめ）、手元の試し | なし |
-| 12/26〜12/28 ごろ | 1.6.1 の TestFlight（別の版） | 1.6.1 の確かめ |
-| 1.6.1 の公開の後（12 月末〜1 月上旬の見込み） | 1.7 の枝を作り、自動の確かめの準備 | なし |
-| 1 月上旬〜中旬 | 作り・テスト・写真 | なし |
-| 作りの確かめが緑になった後（1 月中旬ごろ） | CloudKit の反映の手順をお渡し | CloudKit の反映（§0.5） |
-| 1 月中旬 | 新機能の文（16 の言葉）・サポートページ・規約類の小さな直し・審査メモ | なし |
-| 1 月下旬〜2 月中旬 | TestFlight 1.7 と確認ページ | 確かめ表（§9）・4 つの言葉 |
-| 確かめ表が全部 ○ の後 | 審査に提出（手動公開） | — |
-| 審査が通った後 | Web の規約類とサポートページを新しくする → 公開 → 本流にまとめる | — |
+| 12/22（済み） | この約束（第 1〜3 版）。手元の試し（写真・PDF の取り込みの速さとメモリ、紙に描く速さ、撮影場所の外れ など 11 項目）。手書きのデータの部品と、その古い版での確かめ。新機能の文などの下書き | このまとめを読む・お尋ね 1 |
+| 12/22〜12/23 ごろ | 1.6.1 の最後の自動の確かめ（別の版） | — |
+| 1.6.1 の最後の確かめの直後（12/23 ごろ） | 1.7 の作業の枝を作り、自動の確かめの準備を 1 回回す | なし |
+| 12 月下旬 | 1.6.1 の TestFlight・審査・公開（別の版。1.7 の作りと並べて進めます） | 1.6.1 の確かめと 4 つの言葉 |
+| 12/24〜12/30 ごろ | 1.7 の作り・テスト・写真 | なし |
+| 作りの確かめが緑になった後（12/30〜1/3 ごろ） | CloudKit の反映の手順をお渡し | CloudKit の反映（§0.5） |
+| 12/31〜1/4 ごろ | 1.7 の最後の自動の確かめ、新機能の文（16 の言葉）・サポートページ・規約類の小さな直し・審査メモの仕上げ | なし |
+| 1/2〜1/6 ごろ | TestFlight 1.7 と確認ページ | 確かめ表（§9）・4 つの言葉 |
+| 確かめ表が全部 ○ の後（1.6.1 の公開の後） | 審査に提出（手動公開） | — |
+| 審査が通った後（1 月上旬〜中旬の見込み） | Web の規約類とサポートページを新しくする → 公開 → 本流にまとめる | — |
 
-- 審査に出せるのは 1 つずつなので、1.7 の提出は 1.6.1 の公開の後です。
-- この日程は、前の版（1.5〜1.6.1）と同じ速さで進んだ時の目安です。作りの量（§8.6）をそのまま数えると、TestFlight は 2 月上旬〜中旬になります。
-- 1.7 の枝は、1.6.1 が公開されて本流にまとまった後に作ります。それまでは、手元で作れる所と試しを先に進めます。1.6.1 の公開が 1 月 8 日を過ぎても見通せない時は、1.6.1 の確かめた形から先に作り始めます（§1.1。お知らせします）。
-- 自動の確かめは 1 回に 2 時間半〜3 時間かかり、1 日に回せるのは数回です。直しが要れば、日が 1 日ほどずれます。
+- **見込みの元**: 1.4.3〜1.6.1 で測った速さです。契約から最後の確かめまで、大きい版は自動の確かめも入れて 1 里程（§8.6 の単位）あたり 1.2〜1.5 日でした（1.4.3 は約 2 里程で 2.5 日、1.5 は約 3 里程で約 4 日）。小さい版は自動の確かめの決まった時間が効いて遅く見えます（1.6.1 は約 1 里程で 2 日、1.4.4 は約 0.6 里程で 32 時間）。1.5.1 は揺れと不具合が重なって 8 日かかりました（外れ値）。1.7 の残りは 3.2〜4.2 里程です（§8.6。12/22 に試しと手書きのデータの部品と文の下書きが済んだ分を引き、試しの結果で足された描き方の作り直しと測り直しを足した）。1.7 は今までで一番大きく段も多いので、測った速さより控えめに、作りを 1 里程 1〜1.4 日（3〜6 日）、自動の確かめと読みを 2〜3 日と数え、週の使用量の止まり 1 回と、1.6.1 と自動の確かめを 1 つずつ回す順番待ちを足して、作り始めから TestFlight まで 10〜14 日ほどです。
+- **遅れる時**: 1.5.1 のように、揺れ（自動の確かめが作りと関係なく落ちる事）と本当の不具合が重なると 1 週間ほど延び、TestFlight は 1 月中旬になります。1.7 は今までで一番大きい版なので、このくらいの遅れはありうると考えてください。
+- **週の使用量**: 95% に届いたら止め、次の水曜 12:00（12/30・1/6）から続けます。1.7 は大きいので 1 回は止まると数えて、上の日に入れてあります。
+- 第 2 版の日程（TestFlight は 1 月下旬〜2 月中旬）は、古い換算（1 里程 ≈ 1.5 週）と、1.7 の枝を 1.6.1 の公開の後に作る形から数えた物でした。第 3 版は、測った速さと、1.7 の枝を 1.6.1 の最後の確かめの直後に作る前倒し（§1.1）で数え直しました。
+- 審査に出せるのは 1 つずつなので、1.7 の提出は 1.6.1 の公開の後です。1.6.1 が審査で戻されたら、1.6.1 の直しを先にし、直した 1.6.1 を 1.7 に取り込みます（1.7 は数日遅れます）。
+- 自動の確かめは 1 回に 2 時間半〜3 時間かかり、1.6.1 と 1.7 を合わせて同時に 1 つずつしか回しません。直しが要れば、日が 1 日ほどずれます。
 - 年末年始（12/19〜1/4）は審査が遅れることがあります（確かな話ではありません）。
-- 週の使用量が 95% に届いたら止め、使える日に続けます。
 
 ---
 
@@ -100,13 +101,17 @@
 ### 1.1 土台
 
 - 1.6 は 2026-12-21 06:24 JST に公開（main **14e51da**）【事実: `origin/main`】。
-- 1.6.1 は枝 `r161` で作り途中。D1 の通しの run 3（build.yml 50714382836、`r161` 0405944）は 2026-12-21 13:41 JST に attempt 1 で 8 ジョブ緑、D1 ○（`docs/R1_6_1.md` の L15。手元の枝 `r161-w-rec` の記録）【事実】。この後 V → TestFlight（12/26〜28 の見込み）→ 審査 → 公開 → 1.6.1 の D5 で `r161` を main へ `--no-ff`。
-- **1.7 の土台（0q-2）**: 枝 **`r17`** は、**1.6.1 が公開され（READY_FOR_SALE）、1.6.1 の D5 で `r161` が main にまとまった後の main** から作る。
-  1. この契約と D78 と M7_PLAN 第 12 版は、枝 `r17-plan`（0405944 の上の docs だけの commit: a386e7c とこの契約の commit）にある。0405944 は `r161` の祖先で、`r161` は書き替えない（C161 §8.2）ので、1.6.1 の D5 の後の main の祖先にもなる【推定】。`r17` の最初の commit は、`r17-plan` を `--no-ff` で merge した物（docs だけ。件名の頭に `[skip ci]`）。docs のぶつかり（`docs/M7_PLAN.md` の 1.6 の行など。D78 を書いた時の申し送り）はリードが解いて、`docs/R1_7.md` に記録する。
-  2. `r17` を作った直後に、`git diff <1.6.1 の確かめた commit> <r17 の頭> -- Sources TegakiKit Tests tools .github project.yml` が空であることを確かめる（1.6.1 の D5 は docs だけを足す形）。空でなければ止めて読む。
-  3. **1.6.1 の公開を待つ間**は、`r17` を作らない・push しない。手元で進めてよいのは、(a) この契約の見直しと直し、(b) 手元の試し MP（§3.18）、(c) Kit の部分（役 K。`TegakiKit` はこの Mac の `swift build`・`swift test`・KitChecks で確かめられる【事実: M7_PLAN §1.3 の K-7「KitChecks（この Mac の `swift build`）」】）の手元の作業の枝 `r17-w-kit`（`r17-plan` の頭から。push しない）。1.6.1 は `TegakiKit` を替えていない【事実: `git diff da70603 0405944 -- TegakiKit` は空。1.6.1 の差は画面・写真モード・テスト・CI・`project.yml`】ので、後で `r17` の `r17-w-all` へ `--no-ff` で入れる時に Kit のファイルはぶつからない【推定: 1.6.1 の V までに `TegakiKit` が替わらない限り。D0 の関門 8 で見る】。アプリの部分は、手元で組めない（XcodeGen が無い。C16 §8.1）ので `r17` の D0 の後。
-  4. 1.6.1 の公開が **2027-01-08** を過ぎても見通せない時は、リードが決めて記録に書き、`r17` を 1.6.1 の確かめた commit（V のタグ）から作ってよい（D78 の 0p-1 の形。`r161` が `r16` の上に作られたのと同じ）。その時は、1.6.1 の D5 の後に main を `r17` へ `--no-ff` で取り込み（rebase しない。履歴を書き替えない）、上の 2 の差を確かめる。審査に出すのは、どちらの形でも 1.6.1 の公開の後（0q-3）。
-- 1.6.1 のコードが V の後に替わった時（審査で戻されて直した時）は、新しい 1.6.1 を `r17` に merge で入れ、基準（J-4 の写し・`TESTS_1_6_1` の blob・§5.6 の数）を 1.6.1 の新しい確かめた commit とその run に替え、D0 の関門からやり直す（§8.5）。
+- 1.6.1 は枝 `r161` で作り途中。D1 の通しの run 3（build.yml 50714382836、`r161` 0405944）は 2026-12-21 13:41 JST に attempt 1 で 8 ジョブ緑、D1 ○（`docs/R1_6_1.md` の L15。手元の枝 `r161-w-rec` の記録）【事実】。12/22 にリードの決め L16 で V の宣言を手元の作業の枝（`r161-w-v2` 07f75ab。前の形は `r161-w-v` 0221533）に書いた（V の push は、宣言の「push の前の条件」がそろった後。第 3 版の時点でまだ）【事実】。この後 V → TestFlight → 審査 → 公開 → 1.6.1 の D5 で `r161` を main へ `--no-ff`。
+- **1.7 の土台（0q-2。第 3 版でリードの決め L273（2026-12-22）により替えた）**: 枝 **`r17`** は、**1.6.1 の V の確かめた commit（V のタグ `r161-v-<commit>`）の直後に、その commit から**作る。1.6.1 の公開（READY_FOR_SALE）と 1.6.1 の D5 は待たない（前倒し）。第 2 版の形（1.6.1 の D5 の後の main から作る）は使わない。
+  1. 事実（第 3 版の時点）: `r17-plan` の土台 0405944 と、1.6.1 の V の候補（`r161-w-v` 0221533・`r161-w-v2` 07f75ab。どちらも 0405944 に B3 の手書きの参照 2 行を足した物）との差は、`docs/R1_6_1.md`・`docs/R1_6_1_CONTRACT.md`・`tools/shots/ink_ref_xcui.tsv` の 3 つだけ【事実: `git diff --name-status`、12/22 12 時台】。0405944 は両方の祖先。`Sources`・`TegakiKit`・`Tests` は同じなので、`TESTS_1_6_1` の blob（§5.1）と D0 の関門 8 はそのまま成り立つ【推定: V の commit がこの候補のどちらかなら】。
+  2. **S0**: `r17` の最初の commit は、1.6.1 の V の確かめた commit の上に `r17-plan` を `--no-ff` で merge した物（docs だけ。件名の頭に `[skip ci]`）。docs のぶつかり（`docs/M7_PLAN.md` の 1.6 の行など。D78 を書いた時の申し送り）はリードが解いて、`docs/R1_7.md` に記録する。続けて、手元の D0 の作業の枝 `r17-w-d0`（c2〜c4。`r17-plan` c8445fe の上）を `--no-ff` で入れる。入れる前に、`tools/l10n/ja-baseline-ref-1.7.txt`（今は仮に 0221533）と `TESTS_1_6_1` の 5 行を、V の確かめた commit で見直す。
+  3. S0 の直後に、`git diff <1.6.1 の V の確かめた commit> <r17 の頭> -- Sources TegakiKit Tests tools .github project.yml` が空である事を確かめる（`r17-plan` は docs だけ）。空でなければ止めて読む。
+  4. **1.6.1 の V の後に 1.6.1 のコードが替わった時**（審査で戻されて直した時、見直しで直した時）: 新しい 1.6.1（`r161` の頭）を `r17` へ `--no-ff` で merge する（rebase しない。履歴を書き替えない）。入れた後に、`git diff --name-status <前の 1.6.1 の確かめた commit> <新しい 1.6.1 の確かめた commit> -- Tests` で `TESTS_1_6_1` の 5 つの blob と、ほかに足された・替わったテストが無い事を確かめ直し（替わっていたら表を作り直して記録に書く）、span-compat の 4 つの版 × 4 つのフォルダと K の段（`swift build`・`swift test`・KitChecks）を回し直す。基準（J-4 の写し・§5.6 の数）を新しい 1.6.1 の確かめた commit とその run に替え、D0 の関門からやり直す（V の後なら V から。§8.5）。build.yml がぶつかったら、`r161` の字を先に取り、`r17` の配線をその上に足し直す（§6.1 の配線の表で数を確かめる）。
+  5. **通しの run は `r161` と `r17` を合わせて同時に 1 つだけ**（`rerun --failed` の間も、Duo・変異の run も含む。§6.2）。1.6.1 の run（V・Duo・審査で戻された時の直し・D5 の main の CI）が先。
+  6. **ビルドの番号**: 番号は testflight.yml の run の番号（`github.run_number`）で、版をまたいで増える【事実: testflight.yml:15・:295】。1.7 の最初の TestFlight は 1.6.1 の最後のビルドより大きい番号になる。1.6.1 が 1.7 の TestFlight の後に作り直されると、その番号は 1.7 のビルドより大きくなる。だから 1.7 の道具はビルドを**番号だけでなく版の字（`1.7`）と id で**確かめ、1.6.1 の作り直しのビルドは T0b で `OLD_BUILDS`・`OLD_NAMES` に足す（§8.4）。
+  7. **1.6.1 の審査の間は 1.7 を審査に出せない**（1 つのアプリで審査に出せる版は 1 つずつ）。D4 は今までどおり、**1.6.1 が READY_FOR_SALE** になり、1.6.1 の D5 で `r161` が main にまとまった後（0q-3・D4 の関門 6）。
+  8. **1.6.1 の D5 の後、1.7 の D4 の前**に、main（1.6.1 のまとめの後）を `r17` へ `--no-ff` で取り込む（rebase しない）。取り込んだ後に `git diff <1.7 の確かめた commit> <r17 の頭> -- Sources TegakiKit Tests tools .github project.yml` が空である事を見る（1.6.1 の D5 は docs だけを足す形）。空でなければ止めて読む（コードが替わったなら V からやり直す）。
+  9. **1.6.1 の V を待つ間**は、`r17` を作らない・push しない。手元で進めてよいのは、(a) この契約の見直しと直し、(b) 手元の試し MP（§3.18。12/22 に済み。§3.19）、(c) Kit の部分（役 K）の手元の作業の枝 `r17-w-kit`（`r17-plan` の頭から。push しない。12/22 に済み。§8.1 の K の行）、(d) D0 の配線の手元の作業の枝 `r17-w-d0`（push しない）、(e) 文の下書き（手元の作業の枝。push しない）。1.6.1 は `TegakiKit` を替えていない【事実: `git diff da70603 0405944 -- TegakiKit` は空。0221533・07f75ab でも同じ】ので、後で `r17-w-kit` を `r17-w-all` へ `--no-ff` で入れる時に Kit のファイルはぶつからない【推定: 1.6.1 の V までに `TegakiKit` が替わらない限り。D0 の関門 8 で見る】。アプリの部分は手元で組めない（XcodeGen が無い。C16 §8.1）ので `r17` の D0 の後。
 - 版: `project.yml:23` を D0 で `"1.7"` に。`CURRENT_PROJECT_VERSION`（:24）は替えない（ビルドの番号は testflight.yml が付ける）。ビルドは **1.6.1 のビルドの番号 ＋1 以上**（1.6.1 は 39 以上の見込み。T0a で当てはめる。0q-36）。
 - 下限は iOS・iPadOS 17.0（`project.yml:21`）【事実】。CI は Xcode 27.2・iOS 27.2 のシミュレータ（C16 §1.1）。本人の端末は 27.3。
 - iCloud のコンテナは今の 1 つ（`project.yml:119` の注。[M4.md](M4.md) の (2) と同じ物）【事実】。権限（entitlements）は替えない。
@@ -124,8 +129,8 @@
 
 | # | 何をする | 決定 | 役 | 段 |
 | --- | --- | --- | --- | --- |
-| 1 | 版 1.7、凍結の表 `TESTS_1_6_1`、CI の配線、J-4 の基準 | 0q-2・0q-34・0q-36 | C | D0 |
-| 2 | 項目の形（`PaperItem`）と集める関数（`PaperItems`・`DayContents`）、KitChecks の守り、互換の見本と `FIXTURES_1_7`、span-compat の期待の表 | 0q-7・0q-8・0q-35 | K | 手元（`r17-w-kit`）→ D1 |
+| 1 | 版 1.7、凍結の表 `TESTS_1_6_1`、CI の配線、J-4 の基準 | 0q-2・0q-34・0q-36 | C | D0（c2〜c4 は手元の `r17-w-d0` に用意。§1.1 の 2） |
+| 2 | 項目の形（`PaperItem`）と集める関数（`PaperItems`・`DayContents`）、KitChecks の守り、互換の見本と `FIXTURES_1_7`、span-compat の期待の表 | 0q-7・0q-8・0q-35・0q-74・0q-75 | K | 手元（`r17-w-kit`。12/22 に関門 ○。§8.1 の K の行）→ D1 |
 | 3 | 取り込み: 写真（縮める・向きを焼く・情報を外す）、画像のファイル、PDF（確かめ・1 ページの絵）、端末のファイルと表、絵の覚え | 0q-19・0q-20・0q-45 | M | D1 |
 | 4 | 同期: `MediaCloud` と CloudKit の adapter、送る・取る（2 段）、アカウントの確かめ、全て消す、掃除、容量不足、低データ、反映の前の形 | 0q-10〜0q-14・0q-25・0q-26・0q-37 | M | D1 |
 | 5 | 紙の項目の段（月・週・日）、ページの PDF の書き出し、伸びる欄の高さ | 0q-17・0q-46 | P | D1 |
@@ -168,7 +173,7 @@
 | 出し方の道具（`asc161`・`confirm161`・`d4watch161`・`d3-161`・`d3env161.sh`） | 写して 1.7 の物を作る（T0a・T0b。§8.4）。1.6.1 の道具と見張りは 1.6.1 の D5 を記録するまで 1 字も替えない | A・リード | T0a・T0b |
 | B3 の手書きの参照 2 行（`tools/shots/ink_ref_xcui.tsv`。1.6.1 が V の前に替える） | 1.6.1 の V の木の物を基準にする。1.7 で予定の画面は替わらないので替わらない見込み【推定】 | C | D1 |
 | span guard（`tools/ci/span-guard.sh`、1.6.1 の L13） | そのまま使う。ログの「span guard: 」の行 0 を V の宣言に写す | C | V |
-| 1.6.1 の D5 の後片付け（`r161` を main へ、Web の SUPPORT、日本の店） | 1.6.1 の契約のとおり。1.7 はそれを待って `r17` を作る（§1.1） | リード | — |
+| 1.6.1 の D5 の後片付け（`r161` を main へ、Web の SUPPORT、日本の店） | 1.6.1 の契約のとおり。1.7 の D4 はそれを待ち、その main を D4 の前に `r17` へ `--no-ff` で取り込む（§1.1 の 7・8。第 3 版。`r17` を作るのは 1.6.1 の V の直後） | リード | D4 の前 |
 | 1.6.1 の契約の申し送り（訳す人への注 0n-33） | 1.7 は予定の画面のキーを替えないので、そのまま送る | X | — |
 
 ### 1.6 1.8 への約束（1.7 で決めて替えない。0q-3。D78 §1.3 の 10）
@@ -199,21 +204,21 @@
 | `TegakiKit/Sources/InkModel/PaperItem.swift` | 新 | K | 項目の型（`PaperItem`・`PaperItemKind`・`LabelColor`・`LabelSize`）、JSON の読み書き、`PaperItemEdit`（足す・写しと墓標・消す。§3.3） |
 | `TegakiKit/Sources/InkModel/PaperItems.swift` | 新 | K | 集める関数（ページの項目・日の項目・四角に重なる項目・重なりの順・ページの中へ寄せる・項目の下端・1 ページの上限） |
 | `TegakiKit/Sources/InkModel/DayContents.swift` | 新 | K | ある日の中身の数（予定・手書きのページ・写真・PDF・札） |
-| `TegakiKit/Sources/KitChecks/` の新しいファイル（例 `PaperItemChecks.swift`） | 新 | K | `InkTool` は pen・marker だけ、項目の往復・merge・墓標・線の予算（K-9）・遅れた時計 |
+| `TegakiKit/Sources/KitChecks/` の新しいファイル（`PaperItemChecks.swift`・`CompatSpan17Fixtures.swift`）と `main.swift` の口 | 新・替 | K | `InkTool` は pen・marker だけ、項目の往復・merge・墓標・線の予算（K-9）・遅れた時計（節「paper items (1.7)」）。見本を書く口 `--write-compat-span-17 [<フォルダ>]`（`--out <フォルダ>` も読む）。`Package.swift` は替えない（第 3 版。K の作り） |
 | `TegakiKit/Tests/InkModelTests/PaperItemTests.swift`・`PaperItemsTests.swift`・`DayContentsTests.swift` | 新 | K | §5.4 |
 | `TegakiKit/Tests/Fixtures/compat-span-17/`（見本 8 つと `MANIFEST`） | 新 | K | 互換の見本（§4.2） |
 | `tools/span-compat/v10`〜`v13/Version.swift`・`Probe/main.swift`・`run.sh`・`AppTests/Real123LedgerTests.swift`・`Real13LedgerTests.swift` | 替 | K | 新しいフォルダ `compat-span-17` の期待（描く線の数）と読み。`run.sh` の 4 つ目の引数に足す（1.4.3 の `compat-span-143` と同じ形）。これらが凍結の表に無いことは D0 で確かめる（関門 15） |
 | `tools/span/TESTS_1_6_1.sha256`・`tools/span/FIXTURES_1_7.sha256` | 新 | C | 凍結の表（§5.1） |
-| `Sources/TegakiCalendar/Media/MediaStore.swift` | 新 | M | 端末の本体・縮小版・表（`state.json`）、絵の覚え（`image(sha:pixels:)`、64 MB）、合計、全部消す |
+| `Sources/TegakiCalendar/Media/MediaStore.swift` | 新 | M | 端末の本体・縮小版・表（`state.json`）、絵の覚え（`image(sha:pixels:)`。予算で解く大きさを決め、合計 64 MB。返すのは普通のビットマップに焼いた絵。§3.10・0q-61・0q-62）、合計、全部消す |
 | `Media/MediaRules.swift` | 新 | M | 状態と遷移の純粋な関数（§3.7 の表）、掃除の 4 条件 |
 | `Media/MediaCloud.swift`・`Media/InMemoryMediaCloud.swift` | 新 | M | iCloud の口（protocol）と、テストの身代わり（`Sync/InMemoryCloudDatabase.swift` と同じ形） |
 | `Sync/CloudKitDatabase.swift` | 替（**末尾に新しい行だけ**） | M | `CloudKitMediaCloud`（ゾーン `tegaki-media`、種類 `Media`、asset はファイルの URL のまま、誤りは今の `CloudKitDatabase.map`）。**CloudKit を import するファイルは今の 1 つのまま**（0q-11） |
 | `Media/MediaSync.swift` | 新 | M | 送る列・取る列（縮小版 → 本体の 2 段）、アカウントの確かめ、全て消す、掃除、容量不足、低データ |
 | `Media/PhotoImport.swift`・`Media/PDFImport.swift` | 新 | M | 取り込み（§3.8・§3.9） |
 | `Media/MediaExport.swift` | 新 | M | 「写真と PDF を書き出す」の zip（§3.11） |
-| `Paper/PaperItemsLayer.swift` | 新 | P | 紙の項目の段（写真の縁と影、PDF の札、文字の札、まだ届いていない枠）。9 分割の影の絵 1 枚 |
+| `Paper/PaperItemsLayer.swift` | 新 | P | 画面: 項目の層（項目 1 つに `CALayer` 1 つ。写真・PDF は焼いた絵を `contents` に、影は `shadowPath`、札は層の `draw(in:)` でベクタの字）と、予定と今の線の層（項目がある時だけ）。ページの PDF: 同じ順の CPU の描き方（写真の縁と影は 9 分割の縁の 8 枚だけ、PDF の札、文字の札、まだ届いていない枠）。§3.10・0q-59 |
 | `Paper/PaperItemsBoard.swift` | 新 | P・G | 画面が開いているページの項目を page id ごとに置く覚え（保存しない・同期しない。作り直せる）。替わった page id を `didChange` で知らせる（§3.10） |
-| `Paper/PaperView.swift`・`MonthPaper.swift`・`WeekPaper.swift`・`DayPaper.swift` | 替 | P | 描く順に項目の段（項目が無い時は何も描かない）。項目は描く時に各ページの `layout.pageId` で `PaperItemsBoard` から読む（紙の中身の型には足さない。横つなぎの窓 `PaperSpan.window(for:focus:)` は layout だけから紙を作るため）。`PaperItemsBoard.didChange`・`MediaStore.imageDidArrive` の観察（`MemoPaperStyle.didChange` と同じ形。自分のページの id が入っている時だけ描き直す） |
+| `Paper/PaperView.swift`・`MonthPaper.swift`・`WeekPaper.swift`・`DayPaper.swift` | 替 | P | 項目がある紙は、`PaperView` の `draw` で紙だけを描き、子の層に項目の層と予定と今の線の層を置く（§3.10。第 3 版）。紙の 3 ファイルは「紙の部分」と「予定と今の線の部分」を別々に呼べる形にする（呼ぶ順と字の描き方は今のまま）。項目が無い時は今と同じ 1 枚（`draw` で全部、子の層を作らない）。項目は描く時に各ページの `layout.pageId` で `PaperItemsBoard` から読む（紙の中身の型には足さない。横つなぎの窓 `PaperSpan.window(for:focus:)` は layout だけから紙を作るため）。`PaperItemsBoard.didChange`・`MediaStore.imageDidArrive` の観察（`MemoPaperStyle.didChange` と同じ形。自分のページの id が入っている時だけ描き直す） |
 | `Export/PDFPageRenderer.swift` | 替 | P | ページの PDF に項目（JPEG・札の字はベクタ。項目は `PaperView.itemsOverride` で渡す）。メモ欄（月の `memo`、週・日の `extra`）を「手書きか項目がある時」に入れる（§3.3。新しい引数 `itemBottoms`、既定 nil で今の形） |
 | `Views/ItemHit.swift` | 新 | G | 当たりの純粋な関数（§3.2 の R1） |
 | `Views/PaperItemDragController.swift` | 新 | G | 持ち上げ・動かす・大きさ・消す・↶ の 1 枠・長押しのメニュー |
@@ -246,15 +251,16 @@
 public enum PaperItemKind: String, Sendable, CaseIterable { case photo, pdf, text }
 public enum LabelColor: String, Sendable, CaseIterable { case yellow, rose, sage, sky, stone }   // 名で持つ。知らない名は yellow で描く（書き替えない）
 public enum LabelSize: Sendable, CaseIterable { case small, medium, large
-    public var lu: Double { get }                       // 12・16・22【見込み。MP-9】
-    public static func nearest(lu: Double?) -> LabelSize  // nil・知らない値は medium
+    public var lu: Double { get }                       // 12・16・22（MP-9 で確かめた。第 3 版）
+    /// nil・0 以下・有限でない → medium。ほかは 12・16・22 の近い段（14 と 19 のちょうど真ん中は medium）。書き替えない（第 3 版）
+    public static func nearest(lu: Double?) -> LabelSize
 }
 public struct PaperItem: Equatable, Sendable {
     public var id: String                 // 小文字の UUID（K-10）
     public var kind: PaperItemKind
     public var cell: String               // 真ん中の下のマス。月: YYYY-MM-DD か memo、週・日: grid か extra
     public var rect: CGRect               // lu、マスの左上から（K-4）
-    public var t: Int64                   // 置いた時刻 ms
+    public var t: Int64                   // 置いた時刻 ms。凍結の InkPage.updatedAt・InkStroke.t は Int（Kit は Int64 で持ち、0..<10^15 に寄せて渡す。第 3 版）
     public var dev: String?
     public var day: String?               // YYYY-MM-DD。月の memo・週の extra は nil
     public var img: String?               // photo・pdf: 描く絵の sha256（64 字の 16 進）
@@ -263,12 +269,21 @@ public struct PaperItem: Equatable, Sendable {
     public var text: String?, color: String?, size: Double?                     // text（color は名のまま持つ）
     /// 必須: id・tool・cell・rect（4 つの有限な数、w と h は 0 より大きい）・t。photo と pdf は img（16 進 64 字）、text は text。
     /// ほかは任意（§3.3 の「必須の鍵」）。必須が欠けた・形が違う → nil（描かない・残す）。1.3 の凍結の fixture の 2 つは描かれる。
+    /// 第 3 版（K の作りで足した決まり）: rect の値は ±100,000 lu の中、t は 0 以上 10^15 未満、img・doc は小文字の 16 進 64 字。
+    /// id は読む側では広く（空でない 128 バイトまで。ほかの版の項目も描いて残す）、書く側だけ isWritableId で狭く。
     public init?(id: String, json: JSONValue)
+    /// 書く id（K-10）: 小文字の UUID（InkStroke.newId() の形、36 字。| と ~ は入らない）。第 3 版
+    public static func isWritableId(_ id: String) -> Bool
+    /// 書くマス（K-1）: allday で始めない。第 3 版
+    public static func isWritableCell(_ cell: String) -> Bool
 }
 public enum PaperItemEdit {
-    /// unknownStrokes[id] = json、updatedAt = max(updatedAt + 1, now)（時計の進んだページでも必ず替わる。§3.4）。
+    /// unknownStrokes[id] = json、updatedAt = max(updatedAt + 1, now)（時計の進んだページでも必ず替わる。§3.4。+ 1 は ms。D78 の「+1 秒」はこの契約が先）。
+    /// 断ってページを替えない時（第 3 版。K の作り）: id が書けない（isWritableId）・墓標がある・もう線か項目である、json が項目として読めない、
+    /// cell が allday で始まる（K-1）、ページが InkPage.maxStrokes に届いている。1 ページ 30 個の上限はアプリの側（PaperItems.room でお知らせ）。
     public static func add(_ json: JSONValue, id: String, to page: InkPage, now: Int64) -> InkPage
     /// 新しい id の写し（元の JSON の鍵を全部保ち、`change` が替える鍵だけ書き替える）＋元に墓標（K-2）。updatedAt を上げる。
+    /// 断る時: id が生きた項目でない、newId が書けない・id と同じ・もう線か項目か墓標である、写しが項目として読めない、写しの cell が allday で始まる。
     public static func replace(id: String, newId: String, in page: InkPage, now: Int64,
                                change: (inout [String: JSONValue]) -> Void) -> InkPage
     /// InkPage.remove(ids:at:) と updatedAt。
@@ -282,7 +297,11 @@ public enum PaperItems {
     public static func items(on day: String, pages: [InkPage]) -> [PaperItem]
     public static func items(in page: InkPage, layout: any PageLayout, intersecting rect: CGRect) -> [PaperItem]
     public static func clamped(_ rect: CGRect, cell: String, layout: any PageLayout) -> CGRect   // 持ち主のページの紙の中へ
-    public static func bottom(of page: InkPage, layout: any PageLayout) -> CGFloat?               // 伸びる欄の高さに足す下端
+    /// 伸びる欄（月の memo・週と日の extra）の項目の、寄せる前の maxY（0 以上）。項目が無い・年・その欄の無い layout は nil。
+    /// 月の memo はページの PDF のためだけ（画面の月・年は広げない。0q-46・0q-52）。第 3 版（K の作り）
+    public static func bottom(of page: InkPage, layout: any PageLayout) -> CGFloat?
+    // 第 3 版（K の作りで足した物）: count(in:)・room(in:)（30 − 数、0 以上）・drawsBefore(_:_:)（t、同じなら id）・
+    // paperRect(of:layout:)・place(paperRect:layout:)（年は nil）・day(pageId:cell:rect:)
 }
 
 // TegakiKit/Sources/InkModel/DayContents.swift (K)
@@ -290,7 +309,9 @@ public struct DayContents: Equatable, Sendable {
     public var timedEvents: Int, allDayEvents: Int
     public var inkPageIds: [String]
     public var photos: Int, pdfs: Int, labels: Int
-    public static func make(day: String, events: [LayoutEvent], pages: [InkPage]) -> DayContents
+    /// 予定の数え方に時間帯が要るので calendar を持つ（既定 DayKey.deviceCalendar。契約の呼び方のまま組める。第 3 版）
+    public static func make(day: String, events: [LayoutEvent], pages: [InkPage],
+                            calendar: Calendar = DayKey.deviceCalendar) -> DayContents
 }
 
 // Sources/TegakiCalendar/Media/MediaRules.swift (M) — 純粋
@@ -338,6 +359,8 @@ protocol MediaCloud: Sendable {
 @MainActor final class MediaStore {
     static let imageDidArrive: Notification.Name
     func image(sha: String, pixels: CGFloat) -> CGImage?     // 覚えに無ければ nil を返し、裏で解いて imageDidArrive（本体も縮小版も無ければ取る列へ）
+    // 返す絵は普通のビットマップに焼いた物（CGContext に 1 回描いた物）。CGImageSourceCreateThumbnailAtIndex の結果をそのまま返さない
+    // （HEIC の元からの絵は解かれないまま残り、使うたびに元を解き直す。MP-1）。解く大きさは予算で決める（§3.10。0q-61・0q-62。第 3 版）
     /// 同じ覚えを使い、待って解く（ページの PDF・大きく見る画面の前・書き出し）。fetchBody が真なら本体を取りに行く。
     /// 本体が無い（オフライン）時は縮小版、それも無ければ nil（呼ぶ側が枠を描く）。
     func loadImage(sha: String, pixels: CGFloat, fetchBody: Bool) async -> CGImage?
@@ -424,7 +447,7 @@ enum PaperItemMenu {
 ### 3.2 手の操作の決まり（D78 §2 の 1.7 の部分。0q-4）
 
 - **R0 入力の役**: Pencil は書くだけ（項目を持ち上げない・開かない・動かさない）。指（「指でも書く」オフ）はスクロール・タップで開く・長押しで持ち上げ・選んだ物を動かす・四隅。指（オン）は 1 本で書く・タップで開く（点は消す）・0.7 秒の長押しで持ち上げ（その線は捨てる。1.5 と同じ）。2 本の指は紙のスクロールとピンチ（項目の大きさを変えない。持ち上げ・つまみの最中に 2 本目が触れたら、書かずに元へ戻す）。ポインタはつまみに届く（紙の上の持ち上げは今どおり届かない）。「指でも書く」の値で決め、端末の種類では決めない。
-- **R1 層と当たり**: 描く層は 紙（地・罫・格子・日付・メモ欄）→ **項目** → 予定の箱 → 今の線（今どおり箱の上【事実: WeekPaper.swift:73-75、DayPaper.swift:88-91】）→ 手書き → 投げなわ・選びの重ね。当たりは 予定 ＞ 項目（`t` の新しい方、同じなら `id` の大きい方）＞ 日付の字の枠 ＞ 紙。`ItemHit.target` 1 つで決め、表でテストする（`ItemHitTests`）。
+- **R1 層と当たり**: 描く層は 紙（地・罫・格子・日付・メモ欄）→ **項目** → 予定の箱 → 今の線（今どおり箱の上【事実: WeekPaper.swift:73-75、DayPaper.swift:88-91】）→ 手書き → 投げなわ・選びの重ね。画面では、この順を `PaperView` の中の層で組む（紙 ＝ `PaperView` の `draw`、その上に項目の層、その上に予定と今の線の層、手書きは今どおり上の `PKCanvasView`。項目が 0 の紙は今の 1 枚のまま。§3.10・0q-59。第 3 版）。当たりは 予定 ＞ 項目（`t` の新しい方、同じなら `id` の大きい方）＞ 日付の字の枠 ＞ 紙。`ItemHit.target` 1 つで決め、表でテストする（`ItemHitTests`）。
 - **R2 タップ**: 項目は開く（写真・PDF は大きく見る、札はシート）。予定・日付・空いた所は今どおり。
 - **R3**: 選んだ物・メニューが出ている時、外の最初のタップは消すだけ（1.5 §3.5 と同じ）。選んだ物そのもののタップは開く。単タップの待ち（週・月・年の約 0.3 秒）は今のまま。開いたタップの点を消すのは項目だけ（`tapLeavesPage` の閉包の中で `ItemHit.leavesPage` が項目の時だけ true、ほかは nil で今の `CalendarRootScreen.leavesPage` へ落とす。予定は今どおり残る。0q-5）。1.7 の新しいテストは項目の答えと「項目でない時は nil」だけを留め、予定のタップの答え（編集・点が残る）を留めない（1.8 が替える。§1.6 の 10）。
 - **R5 持ち上げ・大きさ**: 1.5 の認識器と数のまま（0.5／0.7 秒、10 pt、手のひら 68 pt、Pencil の後 1.5 秒、10 秒で選びが消える、端の自動スクロール）【事実: Ink/EventPress.swift:36-63】。画面の `eventAt` が項目にも当たりを返す（予定が先）。選んだ項目の本体のドラッグは、キャンバスの選びの道（`eventSelection` の四角）に乗せ、`selectionPart` の `.top`・`.bottom` は項目では本体の移動として読む。四隅は重ねの層の `ItemHandlesView`（0q-6）。Pencil がつまみに触れたら選びを消す（その 1 回は書かない。既知の小さな制限）。項目を選んでいる間は指で書かない（`.pencilOnly` の式に画面が渡す選びとして入る）。**項目を選んでいる間は、画面が `onEventGesture` の全部の場合（押し始め・動き・終わり・取り消し）を項目の controller（`PaperItemDragController`）へ回す**（今の `eventDrag.handle` は選んだ物の本体のドラッグを予定の選びとして受けるため。`PaperItemDragControllerTests` に「項目を選んでいる間の本体のドラッグが予定の controller に届かない」）。動かす・大きさ・削除の後は、1.5 の予定と同じ「取り消す」つきのお知らせ（`EventDragController` のお知らせの形。押すと ↶ と同じ 1 回を戻す）。投げなわ・予定ツール・指の消しゴムの間は持ち上げなし（今のまま）。回す操作なし。紙の上で PDF のページを送らない。
@@ -472,7 +495,7 @@ enum PaperItemMenu {
   1. 項目の操作は必ず `updatedAt = max(updatedAt + 1, 今)`（`PaperItemEdit` の中で。呼ぶ所で忘れられない形）。`+ 1` が要る: 時計の進んだ端末が書いたページ（updatedAt が今より先）では `max(updatedAt, 今)` は値を替えず、項目を足すだけでは線の数も墓標の数も替わらないので、`PageSignature` も替わらない（ちらつきがそのまま起きる）。
   2. `OnePageSession.applyRemote`（Span/OnePageSession.swift:167）で、merge の前後で項目の id の組か中身が替わった時は、updatedAt を `max(merged.updatedAt + 1, 今)` に上げる（項目の無いページの動きは替わらない）。`SpanSession` の届いたページの道も同じ（窓のページの updatedAt が上がり、窓のキャンバスが読み直す）。
   3. `ItemUpdatedAtTests`（両方の道）: 「写真を貼る → 1 本書く → 写真が残る」「時計の遅れた端末からの写真が届く → 1 本書く → 残る」「項目を動かす → 1 本書く → 写しだけが残り元は墓標」「updatedAt が今より 1 時間先のページに貼る → 1 本書く → 写真が残る」。RI-1・RI-2・RI-34 がこれで落ちる。
-- 読み直しのたびにキャンバスは PKDrawing を作り直す。項目の操作 1 回 ＝ 作り直し 1 回。線の多いページ（2,000 本）で時間を測る（MP-2）。
+- 読み直しのたびにキャンバスは PKDrawing を作り直す。項目の操作 1 回 ＝ 作り直し 1 回。線の多いページ（2,000 本）で時間を測った（MP-2。第 3 版）: 中央値 48〜76 ms、最大 99.2 ms（試しの台帳 ＋ `canvas.drawing` への代入 ＋ bind。PencilKit が後で描く分は入っていない）。R17 の手当て（操作の終わりにだけ上げる）は今は入れない。D1c の測り直し MP-2'（本物の `InkLedger`、最初に描き終わるまで）で **p95 100 ms 以下**を前に宣言して見る（§3.19。外れたら R17 の手当てを入れて版を上げる）。
 
 ### 3.5 1 ページの道と横つなぎの道
 
@@ -540,7 +563,7 @@ enum PaperItemMenu {
 - **掃除の 4 条件**（`mayDelete`、`sent: true` の物。全部）: (1) 全部のページを取り込み終えた後（凍結の `SyncEngine` から読める値で決める: `sync.state.zoneToken != nil`（最初の取り込みが済んだ）かつ `sync.snapshot.status == .synced`。`state` は `private(set)` で読める【事実: SyncEngine.swift:86】）、(2) 指されなくなった時刻（自前の表）が 30 日より前、(3) レコードの作られた日（サーバーの日時）も 30 日より前、(4) アカウントが確かめ済み。猶予は ↶（同じ `img` を新しい id で指し直す）と、遅れている端末のため。
 - 送っていない物（`sent: false`）と、iCloud を使っていない人（この端末のみ）の物は、(1)・(3)・(4) が永遠にそろわないので、(2) の 30 日だけで端末から消す（上の表の行）。
 - 掃除は前面に戻った時、1 日に 1 回まで（iCloud の物は通信できる時だけ）。
-- **走査**（`MediaSync.scan(pages:)`。入口が「ページが届いた時」だけだと、1.6.1 の時に届いたページ（iPad を先に 1.7 にし、iPhone は 1.6.1 のまま項目のあるページを受け取り、後で 1.7 にする、よくある順）・JSON の取り込み（`SyncEngine.importPages` の merge）・端末のバックアップからの復元（`state.json` は `synced` なのに本体は入っていない）・`Caches` の縮小版が消された時・送る途中で落ちた時に、ずっと「まだ届いていません」のままになる）: 起動の後（最初の取り込みの後）・取り込みの後は全ページ、前面に戻った時は前の走査から 10 分以上たっていれば全ページ。全ページの項目の `img`・`doc` と `state.json` と端末のファイルを突き合わせ、上の表の「走査」の行のとおりにする。`MediaStore.image` が本体も縮小版も無い sha に当たった時も取る列へ入れる。裏で、優先度は低く、ページは 1 つずつ読む（2,000 ページで 2 秒以内【見込み。MP-2 で測る】）。`MediaSyncTests` に「1.6.1 の時に届いたページ → 1.7 で起動 → 縮小版を取る」「復元（`synced` なのにファイルが無い）→ 取る」「取り込みの後に取る」。RI-29。
+- **走査**（`MediaSync.scan(pages:)`。入口が「ページが届いた時」だけだと、1.6.1 の時に届いたページ（iPad を先に 1.7 にし、iPhone は 1.6.1 のまま項目のあるページを受け取り、後で 1.7 にする、よくある順）・JSON の取り込み（`SyncEngine.importPages` の merge）・端末のバックアップからの復元（`state.json` は `synced` なのに本体は入っていない）・`Caches` の縮小版が消された時・送る途中で落ちた時に、ずっと「まだ届いていません」のままになる）: 起動の後（最初の取り込みの後）・取り込みの後は全ページ、前面に戻った時は前の走査から 10 分以上たっていれば全ページ。全ページの項目の `img`・`doc` と `state.json` と端末のファイルを突き合わせ、上の表の「走査」の行のとおりにする。`MediaStore.image` が本体も縮小版も無い sha に当たった時も取る列へ入れる。裏で、優先度は低く、ページは 1 つずつ読む。**解く前に、ページのバイト列で鍵の字 `"img"`（引用符を含む 5 バイト）を探し、当たったページだけを解く**（必須。第 3 版。鍵の字は JSON の書き手の空白の入れ方に左右されない。線の鍵には無いので、余分に拾っても害は無い）。前面に戻った時の走査は**差分だけ**: 前の走査で読んだ updatedAt の一番大きい値より新しいページと、端末のファイルの数が表と合わないページだけを読む（起動の後と取り込みの後は全ページ）。2,000 ページの全ページの走査は 2 秒以内（MP-2: 全部を解くと普通のページで 2.57〜2.68 s・重いページで 16.3〜16.8 s、前さがしありで 0.38〜0.62 s と 1.76〜1.94 s。結果の数は同じ。§3.19）。`MediaSyncTests` に「1.6.1 の時に届いたページ → 1.7 で起動 → 縮小版を取る」「復元（`synced` なのにファイルが無い）→ 取る」「取り込みの後に取る」。RI-29。
 - **送り直しの表**（`MediaRules.retry`。`CloudError` ごと）:
 
 | 誤り | 扱い | 戻る時 |
@@ -564,34 +587,44 @@ enum PaperItemMenu {
 
 ### 3.8 写真の取り込み（0q-19）
 
-- `PhotosPicker`（SwiftUI。別のプロセスで動き、許可を求めない）、1 回に 10 枚まで、選んだ順に並べる。受け取りは `FileRepresentation`（`Transferable` で URL として受ける。`loadTransferable(type: Data.self)` で丸ごと読まない: 48 MP や ProRAW では、全部を解く形で 200 MB 近くになる）。iOS 27 以上では撮影場所を外す指定（`PHPickerMetadataOptions.removeLocation` 相当）も付ける（二重の守り。PLAN_PHOTO_TEXT の撮影場所の決め）【未確認: SwiftUI の `PhotosPicker` から指定できるか。MP-5。できなければ `PHPickerViewController` の包みにするかを MP-5 の後に決めて版を上げる】。
-- 画像のファイル（`fileImporter`）は **50 MB と 1 億画素まで**（先に `CGImageSourceCopyPropertiesAtIndex` で画素の数を読み、解く前に断る。画像の爆弾）。超えたら「この画像は大きすぎて貼れません」（`import.imageTooLarge`）。
-- 1 枚ずつ裏で: `CGImageSourceCreateThumbnailAtIndex`（`kCGImageSourceThumbnailMaxPixelSize` 2,048、`kCGImageSourceCreateThumbnailWithTransform` true、`kCGImageSourceCreateThumbnailFromImageAlways` true）で、向きを焼き込みつつ長い辺 2,048 px へ縮めて解く（大きな画像を全部解かない。小さい物は縮めない）→ 画素だけを新しいファイルに書く（撮影場所・日時・機種などの情報は付かない。元のファイルの情報を写さない）→ sha256 → `media/<sha>.heic`（HEIC が書けない時は `.jpg`。MP-10）→ 縮小版 512 px の JPEG を `Caches`。
+- `PhotosPicker`（SwiftUI。別のプロセスで動き、許可を求めない）、1 回に 10 枚まで、選んだ順に並べる。受け取りは `FileRepresentation`（`Transferable` で URL として受ける。`loadTransferable(type: Data.self)` で丸ごと読まない: 48 MP や ProRAW では、全部を解く形で 200 MB 近くになる）。撮影場所を外す指定 `.photosPickerMetadataOptions([.removeLocation])` を SwiftUI の `PhotosPicker` に付ける（二重の守り。PLAN_PHOTO_TEXT の撮影場所の決め。使える版だけ `#available` で。下の版でも画素だけの書き直しで外れる）。MP-5 で 27.2・27.3 とも、付けると GPS が 10 枚中 0 枚になり選ぶ画面の下に「位置情報なし」と出た（付けないと見本の 4 枚に GPS が残った）。`PHPickerViewController` の包みは要らない（第 3 版。0q-67）。**`preferredItemEncoding: .current`** を指定する（`.automatic` だと HEIC が JPEG に変えて渡され、4.1 MB・1 回は 2.4 秒かかった。`.current` なら HEIC のまま 2.8 MB。MP-5）。`isOriginalFile` はいつも偽（読まない）。
+- 画像のファイル（`fileImporter`）は **50 MB と 1 億画素まで**（先に `CGImageSourceCopyPropertiesAtIndex` で画素の数を読み、解く前に断る。画像の爆弾）。超えたら「この画像は大きすぎて貼れません」（`import.imageTooLarge`）。MP-1 で、1 億画素を超える 12000×9000 の PNG と 10500×9600 の JPEG は解く前に断られ（0.008〜0.09 s、メモリの増え 0.1 MB 以下）、60 MB の PNG は大きさで断られた。
+- 1 枚ずつ裏で: `CGImageSourceCreateThumbnailAtIndex`（`kCGImageSourceThumbnailMaxPixelSize` 2,048、`kCGImageSourceCreateThumbnailWithTransform` true、`kCGImageSourceCreateThumbnailFromImageAlways` true）で、向きを焼き込みつつ長い辺 2,048 px へ縮めて解く（大きな画像を全部解かない。小さい物は縮めない）→ **できた絵を普通のビットマップ（8 ビット・sRGB の `CGContext`）へ 1 回描いて焼く**（第 3 版。0q-62。HEIC の元から `CGImageSourceCreateThumbnailAtIndex` で作った絵は、`kCGImageSourceShouldCacheImmediately` を付けても解かれないまま残り、使うたびに元のファイルを解き直す。MP-1: 48 MP の HEIC は焼きありで 1.18〜1.34 s、焼きなしで 2.24〜2.36 s）→ 画素だけを新しいファイルに書く（撮影場所・日時・機種などの情報は付かない。元のファイルの情報を写さない。合格の形は §3.18 の MP-6 の許す鍵の一覧）→ sha256 → `media/<sha>.heic`（品質は `kCGImageDestinationLossyCompressionQuality` **0.8 を明記**。シミュレータでは指定しない既定と 0.8 がバイトまで同じだったが、既定には頼らない。0q-65。HEIC が書けない時は `.jpg`、同じく 0.8。MP-10）→ 縮小版 512 px の JPEG を `Caches`。
 - Live Photos は静止画だけ。透けた画像は白の紙の上に合わせる。HDR は SDR で描く。RAW は ImageIO が読める時だけ。読めない物は「この写真は貼れません」（その 1 枚だけ。ほかは貼る）。
-- 1 枚 0.3〜1 MB の見込み【見込み。MP-1】。
-- 取り込みの時間・メモリ: 1 枚 1 秒以内、同時に 1 枚（10 枚で 10 秒以内。間は紙に枠と回る印）、取り込みの間の最大の `phys_footprint` 150 MB 以下【見込み。MP-1】。
+- 1 枚の大きさ: MP-1 で HEIC の平均 0.297 MB、最大 1.174 MB（4 台 × 20 枚）。
+- 取り込みの時間・メモリ（第 3 版。0q-63。MP-1 の結果から線を書き直した）: **24 MP までの写真は 1 枚 1 秒以内**、**48 MP の HEIC はシミュレータで 1 枚 1.5 秒以内**（シミュレータは HEVC をソフトで解く。MP-1 で 1.18〜1.34 s。20 枚中 19 枚は 0.07〜0.76 s）、同時に 1 枚（**10 枚で 10 秒以内**。MP-1 の 20 枚の合計は 6.8〜8.0 s。間は紙に枠と回る印）。メモリは、**取り込みで増える `phys_footprint` が取り込みの前の値から 100 MB 以下**（MP-1 の試しのアプリで、最大 81〜95 MB のうち試しのアプリの起動の分 12〜21 MB を除いて 75 MB 以下。第 2 版の「最大 150 MB 以下」は試しのアプリの数で、アプリ本体の起動の分の上に足す形に言い直した）。数はシミュレータの物で、実機は §9 で見る。
 - 取り込みの途中で見出しのページが替わった時は §3.5 の貼る先のとおり（まだ足していない物はやめてお知らせ）。
 
 ### 3.9 PDF の取り込み（0q-15・0q-20。お尋ね 1 のア＝書類の札）
 
 - 入口: 「ファイル」（`fileImporter`、`[.pdf, .image]`）。セキュリティの範囲の URL は、手元の写しへ移すまでだけ開く。
-- 確かめ: 20 MB まで（超えたら「大きすぎて貼れません（20 MB まで）」）。**開くのに鍵が要る PDF（`PDFDocument.isLocked` が真）**・ページが 0・読めない PDF は「この PDF は貼れません」。権限だけの暗号（`isEncrypted` が真で `isLocked` が偽。明細などに多い）は断らない。ページ数の限りは置かない。
+- 確かめ: 20 MB まで（超えたら「大きすぎて貼れません（20 MB まで）」）。**開くのに鍵が要る PDF（`PDFDocument.isLocked` が真）**・ページが 0・読めない PDF は「この PDF は貼れません」。権限だけの暗号（`isEncrypted` が真で `isLocked` が偽。明細などに多い）は断らない。ページ数の限りは置かない。**「ページ 0」の扱い**（第 3 版。MP-4）: 正しい 0 ページの PDF は `PDFDocument` が nil を返すので、断りは「読めない」の枝で起きる（字は同じ「この PDF は貼れません」）。CG でページを作らずに閉じた物は白い 1 ページになり、貼れる。テストの名前と記録は「読めない（ページ 0 を含む）」と書く。200,000 pt のページも貼れた。
 - 作る物: 元の PDF（`kind` ＝ `pdf`、`thumb` は 1 ページ目の 512 px）と、表示ページの絵（`kind` ＝ `image`、長い辺 2,048 px、白の地）。項目は `tool` ＝ `pdf`、`img` ＝ 絵、`doc` ＝ 元、`page` ＝ 1、`pages` ＝ 全部、`name` ＝ ファイル名。
-- 信用できない PDF を解くのは取り込む時と表示ページを替える時だけ（保存の前、裏で）。絵は **2,048 px の固定の `CGContext`** に描く（メモリは画素の数で決まり、ページの大きさに比例しない）。1 ページごとに時間を見て、**1 ページ 10 秒**を越えたら諦める（「この PDF は貼れません」）。メモリは同じプロセスの中では途中で止められないので上限の数にせず、MP-4 で `phys_footprint` を前後で測って見込みを確かめる。ほかの端末は絵を受け取るだけ。ページの PDF の書き出しも絵を描く（元のベクタを描かない）。
-- 大きく見る: タップ・メニュー「開く」→ `QLPreviewController` に端末の元の PDF を渡す（全ページ・拡大・ページ送りは Quick Look の中）。Quick Look の書き込み（マークアップ）は `.disabled`（`previewController(_:editingModeFor:)`。§1.4 の「PDF に書き込んで保存し直さない」）。元が届いていなければ「まだ届いていません」と出して取りに行く。
-- 表示するページ: メニュー「表示するページ」→ ページの小さな一覧（`PDFPageChooser`。見えている所だけ作る `LazyVGrid`、縮小版は 1 つずつ裏で、同じ 2,048 px の決まりより小さい 256 px）から選ぶ → 新しい id の写し（`img`・`page`・`iw`・`ih`・`ib` を替える）＋墓標。前の絵は掃除の表で `orphan` へ。
+- 信用できない PDF を解くのは取り込む時と表示ページを替える時だけ（保存の前、裏で）。絵は **2,048 px の固定の `CGContext`** に描く（メモリは画素の数で決まり、ページの大きさに比例しない）。1 ページごとに時間を見て、**1 ページ 10 秒**を越えたら諦める（「この PDF は貼れません」）。**時間の線は 2 つに分ける**（第 3 版。0q-66。MP-4 は △）: 普通の PDF（MP-4 の 1 ページ・300 ページ・19.41 MB の画像だけ・縦横の混ざった 6 ページ・48.8 MP の JPEG の入った物）は 1 ページ目の絵が **3 秒以内**（MP-4: 7〜547 ms）。中身の重いページ（MP-4 の 14,400 pt・線 2 万本: 1 ページ目の絵が 2,783〜2,996 ms、書き出しまで入れて 3.1〜3.35 s）は 3 秒の線に入れず、10 秒の上限の中で回る。**1 秒を越えたら、写真の取り込みと同じ枠と回る印を紙に出す**（新しい字は作らない）。重さはページの大きさでなく中身の線の数で決まる（絵は 2,048 px の固定の文脈に描くため）ので、閾値はページの大きさでなく時間（1 秒）で決める。実機はシミュレータより遅いかもしれないので、§9 の行 5・9 の「長くて」には入れず、10 秒の上限で守る。メモリは同じプロセスの中では途中で止められないので上限の数にしない。MP-4 で、前後の `phys_footprint` の差は 1.5 MB 以下（最中の最大は +91 MB、台帳の最大は 114 MB 以下）、落ちた起こしは 0 だった。ほかの端末は絵を受け取るだけ。ページの PDF の書き出しも絵を描く（元のベクタを描かない）。
+- 大きく見る: タップ・メニュー「開く」→ `QLPreviewController` に端末の元の PDF を渡す（全ページ・拡大・ページ送りは Quick Look の中）。Quick Look の書き込み（マークアップ）は `.disabled`（`previewController(_:editingModeFor:)`。§1.4 の「PDF に書き込んで保存し直さない」。MP-5 で、5 ページ目まで送れ、マークアップのボタンが出ない事を見た）。元が届いていなければ「まだ届いていません」と出して取りに行く。
+- 表示するページ: メニュー「表示するページ」→ ページの小さな一覧（`PDFPageChooser`。見えている所だけ作る `LazyVGrid`、縮小版は 1 つずつ裏で、同じ 2,048 px の決まりより小さい 256 px。MP-4 で 300 ページの一覧は見えたセルだけ作られた: iPhone 累計 57/300、iPad 255/300）から選ぶ → 新しい id の写し（`img`・`page`・`iw`・`ih`・`ib` を替える）＋墓標。前の絵は掃除の表で `orphan` へ。
 - お尋ね 1 がイ（全ページを写真として並べる）になったら §8.5 の表のとおり。
 
 ### 3.10 紙の見た目（0q-17・0q-21。D78 §7）
 
-- 描く順: 月・週・日の紙（`MonthPaper`・`WeekPaper`・`DayPaper`）で、格子・日付・メモ欄の後、予定の前に `PaperItemsLayer` を挟む（月は終日のバーの前、週・日は予定の箱の前。今の線は今どおり箱の後＝上【事実: WeekPaper.swift:73-75、DayPaper.swift:88-91】）。**項目の無い紙は 1 画素も替えない**（項目が 0 の時は段を呼ばない。J-4 で 0 差を関門に。RI-15）。
+- 描く順: 月・週・日の紙（`MonthPaper`・`WeekPaper`・`DayPaper`）で、格子・日付・メモ欄の後、予定の前に項目（月は終日のバーの前、週・日は予定の箱の前。今の線は今どおり箱の後＝上【事実: WeekPaper.swift:73-75、DayPaper.swift:88-91】）。**項目の無い紙は 1 画素も替えない**（項目が 0 の時は層を作らない。J-4 で 0 差を関門に。RI-15）。
+- **画面での組み方（第 3 版。0q-59。MP-2 と見直しの must 1）**: 写真と PDF を `PaperView.draw` の中で CPU で描かない（MP-2: 1 窓で、重ねた配置 269〜302 ms・2 倍 984〜1,024 ms・最大の倍率 1,076〜1,085 ms、散らした配置でも 52〜316 ms。`draw` の中の時間は文脈が `kCGContextTypeCoreAnimationAutomatic`（描く命令を後回しにする形）なので命令の記録の時間だけで、本当の描画は `displayIfNeeded` の中で起きる）。項目がある紙は、`PaperView` の中を 3 つに分ける:
+  1. `PaperView` 自身の `draw` は**紙だけ**（地・罫・格子・日付・メモ欄）。
+  2. その上の子の層 `itemsLayer`: 項目 1 つに `CALayer` 1 つを `(t, id)` の順に（`PaperItems.drawsBefore`）。写真・PDF は `contents` ＝ 焼いた `CGImage`（§3.8）、影は `shadowPath`（画面外の描き直しをしない）、PDF の札「PDF・12」は小さな子の層。**札も層**（`draw(in:)` で字をベクタで描き、`contentsScale` を倍率に合わせる。重なりの順を写真・PDF と 1 つの並びで守るため）。
+  3. さらに上の子の層 `eventsLayer`（**項目がある時だけ作る**）: 予定の箱・バーと今の線を `draw(in:)` で、今の `MonthPaper`・`WeekPaper`・`DayPaper` の予定の部分の描き方のまま描く。
+  - 手書き（凍結の `PKCanvasView`）は今どおり `PaperView` の上。凍結のキャンバスのビューの並びは替えない（子の層は `PaperView` の中だけ）。
+  - **項目が 0 の紙は今と同じ 1 枚**（`draw` で紙も予定も今の線も描き、子の層を作らない）。だから J-4 と凍結の画素のテストは 0 差（RI-15）。項目が 1 つ以上の時だけ紙と予定を分けるので、その紙の予定の画素は 1 枚の時と少し違いうる（項目のある紙は新しい写真だけで比べる）。
+  - MP-2 の目安（試しの層。札は CPU のまま描いたので層の下に隠れ、PDF の札は描いていない）: 項目 30 個を層にした `displayIfNeeded` の中央値は、開いた倍率 15.8〜16.2 ms（紙だけ 13.4〜15.3 ms）、2 倍 39〜41 ms（同 33〜36 ms）、最大の倍率 22〜29 ms（同 22〜25 ms）。試しの報告の読みは「紙だけより 2〜6 ms の増え」。シミュレータでは紙だけでも 16 ms を守れない。
+  - **描き直しの線（前に宣言する。0q-60）**: 項目 30 個（写真 20・PDF 5・札 5）の紙で、**項目による `displayIfNeeded` の増え分が、どの倍率（開いた・2 倍・最大）でも中央値 8 ms 以下（120 Hz の 1 コマ）、p95 16 ms 以下**。測るのは D1c の MP-2'（本物の `PaperView`・`PaperItemsLayer` を入れた試しのアプリ、iPad 13 のシミュレータ、`swiftc -O`）。紙だけの時間はこの線に入れない。外れたら、上限（30 個）を下げるか層の作りを直し、契約の版を上げる（線を緩めない）。
+- **予定の字と箱の下の地（第 3 版。0q-70。見直しの should）**: 予定の字・箱が項目に重なる所だけ、その下に紙の色の地（不透明度 0.85）を敷いてから予定を描く。月の予定は紙の上にじかに字を描くので字の外接の四角に、週・日の予定は箱に（過ぎた予定の箱は実際の不透明度が約 0.64 なので、箱の下に）。重ならない所は今のまま（項目の無い紙は 0 差）。`PaperItemsDrawTests` に「黒い写真と白い写真の上で、月の予定の字・週と日の箱の字（過ぎた予定を含む）と地のコントラストが 4.5:1 以上」。RI-39。MP-8 の試しの薄い箱では、写真の上の予定の字が 1.53:1 だった。
 - 項目は紙の中身の型に**足さない**。`PaperView` が描く時に各ページの `layout.pageId` で `PaperItemsBoard` から読む（§3.5 の「紙に届く道」。横つなぎの窓は layout だけから紙を作るので、中身の型に足すと既定の道で届かない）。ページの PDF は `PaperView.itemsOverride` で渡す。板が空の時は今の絵を 1 画素も替えない（凍結のテストは板に何も入れない）。`PaperItemsBoard.didChange` は、自分の描くページの id が入っている時だけ描き直しを頼む（`displayRequestCount` を増やさない）。
 - `draw` の中で絵を解かない。`MediaStore.image(sha:pixels:)` が覚えに無ければ枠を描いて、裏で解き、できたら `imageDidArrive` で描き直しを頼む（`PaperView` が `MemoPaperStyle.didChange` を観察するのと同じ形【事実: Paper/PaperView.swift:230-258】）。覚えは 64 MB まで、メモリの警告で捨てる。描き直しの回数を増やさない（`PaperViewTests` の `displayRequestCount`）。
+- **解く大きさは予算で決める（第 3 版。0q-61）**: 1 つの絵を解く画素の数 ＝ min(その項目の画面の画素（倍率 × 画面の倍）, 予算の取り分)。取り分 ＝ 64 MB ÷ 4 バイト ÷（見えている窓にかかる項目の数）。取り分が 512 px の縮小版より小さい時は縮小版で描く。倍率が落ち着いた後（ピンチの最中でない時）に決め直し、合計はいつも 64 MB 以下。MP-2 の覚えの大きさ（窓 1 枚、要る画素で解いた時）は、開いた倍率で重ねた配置 43.2 MB・散らした配置 4.7 MB、2 倍で 165.5 / 18.2 MB、最大の倍率で 142.9 / 47.5 MB だった（予算の形で 64 MB に収める。上限を上げる形は取らない）。
 - ページの PDF・大きく見る画面の前の絵・書き出しは、同じ覚えを使う `MediaStore.loadImage(sha:pixels:fetchBody:) async` で待って解く（§2.1）。オフラインで本体が無い時は縮小版で描き、それも無ければ枠（PDF にも枠と「まだ届いていません」）。`ItemWiringTests` が見る「絵を解くのは `Media/` の中だけ」はこのまま守れる。
-- まだ届いていない・解けていない: 薄い灰の枠（#e6e2da の 1 lu の破線）と、真ん中に小さな印（写真・書類の SF Symbols を灰で）。大きさが足りれば下に「まだ届いていません」。
-- 写真: 白い縁 3 lu・角 2 lu・小さく温かい影（9 分割の影の絵 1 枚を押すだけ。ぼかしを毎回計算しない）。
+- まだ届いていない・解けていない: 薄い灰の枠（#e6e2da の 1 lu の破線）と、真ん中に小さな印（写真・書類の SF Symbols を灰で）。大きさが足りれば下に「まだ届いていません」。印と字の色は **#5f5a52**（紙の上で 6.73:1、4.5:1 以上。PDF の札の字と同じ灰。第 3 版。0q-71。MP-8 の試しで選んだ #8a847a は 3.65:1 で足りなかった）。
+- 写真: 白い縁 3 lu・角 2 lu・小さく温かい影。画面は層の `shadowPath`。ページの PDF（CPU）は 9 分割の影の絵 1 枚を押す（ぼかしを毎回計算しない）。第 3 版で CPU の道に 3 つ: **影は縁の 8 枚だけ描き、真ん中は描かない**（MP-2: 影の真ん中を rect いっぱいに引き伸ばすのが重さの多く。画像なし・影ありで 119 ms、どちらもなしで 27 ms）、**上の項目で全部隠れる項目は描かない**、**影の絵は大きさごとに覚える**。白い縁は紙と 1.02:1 で、縁は影の外形で分かる（MP-8。既定は替えない。D1 の新しい写真でリードが読み、見えなければ契約の版を上げて細い線を足す）。
 - PDF: 写真と同じ縁と影、右上に小さな札「PDF・12」（白 #ffffff の地に灰の字 #5f5a52、コントラスト 6.8:1（4.5:1 以上）。12 はページ数）。
-- 文字の札: 付箋の形（角 2 lu、下に 1 lu の濃い縁、小さな影）、字はシステムの字（日本語はヒラギノ）、濃い茶の字 #3a3226、左上から折り返し、まっすぐ。色（0q-21。【見込み: 1.8 の色合いで整える。名は替えない】）:
+- 文字の札: 付箋の形（角 2 lu、下に 1 lu の濃い縁、小さな影）、字はシステムの字（日本語はヒラギノ）、濃い茶の字 #3a3226、左上から折り返し、まっすぐ。**既定の幅は月の 1 マスの幅 192 lu、内側の余白は左右上下 6 lu**（第 3 版。0q-69。MP-9 の案 (a)。札の幅は四隅で替えられる。字の大きさ 12・16・22 lu は替えない）。色（0q-21。【見込み: 1.8 の色合いで整える。名は替えない】）:
 
 | 名 | 面 | 下の縁 |
 | --- | --- | --- |
@@ -601,10 +634,10 @@ enum PaperItemMenu {
 | `sky` | #d9e7f1 | #adc5d9 |
 | `stone` | #e8e4dc | #c8c1b4 |
 
-- 字と面のコントラストは 7:1 以上（D1 で計算して `PaperItemsDrawTests` に入れる）。
+- 字と面のコントラストは 7:1 以上（D1 で計算して `PaperItemsDrawTests` に入れる）。MP-8 の計算で 5 色とも 9.66〜10.67、PDF の札は 6.84（4.5:1 以上）。画面の写真から取った色も 16 進の値どおりだった。
 - 選んだ時: 四隅のつまみ（白い丸、青の縁、12 pt）と薄い青の輪。持ち上げは 1.5 の浮いた予定と同じ影と 1.04 倍（`EventDragOverlay` の「元の場所の覆い」と「浮いた物」の形を使う）。
 - 予定の色・紙の色・今の線は替えない（新しい色合いは 1.8）。
-- ページの PDF（`Export/PDFPageRenderer.swift`）は同じ順で項目も描く。写真は JPEG（品質 0.8【見込み。MP-1】）、札の字はベクタの字。
+- ページの PDF（`Export/PDFPageRenderer.swift`）は同じ順で項目も描く（紙 → 項目 → 予定（項目に重なる所は地）→ 手書き。CPU のまま）。札の字はベクタの字。**写真は、描く枠（`rect` の大きさ）× 2 px/pt（144 dpi）以下に縮めてから JPEG 品質 0.8**（第 3 版。0q-64）。1 ページの写真の合計が **4.5 MB を越えたら、そのページの写真を品質 0.6、それでも越えたら 0.45 で書き直す**（1 ページ 5 MB 以下を守る）。MP-1: 縮めないと、大きい物 5 枚の組で 5.11 MB（5 MB を 2% 越えた）、1 pt あたり 2 px に縮めると 1.49 MB。写真 5 枚の組 4 つは縮めずに 1.14〜3.35 MB。`PaperItemsDrawTests` に「ページの幅いっぱいの写真 5 枚の PDF のページが 5 MB 以下」。RI-40。
 
 ### 3.11 設定・書き出し・全て消す・バックアップ（0q-14・0q-27・0q-28）
 
@@ -648,17 +681,23 @@ enum PaperItemMenu {
 
 | 名 | 値 | 元 |
 | --- | --- | --- |
-| 1 ページの項目 | 30 | 【見込み。MP-2】 |
+| 1 ページの項目 | 30 | MP-2（層の形で、描き直しの線は §3.10。MP-2' で確かめる） |
 | 1 回に選べる写真 | 10 | 【見込み】 |
-| 写真の長い辺 | 2,048 px（縮小版 512 px） | D78 §4.2 |
-| PDF の大きさ | 20 MB | 【見込み。MP-4】 |
-| PDF を解く上限 | 1 ページ 10 秒、絵は 2,048 px の固定の CGContext（メモリは MP-4 で測る） | 【見込み。MP-4】 |
+| 写真の長い辺 | 2,048 px（縮小版 512 px）。取り込みの後に普通のビットマップへ焼く | D78 §4.2・MP-1（第 3 版） |
+| 写真の取り込みの時間 | 24 MP まで 1 枚 1 s、48 MP の HEIC はシミュレータで 1.5 s、10 枚で 10 s | MP-1（第 3 版） |
+| 取り込みで増えるメモリ | 取り込みの前から 100 MB 以下 | MP-1（75 MB 以下を測った。第 3 版） |
+| HEIC・JPEG の品質 | 0.8（明記） | MP-1・MP-10（第 3 版） |
+| ページの PDF の写真 | 描く枠 × 2 px/pt（144 dpi）以下に縮めて JPEG 0.8。1 ページの写真が 4.5 MB を越えたら 0.6、さらに 0.45。1 ページ 5 MB 以下 | MP-1（第 3 版） |
+| PDF の大きさ | 20 MB | MP-4（24.96 MB は断られた） |
+| PDF を解く上限 | 1 ページ 10 秒、絵は 2,048 px の固定の CGContext。普通の PDF は 1 ページ目の絵が 3 秒以内、1 秒を越えたら枠と回る印 | MP-4（前後のメモリの差 1.5 MB 以下。第 3 版） |
 | 画像のファイル | 50 MB・1 億画素 | 新（画像の爆弾） |
-| 札の字 | 1,000 字、大きさ 12・16・22 lu | 【見込み。MP-9】 |
-| 絵の覚え | 64 MB | D78 §10.2 |
+| 札の字 | 1,000 字、大きさ 12・16・22 lu、既定の幅 192 lu、内側の余白 6 lu | MP-9（第 3 版） |
+| 絵の覚え | 64 MB（解く大きさは予算で決める） | D78 §10.2・MP-2（第 3 版） |
+| 描き直しの増え（項目 30 個） | 中央値 8 ms・p95 16 ms 以下（どの倍率でも） | 第 3 版で前に宣言（MP-2'） |
+| PKDrawing の作り直し（線 2,000 本） | p95 100 ms 以下 | MP-2（最大 99.2 ms）。第 3 版で前に宣言（MP-2'） |
 | 掃除の猶予 | 30 日 | D78 §4.5 |
 | 送り直し | §3.7 の送り直しの表（通信なしは 10・30・60 秒、その後は前面に戻った時と今すぐ同期） | 1.4.5 の考え |
-| 走査 | 起動・取り込みの後は全ページ、前面に戻った時は 10 分以上あいた時 | 新 |
+| 走査 | 起動・取り込みの後は全ページ、前面に戻った時は 10 分以上あいた時に差分だけ。解く前に `"img"` の字で前さがし。全ページで 2 秒以内 | 新・MP-2（第 3 版） |
 | 取りに行って iCloud にも無い時 | 1 時間・6 時間・1 日、その後は前面に戻った時 | 新 |
 | 貼った時のずらし | 20 pt | 新 |
 | 長押し・動きの許し・手のひら・選びの命 | 0.5／0.7 秒、10 pt、68 pt・Pencil の後 1.5 秒、10 秒 | 1.5、凍結 |
@@ -667,7 +706,7 @@ enum PaperItemMenu {
 
 ### 3.18 手元の試し（MP。D0 の中。手元だけ。CI を使わない）
 
-`swiftc` の単独の試しのアプリ（XcodeGen は手元に無い。1.6 の P0・1.6.1 の DP と同じ形）と、使い捨てのシミュレータ（iPad 13 と iPhone、iOS 27.2 と 27.3）。写真は試しのアプリがその場で描いた絵と、シミュレータに初めから入っている見本の写真だけを使う（本人の写真を使わない）。結果は `docs/R1_7.md` に書き、落ちた物は手当てを契約に入れて版を上げてから D1。
+`swiftc` の単独の試しのアプリ（XcodeGen は手元に無い。1.6 の P0・1.6.1 の DP と同じ形）と、使い捨てのシミュレータ（iPad 13 と iPhone、iOS 27.2 と 27.3）。写真は試しのアプリがその場で描いた絵と、シミュレータに初めから入っている見本の写真だけを使う（本人の写真を使わない）。結果は `docs/R1_7.md` に書き、落ちた物は手当てを契約に入れて版を上げてから D1。下の表の合格の字は第 2 版のまま残す（結果を見てから書き替えない）。結果・手当て・言い直した合格・測り直しの線は §3.19（第 3 版）。
 
 | # | 試す事 | 合格 |
 | --- | --- | --- |
@@ -680,9 +719,43 @@ enum PaperItemMenu {
 | MP-7 | `NSFileCoordinator` の `.forUploading` で 20 個のフォルダを zip に | `unzip -t` が OK、中身の sha256 が同じ |
 | MP-8 | 9 分割の影・白い縁・PDF の札・5 色の札の絵（iPad 13・iPhone の画面の写真、ライト） | リードが目で読み、字と面のコントラストを計算して 7:1 以上 |
 | MP-9 | 札の字の 3 段（12・16・22 lu）を月・週・日の倍率で | 月の 1 マスで「中」が 1 行に 6 字ほど読める。読めなければ値を直す |
-| MP-10 | HEIC が書けるか（`CGImageDestinationCopyTypeIdentifiers`、手元のシミュレータと CI の実行機の zip の中で 1 回） | 書けなければ JPEG にする道が働く（D1 のテストでも両方の道） |
+| MP-10 | HEIC が書けるか（`CGImageDestinationCopyTypeIdentifiers`、手元のシミュレータと CI の実行機の zip の中で 1 回。第 3 版: CI の 1 回は D0 に入れられないので D1 の通しの run へ移した。§3.19・0q-73） | 書けなければ JPEG にする道が働く（D1 のテストでも両方の道） |
 | MP-11 | iPad のほかのアプリからのドラッグ＆ドロップを、紙の上の重ねの層で受けられるか（凍結のキャンバスを替えずに） | 受けられても、既定は入れない（0q-16）。結果を記録し、入れる時は契約の版を上げる |
 | MP-12 | CloudKit の asset をファイルの URL で送る・`desiredKeys` で縮小版だけ取る（Development の環境で、試しのアプリと手元の Apple のログインが要る） | 手元で iCloud にサインインできないので**しない**（§12.1 の 2）。`InMemoryMediaCloud` の表のテストと、本人の確かめ表の行 2・12・13 で見る |
+
+### 3.19 手元の試しの結果と手当て（第 3 版。2026-12-22）
+
+- 回した所: `swiftc -O` の試しのアプリ 2 つ（A: MP-1・MP-2・MP-6・MP-9・MP-10。紙の描き方と Kit は c8445fe のアプリのコードをそのまま入れ、取り込みの道・項目の段・ページの PDF は契約から書いた身代わり。B: MP-4・MP-5・MP-7・MP-8・MP-11。画面の操作は試しのアプリを bundle id で起こす XCUITest）。使い捨てのシミュレータ 4 台（iPad 13 と iPhone 17、iOS 27.2 と 27.3）。写真はシミュレータの見本と試しのアプリが描いた絵だけ。repo は替えず、push・CI・Connect への書き込みなし。生の出力・画面の写真・道具は手元の scratchpad（`r17mp/a`・`r17mp/b`）と、手元の控えの場所の 2026-12-22 のフォルダ（`r17mp/a`・`r17mp/b`）。記録は `docs/R1_7.md` の MP の節。
+- 数はどれもシミュレータの物（Mac の CPU）で、実機の数は無い。「Release」は `swiftc -O` で、Xcode の Release の構成ではない（§12.1 の 20）。
+- 結果の読み: ○ が 5（MP-3・MP-5・MP-7・MP-8（計算で）・MP-10 の手元の半分）、△ が 4（MP-1・MP-4・MP-6（字の上では外れ・中身は ○）・MP-9（読み方しだい））、外れ 1（MP-2。手当ては確かめた）、記録 1（MP-11）、しない 1（MP-12）。外れと △ の手当ては全部この版に入れた（§8.1 の MP の関門）。
+
+| # | 結果 | 値（要点） | この版で替えた所 |
+| --- | --- | --- | --- |
+| MP-1 | △ 一部が外れ | 4 台とも 20 枚すべて取り込めた。HEIC の平均 0.297 MB、最大 1.174 MB。20 枚中 19 枚は 0.07〜0.76 s。外れは 6048×8064 の HEIC（48 MP）1 枚で、焼きありで 1.18〜1.34 s・焼きなしで 2.24〜2.36 s。20 枚の合計 6.8〜8.0 s。`phys_footprint` の最大 81〜95 MB（試しのアプリの起動の分 12〜21 MB を含む。増えは 75 MB 以下）。1 億画素を超える PNG・JPEG は解く前に断られ、60 MB の PNG は大きさで断られた。描いた 8064×6048 JPEG は 0.55〜0.76 s。ページの PDF（1400×1750 pt、JPEG 0.8）は写真 5 枚の組 4 つが 1.14〜3.35 MB、大きい物 5 枚が 5.11 MB（縮めると 1.49 MB）。HEIC の品質の既定は 0.8 とバイトまで同じ | §3.8 の焼き（0q-62）・時間とメモリの線（0q-63）・品質 0.8 の明記（0q-65）、§3.10 のページの PDF の縮めと上限（0q-64）、§3.17 |
+| MP-2 | 外れ（手当ては確かめた） | `draw` の中の時間（紙と項目 30）は中央値 5.0〜5.9 ms だが、文脈が `kCGContextTypeCoreAnimationAutomatic` で命令の記録だけ。`displayIfNeeded` で、紙だけ 13.4〜15.3 / 33〜36 / 22〜25 ms（開いた・2 倍・最大の倍率）、写真と PDF を CPU で描くと重ねた配置 269〜302 / 984〜1,024 / 1,076〜1,085 ms、散らした配置 52 / 158〜161 / 311〜316 ms。補間 none で 155 ms、影なしで 182 ms、画像なし 119 ms、両方なし 27 ms。層にすると 15.8〜16.2 / 39〜41 / 22〜29 ms。覚え（要る画素で解く）は 43.2・4.7 / 165.5・18.2 / 142.9・47.5 MB（重ねた・散らした）。PKDrawing の作り直し（線 2,000 本）中央値 48〜76 ms、最大 99.2 ms。2,000 ページの走査は全部解くと 2.57〜2.68 s（重いページ 16.3〜16.8 s）、`"tool":"photo"` 等の前さがしで 0.38〜0.62 s（1.76〜1.94 s）、結果は同じ | §3.10 の層の組み方（0q-59）・描き直しの線（0q-60）・予算で解く大きさ（0q-61）・CPU の影（縁だけ・隠れた物・覚え）、§3.4 の作り直しの線、§3.7 の前さがし（鍵の字 `"img"`）と差分の走査（0q-72）、§2.1 の `MediaStore.image` |
+| MP-3 | ○ | K の段の `PaperItemTests` の 4 本（遅れた時計・同時の写しが 2 つ・墓標が勝つ・往復で同じバイト）が緑（§8.1 の K の行） | — |
+| MP-4 | △（第 2 版の判定 ○ を見直しで △ に） | 断るべき物は全部断った（鍵が要る → locked、壊れた 2 つと正しい 0 ページ → unreadable、24.96 MB → tooLarge）。権限だけの暗号は貼れた。普通の 5 つは 1 ページ目の絵が 7〜547 ms、前後の差 1.5 MB 以下（最中の最大 +91 MB、台帳の最大 114 MB 以下）、落ちた起こし 0、回ったページの向きは Mac の PDFKit と同じ。300 ページの一覧は見えた所だけ作った。14,400 pt・線 2 万本のページは 2,783〜2,996 ms（3 s まで 4 ms の回があった）、書き出しまで 3.1〜3.35 s | §3.9 の時間の線を 2 つに（0q-66）・「ページ 0」は「読めない」、§3.17 |
+| MP-5 | ○（4 台） | 11 枚目は選べない、受け取りは押した順の 10 枚、描いた Live Photo の組は静止画（JPEG 1440×1080）だけ届いた。`fileImporter` で PDF・HEIC・透けた PNG を受け、5 つとも `startAccessing` が真で写しは同じバイト。鍵つき → locked、21.9 MB → tooLarge。Quick Look で全ページを送れ、マークアップのボタンは無い。`.photosPickerMetadataOptions([.removeLocation])` で GPS 0/10。`preferredItemEncoding` が `.automatic` だと HEIC は JPEG に変えて渡される（4.1 MB、1 回 2.4 s）、`.current` なら HEIC のまま（2.8 MB）。シミュレータでは `stopAccessing` の後も読めた（範囲は守られない） | §3.8 の指定 2 つ（0q-67）、§12.1 の 15 を済みに。範囲の URL の守りは §9 の行 5・9 |
+| MP-6 | △（字の上では外れ、中身は ○） | 4 台 × 24 ファイル（HEIC の道 20・JPEG の道 4）すべてで GPS 0、元の Exif・TIFF・MakerApple・IPTC の鍵 0、向き 1 で焼き込み済み（描いた絵の印が期待の角に。IMG_0006.HEIC は UIKit の描いた物と平均の差 0.35/255）。符号器が自分で書く鍵は必ず付く（下の許す鍵の一覧）。空の `CGImageMetadata` を渡しても変わらず、辞書を null にすると HEIC の書き出しが失敗する | §3.18 の MP-6 と `PhotoImportTests`（RI-12）の合格を下の形に（0q-68） |
+| MP-7 | ○ | real（HEIC 12・JPEG 4・PDF 3・items.json、10.7 MB）と big（30.1 MB）の zip は頭が `504b0304`、Mac の `unzip -t` が No errors、20 個の sha256 が全部同じ、0.30〜0.35 s と 0.68〜0.70 s | — |
+| MP-8 | ○（計算で） | 札の字と面 9.66〜10.67、PDF の札 6.84。画面の写真の色も値どおり。9 分割の影は 3 倍でも継ぎ目なし。白い縁は紙と 1.02:1。「まだ届いていません」の灰 #8a847a は 3.65:1。iPhone の月の等倍では 12 pt の丸 4 つが小さな写真と日付を覆う。試しの薄い予定の箱では写真の上の予定の字が 1.53:1 | §3.10 の灰の色（0q-71）・予定の字と箱の下の地（0q-70）、§9 の行 6 に月の見方を足した。丸の大きさと白い縁は既定のまま、D1 の新しい写真でリードが読む |
+| MP-9 | △（読み方しだい） | 札の幅を月の 1 マス 192 lu・余白 6 lu と仮に置くと、1 行の和文の字数は 12 lu で 16 字、16 lu で 12 字、22 lu で 8 字（週 182 lu は 15/11/8、日 320 lu は 25/20/14）。画面の大きさは iPad の月の開いた倍率 0.737 で 8.85 / 11.79 / 16.22 pt（予定の字は 10 pt）、iPhone の月 0.287 で 3.45 / 4.59 / 6.32 pt（予定の字は 5.7 pt）。中で 1 行 6 字にするには幅 102 lu 要る | 案 (a): 大きさは替えず、既定の幅 192 lu・余白 6 lu を契約に（0q-69）。合格を「iPad の月の開いた倍率で、中が予定の字（10 pt）以上で読める。1 行約 12 字」に言い直す（iPhone の月の開いた倍率は予定の字と同じく読めない大きさで、拡大して読む） |
+| MP-10 | 手元の半分は ○、CI の半分は D1 へ | 4 台とも `CGImageDestinationCopyTypeIdentifiers` の 22 種に `public.heic`・`public.heics`・`public.avif`。2048×1536 の HEIC を書いて読み戻せた（741 KB、0.14〜0.17 s）。HEIC の道と JPEG を強いた道の両方が、同じ画素数の読めるファイルを作った | CI の実行機の zip の中の 1 回は D0 に入れられない（D0 の関門 8 が新しいテストを禁じる）ので、D1 の通しの run の `PhotoImportTests` で（型の一覧を記録し、`forceJPEG` で両方の道を通す。0q-73）。§8.1 の MP の関門の字を直した |
+| MP-11 | 記録（入れない） | iPad 27.2・27.3: 当たり判定が nil の新しい重ねの層は、操作オンでもオフでも落としを受けない（落としの的は当たり判定で決まる）。容れ物の祖先と SwiftUI の `.onDrop` なら受けた（70,250 バイト）。凍結の `PKCanvasView` は自分の `UIDropInteraction` を持つが画像を断り、上へ渡す。どの形でも指のスクロールは動く。ほかのアプリからの引きは人の手が要るので試していない | 既定どおり入れない（0q-16）。入れる時は契約の版を上げ、§9 に本人の行を足す |
+| MP-12 | しない | — | — |
+
+**MP-6 の合格の形（第 3 版。0q-68）**: 出来たファイルを ImageIO で読み、(1) `{GPS}`・`{IPTC}`・`{MakerApple}`・`{ExifAux}` の辞書が無い、(2) 一番上の鍵は許す一覧の中だけ: HEIC は `ColorModel`・`ContentLightLevelInfo`・`Depth`・`Orientation`・`PixelHeight`・`PixelWidth`・`PrimaryImage`・`ProfileName`・`{TIFF}`、JPEG は `ColorModel`・`Depth`・`PixelHeight`・`PixelWidth`・`ProfileName`・`{Exif}`・`{JFIF}`（どちらも、辞書でない鍵は絵の形だけを言う物）、(3) `{TIFF}` の中は `Orientation`（＝ 1）・`TileWidth`・`TileLength` だけ、`{Exif}` の中は `PixelXDimension`・`PixelYDimension`・`ColorSpace` だけ、`{JFIF}` の中は何でもよい（版と密度だけで、人の情報は無い）、(4) 向きは 1。【事実: MP-6 の出力の鍵の和集合（HEIC 80 回・JPEG 16 回）がちょうどこの一覧】。一覧の外の鍵が出たら落とす（符号器の版で鍵が増えたら、中身を読んで一覧に足すかを決め、記録に書く）。
+
+**測り直し（D1c。本物のコードで。線は今、前に宣言する。第 3 版）**:
+
+| # | 何を | 線（緩めない） |
+| --- | --- | --- |
+| MP-1' | 本物の `PhotoImport`・`MediaStore` を入れた試しのアプリで、MP-1 の 20 枚とページの幅いっぱいの写真 5 枚のページの PDF（4 台。最後のビルドで全部の行を 1 回に） | §3.8 の時間とメモリの線、§3.10 の 1 ページ 5 MB 以下、MP-6 の合格の形 |
+| MP-2' | 本物の `PaperView`・`PaperItemsLayer`・`InkLedger` を入れた試しのアプリで、MP-2 の 30 個の紙と線 2,000 本のページ（iPad 13、27.2 と 27.3） | 描き直しの増え: どの倍率でも中央値 8 ms・p95 16 ms 以下。覚え 64 MB 以下。PKDrawing の作り直し（最初に描き終わるまで）p95 100 ms 以下。本物の `MediaSync.scan` の前さがし（鍵の字 `"img"`。MP-2 は `"tool":"photo"` の字で測った）で 2,000 ページの全ページの走査が 2 s 以内（重いページの組で） |
+| MP-4' | 本物の `PDFImport` で MP-4 の 9 つ（4 台） | 普通の PDF は 1 ページ目の絵が 3 s 以内、重いページは 10 s の上限の中で 1 s を越えたら回る印が出る、断る物は断る、前後の差 200 MB 以下 |
+
+- 外れたら、線を緩めずに手当てを契約に入れて版を上げ、D1 の形で直す（§8.5）。
+- 試しと手元の通しでは、**ホーム画面で長押ししない**（MP-11 の XCUITest で、Dock の「写真」の長押しがアイコンのメニュー（「アプリを削除」を含む）を開いた。何も押さずに閉じた。第 3 版）。
 
 ---
 
@@ -692,7 +765,7 @@ enum PaperItemMenu {
 
 | 規則 | 1.7 での当てはめ |
 | --- | --- |
-| K-1 `allday` で始まる名前を使わない | 項目の `cell` は今あるマスの名だけ（`YYYY-MM-DD`・`memo`・`grid`・`extra`）。新しいページ id は無い |
+| K-1 `allday` で始まる名前を使わない | 項目の `cell` は今あるマスの名だけ（`YYYY-MM-DD`・`memo`・`grid`・`extra`）。新しいページ id は無い。Kit の `PaperItemEdit.add`・`replace` が `allday` で始まる `cell` を断る（`PaperItem.isWritableCell`。第 3 版。RI-41） |
 | K-2 同じ id の線を付け替えない | 項目の動かす・大きさ・直しは全部、新しい id の写し＋墓標（§3.3）。RI-6 |
 | K-3 1 つのページに 2 枚のキャンバスで書かない | 新しいキャンバスは無い。項目の操作は画面が本物のページを替え、窓を組み直す（§3.5） |
 | K-4 マスの意味を変えない | 項目の `rect` はマスの左上からの lu（線の点と同じ） |
@@ -701,7 +774,7 @@ enum PaperItemMenu {
 | K-7 互換テストは古い版の本物のコードで | 新しい見本のフォルダ `compat-span-17` を v10・v11・v123・v13 の本物の Kit とアプリの台帳に読ませる（§4.2）。1.3〜1.6.1 の端末は v13 で代表する（手書きのデータのコードは 955fe67 から替わっていない【事実: D78 §5】。1.6.1 の V の木でも替わっていない事を D0 で `git log` で確かめる） |
 | K-8 古い端末での見え方を新機能の文に | **入れる**: 「写真・PDF・文字の札は、iPad と iPhone の両方を 1.7 にすると見えます（古い版では見えませんが、消えません）」の一文（§7.2） |
 | K-9 線の予算 | 項目も 1 本に数える（StrokeBudget）。1 ページの項目は 30 まで（§3.3） |
-| K-10 名前の文字 | 項目の id は小文字の UUID（`\|`・`~` なし）。新しいページ id・マス名は無い |
+| K-10 名前の文字 | 項目の id は小文字の UUID（`\|`・`~` なし）。新しいページ id・マス名は無い。Kit の `PaperItemEdit.add`・`replace` が小文字の UUID でない id を断る（`PaperItem.isWritableId`。読む側は広いまま。第 3 版。RI-42） |
 | K-11 週の始まりとページ | 週の項目の `day` は、そのページ（その形の週）の列の日。週の始まりを替えると別のページなので、項目はそのページについていく（線と同じ。写さない・動かさない） |
 
 ### 4.1 古い版の端末で（D78 §5）
@@ -725,7 +798,7 @@ enum PaperItemMenu {
 | # | ページ | 中身 |
 | --- | --- | --- |
 | 1 | `m1-2028-02` | 写真（全部の鍵: `day`・`iw`・`ih`・`ib`）、PDF（`doc`・`db`・`page`・`pages`・`name`）、札 3 つ（`color` 3 つ・`size` 3 段）、線 2 本 |
-| 2 | `m1-2028-02`（日曜始まりの形で書いた物。月のページの id は週の始まりで替わらず、`memo` の位置だけが替わる事を見る見本） | 月の `memo` の札（`day` なし）とページの右下の端の写真 |
+| 2 | `m1-2028-02`（日曜始まりの形で書いた物。月のページの id も `memo` の四角も週の始まりで替わらず、替わるのは日のマスの場所である事を見る見本。第 3 版で字を直した。第 2 版の「`memo` の位置だけが替わる」は事実と違った: 1.4.3 の見本 11 と KitChecks のとおり、月の `memo` は両方の週の始まりで同じ四角） | 月の `memo` の札（`day` なし）と、日曜始まりの格子の右下の日のマス 2028-03-11 に押し込んだ写真（ページの右の端にそろえる。そのマスは日曜始まりでは 6 列目、月曜始まりでは 5 列目） |
 | 3 | `w-2028-02-07`（月曜） | `grid` の写真と `extra` の札（`day` なし）、予定の時刻の上の写真 |
 | 4 | `w-2028-02-06`（日曜） | 同じ形（K-11） |
 | 5 | `d-2028-02-14` | `grid` と `extra` の写真・PDF・札、線 3 本 |
@@ -734,10 +807,12 @@ enum PaperItemMenu {
 | 8 | `m1-2028-03` | 後の版の鍵（例 `"x-future": 1`）を持つ写真と、色の名が知らない値（`"color": "mint"`）の札・`size` が段の外の値の札 |
 
 - 確かめ（`tools/span-compat` の今の確かめに足す物は無い。今の確かめが、知らない道具の項目と墓標を全部残し、書き戻しが同じバイトで、描く線の数が期待どおりである事を見る【事実: tools/span-compat/README.md】）。版ごとの期待（描く線の数）を `v10`〜`v13/Version.swift` に足す。項目は描く線に数えない。
-- アプリの台帳: `Real123LedgerTests`・`Real13LedgerTests` が新しいフォルダも読む（1.4.3 の `compat-span-143` と同じ形の環境の変数）。`Real10LedgerTests`（`tools/compat10`）にも読ませるかは D1 で、凍結の表との関係を読んで決める（今の形で足せなければ足さない。記録に書く）。
+- **K の結果（第 3 版。`r17-w-kit`、2026-12-22）**: 確かめの数は足していない。Probe（`tools/span-compat/Probe/main.swift`）は 2 つの選び方だけを替えた（フォルダの名前で期待の表 `expectedDrawn17` を選ぶ、日曜始まりの月の決まりをこのフォルダにも当てる。1.4.3 の `compat-span-143` と同じ形）。期待（見本 1〜8 の描く線の数）: v10 `2,0,0,nil,2,0,1,0`、v11 `2,0,0,nil,3,0,1,0`、v123・v13 `2,0,0,0,3,0,1,0`。Probe の数: v10 140・v11 140・v123 142・v13 158、どれも 0 failed（もとの 2 つのフォルダも替わらず 0 failed）。わざと線を 1 本消した見本 5 の写しを v13 の Probe が落とした（負の試し）。見本は KitChecks で書き出し直すとバイトまで同じ（第 3 版の守りを足した後も同じ）。
+- アプリの台帳: `Real123LedgerTests`・`Real13LedgerTests` が新しいフォルダも読む（環境の変数 `TEGAKI_COMPAT_SPAN_17_FIXTURES`。1.4.3 の `compat-span-143` と同じ形）。**K の作りで、この 2 つは変数が無いと `XCTFail` で落ちる形にした**（読み忘れを通さない）。だから D1 で `r17-w-kit` を取り込む時に、build.yml の compat-v1-0 の 2 つのアプリのテストの段に `TEST_RUNNER_TEGAKI_COMPAT_SPAN_17_FIXTURES` を足す（§6.1 の D1 の段。足さないと compat-v1-0 が赤）。`Real13LedgerTests` は `compat-span-17` の週と日のページ（5 ファイル）も 1.3 の横つなぎの窓のテストに通す。この 2 つは手元では型が合う事だけを見た（古い版の木 955fe67・43fe366 の中で。動かすにはシミュレータが要る）ので、初めて動くのは D1 の CI。`Real10LedgerTests`（`tools/compat10`）にも読ませるかは D1 で、凍結の表との関係を読んで決める（今の形で足せなければ足さない。記録に書く）。
+- **本物の 1.0 にも読ませる（第 3 版。0q-75）**: CI は `compat-span-17` の月曜の形の 6 つ（`MANIFEST` の shape が monday の行）を、1.4.3 の `compat-span-143` と同じ形で compat11 のフォルダに写し、本物の 1.0（`tools/compat10/run.sh`）にも読ませる。本物の 1.0 の数（real N）は 17 × 6 = 102 増える。名前は compat11・compat-span・compat-span-143 とぶつからない【事実: KitChecks が確かめる】。日曜の形の 2 つ（見本 2・4）は写さない。
 - 1.7 の Kit でも同じ見本を読み、`PaperItems.items(in:)` の数と中身（KitChecks と `PaperItemTests`）。見本 8 の知らない鍵は写し（動かす）の後も残り、知らない色は `yellow` で描くが JSON は替わらない。
-- 見本を決めたら `tools/span/FIXTURES_1_7.sha256`（9 行）で凍結する（D1。§5.1）。
-- 1.4.3 と同じく、KitChecks に見本を書き出す口（`--write-compat-span-17 <フォルダ>`）を作り、build.yml に段「The compat-span-17 fixtures the Kit writes (after a failed KitChecks)」を足す（KitChecks が落ちた時だけ、書き出した見本を成果物に。違いを読むため）。
+- 見本を決めたら `tools/span/FIXTURES_1_7.sha256`（9 行）で凍結する（D1。§5.1）。9 行の候補は `docs/R1_7.md` の K の節（`r17-w-kit` の見本の sha256。第 3 版の守りの後もバイトまで同じ）。見本 2 の中身を替える時は、D1 で凍結する前に見本と 9 行を作り直す。
+- 1.4.3 と同じく、KitChecks に見本を書き出す口（`--write-compat-span-17 [<フォルダ>]`。K で作った。`--out <フォルダ>` も読む）を作り、build.yml に段「The compat-span-17 fixtures the Kit writes (after a failed KitChecks)」を足す（KitChecks が落ちた時だけ、書き出した見本を成果物に。違いを読むため）。
 
 ### 4.3 保存の名前
 
@@ -787,6 +862,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 - `PaperItemTests`: 鍵の一覧（§3.3 の表の鍵だけを書く・予定の id の鍵を作らない）、往復、壊れた項目は nil で残る、必須の鍵の表（§3.3）と 1.3 の凍結の fixture の 2 つが描かれる（`day`・`iw`・`color`・`size` が無くても）、updatedAt が今より先のページでも上がる（`+ 1`。RI-34）、足した項目が `unknownStrokes` にあり線にならない（RI-3）、`InkTool(rawValue: "photo") == nil`（凍結の InkModel を替えないので変異は作らない。KitChecks と同じ見張り）、`day` の決め（月・週・日、`memo`・`extra` は nil。RI-4）、写し＋墓標（RI-6）、写しが知らない鍵を保つ、色の名 5 つと既定 `yellow`（RI-22・RI-23）、大きさの段、updatedAt を上げる（RI-1 の Kit の側）。
 - `PaperItemsTests`: 並びの順（`t`、同じなら `id`）、日の項目、四角に重なる項目、ページの中へ寄せる（4 つの種類・月の端・週の `extra`。RI-5）、下端（RI-24）、上限 30。
 - `DayContentsTests`: 予定・手書き・写真・PDF・札の数の表。
+- 第 3 版（K の作り）: `PaperItemTests` 27 本（MP-3 の 4 本を含む。書く側の守り K-1・K-10 の行は第 3 版で既存の 2 本に足した）、`PaperItemsTests` 12 本、`DayContentsTests` 4 本。Kit のテストは 369 → 412。
 - KitChecks に `PaperItemChecks`（`InkTool` は pen・marker だけ、見本の往復と merge、遅れた時計、墓標、線の予算）。
 
 アプリ（`Tests/TegakiCalendarTests/`。新しいクラス）:
@@ -795,17 +871,17 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 - `ItemHitTests`（`ItemHit.target` の表: 予定 ＞ 項目 ＞ nil、重なった項目、`ItemHit.leavesPage` の答え（項目は true、項目でない時は nil）。**予定のタップの行き先と点の答えは留めない**（1.8 で替わる。凍結の `CalendarRootScreenTests` が今も留めている所はそのまま）。RI-7・RI-19）
 - `PaperItemDragControllerTests`（持ち上げ・動かす・寄せる・つまみの比・最小と最大・↶ の 1 枠・その後の手書きで ↶ が手書き・メニューの中身（「開く」「削除」と PDF だけ「表示するページ」があることを `contains` で見る。要素の数を留めない: 1.8 が `extras` に足す）・2 本目で戻る・項目を選んでいる間の本体のドラッグが予定の controller に届かない・動かす・大きさ・削除の後の「取り消す」つきのお知らせと、その「取り消す」で戻る。RI-26）
 - `ItemHandlesTests`（つまみの的 44 pt、指とポインタだけ、Pencil で選びが消える）
-- `PaperItemsDrawTests`（項目の無い紙が 1.6.1 の描き方と画素で同じ（RI-15）、描く順 紙 → 項目 → 予定 → 今の線（RI-21）、`draw` の中で解かない（解く関数の呼び出しを数える。RI-16）、枠と印、札のコントラスト 7:1・PDF の札 4.5:1、ページの PDF に項目が出る、**メモ欄に写真だけ → PDF にメモ欄と写真が出る（月・週・日。RI-30）**、`PaperItemsBoard` の別の物を渡して描く、板の `didChange` が自分のページの時だけ描き直しを頼む）
+- `PaperItemsDrawTests`（項目の無い紙が 1.6.1 の描き方と画素で同じ（RI-15）、描く順 紙 → 項目 → 予定 → 今の線（RI-21）、**予定の箱に重なる写真が予定の下にある（層の順。`PaperView` の子の層の並びが `itemsLayer` → `eventsLayer` で、予定の箱の画素が写真の上に出る。第 3 版）**、**予定の字と箱の下の地: 黒い写真と白い写真の上で、月の予定の字・週と日の箱の字（過ぎた予定を含む）のコントラストが 4.5:1 以上（RI-39。第 3 版）**、**ページの幅いっぱいの写真 5 枚のページの PDF が 5 MB 以下（RI-40。第 3 版）**、`draw` の中で解かない（解く関数の呼び出しを数える。RI-16）、枠と印、札のコントラスト 7:1・PDF の札 4.5:1、ページの PDF に項目が出る、**メモ欄に写真だけ → PDF にメモ欄と写真が出る（月・週・日。RI-30）**、`PaperItemsBoard` の別の物を渡して描く、板の `didChange` が自分のページの時だけ描き直しを頼む）
 - `MediaRulesTests`（§3.7 の表を行ごとに。4 条件の全部の組、`sent: false` と iCloud を使わない時は (2) だけ（RI-38）、送り直しの表の全行（RI-32）、`maySend` の組（RI-33）。RI-8・RI-9）
-- `MediaSyncTests`（`InMemoryMediaCloud` で: 送る・取る 2 段・「もうある」・容量不足と今すぐ同期での戻り（RI-32）・手書きが容量不足の間は送らない（RI-33）・`configuration` の後に前面に戻ると送る・`zoneMissing` → `ensureZone`・低データ（RI-25）・アカウントの切り替えの最中は送らない・消さない（`simulateAccountChange` の道も。G4 の形。RI-10）・「残す」「消して始める」・全て消すでゾーンと端末が空（RI-11）・オフラインで全て消す → 次の機会にゾーンを消し、その間は送らない（RI-37）・手書きの消しが失敗しても端末の本体は消える・ほかの端末の全て消すで端末だけ消し、直後に別の端末が貼った本体を iCloud から消さない（RI-31）・走査（1.6.1 の時に届いたページ → 1.7 で起動 → 縮小版を取る、復元、取り込みの後、`uploading` のまま落ちた。RI-29）・iCloud にも無い時の取り直しの間）
+- `MediaSyncTests`（`InMemoryMediaCloud` で: 送る・取る 2 段・「もうある」・容量不足と今すぐ同期での戻り（RI-32）・手書きが容量不足の間は送らない（RI-33）・`configuration` の後に前面に戻ると送る・`zoneMissing` → `ensureZone`・低データ（RI-25）・アカウントの切り替えの最中は送らない・消さない（`simulateAccountChange` の道も。G4 の形。RI-10）・「残す」「消して始める」・全て消すでゾーンと端末が空（RI-11）・オフラインで全て消す → 次の機会にゾーンを消し、その間は送らない（RI-37）・手書きの消しが失敗しても端末の本体は消える・ほかの端末の全て消すで端末だけ消し、直後に別の端末が貼った本体を iCloud から消さない（RI-31）・走査（1.6.1 の時に届いたページ → 1.7 で起動 → 縮小版を取る、復元、取り込みの後、`uploading` のまま落ちた。RI-29）・**走査の前さがし（鍵の字 `"img"` の無いページを解かない。空白の入れ方の違う JSON でも当たる）と前面に戻った時の差分の走査（第 3 版）**・iCloud にも無い時の取り直しの間）
 - `MediaStoreTests`（置き場・表の往復・合計・バックアップから外すのは `synced` だけ（RI-20）・覚えの上限とメモリの警告・ファイルの日時の API を使わない（字の読み））
 - `MediaCloudWiringTests`（字の読み: ゾーン `tegaki-media`、種類 `Media`、9 つの欄の名と型、名前 `media-`、`CKAsset(fileURL:` を使い `Data(contentsOf:` で asset を読まない、`serverRecordChanged` を `map` の前に見る・`CloudKitMediaCloud` の中に `cloudRecord(from:` が無い（RI-36）、ほかの誤りは `CloudKitDatabase.map`、`accountChanges` を `.CKAccountChanged` から作る、CloudKit を import するのは `CloudKitDatabase.swift` だけ（`MediaSync.swift` に `import CloudKit` が無い）。RI-14・RI-27）
-- `PhotoImportTests`（描いた絵に位置などの情報を付けたファイルを取り込む → 出来たファイルの情報が 0（RI-12）、向き、縮め（`CGImageSourceCreateThumbnailAtIndex` の道）、透け、HEIC が無い時の JPEG、10 枚の上限、50 MB・1 億画素を超える画像のファイルを解く前に断る）
-- `PDFImportTests`（その場で作った PDF: ページ数、20 MB、開くのに鍵が要る物は断る・権限だけの暗号の物は貼れる、0 ページ、壊れた物、表示ページの絵の大きさ（2,048 px の固定の CGContext）、1 ページ 10 秒で諦める（時計を差し替えて）。RI-13）
+- `PhotoImportTests`（描いた絵に位置などの情報を付けたファイルを取り込む → 出来たファイルの情報が §3.19 の MP-6 の合格の形（許す鍵の一覧の外が 0。RI-12。第 3 版）、**`CGImageDestinationCopyTypeIdentifiers` をログに 1 行書き、`forceJPEG` の切り替えで HEIC の道と JPEG の道の両方を通す（MP-10 の CI の半分。D1 の通しの run で読む。第 3 版）**、品質 0.8 を明記している事（字の読み）、向き、縮め（`CGImageSourceCreateThumbnailAtIndex` の道）、透け、HEIC が無い時の JPEG、10 枚の上限、50 MB・1 億画素を超える画像のファイルを解く前に断る）
+- `PDFImportTests`（その場で作った PDF: ページ数、20 MB、開くのに鍵が要る物は断る・権限だけの暗号の物は貼れる、読めない物（ページ 0 を含む。§3.9。テストの名前もこの字で）、壊れた物、表示ページの絵の大きさ（2,048 px の固定の CGContext）、1 ページ 10 秒で諦める（時計を差し替えて）。RI-13）
 - `MediaExportTests`（zip の中身と `items.json`、届いていない物の数）
 - `ItemAccessibilityTests`（要素の名前、`item:` の id が `eventSpoken` に入る（RI-18）、操作の並び、閲覧専用で開くだけ）
 - `ItemGateTests`（§3.14 の当てはめ、閲覧専用・購読なしで貼る・動かす・消すが止まる（RI-17）、開く・見るは止まらない）
-- `ItemWiringTests`（字の読み: 紙・ページの PDF・大きく見る画面・読み上げ・設定が `PaperItems`・`DayContents`・`MediaStore.image`・`loadImage` を使い、ほかに絵を解く所（`CGImageSourceCreate`）が `Media/` の外に無い、`eraseAllInk` の後ろに `MediaSync` の消し（手書きの消しの `do` の外）、`EventHit.Kind` の `item` を `EventDragController` が項目へ渡す、`manualSync(fromTap:)`・`scenePhaseChanged()`・`appear()` に `MediaSync` の行があり `syncTapped()` に無い。`tapLeavesPage:` の閉包は `ItemHit.leavesPage(` を含む事だけを `contains` で見る（閉包の全文を留めない。1.8 が立体の行き先の行を前に足す）。**写真の許可を求めない守り**: `Sources` に `PHPhotoLibrary`・`PHAsset`・`requestAuthorization`・`photoLibrary:` の字が無い、Info.plist（`project.yml` の `info.properties` と生成物）に `NSPhotoLibraryUsageDescription`・`NSCameraUsageDescription` が無い（RI-35）。**1.8 のために**: 字の**数**を数える読みは、1.7 が作る・替えるファイルの名前の一覧の中だけで数える（1.8 が足すファイルを数えない）。「`Media/` の外で絵を解かない」「`import CloudKit` は 1 つ」「許可を求めない」のような禁止の読みは全部のファイルで）
+- `ItemWiringTests`（字の読み: 紙・ページの PDF・大きく見る画面・読み上げ・設定が `PaperItems`・`DayContents`・`MediaStore.image`・`loadImage` を使い、`Media/` の中で `CGImageSourceCreateThumbnailAtIndex` の結果を `CGContext` に描いて焼いてから返す（`makeImage()` を通る。第 3 版）、ほかに絵を解く所（`CGImageSourceCreate`）が `Media/` の外に無い、`eraseAllInk` の後ろに `MediaSync` の消し（手書きの消しの `do` の外）、`EventHit.Kind` の `item` を `EventDragController` が項目へ渡す、`manualSync(fromTap:)`・`scenePhaseChanged()`・`appear()` に `MediaSync` の行があり `syncTapped()` に無い。`tapLeavesPage:` の閉包は `ItemHit.leavesPage(` を含む事だけを `contains` で見る（閉包の全文を留めない。1.8 が立体の行き先の行を前に足す）。**写真の許可を求めない守り**: `Sources` に `PHPhotoLibrary`・`PHAsset`・`requestAuthorization`・`photoLibrary:` の字が無い、Info.plist（`project.yml` の `info.properties` と生成物）に `NSPhotoLibraryUsageDescription`・`NSCameraUsageDescription` が無い（RI-35）。**1.8 のために**: 字の**数**を数える読みは、1.7 が作る・替えるファイルの名前の一覧の中だけで数える（1.8 が足すファイルを数えない）。「`Media/` の外で絵を解かない」「`import CloudKit` は 1 つ」「許可を求めない」のような禁止の読みは全部のファイルで）
 - `ItemShotTests`（§3.15）
 - `MediaSettingsTests`（節が 0 の時に出ない、合計の字、全て消すの一文が写真と PDF のある時だけ）
 
@@ -833,8 +909,8 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | 単体（飛ばし・クラス） | 1,598（2・143） | 1,598 ＋ §5.4 の本数（2・161）【見込み 1,830】 |
 | 速い道 | 1.6.1 の V の値 | ＋ §5.4 の 18 クラス |
 | 同期の繰り返し | 5,600 | 同じ |
-| KitChecks（閾値） | 43,134（43,084） | 43,134 ＋ `PaperItemChecks` の数【見込み ＋300】。閾値は D1 の数 −50 |
-| Kit のテスト | 369 | 369 ＋ §5.4 の Kit の 3 クラス【見込み 420】 |
+| KitChecks（閾値） | 43,134（43,084） | **43,506**（＋372。K の作りで ＋366、第 3 版の守りで ＋6。手元の `r17-w-kit` 6c76f00 で数えた）。閾値は D1 の数 −50（今のままなら 43,456） |
+| Kit のテスト | 369 | **412**（＋43。`PaperItemTests` 27・`PaperItemsTests` 12・`DayContentsTests` 4。手元で数えた） |
 | 凍結 | 219（14 段） | **233（16 段）**【見込み。§5.1】 |
 | lint L-1・L-2・L-6・idiom | 169・577・5,022・99 ファイル | L-2 は 577 ＋ 新しいキーの数（§7.1、約 57）、L-6 はそれに応じて増える。L-1 と idiom は新しいファイルの数【見込み。D0・D1 で測る】 |
 | lint L-4（複数形の組） | 19 | ＋ 新しい複数形のキー（§7.1 の 5 つ）【見込み 24】 |
@@ -845,7 +921,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | iPad の日付の行の UI | 5 | 同じ |
 | iPad の項目の UI | — | `ItemsUITests` の本数【見込み 6】 |
 | パレット・EventShots | 6・4 | 同じ（パレットの写真は「貼る」の宣言の所だけ。§6.3） |
-| compat | 131 | 131 ＋ `compat-span-17` の分【見込み。D1 で数える】 |
+| compat | 131 | 131 ＋ `compat-span-17` の分（D1 で数える）。手元の Probe の数は v10 140・v11 140・v123 142・v13 158（どれも 0 failed）。本物の 1.0 の real N は 17 × 6 = 102 増える（0q-75） |
 | Duo | 5 ＋ 写真 16 | 5 ＋ 写真 16（強い差 0。「貼る」がツールバーに写る写真は宣言の所）＋ 新しい写真 2（§6.4） |
 | J-4 | 77 | 77（`ipad13-portrait-sheet-info.png` の版の字と、ツールバーの「貼る」の帯（§6.3）のほか強い差 0） |
 | 繰り返しの写真・日付の行の写真 | 12・28 | 同じ（強い差 0） |
@@ -878,7 +954,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | RI-18 | e | 項目を `eventSpoken` に入れない | `ItemAccessibilityTests` |
 | RI-19 | e | 純粋な関数 `ItemHit.leavesPage` が項目で false（画面の閉包は替えない。閉包の字は `ItemWiringTests` が読む） | `ItemHitTests` |
 | RI-20 | b | 送っていない本体もバックアップから外す | `MediaStoreTests` |
-| RI-21 | d | 項目を予定の後に描く | `PaperItemsDrawTests` |
+| RI-21 | d | 項目の層を予定と今の線の層の上に置く（`PaperView` の子の層の順を入れ替える。第 3 版で字を直した） | `PaperItemsDrawTests` |
 | RI-22 | a | 色の既定を `rose` に | `PaperItemTests` |
 | RI-23 | a | 色の名 `rose` を `pink` に | `PaperItemTests` |
 | RI-24 | a | Kit の純粋な関数 `PaperItems.bottom` が項目の下端を返さない（画面と PDF の側は替えない。PDF の側は RI-30） | `PaperItemsTests` |
@@ -896,8 +972,13 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | RI-36 | b | `CloudKitMediaCloud` が `serverRecordChanged` も `map` に渡す | `MediaCloudWiringTests` |
 | RI-37 | b | 全て消すでゾーンを消せない時に `pendingZoneErase` を残さない | `MediaSyncTests` |
 | RI-38 | b | `orphan(sent: false)` を猶予の後も消さない | `MediaRulesTests` |
+| RI-39 | d | 予定の字と箱の下の地を敷かない（第 3 版） | `PaperItemsDrawTests` |
+| RI-40 | d | ページの PDF の写真を描く枠に合わせて縮めない（第 3 版） | `PaperItemsDrawTests` |
+| RI-41 | a | `PaperItem.isWritableCell` がいつも真（`allday` で始まる `cell` を書く。第 3 版） | `PaperItemTests`・KitChecks |
+| RI-42 | a | `PaperItem.isWritableId` を第 2 版の広い形（有効な線の id で `\|`・`~` が無い）に戻す（第 3 版） | `PaperItemTests`・KitChecks |
 
 - 落ちたテストが表と**ちょうど同じ**なら ○。多くても少なくても、止めて読む（リードが決める）。
+- 第 3 版の時点の手元の確かめ（K の段。`r17-w-kit`。表を決める材料で、D1c の代わりではない）: RI-1・RI-3・RI-4・RI-5・RI-6・RI-22・RI-23・RI-24・RI-34 は 1 つずつ当てて戻し、どれも Kit のテストが落ちた。RI-1・RI-3 は KitChecks でも落ちた（RI-1 は FAIL 9 行、RI-3 は FAIL 11 行の後に止まった）。RI-41・RI-42 も `PaperItemTests` 2 本と KitChecks（FAIL 2 行・3 行）で落ちた。
 
 ---
 
@@ -940,7 +1021,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 
 **D1 で足す段**（中身は `tools/ci/*.sh` に置き、段は短く。§6.2 の大きさ）:
 - 「1.7 fixtures frozen (1.7)」（`shasum -a 256 -c tools/span/FIXTURES_1_7.sha256`。凍結の段の並びの最後）。
-- compat のジョブ（`compat-v1-0`）: `compat-span-17` を v10・v11・v123・v13 で読む 4 つ（`tools/span-compat/run.sh … compat-span-17`）と、`Real123LedgerTests`・`Real13LedgerTests` の新しいフォルダの読み（今の段の中で環境の変数を足す形。新しい段を作らずに済めばそうする）。中身は `tools/ci/compat-17.sh`。
+- compat のジョブ（`compat-v1-0`）: `compat-span-17` を v10・v11・v123・v13 で読む 4 つ（`tools/span-compat/run.sh … compat-span-17`）と、`Real123LedgerTests`・`Real13LedgerTests` の新しいフォルダの読み（今の段の中で環境の変数 `TEST_RUNNER_TEGAKI_COMPAT_SPAN_17_FIXTURES` を足す形。新しい段を作らずに済めばそうする。**K の作りでこの 2 つは変数が無いと落ちる形にしたので、足し忘れると compat-v1-0 が赤**。§4.2）。中身は `tools/ci/compat-17.sh`。第 3 版で足す物: (a) 見本は KitChecks の `--write-compat-span-17 <フォルダ>` で書き出し、`tools/span/FIXTURES_1_7.sha256` で確かめてから読ませる（1.4.3 の `compat-span-143` の形）、(b) 月曜の形の 6 つを compat11 のフォルダに写して本物の 1.0 にも読ませる（0q-75。real N +102）、(c) 4 つの版の Probe の数（v10 140・v11 140・v123 142・v13 158。手元の数）を log に出し、D1 の通しの run で読む。
 - 「Item shots (1.7)」と「Upload the item shots (1.7)」（l10n-shots のジョブ、「Date rows shots (1.6.1)」の後、`if: … github.ref_name == 'r17'`、段の上限 50 分）。中身は `tools/ci/item-shots.sh`（1.6.1 の `date-shots.sh` の形: `ink_retake.sh`、`sim-quiet.sh`、ライト、時刻 9:41、`--screenshot-items`）。
 - 「Items UI on an iPad (1.7)」（fixed-rows-shots のジョブ、「Date rows UI on an iPad (1.6.1)」の後、段の上限 30 分）。中身は `tools/ci/items-ipad.sh`。
 - ジョブの上限は替えない見込み: l10n-shots は 1.6.1 の D1 で（読みの値を D0 で記録）＋ 新しい写真 42 枚で 30〜35 分【見込み】、上限 215 分。fixed-rows-shots は ＋ 8〜10 分【見込み】、上限 190 分。D1 の通しの run で測り、上限との差が 60 分を切った時だけ上限を上げる（注を N に書く）。
@@ -950,7 +1031,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 
 ### 6.2 順番の決まり（そのまま守る）
 
-- **通しの run を 2 つ同時に走らせない**。`rerun --failed` の間も通しの run と数え、その間に変異・Duo・ほかの通しの run・`r17-alt-*` を起こさない。1.6.1 の審査が戻されて `r161` の run が要る時も、1.6.1 の run が先。main への 1.6.1 のまとめの run（1.6.1 の D5）が走っている間も、`r17` の通しの run・変異・Duo を起こさない。
+- **通しの run を 2 つ同時に走らせない**（`r161` と `r17` を合わせて。§1.1 の 5。第 3 版で `r17` を 1.6.1 の V の直後に作る形にしたので、1.6.1 の TestFlight・審査の間も `r17` の run が走りうる。その間も 1.6.1 の run が先）。`rerun --failed` の間も通しの run と数え、その間に変異・Duo・ほかの通しの run・`r17-alt-*` を起こさない。1.6.1 の審査が戻されて `r161` の run が要る時も、1.6.1 の run が先。main への 1.6.1 のまとめの run（1.6.1 の D5）が走っている間も、`r17` の通しの run・変異・Duo を起こさない。
 - **macOS のジョブは同時に 5 まで**。速い道（1 ジョブ）は、走っている macOS のジョブ＋1 が 5 以下の時だけ。
 - **push・dispatch の前に毎回** `gh run list` で in_progress・queued・waiting を見る。
 - build.yml は `concurrency` が ref ごとで `cancel-in-progress: true`: 通しの run の途中に `r17` へ push しない。記録の commit は `[skip ci]` を付けても、通しの run の間は push しない。
@@ -983,9 +1064,9 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 
 ### 6.6 確認ページの材料と承認の commit の守り
 
-- TestFlight 1.7: タグ `r17-v-<確かめた commit>` から testflight.yml を dispatch。**ビルドは 1.6.1 の TestFlight のビルドの番号＋1 以上**（T0a で `MIN_BUILD` に当てはめる。0q-36）。**V の後に `Sources`・`TegakiKit`・`Tests`・`tools`・`.github`・`project.yml` を 1 字でも替えたら V をやり直し（宣言から）、新しいタグと新しいビルド**。
+- TestFlight 1.7: タグ `r17-v-<確かめた commit>` から testflight.yml を dispatch。**ビルドは 1.6.1 の TestFlight のビルドの番号＋1 以上**（T0a で `MIN_BUILD` に当てはめる。0q-36）。番号は run の番号で版をまたいで増えるので、道具はビルドを**版の字（`1.7`）と id で**見つけ、番号の大小だけで 1.7 のビルドと決めない。1.6.1 が 1.7 の TestFlight の後に作り直された時は、そのビルドを T0b で `OLD_BUILDS`・`OLD_NAMES` に足す（§1.1 の 6。第 3 版）。**V の後に `Sources`・`TegakiKit`・`Tests`・`tools`・`.github`・`project.yml` を 1 字でも替えたら V をやり直し（宣言から）、新しいタグと新しいビルド**。
 - **TestFlight を本人に渡すのは、本人の CloudKit の反映（§0.5・§8.4 の T1）が済んだ後**。済む前に渡すと、写真が iCloud に送れず確かめ表の行 2・12・13 が × になる。
-- 確認ページ（Artifact、公開しない）: `confirm17/build_page17.py`（`BUILD_MIN` は T0a の値、`ROWS = 12`）。中身: §0 の要約、§9 の準備・表・終わったら、新機能の文（16 か国）、SUPPORT の差、プライバシーポリシーと利用規約の差（日英）、審査メモ、新しい写真 42 枚から選んだ 8 枚（ja の 2 台 × `month`・`day`・`selected`・`label-sheet`）と Duo の 2 枚。お尋ね 1 の答え（無ければ既定のアで作った事）。
+- 確認ページ（Artifact、公開しない）: `confirm17/build_page17.py`（`BUILD_MIN` は T0a の値、`ROWS = 13`。第 3 版で §9 の 13 行に合わせて直した）。中身: §0 の要約、§9 の準備・表・終わったら、新機能の文（16 か国）、SUPPORT の差、プライバシーポリシーと利用規約の差（日英）、審査メモ、新しい写真 42 枚から選んだ 8 枚（ja の 2 台 × `month`・`day`・`selected`・`label-sheet`）と Duo の 2 枚。お尋ね 1 の答え（無ければ既定のアで作った事）。
 - **承認の commit の守り**（C161 §6.6 と同じ 3 つ）:
   1. タグ `r17-v-<確かめた commit>` の子孫。
   2. その木の契約が §9 の表（見出しは 1.6.1 と同じ 5 列 `TABLE_HEAD`、行 1〜13。道具の `TABLE_ROWS = 13`）と契約の版（頭の版の行と §13 の最後の行が同じ）を持ち、V の木の契約より版が古くなく、版が同じなら §9 が V の木と 1 字も違わず、版の日が今日より後でない（`contract_vs_v_problems`）。
@@ -1073,20 +1154,20 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 
 | 段 | 中身 | 関門 |
 | --- | --- | --- |
-| S0 | この契約（第 2 版。見直しの後の版）・`docs/R1_7.md`（記録。`r17` の S0 で作る）。`r17-plan` の docs の commit（`[skip ci]`）。`r17` は 1.6.1 の D5 の後に、`r17-plan` の `--no-ff` の merge を頭にして初めて push（§1.1・§6.2） | — |
+| S0 | この契約（第 3 版）・`docs/R1_7.md`（記録。第 3 版で `r17-plan` に作った）。`r17-plan` の docs の commit（`[skip ci]`）。`r17` は **1.6.1 の V の確かめた commit の直後に**、その commit の上に `r17-plan` の `--no-ff` の merge を頭にして初めて push（§1.1 の 2・3・§6.2。L273） | §1.1 の 3 の差が空。`r17-w-d0` を入れる前に `ja-baseline-ref-1.7.txt` と `TESTS_1_6_1` を V の確かめた commit で見直した |
 | S0' | 1.6.1 の V と Duo の成果物の控え（§6.7） | `unzip -t`・`shasum -c` が全部 OK。1.6.1 の V の run の終わりから 6 日以内 |
-| MP | 手元の試し MP-1〜MP-11（§3.18。MP-12 はしない）。1.6.1 の公開を待たずにしてよい | 11 とも合格か、落ちた物の手当てを契約に入れた（版を上げる） |
-| K | Kit の部分（役 K。`PaperItem`・`PaperItems`・`DayContents`・KitChecks・見本・span-compat の期待）を手元の枝 `r17-w-kit`（`r17-plan` の頭から。§1.1 の 3）で。この Mac の `swift build`・`swift test`・KitChecks と、`tools/span-compat/run.sh` の 4 つの版（手元）で確かめる。push しない | `swift test` と KitChecks が緑、span-compat の 4 つの版 × 3 つのフォルダが `0 failed` |
+| MP | 手元の試し MP-1〜MP-11（§3.18。MP-12 はしない）。1.6.1 の公開を待たずにしてよい | 11 とも合格か、落ちた物の手当てを契約に入れた（版を上げる）。**○（2026-12-22。手当ては第 3 版の §3.19。MP-10 の CI の半分は D1 へ移した）** |
+| K | Kit の部分（役 K。`PaperItem`・`PaperItems`・`DayContents`・KitChecks・見本・span-compat の期待）を手元の枝 `r17-w-kit`（`r17-plan` の頭から。§1.1 の 9）で。この Mac の `swift build`・`swift test`・KitChecks と、`tools/span-compat/run.sh` の 4 つの版（手元）で確かめる。push しない | `swift test` と KitChecks が緑、span-compat の 4 つの版 × 3 つのフォルダが `0 failed`。**○（2026-12-22。`r17-w-kit` 6c76f00。Kit 412 本・失敗 0、KitChecks 43,506 全部 OK、span-compat 4 つの版 × 4 つのフォルダ（`compat-span-17` を含む）0 failed。記録は `docs/R1_7.md` の K の節）** |
 | D0 | c2〜c4（§6.1）。`r17-w-d0`（速い道）→ `r17` の push ＝ **D0 の通しの run** | 下の D0 の関門 1〜19 |
-| D1 | 作り。役の枝（`r17-w-kit` を含む）→ `r17-w-all`（`--no-ff`）→ 速い道が全部緑 → `r17` へ 1 回だけ push ＝ D1 の通しの run。写真の段・iPad の UI の段・compat の段・`FIXTURES_1_7` もここで足す | 通しの run が緑（揺れの決まりで）。凍結 233・16 段、新しいテストが §5.4・§5.5 のとおり。J-4 のツールバーの帯の x・y を測った。新しい写真 42 と Duo の 2 をリードが読んだ。足した段とジョブの時間が §6.1 の見込みの中（上限との差 60 分以上）。run の後すぐ `tegaki-sim-app-1.7` を手元に控えた |
-| D1c | 変異（§5.7）と Duo（dispatch）。同じ時に、リードが **D1 の後の手元の通し**（下） | 落ちた単体テストが `m1-expected.tsv` とちょうど同じ。Duo の強い差 0（宣言の所を除く）。手元の通しが全部 ○ |
+| D1 | 作り。役の枝（`r17-w-kit` を含む）→ `r17-w-all`（`--no-ff`）→ 速い道が全部緑 → `r17` へ 1 回だけ push ＝ D1 の通しの run。写真の段・iPad の UI の段・compat の段（`TEGAKI_COMPAT_SPAN_17_FIXTURES` と compat11 への写しを含む。§6.1）・`FIXTURES_1_7` もここで足す | 通しの run が緑（揺れの決まりで）。凍結 233・16 段、新しいテストが §5.4・§5.5 のとおり。J-4 のツールバーの帯の x・y を測った。新しい写真 42 と Duo の 2 をリードが読んだ。足した段とジョブの時間が §6.1 の見込みの中（上限との差 60 分以上）。run の後すぐ `tegaki-sim-app-1.7` を手元に控えた。**MP-10 の CI の半分**: `PhotoImportTests` の log に実行機の `CGImageDestinationCopyTypeIdentifiers` の行があり、HEIC の道と JPEG の道の両方が緑（第 3 版）。compat-v1-0 の log に `compat-span-17` の 4 つの版の Probe の数（§5.6）と本物の 1.0 の real N +102 |
+| D1c | 変異（§5.7）と Duo（dispatch）。同じ時に、リードが **D1 の後の手元の通し**（下）と、**測り直し MP-1'・MP-2'・MP-4'**（§3.19。本物のコードを入れた試しのアプリで、前に宣言した線で） | 落ちた単体テストが `m1-expected.tsv` とちょうど同じ。Duo の強い差 0（宣言の所を除く）。手元の通しが全部 ○。MP-1'・MP-2'・MP-4' が §3.19 の線の中 |
 | D2 | 文（§7）。訳・逆翻訳・SUPPORT・規約類の直し（日英）・審査メモ・新機能の文 | 審査メモ ≤ 4,000 B、店の文に Emoji=Yes の字 0、16 か国、REVIEW の × 0、L-2・L-4・L-6 の数 |
 | V | **宣言（§5.6 の数と §6.3〜§6.5 の宣言の所）を run の前に `docs/R1_7.md` へ commit** → 通しの run → 緑の後に同じ commit で Duo（dispatch）→ タグ `r17-v-<commit>` | 宣言どおり。Duo も強い差 0。run の後すぐ zip を控えた。`PrivacyInfo.xcprivacy`・entitlements・Info.plist の 1.6.1 の確かめた commit からの差が空（関門 19 と同じ） |
 | T0a・T0' | 道具の写しと、もう分かる値の当てはめ（§8.4）。D3 の前 | `test/run_all17.sh` が緑。偽の Connect の試験で 1.6.1 の版・appInfo・提出と、1.6.1 のビルド以下に書き込まない。Web のファイルが 6 つ |
 | T1 | **本人の CloudKit の反映**（§8.4 の手順を渡す。D1 ○ の後、D3 の前） | 本人の「反映しました」の言葉と、本人が送ってくださる差分の画面（または Console の Production の Record Types）で、`Media` と 9 つの欄の名と型が §3.6 と同じ |
 | D3 | TestFlight（1.6.1 のビルド＋1 以上）、EU の記録、§9 の字の通し（手元に控えた V の zip を手元のシミュレータで）、確認ページ、承認の commit、本人の確かめ表（§9） | 表が全部 ○ |
 | T0b | 1.6.1 の D5 の後に決まる値の当てはめ（§8.4）。D4 の前 | 当てはめた値を `docs/R1_7.md` に書いた。`test/run_all17.sh` と T0' がもう一度緑 |
-| D4 | 1.6.1 が READY_FOR_SALE・main にまとまり、`r17` がその main の上（§1.1）→ 審査へ提出（§8.4 の 4a〜4d） | D4 の関門 1〜10 |
+| D4 | 1.6.1 が READY_FOR_SALE・main にまとまり、その main を `r17` へ `--no-ff` で取り込み、コードの差が空（§1.1 の 7・8）→ 審査へ提出（§8.4 の 4a〜4d） | D4 の関門 1〜10 |
 | D5 | 公開と後片付け（§8.4 の 5） | 日本の店で配信中・公開日の記録・Web の 6 ページ・repo の SUPPORT と規約類の「最終更新」 |
 
 **D0 の関門**（全部そろって D1 へ。C161 の D0 の関門を 1.7 に合わせた）:
@@ -1105,10 +1186,10 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 12. `ja-baseline.yml` の `FILE=` の行が `tools/l10n/ja-baseline-ref-1.7.txt` で、中身が 1.6.1 の確かめた commit の全 sha（1 行）。
 13. 速い道の正規表現（`CLASSES=`）を Python で読み、§5.4 の 18 の名前に当たり、1.6.1 のクラスの名前にも今どおり当たる。
 14. D0 の push の頭の commit の説明に skip の印が無い。それより前の `r17*` の push は全部 `[skip ci]` の頭だった。
-15. MP-1〜MP-11 の結果が記録にあり（落ちた物は手当てを契約に入れて版を上げた）、K の段が緑。`tools/span-compat` と `TegakiKit/Tests/Fixtures/compat-span-17` がどの凍結の表にも無い（grep）。手書きのデータのコード（InkModel・InkLedger・SyncEngine）が 955fe67 から替わっていない（`git log 955fe67..HEAD -- <それらのファイル>` が空。K-7 の v13 の代表）。
+15. MP-1〜MP-11 の結果が記録にあり（落ちた物は手当てを契約に入れて版を上げた。第 3 版の時点で済み）、K の段が緑（第 3 版の時点で済み。`r17-w-kit` は D1 で入れるので、D0 の木には無い）。`tools/span-compat` と `TegakiKit/Tests/Fixtures/compat-span-17` がどの凍結の表にも無い（grep）。手書きのデータのコード（InkModel・InkLedger・SyncEngine）が 955fe67 から替わっていない（`git log 955fe67..HEAD -- <それらのファイル>` が空。K-7 の v13 の代表）。
 16. 読み物: §5.2 の 7 の配線のテストが読む字を全部 grep し、1.7 が足す所（`ToolbarView`・`CalendarRootScreen`・`SettingsScreen`・`EventDragController`・`EventPress`・`SpanSession`・`OnePageSession`・`ScreenPaths`・紙の 4 ファイル・`PDFPageRenderer`・`CloudKitDatabase`）の前後の行が読まれていない事を記録する。「貼る」の置き場所（§3.12）をここで決める。`project.yml` がフォルダ `Media/` を拾う事（`- path: Sources/TegakiCalendar`）。
 17. l10n-shots と fixed-rows-shots のジョブの時間を D0 の run で読み、§6.1 の見込みを足しても上限との差が 60 分以上ある。
-18. 1.6.1 の V の後に 1.6.1 のコードが替わっていない（審査で戻されて直していない）。替わっていたら §8.5 の行のとおり。
+18. 1.6.1 の V の後に 1.6.1 のコードが替わっていない（審査で戻されて直していない）。替わっていたら §1.1 の 4 と §8.5 の行のとおり（`r161` を `--no-ff` で入れ、`TESTS_1_6_1` を確かめ直し、D0 の関門からやり直す）。
 19. **写真の許可・権限・申告**: `git diff <1.6.1 の確かめた commit> HEAD -- TegakiCalendar/PrivacyInfo.xcprivacy Sources/TegakiCalendar/Support/TegakiCalendar.entitlements` と `project.yml` の `info.properties` の差が空（パスは D0 で読み直して記録）。§5.2 の 12（`MediaSync` を足す 3 つの関数）の読みの字を写し、足す所が連なりの間でない事と `syncTapped()` に触れない事も、関門 16 の記録に入れる。
 
 **揺れの読み方**（C161 §8.1 と同じ）: 落ちた段は attempt の終わりに `gh run rerun --failed`。実行機が付かない取り消し（(J)）は数えずに回し直して記録。数える回し直しは 2 回まで、attempt は 5 まで。同じテストが 2 回続けて同じ形で落ちたら本当の落ちとして直す。V の宣言は run の前に commit し、結果を見てから緩めない。V の宣言の後の同じコードの通しの run は 2 回まで。span guard（`tools/ci/span-guard.sh`、1.6.1 の L13）はそのまま使い、ログの「span guard: 」の行を V の読みに写す。
@@ -1169,7 +1250,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | `IOS_BRANCH`・`V_TAG_PREFIX`・`CONTRACT` | `'r17'`・`'r17-v-'`・`'docs/R1_7_CONTRACT.md'` | T0a |
 | `OWNER_ENTER`・`OWNER_SUBMIT`・`OWNER_RELEASE` | 「この内容で入れてよい」・「1.7 を審査に提出して良い」・「1.7 を公開して良い」 | T0a |
 | `TABLE_HEAD` | 1.6.1 と同じ 5 列 | T0a |
-| `TABLE_ROWS`・`ROWS`・試験の数 | 12（契約と同じ commit で決める） | T0a |
+| `TABLE_ROWS`・`ROWS`・試験の数 | 13（§9 の行 1〜13。契約と同じ commit で決める。第 2 版の 12 は §9 と合っていなかった。第 3 版） | T0a |
 | `contract_vs_v_problems` | 写す（§6.6 の守り 2） | T0a |
 | 規約類（`LEGAL_PAGE_SHA256`・`FIX_DOC`） | 1.7 は規約類を直すので、承認の commit の木の 4 つの文と、D5 で Web に出す 4 ページの字が同じ事を見る形（1.5.1 の前例を読んで写す。§6.6） | T0a（T0b で読む） |
 | `WEB_FILES`（release17） | 6 つ（SUPPORT の日英、プライバシーポリシーの日英、利用規約の日英） | T0a |
@@ -1191,13 +1272,13 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 - ゾーン `tegaki-media` はアプリが作る（何もしない）。手書きの種類（`InkPage`・`Meta`）には触れない。
 
 **順**:
-1. MP・K（1.6.1 の公開を待たない）。
-2. 1.6.1 の D5 の後: S0（`r17` を作る）→ D0 → D1 → D1c → D2 → V。
+1. MP・K（1.6.1 の公開を待たない。12/22 に済み）。
+2. **1.6.1 の V の確かめた commit の直後**（L273。第 3 版）: S0（`r17` を作る。§1.1 の 2・3）→ D0 → D1 → D1c → D2 → V。1.6.1 の TestFlight・審査・公開と並べて進めるが、通しの run は `r161` と `r17` を合わせて 1 つずつ（1.6.1 が先。§6.2）。1.6.1 のコードが替わったら §1.1 の 4。
 3. T0a・T0'（D3 の前）。T1（D1 ○ の後に手順を渡し、本人の都合で）。
 4. D3: T1 が済んだ事を確かめ → testflight.yml（タグ `r17-v-…`）→ `read_build17`（VALID）→ EU の記録 → §9 の字の通し → 承認の commit → `confirm17/build_page17.py` → 本人の表と言葉。
 5. T0b（1.6.1 の D5 の後）。
 6. D4:
-   - 4o `git diff <1.7 の確かめた commit> HEAD -- Sources TegakiKit Tests tools .github project.yml` が空。1.6.1 が READY_FOR_SALE で main にまとまり、`r17` がその main の上（§1.1 の 4 の形の時は main を `r17` へ `--no-ff` で取り込んだ後）。
+   - 4o 1.6.1 が READY_FOR_SALE で main にまとまった後、その main を `r17` へ `--no-ff` で取り込み（§1.1 の 8）、`git diff <1.7 の確かめた commit> HEAD -- Sources TegakiKit Tests tools .github project.yml` が空。
    - 4a `ver17 ready` → 4b `ver17 create --build N`（「1.7 を審査に提出して良い」）→ 4c `enter17 plan → apply → verify`（「この内容で入れてよい」と承認の commit）→ 4d `submit17 check → submit`（「1.7 を審査に提出して良い」）→ 見張り `d4watch17`（15 分ごと、GET だけ）。
 7. D5: iOS の読み場所で `git fetch` → `release17 check` → `release17 web`（Web の 6 ページ）→ `release17 release`（「1.7 を公開して良い」）→ repo の SUPPORT と規約類の「最終更新」を公開日に → `r17` を main へ `--no-ff`（「まとめて良い」）→ main の CI → 日本の店 → 本人の手元の 2 つのフォルダを `pull --ff-only` → 記録。1.8 の契約は 1.7 の TestFlight の後に始めてよい（D78 §15）。
 
@@ -1207,7 +1288,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 3. T0b の当てはめの後に、`test/run_all17.sh` と T0' の偽の試験が緑。
 4. 本人の表が全部 ○（§9）。
 5. 「この内容で入れてよい」と「1.7 を審査に提出して良い」を字のままいただいた。
-6. **1.6.1 が READY_FOR_SALE**、main に `r161` がまとまり、`r17` がその main の上。確かめた commit とのコードの差が空。
+6. **1.6.1 が READY_FOR_SALE**、main に `r161` がまとまり、その main を `r17` に `--no-ff` で取り込んだ（§1.1 の 8）。確かめた commit とのコードの差が空。
 7. 本人の CloudKit の反映（T1）が済み、行 2・12・13 が ○。
 8. EU の製造物責任の記録（D3 で書いた物）。
 9. 年齢区分の鍵の外の問いが無い（あれば本人の答え）。
@@ -1221,8 +1302,11 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | --- | --- |
 | MP で落ちた | §3.18 の手当てを契約に入れ、版を上げてから D1 |
 | 凍結が落ちた | コードを直す。直せなければ止めて契約を直す |
-| 1.6.1 が審査で戻された | 1.6.1 の直しを先にする（1.6.1 の契約の決まり）。1.6.1 のコードが替わったら、新しい 1.6.1 を `r17` に merge で入れ、基準（J-4 の写し・`TESTS_1_6_1` の blob・§5.6 の数）を替え、D0 の関門からやり直す。V の後なら V をやり直し、新しいビルドで確かめ表を全部やり直していただく。日程を本人に知らせる |
-| 1.6.1 の公開が 2027-01-08 を過ぎても見通せない | §1.1 の 4（`r17` を 1.6.1 の確かめた commit から作る）。リードが決めて記録し、本人に知らせる |
+| 1.6.1 が審査で戻された・1.6.1 の V の後に 1.6.1 のコードが替わった | 1.6.1 の直しを先にする（1.6.1 の契約の決まり）。1.6.1 のコードが替わったら、新しい 1.6.1（`r161` の頭）を `r17` に `--no-ff` の merge で入れ（rebase しない）、`TESTS_1_6_1` の blob を name-status で確かめ直し、span-compat と K の段を回し直し、基準（J-4 の写し・`TESTS_1_6_1` の blob・§5.6 の数）を替え、D0 の関門からやり直す（§1.1 の 4）。V の後なら V をやり直し、新しいビルドで確かめ表を全部やり直していただく。日程を本人に知らせる |
+| 1.6.1 の公開が遅れる | 第 3 版で `r17` は 1.6.1 の V の直後に作る形にしたので、第 2 版の 2027-01-08 の逃げ道は要らない（消した）。1.7 の D3 までは進め、D4 だけが 1.6.1 の READY_FOR_SALE を待つ。待つ間の日程を本人に知らせる |
+| 1.6.1 の V の確かめた commit が `r161-w-v`・`r161-w-v2` の候補と違うコードになった | §1.1 の 1 の事実が崩れる。S0 の前に `git diff --name-status 0405944 <V の確かめた commit> -- Sources TegakiKit Tests` を読み、`r17-w-kit`・`r17-w-d0` の取り込みでぶつかる所と `TESTS_1_6_1` の 5 行を確かめ直して記録する（替わっていれば `r17-w-d0` の c3 を作り直す） |
+| 1.6.1 の作り直しのビルドの番号が 1.7 の TestFlight のビルドより大きい | 番号だけで決めない（§1.1 の 6）。T0b で `OLD_BUILDS`・`OLD_NAMES` に足し、1.7 のビルドは版の字と id で選ぶ |
+| D1c の測り直し MP-1'・MP-2'・MP-4' が線を外れた | 線を緩めない。手当て（例: 上限の数を下げる、層の作りを直す、作り直しを操作の終わりにだけする（R17））を契約に入れて版を上げ、D1 の形で直す |
 | 本人の CloudKit の反映で欄の名か型を間違えた | 消さない（消せない）。間違えた欄は使わず、正しい形の欄を新しい名前で足していただく（例 `body2`）。アプリの欄の名を替え、`MediaCloudWiringTests` と §3.6 を直し、契約の版を上げ、V からやり直す |
 | 本人の CloudKit の反映がまだ | TestFlight を渡さない（§6.6）。D3 の残り（字の通し・確認ページの下書き）は進める |
 | D3 で不具合 | コードを直し、V を宣言からやり直し、新しいビルド。確かめ表は全部やり直す（13 行） |
@@ -1246,6 +1330,8 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | 単体テスト・UI テスト・変異・Duo・写真 | 0.5〜0.6 | 1.6・1.6.1 の実績 |
 | 文（新機能の文 16・審査メモ・SUPPORT・規約類の日英）・確認ページ・確かめ表・CloudKit の手順 | 0.3〜0.4 | 1.5.1・1.6 の実績 |
 | **合計** | **3.5〜4.5** | 1 里程 ≈ 1.5 週（`M7_PLAN.md:5`）。1.5・1.6 の実績は見積もりより速かった。日程は CI と本人の確かめ（CloudKit の反映を含む）と 1.6.1 の審査が律速 |
+
+**第 3 版の残り（12/22 の時点）**: 済んだ物は MP（上の 1 行目のうち約 0.1〜0.15）、Kit（0.3〜0.4。D1 での取り込みは残る）、D0 の配線の手元の用意（約 0.05）、文の下書き（約 0.1）で、合わせて約 0.55〜0.7。足された物は、層の描き方・予定の下の地・ページの PDF の縮め（紙の行に ＋0.15〜0.2）、D1c の測り直し MP-1'・MP-2'・MP-4'（＋0.1）、1.6.1 を後から入れる手間（L273。＋0.05〜0.1）で、合わせて約 0.3〜0.4。**残りは約 3.2〜4.2 里程**。換算は §0.7（測った速さで 1 里程 1〜1.4 日。`M7_PLAN.md:5` の 1.5 週は今の速さに合わない）。
 
 ---
 
@@ -1272,7 +1358,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | 3 | iPad | 2028 年 2 月の月のページを開いている。「貼る」→「写真」で 1 枚貼り、紙の空いた所を指で 1 回押す。その写真を指で長押しし、持ち上がったら指を離さずに 2 月 10 日のマスへ動かして離す。写真の右下の白い丸を指で外へ引く。ツールバーの「元に戻す」（↶）を押す。写真を指で長押しし、出たメニューで「削除」を押す。↶ を押す | 長押しで写真が少し浮き、指について動く。離すと 10 日のマスに置かれ（予定のように日や時刻に吸い付かない）、四隅の白い丸は出たまま。右下の丸を引くと、縦と横の比を保って大きくなる。動かした時・大きさを変えた時・消した時は、下に「取り消す」のついたお知らせが少し出る。↶ で大きさが元に戻る。メニューは「開く」「削除」の 2 つ。「削除」で消え、↶ で同じ所に戻る | — |
 | 4 | iPad | 上の「週」で 2028 年 2 月 7 日からの週のページを開いている。「貼る」→「文字の札」を押す。「会議の資料を持っていく」と打ち、色を「緑」、大きさを「大」にして「貼る」を押す。紙の空いた所を指で 1 回押す。その札を指で 1 回押し、文の最後に「（A4）」を足して「完了」を押す | 付箋のような緑の札が紙の真ん中あたりに出て、字が大きい。文が長いと札の中で折り返す。札を押すと文を直す画面が開き、「完了」で札の字が「会議の資料を持っていく（A4）」に替わる | — |
 | 5 | iPad | 上の「日」で 2028 年 2 月 14 日の日のページを開いている。「貼る」→「ファイル」を押し、用意した PDF を選ぶ。紙の空いた所を指で 1 回押す。その PDF を指で 1 回押す。開いた画面でページを最後まで送り、閉じる。PDF を指で長押しし、メニューの「表示するページ」を押し、2 ページ目を選ぶ | 紙に PDF の 1 ページ目が写真のように出て、右上に「PDF・（全部のページ数）」の小さな札がある。押すと大きく開き、全部のページを送って読める。メニューは「開く」「表示するページ」「削除」の 3 つ。2 ページ目を選ぶと、紙の絵が 2 ページ目に替わる（右上の数は同じ） | — |
-| 6 | iPad | 2028 年 2 月 15 日の日のページを開いている。上の「＋予定」で「しゃしん5」を 2 月 15 日 10:00〜11:00 に作る。「貼る」→「写真」で 1 枚貼り、指で動かして写真の左上が「しゃしん5」の箱にかかるように置く。紙の空いた所を指で 1 回押す。「しゃしん5」の箱を指で押し、開いた画面を「キャンセル」で閉じる。写真の、箱に重ならない所を指で押し、開いた画面を閉じる。設定 › データ の「手書きを書き出す」を押し、「このページを PDF」で作って「共有…」から「ファイル」に保存し、開く | 予定の箱は写真の上に描かれる。箱を押すと予定の画面が開く（写真は開かない）。写真の空いた所を押すと写真が大きく開く。保存した PDF に、写真（白い縁つき）と予定の箱が紙と同じ重なりで出ている | — |
+| 6 | iPad | 2028 年 2 月 15 日の日のページを開いている。上の「＋予定」で「しゃしん5」を 2 月 15 日 10:00〜11:00 に作る。「貼る」→「写真」で 1 枚貼り、指で動かして写真の左上が「しゃしん5」の箱にかかるように置く。紙の空いた所を指で 1 回押す。「しゃしん5」の箱を指で押し、開いた画面を「キャンセル」で閉じる。写真の、箱に重ならない所を指で押し、開いた画面を閉じる。設定 › データ の「手書きを書き出す」を押し、「このページを PDF」で作って「共有…」から「ファイル」に保存し、開く。続けて 2028 年 2 月の月のページを開き、「貼る」→「写真」で 1 枚貼り、指で動かして 15 日のマスの「しゃしん5」の字に写真を重ねる | 予定の箱は写真の上に描かれる。箱を押すと予定の画面が開く（写真は開かない）。写真の空いた所を押すと写真が大きく開く。保存した PDF に、写真（白い縁つき）と予定の箱が紙と同じ重なりで出ている。月のページでは「しゃしん5」の字が写真の上にあり、字の下に薄い紙の色の地が敷かれて読める | — |
 | 7 | iPhone | iPhone でてがきカレンダーを開いている。ツールバーの指の印がオン（指で書ける形）である事を見る。2028 年 3 月の月のページを開く。ツールバーの「貼る」を押し（見えなければツールバーを横に送る）、「写真」で 1 枚貼る。紙の空いた所を指で 1 回押す。指で写真の上に丸を書く。写真を指で 1 回押し、開いた画面を閉じる。写真を指で長押し（少し長め）し、3 月 20 日のマスへ動かして離す | 写真の上に指で丸が書ける（写真は動かない）。1 回押すと写真が大きく開き、閉じた後、押した所に点が残っていない。長押しで持ち上がった時、なぞりかけの線は残らない。20 日のマスに置かれる | — |
 | 8 | iPhone | 上の「週」で 2028 年 3 月 6 日からの週のページを開いている。「貼る」→「文字の札」で「牛乳」と打ち、色を「桃」、大きさを「小」にして「貼る」を押す。札の右下の白い丸を指で右へ引く。紙の空いた所を指で 1 回押す。札を指で長押しし、メニューの「削除」を押す。↶ を押す | 小さな字の桃色の札が出る。右下を引くと札の幅だけが広がり、字の大きさは替わらない。「削除」で消え、↶ で戻る | — |
 | 9 | iPhone | 上の「日」で 2028 年 3 月 13 日の日のページを開いている。「貼る」→「ファイル」で用意した PDF を選ぶ。紙の空いた所を指で 1 回押す。もう一度「貼る」→「ファイル」で、「ファイル」の中の画像（写真や画面の写真のファイル）を 1 つ選ぶ（無ければこの所は飛ばしてよい）。PDF を指で押し、ページを送って閉じる | PDF は 1 ページ目と「PDF・（ページ数）」の札で出る。画像のファイルは、写真と同じ白い縁で出る。PDF を押すと全部のページを読める | — |
@@ -1300,7 +1386,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | R3 | アカウントの切り替えで、別のアカウントの写真を送る・消す（G4 の型。D78 R3） | 高 | `MediaSync` 自身の確かめ、`.CKAccountChanged` で止める、答えの後だけ動く。RI-10。1.2.3・1.2.4 の G4 のテストの形を `MediaSyncTests` に |
 | R4 | 本人の CloudKit の反映の間違い（型は消せない） | 中 | 手順は欄の名と型を字のまま、差分の画面で `Media` だけを見る、反映の後に Production を読む（T1）。間違えたら新しい名の欄（§8.5）。アプリは知らない欄を読まない |
 | R5 | 横つなぎと 1 ページの両方の道（D78 R4） | 中 | 両方の道の表のテスト（`ItemSpanTests`・`ItemUpdatedAtTests`）。項目は持ち主のページに収める。RI-28 |
-| R6 | 描き直しの重さ・メモリ（D78 R5） | 中 | `draw` で解かない、縮小版、64 MB の覚え、30 個の上限（MP-2）。RI-16 |
+| R6 | 描き直しの重さ・メモリ（D78 R5） | 中（第 3 版で、MP-2 の外れを受けて層の形に替えた） | `draw` で解かない、縮小版、64 MB の覚え（予算で解く大きさ）、30 個の上限、写真と PDF は層の `contents` と `shadowPath`（§3.10。MP-2 で CPU の描き方は最大 1,085 ms、層は紙だけより数 ms）。D1c の MP-2' で前に宣言した線を見る。RI-16 |
 | R7 | 項目の無い紙の画素が替わり J-4 が崩れる（D78 R6） | 中 | 項目が 0 の時は段を呼ばない。J-4 で 0 差を関門に（宣言の所はツールバーの帯と版の字だけ）。RI-15 |
 | R8 | 信用できない PDF で落ちる（D78 R7） | 中 | 取り込みと表示ページの時だけ、保存の前、裏で、時間とメモリの上限、ほかの端末は絵だけ、開くは Quick Look（MP-4） |
 | R9 | 写真を選ぶ画面・ファイルの画面・iCloud の道は CI で動かせない（D78 R8） | 中 | 取り込みの関数と同期は単体テスト（`InMemoryMediaCloud`）、選ぶ所は手元の通し（§8.1）、iCloud は本人の表の行 2・12・13 |
@@ -1309,9 +1395,12 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | R12 | ツールバーに「貼る」を足すと、凍結の字の読みのテスト・パレットの大きさ・J-4 の多くの写真に触れる | 中 | D0 の関門 16 で読んで置き場所を決める。替わるのはツールバーの帯だけ（宣言の所）。だめなら見出しへ（§3.12） |
 | R13 | `PhotosPicker` が選んだ写真に撮影場所の情報を残したまま渡す | 低 | 画素だけを書き直す（元の情報を写さない）。MP-6 と `PhotoImportTests`。RI-12 |
 | R14 | HEIC が書けない環境（シミュレータ・古い端末） | 低 | JPEG の道（MP-10）。両方の道のテスト |
-| R15 | 1.6.1 の公開が遅れて 1.7 の土台が決まらない | 中 | 待つ間に MP と K を進める。2027-01-08 を過ぎたら §1.1 の 4 |
+| R15 | 1.6.1 の公開が遅れて 1.7 の提出が待たされる | 中 | 第 3 版（L273）で `r17` は 1.6.1 の V の直後に作るので土台は待たない。待つのは D4 だけ（1.6.1 の READY_FOR_SALE）。待つ間に D3 まで進める |
 | R16 | 古い版の端末で写真の上に書かれ、1.7 で字が写真に重なる | 低 | K-8 の一文（新機能の文） |
-| R17 | 1 回の項目の操作で PKDrawing の作り直し（線の多いページで重い） | 低 | MP-2 で測る。100 ms を越えたら、操作の終わり（指を離した時）にだけ updatedAt を上げる形にする（契約の版を上げる） |
+| R17 | 1 回の項目の操作で PKDrawing の作り直し（線の多いページで重い） | 中（第 3 版で上げた。MP-2 で最大 99.2 ms と線の際） | MP-2' で本物の `InkLedger` で最初に描き終わるまで測り、p95 100 ms 以下を見る。越えたら、操作の終わり（指を離した時）にだけ updatedAt を上げる形にする（契約の版を上げる） |
+| R18 | `r17` を 1.6.1 の V の直後に作るので、1.6.1 の後の直し（審査で戻された時など）を `r17` に入れる手間とぶつかりが出る（第 3 版） | 中 | §1.1 の 4（`--no-ff` の merge、`TESTS_1_6_1` の確かめ直し、span-compat と K の回し直し、D0 の関門から）。build.yml は `r161` の字を先に取る。通しの run は 1 つずつ（1.6.1 が先） |
+| R19 | 速さとメモリの数がシミュレータ（Mac の CPU）と `swiftc -O` の物だけで、実機と Xcode の Release の構成の数が無い（第 3 版） | 中 | 線は余裕を見て置いた（48 MP の 1.5 s はシミュレータの物）。D1c の MP-1'・MP-2'・MP-4' も同じ環境で比べる。実機は本人の確かめ表（行 1・5・9 の「長くて」と、行 6 の重なり）で見る。PDF の重いページは 10 s の上限と回る印で守る |
+| R20 | 1.6.1 の作り直しのビルドの番号が 1.7 のビルドより大きくなり、道具が取り違える（第 3 版） | 低 | §1.1 の 6（版の字と id で見る、T0b で `OLD_BUILDS` に足す） |
 
 ---
 
@@ -1320,7 +1409,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | # | 決めどころ | 既定 | 理由 |
 | --- | --- | --- | --- |
 | 0q-1 | この契約の元 | D78 の 1.7 の部分。食い違いはこの契約が先。番号は 0q・RI・MP | 1.6.1 と同じ形 |
-| 0q-2 | 枝と 1.6.1 との順 | `r17` は 1.6.1 の D5 の後の main から（`r17-plan` の `--no-ff` を頭に）。待つ間は手元の MP と `r17-w-kit` だけ。2027-01-08 を過ぎても見通せなければ、1.6.1 の確かめた commit から作り、後で main を `--no-ff` で取り込む | 頼み（1.6.1 の公開の後の main）。D78 の 0p-1 の形は落とし所に。履歴を書き替えない |
+| 0q-2 | 枝と 1.6.1 との順 | **第 3 版（L273）**: `r17` は 1.6.1 の V の確かめた commit の直後に、その commit から作る（`r17-plan` の `--no-ff` を頭に）。1.6.1 の後の直しは `--no-ff` で入れ、D4 の前に 1.6.1 の D5 の後の main を `--no-ff` で取り込む。D4 は 1.6.1 の READY_FOR_SALE を待つ（§1.1。0q-76）。第 2 版の「1.6.1 の D5 の後の main から」と 2027-01-08 の逃げ道は使わない | リードの決め L273（2026-12-22）。待つ時間を減らす。履歴を書き替えない |
 | 0q-3 | 1.8 への約束 | §1.6 の 9 つを 1.7 で決めて替えない | D78 §1.3。本人の「1 つの設計、2 つの版」 |
 | 0q-4 | 手の操作 | D78 §2 の R0〜R3・R5・R8 の 1.7 の部分（§3.2） | 0p-3 |
 | 0q-5 | 開いたタップの点 | 項目を開いたタップの点だけ消す。予定は今どおり | 0p-4。1.7 で予定のふるまいを替えない |
@@ -1335,12 +1424,12 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | 0q-14 | バックアップ | 送り終えた本体だけ外す | 0p-15 |
 | 0q-15 | PDF の貼り方 | お尋ね 1 のア（書類の札）。お返事が無ければこれで作る | 0p-16 |
 | 0q-16 | ドラッグ＆ドロップ | 入れない。MP-11 で試し、入れる時は契約の版を上げる | 0p-17。試さずに約束しない |
-| 0q-17 | 紙の描き方 | 項目の段は予定の箱の前（今の線は箱の上のまま）。項目が 0 の紙は 0 差。項目は `PaperItemsBoard` から（第 2 版。0q-53）。`draw` で解かない | 0p-18。J-4・凍結のテスト |
+| 0q-17 | 紙の描き方 | 項目は予定の箱の前（今の線は箱の上のまま）。項目が 0 の紙は 0 差。項目は `PaperItemsBoard` から（第 2 版。0q-53）。`draw` で解かない。画面は層で組む（第 3 版。0q-59） | 0p-18。J-4・凍結のテスト。MP-2 |
 | 0q-18 | 「貼る」の置き場所 | ツールバーの道具の後ろ（iPad の柱と下の行、iPhone の行）。D0 で凍結の読みを見て決め、だめなら見出し | 0p-19。D78 の「…」は今のツールバーに無い【事実】 |
 | 0q-19 | 写真の取り込み | 10 枚まで、2,048 px、画素だけを書き直す（情報を外す）、HEIC（書けなければ JPEG） | 本人の「データの収集なし」と撮影場所。PLAN_PHOTO_TEXT §3 |
 | 0q-20 | PDF の取り込み | 20 MB まで、鍵つき・0 ページ・壊れた物は断る、解くのは取り込みと表示ページの時だけ、上限つき | 0p-16。R8 |
-| 0q-21 | 札の色と大きさ | 5 つの名と §3.10 の色、3 段（12・16・22 lu） | 1.8 で色合いを整えても名は替えない |
-| 0q-22 | 上限 | 1 ページ 30、1 回 10 枚、札 1,000 字、PDF の名 100 字 | 線の予算とメモリ【見込み】 |
+| 0q-21 | 札の色と大きさ | 5 つの名と §3.10 の色、3 段（12・16・22 lu）、既定の幅 192 lu・余白 6 lu（第 3 版。0q-69） | 1.8 で色合いを整えても名は替えない。MP-9 |
+| 0q-22 | 上限 | 1 ページ 30、1 回 10 枚、札 1,000 字、PDF の名 100 字 | 線の予算とメモリ。30 は層の形で MP-2' の線（0q-60）を見て確かめる |
 | 0q-23 | 項目のメニュー | 開く・表示するページ（PDF だけ）・削除。複製は無し | 予定のメニュー（凍結）と別の物で小さく |
 | 0q-24 | ↶ | 項目の直前の 1 回。その後に手書きをすると手書き | 1.5 の形・PLAN_PHOTO_TEXT §2 |
 | 0q-25 | 低データモード | 取るのは縮小版だけ、送るのは送る | 1.4.5 の省データの考え。自分の物は失わない |
@@ -1377,6 +1466,24 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | 0q-56 | 誤りの扱い（第 2 版） | `serverRecordChanged` は `map` の前に成功、`zoneBusy` は写真だけの待ち、ほかは `map`（`ServerWait` は手書きと共有） | 20 MB の asset を丸ごと読まない。コンテナ全体の混雑は手書きも待つのが正しい |
 | 0q-57 | 取り込みのメモリ（第 2 版） | `FileRepresentation`、`CGImageSourceCreateThumbnailAtIndex` 2,048、画像のファイルは 50 MB・1 億画素、PDF は `isLocked` だけ断る・2,048 px の固定の CGContext・1 ページ 10 秒 | 48 MP・ProRAW・画像の爆弾・明細の PDF |
 | 0q-58 | 1.8 のために留めない（第 2 版） | メニューは `extras` と `contains`、予定のタップの答えを留めない、UI テスト 4 は中立、字の数は 1.7 のファイルの一覧の中だけ | 1.8 の見直しの must 3（1.8 が凍結の付け替えなしで替えられる） |
+| 0q-59 | 画面での項目の描き方（第 3 版） | 項目がある紙は `PaperView` の中を 3 つに: `draw` は紙だけ、子の層に項目（1 つに `CALayer` 1 つ、写真・PDF は焼いた絵を `contents`、影は `shadowPath`、札も層）、その上に予定と今の線の層（項目がある時だけ）。項目が 0 の紙は今の 1 枚のまま。ページの PDF は CPU のまま同じ順 | MP-2 で CPU の描き方は 1 窓で最大 1,085 ms。層の上に予定を描かないと、写真が予定の箱を隠す（見直しの must 1） |
+| 0q-60 | 描き直しの線（第 3 版） | 項目 30 個の紙で、項目による `displayIfNeeded` の増え分がどの倍率でも中央値 8 ms・p95 16 ms 以下。D1c の MP-2' で前に宣言して測る | 120 Hz の 1 コマ。紙だけの時間はシミュレータでも 16 ms を越えるので、増え分で決める |
+| 0q-61 | 絵の覚えの大きさ（第 3 版） | 解く画素 ＝ min(画面の画素, 64 MB ÷ 4 B ÷ 見えている項目の数)。512 px の縮小版より小さい時は縮小版。倍率が落ち着いた後に決め直す | MP-2 で、要る画素で解くと覚えは最大 165.5 MB。上限は上げない |
+| 0q-62 | 取り込みの後に焼く（第 3 版） | `CGImageSourceCreateThumbnailAtIndex` の結果を普通のビットマップに 1 回描いてから使い・書く。`MediaStore.image` も焼いた絵を返す | HEIC の元からの絵は解かれないまま残り、使うたびに元を解き直す（MP-1 で 48 MP の時間がほぼ倍） |
+| 0q-63 | 写真の取り込みの時間とメモリ（第 3 版） | 24 MP まで 1 枚 1 s、48 MP の HEIC はシミュレータで 1.5 s、10 枚で 10 s、取り込みで増える `phys_footprint` 100 MB 以下 | MP-1 の数（48 MP は 1.18〜1.34 s、増えは 75 MB 以下）。シミュレータは HEVC をソフトで解く |
+| 0q-64 | ページの PDF の写真（第 3 版） | 描く枠 × 2 px/pt（144 dpi）以下に縮めて JPEG 0.8。1 ページの写真が 4.5 MB を越えたら 0.6、さらに 0.45 で書き直し、1 ページ 5 MB 以下 | MP-1 で大きい物 5 枚の組が 5.11 MB。縮めると 1.49 MB |
+| 0q-65 | HEIC・JPEG の品質（第 3 版） | 0.8 を明記する | MP-1 で既定と 0.8 がバイトまで同じだったが、既定は OS で替わりうる |
+| 0q-66 | PDF の時間の線（第 3 版） | 普通の PDF は 1 ページ目の絵が 3 s 以内。重いページは 10 s の上限の中で、1 s を越えたら写真と同じ枠と回る印（新しい字は作らない） | MP-4 で中身の重いページが 2,783〜2,996 ms。重さはページの大きさでなく中身の線の数で決まる |
+| 0q-67 | `PhotosPicker` の指定（第 3 版） | `.photosPickerMetadataOptions([.removeLocation])`（`#available`）と `preferredItemEncoding: .current`。`PHPickerViewController` の包みは作らない | MP-5 で 27.2・27.3 とも GPS 0/10。`.automatic` は HEIC を JPEG に変えて遅く大きい |
+| 0q-68 | 情報を外した事の確かめ方（第 3 版） | §3.19 の MP-6 の合格の形（人の情報の辞書が無い・一番上と `{TIFF}`・`{Exif}` の鍵は許す一覧の中・向き 1）。一覧の外が出たら落とす | 符号器が自分で書く鍵（`{TIFF}` の Tile、`{Exif}` の画素数）は外せない。「0 個」は字の上で満たせない |
+| 0q-69 | 札の既定の幅（第 3 版） | 192 lu（月の 1 マスの幅）、内側の余白 6 lu。大きさ 12・16・22 lu は替えない | MP-9 の案 (a)。1 行は 12 lu で約 16 字、16 lu で約 12 字 |
+| 0q-70 | 予定の字と箱の下の地（第 3 版） | 項目に重なる所だけ、紙の色の地（不透明度 0.85）を予定の字・箱の下に敷く。4.5:1 以上をテストで | MP-8 の試しで写真の上の予定の字が 1.53:1（見直しの should） |
+| 0q-71 | まだ届いていない印と字の色（第 3 版） | #5f5a52（紙の上で 6.73:1） | MP-8 で #8a847a は 3.65:1。4.5:1 以上（7:1 にはしない。PDF の札と同じ灰でそろえる） |
+| 0q-72 | 走査の速さ（第 3 版） | 解く前に鍵の字 `"img"` で前さがし（必須）。前面に戻った時は updatedAt の差分だけ。起動と取り込みの後は全ページ | MP-2 で全部を解くと重いページの組で 16.3〜16.8 s。前さがしで 1.76〜1.94 s |
+| 0q-73 | MP-10 の CI の半分（第 3 版） | D1 の通しの run の `PhotoImportTests`（型の一覧を log に、`forceJPEG` で両方の道） | D0 は新しいテストを禁じる（関門 8）。手元の半分は ○ |
+| 0q-74 | Kit の書く側の守り（第 3 版） | `PaperItemEdit.add`・`replace` は小文字の UUID でない id（K-10）と `allday` で始まる `cell`（K-1）を断る。読む側は広いまま | 見直しの should。K-1・K-10 を Kit で守る。RI-41・RI-42 |
+| 0q-75 | 本物の 1.0 にも読ませる（第 3 版） | `compat-span-17` の月曜の形の 6 つを compat11 のフォルダに写す（1.4.3 の形）。real N +102 | 1.4.3 の前例。本物の 1.0 は K-7 の一番古い版 |
+| 0q-76 | 1.6.1 との順の細かい決まり（第 3 版。L273） | §1.1 の 2〜9（S0 の形、差の確かめ、1.6.1 の直しは `--no-ff` で入れ直す、通しの run は合わせて 1 つ、ビルドは版の字と id で、D4 の前に main を取り込む） | 1.6.1 の V の直後に作る形で起きる穴をふさぐ |
 
 ---
 
@@ -1388,23 +1495,27 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | --- | --- | --- |
 | 1 | 1.6.1 の V の数・ビルドの番号・確かめた commit・公開の日（§5.6 の 1.6.1 の列は D1 の読みの【見込み】） | 1.6.1 の V・D4・D5 の記録（D0 の関門 6、T0a） |
 | 2 | CloudKit の asset をファイルの URL で送る・`desiredKeys` で縮小版だけ取る・ゾーンを丸ごと消す、が今の SDK で書いたとおりに動くか（MP-12 は手元でできない） | `MediaSyncTests`（身代わり）と本人の表の行 2・12・13。Apple の文書を D1 で読む |
-| 3 | `PhotosPicker`・`fileImporter`・Quick Look の版ごとの受け方（Live Photos・RAW・iOS 17〜26。手元に 27.2・27.3 のランタイムだけ） | MP-5（27.x）。17〜26 は試さない（ランタイムのダウンロードが要る）。本人の端末は 27.3 |
-| 4 | `PhotosPicker` が渡すデータに撮影場所の情報が残るか（残っても画素だけを書き直すので外れる） | MP-6 |
-| 5 | HEIC が CI の実行機とシミュレータで書けるか | MP-10 |
+| 3 | `PhotosPicker`・`fileImporter`・Quick Look の版ごとの受け方（Live Photos・RAW・iOS 17〜26。手元に 27.2・27.3 のランタイムだけ） | 27.x は MP-5 で ○（第 3 版。描いた Live Photo の組は静止画だけ届いた。本物の Live Photo・RAW は見本に無く試していない）。17〜26 は試さない（ランタイムのダウンロードが要る）。本人の端末は 27.3 |
+| 4 | `PhotosPicker` が渡すデータに撮影場所の情報が残るか（残っても画素だけを書き直すので外れる） | 済み（第 3 版）: 指定なしでは見本の 4 枚に GPS が残り（MP-5）、出来たファイルには 0（MP-6）。指定ありでは渡す時点で 0 |
+| 5 | HEIC が CI の実行機とシミュレータで書けるか | シミュレータは済み（MP-10、4 台）。CI の実行機は D1 の通しの run の `PhotoImportTests`（0q-73） |
 | 6 | 規約・ポリシーの直しが小さな直しに当たるか | 法律の判断をしていない（R11） |
 | 7 | iCloud の残りを読む公の API が無いこと、iOS に zip を開く公の API が無いこと | Apple の文書（D1） |
 | 8 | App Privacy の「データの収集なし」が替わらないこと（本人の iCloud のプライベートデータベースだけに置く） | Apple の定義（D2。PLAN_PHOTO_TEXT §3 の読みと同じ） |
 | 9 | 「貼る」を凍結の読みとパレットの大きさに触れずにツールバーへ置けるか | D0 の関門 16 |
-| 10 | 30 個・64 MB・2,048 px・20 MB・12/16/22 lu の数が手に合うか | MP-1・MP-2・MP-4・MP-9、本人の表 |
+| 10 | 30 個・64 MB・2,048 px・20 MB・12/16/22 lu の数が手に合うか | 一部済み（第 3 版）: 2,048 px と 20 MB は MP-1・MP-4 で ○、12/16/22 lu は幅 192 lu で（MP-9）、30 個と 64 MB は層と予算の形にして D1c の MP-2' で。手に合うかは本人の表 |
 | 11 | `Real10LedgerTests`（`tools/compat10`）に新しい見本を読ませられるか（凍結の表との関係） | D1（§4.2） |
 | 12 | Mac（iPad 版のまま）で写真・ファイルを選べるか | 確かめ表の外 |
 | 13 | 新しい写真 42 枚と iPad の UI の段の時間（l10n-shots と fixed-rows-shots の上限との差） | D0 の関門 17・D1 の通しの run |
 | 14 | 年末年始の審査の遅れ | — |
-| 15 | SwiftUI の `PhotosPicker` から撮影場所を外す指定（`removeLocation` 相当）ができるか | MP-5。できなければ `PHPickerViewController` の包みにするかを決めて版を上げる（画素だけを書き直すので、外せなくても情報は残らない） |
-| 16 | 取り込みの間の最大の `phys_footprint` 150 MB・PDF の前後の差 200 MB の見込み | MP-1・MP-4 |
-| 17 | 走査が 2,000 ページで 2 秒以内か | MP-2 |
+| 15 | SwiftUI の `PhotosPicker` から撮影場所を外す指定（`removeLocation` 相当）ができるか | 済み（第 3 版。MP-5）: `.photosPickerMetadataOptions([.removeLocation])` が 27.2・27.3 で効いた。包みは要らない（0q-67） |
+| 16 | 取り込みの間の最大の `phys_footprint` 150 MB・PDF の前後の差 200 MB の見込み | 試しのアプリでは済み（第 3 版。写真の増え 75 MB 以下、PDF の前後の差 1.5 MB 以下）。線は「増え 100 MB 以下」に言い直した（0q-63）。本物のコードは D1c の MP-1'・MP-4' |
+| 17 | 走査が 2,000 ページで 2 秒以内か | 前さがしの形なら試しで済み（第 3 版。0.38〜0.62 s・重いページの組 1.76〜1.94 s。全部を解くと越える）。本物の `MediaSync.scan` は D1c の MP-2' |
 | 18 | `PDFPageRenderer` のメモ欄の条件（手書きか項目）を、凍結の PDF のテストに触れずに足せるか（`itemBottoms` の既定 nil で今の形） | D0 の関門 16 |
 | 19 | 凍結のキャンバスが作る `PaperView` が既定の `PaperItemsBoard.shared` を読む形で、単体テストの host のアプリが板にページを置かないか（置くと凍結の `PaperViewTests` の画素が替わりうる） | D0 の関門 16（host の起動の道を読む。置くなら、テストの起動では板に置かない形にする） |
+| 20 | 速さとメモリの数が実機と Xcode の Release の構成で同じか（MP は全部シミュレータ（Mac の CPU）で `swiftc -O`。第 3 版） | 実機は本人の確かめ表（R19）。Release の構成の数は取らない（D1c の測り直しも同じ環境で比べる） |
+| 21 | 層の形（0q-59）で、凍結のキャンバスの上に重ねた選びの層・投げなわの層との並びと、`PaperViewTests` の `displayRequestCount` が替わらないか（第 3 版） | D1 の単体テスト（凍結の `PaperViewTests` が緑）と J-4 の 0 差。項目のある紙の描き直しの数は `PaperItemsDrawTests` で |
+| 22 | ほかのアプリからのドラッグ＆ドロップ（MP-11 は人の手が要る所を試していない） | 入れない（0q-16）ので確かめない |
+| 23 | 1.6.1 の V の確かめた commit が、第 3 版の時点の候補（`r161-w-v` 0221533・`r161-w-v2` 07f75ab）とコードが同じか | S0 の前（§1.1 の 1・§8.5） |
 
 ### 12.2 出典
 
@@ -1413,6 +1524,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 - 第 2 版で読んだコード（0405944）: `Sync/SyncEngine.swift:86, :350-370, :776-789, :976-1003, :1043`、`Sync/CloudKitDatabase.swift:28-34, :356-361, :418-423`、`Sync/CloudDatabase.swift:101-104`、`Paper/PaperSpan.swift:65-87`、`Ink/InkCanvasView.swift:3028-3030`、`Export/PDFPageRenderer.swift:50-67, :107-132`、`Paper/WeekPaper.swift:73-75`、`Paper/DayPaper.swift:88-91`、`Views/CalendarRootScreen.swift:1638`（`appear`）・`:1796`（`scenePhaseChanged`）・`:3294`（`manualSync`）、凍結のテスト `SyncWiringTests:75-106`・`EventFetchWiringTests:28-40, :100-110`・`DuoLayoutUITests.swift:271`。立体の調べのメモ（scratchpad。repo には写さない）の §2.1・§2.5。
 - コード（0405944）: `TegakiKit/Sources/InkModel/InkPage.swift:30`、`InkStroke.swift:83`、`Ink/InkCanvasView.swift:124, :191, :269-272, :380-392`、`Ink/EventPress.swift:36-40, :307-321`、`Views/EventDragController.swift:626-633`、`Views/CalendarRootScreen.swift:27-31, :1699-1701, :2578-2603`、`Views/ToolbarView.swift:154-170, :510`、`Views/SettingsScreen.swift:258-273, :557-676`、`Views/ExportSheet.swift:42-90`、`Span/OnePageSession.swift:73, :167`、`Sync/CloudDatabase.swift:34-78`、`Sync/CloudKitDatabase.swift:12, :51-70, :324-368`、`Sync/NetworkWatch.swift:10`、`Sync/SyncEngine.swift:72-79, :350`、`Sync/InkPageRecord.swift:7-28`、`Support/ScreenshotMode.swift:596-692`、`project.yml:21-24, :115-122`、`TegakiKit/Package.swift:38-66`、`tools/span-compat/README.md`、`tools/span/*.sha256`、`tools/l10n/source/*.json`（577 キー）、`.github/workflows/build.yml`（326,428 B）。
 - 1.6.1 の数: `docs/R1_6_1.md` の L15（手元の枝 `r161-w-rec`）、C161 §5・§6・§8。
+- 第 3 版の元: 手元の試し MP-1〜MP-11 の出力（`docs/R1_7.md` の MP の節。生の出力は手元の scratchpad と控えの場所）、K の段の手元の作業の枝 `r17-w-kit`（1019f6b・a2733fd・72ecb01・f066a01・6c76f00。`docs/R1_7.md` の K の節）、見直しの結果（must 3・should 13・nit 7。§15）、リードの決め L273（2026-12-22）、`.github/workflows/testflight.yml:15, :295`（ビルドの番号）、1.6.1 の V の候補 `r161-w-v` 0221533・`r161-w-v2` 07f75ab と 0405944 の差（`git diff --name-status`）、各版の歩み（§0.7 の元: 1.4.3・1.4.4・1.5・1.5.1・1.6・1.6.1 の記録の日時）。
 - 決まりの元: [M7_PLAN.md](M7_PLAN.md) 第 12 版 §1.3（K-1〜K-11）・§4、[M4.md](M4.md) の (2)（CloudKit の反映の手順の形）、[R1_6_CONTRACT.md](R1_6_CONTRACT.md)（§5.7・§6）、[R1_6_1_CONTRACT.md](R1_6_1_CONTRACT.md)（全体の形）、[PRIVACY.md](PRIVACY.md)（§2・§9・§10）、[TERMS.md](TERMS.md)（第 3 条・第 8 条・第 11 条）。
 
 ---
@@ -1423,6 +1535,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | --- | --- | --- | --- |
 | 第 1 版 | 2026-12-22 08 時台 JST | 契約の役（リードの Workflow の頼み。枝 `r17-plan` の作業の木、手元だけ。push しない） | 初めの形。D78 の 1.7 の部分を C161・C16 の形に。土台は 1.6.1 の公開の後の main（0q-2）。お尋ね 1 は答えが無く既定のア。CloudKit の adapter は今のファイルの末尾（0q-11）。「貼る」の置き場所は D0 で（0q-18。D78 の「…」は今のツールバーに無い）。確かめ表 12 行 |
 | 第 2 版 | 2026-12-22 09 時台 JST | 契約の役（リードの Workflow の頼み。見直しの直し。手元だけ。push しない） | 1.7 の契約の見直し（must 4・should 17・nit 10）を全部入れ、1.8 の契約の見直しが 1.7 に求めた行（must 2 の紙に届く道、must 3 の「1.8 のために留めない」）も入れた。主な替え: §3.7 に走査（0q-49）・ほかの端末の全て消すは端末だけ（0q-50）・送り直しの表と今すぐ同期の配線（0q-51）・`pendingZoneErase`・`orphan(sent:)`（0q-55）、§3.3 に PDF のメモ欄（0q-52）と必須の鍵、§3.5 に `PaperItemsBoard`（0q-53）と貼る先、§3.4 の `+ 1`（0q-54）、§3.6 の誤りの扱い（0q-56）、§3.8・§3.9 のメモリ（0q-57）、§1.6 の 10 と §5.4 の留め方（0q-58）、§9 を 13 行（行 2 で早めに 2 台）、取り消しのお知らせ、写真の許可を求めない守り（D0 の関門 19・RI-35）、RI-29〜RI-38、§5.6 の数（133・飛ばし 44、キー 約 57）、規約類の文（全て消すの 1 つの形、第 4 条 2 項、§2 の点、SUPPORT の JSON の一文）、§0.7 の日程を「1 月下旬〜2 月中旬」に。入れた物・入れなかった物は §14 |
+| 第 3 版 | 2026-12-22 12 時台 JST | 契約の役（リードの Workflow の頼み「FIX + EDITION 3」。手元だけ。push しない） | 手元の試し MP-1〜MP-11 の結果と手当て（新しい §3.19。§3.4・§3.7・§3.8・§3.9・§3.10・§3.17 の線と決まり。0q-59〜0q-73）。K の段の結果（§2.1 の形を作りに合わせて直した・§4.2・§5.4・§5.6・§5.7。0q-74・0q-75）。リードの決め L273（§1.1 を書き替え、§0.3・§0.5・§1.3・§1.5・§6.2・§6.6・§8.1・§8.4・§8.5・§10・§11 の 0q-2 と 0q-76）。日程（§0.7 を測った速さから数え直した）。§6.6・§8.4 の `ROWS` を 13 に（§9 と合わせた）。§9 の行 6 に月のページの見方を足した（13 行のまま）。§12.1 の済んだ行と 20〜23。見直し（must 3・should 13・nit 7）の扱いは §15。記録 `docs/R1_7.md` を作った（S0・MP・K の節） |
 
 ---
 
@@ -1467,3 +1580,39 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | must 3 (c) 予定のタップの答えを留めない | §2.1 `ItemHit.leavesPage`・§3.2 の R3・§5.4 |
 | must 3 (d) `ItemWiringTests` の数は 1.7 のファイルの一覧の中だけ | §5.4 |
 | 今の線は予定の箱の上（R1 の直し） | §1.6 の 3・§3.2 の R1・§3.10 |
+
+---
+
+## 15. 第 3 版の見直しの扱い（MP と K の見直し。must 3・should 13・nit 7）
+
+見直しは、手元の試し MP の出力と、Kit の手元の作業の枝 `r17-w-kit`（f066a01）を読んだ物。項目は保存された出力・コード・凍結の一覧で確かめ、正しかった物は入れた。見直しが例として出した数や案と違う形を選んだ所は「選んだ案・入れなかった物」に理由を書いた。Kit の直しは `r17-w-kit` の新しい commit 6c76f00 にした（`docs/R1_7.md` の K の節）。
+
+| 項目 | 入れた所 | 選んだ案・入れなかった物 |
+| --- | --- | --- |
+| must 1 MP-2 の層の案は写真を予定の上に置く（§1.6 の 3・R1・RI-21 を破る） | §3.2 の R1・§3.10 の層の組み方・§2 の `PaperItemsLayer`・`PaperView`・§5.4 `PaperItemsDrawTests`・RI-21・0q-59 | 見直しの案のとおり（紙 → 項目の層 → 予定と今の線の層（項目がある時だけ）→ `PKCanvasView`、PDF は CPU のまま同じ順）。予定と今の線の層は別の view でなく `PaperView` の子の層にした（凍結のキャンバスのビューの並びを替えないため） |
+| must 2 MP-4 は ○ でなく △ | §3.9・§3.17・§3.19・0q-66 | 線を 2 つに分けた。閾値は見直しの例の「画素数」でなく**時間（1 秒）**にした（絵は 2,048 px の固定の文脈に描くので、重さはページの大きさでなく中身の線の数で決まる。MP-4 の重いページは 14,400 pt の線 2 万本）。回る印は写真の取り込みと同じ物で、新しい字は作らない |
+| must 3 MP-10 の CI の半分は D0 に入れられない | §8.1 の MP・D1 の関門・§5.4 `PhotoImportTests`・§12.1 の 5・0q-73 | 見直しのとおり D1 の通しの run へ |
+| should 1 MP-1 のページの PDF が 5.11 MB | §3.10・§3.17・§5.4・RI-40・0q-64 | 見直しのとおり（rect × 2 px/pt、4.5 MB を越えたら品質を下げる）。下げる段は 0.6 と 0.45 の 2 つにした。ページの幅の写真 5 枚の測り直しは D1c の MP-1' と単体テスト |
+| should 2 MP-2 の「+6 ms」は後から決めた線 | §3.10・§3.19 の測り直し・0q-60 | 前に宣言する形は入れた。数は見直しの例（iPad 13 の Release で中央値 4 ms・p95 8 ms）でなく、**シミュレータの `swiftc -O` で中央値 8 ms・p95 16 ms** にした（手元に実機と Xcode の Release の構成の数が無く、比べるのは同じ環境の MP-2 の 2〜6 ms。8 ms は 120 Hz の 1 コマ。§12.1 の 20） |
+| should 3 MP-2 の CPU の重さは影 | §3.10 の写真の行 | 見直しのとおり（縁の 8 枚だけ・隠れた物を描かない・大きさごとに覚える）。画面は層の `shadowPath` なので、CPU の道（ページの PDF）の決まりとして入れた |
+| should 4 覚えが 64 MB を越える | §3.10・§3.17・§2.1・0q-61 | 見直しのとおり予算の形。上限を 180 MB に上げる案は入れない。見直しの「開いた倍率で既に 65 MB」は、保存された出力（重ねた配置で 43.2 MB）と合わない。どちらでも予算の形で収まるので、出力の数を書いた |
+| should 5 PKDrawing の作り直しの余裕が薄い | §3.4・§3.19 の MP-2'・R17・§8.5 | 見直しのとおり本物の `InkLedger` で最初に描き終わるまで測り直す（D1c）。線 p95 100 ms を前に宣言した |
+| should 6 走査の前さがしの字 | §3.7・§3.17・§5.4 `MediaSyncTests`・0q-72 | 見直しのとおり（鍵の字 `"img"`、差分の走査）。差分の走査は §3.6 でなく走査の決まりの所（§3.7）に書いた |
+| should 7 月の予定の字に地が無い・過ぎた箱は薄い・§9 は日だけ | §3.10・§5.4・RI-39・§9 の行 6・0q-70 | 地は見直しのとおり（0.85）。月だけでなく週・日の箱にも同じ決まりを当てた（過ぎた箱は約 0.64 のため）。**§9 に新しい行は足さず、行 6 に月のページの見方を足した**（13 行と、道具の `TABLE_ROWS = 13` と、0q-43 の行の並びを保つため。週の箱は日の箱と同じ描き方なので、行 6 の日のページで見る） |
+| should 8 「まだ届いていません」の灰 3.65:1 | §3.10・0q-71 | #5f5a52（6.73:1）。**4.5:1 以上の線にし、7:1 にはしない**（PDF の札の字と同じ灰でそろえる。7:1 は札の字と面の決まりで、印と短い字の決まりでない） |
+| should 9 MP-9 は読み方しだい | §3.10 の札・§3.17・§3.19・0q-21・0q-69 | 案 (a)（幅 192 lu・余白 6 lu、大きさは替えない）。試しの札が予定の上だった事は must 1 の層の順で直る |
+| should 10 HEIC の品質 0.8 を明記 | §3.8・§3.17・§5.4・0q-65 | 見直しのとおり。JPEG の道も 0.8 を明記 |
+| should 11 Real123・Real13LedgerTests が変数を必須にした | §4.2・§6.1 の D1 の段・§8.1 の D1 | 見直しのとおり D1 で build.yml と `tools/ci/compat-17.sh` に足す。2 つのテストはまだだれも動かしていない（`docs/R1_7.md` の K の節の困った事） |
+| should 12 契約の字の直し 4 つ | (1) §2.1 `LabelSize.nearest`、(2) §2.1 `DayContents.make`、(3) §2.1 `PaperItem.t`、(4) §4.2 の見本 2 | 見直しのとおり |
+| should 13 L273 に書く事 (a)〜(e) | §1.1 の 1〜9・§6.2・§6.6・§8.1・§8.4・§8.5・R18・R20・0q-2・0q-76 | 全部入れた。(c) は「番号を空けておく」でなく「番号だけで決めず、版の字と id で見る・T0b で `OLD_BUILDS` に足す」にした（番号は run の番号で、空けておく事はできない【事実: testflight.yml:15・:295】） |
+| nit 1 MP-1 は 5 つのビルドから集めた | §3.19 の MP-1'（最後のビルドで全部の行を 1 回に） | 今は回し直していない（この段はシミュレータを使わない頼み）。D1c の MP-1' を本物のコードで回すので、そこで 1 回にそろえる |
+| nit 2 MP-6 の許す鍵に `{JFIF}` と辞書でない鍵 | §3.19 の MP-6 の合格の形・0q-68 | 見直しのとおり |
+| nit 3 Kit の `add`・`replace` が K-1・K-10 を守らない | `r17-w-kit` 6c76f00・§2.1・§4.1 の K-1・K-10・§5.4・§5.7 の RI-41・RI-42・0q-74 | Kit で守る形にした（アプリの側に任せる案は取らない）。`testAddRefusesWhatItMustNotAdd` と `testReplaceRaisesUpdatedAtAndRefusesWhatItMustNot` に行を足し、KitChecks にも 6 つ。読む側は広いまま |
+| nit 4 変異の run は swift test だけ | §5.7 の注 | RI-1・RI-3 は手元で KitChecks でも確かめ、どちらも落ちた（D1 を待たずに済ませた） |
+| nit 5 MP-11 でホーム画面の長押し | §3.19 の終わり | 見直しのとおり決まりにした |
+| nit 6 関門 18 の手順（古い鍵の扱い・連絡先の問い・2 つの行の x・終わりが前の ✓） | — | 1.6.1 の関門 18 の記録（`gate18.md`）とリードの Workflow の決まりの事で、この契約の範囲の外。リードに渡す（`docs/R1_7.md` の MP の節の申し送り）。§3.1 の 3 の字は 1.7 の範囲の外（1.6.1 の日付の行）なので替えない |
+| nit 7 関門 18 の判定 ○ に同意 | — | 替える所なし |
+
+**入れなかった物（まとめ）**: §9 の新しい行（行 6 を広げた）、灰の 7:1（4.5:1 にした）、描き直しの線の例の数 4/8 ms（8/16 ms にした）、PDF の閾値の画素数（時間にした）、覚えの上限 180 MB、ビルドの番号を空けておく形、関門 18 の 4 つ（範囲の外）。
+
+**この版に入れていない物（リードの決めを待つ）**: D0 の手元の作業の枝 `r17-w-d0`（486d175）の記録が出した契約の直しの案（設定の節を dataSection の頭に置く、「貼る」の置き場所のイ・ロ、関門 19 のパス `Sources/TegakiCalendar/PrivacyInfo.xcprivacy`・`Support/TegakiCalendar.entitlements` の読み直し、iPad の log の上げ方）は、この版では入れていない。その枝の記録とリードの決めを経て、次の版で入れる（D0 の関門 16・19 の時）。
