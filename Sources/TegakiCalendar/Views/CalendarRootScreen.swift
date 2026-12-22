@@ -4940,7 +4940,9 @@ extension CalendarRootScreen {
         let edits = itemDrag.applyEdit
         itemDrag.applyEdit = { id, edit in
             guard reliefEditsAlone(id) else { return edits(id, edit) }
-            return ReliefLabelPage.edit(id, sync: sync, saveFailed: { saveError = $0 }, edit)
+            let edited = ReliefLabelPage.edit(id, sync: sync, saveFailed: { saveError = $0 }, edit)
+            if edited != nil { reliefLive.itemsChanged() } // the board holds the open pages only: the card reads this one again
+            return edited
         }
     }
 

@@ -274,6 +274,11 @@ final class ReliefCardGlueTests: XCTestCase {
         NotificationCenter.default.post(name: PaperItemsBoard.didChange, object: nil, userInfo: [PaperItemsBoard.pageIdsKey: Set(["m1-2027-03"])])
         spin(0.3)
         XCTAssertGreaterThan(asked, before)
+        // A page that is not open is not on the board: the screen tells the card itself (`reliefItemAppear`).
+        let again = asked
+        live.itemsChanged()
+        spin(0.3)
+        XCTAssertGreaterThan(asked, again)
         XCTAssertEqual(controller.facesMade, 1)
         controller.closeNow()
     }
@@ -569,6 +574,8 @@ final class ReliefCardGlueTests: XCTestCase {
         }
         let items = try Self.body(of: "private func itemAppear() {", in: code)
         XCTAssertTrue(items.contains("itemDrag.onEffect = { itemEffect($0) } reliefItemAppear() feedItems()"), items)
+        let label = try Self.body(of: "func reliefItemAppear() {", in: code)
+        XCTAssertTrue(label.contains("if edited != nil { reliefLive.itemsChanged() }"), label)
         let layer = try Self.body(of: "var reliefCardLayer: some View {", in: code)
         XCTAssertTrue(layer.contains("if flipCard.isShown, let toast { ToastView(message: toast,"), layer)
         let window = try Self.body(of: "private func reliefWindowArrived(_ window: UIWindow) {", in: code)

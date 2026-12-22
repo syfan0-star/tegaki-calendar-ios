@@ -60,6 +60,13 @@ final class ReliefCardLive: ObservableObject {
         eventsRevision &+= 1
     }
 
+    /// Moves on when the items of a page that is not open changed (`ReliefLabelPage`; the open pages' tell `PaperItemsBoard`).
+    @Published private(set) var itemsRevision = 0
+
+    func itemsChanged() {
+        itemsRevision &+= 1
+    }
+
     // MARK: The card's event under a new id (§3.5 「シートの間」)
 
     /// The card read the screen's events.
@@ -273,6 +280,7 @@ struct ReliefCardContent: View {
         .onReceive(NotificationCenter.default.publisher(for: PaperItemsBoard.didChange)) { _ in
             Task { @MainActor in await rereadPages() }
         }
+        .onChange(of: live.itemsRevision) { Task { @MainActor in await rereadPages() } }
         .onAppear { followScroll() }
         .onDisappear { margin.close(discard: values.discardMargin()) }
     }
