@@ -110,27 +110,87 @@ enum EventDateField: Hashable {
 /// The scroll after an editor opened (`EventDateField.scrollTarget`): the rows to bring into sight, in order, and the
 /// anchor of each `scrollTo` (nil: the least scroll).
 ///
-/// A least scroll is sent once more, `settleDelay` after the first (`settles`; docs/R1_6_1.md L14): the first send can
-/// come before the Form has laid the open editor out at its height. A `.graphical` calendar is first laid out shorter
-/// than it renders (UIKit logs that its height is too small, twice at each opening) and has its 375.5 pt later; a row
-/// under it that was in sight by the short layout is then not scrolled to, and ends below the iPad's card (the reading of
-/// D1 run 50677518462, `DateRowsUITests` 2). The second send moves nothing that is in sight, so it changes nothing when
-/// the first one was right.
+/// A least scroll settles (`settles`; docs/R1_6_1.md L14, L18): the first send can come before the Form has laid the open
+/// editor out at its height. A `.graphical` calendar is first laid out shorter than it renders (UIKit logs that its height
+/// is too small, twice at each opening) and has its 375.5 pt later; a row under it that was in sight by the short layout
+/// is then not scrolled to, and ends below the iPad's card (D1 run 50677518462, `DateRowsUITests` 2; V run 51001338929,
+/// the photo `de/ipad13-portrait-sheet-date-start-day.png`). So the sheet sends it again `settleDelay` after the first,
+/// and again each time the open editor's or the form's laid-out height changes while it settles (`EventDateSettle`). A
+/// least scroll moves nothing that is in sight, so it changes nothing when the first send was right.
 struct EventDateScroll: Equatable {
     var ids: [EventDateRowID]
     var anchor: UnitPoint?
 
-    /// How long after the first send the sheet sends a settling scroll again: not before the open's `.snappy` (0.5 s) is
-    /// over, long after the calendar gets its height (its two short layouts were 24–56 ms apart on the CI's iPad), and
-    /// before a person has begun to scroll the sheet.
+    /// How long after the first send the sheet sends a settling scroll again whatever the layout did: not before the
+    /// open's `.snappy` (0.5 s) is over, and within the settling (`EventDateSettle.window`).
     static let settleDelay: TimeInterval = 0.6
 
-    /// Whether the sheet sends `ids` once more after `settleDelay`: a least scroll (anchor nil), which never moves a row
-    /// that is in sight. An anchored one (a narrow calendar from its top, R27) is sent once: the calendar's top does not
-    /// move when it grows below it, and sending it again would pull the sheet back under a finger that has begun to
-    /// scroll to the calendar's lower weeks.
+    /// How long after a settling send the sheet sends it once more (s): a height reported now is the editor's own, and the
+    /// Form moves the rows below it only in a later layout pass (24 ms later on the iPad 13 with a calendar that grew
+    /// late, docs/R1_6_1.md L18), so a send on the next run loop alone can still see the old rows. A timer fires in a
+    /// later run loop than the height, after at least one layout pass. A send after that pass is not sure to move the
+    /// sheet either: in 4 of the 6 logged failures of eff7c01 (L18) the 0.6-s send ran 16–141 ms after it and moved
+    /// nothing, for a reason not known; the settling rests on sending again at each change while it lasts, not on one send.
+    static let layoutDelay: TimeInterval = 0.2
+
+    /// Whether the scroll settles (is sent again after `settleDelay` and when a height changes, `EventDateSettle`): a least
+    /// scroll (anchor nil), which never moves a row that is in sight. An anchored one (a narrow calendar from its top,
+    /// R27) is sent once: the calendar's top does not move when it grows below it, and sending it again would pull the
+    /// sheet back under a finger that has begun to scroll to the calendar's lower weeks.
     var settles: Bool {
         anchor == nil
+    }
+}
+
+/// The settling of an opened editor's least scroll (§3.2; docs/R1_6_1.md L18). For `window` seconds after the editor
+/// opened, or after it was first laid out when that came later (`laidOut`), its scroll target is sent again
+/// `settleDelay` after the first send and whenever the open editor's laid-out height (`EventDateEditor` reports it) or the
+/// form's changes, so the row under it stays in sight however late the editor or the card gets its height: in V run
+/// 51001338929 neither the first send nor the one 0.6 s later moved the de sheet on the CI's iPad, and the calendar's
+/// late height pushed 「Ende」 out of the card (locally both sends ran before the Form moved the rows, or after it and
+/// moved nothing; L18).
+/// It ends when another editor opens or this one closes (the open one is compared), when the person touches the form (the
+/// sheet ends it on a change of the form's values, on the person's scroll, `EventDateFormWatch`, and on a keyboard), and
+/// after `window`. On iOS 18 and later a finger's or a trackpad's scroll of the sheet ends it, so it does not pull back a
+/// sheet the person scrolls; iOS 17 has no scroll phase, and there only the window, a change of the form and a keyboard
+/// end it (a scroll within the window can be pulled back; not seen on a device, as no iOS 17 run was made). Only a least
+/// scroll settles (`EventDateScroll.settles`): an anchored one is sent once (R27). Screen state only, never saved.
+struct EventDateSettle: Equatable {
+    /// The editor that opened.
+    var field: EventDateField
+    /// When it opened (the process's uptime, seconds; the sheet reads `ProcessInfo.systemUptime`).
+    var since: TimeInterval
+    /// When the editor first reported its laid-out height (nil until then; `heightReported`). A busy device lays the
+    /// editor out late, and its calendar grows tens of milliseconds after that first layout, so the window counts from
+    /// here when it is later than the open. The person cannot touch an editor that is not laid out yet.
+    var laidOut: TimeInterval?
+
+    /// How long the settling lasts after the open or the first layout (s): the open's `.snappy` (0.5 s), the calendar's
+    /// late heights (24–56 ms after its first layout on the CI's iPad, later on a busy one) and some room, ending before a
+    /// person has scrolled far.
+    static let window: TimeInterval = 2.0
+
+    /// The settling of `field` that opened at `now` with the scroll `target`; nil when the target does not settle (an
+    /// anchored scroll, R27).
+    static func start(_ field: EventDateField, target: EventDateScroll, at now: TimeInterval) -> EventDateSettle? {
+        target.settles ? EventDateSettle(field: field, since: now) : nil
+    }
+
+    /// The settling after `field`'s editor reported its laid-out height at `now`: its first report (not before the open)
+    /// sets `laidOut`; a later report, or another editor's, changes nothing.
+    func heightReported(_ field: EventDateField, at now: TimeInterval) -> EventDateSettle {
+        guard field == self.field, laidOut == nil, now >= since else { return self }
+        var settle = self
+        settle.laidOut = now
+        return settle
+    }
+
+    /// Whether `target`, the scroll of `field`, is sent again at `now` (a height changed, or `settleDelay` passed) while
+    /// `open` is open: a least scroll, of the editor that opened, still the open one, within `window` after the open or
+    /// after the editor's first layout (the later).
+    func sendsAgain(_ field: EventDateField, open: EventDateField?, target: EventDateScroll, at now: TimeInterval) -> Bool {
+        target.settles && field == self.field && open == field && now >= since
+            && now - max(since, laidOut ?? since) <= Self.window
     }
 }
 
@@ -357,17 +417,73 @@ struct EventDateRow: View {
 /// The row of the open editor under its date row (§3.2): one accessibility container named `field.pickerIdentifier`
 /// ("event.date.picker.startDay" …), which the UI tests look for, around the calendar or the time wheel (a container, so the
 /// name is there whatever the system's control or the wrapped `UIDatePicker` makes of its own elements). The caller gives
-/// it the row's `.id(EventDateRowID.picker(field))` (the scroll's target, on the row itself).
+/// it the row's `.id(EventDateRowID.picker(field))` (the scroll's target, on the row itself, with no modifier after it: a
+/// Form row wrapped outside its id is not found by `scrollTo`). Its laid-out height, each time it changes, goes to the
+/// sheet's settling from inside the row (`eventDateEditorHeightChanged`, `EventDateSettle`; docs/R1_6_1.md L18).
 struct EventDateEditor<Content: View>: View {
     var field: EventDateField
     @ViewBuilder var content: () -> Content
+    @Environment(\.eventDateEditorHeightChanged) private var heightChanged
 
     var body: some View {
         VStack(spacing: 0) {
             content()
         }
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { _ in heightChanged?(field) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(field.pickerIdentifier)
+    }
+}
+
+extension EnvironmentValues {
+    /// 1.6.1 (§3.2; docs/R1_6_1.md L18): what an open editor (`EventDateEditor`) calls with its field when its laid-out
+    /// height changes: the sheet's settling (`EventDateSettle`), which sends the scroll target again. The sheet sets it on
+    /// its form (so the repeat's 「日付」 editor has it too); nil, the default, does nothing.
+    var eventDateEditorHeightChanged: ((EventDateField) -> Void)? {
+        get { self[EventDateEditorHeightKey.self] }
+        set { self[EventDateEditorHeightKey.self] = newValue }
+    }
+}
+
+/// The key of `EnvironmentValues.eventDateEditorHeightChanged`.
+private struct EventDateEditorHeightKey: EnvironmentKey {
+    static let defaultValue: ((EventDateField) -> Void)? = nil
+}
+
+/// 1.6.1 (§3.2; docs/R1_6_1.md L18): what the sheet's form tells its settling (`EventDateSettle`). `heightChanged`: the
+/// form's laid-out height changed: on iOS 18 and later its content's height or its visible height (`onScrollGeometryChange`,
+/// read after the Form has laid its rows out, so a calendar that grew late and pushed the rows below it is seen here), on
+/// iOS 17 its own frame's height. `personScrolled`: the person scrolls it: its scroll phase becomes one a finger or a
+/// trackpad makes (`personScrolls`; the sheet's own `scrollTo` is not animated and makes none). iOS 17 has no scroll
+/// phase, and there the settling ends by its window, a change of the form and the keyboard.
+struct EventDateFormWatch: ViewModifier {
+    var heightChanged: () -> Void
+    var personScrolled: () -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content
+                .onScrollGeometryChange(for: [CGFloat].self, of: { [$0.contentSize.height, $0.containerSize.height] }) { _, _ in
+                    heightChanged()
+                }
+                .onScrollPhaseChange { _, phase in
+                    if Self.personScrolls(phase) { personScrolled() }
+                }
+        } else {
+            content.onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { _ in heightChanged() }
+        }
+    }
+
+    /// Whether `phase` is a person's scroll: touched (`.tracking`), dragged (`.interacting`) or let go (`.decelerating`);
+    /// not `.idle` and not `.animating` (a scroll the app animates).
+    @available(iOS 18.0, *)
+    static func personScrolls(_ phase: ScrollPhase) -> Bool {
+        switch phase {
+        case .tracking, .interacting, .decelerating:
+            return true
+        default:
+            return false
+        }
     }
 }
 
