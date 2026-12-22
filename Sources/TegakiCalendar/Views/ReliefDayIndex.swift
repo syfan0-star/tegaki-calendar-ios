@@ -387,23 +387,20 @@ enum ReliefDayScores {
                           calendar: Calendar = DayKey.deviceCalendar) -> [DayKey: DayScore] {
         let open = openPages.filter { InkGather.isCurrentForm(pageId: $0.pageId, weekStart: weekStart) }
         let openIds = Set(openPages.map(\.pageId))
-        // The days each open page may hold (one pass over its lines and items); `DayContents` decides each of them.
-        var candidates: [String: Set<String>] = [:]
-        for page in open {
-            let entry = ReliefDayTable.Entry(page: page)
-            candidates[page.pageId] = Set(entry.ink).union(entry.items.keys)
-        }
+        // The open pages' lines and items in one pass (`ReliefDayTable`, the rule of `DayContents`): a year asks 366 days, and
+        // reading a page's lines again for each of them takes seconds. `DayContents` counts the events.
+        let shown = ReliefDayTable(reading: open).days(weekStart: weekStart)
         let others = table?.days(weekStart: weekStart, excluding: openIds) ?? [:]
         var out: [DayKey: DayScore] = [:]
         for day in days {
             let ymd = day.description
-            let pages = open.filter { candidates[$0.pageId]?.contains(ymd) == true }
-            let contents = DayContents.make(day: ymd, events: events, pages: pages, calendar: calendar)
+            let contents = DayContents.make(day: ymd, events: events, pages: [], calendar: calendar)
+            let here = shown[day]
             let other = others[day]
-            let places = Set(contents.inkPageIds).union(other?.inkPageIds ?? [])
+            let places = Set(here?.inkPageIds ?? []).union(other?.inkPageIds ?? [])
             let score = DayScore(events: contents.timedEvents + contents.allDayEvents + (yearTimed[day]?.count ?? 0),
                                  inkPlaces: places.count,
-                                 items: contents.photos + contents.pdfs + contents.labels + (other?.items ?? 0))
+                                 items: (here?.items ?? 0) + (other?.items ?? 0))
             out[day] = score
         }
         return out
