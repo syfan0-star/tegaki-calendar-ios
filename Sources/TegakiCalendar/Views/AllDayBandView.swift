@@ -191,8 +191,7 @@ struct AllDayBandView: View {
             .background(Color(uiColor: tint.face))
             .clipShape(shape)
             .overlay {
-                shape.stroke(Color(uiColor: relief.increasedContrast ? tint.text : tint.event.withAlphaComponent(0.3)),
-                             lineWidth: relief.increasedContrast ? ReliefPalette.increasedEdgeWidth : 0.5)
+                shape.stroke(Color(uiColor: tint.edge), lineWidth: relief.increasedContrast ? ReliefPalette.increasedEdgeWidth : 0.5)
             }
             .frame(width: barWidth + 2 * cover, height: metrics.lane + 2 * cover, alignment: .top)
             .background(shape.fill(Color(uiColor: tint.edge)))

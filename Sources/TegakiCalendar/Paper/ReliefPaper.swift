@@ -440,11 +440,12 @@ enum ReliefPaper {
         return face
     }
 
-    /// The edge of an event's face: one point in the event's colour at 30 % (the sample's `inset 0 0 0 .5px`), or the text's
-    /// colour as a solid line with 「コントラストを上げる」 (§3.13).
+    /// The edge of an event's face: half a point in the tint's edge colour (`EventTint`: the event's colour at
+    /// `ReliefPalette.edgeShare` over the ground, `pastEdgeShare` when over, the text's colour with 「コントラストを上げる」, §3.13),
+    /// `ReliefPalette.increasedEdgeWidth` wide with 「コントラストを上げる」.
     private static func strokeEdge(_ ctx: CGContext, path: CGPath, tint: ReliefInk.Tint, relief: ReliefStyle, zoom: CGFloat) {
         let width = (relief.increasedContrast ? ReliefPalette.increasedEdgeWidth : 0.5) / max(zoom, 0.0001)
-        ctx.setStrokeColor((relief.increasedContrast ? tint.text : tint.event.withAlphaComponent(0.3)).cgColor)
+        ctx.setStrokeColor(tint.edge.cgColor)
         ctx.setLineWidth(width)
         ctx.addPath(path)
         ctx.strokePath()
