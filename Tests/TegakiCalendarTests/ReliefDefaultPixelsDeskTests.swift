@@ -76,6 +76,41 @@ final class ReliefDefaultPixelsDeskTests: XCTestCase {
         XCTAssertEqual(rgb(container.backgroundColor, .light), [0xec, 0xeb, 0xe6, 255])
     }
 
+    /// R8-2 and R8-10 through `makeUIView` (the screen's first frame): the canvas hosted by SwiftUI in a window has the relief on
+    /// its paper and the relief's desk (#ecebe6 light, #1c1c1b dark) when `paperRelief` is set, and today's flat paper and desk
+    /// when it is nil. SwiftUI's first update would set both too, so this pins the first frame, not which of the two places set it
+    /// (the D1 local run looks at the picture). Skipped where the test host has no window scene (the Mac runner).
+    func testTheHostedCanvasStartsWithTheReliefAndItsDesk() async throws {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+            throw XCTSkip("the test host has no window scene")
+        }
+        let relief = ReliefStyle(increasedContrast: false, reduceTransparency: false, now: nil, dayLevels: [wednesday: .two])
+        for value in [ReliefStyle?.none, relief] {
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 700, height: 900)
+            let host = UIHostingController(rootView: makeView(relief: value).frame(width: 700, height: 900))
+            window.rootViewController = host
+            window.isHidden = false
+            host.view.layoutIfNeeded()
+            for _ in 0..<24 { await Task.yield() }
+            let container = try XCTUnwrap(Self.first(InkCanvasContainerView.self, in: host.view), "the canvas is hosted")
+            XCTAssertEqual(container.paperView.relief, value)
+            XCTAssertEqual(rgb(container.backgroundColor, .light), [0xec, 0xeb, 0xe6, 255])
+            XCTAssertEqual(rgb(container.backgroundColor, .dark), value == nil ? [0xec, 0xeb, 0xe6, 255] : [0x1c, 0x1c, 0x1b, 255])
+            window.isHidden = true
+            window.rootViewController = nil
+            for _ in 0..<24 { await Task.yield() }
+        }
+    }
+
+    private static func first<V: UIView>(_ type: V.Type, in view: UIView) -> V? {
+        if let found = view as? V { return found }
+        for child in view.subviews {
+            if let found = first(type, in: child) { return found }
+        }
+        return nil
+    }
+
     /// The colours are the Kit's table (`ReliefPalette.deskLight`, `deskDark`), drawn by the paper's own hex reading.
     func testTheDeskColoursAreThePalettes() {
         XCTAssertEqual(rgb(ReliefLift.desk, .light), rgb(PaperPalette.color(hex: ReliefPalette.deskLight), .light))

@@ -11,7 +11,8 @@ import XCTest
 // - The finger's state (`ReliefLiftTracker` on the Kit's `StopUpTracker`), pure: every row of §3.3's table at its edges, the
 //   Pencil's quiet time, and the promise "an `.armed` is followed by exactly one end".
 // - The recogniser (`ReliefLiftRecognizer`): fingers only, the paper's scroll alone waits for it (`shouldBeRequiredToFail(by:)`),
-//   what `touchesBegan` takes, and what reaches the screen.
+//   what `touchesBegan` takes, its own moves, lift-off and cancel (`touchesMoved`, `touchesEnded`, `touchesCancelled`), its
+//   timers, and what reaches the screen.
 // - The canvas's lines (R8-1..R8-9), built as the frozen `InkCanvasViewTests` builds the one page (that file is not touched; the
 //   parts of its rig these tests need are copied here): `InkCanvasContainerView`, `Coordinator.attach`, a layout pass, the
 //   next-turn deliveries let run. What UIKit alone does — deliver real touches, time them, settle who wins — is the D1 local run's
@@ -720,6 +721,107 @@ final class ReliefLiftTests: XCTestCase {
         await settle()
         XCTAssertEqual(window.log.lifts.count, 2, "nothing after")
         withExtendedLifetime(held) {}
+    }
+
+    /// The recogniser's own lift-off (`touchesEnded`, the one way `.flipped` and `.settled` reach the screen): tilted 50 pt up and
+    /// let go, the slab flips; held past the arm and let go, it sits down; let go before the arm, nothing is sent (the tap goes on).
+    func testTheReleaseThroughTheRecogniser() async {
+        let far = await makeRig()
+        let f1 = touchDown(far)
+        far.lift.armTimeReached()
+        f1.point.y -= 10
+        f1.time = t0 + 0.30
+        far.lift.touchesMoved([f1], with: StandInEvent())
+        f1.point.y -= 40
+        f1.time = t0 + 0.40
+        far.lift.touchesMoved([f1], with: StandInEvent())
+        f1.time = t0 + 0.45
+        far.lift.touchesEnded([f1], with: StandInEvent())
+        XCTAssertEqual(far.log.lifts.first, .armed(slab))
+        XCTAssertEqual(far.log.lifts.last, .flipped(slab), "\(far.log.lifts)")
+        XCTAssertEqual(far.lift.tracker.phase, .flipped)
+
+        let held = await makeRig()
+        let f2 = touchDown(held)
+        held.lift.armTimeReached()
+        f2.time = t0 + 0.4
+        held.lift.touchesEnded([f2], with: StandInEvent())
+        XCTAssertEqual(held.log.lifts, [.armed(slab), .settled(slab)])
+
+        let tap = await makeRig()
+        let f3 = touchDown(tap)
+        f3.time = t0 + 0.08
+        tap.lift.touchesEnded([f3], with: StandInEvent())
+        XCTAssertEqual(tap.log.lifts, [], "a tap: nothing")
+        XCTAssertEqual(tap.lift.tracker.phase, .failed)
+        withExtendedLifetime([f1, f2, f3]) {}
+    }
+
+    /// The recogniser's own palm rule while the finger moves (§3.3 row 8): a tilting finger grown to a palm springs the slab back
+    /// (`.cancelled(.palm)`), and nothing comes after it, not even at the lift-off.
+    func testAPalmDuringTheMoveSpringsBack() async {
+        let rig = await makeRig()
+        let finger = touchDown(rig)
+        rig.lift.armTimeReached()
+        finger.point.y -= 12
+        finger.time = t0 + 0.30
+        rig.lift.touchesMoved([finger], with: StandInEvent())
+        finger.radius = 120
+        finger.point.y -= 8
+        finger.time = t0 + 0.32
+        rig.lift.touchesMoved([finger], with: StandInEvent())
+        XCTAssertEqual(rig.log.lifts.count, 3, "\(rig.log.lifts)")
+        XCTAssertEqual(rig.log.lifts.last, .cancelled(.palm))
+        finger.radius = 10
+        finger.point.y -= 40
+        finger.time = t0 + 0.4
+        rig.lift.touchesEnded([finger], with: StandInEvent())
+        XCTAssertEqual(rig.log.lifts.count, 3, "nothing after the palm: \(rig.log.lifts)")
+        withExtendedLifetime(finger) {}
+    }
+
+    /// `touchesBegan` with another touch already on the glass (a finger or the Pencil, in the event's touches): the recogniser takes
+    /// nothing (§3.3, R8-7). The same finger alone is taken.
+    func testAnotherTouchAtTheTouchDownIsNotTaken() async {
+        let middle = CGPoint(x: slab.paperRect.midX, y: slab.paperRect.midY)
+        for kind in [UITouch.TouchType.direct, .pencil] {
+            let rig = await makeRig()
+            rig.lift.uptime = { [t0] in t0 + ReliefNumbers.armDelay }
+            let finger = StandInTouch(at: rig.content(middle), time: t0, in: rig.canvas)
+            let other = StandInTouch(kind, at: rig.content(CGPoint(x: 100, y: 100)), time: t0 - 0.2, in: rig.canvas)
+            let event = StandInEvent()
+            event.all = [finger, other]
+            rig.lift.touchesBegan([finger], with: event)
+            XCTAssertNil(rig.lift.liftTouch, "another \(kind == .pencil ? "Pencil" : "finger") on the glass")
+            XCTAssertEqual(rig.lift.tracker.phase, .idle)
+            withExtendedLifetime([finger, other]) {}
+        }
+        let alone = await makeRig()
+        alone.lift.uptime = { [t0] in t0 + ReliefNumbers.armDelay }
+        let finger = StandInTouch(at: alone.content(middle), time: t0, in: alone.canvas)
+        let event = StandInEvent()
+        event.all = [finger]
+        alone.lift.touchesBegan([finger], with: event)
+        XCTAssertTrue(alone.lift.liftTouch === finger, "alone: taken")
+        withExtendedLifetime(finger) {}
+    }
+
+    /// UIKit cancelling the touch (`touchesCancelled`: the app went away, a system gesture) ends an armed slab exactly once
+    /// (`.cancelled(.inactive)`; the reset after it finds nothing owed); before the arm it sends nothing.
+    func testUIKitCancellingTheTouchEndsItOnce() async {
+        let rig = await makeRig()
+        let finger = touchDown(rig)
+        rig.lift.armTimeReached()
+        rig.lift.touchesCancelled([finger], with: StandInEvent())
+        XCTAssertEqual(rig.log.lifts, [.armed(slab), .cancelled(.inactive)])
+        rig.lift.reset()
+        XCTAssertEqual(rig.log.lifts.count, 2, "the reset finds nothing owed")
+
+        let early = await makeRig()
+        let g = touchDown(early)
+        early.lift.touchesCancelled([g], with: StandInEvent())
+        XCTAssertEqual(early.log.lifts, [])
+        withExtendedLifetime([finger, g]) {}
     }
 
     /// The recogniser's timers count the arm and 1.5's press time from the touch's own time (`UITouch.timestamp`): the finger came
