@@ -5023,6 +5023,7 @@ extension CalendarRootScreen {
         ink.onEraseEnded = { eraseEnded($0) }
         undoLine.onOwnInk = { ownInk?(Date()) }
         undoLine.attach(ink)
+        undoLine.isCovered = { [flipCard] in flipCard.isShown }
         reliefLive.onMargin = { [undoLine] margin in undoLine.attach(margin) }
     }
 

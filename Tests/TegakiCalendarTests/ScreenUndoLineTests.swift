@@ -214,6 +214,64 @@ final class ScreenUndoLineTests: XCTestCase {
         XCTAssertEqual(model.liveIds, [])
     }
 
+    /// While a card is up, ↶ ↷ are its margin's: nothing under the curtain is taken back unseen, and it waits in its place.
+    func testNothingUnderACardIsTakenBack() {
+        let model = makeBand()
+        band(model)
+        paperWrites()
+        var shown = true
+        line.isCovered = { shown }
+        let card = makeMargin(nov16)
+        margin(card)
+        undo()
+        XCTAssertEqual(card.ledger.page.liveStrokeCount, 0)
+        undo()
+        undo()
+        XCTAssertEqual(log, [])
+        XCTAssertEqual(model.liveIds.count, 1)
+        redo()
+        XCTAssertEqual(card.ledger.page.liveStrokeCount, 1)
+        redo()
+        XCTAssertEqual(log, [])
+        card.close()
+        shown = false
+        undo()
+        XCTAssertEqual(log, ["undo"], "the paper's, written before the card")
+        line.paperInk()
+        line.paperHistory(canUndo: false, canRedo: true)
+        undo()
+        XCTAssertEqual(model.liveIds.count, 0)
+    }
+
+    /// The cards' own row (their margins register themselves): the paper and the band join it, in one order.
+    func testTheCardsRowIsJoined() {
+        let model = makeBand()
+        var notes = 0
+        line.onOwnInk = { notes += 1 }
+        let row = SurfaceUndoBook()
+        line.use(row)
+        XCTAssertTrue(line.book === row)
+        var margins = 0
+        row.register(.margin("dc-x"), SurfaceUndoHandlers(canUndo: { margins > 0 }, canRedo: { false }, undo: { margins -= 1 }, redo: {}))
+        band(model)
+        paperWrites(canRedo: true)
+        margins = 1
+        row.wrote(on: .margin("dc-x"))
+        XCTAssertEqual(row.order.done, [.band, .paper, .margin("dc-x")])
+        XCTAssertEqual(notes, 1)
+        line.refresh()
+        XCTAssertEqual(line.buttons, .init(undo: true, redo: false, paperRedoIsGone: true))
+        undo()
+        XCTAssertEqual(margins, 0)
+        undo()
+        XCTAssertEqual(log, ["undo"])
+        row.unregister(.margin("dc-x"))
+        line.paperInk()
+        line.paperHistory(canUndo: false, canRedo: true)
+        undo()
+        XCTAssertEqual(model.liveIds.count, 0)
+    }
+
     // MARK: The buttons and the notes
 
     func testTheButtonsFollowTheOtherSurfaces() async {

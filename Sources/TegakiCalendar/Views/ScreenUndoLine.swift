@@ -22,7 +22,9 @@ final class ScreenUndoLine: ObservableObject {
 
     @Published private(set) var buttons = Buttons()
 
-    let book = SurfaceUndoBook()
+    private(set) var book: SurfaceUndoBook
+    /// A card is up: only its margin is written on, and no ↶ or ↷ takes a line from what lies under its curtain (§3.10).
+    var isCovered: () -> Bool = { false }
     /// The person's own ink on a margin (the screen's notes of it, as for the paper's; the band's session tells its own).
     var onOwnInk: () -> Void = {}
 
@@ -40,10 +42,39 @@ final class ScreenUndoLine: ObservableObject {
     /// How long the paper may take to answer: a pen held on it (its ↶ waits for the lift) is a new line first anyway.
     static let answerWindow: TimeInterval = 2
 
-    init(uptime: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
+    init(book: SurfaceUndoBook? = nil, uptime: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
+        self.book = book ?? SurfaceUndoBook()
         self.uptime = uptime
-        book.register(.paper, SurfaceUndoHandlers(canUndo: { [weak self] in self?.paperCanUndo ?? false }, canRedo: { [weak self] in self?.paperCanRedo ?? false },
+        join()
+    }
+
+    /// The row is another object's (the cards', whose margins register themselves): the paper and the band join it. Before anything
+    /// was written.
+    func use(_ other: SurfaceUndoBook) {
+        guard other !== book else { return }
+        book.onChange = nil
+        book = other
+        join()
+        if let band { attach(band) }
+    }
+
+    private weak var band: BandInkModel?
+
+    private func join() {
+        book.onChange = { [weak self] in self?.rowChanged($0) }
+        book.register(.paper, SurfaceUndoHandlers(canUndo: { [weak self] in self.map { $0.paperCanUndo && !$0.isCovered() } ?? false },
+                                                  canRedo: { [weak self] in self.map { $0.paperCanRedo && !$0.isCovered() } ?? false },
                                                   undo: { [weak self] in self?.askPaper() }, redo: { [weak self] in self?.askPaper() }))
+    }
+
+    /// `SurfaceUndoBook.onChange`: something written elsewhere than on the paper ends the paper's ↷.
+    private func rowChanged(_ written: UndoSurface?) {
+        if let written, written != .paper {
+            asked = 0
+            paperRedoIsGone = paperCanRedo
+            if written.isMargin { onOwnInk() }
+        }
+        refreshSoon()
     }
 
     // MARK: The paper
@@ -81,9 +112,11 @@ final class ScreenUndoLine: ObservableObject {
     // MARK: The band and the margins
 
     func attach(_ band: BandInkModel) {
-        book.register(.band, SurfaceUndoHandlers(canUndo: { [weak band] in band?.canUndo ?? false }, canRedo: { [weak band] in band?.canRedo ?? false },
+        self.band = band
+        let open: () -> Bool = { [weak self] in !(self?.isCovered() ?? false) }
+        book.register(.band, SurfaceUndoHandlers(canUndo: { [weak band] in open() && band?.canUndo ?? false }, canRedo: { [weak band] in open() && band?.canRedo ?? false },
                                                  undo: { [weak band] in band?.undoStep() }, redo: { [weak band] in band?.redoStep() }))
-        band.onStepped = { [weak self] in self?.wrote(on: .band) }
+        band.onStepped = { [weak self] in self?.book.wrote(on: .band) }
         band.onHistory = { [weak self, weak band] in
             guard let self, let band else { return }
             if !band.canUndo, !band.canRedo { self.book.forget(.band) }
@@ -102,9 +135,7 @@ final class ScreenUndoLine: ObservableObject {
         margin.onUndoNote = { [weak self] note in
             guard let self else { return }
             switch note {
-            case .stepped(let id):
-                self.wrote(on: .margin(id))
-                self.onOwnInk()
+            case .stepped(let id): self.book.wrote(on: .margin(id))
             case .closed(let id):
                 guard self.margins[id] == mark else { return }
                 self.margins[id] = nil
@@ -112,13 +143,6 @@ final class ScreenUndoLine: ObservableObject {
                 self.refreshSoon()
             }
         }
-        refreshSoon()
-    }
-
-    private func wrote(on surface: UndoSurface) {
-        asked = 0
-        paperRedoIsGone = paperCanRedo
-        book.wrote(on: surface)
         refreshSoon()
     }
 
@@ -130,6 +154,7 @@ final class ScreenUndoLine: ObservableObject {
         paperTurn = false
         refreshSoon()
         if book.undo() { return !paperTurn }
+        if isCovered() { return true }
         if paperCanUndo { askPaper() }
         return false
     }
@@ -139,7 +164,7 @@ final class ScreenUndoLine: ObservableObject {
         paperTurn = false
         refreshSoon()
         if book.redo() { return !paperTurn }
-        if paperRedoIsGone { return true }
+        if paperRedoIsGone || isCovered() { return true }
         if paperCanRedo { askPaper() }
         return false
     }

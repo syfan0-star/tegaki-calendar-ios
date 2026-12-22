@@ -64,7 +64,7 @@ final class BandInkWiringTests: XCTestCase {
         XCTAssertTrue(try body(of: "private func historyChanged(canUndo newCanUndo: Bool, canRedo newCanRedo: Bool) {", in: code)
             .hasPrefix(" undoLine.paperHistory("), "before the guard: every report counts")
         XCTAssertEqual(count(".undoing(alsoItem: itemMirror.undoable) .undoing(line: undoLine.buttons, readOnly: readOnly)", in: code), 2, "the bar and the folded bar")
-        XCTAssertTrue(code.contains("reliefLive.onMargin = { [undoLine] margin in undoLine.attach(margin) }"))
+        XCTAssertTrue(code.contains("undoLine.isCovered = { [flipCard] in flipCard.isShown } reliefLive.onMargin = { [undoLine] margin in undoLine.attach(margin) }"))
         XCTAssertEqual(count("live.onMargin?(model)", in: try self.code("Views/Card/ReliefCardGlue.swift")), 1)
     }
 

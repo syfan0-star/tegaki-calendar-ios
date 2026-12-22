@@ -99,6 +99,8 @@ struct SurfaceUndoHandlers {
 @MainActor
 final class SurfaceUndoBook {
     private(set) var order = SurfaceUndoOrder()
+    /// The row changed: a surface was written on (which), or an entry moved or left (nil). The bar's buttons follow it (`ScreenUndoLine`).
+    var onChange: ((UndoSurface?) -> Void)?
     private var handlers: [UndoSurface: SurfaceUndoHandlers] = [:]
 
     init() {}
@@ -112,20 +114,24 @@ final class SurfaceUndoBook {
     func unregister(_ surface: UndoSurface) {
         handlers[surface] = nil
         if case .margin(let id) = surface { order.cardClosed(margin: id) }
+        onChange?(nil)
     }
 
     func wrote(on surface: UndoSurface) {
         order.wrote(on: surface)
+        onChange?(surface)
     }
 
     /// The surface has nothing to undo or redo any more; it stays registered.
     func forget(_ surface: UndoSurface) {
         order.forget(surface)
+        onChange?(nil)
     }
 
     func cardClosed() {
         for surface in handlers.keys where surface.isMargin { handlers[surface] = nil }
         order.cardClosed()
+        onChange?(nil)
     }
 
     var canUndo: Bool {
@@ -141,6 +147,7 @@ final class SurfaceUndoBook {
     func undo() -> Bool {
         guard let surface = order.undo(canUndo: { self.handlers[$0]?.canUndo() ?? false }) else { return false }
         handlers[surface]?.undo()
+        onChange?(nil)
         return true
     }
 
@@ -149,6 +156,7 @@ final class SurfaceUndoBook {
     func redo() -> Bool {
         guard let surface = order.redo(canRedo: { self.handlers[$0]?.canRedo() ?? false }) else { return false }
         handlers[surface]?.redo()
+        onChange?(nil)
         return true
     }
 }
