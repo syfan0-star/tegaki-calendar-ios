@@ -358,6 +358,9 @@ struct CalendarRootScreen: View {
     @StateObject private var flipCard = FlipCardController()
     @State private var pencilRecency = PencilRecency()
     @State private var headerSwipe = HeaderSwipeUp()
+    // 1.8 integration glue (r18-w-int2): what the card's faces read while a card shows (the tool, 「指でも書く」, read only,
+    // the events' revision, the open margins; `ReliefCardLive`).
+    @StateObject private var reliefLive = ReliefCardLive()
     // 1.7 (§3.1 rows 2 and 3): the picker 「貼る」's menu chose (`PastePickers`), and 「写真と PDF を書き出す」's sheet (§3.11).
     @State private var pasteShown: PasteChoice?
     @State private var mediaExportPhase: MediaExportPhase?
@@ -1164,6 +1167,8 @@ struct CalendarRootScreen: View {
                             },
                             onMonthTap: { show(kind: .month, focus: $0.firstDay) }
                         )
+                        // 1.8 integration glue (r18-w-int2, §3.3): the header's dates (window pt) for the swipe up.
+                        .reliefDateFrames { frames in headerSwipe.dateFrames = frames.map { HeaderDateFrame(day: $0.key, frame: $0.value) } }
                         // The band and the canvas share this area; its height is the base of the band's
                         // 35 % cap (M4B contract §2.2 / §2.6).
                         GeometryReader { area in
@@ -1186,6 +1191,9 @@ struct CalendarRootScreen: View {
                                         menuTitle: { EventDragWords.current.menuText($0) },
                                         onBarMenu: { eventDrag.bandChose($1, eventId: $0) }
                                     )
+                                    // 1.8 integration glue (r18-w-int2, §3.15): VoiceOver's activation of a bar stays the edit; its
+                                    // named action 「この予定の中身」 opens the card.
+                                    .reliefSpoken(open: { openEdit(eventId: $0) }, content: { reliefOpenBar($0) })
                                 }
                                 // 1.3 (§3.1): the one page (1.2.3's canvas), the window of joined pages, or the desk alone.
                                 pathCanvas(viewportWidth: columnWidth)
@@ -1746,6 +1754,7 @@ struct CalendarRootScreen: View {
         // 1.7 (docs/R1_7_CONTRACT.md §3.6, §3.7, L287 6): the paper's pictures from the media store, the pages that come or go
         // told to `MediaSync` (`mediaAppear`), and its first round with the launch's full scan.
         mediaAppear()
+        reliefAppear() // 1.8 integration glue (§3.12): the day index and the open card margins hear the pages
         Task { await MediaSync.shared.syncNow(.launch) }
         // 1.2.3 (docs/R1_2_3.md §3; M4_CONTRACT §5.3): `.onChange(of: scenePhase)` does not report the first
         // value, so a launch that is already `.active` here tells the engine it is in the foreground now.
@@ -2648,6 +2657,7 @@ struct CalendarRootScreen: View {
         // 1.5 (§3.11): the finger's undo frame goes with the ink.
         eventDrag.discardUndo()
         itemDrag.discardUndo() // 1.7: the item's too
+        reliefErased() // 1.8 integration glue (§3.5, §3.12): the card's margins unsaved, the day index empty
         guard !ScreenshotMode.isActive else {
             showToast(L.text("toast.erased"))
             return
@@ -2968,6 +2978,7 @@ struct CalendarRootScreen: View {
         if let keep = MediaAccountAnswer.keep(for: choice) {
             Task { await MediaSync.shared.accountAnswered(keep: keep) }
         }
+        reliefAccountAnswered(choice) // 1.8 integration glue (§3.12): 「消して始める」 empties the day index
     }
 
     /// Reads the shown page from the engine again (after the account answer). The band migration
@@ -4725,8 +4736,16 @@ extension CalendarRootScreen {
             events = model.events
             pages = [onePage.page]
         }
+        // 1.8 integration glue (r18-w-int2, §3.6 ロ, §3.12): the other pages' handwriting and items of the day from the day
+        // index's table once it is built (the open pages are counted from their sessions, the unsaved lines included).
+        let index = ReliefDayIndex.shared
+        let table = index.isBuilt ? index.table : nil
+        let open = Set(pages.map(\.pageId))
+        let weekStart = weekStart
         return ReliefDayMap { day in
-            !DayContents.make(day: day.description, events: events, pages: pages).isEmpty
+            if !DayContents.make(day: day.description, events: events, pages: pages).isEmpty { return true }
+            guard let other = table?.day(day, weekStart: weekStart, excluding: open) else { return false }
+            return !other.inkPageIds.isEmpty || other.items > 0
         }
     }
 
@@ -4828,6 +4847,58 @@ extension CalendarRootScreen {
             .onChange(of: reliefCovered, initial: true) { headerSwipe.isEnabled = !reliefCovered && !ScreenshotMode.isActive }
             // 「指でも書く」 for the card's scroll (the margin, §3.5).
             .onChange(of: allowFinger) { flipCard.setFingerWrites(allowFinger) }
+            // 1.8 integration glue (r18-w-int2): what the shown card's faces follow (the margin's tool, 「指でも書く」 and read
+            // only, §3.10 RP-11; the events read again after an edit, §3.5), and the screen's boundary for the margins and the
+            // day index (written when the app leaves the foreground, as the pages are).
+            .onChange(of: tool, initial: true) { reliefLive.tool = tool }
+            .onChange(of: allowFinger, initial: true) { reliefLive.allowFinger = allowFinger }
+            .onChange(of: readOnly, initial: true) { reliefLive.readOnly = readOnly }
+            .onChange(of: model.revision) { reliefLive.eventsChanged() }
+            .onChange(of: scenePhase) {
+                guard scenePhase != .active else { return }
+                reliefLive.saveMargins()
+                if scenePhase == .background { ReliefDayIndex.shared.writeNow() }
+            }
+    }
+
+    /// 1.8 integration glue (r18-w-int2, §3.12; `appear()`'s new line after `mediaAppear()`): the day index follows the items'
+    /// board, is read (built once), hears every page this device writes (`PageSlot.didWrite`: the one page, the windows and the
+    /// card margins all save through `PageSlot.persist`) and every page iCloud brings or deletes; the open card margins hear
+    /// their own page from iCloud too.
+    func reliefAppear() {
+        let index = ReliefDayIndex.shared
+        let live = reliefLive
+        index.follow(PaperItemsBoard.shared)
+        if !index.isBuilt { Task { await index.start() } }
+        PageSlot.didWrite = { page in index.pageSaved(page) }
+        let updated = sync.onRemoteUpdate
+        sync.onRemoteUpdate = { page in
+            index.pageArrived(page)
+            live.pageArrived(page)
+            updated?(page)
+        }
+        let deleted = sync.onRemoteDelete
+        sync.onRemoteDelete = { pageId in
+            index.pageRemoved(pageId)
+            live.pageRemoved(pageId)
+            deleted?(pageId)
+        }
+    }
+
+    /// 1.8 integration glue (`eraseAllInk()`'s new line): the open margins are thrown away unsaved (and any margin opened
+    /// before, when it closes), the card closes, and the day index is empty (no page is left).
+    func reliefErased() {
+        reliefLive.discardMargins()
+        flipCard.closeNow()
+        ReliefDayIndex.shared.reset()
+    }
+
+    /// 1.8 integration glue (`chooseAccount(_:)`'s new line): 「消して始める」 emptied the store, so the day index is empty too;
+    /// 「残す」 and 「あとで」 keep it (the card closed at the question, its margin thrown away unsaved).
+    func reliefAccountAnswered(_ choice: AccountChangeChoice) {
+        guard MediaAccountAnswer.keep(for: choice) == false else { return }
+        reliefLive.discardMargins()
+        ReliefDayIndex.shared.reset()
     }
 
     /// The card's host over the screen, with the window's watchers: the touches' watch and the header's swipe on the window
@@ -4842,6 +4913,7 @@ extension CalendarRootScreen {
     private func reliefWindowArrived(_ window: UIWindow) {
         let card = flipCard
         let swipe = headerSwipe
+        reliefLive.host = card
         pencilRecency.onTouchBegan = { time in
             swipe.touchBegan()
             card.touchBegan(at: time)
@@ -4860,9 +4932,7 @@ extension CalendarRootScreen {
         }, edit: { id in openEdit(eventId: id) })
         // 1.8 integration glue (r18-w-int2): the card's face is role D's card with role M's margin (`ReliefCardContent`).
         card.content = { [weak card] subject, actions in
-            AnyView(ReliefCardContent(subject: subject, actions: actions,
-                                      values: reliefCardValues(base: card?.state.stack.first, stacked: card?.state.stack.count == 2,
-                                                               step: { card?.step($0) })))
+            AnyView(ReliefCardContent(subject: subject, actions: actions, values: reliefCardValues(step: { card?.step($0) })))
         }
         swipe.onSwipe = { day, frame in
             // Never under a sheet or a question of the same window (the recogniser is off then too).
@@ -4873,32 +4943,39 @@ extension CalendarRootScreen {
     }
 
     /// 1.8 integration glue (r18-w-int2): what the cards read of the screen when a face is made (`ReliefCardValues`).
-    private func reliefCardValues(base: ReliefCardSubject?, stacked: Bool, step: @escaping (CardStep) -> Void) -> ReliefCardValues {
+    private func reliefCardValues(step: @escaping (CardStep) -> Void) -> ReliefCardValues {
         let joined = paths.path != .onePage
-        var events = model.events
         var openPages = [onePage.page]
         var near: [(page: InkPage, layout: ReliefNearPage)] = []
         if joined, let span = paths.span {
-            events = Array(Dictionary(span.events.values.flatMap { $0 }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }).values)
             openPages = span.layout.pages.compactMap { span.page($0.pageId) }
         } else if let week = layout as? WeekPageLayout {
             near = [(onePage.page, .week(week))]
         } else if let day = layout as? DayPageLayout {
             near = [(onePage.page, .day(day))]
         }
-        var backTitle: String?
-        if stacked, case .day(let day, _)? = base { backTitle = EventDateText.dayTitle(day, language: L.language) }
         let index = ReliefDayIndex.shared
         let holidays = holidays
         let sync = sync
+        let paths = paths
+        let model = model
+        // The events as the screen holds them when the face reads them (again after an edit, `ReliefCardLive.eventsRevision`).
+        let events: () -> [LayoutEvent] = {
+            if paths.path != .onePage, let span = paths.span {
+                return Array(Dictionary(span.events.values.flatMap { $0 }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }).values)
+            }
+            return model.events
+        }
         return ReliefCardValues(
             events: events, facts: { model.cardFacts(eventId: $0) }, weekStart: weekStart,
             opener: layout is MonthPageLayout || layout is YearPageLayout ? .cell(pageId: pageId) : .paper(pageId: pageId),
             openPages: openPages, near: near, source: InkPageFiles(store: InkPageStore()), table: index.isBuilt ? index.table : nil,
-            imageSource: PaperItemImages.source, sync: sync, tool: tool, allowFinger: allowFinger, readOnly: readOnly,
+            imageSource: PaperItemImages.source, sync: sync, live: reliefLive,
             compact: CardSize.isCompact(width: viewport.width), holidayName: { holidays.names(for: [$0])[$0] }, now: Date(),
-            sampleMap: ScreenshotMode.isActive, backTitle: backTitle, step: step,
-            discardMargin: { sync.snapshot.status == .accountMismatch })
+            sampleMap: ScreenshotMode.isActive, step: step,
+            discardMargin: { sync.snapshot.status == .accountMismatch },
+            budgetFull: { strokeBudgetReached(.full($0)) },
+            saveFailed: { saveError = $0 })
     }
 }
 

@@ -51,6 +51,10 @@ struct PageSlot: Equatable {
         self.unread = unread
     }
 
+    /// 1.8 integration glue (r18-w-int2, §3.12): told each page written (the one page, the windows' pages and the card
+    /// margins all save through `persist`), after the write; the screen hands it to the day index (`ReliefDayIndex.pageSaved`).
+    @MainActor static var didWrite: ((InkPage) -> Void)?
+
     /// What `persist` did with one page.
     enum Persisted: Equatable {
         /// Written as it was.
@@ -97,6 +101,7 @@ struct PageSlot: Equatable {
         } catch {
             return .failed(error.localizedDescription)
         }
+        didWrite?(out)
         return result
     }
 }
