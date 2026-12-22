@@ -208,13 +208,19 @@ final class ReliefDayTableTests: XCTestCase {
         var launched = loaded
         for id in read { launched.update(disk.first { $0.pageId == id }!) }
         XCTAssertEqual(launched, ReliefDayTable(reading: disk), "after the launch")
-        // Every day of the fortnight: the table says what DayContents says, with the pages of the current form.
+        // Every day of the fortnight: the table says what DayContents (with the pages of the current form) and the day card
+        // say: one rule.
+        let gathered = disk.map { p in
+            InkGather.Page(pageId: p.pageId, strokes: p.liveStrokes.map { InkGather.Stroke(id: $0.id, cell: $0.cell, bounds: $0.paperBounds(cellOrigin: .zero)) })
+        }
         for ws in [WeekStart.monday, .sunday] {
             let current = disk.filter { InkGather.isCurrentForm(pageId: $0.pageId, weekStart: ws) }
             for d in 0..<14 {
                 let key = day(2027, 3, 1).adding(days: d)
                 let contents = DayContents.make(day: key.description, events: [], pages: current)
                 XCTAssertEqual(launched.day(key, weekStart: ws).inkPageIds, contents.inkPageIds, "\(key) \(ws)")
+                XCTAssertEqual(launched.day(key, weekStart: ws).inkPageIds, InkGather.dayCard(key, pages: gathered, opener: .none, weekStart: ws).inkPageIds,
+                               "\(key) \(ws)")
                 XCTAssertEqual(launched.day(key, weekStart: ws).items, contents.photos + contents.pdfs + contents.labels, "\(key) \(ws)")
             }
         }
