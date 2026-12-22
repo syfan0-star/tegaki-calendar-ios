@@ -43,6 +43,10 @@ final class FlipCardHostTests: XCTestCase {
         XCTAssertTrue(view.scrollFingerWrites)
         controller.marginGone(second)
         XCTAssertNil(view.scrollMargin)
+        // Closing takes the margin off the scroll at once (its canvas may be let go later, with its face).
+        controller.setMargin(first, fingerWrites: true)
+        view.removeAll()
+        XCTAssertNil(view.scrollMargin, "the card closed")
     }
 
     /// The content's actions reach the frame through the controller (its height, a place to show).
