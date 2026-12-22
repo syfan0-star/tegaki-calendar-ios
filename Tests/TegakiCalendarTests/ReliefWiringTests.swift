@@ -70,6 +70,26 @@ final class ReliefWiringTests: XCTestCase {
         }
     }
 
+    /// The band's bar keeps its one `onBarTap(` (the frozen `AllDayBandMenuTests`), the screen hands it the event's card, and
+    /// `PaperView.init` reads no setting (the frozen pixel tests draw its default).
+    func testTheBandAndThePapersInitStay() throws {
+        let band = try Self.code("Sources/TegakiCalendar/Views/AllDayBandView.swift")
+        XCTAssertEqual(Self.count("onBarTap(", in: band), 1)
+        let screen = try Self.code(Self.screen)
+        XCTAssertTrue(screen.contains("onBarTap: { reliefOpenBar($0) },"))
+        let paper = try Self.code("Sources/TegakiCalendar/Paper/PaperView.swift")
+        let start = try XCTUnwrap(paper.range(of: "init(content: PaperContent, zoomScale: CGFloat = 1) {"))
+        var depth = 1
+        var end = start.upperBound
+        while end < paper.endIndex, depth > 0 {
+            if paper[end] == "{" { depth += 1 } else if paper[end] == "}" { depth -= 1 }
+            end = paper.index(after: end)
+        }
+        let body = paper[start.upperBound..<end]
+        XCTAssertFalse(body.contains("ReliefChoice"))
+        XCTAssertFalse(body.contains("relief"), "the paper's relief is set by the canvas only")
+    }
+
     /// Hold then up (L295 2): off while read only, with 「指でも書く」 on, under a card or a sheet, with an item selected; on only
     /// on a writable paper otherwise.
     func testTheLiftModeTable() {

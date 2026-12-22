@@ -70,6 +70,21 @@ final class ReliefHitTests: XCTestCase {
         XCTAssertEqual(slab, ReliefSlab(kind: .day(thursday, pressed: "trip"), paperRect: cell15))
     }
 
+    /// 「+n件」 is its day's slab (not the date as today, RF-27).
+    func testMoreChipsAreTheDaysSlab() throws {
+        let d21 = DayKey(year: 2026, month: 10, day: 21)
+        let many = (0..<12).map { n in
+            LayoutEvent(id: "e\(n)", title: "予定\(n)", allDay: false, start: at(d21, 8 + n % 10), end: at(d21, 9 + n % 10),
+                        colorHex: "#16a34a", calendarId: "c")
+        }
+        let month = MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: 2026, month: 10), events: many, inkBottoms: [:],
+                                                               now: now))
+        let more = try XCTUnwrap(month.timedChips.first { $0.isMore && $0.day == d21 }, "a 「+n件」 chip")
+        XCTAssertEqual(month.hit(at: centre(more.frame)), .moreChips(d21))
+        XCTAssertEqual(relief(month, centre(more.frame), days: [d21]), .daySlab(d21, pressed: nil))
+        XCTAssertEqual(ReliefTap.leavesPage(relief(month, centre(more.frame), days: [d21])), true)
+    }
+
     /// The month's date frames: a day with contents keeps its 1.0 frame (the date), its empty part is the slab; a day without
     /// contents is today's date (its frame) or paper (its empty part, never a slab).
     func testTheMonthsDateFrameAndTheSlab() throws {
