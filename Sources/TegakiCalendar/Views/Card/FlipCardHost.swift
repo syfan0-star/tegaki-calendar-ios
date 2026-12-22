@@ -787,6 +787,9 @@ final class FlipCardHostView: UIView {
         self.face = face
         contentHeight = nil
         pendingReveal = nil
+        // Every face is made anew (a step, back, a reload): the old face's margin is not the scroll's any more, whenever its
+        // canvas is let go; the new face's canvas tells itself when it is made (after this, in the window).
+        scroll.margin = nil
         scroll.addSubview(face.view)
         scroll.contentOffset = CGPoint(x: 0, y: -Self.headerHeight)
     }
@@ -938,6 +941,7 @@ final class FlipCardHostView: UIView {
         }
         face?.view.removeFromSuperview()
         face = nil
+        scroll.margin = nil
         card.isHidden = true
         card.alpha = 1
         card.transform3D = CATransform3DIdentity
