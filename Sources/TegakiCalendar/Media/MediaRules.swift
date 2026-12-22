@@ -74,8 +74,12 @@ enum MediaRules {
     /// `accountKept` and `remoteGone`). A pair the table has no row for leaves the state as it is.
     static func next(_ phase: MediaPhase, _ event: MediaEvent, hasBody: Bool) -> MediaPhase {
         switch event {
-        case .eraseAll, .accountCleared, .cleanedUp:
+        case .eraseAll, .accountCleared:
             return .deleted
+        case .cleanedUp:
+            // Only an orphan: a body a page points at again (`referenced` while the clean-up waited on iCloud) stays.
+            if case .orphan = phase { return .deleted }
+            return phase
         case .remoteErase(let at):
             switch phase {
             case .synced, .missing, .uploading:

@@ -42,6 +42,10 @@ final class MediaRulesTests: XCTestCase {
         XCTAssertEqual(MediaRules.next(.orphan(since: 5, sent: true), .referenced, hasBody: false), .missing)
         XCTAssertEqual(MediaRules.next(.orphan(since: 5, sent: true), .cleanedUp, hasBody: true), .deleted)
         XCTAssertEqual(MediaRules.next(.orphan(since: 5, sent: false), .cleanedUp, hasBody: true), .deleted)
+        // The clean-up deletes only an orphan: a body pointed at again while it waited on iCloud stays as it is.
+        for phase in [MediaPhase.local, .uploading, .synced, .missing] {
+            XCTAssertEqual(MediaRules.next(phase, .cleanedUp, hasBody: true), phase, "\(phase)")
+        }
     }
 
     func testGoneFromICloudIsSentAgain() {
