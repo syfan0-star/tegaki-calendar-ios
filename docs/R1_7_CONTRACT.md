@@ -1,6 +1,6 @@
 # 1.7 の契約（写真・文字の札・PDF の取り込み）
 
-> **版**: **第 6 版**（2026-12-23 00 時台 JST。D1 の手元の練習の枝 `r17-w-pre`（6ac96cf）の見直し 2 つ（新しい UI テストと CI の段・契約との合い方と文）の直しを入れた。**決まりの替えは 5 つ**（0q-96〜0q-100）: duo.yml の Duo の UI テストの段で `DuoItemsUITests` も走らせ、path 3 の Duo の新しい写真は 1 枚（§6.4）、設定の「写真と PDF」は写真か PDF がある時だけ出す（文字の札だけでは出さない。§0.1・§3.1 の 21・§3.11）、項目の要素の写しを VoiceOver の時も待たせ、キャンバスが項目の要素を返さない時だけ出す（§3.13）、規約類の P1〜P4・T1〜T3 は承認の commit より前に docs に入れ、日付（P5・T4）は D5 で（§6.6・§7.5）、`ItemsUITests` の「指でも書く」を起動の引数で固定（§5.5）。ほかは作りの字を合わせた物。入れた所は §13 の第 6 版の行と §18）。第 5 版は 2026-12-22 20 時台（G2 のまとめ（`r17-w-g2`）の見直し 3 つ（契約・正しさ・訳と読み上げ）の直しを入れた。**決まりの替えは 1 つ**: §2 の「新しい行だけ」の例外として、伸びる欄の高さのために `CalendarRootScreen` と `SpanSession` の `inkBottoms` の式 4 か所を替える（§3.3。0q-92）。ほかは作りの字を合わせた物。入れた所は §13 の第 5 版の行と §17）。第 4 版は同じ日の 16 時台（リードの決め **L287** の 15 項目（設定の節の置き場所、「貼る」の置き場所、D0 の関門 19 のパス、iPad の log の上げ方、記録のぶつかりの解き方、絵の覚えを 1 つに、ページの PDF の書き出しの入口、§3.7 の行、予算の字、変異の期待の組、MP-2' のメモリの線、取り込みの出どころ、文のキー、DESIGN.md の一文、1.6.1 の V の commit での見直し）と、それを出した役 M・P の作りと見直し・直し（手元の枝 `r17-w-m` a5657fa・`r17-w-p` 44cb09e、まとめの枝 `r17-w-int` 2523a11）と D0 の関門の読み（`r17-w-d0` 486d175）を入れた。入れた所は §13 の第 4 版の行と §16）。第 3 版は同じ日の 12 時台（MP・K の結果、L273、日程、MP と K の見直し。§15）、第 2 版は 09 時台（見直しの直し。§14）、第 1 版は 08 時台。枝 `r17-plan` の作業の木、手元だけ。push しない。設計 [DESIGN_1_7_1_8.md](DESIGN_1_7_1_8.md) 第 2 版（第 1 版は a386e7c。以下 D78）の 1.7 の部分を、1.6.1 の契約 [R1_6_1_CONTRACT.md](R1_6_1_CONTRACT.md)（第 5 版。以下 C161）と 1.6 の契約 [R1_6_CONTRACT.md](R1_6_CONTRACT.md)（第 5 版。以下 C16）の形で、作る・確かめる・出すための約束にした。1.6.1 はまだ公開されていない（V の commit eff7c01 は push 済み、V の判定の前。§1.1）ので、1.6.1 の数・ビルドの番号は【見込み】で書き、1.6.1 の V と D5 の後に、記録と道具の当てはめで確かめる（§1.1・§5.6・§8.4）。
+> **版**: **第 7 版**（2026-12-23 04 時台 JST。D1c の変異の用意（42 本の当てを d0fc597 で 1 本ずつ当てて、Kit は `swift test` と KitChecks、アプリは手元の Mac Catalyst の形で測った。表の下書き 2 つと `apply_m1.sh`）と T0a の道具の写し（`asc17`・`confirm17`・`d3-17`・`d4watch17`・`d3env17.sh`）の結果と、その見直しと直しを、リードの決め **L297** の 9 項目で入れた。**決まりの替えは 4 つ**（0q-101〜0q-104）: 変異の枝（`r17-q-m1`・`r17-q-m1-<組>`）だけ Kit の 2 段に `continue-on-error` を付け、Kit の側は log の FAIL 行と失敗したテストの名前で読み、手元の 1 行ずつの測りを正とする（§5.7・§6.1）、§5.7 の 4 列目を測った組に（RI-5 は `PaperItemsTests` だけ、RI-34 は共有の `raise`、行より多く落ちた 10 行）、手元で見えないテストが変異の枝で落ちたら読みを止めてリードが決める（§5.7）、`photos17` は `photos161` の写しで比べるだけ（§8.4）。ほかは当てと道具の形を書いた物（RI-15 の掛け所、`InkCanvas*`、`apply_m1.sh` の当て方、Web の 4 ページの作り方、SUPPORT の形の 3 つの値、`WEB_MUST_161`、D3 の確かめの組の止め）。入れた所は §13 の第 7 版の行と §19）。第 6 版は 2026-12-23 00 時台（D1 の手元の練習の枝 `r17-w-pre`（6ac96cf）の見直し 2 つ（新しい UI テストと CI の段・契約との合い方と文）の直しを入れた。**決まりの替えは 5 つ**（0q-96〜0q-100）: duo.yml の Duo の UI テストの段で `DuoItemsUITests` も走らせ、path 3 の Duo の新しい写真は 1 枚（§6.4）、設定の「写真と PDF」は写真か PDF がある時だけ出す（文字の札だけでは出さない。§0.1・§3.1 の 21・§3.11）、項目の要素の写しを VoiceOver の時も待たせ、キャンバスが項目の要素を返さない時だけ出す（§3.13）、規約類の P1〜P4・T1〜T3 は承認の commit より前に docs に入れ、日付（P5・T4）は D5 で（§6.6・§7.5）、`ItemsUITests` の「指でも書く」を起動の引数で固定（§5.5）。ほかは作りの字を合わせた物。入れた所は §13 の第 6 版の行と §18）。第 5 版は 2026-12-22 20 時台（G2 のまとめ（`r17-w-g2`）の見直し 3 つ（契約・正しさ・訳と読み上げ）の直しを入れた。**決まりの替えは 1 つ**: §2 の「新しい行だけ」の例外として、伸びる欄の高さのために `CalendarRootScreen` と `SpanSession` の `inkBottoms` の式 4 か所を替える（§3.3。0q-92）。ほかは作りの字を合わせた物。入れた所は §13 の第 5 版の行と §17）。第 4 版は同じ日の 16 時台（リードの決め **L287** の 15 項目（設定の節の置き場所、「貼る」の置き場所、D0 の関門 19 のパス、iPad の log の上げ方、記録のぶつかりの解き方、絵の覚えを 1 つに、ページの PDF の書き出しの入口、§3.7 の行、予算の字、変異の期待の組、MP-2' のメモリの線、取り込みの出どころ、文のキー、DESIGN.md の一文、1.6.1 の V の commit での見直し）と、それを出した役 M・P の作りと見直し・直し（手元の枝 `r17-w-m` a5657fa・`r17-w-p` 44cb09e、まとめの枝 `r17-w-int` 2523a11）と D0 の関門の読み（`r17-w-d0` 486d175）を入れた。入れた所は §13 の第 4 版の行と §16）。第 3 版は同じ日の 12 時台（MP・K の結果、L273、日程、MP と K の見直し。§15）、第 2 版は 09 時台（見直しの直し。§14）、第 1 版は 08 時台。枝 `r17-plan` の作業の木、手元だけ。push しない。設計 [DESIGN_1_7_1_8.md](DESIGN_1_7_1_8.md) 第 2 版（第 1 版は a386e7c。以下 D78）の 1.7 の部分を、1.6.1 の契約 [R1_6_1_CONTRACT.md](R1_6_1_CONTRACT.md)（第 5 版。以下 C161）と 1.6 の契約 [R1_6_CONTRACT.md](R1_6_CONTRACT.md)（第 5 版。以下 C16）の形で、作る・確かめる・出すための約束にした。1.6.1 はまだ公開されていない（V の commit eff7c01 は push 済み、V の判定の前。§1.1）ので、1.6.1 の数・ビルドの番号は【見込み】で書き、1.6.1 の V と D5 の後に、記録と道具の当てはめで確かめる（§1.1・§5.6・§8.4）。
 >
 > **本人が読む所**: すぐ下の §0（まとめ）だけで足ります。お尋ねは 1 つ（§0.3）で、おすすめを書いてあります。お返事が無ければ、おすすめで作ります。§9 の確かめ表は、TestFlight のビルドが届いた時に、番号を書いて改めてお渡しします（今は開かなくて大丈夫です）。§1 から後は、作る人のための約束です。
 >
@@ -984,16 +984,18 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 
 ### 5.7 変異（`r17-q-m1`。取り込まない。D1c）
 
-1.6・1.6.1 と同じ手順（C161 §5.7）: 落ちるはずのテストの表 `tools/mutations/m1-expected.tsv`（変異の枝にだけ置く。**単体だけ**）を run の前に書き、頭に変異ごとの場所（ファイル:行）と書き換える字を書く。先に速い道の `r17-q-m1-<組>`（a〜e）で回して表を決め、最後に `r17-q-m1`（単体の全部のクラス＋Kit＋KitChecks＋compat）で 1 回。UI でしか見えない変異は、決めを純粋な関数と字の読みに出して単体で落とす（UI の側は記録だけ）。
+1.6・1.6.1 と同じ手順（C161 §5.7）: 落ちるはずのテストの表 `tools/mutations/m1-expected.tsv`（変異の枝にだけ置く。**単体だけ**）を run の前に書き、頭に変異ごとの場所（ファイル:行）と書き換える字を書く。**第 7 版（0q-105）**: 変異は `tools/mutations/apply_m1.sh <組|all> <worktree>` で当てる（git diff -U0 の、同じ行数の置き換え。どの hunk も `-` と `+` の行の数が同じで、`-` の行が当てを作った頭と同じ行の番号にある木にだけ当てる。違えば当てない＝exit 6。まとめての `git apply --check --unidiff-zero` が通らなければ exit 5。commit しない。D1 の頭が替われば当てを作り直す）。先に速い道の `r17-q-m1-<組>`（a〜e）で回して表を決め、最後に `r17-q-m1`（単体の全部のクラス＋Kit＋KitChecks＋compat）で 1 回。compat-v1-0 は `r17-q-m1` で赤になるのが正しい見込み（`tools/ci/compat-17.sh fixtures` が KitChecks で `compat-span-17` を書いて `FIXTURES_1_7` と比べるので、組 a・e の Kit の変異で書いた字か確かめが替わる。r17q の MA の読み）【見込み】。表の頭に、落ちる段の名前を書く。UI でしか見えない変異は、決めを純粋な関数と字の読みに出して単体で落とす（UI の側は記録だけ）。
+
+**Kit の段が先（第 7 版。L297 の 1。0q-101。r17q の MA の測り、見直しで確かめた）**: build.yml では「Run KitChecks (macOS)」（d0fc597 で :204）と「Test TegakiKit (macOS)」（:245、if なし）が、「Build for the iOS Simulator」（:431）と「Run unit tests on the simulator」（:544）より前にある。後の段は既定の `success()` なので、KitChecks が赤だと Test TegakiKit も走らない。組 a の 10 行すべて（RI-5 は swift test の `PaperItemsTests` だけ。ほかの 9 行は KitChecks と swift test）と組 e の RI-1 は Kit の段を赤にする。そのままでは `r17-q-m1-a`・`r17-q-m1-e`・`r17-q-m1` でアプリの単体のクラスが 1 つも走らない。そこで (1) §6.1 の配線（c2）で、この 2 つの段に `continue-on-error: ${{ startsWith(github.ref_name, 'r17-q-m1') }}` を足す（変異の枝だけ。段の色は緑になるので、Kit の段の落ちは log の FAIL 行と失敗したテストの名前で読む。「after a failed KitChecks」の 3 段（`if: failure()`）は変異の枝では走らない）。(2) Kit の側（swift test と KitChecks）は、1.4.3 §11.5 と同じく 1 行ずつ手元で当てて戻して読み、**その手元の測りを Kit の側の正とする**。組 a の木では、RI-3 が Kit のテストの束を `PaperItemTests.swift:340` で止め、RI-3・RI-6 が KitChecks を `PaperItemChecks.swift:258` で止めるので、組の速い道は単体の和を見せない（表では「NOT REACHED on the group's tree」と書く）。(1) を取ったので RI-1 は組 e のまま（取らない時は、組 e の速い道を Kit で止めないために組 a へ移す案だった）。
 
 | # | 組 | 変異 | 落ちるはずの物（単体だけ） |
 | --- | --- | --- | --- |
-| RI-1 | e | `PaperItemEdit.add` が updatedAt を上げない | `ItemUpdatedAtTests`・`PaperItemTests` |
+| RI-1 | e | `PaperItemEdit.add` が updatedAt を上げない | `ItemUpdatedAtTests`・`PaperItemTests`・`ItemShotTests`・KitChecks（第 7 版） |
 | RI-2 | e | `OnePageSession.applyRemote` が項目の組が替わっても updatedAt を上げない | `ItemUpdatedAtTests` |
-| RI-3 | a | `PaperItemEdit.add` が項目を `unknownStrokes` でなく線の道（`InkStroke(json:)` を通して `InkPage.add`）で足す（`pts` が無いので捨てられる） | `PaperItemTests`・KitChecks |
-| RI-4 | a | 週の `day` を書かない | `PaperItemTests` |
-| RI-5 | a | `clamped` が寄せない | `PaperItemsTests`・`PaperItemDragControllerTests` |
-| RI-6 | a | 動かすを同じ id で書き替える | `PaperItemTests`・`ItemSpanTests` |
+| RI-3 | a | `PaperItemEdit.add` が項目を `unknownStrokes` でなく線の道（`InkStroke(json:)` を通して `InkPage.add`）で足す（`pts` が無いので捨てられる） | `PaperItemTests`・KitChecks・`DayContentsTests`（Kit）・`ExportBuilderItemsTests`・`ItemGateTests`・`ItemShotTests`・`ItemSpanTests`・`ItemUpdatedAtTests`・`PaperItemDragControllerTests`・`PaperItemsDrawTests`（項目が 1 つも残らないため。第 7 版） |
+| RI-4 | a | 週の `day` を書かない | `PaperItemTests`・`ItemShotTests`・KitChecks（第 7 版） |
+| RI-5 | a | `clamped` が寄せない | `PaperItemsTests`（第 7 版: `PaperItemDragControllerTests` は落ちない。動かすの書き込みは `PaperItems.place` で置き直し、`place` は `fit` を自分で呼ぶため） |
+| RI-6 | a | 動かすを同じ id で書き替える | `PaperItemTests`・`ItemSpanTests`・`ItemUpdatedAtTests`・`PaperItemDragControllerTests`・KitChecks（第 7 版） |
 | RI-7 | e | 当たりの順を項目 ＞ 予定に | `ItemHitTests` |
 | RI-8 | b | 猶予なしで消す | `MediaRulesTests` |
 | RI-9 | b | 「全部のページを取り込み終えた後」を見ない | `MediaRulesTests` |
@@ -1006,22 +1008,22 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | RI-16 | d | `draw` の中で絵を解く | `PaperItemsDrawTests` |
 | RI-17 | e | 閲覧専用で貼るを止めない | `ItemGateTests`・`PaperItemDragControllerTests`（第 5 版） |
 | RI-18 | e | 項目を `eventSpoken` に入れない | `ItemAccessibilityTests` |
-| RI-19 | e | 純粋な関数 `ItemHit.leavesPage` が項目で false（画面の閉包は替えない。閉包の字は `ItemWiringTests` が読む） | `ItemHitTests` |
+| RI-19 | e | 純粋な関数 `ItemHit.leavesPage` が項目で false（画面の閉包の字は替えない。閉包の字は `ItemWiringTests` が読む） | `ItemHitTests`・`PaperItemDragControllerTests`（`testTheTapsAndTheCanvasClosures`。`PaperItemRouting.tapLeavesPage` が `leavesPage` を呼ぶ。第 7 版） |
 | RI-20 | b | 送っていない本体もバックアップから外す | `MediaStoreTests` |
 | RI-21 | d | 項目の層を予定と今の線の層の上に置く（`PaperView` の子の層の順を入れ替える。第 3 版で字を直した） | `PaperItemsDrawTests` |
-| RI-22 | a | 色の既定を `rose` に | `PaperItemTests` |
-| RI-23 | a | 色の名 `rose` を `pink` に | `PaperItemTests` |
-| RI-24 | a | Kit の純粋な関数 `PaperItems.bottom` が項目の下端を返さない（画面と PDF の側は替えない。PDF の側は RI-30） | `PaperItemsTests`・`PaperItemsDrawTests`（アプリの `PaperItemsGrowth.pdfBottoms` が `PaperItems.bottom` を通るので落ちる。第 4 版。0q-86） |
+| RI-22 | a | 色の既定を `rose` に | `PaperItemTests`・`LabelSheetTests`・KitChecks（第 7 版） |
+| RI-23 | a | 色の名 `rose` を `pink` に | `PaperItemTests`・`PaperItemsDrawTests`・KitChecks（第 7 版） |
+| RI-24 | a | Kit の純粋な関数 `PaperItems.bottom` が項目の下端を返さない（画面と PDF の側は替えない。PDF の側は RI-30） | `PaperItemsTests`・`PaperItemsDrawTests`（アプリの `PaperItemsGrowth.pdfBottoms` が `PaperItems.bottom` を通るので落ちる。第 4 版。0q-86）・KitChecks（`compat-span-17` の確かめ 5。第 7 版） |
 | RI-25 | b | 低データで本体を取る | `MediaSyncTests` |
 | RI-26 | e | 手書きの後も ↶ が項目を戻す | `PaperItemDragControllerTests` |
 | RI-27 | b | 欄の名 `thumb` を `thumbnail` に | `MediaCloudWiringTests` |
-| RI-28 | e | 横つなぎで項目の操作を窓のページに書く | `ItemSpanTests` |
+| RI-28 | e | 横つなぎで項目の操作を窓のページ（`ledgerPage`。SPI なので、変異は SpanSession.swift の `import InkModel` を `@_spi(SpanLedger) import InkModel` にする）に書き、持ち主のページの slot は替えない | `ItemSpanTests`・`ItemUpdatedAtTests`（横つなぎの 3 本。第 7 版） |
 | RI-29 | b | `MediaSync.scan` が何もしない（起動・取り込みの後の走査を外す） | `MediaSyncTests` |
 | RI-30 | d | ページの PDF のメモ欄を手書きがある時だけ入れる（`PDFPageRenderer` が `itemBottoms` を見ない） | `PaperItemsDrawTests` |
 | RI-31 | b | `pageDeleted`（ほかの端末の全て消す）で iCloud からも消す | `MediaSyncTests` |
 | RI-32 | b | 容量不足の後、今すぐ同期・前面に戻っても送らない（`retry` が `stop` を返す） | `MediaRulesTests`・`MediaSyncTests` |
 | RI-33 | b | `maySend` が手書きの `.error(.quota)` の間も真 | `MediaRulesTests`・`MediaSyncTests` |
-| RI-34 | a | `PaperItemEdit.add` の `+ 1` を外す（`max(updatedAt, now)`） | `PaperItemTests`・`ItemUpdatedAtTests` |
+| RI-34 | a | `PaperItemEdit` の `raise` の `+ 1` を外す（`max(updatedAt, now)`。`+ 1` は raise にしか無いので、add・replace・remove の全部に効く。第 7 版） | `PaperItemTests`・`ItemUpdatedAtTests`・KitChecks（第 7 版） |
 | RI-35 | e | `PasteMenuButton.swift` に `PHPhotoLibrary.requestAuthorization` の行を足す | `ItemWiringTests`・`ItemViewWiringTests`（第 5 版） |
 | RI-36 | b | `CloudKitMediaCloud` が `serverRecordChanged` も `map` に渡す | `MediaCloudWiringTests` |
 | RI-37 | b | 全て消すでゾーンを消せない時に `pendingZoneErase` を残さない | `MediaSyncTests` |
@@ -1032,7 +1034,9 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | RI-42 | a | `PaperItem.isWritableId` を第 2 版の広い形（有効な線の id で `\|`・`~` が無い）に戻す（第 3 版） | `PaperItemTests`・KitChecks |
 
 - 落ちたテストが表と**ちょうど同じ**なら ○。多くても少なくても、止めて読む（リードが決める）。
-- **RI-15 の掛け所（第 4 版。L287 の 10。0q-86）**: P の手元の当て（`PaperItemsLayer` の `if placements.isEmpty {` を `if false {` に）では `PaperItemsDrawTests` が落ち、紙の画素のほかのクラス（`PaperSpanTests`・`MemoPaperDrawTests` ほか）は頭と同じ落ちの組（Catalyst の環境の落ち）だった。凍結の `InkCanvas*` のクラスはアプリなしの形では動かず、落ちるかは分からない【未確認】。D1c の速い道 `r17-q-m1-d` で、掛け所の字と `InkCanvas*` が落ちるかを決め、表を書き直してから `r17-q-m1` を回す（凍結のテストが落ちるなら、その名前を表に足す。テストは替えない）。
+- **手元で見えないテスト（第 7 版。L297 の 5。0q-103）**: 手元の Mac Catalyst の頭で落ちるテスト・止まるクラス（表の頭に名前を書く）の中で変異が何を起こすかは、手元では見えない。速い道か `r17-q-m1` でそれらが落ちたら、変異のせいかもしれないと読み、読みを止めてリードが決める（表の外の揺れとしては扱わない）。
+- **4 列目の元（第 7 版。L297 の 2〜4。0q-102）**: 4 列目は r17q の 1 本ずつの測り（d0fc597。Kit は `swift test` と KitChecks、アプリは手元の Mac Catalyst の形）で落ちたクラスの組。行より多く落ちた 10 行（RI-1・RI-3・RI-4・RI-6・RI-19・RI-22・RI-23・RI-24・RI-28・RI-34）は測った組にした（多く落ちるわけは `m1-expected.tsv` の行の 4 列目に 1 文ずつ書く）。RI-5 は今の当て（`clamped` を寄せない）のまま、行から `PaperItemDragControllerTests` を外した（案 1。`fit` を寄せない別案は取らない）。RI-34 は共有の `raise` の `+ 1` を外す当てのまま、行の字を替えた（add だけの形は RI-1 と同じ行になるか、全行の木で RI-1 の効き目を消す）。b・c・d の 23 行は測った組が行とちょうど同じだった（RI-40 は名前の 2 本だけ）。表は D1 の頭で当て直して測り直す（行の番号が替われば当てを作り直す。0q-105）。
+- **RI-15 の掛け所（第 4 版。L287 の 10。0q-86。第 7 版で決めた）**: P の手元の当て（`PaperView.itemsDidChange(redrawing:)` の `if placements.isEmpty {`（`Sources/TegakiCalendar/Paper/PaperView.swift:358`、d0fc597）を `if false {` に。第 6 版までの「`PaperItemsLayer` の」は誤りで、`PaperItemsLayer.swift` に `placements.isEmpty` は無い）では `PaperItemsDrawTests` が落ち（3 本）、紙の画素のほかのクラス（`PaperSpanTests`・`MemoPaperDrawTests` ほか）は頭と同じ落ちの組（Catalyst の環境の落ち）だった。凍結の `InkCanvas*` のクラスは、束の名（bundle identifier）を持つ実行体なら Mac Catalyst の手元の形でも最後まで動き（頭で 0 落ち）、RI-15 だけの木でも b・c・d の組の木でも落ちなかった【事実: 手元の Mac Catalyst の形。2026-12-23】。速い道 `r17-q-m1-d` でシミュレータでも同じかを確かめる（凍結のテストが落ちるなら、その名前を表に足してから `r17-q-m1` を回す。テストは替えない）。束の名つきでも止まる 4 つのクラス（`ColorPanelWatchTests`・`InkFirstDrawingTests`・`PaletteGripTests`・`PencilPhoneTests`）は手元で見えないので、上の読み（0q-103）で読む。
 - 第 3 版の時点の手元の確かめ（K の段。`r17-w-kit`。表を決める材料で、D1c の代わりではない）: RI-1・RI-3・RI-4・RI-5・RI-6・RI-22・RI-23・RI-24・RI-34 は 1 つずつ当てて戻し、どれも Kit のテストが落ちた。RI-1・RI-3 は KitChecks でも落ちた（RI-1 は FAIL 9 行、RI-3 は FAIL 11 行の後に止まった）。RI-41・RI-42 も `PaperItemTests` 2 本と KitChecks（FAIL 2 行・3 行）で落ちた。
 
 ---
@@ -1047,8 +1051,8 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | --- | --- | --- |
 | `r17` | 8 ジョブ全部（通しの run） | D0・D1・V |
 | `r17-quick`・`r17-q-<名>`・`r17-w-<名>` | Build and test だけ（速い道） | 作り・D0 の試し `r17-w-d0`。手元の Kit の枝 `r17-w-kit` は**push しない**（`r17-plan` から作るので、その木の build.yml には `r17` の配線が無く、push すると速い道に当たらず 8 ジョブの通しの run になる。上がるのは `r17-w-all` に取り込んだ形だけ） |
-| `r17-q-m1` | Build and test（単体の全部のクラス）＋ compat | 変異（D1c） |
-| `r17-q-m1-<組の字>` | Build and test だけ（速い道） | 変異の表を決める前の回し（a〜e） |
+| `r17-q-m1` | Build and test（単体の全部のクラス）＋ compat | 変異（D1c）。Kit の 2 段は `continue-on-error`（第 7 版。§5.7・0q-101） |
+| `r17-q-m1-<組の字>` | Build and test だけ（速い道） | 変異の表を決める前の回し（a〜e）。Kit の 2 段は `continue-on-error`（第 7 版） |
 | `r17-alt-<名>` | 8 ジョブ全部（**通しの run と数える**） | 既定で使わない |
 | `r17-duo<n>` | 起きない（`branches-ignore`）。duo.yml だけ | Duo は dispatch を使う（§6.4） |
 | `r17-plan` | **push しない**（配線の後も、どの項にも当たらず 8 ジョブが起きるため。中身は `r17` の最初の commit で入る。§1.1） | — |
@@ -1063,6 +1067,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | QUICK | `\|\| github.ref_name == 'r17-quick' \|\| startsWith(github.ref_name, 'r17-q-') \|\| startsWith(github.ref_name, 'r17-w-')` |
 | MUTATIONS | `\|\| github.ref_name == 'r17-q-m1'` |
 | 変異の echo | 指しに `, docs/R1_7_CONTRACT.md §5.7` |
+| 「Run KitChecks (macOS)」・「Test TegakiKit (macOS)」（第 7 版。L297 の 1。0q-101） | `continue-on-error: ${{ startsWith(github.ref_name, 'r17-q-m1') }}`（変異の枝でもアプリの単体まで走らせる。§5.7。ほかの枝では偽で、段のふるまいは替わらない） |
 | 速い道の組（`CLASSES=`、0405944 で :527） | §5.4 の 18 クラス |
 | 6 つのジョブの `if:`（ui-tests・l10n-shots・blank-paper・span-shots-app・span-shots-my・fixed-rows-shots） | QUICK と同じ 3 つの項を `!( … )` の中に |
 | compat の `if:` | `\|\| github.ref_name == 'r17-quick' \|\| (startsWith(github.ref_name, 'r17-q-') && github.ref_name != 'r17-q-m1') \|\| startsWith(github.ref_name, 'r17-w-')` |
@@ -1080,6 +1085,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 - 「Item shots (1.7)」と「Upload the item shots (1.7)」（l10n-shots のジョブ、「Date rows shots (1.6.1)」の後、`if: … github.ref_name == 'r17'`、段の上限 50 分）。中身は `tools/ci/item-shots.sh`（1.6.1 の `date-shots.sh` の形: `ink_retake.sh`、`sim-quiet.sh`、ライト、時刻 9:41、`--screenshot-items`）。
 - 「Items UI on an iPad (1.7)」（fixed-rows-shots のジョブ、「Date rows UI on an iPad (1.6.1)」の後、段の上限 30 分）。中身は `tools/ci/items-ipad.sh`。
 - **第 6 版**: ui-tests のジョブの「UI tests on an iPhone (the year page's tap, 1.0.1)」の log の grep に `items UI:` を足す（N248。1.6.1 の `date-rows UI:` と同じ）。duo.yml の「DuoLayoutUITests on the iPhone Duo」の xcodebuild に `-only-testing:TegakiCalendarUITests/DuoItemsUITests` を足し、数える所でクラスごとに最低の数と落ち 0 を見る（§6.4。0q-96）。どちらも役 C の commit で、作り直した D0 の上に cherry-pick できる形。
+- **第 7 版（0q-101）**: Kit の 2 段の `continue-on-error`（上の配線の表）も役 C の `r17-w-c` の commit（注は `docs/ci/BUILD_YML_NOTES.md` の次の N）で、作り直した D0 の上に cherry-pick できる形。式は D0 の関門 11 の評価の表に足す。
 - ジョブの上限は替えない見込み: l10n-shots は 1.6.1 の D1 で（読みの値を D0 で記録）＋ 新しい写真 42 枚で 30〜35 分【見込み】、上限 215 分。fixed-rows-shots は ＋ 8〜10 分【見込み】、上限 190 分。D1 の通しの run で測り、上限との差が 60 分を切った時だけ上限を上げる（注を N に書く）。
 
 - 注は `docs/ci/BUILD_YML_NOTES.md` の、1.6.1 の最後の N の次から。
@@ -1129,7 +1135,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
   2. その木の契約が §9 の表（見出しは 1.6.1 と同じ 5 列 `TABLE_HEAD`、行 1〜13。道具の `TABLE_ROWS = 13`）と契約の版（頭の版の行と §13 の最後の行が同じ）を持ち、V の木の契約より版が古くなく、版が同じなら §9 が V の木と 1 字も違わず、版の日が今日より後でない（`contract_vs_v_problems`）。
   3. 確かめた commit との差が docs だけ（`git diff r17-v-<commit> <承認の commit> -- Sources TegakiKit Tests tools .github project.yml` が空）。
 - 1.6.1 の承認の commit と、V より前の commit は拒む。表の見出し・列の数・行の数は、契約・`base17`・`confirm17`・道具の試験で同じ commit で一度に決める。
-- **規約類の差**: 1.7 はプライバシーポリシーと利用規約を直す（§7.5）ので、`LEGAL_PAGE_SHA256` は「替わらない事を見る」形でなく、承認の commit の木の `docs/PRIVACY*.md`・`docs/TERMS*.md` と、D5 で Web に出すページの中身が同じ事を見る形にする（道具の `FIX_DOC` の形。1.5.1 の規約の小さな直しの前例を T0a で読んで写す）。**第 6 版（0q-99）**: P1〜P4・T1〜T3（`docs/legal17/SMALL_FIX_1_7.md`）は承認の commit より前に 4 つの文に入れておく（手元の `r17-w-x2` で入れた）。P5・T4（「最終更新」の日付と、利用規約の付則の 1 行）は日付が要るので、D5 で公開の日を入れて docs と Web に同時に入れる。照らし合わせは、承認の commit の木の 4 つの文に `SMALL_FIX_1_7.md` の P5・T4 を公開の日で当てた物と、Web の 4 ページの字が同じ事（日付の行と付則の行の外は承認の commit の字のまま）。P6・P7（すすめ）は契約 §7.5 の行に無いので入れない（入れるなら確認ページの前にリードが決め、同じ形で docs に入れる）。
+- **規約類の差**: 1.7 はプライバシーポリシーと利用規約を直す（§7.5）ので、`LEGAL_PAGE_SHA256` は「替わらない事を見る」形でなく、承認の commit の木の `docs/PRIVACY*.md`・`docs/TERMS*.md` と、D5 で Web に出すページの中身が同じ事を見る形にする（道具の `FIX_DOC` の形。1.5.1 の規約の小さな直しの前例を T0a で読んで写す）。**第 6 版（0q-99）**: P1〜P4・T1〜T3（`docs/legal17/SMALL_FIX_1_7.md`）は承認の commit より前に 4 つの文に入れておく（手元の `r17-w-x2` で入れた）。P5・T4（「最終更新」の日付と、利用規約の付則の 1 行）は日付が要るので、D5 で公開の日を入れて docs と Web に同時に入れる。照らし合わせは、承認の commit の木の 4 つの文に `SMALL_FIX_1_7.md` の P5・T4 を公開の日で当てた物と、Web の 4 ページの字が同じ事（日付の行と付則の行の外は承認の commit の字のまま）。P6・P7（すすめ）は契約 §7.5 の行に無いので入れない（入れるなら確認ページの前にリードが決め、同じ形で docs に入れる）。**第 7 版（L297 の 7。0q-106）**: Web の 4 ページは手で書かず、D5 の `release17 web` が承認の commit の 4 つの文に `SMALL_FIX_1_7.md` の P5・T4 を公開の日で当てた物から作り（`legal17.py`）、照らし合わせが通った時だけ SUPPORT の 2 ページと一緒に 1 つの commit で Web の main に出す。`r17-legal` は SUPPORT の 2 ページだけを替える。docs 側の P5・T4 は同じ日に `legal17.py docs <r17 の worktree> --approved <A> --day <公開日> --write` で入れ、`r17` を main へまとめる commit に含める。
 
 ### 6.7 控え（S0'）
 
@@ -1183,6 +1189,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 - 「自分のデータを全部消すには」に一文（写真と PDF も）。もう 1 台の端末の写真と PDF も、次に同期した時に消えること（iCloud の物は押した端末が消す。通信が無かった時は次に通信できた時）。
 - **全て消すの後に JSON（データのファイル）を取り込んでも、写真と PDF は戻りません**（JSON には項目の位置だけが入り、本体は入らない。戻すには「写真と PDF を書き出す」の zip を手元に残しておく。zip からの取り込みは後の版）。DESIGN.md の「全て消すの後に取り込む」手順と組み合わさるので、その手順の所にも一文（第 4 版で契約の役が、この版と同じ docs の commit で `docs/DESIGN.md` の取り込み（復元）の行の後ろに足した。L287 の 14。0q-90）。
 - 「最終更新」は D5 で公開日に。
+- **第 7 版（L297 の 7。0q-106）**: D2 で次の 3 つを決めて道具に入れる: 新しい FAQ の節の数（`web17_support.NEW_SECTIONS`）、新しい節を置く場所（直前の節の id、`PLACE_ID`）、1.7 が替える今の節（`CHANGED_IDS`。替えた節には「1.7」を書く）。版の FAQ（iPad と iPhone で版が違うと？）は替えない。
 
 ### 7.5 規約・プライバシーポリシー（小さな直し。0q-40）
 
@@ -1222,7 +1229,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | K | Kit の部分（役 K。`PaperItem`・`PaperItems`・`DayContents`・KitChecks・見本・span-compat の期待）を手元の枝 `r17-w-kit`（`r17-plan` の頭から。§1.1 の 9）で。この Mac の `swift build`・`swift test`・KitChecks と、`tools/span-compat/run.sh` の 4 つの版（手元）で確かめる。push しない | `swift test` と KitChecks が緑、span-compat の 4 つの版 × 3 つのフォルダが `0 failed`。**○（2026-12-22。`r17-w-kit` 6c76f00。Kit 412 本・失敗 0、KitChecks 43,506 全部 OK、span-compat 4 つの版 × 4 つのフォルダ（`compat-span-17` を含む）0 failed。記録は `docs/R1_7.md` の K の節）** |
 | D0 | c2〜c4（§6.1）。`r17-w-d0`（速い道）→ `r17` の push ＝ **D0 の通しの run** | 下の D0 の関門 1〜19 |
 | D1 | 作り。役の枝（`r17-w-kit` を含む）→ `r17-w-all`（`--no-ff`）→ 速い道が全部緑 → `r17` へ 1 回だけ push ＝ D1 の通しの run。写真の段・iPad の UI の段・compat の段（`TEGAKI_COMPAT_SPAN_17_FIXTURES` と compat11 への写しを含む。§6.1）・`FIXTURES_1_7` もここで足す | 通しの run が緑（揺れの決まりで）。凍結 233・16 段、新しいテストが §5.4・§5.5 のとおり。J-4 のツールバーの帯の x・y を測った。新しい写真 42 と Duo の 2 をリードが読んだ。足した段とジョブの時間が §6.1 の見込みの中（上限との差 60 分以上）。run の後すぐ `tegaki-sim-app-1.7` を手元に控えた。**MP-10 の CI の半分**: `PhotoImportTests` の log に実行機の `CGImageDestinationCopyTypeIdentifiers` の行があり、HEIC の道と JPEG の道の両方が緑（第 3 版）。compat-v1-0 の log に `compat-span-17` の 4 つの版の Probe の数（§5.6）と本物の 1.0 の real N +102 |
-| D1c | 変異（§5.7）と Duo（dispatch）。同じ時に、リードが **D1 の後の手元の通し**（下）と、**測り直し MP-1'・MP-2'・MP-4'**（§3.19。本物のコードを入れた試しのアプリで、前に宣言した線で） | 落ちた単体テストが `m1-expected.tsv` とちょうど同じ。Duo の強い差 0（宣言の所を除く）。手元の通しが全部 ○。MP-1'・MP-2'・MP-4' が §3.19 の線の中 |
+| D1c | 変異（§5.7）と Duo（dispatch）。同じ時に、リードが **D1 の後の手元の通し**（下）と、**測り直し MP-1'・MP-2'・MP-4'**（§3.19。本物のコードを入れた試しのアプリで、前に宣言した線で） | 落ちた単体テストが `m1-expected.tsv` とちょうど同じ（第 7 版: Kit の側は log の FAIL 行と失敗したテストの名前で読み、組の木で届かない物は手元の 1 行ずつの測りを正とする。手元で見えないテストが落ちたら止めてリードが決める。§5.7・0q-101・0q-103）。Duo の強い差 0（宣言の所を除く）。手元の通しが全部 ○。MP-1'・MP-2'・MP-4' が §3.19 の線の中 |
 | D2 | 文（§7）。訳・逆翻訳・SUPPORT・規約類の直し（日英）・審査メモ・新機能の文 | 審査メモ ≤ 4,000 B、店の文に Emoji=Yes の字 0、16 か国、REVIEW の × 0、L-2・L-4・L-6 の数 |
 | V | **宣言（§5.6 の数と §6.3〜§6.5 の宣言の所）を run の前に `docs/R1_7.md` へ commit** → 通しの run → 緑の後に同じ commit で Duo（dispatch）→ タグ `r17-v-<commit>` | 宣言どおり。Duo も強い差 0。run の後すぐ zip を控えた。`PrivacyInfo.xcprivacy`・entitlements・Info.plist の 1.6.1 の確かめた commit からの差が空（関門 19 と同じ） |
 | T0a・T0' | 道具の写しと、もう分かる値の当てはめ（§8.4）。D3 の前 | `test/run_all17.sh` が緑。偽の Connect の試験で 1.6.1 の版・appInfo・提出と、1.6.1 のビルド以下に書き込まない。Web のファイルが 6 つ |
@@ -1244,7 +1251,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 8. D0 の木の `Sources`・`TegakiKit/Sources`・`Tests` が 1.6.1 の確かめた commit と同じ（`git diff <1.6.1 の確かめた commit> -- Sources TegakiKit/Sources Tests` が空）。
 9. `env.txt` の Xcode・XcodeGen・ランタイムが 1.6.1 の V と同じ。替わっていたら記録し、写真の合否は同じ UTC の日・同じ版の組でだけ決める。
 10. 段「Workflow file sizes」の警告 0・error 0、build.yml ≤ 340,000 B。
-11. `r17` の配線（§6.1 の表の全部の所）。`r161` の配線は残す。`eval_ifs.rb` の形で、build.yml・duo.yml の `if:` を枝の名前（`r17`・`r17-quick`・`r17-q-x`・`r17-q-m1`・`r17-q-m1-a`・`r17-w-x`・`r17-alt-x`・`r17-duo1`・`r17-plan`・`r161`・`r161-q-x`・`r161-duo1`）ごとに評価した表が `docs/R1_7.md` にあり、§6.1 の枝の表と同じ。
+11. `r17` の配線（§6.1 の表の全部の所）。`r161` の配線は残す。`eval_ifs.rb` の形で、build.yml・duo.yml の `if:` を枝の名前（`r17`・`r17-quick`・`r17-q-x`・`r17-q-m1`・`r17-q-m1-a`・`r17-w-x`・`r17-alt-x`・`r17-duo1`・`r17-plan`・`r161`・`r161-q-x`・`r161-duo1`）ごとに評価した表が `docs/R1_7.md` にあり、§6.1 の枝の表と同じ。**第 7 版（0q-101）**: Kit の 2 段の `continue-on-error` の式も同じ名前（と `r17-q-m1-b`〜`r17-q-m1-e`）で評価し、真は `r17-q-m1` と `r17-q-m1-<組>` だけ。
 12. `ja-baseline.yml` の `FILE=` の行が `tools/l10n/ja-baseline-ref-1.7.txt` で、中身が 1.6.1 の確かめた commit の全 sha（1 行）。
 13. 速い道の正規表現（`CLASSES=`）を Python で読み、§5.4 の 18 の名前に当たり、1.6.1 のクラスの名前にも今どおり当たる。
 14. D0 の push の頭の commit の説明に skip の印が無い。それより前の `r17*` の push は全部 `[skip ci]` の頭だった。
@@ -1296,7 +1303,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 
 ### 8.4 出し方の順と道具
 
-**道具の写し（T0a・T0b）**: `asc161` → `asc17`（`base17`・`ver17`・`enter17`・`submit17`・`release17`・`whatsnew17`・`read_build17`・`web17_support`・`asc`・`jwt`・`age17.json`・`emoji-data-16.0.txt`・`test/`。写真の入れ替えは無いので `photos17` は作らない）。`confirm161` → `confirm17`、`d4watch161` → `d4watch17`、`d3-161`・`d3env161.sh` → `d3-17`・`d3env17.sh`。**1.6.1 の道具と審査の見張りは、1.6.1 の D5 を記録するまで 1 字も替えない・名前も替えない**。
+**道具の写し（T0a・T0b）**: `asc161` → `asc17`（`base17`・`ver17`・`enter17`・`submit17`・`release17`・`whatsnew17`・`read_build17`・`web17_support`・`asc`・`jwt`・`age17.json`・`emoji-data-16.0.txt`・`test/`。**第 7 版（L297 の 6。0q-104）**: 写真の入れ替えは無いので、`photos161` を `photos17` に写し（比べるだけ。書く道具は作らない）、1.7 の店の写真が公開中の 1.6.1 の写真とバイトまで同じ事だけを見る（`enter17 apply` と `submit17 check` は比べが無いと [photos] で止まり、飛ばさない）。規約類の照らし合わせと Web の 4 ページの作りは新しい `legal17`（§6.6））。`confirm161` → `confirm17`、`d4watch161` → `d4watch17`、`d3-161`・`d3env161.sh` → `d3-17`・`d3env17.sh`。**第 7 版（L297 の 9）**: `confirm17/check`・`d3-17/check`・`d4watch17/check` の確かめの組は 1.6.1 の写しのままなので、最初の行で止める（exit 2、「not adapted to 1.7 yet (D3)」）。D3 で 1.7 に合わせてから止めを外す。**1.6.1 の道具と審査の見張りは、1.6.1 の D5 を記録するまで 1 字も替えない・名前も替えない**。
 
 **結び直し**（`base17.py` ほか）:
 
@@ -1320,6 +1327,8 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | `WEB_LATEST`・`AGE` | `'23:00'`・`age17.json`（今の鍵のまま） | T0a |
 | `WEB_BASE`（web17_support） | T0a は仮に 1.6.1 の D5 で公開する Web の候補。T0b で 1.6.1 の D5 の後の Web main に | T0a（仮）→ T0b |
 | `R161`・`R161_R`・`WEB_LIVE161` | 1.6.1 の D5 の後の main とその 2 つ目の親、Web main | T0b |
+| `submit17.WEB_MUST_161`（第 7 版。L297 の 7） | 公開中の 1.6.1 の SUPPORT 2 ページにある 1.6.1 の字。1.6.1 の公開の後に Web の main から読んで入れる。入るまで `submit17 check` の [web] は NOT READY | T0b |
+| `web17_support.NEW_SECTIONS`・`PLACE_ID`・`CHANGED_IDS`（第 7 版。L297 の 7） | SUPPORT の新しい節の数・置く場所・替える今の節（§7.4） | D2 |
 
 **whatsnew17 の結び直し**（T0a。値は D2 で決まる）: `POINTS`、`APP_TERMS`（`toolbar.paste`・`paste.label` など）、`NOTE_OLDS` に "What is new in 1.6.1"、`NOTE_EDITS`、`NOTE_TERMS`。
 
@@ -1342,7 +1351,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 6. D4:
    - 4o 1.6.1 が READY_FOR_SALE で main にまとまった後、その main を `r17` へ `--no-ff` で取り込み（§1.1 の 8）、`git diff <1.7 の確かめた commit> HEAD -- Sources TegakiKit Tests tools .github project.yml` が空。
    - 4a `ver17 ready` → 4b `ver17 create --build N`（「1.7 を審査に提出して良い」）→ 4c `enter17 plan → apply → verify`（「この内容で入れてよい」と承認の commit）→ 4d `submit17 check → submit`（「1.7 を審査に提出して良い」）→ 見張り `d4watch17`（15 分ごと、GET だけ）。
-7. D5: iOS の読み場所で `git fetch` → `release17 check` → `release17 web`（Web の 6 ページ）→ `release17 release`（「1.7 を公開して良い」）→ repo の SUPPORT と規約類の「最終更新」を公開日に → `r17` を main へ `--no-ff`（「まとめて良い」）→ main の CI → 日本の店 → 本人の手元の 2 つのフォルダを `pull --ff-only` → 記録。1.8 の契約は 1.7 の TestFlight の後に始めてよい（D78 §15）。
+7. D5: iOS の読み場所で `git fetch` → `release17 check` → `release17 web`（Web の 6 ページ。規約類の 4 ページは `legal17` が承認の commit の文から作る。§6.6）→ `release17 release`（「1.7 を公開して良い」）→ repo の SUPPORT と規約類の「最終更新」を公開日に（規約類は `legal17.py docs … --write`。§6.6）→ `r17` を main へ `--no-ff`（「まとめて良い」）→ main の CI → 日本の店 → 本人の手元の 2 つのフォルダを `pull --ff-only` → 記録。1.8 の契約は 1.7 の TestFlight の後に始めてよい（D78 §15）。
 
 **D4 の関門**:
 1. V ○（タグ `r17-v-…`）と Duo ○。
@@ -1555,7 +1564,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | 0q-83 | ページの PDF の書き出しの入口（第 4 版。L287 の 7） | `Export/ExportBuilder.swift` は G。`exportPDF` に `items: PDFPageItems?`（既定 nil）、画面は `await PDFPageItems.load(page:layout:source:)` の後に渡す（§2・§3.1 の 20） | P の計画は ExportBuilder が項目を渡すとしたが、P の作りは ExportBuilder を替えていない。§2 にファイルが無かった |
 | 0q-84 | §3.7 の行（第 4 版。L287 の 8。M の作り） | `uploading` で指されなくなる → `orphan(sent: true)`、その保存が失敗 → `orphan(sent: false)`。掃除は iCloud の一覧を取ってから決める。最初の走査の前の `pageDeleted` と読めないページは、全部読めた最初の走査が決める。読めないページのある走査は何も「指されなくなった」にしない（記録の行「media scan N unreadable」） | 送っている途中の物は iCloud にあるかもしれない。読めないページの指す本体を消すと、そのページの写真が消える |
 | 0q-85 | 予算の字（第 4 版。L287 の 9。P の作り） | 取り分の辺 floor(√(64 MB ÷ 4 ÷ n))、長い辺 min(画面の長い辺の切り上げ, 取り分の辺)、512 px より下は縮小版を取り分に縮める、重さは幅 × 高さ × 4、小さい元は whole（§3.10） | 窓に 64 を越える絵（横つなぎで 3 × 30 まで）がある時、どれも 512 px の縮小版で頼まれて合計が 64 MB を越え、入れるたびに次の絵が追い出されて解き直しが止まらなかった（P の直し d9f4552）。辺を整数 px にすると同じ大きさの頼みで覚えから見つかる |
-| 0q-86 | 変異の期待（第 4 版。L287 の 10） | RI-24 に `PaperItemsDrawTests`、RI-40 は 2 本の名前を書く。RI-15 の掛け所と `InkCanvas*` は D1c の `r17-q-m1-d` で決める（§5.7） | P の手元の当て（RI-24 はアプリの `PaperItemsGrowth.pdfBottoms` を通って落ちる。`InkCanvas*` はアプリなしで動かない） |
+| 0q-86 | 変異の期待（第 4 版。L287 の 10） | RI-24 に `PaperItemsDrawTests`、RI-40 は 2 本の名前を書く。RI-15 の掛け所と `InkCanvas*` は D1c の `r17-q-m1-d` で決める（§5.7）。**第 7 版**: 掛け所は `PaperView.swift:358`、`InkCanvas*` は束の名つきの手元の形で落ちない（`r17-q-m1-d` で確かめる。0q-102） | P の手元の当て（RI-24 はアプリの `PaperItemsGrowth.pdfBottoms` を通って落ちる。`InkCanvas*` はアプリなしで動かない） |
 | 0q-87 | MP-2' のメモリの線（第 4 版。L287 の 11） | iPad 13・一番大きな倍率で 30 個の紙を開いた前後の `phys_footprint` の増え 240 MB 以下【見込み】。覚えと層の裏の絵を別に書く（§3.19） | 覚え 64・CA の写し 64【未確認】・予定の層 約 91・札 約 14 の合計 約 233 MB。覚えが 2 つ（＋64）や札の層が窓で切られない（＋336）を見つける |
 | 0q-88 | 取り込みの出どころ（第 4 版。L287 の 12） | `PhotoImport.importPicture(at:store:copy:origin:)` に G が `PhotosPicker` から `.picker`、`fileImporter` から `.file`。50 MB は `.file` だけ、1 億画素は両方（§3.8） | 48 MP の ProRAW はアルバムの写真でも 75 MB を越えうる。M の作り（43ab964） |
 | 0q-89 | 文のキーの書き手と字（第 4 版。L287 の 13） | 訳の行は役 X だけが書く。§7.1 の一覧（M の 11 行・P の 3 行・G の残り）。字は §7.1、無ければ `REVIEW_1_7.md` §2 の案、それも無ければ D2 で X。数は `%@`、複数形は `.one`・`.other` | M・P の作りが呼ぶキーの名前と引数をそのまま一覧にした（`L(` の grep）。`%d` の字はコードの `L.format` と合わない |
@@ -1570,6 +1579,12 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | 0q-98 | 項目の要素の写し（第 6 版。決まりの替え） | `PaperItemSpokenMirror` は `PaperItemCanvasWiring.speaks` が真の時（VoiceOver・項目の写真の組）に紙の上に待ち、キャンバスが自分の項目の要素を返さない時だけ同じ要素を出す（`canvasCarriesItems`。§3.13） | 手書きのあるページではキャンバスが線の要素を返し、項目の要素が木に届かない【推定】。第 5 版の写しは写真の組だけで、UI テストは VoiceOver の通らない道を読んでいた（見直し 1・2 の should）。UI テストと VoiceOver が同じ選びを通り、同じ項目を 2 回読まない |
 | 0q-99 | 規約類の文の置き場と照らし合わせ（第 6 版。決まりの替え） | P1〜P4・T1〜T3 は承認の commit より前に docs の 4 つの文に。P5・T4（日付と付則の 1 行）は D5 で docs と Web に同時に。§6.6 の照らし合わせは 4 つの文に P5・T4 を当てた物と Web の 4 ページ。P6・P7 は入れない（§6.6・§7.5・§8.4） | プライバシーポリシーだけが入った半端な形だった（見直し 2 の should）。§6.6 は承認の commit の木の docs を比べる形で、日付は公開の日まで決まらない |
 | 0q-100 | `ItemsUITests` の「指でも書く」（第 6 版。決まりの替え） | 起動の引数で固定（iPhone `YES`・iPad `NO`・選び済み `YES`）。長押しの 0.8・0.6 秒は替えない（余裕 0.1 秒は記録。揺れたら L50 の形。§5.5） | 前のテストが端末に残した値で、しきい値（0.7・0.5 秒）が押す時間を越えるのを防ぐ。ほかの触る UI テストと同じ形（見直し 1 の should） |
+| 0q-101 | 変異の枝の Kit の段（第 7 版。決まりの替え。L297 の 1） | 「Run KitChecks (macOS)」と「Test TegakiKit (macOS)」に `continue-on-error: ${{ startsWith(github.ref_name, 'r17-q-m1') }}`（配線 c2、役 C の `r17-w-c`）。Kit の側は log の FAIL 行と失敗したテストの名前で読み、組の木で届かない物は手元の 1 行ずつの測りを正とする（§5.7・§6.1・§8.1 の D1c・D0 の関門 11） | Kit の 2 段は単体テストの段より前で `continue-on-error` が無く、組 a の 10 行と RI-1 が Kit を赤にすると、`r17-q-m1-a`・`-e`・`r17-q-m1` でアプリの単体が 1 本も走らない（r17q の MA の測りと見直しの must）。変異の枝だけにして、`r17` とほかの枝のふるまいは替えない |
+| 0q-102 | 変異の期待の組（第 7 版。決まりの替え。L297 の 2〜4） | §5.7 の 4 列目は r17q の 1 本ずつの測りの組。RI-5 は今の当てのまま `PaperItemsTests` だけ（案 1）、RI-34 は共有の `raise` の `+ 1` を外す当てのまま字を替える、行より多く落ちた 10 行は測った組 | RI-5 の行は `PaperItemDragControllerTests` を名指していたが、動かすの書き込みは `place` が `fit` を呼ぶので落ちない。RI-34 の add だけの形は RI-1 と行がぶつかる。多い行は 1 文ずつわけがある（項目が残らない・見本の字・閉包が `leavesPage` を呼ぶ など） |
+| 0q-103 | 手元で見えないテストの読み（第 7 版。決まりの替え。L297 の 5） | 手元の Mac Catalyst の頭で落ちるテスト・止まるクラスが変異の枝で落ちたら、変異のせいかもしれないと読み、読みを止めてリードが決める（揺れとして扱わない。§5.7） | それらは CI のシミュレータでは通り、手元の比べでは変異の効き目が見えない（見直しの should）。紙を描く組 d の変異は `PaperSpanTests`・`PaperViewScaleTests` に触れうる |
+| 0q-104 | `photos17`（第 7 版。決まりの替え。L297 の 6） | `photos161` の写しで比べるだけ（書く道具は作らない）。1.7 の店の写真が公開中の 1.6.1 の物とバイトまで同じ事を見る（§8.4） | `enter17 apply` と `submit17 check` は写真の比べが無いと止まる（飛ばさない）。第 6 版の「作らない」と道具が合わなかった（T の契約の穴 1） |
+| 0q-105 | 変異の当て方（第 7 版。L297 の 7・8） | `tools/mutations/apply_m1.sh <組\|all> <worktree> [--check]`。行の番号の場所と hunk ごとの `-`・`+` の数の確かめ（exit 6）、まとめての `git apply --check`（exit 5）、commit しない。D1 の頭が替われば当てを作り直す（§5.7） | -U0 の当ては同じ行がほかにあるとずれた所に当たる（`PaperView.swift` で RI-16 の行が 3 か所。古い頭で 5 本がずれて通った） |
+| 0q-106 | 道具が見る文の形（第 7 版。L297 の 7） | Web の 4 ページは D5 の `release17 web` が `legal17` で承認の commit の文から作る（`r17-legal` は SUPPORT の 2 ページだけ。docs の P5・T4 は `legal17.py docs … --write`）。SUPPORT の 3 つの値は D2、`submit17.WEB_MUST_161` は T0b（§6.6・§7.4・§8.4） | 第 6 版は Web の 4 ページをだれが書くか・SUPPORT の形の値・公開中の 1.6.1 の字をいつ入れるかを書いていなかった（T の契約の穴 2〜4） |
 
 ---
 
@@ -1626,6 +1641,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | 第 4 版 | 2026-12-22 16 時台 JST | 契約の役（リードの Workflow の頼み「EDITION 4」。手元だけ。push しない） | リードの決め L287 の 15 項目を入れた（§16）。主な替え: 設定の節は `dataSection` の頭（§2・§3.1 の 21・§3.11・§5.2 の 13。0q-77）、「貼る」は行と柱の終わり（§0.1・§2・§3.1 の 1・§3.12・§6.3・§9 の行 1・§10 の R12・§12.1 の 9。0q-78）、関門 19 のパス（§2・§8.1。0q-79）、iPad の log の Upload の `if:`（§6.1。0q-80）、`docs/R1_7.md` のぶつかり（§1.1 の 2。0q-81）、解いた絵の覚えは P の 1 つ（§2・§2.1・§3.10・§3.17・§5.4。0q-82）、`ExportBuilder.swift` を G に（§2・§3.1 の 20・§5.4。0q-83）、§3.7 の行（§3.7・§3.16。0q-84）、予算の字（§3.10・§3.17。0q-85）、RI-24・RI-40・RI-15（§5.7。0q-86）、MP-2' のメモリの線 240 MB【見込み】（§3.17・§3.19。0q-87）、取り込みの出どころ（§3.8・§3.17・§5.4。0q-88）、文のキーの書き手と字・数の書き方（§5.6・§7.1・0q-38。0q-89）、DESIGN.md の一文（§7.4。0q-90）、1.6.1 の V の commit eff7c01（版の行・§1.1 の 1。0q-91）。本人向けの字は §0.1 の 1 文（「ツールバーの終わりに足す」と「送ると出ます」）と §9 の行 1（「終わりの」と「見えなければツールバーを送る」）だけ替えた。お尋ね・いただく言葉・確かめ表の行の数は替えない |
 | 第 5 版 | 2026-12-22 20 時台 JST | 直しの役（リードの Workflow の頼み「FIX」。手元だけ。push しない） | G2 のまとめ（`r17-w-g2`）の見直し 3 つの直しを入れた（§17）。決まりの替えは 0q-92（§2 の例外 4 か所）だけ。ほかは作りに字を合わせた: §2（`ExportBuilder` の字）・§3.1 の 2・5・23・§3.3・§3.7（「あとで」）・§3.10 の (a)・§3.11・§3.13・§3.15・§5.4（新しいクラスとファイル）・§5.7 の RI-17・RI-35・§7.1 の `paste.pageChanged`、0q-92〜0q-95。本人の見る字（§0・§9）は替えない |
 | 第 6 版 | 2026-12-23 00 時台 JST | 直しの役（リードの Workflow の頼み「FIXER」。手元だけ。push しない） | D1 の手元の練習（`r17-w-pre` 6ac96cf）の見直し 2 つ（新しい UI テストと CI の段・契約との合い方と文）の直しを入れた（§18）。決まりの替えは 5 つ: 0q-96（Duo の項目の UI テストと写真の数。§5.6・§6.1・§6.4・§6.6）、0q-97（設定の節の出る条件。§0.1・§3.1 の 21・§3.11）、0q-98（項目の要素の写し。§3.13）、0q-99（規約類の文の置き場と照らし合わせ。§6.6・§7.5・§8.4）、0q-100（`ItemsUITests` の「指でも書く」。§5.5）。字の合わせ: §3.6・§3.7・§3.11 の PDF と「この端末から」の字、§5.6・§7.1 の数（キー 64・行 69・L-2 646・L-6 5,643）、§7.5 の P4、§6.1 の D1 の段。§12.1 に 24。本人の見る字は §0.1 の 1 文（「写真か PDF を貼った時だけ出ます」）だけ替えた。お尋ね・いただく言葉・確かめ表（§9）は替えない |
+| 第 7 版 | 2026-12-23 04 時台 JST | 契約の役（リードの Workflow の頼み「E7」。枝 `r17-plan` の作業の木、手元だけ。push しない） | リードの決め L297 の 9 項目と、元の r17q の役（MA・MB・T・見直し・直し）の契約の穴を入れた（§19）。決まりの替えは 4 つ: 0q-101（変異の枝だけ Kit の 2 段に `continue-on-error`、Kit の側は手元の 1 行ずつの測りを正に。§5.7・§6.1・§8.1 の D1c・D0 の関門 11）、0q-102（§5.7 の 4 列目を測った組に: RI-5 は `PaperItemsTests` だけ、RI-34 は共有の `raise`、RI-1・RI-3・RI-4・RI-6・RI-19・RI-22・RI-23・RI-24・RI-28・RI-34 の 10 行）、0q-103（手元で見えないテストが落ちたら止めてリードが決める。§5.7）、0q-104（`photos17` は `photos161` の写しで比べるだけ。§8.4）。字の足し: 0q-105（`apply_m1.sh` の当て方。§5.7）、0q-106（Web の 4 ページは `legal17`、SUPPORT の 3 つの値は D2、`submit17.WEB_MUST_161` は T0b。§6.6・§7.4・§8.4）、§5.7 の RI-15 の掛け所（`PaperView.swift:358`）と `InkCanvas*`、compat-v1-0 は `r17-q-m1` で赤の見込み、§8.4 の D3 の確かめの組の止めと D5 の `legal17`、0q-86 の指し。本人の見る字（§0・§9）は替えない |
 
 ---
 
@@ -1787,3 +1803,27 @@ D1 の手元の練習の枝 `r17-w-pre`（6ac96cf。`r17-w-c` 8aaf8e9 に `r17-w
 
 - 本人の見る字で替えたのは §0.1 の 1 文だけ（設定の欄は写真か PDF を貼った時だけ）。§9 の行・答えの欄・`ROWS = 13` は替えない。
 - 直しの後の手元の確かめ（`r17-w-pre` の新しい頭。iOS シミュレータのコンパイル・lint・凍結の表・単体テスト・`ItemsUITests` の両方の端末）の結果は、リードの記録（`docs/R1_7.md`）に書く。
+
+---
+
+## 19. 第 7 版のリードの決め（L297）と r17q の扱い
+
+リードの決め L297（2026-12-23 04 時台。`docs/R1_7.md` の L297 の節）の 9 項目と、その元になった r17q の役の結果と契約の穴: 役 MA（組 a・e の 19 本の当て、Kit の `swift test`・KitChecks と手元の Mac Catalyst の形で 1 本ずつ）、役 MB（組 b・c・d の 23 本の当て、全 178 クラスで 1 本ずつ、`apply_m1.sh`）、役 T（T0a の道具の写し `asc17`・`confirm17`・`d3-17`・`d4watch17`・`d3env17.sh`、新しい `legal17`、`test/run_all17.sh` 545 件・失敗 0）、見直し（must 1・should 6・nit 4）、直し（表の頭の「CI で起きること」と「手元で見えない」、D3 の確かめの組の止め）。当て・表・道具はどれも手元だけ（当ての 42 本・`apply_m1.sh`・表は D1c で変異の枝の `tools/mutations/` にだけ入れる）。決めは第 6 版より勝つ（決め ＞ 契約 ＞ 設計）。
+
+| # | 決め・穴 | 入れた所 | 0q |
+| --- | --- | --- | --- |
+| 1 | 配線 c2: 「Run KitChecks (macOS)」・「Test TegakiKit (macOS)」に `continue-on-error: ${{ startsWith(github.ref_name, 'r17-q-m1') }}`（変異の枝だけ）。Kit の側は log の FAIL 行と失敗したテストの名前で読み、手元の 1 行ずつの測りを正とする（組 a の木は和を見せない）。MA の穴 1・2 を直しの段落の字（組 a は 10 行すべて）で、見直しの must | §5.7 の「Kit の段が先」・§6.1 の枝の表・配線の表・第 7 版の行・§8.1 の D1c の関門・D0 の関門 11 | 0q-101 |
+| 2 | RI-5 は今の当て（`clamped` を寄せない）のまま、行は `PaperItemsTests` だけ（MA の穴 4 の案 1。見直しの should） | §5.7 の RI-5 の行と「4 列目の元」 | 0q-102 |
+| 3 | RI-34 は共有の `raise` の当てのまま、行の字は add・replace・remove が `+ 1` を失う（MA の穴 8。見直しの should） | §5.7 の RI-34 の行 | 0q-102 |
+| 4 | 行より多く落ちた 10 行の 4 列目を測った組に（MA の穴 5〜7） | §5.7 の RI-1・RI-3・RI-4・RI-6・RI-19・RI-22・RI-23・RI-24・RI-28・RI-34 の行（RI-19・RI-28 は 3 列目の字も MA の案に）と「4 列目の元」 | 0q-102 |
+| 5 | 手元の Catalyst の形で見えないテストが変異の枝で落ちたら、読みを止めてリードが決める（揺れとしない。直しの穴 2、見直しの should） | §5.7 の「手元で見えないテスト」・RI-15 の行の終わり・§8.1 の D1c の関門 | 0q-103 |
+| 6 | `photos17` は `photos161` の写しで比べるだけ（T の穴 1。見直しの should） | §8.4 の道具の写し | 0q-104 |
+| 7 | T の穴 2〜4 と MB の穴 1〜3 を取る | T 2: §6.6 の規約類の差（`legal17`、`r17-legal` は SUPPORT だけ）・§8.4 の D5。T 3: §7.4・§8.4 の結び直しの表（D2）。T 4: §8.4 の結び直しの表（`submit17.WEB_MUST_161`、T0b）。MB 1: §5.7 の RI-15 の掛け所（`PaperView.swift:358`）。MB 2: 同じ所の `InkCanvas*`（束の名つきの実行体で落ちない）。MB 3: §5.7 の頭（`apply_m1.sh` の当て方） | 0q-105・0q-106 |
+| 8 | 細かい直しを今する: `apply_m1.sh` の awk（当てのファイルごとに場所と hunk の印を戻す、hunk ごとの `-`・`+` の数が同じ事、違えば exit 6）、`enter17` の保留の止めを log を開く前に、`ver17`・`enter17`・`read_build17` の履歴の注を 1.6 の写しと書く、RI-32・RI-39 の頭の注 | 当てと道具の直しは手元（役 N）。契約は §5.7 の頭の当て方（hunk ごとの数と exit 6）と 0q-105 だけ | 0q-105 |
+| 9 | D3 の確かめの組の止め（exit 2）は D3 まで残す | §8.4 の道具の写し | — |
+| MA の穴 3 | compat-v1-0 は `r17-q-m1` で赤になるのが正しい（L297 に項目は無い。表の頭と同じ字の事実として入れた） | §5.7 の頭（【見込み】。表の頭に落ちる段の名前） | — |
+
+- 取らなかった物: RI-5 の `fit` を寄せない別案（L297 の 2）、RI-1 を組 a に移す案（L297 の 1 で c2 を取ったので要らない）、組 a の当てを分ける案（Kit の側は手元の測りを正とする形にした）。
+- 契約の外: 1.6.1 の道具の場所に cache のファイル（`__pycache__` の 1 つ）が 1 つ増えた件は 1.6.1 の側の事（道具の比べは cache を除いて 109 ファイルが同じ）。
+- 表 `m1-expected.tsv` の行は、§5.7 の 4 列目と同じ組（下書きは手元。表の頭に「手元で見えない」と「CI で起きること」を残す）。D1 の頭が替われば当てを作り直し、表を測り直す（0q-105）。
+- 本人の見る字（§0・§9）は替えない。お尋ね・いただく言葉・確かめ表の行の数（13）と答えの欄は替えない。
