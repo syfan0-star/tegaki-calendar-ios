@@ -7,7 +7,7 @@ import XCTest
 // items. The names (「写真」「PDF、（名前）、3 ページ」「文字の札、（頭 100 字）」 and 「、まだ届いていません」), a PDF's value
 // 「2 ページ目を表示」, the ids `item:<id>` in the canvas's `eventSpoken` after the events and in the paper's order, the
 // actions in their order (open, the four moves of 20 lu, bigger and smaller by 1.2, delete), read only the activation
-// alone, and the screen's wiring (RI-18: the screen puts the items into `eventSpoken` and makes their elements). The words
+// alone, and the app's wiring (RI-18: the items reach the canvas's `eventSpoken` and get their elements). The words
 // are ja (the unit tests run with `-testLanguage ja`).
 
 @MainActor
@@ -189,39 +189,50 @@ final class ItemAccessibilityTests: XCTestCase {
 
     // MARK: The screen (RI-18)
 
-    /// RI-18: the screen hands the items to the canvas through `eventSpoken` (after the events) and makes their elements
-    /// with `ItemAccessibility.elements` in `makeEventElements`. Read where it is written (CalendarRootScreen.swift).
+    /// RI-18: the app hands the items to the canvas through `eventSpoken` and gives them their own elements. Read where it is
+    /// written, wherever the screen's half put it (the screen's `eventSpoken(…)`, or a hook of the canvas's wiring): some
+    /// function of the app makes the items' entries with `ItemAccessibility.spoken(` or `.merged(` (ids `item:<id>`, the
+    /// names, the order), a line that sets or passes the canvas's `eventSpoken` calls that function, and some code makes the
+    /// elements with `ItemAccessibility.elements(`. Comments and strings do not count.
     func testTheScreenPutsTheItemsIntoEventSpoken() throws {
-        let url = Self.repository.appendingPathComponent("Sources/TegakiCalendar/Views/CalendarRootScreen.swift")
-        let code = String(WeekMemoSpanTests.codeOnly(try String(contentsOf: url, encoding: .utf8)))
-        let spoken = try body(of: "func eventSpoken(", in: code)
-        XCTAssertTrue(spoken.contains("ItemAccessibility.merged(") || spoken.contains("ItemAccessibility.spoken("),
-                      "eventSpoken carries the items (item:<id>) after the events")
-        let elements = try body(of: "var makeEventElements:", in: code)
-        XCTAssertTrue(elements.contains("ItemAccessibility.elements("),
-                      "makeEventElements gives the items their names, value and actions")
-    }
-
-    /// The code from `opening` to its closing brace (the braces counted on the code alone).
-    private func body(of opening: String, in code: String) throws -> String {
-        let start = try XCTUnwrap(code.range(of: opening), "\(opening) is in the screen")
-        let tail = code[start.lowerBound...]
-        var depth = 0
-        var opened = false
-        var end = tail.endIndex
-        for index in tail.indices {
-            let c = tail[index]
-            if c == "{" {
-                depth += 1
-                opened = true
-            } else if c == "}" {
-                depth -= 1
-                if opened, depth == 0 {
-                    end = tail.index(after: index)
-                    break
+        let files = try appCode()
+        var makers: Set<String> = []
+        for code in files.values {
+            for marker in ["ItemAccessibility.spoken(", "ItemAccessibility.merged("] {
+                var from = code.startIndex
+                while let found = code.range(of: marker, range: from..<code.endIndex) {
+                    if let name = enclosingFunction(in: code, before: found.lowerBound) { makers.insert(name) }
+                    from = found.upperBound
                 }
             }
         }
-        return String(tail[..<end])
+        XCTAssertFalse(makers.isEmpty, "the items' entries are made with ItemAccessibility (item:<id>, names, order)")
+        let reaches = files.values.contains { code in
+            code.split(separator: "\n").contains { line in
+                line.contains("eventSpoken") && makers.contains { line.contains($0 + "(") && !line.contains("func " + $0 + "(") }
+            }
+        }
+        XCTAssertTrue(reaches, "the canvas's eventSpoken gets the items' entries (\(makers.sorted()))")
+        XCTAssertTrue(files.values.contains { $0.contains("ItemAccessibility.elements(") },
+                      "makeEventElements gives the items their names, value and actions")
+    }
+
+    /// The app's Swift files but this one's subject, as code only (comments and strings blanked), by path.
+    private func appCode() throws -> [String: String] {
+        let root = Self.repository.appendingPathComponent("Sources/TegakiCalendar")
+        let walker = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
+        var out: [String: String] = [:]
+        for case let url as URL in walker where url.pathExtension == "swift" && url.lastPathComponent != "ItemAccessibility.swift" {
+            out[url.path] = String(WeekMemoSpanTests.codeOnly(try String(contentsOf: url, encoding: .utf8)))
+        }
+        XCTAssertGreaterThan(out.count, 50, "the app's sources were found")
+        return out
+    }
+
+    /// The name of the last `func` declared before `index` (the function the code at `index` is in).
+    private func enclosingFunction(in code: String, before index: String.Index) -> String? {
+        guard let declared = code.range(of: "func ", options: .backwards, range: code.startIndex..<index) else { return nil }
+        let name = code[declared.upperBound...].prefix { $0.isLetter || $0.isNumber || $0 == "_" }
+        return name.isEmpty ? nil : String(name)
     }
 }

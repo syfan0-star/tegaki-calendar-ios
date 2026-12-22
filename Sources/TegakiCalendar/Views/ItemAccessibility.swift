@@ -6,14 +6,15 @@ import UIKit
 // `eventSpoken` and makes them again only when that list or the zoom changes (InkCanvasView.syncEventElements), and
 // `EventSpokenAction` gets no case. So:
 //
-// - The screen puts the items into `eventSpoken` after the events (`merged(events:items:)`): one `EventSpokenItem` per
-//   item (`spoken`), whose id is `item:<id>` (`spokenId`), whose rectangle is the item's on the paper, whose label is the
+// - The screen puts the items into `eventSpoken` after the events (`merged(events:items:)`, or the events' list followed
+//   by `spoken(_:readOnly:)` where the canvas's wiring appends them): one `EventSpokenItem` per item, whose id is
+//   `item:<id>` (`spokenId`), whose rectangle is the item's on the paper, whose label is the
 //   item's name, and whose actions carry what the canvas must notice: `[.open, .delete]` for an item that can change,
 //   `[.open]` read only. A change of an item (a move, a new size, the words, the page shown — each a new id —, the body
 //   arriving, read only beginning) changes that list, so the canvas makes its elements again.
-// - The screen's `makeEventElements` hands the whole list to `elements(...)`, which makes the events' elements as before
-//   (`EventAccessibility.elements`, the same `perform`) and the items' with their own names, value and actions
-//   (`ItemSpokenElement`).
+// - The screen's `makeEventElements` hands the list (the whole, or only the `item:` entries) to `elements(...)`, which makes
+//   an event's element as before (`EventAccessibility.elements`, `performEvent`) and an item's with its own name, value and
+//   actions (`ItemSpokenElement`, `performItem`).
 // - The names (§3.13): 「写真」, 「PDF、（名前）、3 ページ」, 「文字の札、（文の頭 100 字）」, and 「、まだ届いていません」
 //   after them while the body (a photo's, a PDF's page picture) has not arrived. A PDF's value is the page it shows,
 //   「2 ページ目を表示」 (UI test 6 reads it).
