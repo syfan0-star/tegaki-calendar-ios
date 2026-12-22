@@ -4854,10 +4854,45 @@ extension CalendarRootScreen {
             card.closeNow()
             show(kind: .day, focus: day)
         }, edit: { id in openEdit(eventId: id) })
+        // 1.8 integration glue (r18-w-int2): the card's face is role D's card with role M's margin (`ReliefCardContent`).
+        card.content = { [weak card] subject, actions in
+            AnyView(ReliefCardContent(subject: subject, actions: actions,
+                                      values: reliefCardValues(base: card?.state.stack.first, stacked: card?.state.stack.count == 2,
+                                                               step: { card?.step($0) })))
+        }
         swipe.onSwipe = { day, frame in
             card.open(ReliefCardOpening(subject: .day(day, pressed: nil), source: .header, from: frame))
         }
         swipe.attach(to: window)
+    }
+
+    /// 1.8 integration glue (r18-w-int2): what the cards read of the screen when a face is made (`ReliefCardValues`).
+    private func reliefCardValues(base: ReliefCardSubject?, stacked: Bool, step: @escaping (CardStep) -> Void) -> ReliefCardValues {
+        let joined = paths.path != .onePage
+        var events = model.events
+        var openPages = [onePage.page]
+        var near: [(page: InkPage, layout: ReliefNearPage)] = []
+        if joined, let span = paths.span {
+            events = Array(Dictionary(span.events.values.flatMap { $0 }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }).values)
+            openPages = span.layout.pages.compactMap { span.page($0.pageId) }
+        } else if let week = layout as? WeekPageLayout {
+            near = [(onePage.page, .week(week))]
+        } else if let day = layout as? DayPageLayout {
+            near = [(onePage.page, .day(day))]
+        }
+        var backTitle: String?
+        if stacked, case .day(let day, _)? = base { backTitle = EventDateText.dayTitle(day) }
+        let index = ReliefDayIndex.shared
+        let holidays = holidays
+        let sync = sync
+        return ReliefCardValues(
+            events: events, facts: { model.cardFacts(eventId: $0) }, weekStart: weekStart,
+            opener: layout is MonthPageLayout || layout is YearPageLayout ? .cell(pageId: pageId) : .paper(pageId: pageId),
+            openPages: openPages, near: near, source: InkPageFiles(store: InkPageStore()), table: index.isBuilt ? index.table : nil,
+            imageSource: PaperItemImages.source, sync: sync, tool: tool, allowFinger: allowFinger, readOnly: readOnly,
+            compact: CardSize.isCompact(width: viewport.width), holidayName: { holidays.names(for: [$0])[$0] }, now: Date(),
+            sampleMap: ScreenshotMode.isActive, backTitle: backTitle, step: step,
+            discardMargin: { sync.snapshot.status == .accountMismatch })
     }
 }
 
