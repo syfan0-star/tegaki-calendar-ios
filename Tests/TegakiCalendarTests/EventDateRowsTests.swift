@@ -10,7 +10,9 @@ import XCTest
 ///   refused 「保存」 close it, the repeat's 「日付」 row going away closes `.repeatEnd` only;
 /// - where the sheet scrolls (`EventDateField.scrollTarget`, RD-13): roomy, the row under the open one then the tapped
 ///   row; narrow, the open editor (a calendar from its top); and the least scrolls are sent again once the editor has its
-///   height (`EventDateScroll.settles`, `settleDelay`, docs/R1_6_1.md L14);
+///   height (`EventDateScroll.settles`, `settleDelay`, docs/R1_6_1.md L14) and, while they settle, each time the open
+///   editor's or the form's height changes, until another editor opens, the person scrolls or the window ends
+///   (`EventDateSettle`, `EventDateFormWatch.personScrolls`, L18);
 /// - the strikethrough (`EventDatePill.isStruck`, RD-2): the two buttons of 「終了」 while the end is not after the start;
 /// - what a button reads (`EventDatePill.label`, RD-5): the row's name and the shown text, nothing joining them;
 /// - what a button shows (`EventDatePill.dayText` / `timeText`, RD-14): the compact picker's text until 1.6 (DP-4);
@@ -132,6 +134,106 @@ final class EventDateRowsTests: XCTestCase {
         // Not before the open's `.snappy` (0.5 s) is over, and within a second.
         XCTAssertGreaterThanOrEqual(EventDateScroll.settleDelay, 0.5)
         XCTAssertLessThanOrEqual(EventDateScroll.settleDelay, 1.0)
+    }
+
+    /// docs/R1_6_1.md L18: an opened editor's least scroll settles (`EventDateSettle`): it starts for a target that settles
+    /// (roomy, and a narrow wheel) and not for a narrow calendar from its top (R27); while it lasts, the target is sent again
+    /// when the open editor's laid-out height changes (or `settleDelay` passed) for the editor that opened, still the open
+    /// one, from the open to the end of `window`, and never for another editor, a closed one, an anchored target, before the
+    /// open or after the window (V run 51001338929: the de calendar got its height after the first send and the one
+    /// `settleDelay` later, and 「Ende」 stayed below the iPad's card). Read on targets made here, not through
+    /// `scrollTarget`, so RD-13 does not fail it.
+    func testAnOpenedEditorsLeastScrollSettlesForAWhile() {
+        let opened: TimeInterval = 1_000
+        let roomy: [(EventDateField, EventDateScroll)] = [
+            (.startDay, EventDateScroll(ids: [.endRow, .startRow], anchor: nil)),
+            (.startTime, EventDateScroll(ids: [.endRow, .startRow], anchor: nil)),
+            (.endDay, EventDateScroll(ids: [.allDayRow, .endRow], anchor: nil)),
+            (.endTime, EventDateScroll(ids: [.allDayRow, .endRow], anchor: nil)),
+            (.repeatEnd, EventDateScroll(ids: [.picker(.repeatEnd)], anchor: nil)),
+        ]
+        for (field, target) in roomy {
+            guard let settle = EventDateSettle.start(field, target: target, at: opened) else {
+                XCTFail("\(field): a least scroll settles")
+                continue
+            }
+            XCTAssertEqual(settle, EventDateSettle(field: field, since: opened), "\(field)")
+            // The open editor's height changed (or the settling send's time came): sent again until the window ends.
+            for later in [0, 0.05, EventDateScroll.settleDelay, 1.0, EventDateSettle.window] {
+                XCTAssertTrue(settle.sendsAgain(field, open: field, target: target, at: opened + later), "\(field) +\(later) s")
+            }
+            XCTAssertFalse(settle.sendsAgain(field, open: field, target: target, at: opened + EventDateSettle.window + 0.01),
+                           "\(field): not after the window (a person may be scrolling)")
+            XCTAssertFalse(settle.sendsAgain(field, open: field, target: target, at: opened - 0.01), "\(field): not before the open")
+            XCTAssertFalse(settle.sendsAgain(field, open: nil, target: target, at: opened + 0.1), "\(field): closed meanwhile")
+            for other in all where other != field {
+                XCTAssertFalse(settle.sendsAgain(field, open: other, target: target, at: opened + 0.1), "\(field): \(other) open now")
+                XCTAssertFalse(settle.sendsAgain(other, open: other, target: target, at: opened + 0.1), "\(field): \(other)'s height")
+            }
+            let anchored = EventDateScroll(ids: [.picker(field)], anchor: .top)
+            XCTAssertFalse(settle.sendsAgain(field, open: field, target: anchored, at: opened + 0.1),
+                           "\(field): an anchored target (gone narrow meanwhile) is not sent again")
+        }
+        for open in wheels {
+            XCTAssertEqual(EventDateSettle.start(open, target: EventDateScroll(ids: [.picker(open)], anchor: nil), at: opened),
+                           EventDateSettle(field: open, since: opened), "narrow \(open): a wheel settles")
+        }
+        for open in calendars {
+            XCTAssertNil(EventDateSettle.start(open, target: EventDateScroll(ids: [.picker(open)], anchor: .top), at: opened),
+                         "narrow \(open): a calendar from its top is sent once")
+        }
+        // A person's scroll ends the settling: touched, dragged or let go; the idle sheet and a scroll the app animates
+        // do not (L18; iOS 18 and later, iOS 17 has no scroll phase).
+        if #available(iOS 18.0, *) {
+            for phase in [ScrollPhase.tracking, .interacting, .decelerating] {
+                XCTAssertTrue(EventDateFormWatch.personScrolls(phase), "\(phase)")
+            }
+            for phase in [ScrollPhase.idle, .animating] {
+                XCTAssertFalse(EventDateFormWatch.personScrolls(phase), "\(phase)")
+            }
+        }
+        // Each settling send goes once more after the Form's next layout pass: a few frames, well before the next timer.
+        XCTAssertGreaterThanOrEqual(EventDateScroll.layoutDelay, 0.1)
+        XCTAssertLessThan(EventDateScroll.layoutDelay, EventDateScroll.settleDelay)
+        // Past the settling send, room for a busy device's late height, and short of a person's scroll.
+        XCTAssertGreaterThan(EventDateSettle.window, EventDateScroll.settleDelay)
+        XCTAssertGreaterThanOrEqual(EventDateSettle.window, 1.5)
+        XCTAssertLessThanOrEqual(EventDateSettle.window, 3.0)
+    }
+
+    /// docs/R1_6_1.md L18: a busy device lays the open editor out late (its calendar grows tens of milliseconds after that
+    /// first layout), so the window counts from the editor's first reported height when that is later than the open
+    /// (`EventDateSettle.heightReported`): only the first report of the editor that opened, not before the open, sets it;
+    /// later reports do not move it, so the window still ends.
+    func testALateFirstLayoutStartsTheWindowLate() {
+        let opened: TimeInterval = 1_000
+        let target = EventDateScroll(ids: [.endRow, .startRow], anchor: nil)
+        let started = EventDateSettle(field: .startDay, since: opened)
+        XCTAssertEqual(EventDateSettle.start(.startDay, target: target, at: opened), started)
+        XCTAssertNil(started.laidOut)
+
+        // Laid out 5 s after the open (a starved main thread): sent again until 2 s after that, not after.
+        let late = started.heightReported(.startDay, at: opened + 5)
+        XCTAssertEqual(late.laidOut, opened + 5)
+        for at in [opened + 0.5, opened + 5, opened + 5 + 0.05, opened + 5 + EventDateSettle.window] {
+            XCTAssertTrue(late.sendsAgain(.startDay, open: .startDay, target: target, at: at), "+\(at - opened) s")
+        }
+        XCTAssertFalse(late.sendsAgain(.startDay, open: .startDay, target: target, at: opened + 5 + EventDateSettle.window + 0.01))
+        XCTAssertFalse(started.sendsAgain(.startDay, open: .startDay, target: target, at: opened + 5),
+                       "without the first layout the window counts from the open")
+        XCTAssertFalse(late.sendsAgain(.startDay, open: .endDay, target: target, at: opened + 5.1), "another editor open now")
+        XCTAssertFalse(late.sendsAgain(.startDay, open: .startDay, target: EventDateScroll(ids: [.picker(.startDay)], anchor: .top),
+                                       at: opened + 5.1), "an anchored target")
+
+        // Its later heights do not move the start; another editor's height, and one before the open, set nothing.
+        XCTAssertEqual(late.heightReported(.startDay, at: opened + 6), late)
+        XCTAssertEqual(started.heightReported(.endDay, at: opened + 5), started)
+        XCTAssertEqual(started.heightReported(.startDay, at: opened - 0.01), started)
+
+        // Laid out at once (the usual case): the window is the open's.
+        let soon = started.heightReported(.startDay, at: opened + 0.3)
+        XCTAssertTrue(soon.sendsAgain(.startDay, open: .startDay, target: target, at: opened + 0.3 + EventDateSettle.window))
+        XCTAssertFalse(soon.sendsAgain(.startDay, open: .startDay, target: target, at: opened + 0.3 + EventDateSettle.window + 0.01))
     }
 
     // MARK: - The strikethrough (§3.6, RD-2)
