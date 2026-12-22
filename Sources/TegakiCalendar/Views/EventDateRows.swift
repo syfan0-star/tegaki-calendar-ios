@@ -128,7 +128,9 @@ struct EventDateScroll: Equatable {
     /// How long after a settling send the sheet sends it once more (s): a height reported now is the editor's own, and the
     /// Form moves the rows below it only in a later layout pass (24 ms later on the iPad 13 with a calendar that grew
     /// late, docs/R1_6_1.md L18), so a send on the next run loop alone can still see the old rows. A timer fires in a
-    /// later run loop than the height, after at least one layout pass.
+    /// later run loop than the height, after at least one layout pass. A send after that pass is not sure to move the
+    /// sheet either: in 4 of the 6 logged failures of eff7c01 (L18) the 0.6-s send ran 16–141 ms after it and moved
+    /// nothing, for a reason not known; the settling rests on sending again at each change while it lasts, not on one send.
     static let layoutDelay: TimeInterval = 0.2
 
     /// Whether the scroll settles (is sent again after `settleDelay` and when a height changes, `EventDateSettle`): a least
@@ -144,12 +146,15 @@ struct EventDateScroll: Equatable {
 /// opened, or after it was first laid out when that came later (`laidOut`), its scroll target is sent again
 /// `settleDelay` after the first send and whenever the open editor's laid-out height (`EventDateEditor` reports it) or the
 /// form's changes, so the row under it stays in sight however late the editor or the card gets its height: in V run
-/// 51001338929 the first send and the one 0.6 s later both ran before the de calendar had its height on the CI's iPad,
-/// moved nothing, and the calendar then grew and pushed 「Ende」 out of the card.
+/// 51001338929 neither the first send nor the one 0.6 s later moved the de sheet on the CI's iPad, and the calendar's
+/// late height pushed 「Ende」 out of the card (locally both sends ran before the Form moved the rows, or after it and
+/// moved nothing; L18).
 /// It ends when another editor opens or this one closes (the open one is compared), when the person touches the form (the
 /// sheet ends it on a change of the form's values, on the person's scroll, `EventDateFormWatch`, and on a keyboard), and
-/// after `window`, so it never pulls back a sheet the person scrolls. Only a least scroll settles
-/// (`EventDateScroll.settles`): an anchored one is sent once (R27). Screen state only, never saved.
+/// after `window`. On iOS 18 and later a finger's or a trackpad's scroll of the sheet ends it, so it does not pull back a
+/// sheet the person scrolls; iOS 17 has no scroll phase, and there only the window, a change of the form and a keyboard
+/// end it (a scroll within the window can be pulled back; not seen on a device, as no iOS 17 run was made). Only a least
+/// scroll settles (`EventDateScroll.settles`): an anchored one is sent once (R27). Screen state only, never saved.
 struct EventDateSettle: Equatable {
     /// The editor that opened.
     var field: EventDateField
