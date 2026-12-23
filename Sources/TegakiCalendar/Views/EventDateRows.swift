@@ -115,8 +115,9 @@ enum EventDateField: Hashable {
 /// is too small, twice at each opening) and has its 375.5 pt later; a row under it that was in sight by the short layout
 /// is then not scrolled to, and ends below the iPad's card (D1 run 50677518462, `DateRowsUITests` 2; V run 51001338929,
 /// the photo `de/ipad13-portrait-sheet-date-start-day.png`). So the sheet sends it again `settleDelay` after the first,
-/// and again each time the open editor's or the form's laid-out height changes while it settles (`EventDateSettle`). A
-/// least scroll moves nothing that is in sight, so it changes nothing when the first send was right.
+/// and again each time the open editor's or the form's laid-out height changes while it settles (`EventDateSettle`), each
+/// time only to the rows that are not in sight (`EventDateSight`, L21): a least scroll that has nothing to do is not
+/// always harmless.
 struct EventDateScroll: Equatable {
     var ids: [EventDateRowID]
     var anchor: UnitPoint?
@@ -128,10 +129,16 @@ struct EventDateScroll: Equatable {
     /// How long after a settling send the sheet sends it once more (s): a height reported now is the editor's own, and the
     /// Form moves the rows below it only in a later layout pass (24 ms later on the iPad 13 with a calendar that grew
     /// late, docs/R1_6_1.md L18), so a send on the next run loop alone can still see the old rows. A timer fires in a
-    /// later run loop than the height, after at least one layout pass. A send after that pass is not sure to move the
-    /// sheet either: in 4 of the 6 logged failures of eff7c01 (L18) the 0.6-s send ran 16–141 ms after it and moved
-    /// nothing, for a reason not known; the settling rests on sending again at each change while it lasts, not on one send.
+    /// later run loop than the height, after at least one layout pass. A pair of sends after that pass can move nothing
+    /// (L21; likely in 4 of the 6 logged failures of eff7c01 too, L18): the later one, to a row in sight, replaces the
+    /// other. So a settling send leaves such a row out (`EventDateSight.missing`).
     static let layoutDelay: TimeInterval = 0.2
+
+    /// How long after the form reported a height (`EventDateFormWatch`) the sheet sends (s; docs/R1_6_1.md L21). When an
+    /// opened calendar's animation ends, that report comes just before the list lays itself out again from estimated row
+    /// heights (`EventDateSight`): 0.7–13.8 ms before, on iOS 27.3. A row that is out of sight then does need the scroll,
+    /// and a scroll taken up in that pass ends at the wrong place, so the send waits a few frames, until the pass is over.
+    static let reportDelay: TimeInterval = 0.05
 
     /// Whether the scroll settles (is sent again after `settleDelay` and when a height changes, `EventDateSettle`): a least
     /// scroll (anchor nil), which never moves a row that is in sight. An anchored one (a narrow calendar from its top,
@@ -192,6 +199,54 @@ struct EventDateSettle: Equatable {
         target.settles && field == self.field && open == field && now >= since
             && now - max(since, laidOut ?? since) <= Self.window
     }
+}
+
+/// Where the rows a settling scroll brings into sight are on the screen (§3.2; docs/R1_6_1.md L21): a settling send goes
+/// only to the rows that are out of sight or not known (`missing`), and none goes when all of them are in sight.
+/// A `scrollTo` with nothing to do is not always harmless:
+/// - When the animation of an opened calendar ends (about 0.45 s after the open, iOS 27.3), the list lays itself out once
+///   more, first from its rows' estimated heights and then from their real ones, and the form reports its new height just
+///   before that, so a settling send comes at that very time. A scroll taken up in that pass finds its row at the
+///   estimated place, and the list then keeps that row where it was on the screen: the paper went 354 pt up for a frame
+///   and 163 pt back, though nothing was hidden. Without a send the list has no row to keep and stays where it is.
+/// - Two sends with no update of the Form between them are taken up as one, the later: a tapped row that is in sight then
+///   undid the send to the row under the editor (the iPad's 「Ende」 stayed below the card under a calendar that grew late).
+/// The first send of an open does not ask: it goes before all that, when the rows are not laid out yet.
+struct EventDateSight: Equatable {
+    /// The form's visible area (its frame between the bars, in the window); nil until the form reported it.
+    var visible: CGRect?
+    /// Each row's content, in the window, as it was last laid out or scrolled (`EventDateSightReport`); a row that has no
+    /// cell has none.
+    var rows: [EventDateRowID: CGRect] = [:]
+
+    /// How far inside the visible area a row's content must be to count as in sight (pt): a cell has more than this around
+    /// its content above and below, so a row the least scroll brought to an edge counts, and one cut by the edge does not.
+    static let margin: CGFloat = 8
+
+    /// The ones of `ids`, the scroll target of the open `field`, that a settling send has to bring into sight, in their
+    /// order: those that are out of sight or not known; all of them while the visible area is not known. When the rows and
+    /// the editor between them are too tall for the visible area together (a low window), only the last one, the tapped
+    /// row, counts: the two would push each other out at every send.
+    func missing(_ ids: [EventDateRowID], open field: EventDateField) -> [EventDateRowID] {
+        guard let visible else { return ids }
+        let room = visible.insetBy(dx: 0, dy: Self.margin)
+        let known = ids.compactMap { rows[$0] }
+        let all = known.reduce(rows[.picker(field)] ?? .null) { $0.union($1) }
+        // A row that has no cell counts with another's height.
+        let needed = all.height + CGFloat(ids.count - known.count) * (known.map(\.height).min() ?? 0)
+        return ids.filter { id in
+            guard let row = rows[id], row.minY >= room.minY, row.maxY <= room.maxY else {
+                return needed <= room.height || id == ids.last
+            }
+            return false
+        }
+    }
+}
+
+/// The sheet's one `EventDateSight`, which its form and its rows write and its `scroll` reads. A class, so that a report
+/// (each frame of a scroll makes some) draws nothing again. Screen state only, never saved.
+final class EventDateSightBox {
+    var now = EventDateSight()
 }
 
 /// What changed besides a tap, for `EventDateField.after` (§3.2).
@@ -432,6 +487,21 @@ struct EventDateEditor<Content: View>: View {
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { _ in heightChanged?(field) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(field.pickerIdentifier)
+        .modifier(EventDateSightReport(id: .picker(field)))
+    }
+}
+
+/// Reports where a row's content is on the screen to the sheet's `EventDateSight`, each time it is laid out elsewhere or
+/// scrolled, and that it has gone when its cell goes. Always inside the row's `.id`, never after it: a Form row wrapped
+/// outside its id is not found by `scrollTo` (docs/R1_6_1.md L18). iOS 17 has both (`onGeometryChange` is back-deployed).
+struct EventDateSightReport: ViewModifier {
+    var id: EventDateRowID
+    @Environment(\.eventDateSight) private var sight
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { sight?.now.rows[id] = $0 }
+            .onDisappear { sight?.now.rows[id] = nil }
     }
 }
 
@@ -443,11 +513,23 @@ extension EnvironmentValues {
         get { self[EventDateEditorHeightKey.self] }
         set { self[EventDateEditorHeightKey.self] = newValue }
     }
+
+    /// 1.6.1 (§3.2; docs/R1_6_1.md L21): where a row reports its place on the screen
+    /// (`EventDateSightReport`). The sheet sets it on its form; nil, the default, takes no report.
+    var eventDateSight: EventDateSightBox? {
+        get { self[EventDateSightKey.self] }
+        set { self[EventDateSightKey.self] = newValue }
+    }
 }
 
 /// The key of `EnvironmentValues.eventDateEditorHeightChanged`.
 private struct EventDateEditorHeightKey: EnvironmentKey {
     static let defaultValue: ((EventDateField) -> Void)? = nil
+}
+
+/// The key of `EnvironmentValues.eventDateSight`.
+private struct EventDateSightKey: EnvironmentKey {
+    static let defaultValue: EventDateSightBox? = nil
 }
 
 /// 1.6.1 (§3.2; docs/R1_6_1.md L18): what the sheet's form tells its settling (`EventDateSettle`). `heightChanged`: the
