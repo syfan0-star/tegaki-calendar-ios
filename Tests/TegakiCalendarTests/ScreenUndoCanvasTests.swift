@@ -119,10 +119,10 @@ final class ScreenUndoCanvasTests: XCTestCase {
         rig.session?.page(w1116)?.liveStrokeIds.filter { $0 != "stored" } ?? onePage.liveStrokeIds
     }
 
-    /// The page's own lines deleted on another device.
-    private func deleteElsewhere(_ rig: Rig) async throws {
-        let ids = live(rig)
+    /// The page's own lines `ids` deleted on another device.
+    private func deleteElsewhere(_ ids: [String], _ rig: Rig) async throws {
         XCTAssertFalse(ids.isEmpty)
+        let left = live(rig).filter { !ids.contains($0) }
         if let session = rig.session {
             var page = try XCTUnwrap(session.page(w1116))
             page.remove(ids: ids, at: 1_790_000_900_000)
@@ -135,7 +135,7 @@ final class ScreenUndoCanvasTests: XCTestCase {
         await settle()
         rig.coordinator.update(from: view(rig.session))
         await settle()
-        XCTAssertEqual(live(rig), [])
+        XCTAssertEqual(live(rig), left)
     }
 
     /// ↶ takes the line back, and its ink is the answer: not something new, so ↷ of the line keeps it.
@@ -164,27 +164,32 @@ final class ScreenUndoCanvasTests: XCTestCase {
     }
 
     /// The step's line was deleted on another device: ↶ changes nothing, and the next line the person writes, at once after it, is the
-    /// newest of the line all the same.
+    /// newest of the line all the same. An older step is there, so the history is not empty (then every ask goes with it).
     func testAnUndoThatChangedNothingIsNotKeptForTheNextLine() async throws {
-        var asked: [Bool] = []
         for joined in [true, false] {
             line = ScreenUndoLine(uptime: { 50 })
             onePage = InkPage.empty(pageId: w1116)
             let rig = try await start(joined: joined)
             write(rig)
             await settle()
-            try await deleteElsewhere(rig)
-            guard rig.coordinator.ledger.canUndo else { continue } // the step went with the line: there is no ↶ at all
-            asked.append(joined)
-            undo(rig)
-            await settle()
-            XCTAssertEqual(live(rig), [], "joined \(joined)")
+            let first = live(rig)
             write(rig)
             await settle()
-            XCTAssertEqual(live(rig).count, 1)
-            XCTAssertEqual(line.book.order.done, [.paper], "joined \(joined)")
+            XCTAssertEqual(line.book.order.done, [.paper, .paper], "joined \(joined)")
+            try await deleteElsewhere(live(rig).filter { !first.contains($0) }, rig)
+            XCTAssertTrue(rig.coordinator.ledger.canUndo, "the step of the deleted line stays")
+            log = []
+            undo(rig)
+            await settle()
+            XCTAssertEqual(live(rig), first, "joined \(joined): nothing changed")
+            // The one page is handed on after every ↶, so it answers itself; the window tells its ink only when there is some.
+            XCTAssertEqual(log, joined ? ["history"] : ["ink", "history"], "joined \(joined)")
+            XCTAssertTrue(rig.coordinator.ledger.canUndo, "the older line's step")
+            write(rig)
+            await settle()
+            XCTAssertEqual(live(rig).count, 2)
+            XCTAssertEqual(line.book.order.done, [.paper, .paper], "joined \(joined)")
             XCTAssertEqual(line.book.order.undone, [], "joined \(joined)")
         }
-        XCTAssertEqual(asked, [true, false])
     }
 }
