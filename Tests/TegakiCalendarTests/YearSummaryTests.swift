@@ -104,7 +104,8 @@ final class YearSummaryTests: XCTestCase {
 
     func testTheLoopAsksEventKitNoMoreThanBefore() throws {
         let service = try Self.flat("Sources/TegakiCalendar/Calendar/EventKitService.swift")
-        let head = "func events(from start: DayKey, to end: DayKey, calendars: [EKCalendar]?, allDayOnly: Bool = false, keepingEarlier: Bool = false) -> [LayoutEvent] {"
+        let head = "func events(from start: DayKey, to end: DayKey, calendars: [EKCalendar]?, allDayOnly: Bool = false, "
+            + "keepingEarlier: Bool = false, noting: Bool = true) -> [LayoutEvent] {"
         let start = try XCTUnwrap(service.range(of: head), "the loop's function")
         let next = service.range(of: "func event(withLayoutId", range: start.upperBound..<service.endIndex)
         let body = String(service[start.upperBound..<(next?.lowerBound ?? service.endIndex)])
@@ -114,7 +115,7 @@ final class YearSummaryTests: XCTestCase {
                       "the year's timed events are noted before they are dropped")
         XCTAssertTrue(body.contains("map[layoutEvent.id] = event notes.noteOwn(layoutEvent.id, event)"),
                       "the week and day slabs' own facts are taken where the loop keeps the event")
-        XCTAssertTrue(body.contains("reliefNotes.merge(notes)") && body.contains("reliefNotes = notes"), "kept as `fetched` is")
+        XCTAssertTrue(body.contains("if noting { reliefNotes.merge(notes) }") && body.contains("reliefNotes = notes"), "kept as `fetched` is")
 
         let facts = try Self.flat("Sources/TegakiCalendar/Calendar/EventCardFacts.swift")
         for query in ["store.events(", "predicateForEvents(", "store.event(", "calendarItem(withIdentifier"] {
