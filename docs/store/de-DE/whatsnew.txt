@@ -1,7 +1,7 @@
 • Auf den Monats- und Jahresseiten drehen sich Tage mit Terminen oder Handschrift jetzt um und öffnen sich als große Karte, wenn Sie sie mit dem Finger antippen. Auf dieser einen Karte sehen Sie die Termine des Tages mit ihren Notizen, einen kleinen Kartenausschnitt zu jedem Ort, eingefügte Fotos und Ihre Handschrift, ganz gleich, auf welcher Seite sie steht. Solche Tage heben sich leicht vom Papier ab.
 • Auf den Wochen- und Tagesseiten öffnet sich die Karte eines Termins, wenn Sie ihn mit dem Finger antippen. Um den Termin zu ändern, tippen Sie auf der Karte auf „Termin bearbeiten“. Wenn Sie einen Termin gedrückt halten und „Öffnen“ wählen, können Sie ihn wie bisher sofort ändern.
 • Sie können jetzt an mehr Stellen schreiben: im Bereich „Ganztägig“ oben auf den Wochen- und Tagesseiten und auf dem „Rand“ weiter unten auf jeder Karte. Im Bereich „Ganztägig“ können Sie auch an Tagen ohne ganztägige Termine schreiben.
-• Papier und Termine haben neue, ruhigere Farben. Wenn Ihnen das bisherige Aussehen lieber ist, können Sie in den Einstellungen der App dazu zurückkehren.
+• Papier und Termine haben neue, ruhigere Farben. Wenn Ihnen das bisherige Aussehen lieber ist, können Sie in der App unter Einstellungen › Anzeige dazu zurückkehren.
 • Bitte aktualisieren Sie sowohl Ihr iPad als auch Ihr iPhone auf diese Version. Auf einem Gerät mit einer früheren Version wird nicht angezeigt, was Sie im Bereich „Ganztägig“ und auf Karten schreiben (es wird nicht gelöscht).
 
 Die Übersetzungen wurden mit KI erstellt und noch nicht von Muttersprachlern geprüft. Bitte teilen Sie uns Fehler mit.
