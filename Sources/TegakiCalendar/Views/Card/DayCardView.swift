@@ -162,6 +162,8 @@ enum CardChromeForm: Equatable {
 struct DayCardView<Margin: View>: View {
     var model: DayCardModel
     var ink: CardInk
+    /// The events' margins of `ink` that are not shown here (`CardDayRead.moved`).
+    var moved: Set<String> = []
     var items: [CardItem]
     var imageSource: (any PaperItemImageSource)?
     /// Screenshot mode: the drawn sample maps.
@@ -223,7 +225,7 @@ struct DayCardView<Margin: View>: View {
                     .cardMark(CardMark.items)
             }
             CardInkSection(title: L.text("card.unlinked"),
-                           groups: CardMarginOrphans.unlinked(ink.eventMargins, liveKeys: model.cardPageIds),
+                           groups: CardMarginOrphans.unlinked(ink.eventMargins, liveKeys: model.cardPageIds, moved: moved),
                            onShowSource: actions.showSource)
             VStack(alignment: .leading, spacing: 10) {
                 CardMarginTitle(tools: marginTools)

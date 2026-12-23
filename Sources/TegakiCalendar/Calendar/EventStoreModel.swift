@@ -69,6 +69,8 @@ final class EventStoreModel: ObservableObject {
     /// 1.8 (role S; int3): what the cards read beside the page (`eventsForCard(from:to:)`), by their days, until the page is read
     /// again; empty until a card asks for days the page does not hold.
     private var cardEvents: [Range<DayKey>: [LayoutEvent]] = [:]
+    /// 1.8 (§3.10): which events' margins have an event on another day (`movedEventPages`), until the page is read again.
+    private let marginSearch = EventMarginSearch()
     /// How many times a card's days were read from the calendar (the tests).
     private(set) var cardReadings = 0
 
@@ -146,6 +148,7 @@ final class EventStoreModel: ObservableObject {
     /// being hidden/shown, or one of the writes below).
     func reload() {
         cardEvents = [:] // 1.8: the cards read their days again
+        marginSearch.forget()
         defer { revision &+= 1 }
         guard status.canRead, let kind = kind, let focus = focus else {
             events = []
@@ -364,6 +367,17 @@ final class EventStoreModel: ObservableObject {
         return EventCardFacts.demo(facts, colorHex: shown?.colorHex ?? "#3b82f6",
                                    calendarTitle: ScreenshotMode.calendarTitle(forCalendarId: facts.calendarId),
                                    extra: ScreenshotMode.cardExtra(eventId: eventId))
+    }
+
+    /// Of the events' margins `pageIds` that no event of `day` has, those whose event is on another day: it was moved, and its card
+    /// there shows the handwriting (§3.10; `EventCardKeys`). None without read access (nothing is known: every margin shows as
+    /// unlinked). Screenshot mode: the demo events'; EventKit is never asked.
+    func movedEventPages(_ pageIds: Set<String>, from day: DayKey, stop: CardReadStop) async -> Set<String> {
+        guard !screenshot else {
+            return pageIds.intersection((demoBook?.events ?? events).compactMap { cardFacts(eventId: $0.id)?.cardPageId() })
+        }
+        guard status.canRead else { return [] }
+        return await marginSearch.moved(pageIds, from: day, hidden: hiddenCalendarIds, stop: stop)
     }
 
     /// The finger's move and handle, always for this occurrence (`EventKitService.move`, 0i-56), then a reload without

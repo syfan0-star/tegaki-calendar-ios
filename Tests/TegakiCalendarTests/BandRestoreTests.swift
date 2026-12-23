@@ -12,13 +12,15 @@ import XCTest
 final class BandRestoreTests: XCTestCase {
     private let monday = DayKey(year: 2026, month: 8, day: 10)
     private let week = "w-2026-08-10"
-    private let ms = 1_790_000_000_000
+    private let ms = 1_800_000_000_000
+    /// 2026-10-14 12:00 in Japan: the band was on the paper.
+    static let inTheBand = 1_791_946_800_000
 
-    private func stroke(_ id: String, cell: CellKey = .grid, x: CGFloat, y: CGFloat, t: Int = 1_780_000_000_000) -> InkStroke {
+    private func stroke(_ id: String, cell: CellKey = .grid, x: CGFloat, y: CGFloat, t: Int = BandRestoreTests.inTheBand, dev: String? = "old") -> InkStroke {
         let points = (0..<4).map { i in
             InkPoint(x: x + CGFloat(i) * 6, y: y + CGFloat(i), dtMs: i * 8, sizeW: 3, sizeH: 3, opacity: 0.9, force: 0.4, azimuth: 0.2, altitude: 1.1)
         }
-        return InkStroke(id: id, cell: cell, tool: .pen, color: "#2563eb", t: t, dev: "old", points: points)
+        return InkStroke(id: id, cell: cell, tool: .pen, color: "#2563eb", t: t, dev: dev, points: points)
     }
 
     private func page(_ id: String, _ strokes: [InkStroke]) -> InkPage {
@@ -72,6 +74,90 @@ final class BandRestoreTests: XCTestCase {
         XCTAssertEqual(BandRestore.candidates(in: page("w-2026-08-10", []), laneCount: 2), [])
     }
 
+    private func jst(_ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0) throws -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Tokyo"))
+        let date = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour, minute: minute)))
+        return Int((date.timeIntervalSince1970 * 1000).rounded())
+    }
+
+    /// Only the lines of the days when the band lay on the paper (2026-10-12 up to 2026-10-16): what everyone wrote near 0:00 since
+    /// 1.0 (2026-10-30) is the grid's.
+    func testOnlyTheLinesOfTheBandsDaysAreOffered() throws {
+        XCTAssertEqual(BandRestore.bandDays, try jst(10, 12)..<(try jst(10, 16)))
+        let times: [(String, Int, Bool)] = [
+            ("firstDay", try jst(10, 12), true), ("noon", try jst(10, 14, 12), true), ("lastMinute", try jst(10, 15, 23, 59), true),
+            ("before", try jst(10, 12) - 1, false), ("left", try jst(10, 16), false), ("public", try jst(10, 30, 9), false),
+            ("now", try jst(12, 23, 9), false),
+        ]
+        for (name, t, offered) in times {
+            for id in [week, "d-2026-10-14"] {
+                let p = page(id, [stroke(name, x: 300, y: 10, t: t)])
+                XCTAssertEqual(BandRestore.candidates(in: p, laneCount: 0).map(\.id), offered ? [name] : [], "\(name) \(id)")
+            }
+        }
+        XCTAssertEqual(try jst(10, 14, 12), Self.inTheBand)
+    }
+
+    /// A line without a time or with a wrong one, and a line of the web version (it never had a band on the paper), is not offered; it
+    /// stays on the page as it was, and asking to put it back by its name changes nothing.
+    func testALineWhoseTimeCannotBeReadIsLeftAlone() throws {
+        for (name, line) in [
+            ("no time", stroke("x", x: 300, y: 10, t: 0)),
+            ("a negative time", stroke("x", x: 300, y: 10, t: -5)),
+            ("a clock years behind", stroke("x", x: 300, y: 10, t: 946_684_800_000)),
+            ("a clock years ahead", stroke("x", x: 300, y: 10, t: 4_102_444_800_000)),
+            ("the web's", stroke("x", x: 300, y: 10, dev: "web")),
+        ] {
+            let p = page(week, [line])
+            XCTAssertEqual(BandRestore.candidates(in: p, laneCount: 3), [], name)
+            let asked = run(p, ids: ["x"])
+            XCTAssertEqual(asked.outcome, .nothing, name)
+            XCTAssertEqual(asked.log, [], "\(name): nothing written, nothing erased")
+            XCTAssertEqual(p.liveStrokeIds, ["x"], name)
+        }
+        XCTAssertEqual(BandRestore.candidates(in: page(week, [stroke("x", x: 300, y: 10, dev: nil)]), laneCount: 0).map(\.id), ["x"],
+                       "a line that does not name its device is told by its time")
+        // A time that JSON cannot give reads as 0 (`InkStroke`): not offered either.
+        let whole = try JSONEncoder().encode(page(week, [stroke("x", x: 300, y: 10)]))
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: whole) as? [String: Any])
+        XCTAssertEqual(BandRestore.candidates(in: try JSONDecoder().decode(InkPage.self, from: whole), laneCount: 0).map(\.id), ["x"])
+        for broken in [nil, "soon", NSNull()] as [Any?] {
+            json["strokes"] = Self.replacingTime(json["strokes"], with: broken)
+            let read = try JSONDecoder().decode(InkPage.self, from: try JSONSerialization.data(withJSONObject: json))
+            XCTAssertEqual(read.liveStrokeIds, ["x"], "the line is read all the same")
+            XCTAssertEqual(BandRestore.candidates(in: read, laneCount: 0), [])
+        }
+    }
+
+    /// Every `t` of the page's strokes replaced (taken away for nil), whether the file keeps them in a list or by id.
+    private static func replacingTime(_ strokes: Any?, with t: Any?) -> Any {
+        func one(_ stroke: Any) -> Any {
+            guard var dict = stroke as? [String: Any] else { return stroke }
+            dict["t"] = t
+            return dict
+        }
+        if let list = strokes as? [Any] { return list.map(one) }
+        return (strokes as? [String: Any] ?? [:]).mapValues(one)
+    }
+
+    /// The samples of the photos hold no such line, so the row is on none of them.
+    func testTheSamplesOfThePhotosOfferNothing() {
+        let focus = DayKey(year: 2026, month: 11, day: 11)
+        for kind in [PageKind.week, .day] {
+            for start in [WeekStart.monday, .sunday] {
+                for memo in [true, false] {
+                    let samples = [ScreenshotMode.demoPage(kind: kind, focus: focus, grown: memo, empty: false, tallYear: false, weekStart: start, storeInk: false, weekMemo: memo),
+                                   ScreenshotMode.storeInkPage(kind: kind, focus: focus, weekStart: start, memo: memo)]
+                    for sample in samples {
+                        XCTAssertFalse(sample.liveStrokes.isEmpty)
+                        XCTAssertEqual(BandRestore.candidates(in: sample, laneCount: 40), [], "\(sample.pageId)")
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: Where they go
 
     /// The inverse of `BandMigration`, point by point: the former band's lines come back to the columns they were written in.
@@ -113,7 +199,8 @@ final class BandRestoreTests: XCTestCase {
 
     /// Which line lies over which stays: the copies' times keep the order, and no two are the same.
     func testTheCopiesKeepTheirOrder() {
-        let lines = BandRestore.candidates(in: page(week, [stroke("b", x: 300, y: 10, t: 20), stroke("a", x: 300, y: 10, t: 10), stroke("c", x: 300, y: 10, t: 20)]),
+        let lines = BandRestore.candidates(in: page(week, [stroke("b", x: 300, y: 10, t: Self.inTheBand + 20), stroke("a", x: 300, y: 10, t: Self.inTheBand + 10),
+                                                             stroke("c", x: 300, y: 10, t: Self.inTheBand + 20)]),
                                            laneCount: 0)
         XCTAssertEqual(lines.map(\.id), ["a", "b", "c"])
         XCTAssertEqual(BandRestore.copies(of: lines, gridPageId: week, at: ms, makeId: ids()).map(\.t), [ms, ms + 1, ms + 2])
@@ -134,7 +221,7 @@ final class BandRestoreTests: XCTestCase {
     }
 
     func testTheOriginalsGoOnlyAfterTheBandIsSaved() {
-        let p = page(week, [stroke("a", x: 300, y: 10, t: 1), stroke("b", x: 500, y: 12, t: 2), stroke("far", x: 300, y: 900)])
+        let p = page(week, [stroke("a", x: 300, y: 10, t: Self.inTheBand + 1), stroke("b", x: 500, y: 12, t: Self.inTheBand + 2), stroke("far", x: 300, y: 900)])
         let done = run(p, ids: ["a", "b"])
         XCTAssertEqual(done.log, ["save wa-2026-08-10 copy-1,copy-2", "erase a,b"])
         XCTAssertEqual(done.outcome, .restored(2))
@@ -214,7 +301,7 @@ final class BandRestorePathsTests: XCTestCase {
     }
 
     private func old(_ id: String, column: CGFloat, y: CGFloat = 20, cell: CellKey = .grid) -> InkStroke {
-        BandBed.stroke(id, cell: cell, x: PaperSpec.weekGutter + (column + 0.3) * PaperSpec.weekColumnWidth, y: y)
+        BandBed.stroke(id, cell: cell, x: PaperSpec.weekGutter + (column + 0.3) * PaperSpec.weekColumnWidth, y: y, t: BandRestoreTests.inTheBand)
     }
 
     /// The week's page on disk: two lines of the former band and one of the grid.
@@ -268,6 +355,23 @@ final class BandRestorePathsTests: XCTestCase {
     func testTheLinesMoveOnTheWindow() async throws { try await check(joined: true) }
 
     func testTheLinesMoveOnTheOnePage() async throws { try await check(joined: false) }
+
+    /// The row takes the paper to 0:00: on the window a rect made for that window (another window does not take it), on the one page
+    /// one of no width at the middle of what shows.
+    func testTheRowsPlaceIsMadeForItsWindow() async throws {
+        try store()
+        try await open(joined: true)
+        let span = try XCTUnwrap(paths.span)
+        XCTAssertNil(paths.revealWindowId)
+        let rect = paths.bandTopRect(midX: 400)
+        XCTAssertTrue(rect.minX.isNaN, "y alone (`InkCanvasView.nowLineRevealRect`)")
+        XCTAssertEqual([rect.minY, rect.height], [0, 1])
+        XCTAssertEqual(paths.revealWindowId, span.id)
+        XCTAssertNotNil(paths.revealRect(rect, for: span))
+        try await open(joined: false)
+        XCTAssertEqual(paths.bandTopRect(midX: 400), CGRect(x: 400, y: 0, width: 0, height: 60))
+        XCTAssertNil(paths.revealOnWindow(rect))
+    }
 
     /// RF-20: the band's page cannot be written — nothing changed anywhere, and it works later.
     func testNothingChangesWhenTheBandCannotBeSaved() async throws {
@@ -353,7 +457,7 @@ final class BandRestoreBookTests: XCTestCase {
 
     private func page(_ ids: [String], updatedAt: Int = 5) -> InkPage {
         var page = InkPage.empty(pageId: "w-2026-11-16")
-        for id in ids { page.add(BandBed.stroke(id, cell: .grid, x: 300, y: 20)) }
+        for id in ids { page.add(BandBed.stroke(id, cell: .grid, x: 300, y: 20, t: BandRestoreTests.inTheBand)) }
         page.updatedAt = updatedAt
         return page
     }

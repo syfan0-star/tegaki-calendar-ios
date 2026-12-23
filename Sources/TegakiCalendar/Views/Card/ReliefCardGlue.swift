@@ -233,6 +233,8 @@ struct ReliefCardValues {
     /// `pageEvents`: from the calendar (`EventStoreModel.eventsForCard(from:to:)`).
     var shownEvents: (PageKind, DayKey) -> [LayoutEvent]? = { _, _ in nil }
     var pageEvents: (PageKind, DayKey) -> [LayoutEvent] = { _, _ in [] }
+    /// Of a day's events' margins that no event of the day has, those whose event is on another day (`EventStoreModel.movedEventPages`).
+    var movedEventPages: @MainActor (Set<String>, DayKey, CardReadStop) async -> Set<String> = { _, _, _ in [] }
     /// The device's pages (the day card reads the ones that are not open).
     var source: any MediaPageSource
     /// The day index's table once it is built (nil before).
@@ -344,7 +346,7 @@ struct ReliefCardContent: View {
         let actions = self.actions
         let values = self.values
         return DayCardView(model: model,
-                           ink: read.ink, items: read.items,
+                           ink: read.ink, moved: read.moved, items: read.items,
                            imageSource: values.imageSource, sampleMap: values.sampleMap,
                            actions: DayCardActions(close: actions.close, previousDay: { values.step(.previous) },
                                                    nextDay: { values.step(.next) }, openDayPage: { actions.showDay(day) },
@@ -395,7 +397,7 @@ struct ReliefCardContent: View {
         case .day(let day, _):
             dayFacts = readDayFacts(day)
             margin.open(.day(day), values: values)
-            reader.open(subject, values: values)
+            reader.open(subject, dayEvents: dayEventPages, values: values)
         case .event(let id):
             let id = live.current(id)
             let facts = values.facts(id)
@@ -416,6 +418,7 @@ struct ReliefCardContent: View {
         switch subject {
         case .day(let day, _):
             dayFacts = readDayFacts(day)
+            reader.eventsChanged(dayEventPages)
         case .event(let id):
             let id = live.current(id)
             guard let facts = values.facts(id) else { return }
@@ -425,6 +428,9 @@ struct ReliefCardContent: View {
             reader.read(facts: facts)
         }
     }
+
+    /// The margins' page ids of the day's events.
+    private var dayEventPages: Set<String> { Set(dayFacts.values.compactMap { $0.cardPageId() }) }
 
     private func readDayFacts(_ day: DayKey) -> [String: EventCardFacts] {
         let start = day.startOfDay(), end = day.adding(days: 1).startOfDay()

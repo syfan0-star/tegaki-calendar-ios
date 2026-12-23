@@ -20,18 +20,32 @@ enum BandRestore {
     }
 
     /// The former band's height (lu), as M3a to M4 laid it out: `min(800, max(60, lanes × 25 (day: 24) + 30))`. Their third term, the
-    /// lowest line of the band + 12, is left out: on the grid a band's line and a line written at 0:00 since cannot be told
-    /// apart by it, so the smaller height is taken (a line that is not offered stays where it is).
+    /// lowest line of the band + 12, is left out: on the grid a band's line and a line written at 0:00 in the same days cannot be
+    /// told apart by it, so the smaller height is taken (a line that is not offered stays where it is).
     static func oldBandHeight(week: Bool, laneCount: Int) -> CGFloat {
         min(800, max(60, CGFloat(max(0, laneCount)) * (week ? PaperSpec.allDayLane + PaperSpec.allDayGap : PaperSpec.allDayLane + PaperSpec.dayLaneGap) + 30))
     }
 
-    /// The live grid lines of `page` that lie wholly inside the former band's height, oldest first.
+    /// When the all-day area lay on the app's paper (ms since 1970): from the day of the first week and day pages (M3a, 2026-10-12) up
+    /// to the day it left the paper (M4b, 2026-10-16), both 0:00 in Japan. No version of these days was public (1.0: 2026-10-30).
+    static let bandDays = 1_791_730_800_000..<1_792_076_400_000
+
+    /// Whether `stroke` can be a line of the former band, from what it holds itself: a line of the same place written since is the
+    /// grid's (1.0 to 1.7 had no band to write in), and nothing else tells the two apart. Only the offer hangs on it: a line that is
+    /// not offered stays on the grid as it was, so what cannot be told is not offered:
+    /// - `t` 0: the line had no readable time (`InkStroke`); a `t` before or after the days: written with a wrong clock, or moved or
+    ///   put back since (the canvas gives such a line the time of the move);
+    /// - a line of the web version (`WebImport`), whatever its `t`: its all-day area never was on the paper.
+    static func isOfTheOldBand(_ stroke: InkStroke) -> Bool {
+        stroke.dev != WebImport.deviceId && bandDays.contains(stroke.t)
+    }
+
+    /// The live grid lines of `page` from the days of the former band (`isOfTheOldBand`) that lie wholly inside its height, oldest first.
     static func candidates(in page: InkPage, laneCount: Int) -> [InkStroke] {
         guard bandPageId(of: page.pageId) != nil else { return [] }
         let height = oldBandHeight(week: page.pageId.hasPrefix("w-"), laneCount: laneCount)
         return page.liveStrokes.filter { stroke in
-            guard stroke.cell == .grid, let box = stroke.paperBounds(cellOrigin: .zero) else { return false }
+            guard stroke.cell == .grid, isOfTheOldBand(stroke), let box = stroke.paperBounds(cellOrigin: .zero) else { return false }
             return box.minY >= 0 && box.maxY <= height
         }.sorted { ($0.t, $0.id) < ($1.t, $1.id) }
     }
@@ -175,9 +189,7 @@ extension ScreenPaths {
     /// The screen's `revealRect` that takes the paper to 0:00, where the old lines are: y alone (`InkCanvasView.nowLineRevealRect` on
     /// the window; on the one page a rect of no width at `midX`, the middle of what shows).
     func bandTopRect(midX: CGFloat) -> CGRect {
-        guard path == .joined, let span else { return CGRect(x: midX, y: 0, width: 0, height: 60) }
-        revealWindowId = span.id
-        return InkCanvasView.nowLineRevealRect(top: 0, nowLine: 1)
+        revealOnWindow(InkCanvasView.nowLineRevealRect(top: 0, nowLine: 1)) ?? CGRect(x: midX, y: 0, width: 0, height: 60)
     }
 
     /// `BandRestore.restore` on the page the path on the screen holds: the band's page written at once (`BandInkSession.addAndSave`), the

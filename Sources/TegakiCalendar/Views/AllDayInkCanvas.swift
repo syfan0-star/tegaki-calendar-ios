@@ -463,6 +463,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         container.overlay.scrollView = canvas
         container.onLayout = { [weak self] in self?.laidOut() }
 
+        model.canvasCame(owner: self)
         model.showDrawing = { [weak self] in self?.show($0) }
         model.heldDrawing = { [weak self] in self?.canvas?.drawing }
         model.onRest = { [weak self] in self?.rested() }
@@ -481,7 +482,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     /// The canvas goes: what it holds is the model's before it does.
     func detach() {
         container?.overlay.cancelGesture()
-        model.canvasGone()
+        model.canvasGone(owner: self)
         canvas?.delegate = nil
         container?.onLayout = nil
         container?.overlay.delegate = nil

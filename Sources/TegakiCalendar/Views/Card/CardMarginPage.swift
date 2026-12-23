@@ -202,8 +202,9 @@ enum CardMarginMetrics {
 /// and an event's key is its card's (`EventCardFacts.cardPageId`): neither is made here a second time.
 enum CardMarginOrphans {
     /// Of `margins` (the events' margins with lines of one day, `CardInk.eventMargins`), those whose event is gone, in their order:
-    /// `liveKeys` (the margins' page ids of the events the card knows, `DayCardModel.cardPageIds`) does not hold them.
-    static func unlinked(_ margins: [CardInkGroup], liveKeys: Set<String>) -> [CardInkGroup] {
-        margins.filter { CardPageKey.kind(of: $0.pageId) == .eventCard && !liveKeys.contains($0.pageId) }
+    /// `liveKeys` (the margins' page ids of the events the card knows, `DayCardModel.cardPageIds`) does not hold them, and neither
+    /// does `moved`: the pages whose event is on another day now, where its card shows them (`CardDayRead.moved`).
+    static func unlinked(_ margins: [CardInkGroup], liveKeys: Set<String>, moved: Set<String> = []) -> [CardInkGroup] {
+        margins.filter { CardPageKey.kind(of: $0.pageId) == .eventCard && !liveKeys.contains($0.pageId) && !moved.contains($0.pageId) }
     }
 }

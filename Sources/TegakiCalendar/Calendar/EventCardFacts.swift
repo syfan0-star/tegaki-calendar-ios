@@ -314,13 +314,7 @@ struct ReliefOwnFacts: Equatable {
     @MainActor
     init(_ event: EKEvent) {
         score = ReliefEventNotes.ownScore(of: event)
-        let external = (event.calendarItemExternalIdentifier ?? "").isEmpty
-            ? event.calendarItemIdentifier : (event.calendarItemExternalIdentifier ?? "")
-        let start = event.startDate ?? Date(timeIntervalSince1970: 0)
-        cardPageId = CardPageKey.eventCard(externalId: external, occurrenceDate: event.occurrenceDate ?? start,
-                                           timeZone: event.isAllDay ? nil : event.timeZone, allDay: event.isAllDay,
-                                           repeats: event.hasRecurrenceRules || event.isDetached, isSaved: !event.isNew,
-                                           deviceTimeZone: .current)
+        cardPageId = EventCardKeys.key(of: event)
     }
 }
 

@@ -156,6 +156,47 @@ final class ScreenUndoLineTests: XCTestCase {
         XCTAssertEqual(line.book.order.undone, [])
     }
 
+    /// A ↶ that changed nothing on the paper (its line was deleted on another device): the canvas tells of its history alone. The next
+    /// line the person writes, at once after it, is a new line: the newest of the row, before the band's older one.
+    func testAnUndoThatChangedNothingIsNotTheNextLine() async {
+        let model = makeBand()
+        band(model)
+        paperWrites()
+        undo()
+        XCTAssertEqual(log, ["undo"])
+        line.paperHistory(canUndo: true, canRedo: true)
+        for _ in 0..<4 { await Task.yield() }
+        paperWrites()
+        XCTAssertEqual(line.book.order.done, [.band, .paper])
+        XCTAssertEqual(line.book.order.undone, [])
+        undo()
+        XCTAssertEqual(log, ["undo", "undo"], "the paper's line, written last")
+        XCTAssertEqual(model.liveIds.count, 1)
+    }
+
+    /// The window's canvas may tell of its history first and of its ink on the next turn: that ink is the ↶'s all the same. And a ↶
+    /// asked after the note waits for its own answer.
+    func testTheWindowsInkComesATurnAfterItsHistory() async {
+        paperWrites()
+        paperWrites()
+        undo()
+        Task { line.paperInk() } // the inbox's arrival, on its way before the history is told
+        line.paperHistory(canUndo: true, canRedo: true)
+        for _ in 0..<4 { await Task.yield() }
+        XCTAssertEqual(line.book.order.done, [.paper])
+        XCTAssertEqual(line.book.order.undone, [.paper])
+        // An empty ↶'s note, and in the same turn another ↶.
+        paperWrites()
+        paperWrites()
+        undo()
+        line.paperHistory(canUndo: true, canRedo: true)
+        undo()
+        for _ in 0..<4 { await Task.yield() }
+        line.paperInk()
+        XCTAssertEqual(line.book.order.done, [.paper], "the second one's ink is its answer")
+        XCTAssertEqual(line.book.order.undone, [.paper, .paper])
+    }
+
     /// Something written elsewhere after a ↶ of the paper: ↷ brings nothing back on the paper.
     func testRedoDoesNotCrossANewLine() {
         let model = makeBand()

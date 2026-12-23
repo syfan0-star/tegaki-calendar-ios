@@ -4800,7 +4800,8 @@ extension CalendarRootScreen {
     private func reliefDayContents(_ days: Set<DayKey>, joined: Bool) -> [DayKey: DaySpokenContents] {
         let span = joined ? paths.span : nil
         let index = ReliefDayIndex.shared
-        return DayAccessibility.contents(of: days, events: span.map { $0.events.values.flatMap { $0 } } ?? model.events,
+        let events = span.map { $0.events.values.flatMap { $0 } } ?? model.events
+        return DayAccessibility.contents(of: days, events: ReliefPaperInput.countedEvents(events, kind: kind),
                                          yearTimed: kind == .year ? model.reliefNotes.yearTimed().mapValues(\.count) : [:],
                                          openPages: span.map { span in span.layout.pages.compactMap { span.page($0.pageId) } } ?? [onePage.page],
                                          table: index.isBuilt ? index.table : nil, weekStart: weekStart)
@@ -5396,6 +5397,7 @@ extension CalendarRootScreen {
             openPages: { reliefOpenPages() }, near: { reliefNearPages() },
             shownEvents: { Self.reliefShownEvents($0, focus: $1, weekStart: weekStart, shown: reliefShownPages()) },
             pageEvents: { Self.reliefPageEvents($0, focus: $1, weekStart: weekStart, model: model) },
+            movedEventPages: { await model.movedEventPages($0, from: $1, stop: $2) },
             source: index.source, table: index.isBuilt ? index.table : nil, tableNow: { index.isBuilt ? index.table : nil },
             imageSource: PaperItemImages.source, sync: sync, live: reliefLive,
             compact: CardSize.isCompact(width: viewport.width), holidayName: { holidays.names(for: [$0])[$0] }, now: ScreenshotMode.current?.today ?? Date(),

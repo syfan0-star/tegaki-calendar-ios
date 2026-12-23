@@ -332,6 +332,7 @@ final class ReliefSettingsTests: XCTestCase {
         XCTAssertEqual(Self.count("let read = events(from: start, to: end, allDayOnly: false, noting: false)", in: store), 1)
         XCTAssertEqual(Self.count("keepingEarlier: true, noting: noting)", in: store), 1)
         XCTAssertEqual(Self.count("if noting { reliefNotes.merge(notes) }", in: try Self.code("Sources/TegakiCalendar/Calendar/EventKitService.swift")), 1)
+        XCTAssertEqual(Self.count("DayAccessibility.contents(of: days, events: ReliefPaperInput.countedEvents(events, kind: kind)", in: screen), 1, "spoken once each")
     }
 
     /// The days' scores, whichever way they are counted, are `DayContents`' counts of each day, one by one: events over midnight, of no length, of

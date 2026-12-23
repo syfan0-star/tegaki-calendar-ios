@@ -275,7 +275,7 @@ final class ScreenPaths: ObservableObject {
     private(set) var eraseAndStartWaits = false
     /// The window (`SpanSession.id`) 「今日」's last `Today.reveal` was made for (S6, review S6-LT-1): its rect is in that
     /// window's band lu. Only that window's canvas is handed it (`revealRect(_:for:)`).
-    var revealWindowId: String?
+    private(set) var revealWindowId: String?
     /// 1.4.3 (review UX-3): 「今日」's mark on a window of months or years (`TodayMark`): made by `today`, read by `carriedFocus`,
     /// let go by `forgetToday()`.
     private var todayMark: TodayMark?
@@ -1338,6 +1338,13 @@ final class ScreenPaths: ObservableObject {
     /// 1.2.3 does.
     func revealRect(_ rect: CGRect?, for session: SpanSession) -> CGRect? {
         guard let rect, revealWindowId == session.id else { return nil }
+        return rect
+    }
+
+    /// 1.8 (§3.11 P-7): `rect` (band lu) for the screen's `revealRect`, made for the window on the screen; nil on the one page.
+    func revealOnWindow(_ rect: CGRect) -> CGRect? {
+        guard path == .joined, let session = span else { return nil }
+        revealWindowId = session.id
         return rect
     }
 
