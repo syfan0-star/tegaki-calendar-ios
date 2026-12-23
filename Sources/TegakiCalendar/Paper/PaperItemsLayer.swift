@@ -8,9 +8,10 @@ import UIKit
 // - The screen (0q-59): a paper that shows items is three parts inside its `PaperView` — the view's own `draw` paints the
 //   paper and the events no item touches, the child layer `itemsLayer` holds one `CALayer` per item in the order (t, id)
 //   (`PaperItems.drawsBefore`), and the child layer `eventsLayer` above it holds the events (and the now line) that items
-//   touch, each in a small picture made with the renderers' own code (`PaperEventsPiece`, `MonthPaper.drawEvents` …). A paper
-//   without items makes no layer at all and is 1.6.1's picture (RI-15). The handwriting (the frozen `PKCanvasView`) stays
-//   above the `PaperView`.
+//   touch, each in a small picture made with the renderers' own code (`PaperEventsPiece`, `MonthPaper.drawEvents` …). Under
+//   the items, `mendsLayer` holds the places of the paper that a moved item changed (`PaperMendLayer`). A paper without
+//   items makes no layer at all and is 1.6.1's picture (RI-15). The handwriting (the frozen `PKCanvasView`) stays above the
+//   `PaperView`.
 // - The page's PDF (CPU, `PDFPageRenderer`): the same order — paper, items (`PaperItemsCPU`), events with the underlay,
 //   handwriting — the photos made smaller to their frame × 2 px/pt and written as JPEG (0q-64).
 // - Nothing here decodes a picture file (`ItemWiringTests`: only `Media/` does). The pictures come from a
@@ -511,19 +512,23 @@ enum PaperItemLayerActions {
     ]
 }
 
-/// 1.7 (§3.10, 0q-59): the two child layers of a `PaperView` that shows items: `itemsLayer` (one `PaperItemLayer` per item,
-/// bottom first) and `eventsLayer` above it. Made when the first item shows and taken away with the last
-/// (`PaperView.itemsDidChange`).
+/// 1.7 (§3.10, 0q-59): the child layers of a `PaperView` that shows items: `itemsLayer` (one `PaperItemLayer` per item,
+/// bottom first), `eventsLayer` above it and `mendsLayer` below it. Made when the first item shows and taken away with the
+/// last (`PaperView.itemsDidChange`).
 @MainActor
 final class PaperItemsStage {
     let itemsLayer = CALayer()
     let eventsLayer = PaperEventsLayer()
+    let mendsLayer = CALayer()
     private var layers: [String: PaperItemLayer] = [:]
 
     init(view: PaperView) {
         itemsLayer.actions = PaperItemLayerActions.none
+        mendsLayer.actions = PaperItemLayerActions.none
         eventsLayer.frame = view.bounds
         itemsLayer.frame = view.bounds
+        mendsLayer.frame = view.bounds
+        view.layer.addSublayer(mendsLayer)
         // The items below the events and the now line (RI-21 swaps these two lines).
         view.layer.addSublayer(itemsLayer)
         view.layer.addSublayer(eventsLayer)
@@ -566,9 +571,10 @@ final class PaperItemsStage {
         }
     }
 
-    /// Takes both layers off the view.
+    /// Takes the layers off the view.
     func detach() {
         inCanvas.detach()
+        mendsLayer.removeFromSuperlayer()
         itemsLayer.removeFromSuperlayer()
         eventsLayer.removeFromSuperlayer()
         eventsLayer.sublayers = nil
@@ -592,6 +598,8 @@ final class PaperItemsStage {
         let bounds = view.bounds
         if itemsLayer.frame != bounds { itemsLayer.frame = bounds }
         if eventsLayer.frame != bounds { eventsLayer.frame = bounds }
+        if mendsLayer.frame != bounds { mendsLayer.frame = bounds }
+        layoutMends(in: view)
         let scale = view.contentScaleFactor
         let zoom = max(view.zoomScale, 0.01)
         let window = view.contentWindow
@@ -627,6 +635,32 @@ final class PaperItemsStage {
         }
         inCanvas.layout(in: view, items: ordered, events: layoutEvents(in: view, items: ordered, zoom: zoom))
         drawTheRest()
+    }
+
+    /// The mends (for the tests).
+    var mends: [PaperMendLayer] {
+        (mendsLayer.sublayers ?? []).compactMap { $0 as? PaperMendLayer }
+    }
+
+    /// One mend for each place where the paper's picture is out of date, places that meet as one, so that together they are
+    /// never bigger than the window; each keeps its picture while it can.
+    private func layoutMends(in view: PaperView) {
+        let grid = PaperPixelGrid(size: view.bounds.size, scale: view.contentScaleFactor)
+        var places: [CGRect] = []
+        for outdated in view.outdatedPlaces() {
+            var place = grid.pixels(over: outdated).insetBy(dx: -1, dy: -1).intersection(CGRect(x: 0, y: 0, width: grid.width, height: grid.height))
+            guard !place.isEmpty else { continue }
+            while let i = places.firstIndex(where: { $0.intersects(place) }) { place = place.union(places.remove(at: i)) }
+            places.append(place)
+        }
+        let old = mends
+        guard !(old.isEmpty && places.isEmpty) else { return }
+        let above = view.eventsSplit().lifted.mapValues { grid.pixels(over: view.placeInView($0)) }
+        mendsLayer.sublayers = places.isEmpty ? nil : places.map { place in
+            let mend = old.first { $0.place == place } ?? PaperMendLayer()
+            mend.show(place, of: grid, in: view, without: Set(above.filter { $0.value.intersects(place) }.keys))
+            return mend
+        }
     }
 
     /// The pieces of the events that lie on items, over the window, bottom first; each keeps its picture while it can.

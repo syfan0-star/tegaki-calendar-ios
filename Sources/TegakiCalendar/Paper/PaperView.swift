@@ -262,6 +262,9 @@ final class PaperView: UIView {
     /// `eventsSplit()` as last made; nil after a change of the content or the items.
     private var madeSplit: PaperEventsSplit?
 
+    /// 1.7 (§3.10, 0q-60): `eventsSplit()` when `draw` made the picture this view holds; nil: it was made without items.
+    private var drawnSplit: PaperEventsSplit?
+
     /// - Parameter zoomScale: the initial zoom (the owner sets it again whenever the scroll view zooms).
     /// The frame starts at `.zero`: the first `show` decides it.
     init(content: PaperContent, zoomScale: CGFloat = 1) {
@@ -301,6 +304,8 @@ final class PaperView: UIView {
     override func setNeedsDisplay() {
         displayRequestCount += 1
         super.setNeedsDisplay()
+        // 1.7 (§3.10, 0q-60): a new picture of the paper needs no mend (`PaperItemsStage.layout`, before the picture is made).
+        if itemStage != nil { setNeedsLayout() }
     }
 
     /// 1.7 (§3.10, 0q-59): the item layers follow the window and the zoom (no redraw of the paper).
@@ -350,13 +355,12 @@ final class PaperView: UIView {
 
     /// 1.7 (§3.10, 0q-59): the items of the pages shown here read again (`itemsOverride`, else the board). From none to some
     /// the layers are made and the paper is drawn again without the events that lie on them; from some to none the layers go
-    /// and the paper is drawn again whole. When items came, went or moved, only the places of the events they came to or left
-    /// are. `redrawing`: the caller has asked for the redraw already (the content, the window), so no second one is asked. The
-    /// layers are laid out at the next layout pass.
+    /// and the paper is drawn again whole. When items came, went or moved, the paper's picture stays, and the places of the
+    /// events they came to or left are drawn over it (`outdatedPlaces`). `redrawing`: the caller has asked for the redraw
+    /// already (the content, the window), so no second one is asked. The layers are laid out at the next layout pass.
     func itemsDidChange(redrawing: Bool) {
         let placements = placedItems()
         itemPlacements = placements
-        let before = madeSplit
         madeSplit = nil
         // No item: no layer, and `draw` paints the paper whole as before (RI-15 makes the layers even then).
         if placements.isEmpty {
@@ -369,8 +373,6 @@ final class PaperView: UIView {
         if itemStage == nil {
             itemStage = PaperItemsStage(view: self)
             if !redrawing { setNeedsDisplay() }
-        } else if !redrawing, let before, before.zoom == max(zoomScale, 0.01) {
-            redrawEvents(movedFrom: before)
         }
         setNeedsLayout()
     }
@@ -549,6 +551,7 @@ final class PaperView: UIView {
         ctx.fill(dirty)
 
         // 1.7 (§3.10, 0q-59): with items shown, the paper and the events no item touches; the rest are the layers above.
+        drawnSplit = itemStage == nil ? nil : eventsSplit()
         if itemStage != nil {
             drawPaperPart(in: ctx, dirty: dirty, zoom: zoom)
             ctx.restoreGState()
@@ -631,20 +634,22 @@ final class PaperView: UIView {
         return split
     }
 
-    /// Asks for the places on the paper of the events that an item came to or left (they moved above the items, or back into
-    /// the paper), not for the whole paper (`displayRequestCount` unchanged).
-    private func redrawEvents(movedFrom before: PaperEventsSplit) {
-        let after = eventsSplit()
-        let scale = max(contentScaleFactor, 1)
-        for (old, new) in [(before.lifted, after.lifted), (after.lifted, before.lifted)] {
-            for (name, rect) in old where new[name] == nil {
-                let zoom = after.zoom
-                let place = CGRect(x: (rect.minX * zoom - contentWindow.minX) * scale, y: (rect.minY * zoom - contentWindow.minY) * scale,
-                                   width: rect.width * zoom * scale, height: rect.height * zoom * scale).integral.insetBy(dx: -1, dy: -1)
-                let part = CGRect(x: place.minX / scale, y: place.minY / scale, width: place.width / scale, height: place.height / scale)
-                if part.intersects(bounds) { setNeedsDisplay(part) }
-            }
-        }
+    /// 1.7 (§3.10, 0q-60): the places (in the view) of the events that items came to or left since the paper's picture was made:
+    /// they are above the items now, or back in the paper. None while the paper is to be drawn again anyway. `PaperMendLayer`
+    /// draws them, not `setNeedsDisplay(_:)`: UIKit gives `draw` the whole view for any part of it (seen on iOS 27.2), and
+    /// every word of the window was set again for one event.
+    func outdatedPlaces() -> [CGRect] {
+        guard let drawn = drawnSplit, !layer.needsDisplay() else { return [] }
+        let now = eventsSplit()
+        guard drawn.zoom == now.zoom else { return [] }
+        return (drawn.lifted.filter { now.lifted[$0.key] == nil }.map(\.value) + now.lifted.filter { drawn.lifted[$0.key] == nil }.map(\.value))
+            .map(placeInView)
+    }
+
+    /// Where `rect` (paper units of the window's pages) lies in the view.
+    func placeInView(_ rect: CGRect) -> CGRect {
+        let zoom = max(zoomScale, 0.01)
+        return CGRect(x: rect.minX * zoom - contentWindow.minX, y: rect.minY * zoom - contentWindow.minY, width: rect.width * zoom, height: rect.height * zoom)
     }
 
     /// 1.7 (§3.10, 0q-59): the view's own part of `draw` while items show (`ctx` already in paper units of the window): the

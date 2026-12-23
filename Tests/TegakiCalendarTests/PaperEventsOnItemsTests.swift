@@ -9,7 +9,8 @@ import XCTest
 /// - Only the events an item touches lie above the items; the others stay in the paper, and nothing is made for them.
 /// - The page looks as if it were drawn in one go: the paper, the items, then every event with its ground.
 /// - The picture of an event on an item is made once, for the paper and for the canvas over a dark photo, and kept until what
-///   it shows or its scale changes; an item that moves asks only for the places of the events it came to or left.
+///   it shows or its scale changes; an item that moves draws nothing of the paper but the places of the events it came to or
+///   left.
 /// - The pictures off the screen are made in the turns after, or with the frame in which they come onto it.
 @MainActor
 final class PaperEventsOnItemsTests: XCTestCase {
@@ -348,8 +349,9 @@ final class PaperEventsOnItemsTests: XCTestCase {
         XCTAssertEqual(made { look(view, zoom: 1.5, at: CGPoint(x: 260, y: 310), size: CGSize(width: 400, height: 300)) }, 1, "the zoom")
     }
 
-    /// An item that moves asks for nothing but the places of the events it came to or left: the paper then shows the event it
-    /// left again, and no longer the one it came to.
+    /// An item that moves asks for no picture of the paper: the places of the events it came to or left are drawn over it, and
+    /// the paper then shows the event it left again, and no longer the one it came to. They go when the item is back where it
+    /// was when the paper was drawn, and with the next picture of the paper.
     func testAMovedItemRedrawsOnlyTheEventsItCameToOrLeft() throws {
         let (layout, content) = month([event("a", DayKey(year: 2026, month: 10, day: 13), 9, 10), event("b", DayKey(year: 2026, month: 10, day: 21), 9, 10)])
         func over(_ id: String) throws -> PaperItem {
@@ -359,20 +361,121 @@ final class PaperEventsOnItemsTests: XCTestCase {
         board.set(pageId: layout.pageId, items: [try over("a")])
         let view = paper(content, board, source, size: content.size)
         _ = try shown(view)
-        let count = view.displayRequestCount
-        for id in ["b", "a", "b"] {
+        let count = view.displayRequestCount, stage = try XCTUnwrap(view.itemStage)
+        let chips = layout.timedChips.map(\.frame)
+        XCTAssertEqual(stage.mends.count, 0)
+        for (id, mends) in [("b", 2), ("a", 0), ("b", 2)] {
             board.set(pageId: layout.pageId, items: [try over(id)])
+            XCTAssertFalse(view.layer.needsDisplay(), "no part of the paper is asked for: UIKit would draw all of it")
             let moved = try shown(view)
             XCTAssertEqual(names(view), [id])
+            XCTAssertEqual(stage.mends.count, mends, "one for the event it left, one for the event it came to")
+            XCTAssertTrue(stage.mends.allSatisfy { mend in mend.contents != nil && chips.contains { $0.insetBy(dx: -2, dy: -2).contains(mend.frame) } })
             let afresh = try shown(paper(content, board, source, size: content.size))
             XCTAssertEqual(apart(moved, afresh, by: 3), 0, "over \(id)")
         }
-        XCTAssertEqual(view.displayRequestCount, count, "the whole paper is not drawn again")
+        XCTAssertEqual(view.displayRequestCount, count, "the paper is not drawn again")
+        XCTAssertTrue(view.layer.sublayers?.first === stage.mendsLayer, "under the items")
+        // Laid out again, nothing new: they stay as they are.
+        let mends = stage.mends
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+        XCTAssertTrue(zip(stage.mends, mends).allSatisfy { $0 === $1 && !$0.needsDisplay() })
+        // The paper drawn again for another reason (here the pattern of its memo) has them.
+        view.memoPaper = view.memoPaper == .dots ? .ruled : .dots
+        let drawn = try shown(view)
+        XCTAssertEqual(stage.mends.count, 0)
+        let other = paper(content, board, source, size: content.size)
+        other.memoPaper = view.memoPaper
+        XCTAssertEqual(apart(drawn, try shown(other), by: 0), 0)
+        other.memoPaper = view.memoPaper == .dots ? .ruled : .dots
+        view.memoPaper = other.memoPaper
+        _ = try shown(view)
         // The last item gone: the page is the paper alone.
         board.set(pageId: layout.pageId, items: [])
         let bare = try shown(view)
         XCTAssertNil(view.itemStage)
         XCTAssertEqual(apart(bare, try shown(paper(content, PaperItemsBoard(), source, size: content.size)), by: 0), 0)
+    }
+
+    /// Items moved over every kind of page, at zooms and places between two pixels: the page looks as one made anew. Events that
+    /// overlap have one place together.
+    func testAMovedItemLeavesNoTrace() throws {
+        let events = [event("a", monday, 9, 12), event("b", monday, 10, 13), event("c", wednesday, 9, 11), event("d", wednesday, 10.5, 12)]
+        let october = month(events), november = month([event("n", DayKey(year: 2026, month: 11, day: 3), 9, 10), event("o", DayKey(year: 2026, month: 11, day: 4), 9, 10)], 11)
+        let oneWeek = week(events)
+        let oneDay = DayLayoutEngine.layout(DayLayoutInput(day: wednesday, events: events, inkBottoms: [:], now: now))
+        let pages: [(String, PaperContent, PaperSpan?, any PageLayout, CGFloat, [CGRect])] = [
+            ("month", october.content, nil, october.layout, 0, october.layout.timedChips.map(\.frame)),
+            ("months", october.content, PaperSpan(pages: [october.content, november.content], bands: [], focus: 0), november.layout, PaperSpec.monthWidth, november.layout.timedChips.map(\.frame)),
+            ("week", oneWeek.content, nil, oneWeek.layout, 0, oneWeek.layout.timedBoxes.map(\.frame)),
+            ("day", .day(DayPaperContent(layout: oneDay)), nil, oneDay, 0, oneDay.timedBoxes.map(\.frame)),
+        ]
+        let source = try pictures()
+        for (name, content, span, layout, x, frames) in pages {
+            var exact = 0
+            for (zoom, off) in [(1, CGPoint.zero), (0.61, CGPoint(x: 0.3, y: 0.7)), (2.37, CGPoint(x: 0.21, y: 0.4))] as [(CGFloat, CGPoint)] {
+                let board = PaperItemsBoard(), still = try item(9, at: CGRect(x: 4, y: 4, width: 10, height: 10), on: layout)
+                board.set(pageId: layout.pageId, items: [still])
+                func open() throws -> PaperView {
+                    let view = paper(content, board, source)
+                    if let span { view.span = span }
+                    let first = try XCTUnwrap(frames.first)
+                    look(view, zoom: zoom, at: CGPoint(x: max(0, (x + first.midX) * zoom - 250) + off.x, y: max(0, first.midY * zoom - 250) + off.y))
+                    return view
+                }
+                let view = try open()
+                _ = try shown(view)
+                let count = view.displayRequestCount
+                var drawn = 0
+                for frame in frames + frames.reversed() {
+                    board.set(pageId: layout.pageId, items: [still, try item(1, at: CGRect(x: frame.midX - 5, y: frame.midY - 5, width: 10, height: 10), on: layout)])
+                    let moved = try shown(view), afresh = try shown(try open())
+                    // A window that is no whole number of pixels is stretched: at the edge of a place its pixels mix a little otherwise.
+                    let whole = PaperPixelGrid(size: view.bounds.size, scale: view.contentScaleFactor).isWhole
+                    XCTAssertEqual(apart(moved, afresh, by: whole ? 1 : 24), 0, "\(name) \(zoom)")
+                    exact += whole ? 1 : 0
+                    let mends = try XCTUnwrap(view.itemStage).mends
+                    for (i, mend) in mends.enumerated() { XCTAssertFalse(mends[..<i].contains { $0.place.intersects(mend.place) }, "\(name): apart") }
+                    drawn += mends.count
+                }
+                XCTAssertGreaterThan(drawn, 0, "\(name) \(zoom)")
+                board.set(pageId: layout.pageId, items: [still])
+                _ = try shown(view)
+                XCTAssertEqual(view.itemStage?.mends.count, 0, "\(name): as when the paper was drawn")
+                XCTAssertEqual(view.displayRequestCount, count, "\(name): the paper is not drawn again")
+            }
+            XCTAssertGreaterThan(exact, 0, "\(name): compared pixel by pixel at one zoom at least")
+        }
+    }
+
+    /// Places that meet are drawn as one, so an event may lie in such a place that an item comes to later: the place is then
+    /// drawn again though it stays the same.
+    func testAPlaceIsDrawnAgainForAnotherEventInIt() throws {
+        let tuesday = DayKey(year: 2026, month: 10, day: 6)
+        let (layout, content) = month([event("bar", monday, 0, 72, allDay: true), event("m", monday, 9, 10), event("t", tuesday, 9, 10)])
+        let bar = try XCTUnwrap(layout.allDayBars.first).frame, chips = layout.timedChips.map(\.frame)
+        XCTAssertEqual(chips.count, 2)
+        let board = PaperItemsBoard(), source = try pictures(), zoom: CGFloat = 0.25, size = CGSize(width: 300, height: 300)
+        func dot(_ n: Int, _ x: CGFloat, _ y: CGFloat) throws -> PaperItem { try item(n, at: CGRect(x: x - 5, y: y - 5, width: 10, height: 10), on: layout) }
+        let still = try item(9, at: CGRect(x: 4, y: 4, width: 10, height: 10), on: layout)
+        // On the bar's last day and Monday's chip; then on Tuesday's chip as well, which lies between them.
+        let two = [still, try dot(1, bar.maxX - 20, bar.midY), try dot(2, chips[0].midX, chips[0].midY)]
+        let three = two + [try dot(3, chips[1].midX, chips[1].midY)]
+        board.set(pageId: layout.pageId, items: [still])
+        let view = paper(content, board, source, zoom: zoom, size: size)
+        _ = try shown(view)
+        let stage = try XCTUnwrap(view.itemStage)
+        var places: [CGRect] = []
+        for (items, over) in [(two, ["bar", "m"]), (three, ["bar", "m", "t"]), (two, ["bar", "m"])] {
+            board.set(pageId: layout.pageId, items: items)
+            let moved = try shown(view)
+            XCTAssertEqual(Set(names(view)), Set(over))
+            XCTAssertEqual(stage.mends.count, 1)
+            places += stage.mends.map(\.place)
+            XCTAssertEqual(apart(moved, try shown(paper(content, board, source, zoom: zoom, size: size)), by: 1), 0, "\(over)")
+        }
+        XCTAssertTrue(places.allSatisfy { $0 == places[0] }, "one place all along")
     }
 
     /// The window is bigger than the screen: with the frame only the events on the screen are drawn, the others in the turns

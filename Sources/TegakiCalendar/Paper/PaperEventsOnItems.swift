@@ -8,7 +8,8 @@ import UIKit
 // own (`PaperEventsPiece`): drawn once, shown on the paper and in the canvas over a dark picture (`PaperItemsInCanvas`), and kept
 // until what it shows or its scale changes. So every event is drawn once, and no picture is as big as the window. The window is
 // up to four screens: the pictures off the screen are made in the turns after (`PaperItemsStage.drawTheRest`), or as soon as
-// they come onto it.
+// they come onto it. When an item is moved, the paper is not drawn again: the places of the events it came to or left are drawn
+// over it (`PaperMendLayer`).
 
 /// Which events of the pages a `PaperView` shows lie on items, and which stay with the paper. Made from the content, the items
 /// and the zoom alone, so the paper's `draw` and the layers above it always agree.
@@ -401,9 +402,7 @@ final class PaperEventsPiece {
     }
 
     private static func place(_ group: PaperEventsSplit.Group, in view: PaperView, zoom: CGFloat) -> (PaperEventsPicture, frame: CGRect, whole: Bool)? {
-        let window = view.contentWindow
-        let rect = CGRect(x: group.rect.minX * zoom - window.minX, y: group.rect.minY * zoom - window.minY,
-                          width: group.rect.width * zoom, height: group.rect.height * zoom)
+        let window = view.contentWindow, rect = view.placeInView(group.rect)
         guard rect.intersects(view.bounds) else { return nil }
         let grid = PaperPixelGrid(size: view.bounds.size, scale: view.contentScaleFactor)
         var pixels = grid.pixels(over: rect)
@@ -470,13 +469,10 @@ final class PaperEventsPiece {
         }
         // The canvas's pixels are the points × the scale; only what lies on the picture.
         let grid = PaperPixelGrid(size: CGSize(width: 1, height: 1), scale: view.contentScaleFactor)
-        let window = view.contentWindow, zoom = picture.zoom
-        let rect = CGRect(x: group.rect.minX * zoom - window.minX, y: group.rect.minY * zoom - window.minY,
-                          width: group.rect.width * zoom, height: group.rect.height * zoom)
-        let pixels = grid.pixels(over: rect.intersection(cover).intersection(view.bounds))
+        let pixels = grid.pixels(over: view.placeInView(group.rect).intersection(cover).intersection(view.bounds))
         guard !pixels.isEmpty else { return nil }
         let layer = layer ?? PaperEventsLayer()
-        let made = PaperEventsPicture(group, pixels: pixels, grid: grid, window: window, zoom: zoom)
+        let made = PaperEventsPicture(group, pixels: pixels, grid: grid, window: view.contentWindow, zoom: picture.zoom)
         show(made, in: layer, at: grid.frame(of: pixels).offsetBy(dx: -cover.minX, dy: -cover.minY), of: view, imageOf: nil)
         return layer
     }
@@ -551,6 +547,70 @@ final class PaperEventsLayer: CALayer {
             ctx.translateBy(x: 0, y: bounds.height - picture.size.height / picture.scale)
             ctx.scaleBy(x: 1 / picture.scale, y: 1 / picture.scale)
             picture.draw(in: ctx, view: paper)
+        }
+    }
+}
+
+/// 1.7 (§3.10, 0q-60): a place of the paper as it is now, over the paper's own picture and under the items: since that picture
+/// was made, an item came to an event there (it is above the items now) or left it (it is back in the paper). When an item was
+/// moved, this alone is drawn, not the paper. It goes when the paper is drawn again.
+final class PaperMendLayer: CALayer {
+    private weak var paper: PaperView?
+    /// Its pixels, of the paper's (`grid`).
+    private(set) var place = CGRect.null
+    private var grid: PaperPixelGrid?
+    /// The events above the items that it leaves out.
+    private var above: Set<String> = []
+
+    override init() {
+        super.init()
+        isOpaque = true
+    }
+
+    override init(layer: Any) {
+        super.init(layer: layer)
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    /// No implicit animation (as `PaperEventsLayer`).
+    override func action(forKey event: String) -> CAAction? {
+        nil
+    }
+
+    /// Shows `place` of the paper without the events of `above` that lie there.
+    @MainActor
+    func show(_ place: CGRect, of grid: PaperPixelGrid, in view: PaperView, without above: Set<String>) {
+        let same = paper === view && self.place == place && self.above == above
+        paper = view
+        self.place = place
+        self.grid = grid
+        self.above = above
+        let frame = grid.frame(of: place)
+        if self.frame != frame { self.frame = frame }
+        if contentsScale != grid.scale { contentsScale = grid.scale }
+        if !same { setNeedsDisplay() }
+    }
+
+    override func draw(in ctx: CGContext) {
+        guard let paper, let grid else { return }
+        MainActor.assumeIsolated {
+            UIGraphicsPushContext(ctx)
+            defer { UIGraphicsPopContext() }
+            // The layer's points → its pixels, which end at its bottom (as `PaperEventsLayer`), → the paper's units.
+            let scale = grid.scale, zoom = max(paper.zoomScale, 0.01), big = zoom * scale, window = paper.contentWindow
+            ctx.translateBy(x: 0, y: bounds.height - place.height / scale)
+            ctx.scaleBy(x: 1 / scale, y: 1 / scale)
+            let page = CGPoint(x: -window.minX * scale - place.minX, y: -window.minY * scale + grid.shift - place.minY)
+            ctx.translateBy(x: page.x, y: page.y)
+            ctx.scaleBy(x: big, y: big)
+            // A little more than the place: the ring of an event next to it reaches in.
+            let part = CGRect(x: -page.x / big, y: -page.y / big, width: place.width / big, height: place.height / big).insetBy(dx: -4 / zoom, dy: -4 / zoom)
+            ctx.setFillColor(PaperPalette.paper.cgColor)
+            ctx.fill(part)
+            paper.drawPaperPart(in: ctx, dirty: part, zoom: zoom)
         }
     }
 }
