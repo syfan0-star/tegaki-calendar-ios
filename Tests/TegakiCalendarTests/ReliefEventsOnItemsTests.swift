@@ -303,12 +303,12 @@ final class ReliefEventsOnItemsTests: XCTestCase {
             let groups = view.eventsSplit().groups
             XCTAssertEqual(groups.map { $0.look.boxes.map(\.eventId) }, [[boxes[id].eventId]], "only the event on the item leaves the paper")
             XCTAssertEqual(groups.first?.beside, id == 0 ? [boxes[other].frame] : [], "the slab the shadow reaches")
-            XCTAssertEqual(apart(a, try inOneGo(view), by: 4), 0)
+            XCTAssertEqual(apart(a, try inOneGo(view), by: 3), 0)
             // The event below goes: the picture is made again, with the whole shadow.
             guard id == 0 else { continue }
             view.content = week([events[0]]).content
             XCTAssertEqual(view.eventsSplit().groups.first?.beside, [])
-            XCTAssertEqual(apart(try shown(view), try inOneGo(view), by: 4), 0, "the slab below is gone")
+            XCTAssertEqual(apart(try shown(view), try inOneGo(view), by: 1), 0, "the slab below is gone")
         }
     }
 
@@ -328,6 +328,8 @@ final class ReliefEventsOnItemsTests: XCTestCase {
                     XCTAssertEqual(groups.count, frames.count)
                     for (group, frame) in zip(groups, frames) {
                         XCTAssertTrue(group.rect.contains(frame), "the slab with its side")
+                        let edge = (relief.increasedContrast ? ReliefPalette.increasedEdgeWidth : 0.5) / 2 / zoom
+                        XCTAssertEqual(frame.minX - group.rect.minX, edge, accuracy: 0.001, "half its edge")
                         if content.kind == .week {
                             let drop = CGFloat((relief.eventRelief[group.look.boxes[0].eventId]?.level ?? .one).rawValue + 2) / zoom
                             XCTAssertGreaterThan(group.rect.maxY - frame.maxY, frame.height * zoom > 31 ? min(drop, 5.4 / zoom) - 0.01 : 0, "the shadow below it")
@@ -354,6 +356,23 @@ final class ReliefEventsOnItemsTests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// A part of the paper drawn alone (a mend) holds the shadow that falls into it from an event above it.
+    func testAPartHoldsTheShadowOfAnEventAboveIt() throws {
+        let events = [event("e", monday, 9, 11)], (layout, content) = week(events), frame = try XCTUnwrap(layout.timedBoxes.first).frame
+        let relief = ReliefStyle(eventRelief: ["e": EventRelief(level: .three)])
+        let view = paper(content, PaperItemsBoard(), try pictures(), relief: relief)
+        let below = CGRect(x: frame.minX, y: frame.maxY, width: frame.width, height: 12), all = CGRect(x: 0, y: frame.minY - 20, width: 1_000, height: frame.height + 60)
+        func drawn(_ dirty: CGRect) throws -> [UInt8] {
+            try pixels(below.size, opaque: false) { ctx in
+                ctx.translateBy(x: -below.minX, y: -below.minY)
+                Self.draw(content, in: ctx, dirty: dirty, view: view, under: [], onClear: true)
+            }
+        }
+        let part = try drawn(below)
+        XCTAssertTrue(part.contains { $0 > 0 }, "the shadow")
+        XCTAssertEqual(apart(part, try drawn(all), by: 0), 0)
     }
 
     // MARK: - What is kept
