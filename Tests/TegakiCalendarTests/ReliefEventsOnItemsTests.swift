@@ -304,6 +304,11 @@ final class ReliefEventsOnItemsTests: XCTestCase {
             XCTAssertEqual(groups.map { $0.look.boxes.map(\.eventId) }, [[boxes[id].eventId]], "only the event on the item leaves the paper")
             XCTAssertEqual(groups.first?.beside, id == 0 ? [boxes[other].frame] : [], "the slab the shadow reaches")
             XCTAssertEqual(apart(a, try inOneGo(view), by: 4), 0)
+            // The event below goes: the picture is made again, with the whole shadow.
+            guard id == 0 else { continue }
+            view.content = week([events[0]]).content
+            XCTAssertEqual(view.eventsSplit().groups.first?.beside, [])
+            XCTAssertEqual(apart(try shown(view), try inOneGo(view), by: 4), 0, "the slab below is gone")
         }
     }
 
