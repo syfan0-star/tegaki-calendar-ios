@@ -355,6 +355,9 @@ struct DaySpokenDate: ViewModifier {
 /// over the canvas with the canvas's own coordinates (its bounds begin at the content offset), and it answers with what the
 /// canvas was last given: the same list, gone when the canvas's is. The canvas's lines are read after it, as before.
 ///
+/// VoiceOver scrolls for an element only a scroll view above it, and the canvas lies beside this view: so the paper follows the
+/// element VoiceOver goes to here (`focusCame`), and VoiceOver's scroll gestures on it are handed to the canvas.
+///
 /// It takes no touch, draws nothing and is made only while the days speak (VoiceOver or Switch Control).
 final class SpokenPaperView: UIView {
     private weak var canvas: UIScrollView?
@@ -382,6 +385,7 @@ final class SpokenPaperView: UIView {
         scrolling = canvas.observe(\.contentOffset) { [weak self] _, _ in
             MainActor.assumeIsolated { self?.follow() }
         }
+        NotificationCenter.default.addObserver(self, selector: #selector(focusCame(_:)), name: UIAccessibility.elementFocusedNotification, object: nil)
     }
 
     required init?(coder: NSCoder) {
@@ -398,6 +402,47 @@ final class SpokenPaperView: UIView {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         nil
     }
+
+    // MARK: The paper follows VoiceOver
+
+    /// Tells VoiceOver that its element moved.
+    var moved: (UIAccessibilityElement) -> Void = { UIAccessibility.post(notification: .layoutChanged, argument: $0) }
+
+    /// VoiceOver (or Switch Control) went to an element. One of this view's that is not wholly on the screen: the paper comes to it.
+    @objc private func focusCame(_ note: Notification) {
+        guard let canvas, let element = note.userInfo?[UIAccessibility.focusedElementUserInfoKey] as? UIAccessibilityElement,
+              (element.accessibilityContainer as AnyObject?) === self else { return }
+        let insets = canvas.adjustedContentInset
+        let shown = canvas.bounds.inset(by: insets)
+        let by = Self.step(toShow: element.accessibilityFrameInContainerSpace, in: shown)
+        let was = canvas.contentOffset
+        let to = CGPoint(x: min(max(was.x + by.dx, -insets.left), max(-insets.left, canvas.contentSize.width + insets.right - canvas.bounds.width)),
+                         y: min(max(was.y + by.dy, -insets.top), max(-insets.top, canvas.contentSize.height + insets.bottom - canvas.bounds.height)))
+        guard by != .zero, to != was else { return }
+        canvas.setContentOffset(to, animated: false)
+        follow()
+        // Told again for the same element, it is on the screen and nothing moves.
+        if canvas.contentOffset != was { moved(element) }
+    }
+
+    /// The least move of `shown` that has `frame` in it; for a frame longer than `shown`, that fills it with the frame.
+    static func step(toShow frame: CGRect, in shown: CGRect) -> CGVector {
+        guard !frame.isNull, !frame.isInfinite, shown.width > 0, shown.height > 0 else { return .zero }
+        func least(_ low: CGFloat, _ high: CGFloat, _ from: CGFloat, _ to: CGFloat) -> CGFloat {
+            let start = low - from, end = high - to
+            // Both ends inside, or both beyond (a longer frame that fills what shows): there already.
+            if start >= -0.5 && end <= 0.5 || start <= 0.5 && end >= -0.5 { return 0 }
+            return abs(start) < abs(end) ? start : end
+        }
+        return CGVector(dx: least(frame.minX, frame.maxX, shown.minX, shown.maxX), dy: least(frame.minY, frame.maxY, shown.minY, shown.maxY))
+    }
+
+    /// VoiceOver's three fingers on an element of this view: the paper's own scroll.
+    override func accessibilityScroll(_ direction: UIAccessibilityScrollDirection) -> Bool {
+        canvas?.accessibilityScroll(direction) ?? false
+    }
+
+    // MARK: The elements
 
     /// What the canvas was given; nil when it gives that itself (each element once) or was given nothing.
     override var accessibilityElements: [Any]? {

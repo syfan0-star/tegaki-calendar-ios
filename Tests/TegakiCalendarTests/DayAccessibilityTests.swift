@@ -379,6 +379,11 @@ final class DayAccessibilityTests: XCTestCase {
             get { answer ?? super.accessibilityElements }
             set { super.accessibilityElements = newValue }
         }
+        var gestures: [UIAccessibilityScrollDirection] = []
+        override func accessibilityScroll(_ direction: UIAccessibilityScrollDirection) -> Bool {
+            gestures.append(direction)
+            return true
+        }
     }
 
     /// The elements put on a canvas that answers with its own lines are given by the clear view over it: the same list, in the
@@ -430,6 +435,74 @@ final class DayAccessibilityTests: XCTestCase {
         XCTAssertEqual(place.accessibilityElements?.count, 2, "no lines: the list all the same")
         canvas.accessibilityElements = nil
         XCTAssertNil(place.accessibilityElements, "taken off the canvas: gone")
+    }
+
+    /// VoiceOver goes to a day out of sight (a zoomed page): the paper comes to it by the least move, the element is told of once, and the
+    /// view's coordinates stay the canvas's. A day in sight, the element of another view and a notice without one move nothing.
+    func testThePaperFollowsVoiceOver() throws {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: 500)), canvas = AnsweringCanvas(frame: host.bounds)
+        canvas.contentInsetAdjustmentBehavior = .never
+        host.addSubview(canvas)
+        canvas.contentSize = CGSize(width: 1_200, height: 2_000)
+        canvas.contentInset = UIEdgeInsets(top: 0, left: 0, bottom: 60, right: 0)
+        let place = try XCTUnwrap(SpokenPaperView.place(for: canvas) as? SpokenPaperView)
+        var told: [UIAccessibilityElement] = []
+        func focus(_ element: Any?) {
+            NotificationCenter.default.post(name: UIAccessibility.elementFocusedNotification, object: nil,
+                                            userInfo: element.map { [UIAccessibility.focusedElementUserInfoKey: $0] })
+        }
+        place.moved = {
+            told.append($0)
+            focus($0)  // VoiceOver is on it again
+        }
+        func day(_ rect: CGRect, in container: UIView) throws -> UIAccessibilityElement {
+            try XCTUnwrap(DayAccessibility.elements([item("day:2027-03-08", rect)], zoom: 2, container: container) { _, _, _ in true }.first)
+        }
+
+        let right = try day(CGRect(x: 300, y: 50, width: 80, height: 60), in: place)  // on the canvas: 600…760, 100…220
+        focus(right)
+        XCTAssertEqual(canvas.contentOffset, CGPoint(x: 360, y: 0))
+        XCTAssertEqual(place.bounds.origin, canvas.contentOffset)
+        XCTAssertEqual(told.count, 1)
+        XCTAssertTrue(told.first === right)
+        focus(right)
+        XCTAssertEqual(told.count, 1, "it is on the screen")
+
+        focus(try day(CGRect(x: 100, y: 900, width: 80, height: 60), in: place))  // 200…360, 1800…1920
+        XCTAssertEqual(canvas.contentOffset, CGPoint(x: 200, y: 1_480), "clear of the inset at the bottom")
+        focus(try day(CGRect(x: 0, y: 930, width: 500, height: 40), in: place))  // wider than the screen, which it fills
+        XCTAssertEqual(canvas.contentOffset, CGPoint(x: 200, y: 1_500))
+        XCTAssertEqual(told.count, 3)
+
+        focus(try day(CGRect(x: 0, y: 0, width: 80, height: 60), in: canvas))
+        focus(UIView())
+        focus(nil)
+        XCTAssertEqual(canvas.contentOffset, CGPoint(x: 200, y: 1_500), "not this view's")
+        XCTAssertEqual(told.count, 3)
+
+        XCTAssertTrue(place.accessibilityScroll(.down))
+        XCTAssertEqual(canvas.gestures, [.down], "three fingers scroll the paper")
+    }
+
+    /// The least move along each side: none for a frame in sight or one that fills the screen, else the nearer edge.
+    func testTheLeastMoveToAFrame() {
+        let shown = CGRect(x: 100, y: 100, width: 300, height: 400)
+        func step(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGVector {
+            SpokenPaperView.step(toShow: CGRect(x: x, y: y, width: w, height: h), in: shown)
+        }
+        XCTAssertEqual(step(120, 150, 100, 100), .zero)
+        XCTAssertEqual(step(100, 100, 300, 400), .zero)
+        XCTAssertEqual(step(60, 80, 100, 100), CGVector(dx: -40, dy: -20))
+        XCTAssertEqual(step(350, 450, 100, 100), CGVector(dx: 50, dy: 50))
+        XCTAssertEqual(step(0, 0, 900, 900), .zero, "it fills the screen")
+        XCTAssertEqual(step(500, 100, 600, 400), CGVector(dx: 400, dy: 0), "from its near edge")
+        XCTAssertEqual(step(-900, 100, 600, 400), CGVector(dx: -700, dy: 0))
+        for frame in [CGRect(x: 60, y: 80, width: 100, height: 100), CGRect(x: 500, y: 100, width: 600, height: 400), CGRect(x: -900, y: 0, width: 600, height: 20)] {
+            let by = SpokenPaperView.step(toShow: frame, in: shown)
+            XCTAssertEqual(SpokenPaperView.step(toShow: frame, in: shown.offsetBy(dx: by.dx, dy: by.dy)), .zero, "there after one move")
+        }
+        XCTAssertEqual(SpokenPaperView.step(toShow: .null, in: shown), .zero)
+        XCTAssertEqual(SpokenPaperView.step(toShow: CGRect(x: 0, y: 0, width: 9, height: 9), in: .zero), .zero)
     }
 
     /// A plain view (the tests') and a canvas alone stay the elements' container themselves.
