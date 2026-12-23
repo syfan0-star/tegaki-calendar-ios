@@ -713,6 +713,9 @@ V と S が D1v・D1c で足す仮の訳は、この表の字にします（D2 �
 | 17. 以前の終日欄の手書きを戻す（`relief.bandRestore.title`） | Bring Back Old All-Day Handwriting | 将以前的手写内容移回全天栏 | 將以前的手寫內容移回整天欄 | 이전 종일 칸의 손글씨 되돌리기 | Rétablir l’ancienne écriture manuscrite de « Journée entière » | Frühere Handschrift aus „Ganztägig“ zurückholen | Recuperar la escritura a mano antigua de la zona de todo el día | Ripristina la vecchia scrittura a mano di “Tutto il giorno” | Restaurar a escrita à mão antiga da área de dia inteiro |
 | 18. この日の中身（項目のメニュー。`item.menu.dayContents`） | Contents of This Day | 这一天的内容 | 這一天的內容 | 이날의 내용 | Contenu de ce jour | Inhalt dieses Tages | Contenido de este día | Contenuto di questo giorno | Conteúdo deste dia |
 | 19. 表示（設定の節。`relief.header`） | Display | 显示 | 顯示 | 화면 표시 | Affichage | Anzeige | Visualización | Visualizzazione | Exibição |
+| 20. 戻す（昔の手書きを終日の欄へ。`band.restore.restore`） | Restore | 移回 | 移回 | 되돌리기 | Remettre | Zurückholen | Recuperar | Ripristina | Restaurar |
+| 21. Apple のマップのサービス（`onboarding.access.text`・許可・プライバシーの文） | Apple’s Maps service | Apple 的地图服务 | Apple 的地圖服務 | Apple의 지도 서비스 | service de cartographie d’Apple | Kartendienst von Apple | servicio de mapas de Apple | servizio di mappe di Apple | serviço de mapas da Apple |
+| 22. 手書きあり（読み上げの日。`day.spoken.ink`） | handwriting | 有手写内容 | 有手寫內容 | 손글씨 있음 | écriture manuscrite | Handschrift | escritura a mano | scrittura a mano | escrita à mão |
 
 ### 決めたこと
 
@@ -721,6 +724,8 @@ V と S が D1v・D1c で足す仮の訳は、この表の字にします（D2 �
 - **de の「カードの余白」は、日付が付く所は Rand der Tageskarte・Rand einer Terminkarte**、短い札（`card.source.margin`）は Kartenrand です。
 - **手書き・写真・文字の札・メモ・予定は、今のアプリの語です**（§2・1.7 のキー）。新しい語を作りません。
 - 「済み」の札（`card.chip.done`）は、予定が終わった印です。en は Done、ほかの言語は iOS の「終了」の語（已结束・종료됨・Terminé・Beendet・Finalizado・Terminato・Encerrado）です。やる事を済ませた印ではありません。
+- **fr の「戻す」のボタンは Remettre です**。Rétablir は ↷「やり直す」の語（`toolbar.redo`）で、隣の Annuler が ↶「取り消す」と同じ字だからです。設定の行の題（17）は Rétablir のままです。
+- **場所の送り先は「Apple のマップのサービス」**と書き、「Apple」だけにしません（中国本土では一部をほかの会社が行うと、Apple の公開の文にあるため）。店の文（`docs/store/`）には、この名前を書きません（会社とサービスの名前を書かない決まり）。
 
 ### 確かめていないこと
 
