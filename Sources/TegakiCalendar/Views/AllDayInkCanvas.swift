@@ -168,9 +168,16 @@ struct AllDayInkBand: View {
             .frame(width: width, height: frame.visibleHeight, alignment: .topLeading)
             .overlay(alignment: .topLeading) { selectionMenu(frame) }
             if let restore = host.restore {
-                restore.frame(width: width, height: BandRestoreRow.height)
+                placed(restore).frame(width: width, height: BandRestoreRow.height)
             }
         }
+    }
+
+    /// The row of the old handwriting on this band's ground.
+    private func placed(_ restore: BandRestoreRow) -> BandRestoreRow {
+        var row = restore
+        row.ground = BandRestoreGround(relief: view.relief != nil, paperWidth: view.paperWidth, viewport: view.viewport)
+        return row
     }
 
     private func currentFrame() -> BandInkFrame {

@@ -207,8 +207,14 @@ extension ScreenPaths {
 
 /// The small row at the band's bottom, and the question it opens under itself: the lines on a soft light, what will happen, 「戻す」 and
 /// 「やめる」.
+///
+/// The words lie on a slip of the slabs' paper, light in Dark Mode too; its ground is the band's (`BandRestoreGround`), so with the relief
+/// on it ends where the paper ends.
 struct BandRestoreRow: View {
     static let height: CGFloat = 32
+    /// The slip's and the question's margin from the window's side, and their greatest width (pt)【仮】.
+    static let margin: CGFloat = 8
+    static let widest: CGFloat = 420
 
     /// The candidates on the shown page and the picture of them.
     var strokes: [InkStroke]
@@ -216,25 +222,48 @@ struct BandRestoreRow: View {
     var onOpen: () -> Void
     var onClose: () -> Void
     var onRestore: () -> Void
+    /// The band it lies in (`AllDayInkBand`).
+    var ground = BandRestoreGround()
 
     var body: some View {
-        HStack(spacing: 8) {
+        slip
+            .padding(.vertical, 3)
+            .frame(maxWidth: Self.widest, alignment: .leading)
+            .padding(.horizontal, Self.margin)
+            .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .leading)
+            .background { ground }
+            .overlay(alignment: .topLeading) {
+                if asking {
+                    BandRestoreQuestion(strokes: strokes, onRestore: { asking = false; onRestore() }, onCancel: { asking = false })
+                        .padding(Self.margin)
+                        .offset(y: Self.height)
+                }
+            }
+    }
+
+    private var slip: some View {
+        HStack(spacing: 0) {
             Button {
                 onOpen()
                 asking = true
             } label: {
-                Label(L.text("band.restore.row"), systemImage: "arrow.uturn.up")
-                    .font(.footnote)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .frame(maxHeight: .infinity)
-                    .contentShape(Rectangle())
+                Label {
+                    Text(L.text("band.restore.row")).foregroundStyle(CardLook.ink1)
+                } icon: {
+                    Image(systemName: "arrow.uturn.up").foregroundStyle(CardLook.accent)
+                }
+                .font(.footnote)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.leading, 12)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
             }
             .accessibilityIdentifier("band.restore.row")
-            Spacer(minLength: 0)
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.footnote)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(CardLook.ink2)
                     .frame(width: 44)
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
@@ -243,22 +272,52 @@ struct BandRestoreRow: View {
             .accessibilityIdentifier("band.restore.close")
         }
         .buttonStyle(.plain)
-        .foregroundStyle(Color(uiColor: PaperPalette.ink3))
-        .padding(.leading, 12)
-        .frame(height: Self.height)
-        .background(Color(uiColor: PaperPalette.paper))
-        .overlay(alignment: .bottom) { Rectangle().fill(Color(uiColor: PaperPalette.lineStrong)).frame(height: 1) }
-        .overlay(alignment: .topLeading) {
-            if asking {
-                BandRestoreQuestion(strokes: strokes, onRestore: { asking = false; onRestore() }, onCancel: { asking = false })
-                    .padding(8)
-                    .offset(y: Self.height)
+        .background { BandRestorePaper(shape: Capsule(), shadow: 2) }
+    }
+}
+
+/// What the row lies on: the band's own ground and the line under it (`paperGround`, `bandLine`).
+struct BandRestoreGround: View {
+    var relief = false
+    /// The width of the paper under the band (lu).
+    var paperWidth: CGFloat = 0
+    var viewport = PaperViewport.zero
+
+    var body: some View {
+        Group {
+            if relief {
+                ReliefStrip(color: ReliefInk.paper, paperWidth: paperWidth, viewport: viewport)
+            } else {
+                Color(uiColor: PaperPalette.paper)
             }
+        }
+        .overlay(alignment: .bottom) {
+            Group {
+                if relief {
+                    ReliefStrip(color: ReliefInk.lineStrong, beside: .clear, paperWidth: paperWidth, viewport: viewport)
+                } else {
+                    Color(uiColor: PaperPalette.lineStrong)
+                }
+            }
+            .frame(height: 1)
         }
     }
 }
 
-/// The question under the row.
+/// The slip's and the question's own paper: the face of a slab with its hairline and its warm shadow.
+private struct BandRestorePaper<S: InsettableShape>: View {
+    var shape: S
+    /// How far the shadow reaches (pt).
+    var shadow: CGFloat
+
+    var body: some View {
+        shape.fill(CardLook.face)
+            .shadow(color: Color(uiColor: ReliefInk.shadowBrown).opacity(0.22), radius: shadow, y: shadow / 2)
+            .overlay(shape.strokeBorder(CardLook.line, lineWidth: CardLook.edge))
+    }
+}
+
+/// The question under the row. It is paper too: the picture's dark ink is read on it in Dark Mode as in the light one.
 struct BandRestoreQuestion: View {
     var strokes: [InkStroke]
     var onRestore: () -> Void
@@ -270,29 +329,32 @@ struct BandRestoreQuestion: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     Image(uiImage: picture)
                         .padding(8)
-                        .background(Color(uiColor: PaperPalette.accent).opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+                        .background(CardLook.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: CardLook.smallCorner, style: .continuous))
                 }
                 .frame(maxHeight: 88)
                 .accessibilityHidden(true)
             }
-            Text(L.text("band.restore.question")).font(.footnote)
-            Text(L.text("band.restore.otherDevice")).font(.caption).foregroundStyle(.secondary)
+            Text(L.text("band.restore.question")).font(.subheadline.weight(.semibold))
+            Text(L.text("band.restore.otherDevice")).font(.footnote).foregroundStyle(CardLook.ink2)
             HStack {
                 Button(L.text("band.restore.cancel"), role: .cancel, action: onCancel)
+                    .cardButton()
                     .accessibilityIdentifier("band.restore.cancel")
                 Spacer()
                 Button(L.text("band.restore.restore"), action: onRestore)
                     .buttonStyle(.borderedProminent)
+                    .foregroundStyle(.white)
                     .accessibilityIdentifier("band.restore.restore")
             }
-            .buttonStyle(.bordered)
+            .padding(.top, 2)
         }
         // The panel hangs under a row of 32 pt: its words are never cut to what the row has (the other device's warning is among them).
         .fixedSize(horizontal: false, vertical: true)
-        .padding(12)
-        .frame(maxWidth: 420, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-        .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
+        .padding(16)
+        .frame(maxWidth: BandRestoreRow.widest, alignment: .leading)
+        .cardInk()
+        .background { BandRestorePaper(shape: RoundedRectangle(cornerRadius: 16, style: .continuous), shadow: 14) }
+        .environment(\.colorScheme, .light)
     }
 
     /// The lines as they lie on the grid.
