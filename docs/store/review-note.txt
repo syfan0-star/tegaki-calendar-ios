@@ -3,13 +3,13 @@ No sign-in, no account creation and no demo account are needed.
 What is new in 1.8
 1. Days with events or handwriting (year and month pages) and events (week and day pages) look raised. Tapped with a finger, they flip over and open as a card with the events, their notes and places, photos and handwriting. While "Use Finger" is off, resting a finger on one and then moving up also opens it.
 2. Handwriting also works in the all-day area of week and day pages and in the "Margin" of each card. It is stored and synced like all other handwriting.
-3. Cards show a still map (MKMapSnapshotter) of an event's place. For this, the place's text or coordinates go to Apple Maps, only when a card is opened; the developer receives nothing. No new permission (none for location); App Privacy stays "Data Not Collected".
+3. Cards show a still map (MKMapSnapshotter) of an event's place. For this, the place's text and coordinates go to Apple Maps, only when a card is opened; the developer receives nothing. No new permission (none for location); App Privacy stays "Data Not Collected".
 4. To check: tap an event on a week page, then write in the card's "Margin".
 5. Earlier: 1.7 added "Insert" for photos (PhotosPicker; no photo library permission), PDFs, image files and typed text labels on day, week and month pages.
 
 The app follows the device language (10 languages since 1.2; any other language shows English). Per-app language: Settings > Apps > Tegaki > Language.
 
-To test: add 2 or 3 events (one all-day, one timed) in the Calendar app, then open the app. The events appear on the month, week, day and year pages, and you can write on them with Apple Pencil, or with a finger after turning on "Use Finger" (in the toolbar or in Settings > Input). Handwriting also works with no events and without iCloud.
+To test: add 2 or 3 events (one all-day, one timed with a location) in the Calendar app, then open the app. The events appear on the month, week, day and year pages, and you can write on them with Apple Pencil, or with a finger after turning on "Use Finger" (in the toolbar or in Settings > Input). Handwriting also works with no events and without iCloud.
 
 Subscriptions and prices are unchanged (com.syfan0.tegakicalendar.monthly and .yearly, auto-renewable, 14-day free trial). The purchase screen appears once after the first-time guide, and it also opens from the View Only badge in the header and from Settings > Purchase. Restore: Settings > Purchase > Restore Purchases. Links to the Terms of Service, the Privacy Policy and Apple's standard EULA are on the purchase screen and in Settings > About. The Japanese Terms of Service and Privacy Policy are the governing text; the English pages are translations for convenience and say so.
 
@@ -27,4 +27,4 @@ https://syfan0-star.github.io/tegaki-calendar/app/privacy.html
 https://syfan0-star.github.io/tegaki-calendar/app/support.html
 
 --- 日本語の要約 ---
-年・月の日と週・日の予定が紙から浮き、押すと裏返ってカード（予定・メモ・地図・写真・手書き）が開く。終日の欄とカードの余白に書ける。地図の絵のため、カードを開いた時だけ場所の字か座標を Apple のマップへ送る（開発者は受け取らない）。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
+年・月の日と週・日の予定が紙から浮き、押すと裏返ってカード（予定・メモ・地図・写真・手書き）が開く。終日の欄とカードの余白に書ける。地図の絵のため、カードを開いた時だけ場所の字や座標を Apple のマップへ送る（開発者は受け取らない）。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
