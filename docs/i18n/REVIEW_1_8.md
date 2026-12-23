@@ -245,6 +245,38 @@ ja の元（`docs/store/ja/whatsnew.txt`。source-ja は同じ 5 つの点 → �
 | 4 | 紙と予定が、より落ち着いた新しい配色に替わりました。 以前の平面の紙と色のほうが好きなら、アプリの設定で元に変えられます。 | ○（「平面紙張」が硬い） |
 | 5 | iPad と iPhone を両方とも 1.8 に更新してください。 1.7 とそれより前のバージョンの機器では、終日の欄とカードに書いた手書きの内容は表示されません(削除されることはありません)。 | ○（「不會」が続く） |
 
+### 1.13 元を見ない逆翻訳（紙 3。今の字、2026-12-24）
+
+新機能の文（en-US を含む 10 の言語で 50 行）、SUPPORT.en の新しい行と替えた行（59）、PRIVACY.en の替えた段（9）、宣伝の文の英語の案（1）を、[REVIEW.md](REVIEW.md) の 31.16（枝 `r18-w-int3`）と同じ役が同じ紙から訳し戻しました。約束と弱い所も 31.16 と同じです。
+
+| 文 | 行 | ○ | △ | × |
+| --- | --- | --- | --- | --- |
+| 新機能の文（10 言語 × 5 点） | 50 | 50 | 0 | 0 |
+| SUPPORT.en | 59 | 57 | 2 | 0 |
+| PRIVACY.en | 9 | 8 | 1 | 0 |
+| 宣伝の文の案 | 1 | 1 | 0 | 0 |
+
+**△ の行（3）**
+
+| 番号 | 所 | 今の字 | 元を見ない逆翻訳 | 判定 | 理由 | 替えるなら |
+| --- | --- | --- | --- | --- | --- | --- |
+| 286 | SUPPORT.en の 304 行 | - Apple Pencil is still for writing. Tapping with Apple Pencil does not open cards on the paper (you can write over events in the all-day area, too). | - Apple Pencil は今までどおり書くための物です。Apple Pencil でタップしても、紙の上のカードは開きません（終日エリアの予定の上にも書けます）。 〔二通り〕「does not open cards on the paper」は「紙の上でカードを開かない」とも「紙の上にあるカードを開かない」とも読める | △ | 「紙の上でカードを開かない」「紙の上にあるカードを開かない」の 2 通りに読める | - Apple Pencil is still for writing. Tapping a day or an event on the paper with Apple Pencil does not open its card (you can write over events in the all-day area, too). |
+| 299 | SUPPORT.en の 321 行 | - Only when you open a year or month page for the first time in version 1.8, the thickness of the raised cells may change a little later. | - バージョン 1.8 で年や月のページを初めて開いた時だけ、盛り上がったマスの厚みが少し遅れて変わることがあります。 〔二通り〕「may change a little later」は「少し後で変わる」とも「後で少し変わる」とも読める | △ | change a little later は「少し変わる」とも「少し後で変わる」とも読める。文の頭の Only when も硬い | - Only the first time you open a year or month page in version 1.8, the thickness of the raised cells may change a moment after the page appears. |
+| 333 | PRIVACY.en の 51 行 | - **What it is not used for**: The App never sends the contents of events outside the device (to the developer or anyone else) (there are two exceptions: to show a map on a card, only the place of the event is sent to Apple's Maps service, as described in the next item; and you can send a PDF you made with “Export Handwriting” to the place you choose, and the PDF contains the events on the page th… | - **使わない目的**: アプリが予定の内容をデバイスの外へ（開発者にもほかの誰にも）送ることは決してありません（例外が 2 つあります: カードに地図を出すために、次の項目で説明するとおり、予定の場所だけが Apple の地図サービスに送られます。また、「手書きを書き出す」で作った PDF をあなたが選んだ場所へ送れ、その PDF には開いているページの予定が入ります（第 4 条））。あなたが使っていない間に、アプリが勝手に予定を作ったり変えたりすることは決してありません。 〔不自然〕「never」のすぐ後に「例外が 2 つ」と続くので、少し引っかかる | △ | never のすぐ後に「例外が 2 つ」が来る | - **What it is not used for**: The App does not send the contents of events outside the device (to the developer or anyone else), with two exceptions: to show a map on a card, only the place of the event is sent to Apple's Maps service, as described in the next item; and you can send a PDF you made with “Export Handwriting” to the place you choose, and the PDF contains the events on the page that is open (Section 4). It never creates or changes events on its own while you are not using it. |
+
+**○ にしたが、書き留めた行**
+
+| 番号 | 所 | 理由 |
+| --- | --- | --- |
+| 271 | pt-PT 4 点目 | アプリの画面はブラジルの字で出るので Ajustes › Exibição で合う（GLOSSARY §1 の pt-PT） |
+| 298 | en SUPPORT.en の 320 行 | 逆翻訳の「紙とマス」は、訳し戻した役の読み違い（英語は the paper and the cards で、ja の「紙とカード」と同じ） |
+| 338 | en 宣伝の文の案 | 案（既定は使わない）。ja の案とは別に書いた英語で、英語の訳し戻し（PROMO_1_8 の 1）と同じ意味 |
+
+- 新機能の文が引くボタンの名前（予定を編集・開く・余白・終日・設定 › 表示）は、10 言語ともアプリの今の字と同じでした。
+- fr-CA は fr-FR、es-MX は es-ES と 5 点とも同じ字、en-GB・en-AU・en-CA は en-US の写しです（es-MX だけ、この役が字を比べた）。
+- PRIVACY.en の 51 行を替える時は、本人の承認を待っている下書きの一部なので、同じ確認の中で伺います。
+- **後で直した所（2026-12-24）**: SUPPORT.en の 304・321 行を「替えるなら」の字に、313 行の引用を、替えたアプリの字「Show on Original Page」にしました。PRIVACY.en の 51 行は替えていません（本人の承認を待つ下書きの一部。上の字で伺う）。SUPPORT 日英の VoiceOver の節の「予定のカードを開くとき」は、カードの作りに合わせて「日のカードの中の予定をダブルタップ」にしました（予定は読み上げで 1 つのボタンになり、「開く ›」は読み上げに出ない）。
+
 ## 2. 引いたアプリの語
 
 引用符で囲んだ語は 3 つ（`tools/l10n`。`r18-w-int3` の 7399bf7c の字）。
@@ -385,7 +417,7 @@ ja の元（`docs/store/ja/whatsnew.txt`。source-ja は同じ 5 つの点 → �
 | C32 | ダークモードでも、紙とカードは明るいまま（**字も地図も読める**） | SUPPORT 1 | 今の読みでは、カードの面だけが明るく、字の色と地図は暗い設定に従う見込み。画面で見てから V |
 | C33 | 「視差効果を減らす」では、裏返る代わりに静かに現れる | SUPPORT 1 | `FlipCardHost` の動きの道 |
 | C34 | VoiceOver: 日の読み方の例・ダブルタップで日のカード・週と日の上の日付・年と月と週のアクション「この日のページへ」 | SUPPORT 3 | `DayAccessibility`・`DaySpokenDate`（`r18-w-y`） |
-| C35 | VoiceOver: 予定そのもののダブルタップは直す画面・終日の欄のアクション「この予定の中身」 | SUPPORT 3 | `EventAccessibility`・`BandBarSpoken` |
+| C35 | VoiceOver: 紙の予定そのもののダブルタップは直す画面・日のカードの中の予定のダブルタップは予定のカード（アクションに「予定を編集」）・終日の欄のアクション「この予定の中身」 | SUPPORT 3 | `EventAccessibility`・`DayCardView`・`BandBarSpoken` |
 | C36 | VoiceOver: 「前の日」「次の日」は年と月から開いた日のカード・日付のボタンで日のカードへ戻る・「閉じる」 | SUPPORT 3 | `FlipCardHost`（`header.previous.day`・`header.next.day`） |
 
 ## 7. 外して出す時に切る文（契約 §8.5 の `ReliefFeatures`）

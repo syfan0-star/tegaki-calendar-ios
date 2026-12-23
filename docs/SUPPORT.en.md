@@ -301,7 +301,7 @@ Opening a card:
 - On the week and day pages, put your finger on a date at the top and move it up to open that day's card. What you wrote on the page that is open is not on the card, because you can read it on that page. Tapping the date still goes to the day page.
 - To go to the day page, tap “Go to This Day’s Page” on the card, or double-tap the day's cell. On the month page, you can also tap the date number.
 - When “Use Finger” is off (the starting setting on iPad), you can also put your finger on a raised part, rest it for a moment and then move it up. To stop partway, move your finger back down and lift it.
-- Apple Pencil is still for writing. Tapping with Apple Pencil does not open cards on the paper (you can write over events in the all-day area, too).
+- Apple Pencil is still for writing. Tapping a day or an event on the paper with Apple Pencil does not open its card (you can write over events in the all-day area, too).
 
 On a card:
 
@@ -310,7 +310,7 @@ On a card:
 - Tap a photo or PDF to see it large, or tap a text label to edit its text. To move or delete one, touch and hold it, choose “Show on the Paper”, and do it on the page where it was inserted.
 - When an event has a place, a small map appears. To find the place and make the picture of the map, the text in the event's location and its coordinates (sometimes only one of them) are sent to Apple's Maps service, only when you open a card (they are not sent to the developer). On a day card, this is for the places of that day's events. The App does not ask for permission to use your location.
 - When there is no connection or the place is not found, only “Open in Maps” appears instead of the map.
-- On a card, you can only look at what you wrote on other pages. To change it, touch and hold it and choose “Show on Its Page” to open the page it is on.
+- On a card, you can only look at what you wrote on other pages. To change it, touch and hold it and choose “Show on Original Page” to open the page it is on.
 - In View Only, you can also open cards and look at them. You cannot change events or write on cards.
 
 Changing the look:
@@ -318,7 +318,7 @@ Changing the look:
 - Turn off “Raised Cells” in Settings > Display to go back to the flat paper and colors of version 1.7 and earlier (the setting is for this device only). Even when it is off, tapping still opens cards, and you can still write in the all-day area.
 - When Settings > Accessibility > Motion > Reduce Motion is on in iOS or iPadOS, cards appear quietly instead of flipping over.
 - In Dark Mode, the paper and the cards stay light.
-- Only when you open a year or month page for the first time in version 1.8, the thickness of the raised cells may change a little later.
+- Only the first time you open a year or month page in version 1.8, the thickness of the raised cells may change a moment after the page appears.
 - A PDF made with “This Page as PDF” still shows flat paper.
 
 ### How do I write in the all-day area and on cards?
@@ -356,7 +356,7 @@ From version 1.8, you can also open day cards and event cards with VoiceOver.
 - On the year and month pages, a day with events or handwriting is read aloud, such as “Saturday, December 19, 3 events, handwriting, 2 photos”. Double-tap it to open that day's card.
 - For a date at the top of the week and day pages, too, double-tap a day with events or handwriting to open that day's card.
 - To go to the day page from the year, month or week page, choose “Go to This Day’s Page” with the VoiceOver actions (swipe up or down to choose). You can also use “Go to This Day’s Page” on the card.
-- Double-tapping an event itself still opens the Edit Event screen. To open an event's card, use “Open ›” next to the event on the day card. For an event in the all-day area, the VoiceOver action “Event Contents” also opens it.
+- Double-tapping an event itself still opens the Edit Event screen. To open an event's card, double-tap the event on the day card (with the VoiceOver actions you can also choose “Edit Event” there). For an event in the all-day area, the VoiceOver action “Event Contents” also opens it.
 - On a day card opened from the year or month page, “Previous day” and “Next day” go to the card of the nearest day with something on it. On an event card opened from a day card, the button with the date at the top left goes back to the day card.
 - To close a card, double-tap “Close”, or draw a Z with two fingers.
 
