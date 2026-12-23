@@ -113,8 +113,9 @@ final class SlabTurnTests: XCTestCase {
         }
     }
 
-    /// The card on its way back goes straight to its slab: its middle never leaves the way between the two (it swung out as far as the
-    /// screen's edge on an iPad while the way was in its transform).
+    /// The card on its way back goes straight to its slab: the way is its centre's and only the turn its transform's. With both in the transform
+    /// the screen showed it swing out as far as an iPad's edge and come back (seen in the pictures; the layer's own presentation did not show it,
+    /// so what the motion is given is looked at first).
     func testTheCardGoesStraightBack() throws {
         let (window, controller, view) = try rig()
         defer { controller.closeNow(); window.isHidden = true }
@@ -127,6 +128,10 @@ final class SlabTurnTests: XCTestCase {
         let picture = try XCTUnwrap(slabs(in: view).last)
         XCTAssertEqual(picture.bounds.size, card.bounds.size)
         let from = card.center, to = CGPoint(x: place.midX, y: place.midY)
+        XCTAssertEqual(picture.center.x, to.x, accuracy: 0.01)
+        XCTAssertEqual(picture.center.y, to.y, accuracy: 0.01)
+        XCTAssertEqual(picture.layer.transform.m41, 0, accuracy: 0.01, "no way in the turn")
+        XCTAssertEqual(picture.layer.transform.m42, 0, accuracy: 0.01)
         var seen = 0
         wait {
             guard picture.superview != nil, let shown = picture.layer.presentation() else { return picture.superview == nil }

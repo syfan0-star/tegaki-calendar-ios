@@ -367,6 +367,11 @@ final class BandRestoreBookTests: XCTestCase {
             XCTAssertGreaterThan(whole, 100)
             XCTAssertEqual(host.sizeThatFits(in: CGSize(width: width, height: 16)).height, whole, accuracy: 0.5)
         }
+        // At the largest text size both answers are still above an iPhone's tools (about 400 pt under the row).
+        let large = UIHostingController(rootView: BandRestoreQuestion(strokes: strokes, onRestore: {}, onCancel: {}).dynamicTypeSize(.accessibility5))
+        let height = large.sizeThatFits(in: CGSize(width: 386, height: 2_000)).height
+        XCTAssertLessThan(height, 400)
+        XCTAssertGreaterThan(height, 250, "larger than usual")
     }
 
     /// The row and its question are paper: in Dark Mode the lines' dark ink is read on the same light ground as in the light one; with the

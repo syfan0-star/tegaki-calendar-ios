@@ -324,6 +324,8 @@ private struct BandRestorePaper<S: InsettableShape>: View {
 
 /// The question under the row. It is paper too: the picture's dark ink is read on it in Dark Mode as in the light one.
 struct BandRestoreQuestion: View {
+    static let largestType = DynamicTypeSize.accessibility1
+
     var strokes: [InkStroke]
     var onRestore: () -> Void
     var onCancel: () -> Void
@@ -359,6 +361,8 @@ struct BandRestoreQuestion: View {
         .frame(maxWidth: BandRestoreRow.widest, alignment: .leading)
         .cardInk()
         .background { BandRestorePaper(shape: RoundedRectangle(cornerRadius: 16, style: .continuous), shadow: 14) }
+        // Larger, the two buttons would lie under an iPhone's tools: neither answer could be given.
+        .dynamicTypeSize(...Self.largestType)
         .environment(\.colorScheme, .light)
     }
 
