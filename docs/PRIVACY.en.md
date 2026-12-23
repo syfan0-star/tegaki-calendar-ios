@@ -49,7 +49,7 @@ In the guide shown when you first use the App, tapping the button that shows the
   - to apply the changes you make when you edit or delete events
   - to ask iOS or iPadOS to fetch events from each calendar (such as iCloud and Google) to the device (iOS and iPadOS decide whether to fetch and when the events arrive)
 - **What it is not used for**: The App never sends the contents of events outside the device (to the developer or anyone else) (there are two exceptions: to show a map on a card, only the place of the event is sent to Apple's Maps service, as described in the next item; and you can send a PDF you made with “Export Handwriting” to the place you choose, and the PDF contains the events on the page that is open (Section 4)). It never creates or changes events on its own while you are not using it.
-- **About the map on cards** (from version 1.8): When a day card or an event card shows a map, the text in the event's location and its coordinates (sometimes only one of them) are sent to Apple's Maps service to find the place and make the picture of the map. The App gives this service only the places of the events on the card, and only when you open the card. They are not sent to the developer. For how information is handled in this service, please see Apple's privacy policy (<https://www.apple.com/legal/privacy/>).
+- **About the map on cards** (from version 1.8): When a day card or an event card shows a map, the text in the event's location and its coordinates (sometimes only one of them) are sent to Apple's Maps service to find the place and make the picture of the map. The App gives this service only the places of the events on the card, and only when you open the card. They are not sent to the developer. For how information is handled in this service, please see Apple's privacy policy (<https://www.apple.com/legal/privacy/>). In mainland China, according to Apple, part of this service is provided by another company.
 - **About Google Calendar**: The App does not connect to Google. iOS or iPadOS syncs the Google account you added in the Settings app on your device, and the App reads the result from the Calendar on your device. How Google handles your data is governed by Google's privacy policy.
 - **Turning permission off**: You can change it at any time in Settings > Privacy & Security > Calendars > Tegaki. If you turn it off, events are not shown, but handwriting still works.
 
@@ -68,7 +68,7 @@ In the guide shown when you first use the App, tapping the button that shows the
 
 ## 6. Sharing the App's data with third parties: none
 
-- The developer does not give the App's data (your handwriting, events and settings) to anyone (the developer does not have it in the first place). Emails to support are covered in Section 12.
+- The developer does not give the App's data (your handwriting, events and settings) to anyone (the developer does not have it in the first place). Emails to support are covered in Section 12. When a card shows a map, the place of an event is sent to Apple's Maps service, as described in Section 3.
 - Apple's iCloud and App Store work under your agreement with Apple. They follow Apple's privacy policy (<https://www.apple.com/legal/privacy/>).
 
 ## 7. Information that may arrive through Apple
@@ -116,7 +116,7 @@ For major changes, such as a change in the kinds of information collected, the d
 - Sending an email is up to you. You can use the App without sending one. If you do not send one, we simply cannot answer your question.
 - This information is not used for automated decisions or profiling.
 - Your handwriting, events and settings in the App do not reach the developer, so the developer cannot show or delete them. Section 9 explains how to delete them.
-- Apple decides how information is handled in iCloud and the App Store. Please see Apple's privacy policy (https://www.apple.com/legal/privacy/).
+- Apple decides how information is handled in iCloud, the App Store and the Maps service. Please see Apple's privacy policy (https://www.apple.com/legal/privacy/).
 
 ---
 
