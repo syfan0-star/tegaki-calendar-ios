@@ -992,16 +992,17 @@ enum ReliefShadow {
     /// whatever the zoom, at a low alpha that grows a little with the level.
     static func draw(_ ctx: CGContext, under slab: CGRect, level: ReliefLevel, zoom: CGFloat) {
         let z = max(zoom, 0.0001)
-        let drop = CGFloat(level.rawValue + 2) / z
+        guard slab.width > 0, slab.height > 0 else { return }
+        // A box smaller than the image's two caps gets the whole image smaller: squeezed, the caps would meet in a hard step. The drop
+        // is then less than the image's margin (`blur`), so that the edge of the shape in it stays behind the slab.
+        let least = 2 * (blur + corner) + 3
+        let fit = min(1, slab.width * z / least, slab.height * z / least)
+        let drop = min(CGFloat(level.rawValue + 2), blur * fit * 0.9) / z
         let rect = CGRect(x: slab.minX, y: slab.minY + drop, width: slab.width, height: slab.height)
-        guard rect.width > 0, rect.height > 0 else { return }
         UIGraphicsPushContext(ctx)
         defer { UIGraphicsPopContext() }
         ctx.saveGState()
-        // The image's points become screen points: draw it at 1 / zoom so its blur keeps its size on the screen. A box smaller than
-        // the image's two caps gets the whole image smaller instead: squeezed, the caps would meet in a hard step.
-        let least = 2 * (blur + corner) + 3
-        let fit = min(1, rect.width * z / least, rect.height * z / least)
+        // The image's points become screen points: draw it at 1 / zoom so its blur keeps its size on the screen.
         ctx.translateBy(x: rect.minX, y: rect.minY)
         ctx.scaleBy(x: fit / z, y: fit / z)
         image.draw(in: CGRect(x: 0, y: 0, width: rect.width * z / fit, height: rect.height * z / fit), blendMode: .normal,

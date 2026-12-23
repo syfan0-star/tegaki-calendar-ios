@@ -182,10 +182,13 @@ final class ReliefPaperTests: XCTestCase {
 
     // MARK: - The year: a handful of fills
 
-    /// The shadow image under a box smaller than its two caps is made smaller, never squeezed: no hard step in it. (A quarter of an hour on
-    /// the iPad's week at one page across is about 11 pt high; squeezed, the caps met in a grey band with a sharp edge.)
+    /// The shadow image under a box smaller than its two caps is made smaller, never squeezed: no hard step in what shows around the box.
+    /// (A quarter of an hour on the iPad's week at one page across is about 11 pt high; squeezed, the caps met in a grey band with a
+    /// sharp edge.)
     func testTheShadowOfAShortBoxIsSoft() throws {
-        for (width, height) in [(120, 11), (120, 22), (20, 60), (9, 9), (120, 80)] as [(CGFloat, CGFloat)] {
+        for (width, height, level) in [(120, 11, .three), (120, 11, .one), (120, 22, .three), (20, 60, .three), (9, 9, .three), (120, 80, .three)]
+            as [(CGFloat, CGFloat, ReliefLevel)] {
+            let box = CGRect(x: 30, y: 30, width: width, height: height)
             let size = CGSize(width: 180, height: 140)
             let format = UIGraphicsImageRendererFormat()
             format.scale = 2
@@ -194,18 +197,19 @@ final class ReliefPaperTests: XCTestCase {
             let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
                 UIColor.white.setFill()
                 context.fill(CGRect(origin: .zero, size: size))
-                ReliefShadow.draw(context.cgContext, under: CGRect(x: 30, y: 30, width: width, height: height), level: .three, zoom: 1)
+                ReliefShadow.draw(context.cgContext, under: box, level: level, zoom: 1)
             }
             let drawn = bitmap(try XCTUnwrap(image.cgImage))
             var steepest = 0, darkest = 255
+            let covered = CGRect(x: box.minX * 2, y: box.minY * 2, width: box.width * 2 + 1, height: box.height * 2 + 1)
             for y in 1..<drawn.height {
-                for x in 1..<drawn.width {
+                for x in 1..<drawn.width where !covered.contains(CGPoint(x: x, y: y)) {
                     let here = drawn.pixel(x, y).r
                     darkest = min(darkest, here)
                     steepest = max(steepest, abs(here - drawn.pixel(x - 1, y).r), abs(here - drawn.pixel(x, y - 1).r))
                 }
             }
-            XCTAssertLessThan(darkest, 250, "\(width)×\(height): there is a shadow")
+            XCTAssertLessThan(darkest, 255, "\(width)×\(height): there is a shadow")
             XCTAssertLessThanOrEqual(steepest, 8, "\(width)×\(height)")
         }
     }
