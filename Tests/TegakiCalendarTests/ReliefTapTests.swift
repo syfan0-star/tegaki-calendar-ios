@@ -66,6 +66,33 @@ final class ReliefTapTests: XCTestCase {
     }
 
     /// A selection only clears: no card while an event or an item is selected (1.7's R2, R3).
+    /// 「指でも書く」: UIKit tells a finger's touch as a tap up to 45 pt, so a short line on a slab would open its card in the middle of a
+    /// letter. A finger that went 10 pt or more has written: nothing opens, and its line stays.
+    func testAShortLineOfAWritingFingerIsQuiet() throws {
+        let month = MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: 2026, month: 10), events: [], inkBottoms: [:],
+                                                               now: now))
+        let d20 = DayKey(year: 2026, month: 10, day: 20)
+        let cell = try XCTUnwrap(month.cells[.day(d20)])
+        func answer(_ moved: CGFloat, writes: Bool, held d: Set<DayKey>? = nil) -> ReliefTarget {
+            let watch = PencilRecency()
+            watch.receive(.began(id: 1, kind: .finger, at: CGPoint(x: 100, y: 100), time: 10))
+            watch.receive(.moved(id: 1, to: CGPoint(x: 100 + moved, y: 100)))
+            watch.receive(.ended(id: 1, kind: .finger, at: CGPoint(x: 100 + moved, y: 100), time: 10.1, cancelled: false))
+            return ReliefTap.target(layout: month, point: CGPoint(x: cell.midX, y: cell.maxY - 20), zoom: 0.7, smallScreen: false,
+                                    allowFinger: writes, currentMonth: 10, event: nil, placed: [], days: ReliefDayMap(days: d ?? [d20]),
+                                    selecting: false, recency: watch.snapshot())
+        }
+        XCTAssertEqual(answer(0, writes: true), .daySlab(d20, pressed: nil))
+        XCTAssertEqual(answer(9.5, writes: true), .daySlab(d20, pressed: nil))
+        for moved: CGFloat in [10, 26, 44] {
+            XCTAssertEqual(answer(moved, writes: true), .quiet, "\(moved) pt")
+            XCTAssertEqual(ReliefTap.leavesPage(answer(moved, writes: true)), false, "the line stays (\(moved) pt)")
+            XCTAssertEqual(answer(moved, writes: false), .daySlab(d20, pressed: nil), "a finger that does not write: UIKit's own tap")
+        }
+        XCTAssertEqual(answer(26, writes: true, held: []), .paper, "a day without contents: as today")
+        XCTAssertEqual(PencilRecencyBook.tapSlop, 10)
+    }
+
     func testASelectionOnlyClears() {
         XCTAssertEqual(target(boxCentre, selecting: true), .paper)
         XCTAssertEqual(target(boxCentre, selecting: true, recency: snapshot(down: true)), .paper, "the selection first")

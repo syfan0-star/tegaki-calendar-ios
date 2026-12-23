@@ -128,7 +128,7 @@ struct PencilRecencyBook: Equatable {
         let second = (afterPrevious.map { $0 >= 0 && $0 <= ReliefNumbers.secondTapWithin } ?? false)
             || (untilNext.map { $0 >= 0 && $0 <= ReliefNumbers.secondTapWithin } ?? false)
         return PencilRecency.Snapshot(pencilDown: tap.pencilDownAtEnd, sincePencilUp: sincePencil, held: end - tap.began,
-                                      secondTap: second)
+                                      secondTap: second, moved: tap.moved)
     }
 
     /// The Pencil now (for hold then up's palm rule): touching, and how long ago it lifted.
@@ -152,6 +152,8 @@ final class PencilRecency {
         /// The tap was the second of a double tap, or a touch began within `ReliefNumbers.secondTapWithin` after it (§3.4:
         /// decided by the touches' times, never by when `onTap` arrived).
         var secondTap: Bool
+        /// How far (pt) the tap's finger went from where it came down.
+        var moved: CGFloat = 0
 
         /// No Pencil, no hold, no double tap (what a watch that saw nothing answers).
         static let calm = Snapshot(pencilDown: false, sincePencilUp: nil, held: nil, secondTap: false)
@@ -164,6 +166,12 @@ final class PencilRecency {
         /// The finger was held `ReliefNumbers.holdNoOpen` or longer (§3.1 17a).
         var heldStill: Bool {
             held.map { $0 >= ReliefNumbers.holdNoOpen } ?? false
+        }
+
+        /// A finger that went this far drew a line where a finger writes, for all that UIKit tells its touch as a tap up to 45 pt (the
+        /// all-day row's `BandTapRecognizer` has the same reach).
+        var drewALine: Bool {
+            moved >= PencilRecencyBook.tapSlop
         }
 
         /// A card must not open for this tap (`ReliefTarget.quiet`).

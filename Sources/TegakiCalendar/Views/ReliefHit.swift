@@ -103,7 +103,8 @@ enum ReliefTap {
                             currentMonth: currentMonth, event: event, placed: placed, days: days)
         guard answer.opensCard else { return answer }
         if selecting { return .paper }
-        if recency.quiet { return .quiet }
+        // 「指でも書く」: a short line on a slab is writing (「1」, a stroke of a letter): it stays, and nothing opens.
+        if recency.quiet || (allowFinger && recency.drewALine) { return .quiet }
         return answer
     }
 
