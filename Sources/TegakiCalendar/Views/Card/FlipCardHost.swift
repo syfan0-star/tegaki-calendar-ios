@@ -1264,6 +1264,7 @@ final class FlipCardHostView: UIView {
         slab.face.layer.shadowRadius = 5
         slab.face.layer.shadowOffset = CGSize(width: 0, height: 3)
         slab.face.layer.shadowPath = UIBezierPath(roundedRect: slab.bounds, cornerRadius: 4).cgPath
+        let end: () -> Void = { [weak self] in self?.played(slab) }
         UIView.animateKeyframes(withDuration: plan.bounce, delay: 0, options: [.allowUserInteraction, .calculationModeCubic], animations: {
             UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 0.4) {
                 slab.transform = CGAffineTransform(scaleX: plan.bounceScale, y: plan.bounceScale)
@@ -1273,7 +1274,7 @@ final class FlipCardHostView: UIView {
                 slab.transform = .identity
                 slab.face.layer.shadowOpacity = 0
             }
-        }, completion: { [weak self] _ in self?.played(slab) })
+        }, completion: { _ in end() })
     }
 
     /// The tip's slab tilts and comes back once (§3.16 11; reduced motion: nothing).
@@ -1284,20 +1285,23 @@ final class FlipCardHostView: UIView {
         var flat = CATransform3DIdentity
         flat.m34 = plan.m34
         slab.transform3D = flat
+        let end: () -> Void = { [weak self] in
+            guard let self, slab.superview === self else { return }
+            self.hollow.alpha = 0
+            self.played(slab)
+        }
         UIView.animate(withDuration: plan.tipTilt * 0.4, delay: 0, options: [.curveEaseInOut, .allowUserInteraction], animations: {
             slab.transform3D = CATransform3DRotate(CATransform3DScale(flat, plan.liftScale, plan.liftScale, 1), plan.tipTiltDegrees * .pi / 180, 0, 1, 0)
             slab.turned(plan.tipTiltDegrees, plan: plan)
         }, completion: { [weak self] done in
-            guard let self, done, slab.superview === self else { return }
+            guard let self, slab.superview === self else { return }
+            // Cut off (the app went to the background): no picture stays over the paper.
+            guard done else { return end() }
             UIView.animate(withDuration: plan.tipTilt * 0.6, delay: 0, usingSpringWithDamping: 1 - CGFloat(plan.closeSpring.bounce), initialSpringVelocity: 0,
                            options: [.allowUserInteraction], animations: {
                 slab.transform3D = flat
                 slab.turned(0, plan: plan)
-            }, completion: { [weak self] _ in
-                guard let self, slab.superview === self else { return }
-                self.hollow.alpha = 0
-                self.played(slab)
-            })
+            }, completion: { _ in end() })
         })
     }
 
