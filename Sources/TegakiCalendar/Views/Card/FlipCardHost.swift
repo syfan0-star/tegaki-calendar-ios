@@ -759,7 +759,6 @@ final class FlipCardHostView: UIView {
         card.layer.shadowOffset = CGSize(width: 0, height: 10)
         card.accessibilityViewIsModal = true
         card.isHidden = true
-        addSubview(card)
         scroll.alwaysBounceVertical = true
         scroll.delegate = self
         scroll.layer.cornerRadius = Self.corner
@@ -1372,6 +1371,8 @@ final class FlipCardHostView: UIView {
         stopPlaying()
         isHidden = false
         superview?.bringSubviewToFront(self)
+        // The card is in the tree only while it shows: hidden there, its buttons (「閉じる」, of no size) are still found by the UI tests.
+        if card.superview == nil { insertSubview(card, aboveSubview: curtain) }
         install(face)
         let final = cardFrame
         card.transform3D = CATransform3DIdentity
@@ -1598,6 +1599,7 @@ final class FlipCardHostView: UIView {
         card.isHidden = true
         card.alpha = 1
         card.transform3D = CATransform3DIdentity
+        card.removeFromSuperview()
         curtain.alpha = 0
         hollow.alpha = 0
         isHidden = light.isHidden

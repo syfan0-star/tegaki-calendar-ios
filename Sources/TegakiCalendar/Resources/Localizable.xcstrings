@@ -4783,6 +4783,78 @@
         }
       }
     },
+    "day.spoken.ink" : {
+      "comment" : "読み上げ（VoiceOver）。月・年の日のマスと、週・日の見出しの日付の名前の中の語。その日の手書きがある（1.8、契約 §3.15）。例:「12月19日 土曜日、予定 3、手書きあり、写真 2」",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "handwriting"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手書きあり"
+          }
+        }
+      }
+    },
+    "day.spoken.join" : {
+      "comment" : "読み上げ（VoiceOver）。日の名前の語のつなぎ方。1 つ目は日付からここまでの語、2 つ目は次の語（休日の名前・予定の数・手書き・写真の数など）。繰り返して使う（1.8、契約 §3.15）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@、%2$@"
+          }
+        }
+      }
+    },
+    "day.spoken.others.one" : {
+      "comment" : "読み上げ（VoiceOver）。日の名前の中の語。その日の、開いていないページに貼った写真・PDF・文字の札を合わせた数（種類は分からない）。%@ は数（L.count）（1.8、契約 §3.12・§3.15）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ photo, PDF, or label on other pages"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのページの写真・PDF・札 %@"
+          }
+        }
+      }
+    },
+    "day.spoken.others.other" : {
+      "comment" : "読み上げ（VoiceOver）。日の名前の中の語。その日の、開いていないページに貼った写真・PDF・文字の札を合わせた数（種類は分からない）。%@ は数（L.count）（1.8、契約 §3.12・§3.15）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ photos, PDFs, and labels on other pages"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのページの写真・PDF・札 %@"
+          }
+        }
+      }
+    },
     "demo.calendar.events" : {
       "comment" : "ストアの写真の見本の予定表の名前。短く",
       "extractionState" : "manual",
