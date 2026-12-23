@@ -291,31 +291,39 @@ final class CardHeadingsTests: XCTestCase {
         }
     }
 
+    /// A window whose margins change without telling its views, as they stay untold while they are hidden.
+    private final class Screen: UIWindow {
+        var clock: UIEdgeInsets?
+        override var safeAreaInsets: UIEdgeInsets { clock ?? super.safeAreaInsets }
+    }
+
     /// Filmed on the simulators: the card flew to a place under the clock and jumped down at the end (a hidden view has no safe
     /// area), half of it turned behind the curtain (siblings cut where they cross in depth), and on an iPad PencilKit's own menu
     /// lay over it.
     func testTheCardTurnsWholeIntoItsPlace() throws {
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         try XCTSkipIf(scene == nil, "no window scene")
-        let window = UIWindow(windowScene: scene!)
+        let window = Screen(windowScene: scene!)
         window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
         window.isHidden = false
-        let paper = UIView(frame: window.bounds)
-        window.addSubview(paper)
         let controller = FlipCardController()
         controller.reduceMotion = { false }
         controller.content = { _, _ in AnyView(Color.clear.frame(height: 400)) }
-        let view = FlipCardHostView(frame: window.bounds)
-        view.controller = controller
-        controller.host = view
-        window.addSubview(view)
+        // As on the screen: SwiftUI's layer over the paper, past the safe area.
+        let screen = UIHostingController(rootView: ZStack { Color.white; ReliefCardLayer(controller: controller).ignoresSafeArea() })
+        window.rootViewController = screen
+        let paper = UIView(frame: window.bounds)
+        window.addSubview(paper)
         defer { controller.closeNow(); window.isHidden = true }
         let papers = Menu(delegate: nil), cards = Menu(delegate: nil)
         paper.addInteraction(papers)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        let view = try XCTUnwrap(controller.host)
         view.addInteraction(cards)
-        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
         XCTAssertTrue(view.isHidden)
-        XCTAssertGreaterThan(window.safeAreaInsets.top, CardSize.compactVerticalMargin / 2, "the clock")
+        XCTAssertEqual(view.convert(view.bounds, to: nil), window.bounds)
+        window.clock = UIEdgeInsets(top: 90, left: 0, bottom: 50, right: 0)
+        XCTAssertNotEqual(view.safeAreaInsets, window.safeAreaInsets, "the hidden host was not told")
 
         controller.open(ReliefCardOpening(subject: .event("e@1"), source: .box, from: CGRect(x: 60, y: 300, width: 100, height: 60)))
         let place = try XCTUnwrap(view.subviews.firstIndex(where: \.accessibilityViewIsModal))
