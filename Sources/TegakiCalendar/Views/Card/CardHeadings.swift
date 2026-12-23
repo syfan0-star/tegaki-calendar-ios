@@ -138,7 +138,7 @@ final class CardHeadingStrip: UIView {
     private let label = UILabel()
     private(set) var heading: CardHeading?
 
-    /// The read bar lies left of this (`CardReadBar`: 4 + 3 pt): the paper leaves it in sight.
+    /// The read bar lies left of this (`CardReadBar`: 8 + 2 pt): the paper leaves it in sight.
     static let left: CGFloat = 12
     /// The content's own margin: the words lie over the heading's.
     static let textLeft: CGFloat = 20
@@ -151,7 +151,7 @@ final class CardHeadingStrip: UIView {
         paper.backgroundColor = PaperPalette.color(hex: ReliefPalette.paper)
         label.font = .preferredFont(forTextStyle: .headline)
         label.adjustsFontForContentSizeCategory = true
-        label.textColor = .label
+        label.textColor = ReliefInk.ink1
         label.lineBreakMode = .byTruncatingTail
         addSubview(sheet)
         addSubview(headEdge)

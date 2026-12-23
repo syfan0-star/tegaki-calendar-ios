@@ -185,10 +185,13 @@ struct EventCardView<Margin: View>: View {
     var chrome: CardChromeForm = .own
     /// The frame's scroll (`.hosted`), for the read bar.
     var progress: CardReadProgress? = nil
+    /// ↶ ↷ of the margin, at the right of its title (§3.10); nil: none.
+    var marginTools: AnyView? = nil
     @ViewBuilder var margin: () -> Margin
 
     @State private var readRatio: CGFloat = 0
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private static var scrollSpace: String { "event-card-scroll" }
 
@@ -201,13 +204,14 @@ struct EventCardView<Margin: View>: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
             .environment(\.cardHeadingsStay, true)
+            .cardInk()
             .overlay(alignment: .topLeading) {
                 if let progress {
                     CardHostedReadBar(progress: progress, colorHex: model.facts.colorHex)
                 }
             }
         } else {
-            ownBody
+            ownBody.cardInk()
         }
     }
 
@@ -245,7 +249,7 @@ struct EventCardView<Margin: View>: View {
         Section {
             margin().cardMark(CardMark.margin)
         } header: {
-            stickyTitle(L.text("card.margin"))
+            sticky(CardMarginTitle(tools: marginTools))
         }
         buttons.cardMark(CardMark.end)
     }
@@ -286,7 +290,7 @@ struct EventCardView<Margin: View>: View {
                     }
                     Spacer()
                     if let position = model.position {
-                        Text(position).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                        Text(position).font(.footnote.monospacedDigit()).foregroundStyle(CardLook.ink2)
                     }
                     Button(action: actions.close) {
                         Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary)
@@ -305,7 +309,7 @@ struct EventCardView<Margin: View>: View {
     }
 
     private var facts: some View {
-        HStack(alignment: .top, spacing: 14) {
+        CardPair(alignment: .top, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
                 Label(model.dateText, systemImage: "calendar")
                 if let location = model.facts.location {
@@ -323,7 +327,7 @@ struct EventCardView<Margin: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if CardMapView.shows(coordinate: model.facts.coordinate, locationText: model.facts.location) {
                 CardMapView(coordinate: model.facts.coordinate, locationText: model.facts.location, sample: sampleMap, height: 96)
-                    .frame(width: sizeClass == .regular ? 220 : 150)
+                    .frame(width: typeSize.isAccessibilitySize ? nil : sizeClass == .regular ? 220 : 150)
             }
         }
     }
@@ -336,6 +340,7 @@ struct EventCardView<Margin: View>: View {
                     Link(destination: url) {
                         Label(url.absoluteString, systemImage: "link").lineLimit(2)
                     }
+                    .cardLink()
                 case .alarms(let texts):
                     Label(EventCardModel.alarmLine(texts), systemImage: "bell")
                 case .repeats(let text):
@@ -347,12 +352,14 @@ struct EventCardView<Margin: View>: View {
     }
 
     private var buttons: some View {
-        HStack(spacing: 12) {
+        CardPair(spacing: 12) {
             if model.facts.writable {
                 Button(L.text("event.title.edit"), action: actions.edit)
                     .buttonStyle(.borderedProminent)
+                    .foregroundStyle(.white)
                 Button(L.text("event.menu.duplicate"), action: actions.duplicate)
                     .buttonStyle(.bordered)
+                    .cardLink()
             }
         }
         .padding(.top, 4)
@@ -360,9 +367,11 @@ struct EventCardView<Margin: View>: View {
 
     /// Alone, the pinned header lies on a material over what scrolls under it. In the frame the title is only a title: the frame
     /// keeps the one being read under its head (`CardHeadingStrip`).
+    private func stickyTitle(_ text: String) -> some View { sticky(CardSectionTitle(text: text)) }
+
     @ViewBuilder
-    private func stickyTitle(_ text: String) -> some View {
-        let title = CardSectionTitle(text: text)
+    private func sticky(_ words: some View) -> some View {
+        let title = words
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 4)
         if chrome == .hosted {
@@ -406,16 +415,20 @@ final class CardReadProgress: ObservableObject {
     }
 }
 
-/// The read bar in the host's frame: at the top of what the frame shows, as tall as it, filled to the share read.
+/// The read bar in the host's frame: beside what the frame shows, a little shorter than it (its ends stay clear of the card's round
+/// corners), filled to the share read.
 struct CardHostedReadBar: View {
     @ObservedObject var progress: CardReadProgress
     var colorHex: String
 
     var body: some View {
         CardReadBar(ratio: progress.ratio, colorHex: colorHex)
-            .frame(height: max(0, progress.viewport))
-            .offset(y: max(0, progress.offset))
+            .frame(height: max(0, progress.viewport - 2 * Self.inset))
+            .offset(y: max(0, progress.offset) + Self.inset)
     }
+
+    /// At each end (pt)【仮】.
+    static let inset: CGFloat = 20
 }
 
 /// The thin bar on the left: the share of the card read.
@@ -423,14 +436,18 @@ struct CardReadBar: View {
     var ratio: CGFloat
     var colorHex: String
 
+    /// Its place and its width (pt)【仮】: inside the card's round corner, left of the title that stays (`CardHeadingStrip.left`).
+    static let left: CGFloat = 8
+    static let width: CGFloat = 2
+
     var body: some View {
         GeometryReader { proxy in
             Capsule()
-                .fill(Color(PaperPalette.color(hex: colorHex)).opacity(0.7))
-                .frame(width: 3, height: max(0, proxy.size.height * ratio))
+                .fill(Color(PaperPalette.color(hex: colorHex)).opacity(0.45))
+                .frame(width: Self.width, height: max(0, proxy.size.height * ratio))
         }
-        .frame(width: 3)
-        .padding(.leading, 4)
+        .frame(width: Self.width)
+        .padding(.leading, Self.left)
         .accessibilityHidden(true)
     }
 }
@@ -444,12 +461,12 @@ private struct EventChipView: View {
             if case .calendar(_, let hex) = chip {
                 Circle().fill(Color(PaperPalette.color(hex: hex))).frame(width: 8, height: 8)
             }
-            Text(chip.text)
+            Text(chip.text).fixedSize(horizontal: false, vertical: true)
         }
         .font(.caption.weight(.medium))
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(Capsule().fill(chip == .now ? Color.red.opacity(0.15) : Color.primary.opacity(0.06)))
+        .background(CardChipShape().fill(chip == .now ? CardLook.red.opacity(0.15) : CardLook.chip))
     }
 }
 
@@ -464,15 +481,29 @@ struct CardChipRow<Chip: View>: View {
     }
 }
 
-/// Lays its views out in rows, wrapping at the proposed width.
+/// A chip's ground: a capsule on one line; words on several lines keep the corner of one.
+struct CardChipShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path(roundedRect: rect, cornerRadius: min(rect.height / 2, 14), style: .continuous)
+    }
+}
+
+/// Lays its views out in rows, wrapping at the proposed width; a view wider than a row has the whole row (its words wrap).
 struct CardFlowLayout: Layout {
     var spacing: CGFloat = 6
+
+    private func size(of view: LayoutSubview, in width: CGFloat) -> CGSize {
+        let own = view.sizeThatFits(.unspecified)
+        guard own.width > width else { return own }
+        let wrapped = view.sizeThatFits(ProposedViewSize(width: width, height: nil))
+        return CGSize(width: min(wrapped.width, width), height: wrapped.height)
+    }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? .infinity
         var x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0, widest: CGFloat = 0
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = size(of: view, in: width)
             if x > 0, x + size.width > width {
                 y += row + spacing
                 x = 0
@@ -488,7 +519,7 @@ struct CardFlowLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var x = bounds.minX, y = bounds.minY, row: CGFloat = 0
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = size(of: view, in: bounds.width)
             if x > bounds.minX, x + size.width > bounds.maxX {
                 y += row + spacing
                 x = bounds.minX

@@ -227,10 +227,10 @@ struct CardSourceChip: View {
     var body: some View {
         Text(source.title)
             .font(.caption2.weight(.medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(CardLook.ink2)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .background(Capsule().fill(Color.primary.opacity(0.06)))
+            .background(Capsule().fill(CardLook.chip))
     }
 }
 
@@ -307,19 +307,22 @@ private struct CardPhotoTile: View {
         Button {
             missing ? actions.fetch(item) : actions.open(item)
         } label: {
-            CardItemPicture(sha: item.item.img, imageSource: imageSource, pixels: 600, arrival: arrival)
-                .aspectRatio(1, contentMode: .fill)
+            // The square is the tile's; the picture fills it and is cut (its own shape never moves the tile).
+            Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .overlay { CardItemPicture(sha: item.item.img, imageSource: imageSource, pixels: 600, arrival: arrival) }
                 .overlay(alignment: .bottomLeading) {
                     if missing {
                         Text(L.text("item.notArrived"))
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(CardLook.ink2)
                             .padding(6)
                     } else if let source = item.source {
                         CardSourceChip(source: source).padding(6)
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L.text("spoken.item.photo"))
@@ -336,7 +339,7 @@ private struct CardDocumentRow: View {
 
     var body: some View {
         let missing = CardItems.notArrived(item, source: imageSource)
-        HStack(spacing: 12) {
+        CardPair(spacing: 12) {
             CardItemPicture(sha: item.item.img, imageSource: imageSource, pixels: 200, arrival: arrival)
                 .frame(width: 44, height: 56)
                 .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
@@ -345,17 +348,18 @@ private struct CardDocumentRow: View {
                     .font(.body)
                     .lineLimit(2)
                 if missing {
-                    Text(L.text("item.notArrived")).font(.caption).foregroundStyle(.secondary)
+                    Text(L.text("item.notArrived")).font(.caption).foregroundStyle(CardLook.ink2)
                 } else if let pages = item.item.pages {
-                    Text(L.format("pdf.pages.page", L.count(pages))).font(.caption).foregroundStyle(.secondary)
+                    Text(L.format("pdf.pages.page", L.count(pages))).font(.caption).foregroundStyle(CardLook.ink2)
                 }
                 if let source = item.source { CardSourceChip(source: source) }
             }
-            Spacer(minLength: 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Button(L.text("item.menu.open")) {
                 missing ? actions.fetch(item) : actions.open(item)
             }
             .buttonStyle(.bordered)
+            .cardLink()
         }
         .contentShape(Rectangle())
         .onTapGesture { missing ? actions.fetch(item) : actions.open(item) }

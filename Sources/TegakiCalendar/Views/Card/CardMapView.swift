@@ -52,6 +52,7 @@ struct CardMapView: View {
                         .font(.subheadline)
                 }
                 .buttonStyle(.borderless)
+                .cardLink()
             }
             .background(GeometryReader { proxy in
                 let width = CardWidth.whole(proxy.size.width)

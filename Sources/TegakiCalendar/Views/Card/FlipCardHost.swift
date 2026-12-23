@@ -748,8 +748,8 @@ final class FlipCardHostView: UIView {
         scroll.onPulledAtTop = { [weak self] translation in self?.controller?.input(.contentPulledAtTop(translation)) }
         light.isUserInteractionEnabled = false
         light.isHidden = true
-        light.backgroundColor = UIColor.systemBlue.withAlphaComponent(0.18)
-        light.layer.borderColor = UIColor.systemBlue.cgColor
+        light.backgroundColor = ReliefInk.accent.withAlphaComponent(0.18)
+        light.layer.borderColor = ReliefInk.accent.cgColor
         light.layer.borderWidth = 2
         light.layer.cornerRadius = 4
         addSubview(light)

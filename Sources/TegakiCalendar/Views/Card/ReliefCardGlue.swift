@@ -346,7 +346,7 @@ struct ReliefCardContent: View {
                                                    openEvent: actions.openEvent, goToTime: actions.goToTime,
                                                    showSource: { actions.showSource($0, day) }, items: values.items,
                                                    reveal: actions.reveal),
-                           chrome: .hosted) {
+                           chrome: .hosted, marginTools: marginTools) {
             ReliefCardMarginSlot(holder: margin, live: live, compact: values.compact)
         }
     }
@@ -361,10 +361,12 @@ struct ReliefCardContent: View {
                              actions: EventCardActions(close: actions.close, back: nil, edit: { actions.edit(id) },
                                                        duplicate: { actions.duplicate(id) }, goToTime: actions.goToTime,
                                                        showSource: { actions.showSource($0, DayKey(facts.start)) }, items: values.items),
-                             chrome: .hosted, progress: progress) {
+                             chrome: .hosted, progress: progress, marginTools: marginTools) {
             ReliefCardMarginSlot(holder: margin, live: live, compact: values.compact)
         }
     }
+
+    private var marginTools: AnyView { AnyView(ReliefCardMarginTools(holder: margin, live: live)) }
 
     /// The event card's read bar follows the frame's scroll (the day card has none).
     private func followScroll() {
@@ -589,7 +591,6 @@ struct ReliefCardMarginSlot: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let model = holder.model, width > 0 {
-                ReliefCardUndoButtons(live: live)
                 CardMarginView(model: model, width: width, compact: compact, tool: live.tool, allowFinger: live.allowFinger,
                                readOnly: live.readOnly)
             }
@@ -599,14 +600,36 @@ struct ReliefCardMarginSlot: View {
     }
 }
 
-/// ↶ ↷ above the margin (§3.10; the bar's own lie under the card's curtain): the row's newest step back or again, off when there
-/// is none and while read only.
+/// The margin's title with ↶ ↷ at its right (§3.10). The buttons are 44 pt high and take no height of the row.
+struct CardMarginTitle: View {
+    var tools: AnyView?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            CardSectionTitle(text: L.text("card.margin"))
+            Spacer(minLength: 0)
+            if let tools { tools.padding(.vertical, -11) }
+        }
+    }
+}
+
+/// ↶ ↷ once the margin is open (an event not saved yet has none, RF-42).
+struct ReliefCardMarginTools: View {
+    @ObservedObject var holder: ReliefCardMarginHolder
+    let live: ReliefCardLive
+
+    var body: some View {
+        if holder.model != nil { ReliefCardUndoButtons(live: live) }
+    }
+}
+
+/// ↶ ↷ beside the margin's title (§3.10; the bar's own lie under the card's curtain): the row's newest step back or again, off when
+/// there is none and while read only.
 struct ReliefCardUndoButtons: View {
     @ObservedObject var live: ReliefCardLive
 
     var body: some View {
         HStack(spacing: 4) {
-            Spacer(minLength: 0)
             Button {
                 live.undo()
             } label: {
@@ -624,6 +647,8 @@ struct ReliefCardUndoButtons: View {
             .accessibilityLabel(L.text("toolbar.redo"))
             .accessibilityIdentifier("card.redo")
         }
+        // One size at every text size: they are symbols in a 44 pt square.
+        .font(.system(size: 20))
         .buttonStyle(.plain)
         .foregroundStyle(.primary)
     }

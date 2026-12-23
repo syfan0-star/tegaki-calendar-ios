@@ -159,6 +159,8 @@ struct DayCardView<Margin: View>: View {
     var actions: DayCardActions
     /// `.hosted` in the host's frame (no scroll and no header row of its own).
     var chrome: CardChromeForm = .own
+    /// ↶ ↷ of the margin, at the right of its title (§3.10); nil: none.
+    var marginTools: AnyView? = nil
     @ViewBuilder var margin: () -> Margin
 
     /// The card's coordinate space (the frame of the pressed row for `DayCardActions.reveal`).
@@ -168,6 +170,7 @@ struct DayCardView<Margin: View>: View {
     @State private var chipsShown = false
     @State private var shining: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if chrome == .hosted {
@@ -212,17 +215,19 @@ struct DayCardView<Margin: View>: View {
             CardInkSection(title: L.text("card.unlinked"),
                            groups: CardMarginOrphans.unlinked(ink.eventMargins, liveKeys: model.cardPageIds),
                            onShowSource: actions.showSource)
-            VStack(alignment: .leading, spacing: 8) {
-                CardSectionTitle(text: L.text("card.margin"))
+            VStack(alignment: .leading, spacing: 10) {
+                CardMarginTitle(tools: marginTools)
                 margin()
             }
             .cardMark(CardMark.margin)
             Button(L.text("card.toDayPage"), action: actions.openDayPage)
                 .buttonStyle(.bordered)
+                .cardLink()
                 .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
+        .cardInk()
     }
 
     private func appeared() {
@@ -273,15 +278,16 @@ struct DayCardView<Margin: View>: View {
                 // The frame's header holds the grip, ‹ › and × (§3.5).
                 title
             }
-            HStack {
+            CardPair {
                 CardFlowLayout(spacing: 6) {
                     ForEach(model.chips) { chip in
                         Text(chip.text)
                             .font(.caption.weight(.medium))
-                            .foregroundStyle(chip.kind == .holiday ? Color.red : Color.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .foregroundStyle(chip.kind == .holiday ? CardLook.red : CardLook.ink1)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
-                            .background(Capsule().fill(Color.primary.opacity(0.06)))
+                            .background(CardChipShape().fill(CardLook.chip))
                             .opacity(chipsShown ? 1 : 0)
                             .offset(y: chipsShown || reduceMotion ? 0 : 6)
                             .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8).delay(chip.delay), value: chipsShown)
@@ -289,7 +295,9 @@ struct DayCardView<Margin: View>: View {
                 }
                 Button(L.text("card.toDayPage"), action: actions.openDayPage)
                     .font(.subheadline)
+                    .multilineTextAlignment(.leading)
                     .buttonStyle(.borderless)
+                    .cardLink()
             }
         }
     }
@@ -311,8 +319,10 @@ struct DayCardView<Margin: View>: View {
                         } label: {
                             HStack(spacing: 10) {
                                 RoundedRectangle(cornerRadius: 2).fill(Color(PaperPalette.color(hex: event.colorHex))).frame(width: 4, height: 18)
-                                Text(event.startText).font(.subheadline.monospacedDigit()).frame(minWidth: 52, alignment: .leading)
-                                Text(event.title).font(.subheadline).lineLimit(1)
+                                CardPair(spacing: typeSize.isAccessibilitySize ? 2 : 10) {
+                                    Text(event.startText).font(.subheadline.monospacedDigit()).frame(minWidth: 52, alignment: .leading)
+                                    Text(event.title).font(.subheadline).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                                }
                                 Spacer(minLength: 0)
                             }
                             .padding(.vertical, 6)
@@ -339,16 +349,17 @@ struct DayCardView<Margin: View>: View {
                 .fill(Color(PaperPalette.color(hex: event.colorHex)))
                 .frame(width: 4)
             VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(event.timeText).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
-                    Spacer()
+                CardPair(alignment: .firstTextBaseline) {
+                    Text(event.timeText).font(.subheadline.monospacedDigit()).foregroundStyle(CardLook.ink2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Button(L.text("card.open")) { actions.openEvent(event.id) }
                         .font(.subheadline)
                         .buttonStyle(.borderless)
+                        .cardLink()
                 }
                 Text(event.title).font(.headline)
                 if let line = event.line {
-                    Text(line).font(.footnote).foregroundStyle(.secondary)
+                    Text(line).font(.footnote).foregroundStyle(CardLook.ink2)
                 }
                 if CardMapView.shows(coordinate: event.coordinate, locationText: event.location) {
                     CardMapView(coordinate: event.coordinate, locationText: event.location, sample: sampleMap, height: 90)
@@ -357,15 +368,14 @@ struct DayCardView<Margin: View>: View {
                     CardMemoReader(memo: memo, nowBlock: nil) { minute in actions.goToTime(model.day, minute) }
                     Text(L.plural("card.readingTime", count: memo.readingMinutes, L.count(memo.readingMinutes)))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(CardLook.ink2)
                 }
             }
         }
         .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(shining == event.id ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.03))
-        )
+        // As a slab of the paper: the event's colour at the past event's share over the face; the light of the pressed one over it.
+        .cardFace(tint: shining == event.id ? CardLook.accent.opacity(0.18)
+            : Color(PaperPalette.color(hex: event.colorHex)).opacity(ReliefPalette.pastFaceShare))
         .opacity(event.isPast ? 0.75 : 1)
     }
 }

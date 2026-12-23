@@ -284,12 +284,16 @@ struct CardMemoReader: View {
     /// This memo among the memos of one card (a day's card shows several).
     @State private var memoId = UUID().uuidString
 
+    /// The space over a section, of the text's size【仮】: with the heading's own line it is about twice the space under the heading, so
+    /// a heading stands with what follows it.
+    static let sectionGap: CGFloat = 0.9
+
     /// At most 40 characters a line on iPad (§3.7).
     static let maxCharacters: CGFloat = 40
 
     var body: some View {
         ScrollViewReader { proxy in
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: bodySize * Self.sectionGap) {
                 if !memo.contents.isEmpty {
                     contents(proxy)
                 }
@@ -313,7 +317,7 @@ struct CardMemoReader: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(L.text("card.contents"))
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(CardLook.ink2)
             ForEach(memo.contents, id: \.block) { entry in
                 Button {
                     if let face {
@@ -327,39 +331,53 @@ struct CardMemoReader: View {
                         .multilineTextAlignment(.leading)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Color.accentColor)
+                .cardLink()
             }
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.04)))
+        .cardFace()
     }
 
     private func headingId(_ block: Int) -> String { "memo-\(memoId)-\(block)" }
 
-    /// A section; one that begins with a heading tells the frame where its words are.
+    /// A section; one that begins with a heading tells the frame where its words are. 「いまここ」 stands over the words of now, at the
+    /// left (the heading, or the line in a memo without headings), and the text keeps its width.
     @ViewBuilder
     private func sectionView(_ section: Range<Int>) -> some View {
-        let blocks = Array(memo.blocks[section])
-        if let first = blocks.first, first.kind == .heading {
-            sectionBody(section, blocks: blocks)
-                .cardHeading(headingId(section.lowerBound), title: first.text, down: CardMemoText.headingDown)
+        if let nowBlock, section.contains(nowBlock) {
+            VStack(alignment: .leading, spacing: 0) {
+                if nowBlock > section.lowerBound { sectionText(section.lowerBound..<nowBlock) }
+                nowHere
+                    // The words lie under the top of their line: the chip goes into that room.
+                    .padding(.bottom, Self.nowGap - CardMemoText.down(blocksAt: nowBlock, of: memo))
+                sectionText(nowBlock..<section.upperBound)
+            }
         } else {
-            sectionBody(section, blocks: blocks)
+            sectionText(section)
         }
     }
 
-    private func sectionBody(_ section: Range<Int>, blocks: [CardMemo.Block]) -> some View {
-        HStack(alignment: .top, spacing: 8) {
+    /// The chip's place over the words of now (pt)【仮】.
+    private static let nowGap: CGFloat = 5
+
+    private var nowHere: some View {
+        Text(L.text("card.nowHere"))
+            .font(.caption2.weight(.bold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(CardLook.red))
+            .accessibilityAddTraits(.isStaticText)
+    }
+
+    @ViewBuilder
+    private func sectionText(_ part: Range<Int>) -> some View {
+        let blocks = Array(memo.blocks[part])
+        if let first = blocks.first, first.kind == .heading {
             CardMemoText(blocks: blocks, onTime: onTime)
-            if let nowBlock, section.contains(nowBlock) {
-                Text(L.text("card.nowHere"))
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Capsule().fill(Color.red))
-                    .accessibilityAddTraits(.isStaticText)
-            }
+                .cardHeading(headingId(part.lowerBound), title: first.text, down: CardMemoText.headingDown)
+        } else {
+            CardMemoText(blocks: blocks, onTime: onTime)
         }
     }
 }
@@ -376,6 +394,12 @@ struct CardMemoText: UIViewRepresentable {
     /// A heading's words lie this far under the top of its line (the line height grows above the words).
     static var headingDown: CGFloat { UIFont.preferredFont(forTextStyle: .headline).lineHeight * (lineHeight - 1) }
 
+    /// The same for the words of any block of `memo`.
+    static func down(blocksAt block: Int, of memo: CardMemo) -> CGFloat {
+        guard memo.blocks.indices.contains(block), memo.blocks[block].kind != .heading else { return headingDown }
+        return UIFont.preferredFont(forTextStyle: .body).lineHeight * (lineHeight - 1)
+    }
+
     func makeCoordinator() -> Coordinator {
         Coordinator(onTime: onTime)
     }
@@ -389,6 +413,7 @@ struct CardMemoText: UIViewRepresentable {
         view.textContainerInset = .zero
         view.textContainer.lineFragmentPadding = 0
         view.dataDetectorTypes = [.link, .phoneNumber]
+        view.linkTextAttributes = [.foregroundColor: ReliefInk.accent]
         view.adjustsFontForContentSizeCategory = true
         view.delegate = context.coordinator
         let spy = TouchKindRecognizer()
@@ -410,8 +435,21 @@ struct CardMemoText: UIViewRepresentable {
         return CGSize(width: width, height: ceil(size.height))
     }
 
-    /// The section's text: headings bold, items with a hanging indent, the times as links.
-    static func attributed(_ blocks: [CardMemo.Block]) -> NSAttributedString {
+    /// The blocks that are shown: an empty line just before a heading, and at the end, is the heading's own space
+    /// (`CardMemoReader.sectionGap`), not a line of its own as well. The copied text keeps every line (`CardMemo.text`).
+    static func shown(_ blocks: [CardMemo.Block]) -> [CardMemo.Block] {
+        var out: [CardMemo.Block] = []
+        for block in blocks {
+            if block.kind == .heading { while out.last?.kind == .blank { out.removeLast() } }
+            out.append(block)
+        }
+        while out.last?.kind == .blank { out.removeLast() }
+        return out
+    }
+
+    /// The section's text: headings bold, items with a hanging indent, the times as links; an empty line as high as its letters.
+    static func attributed(_ all: [CardMemo.Block]) -> NSAttributedString {
+        let blocks = shown(all)
         let out = NSMutableAttributedString()
         let body = UIFont.preferredFont(forTextStyle: .body)
         let heading = UIFont.preferredFont(forTextStyle: .headline)
@@ -422,15 +460,17 @@ struct CardMemoText: UIViewRepresentable {
             switch block.kind {
             case .heading:
                 font = heading
-                style.paragraphSpacingBefore = i == 0 ? 0 : body.pointSize * 0.6
+                style.paragraphSpacingBefore = i == 0 ? 0 : body.pointSize * CardMemoReader.sectionGap
             case .item:
                 let mark = (block.text.prefix(1) as NSString).size(withAttributes: [.font: body]).width
                 style.headIndent = mark + 2
-            case .paragraph, .blank:
+            case .blank:
+                style.lineHeightMultiple = 1
+            case .paragraph:
                 break
             }
             let line = NSMutableAttributedString(string: block.text, attributes: [
-                .font: font, .foregroundColor: UIColor.label, .paragraphStyle: style,
+                .font: font, .foregroundColor: ReliefInk.ink1, .paragraphStyle: style,
             ])
             for time in block.times {
                 if let url = CardTime.url(minute: time.minute), NSMaxRange(time.range) <= line.length {

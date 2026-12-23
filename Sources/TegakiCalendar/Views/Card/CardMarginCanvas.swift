@@ -60,14 +60,13 @@ struct CardMarginView: View {
     }
 }
 
-/// The margin's ruled paper: the paper's colour and a faint rule every `CardMarginMetrics.ruleSpacing` lu (so the rules scale
+/// The margin's ruled paper: a face of the card with a faint rule every `CardMarginMetrics.ruleSpacing` lu (so the rules scale
 /// with the lines).
 struct CardMarginRules: View {
     var scale: CGFloat
 
     var body: some View {
         Canvas { context, size in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(uiColor: PaperPalette.paper)))
             let step = CardMarginMetrics.ruleSpacing * scale
             guard step.isFinite, step >= 4 else { return }
             var rules = Path()
@@ -77,8 +76,10 @@ struct CardMarginRules: View {
                 rules.addLine(to: CGPoint(x: size.width, y: y))
                 y += step
             }
-            context.stroke(rules, with: .color(Color(uiColor: PaperPalette.rule)), lineWidth: 1)
+            context.stroke(rules, with: .color(CardLook.rule), lineWidth: 1)
         }
+        .clipShape(RoundedRectangle(cornerRadius: CardLook.smallCorner, style: .continuous))
+        .cardFace(corner: CardLook.smallCorner)
         .accessibilityHidden(true)
     }
 }
