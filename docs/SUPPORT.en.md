@@ -309,7 +309,7 @@ On a card:
 - Swipe the top of the card (where the date or title is) left or right, or tap “‹” or “›”, to go to the next or previous card. Day cards skip days with nothing on them. On a keyboard, use ← and →.
 - To close a card, tap “×”, pull the top of the card down, or tap the dim part around the card. On a keyboard, press Esc.
 - When an event has a place, a small map appears. To make this map, the place's text or coordinates are sent to Apple's map service, only when you open a card (they are not sent to the developer). The App does not ask for permission to use your location. When there is no connection or the place is not found, the map does not appear and only “Open in Maps” does.
-- On a card, you can only look at what you wrote on other pages. To change it, tap it to open the page it is on.
+- On a card, you can only look at what you wrote on other pages. To change it, touch and hold it and choose “Show on Its Page” to open the page it is on.
 - In View Only, you can also open cards and look at them. You cannot change events or write on cards.
 
 Changing the look:

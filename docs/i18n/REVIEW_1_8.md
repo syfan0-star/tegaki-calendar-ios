@@ -112,7 +112,7 @@
 | C13 | Apple Pencil では開かない（終日の欄の予定だけ開く） | SUPPORT 1 | `onBarTap`（B のまとめの後） |
 | C14 | 閉じ方（×・上の列を下へ・まわり・Esc）、送り方（払う・‹ ›・← →） | SUPPORT 1 | `FlipCardHost` |
 | C15 | 地図は**カードを開いた時だけ**送る。通信が無い時は「マップで開く」だけ | SUPPORT 1、審査メモ 3、[SMALL_FIX_1_8.md](../legal18/SMALL_FIX_1_8.md) の Q1 | `CardMapView` の `.task` が、先に作った面（`FlipCardController.prepare`・`liftArmed`）で、開かなかった時に動かないか |
-| C16 | ほかのページの字はカードでは見るだけ・押すと元のページ | SUPPORT 1 | `card.showSource` の押し方（印を押すのか、字を押すのか） |
+| C16 | ほかのページの字はカードでは見るだけ・長押しの「元のページで見る」で書いたページへ | SUPPORT 1 | `CardInkSection`（`r18-w-int3` の 7399bf7c では、長押しのメニュー `card.showSource` と、出どころの札を押す道の 2 つ。余白の字には出ない） |
 | C17 | 閲覧専用で開ける・書けない | SUPPORT 1・2 | `EntitlementGate`、余白のお知らせ |
 | C18 | 初めて開いた時、浮きの厚みが少し後で変わることがある | SUPPORT 1 | `ReliefDayIndex` の最初の作り |
 | C19 | PDF は平らな紙・終日の欄の字は入る・余白は入らない。データファイルには両方入る | SUPPORT 1・2 | `PDFPageRenderer`、書き出しのページの形 |
