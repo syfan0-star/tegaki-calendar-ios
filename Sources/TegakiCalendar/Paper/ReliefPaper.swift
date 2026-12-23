@@ -37,8 +37,8 @@ enum ReliefInk {
     static let nowLine = PaperPalette.color(hex: ReliefPalette.nowLine)
     /// The warm brown of the shadows and the edges ("温かい茶色", D78 §8.1), used at a low alpha.
     static let shadowBrown = UIColor(red: 56 / 255, green: 44 / 255, blue: 24 / 255, alpha: 1)
-    /// The side band of a day slab: the face seen from below, a warm grey between `line` and `lineStrong`. P's number 【仮】.
-    static let slabSide = PaperPalette.color(hex: "#e6e2d9")
+    /// The side band of a day slab: the face seen from below.
+    static let slabSide = PaperPalette.color(hex: ReliefPalette.slabSide)
     /// The light from above on a face (a one-point line at its top).
     static let light = UIColor(white: 1, alpha: 0.85)
     /// The edge line of a slab (one point, only where one lu is at least one pixel).
@@ -704,9 +704,9 @@ enum ReliefPaper {
         let gutter = PaperSpec.dayGutter
         let timelineRight = PaperSpec.dayTimelineRight
         let height = layout.grid.maxY
-        // Today's page is the paper itself: its heading has the tint and the day its line, and a wash over the whole page turns the warm
-        // paper cold.
-        if !layout.isToday, let tone = layout.dateLabels.first?.tone, tone != .normal {
+        // Today has no tint of its own: its heading has it and the day its line, and today's blue over the whole page turns the warm
+        // paper cold. A Saturday, a Sunday and a holiday keep their thin one, today too.
+        if let tone = layout.dateLabels.first?.tone, tone != .normal {
             let tint = PaperPalette.weekendTintSoft
             let rect = CGRect(x: gutter, y: 0, width: timelineRight - gutter, height: height)
             if rect.intersects(dirty) {

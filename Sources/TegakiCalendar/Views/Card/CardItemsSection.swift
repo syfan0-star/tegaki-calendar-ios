@@ -230,7 +230,7 @@ struct CardSourceChip: View {
             .foregroundStyle(CardLook.ink2)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .background(Capsule().fill(CardLook.chip))
+            .cardChip(Capsule())
     }
 }
 
@@ -358,8 +358,7 @@ private struct CardDocumentRow: View {
             Button(L.text("item.menu.open")) {
                 missing ? actions.fetch(item) : actions.open(item)
             }
-            .buttonStyle(.bordered)
-            .cardLink()
+            .cardButton()
         }
         .contentShape(Rectangle())
         .onTapGesture { missing ? actions.fetch(item) : actions.open(item) }

@@ -30,6 +30,18 @@ public enum ReliefPalette {
     public static let accent = "#2f66d0"
     /// The current-time line (today #dc2626).
     public static let nowLine = "#e5463b"
+    /// The side of a slab, seen under its face and as it turns: a warm grey between `line` and `lineStrong`【仮】.
+    public static let slabSide = "#e6e2d9"
+    /// The ground of the month's weekday row: a shade under the paper (in dark mode it is the desk)【仮】.
+    public static let rowGround = "#f3f1ec"
+    /// The red of small words on a ground darker than the paper (that row's Sunday, a card's chips): `red` a little deeper, so it keeps
+    /// 4.5 : 1 there【仮】.
+    public static let redDeep = "#be4239"
+    /// The words on the dark desk (dark mode): text, secondary, Saturday, Sunday【仮】.
+    public static let deskInk1 = "#f4f2ed"
+    public static let deskInk2 = "#b9b4aa"
+    public static let deskBlue = "#6f9bff"
+    public static let deskRed = "#ff8a80"
     /// The colour of an event whose colour string is not a hex colour (the same as today's `PaperPalette.fallbackEvent`).
     public static let fallbackEvent = "#039be5"
 

@@ -114,8 +114,27 @@ final class ReliefHeadingTests: XCTestCase {
 
     /// Today's day page in relief is the warm paper; its heading has the tint (int3's design review).
     func testTodaysPageKeepsTheWarmPaper() throws {
-        let layout = DayLayoutEngine.layout(DayLayoutInput(day: wednesday, events: [], inkBottoms: [:], now: now))
-        XCTAssertTrue(layout.isToday)
+        let drawn = try dayPage(wednesday, now: now)
+        let between = Int(PaperSpec.dayHourHeight * 1.25)
+        XCTAssertEqual(drawn.hex(200, between), ReliefPalette.paper, "the time line's column")
+        XCTAssertEqual(drawn.hex(20, between), ReliefPalette.paper, "the time column beside it")
+    }
+
+    /// A Sunday's thin colour is on its page whether it is today or not (§3.12: the heading and the now line say which day is today).
+    func testAWeekendKeepsItsThinColourToday() throws {
+        let sunday = wednesday.adding(days: 4)
+        XCTAssertEqual(sunday.weekday, 0)
+        let between = Int(PaperSpec.dayHourHeight * 1.25)
+        let noon = sunday.startOfDay().addingTimeInterval(12 * 3600)
+        let today = try dayPage(sunday, now: noon), other = try dayPage(sunday, now: now, today: false)
+        XCTAssertNotEqual(other.hex(200, between), ReliefPalette.paper)
+        XCTAssertEqual(today.hex(200, between), other.hex(200, between))
+        XCTAssertEqual(today.hex(20, between), ReliefPalette.paper, "not the time column")
+    }
+
+    private func dayPage(_ day: DayKey, now: Date, today: Bool = true) throws -> Picture {
+        let layout = DayLayoutEngine.layout(DayLayoutInput(day: day, events: [], inkBottoms: [:], now: now))
+        XCTAssertEqual(layout.isToday, today)
         let view = PaperView(content: .day(DayPaperContent(layout: layout)))
         view.relief = ReliefStyle()
         view.frame = CGRect(origin: .zero, size: layout.size)
@@ -131,9 +150,6 @@ final class ReliefHeadingTests: XCTestCase {
         let ctx = CGContext(data: &bytes, width: cg.width, height: cg.height, bitsPerComponent: 8, bytesPerRow: cg.width * 4,
                             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         ctx?.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
-        let drawn = Picture(width: cg.width, bytes: bytes)
-        let between = Int(PaperSpec.dayHourHeight * 1.25)
-        XCTAssertEqual(drawn.hex(200, between), ReliefPalette.paper, "the time line's column")
-        XCTAssertEqual(drawn.hex(20, between), ReliefPalette.paper, "the time column beside it")
+        return Picture(width: cg.width, bytes: bytes)
     }
 }

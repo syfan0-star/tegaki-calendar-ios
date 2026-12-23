@@ -21,6 +21,8 @@ final class ReliefPaletteTests: XCTestCase {
         XCTAssertEqual([P.line, P.lineStrong, P.rule], ["#e8e5de", "#d6d2c9", "#efede8"])
         XCTAssertEqual([P.red, P.blue, P.accent], ["#c4463c", "#3563c4", "#2f66d0"])
         XCTAssertEqual(P.nowLine, "#e5463b")
+        XCTAssertEqual([P.slabSide, P.rowGround, P.redDeep], ["#e6e2d9", "#f3f1ec", "#be4239"])
+        XCTAssertEqual([P.deskInk1, P.deskInk2, P.deskBlue, P.deskRed], ["#f4f2ed", "#b9b4aa", "#6f9bff", "#ff8a80"])
         XCTAssertEqual(P.fallbackEvent, "#039be5")
         XCTAssertEqual(P.faceShare, 0.12)
         XCTAssertEqual(P.pastFaceShare, 0.06)

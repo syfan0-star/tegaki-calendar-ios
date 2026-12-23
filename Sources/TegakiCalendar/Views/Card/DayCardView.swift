@@ -221,8 +221,7 @@ struct DayCardView<Margin: View>: View {
             }
             .cardMark(CardMark.margin)
             Button(L.text("card.toDayPage"), action: actions.openDayPage)
-                .buttonStyle(.bordered)
-                .cardLink()
+                .cardButton()
                 .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 20)
@@ -287,7 +286,7 @@ struct DayCardView<Margin: View>: View {
                             .foregroundStyle(chip.kind == .holiday ? CardLook.red : CardLook.ink1)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
-                            .background(CardChipShape().fill(CardLook.chip))
+                            .cardChip(CardChipShape())
                             .opacity(chipsShown ? 1 : 0)
                             .offset(y: chipsShown || reduceMotion ? 0 : 6)
                             .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8).delay(chip.delay), value: chipsShown)
@@ -347,18 +346,16 @@ struct DayCardView<Margin: View>: View {
     private func eventRow(_ event: DayCardEvent) -> some View {
         HStack(alignment: .top, spacing: 12) {
             RoundedRectangle(cornerRadius: 2)
-                .fill(Color(PaperPalette.color(hex: event.colorHex)))
+                .fill(Color(PaperPalette.color(hex: event.colorHex)).opacity(CardLook.bandStrength(past: event.isPast)))
                 .frame(width: 4)
             VStack(alignment: .leading, spacing: 6) {
                 CardPair(alignment: .firstTextBaseline) {
                     Text(event.timeText).font(.subheadline.monospacedDigit()).foregroundStyle(CardLook.ink2)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Button(L.text("card.open")) { actions.openEvent(event.id) }
-                        .font(.subheadline)
-                        .buttonStyle(.borderless)
-                        .cardLink()
+                    if !typeSize.isAccessibilitySize { openButton(event) }
                 }
                 Text(event.title).font(.headline)
+                if typeSize.isAccessibilitySize { openButton(event) }
                 if let line = event.line {
                     Text(line).font(.footnote).foregroundStyle(CardLook.ink2)
                 }
@@ -374,9 +371,16 @@ struct DayCardView<Margin: View>: View {
             }
         }
         .padding(12)
-        // As a slab of the paper: the event's colour at the past event's share over the face; the light of the pressed one over it.
+        // As a slab of the paper: the event's colour at a past event's share over the face (over: the bare face); the light of the pressed one.
         .cardFace(tint: shining == event.id ? CardLook.accent.opacity(0.18)
-            : Color(PaperPalette.color(hex: event.colorHex)).opacity(ReliefPalette.pastFaceShare))
-        .opacity(event.isPast ? 0.75 : 1)
+            : Color(PaperPalette.color(hex: event.colorHex)).opacity(CardLook.rowShare(past: event.isPast)))
+    }
+
+    /// 「開く ›」: at the right of the time; at the largest sizes under the title, where the thumb meets it after the words.
+    private func openButton(_ event: DayCardEvent) -> some View {
+        Button(L.text("card.open")) { actions.openEvent(event.id) }
+            .font(.subheadline)
+            .buttonStyle(.borderless)
+            .cardLink()
     }
 }

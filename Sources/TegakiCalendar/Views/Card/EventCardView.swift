@@ -304,6 +304,7 @@ struct EventCardView<Margin: View>: View {
             Text(model.facts.title.isEmpty ? L.text("event.untitled") : model.facts.title)
                 .font(.title2.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
             CardChipRow(chips: model.chips.map(EventChipView.init))
         }
     }
@@ -319,7 +320,7 @@ struct EventCardView<Margin: View>: View {
                     Label {
                         Text(model.facts.calendarTitle)
                     } icon: {
-                        Circle().fill(Color(PaperPalette.color(hex: model.facts.colorHex))).frame(width: 10, height: 10)
+                        CardColorDot(colorHex: model.facts.colorHex, size: 10)
                     }
                 }
             }
@@ -360,8 +361,7 @@ struct EventCardView<Margin: View>: View {
                     .buttonStyle(.borderedProminent)
                     .foregroundStyle(.white)
                 Button(L.text("event.menu.duplicate"), action: actions.duplicate)
-                    .buttonStyle(.bordered)
-                    .cardLink()
+                    .cardButton()
             }
         }
         .padding(.top, 4)
@@ -454,6 +454,17 @@ struct CardReadBar: View {
     }
 }
 
+/// A calendar's colour beside its name, as large as the words ask.
+struct CardColorDot: View {
+    var colorHex: String
+    var size: CGFloat
+    @ScaledMetric(relativeTo: .subheadline) private var scale = 1.0
+
+    var body: some View {
+        Circle().fill(Color(PaperPalette.color(hex: colorHex))).frame(width: size * scale, height: size * scale)
+    }
+}
+
 /// One chip of the event card.
 private struct EventChipView: View {
     var chip: EventCardModel.Chip
@@ -461,14 +472,14 @@ private struct EventChipView: View {
     var body: some View {
         HStack(spacing: 4) {
             if case .calendar(_, let hex) = chip {
-                Circle().fill(Color(PaperPalette.color(hex: hex))).frame(width: 8, height: 8)
+                CardColorDot(colorHex: hex, size: 8)
             }
             Text(chip.text).fixedSize(horizontal: false, vertical: true)
         }
         .font(.caption.weight(.medium))
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(CardChipShape().fill(chip == .now ? CardLook.red.opacity(0.15) : CardLook.chip))
+        .cardChip(CardChipShape(), tint: chip == .now ? CardLook.red.opacity(0.15) : CardLook.chip)
     }
 }
 
@@ -484,10 +495,15 @@ struct CardChipRow<Chip: View>: View {
 }
 
 /// A chip's ground: a capsule on one line; words on several lines keep the corner of one.
-struct CardChipShape: Shape {
+struct CardChipShape: InsettableShape {
+    var inset: CGFloat = 0
+
     func path(in rect: CGRect) -> Path {
-        Path(roundedRect: rect, cornerRadius: min(rect.height / 2, 14), style: .continuous)
+        let rect = rect.insetBy(dx: inset, dy: inset)
+        return Path(roundedRect: rect, cornerRadius: min(rect.height / 2, 14 - inset), style: .continuous)
     }
+
+    func inset(by amount: CGFloat) -> CardChipShape { CardChipShape(inset: inset + amount) }
 }
 
 /// Lays its views out in rows, wrapping at the proposed width; a view wider than a row has the whole row (its words wrap).

@@ -7,12 +7,12 @@ import Layout
 /// paper goes. Nothing here is used with the relief off.
 enum ReliefHeading {
     /// The ground of the month's weekday row: a shade under the paper; in dark mode the desk (the row is not on the paper there).
-    static let rowGround = pair("#f3f1ec", ReliefPalette.deskDark)
+    static let rowGround = pair(ReliefPalette.rowGround, ReliefPalette.deskDark)
     /// The words of that row: a weekday, Saturday, Sunday, and the month's label over the joined months.
-    static let weekday = pair(ReliefPalette.ink1, "#f4f2ed")
-    static let saturday = pair(ReliefPalette.blue, "#6f9bff")
-    static let sunday = pair("#be4239", "#ff8a80") // the red a little deeper: 4.6 : 1 on this ground
-    static let label = pair(ReliefPalette.ink2, "#b9b4aa")
+    static let weekday = pair(ReliefPalette.ink1, ReliefPalette.deskInk1)
+    static let saturday = pair(ReliefPalette.blue, ReliefPalette.deskBlue)
+    static let sunday = pair(ReliefPalette.redDeep, ReliefPalette.deskRed)
+    static let label = pair(ReliefPalette.ink2, ReliefPalette.deskInk2)
 
     /// Below this width (pt) a date's slab is small: thin, tight corners and a faint shadow (an iPhone's week has 55 pt columns; the
     /// large slab looks like a key of a keyboard there).
