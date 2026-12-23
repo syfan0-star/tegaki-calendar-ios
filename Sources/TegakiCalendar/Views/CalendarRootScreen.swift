@@ -4919,8 +4919,11 @@ extension CalendarRootScreen {
             flipCard.open(ReliefCardOpening(subject: shot.cardSubject, source: .slab, from: nil,
                                             steps: reliefSteps(for: shot.cardSubject, joined: paths.path != .onePage)))
             guard shot.scrolled else { return }
-            // The day's pages and the margin come in a moment later; asked past the end, the frame keeps to its end as it grows.
-            flipCard.host?.reveal(CGRect(x: 0, y: 1_000_000, width: 1, height: 1))
+            // Past the end is the end as the contents are then; they grow a moment later (the day's pages, the margin), so again.
+            for _ in 0..<10 {
+                flipCard.host?.reveal(CGRect(x: 0, y: 1_000_000, width: 1, height: 1))
+                try? await Task.sleep(for: .seconds(0.2))
+            }
         }
     }
 
