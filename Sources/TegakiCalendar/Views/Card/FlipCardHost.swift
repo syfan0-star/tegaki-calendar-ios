@@ -832,6 +832,7 @@ final class FlipCardHostView: UIView {
             configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
             configuration.baseForegroundColor = PaperPalette.color(hex: ReliefPalette.ink1)
             configuration.cornerStyle = .capsule
+            configuration.titleLineBreakMode = .byTruncatingTail
             button.configuration = configuration
             header.addSubview(button)
         }
@@ -934,8 +935,9 @@ final class FlipCardHostView: UIView {
         let backTitle = Self.backTitle(controller?.state.stack ?? [])
         if backButton.configuration?.title != backTitle { backButton.configuration?.title = backTitle }
         backButton.accessibilityLabel = backTitle
+        // Over a day's card there is no ‹ › and no counter (`position`): the day's title has the row as far as ×, on one line.
         let backWidth = backTitle == nil ? side : min(max(side, backButton.sizeThatFits(CGSize(width: 400, height: side)).width),
-                                                      max(side, size.width / 2 - 60))
+                                                      max(side, closeButton.frame.minX - 8 - 12))
         backButton.frame = CGRect(x: 12, y: y, width: backWidth, height: side)
         card.accessibilityIdentifier = Self.identifier(of: controller?.state.top)
         let names = Self.stepNames(controller?.state.stack.first)
