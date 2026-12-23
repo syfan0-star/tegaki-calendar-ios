@@ -20264,67 +20264,67 @@
       }
     },
     "onboarding.access.text" : {
-      "comment" : "初回案内の 2 枚目。空行で 2 段落。「フルアクセス」は iOS のその言語の語",
+      "comment" : "初回案内の 2 枚目。空行で 2 段落。「フルアクセス」は iOS のその言語の語。終わりの 2 文は 1.8 で替えた（カードの地図で、予定の場所が Apple へ送られるため。docs/i18n/REVIEW.md の 31.15）。地図を外して出す時（ReliefFeatures.map が false）は最後の 1 文を外す",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auf dem nächsten Bildschirm wird „Voller Zugriff“ auf Ihre Kalender angefragt. So können Termine auf den Planerseiten angezeigt und aus Handschrift Termine erstellt werden.\n\niOS und iPadOS haben keine reine Leseberechtigung, deshalb ist voller Zugriff nötig. Termine werden nur auf diesem Gerät verarbeitet und weder an den Entwickler noch an andere gesendet."
+            "value" : "Auf dem nächsten Bildschirm wird „Voller Zugriff“ auf Ihre Kalender angefragt. So können Termine auf den Planerseiten angezeigt und aus Handschrift Termine erstellt werden.\n\niOS und iPadOS haben keine reine Leseberechtigung, deshalb ist voller Zugriff nötig. Ihre Termine werden nie an den Entwickler gesendet. Damit der Ort eines Termins auf einem kleinen Kartenausschnitt erscheint, wird nur dieser Ort an den Kartendienst von Apple gesendet."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On the next screen, the app asks for “Full Access” to your calendars. This is to show events on the planner pages and to create events from your handwriting.\n\niOS and iPadOS have no read-only permission, so it has to be Full Access. Events are handled only on this device and are not sent to the developer or anyone else."
+            "value" : "On the next screen, the app asks for “Full Access” to your calendars. This is to show events on the planner pages and to create events from your handwriting.\n\niOS and iPadOS have no read-only permission, so it has to be Full Access. Your events are never sent to the developer. To show the place of an event on a small map, only that place is sent to Apple’s Maps service."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En la pantalla siguiente se pide “acceso total” a sus calendarios. Es para mostrar los eventos en las páginas de la agenda y crear eventos a partir de la escritura a mano.\n\niOS y iPadOS no tienen un permiso de solo lectura, por lo que debe ser acceso total. Los eventos se tratan solo en este dispositivo y no se envían al desarrollador ni a nadie más."
+            "value" : "En la pantalla siguiente se pide “acceso total” a sus calendarios. Es para mostrar los eventos en las páginas de la agenda y crear eventos a partir de la escritura a mano.\n\niOS y iPadOS no tienen un permiso de solo lectura, por lo que debe ser acceso total. Sus eventos nunca se envían al desarrollador. Para mostrar el lugar de un evento en un pequeño mapa, solo se envía ese lugar al servicio de mapas de Apple."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’écran suivant demande l’« accès complet » à vos calendriers. C’est pour afficher les évènements sur les pages de l’agenda et créer des évènements à partir de votre écriture manuscrite.\n\niOS et iPadOS n’ont pas d’autorisation de lecture seule : l’accès doit donc être complet. Les évènements sont traités seulement sur cet appareil et ne sont envoyés ni au développeur ni à personne d’autre."
+            "value" : "L’écran suivant demande l’« accès complet » à vos calendriers. C’est pour afficher les évènements sur les pages de l’agenda et créer des évènements à partir de votre écriture manuscrite.\n\niOS et iPadOS n’ont pas d’autorisation de lecture seule : l’accès doit donc être complet. Vos évènements ne sont jamais envoyés au développeur. Pour afficher le lieu d’un évènement sur une petite carte, seul ce lieu est envoyé au service de cartographie d’Apple."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nella prossima schermata viene chiesto l’“accesso completo” ai calendari. Serve per mostrare gli eventi sulle pagine dell’agenda e per creare eventi dalla scrittura a mano.\n\niOS e iPadOS non hanno un permesso di sola lettura, quindi l’accesso deve essere completo. Gli eventi sono trattati solo su questo dispositivo e non vengono inviati allo sviluppatore né ad altri."
+            "value" : "Nella prossima schermata viene chiesto l’“accesso completo” ai calendari. Serve per mostrare gli eventi sulle pagine dell’agenda e per creare eventi dalla scrittura a mano.\n\niOS e iPadOS non hanno un permesso di sola lettura, quindi l’accesso deve essere completo. Gli eventi non vengono mai inviati allo sviluppatore. Per mostrare il luogo di un evento su una piccola mappa, solo quel luogo viene inviato al servizio di mappe di Apple."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "次の画面で、カレンダーへの「フルアクセス」を求めます。予定を手帳のページに表示し、手書きから予定を作るためです。\n\niOS と iPadOS には読み取りだけの許可が無いため、フルアクセスになります。予定はこの端末の中だけで扱い、開発者やほかの誰にも送りません。"
+            "value" : "次の画面で、カレンダーへの「フルアクセス」を求めます。予定を手帳のページに表示し、手書きから予定を作るためです。\n\niOS と iPadOS には読み取りだけの許可が無いため、フルアクセスになります。予定が開発者に届くことはありません。予定の場所を小さな地図で見せるために、その場所だけが Apple のマップのサービスへ送られます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다음 화면에서 캘린더의 ‘전체 접근’을 요청해요. 일정을 플래너 페이지에 표시하고 손글씨로 일정을 만들기 위해서예요.\n\niOS와 iPadOS에는 읽기 전용 권한이 없어서 전체 접근이 필요해요. 일정은 이 기기 안에서만 다루고, 개발자나 다른 누구에게도 보내지 않아요."
+            "value" : "다음 화면에서 캘린더의 ‘전체 접근’을 요청해요. 일정을 플래너 페이지에 표시하고 손글씨로 일정을 만들기 위해서예요.\n\niOS와 iPadOS에는 읽기 전용 권한이 없어서 전체 접근이 필요해요. 일정은 개발자에게 전송되지 않아요. 일정의 장소를 작은 지도로 보여 주기 위해, 그 장소만 Apple의 지도 서비스로 전송돼요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na próxima tela, o app pede “Acesso Total” aos seus calendários. É para exibir os eventos nas páginas da agenda e criar eventos a partir da escrita à mão.\n\nO iOS e o iPadOS não têm permissão somente de leitura, por isso precisa ser Acesso Total. Os eventos são tratados só neste dispositivo e não são enviados ao desenvolvedor nem a mais ninguém."
+            "value" : "Na próxima tela, o app pede “Acesso Total” aos seus calendários. É para exibir os eventos nas páginas da agenda e criar eventos a partir da escrita à mão.\n\nO iOS e o iPadOS não têm permissão somente de leitura, por isso precisa ser Acesso Total. Seus eventos nunca são enviados ao desenvolvedor. Para mostrar o local de um evento em um pequeno mapa, somente esse local é enviado ao serviço de mapas da Apple."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下一个屏幕将请求日历的“完全访问”权限，用于在手帐页面上显示日程，以及根据手写内容创建日程。\n\niOS 和 iPadOS 没有只读权限，因此需要“完全访问”。日程只在此设备上处理，不会发送给开发者或其他任何人。"
+            "value" : "下一个屏幕将请求日历的“完全访问”权限，用于在手帐页面上显示日程，以及根据手写内容创建日程。\n\niOS 和 iPadOS 没有只读权限，因此需要“完全访问”。日程不会发送给开发者。为了用小地图显示日程的地点，只有该地点会发送给 Apple 的地图服务。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下一個畫面將要求行事曆的「完整取用權限」，用於在手帳頁面上顯示行程，以及從手寫內容製作行程。\n\niOS 和 iPadOS 沒有唯讀權限，因此需要「完整取用權限」。行程只在這部裝置上處理，不會傳送給開發者或其他任何人。"
+            "value" : "下一個畫面將要求行事曆的「完整取用權限」，用於在手帳頁面上顯示行程，以及從手寫內容製作行程。\n\niOS 和 iPadOS 沒有唯讀權限，因此需要「完整取用權限」。行程不會傳送給開發者。為了用小地圖顯示行程的地點，只有該地點會傳送給 Apple 的地圖服務。"
           }
         }
       }

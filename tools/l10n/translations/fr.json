@@ -6,8 +6,8 @@
       "text": "Tegaki"
     },
     "NSCalendarsFullAccessUsageDescription": {
-      "jaSha1": "13238f13b8",
-      "text": "Sert à afficher les évènements de vos calendriers sur les pages de l’agenda et à créer des évènements à partir de votre écriture manuscrite. iOS et iPadOS n’ont pas d’autorisation de lecture seule : l’app demande donc l’accès complet. Les évènements sont traités seulement sur cet appareil et ne sont envoyés nulle part."
+      "jaSha1": "9fa3f5e9ab",
+      "text": "Sert à afficher les évènements de vos calendriers sur les pages de l’agenda et à créer des évènements à partir de votre écriture manuscrite. iOS et iPadOS n’ont pas d’autorisation de lecture seule : l’app demande donc l’accès complet. Vos évènements ne sont jamais envoyés au développeur."
     },
     "account.cancel": {
       "jaSha1": "269b0f92e4",
@@ -1430,8 +1430,8 @@
       "text": "Lecture seule. Abonnez-vous pour écrire à la main et créer des évènements."
     },
     "onboarding.access.text": {
-      "jaSha1": "4ff6bcf2be",
-      "text": "L’écran suivant demande l’« accès complet » à vos calendriers. C’est pour afficher les évènements sur les pages de l’agenda et créer des évènements à partir de votre écriture manuscrite.\n\niOS et iPadOS n’ont pas d’autorisation de lecture seule : l’accès doit donc être complet. Les évènements sont traités seulement sur cet appareil et ne sont envoyés ni au développeur ni à personne d’autre."
+      "jaSha1": "d52dcfe96c",
+      "text": "L’écran suivant demande l’« accès complet » à vos calendriers. C’est pour afficher les évènements sur les pages de l’agenda et créer des évènements à partir de votre écriture manuscrite.\n\niOS et iPadOS n’ont pas d’autorisation de lecture seule : l’accès doit donc être complet. Vos évènements ne sont jamais envoyés au développeur. Pour afficher le lieu d’un évènement sur une petite carte, seul ce lieu est envoyé au service de cartographie d’Apple."
     },
     "onboarding.access.title": {
       "jaSha1": "47388e7b3b",

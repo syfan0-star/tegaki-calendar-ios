@@ -6,8 +6,8 @@
       "text": "Tegaki"
     },
     "NSCalendarsFullAccessUsageDescription": {
-      "jaSha1": "13238f13b8",
-      "text": "Usado para exibir os eventos dos seus calendários nas páginas da agenda e para criar eventos a partir da escrita à mão. O iOS e o iPadOS não têm permissão somente de leitura, por isso o app pede Acesso Total. Os eventos são tratados só neste dispositivo e não são enviados para fora."
+      "jaSha1": "9fa3f5e9ab",
+      "text": "Usado para exibir os eventos dos seus calendários nas páginas da agenda e para criar eventos a partir da escrita à mão. O iOS e o iPadOS não têm permissão somente de leitura, por isso o app pede Acesso Total. Seus eventos nunca são enviados ao desenvolvedor."
     },
     "account.cancel": {
       "jaSha1": "269b0f92e4",
@@ -1430,8 +1430,8 @@
       "text": "Somente leitura. Assine para escrever à mão e criar eventos."
     },
     "onboarding.access.text": {
-      "jaSha1": "4ff6bcf2be",
-      "text": "Na próxima tela, o app pede “Acesso Total” aos seus calendários. É para exibir os eventos nas páginas da agenda e criar eventos a partir da escrita à mão.\n\nO iOS e o iPadOS não têm permissão somente de leitura, por isso precisa ser Acesso Total. Os eventos são tratados só neste dispositivo e não são enviados ao desenvolvedor nem a mais ninguém."
+      "jaSha1": "d52dcfe96c",
+      "text": "Na próxima tela, o app pede “Acesso Total” aos seus calendários. É para exibir os eventos nas páginas da agenda e criar eventos a partir da escrita à mão.\n\nO iOS e o iPadOS não têm permissão somente de leitura, por isso precisa ser Acesso Total. Seus eventos nunca são enviados ao desenvolvedor. Para mostrar o local de um evento em um pequeno mapa, somente esse local é enviado ao serviço de mapas da Apple."
     },
     "onboarding.access.title": {
       "jaSha1": "47388e7b3b",

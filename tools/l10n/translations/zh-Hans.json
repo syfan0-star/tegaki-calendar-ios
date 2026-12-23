@@ -6,8 +6,8 @@
       "text": "Tegaki"
     },
     "NSCalendarsFullAccessUsageDescription": {
-      "jaSha1": "13238f13b8",
-      "text": "用于在手帐页面上显示日历日程，以及根据手写内容创建日程。iOS 和 iPadOS 没有只读权限，因此需要“完全访问”。日程只在此设备上处理，不会发送到外部。"
+      "jaSha1": "9fa3f5e9ab",
+      "text": "用于在手帐页面上显示日历日程，以及根据手写内容创建日程。iOS 和 iPadOS 没有只读权限，因此需要“完全访问”。日程不会发送给开发者。"
     },
     "account.cancel": {
       "jaSha1": "269b0f92e4",
@@ -1430,8 +1430,8 @@
       "text": "仅查看。订阅后可手写和创建日程。"
     },
     "onboarding.access.text": {
-      "jaSha1": "4ff6bcf2be",
-      "text": "下一个屏幕将请求日历的“完全访问”权限，用于在手帐页面上显示日程，以及根据手写内容创建日程。\n\niOS 和 iPadOS 没有只读权限，因此需要“完全访问”。日程只在此设备上处理，不会发送给开发者或其他任何人。"
+      "jaSha1": "d52dcfe96c",
+      "text": "下一个屏幕将请求日历的“完全访问”权限，用于在手帐页面上显示日程，以及根据手写内容创建日程。\n\niOS 和 iPadOS 没有只读权限，因此需要“完全访问”。日程不会发送给开发者。为了用小地图显示日程的地点，只有该地点会发送给 Apple 的地图服务。"
     },
     "onboarding.access.title": {
       "jaSha1": "47388e7b3b",
