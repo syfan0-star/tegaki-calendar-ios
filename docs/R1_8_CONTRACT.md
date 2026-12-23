@@ -1,6 +1,8 @@
 # 1.8 の契約（立体: 浮いた板・くるりと開くカード・上品な色合い・終日の欄とカードに書く）
 
-> **版**: **第 4 版**（2026-12-23 02 時台 JST。枝 `r18-plan`、手元だけ。push しない）。1.7 の V を待たずに、リードの決め **L293**（第 3 版の直しと役 K の後）と **L295**（D1a の役 G・D1b の役 Z の凍結の付け替えの見直しの後）、役 G・Z の作りの見直し（試しの読み・行の読み・直しの役）の案の字、C9（S0 の関門の字）を入れた（§17）。**S0 の読み直し (a)・(c)・(d)・(g) はしていない**（1.7 の V のタグが要る。**S0 の版**（第 4 版の次の版）でする。第 3 版までの「第 4 版（S0）」はこの「S0 の版」の事）。第 4 版で足した行番号は、断りが無ければ手元のまとめの枝 `r18-w-int1` 6ae6451 の物。凍結の 2 つのファイルの付け替え（R8・G8）は手元で済んだ（L295。§5.1）。役 P・F・D・M（その後に B・Y・S、最後に U）の作りは、L293 の 9・L295 の 10 で手元の枝 `r18-w-<役>` に `r18-w-int1` から前倒しする（push しない・CI を使わない。§8.1 の「手元の前倒し」）。**CI の D0 は S0 の版の後**（替わらない）。文書だけです（Swift・テスト・CI・`project.yml` は 1 字も替えていません）。
+> **版**: **第 5 版**（2026-12-24 04 時台 JST。まとめ part B の直しの役。枝 `r18-plan`、手元だけ。push しない）: 役 B（終日の欄に書く）と役 Y（日の読み上げ）を入れたまとめ `r18-w-int3` に、part B の直し（枝 `r18-w-c1`・`c2`・`c3` とその後の直し）と、見直し 3 つ（動きと触れの読み R1・字と守りの読み R2・元を見ない逆翻訳）の直しを入れ、役 B・Y・S・X と part B が出した契約の字と、リードの決めを、§0〜§3・§4・§5・§7・§9〜§12・§18 に入れた。1.7 の V はまだ無い（**S0 の版はこの次**）。文書だけ（この版の commit は Swift・テスト・CI・`project.yml` を 1 字も替えない）。part B でコードとテストを替えた commit は `r18-w-int3` にある（§18.6）。
+>
+> **第 4 版**（2026-12-23 02 時台 JST。枝 `r18-plan`、手元だけ。push しない）。1.7 の V を待たずに、リードの決め **L293**（第 3 版の直しと役 K の後）と **L295**（D1a の役 G・D1b の役 Z の凍結の付け替えの見直しの後）、役 G・Z の作りの見直し（試しの読み・行の読み・直しの役）の案の字、C9（S0 の関門の字）を入れた（§17）。**S0 の読み直し (a)・(c)・(d)・(g) はしていない**（1.7 の V のタグが要る。**S0 の版**（第 4 版の次の版）でする。第 3 版までの「第 4 版（S0）」はこの「S0 の版」の事）。第 4 版で足した行番号は、断りが無ければ手元のまとめの枝 `r18-w-int1` 6ae6451 の物。凍結の 2 つのファイルの付け替え（R8・G8）は手元で済んだ（L295。§5.1）。役 P・F・D・M（その後に B・Y・S、最後に U）の作りは、L293 の 9・L295 の 10 で手元の枝 `r18-w-<役>` に `r18-w-int1` から前倒しする（push しない・CI を使わない。§8.1 の「手元の前倒し」）。**CI の D0 は S0 の版の後**（替わらない）。文書だけです（Swift・テスト・CI・`project.yml` は 1 字も替えていません）。
 >
 > **第 4 版の直し**（2026-12-23 07 時台 JST。まとめの直しの役。枝 `r18-plan`、手元だけ。push しない）: まとめ `r18-w-int2` の統合の報告と見直し 2 つ（R1・R2）の must 3 つと should を、役の枝（`r18-w-p`・`r18-w-d`・`r18-w-m`・`r18-w-f`）の新しい commit とまとめの継ぎの commit で直した。§2 の末尾で未決だった継ぎ目の形を §2.1 の末尾に決め、§2・§3.5〜§3.7・§3.12・§3.15・§7.1・§8.1 を直し、§18 を足した。文書だけ（この節の commit は Swift・テスト・CI・`project.yml` を 1 字も替えない）。
 >
@@ -26,12 +28,12 @@
 - **くるり**: 板を押すと、くるりと裏返って大きなカードが開きます。
   - **日のカード**（年・月の日の板と「+n件」。週・日の見出しの日付を上へ擦った時も）: その日の予定（メモの全文、場所の小さな地図）、その日に書いた手書き（年・月・週・日のどのページに書いた物も集まります。年・月から開いた時は、開いたページのマスの手書きを先頭に「このページ」として大きく出します）、1.7 で貼った写真・PDF・文字の札が並びます。見出しの「この日のページへ」で、その日のページへ移れます。
   - **予定のカード**（週・日の予定、終日のバー）: 長いメモも読みやすい形で出ます（見出しが多ければ目次、時刻を押すとその時刻へ、今日の予定なら「いまここ」）。
-  - 予定を直すのは、カードの「編集」から（今の編集の画面です）。
+  - 予定を直すのは、カードの「予定を編集」から（今の編集の画面です）。
 - 「指でも書く」がオフの時（iPad のふだんの使い方）は、板に指を置いて少し（約 0.25 秒）止めてから上へ擦っても裏返ります。指について来るので、途中で戻せます。「指でも書く」がオンの時は、押すと開きます（上へ向かう線を消さないため、擦って開くことはしません）。止めたまま上へ動かさずに離した時は、開きません（板が元に座ります）。Pencil で書いている間と、Pencil を離して少しの間は、指で擦っても裏返りません（書く手の邪魔をしないため）。
 - カードを左右に払うと、次・前の予定へ（年・月では、中身のある次・前の日へ）。上に「2 / 7」のように出ます。
 - 閉じる: ×、見出しを下へ払う、まわりの暗い所を押す、キーボードの Esc。閉じると、板は元の場所へ戻ります。
 - **色合い**: 紙は温かい白、字は温かい灰色、日曜・祝日と土曜の色は落ち着いた赤と青、予定は薄い色の面に同じ色の濃い字になります。暗い時も紙は明るいままです（紙のまわりの机と、カードの後ろの幕と、月の曜日の行だけ暗くなります。「立体のマス」がオフの時は、今どおり机も明るいままです）。
-- **終日の欄に書ける**: 週・日の上の終日の帯に、Pencil で書けます。予定が 0 件の日も、書ける行が出ます。週の欄と日の欄は別々です（今の紙と同じ）。前にその帯に書いて、今は 0:00 の上へ移っている手書きがあれば、1 回だけ欄へ戻せます。
+- **終日の欄に書ける**: 週・日の上の終日の帯に、Pencil で書けます（予定のバーの上にも書けます。書いた字はバーの上に見えます）。予定が 0 件の日も、書ける行が出ます。週の欄と日の欄は別々です（今の紙と同じ）。2026 年 10 月 12〜15 日にその帯へ書いて、今は 0:00 の上にある手書きだけ、欄へ戻せます（App Store の版から使い始めた人には出ません）。
 - **カードの余白に書ける**: 日のカード・予定のカードの下に、書ける余白があります。書くと、その板が少し厚くなります。「指でも書く」がオンの時、余白で 1 本の指で書き始めた後に、もう 1 本の指が触れると書きかけの線は消え、2 本で動かすとカードが巻かれます。
 - 設定 › 表示 に「**立体のマス**」が入ります。オフにすると、今の平らな紙と今の色に戻ります（押すとカードが開くのはオフでも同じです）。
 - 動きを減らす・透明度を下げる・コントラストを上げる・太い字・大きな字・VoiceOver に合わせます。VoiceOver では、日を選ぶと「12月19日 土曜日、予定 3、手書きあり、写真 2」のように読み、ダブルタップで日のカードが開きます。
@@ -49,7 +51,7 @@
 - ページの PDF の書き出しは平らなままです（終日の欄の手書きは出ます）。
 - **1.7 までの端末**では、立体・カード・新しい色は出ず、終日の欄とカードの手書きは見えませんが、消えません。新機能の文に「両方の端末を 1.8 にしてください」と書きます。
 - 予定のカードの余白の手書きは、その予定に結びつきます。iPad で書いた物は iPhone の同じ予定のカードにも出ます。繰り返しでない予定は、別の日へ動かしても付いて来ます。繰り返しの予定は回ごと（日ごと）に別の余白で、「この回だけ」直した時や、繰り返し全体の時刻を同じ日の中で動かした時も付いて来ます（同じ繰り返しの回が同じ日に 2 つある時は、1 つの余白にまとまります）。予定がカレンダーの側で作り直されたり、繰り返しの有無を替えたりして結びつきが切れた時は、消えずに、その日の日のカードの「結び先の無い手書き」に出ます。
-- データの収集はしません（App Store の「データの収集なし」のまま）。地図を出す時だけ、予定の場所の字が Apple のマップに送られます（開発者には届きません。プライバシーポリシーに 1 行足します）。
+- データの収集はしません（App Store の「データの収集なし」のまま）。カードを開いて地図を出す時だけ、予定の場所の字や座標が Apple のマップのサービスへ送られます（開発者には届きません。プライバシーポリシーに 1 行足します）。
 
 ### 0.3 お尋ね（2 つ。設計のお尋ねの 2 と 3。**お答えいただきました**）
 
@@ -164,7 +166,7 @@
 | 17 | 年の時刻の予定のまとめ・週と日の予定の豊かさ（今の EventKit のループで残す） | 0r-19 | D | D1 |
 | 18 | 読み上げ（日の要素、カードのモーダル・見出し・次・前・Z、帯のバーの活性化）、動きを減らす・透明度・コントラスト・太字・AX5 | 0r-35・0r-36 | Y | D1 |
 | 19 | 細かい工夫 11（§3.16） | 0r-37 | F・D・P | D1 |
-| 20 | 写真モード `--screenshot-relief`・`--screenshot-card`・`--screenshot-band-ink` | 0r-23・0r-38 | S | D1 |
+| 20 | 写真モード `--screenshot-relief`・`--screenshot-card`・`--screenshot-band-ink`・`--screenshot-band-restore` | 0r-23・0r-38 | S | D1 |
 | 21 | 単体・UI・変異・互換のテスト | §5 | K・U・G・C | D1・D1c |
 | 22 | CI（配線・`TESTS_1_7`・写真の段・iPad の UI の段・版の番号） | §6 | C | D0・D1 |
 | 23 | 文（新しいキー、新機能の文 16（K-8 の句）、審査メモ、SUPPORT、プライバシーポリシーの 1 行（日英）） | §7 | A・X・R・W | D2 |
@@ -211,7 +213,7 @@
 | 17 | 1.7 の新しいテストのファイル | `TESTS_1_7` で凍結（§5.1） | C17 §5。一覧は 1.7 の V で決まる（S0 の版で入れる。§1.1 の (c)） | — |
 | 18 | 1.7 の V の数と画面の写真（J-4・Duo・1.7 の新しい写真） | 1.8 の基準（§5.6・§6.3〜§6.5） | C17 §5.6（S0 の版で入れる） | — |
 | 19 | 1.7 の出し方の道具 | 写して 1.8 の物を作る（§8.4） | C17 §8.4: `asc17`（`base17`・`ver17`・`enter17`・`submit17`・`release17`・`whatsnew17`・`read_build17`・`web17_support`・`age17.json` ほか）・`confirm17`・`d4watch17`・`d3-17`・`d3env17.sh`。`photos17` は無い【事実: C17 第 4 版】 | — |
-| 20 | 1.6.1 の予定の画面（日付の行・時刻の輪、`EventDateRows`） | カードの「編集」で開く画面（替えない） | C161 | — |
+| 20 | 1.6.1 の予定の画面（日付の行・時刻の輪、`EventDateRows`） | カードの「予定を編集」で開く画面（替えない） | C161 | — |
 | 21 | 紙に項目を届ける `PaperItemsBoard`（page id ごと。紙の中身の型に足さない。約束 10） | 板の厚み・札の列は `PaperItemsBoard` と `ReliefDayIndex` から。立体の値は同じ形で `PaperView.relief`（`ReliefStyle`）に日ごと・予定ごとに入れる（§2.1） | C17 §2.1・§3.5・§3.10。`Paper/PaperItemsBoard.swift`: `shared`（:16）、`didChange`（:20。触れたページ id の組）、`items(pageId:)`（:30）、`set(pageId:items:)`（:41）、`set(page:)`（:49）、`removeAll`（:54）。`PaperView` の `span`（:198）・`memoPaper`（:213）・`itemsBoard`（:233）・`itemsOverride`（:241）【事実: 2523a11】 | `relief` は `PaperView` から予定の層 `PaperEventsLayer` にも渡す（予定の板は予定の層で描く。0r-67）。`ReliefDayIndex` は `PaperItemsBoard.didChange` のページ id で、そのページだけ直す |
 | 22 | `MediaStore.loadImage(sha:pixels:fetchBody:)`・`MediaSync.scan(pages:)` | カードの写真の絵（待って解く）、カードの「まだ届いていません」 | `MediaStore.swift:490`（2523a11。c963681 では :488）、`MediaSync.swift:260`。紙が絵を読む口は `PaperItemImageSource`（`Paper/PaperItemsLayer.swift:46`）と `PaperItemImages.source`（:65〜）で、`MediaStore` がそれに従う形は G（`extension MediaStore: PaperItemImageSource {}`、c963681 の `MediaStore.swift:733`。入れるのは `CalendarRootScreen.swift:4515`）【事実】 | カードは `PaperItemImages`（紙と同じ口・同じ覚え）から読む |
 | 23 | 選んだ項目の間の `onEventGesture` の回し先と、取り消しのお知らせ（`toast.item.*`） | 1.8 の止めて上へは、項目か予定を選んでいる間は始まらない（§3.3）。カードの中で項目を動かさないので取り消しは使わない | C17 §3.2 の R5。`PaperItemRouting.onGesture`（`Views/PaperItemCanvas.swift:72`。`items.takes(_:)` が取る物を `PaperItemDragController.handle(_:)` へ）、`PaperItemDragController.selection`（`Views/PaperItemDragController.swift:178`）【事実: c963681・cd4c72c】。お知らせのキー `toast.item.moved`・`toast.item.resized`・`toast.item.deleted`【事実: 3ff52ea】 | — |
@@ -227,7 +229,7 @@
 - **比べる元の写真**: 1.7 の V の run の J-4（77 枚の見込み）、1.7 の新しい写真、XCUI の添付、Duo（16 枚）。保ちは 7 日なので、消える前に控える（§6.7 の S0'）。
 - **出し方の道具**: 1.7 の道具を写して 1.8 の物を作る（§8.4。T0a は D3 の前、T0b は 1.7 の D5 の後で D4 の前）。
 - **D78 の未確認の 8〜13**（数の手触り、`calendarItemExternalIdentifier` の性質、年の描き直しの時間、`CADisableMinimumFrameDurationOnPhone`、地図と App Privacy、凍結の UI テストの遅れたタップ）は 1.8 で確かめる（§12.1）。第 3 版で手元の試しで一部を確かめた（数の手触りの一部は RP-1、外の id の性質は RP-8、年の描き直しの時間は RP-3、120 Hz の鍵は手元では決まらず足す形にした RP-4。§3.17）。
-- **M7_PLAN の 1-A と P-7**（§2.1）。D78 §9.2 が先。M7_PLAN の「帯のタップを UIKit で作り直す」「帯の長押しメニューを指だけの認識器に」は、D78 の 0p-7（バーは SwiftUI のまま上に残す）で取らない。
+- **M7_PLAN の 1-A と P-7**（§2.1）。D78 §9.2 が先。M7_PLAN の「帯のタップを UIKit で作り直す」「帯の長押しメニューを指だけの認識器に」は、D78 の 0p-7（バーの絵と読み上げは SwiftUI のまま。押しと長押しは上の帯のキャンバスが受ける）で取らない。
 - **1.5 の C26**（凍結の UI テストの遅れたタップ）: 1.8 ではカードが開く形になる（§5.2 の 10・R17）。
 
 ---
@@ -254,7 +256,7 @@
 | P | `Paper/PaperView.swift`・`MonthPaper.swift`・`YearPaper.swift`・`TimeGridPaper.swift`・`WeekPaper.swift`・`DayPaper.swift`・`Paper/PaperItemsLayer.swift`（1.7 の予定の層 `PaperEventsLayer`。新しい行だけ） | `relief` が nil でない時だけ立体で描く（日の板は紙の `drawPaper` の後、予定の板は予定の層の `drawEvents` の箱の所。§1.5 の 3）。**nil（既定）は今の絵を 1 バイトも替えない**（§3.14）。日の段・予定の豊かさ・年のまとめは**紙の中身の型に足さず**、`ReliefStyle` に日・予定の鍵ごとに持たせて `PaperView.relief` で運ぶ（横つなぎの窓は `PaperSpan.window(for:focus:)` が layout だけから紙を作るので、中身の型に足すと既定の道で届かない。C17 の `PaperItemsBoard` と同じ穴） |
 | P | `Paper/PaperView.swift` の `PaperPalette` | 替えない（今の色は立体オフの色。新しい色は `ReliefPalette`） |
 | P | `Paper/ReliefStyle.swift`（Z が作った最小の形 1efc26f を引き取る）・`PaperView.relief`（Z が P のファイルに新しい行だけで足した 9 行 a85ab6b を引き取る。名前 `relief` は替えない） | `ReliefStyle` を §2.1 の 6 つの欄に広げる。`eventRelief`・`yearSummaries` は `dayLevels` の後に `= [:]` の既定値つきで足す（Z のテストが `ReliefStyle()` と 4 つの欄のメンバーごとの初期化を呼ぶ）。`EventRelief`・`YearDaySummary` の型も P（L295 の 9）。`relief` が nil（既定）の時は今の紙をバイトまで同じに描く（§3.14） |
-| P・B | `Views/AllDayBandView.swift` | 新しい引数（既定値つき）: `relief`、`layer`（`.all` が既定で今の絵、`.columns`・`.bars` で 2 枚目のキャンバスの下と上に分ける）、`onBarSpokenOpen`・`onBarSpokenContent`（第 4 版の直し。`barView` の `.accessibilityLabel(Self.barLabel(bar))` の後の新しい 1 行 `.modifier(BandBarSpoken(…))`）。**`private func barView(` の中の読まれている字は 1 字も替えない**（§5.2 の 9）。`content(_:)` の 3 つの `ForEach` は `layer` で分ける（今の行は `if` の下に入れ直すだけ。字は替えない）。色のプロパティ `paperColor`・`ink3`・`lineStrongColor` は `relief` で立体の色に替える（nil は今の値） |
+| P・B | `Views/AllDayBandView.swift` | 新しい引数（既定値つき）: `relief`、`layer`（`.all` が既定で今の絵、`.columns`・`.bars` に分け、どちらも 2 枚目のキャンバスの下に重ねる）、`heldLanes`（書いている間の段の数。第 5 版。§3.11 の「高さ」）、`onBarSpokenOpen`・`onBarSpokenContent`（第 4 版の直し。`barView` の `.accessibilityLabel(Self.barLabel(bar))` の後の新しい 1 行 `.modifier(BandBarSpoken(…))`）。**`private func barView(` の中の読まれている字は 1 字も替えない**（§5.2 の 9）。`content(_:)` の 3 つの `ForEach` は `layer` で分ける（今の行は `if` の下に入れ直すだけ。字は替えない）。色のプロパティ `paperColor`・`ink3`・`lineStrongColor` は `relief` で立体の色に替える（nil は今の値） |
 | P・F | `Views/StickyHeaderView.swift` | 新しい引数（既定値つき）: `relief`、日付の枠を画面に知らせる `onDateFrames`（窓の認識器の `shouldReceive` に使う。§3.3）。色のプロパティ 8 つは `relief` で立体の色に替える（`toneColor` の呼び出しは替えない。nil は今の値） |
 | F | `Views/HeaderSwipeUp.swift`（新しい） | 見出しの日付を上へ擦る認識器（UIKit、窓に 1 つ。iOS 17〜27 で同じ 1 つの道。`canBePrevented(by:)` は偽・ほかと同時に認める・`shouldReceive` は見出しの日付の枠の中だけ・`allowedTouchTypes` は `[.direct, .indirectPointer]`・擦りを認めた同じ触れの見出しのボタンのタップを 1 回だけ呑む（時計で決めない。L289）・認める前に下か横へ 10 pt・2 本目の指で失敗。§3.3・0r-62） |
 | F | `Views/Card/FlipCardHost.swift`（新しい） | くるり・カードの枠・幕・閉じる・送る（§3.4・§3.5。写しとカードは指が板の上で離れた時に作り始め、2 回目のタップを待つ間に作り終える。2 回目かどうかは `UITouch` の時刻で決める。0r-56・L289） |
@@ -269,7 +271,7 @@
 | D | `Calendar/EventCardFacts.swift`（新しい）と `Calendar/EventKitService.swift` | カードの事実を開いた時に 1 件だけ読む（§3.7）。**`EventFacts` は替えない**（凍結の `EventDragControllerTests` が memberwise で作る【事実】） |
 | D | `Calendar/EventKitService.swift`（:156-163 のループ）・`Calendar/EventStoreModel.swift` | 年の時刻の予定のまとめと、週・日の予定の豊かさを、今のループで残す（問い合わせを増やさない。§3.12）。値は画面が `ReliefStyle` へ |
 | D | `Views/ReliefDayIndex.swift`（新しい） | ほかのページの日の表（日 → 手書きのある所・項目の数）。表の決めは Kit の `ReliefDayTable`（K）で、ここは `Caches` の読み書きと呼ぶ所だけ。`Caches` に保存した表を起動の時に読み、ページの保存・届いた・消えた時にそのページの分だけ直す。**起動の時は、表を書いた時刻より `updatedAt` が新しいページも読み直す**（ページの保存と表の書き込みの間にアプリが落ちた時の手当て。L293 の 5・0r-80）。表が無い・形が古い時だけ全部を裏で 1 回作る（同期しない・保存の名前に数えない。§3.12・0r-57）。読む時は今の週の始まりの形だけ（`ReliefDayTable.days(weekStart:)`。L293 の 4） |
-| B | `Views/AllDayInkCanvas.swift`（新しい）・`Span/BandInkSession.swift`（新しい）・`Span/SpanSession.swift`・`Span/OnePageSession.swift` | 終日の欄（§3.11）。凍結の `InkLedger`・`SpanComposer`・`InkSnapshot` は替えずに使う |
+| B | `Views/AllDayInkCanvas.swift`・`Span/BandInkSession.swift`・`Support/ReliefFeatures.swift`（§8.5 の形）・`Views/ScreenUndoLine.swift`・`Views/WritingHold.swift`（新しい。後の 3 つは第 5 版で足した）、新しい行だけ: `Span/ScreenPaths.swift`・`Views/SurfaceUndoOrder.swift`（`onChange`・`forget`・`redoEnds`）・`Export/ExportBuilder.swift`（`band`） | 終日の欄（§3.11）。`WritingHold` は、書いている間に終日の欄の高さを替えない決め（窓の見張りの触れを聞く）。`ScreenUndoLine` は紙と終日の欄を ↶ ↷ の 1 本の並びに入れる。`Span/SpanSession.swift` と `Span/OnePageSession.swift` は B では替えない。凍結の `InkLedger`・`SpanComposer`・`InkSnapshot` は替えずに使う |
 | B | `Views/BandRestore.swift`（新しい） | 昔の帯の手書きを戻す（P-7、§3.11） |
 | B | `Export/PDFPageRenderer.swift` | 週・日のページの PDF に終日の欄の手書きを重ねる。紙は立体にしない（`relief` は nil のまま） |
 | Z | `Ink/InkCanvasView.swift`（**凍結。1 回付け替え**、R8-n） | `paperRelief` を紙へ渡す、立体オンの時だけ机の色を暗い時に暗くする（R8-10）、止めて上への認識器をつなぐ行（§5.1）。**済み**（23bd0d8。足した 52 行・消した 0 行。L295 の 1。この後はどの役も 1 バイトも替えない） |
@@ -281,8 +283,10 @@
 | F | `Views/CalendarRootScreen.swift` | **新しい行だけ**: カードの状態、`onBarTap` の閉包の中身、`pressMode(covered:)` にカード（:4185-4189 の呼び出しの引数の式）、2 つのキャンバスの `.withEvents(…)` と `.withItems(itemCanvas)` の間に `.withRelief(…)` の 1 行ずつ（cd4c72c の :1518・:3487 の `.withItems(itemCanvas)` の前。1.7 の `ItemWiringTests` が `.withItems(itemCanvas) .id(…)` の並びを読むため。§2.1・§5.2 の 22・0r-66）。`pressMode(covered:)` は cd4c72c では :4249。立体の行き先（点の答えとタップ）は `withRelief` の中で決め、`handleTap` と `tapLeavesPage:` の閉包の字は替えない（第 2 版の「`handleTap` の頭の行・閉包の中身（:1458-1460）」をやめた。§5.2 の 1）。**読まれている行（`openEdit(eventId:)` の塊、`openCreate`・`handleSubmit` の字、`.sheet(item: $editor, …)` ほか）は 1 字も替えない**（§5.2）。第 4 版の直しの継ぎの新しい行（まとめ）: `@StateObject private var reliefLive = ReliefCardLive()`、`StickyHeaderView(…)` の閉じ括弧の次の `.reliefDateFrames { … }`、`AllDayBandView(…)` の閉じ括弧の次の `.reliefSpoken(open: { openEdit(eventId: $0) }, content: { reliefOpenBar($0) })`、`appear()` の `mediaAppear()` の次の `reliefAppear()`、`eraseAllInk()` の `itemDrag.discardUndo() // 1.7: the item's too` の次の `reliefErased()`、`chooseAccount(_:)` の最後の `reliefAccountAnswered(choice)`、`itemAppear()` の `itemDrag.onEffect = …` の次の `reliefItemAppear()`（直し 2）、`arranged` の `paletteState` の重ねの後の `.overlay { reliefCardLayer }`、`.background(itemObservers())` の後の `.background(reliefObservers())`、画面のトーストの `.id(toast.id)` の次の `.opacity(flipCard.isShown ? 0 : 1)`（直し 2）。`StickyHeaderView` の `onDayTap` の閉包の中身（`headerSwipe.dateTapPasses()` の時だけ日のページへ）は、今ある行の中身を替えた物。1.8 の塊（`extension CalendarRootScreen` の relief の節）の中は 1.8 の行なので替えてよい。**画面に `.onChange(of: scenePhase)` を足さない**（凍結の `EventFetchWiringTests` が 3 つと数える。アプリの境目は `ReliefCardLive.followBoundaries` が通知で聞く） |
 | まとめ（リード） | `Views/Card/ReliefCardGlue.swift`・`Views/ReliefScreenGlue.swift`（新しい。第 4 版の直し） | 継ぎ（§2.1 の末尾）: F の枠に D のカード（`.hosted`）と M の余白を出す `ReliefCardContent`、カードが開いている間に替わる値の `ReliefCardLive`（画面の `@StateObject`。道具・「指でも書く」・閲覧専用・予定の読み直し・開いている余白・アプリの境目）、見出しと帯の新しい値を呼び出しの後の新しい行で渡す `reliefDateFrames`・`reliefSpoken`（§5.2 の 9・12・15）。直し 2 で足した物: 予定が新しい id になった時の結び（`ReliefCardLive.successor`・`follow`・`current`）、↶ ↷ の本の持ち主（`ReliefCardLive.undoBook`）と余白の上のボタン `ReliefCardUndoButtons`、開いていないページの札の直し `ReliefLabelPage`、元のページの決め `ReliefSourcePage`、多くの日を 1 回で答える `ReliefDayMap.every`、余白の鍵を 1 つにする `EventCardFacts.marginIdentity` |
 | まとめ（B のファイル） | `Span/SpanSession.swift` の `PageSlot`（第 4 版の直し） | `@MainActor static var didWrite: ((InkPage) -> Void)?` と、`persist` の書けた後の 1 行 `didWrite?(out)`。1 ページの道・窓のページ・カードの余白の保存は全部 `PageSlot.persist` を通るので、日の表（`ReliefDayIndex.pageSaved`）へはここから 1 つの道で届く（§3.12）。凍結の `SyncEngine` は替えない |
-| Y | `Paper/DayAccessibility.swift`（新しい） | 日の要素（§3.15）。**`Paper/EventAccessibility.swift` は替えない** |
-| S | `Support/ScreenshotMode.swift` | `--screenshot-relief on\|off`・`--screenshot-card`・`--screenshot-band-ink`（§3.14）。`Sheet` の 11 の場合は替えない（F-4） |
+| M | `Calendar/EventCardKeys.swift`（新しい。第 5 版） | 別の日へ動かした予定の余白を、前後 1,400 日の予定から主スレッドの外で探す（§3.10） |
+| D | `Views/Card/CardPlace.swift`（新しい。第 5 版） | 場所の座標・通信の戻り・地図を聞く時（§3.7） |
+| Y | `Paper/DayAccessibility.swift`（新しい） | 日の要素（§3.15）と、キャンバスの上の透明な入れ物 `SpokenPaperView`。`Views/PaperItemCanvas.swift` は、`DayAccessibility.onPaper` へ渡す 2 行だけ足した（写真の手順では 1.7 のまま。§5.2 の 22）。**`Paper/EventAccessibility.swift` は替えない** |
+| S | `Support/ScreenshotMode.swift` | `--screenshot-relief on\|off`・`--screenshot-card`・`--screenshot-band-ink`・`--screenshot-band-restore`（§3.14）。`Sheet` の 11 の場合は替えない（F-4） |
 | S | `Persistence/ReliefChoice.swift`（新しい）・`Views/ReliefSettingsSection.swift`（新しい）・`Views/SettingsScreen.swift`（新しい行だけ） | 設定「立体のマス」と「以前の終日欄の手書きを戻す」の入口（§3.14・§3.11） |
 | F | `Views/ReliefTip.swift`（新しい） | 一度だけの教え（TipKit、§3.16 の 11）: `ReliefTip`（言葉）、`ReliefTipGuide`（いつ出すか）、`ReliefTipCard`（紙の下の端の小さな面）。写真の手順と UI テストでは出さない |
 | F・まとめ | `Views/Card/SlabTurn.swift`（新しい。直し 3） | 回る板の絵 `SlabPicture`（面・左の側面・回る時の陰）と、面を一度走る光 `SlabLight`（§3.4） |
@@ -469,8 +473,8 @@ struct ReliefStyle: Equatable {                  // Paper/ReliefStyle.swift。Z 
 
 - `PaperView` は `var relief: ReliefStyle?`（既定 nil）を持ち、`span`・`memoPaper` と同じく替わった時だけ 1 回描き直す（Z が a85ab6b で新しい行だけで足した: `didSet` で `relief != oldValue` の時だけ `setNeedsDisplay()`【事実: `Paper/PaperView.swift:222-226`】。P が引き取る。値は日・予定の鍵の表なので、横つなぎの窓では同じ値を窓の全部のページの紙が自分の日・予定の分だけ読む。キャンバスが窓の紙を `paperSpan(for:focus:)` で layout から作り直しても、`relief` は `PaperView` の別のプロパティなので残る）。**`init` で設定を読まない**（1.4.2 の `memoPaper` は `init` で `MemoPaperStyle.current` を読む【事実: `Paper/PaperView.swift:227`】が、`relief` の利用者の既定はオンなので、同じ形で読むと、アプリの中で走る凍結の画素のテスト（`PaperViewTests` ほか。`displayRequestCount` で描き直しの回数も数える）の絵が替わる）。値を入れるのはキャンバス（R8-2）だけ。PDF は自分の `PaperView` を作るので nil のまま（平ら）。
 - **閲覧専用と「指でも書く」**（第 4 版。L295 の 5・0r-73）: 凍結のキャンバスは閲覧専用（`readOnly`）を見ない（R8-5 は 2 回目に替えない）。画面（役 F の `ReliefCanvasWiring`）が、閲覧専用の間と「指でも書く」オンの間は `liftMode` に `.off` を渡す。F の `ReliefWiringTests` がこの 2 つを縛る。Z の `ReliefLiftTests` の行（キャンバスだけの答えで、閲覧専用でもオン）は残す（キャンバスの答えとしては正しい）。閲覧専用でもタップでカードを開く・見るはできる（§3.5）。
-- `AllDayBandView` の `layer: BandLayer = .all`。`.all` は今の 1 枚（凍結の `PaperSpanTests` の 1.2.3 の写しと画素で同じ）。2 枚目のキャンバスを出す時だけ、画面が `.columns`（列の色と曜日の地。キャンバスの下）と `.bars`（バーとメニュー。キャンバスの上）の 2 つを重ねる。
-- **キャンバスへのつなぎは `withRelief`**（第 3 版で直した。0r-66）: 凍結の `ZoomFitWiringTests`（`TESTS_1_4_1` の 12 行目）は、`InkCanvasView` の 2 つの呼び出しが `zoomResetTrigger: zoomResetTrigger, initialFit: currentFit, onZoomFitChange: { fit in guard !ScreenshotMode.isActive else { return } AppSettings.setZoomFit(fit, for: kind) } )` で終わる事を、注を除き空白を詰めた字で 2 回と数える【事実: `ZoomFitWiringTests.swift:258-260`（ff7e723 ＝ 0405944 と同じテスト）。`CalendarRootScreen.swift` の `withEvents` の注も同じ理由を書いている】。第 2 版の R8-1 の「2 つの呼び出しの最後に足す」はこの数えを壊す。1.5 の `withEvents`（`CalendarRootScreen.swift` の `extension InkCanvasView`）と 1.7 の `withItems`（`Views/PaperItemCanvas.swift:105`、c963681）は、この縛りのため呼び出しの後ろにつなぐ形を取った。1.8 も同じく、R8-1 のプロパティは `InkCanvasView` に宣言だけし（既定値つき）、値は `Views/ReliefCanvas.swift` の `withRelief(_:)` で `.withEvents(…)` と `.withItems(itemCanvas)` の間に入れる（第 3 版の直し。1.7 の `ItemWiringTests`（cd4c72c。`TESTS_1_7` で凍結になる）が `.withItems(itemCanvas) .id(canvasIdentity)`・`.withItems(itemCanvas) .id(span.id)` の並びと、`.withEvents(` が 2 回・`.withItems(itemCanvas)` が 2 回である事を、注を除き空白を詰めた字で読む【事実: `ItemWiringTests.swift:39-50`】ので、`.withItems(itemCanvas)` と `.id(…)` の間には置けない。§5.2 の 22）。`withEvents` の字を読むテストは、0405944 では無く【事実: `/usr/bin/grep -rln withEvents Tests` が 0 件、r17-plan】、1.7 の `ItemWiringTests` が数を読むだけ。
+- `AllDayBandView` の `layer: BandLayer = .all`。`.all` は今の 1 枚（凍結の `PaperSpanTests` の 1.2.3 の写しと画素で同じ）。2 枚目のキャンバスを出す時だけ、画面が `.columns`（列の色と曜日の地）→ `.bars`（バー）→ 帯のキャンバスの順に重ねる（バーの押しと長押しはキャンバスが受けて渡す。第 5 版。§3.11）。
+- **キャンバスへのつなぎは `withRelief`**（第 3 版で直した。0r-66）: 凍結の `ZoomFitWiringTests`（`TESTS_1_4_1` の 12 行目）は、`InkCanvasView` の 2 つの呼び出しが `zoomResetTrigger: zoomResetTrigger, initialFit: currentFit, onZoomFitChange: { fit in guard !ScreenshotMode.isActive else { return } AppSettings.setZoomFit(fit, for: kind) } )` で終わる事を、注を除き空白を詰めた字で 2 回と数える【事実: `ZoomFitWiringTests.swift:258-260`（ff7e723 ＝ 0405944 と同じテスト）。`CalendarRootScreen.swift` の `withEvents` の注も同じ理由を書いている】。第 2 版の R8-1 の「2 つの呼び出しの最後に足す」はこの数えを壊す。1.5 の `withEvents`（`CalendarRootScreen.swift` の `extension InkCanvasView`）と 1.7 の `withItems`（`Views/PaperItemCanvas.swift:105`、c963681）は、この縛りのため呼び出しの後ろにつなぐ形を取った。1.8 も同じく、R8-1 のプロパティは `InkCanvasView` に宣言だけし（既定値つき）、値は `Views/ReliefCanvas.swift` の `withRelief(_:)` で `.withEvents(…)` と `.withItems(itemCanvas)` の間に入れる（第 3 版の直し。1.7 の `ItemWiringTests`（cd4c72c。`TESTS_1_7` で凍結になる）が `.withItems(itemCanvas) .id(canvasIdentity)`・`.withItems(itemCanvas) .id(span.id)` の並びと、`.withEvents(` が 2 回・`.withItems(itemCanvas)` が 2 回である事を、注を除き空白を詰めた字で読む【事実: `ItemWiringTests.swift:39-50`】ので、`.withItems(itemCanvas)` と `.id(…)` の間には置けない。§5.2 の 22）。`PaperItemCanvas.swift` は、`DayAccessibility.onPaper` へ渡す 2 行だけ足した（写真の手順では 1.7 のまま。1.7 の字は替えない。`ItemWiringTests` は替えずに通る。第 5 版）。`withEvents` の字を読むテストは、0405944 では無く【事実: `/usr/bin/grep -rln withEvents Tests` が 0 件、r17-plan】、1.7 の `ItemWiringTests` が数を読むだけ。
 - **立体の答えの順**（第 3 版の直しで替えた。0r-67）: `withRelief` は 1.5 の `withEvents` の外、1.7 の `withItems` の内側。だから、1.7 の `withItems` が先に項目を決め（項目のタップ、項目を選んでいる間の選び外し、予定を押した時の項目の選び外し。1.7 の R1〜R3）、項目でない時だけ `withRelief` が立体の行き先（予定のカード・日のカード・何も開かない）を決め、立体の行き先でない時（日付の字・紙）は nil で画面の閉包へ落ちる【事実: `withItems` の合成は cd4c72c の `Views/PaperItemCanvas.swift:105` から】。1.7 の項目のタップ・選び・メニューは替わらない。予定を選んでいる間は立体の行き先を出さない（`selecting`）。点の答え（`tapLeavesPage`）とタップ（`onTap`）は同じ `PencilRecency.Snapshot` から作った同じ `ReliefTarget` で決める。読み上げの並びは日 → 予定 → 項目（`withItems` が後ろに項目を足す。§3.15 の順のまま）。第 3 版の「1.7 の合成の外側で先に決める」はやめた（`withItems` の後に置くと 1.7 の `ItemWiringTests` が落ちる）。
 
 #### 継ぎ目の形（第 4 版の直し。まとめ `r18-w-int2`。名前はコードの物）
@@ -522,6 +526,7 @@ struct ReliefCardValues { /* 顔を作る時の値: events は閉包（読み直
                              table、imageSource、sync、live、compact、holidayName、now、sampleMap、step、discardMargin、
                              budgetFull: (Int) -> Void、saveFailed: (String) -> Void、blockedInput: () -> Void、
                              items: CardItemActions。openPages と near も閉包（聞いた時の今のページ） */ }
+                             // openPages は ScreenPaths.openPages の 1 か所: 紙のページ（横つなぎなら窓の全部）、その後に終日の欄のページ。どちらも保存の前の線を含む（第 5 版）
 @MainActor final class ReliefCardLive: ObservableObject {   // 画面の @StateObject
     @Published var tool: CanvasTool; @Published var allowFinger: Bool; @Published var readOnly: Bool
     func eventsChanged()                       // 予定が替わった（編集の保存）: 開いているカードが事実を読み直す
@@ -544,7 +549,7 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 
 - **顔の作り方**: 枠は顔を出すたびに `content` を呼ぶ（送り・「開く ›」・「‹ 12月19日」・読み直し）。だから余白のセッションは顔が現れた時に開き、顔が消えた時に閉じる（書く。アカウントの問いの間と「全て消す」の後は捨てる）。日のカードから予定のカードへ入る時、日のカードの余白は書いて閉じ、戻った時に新しい顔が開き直す。
 - **巻きの持ち主**: 枠の `CardScrollView` だけが巻く。中身は `.fixedSize(horizontal: false, vertical: true)` で自分の高さに並べて `contentHeight` で知らせ、枠は `max(見えている高さ, 知らされた高さ)` を巻く。顔を替えた時と閉じた時、枠は余白を忘れる（`scroll.margin = nil`。新しい顔の余白は作られた時に `setMargin` で知らせる）。
-- **値の流れ**: 顔を作る時の値は `ReliefCardValues`、開いている間に替わる値（道具・「指でも書く」・閲覧専用・予定の読み直し）は `ReliefCardLive`。画面は 1.8 の塊の `reliefObservers()` で `tool`・`allowFinger`・`readOnly`・`model.revision` を `ReliefCardLive` へ渡す。
+- **値の流れ**: 顔を作る時の値は `ReliefCardValues`、開いている間に替わる値（道具・「指でも書く」・閲覧専用・予定の読み直し）は `ReliefCardLive`。画面は 1.8 の塊の `reliefObservers()` で `tool`・`allowFinger`・`readOnly`・`model.revision` を `ReliefCardLive` へ渡す。`openPages` の中身は `ScreenPaths.openPages` の 1 か所で決める: 紙のページ（横つなぎなら窓の全部）、その後に終日の欄のページ。どちらも保存の前の線を含む。カード・日の読み上げが同じ物を読むので、たった今終日の欄に書いた線も日のカードに出る（第 5 版）。
 - **日の表**（§3.12）: 画面の `reliefAppear()`（`appear()` の新しい行）が、`ReliefDayIndex.shared` に 1.7 の項目の板を聞かせ（`follow`）、作られていなければ `start()`、`PageSlot.didWrite` で書いた全部のページ、`SyncEngine.onRemoteUpdate`・`onRemoteDelete` を包んで届いた・消えたページを渡す。「全て消す」と「消して始める」の答えで `reset()`。背景へ行く時に `writeNow()`（`ReliefCardLive.followBoundaries`）。板とタップの「中身のある日」は、開いているページを今のセッションから、ほかのページを表から数える（`table.day(_:weekStart:excluding:)`）。
 
 ---
@@ -558,7 +563,7 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | 1 | 週・日の予定の箱 | 指のタップ | 編集 | **予定のカード** |
 | 2 | 週・日の予定の箱 | 指（オフ）で止めて上へ（§3.3） | スクロール | **予定のカード**（指について来る） |
 | 3 | 週・日の予定の箱 | 指の長押し（0.5 / 0.7 秒） | 持ち上げ・メニュー（「開く」＝編集） | 同じ（凍結のテストが縛る） |
-| 4 | 週・日の終日の帯のバー | 指・Pencil のタップ | 編集 | **予定のカード**（`onBarTap` の閉包の中身だけ替える。SwiftUI のボタンは触れの種類を選べないので Pencil の押しも押し、既知の制限） |
+| 4 | 週・日の終日の帯のバー | 指・マウスのタップ | 編集 | **予定のカード**（帯のキャンバスが受けて `onBarTap` を呼ぶ）。長押しは今のメニュー。Pencil は書く（行 18） |
 | 5 | 帯のバー | VoiceOver の活性化 | 編集 | **編集のまま**（読み上げ「題名（予定を編集）」が凍結なので、それに合わせる。新しい操作「この予定の中身」でカード。0r-35） |
 | 6 | 月の棒・チップ、年のチップ、「+n件」 | 指のタップ | 月・年の棒とチップは編集、「+n件」はその日のページ | **その日のカード**（`.daySlab(day, pressed:)`）。押した予定の所まで送り一度光らせる（お尋ね 2 のア。「+n件」は光らせない）。何日もまたぐ棒は、押した点の下のマスの日のカード |
 | 7 | 月・年の中身のある日のマスの空いた所 | 指のタップ・止めて上へ | 何もしない（点） | **その日のカード** |
@@ -573,7 +578,8 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | 16 | 紙・板 | Pencil | 書く | 書く（開かない・裏返さない） |
 | 17 | 紙・板 | Pencil が触れている間と離して 0.5 秒の間の指のタップ | 今どおり開く | **開かない**（カードを開くタップだけ。日付の字の枠でその日のページへ行くタップは今どおり。0r-7）。止めて上へは、Pencil が触れている間と離して 1.5 秒の間は始まらない |
 | 17a | 紙・板 | 指（オフ）を 0.25 秒以上止めて、足りない動きで離す | 今どおり（タップとして来れば開く） | **開かない**（板が元に座る。キャンバスのタップの認識器がその指をタップとして送っても、`PencilRecency` の指の触れ始めの時刻で `.quiet`） |
-| 18 | 週・日の終日の欄の空いた所 | Pencil | 何も（帯は書けない） | **書く**（バーの外。バーの上は今どおりボタン） |
+| 18 | 週・日の終日の欄（空いた所も、バーの上も） | Pencil | 何も（帯は書けない。バーの上は編集） | **書く** |
+| 18a | 終日の欄（空いた所も、バーの上も） | Pencil が触れている間と、離して 0.5 秒の間に離れた指のタップ・ダブルタップ | 今どおり | **何も開かない**（書いている手の手のひらや指。第 5 版）。バーの長押しのメニューは、Pencil が触れている間と離して 1.5 秒の間は出ない |
 | 19 | 終日の欄の列の空いた所 | 指のタップ | 終日の予定を作る | 同じ（2 枚目のキャンバスの指だけのタップで受ける。「指でも書く」オンはその点を消す） |
 | 20 | 終日の欄 | 指（オン） | — | 1 本で書く、2 本で縦の巻き |
 | 21 | 帯 | Pencil の 2 回のタップ | 日のページ（M4C-15 の例外） | 点が 2 つ（例外は無くなる。D78 §2.8） |
@@ -628,7 +634,7 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 ### 3.4 くるり（D78 §8.2 の数。0r-10）
 
 - **動きの表は 1 つ**（`MotionPlan`、Kit の `ReliefMotion.swift`）: 開く・閉じる・送る・弾む（0.25 秒）・教えの傾き（10°）・数の転がり（45 ms ずつ）・光る（「紙の上で見る」・時刻・押した予定）・沈む、の時間・ばね・角度を 1 つの表に置き、動きを減らす時の形（溶け合い 0.18 秒・傾き無し・転がり無し）も同じ表の列にする。描く所は表から読むだけ（数を散らさない）。`MotionPlanTests` が表の値と、動きを減らす時に回転・傾き・転がりが 0 である事を見る（RF-23）。
-  - **K の仮の数**（第 4 版。L293 の 7・0r-79。どれも【仮】で、D1 の写真と本人の表で決める）: 閉じる後半のばね 0.25 秒（弾み 0.15。直し 3 で 0.45 秒から。前半の 0.22 秒と合わせて 470 ms）、次・前のカードへ送る 0.35 秒（動きを減らす時は溶け合い）、光る 0.8 秒（動きでないので動きを減らす時も残す）、沈む 0.08 秒・0.985 倍（指が板の上で 0.07 秒、2 pt 未満の動きで止まった時。それより短いタップは指が上がった時に沈み、カードが開くまで、長くても顔を先に作って取っておく時間（`FlipPrebuild.keepFor`）だけ沈んだまま待つ。動きを減らす時は 0 秒・1 倍。触れた瞬間に沈めるとスクロールの始まりにも沈むため。RP-1 で遅い指の始まりは 50〜67 ms）【事実: `TegakiKit/Sources/Layout/ReliefMotion.swift`（K）】。
+  - **K の仮の数**（第 4 版。L293 の 7・0r-79。どれも【仮】で、D1 の写真と本人の表で決める）: 閉じる後半のばね 0.25 秒（弾み 0.15。直し 3 で 0.45 秒から。前半の 0.22 秒と合わせて 470 ms。【仮】のまま。2026-12-24 のリードの決め）、次・前のカードへ送る 0.35 秒（動きを減らす時は溶け合い）、光る 0.8 秒（動きでないので動きを減らす時も残す）、沈む 0.08 秒・0.985 倍（指が板の上で 0.07 秒、2 pt 未満の動きで止まった時。それより短いタップは指が上がった時に沈み、カードが開くまで、長くても顔を先に作って取っておく時間（`FlipPrebuild.keepFor`）だけ沈んだまま待つ。動きを減らす時は 0 秒・1 倍。触れた瞬間に沈めるとスクロールの始まりにも沈むため。RP-1 で遅い指の始まりは 50〜67 ms）【事実: `TegakiKit/Sources/Layout/ReliefMotion.swift`（K）】。
   - **直し 3 で表に足した仮の数**（0r-85。どれも【仮】）: 回る板の陰 16% まで、弾む大きさ 1.03 倍、教えの傾き 1 回 0.9 秒、持ち上げた板を離した時に座る 0.25 秒（弾み 0.1。動きを減らす時は溶け合いの 0.18 秒）、くぼみが消える 0.12 秒、端で軽く弾む 12 pt・0.32 秒（弾み 0.2。減らす時は無し）、裏で読めた手書きが入る時に下の物が滑る 0.3 秒（減らす時は無し）。使わない数（開くばね 0.55・下のページの 0.985・手書きの再生）は表から外した。
 - **沈む所**（役 L）: 沈むのは紙の上の板（日の板・予定の箱）だけ。立体オフ、選んでいる物がある時、紙が動いている時、Pencil が触れている間と離れて 1.5 秒の間、2 本目の指、ダブルタップの 2 回目では沈まない。6 pt 動いたら、その場で元に戻す。持ち上がらないまま 0.35 秒たったら戻す。
   - 「指でも書く」がオン（読むだけのページを除く）の時は、置いた指は書き始めかもしれないので、タップの指が上がった時だけ沈む。投げなわ・予定ツールが指を取る間は沈まず、顔も先に作らない（直し 3）。
@@ -637,7 +643,7 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 - 「指でも書く」がオフの時、カードを開くタップで PencilKit が出す「すべてを選択」「空白を挿入」は、カードが開く間に閉じる。
 
 - **開く 600 ms**: 0〜120 ms で板を持ち上げ（1.04 倍）→ 100〜420 ms で 0 → 180° 回す（遠近 1800 px。`CATransform3D` の m34 = −1/1800）→ 大きくなるのは主に 90° を過ぎてから、ばね（0.5 s・弾み 0.22）。回る途中だけ板の側面（厚みの段ごとに 3 / 5 / 7 pt。左の縁。色 #e6e2d9）が見え、面は光からそれるほど少し暗くなり（16% まで）、表になるカードの面を光の帯が一度走る。幕が下りる。下のページは下げない（直し 3: 幕とくぼみで奥行きが足り、紙の全体の写しを動かすと重いため。0r-85）。着いたら 3D を外して平らに（字がくっきり、中は普通に巻ける）。
-- **閉じる 470 ms**: 同じ道を戻る。開く途中でも、その場から戻れる（`UIViewPropertyAnimator` の途中で逆へ）。指から離した時は指の速さを引き継ぐ（残りの角度をその速さで回る。いつもの時間の 1/3 より速くはしない。直し 3）。ばねは、大きくなる時の 0.5 秒・弾み 0.22 と、板が座る時の 0.25 秒・弾み 0.15 の 2 つだけ。**閉じる形**（直し 3【仮】）: 前半 0.22 秒でカードが小さくなりながら真横（90°）まで回り、後半 0.25 秒で、開く時に回した板の絵が裏から表に来て座る。側面と陰は開く時と同じ形で見え、座った後は今の紙（カードの間に書いた物も入る）に溶けて替わる。画面の大きさが替わって板の絵と場所の大きさが合わない時は、絵を出さず、くぼみだけを消す。回る軸は、いつもカード自身の真ん中（紙の端の板へ帰る時も、真横で 1 本の線になる）。送った後に閉じても、最初に開いた板の場所へ戻る。板が見えない時も同じ。
+- **閉じる 470 ms**: 同じ道を戻る。開く途中でも、その場から戻れる。前半（板の絵が回っている間）はその板の絵がそのまま戻って座り、後半（カードが回って来る間）はカードの今の向き・陰・影から、来た方へ戻る。指から離した時は指の速さを引き継ぐ（残りの角度をその速さで回る。いつもの時間の 1/3 より速くはしない。直し 3）。ばねは、大きくなる時の 0.5 秒・弾み 0.22 と、板が座る時の 0.25 秒・弾み 0.15 の 2 つだけ。**閉じる形**（直し 3【仮】）: 前半 0.22 秒でカードが小さくなりながら真横（90°）まで回り、後半 0.25 秒で、開く時に回した板の絵が裏から表に来て座る。側面と陰は開く時と同じ形で見え（カードの側面は丸い角の始まる所で終わり、後ろに同じ丸さの裏の面を置く）、カードの影は回りながら薄くなる。帰り道は絵の中心を動かし、回りと縮みだけを変形に持たせる（両方を変形に入れると、iPad で板の所を行き過ぎて画面の端まで振れて戻る）。座った後は今の紙（カードの間に書いた物も入る）に溶けて替わる。画面の大きさが替わって板の絵と場所の大きさが合わない時は、絵を出さず、くぼみだけを消す。回る軸は、いつもカード自身の真ん中（紙の端の板へ帰る時も、真横で 1 本の線になる）。送った後に閉じても、最初に開いた板の場所へ戻る。板が見えない時も同じ。
 - **写しを回す**: 止まった板は紙（CoreGraphics）に描く。動く間だけ、その四角の写し（自前の `PaperView` をその四角で 1 回描いた絵 ＋ 1.7 の項目 ＋ 凍結の `InkSnapshot` の手書きの絵）を、紙の上の重ねの層（1.5 の `EventDragOverlay` と同じ SwiftUI の層。元の場所の覆いの決めは `Views/EventDragOverlay.swift:316` の `coversOriginal`）に出して回す。動きの間は紙を描き直さない。地図・写真・手書きの絵はカードが着いてから入れる。
 - **先に作る（必ずこの形。L288 の 1・L289・0r-56）**: 写しの絵とカードの面は、**指が板の上で離れた時（タップの候補: 短い触れで動きが 10 pt 未満）に、窓の見張り（`PencilRecency`）の合図で作り始め、2 回目のタップを待つ間に作り終える**（§9 の注の「0.3 秒ほど待つのは 2 回叩く（その日のページへ）と分けるため」の待ち。凍結のキャンバスの 1 回のタップは、週・月・年でダブルタップの失敗を約 0.3 秒待つ【事実: `Ink/InkCanvasView.swift:163-165`（`doubleTapEnabled`）・:789-791】。キャンバスの行は増やさない）。**2 回目のタップかどうかは `UITouch` の時刻で決める**: 1 回目の指が離れた時刻から次の触れの始まりまでが `ReliefNumbers.secondTapWithin`（0.3 秒。凍結のダブルタップの待ちに合わせた仮の数【未確認。D1 で測る】）の内なら 2 回目で、作った物を捨てる（その日のページへの道は凍結のダブルタップのまま）。先に作る仕事は主の流れを 18〜88 ms 止める【事実: RP-2】ので、その間に来た触れの `onTap` は遅れて届く。`onTap` が来ても、時刻で 2 回目と分かればカードを開かず捨てる（届いた時刻で決めない）。日のページ（`doubleTapEnabled` が偽で待ちが無い）では、作ってからくるりを始める（動きの間に作らない。始まりは約 0.1 秒の遅れ【見込み】）。止めて上へ（§3.3）は、板が浮いた 0.25 秒の時に作り始める。**閉じる時は、カードを描き直さず `snapshotView(afterScreenUpdates: false)` の絵を回す**。着いた後は 3D を外し、位置は整数の画素、ラスタ化しない（字がくっきり）。
   - **止めて上へが切れている間も先に作る**（第 4 版の直し 2。「指でも書く」オン・閲覧専用・項目を選んでいる間）: 凍結のキャンバスは、この間は触れた時に板を聞かない（`liftMode` が `.off`）。だから、タップの候補が来た時に、指の下の紙の点と倍率を画面のキャンバスから読み（`ReliefPaperPlace`。見出し・帯・シートの上の指では読まない）、タップと同じ決め（`ReliefTap.target`）で板を決めて作り始める。
@@ -645,16 +651,17 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
   - **RP-2 の結果**（§3.17）: 叩いた時に作る形（第 2 版の形）は、閉じる 40/40 が 0 こま、開く 39/40 が 0〜2 こまで、iPad 27.3 の開く 1 回が 6 こま（その回の始めの仕事 63 ms。始めの仕事の中央値 17〜20 ms）【事実】。先に作る形は開く 40/40・閉じる 40/40 が 0〜1 こまで、先に作る仕事 18〜88 ms（中央値 23〜27 ms）は待ちの間に収まった【事実】。着いた後のカードは、平らに置いた同じカードと画素の違い 0【事実】。数え方は CADisplayLink（シミュレータでは Animation Hitches が使えない）で、60 Hz。実機の確かめは Animation Hitches で（D1 の手元の通しに実機があれば）。120 Hz の画面での落ちは本人の表の行 9・22 で見る。第 2 版の形は ×（80 回のうち 1 回が 6 こま）、先に作る形は ○（L289）。
 - **くぼみ**: 開いている間、元の場所は「くぼみ」（中身を隠す覆い。手書きも隠すので、覆いはキャンバスの上の重ねの層）。くぼみは幕の下に置く（幕で紙と一緒に暗くなり、明るく浮かない。くぼみを押しても、カードの外を押した事になる。直し 3）。閉じると元の場所へ戻る。
 - **触覚**: iPhone は真横（90°）を通る時に軽く、着地で小さく（`Views/EventHaptics.swift` の形）の 2 回だけ。始まりには出さない。動きを減らす時は着地の 1 回（直し 3）。iPad は無し（振動の部品が無い、`Views/EventHaptics.swift:25-27`）。
-- **動きを減らす**: 回転・傾き・側面・陰・走る光・弾み・教えの傾き・数の転がり・送る時の滑りは無し。開閉は 0.18 秒の溶け合い。判定は同じ。触覚は残す。動きの決めは `MotionPlan.make(reduceMotion:)`（上の 1 つの表）から取り、表でテストする（RF-23）。
+- **動きを減らす**: 回転・傾き・側面・陰・走る光・弾み・教えの傾き・数の転がり・送る時の滑りは無し。開閉は 0.18 秒の溶け合い。判定は同じ。触覚は残す。動きの決めは `MotionPlan.make(reduceMotion:)`（上の 1 つの表）から取り、表でテストする（RF-23）。日のカードで押した予定が光る 0.2・0.4 秒は `DayCardView` の値（表の外）。
 - **120 Hz**（L288 の 3・0r-39・0r-61）: iPhone で 60 Hz より速い自前の動きには Info.plist の `CADisableMinimumFrameDurationOnPhone` が要る【推定】。**D0 で `project.yml` の `info.properties` に `CADisableMinimumFrameDurationOnPhone: true` を足す**（第 2 版の「RP-4 で決める」をやめた。RP-4 はシミュレータが 60 Hz で答えが出なかった: `maximumFramesPerSecond` は鍵の有無とも 60、望みを 120 にしても動きの間の中央値 58 回/秒、同じ動き 100 回の CPU 時間は鍵なし 63.2・64.2 ms/回、鍵あり 66.3・66.5 ms/回で、どちらも 60 Hz の数【事実】。鍵がアプリから読める事は確かめた【事実】）。120 Hz で電池が目立って減らないかは【推定】で、本人の表の行 22（iPhone、1 日使って）で見る。動きは表（`MotionPlan`）の時間で決まり、こまの数に寄らない。iPad は鍵が要らない【推定】。
 
 ### 3.5 カードの枠（`FlipCardHost`・`CardSize`。0r-11・0r-12）
 
 - **大きさ**: iPad は幅 min(720, 画面 − 64)・高さ min(画面の 86%, 940)。iPhone（幅 600 pt 未満）は幅 画面 − 20・高さ min(画面 − 24, 1000)。ただし上の時計とカメラ・下のホームの線の所（窓の安全な所の外）にはかからない（例: 402×874 pt・余白 62 / 34 で (10, 62, 382, 778)）。中身の少ない日は高さ 470 まで。真ん中に置く。向き・大きさが替わっても開いたまま、大きさと場所を計り直す（`CardSize.frame(in:compact:contentHeight:)`、表でテスト）。
-- **枠と中身**（第 4 版の直し。R1・R2 の must 1）: 見出しの列（つまみ・×・‹ ›・「‹ 12月19日」・「n / m」）と縦の巻き（`CardScrollView`）は枠（F）だけが持つ。D のカードは枠の中では `chrome: .hosted`（巻きも見出しの列も持たない）で、中身の高さ（`ReliefCardActions.contentHeight`）と押した予定の場所（`reveal`）を枠へ知らせ、枠がその場所を見えている所の真ん中へ送る。余白の `PKCanvasView` は作られた時と放された時に枠へ知らせ（`CardMarginModel.onCanvas` → `setMargin`・`marginGone`）、「指でも書く」も枠の巻きへ渡す（`setFingerWrites`）。「‹ 12月19日」の字は日の題（`EventDateText.dayTitle`）。‹ › の名前は、日のカードは「前の日」「次の日」（今のキー）、予定のカードは「前の予定」「次の予定」（新しいキー）。
+- **枠と中身**（第 4 版の直し。R1・R2 の must 1）: 見出しの列（つまみ・×・‹ ›・「‹ 12月19日」・「n / m」）と縦の巻き（`CardScrollView`）は枠（F）だけが持つ。D のカードは枠の中では `chrome: .hosted`（巻きも見出しの列も持たない）で、中身の高さ（`ReliefCardActions.contentHeight`）と押した予定の場所（`reveal`）を枠へ知らせ、枠がその場所を見えている所の真ん中へ送る。余白の `PKCanvasView` は作られた時と放された時に枠へ知らせ（`CardMarginModel.onCanvas` → `setMargin`・`marginGone`）、「指でも書く」も枠の巻きへ渡す（`setFingerWrites`）。「‹ 12月19日」の字は日の題（`EventDateText.dayTitle`）。‹ › の名前は、日のカードは「前の日」「次の日」（今のキー）、予定のカードは「前の予定」「次の予定」（新しいキー）。カードのビューは、出ている間だけ枠のビューの木に入れる（幕のすぐ上）。閉じたら外す。隠したまま木に置くと、大きさ 0 の「閉じる」が UI テストの木に残る。
   - カードの中身は枠の上端から吊る（枠が新しい高さになる前に中身が高くなっても、真ん中に寄せない）。中身の高さは `onGeometryChange` で枠へ伝える（好みの値では、同じコマで 2 度替わると SwiftUI が捨てる）。カードの中で測った幅・高さを状態に持つ時は、整数の pt に丸めてから持つ（小数のゆれで測り直しが続くと、カードが止まらない）。
 - **1 枚だけ**: 日のカードから「開く ›」で予定のカードへ入ると重なり、見出しの「‹ 12月19日」で 1 つ戻る。それ以上は重ねない。
 - **閉じる道**: ×、見出しを下へ 60 pt（または 500 pt/s）、中が一番上の時に中を下へ 90 pt、幕のタップ（指とポインタ。Pencil の後 0.5 秒と手のひらの守りを通った指だけ）、Esc・⌘W、VoiceOver の 2 本指の Z。
+  - **閉じている間の触れ**（第 5 版）: 閉じ始めて 0.3 秒（`ReliefNumbers.secondTapWithin`）までは枠が触れを取り、その後は紙と終日の欄へ渡す（動きは 470 ms なので、着く前に書き始めた線も書ける）。初めの 0.3 秒を渡さないのは、× や幕を 2 回叩いた時の 2 回目で、紙に点を残さない・何も選ばないため。`FlipCardController.takesTouches`。
 - **横に払う**: 見出しで 70 pt、または 40 pt で 400 pt/s、横 ＞ 縦 × 2、触れて 0.4 秒以内に動き始めた指だけ。画面の左右の端 16 pt から始まった指は送らない（システムの操作に譲る）。週・日は時刻の順の次の予定、月・年は中身のある次の日（空の日は飛ばす）。端では軽く弾んで止まる。見出しに ‹ › のボタンもある（読み上げ・ポインタ・UI テストはボタンで送る）。
 - **キーボード**: ←→ で次・前、Esc・⌘W で閉じる（`UIKeyCommand`）。
 - **カードの中の入力**: Pencil は余白に書くだけ（閉じない・送らない・字を選ばない・リンクを開かない）。指（オフ）は縦の巻き・タップ・0.5 秒の長押しで字を選ぶ（調べる・翻訳・コピー）。指（オン）は余白の中で始まった 1 本が書き、余白の外の 1 本と 2 本の指は巻く。字を選ぶ代わりに「…」の「文をコピー」。巻くのは UIKit の `CardScrollView`（SwiftUI の巻きでは指の本数と始まりの所で分けられないため。0r-12）。
@@ -662,7 +669,7 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
   - **守り**: たどりで、`drawingGestureRecognizer` と同じ型の認識器が、公の `drawingGestureRecognizer` のほかに 1 つも見つからない時は、切らずに今の形（余白で始まった 1 本は巻かない、start）のまま、記録の部屋（§4）の `InkTrace` の新しい行に 1 回だけ書く（PencilKit の中が替わった時に、知らずに書きかけの線を残さない・毎回書かない）。`CardScrollViewTests` が代わりのビューの木で守りを見る（RF-57）。
   - start5（2 本とも動き始めた時に切る）は、4 台で 6/6 を測るまで既定にしない（iPad 27.3 で回していない）。
   - **RP-10 の結果**（§3.17）: 6 通りの触れ（F1 余白の中の 1 本・F2 余白から外へ出る 1 本・F3 余白の外の 1 本・F4 余白の中の 2 本・F5 余白の外の 2 本・F6 中と外にまたがる 2 本で 2 本目は 40 ms 遅れ）を 5 回ずつ。決まり無し（plain）・余白で始まった 1 本では巻かない（start）・その上で 2 本目が触れた時に `drawingGestureRecognizer` だけを切って戻す（start2）・別の 2 本指の pan で巻く（start3）の 4 つの形は F6 が 0/5（ほかは 5/5）【事実】。start4 は 4 台で 6/6、start5 は iPhone 27.3・27.2・iPad 27.2 の 3 台で 6/6（iPad 27.3 は回していない）【事実】。比べの「指でも書く」オフも 6/6【事実】。start4 がたどりで切って戻した認識器は 25 個で、その中に `drawingGestureRecognizer` と同じ型の物が 2 つ（公の物とほかに 1 つ）あった【事実: `a/out/ipad13-27.3/rp10-start4-fw1.jsonl` の `drawCancelled`】。
-- **シートの間**: 「編集」を押すと編集のシート（1.6.1 の画面）がカードの上に出る。シートの間はカードの操作は止まる。保存するとカードが読み直す。消された時はカードを閉じる（予定が無いので）。
+- **シートの間**: 「予定を編集」を押すと編集のシート（1.6.1 の画面）がカードの上に出る。シートの間はカードの操作は止まる。保存するとカードが読み直す。消された時はカードを閉じる（予定が無いので）。
   - **予定が替わった時の決め**（第 4 版の直し 2。`model.revision` が替わった次の番に 1 回。同じ更新の中で窓も予定を読み直すため）: (1) 時刻や日を替えると予定の id（`calendarItemIdentifier@開始`）が替わる。カードが読んだ余白の鍵（`EventCardFacts.cardPageId`）と同じ鍵を持つ、新しく来た予定が 1 つだけなら、同じカードのままその id へ結び直す（余白は開いたまま）。(2) 結べない時（消された・画面のページの外の日へ動いた・合う物が 2 つ以上）はカードを閉じる。日のカードの上に重なった予定のカードなら、日のカードへ戻る。(3) ‹ › の並びを今の予定で作り直す。(4) 見えているカードが事実を読み直す。保存の前の予定には鍵が無いので (2) になる。
   - **写真・札が替わった時**（開いているページは `PaperItemsBoard.didChange`、開いていないページの札は画面が直に知らせる `ReliefCardLive.itemsChanged`）: カードがページを読み直す。
 - **止める時**: シート・道具の替え・閲覧専用・アプリが後ろへ・全て消す・アカウントの切り替え（G4 の型）: 傾き・くるりの途中は書かずに元へ（1.5 §3.2 の止め方）。全て消すとアカウントの切り替えでは開いたカードも閉じ、余白のセッションを捨てる（epoch。B_DESIGN §2.4 の 7）。閲覧専用でもカードを開く・見るはできる（書く・編集はお知らせ。`GatedAction` は今の 19 のまま、§5.2 の 4）。余白に Pencil が触れた時は紙と同じお知らせ（2 秒に 1 回まで。`onBlockedInput`。直し 2）。
@@ -686,12 +693,12 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 
 - **開く所**: 週・日の予定の箱（タップ・止めて上へ）、帯のバー（タップ）、日のカードの「開く ›」、帯のバーの読み上げの操作「この予定の中身」。
 - **見出し**: 時刻を大きく（等幅の数字）、題、札の列（カレンダー・繰り返し・済み／今・「メモ 1,398 字・約 3 分」）、読んでいる節（見出しが隠れた時だけ上に残る）。日のカードから入った時は「‹ 12月19日」で戻る。横に払った時の「2 / 7」。枠の中（`.hosted`。第 4 版の直し）では「‹ 12月19日」・「2 / 7」・× は枠の見出しの列で、左の読んだ割合の帯は枠の巻き（`FlipCardController.onScroll` → `CardReadProgress`）に従う。「読んでいる節」は `.hosted` でも残る（役 L）。中身が見出しの場所を枠へ伝え、枠が見出しの列の下に題を書く（`CardHeadings`・`CardHeadingStrip`）。次の見出しが来ると押し上げる。メモの中の見出しも節に数える。日のカードには残さない。メモの目次は枠の巻きでその節へ動く。
-- **中**: 日付・場所・カレンダー（右に小さな地図）→ **メモ**（見出しが 4 つ以上なら目次。行頭の「■」は小見出し、「・」はぶら下げ。メモの中の時刻（「10:30」「10時30分」の形、`L.locale` の形も）は押せる → カードを閉じて日のページのその時刻へ送り、青い線が一度光る。今日の予定なら今の節に「いまここ」）→ **そばに書いたこと**（§3.9）→ **そばの写真・書類・札**（§3.8）→ 詳しく（URL・通知・繰り返し）→ **余白**（書ける）→「編集」「複製」。左から 8 pt に、読んだ割合の細い帯（幅 2 pt、予定の色の 45%、上下 20 pt 内側）【仮】。
+- **中**: 日付・場所・カレンダー（右に小さな地図）→ **メモ**（見出しが 4 つ以上なら目次。行頭の「■」は小見出し、「・」はぶら下げ。メモの中の時刻（「10:30」「10時30分」の形、`L.locale` の形も）は押せる → カードを閉じて日のページのその時刻へ送り、青い線が一度光る。今日の予定なら今の節に「いまここ」）→ **そばに書いたこと**（§3.9）→ **そばの写真・書類・札**（§3.8）→ 詳しく（URL・通知・繰り返し）→ **余白**（書ける）→「予定を編集」「複製」。左から 8 pt に、読んだ割合の細い帯（幅 2 pt、予定の色の 45%、上下 20 pt 内側）【仮】。
   - **時刻へ**（第 4 版の直し 2）: カードを閉じて日のページを開き、その時刻の 30 分前から 60 分後までが見えるように送り（今の `revealRect`）、紙が止まってからその分の高さに青い線（4 pt）を一度光らせる。予定の始まりの日のページへ。
   - **複製**（直し 2）: カードを閉じて、1.5 の複製の道（`EventDragController.bandChose(.duplicate)`。お知らせと取り消しも同じ）。閲覧専用ではカードを閉じず、お知らせだけ。
 - **読み物の形**: 行間 1.85、1 行 40 字まで（iPad。iPhone は幅で）、字の大きさは Dynamic Type に従う。見出しの上の空きは字の大きさの 0.9 倍で、見出しのすぐ前と終わりの空の行は出さない（写した文は元のまま）【仮】。「いまここ」は、今の言葉のすぐ上の左に置く。リンク・電話番号は `UITextView` の dataDetectors（Pencil の触れでは開かない）。
 - **事実**: カードが開いた時に、その予定だけ EventKit から読む（`EventCardFacts`: 外の id `calendarItemExternalIdentifier`、繰り返しの回のもとの日時 `occurrenceDate` と予定の時間帯 `timeZone`（`ec-` の鍵の回の日。§3.10）、題、場所の字、座標 `structuredLocation?.geoLocation`、メモ、URL、通知 `alarms`、カレンダー、繰り返し、出席者の有無）。今の `EventFacts`（`Calendar/EventMoveRules.swift:8`、`EventKitService.swift:640-666`）は替えない（凍結の `EventDragControllerTests` が memberwise で作る【事実: grep】）。EventKit に添付を読む口は無い【事実: D78 §8.4】ので、カードの「添付」はアプリ自身の写真・札・PDF・手書き。
-- **地図**（0r-15）: `MKMapSnapshotter` の静止画の小さな地図と「マップで開く」（`MKMapItem.openInMaps`）だけ。座標が無く場所の字だけの時は、カードを開いた時に 1 回だけ `CLGeocoder` で座標にする（覚えはメモリだけ、保存しない）。通信が無い・見つからない時は地図を出さず、「マップで開く」（字で探す）だけ残す。写真の手順では描いた見本の地図（通信しない）。地図を出す時、場所の字・座標が Apple のマップのサービスへ送られる（開発者には届かない）。プライバシーポリシーに 1 行（§7.5）。
+- **地図**（0r-15）: `MKMapSnapshotter` の静止画の小さな地図と「マップで開く」（`MKMapItem.openInMaps`）だけ。座標が無く場所の字だけの時は、カードを開いた時に座標にする（覚えはメモリだけ、保存しない）。見つかった・そんな場所は無いという答えは覚えて、もう聞かない。通信の失敗は覚えず、カードを開き直した時と、開いている間に通信が戻った時に聞き直す（1 回の開きで最初も入れて 4 回まで。時計では聞かない）。地図が無い間は「マップで開く」（字で探す）だけ残す。写真の手順では描いた見本の地図（通信しない）。地図を出す時、場所の字・座標が Apple のマップのサービスへ送られる（開発者には届かない）。プライバシーポリシーに 1 行（§7.5）。
 
 ### 3.8 カードの写真・書類・札（1.7 の物の見せ方。D78 §8.5。0r-16）
 
@@ -734,32 +741,36 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
   - **限り**: 同じ系列の回が同じ日に 2 つある時（毎時の繰り返しなど。普通のカレンダーの繰り返しには無い）は同じ鍵になり区別できず、カードの余白は 1 枚にまとまる（消えない。L289）。繰り返し全体を日をまたいで動かした時、(5)、繰り返しの有無を替えた時（繰り返しでない予定に繰り返しを足した・繰り返しを外した）は「外の id が替わった時」の道（結び先の無い手書き）。**端末をまたいで時間帯が違う時に回の日が同じになるか**、外の id が端末をまたいで同じか、iCloud のカレンダーと iCloud でない別のアカウントのカレンダーで同じ形か、は【未確認】（ローカルのカレンダーは端末の外に出ない。§12.1・本人の表の行 11 と 13）。
 - **外の id が無い・同じ鍵の予定が 2 つある時**: 外の id が無ければ `calendarItemIdentifier` で作る（その端末だけで結ばれる。ほかの端末では「結び先の無い手書き」に出る）。同じ鍵の予定が 2 つあれば（上の限り）、カードの余白は 1 枚にまとまる（消えない）。
 - **外の id が替わった時**（カレンダーの側で予定が作り直された・「この回から後」を直した・繰り返し全体を日をまたいで動かした・繰り返しの有無を替えた・同期の後で id が替わった【端末をまたぐ形は未確認。本人の表の行 13】。別のカレンダーへの移動では替わらない【事実: RP-8】）: 前の鍵の `ec-` のページは、どの予定にも当たらなくなるので、そのマスの日の日のカードの「結び先の無い手書き」に出る（消えない・自動で付け替えない。K-2）。新しい鍵のカードの余白は空から始まる。1.8 では手で結び直す操作は作らない（後の版の候補）。
-- **結び先の無い手書き**: `ec-` のページのうち、今の予定のどれの鍵にも当たらない物を、マスの日の日のカードに出す（読むだけ。消すのは中の線を消しゴムで）。決めは `CardMarginOrphans.unlinked(_:liveKeys:)` の 1 か所（L306 の 3）。その日の線がある `ec-` のページは `InkGather` の答え（読むページは §3.12 の日の表 `ReliefDayIndex` から）、予定の鍵は `EventCardFacts.cardPageId` の答えで、ここで作り直さない。別の表は持たない。
+- **結び先の無い手書き**: `ec-` のページのうち、今の予定のどれの鍵にも当たらない物を、マスの日の日のカードに出す（読むだけ。消すのは中の線を消しゴムで）。別の日へ動かした予定の余白は、その予定のカードに出るので、ここには出さない（前後 1,400 日の、見せているカレンダーの予定を主スレッドの外で探す。`EventCardKeys`。分かるまでは出さず、見つからなければ出す）。決めは `CardMarginOrphans.unlinked(_:liveKeys:moved:)` の 1 か所（L306 の 3）。その日の線がある `ec-` のページは `InkGather` の答え（読むページは §3.12 の日の表 `ReliefDayIndex` から）、予定の鍵は `EventCardFacts.cardPageId` の答えで、ここで作り直さない。別の表は持たない。
 - **保存**: カードが開いている間だけ、そのページの `OnePageSession` をもう 1 つ持つ（台帳は凍結の `InkLedger` をそのまま使う）。保存は今の `sync.save` の道（入口の `SpanGuard` が `dc-`・`ec-` を通すのは G8 の後）。項目の操作と同じく `updatedAt` を必ず上げる（約束 9）。
 - 書くと板の厚みが 1 段上がる（豊かさの「カードの手書き +1」）。
 - カードが開いている間、下のページ（紙・終日の欄）は書けない（幕で覆う）。書ける PencilKit は同時に 1 枚。画面にある `PKCanvasView` は紙・終日の欄・カードの 3 枚まで（D78 §9.3 の「2 枚まで」は終日の欄を数えていなかった。0r-26）。カードを閉じたら余白のキャンバスを捨てる。**RP-7 の結果**（§3.17。直しなし）: 紙のキャンバス 1 枚（400 本）の時から、帯（40 本）とカード（30 本の余白）を足した 3 枚で +11.3〜18.3 MB（16 回）、余白を 690 pt に伸ばしても最大 +19.7 MB で、40 MB 以下【事実】。カードを閉じて余白のキャンバスを捨てると 3〜7 MB 戻る【事実】。開け閉め 10 回で +0.4〜1.3 MB（溜まり続けるかは 10 回では言えない）【事実】。どれもシミュレータの数（L289）。
 - `UIPencilInteraction` は今の 1 つ（凍結の `Ink/PencilInteraction.swift`）を、3 枚の面の共通の親（画面の根のビュー）に付けて配る。道具は画面で 1 つ。Pencil のダブルタップ・握りは、最後に書いた面の道具を替える（3 枚の面のどこで書いていても同じ道具）。**握りは、端末の設定が「消しゴムに切り替え」の時だけ道具を替え、既定（パレットを出す）では今の凍結のハンドラーのとおり何もしない**。
   - **RP-11 の結果**（§3.17。iPad のシミュレータ）: 3 つの `PKCanvasView` を置いた窓に、PencilKit が自分で足す `UIPencilInteraction` は 0【事実】。最後に書いた面を紙 → 帯 → カードと替えながら、ダブルタップ 1 回で道具の替わりは 1 回、3 枚とも同じ道具。カードを閉じて開き直しても今の道具【事実】。握りは設定の既定（`preferredSqueezeAction` が 5）で 0 回、設定を消しゴムへの切り替え（1）にした形で離した時に 1 回（3 枚とも）【事実】。合図が 2 回届かない事は、delegate を手で呼んだ試しなので【推定】（L289）。見なかった事: 面に書く合成の指はキャンバスが道具を始めないので delegate を手で呼んだ、Tap・Squeeze の値は UIKit が作れないので代わりの物を渡した、iPad 27.3 の握りの設定を替えた回は台への入れ直しが止まって回していない【事実】。本物の Pencil は本人の表で（§12.1）。
 - **↶ ↷ は 1 本の並び**（`SurfaceUndoOrder`）: 紙・終日の欄・カードの余白の PencilKit の undo と、1.7 の項目の 1 枠を、書いた・操作した順に 1 本の列に並べ、↶ はその列の一番新しい物を、その面の undo で戻す（D78 §2.7 の「最後に書いた面から」を、面をまたいで続けて押した時も順が崩れない形にした）。カードを閉じた時は、カードの余白の分を列から外す（閉じたカードの線を見えない所で戻さない）。`SurfaceUndoOrderTests`（RF-28）。
-  - **カードの間の ↶ ↷**（第 4 版の直し 2。【仮】のまま（L306 の 1）。目で見て決める）: 道具の帯は幕の下なので、見出し「余白」と同じ行の右に ↶ ↷（押せる所 44 pt、記号 20 pt。字の大きさでは大きくしない。名前は今の `toolbar.undo`・`toolbar.redo`）を置き、⌘Z・⇧⌘Z でも動く。並びの持ち主は画面に 1 つの `ReliefCardLive.undoBook`。閲覧専用では切る（⌘Z は今の `.undoRedo` のお知らせ）。今並びに入るのは余白だけで、カードの間に書けるのは余白だけなので足りる。紙・終日の欄・1.7 の項目を入れ、道具の帯の ↶ ↷ をこの並びに通すのは、終日の欄を作る B のまとめの時。
+  - **カードの間の ↶ ↷**（第 4 版の直し 2。【仮】のまま（L306 の 1）。目で見て決める）: 道具の帯は幕の下なので、見出し「余白」と同じ行の右に ↶ ↷（押せる所 44 pt、記号 20 pt。字の大きさでは大きくしない。名前は今の `toolbar.undo`・`toolbar.redo`）を置き、⌘Z・⇧⌘Z でも動く。並びの持ち主は画面に 1 つの `ReliefCardLive.undoBook`。閲覧専用では切る（⌘Z は今の `.undoRedo` のお知らせ）。紙と終日の欄は `ScreenUndoLine` が `ReliefCardLive.undoBook` に入れる（画面の `undoLine.use(reliefLive.undoBook)`）。カードが開いている間は、紙と終日の欄を順のまま飛ばす（幕の下の線を見えない所で戻さない）。1.5 の予定と 1.7 の項目の取り消しは並びに入れず、今の `undo()` の頭の行のまま（後に手書きが無い時だけ先に戻る）。
 
 ### 3.11 終日の欄に書く（`AllDayInkCanvas`・`BandInkSession`・`BandInkLayout`。D78 §9.2・M7_PLAN の 1-A。0r-28〜0r-32）
 
-- **重なり**（下から）: 列の色と曜日の地（`AllDayBandView` の `.columns`）→ 帯の紙（書ける面、2 枚目の `PKCanvasView`）→ バー（`AllDayBandView` の `.bars`。今の SwiftUI のボタンとメニューのまま、上）。
+- **重なり**（下から）: 列の色と曜日の地（`AllDayBandView` の `.columns`）→ バー（`.bars`。今の SwiftUI のボタン。読み上げはここを読む）→ 帯の紙（書ける面、2 枚目の `PKCanvasView`）。紙の予定と手書きと同じ順で、書いた字はバーの上に見える。触れは全部いちばん上の帯の紙に来る。指・マウス・トラックパッドでバーを押すと、2 回目を待たずにそのバーが開き（`BandBars.open`）、押し続けるとバーのメニュー（`UIContextMenuInteraction`。中身は今の `barMenu`）が出る。Pencil はバーの上でも書くだけで、押しても押し続けても何も開かない。「指でも書く」オンの時は、バーの上で 10 pt 以上動いた指は線を書き、押しの点と、押し続けている間に付いた線は消す（紙の予定の押し方と同じ決まり）。投げなわはバーの上からも囲める。
+- **書いている手の指**（第 5 版）: Pencil が触れている間と、離れて 0.5 秒（`ReliefNumbers.pencilQuiet`。指が離れた時刻で見る）の内の指は、バーのカード・終日の予定を作る画面・その日のページのどれも開かない（1.7 まではバーが今のボタンなので、手のひらの軽い触れでも開きうる【推定】）。バーの長押しのメニューは、Pencil が触れている間と離れて 1.5 秒（`liftPencilQuiet`。紙の止めて上へと同じ）の間は出ず、メニューが出る所で Pencil が触れても出ない。`PencilRecency.tapIsTheWritingHands`・`pencilWrites(within:)`。
 - **位置**: 横の位置と倍率は紙に追随（キャンバスの今の `onViewportChange` の値を画面が帯のキャンバスへ渡す。ピンチ中の引き伸ばしも）。縦は帯の中で自前で巻く。帯全体は今の 35% の上限を保つ（`TegakiKit/Sources/Layout/AllDayBand.swift:278` の `heightCap`。Kit のテスト `AllDayBandTests.swift:221` が値を見る）。超えたら帯の中で縦に巻く。**書ける行の高さは `BandInkLayout`（と画面）で持ち、`AllDayBand` の `heightCap` とその式（:329）は替えない**（バーの段の高さは今の Kit の物、書ける行はその下に足す）。
-- **高さ**: 予定 0 件の日も書ける行を出す（今の「高さ 0」をやめる。M7_PLAN の P-7）。バーの段の下に書ける行 48 pt 以上、下の端まで書くと 24 pt ずつ伸びる、最大 +144 pt。伸びるのは、手書きの下の端が行の下の端から 12 pt（`BandInkLayout.growMarginPoints`。K の【仮】の数。L293 の 7）の内に来た時。
+- **高さ**: 予定 0 件の日も書ける行を出す（今の「高さ 0」をやめる。M7_PLAN の P-7）。バーの段の下に書ける行 48 pt 以上、下の端まで書くと 24 pt ずつ伸びる、最大 +144 pt。伸びるのは、手書きの下の端が行の下の端から 12 pt（`BandInkLayout.growMarginPoints`。K の【仮】の数。L293 の 7）の内に来た時。+144 pt より下にある線は、帯の中で縦に巻いて見る。『戻す』の行は 32 pt で、書ける行とは別に帯の下に足す。行を低くするのは、低くした行での紙の倍率でも、手書きの下の端が 12 pt の余白を保てる所まで（`BandInkFrame` の `before`・`under`）。全体表示では、行が高いと紙が縮み、線が上がって行がまた低くなり、止まらない深さがあるため。境目の近くでは、行が必要より 1 段（24 pt）高いまま止まる事がある。
+  - **書いている間は高さを替えない**（第 5 版。`WritingHold`）: PencilKit は、キャンバスの場所か大きさが替わった時に書きかけの線を終わらせる【事実: 手元の実際のタッチ。終日の欄の下の端に書いてすぐ紙に書くと、紙の線が 0.34 秒で切れた】。だから、紙か終日の欄に Pencil（「指でも書く」オンでは指も）が触れた時から、最後に離れて 0.3 秒（`InkCanvasView.settleDelay`）までは、書ける行・バーの段・「戻す」の行のどれも、増えも減りもしない。待った物は、手が休んだ時に 1 回で替わる。別の週・日へ移った時は待たない。iCloud から届いた線と予定の替わりも同じ。
 - **マスと原点（K-4）**: 週は `wa-<週の最初の日>` のマス `band:YYYY-MM-DD`（列ごと、x は列の左端から、幅は今の週の列の lu）、日は `da-YYYY-MM-DD` のマス `band`。**`wb-`・`db-` を使わない**: 凍結の KitChecks（`SpanInkChecks.swift`、`TESTS_1_3`）が `wb-2026-11-02`・`db-2026-11-02` を「書く形でない」「断る」と決めており【事実: :151 ほか】、`SpanChecks.swift` も `wb-2026-11-09` を断る計画を見る【事実: :260】。G8 で書く形にすると凍結のテストが落ちる（0r-48）。
-- **週の始まりとページの名前**: `WeekStartImpact.weekPages` は `wa-` も週の始まりの形で数える（週の始まりを替える時の「見えなくなるページ」の数に入る）。`StrokeBudget.pageLabel` に 4 つの新しい形の言葉（線の数の上限のお知らせ・大きな取り込みの確かめで出る）。言葉は KitStrings の `kit.budget.page.weekBand`（週の範囲）・`dayBand`（日付）・`dayCard`（日付）・`eventCard`（引数なし）。日付は曜日も祝日名も無い形（`DateText.plainDay`）、週の範囲は今の週のページと同じ形で、月曜始まりか日曜始まりかは `wa-` の日付から読む。`wb-`・`db-`・形の違う id は今までどおりそのまま返す（X で済み、13fe939・cb911bc）。どちらも凍結でない Kit の関数に新しい行で足す（今の 4 種の答えは替えない）。`weekPages` は K で済み（caa62c1）。`pageLabel` の 4 つの言葉と `PageLabelTests` は、KitStrings の鍵が要るので 1.8 の D2 で役 X がする（L293 の 8・0r-82。それまでの言葉は今の形の言葉）。原点（lu）は**帯の上端**から固定（D78 §9.2）。バーはその上に重なり、バーの下の線は隠れる（バーの外に書く）。帯の高さが pt で替わっても線は lu で動かない。
-- **保存とセッション**: 画面は「ページの状態の組」を 2 つ持つ（格子用・帯用）。横つなぎ（`SpanSession`）には同じ窓・同じ横位置・同じ倍率でもう 1 つ（`BandInkSession`）を載せる（B_DESIGN §2.4 の 7）。1 ページの道（設定オフ・`fallenBack`）も帯用の `OnePageSession` をもう 1 つ。凍結の `InkLedger`（台帳）・`SpanComposer`（窓の合成）・`SpanGuard`（入口の守り）はそのまま使う。凍結の `InkCanvasView` を 2 つ目として使う道は取らない（追随の入力で付け替えの行が増える。0r-29）。
-- **書き戻しの守り**: 差分は帯のセッションにだけ当てる。保存・ずらし・裏へ回る・全て消す・アカウントの切り替えの入口は、格子と帯の 2 つのセッションを同じ順で扱う（受け箱を空にする → 安全網の merge → dirty を保存。B_DESIGN §2.4 の 5・7）。
+- **週の始まりとページの名前**: `WeekStartImpact.weekPages` は `wa-` も週の始まりの形で数える（週の始まりを替える時の「見えなくなるページ」の数に入る）。`StrokeBudget.pageLabel` に 4 つの新しい形の言葉（線の数の上限のお知らせ・大きな取り込みの確かめで出る）。言葉は KitStrings の `kit.budget.page.weekBand`（週の範囲）・`dayBand`（日付）・`dayCard`（日付）・`eventCard`（引数なし）。日付は曜日も祝日名も無い形（`DateText.plainDay`）、週の範囲は今の週のページと同じ形で、月曜始まりか日曜始まりかは `wa-` の日付から読む。`wb-`・`db-`・形の違う id は今までどおりそのまま返す（X で済み、13fe939・cb911bc）。どちらも凍結でない Kit の関数に新しい行で足す（今の 4 種の答えは替えない）。`weekPages` は K で済み（caa62c1）。`pageLabel` の 4 つの言葉と `PageLabelTests` は、KitStrings の鍵が要るので 1.8 の D2 で役 X がする（L293 の 8・0r-82。それまでの言葉は今の形の言葉）。原点（lu）は**帯の上端**から固定（D78 §9.2）。手書きはバーの上に重なり、バーの上にも書ける。帯の高さが pt で替わっても線は lu で動かない。
+- **保存とセッション**: 画面は「ページの状態の組」を 2 つ持つ（格子用・帯用）。横つなぎも 1 ページの道も、帯は同じ `BandInkSession` 1 つを使う（1 ページの道は 1 ページだけの窓）。`SpanSession.swift` と `OnePageSession.swift` は替えない。凍結の `InkLedger`、`SpanComposer` の `deltas`・`unroutedNames`・`apply`、`SpanGuard` はそのまま使う。`SpanComposer.compose` は `wa-`・`da-` を読まないので、窓の 1 枚は `BandInkSession.ledgerPage()` が組む。帯のセッションの書く順は格子と同じ（D8）: 線が増えたページを先に書く。ページをまたぐ移動で線が減ったページは、移った先を書けた後に書き、先を書けない間は書かない（ディスクに 2 つ残っても、0 にはしない）。凍結の `InkCanvasView` を 2 つ目として使う道は取らない（追随の入力で付け替えの行が増える。0r-29）。
+- **書き戻しの守り**: 差分は帯のセッションにだけ当てる。保存・ずらし・裏へ回る・全て消す・アカウントの切り替えの入口は、格子と帯の 2 つのセッションを同じ順で扱う（B_DESIGN §2.4 の 5・7）。帯には受け箱が無い。キャンバスの変化はその番のうちにセッションへ渡し、保存と絵の入れ替えの前にキャンバスをもう 1 度読む（`collect`）→ 安全網の merge → dirty を保存。順は格子 → 帯。iCloud でページが消えた時は、そのページの線と ↶ ↷ の履歴だけを捨てる。`epoch` は上げない（ほかのページの書きかけを残すため）。`epoch` を上げるのは、全て消すと、消して始めるの時だけ。
 - **道具**: ペン・マーカー・消しゴム・投げなわ・↶ が帯でも効く。投げなわは帯の中だけ（キャンバスをまたげない）。予定ツールは帯では効かない（M7_PLAN の「なぞると終日予定を作る」は 1.11 へ。0r-30）。
-- **列のタップ**: 帯のキャンバスの指だけのタップ（`allowedTouchTypes = [.direct]`）で受け、今の `onColumnTap` を呼ぶ（終日の予定を作る）。「指でも書く」オンはその点を消す。週の列のダブルタップ → その日のページ（今どおり）。Pencil の 2 回のタップは点が 2 つ（M4C-15 の例外は無くなる）。
-- **ページの PDF**: 週・日のページの PDF に、帯の手書きを帯の位置に重ねる（`Export/PDFPageRenderer.swift` の帯を描く所）。
+- **列のタップ**: 帯のキャンバスの指とポインタだけのタップ（`allowedTouchTypes = [.direct, .indirectPointer]`。Pencil は入れない）で受け、今の `onColumnTap` を呼ぶ（終日の予定を作る）。「指でも書く」オンはその点を消す。PencilKit は点をタップの後に知らせることがある（日の欄・ダブルタップ）。帯は最後のタップの場所と時刻を覚え、タップの終わりまで（2 秒前から）に書き始めた、幅と高さが 16 pt 以内・タップから 24 pt 以内の線は、届いた時に消す（↶ の 1 歩にせず、ページも書かない。次の指が帯に触れている間に届いた点だけは、離れてから消し、↶ の 1 歩になる）。タップの後に書き始めた線は残す（Pencil の点も）。「指でも書く」オンの所では、指が降りた所から 10 pt（`PencilRecencyBook.tapSlop`）以上動いたらタップにしない（UIKit の既定は 45 pt で、短い一画のたびに予定を作る画面が開くため）。オフの所は UIKit の既定のまま。週の列のダブルタップ → その日のページ（今どおり）。Pencil の 2 回のタップは点が 2 つ（M4C-15 の例外は無くなる）。
+- **ページの PDF**: 週・日のページの PDF に、帯の手書きを帯の位置に重ねる（`Export/PDFPageRenderer.swift` の帯を描く所）。描くのはそのページ（`wa-`・`da-`）の線だけ。隣のページから越えてきた線は描かない。
 - **昔の帯の手書きを戻す**（P-7。0r-31）:
-  - 候補 ＝ `w-`・`d-` の `grid` の線のうち、全体が 0:00 の上端の旧帯の高さに収まるもの。旧帯の高さは M3a〜M4 の帯の高さ（数は D0 で M3a・M4 の契約と記録から読む【未確認】）。`BandMigration` は id も y も保ったまま x だけずらした（週は 64 ＋ 列 × 190.857… lu、`TegakiKit/Sources/InkModel/BandMigration.swift:22-53`【事実】）ので、逆の計算で元の列に戻せる。
-  - 入口: 週・日のページで候補がある時だけ、帯の中に小さな行「以前この欄に書いた手書きがあります（戻す）」を出す（閉じたら同じページでは出さない。閉じたページの一覧は UserDefaults の新しい鍵 `relief.bandRestore.dismissed`）。設定 › 表示 にも「以前の終日欄の手書きを戻す」の説明の行。
-  - 押すと候補を薄く光らせて見せ（紙を 0:00 へ送る）、「戻す」「やめる」。「戻す」で、新しい id で `wa-`・`da-` の `band…` へ写し（帯の保存が済んでから）、元に墓標を付ける（K-2。帯の保存に失敗したら墓標を付けない）。戻したものを元へ返す操作は作らない。
+  - 候補 ＝ `w-`・`d-` の `grid` の線のうち、書いた時刻（`t`）が 2026-10-12 0:00 から 2026-10-16 0:00 の前（日本時間。終日の帯が紙にあった日）で、Web から取り込んだ線でなく、全体が 0:00 の上端の旧帯の高さに収まるもの。時刻が無い・おかしい線は出さない（消えも動きもしない）。旧帯の高さ ＝ `min(800, max(60, 段の数 × 25（日は 24） ＋ 30))` lu。手書きで伸びた分は数えない。伸びた所に書いた線は候補に出ない。押すまで何も動かさない。`BandMigration` は id も y も保ったまま x だけずらした（週は 64 ＋ 列 × 190.857… lu、`TegakiKit/Sources/InkModel/BandMigration.swift:22-53`【事実】）ので、逆の計算で元の列に戻せる。
+  - 入口: 週・日のページで候補がある時だけ、帯の中に小さな行「以前この欄に書いた手書きがあります（戻す）」を出す（閉じたら同じページでは出さない。閉じたページの一覧は UserDefaults の新しい鍵 `relief.bandRestore.dismissed`）。設定 › 表示 の「以前の終日欄の手書きを戻す」の行と説明も、設定の後ろに見えている週か日のページに候補がある時だけ出す（`BandRestoreBook.has(on:laneCount:)`。欄の行を × で閉じたページでも、設定の行は出る）。App Store の版から使い始めた人には、どちらの行も出ない。
+  - 押すと紙を 0:00 へ送り、行の下の小さな板に、候補の線だけの絵を薄い色の地で見せ、『戻す』『やめる』を出す（`PaperViewport` に縦の位置が無いので、紙の上では光らせない）。閲覧専用の間は行を出さない。「戻す」で、新しい id で `wa-`・`da-` の `band…` へ写し（帯の保存が済んでから）、元に墓標を付ける（K-2。帯の保存に失敗したら墓標を付けない）。戻したものを元へ返す操作は作らない。「戻す」の後は ↷ を終わらせる（写した線を ↷ で 2 重にしない。第 5 版）。
+  - **写しの id は元の線の id から作る**（第 5 版。0r-87）: `band-` ＋ 元の id（元の id が 100 バイトを越える時は、その sha256 の 16 進）。だから、2 台で別々に「戻す」を押しても、帯の保存と墓標の間にアプリが終わってもう 1 度押しても、線は 1 本になる。その写しが帯で消されていれば（墓標）、`band2-`、`band3-`… の次の id にする（消した線の元がまだ 0:00 の上にあれば、戻せる）。元に墓標を付けられない時は、写しは残し、もう 1 度押せる（写しを消すと、ほかの端末で戻した同じ線も消えるため）。
   - 「もう 1 台も 1.8 にしてから押してください」と書く（1.7 までの端末では元の場所から消え、新しい欄は見えない。K-8）。
+  - **行の見た目**（第 5 版【仮】）: 行は高さ 32 pt。字は板の面の色の小さな紙の札（左右の余白 8 pt、幅は 420 pt まで【仮】）に載せ、行の地は紙の端で終わる（立体オフでは今の紙の色で端から端まで）。問いも同じ紙の面で、行も問いもダークモードで明るいまま。行の字は xLarge まで、問いの字は accessibility1 まで（それより大きいと「戻す」「やめる」が iPhone の道具の下に隠れる）。行の 2 つのボタンは、長く押すと大きな字で見える。
 - **落とし所**（0r-32。D78 0p-26）: 帯のキャンバスだけを外して出せる形で作る（`ReliefFeatures.bandInk`、§8.5）。遅れたら 1.8.1 へ。外した時は帯は今の形（予定 0 件で高さ 0、列のタップは今の SwiftUI）。
 
 ### 3.12 板の絵（`ReliefPaper`・`ReliefLevel`。D78 §8.1。0r-17〜0r-19）
@@ -798,12 +809,12 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
   - **読む倍率の窓**: `PaperView` は見えている所の 2 倍の窓を描き直す。iPhone の年の読む倍率では窓が 2412 × 5244 画素になり、板だけで第 2 版の形 42.9〜46.3 ms・細い形 30.1〜34.8 ms（月 15.9〜20.8・週 12.1〜15.1）【事実】。iPad 13 の年の読む倍率の窓は、細い形 47.9〜50.4 ms・第 2 版の形 68.6〜72.4 ms（月・週の窓は 5.5〜9 ms）【事実: `b/out/run-b/*-rp3b.txt`。L289】。関門（一覧の倍率）の外だが、送りの途中でこの描き直しに当たると 2〜3 こま（iPad の年は 3 こま）落ちうる（R5。本人の表の行 21）。
 - **週・日の速さ**: ぼかし影は 9 分割の影の画像 1 枚を押すだけ。箱の幅か高さが画面で 31 pt より小さい時は、画像をつぶさずその割合だけ小さくして押し、下げる分もぼかしの内に収める（短い箱の影が台形にならない）。
 - **書いた後の速さ**（直し 3）: 線を 1 本足すたびに、紙に出ている全部のページを読み直さない。変わったページだけを読み、ほかのページの答えは前の物を使う（`ReliefReads`）。変わった 1 ページも、日ごとの線の数は 1 回の読みで出す。最適化した作りの Mac の上の中央値で、月の窓 3 枚（1 枚 2,000 本）に 1 本足した時 61 → 4 ms、週の 6,000 本に 1 本足した時 41 → 4 ms【事実】。実機は【未確認】。
-- 見出しの日付の板は、列が画面で 60 pt より狭い時、小さい形にする（角 7 pt、側面 0.75 / 1.25 / 1.75 pt、影は黒の 10%・ぼかし 1.5 pt・下へ 1 pt）【仮】。
+- 見出しの日付の板は、列が画面で 60 pt より狭い時、小さい形にする（角 7 pt、側面 0.75 / 1.25 / 1.75 pt、影は黒の 10%・ぼかし 1.5 pt・下へ 1 pt）【仮】。その時、週の見出しの曜日は 11 pt、数字は 17 pt、今日の丸は 26 pt（曜日の印が 2 字の言葉では 24 pt）にして、板の端に付けない【仮】。曜日の字は「…」で切らず、幅で短い形を選ぶ（リードの決め 2026-12-24）。終日の欄の「終日」は、狭い列では小さくして全部見せる（立体オンの時だけ）。
 - 日のページは、今日でも紙に今日の色を敷かない（土日・祝日の色は敷く。今日が土日・祝日の時も。直し 3）。今日は見出しの丸と今の線で分かる。
 - 年のページでは、時刻の予定だけの日も中身のある日（板・タップ・‹ ›）に数える。年のページで開いた日のカードと、その上の予定のカードは、その日の時刻の予定も読む（`EventStoreModel.eventsForCard(on:)`）。
 - **年の時刻の予定**: 今は年で終日だけを読む（`Calendar/EventStoreModel.swift:176` の `allDayOnly: kind == .year`）が、EventKit は時刻の予定も返し、ループで捨てている（`EventKitService.swift:156-163`）【事実: D78 §10.2】。同じループで日ごとの小さなまとめ（数・色 3 つ。豊かさは役 D の `YearTimedNote` に残すが、年の紙は使わないので `YearDaySummary` に入れない。第 4 版の直し 2）を残し、画面が `ReliefStyle.yearSummaries` に入れる（紙の中身の型に足さない。§2.1。問い合わせは増えない）。年の日の点の「予定の数」にも数える。粒（色 3 つまで）で見えない時刻の予定が分かる。
 - **週・日の豊かさ**: 同じく今のループで、予定ごとのメモの字数・座標の有無・URL・場所の字を残し（`LayoutEvent` は替えない、`TegakiKit/Sources/Layout/LayoutEvent.swift`）、画面が予定の点を出して `ReliefStyle.eventRelief` に入れる（紙の中身の型に足さない）。そばの項目・手書き・カードの手書きは画面が `DayContents`・`InkGather` で足す。
-- **過ぎた・今**: 過ぎた予定は面を淡く（色 6%）、今の予定は予定の色の輪。今の線と同じ毎分の描き直しに乗せる（回数を増やさない）。`ReliefStyle.now` は週・日のページで、今日が紙に出ている時だけ入れる（ほかは nil。毎分の描き直しをしない）。
+- **過ぎた・今**: 過ぎた予定は面を淡く（色 6%）、今の予定は予定の色の輪（画面で 2 pt。縮めた紙では倍率 × 4 pt、1.25 pt まで細くする【仮】）。今の線と同じ毎分の描き直しに乗せる（回数を増やさない）。`ReliefStyle.now` は週・日のページで、今日が紙に出ている時だけ入れる（ほかは nil。毎分の描き直しをしない）。
 - **書くと弾む**: 書いて段が上がった板は、重ねの層の写しで 0.25 秒だけ小さく（1.03 倍）弾む（紙は 1 回描き直すだけ）。弾むのは、手が 0.6 秒休んだ後（書く手の下で動かさない）、この端末で 3 秒以内に書いた分だけ（iCloud で届いた線・予定の替わりでは弾まない）、1 度に 3 枚まで（それより多い時はページ全体の替わりと見て弾まない）。触れたらすぐ消える。写真の手順・動きを減らす時・カードの間は無し（直し 3【仮】。0r-85）。
 - **PDF の書き出しは平ら**（`relief` は nil のまま）。
 
@@ -823,30 +834,33 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | 暗い時 | 紙は明るいまま（キャンバスは `.light`、:768）。机も明るいまま | 紙とカードは明るいまま。机（R8-10）・幕・月の曜日の行だけ暗く（立体オンの時だけ。オフは今どおり）。年・週・日の見出しと終日の欄の地は、紙の幅の上だけ紙の色で、その左右は机の色（明るい時 #ecebe6、暗い時 #1c1c1b） |
 | 月の曜日の行 | 今の色 | 地 #f3f1ec（暗い時 #1c1c1b）、曜日 #1d1c1a（#f4f2ed）、土曜 #3563c4（#6f9bff）、日曜 #be4239（#ff8a80）、横つなぎの月・年の札 #6f6b63（#b9b4aa）【仮】。日曜の赤は、この地の上で 4.6:1 になるよう #c4463c より少し濃くする |
 
-- **カードの色**は明るい時も暗い時も同じ（`CardLook`）: 本文 #1d1c1a、控えめな字 #6f6b63、押せる字 #2f66d0、祝日・今・いまここ・地図の印 #be4239（#c4463c より少し濃い。薄い地の上でも 4.5:1 になるように。直し 3）、面 #fffefc、縁 #e8e5de 0.5 pt。中身の札（予定 n・手書き・写真 n…）の地は本文の色 4% と 0.5 pt の縁、静かなボタン（「この日のページへ」「編集」「複製」など）は押せる字の色を薄くした地（直し 3【仮】）。システムの `.secondary` は紙の上で薄くなる（3.26:1）ので、カードでは使わない。
+- **カードの色**は明るい時も暗い時も同じ（`CardLook`）: 本文 #1d1c1a、控えめな字 #6f6b63、押せる字 #2f66d0、祝日・今・いまここ・地図の印 #be4239（#c4463c より少し濃い。薄い地の上でも 4.5:1 になるように。直し 3）、面 #fffefc、縁 #e8e5de 0.5 pt。中身の札（予定 n・手書き・写真 n…）の地は本文の色 4% と 0.5 pt の縁、静かなボタン（「この日のページへ」「予定を編集」「複製」など）は押せる字の色を薄くした地（直し 3【仮】）。システムの `.secondary` は紙の上で薄くなる（3.26:1）ので、カードでは使わない。地図の絵も明るい時の物を頼む。カードの面は、カードに載る前の最初の描きから明るい。予定のカードの「今」の札は、#be4239 の地に白い字（日のカードの「いまここ」と同じ）。
 
 - **縁の色の割合**（第 4 版。L293 の 7）: 予定の箱の縁は、予定の色を地に 30%（過ぎた予定は 15%）重ねた色（`ReliefPalette.edgeShare`・`pastEdgeShare`。K の【仮】の数で、上の表に無かった。D1 の写真と本人の表で決める）。コントラストを上げる時は字の色。
 - `EventTint`（Kit）: 予定の色から面・字・縁を作る。字と面のコントラストは 4.5:1 以上、コントラストを上げる設定では 7:1 と 1 pt の実線の縁。満たせない色は字を暗い方へ寄せ続け、それでも足りなければ黒 #1d1c1a。表のテスト（iOS の標準のカレンダーの色 7 つ、灰、黄、白に近い色、黒に近い色、壊れた hex）で 4.5:1 と 7:1 を確かめる（RF-11）。
-- 全部のページの予定の見え方（月の棒・チップ、年のチップ、週・日の箱、終日の帯）が替わる。立体オフでは今の色。
+- 全部のページの予定の見え方（月の棒・チップ、年のチップ、週・日の箱、終日の帯）が替わる。立体オフでは今の色。暗い時の、横つなぎの月の見出しの字も、オフでは 1.7 の色のまま（リードの決め 2026-12-24）。
 - 暗い紙は入れない（§1.4）。
 
 ### 3.14 設定と既定の絵（0r-22・0r-23）
 
-- 設定に新しい節「表示」（`SettingsScreen.inputSections` の最後、「利き手」と「ページ」の間。`Form` の 9 つの並びは替えない）を足し、「**立体のマス**」を置く（既定オン。UserDefaults の新しい鍵 `relief.enabled`。`Persistence/ReliefChoice.swift`）。オフは今の平らな紙・今の色。**タップでカードを開くのは設定と別で、オフでも開く**（D78 §8.7）。終日の欄とカードの余白もオフで使える。
+- 設定に新しい節「表示」（`SettingsScreen.inputSections` の最後、「利き手」と「ページ」の間。`Form` の 9 つの並びは替えない）を足し、「**立体のマス**」を置く（既定オン。UserDefaults の新しい鍵 `relief.enabled`。`Persistence/ReliefChoice.swift`）。オフは今の平らな紙・今の色。**タップでカードを開くのは設定と別で、オフでも開く**（D78 §8.7。止めて上へでも、板の絵は出さずに開く。リードの決め 2026-12-24）。終日の欄とカードの余白もオフで使える。
 - **描く部品の既定の引数は今の絵**: `PaperView` の `relief`（nil）、`AllDayBandView` の `relief`（nil）と `layer`（`.all`）、`StickyHeaderView` の `relief`（nil）は、既定なら今の絵を 1 バイトも替えない（1.3 の `span: PaperSpan? = nil` と同じ作り）。凍結の画素のテスト（`PaperSpanTests` の帯・見出し・窓の 1.2.3 の写し、`PaperViewTests`、`MemoPaperDrawTests` ほか）はこの既定で描く。
 - 値を入れるのは画面だけ: 紙はキャンバスの新しい引数 `paperRelief`（R8-2）、帯と見出しは画面が直接。設定の値は画面が読み、`ReliefStyle` を作る（アクセシビリティの設定の替わりで作り直す）。
 - **写真の手順**（`ScreenshotMode`。0r-23）: `--screenshot-relief on|off`。**引数が無い時は off**。off は「**1.7 の絵**」（立体なし・今の色・終日の欄の書ける行なし。帯は予定 0 件で高さ 0）で、利用者の設定のオフとは違う（設定のオフでも書ける行は出る）。J-4（77 枚）・Duo（16 枚）・1.6 と 1.6.1 と 1.7 の写真の段は引数を替えずに今の基準のまま撮れる。立体の写真（§6.5）と App Store の写真だけ `on`。
-- `--screenshot-card day:YYYY-MM-DD|event:<見本の id>[:scroll]`（開いた形のカードを撮る。動きの途中は撮らない。`--screenshot-relief` が無くてもカードは開く。カードの時計は写真の手順の時刻（その月の 7 日 10:00）で、撮る日の時計は読まない）、`--screenshot-band-ink`（見本の終日の欄の手書きを置く。`--screenshot-relief on` と一緒の時だけ見える。引数なしは 1.7 の絵で、書ける行を出さないため）。F-4（`ScreenshotMode.Sheet` の 11 の場合）は替えない。凍結の `ScreenshotModeTests` が読む形は、1.6 の `--screenshot-repeat`・1.6.1 の `--screenshot-date` と同じ形で足す。
+- `--screenshot-card day:YYYY-MM-DD|event:<見本の id>[:scroll]`（開いた形のカードを撮る。動きの途中は撮らない。`--screenshot-relief` が無くてもカードは開く。カードの時計は写真の手順の時刻（その月の 7 日 10:00）で、撮る日の時計は読まない）、`--screenshot-band-ink`（見本の終日の欄の手書きを置く。`--screenshot-relief on` と一緒の時だけ見える。引数なしは 1.7 の絵で、書ける行を出さないため）。`--screenshot-band-restore`（値なし。見本の手書きを、終日の帯が紙にあった日（2026-10-12）に書いた物にする。`--screenshot-relief on` と一緒の時だけ、「戻す」の行と設定の行が出る）。この引数の無い写真には、どちらの行も出ない。F-4（`ScreenshotMode.Sheet` の 11 の場合）は替えない。凍結の `ScreenshotModeTests` が読む形は、1.6 の `--screenshot-repeat`・1.6.1 の `--screenshot-date` と同じ形で足す。
 - 写真の手順と UI テスト（probe）では、TipKit の教えを出さない（`Tips.hideAllTipsForTesting()` を写真の手順の入口で。教えを出す決め `ReliefTip.mayShow` も、写真の手順・テストの台・立体オフで偽。書いた後の弾みも写真の手順では出さない。0r-38）。
 
 ### 3.15 読み上げ・動きを減らす・字の大きさ（D78 §10.3。0r-35・0r-36）
 
 - **予定の要素**（`Paper/EventAccessibility.swift`）は替えない（名前・活性化 ＝ 編集・操作の並び。凍結の `EventAccessibilityTests`・`EventPressTests`）。
-- **日の要素**（新しい。`Paper/DayAccessibility.swift`）: 月・年の中身のある日（手書きだけの日も。ほかのページの手書き・項目だけの日も。日の点 s ＞ 0）と、週・日の見出しの日。**読む順**: 月・年のマスでは、日の要素が先、そのマスの予定の要素（棒・チップ）、その日の項目の要素の順（日の要素の枠はマス全体で予定の要素と重なるが、`eventSpoken` の並びで日を先に置く。並びは `DayAccessibilityTests` が留める）。名前「12月19日 土曜日、予定 3、手書きあり、写真 2」（数は `ReliefDayTable` から。今の週の始まりの形だけ。第 3 版までの「`DayContents`」を第 4 版で替えた。L293 の 4・§3.12）。活性化 ＝ 日のカード、操作「この日のページへ」。凍結のキャンバスは `eventSpoken` が空でない時だけ要素を作る（`Ink/InkCanvasView.swift:2202-2209`）ので、1.7 の項目と同じく画面が日も `eventSpoken` に混ぜ（id `day:YYYY-MM-DD`）、画面の `makeEventElements` が日には日の操作を付ける。`EventSpokenAction` に case は足さない（凍結の並び）。要素の作り直しの合図（予定の項目か倍率が替わった時だけ、:2206）にかけるため、日の中身の変化を項目の並びに混ぜる（D78 の 0p-29 で 1.7 がする工夫と同じ）。
+- **日の要素**（新しい。`Paper/DayAccessibility.swift`）: 月・年の中身のある日（手書きだけの日も。ほかのページの手書き・項目だけの日も。日の点 s ＞ 0）と、週・日の見出しの日。**読む順**: 月・年のマスでは、日の要素が先、そのマスの予定の要素（棒・チップ）、その日の項目の要素の順（日の要素の枠はマス全体で予定の要素と重なるが、`eventSpoken` の並びで日を先に置く。並びは `DayAccessibilityTests` が留める）。名前「12月19日 土曜日、予定 3、手書きあり、写真 2」（数は `ReliefDayTable` から。今の週の始まりの形だけ。第 3 版までの「`DayContents`」を第 4 版で替えた。L293 の 4・§3.12）。活性化 ＝ 日のカード、操作「この日のページへ」。凍結のキャンバスは `eventSpoken` が空でない時だけ要素を作る（`Ink/InkCanvasView.swift:2202-2209`）ので、1.7 の項目と同じく画面が日も `eventSpoken` に混ぜ（id `day:YYYY-MM-DD`）、画面の `makeEventElements` が日には日の操作を付ける。`EventSpokenAction` に case は足さない（凍結の並び）。要素の作り直しの合図（予定の項目か倍率が替わった時だけ、:2206）にかけるため、日の中身の変化を項目の並びに混ぜる（D78 の 0p-29 で 1.7 がする工夫と同じ）。ほかのページの項目は、表（`ReliefDayTable.Entry.items`）に数しか無いので、種類を分けず「ほかのページの写真・PDF・札 n」と読む。
+  - **読ませる入れ物**（第 5 版）: PencilKit（iOS 27.2 で確かめた）は `PKCanvasView.accessibilityElements` を自分の手書きの線で上書きし、画面が渡した要素を読ませない【事実】。どのページでも、キャンバスのすぐ上の透明な `SpokenPaperView`（触れを取らない）を要素の入れ物にし、キャンバスが受け取った一覧をそのまま渡す。週・日も同じ入れ物を使う（1.5 の予定と 1.7 の項目が読まれるようになる）。写真の手順（`ScreenshotMode`）だけは 1.7 のまま（凍結の UI テストの木を替えない）。
+  - 透明なビューが持つので、VoiceOver は紙を自分で送れない。透明なビューが `UIAccessibility.elementFocusedNotification` を聞き、画面の外（一部だけの時も）の要素には、いちばん小さい動きで紙を送り、`layoutChanged` を 1 回知らせる。3 本指の送りはキャンバスへ渡す。
+  - 日の要素は「立体のマス」がオフでも作る（§3.14: オフでも押すとカードが開くため）。週・日の見出しの中身のある日は、VoiceOver の活性化が日表示でなく日のカードになる（VoiceOver を使わない人と、中身の無い日は今のまま）。VoiceOver とスイッチコントロールのオン・オフは環境の値で見て、使っている途中で替わっても効く。カードを閉じた後は、同じ名前の要素が 2 つ以上あれば（月のつなぎ目の日、週ごとの棒）、元の要素にいちばん近い物へ戻る。
 - **帯のバー**: 読み上げの名前「題名（予定を編集）」は凍結（`AllDayBandView.swift:268-270`、`EventDragUITests` :155）なので、VoiceOver の活性化は**編集のまま**（`.accessibilityAction` の既定を新しい閉包 `onBarSpokenOpen` で編集へ。`onBarTap(` の字を 2 つにしない、§5.2 の 9）。操作「この予定の中身」で予定のカード（新しい閉包 `onBarSpokenContent`。画面は `AllDayBandView(…)` の後の新しい行 `.reliefSpoken(open:content:)` で渡す。第 4 版の直し）。**RP-9 の結果で、この形（主の道）のまま**（L288 の 8・0r-35。§3.17）: アプリの中で活性化を呼ぶと、既定を編集にしたバー 1〜3 は編集 1・カード 0、今の形のバー 0 はカード 1【事実】。名前の付いた操作「この予定の中身」はカードを開いた【事実】。XCUITest のタップはカードを開く（タップは今どおりカード）【事実】。VoiceOver の読み上げは「会議D（予定を編集） ボタン 使用可能なアクション」【事実】。本物の VoiceOver のダブルタップはシミュレータでアプリに届かず、見ていない。RP-9 の結果はシミュレータの物で、本物の VoiceOver の帯のバーは本人の表の行 18 の後半で 1 回見る（L289）。
-- **カード**: `accessibilityViewIsModal`、開いた時に見出しへ、欄の見出しは header（ローターで飛べる）、操作「次」「前」、2 本指の Z で閉じてフォーカスを元の要素へ。日のカードの予定の欄に「この予定の中身」（予定のカード）と「編集」。日の要素 → 日のカード → 予定のカードの 2 歩で全部に届く。
+- **カード**: `accessibilityViewIsModal`、開いた時・送った時・「開く ›」・「‹」・読み直しの後は、新しい面の見出しへ（`.screenChanged` に面のビューを渡す）、欄の見出しは header（ローターで飛べる）、2 本指の Z で閉じてフォーカスを元の要素へ。前後は枠の ‹ › のボタン（日のカードは「前の日」「次の日」）で送る。見出しに操作は付けない。日のカードの予定の行は「10:00 – 11:30, 打合せ」の 1 つのボタンで、2 回叩くと予定のカード、操作は「この予定の中身」（予定のカード）と、直せる予定の時だけ「予定を編集」（第 5 版）。日の要素 → 日のカード → 予定のカードの 2 歩で全部に届く。
 - **動きを減らす**（§3.4）、**透明度を下げる**（幕は不透明に近く、ガラスは紙の色の無地）、**コントラストを上げる**（1 pt の縁、7:1）、**色以外で区別**（厚み・粒・言葉つきの札）、**太字**、**Dynamic Type**（カードは AX5 まで。大きい字では横に並ぶ物を縦に並べ、札は折り返す。頭の下に残る節の題は 1 行で、入らない時は 60% まで小さくしてから切る）。今これらを読むのは 1.6.1 の日にちの行だけ【事実: D78 §10.3】なので、全部足す。
-- フルキーボードアクセス・スイッチコントロール・音声コントロール: 日の要素とカードのボタンに名前。
+- 日の要素は VoiceOver かスイッチコントロールがオンの時だけ作る。音声コントロールとフルキーボードアクセスは、オンかどうかをアプリから知る方法が無いので、日の要素は付かない（カードのボタンには名前がある）。
 
 ### 3.16 細かい工夫（入れる物。本人の「リッチな気分」「悦に浸れる」。D78 §8.6。0r-37）
 
@@ -892,9 +906,9 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | 規則 | 1.8 での当てはめ |
 | --- | --- |
 | K-1 `allday` で始まる名前を使わない | 新しいマスは `band:YYYY-MM-DD`・`band`・`note`・`note:YYYY-MM-DD`。どれも `allday` で始めない |
-| K-2 同じ id の線を付け替えない | 昔の帯の手書きを戻す（P-7）は新しい id の写し ＋ 元に墓標。予定を動かしても紙の上の線は動かさない。カードの余白は予定の鍵で結ぶので、線そのものは動かない |
+| K-2 同じ id の線を付け替えない | 昔の帯の手書きを戻す（P-7）は新しい id（元の id から作る。§3.11）の写し ＋ 元に墓標。予定を動かしても紙の上の線は動かさない。カードの余白は予定の鍵で結ぶので、線そのものは動かない |
 | K-3 1 つのページに 2 枚のキャンバスで書かない | `wa-`・`da-` は帯のキャンバスだけ、`dc-`・`ec-` はカードの余白だけ。カードからの札の字の直しは、そのページが開いていればそのセッションを通す（1.7 の入口） |
-| K-4 マスの意味を変えない | 新しいページの新しいマス。帯は原点が帯の上端・列の左端（lu）、余白は幅 1,000 lu・原点が余白の左上。今のマスは替えない |
+| K-4 マスの意味を変えない | 新しいページの新しいマス。帯は原点が帯の上端・列の左端（lu）、余白は幅 1,000 lu・原点が余白の左上。今のマスは替えない。帯では、手書きはバーの上に見える（マスも原点も替わらない。重なりの順だけ） |
 | K-5 線に項目を足さない、`v`・v1 を上げない | 足さない・上げない。凍結の InkModel のうち替えるのは `SpanGuard.swift` の守りの関数だけ（G8） |
 | K-6 伸びる紙の一覧は固定部分 | 紙の一覧の範囲を替えない（帯とカードは紙の外） |
 | K-7 互換テストは古い版の本物のコードで | 新しいページ 4 つの fixture を、v10・v11・v123・v13 の本物の Kit とアプリの台帳（`tools/span-compat/run.sh` の形）と、1.0 の写し（`tools/compat10`）で読ませる（§5.4 の互換） |
@@ -906,7 +920,7 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 - **古い版（1.0〜1.7）の端末**: 新しいページは開かない（どの版のページの道も作らない id）・同期で運ぶだけ（F2）。全て消すでは消える（今の約束どおり）。書き出し・取り込みでは通る（`SpanGuard.checkForTransfer` は後の版のページ id を通す。今の凍結の KitChecks が、まだ使っていない名前の例 `wb-2026-11-02`・`db-2026-11-02` で確かめている【事実: `TegakiKit/Sources/KitChecks/SpanInkChecks.swift` の `spanGuardPageIdChecks` の終わり】。1.8 の 4 つの形 `wa-`・`da-`・`dc-`・`ec-` は、新しい `CardPageChecks` で同じ通し（書き出し・取り込みで通る、古い版の守りで開かない）を見る。凍結の例はそのまま「書く形でない」で残る）。
 - **手書きのデータのコード**は 1.3（955fe67）から 1.7 まで替わっていない見込み（1.7 は InkModel に新しいファイル `PaperItem.swift` を足すだけ、凍結の 20 行は替えない。D78 §11.1）。S0 で `git log` で確かめ、替わっていなければ 1.3〜1.7 の端末は v13 で代表する。
 - **保存の名前**: UserDefaults の新しい鍵は `relief.enabled`（Bool）と `relief.bandRestore.dismissed`（ページ id の並び、多くて数百）の 2 つ。TipKit の覚え（TipKit 自身の置き場）。`Caches` の `ec-` の表と日の表 `ReliefDayIndex`（作り直せる覚え）。CloudKit の新しい種類・ゾーン・欄は **0**（1.7 の `Media` を読むだけ。本人の CloudKit の作業は要らない）。今の申告（`PrivacyInfo.xcprivacy` の UserDefaults と起動からの時間）の理由の範囲の中【推定。S0 で読む】。
-- **EventKit に書く物**: 替えない（カードの「編集」は今の編集の画面）。読むのは開いた時の 1 件と、今のループの中身だけ。
+- **EventKit に書く物**: 替えない（カードの「予定を編集」は今の編集の画面）。読むのは開いた時の 1 件と、今のループの中身だけ。
 - **記録の部屋**: カードの開き方・止めて上への失敗の数・帯のセッションの回収を `InkTrace` の新しい行で（凍結の `InkTrace.swift` は替えない。呼ぶだけ）。
 
 ---
@@ -988,7 +1002,7 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | 1 | `CalendarRootScreen.leavesPage(_:)` の答え（バー・チップ・箱・nil は偽、日付と「+n件」は真） | `CalendarRootScreenTests.swift:278-283`・:306・:318・:325・:328（`TESTS_1_2_3`）【事実】 | `leavesPage` は替えない。`tapLeavesPage:` の閉包（`CalendarRootScreen.swift:1458-1460`、c963681 では :1471）の字も替えない。立体の答えは `withRelief`（§2.1）が `tapLeavesPage` を包んで先に決め（`ReliefTap.leavesPage(ReliefTap.target(…, recency:))` が nil でなければその答え）、nil なら画面の閉包の今の `CalendarRootScreen.leavesPage` へ落とす。項目の答えは、外側の 1.7 の `withItems`（`PaperItemRouting.tapLeavesPage` の `ItemHit.leavesPage`）が先に決める（第 3 版で 1.7 の `withItems` の形に合わせて置き場を替え、直しで `withItems` の内側にした）。閉包の字を読むテストは無い【事実: grep】。1.7 の `ItemWiringTests`（cd4c72c）は `PaperItemCanvas.swift` の中身と `CalendarRootScreen.swift` の並びを読み、閉包の字は読まない【事実】（V の木で S0 の (g) でもう一度）。凍結のテストが「+n件・日付は真、バー・チップ・箱は偽」と縛るのは関数の答えで、1.8 の行き先（バー・チップ・箱・「+n件」→ カード）はこの関数を呼ばずに決まるので、テストは今どおり通る。D78 の「`tapLeavesPage` の答えを広げる」はこの形 |
 | 2 | `CalendarRootScreen.tapTarget(…)` の答え | `CalendarRootScreenTests`（:150〜:330） | 替えない。`ReliefTap.target` が中で呼ぶ |
 | 3 | `HitTarget`（Kit）の case | `PageLayout.swift:38`。今の switch（`leavesPage`・`handleTap`） | case を足さない。新しい `ReliefTarget` |
-| 4 | `GatedAction.allCases.count == 19` | `CalendarRootScreenTests.swift:77` | case を足さない。帯・余白に書く ＝ `.draw`、昔の帯の手書きを戻す ＝ `.draw`、カードの「編集」は今の編集の止め方。見る・開くは止めない |
+| 4 | `GatedAction.allCases.count == 19` | `CalendarRootScreenTests.swift:77` | case を足さない。帯・余白に書く ＝ `.draw`、昔の帯の手書きを戻す ＝ `.draw`、カードの「予定を編集」は今の編集の止め方。見る・開くは止めない |
 | 5 | `EventPress.SelectionPart` の switch | `EventDragControllerTests.swift:468` | case を足さない |
 | 6 | `EventSpokenAction.allCases` の並び | `EventPressTests.swift:401`、`EventAccessibilityTests.swift:109` | 日の操作は画面の `makeEventElements` の中で作る |
 | 7 | 予定の要素（名前・活性化 ＝ 編集・操作） | `EventAccessibilityTests` | `Paper/EventAccessibility.swift` を替えない。日の要素は別のファイル |
@@ -1002,17 +1016,17 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | 15 | `AllDayBandView(…, onBarTap:, onColumnTap:)` の呼び方 | `PaperSpanTests.swift:731`・:734 | 新しい引数は全部既定値つきで、今の呼び方がそのまま通る |
 | 16 | `EventFacts` の memberwise init | `EventDragControllerTests`・`EventMoveRulesTests`・`DemoEventBookTests` | `EventFacts` を替えない。カードの事実は新しい `EventCardFacts` |
 | 17 | `ScreenshotMode.Sheet` の 11 の場合（F-4）と引数の読み方 | `ScreenshotModeTests`（`TESTS_1_2_3`） | `Sheet` に足さない。新しい引数は 1.6・1.6.1 と同じ形 |
-| 18 | `sheetShows`（ラベルに時刻）・「保存」「キャンセル」 | `EventDragUITests`・`DateRowsUITests`（1.7 で凍結） | 編集の画面は替えない（カードの「編集」は今の画面を開くだけ） |
+| 18 | `sheetShows`（ラベルに時刻）・「保存」「キャンセル」 | `EventDragUITests`・`DateRowsUITests`（1.7 で凍結） | 編集の画面は替えない（カードの「予定を編集」は今の画面を開くだけ） |
 | 19 | 1.7 の新しいテスト | `TESTS_1_7` | 1.7 の決め（約束 1〜10）を替えない。1.7 のテストは 1.8 が替える所（予定のタップの行き先・点の答え、メニューの要素の数、`ItemWiringTests` の数え）を留めない約束（C17 §1.6 の 10）。S0 の (g) で grep して確かめる |
 | 20 | 凍結の KitChecks の名前の例 `wb-2026-11-02`・`db-2026-11-02`（書く形でない・断る・通る）と `SpanChecks.swift` の `wb-2026-11-09` | `SpanInkChecks.swift:151` ほか・`SpanChecks.swift:29`・:260（`TESTS_1_3`）【事実】 | 新しいページ id に `wb-`・`db-` を使わない（`wa-`・`da-`。0r-48）。凍結の期待は 1 字も替えない |
 | 21 | `InkCanvasView` の 2 つの呼び出しの最後が `zoomResetTrigger: zoomResetTrigger, initialFit: currentFit, onZoomFitChange: { … } )` で 2 回 | `ZoomFitWiringTests.swift:258-260`（`TESTS_1_4_1` の 12 行目）【事実】 | 呼び出しに引数を足さない。R8-1 のプロパティは宣言だけで、値は `.withRelief(…)` で入れる（1.5 の `withEvents`、1.7 の `withItems` と同じ形。0r-66）。`ReliefWiringTests` が `withRelief(` が 2 回・`onZoomFitChange` の後に引数が無い事を見る |
-| 22 | 1.7 の項目の配線の字（注を除き空白を詰めた字）: `.withEvents(` が 2 回、`.withItems(itemCanvas)` が 2 回、`.withItems(itemCanvas) .id(canvasIdentity)` と `.withItems(itemCanvas) .id(span.id)` の並び、`PaperItemCanvas.swift` の `tapLeavesPage(` と `withItems` の中身 | `ItemWiringTests.swift:39-50`・:73-80（cd4c72c。`TESTS_1_7` で凍結になる）【事実】 | `.withRelief(…)` を `.withEvents(…)` と `.withItems(itemCanvas)` の間に置く（`.withItems(itemCanvas)` と `.id(…)` の間に入れない）。`PaperItemCanvas.swift` は替えない。1.7 のファイルを 1 字も替えずに済む（第 3 版の直し。0r-66）。S0 の (g) で V の木でもう一度 |
+| 22 | 1.7 の項目の配線の字（注を除き空白を詰めた字）: `.withEvents(` が 2 回、`.withItems(itemCanvas)` が 2 回、`.withItems(itemCanvas) .id(canvasIdentity)` と `.withItems(itemCanvas) .id(span.id)` の並び、`PaperItemCanvas.swift` の `tapLeavesPage(` と `withItems` の中身 | `ItemWiringTests.swift:39-50`・:73-80（cd4c72c。`TESTS_1_7` で凍結になる）【事実】 | `.withRelief(…)` を `.withEvents(…)` と `.withItems(itemCanvas)` の間に置く（`.withItems(itemCanvas)` と `.id(…)` の間に入れない）。`PaperItemCanvas.swift` は替えない。1.7 のファイルを 1 字も替えずに済む（第 3 版の直し。0r-66）。S0 の (g) で V の木でもう一度。`PaperItemCanvas.swift` は、`DayAccessibility.onPaper` へ渡す 2 行だけ足した（写真の手順では 1.7 のまま。1.7 の字は替えない。`ItemWiringTests` は替えずに通る。第 5 版） |
 
 ### 5.3 守り（凍結でないが、1.8 で替えない数と字）
 
 - 1.7 の写真が宣言の所の外で 1 px も替わらない（`--screenshot-relief` が無い時は 1.7 の絵。§6.3〜§6.5）。
 - `PaperPalette` の値（立体オフの色）。
-- `tools/l10n/source/*.json` の今のキーの中身（足すだけ）。
+- `tools/l10n/source/*.json` の今のキーの中身（足すだけ）。例外: `onboarding.access.text` と `NSCalendarsFullAccessUsageDescription`（`project.yml`・10 の言葉）の終わりの文だけを替えた（L313 の 6・§7.5。本人の承認待ち）。
 - 1.5 の指で予定の UI テスト（iPhone・iPad 13 の 12・12）の数と結果。
 - **平らな紙と立体の紙の写し**（第 4 版の直し 2）: `Paper/ReliefPaper.swift` は平らな紙の手順の写しを立体の形で描く（`drawPaper` の後に足す形ではない）。平らな紙（各 `drawPaper`・`YearPaper.draw`）を替える commit は、`ReliefPaper` の写しも替え、`ReliefPaperTests` で見る。
 
@@ -1049,7 +1063,7 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 - `ReliefPaperTests`: 立体オンで板が描かれる（画素で見る所を決めた小さな見本）、年のまとめ塗りのパスの数（色ごとに 1 つ）、描く層（今の線が予定の板の上。RF-29）、横つなぎの窓の 2 ページ目の日の板が描かれる（`ReliefStyle` の日の鍵から。紙の中身の型に足さない事の守り。RF-30）。 第 3 版で足す: 細い形（側面は面の下の帯だけ・1 lu が 1 画素より小さい倍率では縁の線を描かない。描いたパスを数える）と、月の厚み 3 / 4.5 / 6 lu（RF-48・RF-51）。
 - `ReliefDefaultPixelsTests`: `PaperView`・`AllDayBandView`・`StickyHeaderView` の既定の引数の絵が、`relief: nil` を明示した物と 1 バイトも同じ、`relief` を入れて nil に戻すと描き直しが 1 回（`displayRequestCount`）。RF-15・RF-16。
 - `DayAccessibilityTests`: 日の要素の名前（ja・en）、活性化 ＝ 日のカード、操作「この日のページへ」、`eventSpoken` の `day:` の混ぜ方。RF-22。
-- `ReliefShotsTests`: 引数の読み（`--screenshot-relief` が無い時は off、`--screenshot-card`・`--screenshot-band-ink`）、写真の手順で TipKit を出さない。RF-24・RF-25。
+- `ReliefShotsTests`: 引数の読み（`--screenshot-relief` が無い時は off、`--screenshot-card`・`--screenshot-band-ink`・`--screenshot-band-restore`）、写真の手順で TipKit を出さない。RF-24・RF-25。
 - `ReliefWiringTests`（コードの字を読む。`EventRepeatWiringTests` の形。第 4 版: 閲覧専用の間と「指でも書く」オンの間に `ReliefCanvasWiring.liftMode` が `.off` の行を足す。L295 の 5・RF-62）: `AllDayBandView.swift` の `onBarTap(` が 1 つのまま、`onBarSpokenOpen` が編集を開く、`CalendarRootScreen.swift` の `openEdit(eventId:)` の塊が 1.7 の V の字と同じ、`PaperView.init` に `ReliefChoice` の字が無い、`EventFacts` の宣言が 1.7 の V の字と同じ。RF-26。 第 3 版で足す: `CalendarRootScreen.swift` で `.withRelief(` が 2 回あり、どちらも `.withEvents(` の後で `.withItems(itemCanvas)` の前、1.7 の `.withItems(itemCanvas) .id(canvasIdentity)`・`.withItems(itemCanvas) .id(span.id)` の並びが残る（第 3 版の直し。RF-53）、`InkCanvasView(` の 2 つの呼び出しに 1.8 の引数（`paperRelief:` ほか）が無い（RF-49。凍結の `ZoomFitWiringTests` も落ちる）。`project.yml` に `CADisableMinimumFrameDurationOnPhone: true` がある（RF-47）。
 - `ReliefCardGlueTests`（まとめ。第 4 版の直し・直し 2）: 枠の巻きが 1 つ、余白が枠へ渡る、iCloud の余白、境目の保存と捨てる、予定の新しい id への結び直し、余白の ↶ ↷ と並びの持ち主、項目が替わった時の読み直し、閲覧専用の余白のお知らせ、開いていないページの札、元のページの決め、多くの日を 1 回で答える形が 1 日ずつと同じ、余白の鍵が D と M で同じ、画面の新しい行。
 - `ReliefHeldFlipTests`（F。直し 2）: 浮く・傾く・座る・そのままくるりへ、⌘Z、光、id の替わり、並びの作り直し、紙の場所と窓の点。
@@ -1057,7 +1071,11 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 - `CardOtherPagesTests`（L306 の 2）: 読むページの決め（開いた形ごと・週の始まりの 2 つの形・日をまたぐ予定・終日）、週で開いて日・日で開いて週・月で開いて両方、項目、1 日に多くの予定、無い・壊れたファイル、カードの間に届く・替わる・消える、この端末が書く、一番新しい答えだけ、全て消す、アカウントの切り替え、「あとで」の後、閉じたカード、予定が動く、日のカード、読んでいる所を止める表、窓の中で動かない事と滑る事、絵の場所、カレンダーに聞くのは 1 回だけでカードが着いた後（直し 3）。`ReliefCardGlueTests` に `testTheCardsOtherPagesAreWiredInTheScreen`（画面の 3 行と、週・日のページの予定の日の幅）。
 - 直し 3 までに足したクラス: `ReliefSinkTests`（沈み）、`CardHeadingsTests`（残る節の題）、`ReliefHeadingTests`（見出しの色）、`ReliefWordsTests`（字）、`CardLookTests`（カードの色のコントラスト・過ぎた行・札の地）、`SlabTurnTests`（側面・陰・走る光・指の速さ・閉じると板の絵が裏から来て座る事・回る軸・くぼみが幕の下にある事・弾みと教えの傾きが触れで消える事・平らな紙で何も浮かない事）、`ReliefBounceTests`（どの板が・いつ弾むか、手書きだけで起きる事）、`ReliefTipTests`（言葉・出る時・1 度だけ）。Kit の `InkGatherTests`・`ReliefDayTableTests` に、1 回の読みの数が 1 本ずつの読みと同じ事。
 - `YearSummaryTests`: 年の時刻の予定のまとめ（数・色 3 つ。豊かさは `YearTimedNote`）が今のループから作られ、問い合わせが増えない（見本の EventKit の数え）。
-- `PencilRecencyTests`: 窓の見張りの Pencil の時刻と 0.5 秒・1.5 秒、指の触れ始めの時刻と 0.25 秒、同じタップの時刻で同じ Snapshot、指が離れた時刻と次の触れの始まりの差（`secondTapWithin`）、板の上で離れたタップの候補の合図、新しい触れの始まりの知らせ（`HeaderSwallow.touchBegan`）。
+- `PencilRecencyTests`: 窓の見張りの Pencil の時刻と 0.5 秒・1.5 秒、指の触れ始めの時刻と 0.25 秒、同じタップの時刻で同じ Snapshot、指が離れた時刻と次の触れの始まりの差（`secondTapWithin`）、板の上で離れたタップの候補の合図、新しい触れの始まりの知らせ（`HeaderSwallow.touchBegan`）。第 5 版で足す: 書いている手の指（`tapIsTheWritingHands`。触れている間・離れて 0.5 秒。指が離れた時刻で見る）と `pencilWrites(within:)`。
+- B（終日の欄。第 5 版）: `BandInkSessionTests`・`BandInkPathsTests`・`BandRestoreTests`・`BandRestorePathsTests`・`BandRestoreBookTests`・`BandInkFrameTests`・`BandInkPDFTests`・`AllDayInkCanvasTests`・`ScreenUndoLineTests`・`ScreenUndoCanvasTests`・`BandInkWiringTests`・`BandBarsPlaceTests`（バーの場所・メニュー・重なりの順）・`WritingHoldTests`（書いている間は行・段・「戻す」の行の高さを替えない。Pencil と、「指でも書く」の指。離れて 0.3 秒。別の週へ移った時は待たない）。`AllDayInkCanvasTests` には、バーの上の触れの分け方・押し・長押しの 3 本と、書いている手の指が何も開かない 1 本。`BandInkPathsTests` には、保存の前の終日の欄の線が日のカードに出る 2 本。`BandRestoreTests`・`BandRestorePathsTests` には、写しの id、2 台で別々に戻した時・帯の保存と墓標の間に終わった時・写しが消されていた時の 4 本。`PKCanvasView` を作る `AllDayInkCanvasTests` はシミュレータだけで回す。
+- `PaperFitTests.testTheRaisedWeekHeadingIsWholeOnAnIPhone`（立体の週の見出しの曜日が、10 の言葉で 375〜440 pt の画面に 11 pt のまま入る。320 pt では縮むだけ）。
+- 第 4 版の表に名前が無かったクラス: `BandBarSpokenTests`（帯のバーの読み上げ）・`CardHostedFormTests`（枠の中の形）・`CardInDarkTests`（暗い時もカードは明るい）・`CardMarginCanvasTests`（余白のキャンバス）・`CardPlaceTests`（場所の座標と聞き直し）・`EventCardKeysTests`（動かした予定の余白）・`FlipCardHostTests`（枠の開く・閉じる・触れ。閉じ始めて 0.3 秒の後は触れを紙へ渡す）・`FlipCardTreeTests`（出ている間だけ木に入る）・`MapPlaceWordsTests`（地図と許可の文の字）。
+- 第 5 版で足した 1 本ずつ: `DayAccessibilityTests.testAPageWithoutDaysIsGivenByTheClearViewToo`（週・日も透明な入れ物）、`ReliefWiringTests.testEachPartCanBeLeftOut`（`ReliefFeatures` の 5 つ）、`DayCardModelTests`（予定の行の読み上げ）。
 - `HeaderSwipeUpTests`（第 3 版）: 窓の認識器の作り（`canBePrevented(by:)` が偽、ほかの認識器と同時に認める、`allowedTouchTypes` が `direct` と `indirectPointer` だけで Pencil を含まない、`shouldReceive` が見出しの日付の枠の外で偽）、`cancelsTouchesInView` が真・`delaysTouchesBegan`・`delaysTouchesEnded` が偽、2 本目の指で失敗、擦りの後の同じ触れのボタンのタップを呑む道（認めた後 1.0 秒止めてから離しても呑む）と、擦らなかったタップ・後の別の触れのタップを通す道（呑んだ数・通した数を数える小さな見本。第 3 版の直し）。RF-37〜RF-39・RF-58。
 - `CardScrollViewTests`（第 3 版。直しで start4）: 余白で始まった触れに 2 本目の指が触れた時（動く前）だけ、余白の下の認識器の全部（`drawingGestureRecognizer` と、試しに足した数え用の認識器）の `isEnabled` を 1 回切って戻し、書きかけの線を捨てる。余白の外で始まった触れ・1 本だけ・「指でも書く」オフでは切らない。守り: `drawingGestureRecognizer` と同じ型の認識器がほかに無い代わりのビューの木では切らず、記録が 1 回だけ出る（2 回目のたどりでも 1 回のまま）。RF-43・RF-57。
 - `FlipPrebuildTests`（第 3 版。直しで時刻の決めを足した）: 指が板の上で離れた合図で写しとカードの面を作る、2 回目のタップで捨てる（その日のページへ）、2 回目かどうかは `UITouch` の時刻で決める（主の流れを 80 ms 止めた見本で、離れてから 0.25 秒後に始まった触れの `onTap` が遅れて来ても 2 回目と決め、カードを開かない。0.35 秒後なら 1 回目のタップ）、日のページでは作ってからくるりを始める、閉じる時にカードを描き直さない（描いた回数を数える）。RF-44。
@@ -1079,7 +1097,7 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
   1. 週の見本の予定の箱を押す → 予定のカード（識別 `card.event`）が出る。× で閉じ、元の箱の要素がある。
   2. 月の中身のある日の空いた所を押す → 日のカード（`card.day`）。見出しの › で次の中身のある日、‹ で戻る。× で閉じる。
   3. 月の中身の無い日（見本で決めた日。どのページにもその日の予定・手書き・項目が無い日）を押す → カードが出ない。日付の数字（中身のある日の 1.0 の字の枠）を押す → その日のページ（`span.state` か題）。
-  4. 日のカードの予定の「開く ›」→ 予定のカードが重なり、「‹」で日のカードへ戻る。「編集」→ 編集の画面（「予定を編集」）→「キャンセル」→ カードが残る。
+  4. 日のカードの予定の「開く ›」→ 予定のカードが重なり、「‹」で日のカードへ戻る。「予定を編集」→ 編集の画面（題も「予定を編集」）→「キャンセル」→ カードが残る。
   5. （iPhone、「指でも書く」オン）予定の箱を押す → カード → 閉じる → probe の線の数が押す前と同じ（点が残らない）。
   6. （第 3 版）週の見出しの日付を押す → その日のページ（`span.state` か題）。カードは出ない（擦らないタップは呑まれない。お尋ね 1 のア。窓の認識器の呑む道を壊すと落ちる）。
 - `BandInkUITests`（iPhone、「指でも書く」オン）:
@@ -1092,7 +1110,7 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 
 | 数 | 1.7 の V | 1.8 で |
 | --- | --- | --- |
-| 単体（飛ばし・クラス） | （S0） | ＋ §5.4 のアプリの新しいクラス 25【見込み: ＋ 300〜400 本】（第 3 版の直しで数え直した） |
+| 単体（飛ばし・クラス） | （S0） | ＋ §5.4 のアプリの新しいクラス 57（第 5 版で、まとめ `r18-w-int3` を数えた【事実: grep】。1.7 の土台 e422c35 との差）。本数は S0 の版で 1.7 の V と並べる |
 | 速い道 | （S0） | ＋ 同じクラス |
 | 同期の繰り返し | （S0。1.6 で 5,600） | 同じ |
 | KitChecks（閾値） | （S0） | ＋ `CardPageChecks` と `ReliefChecks` の分。閾値は D1 で数えて上げる（凍結の `SpanInkChecks` の期待は 1 つも替わらない） |
@@ -1184,6 +1202,24 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | RF-61 | `touchesEnded` で up でなく取り消す／動いている間の手のひらを見ない／触れた時のほかの触れを見ない／`touchesCancelled` で何も送らない（4 つの変異） | `ReliefLiftTests` |
 | RF-62 | `ReliefCanvasWiring.liftMode` が閲覧専用の間も `.on` を渡す（L295 の 5） | `ReliefWiringTests` |
 
+- **RF-63〜RF-73**（第 5 版で足した。part B と見直しの直しごとに、直しを外すと落ちる単体テストを 1 つ以上）:
+
+| # | 変異 | 落ちるはずの物 |
+| --- | --- | --- |
+| RF-63 | 帯のキャンバスをバーの下へ戻す | `BandBarsPlaceTests`（`testTheCanvasLiesOverTheBars`） |
+| RF-64 | バーの上の Pencil をバーの押しにする | `AllDayInkCanvasTests`（`testATouchOnABarIsTheBars`） |
+| RF-65 | 候補が無くても設定の行を出す | `BandRestoreBookTests`・`BandInkWiringTests` |
+| RF-66 | `openPages` から終日の欄を外す | `BandInkPathsTests`（2 本） |
+| RF-67 | 書いている間も帯の高さを替える（`WritingHold.isHeld` をいつも偽に） | `WritingHoldTests` |
+| RF-68 | 「戻す」の写しの id を毎回新しく作る | `BandRestoreTests`・`BandRestorePathsTests` |
+| RF-69 | 書いている手の指でも、バー・列のタップを開く（`BandPencil.handTapped` を見ない） | `AllDayInkCanvasTests`（`testTheWritingHandOpensNothing`） |
+| RF-70 | 閉じているカードの枠が、終わりまで触れを取る | `FlipCardHostTests`（`testAClosingCardLeavesThePaperToTheHand`） |
+| RF-71 | 週・日の読み上げの要素をキャンバスに持たせる（1.7 の形に戻す） | `DayAccessibilityTests` |
+| RF-72 | 「戻す」の後も ↷ を残す | `ScreenUndoLineTests` |
+| RF-73 | 写しの保存に失敗した時、前からあった同じ id の線も消す | `BandInkSessionTests` |
+
+手元で回した【事実: iPhone 17 のシミュレータ、2026-12-24】: RF-64〜RF-73 を 1 つずつ入れて、関わる 13 クラス（169 本）を回すと、どれも表のクラスのテストが落ちる。変異なしでは 169 本とも通る。RF-63 はまとめの役が前に回し、表のテストが落ちた。D1c で全部のクラスで回す。
+
 - RF-35〜RF-52 は第 3 版で足した（L288 の直しごとに、直しを外すと落ちる単体テストを 1 つ以上。見出しのタップが呑まれない事は UI テストの §5.5 の 6 でも見る）。RF-53〜RF-58 は第 3 版の直しで足した（L289 と見直し。§16）。RF-59〜RF-61 は第 4 版で足した（役 Z の作りの見直しの直しの案。L295 の 8）。RF-62 は第 4 版で足した（L295 の 5 の縛りを変異で見る）。
 - `CardInkPageTests`（RF-8）と `ReliefWiringTests`（RF-49・RF-53・RF-62）の列は、役 M/D と F がそのクラスを足すまで満たせない（第 4 版。手元の前倒しの間は、その列を除いて読む）。
 - **MZ の表**（第 4 版。役 Z が D1b で R8 の行と `Ink/ReliefLift.swift` に手元で回した変異。27 本とも落ちた【事実: 役 Z の記録】。テストのクラスは、断りが無ければ `ReliefLiftTests`）:
@@ -1261,7 +1297,7 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | `duo.yml` の `branches-ignore` | 1.8 の注と `- 'r18-duo*'` |
 | `ja-baseline.yml` の `FILE=` の行 | `tools/l10n/ja-baseline-ref-1.8.txt`（中身は 1.7 の確かめた commit の全 sha） |
 | `project.yml:23` | `MARKETING_VERSION: "1.8"`（`CURRENT_PROJECT_VERSION` は替えない） |
-| `project.yml` の `info.properties`（第 3 版。0r-61） | `CADisableMinimumFrameDurationOnPhone: true`（ほかのキーの字は替えない。凍結の `LocalizationBundleTests` が `project.yml` から読む日本語の値と、build-and-test が `project.yml` に無いと見るコンパイルの条件 `DUO_HINGE` に触れない） |
+| `project.yml` の `info.properties`（第 3 版。0r-61） | `CADisableMinimumFrameDurationOnPhone: true`（ほかのキーの字は替えない。例外: `NSCalendarsFullAccessUsageDescription` の終わりの文だけを替えた（10 の言葉。L313 の 6・§7.5。本人の承認待ち）。凍結の `LocalizationBundleTests` が `project.yml` から読む日本語の値と、build-and-test が `project.yml` に無いと見るコンパイルの条件 `DUO_HINGE` に触れない） |
 
 **D1 で足す段**:
 - 「Relief shots (1.8)」と「Upload the relief shots (1.8)」（l10n-shots のジョブ、1.7 の写真の段の後、`if: … github.ref_name == 'r18'`、段の上限 60 分）。中身は `tools/ci/relief-shots.sh`（手書きの見本の確かめ `ink_retake.sh`、`sim-quiet.sh`、時刻 9:41、ライトと §6.5 のダーク 2 枚）。
@@ -1344,11 +1380,12 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 
 - 新しいキーは **約 60**【見込み: 50〜75】。`relief.*`（設定の行と説明、教え 2 つ）、`card.*`（閉じる・編集・複製（今のキーを使う）・この日のページへ・開く ›・マップで開く・約 n 分で読めます・メモ n 字・ほかのページに書いたこと・そばに書いたこと・結び先の無い手書き・余白・元のページで見る・紙の上で見る・出どころの札 5 つ・n / m・いまここ・目次・文をコピー）、`band.*`（書ける欄の読み上げ、昔の手書きを戻すの行・確かめ・済みのお知らせ）、`day.spoken.*`（日の要素の名前の形と操作）、`allday.bar.action.content`（「この予定の中身」）。今あるキー（`event.*`・1.7 の `item.*` など）は使い回す。
 - **第 4 版の直しの時点**（まとめ `r18-w-int2`）: 新しいキーは 51。`card.*` 47（D。`tools/l10n/source/app-D.json`）、`allday.bar.action.content`（P。`app-P.json`）、`card.previous.event`・`card.next.event`・`item.menu.dayContents`（F。`app-F.json`。3 つ目は直し 2 で足した「この日の中身」）。どれも ja と en の元の行だけ（`translations/en.json`）。ほかの 8 つの言葉の訳は D2 の X で済み（`r18-w-xt` 3092411）。`pageLabel` の 4 キー（`kit.budget.page.weekBand`・`dayBand`・`dayCard`・`eventCard`）も足した。
-- **直し 3 の時点**（まとめ `r18-w-int3`。役 S・X と教えの 2 つまで）: 新しいキーは **64**（アプリ 60・Kit 4）、lint の L-2 は 707 キー、9 つの言葉の訳は全部ある。L-1〜L-14 と `LocalizationBundleTests` は緑。教えの 2 つは `relief.tip.press`・`relief.tip.pull`。役 B と Y が足すキー（`band.*`・`day.spoken.*`）の 8 つの言葉は、まとめの後の足しで入れる。
+- **直し 3 の時点**（まとめ `r18-w-int3`。役 S・X と教えの 2 つまで）: 新しいキーは **64**（アプリ 60・Kit 4）、lint の L-2 は 707 キー、9 つの言葉の訳は全部ある。L-1〜L-14 と `LocalizationBundleTests` は緑。教えの 2 つは `relief.tip.press`・`relief.tip.pull`。役 B と Y が足すキー（`band.*`・`day.spoken.*`）の 8 つの言葉は、まとめの後の足しで入れる（part B で済み）。
+- **part B の時点**（第 5 版。まとめ `r18-w-int3`）: 新しいキーは **77**（アプリ 73・Kit 4）、lint の L-2 は 720 キー。`band.restore.*` 9 と `day.spoken.*` 4 の 8 言語の訳も入り、L-1〜L-14 と `LocalizationBundleTests` は緑。1.7 からある 2 つのキー（`NSCalendarsFullAccessUsageDescription`・`onboarding.access.text`）は、終わりの文を替えた。元を見ない逆翻訳（別の人の役）で、意味が替わっていた・硬かった訳 20 個を直した（en 13・fr 2・it 2・de・es・pt-BR 1 ずつ。`docs/i18n/REVIEW.md` §31.16・§31.17）。1.7 と同じ文の 2 つ（it・pt-BR の `relief.footer` の終わり）は、1.7 の字と一緒にしか直せないので残した。
 - `L.text(...)` を呼ぶ所は新しいファイルに置く（凍結のファイルの中だけで使うキーを作らない、lint L-8 から見えないため）。
 - lint: L-1（日本語の字をコードに書かない）、L-3、L-8（全部のキーが使われる）、L-4（複数形の組。§5.6）、L-13・L-14。アプリの 9 つの言葉の訳（X）と逆翻訳を `docs/i18n/REVIEW.md` の §31 に（29 は 1.6.1、30 は 1.7）。X が書いた逆翻訳は元を知った人の物なので、元を見ない逆翻訳は R が別に行う。語は `docs/i18n/GLOSSARY.md` の §14。
 - 語の決め: 終日の欄の en はどこでも all-day **area**（row・band と書かない。L306 の 4）。D2 で足す `band.*`・`relief.*`・`day.spoken.*` の字も GLOSSARY §14 の語を使う。
-- 設定の「以前の終日欄の手書きを戻す」の説明（`relief.bandRestore.text`）の終わりは「1.7 までの端末では、手書きは元の場所に出なくなり、終日の欄にも出ません（消えてはいません）。」（どの言葉にも「消えてはいません」に当たる字を入れる。直し 3）。
+- 設定の「以前の終日欄の手書きを戻す」の説明（`relief.bandRestore.text`）の終わりは「1.7 までの端末では、手書きは元の場所に出なくなり、終日の欄にも出ません（消えてはいません）。」（どの言葉にも「消えてはいません」に当たる字を入れる。直し 3）。フランス語の「戻す」は "Remettre" のまま（リードの決め 2026-12-24）。
 
 ### 7.2 新機能の文（要本人承認。16 ロケール）
 
@@ -1361,12 +1398,14 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 
 ### 7.4 SUPPORT（`docs/SUPPORT.md`・`docs/SUPPORT.en.md`）
 
-- 新しい `###` の節を 3 つ（日英の対）: 「立体のマスとカード」（押す・止めて上へ・払う・閉じる・設定のオフ・動きを減らす）、「終日の欄とカードに書くには？」（週と日の欄は別々・予定 0 件の日も・昔の帯の手書きを戻す・1.7 までの端末では見えない）、「VoiceOver で日のカードを開くには？」。
+- 新しい `###` の節を 3 つ（日英の対）: 「立体のマスとカード」（押す・止めて上へ・払う・閉じる・設定のオフ・動きを減らす）、「終日の欄とカードに書くには？」（週と日の欄は別々・予定 0 件の日も・1.7 までの端末では見えない）、「VoiceOver で日のカードを開くには？」。昔の帯の手書きを戻す行は、App Store で公開した版の人には出ないので書かない（L313 の 2）。
+- SUPPORT（日英）の終日の欄の 4 か所を、手書きがバーの上に出る形に直した（書いた字は予定の上に重なる・Apple Pencil はバーの上でも書く・メニューの Pencil の長押しは 1.7 まで。`r18-w-text` 16d143e9）。日のカードの予定は 2 回叩くと予定のカードが開く（VoiceOver）字に直した（同 5da1bbb7）。
 - 「最終更新」は公開の日に（D5）。Web へは公開の日に（`release18 web`）。
 
 ### 7.5 規約・プライバシーポリシー（要本人承認）
 
-- プライバシーポリシー（`docs/PRIVACY.md`・`docs/PRIVACY.en.md`）に 1 行（日英）: 「予定のカードで地図を表示する時、予定の場所の文字列または座標が、地図の絵を作るために Apple のマップのサービスへ送られます（Apple のプライバシーポリシーが適用されます。開発者には送られません）。」【見込み。字は D2 で決める】。集める物は替わらない（収集なし）ので、対象を足す小さな直しと読む（D78 の R10。法律の判断はしていない）。最終更新の日を直す。
+- プライバシーポリシー（`docs/PRIVACY.md`・`docs/PRIVACY.en.md`）に足す（日英）: 「カードの地図について（1.8 から）：日のカードや予定のカードに地図を出すとき、場所を探して地図の絵を作るために、予定の「場所」に書いてある文字や、その位置（座標）が、Apple のマップのサービスへ送られます。アプリがこのサービスに渡すのは、カードを開いたときの、そのカードの予定の場所だけです。開発者には送られません。このサービスでの情報の扱いについては、Apple のプライバシーポリシー（<https://www.apple.com/jp/legal/privacy/>）をご覧ください。」（「適用されます」と言い切る字は、Apple の公開のページで確かめられなかったので外す。第 5 版）。集める物は替わらない（収集なし）ので、対象を足す小さな直しと読む（D78 の R10。法律の判断はしていない）。最終更新の日を直す。
+- 同じ文書の中で食い違う 3 つの文（要約・§1・§3 の「何をしないか」）と付録 B にも、地図の時の例外を足す（SMALL_FIX_1_8 の Q3〜Q5・Q7。日英とも）。§6・§13・§3 の地図の点にも 1 文ずつ足す（同じ Q9〜Q11、日英。`r18-w-text` 8d288b49。本人の承認待ち）。カレンダーの許可の文と初回の案内の終わりの文も 10 言語で替える（要本人承認。SMALL_FIX_1_8 §7）。
 - 規約は替えない見込み（機能の説明の条があれば D2 で読む）。
 - Web の規約類のページは公開の日に `release18 web` で（`LEGAL_PAGE_SHA256` の値が替わる。§8.4）。
 
@@ -1531,7 +1570,7 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 
 ### 8.5 落ちた時・既定と違う形を選んだ時
 
-**落とし所の定数**（1.5 の `EventFeatures` と同じ形。`Support/ReliefFeatures.swift`。0r-44）: `enum ReliefFeatures { static let stopUp = true; static let bandInk = true; static let cardInk = true; static let map = true; static let gatherOtherPages = true }`。偽にすると、その入口（認識器・帯のキャンバス・余白・地図・集める欄）が出なくなり、残りは 1.8 のまま動く。偽にする時は、その分のテストを外し（記録にわけ）、契約の版を上げ、確かめ表の行を直す。
+**落とし所の定数**（1.5 の `EventFeatures` と同じ形。`Support/ReliefFeatures.swift`。0r-44。第 5 版: 5 つとも入口で読む。`stopUp` は `ReliefCanvasWiring.liftMode` と教えの 2 文目、`bandInk` は帯のセッションの `isOn`、`cardInk` は日と予定のカードの余白の節、`gatherOtherPages` は日のカードの「ほかのページに書いたこと」（予定のカードの「そばに書いたこと」は残る）、`map` は地図の絵と、場所を座標にする聞き方。`ReliefWiringTests.testEachPartCanBeLeftOut` が字で見る。偽にした作りを画面で見た事は無い【未確認】）: `enum ReliefFeatures { static let stopUp = true; static let bandInk = true; static let cardInk = true; static let map = true; static let gatherOtherPages = true }`。偽にすると、その入口（認識器・帯のキャンバス・余白・地図・集める欄）が出なくなり、残りは 1.8 のまま動く。偽にする時は、その分のテストを外し（記録にわけ）、契約の版を上げ、確かめ表の行を直す。
 
 | 起きたこと | すること |
 | --- | --- |
@@ -1592,14 +1631,14 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | --- | --- | --- | --- | --- |
 | 1 | iPad | てがきカレンダーを開いている（どのページでもよい）。上の「＋予定」を押し、「タイトル」に「りったい1」、「開始」を 2027 年 3 月 8 日 10:00、「場所」に「東京駅」、「メモ」に「もちもの」と入れて「保存」を押す。月のページで 2027 年 3 月を開く。3 月 8 日のマスの、日付の数字と予定の棒から離れた空いた所を、指で 1 回押す。出てきたカードの右上の「×」を押す | 3 月 8 日のマスが紙から少し浮いた板に見え、何も無い日は平らなまま。押すと 0.3 秒ほどでマスがくるりと裏返り、大きなカード「3月8日（月）」が開く。カードに「予定 1」、10:00 の「りったい1」、場所「東京駅」と小さな地図（通信できる時）、メモ「もちもの」が並ぶ。「×」でカードが元のマスへ戻るように閉じる | — |
 | 2 | iPad | てがきカレンダーを開いている。週のページで 2027 年 3 月 8 日の週を開く。(a) 「りったい1」の予定の上に指を置き、少し（1 秒の 4 分の 1 ほど）止めてから、指を上へ 2 cm ほど動かして離す。出たカードを「×」で閉じる。(b) 同じ予定の上から、止めずにすぐ上へ払う。(c) 予定の上に指を置き、少し止めてから下へ動かす。(d) 予定の上に指を置き、少し止めてから上へ少しだけ動かし、元の所へ戻して離す。(e) 予定の上に指を置き、少し止めて、動かさずに離す。(f) 月のページで 2027 年 3 月を開き、3 月 8 日のマスの空いた所に指を置き、少し止めてから上へ 2 cm ほど動かして離す。カードを閉じ、年のページで 2027 年の 3 月 8 日のマスでも同じようにする | (a) 止めた時に板が少し浮き、上へ動かすと指について傾き、離すとくるりと裏返って「りったい1」の予定のカードが開く。(b) 紙が動く（裏返らない）。(c) 紙が動く。(d)・(e) 板が元に座り、開かない（止めているつもりの間に、少し動いただけで紙が動き出してしまわない）。(f) 月でも年でも、日のマスの板が指について傾き、離すとくるりと裏返って 3 月 8 日の日のカードが開く。止める時間と動かす長さが手に合うか、「ちょうどよい」「重い（もっと早く・短く開いてほしい）」「軽い（読むつもりで開いてしまう）」を書き添えてください | — |
-| 3 | iPad | てがきカレンダーを開いている。上の「＋予定」で「りったい2」を 2027 年 3 月 8 日 14:00 に作って保存する。週のページで 3 月 8 日の週を開き、「りったい1」を指で 1 回押す。カードの見出し（上の時刻と題の所）を左へ払う。続けて右へ払う。カードを下までたどり、「余白」に Pencil で「かくにん」と書く。「編集」を押し、出た画面で「キャンセル」を押す。カードの見出しを指で下へ払う | 押すと 0.3 秒ほどで「りったい1」のカードが開く。左へ払うと「りったい2」のカードに替わり（上に「2 / 2」のような数）、右へ払うと戻る。余白に書ける。「編集」で今の予定の編集の画面が出て、「キャンセル」でカードに戻る。見出しを下へ払うとカードが元の箱へ戻るように閉じる。払う長さが手に合うか（指を置いて止めたつもりなのに、紙やカードが早く動き出さないかも）を書き添えてください | — |
+| 3 | iPad | てがきカレンダーを開いている。上の「＋予定」で「りったい2」を 2027 年 3 月 8 日 14:00 に作って保存する。週のページで 3 月 8 日の週を開き、「りったい1」を指で 1 回押す。カードの見出し（上の時刻と題の所）を左へ払う。続けて右へ払う。カードを下までたどり、「余白」に Pencil で「かくにん」と書く。「予定を編集」を押し、出た画面で「キャンセル」を押す。カードの見出しを指で下へ払う | 押すと 0.3 秒ほどで「りったい1」のカードが開く。左へ払うと「りったい2」のカードに替わり（上に「2 / 2」のような数）、右へ払うと戻る。余白に書ける。「予定を編集」で今の予定の編集の画面が出て、「キャンセル」でカードに戻る。見出しを下へ払うとカードが元の箱へ戻るように閉じる。払う長さが手に合うか（指を置いて止めたつもりなのに、紙やカードが早く動き出さないかも）を書き添えてください | — |
 | 4 | iPad | てがきカレンダーを開いている。週のページで 3 月 8 日の週を開く。「りったい1」を指で押したまま動かさずに待ち、持ち上がったら動かさずに離す。出たメニューの「開く」を押し、出た画面で「キャンセル」を押す。月のページで 2027 年 3 月を開き、3 月 8 日の日付の数字を押す。週のページに戻り、予定の無い 3 月 10 日の列の空いた所を押す | 長押しで 1.5 と同じく予定が持ち上がり、離すとメニュー（開く・複製・削除）が出る。「開く」で今の編集の画面が出る（カードではない）。日付の数字でその日（3 月 8 日）のページへ移る。予定の無い所を押しても何も開かない | — |
 | 5 | iPad | てがきカレンダーを開いている。週のページで 3 月 8 日の週を開き、Pencil を持つ。「りったい2」（14:00）の板の上に Pencil を置いて少し止めてから、上へ線を書く。続けて板の上を Pencil で 1 回だけ軽く叩く。手のひらを板と紙に付けたまま、「りったい2」の板のすぐ横に Pencil で「て」と書く。Pencil を離してすぐ（1 秒以内に）、指で「りったい2」の板を少し止めてから上へ動かす | Pencil では裏返らず、カードも開かず、線と点が書ける（Pencil は書くだけ）。手のひらが板に触れていても何も開かない。「て」を書いた後、「りったい2」の板が少し厚くなり、小さく弾む。Pencil を離してすぐの指では裏返らない（少し待つと、また裏返る） | — |
-| 6 | iPad | てがきカレンダーを開いている。週のページで 3 月 8 日の週を開く。上の終日の欄の、3 月 9 日の列の空いた所に Pencil で「もちもの」と書く。上の「↶」を押し、もう一度「もちもの」と書く。3 月 10 日の列の空いた所を指で 1 回押し、出た画面で「キャンセル」を押す。2 本の指で紙を広げてから、元の大きさに戻す | 予定が無い日の上にも書ける行があり、Pencil で書ける。「↶」で書いた字が消え、もう一度書ける。指で押すと終日の予定を作る画面が出て、「キャンセル」で閉じる。広げても縮めても、「もちもの」は 3 月 9 日の列の中で同じ所にある | — |
+| 6 | iPad | てがきカレンダーを開いている。週のページで 3 月 8 日の週を開く。上の終日の欄の、3 月 9 日の列の空いた所に Pencil で「もちもの」と書く。上の「↶」を押し、もう一度「もちもの」と書く。3 月 10 日の列の空いた所を指で 1 回押し、出た画面で「キャンセル」を押す。もう一度 3 月 10 日の列を押し、「タイトル」に「りったい4」と入れて「保存」を押す。できた「りったい4」のバーの上を、Pencil で横になぞる。3 月 10 日の列の、欄の下の端に Pencil で一言書き、続けてすぐ、その下の 3 月 10 日の紙に長めの縦の線を 1 本書く。2 本の指で紙を広げてから、元の大きさに戻す | 予定が無い日の上にも書ける行があり、Pencil で書ける。「↶」で書いた字が消え、もう一度書ける。指で押すと終日の予定を作る画面が出て、「キャンセル」で閉じる。「りったい4」のバーの上に書いた線が見え、何も開かない（Pencil は書くだけ）。欄の高さは書いている間は替わらず、紙の線は途中で切れない（欄が高くなるのは、手を休めてから）。広げても縮めても、「もちもの」は 3 月 9 日の列の中で同じ所にある | — |
 | 7 | iPad | てがきカレンダーを開いている。週のページで 3 月 8 日の週を開き、3 月 8 日の列の 10 時の少し下の空いた所に Pencil で「はやめに」と書く。月のページで 2027 年 3 月を開き、3 月 8 日のマスの空いた所を押す。開いたカードを下までたどり、「余白」に Pencil で「メモ」と書き、「×」で閉じる。もう一度 3 月 8 日を押す。続けて年のページで 2027 年を開き、3 月 8 日のマスを押す | 月から開いたカードの「ほかのページに書いたこと」に、週のページの「はやめに」が出る。余白に書けて、閉じて開き直しても「メモ」が残る。「メモ」を書いて閉じた時、3 月 8 日の板が少し厚くなる。年から開いたカードにも、週の「はやめに」と、カードの余白の「メモ」が出る | — |
 | 8 | iPad | てがきカレンダーを開いている。設定 › 表示 の「立体のマス」をオフにして、週のページで 3 月 8 日の週を見て、「りったい1」を指で押し、カードを「×」で閉じる。「立体のマス」をオンに戻す。iPad の「設定」のアプリの アクセシビリティ › 動作 で「視差効果を減らす」をオンにし、てがきカレンダーに戻って「りったい1」を押し、カードを「×」で閉じる。「視差効果を減らす」を元に戻す | オフでは今までの平らな紙と色になり、押すとカードは開く。オンに戻すと板に戻る。「視差効果を減らす」の時は、くるりと回らず、静かに浮かび出るように開いて閉じる | — |
 | 9 | iPad | てがきカレンダーを開いている。年のページで 2027 年を開き、指で横に送って 2026 年・2028 年へ行き来する。月のページで 2027 年 3 月を開き、横に送って 2 月・4 月へ行き来する。週のページでも 3 月 8 日の週から前と次の週へ行き来する | 板のある紙が、指に遅れずに滑らかについて来る。途中で止まったり、ガクッと飛んだり、板が遅れて出たりしない（1.7 と同じくらい滑らか）。何も無い日は平ら | — |
-| 10 | iPad | てがきカレンダーを開いている。前に（2026 年 10 月中旬より前に）週・日のページの上の終日の帯に手書きをしたことがある時だけ行う（無ければ「—」）。その週のページを開き、終日の欄に出る「以前この欄に書いた手書きがあります（戻す）」を押す。光った手書きを見て「戻す」を押す | 0:00 の上の昔の手書きが光って見え、「戻す」で終日の欄の元の日の列へ移る。0:00 の上には残らない。「もう 1 台も 1.8 にしてから」の説明が出る | — |
+| 10 | iPad | てがきカレンダーを開いている。前に（2026 年 10 月 12〜15 日に）週・日のページの上の終日の帯に手書きをしたことがある時だけ行う（無ければ「—」）。その週のページを開き、終日の欄に出る「以前この欄に書いた手書きがあります（戻す）」を押す。下に出た小さな板の絵を見て「戻す」を押す | 小さな板に昔の手書きの絵が出て、「戻す」で終日の欄の元の日の列へ移る。0:00 の上には残らない。「もう 1 台も 1.8 にしてから」の説明が出る | — |
 | 11 | iPhone | iPhone は今の 1.7 のまま、てがきカレンダーを開いている。週のページで 2027 年 3 月 8 日の週を開き、3 月 10 日の列の紙の空いた所に指で「1.7」と書く。月のページで 3 月 8 日を見る。そのあと TestFlight で iPhone に 1.8 を入れ、てがきカレンダーを開いて週のページで 3 月 8 日の週を開き、続けて月のページで 3 月 8 日のマスの空いた所を押す。最後に iPad で 3 月 8 日の週を開く | 1.7 の iPhone では、iPad で書いた終日の欄の「もちもの」は見えず、紙は今までどおり。1.8 を入れた後は、終日の欄に「もちもの」、紙に「1.7」が見え、3 月 8 日のカードの余白に「メモ」が残っている（どれも消えていない）。iPad でも「1.7」が見える | 約 10 分 |
 | 12 | iPhone | iPhone は 1.8、てがきカレンダーを開いている。週のページで 3 月 8 日の週を開く。「りったい1」を指で 1 回押す。出たカードを「×」で閉じる。続けて、「りったい1」の板の上から上へ向かって指で線を 1 本書く | 押すと 0.3 秒ほどでくるりと裏返って予定のカードが開き、開く時と着く時に軽い振動がある。閉じた後、押した所に点が残らない。上へ書いた線はそのまま残り、カードは開かない | — |
 | 13 | iPhone | てがきカレンダーを開いている。週のページで 3 月 8 日の週を開き、「りったい1」を指で 1 回押す。カードを下までたどる。余白の空いた所に指 1 本で線を書き始め、指を離さずに、もう 1 本の指を余白の外（上のメモの所）に置いて、2 本の指で上へ動かす | 行 3 で iPad の「りったい1」のカードの余白に書いた「かくにん」が、iPhone の同じ予定のカードの余白に出ている。2 本目の指を置いて動かすと、カードが巻かれ、書きかけの線は消える（残らない） | 2 分 |
@@ -1618,7 +1657,7 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 - 2 台とも、「予定の登録先」を元に戻してください。
 - 試しの予定（「りったい」で始まる物）と、貼った写真・書いた字は、そのままで構いません。消してよい時は一言いただければ、こちらで消し方をお伝えします（1.6 の時と同じ）。
 
-**表の下**（確認ページに出さない）: 行 1 の地図は通信と Apple の地図のサービスしだいで、地図が出なくても「マップで開く」があれば合格。行 10 は昔の帯の手書きがある人だけで、「—」は提出を止めない（日付は帯が紙から離れた M4b の 2026-10-15 の前）。行 2・3 の「重い」「軽い」は、数を直してその組（行 2・3・12・14・15）をやり直す（§8.5）。行 11・13 は「もう 1 台での出方」の行（1.6 の形）。行 13 が × で、行 3 の「かくにん」が iPad でも見えない時は余白の保存の不具合、iPad では見えて iPhone の日のカードの「結び先の無い手書き」に出る時は外の id が端末で違う（§3.10・§12.1 の 2）。行 5・7・14 の厚みの替わりは §3.12 の突き合わせの表のとおり（`ReliefScenarioTests` で同じ形を見ている）。行 9 の滑らかさは RP-3 の数（1 ページ 8 ms）の本人の目での確かめ。0.3 秒ほど待つのは、2 回叩く（その日のページへ）と分けるため（くるりの写しとカードは、指が離れた時に作り始め、この待ちの間に作り終える。§3.4）。第 3 版で: 行 2・3 の書き添えで「止めたつもりなのに早く動く」が出たら、0.25 秒より前の 6 pt（`earlyFailDistance`）を直す（§3.3・0r-65）。行 11・13 は 2 台が同じ時間帯の時の確かめで、時間帯の違う 2 台での `ec-` の回の日は【未確認】のまま（§3.10・§12.1）。行 13 の 2 本目の指は start4（触れた時に書きかけの線を捨てる。§3.5・0r-64・L289）。行 18 の後半は帯のバーの本物の VoiceOver（RP-9 はシミュレータだけ。§3.15・L289。2027-03-12 は金曜で、どちらの週の始まりでも 3 月 8 日の週に入る）。行 20 は見出しの窓の認識器（§3.3・0r-62。RP-5 で合成の Pencil は擦り 0 だったが、本物の Pencil は手元で見られない）。行 21 は iPad の横つなぎの窓の 1 ページ 8 ms と読む倍率の窓（§3.12。シミュレータでは iPad の一覧で 12.1〜17.5 ms【事実】、実機は速い見込み【推定】）。行 22 は 120 Hz の鍵（§3.4・0r-61。シミュレータは 60 Hz で答えが出なかった）。行 20・21 が × の時は §8.5 の表で読む（行 21 は塗り方の直しか `ReliefFeatures` の落とし所）。
+**表の下**（確認ページに出さない）: 行 1 の地図は通信と Apple の地図のサービスしだいで、地図が出なくても「マップで開く」があれば合格。行 10 は昔の帯の手書きがある人だけで、「—」は提出を止めない（日付は、終日の帯が紙にあった 2026 年 10 月 12〜15 日。候補の決めと同じ。§3.11）。行 2・3 の「重い」「軽い」は、数を直してその組（行 2・3・12・14・15）をやり直す（§8.5）。行 11・13 は「もう 1 台での出方」の行（1.6 の形）。行 13 が × で、行 3 の「かくにん」が iPad でも見えない時は余白の保存の不具合、iPad では見えて iPhone の日のカードの「結び先の無い手書き」に出る時は外の id が端末で違う（§3.10・§12.1 の 2）。行 5・7・14 の厚みの替わりは §3.12 の突き合わせの表のとおり（`ReliefScenarioTests` で同じ形を見ている）。行 9 の滑らかさは RP-3 の数（1 ページ 8 ms）の本人の目での確かめ。0.3 秒ほど待つのは、2 回叩く（その日のページへ）と分けるため（くるりの写しとカードは、指が離れた時に作り始め、この待ちの間に作り終える。§3.4）。第 3 版で: 行 2・3 の書き添えで「止めたつもりなのに早く動く」が出たら、0.25 秒より前の 6 pt（`earlyFailDistance`）を直す（§3.3・0r-65）。行 11・13 は 2 台が同じ時間帯の時の確かめで、時間帯の違う 2 台での `ec-` の回の日は【未確認】のまま（§3.10・§12.1）。行 13 の 2 本目の指は start4（触れた時に書きかけの線を捨てる。§3.5・0r-64・L289）。行 18 の後半は帯のバーの本物の VoiceOver（RP-9 はシミュレータだけ。§3.15・L289。2027-03-12 は金曜で、どちらの週の始まりでも 3 月 8 日の週に入る）。行 20 は見出しの窓の認識器（§3.3・0r-62。RP-5 で合成の Pencil は擦り 0 だったが、本物の Pencil は手元で見られない）。行 21 は iPad の横つなぎの窓の 1 ページ 8 ms と読む倍率の窓（§3.12。シミュレータでは iPad の一覧で 12.1〜17.5 ms【事実】、実機は速い見込み【推定】）。行 22 は 120 Hz の鍵（§3.4・0r-61。シミュレータは 60 Hz で答えが出なかった）。行 20・21 が × の時は §8.5 の表で読む（行 21 は塗り方の直しか `ReliefFeatures` の落とし所）。
 
 ---
 
@@ -1645,7 +1684,6 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | R17 | 凍結の UI テストの遅れたタップがカードを開いて落ちる（`EventDragUITests` の帯の長押し・「開く」） | 中（遅い実行機の時だけ） | 記録の印で見分けて数える回し直しに入れる（§5.2 の 10・§8.1）。D0 で 1.5〜1.7 の出方を数える。2 回続けば止めて読む |
 | R18 | タップで開く時の Pencil の後 0.5 秒が、書いた直後に予定を押したい人の邪魔 | 低 | 確かめ表の行 5・12 で見る。邪魔なら 0.3 秒に（数の表を替える） |
 | R19 | TipKit の教えが UI テストのタップを塞ぐ | 中 | 写真の手順の入口で `Tips.hideAllTipsForTesting()`（RF-25） |
-| R20 | 帯のバーのタップがカードになり、Pencil の押しでもカードが開く（SwiftUI のボタン） | 低 | 既知の制限（1.5 の `.contextMenu` と同じ種類）。SUPPORT に書く |
 | R21 | 昔の帯の手書きの候補に、0:00 付近の本物の手書きが混ざる | 中 | 候補を光らせて見せてから「戻す」、旧帯の高さの中に全体が収まる線だけ、戻さない操作も選べる |
 | R22 | 3D の動き（120 Hz・こまの落ち）が古い iPad で重い | 中 | 写しを回す（紙を描き直さない）、写しとカードは 2 回目のタップを待つ間に先に作り、閉じる時はスナップショットを回す（RP-2 で 80 回とも 0〜1 こま【事実】）、動きを減らす時は溶け合い。120 Hz は確かめ表の行 9・22 |
 | R23 | 新しいページ id が凍結の KitChecks の名前の例とぶつかる（第 1 版の `wb-`・`db-`） | 高（第 1 版のままなら G8 で凍結のテストが落ちる） | `wa-`・`da-` にした（0r-48）。S0 の (h) で凍結の一覧を grep して 0 件を確かめる |
@@ -1677,7 +1715,7 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | 0r-12 | カードの中の巻き | UIKit の `CardScrollView`。余白で始まった 1 本の指は書く（オン）、ほかは巻く。余白で始まった触れに 2 本目が触れたら start4（0r-64） | SwiftUI の巻きでは指の本数と始まりで分けられない |
 | 0r-13 | 日のカードの中身 | 予定 → ほかのページに書いたこと → 写真 → 書類 → 札 → 結び先の無い手書き → 余白 →「この日のページへ」 | D78 §8.3 |
 | 0r-14 | 予定のカードの事実 | 開いた時に 1 件だけ `EventCardFacts` を読む。`EventFacts` は替えない | 凍結のテストが memberwise で作る【事実】 |
-| 0r-15 | 地図 | 静止画と「マップで開く」だけ。座標が無ければ開いた時に 1 回だけ座標にし、覚えはメモリだけ | 0p-21。通信と手間を小さく、保存しない |
+| 0r-15 | 地図 | 静止画と「マップで開く」だけ。座標が無ければ開いた時に座標にし、答えの覚えはメモリだけ。通信の失敗の時だけ、開き直した時か通信が戻った時に聞き直す（1 回の開きで 4 回まで） | 0p-21。通信と手間を小さく、保存しない |
 | 0r-16 | カードの項目 | 見る・開くだけ、並びは紙の位置の順、札の字の直しは 1.7 の入口を通す | 0p-22・K-3 |
 | 0r-17 | 年の板の描き方 | 色ごとにまとめて細い形で塗る（0r-58）、ぼかし無し。1 ページ 16 ms の関門は保つ。RP-3 で横つなぎの 8 ms を年・月で越えたので形を替えた（L288 の 2） | 365 日を 1 回で描く。RP-3 |
 | 0r-18 | 厚みの段 | 1 つの式（0r-49）。月・年は日の点（ほかのページも `ReliefDayIndex` で）、週・日は予定の点 | D78 §8.1。第 1 版の「そのページの中身だけ」は、本人向けの言葉と確かめ表に合わなかった（第 2 版）。速さは `Caches` の日の表で守る（ファイルを開かない） |
@@ -1690,10 +1728,10 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | 0r-25 | 集める | 日のカードは年・月・週の列・日・帯・カードの余白から（開いたページは「ほかのページ」に入れず、年・月から開いた時だけ「このページ」として先頭に）、予定のカードは ±30 分・箱 +8 lu（形 C。第 3 版、L288 の 5）。開いた時だけ、`InkSnapshot` で、読むだけ | 本人の答え (3)・0p-27。RP-6 で誤り C 106・A 166・B 188、店の写真の週はどれも 0【事実】 |
 | 0r-26 | カードの余白 | `dc-`・`ec-`、幅 1,000 lu、伸びる。画面の `PKCanvasView` は 3 枚まで、書けるのは同時に 1 枚 | K-4。D78 の「2 枚まで」は終日の欄を数えていなかった |
 | 0r-27 | 予定のカードの余白のマスと鍵 | マス `note:YYYY-MM-DD`（D78 の `note` から替えた）、鍵は、繰り返しの回は系列の外の id（末尾の `/RID=<数字>` を切る）＋ 回の日（予定の時間帯の年月日）の sha256、繰り返しでない予定は外の id だけの sha256 の、頭 32 字（第 3 版。0r-63。直しで 0r-71）、外の id が無ければ端末の id。結び先の無い手書きは `Caches` の作り直せる表で探す。カードの余白・集めた手書きは PDF に出さない | 結び先の無い手書きを日のカードに出すのに日が要る。カードは紙でない |
-| 0r-28 | 終日の欄の重なり | 列（`.columns`）→ 帯のキャンバス → バー（`.bars`、今の SwiftUI のまま） | 0p-7。凍結の `AllDayBandMenuTests` |
+| 0r-28 | 終日の欄の重なり | 列（`.columns`）→ バー（`.bars`、今の SwiftUI のまま）→ 帯のキャンバス。バーの押しと長押しは帯のキャンバスが受けてバーへ渡す | 書いた字がバーに隠れない（紙の予定と同じ順。リードの決め 2026-12-24）。0p-7 の「バーは SwiftUI のまま」は、絵と読み上げに残る。凍結の `AllDayBandMenuTests` は替えずに通る |
 | 0r-29 | 帯のキャンバス | 新しい `AllDayInkCanvas`（凍結の台帳・合成・スナップショットを使う）。凍結の `InkCanvasView` を 2 つ目に使わない | 追随の入力で凍結の行が増える |
 | 0r-30 | 帯の道具 | ペン・マーカー・消しゴム・投げなわ・↶。予定ツールで終日予定を作るのは 1.11 | 範囲を小さく |
-| 0r-31 | 昔の帯の手書き | 候補を見せて「戻す」、新しい id の写し → 帯の保存 → 元に墓標。入口は帯の中の行（閉じたら出さない）と設定の説明 | K-2・P-7 |
+| 0r-31 | 昔の帯の手書き | 帯が紙にあった日（2026-10-12〜10-15）に書いた線だけを候補に見せて「戻す」、新しい id（元の id から作る。0r-87）の写し → 帯の保存 → 元に墓標。入口は帯の中の行（閉じたら出さない）と設定の行（候補がある時だけ） | K-2・P-7 |
 | 0r-32 | 終日の欄の落とし所 | 遅れたら 1.8.1（`ReliefFeatures.bandInk = false`）。`SpanGuard` の新しい形は 1.8 で入れたまま | 0p-26。立体を待たせない、凍結を 2 回替えない |
 | 0r-33 | 凍結の付け替え | `InkCanvasView.swift`（R8-1〜R8-10）と `SpanGuard.swift`（G8-1〜G8-3）を 1 回ずつ。手順は C15 §4.5 | 0p-10・D78 §11.1 |
 | 0r-34 | `SpanName` | `wa-`・`da-` の前置を足す（帯の窓）。`dc-`・`ec-` は窓を作らないので足さない | 窓の名前の守りを広げすぎない |
@@ -1728,8 +1766,8 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | 0r-63 | `ec-` の鍵（第 3 版。直しで L289） | 繰り返しの回は系列の外の id（末尾の `/RID=<数字>` だけを 1 回切る）＋ 回の日（予定の時間帯の年月日。終日と浮動は端末の時間帯）。繰り返しでない予定は外の id だけ（0r-71）。保存の後に作る。限り: 同じ系列の同じ日の 2 回は区別しない（1 枚にまとまる）、時間帯の違う 2 台は【未確認】（§3.10） | RP-8: 第 2 版の鍵は「この回だけ」と全体の移動で替わった【事実】。L288 の 7 |
 | 0r-64 | カードの余白の 2 本目の指（第 3 版。直しで L289） | start4（2 本目の指が触れた時、余白の認識器を全部切って戻し、線を捨てる。2 本の動きで巻く）と守り（認識器が見つからない時は今の形、記録 1 回）。start5 は 4 台で 6/6 を測るまで既定にしない。`drawingGestureRecognizer` だけでは足りない（§3.5） | RP-10: start4 は 4 台・start5 は 3 台で 6/6、ほかの形は中と外にまたがる 2 本が 0/5【事実】。L288 の 9・L289 |
 | 0r-65 | 0.25 秒より前の失敗の距離（第 3 版） | 6 pt（`earlyFailDistance`）。0.25 秒の後の下・横の 10 pt と別の数（§3.3） | RP-1: pan の待ち 16.6 → 0 ms、1 つの数にすると止めてから上が壊れた【事実】。L288 の 11 |
-| 0r-66 | キャンバスへのつなぎ（第 3 版） | R8-1 のプロパティは宣言だけ。値と `tapLeavesPage`・`onTap`・`eventSpoken`・`makeEventElements` の包みは `Views/ReliefCanvas.swift` の `withRelief(_:)` で、`.withEvents(…)` と `.withItems(itemCanvas)` の間（§2.1。第 3 版の直しで `.withItems` の後から替えた） | 凍結の `ZoomFitWiringTests` が呼び出しの最後を数える【事実】。1.7 の `ItemWiringTests` が `.withItems(itemCanvas) .id(…)` の並びを読む【事実: cd4c72c】。1.5 の `withEvents`、1.7 の `withItems` と同じ形。**リードの決定**（L293 の 1） |
-| 0r-67 | 1.7 の形に合わせた所（第 3 版。§1.1 の (b)） | `ReliefTap.target` は `placed: [ItemHit.Placed]` と予定の側の `event` を受ける。予定の板と今の線は 1.7 の予定の層 `PaperEventsLayer` で、日の板は紙で描く。選んでいる間は立体の行き先を出さない。第 3 版の直しで、`withRelief` は 1.7 の合成の外側でなく内側（`withItems` が項目と項目の選びを先に受け、項目でないタップを `withRelief` へ渡す。1.7 のファイルは替えない） | 1.7 のコード（2523a11・c963681・cd4c72c）。約束 1〜10 は替わっていない。**リードの決定**（L293 の 1） |
+| 0r-66 | キャンバスへのつなぎ（第 3 版） | R8-1 のプロパティは宣言だけ。値と `tapLeavesPage`・`onTap`・`eventSpoken`・`makeEventElements` の包みは `Views/ReliefCanvas.swift` の `withRelief(_:)` で、`.withEvents(…)` と `.withItems(itemCanvas)` の間（§2.1。第 3 版の直しで `.withItems` の後から替えた） | 凍結の `ZoomFitWiringTests` が呼び出しの最後を数える【事実】。1.7 の `ItemWiringTests` が `.withItems(itemCanvas) .id(…)` の並びを読む【事実: cd4c72c】。1.5 の `withEvents`、1.7 の `withItems` と同じ形。**リードの決定**（L293 の 1）。第 5 版: `PaperItemCanvas.swift` は `DayAccessibility.onPaper` へ渡す 2 行だけ足した |
+| 0r-67 | 1.7 の形に合わせた所（第 3 版。§1.1 の (b)） | `ReliefTap.target` は `placed: [ItemHit.Placed]` と予定の側の `event` を受ける。予定の板と今の線は 1.7 の予定の層 `PaperEventsLayer` で、日の板は紙で描く。選んでいる間は立体の行き先を出さない。第 3 版の直しで、`withRelief` は 1.7 の合成の外側でなく内側（`withItems` が項目と項目の選びを先に受け、項目でないタップを `withRelief` へ渡す。1.7 のファイルは替えない） | 1.7 のコード（2523a11・c963681・cd4c72c）。約束 1〜10 は替わっていない。**リードの決定**（L293 の 1）。第 5 版: 読み上げの要素の入れ物だけ、キャンバスでなく透明なビューにした（2 行。1.7 の字は替えない） |
 | 0r-68 | `DayContents` に新しいページ（第 3 版） | 1.8 が `holdsInk` に `wa-`・`da-`・`dc-`・`ec-` を新しい行で足す（今の 4 種は替えない）。テストは新しいファイル `DayContentsReliefTests`（1.7 の `DayContentsTests` は凍結になるので替えない）。S0 の (g) で 1.7 のテストが新しい形を「数えない」と留めていない事を見る | 数え方を 1 つに（約束 6・§3.8）。1.7 の `DayContents` は今の 4 種だけを数える【事実: 2523a11】。**リードの決定**（L293 の 1。K の caa62c1 で済み） |
 | 0r-69 | 手元の試しの記録の置き場（第 3 版） | 記録は手元の scratchpad の `r18rp/a`・`r18rp/b` と控え。契約には数と、その組のフォルダからの相対のファイル名だけを書く（repo に入れない） | 公開の repo に手元のパスと大きな記録を入れない |
 | 0r-71 | 繰り返しでない予定の `ec-` の鍵（第 3 版の直し） | 日を足さず、外の id だけの sha256 の頭 32 字。繰り返しの回（`hasRecurrenceRules` か `isDetached`）だけ回の日を足す。繰り返しの有無を替えた時は結び先の無い手書きへ（§3.10） | 第 3 版の式では単発・終日の予定を日をまたいで動かすと余白が離れた（§1.4 の「予定を動かしても付いて来る」に合わない）。RP-8 の試しの鍵の形【事実: `b/out/rp8/rekey.py`】。L288 の 7 の「回の年月日」を繰り返しの回の事と読んだ。**リードの決定**（L293 の 1。この読みで確かめた） |
@@ -1748,6 +1786,11 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | 0r-83 | 手元の前倒し（第 4 版） | 1.7 の V の前に、`r18-w-int1` の上で役 P・F・D・M（その後 B・Y・S、最後 U）を手元で作る。push・CI なし。確かめは固定の 39 クラスほか（§8.1） | 本人 12/22「ガンガン進めて」。L293 の 9・L295 の 10 |
 | 0r-84 | 役の間の継ぎ目（第 4 版） | F のカードの枠と D・M のカード、M の ↶ と F の `SurfaceUndoOrder` の形は、手元の作りで役が決め、まとめの時にリードが記録に書く（§2.1 の頭） | 形を先に決めるより、作った形を見て決める方が直しが少ない【推定】 |
 | 0r-85 | くるりのまわりの細かい動き（第 4 版の直し 3。【仮】） | 作る: 側面・陰・走る光・書いた後の弾み・数の転がり・一度の教え。作らない: 下のページの下がり（0.985）・開くばね 0.55・手書きの再生。数は `MotionPlan` に（§3.4）。↶ ↷ の場所と傾き 40° も【仮】のまま（L306 の 1） | 本人の表と D1 の写真で決める。重い絵（紙の全体の写し）を増やさず、触れたら消える物だけ |
+| 0r-86 | 書いている間の終日の欄の高さ（第 5 版） | 紙か終日の欄に書いている間と、離れて 0.3 秒は、書ける行・バーの段・「戻す」の行を替えない（`WritingHold`。§3.11）。Pencil はいつも、指とポインタは「指でも書く」の時だけ数える | PencilKit は、キャンバスの場所か大きさが替わると書きかけの線を終わらせる【事実】。凍結のキャンバスは替えない（窓の見張りで聞く） |
+| 0r-87 | 「戻す」の写しの id（第 5 版） | `band-` ＋ 元の id（長い時は sha256）。消されていれば `band2-`、`band3-`…。元に墓標を付けられない時、写しは消さない（§3.11） | 2 台で別々に押しても、途中でアプリが終わっても、線は 1 本。写しに墓標を付けると、ほかの端末で戻した線も消える |
+| 0r-88 | 書いている手の指（終日の欄。第 5 版） | Pencil が触れている間と離れて 0.5 秒の内の指は、バー・列・ダブルタップで何も開かない。バーの長押しのメニューは 1.5 秒（§3.1 の 18a・§3.11） | 紙のカードのタップ（0r-7）・止めて上へと同じ数。手のひらがバーに触れてカードが開くと、書く手の邪魔になる |
+| 0r-89 | 閉じているカードの下の紙（第 5 版。【仮】） | 閉じ始めて 0.3 秒までは枠が触れを取り、その後は紙へ（§3.5） | 着く前に書き始めた線を無くさない。0.3 秒は ×・幕の 2 回叩きの 2 回目を紙に渡さないため |
+| 0r-90 | 読み上げの要素の入れ物（第 5 版） | どのページもキャンバスの上の透明な `SpokenPaperView`。写真の手順だけ 1.7 のまま（§3.15） | PencilKit がキャンバスの要素を手書きの線で上書きする【事実】。1.7 の後の commit は自分の鏡（`PaperItemSpokenMirror`）を持つので、1.7 の上に移す時に 1 つにする（§18.7） |
 
 ---
 
@@ -1770,7 +1813,6 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | 11 | PencilKit 3 枚のメモリが開け閉めを続けて溜まらないか（RP-7 は 10 回で +0.4〜1.3 MB【事実】。シミュレータの数） | D1 の手元の通し（§8.1 の 12） |
 | 12 | 新しい保存の名前（UserDefaults 2 つ・TipKit）が今の `PrivacyInfo.xcprivacy` の申告の理由の範囲に入るか | S0（Apple の文書と今の申告） |
 | 13 | iOS 17〜25 でのくるりと Liquid Glass の代わり（`.regularMaterial`）の見え方（CI と手元は 27） | 見ない（17〜25 のランタイムが手元に無い。本人の言葉があれば入れて見る）。`#available` の分けを単体テストで。見出しの窓の認識器は 17〜27 で 1 つの道なので分けないが、17〜26 では回していない【未確認】（L289） |
-| 14 | 帯のバーの Pencil の押しでカードが開く既知の制限が、書く人の邪魔になるか | 確かめ表の行 5・6 |
 | 15 | 店の写真の撮り直しの時間と、Connect の写真の入れ替えの道具（`photos18`）の今の形（1.7 は `photos17` を持たない【事実: C17 §8.4】） | T0a |
 | 16 | 凍結の一覧に `"wa-`・`"da-`・`"dc-`・`"ec-` の字が無い事（第 3 版で 4 つの木とも 0 件【事実】） | S0 の (h)（1.7 の V の木でもう一度） |
 | 17 | `ReliefDayIndex` の初めの作りの実機の時間（シミュレータは普通の量 11.4〜12.9 秒【事実】） | D1 の手元の通し・確かめ表の行 11（1.8 を入れた後の初めの起動） |
@@ -1790,6 +1832,10 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | 31 | （第 4 版）速い道の正規表現（build.yml の `CLASSES=`）に `ReliefLiftTests`・`ReliefDefaultPixelsDeskTests` がまだ無い（D0 の配線で足す。§5.4・§8.1 の D0 の 13） | D0 |
 | 32 | （第 4 版の直し 2）変異 RF-47（`project.yml` の `CADisableMinimumFrameDurationOnPhone`）を見る `ReliefWiringTests` の行はまだ無い。`project.yml` の行と一緒に D0 で足す（C） | D0 |
 | 33 | （第 4 版の直し 2）浮き・傾き・光・余白の ↶ ↷・お知らせの見え方。手元は単体テストだけで、指で動かした画面は見ていない | D1 の手元の通し・確かめ表の行 2・3・7 |
+| 34 | （第 5 版）本物の Pencil で、終日のバーの上に書けて何も開かないか、書いている手の手のひらがバーを開かないか。手元の実際のタッチは指だけで、Pencil は触れの種類を渡す単体テストだけ | 確かめ表の行 5・6 |
+| 35 | （第 5 版）本物の VoiceOver で、週・日の予定と項目が読まれるか・日のカードの行の 2 つの操作・送った後のフォーカス。手元は要素の木と単体テストだけ | 確かめ表の行 18（週・日のページを 1 つ足すかは D2 で決める） |
+| 36 | （第 5 版）`ReliefFeatures` の 5 つを偽にした作りの画面（字の読みだけで、組んで見ていない） | 偽にする事を決めた時 |
+| 37 | （第 5 版）iCloud から届いた予定・手書きの間も、書いている人の下で欄の高さが替わらない事を、本物の 2 台で。手元は、紙に書いている間に終日の欄が伸びる形だけを実際のタッチで見た | 確かめ表の行 11 のそば・D1 の手元の通し |
 
 ### 12.2 出典
 
@@ -1815,6 +1861,7 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | 第 4 版の直し | 2026-12-23 07 時台 JST | まとめの直しの役（リードの Workflow の頼み。枝 `r18-plan`、手元だけ。push しない） | まとめ `r18-w-int2` の統合の報告と見直し R1・R2 の must 3 つ（枠と中身の巻きの二重・帯のバーの読み上げ・日の表が誰にも呼ばれない）と should を、役の枝と継ぎの commit で直した。継ぎ目の形を §2.1 の末尾に決め、§2（継ぎのファイル・`BandBarSpoken`・M の 3 つのファイル・`app-F.json`・`PageSlot.didWrite`・画面の新しい行）・§3.5〜§3.7・§3.15・§5.6 の注（訳の前の赤）・§7.1（新しいキー 50）を直し、§18 を足した |
 | 第 4 版の直し 2 | 2026-12-23 08 時台 JST | まとめの直しの役の続き（同じ。手元だけ。push しない） | R1・R2 の should で残っていた物を直した（§18.4）。主な替え: 止めて上への見た目（§3.3）、止めて上へが切れている間も先に作る（§3.4）、予定が替わった時の決めとカードの間のお知らせ（§3.5）、数の出どころ（§3.6・§3.12）、時刻・複製・元のページ・項目の操作・開いていないページの札（§3.6〜§3.8）、カードの間の ↶ ↷（§3.10。【仮】）、多くの日を 1 回で（§3.12）、平らな紙の写し（§5.3）、テスト 2 つ（§5.4）、キー 51（§7.1）、未確認 32・33。§2 の抜けていた行を足し、この表の行の順を直した |
 | 第 4 版の直し 3 | 2026-12-23 21 時台 JST | まとめ `r18-w-int3` の直しの役（同じ。手元だけ。push しない） | まとめ `r18-w-int3`（S・X・L・N 入り）の見直し 2 つの直し（§18.5）と、リードの決め L306 の 1〜5、役 S・X・L・N とまとめの役が出した契約の字を入れた。主な替え: 開いていない方のページを読む（§3.9）、結び先の無い手書きの決めは 1 か所（§3.10）、沈み・側面・陰・光・弾み・数の転がり・教え（§3.4・§3.12・§3.16。0r-85）、オフの時は浮く絵を出さない（§3.3）、暗い時とカードの色（§3.13）、紙の粒と札の色は 1.8 では入れない（§3.13）、教えの言葉（§0.1・§3.16）、キー 64（§7.1）。役 B・Y の字は次の直しで |
+| 第 5 版 | 2026-12-24 04 時台 JST | まとめ `r18-w-int3` の part B の直しの役（リードの Workflow の頼み。手元だけ。push しない） | 役 B・Y を入れたまとめと、part B の直し（枝 `r18-w-c1`・`c2`・`c3`、まとめの役）、見直し 3 つ（R1・R2・元を見ない逆翻訳）の直しの字を入れた（§18.6）。主な替え: 終日の欄の手書きはバーの上（§3.1・§3.11・0r-28。R20 と §12.1 の 14 は消した）、書いている間は高さを替えない（0r-86）、「戻す」の候補は 2026-10-12〜15 の線だけ・写しの id は元の id から（0r-31・0r-87）、書いている手の指（0r-88）、閉じているカードの下の紙（0r-89）、場所の聞き直し（§3.7・0r-15）、動かした予定の余白（§3.10）、週・日も読み上げる（§3.15・0r-90）、`ReliefFeatures` の 5 つ（§8.5）、プライバシーポリシーの字（§7.5）、キー 77（§7.1）、アプリの新しいクラス 57（§5.6）、変異 RF-63〜RF-73（§5.7）、確かめ表の行 3・6・10（§9）。1.7 の最後の形の上に移す前に残る物は §18.7 |
 
 ---
 
@@ -2048,19 +2095,17 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 - ↶ ↷ の並びで、今は戻せない面（ペンが余白にある）は場所を保つ（F）。月の項目が日付の上にある時の答えと、閉じる途中は開かない事のテスト（F）。
 - 開いている間の道具・「指でも書く」・閲覧専用を余白へ、編集の保存の後に事実を読み直す、iCloud の余白のページの更新と消去、境目で書く、「全て消す」で捨てる（epoch）、余白の上限と保存の失敗を画面のお知らせへ（継ぎ `ReliefCardLive`）。
 
-### 18.3 直していない物（次の版・D1・D2 で。直し 3 の後）
+### 18.3 直していない物（次の版・D1・D2 で。第 5 版の後）
 
 | 項目 | 訳 |
 | --- | --- |
-| 紙・終日の欄・1.7 の項目を ↶ ↷ の並びに入れ、道具の帯の ↶ ↷ をこの並びに通す | 終日の欄（B）と一緒に。画面のボタンの行は読まれているので、`undo()`・`redo()` の中身の決めから |
 | 書き出し・取り込みの前の余白の保存 | 要らない見込み: 設定を開く道（道具の帯・見出し）は幕の下で、カードの間は開けない。別の道を足す時に見る |
 | 予定の id の重なり（同じ `calendarItemIdentifier` の組） | nit。見ていない |
 | 紙の粒（§3.13） | 1.8 では描かない。D1 の写真と本人の表で要ると決めた時に |
 | 文字の札の 5 色の値を 1.8 の色合いに整える（§3.13） | 1.7 の値のまま。後の版 |
 | 下のページの下がり（0.985）・手書きの再生 | 1.8 では作らない（0r-85） |
 | 日のカードを開く時の読み（開いているページの線が多い時） | 最適化した作りの Mac の上で、月 3 枚・1 枚 1,000 本で 42 ms、5,000 本で 160〜220 ms、画面の番を使う【事実】。先に作る（§3.4）ので待ちの中に入る見込み。実機で重ければ裏へ |
-| 役 B・Y が足すキーの 8 つの言葉 | まとめの後の足しで X（§7.1） |
-| 立体オフ・暗い時の、横つなぎの月の見出しの字（札 2.25:1・土曜 3.29:1・日曜 3.52:1） | オフの絵は 1.7 と同じにする約束（§3.14）なので替えていない。直すかはリードの決め |
+| 立体オフ・暗い時の、横つなぎの月の見出しの字（札 2.25:1・土曜 3.29:1・日曜 3.52:1） | オフの絵は 1.7 と同じにする約束（§3.14）なので替えない（リードの決め 2026-12-24） |
 | 紙の細かい形（日の板の影の角・今の予定の輪と年の今日の枠の太さ・過ぎた予定の字の濃さ）と、カードの細かい形（書類の縮小版の縁・節の題の地・カレンダー名が 2 か所・最大の字の行間） | nit。D1 の写真で |
 
 ### 18.4 直し 2 で直した物
@@ -2101,3 +2146,61 @@ extension PageSlot { @MainActor static var didWrite: ((InkPage) -> Void)? }   //
 | 予定のカードの、開いていない方のページ | `CardOtherPages.swift` の `CardPageReader`。§3.9（L306 の 2） |
 | 結び先の無い手書きの決め | `CardMarginOrphans.unlinked` の 1 か所。`CardInk.unlinked`・`linked` と表から数える道は消した。§3.10（L306 の 3） |
 | 新しいキーの訳と `StrokeBudget.pageLabel` の言葉 | 役 X（`r18-w-xt`）と直し 3。§7.1 |
+
+### 18.6 part B で直した物（まとめ `r18-w-int3`。第 5 版）
+
+役 B（終日の欄に書く）と役 Y（日の読み上げ）を入れた後の直し（枝 `r18-w-c1`・`c2`・`c3`）と、まとめの後の見直し 3 つ（R1・R2・元を見ない逆翻訳）の直し。
+
+| 項目 | 直し |
+| --- | --- |
+| 終日の欄に書けない・バーの下に字が隠れる | 帯のキャンバスをバーの上に重ね、バーの押しと長押しはキャンバスが受けて渡す。§3.1 の 4・18・§3.11・0r-28 |
+| iPad で、終日のバーの端の約 7 pt を押すと、カードでなく予定を作る画面が開いた（1.7 からある物） | 直った: 帯のキャンバスがバーの場所そのもので触れを受けるため。端から 2〜12 pt の所で、iPhone・iPad の週と日とも、カードが開く【事実: 手元の実際のタッチ】 |
+| 前の版で帯に書いた手書きを戻す道 | 候補は 2026-10-12〜15 に書いた線だけ。小さな板の絵を見せて「戻す」。候補が無い人には、行も設定の行も出ない。§3.11 |
+| 終日の欄の下の端に書いてすぐ紙に書くと、欄が伸びて紙の線が途中で切れる（R1 の must。手元の実際のタッチで 0.34 秒で切れた） | `WritingHold`: 書いている間は欄の高さを替えない。直しの後は、同じ触り方で紙の線は最後まで残り、欄は指が離れて約 0.35 秒後に伸びる【事実: 指での実際のタッチ、iPhone 17 と iPad 13 の週と日】。§3.11・0r-86 |
+| 2 台で別々に「戻す」を押すと、同じ線が 2 本になる。帯の保存と墓標の間に終わっても同じ | 写しの id を元の id から作る。§3.11・0r-87 |
+| 「戻す」の後の ↷ で、戻した線が紙にも出る | ↷ を終わらせる。§3.11 |
+| 書いている手の手のひらがバーに触れて、カードや予定を作る画面が開く | 開かない。§3.1 の 18a・§3.11・0r-88 |
+| 閉じているカードの枠が 470 ms の間触れを取り、書き始めた線が無くなる | 0.3 秒の後は紙へ渡す。§3.5・0r-89 |
+| 場所を座標にするのに 1 回失敗すると、もう地図が出ない | 通信が戻った時と、開き直した時に聞き直す。§3.7・0r-15 |
+| 別の日へ動かした予定の余白が「結び先の無い手書き」に出る | 出さない（前後 1,400 日を探す）。§3.10 |
+| 手書きのあるページで、VoiceOver が日・予定・項目を読まない（PencilKit が要素を上書きする） | どのページも透明な入れ物 `SpokenPaperView`。§3.15・0r-90 |
+| 日のカードの予定の行が、読み上げで 3 つに分かれ、押す物でもない | 1 つのボタンと操作 2 つ。§3.15 |
+| カードを送った後、VoiceOver のフォーカスが前の面に残る | 新しい面へ。§3.15 |
+| `ReliefFeatures` の 5 つのうち、読まれていない物があった | 5 つとも入口で読む。§8.5 |
+| 週の見出しの曜日が「…」で切れる（iPhone、立体オン） | 幅で短い形を選ぶ。§3.12 |
+| 訳（元を見ない逆翻訳で、意味が替わっていた・硬かった 20 個） | 直した。§7.1 |
+
+### 18.7 1.7 の最後の形の上に移す前に残る物（第 5 版の時点）
+
+**1. 取り込む 1.7 の commit。** 1.8 の土台は 1.7 の `r17-w-g2`（5bf334c）で、その後の 1.7 の直しは入っていない（`r18-w-text` だけが `r17-w-x2` を含む）。1.7 の V のタグの木に、次が全部ある事を S0 で見る（commit は手元の枝の物。D0 で作り直すと番号は替わる）。
+
+| 1.7 の commit | 中身 | 1.8 の側で見る所 |
+| --- | --- | --- |
+| 853a522・376b86a・d4c85e8（1.6.1 の L18・L21） | 日付の行の送り | 予定の編集の画面だけ。ぶつからない |
+| 01ccd1d・c08419c（`r17-w-x2`） | 訳の見直しの後の字と、メディアの設定の注 | キーの数・`ja-baseline` |
+| 40ececb・aa7226a・9d76619・143c2e5（`r17-w-u`） | `ItemsUITests`・`DuoItemsUITests`、読み上げの鏡 `PaperItemSpokenMirror` | **1.8 の `SpokenPaperView` と二重になる**（下の 2） |
+| f053d75・41f80f7（`r17-w-lr`） | 「指でも書く」の指で項目を押した時の点（`inkWait`・`tapAfterInk`） | §3.1 の 11・14、`withRelief` の合成の順（0r-67）。`PaperItemCanvas.swift` は自動でまとまる |
+| c9a75a2（`r17-w-lr`） | 暗い絵の時、項目の絵を手書きの下のキャンバスの中に置く | 1.8 の板の絵（暗い時も紙は明るい）と、項目の絵を通すカード |
+| 1c3b9ec・11ebd88・f7211bb（`r17-w-rd`。0q-60） | 項目の上の予定を小さい絵に分けて描く。描く手順に `onClear:` が増える | **ぶつかる**（下の 3） |
+| D0 の commit（配線・1.6.1 の凍結の表・版 1.7・`ja-baseline-ref`）と `r17-w-c`・`r17-w-split` | build.yml・`tools/` | §6.1 の配線をその上に |
+
+手元で、まとめ `r18-w-int3` と `r17-w-u2`（d4c85e8 までの作りの commit を全部持つ枝）を木だけで合わせると、ぶつかるのは `DayPaper.swift`・`WeekPaper.swift`・`MonthPaper.swift` の 3 つ、どれも `draw…Events` の頭の 1 か所【事実: `git merge-tree`、2026-12-24】。`r17-w-split`（build.yml の分）とはぶつからない。3 か所で 1.7 の引数と 1.8 の立体の行の両方を残した木は、作りのファイル 183 が型の確かめを通る（警告 0）【事実】。動かしてはいない・テストも組んでいない【未確認】。
+
+**2. 読み上げの入れ物を 1 つにする。** 1.7 の鏡は「キャンバスが項目の要素を返さない時」に自分で項目を読ませる（`canvasCarriesItems`）。1.8 では、項目の要素は透明な `SpokenPaperView` が持ち、キャンバスは返さないので、そのまま合わせると**同じ項目が 2 回読まれる**【推定: 両方のコードの読み】。直しの案: 鏡の `elements()` の頭に「透明なビューが項目を持つ時は出さない」の 1 行を足す（`ItemWiringTests` が読む字は残す）。写真の手順では `SpokenPaperView` が立たないので、鏡が今のまま出る（`ItemsUITests` は替わらない）。単体テスト 1 本を足す。
+
+**3. 立体の紙の写しを合わせる。** 平らな紙の `drawEvents` に `onClear:`（空の絵に描く時は、敷く色を重ねずに置く。`PaperItemUnderlay.fill`）が増えた。3 か所の両方を残すだけでは、立体のマスのオンの時に `onClear` が捨てられる（画素は同じで、描くのが遅くなるだけ。1.7 の注で約 6 倍）【推定: コードの読み】。`ReliefPaper.drawTimedEvents`・`drawMonthEvents` にも同じ引数を足して渡す（§5.3 の「平らな紙と立体の紙の写し」）。もっと大事な 2 つ: 小さい絵の場所（`PaperEventsOnItems.Group.rect`）は平らな予定の大きさなので、板の側面と影のはみ出しが切れる。絵を作り直す決め（`Look`）に立体の段階と `ReliefStyle` が入っていないので、段階やオン・オフが替わっても古い絵が残る。どちらも立体の値を足す【推定: コードの読み】。項目の上の予定の小さい絵（`PaperEventsOnItems`）が、立体のマスのオンの時に板の色と形で描かれる事、見せている間に動かした項目の後に古い絵が残らない事を、`ReliefPaperTests` と写真で見る。
+
+**4. 凍結の表と一緒にする物（S0・D0）。** `TESTS_1_7`（1.7 の V から）、`FIXTURES_1_8`（`compat-relief`）、`DATA_1_1` の 2 行の付け替えをもう 1 度確かめる、`ReliefWiringTests.testOpenEditAndTheEventsFactsAreAsTheyWere` の sha256 を 1.7 の V の字に、`tools/l10n/ja-baseline-ref-1.8.txt`、`project.yml` の `MARKETING_VERSION`（今は 1.6.1 のまま）と `CADisableMinimumFrameDurationOnPhone`（まだ無い。RF-47 のテストも一緒に）。
+
+**5. 作りの役がまだ書いていない物。**
+- 役 U: `ReliefCardUITests`（6 本）・`BandInkUITests`（2 本）。§5.5 の 4 は「予定を編集」の名前で読む。帯の数を読む `band.probe` はある。手元で使った触れの試し（週・日で、欄に書いてすぐ紙に書く。カードを閉じてすぐ書く）は、時間の窓があるので UI テストにしない（0r-41）。
+- 役 C: build.yml・duo.yml・ja-baseline.yml の配線（§6.1）と `tools/ci/relief-shots.sh`・`relief-ui-ipad.sh`・`compat-18.sh`。build.yml は 1.8 の枝では 326,428 B、`r17-w-split` で 333,208 B なので、上限 345,000 B まで約 11.7 KB【事実: `wc -c`】。速い道の組（`CLASSES`）は、アプリの新しいクラス 57 が全部入る形に。
+- 変異: §5.7 の RF-1〜RF-73 のうち、手元で回したのは役と見直しの分だけ。表の行と落ちたテストの突き合わせは D1c（`r18-q-m1`）。
+
+**6. CI が初めて見る物。** 1.8 の写真（`relief-shots.sh`）、iPad の UI の段、互換の写し `compat-relief` を読む古い 4 つの版、`StoreKitSessionTests`（手元の回し方では走らない）、リポジトリの UI テストの全部（手元では自分の試しだけ）、Duo（内側・外側の画面と、折る時のカード）、横向きの全体、本物の TipKit の出方。
+
+**7. 本物の機械でしか見られない物。** Pencil（止めて上へ・バーの上に書く・書いている手の手のひら・欄の高さが書いている間は替わらない事）、VoiceOver の声と順、地図の絵と座標（通信）、2 台の iCloud で「戻す」、120 Hz の動きと熱。§12.1 と §9 の表。
+
+**8. 本人の承認が要る字。** カレンダーの許可の文と初回の案内（10 言語）、プライバシーポリシー（SMALL_FIX_1_8 の Q3〜Q5・Q7・Q9〜Q11）、SUPPORT、店の文（16 ロケール）、審査メモ。
+
+**9. 次に決める物（リード）。** 閉じるばね 0.25 秒・閉じる途中の 0.3 秒（どちらも【仮】）、横向きの「戻す」の問いの置き場（写真を撮っていない）、動かした予定の余白を元の日の板の厚みに数える事（今は数える。既定: 1.8 はこのまま）、確かめ表に日のページの終日の欄の指のタップの行を足すか（行 17 がほぼ同じ物を見る）。
