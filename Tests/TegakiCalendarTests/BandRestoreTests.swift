@@ -356,6 +356,23 @@ final class BandRestorePathsTests: XCTestCase {
 
     func testTheLinesMoveOnTheOnePage() async throws { try await check(joined: false) }
 
+    /// The row takes the paper to 0:00: on the window a rect made for that window (another window does not take it), on the one page
+    /// one of no width at the middle of what shows.
+    func testTheRowsPlaceIsMadeForItsWindow() async throws {
+        try store()
+        try await open(joined: true)
+        let span = try XCTUnwrap(paths.span)
+        XCTAssertNil(paths.revealWindowId)
+        let rect = paths.bandTopRect(midX: 400)
+        XCTAssertTrue(rect.minX.isNaN, "y alone (`InkCanvasView.nowLineRevealRect`)")
+        XCTAssertEqual([rect.minY, rect.height], [0, 1])
+        XCTAssertEqual(paths.revealWindowId, span.id)
+        XCTAssertNotNil(paths.revealRect(rect, for: span))
+        try await open(joined: false)
+        XCTAssertEqual(paths.bandTopRect(midX: 400), CGRect(x: 400, y: 0, width: 0, height: 60))
+        XCTAssertNil(paths.revealOnWindow(rect))
+    }
+
     /// RF-20: the band's page cannot be written — nothing changed anywhere, and it works later.
     func testNothingChangesWhenTheBandCannotBeSaved() async throws {
         for joined in [true, false] {

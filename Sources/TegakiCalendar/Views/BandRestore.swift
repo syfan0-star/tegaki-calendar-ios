@@ -189,9 +189,7 @@ extension ScreenPaths {
     /// The screen's `revealRect` that takes the paper to 0:00, where the old lines are: y alone (`InkCanvasView.nowLineRevealRect` on
     /// the window; on the one page a rect of no width at `midX`, the middle of what shows).
     func bandTopRect(midX: CGFloat) -> CGRect {
-        guard path == .joined, let span else { return CGRect(x: midX, y: 0, width: 0, height: 60) }
-        revealWindowId = span.id
-        return InkCanvasView.nowLineRevealRect(top: 0, nowLine: 1)
+        revealOnWindow(InkCanvasView.nowLineRevealRect(top: 0, nowLine: 1)) ?? CGRect(x: midX, y: 0, width: 0, height: 60)
     }
 
     /// `BandRestore.restore` on the page the path on the screen holds: the band's page written at once (`BandInkSession.addAndSave`), the
