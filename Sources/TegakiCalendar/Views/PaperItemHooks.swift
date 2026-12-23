@@ -86,8 +86,8 @@ struct PaperItemOverlayHook: View {
                     let frame = geometry.screenRect(paper: selection.rect)
                     if let from = controller.liftedFrom {
                         // The place it was taken from is covered, as a lifted event's (`EventDragOverlay`; the contract's
-                        // 「元の場所の覆い」).
-                        let original = geometry.screenRect(paper: from)
+                        // 「元の場所の覆い」); only on the canvas, never over the heading.
+                        let original = Self.cover(geometry.screenRect(paper: from), in: bounds)
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
                             .fill(Color(uiColor: PaperPalette.paper).opacity(0.6))
                             .frame(width: max(0, original.width), height: max(0, original.height))
@@ -115,6 +115,12 @@ struct PaperItemOverlayHook: View {
             Button(L.text("item.menu.delete"), role: .destructive) { controller.confirmSpokenDelete() }
             Button(L.text("event.cancel"), role: .cancel) { controller.cancelSpokenDelete() }
         }
+    }
+
+    /// The part of a lifted item's old place (`original`) that lies on the canvas (`bounds`); empty when it is scrolled away.
+    static func cover(_ original: CGRect, in bounds: CGRect) -> CGRect {
+        let seen = original.intersection(bounds)
+        return seen.isNull ? .zero : seen
     }
 
     /// The four corners of the item at `frame` (the overlay's points), each drag to the controller (the ratio, the sizes and

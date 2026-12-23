@@ -299,32 +299,14 @@ final class PaperView: UIView {
         displayRequestCount += 1
         super.setNeedsDisplay()
         // 1.7 (§3.10, 0q-59): the events layer is drawn with the paper.
-        itemStage?.eventsLayer.setNeedsDisplay()
+        itemStage?.redrawEvents()
     }
 
     /// 1.7 (§3.10, 0q-59): the item layers follow the window and the zoom (no redraw of the paper).
     override func layoutSubviews() {
         super.layoutSubviews()
         itemStage?.layout(in: self)
-        followInkBlend()
     }
-
-    /// 1.7 (local run before D1): the handwriting's canvas is multiplied with the paper below it (the container, a frozen file:
-    /// the marker lets the words through), which makes the ink over a dark photo or PDF almost black. While a photo or a PDF is
-    /// among the items shown here, the canvas is drawn over the paper as it is, as in the page's PDF; without one the
-    /// container's own blend comes back. Only a change of that touches the canvas, so a page without a photo or a PDF keeps
-    /// the container's (a label alone too: its faces are light).
-    private var inkIsPlain = false
-
-    private func followInkBlend() {
-        let plain = itemPlacements.contains { $0.item.kind != .text }
-        guard plain != inkIsPlain, let canvas = (superview as? InkCanvasContainerView)?.canvasView else { return }
-        inkIsPlain = plain
-        canvas.layer.compositingFilter = plain ? nil : Self.inkBlend
-    }
-
-    /// The container's blend of the handwriting (`InkCanvasContainerView.init`).
-    static let inkBlend = "multiplyBlendMode"
 
     /// 1.7 (§2.1, §3.10, 0q-53): `PaperItemsBoard.didChange` of this view's board: only when it names a page this view draws
     /// (`shownPageIds`) are the items read again; another page's change asks for nothing (`displayRequestCount` unchanged).
@@ -372,7 +354,6 @@ final class PaperView: UIView {
     func itemsDidChange(redrawing: Bool) {
         let placements = placedItems()
         itemPlacements = placements
-        followInkBlend()
         // No item: no layer, and `draw` paints the paper whole as before (RI-15 makes the layers even then).
         if placements.isEmpty {
             guard let stage = itemStage else { return }
@@ -385,7 +366,7 @@ final class PaperView: UIView {
             itemStage = PaperItemsStage(view: self)
             if !redrawing { setNeedsDisplay() }
         }
-        itemStage?.eventsLayer.setNeedsDisplay()
+        itemStage?.redrawEvents()
         setNeedsLayout()
     }
 
@@ -483,6 +464,7 @@ final class PaperView: UIView {
                 if center != c {
                     center = c
                 }
+                itemStage?.inCanvas.follow(self)
                 return
             }
         }
@@ -501,6 +483,7 @@ final class PaperView: UIView {
             if frame.origin != origin {
                 frame.origin = origin
             }
+            itemStage?.inCanvas.follow(self)
             return
         }
         contentWindow = Self.window(for: visible, content: contentSize)
@@ -512,6 +495,7 @@ final class PaperView: UIView {
         }
         // 1.7 (§3.10): the item layers follow the new window.
         if itemStage != nil { setNeedsLayout() }
+        itemStage?.inCanvas.follow(self)
     }
 
     /// `visible` grown by half its width to the left and right and half its height above and below
@@ -616,15 +600,19 @@ final class PaperView: UIView {
     /// 1.7 (§3.10, 0q-59): the events layer's drawing (`PaperEventsLayer.draw(in:)`, `size` its bounds' size, the view's):
     /// the window's events and now line, through the same transform as `draw` (the window's origin, then the zoom), with the
     /// underlay where they meet an item. The layer is transparent: the paper is the view's own picture below the items.
-    func drawEventsLayer(in ctx: CGContext, size: CGSize) {
+    /// `part`: where the layer lies in the view, for the events over a dark picture (`PaperItemsInCanvas`): it lies inside the
+    /// picture, so everything there meets an item.
+    func drawEventsLayer(in ctx: CGContext, size: CGSize, part: CGRect? = nil) {
         let zoom = max(zoomScale, 0.01)
         UIGraphicsPushContext(ctx)
         defer { UIGraphicsPopContext() }
         ctx.saveGState()
-        ctx.translateBy(x: -contentWindow.minX, y: -contentWindow.minY)
+        let origin = part?.origin ?? .zero
+        let corner = CGPoint(x: contentWindow.minX + origin.x, y: contentWindow.minY + origin.y)
+        ctx.translateBy(x: -corner.x, y: -corner.y)
         ctx.scaleBy(x: zoom, y: zoom)
-        let dirty = CGRect(x: contentWindow.minX / zoom, y: contentWindow.minY / zoom, width: size.width / zoom, height: size.height / zoom)
-        drawEventsPart(in: ctx, dirty: dirty, zoom: zoom)
+        let dirty = CGRect(x: corner.x / zoom, y: corner.y / zoom, width: size.width / zoom, height: size.height / zoom)
+        drawEventsPart(in: ctx, dirty: dirty, zoom: zoom, onItem: part != nil)
         ctx.restoreGState()
     }
 
@@ -636,7 +624,13 @@ final class PaperView: UIView {
         let window = CGRect(x: contentWindow.minX / zoom, y: contentWindow.minY / zoom,
                             width: bounds.width / zoom, height: bounds.height / zoom)
         guard window.width > 0, window.height > 0 else { return false }
-        let margin = 12 + 8 / zoom
+        return eventsPartFrames().contains { $0.intersects(window) }
+    }
+
+    /// 1.7: where the events part draws something on the pages shown here (paper units, with that margin).
+    func eventsPartFrames() -> [CGRect] {
+        let margin = 12 + 8 / max(zoomScale, 0.01)
+        var frames: [CGRect] = []
         let pages: [(page: PaperContent, x: CGFloat)]
         if let span = span {
             pages = span.pages.enumerated().map { ($0.element, span.origin(ofSlot: $0.offset)) }
@@ -661,11 +655,9 @@ final class PaperView: UIView {
             if let line {
                 rects.append(CGRect(x: line.x0, y: line.y, width: max(0, line.x1 - line.x0), height: 0))
             }
-            if rects.contains(where: { $0.offsetBy(dx: x, dy: 0).insetBy(dx: -margin, dy: -margin).intersects(window) }) {
-                return true
-            }
+            frames += rects.map { $0.offsetBy(dx: x, dy: 0).insetBy(dx: -margin, dy: -margin) }
         }
-        return false
+        return frames
     }
 
     /// 1.7 (§3.10, 0q-59): the paper part of `draw` while items show (`ctx` already in paper units of the window).
@@ -674,11 +666,17 @@ final class PaperView: UIView {
     }
 
     /// 1.7 (§3.10, 0q-59): the events part (the events layer's drawing; `ctx` already in paper units of the window), with the
-    /// underlay where an event meets an item shown here.
-    func drawEventsPart(in ctx: CGContext, dirty: CGRect, zoom: CGFloat) {
+    /// underlay where an event meets an item shown here. `onItem`: all of `dirty` lies on one item.
+    func drawEventsPart(in ctx: CGContext, dirty: CGRect, zoom: CGFloat, onItem: Bool = false) {
         var under: [Int: [CGRect]] = [:]
-        for placement in itemPlacements {
-            under[placement.slot, default: []].append(placement.pageRect)
+        if onItem {
+            for slot in 0..<(span?.pages.count ?? 1) {
+                under[slot] = [dirty.offsetBy(dx: -(span?.origin(ofSlot: slot) ?? 0), dy: 0)]
+            }
+        } else {
+            for placement in itemPlacements {
+                under[placement.slot, default: []].append(placement.pageRect)
+            }
         }
         drawPart(.events(under: under), in: ctx, dirty: dirty, zoom: zoom)
     }

@@ -39,7 +39,9 @@ enum MonthPaper: PaperRenderer {
                            under items: [CGRect] = []) {
         if !items.isEmpty {
             PaperItemUnderlay.fill(ctx, events: content.bars.map(\.frame), corner: 4, items: items, dirty: dirty)
-            PaperItemUnderlay.fill(ctx, events: content.chips.compactMap { chipTextBox($0, zoom: zoom) }, items: items, dirty: dirty)
+            // Only the chips that meet an item here are measured (a text box lies inside its chip's frame).
+            let near = content.chips.filter { chip in chip.frame.intersects(dirty) && items.contains { $0.intersects(chip.frame) } }
+            PaperItemUnderlay.fill(ctx, events: near.compactMap { chipTextBox($0, zoom: zoom) }, items: items, dirty: dirty)
         }
         drawAllDayBars(ctx, content: content, dirty: dirty, zoom: zoom)
         drawTimedChips(ctx, content: content, dirty: dirty, zoom: zoom)

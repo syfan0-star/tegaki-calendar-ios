@@ -475,20 +475,24 @@ enum PaperItemUnderlay {
             event.width > 0 && event.height > 0 && event.intersects(dirty) && items.contains { $0.intersects(event) }
         }
         guard !hit.isEmpty else { return }
-        let under = items.filter { item in hit.contains { $0.intersects(item) } }
-        ctx.saveGState()
-        ctx.addRects(under)
-        ctx.clip()
-        ctx.setFillColor(PaperPalette.paper.withAlphaComponent(PaperItemStyle.underlayAlpha).cgColor)
-        for event in hit {
-            if corner > 0 {
-                ctx.addPath(UIBezierPath(roundedRect: event, cornerRadius: min(corner, event.height / 2, event.width / 2)).cgPath)
-            } else {
-                ctx.addRect(event)
+        // Events apart from one another are filled one by one: a cut to all the items at once is a mask as big as the window.
+        let apart = !hit.indices.contains { i in hit[..<i].contains { $0.intersects(hit[i]) } }
+        for group in apart ? hit.map({ [$0] }) : [hit] {
+            ctx.saveGState()
+            if apart { ctx.clip(to: group[0].insetBy(dx: -1, dy: -1)) }
+            ctx.addRects(items.filter { item in group.contains { $0.intersects(item) } })
+            ctx.clip()
+            ctx.setFillColor(PaperPalette.paper.withAlphaComponent(PaperItemStyle.underlayAlpha).cgColor)
+            for event in group {
+                if corner > 0 {
+                    ctx.addPath(UIBezierPath(roundedRect: event, cornerRadius: min(corner, event.height / 2, event.width / 2)).cgPath)
+                } else {
+                    ctx.addRect(event)
+                }
             }
+            ctx.fillPath()
+            ctx.restoreGState()
         }
-        ctx.fillPath()
-        ctx.restoreGState()
     }
 }
 
@@ -529,8 +533,18 @@ final class PaperItemsStage {
         (itemsLayer.sublayers ?? []).compactMap { $0 as? PaperItemLayer }
     }
 
+    /// The dark pictures, which the canvas shows under the ink (`PaperItemsInCanvas`); nothing for a view without a canvas.
+    let inCanvas = PaperItemsInCanvas()
+
+    /// The events drawn again (the paper or the items changed).
+    func redrawEvents() {
+        eventsLayer.setNeedsDisplay()
+        inCanvas.redrawEvents()
+    }
+
     /// Takes both layers off the view.
     func detach() {
+        inCanvas.detach()
         eventsLayer.paper = nil
         itemsLayer.removeFromSuperlayer()
         eventsLayer.removeFromSuperlayer()
@@ -590,6 +604,7 @@ final class PaperItemsStage {
         if itemsLayer.sublayers?.map(ObjectIdentifier.init) != ordered.map(ObjectIdentifier.init) {
             itemsLayer.sublayers = ordered.isEmpty ? nil : ordered
         }
+        inCanvas.layout(in: view, items: ordered)
     }
 }
 
@@ -634,6 +649,12 @@ final class PaperItemLayer: CALayer {
     /// The picture this layer shows (nil: none), for the tests.
     var shownImage: CGImage? {
         mode == .picture ? picture : nil
+    }
+
+    /// True while the layer shows a picture too dark for the blend of the handwriting (`PaperInkGround`).
+    @MainActor var isDark: Bool {
+        guard mode == .picture, let picture, let sha = placement?.item.img else { return false }
+        return PaperInkGround.isDark(sha: sha, image: picture)
     }
 
     /// The layer of the PDF's badge, while it shows (for the tests).
@@ -881,6 +902,9 @@ final class PaperItemBadgeLayer: CALayer {
 /// (`PaperView.eventsPartMeetsWindow`) it makes no backing store at all (a transparent window-sized picture of nothing).
 final class PaperEventsLayer: CALayer {
     weak var paper: PaperView?
+    /// For the events over a dark picture in the canvas (`PaperItemsInCanvas`): where the layer lies in the view (inside the
+    /// picture). nil: the layer of the whole window.
+    var part: CGRect?
 
     override init() {
         super.init()
@@ -901,7 +925,7 @@ final class PaperEventsLayer: CALayer {
     var drawsEvents: Bool { contents != nil }
 
     override func display() {
-        let meets = MainActor.assumeIsolated { paper?.eventsPartMeetsWindow() ?? false }
+        let meets = part != nil ? !bounds.isEmpty : MainActor.assumeIsolated { paper?.eventsPartMeetsWindow() ?? false }
         guard meets else {
             contents = nil
             return
@@ -911,8 +935,9 @@ final class PaperEventsLayer: CALayer {
 
     override func draw(in ctx: CGContext) {
         let size = bounds.size
+        let part = part
         MainActor.assumeIsolated {
-            paper?.drawEventsLayer(in: ctx, size: size)
+            paper?.drawEventsLayer(in: ctx, size: size, part: part)
         }
     }
 }
