@@ -86,6 +86,8 @@ targets:
           - it
           - pt-BR
         LSRequiresIPhoneOS: true
+        # 1.8 (docs/R1_8_CONTRACT.md §3.4, 0r-61): the card's own motion at the iPhone's full rate (120 Hz).
+        CADisableMinimumFrameDurationOnPhone: true
         # Same wording as docs/DESIGN.md §4.1 and docs/PRIVACY.md 付録 B (keep the three in sync). The two
         # Japanese values here are only the plist's own values: every `.lproj` has InfoPlist.strings
         # (Resources/InfoPlist.xcstrings, docs/M7B_CONTRACT.md §2.2).

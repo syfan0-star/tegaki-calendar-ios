@@ -52,6 +52,15 @@ final class ReliefWiringTests: XCTestCase {
         XCTAssertEqual(try Self.sha256(Self.block("struct EventFacts: Equatable, Sendable {", in: rules)), "e1eb5a0b13b090efb08e5cd37796c8e638f543ce082b2250416c483fdd3ec837")
     }
 
+    /// The card's own motion may run at 120 Hz on an iPhone only with this key in the app's Info.plist (§3.4, 0r-61, RF-47).
+    func testThePhoneMayDrawAtItsFullRate() throws {
+        let project = try String(contentsOf: Self.repository.appendingPathComponent("project.yml"), encoding: .utf8)
+        let app = try XCTUnwrap(project.range(of: "\n  TegakiCalendar:\n")), info = try XCTUnwrap(project.range(of: "\n    info:\n", range: app.upperBound..<project.endIndex))
+        let end = try XCTUnwrap(project.range(of: "\n    settings:\n", range: info.upperBound..<project.endIndex))
+        let lines = project[info.upperBound..<end.lowerBound].components(separatedBy: "\n")
+        XCTAssertEqual(lines.filter { $0.hasPrefix("        CADisableMinimumFrameDurationOnPhone:") }, ["        CADisableMinimumFrameDurationOnPhone: true"])
+    }
+
     /// `head` and the text to its closing brace.
     private static func block(_ head: String, in code: String) throws -> String {
         let start = try XCTUnwrap(code.range(of: head), head)
