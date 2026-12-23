@@ -77,6 +77,42 @@
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
     },
+    "band.restore.cancel": {
+      "jaSha1": "18ca8614b7",
+      "text": "Annulla"
+    },
+    "band.restore.close": {
+      "jaSha1": "1b14ee2f2d",
+      "text": "Chiudi questa riga"
+    },
+    "band.restore.done": {
+      "jaSha1": "b5d44624b4",
+      "text": "Scrittura a mano ripristinata nell’area “Tutto il giorno”"
+    },
+    "band.restore.failed": {
+      "jaSha1": "8c86583144",
+      "text": "Impossibile ripristinare la scrittura a mano. Si trova ancora dov’era."
+    },
+    "band.restore.none": {
+      "jaSha1": "073695f76d",
+      "text": "In questa pagina non c’è vecchia scrittura a mano dell’area “Tutto il giorno”."
+    },
+    "band.restore.otherDevice": {
+      "jaSha1": "0cff96a1c8",
+      "text": "Prima di toccare “Ripristina”, aggiorni alla versione 1.8 anche l’altro dispositivo. Su un dispositivo con la versione 1.7 o precedente, questa scrittura a mano non verrà più mostrata."
+    },
+    "band.restore.question": {
+      "jaSha1": "f88c87028f",
+      "text": "Ripristinare questa scrittura a mano nell’area “Tutto il giorno”? Non sarà più alle 0:00 di questa pagina."
+    },
+    "band.restore.restore": {
+      "jaSha1": "d1dc42fd1b",
+      "text": "Ripristina"
+    },
+    "band.restore.row": {
+      "jaSha1": "b6e3447005",
+      "text": "Vecchia scrittura di “Tutto il giorno” (ripristina)"
+    },
     "card.alarm.after": {
       "jaSha1": "7b8eb8693b",
       "text": "%@ dopo"
@@ -288,6 +324,22 @@
     "census.noInk": {
       "jaSha1": "1aaec544c9",
       "text": "Ancora nessuna scrittura a mano"
+    },
+    "day.spoken.ink": {
+      "jaSha1": "b279250395",
+      "text": "scrittura a mano"
+    },
+    "day.spoken.join": {
+      "jaSha1": "14d55d8e33",
+      "text": "%1$@, %2$@"
+    },
+    "day.spoken.others.one": {
+      "jaSha1": "2639c96467",
+      "text": "%@ foto, PDF o etichetta su altre pagine"
+    },
+    "day.spoken.others.other": {
+      "jaSha1": "2639c96467",
+      "text": "%@ foto, PDF ed etichette su altre pagine"
     },
     "demo.calendar.events": {
       "jaSha1": "fadc771a23",

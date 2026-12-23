@@ -77,6 +77,42 @@
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
     },
+    "band.restore.cancel": {
+      "jaSha1": "18ca8614b7",
+      "text": "取消"
+    },
+    "band.restore.close": {
+      "jaSha1": "1b14ee2f2d",
+      "text": "关闭此行"
+    },
+    "band.restore.done": {
+      "jaSha1": "b5d44624b4",
+      "text": "已移回全天栏"
+    },
+    "band.restore.failed": {
+      "jaSha1": "8c86583144",
+      "text": "无法移回。手写内容仍在原来的位置。"
+    },
+    "band.restore.none": {
+      "jaSha1": "073695f76d",
+      "text": "此页面上没有以前写在全天栏的手写内容。"
+    },
+    "band.restore.otherDevice": {
+      "jaSha1": "0cff96a1c8",
+      "text": "请先将另一台设备也更新到 1.8，再轻点“移回”。在使用 1.7 或更早版本的设备上，将不再显示这些手写内容。"
+    },
+    "band.restore.question": {
+      "jaSha1": "f88c87028f",
+      "text": "要将这些手写内容移回全天栏吗？移回后，0:00 处将不再显示。"
+    },
+    "band.restore.restore": {
+      "jaSha1": "d1dc42fd1b",
+      "text": "移回"
+    },
+    "band.restore.row": {
+      "jaSha1": "b6e3447005",
+      "text": "有以前写在此栏的手写内容（移回）"
+    },
     "card.alarm.after": {
       "jaSha1": "7b8eb8693b",
       "text": "%@后"
@@ -288,6 +324,22 @@
     "census.noInk": {
       "jaSha1": "1aaec544c9",
       "text": "还没有手写内容"
+    },
+    "day.spoken.ink": {
+      "jaSha1": "b279250395",
+      "text": "有手写内容"
+    },
+    "day.spoken.join": {
+      "jaSha1": "14d55d8e33",
+      "text": "%1$@，%2$@"
+    },
+    "day.spoken.others.one": {
+      "jaSha1": "2639c96467",
+      "text": "其他页面上的照片、PDF 和标签共 %@ 个"
+    },
+    "day.spoken.others.other": {
+      "jaSha1": "2639c96467",
+      "text": "其他页面上的照片、PDF 和标签共 %@ 个"
     },
     "demo.calendar.events": {
       "jaSha1": "fadc771a23",
