@@ -335,6 +335,25 @@ final class AllDayInkCanvasTests: XCTestCase {
         XCTAssertEqual(bed.store.load("wa-2026-11-16").liveStrokeCount, 1)
     }
 
+    /// The old canvas taken down after the new one came: what comes from iCloud is drawn on the new one.
+    func testTheOldCanvasTakenDownLateLeavesTheNewOne() {
+        start(settings())
+        write(at: CGPoint(x: 300, y: 20))
+        let old = coordinator!, oldContainer = container!
+        coordinator = AllDayInkCoordinator(model: model)
+        container = BandInkContainer()
+        start(settings())
+        XCTAssertEqual(container.canvas.drawing.strokes.count, 1)
+        old.detach()
+        XCTAssertNil(oldContainer.onLayout)
+        var theirs = InkPage.empty(pageId: "wa-2026-11-09")
+        theirs.add(BandBed.stroke("theirs", cell: CardPageKey.bandCell(nov9.adding(days: 3))))
+        XCTAssertTrue(session.applyRemote(theirs))
+        XCTAssertEqual(container.canvas.drawing.strokes.count, 2)
+        coordinator.detach()
+        XCTAssertNil(model.showDrawing)
+    }
+
     /// An update from iCloud is drawn, and is not taken for the person's.
     func testAnUpdateIsShown() {
         start(settings())

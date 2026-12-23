@@ -67,6 +67,7 @@ final class BandCanvasStandIn {
     private(set) var shows = 0
 
     init(_ model: BandInkModel) {
+        model.canvasCame(owner: self)
         model.showDrawing = { [weak self] in
             self?.drawing = $0
             self?.shows += 1
@@ -571,11 +572,38 @@ final class BandInkSessionTests: XCTestCase {
         let canvas = BandCanvasStandIn(model)
         model.penTouched()
         canvas.drawing = PKDrawing(strokes: [BandBed.pen(at: CGPoint(x: columnX(2), y: 24))])
-        model.canvasGone()
+        model.canvasGone(owner: canvas)
         XCTAssertFalse(model.isBusy)
         session.saveAll()
         XCTAssertEqual(live(wa1116).count, 1)
         XCTAssertEqual(model.drawing().strokes.count, 1)
+    }
+
+    /// SwiftUI may make a new canvas before it takes the old one down: the old one's going leaves the new one's receivers alone, and
+    /// what the old one held untold is taken when the new one comes.
+    func testACanvasWhosePlaceIsTakenLeavesTheNewOneAlone() throws {
+        let session = makeSession()
+        session.show(weeks([nov16]))
+        let model = makeModel(session)
+        let old = BandCanvasStandIn(model)
+        model.penTouched()
+        old.drawing = PKDrawing(strokes: [BandBed.pen(at: CGPoint(x: columnX(2), y: 24))])
+        let new = BandCanvasStandIn(model)
+        XCTAssertFalse(model.isBusy, "the pen that was on the old one is on none")
+        XCTAssertEqual(new.drawing.strokes.count, 1, "the old one's line")
+        model.canvasGone(owner: old)
+        XCTAssertNotNil(model.showDrawing)
+        XCTAssertNotNil(model.heldDrawing)
+        let shows = new.shows
+        XCTAssertTrue(model.undoStep())
+        XCTAssertEqual(new.shows, shows + 1, "↶ is drawn on the new one")
+        XCTAssertEqual(new.drawing.strokes.count, 0)
+        XCTAssertTrue(model.redoStep())
+        model.canvasGone(owner: new)
+        XCTAssertNil(model.showDrawing)
+        XCTAssertNil(model.heldDrawing)
+        session.saveAll()
+        XCTAssertEqual(live(wa1116).count, 1)
     }
 
     func testDeletingTheSelectionIsOneStep() throws {

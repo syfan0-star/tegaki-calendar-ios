@@ -956,8 +956,27 @@ final class BandInkModel: ObservableObject {
         }
     }
 
-    /// The canvas goes away (a month or a year opens, the screen closes): what it holds is taken first, and no pen is on it any more.
-    func canvasGone() {
+    /// Whose the receivers above are (`showDrawing` and the rest).
+    private var canvasOwner: ObjectIdentifier?
+
+    /// A canvas begins to show the model (before it gives its receivers). One that was there still and has not gone yet is taken leave
+    /// of first, so nothing it holds is lost.
+    func canvasCame(owner: AnyObject) {
+        let next = ObjectIdentifier(owner)
+        if canvasOwner != nil, canvasOwner != next { takeLeave() }
+        canvasOwner = next
+    }
+
+    /// The canvas goes away (a month or a year opens, the screen closes). One whose place another has taken leaves the new one's
+    /// receivers alone (SwiftUI may take the old view down after it made the new one).
+    func canvasGone(owner: AnyObject) {
+        guard canvasOwner == ObjectIdentifier(owner) else { return }
+        canvasOwner = nil
+        takeLeave()
+    }
+
+    /// What the canvas holds is taken first, and no pen is on it any more.
+    private func takeLeave() {
         cancelMove()
         penDown = false
         settling = false
