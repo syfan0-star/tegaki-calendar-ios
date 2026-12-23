@@ -449,7 +449,7 @@ final class PaperEventsOnItemsTests: XCTestCase {
         let piece = try XCTUnwrap(view.itemStage?.pieces.values.first)
         XCTAssertTrue(piece.isShared)
         let picture = try XCTUnwrap(piece.layer.contents) as AnyObject
-        XCTAssertTrue((over[0].contents as AnyObject) === picture, "one picture for both")
+        XCTAssertTrue((over.first?.contents as AnyObject?) === picture, "one picture for both")
         XCTAssertEqual(view.itemStage?.inCanvas.cuts.count, 1)
         XCTAssertEqual(try cuts(chip.insetBy(dx: -10, dy: -10), Self.light).count, 0)
         XCTAssertFalse(piece.isShared)
