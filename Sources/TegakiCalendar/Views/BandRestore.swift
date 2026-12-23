@@ -1,3 +1,4 @@
+import CryptoKit
 import InkModel
 import Layout
 import SwiftUI
@@ -7,8 +8,11 @@ import UIKit
 // M4 the band was part of the paper; since M4b `BandMigration` keeps those lines on the grid at 0:00 (same ids, same y; on the week
 // page the x moved by 64 + column × 190.857… lu). Here they go back to a band: into the writable row's page (`wa-…`, `da-…`).
 //
-// The order is the safety (K-2, RF-20): copies with new ids are written to the band's page first; only when that save succeeded do
-// the originals get their tombstones. A band save that fails leaves everything as it was. Nothing puts them back afterwards.
+// The order is the safety (K-2, RF-20): copies are written to the band's page first; only when that save succeeded do the originals get
+// their tombstones. A band save that fails leaves everything as it was. Nothing puts them back afterwards.
+//
+// A copy's id is made from its original's (`copyId`), so putting one line back twice makes one line: on two devices before they hear of
+// each other, and on one whose app ended between the two writes.
 
 /// The rules (pure).
 enum BandRestore {
@@ -50,15 +54,28 @@ enum BandRestore {
         }.sorted { ($0.t, $0.id) < ($1.t, $1.id) }
     }
 
-    /// `strokes` as lines of the band's page, with new ids, at the place they had in the band: on the week the column under a line's
-    /// middle, its x from that column's left edge (the inverse of `BandMigration`); on the day the band's one cell, whose left
-    /// edge is the time column's (72 lu, K-4), so the line stays where it is on the paper.
-    static func copies(of strokes: [InkStroke], gridPageId: String, at ms: Int, makeId: () -> String = { InkStroke.newId() }) -> [InkStroke] {
+    /// The id on the band's page of the grid's line `id`: the same on every device and at every try (a long one is told by its SHA-256, an
+    /// id holds 128 bytes). `isErased`: a copy that was put back once and erased there does not come again, so the line, still on the
+    /// grid, gets the next id.
+    static func copyId(of id: String, isErased: (String) -> Bool = { _ in false }) -> String {
+        let name = id.utf8.count <= 100 ? id : SHA256.hash(data: Data(id.utf8)).map { String(format: "%02x", $0) }.joined()
+        var round = 1
+        while true {
+            let copy = (round == 1 ? "band-" : "band\(round)-") + name
+            if !isErased(copy) { return copy }
+            round += 1
+        }
+    }
+
+    /// `strokes` as lines of the band's page, with ids of their own (`copyId`), at the place they had in the band: on the week the column
+    /// under a line's middle, its x from that column's left edge (the inverse of `BandMigration`); on the day the band's one cell,
+    /// whose left edge is the time column's (72 lu, K-4), so the line stays where it is on the paper.
+    static func copies(of strokes: [InkStroke], gridPageId: String, at ms: Int, isErased: (String) -> Bool = { _ in false }) -> [InkStroke] {
         guard let band = band(of: gridPageId) else { return [] }
         return strokes.enumerated().compactMap { index, stroke in
             guard let box = stroke.paperBounds(cellOrigin: .zero), let cell = BandInkLayout.inkCell(forCenterX: box.midX, band: band) else { return nil }
             // A millisecond apart: which line lies over which stays, and no two are written at one time.
-            return stroke.translated(by: .zero, from: .zero, to: cell.key, newCellOrigin: cell.origin, id: makeId(), at: ms + index)
+            return stroke.translated(by: .zero, from: .zero, to: cell.key, newCellOrigin: cell.origin, id: copyId(of: stroke.id, isErased: isErased), at: ms + index)
         }
     }
 
@@ -79,18 +96,15 @@ enum BandRestore {
     }
 
     /// Puts `ids` (what the person was shown) of the grid page back into the band. The copies are written first (`bandSave`: all of
-    /// them on disk, or false and none anywhere); then the originals are tombstoned (`eraseOriginals`); should that find no page
-    /// (it cannot while the page is shown), the copies are taken back (`takeBack`), so no line is ever there twice.
-    static func restore(ids: Set<String>, in page: InkPage, laneCount: Int, at ms: Int, makeId: () -> String = { InkStroke.newId() },
-                        bandSave: ([InkStroke], String) -> Bool, eraseOriginals: ([String]) -> Bool, takeBack: ([String], String) -> Void) -> Outcome {
+    /// them on disk, or false and none anywhere); then the originals are tombstoned (`eraseOriginals`). Should that find no page (it
+    /// cannot while the page is shown), the copies stay: the line is offered again and the next try makes no second one (`copyId`).
+    /// They are not erased, for that would erase the same line where another device put it back.
+    static func restore(ids: Set<String>, in page: InkPage, laneCount: Int, at ms: Int, isErased: (String, String) -> Bool = { _, _ in false },
+                        bandSave: ([InkStroke], String) -> Bool, eraseOriginals: ([String]) -> Bool) -> Outcome {
         let originals = candidates(in: page, laneCount: laneCount).filter { ids.contains($0.id) }
         guard !originals.isEmpty, let bandId = bandPageId(of: page.pageId) else { return .nothing }
-        let copies = Self.copies(of: originals, gridPageId: page.pageId, at: ms, makeId: makeId)
-        guard copies.count == originals.count, bandSave(copies, bandId) else { return .failed }
-        guard eraseOriginals(originals.map(\.id)) else {
-            takeBack(copies.map(\.id), bandId)
-            return .failed
-        }
+        let copies = Self.copies(of: originals, gridPageId: page.pageId, at: ms, isErased: { isErased($0, bandId) })
+        guard copies.count == originals.count, bandSave(copies, bandId), eraseOriginals(originals.map(\.id)) else { return .failed }
         return .restored(originals.count)
     }
 
@@ -123,6 +137,8 @@ enum BandRestore {
 final class BandRestoreBook: ObservableObject {
     @Published var asking = false
     @Published private var closed: Set<String>
+    /// While someone writes the row stays as it is (its coming or going would move the paper under the pen).
+    var hold: WritingHold?
     private let defaults: UserDefaults
     private var key: Key?
     private var found: [InkStroke] = []
@@ -156,11 +172,20 @@ final class BandRestoreBook: ObservableObject {
     private func lines(on page: InkPage, laneCount: Int) -> [InkStroke] {
         let now = Key(pageId: page.pageId, updatedAt: page.updatedAt, strokes: page.strokes.count, tombstones: page.deleted.count, laneCount: laneCount)
         if now != key {
+            if let hold, hold.isHeld, key?.pageId == now.pageId {
+                hold.wait()
+                return found
+            }
             key = now
             found = BandRestore.candidates(in: page, laneCount: laneCount)
             searches += 1
         }
         return found
+    }
+
+    /// No row any more (its lines are gone, or one may only look): its question goes with it, and does not come back by itself.
+    func rowGone() {
+        if asking { asking = false }
     }
 
     /// The row's ×: not again on this page (until the settings ask).
@@ -205,12 +230,12 @@ extension ScreenPaths {
 
     /// `BandRestore.restore` on the page the path on the screen holds: the band's page written at once (`BandInkSession.addAndSave`), the
     /// originals tombstoned on the grid's page the way an item's edit reaches it (`applyLocalItemEdit`), and the grid written too.
-    func restoreBand(ids: Set<String>, gridPageId: String, laneCount: Int, makeId: () -> String = { InkStroke.newId() }) -> BandRestore.Outcome {
+    func restoreBand(ids: Set<String>, gridPageId: String, laneCount: Int) -> BandRestore.Outcome {
         saveCurrent()
         guard let page = itemPage(gridPageId) else { return .nothing }
         let ms = InkLedger.wallClockMs()
         let outcome = BandRestore.restore(
-            ids: ids, in: page, laneCount: laneCount, at: ms, makeId: makeId,
+            ids: ids, in: page, laneCount: laneCount, at: ms, isErased: { [band] in band.isErased($0, on: $1) },
             bandSave: { [band] strokes, id in band.addAndSave(strokes, to: id) },
             eraseOriginals: { ids in
                 applyLocalItemEdit(pageId: gridPageId) { page in
@@ -219,8 +244,7 @@ extension ScreenPaths {
                     out.updatedAt = BandInkSession.raised(out.updatedAt, over: page.updatedAt, now: Int64(ms))
                     return out
                 } != nil
-            },
-            takeBack: { [band] ids, id in band.takeBack(ids, from: id, at: ms) })
+            })
         saveCurrent()
         return outcome
     }

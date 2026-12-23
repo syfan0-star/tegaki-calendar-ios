@@ -131,6 +131,35 @@ final class PencilRecencyTests: XCTestCase {
         XCTAssertEqual(watch.lastFingerDown, p)
     }
 
+    /// The band's rules (§3.11): a finger that rests is asked now, a tap by its own finger's lift.
+    func testTheWritingHand() {
+        let watch = PencilRecency()
+        var now: TimeInterval = 5
+        watch.uptime = { now }
+        func finger(_ id: Int, lifted time: TimeInterval) {
+            watch.receive(.began(id: id, kind: .finger, at: .zero, time: time - 0.1))
+            watch.receive(.ended(id: id, kind: .finger, at: .zero, time: time, cancelled: false))
+        }
+        XCTAssertFalse(watch.pencilWrites(within: 9))
+        finger(1, lifted: 5)
+        XCTAssertFalse(watch.tapIsTheWritingHands)
+        now = 10
+        watch.receive(.began(id: 2, kind: .pencil, at: .zero, time: now))
+        XCTAssertTrue(watch.pencilWrites(within: 0))
+        XCTAssertTrue(watch.tapIsTheWritingHands, "the Pencil is down now")
+        now = 12
+        watch.receive(.ended(id: 2, kind: .pencil, at: .zero, time: now, cancelled: false))
+        XCTAssertFalse(watch.pencilWrites(within: 0))
+        now = 12.4
+        XCTAssertTrue(watch.pencilWrites(within: 0.5))
+        finger(3, lifted: now)
+        now = 12.8
+        XCTAssertFalse(watch.pencilWrites(within: 0.5))
+        XCTAssertTrue(watch.tapIsTheWritingHands, "its finger lifted 0.4 s after the Pencil")
+        finger(4, lifted: now)
+        XCTAssertFalse(watch.tapIsTheWritingHands)
+    }
+
     /// The window's recogniser lets every touch through at once, prevents nothing and is prevented by nothing; it takes the
     /// Pencil, the finger and the pointer.
     func testTheObserversForm() {

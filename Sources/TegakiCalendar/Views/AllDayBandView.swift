@@ -74,6 +74,8 @@ struct AllDayBandView: View {
     /// 1.8 (§3.11; role B, `AllDayInkBand`): the band's heights with the writable row, and its own scroll, when this view is one layer
     /// of the band that is written on: no `ScrollView` of its own then. nil (the default): today's band.
     var ink: BandInkFrame? = nil
+    /// 1.8 (§3.11; role B): the lanes the height is made for while someone writes (`WritingHold`); nil (the default): the bands' own.
+    var heldLanes: Int? = nil
 
     /// Corner radius of a bar (0 on a side that continues past the band's range).
     static let barCorner: CGFloat = 4
@@ -101,7 +103,7 @@ struct AllDayBandView: View {
 
     /// The lanes of the shown bands (the window's bands all have the window's count): `band.laneCount` alone.
     private var laneCount: Int {
-        placed.reduce(0) { max($0, $1.band.laneCount) }
+        heldLanes ?? placed.reduce(0) { max($0, $1.band.laneCount) }
     }
 
     /// The kind whose lane gap and text size the band uses: the window's, or `band`'s.

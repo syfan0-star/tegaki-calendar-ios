@@ -205,6 +205,18 @@ final class PencilRecency {
         book.pencil(now: uptime())
     }
 
+    /// The Pencil touches, or lifted less than `quiet` ago: a finger that rests is the writing hand's.
+    func pencilWrites(within quiet: TimeInterval) -> Bool {
+        let now = pencil()
+        return now.down || (now.sinceUp.map { $0 >= 0 && $0 < quiet } ?? false)
+    }
+
+    /// The last tap is the writing hand's (§3.2): the Pencil touched when its finger lifted, had lifted less than
+    /// `ReliefNumbers.pencilQuiet` before, or touches now. By the finger's own lift, for a tap that waits for a second one is told later.
+    var tapIsTheWritingHands: Bool {
+        pencil().down || snapshot().pencilQuiet
+    }
+
     /// The watch on `window` (once per window; a move to another window moves it).
     func attach(to window: UIWindow) {
         guard window !== self.window else { return }

@@ -400,7 +400,7 @@ final class ReliefSinkTests: XCTestCase {
         let root = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let text = try String(contentsOf: root.appendingPathComponent("Sources/TegakiCalendar/Views/CalendarRootScreen.swift"), encoding: .utf8)
         let code = String(WeekMemoSpanTests.codeOnly(text)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        for line in ["pencilRecency.onChange = { [pencilRecency] change in card.sink.receive(change, pencil: pencilRecency.pencil())",
+        for line in ["pencilRecency.onChange = { [pencilRecency, writingHold] change in writingHold.receive(change) card.sink.receive(change, pencil: pencilRecency.pencil())",
                      "card.sink.placeAt = { [weak window] point in window.flatMap { reliefSinks(at: point, in: $0) } }",
                      "ReliefSink.may(drawn: reliefStyle(joined: joined) != nil, covered: reliefCovered, selecting: reliefSelecting), ReliefPaperPlace.rests(in: window)",
                      "card.sink.fingerWrites = { allowFinger && !readOnly }",

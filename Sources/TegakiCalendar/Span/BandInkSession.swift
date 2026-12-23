@@ -418,7 +418,10 @@ final class BandInkSession: ObservableObject {
         collect?()
         let before = slots[pageId]
         var slot = before ?? PageSlot(page: read(pageId))
-        guard StrokeBudget.accepted(incoming: strokes.count, count: slot.page.budgetCount) == strokes.count else { return false }
+        let earlier = slot.page.strokes
+        // A line that is there already (`BandRestore.copyId`) takes no more room.
+        let incoming = strokes.filter { earlier[$0.id] == nil }.count
+        guard StrokeBudget.accepted(incoming: incoming, count: slot.page.budgetCount) == incoming else { return false }
         let was = slot.page.updatedAt
         for stroke in strokes { slot.page.add(stroke) }
         guard strokes.allSatisfy({ slot.page.isLive($0.id) }) else { return false }
@@ -430,8 +433,8 @@ final class BandInkSession: ObservableObject {
             // Not written: the lines are taken out again (their originals stay where they are), the rest of the page as it was.
             if var now = slots[pageId] {
                 for stroke in strokes {
-                    now.page.strokes[stroke.id] = nil
-                    now.added.remove(stroke.id)
+                    now.page.strokes[stroke.id] = earlier[stroke.id]
+                    if before?.added.contains(stroke.id) != true { now.added.remove(stroke.id) }
                 }
                 now.dirty = before?.dirty ?? false
                 slots[pageId] = now
@@ -445,17 +448,8 @@ final class BandInkSession: ObservableObject {
         return true
     }
 
-    /// Takes lines `addAndSave` put here back (their originals could not leave, `BandRestore`): tombstoned, so no device keeps them.
-    func takeBack(_ ids: [String], from pageId: String, at ms: Int) {
-        guard !savePaused, var slot = slots[pageId] ?? (writes ? PageSlot(page: read(pageId)) : nil) else { return }
-        let was = slot.page.updatedAt
-        slot.page.remove(ids: ids, at: ms)
-        slot.page.updatedAt = Self.raised(slot.page.updatedAt, over: was, now: InkPage.itemClock(clock()))
-        slot.dirty = true
-        slots[pageId] = slot
-        changed()
-        saveAll()
-    }
+    /// A line of this id was erased on `pageId`: one of the same id never comes back there.
+    func isErased(_ id: String, on pageId: String) -> Bool { (slots[pageId]?.page ?? read(pageId)).deleted[id] != nil }
 
     // MARK: Saving
 
@@ -687,8 +681,11 @@ final class BandInkModel: ObservableObject {
     private(set) var ledger: InkLedger
     private(set) var paper: BandInkPaper
     @Published private(set) var selection: Selection?
-    /// `BandInkSession.inkBottom`, taken over only while no pen is on the band: its height never changes under a line.
+    /// `BandInkSession.inkBottom`, taken over only while nobody writes, on the band or on the paper under it (`holds`): the band's height
+    /// never changes under a line.
     @Published private(set) var inkBottom: CGFloat?
+    /// Someone writes on the paper, or did a moment ago (`WritingHold.isHeld`): the band's height waits (`paperRested`).
+    var holds: () -> Bool = { false }
     /// The selection changed (the lasso's box).
     var onSelection: ((CGRect?) -> Void)?
     /// The eraser took lines away and has left the band: how many (the toolbar's eraser goes back to the pen, as on the paper).
@@ -772,9 +769,12 @@ final class BandInkModel: ObservableObject {
     var selectedStrokes: [InkStroke] { ledger.strokes(ids: selection?.ids ?? []) }
 
     private func takeHeight() {
-        guard !isBusy, session.inkBottom != inkBottom else { return }
+        guard !isBusy, !holds(), session.inkBottom != inkBottom else { return }
         inkBottom = session.inkBottom
     }
+
+    /// Nobody writes on the paper any more (`WritingHold.onRest`).
+    func paperRested() { takeHeight() }
 
     /// The session's window or a page changed from outside: shown now, or when the pen has left.
     func refresh() {

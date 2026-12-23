@@ -516,6 +516,31 @@ final class BandInkSessionTests: XCTestCase {
         _ = canvas
     }
 
+    /// A line of the same id that is there already (`BandRestore.copyId`: put back a second time) stays when the write fails, and takes no
+    /// second place on a full page.
+    func testALineThatIsThereAlreadyStaysWhenTheWriteFails() throws {
+        var page = InkPage.empty(pageId: wa1116)
+        page.add(BandBed.stroke("band-a", cell: CellKey(raw: "band:2026-11-17")))
+        try bed.store.save(page)
+        for shown in [false, true] {
+            let session = makeSession()
+            if shown { session.show(weeks([nov16])) }
+            let again = BandBed.stroke("band-a", cell: CellKey(raw: "band:2026-11-17"), y: 40), other = BandBed.stroke("band-b", cell: CellKey(raw: "band:2026-11-17"))
+            try bed.failSaves(of: wa1116)
+            XCTAssertFalse(session.addAndSave([again, other], to: wa1116))
+            if shown { XCTAssertEqual(session.page(wa1116)?.liveStrokeIds, ["band-a"], "as it was") }
+            bed.allowSaves(of: wa1116)
+            XCTAssertEqual(session.saveAll(), [])
+            XCTAssertEqual(live(wa1116), ["band-a"])
+        }
+        for n in 1..<StrokeBudget.refuseAt { page.add(BandBed.stroke("s\(n)", cell: CellKey(raw: "band:2026-11-17"))) }
+        try bed.store.save(page)
+        let session = makeSession()
+        XCTAssertTrue(session.addAndSave([BandBed.stroke("band-a", cell: CellKey(raw: "band:2026-11-17"), y: 40)], to: wa1116), "the page is full, and it is there")
+        XCTAssertFalse(session.addAndSave([BandBed.stroke("band-b", cell: CellKey(raw: "band:2026-11-17"))], to: wa1116))
+        XCTAssertEqual(live(wa1116).count, StrokeBudget.refuseAt)
+    }
+
     /// Another device erased the line (or the whole page) while the lasso drags it: the drop makes no copy of it.
     func testALassoDragBringsNoErasedLineBack() throws {
         for wholePage in [false, true] {

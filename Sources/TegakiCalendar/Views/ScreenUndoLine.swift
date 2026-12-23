@@ -76,6 +76,15 @@ final class ScreenUndoLine: ObservableObject {
         refreshSoon()
     }
 
+    /// The old all-day handwriting went from the paper to the band (`BandRestore`): a move of one of those lines that was taken back before
+    /// does not come again by ↷, which would write the line on the paper a second time. ↶ keeps its line.
+    func redoEnds() {
+        book.redoEnds()
+        asked = []
+        paperRedoIsGone = paperCanRedo
+        refreshSoon()
+    }
+
     // MARK: The paper
 
     /// `onHistoryChanged` of the paper's canvas. A canvas made anew has no history: its entries go.
@@ -162,7 +171,7 @@ final class ScreenUndoLine: ObservableObject {
         let order = book.order
         let others: (UndoSurface) -> Bool = { $0 != .paper }
         return Buttons(undo: order.done.contains(where: others) && book.canUndo, redo: order.undone.contains(where: others) && book.canRedo,
-                       paperRedoIsGone: paperRedoIsGone)
+                       paperRedoIsGone: paperRedoIsGone && !order.undone.contains(.paper))
     }
 
     func refresh() {

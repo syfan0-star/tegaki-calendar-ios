@@ -358,6 +358,8 @@ struct CalendarRootScreen: View {
     @StateObject private var undoLine = ScreenUndoLine()
     @State private var bandInkBottom: CGFloat?
     @StateObject private var bandRestore = BandRestoreBook()
+    /// Nothing over the paper changes its height while someone writes.
+    @StateObject private var writingHold = WritingHold()
     // 1.8 (docs/R1_8_CONTRACT.md §2 (the F rows), §3.2–§3.5): the card's host (observed: the paper is covered while a card is
     // shown), the window's watch of the touches and the header's swipe up (held, not observed).
     @StateObject private var flipCard = FlipCardController()
@@ -703,8 +705,9 @@ struct CalendarRootScreen: View {
     /// 1.3: the band shown over the paper — the focus page's of the window's heading (every page has the window's lane
     /// count), else the one page's.
     private var shownBand: AllDayBandLayout? {
-        if let span = paths.headingSpan, span.focus < span.bands.count { return span.bands[span.focus] }
-        return paper.allDayBand
+        guard var band = paths.headingSpan.flatMap({ $0.focus < $0.bands.count ? $0.bands[$0.focus] : nil }) ?? paper.allDayBand else { return nil }
+        band.laneCount = writingHold.laneCount(of: band.days, now: band.laneCount) // 1.8 (§3.11): never another height under the pen
+        return band
     }
 
     /// The zoom the page is expected to open at (`currentRatio` over the page's bounds for
@@ -1209,7 +1212,8 @@ struct CalendarRootScreen: View {
                                         // 1.5 (§3.8): a bar's long-press menu 「開く」「複製」「削除」, as the paper's.
                                         barMenu: { eventDrag.bandMenu(for: $0) },
                                         menuTitle: { EventDragWords.current.menuText($0) },
-                                        onBarMenu: { eventDrag.bandChose($1, eventId: $0) }
+                                        onBarMenu: { eventDrag.bandChose($1, eventId: $0) },
+                                        heldLanes: writingHold.isHeld ? band.laneCount : nil
                                     )
                                     // 1.8 integration glue (r18-w-int2, §3.15): VoiceOver's activation of a bar stays the edit; its
                                     // named action 「この予定の中身」 opens the card.
@@ -4892,9 +4896,9 @@ extension CalendarRootScreen {
     }
 
     /// A bar of the all-day band (`onBarTap`): the event's card (an event selected or its menu up: the tap only clears it, as
-    /// the paper's). From the middle (the band tells no frame of the bar).
+    /// the paper's); nothing while the Pencil writes or right after it (§3.2). From the middle (the band tells no frame of the bar).
     private func reliefOpenBar(_ eventId: String) {
-        guard !eventDrag.tap(on: eventId) else { return }
+        guard !pencilRecency.pencilWrites(within: ReliefNumbers.pencilQuiet), !eventDrag.tap(on: eventId) else { return }
         flipCard.open(ReliefCardOpening(subject: .event(eventId), source: .bar, from: nil,
                                         steps: reliefSteps(for: .event(eventId), joined: paths.path != .onePage)))
     }
@@ -5026,7 +5030,8 @@ extension CalendarRootScreen {
             // 1.8 (§3.11, role B): the band grows with its handwriting (never under the pen, `BandInkModel.inkBottom`); the question about
             // the former band's handwriting is one page's.
             .onReceive(paths.bandInk.$inkBottom.removeDuplicates()) { if bandInkBottom != $0 { bandInkBottom = $0 } }
-            .onChange(of: paths.bandGridPage?.pageId) { if bandRestore.asking { bandRestore.asking = false } }
+            .onChange(of: paths.bandGridPage?.pageId) { bandRestore.rowGone() }
+            .onChange(of: offeredBandLines.isEmpty) { if offeredBandLines.isEmpty { bandRestore.rowGone() } }
             // 1.8 integration glue (r18-w-int2): what the shown card's faces follow (the margin's tool, 「指でも書く」 and read
             // only, §3.10 RP-11; the events read again after an edit, §3.5). The app's boundaries for the margins and the day
             // index are `ReliefCardLive`'s own (the screen keeps its three watches of the scene phase).
@@ -5334,7 +5339,10 @@ extension CalendarRootScreen {
         reliefPaper.onRise = { [bouncer = card.bouncer] slabs in if !ScreenshotMode.isActive { bouncer.rose(slabs) } }
         card.bouncer.place = { [weak window] slab in window.flatMap { reliefPlace(of: slab, in: $0) } }
         card.onPaper = { [weak window] rect in window.map { ReliefPaperPlace.shown(rect, in: $0)?.rect } ?? rect }
-        pencilRecency.onChange = { [pencilRecency] change in
+        writingHold.reset()
+        writingHold.fingerWrites = { allowFinger && !readOnly }
+        pencilRecency.onChange = { [pencilRecency, writingHold] change in
+            writingHold.receive(change)
             card.sink.receive(change, pencil: pencilRecency.pencil())
             card.bouncer.receive(change)
         }
@@ -5469,6 +5477,9 @@ extension CalendarRootScreen {
         let ink = paths.bandInk
         ink.onStrokeBudget = { notice, pageId in pageStrokeBudgetReached(pageId, notice == .many ? .many(StrokeBudget.noticeAt) : .full(StrokeBudget.refuseAt)) }
         ink.onEraseEnded = { eraseEnded($0) }
+        ink.holds = { [writingHold] in writingHold.isHeld }
+        writingHold.onRest = { [weak ink] in ink?.paperRested() }
+        bandRestore.hold = writingHold
         undoLine.onOwnInk = { ownInk?(Date()) }
         undoLine.attach(ink)
         undoLine.use(reliefLive.undoBook) // the margins' row: one line for the paper, the band and the cards
@@ -5479,7 +5490,9 @@ extension CalendarRootScreen {
     private var bandInkHost: BandInkHost? {
         guard paths.band.isShown, shownBand != nil else { return nil }
         return BandInkHost(model: paths.bandInk, tool: tool, allowFinger: allowFinger, readOnly: readOnly, restore: bandRestoreRow,
-                           onPenDown: { penDown() }, onBlockedInput: { blockedInput() })
+                           onPenDown: { penDown() }, onBlockedInput: { blockedInput() },
+                           pencil: BandPencil(writes: { [pencilRecency] in pencilRecency.pencilWrites(within: $0) },
+                                              handTapped: { [pencilRecency] in pencilRecency.tapIsTheWritingHands }))
     }
 
     /// The height (pt) the band with its writable row takes of `area` at the overview; nil: today's rule (`paperAreaHeight`).
@@ -5517,6 +5530,7 @@ extension CalendarRootScreen {
         guard isAllowed(.draw) else { blocked(.draw); return }
         switch paths.restoreBand(ids: ids, gridPageId: pageId, laneCount: ownBandLanes) {
         case .restored:
+            undoLine.redoEnds()
             relayout()
             showToast(L.text("band.restore.done"))
         case .failed:

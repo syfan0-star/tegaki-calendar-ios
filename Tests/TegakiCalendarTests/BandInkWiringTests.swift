@@ -83,6 +83,11 @@ final class BandInkWiringTests: XCTestCase {
         XCTAssertTrue(try body(of: "private func reliefDayContents(_ days: Set<DayKey>, joined: Bool) -> [DayKey: DaySpokenContents] {", in: code)
             .contains("openPages: paths.openPages,"))
         XCTAssertEqual(count(".inRelief(reliefStyle(joined: paths.path != .onePage)) .bandInk(bandInkHost)", in: code), 1)
+        // The writing hand opens nothing from the band (§3.2, §3.11).
+        XCTAssertTrue(try body(of: "private var bandInkHost: BandInkHost? {", in: code)
+            .contains("pencil: BandPencil(writes: { [pencilRecency] in pencilRecency.pencilWrites(within: $0) }, handTapped: { [pencilRecency] in pencilRecency.tapIsTheWritingHands })"))
+        XCTAssertTrue(try body(of: "private func reliefOpenBar(_ eventId: String) {", in: code)
+            .hasPrefix(" guard !pencilRecency.pencilWrites(within: ReliefNumbers.pencilQuiet), !eventDrag.tap(on: eventId) else { return }"))
     }
 
     /// The screenshot procedure: the writable row with `--screenshot-relief on` only, its sample handwriting with `--screenshot-band-ink`.
@@ -103,7 +108,9 @@ final class BandInkWiringTests: XCTestCase {
         let code = try code(Self.screen)
         let restore = try body(of: "private func restoreBand(_ ids: Set<String>, of pageId: String) {", in: code)
         XCTAssertTrue(restore.hasPrefix(" guard isAllowed(.draw) else { blocked(.draw); return } switch paths.restoreBand("))
+        XCTAssertTrue(restore.contains("case .restored: undoLine.redoEnds() relayout() "), "no ↷ writes one of these lines on the paper again")
         XCTAssertEqual(count("BandRestore.restore(", in: try self.code("Views/BandRestore.swift")), 1)
+        XCTAssertEqual(count(".onChange(of: offeredBandLines.isEmpty) { if offeredBandLines.isEmpty { bandRestore.rowGone() } }", in: code), 1)
         XCTAssertEqual(try body(of: "private var bandRestorePage: InkPage? {", in: code), " !readOnly && paths.band.isShown ? paths.bandGridPage : nil }")
         XCTAssertEqual(count("bandRestore.offered(on: bandRestorePage, ", in: code), 1)
         XCTAssertEqual(count("bandRestore.ask(on: bandRestorePage, ", in: code), 1)

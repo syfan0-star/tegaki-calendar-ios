@@ -218,6 +218,34 @@ final class ScreenUndoLineTests: XCTestCase {
         XCTAssertFalse(line.buttons.paperRedoIsGone)
     }
 
+    /// The old all-day handwriting went to the band: a move of one of its lines that was taken back before is not made again by ↷ (it would
+    /// write the line on the paper a second time). ↶ keeps its line, and what it takes back from now on comes again.
+    func testAfterTheOldHandwritingWentBackNothingOlderComesAgain() {
+        paperWrites()
+        paperWrites()
+        undo()
+        line.paperInk()
+        line.paperHistory(canUndo: true, canRedo: true)
+        line.redoEnds()
+        line.refresh()
+        XCTAssertTrue(line.buttons.paperRedoIsGone)
+        log = []
+        redo()
+        XCTAssertEqual(log, [], "the step taken back before")
+        undo()
+        XCTAssertEqual(log, ["undo"])
+        line.paperInk()
+        line.paperHistory(canUndo: false, canRedo: true)
+        line.refresh()
+        XCTAssertFalse(line.buttons.paperRedoIsGone, "that one may come again")
+        redo()
+        XCTAssertEqual(log, ["undo", "redo"])
+        line.paperInk()
+        line.paperHistory(canUndo: true, canRedo: true)
+        redo()
+        XCTAssertEqual(log, ["undo", "redo"], "and no further")
+    }
+
     // MARK: Closing and changing pages
 
     func testAClosedCardsStepsAreNobodys() {

@@ -20,8 +20,9 @@ import UIKit.UIGestureRecognizerSubclass
 // - While a pen is on the band, and 0.3 s after, the canvas keeps its place and its drawing: what moved meanwhile (the paper's fling,
 //   an update from iCloud, the row's height) comes when the pen has left (`BandInkModel.isBusy`).
 // - The pen, the marker, the eraser and the lasso work here; the 予定 tool does nothing (0r-30: 1.11). A finger's tap on a column is
-//   today's `onColumnTap`, a double tap on a week's column its day (`UITapGestureRecognizer`s that take fingers only); the dot
-//   「指でも書く」 drew for the tap goes. The Pencil writes, so its taps are dots.
+//   today's `onColumnTap`, a double tap on a week's column its day (`UITapGestureRecognizer`s that take fingers and pointers); the
+//   dot 「指でも書く」 drew for the tap goes. The Pencil writes, so its taps are dots.
+// - While the Pencil writes, and a moment after, a finger or the palm opens nothing (`BandPencil`): no card, no menu, no create sheet.
 
 // MARK: - The heights
 
@@ -107,12 +108,22 @@ struct BandInkHost {
     var onPenDown: () -> Void = {}
     /// The Pencil touched the band while read only.
     var onBlockedInput: () -> Void = {}
+    var pencil = BandPencil()
 
-    /// The band's height with this host (the band and the row), for the paper's area.
+    /// The band's height with this host (the band and the row), for the paper's area. An estimate: a band on its way to a lower row may
+    /// stand one step taller (`BandInkFrame.settledRow`), which this does not know; the canvas takes what is left all the same.
     static func height(kind: PageKind, laneCount: Int, zoom: CGFloat, pageHeight: CGFloat, inkBottom: CGFloat?, restore: Bool) -> CGFloat {
         BandInkFrame(kind: kind, laneCount: laneCount, zoom: zoom, laneZoom: nil, pageHeight: pageHeight, inkBottom: inkBottom).visibleHeight
             + (restore ? BandRestoreRow.height : 0)
     }
+}
+
+/// The Pencil anywhere in the window (`PencilRecency`), for the band's taps and menus.
+struct BandPencil {
+    /// It writes, or lifted less than so many seconds ago.
+    var writes: (TimeInterval) -> Bool = { _ in false }
+    /// The finger that just tapped was the writing hand's (`PencilRecency.tapIsTheWritingHands`).
+    var handTapped: () -> Bool = { false }
 }
 
 extension AllDayBandView {
@@ -181,7 +192,8 @@ struct AllDayInkBand: View {
                 view.layered(.columns, frame)
                 view.layered(.bars, frame)
                 AllDayInkCanvas(model: model, settings: settings(frame), bars: bars(frame), onScroll: { scrollY = $0 }, onColumnTap: view.onColumnTap,
-                                onColumnDoubleTap: view.onColumnDoubleTap, onPenDown: host.onPenDown, onBlockedInput: host.onBlockedInput)
+                                onColumnDoubleTap: view.onColumnDoubleTap, onPenDown: host.onPenDown, onBlockedInput: host.onBlockedInput,
+                                pencil: host.pencil)
                     .frame(width: width, height: frame.visibleHeight)
                     .accessibilityHidden(ScreenshotMode.current?.probe != true)
             }
@@ -276,6 +288,7 @@ struct AllDayInkCanvas: UIViewRepresentable {
     var onColumnDoubleTap: (DayKey) -> Void
     var onPenDown: () -> Void
     var onBlockedInput: () -> Void
+    var pencil = BandPencil()
 
     func makeCoordinator() -> AllDayInkCoordinator {
         AllDayInkCoordinator(model: model)
@@ -304,6 +317,7 @@ struct AllDayInkCanvas: UIViewRepresentable {
         coordinator.onColumnDoubleTap = onColumnDoubleTap
         coordinator.onPenDown = onPenDown
         coordinator.onBlockedInput = onBlockedInput
+        coordinator.pencil = pencil
     }
 }
 
@@ -416,6 +430,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     var onColumnDoubleTap: (DayKey) -> Void = { _ in }
     var onPenDown: () -> Void = {}
     var onBlockedInput: () -> Void = {}
+    var pencil = BandPencil()
 
     private weak var container: BandInkContainer?
     private var canvas: PKCanvasView? { container?.canvas }
@@ -433,11 +448,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     private(set) lazy var tapRecognizer = fingerTap(1, #selector(tapped(_:)))
     private(set) lazy var doubleTapRecognizer = fingerTap(2, #selector(doubleTapped(_:)))
     /// A finger's or a pointer's tap on a bar: at once, it waits for no second tap.
-    private(set) lazy var barTapRecognizer: BandTapRecognizer = {
-        let r = fingerTap(1, #selector(barTapped(_:)))
-        r.allowedTouchTypes.append(NSNumber(value: UITouch.TouchType.indirectPointer.rawValue))
-        return r
-    }()
+    private(set) lazy var barTapRecognizer = fingerTap(1, #selector(barTapped(_:)))
     /// Whose touch was the last on the band (a Pencil held on a bar writes, it opens no menu).
     let touches = InkTouchObserver(target: nil, action: nil)
     private(set) var lastTouch: UITouch.TouchType?
@@ -470,7 +481,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     private func fingerTap(_ taps: Int, _ action: Selector) -> BandTapRecognizer {
         let r = BandTapRecognizer(target: self, action: action)
         r.numberOfTapsRequired = taps
-        r.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+        r.allowedTouchTypes = [UITouch.TouchType.direct, .indirectPointer].map { NSNumber(value: $0.rawValue) }
         r.delegate = self
         return r
     }
@@ -729,7 +740,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     /// A finger tapped at `point` (lu): the column's create sheet, without the dot the tap drew. A tap that erased a line was the
     /// eraser's. Internal: the tests stand in for UIKit's action with it.
     func fingerTapped(at point: CGPoint) {
-        guard takesTap(at: point), let day = model.paper.window.day(atX: point.x) else { return }
+        guard !pencil.handTapped(), takesTap(at: point), let day = model.paper.window.day(atX: point.x) else { return }
         onColumnTap(day)
     }
 
@@ -744,7 +755,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     }
 
     func fingerDoubleTapped(at point: CGPoint) {
-        guard let settings else { return }
+        guard let settings, !pencil.handTapped() else { return }
         if settings.allowFinger, !settings.readOnly { model.removeDots(near: point, zoom: settings.zoom) }
         guard let day = model.paper.window.day(atX: point.x) else { return }
         onColumnDoubleTap(day)
@@ -759,13 +770,13 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
 
     /// A finger tapped at `place` (pt from the container's corner; `paper` in lu): the bar there opens. Internal, as `fingerTapped`.
     func barTapped(at place: CGPoint, paper: CGPoint) {
-        guard let bar = bars.at(place), takesTap(at: paper) else { return }
+        guard !pencil.handTapped(), let bar = bars.at(place), takesTap(at: paper) else { return }
         bars.open(bar.eventId)
     }
 
-    /// The menu of the bar at `location`; none for the Pencil, which writes there.
+    /// The menu of the bar at `location`; none for the Pencil, which writes there, nor for the hand that holds it (as hold then up).
     func barMenu(at location: CGPoint) -> (place: BandBars.Place, menu: UIMenu)? {
-        guard lastTouch != .pencil, let place = bars.at(location), let menu = bars.menu(place.eventId), !menu.children.isEmpty else { return nil }
+        guard lastTouch != .pencil, !pencil.writes(ReliefNumbers.liftPencilQuiet), let place = bars.at(location), let menu = bars.menu(place.eventId), !menu.children.isEmpty else { return nil }
         return (place, menu)
     }
 
@@ -798,6 +809,8 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     /// The menu opens: what the holding finger drew meanwhile (「指でも書く」) is dropped, as under the paper's press (`EventPress` §3.7 (a)).
     func contextMenuInteraction(_ interaction: UIContextMenuInteraction, willDisplayMenuFor configuration: UIContextMenuConfiguration,
                                 animator: (any UIContextMenuInteractionAnimating)?) {
+        // The Pencil came down while the menu was on its way: its line goes on.
+        guard !pencil.writes(0) else { return }
         for r in [canvas?.drawingGestureRecognizer, barTapRecognizer] {
             guard let r, r.isEnabled else { continue }
             r.isEnabled = false
@@ -821,7 +834,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     func takes(_ r: UIGestureRecognizer, _ type: UITouch.TouchType, at place: CGPoint) -> Bool {
         if r === barTapRecognizer { return type != .pencil && bars.at(place) != nil }
         guard r === tapRecognizer || r === doubleTapRecognizer else { return true }
-        return type == .direct && bars.at(place) == nil
+        return type != .pencil && bars.at(place) == nil
     }
 
     func gestureRecognizer(_ r: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {

@@ -30,14 +30,6 @@ final class BandRestoreTests: XCTestCase {
         return page
     }
 
-    private func ids() -> () -> String {
-        var n = 0
-        return {
-            n += 1
-            return "copy-\(n)"
-        }
-    }
-
     // MARK: The page
 
     func testTheBandsPageOfAGridPage() {
@@ -175,9 +167,9 @@ final class BandRestoreTests: XCTestCase {
             XCTAssertEqual(grid.liveStrokes.first?.cell, .grid)
             let lines = BandRestore.candidates(in: grid, laneCount: 0)
             XCTAssertEqual(lines.map(\.id), ["old"])
-            let copy = try XCTUnwrap(BandRestore.copies(of: lines, gridPageId: week, at: ms, makeId: ids()).first)
+            let copy = try XCTUnwrap(BandRestore.copies(of: lines, gridPageId: week, at: ms).first)
             XCTAssertEqual(copy.cell, CardPageKey.bandCell(day))
-            XCTAssertEqual(copy.id, "copy-1")
+            XCTAssertEqual(copy.id, "band-old", "made from its original's")
             XCTAssertEqual(copy.t, ms)
             XCTAssertEqual(copy.tool, written.tool)
             XCTAssertEqual(copy.color, written.color)
@@ -209,40 +201,58 @@ final class BandRestoreTests: XCTestCase {
                                                              stroke("c", x: 300, y: 10, t: Self.inTheBand + 20)]),
                                            laneCount: 0)
         XCTAssertEqual(lines.map(\.id), ["a", "b", "c"])
-        XCTAssertEqual(BandRestore.copies(of: lines, gridPageId: week, at: ms, makeId: ids()).map(\.t), [ms, ms + 1, ms + 2])
+        XCTAssertEqual(BandRestore.copies(of: lines, gridPageId: week, at: ms).map(\.t), [ms, ms + 1, ms + 2])
     }
 
     // MARK: The order (K-2, RF-20)
 
     private func run(_ p: InkPage, ids chosen: Set<String>, save: Bool = true, erase: Bool = true) -> (outcome: BandRestore.Outcome, log: [String]) {
         var log: [String] = []
-        let outcome = BandRestore.restore(ids: chosen, in: p, laneCount: 0, at: ms, makeId: ids(), bandSave: { strokes, id in
+        let outcome = BandRestore.restore(ids: chosen, in: p, laneCount: 0, at: ms, bandSave: { strokes, id in
             log.append("save \(id) \(strokes.map(\.id).joined(separator: ","))")
             return save
         }, eraseOriginals: { ids in
             log.append("erase \(ids.joined(separator: ","))")
             return erase
-        }, takeBack: { ids, id in log.append("back \(id) \(ids.joined(separator: ","))") })
+        })
         return (outcome, log)
     }
 
     func testTheOriginalsGoOnlyAfterTheBandIsSaved() {
         let p = page(week, [stroke("a", x: 300, y: 10, t: Self.inTheBand + 1), stroke("b", x: 500, y: 12, t: Self.inTheBand + 2), stroke("far", x: 300, y: 900)])
         let done = run(p, ids: ["a", "b"])
-        XCTAssertEqual(done.log, ["save wa-2026-08-10 copy-1,copy-2", "erase a,b"])
+        XCTAssertEqual(done.log, ["save wa-2026-08-10 band-a,band-b", "erase a,b"])
         XCTAssertEqual(done.outcome, .restored(2))
         let failed = run(p, ids: ["a", "b"], save: false)
-        XCTAssertEqual(failed.log, ["save wa-2026-08-10 copy-1,copy-2"], "no tombstone when the band's page was not written (RF-20)")
+        XCTAssertEqual(failed.log, ["save wa-2026-08-10 band-a,band-b"], "no tombstone when the band's page was not written (RF-20)")
         XCTAssertEqual(failed.outcome, .failed)
         let stuck = run(p, ids: ["a", "b"], erase: false)
-        XCTAssertEqual(stuck.log, ["save wa-2026-08-10 copy-1,copy-2", "erase a,b", "back wa-2026-08-10 copy-1,copy-2"], "never both")
+        XCTAssertEqual(stuck.log, ["save wa-2026-08-10 band-a,band-b", "erase a,b"], "the copies stay: the next try makes the same ones")
         XCTAssertEqual(stuck.outcome, .failed)
+    }
+
+    /// A copy's id: the same on every device and at every try, one that a page can hold (128 bytes), and the next one where the copy was
+    /// erased already.
+    func testTheCopysIdIsMadeFromItsOriginals() {
+        XCTAssertEqual(BandRestore.copyId(of: "a"), "band-a")
+        XCTAssertEqual(BandRestore.copyId(of: "a", isErased: { $0 == "band-a" }), "band2-a")
+        XCTAssertEqual(BandRestore.copyId(of: "a", isErased: { ["band-a", "band2-a"].contains($0) }), "band3-a")
+        let uuid = InkStroke.newId()
+        XCTAssertEqual(BandRestore.copyId(of: uuid), "band-" + uuid)
+        for length in [100, 101, InkStroke.maxIdLength] {
+            let long = String(repeating: "x", count: length), other = String(repeating: "x", count: length - 1) + "y"
+            XCTAssertTrue(InkStroke.isValidId(long))
+            let copy = BandRestore.copyId(of: long)
+            XCTAssertTrue(InkStroke.isValidId(copy), "\(length)")
+            XCTAssertEqual(copy, BandRestore.copyId(of: long))
+            XCTAssertNotEqual(copy, BandRestore.copyId(of: other))
+        }
     }
 
     /// Only what the person was shown, and only while it is still there.
     func testOnlyTheShownLinesGo() {
         let p = page(week, [stroke("a", x: 300, y: 10), stroke("new", x: 500, y: 12)])
-        XCTAssertEqual(run(p, ids: ["a", "gone"]).log, ["save wa-2026-08-10 copy-1", "erase a"])
+        XCTAssertEqual(run(p, ids: ["a", "gone"]).log, ["save wa-2026-08-10 band-a", "erase a"])
         let none = run(p, ids: ["gone"])
         XCTAssertEqual(none.log, [])
         XCTAssertEqual(none.outcome, .nothing)
@@ -330,32 +340,28 @@ final class BandRestorePathsTests: XCTestCase {
     private func live(_ id: String) -> [String] { bed.store.load(id).liveStrokeIds.sorted() }
 
     private func restore(_ ids: Set<String> = ["one", "two"]) -> BandRestore.Outcome {
-        var n = 0
-        return paths.restoreBand(ids: ids, gridPageId: w1116, laneCount: 0, makeId: {
-            n += 1
-            return "copy-\(n)"
-        })
+        paths.restoreBand(ids: ids, gridPageId: w1116, laneCount: 0)
     }
 
     private func check(joined: Bool) async throws {
         try store()
         try await open(joined: joined)
         XCTAssertEqual(restore(), .restored(2))
-        XCTAssertEqual(live(wa1116), ["copy-1", "copy-2"])
+        XCTAssertEqual(live(wa1116), ["band-one", "band-two"])
         XCTAssertEqual(live(w1116), ["grid"], "gone from the grid, the grid's own line stays")
         let grid = bed.store.load(w1116)
         XCTAssertNotNil(grid.deleted["one"], "a tombstone, so the other device's copy goes too")
         XCTAssertGreaterThan(grid.updatedAt, 7)
         let band = bed.store.load(wa1116)
         XCTAssertEqual(Set(band.liveStrokes.map(\.cell.raw)), ["band:2026-11-17", "band:2026-11-20"])
-        XCTAssertEqual(paths.band.page(wa1116)?.liveStrokeIds.sorted(), ["copy-1", "copy-2"], "and on the screen")
+        XCTAssertEqual(paths.band.page(wa1116)?.liveStrokeIds.sorted(), ["band-one", "band-two"], "and on the screen")
         XCTAssertEqual(paths.itemPage(w1116)?.liveStrokeIds, ["grid"])
         XCTAssertEqual(restore(), .nothing, "again: nothing is copied twice")
-        XCTAssertEqual(live(wa1116), ["copy-1", "copy-2"])
+        XCTAssertEqual(live(wa1116), ["band-one", "band-two"])
         // Everything of now is written: opening it again shows the same.
         try await open(joined: joined)
         XCTAssertEqual(live(w1116), ["grid"])
-        XCTAssertEqual(live(wa1116), ["copy-1", "copy-2"])
+        XCTAssertEqual(live(wa1116), ["band-one", "band-two"])
     }
 
     func testTheLinesMoveOnTheWindow() async throws { try await check(joined: true) }
@@ -393,7 +399,7 @@ final class BandRestorePathsTests: XCTestCase {
             bed.allowSaves(of: wa1116)
             XCTAssertEqual(live(wa1116), [])
             XCTAssertEqual(restore(), .restored(2))
-            XCTAssertEqual(live(wa1116), ["copy-1", "copy-2"])
+            XCTAssertEqual(live(wa1116), ["band-one", "band-two"])
             try bed.store.remove(wa1116)
             paths.band.eraseAll()
         }
@@ -410,7 +416,7 @@ final class BandRestorePathsTests: XCTestCase {
             bed.allowSaves(of: w1116)
             paths.saveCurrent()
             XCTAssertEqual(live(w1116), ["grid"])
-            XCTAssertEqual(live(wa1116), ["copy-1", "copy-2"])
+            XCTAssertEqual(live(wa1116), ["band-one", "band-two"])
             try bed.store.remove(wa1116)
             paths.band.eraseAll()
         }
@@ -437,6 +443,64 @@ final class BandRestorePathsTests: XCTestCase {
         paths.band.isOn = { false }
         XCTAssertEqual(restore(), .failed)
         XCTAssertEqual(live(w1116), ["grid", "one", "two"])
+    }
+
+    /// Another device pressed 「戻す」 on the same lines before either heard of the other: its pages come, and each line is there once.
+    func testTwoDevicesPutTheSameLinesBackOnce() async throws {
+        for joined in [true, false] {
+            try store()
+            try await open(joined: joined)
+            let grid = bed.store.load(w1116)
+            XCTAssertEqual(restore(), .restored(2))
+            // The other device's copies, as it made them from the same page a minute later, and its tombstones.
+            var band = InkPage.empty(pageId: wa1116), other = grid
+            for copy in BandRestore.copies(of: BandRestore.candidates(in: grid, laneCount: 0), gridPageId: w1116, at: InkLedger.wallClockMs() + 60_000) { band.add(copy) }
+            other.remove(ids: ["one", "two"], at: InkLedger.wallClockMs() + 60_000)
+            XCTAssertEqual(band.liveStrokeCount, 2)
+            _ = try await bed.engine.importPages([band, other], progress: { _, _ in })
+            XCTAssertEqual(live(wa1116), ["band-one", "band-two"], "joined \(joined)")
+            XCTAssertEqual(live(w1116), ["grid"])
+            try bed.store.remove(wa1116)
+            try bed.store.remove(w1116)
+            paths.band.eraseAll()
+        }
+    }
+
+    /// The app ended after the band's page was written and before the grid's was: the row offers the lines again, and putting them back
+    /// again makes no second copy.
+    func testTheAppEndsBetweenTheTwoWrites() async throws {
+        try store()
+        try await open(joined: true)
+        try bed.failSaves(of: w1116)
+        XCTAssertEqual(restore(), .restored(2))
+        bed.allowSaves(of: w1116) // it ended here: the grid's page was never written
+        XCTAssertEqual(live(w1116), ["grid", "one", "two"])
+        XCTAssertEqual(live(wa1116), ["band-one", "band-two"])
+        let sleeper = bed.sessionSleeper
+        let first = paths
+        paths = ScreenPaths(sync: bed.engine,
+                            onePage: OnePageSession(sync: bed.engine, sleep: { await sleeper.sleep($0) }, clock: { [weak bed] in bed?.now ?? BandBed.now }),
+                            screenshot: false, shot: nil, settingOn: { false }, defaults: scratch,
+                            sleep: { await sleeper.sleep($0) }, clock: { [weak bed] in bed?.now ?? BandBed.now })
+        paths.band.isOn = { true }
+        try await open(joined: false)
+        XCTAssertNotNil(first)
+        XCTAssertEqual(BandRestore.candidates(in: try XCTUnwrap(paths.bandGridPage), laneCount: 0).map(\.id).sorted(), ["one", "two"])
+        XCTAssertEqual(restore(), .restored(2))
+        XCTAssertEqual(live(wa1116), ["band-one", "band-two"], "each once")
+        XCTAssertEqual(live(w1116), ["grid"])
+    }
+
+    /// A copy that was erased in the band while its original stayed on the grid (as above) does not keep the line from going back.
+    func testALineWhoseCopyWasErasedGoesBackAllTheSame() async throws {
+        try store()
+        var band = InkPage.empty(pageId: wa1116)
+        band.remove(ids: ["band-one"], at: 9)
+        try bed.store.save(band)
+        try await open(joined: true)
+        XCTAssertEqual(restore(), .restored(2))
+        XCTAssertEqual(live(wa1116), ["band-two", "band2-one"])
+        XCTAssertEqual(live(w1116), ["grid"])
     }
 
     /// A page that is not on the screen is not touched.

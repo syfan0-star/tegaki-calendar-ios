@@ -500,8 +500,10 @@ final class AllDayInkCanvasTests: XCTestCase {
         XCTAssertEqual(tapped, [nov16.adding(days: 3)])
         coordinator.fingerDoubleTapped(at: CGPoint(x: PaperSpec.weekGutter + 10, y: 20))
         XCTAssertEqual(doubled, [nov9])
-        XCTAssertEqual(coordinator.tapRecognizer.allowedTouchTypes, [NSNumber(value: UITouch.TouchType.direct.rawValue)], "the Pencil writes")
-        XCTAssertEqual(coordinator.doubleTapRecognizer.allowedTouchTypes, [NSNumber(value: UITouch.TouchType.direct.rawValue)])
+        for r in [coordinator.tapRecognizer, coordinator.doubleTapRecognizer, coordinator.barTapRecognizer] {
+            XCTAssertEqual(r.allowedTouchTypes, [UITouch.TouchType.direct, .indirectPointer].map { NSNumber(value: $0.rawValue) },
+                           "a finger, or a pointer's click as in 1.7; the Pencil writes")
+        }
     }
 
     /// 「指でも書く」: a finger's short stroke is a line, not a tap that opens the create sheet (UIKit's tap lets the finger go 45 pt);
@@ -566,9 +568,12 @@ final class AllDayInkCanvasTests: XCTestCase {
         XCTAssertFalse(coordinator.takes(coordinator.barTapRecognizer, .pencil, at: on))
         XCTAssertFalse(coordinator.barTapRecognizer.allowedTouchTypes.contains(NSNumber(value: UITouch.TouchType.pencil.rawValue)))
         for r in [coordinator.tapRecognizer, coordinator.doubleTapRecognizer] {
-            XCTAssertFalse(coordinator.takes(r, .direct, at: on))
-            XCTAssertTrue(coordinator.takes(r, .direct, at: beside))
-            XCTAssertTrue(coordinator.takes(r, .direct, at: below))
+            for type in [UITouch.TouchType.direct, .indirectPointer] {
+                XCTAssertFalse(coordinator.takes(r, type, at: on))
+                XCTAssertTrue(coordinator.takes(r, type, at: beside))
+                XCTAssertTrue(coordinator.takes(r, type, at: below))
+            }
+            XCTAssertFalse(coordinator.takes(r, .pencil, at: beside))
         }
         let drawing = container.canvas.drawingGestureRecognizer
         XCTAssertTrue(coordinator.takes(drawing, .pencil, at: on), "the Pencil writes on a bar")
@@ -616,6 +621,68 @@ final class AllDayInkCanvasTests: XCTestCase {
         coordinator.bars.menu = { _ in UIMenu(children: []) }
         XCTAssertNil(coordinator.barMenu(at: on), "no item, no menu")
         XCTAssertEqual(container.interactions.filter { $0 is UIContextMenuInteraction }.count, 1)
+    }
+
+    /// The palm or another finger on the band while the Pencil writes there, or a moment after: no menu, no card, no create sheet, and the
+    /// Pencil's line is not let go. A finger that writes and rests on a bar still gets its menu.
+    func testTheWritingHandOpensNothing() {
+        start(settings())
+        let recency = PencilRecency()
+        var now: TimeInterval = 10
+        recency.uptime = { now }
+        coordinator.pencil = BandPencil(writes: { recency.pencilWrites(within: $0) }, handTapped: { recency.tapIsTheWritingHands })
+        var opened: [String] = []
+        coordinator.bars = bars({ opened.append($0) }, menu: { UIMenu(children: [UIAction(title: $0) { _ in }]) })
+        let on = CGPoint(x: 80, y: 10), column = CGPoint(x: PaperSpec.weekGutter + 10, y: 20)
+        let menu = UIContextMenuInteraction(delegate: coordinator)
+        /// A finger comes down on a bar at `time` and lifts 0.1 s later: its menu while it rests, then its taps.
+        func finger(_ id: Int, at time: TimeInterval) -> (menu: Bool, taps: Int) {
+            now = time
+            recency.receive(.began(id: id, kind: .finger, at: on, time: time))
+            coordinator.touches.onChange(.down(.direct))
+            let shown = coordinator.barMenu(at: on) != nil
+            now = time + 0.1
+            recency.receive(.ended(id: id, kind: .finger, at: on, time: now, cancelled: false))
+            let before = opened.count + tapped.count + doubled.count
+            now += 0.4 // a column's tap waits for a second one
+            coordinator.barTapped(at: on, paper: CGPoint(x: 150, y: 20))
+            coordinator.fingerTapped(at: column)
+            coordinator.fingerDoubleTapped(at: column)
+            return (shown, opened.count + tapped.count + doubled.count - before)
+        }
+
+        recency.receive(.began(id: 1, kind: .pencil, at: on, time: 10))
+        coordinator.touches.onChange(.down(.pencil))
+        coordinator.canvasViewDidBeginUsingTool(container.canvas)
+        var palm = finger(2, at: 10.2)
+        XCTAssertFalse(palm.menu)
+        XCTAssertEqual(palm.taps, 0)
+        coordinator.contextMenuInteraction(menu, willDisplayMenuFor: UIContextMenuConfiguration(identifier: nil), animator: nil)
+        XCTAssertTrue(model.penDown, "the Pencil is still down: its line is not let go")
+        XCTAssertTrue(container.canvas.drawingGestureRecognizer.isEnabled)
+
+        now = 12
+        recency.receive(.ended(id: 1, kind: .pencil, at: on, time: now, cancelled: false))
+        coordinator.canvasViewDidEndUsingTool(container.canvas)
+        palm = finger(3, at: 12.3)
+        XCTAssertFalse(palm.menu)
+        XCTAssertEqual(palm.taps, 0, "it lifted 0.4 s after the Pencil, however late its tap is told")
+        palm = finger(4, at: 13.3)
+        XCTAssertFalse(palm.menu, "1.3 s after")
+        XCTAssertEqual(palm.taps, 3)
+        palm = finger(5, at: 14)
+        XCTAssertTrue(palm.menu)
+        XCTAssertEqual(palm.taps, 3)
+
+        // 「指でも書く」: the resting finger writes; the menu that comes ends its line.
+        coordinator.update(settings(finger: true))
+        now = 20
+        recency.receive(.began(id: 6, kind: .finger, at: on, time: now))
+        coordinator.touches.onChange(.down(.direct))
+        coordinator.canvasViewDidBeginUsingTool(container.canvas)
+        XCTAssertNotNil(coordinator.barMenu(at: on))
+        coordinator.contextMenuInteraction(menu, willDisplayMenuFor: UIContextMenuConfiguration(identifier: nil), animator: nil)
+        XCTAssertFalse(model.penDown)
     }
 
     // MARK: The lasso

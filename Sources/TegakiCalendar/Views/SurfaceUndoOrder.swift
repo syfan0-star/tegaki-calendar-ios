@@ -36,6 +36,9 @@ struct SurfaceUndoOrder: Equatable {
         undone.removeAll()
     }
 
+    /// Lines moved from one surface to another outside every history: what was taken back cannot come again.
+    mutating func redoEnds() { undone.removeAll() }
+
     /// ↶: the surface to undo (the newest whose undo can go now), moved to the taken-back side. The entries above it of surfaces
     /// that cannot go now keep their places (a margin under a pen waits for its lift, §3.10; the next ↶ asks them again). nil:
     /// nothing to undo.
@@ -120,6 +123,11 @@ final class SurfaceUndoBook {
     func wrote(on surface: UndoSurface) {
         order.wrote(on: surface)
         onChange?(surface)
+    }
+
+    func redoEnds() {
+        order.redoEnds()
+        onChange?(nil)
     }
 
     /// The surface has nothing to undo or redo any more; it stays registered.
