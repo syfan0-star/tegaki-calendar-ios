@@ -145,6 +145,10 @@ struct EventCardModel: Equatable {
         }
     }
 
+    /// The alarms in one line, between middle dots in every language (the lead's decision 5 of int3): an alarm may hold a comma
+    /// itself (「1 hour, 30 minutes before」), and a comma between them would make its parts look like alarms of their own.
+    static func alarmLine(_ texts: [String]) -> String { texts.joined(separator: " \u{00B7} ") }
+
     /// The chip texts in order (the tests).
     var chipTexts: [String] { chips.map(\.text) }
 }
@@ -331,7 +335,7 @@ struct EventCardView<Margin: View>: View {
                         Label(url.absoluteString, systemImage: "link").lineLimit(2)
                     }
                 case .alarms(let texts):
-                    Label(texts.joined(separator: ", "), systemImage: "bell")
+                    Label(EventCardModel.alarmLine(texts), systemImage: "bell")
                 case .repeats(let text):
                     Label(text, systemImage: "repeat")
                 }
