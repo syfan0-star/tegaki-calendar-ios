@@ -688,7 +688,7 @@ V と S が D1v・D1c で足す仮の訳は、この表の字にします（D2 �
 
 ## 14. 1.8 の語（カード・余白・終日の欄・書類・目次・いまここ・元のページ）
 
-[R1_8_CONTRACT.md](../R1_8_CONTRACT.md) §7.1 の語です（2026-12-23、書いた人は D2 の役 X、枝 `r18-w-xt`）。使う所は、カードのキー（`app-D.json`・`app-F.json`・`app-P.json` の 50 行）と、ページの呼び方（`kit-K.json` の `kit.budget.page.weekBand`・`dayBand`・`dayCard`・`eventCard`）です。D2 で足すキー（`band.*`・`day.spoken.*`・`relief.*`）も、この表の語を使ってください。訳し戻しと判定は `REVIEW.md` の 31 です（元を見ない逆翻訳はまだ）。母語の人の確認が無いことは、上の「正直に書くこと」のとおりです。
+[R1_8_CONTRACT.md](../R1_8_CONTRACT.md) §7.1 の語です（2026-12-23、書いた人は D2 の役 X、枝 `r18-w-xt`）。使う所は、カードのキー（`app-D.json`・`app-F.json`・`app-P.json` の 50 行）と、ページの呼び方（`kit-K.json` の `kit.budget.page.weekBand`・`dayBand`・`dayCard`・`eventCard`）です。D2 で足すキー（`band.*`・`day.spoken.*`・`relief.*`）も、この表の語を使ってください。訳し戻しと判定は `REVIEW.md` の 31 です（元を見ない逆翻訳は 31.13）。母語の人の確認が無いことは、上の「正直に書くこと」のとおりです。
 
 ### 14.1 語
 
