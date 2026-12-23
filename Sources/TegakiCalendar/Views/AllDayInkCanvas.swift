@@ -350,6 +350,10 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         // A tap on the status bar stays the paper's (UIKit asks no one when two scroll views would answer).
         canvas.scrollsToTop = false
         canvas.showsHorizontalScrollIndicator = false
+        // The columns and their title lie under this scroll view: the system's soft edge would blur them.
+        if #available(iOS 26.0, *) {
+            for edge in [canvas.topEdgeEffect, canvas.bottomEdgeEffect, canvas.leftEdgeEffect, canvas.rightEdgeEffect] { edge.isHidden = true }
+        }
         canvas.isDirectionalLockEnabled = true
         canvas.maximumSupportedContentVersion = .version1
         // The paper's pinch sets the zoom; none begins here.

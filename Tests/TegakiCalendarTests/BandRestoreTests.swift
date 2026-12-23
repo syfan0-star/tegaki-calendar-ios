@@ -1,6 +1,7 @@
 @_spi(SpanLedger) import InkModel
 import Layout
 import PencilKit
+import SwiftUI
 import XCTest
 @testable import TegakiCalendar
 
@@ -355,6 +356,17 @@ final class BandRestoreBookTests: XCTestCase {
         for id in ids { page.add(BandBed.stroke(id, cell: .grid, x: 300, y: 20)) }
         page.updatedAt = updatedAt
         return page
+    }
+
+    /// The question hangs under a row of 32 pt: its words (the other device's warning among them) are whole however little room it is told.
+    func testTheQuestionIsNeverCut() {
+        let strokes = [BandBed.stroke("x", cell: .grid, x: 300, y: 20)]
+        for width in [320, 420] as [CGFloat] {
+            let host = UIHostingController(rootView: BandRestoreQuestion(strokes: strokes, onRestore: {}, onCancel: {}))
+            let whole = host.sizeThatFits(in: CGSize(width: width, height: 2_000)).height
+            XCTAssertGreaterThan(whole, 100)
+            XCTAssertEqual(host.sizeThatFits(in: CGSize(width: width, height: 16)).height, whole, accuracy: 0.5)
+        }
     }
 
     func testTheLinesAreLookedForOnceForEachState() {

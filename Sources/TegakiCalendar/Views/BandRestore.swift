@@ -287,6 +287,8 @@ struct BandRestoreQuestion: View {
             }
             .buttonStyle(.bordered)
         }
+        // The panel hangs under a row of 32 pt: its words are never cut to what the row has (the other device's warning is among them).
+        .fixedSize(horizontal: false, vertical: true)
         .padding(12)
         .frame(maxWidth: 420, alignment: .leading)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))

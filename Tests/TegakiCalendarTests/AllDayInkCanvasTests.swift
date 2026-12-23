@@ -224,6 +224,15 @@ final class AllDayInkCanvasTests: XCTestCase {
 
     private func live(_ id: String) -> Int { session.page(id)?.liveStrokeCount ?? -1 }
 
+    /// Nothing of the system blurs the band under its canvas, and the status bar's tap is the paper's.
+    func testTheBandIsSeenThroughItsCanvas() {
+        start(settings())
+        XCTAssertFalse(container.canvas.scrollsToTop)
+        guard #available(iOS 26.0, *) else { return }
+        let canvas = container.canvas
+        XCTAssertEqual([canvas.topEdgeEffect, canvas.bottomEdgeEffect, canvas.leftEdgeEffect, canvas.rightEdgeEffect].map(\.isHidden), [true, true, true, true])
+    }
+
     // MARK: The place
 
     /// x and zoom are the paper's: the canvas's lu lie under the paper's lu, at the first layout, zoomed in and while centred.
