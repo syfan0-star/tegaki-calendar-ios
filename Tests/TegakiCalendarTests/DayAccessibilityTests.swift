@@ -689,6 +689,36 @@ final class DayAccessibilityTests: XCTestCase {
         XCTAssertTrue(log.posted.last! === bar)
     }
 
+    /// The joined months show a day at their seam twice, and an event's bar has an element in each week and page: made again under a card, the
+    /// focus goes to the one that lies where VoiceOver was, not to the first of them.
+    func testTheFocusGoesBackToTheNearerOfTwo() throws {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+            throw XCTSkip("the test host has no window scene")
+        }
+        let window = UIWindow(windowScene: scene)
+        let canvas = UIScrollView(frame: CGRect(x: 0, y: 0, width: 300, height: 300))
+        window.addSubview(canvas)
+        window.isHidden = false
+        defer { window.isHidden = true }
+        func made(_ label: String, moved: CGFloat = 0) -> [UIAccessibilityElement] {
+            let left = CGRect(x: 0, y: 200, width: 20, height: 20), right = CGRect(x: 150 + moved, y: 10 + moved, width: 20, height: 20)
+            return DayAccessibility.elements([item("day:2027-03-01", left, label), item("day:2027-03-01", right, label)], zoom: 1, container: canvas) { _, _, _ in true }
+                + EventAccessibility.elements([item("e1", left, label), item("e1", right, label)], zoom: 1, container: canvas) { _, _ in true }
+        }
+        for index in 0..<4 {
+            let log = Focus(), focus = focus(log)
+            let old = made("a")
+            canvas.accessibilityElements = old
+            log.now = old[index]
+            focus.cardShown(true)
+            // The event moved a little: its new elements lie beside the old ones.
+            let new = made("b", moved: 6)
+            canvas.accessibilityElements = new
+            focus.cardShown(false)
+            XCTAssertTrue(log.posted.last! === new[index], "element \(index)")
+        }
+    }
+
     // MARK: The screen
 
     /// The screen hands the days to both canvases and the heading, whatever 「立体のマス」 says (§3.14: the taps open the cards
@@ -699,8 +729,18 @@ final class DayAccessibilityTests: XCTestCase {
         XCTAssertEqual(count("daySpoken: reliefDaySpoken(joined: joined),"), 1)
         XCTAssertEqual(count("DayAccessibility.elements(items, zoom: zoom, container: canvas) { reliefDaySpoke($0, $1, from: $2, joined: joined) }"), 1)
         XCTAssertEqual(count(".environment(\\.daySpokenHeader, reliefSpokenHeader)"), 1)
-        XCTAssertEqual(count("DayAccessibility.speaks(voiceOver: voiceOverOn, switchControl: UIAccessibility.isSwitchControlRunning, "
+        XCTAssertEqual(count("DayAccessibility.speaks(voiceOver: voiceOverOn, switchControl: switchControlOn, "
                              + "screenshot: ScreenshotMode.isActive)"), 1)
+        // Both are the environment's, which draws the screen again when one is turned on or off while the app runs.
+        XCTAssertEqual(count("@Environment(\\.accessibilityVoiceOverEnabled) private var voiceOverOn"), 1)
+        XCTAssertEqual(count("@Environment(\\.accessibilitySwitchControlEnabled) private var switchControlOn"), 1)
+        XCTAssertEqual(count("isSwitchControlRunning"), 0)
+        // With 「立体のマス」 off too: no way to the days' names asks for the relief.
+        for from in ["private var reliefDaysSpeak: Bool", "private func reliefDaySpoken(joined: Bool)", "private var reliefSpokenHeader: DaySpokenHeader?",
+                     "private func reliefDaySpoke("] {
+            let body = try XCTUnwrap(code.components(separatedBy: from).dropFirst().first?.components(separatedBy: " private ").first, from)
+            for asks in ["reliefStyle", "reliefOn", "ReliefSettings", "relief ==", "relief !="] { XCTAssertFalse(body.contains(asks), "\(from) asks \(asks)") }
+        }
         XCTAssertEqual(count(".onAppear { spokenFocus.follow(flipCard.$state.map(\\.isShown)) }"), 1)
         // Under a card the screen is not read; with nobody to read it, nothing changes (the UI tests' tree).
         XCTAssertEqual(count(".accessibilityAddTraits(flipCard.isShown && reliefDaysSpeak ? .isModal : [])"), 1)

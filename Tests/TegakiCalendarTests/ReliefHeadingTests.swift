@@ -93,6 +93,34 @@ final class ReliefHeadingTests: XCTestCase {
         XCTAssertEqual(off.hex(890, 20), "#fffdf8")
     }
 
+    /// An iPhone's week, seven columns of about 50 pt: today's weekday and its circle stand in the middle of their small slab, clear of
+    /// both edges, in Japanese and in a language of two letters; with the relief off the heading is as wide as it was.
+    func testTheWeeksWordsStandClearOfASmallSlabsEdges() throws {
+        for language in [UILanguage.ja, .en] {
+            for zoom in [0.24, 0.28] as [CGFloat] {
+                let width: CGFloat = 402, column = PaperSpec.weekColumnWidth * zoom
+                let viewport = PaperViewport(offsetX: 0, zoom: zoom, width: width)
+                let level = ReliefStyle(dayLevels: [wednesday: .two])
+                let heading = try picture(StickyHeaderView(paper: week(), now: now, viewport: viewport, language: language, onDayTap: { _ in },
+                                                           onMonthTap: { _ in }, relief: level), width: width, dark: false)
+                let left = Int((PaperSpec.weekGutter * zoom + 2 * column).rounded()), right = Int((PaperSpec.weekGutter * zoom + 3 * column).rounded())
+                // Blue is only the weekday's word, today's circle and its number's edge.
+                let blue = (left..<right).filter { x in
+                    (6..<42).contains { y in
+                        let i = (y * heading.width + x) * 4
+                        return Int(heading.bytes[i]) < 150 && heading.bytes[i + 2] > 180
+                    }
+                }
+                let first = try XCTUnwrap(blue.first) - left, last = right - 1 - (try XCTUnwrap(blue.last))
+                // The overview is .28; .24 is the smallest one, with the row of the older handwriting under the band.
+                let clear = zoom > 0.25 || language == .ja ? 4 : 2
+                XCTAssertGreaterThanOrEqual(first, clear, "\(language) at \(zoom): the weekday")
+                XCTAssertGreaterThanOrEqual(last, clear, "\(language) at \(zoom): the circle")
+                XCTAssertEqual(CGFloat(first), CGFloat(last), accuracy: 4, "\(language) at \(zoom): in the middle")
+            }
+        }
+    }
+
     // MARK: - The month's weekday row
 
     /// The words of the row on its ground in both looks: 4.5 : 1 or more.

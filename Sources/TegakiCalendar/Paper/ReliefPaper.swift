@@ -899,7 +899,7 @@ enum ReliefPaper {
         ctx.restoreGState()
         strokeEdge(ctx, path: path, tint: tint, relief: relief, zoom: zoom)
         if state.current {
-            let ring = 2 / max(zoom, 0.0001)
+            let ring = ringPoints(zoom: zoom) / max(zoom, 0.0001)
             ctx.saveGState()
             ctx.addPath(path)
             ctx.clip()
@@ -945,6 +945,9 @@ enum ReliefPaper {
             PaperText.drawLines(box.title, in: titleRect, font: titleFont, color: text, maxLines: 2, lineHeight: lineHeight)
         }
     }
+
+    /// The ring of the event in progress (pt on the screen): 2, thinner on a page made small, where a box is hardly 20 pt wide【仮】.
+    static func ringPoints(zoom: CGFloat) -> CGFloat { min(2, max(1.25, 4 * zoom)) }
 
     /// The now line in the relief red (`ReliefPalette.nowLine`), 2 pt with its dot, above the event slabs (§3.12, RF-29).
     static func drawNowLine(_ ctx: CGContext, line: NowLine, dotRadius: CGFloat, zoom: CGFloat) {

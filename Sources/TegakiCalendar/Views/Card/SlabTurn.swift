@@ -15,13 +15,26 @@ final class SlabPicture: UIView {
     let face: UIView
     private let side = CALayer()
     private let shade = UIView()
+    /// The back of a face with round corners, as far behind it as the side is deep; the card's shadow lies on it.
+    private let back = UIView()
 
-    /// `face` in place of itself: the same frame, untransformed. `depth`: how far the side goes back (pt; 0: none is drawn).
-    init(_ face: UIView, depth: CGFloat) {
+    /// `face` in place of itself: the same frame, untransformed. `depth`: how far the side goes back (pt; 0: none is drawn). `corner`: the
+    /// face's round corners (pt): the straight side ends where they begin (it would stand beside them like a post), the back goes round.
+    init(_ face: UIView, depth: CGFloat, corner: CGFloat = 0) {
         self.face = face
         super.init(frame: face.frame)
         isUserInteractionEnabled = false
         face.frame = bounds
+        if corner > 0 {
+            back.frame = bounds
+            back.backgroundColor = depth > 0 ? ReliefInk.slabSide : .clear
+            back.layer.cornerRadius = corner
+            back.layer.cornerCurve = .continuous
+            back.layer.zPosition = -depth
+            addSubview(back)
+            shade.layer.cornerRadius = corner
+            shade.layer.cornerCurve = .continuous
+        }
         addSubview(face)
         shade.frame = bounds
         shade.backgroundColor = ReliefInk.shadowBrown
@@ -32,7 +45,7 @@ final class SlabPicture: UIView {
         addSubview(shade)
         guard depth > 0 else { return }
         side.backgroundColor = ReliefInk.slabSide.cgColor
-        side.bounds = CGRect(x: 0, y: 0, width: depth, height: bounds.height)
+        side.bounds = CGRect(x: 0, y: 0, width: depth, height: max(0, bounds.height - 2 * corner))
         side.anchorPoint = CGPoint(x: 1, y: 0.5)
         side.position = CGPoint(x: 0, y: bounds.midY)
         side.transform = CATransform3DMakeRotation(-.pi / 2, 0, 1, 0)
@@ -43,12 +56,45 @@ final class SlabPicture: UIView {
         nil
     }
 
-    /// How far back the side goes (pt; the tests).
+    /// How far back the side goes, and how tall it is (pt; the tests).
     var depth: CGFloat { side.superlayer == nil ? 0 : side.bounds.width }
+    var sideHeight: CGFloat { side.bounds.height }
 
     /// How dark the face is, turned by `degrees` (0: facing the light; 90: on its edge).
     func turned(_ degrees: CGFloat, plan: MotionPlan) {
         shade.alpha = Self.shade(degrees, plan: plan)
+    }
+
+    /// The strength of the dark over the face (0…1).
+    var dark: CGFloat {
+        get { shade.alpha }
+        set { shade.alpha = newValue }
+    }
+
+    /// `layer`'s shadow goes on under the picture (the card's own is not in its picture); `shadow` 0 takes it away.
+    func takeShadow(of layer: CALayer) {
+        back.layer.shadowColor = layer.shadowColor
+        back.layer.shadowRadius = layer.shadowRadius
+        back.layer.shadowOffset = layer.shadowOffset
+        back.layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: back.layer.cornerRadius).cgPath
+        back.layer.shadowOpacity = layer.shadowOpacity
+    }
+
+    var shadow: Float {
+        get { back.layer.shadowOpacity }
+        set { back.layer.shadowOpacity = newValue }
+    }
+
+    /// Stands still where its motion has brought it.
+    func hold() {
+        for layer in [layer, shade.layer, face.layer] {
+            if let shown = layer.presentation() {
+                layer.transform = shown.transform
+                layer.opacity = shown.opacity
+                layer.shadowOpacity = shown.shadowOpacity
+            }
+            layer.removeAllAnimations()
+        }
     }
 
     static func shade(_ degrees: CGFloat, plan: MotionPlan) -> CGFloat {
@@ -70,6 +116,12 @@ final class SlabLight: UIView {
         light.layer.cornerCurve = .continuous
         card.addSubview(light)
         light.start(plan.turnShade, duration)
+    }
+
+    /// How strong the dark over `card` is now (0…1 of the plan's shade; 0 without a light).
+    static func strength(over card: UIView) -> CGFloat {
+        let light = card.subviews.last { $0 is SlabLight }
+        return CGFloat(light?.layer.presentation()?.opacity ?? 0)
     }
 
     private override init(frame: CGRect) {

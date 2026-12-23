@@ -153,7 +153,7 @@ struct StickyHeaderView: View {
                             weekDayNumber(number, label, tone: tone)
                         }
                     } else {
-                        HStack(spacing: 4) {
+                        HStack(spacing: isTightWeek ? (label.isToday ? 2 : 3) : 4) {
                             if showsWeekday {
                                 weekDayWeekday(label, tone: tone)
                             }
@@ -191,16 +191,16 @@ struct StickyHeaderView: View {
 
     private func weekDayWeekday(_ label: DateLabel, tone: Color?) -> some View {
         Text(PaperWords.weekColumnWeekday(label.day.weekday, columnWidth: viewport.width(ofPaper: PaperSpec.weekColumnWidth), language))
-            .font(.system(size: 12, weight: label.isToday ? .bold : .medium))
+            .font(.system(size: isTightWeek ? 11 : 12, weight: label.isToday ? .bold : .medium))
             .foregroundStyle(label.isToday ? accentColor : (tone ?? ink2))
     }
 
     private func weekDayNumber(_ number: String, _ label: DateLabel, tone: Color?) -> some View {
         Text(number)
-            .font(.system(size: 18, weight: .semibold).monospacedDigit())
+            .font(.system(size: isTightWeek ? 17 : 18, weight: .semibold).monospacedDigit())
             .foregroundStyle(label.isToday ? Color.white : (tone ?? ink1))
-            .padding(.horizontal, 6)
-            .frame(minWidth: 30, minHeight: 30)
+            .padding(.horizontal, isTightWeek ? (label.isToday ? 2 : 0) : 6)
+            .frame(minWidth: isTightWeek ? (label.isToday ? tightCircle : nil) : 30, minHeight: isTightWeek ? tightCircle : 30)
             .background(label.isToday ? Capsule().fill(accentColor) : nil)
     }
 
@@ -1148,6 +1148,12 @@ struct StickyHeaderView: View {
             ReliefHeaderSlab(level: level, small: hasSmallSlabs)
         }
     }
+
+    /// 1.8: the weekday and the number stand closer on a small slab, so neither touches its edge (an iPhone's columns are about 50 pt).
+    private var isTightWeek: Bool { relief != nil && paper.kind == .week && hasSmallSlabs }
+
+    /// Today's circle there: smaller beside a sign of two letters (en, de, fr).
+    private var tightCircle: CGFloat { DateText.weekdays(.letter, language).contains { $0.count > 1 } ? 24 : 26 }
 
     /// The dates' columns are narrow at this zoom: small slabs.
     private var hasSmallSlabs: Bool {

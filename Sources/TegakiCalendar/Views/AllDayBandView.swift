@@ -146,7 +146,7 @@ struct AllDayBandView: View {
     }
 
     /// The width (lu) of the paper under the band: the window's, or one page's.
-    private var paperWidth: CGFloat { span?.size.width ?? ZoomPolicy.paperWidth(bandKind) }
+    var paperWidth: CGFloat { span?.size.width ?? ZoomPolicy.paperWidth(bandKind) }
 
     /// 1.8 (§3.11): the heights of this band with the writable row, for handwriting down to `inkBottom` (lu; nil: none); `before`, the row
     /// as it was last drawn, and `under`: `BandInkFrame`.
@@ -294,7 +294,9 @@ struct AllDayBandView: View {
                 .font(.system(size: AllDayBandMetrics.labelPoints))
                 .foregroundStyle(ink3)
                 .lineLimit(1)
-                .padding(.trailing, Self.textPad)
+                // 1.8: with the relief on the whole word, smaller in a narrow column, as the hours under it are.
+                .minimumScaleFactor(relief == nil ? 1 : 0.5)
+                .padding(.trailing, relief == nil ? Self.textPad : min(Self.textPad, gutterWidth * 0.12))
                 .frame(width: gutterWidth, height: metrics.lane, alignment: .trailing)
                 .clipped()
                 .accessibilityHidden(true)

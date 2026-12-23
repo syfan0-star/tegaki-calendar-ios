@@ -69,6 +69,136 @@ final class SlabTurnTests: XCTestCase {
         XCTAssertFalse(controller.state.isShown)
     }
 
+    /// The card on its way back has its round corners' own back behind it: the straight side ends where they begin, and the dark over its
+    /// face is as round. The shadow it had goes on under it and fades; a slab of the paper has straight corners and no back.
+    func testTheCardsSideEndsAtItsCorners() throws {
+        let (window, controller, view) = try rig()
+        defer { controller.closeNow(); window.isHidden = true }
+        controller.open(ReliefCardOpening(subject: .event("e"), source: .box, from: place))
+        let slab = try XCTUnwrap(slabs(in: view).last)
+        XCTAssertEqual(slab.sideHeight, place.height)
+        XCTAssertEqual(slab.subviews.count, 2, "its face and its dark")
+        RunLoop.main.run(until: Date().addingTimeInterval(1.2))
+        controller.close()
+        let back = try XCTUnwrap(slabs(in: view).last)
+        XCTAssertEqual(back.sideHeight, back.bounds.height - 2 * FlipCardHostView.corner)
+        XCTAssertEqual(back.subviews.map(\.layer.cornerRadius), [FlipCardHostView.corner, 0, FlipCardHostView.corner], "its back, its face (cut by itself), its dark")
+        XCTAssertEqual(back.subviews[0].layer.zPosition, -back.depth)
+        let shadow = try XCTUnwrap(back.subviews[0].layer.animation(forKey: "shadowOpacity") as? CABasicAnimation, "it fades with the turn")
+        XCTAssertEqual(shadow.fromValue as? Float ?? 0, 0.25, accuracy: 0.001)
+        XCTAssertEqual(back.shadow, 0)
+    }
+
+    /// The turn as it is on the screen now; nil before the first picture of it.
+    private func turn(of view: UIView) -> CGFloat? { (view.layer.presentation()?.transform).map(FlipCardHostView.degrees) }
+
+    /// Lets the turn go on until `there` says it is where the test wants it (these tests' window runs five times slower).
+    private func wait(until there: () -> Bool) {
+        for _ in 0..<1_500 where !there() { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+    }
+
+    /// Where the motion just given to `view` begins, as its first picture shows it.
+    private func begins(_ view: UIView) throws -> CGFloat {
+        let old = view.layer.presentation()?.transform ?? CATransform3DIdentity
+        CATransaction.flush()
+        wait { view.layer.presentation().map { !CATransform3DEqualToTransform($0.transform, old) } == true }
+        return try XCTUnwrap(turn(of: view))
+    }
+
+    func testTheTurnsAngle() {
+        let card = CGRect(x: 50, y: 60, width: 700, height: 900)
+        for degrees in [-90.0, -50, 0, 30, 90] as [CGFloat] {
+            let t = FlipCardHostView.transform(from: card, to: CGRect(x: 600, y: 100, width: 100, height: 80), m34: MotionPlan.full.m34, degrees: degrees)
+            XCTAssertEqual(FlipCardHostView.degrees(t), degrees, accuracy: 0.01)
+        }
+    }
+
+    /// The card on its way back goes straight to its slab: the way is its centre's and only the turn its transform's. With both in the transform
+    /// the screen showed it swing out as far as an iPad's edge and come back (seen in the pictures; the layer's own presentation did not show it,
+    /// so what the motion is given is looked at first).
+    func testTheCardGoesStraightBack() throws {
+        let (window, controller, view) = try rig()
+        defer { controller.closeNow(); window.isHidden = true }
+        window.layer.speed = 0.2
+        controller.open(ReliefCardOpening(subject: .event("e"), source: .box, from: place))
+        let card = try XCTUnwrap(view.subviews.first { !($0 is SlabPicture) && $0.layer.cornerRadius == FlipCardHostView.corner })
+        wait { controller.state.phase == .open }
+        XCTAssertEqual(try XCTUnwrap(turn(of: card)), 0, accuracy: 0.5)
+        controller.close()
+        let picture = try XCTUnwrap(slabs(in: view).last)
+        XCTAssertEqual(picture.bounds.size, card.bounds.size)
+        let from = card.center, to = CGPoint(x: place.midX, y: place.midY)
+        XCTAssertEqual(picture.center.x, to.x, accuracy: 0.01)
+        XCTAssertEqual(picture.center.y, to.y, accuracy: 0.01)
+        XCTAssertEqual(picture.layer.transform.m41, 0, accuracy: 0.01, "no way in the turn")
+        XCTAssertEqual(picture.layer.transform.m42, 0, accuracy: 0.01)
+        var seen = 0
+        wait {
+            guard picture.superview != nil, let shown = picture.layer.presentation() else { return picture.superview == nil }
+            // Where the middle of the card is on the screen: its place and what its transform still moves it.
+            let turned = FlipCardHostView.settled(shown.transform)
+            let middle = CGPoint(x: shown.position.x + turned.move.x, y: shown.position.y + turned.move.y)
+            let along = (middle.y - from.y) / (to.y - from.y)
+            XCTAssertEqual(middle.x, from.x + (to.x - from.x) * along, accuracy: 3, "at \(along)")
+            XCTAssertGreaterThan(along, -0.01)
+            XCTAssertLessThan(along, 1.01)
+            seen += 1
+            return false
+        }
+        XCTAssertGreaterThan(seen, 10)
+    }
+
+    /// Closed while the slab is still turning over: the same slab turns back from where it is and sits down on its place.
+    func testClosedOnItsFirstHalfTheSlabTurnsBack() throws {
+        let (window, controller, view) = try rig()
+        defer { controller.closeNow(); window.isHidden = true }
+        window.layer.speed = 0.2
+        controller.open(ReliefCardOpening(subject: .event("e"), source: .box, from: place))
+        let slab = try XCTUnwrap(slabs(in: view).last)
+        wait { turn(of: slab).map { $0 > 20 } == true }
+        let before = try XCTUnwrap(turn(of: slab))
+        XCTAssertGreaterThan(before, 20)
+        XCTAssertLessThan(before, 80, "its first half")
+        controller.close()
+        XCTAssertEqual(slabs(in: view), [slab], "it does not go at once")
+        XCTAssertEqual(FlipCardHostView.degrees(slab.layer.transform), 0, accuracy: 0.01)
+        XCTAssertEqual(try begins(slab), before, accuracy: 25, "from where it was")
+        wait { view.isHidden }
+        XCTAssertTrue(slabs(in: view).isEmpty)
+        XCTAssertTrue(view.isHidden, "nothing is left over the paper")
+        XCTAssertFalse(controller.state.isShown)
+    }
+
+    /// Closed while the card is still coming round: its picture begins at the card's own turn, not flat, and turns back the way it came;
+    /// the slab comes round from the other side. One that had come round goes on as every card.
+    func testClosedOnItsSecondHalfTheCardGoesOnFromItsTurn() throws {
+        for way in [CGFloat(-1), 1] {
+            let (window, controller, view) = try rig()
+            defer { controller.closeNow(); window.isHidden = true }
+            window.layer.speed = 0.2
+            controller.open(ReliefCardOpening(subject: .event("e"), source: .box, from: place))
+            let slab = try XCTUnwrap(slabs(in: view).last)
+            let card = try XCTUnwrap(view.subviews.first { !($0 is SlabPicture) && $0.layer.cornerRadius == FlipCardHostView.corner })
+            wait { way < 0 ? !card.isHidden && turn(of: card).map { $0 > -75 && $0 < -35 } == true : controller.state.phase == .open }
+            XCTAssertFalse(card.isHidden)
+            let before = try XCTUnwrap(turn(of: card)), shade = SlabLight.strength(over: card)
+            if way < 0 {
+                XCTAssertLessThan(before, -32, "still coming round")
+                XCTAssertGreaterThan(shade, 0.05)
+            }
+            controller.close()
+            let picture = try XCTUnwrap(slabs(in: view).last)
+            XCTAssertEqual(picture.bounds.size, card.bounds.size, "not the box around the turned card")
+            XCTAssertEqual(FlipCardHostView.degrees(picture.layer.transform), 90 * way, accuracy: 0.01)
+            XCTAssertEqual(try begins(picture), before, accuracy: 12)
+            wait { slabs(in: view) == [slab] }
+            XCTAssertEqual(slabs(in: view), [slab], "its other side")
+            XCTAssertEqual(try begins(slab), -90 * way, accuracy: 50, "from its other side")
+            wait { view.isHidden }
+            XCTAssertTrue(view.isHidden)
+        }
+    }
+
     /// The slab's empty place is the paper's: it darkens under the curtain, and a tap on it is a tap beside the card.
     func testTheHollowLiesUnderTheCurtain() throws {
         let (window, controller, view) = try rig()

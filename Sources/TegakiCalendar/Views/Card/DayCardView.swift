@@ -289,7 +289,8 @@ struct DayCardView<Margin: View>: View {
                 // The frame's header holds the grip, ‹ › and × (§3.5).
                 title
             }
-            CardPair {
+            // The link stands on the first row of the chips, however many rows they take.
+            CardPair(alignment: .firstTextBaseline) {
                 CardFlowLayout(spacing: 6) {
                     ForEach(model.chips) { chip in
                         Text(chipsShown || reduceMotion ? chip.text : chip.beforeRoll)
@@ -378,6 +379,8 @@ struct DayCardView<Margin: View>: View {
                 }
                 if let memo = event.memo {
                     CardMemoReader(memo: memo, nowBlock: nil) { minute in actions.goToTime(model.day, minute) }
+                        // The table of contents is a box of its own: it does not press on 「マップで開く」.
+                        .padding(.top, memo.contents.isEmpty ? 0 : 6)
                     Text(L.plural("card.readingTime", count: memo.readingMinutes, L.count(memo.readingMinutes)))
                         .font(.caption)
                         .foregroundStyle(CardLook.ink2)

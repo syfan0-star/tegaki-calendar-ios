@@ -471,6 +471,59 @@ final class BandRestoreBookTests: XCTestCase {
             XCTAssertGreaterThan(whole, 100)
             XCTAssertEqual(host.sizeThatFits(in: CGSize(width: width, height: 16)).height, whole, accuracy: 0.5)
         }
+        // At the largest text size both answers are still above an iPhone's tools (about 400 pt under the row).
+        let large = UIHostingController(rootView: BandRestoreQuestion(strokes: strokes, onRestore: {}, onCancel: {}).dynamicTypeSize(.accessibility5))
+        let height = large.sizeThatFits(in: CGSize(width: 386, height: 2_000)).height
+        XCTAssertLessThan(height, 400)
+        XCTAssertGreaterThan(height, 250, "larger than usual")
+    }
+
+    /// The row and its question are paper: in Dark Mode the lines' dark ink is read on the same light ground as in the light one; with the
+    /// relief on the row's ground ends where the paper ends and the desk lies beside it (§6.5, what to look at, 7).
+    func testTheRowAndItsQuestionArePaperInDarkModeToo() throws {
+        func picture<V: View>(_ view: V, dark: Bool) throws -> (width: Int, height: Int, pixels: [UInt8]) {
+            let renderer = ImageRenderer(content: view.environment(\.colorScheme, dark ? .dark : .light))
+            let cg = try XCTUnwrap(renderer.cgImage)
+            var bytes = [UInt8](repeating: 0, count: cg.width * cg.height * 4)
+            CGContext(data: &bytes, width: cg.width, height: cg.height, bitsPerComponent: 8, bytesPerRow: cg.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+            return (cg.width, cg.height, bytes)
+        }
+        let question = BandRestoreQuestion(strokes: [BandBed.stroke("x", cell: .grid, x: 300, y: 20)], onRestore: {}, onCancel: {}).frame(width: 380)
+        let light = try picture(question, dark: false), dark = try picture(question, dark: true)
+        XCTAssertEqual(light.pixels, dark.pixels, "the same panel in both")
+        let ground = (dark.height / 2 * dark.width + 6) * 4
+        XCTAssertEqual(Array(dark.pixels[ground..<ground + 3]), [0xff, 0xfe, 0xfc], "the slabs' paper")
+
+        // The paper's 300 pt in the middle of 500: the desk at both sides under the slip's level, with the relief off the paper everywhere.
+        func row(relief: Bool, dark: Bool) throws -> (left: String, paper: String, right: String) {
+            let viewport = PaperViewport(offsetX: -100, zoom: 0.5, width: 500)
+            let row = BandRestoreRow(strokes: [], asking: .constant(false), onOpen: {}, onClose: {}, onRestore: {},
+                                     ground: BandRestoreGround(relief: relief, paperWidth: 600, viewport: viewport)).frame(width: 500)
+            let p = try picture(row, dark: dark)
+            XCTAssertEqual(p.height, Int(BandRestoreRow.height))
+            func at(_ x: Int, _ y: Int) -> String {
+                let i = (y * p.width + x) * 4
+                return String(format: "#%02x%02x%02x", p.pixels[i], p.pixels[i + 1], p.pixels[i + 2])
+            }
+            return (at(2, 16), at(395, 0), at(490, 16))
+        }
+        let on = try row(relief: true, dark: true)
+        XCTAssertEqual(on.left, ReliefPalette.deskDark)
+        XCTAssertEqual(on.right, ReliefPalette.deskDark)
+        XCTAssertEqual(on.paper, ReliefPalette.paper)
+        XCTAssertEqual(try row(relief: true, dark: false).right, ReliefPalette.deskLight)
+        // At the largest text size the slip is still inside its 32 pt: above and below it there is only the row's ground.
+        let large = try picture(BandRestoreRow(strokes: [], asking: .constant(false), onOpen: {}, onClose: {}, onRestore: {},
+                                               ground: BandRestoreGround(relief: false)).frame(width: 380).padding(.vertical, 20)
+            .dynamicTypeSize(.accessibility5), dark: false)
+        XCTAssertEqual(large.height, Int(BandRestoreRow.height) + 40)
+        for y in [Int](4..<16) + [Int](58..<70) {
+            XCTAssertTrue(large.pixels[(y * large.width) * 4..<((y + 1) * large.width) * 4].allSatisfy { $0 == 0 }, "\(y): beside the row")
+        }
+        let off = try row(relief: false, dark: true)
+        XCTAssertEqual(off.left, off.right)
+        XCTAssertEqual(off.right, off.paper)
     }
 
     func testTheLinesAreLookedForOnceForEachState() {
