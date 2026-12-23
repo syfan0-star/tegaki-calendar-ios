@@ -236,6 +236,16 @@ final class ReliefCardGlueTests: XCTestCase {
         XCTAssertEqual(bed.engine.load(CardPageKey.dayCard(d2)).liveStrokes.count, 1)
     }
 
+    /// The measured width of the margin's slot and of a picture is kept in whole points: the rounding a layout leaves in it (as seen on
+    /// an iPhone's day card, another one each time) must not ask for another layout, or the card never comes to rest.
+    func testAMeasuredWidthIsKeptInWholePoints() {
+        for measured in [342, 342.0000000000019, 342.0000000000471, 341.9999999999981, 342.3333333333333, 342.6666666666667, 342.5] as [CGFloat] {
+            XCTAssertEqual(CardWidth.whole(measured), 342, "\(measured)")
+        }
+        XCTAssertEqual(CardWidth.whole(680), 680)
+        for none in [0, -1, CGFloat.nan, .infinity] { XCTAssertEqual(CardWidth.whole(none), 0) }
+    }
+
     /// The face that comes registers its margin before the one that goes leaves it: the row keeps the new one's.
     func testTheNextMarginsUndoOutlivesTheOneBefore() {
         final class Owner {}

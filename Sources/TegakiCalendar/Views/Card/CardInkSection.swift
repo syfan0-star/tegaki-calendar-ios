@@ -186,10 +186,7 @@ private struct CardInkPicture: View {
                 }
                 .animation(.easeOut(duration: Self.fade), value: drawn == nil)
             }
-            .background(GeometryReader { proxy in
-                Color.clear.onAppear { width = proxy.size.width }
-                    .onChange(of: proxy.size.width) { _, new in width = new }
-            })
+            .cardWidth($width)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white))
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             if !large, let source = group.source {
@@ -250,6 +247,27 @@ private struct CardInkPicture: View {
     private struct TaskKey: Equatable {
         var group: CardInkGroup
         var width: CGFloat
+    }
+}
+
+/// A width measured on the screen and kept for what is laid out with it (the margin, a group's picture).
+enum CardWidth {
+    /// In whole points, never wider than the place. The measured width carries the rounding of its place (342.0000000000019), another
+    /// one at every layout; kept as it is, each layout would ask for the next and the card would never come to rest.
+    static func whole(_ measured: CGFloat) -> CGFloat {
+        guard measured.isFinite, measured > 0 else { return 0 }
+        return (measured + 0.25).rounded(.down)
+    }
+}
+
+extension View {
+    /// Keeps this view's width in `width` (`CardWidth.whole`).
+    func cardWidth(_ width: Binding<CGFloat>) -> some View {
+        background(GeometryReader { proxy in
+            let measured = CardWidth.whole(proxy.size.width)
+            Color.clear.onAppear { width.wrappedValue = measured }
+                .onChange(of: measured) { _, new in width.wrappedValue = new }
+        })
     }
 }
 

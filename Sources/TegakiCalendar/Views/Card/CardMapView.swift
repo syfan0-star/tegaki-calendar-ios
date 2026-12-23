@@ -54,7 +54,8 @@ struct CardMapView: View {
                 .buttonStyle(.borderless)
             }
             .background(GeometryReader { proxy in
-                Color.clear.task(id: proxy.size.width) { await load(width: proxy.size.width) }
+                let width = CardWidth.whole(proxy.size.width)
+                Color.clear.task(id: width) { await load(width: width) }
             })
         }
     }

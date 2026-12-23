@@ -595,11 +595,7 @@ struct ReliefCardMarginSlot: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GeometryReader { proxy in
-            Color.clear
-                .onAppear { width = proxy.size.width }
-                .onChange(of: proxy.size.width) { _, new in width = new }
-        })
+        .cardWidth($width)
     }
 }
 
