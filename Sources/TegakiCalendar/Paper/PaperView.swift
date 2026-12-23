@@ -221,7 +221,10 @@ final class PaperView: UIView {
     /// sets it (`InkCanvasView.paperRelief`, R8-2). A different value redraws once, as `span`'s and `memoPaper`'s.
     var relief: ReliefStyle? = nil {
         didSet {
-            if relief != oldValue { setNeedsDisplay() }
+            guard relief != oldValue else { return }
+            // 1.7's pictures of the events that lie on items show the relief too (`PaperEventsSplit.Look.relief`).
+            madeSplit = nil
+            setNeedsDisplay()
         }
     }
 
@@ -268,7 +271,7 @@ final class PaperView: UIView {
     /// otherwise — then no layer is made and `draw` draws the whole page as before.
     private(set) var itemStage: PaperItemsStage?
 
-    /// `eventsSplit()` as last made; nil after a change of the content or the items.
+    /// `eventsSplit()` as last made; nil after a change of the content, the relief or the items.
     private var madeSplit: PaperEventsSplit?
 
     /// 1.7 (§3.10, 0q-60): `eventsSplit()` when `draw` made the picture this view holds; nil: it was made without items.
@@ -640,9 +643,9 @@ final class PaperView: UIView {
         let split: PaperEventsSplit
         if let span = span {
             split = PaperEventsSplit(pages: span.pages.enumerated().map { ($0.element, span.origin(ofSlot: $0.offset)) },
-                                     joined: span.pages.count > 1, pageWidth: span.pageWidth, items: itemPlacements, zoom: zoom)
+                                     joined: span.pages.count > 1, pageWidth: span.pageWidth, items: itemPlacements, zoom: zoom, relief: relief)
         } else {
-            split = PaperEventsSplit(pages: [(content, 0)], joined: false, pageWidth: content.size.width, items: itemPlacements, zoom: zoom)
+            split = PaperEventsSplit(pages: [(content, 0)], joined: false, pageWidth: content.size.width, items: itemPlacements, zoom: zoom, relief: relief)
         }
         madeSplit = split
         return split

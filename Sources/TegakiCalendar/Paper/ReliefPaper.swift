@@ -337,10 +337,11 @@ enum ReliefPaper {
     /// `MonthPaper.drawEvents` in relief: the all-day bars as thin slabs in the event's tint, the timed chips in the relief ink
     /// (the dot in the event's colour), with 1.7's underlay where they meet an item.
     static func drawMonthEvents(_ content: MonthPaperContent, relief: ReliefStyle, in ctx: CGContext, dirty: CGRect, zoom: CGFloat,
-                                under items: [CGRect]) {
+                                under items: [CGRect], onClear: Bool = false) {
         if !items.isEmpty {
-            PaperItemUnderlay.fill(ctx, events: content.bars.map(\.frame), corner: 4, items: items, dirty: dirty)
-            PaperItemUnderlay.fill(ctx, events: content.chips.compactMap { MonthPaper.chipTextBox($0, zoom: zoom) }, items: items, dirty: dirty)
+            PaperItemUnderlay.fill(ctx, events: content.bars.map(\.frame), corner: 4, items: items, dirty: dirty, onClear: onClear)
+            let near = content.chips.filter { chip in chip.frame.intersects(dirty) && items.contains { $0.intersects(chip.frame) } }
+            PaperItemUnderlay.fill(ctx, events: near.compactMap { MonthPaper.chipTextBox($0, zoom: zoom) }, items: items, dirty: dirty, onClear: onClear)
         }
         let size = PaperText.fontSize(PaperText.monthChip, zoom: zoom, readable: monthReadable)
         let inMonth = Set(content.labels.filter { $0.inMonth }.map { $0.day })
@@ -444,11 +445,15 @@ enum ReliefPaper {
     /// `ReliefPalette.edgeShare` over the ground, `pastEdgeShare` when over, the text's colour with 「コントラストを上げる」, §3.13),
     /// `ReliefPalette.increasedEdgeWidth` wide with 「コントラストを上げる」.
     private static func strokeEdge(_ ctx: CGContext, path: CGPath, tint: ReliefInk.Tint, relief: ReliefStyle, zoom: CGFloat) {
-        let width = (relief.increasedContrast ? ReliefPalette.increasedEdgeWidth : 0.5) / max(zoom, 0.0001)
         ctx.setStrokeColor(tint.edge.cgColor)
-        ctx.setLineWidth(width)
+        ctx.setLineWidth(edgeReach(relief, zoom: zoom) * 2)
         ctx.addPath(path)
         ctx.strokePath()
+    }
+
+    /// How far the edge of an event's face reaches out of it (lu): half the line's width.
+    static func edgeReach(_ relief: ReliefStyle, zoom: CGFloat) -> CGFloat {
+        (relief.increasedContrast ? ReliefPalette.increasedEdgeWidth : 0.5) / 2 / max(zoom, 0.0001)
     }
 
     // MARK: Year
@@ -817,20 +822,68 @@ enum ReliefPaper {
 
     // MARK: Week and day: the events part
 
+    /// What the drawing of some of a page's events takes from the relief (`PaperEventsSplit.Look`): one of 1.7's small pictures of
+    /// them stays while this does. The minute of `relief.now` is not in it, only what it makes of a box.
+    struct EventsLook: Equatable {
+        /// What a slab shows besides its box.
+        struct Slab: Equatable {
+            var level: ReliefLevel
+            var past: Bool
+            var current: Bool
+        }
+
+        var increasedContrast: Bool
+        var reduceTransparency: Bool
+        var slabs: [Slab]
+
+        @MainActor
+        init(_ boxes: [TimedEventBox], relief: ReliefStyle) {
+            increasedContrast = relief.increasedContrast
+            reduceTransparency = relief.reduceTransparency
+            slabs = boxes.map { box in
+                let state = ReliefPaper.state(of: box, relief: relief)
+                return Slab(level: ReliefPaper.level(of: box, relief: relief), past: state.past, current: state.current)
+            }
+        }
+    }
+
+    /// The level of an event's slab: at least one.
+    private static func level(of box: TimedEventBox, relief: ReliefStyle) -> ReliefLevel {
+        relief.eventRelief[box.eventId]?.level ?? .one
+    }
+
+    /// Where the shadow of `box` falls (lu), below the box by the drop; nil: it has none.
+    static func shadow(of box: TimedEventBox, relief: ReliefStyle, zoom: CGFloat) -> CGRect? {
+        guard !relief.reduceTransparency, box.frame.width > 0, box.frame.height > 0 else { return nil }
+        return ReliefShadow.rect(under: box.frame, level: level(of: box, relief: relief), zoom: zoom)
+    }
+
     /// `WeekPaper.drawEvents` / `DayPaper.drawEvents` in relief: 1.7's underlay, the event slabs, then the now line above them.
+    /// `beside`: slabs of the page that are not drawn here (1.7's small pictures of the events on items): no shadow lies on them.
     static func drawTimedEvents(_ layout: any PageLayout, kind: PageKind, relief: ReliefStyle, in ctx: CGContext, dirty: CGRect,
-                                zoom: CGFloat, under items: [CGRect]) {
+                                zoom: CGFloat, under items: [CGRect], onClear: Bool = false, beside: [CGRect] = []) {
         let boxes = layout.timedBoxes
         if !items.isEmpty {
-            PaperItemUnderlay.fill(ctx, events: boxes.map(\.frame), corner: eventCorner, items: items, dirty: dirty)
+            PaperItemUnderlay.fill(ctx, events: boxes.map(\.frame), corner: eventCorner, items: items, dirty: dirty, onClear: onClear)
         }
         let textSize = kind == .day ? PaperText.dayEvent : PaperText.weekEvent
         let readable = ZoomPolicy.readableZoom(kind)
         // The shadows first, all of them, so no shadow lies on another event's slab (§3.12: not over the event below).
-        if !relief.reduceTransparency {
-            for box in boxes where box.frame.intersects(dirty) && box.frame.width > 0 && box.frame.height > 0 {
-                let level = relief.eventRelief[box.eventId]?.level ?? .one
-                ReliefShadow.draw(ctx, under: box.frame, level: level, zoom: zoom)
+        for box in boxes {
+            guard let place = shadow(of: box, relief: relief, zoom: zoom), place.intersects(dirty) else { continue }
+            let others = beside.filter { $0.intersects(place) }
+            if others.isEmpty {
+                ReliefShadow.draw(ctx, under: box.frame, level: level(of: box, relief: relief), zoom: zoom)
+            } else {
+                ctx.saveGState()
+                for other in others {
+                    let corner = min(eventCorner, other.width / 2, other.height / 2)
+                    ctx.addRect(place.insetBy(dx: -1, dy: -1).union(other))
+                    ctx.addPath(CGPath(roundedRect: other, cornerWidth: corner, cornerHeight: corner, transform: nil))
+                    ctx.clip(using: .evenOdd)
+                }
+                ReliefShadow.draw(ctx, under: box.frame, level: level(of: box, relief: relief), zoom: zoom)
+                ctx.restoreGState()
             }
         }
         for box in boxes {
@@ -870,7 +923,7 @@ enum ReliefPaper {
         let frame = box.frame
         guard frame.intersects(dirty), frame.width > 0, frame.height > 0 else { return }
         let state = state(of: box, relief: relief)
-        let level = relief.eventRelief[box.eventId]?.level ?? .one
+        let level = level(of: box, relief: relief)
         let tint = ReliefInk.tint(hex: box.colorHex, past: state.past, increasedContrast: relief.increasedContrast)
         let (face, band) = eventGeometry(frame: frame, level: level, kind: kind)
         let radius = min(eventCorner, face.height / 2, face.width / 2)
@@ -989,6 +1042,20 @@ enum ReliefShadow {
                          resizingMode: .stretch)
     }()
 
+    /// How much smaller the image is drawn under `slab`: a box smaller than the image's two caps gets the whole image smaller
+    /// (squeezed, the caps would meet in a hard step).
+    private static func fit(_ slab: CGRect, _ z: CGFloat) -> CGFloat {
+        let least = 2 * (blur + corner) + 3
+        return min(1, slab.width * z / least, slab.height * z / least)
+    }
+
+    /// Where `draw` puts the shadow (lu): the slab's rectangle, lower by the drop, which is less than the image's margin (`blur`),
+    /// so that the edge of the shape in it stays behind the slab.
+    static func rect(under slab: CGRect, level: ReliefLevel, zoom: CGFloat) -> CGRect {
+        let z = max(zoom, 0.0001)
+        return slab.offsetBy(dx: 0, dy: min(CGFloat(level.rawValue + 2), blur * fit(slab, z) * 0.9) / z)
+    }
+
     /// Draws the shadow of a slab whose outline is `slab` (lu) into `ctx` (in paper units at `zoom`; made UIKit's current context
     /// for the image, as the events layer's `draw(in:)` does not): as wide as
     /// the slab (the blur fades out at its sides, as the sample's `0 4px 10px -6px`), dropped `level + 2` points on the screen
@@ -996,12 +1063,7 @@ enum ReliefShadow {
     static func draw(_ ctx: CGContext, under slab: CGRect, level: ReliefLevel, zoom: CGFloat) {
         let z = max(zoom, 0.0001)
         guard slab.width > 0, slab.height > 0 else { return }
-        // A box smaller than the image's two caps gets the whole image smaller: squeezed, the caps would meet in a hard step. The drop
-        // is then less than the image's margin (`blur`), so that the edge of the shape in it stays behind the slab.
-        let least = 2 * (blur + corner) + 3
-        let fit = min(1, slab.width * z / least, slab.height * z / least)
-        let drop = min(CGFloat(level.rawValue + 2), blur * fit * 0.9) / z
-        let rect = CGRect(x: slab.minX, y: slab.minY + drop, width: slab.width, height: slab.height)
+        let fit = fit(slab, z), rect = rect(under: slab, level: level, zoom: zoom)
         UIGraphicsPushContext(ctx)
         defer { UIGraphicsPopContext() }
         ctx.saveGState()

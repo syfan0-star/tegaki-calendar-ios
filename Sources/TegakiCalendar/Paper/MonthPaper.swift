@@ -40,7 +40,9 @@ enum MonthPaper: PaperRenderer {
     static func drawEvents(_ content: MonthPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView,
                            under items: [CGRect] = [], onClear: Bool = false) {
         // 1.8 (docs/R1_8_CONTRACT.md §3.12, §3.14): the relief paper (ReliefPaper.swift); nil, the default, draws on below as today.
-        if let relief = view.relief { return ReliefPaper.drawMonthEvents(content, relief: relief, in: ctx, dirty: dirty, zoom: zoom, under: items) }
+        if let relief = view.relief {
+            return ReliefPaper.drawMonthEvents(content, relief: relief, in: ctx, dirty: dirty, zoom: zoom, under: items, onClear: onClear)
+        }
         if !items.isEmpty {
             PaperItemUnderlay.fill(ctx, events: content.bars.map(\.frame), corner: 4, items: items, dirty: dirty, onClear: onClear)
             // Only the chips that meet an item here are measured (a text box lies inside its chip's frame).
