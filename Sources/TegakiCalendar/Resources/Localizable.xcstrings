@@ -1118,7 +1118,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Moved back to the all-day row"
+            "value" : "Moved back to the all-day area"
           }
         },
         "ja" : {
@@ -1154,7 +1154,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This page has no handwriting from the old all-day row."
+            "value" : "This page has no handwriting from the old all-day area."
           }
         },
         "ja" : {
@@ -1190,7 +1190,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Move this handwriting back to the all-day row? It will leave 0:00 on this page."
+            "value" : "Move this handwriting back to the all-day area? It will leave 0:00 on this page."
           }
         },
         "ja" : {
@@ -1226,7 +1226,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Handwriting from the old all-day row (restore)"
+            "value" : "Handwriting from the old all-day area (restore)"
           }
         },
         "ja" : {
