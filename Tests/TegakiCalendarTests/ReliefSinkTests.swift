@@ -57,7 +57,7 @@ final class ReliefSinkTests: XCTestCase {
             steps += book.ended(id: 1, time: 10.2, moved: points.last ?? 0, cancelled: false)
             XCTAssertFalse(steps.contains { if case .sink = $0 { return true } else { return false } }, "\(points)")
         }
-        XCTAssertLessThan(Book.still, 40 * CGFloat(Book.rest), "a finger drawn at 40 pt/s")
+        XCTAssertLessThan(Book.still, 40 * CGFloat(Book.rest), "a slow finger")
         // It rested first, then began to scroll: the slab is gone before the paper moves (the scroll begins at 10 pt).
         var book = Book()
         _ = began(&book)

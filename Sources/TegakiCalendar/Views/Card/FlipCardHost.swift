@@ -1166,7 +1166,6 @@ final class FlipCardHostView: UIView {
         isHidden = false
         superview?.bringSubviewToFront(self)
         install(face)
-        closePaperMenus()
         let final = cardFrame
         card.transform3D = CATransform3DIdentity
         card.frame = final
@@ -1183,9 +1182,9 @@ final class FlipCardHostView: UIView {
         motion += 1
         let mine = motion
         isOpening = true
+        closePaperMenus(paperMenus, opening: mine)
         let finish: () -> Void = { [weak self] in
             guard let self, self.motion == mine else { return }
-            self.closePaperMenus()
             self.isOpening = false
             self.animating = false
             self.card.transform3D = CATransform3DIdentity
@@ -1240,7 +1239,6 @@ final class FlipCardHostView: UIView {
         }, completion: { _ in
             picture.removeFromSuperview()
             guard self.motion == mine else { return }
-            self.closePaperMenus()
             self.haptic(.light)
             self.card.isHidden = false
             self.card.transform3D = Self.transform(from: final, to: from, m34: plan.m34, degrees: -90)
@@ -1255,15 +1253,25 @@ final class FlipCardHostView: UIView {
         })
     }
 
-    /// The paper's own menus close as the card opens. While fingers do not write, PencilKit answers the tap that opened the card
-    /// with its 「すべてを選択」「空白を挿入」 at the same moment, sooner or later than the card, and it would stay over the card.
-    private func closePaperMenus() {
+    /// The edit menus of what lies under the host (PencilKit's own on the paper).
+    private var paperMenus: [UIEditMenuInteraction] {
+        var menus: [UIEditMenuInteraction] = []
         var views: [UIView] = window.map { [$0] } ?? []
         while let view = views.popLast() {
             if view === self { continue }
-            for case let menu as UIEditMenuInteraction in view.interactions { menu.dismissMenu() }
+            menus += view.interactions.compactMap { $0 as? UIEditMenuInteraction }
             views += view.subviews
         }
+        return menus
+    }
+
+    /// The paper's own menus stay closed while the card opens: while fingers do not write, PencilKit answers the tap that opened
+    /// the card with its 「すべてを選択」「空白を挿入」, a little before or after the card begins, and it would stay over the card.
+    private func closePaperMenus(_ menus: [UIEditMenuInteraction], opening: Int) {
+        guard !menus.isEmpty else { return }
+        for menu in menus { menu.dismissMenu() }
+        guard isOpening, motion == opening else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1 / 30) { [weak self] in self?.closePaperMenus(menus, opening: opening) }
     }
 
     /// A transform that puts a view laid out at `final` onto `rect`, turned by `degrees` about y.

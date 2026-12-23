@@ -44,8 +44,8 @@ struct ReliefSinkPlace: Equatable {
 struct ReliefSinkBook: Equatable {
     /// A finger rests this long before its slab sinks (RP-1: a slow finger's scroll began by 66.7 ms).
     static let rest: TimeInterval = 0.07
-    /// And has moved less than this: more is the start of a scroll, however slow (a finger drawn at 40 pt/s has gone 2.8 pt by
-    /// `rest`; nothing sank from there up to 1,200 pt/s).
+    /// And has moved less than this: more is the start of a scroll (drawn at 75…1,200 pt/s on the iPad's simulator nothing sank; at
+    /// 40 pt/s a slab may, and it is up again before the paper begins to move).
     static let still: CGFloat = 2
     /// A sunk slab comes up at once when the finger moved this far (the lift's own early fail; the scroll begins at 10).
     static let leaves: CGFloat = ReliefNumbers.earlyFailDistance
