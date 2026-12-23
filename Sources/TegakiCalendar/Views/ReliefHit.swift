@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import InkModel
 import Layout
 
@@ -58,6 +59,33 @@ struct ReliefDayMap {
 
     func hasContents(_ day: DayKey) -> Bool {
         test(day)
+    }
+}
+
+/// What the days held when the tap's finger (or the pointer's click) came down (§3.1 row 9). With 「指でも書く」 the press's own dot is on
+/// the paper before the tap is told (it waits about 0.35 s for a second one), so a day that held nothing would answer with a card and
+/// the dot would go: the tap asks the days of its own touch-down instead.
+@MainActor
+final class ReliefPressDays {
+    private var kept: [(began: TimeInterval, days: ReliefDayMap)] = []
+    /// The click now or last down, while no finger and no Pencil came after it (the window's watch counts no click as a tap).
+    private var click: TimeInterval?
+    /// How many touches are remembered: a tap is told after the touches that follow it within the double tap's wait.
+    static let limit = 4
+
+    /// A touch's change (`PencilRecency.onChange`); `days`: the days now, nil where a press leaves no dot (「指でも書く」 off, read only,
+    /// the week and the day).
+    func receive(_ change: PencilRecencyObserver.Change, days: () -> ReliefDayMap?) {
+        guard case .began(_, let kind, _, let time) = change else { return }
+        click = kind == .pointer ? time : nil
+        guard kind != .pencil, let map = days() else { return }
+        kept = Array((kept + [(time, map)]).suffix(Self.limit))
+    }
+
+    /// The days at the touch-down of the tap whose finger came down at `began` (`PencilRecency.tapBegan`); nil: not kept, the days now.
+    func days(ofTapAt began: TimeInterval?) -> ReliefDayMap? {
+        guard let began = click ?? began else { return nil }
+        return kept.last { $0.began == began }?.days
     }
 }
 

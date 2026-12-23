@@ -195,6 +195,11 @@ final class PencilRecency {
         book.snapshot
     }
 
+    /// When the last tap's finger came down (the touch's time).
+    var tapBegan: TimeInterval? {
+        book.lastTap?.began
+    }
+
     /// Where the last finger came down (window pt).
     var lastFingerDown: CGPoint? {
         book.lastFingerDown

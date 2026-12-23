@@ -147,6 +147,13 @@ final class ReliefWiringTests: XCTestCase {
                       "the screen hands read only and 「指でも書く」")
     }
 
+    /// §3.1 row 9 with 「指でも書く」: the canvas's target asks the days of the tap's own touch-down (the press's dot is on the paper by then).
+    func testTheTapAsksTheDaysOfItsTouchDown() throws {
+        let code = try Self.code(Self.screen)
+        XCTAssertTrue(code.contains("days: pressDays.days(ofTapAt: pencilRecency.tapBegan) ?? reliefDays(joined: joined),"))
+        XCTAssertTrue(code.contains("pressDays.receive(change) { allowFinger && !readOnly && (kind == .month || kind == .year) ?"))
+    }
+
     /// §8.5: what a release may leave out is asked at its way in (each constant false takes it away, the rest stays).
     func testEachPartCanBeLeftOut() throws {
         let views = "Sources/TegakiCalendar/Views/"

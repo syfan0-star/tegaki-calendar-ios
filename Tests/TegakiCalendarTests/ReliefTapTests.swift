@@ -88,6 +88,69 @@ final class ReliefTapTests: XCTestCase {
                               placed: [ItemHit.Placed(pageId: week.pageId, item: photo, rect: rect)]), .item("p"))
     }
 
+    // MARK: The press's own dot (「指でも書く」)
+
+    /// A finger's touch through the window's watch, and what the screen keeps of it.
+    private func press(_ watch: PencilRecency, _ days: ReliefPressDays, at time: TimeInterval, id: Int = 1, holds: ReliefDayMap?) {
+        watch.onChange = { change in days.receive(change) { holds } }
+        watch.receive(.began(id: id, kind: .finger, at: CGPoint(x: 100, y: 100), time: time))
+        watch.receive(.ended(id: id, kind: .finger, at: CGPoint(x: 100, y: 100), time: time + 0.08, cancelled: false))
+    }
+
+    /// The dot the press itself left (the tap is told about 0.35 s after it) makes no day one with contents: an empty cell stays
+    /// paper (the dot stays, as in 1.7) and an empty date stays the date; a day that held something opens its card.
+    func testThePresssOwnDotIsNoContents() throws {
+        let month = MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: 2026, month: 10), events: [], inkBottoms: [:],
+                                                               now: now))
+        let d20 = DayKey(year: 2026, month: 10, day: 20), d21 = DayKey(year: 2026, month: 10, day: 21)
+        let cell = try XCTUnwrap(month.cells[.day(d20)])
+        let label = try XCTUnwrap(month.dateLabels.first { $0.day == d20 }).frame
+        let empty = CGPoint(x: cell.midX, y: cell.maxY - 20)
+        let watch = PencilRecency(), kept = ReliefPressDays()
+        let withTheDot = ReliefDayMap(days: [d20, d21])
+        func answer(_ point: CGPoint) -> ReliefTarget {
+            ReliefTap.target(layout: month, point: point, zoom: 0.7, smallScreen: false, allowFinger: true, currentMonth: 10, event: nil,
+                             placed: [], days: kept.days(ofTapAt: watch.tapBegan) ?? withTheDot, selecting: false,
+                             recency: watch.snapshot())
+        }
+        XCTAssertEqual(answer(empty), .daySlab(d20, pressed: nil), "the days now: the dot counts")
+        press(watch, kept, at: 10, holds: ReliefDayMap(days: [d21]))
+        XCTAssertEqual(answer(empty), .paper)
+        XCTAssertNil(ReliefTap.leavesPage(answer(empty)), "today's answer for paper: the dot stays")
+        XCTAssertEqual(answer(CGPoint(x: label.minX + 6, y: label.midY)), .dateLabel(d20))
+        press(watch, kept, at: 20, id: 2, holds: withTheDot)
+        XCTAssertEqual(answer(empty), .daySlab(d20, pressed: nil), "it held something before the press")
+        press(watch, kept, at: 30, id: 3, holds: nil)
+        XCTAssertEqual(answer(empty), .daySlab(d20, pressed: nil), "nothing is kept where a press leaves no dot")
+    }
+
+    /// The days are the tap's own touch-down's, whatever touched after it; the last few touches are kept.
+    func testThePressDaysAreTheTapsOwn() {
+        let d1 = DayKey(year: 2026, month: 10, day: 1), d2 = d1.adding(days: 1)
+        let kept = ReliefPressDays()
+        func began(_ kind: PencilRecencyBook.Kind, _ time: TimeInterval, _ day: DayKey) {
+            kept.receive(.began(id: Int(time), kind: kind, at: .zero, time: time)) { ReliefDayMap(days: [day]) }
+        }
+        XCTAssertNil(kept.days(ofTapAt: nil))
+        began(.finger, 1, d1)
+        began(.finger, 2, d2)
+        XCTAssertEqual(kept.days(ofTapAt: 1)?.hasContents(d1), true)
+        XCTAssertEqual(kept.days(ofTapAt: 1)?.hasContents(d2), false)
+        XCTAssertEqual(kept.days(ofTapAt: 2)?.hasContents(d2), true)
+        XCTAssertNil(kept.days(ofTapAt: 1.5), "a touch it did not see")
+        // The Pencil's own touches keep nothing; the pointer's click is no tap of the watch, so it answers until the next touch.
+        began(.pencil, 3, d1)
+        XCTAssertNil(kept.days(ofTapAt: 3))
+        began(.pointer, 4, d1)
+        XCTAssertEqual(kept.days(ofTapAt: 2)?.hasContents(d1), true)
+        began(.finger, 5, d2)
+        XCTAssertEqual(kept.days(ofTapAt: 5)?.hasContents(d2), true)
+        for time in 6...9 { began(.finger, TimeInterval(time), d2) }
+        XCTAssertNil(kept.days(ofTapAt: 5))
+        XCTAssertNotNil(kept.days(ofTapAt: 6))
+        XCTAssertEqual(ReliefPressDays.limit, 4)
+    }
+
     /// The snapshot's own rules.
     func testTheSnapshotsRules() {
         XCTAssertFalse(PencilRecency.Snapshot.calm.quiet)
