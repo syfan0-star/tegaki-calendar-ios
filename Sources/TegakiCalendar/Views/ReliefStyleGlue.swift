@@ -79,20 +79,105 @@ struct ReliefPaperInput {
     }
 }
 
+/// What the levels read, kept from one count to the next: a line written changes one page of the window, and every page may hold
+/// thousands of lines. Only what changed is read again; the answers are those of a first reading (a test compares them).
+struct ReliefReads {
+    /// An open page's lines, days and items.
+    struct Page {
+        fileprivate var page: InkPage
+        /// The live lines, in no order (no rule here asks for one).
+        var strokes: [InkGather.Stroke]
+        var entry: ReliefDayTable.Entry
+        var items: [PaperItem]
+
+        init(_ page: InkPage) {
+            self.page = page
+            strokes = page.strokes.values.compactMap { stroke in
+                page.deleted[stroke.id] != nil ? nil
+                    : InkGather.Stroke(id: stroke.id, cell: stroke.cell, bounds: stroke.paperBounds(cellOrigin: .zero))
+            }
+            items = PaperItems.items(in: page)
+            entry = ReliefDayTable.Entry(pageId: page.pageId, strokes: strokes, items: items)
+        }
+    }
+
+    private(set) var pages: [String: Page] = [:]
+    /// How many pages were read (the tests).
+    private(set) var pagesRead = 0
+    private var keptOthers: (table: ReliefDayTable?, weekStart: WeekStart, open: Set<String>, days: [DayKey: ReliefDayTable.Day])?
+    private var keptCounts: (days: [DayKey], events: [LayoutEvent], notes: ReliefEventNotes?, zone: TimeZone, of: [DayKey: Int])?
+    private var keptTimed: (notes: ReliefEventNotes, zone: TimeZone, of: [DayKey: ReliefEventNotes.YearTimedNote])?
+
+    /// The open pages: the ones that are as they were keep their reading, the closed ones are let go.
+    mutating func read(_ ink: [InkPage]) {
+        var next: [String: Page] = [:]
+        for page in ink where next[page.pageId] == nil {
+            if let before = pages[page.pageId], before.page == page {
+                next[page.pageId] = before
+            } else {
+                next[page.pageId] = Page(page)
+                pagesRead += 1
+            }
+        }
+        pages = next
+    }
+
+    /// What the open pages (as last `read`) hold of each day.
+    func shown(weekStart: WeekStart) -> [DayKey: ReliefDayTable.Day] {
+        ReliefDayTable(pages: pages.mapValues(\.entry)).days(weekStart: weekStart)
+    }
+
+    /// What the table's other pages hold of each day.
+    mutating func others(_ table: ReliefDayTable?, weekStart: WeekStart) -> [DayKey: ReliefDayTable.Day] {
+        let open = Set(pages.keys)
+        if let kept = keptOthers, kept.weekStart == weekStart, kept.open == open, kept.table == table { return kept.days }
+        let days = table?.days(weekStart: weekStart, excluding: open) ?? [:]
+        keptOthers = (table, weekStart, open, days)
+        return days
+    }
+
+    /// The year's timed events by day (none on another page).
+    mutating func timed(_ input: ReliefPaperInput) -> [DayKey: ReliefEventNotes.YearTimedNote] {
+        guard input.kind == .year else { return [:] }
+        let zone = DayKey.deviceCalendar.timeZone
+        if let kept = keptTimed, kept.zone == zone, kept.notes == input.notes { return kept.of }
+        let of = input.notes.yearTimed()
+        keptTimed = (input.notes, zone, of)
+        return of
+    }
+
+    /// How many events each day holds.
+    mutating func eventCounts(_ input: ReliefPaperInput) -> [DayKey: Int] {
+        let days = input.days, events = input.distinctEvents, notes = input.kind == .year ? input.notes : nil
+        let zone = DayKey.deviceCalendar.timeZone
+        if let kept = keptCounts, kept.zone == zone, kept.days == days, kept.events == events, kept.notes == notes { return kept.of }
+        let of = ReliefDayScores.eventCounts(days: days, events: events, yearTimed: timed(input))
+        keptCounts = (days, events, notes, zone, of)
+        return of
+    }
+}
+
 /// The levels from the input, pure.
 enum ReliefStyleMaker {
     /// The style without the time and the display settings.
     static func levels(_ input: ReliefPaperInput) -> ReliefStyle {
+        var reads = ReliefReads()
+        return levels(input, &reads)
+    }
+
+    /// The same with what the last count read (`reads`).
+    static func levels(_ input: ReliefPaperInput, _ reads: inout ReliefReads) -> ReliefStyle {
         var style = ReliefStyle()
-        let yearTimed = input.kind == .year ? input.notes.yearTimed() : [:]
+        reads.read(input.ink)
+        let yearTimed = reads.timed(input)
         style.dayLevels = ReliefDayScores.dayLevels(ReliefDayScores.dayScores(
-            days: input.days, events: input.distinctEvents, yearTimed: yearTimed, openPages: input.ink,
-            table: input.table, weekStart: input.weekStart))
+            days: input.days, events: reads.eventCounts(input), shown: reads.shown(weekStart: input.weekStart),
+            others: reads.others(input.table, weekStart: input.weekStart)))
         switch input.kind {
         case .year:
             style.yearSummaries = yearTimed.mapValues { YearDaySummary(count: $0.count, colors: $0.colors) }
         case .week, .day:
-            style.eventRelief = eventRelief(input)
+            style.eventRelief = eventRelief(input, reads.pages)
         case .month:
             break
         }
@@ -101,9 +186,8 @@ enum ReliefStyleMaker {
 
     /// The week's and the day's event slabs. Each box is scored alone, and an event with several boxes (over midnight, or on two
     /// pages of the window) takes its highest: a note beside one of them is a note of the event.
-    static func eventRelief(_ input: ReliefPaperInput) -> [String: EventRelief] {
+    private static func eventRelief(_ input: ReliefPaperInput, _ ink: [String: ReliefReads.Page]) -> [String: EventRelief] {
         let own = input.own(Array(Set(input.layouts.flatMap { $0.timedBoxes.map(\.eventId) })).sorted())
-        let ink = Dictionary(input.ink.map { ($0.pageId, $0) }, uniquingKeysWith: { a, _ in a })
         var out: [String: EventRelief] = [:]
         for layout in input.layouts {
             let near: ReliefNearPage
@@ -113,10 +197,9 @@ enum ReliefStyleMaker {
             default: continue
             }
             let page = ink[layout.pageId]
-            let strokes = page.map(ReliefDayScores.strokes(of:)) ?? []
-            let items = page.map(PaperItems.items(in:)) ?? []
             for box in layout.timedBoxes {
-                let scores = ReliefDayScores.eventScores(boxes: [box], page: near, own: own, items: items, strokes: strokes) { id in
+                let scores = ReliefDayScores.eventScores(boxes: [box], page: near, own: own, items: page?.items ?? [],
+                                                         strokes: page?.strokes ?? []) { id in
                     ReliefDayScores.cardHoldsInk(id, openPages: input.ink, table: input.table)
                 }
                 guard let score = scores[box.eventId] else { continue }
@@ -158,6 +241,7 @@ final class ReliefPaperBook: ObservableObject {
     private let isOn: @MainActor () -> Bool
     private let display: @MainActor () -> ReliefDisplaySettings
     private var kept: (key: ReliefPaperInput.Key, days: [DayKey], levels: ReliefStyle)?
+    private(set) var reads = ReliefReads()
     /// How many times the levels were counted (the tests).
     private(set) var counted = 0
     private var watches: [NSObjectProtocol] = []
@@ -183,13 +267,14 @@ final class ReliefPaperBook: ObservableObject {
     func style(now: Date, _ input: () -> ReliefPaperInput) -> ReliefStyle? {
         guard isOn() else {
             kept = nil
+            reads = ReliefReads()
             return nil
         }
         let input = input()
         let key = input.key
         if kept?.key != key {
             counted += 1
-            kept = (key, input.days, ReliefStyleMaker.levels(input))
+            kept = (key, input.days, ReliefStyleMaker.levels(input, &reads))
         }
         guard let kept else { return nil }
         return ReliefStyleMaker.style(kept.levels, kind: input.kind, days: kept.days, now: now, display: display())

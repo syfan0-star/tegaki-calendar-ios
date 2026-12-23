@@ -39,9 +39,14 @@ public struct ReliefDayTable: Equatable, Sendable {
             let strokes = page.liveStrokes.map {
                 InkGather.Stroke(id: $0.id, cell: $0.cell, bounds: $0.paperBounds(cellOrigin: .zero))
             }
-            ink = InkGather.inkDays(pageId: page.pageId, strokes: strokes).map(\.description).sorted()
+            self.init(pageId: page.pageId, strokes: strokes, items: PaperItems.items(in: page))
+        }
+
+        /// The entry of the page `pageId` from its live lines (in any order) and items, already read.
+        public init(pageId: String, strokes: [InkGather.Stroke], items list: [PaperItem]) {
+            ink = InkGather.inkDays(pageId: pageId, strokes: strokes).map(\.description).sorted()
             var counts: [String: Int] = [:]
-            for item in PaperItems.items(in: page) {
+            for item in list {
                 guard let day = item.day, let key = DayKey(ymd: day), key.description == day else { continue }
                 counts[day, default: 0] += 1
             }

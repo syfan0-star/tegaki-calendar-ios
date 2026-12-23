@@ -387,22 +387,34 @@ enum ReliefDayScores {
                           openPages: [InkPage], table: ReliefDayTable?, weekStart: WeekStart,
                           calendar: Calendar = DayKey.deviceCalendar) -> [DayKey: DayScore] {
         let open = openPages.filter { InkGather.isCurrentForm(pageId: $0.pageId, weekStart: weekStart) }
-        let openIds = Set(openPages.map(\.pageId))
         // The open pages' lines and items in one pass (`ReliefDayTable`, the rule of `DayContents`): a year asks 366 days, and
         // reading a page's lines again for each of them takes seconds. `DayContents` counts the events.
-        let shown = ReliefDayTable(reading: open).days(weekStart: weekStart)
-        let others = table?.days(weekStart: weekStart, excluding: openIds) ?? [:]
+        return dayScores(days: days, events: eventCounts(days: days, events: events, yearTimed: yearTimed, calendar: calendar),
+                         shown: ReliefDayTable(reading: open).days(weekStart: weekStart),
+                         others: table?.days(weekStart: weekStart, excluding: Set(openPages.map(\.pageId))) ?? [:])
+    }
+
+    /// The same from what was already read: each day's number of events (`eventCounts`), what the open pages hold (`shown`) and what
+    /// the table's other pages hold (`others`).
+    static func dayScores(days: [DayKey], events: [DayKey: Int], shown: [DayKey: ReliefDayTable.Day],
+                          others: [DayKey: ReliefDayTable.Day]) -> [DayKey: DayScore] {
         var out: [DayKey: DayScore] = [:]
         for day in days {
-            let ymd = day.description
-            let contents = DayContents.make(day: ymd, events: events, pages: [], calendar: calendar)
             let here = shown[day]
             let other = others[day]
             let places = Set(here?.inkPageIds ?? []).union(other?.inkPageIds ?? [])
-            let score = DayScore(events: contents.timedEvents + contents.allDayEvents + (yearTimed[day]?.count ?? 0),
-                                 inkPlaces: places.count,
-                                 items: (here?.items ?? 0) + (other?.items ?? 0))
-            out[day] = score
+            out[day] = DayScore(events: events[day] ?? 0, inkPlaces: places.count, items: (here?.items ?? 0) + (other?.items ?? 0))
+        }
+        return out
+    }
+
+    /// How many events touch each of `days` (`DayContents`), the year's timed ones added.
+    static func eventCounts(days: [DayKey], events: [LayoutEvent], yearTimed: [DayKey: ReliefEventNotes.YearTimedNote] = [:],
+                            calendar: Calendar = DayKey.deviceCalendar) -> [DayKey: Int] {
+        var out: [DayKey: Int] = [:]
+        for day in days {
+            let contents = DayContents.make(day: day.description, events: events, pages: [], calendar: calendar)
+            out[day] = contents.timedEvents + contents.allDayEvents + (yearTimed[day]?.count ?? 0)
         }
         return out
     }
@@ -434,7 +446,7 @@ enum ReliefDayScores {
                 case .pdf, .text: score.nearLabelsAndPDFs += 1
                 }
             }
-            score.nearInk = !page.nearStrokes(box: box, strokes: strokes).isEmpty
+            score.nearInk = page.holdsNear(box: box, strokes: strokes)
             if let id = own[box.eventId]?.cardPageId { score.cardInk = cardInk(id) }
             out[box.eventId] = score
         }
@@ -450,7 +462,7 @@ enum ReliefDayScores {
     /// Does the card margin `pageId` hold a line: from the open page when it is open (its current lines), else from the
     /// table (nil table: not known yet, no).
     static func cardHoldsInk(_ pageId: String, openPages: [InkPage], table: ReliefDayTable?) -> Bool {
-        if let page = openPages.first(where: { $0.pageId == pageId }) { return !page.liveStrokes.isEmpty }
+        if let page = openPages.first(where: { $0.pageId == pageId }) { return page.strokes.keys.contains(where: page.isLive) }
         return !(table?.pages[pageId]?.ink.isEmpty ?? true)
     }
 }
@@ -471,6 +483,14 @@ enum ReliefNearPage {
         switch self {
         case .week(let layout): return InkGather.nearStrokes(box: box, week: layout, strokes: strokes)
         case .day(let layout): return InkGather.nearStrokes(box: box, day: layout, strokes: strokes)
+        }
+    }
+
+    /// `nearStrokes` is not empty.
+    func holdsNear(box: TimedEventBox, strokes: [InkGather.Stroke]) -> Bool {
+        switch self {
+        case .week(let layout): return InkGather.holdsNear(box: box, week: layout, strokes: strokes)
+        case .day(let layout): return InkGather.holdsNear(box: box, day: layout, strokes: strokes)
         }
     }
 }

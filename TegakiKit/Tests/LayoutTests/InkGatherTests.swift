@@ -23,6 +23,50 @@ final class InkGatherTests: XCTestCase {
 
     // MARK: - The days of each page
 
+    /// The days of many lines read at once are those of each line asked alone, on every form of page and on ids none reads, and
+    /// `strokeIds(of:in:)` gives the lines of each of them.
+    func testManyLinesAtOnceAreEachLineAlone() {
+        let cells = ["grid", "extra", "band", "note", "memo", "03-02", "02-30", "2027-03-02", "2027-3-2", "2027-04-01", "band:2027-03-02", "band:2027-03-09", "band:x",
+                     "note:2027-03-02", "note:2027-03-09", "note:"]
+        var strokes: [G.Stroke] = []
+        for (n, cell) in cells.enumerated() {
+            for k in 0..<4 { strokes.append(line("s\(n)-\(k)", cell, x: CGFloat(20 + (n * 97 + k * 311) % 1500))) }
+        }
+        strokes.append(G.Stroke(id: "none", cell: CellKey(raw: "grid"), bounds: nil))
+        let ids = ["y-2027", "y-2028", "m1-2027-03", "w-2027-03-01", "w-2027-02-28", "d-2027-03-02", "wa-2027-03-01", "da-2027-03-02", "dc-2027-03-02",
+                   "ec-" + String(repeating: "a", count: 32), "x-1", ""]
+        for id in ids {
+            let alone = strokes.map { ($0.id, G.day(of: $0, pageId: id)) }
+            XCTAssertEqual(G.inkDays(pageId: id, strokes: strokes), Set(alone.compactMap(\.1)), id)
+            for day in Set(alone.compactMap(\.1)) {
+                XCTAssertEqual(G.strokeIds(of: day, in: G.Page(pageId: id, strokes: strokes)), alone.filter { $0.1 == day }.map(\.0).sorted(), id)
+            }
+        }
+        XCTAssertFalse(G.inkDays(pageId: "w-2027-03-01", strokes: strokes).isEmpty)
+    }
+
+    /// `holdsNear` is `nearStrokes` with something in it.
+    func testHoldsNearIsNearStrokesNotEmpty() {
+        let start = day(2027, 3, 3).startOfDay()
+        let events: [LayoutEvent] = (0..<14).map { n in
+            let half = n * 13 % 40, days = n % 5 - 2
+            let from = start.addingTimeInterval(TimeInterval(half * 1800 + days * 86_400))
+            return LayoutEvent(id: "e\(n)", title: "e", allDay: false, start: from, end: from.addingTimeInterval(3600), colorHex: "#2563eb", calendarId: "c")
+        }
+        let week = WeekLayoutEngine.layout(WeekLayoutInput(focus: day(2027, 3, 3), events: events, inkBottoms: [:], now: start))
+        let page = DayLayoutEngine.layout(DayLayoutInput(day: day(2027, 3, 3), events: events, inkBottoms: [:], now: start))
+        var near = 0
+        for n in 0..<400 {
+            let stroke = line("s", n % 11 == 0 ? "extra" : "grid", x: CGFloat(n * 131 % 1500), y: CGFloat(n * 77 % 2000))
+            for box in week.timedBoxes {
+                XCTAssertEqual(G.holdsNear(box: box, week: week, strokes: [stroke]), !G.nearStrokes(box: box, week: week, strokes: [stroke]).isEmpty)
+                near += G.holdsNear(box: box, week: week, strokes: [stroke]) ? 1 : 0
+            }
+            for box in page.timedBoxes { XCTAssertEqual(G.holdsNear(box: box, day: page, strokes: [stroke]), !G.nearStrokes(box: box, day: page, strokes: [stroke]).isEmpty) }
+        }
+        XCTAssertGreaterThan(near, 10)
+    }
+
     func testTheYearsCells() {
         let strokes = [line("a", "03-02"), line("b", "02-30"), line("c", "02-29"), line("d", "memo"), line("e", "2027-03-02")]
         XCTAssertEqual(G.inkDays(pageId: "y-2027", strokes: strokes), [day(2027, 3, 2)], "02-30 and 02-29 do not exist in 2027")

@@ -47,6 +47,12 @@ struct ReliefDayMap {
         self.test = test
     }
 
+    /// The days `style` draws a slab for: what the paper shows as holding something is what a finger finds, without counting again.
+    init(drawn style: ReliefStyle) {
+        let levels = style.dayLevels
+        test = { levels[$0] != nil }
+    }
+
     /// No day holds anything.
     static let none = ReliefDayMap(days: [])
 

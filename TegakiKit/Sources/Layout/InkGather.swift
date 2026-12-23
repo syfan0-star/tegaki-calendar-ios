@@ -93,48 +93,92 @@ public enum InkGather {
         return true
     }
 
-    /// The days the page holds a line of (the rules above, from the page's own id; empty for an id none reads).
+    /// The days the page holds a line of (the rules above, from the page's own id; empty for an id none reads). A page holds
+    /// thousands of lines and a paper asks at every line written: the id is read once, and where a line's day is its cell's,
+    /// each cell once.
     public static func inkDays(pageId: String, strokes: [Stroke]) -> Set<DayKey> {
+        guard let form = PageForm(pageId) else { return [] }
         var out = Set<DayKey>()
-        for stroke in strokes {
-            if let day = day(of: stroke, pageId: pageId) { out.insert(day) }
+        if form.cellDecides {
+            var cells = Set<CellKey>()
+            for stroke in strokes where cells.insert(stroke.cell).inserted {
+                if let day = form.day(of: stroke) { out.insert(day) }
+            }
+        } else {
+            for stroke in strokes {
+                if let day = form.day(of: stroke) { out.insert(day) }
+            }
         }
         return out
     }
 
     /// The ids of the page's lines of `day`, sorted.
     public static func strokeIds(of day: DayKey, in page: Page) -> [String] {
-        page.strokes.filter { self.day(of: $0, pageId: page.pageId) == day }.map(\.id).sorted()
+        guard let form = PageForm(page.pageId) else { return [] }
+        return page.strokes.filter { form.day(of: $0) == day }.map(\.id).sorted()
     }
 
     /// The day one line of the page belongs to, nil when none.
     public static func day(of stroke: Stroke, pageId: String) -> DayKey? {
-        if let kind = CardPageKey.kind(of: pageId) {
-            switch kind {
-            case .bandWeek:
-                guard let first = CardPageKey.day(of: pageId), let d = CardPageKey.bandCellDay(stroke.cell),
+        PageForm(pageId)?.day(of: stroke)
+    }
+
+    /// What a page's id says about its lines' days, read once for all of them.
+    private enum PageForm {
+        case year(Int), month, week(DayKey), bandWeek(DayKey), eventCard
+        /// Every line is of this day (the day page, the day's band, the day card's margin).
+        case whole(DayKey)
+
+        init?(_ pageId: String) {
+            if let kind = CardPageKey.kind(of: pageId) {
+                switch kind {
+                case .bandWeek:
+                    guard let first = CardPageKey.day(of: pageId) else { return nil }
+                    self = .bandWeek(first)
+                case .bandDay, .dayCard:
+                    guard let day = CardPageKey.day(of: pageId) else { return nil }
+                    self = .whole(day)
+                case .eventCard:
+                    self = .eventCard
+                }
+                return
+            }
+            guard let parsed = PageNavigation.parse(pageId: pageId) else { return nil }
+            switch parsed.kind {
+            case .day: self = .whole(parsed.focus)
+            case .week: self = .week(parsed.focus)
+            case .month: self = .month
+            case .year: self = .year(parsed.focus.year)
+            }
+        }
+
+        /// Do two lines of the same cell always have the same day? (On the week page the column under the line decides.)
+        var cellDecides: Bool {
+            if case .week = self { return false }
+            return true
+        }
+
+        func day(of stroke: Stroke) -> DayKey? {
+            switch self {
+            case .whole(let day):
+                return day
+            case .week(let first):
+                guard stroke.cell == .grid, let bounds = stroke.bounds, bounds.midX.isFinite else { return nil }
+                return first.adding(days: weekColumn(atX: bounds.midX))
+            case .month:
+                guard let d = stroke.cell.day, d.description == stroke.cell.raw else { return nil }
+                return d
+            case .year(let year):
+                guard let md = stroke.cell.yearMonthDay else { return nil }
+                let d = DayKey(year: year, month: md.month, day: md.day)
+                return d.isValid ? d : nil
+            case .bandWeek(let first):
+                guard let d = CardPageKey.bandCellDay(stroke.cell),
                       (0..<PaperSpec.weekColumns).contains(d.dayNumber - first.dayNumber) else { return nil }
                 return d
-            case .bandDay, .dayCard:
-                return CardPageKey.day(of: pageId)
             case .eventCard:
                 return CardPageKey.noteCellDay(stroke.cell)
             }
-        }
-        guard let parsed = PageNavigation.parse(pageId: pageId) else { return nil }
-        switch parsed.kind {
-        case .day:
-            return parsed.focus
-        case .week:
-            guard stroke.cell == .grid, let bounds = stroke.bounds, bounds.midX.isFinite else { return nil }
-            return parsed.focus.adding(days: weekColumn(atX: bounds.midX))
-        case .month:
-            guard let d = stroke.cell.day, d.description == stroke.cell.raw else { return nil }
-            return d
-        case .year:
-            guard let md = stroke.cell.yearMonthDay else { return nil }
-            let d = DayKey(year: parsed.focus.year, month: md.month, day: md.day)
-            return d.isValid ? d : nil
         }
     }
 
@@ -231,25 +275,45 @@ public enum InkGather {
 
     /// The ids of the lines near the event's box on the week page `layout` (form C), sorted.
     public static func nearStrokes(box: TimedEventBox, week layout: WeekPageLayout, strokes: [Stroke]) -> [String] {
-        let y0 = layout.minutesToY(box.startMinute - nearMinutes), y1 = layout.minutesToY(box.endMinute + nearMinutes)
-        return near(strokes, y0: y0, y1: y1) { x in x >= box.frame.minX - nearWiden && x <= box.frame.maxX + nearWiden }
+        let near = isNear(box: box, week: layout)
+        return strokes.compactMap { near($0) ? $0.id : nil }.sorted()
+    }
+
+    /// Is any line near the event's box on the week page (`nearStrokes` is not empty)?
+    public static func holdsNear(box: TimedEventBox, week layout: WeekPageLayout, strokes: [Stroke]) -> Bool {
+        strokes.contains(where: isNear(box: box, week: layout))
     }
 
     /// The ids of the lines near the event's box on the day page `layout` (form C, and the memo column at that height),
     /// sorted.
     public static func nearStrokes(box: TimedEventBox, day layout: DayPageLayout, strokes: [Stroke]) -> [String] {
+        let near = isNear(box: box, day: layout)
+        return strokes.compactMap { near($0) ? $0.id : nil }.sorted()
+    }
+
+    /// Is any line near the event's box on the day page (`nearStrokes` is not empty)?
+    public static func holdsNear(box: TimedEventBox, day layout: DayPageLayout, strokes: [Stroke]) -> Bool {
+        strokes.contains(where: isNear(box: box, day: layout))
+    }
+
+    private static func isNear(box: TimedEventBox, week layout: WeekPageLayout) -> (Stroke) -> Bool {
         let y0 = layout.minutesToY(box.startMinute - nearMinutes), y1 = layout.minutesToY(box.endMinute + nearMinutes)
-        return near(strokes, y0: y0, y1: y1) { x in
-            (x >= box.frame.minX - nearWiden && x <= box.frame.maxX + nearWiden)
-                || (x >= PaperSpec.dayTimelineRight && x <= PaperSpec.dayWidth)
+        let left = box.frame.minX - nearWiden, right = box.frame.maxX + nearWiden
+        return { near($0, y0: y0, y1: y1) { x in x >= left && x <= right } }
+    }
+
+    private static func isNear(box: TimedEventBox, day layout: DayPageLayout) -> (Stroke) -> Bool {
+        let y0 = layout.minutesToY(box.startMinute - nearMinutes), y1 = layout.minutesToY(box.endMinute + nearMinutes)
+        let left = box.frame.minX - nearWiden, right = box.frame.maxX + nearWiden
+        return {
+            near($0, y0: y0, y1: y1) { x in
+                (x >= left && x <= right) || (x >= PaperSpec.dayTimelineRight && x <= PaperSpec.dayWidth)
+            }
         }
     }
 
-    private static func near(_ strokes: [Stroke], y0: CGFloat, y1: CGFloat, x inside: (CGFloat) -> Bool) -> [String] {
-        strokes.compactMap { stroke in
-            guard stroke.cell == .grid, let b = stroke.bounds, b.midX.isFinite, b.midY.isFinite,
-                  b.midY >= y0, b.midY <= y1, inside(b.midX) else { return nil }
-            return stroke.id
-        }.sorted()
+    private static func near(_ stroke: Stroke, y0: CGFloat, y1: CGFloat, x inside: (CGFloat) -> Bool) -> Bool {
+        guard let b = stroke.bounds, b.midX.isFinite, b.midY.isFinite, b.midY >= y0, b.midY <= y1, inside(b.midX) else { return false }
+        return stroke.cell == .grid
     }
 }
