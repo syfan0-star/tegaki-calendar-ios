@@ -1,7 +1,7 @@
-• On the year and month pages, days with events or handwriting now rise slightly from the paper. Tap one with your finger, and it flips over and opens as a large card. On that one card you can see the day’s events with their notes, a small map of each place, the photos you inserted and your handwriting. On the week and day pages, each event is raised too, and tapping it opens its own card. To change an event, tap “Edit Event” on its card.
-• Whatever you write for a day on the year, month, week or day page comes together on that day’s card. Toward the bottom of each card there is a “Margin” where you can keep writing.
-• You can now write by hand in the all-day area at the top of the week and day pages, even on days with no all-day events.
-• The paper and events have new, calmer colors. If you prefer the flat paper and colors of before, you can bring them back in the app’s settings.
-• Please update both your iPad and your iPhone to 1.8. A device with version 1.7 or earlier does not show what you write in the all-day area or on cards (it is not deleted).
+• On the month and year pages, days with events or handwriting now flip over and open as a large card when you tap them with your finger. On that one card you can see the day’s events and their notes, a small map of each place, the photos you inserted and what you wrote on any page. These days look slightly raised from the paper.
+• On the week and day pages, tap an event with your finger to open its card. To change the event, tap “Edit Event” on the card. You can also touch and hold an event and choose “Open” to change it right away, as before.
+• There are more places to write: the all-day area at the top of the week and day pages, and the “Margin” toward the bottom of each card. You can write in the all-day area even on days with no all-day events.
+• The paper and events have new, calmer colors. If you prefer the earlier look, you can bring it back in the app under Settings › Display.
+• Please update both your iPad and your iPhone to this version. A device with an earlier version does not show what you write in the all-day area or on cards (it is not deleted).
 
 Translations were made with AI and have not yet been reviewed by native speakers. Please tell us about mistakes.

@@ -1,7 +1,7 @@
-• Nas páginas do ano e do mês, os dias com eventos ou escrita à mão agora aparecem levemente elevados do papel. Toque em um deles com o dedo, e ele vira e se abre como um cartão grande. Nesse único cartão, você vê os eventos do dia e suas notas, um pequeno mapa do local, as fotos inseridas e a sua escrita à mão. Nas páginas da semana e do dia, cada evento também fica elevado, e tocar nele abre o cartão do evento. Para alterar um evento, toque em “Editar evento” no cartão dele.
-• Tudo o que você escreve para um dia na página do ano, do mês, da semana ou do dia fica reunido no cartão desse dia. Na parte de baixo de cada cartão, há uma “Margem” onde você pode continuar escrevendo.
-• Agora você pode escrever à mão na área de dia inteiro, no alto das páginas da semana e do dia, mesmo nos dias sem eventos de dia inteiro.
-• O papel e os eventos têm cores novas, mais suaves. Se preferir o papel plano e as cores de antes, você pode voltar a eles nos ajustes do app.
-• Atualize tanto o iPad quanto o iPhone para a versão 1.8. Em um dispositivo com a versão 1.7 ou anterior, não aparece o que você escreve na área de dia inteiro e nos cartões (nada é apagado).
+• Nas páginas do mês e do ano, os dias com eventos ou escrita à mão agora viram e se abrem como um cartão grande quando você toca neles com o dedo. Nesse único cartão, você vê os eventos do dia e suas notas, um pequeno mapa de cada local, as fotos inseridas e a sua escrita à mão, seja qual for a página em que ela está. Esses dias aparecem levemente elevados sobre o papel.
+• Nas páginas da semana e do dia, toque em um evento com o dedo para abrir o cartão dele. Para alterar o evento, toque em “Editar evento” no cartão. Você também pode manter um evento pressionado e escolher “Abrir” para alterá-lo na hora, como antes.
+• Agora você pode escrever em mais lugares: na área de dia inteiro, no alto das páginas da semana e do dia, e na “Margem”, na parte de baixo de cada cartão. Na área de dia inteiro, você pode escrever mesmo nos dias sem eventos de dia inteiro.
+• O papel e os eventos têm cores novas, mais suaves. Se preferir a aparência anterior, você pode voltar a ela nos ajustes do app.
+• Atualize tanto o iPad quanto o iPhone para esta versão. Em um dispositivo com uma versão anterior, não aparece o que você escreve na área de dia inteiro e nos cartões (nada é apagado).
 
 As traduções foram feitas com IA e ainda não foram revisadas por falantes nativos. Avise-nos sobre erros.
