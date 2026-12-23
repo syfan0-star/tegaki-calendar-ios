@@ -200,6 +200,7 @@ struct EventCardView<Margin: View>: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
+            .environment(\.cardHeadingsStay, true)
             .overlay(alignment: .topLeading) {
                 if let progress {
                     CardHostedReadBar(progress: progress, colorHex: model.facts.colorHex)
@@ -357,11 +358,18 @@ struct EventCardView<Margin: View>: View {
         .padding(.top, 4)
     }
 
+    /// Alone, the pinned header lies on a material over what scrolls under it. In the frame the title is only a title: the frame
+    /// keeps the one being read under its head (`CardHeadingStrip`).
+    @ViewBuilder
     private func stickyTitle(_ text: String) -> some View {
-        CardSectionTitle(text: text)
+        let title = CardSectionTitle(text: text)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 4)
-            .background(.regularMaterial)
+        if chrome == .hosted {
+            title
+        } else {
+            title.background(.regularMaterial)
+        }
     }
 }
 

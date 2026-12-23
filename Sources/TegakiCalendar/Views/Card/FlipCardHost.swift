@@ -405,13 +405,20 @@ final class FlipCardController: ObservableObject {
     /// The face made in the wait, with its subject.
     private var builtFace: (subject: ReliefCardSubject, view: UIViewController)?
     /// The view on the screen (none in the tests: the motions end at once).
-    weak var host: FlipCardHostView?
+    weak var host: FlipCardHostView? { didSet { sink.host = host } }
+    /// The slab under the finger sinks (§3.4): it goes on into the lift or the card, the same picture.
+    let sink = ReliefSink()
+    /// What shows of a slab's place (window pt; nil: nothing of it): a slab that goes on under the header or the band is lifted and
+    /// turned by its part on the paper only (the screen's).
+    var onPaper: (CGRect) -> CGRect? = { $0 }
     /// The paper point the canvas last asked about (`reliefSlabAt` at a finger's touch-down, `target` at a tap), its zoom, the
     /// slab's subject there and when it was asked (the touches' clock): the flip's start on the screen and the face built in the
     /// double tap's wait read it.
     var anchor: (paper: CGPoint, zoom: CGFloat, subject: ReliefCardSubject?, time: TimeInterval)?
 
-    init() {}
+    init() {
+        sink.plan = { [weak self] in MotionPlan.make(reduceMotion: self?.reduceMotion() ?? true) }
+    }
 
     var isShown: Bool { state.isShown }
 
@@ -464,8 +471,14 @@ final class FlipCardController: ObservableObject {
     /// A card's face for `subject` (counted).
     func makeFace(_ subject: ReliefCardSubject) -> UIViewController {
         facesMade += 1
-        let controller = UIHostingController(rootView: content(subject, wrappedActions))
+        let link = CardFaceLink()
+        let controller = UIHostingController(rootView: AnyView(CardFaceRoot(link: link, content: content(subject, wrappedActions))))
         controller.view.backgroundColor = .clear
+        // The frame keeps the card off the clock and the home line itself (`cardFrame`): no second margin inside the face.
+        controller.safeAreaRegions = []
+        link.face = controller
+        link.tell = { [weak self] headings, face in self?.host?.show(headings: headings, of: face) }
+        link.show = { [weak self] id in self?.host?.show(heading: id) }
         return controller
     }
 
@@ -489,8 +502,9 @@ final class FlipCardController: ObservableObject {
     func liftArmed(_ subject: ReliefCardSubject, at rect: CGRect?) {
         guard !state.isShown else { return }
         prebuild.hold(subject)
+        let sunk = sink.take(subject)
         builtFace = (subject, makeFace(subject))
-        host?.lift(at: rect, plan: MotionPlan.make(reduceMotion: reduceMotion()))
+        host?.lift(at: sunk?.rect ?? rect.flatMap(onPaper), plan: MotionPlan.make(reduceMotion: reduceMotion()))
     }
 
     /// The slab tilts with the finger (`progress` 0…1, the way up to the flip; none with reduced motion).
@@ -516,6 +530,12 @@ final class FlipCardController: ObservableObject {
     /// Opens a card (false while one is shown: one at a time).
     @discardableResult
     func open(_ opening: ReliefCardOpening) -> Bool {
+        var opening = opening
+        if let sunk = sink.take(opening.subject) {
+            opening.from = sunk.rect
+        } else if [.box, .slab, .lift].contains(opening.source) {
+            opening.from = opening.from.flatMap(onPaper)
+        }
         guard state.open(opening) else { return false }
         InkTrace.note("relief.card.opened source=\(opening.source.rawValue)")
         let face: UIViewController
@@ -611,6 +631,7 @@ final class FlipCardController: ObservableObject {
     /// Everything stops (the account changed, 全て消す, the app went to the background with the card opening): the card goes
     /// at once, without motion.
     func closeNow() {
+        sink.stop()
         prebuild.drop()
         builtFace = nil
         guard state.isShown else {
@@ -640,6 +661,12 @@ final class FlipCardHostView: UIView {
     private let backButton = UIButton(type: .system)
     private let counter = UILabel()
     private let scroll = CardScrollView()
+    /// The head's paper (what scrolls under the head does not show through it) and, under the head, the title of the section
+    /// being read (§3.7).
+    private let headPaper = UIView()
+    private let strip = CardHeadingStrip()
+    /// The shown face's headings, as its content told them.
+    private var headings: [CardHeading] = []
     private var face: UIViewController?
     private var touchDownTime: TimeInterval?
     private var touchDownX: CGFloat = 0
@@ -662,6 +689,9 @@ final class FlipCardHostView: UIView {
     private var arriving = 0
     /// The slab's picture under a held finger (hold then up, §3.3): it rises, tilts with the finger and turns into the card.
     private(set) var lifted: UIView?
+    /// The slab's picture sunk under the finger (§3.4), or on its way up again.
+    private(set) var pressed: UIView?
+    private var rising = false
     /// The light of `glow(_:plan:)` (it stays a subview, over everything; hidden while nothing is lit).
     private let light = UIView()
     private var lights = 0
@@ -670,6 +700,8 @@ final class FlipCardHostView: UIView {
     static let headerHeight: CGFloat = 52
     /// The card's corner (pt).
     static let corner: CGFloat = 18
+    /// Deeper than half of any card (pt).
+    static let depth: CGFloat = 10_000
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -697,8 +729,14 @@ final class FlipCardHostView: UIView {
         scroll.layer.cornerRadius = Self.corner
         scroll.layer.cornerCurve = .continuous
         scroll.clipsToBounds = true
+        // The head is the only margin at the top (`layoutCard`), and its paper is the edge (no system blur under it).
+        scroll.contentInsetAdjustmentBehavior = .never
+        if #available(iOS 26.0, *) { scroll.topEdgeEffect.isHidden = true }
         card.addSubview(scroll)
+        card.addSubview(strip)
         card.addSubview(header)
+        // The card is paper in dark mode too (§3.13): its words and its sheets of glass are drawn for the light one.
+        card.overrideUserInterfaceStyle = .light
         buildHeader()
         let tap = UITapGestureRecognizer(target: self, action: #selector(curtainTapped(_:)))
         tap.delegate = self
@@ -715,6 +753,11 @@ final class FlipCardHostView: UIView {
         light.layer.borderWidth = 2
         light.layer.cornerRadius = 4
         addSubview(light)
+        // Siblings are cut where they cross in depth: a card turning at the paper's depth lies half behind the curtain. What stays
+        // flat lies deeper than any card reaches as it turns, the light nearer.
+        curtain.layer.zPosition = -2 * Self.depth
+        hollow.layer.zPosition = -Self.depth
+        light.layer.zPosition = Self.depth
         isHidden = true
     }
 
@@ -724,6 +767,12 @@ final class FlipCardHostView: UIView {
 
     private func buildHeader() {
         header.backgroundColor = .clear
+        headPaper.backgroundColor = PaperPalette.color(hex: ReliefPalette.paper)
+        headPaper.layer.cornerRadius = Self.corner
+        headPaper.layer.cornerCurve = .continuous
+        headPaper.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        headPaper.isUserInteractionEnabled = false
+        header.addSubview(headPaper)
         let grabber = UIView(frame: CGRect(x: 0, y: 6, width: 36, height: 5))
         grabber.backgroundColor = UIColor.black.withAlphaComponent(0.18)
         grabber.layer.cornerRadius = 2.5
@@ -731,11 +780,10 @@ final class FlipCardHostView: UIView {
         header.addSubview(grabber)
         for (button, symbol) in [(closeButton, "xmark"), (previousButton, "chevron.left"), (nextButton, "chevron.right"),
                                  (backButton, "chevron.backward")] {
-            var configuration = UIButton.Configuration.plain()
+            var configuration = Self.floatingButton()
             configuration.image = UIImage(systemName: symbol)
             configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
             configuration.baseForegroundColor = PaperPalette.color(hex: ReliefPalette.ink1)
-            configuration.background = Self.floatingBackground()
             configuration.cornerStyle = .capsule
             button.configuration = configuration
             header.addSubview(button)
@@ -756,31 +804,64 @@ final class FlipCardHostView: UIView {
         header.addSubview(counter)
     }
 
-    /// The floating buttons' ground: Liquid Glass on iOS 26 and later, the regular material before (§3.5); the paper's colour
-    /// with Reduce Transparency.
-    static func floatingBackground() -> UIBackgroundConfiguration {
-        var background = UIBackgroundConfiguration.clear()
-        if UIAccessibility.isReduceTransparencyEnabled {
-            background.backgroundColor = PaperPalette.color(hex: ReliefPalette.paper)
-        } else if #available(iOS 26.0, *) {
-            background.visualEffect = UIGlassEffect()
+    /// The floating buttons' form: Liquid Glass on iOS 26 and later (the system's own glass button: a glass effect given as a
+    /// button's background is drawn as a square with an edge, whatever its corners), the regular material before (§3.5); the
+    /// paper's colour with Reduce Transparency.
+    static func floatingButton() -> UIButton.Configuration {
+        let reduce = UIAccessibility.isReduceTransparencyEnabled
+        if !reduce, #available(iOS 26.0, *) { return .glass() }
+        var configuration = UIButton.Configuration.plain()
+        configuration.background = .clear()
+        if reduce {
+            configuration.background.backgroundColor = PaperPalette.color(hex: ReliefPalette.paper)
         } else {
-            background.visualEffect = UIBlurEffect(style: .systemMaterial)
+            configuration.background.visualEffect = UIBlurEffect(style: .systemMaterial)
         }
-        return background
+        return configuration
     }
 
     // MARK: Touches pass through while nothing is shown
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard !isHidden, controller?.state.isShown == true else { return nil }
-        return super.hitTest(point, with: event) ?? curtain
+        guard let hit = super.hitTest(point, with: event) else { return curtain }
+        // What the section's title hides takes no touch (a link or the margin under it); the scroll does.
+        if hit !== scroll, hit.isDescendant(of: scroll), stripHides(convert(point, to: card)) { return scroll }
+        return hit
+    }
+
+    /// Does the section's title lie over this point of the card?
+    private func stripHides(_ point: CGPoint) -> Bool {
+        (Self.headerHeight..<Self.headerHeight + strip.hides).contains(point.y)
     }
 
     // MARK: Layout
 
     private var cardFrame: CGRect {
-        CardSize.frame(in: bounds.size)
+        Self.cardFrame(in: bounds.size, safe: safe)
+    }
+
+    /// `CardSize` on the part of the screen the card may use: all of it, but in the iPhone's form not the clock, the camera and
+    /// the home line (the head's buttons would lie under them; `CardSize`'s own margins count into theirs).
+    static func cardFrame(in size: CGSize, safe: UIEdgeInsets) -> CGRect {
+        guard CardSize.isCompact(width: size.width) else { return CardSize.frame(in: size) }
+        let own = CardSize.compactVerticalMargin / 2
+        let top = max(0, safe.top - own), bottom = max(0, safe.bottom - own)
+        return CardSize.frame(in: CGSize(width: size.width, height: max(0, size.height - top - bottom))).offsetBy(dx: 0, dy: top)
+    }
+
+    /// The window's margins that reach into the host. Not the host's own: it is hidden until a card shows, and a hidden view has
+    /// none, so the card would fly to a place under the clock and jump at the end.
+    private var safe: UIEdgeInsets {
+        guard let window else { return safeAreaInsets }
+        let mine = convert(bounds, to: nil), all = window.bounds, margins = window.safeAreaInsets
+        return UIEdgeInsets(top: max(0, margins.top - mine.minY), left: max(0, margins.left - mine.minX),
+                            bottom: max(0, margins.bottom - (all.maxY - mine.maxY)), right: max(0, margins.right - (all.maxX - mine.maxX)))
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        setNeedsLayout()
     }
 
     override func layoutSubviews() {
@@ -795,6 +876,7 @@ final class FlipCardHostView: UIView {
     private func layoutCard() {
         let size = card.bounds.size
         header.frame = CGRect(x: 0, y: 0, width: size.width, height: Self.headerHeight)
+        headPaper.frame = header.bounds
         scroll.frame = CGRect(origin: .zero, size: size)
         scroll.contentInset.top = Self.headerHeight
         if let grabber = header.viewWithTag(1) { grabber.center = CGPoint(x: size.width / 2, y: 8.5) }
@@ -861,6 +943,30 @@ final class FlipCardHostView: UIView {
     }
 
     // MARK: The content in the frame's scroll
+
+    /// The shown face told where its headings are.
+    func show(headings: [CardHeading], of face: UIViewController?) {
+        guard face === self.face else { return }
+        self.headings = headings
+        showHeading()
+    }
+
+    /// The table of contents was pressed: the heading comes to its place under the head.
+    func show(heading id: String) {
+        guard let heading = headings.first(where: { $0.id == id }) else { return }
+        let inset = scroll.contentInset.top
+        let lowest = max(-inset, scroll.contentSize.height - scroll.bounds.height)
+        scroll.setContentOffset(CGPoint(x: 0, y: min(max(-inset, CardHeadings.offset(of: heading) - inset), lowest)),
+                                animated: controller?.reduceMotion() == false)
+    }
+
+    /// The title of the section being read, under the head.
+    private func showHeading() {
+        strip.update(headings, offset: scroll.contentOffset.y + scroll.contentInset.top, width: card.bounds.width, y: Self.headerHeight)
+    }
+
+    /// The title that stays under the head (the tests read it).
+    var shownHeading: CardHeading? { strip.heading }
 
     /// The content told its height (`ReliefCardActions.contentHeight`): the card is laid out again when it changed.
     func contentHeight(_ height: CGFloat) {
@@ -936,10 +1042,64 @@ final class FlipCardHostView: UIView {
 
     /// Tells the controller where the frame's scroll is.
     private func tellScroll() {
+        showHeading()
         guard let onScroll = controller?.onScroll else { return }
         let inset = scroll.adjustedContentInset.top
         onScroll(CardScrollPosition(offset: scroll.contentOffset.y + inset, viewport: max(0, scroll.bounds.height - inset),
                                     content: scroll.contentSize.height))
+    }
+
+    // MARK: The sink (§3.4)
+
+    /// The slab under the finger sinks at `place`: its picture (what the window shows there) over the hollow, `plan.sinkScale`. No
+    /// shadow, no haptic; it takes no touch.
+    func sink(_ place: ReliefSinkPlace, plan: MotionPlan) {
+        guard pressed == nil || rising, lifted == nil, controller?.state.isShown != true, !place.rect.isEmpty, let window else { return }
+        rise(animated: false, plan: plan)
+        guard let picture = window.resizableSnapshotView(from: place.rect, afterScreenUpdates: false, withCapInsets: .zero) else { return }
+        let frame = convert(place.rect, from: nil)
+        isHidden = false
+        superview?.bringSubviewToFront(self)
+        hollow.frame = frame
+        hollow.alpha = 1
+        picture.frame = frame
+        picture.isUserInteractionEnabled = false
+        addSubview(picture)
+        pressed = picture
+        UIView.animate(withDuration: plan.sink, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
+            picture.transform = ReliefSinkPlace.sunk(frame.size, cut: place.cut, scale: plan.sinkScale)
+        }
+    }
+
+    /// The sunk slab comes up again (`animated`), or is gone at once: a scroll, a pinch or the Pencil goes on with the paper under
+    /// it (one still coming up goes too).
+    func rise(animated: Bool, plan: MotionPlan) {
+        guard let picture = pressed else { return }
+        guard animated else {
+            pressed = nil
+            rising = false
+            picture.removeFromSuperview()
+            if lifted == nil, controller?.state.isShown != true { hollow.alpha = 0 }
+            hideWhenEmpty()
+            return
+        }
+        guard !rising else { return }
+        rising = true
+        UIView.animate(withDuration: plan.sink * 2, delay: 0, options: [.curveEaseOut, .allowUserInteraction, .beginFromCurrentState]) {
+            picture.transform = .identity
+        } completion: { [weak self] _ in
+            guard let self, self.pressed === picture else { return }
+            self.rise(animated: false, plan: plan)
+        }
+    }
+
+    /// The lift or the card goes on with the sunk slab's picture (the window's own would show the slab already sunk).
+    private func takePressed() -> UIView? {
+        defer {
+            pressed = nil
+            rising = false
+        }
+        return pressed
     }
 
     // MARK: Hold then up (§3.3)
@@ -948,15 +1108,19 @@ final class FlipCardHostView: UIView {
     /// hollow it leaves, `plan.liftScale` and a shadow (reduced motion: the shadow only).
     func lift(at rect: CGRect?, plan: MotionPlan) {
         dropLifted()
+        let sunk = takePressed()
         if UIDevice.current.userInterfaceIdiom == .phone { UISelectionFeedbackGenerator().selectionChanged() }
         guard let rect, !rect.isEmpty, let window,
-              let picture = window.resizableSnapshotView(from: rect, afterScreenUpdates: false, withCapInsets: .zero) else { return }
+              let picture = sunk ?? window.resizableSnapshotView(from: rect, afterScreenUpdates: false, withCapInsets: .zero) else {
+            sunk?.removeFromSuperview()
+            return
+        }
         let frame = convert(rect, from: nil)
         isHidden = false
         superview?.bringSubviewToFront(self)
         hollow.frame = frame
         hollow.alpha = 1
-        picture.frame = frame
+        if sunk == nil { picture.frame = frame }
         picture.isUserInteractionEnabled = false
         picture.layer.shadowColor = card.layer.shadowColor
         picture.layer.shadowRadius = 10
@@ -1009,7 +1173,7 @@ final class FlipCardHostView: UIView {
 
     /// Off the screen while nothing shows: no card, no lifted slab, no light.
     private func hideWhenEmpty() {
-        isHidden = controller?.state.isShown != true && lifted == nil && light.isHidden
+        isHidden = controller?.state.isShown != true && lifted == nil && pressed == nil && light.isHidden
     }
 
     // MARK: The light on the paper
@@ -1054,6 +1218,7 @@ final class FlipCardHostView: UIView {
         marks = [:]
         pendingMove = 0
         pendingReveal = nil
+        headings = []
         // Every face is made anew (a step, back, a reload): the old face's margin is not the scroll's any more, whenever its
         // canvas is let go; the new face's canvas tells itself when it is made (after this, in the window).
         scroll.margin = nil
@@ -1082,6 +1247,7 @@ final class FlipCardHostView: UIView {
         motion += 1
         let mine = motion
         isOpening = true
+        closePaperMenus(paperMenus, opening: mine)
         let finish: () -> Void = { [weak self] in
             guard let self, self.motion == mine else { return }
             self.isOpening = false
@@ -1092,9 +1258,10 @@ final class FlipCardHostView: UIView {
             UIAccessibility.post(notification: .screenChanged, argument: self.closeButton)
             done()
         }
-        // The slab lifted under the finger (hold then up) goes on into the card.
-        let held = lifted
+        // The slab lifted under the finger (hold then up) goes on into the card; so does one sunk under a tap.
+        let held = lifted, sunk = takePressed()
         lifted = nil
+        if held != nil { sunk?.removeFromSuperview() }
         guard plan.turnDegrees != 0, let from, !from.isEmpty, let window else {
             card.alpha = 0
             UIView.animate(withDuration: plan.open, animations: {
@@ -1102,8 +1269,10 @@ final class FlipCardHostView: UIView {
                 self.card.alpha = 1
                 self.hollow.alpha = from == nil ? 0 : 1
                 held?.alpha = 0
+                sunk?.alpha = 0
             }, completion: { _ in
                 held?.removeFromSuperview()
+                sunk?.removeFromSuperview()
                 finish()
             })
             return
@@ -1111,7 +1280,7 @@ final class FlipCardHostView: UIView {
         // The slab's picture (what the window shows there, not redrawn) turns to 90°, then the card turns from −90° and grows. A
         // lifted slab turns on from its tilt.
         let picture: UIView
-        if let held {
+        if let held = held ?? sunk {
             picture = held
         } else {
             picture = window.resizableSnapshotView(from: opening.from ?? from, afterScreenUpdates: false, withCapInsets: .zero) ?? UIView()
@@ -1147,6 +1316,27 @@ final class FlipCardHostView: UIView {
                 finish()
             })
         })
+    }
+
+    /// The edit menus of what lies under the host (PencilKit's own on the paper).
+    private var paperMenus: [UIEditMenuInteraction] {
+        var menus: [UIEditMenuInteraction] = []
+        var views: [UIView] = window.map { [$0] } ?? []
+        while let view = views.popLast() {
+            if view === self { continue }
+            menus += view.interactions.compactMap { $0 as? UIEditMenuInteraction }
+            views += view.subviews
+        }
+        return menus
+    }
+
+    /// The paper's own menus stay closed while the card opens: while fingers do not write, PencilKit answers the tap that opened
+    /// the card with its 「すべてを選択」「空白を挿入」, a little before or after the card begins, and it would stay over the card.
+    private func closePaperMenus(_ menus: [UIEditMenuInteraction], opening: Int) {
+        guard !menus.isEmpty else { return }
+        for menu in menus { menu.dismissMenu() }
+        guard isOpening, motion == opening else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1 / 30) { [weak self] in self?.closePaperMenus(menus, opening: opening) }
     }
 
     /// A transform that puts a view laid out at `final` onto `rect`, turned by `degrees` about y.
@@ -1218,6 +1408,8 @@ final class FlipCardHostView: UIView {
         curtain.layer.removeAllAnimations()
         hollow.layer.removeAllAnimations()
         lifted = nil
+        pressed = nil
+        rising = false
         for view in subviews where !isOwn(view) {
             view.removeFromSuperview()
         }

@@ -178,6 +178,8 @@ final class PencilRecency {
     var onTouchBegan: (TimeInterval) -> Void = { _ in }
     /// A finger came down (window point; the pressed slab sinks).
     var onFingerDown: (CGPoint) -> Void = { _ in }
+    /// Every change as it comes, before the signals above (a slab sinks as its short tap lifts, before the flip starts building).
+    var onChange: (PencilRecencyObserver.Change) -> Void = { _ in }
     /// A finger lifted as a tap candidate (window point, the touch's time): the flip starts building.
     var onTapCandidate: (CGPoint, TimeInterval) -> Void = { _, _ in }
     /// The clock of the touches (`UITouch.timestamp` is the system's uptime).
@@ -233,6 +235,7 @@ final class PencilRecency {
         case .ended(let id, let kind, let point, let time, let cancelled):
             signals = book.ended(id: id, kind: kind, at: point, time: time, cancelled: cancelled)
         }
+        onChange(change)
         for signal in signals {
             switch signal {
             case .touchBegan(let time): onTouchBegan(time)
