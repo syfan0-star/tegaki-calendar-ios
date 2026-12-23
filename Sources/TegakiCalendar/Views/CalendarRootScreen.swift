@@ -1830,6 +1830,8 @@ struct CalendarRootScreen: View {
     private func scenePhaseChanged() {
         switch scenePhase {
         case .background, .inactive:
+            // 1.7: the dot of a tap on an item that still waits for its ink goes before the save below.
+            if scenePhase == .background { itemDrag.dropInkTap() }
             // 1.3 (§2 #1): every page of the path on the screen is saved first, then (to the background) the engine
             // hears of it (`ScreenPaths.sceneLeft`, 1.2.3's order).
             paths.sceneLeft(background: scenePhase == .background) {
@@ -2019,7 +2021,7 @@ struct CalendarRootScreen: View {
     private func move(by delta: Int) {
         // 1.5 (§3.2, §3.12): a button outside the paper puts back what floats and clears the selection first.
         eventDrag.cancelForScreen()
-        itemDrag.cancelForScreen() // 1.7: the item's selection and menu too
+        itemDrag.leaveForScreen() // 1.7: the item's selection and menu too
         // 1.3 (§2 #5): the window slides one page on the same canvas (under the pen the canvas waits); the rating
         // prompt's visit ends at the stop (`spanStopped`).
         if case .slide(let pages)? = paths.move(by: delta) {
@@ -2040,7 +2042,7 @@ struct CalendarRootScreen: View {
     private func goToday() {
         // 1.5 (§3.2, §3.12): as ◀ ▶.
         eventDrag.cancelForScreen()
-        itemDrag.cancelForScreen() // 1.7: the item's selection and menu too
+        itemDrag.leaveForScreen() // 1.7: the item's selection and menu too
         let today = DayKey(ScreenshotMode.current?.today ?? Date())
         // 1.3 (§2 #6, wave C §4.1), the week and the day: far, a new window; near at the overview, a slide; today's page
         // already the focus at the overview, nothing (1.2.3); zoomed in, today brought on screen (band lu). 1.4.1 (§16.3.4):
@@ -2102,7 +2104,7 @@ struct CalendarRootScreen: View {
     private func resetZoom() {
         // 1.5 (§3.2, §3.12): as ◀ ▶.
         eventDrag.cancelForScreen()
-        itemDrag.cancelForScreen() // 1.7: the item's selection and menu too
+        itemDrag.leaveForScreen() // 1.7: the item's selection and menu too
         zoomResetTrigger += 1
     }
 
@@ -4462,13 +4464,13 @@ extension CalendarRootScreen {
             .onReceive(NotificationCenter.default.publisher(for: PaperItemImages.didArrive)) { _ in
                 if itemsSpeak { itemArrivals &+= 1 }
             }
-            .onChange(of: allowFinger) { itemDrag.cancelForScreen() }
-            .onChange(of: tool) { itemDrag.cancelForScreen() }
+            .onChange(of: allowFinger) { itemDrag.leaveForScreen() }
+            .onChange(of: tool) { itemDrag.leaveForScreen() }
             .onChange(of: sheetIsUp) {
-                if sheetIsUp { itemDrag.cancelForScreen() }
+                if sheetIsUp { itemDrag.leaveForScreen() }
             }
             .onChange(of: showAccountChange) {
-                if showAccountChange { itemDrag.cancelForScreen() }
+                if showAccountChange { itemDrag.leaveForScreen() }
             }
             .modifier(PaperItemSheetsHook(controller: itemDrag))
             // 1.7 (§3.1 rows 2 and 3, L287 12): 「貼る」's pickers on this view, which stays while they are up.

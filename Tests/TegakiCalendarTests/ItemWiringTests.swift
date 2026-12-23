@@ -113,6 +113,24 @@ final class ItemWiringTests: XCTestCase {
         XCTAssertNil(anew.canvasView.layer.compositingFilter)
     }
 
+    /// A tap on an item that still waits for its ink opens nothing over what the person did next, and its dot goes before the save
+    /// of an app that leaves.
+    func testTheScreenEndsATapThatWaitsForItsInk() throws {
+        let code = try Self.code(Self.screen)
+        let observers = try Self.body(of: "private func itemObservers() -> some View {", in: code)
+        for line in [".onChange(of: allowFinger) { itemDrag.leaveForScreen() }", ".onChange(of: tool) { itemDrag.leaveForScreen() }",
+                     ".onChange(of: sheetIsUp) { if sheetIsUp { itemDrag.leaveForScreen() } }",
+                     ".onChange(of: showAccountChange) { if showAccountChange { itemDrag.leaveForScreen() } }"] {
+            XCTAssertTrue(observers.contains(line), line)
+        }
+        for head in ["private func move(by delta: Int) {", "private func goToday() {", "private func resetZoom() {"] {
+            XCTAssertTrue(try Self.body(of: head, in: code).contains("eventDrag.cancelForScreen() itemDrag.leaveForScreen()"), head)
+        }
+        let phase = try Self.body(of: "private func scenePhaseChanged() {", in: code)
+        let drop = try XCTUnwrap(phase.range(of: "if scenePhase == .background { itemDrag.dropInkTap() }"))
+        XCTAssertLessThan(drop.lowerBound, try XCTUnwrap(phase.range(of: "paths.sceneLeft(")).lowerBound)
+    }
+
     /// The big view alone is the page sheet (iOS 18: an iPad's plain sheet is the small form sheet), and the lifted item's old
     /// place is covered under the raised copy.
     func testTheBigViewsSizeAndTheCover() throws {
