@@ -14,7 +14,8 @@ import XCTest
 ///    only while VoiceOver runs (1.5), so 「元の箱の要素がある」 is read from `events.state` and from that second press.
 /// 2. `testPressingADayOpensItsCardAndTheHeaderGoesToTheNextDay`: the month's 10/8, below its chip → `card.day`; › → 10/9, ‹ → 10/8, × closes.
 /// 3. `testADayWithoutContentsOpensNoCardAndADateOpensTheDay`: 10/1 (nothing on any page) → no card and the month stays; the number of 10/8
-///    (a day with contents) → that day's page, no card.
+///    (a day with contents) → that day's page, no card. On the iPhone with 「指でも書く」 on (its default): the press's own dot makes 10/1 no
+///    day with contents, and it stays.
 /// 4. `testTheDayCardsEventGoesBackToTheDayAndEdits`: 10/8's card, 「開く ›」 of its event → `card.event` over it; 「‹ 10月8日」 → `card.day`;
 ///    again 「開く ›」, 「予定を編集」 → the sheet, 「キャンセル」 → the event's card is still there.
 /// 5. `testWithTheFingerWritingAPressThatOpensACardLeavesNoDot` (iPhone, 「指でも書く」 on): 1's press → card → × → the paper's strokes as before.
@@ -64,7 +65,8 @@ final class ReliefCardUITests: ReliefUITestCase {
     }
 
     func testADayWithoutContentsOpensNoCardAndADateOpensTheDay() throws {
-        let app = launch(page: "month", at: Paper.monthFirstRows)
+        let writes = UIDevice.current.userInterfaceIdiom != .pad
+        let app = launch(page: "month", at: Paper.monthFirstRows, fingerWrites: writes)
         defer { app.terminate() }
         let before = try settled(app)
 
@@ -72,7 +74,8 @@ final class ReliefCardUITests: ReliefUITestCase {
         try press(app, before, empty, "10/1, which holds nothing")
         staysAway(app, "10/1 holds nothing")
         let same = try settled(app)
-        XCTAssertEqual(same.paper, before.paper, "the month stays")
+        XCTAssertEqual(same.place, before.place, "the month stays")
+        XCTAssertEqual(same.lines, before.lines.map { $0 + (writes ? 1 : 0) }, "the dot a writing finger left stays, as before 1.8: \(same.trace)")
         closePaperMenu(app, same.onScreen(empty))
 
         try press(app, same, Paper.monthNumber(column: 3, row: 1), "the number of 10/8", awaitsTap: false)
@@ -161,16 +164,22 @@ final class ReliefCardUITests: ReliefUITestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", Words.edit)).firstMatch.exists
     }
 
-    /// The page is `day`'s and its title says `words`.
+    /// The page is `day`'s and its title says `words`. A joined window's canvas names only its kind (`span~day~<n>`), and its title is the
+    /// day in the middle, which on an iPad is the next one: there the day's date in the header, left of the middle, will do.
     private func showsDay(_ app: XCUIApplication, _ day: String, _ words: String) throws {
         var last: ReliefUIScreen?
         let shown = wait(.page) {
             last = self.look(app)
-            return last?.page == "d-\(day)"
+            return last?.page == "d-\(day)" || last?.page.hasPrefix("span~day~") == true
         }
         XCTAssertTrue(shown, "the page of \(day) (page \(last?.page ?? "-"))")
         let title = app.descendants(matching: .any).matching(identifier: Ids.title).firstMatch
-        XCTAssertTrue(wait(.page) { title.exists && title.label.contains(words) }, "the title says \(words)")
+        let date = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        let told = wait(.page) {
+            (title.exists && title.label.contains(words))
+                || (last?.page.hasPrefix("span~") == true && date.exists && date.frame.midX > 0 && date.frame.midX < app.frame.midX)
+        }
+        XCTAssertTrue(told, "the title says \(words) (「\(title.exists ? title.label : "-")」)")
         log("shown: the page \(last?.page ?? "-"), its title 「\(title.exists ? title.label : "-")」")
     }
 }
@@ -484,8 +493,11 @@ struct ReliefUIScreen: Equatable {
     /// The strokes PencilKit holds and the page's live ones.
     var strokes: String { "pk \(values["pk"] ?? "-") ink \(values["ink"] ?? "-")" }
     var trace: String { values["trace"] ?? "" }
+    /// The two counts of `strokes`.
+    var lines: [Int] { ["pk", "ink"].map { values[$0].flatMap { Int($0) } ?? -1 } }
     /// The paper but its trace: page, place, size and handwriting.
-    var paper: [String] { ["page", "zoom", "ox", "oy", "pw", "ph", "pk", "ink"].map { "\($0)=\(values[$0] ?? "-")" } }
+    var paper: [String] { place + ["pk \(values["pk"] ?? "-")", "ink \(values["ink"] ?? "-")"] }
+    var place: [String] { ["page", "zoom", "ox", "oy", "pw", "ph"].map { "\($0)=\(values[$0] ?? "-")" } }
     /// Drawn, with no touch on it, and the demo's events read.
     var isReady: Bool {
         zoom > 0 && frame.width > 0 && values["pk"] != nil && ["-", "0p0f0i"].contains(values["down"] ?? "") && events.hasPrefix("count=")
