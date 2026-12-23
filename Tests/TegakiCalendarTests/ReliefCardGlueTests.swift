@@ -584,4 +584,28 @@ final class ReliefCardGlueTests: XCTestCase {
             XCTAssertTrue(window.contains(line), line)
         }
     }
+
+    /// L306 2: a page this device writes is told to the shown card; the page of the other form an event's card reads is laid out with
+    /// the events of its own days, as the page itself asks for them; the day index's table is asked when the card reads.
+    func testTheCardsOtherPagesAreWiredInTheScreen() throws {
+        let code = try Self.code("Sources/TegakiCalendar/Views/CalendarRootScreen.swift")
+        let appear = try Self.body(of: "func reliefAppear() {", in: code)
+        XCTAssertTrue(appear.contains("PageSlot.didWrite = { page in index.pageSaved(page) book.pageWritten() live.pageWritten(page) }"), appear)
+        for line in ["pageEvents: { Self.reliefPageEvents($0, focus: $1, weekStart: weekStart, model: model) }", "tableNow: { index.isBuilt ? index.table : nil }"] {
+            XCTAssertEqual(Self.count(line, in: code), 1, line)
+        }
+        // The demo month (October 2026): the week's and the day's own days, in both week starts.
+        let name = "ReliefCardGlueTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { UserDefaults.standard.removePersistentDomain(forName: name) }
+        let model = EventStoreModel(defaults: defaults, screenshot: true)
+        let october = DayKey(year: 2026, month: 10, day: 7)
+        for (kind, weekStart, from, to) in [(PageKind.week, WeekStart.monday, 5, 12), (.week, .sunday, 4, 11), (.day, .monday, 7, 8)] {
+            let events = CalendarRootScreen.reliefPageEvents(kind, focus: october, weekStart: weekStart, model: model)
+            XCTAssertEqual(events, model.events(from: DayKey(year: 2026, month: 10, day: from), to: DayKey(year: 2026, month: 10, day: to)), "\(kind) \(weekStart)")
+            XCTAssertFalse(events.isEmpty)
+            let days = PageNavigation.dayRange(kind, focus: october, weekStart: weekStart)
+            XCTAssertEqual(days.start.day, from)
+        }
+    }
 }
