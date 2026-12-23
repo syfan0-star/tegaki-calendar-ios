@@ -5,7 +5,7 @@ import Layout
 
 // 1.8 (docs/R1_8_CONTRACT.md §3.10, §4 K-2 K-3 K-4 K-9 K-10, 0r-26, 0r-27, 0r-63, 0r-71; role M): the pure parts of a card's
 // margin — which page and cell it writes, its one layout (1,000 lu wide, origin at the margin's top-left, K-4), its height in
-// points, and which event margins of a day no event reaches any more (「結び先の無い手書き」). No UIKit, no PencilKit: the canvas
+// points, and the one rule for the event margins no event has any more (「結び先の無い手書き」). No UIKit, no PencilKit: the canvas
 // (`CardMarginCanvas.swift`) and the session (`CardMarginSession.swift`) build on these, and `CardInkPageTests` reads them alone.
 // The ids and the cells themselves are the Kit's (`CardPageKey`, role K); nothing here makes an id another way.
 
@@ -197,32 +197,13 @@ enum CardMarginMetrics {
 /// gained or lost its repeat, or its external id changed with a sync — is shown on the day card of its cells' days, read
 /// only (erased only with the eraser in its own margin; never moved onto another key, K-2).
 ///
-/// The table that finds them (page id → the days of its lines) is the one day table in `Caches` (the Kit's `ReliefDayTable`,
-/// kept by role D's `ReliefDayIndex`: an `ec-` page's days are its `note:YYYY-MM-DD` cells, `InkGather.inkDays`). No second
-/// table is kept (0r-54: one table), and no file date is read.
+/// This is the one place of the rule (L306 3): the day card shows what it answers. Which `ec-` pages have a line of the day is
+/// the gather's (`InkGather.dayCard`'s `eventMargins`, from the pages the day table of `ReliefDayIndex` names, `CardInkPages.ids`),
+/// and an event's key is its card's (`EventCardFacts.cardPageId`): neither is made here a second time.
 enum CardMarginOrphans {
-    /// The `ec-` pages of `table` with a live line on `day`, sorted.
-    static func eventMarginPages(on day: DayKey, table: ReliefDayTable) -> [String] {
-        let key = day.description
-        return table.pages.compactMap { pageId, entry in
-            CardPageKey.kind(of: pageId) == .eventCard && entry.ink.contains(key) ? pageId : nil
-        }.sorted()
-    }
-
-    /// The keys of `events` (the events the card host knows now; events not saved yet give none).
-    static func liveKeys(_ events: [CardEventIdentity], deviceTimeZone: TimeZone = .current) -> Set<String> {
-        Set(events.compactMap { $0.key(deviceTimeZone: deviceTimeZone) })
-    }
-
-    /// Of `pageIds` (event margins with lines of one day), those `liveKeys` does not hold, in their order; ids that are not
-    /// `ec-` pages are left out.
-    static func orphans(_ pageIds: [String], liveKeys: Set<String>) -> [String] {
-        pageIds.filter { CardPageKey.kind(of: $0) == .eventCard && !liveKeys.contains($0) }
-    }
-
-    /// The orphans of `day`: `eventMarginPages(on:table:)` less the keys of `events`.
-    static func orphans(on day: DayKey, table: ReliefDayTable, events: [CardEventIdentity],
-                        deviceTimeZone: TimeZone = .current) -> [String] {
-        orphans(eventMarginPages(on: day, table: table), liveKeys: liveKeys(events, deviceTimeZone: deviceTimeZone))
+    /// Of `margins` (the events' margins with lines of one day, `CardInk.eventMargins`), those whose event is gone, in their order:
+    /// `liveKeys` (the margins' page ids of the events the card knows, `DayCardModel.cardPageIds`) does not hold them.
+    static func unlinked(_ margins: [CardInkGroup], liveKeys: Set<String>) -> [CardInkGroup] {
+        margins.filter { CardPageKey.kind(of: $0.pageId) == .eventCard && !liveKeys.contains($0.pageId) }
     }
 }

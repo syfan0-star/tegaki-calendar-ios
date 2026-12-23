@@ -7,7 +7,8 @@ import UIKit
 ///
 /// `CardInk` is the pure part: the day card's groups from `InkGather.dayCard` (「このページ」 when opened from a year or
 /// month cell, 「ほかのページに書いたこと」, the margin `dc-` and the events' margins `ec-`), the event card's lines near its
-/// box (`InkGather.nearStrokes`, form C), and the margins of events no longer on the day (「結び先の無い手書き」). The pages
+/// box (`InkGather.nearStrokes`, form C). The margins of events no longer on the day (「結び先の無い手書き」) are told by
+/// `CardMarginOrphans`. The pages
 /// are read only when the card opens (`CardInkPages`): the open pages from their sessions (their unsaved lines included),
 /// the others from their files. `CardInkSection` draws each group with the frozen `InkSnapshot` (PencilKit's own picture),
 /// cropped to its lines and fitted to the card's width; it is read only (the lines are changed on their own page).
@@ -74,17 +75,6 @@ struct CardInk: Equatable {
         guard !ids.isEmpty else { return nil }
         return CardInkGroup(pageId: page.pageId, source: CardSource(pageId: page.pageId),
                             strokes: page.liveStrokes.filter { ids.contains($0.id) })
-    }
-
-    /// The events' margins of the day whose event is not on the day any more (「結び先の無い手書き」, §3.6 4, §3.10):
-    /// `eventMargins` without the margins of the day's events (`cardPageIds`).
-    func unlinked(cardPageIds: Set<String>) -> [CardInkGroup] {
-        eventMargins.filter { !cardPageIds.contains($0.pageId) }
-    }
-
-    /// The events' margins of the day that belong to one of its events, by page id.
-    func linked(cardPageIds: Set<String>) -> [String: CardInkGroup] {
-        Dictionary(eventMargins.filter { cardPageIds.contains($0.pageId) }.map { ($0.pageId, $0) }, uniquingKeysWith: { a, _ in a })
     }
 
     /// A page as `InkGather` reads it.

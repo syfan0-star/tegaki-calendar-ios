@@ -61,7 +61,7 @@ struct DayCardModel: Equatable {
         return out.enumerated().map { i, chip in DayCardChip(kind: chip.0, text: chip.1, delay: Double(i) * chipStagger) }
     }
 
-    /// The card margins' page ids of the day's events (to tell their margins from the unlinked ones).
+    /// The card margins' page ids of the day's events (to tell their margins from the unlinked ones, `CardMarginOrphans`).
     var cardPageIds: Set<String> {
         Set(events.compactMap(\.cardPageId))
     }
@@ -206,7 +206,8 @@ struct DayCardView<Margin: View>: View {
                            onShowSource: actions.showSource)
             CardInkSection(title: L.text("card.otherPages"), groups: ink.otherPages, onShowSource: actions.showSource)
             CardItemsSection(items: items, imageSource: imageSource, actions: actions.items)
-            CardInkSection(title: L.text("card.unlinked"), groups: ink.unlinked(cardPageIds: model.cardPageIds),
+            CardInkSection(title: L.text("card.unlinked"),
+                           groups: CardMarginOrphans.unlinked(ink.eventMargins, liveKeys: model.cardPageIds),
                            onShowSource: actions.showSource)
             VStack(alignment: .leading, spacing: 8) {
                 CardSectionTitle(text: L.text("card.margin"))
