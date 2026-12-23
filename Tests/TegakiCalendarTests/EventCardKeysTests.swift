@@ -164,6 +164,7 @@ final class EventCardKeysTests: XCTestCase {
         }
         let screen = try code("Views/CalendarRootScreen.swift")
         XCTAssertEqual(screen.components(separatedBy: "movedEventPages: { await model.movedEventPages($0, from: $1, stop: $2) }").count, 2)
+        XCTAssertTrue(try code("Views/Card/ReliefCardGlue.swift").contains("ink: read.ink, moved: read.moved,"), "the card gets the reader's answer")
         let model = try code("Calendar/EventStoreModel.swift")
         let reload = try XCTUnwrap(model.range(of: "    func reload() {"))
         XCTAssertTrue(model[reload.upperBound...].prefix(400).contains("marginSearch.forget()"))

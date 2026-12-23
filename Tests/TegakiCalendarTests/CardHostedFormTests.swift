@@ -69,6 +69,24 @@ final class CardHostedFormTests: XCTestCase {
         XCTAssertGreaterThan(scrolls(in: show(dayCard(.own))), 0, "alone, the card scrolls itself")
     }
 
+    /// Handwriting that belongs to no event has a part of its own; that of an event on another day (`moved`) takes no room at all.
+    func testTheMarginOfAMovedEventTakesNoRoom() {
+        let gone = CardPageKey.eventCard(seriesExternalId: "GONE", occurrenceDay: nil)
+        var ink = CardInk()
+        ink.eventMargins = [CardInkGroup(pageId: gone, source: .margin, strokes: [CardMarginBed.stroke("n", cell: CardPageKey.eventNoteCell(day))])]
+        func height(_ ink: CardInk, _ moved: Set<String>) -> CGFloat {
+            let model = DayCardModel.make(day: day, events: events(2), contents: DayContents(), now: at(7), calendar: calendar)
+            let card = DayCardView(model: model, ink: ink, moved: moved, items: [], imageSource: nil, sampleMap: true, actions: DayCardActions(),
+                                   chrome: .hosted) { Color.clear.frame(height: 160) }
+            return UIHostingController(rootView: card).sizeThatFits(in: CGSize(width: 560, height: CGFloat.greatestFiniteMagnitude)).height
+        }
+        let without = height(CardInk(), [])
+        XCTAssertGreaterThan(without, 160)
+        XCTAssertGreaterThan(height(ink, []), without + 20)
+        XCTAssertGreaterThan(height(ink, ["ec-else"]), without + 20)
+        XCTAssertEqual(height(ink, [gone]), without)
+    }
+
     func testThePressedRowTellsItsPlaceOnceInTheFrame() {
         var told: [CGRect] = []
         _ = show(dayCard(.hosted, highlight: "e9@1") { told.append($0) })
