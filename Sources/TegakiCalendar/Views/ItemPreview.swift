@@ -57,6 +57,11 @@ struct ItemPreview: View {
         state == .notArrived
     }
 
+    /// Quick Look's title: a PDF's name, else 「写真」 (the file's own name is its hash, which says nothing).
+    static func documentTitle(_ title: String) -> String {
+        title.isEmpty ? L.text("paste.photo") : title
+    }
+
     /// The words of a state without the body (nil for `.ready`).
     static func message(_ state: State) -> String? {
         switch state {
@@ -70,7 +75,7 @@ struct ItemPreview: View {
     var body: some View {
         Group {
             if case .ready(let url) = state {
-                QuickLookPreview(url: url, onDone: onDone)
+                QuickLookPreview(url: url, title: Self.documentTitle(title), onDone: onDone)
                     .ignoresSafeArea()
             } else {
                 waiting
@@ -144,10 +149,11 @@ struct ItemPreview: View {
 /// `QLPreviewController` for one file, in a navigation controller with 「完了」 on the left; Quick Look's markup is off.
 struct QuickLookPreview: UIViewControllerRepresentable {
     let url: URL
+    var title: String? = nil
     let onDone: () -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(url: url, onDone: onDone)
+        Coordinator(url: url, title: title, onDone: onDone)
     }
 
     func makeUIViewController(context: Context) -> UINavigationController {
@@ -173,10 +179,13 @@ struct QuickLookPreview: UIViewControllerRepresentable {
     /// The data source (one item: the file) and the delegate (no markup).
     final class Coordinator: NSObject, QLPreviewControllerDataSource, QLPreviewControllerDelegate {
         var url: URL
+        /// The title Quick Look shows (nil: the file's name).
+        let title: String?
         var onDone: () -> Void
 
-        init(url: URL, onDone: @escaping () -> Void) {
+        init(url: URL, title: String? = nil, onDone: @escaping () -> Void) {
             self.url = url
+            self.title = title
             self.onDone = onDone
         }
 
@@ -185,7 +194,18 @@ struct QuickLookPreview: UIViewControllerRepresentable {
         }
 
         func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> any QLPreviewItem {
-            url as NSURL
+            Item(url: url, title: title)
+        }
+
+        /// The file with the title to show.
+        private final class Item: NSObject, QLPreviewItem {
+            let previewItemURL: URL?
+            let previewItemTitle: String?
+
+            init(url: URL, title: String?) {
+                previewItemURL = url
+                previewItemTitle = title
+            }
         }
 
         /// §1.4: nothing pasted is written into and saved again (MP-5: no markup button showed).

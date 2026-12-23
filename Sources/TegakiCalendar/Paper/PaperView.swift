@@ -306,7 +306,25 @@ final class PaperView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         itemStage?.layout(in: self)
+        followInkBlend()
     }
+
+    /// 1.7 (local run before D1): the handwriting's canvas is multiplied with the paper below it (the container, a frozen file:
+    /// the marker lets the words through), which makes the ink over a dark photo or PDF almost black. While a photo or a PDF is
+    /// among the items shown here, the canvas is drawn over the paper as it is, as in the page's PDF; without one the
+    /// container's own blend comes back. Only a change of that touches the canvas, so a page without a photo or a PDF keeps
+    /// the container's (a label alone too: its faces are light).
+    private var inkIsPlain = false
+
+    private func followInkBlend() {
+        let plain = itemPlacements.contains { $0.item.kind != .text }
+        guard plain != inkIsPlain, let canvas = (superview as? InkCanvasContainerView)?.canvasView else { return }
+        inkIsPlain = plain
+        canvas.layer.compositingFilter = plain ? nil : Self.inkBlend
+    }
+
+    /// The container's blend of the handwriting (`InkCanvasContainerView.init`).
+    static let inkBlend = "multiplyBlendMode"
 
     /// 1.7 (§2.1, §3.10, 0q-53): `PaperItemsBoard.didChange` of this view's board: only when it names a page this view draws
     /// (`shownPageIds`) are the items read again; another page's change asks for nothing (`displayRequestCount` unchanged).
@@ -354,6 +372,7 @@ final class PaperView: UIView {
     func itemsDidChange(redrawing: Bool) {
         let placements = placedItems()
         itemPlacements = placements
+        followInkBlend()
         // No item: no layer, and `draw` paints the paper whole as before (RI-15 makes the layers even then).
         if placements.isEmpty {
             guard let stage = itemStage else { return }

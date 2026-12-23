@@ -309,7 +309,7 @@ struct LabelSheet: View {
 
 /// The label as it will look on the paper (§3.10: the face, the darker bottom edge, the dark brown words from the top left),
 /// at the paper's size, for the eye only (VoiceOver reads the field).
-private struct LabelSheetPreview: View {
+struct LabelSheetPreview: View {
     let draft: LabelDraft
 
     var body: some View {
@@ -320,15 +320,18 @@ private struct LabelSheetPreview: View {
             .lineLimit(6)
             .frame(maxWidth: PaperItemStyle.labelWidth, alignment: .topLeading)
             .padding(PaperItemStyle.labelPadding)
+            // The face lies on the edge (a later background is further back); one group, so the shadow is the label's and not
+            // its letters'.
+            .background(
+                RoundedRectangle(cornerRadius: PaperItemStyle.corner, style: .continuous)
+                    .fill(Color(uiColor: PaperItemStyle.face(draft.color)))
+            )
             .background(
                 RoundedRectangle(cornerRadius: PaperItemStyle.corner, style: .continuous)
                     .fill(Color(uiColor: PaperItemStyle.edge(draft.color)))
                     .offset(y: PaperItemStyle.labelEdge)
             )
-            .background(
-                RoundedRectangle(cornerRadius: PaperItemStyle.corner, style: .continuous)
-                    .fill(Color(uiColor: PaperItemStyle.face(draft.color)))
-            )
+            .compositingGroup()
             .shadow(color: Color(uiColor: PaperItemStyle.shadowColor).opacity(Double(PaperItemStyle.shadowOpacity)),
                     radius: PaperItemStyle.shadowBlur, y: PaperItemStyle.shadowOffset)
             .frame(maxWidth: .infinity, alignment: .center)

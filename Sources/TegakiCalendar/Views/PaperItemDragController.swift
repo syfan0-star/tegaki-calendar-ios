@@ -120,6 +120,19 @@ final class PaperItemDragController: ObservableObject {
     static let pasteShare: CGFloat = 0.4
     /// The step between the pictures of one paste (pt on the screen, right and down).
     static let pasteStep: CGFloat = 20
+    /// A finger's tap on an item while 「指でも書く」 writes (`tapAfterInk`): how long the day page's tap waits for its ink (s), and
+    /// each further wait for ink still on its way (at most `inkTapWaits` in all).
+    static let inkTapWait: TimeInterval = 0.35
+    static let inkTapWaits = 3
+    /// The ink that began this long before the tap was reported (s) is the tap's own dot or the writing around it (the month's
+    /// tap is reported about 0.35 s after the finger lifted).
+    static let inkTapWindow: TimeInterval = 1.5
+    /// A dot: the finger's way (the nib not counted: the marker's alone is 18 lu) is at most this on the screen (pt), and its
+    /// middle at most `inkDotReach` from the tap (the canvas's own reach of a tap's dot).
+    static let inkDotSide: CGFloat = 12
+    static let inkDotReach: CGFloat = 24
+    /// Ink longer than a dot this near the tap (pt on the screen) is writing: nothing opens and nothing goes.
+    static let inkWritingReach: CGFloat = 44
 
     // MARK: The screen's wiring
 
@@ -233,6 +246,16 @@ final class PaperItemDragController: ObservableObject {
         var zoom: CGFloat
     }
 
+    /// A tap that waits for its ink (`tapAfterInk`): the item it hit, the point in its page's paper units, the zoom, and the
+    /// oldest ink that counts (ms).
+    private struct InkTap {
+        var pageId: String
+        var itemId: String
+        var point: CGPoint
+        var zoom: CGFloat
+        var since: Int64
+    }
+
     /// The one undo frame (§3.1 row 15): the page and how to bring it back.
     private struct UndoFrame {
         enum Kind {
@@ -258,6 +281,12 @@ final class PaperItemDragController: ObservableObject {
     /// The read-only notice that follows the label sheet's close (`labelChangeBlocked`).
     private var blockedNoticeTimer: EventDragTimer?
     private var inkCount = 0
+    /// `inkCount` when a stroke last began (`penDown`): the same number means its ink is not here yet. nil: known to be here.
+    private var inkAtPenDown: Int?
+    /// The tap that waits for its ink (`tapAfterInk`).
+    private var inkTapTimer: EventDragTimer?
+    /// Where a new label goes: the paper seen when its sheet opened (`newLabel`), and the page's x then.
+    private var labelTarget: (target: PaperItemPasteTarget, x: CGFloat)?
     private var pasteGeneration = 0
 
     private let clock: any EventDragClock
@@ -302,6 +331,17 @@ final class PaperItemDragController: ObservableObject {
     /// The canvas's `eventAt` for the items (after the events): the item under the finger as an `EventHit` of kind `.item`.
     func eventHit(at point: CGPoint) -> EventHit? {
         item(at: point).map(ItemHit.eventHit)
+    }
+
+    /// Where the lifted item lay when the finger took it (the canvas's paper units): its cover, as the events'
+    /// (`EventDragOverlay.coversOriginal`); nil while nothing is lifted.
+    var liftedFrom: CGRect? {
+        guard lifted else { return nil }
+        switch active {
+        case .move(let move)?: return move.start
+        case .resize(let resize)?: return resize.start
+        case .press, nil: return nil
+        }
     }
 
     /// True while the canvas's gestures are this controller's (§3.2 R5): a press, a move or a resize runs.
@@ -540,6 +580,93 @@ final class PaperItemDragController: ObservableObject {
         return true
     }
 
+    /// A finger's tap on an item while the finger writes too (「指でも書く」, §3.2 R3, 0q-5): PencilKit made ink of that very touch.
+    /// After `wait` the ink near the tap is read from the page: a dot goes with the item's edit (`applyEdit`: no step of ↶)
+    /// and the item opens; anything longer is writing (a short quick stroke, or a dot of a letter just written), so it stays
+    /// and nothing opens. Ink still on its way is waited for again. With an item selected or its menu shown the finger wrote
+    /// nothing: `tap(at:)`.
+    func tapAfterInk(at point: CGPoint, zoom: CGFloat, wait: TimeInterval) {
+        inkTapTimer?.cancel()
+        inkTapTimer = nil
+        guard selection == nil, menu == nil, let found = item(at: point), let frame = pageFrame(found.pageId) else {
+            _ = tap(at: point)
+            return
+        }
+        let tap = InkTap(pageId: found.pageId, itemId: found.item.id, point: CGPoint(x: point.x - frame.x, y: point.y),
+                         zoom: max(zoom, 0.0001), since: nowMs - Int64(Self.inkTapWindow * 1_000))
+        if wait > 0 {
+            waitForInk(tap, after: wait, waits: Self.inkTapWaits - 1)
+        } else {
+            settle(tap, waits: Self.inkTapWaits)
+        }
+    }
+
+    private func waitForInk(_ tap: InkTap, after seconds: TimeInterval, waits: Int) {
+        inkTapTimer = clock.schedule(after: seconds) { [weak self] in
+            self?.inkTapTimer = nil
+            self?.settle(tap, waits: waits)
+        }
+    }
+
+    /// Decides the tap from the page's ink (`tapAfterInk`); `waits`: how often it may still wait.
+    private func settle(_ tap: InkTap, waits: Int) {
+        guard presentation == nil, active == nil,
+              let found = placements().last(where: { $0.pageId == tap.pageId && $0.item.id == tap.itemId }) else { return }
+        var onItsWay = inkAtPenDown == inkCount
+        var writing = false
+        var dots: [String] = []
+        let now = nowMs
+        _ = write(tap.pageId) { page in
+            // Read here: a joined window hands over the canvas's ink just before the edit (`SpanSession.applyLocalItemEdit`).
+            onItsWay = self.inkAtPenDown == self.inkCount
+            let ink = self.ink(of: tap, in: page)
+            dots = ink.dots
+            // A stroke begun after the dot came (its ink is not here): the person goes on writing.
+            writing = ink.writing || (onItsWay && !dots.isEmpty)
+            guard !writing, !dots.isEmpty else { return page }
+            var out = page
+            out.remove(ids: dots, at: Int(now))
+            out.updatedAt = max(page.updatedAt + 1, Int(now))
+            return out
+        }
+        if writing { return }
+        if dots.isEmpty, onItsWay, waits > 0 {
+            waitForInk(tap, after: Self.inkTapWait, waits: waits - 1)
+            return
+        }
+        // The dots were the only ink after the item's own write: its ↶ stays (§3.1 row 15).
+        if let frame = undoFrame, frame.inkCount + dots.count == inkCount { inkCount = frame.inkCount }
+        inkAtPenDown = nil
+        open(found)
+        refreshMirror()
+    }
+
+    /// This device's ink on the tap's page since `tap.since`: the ids of the dots near the tap, and whether a longer stroke is
+    /// near it.
+    private func ink(of tap: InkTap, in page: InkPage) -> (dots: [String], writing: Bool) {
+        guard let frame = pageFrame(tap.pageId) else { return ([], false) }
+        let dev = deviceId()
+        let side = Self.inkDotSide / tap.zoom
+        let reach = Self.inkDotReach / tap.zoom
+        let near = Self.inkWritingReach / tap.zoom
+        var dots: [String] = []
+        var writing = false
+        for (id, stroke) in page.strokes where Int64(stroke.t) >= tap.since && stroke.dev == dev {
+            guard let cell = frame.layout.cells[stroke.cell] else { continue }
+            let points = stroke.paperPoints(cellOrigin: cell.origin)
+            guard let minX = points.map(\.x).min(), let maxX = points.map(\.x).max(),
+                  let minY = points.map(\.y).min(), let maxY = points.map(\.y).max() else { continue }
+            let way = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+            if way.width <= side, way.height <= side {
+                let dx = way.midX - tap.point.x, dy = way.midY - tap.point.y
+                if (dx * dx + dy * dy).squareRoot() <= reach { dots.append(id) }
+            } else if way.insetBy(dx: -near, dy: -near).contains(tap.point) {
+                writing = true
+            }
+        }
+        return (dots, writing)
+    }
+
     /// A tap on an event while an item is selected or its menu is shown: it only clears them (true), as R3.
     func tapOnEvent() -> Bool {
         guard selection != nil || menu != nil else { return false }
@@ -717,6 +844,7 @@ final class PaperItemDragController: ObservableObject {
     /// 「文字の札」: the label sheet for a new label on the page a paste goes to (`presentation`).
     func newLabel() {
         guard let target = beginPaste() else { return }
+        labelTarget = pageFrame(target.pageId).map { (target, $0.x) }
         presentation = .label(pageId: target.pageId, item: nil)
     }
 
@@ -867,9 +995,14 @@ final class PaperItemDragController: ObservableObject {
         }
     }
 
-    /// The label sheet's 「貼る」 (§3.1 row 4): in the middle of the paper seen, selected; its height fits its words.
+    /// The label sheet's 「貼る」 (§3.1 row 4): in the middle of the paper seen, selected; its height fits its words. The paper
+    /// seen is the one the sheet opened over (`newLabel`) while that page still lies there: at the 「貼る」 the keyboard may
+    /// still make the canvas short (an iPhone on its side), and the middle of what is left is near the top.
     func pasteLabel(_ draft: PaperItemLabelDraft) {
-        guard let target = beginPaste() else { return }
+        let seen = labelTarget
+        labelTarget = nil
+        guard var target = beginPaste() else { return }
+        if let seen, seen.target.pageId == target.pageId, pageFrame(target.pageId)?.x == seen.x { target = seen.target }
         guard PaperItems.room(in: page(target.pageId) ?? InkPage(pageId: target.pageId)) > 0 else {
             onEffect(.toast(L.text("paste.full"), isError: false, undo: nil))
             return
@@ -1131,19 +1264,25 @@ final class PaperItemDragController: ObservableObject {
         refreshMirror()
     }
 
-    /// A stroke began on the paper (`onPenDown`): the selection and the menu go.
+    /// A stroke began on the paper (`onPenDown`): the selection and the menu go. (A tap that waits for its ink goes on: the
+    /// canvas may tell of the tap's own touch only now.)
     func penDown() {
+        inkAtPenDown = inkCount
         cancelForScreen()
     }
 
     /// The screen opens a page (`show`): as `cancelForScreen`; the frame goes with the page when `dropsUndo`.
     func pageWillOpen(dropsUndo: Bool) {
+        inkTapTimer?.cancel()
+        inkTapTimer = nil
         cancelForScreen()
         if dropsUndo { discardUndo() }
     }
 
     /// The app went to the background: the frame goes, what runs is put back.
     func appWentToBackground() {
+        inkTapTimer?.cancel()
+        inkTapTimer = nil
         cancelForScreen()
         discardUndo()
     }

@@ -84,6 +84,17 @@ struct PaperItemOverlayHook: View {
                 }
                 if let geometry = controller.geometry, let selection = controller.selection {
                     let frame = geometry.screenRect(paper: selection.rect)
+                    if let from = controller.liftedFrom {
+                        // The place it was taken from is covered, as a lifted event's (`EventDragOverlay`; the contract's
+                        // 「元の場所の覆い」).
+                        let original = geometry.screenRect(paper: from)
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(Color(uiColor: PaperPalette.paper).opacity(0.6))
+                            .frame(width: max(0, original.width), height: max(0, original.height))
+                            .offset(x: original.minX, y: original.minY)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
                     if controller.lifted {
                         PaperItemLiftedCopy(item: selection.item, zoom: geometry.zoom)
                             .frame(width: frame.width, height: frame.height)
@@ -296,6 +307,7 @@ struct PaperItemSheet: View {
         switch presentation {
         case .preview(_, let item):
             PaperItemPreviewSheet(item: item) { controller.dismissPresentation() }
+                .modifier(PaperItemPreviewSizing())
         case .label(let pageId, let item):
             labelSheet(pageId: pageId, item: item)
         case .pages(let pageId, let item):
@@ -325,6 +337,18 @@ struct PaperItemSheet: View {
     static var newLabelDraft: LabelDraft {
         guard let shot = ScreenshotItems.labelDraft(ScreenshotMode.items) else { return .new }
         return LabelDraft(text: shot.text, color: shot.color, size: shot.size)
+    }
+}
+
+/// The big view's sheet is the page sheet on an iPad (iOS 18 and later; a plain sheet is the small form sheet there). iOS 17
+/// and an iPhone keep the plain sheet.
+struct PaperItemPreviewSizing: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.presentationSizing(.page)
+        } else {
+            content
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 import CoreGraphics
 import InkModel
+import SwiftUI
 import XCTest
 @testable import TegakiCalendar
 
@@ -89,6 +90,27 @@ final class LabelSheetTests: XCTestCase {
         XCTAssertEqual(LabelSheetLogic.confirmIdentifier(.edit), "label.sheet.done")
         XCTAssertEqual(LabelSheetLogic.confirmTitle(.new), "貼る")
         XCTAssertEqual(LabelSheetLogic.confirmTitle(.edit), "完了")
+    }
+
+    /// The sheet's preview is the paper's label: the face in the colour's face, the darker edge only below it.
+    func testThePreviewShowsTheFace() throws {
+        for color in LabelColor.allCases {
+            let view = LabelSheetPreview(draft: LabelDraft(text: "i", color: color, size: .small)).frame(width: 260)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 1
+            let image = try XCTUnwrap(renderer.cgImage)
+            let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+            let context = try XCTUnwrap(CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
+                                                  bytesPerRow: image.width * 4, space: space,
+                                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            let bytes = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+            let at = (image.height / 2 * image.width + image.width / 2 + 40) * 4
+            let face = try XCTUnwrap(PaperPalette.rgba(hex: PaperItemStyle.faceHex(color)))
+            for (index, channel) in [face.r, face.g, face.b].enumerated() {
+                XCTAssertEqual(CGFloat(bytes[at + index]), channel * 255, accuracy: 3, "\(color) channel \(index)")
+            }
+        }
     }
 
     func testANewLabelIsYellowAndMedium() {

@@ -50,21 +50,34 @@ enum PaperItemRouting {
         }
     }
 
+    /// How long a finger's tap on an item waits before the ink of that touch is looked for; nil when the touch wrote nothing
+    /// (「指でも書く」 off, read only, the eraser, the lasso and the 予定 tool): the item opens at once. The tap of the week, the
+    /// month and the year waited for the double tap already, so its ink is here (0); the day page has no double tap, and its
+    /// tap comes before PencilKit hands the ink over (`PaperItemDragController.inkTapWait`).
+    static func inkWait(tool: CanvasTool, allowFinger: Bool, readOnly: Bool, doubleTap: Bool) -> TimeInterval? {
+        guard allowFinger, !readOnly, !tool.isOverlayTool, !tool.isEraser else { return nil }
+        return doubleTap ? 0 : PaperItemDragController.inkTapWait
+    }
+
     /// `tapLeavesPage`: a tap on an item (no event above it) is a command, never ink (`ItemHit.leavesPage`); else the screen's
-    /// answer.
+    /// answer. `inkWait` set (the finger writes): false on an item, because the items' controller takes the tap's dot away
+    /// itself, without a step of ↶, and only when that touch was a tap (`tapAfterInk`).
     static func tapLeavesPage(base: @escaping (CGPoint, CGFloat) -> Bool, eventAt: @escaping (CGPoint, CGFloat) -> EventHit?,
-                              items: PaperItemDragController) -> (CGPoint, CGFloat) -> Bool {
+                              items: PaperItemDragController, inkWait: TimeInterval? = nil) -> (CGPoint, CGFloat) -> Bool {
         { point, zoom in
             let target = ItemHit.target(point: point, event: eventAt(point, zoom), placed: items.placements())
-            return ItemHit.leavesPage(target) ?? base(point, zoom)
+            guard let onItem = ItemHit.leavesPage(target) else { return base(point, zoom) }
+            return onItem && inkWait == nil
         }
     }
 
     /// `onTap` (R2, R3): on an event, an item's selection or menu only goes (else the screen's tap); on an item, an event's
     /// selection or menu only goes, else the item opens (or its selection goes); elsewhere an item's selection or menu goes,
-    /// else the screen's tap.
+    /// else the screen's tap. `inkWait` set (the finger writes): the item opens once the ink of that touch is known to be a
+    /// tap's dot, which goes (`PaperItemDragController.tapAfterInk`).
     static func onTap(base: @escaping (CGPoint, CGFloat) -> Void, eventAt: @escaping (CGPoint, CGFloat) -> EventHit?,
-                      items: PaperItemDragController, events: EventDragController) -> (CGPoint, CGFloat) -> Void {
+                      items: PaperItemDragController, events: EventDragController,
+                      inkWait: TimeInterval? = nil) -> (CGPoint, CGFloat) -> Void {
         { point, zoom in
             if eventAt(point, zoom) != nil {
                 if items.tapOnEvent() { return }
@@ -73,7 +86,11 @@ enum PaperItemRouting {
             }
             if items.item(at: point) != nil {
                 if events.tap(on: nil) { return }
-                _ = items.tap(at: point)
+                if let inkWait {
+                    items.tapAfterInk(at: point, zoom: zoom, wait: inkWait)
+                } else {
+                    _ = items.tap(at: point)
+                }
                 return
             }
             if items.tap(at: point) { return }
@@ -120,9 +137,10 @@ extension InkCanvasView {
         var canvas = self
         let items = wiring.items
         let baseAt = eventAt
+        let inkWait = PaperItemRouting.inkWait(tool: tool, allowFinger: allowFinger, readOnly: readOnly, doubleTap: doubleTapEnabled)
         canvas.eventAt = PaperItemRouting.eventAt(base: baseAt, items: items)
-        canvas.tapLeavesPage = PaperItemRouting.tapLeavesPage(base: tapLeavesPage, eventAt: baseAt, items: items)
-        canvas.onTap = PaperItemRouting.onTap(base: onTap, eventAt: baseAt, items: items, events: wiring.events)
+        canvas.tapLeavesPage = PaperItemRouting.tapLeavesPage(base: tapLeavesPage, eventAt: baseAt, items: items, inkWait: inkWait)
+        canvas.onTap = PaperItemRouting.onTap(base: onTap, eventAt: baseAt, items: items, events: wiring.events, inkWait: inkWait)
         canvas.onEventGesture = PaperItemRouting.onGesture(base: onEventGesture, items: items, events: wiring.events)
         canvas.eventSelection = wiring.selection ?? eventSelection
         canvas.holdForEvent = holdForEvent || wiring.holding

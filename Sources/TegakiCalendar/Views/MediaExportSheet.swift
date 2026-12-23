@@ -21,19 +21,28 @@ struct MediaExportSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 20) {
-                Spacer(minLength: 0)
-                content
-                Spacer(minLength: 0)
+            // At the largest text sizes the words and the two buttons are taller than the sheet: they scroll then.
+            ViewThatFits(in: .vertical) {
+                page
+                ScrollView { page }
             }
-            .padding(.horizontal, 32)
-            .padding(.vertical, 24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .navigationTitle(L.text("settings.media.export"))
             .navigationBarTitleDisplayMode(.inline)
         }
         .interactiveDismissDisabled(phase.isInProgress)
         .presentationDetents([.medium])
+    }
+
+    private var page: some View {
+        VStack(spacing: 20) {
+            Spacer(minLength: 0)
+            content
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 32)
+        .padding(.vertical, 24)
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
@@ -51,6 +60,7 @@ struct MediaExportSheet: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             ShareLink(item: outcome.url, preview: SharePreview(outcome.url.lastPathComponent, image: Image(systemName: "doc.zipper"))) {
                 Label(ExportSheet.shareTitle, systemImage: "square.and.arrow.up")
             }
@@ -66,6 +76,7 @@ struct MediaExportSheet: View {
                 .font(.body)
                 .foregroundStyle(Color.red)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             Button(ExportSheet.closeTitle, action: onClose)
                 .buttonStyle(.borderedProminent)
                 .padding(.top, 8)

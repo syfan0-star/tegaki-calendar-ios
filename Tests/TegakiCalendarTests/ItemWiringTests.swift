@@ -1,3 +1,5 @@
+import InkModel
+import SwiftUI
 import XCTest
 @testable import TegakiCalendar
 
@@ -66,6 +68,83 @@ final class ItemWiringTests: XCTestCase {
         let picked = try Self.body(of: "private func pastePicked(_ pick: PastePick) {", in: code)
         XCTAssertTrue(picked.contains("origin: .picker"), picked)
         XCTAssertFalse(picked.contains("origin: .file"), "a photo of the photo picker has no 50 MB limit (L287 12)")
+    }
+
+    /// The handwriting is multiplied with the paper (the container, a frozen file), but not while a photo or a PDF is shown: over
+    /// a dark picture the ink would be almost black. A page without one keeps the container's blend, a label alone too.
+    func testTheInkIsNotMultipliedOverAPhotoOrAPDF() throws {
+        let layout = ItemHitTests.dayLayout(14)
+        let paper = PaperView(content: .day(DayPaperContent(layout: layout)))
+        let board = PaperItemsBoard()
+        paper.itemsBoard = board
+        let container = InkCanvasContainerView(paperView: paper)
+        container.frame = CGRect(x: 0, y: 0, width: 400, height: 600)
+        func blend() -> String? { container.canvasView.layer.compositingFilter.map { "\($0)" } }
+        func show(_ kind: PaperItemKind?) {
+            var page = InkPage(pageId: layout.pageId)
+            if let kind {
+                let item = PaperItem(id: ItemHitTests.id(1), kind: kind, cell: "grid", rect: CGRect(x: 100, y: 200, width: 200, height: 150),
+                                     t: 1, dev: "tests", day: "2028-02-14", img: kind == .text ? nil : String(repeating: "ab", count: 32),
+                                     text: kind == .text ? "a label" : nil)
+                page = PaperItemEdit.add(item.jsonValue, id: item.id, to: page, now: 1)
+            }
+            board.set(page: page)
+        }
+        let multiplied = try XCTUnwrap(blend(), "the container's blend")
+        XCTAssertTrue(multiplied.contains(PaperView.inkBlend) || multiplied.contains("multiply"), multiplied)
+        show(.text)
+        XCTAssertEqual(blend(), multiplied, "a label alone")
+        for kind in [PaperItemKind.photo, .pdf] {
+            show(kind)
+            XCTAssertNil(blend(), "\(kind)")
+            show(nil)
+            XCTAssertEqual(blend(), multiplied, "\(kind) gone")
+        }
+        // Already there when the canvas is made: the first layout takes the blend away.
+        show(.photo)
+        let anew = InkCanvasContainerView(paperView: { () -> PaperView in
+            let paper = PaperView(content: .day(DayPaperContent(layout: layout)))
+            paper.itemsBoard = board
+            return paper
+        }())
+        XCTAssertNotNil(anew.canvasView.layer.compositingFilter)
+        anew.paperView.setNeedsLayout()
+        anew.paperView.layoutIfNeeded()
+        XCTAssertNil(anew.canvasView.layer.compositingFilter)
+    }
+
+    /// The big view alone is the page sheet (iOS 18: an iPad's plain sheet is the small form sheet), and the lifted item's old
+    /// place is covered under the raised copy.
+    func testTheBigViewsSizeAndTheCover() throws {
+        let hooks = try Self.code("Sources/TegakiCalendar/Views/PaperItemHooks.swift")
+        XCTAssertTrue(hooks.contains("PaperItemPreviewSheet(item: item) { controller.dismissPresentation() } .modifier(PaperItemPreviewSizing())"))
+        XCTAssertEqual(Self.count("PaperItemPreviewSizing()", in: hooks), 1, "the label's and the pages' sheets stay")
+        XCTAssertTrue(hooks.contains("if #available(iOS 18.0, *) { content.presentationSizing(.page) } else { content }"))
+        let cover = try XCTUnwrap(hooks.range(of: "if let from = controller.liftedFrom {"))
+        let copy = try XCTUnwrap(hooks.range(of: "PaperItemLiftedCopy(item: selection.item, zoom: geometry.zoom)"))
+        XCTAssertLessThan(cover.lowerBound, copy.lowerBound, "the cover lies under the copy")
+    }
+
+    /// The export sheet's words are whole at the largest text size: what is taller than the sheet scrolls.
+    func testTheExportSheetScrollsWhenItsWordsAreTall() throws {
+        let done = MediaExportPhase.done(MediaExport.Outcome(url: URL(fileURLWithPath: "/x.zip"), included: 3, missing: 2))
+        func scrolls(_ size: DynamicTypeSize) -> Bool {
+            let host = UIHostingController(rootView: MediaExportSheet(phase: done, onClose: {}).environment(\.dynamicTypeSize, size))
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 560))
+            window.rootViewController = host
+            window.isHidden = false
+            window.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+            defer { window.isHidden = true; window.rootViewController = nil }
+            var stack: [UIView] = [host.view]
+            while let view = stack.popLast() {
+                if view is UIScrollView { return true }
+                stack.append(contentsOf: view.subviews)
+            }
+            return false
+        }
+        XCTAssertFalse(scrolls(.large), "in the middle of the sheet, as before")
+        XCTAssertTrue(scrolls(.accessibility5))
     }
 
     /// `tapLeavesPage`'s item answer: the canvas's closure is composed by `withItems` (`PaperItemRouting.tapLeavesPage`), which
