@@ -1,8 +1,7 @@
-• You can now insert photos on the day, week and month pages. Tap “Insert” in the toolbar and choose photos from your library. The app does not ask for access to your whole library. You can write over an inserted photo with Apple Pencil.
-• You can insert PDFs too. The first page of a PDF appears on the paper like a photo, with the number of pages in its corner. Tap the PDF on the paper to read all of its pages. You can change which page appears on the paper later. Image files (such as JPEG and PNG) can also be inserted as photos.
-• Typed text can be inserted as a “Text Label”, which looks like a sticky note. Choose from 5 colors and 3 text sizes. Tap a label to edit its text.
-• Touch and hold an inserted item with your finger to pick it up, then move it (hold a little longer when “Use Finger” is on). Use the handles at its four corners to resize it, or delete it from its menu. After you move, resize or delete an item, tap “Undo” at the bottom of the screen to put it back. Items cannot be inserted on the year page.
-• Photos, PDFs and text labels are saved only on your device and in your iCloud, and they use your iCloud storage. The developer cannot see them. The location and other information of a photo are removed before it is saved.
-• Please update both your iPad and your iPhone to this version. A device with an earlier version does not show inserted items (they are not deleted). If you write there without seeing them, your writing appears on top of the photos and other items in this version.
+• On the year and month pages, days with events or handwriting now rise slightly from the paper. Tap one with your finger, and it flips over and opens as a large card. On that one card you can see the day’s events with their notes, a small map of each place, the photos you inserted and your handwriting. On the week and day pages, each event is raised too, and tapping it opens its own card. To change an event, tap “Edit Event” on its card.
+• Whatever you write for a day on the year, month, week or day page comes together on that day’s card. Toward the bottom of each card there is a “Margin” where you can keep writing.
+• You can now write by hand in the all-day area at the top of the week and day pages, even on days with no all-day events.
+• The paper and events have new, calmer colors. If you prefer the flat paper and colors of before, you can bring them back in the app’s settings.
+• Please update both your iPad and your iPhone to 1.8. A device with version 1.7 or earlier does not show what you write in the all-day area or on cards (it is not deleted).
 
 Translations were made with AI and have not yet been reviewed by native speakers. Please tell us about mistakes.
