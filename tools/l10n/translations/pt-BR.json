@@ -53,6 +53,10 @@
       "jaSha1": "8a5d15aaf6",
       "text": "Não foi possível salvar a escrita à mão"
     },
+    "allday.bar.action.content": {
+      "jaSha1": "18728cc15e",
+      "text": "Conteúdo do evento"
+    },
     "allday.bar.spoken": {
       "jaSha1": "1d0c529b57",
       "text": "%@ (editar evento)"
@@ -72,6 +76,202 @@
     "app.name": {
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
+    },
+    "card.alarm.after": {
+      "jaSha1": "7b8eb8693b",
+      "text": "%@ depois"
+    },
+    "card.alarm.atStart": {
+      "jaSha1": "1b47ee0e96",
+      "text": "Na hora do evento"
+    },
+    "card.alarm.before": {
+      "jaSha1": "34f167b5ef",
+      "text": "%@ antes"
+    },
+    "card.chip.documents.one": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ documento"
+    },
+    "card.chip.documents.other": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ documentos"
+    },
+    "card.chip.done": {
+      "jaSha1": "6e0efbc272",
+      "text": "Encerrado"
+    },
+    "card.chip.events.one": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ evento"
+    },
+    "card.chip.events.other": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ eventos"
+    },
+    "card.chip.ink": {
+      "jaSha1": "3b6bbd5e77",
+      "text": "Escrita à mão"
+    },
+    "card.chip.labels.one": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ etiqueta"
+    },
+    "card.chip.labels.other": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ etiquetas"
+    },
+    "card.chip.now": {
+      "jaSha1": "d2130d70a0",
+      "text": "Agora"
+    },
+    "card.chip.photos.one": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ foto"
+    },
+    "card.chip.photos.other": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ fotos"
+    },
+    "card.contents": {
+      "jaSha1": "6b1eeb27b1",
+      "text": "Índice"
+    },
+    "card.copyText": {
+      "jaSha1": "b51d0ed801",
+      "text": "Copiar texto"
+    },
+    "card.margin": {
+      "jaSha1": "3f4cde2785",
+      "text": "Margem"
+    },
+    "card.memo.characters.one": {
+      "jaSha1": "0d231d0b19",
+      "text": "Notas: %@ caractere"
+    },
+    "card.memo.characters.other": {
+      "jaSha1": "0d231d0b19",
+      "text": "Notas: %@ caracteres"
+    },
+    "card.memo.chip": {
+      "jaSha1": "e5b5cc8ef1",
+      "text": "%1$@ · %2$@"
+    },
+    "card.memo.minutes.one": {
+      "jaSha1": "ca5939974d",
+      "text": "cerca de %@ min"
+    },
+    "card.memo.minutes.other": {
+      "jaSha1": "ca5939974d",
+      "text": "cerca de %@ min"
+    },
+    "card.nearby": {
+      "jaSha1": "e3a9b7659b",
+      "text": "Escrito ao lado"
+    },
+    "card.next.event": {
+      "jaSha1": "da3b82ec87",
+      "text": "Próximo evento"
+    },
+    "card.nowHere": {
+      "jaSha1": "318c0c4043",
+      "text": "Agora aqui"
+    },
+    "card.open": {
+      "jaSha1": "fb792c2350",
+      "text": "Abrir ›"
+    },
+    "card.openInMaps": {
+      "jaSha1": "90e6b3dd51",
+      "text": "Abrir no app Mapas"
+    },
+    "card.otherPages": {
+      "jaSha1": "41df92e480",
+      "text": "Escrito em outras páginas"
+    },
+    "card.position": {
+      "jaSha1": "e0c205cdd7",
+      "text": "%1$@ de %2$@"
+    },
+    "card.previous.event": {
+      "jaSha1": "1038ce5eb0",
+      "text": "Evento anterior"
+    },
+    "card.readingTime.one": {
+      "jaSha1": "65f6425173",
+      "text": "Cerca de %@ minuto de leitura"
+    },
+    "card.readingTime.other": {
+      "jaSha1": "65f6425173",
+      "text": "Cerca de %@ minutos de leitura"
+    },
+    "card.section.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "Detalhes"
+    },
+    "card.section.documents": {
+      "jaSha1": "aad0bc9770",
+      "text": "Documentos"
+    },
+    "card.section.events": {
+      "jaSha1": "eb000e9544",
+      "text": "Eventos"
+    },
+    "card.section.labels": {
+      "jaSha1": "43f6623d1c",
+      "text": "Etiquetas de texto"
+    },
+    "card.section.photos": {
+      "jaSha1": "1f4ae9397e",
+      "text": "Fotos"
+    },
+    "card.showAllEvents": {
+      "jaSha1": "47ec97849c",
+      "text": "Toque para mostrar todos os eventos"
+    },
+    "card.showOnPaper": {
+      "jaSha1": "17c2eee7b7",
+      "text": "Ver no papel"
+    },
+    "card.showSource": {
+      "jaSha1": "cb3bfb7a31",
+      "text": "Ver na página original"
+    },
+    "card.source.band": {
+      "jaSha1": "2e123161fc",
+      "text": "Área de dia inteiro"
+    },
+    "card.source.day": {
+      "jaSha1": "3c4ce894e5",
+      "text": "Página do dia"
+    },
+    "card.source.margin": {
+      "jaSha1": "0da8a0f09f",
+      "text": "Margem do cartão"
+    },
+    "card.source.month": {
+      "jaSha1": "fa5f89db3b",
+      "text": "Página do mês"
+    },
+    "card.source.week": {
+      "jaSha1": "6dd3673037",
+      "text": "Página da semana"
+    },
+    "card.source.year": {
+      "jaSha1": "847b0a54d1",
+      "text": "Página do ano"
+    },
+    "card.thisPage": {
+      "jaSha1": "dbe29c06fb",
+      "text": "Esta página"
+    },
+    "card.toDayPage": {
+      "jaSha1": "37fa1e6334",
+      "text": "Ir à página do dia"
+    },
+    "card.unlinked": {
+      "jaSha1": "f2bf4818c7",
+      "text": "Escrita à mão sem evento"
     },
     "census.counting": {
       "jaSha1": "1dd488ea29",
@@ -897,6 +1097,18 @@
       "jaSha1": "4ed1d179a0",
       "text": "Página do dia (%@)"
     },
+    "kit.budget.page.dayBand": {
+      "jaSha1": "01e57e5208",
+      "text": "Área de dia inteiro da página do dia (%@)"
+    },
+    "kit.budget.page.dayCard": {
+      "jaSha1": "797a855939",
+      "text": "Margem do cartão do dia (%@)"
+    },
+    "kit.budget.page.eventCard": {
+      "jaSha1": "24fb1ba9d6",
+      "text": "Margem do cartão de um evento"
+    },
     "kit.budget.page.month": {
       "jaSha1": "40568f61af",
       "text": "Página do mês (%@)"
@@ -904,6 +1116,10 @@
     "kit.budget.page.week": {
       "jaSha1": "0026a4ade1",
       "text": "Página da semana (%@)"
+    },
+    "kit.budget.page.weekBand": {
+      "jaSha1": "1b313dc238",
+      "text": "Área de dia inteiro da página da semana (%@)"
     },
     "kit.budget.page.year": {
       "jaSha1": "9e1122aeb8",

@@ -91,7 +91,11 @@ public enum StrokeBudget {
     /// (the header's week title; the week's form is read from the page's date, a Sunday id runs from
     /// that Sunday, K-11 rule 1) 「日のページ（2026年10月7日）」 (no weekday, no holiday name). A page
     /// id `PageNavigation.parse` cannot read is returned as it is.
+    ///
+    /// 1.8 (docs/R1_8_CONTRACT.md §3.11, §5.4, 0r-82): the four pages of `CardPageKey` have their words too, see
+    /// `cardPageLabel`; "wb-…", "db-…" and every other id stay as they are.
     public static func pageLabel(_ pageId: String, language: UILanguage) -> String {
+        if let label = cardPageLabel(pageId, language: language) { return label } // 1.8
         guard let page = PageNavigation.parse(pageId: pageId) else { return pageId }
         let d = page.focus
         switch page.kind {
@@ -104,6 +108,26 @@ public enum StrokeBudget {
             return KitStrings.format("kit.budget.page.week", language, [title])
         case .day:
             return KitStrings.format("kit.budget.page.day", language, [DateText.plainDay(d, language)])
+        }
+    }
+
+    /// 1.8: the words of the all-day bands' and the cards' pages, nil for every id that is not exactly one of their
+    /// four forms (`CardPageKey.kind(of:)`): 「週の終日の欄（2026年10月5日〜10月11日）」 (the week's title, its form read
+    /// from the page's date as for "w-") 「日の終日の欄（2026年10月7日）」 「日のカードの余白（2026年10月7日）」, and
+    /// 「予定のカードの余白」 (an "ec-" id has no date).
+    private static func cardPageLabel(_ pageId: String, language: UILanguage) -> String? {
+        switch (CardPageKey.kind(of: pageId), CardPageKey.day(of: pageId)) {
+        case (.bandWeek?, let d?):
+            let title = PageNavigation.title(.week, focus: d, holidays: .none, language: language, weekStart: WeekStart(weekPageDate: d) ?? .monday)
+            return KitStrings.format("kit.budget.page.weekBand", language, [title])
+        case (.bandDay?, let d?):
+            return KitStrings.format("kit.budget.page.dayBand", language, [DateText.plainDay(d, language)])
+        case (.dayCard?, let d?):
+            return KitStrings.format("kit.budget.page.dayCard", language, [DateText.plainDay(d, language)])
+        case (.eventCard?, _):
+            return KitStrings.text("kit.budget.page.eventCard", language)
+        default:
+            return nil
         }
     }
 

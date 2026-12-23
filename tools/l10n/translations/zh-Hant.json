@@ -53,6 +53,10 @@
       "jaSha1": "8a5d15aaf6",
       "text": "無法儲存手寫內容"
     },
+    "allday.bar.action.content": {
+      "jaSha1": "18728cc15e",
+      "text": "此行程的內容"
+    },
     "allday.bar.spoken": {
       "jaSha1": "1d0c529b57",
       "text": "%@（編輯行程）"
@@ -72,6 +76,202 @@
     "app.name": {
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
+    },
+    "card.alarm.after": {
+      "jaSha1": "7b8eb8693b",
+      "text": "%@後"
+    },
+    "card.alarm.atStart": {
+      "jaSha1": "1b47ee0e96",
+      "text": "行程開始時"
+    },
+    "card.alarm.before": {
+      "jaSha1": "34f167b5ef",
+      "text": "%@前"
+    },
+    "card.chip.documents.one": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ 份文件"
+    },
+    "card.chip.documents.other": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ 份文件"
+    },
+    "card.chip.done": {
+      "jaSha1": "6e0efbc272",
+      "text": "已結束"
+    },
+    "card.chip.events.one": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ 個行程"
+    },
+    "card.chip.events.other": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ 個行程"
+    },
+    "card.chip.ink": {
+      "jaSha1": "3b6bbd5e77",
+      "text": "手寫內容"
+    },
+    "card.chip.labels.one": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ 個標籤"
+    },
+    "card.chip.labels.other": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ 個標籤"
+    },
+    "card.chip.now": {
+      "jaSha1": "d2130d70a0",
+      "text": "現在"
+    },
+    "card.chip.photos.one": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ 張照片"
+    },
+    "card.chip.photos.other": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ 張照片"
+    },
+    "card.contents": {
+      "jaSha1": "6b1eeb27b1",
+      "text": "目錄"
+    },
+    "card.copyText": {
+      "jaSha1": "b51d0ed801",
+      "text": "拷貝文字"
+    },
+    "card.margin": {
+      "jaSha1": "3f4cde2785",
+      "text": "空白處"
+    },
+    "card.memo.characters.one": {
+      "jaSha1": "0d231d0b19",
+      "text": "備註 %@ 字"
+    },
+    "card.memo.characters.other": {
+      "jaSha1": "0d231d0b19",
+      "text": "備註 %@ 字"
+    },
+    "card.memo.chip": {
+      "jaSha1": "e5b5cc8ef1",
+      "text": "%1$@ · %2$@"
+    },
+    "card.memo.minutes.one": {
+      "jaSha1": "ca5939974d",
+      "text": "約 %@ 分鐘"
+    },
+    "card.memo.minutes.other": {
+      "jaSha1": "ca5939974d",
+      "text": "約 %@ 分鐘"
+    },
+    "card.nearby": {
+      "jaSha1": "e3a9b7659b",
+      "text": "寫在旁邊的內容"
+    },
+    "card.next.event": {
+      "jaSha1": "da3b82ec87",
+      "text": "下一個行程"
+    },
+    "card.nowHere": {
+      "jaSha1": "318c0c4043",
+      "text": "現在到這裡"
+    },
+    "card.open": {
+      "jaSha1": "fb792c2350",
+      "text": "打開 ›"
+    },
+    "card.openInMaps": {
+      "jaSha1": "90e6b3dd51",
+      "text": "在「地圖」中打開"
+    },
+    "card.otherPages": {
+      "jaSha1": "41df92e480",
+      "text": "寫在其他頁面的內容"
+    },
+    "card.position": {
+      "jaSha1": "e0c205cdd7",
+      "text": "%1$@ / %2$@"
+    },
+    "card.previous.event": {
+      "jaSha1": "1038ce5eb0",
+      "text": "上一個行程"
+    },
+    "card.readingTime.one": {
+      "jaSha1": "65f6425173",
+      "text": "閱讀約需 %@ 分鐘"
+    },
+    "card.readingTime.other": {
+      "jaSha1": "65f6425173",
+      "text": "閱讀約需 %@ 分鐘"
+    },
+    "card.section.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "詳細資訊"
+    },
+    "card.section.documents": {
+      "jaSha1": "aad0bc9770",
+      "text": "文件"
+    },
+    "card.section.events": {
+      "jaSha1": "eb000e9544",
+      "text": "行程"
+    },
+    "card.section.labels": {
+      "jaSha1": "43f6623d1c",
+      "text": "文字標籤"
+    },
+    "card.section.photos": {
+      "jaSha1": "1f4ae9397e",
+      "text": "照片"
+    },
+    "card.showAllEvents": {
+      "jaSha1": "47ec97849c",
+      "text": "點一下可展開全部行程"
+    },
+    "card.showOnPaper": {
+      "jaSha1": "17c2eee7b7",
+      "text": "在紙上檢視"
+    },
+    "card.showSource": {
+      "jaSha1": "cb3bfb7a31",
+      "text": "在原頁面中檢視"
+    },
+    "card.source.band": {
+      "jaSha1": "2e123161fc",
+      "text": "整天欄"
+    },
+    "card.source.day": {
+      "jaSha1": "3c4ce894e5",
+      "text": "日頁面"
+    },
+    "card.source.margin": {
+      "jaSha1": "0da8a0f09f",
+      "text": "卡片空白處"
+    },
+    "card.source.month": {
+      "jaSha1": "fa5f89db3b",
+      "text": "月頁面"
+    },
+    "card.source.week": {
+      "jaSha1": "6dd3673037",
+      "text": "週頁面"
+    },
+    "card.source.year": {
+      "jaSha1": "847b0a54d1",
+      "text": "年頁面"
+    },
+    "card.thisPage": {
+      "jaSha1": "dbe29c06fb",
+      "text": "此頁面"
+    },
+    "card.toDayPage": {
+      "jaSha1": "37fa1e6334",
+      "text": "前往當天頁面"
+    },
+    "card.unlinked": {
+      "jaSha1": "f2bf4818c7",
+      "text": "沒有關聯行程的手寫內容"
     },
     "census.counting": {
       "jaSha1": "1dd488ea29",
@@ -897,6 +1097,18 @@
       "jaSha1": "4ed1d179a0",
       "text": "日頁面（%@）"
     },
+    "kit.budget.page.dayBand": {
+      "jaSha1": "01e57e5208",
+      "text": "日頁面的整天欄（%@）"
+    },
+    "kit.budget.page.dayCard": {
+      "jaSha1": "797a855939",
+      "text": "日卡片的空白處（%@）"
+    },
+    "kit.budget.page.eventCard": {
+      "jaSha1": "24fb1ba9d6",
+      "text": "行程卡片的空白處"
+    },
     "kit.budget.page.month": {
       "jaSha1": "40568f61af",
       "text": "月頁面（%@）"
@@ -904,6 +1116,10 @@
     "kit.budget.page.week": {
       "jaSha1": "0026a4ade1",
       "text": "週頁面（%@）"
+    },
+    "kit.budget.page.weekBand": {
+      "jaSha1": "1b313dc238",
+      "text": "週頁面的整天欄（%@）"
     },
     "kit.budget.page.year": {
       "jaSha1": "9e1122aeb8",
