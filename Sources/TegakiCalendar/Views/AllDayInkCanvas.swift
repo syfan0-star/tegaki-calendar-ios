@@ -3,6 +3,7 @@ import Layout
 import PencilKit
 import SwiftUI
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 // 1.8 (docs/R1_8_CONTRACT.md §3.11, 0r-28, 0r-29, 0r-30; role B): the all-day band with handwriting. From the bottom: the columns of
 // today's band (`AllDayBandView`, `.columns`), the band's own `PKCanvasView`, and the bars (`.bars`: today's SwiftUI buttons and
@@ -257,6 +258,51 @@ final class BandInkContainer: UIView {
     }
 }
 
+/// A finger's tap on the band. UIKit lets a tap's finger go 45 pt (`allowableMovement`), so where a finger writes (「指でも書く」) every
+/// short stroke of a letter would be a tap too, and a tap on a column opens the create sheet. There a finger that went `reach` from
+/// where it came down has written: no tap.
+@MainActor
+final class BandTapRecognizer: UITapGestureRecognizer {
+    /// How far (pt) a tap's finger may go; nil: UIKit's own rule (no finger writes here).
+    var reach: CGFloat?
+    private var start: CGPoint?
+
+    /// The finger came down at `point` (window pt; of a double tap each one).
+    func began(at point: CGPoint) { start = point }
+
+    /// The finger at `point` (window pt) is too far from where it came down for a tap.
+    func hasWritten(at point: CGPoint) -> Bool {
+        guard let reach, let start else { return false }
+        return hypot(point.x - start.x, point.y - start.y) >= reach
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        if let touch = touches.first { began(at: touch.location(in: nil)) }
+        super.touchesBegan(touches, with: event)
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesMoved(touches, with: event)
+        failIfWritten(touches)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        failIfWritten(touches)
+        guard state != .failed else { return }
+        super.touchesEnded(touches, with: event)
+    }
+
+    private func failIfWritten(_ touches: Set<UITouch>) {
+        guard state == .possible, touches.contains(where: { hasWritten(at: $0.location(in: nil)) }) else { return }
+        state = .failed
+    }
+
+    override func reset() {
+        super.reset()
+        start = nil
+    }
+}
+
 /// The band's canvas: its place on the paper, its drawing (the model's), what the person writes, the lasso and the finger's taps.
 @MainActor
 final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecognizerDelegate, InkOverlayViewDelegate {
@@ -326,8 +372,8 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         self.model = model
     }
 
-    private func fingerTap(_ taps: Int, _ action: Selector) -> UITapGestureRecognizer {
-        let r = UITapGestureRecognizer(target: self, action: action)
+    private func fingerTap(_ taps: Int, _ action: Selector) -> BandTapRecognizer {
+        let r = BandTapRecognizer(target: self, action: action)
         r.numberOfTapsRequired = taps
         r.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
         r.delegate = self
@@ -425,6 +471,10 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         pencilRecognizer.isEnabled = lasso
         blockedRecognizer.isEnabled = new.readOnly
         doubleTapRecognizer.isEnabled = new.doubleTap && !new.tool.isOverlayTool
+        // Where a finger writes, erases or draws the lasso, its tap hardly moves (`PencilRecencyBook`).
+        let reach = new.allowFinger && !new.readOnly ? PencilRecencyBook.tapSlop : nil
+        tapRecognizer.reach = reach
+        doubleTapRecognizer.reach = reach
         // The lasso's loop must not scroll the band under it.
         let pencil = NSNumber(value: UITouch.TouchType.pencil.rawValue)
         if lasso { canvas.panGestureRecognizer.allowedTouchTypes.removeAll { $0 == pencil } }

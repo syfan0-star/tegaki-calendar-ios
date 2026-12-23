@@ -349,6 +349,30 @@ final class AllDayInkCanvasTests: XCTestCase {
         XCTAssertEqual(coordinator.doubleTapRecognizer.allowedTouchTypes, [NSNumber(value: UITouch.TouchType.direct.rawValue)])
     }
 
+    /// 「指でも書く」: a finger's short stroke is a line, not a tap that opens the create sheet (UIKit's tap lets the finger go 45 pt);
+    /// where no finger writes, UIKit's own rule stays.
+    func testAShortStrokeIsNoTap() {
+        start(settings(finger: true))
+        for r in [coordinator.tapRecognizer, coordinator.doubleTapRecognizer] {
+            r.began(at: CGPoint(x: 100, y: 50))
+            XCTAssertFalse(r.hasWritten(at: CGPoint(x: 100, y: 50)))
+            XCTAssertFalse(r.hasWritten(at: CGPoint(x: 106, y: 57)), "a finger is never quite still")
+            XCTAssertTrue(r.hasWritten(at: CGPoint(x: 110, y: 50)))
+            XCTAssertTrue(r.hasWritten(at: CGPoint(x: 100, y: 32)), "a letter's short stroke")
+            r.began(at: CGPoint(x: 110, y: 50))
+            XCTAssertFalse(r.hasWritten(at: CGPoint(x: 112, y: 52)), "the next finger's own start")
+        }
+        for off in [settings(finger: false), settings(finger: true, readOnly: true)] {
+            coordinator.update(off)
+            XCTAssertNil(coordinator.tapRecognizer.reach)
+            XCTAssertNil(coordinator.doubleTapRecognizer.reach)
+            coordinator.tapRecognizer.began(at: .zero)
+            XCTAssertFalse(coordinator.tapRecognizer.hasWritten(at: CGPoint(x: 30, y: 0)))
+        }
+        coordinator.update(settings(tool: .eraser, finger: true))
+        XCTAssertEqual(coordinator.tapRecognizer.reach, PencilRecencyBook.tapSlop, "the eraser's short stroke too")
+    }
+
     /// 「指でも書く」: the tap's dot goes, a line written before stays; a tap that erased a line opens nothing.
     func testTheDotOfATapGoes() {
         start(settings(finger: true))
