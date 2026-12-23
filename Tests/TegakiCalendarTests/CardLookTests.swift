@@ -43,8 +43,7 @@ final class CardLookTests: XCTestCase {
         reads(CardLook.red, on: chip, "a holiday's name")
         reads(CardLook.ink1, on: chip, "a count")
         reads(CardLook.ink2, on: chip, "where handwriting comes from")
-        reads(CardLook.ink1, on: hex(CardLook.red.opacity(0.15), over: P.paper), "now")
-        reads(.white, on: hex(CardLook.red), "「いまここ」")
+        reads(.white, on: hex(CardLook.red), "「今」 and 「いまここ」")
         reads(.white, on: hex(CardLook.accent), "the main button")
     }
 

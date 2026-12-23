@@ -476,10 +476,23 @@ private struct EventChipView: View {
             }
             Text(chip.text).fixedSize(horizontal: false, vertical: true)
         }
-        .font(.caption.weight(.medium))
+        .font(.caption.weight(chip == .now ? .bold : .medium))
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .cardChip(CardChipShape(), tint: chip == .now ? CardLook.red.opacity(0.15) : CardLook.chip)
+        .modifier(EventChipGround(now: chip == .now))
+    }
+}
+
+/// A chip's ground; 「今」 is the solid red of 「いまここ」 (a thin red over the paper looks like a stain).
+private struct EventChipGround: ViewModifier {
+    var now: Bool
+
+    func body(content: Content) -> some View {
+        if now {
+            content.foregroundStyle(.white).background(CardChipShape().fill(CardLook.red))
+        } else {
+            content.cardChip(CardChipShape())
+        }
     }
 }
 
