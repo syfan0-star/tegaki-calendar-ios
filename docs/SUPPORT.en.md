@@ -309,7 +309,7 @@ On a card:
 - To close a card, tap “×”, move the top of the card down, or tap the dim part around the card. On a keyboard, press Esc.
 - Tap a photo or PDF to see it large, or tap a text label to edit its text. To move or delete one, touch and hold it, choose “Show on the Paper”, and do it on the page where it was inserted.
 - When an event has a place, a small map appears. To find the place and make the picture of the map, the text in the event's location and its coordinates (sometimes only one of them) are sent to Apple's Maps service, only when you open a card (they are not sent to the developer). On a day card, this is for the places of that day's events. The App does not ask for permission to use your location.
-- When there is no connection or the place is not found, only “Open in Maps” appears instead of the map. If the map does not appear even after the connection is back, close the App once and open it again.
+- When there is no connection or the place is not found, only “Open in Maps” appears instead of the map.
 - On a card, you can only look at what you wrote on other pages. To change it, touch and hold it and choose “Show on Its Page” to open the page it is on.
 - In View Only, you can also open cards and look at them. You cannot change events or write on cards.
 
@@ -334,11 +334,6 @@ The all-day area:
 - When “Use Finger” is on, write with one finger and move the area up and down with two fingers.
 - You cannot use the lasso to move what you wrote in the all-day area out of the area.
 - A PDF made with “This Page as PDF” also contains what you wrote in the all-day area.
-
-If a line about handwriting from an earlier version appears in the all-day area:
-
-- It offers to bring back what was written in the all-day area in a trial version, before the App came out on the App Store (that handwriting is now on the paper around 0:00). It can also appear because of ordinary handwriting around 0:00. If you do not know what it is about, close it with ×. Your handwriting stays where it is.
-- When you tap the line, the App shows the handwriting it would move. Tap “Restore” to move it, or “Cancel” to leave it. There is no way to send the restored handwriting back to around 0:00. Please restore it after your other iPad or iPhone is on version 1.8 too (a device with version 1.7 or earlier no longer shows it).
 
 The margin of a card:
 
