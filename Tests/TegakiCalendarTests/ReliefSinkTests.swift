@@ -46,7 +46,7 @@ final class ReliefSinkTests: XCTestCase {
     }
 
     func testAScrollNeverSinksOrLetsGoAtOnce() {
-        for points in [[4, 12, 40], [3, 6, 11, 30]] as [[CGFloat]] {
+        for points in [[4, 12, 40], [2, 6, 11, 30]] as [[CGFloat]] {
             var book = Book()
             _ = began(&book)
             var steps: [Book.Step] = []
@@ -57,6 +57,7 @@ final class ReliefSinkTests: XCTestCase {
             steps += book.ended(id: 1, time: 10.2, moved: points.last ?? 0, cancelled: false)
             XCTAssertFalse(steps.contains { if case .sink = $0 { return true } else { return false } }, "\(points)")
         }
+        XCTAssertLessThan(Book.still, 40 * CGFloat(Book.rest), "a finger drawn at 40 pt/s")
         // It rested first, then began to scroll: the slab is gone before the paper moves (the scroll begins at 10 pt).
         var book = Book()
         _ = began(&book)
@@ -128,13 +129,38 @@ final class ReliefSinkTests: XCTestCase {
         XCTAssertEqual(taken.ended(id: 1, time: 11, moved: 0, cancelled: false), [])
     }
 
-    /// The screen's rule: the relief is drawn, nothing lies over the paper, no selection, the finger does not write.
+    /// The screen's rule: the relief is drawn, nothing lies over the paper, no selection.
     func testWhenASlabMaySink() {
-        for i in 0..<16 {
-            let drawn = i & 1 != 0, covered = i & 2 != 0, selecting = i & 4 != 0, writes = i & 8 != 0
-            XCTAssertEqual(ReliefSink.may(drawn: drawn, covered: covered, selecting: selecting, fingerWrites: writes),
-                           drawn && !covered && !selecting && !writes)
+        for i in 0..<8 {
+            let drawn = i & 1 != 0, covered = i & 2 != 0, selecting = i & 4 != 0
+            XCTAssertEqual(ReliefSink.may(drawn: drawn, covered: covered, selecting: selecting), drawn && !covered && !selecting)
         }
+    }
+
+    /// 「指でも書く」 (an iPhone's usual state): a resting finger may begin a stroke, so nothing sinks under it; its tap still opens
+    /// the card, so the slab sinks as the tap lifts.
+    func testAFingerThatMayWriteSinksOnlyByItsTap() {
+        var book = Book()
+        XCTAssertEqual(book.began(id: 1, kind: .finger, at: at, time: 10, pencilQuiet: false, writes: true), [.drop])
+        XCTAssertEqual(book.ended(id: 1, time: 10.12, moved: 3, cancelled: false), [.sink(at, lifted: true), .wait(10.12 + Book.keepFor)])
+        var stroke = Book()
+        _ = stroke.began(id: 1, kind: .finger, at: at, time: 10, pencilQuiet: false, writes: true)
+        XCTAssertEqual(stroke.moved(id: 1, to: CGPoint(x: 111, y: 200)), [])
+        XCTAssertEqual(stroke.ended(id: 1, time: 10.12, moved: 11, cancelled: false), [], "a short stroke")
+        var slow = Book()
+        _ = slow.began(id: 1, kind: .finger, at: at, time: 10, pencilQuiet: false, writes: true)
+        XCTAssertEqual(slow.ended(id: 1, time: 10.4, moved: 3, cancelled: false), [], "a dot drawn slowly")
+    }
+
+    func testTheDriverAsksWhetherTheFingerWrites() throws {
+        let rig = try rig()
+        defer { rig.controller.closeNow(); rig.window.isHidden = true }
+        rig.controller.sink.fingerWrites = { true }
+        rig.finger(.began(id: 1, kind: .finger, at: at, time: rig.clock.now))
+        rig.clock.go(to: rig.clock.now + 0.2)
+        XCTAssertNil(rig.view.pressed)
+        rig.finger(.ended(id: 1, kind: .finger, at: at, time: rig.clock.now, cancelled: false))
+        XCTAssertNotNil(rig.view.pressed)
     }
 
     // MARK: The form
@@ -374,7 +400,8 @@ final class ReliefSinkTests: XCTestCase {
         let code = String(WeekMemoSpanTests.codeOnly(text)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
         for line in ["pencilRecency.onChange = { [pencilRecency] change in card.sink.receive(change, pencil: pencilRecency.pencil()) }",
                      "card.sink.placeAt = { [weak window] point in window.flatMap { reliefSinks(at: point, in: $0) } }",
-                     "ReliefSink.may(drawn: reliefStyle(joined: joined) != nil, covered: reliefCovered, selecting: reliefSelecting, fingerWrites: allowFinger && !readOnly), ReliefPaperPlace.rests(in: window)"] {
+                     "ReliefSink.may(drawn: reliefStyle(joined: joined) != nil, covered: reliefCovered, selecting: reliefSelecting), ReliefPaperPlace.rests(in: window)",
+                     "card.sink.fingerWrites = { allowFinger && !readOnly }"] {
             XCTAssertEqual(code.components(separatedBy: line).count, 2, line)
         }
     }

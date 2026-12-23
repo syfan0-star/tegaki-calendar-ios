@@ -675,6 +675,8 @@ final class FlipCardHostView: UIView {
     static let headerHeight: CGFloat = 52
     /// The card's corner (pt).
     static let corner: CGFloat = 18
+    /// Deeper than half of any card (pt).
+    static let depth: CGFloat = 10_000
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -726,6 +728,11 @@ final class FlipCardHostView: UIView {
         light.layer.borderWidth = 2
         light.layer.cornerRadius = 4
         addSubview(light)
+        // Siblings are cut where they cross in depth: a card turning at the paper's depth lies half behind the curtain. What stays
+        // flat lies deeper than any card reaches as it turns, the light nearer.
+        curtain.layer.zPosition = -2 * Self.depth
+        hollow.layer.zPosition = -Self.depth
+        light.layer.zPosition = Self.depth
         isHidden = true
     }
 
@@ -806,7 +813,7 @@ final class FlipCardHostView: UIView {
     // MARK: Layout
 
     private var cardFrame: CGRect {
-        Self.cardFrame(in: bounds.size, safe: safeAreaInsets)
+        Self.cardFrame(in: bounds.size, safe: safe)
     }
 
     /// `CardSize` on the part of the screen the card may use: all of it, but in the iPhone's form not the clock, the camera and
@@ -816,6 +823,15 @@ final class FlipCardHostView: UIView {
         let own = CardSize.compactVerticalMargin / 2
         let top = max(0, safe.top - own), bottom = max(0, safe.bottom - own)
         return CardSize.frame(in: CGSize(width: size.width, height: max(0, size.height - top - bottom))).offsetBy(dx: 0, dy: top)
+    }
+
+    /// The window's margins that reach into the host. Not the host's own: it is hidden until a card shows, and a hidden view has
+    /// none, so the card would fly to a place under the clock and jump at the end.
+    private var safe: UIEdgeInsets {
+        guard let window else { return safeAreaInsets }
+        let mine = convert(bounds, to: nil), all = window.bounds, margins = window.safeAreaInsets
+        return UIEdgeInsets(top: max(0, margins.top - mine.minY), left: max(0, margins.left - mine.minX),
+                            bottom: max(0, margins.bottom - (all.maxY - mine.maxY)), right: max(0, margins.right - (all.maxX - mine.maxX)))
     }
 
     override func safeAreaInsetsDidChange() {
@@ -1150,6 +1166,7 @@ final class FlipCardHostView: UIView {
         isHidden = false
         superview?.bringSubviewToFront(self)
         install(face)
+        closePaperMenus()
         let final = cardFrame
         card.transform3D = CATransform3DIdentity
         card.frame = final
@@ -1168,6 +1185,7 @@ final class FlipCardHostView: UIView {
         isOpening = true
         let finish: () -> Void = { [weak self] in
             guard let self, self.motion == mine else { return }
+            self.closePaperMenus()
             self.isOpening = false
             self.animating = false
             self.card.transform3D = CATransform3DIdentity
@@ -1222,6 +1240,7 @@ final class FlipCardHostView: UIView {
         }, completion: { _ in
             picture.removeFromSuperview()
             guard self.motion == mine else { return }
+            self.closePaperMenus()
             self.haptic(.light)
             self.card.isHidden = false
             self.card.transform3D = Self.transform(from: final, to: from, m34: plan.m34, degrees: -90)
@@ -1234,6 +1253,17 @@ final class FlipCardHostView: UIView {
                 finish()
             })
         })
+    }
+
+    /// The paper's own menus close as the card opens. While fingers do not write, PencilKit answers the tap that opened the card
+    /// with its 「すべてを選択」「空白を挿入」 at the same moment, sooner or later than the card, and it would stay over the card.
+    private func closePaperMenus() {
+        var views: [UIView] = window.map { [$0] } ?? []
+        while let view = views.popLast() {
+            if view === self { continue }
+            for case let menu as UIEditMenuInteraction in view.interactions { menu.dismissMenu() }
+            views += view.subviews
+        }
     }
 
     /// A transform that puts a view laid out at `final` onto `rect`, turned by `degrees` about y.

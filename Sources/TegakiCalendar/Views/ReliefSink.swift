@@ -11,7 +11,9 @@ import UIKit
 //
 // "When the finger touches the slab" is taken as "when it rests there": a finger that begins to scroll moves within about 33 ms, a
 // slow one within 67 ms (RP-1), so a slab sinks once the finger has stayed `rest` within `still`. A tap shorter than that sinks its
-// slab as it lifts and keeps it down through the double tap's wait, where nothing answered it before. A Pencil never sinks a slab.
+// slab as it lifts and keeps it down through the double tap's wait, where nothing answered it before. While a finger writes
+// (「指でも書く」, an iPhone's usual state) a resting finger may begin a stroke, so only a tap sinks its slab, as it lifts. A Pencil
+// never sinks one.
 
 /// Where a slab is sunk: the part of it on the screen, and which of its sides are cut by the paper's edge there.
 struct ReliefSinkPlace: Equatable {
@@ -42,8 +44,9 @@ struct ReliefSinkPlace: Equatable {
 struct ReliefSinkBook: Equatable {
     /// A finger rests this long before its slab sinks (RP-1: a slow finger's scroll began by 66.7 ms).
     static let rest: TimeInterval = 0.07
-    /// And has moved less than this: more is the start of a scroll, however slow.
-    static let still: CGFloat = 3
+    /// And has moved less than this: more is the start of a scroll, however slow (a finger drawn at 40 pt/s has gone 2.8 pt by
+    /// `rest`; nothing sank from there up to 1,200 pt/s).
+    static let still: CGFloat = 2
     /// A sunk slab comes up at once when the finger moved this far (the lift's own early fail; the scroll begins at 10).
     static let leaves: CGFloat = ReliefNumbers.earlyFailDistance
     /// The lift takes the sunk slab at `armDelay`. A finger still held a little later, untaken, opens nothing (§3.1 17a): up.
@@ -75,8 +78,10 @@ struct ReliefSinkBook: Equatable {
     private var down: Set<Int> = []
     private var lastTapEnd: TimeInterval?
 
-    /// A touch began. `pencilQuiet`: the Pencil touches, or lifted a moment ago (the palm's rule of hold then up).
-    mutating func began(id: Int, kind: PencilRecencyBook.Kind, at point: CGPoint, time: TimeInterval, pencilQuiet: Bool) -> [Step] {
+    /// A touch began. `pencilQuiet`: the Pencil touches, or lifted a moment ago (the palm's rule of hold then up). `writes`: the
+    /// finger may be writing (only its tap sinks the slab).
+    mutating func began(id: Int, kind: PencilRecencyBook.Kind, at point: CGPoint, time: TimeInterval, pencilQuiet: Bool,
+                        writes: Bool = false) -> [Step] {
         let alone = down.isEmpty
         down.insert(id)
         phase = .idle
@@ -84,7 +89,7 @@ struct ReliefSinkBook: Equatable {
         let second = lastTapEnd.map { time - $0 <= ReliefNumbers.secondTapWithin } ?? false
         guard kind == .finger, alone, !second, !pencilQuiet else { return [.drop] }
         phase = .resting(id: id, began: time, start: point)
-        return [.drop, .wait(time + Self.rest)]
+        return writes ? [.drop] : [.drop, .wait(time + Self.rest)]
     }
 
     mutating func moved(id: Int, to point: CGPoint) -> [Step] {
@@ -150,6 +155,8 @@ struct ReliefSinkBook: Equatable {
 final class ReliefSink {
     /// The slab under a window point, when a tap there would open its card and the paper rests (the screen's; nil: nothing sinks).
     var placeAt: (CGPoint) -> ReliefSinkPlace? = { _ in nil }
+    /// 「指でも書く」 on a paper that can be written on: a finger that comes down may write.
+    var fingerWrites: () -> Bool = { false }
     /// `MotionPlan`'s sink now (none with reduced motion).
     var plan: () -> MotionPlan = { .full }
     var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
@@ -166,9 +173,9 @@ final class ReliefSink {
     private(set) var place: ReliefSinkPlace?
 
     /// May a slab sink at all? Not while none is drawn (「立体のマス」 off), under a card, a sheet or a question, while a tap only
-    /// clears a selection, and not when the finger may be writing.
-    static func may(drawn: Bool, covered: Bool, selecting: Bool, fingerWrites: Bool) -> Bool {
-        drawn && !covered && !selecting && !fingerWrites
+    /// clears a selection.
+    static func may(drawn: Bool, covered: Bool, selecting: Bool) -> Bool {
+        drawn && !covered && !selecting
     }
 
     /// One change of the window's touches. `pencil`: the Pencil now (touching, since its lift).
@@ -177,7 +184,7 @@ final class ReliefSink {
         case .began(let id, let kind, let point, let time):
             finger = (id, point, 0)
             let quiet = pencil.down || (pencil.sinceUp.map { $0 >= 0 && $0 < ReliefNumbers.liftPencilQuiet } ?? false)
-            run(book.began(id: id, kind: kind, at: point, time: time, pencilQuiet: quiet))
+            run(book.began(id: id, kind: kind, at: point, time: time, pencilQuiet: quiet, writes: fingerWrites()))
         case .moved(let id, let point):
             if let finger, finger.id == id {
                 self.finger?.moved = max(finger.moved, hypot(point.x - finger.start.x, point.y - finger.start.y))
