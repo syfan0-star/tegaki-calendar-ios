@@ -67,6 +67,15 @@ final class EventCardModelTests: XCTestCase {
         XCTAssertEqual(four.sections.count, 4)
     }
 
+    /// An empty line before a heading and at the end is the heading's own space (int3's design review); the one between two paragraphs
+    /// stays.
+    func testAnEmptyLineBeforeAHeadingIsItsSpace() {
+        let memo = CardMemo(text: "はじめ\n\n続き\n\n■ 準備\n・名札\n\n", locale: ja)
+        XCTAssertEqual(CardMemoText.shown(memo.blocks).map(\.kind), [.paragraph, .blank, .paragraph, .heading, .item])
+        XCTAssertEqual(CardMemoText.attributed(memo.blocks).string, "はじめ\n\n続き\n準備\n・名札")
+        XCTAssertEqual(CardMemoText.shown(memo.blocks.filter { $0.kind == .blank }), [])
+    }
+
     func testTheReadingTime() {
         let japanese = CardMemo(text: String(repeating: "あ", count: 1398), locale: ja)
         XCTAssertEqual(japanese.characterCount, 1398)

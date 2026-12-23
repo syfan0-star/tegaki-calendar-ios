@@ -346,7 +346,7 @@ struct CardMemoReader: View {
     private func sectionView(_ section: Range<Int>) -> some View {
         if let nowBlock, section.contains(nowBlock) {
             VStack(alignment: .leading, spacing: 0) {
-                if nowBlock > section.lowerBound { sectionText(section.lowerBound..<nowBlock) }
+                if !CardMemoText.shown(Array(memo.blocks[section.lowerBound..<nowBlock])).isEmpty { sectionText(section.lowerBound..<nowBlock) }
                 nowHere
                     // The words lie under the top of their line: the chip goes into that room.
                     .padding(.bottom, Self.nowGap - CardMemoText.down(blocksAt: nowBlock, of: memo))

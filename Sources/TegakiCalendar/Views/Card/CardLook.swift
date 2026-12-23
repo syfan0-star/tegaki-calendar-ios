@@ -44,6 +44,18 @@ extension View {
     }
 }
 
+/// A fact with its symbol: the symbols, wide or narrow, stand in one column, so the words begin at one line.
+struct CardFactLabel: LabelStyle {
+    @ScaledMetric(relativeTo: .subheadline) private var column: CGFloat = 22
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            configuration.icon.frame(width: column)
+            configuration.title
+        }
+    }
+}
+
 /// Views side by side; one under the other at the accessibility sizes of the text, where two columns leave no room for words.
 struct CardPair<Content: View>: View {
     var alignment: VerticalAlignment = .center

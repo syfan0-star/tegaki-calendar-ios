@@ -323,6 +323,7 @@ struct EventCardView<Margin: View>: View {
                     }
                 }
             }
+            .labelStyle(CardFactLabel())
             .font(.subheadline)
             .frame(maxWidth: .infinity, alignment: .leading)
             if CardMapView.shows(coordinate: model.facts.coordinate, locationText: model.facts.location) {
@@ -348,6 +349,7 @@ struct EventCardView<Margin: View>: View {
                 }
             }
         }
+        .labelStyle(CardFactLabel())
         .font(.subheadline)
     }
 
