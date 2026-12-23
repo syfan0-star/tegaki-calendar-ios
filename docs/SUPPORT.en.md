@@ -95,7 +95,7 @@ Menu and handles:
 - If you touch and hold an event and lift your finger without moving it, a menu with “Open”, “Duplicate” and “Delete” appears, with round handles above and below the event.
 - Drag a handle to change the length in 15-minute steps (15 minutes at the shortest). After that, “Event time changed” and “Undo” appear.
 - While the menu and the handles are shown, you can move the event with your finger without touching and holding it first. Tap elsewhere on the paper to close them (that tap does nothing else).
-- “Open” opens the same screen as when you tap the event.
+- “Open” opens the Edit Event screen (from version 1.8, tapping an event opens a card).
 - “Duplicate” makes a copy at the same time in the same calendar. A copy of a timed event can be moved with your finger right away. Tap “Undo” to delete the copy. A copy of one event in a repeating series is a single event that does not repeat. Invitees are not copied. After you save or delete the copy on the Edit Event screen, “Undo” and ↶ no longer delete it.
 - “Delete” asks you first (for a repeating event, you choose “This Event Only” or “This and Future Events”). A deleted event cannot be brought back with “Undo” or ↶.
 
@@ -235,7 +235,7 @@ This import supports two formats. Besides the JSON exported by the web version, 
 
 In the App, tap Settings > Data > “Export Handwriting”, and choose “Data File (JSON, All Pages)” or “This Page as PDF”. When it is ready, you can use “Share…” to save it in the Files app, or send it by AirDrop or Mail. Exporting works without a subscription.
 
-A **data file** puts all the handwriting saved on this device (month, week, day and year) into one JSON file, and you can import it again from Settings > Data > “Import from the Web Version” (please import while you are subscribed). Importing the same file twice does not make duplicates. Importing only adds: strokes that you erased in the App after exporting do not come back when you import again (the record of the erasing wins). If you want to put everything back as it was, first erase everything with Settings > Data > “Erase All Handwriting on This Device”, and then import. However, the photos and PDFs you can insert from version 1.7 do not come back this way (the data file contains only where the items were inserted and the text of text labels, not the photos and PDFs themselves; if you import after erasing everything, the text labels come back, “The original photo is not in iCloud” appears where the photos were, and “The original PDF is not in iCloud” where the PDFs were (“Not downloaded yet” when iCloud is not used)). To keep your photos and PDFs, export them as a zip with “Export Photos and PDFs” in Settings > Photos and PDFs before erasing (importing from the zip is not possible yet). The data file is for importing back into this App (its contents are readable text (JSON), and the format is described for developers in the design document and README). To keep a copy that people can read, make a PDF of each page. Files up to about 200 MB (tens of thousands of strokes) are expected. Larger files may take a long time to import, or may fail.
+A **data file** puts all the handwriting saved on this device (on the month, week, day and year pages, and from version 1.8 also in the all-day area and on cards) into one JSON file, and you can import it again from Settings > Data > “Import from the Web Version” (please import while you are subscribed). Importing the same file twice does not make duplicates. Importing only adds: strokes that you erased in the App after exporting do not come back when you import again (the record of the erasing wins). If you want to put everything back as it was, first erase everything with Settings > Data > “Erase All Handwriting on This Device”, and then import. However, the photos and PDFs you can insert from version 1.7 do not come back this way (the data file contains only where the items were inserted and the text of text labels, not the photos and PDFs themselves; if you import after erasing everything, the text labels come back, “The original photo is not in iCloud” appears where the photos were, and “The original PDF is not in iCloud” where the PDFs were (“Not downloaded yet” when iCloud is not used)). To keep your photos and PDFs, export them as a zip with “Export Photos and PDFs” in Settings > Photos and PDFs before erasing (importing from the zip is not possible yet). The data file is for importing back into this App (its contents are readable text (JSON), and the format is described for developers in the design document and README). To keep a copy that people can read, make a PDF of each page. Files up to about 200 MB (tens of thousands of strokes) are expected. Larger files may take a long time to import, or may fail.
 
 A **PDF** is the page that is open now, as one sheet (paper, events, holidays and handwriting, and from version 1.7 also inserted photos, PDFs and text labels; the line for the current time is not included).
 
@@ -263,7 +263,7 @@ Moving, resizing and deleting:
 - An item can be moved within the paper of the page it was inserted on (that month, that week or that day). It stops at the edge of the paper and cannot be carried into the neighboring page joined sideways.
 - Apple Pencil is still for writing. Touching an inserted item with Apple Pencil does not pick it up or open it.
 - When “Use Finger” is on, you can draw lines over an inserted item with your finger. Tapping it with your finger opens it (the dot you wrote is erased).
-- When an item and an event overlap, the event is shown on top, and tapping there opens the event.
+- When an item and an event overlap, the event is shown on top (from version 1.8, tapping there opens a card).
 - Two fingers still scroll and zoom the paper (they do not resize items). The lasso and the eraser work only on strokes.
 - With VoiceOver, inserted items are read aloud too (such as “Photo”, “PDF, name, 3 pages” or “Text label, text”). With VoiceOver actions, you can choose to open, move up, down, left or right, make larger, make smaller, or delete.
 
@@ -290,34 +290,35 @@ Exporting and erasing:
 
 ### Raised cells and cards
 
-From version 1.8, days with events, handwriting, inserted photos and so on look slightly raised from the paper on the year and month pages, and so does each event on the week and day pages (the more there is, the thicker it looks). Tap one with your finger, and it flips over and opens as a large card.
+From version 1.8, places with something on them look slightly raised from the paper. On the year and month pages, these are the cells of days with events, handwriting, inserted photos and so on. On the week and day pages, it is each event. The more there is, the thicker it looks. Tap one with your finger, and it flips over and opens as a large card. A day with nothing on it stays flat, and tapping it works as before.
 
 Opening a card:
 
+- To change an event, touch and hold it, lift your finger without moving it, and choose “Open” in the menu. The Edit Event screen opens right away, as before.
+- To change an event from a card, tap “Edit Event” at the bottom of the event's card. On the month and year pages, the day's card opens first: tap “Open ›” next to the event you want to change to go to its card (the button with the date at the top left goes back to the day's card). “Edit Event” does not appear for events in calendars that cannot be changed.
 - On the year and month pages, tap a day to open that day's card. On one card you can see the day's events and notes, a small map of each place, what you wrote on any page (year, month, week or day), and inserted photos, PDFs and text labels. Tapping an event on the month page also opens the card of that day, and the event you tapped lights up once.
 - On the week and day pages, tap an event to open that event's card. Long notes are shown in a form that is easy to read.
-- To change an event, tap “Edit Event” on its card. “Open” in the menu that appears when you touch and hold an event still opens the event editor right away.
-- On the week and day pages, slide your finger up on a date at the top to open that day's card. Tapping the date still goes to the day page.
-- When “Use Finger” is off (the first setting on iPad), you can also rest your finger on a raised part for a moment and then move it up. If you move it back down before lifting it, the card does not open. When “Use Finger” is on, tap to open.
-- There is a short wait between your tap and the card opening. The App uses it to tell a tap from a double tap (which goes to the day page).
-- To go to the day page, tap “Go to This Day’s Page” on the card. Tapping the date number on the month page still goes to the day page too. On the year page on iPhone the cells are small, so the whole cell of a day with events or handwriting opens the card.
-- A day with no events, handwriting or inserted items is not raised. Tapping it works as before.
+- On the week and day pages, put your finger on a date at the top and move it up to open that day's card. What you wrote on the page that is open is not on the card, because you can read it on that page. Tapping the date still goes to the day page.
+- To go to the day page, tap “Go to This Day’s Page” on the card, or double-tap the day's cell. On the month page, you can also tap the date number.
+- When “Use Finger” is off (the starting setting on iPad), you can also put your finger on a raised part, rest it for a moment and then move it up. To stop partway, move your finger back down and lift it.
 - Apple Pencil is still for writing. Tapping with Apple Pencil does not open cards on the paper (only events in the all-day area also open when you tap them with Apple Pencil).
 
 On a card:
 
-- Swipe the top of the card (where the date or title is) left or right, or tap “‹” or “›”, to go to the next or previous card. Day cards skip days with nothing on them. On a keyboard, use ← and →.
-- To close a card, tap “×”, pull the top of the card down, or tap the dim part around the card. On a keyboard, press Esc.
-- When an event has a place, a small map appears. To make this map, the place's text or coordinates are sent to Apple's map service, only when you open a card (they are not sent to the developer). The App does not ask for permission to use your location. When there is no connection or the place is not found, the map does not appear and only “Open in Maps” does.
+- Move the top of the card (the date or title) left or right with your finger, or tap “‹” or “›”, to go to the previous or next card. Days with nothing on them are skipped. On a keyboard, use ← and →. You cannot do this on a day card opened from a date on the week or day page, on the card of an all-day event, or on an event card opened from a day card.
+- To close a card, tap “×”, move the top of the card down, or tap the dim part around the card. On a keyboard, press Esc.
+- Tap a photo or PDF to see it large, or tap a text label to edit its text. To move or delete one, touch and hold it, choose “Show on the Paper”, and do it on the page where it was inserted.
+- When an event has a place, a small map appears. To find the place and make the picture of the map, the text in the event's location and its coordinates (sometimes only one of them) are sent to Apple's Maps service, only when you open a card (they are not sent to the developer). On a day card, this is for the places of that day's events. The App does not ask for permission to use your location.
+- When there is no connection or the place is not found, only “Open in Maps” appears instead of the map. If the map does not appear even after the connection is back, close the App once and open it again.
 - On a card, you can only look at what you wrote on other pages. To change it, touch and hold it and choose “Show on Its Page” to open the page it is on.
 - In View Only, you can also open cards and look at them. You cannot change events or write on cards.
 
 Changing the look:
 
-- Turn off “Raised Cells” in Settings > Display to go back to the flat paper and colors of version 1.7 and earlier (the setting is for this device only). Even when it is off, tapping still opens cards.
+- Turn off “Raised Cells” in Settings > Display to go back to the flat paper and colors of version 1.7 and earlier (the setting is for this device only). Even when it is off, tapping still opens cards, and you can still write in the all-day area.
 - When Settings > Accessibility > Motion > Reduce Motion is on in iOS or iPadOS, cards appear quietly instead of flipping over.
 - In Dark Mode, the paper and the cards stay light.
-- When you open a year or month page for the first time in version 1.8, the thickness of the raised cells may change a little later (when the App has finished counting what you wrote on other pages).
+- Only when you open a year or month page for the first time in version 1.8, the thickness of the raised cells may change a little later.
 - A PDF made with “This Page as PDF” still shows flat paper.
 
 ### How do I write in the all-day area and on cards?
@@ -326,26 +327,26 @@ From version 1.8, you can write by hand in the all-day area at the top of the we
 
 The all-day area:
 
-- There is a place to write even on days with no all-day events. When you write near its bottom edge, it grows little by little, up to a limit.
+- You can write even on days with no all-day events. When you write near the bottom edge, the place to write grows little by little (there is a limit to its height).
 - The area on the week page and the area on the day page are separate. What you write in the area on the week page does not appear in the area on the day page (both come together on that day's card).
 - All-day events are shown on top of what you write. Please write where there is no event.
-- Tapping an empty place with your finger still opens the screen for a new all-day event (when “Use Finger” is on, the dot you wrote is erased).
+- Tapping an empty place with your finger still opens the screen for a new all-day event (when “Use Finger” is on, the dot left where you tapped is erased).
 - When “Use Finger” is on, write with one finger and move the area up and down with two fingers.
-- The lasso can move strokes only within the all-day area.
+- You cannot use the lasso to move what you wrote in the all-day area out of the area.
 - A PDF made with “This Page as PDF” also contains what you wrote in the all-day area.
+
+If a line about handwriting from an earlier version appears in the all-day area:
+
+- It offers to bring back what was written in the all-day area in a trial version, before the App came out on the App Store (that handwriting is now on the paper around 0:00). It can also appear because of ordinary handwriting around 0:00. If you do not know what it is about, close it with ×. Your handwriting stays where it is.
+- When you tap the line, the App shows the handwriting it would move. Tap “Restore” to move it, or “Cancel” to leave it. There is no way to send the restored handwriting back to around 0:00. Please restore it after your other iPad or iPhone is on version 1.8 too (a device with version 1.7 or earlier no longer shows it).
 
 The margin of a card:
 
-- Both day cards and event cards have a “Margin” toward the bottom. When you write near its bottom edge, it grows little by little, up to a limit.
+- Both day cards and event cards have a “Margin” toward the bottom. When you write near the bottom edge, the place to write grows little by little (there is a limit to its height).
 - What you write in the margin of an event's card belongs to that event. It comes along when you move the event to another day. Each occurrence of a repeating event has its own margin.
-- The link can be lost, for example when the event is made again on the calendar side. Your handwriting is not deleted. It appears under “Handwriting Without an Event” on the card of the day the event was on when you wrote it.
-- When “Use Finger” is on, write in the margin with one finger. Move the card up and down with two fingers, or with one finger outside the margin.
+- The event and its handwriting may come apart when you delete the event, change it with “This and Future Events”, move a whole repeating event to another day, add or remove a repeat, or when the event is made again on the calendar side. Your handwriting is not deleted. It appears under “Handwriting Without an Event” on the card of the day the event was on when you wrote it.
+- When “Use Finger” is on, write in the margin with one finger. To scroll the card up and down, use two fingers, or one finger outside the margin.
 - What you write in the margin of a card is not included in “This Page as PDF” (the “Data File (JSON, All Pages)” contains what you wrote both in the all-day area and on cards).
-
-Handwriting from the earlier all-day area:
-
-- What you wrote in the all-day area in an earlier version is now above 0:00 on the paper. On a page with such handwriting, a line in the all-day area offers to bring it back. Tap it, and the handwriting to be moved lights up. If it is right, tap “Restore”.
-- There is no way to send the restored handwriting back above 0:00. Please restore it after your other iPad or iPhone is on version 1.8 too (a device with version 1.7 or earlier no longer shows it).
 
 Other devices and erasing:
 
@@ -359,9 +360,9 @@ From version 1.8, you can also open day cards and event cards with VoiceOver.
 
 - On the year and month pages, a day with events or handwriting is read aloud, such as “Saturday, December 19, 3 events, handwriting, 2 photos”. Double-tap it to open that day's card.
 - For a date at the top of the week and day pages, too, double-tap a day with events or handwriting to open that day's card.
-- To go to the day page, choose “Go to This Day’s Page” with the VoiceOver actions (swipe up or down to choose). You can also use “Go to This Day’s Page” on the card.
-- Double-tapping an event itself still opens the event editor. To open an event's card, use “Open ›” next to the event on the day card. For an event in the all-day area, the VoiceOver action “Event Contents” also opens it.
-- On a card, “Previous day” and “Next day” (“Previous Event” and “Next Event” on an event's card) go to the card before or after it.
+- To go to the day page from the year, month or week page, choose “Go to This Day’s Page” with the VoiceOver actions (swipe up or down to choose). You can also use “Go to This Day’s Page” on the card.
+- Double-tapping an event itself still opens the Edit Event screen. To open an event's card, use “Open ›” next to the event on the day card. For an event in the all-day area, the VoiceOver action “Event Contents” also opens it.
+- On a day card opened from the year or month page, “Previous day” and “Next day” go to the card of the nearest day with something on it. On an event card opened from a day card, the button with the date at the top left goes back to the day card.
 - To close a card, double-tap “Close”, or draw a Z with two fingers.
 
 ### How do I hide the toolbar?
@@ -461,6 +462,8 @@ A repeat added in version 1.6 also shows as a repeating event on a device with a
 
 Photos, PDFs and text labels inserted in version 1.7 are not shown on a device with version 1.6.1 or earlier (they have not been deleted; they appear when you update that device to 1.7 or later). If you write there without seeing them, your writing appears on top of the photos and other items in version 1.7. If you use “Erase All Handwriting on This Device” on a device with version 1.6.1 or earlier, the inserted items are erased together with the pages (the photos and PDFs left in iCloud are erased by a device with version 1.7 or later, about 30 days after that device learns they are no longer used, when you open it). Please update both your iPad and your iPhone to version 1.7 or later.
 
+What you write in the all-day area and on cards in version 1.8 is not shown on a device with version 1.7 or earlier (it has not been deleted; you can see it when you update that device to version 1.8). The raised look and the new colors do not appear there either. Please update both your iPad and your iPhone to version 1.8 or later.
+
 ### How do I change the display language?
 
 The App's display switches to match the language of your device. It supports 10 languages: Japanese, English, Chinese (Simplified and Traditional), Korean, French, German, Spanish, Italian and Portuguese. On devices set to any other language, the App is shown in English.
@@ -515,6 +518,7 @@ Events are the ones iOS or iPadOS has brought to this device from each calendar.
 | iCloud needed | Syncing handwriting needs a sign-in to iCloud. Without signing in, you can still use the App on the device only. |
 | Handwriting across cells | Handwriting is saved for each date cell. When the height of the cells changes because more all-day events are added, strokes written across cell borders may look slightly out of place. From version 1.4.4, on month and year pages, handwriting does not change the height of the cells (on a device with version 1.4.3 or earlier, it still does). From version 1.3, week and day pages are joined sideways with the pages before and after them, and you can write across the boundary between them. From version 1.4.3, month and year pages are joined in the same way (on month pages, you can write across in the notes area at the bottom). A stroke written across pages is saved as one stroke on the page where the middle of the stroke is. On a device still on a version before 1.3 (for month and year pages, on version 1.4.2 or earlier), that stroke appears only on the page where it is saved (it has not been deleted). If you erase that stroke on that device, it is erased on the new version too. Please update both your iPad and your iPhone to the latest version. If you turn off “Join Neighboring Pages Sideways” in the App's Settings > Pages, pages are shown one at a time, as before. On a device where it is turned off, a stroke written across pages appears on only one of the pages (it has not been deleted). |
 | Photos, PDFs and text labels | From version 1.7, you can insert them on day, week and month pages. They cannot be inserted on year pages. One page can hold up to 30 items. You cannot take a picture with the camera and insert it directly, rotate or crop photos, search the text in a PDF, write on a PDF and save it, or insert from another app with “Share” or by dragging. The lasso and the eraser do not work on inserted items. Inserted items cannot be picked up with a mouse or trackpad (the round handles at the corners of a selected item can be moved). A device with version 1.6.1 or earlier does not show inserted items (they have not been deleted). |
+| Cards and the all-day area | Available from version 1.8. On a card, you cannot move or delete photos, PDFs or text labels (you can on the page where they were inserted), and you cannot change what you wrote on other pages. You cannot make an event from what you write in the all-day area. Tapping an event in the all-day area with Apple Pencil also opens its card. A device with version 1.7 or earlier does not show what you wrote in the all-day area or on cards (it has not been deleted). |
 | Relation to the web version | The web version and the app version are separate apps, and their handwriting does not sync. |
 
 ## About the translations
