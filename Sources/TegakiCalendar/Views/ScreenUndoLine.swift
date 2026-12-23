@@ -31,8 +31,9 @@ final class ScreenUndoLine: ObservableObject {
     private(set) var paperCanUndo = false
     private(set) var paperCanRedo = false
     private var paperRedoIsGone = false
-    /// ↶ ↷ asked of the paper whose change has not been told yet.
-    private var asked = 0
+    /// ↶ ↷ asked of the paper whose change has not been told yet, by number, the oldest first.
+    private var asked: [Int] = []
+    private var asks = 0
     /// The line's turn just now was the paper's.
     private var paperTurn = false
     private var askedAt: TimeInterval = 0
@@ -68,7 +69,7 @@ final class ScreenUndoLine: ObservableObject {
     /// `SurfaceUndoBook.onChange`: something written elsewhere than on the paper ends the paper's ↷.
     private func rowChanged(_ written: UndoSurface?) {
         if let written, written != .paper {
-            asked = 0
+            asked = []
             paperRedoIsGone = paperCanRedo
             if written.isMargin { onOwnInk() }
         }
@@ -84,17 +85,26 @@ final class ScreenUndoLine: ObservableObject {
         if !canUndo, !canRedo {
             book.forget(.paper)
             paperRedoIsGone = false
-            asked = 0
+            asked = []
         }
+        endAsksWithoutInk()
         refreshSoon()
+    }
+
+    /// The canvas tells of its history after every ↶ ↷, whether a line changed or not (the step's lines may have gone since, deleted
+    /// on another device), and the ink of the change comes before it or, from the window, on the next turn. So an ask still open the
+    /// turn after that changed nothing: it is not kept for the next line the person writes.
+    private func endAsksWithoutInk() {
+        guard let last = asked.last else { return }
+        Task { @MainActor [weak self] in self?.asked.removeAll { $0 <= last } }
     }
 
     /// The person's own ink on the paper (written, erased, moved, or ↶ ↷'s).
     func paperInk() {
-        if asked > 0, uptime() - askedAt < Self.answerWindow {
-            asked -= 1
+        if !asked.isEmpty, uptime() - askedAt < Self.answerWindow {
+            asked.removeFirst()
         } else {
-            asked = 0
+            asked = []
             paperRedoIsGone = false
             book.wrote(on: .paper)
         }
@@ -103,7 +113,8 @@ final class ScreenUndoLine: ObservableObject {
 
     private func askPaper() {
         paperTurn = true
-        asked += 1
+        asks += 1
+        asked.append(asks)
         askedAt = uptime()
     }
 
