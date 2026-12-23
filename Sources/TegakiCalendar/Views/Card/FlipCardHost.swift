@@ -446,8 +446,14 @@ final class FlipCardController: ObservableObject {
     /// A card's face for `subject` (counted).
     func makeFace(_ subject: ReliefCardSubject) -> UIViewController {
         facesMade += 1
-        let controller = UIHostingController(rootView: content(subject, wrappedActions))
+        let link = CardFaceLink()
+        let controller = UIHostingController(rootView: AnyView(CardFaceRoot(link: link, content: content(subject, wrappedActions))))
         controller.view.backgroundColor = .clear
+        // The frame keeps the card off the clock and the home line itself (`cardFrame`): no second margin inside the face.
+        controller.safeAreaRegions = []
+        link.face = controller
+        link.tell = { [weak self] headings, face in self?.host?.show(headings: headings, of: face) }
+        link.show = { [weak self] id in self?.host?.show(heading: id) }
         return controller
     }
 
@@ -622,6 +628,12 @@ final class FlipCardHostView: UIView {
     private let backButton = UIButton(type: .system)
     private let counter = UILabel()
     private let scroll = CardScrollView()
+    /// The head's paper (what scrolls under the head does not show through it) and, under the head, the title of the section
+    /// being read (§3.7).
+    private let headPaper = UIView()
+    private let strip = CardHeadingStrip()
+    /// The shown face's headings, as its content told them.
+    private var headings: [CardHeading] = []
     private var face: UIViewController?
     private var touchDownTime: TimeInterval?
     private var touchDownX: CGFloat = 0
@@ -672,8 +684,14 @@ final class FlipCardHostView: UIView {
         scroll.layer.cornerRadius = Self.corner
         scroll.layer.cornerCurve = .continuous
         scroll.clipsToBounds = true
+        // The head is the only margin at the top (`layoutCard`), and its paper is the edge (no system blur under it).
+        scroll.contentInsetAdjustmentBehavior = .never
+        if #available(iOS 26.0, *) { scroll.topEdgeEffect.isHidden = true }
         card.addSubview(scroll)
+        card.addSubview(strip)
         card.addSubview(header)
+        // The card is paper in dark mode too (§3.13): its words and its sheets of glass are drawn for the light one.
+        card.overrideUserInterfaceStyle = .light
         buildHeader()
         let tap = UITapGestureRecognizer(target: self, action: #selector(curtainTapped(_:)))
         tap.delegate = self
@@ -699,6 +717,12 @@ final class FlipCardHostView: UIView {
 
     private func buildHeader() {
         header.backgroundColor = .clear
+        headPaper.backgroundColor = PaperPalette.color(hex: ReliefPalette.paper)
+        headPaper.layer.cornerRadius = Self.corner
+        headPaper.layer.cornerCurve = .continuous
+        headPaper.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        headPaper.isUserInteractionEnabled = false
+        header.addSubview(headPaper)
         let grabber = UIView(frame: CGRect(x: 0, y: 6, width: 36, height: 5))
         grabber.backgroundColor = UIColor.black.withAlphaComponent(0.18)
         grabber.layer.cornerRadius = 2.5
@@ -706,11 +730,10 @@ final class FlipCardHostView: UIView {
         header.addSubview(grabber)
         for (button, symbol) in [(closeButton, "xmark"), (previousButton, "chevron.left"), (nextButton, "chevron.right"),
                                  (backButton, "chevron.backward")] {
-            var configuration = UIButton.Configuration.plain()
+            var configuration = Self.floatingButton()
             configuration.image = UIImage(systemName: symbol)
             configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
             configuration.baseForegroundColor = PaperPalette.color(hex: ReliefPalette.ink1)
-            configuration.background = Self.floatingBackground()
             configuration.cornerStyle = .capsule
             button.configuration = configuration
             header.addSubview(button)
@@ -731,31 +754,55 @@ final class FlipCardHostView: UIView {
         header.addSubview(counter)
     }
 
-    /// The floating buttons' ground: Liquid Glass on iOS 26 and later, the regular material before (§3.5); the paper's colour
-    /// with Reduce Transparency.
-    static func floatingBackground() -> UIBackgroundConfiguration {
-        var background = UIBackgroundConfiguration.clear()
-        if UIAccessibility.isReduceTransparencyEnabled {
-            background.backgroundColor = PaperPalette.color(hex: ReliefPalette.paper)
-        } else if #available(iOS 26.0, *) {
-            background.visualEffect = UIGlassEffect()
+    /// The floating buttons' form: Liquid Glass on iOS 26 and later (the system's own glass button: a glass effect given as a
+    /// button's background is drawn as a square with an edge, whatever its corners), the regular material before (§3.5); the
+    /// paper's colour with Reduce Transparency.
+    static func floatingButton() -> UIButton.Configuration {
+        let reduce = UIAccessibility.isReduceTransparencyEnabled
+        if !reduce, #available(iOS 26.0, *) { return .glass() }
+        var configuration = UIButton.Configuration.plain()
+        configuration.background = .clear()
+        if reduce {
+            configuration.background.backgroundColor = PaperPalette.color(hex: ReliefPalette.paper)
         } else {
-            background.visualEffect = UIBlurEffect(style: .systemMaterial)
+            configuration.background.visualEffect = UIBlurEffect(style: .systemMaterial)
         }
-        return background
+        return configuration
     }
 
     // MARK: Touches pass through while nothing is shown
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard !isHidden, controller?.state.isShown == true else { return nil }
-        return super.hitTest(point, with: event) ?? curtain
+        guard let hit = super.hitTest(point, with: event) else { return curtain }
+        // What the section's title hides takes no touch (a link or the margin under it); the scroll does.
+        if hit !== scroll, hit.isDescendant(of: scroll), stripHides(convert(point, to: card)) { return scroll }
+        return hit
+    }
+
+    /// Does the section's title lie over this point of the card?
+    private func stripHides(_ point: CGPoint) -> Bool {
+        (Self.headerHeight..<Self.headerHeight + strip.hides).contains(point.y)
     }
 
     // MARK: Layout
 
     private var cardFrame: CGRect {
-        CardSize.frame(in: bounds.size)
+        Self.cardFrame(in: bounds.size, safe: safeAreaInsets)
+    }
+
+    /// `CardSize` on the part of the screen the card may use: all of it, but in the iPhone's form not the clock, the camera and
+    /// the home line (the head's buttons would lie under them; `CardSize`'s own margins count into theirs).
+    static func cardFrame(in size: CGSize, safe: UIEdgeInsets) -> CGRect {
+        guard CardSize.isCompact(width: size.width) else { return CardSize.frame(in: size) }
+        let own = CardSize.compactVerticalMargin / 2
+        let top = max(0, safe.top - own), bottom = max(0, safe.bottom - own)
+        return CardSize.frame(in: CGSize(width: size.width, height: max(0, size.height - top - bottom))).offsetBy(dx: 0, dy: top)
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        setNeedsLayout()
     }
 
     override func layoutSubviews() {
@@ -770,6 +817,7 @@ final class FlipCardHostView: UIView {
     private func layoutCard() {
         let size = card.bounds.size
         header.frame = CGRect(x: 0, y: 0, width: size.width, height: Self.headerHeight)
+        headPaper.frame = header.bounds
         scroll.frame = CGRect(origin: .zero, size: size)
         scroll.contentInset.top = Self.headerHeight
         if let grabber = header.viewWithTag(1) { grabber.center = CGPoint(x: size.width / 2, y: 8.5) }
@@ -829,6 +877,30 @@ final class FlipCardHostView: UIView {
 
     // MARK: The content in the frame's scroll
 
+    /// The shown face told where its headings are.
+    func show(headings: [CardHeading], of face: UIViewController?) {
+        guard face === self.face else { return }
+        self.headings = headings
+        showHeading()
+    }
+
+    /// The table of contents was pressed: the heading comes to its place under the head.
+    func show(heading id: String) {
+        guard let heading = headings.first(where: { $0.id == id }) else { return }
+        let inset = scroll.contentInset.top
+        let lowest = max(-inset, scroll.contentSize.height - scroll.bounds.height)
+        scroll.setContentOffset(CGPoint(x: 0, y: min(max(-inset, CardHeadings.offset(of: heading) - inset), lowest)),
+                                animated: controller?.reduceMotion() == false)
+    }
+
+    /// The title of the section being read, under the head.
+    private func showHeading() {
+        strip.update(headings, offset: scroll.contentOffset.y + scroll.contentInset.top, width: card.bounds.width, y: Self.headerHeight)
+    }
+
+    /// The title that stays under the head (the tests read it).
+    var shownHeading: CardHeading? { strip.heading }
+
     /// The content told its height (`ReliefCardActions.contentHeight`): the card is laid out again when it changed.
     func contentHeight(_ height: CGFloat) {
         guard height.isFinite, height >= 0 else { return }
@@ -873,6 +945,7 @@ final class FlipCardHostView: UIView {
 
     /// Tells the controller where the frame's scroll is.
     private func tellScroll() {
+        showHeading()
         guard let onScroll = controller?.onScroll else { return }
         let inset = scroll.adjustedContentInset.top
         onScroll(CardScrollPosition(offset: scroll.contentOffset.y + inset, viewport: max(0, scroll.bounds.height - inset),
@@ -989,6 +1062,7 @@ final class FlipCardHostView: UIView {
         self.face = face
         contentHeight = nil
         pendingReveal = nil
+        headings = []
         // Every face is made anew (a step, back, a reload): the old face's margin is not the scroll's any more, whenever its
         // canvas is let go; the new face's canvas tells itself when it is made (after this, in the window).
         scroll.margin = nil

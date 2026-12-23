@@ -216,6 +216,7 @@ struct CardSectionTitle: View {
             .font(.headline)
             .foregroundStyle(.primary)
             .accessibilityAddTraits(.isHeader)
+            .cardHeading("section-" + text, title: text)
     }
 }
 

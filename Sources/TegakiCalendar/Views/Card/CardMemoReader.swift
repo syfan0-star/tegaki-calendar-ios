@@ -279,6 +279,10 @@ struct CardMemoReader: View {
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = 17
+    /// The frame the card lies in: the table of contents goes to a heading by its scroll (a card alone has its own).
+    @Environment(\.cardFace) private var face
+    /// This memo among the memos of one card (a day's card shows several).
+    @State private var memoId = UUID().uuidString
 
     /// At most 40 characters a line on iPad (§3.7).
     static let maxCharacters: CGFloat = 40
@@ -312,7 +316,11 @@ struct CardMemoReader: View {
                 .foregroundStyle(.secondary)
             ForEach(memo.contents, id: \.block) { entry in
                 Button {
-                    withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(entry.block, anchor: .top) }
+                    if let face {
+                        face.show(headingId(entry.block))
+                    } else {
+                        withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(entry.block, anchor: .top) }
+                    }
                 } label: {
                     Text(entry.title)
                         .font(.subheadline)
@@ -326,9 +334,21 @@ struct CardMemoReader: View {
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.04)))
     }
 
+    private func headingId(_ block: Int) -> String { "memo-\(memoId)-\(block)" }
+
+    /// A section; one that begins with a heading tells the frame where its words are.
     @ViewBuilder
     private func sectionView(_ section: Range<Int>) -> some View {
         let blocks = Array(memo.blocks[section])
+        if let first = blocks.first, first.kind == .heading {
+            sectionBody(section, blocks: blocks)
+                .cardHeading(headingId(section.lowerBound), title: first.text, down: CardMemoText.headingDown)
+        } else {
+            sectionBody(section, blocks: blocks)
+        }
+    }
+
+    private func sectionBody(_ section: Range<Int>, blocks: [CardMemo.Block]) -> some View {
         HStack(alignment: .top, spacing: 8) {
             CardMemoText(blocks: blocks, onTime: onTime)
             if let nowBlock, section.contains(nowBlock) {
@@ -353,6 +373,8 @@ struct CardMemoText: UIViewRepresentable {
 
     /// The reading form's line height (§3.7).
     static let lineHeight: CGFloat = 1.85
+    /// A heading's words lie this far under the top of its line (the line height grows above the words).
+    static var headingDown: CGFloat { UIFont.preferredFont(forTextStyle: .headline).lineHeight * (lineHeight - 1) }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onTime: onTime)
