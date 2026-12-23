@@ -205,7 +205,9 @@ struct DayCardView<Margin: View>: View {
             CardInkSection(title: L.text("card.thisPage"), groups: ink.thisPage.map { [$0] } ?? [], large: true,
                            onShowSource: actions.showSource)
             CardInkSection(title: L.text("card.otherPages"), groups: ink.otherPages, onShowSource: actions.showSource)
-            CardItemsSection(items: items, imageSource: imageSource, actions: actions.items)
+            if !items.isEmpty {
+                CardItemsSection(items: items, imageSource: imageSource, actions: actions.items)
+            }
             CardInkSection(title: L.text("card.unlinked"),
                            groups: CardMarginOrphans.unlinked(ink.eventMargins, liveKeys: model.cardPageIds),
                            onShowSource: actions.showSource)

@@ -268,13 +268,11 @@ struct ReliefCardContent: View {
         VStack(spacing: 0) {
             content
                 .fixedSize(horizontal: false, vertical: true)
-                .background(GeometryReader { proxy in
-                    Color.clear.preference(key: ReliefCardHeightKey.self, value: proxy.size.height)
-                })
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { height in actions.contentHeight(height) })
             Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .onPreferenceChange(ReliefCardHeightKey.self) { height in actions.contentHeight(height) }
+        // `minHeight: 0`: content taller than its face (until the frame lays it out again) hangs from the top, never centered.
+        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
         .task(id: subject) { await load() }
         .onChange(of: live.eventsRevision) { reread() }
         .onReceive(NotificationCenter.default.publisher(for: PaperItemsBoard.didChange)) { _ in
@@ -484,14 +482,6 @@ enum ReliefSourcePage {
     static func around(minute: Int) -> ClosedRange<Int> {
         let minute = min(max(0, minute), 24 * 60)
         return max(0, minute - 30)...min(24 * 60, minute + 60)
-    }
-}
-
-/// The face's height as it lays itself out (the frame scrolls it).
-private struct ReliefCardHeightKey: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = max(value, nextValue())
     }
 }
 
