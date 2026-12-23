@@ -144,7 +144,7 @@ final class ReliefShotsTests: XCTestCase {
     }
 
     /// The all-day row's sample: `wa-` and `da-` pages in the Kit's form, the week's in a column without an all-day event of the
-    /// demo (so under no bar), the day's below the one bar of the photos' day at every zoom the page opens at.
+    /// demo (so over no bar), the day's below the one bar of the photos' day at every zoom the page opens at.
     func testTheAllDayRowsSampleIsWhereItCanBeSeen() throws {
         for month in 1...12 {
             let ym = YearMonth(year: 2026, month: month), focus = DayKey(year: 2026, month: month, day: 7)

@@ -87,7 +87,7 @@ extension ScreenshotMode {
     // MARK: - The handwriting of the all-day row (`--screenshot-band-ink`)
 
     /// The sample page of the all-day row of the week or the day around `focus` (`wa-…`, `da-…`); nil for the month and the year.
-    /// The week's stands in a column without an all-day event of the demo, so its lines are never under a bar; the day's stands
+    /// The week's stands in a column without an all-day event of the demo, so its lines cover no bar; the day's stands
     /// below the one bar of the photos' day. y is lu from the band's top (K-4).
     static func bandInkPage(kind: PageKind, focus: DayKey, weekStart: WeekStart) -> InkPage? {
         switch kind {

@@ -1216,7 +1216,7 @@ struct CalendarRootScreen: View {
                                     .reliefSpoken(open: { openEdit(eventId: $0) }, content: { reliefOpenBar($0) })
                                     // 1.8 (§3.14): the band in relief (nil: 1.7's band).
                                     .inRelief(reliefStyle(joined: paths.path != .onePage))
-                                    // 1.8 (§3.11, role B): the band's own canvas between its columns and its bars (nil: the band as it is).
+                                    // 1.8 (§3.11, role B): the band's own canvas over its columns and its bars (nil: the band as it is).
                                     .bandInk(bandInkHost)
                                 }
                                 // 1.3 (§3.1): the one page (1.2.3's canvas), the window of joined pages, or the desk alone.

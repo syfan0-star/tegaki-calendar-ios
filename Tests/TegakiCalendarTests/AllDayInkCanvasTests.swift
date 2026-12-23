@@ -198,6 +198,99 @@ final class BandInkPDFTests: XCTestCase {
     }
 }
 
+// MARK: - The bars under the canvas
+
+@MainActor
+final class BandBarsPlaceTests: XCTestCase {
+    private let monday = DayKey(year: 2026, month: 11, day: 9)
+
+    private func week(_ first: DayKey, _ bars: [AllDayBandBar]) -> AllDayBandLayout {
+        var band = AllDayBandLayout.empty(kind: .week, days: (0..<7).map { first.adding(days: $0) })
+        band.bars = bars
+        band.laneCount = 2
+        return band
+    }
+
+    private func bar(_ id: String, lane: Int, column: Int) -> AllDayBandBar {
+        let x = PaperSpec.weekGutter + CGFloat(column) * PaperSpec.weekColumnWidth
+        return AllDayBandBar(eventId: id, title: id, colorHex: "#2563eb", lane: lane, startCol: column, endCol: column, continuesLeft: false, continuesRight: false,
+                             minX: x + 4, maxX: x + PaperSpec.weekColumnWidth - 4)
+    }
+
+    private func view(_ bars: [AllDayBandBar], x: CGFloat = 100, zoom: CGFloat = 0.5) -> AllDayBandView {
+        AllDayBandView(band: week(monday, bars), viewport: PaperViewport(offsetX: x, zoom: zoom, width: 700), pageHeight: 600, onBarTap: { _ in }, onColumnTap: { _ in })
+    }
+
+    /// A bar is found where it is drawn: at the paper's x and zoom, in its lane, and nowhere beside.
+    func testABarIsFoundWhereItIsDrawn() throws {
+        let view = view([bar("a", lane: 0, column: 1), bar("b", lane: 1, column: 2)])
+        let lanes = view.inkFrame(inkBottom: nil).lanes
+        for (id, lane, column) in [("a", 0, 1), ("b", 1, 2)] {
+            let left = (PaperSpec.weekGutter + CGFloat(column) * PaperSpec.weekColumnWidth + 4) * 0.5 - 100
+            let right = (PaperSpec.weekGutter + CGFloat(column + 1) * PaperSpec.weekColumnWidth - 4) * 0.5 - 100
+            let top = lanes.laneTop(lane)
+            let found = try XCTUnwrap(view.bar(at: CGPoint(x: (left + right) / 2, y: top + 1), lanes))
+            XCTAssertEqual(found.eventId, id)
+            XCTAssertEqual(found.rect.minX, left, accuracy: 0.001)
+            XCTAssertEqual(found.rect.maxX, right, accuracy: 0.001)
+            XCTAssertEqual(found.rect.minY, top, accuracy: 0.001)
+            XCTAssertEqual(found.rect.height, lanes.lane, accuracy: 0.001)
+            for beside in [CGPoint(x: left - 1, y: top + 1), CGPoint(x: right + 1, y: top + 1), CGPoint(x: left + 5, y: lanes.laneTop(1 - lane) + 1)] {
+                XCTAssertNil(view.bar(at: beside, lanes))
+            }
+        }
+    }
+
+    /// The menu of a bar as UIKit's: its items in their order, 「削除」 destructive, each tells the screen; without items none.
+    func testTheMenuOfABar() throws {
+        var view = view([bar("a", lane: 0, column: 1)])
+        XCTAssertNil(view.uiMenu(of: "a"))
+        var chosen: [String] = []
+        view.barMenu = { $0 == "a" ? [.open, .duplicate, .delete] : [] }
+        view.menuTitle = { "\($0)" }
+        view.onBarMenu = { chosen.append("\($0) \($1)") }
+        XCTAssertNil(view.uiMenu(of: "gone"))
+        let actions = try XCTUnwrap(view.uiMenu(of: "a")).children.compactMap { $0 as? UIAction }
+        XCTAssertEqual(actions.map(\.title), ["open", "duplicate", "delete"])
+        XCTAssertEqual(actions.map { $0.attributes.contains(.destructive) }, [false, false, true])
+        XCTAssertTrue(actions.allSatisfy { $0.image != nil })
+        for action in actions { action.performWithSender(nil, target: nil) }
+        XCTAssertEqual(chosen, ["a open", "a duplicate", "a delete"])
+    }
+
+    /// The canvas is the topmost of the band: over a bar too, so the handwriting shows and the Pencil writes there.
+    func testTheCanvasLiesOverTheBars() async throws {
+        let bed = try SessionTestBed("BandBarsPlaceTests")
+        defer { bed.tearDown() }
+        let session = BandInkSession(sync: bed.engine, sleep: { _ in }, clock: { BandBed.now })
+        session.isOn = { true }
+        session.show(BandInkWindow(bands: [(band: BandBed.week(monday), origin: 0)]))
+        let model = BandInkModel(session: session, deviceId: "bars-tests", nowMs: { BandBed.nowMs }, uptime: { 0 }, sleep: { _ in })
+        let view = view([bar("a", lane: 0, column: 1)], x: 0)
+        let host = BandInkHost(model: model, tool: .ink(InkPresets.defaultPen), allowFinger: false, readOnly: false)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 700, height: 300))
+        let root = UIHostingController(rootView: view.bandInk(host).frame(maxHeight: .infinity, alignment: .top).ignoresSafeArea())
+        window.rootViewController = root
+        window.isHidden = false
+        defer { window.isHidden = true; window.rootViewController = nil }
+        for _ in 0..<20 {
+            root.view.layoutIfNeeded()
+            if Self.container(in: root.view)?.bounds.height ?? 0 > 0 { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let container = try XCTUnwrap(Self.container(in: root.view))
+        let lanes = view.inkFrame(inkBottom: nil).lanes
+        let onTheBar = CGPoint(x: (PaperSpec.weekGutter + 1.5 * PaperSpec.weekColumnWidth) * 0.5, y: lanes.laneTop(0) + lanes.lane / 2)
+        XCTAssertNotNil(view.bar(at: onTheBar, lanes))
+        let hit = try XCTUnwrap(window.hitTest(container.convert(onTheBar, to: window), with: nil))
+        XCTAssertTrue(hit.isDescendant(of: container), "\(type(of: hit))")
+    }
+
+    private static func container(in view: UIView) -> BandInkContainer? {
+        (view as? BandInkContainer) ?? view.subviews.lazy.compactMap { container(in: $0) }.first
+    }
+}
+
 // MARK: - The canvas (a simulator: a `PKCanvasView` needs an app)
 
 @MainActor
@@ -451,6 +544,78 @@ final class AllDayInkCanvasTests: XCTestCase {
         XCTAssertEqual(live("wa-2026-11-09"), 0)
         coordinator.fingerTapped(at: CGPoint(x: 310, y: 21))
         XCTAssertEqual(tapped.count, 1, "the eraser's tap")
+    }
+
+    // MARK: The bars under the canvas (§3.11: the handwriting lies over them)
+
+    /// Two bars, the second below the band's edge until it is scrolled.
+    private func bars(_ opened: @escaping (String) -> Void = { _ in }, menu: @escaping (String) -> UIMenu? = { _ in nil }) -> BandBars {
+        BandBars(at: { point in CGRect(x: 60, y: 4, width: 100, height: 22).contains(point) ? BandBars.Place(eventId: "trip", rect: CGRect(x: 60, y: 4, width: 100, height: 22)) : nil },
+                 open: opened, menu: menu)
+    }
+
+    /// A finger's or a pointer's tap on a bar is the bar's alone, beside it the column's; the Pencil is nobody's tap: it writes there.
+    func testATouchOnABarIsTheBars() {
+        start(settings(finger: true))
+        coordinator.bars = bars()
+        let on = CGPoint(x: 80, y: 10), beside = CGPoint(x: 30, y: 10), below = CGPoint(x: 80, y: 40)
+        for type in [UITouch.TouchType.direct, .indirectPointer] {
+            XCTAssertTrue(coordinator.takes(coordinator.barTapRecognizer, type, at: on))
+            for place in [beside, below] { XCTAssertFalse(coordinator.takes(coordinator.barTapRecognizer, type, at: place)) }
+        }
+        XCTAssertFalse(coordinator.takes(coordinator.barTapRecognizer, .pencil, at: on))
+        XCTAssertFalse(coordinator.barTapRecognizer.allowedTouchTypes.contains(NSNumber(value: UITouch.TouchType.pencil.rawValue)))
+        for r in [coordinator.tapRecognizer, coordinator.doubleTapRecognizer] {
+            XCTAssertFalse(coordinator.takes(r, .direct, at: on))
+            XCTAssertTrue(coordinator.takes(r, .direct, at: beside))
+            XCTAssertTrue(coordinator.takes(r, .direct, at: below))
+        }
+        let drawing = container.canvas.drawingGestureRecognizer
+        XCTAssertTrue(coordinator.takes(drawing, .pencil, at: on), "the Pencil writes on a bar")
+        XCTAssertTrue(coordinator.gestureRecognizer(coordinator.barTapRecognizer, shouldRecognizeSimultaneouslyWith: drawing))
+        XCTAssertEqual(coordinator.barTapRecognizer.reach, PencilRecencyBook.tapSlop, "a finger's short stroke on a bar is a line")
+    }
+
+    /// The bar's tap opens it at once, without the dot a writing finger drew; the eraser's tap opens nothing.
+    func testAFingersTapOnABarOpensIt() {
+        start(settings(finger: true))
+        var opened: [String] = []
+        coordinator.bars = bars { opened.append($0) }
+        write(at: CGPoint(x: 150, y: 20), count: 1)
+        XCTAssertEqual(live("wa-2026-11-09"), 1)
+        coordinator.barTapped(at: CGPoint(x: 90, y: 12), paper: CGPoint(x: 151, y: 21))
+        XCTAssertEqual(opened, ["trip"])
+        XCTAssertEqual(live("wa-2026-11-09"), 0, "the tap's dot")
+        XCTAssertEqual(tapped, [])
+        coordinator.barTapped(at: CGPoint(x: 300, y: 12), paper: CGPoint(x: 500, y: 20))
+        XCTAssertEqual(opened, ["trip"], "beside the bar")
+        write(at: CGPoint(x: 150, y: 20), second: 1, count: 20)
+        coordinator.update(settings(tool: .eraser, finger: true))
+        container.canvas.drawing = PKDrawing()
+        coordinator.canvasViewDrawingDidChange(container.canvas)
+        coordinator.barTapped(at: CGPoint(x: 90, y: 12), paper: CGPoint(x: 150, y: 20))
+        XCTAssertEqual(opened, ["trip"], "the eraser's tap")
+        coordinator.update(settings(readOnly: true))
+        coordinator.barTapped(at: CGPoint(x: 90, y: 12), paper: CGPoint(x: 150, y: 20))
+        XCTAssertEqual(opened, ["trip", "trip"], "read only: one may look")
+    }
+
+    /// Held, a bar shows its menu to a finger and a pointer; the Pencil held on a bar writes.
+    func testAHeldBarShowsItsMenu() {
+        start(settings())
+        coordinator.bars = bars(menu: { UIMenu(children: [UIAction(title: $0) { _ in }]) })
+        let on = CGPoint(x: 80, y: 10)
+        coordinator.touches.onChange(.down(.direct))
+        XCTAssertEqual(coordinator.barMenu(at: on)?.menu.children.map(\.title), ["trip"])
+        XCTAssertEqual(coordinator.barMenu(at: on)?.place.rect, CGRect(x: 60, y: 4, width: 100, height: 22))
+        XCTAssertNil(coordinator.barMenu(at: CGPoint(x: 30, y: 10)))
+        coordinator.touches.onChange(.down(.pencil))
+        XCTAssertNil(coordinator.barMenu(at: on))
+        coordinator.touches.onChange(.down(.indirectPointer))
+        XCTAssertNotNil(coordinator.barMenu(at: on))
+        coordinator.bars.menu = { _ in UIMenu(children: []) }
+        XCTAssertNil(coordinator.barMenu(at: on), "no item, no menu")
+        XCTAssertEqual(container.interactions.filter { $0 is UIContextMenuInteraction }.count, 1)
     }
 
     // MARK: The lasso

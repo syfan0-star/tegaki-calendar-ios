@@ -64,7 +64,7 @@ struct AllDayBandView: View {
     var relief: ReliefStyle? = nil
     /// 1.8 (§2, §3.11): which part of the band this view draws. `.all` (the default) is today's one view; with the band's ink canvas
     /// (role B) the screen lays `.columns` (the column tints, the 「終日」 gutter, the paper and the line under the band) below the
-    /// canvas and `.bars` (the bars and their menus, on no paper) above it.
+    /// canvas and `.bars` (the bars, on no paper) between the two: the handwriting is over the bars.
     var layer: BandLayer = .all
     /// 1.8 (§2 (the P・B row), §3.1 row 5, §3.15, §5.2 row 9): VoiceOver's default activation of a bar (the edit, the screen's
     /// `openEdit`) once the bar's tap opens the card; nil (the default): the button's own activation, today's bar (`BandBarSpoken`).
@@ -156,8 +156,7 @@ struct AllDayBandView: View {
     }
 
     /// 1.8 (§3.11): this layer of the band that is written on: the content (as deep as the writable row) moved up by the band's own
-    /// scroll, on the paper with the line under it (`.columns`), or alone (`.bars`, which lets every touch beside a bar through to
-    /// the canvas below).
+    /// scroll, on the paper with the line under it (`.columns`), or alone (`.bars`). The canvas over both takes the touches.
     @ViewBuilder
     private func inkLayer(_ ink: BandInkFrame) -> some View {
         let layer = content(ink.lanes)
@@ -171,6 +170,28 @@ struct AllDayBandView: View {
                 .overlay(alignment: .bottom) { bandLine }
                 .clipped()
         }
+    }
+
+    /// 1.8 (§3.11): the bar at `point` (pt, in the content of `metrics`: the band's own scroll is in it) and its place there, where
+    /// `barView` lays it; the one drawn last of two. For the band's canvas, which lies over the bars.
+    func bar(at point: CGPoint, _ metrics: AllDayBandMetrics.Metrics) -> (eventId: String, rect: CGRect)? {
+        for page in placed.reversed() {
+            for bar in page.band.bars.reversed() {
+                let rect = CGRect(x: viewport.x(ofPaper: page.origin + bar.minX), y: metrics.laneTop(bar.lane),
+                                  width: max(0, viewport.width(ofPaper: bar.maxX - bar.minX)), height: metrics.lane)
+                if rect.contains(point) { return (bar.eventId, rect) }
+            }
+        }
+        return nil
+    }
+
+    /// 1.8 (§3.11): the bar's long-press menu as UIKit's, for the same canvas: `BandMenuItems`'s buttons.
+    func uiMenu(of eventId: String) -> UIMenu? {
+        guard let items = barMenu?(eventId), !items.isEmpty else { return nil }
+        return UIMenu(children: items.map { item in
+            UIAction(title: menuTitle(item), image: UIImage(systemName: EventDragOverlay.symbol(for: item)),
+                     attributes: item == .delete ? .destructive : []) { _ in onBarMenu(eventId, item) }
+        })
     }
 
     // MARK: - Content
@@ -393,7 +414,7 @@ enum BandLayer: Equatable, Sendable {
     case all
     /// The column tints and taps, the 「終日」 gutter, the paper and the line under the band: below the band's ink canvas.
     case columns
-    /// The bars and their menus, on no paper: above the band's ink canvas.
+    /// The bars, on no paper: over the columns, below the band's ink canvas too.
     case bars
 }
 
