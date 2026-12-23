@@ -4165,6 +4165,97 @@
       "glossary": [
         "細・中・太（ペンの太さ）"
       ]
+    },
+    "relief.header": {
+      "ja": "表示",
+      "target": "app",
+      "comment": "設定の節の見出し（1.8）。「立体のマス」と「以前の終日欄の手書きを戻す」の 2 行。「利き手」の下、「ページ」の上（契約 §3.14）",
+      "where": [
+        "Views/ReliefSettingsSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "relief.title": {
+      "ja": "立体のマス",
+      "target": "app",
+      "comment": "設定 › 表示 のスイッチの名前（1.8）。オンで、中身のある日と予定が浮いた板に見える。マスは月・年のページの日のマスと同じ語（GLOSSARY §7）",
+      "where": [
+        "Views/ReliefSettingsSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "マス"
+      ]
+    },
+    "relief.footer": {
+      "ja": "オンにすると、予定や手書きのある日と、週・日のページの予定が、浮いた板に見えます。色も落ち着いた色合いになります。オフにすると、今までの平らな紙と色に戻ります。日や予定を押すとその中身が開くのは、オフでも同じです。この設定は端末ごとです。",
+      "target": "app",
+      "comment": "「立体のマス」の説明（1.8、契約 §3.14）。オフでも、日や予定を押すとカード（その日・その予定の中身の一覧）が開く。端末ごとの設定（iCloud で同期しない）",
+      "where": [
+        "Views/ReliefSettingsSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "予定",
+        "手書き",
+        "紙"
+      ]
+    },
+    "relief.bandRestore.title": {
+      "ja": "以前の終日欄の手書きを戻す",
+      "target": "app",
+      "comment": "設定 › 表示 の行（1.8、契約 §3.11、P-7）。昔の版で週・日のページの上の「終日」の欄に書いた手書きを、1.8 の書ける終日の欄へ戻す。説明の行（戻す操作はそのページの終日の欄にある）",
+      "where": [
+        "Views/ReliefSettingsSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "終日",
+        "手書き"
+      ]
+    },
+    "relief.bandRestore.text": {
+      "ja": "昔の版で終日の欄に書いた手書きは、今は週や日のページの 0:00 のあたりにあります。そのページを開くと、終日の欄に「戻す」の行が出ます。もう 1 台も 1.8 にしてから押してください。1.7 までの端末では元の場所から消え、戻した先の欄は見えません。",
+      "target": "app",
+      "comment": "「以前の終日欄の手書きを戻す」の説明（1.8、契約 §3.11・K-8）。「戻す」の行は、そのような手書きがある週・日のページの終日の欄にだけ出る（役 B の band.* の字）。1.7 までの端末では元の場所から消え、新しい欄は見えない",
+      "where": [
+        "Views/ReliefSettingsSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "終日",
+        "手書き",
+        "週のページ",
+        "日のページ"
+      ]
+    },
+    "demo.card.place": {
+      "ja": "みどり公民館 2 階",
+      "target": "app",
+      "comment": "写真の見本（1.8、--screenshot-card・--screenshot-relief on）。予定のカードの場所の字。架空の場所（実在の名前を書かない）",
+      "where": [
+        "Support/ScreenshotRelief.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "demo.card.memo": {
+      "ja": "■ 持ち物\n・筆記用具と資料\n・去年の写真\n\n■ 進め方\n10:00 はじめのあいさつ\n10:15 去年のふり返り。うまくいった所と、次に直したい所を 1 つずつ出し合います。\n10:45 今年の分担を決める\n\n■ 決めたい事\n・日にちと集まる時刻\n・お弁当の数\n・雨の時の場所\n\n■ 終わったら\n会場のかぎを返して、写真をみんなに送ります。次の集まりは来月の第 1 週の予定です。",
+      "target": "app",
+      "comment": "写真の見本（1.8、--screenshot-card・--screenshot-relief on）。予定のカードの長いメモ。見出しは行の頭の「■」（目次になる。4 つ以上のまま）、項目は「・」か「- 」、時刻は「10:00」の形のまま。日付・人の名前・実在の場所を書かない",
+      "where": [
+        "Support/ScreenshotRelief.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
     }
   }
 }

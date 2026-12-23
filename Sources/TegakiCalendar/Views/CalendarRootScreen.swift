@@ -361,6 +361,8 @@ struct CalendarRootScreen: View {
     // 1.8 integration glue (r18-w-int2): what the card's faces read while a card shows (the tool, 「指でも書く」, read only,
     // the events' revision, the open margins; `ReliefCardLive`).
     @StateObject private var reliefLive = ReliefCardLive()
+    /// 1.8 (docs/R1_8_CONTRACT.md §3.14, 0r-22): the relief of the paper, the band and the heading, nil while 「立体のマス」 is off.
+    @StateObject private var reliefPaper = ReliefPaperBook()
     // 1.7 (§3.1 rows 2 and 3): the picker 「貼る」's menu chose (`PastePickers`), and 「写真と PDF を書き出す」's sheet (§3.11).
     @State private var pasteShown: PasteChoice?
     @State private var mediaExportPhase: MediaExportPhase?
@@ -1170,6 +1172,8 @@ struct CalendarRootScreen: View {
                         )
                         // 1.8 integration glue (r18-w-int2, §3.3): the header's dates (window pt) for the swipe up.
                         .reliefDateFrames { frames in headerSwipe.dateFrames = frames.map { HeaderDateFrame(day: $0.key, frame: $0.value) } }
+                        // 1.8 (§3.14): the heading in relief (nil: 1.7's heading).
+                        .inRelief(reliefStyle(joined: paths.path != .onePage))
                         // The band and the canvas share this area; its height is the base of the band's
                         // 35 % cap (M4B contract §2.2 / §2.6).
                         GeometryReader { area in
@@ -1195,6 +1199,8 @@ struct CalendarRootScreen: View {
                                     // 1.8 integration glue (r18-w-int2, §3.15): VoiceOver's activation of a bar stays the edit; its
                                     // named action 「この予定の中身」 opens the card.
                                     .reliefSpoken(open: { openEdit(eventId: $0) }, content: { reliefOpenBar($0) })
+                                    // 1.8 (§3.14): the band in relief (nil: 1.7's band).
+                                    .inRelief(reliefStyle(joined: paths.path != .onePage))
                                 }
                                 // 1.3 (§3.1): the one page (1.2.3's canvas), the window of joined pages, or the desk alone.
                                 pathCanvas(viewportWidth: columnWidth)
@@ -4677,8 +4683,8 @@ extension CalendarRootScreen {
 
 extension CalendarRootScreen {
     /// The canvas's relief (`InkCanvasView.withRelief`, between the events and the items) on the one page (`joined` false) or on
-    /// the window (band lu). The paper's relief (`paperRelief`) is nil until the settings and the paper's values are wired
-    /// (roles S and P); the taps open the cards whatever the setting says (§3.14: タップでカードを開くのは設定と別).
+    /// the window (band lu). The paper's relief (`paperRelief`) is `reliefStyle`'s: nil while 「立体のマス」 is off; the taps open the
+    /// cards whatever the setting says (§3.14: タップでカードを開くのは設定と別).
     func reliefCanvas(smallScreen: Bool, joined: Bool) -> ReliefCanvasWiring {
         let onPage: () -> (any PageLayout)? = joined ? { paths.span?.layout } : { layout }
         let eventAt: (CGPoint, CGFloat) -> EventHit? = { point, zoom in
@@ -4692,7 +4698,7 @@ extension CalendarRootScreen {
                                                 layout: layout, point: point)
         }
         return ReliefCanvasWiring(
-            paperRelief: nil,
+            paperRelief: reliefStyle(joined: joined),
             slabAt: { point, zoom in
                 guard let page = onPage() else { return nil }
                 let slab = ReliefTap.slab(layout: page, point: point, zoom: zoom, smallScreen: smallScreen, allowFinger: allowFinger,
@@ -4714,6 +4720,19 @@ extension CalendarRootScreen {
             },
             open: { reliefOpen($0, joined: joined) }
         )
+    }
+
+    /// 1.8 (§3.12, §3.14; role S): the one value the paper, the band and the heading draw their relief from, of the window's pages
+    /// (`joined`) or the one page's; nil while 「立体のマス」 is off (1.7's flat look), before anything is read.
+    private func reliefStyle(joined: Bool) -> ReliefStyle? {
+        reliefPaper.style(now: now) {
+            let span = joined ? paths.span : nil
+            let index = ReliefDayIndex.shared
+            return ReliefPaperInput(kind: kind, layouts: span?.layout.pages ?? [layout],
+                                    ink: span.map { span in span.layout.pages.compactMap { span.page($0.pageId) } } ?? [onePage.page],
+                                    events: span?.events ?? ["": model.events], table: index.isBuilt ? index.table : nil,
+                                    weekStart: weekStart, notes: model.reliefNotes, own: { model.reliefFacts(layoutIds: $0) })
+        }
     }
 
     /// Something lies over the paper (a sheet, the account question, a question of the finger's, a card).
@@ -4745,8 +4764,14 @@ extension CalendarRootScreen {
         let table = index.isBuilt ? index.table : nil
         let open = Set(pages.map(\.pageId))
         let weekStart = weekStart
-        if every { return ReliefDayMap.every(events: events, pages: pages, table: table, weekStart: weekStart) }
+        // 1.8 (role S, §3.12): a day of the year page with timed events only is a slab too (its events are not in `events`).
+        let yearTimed = kind == .year ? model.reliefNotes.yearTimed() : [:]
+        if every {
+            let held = ReliefDayMap.every(events: events, pages: pages, table: table, weekStart: weekStart)
+            return ReliefDayMap { yearTimed[$0] != nil || held.hasContents($0) }
+        }
         return ReliefDayMap { day in
+            if yearTimed[day] != nil { return true }
             if !DayContents.make(day: day.description, events: events, pages: pages).isEmpty { return true }
             guard let other = table?.day(day, weekStart: weekStart, excluding: open) else { return false }
             return !other.inkPageIds.isEmpty || other.items > 0
@@ -4917,8 +4942,10 @@ extension CalendarRootScreen {
         }
     }
 
-    /// The events the screen holds now, each once (the window's pages', else the one page's).
-    private func reliefEvents() -> [LayoutEvent] {
+    /// The events the screen holds now, each once (the window's pages', else the one page's). 1.8 (role S): the year page holds its
+    /// all-day events only; a day's card opened there (and an event's card over it) reads that day's events, the timed ones too.
+    private func reliefEvents(of subject: ReliefCardSubject? = nil) -> [LayoutEvent] {
+        if let day = reliefYearDay(of: subject) { return model.eventsForCard(on: day) }
         guard paths.path != .onePage, let span = paths.span else { return model.events }
         return Array(Dictionary(span.events.values.flatMap { $0 }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }).values)
     }
@@ -5056,7 +5083,11 @@ extension CalendarRootScreen {
         index.follow(PaperItemsBoard.shared)
         live.followBoundaries(index: index)
         if !index.isBuilt { Task { await index.start() } }
-        PageSlot.didWrite = { page in index.pageSaved(page) }
+        let book = reliefPaper
+        PageSlot.didWrite = { page in
+            index.pageSaved(page)
+            book.pageWritten()
+        }
         let updated = sync.onRemoteUpdate
         sync.onRemoteUpdate = { page in
             index.pageArrived(page)
@@ -5068,6 +5099,26 @@ extension CalendarRootScreen {
             index.pageRemoved(pageId)
             live.pageRemoved(pageId)
             deleted?(pageId)
+        }
+        if let shot = ScreenshotMode.current?.card { showReliefShot(shot) }
+    }
+
+    /// 1.8 (§3.14, role S): screenshot mode's `--screenshot-card`: once the paper is laid out and the card's host is on the window,
+    /// the card in its open form (no turning over: the fade of reduced motion), its contents at their end with `:scroll`.
+    private func showReliefShot(_ shot: ScreenshotMode.CardShot) {
+        guard !flipCard.isShown else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Self.sheetGap))
+            for _ in 0..<50 where flipCard.host?.window == nil { try? await Task.sleep(for: .seconds(0.1)) }
+            flipCard.reduceMotion = { true }
+            flipCard.open(ReliefCardOpening(subject: shot.cardSubject, source: .slab, from: nil,
+                                            steps: reliefSteps(for: shot.cardSubject, joined: paths.path != .onePage)))
+            guard shot.scrolled else { return }
+            // Past the end is the end as the contents are then; they grow a moment later (the day's pages, the margin), so again.
+            for _ in 0..<10 {
+                flipCard.host?.reveal(CGRect(x: 0, y: 1_000_000, width: 1, height: 1))
+                try? await Task.sleep(for: .seconds(0.2))
+            }
         }
     }
 
@@ -5116,6 +5167,8 @@ extension CalendarRootScreen {
         pencilRecency.onTapCandidate = { [pencilRecency, weak window] point, time in
             // The face is built in the double tap's wait: for the slab the canvas asked about at this finger's touch-down, else
             // (hold then up is off, so it asked nothing) for the slab under the finger now.
+            // With 「立体のマス」 off nothing is built ahead: the face is made when the card opens (role S, the lead's decision 2).
+            guard ReliefChoice.buildsFacesAhead else { return }
             let began = time - (pencilRecency.snapshot().held ?? 0)
             let subject: ReliefCardSubject?
             if let anchor = card.anchor, abs(anchor.time - began) < 0.15 {
@@ -5146,7 +5199,7 @@ extension CalendarRootScreen {
         }
         // 1.8 integration glue (r18-w-int2): the card's face is role D's card with role M's margin (`ReliefCardContent`).
         card.content = { [weak card] subject, actions in
-            AnyView(ReliefCardContent(subject: subject, actions: actions, values: reliefCardValues(step: { card?.step($0) })))
+            AnyView(ReliefCardContent(subject: subject, actions: actions, values: reliefCardValues(of: subject, step: { card?.step($0) })))
         }
         swipe.onSwipe = { day, frame in
             // Never under a sheet or a question of the same window (the recogniser is off then too).
@@ -5156,8 +5209,16 @@ extension CalendarRootScreen {
         swipe.attach(to: window)
     }
 
+    /// 1.8 (role S): the day whose events a card opened on the year page reads: the day card's, and for an event's card over it
+    /// the day card's below; nil on every other page (their events are the screen's).
+    private func reliefYearDay(of subject: ReliefCardSubject?) -> DayKey? {
+        guard kind == .year else { return nil }
+        for case .day(let day, _)? in [subject, flipCard.state.stack.first] { return day }
+        return nil
+    }
+
     /// 1.8 integration glue (r18-w-int2): what the cards read of the screen when a face is made (`ReliefCardValues`).
-    private func reliefCardValues(step: @escaping (CardStep) -> Void) -> ReliefCardValues {
+    private func reliefCardValues(of subject: ReliefCardSubject, step: @escaping (CardStep) -> Void) -> ReliefCardValues {
         let index = ReliefDayIndex.shared
         let holidays = holidays
         let sync = sync
@@ -5165,11 +5226,11 @@ extension CalendarRootScreen {
         // The events and the pages as the screen holds them when the face reads them (again after an edit,
         // `ReliefCardLive.eventsRevision`; again when a page's items change).
         return ReliefCardValues(
-            events: { reliefEvents() }, facts: { model.cardFacts(eventId: $0) }, weekStart: weekStart,
+            events: { reliefEvents(of: subject) }, facts: { model.cardFacts(eventId: $0) }, weekStart: weekStart,
             opener: layout is MonthPageLayout || layout is YearPageLayout ? .cell(pageId: pageId) : .paper(pageId: pageId),
-            openPages: { reliefOpenPages() }, near: { reliefNearPages() }, source: InkPageFiles(store: InkPageStore()), table: index.isBuilt ? index.table : nil,
+            openPages: { reliefOpenPages() }, near: { reliefNearPages() }, source: index.source, table: index.isBuilt ? index.table : nil,
             imageSource: PaperItemImages.source, sync: sync, live: reliefLive,
-            compact: CardSize.isCompact(width: viewport.width), holidayName: { holidays.names(for: [$0])[$0] }, now: Date(),
+            compact: CardSize.isCompact(width: viewport.width), holidayName: { holidays.names(for: [$0])[$0] }, now: ScreenshotMode.current?.today ?? Date(),
             sampleMap: ScreenshotMode.isActive, step: step,
             discardMargin: { sync.snapshot.status == .accountMismatch },
             budgetFull: { strokeBudgetReached(.full($0)) },

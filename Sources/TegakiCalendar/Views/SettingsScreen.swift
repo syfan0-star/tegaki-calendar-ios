@@ -68,6 +68,9 @@ struct SettingsScreen: View {
     /// 1.7 (§3.11): 「写真と PDF を書き出す」 (the owner makes the zip, `MediaExport`). Declared before
     /// `scrollToPageOnAppear`, so the owner passes them before that last argument, whose line stays as it is.
     var onExportMedia: () -> Void = {}
+    /// 1.8 (docs/R1_8_CONTRACT.md §3.11): 「以前の終日欄の手書きを戻す」 in 「表示」: the owner closes this sheet and asks role B's
+    /// `BandRestore`. nil (the default): the row is the explanation alone (`ReliefSettingsSection`).
+    var onBandRestore: (() -> Void)? = nil
     /// 1.3 (docs/M7C_CONTRACT.md §3.12; docs/M7C.md, wave D's text decision 10): screenshot mode's
     /// `--screenshot-settings-section page` (the `settings` sheet): scroll to the 「ページ」 section once the form is on
     /// screen (the same way as `scrollToSyncOnAppear`; it wins over the other targets). False by default: nothing moves.
@@ -543,6 +546,8 @@ struct SettingsScreen: View {
         } footer: {
             Text(Self.handFooter)
         }
+        // 1.8 (docs/R1_8_CONTRACT.md §3.14, §3.11): 「表示」 (「立体のマス」 and the old all-day band's handwriting), right above 「ページ」.
+        ReliefSettingsSection(onBandRestore: onBandRestore)
     }
 
     // MARK: - ページ (1.3, docs/M7C_CONTRACT.md §3.14)

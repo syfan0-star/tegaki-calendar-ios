@@ -66,6 +66,8 @@ final class EventStoreModel: ObservableObject {
     /// writes and `delete` write it; EventKit is never asked. Without it screenshot mode is 1.4.4's: the demo month, and
     /// writes that do nothing.
     private var demoBook: DemoEventBook?
+    /// 1.8 (role S): what `eventsForCard(on:)` read last; empty until a day's card opens on the year page.
+    private var cardDayEvents: [LayoutEvent] = []
 
     static let hiddenKey = AppSettings.hiddenCalendarIdsKey
     /// The demo calendar new events go to in screenshot mode (a plain constant: tests read it too).
@@ -140,6 +142,7 @@ final class EventStoreModel: ObservableObject {
     /// Re-fetches the current page (after a change notification, a permission change, a calendar
     /// being hidden/shown, or one of the writes below).
     func reload() {
+        cardDayEvents = [] // 1.8: the card reads its day again
         defer { revision &+= 1 }
         guard status.canRead, let kind = kind, let focus = focus else {
             events = []
@@ -200,6 +203,13 @@ final class EventStoreModel: ObservableObject {
         }
         let visible = service.calendars.filter { !hiddenCalendarIds.contains($0.calendarIdentifier) }
         return service.events(from: start, to: end, calendars: visible, allDayOnly: allDayOnly, keepingEarlier: true)
+    }
+
+    /// 1.8 (§3.6, §3.12; role S): the events of `day` for its card opened on the year page, whose own events are the all-day ones
+    /// only. Kept until the next reading of the page, so 「編集」 on one of them finds it (`layoutEvent(id:among:)`).
+    func eventsForCard(on day: DayKey) -> [LayoutEvent] {
+        cardDayEvents = events(from: day, to: day.adding(days: 1))
+        return cardDayEvents
     }
 
     // MARK: - Calendars (settings, sheets)
@@ -329,7 +339,8 @@ final class EventStoreModel: ObservableObject {
         guard let facts = facts(eventId: eventId) else { return nil }
         let shown = (demoBook?.events ?? events).first { $0.id == eventId }
         return EventCardFacts.demo(facts, colorHex: shown?.colorHex ?? "#3b82f6",
-                                   calendarTitle: ScreenshotMode.calendarTitle(forCalendarId: facts.calendarId))
+                                   calendarTitle: ScreenshotMode.calendarTitle(forCalendarId: facts.calendarId),
+                                   extra: ScreenshotMode.cardExtra(eventId: eventId))
     }
 
     /// The finger's move and handle, always for this occurrence (`EventKitService.move`, 0i-56), then a reload without
@@ -419,7 +430,7 @@ final class EventStoreModel: ObservableObject {
 
     /// 1.3: `layoutEvent(id:)`, else the event among `others` (the joined window's pages, wave C §7.4).
     func layoutEvent(id: String, among others: [LayoutEvent]) -> LayoutEvent? {
-        layoutEvent(id: id) ?? others.first { $0.id == id }
+        layoutEvent(id: id) ?? others.first { $0.id == id } ?? cardDayEvents.first { $0.id == id } // 1.8: a year's day card's
     }
 
     /// Loaded events that touch `day` (all-day events spanning it included), in layout order.
