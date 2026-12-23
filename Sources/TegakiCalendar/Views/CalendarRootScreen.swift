@@ -4856,6 +4856,26 @@ extension CalendarRootScreen {
         }
     }
 
+    /// 1.8 int3 (§3.4 「板の沈み」): the slab that sinks under a finger at `point` (window pt): one whose card a tap there opens, on a
+    /// paper that lies still. None with 「立体のマス」 off (no slab is drawn), while the tap would only clear a selection, and with
+    /// 「指でも書く」 (the finger may be writing).
+    private func reliefSinks(at point: CGPoint, in window: UIWindow) -> ReliefSinkPlace? {
+        let joined = paths.path != .onePage
+        guard ReliefSink.may(drawn: reliefStyle(joined: joined) != nil, covered: reliefCovered, selecting: reliefSelecting,
+                             fingerWrites: allowFinger && !readOnly), ReliefPaperPlace.rests(in: window),
+              let place = ReliefPaperPlace.paperPoint(at: point, in: window) else { return nil }
+        guard let page: any PageLayout = joined ? paths.span?.layout : layout else { return nil }
+        let smallScreen = Self.usesMinTapTarget(isPhone: UIDevice.current.userInterfaceIdiom == .phone, width: viewport.width)
+        let days = reliefDays(joined: joined)
+        guard ReliefTap.relief(layout: page, point: place.point, zoom: place.zoom, smallScreen: smallScreen, allowFinger: allowFinger,
+                               currentMonth: currentMonth, event: nil, placed: itemDrag.placements(), days: days).opensCard,
+              let slab = ReliefTap.slab(layout: page, point: place.point, zoom: place.zoom, smallScreen: smallScreen,
+                                        allowFinger: allowFinger, currentMonth: currentMonth, days: days),
+              let rect = ReliefCardOpening.windowRect(of: slab.paperRect, paperPoint: place.point, windowPoint: point, zoom: place.zoom),
+              let shown = ReliefPaperPlace.shown(rect, in: window) else { return nil }
+        return ReliefSinkPlace(subject: Self.reliefSubject(slab), rect: shown.rect, cut: shown.cut)
+    }
+
     /// The slab's rect under a paper point (nil: none there).
     private func reliefSlabRect(at point: CGPoint, zoom: CGFloat, joined: Bool) -> CGRect? {
         guard let page = joined ? paths.span?.layout : layout else { return nil }
@@ -5178,6 +5198,10 @@ extension CalendarRootScreen {
             }
             if let subject { card.prepare(subject, liftedAt: time) }
         }
+        // 1.8 int3 (§3.4): the slab under a resting finger sinks, and goes on into the lift or the card.
+        card.sink.placeAt = { [weak window] point in window.flatMap { reliefSinks(at: point, in: $0) } }
+        card.onPaper = { [weak window] rect in window.map { ReliefPaperPlace.shown(rect, in: $0)?.rect } ?? rect }
+        pencilRecency.onChange = { [pencilRecency] change in card.sink.receive(change, pencil: pencilRecency.pencil()) }
         pencilRecency.attach(to: window)
         card.recency = { [pencilRecency] in pencilRecency.snapshot() }
         card.actions = ReliefCardActions(showDay: { day in

@@ -61,6 +61,27 @@ enum ReliefPaperPlace {
         return scroll.convert(CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY), to: nil)
     }
 
+    /// What the paper's canvas shows of `rect` (window pt), and the sides it cuts (the header, the band and the screen's edges lie
+    /// there); nil when none of it shows. Without a canvas on the window: all of it.
+    static func shown(_ rect: CGRect, in window: UIWindow) -> (rect: CGRect, cut: UIRectEdge)? {
+        guard let scroll = canvas(in: window) else { return (rect, []) }
+        let seen = scroll.convert(scroll.bounds, to: nil).intersection(window.bounds)
+        let place = rect.intersection(seen)
+        guard !place.isNull, place.width > 0, place.height > 0 else { return nil }
+        var cut: UIRectEdge = []
+        if rect.minX < seen.minX - 0.5 { cut.insert(.left) }
+        if rect.maxX > seen.maxX + 0.5 { cut.insert(.right) }
+        if rect.minY < seen.minY - 0.5 { cut.insert(.top) }
+        if rect.maxY > seen.maxY + 0.5 { cut.insert(.bottom) }
+        return (place, cut)
+    }
+
+    /// Does the paper lie still under a finger (no scroll, no fling, no zoom)?
+    static func rests(in window: UIWindow) -> Bool {
+        guard let scroll = canvas(in: window) else { return false }
+        return !scroll.isDragging && !scroll.isDecelerating && !scroll.isZooming && !scroll.isZoomBouncing
+    }
+
     /// `rect` (paper lu) on the window once the paper brought it on screen and rests (the page just opened lays its canvas out
     /// first): the same place on two looks, `every` apart, at most `tries` looks; nil when it never shows.
     static func settledRect(of rect: CGRect, in window: UIWindow, tries: Int = 24, every: Duration = .milliseconds(60)) async -> CGRect? {

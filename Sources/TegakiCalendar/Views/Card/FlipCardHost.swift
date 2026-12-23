@@ -400,13 +400,20 @@ final class FlipCardController: ObservableObject {
     /// The face made in the wait, with its subject.
     private var builtFace: (subject: ReliefCardSubject, view: UIViewController)?
     /// The view on the screen (none in the tests: the motions end at once).
-    weak var host: FlipCardHostView?
+    weak var host: FlipCardHostView? { didSet { sink.host = host } }
+    /// The slab under the finger sinks (§3.4): it goes on into the lift or the card, the same picture.
+    let sink = ReliefSink()
+    /// What shows of a slab's place (window pt; nil: nothing of it): a slab that goes on under the header or the band is lifted and
+    /// turned by its part on the paper only (the screen's).
+    var onPaper: (CGRect) -> CGRect? = { $0 }
     /// The paper point the canvas last asked about (`reliefSlabAt` at a finger's touch-down, `target` at a tap), its zoom, the
     /// slab's subject there and when it was asked (the touches' clock): the flip's start on the screen and the face built in the
     /// double tap's wait read it.
     var anchor: (paper: CGPoint, zoom: CGFloat, subject: ReliefCardSubject?, time: TimeInterval)?
 
-    init() {}
+    init() {
+        sink.plan = { [weak self] in MotionPlan.make(reduceMotion: self?.reduceMotion() ?? true) }
+    }
 
     var isShown: Bool { state.isShown }
 
@@ -477,8 +484,9 @@ final class FlipCardController: ObservableObject {
     func liftArmed(_ subject: ReliefCardSubject, at rect: CGRect?) {
         guard !state.isShown else { return }
         prebuild.hold(subject)
+        let sunk = sink.take(subject)
         builtFace = (subject, makeFace(subject))
-        host?.lift(at: rect, plan: MotionPlan.make(reduceMotion: reduceMotion()))
+        host?.lift(at: sunk?.rect ?? rect.flatMap(onPaper), plan: MotionPlan.make(reduceMotion: reduceMotion()))
     }
 
     /// The slab tilts with the finger (`progress` 0…1, the way up to the flip; none with reduced motion).
@@ -504,6 +512,12 @@ final class FlipCardController: ObservableObject {
     /// Opens a card (false while one is shown: one at a time).
     @discardableResult
     func open(_ opening: ReliefCardOpening) -> Bool {
+        var opening = opening
+        if let sunk = sink.take(opening.subject) {
+            opening.from = sunk.rect
+        } else if [.box, .slab, .lift].contains(opening.source) {
+            opening.from = opening.from.flatMap(onPaper)
+        }
         guard state.open(opening) else { return false }
         InkTrace.note("relief.card.opened source=\(opening.source.rawValue)")
         let face: UIViewController
@@ -599,6 +613,7 @@ final class FlipCardController: ObservableObject {
     /// Everything stops (the account changed, 全て消す, the app went to the background with the card opening): the card goes
     /// at once, without motion.
     func closeNow() {
+        sink.stop()
         prebuild.drop()
         builtFace = nil
         guard state.isShown else {
@@ -649,6 +664,9 @@ final class FlipCardHostView: UIView {
     private var pendingReveal: CGRect?
     /// The slab's picture under a held finger (hold then up, §3.3): it rises, tilts with the finger and turns into the card.
     private(set) var lifted: UIView?
+    /// The slab's picture sunk under the finger (§3.4), or on its way up again.
+    private(set) var pressed: UIView?
+    private var rising = false
     /// The light of `glow(_:plan:)` (it stays a subview, over everything; hidden while nothing is lit).
     private let light = UIView()
     private var lights = 0
@@ -952,21 +970,78 @@ final class FlipCardHostView: UIView {
                                     content: scroll.contentSize.height))
     }
 
+    // MARK: The sink (§3.4)
+
+    /// The slab under the finger sinks at `place`: its picture (what the window shows there) over the hollow, `plan.sinkScale`. No
+    /// shadow, no haptic; it takes no touch.
+    func sink(_ place: ReliefSinkPlace, plan: MotionPlan) {
+        guard pressed == nil || rising, lifted == nil, controller?.state.isShown != true, !place.rect.isEmpty, let window else { return }
+        rise(animated: false, plan: plan)
+        guard let picture = window.resizableSnapshotView(from: place.rect, afterScreenUpdates: false, withCapInsets: .zero) else { return }
+        let frame = convert(place.rect, from: nil)
+        isHidden = false
+        superview?.bringSubviewToFront(self)
+        hollow.frame = frame
+        hollow.alpha = 1
+        picture.frame = frame
+        picture.isUserInteractionEnabled = false
+        addSubview(picture)
+        pressed = picture
+        UIView.animate(withDuration: plan.sink, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
+            picture.transform = ReliefSinkPlace.sunk(frame.size, cut: place.cut, scale: plan.sinkScale)
+        }
+    }
+
+    /// The sunk slab comes up again (`animated`), or is gone at once: a scroll, a pinch or the Pencil goes on with the paper under
+    /// it (one still coming up goes too).
+    func rise(animated: Bool, plan: MotionPlan) {
+        guard let picture = pressed else { return }
+        guard animated else {
+            pressed = nil
+            rising = false
+            picture.removeFromSuperview()
+            if lifted == nil, controller?.state.isShown != true { hollow.alpha = 0 }
+            hideWhenEmpty()
+            return
+        }
+        guard !rising else { return }
+        rising = true
+        UIView.animate(withDuration: plan.sink * 2, delay: 0, options: [.curveEaseOut, .allowUserInteraction, .beginFromCurrentState]) {
+            picture.transform = .identity
+        } completion: { [weak self] _ in
+            guard let self, self.pressed === picture else { return }
+            self.rise(animated: false, plan: plan)
+        }
+    }
+
+    /// The lift or the card goes on with the sunk slab's picture (the window's own would show the slab already sunk).
+    private func takePressed() -> UIView? {
+        defer {
+            pressed = nil
+            rising = false
+        }
+        return pressed
+    }
+
     // MARK: Hold then up (§3.3)
 
     /// The slab under the held finger rises one step at `rect` (window pt): its picture (what the window shows there) over the
     /// hollow it leaves, `plan.liftScale` and a shadow (reduced motion: the shadow only).
     func lift(at rect: CGRect?, plan: MotionPlan) {
         dropLifted()
+        let sunk = takePressed()
         if UIDevice.current.userInterfaceIdiom == .phone { UISelectionFeedbackGenerator().selectionChanged() }
         guard let rect, !rect.isEmpty, let window,
-              let picture = window.resizableSnapshotView(from: rect, afterScreenUpdates: false, withCapInsets: .zero) else { return }
+              let picture = sunk ?? window.resizableSnapshotView(from: rect, afterScreenUpdates: false, withCapInsets: .zero) else {
+            sunk?.removeFromSuperview()
+            return
+        }
         let frame = convert(rect, from: nil)
         isHidden = false
         superview?.bringSubviewToFront(self)
         hollow.frame = frame
         hollow.alpha = 1
-        picture.frame = frame
+        if sunk == nil { picture.frame = frame }
         picture.isUserInteractionEnabled = false
         picture.layer.shadowColor = card.layer.shadowColor
         picture.layer.shadowRadius = 10
@@ -1019,7 +1094,7 @@ final class FlipCardHostView: UIView {
 
     /// Off the screen while nothing shows: no card, no lifted slab, no light.
     private func hideWhenEmpty() {
-        isHidden = controller?.state.isShown != true && lifted == nil && light.isHidden
+        isHidden = controller?.state.isShown != true && lifted == nil && pressed == nil && light.isHidden
     }
 
     // MARK: The light on the paper
@@ -1101,9 +1176,10 @@ final class FlipCardHostView: UIView {
             UIAccessibility.post(notification: .screenChanged, argument: self.closeButton)
             done()
         }
-        // The slab lifted under the finger (hold then up) goes on into the card.
-        let held = lifted
+        // The slab lifted under the finger (hold then up) goes on into the card; so does one sunk under a tap.
+        let held = lifted, sunk = takePressed()
         lifted = nil
+        if held != nil { sunk?.removeFromSuperview() }
         guard plan.turnDegrees != 0, let from, !from.isEmpty, let window else {
             card.alpha = 0
             UIView.animate(withDuration: plan.open, animations: {
@@ -1111,8 +1187,10 @@ final class FlipCardHostView: UIView {
                 self.card.alpha = 1
                 self.hollow.alpha = from == nil ? 0 : 1
                 held?.alpha = 0
+                sunk?.alpha = 0
             }, completion: { _ in
                 held?.removeFromSuperview()
+                sunk?.removeFromSuperview()
                 finish()
             })
             return
@@ -1120,7 +1198,7 @@ final class FlipCardHostView: UIView {
         // The slab's picture (what the window shows there, not redrawn) turns to 90°, then the card turns from −90° and grows. A
         // lifted slab turns on from its tilt.
         let picture: UIView
-        if let held {
+        if let held = held ?? sunk {
             picture = held
         } else {
             picture = window.resizableSnapshotView(from: opening.from ?? from, afterScreenUpdates: false, withCapInsets: .zero) ?? UIView()
@@ -1227,6 +1305,8 @@ final class FlipCardHostView: UIView {
         curtain.layer.removeAllAnimations()
         hollow.layer.removeAllAnimations()
         lifted = nil
+        pressed = nil
+        rising = false
         for view in subviews where !isOwn(view) {
             view.removeFromSuperview()
         }
