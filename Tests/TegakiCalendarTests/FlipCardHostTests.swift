@@ -49,6 +49,41 @@ final class FlipCardHostTests: XCTestCase {
         XCTAssertNil(view.scrollMargin, "the card closed")
     }
 
+    /// A card that goes back leaves the paper to the hand at once, but for the second tap of a double tap that closed it.
+    func testAClosingCardLeavesThePaperToTheHand() throws {
+        for reduced in [true, false] {
+            let controller = FlipCardController()
+            var now: TimeInterval = 50
+            controller.uptime = { now }
+            controller.reduceMotion = { reduced }
+            let view = FlipCardHostView(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+            view.controller = controller
+            controller.host = view
+            let window = try XCTUnwrap((UIApplication.shared.connectedScenes.first as? UIWindowScene).map(UIWindow.init(windowScene:)))
+            window.rootViewController = UIViewController()
+            window.rootViewController?.view.addSubview(view)
+            window.isHidden = false
+            defer { window.isHidden = true }
+            let places = [CGPoint(x: 200, y: 700), CGPoint(x: 4, y: 400)]
+            func takes() -> Bool { places.contains { view.hitTest($0, with: nil) != nil } }
+
+            XCTAssertTrue(controller.open(ReliefCardOpening(subject: .event("a"), source: .box, from: CGRect(x: 40, y: 200, width: 120, height: 60))))
+            now += 10
+            XCTAssertTrue(places.allSatisfy { view.hitTest($0, with: nil) != nil })
+            controller.input(.closeButton)
+            XCTAssertEqual(controller.state.phase, .closing)
+            now += 0.3
+            XCTAssertTrue(places.allSatisfy { view.hitTest($0, with: nil) != nil }, "a second tap, 0.3 s at most after the first")
+            now += 0.01
+            XCTAssertFalse(takes(), "the card is still on its way: what is written now is the paper's")
+            controller.closeNow()
+            XCTAssertTrue(controller.open(ReliefCardOpening(subject: .event("b"), source: .box, from: nil)))
+            XCTAssertTrue(places.allSatisfy { view.hitTest($0, with: nil) != nil }, "the next card takes its touches")
+            controller.closeNow()
+            XCTAssertFalse(takes())
+        }
+    }
+
     /// The content's actions reach the frame through the controller (its height, a place to show).
     func testTheContentsActionsAreTheFrames() {
         let controller = FlipCardController()

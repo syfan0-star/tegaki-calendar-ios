@@ -381,7 +381,10 @@ struct ReliefCardPlaceholder: View {
 /// The host's state and its view; the screen holds one (`@StateObject`).
 @MainActor
 final class FlipCardController: ObservableObject {
-    @Published private(set) var state = FlipCardState()
+    @Published private(set) var state = FlipCardState() {
+        didSet { if state.phase == .closing, oldValue.phase != .closing { closingSince = uptime() } }
+    }
+    private var closingSince: TimeInterval = 0
     private(set) var prebuild = FlipPrebuild()
     /// The card's content for a subject (role D's views; an empty card without them).
     var content: (ReliefCardSubject, ReliefCardActions) -> AnyView = { _, _ in AnyView(ReliefCardPlaceholder()) }
@@ -431,6 +434,12 @@ final class FlipCardController: ObservableObject {
     }
 
     var isShown: Bool { state.isShown }
+
+    /// Do the touches come to the card? Once it goes back they are the paper's (who writes at once loses nothing), but for the second tap of a
+    /// double tap that closed it (`ReliefNumbers.secondTapWithin`): on the paper it would leave a dot or select something.
+    var takesTouches: Bool {
+        state.isShown && (state.phase != .closing || uptime() - closingSince <= ReliefNumbers.secondTapWithin)
+    }
 
     /// The content's ways out, with the host's own (back, close) wrapped in.
     private var wrappedActions: ReliefCardActions {
@@ -861,7 +870,7 @@ final class FlipCardHostView: UIView {
     // MARK: Touches pass through while nothing is shown
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        guard !isHidden, controller?.state.isShown == true else { return nil }
+        guard !isHidden, controller?.takesTouches == true else { return nil }
         guard let hit = super.hitTest(point, with: event) else { return curtain }
         // What the section's title hides takes no touch (a link or the margin under it); the scroll does.
         if hit !== scroll, hit.isDescendant(of: scroll), stripHides(convert(point, to: card)) { return scroll }
@@ -1400,7 +1409,7 @@ final class FlipCardHostView: UIView {
             self.card.transform3D = CATransform3DIdentity
             self.card.frame = self.cardFrame
             self.layoutCard()
-            UIAccessibility.post(notification: .screenChanged, argument: self.closeButton)
+            UIAccessibility.post(notification: .screenChanged, argument: self.face?.view ?? self.closeButton)
             done()
         }
         // The slab lifted under the finger (hold then up) goes on into the card; so does one sunk under a tap.
@@ -1658,16 +1667,20 @@ final class FlipCardHostView: UIView {
     func showTop(_ face: UIViewController, stacked: Bool, step: CardStep? = nil) {
         install(face)
         layoutCard()
-        guard let step else { return }
+        // VoiceOver goes on at the new face's first words (the old face is gone, and its place with it).
+        let told: () -> Void = { [weak self] in
+            guard self?.face === face else { return }
+            UIAccessibility.post(notification: .screenChanged, argument: face.view)
+        }
+        guard let step else { return told() }
         // Reduced motion: the card changes with the cross-fade, without the slide.
         let plan = MotionPlan.make(reduceMotion: controller?.reduceMotion() ?? false)
         face.view.transform = CGAffineTransform(translationX: plan.moves ? (step == .next ? 40 : -40) : 0, y: 0)
         face.view.alpha = 0
-        UIView.animate(withDuration: plan.step) {
+        UIView.animate(withDuration: plan.step, animations: {
             face.view.transform = .identity
             face.view.alpha = 1
-        }
-        UIAccessibility.post(notification: .layoutChanged, argument: counter.isHidden ? closeButton : counter)
+        }, completion: { _ in told() })
     }
 
     /// At an end the card bounces a little and stays.
