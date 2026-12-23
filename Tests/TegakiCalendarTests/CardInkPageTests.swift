@@ -362,6 +362,8 @@ final class CardInkPageTests: XCTestCase {
         XCTAssertEqual(bed.store.load(oldTarget.pageId).liveStrokeCount, 1, "never erased nor moved (K-2)")
         let day = CardInkGroup(pageId: "dc-2027-03-02", source: .margin, strokes: [])
         XCTAssertEqual(CardMarginOrphans.unlinked([day] + margins(d2, pages), liveKeys: []).map(\.pageId), [oldTarget.pageId], "only events' margins")
+        XCTAssertEqual(CardMarginOrphans.unlinked(margins(d2, pages), liveKeys: [], moved: [oldTarget.pageId]), [], "its event is on another day")
+        XCTAssertEqual(CardMarginOrphans.unlinked(margins(d2, pages), liveKeys: [], moved: ["ec-else"]).map(\.pageId), [oldTarget.pageId])
     }
 
     /// The events' margins of `day` as the day card gathers them.

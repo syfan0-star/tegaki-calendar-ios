@@ -790,7 +790,7 @@ final class EventKitService {
         return max(candidate, minimum)
     }
 
-    static func isDeclined(_ event: EKEvent) -> Bool {
+    nonisolated static func isDeclined(_ event: EKEvent) -> Bool {
         guard let attendees = event.attendees else { return false }
         for attendee in attendees where attendee.isCurrentUser {
             if attendee.participantStatus == .declined { return true }

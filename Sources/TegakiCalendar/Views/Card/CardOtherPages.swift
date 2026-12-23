@@ -76,6 +76,9 @@ struct CardDayRead: Equatable, Sendable {
     var items: [CardItem]
     /// `DayContents` of the pages alone (no event counted).
     var pages: DayContents
+    /// The events' margins with lines of the day that the card does not show (`CardMarginOrphans`): their event is on another day (it
+    /// was moved, and its card there shows them), or whether it is has not been answered yet (`CardPageReader.lookForMoved`).
+    var moved: Set<String> = []
 
     init(_ day: DayKey, pages: [InkPage], opener: InkGather.Opener, weekStart: WeekStart) {
         ink = CardInk.dayCard(day, pages: pages, opener: opener, weekStart: weekStart)
@@ -89,6 +92,7 @@ struct CardDayRead: Equatable, Sendable {
         let counted = DayContents.make(day: day.description, events: events, pages: [])
         out.timedEvents = counted.timedEvents
         out.allDayEvents = counted.allDayEvents
+        out.inkPageIds.removeAll(where: moved.contains)
         return out
     }
 }
@@ -128,6 +132,10 @@ final class CardPageReader: ObservableObject {
     private var wasPending = false
     /// The pages an event's card reads, as last planned.
     private var eventPages: Set<String> = []
+    /// The margins' page ids of the events on the card's day.
+    private var dayEvents: Set<String> = []
+    /// The day's other events' margins and whether an event on another day has them, as last answered.
+    private var elsewhere: [String: Bool] = [:]
     /// The day card's first content, gathered when its first frame was made (`atOpening`).
     private var opening: CardDayRead?
     private var closed = false
@@ -138,11 +146,13 @@ final class CardPageReader: ObservableObject {
 
     // MARK: Opening and closing
 
-    /// The face appeared: the open pages' content now, the others' when they are read. `facts`: an event card's event.
-    func open(_ subject: ReliefCardSubject, facts: EventCardFacts? = nil, values: ReliefCardValues) {
+    /// The face appeared: the open pages' content now, the others' when they are read. `facts`: an event card's event; `dayEvents`: the
+    /// margins' page ids of a day card's events.
+    func open(_ subject: ReliefCardSubject, facts: EventCardFacts? = nil, dayEvents: Set<String> = [], values: ReliefCardValues) {
         guard !closed, self.values == nil else { return }
         self.subject = subject
         self.facts = facts
+        self.dayEvents = dayEvents
         self.values = values
         epoch = values.live.marginEpoch
         wasPending = values.discardMargin()
@@ -176,6 +186,14 @@ final class CardPageReader: ObservableObject {
         }
     }
 
+    /// A day card's events changed (`dayEvents`: their margins' page ids now): when the day has a margin of another event, where that
+    /// event is is asked again. The pages are the same.
+    func eventsChanged(_ dayEvents: Set<String>) {
+        guard !closed, values != nil else { return }
+        self.dayEvents = dayEvents
+        if day?.ink.eventMargins.contains(where: { !dayEvents.contains($0.pageId) }) == true { read() }
+    }
+
     /// The items of `pageIds` changed (nil: of any page).
     func itemsChanged(_ pageIds: Set<String>?) {
         guard !closed, let values, pageIds?.contains(where: { reads($0, values: values) }) ?? true else { return }
@@ -207,8 +225,7 @@ final class CardPageReader: ObservableObject {
             again = false
             guard passes, let values, let reading = reading(values) else { return }
             let answer = await reading()
-            // A finger or the Pencil on the card: what came waits (a line being written must not move).
-            while passes, values.live.host?.isHeld == true { try? await Task.sleep(for: .milliseconds(60)) }
+            await untilLeftAlone(values)
             // Closed, erased or another account since the reading began: nothing of it is shown.
             guard passes else {
                 dropped += 1
@@ -220,7 +237,32 @@ final class CardPageReader: ObservableObject {
                 continue
             }
             show(answer)
+            await lookForMoved(values)
         } while again
+    }
+
+    /// A finger or the Pencil on the card: what came waits (a line being written must not move).
+    private func untilLeftAlone(_ values: ReliefCardValues) async {
+        while passes, values.live.host?.isHeld == true { try? await Task.sleep(for: .milliseconds(60)) }
+    }
+
+    /// The day's margins of other events, once the pages show: is their event on another day? Until it is answered they are not shown
+    /// (what was answered before stays), so a moved event's handwriting never flashes up here.
+    private func lookForMoved(_ values: ReliefCardValues) async {
+        guard case .day(let day, _) = subject, let read = self.day else { return }
+        let others = Set(read.ink.eventMargins.map(\.pageId)).subtracting(dayEvents)
+        guard !others.isEmpty else { return }
+        let found = await values.movedEventPages(others, day, stop)
+        await untilLeftAlone(values)
+        // Closed, or something changed meanwhile (then it is asked again).
+        guard passes, !again else { return }
+        for id in others { elsewhere[id] = found.contains(id) }
+        guard let now = self.day else { return }
+        apply(.day(now))
+    }
+
+    private func moved(_ margins: [CardInkGroup]) -> Set<String> {
+        Set(margins.map(\.pageId)).subtracting(dayEvents).filter { elsewhere[$0] != false }
     }
 
     /// May this face still show what it reads: it is open, nothing was erased and no other account came since it appeared.
@@ -322,7 +364,9 @@ final class CardPageReader: ObservableObject {
         guard let values else { return }
         switch subject {
         case .day(let day, _):
-            self.day = atOpening(day, values: values)
+            var read = atOpening(day, values: values)
+            read.moved = moved(read.ink.eventMargins)
+            self.day = read
             opening = nil
         case .event(let id):
             near = CardNearRead.list(values.live.current(id), values.near())
@@ -333,9 +377,14 @@ final class CardPageReader: ObservableObject {
 
     private func show(_ answer: Answer) {
         shown += 1
+        apply(answer)
+    }
+
+    private func apply(_ answer: Answer) {
         let change: () -> Void
         switch answer {
-        case .day(let read):
+        case .day(var read):
+            read.moved = moved(read.ink.eventMargins)
             guard read != day else { return }
             change = { self.day = read }
         case .near(let read):

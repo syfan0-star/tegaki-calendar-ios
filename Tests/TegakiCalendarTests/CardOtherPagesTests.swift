@@ -713,6 +713,153 @@ final class CardOtherPagesTests: XCTestCase {
         XCTAssertEqual(CardMarginOrphans.unlinked(reader.day?.ink.eventMargins ?? [], liveKeys: [gone]), [])
     }
 
+    // MARK: - An event that was moved (§3.10)
+
+    private let gone = CardPageKey.eventCard(seriesExternalId: "GONE", occurrenceDay: nil)
+
+    /// The calendar's answers, let out one by one.
+    private final class MovedAnswers {
+        var asked: [Set<String>] = []
+        var waiting: [CheckedContinuation<Set<String>, Never>] = []
+
+        func answer(_ pages: Set<String>) {
+            waiting.removeFirst().resume(returning: pages)
+        }
+    }
+
+    /// The day's card with a margin of an event that is not on the day (and a line on the day's page).
+    private func movedDay(_ live: ReliefCardLive, _ calendar: @escaping () -> [LayoutEvent]) throws -> (CardPageReader, ReliefCardValues, MovedAnswers) {
+        let margin = page(gone, [CardMarginBed.stroke("n", cell: CardPageKey.eventNoteCell(d))])
+        try bed.store.save(margin)
+        try bed.store.save(page(dayPage, [line("d", at: CGPoint(x: 300, y: 300))]))
+        let table = ReliefDayTable(reading: [bed.store.load(dayPage), margin])
+        var values = values(calendar, near: { [] }, live: live)
+        values.tableNow = { table }
+        let answers = MovedAnswers()
+        values.movedEventPages = { pages, _, _ in
+            answers.asked.append(pages)
+            return await withCheckedContinuation { answers.waiting.append($0) }
+        }
+        return (CardPageReader(), values, answers)
+    }
+
+    /// The groups under 「結び先の無い手書き」 as the day card shows them.
+    private func unlinked(_ reader: CardPageReader, _ liveKeys: Set<String> = []) -> [String] {
+        CardMarginOrphans.unlinked(reader.day?.ink.eventMargins ?? [], liveKeys: liveKeys, moved: reader.day?.moved ?? []).map(\.pageId)
+    }
+
+    private func ink(_ reader: CardPageReader) -> [String]? {
+        reader.day?.contents(of: d, events: side).inkPageIds
+    }
+
+    /// The event is on another day: its handwriting is on its card there, and this day's card never shows it, not for a moment; the
+    /// 「手書き」 chip does not count it either.
+    func testAMovedEventsMarginIsNotUnlinkedOnItsOldDay() async throws {
+        let (reader, values, answers) = try movedDay(ReliefCardLive()) { self.side }
+        reader.open(.day(d, pressed: nil), values: values)
+        await until("asked") { answers.waiting.count == 1 }
+        XCTAssertEqual(reader.shown, 1, "the pages show before the calendar has answered")
+        XCTAssertEqual(reader.day?.ink.otherPages.map(\.pageId), [dayPage])
+        XCTAssertEqual(reader.day?.ink.eventMargins.map(\.pageId), [gone])
+        XCTAssertEqual(unlinked(reader), [], "not known yet: not shown")
+        XCTAssertEqual(ink(reader), [dayPage])
+        answers.answer([gone])
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(unlinked(reader), [])
+        XCTAssertEqual(ink(reader), [dayPage])
+        XCTAssertEqual(answers.asked, [[gone]])
+        XCTAssertEqual(reader.shown, 1)
+    }
+
+    /// No event has it anywhere: it shows, once that is known.
+    func testAMarginWithoutAnEventIsUnlinked() async throws {
+        let (reader, values, answers) = try movedDay(ReliefCardLive()) { self.side }
+        reader.open(.day(d, pressed: nil), values: values)
+        await until("asked") { answers.waiting.count == 1 }
+        answers.answer([])
+        await until("shown") { self.unlinked(reader) == [self.gone] }
+        XCTAssertEqual(ink(reader)?.sorted(), [dayPage, gone].sorted())
+        // Read again (a line on one of its pages): what is known stays while it is asked again.
+        reader.read()
+        await until("asked again") { answers.waiting.count == 1 }
+        XCTAssertEqual(unlinked(reader), [gone])
+        answers.answer([])
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(unlinked(reader), [gone])
+    }
+
+    /// Without the calendar (`ReliefCardValues.movedEventPages` answers none) every margin of no event of the day shows, as it did.
+    func testWithoutAnAnswerEveryMarginShows() async throws {
+        let (reader, made, _) = try movedDay(ReliefCardLive()) { self.side }
+        var values = made
+        values.movedEventPages = ReliefCardValues(
+            events: { [] }, facts: { _ in nil }, weekStart: .monday, opener: .none, openPages: { [] }, near: { [] }, source: pages, table: nil,
+            imageSource: nil, sync: bed.engine, live: ReliefCardLive(), compact: false, holidayName: { _ in nil }, now: CardMarginBed.now,
+            sampleMap: true, step: { _ in }, discardMargin: { false }).movedEventPages
+        reader.open(.day(d, pressed: nil), values: values)
+        await until("shown") { self.unlinked(reader) == [self.gone] }
+    }
+
+    /// The day's own events' margins are never asked about; when the events change, a margin that lost its event is asked about before it
+    /// shows, and one that got its event back is that event's.
+    func testTheEventsChangeWhileTheCardShows() async throws {
+        let (reader, values, answers) = try movedDay(ReliefCardLive()) { self.side }
+        reader.open(.day(d, pressed: nil), dayEvents: [gone], values: values)
+        await until("read") { reader.shown == 1 }
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(answers.asked, [], "its event is on the day")
+        XCTAssertEqual(reader.day?.moved, [])
+        XCTAssertEqual(unlinked(reader, [gone]), [])
+        reader.eventsChanged([gone])
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(reader.shown, 1, "nothing to read again")
+        // The event moves to another day.
+        reader.eventsChanged([])
+        await until("asked") { answers.waiting.count == 1 }
+        XCTAssertEqual(unlinked(reader), [])
+        answers.answer([gone])
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(unlinked(reader), [])
+        // It is deleted there.
+        reader.eventsChanged([])
+        await until("asked again") { answers.waiting.count == 1 }
+        XCTAssertEqual(unlinked(reader), [], "what was known stays until the answer")
+        answers.answer([])
+        await until("shown") { self.unlinked(reader) == [self.gone] }
+        // An undo brings it back to this day.
+        reader.eventsChanged([gone])
+        XCTAssertEqual(unlinked(reader, [gone]), [])
+    }
+
+    /// The card is closed, or 「全て消す」 comes, before the calendar has answered: nothing is shown.
+    func testACardThatClosedShowsNoAnswer() async throws {
+        let live = ReliefCardLive()
+        let (closed, values, answers) = try movedDay(live) { self.side }
+        var stops: [CardReadStop] = []
+        var watched = values
+        let ask = values.movedEventPages
+        watched.movedEventPages = { pages, day, stop in
+            stops.append(stop)
+            return await ask(pages, day, stop)
+        }
+        closed.open(.day(d, pressed: nil), values: watched)
+        await until("asked") { answers.waiting.count == 1 }
+        XCTAssertFalse(stops[0].isStopped)
+        closed.close()
+        XCTAssertTrue(stops[0].isStopped, "the search is told")
+        answers.answer([])
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertNil(closed.day)
+
+        let erased = CardPageReader()
+        erased.open(.day(d, pressed: nil), values: watched)
+        await until("asked") { answers.waiting.count == 1 }
+        live.discardMargins()
+        answers.answer([])
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(unlinked(erased), [])
+    }
+
     // MARK: - What is being read stays
 
     func testWhatIsBeingReadStaysWhereItIs() {

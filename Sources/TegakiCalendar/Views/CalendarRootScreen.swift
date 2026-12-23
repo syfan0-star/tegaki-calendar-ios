@@ -5397,6 +5397,7 @@ extension CalendarRootScreen {
             openPages: { reliefOpenPages() }, near: { reliefNearPages() },
             shownEvents: { Self.reliefShownEvents($0, focus: $1, weekStart: weekStart, shown: reliefShownPages()) },
             pageEvents: { Self.reliefPageEvents($0, focus: $1, weekStart: weekStart, model: model) },
+            movedEventPages: { await model.movedEventPages($0, from: $1, stop: $2) },
             source: index.source, table: index.isBuilt ? index.table : nil, tableNow: { index.isBuilt ? index.table : nil },
             imageSource: PaperItemImages.source, sync: sync, live: reliefLive,
             compact: CardSize.isCompact(width: viewport.width), holidayName: { holidays.names(for: [$0])[$0] }, now: ScreenshotMode.current?.today ?? Date(),
