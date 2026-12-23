@@ -514,11 +514,21 @@ final class SpokenFocus {
         guard canvas.window != nil, let now = canvas.accessibilityElements as? [UIAccessibilityElement] else { return nil }
         if now.contains(where: { $0 === old }) { return old }
         if let day = old as? DaySpokenElement {
-            return now.first { ($0 as? DaySpokenElement)?.day == day.day }
+            return nearest(now.filter { ($0 as? DaySpokenElement)?.day == day.day }, to: old)
         }
         if let event = old as? EventSpokenElement {
-            return now.first { ($0 as? EventSpokenElement)?.eventId == event.eventId }
+            return nearest(now.filter { ($0 as? EventSpokenElement)?.eventId == event.eventId }, to: old)
         }
         return nil
+    }
+
+    /// Of the elements of one day or event, the one where VoiceOver was: the joined months show a day at their seam twice, and an event's
+    /// bar once a week and once a page.
+    private static func nearest(_ elements: [UIAccessibilityElement], to old: UIAccessibilityElement) -> UIAccessibilityElement? {
+        func middle(_ element: UIAccessibilityElement) -> CGPoint {
+            CGPoint(x: element.accessibilityFrameInContainerSpace.midX, y: element.accessibilityFrameInContainerSpace.midY)
+        }
+        let was = middle(old)
+        return elements.min { hypot(middle($0).x - was.x, middle($0).y - was.y) < hypot(middle($1).x - was.x, middle($1).y - was.y) }
     }
 }

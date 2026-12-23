@@ -380,6 +380,8 @@ struct CalendarRootScreen: View {
     /// VoiceOver is on: only then are the events' VoiceOver items made (`eventSpoken`; each event's facts are read once per
     /// reload of the events).
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
+    /// The same for the days' names (`reliefDaysSpeak`): turned on or off while the app runs, the screen is drawn again.
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlOn
     /// Measured size of the lasso menu (a guess until it has been laid out once).
     @State private var menuSize = CGSize(width: 300, height: 44)
 
@@ -4774,7 +4776,7 @@ extension CalendarRootScreen {
     // MARK: VoiceOver's days (§3.15, role Y; `DayAccessibility`)
 
     private var reliefDaysSpeak: Bool {
-        DayAccessibility.speaks(voiceOver: voiceOverOn, switchControl: UIAccessibility.isSwitchControlRunning,
+        DayAccessibility.speaks(voiceOver: voiceOverOn, switchControl: switchControlOn,
                                 screenshot: ScreenshotMode.isActive)
     }
 
