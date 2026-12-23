@@ -174,6 +174,7 @@ final class CardPlaceTests: XCTestCase {
         }
         XCTAssertEqual(network.returns, 12)
         XCTAssertEqual(questions.count, CardMapLoader.maxTries)
+        guard questions.count == CardMapLoader.maxTries else { return card.cancel() } // it would wait for ever
         await card.value
         await show(map).value
         XCTAssertEqual(questions.count, CardMapLoader.maxTries, "nor for another width")
