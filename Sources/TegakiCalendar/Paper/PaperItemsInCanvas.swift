@@ -68,7 +68,7 @@ final class PaperItemsInCanvas {
     private final class Window {
         let cut = CALayer()
         let white = CALayer()
-        let events = PaperEventsLayer()
+        var events: [String: PaperEventsLayer] = [:]
         var copies: [String: PaperItemLayer] = [:]
     }
 
@@ -90,17 +90,19 @@ final class PaperItemsInCanvas {
     /// The layers cut to the pictures, bottom first (for the tests).
     var cuts: [CALayer] { host.layer.sublayers ?? [] }
 
-    /// The events drawn again (`PaperItemsStage.redrawEvents`).
-    func redrawEvents() {
-        for window in windows.values { window.events.setNeedsDisplay() }
+    /// The items of `items` that lie in the canvas: the dark pictures over the window of a view that has a canvas.
+    func dark(_ items: [PaperItemLayer], in view: PaperView) -> [PaperItemLayer] {
+        guard view.superview is InkCanvasContainerView else { return [] }
+        let bounds = view.bounds
+        let dark = items.filter { $0.isDark && $0.frame.intersects(bounds) }
+        return dark
     }
 
     /// Lays the pictures out after the item layers `items` (bottom first; `PaperItemsStage.layout`, whose transaction has the
-    /// implicit animations off).
-    func layout(in view: PaperView, items: [PaperItemLayer]) {
+    /// implicit animations off). `events`: the events that lie on items; those over a dark picture show there too.
+    func layout(in view: PaperView, items: [PaperItemLayer], events: [PaperEventsPiece]) {
         let bounds = view.bounds
-        let dark = items.filter { $0.isDark && $0.frame.intersects(bounds) }
-        guard !dark.isEmpty, let container = view.superview as? InkCanvasContainerView else {
+        guard !dark(items, in: view).isEmpty, let container = view.superview as? InkCanvasContainerView else {
             detach()
             return
         }
@@ -113,11 +115,6 @@ final class PaperItemsInCanvas {
         let zoom = max(view.zoomScale, 0.01)
         let scale = view.contentScaleFactor
         let corner = PaperItemStyle.corner * zoom
-        let origin = view.contentWindow.origin
-        let events = view.eventsPartFrames().map {
-            CGRect(x: $0.minX * zoom - origin.x, y: $0.minY * zoom - origin.y, width: $0.width * zoom, height: $0.height * zoom)
-                .intersection(bounds)
-        }
         var kept: [String: Window] = [:]
         var cuts: [CALayer] = []
         var whites: [CALayer] = []
@@ -155,25 +152,16 @@ final class PaperItemsInCanvas {
                 ordered.append(copy)
             }
             window.copies = copies
-            // The events over the picture, in a layer around them (so never bigger than the window), cut to it.
-            var rect = CGRect.null
-            for event in events where event.intersects(frame) { rect = rect.union(event.intersection(frame)) }
-            if rect.isEmpty {
-                window.events.part = nil
-                window.events.contents = nil
-                Self.set(ordered, in: window.cut)
-                continue
+            // The events over the picture, cut to it.
+            var over: [String: PaperEventsLayer] = [:]
+            var shown: [CALayer] = ordered
+            for piece in events {
+                guard let layer = piece.show(in: window.events[piece.id], over: frame, of: view) else { continue }
+                over[piece.id] = layer
+                shown.append(layer)
             }
-            let part = rect.integral
-            let place = part.offsetBy(dx: -frame.minX, dy: -frame.minY)
-            window.events.paper = view
-            if window.events.frame != place { window.events.frame = place }
-            if window.events.part != part || window.events.contentsScale != scale {
-                window.events.part = part
-                window.events.contentsScale = scale
-                window.events.setNeedsDisplay()
-            }
-            Self.set(ordered + [window.events], in: window.cut)
+            window.events = over
+            Self.set(shown, in: window.cut)
         }
         windows = kept
         Self.set(whites, in: white)

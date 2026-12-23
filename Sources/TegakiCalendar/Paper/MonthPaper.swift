@@ -34,14 +34,14 @@ enum MonthPaper: PaperRenderer {
     /// order. `under` are the items' rects (paper units of this page): where a bar or a chip meets one, the paper's colour at
     /// 0.85 is laid first (`PaperItemUnderlay`): under a bar's box, and under a chip's words — the chip's text sits on the
     /// paper, so the box of what it draws (`chipTextBox`), not its whole frame (a photo still shows beside a short title).
-    /// Empty (the default, every paper without items): nothing is laid.
+    /// Empty (the default, every paper without items): nothing is laid. `onClear`: `ctx` is empty (`PaperEventsPiece`).
     static func drawEvents(_ content: MonthPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView,
-                           under items: [CGRect] = []) {
+                           under items: [CGRect] = [], onClear: Bool = false) {
         if !items.isEmpty {
-            PaperItemUnderlay.fill(ctx, events: content.bars.map(\.frame), corner: 4, items: items, dirty: dirty)
+            PaperItemUnderlay.fill(ctx, events: content.bars.map(\.frame), corner: 4, items: items, dirty: dirty, onClear: onClear)
             // Only the chips that meet an item here are measured (a text box lies inside its chip's frame).
             let near = content.chips.filter { chip in chip.frame.intersects(dirty) && items.contains { $0.intersects(chip.frame) } }
-            PaperItemUnderlay.fill(ctx, events: near.compactMap { chipTextBox($0, zoom: zoom) }, items: items, dirty: dirty)
+            PaperItemUnderlay.fill(ctx, events: near.compactMap { chipTextBox($0, zoom: zoom) }, items: items, dirty: dirty, onClear: onClear)
         }
         drawAllDayBars(ctx, content: content, dirty: dirty, zoom: zoom)
         drawTimedChips(ctx, content: content, dirty: dirty, zoom: zoom)
@@ -272,7 +272,7 @@ enum MonthPaper: PaperRenderer {
         if chip.moreCount > 0 {
             let moreFont = UIFont.systemFont(ofSize: size, weight: .semibold)
             let text = chip.title.isEmpty ? LayoutWords.of(L.language).more(chip.moreCount) : chip.title
-            end = x + min(PaperText.width(of: text, font: moreFont), max(0, frame.maxX - pad - x))
+            end = x + min(PaperText.keptWidth(of: text, font: moreFont), max(0, frame.maxX - pad - x))
             line = moreFont.lineHeight
         } else {
             let titleFont = UIFont.systemFont(ofSize: size, weight: .medium)
@@ -281,13 +281,13 @@ enum MonthPaper: PaperRenderer {
             end = x + dot
             x += dot + size * 0.3
             if !chip.timeText.isEmpty {
-                let timeWidth = min(PaperText.width(of: chip.timeText, font: timeFont), max(0, frame.maxX - pad - x))
+                let timeWidth = min(PaperText.keptWidth(of: chip.timeText, font: timeFont), max(0, frame.maxX - pad - x))
                 end = max(end, x + timeWidth)
                 x += timeWidth + size * 0.3
             }
             let titleWidth = max(0, frame.maxX - pad - x)
             if titleWidth > size, !chip.title.isEmpty {
-                end = max(end, x + min(PaperText.width(of: chip.title, font: titleFont), titleWidth))
+                end = max(end, x + min(PaperText.keptWidth(of: chip.title, font: titleFont), titleWidth))
             }
             line = max(titleFont.lineHeight, timeFont.lineHeight, dot)
         }

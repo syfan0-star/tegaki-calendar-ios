@@ -90,6 +90,39 @@ enum PaperText {
         return ceil((string as NSString).size(withAttributes: [.font: font]).width)
     }
 
+    /// `width(of:font:)`, measured once for the same words in the same font (1.7, `MonthPaper.chipTextBox`: the events on
+    /// items are measured at every change of the zoom, and their type size stays the same from the readable zoom up).
+    static func keptWidth(of string: String, font: UIFont) -> CGFloat {
+        let key = WidthKey(string: string, font: font)
+        if let kept = widths.object(forKey: key) { return CGFloat(kept.doubleValue) }
+        let width = Self.width(of: string, font: font)
+        widths.setObject(NSNumber(value: Double(width)), forKey: key)
+        return width
+    }
+
+    private static let widths: NSCache<WidthKey, NSNumber> = {
+        let cache = NSCache<WidthKey, NSNumber>()
+        cache.countLimit = 2_000
+        return cache
+    }()
+
+    private final class WidthKey: NSObject {
+        let string: String
+        let font: UIFont
+
+        init(string: String, font: UIFont) {
+            self.string = string
+            self.font = font
+        }
+
+        override var hash: Int { string.hashValue ^ font.pointSize.hashValue }
+
+        override func isEqual(_ object: Any?) -> Bool {
+            guard let other = object as? WidthKey else { return false }
+            return other.string == string && other.font == font
+        }
+    }
+
     /// Width of `string` in `font`, not rounded (for the fitting of F-0).
     static func naturalWidth(of string: String, font: UIFont) -> CGFloat {
         guard !string.isEmpty else { return 0 }

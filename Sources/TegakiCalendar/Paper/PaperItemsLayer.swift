@@ -6,10 +6,11 @@ import UIKit
 // (photos, PDFs, text labels) on the paper.
 //
 // - The screen (0q-59): a paper that shows items is three parts inside its `PaperView` — the view's own `draw` paints the
-//   paper only, the child layer `itemsLayer` holds one `CALayer` per item in the order (t, id) (`PaperItems.drawsBefore`),
-//   and the child layer `eventsLayer` above it draws the events and the now line with the renderers' own code
-//   (`MonthPaper.drawEvents` …). A paper without items makes no layer at all and is 1.6.1's picture (RI-15). The
-//   handwriting (the frozen `PKCanvasView`) stays above the `PaperView`.
+//   paper and the events no item touches, the child layer `itemsLayer` holds one `CALayer` per item in the order (t, id)
+//   (`PaperItems.drawsBefore`), and the child layer `eventsLayer` above it holds the events (and the now line) that items
+//   touch, each in a small picture made with the renderers' own code (`PaperEventsPiece`, `MonthPaper.drawEvents` …). A paper
+//   without items makes no layer at all and is 1.6.1's picture (RI-15). The handwriting (the frozen `PKCanvasView`) stays
+//   above the `PaperView`.
 // - The page's PDF (CPU, `PDFPageRenderer`): the same order — paper, items (`PaperItemsCPU`), events with the underlay,
 //   handwriting — the photos made smaller to their frame × 2 px/pt and written as JPEG (0q-64).
 // - Nothing here decodes a picture file (`ItemWiringTests`: only `Media/` does). The pictures come from a
@@ -467,8 +468,9 @@ enum PaperItemDrawing {
 /// drawn at about 0.64). Where an event meets no item nothing is laid, so a paper without items is unchanged.
 enum PaperItemUnderlay {
     /// Lays the underlay under `events` (rounded by `corner` as the events are) inside `items`, once (the overlaps are one
-    /// area), within `dirty`. Nothing when no event meets an item.
-    static func fill(_ ctx: CGContext, events: [CGRect], corner: CGFloat = 0, items: [CGRect], dirty: CGRect) {
+    /// area), within `dirty`. Nothing when no event meets an item. `onClear`: `ctx` is empty there, so the colour is put down
+    /// as it is instead of mixed with what lies below (the same pixels, about six times as fast).
+    static func fill(_ ctx: CGContext, events: [CGRect], corner: CGFloat = 0, items: [CGRect], dirty: CGRect, onClear: Bool = false) {
         // (RI-39 returns here always: no underlay.)
         guard !items.isEmpty else { return }
         let hit = events.filter { event in
@@ -479,6 +481,7 @@ enum PaperItemUnderlay {
         let apart = !hit.indices.contains { i in hit[..<i].contains { $0.intersects(hit[i]) } }
         for group in apart ? hit.map({ [$0] }) : [hit] {
             ctx.saveGState()
+            if onClear { ctx.setBlendMode(.copy) }
             if apart { ctx.clip(to: group[0].insetBy(dx: -1, dy: -1)) }
             ctx.addRects(items.filter { item in group.contains { $0.intersects(item) } })
             ctx.clip()
@@ -519,8 +522,6 @@ final class PaperItemsStage {
 
     init(view: PaperView) {
         itemsLayer.actions = PaperItemLayerActions.none
-        eventsLayer.paper = view
-        eventsLayer.contentsScale = view.contentScaleFactor
         eventsLayer.frame = view.bounds
         itemsLayer.frame = view.bounds
         // The items below the events and the now line (RI-21 swaps these two lines).
@@ -536,19 +537,43 @@ final class PaperItemsStage {
     /// The dark pictures, which the canvas shows under the ink (`PaperItemsInCanvas`); nothing for a view without a canvas.
     let inCanvas = PaperItemsInCanvas()
 
-    /// The events drawn again (the paper or the items changed).
-    func redrawEvents() {
-        eventsLayer.setNeedsDisplay()
-        inCanvas.redrawEvents()
+    /// The events above the items (by `PaperEventsSplit.Group.id`), each with its layer in `eventsLayer`.
+    private(set) var pieces: [String: PaperEventsPiece] = [:]
+
+    /// The pictures of the events off the screen take at most about this long (s) in one turn of the run loop: half a frame at
+    /// 120 Hz.
+    static let restTurn: CFTimeInterval = 0.004
+    private var restIsAsked = false
+
+    /// The screen shows another part of the window: the events that came onto it are drawn with this frame.
+    func screenMoved(in view: PaperView) {
+        for piece in pieces.values where piece.isWaiting && view.isOnScreen(piece.frame) { piece.stopWaiting() }
+    }
+
+    /// Draws the events that wait off the screen, some in every turn from the next one on.
+    private func drawTheRest() {
+        guard !restIsAsked, pieces.values.contains(where: \.isWaiting) else { return }
+        restIsAsked = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.restIsAsked = false
+            let start = CACurrentMediaTime()
+            for piece in self.pieces.values where piece.isWaiting {
+                piece.drawWaiting()
+                if CACurrentMediaTime() - start > Self.restTurn { break }
+            }
+            self.drawTheRest()
+        }
     }
 
     /// Takes both layers off the view.
     func detach() {
         inCanvas.detach()
-        eventsLayer.paper = nil
         itemsLayer.removeFromSuperlayer()
         eventsLayer.removeFromSuperlayer()
+        eventsLayer.sublayers = nil
         layers = [:]
+        pieces = [:]
     }
 
     /// True when an item shown here has the picture `sha`.
@@ -568,10 +593,6 @@ final class PaperItemsStage {
         if itemsLayer.frame != bounds { itemsLayer.frame = bounds }
         if eventsLayer.frame != bounds { eventsLayer.frame = bounds }
         let scale = view.contentScaleFactor
-        if eventsLayer.contentsScale != scale {
-            eventsLayer.contentsScale = scale
-            eventsLayer.setNeedsDisplay()
-        }
         let zoom = max(view.zoomScale, 0.01)
         let window = view.contentWindow
         let paperWindow = CGRect(x: window.minX / zoom, y: window.minY / zoom, width: window.width / zoom, height: window.height / zoom)
@@ -604,7 +625,26 @@ final class PaperItemsStage {
         if itemsLayer.sublayers?.map(ObjectIdentifier.init) != ordered.map(ObjectIdentifier.init) {
             itemsLayer.sublayers = ordered.isEmpty ? nil : ordered
         }
-        inCanvas.layout(in: view, items: ordered)
+        inCanvas.layout(in: view, items: ordered, events: layoutEvents(in: view, items: ordered, zoom: zoom))
+        drawTheRest()
+    }
+
+    /// The pieces of the events that lie on items, over the window, bottom first; each keeps its picture while it can.
+    private func layoutEvents(in view: PaperView, items: [PaperItemLayer], zoom: CGFloat) -> [PaperEventsPiece] {
+        let dark = inCanvas.dark(items, in: view).map(\.frame)
+        var shown: [PaperEventsPiece] = []
+        var kept: [String: PaperEventsPiece] = [:]
+        for group in view.eventsSplit().groups {
+            guard let piece = pieces[group.id] ?? PaperEventsPiece(group, in: view, zoom: zoom),
+                  piece.update(group, in: view, zoom: zoom, onDark: { place in dark.contains { $0.intersects(place) } }) else { continue }
+            kept[group.id] = piece
+            shown.append(piece)
+        }
+        pieces = kept
+        if (eventsLayer.sublayers ?? []).map(ObjectIdentifier.init) != shown.map({ ObjectIdentifier($0.layer) }) {
+            eventsLayer.sublayers = shown.isEmpty ? nil : shown.map(\.layer)
+        }
+        return shown
     }
 }
 
@@ -892,52 +932,6 @@ final class PaperItemBadgeLayer: CALayer {
             ctx.scaleBy(x: zoom, y: zoom)
             PaperItemDrawing.drawBadge(item, in: CGRect(origin: .zero, size: size), ctx: ctx)
             ctx.restoreGState()
-        }
-    }
-}
-
-/// 1.7 (§3.10, 0q-59): the layer of the events and the now line above the items (made only while items show). It draws
-/// what the view's renderers draw in their events part (`PaperView.drawEventsLayer`), with the underlay where an event
-/// meets an item (0q-70); it is drawn again whenever the view is. When no event and no now line meets the window
-/// (`PaperView.eventsPartMeetsWindow`) it makes no backing store at all (a transparent window-sized picture of nothing).
-final class PaperEventsLayer: CALayer {
-    weak var paper: PaperView?
-    /// For the events over a dark picture in the canvas (`PaperItemsInCanvas`): where the layer lies in the view (inside the
-    /// picture). nil: the layer of the whole window.
-    var part: CGRect?
-
-    override init() {
-        super.init()
-        actions = PaperItemLayerActions.none
-        isOpaque = false
-        needsDisplayOnBoundsChange = true
-    }
-
-    override init(layer: Any) {
-        super.init(layer: layer)
-    }
-
-    required init?(coder: NSCoder) {
-        nil
-    }
-
-    /// True while the layer holds a picture of the events (for the tests).
-    var drawsEvents: Bool { contents != nil }
-
-    override func display() {
-        let meets = part != nil ? !bounds.isEmpty : MainActor.assumeIsolated { paper?.eventsPartMeetsWindow() ?? false }
-        guard meets else {
-            contents = nil
-            return
-        }
-        super.display()
-    }
-
-    override func draw(in ctx: CGContext) {
-        let size = bounds.size
-        let part = part
-        MainActor.assumeIsolated {
-            paper?.drawEventsLayer(in: ctx, size: size, part: part)
         }
     }
 }
