@@ -6,8 +6,8 @@
       "text": "Tegaki"
     },
     "NSCalendarsFullAccessUsageDescription": {
-      "jaSha1": "13238f13b8",
-      "text": "Usado para exibir os eventos dos seus calendários nas páginas da agenda e para criar eventos a partir da escrita à mão. O iOS e o iPadOS não têm permissão somente de leitura, por isso o app pede Acesso Total. Os eventos são tratados só neste dispositivo e não são enviados para fora."
+      "jaSha1": "9fa3f5e9ab",
+      "text": "Usado para exibir os eventos dos seus calendários nas páginas da agenda e para criar eventos a partir da escrita à mão. O iOS e o iPadOS não têm permissão somente de leitura, por isso o app pede Acesso Total. Seus eventos nunca são enviados ao desenvolvedor."
     },
     "account.cancel": {
       "jaSha1": "269b0f92e4",
@@ -76,6 +76,42 @@
     "app.name": {
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
+    },
+    "band.restore.cancel": {
+      "jaSha1": "18ca8614b7",
+      "text": "Cancelar"
+    },
+    "band.restore.close": {
+      "jaSha1": "1b14ee2f2d",
+      "text": "Fechar esta linha"
+    },
+    "band.restore.done": {
+      "jaSha1": "b5d44624b4",
+      "text": "Escrita à mão restaurada na área de dia inteiro"
+    },
+    "band.restore.failed": {
+      "jaSha1": "8c86583144",
+      "text": "Não foi possível restaurar a escrita à mão. Ela continua onde estava."
+    },
+    "band.restore.none": {
+      "jaSha1": "073695f76d",
+      "text": "Nesta página não há escrita à mão antiga da área de dia inteiro."
+    },
+    "band.restore.otherDevice": {
+      "jaSha1": "0cff96a1c8",
+      "text": "Antes de tocar em “Restaurar”, atualize também o outro dispositivo para a versão 1.8. Em um dispositivo com a versão 1.7 ou anterior, esta escrita à mão deixará de aparecer."
+    },
+    "band.restore.question": {
+      "jaSha1": "f88c87028f",
+      "text": "Restaurar esta escrita à mão na área de dia inteiro? Ela não ficará mais às 0:00 nesta página."
+    },
+    "band.restore.restore": {
+      "jaSha1": "d1dc42fd1b",
+      "text": "Restaurar"
+    },
+    "band.restore.row": {
+      "jaSha1": "b6e3447005",
+      "text": "Escrita antiga da área de dia inteiro (restaurar)"
     },
     "card.alarm.after": {
       "jaSha1": "7b8eb8693b",
@@ -288,6 +324,22 @@
     "census.noInk": {
       "jaSha1": "1aaec544c9",
       "text": "Ainda não há escrita à mão"
+    },
+    "day.spoken.ink": {
+      "jaSha1": "b279250395",
+      "text": "escrita à mão"
+    },
+    "day.spoken.join": {
+      "jaSha1": "14d55d8e33",
+      "text": "%1$@, %2$@"
+    },
+    "day.spoken.others.one": {
+      "jaSha1": "2639c96467",
+      "text": "%@ foto, PDF ou etiqueta em outras páginas"
+    },
+    "day.spoken.others.other": {
+      "jaSha1": "2639c96467",
+      "text": "%@ fotos, PDFs e etiquetas em outras páginas"
     },
     "demo.calendar.events": {
       "jaSha1": "fadc771a23",
@@ -1378,8 +1430,8 @@
       "text": "Somente leitura. Assine para escrever à mão e criar eventos."
     },
     "onboarding.access.text": {
-      "jaSha1": "4ff6bcf2be",
-      "text": "Na próxima tela, o app pede “Acesso Total” aos seus calendários. É para exibir os eventos nas páginas da agenda e criar eventos a partir da escrita à mão.\n\nO iOS e o iPadOS não têm permissão somente de leitura, por isso precisa ser Acesso Total. Os eventos são tratados só neste dispositivo e não são enviados ao desenvolvedor nem a mais ninguém."
+      "jaSha1": "d52dcfe96c",
+      "text": "Na próxima tela, o app pede “Acesso Total” aos seus calendários. É para exibir os eventos nas páginas da agenda e criar eventos a partir da escrita à mão.\n\nO iOS e o iPadOS não têm permissão somente de leitura, por isso precisa ser Acesso Total. Seus eventos nunca são enviados ao desenvolvedor. Para mostrar o local de um evento em um pequeno mapa, somente esse local é enviado ao serviço de mapas da Apple."
     },
     "onboarding.access.title": {
       "jaSha1": "47388e7b3b",

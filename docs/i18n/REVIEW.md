@@ -6505,7 +6505,7 @@ R の 2 つのファイルの表を写しました。es-ES は es-MX と同じ�
 
 ### 31.14 後から足された 8 キー（設定 › 表示・昔の終日の欄の手書き・項目のメニュー・写真の見本、2026-12-23、枝 `r18-w-xt2`）
 
-役 X が訳した後に、役 S（`relief.*` 5 つ・`demo.card.*` 2 つ）と役 F（`item.menu.dayContents`）が足したキーの、8 言語の訳＝64 行です。これで lint の L-2（705 キー）と `LocalizationBundleTests` が緑になりました。役 B（`band.*`）と役 Y（`day.spoken.*`）のキーは、まだこの節に入っていません。
+役 X が訳した後に、役 S（`relief.*` 5 つ・`demo.card.*` 2 つ）と役 F（`item.menu.dayContents`）が足したキーの、8 言語の訳＝64 行です。これで lint の L-2（705 キー）と `LocalizationBundleTests` が緑になりました。役 B（`band.*`）と役 Y（`day.spoken.*`）のキーは 31.15 です。
 
 > **元を見ない逆翻訳は、まだです。** 下の訳し戻しと判定は、訳を書いた同じ役の物です。訳だけを並べ替えた紙はリードに渡しました（リポジトリには入れていない）。**母語の人の確認でもありません。**
 
@@ -6645,3 +6645,252 @@ R の 2 つのファイルの表を写しました。es-ES は es-MX と同じ�
 4. **`demo.card.memo`** は、見出しの「■」4 つ・項目の「- 」・時刻「10:00」の形を、全部の言葉でそろえました。`ReliefShotsTests` が、10 言語とも行の並び（見出し・項目・文・空の行）が ja と同じ事と、目次と時刻が出る事を見ます。
 5. **長さ**（iPhone の幅 375 pt。31.11 と同じ測り方）: `relief.title` はどれも 1 行（いちばん長い de が 161 pt、置き場 250 pt）。`relief.bandRestore.title` は fr・de・es・it・pt-BR で 2 行に折れます（説明の行なので切れない）。`item.menu.dayContents` は it が 216 pt で、ほかは 175 pt 以下です。
 6. **絵で見た所**（iPhone のシミュレータ・iOS 27.2、10 言語、試しのコードはリポジトリに入れていない）: 設定の「表示」の節（幅 375 pt）は、名前の行と説明の全部の字が切れずに出ました。いちばん長い説明は fr と de の `relief.bandRestore.text` で、11 行です。見本の予定のカード（幅 355 pt）は、目次が 4 つ、時刻が 3 つ、「いまここ」の札が 2 つ目の節に、どの言語でも出ました。場所の字は en・fr・de・es・it・pt-BR で 2 行に折れます。**見ていない物**: 項目を長押しした時のメニュー（`item.menu.dayContents`）の絵、大きい文字の設定、iPad の絵。
+
+### 31.15 「戻す」の行・読み上げの日・許可の文と初回の案内（2026-12-23、枝 `r18-w-c3`）
+
+31.14 に入っていなかった `band.restore.*` 9 つと `day.spoken.*` 4 つの、8 言語の訳＝104 行です。これで lint の L-2（720 キー）と `LocalizationBundleTests` が緑になりました。もう 1 つは、予定の場所が Apple へ送られるために替えた 2 つの文（10 言語）です。
+
+> **元を見ない逆翻訳は、まだです。** 下の訳し戻しと判定は、訳を書いた同じ役の物です。訳だけを並べ替えた紙はリードに渡しました（リポジトリには入れていない）。**母語の人の確認でもありません。**
+>
+> **許可の文と初回の案内の文は、本人の承認をまだいただいていません。** 確認ページで伺います。
+
+**`band.restore.row`**（app-B。`Views/BandRestore.swift`）
+
+- ja: 以前この欄に書いた手書きがあります（戻す）
+- en: Handwriting from the old all-day area (restore)
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 有以前写在此栏的手写内容（移回） | 以前この欄に書いた手書きがある（移し戻す） | ○ |
+| zh-Hant | 有以前寫在此欄的手寫內容（移回） | 以前この欄に書いた手書きがある（移し戻す） | ○ |
+| ko | 이전에 이 칸에 쓴 손글씨가 있어요(되돌리기) | 前にこの欄に書いた手書きがあります（戻す） | ○ |
+| fr | Ancienne écriture de « Journée entière » (remettre) | 「終日」の昔の書き物（戻し置く） | ○（1 行に収めるため「手書き」の manuscrite を省いた。押した後の字には入っている） |
+| de | Frühere Handschrift aus „Ganztägig“ (zurückholen) | 「終日」からの前の手書き（取り戻す） | ○ |
+| es | Escritura antigua de la zona de todo el día (recuperar) | 終日の部分の昔の書き物（取り戻す） | ○（同じ。a mano を省いた） |
+| it | Vecchia scrittura di “Tutto il giorno” (ripristina) | 「終日」の昔の書き物（元に戻す） | ○（同じ。a mano を省いた） |
+| pt-BR | Escrita antiga da área de dia inteiro (restaurar) | 終日の部分の昔の書き物（元に戻す） | ○（同じ。à mão を省いた） |
+
+**`band.restore.question`**（app-B。`Views/BandRestore.swift`）
+
+- ja: この手書きを終日の欄へ戻しますか？ 0:00 の所からは消えます。
+- en: Move this handwriting back to the all-day area? It will leave 0:00 on this page.
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 要将这些手写内容移回全天栏吗？移回后，0:00 处将不再显示。 | この手書きを終日の欄へ移し戻しますか？ 戻した後、0:00 の所には表示されなくなります。 | ○ |
+| zh-Hant | 要將這些手寫內容移回整天欄嗎？移回後，0:00 處將不再顯示。 | この手書きを終日の欄へ移し戻しますか？ 戻した後、0:00 の所には表示されなくなります。 | ○ |
+| ko | 이 손글씨를 종일 칸으로 되돌릴까요? 0:00 자리에서는 사라져요. | この手書きを終日の欄へ戻しましょうか？ 0:00 の場所からは消えます。 | ○ |
+| fr | Remettre cette écriture manuscrite dans la zone « Journée entière » ? Elle ne sera plus à 0:00 sur cette page. | この手書きを「終日」の部分へ戻しますか？ このページの 0:00 にはもう無くなります。 | ○ |
+| de | Diese Handschrift in den Bereich „Ganztägig“ zurückholen? Bei 0:00 steht sie dann nicht mehr. | この手書きを「終日」の部分へ取り戻しますか？ そうすると 0:00 の所にはもうありません。 | ○ |
+| es | ¿Recuperar esta escritura a mano en la zona de todo el día? Dejará de estar a las 0:00 en esta página. | この手書きを終日の部分へ取り戻しますか？ このページの 0:00 には無くなります。 | ○ |
+| it | Ripristinare questa scrittura a mano nell’area “Tutto il giorno”? Non sarà più alle 0:00 di questa pagina. | この手書きを「終日」の部分へ元に戻しますか？ このページの 0:00 にはもう無くなります。 | ○ |
+| pt-BR | Restaurar esta escrita à mão na área de dia inteiro? Ela não ficará mais às 0:00 nesta página. | この手書きを終日の部分へ元に戻しますか？ このページの 0:00 にはもう残りません。 | ○ |
+
+**`band.restore.otherDevice`**（app-B。`Views/BandRestore.swift`）
+
+- ja: もう 1 台も 1.8 にしてから押してください。1.7 までの端末では見えなくなります。
+- en: Update your other device to 1.8 before you tap Restore. Devices on 1.7 or earlier will no longer show this handwriting.
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 请先将另一台设备也更新到 1.8，再轻点“移回”。在使用 1.7 或更早版本的设备上，将不再显示这些手写内容。 | 先にもう 1 台の装置も 1.8 に更新してから、「移し戻す」を軽く押してください。1.7 かそれより古い版の装置では、この手書きは表示されなくなります。 | ○ |
+| zh-Hant | 請先將另一部裝置也更新到 1.8，再點一下「移回」。在使用 1.7 或更早版本的裝置上，將不再顯示這些手寫內容。 | 先にもう 1 台の装置も 1.8 に更新してから、「移し戻す」を 1 回押してください。1.7 かそれより古い版の装置では、この手書きは表示されなくなります。 | ○ |
+| ko | 다른 기기도 1.8로 업데이트한 다음에 눌러 주세요. 1.7 이하 버전의 기기에서는 이 손글씨가 보이지 않게 돼요. | ほかの機器も 1.8 に更新した後で押してください。1.7 以下の版の機器では、この手書きが見えなくなります。 | ○ |
+| fr | Mettez d’abord votre autre appareil à jour vers la version 1.8, puis touchez « Remettre ». Sur un appareil avec la version 1.7 ou une version antérieure, cette écriture manuscrite n’apparaîtra plus. | まずもう 1 台を 1.8 に更新し、それから「戻す」に触れてください。1.7 かそれより前の版の機器では、この手書きは出なくなります。 | ○ |
+| de | Aktualisieren Sie zuerst auch Ihr anderes Gerät auf Version 1.8 und tippen Sie erst dann auf „Zurückholen“. Auf Geräten mit Version 1.7 oder älter wird diese Handschrift nicht mehr angezeigt. | 先にもう 1 台も 1.8 に更新し、それから「取り戻す」を軽く押してください。1.7 かそれより古い機器では、この手書きはもう表示されません。 | ○ |
+| es | Antes de tocar “Recuperar”, actualice también su otro dispositivo a la versión 1.8. En un dispositivo con la versión 1.7 o anterior, esta escritura a mano dejará de mostrarse. | 「取り戻す」に触れる前に、もう 1 台も 1.8 に更新してください。1.7 かそれより前の機器では、この手書きは表示されなくなります。 | ○ |
+| it | Prima di toccare “Ripristina”, aggiorni alla versione 1.8 anche l’altro dispositivo. Su un dispositivo con la versione 1.7 o precedente, questa scrittura a mano non verrà più mostrata. | 「元に戻す」に触れる前に、もう 1 台も 1.8 に更新してください。1.7 かそれより前の機器では、この手書きはもう表示されません。 | ○ |
+| pt-BR | Antes de tocar em “Restaurar”, atualize também o outro dispositivo para a versão 1.8. Em um dispositivo com a versão 1.7 ou anterior, esta escrita à mão deixará de aparecer. | 「元に戻す」に触れる前に、もう 1 台も 1.8 に更新してください。1.7 かそれより前の機器では、この手書きは出なくなります。 | ○ |
+
+**`band.restore.restore`**（app-B。`Views/BandRestore.swift`）
+
+- ja: 戻す
+- en: Restore
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 移回 | 移し戻す | ○ |
+| zh-Hant | 移回 | 移し戻す | ○ |
+| ko | 되돌리기 | 戻す | ○ |
+| fr | Remettre | 戻す・戻し置く | ○（題は Rétablir だが、アプリの Rétablir は ↷「やり直す」で、隣の Annuler は ↶「取り消す」。並ぶと別の意味に見えるので使わない） |
+| de | Zurückholen | 取り戻す | ○（relief.bandRestore.title と同じ語） |
+| es | Recuperar | 取り戻す | ○ |
+| it | Ripristina | 元に戻す | ○ |
+| pt-BR | Restaurar | 元に戻す | ○ |
+
+**`band.restore.cancel`**（app-B。`Views/BandRestore.swift`）
+
+- ja: やめる
+- en: Cancel
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 取消 | 取り消し | ○ |
+| zh-Hant | 取消 | 取り消し | ○ |
+| ko | 취소 | 取り消し | ○ |
+| fr | Annuler | 取り消し | ○ |
+| de | Abbrechen | 中止 | ○ |
+| es | Cancelar | 取り消し | ○ |
+| it | Annulla | 取り消し | ○ |
+| pt-BR | Cancelar | 取り消し | ○ |
+
+**`band.restore.done`**（app-B。`Views/CalendarRootScreen.swift`）
+
+- ja: 終日の欄へ戻しました
+- en: Moved back to the all-day area
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 已移回全天栏 | 終日の欄へ移し戻しました | ○ |
+| zh-Hant | 已移回整天欄 | 終日の欄へ移し戻しました | ○ |
+| ko | 종일 칸으로 되돌렸어요 | 終日の欄へ戻しました | ○ |
+| fr | Écriture manuscrite remise dans la zone « Journée entière » | 手書きを「終日」の部分へ戻しました | ○ |
+| de | Handschrift in den Bereich „Ganztägig“ zurückgeholt | 手書きを「終日」の部分へ取り戻しました | ○ |
+| es | Escritura a mano recuperada en la zona de todo el día | 手書きを終日の部分へ取り戻しました | ○ |
+| it | Scrittura a mano ripristinata nell’area “Tutto il giorno” | 手書きを「終日」の部分へ元に戻しました | ○ |
+| pt-BR | Escrita à mão restaurada na área de dia inteiro | 手書きを終日の部分へ元に戻しました | ○ |
+
+**`band.restore.failed`**（app-B。`Views/CalendarRootScreen.swift`）
+
+- ja: 戻せませんでした。手書きは元の場所にあります。
+- en: Could not move the handwriting. It is still where it was.
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 无法移回。手写内容仍在原来的位置。 | 移し戻せません。手書きは元の位置のままです。 | ○ |
+| zh-Hant | 無法移回。手寫內容仍在原來的位置。 | 移し戻せません。手書きは元の位置のままです。 | ○ |
+| ko | 되돌리지 못했어요. 손글씨는 원래 자리에 있어요. | 戻せませんでした。手書きは元の場所にあります。 | ○ |
+| fr | Impossible de remettre l’écriture manuscrite dans cette zone. Elle est restée là où elle était. | この部分へ手書きを戻せません。手書きは元の所に残っています。 | ○ |
+| de | Die Handschrift konnte nicht zurückgeholt werden. Sie steht noch dort, wo sie war. | 手書きを取り戻せませんでした。手書きはまだ元の所にあります。 | ○ |
+| es | No se ha podido recuperar la escritura a mano. Sigue donde estaba. | 手書きを取り戻せませんでした。元の所のままです。 | ○ |
+| it | Impossibile ripristinare la scrittura a mano. Si trova ancora dov’era. | 手書きを元に戻せません。まだ元の所にあります。 | ○ |
+| pt-BR | Não foi possível restaurar a escrita à mão. Ela continua onde estava. | 手書きを元に戻せませんでした。元の所のままです。 | ○ |
+
+**`band.restore.none`**（app-B。`Views/CalendarRootScreen.swift`）
+
+- ja: このページには、以前の終日の欄の手書きがありません。
+- en: This page has no handwriting from the old all-day area.
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 此页面上没有以前写在全天栏的手写内容。 | このページには、以前終日の欄に書いた手書きはありません。 | ○ |
+| zh-Hant | 此頁面上沒有以前寫在整天欄的手寫內容。 | このページには、以前終日の欄に書いた手書きはありません。 | ○ |
+| ko | 이 페이지에는 이전 종일 칸의 손글씨가 없어요. | このページには、以前の終日の欄の手書きがありません。 | ○ |
+| fr | Cette page ne contient pas d’ancienne écriture manuscrite de la zone « Journée entière ». | このページには、「終日」の部分の昔の手書きはありません。 | ○ |
+| de | Auf dieser Seite gibt es keine frühere Handschrift aus dem Bereich „Ganztägig“. | このページには、「終日」の部分からの前の手書きはありません。 | ○ |
+| es | En esta página no hay escritura a mano antigua de la zona de todo el día. | このページには、終日の部分の昔の手書きはありません。 | ○ |
+| it | In questa pagina non c’è vecchia scrittura a mano dell’area “Tutto il giorno”. | このページには、「終日」の部分の昔の手書きはありません。 | ○ |
+| pt-BR | Nesta página não há escrita à mão antiga da área de dia inteiro. | このページには、終日の部分の昔の手書きはありません。 | ○ |
+
+**`band.restore.close`**（app-B。`Views/BandRestore.swift`）
+
+- ja: この行を閉じる
+- en: Close This Row
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 关闭此行 | この行を閉じる | ○ |
+| zh-Hant | 關閉此行 | この行を閉じる | ○ |
+| ko | 이 줄 닫기 | この行を閉じる | ○ |
+| fr | Fermer cette ligne | この行を閉じる | ○ |
+| de | Diese Zeile schließen | この行を閉じる | ○ |
+| es | Cerrar esta línea | この行を閉じる | ○ |
+| it | Chiudi questa riga | この行を閉じる | ○ |
+| pt-BR | Fechar esta linha | この行を閉じる | ○ |
+
+**`day.spoken.ink`**（app-Y。`Paper/DayAccessibility.swift`）
+
+- ja: 手書きあり
+- en: handwriting
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 有手写内容 | 手書きの内容あり | ○ |
+| zh-Hant | 有手寫內容 | 手書きの内容あり | ○ |
+| ko | 손글씨 있음 | 手書きあり | ○ |
+| fr | écriture manuscrite | 手書き | ○ |
+| de | Handschrift | 手書き | ○ |
+| es | escritura a mano | 手書き | ○ |
+| it | scrittura a mano | 手書き | ○ |
+| pt-BR | escrita à mão | 手書き | ○ |
+
+**`day.spoken.join`**（app-Y。`Paper/DayAccessibility.swift`）
+
+- ja: %1$@、%2$@
+- en: %1$@, %2$@
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | %1$@，%2$@ | %1$@、%2$@（全角のコンマ） | ○ |
+| zh-Hant | %1$@，%2$@ | %1$@、%2$@（全角のコンマ） | ○ |
+| ko | %1$@, %2$@ | %1$@, %2$@ | ○ |
+| fr | %1$@, %2$@ | %1$@, %2$@ | ○ |
+| de | %1$@, %2$@ | %1$@, %2$@ | ○ |
+| es | %1$@, %2$@ | %1$@, %2$@ | ○ |
+| it | %1$@, %2$@ | %1$@, %2$@ | ○ |
+| pt-BR | %1$@, %2$@ | %1$@, %2$@ | ○ |
+
+**`day.spoken.others.one`**（app-Y。`Paper/DayAccessibility.swift`）
+
+- ja: ほかのページの写真・PDF・札 %@
+- en: %@ photo, PDF, or label on other pages
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 其他页面上的照片、PDF 和标签共 %@ 个 | ほかのページの写真・PDF・札 合わせて %@ 個 | ○ |
+| zh-Hant | 其他頁面上的照片、PDF 和標籤共 %@ 個 | ほかのページの写真・PDF・札 合わせて %@ 個 | ○ |
+| ko | 다른 페이지의 사진, PDF, 라벨 %@개 | ほかのページの写真、PDF、札 %@ 個 | ○ |
+| fr | %@ photo, PDF ou étiquette sur d’autres pages | ほかのページの写真か PDF か札 %@ | ○ |
+| de | %@ Foto, PDF oder Etikett auf anderen Seiten | ほかのページの写真か PDF か札 %@ | ○ |
+| es | %@ foto, PDF o etiqueta en otras páginas | ほかのページの写真か PDF か札 %@ | ○ |
+| it | %@ foto, PDF o etichetta su altre pagine | ほかのページの写真か PDF か札 %@ | ○ |
+| pt-BR | %@ foto, PDF ou etiqueta em outras páginas | ほかのページの写真か PDF か札 %@ | ○ |
+
+**`day.spoken.others.other`**（app-Y。`Paper/DayAccessibility.swift`）
+
+- ja: ほかのページの写真・PDF・札 %@
+- en: %@ photos, PDFs, and labels on other pages
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 其他页面上的照片、PDF 和标签共 %@ 个 | ほかのページの写真・PDF・札 合わせて %@ 個 | ○ |
+| zh-Hant | 其他頁面上的照片、PDF 和標籤共 %@ 個 | ほかのページの写真・PDF・札 合わせて %@ 個 | ○ |
+| ko | 다른 페이지의 사진, PDF, 라벨 %@개 | ほかのページの写真、PDF、札 %@ 個 | ○ |
+| fr | %@ photos, PDF et étiquettes sur d’autres pages | ほかのページの写真・PDF・札 %@ | ○ |
+| de | %@ Fotos, PDFs und Etiketten auf anderen Seiten | ほかのページの写真・PDF・札 %@ | ○ |
+| es | %@ fotos, PDF y etiquetas en otras páginas | ほかのページの写真・PDF・札 %@ | ○ |
+| it | %@ foto, PDF ed etichette su altre pagine | ほかのページの写真・PDF・札 %@ | ○ |
+| pt-BR | %@ fotos, PDFs e etiquetas em outras páginas | ほかのページの写真・PDF・札 %@ | ○ |
+
+**替えた文 1: `NSCalendarsFullAccessUsageDescription`（iOS の許可の画面）と `onboarding.access.text`（初回の案内の 2 枚目）の終わり**
+
+どちらも、最後の 1 文だけを替えました。前の文（用と、読み取りだけの許可が無い事）は 1.7 と同じ字です。許可の文は「1 文目」だけ、案内は「1 文目」と「2 文目」です。
+
+- 1.7 までの ja: 許可は「予定はこの端末の中だけで扱い、外部には送りません。」、案内は「予定はこの端末の中だけで扱い、開発者やほかの誰にも送りません。」
+- 替えるわけ: 1.8 のカードの小さな地図のために、予定の場所が Apple のマップのサービスへ送られるので、前の文は本当でなくなります。
+
+| 言語 | 1 文目（許可・案内） | 訳し戻し | 2 文目（案内だけ） | 訳し戻し | 判定 |
+| --- | --- | --- | --- | --- | --- |
+| ja | 予定が開発者に届くことはありません。 | — | 予定の場所を小さな地図で見せるために、その場所だけが Apple のマップのサービスへ送られます。 | — | — |
+| en | Your events are never sent to the developer. | あなたの予定が開発者に送られることは決してない。 | To show the place of an event on a small map, only that place is sent to Apple’s Maps service. | 予定の場所を小さな地図で見せるため、その場所だけが Apple のマップのサービスへ送られる。 | ○ |
+| zh-Hans | 日程不会发送给开发者。 | 予定が開発者に送られることはない。 | 为了用小地图显示日程的地点，只有该地点会发送给 Apple 的地图服务。 | 予定の場所を小さな地図で見せるために、その場所だけが Apple の地図のサービスへ送られる。 | ○ |
+| zh-Hant | 行程不會傳送給開發者。 | 予定が開発者に送られることはない。 | 為了用小地圖顯示行程的地點，只有該地點會傳送給 Apple 的地圖服務。 | 予定の場所を小さな地図で見せるために、その場所だけが Apple の地図のサービスへ送られる。 | ○ |
+| ko | 일정은 개발자에게 전송되지 않아요. | 予定は開発者に送られません。 | 일정의 장소를 작은 지도로 보여 주기 위해, 그 장소만 Apple의 지도 서비스로 전송돼요. | 予定の場所を小さな地図で見せるために、その場所だけが Apple の地図サービスへ送られます。 | ○ |
+| fr | Vos évènements ne sont jamais envoyés au développeur. | あなたの予定が開発者に送られることは決してない。 | Pour afficher le lieu d’un évènement sur une petite carte, seul ce lieu est envoyé au service de cartographie d’Apple. | 予定の場所を小さな地図に出すため、その場所だけが Apple の地図サービスへ送られる。 | ○ |
+| de | Ihre Termine werden nie an den Entwickler gesendet. | あなたの予定が開発者に送られることは決してない。 | Damit der Ort eines Termins auf einem kleinen Kartenausschnitt erscheint, wird nur dieser Ort an den Kartendienst von Apple gesendet. | 予定の場所が小さな地図の一部に出るように、その場所だけが Apple の地図サービスへ送られる。 | ○（「小さな地図」は「地図の小さな一部」。Karte はカードの意味もあるので、地図と分かる語にした） |
+| es | Sus eventos nunca se envían al desarrollador. | あなたの予定が開発者に送られることは決してない。 | Para mostrar el lugar de un evento en un pequeño mapa, solo se envía ese lugar al servicio de mapas de Apple. | 予定の場所を小さな地図で見せるため、その場所だけが Apple の地図サービスへ送られる。 | ○ |
+| it | Gli eventi non vengono mai inviati allo sviluppatore. | 予定が開発者に送られることは決してない。 | Per mostrare il luogo di un evento su una piccola mappa, solo quel luogo viene inviato al servizio di mappe di Apple. | 予定の場所を小さな地図で見せるため、その場所だけが Apple の地図サービスへ送られる。 | ○ |
+| pt-BR | Seus eventos nunca são enviados ao desenvolvedor. | あなたの予定が開発者に送られることは決してない。 | Para mostrar o local de um evento em um pequeno mapa, somente esse local é enviado ao serviço de mapas da Apple. | 予定の場所を小さな地図で見せるため、その場所だけが Apple の地図サービスへ送られる。 | ○ |
+
+**決めた事**
+
+1. **「戻す」の語**は、設定の行（`relief.bandRestore.title`）の動詞と同じです。fr だけは違い、題は Rétablir、ボタンと文は Remettre です。アプリの fr では Rétablir が ↷「やり直す」で、ボタンの隣の Annuler（やめる）は ↶「取り消す」と同じ字だからです。`MapPlaceWordsTests` が、どの言語でもボタンが ↶・↷・「やめる」の語でない事を見ます。
+2. **注意の文**（`band.restore.otherDevice`）は、押すボタンの名前を引きました（en と同じ）。ja と ko は「押してください」だけで、名前は引いていません。
+3. **終日の欄**は、GLOSSARY §14 の 4 の語です。ボタン・行の「戻す」は「元に戻す」（undo）ではなく、欄へ移す事なので、zh は 移回、ko は 되돌리기、de は Zurückholen です。
+4. **手書きの線を数える語はありません**（「この手書き」）。zh の 这些・這些は「これらの」で、線が何本あってもよい形です。
+5. **読み上げの「手書きあり」**は、ja・ko・zh は「あり」まで、ほかは名詞だけです（en と同じ。「3 件の予定、手書き」のように並ぶ）。
+6. **「Apple」でなく「Apple のマップのサービス」**と書きました。中国本土では、Apple のマップのサービスの一部をほかの会社が行うと、Apple の公開の文にあるためです。「Apple へ」だけだと、そこで本当でなくなります。
+7. **「カード」の語は書いていません**。初回の案内の時点では、読む人はカードをまだ知りません。「予定の場所を小さな地図で見せるために」と、用で書きました。地図が出ない時（つながらない時など）にも場所を送るので、「地図を見せる時だけ」とは書いていません。
+8. **許可の文に 2 文目を足していません**。iOS の許可の画面は短い用の説明で、「開発者に届くことはありません」は地図があってもなくても本当です。場所の事は、案内・プライバシーポリシー・SUPPORT にあります。
+9. **地図を外して出す時**（`ReliefFeatures.map` が false）は、案内の 2 文目を外します。`MapPlaceWordsTests` が、地図があるのに Apple と書いていない・無いのに書いてある、のどちらでも赤くなります。
+10. **長さ**: 「戻す」の行は 1 行で、入らなければ 0.7 倍まで小さくなります。字の大きさ 13 の見積もりで、いちばん長い es が 339 pt、fr 326、de 323、en・it・pt-BR は 293 以下、ko 239、zh 192 です。ボタンは、いちばん長い de の Zurückholen が 99 pt です。**絵では見ていません。**

@@ -6,8 +6,8 @@
       "text": "Tegaki"
     },
     "NSCalendarsFullAccessUsageDescription": {
-      "jaSha1": "13238f13b8",
-      "text": "Used to show your calendar events on the planner pages and to create events from your handwriting. iOS and iPadOS have no read-only permission, so the app asks for Full Access. Events are handled only on this device and are not sent anywhere."
+      "jaSha1": "9fa3f5e9ab",
+      "text": "Used to show your calendar events on the planner pages and to create events from your handwriting. iOS and iPadOS have no read-only permission, so the app asks for Full Access. Your events are never sent to the developer."
     },
     "account.cancel": {
       "jaSha1": "269b0f92e4",
@@ -1430,8 +1430,8 @@
       "text": "View Only. Subscribe to write by hand and create events."
     },
     "onboarding.access.text": {
-      "jaSha1": "4ff6bcf2be",
-      "text": "On the next screen, the app asks for “Full Access” to your calendars. This is to show events on the planner pages and to create events from your handwriting.\n\niOS and iPadOS have no read-only permission, so it has to be Full Access. Events are handled only on this device and are not sent to the developer or anyone else."
+      "jaSha1": "d52dcfe96c",
+      "text": "On the next screen, the app asks for “Full Access” to your calendars. This is to show events on the planner pages and to create events from your handwriting.\n\niOS and iPadOS have no read-only permission, so it has to be Full Access. Your events are never sent to the developer. To show the place of an event on a small map, only that place is sent to Apple’s Maps service."
     },
     "onboarding.access.title": {
       "jaSha1": "47388e7b3b",

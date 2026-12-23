@@ -1127,16 +1127,64 @@
       "comment" : "ボタン。昔の終日の欄の手書きを戻す問いを閉じる（1.8）",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancel"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "やめる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "취소"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
           }
         }
       }
@@ -1145,16 +1193,64 @@
       "comment" : "読み上げ（ボタンの名前）。「以前この欄に書いた手書きがあります（戻す）」の行の ×。閉じると同じページでは出ない（1.8）",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Zeile schließen"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Close This Row"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar esta línea"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer cette ligne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi questa riga"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "この行を閉じる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 줄 닫기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechar esta linha"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭此行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉此行"
           }
         }
       }
@@ -1163,16 +1259,64 @@
       "comment" : "お知らせ（トースト）。昔の終日の欄の手書きを戻した後（1.8）",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handschrift in den Bereich „Ganztägig“ zurückgeholt"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Moved back to the all-day area"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escritura a mano recuperada en la zona de todo el día"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écriture manuscrite remise dans la zone « Journée entière »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrittura a mano ripristinata nell’area “Tutto il giorno”"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "終日の欄へ戻しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "종일 칸으로 되돌렸어요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escrita à mão restaurada na área de dia inteiro"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已移回全天栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已移回整天欄"
           }
         }
       }
@@ -1181,16 +1325,64 @@
       "comment" : "お知らせ（トースト、失敗）。終日の欄を保存できなかった時（1.8）。何も変わっていない",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Handschrift konnte nicht zurückgeholt werden. Sie steht noch dort, wo sie war."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Could not move the handwriting. It is still where it was."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido recuperar la escritura a mano. Sigue donde estaba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de remettre l’écriture manuscrite dans cette zone. Elle est restée là où elle était."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile ripristinare la scrittura a mano. Si trova ancora dov’era."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "戻せませんでした。手書きは元の場所にあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "되돌리지 못했어요. 손글씨는 원래 자리에 있어요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível restaurar a escrita à mão. Ela continua onde estava."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法移回。手写内容仍在原来的位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法移回。手寫內容仍在原來的位置。"
           }
         }
       }
@@ -1199,16 +1391,64 @@
       "comment" : "お知らせ（トースト）。設定 › 表示 の「以前の終日欄の手書きを戻す」を押した時、今のページに候補が無い（1.8）",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dieser Seite gibt es keine frühere Handschrift aus dem Bereich „Ganztägig“."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "This page has no handwriting from the old all-day area."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En esta página no hay escritura a mano antigua de la zona de todo el día."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette page ne contient pas d’ancienne écriture manuscrite de la zone « Journée entière »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In questa pagina non c’è vecchia scrittura a mano dell’area “Tutto il giorno”."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "このページには、以前の終日の欄の手書きがありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 페이지에는 이전 종일 칸의 손글씨가 없어요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nesta página não há escrita à mão antiga da área de dia inteiro."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此页面上没有以前写在全天栏的手写内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此頁面上沒有以前寫在整天欄的手寫內容。"
           }
         }
       }
@@ -1217,16 +1457,64 @@
       "comment" : "上の問いの下の小さな字（1.8、契約 §4 の K-8）。1.8・1.7 は版の番号",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisieren Sie zuerst auch Ihr anderes Gerät auf Version 1.8 und tippen Sie erst dann auf „Zurückholen“. Auf Geräten mit Version 1.7 oder älter wird diese Handschrift nicht mehr angezeigt."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Update your other device to 1.8 before you tap Restore. Devices on 1.7 or earlier will no longer show this handwriting."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de tocar “Recuperar”, actualice también su otro dispositivo a la versión 1.8. En un dispositivo con la versión 1.7 o anterior, esta escritura a mano dejará de mostrarse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettez d’abord votre autre appareil à jour vers la version 1.8, puis touchez « Remettre ». Sur un appareil avec la version 1.7 ou une version antérieure, cette écriture manuscrite n’apparaîtra plus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima di toccare “Ripristina”, aggiorni alla versione 1.8 anche l’altro dispositivo. Su un dispositivo con la versione 1.7 o precedente, questa scrittura a mano non verrà più mostrata."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "もう 1 台も 1.8 にしてから押してください。1.7 までの端末では見えなくなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 기기도 1.8로 업데이트한 다음에 눌러 주세요. 1.7 이하 버전의 기기에서는 이 손글씨가 보이지 않게 돼요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de tocar em “Restaurar”, atualize também o outro dispositivo para a versão 1.8. Em um dispositivo com a versão 1.7 ou anterior, esta escrita à mão deixará de aparecer."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先将另一台设备也更新到 1.8，再轻点“移回”。在使用 1.7 或更早版本的设备上，将不再显示这些手写内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先將另一部裝置也更新到 1.8，再點一下「移回」。在使用 1.7 或更早版本的裝置上，將不再顯示這些手寫內容。"
           }
         }
       }
@@ -1235,16 +1523,64 @@
       "comment" : "上の行を押した時の問い（1.8、契約 §3.11 の P-7）。手書きの絵の下に出る",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Handschrift in den Bereich „Ganztägig“ zurückholen? Bei 0:00 steht sie dann nicht mehr."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Move this handwriting back to the all-day area? It will leave 0:00 on this page."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Recuperar esta escritura a mano en la zona de todo el día? Dejará de estar a las 0:00 en esta página."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remettre cette écriture manuscrite dans la zone « Journée entière » ? Elle ne sera plus à 0:00 sur cette page."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristinare questa scrittura a mano nell’area “Tutto il giorno”? Non sarà più alle 0:00 di questa pagina."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "この手書きを終日の欄へ戻しますか？ 0:00 の所からは消えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 손글씨를 종일 칸으로 되돌릴까요? 0:00 자리에서는 사라져요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar esta escrita à mão na área de dia inteiro? Ela não ficará mais às 0:00 nesta página."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要将这些手写内容移回全天栏吗？移回后，0:00 处将不再显示。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要將這些手寫內容移回整天欄嗎？移回後，0:00 處將不再顯示。"
           }
         }
       }
@@ -1253,16 +1589,64 @@
       "comment" : "ボタン。昔の終日の欄の手書きを終日の欄へ戻す（1.8）。ほかの「戻す」（取り消し）とは別",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurückholen"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restore"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recuperar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remettre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "戻す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "되돌리기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移回"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移回"
           }
         }
       }
@@ -1271,16 +1655,64 @@
       "comment" : "終日の欄の下の小さな行（1.8、契約 §3.11 の P-7）。押すと、その手書きの絵と「戻す」「やめる」が開く。昔の版で終日の欄に書いた手書きは、今は 0:00 のあたりにある",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frühere Handschrift aus „Ganztägig“ (zurückholen)"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Handwriting from the old all-day area (restore)"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escritura antigua de la zona de todo el día (recuperar)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancienne écriture de « Journée entière » (remettre)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vecchia scrittura di “Tutto il giorno” (ripristina)"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "以前この欄に書いた手書きがあります（戻す）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전에 이 칸에 쓴 손글씨가 있어요(되돌리기)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escrita antiga da área de dia inteiro (restaurar)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有以前写在此栏的手写内容（移回）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有以前寫在此欄的手寫內容（移回）"
           }
         }
       }
@@ -4787,16 +5219,64 @@
       "comment" : "読み上げ（VoiceOver）。月・年の日のマスと、週・日の見出しの日付の名前の中の語。その日の手書きがある（1.8、契約 §3.15）。例:「12月19日 土曜日、予定 3、手書きあり、写真 2」",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handschrift"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "handwriting"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escritura a mano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "écriture manuscrite"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scrittura a mano"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "手書きあり"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "손글씨 있음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escrita à mão"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有手写内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有手寫內容"
           }
         }
       }
@@ -4805,7 +5285,31 @@
       "comment" : "読み上げ（VoiceOver）。日の名前の語のつなぎ方。1 つ目は日付からここまでの語、2 つ目は次の語（休日の名前・予定の数・手書き・写真の数など）。繰り返して使う（1.8、契約 §3.15）",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, %2$@"
@@ -4816,6 +5320,30 @@
             "state" : "translated",
             "value" : "%1$@、%2$@"
           }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，%2$@"
+          }
         }
       }
     },
@@ -4823,16 +5351,64 @@
       "comment" : "読み上げ（VoiceOver）。日の名前の中の語。その日の、開いていないページに貼った写真・PDF・文字の札を合わせた数（種類は分からない）。%@ は数（L.count）（1.8、契約 §3.12・§3.15）",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Foto, PDF oder Etikett auf anderen Seiten"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ photo, PDF, or label on other pages"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ foto, PDF o etiqueta en otras páginas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ photo, PDF ou étiquette sur d’autres pages"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ foto, PDF o etichetta su altre pagine"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ほかのページの写真・PDF・札 %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 페이지의 사진, PDF, 라벨 %@개"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ foto, PDF ou etiqueta em outras páginas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他页面上的照片、PDF 和标签共 %@ 个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他頁面上的照片、PDF 和標籤共 %@ 個"
           }
         }
       }
@@ -4841,16 +5417,64 @@
       "comment" : "読み上げ（VoiceOver）。日の名前の中の語。その日の、開いていないページに貼った写真・PDF・文字の札を合わせた数（種類は分からない）。%@ は数（L.count）（1.8、契約 §3.12・§3.15）",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Fotos, PDFs und Etiketten auf anderen Seiten"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ photos, PDFs, and labels on other pages"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fotos, PDF y etiquetas en otras páginas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ photos, PDF et étiquettes sur d’autres pages"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ foto, PDF ed etichette su altre pagine"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ほかのページの写真・PDF・札 %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 페이지의 사진, PDF, 라벨 %@개"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fotos, PDFs e etiquetas em outras páginas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他页面上的照片、PDF 和标签共 %@ 个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他頁面上的照片、PDF 和標籤共 %@ 個"
           }
         }
       }
@@ -19640,67 +20264,67 @@
       }
     },
     "onboarding.access.text" : {
-      "comment" : "初回案内の 2 枚目。空行で 2 段落。「フルアクセス」は iOS のその言語の語",
+      "comment" : "初回案内の 2 枚目。空行で 2 段落。「フルアクセス」は iOS のその言語の語。終わりの 2 文は 1.8 で替えた（カードの地図で、予定の場所が Apple へ送られるため。docs/i18n/REVIEW.md の 31.15）。地図を外して出す時（ReliefFeatures.map が false）は最後の 1 文を外す",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auf dem nächsten Bildschirm wird „Voller Zugriff“ auf Ihre Kalender angefragt. So können Termine auf den Planerseiten angezeigt und aus Handschrift Termine erstellt werden.\n\niOS und iPadOS haben keine reine Leseberechtigung, deshalb ist voller Zugriff nötig. Termine werden nur auf diesem Gerät verarbeitet und weder an den Entwickler noch an andere gesendet."
+            "value" : "Auf dem nächsten Bildschirm wird „Voller Zugriff“ auf Ihre Kalender angefragt. So können Termine auf den Planerseiten angezeigt und aus Handschrift Termine erstellt werden.\n\niOS und iPadOS haben keine reine Leseberechtigung, deshalb ist voller Zugriff nötig. Ihre Termine werden nie an den Entwickler gesendet. Damit der Ort eines Termins auf einem kleinen Kartenausschnitt erscheint, wird nur dieser Ort an den Kartendienst von Apple gesendet."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On the next screen, the app asks for “Full Access” to your calendars. This is to show events on the planner pages and to create events from your handwriting.\n\niOS and iPadOS have no read-only permission, so it has to be Full Access. Events are handled only on this device and are not sent to the developer or anyone else."
+            "value" : "On the next screen, the app asks for “Full Access” to your calendars. This is to show events on the planner pages and to create events from your handwriting.\n\niOS and iPadOS have no read-only permission, so it has to be Full Access. Your events are never sent to the developer. To show the place of an event on a small map, only that place is sent to Apple’s Maps service."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En la pantalla siguiente se pide “acceso total” a sus calendarios. Es para mostrar los eventos en las páginas de la agenda y crear eventos a partir de la escritura a mano.\n\niOS y iPadOS no tienen un permiso de solo lectura, por lo que debe ser acceso total. Los eventos se tratan solo en este dispositivo y no se envían al desarrollador ni a nadie más."
+            "value" : "En la pantalla siguiente se pide “acceso total” a sus calendarios. Es para mostrar los eventos en las páginas de la agenda y crear eventos a partir de la escritura a mano.\n\niOS y iPadOS no tienen un permiso de solo lectura, por lo que debe ser acceso total. Sus eventos nunca se envían al desarrollador. Para mostrar el lugar de un evento en un pequeño mapa, solo se envía ese lugar al servicio de mapas de Apple."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’écran suivant demande l’« accès complet » à vos calendriers. C’est pour afficher les évènements sur les pages de l’agenda et créer des évènements à partir de votre écriture manuscrite.\n\niOS et iPadOS n’ont pas d’autorisation de lecture seule : l’accès doit donc être complet. Les évènements sont traités seulement sur cet appareil et ne sont envoyés ni au développeur ni à personne d’autre."
+            "value" : "L’écran suivant demande l’« accès complet » à vos calendriers. C’est pour afficher les évènements sur les pages de l’agenda et créer des évènements à partir de votre écriture manuscrite.\n\niOS et iPadOS n’ont pas d’autorisation de lecture seule : l’accès doit donc être complet. Vos évènements ne sont jamais envoyés au développeur. Pour afficher le lieu d’un évènement sur une petite carte, seul ce lieu est envoyé au service de cartographie d’Apple."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nella prossima schermata viene chiesto l’“accesso completo” ai calendari. Serve per mostrare gli eventi sulle pagine dell’agenda e per creare eventi dalla scrittura a mano.\n\niOS e iPadOS non hanno un permesso di sola lettura, quindi l’accesso deve essere completo. Gli eventi sono trattati solo su questo dispositivo e non vengono inviati allo sviluppatore né ad altri."
+            "value" : "Nella prossima schermata viene chiesto l’“accesso completo” ai calendari. Serve per mostrare gli eventi sulle pagine dell’agenda e per creare eventi dalla scrittura a mano.\n\niOS e iPadOS non hanno un permesso di sola lettura, quindi l’accesso deve essere completo. Gli eventi non vengono mai inviati allo sviluppatore. Per mostrare il luogo di un evento su una piccola mappa, solo quel luogo viene inviato al servizio di mappe di Apple."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "次の画面で、カレンダーへの「フルアクセス」を求めます。予定を手帳のページに表示し、手書きから予定を作るためです。\n\niOS と iPadOS には読み取りだけの許可が無いため、フルアクセスになります。予定はこの端末の中だけで扱い、開発者やほかの誰にも送りません。"
+            "value" : "次の画面で、カレンダーへの「フルアクセス」を求めます。予定を手帳のページに表示し、手書きから予定を作るためです。\n\niOS と iPadOS には読み取りだけの許可が無いため、フルアクセスになります。予定が開発者に届くことはありません。予定の場所を小さな地図で見せるために、その場所だけが Apple のマップのサービスへ送られます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다음 화면에서 캘린더의 ‘전체 접근’을 요청해요. 일정을 플래너 페이지에 표시하고 손글씨로 일정을 만들기 위해서예요.\n\niOS와 iPadOS에는 읽기 전용 권한이 없어서 전체 접근이 필요해요. 일정은 이 기기 안에서만 다루고, 개발자나 다른 누구에게도 보내지 않아요."
+            "value" : "다음 화면에서 캘린더의 ‘전체 접근’을 요청해요. 일정을 플래너 페이지에 표시하고 손글씨로 일정을 만들기 위해서예요.\n\niOS와 iPadOS에는 읽기 전용 권한이 없어서 전체 접근이 필요해요. 일정은 개발자에게 전송되지 않아요. 일정의 장소를 작은 지도로 보여 주기 위해, 그 장소만 Apple의 지도 서비스로 전송돼요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na próxima tela, o app pede “Acesso Total” aos seus calendários. É para exibir os eventos nas páginas da agenda e criar eventos a partir da escrita à mão.\n\nO iOS e o iPadOS não têm permissão somente de leitura, por isso precisa ser Acesso Total. Os eventos são tratados só neste dispositivo e não são enviados ao desenvolvedor nem a mais ninguém."
+            "value" : "Na próxima tela, o app pede “Acesso Total” aos seus calendários. É para exibir os eventos nas páginas da agenda e criar eventos a partir da escrita à mão.\n\nO iOS e o iPadOS não têm permissão somente de leitura, por isso precisa ser Acesso Total. Seus eventos nunca são enviados ao desenvolvedor. Para mostrar o local de um evento em um pequeno mapa, somente esse local é enviado ao serviço de mapas da Apple."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下一个屏幕将请求日历的“完全访问”权限，用于在手帐页面上显示日程，以及根据手写内容创建日程。\n\niOS 和 iPadOS 没有只读权限，因此需要“完全访问”。日程只在此设备上处理，不会发送给开发者或其他任何人。"
+            "value" : "下一个屏幕将请求日历的“完全访问”权限，用于在手帐页面上显示日程，以及根据手写内容创建日程。\n\niOS 和 iPadOS 没有只读权限，因此需要“完全访问”。日程不会发送给开发者。为了用小地图显示日程的地点，只有该地点会发送给 Apple 的地图服务。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下一個畫面將要求行事曆的「完整取用權限」，用於在手帳頁面上顯示行程，以及從手寫內容製作行程。\n\niOS 和 iPadOS 沒有唯讀權限，因此需要「完整取用權限」。行程只在這部裝置上處理，不會傳送給開發者或其他任何人。"
+            "value" : "下一個畫面將要求行事曆的「完整取用權限」，用於在手帳頁面上顯示行程，以及從手寫內容製作行程。\n\niOS 和 iPadOS 沒有唯讀權限，因此需要「完整取用權限」。行程不會傳送給開發者。為了用小地圖顯示行程的地點，只有該地點會傳送給 Apple 的地圖服務。"
           }
         }
       }

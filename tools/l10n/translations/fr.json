@@ -6,8 +6,8 @@
       "text": "Tegaki"
     },
     "NSCalendarsFullAccessUsageDescription": {
-      "jaSha1": "13238f13b8",
-      "text": "Sert à afficher les évènements de vos calendriers sur les pages de l’agenda et à créer des évènements à partir de votre écriture manuscrite. iOS et iPadOS n’ont pas d’autorisation de lecture seule : l’app demande donc l’accès complet. Les évènements sont traités seulement sur cet appareil et ne sont envoyés nulle part."
+      "jaSha1": "9fa3f5e9ab",
+      "text": "Sert à afficher les évènements de vos calendriers sur les pages de l’agenda et à créer des évènements à partir de votre écriture manuscrite. iOS et iPadOS n’ont pas d’autorisation de lecture seule : l’app demande donc l’accès complet. Vos évènements ne sont jamais envoyés au développeur."
     },
     "account.cancel": {
       "jaSha1": "269b0f92e4",
@@ -76,6 +76,42 @@
     "app.name": {
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
+    },
+    "band.restore.cancel": {
+      "jaSha1": "18ca8614b7",
+      "text": "Annuler"
+    },
+    "band.restore.close": {
+      "jaSha1": "1b14ee2f2d",
+      "text": "Fermer cette ligne"
+    },
+    "band.restore.done": {
+      "jaSha1": "b5d44624b4",
+      "text": "Écriture manuscrite remise dans la zone « Journée entière »"
+    },
+    "band.restore.failed": {
+      "jaSha1": "8c86583144",
+      "text": "Impossible de remettre l’écriture manuscrite dans cette zone. Elle est restée là où elle était."
+    },
+    "band.restore.none": {
+      "jaSha1": "073695f76d",
+      "text": "Cette page ne contient pas d’ancienne écriture manuscrite de la zone « Journée entière »."
+    },
+    "band.restore.otherDevice": {
+      "jaSha1": "0cff96a1c8",
+      "text": "Mettez d’abord votre autre appareil à jour vers la version 1.8, puis touchez « Remettre ». Sur un appareil avec la version 1.7 ou une version antérieure, cette écriture manuscrite n’apparaîtra plus."
+    },
+    "band.restore.question": {
+      "jaSha1": "f88c87028f",
+      "text": "Remettre cette écriture manuscrite dans la zone « Journée entière » ? Elle ne sera plus à 0:00 sur cette page."
+    },
+    "band.restore.restore": {
+      "jaSha1": "d1dc42fd1b",
+      "text": "Remettre"
+    },
+    "band.restore.row": {
+      "jaSha1": "b6e3447005",
+      "text": "Ancienne écriture de « Journée entière » (remettre)"
     },
     "card.alarm.after": {
       "jaSha1": "7b8eb8693b",
@@ -288,6 +324,22 @@
     "census.noInk": {
       "jaSha1": "1aaec544c9",
       "text": "Pas encore d’écriture manuscrite"
+    },
+    "day.spoken.ink": {
+      "jaSha1": "b279250395",
+      "text": "écriture manuscrite"
+    },
+    "day.spoken.join": {
+      "jaSha1": "14d55d8e33",
+      "text": "%1$@, %2$@"
+    },
+    "day.spoken.others.one": {
+      "jaSha1": "2639c96467",
+      "text": "%@ photo, PDF ou étiquette sur d’autres pages"
+    },
+    "day.spoken.others.other": {
+      "jaSha1": "2639c96467",
+      "text": "%@ photos, PDF et étiquettes sur d’autres pages"
     },
     "demo.calendar.events": {
       "jaSha1": "fadc771a23",
@@ -1378,8 +1430,8 @@
       "text": "Lecture seule. Abonnez-vous pour écrire à la main et créer des évènements."
     },
     "onboarding.access.text": {
-      "jaSha1": "4ff6bcf2be",
-      "text": "L’écran suivant demande l’« accès complet » à vos calendriers. C’est pour afficher les évènements sur les pages de l’agenda et créer des évènements à partir de votre écriture manuscrite.\n\niOS et iPadOS n’ont pas d’autorisation de lecture seule : l’accès doit donc être complet. Les évènements sont traités seulement sur cet appareil et ne sont envoyés ni au développeur ni à personne d’autre."
+      "jaSha1": "d52dcfe96c",
+      "text": "L’écran suivant demande l’« accès complet » à vos calendriers. C’est pour afficher les évènements sur les pages de l’agenda et créer des évènements à partir de votre écriture manuscrite.\n\niOS et iPadOS n’ont pas d’autorisation de lecture seule : l’accès doit donc être complet. Vos évènements ne sont jamais envoyés au développeur. Pour afficher le lieu d’un évènement sur une petite carte, seul ce lieu est envoyé au service de cartographie d’Apple."
     },
     "onboarding.access.title": {
       "jaSha1": "47388e7b3b",
