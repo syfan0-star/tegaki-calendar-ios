@@ -71,6 +71,9 @@ struct AllDayBandView: View {
     var onBarSpokenOpen: ((String) -> Void)? = nil
     /// 1.8 (§3.7): the bar's named action 「この予定の中身」 (the event's card); only with `onBarSpokenOpen`.
     var onBarSpokenContent: ((String) -> Void)? = nil
+    /// 1.8 (§3.11; role B, `AllDayInkBand`): the band's heights with the writable row, and its own scroll, when this view is one layer
+    /// of the band that is written on: no `ScrollView` of its own then. nil (the default): today's band.
+    var ink: BandInkFrame? = nil
 
     /// Corner radius of a bar (0 on a side that continues past the band's range).
     static let barCorner: CGFloat = 4
@@ -116,7 +119,9 @@ struct AllDayBandView: View {
     }
 
     var body: some View {
-        if laneCount > 0 {
+        if let ink {
+            inkLayer(ink)
+        } else if laneCount > 0 {
             let metrics = self.metrics
             ScrollView(.vertical, showsIndicators: true) {
                 content(metrics)
@@ -142,6 +147,29 @@ struct AllDayBandView: View {
 
     /// The width (lu) of the paper under the band: the window's, or one page's.
     private var paperWidth: CGFloat { span?.size.width ?? ZoomPolicy.paperWidth(bandKind) }
+
+    /// 1.8 (§3.11): the heights of this band with the writable row, for handwriting down to `inkBottom` (lu; nil: none).
+    func inkFrame(inkBottom: CGFloat?) -> BandInkFrame {
+        BandInkFrame(kind: bandKind, laneCount: laneCount, zoom: viewport.zoom, laneZoom: laneZoom, pageHeight: pageHeight, inkBottom: inkBottom)
+    }
+
+    /// 1.8 (§3.11): this layer of the band that is written on: the content (as deep as the writable row) moved up by the band's own
+    /// scroll, on the paper with the line under it (`.columns`), or alone (`.bars`, which lets every touch beside a bar through to
+    /// the canvas below).
+    @ViewBuilder
+    private func inkLayer(_ ink: BandInkFrame) -> some View {
+        let layer = content(ink.lanes)
+            .offset(y: -ink.scrollY)
+            .frame(width: width, height: ink.visibleHeight, alignment: .topLeading)
+        if self.layer == .bars {
+            layer.clipped()
+        } else {
+            layer
+                .paperGround(paperColor, relief: relief, paperWidth: paperWidth, viewport: viewport)
+                .overlay(alignment: .bottom) { bandLine }
+                .clipped()
+        }
+    }
 
     // MARK: - Content
 

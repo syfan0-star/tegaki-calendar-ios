@@ -353,6 +353,11 @@ struct CalendarRootScreen: View {
     // is (not observed), and what the screen mirrors of it (`PaperItemWatch` → `itemMirror`).
     @State private var itemDrag = PaperItemDragController()
     @State private var itemMirror = PaperItemDragController.Mirror()
+    // 1.8 (docs/R1_8_CONTRACT.md §3.10, §3.11, §18.3 S8; role B): the one line of ↶ ↷ over the paper, the band and the margins, the
+    // band's lowest line (its height; `BandInkModel.inkBottom`) and the row of the former band's handwriting.
+    @StateObject private var undoLine = ScreenUndoLine()
+    @State private var bandInkBottom: CGFloat?
+    @StateObject private var bandRestore = BandRestoreBook()
     // 1.8 (docs/R1_8_CONTRACT.md §2 (the F rows), §3.2–§3.5): the card's host (observed: the paper is covered while a card is
     // shown), the window's watch of the touches and the header's swipe up (held, not observed).
     @StateObject private var flipCard = FlipCardController()
@@ -729,7 +734,8 @@ struct CalendarRootScreen: View {
     /// screenshot mode the change is logged with the window's safe area and the toolbar's state, so the
     /// CI's log shows the folded toolbar's paper area next to the expanded one.
     private func updatePaperArea(_ size: CGSize) {
-        let next = CGSize(width: size.width, height: Self.paperAreaHeight(area: size.height, band: shownBand, kind: kind))
+        var next = CGSize(width: size.width, height: Self.paperAreaHeight(area: size.height, band: shownBand, kind: kind))
+        if let room = bandInkRoom(size) { next.height = size.height - room } // 1.8 (§3.11): under the band with its writable row
         if next != paperArea {
             // 1.4.1 (§6.1): counted for screenshot mode's `palette.state` (a drop changes the paper area once).
             paletteRoom.areaChanges += 1
@@ -859,6 +865,7 @@ struct CalendarRootScreen: View {
                         onPin: { toolbarEvent(.pinChosen) }
                     )
                     .undoing(alsoItem: itemMirror.undoable) // 1.7 (§3.1 row 15): ↶ also for the item's last write
+                    .undoing(line: undoLine.buttons, readOnly: readOnly) // 1.8 (S8): and for the band and the cards' margins
                     .padding(.horizontal, ToolbarLogic.sidePadding)
                     .padding(.bottom, ToolbarLogic.bottomPadding)
                     .transition(.opacity)
@@ -1203,6 +1210,8 @@ struct CalendarRootScreen: View {
                                     .reliefSpoken(open: { openEdit(eventId: $0) }, content: { reliefOpenBar($0) })
                                     // 1.8 (§3.14): the band in relief (nil: 1.7's band).
                                     .inRelief(reliefStyle(joined: paths.path != .onePage))
+                                    // 1.8 (§3.11, role B): the band's own canvas between its columns and its bars (nil: the band as it is).
+                                    .bandInk(bandInkHost)
                                 }
                                 // 1.3 (§3.1): the one page (1.2.3's canvas), the window of joined pages, or the desk alone.
                                 pathCanvas(viewportWidth: columnWidth)
@@ -1212,6 +1221,7 @@ struct CalendarRootScreen: View {
                             .onAppear { updatePaperArea(area.size) }
                             .onChange(of: area.size) { updatePaperArea(area.size) }
                             .onChange(of: shownBand?.laneCount) { updatePaperArea(area.size) }
+                            .onChange(of: bandInkRoom(area.size)) { updatePaperArea(area.size) } // 1.8: the writable row's height too
                         }
                     }
                     // 1.4.1 (§4.3): the paper column's height, for the edges the window allows.
@@ -1327,6 +1337,7 @@ struct CalendarRootScreen: View {
         )
         // 1.7 (docs/R1_7_CONTRACT.md §3.1 row 15): ↶ also for the item's last write.
         .undoing(alsoItem: itemMirror.undoable)
+        .undoing(line: undoLine.buttons, readOnly: readOnly) // 1.8 (S8): and for the band and the cards' margins
     }
 
     /// 1.4 (docs/M7D_CONTRACT.md §2.1, §4.8): 「指でも書く」 as the toolbar and the settings switch it — the person's own choice
@@ -1349,6 +1360,7 @@ struct CalendarRootScreen: View {
         // 1.7 (§3.1 row 15): the item's last write likewise (one frame at a time, shared with the events'; the newer wins).
         if itemDrag.undo() { return }
         if eventDrag.undo() { return }
+        if undoLine.takesUndo() { return } // 1.8 (§3.10, S8): the band or a card's margin when it was written on last
         undoTrigger += 1
     }
 
@@ -1359,6 +1371,7 @@ struct CalendarRootScreen: View {
         // 「ここに予定を作る」 first (↶ does it in `EventDragController.undo`).
         eventDrag.cancelForScreen()
         itemDrag.cancelForScreen() // 1.7: the item's selection and menu too
+        if undoLine.takesRedo() { return } // 1.8 (§3.10, S8)
         redoTrigger += 1
     }
 
@@ -1689,6 +1702,7 @@ struct CalendarRootScreen: View {
             // 1.5 (§3.11): ↶ undoes the ink once it came after the finger's write on an event.
             eventDrag.noteOwnInk()
             itemDrag.noteOwnInk() // 1.7 (§3.1 row 15): and after an item's (RI-26)
+            undoLine.paperInk() // 1.8 (S8): the paper is the newest of the line
         }
         return Binding(get: pair.get, set: pair.set)
     }
@@ -1734,6 +1748,7 @@ struct CalendarRootScreen: View {
             eventDrag.noteOwnInk()
             itemDrag.noteOwnInk() // 1.7: as the one page's binding
         }
+        bandInkAppear() // 1.8 (§3.11, S8; role B): the band's canvas, its notes and the line of ↶ ↷
         paths.onStageTwo = { _ in
             showToast(SpanGuide.stageTwoNotice, duration: Self.strokeBudgetNoticeDuration, lineLimit: SpanGuide.stageTwoNoticeLines)
         }
@@ -2439,6 +2454,7 @@ struct CalendarRootScreen: View {
     /// Undo / redo availability from the canvas's ledger. Applied one turn later: the canvas may
     /// report it while SwiftUI is updating views, when state must not change.
     private func historyChanged(canUndo newCanUndo: Bool, canRedo newCanRedo: Bool) {
+        undoLine.paperHistory(canUndo: newCanUndo, canRedo: newCanRedo) // 1.8 (S8); it changes no view here
         guard newCanUndo != canUndo || newCanRedo != canRedo else { return }
         Task { @MainActor in
             canUndo = newCanUndo
@@ -2864,6 +2880,7 @@ struct CalendarRootScreen: View {
                     try Task.checkCancellation()
                     // 1.7 (docs/R1_7_CONTRACT.md §3.1 row 20, L287 7): the page's photos, PDFs and labels, waited for first.
                     await loadExportItems(into: builder)
+                    builder.band = paths.bandGridPage.flatMap { paths.pdfBand(of: $0.pageId) } // 1.8 (§3.11): the band's handwriting
                     // 1.3 (§2 #9, D17): on the joined path the focus page with the strokes that reach into it.
                     if let joined = paths.pdfInput() {
                         outcome = .success(try builder.exportPDF(paper: joined.paper, page: joined.page, kind: kind, focus: joined.focus,
@@ -4940,6 +4957,10 @@ extension CalendarRootScreen {
             .onChange(of: reliefCovered, initial: true) { headerSwipe.isEnabled = !reliefCovered && !ScreenshotMode.isActive }
             // 「指でも書く」 for the card's scroll (the margin, §3.5).
             .onChange(of: allowFinger) { flipCard.setFingerWrites(allowFinger) }
+            // 1.8 (§3.11, role B): the band grows with its handwriting (never under the pen, `BandInkModel.inkBottom`); the question about
+            // the former band's handwriting is one page's.
+            .onReceive(paths.bandInk.$inkBottom.removeDuplicates()) { if bandInkBottom != $0 { bandInkBottom = $0 } }
+            .onChange(of: paths.bandGridPage?.pageId) { if bandRestore.asking { bandRestore.asking = false } }
             // 1.8 integration glue (r18-w-int2): what the shown card's faces follow (the margin's tool, 「指でも書く」 and read
             // only, §3.10 RP-11; the events read again after an edit, §3.5). The app's boundaries for the margins and the day
             // index are `ReliefCardLive`'s own (the screen keeps its three watches of the scene phase).
@@ -5363,4 +5384,88 @@ struct ReliefPageKey: Equatable {
     var path: ScreenPaths.Path
     var span: String?
     var canvas: String
+}
+
+// MARK: - 1.8: the band's handwriting (docs/R1_8_CONTRACT.md §3.11, §18.3 S8; role B)
+
+extension CalendarRootScreen {
+    /// `appear()`'s new line, before the first page opens: the band holds pages from here on (not in the screenshot procedure, whose
+    /// photos are 1.7's), its notes reach the screen as the paper's do, and ↶ ↷ are one line.
+    private func bandInkAppear() {
+        paths.band.isOn = { ReliefFeatures.bandInk && !ScreenshotMode.isActive }
+        // The person's own ink is one note for the window, the band and the margins (`paths.onOwnInk` above); the window's is also the
+        // paper's turn in the line of ↶ ↷.
+        let ownInk = paths.onOwnInk
+        paths.onOwnInk = { at in
+            ownInk?(at)
+            undoLine.paperInk()
+        }
+        paths.band.onOwnInk = { ownInk?($0) }
+        let ink = paths.bandInk
+        ink.onStrokeBudget = { notice, pageId in pageStrokeBudgetReached(pageId, notice == .many ? .many(StrokeBudget.noticeAt) : .full(StrokeBudget.refuseAt)) }
+        ink.onEraseEnded = { eraseEnded($0) }
+        undoLine.onOwnInk = { ownInk?(Date()) }
+        undoLine.attach(ink)
+        undoLine.isCovered = { [flipCard] in flipCard.isShown }
+    }
+
+    /// What the band's canvas needs of the screen; nil: today's band (a month or a year, 「消して始める」 waiting, the feature off).
+    private var bandInkHost: BandInkHost? {
+        guard paths.band.isShown, shownBand != nil else { return nil }
+        return BandInkHost(model: paths.bandInk, tool: tool, allowFinger: allowFinger, readOnly: readOnly, restore: bandRestoreRow,
+                           onPenDown: { penDown() }, onBlockedInput: { blockedInput() })
+    }
+
+    /// The height (pt) the band with its writable row takes of `area` at the overview; nil: today's rule (`paperAreaHeight`).
+    private func bandInkRoom(_ area: CGSize) -> CGFloat? {
+        guard paths.band.isShown, let band = shownBand else { return nil }
+        return BandInkHost.height(kind: kind, laneCount: band.laneCount, zoom: Self.overviewBandZoom, pageHeight: area.height, inkBottom: bandInkBottom,
+                                  restore: !offeredBandLines.isEmpty)
+    }
+
+    /// The lanes of the shown page's own events (every page of a window has the window's lane count): the former band's height.
+    private var ownBandLanes: Int { (shownBand?.bars.map(\.lane).max() ?? -1) + 1 }
+
+    /// The former band's handwriting on the shown page (P-7); none while read only (one may look, nothing moves).
+    private var offeredBandLines: [InkStroke] {
+        guard !readOnly, paths.band.isShown else { return [] }
+        return bandRestore.offered(on: paths.bandGridPage, laneCount: ownBandLanes)
+    }
+
+    private var bandRestoreRow: BandRestoreRow? {
+        let lines = offeredBandLines
+        guard !lines.isEmpty, let pageId = paths.bandGridPage?.pageId else { return nil }
+        return BandRestoreRow(strokes: lines, asking: $bandRestore.asking, onOpen: { showBandTop() },
+                              onClose: { bandRestore.close(pageId) }, onRestore: { restoreBand(Set(lines.map(\.id)), of: pageId) })
+    }
+
+    /// The paper goes to 0:00, where those lines are.
+    private func showBandTop() {
+        let shown = shownViewport(width: viewport.width)
+        revealRect = paths.bandTopRect(midX: (shown.offsetX + shown.width / 2) / max(shown.zoom, 0.0001))
+        revealTrigger += 1
+    }
+
+    private func restoreBand(_ ids: Set<String>, of pageId: String) {
+        guard isAllowed(.draw) else { blocked(.draw); return }
+        switch paths.restoreBand(ids: ids, gridPageId: pageId, laneCount: ownBandLanes) {
+        case .restored:
+            relayout()
+            showToast(L.text("band.restore.done"))
+        case .failed:
+            showToast(L.text("band.restore.failed"), isError: true)
+        case .nothing:
+            break
+        }
+    }
+
+    /// 設定 › 表示 「以前の終日欄の手書きを戻す」 (role S's `SettingsScreen.onBandRestore`, once the sheet is closed): the shown page's question, or
+    /// that the page has none.
+    func askBandRestore() {
+        if !readOnly, paths.band.isShown, bandRestore.ask(on: paths.bandGridPage, laneCount: ownBandLanes) {
+            showBandTop()
+        } else {
+            showToast(L.text("band.restore.none"))
+        }
+    }
 }

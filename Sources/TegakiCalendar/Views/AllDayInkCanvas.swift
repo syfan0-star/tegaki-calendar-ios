@@ -1,0 +1,661 @@
+import InkModel
+import Layout
+import PencilKit
+import SwiftUI
+import UIKit
+
+// 1.8 (docs/R1_8_CONTRACT.md §3.11, 0r-28, 0r-29, 0r-30; role B): the all-day band with handwriting. From the bottom: the columns of
+// today's band (`AllDayBandView`, `.columns`), the band's own `PKCanvasView`, and the bars (`.bars`: today's SwiftUI buttons and
+// menus). The canvas's x and zoom are the paper's (`PaperViewport`, also while a pinch runs), y is the band's own: 0 lu is the
+// band's top (K-4), and the band scrolls up and down inside itself past the 35 % cap.
+//
+// - The canvas is new (0r-29: the frozen `InkCanvasView` is not used a second time); its ledger, its lasso (`InkOverlayView` with its
+//   two recognisers) and its pictures (`InkSnapshot`) are the frozen ones. What it writes goes to `BandInkModel` in the turn it
+//   happens, and from there to the band's session alone.
+// - While a pen is on the band, and 0.3 s after, the canvas keeps its place and its drawing: what moved meanwhile (the paper's fling,
+//   an update from iCloud, the row's height) comes when the pen has left (`BandInkModel.isBusy`).
+// - The pen, the marker, the eraser and the lasso work here; the 予定 tool does nothing (0r-30: 1.11). A finger's tap on a column is
+//   today's `onColumnTap`, a double tap on a week's column its day (`UITapGestureRecognizer`s that take fingers only); the dot
+//   「指でも書く」 drew for the tap goes. The Pencil writes, so its taps are dots.
+
+// MARK: - The heights
+
+/// The band's heights with the writable row (pt), and how far it is scrolled inside itself: what the three layers share.
+struct BandInkFrame: Equatable {
+    /// Today's lanes, with the band's whole content height (the columns' tint goes down to it).
+    var lanes: AllDayBandMetrics.Metrics
+    var contentHeight: CGFloat
+    var visibleHeight: CGFloat
+    /// The band's own vertical scroll (pt).
+    var scrollY: CGFloat = 0
+    /// The deepest place of the band (lu) at this zoom: a new line centred below it is outside the band.
+    var maxDepth: CGFloat
+
+    var scrollsInside: Bool { contentHeight > visibleHeight }
+
+    /// `BandInkLayout.metrics` at `laneZoom` (the zoom the heights are frozen at while a pinch runs) for the band's lines at `zoom`.
+    /// The content reaches the lowest line whatever the zoom is (K-4: the lines are lu, so zoomed in they lie lower in points than
+    /// the row's most): it never makes the band taller, it can only be scrolled to.
+    init(kind: PageKind, laneCount: Int, zoom: CGFloat, laneZoom: CGFloat?, pageHeight: CGFloat, inkBottom: CGFloat?) {
+        let z = zoom.isFinite && zoom > 0 ? zoom : 1
+        let metrics = BandInkLayout.metrics(kind: kind, laneCount: laneCount, zoom: laneZoom ?? zoom, pageHeight: pageHeight, inkBottomLu: inkBottom)
+        let reach = inkBottom.map { $0.isFinite ? $0 * z + BandInkLayout.growMarginPoints : 0 } ?? 0
+        contentHeight = max(metrics.contentHeight, reach)
+        visibleHeight = metrics.visibleHeight
+        var lanes = metrics.bars
+        lanes.contentHeight = contentHeight
+        self.lanes = lanes
+        maxDepth = max(contentHeight, metrics.bars.contentHeight + BandInkLayout.maxWritablePoints) / z
+    }
+
+    func scrolled(_ y: CGFloat) -> BandInkFrame {
+        var out = self
+        out.scrollY = min(max(0, y.isFinite ? y : 0), max(0, contentHeight - visibleHeight))
+        return out
+    }
+}
+
+// MARK: - The band as the screen puts it
+
+/// What the screen gives the band's canvas.
+struct BandInkHost {
+    var model: BandInkModel
+    var tool: CanvasTool
+    var allowFinger: Bool
+    var readOnly: Bool
+    /// The row 「以前この欄に書いた手書きがあります（戻す）」 (P-7); nil: none.
+    var restore: BandRestoreRow?
+    /// A pen or a writing finger touched the band.
+    var onPenDown: () -> Void = {}
+    /// The Pencil touched the band while read only.
+    var onBlockedInput: () -> Void = {}
+
+    /// The band's height with this host (the band and the row), for the paper's area.
+    static func height(kind: PageKind, laneCount: Int, zoom: CGFloat, pageHeight: CGFloat, inkBottom: CGFloat?, restore: Bool) -> CGFloat {
+        BandInkFrame(kind: kind, laneCount: laneCount, zoom: zoom, laneZoom: nil, pageHeight: pageHeight, inkBottom: inkBottom).visibleHeight
+            + (restore ? BandRestoreRow.height : 0)
+    }
+}
+
+extension AllDayBandView {
+    /// This band, written on (`host`); without a host this band as it is.
+    @ViewBuilder
+    func bandInk(_ host: BandInkHost?) -> some View {
+        if let host {
+            // The lasso's menu and the old handwriting's question may lie over the paper below the band.
+            AllDayInkBand(view: self, host: host).zIndex(1)
+        } else {
+            self
+        }
+    }
+
+    /// One layer of this band with the writable row's heights.
+    fileprivate func layered(_ part: BandLayer, _ frame: BandInkFrame) -> AllDayBandView {
+        var copy = self
+        copy.layer = part
+        copy.ink = frame
+        return copy
+    }
+}
+
+/// The three layers and what lies over them (the lasso's menu, the row of the old handwriting).
+struct AllDayInkBand: View {
+    let view: AllDayBandView
+    let host: BandInkHost
+    @ObservedObject private var model: BandInkModel
+    @State private var scrollY: CGFloat = 0
+    @State private var menuSize = CGSize(width: 200, height: 44)
+
+    init(view: AllDayBandView, host: BandInkHost) {
+        self.view = view
+        self.host = host
+        model = host.model
+    }
+
+    private var width: CGFloat { view.viewport.width.isFinite ? max(0, view.viewport.width) : 0 }
+
+    var body: some View {
+        let frame = view.inkFrame(inkBottom: model.inkBottom).scrolled(scrollY)
+        VStack(spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                view.layered(.columns, frame)
+                AllDayInkCanvas(model: model, settings: settings(frame), onScroll: { scrollY = $0 }, onColumnTap: view.onColumnTap,
+                                onColumnDoubleTap: view.onColumnDoubleTap, onPenDown: host.onPenDown, onBlockedInput: host.onBlockedInput)
+                    .frame(width: width, height: frame.visibleHeight)
+                    .accessibilityHidden(ScreenshotMode.current?.probe != true)
+                view.layered(.bars, frame)
+            }
+            .frame(width: width, height: frame.visibleHeight, alignment: .topLeading)
+            .overlay(alignment: .topLeading) { selectionMenu(frame) }
+            if let restore = host.restore {
+                restore.frame(width: width, height: BandRestoreRow.height)
+            }
+        }
+    }
+
+    private func settings(_ frame: BandInkFrame) -> AllDayInkCoordinator.Settings {
+        AllDayInkCoordinator.Settings(offsetX: view.viewport.offsetX, zoom: view.viewport.zoom, width: width, contentHeight: frame.contentHeight,
+                                      visibleHeight: frame.visibleHeight, maxDepth: frame.maxDepth, tool: host.tool, allowFinger: host.allowFinger,
+                                      readOnly: host.readOnly, doubleTap: view.band.kind == .week)
+    }
+
+    /// 「削除」「選択解除」 under the lasso's lines (over them when they are at the screen's edge; the paper's menu has 「予定にする」 too,
+    /// which the band has not, 0r-30).
+    @ViewBuilder
+    private func selectionMenu(_ frame: BandInkFrame) -> some View {
+        if let selection = model.selection, host.tool == .lasso, !host.readOnly {
+            let z = view.viewport.zoom
+            let box = CGRect(x: view.viewport.x(ofPaper: selection.bounds.minX), y: selection.bounds.minY * z - frame.scrollY,
+                             width: selection.bounds.width * z, height: selection.bounds.height * z)
+            BandSelectionMenu(onDelete: { model.deleteSelection() }, onDeselect: { model.clearSelection() })
+                .fixedSize()
+                .background(GeometryReader { measured in
+                    Color.clear
+                        .onAppear { menuSize = measured.size }
+                        .onChange(of: measured.size) { menuSize = measured.size }
+                })
+                .offset(x: min(max(8, box.midX - menuSize.width / 2), max(8, width - menuSize.width - 8)), y: max(0, box.maxY) + 12)
+        }
+    }
+}
+
+/// The lasso's menu on the band.
+struct BandSelectionMenu: View {
+    var onDelete: () -> Void
+    var onDeselect: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(role: .destructive, action: onDelete) {
+                Label(L.text("selection.delete"), systemImage: "trash").padding(.horizontal, 12).frame(minHeight: 44)
+            }
+            Divider().frame(height: 24)
+            Button(action: onDeselect) {
+                Text(L.text("selection.deselect")).padding(.horizontal, 12).frame(minHeight: 44)
+            }
+        }
+        .font(.subheadline)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
+    }
+}
+
+// MARK: - The canvas
+
+/// The band's `PKCanvasView` (see the file's note).
+struct AllDayInkCanvas: UIViewRepresentable {
+    let model: BandInkModel
+    var settings: AllDayInkCoordinator.Settings
+    var onScroll: (CGFloat) -> Void
+    var onColumnTap: (DayKey) -> Void
+    var onColumnDoubleTap: (DayKey) -> Void
+    var onPenDown: () -> Void
+    var onBlockedInput: () -> Void
+
+    func makeCoordinator() -> AllDayInkCoordinator {
+        AllDayInkCoordinator(model: model)
+    }
+
+    func makeUIView(context: Context) -> BandInkContainer {
+        let container = BandInkContainer()
+        take(context.coordinator)
+        context.coordinator.attach(container, settings: settings)
+        return container
+    }
+
+    func updateUIView(_ container: BandInkContainer, context: Context) {
+        take(context.coordinator)
+        context.coordinator.update(settings)
+    }
+
+    static func dismantleUIView(_ container: BandInkContainer, coordinator: AllDayInkCoordinator) {
+        coordinator.detach()
+    }
+
+    private func take(_ coordinator: AllDayInkCoordinator) {
+        coordinator.onScroll = onScroll
+        coordinator.onColumnTap = onColumnTap
+        coordinator.onColumnDoubleTap = onColumnDoubleTap
+        coordinator.onPenDown = onPenDown
+        coordinator.onBlockedInput = onBlockedInput
+    }
+}
+
+/// The canvas and, over it, the lasso's view (it takes no touch: the two recognisers on this view bring them).
+@MainActor
+final class BandInkContainer: UIView {
+    let canvas = PKCanvasView()
+    let overlay = InkOverlayView()
+    var onLayout: (() -> Void)?
+    /// The UI tests' probe (`--screenshot-probe`): read when it is asked for.
+    var probe: (() -> String)?
+
+    init() {
+        super.init(frame: .zero)
+        backgroundColor = .clear
+        isOpaque = false
+        clipsToBounds = true
+        addSubview(canvas)
+        addSubview(overlay)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if canvas.frame != bounds { canvas.frame = bounds }
+        if overlay.frame != bounds { overlay.frame = bounds }
+        onLayout?()
+    }
+
+    override var accessibilityValue: String? {
+        get { probe?() ?? super.accessibilityValue }
+        set { super.accessibilityValue = newValue }
+    }
+}
+
+/// The band's canvas: its place on the paper, its drawing (the model's), what the person writes, the lasso and the finger's taps.
+@MainActor
+final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecognizerDelegate, InkOverlayViewDelegate {
+    struct Settings: Equatable {
+        /// The paper's x (pt; negative while the paper is centred) and its zoom.
+        var offsetX: CGFloat
+        var zoom: CGFloat
+        var width: CGFloat
+        var contentHeight: CGFloat
+        var visibleHeight: CGFloat
+        var maxDepth: CGFloat
+        var tool: CanvasTool
+        var allowFinger: Bool
+        var readOnly: Bool
+        /// A double tap goes to the column's day (a week's band).
+        var doubleTap: Bool
+    }
+
+    /// The invisible element of the UI tests (`--screenshot-probe`): `ink=<live lines>;pk=<the canvas's>;pages=<n>;…`.
+    static let probeIdentifier = "band.probe"
+
+    let model: BandInkModel
+    var onScroll: (CGFloat) -> Void = { _ in }
+    var onColumnTap: (DayKey) -> Void = { _ in }
+    var onColumnDoubleTap: (DayKey) -> Void = { _ in }
+    var onPenDown: () -> Void = {}
+    var onBlockedInput: () -> Void = {}
+
+    private weak var container: BandInkContainer?
+    private var canvas: PKCanvasView? { container?.canvas }
+    private(set) var settings: Settings?
+    /// The canvas's drawing is being set here: its change is not the person's.
+    private var isApplying = false
+    /// The canvas is being placed here: its scroll is not the person's.
+    private var isPlacing = false
+    /// The place waits for the pen to leave.
+    private var placeWaits = false
+    private var placed = false
+    private var redrawn = false
+    private var zoomingView: UIView?
+
+    private(set) lazy var tapRecognizer = fingerTap(1, #selector(tapped(_:)))
+    private(set) lazy var doubleTapRecognizer = fingerTap(2, #selector(doubleTapped(_:)))
+    private lazy var fingerRecognizer: InkFingerGestureRecognizer = {
+        let r = InkFingerGestureRecognizer()
+        r.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+        r.delegate = self
+        r.cancelsTouchesInView = false
+        return r
+    }()
+    private lazy var pencilRecognizer: InkPencilGestureRecognizer = {
+        let r = InkPencilGestureRecognizer(target: nil, action: nil)
+        r.delegate = self
+        return r
+    }()
+    private lazy var blockedRecognizer: UILongPressGestureRecognizer = {
+        let r = UILongPressGestureRecognizer(target: self, action: #selector(blocked(_:)))
+        r.minimumPressDuration = 0
+        r.allowableMovement = .greatestFiniteMagnitude
+        r.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.pencil.rawValue)]
+        r.cancelsTouchesInView = false
+        r.delegate = self
+        return r
+    }()
+
+    init(model: BandInkModel) {
+        self.model = model
+    }
+
+    private func fingerTap(_ taps: Int, _ action: Selector) -> UITapGestureRecognizer {
+        let r = UITapGestureRecognizer(target: self, action: action)
+        r.numberOfTapsRequired = taps
+        r.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+        r.delegate = self
+        return r
+    }
+
+    // MARK: Attaching
+
+    func attach(_ container: BandInkContainer, settings: Settings) {
+        self.container = container
+        let canvas = container.canvas
+        canvas.delegate = self
+        canvas.backgroundColor = .clear
+        canvas.isOpaque = false
+        // The paper is always light; never let PencilKit invert the ink (DESIGN.md §3.2).
+        canvas.overrideUserInterfaceStyle = .light
+        canvas.contentInsetAdjustmentBehavior = .never
+        canvas.bounces = false
+        canvas.bouncesZoom = false
+        // A tap on the status bar stays the paper's (UIKit asks no one when two scroll views would answer).
+        canvas.scrollsToTop = false
+        canvas.showsHorizontalScrollIndicator = false
+        // The columns and their title lie under this scroll view: the system's soft edge would blur them.
+        if #available(iOS 26.0, *) {
+            for edge in [canvas.topEdgeEffect, canvas.bottomEdgeEffect, canvas.leftEdgeEffect, canvas.rightEdgeEffect] { edge.isHidden = true }
+        }
+        canvas.isDirectionalLockEnabled = true
+        canvas.maximumSupportedContentVersion = .version1
+        // The paper's pinch sets the zoom; none begins here.
+        canvas.pinchGestureRecognizer?.isEnabled = false
+        canvas.addGestureRecognizer(tapRecognizer)
+        canvas.addGestureRecognizer(doubleTapRecognizer)
+        canvas.addGestureRecognizer(blockedRecognizer)
+        tapRecognizer.require(toFail: doubleTapRecognizer)
+        fingerRecognizer.overlay = container.overlay
+        pencilRecognizer.overlay = container.overlay
+        container.addGestureRecognizer(fingerRecognizer)
+        container.addGestureRecognizer(pencilRecognizer)
+        canvas.panGestureRecognizer.require(toFail: fingerRecognizer)
+        tapRecognizer.require(toFail: fingerRecognizer)
+        container.overlay.delegate = self
+        container.overlay.scrollView = canvas
+        container.onLayout = { [weak self] in self?.laidOut() }
+
+        model.showDrawing = { [weak self] in self?.show($0) }
+        model.heldDrawing = { [weak self] in self?.canvas?.drawing }
+        model.onRest = { [weak self] in self?.rested() }
+        model.onSelection = { [weak self] in self?.container?.overlay.selectionBBox = $0 }
+        show(model.drawing())
+        apply(settings)
+
+        if ScreenshotMode.current?.probe == true {
+            container.isAccessibilityElement = true
+            container.accessibilityIdentifier = Self.probeIdentifier
+            container.accessibilityLabel = "band"
+            container.probe = { [weak self] in self?.probeValue() ?? "detached" }
+        }
+    }
+
+    /// The canvas goes: what it holds is the model's before it does.
+    func detach() {
+        container?.overlay.cancelGesture()
+        model.canvasGone()
+        canvas?.delegate = nil
+        container?.onLayout = nil
+        container?.overlay.delegate = nil
+        container = nil
+    }
+
+    func update(_ new: Settings) {
+        guard new != settings else { return }
+        apply(new)
+    }
+
+    private func apply(_ new: Settings) {
+        guard let container else { return }
+        let old = settings
+        settings = new
+        let canvas = container.canvas
+        model.maxDepth = new.maxDepth
+        if old?.allowFinger != new.allowFinger { canvas.drawingPolicy = new.allowFinger ? .anyInput : .pencilOnly }
+        if old?.tool != new.tool {
+            canvas.tool = new.tool.pkTool
+            model.toolChanged(new.tool)
+            // The 予定 tool does nothing here (0r-30): the lasso alone is the overlay's.
+            container.overlay.tool = new.tool == .lasso ? .lasso : .ink(InkPresets.defaultPen)
+            if new.tool != .lasso { model.clearSelection() }
+        }
+        let lasso = new.tool == .lasso && !new.readOnly
+        let writes = !new.tool.isOverlayTool && !new.readOnly
+        if canvas.drawingGestureRecognizer.isEnabled != writes { canvas.drawingGestureRecognizer.isEnabled = writes }
+        container.overlay.allowFinger = new.allowFinger
+        container.overlay.isUserInteractionEnabled = lasso
+        fingerRecognizer.isEnabled = lasso && new.allowFinger
+        pencilRecognizer.isEnabled = lasso
+        blockedRecognizer.isEnabled = new.readOnly
+        doubleTapRecognizer.isEnabled = new.doubleTap && !new.tool.isOverlayTool
+        // The lasso's loop must not scroll the band under it.
+        let pencil = NSNumber(value: UITouch.TouchType.pencil.rawValue)
+        if lasso { canvas.panGestureRecognizer.allowedTouchTypes.removeAll { $0 == pencil } }
+        place()
+    }
+
+    // MARK: The place on the paper
+
+    private func laidOut() {
+        guard !placed, let container, container.bounds.width > 0, container.bounds.height > 0 else { return }
+        placed = true
+        place()
+        scheduleRedraw()
+    }
+
+    /// The canvas at the paper's x and zoom, as tall inside as the band's content; the band's own y stays, inside the content. Not
+    /// under a pen: when it has left (`rested`).
+    private func place() {
+        guard let canvas, let settings else { return }
+        guard !model.isBusy else {
+            placeWaits = true
+            return
+        }
+        placeWaits = false
+        let zoom = settings.zoom.isFinite && settings.zoom > 0 ? settings.zoom : 1
+        let offsetX = settings.offsetX.isFinite ? settings.offsetX : 0
+        isPlacing = true
+        canvas.minimumZoomScale = min(zoom, canvas.minimumZoomScale)
+        canvas.maximumZoomScale = zoom
+        canvas.minimumZoomScale = zoom
+        if abs(canvas.zoomScale - zoom) > 0.000_001 { canvas.zoomScale = zoom }
+        let size = CGSize(width: model.paper.size.width * zoom, height: max(settings.contentHeight, settings.visibleHeight))
+        if canvas.contentSize != size { canvas.contentSize = size }
+        // Outside the paper (a centred page) and past its right edge the offset is held by the insets.
+        let insets = UIEdgeInsets(top: 0, left: max(0, -offsetX), bottom: 0, right: max(0, offsetX + settings.width - size.width))
+        if canvas.contentInset != insets { canvas.contentInset = insets }
+        let scrolls = settings.contentHeight > settings.visibleHeight + 0.5
+        if canvas.isScrollEnabled != scrolls { canvas.isScrollEnabled = scrolls }
+        let y = min(max(0, canvas.contentOffset.y), max(0, size.height - settings.visibleHeight))
+        let offset = CGPoint(x: offsetX, y: scrolls ? y : 0)
+        if canvas.contentOffset != offset { canvas.contentOffset = offset }
+        isPlacing = false
+        container?.overlay.pageSize = CGSize(width: model.paper.size.width, height: settings.maxDepth)
+        container?.overlay.viewportChanged()
+        tellScroll()
+    }
+
+    private var toldScroll: CGFloat = 0
+
+    /// The band's own y goes to the columns and the bars, on the next turn when it changed while SwiftUI draws.
+    private func tellScroll() {
+        guard let y = canvas?.contentOffset.y, y != toldScroll else { return }
+        toldScroll = y
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.onScroll(self.toldScroll)
+        }
+    }
+
+    /// The pen has left and the settle wait is over: what waited comes now.
+    private func rested() {
+        if placeWaits { place() }
+        if !redrawn { scheduleRedraw() }
+    }
+
+    /// 0k-59 (docs/R1_5_1.md L74): PencilKit may leave tiles of a drawing set before the canvas had its zoom undrawn for good, so
+    /// the drawing goes on again one turn after the first place.
+    private func scheduleRedraw() {
+        guard placed, !redrawn else { return }
+        Task { @MainActor [weak self] in
+            guard let self, !self.redrawn, let canvas = self.canvas, !self.model.isBusy else { return }
+            self.redrawn = true
+            self.show(canvas.drawing)
+        }
+    }
+
+    /// Shows `drawing`, and binds the ledger to what the canvas holds.
+    private func show(_ drawing: PKDrawing) {
+        guard let canvas else { return }
+        isApplying = true
+        canvas.drawing = drawing
+        isApplying = false
+        if !model.isMoving { model.bind(canvas.drawing) }
+        canvas.undoManager?.removeAllActions()
+        // Another window: as wide as its pages (the place comes with the paper's next values).
+        if placed, abs(canvas.contentSize.width - model.paper.size.width * canvas.zoomScale) > 0.5 { place() }
+    }
+
+    // MARK: PKCanvasViewDelegate
+
+    func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
+        guard !isApplying, let settings else { return }
+        // PencilKit's own history is emptied: the ledger's is the one (↶ ↷ of the screen).
+        canvasView.undoManager?.removeAllActions()
+        model.canvasChanged(canvasView.drawing, tool: settings.tool)
+    }
+
+    func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) {
+        model.penTouched()
+        onPenDown()
+    }
+
+    func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) {
+        model.penLifted()
+    }
+
+    // MARK: Scrolling
+
+    /// The x is the paper's: a finger moves the band only up and down.
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        guard !isPlacing, let settings else { return }
+        let x = settings.offsetX.isFinite ? settings.offsetX : 0
+        if !placeWaits, abs(scrollView.contentOffset.x - x) > 0.01 {
+            isPlacing = true
+            scrollView.contentOffset.x = x
+            isPlacing = false
+        }
+        container?.overlay.viewportChanged()
+        guard scrollView.contentOffset.y != toldScroll else { return }
+        toldScroll = scrollView.contentOffset.y
+        onScroll(toldScroll)
+    }
+
+    /// The canvas's own drawing view, chosen once (as the paper's canvas, `viewForZooming(in:)`).
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? {
+        if let zoomingView { return zoomingView }
+        let subviews = scrollView.subviews
+        zoomingView = subviews.first { NSStringFromClass(type(of: $0)).hasPrefix("PK") }
+            ?? subviews.first { !($0 is UIImageView) && !NSStringFromClass(type(of: $0)).contains("Indicator") }
+        return zoomingView
+    }
+
+    // MARK: A finger's taps
+
+    @objc private func tapped(_ r: UITapGestureRecognizer) {
+        guard r.state == .ended, let canvas else { return }
+        fingerTapped(at: paperPoint(r.location(in: canvas)))
+    }
+
+    @objc private func doubleTapped(_ r: UITapGestureRecognizer) {
+        guard r.state == .ended, let canvas else { return }
+        fingerDoubleTapped(at: paperPoint(r.location(in: canvas)))
+    }
+
+    private func paperPoint(_ location: CGPoint) -> CGPoint {
+        let zoom = max(canvas?.zoomScale ?? 1, 0.0001)
+        return CGPoint(x: location.x / zoom, y: location.y / zoom)
+    }
+
+    /// A finger tapped at `point` (lu): the column's create sheet, without the dot the tap drew. A tap that erased a line was the
+    /// eraser's. Internal: the tests stand in for UIKit's action with it.
+    func fingerTapped(at point: CGPoint) {
+        guard let settings else { return }
+        if settings.allowFinger, !settings.readOnly {
+            if model.erasedJustNow { return }
+            model.removeDots(near: point, zoom: settings.zoom)
+        }
+        guard let day = model.paper.window.day(atX: point.x) else { return }
+        onColumnTap(day)
+    }
+
+    func fingerDoubleTapped(at point: CGPoint) {
+        guard let settings else { return }
+        if settings.allowFinger, !settings.readOnly { model.removeDots(near: point, zoom: settings.zoom) }
+        guard let day = model.paper.window.day(atX: point.x) else { return }
+        onColumnDoubleTap(day)
+    }
+
+    @objc private func blocked(_ r: UILongPressGestureRecognizer) {
+        guard r.state == .began else { return }
+        onBlockedInput()
+    }
+
+    // MARK: UIGestureRecognizerDelegate (the paper canvas's rules, M4C_CONTRACT §4.1)
+
+    func gestureRecognizer(_ r: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard r === tapRecognizer || r === doubleTapRecognizer else { return true }
+        return touch.type == .direct
+    }
+
+    func gestureRecognizer(_ r: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        if r === pencilRecognizer || other === pencilRecognizer || r === blockedRecognizer || other === blockedRecognizer { return true }
+        return (r === tapRecognizer || r === doubleTapRecognizer) && other === canvas?.drawingGestureRecognizer
+    }
+
+    // MARK: InkOverlayViewDelegate (the lasso)
+
+    func overlayDidTouchOutsideSelection(_ overlay: InkOverlayView) {
+        model.clearSelection()
+    }
+
+    func overlay(_ overlay: InkOverlayView, didFinishLasso polygon: [CGPoint]) {
+        model.select(inside: polygon)
+    }
+
+    func overlayWillBeginMove(_ overlay: InkOverlayView) -> UIImage? {
+        guard let canvas, let bounds = model.selection?.bounds else { return nil }
+        let scale = container?.traitCollection.displayScale ?? 2
+        let strokes = model.selectedStrokes
+        guard !strokes.isEmpty,
+              let image = InkSnapshot.image(strokes: strokes, cells: model.paper.cells, bounds: bounds, zoom: canvas.zoomScale, scale: scale > 0 ? scale : 2) else { return nil }
+        return model.beginMove().isEmpty ? nil : image
+    }
+
+    func overlay(_ overlay: InkOverlayView, didEndMoveBy delta: CGVector) {
+        model.moveSelection(by: delta)
+    }
+
+    func overlayDidCancelMove(_ overlay: InkOverlayView) {
+        model.cancelMove()
+    }
+
+    func overlay(_ overlay: InkOverlayView, previewFor rect: CGRect) -> CGRect? { nil }
+    func overlay(_ overlay: InkOverlayView, didEndEvent rect: CGRect, isTap: Bool) {}
+
+    func overlay(_ overlay: InkOverlayView, isTracking: Bool) {
+        if isTracking {
+            model.penTouched()
+            onPenDown()
+        } else {
+            model.penLifted()
+        }
+    }
+
+    // MARK: The UI tests' probe
+
+    private func probeValue() -> String {
+        guard let canvas else { return "detached" }
+        func number(_ v: CGFloat) -> String { String(format: "%.2f", Double(v)) }
+        return ["ink=\(model.liveIds.count)", "pk=\(canvas.drawing.strokes.count)", "pages=\(model.paper.window.pageIds.joined(separator: ","))",
+                "zoom=\(number(canvas.zoomScale))", "ox=\(number(canvas.contentOffset.x))", "oy=\(number(canvas.contentOffset.y))",
+                "height=\(number(canvas.bounds.height))", "content=\(number(canvas.contentSize.height))", "busy=\(model.isBusy ? 1 : 0)"].joined(separator: ";")
+    }
+}

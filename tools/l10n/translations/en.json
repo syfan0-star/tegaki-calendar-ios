@@ -77,6 +77,42 @@
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
     },
+    "band.restore.cancel": {
+      "jaSha1": "18ca8614b7",
+      "text": "Cancel"
+    },
+    "band.restore.close": {
+      "jaSha1": "1b14ee2f2d",
+      "text": "Close This Row"
+    },
+    "band.restore.done": {
+      "jaSha1": "b5d44624b4",
+      "text": "Moved back to the all-day area"
+    },
+    "band.restore.failed": {
+      "jaSha1": "8c86583144",
+      "text": "Could not move the handwriting. It is still where it was."
+    },
+    "band.restore.none": {
+      "jaSha1": "073695f76d",
+      "text": "This page has no handwriting from the old all-day area."
+    },
+    "band.restore.otherDevice": {
+      "jaSha1": "0cff96a1c8",
+      "text": "Update your other device to 1.8 before you tap Restore. Devices on 1.7 or earlier will no longer show this handwriting."
+    },
+    "band.restore.question": {
+      "jaSha1": "f88c87028f",
+      "text": "Move this handwriting back to the all-day area? It will leave 0:00 on this page."
+    },
+    "band.restore.restore": {
+      "jaSha1": "d1dc42fd1b",
+      "text": "Restore"
+    },
+    "band.restore.row": {
+      "jaSha1": "b6e3447005",
+      "text": "Handwriting from the old all-day area (restore)"
+    },
     "card.alarm.after": {
       "jaSha1": "7b8eb8693b",
       "text": "%@ after"
