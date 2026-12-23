@@ -340,7 +340,7 @@ The margin of a card:
 - What you write in the margin of an event's card belongs to that event. It comes along when you move the event to another day. Each occurrence of a repeating event has its own margin.
 - The link can be lost, for example when the event is made again on the calendar side. Your handwriting is not deleted. It appears under “Handwriting Without an Event” on the card of the day the event was on when you wrote it.
 - When “Use Finger” is on, write in the margin with one finger. Move the card up and down with two fingers, or with one finger outside the margin.
-- What you write in the margin of a card is not included in “This Page as PDF” (the “Data File” contains what you wrote both in the all-day area and on cards).
+- What you write in the margin of a card is not included in “This Page as PDF” (the “Data File (JSON, All Pages)” contains what you wrote both in the all-day area and on cards).
 
 Handwriting from the earlier all-day area:
 
