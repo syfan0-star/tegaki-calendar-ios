@@ -305,6 +305,14 @@
       "jaSha1": "5dc4a4fa47",
       "text": "Lavoro"
     },
+    "demo.card.memo": {
+      "jaSha1": "e5ca819f98",
+      "text": "■ Cosa portare\n- Il necessario per scrivere e i documenti\n- Le foto dell’anno scorso\n\n■ Programma\n10:00 Saluti iniziali\n10:15 Uno sguardo all’anno scorso. Ognuno dice una cosa andata bene e una da migliorare.\n10:45 Divisione dei compiti di quest’anno\n\n■ Da decidere\n- La data e l’ora del ritrovo\n- Quanti pranzi al sacco servono\n- Il luogo in caso di pioggia\n\n■ Alla fine\nRestituire la chiave della sala e inviare le foto a tutti. Il prossimo incontro è previsto per la prima settimana del mese prossimo."
+    },
+    "demo.card.place": {
+      "jaSha1": "0f8a919466",
+      "text": "Sala Verde, 2º piano"
+    },
     "demo.event.birthday": {
       "jaSha1": "b981696f04",
       "text": "Festa"
@@ -1057,6 +1065,10 @@
       "jaSha1": "759b80ff62",
       "text": "Le traduzioni di questa app sono state fatte con l’IA e verificate ritraducendole in giapponese. Nessun madrelingua le ha ancora riviste. Se trova un errore, scriva a syfan0@gmail.com."
     },
+    "item.menu.dayContents": {
+      "jaSha1": "932fe7bb12",
+      "text": "Contenuto di questo giorno"
+    },
     "item.menu.delete": {
       "jaSha1": "5cbdf1fd70",
       "text": "Elimina"
@@ -1624,6 +1636,26 @@
     "recurrence.title": {
       "jaSha1": "e0bfa4b878",
       "text": "È un evento ripetuto"
+    },
+    "relief.bandRestore.text": {
+      "jaSha1": "27697b9af6",
+      "text": "La scrittura a mano fatta nell’area “Tutto il giorno” con una versione precedente si trova ora vicino alle 0:00 nella pagina della settimana o del giorno. Apra quella pagina: una riga dell’area “Tutto il giorno” propone di riportarla lì. Prima di toccare la riga, aggiorni alla versione 1.8 anche l’altro dispositivo: su un dispositivo con la versione 1.7 o precedente, la scrittura a mano scompare da dove si trovava e non compare nemmeno nell’area “Tutto il giorno”."
+    },
+    "relief.bandRestore.title": {
+      "jaSha1": "110757d123",
+      "text": "Ripristina la vecchia scrittura a mano di “Tutto il giorno”"
+    },
+    "relief.footer": {
+      "jaSha1": "3d1829ab4f",
+      "text": "Se è attivo, i giorni con eventi o scrittura a mano e gli eventi delle pagine della settimana e del giorno sembrano tessere in rilievo, con colori più sobri. Se è disattivo, la carta torna piatta e con i colori di prima. In entrambi i casi, toccando un giorno o un evento se ne apre il contenuto. Questa impostazione vale per ogni singolo dispositivo."
+    },
+    "relief.header": {
+      "jaSha1": "a469243621",
+      "text": "Visualizzazione"
+    },
+    "relief.title": {
+      "jaSha1": "412a2d5b16",
+      "text": "Caselle in rilievo"
     },
     "selection.delete": {
       "jaSha1": "5cbdf1fd70",
