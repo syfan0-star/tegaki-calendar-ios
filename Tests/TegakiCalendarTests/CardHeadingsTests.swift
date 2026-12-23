@@ -333,7 +333,7 @@ final class CardHeadingsTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(card.frame.minY, window.safeAreaInsets.top)
         // A card as wide as any screen reaches half its width before and behind itself.
         let below = view.subviews[..<place].map(\.layer.zPosition), reach: CGFloat = 2_000
-        XCTAssertEqual(below.count, 2, "the curtain, the hollow")
+        XCTAssertEqual(below.count, 2, "the hollow, the curtain over it")
         XCTAssertEqual(below, below.sorted())
         XCTAssertEqual(Set(below).count, 2)
         XCTAssertTrue(below.allSatisfy { $0 < -reach })

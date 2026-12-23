@@ -716,6 +716,8 @@ final class FlipCardHostView: UIView {
     private var arriving = 0
     /// The slab's picture under a held finger (hold then up, §3.3): it rises, tilts with the finger and turns into the card.
     private(set) var lifted: SlabPicture?
+    /// The slab's picture the opening turned over: the card comes back to it.
+    private var home: SlabPicture?
     /// Where the finger last tilted it to (degrees), when, and how fast it was going (degrees a second): the card goes on from there.
     private var turning = (degrees: CGFloat(0), at: TimeInterval(0), speed: CGFloat(0))
     /// The clock the finger's speed is read from.
@@ -740,14 +742,14 @@ final class FlipCardHostView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .clear
-        curtain.backgroundColor = .black
-        curtain.alpha = 0
-        curtain.isAccessibilityElement = false
-        addSubview(curtain)
         hollow.backgroundColor = PaperPalette.color(hex: ReliefPalette.paper)
         hollow.layer.cornerRadius = 6
         hollow.alpha = 0
         addSubview(hollow)
+        curtain.backgroundColor = .black
+        curtain.alpha = 0
+        curtain.isAccessibilityElement = false
+        addSubview(curtain)
         card.backgroundColor = PaperPalette.color(hex: ReliefPalette.paper)
         card.layer.cornerRadius = Self.corner
         card.layer.cornerCurve = .continuous
@@ -788,9 +790,10 @@ final class FlipCardHostView: UIView {
         light.layer.cornerRadius = 4
         addSubview(light)
         // Siblings are cut where they cross in depth: a card turning at the paper's depth lies half behind the curtain. What stays
-        // flat lies deeper than any card reaches as it turns, the light nearer.
-        curtain.layer.zPosition = -2 * Self.depth
-        hollow.layer.zPosition = -Self.depth
+        // flat lies deeper than any card reaches as it turns, the light nearer. The hollow is the paper's, under the curtain: it darkens
+        // with the page instead of lighting up in it.
+        hollow.layer.zPosition = -2 * Self.depth
+        curtain.layer.zPosition = -Self.depth
         light.layer.zPosition = Self.depth
         isHidden = true
     }
@@ -1428,6 +1431,7 @@ final class FlipCardHostView: UIView {
             picture = Self.slab(flat, depth: plan.side(opening.level))
             addSubview(picture)
         }
+        home = picture
         card.alpha = 1
         card.isHidden = true
         // A slab the finger was turning goes on at the finger's speed.
@@ -1482,14 +1486,15 @@ final class FlipCardHostView: UIView {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1 / 30) { [weak self] in self?.closePaperMenus(menus, opening: opening) }
     }
 
-    /// A transform that puts a view laid out at `final` onto `rect`, turned by `degrees` about y.
+    /// A transform that puts a view laid out at `final` onto `rect`, turned by `degrees` about y. Seen from in front of itself: the move
+    /// comes after the perspective, so a card far from its slab does not lean on its edge.
     static func transform(from final: CGRect, to rect: CGRect, m34: CGFloat, degrees: CGFloat) -> CATransform3D {
         guard final.width > 0, final.height > 0 else { return CATransform3DIdentity }
         var t = CATransform3DIdentity
         t.m34 = m34
-        t = CATransform3DTranslate(t, rect.midX - final.midX, rect.midY - final.midY, 0)
         t = CATransform3DScale(t, rect.width / final.width, rect.height / final.height, 1)
-        return CATransform3DRotate(t, degrees * .pi / 180, 0, 1, 0)
+        t = CATransform3DRotate(t, degrees * .pi / 180, 0, 1, 0)
+        return CATransform3DConcat(t, CATransform3DMakeTranslation(rect.midX - final.midX, rect.midY - final.midY, 0))
     }
 
     /// The closing: the card's picture as it is (`snapshotView(afterScreenUpdates: false)`, the card is not drawn again) turns back
@@ -1532,14 +1537,41 @@ final class FlipCardHostView: UIView {
         addSubview(picture)
         card.isHidden = true
         let final = picture.frame
-        UIView.animate(withDuration: plan.close, delay: 0, usingSpringWithDamping: 1 - CGFloat(plan.closeSpring.bounce),
-                       initialSpringVelocity: 0, options: [], animations: {
+        UIView.animate(withDuration: plan.close, animations: { self.curtain.alpha = 0 })
+        UIView.animate(withDuration: plan.closeTurn, delay: 0, options: [.curveEaseIn], animations: {
             picture.transform3D = Self.transform(from: final, to: to, m34: plan.m34, degrees: 90)
             picture.turned(90, plan: plan)
-            self.curtain.alpha = 0
         }, completion: { _ in
             picture.removeFromSuperview()
-            UIView.animate(withDuration: plan.hollowFade, animations: { self.hollow.alpha = 0 }, completion: { _ in end() })
+            guard self.motion == mine else { return }
+            self.land(at: to, motion: mine, plan: plan, done: end)
+        })
+    }
+
+    /// The other side of the card that went back: the slab as the opening took it comes round and sits down, and the paper as it is now
+    /// shows. Without that picture, or with the place another size by now, only the paper.
+    private func land(at to: CGRect, motion mine: Int, plan: MotionPlan, done: @escaping () -> Void) {
+        guard let slab = home, abs(slab.bounds.width - to.width) < 1, abs(slab.bounds.height - to.height) < 1 else {
+            UIView.animate(withDuration: plan.hollowFade, animations: { self.hollow.alpha = 0 }, completion: { _ in done() })
+            return
+        }
+        slab.layer.removeAllAnimations()
+        slab.face.layer.shadowOpacity = 0
+        slab.center = CGPoint(x: to.midX, y: to.midY)
+        var edge = CATransform3DIdentity
+        edge.m34 = plan.m34
+        slab.transform3D = CATransform3DRotate(edge, -.pi / 2, 0, 1, 0)
+        slab.turned(90, plan: plan)
+        addSubview(slab)
+        UIView.animate(withDuration: plan.closeSpring.duration, delay: 0, usingSpringWithDamping: 1 - CGFloat(plan.closeSpring.bounce),
+                       initialSpringVelocity: 0, options: [], animations: {
+            slab.transform3D = CATransform3DIdentity
+            slab.turned(0, plan: plan)
+        }, completion: { _ in
+            // Cut off (another card opened, the page changed): the hollow is not this one's any more.
+            guard self.motion == mine else { return }
+            self.hollow.alpha = 0
+            UIView.animate(withDuration: plan.hollowFade, animations: { slab.alpha = 0 }, completion: { _ in done() })
         })
     }
 
@@ -1554,6 +1586,7 @@ final class FlipCardHostView: UIView {
         hollow.layer.removeAllAnimations()
         lifted = nil
         pressed = nil
+        home = nil
         playing = []
         rising = false
         for view in subviews where !isOwn(view) {

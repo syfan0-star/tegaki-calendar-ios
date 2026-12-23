@@ -26,6 +26,9 @@ public struct MotionPlan: Equatable, Sendable {
     public var open: TimeInterval
     /// The whole closing (s): 0.47; reduced 0.18.
     public var close: TimeInterval
+    /// The closing's first part (s): the card grows small and turns on its edge; in the rest its other side, the slab, comes round and
+    /// sits down with `closeSpring`'s bounce. Reduced 0.
+    public var closeTurn: TimeInterval
     /// The lift at the start of the opening: until `liftEnd` (s) the slab grows to `liftScale`. Reduced: 0 and 1.
     public var liftEnd: TimeInterval
     public var liftScale: CGFloat
@@ -37,7 +40,7 @@ public struct MotionPlan: Equatable, Sendable {
     public var perspective: CGFloat
     /// The growth after 90° (the spring of the card's size).
     public var growSpring: Spring
-    /// The way back: a little faster and calmer (K's provisional duration).
+    /// The closing's second part: the slab comes round and sits down (with `closeTurn` it is `close`).
     public var closeSpring: Spring
     /// The side of the slab seen while it turns, by level one, two, three (px). Reduced: 0.
     public var sidePixels: [CGFloat]
@@ -74,7 +77,7 @@ public struct MotionPlan: Equatable, Sendable {
     /// What stands below something that comes to a shown card slides down in this time (s). Reduced 0 (it is there at once).
     public var arrive: TimeInterval
 
-    public init(open: TimeInterval, close: TimeInterval, liftEnd: TimeInterval, liftScale: CGFloat, turnStart: TimeInterval,
+    public init(open: TimeInterval, close: TimeInterval, closeTurn: TimeInterval, liftEnd: TimeInterval, liftScale: CGFloat, turnStart: TimeInterval,
                 turnEnd: TimeInterval, turnDegrees: CGFloat, perspective: CGFloat, growSpring: Spring,
                 closeSpring: Spring, sidePixels: [CGFloat], lightSweep: Bool, turnShade: CGFloat, step: TimeInterval,
                 bounce: TimeInterval, bounceScale: CGFloat, tipTiltDegrees: CGFloat, tipTilt: TimeInterval, countRollStep: TimeInterval,
@@ -82,6 +85,7 @@ public struct MotionPlan: Equatable, Sendable {
                 yield: TimeInterval, hollowFade: TimeInterval, edgeShift: CGFloat, edge: TimeInterval, arrive: TimeInterval) {
         self.open = open
         self.close = close
+        self.closeTurn = closeTurn
         self.liftEnd = liftEnd
         self.liftScale = liftScale
         self.turnStart = turnStart
@@ -121,12 +125,12 @@ public struct MotionPlan: Equatable, Sendable {
 
     /// The full motion.
     public static let full = MotionPlan(
-        open: 0.6, close: 0.47,
+        open: 0.6, close: 0.47, closeTurn: 0.22,
         liftEnd: 0.12, liftScale: 1.04,
         turnStart: 0.10, turnEnd: 0.42, turnDegrees: 180,
         perspective: 1800,
         growSpring: Spring(duration: 0.5, bounce: 0.22),
-        closeSpring: Spring(duration: 0.45, bounce: 0.15),
+        closeSpring: Spring(duration: 0.25, bounce: 0.15),
         sidePixels: [3, 5, 7],
         lightSweep: true, turnShade: 0.16,
         step: 0.35,
@@ -142,7 +146,7 @@ public struct MotionPlan: Equatable, Sendable {
 
     /// The reduced motion: everything is the cross-fade or nothing; the judgements (when a card opens) are the same.
     public static let reduced = MotionPlan(
-        open: crossFade, close: crossFade,
+        open: crossFade, close: crossFade, closeTurn: 0,
         liftEnd: 0, liftScale: 1,
         turnStart: 0, turnEnd: 0, turnDegrees: 0,
         perspective: 1800,

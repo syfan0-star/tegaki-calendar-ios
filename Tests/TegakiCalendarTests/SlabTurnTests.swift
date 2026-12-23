@@ -49,6 +49,73 @@ final class SlabTurnTests: XCTestCase {
         }
     }
 
+    /// The way back ends with the slab's own picture coming round on its place (the card's other side), then the paper as it is now.
+    func testTheCardComesBackToItsSlab() throws {
+        let (window, controller, view) = try rig()
+        defer { controller.closeNow(); window.isHidden = true }
+        controller.open(ReliefCardOpening(subject: .event("e"), source: .box, from: place))
+        let slab = try XCTUnwrap(slabs(in: view).last)
+        RunLoop.main.run(until: Date().addingTimeInterval(1.2))
+        XCTAssertNil(slab.superview, "the card stands for it")
+        controller.close()
+        XCTAssertFalse(slabs(in: view).contains(slab), "first the card turns on its edge")
+        RunLoop.main.run(until: Date().addingTimeInterval(MotionPlan.full.closeTurn + 0.08))
+        XCTAssertEqual(slabs(in: view), [slab], "its other side")
+        XCTAssertEqual(slab.center.x, place.midX, accuracy: 0.5)
+        XCTAssertEqual(slab.center.y, place.midY, accuracy: 0.5)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+        XCTAssertTrue(slabs(in: view).isEmpty)
+        XCTAssertTrue(view.isHidden, "nothing is left over the paper")
+        XCTAssertFalse(controller.state.isShown)
+    }
+
+    /// The slab's empty place is the paper's: it darkens under the curtain, and a tap on it is a tap beside the card.
+    func testTheHollowLiesUnderTheCurtain() throws {
+        let (window, controller, view) = try rig()
+        defer { controller.closeNow(); window.isHidden = true }
+        let corner = CGRect(x: 2, y: 2, width: 40, height: 30)
+        controller.open(ReliefCardOpening(subject: .event("e"), source: .box, from: corner))
+        RunLoop.main.run(until: Date().addingTimeInterval(1.2))
+        let card = FlipCardHostView.cardFrame(in: view.bounds.size, safe: view.window?.safeAreaInsets ?? .zero)
+        XCTAssertFalse(card.intersects(corner), "beside the card")
+        let hit = try XCTUnwrap(view.hitTest(CGPoint(x: corner.midX, y: corner.midY), with: nil))
+        XCTAssertEqual(hit.frame, view.bounds, "the curtain")
+        XCTAssertEqual(hit.backgroundColor, .black)
+    }
+
+    /// Another card opened while the last one was still going back: its slab's place stays empty.
+    func testAnotherCardKeepsItsHollow() throws {
+        let (window, controller, view) = try rig()
+        defer { controller.closeNow(); window.isHidden = true }
+        controller.open(ReliefCardOpening(subject: .event("e"), source: .box, from: place))
+        RunLoop.main.run(until: Date().addingTimeInterval(1.2))
+        controller.close()
+        RunLoop.main.run(until: Date().addingTimeInterval(MotionPlan.full.closeTurn + 0.08))
+        XCTAssertEqual(slabs(in: view).count, 1, "its other side comes round")
+        controller.closeNow()
+        controller.open(ReliefCardOpening(subject: .event("f"), source: .box, from: place.offsetBy(dx: 0, dy: 200)))
+        RunLoop.main.run(until: Date().addingTimeInterval(1.2))
+        let hollow = try XCTUnwrap(view.subviews.first)
+        XCTAssertEqual(hollow.frame, place.offsetBy(dx: 0, dy: 200))
+        XCTAssertEqual(hollow.alpha, 1)
+    }
+
+    /// The card turns about its own middle wherever its slab is: on its edge it is one upright line there.
+    func testTheTurnIsSeenFromInFrontOfTheCard() {
+        let card = CGRect(x: 50, y: 60, width: 700, height: 900), slab = CGRect(x: 600, y: 100, width: 100, height: 80)
+        func point(_ x: CGFloat, _ y: CGFloat, _ t: CATransform3D) -> CGPoint {
+            let w = x * t.m14 + y * t.m24 + t.m44
+            return CGPoint(x: (x * t.m11 + y * t.m21 + t.m41) / w + card.midX, y: (x * t.m12 + y * t.m22 + t.m42) / w + card.midY)
+        }
+        let edge = FlipCardHostView.transform(from: card, to: slab, m34: MotionPlan.full.m34, degrees: 90)
+        for (x, y) in [(-350.0, -450.0), (350, -450), (-350, 450), (350, 450)] {
+            XCTAssertEqual(point(x, y, edge).x, slab.midX, accuracy: 0.01)
+        }
+        let flat = FlipCardHostView.transform(from: card, to: slab, m34: MotionPlan.full.m34, degrees: 0)
+        XCTAssertEqual(point(-350, -450, flat).x, slab.minX, accuracy: 0.01)
+        XCTAssertEqual(point(350, 450, flat).y, slab.maxY, accuracy: 0.01)
+    }
+
     func testReducedMotionShowsNoSideAndNoShade() throws {
         let (window, controller, view) = try rig(level: .three, reduced: true)
         defer { controller.closeNow(); window.isHidden = true }
