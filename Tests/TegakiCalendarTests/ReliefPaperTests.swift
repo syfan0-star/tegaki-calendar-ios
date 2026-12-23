@@ -182,6 +182,34 @@ final class ReliefPaperTests: XCTestCase {
 
     // MARK: - The year: a handful of fills
 
+    /// The shadow image under a box smaller than its two caps is made smaller, never squeezed: no hard step in it. (A quarter of an hour on
+    /// the iPad's week at one page across is about 11 pt high; squeezed, the caps met in a grey band with a sharp edge.)
+    func testTheShadowOfAShortBoxIsSoft() throws {
+        for (width, height) in [(120, 11), (120, 22), (20, 60), (9, 9), (120, 80)] as [(CGFloat, CGFloat)] {
+            let size = CGSize(width: 180, height: 140)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 2
+            format.opaque = true
+            format.preferredRange = .standard
+            let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+                UIColor.white.setFill()
+                context.fill(CGRect(origin: .zero, size: size))
+                ReliefShadow.draw(context.cgContext, under: CGRect(x: 30, y: 30, width: width, height: height), level: .three, zoom: 1)
+            }
+            let drawn = bitmap(try XCTUnwrap(image.cgImage))
+            var steepest = 0, darkest = 255
+            for y in 1..<drawn.height {
+                for x in 1..<drawn.width {
+                    let here = drawn.pixel(x, y).r
+                    darkest = min(darkest, here)
+                    steepest = max(steepest, abs(here - drawn.pixel(x - 1, y).r), abs(here - drawn.pixel(x, y - 1).r))
+                }
+            }
+            XCTAssertLessThan(darkest, 250, "\(width)×\(height): there is a shadow")
+            XCTAssertLessThanOrEqual(steepest, 8, "\(width)×\(height)")
+        }
+    }
+
     /// The year's slabs and grains are one path per part, a level and a colour, however many days: the shadow, the side, a face
     /// per level, the light, the edge, a grain path per colour (a colour written two ways or a broken one counts once).
     func testTheYearPlanHasOnePathPerPartAndColour() throws {

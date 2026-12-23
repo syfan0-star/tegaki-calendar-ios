@@ -1003,10 +1003,13 @@ enum ReliefShadow {
         UIGraphicsPushContext(ctx)
         defer { UIGraphicsPopContext() }
         ctx.saveGState()
-        // The image's points become screen points: draw it at 1 / zoom so its blur keeps its size on the screen.
+        // The image's points become screen points: draw it at 1 / zoom so its blur keeps its size on the screen. A box smaller than
+        // the image's two caps gets the whole image smaller instead: squeezed, the caps would meet in a hard step.
+        let least = 2 * (blur + corner) + 3
+        let fit = min(1, rect.width * z / least, rect.height * z / least)
         ctx.translateBy(x: rect.minX, y: rect.minY)
-        ctx.scaleBy(x: 1 / z, y: 1 / z)
-        image.draw(in: CGRect(x: 0, y: 0, width: rect.width * z, height: rect.height * z), blendMode: .normal,
+        ctx.scaleBy(x: fit / z, y: fit / z)
+        image.draw(in: CGRect(x: 0, y: 0, width: rect.width * z / fit, height: rect.height * z / fit), blendMode: .normal,
                    alpha: 0.16 + 0.05 * CGFloat(level.rawValue))
         ctx.restoreGState()
     }
