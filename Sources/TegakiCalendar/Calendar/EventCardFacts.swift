@@ -314,7 +314,7 @@ struct ReliefOwnFacts: Equatable {
     @MainActor
     init(_ event: EKEvent) {
         score = ReliefEventNotes.ownScore(of: event)
-        cardPageId = EventCardKeys.pageId(of: event)
+        cardPageId = EventCardKeys.key(of: event)
     }
 }
 

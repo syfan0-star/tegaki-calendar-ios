@@ -186,12 +186,16 @@ final class CardPageReader: ObservableObject {
         }
     }
 
-    /// A day card's events changed (`dayEvents`: their margins' page ids now): when the day has a margin of another event, where that
-    /// event is is asked again. The pages are the same.
+    /// A day card's events changed (`dayEvents`: their margins' page ids now). In the same turn, a margin whose event came back is that
+    /// event's, and one that lost its event is not shown until it is known where the event is; when the day has such a margin, that is
+    /// asked again. The pages are the same.
     func eventsChanged(_ dayEvents: Set<String>) {
         guard !closed, values != nil else { return }
         self.dayEvents = dayEvents
-        if day?.ink.eventMargins.contains(where: { !dayEvents.contains($0.pageId) }) == true { read() }
+        for id in dayEvents { elsewhere[id] = nil }
+        guard let day else { return }
+        apply(.day(day))
+        if day.ink.eventMargins.contains(where: { !dayEvents.contains($0.pageId) }) { read() }
     }
 
     /// The items of `pageIds` changed (nil: of any page).

@@ -10,7 +10,7 @@ import Layout
 /// event cannot be looked up by it, so the events around the day are read and their names compared, off the main actor.
 enum EventCardKeys {
     /// The page id of the margin of `event`'s card (`EventCardFacts.cardPageId`'s, from the event itself); nil before it is saved.
-    static func pageId(of event: EKEvent) -> String? {
+    static func key(of event: EKEvent) -> String? {
         let external = event.calendarItemExternalIdentifier ?? ""
         let start = event.startDate ?? Date(timeIntervalSince1970: 0)
         return CardPageKey.eventCard(externalId: external.isEmpty ? event.calendarItemIdentifier : external,
@@ -49,7 +49,7 @@ enum EventCardKeys {
         return found(wanted, around: day, isStopped: { stop.isStopped }) { from, to, next in
             let days = store.predicateForEvents(withStart: from.startOfDay(), end: to.startOfDay(), calendars: calendars)
             store.enumerateEvents(matching: days) { event, end in
-                guard event.startDate != nil, !EventKitService.isDeclined(event), let id = pageId(of: event) else { return }
+                guard event.startDate != nil, !EventKitService.isDeclined(event), let id = key(of: event) else { return }
                 if !next(id) { end.pointee = true }
             }
         }

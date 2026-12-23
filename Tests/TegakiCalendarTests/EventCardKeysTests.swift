@@ -70,11 +70,11 @@ final class EventCardKeysTests: XCTestCase {
         event.title = "new"
         event.startDate = day.startOfDay()
         event.endDate = day.startOfDay().addingTimeInterval(3_600)
-        XCTAssertNil(EventCardKeys.pageId(of: event))
+        XCTAssertNil(EventCardKeys.key(of: event))
         XCTAssertNil(ReliefOwnFacts(event).cardPageId)
         let facts = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/TegakiCalendar/Calendar/EventCardFacts.swift"), encoding: .utf8)
-        XCTAssertTrue(facts.contains("cardPageId = EventCardKeys.pageId(of: event)"), "made in one place from the event itself")
+        XCTAssertTrue(facts.contains("cardPageId = EventCardKeys.key(of: event)"), "made in one place from the event itself")
     }
 
     // MARK: The answers kept

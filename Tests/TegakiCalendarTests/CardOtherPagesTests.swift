@@ -815,6 +815,8 @@ final class CardOtherPagesTests: XCTestCase {
         XCTAssertEqual(reader.shown, 1, "nothing to read again")
         // The event moves to another day.
         reader.eventsChanged([])
+        XCTAssertEqual(unlinked(reader), [], "in the same turn")
+        XCTAssertEqual(ink(reader), [dayPage])
         await until("asked") { answers.waiting.count == 1 }
         XCTAssertEqual(unlinked(reader), [])
         answers.answer([gone])
@@ -826,9 +828,17 @@ final class CardOtherPagesTests: XCTestCase {
         XCTAssertEqual(unlinked(reader), [], "what was known stays until the answer")
         answers.answer([])
         await until("shown") { self.unlinked(reader) == [self.gone] }
-        // An undo brings it back to this day.
+        // An undo brings it back to this day, and it moves away once more: what was known of it before is not used.
         reader.eventsChanged([gone])
         XCTAssertEqual(unlinked(reader, [gone]), [])
+        XCTAssertEqual(ink(reader)?.sorted(), [dayPage, gone].sorted(), "the chip counts the event's margin")
+        reader.eventsChanged([])
+        XCTAssertEqual(unlinked(reader), [])
+        await until("asked at last") { answers.waiting.count == 1 }
+        answers.answer([gone])
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(unlinked(reader), [])
+        XCTAssertEqual(ink(reader), [dayPage])
     }
 
     /// The card is closed, or 「全て消す」 comes, before the calendar has answered: nothing is shown.
