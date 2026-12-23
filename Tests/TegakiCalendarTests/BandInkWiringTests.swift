@@ -46,7 +46,7 @@ final class BandInkWiringTests: XCTestCase {
         let on = try XCTUnwrap(appear.range(of: "bandInkAppear()"))
         let opens = try XCTUnwrap(appear.range(of: "show(kind: kind, focus: focus)"))
         XCTAssertLessThan(on.lowerBound, opens.lowerBound)
-        XCTAssertTrue(try body(of: "private func bandInkAppear() {", in: code).contains("paths.band.isOn = { ReliefFeatures.bandInk && !ScreenshotMode.isActive }"))
+        XCTAssertTrue(try body(of: "private func bandInkAppear() {", in: code).contains("paths.band.isOn = { ReliefFeatures.bandInk && ScreenshotMode.showsBandInk() }"))
         // The band's own note of ink is not the paper's: it comes after the paths' own.
         let paths = try XCTUnwrap(appear.range(of: "paths.onOwnInk = {"))
         XCTAssertLessThan(paths.lowerBound, on.lowerBound)
@@ -65,6 +65,31 @@ final class BandInkWiringTests: XCTestCase {
             .hasPrefix(" undoLine.paperHistory("), "before the guard: every report counts")
         XCTAssertEqual(count(".undoing(alsoItem: itemMirror.undoable) .undoing(line: undoLine.buttons, readOnly: readOnly)", in: code), 2, "the bar and the folded bar")
         XCTAssertTrue(code.contains("undoLine.isCovered = { [flipCard] in flipCard.isShown }"))
+    }
+
+    /// The parts of three roles meet in the screen: one row of ↶ ↷ for the paper, the band and the cards' margins (before the line asks
+    /// whether a card is up), the settings' row asks the band's question once its sheet is gone and goes with the band's feature, and
+    /// the band's relief is the band's own (inside the writable row, which draws the band three times).
+    func testTheBandMeetsTheCardsAndTheSettings() throws {
+        let code = try code(Self.screen)
+        XCTAssertTrue(try body(of: "private func bandInkAppear() {", in: code)
+            .contains("undoLine.attach(ink) undoLine.use(reliefLive.undoBook) undoLine.isCovered = "))
+        XCTAssertEqual(count(".restoringBand { showSettings = false Task { @MainActor in try? await Task.sleep(for: .seconds(Self.sheetGap)) askBandRestore() } }", in: code), 1)
+        XCTAssertEqual(ReliefSettingsSection().showsBandRestore, ReliefFeatures.bandInk)
+        XCTAssertEqual(count(".inRelief(reliefStyle(joined: paths.path != .onePage)) .bandInk(bandInkHost)", in: code), 1)
+    }
+
+    /// The screenshot procedure: the writable row with `--screenshot-relief on` only, its sample handwriting with `--screenshot-band-ink`.
+    func testTheScreenshotsBand() throws {
+        func config(_ arguments: [String]) throws -> ScreenshotMode.Config {
+            try XCTUnwrap(ScreenshotMode.parse(["app", "--screenshot-mode", "--screenshot-month", "2026-10"] + arguments))
+        }
+        XCTAssertTrue(ScreenshotMode.showsBandInk(nil), "a person's")
+        XCTAssertFalse(ScreenshotMode.showsBandInk(try config([])), "1.7's photo")
+        XCTAssertTrue(ScreenshotMode.showsBandInk(try config(["--screenshot-relief", "on"])))
+        let paths = try self.code("Span/ScreenPaths.swift")
+        XCTAssertEqual(count("return screenshot ? sampleBand(pageId) : sync.load(pageId)", in: paths), 1)
+        XCTAssertTrue(try body(of: "private func sampleBand(_ pageId: String) -> InkPage {", in: paths).contains("guard let shot, shot.bandInk else { return InkPage(pageId: pageId) }"))
     }
 
     /// A restore is a write: read only stops it, and it goes through the one function that saves the band first.

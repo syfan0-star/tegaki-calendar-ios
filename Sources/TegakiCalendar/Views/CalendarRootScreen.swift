@@ -1298,6 +1298,14 @@ struct CalendarRootScreen: View {
             // 1.3 (§3.12; wave D's text decision 10): `--screenshot-settings-section page` scrolls to 「ページ」.
             scrollToPageOnAppear: ScreenshotMode.current?.settingsSection == .page
         )
+        // 1.8 (§3.11, §3.14): 「以前の終日欄の手書きを戻す」 closes the settings, then asks on the page behind them.
+        .restoringBand {
+            showSettings = false
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(Self.sheetGap))
+                askBandRestore()
+            }
+        }
     }
 
     /// Screenshot mode's state for the UI tests (§7.3): 1 × 1 pt, clear, read only by the accessibility
@@ -5455,10 +5463,10 @@ struct ReliefPageKey: Equatable {
 // MARK: - 1.8: the band's handwriting (docs/R1_8_CONTRACT.md §3.11, §18.3 S8; role B)
 
 extension CalendarRootScreen {
-    /// `appear()`'s new line, before the first page opens: the band holds pages from here on (not in the screenshot procedure, whose
-    /// photos are 1.7's), its notes reach the screen as the paper's do, and ↶ ↷ are one line.
+    /// `appear()`'s new line, before the first page opens: the band holds pages from here on (in the screenshot procedure only with
+    /// `--screenshot-relief on`, else its photos are 1.7's), its notes reach the screen as the paper's do, and ↶ ↷ are one line.
     private func bandInkAppear() {
-        paths.band.isOn = { ReliefFeatures.bandInk && !ScreenshotMode.isActive }
+        paths.band.isOn = { ReliefFeatures.bandInk && ScreenshotMode.showsBandInk() }
         // The person's own ink is one note for the window, the band and the margins (`paths.onOwnInk` above); the window's is also the
         // paper's turn in the line of ↶ ↷.
         let ownInk = paths.onOwnInk
@@ -5472,6 +5480,7 @@ extension CalendarRootScreen {
         ink.onEraseEnded = { eraseEnded($0) }
         undoLine.onOwnInk = { ownInk?(Date()) }
         undoLine.attach(ink)
+        undoLine.use(reliefLive.undoBook) // the margins' row: one line for the paper, the band and the cards
         undoLine.isCovered = { [flipCard] in flipCard.isShown }
     }
 

@@ -357,12 +357,18 @@ final class ScreenPaths: ObservableObject {
     }
 
     /// Where a page of the band is read from: as a window's page (`read`), empty while 「全て消す」 deletes the files and in
-    /// screenshot mode (its engine reads nothing).
+    /// screenshot mode (its engine reads nothing), but for the sample handwriting of `--screenshot-band-ink`.
     private func readBand(_ pageId: String) -> InkPage {
         if erasingStore {
             guard !cloudErasePendingAtErase, sync.state.pendingCloudErase else { return InkPage(pageId: pageId) }
         }
-        return screenshot ? InkPage(pageId: pageId) : sync.load(pageId)
+        return screenshot ? sampleBand(pageId) : sync.load(pageId)
+    }
+
+    private func sampleBand(_ pageId: String) -> InkPage {
+        guard let shot, shot.bandInk else { return InkPage(pageId: pageId) }
+        return [PageKind.week, .day].lazy.compactMap { ScreenshotMode.bandInkPage(kind: $0, focus: shot.focus, weekStart: shot.weekStart) }
+            .first { $0.pageId == pageId } ?? InkPage(pageId: pageId)
     }
 
     // MARK: The one place that decides the path (§5.1)

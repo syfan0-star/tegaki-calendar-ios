@@ -14,7 +14,7 @@ struct ReliefSettingsSection: View {
     /// in the band of a page that has such handwriting).
     var onBandRestore: (() -> Void)? = nil
     /// The row of the old all-day band's handwriting: not shown when the writable all-day row is left out of the version (§8.5).
-    var showsBandRestore = true
+    var showsBandRestore = ReliefFeatures.bandInk
 
     /// The switch as the sheet opens: the value in force, then the last choice.
     @State private var isOn: Bool = ReliefChoice.current
@@ -77,5 +77,14 @@ struct ReliefSettingsSection: View {
             defaults.set(value, forKey: ReliefChoice.key)
         }
         ReliefChoice.set(value)
+    }
+}
+
+extension SettingsScreen {
+    /// These settings with the row that asks the band's question (a line of its own: 1.7's arguments keep their order).
+    func restoringBand(_ ask: @escaping () -> Void) -> SettingsScreen {
+        var out = self
+        out.onBandRestore = ask
+        return out
     }
 }
