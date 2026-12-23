@@ -6507,7 +6507,7 @@ R の 2 つのファイルの表を写しました。es-ES は es-MX と同じ�
 
 役 X が訳した後に、役 S（`relief.*` 5 つ・`demo.card.*` 2 つ）と役 F（`item.menu.dayContents`）が足したキーの、8 言語の訳＝64 行です。これで lint の L-2（705 キー）と `LocalizationBundleTests` が緑になりました。役 B（`band.*`）と役 Y（`day.spoken.*`）のキーは 31.15 です。
 
-> **元を見ない逆翻訳は、まだです。** 下の訳し戻しと判定は、訳を書いた同じ役の物です。訳だけを並べ替えた紙はリードに渡しました（リポジトリには入れていない）。**母語の人の確認でもありません。**
+> **元を見ない逆翻訳は 31.16 です（× 1・△ 23）。** 下の訳し戻しと判定は、訳を書いた同じ役の物です。**母語の人の確認でもありません。**
 
 **`relief.header`**（app-S。`Views/ReliefSettingsSection.swift`）
 
@@ -6650,7 +6650,7 @@ R の 2 つのファイルの表を写しました。es-ES は es-MX と同じ�
 
 31.14 に入っていなかった `band.restore.*` 9 つと `day.spoken.*` 4 つの、8 言語の訳＝104 行です。これで lint の L-2（720 キー）と `LocalizationBundleTests` が緑になりました。もう 1 つは、予定の場所が Apple へ送られるために替えた 2 つの文（10 言語）です。
 
-> **元を見ない逆翻訳は、まだです。** 下の訳し戻しと判定は、訳を書いた同じ役の物です。訳だけを並べ替えた紙はリードに渡しました（リポジトリには入れていない）。**母語の人の確認でもありません。**
+> **元を見ない逆翻訳は 31.16 です（× 1・△ 23）。** 下の訳し戻しと判定は、訳を書いた同じ役の物です。**母語の人の確認でもありません。**
 >
 > **許可の文と初回の案内の文は、本人の承認をまだいただいていません。** 確認ページで伺います。
 
@@ -6894,3 +6894,150 @@ R の 2 つのファイルの表を写しました。es-ES は es-MX と同じ�
 8. **許可の文に 2 文目を足していません**。iOS の許可の画面は短い用の説明で、「開発者に届くことはありません」は地図があってもなくても本当です。場所の事は、案内・プライバシーポリシー・SUPPORT にあります。
 9. **地図を外して出す時**（`ReliefFeatures.map` が false）は、案内の 2 文目を外します。`MapPlaceWordsTests` が、地図があるのに Apple と書いていない・無いのに書いてある、のどちらでも赤くなります。
 10. **長さ**: 「戻す」の行は 1 行で、入らなければ 0.7 倍まで小さくなります。字の大きさ 13 の見積もりで、いちばん長い es が 339 pt、fr 326、de 323、en・it・pt-BR は 293 以下、ko 239、zh 192 です。ボタンは、いちばん長い de の Zurückholen が 99 pt です。**絵では見ていません。**
+
+### 31.16 元を見ない逆翻訳と判定（紙 3。31.14・31.15 の 8 言語と、en の 1.8 の字、2026-12-24）
+
+31.14・31.15 の訳（8 言語）と、1.8 のアプリの en の字を、訳を書いていない役が、訳だけの紙（キー・ja・使う所の無い物）から訳し戻しました。`relief.tip.press`・`relief.tip.pull`（一度だけの教え）の 8 言語も入っています（31.14・31.15 に行が無かった 2 キー。下の「教えの 2 キー」）。書き終えた後に、鍵と ja を開いて 1 行ずつ照らしました。全部の行は [back/app-1_8-3.md](back/app-1_8-3.md) です。
+
+- **読んだ物**: 役が作った紙 3 だけ（394 行。アプリの字 275 行、新機能の文 50 行、SUPPORT.en 59 行、PRIVACY.en 9 行、宣伝の文の案 1 行）。店・SUPPORT・PRIVACY の結果は [REVIEW_1_8.md](REVIEW_1_8.md) に書く分（この節の終わり）。
+- **元を見ないと言える所と言えない所**: 書き終えるまで（2026-12-24 02:47 JST）、`tools/l10n/`・GLOSSARY・この文書・契約・鍵は開いていません。ただし、仕事の指示の文に、ja の「以前の終日欄の手書きを戻す」の名前、終日の欄の手書きの決め、fr の Remettre を認めた事が書いてあり、先に知っていました。紙には en の行と英語の使い方のページも入っているので、後の行ほど、前の行を読んだ知識に助けられています。**母語の人の確認ではありません。**
+- **判定は、逆翻訳を書いた同じ役です**（判定だけの別の役は立てていない）。
+- **紙の字は今の字か**: 照らした時（枝 `r18-w-int3` 6cd76560・`r18-w-text` 16d143e9）、アプリの 275 行も、店・SUPPORT・PRIVACY の行も、今の字と同じでした（PRIVACY.en の 140 行は、紙では日本語の引用だけを伏せた）。1.8 で新しい 77 キー（アプリ 73・Kit 4）と、字を替えた 2 キーは、8 言語ともこの紙か 31.13 の紙のどちらかに、en は全部この紙に入っています。
+- **結果**: × 1、△ 23、○ 251（アプリの 275 行）。訳はこの役では 1 つも替えていません。下の「替えるなら」の字は、手元の写しで `build.py` と `lint.py`（L-1〜L-14）を通してあります。
+
+| 言語 | 行 | ○ | △ | × |
+| --- | --- | --- | --- | --- |
+| en | 78 | 63 | 15 | 0 |
+| zh-Hans | 24 | 24 | 0 | 0 |
+| zh-Hant | 24 | 24 | 0 | 0 |
+| ko | 24 | 24 | 0 | 0 |
+| fr | 25 | 23 | 2 | 0 |
+| de | 25 | 24 | 1 | 0 |
+| es | 25 | 24 | 1 | 0 |
+| it | 25 | 22 | 3 | 0 |
+| pt-BR | 25 | 23 | 1 | 1 |
+| **計** | **275** | **251** | **23** | **1** |
+
+複数形の 1 と 2 以上が同じ字の時は 1 行です（紙の行の数え方。31.13 の「組を 1 行」とは違う）。
+
+**× と △ の行（24）**
+
+| 番号 | キー | 言語 | 今の字 | 元を見ない逆翻訳 | 判定 | 理由 | 替えるなら |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 136 | `relief.tip.pull` | pt-BR | Mantenha o dedo parado por um instante e puxe para cima: ele vira do outro lado. | 指をしばらく止めたままにして、上へ引いてください: それが反対側に変わります。 〔?〕「ele（それ）」は文の上では「指」を指し、「指が裏返る」と読める。何が裏返るのか分からない。「vira do outro lado」も不自然 | × | 「ele」は文の上では「o dedo（指）」を指し、「指が裏返る」と読める。vira do outro lado もブラジルで言わない形 | Mantenha o dedo parado por um instante e puxe para cima: o bloco vira. |
+| 33 | `band.restore.failed` | fr | Impossible de remettre l’écriture manuscrite dans cette zone. Elle est restée là où elle était. | 手書きをこのエリアに戻せません。手書きは元の所に残っています。 〔?〕「このエリア」がどこか、この文だけでは分からない | △ | お知らせだけが出るので「この部分」がどこか分からない | Impossible de remettre l’écriture manuscrite dans la zone « Journée entière ». Elle est restée là où elle était. |
+| 40 | `relief.tip.pull` | fr | Maintenez le doigt un instant, puis tirez vers le haut : la case se retourne. | 指をしばらく置いたままにして、上へ引いてください: マスが裏返ります。 | △ | 教えは週・日のページの予定の板にも出る（`ReliefTap.slabs`）。case は日のマスだけの語 | Maintenez le doigt un instant, puis tirez vers le haut : la tuile se retourne. |
+| 175 | `relief.tip.pull` | de | Kurz gedrückt halten und nach oben ziehen: Das Feld dreht sich um. | 短く押さえたままにして、上へ引く: マスが裏返ります。 | △ | 同じ（Feld は日のマスの語） | Kurz gedrückt halten und nach oben ziehen: Die Kachel dreht sich um. |
+| 64 | `relief.tip.pull` | es | Mantenga el dedo un momento y tire hacia arriba: se da la vuelta. | 指をしばらく置いたまま、上へ引いてください: 裏返ります。 〔?〕何が裏返るのか主語が無い | △ | 何が裏返るのか主語が無い（ja も無い。通じるが、ほかの言語とそろえるなら板の語を足す） | Mantenga el dedo un momento y tire hacia arriba: la placa se da la vuelta. |
+| 152 | `band.restore.none` | it | In questa pagina non c’è vecchia scrittura a mano dell’area “Tutto il giorno”. | このページには、「終日」エリアの古い手書きはありません。 〔不自然〕「non c’è vecchia scrittura a mano」は冠詞・形容詞の置き方が少し硬い | △ | 意味は同じ。non c’è vecchia scrittura は冠詞も nessuna も無くて硬い | In questa pagina non c’è nessuna vecchia scrittura a mano dell’area “Tutto il giorno”. |
+| 155 | `relief.footer` | it | Se è attivo, i giorni con eventi o scrittura a mano e gli eventi delle pagine della settimana e del giorno sembrano tessere in rilievo, con colori più sobri. Se è disattivo, la carta torna piatta e con i colori di prima. In entram… | オンの場合、予定や手書きのある日と、週・日のページの予定は、浮き彫りのタイルのように、より控えめな色で見えます。オフの場合、紙は平らに戻り、以前の色になります。どちらの場合も、日や予定をタップするとその内容が開きます。この設定はデバイス一台ごとに効きます。 〔不自然〕「Se è disattivo」。普通は「disattivato」。何がオンなのか主語も無い | △ | 終わりの文が「どの端末にも効く」と読める（ja は「端末ごと」）。今のアプリの `settings.memoPaper.footer`・`settings.weekStart.footer` も同じ字。Se è attivo / disattivo は今のアプリの形なのでそのまま | …（終わりの文だけ）Questa impostazione vale solo per questo dispositivo. |
+| 157 | `relief.tip.pull` | it | Tenga il dito fermo un attimo, poi tiri verso l’alto: la casella si gira. | 指を少しの間止めてから、上へ引いてください: マスが回ります（向きを変えます）。 | △ | 同じ（casella は日のマスだけの語） | Tenga il dito fermo un attimo, poi tiri verso l’alto: la tessera si gira. |
+| 145 | `relief.footer` | pt-BR | Quando ativado, os dias com eventos ou escrita à mão e os eventos das páginas da semana e do dia parecem blocos em relevo, com cores mais sóbrias. Quando desativado, o papel volta a ser plano e a ter as cores de antes. Nos dois ca… | オンの時、予定や手書きのある日と、週・日のページの予定は、浮き彫りのブロックのように、より控えめな色で見えます。オフの時、紙はまた平らになり、以前の色になります。どちらの場合も、日や予定をタップするとその内容が開きます。この設定は各デバイスのものです。 〔不自然〕最後の文「Este ajuste é de cada dispositivo」は言い足りない（各デバイスで別々、の意味だと思う） | △ | 終わりの文が言い足りない（「各端末のものです」）。`settings.memoPaper.footer`・`settings.weekStart.footer` も同じ字 | …（終わりの文だけ）Este ajuste vale só para este dispositivo. |
+| 99 | `relief.tip.pull` | en | Hold a moment, then pull up to flip it over. | 少しの間押さえ、それから上に引いて裏返す。 〔不自然〕「Hold a moment」は「一瞬待って」とも読める。普通は「Hold for a moment」 | △ | Hold a moment は「ちょっと待って」とも読める | Hold for a moment, then pull up to flip it over. |
+| 103 | `band.restore.row` | en | Handwriting from the old all-day area (restore) | 古い終日エリアの手書き（復元） 〔二通り〕「古いエリア」にあった手書きとも、エリアの古い手書きとも読める | △ | 「昔の欄」の手書きとも読める。ja は「以前この欄に書いた」 | Handwriting you wrote here earlier (restore) |
+| 106 | `band.restore.question` | en | Move this handwriting back to the all-day area? It will leave 0:00 on this page. | この手書きを終日エリアに戻しますか？このページの 0:00 から離れます。 〔二通り〕「It will leave 0:00 on this page」は「このページに 0:00 を残す」とも読める | △ | 「このページに 0:00 を残す」とも読める | Move this handwriting back to the all-day area? It will no longer appear at 0:00 on this page. |
+| 111 | `relief.bandRestore.title` | en | Bring Back Old All-Day Handwriting | 古い終日の手書きを戻す（取り戻す） | △ | 題だけ Bring Back で、行とボタンは Restore。ja はどれも「戻す」 | Restore Old All-Day Handwriting |
+| 114 | `relief.bandRestore.text` | en | Handwriting from the all-day area of an older version is now near 0:00 on the week or day page. Open that page, and a line in the all-day area offers to bring it back. Update your other device to 1.8 before you tap it: on a device… | 古いバージョンの終日エリアの手書きは、今は週または日のページの 0:00 の近くにあります。そのページを開くと、終日エリアの 1 行が、それを戻すことを提案します。タップする前に、もう 1 台のデバイスを 1.8 にアップデートしてください: 1.7 以前のデバイスでは、手書きは元の場所から離れ、終日エリアにも表示されません（削除はされていません）。 | △ | leaves its old place は「元の場所を離れる」で、消える事が伝わりにくい。line は手書きの線とも読める（× の名前は Close This Row） | Handwriting you made in the all-day area with an older version is now near 0:00 on the week or day page. Open that page, and a row in the all-day area offers to restore it. Update your other device to 1.8 before you tap it: on a device with 1.7 or earlier, the handwriting disappears from its old place and is not shown in the all-day area either (it is not deleted). |
+| 115 | `relief.footer` | en | When this is on, days with events or handwriting, and the events on week and day pages, look like raised tiles, in calmer colors. When it is off, the paper is flat and in the colors of before. Tapping a day or an event opens its c… | オンの時、予定や手書きのある日と、週・日のページの予定は、盛り上がったタイルのように、より落ち着いた色で見えます。オフの時、紙は平らで、前の色です。どちらでも、日や予定をタップするとその内容が開きます。この設定はこのデバイスだけのものです。 〔不自然〕「in the colors of before」 | △ | in the colors of before は英語として不自然 | When this is on, days with events or handwriting, and the events on week and day pages, look like raised tiles, in calmer colors. When it is off, the paper goes back to the flat look and the colors it had before. Tapping a day or an event opens its contents either way. This setting is for this device only. |
+| 117 | `band.restore.none` | en | This page has no handwriting from the old all-day area. | このページには、古い終日エリアの手書きはありません。 〔二通り〕103 と同じ | △ | 103 と同じ | This page has no earlier handwriting from the all-day area. |
+| 122 | `demo.card.memo` | en | ■ What to bring ⏎ - Pens and the handout ⏎ - Last year’s photos ⏎  ⏎ ■ Plan ⏎ 10:00 Welcome ⏎ 10:15 Look back at last year. Everyone names one thing that went well and one thing to change. ⏎ 10:45 Share out this year’s jobs ⏎  ⏎ ■… | ■ 持ってくる物 ⏎ - ペンと配布資料 ⏎ - 去年の写真 ⏎  ⏎ ■ 予定 ⏎ 10:00 歓迎 ⏎ 10:15 去年を振り返る。全員が、うまくいったことを一つと、変えたいことを一つ挙げる。 ⏎ 10:45 今年の仕事を分ける ⏎  ⏎ ■ 決めること ⏎ - 日にちと集合時間 ⏎ - 昼食の数 ⏎ - 雨ならどこへ行くか ⏎  ⏎ ■ 終わったら ⏎ 会場に鍵を返し、写真をみんなに送る。次の集まりは来月の最初の週。 〔二通り〕「Return the… | △ | 最後の段だけ。「鍵を会場に返す」とも読める（見本の字。困らない） | …（最後の段の 1 文目だけ）Return the hall key and send the photos to everyone. |
+| 348 | `card.unlinked` | en | Handwriting Without an Event | 予定の無い手書き | △ | 「結び先」の語が無い。31.13 の △ 5 つと同じ理由でこのまま | （替えない） |
+| 350 | `card.nearby` | en | Written Nearby | そばに書いたもの 〔?〕これだけでは何の「そば」か分からない | △ | 何の「そば」か、節の名前だけでは分からない | Written Near This Event |
+| 351 | `card.nowHere` | en | Here Now | 今ここ 〔?〕「今この人（物）がここにいる」とも「今はここ（この時刻）」とも読める。英語の札としては珍しい | △ | 英語の札として無い言い方で、「今この人がここにいる」とも読める。印は今の時刻の節の上に出る | Now |
+| 354 | `card.chip.done` | en | Done | 完了 | △ | iOS の Done は「完了」のボタンの字（カレンダーの fr は OK、de は Fertig）。閉じるボタンに見える。ほかの 8 言語は iOS の Ended の訳 | Ended |
+| 369 | `card.alarm.atStart` | en | At start time | 開始時刻に | △ | 意味は同じ。iOS のカレンダーの英語は At time of event で、fr・es・it・pt-BR の訳はその iOS の訳。en の元の字だけが違う | At time of event |
+| 385 | `card.showOnPaper` | en | Show on the Paper | 紙の上で表示 〔?〕「紙の上に見せる」。挿入した元のページで見せる、の意味は説明が無いと弱い | △ | the が付くと少し不自然。SUPPORT に説明があり、通じる | （替えない） |
+| 387 | `card.showSource` | en | Show on Its Page | 書いたページで表示（それのページで表示） | △ | Its が何か、言い方が幼い。ほかの 8 言語は「元のページ」 | Show on Original Page（替える時は SUPPORT.en の 313 行も） |
+
+**○ にしたが、書き留めた行**
+
+| 番号 | キー | 言語 | 今の字 | 元を見ない逆翻訳 | 理由 |
+| --- | --- | --- | --- | --- | --- |
+| 16 | `relief.title` | zh-Hans | 立体格子 | 立体のマス 〔二通り〕「立体格子」だけだと「3D の格子・方眼」とも読める。設定の見出しとしては通じる | 「3D の方眼」とも読めたが、設定の「显示」の節のスイッチの名前で、説明がすぐ下にある（GLOSSARY §14 の 15） |
+| 31 | `relief.bandRestore.title` | fr | Rétablir l’ancienne écriture manuscrite de « Journée entière » | 「終日」の以前の手書きを元に戻す（復元する） 〔不自然〕ではないが、ボタンは「Remettre」、ここは「Rétablir」で言葉が 2 つ | 題は Rétablir、ボタンは Remettre。31.15 の決めた事 1 のとおり（リードが認めた） |
+| 44 | `demo.card.place` | fr | Salle Verte, 2e étage | 緑の間（ホール）、2e étage（フランスの数え方では日本の 3 階） | フランスの数え方では日本の 3 階。架空の場所で、字の「2」をそろえた物（31.14） |
+| 65 | `demo.card.place` | es | Salón Verde, 2.º piso | 緑のサロン、2 階（国により日本の 3 階） | 同じ（国による） |
+| 80 | `band.restore.otherDevice` | ko | 다른 기기도 1.8로 업데이트한 다음에 눌러 주세요. 1.7 이하 버전의 기기에서는 이 손글씨가 보이지 않게 돼요. | ほかのデバイスも 1.8 にアップデートしてから押してください。1.7 以下のバージョンのデバイスでは、この手書きは見えなくなります。 〔?〕何を押すのかは書いていない（すぐ下のボタンと分かれば通じる） | 押す物の名前が無いのは ja と同じ。すぐ下にボタンがある |
+| 137 | `demo.card.place` | pt-BR | Salão Verde, 2º andar | 緑のサロン、2º andar（ブラジルでは日本の 3 階のことが多い） | 同じ（ブラジル） |
+| 159 | `demo.card.place` | it | Sala Verde, 2º piano | 緑の間、2º piano（イタリアの数え方では日本の 3 階） | 同じ（イタリア） |
+| 165 | `relief.tip.press` | it | Tocchi per aprire | タップして開く（敬語の命令） 〔不自然〕Apple のイタリア語は「Tocca per aprire」 | Tocchi は今のアプリの Lei の形（`card.showAllEvents`・`toolbar.colorPanel.hint` と同じ。GLOSSARY §1） |
+| 186 | `demo.card.place` | de | Grüner Saal, 2. Stock | 緑の間、2. Stock（ドイツの数え方では日本の 3 階） | 同じ（ドイツ） |
+| 221 | `relief.title` | zh-Hant | 立體格子 | 立体のマス 〔二通り〕16 と同じ | 同じ |
+| 358 | `card.contents` | en | Contents | 内容（または目次） 〔二通り〕「Contents」は「目次」とも読める | メモの見出しの一覧の頭に出るので「目次」と分かる |
+
+**教えの 2 キー**（app-F。`Views/ReliefTip.swift`。31.14・31.15 に無かった行）
+
+**`relief.tip.press`**
+
+- ja: 押すと開きます
+- en: Tap to Open
+
+| 言語 | 訳 | 元を見ない逆翻訳 | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 轻点即可打开 | 軽くタップすると開けます | ○ |
+| zh-Hant | 點一下即可打開 | タップすると開けます | ○ |
+| ko | 누르면 열려요 | 押すと開きます | ○ |
+| fr | Touchez pour ouvrir | タップして開く | ○ |
+| de | Zum Öffnen tippen | タップして開く | ○ |
+| es | Toque para abrir | タップして開く | ○ |
+| it | Tocchi per aprire | タップして開く（敬語の命令） 〔不自然〕Apple のイタリア語は「Tocca per aprire」 | ○ |
+| pt-BR | Toque para abrir | タップして開く | ○ |
+
+**`relief.tip.pull`**
+
+- ja: 指を少し止めて上に引くと、くるりと裏返ります
+- en: Hold a moment, then pull up to flip it over.
+
+| 言語 | 訳 | 元を見ない逆翻訳 | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 手指稍停片刻再向上拉，就会翻转过来 | 指を少し止めてから上に引くと、ひっくり返ります | ○ |
+| zh-Hant | 手指稍停片刻再向上拉，就會翻轉過來 | 指を少し止めてから上に引くと、ひっくり返ります | ○ |
+| ko | 손가락을 잠깐 멈췄다가 위로 당기면 빙글 뒤집혀요 | 指を少し止めてから上へ引くと、くるりと裏返ります | ○ |
+| fr | Maintenez le doigt un instant, puis tirez vers le haut : la case se retourne. | 指をしばらく置いたままにして、上へ引いてください: マスが裏返ります。 | △ |
+| de | Kurz gedrückt halten und nach oben ziehen: Das Feld dreht sich um. | 短く押さえたままにして、上へ引く: マスが裏返ります。 | △ |
+| es | Mantenga el dedo un momento y tire hacia arriba: se da la vuelta. | 指をしばらく置いたまま、上へ引いてください: 裏返ります。 〔?〕何が裏返るのか主語が無い | △ |
+| it | Tenga il dito fermo un attimo, poi tiri verso l’alto: la casella si gira. | 指を少しの間止めてから、上へ引いてください: マスが回ります（向きを変えます）。 | △ |
+| pt-BR | Mantenha o dedo parado por um instante e puxe para cima: ele vira do outro lado. | 指をしばらく止めたままにして、上へ引いてください: それが反対側に変わります。 〔?〕「ele（それ）」は文の上では「指」を指し、「指が裏返る」と読める。何が裏返るのか分からない。「vira do outro lado」も不自然 | × |
+
+**決める時の助け**
+
+1. **教えの 2 行目（`relief.tip.pull`）**は、年・月のページでは日のマス、週・日のページでは予定の板が 1 つ傾いて出ます。だから「マス」の語（case・casella・Feld・célula）でなく、GLOSSARY §14 の 16 の「浮いた板」の語（tuile・tessera・Kachel・placa・bloco）が合います。
+2. **`card.chip.done` の Ended**: iOS 27.2 の英語の字の表で、終わった物の札は Ended です（fr Terminé・de Beendet・it Terminato・zh-Hans 已结束＝今の 8 言語の訳と同じ組）。Done は閉じるボタンの字（fr OK・de Fertig・it Fine）です。
+3. **`card.alarm.atStart`**: iOS のカレンダーの英語は At time of event（fr À l’heure de l’évènement）です。GLOSSARY §14 の 13 は「iOS の字」と書いていますが、en・ko（iOS は 이벤트 시간）・zh-Hant（iOS は 行程的發生時間）は iOS の字ではありません。ko・zh-Hant は意味が同じで自然なので、そのままでよいと見ました。
+4. **`card.nowHere`**: Now にすると `card.chip.now` と同じ字になります。同じカードに 2 つ出ても、どちらも「今」で意味は同じです。替えない時は △ のまま（通じない字ではない）。
+5. **長さ**（31.11 と同じ測り方）: `band.restore.row` 293 → 276 pt、`relief.bandRestore.title` 281 → 256、`card.chip.done` 31 → 38（字 12）、`card.nowHere` 57 → 26、`card.nearby` 126 → 196、`card.showSource` 136 → 178（メニューは折れる）。絵では見ていません。
+6. **GLOSSARY §14 も直す行**（替えた時）: 7（en の「元のページで見る」）、10（en の「いまここ」）、11（en の「そばに書いたこと」）、13（en の「開始時刻」）、17（en の題）と、決めたことの「en は Done」の文。
+
+### 31.17 31.16 の後に替えた字（2026-12-24、枝 `r18-w-int3`）
+
+31.16 の × 1 と △ 23 のうち、20 の字を「替えるなら」の字へ替えました（`relief.tip.pull` は 6 言語）。31.1〜31.15 の表の字は、書いた時のままです。**今の字はこの表です。** 替えた字の、元を見ない逆翻訳はまだです。
+
+| キー | 言語 | 今の字 |
+| --- | --- | --- |
+| `relief.tip.pull` | pt-BR | Mantenha o dedo parado por um instante e puxe para cima: o bloco vira. |
+| `relief.tip.pull` | fr | Maintenez le doigt un instant, puis tirez vers le haut : la tuile se retourne. |
+| `band.restore.failed` | fr | Impossible de remettre l’écriture manuscrite dans la zone « Journée entière ». Elle est restée là où elle était. |
+| `relief.tip.pull` | de | Kurz gedrückt halten und nach oben ziehen: Die Kachel dreht sich um. |
+| `relief.tip.pull` | es | Mantenga el dedo un momento y tire hacia arriba: la placa se da la vuelta. |
+| `relief.tip.pull` | it | Tenga il dito fermo un attimo, poi tiri verso l’alto: la tessera si gira. |
+| `band.restore.none` | it | In questa pagina non c’è nessuna vecchia scrittura a mano dell’area “Tutto il giorno”. |
+| `relief.tip.pull` | en | Hold for a moment, then pull up to flip it over. |
+| `band.restore.row` | en | Handwriting you wrote here earlier (restore) |
+| `band.restore.question` | en | Move this handwriting back to the all-day area? It will no longer appear at 0:00 on this page. |
+| `relief.bandRestore.title` | en | Restore Old All-Day Handwriting |
+| `relief.bandRestore.text` | en | Handwriting you made in the all-day area with an older version is now near 0:00 on the week or day page. Open that page, and a row in the all-day area offers to restore it. Update your other device to 1.8 before you tap it: on a device with 1.7 or earlier, the handwriting disappears from its old place and is not shown in the all-day area either (it is not deleted). |
+| `relief.footer` | en | When this is on, days with events or handwriting, and the events on week and day pages, look like raised tiles, in calmer colors. When it is off, the paper goes back to the flat look and the colors it had before. Tapping a day or an event opens its contents either way. This setting is for this device only. |
+| `band.restore.none` | en | This page has no earlier handwriting from the all-day area. |
+| `demo.card.memo` | en | （終わりの段だけ）Return the hall key and send the photos to everyone. |
+| `card.nearby` | en | Written Near This Event |
+| `card.nowHere` | en | Now |
+| `card.chip.done` | en | Ended |
+| `card.alarm.atStart` | en | At time of event |
+| `card.showSource` | en | Show on Original Page |
+
+**替えなかった 4 行**
+
+- `card.unlinked`・`card.showOnPaper`（en）: 31.16 の案も「替えない」。
+- `relief.footer`（it・pt-BR）の終わりの文: 前からある 2 つの説明（`settings.memoPaper.footer`・`settings.weekStart.footer`）と同じ文で、1.8 はほかのキーの字を替えない（契約 §2.1）。1 つだけ替えると、同じ設定の画面で言い方が割れる。3 つをいっしょに替えるのは、次に設定の字を触る時。
+
+GLOSSARY §14 の 7・10・11・13・17 と「済み」の札の決め、SUPPORT.en の 304・313・321 行（`r18-w-text`）も同じ字へ直しました。PRIVACY.en の 51 行の案は、本人の承認を待つ下書きの一部なので、[REVIEW_1_8.md](REVIEW_1_8.md) の 1.13 に置いて伺います。
