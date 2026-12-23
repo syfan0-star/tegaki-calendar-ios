@@ -704,15 +704,10 @@ enum ReliefPaper {
         let gutter = PaperSpec.dayGutter
         let timelineRight = PaperSpec.dayTimelineRight
         let height = layout.grid.maxY
-        let tint: UIColor?
-        if layout.isToday {
-            tint = PaperPalette.todayTintSoft
-        } else if layout.dateLabels.first?.tone != .normal {
-            tint = PaperPalette.weekendTintSoft
-        } else {
-            tint = nil
-        }
-        if let tint {
+        // Today's page is the paper itself: its heading has the tint and the day its line, and a wash over the whole page turns the warm
+        // paper cold.
+        if !layout.isToday, let tone = layout.dateLabels.first?.tone, tone != .normal {
+            let tint = PaperPalette.weekendTintSoft
             let rect = CGRect(x: gutter, y: 0, width: timelineRight - gutter, height: height)
             if rect.intersects(dirty) {
                 ctx.setFillColor(tint.cgColor)

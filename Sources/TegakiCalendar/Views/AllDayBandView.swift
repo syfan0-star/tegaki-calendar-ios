@@ -124,13 +124,24 @@ struct AllDayBandView: View {
             }
             .scrollDisabled(!metrics.scrollsInside)
             .frame(width: width, height: metrics.visibleHeight)
-            .background(paperColor)
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(lineStrongColor).frame(height: 1)
-            }
+            .paperGround(paperColor, relief: relief, paperWidth: paperWidth, viewport: viewport)
+            .overlay(alignment: .bottom) { bandLine }
             .clipped()
         }
     }
+
+    /// The line under the band; with the relief on only over the paper (`ReliefStrip`).
+    @ViewBuilder
+    private var bandLine: some View {
+        if relief == nil {
+            Rectangle().fill(lineStrongColor).frame(height: 1)
+        } else {
+            ReliefStrip(color: ReliefInk.lineStrong, beside: .clear, paperWidth: paperWidth, viewport: viewport).frame(height: 1)
+        }
+    }
+
+    /// The width (lu) of the paper under the band: the window's, or one page's.
+    private var paperWidth: CGFloat { span?.size.width ?? ZoomPolicy.paperWidth(bandKind) }
 
     // MARK: - Content
 
