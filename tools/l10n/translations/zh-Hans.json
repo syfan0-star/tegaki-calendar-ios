@@ -305,6 +305,14 @@
       "jaSha1": "5dc4a4fa47",
       "text": "工作"
     },
+    "demo.card.memo": {
+      "jaSha1": "e5ca819f98",
+      "text": "■ 携带物品\n- 文具和资料\n- 去年的照片\n\n■ 流程\n10:00 开场问候\n10:15 回顾去年。每人说一件做得好的事，以及一件下次想改进的事。\n10:45 决定今年的分工\n\n■ 要决定的事\n- 日期和集合时间\n- 盒饭的数量\n- 下雨时的地点\n\n■ 结束后\n归还会场的钥匙，把照片发给大家。下次聚会预定在下个月的第 1 周。"
+    },
+    "demo.card.place": {
+      "jaSha1": "0f8a919466",
+      "text": "绿色会馆 2 楼"
+    },
     "demo.event.birthday": {
       "jaSha1": "b981696f04",
       "text": "生日"
@@ -1057,6 +1065,10 @@
       "jaSha1": "759b80ff62",
       "text": "此 App 的译文由 AI 生成，并通过译回日语进行了核对。目前尚未经过母语人士审核。如果发现错误，请写信至 syfan0@gmail.com。"
     },
+    "item.menu.dayContents": {
+      "jaSha1": "932fe7bb12",
+      "text": "这一天的内容"
+    },
     "item.menu.delete": {
       "jaSha1": "5cbdf1fd70",
       "text": "删除"
@@ -1624,6 +1636,26 @@
     "recurrence.title": {
       "jaSha1": "e0bfa4b878",
       "text": "这是重复日程"
+    },
+    "relief.bandRestore.text": {
+      "jaSha1": "27697b9af6",
+      "text": "用旧版本写在全天栏的手写内容，现在位于周页面或日页面的 0:00 附近。打开该页面后，全天栏中会出现一行，可将其移回。请先将另一台设备也更新到 1.8，再轻点该行：在使用 1.7 或更早版本的设备上，手写内容会从原来的位置消失，也不会显示在全天栏中。"
+    },
+    "relief.bandRestore.title": {
+      "jaSha1": "110757d123",
+      "text": "将以前的手写内容移回全天栏"
+    },
+    "relief.footer": {
+      "jaSha1": "3d1829ab4f",
+      "text": "打开后，有日程或手写内容的日期，以及周、日页面上的日程，看起来会像浮起的方块，颜色也会变得柔和沉稳。关闭后，会恢复为以前的平面纸张和颜色。无论打开还是关闭，轻点日期或日程都会打开其内容。此设置按设备分别保存。"
+    },
+    "relief.header": {
+      "jaSha1": "a469243621",
+      "text": "显示"
+    },
+    "relief.title": {
+      "jaSha1": "412a2d5b16",
+      "text": "立体格子"
     },
     "selection.delete": {
       "jaSha1": "5cbdf1fd70",

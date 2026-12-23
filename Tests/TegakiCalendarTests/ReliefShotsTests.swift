@@ -197,14 +197,17 @@ final class ReliefShotsTests: XCTestCase {
             }
         }
         let on = try XCTUnwrap(parse("--screenshot-relief", "on"))
-        for language in [UILanguage.ja, .en] {
+        var kinds: [CardMemo.Block.Kind]?
+        for language in UILanguage.allCases { // the Japanese first
             let extra = S.cardExtra(eventId: S.cardDemoEventId, config: on, language: language)
             XCTAssertFalse(try XCTUnwrap(extra.location).isEmpty)
             XCTAssertNotNil(extra.coordinate)
             guard Self.hasWords else { continue }
-            let memo = CardMemo(text: try XCTUnwrap(extra.notes), locale: Locale(identifier: language == .ja ? "ja_JP" : "en_US"))
+            let memo = CardMemo(text: try XCTUnwrap(extra.notes), locale: language.locale())
             XCTAssertGreaterThanOrEqual(memo.headings.count, CardMemo.contentsFrom, "the table of contents shows")
             XCTAssertGreaterThanOrEqual(memo.blocks.filter { !$0.times.isEmpty }.count, 3)
+            XCTAssertEqual(memo.blocks.map(\.kind), kinds ?? memo.blocks.map(\.kind), "\(language.rawValue): the lines of the Japanese")
+            kinds = kinds ?? memo.blocks.map(\.kind)
         }
         XCTAssertEqual(S.cardExtra(eventId: "demo-3", config: on), EventCardFacts.DemoExtra(), "no other event")
         XCTAssertEqual(S.cardExtra(eventId: S.cardDemoEventId, config: parse()), EventCardFacts.DemoExtra(), "not without the arguments")

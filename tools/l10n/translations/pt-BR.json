@@ -305,6 +305,14 @@
       "jaSha1": "5dc4a4fa47",
       "text": "Trabalho"
     },
+    "demo.card.memo": {
+      "jaSha1": "e5ca819f98",
+      "text": "■ O que levar\n- Material para escrever e os documentos\n- As fotos do ano passado\n\n■ Programação\n10:00 Boas-vindas\n10:15 Revisão do ano passado. Cada pessoa diz uma coisa que deu certo e uma que quer melhorar.\n10:45 Divisão das tarefas deste ano\n\n■ A decidir\n- A data e o horário do encontro\n- A quantidade de marmitas\n- O local em caso de chuva\n\n■ Depois\nDevolver a chave do salão e enviar as fotos a todos. O próximo encontro está previsto para a primeira semana do mês que vem."
+    },
+    "demo.card.place": {
+      "jaSha1": "0f8a919466",
+      "text": "Salão Verde, 2º andar"
+    },
     "demo.event.birthday": {
       "jaSha1": "b981696f04",
       "text": "Festa"
@@ -1057,6 +1065,10 @@
       "jaSha1": "759b80ff62",
       "text": "As traduções deste app foram feitas com IA e conferidas traduzindo-as de volta para o japonês. Nenhum falante nativo as revisou ainda. Se você encontrar um erro, escreva para syfan0@gmail.com."
     },
+    "item.menu.dayContents": {
+      "jaSha1": "932fe7bb12",
+      "text": "Conteúdo deste dia"
+    },
     "item.menu.delete": {
       "jaSha1": "5cbdf1fd70",
       "text": "Apagar"
@@ -1624,6 +1636,26 @@
     "recurrence.title": {
       "jaSha1": "e0bfa4b878",
       "text": "É um evento repetido"
+    },
+    "relief.bandRestore.text": {
+      "jaSha1": "27697b9af6",
+      "text": "A escrita à mão feita na área de dia inteiro com uma versão anterior está agora perto das 0:00 na página da semana ou do dia. Abra essa página: uma linha da área de dia inteiro oferece levá-la de volta para lá. Antes de tocar nessa linha, atualize também o outro dispositivo para a versão 1.8: em um dispositivo com a versão 1.7 ou anterior, a escrita à mão some de onde estava e também não aparece na área de dia inteiro."
+    },
+    "relief.bandRestore.title": {
+      "jaSha1": "110757d123",
+      "text": "Restaurar a escrita à mão antiga da área de dia inteiro"
+    },
+    "relief.footer": {
+      "jaSha1": "3d1829ab4f",
+      "text": "Quando ativado, os dias com eventos ou escrita à mão e os eventos das páginas da semana e do dia parecem blocos em relevo, com cores mais sóbrias. Quando desativado, o papel volta a ser plano e a ter as cores de antes. Nos dois casos, tocar em um dia ou em um evento abre o conteúdo dele. Este ajuste é de cada dispositivo."
+    },
+    "relief.header": {
+      "jaSha1": "a469243621",
+      "text": "Exibição"
+    },
+    "relief.title": {
+      "jaSha1": "412a2d5b16",
+      "text": "Células em relevo"
     },
     "selection.delete": {
       "jaSha1": "5cbdf1fd70",

@@ -688,7 +688,7 @@ V と S が D1v・D1c で足す仮の訳は、この表の字にします（D2 �
 
 ## 14. 1.8 の語（カード・余白・終日の欄・書類・目次・いまここ・元のページ）
 
-[R1_8_CONTRACT.md](../R1_8_CONTRACT.md) §7.1 の語です（2026-12-23、書いた人は D2 の役 X、枝 `r18-w-xt`）。使う所は、カードのキー（`app-D.json`・`app-F.json`・`app-P.json` の 50 行）と、ページの呼び方（`kit-K.json` の `kit.budget.page.weekBand`・`dayBand`・`dayCard`・`eventCard`）です。D2 で足すキー（`band.*`・`day.spoken.*`・`relief.*`）も、この表の語を使ってください。訳し戻しと判定は `REVIEW.md` の 31 です（元を見ない逆翻訳はまだ）。母語の人の確認が無いことは、上の「正直に書くこと」のとおりです。
+[R1_8_CONTRACT.md](../R1_8_CONTRACT.md) §7.1 の語です（2026-12-23、書いた人は D2 の役 X、枝 `r18-w-xt`）。使う所は、カードのキー（`app-D.json`・`app-F.json`・`app-P.json` の 50 行）と、ページの呼び方（`kit-K.json` の `kit.budget.page.weekBand`・`dayBand`・`dayCard`・`eventCard`）です。D2 で足すキー（`band.*`・`day.spoken.*`・`relief.*`）も、この表の語を使ってください。訳し戻しと判定は `REVIEW.md` の 31 です（元を見ない逆翻訳は 31.13）。母語の人の確認が無いことは、上の「正直に書くこと」のとおりです。
 
 ### 14.1 語
 
@@ -708,6 +708,11 @@ V と S が D1v・D1c で足す仮の訳は、この表の字にします（D2 �
 | 12. マップで開く（iOS の字） | Open in Maps | 在“地图”中打开 | 在「地圖」中打開 | 지도에서 열기 | Ouvrir dans Plans | In „Karten“ öffnen | Abrir en Mapas | Apri in Mappe | Abrir no app Mapas |
 | 13. 開始時刻・n 前・n 後（予定の知らせ。iOS の字） | At start time・%@ before・%@ after | 日程开始时・%@前・%@后 | 行程開始時・%@前・%@後 | 시작 시간・%@ 전・%@ 후 | À l’heure de l’évènement・%@ avant・%@ après | Bei Terminbeginn・%@ vorher・%@ danach | A la hora del evento・%@ antes・%@ después | All’ora dell’evento・%@ prima・%@ dopo | Na hora do evento・%@ antes・%@ depois |
 | 14. この予定の中身（読み上げの操作。`allday.bar.action.content`） | Event Contents | 此日程的内容 | 此行程的內容 | 이 일정의 내용 | Contenu de l’évènement | Inhalt des Termins | Contenido del evento | Contenuto dell’evento | Conteúdo do evento |
+| 15. 立体のマス（設定 › 表示 のスイッチ。`relief.title`） | Raised Cells | 立体格子 | 立體格子 | 입체 칸 | Cases en relief | Felder mit 3D-Effekt | Casillas en relieve | Caselle in rilievo | Células em relevo |
+| 16. 浮いた板（「立体のマス」がオンの時の、日や予定の見た目） | raised tiles | 浮起的方块 | 浮起的方塊 | 떠 있는 판 | tuiles en relief | leicht angehobene Kacheln | placas en relieve | tessere in rilievo | blocos em relevo |
+| 17. 以前の終日欄の手書きを戻す（`relief.bandRestore.title`） | Bring Back Old All-Day Handwriting | 将以前的手写内容移回全天栏 | 將以前的手寫內容移回整天欄 | 이전 종일 칸의 손글씨 되돌리기 | Rétablir l’ancienne écriture manuscrite de « Journée entière » | Frühere Handschrift aus „Ganztägig“ zurückholen | Recuperar la escritura a mano antigua de la zona de todo el día | Ripristina la vecchia scrittura a mano di “Tutto il giorno” | Restaurar a escrita à mão antiga da área de dia inteiro |
+| 18. この日の中身（項目のメニュー。`item.menu.dayContents`） | Contents of This Day | 这一天的内容 | 這一天的內容 | 이날의 내용 | Contenu de ce jour | Inhalt dieses Tages | Contenido de este día | Contenuto di questo giorno | Conteúdo deste dia |
+| 19. 表示（設定の節。`relief.header`） | Display | 显示 | 顯示 | 화면 표시 | Affichage | Anzeige | Visualización | Visualizzazione | Exibição |
 
 ### 決めたこと
 

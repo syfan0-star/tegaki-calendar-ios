@@ -5925,11 +5925,11 @@ R の 2 つのファイルの表を写しました。es-ES は es-MX と同じ�
 
 元は契約 [R1_8_CONTRACT.md](../R1_8_CONTRACT.md) §7.1（0r-43）・§3.11・§5.4（0r-82）で、語は [GLOSSARY.md](GLOSSARY.md) §14 です。節の番号は、29 が 1.6.1（枝 `r161-w-d2v`）、30 が 1.7（[REVIEW_1_7.md](REVIEW_1_7.md) の頭の注）の物なので 31 にしました。
 
-> **元を見ない逆翻訳は、まだです（別の役が行う）。** 下の逆翻訳は、訳を書いた同じ役 X が書いた物です。訳だけを並べ替えた紙（キー・ja・en の無い物）から訳し戻しましたが、X は元の日本語を先に読んでいるので「元を見ない」とは言えません。判定も同じ役です。ずれを見落としている事があります。**母語の人の確認でもありません。**
+> **元を見ない逆翻訳は、別の役が行いました（31.13。× 0・△ 13、替えた訳は無い）。** 31.2〜31.9 の逆翻訳は、訳を書いた同じ役 X が書いた物です。訳だけを並べ替えた紙（キー・ja・en の無い物）から訳し戻しましたが、X は元の日本語を先に読んでいるので「元を見ない」とは言えません。判定も同じ役です。ずれを見落としている事があります。**母語の人の確認でもありません。**
 
 - **何を**: 9a2fc98 にある新しい 50 キー（`card.*` 47 行・`card.previous.event`・`card.next.event`・`allday.bar.action.content`。複数形の組 7 つ）の 8 言語の訳＝400 行と、`StrokeBudget.pageLabel` の 4 つの新しいキー（`kit.budget.page.weekBand`・`dayBand`・`dayCard`・`eventCard`）の 10 言語の字。表では複数形の組を 1 行にしたので 47 行です。
 - **枝**: `r18-w-xt`（9a2fc98 から。手元だけ）。commit 3092411（50 キー）・13fe939（`pageLabel`）・cb911bc（de の 2 つ。31.10 の 1）。
-- **まだの物**: 1.8 の D2 で役 B（`band.*`）・Y（`day.spoken.*`）・S（`relief.*`・`demo.card.*`）が足すキーは、この節に入っていません。足した後に、同じ形で書き足します。
+- **まだの物**: 1.8 の D2 で役 B（`band.*`）・Y（`day.spoken.*`）が足すキーは、この節に入っていません。足した後に、同じ形で書き足します。役 S・F が後から足した 8 キーは 31.14 です。
 - **en で替えた字は 2 つ**（役 D が書いた字。ja と jaSha1 は同じ）: `card.toDayPage` のアポストロフィを ’ に（lint では見つからない。アプリの en はどれも ’）。`card.source.band` を All-Day Row から **All-Day Area** に（SUPPORT.en と GLOSSARY §9 の語。`pageLabel` の契約の字も All-day area）。
 - **Apple の字**: 手元の iOS 27.2 のシミュレータに入っている字の表（カレンダー・マップ・共通の部品）から読みました（ウェブは読んでいない）。使ったのは「前・後」「予定の時刻」「マップで開く」「今」「終了」「テキストをコピー」「書類」「目次」です。アプリに今ある語と違う所は、アプリの語にそろえました（予定 = 日程・行程・일정・évènement・Termin・evento など）。
 - **lint**（`tools/l10n/lint.py`、全部の検査）: L-1〜L-14 ok。L-2 697 キー（643 ＋ 50 ＋ 4）、L-4 31 組（24 ＋ 7）、L-6 6,102 訳、L-8 790 か所・697 キー。
@@ -6430,7 +6430,218 @@ R の 2 つのファイルの表を写しました。es-ES は es-MX と同じ�
 
 ### 31.12 開いている点
 
-1. **元を見ない逆翻訳**（別の役）。訳だけを並べ替えた紙は、リードに渡しました（リポジトリには入れていない）。× か、意味の違う △ が出たら、その行を直して書き足します。
+1. **元を見ない逆翻訳**は済みました（31.13）。
 2. **iOS の字の表は 27.2 の物**です。ほかの版の iOS では「マップで開く」などの字が違う事があります。
 3. ja の `card.nowHere` は「いまここ」で、zh は「現在到這裡（今ここまで）」にしました。長いメモの「今の所」の印として自然な形です。
 4. **予定の知らせのつなぎ方**（訳ではなく役 D のコード。この枝では替えていない）: 知らせが 2 つ以上で「1 時間 30 分」のような長さがあると、en では「15 minutes before, 1 hour, 30 minutes after」となり、「1 hour」が別の知らせに見えます（iOS の長さの字の中のコンマと、つなぎのコンマが同じ）。つなぎを「 · 」にすると見分けられます。
+
+### 31.13 元を見ない逆翻訳と判定（別の役、2026-12-23、枝 `r18-w-xt2`）
+
+31.2〜31.9 の訳（54 キー × 8 言語 ＝ 432 の値、別々の字は 404）を、訳を書いていない役が、キー・ja・en の無い紙だけから訳し戻しました。全部の行は [back/app-1_8.md](back/app-1_8.md) です。書き終えた後に、ja の元と、31.2〜31.9 の X の逆翻訳・判定に、1 行ずつ照らしました。
+
+- **元を見ないと言える所と言えない所**: 書き終えるまで、`tools/l10n/`・GLOSSARY・この節・契約は開いていません。ただし、手書きのカレンダーで予定のカードと終日の欄がある事と、X が △ にした所の名前は、仕事の指示で先に知っていました。**母語の人の確認ではありません。**
+- **判定は、逆翻訳を書いた同じ役です**（判定だけの別の役は立てていない）。
+- **結果**: × は 0。ja と違う意味に読んだ行はありません。△（意味は分かるが、別の読みが先に浮かぶ・語が足りない）は 13 です。残りは、助詞や言い方（「する」と「している」、「そば」と「横」、「見る」と「表示」、「文」と「テキスト」）のほかは ja と同じでした。
+- **X の判定と違う所**: X が ○ の 7 行を △ に、X が △ の 4 行（`card.alarm.atStart` の fr・es・it・pt-BR）を ○ にしました。
+- **訳は 1 つも替えていません。** 間違いは無く、はっきり良い iOS の決まった語も見つからなかったためです。
+
+△ の行（13）:
+
+| キー | 言語 | 訳 | 元を見ない逆翻訳 | 判定 | 理由 |
+| --- | --- | --- | --- | --- | --- |
+| `card.source.margin` | de | Kartenrand | カードの縁〔「地図の縁」とも読める。「余白」より「ふち」に読める〕 | △ | 「地図の縁」が先に浮かぶ。直さない理由は下の 1 |
+| `card.margin` | de | Rand | 縁〔「余白」とも読める〕 | △ | 「ふち」が先に浮かぶが、すぐ下が書ける所なので「余白」と分かる |
+| `kit.budget.page.dayCard` | de | Rand der Tageskarte (%@) | 日のカードの縁（%@）〔「余白」より「ふち」に読める〕 | △ | 同じ。日付が付き、ページの名前と並ぶので「余白」と分かる |
+| `kit.budget.page.eventCard` | de | Rand einer Terminkarte | ある予定のカードの縁〔「余白」とも読める〕 | △ | 同じ |
+| `card.toDayPage` | fr | Aller à la page du jour | その日のページへ行く〔「今日のページへ行く」とも読める〕 | △ | page du jour は「今日のページ」とも読める。カードの題がその日の日付なので分かる。下の 2 |
+| `card.source.day` | fr | Page du jour | その日のページ〔「今日のページ」とも読める〕 | △ | 同じ。Page du mois・Page de la semaine と並ぶ札なので分かる。今のアプリの日のページの語 |
+| `card.nowHere` | zh-Hans | 现在到这里 | 今ここまで来た〔「現在はここまで」とも読める〕 | △ | ja は「いまここ」（今の場所の印）。訳は「今ここまで来た」（進み）。長いメモの今の節の印として、指す所は同じ |
+| `card.nowHere` | zh-Hant | 現在到這裡 | 今ここまで来た〔「現在はここまで」とも読める〕 | △ | 同じ |
+| `card.unlinked` | fr | Écriture manuscrite sans évènement | 予定の無い手書き | △ | 「結び先」の語が無い。en（Handwriting Without an Event）と同じ形。カードの中の節の名前で、意味は通る |
+| `card.unlinked` | de | Handschrift ohne Termin | 予定の無い手書き | △ | 同じ |
+| `card.unlinked` | es | Escritura a mano sin evento | 予定の無い手書き | △ | 同じ |
+| `card.unlinked` | it | Scrittura a mano senza evento | 予定の無い手書き | △ | 同じ |
+| `card.unlinked` | pt-BR | Escrita à mão sem evento | 予定の無い手書き | △ | 同じ |
+
+○ にしたが、別の読みを書き留めた行（14）:
+
+| キー | 言語 | 訳 | 元を見ない逆翻訳 | 判定 | 理由 |
+| --- | --- | --- | --- | --- | --- |
+| `card.alarm.atStart` | fr | À l’heure de l’évènement | 予定の時刻に | ○ | iOS のカレンダーの字。「予定の時刻に知らせる」で、ja の「開始時刻」と同じ知らせ（X は △） |
+| `card.alarm.atStart` | es | A la hora del evento | 予定の時刻に | ○ | 同じ |
+| `card.alarm.atStart` | it | All’ora dell’evento | 予定の時刻に | ○ | 同じ |
+| `card.alarm.atStart` | pt-BR | Na hora do evento | 予定の時刻に | ○ | 同じ |
+| `card.alarm.atStart` | ko | 시작 시간 | 開始の時刻〔「始まる時に」とも、欄の見出しの「開始時刻」とも読める〕 | ○ | ja の「開始時刻」も同じ 2 通りに読める。予定のカードでは、ベルの印の横に出る |
+| `card.openInMaps` | ko | 지도에서 열기 | 「マップ」で開く〔「地図で開く」とも読める。引用の印が無い〕 | ○ | iOS のカレンダーの字そのまま |
+| `card.chip.now` | it | Ora | 今〔「時刻」「1 時間」とも読める〕 | ○ | iOS のカレンダーの読み上げの「今」の字（Ora）。札は時刻と題のすぐ下に出る |
+| `card.contents` | es | Índice | 目次〔「索引」とも読める〕 | ○ | 目次のふつうの語。iOS の「目次」は Tabla de contenido・Contenido（es）、Indice（it）、Índice（pt-BR） |
+| `card.contents` | it | Indice | 目次〔「索引」とも読める〕 | ○ | 同じ |
+| `card.contents` | pt-BR | Índice | 目次〔「索引」とも読める〕 | ○ | 同じ |
+| `card.showAllEvents` | fr | Touchez pour afficher tous les évènements | 触ると全部の予定を表示 | ○ | Toucher は iOS の「タップする」の語 |
+| `card.toDayPage` | de | Zur Tagesseite | 日のページへ | ○ | 「この」が無い。カードの題がその日の日付なので分かる |
+| `card.alarm.before` | de | %@ vorher | その %@ 前 | ○ | 「その」は vorher の形から。%@ には「15 Minuten」が入る |
+| `card.alarm.after` | de | %@ danach | その %@ 後 | ○ | 同じ |
+
+数（複数形の組を 1 行にした 47 行 × 8 言語。31.10 と同じ数え方）:
+
+| 言語 | ○ | △ | × |
+| --- | --- | --- | --- |
+| zh-Hans | 46 | 1 | 0 |
+| zh-Hant | 46 | 1 | 0 |
+| ko | 47 | 0 | 0 |
+| fr | 44 | 3 | 0 |
+| de | 42 | 5 | 0 |
+| es | 46 | 1 | 0 |
+| it | 46 | 1 | 0 |
+| pt-BR | 46 | 1 | 0 |
+| **計** | **363** | **13** | **0** |
+
+**X の △ をもう一度見た結果**（語は手元の iOS 27.2 の字の表で確かめた。幅は 31.11 と同じ測り方）:
+
+1. **de の `card.source.margin`（Kartenrand）**: 紙だけで読むと「地図の縁」が先に浮かびました。Rand der Karte にしても Karte は「地図」と読めるので、直した事になりません。今のコードでは、この札が出るのは日のカードの「結び先の無い手書き」の節だけで、いつも**予定の**カードの余白です（日のカードの余白は節になっていて札が付かない。予定のカードの「そばに書いたこと」は週・日のページだけを読む）。だから替えるなら **Rand der Terminkarte**（「予定のカードの余白」。120 pt、置き場 140 pt）が、いちばんはっきりします。ja の「カードの余白」より狭い言い方になり、後で日のカードの余白にも同じ札を付けると合わなくなるので、この枝では替えていません。
+2. **`card.toDayPage` の長さ**: en 156・fr 154・it 153 pt で、置き場の 153 pt ぎりぎりです。字は切れませんが、左の札（予定 n・写真 n など）が 1 段に 1 つずつ、4〜5 段に積まれます（31.11 の絵）。de（105 pt）は 3 段です。訳の間違いではないので替えていません。短くするなら en は Go to Day Page（110 pt）、fr は Page de ce jour（110 pt。「今日のページ」とも読めなくなる）。字を替えずに、札の下の段へボタンを移す直し（役 D のコード）でも直ります。
+3. **pt-BR の `card.openInMaps`（Abrir no app Mapas）**: iOS のカレンダーの字は Abrir no App Mapas で、App を小文字にしただけです（アプリの今の字は「app Ajustes」「app Calendário」）。短い Abrir no Mapas（108 pt）は iOS の字の表に無いので使いません。いちばん狭い iPhone で 2 行に折れるだけで、切れません。このまま。
+4. **目次（`card.contents`）**: iOS の字は fr が Table des matières、es が Tabla de contenido・Contenido です。今の Sommaire・Índice も同じ意味で、短く、目次とだけ読めたので替えていません。
+
+### 31.14 後から足された 8 キー（設定 › 表示・昔の終日の欄の手書き・項目のメニュー・写真の見本、2026-12-23、枝 `r18-w-xt2`）
+
+役 X が訳した後に、役 S（`relief.*` 5 つ・`demo.card.*` 2 つ）と役 F（`item.menu.dayContents`）が足したキーの、8 言語の訳＝64 行です。これで lint の L-2（705 キー）と `LocalizationBundleTests` が緑になりました。役 B（`band.*`）と役 Y（`day.spoken.*`）のキーは、まだこの節に入っていません。
+
+> **元を見ない逆翻訳は、まだです。** 下の訳し戻しと判定は、訳を書いた同じ役の物です。訳だけを並べ替えた紙はリードに渡しました（リポジトリには入れていない）。**母語の人の確認でもありません。**
+
+**`relief.header`**（app-S。`Views/ReliefSettingsSection.swift`）
+
+- ja: 表示
+- en: Display
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 显示 | 表示 | ○ |
+| zh-Hant | 顯示 | 表示 | ○ |
+| ko | 화면 표시 | 画面の表示 | ○ |
+| fr | Affichage | 表示 | ○ |
+| de | Anzeige | 表示 | ○（「広告」の意味もあるが、iOS の設定の「画面表示と明るさ」が Anzeige & Helligkeit） |
+| es | Visualización | 表示 | ○ |
+| it | Visualizzazione | 表示 | ○ |
+| pt-BR | Exibição | 表示 | ○ |
+
+**`relief.title`**（app-S。`Views/ReliefSettingsSection.swift`）
+
+- ja: 立体のマス
+- en: Raised Cells
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 立体格子 | 立体のマス | ○ |
+| zh-Hant | 立體格子 | 立体のマス | ○ |
+| ko | 입체 칸 | 立体のマス | ○ |
+| fr | Cases en relief | 浮き出たマス | ○ |
+| de | Felder mit 3D-Effekt | 3D の効果のあるマス | ○（「浮き出た」の erhaben は「崇高な」とも読めるので使わない） |
+| es | Casillas en relieve | 浮き出たマス | ○ |
+| it | Caselle in rilievo | 浮き出たマス | ○ |
+| pt-BR | Células em relevo | 浮き出たマス | ○ |
+
+**`relief.footer`**（app-S。`Views/ReliefSettingsSection.swift`）
+
+- ja: オンにすると、予定や手書きのある日と、週・日のページの予定が、浮いた板に見えます。色も落ち着いた色合いになります。オフにすると、今までの平らな紙と色に戻ります。日や予定を押すとその中身が開くのは、オフでも同じです。この設定は端末ごとです。
+- en: When this is on, days with events or handwriting, and the events on week and day pages, look like raised tiles, in calmer colors. When it is off, the paper is flat and in the colors of before. Tapping a day or an event opens its contents either way. This setting is for this device only.
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 打开后，有日程或手写内容的日期，以及周、日页面上的日程，看起来会像浮起的方块，颜色也会变得柔和沉稳。关闭后，会恢复为以前的平面纸张和颜色。无论打开还是关闭，轻点日期或日程都会打开其内容。此设置按设备分别保存。 | オンにすると、予定や手書きのある日付と、週・日のページの予定が、浮いた四角のように見え、色も柔らかく落ち着いた色になる。オフにすると、前の平らな紙と色に戻る。オンでもオフでも、日付や予定を軽く押すとその中身が開く。この設定は装置ごとに保存される。 | ○ |
+| zh-Hant | 開啟後，有行程或手寫內容的日期，以及週、日頁面上的行程，看起來會像浮起的方塊，顏色也會變得柔和沉穩。關閉後，會恢復為以前的平面紙張和顏色。無論開啟或關閉，點一下日期或行程都會打開其內容。此設定依裝置分別儲存。 | オンにすると、予定や手書きのある日付と、週・日のページの予定が、浮いた四角のように見え、色も柔らかく落ち着いた色になる。オフにすると、前の平らな紙と色に戻る。オンでもオフでも、日付や予定を 1 回押すとその中身が開く。この設定は装置ごとに保存される。 | ○ |
+| ko | 켜면 일정이나 손글씨가 있는 날과 주·일 페이지의 일정이 떠 있는 판처럼 보여요. 색도 차분한 색조로 바뀌어요. 끄면 지금까지의 평평한 종이와 색으로 돌아가요. 날짜나 일정을 누르면 그 내용이 열리는 것은 꺼도 똑같아요. 이 설정은 기기마다 따로 저장해요. | オンにすると、予定や手書きのある日と、週・日のページの予定が、浮いている板のように見えます。色も落ち着いた色調に変わります。オフにすると、今までの平らな紙と色に戻ります。日付や予定を押すとその中身が開くのは、オフでも同じです。この設定は機器ごとに別々に保存します。 | ○ |
+| fr | Si cette option est activée, les jours avec des évènements ou de l’écriture manuscrite, ainsi que les évènements des pages de la semaine et du jour, ressemblent à des tuiles en relief, dans des couleurs plus sobres. Si elle est désactivée, le papier redevient plat et retrouve ses couleurs d’avant. Dans les deux cas, toucher un jour ou un évènement ouvre son contenu. Ce réglage est propre à chaque appareil. | このオプションがオンなら、予定か手書きのある日と、週と日のページの予定が、浮き出たタイルに似て、より落ち着いた色になる。オフなら、紙はまた平らになり、前の色に戻る。どちらの場合も、日か予定に触れるとその中身が開く。この設定は機器ごとの物。 | ○ |
+| de | Wenn dies aktiviert ist, sehen Tage mit Terminen oder Handschrift sowie die Termine auf Wochen- und Tagesseiten wie leicht angehobene Kacheln aus, und die Farben sind ruhiger. Wenn es deaktiviert ist, ist das Papier wieder flach und hat die bisherigen Farben. In beiden Fällen öffnet ein Tippen auf einen Tag oder Termin dessen Inhalt. Diese Einstellung gilt pro Gerät. | これがオンの時、予定か手書きのある日と、週・日のページの予定は、少し持ち上がったタイルのように見え、色はより落ち着く。オフの時、紙はまた平らで、今までの色。どちらの場合も、日か予定を軽く押すとその中身が開く。この設定は機器ごとに効く。 | ○ |
+| es | Si está activado, los días con eventos o escritura a mano, y los eventos de las páginas de la semana y del día, parecen placas en relieve, con colores más sobrios. Si está desactivado, el papel vuelve a ser plano y a tener los colores de antes. En ambos casos, al tocar un día o un evento se abre su contenido. Este ajuste es propio de cada dispositivo. | オンなら、予定や手書きのある日と、週と日のページの予定が、浮き出た板のように見え、より落ち着いた色になる。オフなら、紙はまた平らになり、前の色になる。どちらの場合も、日か予定に触れるとその中身が開く。この設定は機器ごとの物。 | ○ |
+| it | Se è attivo, i giorni con eventi o scrittura a mano e gli eventi delle pagine della settimana e del giorno sembrano tessere in rilievo, con colori più sobri. Se è disattivo, la carta torna piatta e con i colori di prima. In entrambi i casi, toccando un giorno o un evento se ne apre il contenuto. Questa impostazione vale per ogni singolo dispositivo. | オンなら、予定や手書きのある日と、週と日のページの予定が、浮き出たタイルのように見え、より落ち着いた色になる。オフなら、紙は平らに、前の色に戻る。どちらの場合も、日か予定に触れるとその中身が開く。この設定は 1 台ごとに効く。 | ○ |
+| pt-BR | Quando ativado, os dias com eventos ou escrita à mão e os eventos das páginas da semana e do dia parecem blocos em relevo, com cores mais sóbrias. Quando desativado, o papel volta a ser plano e a ter as cores de antes. Nos dois casos, tocar em um dia ou em um evento abre o conteúdo dele. Este ajuste é de cada dispositivo. | オンの時、予定や手書きのある日と、週と日のページの予定が、浮き出たブロックのように見え、より落ち着いた色になる。オフの時、紙はまた平らになり、前の色になる。どちらの場合も、日か予定に触れるとその中身が開く。この設定は機器ごとの物。 | ○ |
+
+**`relief.bandRestore.title`**（app-S。`Views/ReliefSettingsSection.swift`）
+
+- ja: 以前の終日欄の手書きを戻す
+- en: Bring Back Old All-Day Handwriting
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 将以前的手写内容移回全天栏 | 以前の手書きを終日の欄へ移し戻す | ○（恢复は「回復」にも読めるので「移し戻す」） |
+| zh-Hant | 將以前的手寫內容移回整天欄 | 以前の手書きを終日の欄へ移し戻す | ○（同じ） |
+| ko | 이전 종일 칸의 손글씨 되돌리기 | 以前の終日の欄の手書きを戻す | ○ |
+| fr | Rétablir l’ancienne écriture manuscrite de « Journée entière » | 「終日」の昔の手書きを元に戻す | ○ |
+| de | Frühere Handschrift aus „Ganztägig“ zurückholen | 「終日」の前の手書きを取り戻す | ○ |
+| es | Recuperar la escritura a mano antigua de la zona de todo el día | 終日の部分の昔の手書きを取り戻す | ○ |
+| it | Ripristina la vecchia scrittura a mano di “Tutto il giorno” | 「終日」の昔の手書きを元に戻す | ○ |
+| pt-BR | Restaurar a escrita à mão antiga da área de dia inteiro | 終日の部分の昔の手書きを元に戻す | ○ |
+
+**`relief.bandRestore.text`**（app-S。`Views/ReliefSettingsSection.swift`）
+
+- ja: 昔の版で終日の欄に書いた手書きは、今は週や日のページの 0:00 のあたりにあります。そのページを開くと、終日の欄に「戻す」の行が出ます。もう 1 台も 1.8 にしてから押してください。1.7 までの端末では元の場所から消え、戻した先の欄は見えません。
+- en: Handwriting from the all-day area of an older version is now near 0:00 on the week or day page. Open that page, and a line in the all-day area offers to bring it back. Update your other device to 1.8 before you tap it: on a device with 1.7 or earlier, the handwriting leaves its old place and the all-day area it moves to is not shown.
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 用旧版本写在全天栏的手写内容，现在位于周页面或日页面的 0:00 附近。打开该页面后，全天栏中会出现一行，可将其移回。请先将另一台设备也更新到 1.8，再轻点该行：在使用 1.7 或更早版本的设备上，手写内容会从原来的位置消失，也不会显示在全天栏中。 | 古い版で終日の欄に書いた手書きは、今は週のページか日のページの 0:00 の近くにある。そのページを開くと、終日の欄に、移し戻せる 1 行が出る。先にもう 1 台も 1.8 に更新してから、その行を軽く押してください。1.7 かそれより古い版の装置では、手書きは元の場所から消え、終日の欄にも表示されない。 | △（最後の文は ja と少し違う（下の 2）） |
+| zh-Hant | 用舊版本寫在整天欄的手寫內容，現在位於週頁面或日頁面的 0:00 附近。打開該頁面後，整天欄中會出現一行，可將其移回。請先將另一部裝置也更新到 1.8，再點一下該行：在使用 1.7 或更早版本的裝置上，手寫內容會從原來的位置消失，也不會顯示在整天欄中。 | 古い版で終日の欄に書いた手書きは、今は週のページか日のページの 0:00 の近くにある。そのページを開くと、終日の欄に、移し戻せる 1 行が出る。先にもう 1 台も 1.8 に更新してから、その行を 1 回押してください。1.7 かそれより古い版の装置では、手書きは元の場所から消え、終日の欄にも表示されない。 | △（最後の文は ja と少し違う（下の 2）） |
+| ko | 이전 버전에서 종일 칸에 쓴 손글씨는 지금 주 페이지나 일 페이지의 0:00 근처에 있어요. 그 페이지를 열면 종일 칸에 손글씨를 되돌리는 줄이 나타나요. 다른 기기도 1.8로 업데이트한 다음에 눌러 주세요. 1.7 이하 버전의 기기에서는 손글씨가 원래 자리에서 사라지고, 종일 칸에도 보이지 않아요. | 前の版で終日の欄に書いた手書きは、今は週のページか日のページの 0:00 の近くにあります。そのページを開くと、終日の欄に手書きを戻す行が出ます。ほかの機器も 1.8 に更新した後で押してください。1.7 以下の版の機器では、手書きは元の場所から消え、終日の欄にも見えません。 | △（最後の文は ja と少し違う（下の 2）） |
+| fr | L’écriture manuscrite ajoutée dans la zone « Journée entière » avec une ancienne version se trouve maintenant vers 0:00 sur la page de la semaine ou du jour. Ouvrez cette page : une ligne de la zone « Journée entière » propose de l’y remettre. Mettez d’abord votre autre appareil à jour vers la version 1.8, puis touchez cette ligne : sur un appareil avec la version 1.7 ou une version antérieure, l’écriture manuscrite disparaît de son ancien emplacement et n’apparaît pas non plus dans la zone « Journée entière ». | 古い版で「終日」の部分に足した手書きは、今は週か日のページの 0:00 のあたりにある。そのページを開くと、「終日」の部分の 1 行が、そこへ戻すことを勧める。先にもう 1 台を 1.8 に更新し、それからその行に触れる。1.7 かそれより前の版の機器では、手書きは前の場所から消え、「終日」の部分にも出ない。 | △（最後の文は ja と少し違う（下の 2）） |
+| de | Handschrift, die mit einer älteren Version im Bereich „Ganztägig“ geschrieben wurde, steht jetzt in der Nähe von 0:00 auf der Wochen- oder Tagesseite. Öffnen Sie diese Seite: Eine Zeile im Bereich „Ganztägig“ bietet an, die Handschrift zurückzuholen. Aktualisieren Sie zuerst auch Ihr anderes Gerät auf Version 1.8 und tippen Sie erst dann auf die Zeile: Auf einem Gerät mit Version 1.7 oder älter verschwindet die Handschrift von ihrer bisherigen Stelle und wird auch im Bereich „Ganztägig“ nicht angezeigt. | 古い版で「終日」の部分に書いた手書きは、今は週か日のページの 0:00 の近くにある。そのページを開くと、「終日」の部分の 1 行が、手書きを取り戻すことを勧める。先にもう 1 台も 1.8 に更新し、その後で初めてその行を軽く押す。1.7 かそれより古い版の機器では、手書きは今までの場所から消え、「終日」の部分にも表示されない。 | △（最後の文は ja と少し違う（下の 2）） |
+| es | La escritura a mano hecha en la zona de todo el día con una versión anterior está ahora cerca de las 0:00 en la página de la semana o del día. Abra esa página: una línea de la zona de todo el día le ofrece devolverla allí. Antes de tocar esa línea, actualice también su otro dispositivo a la versión 1.8: en un dispositivo con la versión 1.7 o anterior, la escritura a mano desaparece de donde estaba y tampoco se muestra en la zona de todo el día. | 前の版で終日の部分に書いた手書きは、今は週か日のページの 0:00 の近くにある。そのページを開くと、終日の部分の 1 行が、そこへ戻すことを勧める。その行に触れる前に、もう 1 台も 1.8 に更新してください。1.7 かそれより前の版の機器では、手書きは元の場所から消え、終日の部分にも表示されない。 | △（最後の文は ja と少し違う（下の 2）） |
+| it | La scrittura a mano fatta nell’area “Tutto il giorno” con una versione precedente si trova ora vicino alle 0:00 nella pagina della settimana o del giorno. Apra quella pagina: una riga dell’area “Tutto il giorno” propone di riportarla lì. Prima di toccare la riga, aggiorni alla versione 1.8 anche l’altro dispositivo: su un dispositivo con la versione 1.7 o precedente, la scrittura a mano scompare da dove si trovava e non compare nemmeno nell’area “Tutto il giorno”. | 前の版で「終日」の部分に書いた手書きは、今は週か日のページの 0:00 の近くにある。そのページを開くと、「終日」の部分の 1 行が、そこへ戻すことを勧める。その行に触れる前に、もう 1 台も 1.8 に更新してください。1.7 かそれより前の版の機器では、手書きは元の場所から消え、「終日」の部分にも出ない。 | △（最後の文は ja と少し違う（下の 2）） |
+| pt-BR | A escrita à mão feita na área de dia inteiro com uma versão anterior está agora perto das 0:00 na página da semana ou do dia. Abra essa página: uma linha da área de dia inteiro oferece levá-la de volta para lá. Antes de tocar nessa linha, atualize também o outro dispositivo para a versão 1.8: em um dispositivo com a versão 1.7 ou anterior, a escrita à mão some de onde estava e também não aparece na área de dia inteiro. | 前の版で終日の部分に書いた手書きは、今は週か日のページの 0:00 の近くにある。そのページを開くと、終日の部分の 1 行が、そこへ戻すことを勧める。その行に触れる前に、もう 1 台も 1.8 に更新してください。1.7 かそれより前の版の機器では、手書きは元の場所から消え、終日の部分にも出ない。 | △（最後の文は ja と少し違う（下の 2）） |
+
+**`item.menu.dayContents`**（app-F。`Views/PaperItemMenu.swift`）
+
+- ja: この日の中身
+- en: Contents of This Day
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 这一天的内容 | この日の内容 | ○ |
+| zh-Hant | 這一天的內容 | この日の内容 | ○ |
+| ko | 이날의 내용 | この日の内容 | ○ |
+| fr | Contenu de ce jour | この日の内容 | ○ |
+| de | Inhalt dieses Tages | この日の内容 | ○ |
+| es | Contenido de este día | この日の内容 | ○ |
+| it | Contenuto di questo giorno | この日の内容 | ○ |
+| pt-BR | Conteúdo deste dia | この日の内容 | ○ |
+
+**`demo.card.place`**（app-S。`Support/ScreenshotRelief.swift`）
+
+- ja: みどり公民館 2 階
+- en: Green Hall, 2nd floor
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | 绿色会馆 2 楼 | 緑色会館 2 階 | ○ |
+| zh-Hant | 綠色會館 2 樓 | 緑色会館 2 階 | ○ |
+| ko | 초록회관 2층 | 緑会館 2 階 | ○ |
+| fr | Salle Verte, 2e étage | 緑の会場、2 階（フランスの数え方では 3 階） | ○（架空の場所。字の「2」をそろえた） |
+| de | Grüner Saal, 2. Stock | 緑の広間、2 階（ドイツの数え方では 3 階） | ○（同じ） |
+| es | Salón Verde, 2.º piso | 緑の広間、2 階 | ○ |
+| it | Sala Verde, 2º piano | 緑の部屋、2 階（イタリアの数え方では 3 階） | ○（同じ） |
+| pt-BR | Salão Verde, 2º andar | 緑の広間、2 階（ブラジルの数え方では 3 階） | ○（同じ） |
+
+**`demo.card.memo`**（app-S。`Support/ScreenshotRelief.swift`）
+
+- ja: ■ 持ち物／・筆記用具と資料／・去年の写真 ■ 進め方／10:00 はじめのあいさつ／10:15 去年のふり返り。うまくいった所と、次に直したい所を 1 つずつ出し合います。／10:45 今年の分担を決める ■ 決めたい事／・日にちと集まる時刻／・お弁当の数／・雨の時の場所 ■ 終わったら／会場のかぎを返して、写真をみんなに送ります。次の集まりは来月の第 1 週の予定です。
+- en: ■ What to bring／- Pens and the handout／- Last year’s photos ■ Plan／10:00 Welcome／10:15 Look back at last year. Everyone names one thing that went well and one thing to change.／10:45 Share out this year’s jobs ■ To decide／- The date and the meeting time／- How many lunches／- Where to go if it rains ■ Afterwards／Return the key to the hall and send the photos to everyone. The next meeting is in the first week of next month.
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| zh-Hans | ■ 携带物品／- 文具和资料／- 去年的照片 ■ 流程／10:00 开场问候／10:15 回顾去年。每人说一件做得好的事，以及一件下次想改进的事。／10:45 决定今年的分工 ■ 要决定的事／- 日期和集合时间／- 盒饭的数量／- 下雨时的地点 ■ 结束后／归还会场的钥匙，把照片发给大家。下次聚会预定在下个月的第 1 周。 | ■ 持って行く物／- 文具と資料／- 去年の写真 ■ 流れ／10:00 開会のあいさつ／10:15 去年をふり返る。1 人ずつ、うまくいった事を 1 つと、次に直したい事を 1 つ言う。／10:45 今年の分担を決める ■ 決める事／- 日にちと集合の時刻／- 弁当の数／- 雨の時の場所 ■ 終わった後／会場のかぎを返し、写真をみんなに送る。次の集まりは来月の第 1 週の予定。 | ○ |
+| zh-Hant | ■ 攜帶物品／- 文具和資料／- 去年的照片 ■ 流程／10:00 開場問候／10:15 回顧去年。每人說一件做得好的事，以及一件下次想改進的事。／10:45 決定今年的分工 ■ 要決定的事／- 日期和集合時間／- 便當的數量／- 下雨時的地點 ■ 結束後／歸還會場的鑰匙，把照片傳給大家。下次聚會預定在下個月的第 1 週。 | ■ 持って行く物／- 文具と資料／- 去年の写真 ■ 流れ／10:00 開会のあいさつ／10:15 去年をふり返る。1 人ずつ、うまくいった事を 1 つと、次に直したい事を 1 つ言う。／10:45 今年の分担を決める ■ 決める事／- 日にちと集合の時刻／- 弁当の数／- 雨の時の場所 ■ 終わった後／会場のかぎを返し、写真をみんなに送る。次の集まりは来月の第 1 週の予定。 | ○ |
+| ko | ■ 준비물／- 필기구와 자료／- 작년 사진 ■ 진행 순서／10:00 시작 인사／10:15 작년 돌아보기. 잘된 점과 다음에 고치고 싶은 점을 하나씩 이야기해요.／10:45 올해 역할 정하기 ■ 정할 것／- 날짜와 모이는 시간／- 도시락 개수／- 비가 올 때의 장소 ■ 끝나면／모임 장소의 열쇠를 돌려주고 사진을 모두에게 보내요. 다음 모임은 다음 달 첫째 주에 할 예정이에요. | ■ 準備する物／- 筆記具と資料／- 去年の写真 ■ 進める順／10:00 始まりのあいさつ／10:15 去年のふり返り。良かった所と次に直したい所を 1 つずつ話します。／10:45 今年の役割を決める ■ 決める事／- 日にちと集まる時刻／- お弁当の数／- 雨の時の場所 ■ 終わったら／集まった場所のかぎを返して、写真をみんなに送ります。次の集まりは来月の第 1 週にする予定です。 | ○ |
+| fr | ■ À apporter／- De quoi écrire et les documents／- Les photos de l’année dernière ■ Déroulement／10:00 Mot d’accueil／10:15 Retour sur l’année dernière. Chacun cite une chose réussie et une chose à améliorer.／10:45 Répartition des tâches de cette année ■ À décider／- La date et l’heure du rendez-vous／- Le nombre de paniers-repas／- Le lieu en cas de pluie ■ Après／Rendre la clé de la salle et envoyer les photos à tout le monde. La prochaine réunion est prévue la première semaine du mois prochain. | ■ 持って来る物／- 書く物と書類／- 去年の写真 ■ 進め方／10:00 歓迎のあいさつ／10:15 去年のふり返り。1 人ずつ、うまくいった事 1 つと、良くしたい事 1 つを挙げる。／10:45 今年の仕事の分担 ■ 決める事／- 集まる日と時刻／- お弁当の数／- 雨の時の場所 ■ その後／会場のかぎを返して、写真をみんなに送る。次の集まりは来月の第 1 週の予定。 | ○ |
+| de | ■ Mitbringen／- Schreibzeug und Unterlagen／- Fotos vom letzten Jahr ■ Ablauf／10:00 Begrüßung／10:15 Rückblick auf das letzte Jahr. Alle nennen eine Sache, die gut lief, und eine, die besser werden soll.／10:45 Aufgaben für dieses Jahr verteilen ■ Zu entscheiden／- Datum und Treffzeit／- Anzahl der Lunchpakete／- Ort bei Regen ■ Danach／Den Schlüssel zum Saal zurückgeben und die Fotos an alle schicken. Das nächste Treffen ist für die erste Woche des nächsten Monats geplant. | ■ 持って来る物／- 書く物と資料／- 去年の写真 ■ 流れ／10:00 あいさつ／10:15 去年のふり返り。全員が、うまくいった事を 1 つと、良くしたい事を 1 つ言う。／10:45 今年の仕事を分ける ■ 決める事／- 日にちと集まる時刻／- 弁当の数／- 雨の時の場所 ■ その後／会場のかぎを返して、写真を全員に送る。次の集まりは来月の第 1 週の予定。 | ○ |
+| es | ■ Qué llevar／- Algo para escribir y los documentos／- Las fotos del año pasado ■ Programa／10:00 Bienvenida／10:15 Repaso del año pasado. Cada persona dice una cosa que salió bien y otra que quiere mejorar.／10:45 Reparto de las tareas de este año ■ Por decidir／- La fecha y la hora de encuentro／- Cuántos almuerzos hacen falta／- El lugar si llueve ■ Al terminar／Devolver la llave del salón y enviar las fotos a todos. La próxima reunión está prevista para la primera semana del mes que viene. | ■ 持って行く物／- 何か書く物と書類／- 去年の写真 ■ 進行／10:00 歓迎／10:15 去年のふり返り。1 人ずつ、うまくいった事 1 つと、良くしたい事をもう 1 つ言う。／10:45 今年の仕事の分担 ■ これから決める事／- 集まる日と時刻／- 昼食がいくつ要るか／- 雨の時の場所 ■ 終わったら／会場のかぎを返して、写真をみんなに送る。次の集まりは来月の第 1 週の予定。 | ○ |
+| it | ■ Cosa portare／- Il necessario per scrivere e i documenti／- Le foto dell’anno scorso ■ Programma／10:00 Saluti iniziali／10:15 Uno sguardo all’anno scorso. Ognuno dice una cosa andata bene e una da migliorare.／10:45 Divisione dei compiti di quest’anno ■ Da decidere／- La data e l’ora del ritrovo／- Quanti pranzi al sacco servono／- Il luogo in caso di pioggia ■ Alla fine／Restituire la chiave della sala e inviare le foto a tutti. Il prossimo incontro è previsto per la prima settimana del mese prossimo. | ■ 持って行く物／- 書くのに要る物と書類／- 去年の写真 ■ 進行／10:00 始めのあいさつ／10:15 去年をふり返る。1 人ずつ、うまくいった事 1 つと、良くする事 1 つを言う。／10:45 今年の仕事の分担 ■ 決める事／- 集まる日と時刻／- 弁当がいくつ要るか／- 雨の時の場所 ■ 最後に／会場のかぎを返して、写真をみんなに送る。次の集まりは来月の第 1 週の予定。 | ○ |
+| pt-BR | ■ O que levar／- Material para escrever e os documentos／- As fotos do ano passado ■ Programação／10:00 Boas-vindas／10:15 Revisão do ano passado. Cada pessoa diz uma coisa que deu certo e uma que quer melhorar.／10:45 Divisão das tarefas deste ano ■ A decidir／- A data e o horário do encontro／- A quantidade de marmitas／- O local em caso de chuva ■ Depois／Devolver a chave do salão e enviar as fotos a todos. O próximo encontro está previsto para a primeira semana do mês que vem. | ■ 持って行く物／- 書く物と書類／- 去年の写真 ■ 進行／10:00 歓迎／10:15 去年のふり返り。1 人ずつ、うまくいった事 1 つと、良くしたい事 1 つを言う。／10:45 今年の仕事の分担 ■ 決める事／- 集まる日と時刻／- 弁当の数／- 雨の時の場所 ■ その後／会場のかぎを返して、写真をみんなに送る。次の集まりは来月の第 1 週の予定。 | ○ |
+
+**決めた事**
+
+1. **「立体のマス」**は、マスの語（§8 の 1: 格子・칸・case・Feld・casilla・casella・célula）に「立体」「浮き出た」を付けました。en は Raised Cells です。
+2. **`relief.bandRestore.text` の最後の文**: ja は「戻した先の欄は見えません」、en は the all-day area it moves to is not shown ですが、1.7 までの端末でも終日の欄そのもの（終日の予定）は見えます。見えないのは戻した手書きです（契約 §4 の K-8 の句も「終日の欄とカードの手書きは見えません（消えません）」）。だから 8 言語は「終日の欄にも表示されません」と書きました（△ は ja と字の意味が少し違う印）。ja と en の字は、この枝では替えていません。
+3. **「戻す」の行**の名前は、引用符で引いていません（en と同じ）。その行の字（役 B の `band.restore.*`）の訳がまだ無いためです。
+4. **`demo.card.memo`** は、見出しの「■」4 つ・項目の「- 」・時刻「10:00」の形を、全部の言葉でそろえました。`ReliefShotsTests` が、10 言語とも行の並び（見出し・項目・文・空の行）が ja と同じ事と、目次と時刻が出る事を見ます。
+5. **長さ**（iPhone の幅 375 pt。31.11 と同じ測り方）: `relief.title` はどれも 1 行（いちばん長い de が 161 pt、置き場 250 pt）。`relief.bandRestore.title` は fr・de・es・it・pt-BR で 2 行に折れます（説明の行なので切れない）。`item.menu.dayContents` は it が 216 pt で、ほかは 175 pt 以下です。
+6. **絵で見た所**（iPhone のシミュレータ・iOS 27.2、10 言語、試しのコードはリポジトリに入れていない）: 設定の「表示」の節（幅 375 pt）は、名前の行と説明の全部の字が切れずに出ました。いちばん長い説明は fr と de の `relief.bandRestore.text` で、11 行です。見本の予定のカード（幅 355 pt）は、目次が 4 つ、時刻が 3 つ、「いまここ」の札が 2 つ目の節に、どの言語でも出ました。場所の字は en・fr・de・es・it・pt-BR で 2 行に折れます。**見ていない物**: 項目を長押しした時のメニュー（`item.menu.dayContents`）の絵、大きい文字の設定、iPad の絵。
