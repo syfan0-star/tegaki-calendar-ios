@@ -107,6 +107,11 @@ struct DayCardEvent: Equatable, Identifiable {
     var memo: CardMemo?
     var cardPageId: String?
     var isPast: Bool
+    /// It can be edited (VoiceOver's action on its title).
+    var writable = false
+
+    /// VoiceOver's name of the event: its time and its title.
+    var spoken: String { timeText + ", " + title }
 
     static func make(_ event: LayoutEvent, facts: EventCardFacts?, now: Date, calendar: Calendar = DayKey.deviceCalendar,
                      locale: Locale = L.locale) -> DayCardEvent {
@@ -126,7 +131,8 @@ struct DayCardEvent: Equatable, Identifiable {
         return DayCardEvent(id: event.id, title: event.title, timeText: time, startText: event.allDay ? time : start,
                             colorHex: event.colorHex, allDay: event.allDay, line: parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} "),
                             location: facts?.location, coordinate: facts?.coordinate, memo: memo,
-                            cardPageId: facts?.cardPageId(), isPast: event.end <= now && event.start < now)
+                            cardPageId: facts?.cardPageId(), isPast: event.end <= now && event.start < now,
+                            writable: facts?.writable ?? false)
     }
 }
 
@@ -139,6 +145,8 @@ struct DayCardActions {
     var openDayPage: () -> Void = {}
     /// 「開く ›」: the event card of the event.
     var openEvent: (String) -> Void = { _ in }
+    /// VoiceOver's 「予定を編集」 on an event's title (§3.15).
+    var edit: (String) -> Void = { _ in }
     /// A time of a memo was pressed: close the card and go to that minute of the day page.
     var goToTime: (DayKey, Int) -> Void = { _, _ in }
     /// 「元のページで見る」.
@@ -219,7 +227,7 @@ struct DayCardView<Margin: View>: View {
             }
             CardInkSection(title: L.text("card.thisPage"), groups: ink.thisPage.map { [$0] } ?? [], large: true,
                            onShowSource: actions.showSource)
-            CardInkSection(title: L.text("card.otherPages"), groups: ink.otherPages, onShowSource: actions.showSource)
+            CardInkSection(title: L.text("card.otherPages"), groups: ReliefFeatures.gatherOtherPages ? ink.otherPages : [], onShowSource: actions.showSource)
             if !items.isEmpty {
                 CardItemsSection(items: items, imageSource: imageSource, actions: actions.items)
                     .cardMark(CardMark.items)
@@ -227,11 +235,13 @@ struct DayCardView<Margin: View>: View {
             CardInkSection(title: L.text("card.unlinked"),
                            groups: CardMarginOrphans.unlinked(ink.eventMargins, liveKeys: model.cardPageIds, moved: moved),
                            onShowSource: actions.showSource)
-            VStack(alignment: .leading, spacing: 10) {
-                CardMarginTitle(tools: marginTools)
-                margin()
+            if ReliefFeatures.cardInk {
+                VStack(alignment: .leading, spacing: 10) {
+                    CardMarginTitle(tools: marginTools)
+                    margin()
+                }
+                .cardMark(CardMark.margin)
             }
-            .cardMark(CardMark.margin)
             Button(L.text("card.toDayPage"), action: actions.openDayPage)
                 .cardButton()
                 .frame(maxWidth: .infinity)
@@ -367,9 +377,18 @@ struct DayCardView<Margin: View>: View {
                 CardPair(alignment: .firstTextBaseline) {
                     Text(event.timeText).font(.subheadline.monospacedDigit()).foregroundStyle(CardLook.ink2)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityHidden(true)
                     if !typeSize.isAccessibilitySize { openButton(event) }
                 }
+                // VoiceOver (§3.15): the event is one element, its time and title, a button that opens its card; its editing is an action of it.
                 Text(event.title).font(.headline)
+                    .accessibilityLabel(event.spoken)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { actions.openEvent(event.id) }
+                    .accessibilityAction(named: Text(L.text("allday.bar.action.content"))) { actions.openEvent(event.id) }
+                    .accessibilityActions {
+                        if event.writable { Button(L.text("event.title.edit")) { actions.edit(event.id) } }
+                    }
                 if typeSize.isAccessibilitySize { openButton(event) }
                 if let line = event.line {
                     Text(line).font(.footnote).foregroundStyle(CardLook.ink2)
@@ -399,5 +418,6 @@ struct DayCardView<Margin: View>: View {
             .font(.subheadline)
             .buttonStyle(.borderless)
             .cardLink()
+            .accessibilityHidden(true) // the title is the button
     }
 }

@@ -16,7 +16,7 @@ struct ReliefTip: Tip {
     var id: String { "relief.card" }
 
     static var pressWords: String { L.text("relief.tip.press") }
-    static func pullWords(fingerWrites: Bool) -> String? { fingerWrites ? nil : L.text("relief.tip.pull") }
+    static func pullWords(fingerWrites: Bool) -> String? { fingerWrites || !ReliefFeatures.stopUp ? nil : L.text("relief.tip.pull") }
 
     var title: Text { Text(verbatim: Self.pressWords) }
     var message: Text? { Self.pullWords(fingerWrites: fingerWrites).map { Text(verbatim: $0) } }

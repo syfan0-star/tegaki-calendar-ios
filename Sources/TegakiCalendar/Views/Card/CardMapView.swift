@@ -31,7 +31,7 @@ struct CardMapView: View {
     var body: some View {
         if Self.shows(coordinate: coordinate, locationText: locationText) {
             VStack(alignment: .leading, spacing: 6) {
-                if sample {
+                if sample, ReliefFeatures.map {
                     CardSampleMap()
                         .frame(height: height)
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -67,7 +67,8 @@ struct CardMapView: View {
     private var place: CardMapLoader.Place { CardMapLoader.Place(coordinate: coordinate, text: locationText) }
 
     private func load(width: CGFloat) async {
-        guard !sample, width > 0 else { return }
+        // A release without the map (§8.5) asks nothing; 「マップで開く」 stays.
+        guard ReliefFeatures.map, !sample, width > 0 else { return }
         await loader.load(place) { place in
             await CardMaps.snapshot(coordinate: place, size: CGSize(width: width, height: height), scale: displayScale)
         }

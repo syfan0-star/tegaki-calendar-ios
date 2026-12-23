@@ -453,6 +453,21 @@ final class DayAccessibilityTests: XCTestCase {
         XCTAssertNil(place.accessibilityElements, "taken off the canvas: gone")
     }
 
+    /// The week and the day have no days' elements: their events and items are given where VoiceOver finds them all the same.
+    func testAPageWithoutDaysIsGivenByTheClearViewToo() throws {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: 500)), canvas = AnsweringCanvas(frame: host.bounds)
+        host.addSubview(canvas)
+        canvas.answer = []
+        let make = PaperItemRouting.elements(base: { items, zoom, container in
+            EventAccessibility.elements(items, zoom: zoom, container: container) { _, _ in true }
+        }, items: PaperItemDragController())
+        canvas.accessibilityElements = make([item("e1", CGRect(x: 10, y: 10, width: 20, height: 10))], 1, canvas)
+        let place = try XCTUnwrap(host.subviews.compactMap { $0 as? SpokenPaperView }.first)
+        let given = try XCTUnwrap(place.accessibilityElements?.first as? UIAccessibilityElement)
+        XCTAssertTrue(given.accessibilityContainer as AnyObject? === place)
+        XCTAssertEqual(canvas.accessibilityElements?.count, 0, "the canvas itself gives only its lines")
+    }
+
     /// VoiceOver goes to a day out of sight (a zoomed page): the paper comes to it by the least move, the element is told of once, and the
     /// view's coordinates stay the canvas's. A day in sight, the element of another view and a notice without one move nothing.
     func testThePaperFollowsVoiceOver() throws {

@@ -147,6 +147,21 @@ final class ReliefWiringTests: XCTestCase {
                       "the screen hands read only and 「指でも書く」")
     }
 
+    /// §8.5: what a release may leave out is asked at its way in (each constant false takes it away, the rest stays).
+    func testEachPartCanBeLeftOut() throws {
+        let views = "Sources/TegakiCalendar/Views/"
+        for (file, line) in [("ReliefCanvas.swift", "!ReliefFeatures.stopUp || readOnly"),
+                             ("ReliefTip.swift", "fingerWrites || !ReliefFeatures.stopUp ? nil : L.text("),
+                             ("CalendarRootScreen.swift", "paths.band.isOn = { ReliefFeatures.bandInk &&"),
+                             ("Card/DayCardView.swift", "if ReliefFeatures.cardInk { VStack(alignment: .leading, spacing: 10) { CardMarginTitle(tools: marginTools)"),
+                             ("Card/EventCardView.swift", "if ReliefFeatures.cardInk { Section { margin()"),
+                             ("Card/DayCardView.swift", "groups: ReliefFeatures.gatherOtherPages ? ink.otherPages : []"),
+                             ("Card/CardMapView.swift", "if sample, ReliefFeatures.map {"),
+                             ("Card/CardMapView.swift", "guard ReliefFeatures.map, !sample, width > 0 else { return }")] {
+            XCTAssertTrue(try Self.code(views + file).contains(line), "\(file): \(line)")
+        }
+    }
+
     private final class Log {
         var screenTaps: [CGPoint] = []
         var opened: [ReliefTarget] = []

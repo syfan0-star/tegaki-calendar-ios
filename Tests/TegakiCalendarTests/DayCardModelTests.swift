@@ -83,6 +83,9 @@ final class DayCardModelTests: XCTestCase {
         let model = DayCardModel.make(day: day, events: [event], facts: ["a@1": facts], contents: DayContents())
         let row = model.events[0]
         XCTAssertEqual(row.line, "Hall \u{00B7} " + L.text("card.alarm.atStart"), "the place, then the first alarm")
+        XCTAssertEqual(row.spoken, EventCardModel.timeText(facts) + ", A", "VoiceOver's one element: the time, then the title")
+        XCTAssertTrue(row.writable)
+        XCTAssertFalse(DayCardModel.make(day: day, events: [event], contents: DayContents()).events[0].writable, "no facts: no editing offered")
         XCTAssertEqual(row.coordinate, CardCoordinate(latitude: 35.68, longitude: 139.76))
         XCTAssertEqual(row.memo?.blocks.first?.kind, .heading)
         XCTAssertEqual(row.cardPageId, facts.cardPageId())

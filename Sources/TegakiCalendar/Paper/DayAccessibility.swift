@@ -20,8 +20,8 @@ import UIKit
 // - The reading order: a cell's day first, then the events that begin in the cell, then the items in it, then the next day
 //   (`inCellOrder`; the events' order among themselves is `EventAccessibility`'s, the items' `ItemAccessibility`'s). A joined
 //   window: its middle page first, then by distance (`EventAccessibility.pageOrder`), as the events'.
-// - PencilKit answers for a canvas itself (its lines) and never gives the elements the app put on it, so the elements of a page
-//   with days are given by a clear view over the canvas (`SpokenPaperView`).
+// - PencilKit answers for a canvas itself (its lines) and never gives the elements the app put on it, so the elements of every
+//   page, with days or without, are given by a clear view over the canvas (`SpokenPaperView`).
 // - The week's and the day's heading: a date whose day has contents reads the same name, activates to the same card and has the
 //   same action, only while VoiceOver (or Switch Control) is on (`DaySpokenHeader`, an environment value; nil otherwise, and
 //   then the heading is as it was, its words included). A date without contents keeps today's name 「…（日表示へ）」 and goes to
@@ -351,14 +351,15 @@ struct DaySpokenDate: ViewModifier {
 ///
 /// PencilKit answers `accessibilityElements` of a `PKCanvasView` itself: its lines, each an element, and none when nothing is
 /// drawn. What the app sets there (`InkCanvasView`, R4-13) is kept but never read (iOS 27.2, seen with VoiceOver on: a month's
-/// events were not read, with lines on the page or without). So with days on the page the elements' container is this view, laid
-/// over the canvas with the canvas's own coordinates (its bounds begin at the content offset), and it answers with what the
-/// canvas was last given: the same list, gone when the canvas's is. The canvas's lines are read after it, as before.
+/// events were not read, with lines on the page or without). So on every page (the week's and the day's events and items too) the
+/// elements' container is this view, laid over the canvas with the canvas's own coordinates (its bounds begin at the content
+/// offset), and it answers with what the canvas was last given: the same list, gone when the canvas's is. The canvas's lines are
+/// read after it, as before.
 ///
 /// VoiceOver scrolls for an element only a scroll view above it, and the canvas lies beside this view: so the paper follows the
 /// element VoiceOver goes to here (`focusCame`), and VoiceOver's scroll gestures on it are handed to the canvas.
 ///
-/// It takes no touch, draws nothing and is made only while the days speak (VoiceOver or Switch Control).
+/// It takes no touch, draws nothing and is made only while the paper speaks (VoiceOver; the days also with Switch Control).
 final class SpokenPaperView: UIView {
     private weak var canvas: UIScrollView?
     private var scrolling: NSKeyValueObservation?

@@ -246,10 +246,12 @@ struct EventCardView<Margin: View>: View {
                 stickyTitle(L.text("card.section.details"))
             }
         }
-        Section {
-            margin().cardMark(CardMark.margin)
-        } header: {
-            sticky(CardMarginTitle(tools: marginTools))
+        if ReliefFeatures.cardInk {
+            Section {
+                margin().cardMark(CardMark.margin)
+            } header: {
+                sticky(CardMarginTitle(tools: marginTools))
+            }
         }
         buttons.cardMark(CardMark.end)
     }

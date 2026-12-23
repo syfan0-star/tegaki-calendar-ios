@@ -350,7 +350,7 @@ struct ReliefCardContent: View {
                            imageSource: values.imageSource, sampleMap: values.sampleMap,
                            actions: DayCardActions(close: actions.close, previousDay: { values.step(.previous) },
                                                    nextDay: { values.step(.next) }, openDayPage: { actions.showDay(day) },
-                                                   openEvent: actions.openEvent, goToTime: actions.goToTime,
+                                                   openEvent: actions.openEvent, edit: actions.edit, goToTime: actions.goToTime,
                                                    showSource: { actions.showSource($0, day) }, items: values.items,
                                                    reveal: actions.reveal),
                            chrome: .hosted, marginTools: marginTools) {

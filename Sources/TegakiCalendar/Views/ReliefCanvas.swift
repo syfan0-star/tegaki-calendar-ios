@@ -33,9 +33,10 @@ struct ReliefCanvasWiring {
     var makeDayElements: ([EventSpokenItem], CGFloat, UIView) -> [UIAccessibilityElement] = { _, _, _ in [] }
 
     /// Hold then up (§3.3, R8-5, L295 2): on only on a writable paper with 「指でも書く」 off, nothing over the paper (a card, a
-    /// sheet, a question) and no item selected. The canvas itself does not look at read only: the screen hands `.off`.
+    /// sheet, a question) and no item selected. The canvas itself does not look at read only: the screen hands `.off`. Off
+    /// everywhere in a release without it (`ReliefFeatures.stopUp`, §8.5).
     static func liftMode(readOnly: Bool, allowFinger: Bool, covered: Bool, itemSelected: Bool) -> ReliefLiftMode {
-        readOnly || allowFinger || covered || itemSelected ? .off : .on
+        !ReliefFeatures.stopUp || readOnly || allowFinger || covered || itemSelected ? .off : .on
     }
 
     /// The prefix of a day's VoiceOver id (`day:YYYY-MM-DD`, §3.15).
