@@ -5023,7 +5023,7 @@ extension CalendarRootScreen {
             opener: layout is MonthPageLayout || layout is YearPageLayout ? .cell(pageId: pageId) : .paper(pageId: pageId),
             openPages: openPages, near: near, source: index.source, table: index.isBuilt ? index.table : nil,
             imageSource: PaperItemImages.source, sync: sync, live: reliefLive,
-            compact: CardSize.isCompact(width: viewport.width), holidayName: { holidays.names(for: [$0])[$0] }, now: Date(),
+            compact: CardSize.isCompact(width: viewport.width), holidayName: { holidays.names(for: [$0])[$0] }, now: ScreenshotMode.current?.today ?? Date(),
             sampleMap: ScreenshotMode.isActive, step: step,
             discardMargin: { sync.snapshot.status == .accountMismatch },
             budgetFull: { strokeBudgetReached(.full($0)) },

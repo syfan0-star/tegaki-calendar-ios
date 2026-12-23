@@ -192,6 +192,8 @@ final class ReliefShotsTests: XCTestCase {
                 XCTAssertFalse(event.allDay)
                 XCTAssertEqual(event.title, L.text("demo.event.meeting", in: .en))
                 XCTAssertEqual(event.start, day.startOfDay().addingTimeInterval(10 * 3600))
+                let now = S.todayInstant(for: YearMonth(year: 2026, month: month))
+                XCTAssertTrue(event.start <= now && now < event.end, "the photo's card says it is on now")
             }
         }
         let on = try XCTUnwrap(parse("--screenshot-relief", "on"))
@@ -236,6 +238,8 @@ final class ReliefShotsTests: XCTestCase {
         let screen = try Self.code("Sources/TegakiCalendar/Views/CalendarRootScreen.swift")
         XCTAssertEqual(screen.components(separatedBy: "if let shot = ScreenshotMode.current?.card { showReliefShot(shot) }").count - 1, 1)
         XCTAssertTrue(screen.contains("flipCard.reduceMotion = { true } flipCard.open(ReliefCardOpening(subject: shot.cardSubject,"))
+        // The card's clock is the photo's, as the paper's is: never the day the photo is taken.
+        XCTAssertTrue(screen.contains("now: ScreenshotMode.current?.today ?? Date(), sampleMap: ScreenshotMode.isActive,"))
     }
 
     /// The app's words are there (not in the Catalyst runner, which has no bundle).
