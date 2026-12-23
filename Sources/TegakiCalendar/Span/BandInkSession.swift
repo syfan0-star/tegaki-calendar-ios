@@ -719,6 +719,9 @@ final class BandInkModel: ObservableObject {
     private var touchedWithEraser = false
     private var moving = false
     private var recentAdds: [(at: TimeInterval, id: String)] = []
+    /// The last finger's tap that was told (its place in the window's lu, when by the clock of the lines): PencilKit may tell of its
+    /// dot only after it.
+    private var tap: (point: CGPoint, zoom: CGFloat, at: Int)?
     private var erased = 0
     private var erasedAt: TimeInterval?
 
@@ -784,6 +787,7 @@ final class BandInkModel: ObservableObject {
     private func load() {
         let next = BandInkPaper(session.window)
         let page = session.ledgerPage()
+        if session.epoch != loadedEpoch || next.window.pageIds != paper.window.pageIds { tap = nil }
         if session.epoch != loadedEpoch {
             _ = session.takeForgotten()
             ledger = InkLedger(page: page, layout: next, deviceId: deviceId)
@@ -889,8 +893,8 @@ final class BandInkModel: ObservableObject {
         }
     }
 
-    /// The new lines (those the ledger did not build) centred outside the band, and those over their page's budget (the newest go,
-    /// K-9), are taken off.
+    /// The new lines (those the ledger did not build) centred outside the band, a tap's late dots, and those over their page's budget
+    /// (the newest go, K-9), are taken off.
     private func screen(_ drawing: PKDrawing) -> Screened {
         var out = Screened()
         let strokes = drawing.strokes
@@ -899,8 +903,10 @@ final class BandInkModel: ObservableObject {
         for (index, stroke) in strokes.enumerated() where ledger.id(of: stroke) == nil {
             let box = StrokeGeometry.paperBounds(of: stroke)
             let center = CGPoint(x: box.midX, y: box.midY)
+            let began = Int((stroke.path.creationDate.timeIntervalSince1970 * 1000).rounded())
+            // A tap's dot told after the tap is no line of anyone's (under a pen the canvas keeps its drawing: `rest` takes it).
             guard center.x.isFinite, center.y.isFinite, center.x >= 0, center.x <= paper.size.width, center.y >= 0, center.y <= maxDepth,
-                  let page = paper.window.page(atX: center.x) else {
+                  penDown || !isDotOfTheTap(box, began: began), let page = paper.window.page(atX: center.x) else {
                 keep[index] = false
                 continue
             }
@@ -957,6 +963,7 @@ final class BandInkModel: ObservableObject {
         settling = false
         settleGeneration += 1
         collect()
+        tap = nil
         touchedWithEraser = false
         waiting = []
         showDrawing = nil
@@ -975,6 +982,7 @@ final class BandInkModel: ObservableObject {
     private func rest() {
         settling = false
         collect()
+        removeLateDots()
         touchedWithEraser = false
         refresh()
         let steps = waiting
@@ -1126,15 +1134,38 @@ final class BandInkModel: ObservableObject {
     var erasedJustNow: Bool { erasedAt.map { uptime() - $0 < Self.dotWindow } ?? false }
 
     /// The dots a finger's taps drew at `point` (lu) go, as one step: lines of the last second, at most 16 pt across, within 24 pt
-    /// (the paper's rule, `InkCanvasView.Coordinator.dotStrokeIds`).
+    /// (the paper's rule, `InkCanvasView.Coordinator.dotStrokeIds`). The tap may be told before PencilKit tells of its dot (a day's
+    /// band waits for no second tap; a double tap's dots both come after it): it is kept, and such a dot goes as it comes.
     func removeDots(near point: CGPoint, zoom: CGFloat) {
         let z = max(zoom, 0.0001)
+        tap = (point, z, nowMs())
         collect()
         let cutoff = uptime() - Self.dotWindow
-        let ids = recentAdds.filter { $0.at >= cutoff }.map(\.id).filter { id in
-            guard ledger.page.isLive(id), let box = ledger.paperBounds(of: id), box.width <= 16 / z, box.height <= 16 / z else { return false }
-            return hypot(box.midX - point.x, box.midY - point.y) <= 24 / z
-        }
+        remove(recentAdds.filter { $0.at >= cutoff }.map(\.id).filter { id in
+            ledger.page.isLive(id) && ledger.paperBounds(of: id).map { Self.isDot($0, near: point, zoom: z) } ?? false
+        })
+    }
+
+    private static func isDot(_ box: CGRect, near point: CGPoint, zoom z: CGFloat) -> Bool {
+        box.width <= 16 / z && box.height <= 16 / z && hypot(box.midX - point.x, box.midY - point.y) <= 24 / z
+    }
+
+    /// A line that began at `began` (ms, PencilKit's own time of it) with the last tap, and is its dot. What began after the tap is
+    /// the person's, the Pencil's own dot too.
+    private func isDotOfTheTap(_ box: CGRect, began: Int) -> Bool {
+        guard let tap, began <= tap.at, began >= tap.at - Int(Self.recentAddWindow * 1000) else { return false }
+        return Self.isDot(box, near: tap.point, zoom: tap.zoom)
+    }
+
+    /// The late dots that came while the next touch was on the band.
+    private func removeLateDots() {
+        guard tap != nil else { return }
+        remove(ledger.strokes(ids: recentAdds.map(\.id)).filter { stroke in
+            ledger.paperBounds(of: stroke.id).map { isDotOfTheTap($0, began: stroke.t) } ?? false
+        }.map(\.id))
+    }
+
+    private func remove(_ ids: [String]) {
         guard !ids.isEmpty, !ledger.removeStrokes(ids: ids).isEmpty else { return }
         handOver()
         showDrawing?(ledger.drawing())

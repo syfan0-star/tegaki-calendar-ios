@@ -86,6 +86,7 @@ final class BandInkSessionTests: XCTestCase {
 
     private let nov9 = DayKey(year: 2026, month: 11, day: 9)
     private let nov16 = DayKey(year: 2026, month: 11, day: 16)
+    private let nov19 = DayKey(year: 2026, month: 11, day: 19)
     private let nov23 = DayKey(year: 2026, month: 11, day: 23)
     private let nov30 = DayKey(year: 2026, month: 11, day: 30)
     private let wa1109 = "wa-2026-11-09"
@@ -624,6 +625,72 @@ final class BandInkSessionTests: XCTestCase {
         XCTAssertEqual(session.page(wa1116)?.liveStrokeCount, 1)
         model.removeDots(near: CGPoint(x: columnX(1), y: 24), zoom: 1)
         XCTAssertEqual(session.page(wa1116)?.liveStrokeCount, 1, "a line is no dot")
+    }
+
+    /// The day's tap is told before PencilKit tells of its dot: the dot leaves the canvas as it comes, is no step and writes no page.
+    /// What began after the tap (the Pencil's own dot), a line and a dot elsewhere stay.
+    func testADotToldAfterItsTapGoes() async throws {
+        let session = makeSession()
+        session.show(BandInkWindow(bands: [(band: BandBed.day(nov16), origin: 0)]))
+        let model = makeModel(session)
+        let canvas = BandCanvasStandIn(model)
+        let tap = CGPoint(x: 300, y: 30)
+        func tell(_ stroke: PKStroke) { model.canvasChanged(PKDrawing(strokes: model.shown.strokes + [stroke]), tool: .ink(InkPresets.defaultPen)) }
+        func dot(_ x: CGFloat, second: TimeInterval) -> PKStroke { BandBed.pen(at: CGPoint(x: x, y: 30), second: second, count: 2, step: 0.2) }
+
+        model.penTouched()
+        model.removeDots(near: tap, zoom: 1)
+        model.penLifted()
+        canvas.drawing = PKDrawing(strokes: [dot(300, second: -0.1)])
+        model.canvasChanged(canvas.drawing, tool: .ink(InkPresets.defaultPen))
+        XCTAssertEqual(canvas.drawing.strokes.count, 0, "off the canvas")
+        XCTAssertFalse(model.canUndo, "no step")
+        await model.settled()
+        session.saveAll()
+        XCTAssertEqual(written, [])
+
+        tell(dot(300, second: 0.2))
+        XCTAssertEqual(session.page("da-2026-11-16")?.liveStrokeCount, 1, "the Pencil's dot, later at the same place")
+        tell(dot(340, second: -0.1))
+        tell(BandBed.pen(at: CGPoint(x: 296, y: 30), second: -0.12))
+        tell(dot(301, second: -3))
+        XCTAssertEqual(session.page("da-2026-11-16")?.liveStrokeCount, 4, "elsewhere, longer, long before")
+        await model.settled()
+        XCTAssertEqual(session.page("da-2026-11-16")?.liveStrokeCount, 4)
+    }
+
+    /// A double tap: the first dot is told while the finger is down again, the second after the double tap was; both go, before the
+    /// week's band makes room for the day's.
+    func testTheDotsOfADoubleTapGo() async throws {
+        let session = makeSession()
+        session.show(weeks([nov16]))
+        let model = makeModel(session)
+        let canvas = BandCanvasStandIn(model)
+        let tap = CGPoint(x: columnX(3), y: 30)
+        func tell(_ second: TimeInterval) {
+            canvas.drawing = PKDrawing(strokes: canvas.drawing.strokes + [BandBed.pen(at: tap, second: second, count: 2, step: 0.2)])
+            model.canvasChanged(canvas.drawing, tool: .ink(InkPresets.defaultPen))
+        }
+        model.penTouched()
+        model.penLifted()
+        model.penTouched()
+        model.removeDots(near: tap, zoom: 1)
+        session.show(BandInkWindow(bands: [(band: BandBed.day(nov19), origin: 0)]))
+        tell(-0.3)
+        XCTAssertEqual(canvas.drawing.strokes.count, 1, "the canvas keeps its drawing under the finger")
+        model.penLifted()
+        tell(-0.05)
+        XCTAssertEqual(canvas.drawing.strokes.count, 1)
+        await model.settled()
+        session.saveAll()
+        XCTAssertEqual(live(wa1116), [])
+        XCTAssertEqual(live("da-2026-11-19"), [])
+        XCTAssertEqual(model.paper.window.pageIds, ["da-2026-11-19"])
+        XCTAssertEqual(canvas.drawing.strokes.count, 0)
+        XCTAssertEqual(faults, [])
+        // The tap was the week's: a dot at its place on the day's band is the person's.
+        tell(-0.05)
+        XCTAssertEqual(session.page("da-2026-11-19")?.liveStrokeCount, 1)
     }
 
     // MARK: - The budget (K-9)
