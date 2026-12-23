@@ -33,11 +33,11 @@ enum EventEditorResult {
 /// 「終日」 (in this order; the names stay 「開始」 「終了」 when all-day), each with a day button and a time button
 /// (`EventDateRow`, `EventDatePill`); a tap opens that one's calendar or time wheel (one minute at a time, the owner's
 /// decision) right under its row, one at a time (`openField`, set only by `EventDateField.next` / `.after`), and the sheet
-/// scrolls it into sight (`EventDateField.scrollTarget`, on the next run loop, and a least scroll once more after
-/// `EventDateScroll.settleDelay`, when the editor has its height). An end before the start is struck, not
-/// corrected; 「保存」 stays enabled and `save()` refuses it with today's red text as before, then the open editor closes
-/// and the red text scrolls into sight. The calendars follow the app's week start (`pickerCalendar`). The repeat's
-/// 「日付」 opens the same way in the same `openField`.
+/// scrolls it into sight (`EventDateField.scrollTarget`, on the next run loop; a least scroll settles: it is sent again
+/// after `EventDateScroll.settleDelay` and whenever the open editor's or the form's height changes, `EventDateSettle`). An
+/// end before the start is struck, not corrected; 「保存」 stays enabled and `save()` refuses it with today's red text as
+/// before, then the open editor closes and the red text scrolls into sight. The calendars follow the app's week start
+/// (`pickerCalendar`). The repeat's 「日付」 opens the same way in the same `openField`.
 struct EventEditorSheet: View {
     var mode: EventEditorMode
     /// The initial values.
@@ -94,6 +94,14 @@ struct EventEditorSheet: View {
     /// 「開始」 or 「終了」, or the repeat's 「日付」 calendar); nil = none. Set only to what `EventDateField.next` and
     /// `EventDateField.after` return (RD-7), besides its first value in `init`.
     @State private var openField: EventDateField?
+    /// 1.6.1 (§3.2; docs/R1_6_1.md L18): the settling of the editor that opened last (`EventDateSettle`): its least scroll is
+    /// sent again while it lasts. Set only to `EventDateSettle.start`'s value (in `scrollToOpen`), to its
+    /// `heightReported` (the open editor's laid-out height) and to nil (the person touched the form: a change of its
+    /// values, a scroll, a keyboard).
+    @State private var settle: EventDateSettle?
+    /// 1.6.1 (§3.2; docs/R1_6_1.md L21): where the rows the settling scrolls to are on the screen; it is sent again only to
+    /// those out of sight (`scroll`). A reference: a report draws nothing again.
+    @State private var sight = EventDateSightBox()
     /// 1.6.1 (§3.5, 0n-9): the calendar of the date rows' calendars, the repeat's and the time wheels: the form's calendar
     /// with the app's week start (the month page's), made once in `init`.
     private let pickerCalendar: Calendar
@@ -252,6 +260,27 @@ struct EventEditorSheet: View {
                     }
                     .onChange(of: openField) { _, open in
                         if let open { scrollToOpen(open, proxy) }
+                    }
+                    // 1.6.1 (§3.2; docs/R1_6_1.md L21): the rows and the form say where they are on the screen, so that the
+                    // settling below sends nothing while its rows are in sight.
+                    .environment(\.eventDateSight, sight)
+                    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { sight.now.visible = $0 }
+                    // 1.6.1 (§3.2; docs/R1_6_1.md L18): the open editor's height or the form's changed (the calendar got
+                    // its height late, the card its size): its least scroll again, while it settles; the person's touch
+                    // (a change of the form's values, a scroll of the sheet, a keyboard) ends the settling.
+                    .environment(\.eventDateEditorHeightChanged, { field in
+                        settle = settle?.heightReported(field, at: ProcessInfo.processInfo.systemUptime)
+                        settleAgain(field, proxy)
+                    })
+                    .modifier(EventDateFormWatch(heightChanged: {
+                        // Not at once: the list may be about to lay itself out again (`EventDateScroll.reportDelay`, L21).
+                        DispatchQueue.main.asyncAfter(deadline: .now() + EventDateScroll.reportDelay) {
+                            if let open = openField { settleAgain(open, proxy) }
+                        }
+                    }, personScrolled: { settle = nil }))
+                    .onChange(of: form) { settle = nil }
+                    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                        settle = nil
                     }
                     .onChange(of: form.allDay) { _, on in
                         openField = EventDateField.after(.allDay(on), open: openField)
@@ -424,6 +453,7 @@ struct EventEditorSheet: View {
         let rows = EventDateRow.pair(form: form, titles: dateTitles, open: openField, locale: L.locale, tap: tapDate)
         return Section {
             rows.start
+                .modifier(EventDateSightReport(id: .startRow))
                 .disabled(fieldsDisabled)
                 .id(EventDateRowID.startRow)
             if openField == .startDay {
@@ -433,6 +463,7 @@ struct EventEditorSheet: View {
                 timeWheel(.startTime, startTimeBinding)
             }
             rows.end
+                .modifier(EventDateSightReport(id: .endRow))
                 .disabled(fieldsDisabled)
                 .id(EventDateRowID.endRow)
             if openField == .endDay {
@@ -442,6 +473,7 @@ struct EventEditorSheet: View {
                 timeWheel(.endTime, endTimeBinding)
             }
             Toggle(L.text("event.allDay"), isOn: allDayBinding)
+                .modifier(EventDateSightReport(id: .allDayRow))
                 .disabled(fieldsDisabled)
                 .id(EventDateRowID.allDayRow)
             if let dateError = dateError {
@@ -599,25 +631,53 @@ struct EventEditorSheet: View {
     }
 
     /// 1.6.1 (§3.2, 0n-31): brings an opened editor into sight: `EventDateField.scrollTarget` (roomy: the row under it, then
-    /// the tapped row; narrow: the editor itself, a calendar from its top). A least scroll is sent once more after
-    /// `EventDateScroll.settleDelay` while the same editor is open (`settles`, docs/R1_6_1.md L14): the first send can come
-    /// before the Form has the editor's height (a calendar grows after its first layout), and the row under it would stay
-    /// below the iPad's card. Sent as the first one is, with no animation of its own (nothing new under Reduce Motion).
+    /// the tapped row; narrow: the editor itself, a calendar from its top). A least scroll settles (docs/R1_6_1.md L14,
+    /// L18): it is sent again after `EventDateScroll.settleDelay` and whenever the open editor's or the form's laid-out
+    /// height changes (`settleAgain`), while the same editor is open, the person has not touched the form and
+    /// `EventDateSettle.window` has not passed: the first send can come before the Form has the editor's height (a
+    /// calendar grows after its first layout, later on a busy device), and the row under it would stay below the iPad's
+    /// card. Sent as the first one is, with no animation of its own (nothing new under Reduce Motion); an anchored one
+    /// (R27) is sent once.
     private func scrollToOpen(_ open: EventDateField, _ proxy: ScrollViewProxy) {
         let target = EventDateField.scrollTarget(open: open, roomy: roomy)
         scroll(target.ids, anchor: target.anchor, proxy)
+        settle = EventDateSettle.start(open, target: target, at: ProcessInfo.processInfo.systemUptime)
         guard target.settles else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + EventDateScroll.settleDelay) {
-            if openField == open { scroll(target.ids, anchor: target.anchor, proxy) }
+            settleAgain(open, proxy)
         }
+    }
+
+    /// 1.6.1 (§3.2; docs/R1_6_1.md L18): a height changed or `settleDelay` passed: sends the scroll of `field` now and once
+    /// more `EventDateScroll.layoutDelay` later (after the Form's next layout pass), each while it settles.
+    private func settleAgain(_ field: EventDateField, _ proxy: ScrollViewProxy) {
+        sendSettling(field, proxy)
+        DispatchQueue.main.asyncAfter(deadline: .now() + EventDateScroll.layoutDelay) {
+            sendSettling(field, proxy)
+        }
+    }
+
+    /// 1.6.1 (§3.2; docs/R1_6_1.md L18): sends the scroll of `field` if it still settles (`EventDateSettle.sendsAgain`: a
+    /// least scroll of the editor that opened, still open, within the window; the person has not touched the form), and only
+    /// to its rows that are out of sight (`scroll`'s `settling`; L21).
+    private func sendSettling(_ field: EventDateField, _ proxy: ScrollViewProxy) {
+        let target = EventDateField.scrollTarget(open: field, roomy: roomy)
+        let now = ProcessInfo.processInfo.systemUptime
+        guard let settle, settle.sendsAgain(field, open: openField, target: target, at: now) else { return }
+        scroll(target.ids, anchor: target.anchor, proxy, settling: field)
     }
 
     /// 1.6.1 (§3.2): scrolls to `ids` in order, each on the next run loop after the one before (the first after this one):
     /// a Form makes a row it was just given late, so a scroll in the same update can miss it (R21); the second, the tapped
-    /// row, comes after the row under the editor is in sight (DP-6, R26).
-    private func scroll(_ ids: [EventDateRowID], anchor: UnitPoint?, _ proxy: ScrollViewProxy) {
-        guard let first = ids.first else { return }
+    /// row, comes after the row under the editor is in sight (DP-6, R26). `settling` (docs/R1_6_1.md L21), the open editor
+    /// of a settling scroll: only the ones of `ids` that are out of sight are sent (`EventDateSight.missing`), as the list
+    /// can move for a scroll that has nothing to do. Read here, just before the first send and not when it was asked for: a
+    /// height is reported inside the layout that then moves the rows below it.
+    private func scroll(_ ids: [EventDateRowID], anchor: UnitPoint?, _ proxy: ScrollViewProxy, settling field: EventDateField? = nil) {
+        guard !ids.isEmpty else { return }
         DispatchQueue.main.async {
+            let ids = field.map { sight.now.missing(ids, open: $0) } ?? ids
+            guard let first = ids.first else { return }
             proxy.scrollTo(first, anchor: anchor)
             scroll(Array(ids.dropFirst()), anchor: anchor, proxy)
         }

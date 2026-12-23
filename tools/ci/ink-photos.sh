@@ -19,15 +19,28 @@
 #   inkp_palette    in span-shots-app's device loop, after the dark photos: $ID's photos in $OUT/palette (and the late
 #                   photos in $OUT/palette/late).
 #   inkp_my         in span-shots-my's device loop, after the lines are shown: $ID's photos in $OUT.
-#   inkp_summary <folder> <palette|span-my>
+#   inkp_app        in span-shots-app's device loop, right before inkp_palette (the same step: inkp_setup palette): $ID's
+#                   own span photos in $OUT (1.6.1, after the V stop of run 51001338929: docs/ci/BUILD_YML_NOTES.md N229).
+#   inkp_summary <folder> <palette|span-my|span-app>
 #       in the jobs' Summary steps (no inkp_setup there): the retakes' lines of <folder>/ink-retake.
 #
 # Each photo of the device is checked with ink_check against tools/shots/ink_ref_xcui_151.tsv (the key
 # palette-shots/<file> or span-shots-my/<file>; exit 0 complete or no line, 1 short, 2 unreadable or another size), one
-# line each in <folder>/ink-retake/ink-steps.txt. A short photo is taken again only when it is the device's one short
-# photo; not when two or more are short (stop form C), its first line is missing, not once, or says ok=no (span-my:
-# ok=no or same=no), the device already had one more xcodebuild (span-shots-app's -again or its margins' re-take;
-# span-shots-my's -again), the device's last xcodebuild did not end with 0 (span-my), it is a photo of span-my's shift
+# line each in <folder>/ink-retake/ink-steps.txt. span-app (inkp_app, N229): tools/shots/ink_ref_xcui.tsv, the key
+# span-shots-app/<file>, the folder shots/span-app (its ink-retake/ beside palette/'s own); a turned photo whose line
+# says photo=xcui (the test's own unturned stand-in for the job's photo) is not read (one "skip" line); a shift pair's
+# photo is never taken again (one taken alone would split its pair); the bands, the week memo and the margins are
+# (testBands, testWeekMemo, testOldVersionMargins: the photo's test alone, its other photos checked, not used); its
+# lines are the "span-shots UI: <name> " line without ";trace=…" (and the iPhone's "span cap:" lines without
+# " waited=…s"), or the margin's "span margin shot:" line as it is; its own count for stop form B and its own 600 s;
+# stop form A for ipad11-portrait-week-boundary (the photo that stopped 1.6.1's V); a used complete retake is told as a
+# residual case read on take 1 (no "handwriting late": a retake is another launch). One handwriting retake on a device at
+# most in that step: inkp_app runs first, and a device whose own photo was taken again has its palette photo not taken
+# again (with -again and the margins' re-take: one more xcodebuild on a device at most). A short photo is taken again
+# only when it is the device's one short photo; not when two or more are short (stop form C), its first line is missing,
+# not once, or says ok=no (span-my: ok=no or same=no), the device already had one more xcodebuild (span-shots-app's
+# -again or its margins' re-take; span-shots-my's -again), the device's last xcodebuild did not end with 0 (span-my,
+# span-app), it is a photo of span-my's or span-app's shift
 # pair, no test is known for it, 3 or more photos of the step were short at take 1 or as a retake photo not used (stop
 # form B; this step of this job run alone: the whole run's count is the reader's, from both jobs' Summaries of every
 # attempt), the budget or the step's time would be passed (counted from inkp_setup + the retake's hard limit > the
@@ -64,6 +77,10 @@ inkp_setup() {  # inkp_setup <palette|my> <the step's limit, minutes>
   INKP_SPENT=0
   INKP_SHORTS=0
   INKP_STOP_B=0
+  INKP_RETAKE_DEV=""
+  INKP_APP_SHORTS=0
+  INKP_APP_STOP_B=0
+  INKP_APP_SPENT=0
   INKP_XST=0
   INKP_XPID=""
   INKP_LPID=""
@@ -157,9 +174,14 @@ inkp_ink() {  # inkp_ink <photo> <key>: INKP_R (complete|short|none|unreadable),
   esac
 }
 
-inkp_lines() {  # inkp_lines <palette|my> <lines file> <id> <name>: the photo's lines (span-my: " attempt=<n>" and ";trace=…" out)
+inkp_lines() {  # inkp_lines <palette|my|app> <lines file> <id> <name>: the photo's lines (span-my: " attempt=<n>" and ";trace=…" out;
+  # span-app: ";trace=…" and the cap's " waited=…s" out)
   if [ "$1" = palette ]; then
     LC_ALL=C awk -v p="palette shot: device=$3 name=$4 " 'index($0, p) == 1' "$2" 2>/dev/null || true
+  elif [ "$1" = app ]; then
+    LC_ALL=C awk -v a="span-shots UI: $4 " -v b="span cap: device=$3 kind=$4 " -v c="span margin shot: device=$3 " -v d=" file=$4.png " \
+      'index($0, a) == 1 || index($0, b) == 1 || (index($0, c) == 1 && index($0, d) > 0)' "$2" 2>/dev/null \
+      | LC_ALL=C sed -E 's/;trace=.*$//; s/ waited=[0-9.]+s//' || true
   else
     LC_ALL=C awk -v a="span-my shots: $4 " -v b="span cap: device=$3 kind=$4 " -v c="span-my paper: device=$3 orientation=" -v d=" kind=$4 " \
       'index($0, a) == 1 || index($0, b) == 1 || (index($0, c) == 1 && index($0, d) > 0)' "$2" 2>/dev/null \
@@ -263,16 +285,44 @@ inkp_my() {  # inkp_my: $ID's photos of the joined months (span-shots-my)
   inkp_device my
 }
 
-inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a device's one short photo
+inkp_app() {  # inkp_app: $ID's own span photos, before its palette photos (span-shots-app; N229)
+  # span-app keeps its own count of short photos (stop form B) and its own 600 s for retakes, so that the palette's
+  # stops and budget stay what they were; the step's limit and the one handwriting retake on a device are shared.
+  local SV_S="${INKP_SHORTS:-0}" SV_B="${INKP_STOP_B:-0}" SV_P="${INKP_SPENT:-0}"
+  INKP_SHORTS="${INKP_APP_SHORTS:-0}"
+  INKP_STOP_B="${INKP_APP_STOP_B:-0}"
+  INKP_SPENT="${INKP_APP_SPENT:-0}"
+  inkp_device app
+  INKP_APP_SHORTS="$INKP_SHORTS"
+  INKP_APP_STOP_B="$INKP_STOP_B"
+  INKP_APP_SPENT="$INKP_SPENT"
+  INKP_SHORTS="$SV_S"
+  INKP_STOP_B="$SV_B"
+  INKP_SPENT="$SV_P"
+  return 0
+}
+
+inkp_device() {  # inkp_device <palette|my|app>: the check, and the retake of a device's one short photo
   local K="$1" DIR="" LINES="" P="" B="" N=0 SN=0 NONE=0 UNREAD=0 SHORT="" NAMES="" LATE="" LATEN=0 LATES=0 PH0=0 LN0=0
   local SB="" SPX=0 STILES=0 SBOX="" WHY="" LINE1="" LAUNCH="?" LATEP="none" EST=150 HARD=300 TEST="" D="" DARK=no ONLY=""
   local RT="" REQ="" PHOTOS="" RLINES="" LOG="" W="" T0=0 ST=0 TESTS=0 FAILS="" USE=no RESULT="" KEPT=1 RPX=0 A="" C=""
   local SIZE1="" SIZE2="" PAIRLINE="" PS=0 X0=0 Y0=0 X1=0 Y1=0 BX="" BX0=0 BY0=0 BX1=0 BY1=0 FORM_D="" XSHORT=0 TRAPS="" SEV=""
   local NOW=0 R="" LOK="" POK="" STEM="" TAKEN="" NOTT="" LATE0=0 LATEOLD=0 M=0 LATETXT=""
-  if [ "${INKP_KIND:-}" != "$K" ] || [ -z "${OUT:-}" ] || [ -z "${ID:-}" ] || [ -z "${UDID:-}" ]; then
+  if [ "$K" = app ] && [ "${INKP_KIND:-}" = palette ]; then
+    :  # span-app's photos are checked in the palette's step (span-shots-app), with its setup
+  elif [ "${INKP_KIND:-}" != "$K" ] || [ -z "${OUT:-}" ] || [ -z "${ID:-}" ] || [ -z "${UDID:-}" ]; then
     echo "::warning::inkp_$K: no inkp_setup $K in this step, or no OUT, ID or UDID: the photos' handwriting is not checked here (tools/ci/ink-photos.sh)."
     return 0
   fi
+  if [ -z "${OUT:-}" ] || [ -z "${ID:-}" ] || [ -z "${UDID:-}" ]; then
+    echo "::warning::inkp_$K: no OUT, ID or UDID: the photos' handwriting is not checked here (tools/ci/ink-photos.sh)."
+    return 0
+  fi
+  # The reference, the key's prefix and the label of this call (palette and span-app share one step and its setup).
+  case "$K" in
+    palette) INKP_PREFIX="palette-shots/"; INKP_LABEL="palette"; INKP_REF="tools/shots/ink_ref_xcui_151.tsv" ;;
+    app) INKP_PREFIX="span-shots-app/"; INKP_LABEL="span-app"; INKP_REF="tools/shots/ink_ref_xcui.tsv" ;;
+  esac
   if [ "$K" = palette ]; then
     DIR="$OUT/palette"
     LINES="$DIR/lines-$ID.txt"
@@ -305,6 +355,16 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
   for P in "$DIR/$ID"-*.png; do
     [ -f "$P" ] || continue
     B="$(basename "$P" .png)"
+    if [ "$K" = app ]; then
+      case "$B" in
+        *-landscape-*)
+          if [ "$(inkp_lines app "$LINES" "$ID" "$B" | LC_ALL=C grep -cE ' photo=xcui( |$)' || true)" != 0 ]; then
+            inkp_step "skip $ID $B.png a turned photo the test took itself (photo=xcui): not read"
+            continue
+          fi
+          ;;
+      esac
+    fi
     N=$((N + 1))
     inkp_ink "$P" "$INKP_PREFIX$B.png"
     inkp_step "take 1 $ID $B.png $INKP_TEXT"
@@ -365,6 +425,13 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
         echo "::warning::$ID: $B: stop-and-read form A of the V4 declaration (the photo V3 found short is short again at take 1; read even if its retake is complete)."
         inkp_step "stop A $ID $B (short again at take 1)"
         ;;
+      app:ipad11-portrait-week-boundary)
+        # N229: the photo that stopped 1.6.1's V (run 51001338929, R-1) is a stop-A photo as 0k-52 made V3's: on the
+        # iPad Air 11-inch it is the first app launch since the boot, and its retake runs later in the device's life, so
+        # a complete retake says nothing of that first launch.
+        echo "::warning::$ID: $B: stop-and-read form A (N229: the photo that stopped 1.6.1's V is short again at take 1; read even if its retake is complete)."
+        inkp_step "stop A $ID $B (short again at take 1)"
+        ;;
     esac
   done
   if [ "$INKP_SHORTS" -ge 3 ] && [ "$INKP_STOP_B" = 0 ]; then
@@ -412,6 +479,12 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
           ;;
         *) LAUNCH="$(inkp_launch "$OUT/$ID-tests.log" "$A")" ;;
       esac
+    elif [ "$K" = app ]; then
+      D="$(inkp_lines app "$LINES" "$ID" "$SB" | LC_ALL=C grep -cE '^(span-shots UI|span margin shot): ' || true)"
+      case "$SB" in
+        *-margin-*) LAUNCH="$(inkp_launch "$OUT/$ID-tests.log" " file=$SB.png ")" ;;
+        *) LAUNCH="$(inkp_launch "$OUT/$ID-tests.log" "span-shots UI: $SB photo=")" ;;
+      esac
     else
       D="$(inkp_lines my "$LINES" "$ID" "$SB" | LC_ALL=C grep -c '^span-my shots: ' || true)"
       LAUNCH="$(inkp_launch "$OUT/$ID-tests.log" "span-my shots: $SB photo=")"
@@ -434,16 +507,36 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
       WHY="its line is in palette/lines-$ID.txt $D times, not once"
     elif [ "$K" = palette ] && [ "$(inkp_lines palette "$LINES" "$ID" "$SB" | LC_ALL=C grep -cE ' ok=no( |$)' || true)" != 0 ]; then
       WHY="its line says ok=no"
+    elif [ "$K" = app ] && [ "${SB#*-shift-}" != "$SB" ]; then
+      WHY="a photo of a shift pair (one taken again alone would split the pair across two takes)"
+    elif [ "$K" = app ] && [ "$D" != 1 ]; then
+      WHY="its line (\"span-shots UI: $SB\" or the margin's \"file=$SB.png\") is in lines/$ID.txt $D times, not once"
     elif [ "$K" = my ] && [ "$D" != 1 ]; then
       WHY="its line \"span-my shots: $SB\" is in lines/$ID.txt $D times, not once"
     elif [ "$K" = my ] && [ "$(inkp_lines my "$LINES" "$ID" "$SB" | LC_ALL=C grep -cE ' (ok|same)=no( |$)' || true)" != 0 ]; then
       WHY="its lines say ok=no or same=no"
     elif [ -e "$OUT/$ID-tests-first.log" ] || [ -e "$OUT/$ID-tests-again.log" ]; then
       WHY="the device's tests already ran once more (-again): one more xcodebuild on a device at most"
-    elif [ "$K" = palette ] && [ -n "${RETAKE_WHY:-}" ]; then
+    elif [ "$K" != my ] && [ -n "${RETAKE_WHY:-}" ]; then
       WHY="the device's margins were already taken again: one more xcodebuild on a device at most"
-    elif [ "$K" = my ] && [ "${STATUS:-0}" != 0 ]; then
+    elif [ "$K" != palette ] && [ "${STATUS:-0}" != 0 ]; then
       WHY="the device's xcodebuild ended with ${STATUS:-?}"
+    elif [ "$K" != my ] && [ -n "${INKP_RETAKE_DEV:-}" ] && [ "$INKP_RETAKE_DEV" = "$ID" ]; then
+      WHY="the device already had a handwriting retake in this step: one more xcodebuild on a device at most"
+    fi
+    if [ -z "$WHY" ] && [ "$K" = app ]; then
+      case "$SB" in
+        *-margin-*) TEST=testOldVersionMargins ;;
+        *-portrait-week-memo-*) TEST=testWeekMemo ;;
+        *-boundary|*-overview|*-week-sunday) TEST=testBands ;;
+        *) TEST=""; WHY="no test of SpanShotsUITests is known for this name" ;;
+      esac
+      if [ -n "$TEST" ]; then
+        A="$(LC_ALL=C sed -nE "s/^Test Case '-\[TegakiCalendarUITests\.SpanShotsUITests $TEST\]' passed \(([0-9]+)(\.[0-9]+)? seconds\)\.$/\1/p" "$OUT/$ID-tests.log" 2>/dev/null | head -n 1 || true)"
+        case "$A" in ''|*[!0-9]*) A=240 ;; esac
+        EST=$((60 + A + 1))
+        HARD=$((2 * EST))
+      fi
     fi
     if [ -z "$WHY" ] && [ "$K" = my ]; then
       case "$SB" in
@@ -489,6 +582,12 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
       ONLY="${SB%-scrolled}"
       DARK=no
       case "$SB" in *-dark-*) DARK=yes ;; esac
+    elif [ "$K" = app ]; then
+      RT="$INKP_TMP/span-app-own/$ID"
+      REQ="$INKP_TMP/span-app-own/$ID-requests"
+      rm -rf "${INKP_TMP:?}/span-app-own/${ID:?}" "${INKP_TMP:?}/span-app-own/${ID:?}-requests" || true
+      PHOTOS="$RT"
+      RLINES="$RT/lines/$ID.txt"
     else
       RT="$INKP_TMP/span-my/$ID"
       REQ="$INKP_TMP/span-my/$ID-requests"
@@ -496,6 +595,7 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
       PHOTOS="$RT"
       RLINES="$RT/lines/$ID.txt"
     fi
+    INKP_RETAKE_DEV="$ID"
     mkdir -p "$PHOTOS" "$REQ" "$INKP_DIR/$ID" || true
     inkp_quiet "$REQ"
     echo "$ID: $SB: short at take 1 ($SPX px in $STILES tiles, box ${SBOX:-?}); taken again (hard limit $HARD s)."
@@ -549,6 +649,26 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
         test-without-building > "$LOG" 2>&1 &
       inkp_wait $! "$LOG" "$INKP_DIR/$ID-light-watchdog.txt" "$INKP_DIR/$ID-light-limit.txt" "$HARD" "$W"
       STEM="$INKP_DIR/$ID-light"
+    elif [ "$K" = app ]; then
+      LOG="$INKP_DIR/$ID-tests.log"
+      rm -f "$INKP_DIR/$ID-watchdog.txt" "$INKP_DIR/$ID-limit.txt" || true
+      rm -rf "build/span-app-${ID:?}-ink-app.xcresult" || true
+      if declare -F watch_photos > /dev/null 2>&1; then
+        ( OUT="$RT"; REQUESTS="$REQ"; watch_photos "$UDID" "$ID-ink" ) &
+        W=$!
+      fi
+      TEST_RUNNER_TEGAKI_SPAN_SHOT_OUT="$RT" TEST_RUNNER_TEGAKI_SPAN_SHOT_DEVICE="$ID" \
+      TEST_RUNNER_TEGAKI_SPAN_SHOT_REQUESTS="$REQ" xcodebuild \
+        -project TegakiCalendar.xcodeproj \
+        -scheme TegakiCalendar \
+        -configuration Debug \
+        -destination "platform=iOS Simulator,id=$UDID" \
+        -derivedDataPath build/SpanAppData \
+        -resultBundlePath "build/span-app-$ID-ink-app.xcresult" \
+        -only-testing:"TegakiCalendarUITests/SpanShotsUITests/$TEST" \
+        test-without-building > "$LOG" 2>&1 &
+      inkp_wait $! "$LOG" "$INKP_DIR/$ID-watchdog.txt" "$INKP_DIR/$ID-limit.txt" "$HARD" "$W"
+      STEM="$INKP_DIR/$ID"
     else
       LOG="$INKP_DIR/$ID-tests.log"
       rm -f "$INKP_DIR/$ID-watchdog.txt" "$INKP_DIR/$ID-limit.txt" || true
@@ -590,6 +710,8 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
     fi
     if [ "$K" = palette ]; then
       bash tools/ci/xcresult-app-output.sh "$INKP_DIR/$ID-app-output.txt" "build/span-app-$ID-ink-light.xcresult" "build/span-app-$ID-ink-dark.xcresult" || true
+    elif [ "$K" = app ]; then
+      bash tools/ci/xcresult-app-output.sh "$INKP_DIR/$ID-app-output.txt" "build/span-app-$ID-ink-app.xcresult" || true
     else
       bash tools/ci/xcresult-app-output.sh "$INKP_DIR/$ID-app-output.txt" "build/span-my-$ID-ink.xcresult" || true
     fi
@@ -742,7 +864,13 @@ inkp_device() {  # inkp_device <palette|my>: the check, and the retake of a devi
     done
     case "$RESULT" in
       complete)
-        echo "::notice::$ID: $SB: its handwriting was short ($SPX px in $STILES tiles, box ${SBOX:-?}); taken again, complete; lines the same; strong pixels inside the box (one occurrence of \"handwriting late\"; the first take is ink-retake/$SB.first-png)."
+        if [ "$K" = app ]; then
+          # N229: a retake is a new launch, so it does not show the handwriting late in the same launch; the reader
+          # counts take 1 (the photo the step's check N193 no longer sees once the retake is in place).
+          echo "::notice::$ID: $SB: its handwriting was short ($SPX px in $STILES tiles, box ${SBOX:-?}); taken again, complete; lines the same; strong pixels inside the box (a residual case of unknown kind, read on take 1: ink-retake/$SB.first-png; the photo in place is the retake)."
+        else
+          echo "::notice::$ID: $SB: its handwriting was short ($SPX px in $STILES tiles, box ${SBOX:-?}); taken again, complete; lines the same; strong pixels inside the box (one occurrence of \"handwriting late\"; the first take is ink-retake/$SB.first-png)."
+        fi
         WHY="-"
         ;;
       "stayed short")
@@ -783,7 +911,7 @@ INKP_SHORT_LIST
   return 0
 }
 
-inkp_summary() {  # inkp_summary <folder> <palette|span-my>: the Summary's lines of <folder>/ink-retake (no inkp_setup needed)
+inkp_summary() {  # inkp_summary <folder> <palette|span-my|span-app>: the Summary's lines of <folder>/ink-retake (no inkp_setup needed)
   local DIR="${1:-.}/ink-retake" KIND="${2:-?}" N=0 STOPS="" CHECKED=0 SHORT1=0 OFF="" XS=0
   if [ ! -f "$DIR/ink-steps.txt" ]; then
     echo "Handwriting retakes ($KIND): 0; no photo was checked in the photo step (no ${1:-.}/ink-retake/ink-steps.txt: no photo, or the step did not reach its check)."
