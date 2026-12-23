@@ -87,8 +87,8 @@ extension ScreenshotMode {
     // MARK: - The handwriting of the all-day row (`--screenshot-band-ink`)
 
     /// The sample page of the all-day row of the week or the day around `focus` (`wa-…`, `da-…`); nil for the month and the year.
-    /// The week's stands in a column without an all-day event of the demo, so its lines cover no bar; the day's stands
-    /// below the one bar of the photos' day. y is lu from the band's top (K-4).
+    /// The week's stands in a column without an all-day event of the demo, so its lines cover no bar; the day's stands below
+    /// the one bar of the photos' day, on an iPhone's small day over it, beside its title. y is lu from the band's top (K-4).
     static func bandInkPage(kind: PageKind, focus: DayKey, weekStart: WeekStart) -> InkPage? {
         switch kind {
         case .week:
@@ -103,7 +103,7 @@ extension ScreenshotMode {
         case .day:
             var page = InkPage.empty(pageId: CardPageKey.bandDay(focus))
             page.add(bandStroke("demo-stroke-band-day-1", cell: CardPageKey.bandDayCell, color: "#1f2937", t: 0,
-                                from: CGPoint(x: 40, y: 62), count: 44, step: 6.4))
+                                from: CGPoint(x: 280, y: 62), count: 40, step: 6.4))
             return page
         case .month, .year:
             return nil

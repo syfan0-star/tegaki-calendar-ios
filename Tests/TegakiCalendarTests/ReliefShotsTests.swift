@@ -144,7 +144,8 @@ final class ReliefShotsTests: XCTestCase {
     }
 
     /// The all-day row's sample: `wa-` and `da-` pages in the Kit's form, the week's in a column without an all-day event of the
-    /// demo (so over no bar), the day's below the one bar of the photos' day at every zoom the page opens at.
+    /// demo (so over no bar), the day's below the one bar of the photos' day at every zoom an iPad's page opens at, on an iPhone's
+    /// over that bar (§3.11), beside its title in every language.
     func testTheAllDayRowsSampleIsWhereItCanBeSeen() throws {
         for month in 1...12 {
             let ym = YearMonth(year: 2026, month: month), focus = DayKey(year: 2026, month: month, day: 7)
@@ -176,6 +177,13 @@ final class ReliefShotsTests: XCTestCase {
                     let metrics = BandInkLayout.metrics(kind: .day, laneCount: 1, zoom: zoom, pageHeight: 700, inkBottomLu: bounds.maxY)
                     XCTAssertGreaterThan(bounds.minY * zoom, metrics.writableTop, "at \(zoom)")
                     XCTAssertLessThan(bounds.maxY * zoom, metrics.contentHeight, "at \(zoom)")
+                }
+                XCTAssertLessThan(bounds.maxX, PaperSpec.dayTimelineRight - PaperSpec.dayGutter)
+                let small = BandInkLayout.metrics(kind: .day, laneCount: 1, zoom: 0.2, pageHeight: 490, inkBottomLu: bounds.maxY)
+                for language in UILanguage.allCases {
+                    let title = PaperText.naturalWidth(of: L.text("demo.event.deadline", in: language),
+                                                       font: .systemFont(ofSize: small.bars.text, weight: .semibold))
+                    XCTAssertGreaterThan(bounds.minX * 0.2, AllDayBandView.textPad + ReliefPaper.eventStripe + title, "\(language)")
                 }
             }
         }
