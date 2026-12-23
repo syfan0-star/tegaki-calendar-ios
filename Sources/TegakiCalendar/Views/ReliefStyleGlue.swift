@@ -45,6 +45,14 @@ struct ReliefPaperInput {
         var table: ReliefDayTable?
         var weekStart: WeekStart
         var notes: ReliefEventNotes
+
+        /// Is `new` this same paper with something written on it?
+        func isWritten(to new: Key) -> Bool {
+            var same = self
+            same.ink = new.ink
+            same.table = new.table
+            return same == new && ink != new.ink && ink.map(\.pageId) == new.ink.map(\.pageId)
+        }
     }
 
     var key: Key {
@@ -157,6 +165,16 @@ struct ReliefReads {
     }
 }
 
+extension ReliefStyle {
+    /// How thick the subject's slab is on the paper (an event without a level is the least, §3.12; a day without contents is flat).
+    func level(of subject: ReliefCardSubject) -> ReliefLevel {
+        switch subject {
+        case .event(let id): return eventRelief[id]?.level ?? .one
+        case .day(let day, _): return dayLevels[day] ?? .flat
+        }
+    }
+}
+
 /// The levels from the input, pure.
 enum ReliefStyleMaker {
     /// The style without the time and the display settings.
@@ -247,6 +265,9 @@ final class ReliefPaperBook: ObservableObject {
     private var watches: [NSObjectProtocol] = []
     private let center: NotificationCenter
     private var telling = false
+    /// Slabs of the paper are thicker than before by handwriting alone (the page, its events and its boxes are the same): the bounce.
+    /// Called while the screen is drawn: it must not publish anything.
+    var onRise: ([ReliefCardSubject]) -> Void = { _ in }
 
     init(isOn: @escaping @MainActor () -> Bool = { ReliefChoice.current }, display: @escaping @MainActor () -> ReliefDisplaySettings = { .system },
          center: NotificationCenter = .default) {
@@ -274,7 +295,12 @@ final class ReliefPaperBook: ObservableObject {
         let key = input.key
         if kept?.key != key {
             counted += 1
+            let before = kept
             kept = (key, input.days, ReliefStyleMaker.levels(input, &reads))
+            if let before, let kept, before.key.isWritten(to: key) {
+                let rises = ReliefRise.rises(from: before.levels, to: kept.levels, kind: input.kind)
+                if !rises.isEmpty { onRise(rises) }
+            }
         }
         guard let kept else { return nil }
         return ReliefStyleMaker.style(kept.levels, kind: input.kind, days: kept.days, now: now, display: display())

@@ -25,7 +25,7 @@ struct DayCardModel: Equatable {
     /// Above this many events the events' section starts collapsed (§3.6).
     static let collapseAbove = 10
     /// The chips roll in this far apart (s).
-    static let chipStagger = 0.045
+    static let chipStagger = MotionPlan.full.countRollStep
 
     var startsCollapsed: Bool { events.count > Self.collapseAbove }
 
@@ -79,6 +79,16 @@ struct DayCardChip: Equatable, Identifiable {
     var delay: Double
 
     var id: String { text }
+
+    /// What the chip shows before it rolls: its number with every digit at zero (as wide as the number, in the language's own digits).
+    /// A holiday's name does not roll.
+    var beforeRoll: String {
+        guard kind != .holiday else { return text }
+        return String(String.UnicodeScalarView(text.unicodeScalars.map { scalar in
+            guard scalar.properties.numericType == .decimal, let value = scalar.properties.numericValue else { return scalar }
+            return Unicode.Scalar(scalar.value - UInt32(value)) ?? scalar
+        }))
+    }
 }
 
 /// One event of the day card.
@@ -249,7 +259,7 @@ struct DayCardView<Margin: View>: View {
 
     private func shine(_ id: String) {
         withAnimation(.easeIn(duration: 0.2)) { shining = id }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + MotionPlan.full.glow) {
             withAnimation(.easeOut(duration: 0.4)) { shining = nil }
         }
     }
@@ -280,8 +290,10 @@ struct DayCardView<Margin: View>: View {
             CardPair {
                 CardFlowLayout(spacing: 6) {
                     ForEach(model.chips) { chip in
-                        Text(chip.text)
-                            .font(.caption.weight(.medium))
+                        Text(chipsShown || reduceMotion ? chip.text : chip.beforeRoll)
+                            .font(.caption.weight(.medium).monospacedDigit())
+                            .contentTransition(.numericText())
+                            .accessibilityLabel(chip.text)
                             .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(chip.kind == .holiday ? CardLook.red : CardLook.ink1)
                             .padding(.horizontal, 8)
@@ -315,7 +327,7 @@ struct DayCardView<Margin: View>: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(model.events) { event in
                         Button {
-                            withAnimation { expanded = true }
+                            withAnimation(reduceMotion ? nil : .default) { expanded = true }
                         } label: {
                             HStack(spacing: 10) {
                                 RoundedRectangle(cornerRadius: 2).fill(Color(PaperPalette.color(hex: event.colorHex))).frame(width: 4, height: 18)

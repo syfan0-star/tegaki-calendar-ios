@@ -62,6 +62,17 @@ final class DayCardModelTests: XCTestCase {
         XCTAssertEqual(DayCardModel.chips(contents: DayContents(), holidayName: nil), [], "an empty day has no chip")
     }
 
+    /// The numbers roll in from zero, as wide as they are, in the language's own digits; a name does not roll.
+    func testAChipsNumberBeforeItRolls() {
+        func before(_ text: String, _ kind: DayCardChip.Kind = .events) -> String { DayCardChip(kind: kind, text: text, delay: 0).beforeRoll }
+        XCTAssertEqual(before("\u{4E88}\u{5B9A} 12"), "\u{4E88}\u{5B9A} 00")
+        XCTAssertEqual(before("3 photos", .photos), "0 photos")
+        XCTAssertEqual(before("\u{0663}\u{0660}"), "\u{0660}\u{0660}")
+        XCTAssertEqual(before("Handwriting", .ink), "Handwriting")
+        XCTAssertEqual(before("4th of July", .holiday), "4th of July")
+        XCTAssertEqual(DayCardModel.chipStagger, MotionPlan.full.countRollStep)
+    }
+
     func testTheEventRowReadsItsFacts() {
         let event = timed("a@1", "A", 9)
         let facts = EventCardFacts(layoutId: "a@1", externalId: "EXT-A", calendarItemIdentifier: "a", occurrenceDate: event.start,

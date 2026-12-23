@@ -1,3 +1,4 @@
+import Layout
 import PencilKit
 import UIKit
 
@@ -74,6 +75,31 @@ enum ReliefPaperPlace {
         if rect.minY < seen.minY - 0.5 { cut.insert(.top) }
         if rect.maxY > seen.maxY + 0.5 { cut.insert(.bottom) }
         return (place, cut)
+    }
+
+    /// The first of `rects` (paper lu) that the canvas shows whole, on the window (pt).
+    static func whole(_ rects: [CGRect], in window: UIWindow) -> CGRect? {
+        guard let scroll = canvas(in: window) else { return nil }
+        for rect in rects {
+            guard let shown = windowRect(of: rect, scroll: scroll) else { continue }
+            let zoom = scroll.zoomScale
+            if shown.width >= rect.width * zoom - 0.5, shown.height >= rect.height * zoom - 0.5, window.bounds.contains(shown) { return shown }
+        }
+        return nil
+    }
+
+    /// The one of `slabs` (paper lu) the canvas shows whole, large enough to see and nearest its middle, on the window (pt).
+    static func middle(_ slabs: [(rect: CGRect, level: ReliefLevel)], in window: UIWindow, least: CGFloat = 20) -> (rect: CGRect, level: ReliefLevel)? {
+        guard let scroll = canvas(in: window) else { return nil }
+        let seen = scroll.convert(scroll.bounds, to: nil)
+        var best: (rect: CGRect, level: ReliefLevel)?
+        var bestDistance = CGFloat.infinity
+        for slab in slabs {
+            guard let rect = whole([slab.rect], in: window), min(rect.width, rect.height) >= least else { continue }
+            let distance = hypot(rect.midX - seen.midX, rect.midY - seen.midY)
+            if distance < bestDistance { (best, bestDistance) = ((rect, slab.level), distance) }
+        }
+        return best
     }
 
     /// Does the paper lie still under a finger (no scroll, no fling, no zoom)?

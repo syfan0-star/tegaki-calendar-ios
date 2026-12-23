@@ -1,0 +1,106 @@
+import Layout
+import UIKit
+
+// 1.8 (docs/R1_8_CONTRACT.md §3.4, §3.16 3; int3): what makes a turning picture a slab: its side, seen only while it turns (as deep
+// as the slab is thick on the paper), and the light. The light comes from above and in front, so a face that turns away from it darkens a
+// little and comes back; as the card comes round, a band of light runs once over it.
+
+/// A picture with a side: the slab under the finger and as it turns, and the card on its way back. Turned by its own `transform3D`; its
+/// layers keep their depth (`CATransformLayer`), so the side stands at right angles behind the face's left edge, the one that comes
+/// towards the reader.
+@MainActor
+final class SlabPicture: UIView {
+    override class var layerClass: AnyClass { CATransformLayer.self }
+
+    let face: UIView
+    private let side = CALayer()
+    private let shade = UIView()
+
+    /// `face` in place of itself: the same frame, untransformed. `depth`: how far the side goes back (pt; 0: none is drawn).
+    init(_ face: UIView, depth: CGFloat) {
+        self.face = face
+        super.init(frame: face.frame)
+        isUserInteractionEnabled = false
+        face.frame = bounds
+        addSubview(face)
+        shade.frame = bounds
+        shade.backgroundColor = ReliefInk.shadowBrown
+        shade.alpha = 0
+        shade.isUserInteractionEnabled = false
+        // A hair nearer than the face: two layers in one plane cut each other.
+        shade.layer.zPosition = 0.01
+        addSubview(shade)
+        guard depth > 0 else { return }
+        side.backgroundColor = ReliefInk.slabSide.cgColor
+        side.bounds = CGRect(x: 0, y: 0, width: depth, height: bounds.height)
+        side.anchorPoint = CGPoint(x: 1, y: 0.5)
+        side.position = CGPoint(x: 0, y: bounds.midY)
+        side.transform = CATransform3DMakeRotation(-.pi / 2, 0, 1, 0)
+        layer.addSublayer(side)
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    /// How far back the side goes (pt; the tests).
+    var depth: CGFloat { side.superlayer == nil ? 0 : side.bounds.width }
+
+    /// How dark the face is, turned by `degrees` (0: facing the light; 90: on its edge).
+    func turned(_ degrees: CGFloat, plan: MotionPlan) {
+        shade.alpha = Self.shade(degrees, plan: plan)
+    }
+
+    static func shade(_ degrees: CGFloat, plan: MotionPlan) -> CGFloat {
+        plan.turnShade * sin(min(90, abs(degrees)) * .pi / 180)
+    }
+}
+
+/// The light over a card as it comes round: the whole face a little dark, a bright band in it that runs across once, and it is gone when
+/// the card lies flat. Over the card's contents, takes no touch, takes itself away.
+@MainActor
+final class SlabLight: UIView {
+    private let band = CAGradientLayer()
+
+    /// Runs once over `card` in `duration`. Nothing without a light in `plan`.
+    static func run(over card: UIView, corner: CGFloat, plan: MotionPlan, duration: TimeInterval) {
+        guard plan.lightSweep, plan.turnShade > 0, card.bounds.width > 0 else { return }
+        let light = SlabLight(frame: card.bounds)
+        light.layer.cornerRadius = corner
+        light.layer.cornerCurve = .continuous
+        card.addSubview(light)
+        light.start(plan.turnShade, duration)
+    }
+
+    private override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        clipsToBounds = true
+        layer.addSublayer(band)
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    private func start(_ shade: CGFloat, _ duration: TimeInterval) {
+        // Three times as wide as the card: dark, the band, dark. It runs from the band before the left edge to the band past the right.
+        let width = bounds.width
+        let dark = ReliefInk.shadowBrown.withAlphaComponent(shade).cgColor, clear = ReliefInk.shadowBrown.withAlphaComponent(0).cgColor
+        band.colors = [dark, dark, clear, dark, dark]
+        band.locations = [0, 0.36, 0.5, 0.64, 1]
+        band.startPoint = CGPoint(x: 0, y: 0.45)
+        band.endPoint = CGPoint(x: 1, y: 0.55)
+        band.frame = CGRect(x: -2 * width, y: 0, width: 3 * width, height: bounds.height)
+        let run = CABasicAnimation(keyPath: "position.x")
+        run.fromValue = band.position.x
+        run.toValue = band.position.x + 2 * width
+        run.duration = duration
+        run.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        band.position.x += 2 * width
+        band.add(run, forKey: "run")
+        UIView.animate(withDuration: duration, delay: 0, options: [.curveEaseIn, .allowUserInteraction], animations: { self.alpha = 0 },
+                       completion: { [weak self] _ in self?.removeFromSuperview() })
+    }
+}

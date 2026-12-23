@@ -120,6 +120,30 @@ enum ReliefTap {
         }
     }
 
+    /// Every slab the paper draws in `style` on `layout` (the canvas's lu), with its level.
+    static func slabs(of style: ReliefStyle, layout: any PageLayout) -> [(rect: CGRect, level: ReliefLevel)] {
+        let subjects = style.eventRelief.isEmpty ? style.dayLevels.filter { $0.value != .flat }.map { ReliefCardSubject.day($0.key, pressed: nil) }
+            : style.eventRelief.keys.map { .event($0) }
+        return subjects.flatMap { subject in slabRects(of: subject, layout: layout).map { ($0, style.level(of: subject)) } }
+    }
+
+    /// The places of `subject`'s slab on `layout` (the canvas's lu): an event over midnight has two boxes, and a joined window may
+    /// hold a day on two pages.
+    static func slabRects(of subject: ReliefCardSubject, layout: any PageLayout) -> [CGRect] {
+        let pages: [(layout: any PageLayout, x: CGFloat)]
+        if let span = layout as? SpanLayout {
+            pages = span.pages.enumerated().map { ($0.element, span.origin(ofSlot: $0.offset)) }
+        } else {
+            pages = [(layout, 0)]
+        }
+        return pages.flatMap { page, x -> [CGRect] in
+            switch subject {
+            case .event(let id): return page.timedBoxes.filter { $0.eventId == id }.map { $0.frame.offsetBy(dx: x, dy: 0) }
+            case .day(let day, _): return dayCell(page, day).map { [$0.offsetBy(dx: x, dy: 0)] } ?? []
+            }
+        }
+    }
+
     /// 立体の行き先（event・daySlab）は true、quiet は false、ほか（item・dateLabel・paper）は nil: the screen's
     /// `tapLeavesPage:` closure (today's `CalendarRootScreen.leavesPage`) answers those, and the items' answer is the outer
     /// `withItems`'s (`ItemHit.leavesPage`) before this.

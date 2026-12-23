@@ -19,22 +19,39 @@ final class MotionPlanTests: XCTestCase {
         XCTAssertEqual(m.perspective, 1800)
         XCTAssertEqual(m.m34, -1.0 / 1800, accuracy: 1e-15)
         XCTAssertEqual(m.growSpring, MotionPlan.Spring(duration: 0.5, bounce: 0.22))
-        XCTAssertEqual(m.openSpring, MotionPlan.Spring(duration: 0.55, bounce: 0.15))
+        XCTAssertEqual(m.closeSpring, MotionPlan.Spring(duration: 0.45, bounce: 0.15))
         XCTAssertEqual(m.sidePixels, [3, 5, 7])
         XCTAssertEqual([m.side(.flat), m.side(.one), m.side(.two), m.side(.three)], [0, 3, 5, 7])
         XCTAssertTrue(m.lightSweep)
-        XCTAssertEqual(m.pageBehindScale, 0.985)
+        XCTAssertEqual(m.turnShade, 0.16)
         XCTAssertEqual(m.bounce, 0.25)
+        XCTAssertEqual(m.bounceScale, 1.03)
         XCTAssertEqual(m.tipTiltDegrees, 10)
         XCTAssertEqual(m.countRollStep, 0.045)
         XCTAssertEqual(m.rubberBandDegrees, 40)
-        XCTAssertTrue(m.replaysInk)
+        XCTAssertEqual([m.settle, m.yield, m.hollowFade, m.edge, m.arrive], [0.25, 0.1, 0.12, 0.32, 0.3])
+        XCTAssertEqual(m.edgeShift, 12)
+        XCTAssertEqual(m.tipTilt, 0.9)
         XCTAssertTrue(m.moves)
         // The opening's parts fit in it.
         XCTAssertLessThan(m.turnStart, m.liftEnd)
         XCTAssertLessThanOrEqual(m.turnEnd, m.open)
         XCTAssertLessThan(m.close, m.open, "closing is a little faster")
-        XCTAssertLessThan(m.closeSpring.duration, m.openSpring.duration)
+        XCTAssertLessThan(m.closeSpring.duration, m.growSpring.duration)
+    }
+
+    /// The slab let go goes on at the finger's speed: a still finger's in the opening's own time, a quick one's sooner, never at once.
+    func testTheTurnGoesOnAtTheFingersSpeed() {
+        let m = MotionPlan.full
+        let half = 0.16
+        XCTAssertEqual(m.turnTime(from: 0, speed: 0), half, accuracy: 1e-9)
+        XCTAssertEqual(m.turnTime(from: 40, speed: 0), half, accuracy: 1e-9)
+        XCTAssertEqual(m.turnTime(from: 40, speed: -300), half, accuracy: 1e-9, "going down as it was let go")
+        XCTAssertEqual(m.turnTime(from: 40, speed: 100), half, accuracy: 1e-9, "slower than the opening")
+        XCTAssertEqual(m.turnTime(from: 40, speed: 500), 0.1, accuracy: 1e-9)
+        XCTAssertEqual(m.turnTime(from: 40, speed: 50_000), half / 3, accuracy: 1e-9)
+        XCTAssertEqual(m.turnTime(from: 40, speed: .infinity), half, accuracy: 1e-9)
+        XCTAssertEqual(m.turnTime(from: 90, speed: 500), half / 3, accuracy: 1e-9)
     }
 
     func testTheReducedMotion() {
@@ -50,16 +67,18 @@ final class MotionPlanTests: XCTestCase {
         XCTAssertEqual(r.sidePixels, [0, 0, 0])
         XCTAssertEqual([r.side(.one), r.side(.three)], [0, 0])
         XCTAssertFalse(r.lightSweep)
-        XCTAssertEqual(r.pageBehindScale, 1)
+        XCTAssertEqual(r.turnShade, 0)
         XCTAssertEqual(r.bounce, 0)
+        XCTAssertEqual(r.bounceScale, 1)
+        XCTAssertEqual(r.edgeShift, 0)
+        XCTAssertEqual(r.arrive, 0)
         XCTAssertEqual(r.tipTiltDegrees, 0)
         XCTAssertEqual(r.countRollStep, 0)
         XCTAssertEqual(r.rubberBandDegrees, 0)
         XCTAssertEqual(r.sinkScale, 1)
-        XCTAssertFalse(r.replaysInk)
         XCTAssertFalse(r.moves)
         XCTAssertEqual(r.growSpring.bounce, 0)
-        XCTAssertEqual(r.openSpring.bounce, 0)
+        XCTAssertEqual(r.closeSpring.bounce, 0)
         // The glow is not a move: it stays.
         XCTAssertEqual(r.glow, MotionPlan.full.glow)
         XCTAssertGreaterThan(r.glow, 0)

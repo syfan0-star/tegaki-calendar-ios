@@ -4819,7 +4819,8 @@ extension CalendarRootScreen {
     private func reliefLifted(_ event: ReliefLiftEvent, joined: Bool) {
         switch event {
         case .armed(let slab):
-            flipCard.liftArmed(Self.reliefSubject(slab), at: reliefWindowRect(of: slab.paperRect))
+            // With 「立体のマス」 off the paper is flat: no slab rises from it (the card still opens at the flip).
+            flipCard.liftArmed(Self.reliefSubject(slab), at: reliefStyle(joined: joined) == nil ? nil : reliefWindowRect(of: slab.paperRect))
         case .tilted(_, let progress):
             flipCard.liftTilted(progress)
         case .settled:
@@ -4876,6 +4877,13 @@ extension CalendarRootScreen {
               let rect = ReliefCardOpening.windowRect(of: slab.paperRect, paperPoint: place.point, windowPoint: point, zoom: place.zoom),
               let shown = ReliefPaperPlace.shown(rect, in: window) else { return nil }
         return ReliefSinkPlace(subject: Self.reliefSubject(slab), rect: shown.rect, cut: shown.cut)
+    }
+
+    /// Where `subject`'s slab shows whole on the window (pt) while the paper lies still under nothing; nil otherwise.
+    private func reliefPlace(of subject: ReliefCardSubject, in window: UIWindow) -> CGRect? {
+        let page: (any PageLayout)? = paths.path != .onePage ? paths.span?.layout : layout
+        guard !reliefCovered, !reliefSelecting, ReliefPaperPlace.rests(in: window), let page else { return nil }
+        return ReliefPaperPlace.whole(ReliefTap.slabRects(of: subject, layout: page), in: window)
     }
 
     /// The tool in the hand takes the fingers' taps (the canvas's own rule: the lasso and 予定 while 「指でも書く」 is on): no card
@@ -5208,8 +5216,15 @@ extension CalendarRootScreen {
         // 1.8 int3 (§3.4): the slab under a resting finger sinks, and goes on into the lift or the card.
         card.sink.placeAt = { [weak window] point in window.flatMap { reliefSinks(at: point, in: $0) } }
         card.sink.fingerWrites = { allowFinger && !readOnly }
+        card.level = { subject in reliefStyle(joined: paths.path != .onePage)?.level(of: subject) ?? .flat }
+        // 1.8 int3 (§3.16 2): a slab that became thicker by what was written bounces once the hand rests.
+        reliefPaper.onRise = { [bouncer = card.bouncer] slabs in if !ScreenshotMode.isActive { bouncer.rose(slabs) } }
+        card.bouncer.place = { [weak window] slab in window.flatMap { reliefPlace(of: slab, in: $0) } }
         card.onPaper = { [weak window] rect in window.map { ReliefPaperPlace.shown(rect, in: $0)?.rect } ?? rect }
-        pencilRecency.onChange = { [pencilRecency] change in card.sink.receive(change, pencil: pencilRecency.pencil()) }
+        pencilRecency.onChange = { [pencilRecency] change in
+            card.sink.receive(change, pencil: pencilRecency.pencil())
+            card.bouncer.receive(change)
+        }
         pencilRecency.attach(to: window)
         card.recency = { [pencilRecency] in pencilRecency.snapshot() }
         card.actions = ReliefCardActions(showDay: { day in

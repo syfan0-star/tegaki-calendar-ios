@@ -216,7 +216,8 @@ private struct CardInkPicture: View {
                             .transition(.opacity)
                     }
                 }
-                .animation(.easeOut(duration: Self.fade), value: drawn == nil)
+                // No motion: reduced motion keeps the fade.
+                .animation(.easeOut(duration: MotionPlan.crossFade), value: drawn == nil)
                 .clipShape(RoundedRectangle(cornerRadius: CardLook.smallCorner, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: CardLook.smallCorner, style: .continuous).strokeBorder(CardLook.line, lineWidth: CardLook.edge))
             }
@@ -254,9 +255,6 @@ private struct CardInkPicture: View {
             if group.hasPage { Button(L.text("card.showSource")) { onShowSource(group.pageId) } }
         }
     }
-
-    /// The picture's fade (s)【仮】; no motion, so reduced motion keeps it.
-    private static let fade = 0.18
 
     private struct CardSourceMenu: ViewModifier {
         var group: CardInkGroup

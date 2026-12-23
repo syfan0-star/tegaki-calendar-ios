@@ -284,12 +284,13 @@ final class ReliefSinkTests: XCTestCase {
         defer { rig.controller.closeNow(); rig.window.isHidden = true }
         let picture = try sunk(rig)
         rig.controller.liftArmed(.event("e"), at: slab.offsetBy(dx: 3, dy: 0))
-        XCTAssertTrue(rig.view.lifted === picture)
+        let lifted = try XCTUnwrap(rig.view.lifted)
+        XCTAssertTrue(lifted.face === picture)
         XCTAssertNil(rig.view.pressed)
-        XCTAssertTrue(CATransform3DEqualToTransform(picture.transform3D, FlipCardHostView.tilted(0, plan: .full)), "from the sunk form up")
+        XCTAssertTrue(CATransform3DEqualToTransform(lifted.transform3D, FlipCardHostView.tilted(0, plan: .full)), "from the sunk form up")
         rig.finger(.moved(id: 1, to: CGPoint(x: at.x, y: at.y - 20)))
         rig.clock.go(to: rig.clock.now + 1)
-        XCTAssertTrue(rig.view.lifted === picture, "the sink lets it be")
+        XCTAssertTrue(rig.view.lifted?.face === picture, "the sink lets it be")
         // Another slab's lift takes its own picture.
         rig.controller.liftEnded(springs: false)
         rig.finger(.ended(id: 1, kind: .finger, at: at, time: rig.clock.now, cancelled: false))
@@ -297,7 +298,7 @@ final class ReliefSinkTests: XCTestCase {
         let second = try sunk(rig)
         rig.controller.liftArmed(.event("other"), at: slab)
         XCTAssertNil(second.superview)
-        XCTAssertFalse(rig.view.lifted === second)
+        XCTAssertFalse(rig.view.lifted?.face === second)
         XCTAssertNotNil(rig.view.lifted)
     }
 
@@ -311,13 +312,14 @@ final class ReliefSinkTests: XCTestCase {
         rig.clock.go(to: rig.clock.now + 0.36)
         XCTAssertTrue(rig.view.pressed === picture)
         XCTAssertTrue(rig.controller.open(ReliefCardOpening(subject: .event("e"), source: .box, from: slab.offsetBy(dx: 4, dy: 4))))
-        XCTAssertTrue(picture.superview === rig.view, "the same picture turns over")
+        let turning = try XCTUnwrap(picture.superview as? SlabPicture, "the same picture turns over")
+        XCTAssertTrue(turning.superview === rig.view)
         XCTAssertNil(rig.view.pressed)
         XCTAssertEqual(rig.controller.state.from, slab, "from where it lay, and back there")
         rig.clock.go(to: rig.clock.now + 2)
         RunLoop.main.run(until: Date().addingTimeInterval(1.2))
         XCTAssertEqual(rig.controller.state.phase, .open)
-        XCTAssertNil(picture.superview)
+        XCTAssertNil(turning.superview)
     }
 
     func testNoCardComesTheSlabComesUp() throws {
@@ -398,7 +400,7 @@ final class ReliefSinkTests: XCTestCase {
         let root = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let text = try String(contentsOf: root.appendingPathComponent("Sources/TegakiCalendar/Views/CalendarRootScreen.swift"), encoding: .utf8)
         let code = String(WeekMemoSpanTests.codeOnly(text)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        for line in ["pencilRecency.onChange = { [pencilRecency] change in card.sink.receive(change, pencil: pencilRecency.pencil()) }",
+        for line in ["pencilRecency.onChange = { [pencilRecency] change in card.sink.receive(change, pencil: pencilRecency.pencil())",
                      "card.sink.placeAt = { [weak window] point in window.flatMap { reliefSinks(at: point, in: $0) } }",
                      "ReliefSink.may(drawn: reliefStyle(joined: joined) != nil, covered: reliefCovered, selecting: reliefSelecting), ReliefPaperPlace.rests(in: window)",
                      "card.sink.fingerWrites = { allowFinger && !readOnly }",
