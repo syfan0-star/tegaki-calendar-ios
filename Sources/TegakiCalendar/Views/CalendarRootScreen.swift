@@ -4556,6 +4556,9 @@ extension CalendarRootScreen {
             .onChange(of: showAccountChange) {
                 if showAccountChange { itemDrag.leaveForScreen() }
             }
+            .onChange(of: flipCard.isShown) {
+                if flipCard.isShown { itemDrag.leaveForScreen() } // 1.8: a card lies over the paper as a sheet does
+            }
             .modifier(PaperItemSheetsHook(controller: itemDrag))
             // 1.7 (§3.1 rows 2 and 3, L287 12): 「貼る」's pickers on this view, which stays while they are up.
             .background {
@@ -4847,7 +4850,7 @@ extension CalendarRootScreen {
     private func reliefDaySpoke(_ day: DayKey, _ action: DaySpokenAction, from: CGRect?, joined: Bool) -> Bool {
         guard !reliefCovered else { return false }
         eventDrag.cancelForScreen()
-        itemDrag.cancelForScreen()
+        itemDrag.leaveForScreen()
         switch action {
         case .card:
             reviewTask?.cancel()

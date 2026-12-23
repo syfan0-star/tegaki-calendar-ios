@@ -52,6 +52,16 @@ final class ReliefWiringTests: XCTestCase {
         XCTAssertEqual(try Self.sha256(Self.block("struct EventFacts: Equatable, Sendable {", in: rules)), "e1eb5a0b13b090efb08e5cd37796c8e638f543ce082b2250416c483fdd3ec837")
     }
 
+    /// A card over the paper is to 1.7's items what a sheet is: a tap on an item that still waits for its ink opens nothing over it
+    /// (docs/R1_7_CONTRACT.md §3.4), whatever opened the card.
+    func testACardEndsATapThatWaitsForItsInk() throws {
+        let screen = try Self.code(Self.screen)
+        let observers = try Self.block("private func itemObservers() -> some View {", in: screen)
+        XCTAssertTrue(observers.contains(".onChange(of: flipCard.isShown) { if flipCard.isShown { itemDrag.leaveForScreen() } }"))
+        let spoken = try Self.block("private func reliefDaySpoke(_ day: DayKey, _ action: DaySpokenAction, from: CGRect?, joined: Bool) -> Bool {", in: screen)
+        XCTAssertTrue(spoken.contains("eventDrag.cancelForScreen() itemDrag.leaveForScreen()"))
+    }
+
     /// The card's own motion may run at 120 Hz on an iPhone only with this key in the app's Info.plist (§3.4, 0r-61, RF-47).
     func testThePhoneMayDrawAtItsFullRate() throws {
         let project = try String(contentsOf: Self.repository.appendingPathComponent("project.yml"), encoding: .utf8)
