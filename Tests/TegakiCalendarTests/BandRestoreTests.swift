@@ -141,7 +141,8 @@ final class BandRestoreTests: XCTestCase {
         return (strokes as? [String: Any] ?? [:]).mapValues(one)
     }
 
-    /// The samples of the photos hold no such line, so the row is on none of them.
+    /// The samples of the photos hold no such line, so the row is on none of them but those that ask for it
+    /// (`--screenshot-band-restore`): there the lines at 0:00 are offered, and nothing of the page but its lines' time is changed.
     func testTheSamplesOfThePhotosOfferNothing() {
         let focus = DayKey(year: 2026, month: 11, day: 11)
         for kind in [PageKind.week, .day] {
@@ -154,6 +155,11 @@ final class BandRestoreTests: XCTestCase {
                         XCTAssertEqual(BandRestore.candidates(in: sample, laneCount: 40), [], "\(sample.pageId)")
                     }
                 }
+                let asked = ScreenshotMode.demoPage(kind: kind, focus: focus, weekStart: start, bandRestore: true)
+                XCTAssertEqual(BandRestore.candidates(in: asked, laneCount: 0).map(\.id), [kind == .week ? "demo-stroke-week-wave" : "demo-stroke-day-circle"])
+                var plain = ScreenshotMode.demoPage(kind: kind, focus: focus, weekStart: start)
+                for id in plain.strokes.keys { plain.strokes[id]?.t = BandRestore.bandDays.lowerBound }
+                XCTAssertEqual(asked, plain)
             }
         }
     }
@@ -546,6 +552,9 @@ final class BandRestoreBookTests: XCTestCase {
         XCTAssertFalse(book.asking)
         XCTAssertEqual(book.offered(on: p, laneCount: 0), [])
         XCTAssertEqual(BandRestoreBook(defaults: defaults).offered(on: p, laneCount: 0), [], "after a launch too")
+        XCTAssertTrue(book.has(on: p, laneCount: 0), "the settings' row is there for a closed page")
+        XCTAssertFalse(book.has(on: page([]), laneCount: 0))
+        XCTAssertFalse(book.has(on: nil, laneCount: 0))
         XCTAssertTrue(book.ask(on: p, laneCount: 0))
         XCTAssertTrue(book.asking)
         XCTAssertEqual(book.offered(on: p, laneCount: 0).map(\.id), ["a"])

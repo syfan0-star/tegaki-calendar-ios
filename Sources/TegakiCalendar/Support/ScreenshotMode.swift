@@ -162,7 +162,8 @@ import UIKit
 /// (`relief`, `ReliefShot`; without it off: 1.7's flat picture, no writable all-day row), `--screenshot-card
 /// day:YYYY-MM-DD|event:<sample id>[:scroll]` (`card`, `CardShot`: the screen opens that card) and `--screenshot-band-ink`
 /// (`bandInk`, a flag: sample handwriting in the all-day row, `bandInkPage`; seen with `--screenshot-relief on` only). Not a
-/// `Sheet` (its 11 cases are fixed, F-4). No tip of TipKit shows in the screenshot procedure (`launchConfig`).
+/// `Sheet` (its 11 cases are fixed, F-4). No tip of TipKit shows in the screenshot procedure (`launchConfig`). Nor does the row that
+/// offers the former all-day band's handwriting, but with `--screenshot-band-restore` (`bandRestore`, `ofTheOldBand`).
 enum ScreenshotMode {
     /// The sheets a screenshot can show (`--screenshot-sheet`; M3b contract §5, M4 contract §6.6,
     /// M5 contract §7.5: `paywall`, M6 contract §3.5: `export`, 1.1 (M7A_CONTRACT §7.3): `info`,
@@ -536,6 +537,8 @@ enum ScreenshotMode {
         var card: CardShot? = nil
         /// `--screenshot-band-ink`, a flag: sample handwriting in the all-day row (`bandInkPage`).
         var bandInk: Bool = false
+        /// `--screenshot-band-restore`, a flag: the demo's handwriting is of the former all-day band's days (`ofTheOldBand`).
+        var bandRestore: Bool = false
 
         /// 1.5: the demo events are the writable book (`DemoEventBook.atLaunch`) with `--screenshot-event-writes` only
         /// (docs/R1_5_CONTRACT.md §2.1, §3.10, 0i-24; `--screenshot-drag` alone does not make it, so `demoEventState` and
@@ -782,6 +785,7 @@ enum ScreenshotMode {
             card = CardShot(argument: arguments[index + 1])
         }
         let bandInk = arguments.contains("--screenshot-band-ink")
+        let bandRestore = arguments.contains("--screenshot-band-restore")
         return Config(page: page, month: month, today: todayInstant(for: month), focus: focusDay(for: month), sheet: sheet, landscape: landscape, zoomRatio: zoomRatio, offset: offset, readOnly: readOnly, toolbar: toolbar, tool: tool, grown: grown, probe: probe, select: select, empty: empty, tallYear: tallYear, pinchHint: pinchHint, holidays: holidays, weekStart: weekStart, storeInk: storeInk,
                       span: span, spanOffsetX: spanOffsetX, spanShift: spanShift, singlePage: singlePage, spanGuide: spanGuide, weekMemo: weekMemo, settingsSection: settingsSection,
                       measure: measure, pencilPhone: pencilPhone,
@@ -789,7 +793,7 @@ enum ScreenshotMode {
                       memoPaper: memoPaper, colorPanel: colorPanel, penSlots: penSlots,
                       spanCrossingAll: spanCrossingAll, monthTall: monthTall, overflow: overflow, storeMemo: storeMemo,
                       eventWrites: eventWrites, drag: drag, repeatShot: repeatShot, dateShot: dateShot,
-                      relief: relief, card: card, bandInk: bandInk)
+                      relief: relief, card: card, bandInk: bandInk, bandRestore: bandRestore)
     }
 
     /// 1.6 (docs/R1_6_CONTRACT.md §3.12, 0m-12): the count `create-weekly` starts with (the sheet's default count, 回数 10).
@@ -1168,6 +1172,7 @@ enum ScreenshotMode {
     /// `items` (1.7, docs/R1_7_CONTRACT.md §3.15; likewise `--screenshot-items`): the page of the set's kind adds the set's items
     /// (`ScreenshotItems.adding`) to the page the other arguments made, its strokes untouched; any other kind, and nil, is that
     /// page byte for byte.
+    /// `bandRestore` (1.8; likewise `--screenshot-band-restore`): the same page as of the former band's days (`ofTheOldBand`).
     static func demoPage(kind: PageKind, focus: DayKey, grown: Bool = ScreenshotMode.current?.grown ?? false,
                          empty: Bool = ScreenshotMode.current?.empty ?? false,
                          tallYear: Bool = ScreenshotMode.current?.tallYear ?? false,
@@ -1176,11 +1181,17 @@ enum ScreenshotMode {
                          weekMemo: Bool = ScreenshotMode.current?.weekMemo ?? false,
                          overflow: Bool = ScreenshotMode.current?.overflow ?? false,
                          items: ItemShot? = ScreenshotMode.items,
-                         storeMemo: Bool = ScreenshotMode.current?.storeMemo ?? false) -> InkPage {
+                         storeMemo: Bool = ScreenshotMode.current?.storeMemo ?? false,
+                         bandRestore: Bool = ScreenshotMode.current?.bandRestore ?? false) -> InkPage {
+        if bandRestore {
+            return ofTheOldBand(demoPage(kind: kind, focus: focus, grown: grown, empty: empty, tallYear: tallYear, weekStart: weekStart,
+                                         storeInk: storeInk, weekMemo: weekMemo, overflow: overflow, items: items, storeMemo: storeMemo,
+                                         bandRestore: false))
+        }
         if let items {
             return ScreenshotItems.adding(items, to: demoPage(kind: kind, focus: focus, grown: grown, empty: empty, tallYear: tallYear,
                                                               weekStart: weekStart, storeInk: storeInk, weekMemo: weekMemo,
-                                                              overflow: overflow, items: nil, storeMemo: storeMemo))
+                                                              overflow: overflow, items: nil, storeMemo: storeMemo, bandRestore: false))
         }
         if tallYear, kind == .year { return tallYearDemoPage(focus: focus) }
         if empty { return InkPage.empty(pageId: PageNavigation.pageId(kind, focus: focus, weekStart: weekStart)) }

@@ -1123,6 +1123,28 @@ final class BandInkPathsTests: XCTestCase {
         XCTAssertEqual(live(wa1116).count, 1)
     }
 
+    /// The pages a day's card and VoiceOver read as open: the band's too, so a line written a moment ago is on the card at once.
+    func testALineOfTheBandIsOnTheDaysCardBeforeItIsSaved() async throws {
+        _ = try await openWindow()
+        try checkTheDaysCard()
+    }
+
+    func testALineOfTheOnePagesBandIsOnTheDaysCardBeforeItIsSaved() throws {
+        setting = false
+        XCTAssertEqual(paths.open(opening()), .onePage)
+        try checkTheDaysCard()
+    }
+
+    private func checkTheDaysCard() throws {
+        let band = model()
+        BandBed.write(band, at: CGPoint(x: try x(on: wa1116), y: 24))
+        XCTAssertEqual(live(wa1116), [], "not saved yet")
+        let open = paths.openPages
+        XCTAssertEqual(open.map(\.pageId).filter { $0 == w1116 || $0 == wa1116 }, [w1116, wa1116])
+        let day = CardDayRead(nov16.adding(days: 2), pages: open, opener: .paper(pageId: w1116), weekStart: .monday)
+        XCTAssertEqual(day.pages.inkPageIds, [wa1116])
+    }
+
     func testGoingToTheBackgroundSavesBothBeforeTheEngineHears() async throws {
         let session = try await openWindow()
         writeGrid(session)

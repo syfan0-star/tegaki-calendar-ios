@@ -69,7 +69,7 @@ struct SettingsScreen: View {
     /// `scrollToPageOnAppear`, so the owner passes them before that last argument, whose line stays as it is.
     var onExportMedia: () -> Void = {}
     /// 1.8 (docs/R1_8_CONTRACT.md §3.11): 「以前の終日欄の手書きを戻す」 in 「表示」: the owner closes this sheet and asks role B's
-    /// `BandRestore`. nil (the default): the row is the explanation alone (`ReliefSettingsSection`).
+    /// `BandRestore`. nil (the default): no row, the page has none of that handwriting (`ReliefSettingsSection`).
     var onBandRestore: (() -> Void)? = nil
     /// 1.3 (docs/M7C_CONTRACT.md §3.12; docs/M7C.md, wave D's text decision 10): screenshot mode's
     /// `--screenshot-settings-section page` (the `settings` sheet): scroll to the 「ページ」 section once the form is on

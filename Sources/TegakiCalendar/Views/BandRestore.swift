@@ -142,6 +142,11 @@ final class BandRestoreBook: ObservableObject {
         closed = Set(defaults.stringArray(forKey: BandRestore.dismissedKey) ?? [])
     }
 
+    /// The page has such lines, whether the row is closed there or not (the settings' row).
+    func has(on page: InkPage?, laneCount: Int) -> Bool {
+        page.map { !lines(on: $0, laneCount: laneCount).isEmpty } ?? false
+    }
+
     /// The lines the row offers on `page`; empty: no row (none there, or closed on this page).
     func offered(on page: InkPage?, laneCount: Int) -> [InkStroke] {
         guard let page, !closed.contains(page.pageId) else { return [] }
@@ -168,7 +173,7 @@ final class BandRestoreBook: ObservableObject {
     /// 設定 › 表示 「以前の終日欄の手書きを戻す」: the row and its question on the shown page, closed there or not. False: the page has no
     /// such lines.
     func ask(on page: InkPage?, laneCount: Int) -> Bool {
-        guard let page, !lines(on: page, laneCount: laneCount).isEmpty else { return false }
+        guard let page, has(on: page, laneCount: laneCount) else { return false }
         BandRestore.showAgain(page.pageId, defaults)
         closed.remove(page.pageId)
         asking = true
@@ -177,6 +182,12 @@ final class BandRestoreBook: ObservableObject {
 }
 
 extension ScreenPaths {
+    /// The pages open on the screen as their sessions hold them, the unsaved lines included: the paper's, then the all-day area's.
+    var openPages: [InkPage] {
+        let paper = path != .onePage ? span.map { span in span.layout.pages.compactMap { span.page($0.pageId) } } : nil
+        return (paper ?? [onePage.page]) + band.window.pageIds.compactMap(band.page)
+    }
+
     /// The grid page the band's row is about: the page in the middle of the window, or the one page.
     var bandGridPage: InkPage? {
         switch path {

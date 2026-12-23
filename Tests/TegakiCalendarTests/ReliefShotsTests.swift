@@ -77,6 +77,8 @@ final class ReliefShotsTests: XCTestCase {
         var same = try XCTUnwrap(parse("--screenshot-page", "week", "--screenshot-span", "on", "--screenshot-probe", "--screenshot-relief", "on",
                                        "--screenshot-card", "day:2026-10-07", "--screenshot-band-ink"))
         XCTAssertNotEqual(same, config)
+        XCTAssertFalse(same.bandRestore)
+        XCTAssertEqual(parse("--screenshot-relief", "on", "--screenshot-band-restore")?.bandRestore, true)
         (same.relief, same.card, same.bandInk) = (nil, nil, false)
         XCTAssertEqual(same, config, "they change nothing else")
     }

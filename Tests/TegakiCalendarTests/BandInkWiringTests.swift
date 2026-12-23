@@ -68,14 +68,20 @@ final class BandInkWiringTests: XCTestCase {
     }
 
     /// The parts of three roles meet in the screen: one row of ↶ ↷ for the paper, the band and the cards' margins (before the line asks
-    /// whether a card is up), the settings' row asks the band's question once its sheet is gone and goes with the band's feature, and
+    /// whether a card is up), the settings' row asks the band's question once its sheet is gone and is there only with such handwriting,
+    /// the days' cards and VoiceOver read the band's pages too, and
     /// the band's relief is the band's own (inside the writable row, which draws the band three times).
     func testTheBandMeetsTheCardsAndTheSettings() throws {
         let code = try code(Self.screen)
         XCTAssertTrue(try body(of: "private func bandInkAppear() {", in: code)
             .contains("undoLine.attach(ink) undoLine.use(reliefLive.undoBook) undoLine.isCovered = "))
-        XCTAssertEqual(count(".restoringBand { showSettings = false Task { @MainActor in try? await Task.sleep(for: .seconds(Self.sheetGap)) askBandRestore() } }", in: code), 1)
-        XCTAssertEqual(ReliefSettingsSection().showsBandRestore, ReliefFeatures.bandInk)
+        XCTAssertEqual(count(".restoringBand(bandRestoreAsk)", in: code), 1)
+        XCTAssertEqual(try body(of: "private var bandRestoreAsk: (() -> Void)? {", in: code),
+                       " guard bandRestore.has(on: bandRestorePage, laneCount: ownBandLanes) else { return nil } return { showSettings = false "
+                       + "Task { @MainActor in try? await Task.sleep(for: .seconds(Self.sheetGap)) askBandRestore() } } }")
+        XCTAssertEqual(count("openPages: { paths.openPages }", in: code), 1)
+        XCTAssertTrue(try body(of: "private func reliefDayContents(_ days: Set<DayKey>, joined: Bool) -> [DayKey: DaySpokenContents] {", in: code)
+            .contains("openPages: paths.openPages,"))
         XCTAssertEqual(count(".inRelief(reliefStyle(joined: paths.path != .onePage)) .bandInk(bandInkHost)", in: code), 1)
     }
 
@@ -98,7 +104,9 @@ final class BandInkWiringTests: XCTestCase {
         let restore = try body(of: "private func restoreBand(_ ids: Set<String>, of pageId: String) {", in: code)
         XCTAssertTrue(restore.hasPrefix(" guard isAllowed(.draw) else { blocked(.draw); return } switch paths.restoreBand("))
         XCTAssertEqual(count("BandRestore.restore(", in: try self.code("Views/BandRestore.swift")), 1)
-        XCTAssertTrue(try body(of: "private var offeredBandLines: [InkStroke] {", in: code).hasPrefix(" guard !readOnly, paths.band.isShown else { return [] }"))
+        XCTAssertEqual(try body(of: "private var bandRestorePage: InkPage? {", in: code), " !readOnly && paths.band.isShown ? paths.bandGridPage : nil }")
+        XCTAssertEqual(count("bandRestore.offered(on: bandRestorePage, ", in: code), 1)
+        XCTAssertEqual(count("bandRestore.ask(on: bandRestorePage, ", in: code), 1)
     }
 
     func testThePDFHasTheBandsHandwriting() throws {

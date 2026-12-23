@@ -110,6 +110,14 @@ extension ScreenshotMode {
         }
     }
 
+    /// `page` as if its handwriting were of the days when the all-day band was part of the paper (`--screenshot-band-restore`): what
+    /// lies at 0:00 is offered back to the all-day row. The samples' own time (`baseTime`) never is, so no other photo has the row.
+    static func ofTheOldBand(_ page: InkPage) -> InkPage {
+        var out = page
+        for id in page.strokes.keys { out.strokes[id]?.t = BandRestore.bandDays.lowerBound }
+        return out
+    }
+
     /// A short wavy line, as the demo's other waves.
     private static func bandStroke(_ id: String, cell: CellKey, color: String, t: Int, from: CGPoint, count: Int, step: CGFloat) -> InkStroke {
         InkStroke(id: id, cell: cell, tool: .pen, color: color, t: 1_760_000_000_000 + t, points: (0..<count).map { i in

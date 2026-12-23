@@ -1300,14 +1300,8 @@ struct CalendarRootScreen: View {
             // 1.3 (§3.12; wave D's text decision 10): `--screenshot-settings-section page` scrolls to 「ページ」.
             scrollToPageOnAppear: ScreenshotMode.current?.settingsSection == .page
         )
-        // 1.8 (§3.11, §3.14): 「以前の終日欄の手書きを戻す」 closes the settings, then asks on the page behind them.
-        .restoringBand {
-            showSettings = false
-            Task { @MainActor in
-                try? await Task.sleep(for: .seconds(Self.sheetGap))
-                askBandRestore()
-            }
-        }
+        // 1.8 (§3.11, §3.14): 「以前の終日欄の手書きを戻す」, for the page behind the settings.
+        .restoringBand(bandRestoreAsk)
     }
 
     /// Screenshot mode's state for the UI tests (§7.3): 1 × 1 pt, clear, read only by the accessibility
@@ -4800,12 +4794,11 @@ extension CalendarRootScreen {
 
     /// What `days` hold (the canvas's events and pages, the year's timed events, the other pages from the day index).
     private func reliefDayContents(_ days: Set<DayKey>, joined: Bool) -> [DayKey: DaySpokenContents] {
-        let span = joined ? paths.span : nil
         let index = ReliefDayIndex.shared
-        let events = span.map { $0.events.values.flatMap { $0 } } ?? model.events
+        let events = (joined ? paths.span : nil).map { $0.events.values.flatMap { $0 } } ?? model.events
         return DayAccessibility.contents(of: days, events: ReliefPaperInput.countedEvents(events, kind: kind),
                                          yearTimed: kind == .year ? model.reliefNotes.yearTimed().mapValues(\.count) : [:],
-                                         openPages: span.map { span in span.layout.pages.compactMap { span.page($0.pageId) } } ?? [onePage.page],
+                                         openPages: paths.openPages,
                                          table: index.isBuilt ? index.table : nil, weekStart: weekStart)
     }
 
@@ -5396,7 +5389,7 @@ extension CalendarRootScreen {
         return ReliefCardValues(
             events: { reliefEvents(of: subject) }, facts: { model.cardFacts(eventId: $0) }, weekStart: weekStart,
             opener: layout is MonthPageLayout || layout is YearPageLayout ? .cell(pageId: pageId) : .paper(pageId: pageId),
-            openPages: { reliefOpenPages() }, near: { reliefNearPages() },
+            openPages: { paths.openPages }, near: { reliefNearPages() },
             shownEvents: { Self.reliefShownEvents($0, focus: $1, weekStart: weekStart, shown: reliefShownPages()) },
             pageEvents: { Self.reliefPageEvents($0, focus: $1, weekStart: weekStart, model: model) },
             movedEventPages: { await model.movedEventPages($0, from: $1, stop: $2) },
@@ -5438,13 +5431,7 @@ extension CalendarRootScreen {
         return span.layout.pages.compactMap { page in span.events[page.pageId].map { (page, $0) } }
     }
 
-    /// The pages open on the screen as their sessions hold them (the unsaved lines included).
-    private func reliefOpenPages() -> [InkPage] {
-        guard paths.path != .onePage, let span = paths.span else { return [onePage.page] }
-        return span.layout.pages.compactMap { span.page($0.pageId) }
-    }
-
-    /// The week and day pages among them with their layouts (the event card's 「そばに書いたこと」 and items, §3.8, §3.9).
+    /// The week and day pages open on the screen with their layouts (the event card's 「そばに書いたこと」 and items, §3.8, §3.9).
     private func reliefNearPages() -> [(page: InkPage, layout: ReliefNearPage)] {
         var pages: [(InkPage?, any PageLayout)] = [(onePage.page, layout)]
         if paths.path != .onePage, let span = paths.span { pages = span.layout.pages.map { (span.page($0.pageId), $0) } }
@@ -5507,9 +5494,10 @@ extension CalendarRootScreen {
 
     /// The former band's handwriting on the shown page (P-7); none while read only (one may look, nothing moves).
     private var offeredBandLines: [InkStroke] {
-        guard !readOnly, paths.band.isShown else { return [] }
-        return bandRestore.offered(on: paths.bandGridPage, laneCount: ownBandLanes)
+        bandRestore.offered(on: bandRestorePage, laneCount: ownBandLanes)
     }
+
+    private var bandRestorePage: InkPage? { !readOnly && paths.band.isShown ? paths.bandGridPage : nil }
 
     private var bandRestoreRow: BandRestoreRow? {
         let lines = offeredBandLines
@@ -5538,10 +5526,22 @@ extension CalendarRootScreen {
         }
     }
 
-    /// 設定 › 表示 「以前の終日欄の手書きを戻す」 (role S's `SettingsScreen.onBandRestore`, once the sheet is closed): the shown page's question, or
-    /// that the page has none.
-    func askBandRestore() {
-        if !readOnly, paths.band.isShown, bandRestore.ask(on: paths.bandGridPage, laneCount: ownBandLanes) {
+    /// 設定 › 表示 「以前の終日欄の手書きを戻す」 (role S's `SettingsScreen.onBandRestore`): closes the settings, then asks. nil, no row in the
+    /// settings: the shown page has no such handwriting.
+    private var bandRestoreAsk: (() -> Void)? {
+        guard bandRestore.has(on: bandRestorePage, laneCount: ownBandLanes) else { return nil }
+        return {
+            showSettings = false
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(Self.sheetGap))
+                askBandRestore()
+            }
+        }
+    }
+
+    /// The shown page's question, or that the page has none (any more).
+    private func askBandRestore() {
+        if bandRestore.ask(on: bandRestorePage, laneCount: ownBandLanes) {
             showBandTop()
         } else {
             showToast(L.text("band.restore.none"))

@@ -9,12 +9,9 @@ import SwiftUI
 /// values again); screenshot mode stores nothing and only puts it in force, and the switch shows what is in force (§6.3: the
 /// argument's value, off without it), so a photo and a UI test leave nothing on the simulator (`MemoPaperSettingsSection`'s shape).
 struct ReliefSettingsSection: View {
-    /// 「以前の終日欄の手書きを戻す」 pressed: the owner closes the settings and asks role B's `BandRestore`. nil (the default, until B's
-    /// part is wired): the row is the explanation alone, with nothing to press (§3.11 「説明の行」; the bringing back itself starts
-    /// in the band of a page that has such handwriting).
+    /// 「以前の終日欄の手書きを戻す」 pressed: the owner closes the settings and asks role B's `BandRestore`. nil: the page behind the
+    /// settings has no such handwriting, and there is no row (§3.11).
     var onBandRestore: (() -> Void)? = nil
-    /// The row of the old all-day band's handwriting: not shown when the writable all-day row is left out of the version (§8.5).
-    var showsBandRestore = ReliefFeatures.bandInk
 
     /// The switch as the sheet opens: the value in force, then the last choice.
     @State private var isOn: Bool = ReliefChoice.current
@@ -32,15 +29,10 @@ struct ReliefSettingsSection: View {
         } footer: {
             Text(Self.footer)
         }
-        if showsBandRestore {
+        if let onBandRestore {
             Section {
-                if let onBandRestore {
-                    Button(Self.bandRestoreTitle, action: onBandRestore)
-                        .accessibilityIdentifier(Self.bandRestoreIdentifier)
-                } else {
-                    Text(Self.bandRestoreTitle)
-                        .accessibilityIdentifier(Self.bandRestoreIdentifier)
-                }
+                Button(Self.bandRestoreTitle, action: onBandRestore)
+                    .accessibilityIdentifier(Self.bandRestoreIdentifier)
             } footer: {
                 Text(Self.bandRestoreText)
             }
@@ -81,8 +73,8 @@ struct ReliefSettingsSection: View {
 }
 
 extension SettingsScreen {
-    /// These settings with the row that asks the band's question (a line of its own: 1.7's arguments keep their order).
-    func restoringBand(_ ask: @escaping () -> Void) -> SettingsScreen {
+    /// These settings with the row that asks the band's question, if there is one (a line of its own: 1.7's arguments keep their order).
+    func restoringBand(_ ask: (() -> Void)?) -> SettingsScreen {
         var out = self
         out.onBandRestore = ask
         return out

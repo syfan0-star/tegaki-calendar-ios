@@ -572,8 +572,11 @@ final class ReliefSettingsTests: XCTestCase {
         XCTAssertEqual(Self.count("ReliefSettingsSection(onBandRestore: onBandRestore) } private var pageSection: some View {", in: screen), 1)
         XCTAssertEqual(Self.count("ReliefSettingsSection(", in: screen), 1)
         XCTAssertEqual(ReliefSettingsSection.identifier, "settings.relief")
-        XCTAssertEqual(ReliefSettingsSection().showsBandRestore, true)
-        XCTAssertNil(ReliefSettingsSection().onBandRestore, "nothing to press until role B's part is wired")
+        // §3.11: the row is there only where the page behind the settings has such handwriting (`CalendarRootScreen.bandRestoreAsk`).
+        let section = try Self.code("Sources/TegakiCalendar/Views/ReliefSettingsSection.swift")
+        XCTAssertEqual(Self.count("if let onBandRestore { Section { Button(Self.bandRestoreTitle, action: onBandRestore)", in: section), 1)
+        XCTAssertEqual(Self.count("Self.bandRestoreTitle", in: section), 1)
+        XCTAssertNil(ReliefSettingsSection().onBandRestore)
     }
 
     func testTheWordsSayWhatTheContractAsks() throws {
