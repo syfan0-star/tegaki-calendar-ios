@@ -7,9 +7,9 @@ import UIKit
 ///
 /// - Only a still picture (`MKMapSnapshotter`) and the button (`MKMapItem.openInMaps`); no live map, no location
 ///   permission.
-/// - A place with text but no coordinates is turned into coordinates once when the card opens (`CardGeocoder`: memory
-///   only, never saved). With no network or no answer the map is not shown and 「マップで開く」 stays (it searches by the
-///   text).
+/// - A place with text but no coordinates is turned into coordinates when the card opens (`CardGeocoder`: memory only, never
+///   saved). With no network or no answer the map is not shown and 「マップで開く」 stays (it searches by the text); after a
+///   failure of the network it is asked again when the card opens again or the network is back (`CardMapLoader`).
 /// - Screenshot mode draws a sample map (no network, `sample`).
 /// - Showing the map sends the place's text or coordinates to Apple's map service (not to the developer; the privacy
 ///   policy's line, §7.5).
@@ -20,8 +20,7 @@ struct CardMapView: View {
     var sample = false
     var height: CGFloat = 120
 
-    @State private var image: UIImage?
-    @State private var resolved: CardCoordinate?
+    @StateObject private var loader = CardMapLoader()
     @Environment(\.displayScale) private var displayScale
     @Environment(\.colorScheme) private var colorScheme
 
@@ -37,7 +36,7 @@ struct CardMapView: View {
                     CardSampleMap()
                         .frame(height: height)
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                } else if let image {
+                } else if let image = loader.image {
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFill()
@@ -46,7 +45,7 @@ struct CardMapView: View {
                         .accessibilityHidden(true)
                 }
                 Button {
-                    CardMaps.open(coordinate: resolved ?? coordinate, name: locationText)
+                    CardMaps.open(coordinate: loader.resolved ?? coordinate, name: locationText)
                 } label: {
                     Label(L.text("card.openInMaps"), systemImage: "map")
                         .font(.subheadline)
@@ -56,57 +55,23 @@ struct CardMapView: View {
             }
             .background(GeometryReader { proxy in
                 let width = CardWidth.whole(proxy.size.width)
-                Color.clear.task(id: width) { await load(width: width) }
+                Color.clear.task(id: Asked(place: place, width: width)) { await load(width: width) }
             })
         }
     }
 
+    private struct Asked: Hashable {
+        var place: CardMapLoader.Place
+        var width: CGFloat
+    }
+
+    private var place: CardMapLoader.Place { CardMapLoader.Place(coordinate: coordinate, text: locationText) }
+
     private func load(width: CGFloat) async {
         guard !sample, width > 0 else { return }
-        var place = coordinate
-        if place == nil, let text = locationText {
-            place = await CardGeocoder.shared.coordinate(for: text)
-        }
-        resolved = place
-        guard let place else { return }
-        image = await CardMaps.snapshot(coordinate: place, size: CGSize(width: width, height: height), scale: displayScale,
-                                        dark: colorScheme == .dark)
-    }
-}
-
-/// The geocoded places of this run (memory only; each text is asked at most once).
-@MainActor
-final class CardGeocoder {
-    static let shared = CardGeocoder()
-
-    private var known: [String: CardCoordinate] = [:]
-    private var asked: Set<String> = []
-
-    /// The coordinates of `text`, asked once per text in this run; nil when the answer was none (or the network was not
-    /// there: it is not asked again in this run).
-    func coordinate(for text: String) async -> CardCoordinate? {
-        let key = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty else { return nil }
-        if let found = known[key] { return found }
-        guard asked.insert(key).inserted else { return nil }
-        let found = await Self.geocode(key)
-        if let found { known[key] = found }
-        return found
-    }
-
-    /// The number of texts asked (the tests: once per text).
-    var askedCount: Int { asked.count }
-
-    private static func geocode(_ text: String) async -> CardCoordinate? {
-        if #available(iOS 26.0, *) {
-            guard let request = MKGeocodingRequest(addressString: text),
-                  let items = try? await request.mapItems else { return nil }
-            return items.first.flatMap { CardCoordinate($0.location.coordinate) }
-        }
-        return await withCheckedContinuation { continuation in
-            CLGeocoder().geocodeAddressString(text) { placemarks, _ in
-                continuation.resume(returning: placemarks?.first?.location.flatMap { CardCoordinate($0.coordinate) })
-            }
+        await loader.load(place) { place in
+            await CardMaps.snapshot(coordinate: place, size: CGSize(width: width, height: height), scale: displayScale,
+                                    dark: colorScheme == .dark)
         }
     }
 }
