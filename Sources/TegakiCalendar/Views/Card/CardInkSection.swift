@@ -9,14 +9,24 @@ import UIKit
 /// month cell, 「ほかのページに書いたこと」, the margin `dc-` and the events' margins `ec-`), the event card's lines near its
 /// box (`InkGather.nearStrokes`, form C). The margins of events no longer on the day (「結び先の無い手書き」) are told by
 /// `CardMarginOrphans`. The pages
-/// are read only when the card opens (`CardInkPages`): the open pages from their sessions (their unsaved lines included),
-/// the others from their files. `CardInkSection` draws each group with the frozen `InkSnapshot` (PencilKit's own picture),
-/// cropped to its lines and fitted to the card's width; it is read only (the lines are changed on their own page).
-struct CardInkGroup: Equatable, Identifiable {
-    var pageId: String
-    var source: CardSource?
+/// are read only when the card opens (`CardPageReader`, `CardInkPages`): the open pages from their sessions (their unsaved lines
+/// included), the others from their files. `CardInkSection` draws each group with the frozen `InkSnapshot` (PencilKit's own
+/// picture), cropped to its lines and fitted to the card's width; it is read only (the lines are changed on their own page).
+struct CardInkGroup: Equatable, Identifiable, Sendable {
+    let pageId: String
+    let source: CardSource?
     /// The group's live lines.
-    var strokes: [InkStroke]
+    let strokes: [InkStroke]
+    /// What the lines cover where they are drawn (`cells`); nil when no line has a point. The picture's room in the card.
+    let bounds: CGRect?
+
+    init(pageId: String, source: CardSource?, strokes: [InkStroke]) {
+        self.pageId = pageId
+        self.source = source
+        self.strokes = strokes
+        let cells = Self.cells(of: strokes, on: pageId)
+        bounds = LassoGeometry.union(strokes.compactMap { s in cells[s.cell].flatMap { s.paperBounds(cellOrigin: $0.origin) } })
+    }
 
     var id: String { pageId }
 
@@ -28,7 +38,9 @@ struct CardInkGroup: Equatable, Identifiable {
 
     /// Where each of the group's cells is drawn: every cell at the origin (a group holds the lines of one cell), but the
     /// day page's `extra` below its grid (24 hours).
-    var cells: [CellKey: CGRect] {
+    var cells: [CellKey: CGRect] { Self.cells(of: strokes, on: pageId) }
+
+    private static func cells(of strokes: [InkStroke], on pageId: String) -> [CellKey: CGRect] {
         var out: [CellKey: CGRect] = [:]
         let huge = CGSize(width: 1_000_000, height: 1_000_000)
         for stroke in strokes where out[stroke.cell] == nil {
@@ -39,7 +51,7 @@ struct CardInkGroup: Equatable, Identifiable {
     }
 }
 
-struct CardInk: Equatable {
+struct CardInk: Equatable, Sendable {
     var thisPage: CardInkGroup?
     var otherPages: [CardInkGroup] = []
     var margin: CardInkGroup?
@@ -62,14 +74,11 @@ struct CardInk: Equatable {
 
     /// The event card's 「そばに書いたこと」 on one page: the lines near the event's boxes there (form C); nil when none.
     static func nearEvent(_ eventId: String, page: InkPage, near: ReliefNearPage) -> CardInkGroup? {
+        let boxes = near.timedBoxes.filter { $0.eventId == eventId }
+        guard !boxes.isEmpty else { return nil }
         let strokes = ReliefDayScores.strokes(of: page)
-        let boxes: [TimedEventBox]
-        switch near {
-        case .week(let layout): boxes = layout.timedBoxes
-        case .day(let layout): boxes = layout.timedBoxes
-        }
         var ids = Set<String>()
-        for box in boxes where box.eventId == eventId {
+        for box in boxes {
             ids.formUnion(near.nearStrokes(box: box, strokes: strokes))
         }
         guard !ids.isEmpty else { return nil }
@@ -77,19 +86,17 @@ struct CardInk: Equatable {
                             strokes: page.liveStrokes.filter { ids.contains($0.id) })
     }
 
-    /// A page as `InkGather` reads it.
     /// The group's lines cropped to their bounds + 12 lu and fitted into `maxSize` (the crop of the frozen snapshot,
     /// `LassoGeometry.snapshotLayout`), drawn by the frozen `InkSnapshot` at the window's `scale` on a clear ground (the
-    /// card puts white paper under it). nil when nothing can be drawn.
-    @MainActor
+    /// card puts white paper under it). nil when nothing can be drawn. PencilKit draws it off the main actor too.
     static func picture(_ group: CardInkGroup, maxSize: CGSize, scale: CGFloat) -> (image: UIImage, size: CGSize)? {
-        let boxes = group.strokes.compactMap { s in group.cells[s.cell].flatMap { s.paperBounds(cellOrigin: $0.origin) } }
-        guard let bbox = LassoGeometry.union(boxes), let layout = LassoGeometry.snapshotLayout(bbox: bbox, maxSize: maxSize),
+        guard let bbox = group.bounds, let layout = LassoGeometry.snapshotLayout(bbox: bbox, maxSize: maxSize),
               let image = InkSnapshot.image(strokes: group.strokes, cells: group.cells, bounds: layout.rect, zoom: layout.zoom, scale: scale)
         else { return nil }
         return (image, layout.size)
     }
 
+    /// A page as `InkGather` reads it.
     static func gatherPage(_ page: InkPage) -> InkGather.Page {
         InkGather.Page(pageId: page.pageId, strokes: ReliefDayScores.strokes(of: page))
     }
@@ -113,18 +120,21 @@ enum CardInkPages {
         ]
         if let table {
             ids.formUnion(table.day(day, weekStart: weekStart).inkPageIds)
-            for (id, entry) in table.pages where entry.items[day.description] != nil { ids.insert(id) }
+            // Never a week page of the other week start (K-11): its items are not this week's paper's.
+            for (id, entry) in table.pages where entry.items[day.description] != nil && InkGather.isCurrentForm(pageId: id, weekStart: weekStart) {
+                ids.insert(id)
+            }
         }
         return ids.sorted()
     }
 
     /// The pages `ids`: the open ones from `open` (their current lines), the others read from `source` (a page that
-    /// cannot be read is left out; no file is moved or written).
-    nonisolated static func read(ids: [String], open: [InkPage], source: any MediaPageSource) async -> [InkPage] {
+    /// cannot be read is left out; no file is moved or written). `stop`: the card is closed, the rest is not read.
+    nonisolated static func read(ids: [String], open: [InkPage], source: any MediaPageSource, stop: CardReadStop? = nil) async -> [InkPage] {
         let openById = Dictionary(open.map { ($0.pageId, $0) }, uniquingKeysWith: { a, _ in a })
         let others = ids.filter { openById[$0] == nil }
         let read: [InkPage] = await Task.detached(priority: .userInitiated) {
-            others.compactMap { id in source.pageJSON(id).flatMap { try? InkPageCodec.decode($0) } }
+            others.compactMap { id in stop?.isStopped == true ? nil : source.pageJSON(id).flatMap { try? InkPageCodec.decode($0) } }
         }.value
         return ids.compactMap { openById[$0] } + read
     }
@@ -159,20 +169,22 @@ private struct CardInkPicture: View {
     var onShowSource: (String) -> Void
 
     @Environment(\.displayScale) private var displayScale
-    @State private var image: UIImage?
+    /// The picture and its size (pt).
+    @State private var drawn: (image: UIImage, size: CGSize)?
     @State private var width: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            ZStack {
-                if let image {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    Color.clear.frame(height: 44)
+            // The picture's room is there from the start and the picture fades in: nothing below it moves when it comes.
+            CardPictureRoom(bounds: group.bounds, large: large) {
+                ZStack(alignment: .topLeading) {
+                    Color.clear
+                    if let drawn {
+                        Image(uiImage: drawn.image).resizable().frame(width: drawn.size.width, height: drawn.size.height)
+                            .transition(.opacity)
+                    }
                 }
+                .animation(.easeOut(duration: Self.fade), value: drawn == nil)
             }
             .background(GeometryReader { proxy in
                 Color.clear.onAppear { width = proxy.size.width }
@@ -196,11 +208,15 @@ private struct CardInkPicture: View {
                 }
             }
         }
+        .cardMark(CardMark.ink(group.pageId))
         .contentShape(Rectangle())
         .modifier(CardSourceMenu(group: group, onShowSource: onShowSource))
         .task(id: TaskKey(group: group, width: width)) {
             guard width > 0 else { return }
-            image = CardInk.picture(group, maxSize: CGSize(width: width, height: large ? width : width * 0.6), scale: displayScale)?.image
+            let group = group, scale = displayScale
+            let size = CardPictureRoom.largest(width: width, large: large)
+            let picture = await Task.detached(priority: .userInitiated) { CardInk.picture(group, maxSize: size, scale: scale) }.value
+            if !Task.isCancelled { drawn = picture }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(group.source?.title ?? "")
@@ -208,6 +224,9 @@ private struct CardInkPicture: View {
             if group.hasPage { Button(L.text("card.showSource")) { onShowSource(group.pageId) } }
         }
     }
+
+    /// The picture's fade (s)【仮】; no motion, so reduced motion keeps it.
+    private static let fade = 0.18
 
     private struct CardSourceMenu: ViewModifier {
         var group: CardInkGroup
@@ -231,5 +250,36 @@ private struct CardInkPicture: View {
     private struct TaskKey: Equatable {
         var group: CardInkGroup
         var width: CGFloat
+    }
+}
+
+/// The room of a group's picture, known from its lines before it is drawn (the crop of the frozen snapshot,
+/// `LassoGeometry.snapshotLayout`): as wide as the card, as tall as the picture, which stands at the left in its own size.
+struct CardPictureRoom: Layout {
+    /// What the lines cover (`CardInkGroup.bounds`).
+    var bounds: CGRect?
+    var large: Bool
+
+    /// The largest picture in a card `width` pt wide: a square for 「このページ」, else 3:5.
+    static func largest(width: CGFloat, large: Bool) -> CGSize {
+        CGSize(width: width, height: large ? width : width * 0.6)
+    }
+
+    static func picture(of bounds: CGRect?, width: CGFloat, large: Bool) -> CGSize {
+        guard let bounds, width.isFinite, width > 0,
+              let size = LassoGeometry.snapshotLayout(bbox: bounds, maxSize: largest(width: width, large: large))?.size else {
+            return CGSize(width: 0, height: 0)
+        }
+        return size
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width.map { $0.isFinite ? $0 : 480 } ?? 480
+        return CGSize(width: width, height: Self.picture(of: bounds, width: width, large: large).height)
+    }
+
+    func placeSubviews(in rect: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let size = Self.picture(of: bounds, width: rect.width, large: large)
+        for view in subviews { view.place(at: rect.origin, anchor: .topLeading, proposal: ProposedViewSize(size)) }
     }
 }

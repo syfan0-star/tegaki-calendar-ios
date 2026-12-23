@@ -232,20 +232,21 @@ struct EventCardView<Margin: View>: View {
         }
         if !items.isEmpty {
             CardItemsSection(items: items, imageSource: imageSource, actions: actions.items)
+                .cardMark(CardMark.items)
         }
         if !model.details.isEmpty {
             Section {
-                details
+                details.cardMark(CardMark.details)
             } header: {
                 stickyTitle(L.text("card.section.details"))
             }
         }
         Section {
-            margin()
+            margin().cardMark(CardMark.margin)
         } header: {
             stickyTitle(L.text("card.margin"))
         }
-        buttons
+        buttons.cardMark(CardMark.end)
     }
 
     private var ownBody: some View {

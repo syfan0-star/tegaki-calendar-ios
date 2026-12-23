@@ -5087,6 +5087,7 @@ extension CalendarRootScreen {
         PageSlot.didWrite = { page in
             index.pageSaved(page)
             book.pageWritten()
+            live.pageWritten(page)
         }
         let updated = sync.onRemoteUpdate
         sync.onRemoteUpdate = { page in
@@ -5228,13 +5229,20 @@ extension CalendarRootScreen {
         return ReliefCardValues(
             events: { reliefEvents(of: subject) }, facts: { model.cardFacts(eventId: $0) }, weekStart: weekStart,
             opener: layout is MonthPageLayout || layout is YearPageLayout ? .cell(pageId: pageId) : .paper(pageId: pageId),
-            openPages: { reliefOpenPages() }, near: { reliefNearPages() }, source: index.source, table: index.isBuilt ? index.table : nil,
+            openPages: { reliefOpenPages() }, near: { reliefNearPages() }, pageEvents: { Self.reliefPageEvents($0, focus: $1, weekStart: weekStart, model: model) },
+            source: index.source, table: index.isBuilt ? index.table : nil, tableNow: { index.isBuilt ? index.table : nil },
             imageSource: PaperItemImages.source, sync: sync, live: reliefLive,
             compact: CardSize.isCompact(width: viewport.width), holidayName: { holidays.names(for: [$0])[$0] }, now: ScreenshotMode.current?.today ?? Date(),
             sampleMap: ScreenshotMode.isActive, step: step,
             discardMargin: { sync.snapshot.status == .accountMismatch },
             budgetFull: { strokeBudgetReached(.full($0)) },
             saveFailed: { saveError = $0 }, blockedInput: { blockedInput() }, items: reliefCardItems)
+    }
+
+    /// The events the week or the day page of `focus` shows when it is opened (its own days, `PageNavigation.dayRange`).
+    static func reliefPageEvents(_ kind: PageKind, focus: DayKey, weekStart: WeekStart, model: EventStoreModel) -> [LayoutEvent] {
+        let days = PageNavigation.dayRange(kind, focus: focus, weekStart: weekStart)
+        return model.events(from: days.start, to: days.end)
     }
 
     /// The pages open on the screen as their sessions hold them (the unsaved lines included).

@@ -207,6 +207,7 @@ struct DayCardView<Margin: View>: View {
             CardInkSection(title: L.text("card.otherPages"), groups: ink.otherPages, onShowSource: actions.showSource)
             if !items.isEmpty {
                 CardItemsSection(items: items, imageSource: imageSource, actions: actions.items)
+                    .cardMark(CardMark.items)
             }
             CardInkSection(title: L.text("card.unlinked"),
                            groups: CardMarginOrphans.unlinked(ink.eventMargins, liveKeys: model.cardPageIds),
@@ -215,6 +216,7 @@ struct DayCardView<Margin: View>: View {
                 CardSectionTitle(text: L.text("card.margin"))
                 margin()
             }
+            .cardMark(CardMark.margin)
             Button(L.text("card.toDayPage"), action: actions.openDayPage)
                 .buttonStyle(.bordered)
                 .frame(maxWidth: .infinity)

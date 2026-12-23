@@ -1,3 +1,4 @@
+import Combine
 import InkModel
 import Layout
 import PencilKit
@@ -9,12 +10,14 @@ import UIKit
 // scrolls; the frame's header holds the grip, ×, ‹ › and 「‹ 12月19日」), built from plain values, with role M's margin
 // (`CardMarginView`) in their `margin:` slot. The screen hands the values when a face is made (`ReliefCardValues`) and keeps
 // what changes while a card shows in one object (`ReliefCardLive`: the tool, 「指でも書く」, read only, the events' revision,
-// the open margins). The pages a day card gathers are read when the face appears (`CardInkPages`), the event's facts for that
-// event alone (`EventStoreModel.cardFacts`), again when the events change. The margin's session opens when the face appears and
+// the open margins). The pages a card gathers are read when the face appears (`CardPageReader`: the day's pages, the page of the
+// other form an event's box is on), the event's facts for that event alone (`EventStoreModel.cardFacts`), again when the events
+// change. The margin's session opens when the face appears and
 // closes when it goes (written; thrown away while the account question is pending and after 「全て消す」, as the screen's own
 // page); iCloud's updates and deletions of its page reach it, and the screen's boundaries write it. Its lines are taken back
 // with ↶ ↷ above it and ⌘Z (one row, `SurfaceUndoBook`). A card follows its event when an edit gives it another id
-// (`ReliefCardLive.successor`), and reads its pages again when their items change (the label sheet over the card).
+// (`ReliefCardLive.successor`), and reads its pages again when their items change (the label sheet over the card) and when iCloud
+// or this device writes one of them.
 
 /// What the cards read of the screen while a card shows (the screen keeps one, `@StateObject`).
 @MainActor
@@ -49,6 +52,10 @@ final class ReliefCardLive: ObservableObject {
     var lightTask: Task<Void, Never>?
     /// The margins open now (at most one per face: a day's card and an event's card over it).
     private var margins: [ObjectIdentifier: WeakMargin] = [:]
+
+    /// The id of a page whose file changed (iCloud brought or deleted it, this device wrote it): the shown card reads it again when it
+    /// is one of its pages (`CardPageReader`).
+    let pageChanged = PassthroughSubject<String, Never>()
 
     private struct WeakMargin {
         weak var holder: ReliefCardMarginHolder?
@@ -158,14 +165,24 @@ final class ReliefCardLive: ObservableObject {
         margins.values.compactMap(\.holder)
     }
 
-    /// `SyncEngine.onRemoteUpdate`: a page that came from iCloud; an open margin of that page takes it.
+    /// `SyncEngine.onRemoteUpdate`: a page that came from iCloud; an open margin of that page takes it, a card that shows the
+    /// page's lines reads it again.
     func pageArrived(_ page: InkPage) {
         for holder in openMargins { holder.arrived(page) }
+        pageChanged.send(page.pageId)
+    }
+
+    /// `PageSlot.didWrite`: this device wrote a page (a window that still closes writes a moment after the card opened). The cards'
+    /// own margins are not read again.
+    func pageWritten(_ page: InkPage) {
+        guard ![.dayCard, .eventCard].contains(InkGather.place(of: page.pageId)) else { return }
+        pageChanged.send(page.pageId)
     }
 
     /// `SyncEngine.onRemoteDelete`: another device's 「全て消す」 deleted a page; an open margin of that page empties.
     func pageRemoved(_ pageId: String) {
         for holder in openMargins { holder.removed(pageId) }
+        pageChanged.send(pageId)
     }
 
     /// A boundary of the screen (the app goes to the background): what the margins wrote is saved now.
@@ -211,10 +228,15 @@ struct ReliefCardValues {
     /// The week and day pages open on the screen with their layouts (the one page, or every page of the window; the event card's
     /// 「そばに書いたこと」 and items), as they are when asked.
     var near: () -> [(page: InkPage, layout: ReliefNearPage)]
+    /// The events the week or the day page of a day shows when the screen opens it (`EventStoreModel.events(from:to:)` over the page's
+    /// days): the event card lays out the page that is not open with them (`CardPageReader`).
+    var pageEvents: (PageKind, DayKey) -> [LayoutEvent] = { _, _ in [] }
     /// The device's pages (the day card reads the ones that are not open).
     var source: any MediaPageSource
     /// The day index's table once it is built (nil before).
     var table: ReliefDayTable?
+    /// The same as it is when asked (it may be built, or have taken a page of iCloud's, since the face was made); nil: `table`.
+    var tableNow: () -> ReliefDayTable? = { nil }
     var imageSource: (any PaperItemImageSource)?
     var sync: SyncEngine
     /// What changes while the card shows (the tool, 「指でも書く」, read only, the events' revision, the open margins).
@@ -249,13 +271,12 @@ struct ReliefCardContent: View {
     @ObservedObject private var live: ReliefCardLive
     @StateObject private var margin = ReliefCardMarginHolder()
     @StateObject private var progress = CardReadProgress()
-    @State private var pages: [InkPage]?
+    /// The gathered handwriting and items (§3.8, §3.9): the open pages' and the read ones'.
+    @StateObject private var reader = CardPageReader()
     @State private var events: [LayoutEvent] = []
     @State private var dayFacts: [String: EventCardFacts] = [:]
     @State private var eventFacts: EventCardFacts?
     @State private var loaded = false
-    /// Moves on when the items of a page changed under the card (the event card reads the open pages again).
-    @State private var itemsRevision = 0
 
     init(subject: ReliefCardSubject, actions: ReliefCardActions, values: ReliefCardValues) {
         self.subject = subject
@@ -269,18 +290,29 @@ struct ReliefCardContent: View {
             content
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { height in actions.contentHeight(height) })
+                .coordinateSpace(name: CardMark.space)
             Spacer(minLength: 0)
         }
         // `minHeight: 0`: content taller than its face (until the frame lays it out again) hangs from the top, never centered.
         .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
-        .task(id: subject) { await load() }
+        .onPreferenceChange(CardMarksKey.self) { marks in actions.contentMarks(marks) }
+        .task(id: subject) { load() }
         .onChange(of: live.eventsRevision) { reread() }
-        .onReceive(NotificationCenter.default.publisher(for: PaperItemsBoard.didChange)) { _ in
-            Task { @MainActor in await rereadPages() }
+        // An item of a page changed while the card shows (its label's words edited, §3.8; iCloud brought one): the pages are read
+        // again. The margin stays.
+        .onReceive(NotificationCenter.default.publisher(for: PaperItemsBoard.didChange)) { note in
+            reader.itemsChanged(note.userInfo?[PaperItemsBoard.pageIdsKey] as? Set<String>)
         }
-        .onChange(of: live.itemsRevision) { Task { @MainActor in await rereadPages() } }
+        .onChange(of: live.itemsRevision) { reader.read() }
+        // The day index's table was built while the card showed: the events' margins of the day are found now.
+        .onReceive(NotificationCenter.default.publisher(for: ReliefDayIndex.didChange)) { note in
+            if note.userInfo?[ReliefDayIndex.pageIdsKey] == nil { reader.read() }
+        }
         .onAppear { followScroll() }
-        .onDisappear { margin.close(discard: values.discardMargin()) }
+        .onDisappear {
+            reader.close()
+            margin.close(discard: values.discardMargin())
+        }
     }
 
     @ViewBuilder
@@ -298,16 +330,16 @@ struct ReliefCardContent: View {
     }
 
     private func dayCard(_ day: DayKey, pressed: String?) -> some View {
-        let pages = self.pages ?? values.openPages()
         let events = loaded ? self.events : values.events()
-        let contents = DayContents.make(day: day.description, events: events, pages: pages)
+        // Before the face appeared nothing is read yet: the open pages alone.
+        let read = reader.day ?? reader.atOpening(day, values: values)
+        let contents = read.contents(of: day, events: events)
         let model = DayCardModel.make(day: day, events: events, facts: dayFacts, contents: contents,
                                       holidayName: values.holidayName(day), highlightId: pressed, now: values.now)
         let actions = self.actions
         let values = self.values
         return DayCardView(model: model,
-                           ink: CardInk.dayCard(day, pages: pages, opener: values.opener, weekStart: values.weekStart),
-                           items: CardItems.forDay(day, pages: pages, weekStart: values.weekStart),
+                           ink: read.ink, items: read.items,
                            imageSource: values.imageSource, sampleMap: values.sampleMap,
                            actions: DayCardActions(close: actions.close, previousDay: { values.step(.previous) },
                                                    nextDay: { values.step(.next) }, openDayPage: { actions.showDay(day) },
@@ -322,11 +354,9 @@ struct ReliefCardContent: View {
     private func eventCard(_ id: String, facts: EventCardFacts) -> some View {
         let actions = self.actions
         let values = self.values
-        _ = itemsRevision
-        let near = values.near()
+        let near = reader.near
         return EventCardView(model: EventCardModel.make(facts, now: values.now),
-                             nearby: near.compactMap { CardInk.nearEvent(id, page: $0.page, near: $0.layout) },
-                             items: CardItems.forEvent(id, pages: near),
+                             nearby: near.compactMap(\.ink), items: CardItems.ordered(near.flatMap(\.items)),
                              imageSource: values.imageSource, backTitle: nil, sampleMap: values.sampleMap,
                              actions: EventCardActions(close: actions.close, back: nil, edit: { actions.edit(id) },
                                                        duplicate: { actions.duplicate(id) }, goToTime: actions.goToTime,
@@ -338,6 +368,7 @@ struct ReliefCardContent: View {
 
     /// The event card's read bar follows the frame's scroll (the day card has none).
     private func followScroll() {
+        live.host?.marginWritten = { [weak margin] in margin?.model?.canUndo == true }
         guard case .event = subject else {
             live.host?.onScroll = nil
             return
@@ -348,7 +379,7 @@ struct ReliefCardContent: View {
     }
 
     /// The face appeared: the facts and the pages are read, then the margin's session opens.
-    private func load() async {
+    private func load() {
         guard !loaded else { return }
         loaded = true
         events = values.events()
@@ -357,7 +388,7 @@ struct ReliefCardContent: View {
         case .day(let day, _):
             dayFacts = readDayFacts(day)
             margin.open(.day(day), values: values)
-            await readPages(day)
+            reader.open(subject, values: values)
         case .event(let id):
             let id = live.current(id)
             let facts = values.facts(id)
@@ -366,20 +397,8 @@ struct ReliefCardContent: View {
             live.read(event: id, cardPageId: facts.cardPageId())
             // Before the event is saved there is no margin (RF-42): `event` gives nil.
             margin.open(CardMarginTarget.event(facts.marginIdentity, deviceTimeZone: .current), values: values)
+            reader.open(subject, facts: facts, values: values)
         }
-    }
-
-    private func readPages(_ day: DayKey) async {
-        let ids = CardInkPages.ids(forDay: day, weekStart: values.weekStart, table: values.table)
-        pages = await CardInkPages.read(ids: ids, open: values.openPages(), source: values.source)
-    }
-
-    /// An item of a page changed while the card shows (its label's words edited, §3.8; iCloud brought one): the pages are read
-    /// again. The margin stays.
-    private func rereadPages() async {
-        guard loaded else { return }
-        itemsRevision += 1
-        if case .day(let day, _) = subject { await readPages(day) }
     }
 
     /// The events changed while the card shows (an edit saved): the facts are read again; the margin stays.
@@ -395,6 +414,8 @@ struct ReliefCardContent: View {
             guard let facts = values.facts(id) else { return }
             live.read(event: id, cardPageId: facts.cardPageId())
             if facts != eventFacts { eventFacts = facts }
+            // The event's box may stand elsewhere now.
+            reader.read(facts: facts)
         }
     }
 
