@@ -27,6 +27,8 @@ struct BandInkFrame: Equatable {
     var lanes: AllDayBandMetrics.Metrics
     var contentHeight: CGFloat
     var visibleHeight: CGFloat
+    /// The writable row alone, below the bars.
+    var row: CGFloat
     /// The band's own vertical scroll (pt).
     var scrollY: CGFloat = 0
     /// The deepest place of the band (lu) at this zoom: a new line centred below it is outside the band.
@@ -37,16 +39,47 @@ struct BandInkFrame: Equatable {
     /// `BandInkLayout.metrics` at `laneZoom` (the zoom the heights are frozen at while a pinch runs) for the band's lines at `zoom`.
     /// The content reaches the lowest line whatever the zoom is (K-4: the lines are lu, so zoomed in they lie lower in points than
     /// the row's most): it never makes the band taller, it can only be scrolled to.
-    init(kind: PageKind, laneCount: Int, zoom: CGFloat, laneZoom: CGFloat?, pageHeight: CGFloat, inkBottom: CGFloat?) {
+    ///
+    /// `before` is the row as it was last drawn, `under` what stands between the band and the paper (the old handwriting's row): see
+    /// `settledRow`.
+    init(kind: PageKind, laneCount: Int, zoom: CGFloat, laneZoom: CGFloat?, pageHeight: CGFloat, inkBottom: CGFloat?, before: CGFloat? = nil, under: CGFloat = 0) {
         let z = zoom.isFinite && zoom > 0 ? zoom : 1
-        let metrics = BandInkLayout.metrics(kind: kind, laneCount: laneCount, zoom: laneZoom ?? zoom, pageHeight: pageHeight, inkBottomLu: inkBottom)
+        var metrics = BandInkLayout.metrics(kind: kind, laneCount: laneCount, zoom: laneZoom ?? zoom, pageHeight: pageHeight, inkBottomLu: inkBottom)
+        if let before, before > metrics.writable {
+            let row = Self.settledRow(metrics, before: before, pageHeight: pageHeight, under: under) { ratio in
+                BandInkLayout.metrics(kind: kind, laneCount: laneCount, zoom: (laneZoom ?? zoom) * ratio, pageHeight: pageHeight, inkBottomLu: inkBottom).writable
+            }
+            let content = metrics.bars.contentHeight + row, visible = Self.capped(content, pageHeight)
+            metrics = BandInkLayout.Metrics(bars: metrics.bars, writable: row, contentHeight: content, visibleHeight: visible, scrollsInside: content > visible)
+        }
         let reach = inkBottom.map { $0.isFinite ? $0 * z + BandInkLayout.growMarginPoints : 0 } ?? 0
         contentHeight = max(metrics.contentHeight, reach)
         visibleHeight = metrics.visibleHeight
         var lanes = metrics.bars
         lanes.contentHeight = contentHeight
         self.lanes = lanes
+        row = metrics.writable
         maxDepth = max(contentHeight, metrics.bars.contentHeight + BandInkLayout.maxWritablePoints) / z
+    }
+
+    /// The row on its way down from `before`. A taller row leaves the paper less height, and at the overview the paper's zoom goes
+    /// with it: the lines lie higher in points, so a line near the edge of a step would make the row low again, the paper larger,
+    /// the row tall again, and so on without end (and what is written meanwhile is lost). So the row gets lower only as far as the
+    /// lines also fit at the zoom the paper has with the lower row (`rowAt`: the row at so many times the zoom of now).
+    private static func settledRow(_ low: BandInkLayout.Metrics, before: CGFloat, pageHeight: CGFloat, under: CGFloat, rowAt: (CGFloat) -> CGFloat) -> CGFloat {
+        func paper(_ row: CGFloat) -> CGFloat { max(1, pageHeight - under - capped(low.bars.contentHeight + row, pageHeight)) }
+        var row = low.writable
+        while row < before {
+            let need = rowAt(paper(row) / paper(before) * 1.002) // and a hair, so that no rounding decides
+            if need <= row { break }
+            row = min(before, need)
+        }
+        return row
+    }
+
+    /// The band's cap (as `BandInkLayout.metrics` has it).
+    private static func capped(_ content: CGFloat, _ pageHeight: CGFloat) -> CGFloat {
+        min(content, floor(AllDayBandMetrics.heightCap * (pageHeight.isFinite && pageHeight > 0 ? pageHeight : 0)))
     }
 
     func scrolled(_ y: CGFloat) -> BandInkFrame {
@@ -105,7 +138,13 @@ struct AllDayInkBand: View {
     let host: BandInkHost
     @ObservedObject private var model: BandInkModel
     @State private var scrollY: CGFloat = 0
+    @State private var row = RowMemory()
     @State private var menuSize = CGSize(width: 200, height: 44)
+
+    /// The writable row as it was last drawn (`BandInkFrame`'s `before`): a box, set while SwiftUI draws.
+    private final class RowMemory {
+        var height: CGFloat?
+    }
 
     init(view: AllDayBandView, host: BandInkHost) {
         self.view = view
@@ -116,7 +155,7 @@ struct AllDayInkBand: View {
     private var width: CGFloat { view.viewport.width.isFinite ? max(0, view.viewport.width) : 0 }
 
     var body: some View {
-        let frame = view.inkFrame(inkBottom: model.inkBottom).scrolled(scrollY)
+        let frame = currentFrame()
         VStack(spacing: 0) {
             ZStack(alignment: .topLeading) {
                 view.layered(.columns, frame)
@@ -132,6 +171,12 @@ struct AllDayInkBand: View {
                 restore.frame(width: width, height: BandRestoreRow.height)
             }
         }
+    }
+
+    private func currentFrame() -> BandInkFrame {
+        let frame = view.inkFrame(inkBottom: model.inkBottom, before: row.height, under: host.restore == nil ? 0 : BandRestoreRow.height)
+        row.height = frame.row
+        return frame.scrolled(scrollY)
     }
 
     private func settings(_ frame: BandInkFrame) -> AllDayInkCoordinator.Settings {

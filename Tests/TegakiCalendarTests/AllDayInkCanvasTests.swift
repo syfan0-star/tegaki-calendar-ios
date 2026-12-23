@@ -55,6 +55,49 @@ final class BandInkFrameTests: XCTestCase {
         XCTAssertEqual(frame(lanes: 2, zoom: 0.6).visibleHeight, frame(lanes: 2, zoom: 0.9, laneZoom: 0.6).visibleHeight)
     }
 
+    /// At the overview the paper's zoom goes with the height the band leaves it (`height` lu of paper on what is left): wherever the
+    /// lowest line is, the row and the zoom come to rest. By the row's rule alone some depths have none: the row is too low at the
+    /// larger zoom and taller than needed at the smaller one, and the band jumps between them for ever.
+    func testTheRowComesToRestAtTheOverview() {
+        // An iPhone's and an iPad's area under the header (pt), the overview's paper (lu), the old handwriting's row.
+        for (area, paper, lanes, under) in [(565, 1_920, 1, 32), (565, 1_920, 3, 32), (565, 2_400, 1, 0), (1_146, 1_920, 1, 32), (1_146, 2_400, 4, 0)] as [(CGFloat, CGFloat, Int, CGFloat)] {
+            func rest(_ depth: CGFloat, remembers: Bool) -> (settled: Bool, row: CGFloat, zoom: CGFloat) {
+                var before: CGFloat?, zoom = (area - under - 73) / paper, last: CGFloat = -1
+                for _ in 0..<40 {
+                    let f = BandInkFrame(kind: .week, laneCount: lanes, zoom: zoom, laneZoom: nil, pageHeight: area, inkBottom: depth,
+                                         before: remembers ? before : nil, under: under)
+                    before = f.row
+                    if f.visibleHeight == last { return (true, f.row, zoom) }
+                    last = f.visibleHeight
+                    zoom = (area - under - f.visibleHeight) / paper
+                }
+                return (false, before ?? 0, zoom)
+            }
+            var jumps = 0
+            for step in 0..<900 {
+                let depth = CGFloat(step)
+                let settled = rest(depth, remembers: true)
+                XCTAssertTrue(settled.settled, "a line at \(depth) lu, \(area) pt, \(lanes) lanes")
+                let need = BandInkLayout.metrics(kind: .week, laneCount: lanes, zoom: settled.zoom, pageHeight: area, inkBottomLu: depth).writable
+                XCTAssertGreaterThanOrEqual(settled.row, need, "the line has its margin")
+                XCTAssertLessThanOrEqual(settled.row, need + 24, "at most one step more")
+                if !rest(depth, remembers: false).settled { jumps += 1 }
+            }
+            XCTAssertGreaterThan(jumps, 0, "the rule alone jumps somewhere: this test can see it")
+        }
+    }
+
+    /// The memory keeps nothing that is not needed: with the lines gone, or higher up, the row is low again at once.
+    func testTheRowGetsLowerWhenTheLinesGo() {
+        func row(_ ink: CGFloat?, before: CGFloat?) -> CGFloat {
+            BandInkFrame(kind: .week, laneCount: 1, zoom: 0.24, laneZoom: nil, pageHeight: 565, inkBottom: ink, before: before, under: 0).row
+        }
+        XCTAssertEqual(row(nil, before: 96), 48)
+        XCTAssertEqual(row(100, before: 192), 48)
+        XCTAssertLessThanOrEqual(row(500, before: 192), row(500, before: nil) + 24, "from three steps too tall")
+        XCTAssertEqual(row(500, before: 48), row(500, before: nil), "growing is not held back")
+    }
+
     func testTodaysBandHasNoInkFrame() {
         let view = AllDayBandView(band: .empty(kind: .week, days: (0..<7).map { DayKey(year: 2026, month: 11, day: 16).adding(days: $0) }),
                                   viewport: PaperViewport(offsetX: 0, zoom: 0.6, width: 840), pageHeight: 900, onBarTap: { _ in }, onColumnTap: { _ in },

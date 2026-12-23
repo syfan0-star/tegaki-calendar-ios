@@ -148,9 +148,11 @@ struct AllDayBandView: View {
     /// The width (lu) of the paper under the band: the window's, or one page's.
     private var paperWidth: CGFloat { span?.size.width ?? ZoomPolicy.paperWidth(bandKind) }
 
-    /// 1.8 (§3.11): the heights of this band with the writable row, for handwriting down to `inkBottom` (lu; nil: none).
-    func inkFrame(inkBottom: CGFloat?) -> BandInkFrame {
-        BandInkFrame(kind: bandKind, laneCount: laneCount, zoom: viewport.zoom, laneZoom: laneZoom, pageHeight: pageHeight, inkBottom: inkBottom)
+    /// 1.8 (§3.11): the heights of this band with the writable row, for handwriting down to `inkBottom` (lu; nil: none); `before`, the row
+    /// as it was last drawn, and `under`: `BandInkFrame`.
+    func inkFrame(inkBottom: CGFloat?, before: CGFloat? = nil, under: CGFloat = 0) -> BandInkFrame {
+        BandInkFrame(kind: bandKind, laneCount: laneCount, zoom: viewport.zoom, laneZoom: laneZoom, pageHeight: pageHeight, inkBottom: inkBottom,
+                     before: before, under: under)
     }
 
     /// 1.8 (§3.11): this layer of the band that is written on: the content (as deep as the writable row) moved up by the band's own
