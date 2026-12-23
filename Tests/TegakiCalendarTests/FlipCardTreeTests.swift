@@ -71,4 +71,26 @@ final class FlipCardTreeTests: XCTestCase {
             }
         }
     }
+
+    /// The card is named for what its shown face is of (`card.day`, `card.event`; the UI tests of §5.5 look for them): an event's card over
+    /// a day's is the event's, the way back is the day's again, and nothing of a card stays in the tree once it closed.
+    func testTheCardIsNamedForItsShownFace() throws {
+        for reduced in [true, false] {
+            let (controller, view) = frame(reduced: reduced)
+            func names() -> [String] {
+                view.layoutIfNeeded()
+                return view.subviews.compactMap(\.accessibilityIdentifier).filter { $0.hasPrefix("card.") }
+            }
+            XCTAssertEqual(names(), [], "no card yet")
+            let day = try XCTUnwrap(DayKey(ymd: "2026-10-08"))
+            XCTAssertTrue(controller.open(ReliefCardOpening(subject: .day(day, pressed: "a"), source: .slab, from: nil)))
+            XCTAssertEqual(names(), ["card.day"], "reduced \(reduced)")
+            controller.push(event: "a")
+            XCTAssertEqual(names(), ["card.event"], "reduced \(reduced)")
+            controller.back()
+            XCTAssertEqual(names(), ["card.day"], "reduced \(reduced)")
+            controller.closeNow()
+            XCTAssertEqual(names(), [])
+        }
+    }
 }

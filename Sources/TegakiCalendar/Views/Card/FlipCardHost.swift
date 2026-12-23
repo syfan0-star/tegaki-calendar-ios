@@ -937,6 +937,7 @@ final class FlipCardHostView: UIView {
         let backWidth = backTitle == nil ? side : min(max(side, backButton.sizeThatFits(CGSize(width: 400, height: side)).width),
                                                       max(side, size.width / 2 - 60))
         backButton.frame = CGRect(x: 12, y: y, width: backWidth, height: side)
+        card.accessibilityIdentifier = Self.identifier(of: controller?.state.top)
         let names = Self.stepNames(controller?.state.stack.first)
         previousButton.accessibilityLabel = names.previous
         nextButton.accessibilityLabel = names.next
@@ -987,6 +988,15 @@ final class FlipCardHostView: UIView {
     static func stepNames(_ base: ReliefCardSubject?) -> (previous: String, next: String) {
         if case .day = base { return (L.text("header.previous.day"), L.text("header.next.day")) }
         return (L.text("card.previous.event"), L.text("card.next.event"))
+    }
+
+    /// The card's name for the UI tests (§5.5; never spoken): what the shown face is of.
+    static func identifier(of top: ReliefCardSubject?) -> String? {
+        switch top {
+        case .day: return "card.day"
+        case .event: return "card.event"
+        case nil: return nil
+        }
     }
 
     // MARK: The content in the frame's scroll
