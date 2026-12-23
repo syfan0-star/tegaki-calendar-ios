@@ -228,8 +228,10 @@ struct ReliefCardValues {
     /// The week and day pages open on the screen with their layouts (the one page, or every page of the window; the event card's
     /// 「そばに書いたこと」 and items), as they are when asked.
     var near: () -> [(page: InkPage, layout: ReliefNearPage)]
-    /// The events the week or the day page of a day shows when the screen opens it (`EventStoreModel.events(from:to:)` over the page's
-    /// days): the event card lays out the page that is not open with them (`CardPageReader`).
+    /// The events the week or the day page of a day shows when the screen opens it: the event card lays out the page that is not open
+    /// with them (`CardPageReader`). `shownEvents`: out of the screen's own, when its pages hold every day of that page (else nil);
+    /// `pageEvents`: from the calendar (`EventStoreModel.eventsForCard(from:to:)`).
+    var shownEvents: (PageKind, DayKey) -> [LayoutEvent]? = { _, _ in nil }
     var pageEvents: (PageKind, DayKey) -> [LayoutEvent] = { _, _ in [] }
     /// The device's pages (the day card reads the ones that are not open).
     var source: any MediaPageSource
@@ -267,6 +269,8 @@ struct ReliefCardContent: View {
     let subject: ReliefCardSubject
     let actions: ReliefCardActions
     let values: ReliefCardValues
+    /// The events as the face was made (its first frame draws from them; `load` reads them again when it appears).
+    let opening: [LayoutEvent]
 
     @ObservedObject private var live: ReliefCardLive
     @StateObject private var margin = ReliefCardMarginHolder()
@@ -278,10 +282,11 @@ struct ReliefCardContent: View {
     @State private var eventFacts: EventCardFacts?
     @State private var loaded = false
 
-    init(subject: ReliefCardSubject, actions: ReliefCardActions, values: ReliefCardValues) {
+    init(subject: ReliefCardSubject, actions: ReliefCardActions, values: ReliefCardValues, opening: [LayoutEvent] = []) {
         self.subject = subject
         self.actions = actions
         self.values = values
+        self.opening = opening
         _live = ObservedObject(wrappedValue: values.live)
     }
 
@@ -330,7 +335,7 @@ struct ReliefCardContent: View {
     }
 
     private func dayCard(_ day: DayKey, pressed: String?) -> some View {
-        let events = loaded ? self.events : values.events()
+        let events = loaded ? self.events : opening
         // Before the face appeared nothing is read yet: the open pages alone.
         let read = reader.day ?? reader.atOpening(day, values: values)
         let contents = read.contents(of: day, events: events)

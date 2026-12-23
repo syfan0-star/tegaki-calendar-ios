@@ -601,7 +601,9 @@ final class ReliefCardGlueTests: XCTestCase {
         let code = try Self.code("Sources/TegakiCalendar/Views/CalendarRootScreen.swift")
         let appear = try Self.body(of: "func reliefAppear() {", in: code)
         XCTAssertTrue(appear.contains("PageSlot.didWrite = { page in index.pageSaved(page) book.pageWritten() live.pageWritten(page) }"), appear)
-        for line in ["pageEvents: { Self.reliefPageEvents($0, focus: $1, weekStart: weekStart, model: model) }", "tableNow: { index.isBuilt ? index.table : nil }"] {
+        for line in ["pageEvents: { Self.reliefPageEvents($0, focus: $1, weekStart: weekStart, model: model) }", "tableNow: { index.isBuilt ? index.table : nil }",
+                     "shownEvents: { Self.reliefShownEvents($0, focus: $1, weekStart: weekStart, shown: reliefShownPages()) }",
+                     "return AnyView(ReliefCardContent(subject: subject, actions: actions, values: values, opening: values.events()))"] {
             XCTAssertEqual(Self.count(line, in: code), 1, line)
         }
         // The demo month (October 2026): the week's and the day's own days, in both week starts.
@@ -616,6 +618,59 @@ final class ReliefCardGlueTests: XCTestCase {
             XCTAssertFalse(events.isEmpty)
             let days = PageNavigation.dayRange(kind, focus: october, weekStart: weekStart)
             XCTAssertEqual(days.start.day, from)
+        }
+    }
+
+    /// L306 2: the page of the other form laid out with the screen's own events is the page as the calendar's own answer lays it out,
+    /// when the screen's pages hold its days: the days of an open week, the weeks of an open month, a week of joined days. Else nil.
+    func testTheScreensEventsLayOutTheOtherPageAsTheCalendarsDo() throws {
+        let name = "ReliefCardGlueTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { UserDefaults.standard.removePersistentDomain(forName: name) }
+        let first = DayKey(year: 2026, month: 9, day: 28), now = Date(timeIntervalSince1970: 1_791_000_000)
+        var events: [LayoutEvent] = []
+        for n in 0..<160 {
+            let day = first.adding(days: (n * 37) % 45), from = Double((n * 5) % 47) / 2
+            let start = day.startOfDay().addingTimeInterval(from * 3600)
+            events.append(LayoutEvent(id: "e\(n)", title: n % 4 == 0 ? "same" : "e\(n)", allDay: false, start: start, end: start.addingTimeInterval(Double([0, 1, 3, 9][n % 4]) * 3600),
+                                      colorHex: "#2563eb", calendarId: "c"))
+        }
+        events.append(LayoutEvent(id: "trip", title: "trip", allDay: true, start: first.adding(days: 6).startOfDay(), end: first.adding(days: 9).startOfDay(), colorHex: "#2563eb", calendarId: "c"))
+        func model(_ kind: PageKind, _ focus: DayKey, _ weekStart: WeekStart) -> EventStoreModel {
+            let model = EventStoreModel(defaults: defaults, screenshot: true, demoBook: DemoEventBook(events: events))
+            model.load(kind: kind, focus: focus, weekStart: weekStart)
+            return model
+        }
+        func frames(_ kind: PageKind, _ focus: DayKey, _ weekStart: WeekStart, _ events: [LayoutEvent]) -> [String: CGRect] {
+            let near = CardPageReader.layout(CardNearPage(kind: kind, focus: focus, pageId: ""), bottoms: [:], events: events, now: now, weekStart: weekStart)
+            return Dictionary((near?.timedBoxes ?? []).map { ("\($0.eventId) \($0.day)", $0.frame) }, uniquingKeysWith: { a, _ in a })
+        }
+        for weekStart in [WeekStart.monday, .sunday] {
+            let focus = DayKey(year: 2026, month: 10, day: 7)
+            let week = WeekLayoutEngine.layout(WeekLayoutInput(focus: focus, events: events, inkBottoms: [:], now: now, weekStart: weekStart))
+            let month = MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: 2026, month: 10), events: events, inkBottoms: [:], now: now, weekStart: weekStart))
+            let ofWeek = model(.week, focus, weekStart).events(from: week.days[0], to: week.days[6].adding(days: 1))
+            for (page, held) in [(week as any PageLayout, ofWeek), (month, events)] {
+                for day in week.days {
+                    let own = model(.day, day, weekStart).events(from: day, to: day.adding(days: 1))
+                    let shown = try XCTUnwrap(CalendarRootScreen.reliefShownEvents(.day, focus: day, weekStart: weekStart, shown: [(page, held)]))
+                    XCTAssertEqual(Set(shown.map(\.id)), Set(own.map(\.id)))
+                    XCTAssertFalse(own.isEmpty)
+                    XCTAssertEqual(frames(.day, day, weekStart, shown), frames(.day, day, weekStart, own), "\(day) \(weekStart)")
+                }
+            }
+            let shown = try XCTUnwrap(CalendarRootScreen.reliefShownEvents(.week, focus: focus, weekStart: weekStart, shown: [(month, events)]))
+            XCTAssertEqual(frames(.week, focus, weekStart, shown), frames(.week, focus, weekStart, ofWeek))
+            // Joined days: seven of them hold the week (an event on two of them once), six do not.
+            let joined = week.days.map { day in (page: DayLayoutEngine.layout(DayLayoutInput(day: day, events: events, inkBottoms: [:], now: now)) as any PageLayout,
+                                                 events: events.filter { $0.overlaps(day.startOfDay(), day.adding(days: 1).startOfDay()) }) }
+            let days = try XCTUnwrap(CalendarRootScreen.reliefShownEvents(.week, focus: focus, weekStart: weekStart, shown: joined))
+            XCTAssertEqual(days.count, Set(days.map(\.id)).count)
+            XCTAssertEqual(frames(.week, focus, weekStart, days), frames(.week, focus, weekStart, ofWeek))
+            XCTAssertNil(CalendarRootScreen.reliefShownEvents(.week, focus: focus, weekStart: weekStart, shown: Array(joined.dropLast())))
+            XCTAssertNil(CalendarRootScreen.reliefShownEvents(.day, focus: week.days[6].adding(days: 1), weekStart: weekStart, shown: [(week, ofWeek)]))
+            let year = YearLayoutEngine.layout(YearLayoutInput(year: 2026, events: [], inkBottoms: [:], now: now))
+            XCTAssertNil(CalendarRootScreen.reliefShownEvents(.day, focus: focus, weekStart: weekStart, shown: [(year, events)]), "a year's page holds its all-day events only")
         }
     }
 }

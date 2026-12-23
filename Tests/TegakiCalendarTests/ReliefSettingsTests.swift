@@ -236,7 +236,7 @@ final class ReliefSettingsTests: XCTestCase {
         XCTAssertEqual(Set(readers.keys), ["CalendarRootScreen.swift", "ReliefStyleGlue.swift", "ReliefSettingsSection.swift"])
         XCTAssertEqual(readers["CalendarRootScreen.swift"], 1)
         let screen = try Self.code("Sources/TegakiCalendar/Views/CalendarRootScreen.swift")
-        XCTAssertEqual(Self.count("guard ReliefChoice.buildsFacesAhead else { return } let began =", in: screen), 1, "the only one: a tap candidate")
+        XCTAssertEqual(Self.count("guard ReliefChoice.buildsFacesAhead, !reliefToolTakesFingers else { return } let began =", in: screen), 1, "the only one: a tap candidate")
     }
 
     // MARK: - Off: the cards open
@@ -312,13 +312,26 @@ final class ReliefSettingsTests: XCTestCase {
         let model = EventStoreModel(defaults: try scratch(), screenshot: true, demoBook: DemoEventBook(events: [timed("t", wednesday, 9, 10), allDay("a", wednesday, days: 1), timed("u", wednesday.adding(days: 1), 9, 10)]))
         model.load(kind: .month, focus: T.day(2026, 1, 7), weekStart: .monday)
         XCTAssertEqual(Set(model.eventsForCard(on: wednesday).map(\.id)), ["t", "a"])
+        XCTAssertEqual(Set(model.eventsForCard(on: wednesday).map(\.id)), ["t", "a"])
+        XCTAssertEqual(model.cardReadings, 1, "the calendar is asked once for the day")
+        XCTAssertEqual(Set(model.eventsForCard(from: wednesday.adding(days: -2), to: wednesday.adding(days: 5)).map(\.id)), ["t", "a", "u"])
+        XCTAssertEqual(model.eventsForCard(on: wednesday.adding(days: 1)).map(\.id), ["u"])
+        XCTAssertEqual(model.cardReadings, 2, "a day of the week that was read is taken from it")
+        XCTAssertEqual(model.layoutEvent(id: "u", among: [])?.id, "u", "「編集」 finds it")
+        model.reload()
+        _ = model.eventsForCard(on: wednesday)
+        XCTAssertEqual(model.cardReadings, 3, "the page was read again: so are the cards' days")
         let screen = try Self.code("Sources/TegakiCalendar/Views/CalendarRootScreen.swift")
         XCTAssertEqual(Self.count("if let day = reliefYearDay(of: subject) { return model.eventsForCard(on: day) }", in: screen), 1)
         XCTAssertEqual(Self.count("private func reliefYearDay(of subject: ReliefCardSubject?) -> DayKey? { guard kind == .year else { return nil }", in: screen), 1)
         XCTAssertEqual(Self.count("guard let detail = model.detail(forEventId: eventId, among: paths.windowEvents) else { return }", in: screen), 1, "the edit's lookup is 1.7's")
         let store = try Self.code("Sources/TegakiCalendar/Calendar/EventStoreModel.swift")
-        XCTAssertEqual(Self.count("layoutEvent(id: id) ?? others.first { $0.id == id } ?? cardDayEvents.first { $0.id == id }", in: store), 1)
-        XCTAssertEqual(Self.count("func reload() { cardDayEvents = []", in: store), 1, "nothing of an earlier reading is found")
+        XCTAssertEqual(Self.count("layoutEvent(id: id) ?? others.first { $0.id == id } ?? cardEvents.values.lazy.compactMap { $0.first { $0.id == id } }.first", in: store), 1)
+        XCTAssertEqual(Self.count("func reload() { cardEvents = [:]", in: store), 1, "nothing of an earlier reading is found")
+        // What a card reads beside the page leaves the paper's levels as they are.
+        XCTAssertEqual(Self.count("let read = events(from: start, to: end, allDayOnly: false, noting: false)", in: store), 1)
+        XCTAssertEqual(Self.count("keepingEarlier: true, noting: noting)", in: store), 1)
+        XCTAssertEqual(Self.count("if noting { reliefNotes.merge(notes) }", in: try Self.code("Sources/TegakiCalendar/Calendar/EventKitService.swift")), 1)
     }
 
     /// The days' scores, whichever way they are counted, are `DayContents`' counts of each day, one by one: events over midnight, of no length, of
@@ -360,6 +373,84 @@ final class ReliefSettingsTests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// The levels counted again after a change are those of a first count, whatever changed (a line, an erased line, an item, a page of
+    /// the window that opens or closes, the events, the other pages' table, the week start), on every kind of page; only the pages
+    /// that changed are read again.
+    func testTheLevelsCountedAgainAreThoseOfAFirstCount() {
+        var seed: UInt64 = 183
+        func random(_ below: Int) -> Int {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int((seed >> 33) % UInt64(below))
+        }
+        let first = T.day(2027, 3, 1)
+        for kind in [PageKind.month, .week, .day, .year] {
+            var events = (0..<30).map { timed("t\($0)", first.adding(days: random(28)), 8 + random(9), 18) } + [allDay("trip", first.adding(days: 3), days: 4)]
+            var weekStart = WeekStart.monday
+            var table: ReliefDayTable? = nil
+            var notes = ReliefEventNotes()
+            func layouts() -> [any PageLayout] {
+                switch kind {
+                case .month: return (2...4).map { MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: 2027, month: $0), events: events, inkBottoms: [:], now: now)) }
+                case .week: return (0..<3).map { WeekLayoutEngine.layout(WeekLayoutInput(focus: first.adding(days: 7 * $0), events: events, inkBottoms: [:], now: now, weekStart: weekStart)) }
+                case .day: return (0..<3).map { DayLayoutEngine.layout(DayLayoutInput(day: first.adding(days: $0), events: events, inkBottoms: [:], now: now)) }
+                case .year: return [YearLayoutEngine.layout(YearLayoutInput(year: 2027, events: events, inkBottoms: [:], now: now))]
+                }
+            }
+            var ink = layouts().map { T.page($0.pageId, []) }
+            var reads = ReliefReads()
+            for turn in 0..<120 {
+                let before = ink, n = random(ink.count)
+                switch random(9) {
+                case 0...3:
+                    let day = first.adding(days: random(28))
+                    let cell: CellKey = kind == .month ? .day(day) : kind == .year ? .yearDay(month: day.month, day: day.day) : random(5) == 0 ? .extra : .grid
+                    ink[n].add(T.stroke(1_000 + turn, cell: cell, x: CGFloat(random(1_400)), y: CGFloat(random(1_800))))
+                case 4:
+                    if let id = ink[n].strokes.keys.sorted().first(where: { ink[n].isLive($0) }) { ink[n].remove(ids: [id], at: 1_800_000_100_000) }
+                case 5: T.paste(&ink[n], 5_000 + turn, day: first.adding(days: random(28)).description, kind: [.photo, .pdf, .text][random(3)])
+                case 6:
+                    events[random(30)] = timed("t\(random(30))x\(turn)", first.adding(days: random(28)), 7, 9)
+                    notes.addTimed(id: "n\(turn)", start: at(first.adding(days: random(300)), 9), end: at(first.adding(days: random(300)), 10), colorHex: "#111111", ownScore: 0)
+                case 7:
+                    var next = table ?? ReliefDayTable()
+                    let day = first.adding(days: random(28))
+                    next.update(T.page("d-" + day.description, random(3) == 0 ? [] : [T.stroke(9_000 + turn, cell: .grid)]))
+                    table = next
+                default:
+                    if kind == .week { weekStart = weekStart == .monday ? .sunday : .monday }
+                    if ink.count > 1, random(2) == 0 { ink.removeLast() }
+                }
+                let input = ReliefPaperInput(kind: kind, layouts: layouts(), ink: ink, events: ["": events], table: table, weekStart: weekStart, notes: notes)
+                let read = reads.pagesRead
+                XCTAssertEqual(ReliefStyleMaker.levels(input, &reads), ReliefStyleMaker.levels(input), "\(kind) \(turn)")
+                let changed = ink.filter { page in !before.contains(page) }.count
+                XCTAssertEqual(reads.pagesRead - read, turn == 0 ? ink.count : changed, "\(kind) \(turn): only the page that changed is read")
+                guard kind == .month || kind == .year else { continue }
+                // What the paper shows as a slab is what a finger finds.
+                let drawn = ReliefDayMap(drawn: ReliefStyleMaker.levels(input))
+                let yearTimed = kind == .year ? notes.yearTimed() : [:]
+                let asked = ReliefDayMap.every(events: input.distinctEvents, pages: ink, table: table, weekStart: weekStart)
+                for day in input.days { XCTAssertEqual(drawn.hasContents(day), asked.hasContents(day) || yearTimed[day] != nil, "\(kind) \(turn) \(day)") }
+            }
+        }
+    }
+
+    /// The switch off lets go of what was read; the days a finger asks about are the drawn slabs' while it is on.
+    func testOffKeepsNothingOfWhatWasRead() throws {
+        var on = true
+        let book = ReliefPaperBook(isOn: { on }, display: { ReliefDisplaySettings() }, center: NotificationCenter())
+        let layout = MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: 2026, month: 10), events: [], inkBottoms: [:], now: now))
+        let page = T.page(layout.pageId, [T.stroke(1, cell: .day(wednesday))])
+        let input = ReliefPaperInput(kind: .month, layouts: [layout], ink: [page], events: ["": []], table: nil, weekStart: .monday)
+        XCTAssertNotNil(book.style(now: now) { input })
+        XCTAssertEqual(book.reads.pages.keys.sorted(), [layout.pageId])
+        on = false
+        XCTAssertNil(book.style(now: now) { input })
+        XCTAssertTrue(book.reads.pages.isEmpty)
+        let screen = try Self.code("Sources/TegakiCalendar/Views/CalendarRootScreen.swift")
+        XCTAssertEqual(Self.count("if let drawn = reliefStyle(joined: joined) { return ReliefDayMap(drawn: drawn) }", in: screen), 1)
     }
 
     /// The week: an event's slab takes its own facts, the items and the lines near one of its boxes, and its card's margin; over

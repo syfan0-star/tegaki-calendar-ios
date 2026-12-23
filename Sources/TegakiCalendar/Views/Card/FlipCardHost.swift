@@ -448,6 +448,9 @@ final class FlipCardController: ObservableObject {
     /// A finger or the Pencil is on the card's content, or it still scrolls: what comes to the card waits (§3.9).
     var isHeld: Bool { host?.isHeld ?? false }
 
+    /// The card turns over or goes back (its motion runs): nothing heavy on the main actor now.
+    var isTurning: Bool { host?.isTurning ?? false }
+
     /// Handwriting or items come to the shown card now, not by a tap on it: what is being read stays where it is (§3.9).
     func arrives() {
         host?.arrives()
@@ -1001,6 +1004,8 @@ final class FlipCardHostView: UIView {
     }
 
     var isHeld: Bool { scroll.tracker.count > 0 || scroll.isTracking || scroll.isDragging || scroll.isDecelerating }
+
+    var isTurning: Bool { animating }
 
     var arrivalSlides: Bool {
         !animating && CardAnchor.part(marks, inView) == nil

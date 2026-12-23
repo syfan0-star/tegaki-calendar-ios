@@ -145,8 +145,10 @@ final class EventKitService {
     ///   - keepingEarlier: 1.3 (wave C §7.4): the EKEvents found are added to those of the earlier calls
     ///     instead of replacing them (the pages of a joined window are read one by one, and an event of any
     ///     of them must still open for editing). false (the default) is 1.2.3's: only this call's are kept.
+    ///   - noting: 1.8 (§3.9): false for what a card reads beside the page: the EKEvents are kept, but the paper's slabs are not
+    ///     counted from it (`reliefNotes` stays as the page's own readings left it).
     func events(from start: DayKey, to end: DayKey, calendars: [EKCalendar]?, allDayOnly: Bool = false,
-                keepingEarlier: Bool = false) -> [LayoutEvent] {
+                keepingEarlier: Bool = false, noting: Bool = true) -> [LayoutEvent] {
         guard accessState.canRead else {
             if !keepingEarlier { fetched = [:]; reliefNotes = ReliefEventNotes() }
             return []
@@ -174,7 +176,7 @@ final class EventKitService {
         }
         if keepingEarlier {
             fetched.merge(map) { _, found in found }
-            reliefNotes.merge(notes)
+            if noting { reliefNotes.merge(notes) }
         } else {
             fetched = map
             reliefNotes = notes

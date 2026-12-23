@@ -401,7 +401,10 @@ final class ReliefSinkTests: XCTestCase {
         for line in ["pencilRecency.onChange = { [pencilRecency] change in card.sink.receive(change, pencil: pencilRecency.pencil()) }",
                      "card.sink.placeAt = { [weak window] point in window.flatMap { reliefSinks(at: point, in: $0) } }",
                      "ReliefSink.may(drawn: reliefStyle(joined: joined) != nil, covered: reliefCovered, selecting: reliefSelecting), ReliefPaperPlace.rests(in: window)",
-                     "card.sink.fingerWrites = { allowFinger && !readOnly }"] {
+                     "card.sink.fingerWrites = { allowFinger && !readOnly }",
+                     // The lasso and 予定 with 「指でも書く」 take the fingers' taps: no slab sinks and no face is built ahead (R1 n1).
+                     "private var reliefToolTakesFingers: Bool { tool.isOverlayTool && allowFinger && !readOnly }",
+                     "guard !reliefToolTakesFingers, ReliefSink.may(", "guard ReliefChoice.buildsFacesAhead, !reliefToolTakesFingers else { return }"] {
             XCTAssertEqual(code.components(separatedBy: line).count, 2, line)
         }
     }

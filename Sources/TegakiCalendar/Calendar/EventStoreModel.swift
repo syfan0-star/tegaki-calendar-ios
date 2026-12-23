@@ -66,8 +66,11 @@ final class EventStoreModel: ObservableObject {
     /// writes and `delete` write it; EventKit is never asked. Without it screenshot mode is 1.4.4's: the demo month, and
     /// writes that do nothing.
     private var demoBook: DemoEventBook?
-    /// 1.8 (role S): what `eventsForCard(on:)` read last; empty until a day's card opens on the year page.
-    private var cardDayEvents: [LayoutEvent] = []
+    /// 1.8 (role S; int3): what the cards read beside the page (`eventsForCard(from:to:)`), by their days, until the page is read
+    /// again; empty until a card asks for days the page does not hold.
+    private var cardEvents: [Range<DayKey>: [LayoutEvent]] = [:]
+    /// How many times a card's days were read from the calendar (the tests).
+    private(set) var cardReadings = 0
 
     static let hiddenKey = AppSettings.hiddenCalendarIdsKey
     /// The demo calendar new events go to in screenshot mode (a plain constant: tests read it too).
@@ -142,7 +145,7 @@ final class EventStoreModel: ObservableObject {
     /// Re-fetches the current page (after a change notification, a permission change, a calendar
     /// being hidden/shown, or one of the writes below).
     func reload() {
-        cardDayEvents = [] // 1.8: the card reads its day again
+        cardEvents = [:] // 1.8: the cards read their days again
         defer { revision &+= 1 }
         guard status.canRead, let kind = kind, let focus = focus else {
             events = []
@@ -190,6 +193,10 @@ final class EventStoreModel: ObservableObject {
     /// keepingEarlier: true)`, so a window of five to seven years keeps no timed EKEvent it never shows), and screenshot
     /// mode's demo events are cut to the all-day ones too. The window of years asks for it (`ScreenPaths.yearEventSource`).
     func events(from start: DayKey, to end: DayKey, allDayOnly: Bool = false) -> [LayoutEvent] {
+        events(from: start, to: end, allDayOnly: allDayOnly, noting: true)
+    }
+
+    private func events(from start: DayKey, to end: DayKey, allDayOnly: Bool, noting: Bool) -> [LayoutEvent] {
         guard status.canRead else { return [] }
         if screenshot {
             // 1.5: the writable demo, when there is one (the window shows what the finger wrote, §3.10).
@@ -202,14 +209,30 @@ final class EventStoreModel: ObservableObject {
             return ScreenshotMode.demoEvents(for: month).filter { $0.start < until && $0.end > from && (!allDayOnly || $0.allDay) }
         }
         let visible = service.calendars.filter { !hiddenCalendarIds.contains($0.calendarIdentifier) }
-        return service.events(from: start, to: end, calendars: visible, allDayOnly: allDayOnly, keepingEarlier: true)
+        return service.events(from: start, to: end, calendars: visible, allDayOnly: allDayOnly, keepingEarlier: true, noting: noting)
     }
 
     /// 1.8 (§3.6, §3.12; role S): the events of `day` for its card opened on the year page, whose own events are the all-day ones
-    /// only. Kept until the next reading of the page, so 「編集」 on one of them finds it (`layoutEvent(id:among:)`).
+    /// only.
     func eventsForCard(on day: DayKey) -> [LayoutEvent] {
-        cardDayEvents = events(from: day, to: day.adding(days: 1))
-        return cardDayEvents
+        eventsForCard(from: day, to: day.adding(days: 1))
+    }
+
+    /// 1.8 (§3.6, §3.9; int3): the events of the days [start, end) for a card, when the page does not hold them. The calendar is
+    /// asked once and what it said is kept until the page is read again (EventKit answers on the main actor: a card asks as its face
+    /// is made and as it reads the page of the other form); a day of a week read already is taken from that week. 「編集」 on one of
+    /// them finds it (`layoutEvent(id:among:)`), and the paper's slabs are not counted from it.
+    func eventsForCard(from start: DayKey, to end: DayKey) -> [LayoutEvent] {
+        let days = start..<max(end, start.adding(days: 1))
+        if let read = cardEvents[days] { return read }
+        if let wider = cardEvents.first(where: { $0.key.lowerBound <= days.lowerBound && $0.key.upperBound >= days.upperBound }) {
+            let from = days.lowerBound.startOfDay(), until = days.upperBound.startOfDay()
+            return wider.value.filter { $0.overlaps(from, until) }
+        }
+        cardReadings += 1
+        let read = events(from: start, to: end, allDayOnly: false, noting: false)
+        cardEvents[days] = read
+        return read
     }
 
     // MARK: - Calendars (settings, sheets)
@@ -430,7 +453,8 @@ final class EventStoreModel: ObservableObject {
 
     /// 1.3: `layoutEvent(id:)`, else the event among `others` (the joined window's pages, wave C §7.4).
     func layoutEvent(id: String, among others: [LayoutEvent]) -> LayoutEvent? {
-        layoutEvent(id: id) ?? others.first { $0.id == id } ?? cardDayEvents.first { $0.id == id } // 1.8: a year's day card's
+        layoutEvent(id: id) ?? others.first { $0.id == id }
+            ?? cardEvents.values.lazy.compactMap { $0.first { $0.id == id } }.first // 1.8: a year's day card's
     }
 
     /// Loaded events that touch `day` (all-day events spanning it included), in layout order.

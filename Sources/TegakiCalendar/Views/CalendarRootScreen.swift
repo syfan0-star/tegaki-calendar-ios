@@ -4749,6 +4749,8 @@ extension CalendarRootScreen {
     /// (`ReliefDayIndex`, role D) join here at the integration.
     /// `every`: many days are asked (the card's steps), so the pages are read once for all of them.
     private func reliefDays(joined: Bool, every: Bool = false) -> ReliefDayMap {
+        // The days whose slabs are drawn are counted already (§3.12: a slab where the day holds something).
+        if let drawn = reliefStyle(joined: joined) { return ReliefDayMap(drawn: drawn) }
         let events: [LayoutEvent]
         let pages: [InkPage]
         if joined, let span = paths.span {
@@ -4860,7 +4862,8 @@ extension CalendarRootScreen {
     /// paper that lies still. None with 「立体のマス」 off (no slab is drawn) and while the tap would only clear a selection.
     private func reliefSinks(at point: CGPoint, in window: UIWindow) -> ReliefSinkPlace? {
         let joined = paths.path != .onePage
-        guard ReliefSink.may(drawn: reliefStyle(joined: joined) != nil, covered: reliefCovered, selecting: reliefSelecting),
+        guard !reliefToolTakesFingers,
+              ReliefSink.may(drawn: reliefStyle(joined: joined) != nil, covered: reliefCovered, selecting: reliefSelecting),
               ReliefPaperPlace.rests(in: window),
               let place = ReliefPaperPlace.paperPoint(at: point, in: window) else { return nil }
         guard let page: any PageLayout = joined ? paths.span?.layout : layout else { return nil }
@@ -4874,6 +4877,10 @@ extension CalendarRootScreen {
               let shown = ReliefPaperPlace.shown(rect, in: window) else { return nil }
         return ReliefSinkPlace(subject: Self.reliefSubject(slab), rect: shown.rect, cut: shown.cut)
     }
+
+    /// The tool in the hand takes the fingers' taps (the canvas's own rule: the lasso and 予定 while 「指でも書く」 is on): no card
+    /// opens, so no slab sinks and nothing is built ahead.
+    private var reliefToolTakesFingers: Bool { tool.isOverlayTool && allowFinger && !readOnly }
 
     /// The slab's rect under a paper point (nil: none there).
     private func reliefSlabRect(at point: CGPoint, zoom: CGFloat, joined: Bool) -> CGRect? {
@@ -5188,7 +5195,7 @@ extension CalendarRootScreen {
             // The face is built in the double tap's wait: for the slab the canvas asked about at this finger's touch-down, else
             // (hold then up is off, so it asked nothing) for the slab under the finger now.
             // With 「立体のマス」 off nothing is built ahead: the face is made when the card opens (role S, the lead's decision 2).
-            guard ReliefChoice.buildsFacesAhead else { return }
+            guard ReliefChoice.buildsFacesAhead, !reliefToolTakesFingers else { return }
             let began = time - (pencilRecency.snapshot().held ?? 0)
             let subject: ReliefCardSubject?
             if let anchor = card.anchor, abs(anchor.time - began) < 0.15 {
@@ -5224,7 +5231,8 @@ extension CalendarRootScreen {
         }
         // 1.8 integration glue (r18-w-int2): the card's face is role D's card with role M's margin (`ReliefCardContent`).
         card.content = { [weak card] subject, actions in
-            AnyView(ReliefCardContent(subject: subject, actions: actions, values: reliefCardValues(of: subject, step: { card?.step($0) })))
+            let values = reliefCardValues(of: subject, step: { card?.step($0) })
+            return AnyView(ReliefCardContent(subject: subject, actions: actions, values: values, opening: values.events()))
         }
         swipe.onSwipe = { day, frame in
             // Never under a sheet or a question of the same window (the recogniser is off then too).
@@ -5253,7 +5261,9 @@ extension CalendarRootScreen {
         return ReliefCardValues(
             events: { reliefEvents(of: subject) }, facts: { model.cardFacts(eventId: $0) }, weekStart: weekStart,
             opener: layout is MonthPageLayout || layout is YearPageLayout ? .cell(pageId: pageId) : .paper(pageId: pageId),
-            openPages: { reliefOpenPages() }, near: { reliefNearPages() }, pageEvents: { Self.reliefPageEvents($0, focus: $1, weekStart: weekStart, model: model) },
+            openPages: { reliefOpenPages() }, near: { reliefNearPages() },
+            shownEvents: { Self.reliefShownEvents($0, focus: $1, weekStart: weekStart, shown: reliefShownPages()) },
+            pageEvents: { Self.reliefPageEvents($0, focus: $1, weekStart: weekStart, model: model) },
             source: index.source, table: index.isBuilt ? index.table : nil, tableNow: { index.isBuilt ? index.table : nil },
             imageSource: PaperItemImages.source, sync: sync, live: reliefLive,
             compact: CardSize.isCompact(width: viewport.width), holidayName: { holidays.names(for: [$0])[$0] }, now: ScreenshotMode.current?.today ?? Date(),
@@ -5266,7 +5276,30 @@ extension CalendarRootScreen {
     /// The events the week or the day page of `focus` shows when it is opened (its own days, `PageNavigation.dayRange`).
     static func reliefPageEvents(_ kind: PageKind, focus: DayKey, weekStart: WeekStart, model: EventStoreModel) -> [LayoutEvent] {
         let days = PageNavigation.dayRange(kind, focus: focus, weekStart: weekStart)
-        return model.events(from: days.start, to: days.end)
+        return model.eventsForCard(from: days.start, to: days.end)
+    }
+
+    /// The same events out of those the screen's pages hold, when they hold every day of that page (the day of an open week, the week
+    /// of an open month); nil: the calendar has to be asked. The year's page holds its all-day events only.
+    static func reliefShownEvents(_ kind: PageKind, focus: DayKey, weekStart: WeekStart,
+                                  shown: [(page: any PageLayout, events: [LayoutEvent])]) -> [LayoutEvent]? {
+        let days = PageNavigation.dayRange(kind, focus: focus, weekStart: weekStart)
+        var held = Set<DayKey>()
+        for (page, _) in shown where page.kind != .year { held.formUnion(ReliefPaperInput.days(of: page)) }
+        var day = days.start
+        while day < days.end {
+            guard held.contains(day) else { return nil }
+            day = day.adding(days: 1)
+        }
+        let from = days.start.startOfDay(), until = days.end.startOfDay()
+        var seen = Set<String>()
+        return shown.flatMap(\.events).filter { $0.overlaps(from, until) && seen.insert($0.id).inserted }
+    }
+
+    /// The pages on the screen with their events, as far as they are read.
+    private func reliefShownPages() -> [(page: any PageLayout, events: [LayoutEvent])] {
+        guard paths.path != .onePage, let span = paths.span else { return [(layout, model.events)] }
+        return span.layout.pages.compactMap { page in span.events[page.pageId].map { (page, $0) } }
     }
 
     /// The pages open on the screen as their sessions hold them (the unsaved lines included).

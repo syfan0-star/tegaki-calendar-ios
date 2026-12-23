@@ -8,8 +8,10 @@ import SwiftUI
 // An event's card shows the lines near its box on the week page (of the current week start) and on the day page. One of the two
 // is open; the other one is read from its file: one page, read only, off the main actor. Where the event's box stands on that page
 // comes from the screen's own way to the Kit's layout engines (`CalendarRootScreen.makePaper`) with the events that page itself
-// would show (`ReliefCardValues.pageEvents`), so events side by side stand in the same columns as on the paper. A day's card reads
-// every page of its day the same way (`CardInkPages.ids`).
+// would show, so events side by side stand in the same columns as on the paper: the screen's own events when its pages hold all the
+// days of that page (`ReliefCardValues.shownEvents`), else the calendar's, asked once the card has turned over (`pageEvents`: EventKit
+// answers on the main actor). A page that was never written asks for nothing. A day's card reads every page of its day the same way
+// (`CardInkPages.ids`).
 //
 // `CardPageReader` does the reading for one face: the open pages' lines are there at once, the others when they are read. Nothing
 // read before 「全て消す」, before the account question or before the face went is shown (`passes`); a page that iCloud brings or
@@ -250,11 +252,15 @@ final class CardPageReader: ObservableObject {
             let open = values.near()
             let pages = nearPages(id, values: values)
             eventPages = Set(pages.map(\.pageId))
-            let events = pages.map { values.pageEvents($0.kind, $0.focus) }
             let now = values.now, weekStart = values.weekStart
+            let events: @MainActor (CardNearPage) async -> [LayoutEvent] = { page in
+                if let shown = values.shownEvents(page.kind, page.focus) { return shown }
+                while !stop.isStopped, values.live.host?.isTurning == true { try? await Task.sleep(for: .milliseconds(30)) }
+                return stop.isStopped ? [] : values.pageEvents(page.kind, page.focus)
+            }
             return {
                 var read = await Task.detached(priority: .userInitiated) { CardNearRead.list(id, open) }.value
-                for (page, events) in zip(pages, events) where !stop.isStopped {
+                for page in pages where !stop.isStopped {
                     if let near = await Self.near(id, on: page, events: events, now: now, weekStart: weekStart, source: source) { read.append(near) }
                 }
                 return .near(read)
@@ -265,13 +271,15 @@ final class CardPageReader: ObservableObject {
     }
 
     /// The event's lines and items on one page read from its file: nil when there is no page or nothing of the event is on it.
-    nonisolated static func near(_ id: String, on near: CardNearPage, events: [LayoutEvent], now: Date, weekStart: WeekStart,
-                                 source: any MediaPageSource) async -> CardNearRead? {
+    /// `events`: those of the page's days, asked for once there is a page.
+    nonisolated static func near(_ id: String, on near: CardNearPage, events: @MainActor (CardNearPage) async -> [LayoutEvent], now: Date,
+                                 weekStart: WeekStart, source: any MediaPageSource) async -> CardNearRead? {
         let page: (page: InkPage, bottoms: [CellKey: CGFloat])? = await Task.detached(priority: .userInitiated) {
             guard let data = source.pageJSON(near.pageId), let page = try? InkPageCodec.decode(data), page.pageId == near.pageId else { return nil }
             return (page, PaperItemsGrowth.screenBottoms(of: page, kind: near.kind))
         }.value
         guard let page else { return nil }
+        let events = await events(near)
         guard let layout = await layout(near, bottoms: page.bottoms, events: events, now: now, weekStart: weekStart) else { return nil }
         let read = await Task.detached(priority: .userInitiated) { CardNearRead(event: id, page: page.page, layout: layout) }.value
         return read.isEmpty ? nil : read

@@ -388,11 +388,134 @@ final class CardOtherPagesTests: XCTestCase {
         try bed.store.save(late)
         live.pageWritten(late)
         await until("the late line") { reader.near.first?.ink?.strokes.map(\.id) == ["late"] }
+    }
+
+    /// The day card's own margin is one of its pages: writing on it reads nothing again (every line would read the day's nine pages);
+    /// the same page from iCloud, and any other page of the day this device writes, does.
+    func testWritingOnTheCardsOwnMarginReadsNothingAgain() async throws {
+        let live = ReliefCardLive()
+        let reader = CardPageReader()
+        let margin = CardPageKey.dayCard(d)
+        reader.open(.day(d, pressed: nil), values: values({ [] }, near: { [] }, live: live))
+        await until("read") { reader.shown == 1 }
+        XCTAssertTrue(pages.asked.contains(margin), "the margin is one of the card's pages")
         let asked = pages.asked.count
-        live.pageWritten(page("dc-2027-03-03", []))
+        let written = page(margin, [CardMarginBed.stroke("n", cell: CardPageKey.dayNoteCell)])
+        try bed.store.save(written)
+        live.pageWritten(written)
         live.pageWritten(page("ec-" + String(repeating: "0", count: 32), []))
         try await Task.sleep(for: .milliseconds(80))
         XCTAssertEqual(pages.asked.count, asked, "the cards' own margins are not read again")
+        live.pageArrived(written)
+        await until("from iCloud it is") { reader.shown == 2 }
+        live.pageWritten(page("m1-2027-03", []))
+        await until("another page of the day is") { reader.shown == 3 }
+    }
+
+    // MARK: - The events of the page that is not open
+
+    /// Counts what the calendar is asked.
+    private final class Asked { var days: [PageKind] = [] }
+
+    /// The screen's own events when they hold the page's days: the calendar is not asked at all. Without them it is asked once for each
+    /// page that is on the device, and not for one that was never written.
+    func testTheCalendarIsAskedOnlyForWhatTheScreenDoesNotHold() async throws {
+        let events = side
+        let near = try middle(of: "e@1", dayLayout(events).timedBoxes)
+        let asked = Asked()
+        func open(shown: Bool) -> CardPageReader {
+            var values = values({ events }, near: { [] }, live: ReliefCardLive())
+            let calendar = values.pageEvents
+            values.pageEvents = { asked.days.append($0); return calendar($0, $1) }
+            if shown { values.shownEvents = { calendar($0, $1) } }
+            let reader = CardPageReader()
+            reader.open(.event("e@1"), facts: facts(side[0]), values: values)
+            return reader
+        }
+        let none = open(shown: false)
+        await until("read") { none.shown == 1 }
+        XCTAssertEqual(asked.days, [], "neither page was ever written: nothing to lay out")
+        try bed.store.save(page(dayPage, [line("d-near", at: near)]))
+        let held = open(shown: true)
+        await until("read") { held.shown == 1 }
+        XCTAssertEqual(held.near.first?.ink?.strokes.map(\.id), ["d-near"])
+        XCTAssertEqual(asked.days, [], "the screen's own events")
+        let other = open(shown: false)
+        await until("read") { other.shown == 1 }
+        XCTAssertEqual(other.near.first?.ink?.strokes.map(\.id), ["d-near"])
+        XCTAssertEqual(asked.days, [.day], "once, for the page that is there")
+    }
+
+    /// While the card turns over the calendar is not asked (it answers on the main actor); once it has landed, it is.
+    func testTheCalendarIsNotAskedWhileTheCardTurnsOver() async throws {
+        let events = side
+        try bed.store.save(page(dayPage, [line("d-near", at: try middle(of: "e@1", dayLayout(events).timedBoxes))]))
+        let window = try openWindow()
+        let card = FlipCardController()
+        let host = FlipCardHostView(frame: window.bounds)
+        window.addSubview(host)
+        host.controller = card
+        card.host = host
+        card.reduceMotion = { false }
+        let live = ReliefCardLive()
+        live.host = card
+        let asked = Asked()
+        var values = values({ events }, near: { [] }, live: live)
+        let calendar = values.pageEvents
+        values.pageEvents = { [weak card] in
+            XCTAssertEqual(card?.isTurning, false)
+            asked.days.append($0)
+            return calendar($0, $1)
+        }
+        XCTAssertFalse(card.isTurning)
+        card.open(ReliefCardOpening(subject: .event("e@1"), source: .box, from: CGRect(x: 100, y: 100, width: 80, height: 60)))
+        XCTAssertTrue(card.isTurning)
+        let reader = CardPageReader()
+        reader.open(.event("e@1"), facts: facts(side[0]), values: values)
+        await until("the file is read") { self.pages.asked.count == 2 }
+        await until("landed and read") { reader.shown == 1 }
+        XCTAssertFalse(card.isTurning)
+        XCTAssertEqual(asked.days, [.day])
+        XCTAssertEqual(reader.near.first?.ink?.strokes.map(\.id), ["d-near"])
+        card.closeNow()
+    }
+
+    /// The day page is open and the screen holds that day's events alone: the week page is laid out with the week's own events (an event
+    /// over midnight from the day before pushes the boxes of the day aside there), not with the day's.
+    func testTheWeekPageIsLaidOutWithTheWeeksEventsNotTheDays() async throws {
+        let today = [event("e@1", from: 10, to: 11)]
+        let other = event("late@1", from: 9.5, to: 11.5)
+        let whole = today + [other]
+        let alone = try middle(of: "e@1", week(today).timedBoxes), beside = try middle(of: "e@1", week(whole).timedBoxes)
+        XCTAssertGreaterThan(abs(alone.x - beside.x), 20, "the box stands elsewhere with the week's events")
+        let left = try XCTUnwrap(week(whole).timedBoxes.first { $0.eventId == "late@1" }?.frame)
+        try bed.store.save(page(mondayWeek, [line("w-near", at: beside), line("w-other", at: CGPoint(x: left.minX + 4, y: beside.y))]))
+        let day = dayLayout(today), open = page(dayPage, [])
+        var values = values({ today }, near: { [(open, .day(day))] }, live: ReliefCardLive())
+        values.pageEvents = { kind, _ in kind == .week ? whole : today }
+        let reader = CardPageReader()
+        reader.open(.event("e@1"), facts: facts(today[0]), values: values)
+        await until("read") { reader.shown == 1 }
+        XCTAssertEqual(reader.near.first?.ink?.strokes.map(\.id), ["w-near"], "the page's own events decide where the box is")
+    }
+
+    /// A file that names another page inside is not that page: neither an event's card nor a day's reads it.
+    func testAFileThatNamesAnotherPageIsLeftOut() async throws {
+        let events = side
+        let stranger = page("d-2027-03-09", [line("x", at: try middle(of: "e@1", dayLayout(events).timedBoxes))])
+        try bed.store.save(stranger)
+        let data = try XCTUnwrap(files().first { $0.key.hasPrefix("d-2027-03-09") })
+        try data.value.write(to: bed.directory.appendingPathComponent(data.key.replacingOccurrences(of: "03-09", with: "03-03")))
+        let near = CardPageReader()
+        near.open(.event("e@1"), facts: facts(side[0]), values: values({ events }, near: { [] }, live: ReliefCardLive()))
+        await until("read") { near.shown == 1 }
+        XCTAssertTrue(pages.asked.contains(dayPage))
+        XCTAssertEqual(near.near, [])
+        let day = CardPageReader()
+        day.open(.day(d, pressed: nil), values: values({ events }, near: { [] }, live: ReliefCardLive()))
+        await until("read") { day.shown == 1 }
+        XCTAssertEqual(day.day?.ink.otherPages ?? [], [])
+        XCTAssertEqual(day.day?.ink.thisPage?.strokes.map(\.id) ?? [], [])
     }
 
     /// Several pages come while a reading runs: one more reading, and only its answer is shown.

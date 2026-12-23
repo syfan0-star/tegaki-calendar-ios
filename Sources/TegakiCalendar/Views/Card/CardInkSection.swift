@@ -158,12 +158,15 @@ enum CardInkPages {
     }
 
     /// The pages `ids`: the open ones from `open` (their current lines), the others read from `source` (a page that
-    /// cannot be read is left out; no file is moved or written). `stop`: the card is closed, the rest is not read.
+    /// cannot be read, or that names another page inside, is left out; no file is moved or written). `stop`: the card is closed, the rest is not read.
     nonisolated static func read(ids: [String], open: [InkPage], source: any MediaPageSource, stop: CardReadStop? = nil) async -> [InkPage] {
         let openById = Dictionary(open.map { ($0.pageId, $0) }, uniquingKeysWith: { a, _ in a })
         let others = ids.filter { openById[$0] == nil }
         let read: [InkPage] = await Task.detached(priority: .userInitiated) {
-            others.compactMap { id in stop?.isStopped == true ? nil : source.pageJSON(id).flatMap { try? InkPageCodec.decode($0) } }
+            others.compactMap { id in
+                guard stop?.isStopped != true, let page = source.pageJSON(id).flatMap({ try? InkPageCodec.decode($0) }), page.pageId == id else { return nil }
+                return page
+            }
         }.value
         return ids.compactMap { openById[$0] } + read
     }
