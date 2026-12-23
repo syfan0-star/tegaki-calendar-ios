@@ -783,12 +783,49 @@ final class CardOtherPagesTests: XCTestCase {
             stroke.points[2].x = 100 + width
             stroke.points[2].y = 100 + height
             let group = CardInkGroup(pageId: dayPage, source: .day, strokes: [stroke])
-            let room = CardPictureRoom.picture(of: group.bounds, width: 680, large: large)
-            let picture = try XCTUnwrap(CardInk.picture(group, maxSize: CardPictureRoom.largest(width: 680, large: large), scale: 1))
+            let room = CardPictureRoom.picture(of: group.strips, width: 680, large: large)
+            let picture = try XCTUnwrap(CardInk.picture(group, width: 680, large: large, scale: 1))
             XCTAssertEqual(picture.size, room, "\(width)×\(height)")
             XCTAssertLessThanOrEqual(room.width, 680)
             XCTAssertLessThanOrEqual(room.height, large ? 680 : 408)
         }
-        XCTAssertEqual(CardPictureRoom.picture(of: nil, width: 680, large: false), .zero)
+        XCTAssertEqual(CardPictureRoom.picture(of: [], width: 680, large: false), .zero)
+    }
+
+    /// A few words are shown about as large as they were written, never blown up to the card's width; a tall empty stretch between lines
+    /// is folded (the lines stay readable and what stood under what still does), a short one is not.
+    func testAPictureIsNeverBlownUpNorMostlyEmpty() throws {
+        let words = CGRect(x: 100, y: 100, width: 60, height: 20)
+        let small = try XCTUnwrap(CardPictureLayout.make([words], width: 680, large: false))
+        XCTAssertEqual(small.zoom, 2)
+        XCTAssertEqual(small.size, CGSize(width: 168, height: 88), "the words and 12 lu around them, twice as large")
+        XCTAssertEqual(CardPictureLayout.make([words], width: 680, large: true)?.zoom, 3, "「このページ」")
+        // 8:00 and 18:00 of a week, 80 lu an hour.
+        let morning = CGRect(x: 10, y: 640, width: 120, height: 30), evening = CGRect(x: 60, y: 1440, width: 100, height: 40)
+        let strips = CardPictureLayout.strips([evening, morning])
+        XCTAssertEqual(strips, [CGRect(x: 10, y: 640, width: 150, height: 30), CGRect(x: 10, y: 1440, width: 150, height: 40)])
+        let folded = try XCTUnwrap(CardPictureLayout.make(strips, width: 342, large: false))
+        XCTAssertEqual(folded.zoom, 342.0 / 174, accuracy: 0.001)
+        XCTAssertEqual(folded.size.height, (54 + 64) * folded.zoom, accuracy: 1)
+        XCTAssertEqual(CardPictureLayout.strips([morning, morning.offsetBy(dx: 0, dy: 30 + CardPictureLayout.foldAbove)]).count, 1)
+        XCTAssertEqual(CardPictureLayout.strips([]), [])
+        // The picture of folded lines has both, one under the other.
+        var above = CardMarginBed.stroke("above", cell: .grid, x: 100, y: 100), below = CardMarginBed.stroke("below", cell: .grid, x: 100, y: 1200)
+        for i in above.points.indices { above.points[i].y = 100; below.points[i].y = 1200 }
+        let group = CardInkGroup(pageId: dayPage, source: .day, strokes: [below, above])
+        XCTAssertEqual(group.strips.count, 2)
+        let drawn = try XCTUnwrap(CardInk.picture(group, width: 342, large: false, scale: 1))
+        XCTAssertEqual(drawn.size, CardPictureRoom.picture(of: group.strips, width: 342, large: false))
+        let image = try XCTUnwrap(drawn.image.cgImage)
+        func inked(_ rows: Range<Int>) throws -> Bool {
+            let part = try XCTUnwrap(image.cropping(to: CGRect(x: 0, y: rows.lowerBound, width: image.width, height: rows.count)))
+            var bytes = [UInt8](repeating: 0, count: part.width * part.height * 4)
+            let ctx = CGContext(data: &bytes, width: part.width, height: part.height, bitsPerComponent: 8, bytesPerRow: part.width * 4,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            ctx?.draw(part, in: CGRect(x: 0, y: 0, width: part.width, height: part.height))
+            return stride(from: 3, to: bytes.count, by: 4).contains { bytes[$0] > 128 }
+        }
+        XCTAssertTrue(try inked(4..<(image.height / 2 - 4)), "the line above")
+        XCTAssertTrue(try inked((image.height / 2 + 4)..<(image.height - 4)), "the line below")
     }
 }

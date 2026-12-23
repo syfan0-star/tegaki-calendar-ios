@@ -11,21 +11,23 @@ import UIKit
 /// `CardMarginOrphans`. The pages
 /// are read only when the card opens (`CardPageReader`, `CardInkPages`): the open pages from their sessions (their unsaved lines
 /// included), the others from their files. `CardInkSection` draws each group with the frozen `InkSnapshot` (PencilKit's own
-/// picture), cropped to its lines and fitted to the card's width; it is read only (the lines are changed on their own page).
+/// picture), cropped to its lines, a tall empty stretch between them folded (`CardPictureLayout`); it is read only (the lines are
+/// changed on their own page).
 struct CardInkGroup: Equatable, Identifiable, Sendable {
     let pageId: String
     let source: CardSource?
     /// The group's live lines.
     let strokes: [InkStroke]
-    /// What the lines cover where they are drawn (`cells`); nil when no line has a point. The picture's room in the card.
-    let bounds: CGRect?
+    /// What the lines cover where they are drawn (`cells`), from the top, cut where a tall stretch of the page is empty
+    /// (`CardPictureLayout.strips`); none when no line has a point. The picture's room in the card.
+    let strips: [CGRect]
 
     init(pageId: String, source: CardSource?, strokes: [InkStroke]) {
         self.pageId = pageId
         self.source = source
         self.strokes = strokes
         let cells = Self.cells(of: strokes, on: pageId)
-        bounds = LassoGeometry.union(strokes.compactMap { s in cells[s.cell].flatMap { s.paperBounds(cellOrigin: $0.origin) } })
+        strips = CardPictureLayout.strips(strokes.compactMap { s in cells[s.cell].flatMap { s.paperBounds(cellOrigin: $0.origin) } })
     }
 
     var id: String { pageId }
@@ -86,13 +88,40 @@ struct CardInk: Equatable, Sendable {
                             strokes: page.liveStrokes.filter { ids.contains($0.id) })
     }
 
-    /// The group's lines cropped to their bounds + 12 lu and fitted into `maxSize` (the crop of the frozen snapshot,
-    /// `LassoGeometry.snapshotLayout`), drawn by the frozen `InkSnapshot` at the window's `scale` on a clear ground (the
-    /// card puts white paper under it). nil when nothing can be drawn. PencilKit draws it off the main actor too.
-    static func picture(_ group: CardInkGroup, maxSize: CGSize, scale: CGFloat) -> (image: UIImage, size: CGSize)? {
-        guard let bbox = group.bounds, let layout = LassoGeometry.snapshotLayout(bbox: bbox, maxSize: maxSize),
-              let image = InkSnapshot.image(strokes: group.strokes, cells: group.cells, bounds: layout.rect, zoom: layout.zoom, scale: scale)
-        else { return nil }
+    /// The group's lines as `CardPictureLayout` places them in a card `width` pt wide, drawn by the frozen `InkSnapshot` at the
+    /// window's `scale` on a clear ground (the card puts its paper under it), a fine dashed line where the page is folded. nil when
+    /// nothing can be drawn. PencilKit draws it off the main actor too.
+    static func picture(_ group: CardInkGroup, width: CGFloat, large: Bool, scale: CGFloat) -> (image: UIImage, size: CGSize)? {
+        guard let layout = CardPictureLayout.make(group.strips, width: width, large: large) else { return nil }
+        let cells = group.cells
+        func strip(_ rect: CGRect) -> UIImage? {
+            let lines = group.strokes.filter { s in
+                cells[s.cell].flatMap { s.paperBounds(cellOrigin: $0.origin) }.map(rect.intersects) ?? false
+            }
+            return InkSnapshot.image(strokes: lines, cells: cells, bounds: rect, zoom: layout.zoom, scale: scale)
+        }
+        if layout.strips.count == 1 { return strip(layout.strips[0]).map { ($0, layout.size) } }
+        let pictures = layout.strips.map(strip)
+        guard pictures.contains(where: { $0 != nil }) else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale.isFinite && scale > 0 ? scale : 1
+        format.opaque = false
+        let image = UIGraphicsImageRenderer(size: layout.size, format: format).image { context in
+            var y: CGFloat = 0
+            for (rect, picture) in zip(layout.strips, pictures) {
+                let height = rect.height * layout.zoom
+                picture?.draw(in: CGRect(x: 0, y: y, width: rect.width * layout.zoom, height: height))
+                y += height
+                guard rect != layout.strips.last else { break }
+                let ctx = context.cgContext
+                ctx.setStrokeColor(ReliefInk.lineStrong.cgColor)
+                ctx.setLineWidth(1 / format.scale)
+                ctx.setLineDash(phase: 0, lengths: [3, 3])
+                ctx.move(to: CGPoint(x: 0, y: y))
+                ctx.addLine(to: CGPoint(x: layout.size.width, y: y))
+                ctx.strokePath()
+            }
+        }
         return (image, layout.size)
     }
 
@@ -176,19 +205,19 @@ private struct CardInkPicture: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             // The picture's room is there from the start and the picture fades in: nothing below it moves when it comes.
-            CardPictureRoom(bounds: group.bounds, large: large) {
+            CardPictureRoom(strips: group.strips, large: large) {
                 ZStack(alignment: .topLeading) {
-                    Color.clear
+                    CardLook.face
                     if let drawn {
                         Image(uiImage: drawn.image).resizable().frame(width: drawn.size.width, height: drawn.size.height)
                             .transition(.opacity)
                     }
                 }
                 .animation(.easeOut(duration: Self.fade), value: drawn == nil)
+                .clipShape(RoundedRectangle(cornerRadius: CardLook.smallCorner, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: CardLook.smallCorner, style: .continuous).strokeBorder(CardLook.line, lineWidth: CardLook.edge))
             }
             .cardWidth($width)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white))
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             if !large, let source = group.source {
                 if group.hasPage {
                     // The chip goes to its page (§3.6 2), as the long press's 「元のページで見る」.
@@ -210,9 +239,10 @@ private struct CardInkPicture: View {
         .modifier(CardSourceMenu(group: group, onShowSource: onShowSource))
         .task(id: TaskKey(group: group, width: width)) {
             guard width > 0 else { return }
-            let group = group, scale = displayScale
-            let size = CardPictureRoom.largest(width: width, large: large)
-            let picture = await Task.detached(priority: .userInitiated) { CardInk.picture(group, maxSize: size, scale: scale) }.value
+            let group = group, scale = displayScale, width = width, large = large
+            let picture = await Task.detached(priority: .userInitiated) {
+                CardInk.picture(group, width: width, large: large, scale: scale)
+            }.value
             if !Task.isCancelled { drawn = picture }
         }
         .accessibilityElement(children: .ignore)
@@ -271,33 +301,78 @@ extension View {
     }
 }
 
-/// The room of a group's picture, known from its lines before it is drawn (the crop of the frozen snapshot,
-/// `LassoGeometry.snapshotLayout`): as wide as the card, as tall as the picture, which stands at the left in its own size.
-struct CardPictureRoom: Layout {
-    /// What the lines cover (`CardInkGroup.bounds`).
-    var bounds: CGRect?
-    var large: Bool
+/// Where a group's lines stand on the card (pure): the strips of the page that are shown, one under the other at one zoom. The crop is
+/// the frozen snapshot's (`LassoGeometry.snapshotLayout`: the lines' bounds and 12 lu around them), but a few words written on a week
+/// are never blown up to the card's width, and lines at 0:00 and at 10:00 are not shown with ten empty hours between them.
+struct CardPictureLayout: Equatable {
+    /// The shown parts of the page (lu), from the top, all of one width.
+    var strips: [CGRect]
+    /// Points per lu.
+    var zoom: CGFloat
+    /// The whole picture (pt).
+    var size: CGSize
 
-    /// The largest picture in a card `width` pt wide: a square for 「このページ」, else 3:5.
-    static func largest(width: CGFloat, large: Bool) -> CGSize {
-        CGSize(width: width, height: large ? width : width * 0.6)
+    /// The largest zoom【仮】: about what one writes at; 「このページ」 (a small cell, too small to read on its page) a little more.
+    static func maxZoom(large: Bool) -> CGFloat { large ? 3 : 2 }
+    /// An empty stretch of the page taller than this (lu) is folded【仮】: a little more than one hour of a week.
+    static let foldAbove: CGFloat = 96
+
+    /// The largest picture in a card `width` pt wide: a square for 「このページ」 and for a folded page, else 3:5.
+    static func largest(width: CGFloat, square: Bool) -> CGSize {
+        CGSize(width: width, height: square ? width : width * 0.6)
     }
 
-    static func picture(of bounds: CGRect?, width: CGFloat, large: Bool) -> CGSize {
-        guard let bounds, width.isFinite, width > 0,
-              let size = LassoGeometry.snapshotLayout(bbox: bounds, maxSize: largest(width: width, large: large))?.size else {
-            return CGSize(width: 0, height: 0)
+    /// `lines` (the bounds of each) from the top, cut at every empty stretch taller than `foldAbove`; each part as wide as all of them,
+    /// so what stood under what on the page still does.
+    static func strips(_ lines: [CGRect]) -> [CGRect] {
+        guard let all = LassoGeometry.union(lines) else { return [] }
+        var parts: [(top: CGFloat, bottom: CGFloat)] = []
+        for line in lines.sorted(by: { $0.minY < $1.minY }) {
+            if let last = parts.last, line.minY - last.bottom <= foldAbove {
+                parts[parts.count - 1].bottom = max(last.bottom, line.maxY)
+            } else {
+                parts.append((line.minY, line.maxY))
+            }
         }
-        return size
+        return parts.map { CGRect(x: all.minX, y: $0.top, width: all.width, height: $0.bottom - $0.top) }
+    }
+
+    /// nil when nothing can be shown.
+    static func make(_ strips: [CGRect], width: CGFloat, large: Bool) -> CardPictureLayout? {
+        guard width.isFinite, width > 0, let first = strips.first else { return nil }
+        let most = largest(width: width, square: large || strips.count > 1), cap = maxZoom(large: large)
+        if strips.count == 1 {
+            return LassoGeometry.snapshotLayout(bbox: first, maxSize: most, maxZoom: cap)
+                .map { CardPictureLayout(strips: [$0.rect], zoom: $0.zoom, size: $0.size) }
+        }
+        let pad = LassoGeometry.snapshotPadding
+        let shown = strips.map { $0.insetBy(dx: -pad, dy: -pad) }
+        let tall = shown.reduce(0) { $0 + $1.height }
+        let zoom = min(most.width / shown[0].width, most.height / tall, cap)
+        guard zoom.isFinite, zoom > 0 else { return nil }
+        return CardPictureLayout(strips: shown, zoom: zoom,
+                                 size: CGSize(width: max(1, (shown[0].width * zoom).rounded()), height: max(1, (tall * zoom).rounded())))
+    }
+}
+
+/// The room of a group's picture, known from its lines before it is drawn: as wide as the card, as tall as the picture, which stands at
+/// the left in its own size (`CardPictureLayout`).
+struct CardPictureRoom: Layout {
+    /// What the lines cover (`CardInkGroup.strips`).
+    var strips: [CGRect]
+    var large: Bool
+
+    static func picture(of strips: [CGRect], width: CGFloat, large: Bool) -> CGSize {
+        CardPictureLayout.make(strips, width: width, large: large)?.size ?? .zero
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width.map { $0.isFinite ? $0 : 480 } ?? 480
-        return CGSize(width: width, height: Self.picture(of: bounds, width: width, large: large).height)
+        return CGSize(width: width, height: Self.picture(of: strips, width: width, large: large).height)
     }
 
     func placeSubviews(in rect: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let size = Self.picture(of: bounds, width: rect.width, large: large)
+        let size = Self.picture(of: strips, width: rect.width, large: large)
         for view in subviews { view.place(at: rect.origin, anchor: .topLeading, proposal: ProposedViewSize(size)) }
     }
 }
