@@ -247,10 +247,7 @@ final class ReliefDefaultPixelsTests: XCTestCase {
                 XCTAssertEqual(differences(plain, written), 0, "\(what): relief nil and onDateFrames nil written out")
                 let raised = try render(StickyHeaderView(paper: page.content, now: now, viewport: viewport, span: page.span,
                                                          onDayTap: { _ in }, onMonthTap: { _ in }, relief: ReliefStyle()), width: width)
-                // The month's weekday row keeps the system's grey (its row is not the paper's), so it is the same picture.
-                if page.name != "month" {
-                    XCTAssertGreaterThan(differences(plain, raised), 0, "\(what): the relief's colours")
-                }
+                XCTAssertGreaterThan(differences(plain, raised), 0, "\(what): the relief's colours")
             }
         }
     }

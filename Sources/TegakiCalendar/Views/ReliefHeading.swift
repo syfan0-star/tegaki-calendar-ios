@@ -11,7 +11,7 @@ enum ReliefHeading {
     /// The words of that row: a weekday, Saturday, Sunday, and the month's label over the joined months.
     static let weekday = pair(ReliefPalette.ink1, "#f4f2ed")
     static let saturday = pair(ReliefPalette.blue, "#6f9bff")
-    static let sunday = pair(ReliefPalette.red, "#ff8a80")
+    static let sunday = pair("#be4239", "#ff8a80") // the red a little deeper: 4.6 : 1 on this ground
     static let label = pair(ReliefPalette.ink2, "#b9b4aa")
 
     /// Below this width (pt) a date's slab is small: thin, tight corners and a faint shadow (an iPhone's week has 55 pt columns; the
