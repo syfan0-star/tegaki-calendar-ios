@@ -392,6 +392,12 @@ final class BandInkSession: ObservableObject {
         slot.page = page
         slot.dirty = true
         slot.added.formUnion(delta.added.map(\.id))
+        // The marks of the save order, as the grid's (`SpanSession.deliver`, D8).
+        if !delta.added.isEmpty {
+            slot.addedSinceSave = true
+            if let group = delta.group { slot.destinationGroups.insert(group) }
+        }
+        if !delta.removed.isEmpty, let group = delta.group { slot.sourceGroups.insert(group) }
         slots[delta.pageId] = slot
         return true
     }
@@ -420,7 +426,7 @@ final class BandInkSession: ObservableObject {
         slot.dirty = true
         slot.added.formUnion(strokes.map(\.id))
         slots[pageId] = slot
-        guard persist(pageId) else {
+        guard writeInOrder([pageId]).isEmpty else {
             // Not written: the lines are taken out again (their originals stay where they are), the rest of the page as it was.
             if var now = slots[pageId] {
                 for stroke in strokes {
@@ -482,9 +488,38 @@ final class BandInkSession: ObservableObject {
         catchInNet()
         // `collect` may have started the timer again for what is written now.
         cancelSave()
-        let failed = dirtyPageIds.filter { !persist($0) }
+        let failed = writeInOrder(dirtyPageIds)
         letGo()
         return failed
+    }
+
+    /// `ids` written in the grid's order (D8, `SpanSession.saveDirtyPages`): the pages that got lines first; a page that lost lines to a
+    /// move across pages (one undo group) only after the group's destination was written, and not at all while that page could not be
+    /// — two copies on the disk rather than none, should the app end here. The ones not written.
+    private func writeInOrder(_ ids: [String]) -> [String] {
+        let dirty = dirtyPageIds
+        var attempted: [String: Bool] = [:]
+        var inProgress: Set<String> = []
+        func attempt(_ id: String) -> Bool {
+            if let done = attempted[id] { return done }
+            // Two moves in opposite directions point back here: the first page asked goes first.
+            guard inProgress.insert(id).inserted else { return true }
+            defer { inProgress.remove(id) }
+            if let groups = slots[id]?.sourceGroups, !groups.isEmpty {
+                for other in dirty where other != id && slots[other]?.destinationGroups.isDisjoint(with: groups) == false {
+                    guard attempt(other) else {
+                        record("not saved \(id): the destination \(other) of its move could not be saved (D8)")
+                        attempted[id] = false
+                        return false
+                    }
+                }
+            }
+            let ok = persist(id)
+            attempted[id] = ok
+            return ok
+        }
+        let order = ids.filter { slots[$0]?.addedSinceSave == true } + ids.filter { slots[$0]?.addedSinceSave != true }
+        return order.filter { !attempt($0) }
     }
 
     /// One page through the one save of the screen (`PageSlot.persist`: the guard, then the engine).
@@ -495,9 +530,9 @@ final class BandInkSession: ObservableObject {
                                        write: { [sync] page in try sync.save(page) })
         switch outcome {
         case .saved:
-            slots[id]?.dirty = false
+            written(id)
         case .repaired(let stripped, let dropped):
-            slots[id]?.dirty = false
+            written(id)
             fault("repaired \(id): stripped \(stripped.joined(separator: ",")), dropped \(dropped.joined(separator: ","))")
         case .refused:
             fault("refused \(id)")
@@ -507,6 +542,14 @@ final class BandInkSession: ObservableObject {
             onSaveFailed?(text)
         }
         return outcome.wrote
+    }
+
+    /// The page is on the disk: nothing of it waits any more, the marks of the save order neither.
+    private func written(_ id: String) {
+        slots[id]?.dirty = false
+        slots[id]?.addedSinceSave = false
+        slots[id]?.destinationGroups = []
+        slots[id]?.sourceGroups = []
     }
 
     /// The safety net (B_DESIGN.md §2.4 5 (c)): what the ledger holds under a page's name and the page does not is merged into it —

@@ -395,6 +395,125 @@ final class BandInkSessionTests: XCTestCase {
         XCTAssertEqual(faults, [])
     }
 
+    /// The live line of the window alone, dragged by the lasso two columns to the right: from the Sunday to the Tuesday of the next week.
+    @discardableResult
+    private func dragTheLineToTheNextWeek(_ model: BandInkModel) throws -> Bool {
+        let box = try XCTUnwrap(model.bounds(of: [try XCTUnwrap(model.liveIds.first)]))
+        model.select(inside: [CGPoint(x: box.minX - 5, y: box.minY - 5), CGPoint(x: box.maxX + 5, y: box.minY - 5),
+                              CGPoint(x: box.maxX + 5, y: box.maxY + 5), CGPoint(x: box.minX - 5, y: box.maxY + 5)])
+        return model.moveSelection(by: CGVector(dx: 2 * PaperSpec.weekColumnWidth, dy: 0))
+    }
+
+    /// D8, as the grid's: of a move across pages the page that got the line is written first, whichever is left, and its ↶ the other way round.
+    func testAMoveWritesThePageThatGotTheLineFirst() throws {
+        let session = makeSession()
+        session.show(weeks([nov9, nov16]))
+        let model = makeModel(session)
+        let canvas = BandCanvasStandIn(model)
+        BandBed.write(model, at: CGPoint(x: columnX(6, slot: 0), y: 24))
+        session.saveAll()
+        written = []
+        XCTAssertTrue(try dragTheLineToTheNextWeek(model))
+        XCTAssertEqual(session.saveAll(), [])
+        XCTAssertEqual(written, [wa1116, wa1109])
+        written = []
+        XCTAssertTrue(model.undoStep())
+        XCTAssertEqual(session.saveAll(), [])
+        XCTAssertEqual(written, [wa1109, wa1116])
+        // The marks are gone with the save: a later change of the one page asks nothing of the other.
+        written = []
+        try bed.failSaves(of: wa1116)
+        BandBed.erase(model, index: 0)
+        XCTAssertEqual(session.saveAll(), [])
+        XCTAssertEqual(written, [wa1109])
+        XCTAssertEqual(faults, [])
+        _ = canvas
+    }
+
+    /// D8: the page a line was moved to cannot be written (the disk is full): the page it left is not written either, so the disk has the line
+    /// whatever happens to the app; both are written at the next save, each line once.
+    func testAMoveWhoseDestinationCannotBeWrittenLeavesTheLineOnTheDisk() throws {
+        let session = makeSession()
+        var told = 0
+        session.onSaveFailed = { _ in told += 1 }
+        session.show(weeks([nov9, nov16]))
+        let model = makeModel(session)
+        let canvas = BandCanvasStandIn(model)
+        BandBed.write(model, at: CGPoint(x: columnX(6, slot: 0), y: 24))
+        session.saveAll()
+        let old = live(wa1109)
+        XCTAssertEqual(old.count, 1)
+        try bed.failSaves(of: wa1116)
+        XCTAssertTrue(try dragTheLineToTheNextWeek(model))
+        written = []
+        XCTAssertEqual(Set(session.saveAll()), [wa1109, wa1116])
+        XCTAssertEqual(written, [])
+        XCTAssertEqual(told, 1, "one notice, of the page that could not be written")
+        XCTAssertEqual(live(wa1109), old, "the line is still where the disk had it")
+        XCTAssertEqual(bed.store.load(wa1109).deleted, [:])
+        // The app ends here: a new session reads the line.
+        let again = makeSession()
+        again.show(weeks([nov9, nov16]))
+        XCTAssertEqual(again.page(wa1109)?.liveStrokeIds, old)
+        // It goes on: the window moves away (both pages are held), and the disk has room again.
+        session.show(weeks([nov23, nov30]))
+        XCTAssertEqual(session.dirtyPageIds, [wa1109, wa1116])
+        XCTAssertEqual(live(wa1109), old)
+        bed.allowSaves(of: wa1116)
+        XCTAssertEqual(session.saveAll(), [])
+        XCTAssertEqual(written, [wa1116, wa1109])
+        XCTAssertEqual(live(wa1109), [])
+        XCTAssertEqual(live(wa1116).count, 1)
+        XCTAssertEqual(session.dirtyPageIds, [])
+        XCTAssertEqual(faults, [])
+        _ = canvas
+    }
+
+    /// ↶ of a move that is not on the disk yet: the two pages point at each other, and both are written once the disk lets them.
+    func testUndoOfAMoveThatCouldNotBeWritten() throws {
+        let session = makeSession()
+        session.show(weeks([nov9, nov16]))
+        let model = makeModel(session)
+        let canvas = BandCanvasStandIn(model)
+        BandBed.write(model, at: CGPoint(x: columnX(6, slot: 0), y: 24))
+        session.saveAll()
+        let old = live(wa1109)
+        try bed.failSaves(of: wa1116)
+        XCTAssertTrue(try dragTheLineToTheNextWeek(model))
+        session.saveAll()
+        XCTAssertTrue(model.undoStep())
+        session.saveAll()
+        XCTAssertEqual(live(wa1109), old, "never none on the disk")
+        bed.allowSaves(of: wa1116)
+        XCTAssertEqual(session.saveAll(), [])
+        XCTAssertEqual(live(wa1109).count, 1)
+        XCTAssertEqual(live(wa1116), [])
+        XCTAssertEqual(canvas.drawing.strokes.count, 1)
+        XCTAssertEqual(faults, [])
+    }
+
+    /// Lines put on the page a moved line left (`addAndSave`, P-7) do not write that line's tombstone before its new page.
+    func testLinesFromOutsideWaitForTheMoveOfTheirPage() throws {
+        let session = makeSession()
+        session.show(weeks([nov9, nov16]))
+        let model = makeModel(session)
+        let canvas = BandCanvasStandIn(model)
+        BandBed.write(model, at: CGPoint(x: columnX(6, slot: 0), y: 24))
+        session.saveAll()
+        let old = live(wa1109)
+        try bed.failSaves(of: wa1116)
+        XCTAssertTrue(try dragTheLineToTheNextWeek(model))
+        let extra = BandBed.stroke("extra", cell: CellKey(raw: "band:2026-11-10"))
+        XCTAssertFalse(session.addAndSave([extra], to: wa1109), "not written: nothing of it stays")
+        XCTAssertEqual(live(wa1109), old)
+        XCTAssertNil(session.page(wa1109)?.strokes["extra"])
+        bed.allowSaves(of: wa1116)
+        XCTAssertTrue(session.addAndSave([extra], to: wa1109))
+        XCTAssertEqual(live(wa1109), ["extra"])
+        XCTAssertEqual(live(wa1116).count, 1)
+        _ = canvas
+    }
+
     /// Another device erased the line (or the whole page) while the lasso drags it: the drop makes no copy of it.
     func testALassoDragBringsNoErasedLineBack() throws {
         for wholePage in [false, true] {
