@@ -119,7 +119,7 @@ final class CardInkPageTests: XCTestCase {
     /// RF-42: an event being made has no key until it is saved; the calendar's own id stands in for a missing external id.
     func testNoKeyBeforeTheSaveAndTheItemIdWithoutAnExternalId() throws {
         XCTAssertNil(CardMarginTarget.event(event("ABC-123", saved: false), deviceTimeZone: tokyo), "not saved: no margin yet")
-        XCTAssertNil(CardMarginOrphans.liveKeys([event("ABC-123", saved: false)], deviceTimeZone: tokyo).first)
+        XCTAssertNil(event("ABC-123", saved: false).key(deviceTimeZone: tokyo))
         let saved = try XCTUnwrap(CardMarginTarget.event(event("ABC-123"), deviceTimeZone: tokyo))
         XCTAssertEqual(saved.pageId, CardPageKey.eventCard(seriesExternalId: "ABC-123", occurrenceDay: nil))
         for missing in [nil, ""] as [String?] {
@@ -347,18 +347,30 @@ final class CardInkPageTests: XCTestCase {
         model.close()
         var dayPage = InkPage.empty(pageId: "dc-2027-03-02")
         dayPage.add(CardMarginBed.stroke("day-1", cell: CardPageKey.dayNoteCell))
-        let table = ReliefDayTable(reading: [bed.store.load(oldTarget.pageId), dayPage])
-        XCTAssertEqual(CardMarginOrphans.eventMarginPages(on: d2, table: table), [oldTarget.pageId], "only ec- pages")
-        XCTAssertEqual(CardMarginOrphans.eventMarginPages(on: d5, table: table), [])
-        XCTAssertEqual(CardMarginOrphans.orphans(on: d2, table: table, events: [old], deviceTimeZone: tokyo), [], "bound")
+        let pages = [bed.store.load(oldTarget.pageId), dayPage]
+        XCTAssertTrue(CardInkPages.ids(forDay: d2, weekStart: .monday, table: ReliefDayTable(reading: pages)).contains(oldTarget.pageId),
+                      "the day table finds it")
+        XCTAssertEqual(margins(d2, pages).map(\.pageId), [oldTarget.pageId], "only ec- pages")
+        XCTAssertEqual(margins(d5, pages), [])
+        XCTAssertEqual(CardMarginOrphans.unlinked(margins(d2, pages), liveKeys: keys([old])), [], "bound")
         let renewed = event("NEW-ID", start: d2)
-        XCTAssertEqual(CardMarginOrphans.orphans(on: d2, table: table, events: [renewed], deviceTimeZone: tokyo), [oldTarget.pageId],
+        XCTAssertEqual(CardMarginOrphans.unlinked(margins(d2, pages), liveKeys: keys([renewed])).map(\.pageId), [oldTarget.pageId],
                        "its key is no event's: 結び先の無い手書き")
         let newTarget = try XCTUnwrap(CardMarginTarget.event(renewed, deviceTimeZone: tokyo))
         XCTAssertNotEqual(newTarget.pageId, oldTarget.pageId)
         XCTAssertEqual(bed.model(newTarget).session.page.liveStrokeCount, 0, "the new key's margin starts empty")
         XCTAssertEqual(bed.store.load(oldTarget.pageId).liveStrokeCount, 1, "never erased nor moved (K-2)")
-        XCTAssertEqual(CardMarginOrphans.orphans(["dc-2027-03-02", oldTarget.pageId], liveKeys: []), [oldTarget.pageId])
+        let day = CardInkGroup(pageId: "dc-2027-03-02", source: .margin, strokes: [])
+        XCTAssertEqual(CardMarginOrphans.unlinked([day] + margins(d2, pages), liveKeys: []).map(\.pageId), [oldTarget.pageId], "only events' margins")
+    }
+
+    /// The events' margins of `day` as the day card gathers them.
+    private func margins(_ day: DayKey, _ pages: [InkPage]) -> [CardInkGroup] {
+        CardInk.dayCard(day, pages: pages, opener: .none, weekStart: .monday).eventMargins
+    }
+
+    private func keys(_ events: [CardEventIdentity]) -> Set<String> {
+        Set(events.compactMap { $0.key(deviceTimeZone: tokyo) })
     }
 
     /// A repeating event's occurrence keeps its margin through 「この回だけ」 (its id gets "/RID=…") on the same day.
@@ -368,8 +380,8 @@ final class CardInkPageTests: XCTestCase {
         let target = try XCTUnwrap(CardMarginTarget.event(series, deviceTimeZone: tokyo))
         var page = InkPage.empty(pageId: target.pageId)
         page.add(CardMarginBed.stroke("r-1", cell: CardPageKey.eventNoteCell(d2)))
-        let table = ReliefDayTable(reading: [page])
-        XCTAssertEqual(CardMarginOrphans.orphans(on: d2, table: table, events: [detached], deviceTimeZone: tokyo), [])
+        XCTAssertEqual(margins(d2, [page]).count, 1)
+        XCTAssertEqual(CardMarginOrphans.unlinked(margins(d2, [page]), liveKeys: keys([detached])), [])
     }
 
     // MARK: - The height and the lines dropped

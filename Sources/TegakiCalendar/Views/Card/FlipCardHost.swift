@@ -351,6 +351,9 @@ struct ReliefCardActions {
     /// The content's height (pt) as it lays itself out: the frame's `CardScrollView` scrolls over it (§3.5; the content has
     /// no scroll of its own). The host wraps it.
     var contentHeight: (CGFloat) -> Void = { _ in }
+    /// Where the content's parts stand (`CardMark`, the content's points from its top): when something is added above what is being
+    /// read, the frame scrolls with it, so that stays where it is (§3.9). The host wraps it.
+    var contentMarks: ([String: CGFloat]) -> Void = { _ in }
     /// A place of the content (its own points, from its top) to bring to the middle of what the frame shows (the pressed
     /// event of a day's card, §3.6). The host wraps it.
     var reveal: (CGRect) -> Void = { _ in }
@@ -395,6 +398,8 @@ final class FlipCardController: ObservableObject {
     var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     /// The frame's scroll moved or its content changed (the shown face's read bar listens; nil: nobody).
     var onScroll: ((CardScrollPosition) -> Void)?
+    /// Has the shown face's margin lines written since it opened (while it is in sight it is what stays, `CardAnchor`)?
+    var marginWritten: () -> Bool = { false }
     /// How many times a card's face was made (the tests: one per opening, none at the closing, §3.4).
     private(set) var facesMade = 0
     /// The face made in the wait, with its subject.
@@ -417,6 +422,7 @@ final class FlipCardController: ObservableObject {
         actions.close = { [weak self] in self?.close() }
         actions.openEvent = { [weak self] id in self?.push(event: id) }
         actions.contentHeight = { [weak self] height in self?.host?.contentHeight(height) }
+        actions.contentMarks = { [weak self] marks in self?.host?.contentMarks(marks) }
         actions.reveal = { [weak self] rect in self?.host?.reveal(rect) }
         return actions
     }
@@ -431,6 +437,18 @@ final class FlipCardController: ObservableObject {
     func marginGone(_ canvas: UIView) {
         host?.marginGone(canvas)
     }
+
+    /// A finger or the Pencil is on the card's content, or it still scrolls: what comes to the card waits (§3.9).
+    var isHeld: Bool { host?.isHeld ?? false }
+
+    /// Handwriting or items come to the shown card now, not by a tap on it: what is being read stays where it is (§3.9).
+    func arrives() {
+        host?.arrives()
+    }
+
+    /// What comes to the card now slides what stands below it (else it is there at once: reduced motion, the card still turning
+    /// over, or it comes above what is being read).
+    var arrivalSlides: Bool { !reduceMotion() && host?.arrivalSlides == true }
 
     /// 「指でも書く」 changed while a card shows.
     func setFingerWrites(_ on: Bool) {
@@ -635,6 +653,13 @@ final class FlipCardHostView: UIView {
     private var contentHeight: CGFloat?
     /// A place asked before the content was laid out tall enough (`reveal`), shown once at the next layout.
     private var pendingReveal: CGRect?
+    /// Where the content's parts stand, as it last told (`ReliefCardActions.contentMarks`).
+    private var marks: [String: CGFloat] = [:]
+    /// How far the scroll goes with its content at the next layout (once the content's new height is the scroll's).
+    private var pendingMove: CGFloat = 0
+    /// How many arrivals (`arrives`) are being laid out: only for them the scroll goes with its content (a memo the reader opens
+    /// or folds stays where it was tapped).
+    private var arriving = 0
     /// The slab's picture under a held finger (hold then up, §3.3): it rises, tilts with the finger and turns into the card.
     private(set) var lifted: UIView?
     /// The light of `glow(_:plan:)` (it stays a subview, over everything; hidden while nothing is lit).
@@ -803,8 +828,16 @@ final class FlipCardHostView: UIView {
             if face.view.frame.size != CGSize(width: width, height: height) {
                 face.view.frame = CGRect(x: 0, y: 0, width: width, height: height)
             }
+            // Read before the new size: a scroll view that shrinks moves its offset by itself.
+            let offset = scroll.contentOffset.y
             if scroll.contentSize != CGSize(width: width, height: height) {
                 scroll.contentSize = CGSize(width: width, height: height)
+            }
+            if pendingMove != 0 {
+                let inset = scroll.adjustedContentInset.top
+                let lowest = max(-inset, height - scroll.bounds.height)
+                UIView.performWithoutAnimation { scroll.contentOffset.y = min(max(-inset, offset + pendingMove), lowest) }
+                pendingMove = 0
             }
             if let rect = pendingReveal, height >= rect.maxY {
                 pendingReveal = nil
@@ -835,6 +868,36 @@ final class FlipCardHostView: UIView {
         if let old = contentHeight, abs(old - height) < 0.5 { return }
         contentHeight = height
         setNeedsLayout()
+    }
+
+    /// Something comes to the content in this turn of the run loop.
+    func arrives() {
+        arriving += 1
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.arriving -= 1 }
+    }
+
+    /// The content told where its parts stand: when something came above what is being read, the scroll goes with it at once.
+    func contentMarks(_ new: [String: CGFloat]) {
+        let old = marks
+        marks = new
+        guard face != nil, !old.isEmpty, arriving > 0 else { return }
+        let move = CardAnchor.shift(old: old, new: new, inView)
+        guard abs(move) >= 0.5 else { return }
+        pendingMove += move
+        setNeedsLayout()
+    }
+
+    /// What the frame shows of the content.
+    private var inView: CardAnchor.View {
+        let inset = scroll.adjustedContentInset.top
+        return CardAnchor.View(top: scroll.contentOffset.y + inset, height: max(0, scroll.bounds.height - inset), content: scroll.contentSize.height,
+                               writing: controller?.marginWritten() == true)
+    }
+
+    var isHeld: Bool { scroll.tracker.count > 0 || scroll.isTracking || scroll.isDragging || scroll.isDecelerating }
+
+    var arrivalSlides: Bool {
+        !animating && CardAnchor.part(marks, inView) == nil
     }
 
     /// Brings `rect` (the content's points) to the middle of what the frame shows (`ReliefCardActions.reveal`); asked again at
@@ -988,6 +1051,8 @@ final class FlipCardHostView: UIView {
         self.face?.view.removeFromSuperview()
         self.face = face
         contentHeight = nil
+        marks = [:]
+        pendingMove = 0
         pendingReveal = nil
         // Every face is made anew (a step, back, a reload): the old face's margin is not the scroll's any more, whenever its
         // canvas is let go; the new face's canvas tells itself when it is made (after this, in the window).

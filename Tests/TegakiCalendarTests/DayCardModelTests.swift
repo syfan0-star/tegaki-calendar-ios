@@ -99,8 +99,8 @@ final class DayCardModelTests: XCTestCase {
         XCTAssertEqual(ink.otherPages[1].strokes.map(\.id), [T.stroke(3, cell: .grid).id], "the week page's line of the day's column only")
         XCTAssertEqual(ink.otherPages.map(\.source), [.year, .week])
         XCTAssertEqual(ink.margin?.pageId, CardPageKey.dayCard(day))
-        XCTAssertEqual(ink.unlinked(cardPageIds: [linked]).map(\.pageId), [gone], "the margin of an event no longer on the day")
-        XCTAssertEqual(Set(ink.linked(cardPageIds: [linked]).keys), [linked])
+        XCTAssertEqual(ink.eventMargins.map(\.pageId), [linked, gone].sorted())
+        XCTAssertEqual(CardMarginOrphans.unlinked(ink.eventMargins, liveKeys: [linked]).map(\.pageId), [gone], "the margin of an event no longer on the day")
 
         let fromHeader = CardInk.dayCard(day, pages: pages, opener: .paper(pageId: "w-2027-03-01"), weekStart: .monday)
         XCTAssertNil(fromHeader.thisPage)
