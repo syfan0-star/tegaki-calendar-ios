@@ -288,6 +288,82 @@ Exporting and erasing:
 - In View Only, you cannot insert, move, resize or delete items, edit text labels or change the page a PDF shows. You can still see, open and export them.
 - A device with an earlier version (1.6.1 or earlier) does not show inserted items, but they have not been deleted (see “What if my iPad and iPhone have different versions?” below).
 
+### Raised cells and cards
+
+From version 1.8, days with events, handwriting, inserted photos and so on look slightly raised from the paper on the year and month pages, and so does each event on the week and day pages (the more there is, the thicker it looks). Tap one with your finger, and it flips over and opens as a large card.
+
+Opening a card:
+
+- On the year and month pages, tap a day to open that day's card. On one card you can see the day's events and notes, a small map of each place, what you wrote on any page (year, month, week or day), and inserted photos, PDFs and text labels. Tapping an event on the month page also opens the card of that day, and the event you tapped lights up once.
+- On the week and day pages, tap an event to open that event's card. Long notes are shown in a form that is easy to read.
+- To change an event, tap “Edit Event” on its card. “Open” in the menu that appears when you touch and hold an event still opens the event editor right away.
+- On the week and day pages, slide your finger up on a date at the top to open that day's card. Tapping the date still goes to the day page.
+- When “Use Finger” is off (the first setting on iPad), you can also rest your finger on a raised part for a moment and then move it up. If you move it back down before lifting it, the card does not open. When “Use Finger” is on, tap to open.
+- There is a short wait between your tap and the card opening. The App uses it to tell a tap from a double tap (which goes to the day page).
+- To go to the day page, tap “Go to This Day’s Page” on the card. Tapping the date number on the month page still goes to the day page too. On the year page on iPhone the cells are small, so the whole cell of a day with events or handwriting opens the card.
+- A day with no events, handwriting or inserted items is not raised. Tapping it works as before.
+- Apple Pencil is still for writing. Tapping with Apple Pencil does not open cards on the paper (only events in the all-day area also open when you tap them with Apple Pencil).
+
+On a card:
+
+- Swipe the top of the card (where the date or title is) left or right, or tap “‹” or “›”, to go to the next or previous card. Day cards skip days with nothing on them. On a keyboard, use ← and →.
+- To close a card, tap “×”, pull the top of the card down, or tap the dim part around the card. On a keyboard, press Esc.
+- When an event has a place, a small map appears. To make this map, the place's text or coordinates are sent to Apple's map service, only when you open a card (they are not sent to the developer). The App does not ask for permission to use your location. When there is no connection or the place is not found, the map does not appear and only “Open in Maps” does.
+- On a card, you can only look at what you wrote on other pages. To change it, tap it to open the page it is on.
+- In View Only, you can also open cards and look at them. You cannot change events or write on cards.
+
+Changing the look:
+
+- Turn off “Raised Cells” in Settings > Display to go back to the flat paper and colors of version 1.7 and earlier (the setting is for this device only). Even when it is off, tapping still opens cards.
+- When Settings > Accessibility > Motion > Reduce Motion is on in iOS or iPadOS, cards appear quietly instead of flipping over.
+- In Dark Mode, the paper and the cards stay light.
+- When you open a year or month page for the first time in version 1.8, the thickness of the raised cells may change a little later (when the App has finished counting what you wrote on other pages).
+- A PDF made with “This Page as PDF” still shows flat paper.
+
+### How do I write in the all-day area and on cards?
+
+From version 1.8, you can write by hand in the all-day area at the top of the week and day pages, and in the “Margin” toward the bottom of each card. What you write is saved like your other handwriting, and it reaches your iPad and iPhone with the same Apple Account through your own iCloud.
+
+The all-day area:
+
+- There is a place to write even on days with no all-day events. When you write near its bottom edge, it grows little by little, up to a limit.
+- The area on the week page and the area on the day page are separate. What you write in the area on the week page does not appear in the area on the day page (both come together on that day's card).
+- All-day events are shown on top of what you write. Please write where there is no event.
+- Tapping an empty place with your finger still opens the screen for a new all-day event (when “Use Finger” is on, the dot you wrote is erased).
+- When “Use Finger” is on, write with one finger and move the area up and down with two fingers.
+- The lasso can move strokes only within the all-day area.
+- A PDF made with “This Page as PDF” also contains what you wrote in the all-day area.
+
+The margin of a card:
+
+- Both day cards and event cards have a “Margin” toward the bottom. When you write near its bottom edge, it grows little by little, up to a limit.
+- What you write in the margin of an event's card belongs to that event. It comes along when you move the event to another day. Each occurrence of a repeating event has its own margin.
+- The link can be lost, for example when the event is made again on the calendar side. Your handwriting is not deleted. It appears under “Handwriting Without an Event” on the card of the day the event was on when you wrote it.
+- When “Use Finger” is on, write in the margin with one finger. Move the card up and down with two fingers, or with one finger outside the margin.
+- What you write in the margin of a card is not included in “This Page as PDF” (the “Data File” contains what you wrote both in the all-day area and on cards).
+
+Handwriting from the earlier all-day area:
+
+- What you wrote in the all-day area in an earlier version is now above 0:00 on the paper. On a page with such handwriting, a line in the all-day area offers to bring it back. Tap it, and the handwriting to be moved lights up. If it is right, tap “Restore”.
+- There is no way to send the restored handwriting back above 0:00. Please restore it after your other iPad or iPhone is on version 1.8 too (a device with version 1.7 or earlier no longer shows it).
+
+Other devices and erasing:
+
+- A device with version 1.7 or earlier does not show what you wrote in the all-day area or on cards. It has not been deleted, and you can see it when you update that device to version 1.8.
+- “Erase All Handwriting on This Device” in Settings > Data also erases what you wrote in the all-day area and on cards. When you use it on a device with version 1.7 or earlier, what is in the same iCloud is erased too.
+- In View Only, you can see what you wrote in the all-day area and on cards, but you cannot write or erase.
+
+### How do I open a day card with VoiceOver?
+
+From version 1.8, you can also open day cards and event cards with VoiceOver.
+
+- On the year and month pages, a day with events or handwriting is read aloud, such as “Saturday, December 19, 3 events, handwriting, 2 photos”. Double-tap it to open that day's card.
+- For a date at the top of the week and day pages, too, double-tap a day with events or handwriting to open that day's card.
+- To go to the day page, choose “Go to This Day’s Page” with the VoiceOver actions (swipe up or down to choose). You can also use “Go to This Day’s Page” on the card.
+- Double-tapping an event itself still opens the event editor. To open an event's card, use “Open ›” next to the event on the day card. For an event in the all-day area, the VoiceOver action “Event Contents” also opens it.
+- On a card, “Previous day” and “Next day” (“Previous Event” and “Next Event” on an event's card) go to the card before or after it.
+- To close a card, double-tap “Close”, or draw a Z with two fingers.
+
 ### How do I hide the toolbar?
 
 Tap “Hide” at the right end of the toolbar (at the bottom end when the toolbar is at the left or right edge), and the toolbar becomes a small round button at the bottom left. If you choose “Left Hand” in the App's Settings > Dominant Hand, the round button moves to the bottom right. On iPad, if you move the toolbar to the left edge and then hide it, the round button appears at the bottom left; at the right edge, it appears at the bottom right (both from version 1.4.1). Tap the tool mark on the round button to bring the toolbar back; it hides again automatically when you start writing on the paper. The ↶ on the round button is “Undo”. Touch and hold the round button to move it to the other bottom corner, or to go back to always showing the toolbar. This setting is remembered on each device.
