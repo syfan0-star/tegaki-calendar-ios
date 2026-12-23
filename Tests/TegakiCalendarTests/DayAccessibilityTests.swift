@@ -1,5 +1,7 @@
+import Combine
 import InkModel
 import Layout
+import PencilKit
 import SwiftUI
 import UIKit
 import XCTest
@@ -14,6 +16,7 @@ import XCTest
 ///   (RF-22), one named action 「この日のページへ」.
 /// - The list and the order: `day:YYYY-MM-DD` entries that change with the contents; a day, its events, its items, then the next
 ///   day; the events' and the items' own orders and names stay.
+/// - Where VoiceOver finds them: PencilKit answers for a canvas itself, so a clear view over it gives the list (`SpokenPaperView`).
 /// - The heading's dates (nothing changes without the environment's value), and the focus after the card.
 @MainActor
 final class DayAccessibilityTests: XCTestCase {
@@ -366,6 +369,82 @@ final class DayAccessibilityTests: XCTestCase {
         XCTAssertEqual(view.withRelief(none).eventSpoken, eventItems)
     }
 
+    // MARK: The clear view over the canvas
+
+    /// A canvas that answers `accessibilityElements` itself, as PencilKit's does on iOS 27 with VoiceOver on (its lines), or with
+    /// what it was given (`answer` nil).
+    private final class AnsweringCanvas: PKCanvasView {
+        var answer: [Any]?
+        override var accessibilityElements: [Any]? {
+            get { answer ?? super.accessibilityElements }
+            set { super.accessibilityElements = newValue }
+        }
+    }
+
+    /// The elements put on a canvas that answers with its own lines are given by the clear view over it: the same list, in the
+    /// canvas's coordinates, gone when the canvas's is; one view a canvas, just above it, that takes no touch.
+    func testTheClearViewGivesWhatTheCanvasWasGiven() throws {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+            throw XCTSkip("the test host has no window scene")
+        }
+        let window = UIWindow(windowScene: scene)
+        let host = UIView(frame: CGRect(x: 0, y: 30, width: 400, height: 500)), canvas = AnsweringCanvas(frame: host.bounds), above = UIView()
+        canvas.contentInsetAdjustmentBehavior = .never
+        window.addSubview(host)
+        [canvas, above].forEach(host.addSubview)
+        canvas.contentSize = CGSize(width: 400, height: 2_000)
+        let lines = [UIAccessibilityElement(accessibilityContainer: canvas)]
+        canvas.answer = lines
+
+        let place = try XCTUnwrap(SpokenPaperView.place(for: canvas) as? SpokenPaperView)
+        XCTAssertTrue(SpokenPaperView.place(for: canvas) === place, "one view a canvas")
+        XCTAssertEqual(host.subviews.count, 3)
+        XCTAssertTrue(host.subviews[1] === place, "just above the canvas")
+        XCTAssertNil(place.accessibilityElements, "nothing given yet")
+        XCTAssertFalse(place.isAccessibilityElement)
+        XCTAssertTrue(host.hitTest(CGPoint(x: 100, y: 100), with: nil)?.isDescendant(of: canvas) == true, "the touches are the canvas's")
+
+        let screen = Screen()
+        let made = DayAccessibility.onPaper(canvas) { container in
+            XCTAssertTrue(container === place, "the elements' container")
+            return EventAccessibility.elements([item("e1", CGRect(x: 10, y: 1_010, width: 20, height: 10))], zoom: 1, container: container) { _, _ in true }
+                + DayAccessibility.elements([item("day:2027-03-08", CGRect(x: 0, y: 1_000, width: 60, height: 40))], zoom: 1, container: container,
+                                            perform: screen.perform)
+        }
+        XCTAssertEqual(made.map { $0 is DaySpokenElement }, [true, false], "in reading order")
+        canvas.accessibilityElements = made
+        XCTAssertTrue(canvas.accessibilityElements?.first as AnyObject? === lines[0], "the canvas reads its lines")
+        XCTAssertEqual(place.accessibilityElements?.count, 2)
+        XCTAssertTrue(place.accessibilityElements?.first as AnyObject? === made[0])
+
+        canvas.contentOffset = CGPoint(x: 0, y: 900)
+        _ = made[0].accessibilityActivate()
+        XCTAssertEqual(screen.frames, [CGRect(x: 0, y: 130, width: 60, height: 40)], "where the cell is on the window, scrolled")
+
+        // VoiceOver's element made again under a card: found in the view's list now.
+        XCTAssertTrue(SpokenFocus.current(made[1]) === made[1])
+
+        canvas.answer = nil
+        XCTAssertNil(place.accessibilityElements, "a canvas that gives its list itself: each element once")
+        canvas.answer = []
+        XCTAssertEqual(place.accessibilityElements?.count, 2, "no lines: the list all the same")
+        canvas.accessibilityElements = nil
+        XCTAssertNil(place.accessibilityElements, "taken off the canvas: gone")
+    }
+
+    /// A plain view (the tests') and a canvas alone stay the elements' container themselves.
+    func testWhichContainersGetTheView() {
+        let scroll = UIScrollView(), host = UIView()
+        host.addSubview(scroll)
+        XCTAssertTrue(SpokenPaperView.place(for: scroll) === scroll)
+        XCTAssertEqual(host.subviews.count, 1)
+        let alone = PKCanvasView()
+        XCTAssertTrue(SpokenPaperView.place(for: alone) === alone)
+        // Before VoiceOver came on, too (PencilKit's own answer is loaded with it; the elements are not made again then).
+        host.addSubview(alone)
+        XCTAssertTrue(SpokenPaperView.place(for: alone) is SpokenPaperView)
+    }
+
     /// The days get elements while VoiceOver or Switch Control is on, never in the screenshots (the UI tests' tree stays).
     func testWhenTheDaysSpeak() {
         XCTAssertFalse(DayAccessibility.speaks(voiceOver: false, switchControl: false, screenshot: false))
@@ -430,6 +509,36 @@ final class DayAccessibilityTests: XCTestCase {
         focus.post = { log.posted.append($0.map { $0 as AnyObject }) }
         focus.later = { $0() }
         return focus
+    }
+
+    /// The card's state is followed at once (before the screen is covered, when VoiceOver is still on the element), and the same
+    /// state told again changes nothing: the element kept is the one from before the card, never one of the card's.
+    func testTheFocusIsKeptBeforeTheScreenIsCovered() {
+        let log = Focus(), focus = focus(log)
+        let day = NSObject(), inCard = NSObject()
+        let shown = CurrentValueSubject<Bool, Never>(false)
+        focus.follow(shown)
+        XCTAssertEqual(log.posted.count, 0, "no card yet")
+        log.now = day
+        shown.send(true)
+        log.now = inCard
+        shown.send(true)
+        XCTAssertEqual(log.posted.count, 0)
+        shown.send(false)
+        XCTAssertEqual(log.posted.count, 1)
+        XCTAssertTrue(log.posted.first! === day)
+        shown.send(false)
+        XCTAssertEqual(log.posted.count, 1, "once per card")
+
+        // The controller's own state, as the screen gives it.
+        let controller = FlipCardController()
+        focus.follow(controller.$state.map(\.isShown))
+        log.now = day
+        XCTAssertTrue(controller.open(ReliefCardOpening(subject: .day(mar8, pressed: nil), source: .other, from: nil, steps: [])))
+        log.now = inCard
+        controller.close()
+        XCTAssertEqual(log.posted.count, 2)
+        XCTAssertTrue(log.posted.last! === day)
     }
 
     /// The card gone: back to the element VoiceOver was on; the canvas's elements made again under the card: the new one of the
@@ -503,7 +612,9 @@ final class DayAccessibilityTests: XCTestCase {
         XCTAssertEqual(count(".environment(\\.daySpokenHeader, reliefSpokenHeader)"), 1)
         XCTAssertEqual(count("DayAccessibility.speaks(voiceOver: voiceOverOn, switchControl: UIAccessibility.isSwitchControlRunning, "
                              + "screenshot: ScreenshotMode.isActive)"), 1)
-        XCTAssertEqual(count(".onChange(of: flipCard.isShown) { spokenFocus.cardShown(flipCard.isShown) }"), 1)
+        XCTAssertEqual(count(".onAppear { spokenFocus.follow(flipCard.$state.map(\\.isShown)) }"), 1)
+        // Under a card the screen is not read; with nobody to read it, nothing changes (the UI tests' tree).
+        XCTAssertEqual(count(".accessibilityAddTraits(flipCard.isShown && reliefDaysSpeak ? .isModal : [])"), 1)
         let spoke = try XCTUnwrap(code.components(separatedBy: "private func reliefDaySpoke(").dropFirst().first?.prefix(900))
         XCTAssertTrue(spoke.contains("guard !reliefCovered else { return false }"), "nothing under a card or a sheet")
         XCTAssertTrue(spoke.contains("case .card: reviewTask?.cancel() let subject = ReliefCardSubject.day(day, pressed: nil) return flipCard.open("))

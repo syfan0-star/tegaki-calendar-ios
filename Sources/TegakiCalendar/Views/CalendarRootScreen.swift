@@ -4917,7 +4917,7 @@ extension CalendarRootScreen {
             .onChange(of: readOnly, initial: true) { reliefLive.readOnly = readOnly }
             .onChange(of: model.revision) { reliefLive.eventsChanged() }
             // §3.15 (role Y): VoiceOver's focus back to the element that opened the card.
-            .onChange(of: flipCard.isShown) { spokenFocus.cardShown(flipCard.isShown) }
+            .onAppear { spokenFocus.follow(flipCard.$state.map(\.isShown)) }
     }
 
     /// 1.8 integration glue (r18-w-int2, §3.12; `appear()`'s new line after `mediaAppear()`): the day index follows the items'
@@ -4967,6 +4967,8 @@ extension CalendarRootScreen {
         ReliefCardLayer(controller: flipCard)
             .ignoresSafeArea()
             .allowsHitTesting(flipCard.isShown)
+            // 1.8 (§3.15, role Y): under a card VoiceOver does not read the screen (the host's modal view hides only its UIKit siblings).
+            .accessibilityAddTraits(flipCard.isShown && reliefDaysSpeak ? .isModal : [])
             .background(PencilPhoneWindowReader { window in reliefWindowArrived(window) })
     }
 

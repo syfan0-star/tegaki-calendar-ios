@@ -1,6 +1,8 @@
+import Combine
 import Foundation
 import InkModel
 import Layout
+import PencilKit
 import SwiftUI
 import UIKit
 
@@ -18,6 +20,8 @@ import UIKit
 // - The reading order: a cell's day first, then the events that begin in the cell, then the items in it, then the next day
 //   (`inCellOrder`; the events' order among themselves is `EventAccessibility`'s, the items' `ItemAccessibility`'s). A joined
 //   window: its middle page first, then by distance (`EventAccessibility.pageOrder`), as the events'.
+// - PencilKit answers for a canvas itself (its lines) and never gives the elements the app put on it, so the elements of a page
+//   with days are given by a clear view over the canvas (`SpokenPaperView`).
 // - The week's and the day's heading: a date whose day has contents reads the same name, activates to the same card and has the
 //   same action, only while VoiceOver (or Switch Control) is on (`DaySpokenHeader`, an environment value; nil otherwise, and
 //   then the heading is as it was, its words included). A date without contents keeps today's name 「…（日表示へ）」 and goes to
@@ -169,6 +173,12 @@ enum DayAccessibility {
                 DaySpokenElement(item: item, day: $0, zoom: zoom, container: container, perform: perform)
             }
         }
+    }
+
+    /// The elements of a page with days, in reading order, where VoiceOver finds them (`make` gets their container).
+    @MainActor
+    static func onPaper(_ container: UIView, make: (UIView) -> [UIAccessibilityElement]) -> [UIAccessibilityElement] {
+        inCellOrder(make(SpokenPaperView.place(for: container)))
     }
 
     /// The canvas's elements in reading order: each day, then the events that begin in its cell, then the items whose middle is
@@ -335,6 +345,81 @@ struct DaySpokenDate: ViewModifier {
     }
 }
 
+// MARK: - The paper's elements where VoiceOver finds them
+
+/// A clear view over the canvas that gives VoiceOver the canvas's elements (the days, their events and items).
+///
+/// PencilKit answers `accessibilityElements` of a `PKCanvasView` itself: its lines, each an element, and none when nothing is
+/// drawn. What the app sets there (`InkCanvasView`, R4-13) is kept but never read (iOS 27.2, seen with VoiceOver on: a month's
+/// events were not read, with lines on the page or without). So with days on the page the elements' container is this view, laid
+/// over the canvas with the canvas's own coordinates (its bounds begin at the content offset), and it answers with what the
+/// canvas was last given: the same list, gone when the canvas's is. The canvas's lines are read after it, as before.
+///
+/// It takes no touch, draws nothing and is made only while the days speak (VoiceOver or Switch Control).
+final class SpokenPaperView: UIView {
+    private weak var canvas: UIScrollView?
+    private var scrolling: NSKeyValueObservation?
+
+    /// The view to be the elements' container for `container`: this view, over a canvas; `container` itself otherwise (the tests'
+    /// plain views). It does not ask whether PencilKit answers now: that part of PencilKit is loaded when VoiceOver comes on,
+    /// which may be after the elements were made, and the canvas makes them again only when the list changes.
+    static func place(for container: UIView) -> UIView {
+        guard let canvas = container as? PKCanvasView, let host = canvas.superview else { return container }
+        let view = host.subviews.lazy.compactMap { $0 as? SpokenPaperView }.first { $0.canvas === canvas } ?? {
+            let view = SpokenPaperView(over: canvas)
+            host.insertSubview(view, aboveSubview: canvas)
+            return view
+        }()
+        view.follow()
+        return view
+    }
+
+    private init(over canvas: UIScrollView) {
+        super.init(frame: canvas.frame)
+        self.canvas = canvas
+        backgroundColor = .clear
+        autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        scrolling = canvas.observe(\.contentOffset) { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.follow() }
+        }
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    /// The canvas's place and coordinates.
+    private func follow() {
+        guard let canvas else { return }
+        if frame != canvas.frame { frame = canvas.frame }
+        if bounds.origin != canvas.contentOffset { bounds.origin = canvas.contentOffset }
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        nil
+    }
+
+    /// What the canvas was given; nil when it gives that itself (each element once) or was given nothing.
+    override var accessibilityElements: [Any]? {
+        get {
+            guard let canvas, let given = Self.given(to: canvas), let first = given.first as AnyObject? else { return nil }
+            if let read = canvas.accessibilityElements?.first as AnyObject?, read === first { return nil }
+            follow()
+            return given
+        }
+        set {}
+    }
+
+    private static let elementsGetter = NSSelectorFromString("accessibilityElements")
+
+    /// The list the canvas was last given (`UIScrollView`'s own answer, past PencilKit's).
+    private static func given(to canvas: UIScrollView) -> [Any]? {
+        typealias Getter = @convention(c) (AnyObject, Selector) -> NSArray?
+        guard let method = UIScrollView.instanceMethod(for: elementsGetter) else { return nil }
+        return unsafeBitCast(method, to: Getter.self)(canvas, elementsGetter) as? [Any]
+    }
+}
+
 // MARK: - The focus
 
 /// VoiceOver's focus over a card (§3.15: 「閉じてフォーカスを元の要素へ」): the element VoiceOver was on when the card came, and
@@ -345,13 +430,29 @@ final class SpokenFocus {
     var focused: () -> Any? = { UIAccessibility.focusedElement(using: .notificationVoiceOver) }
     /// Tells VoiceOver where to go.
     var post: (Any?) -> Void = { UIAccessibility.post(notification: .screenChanged, argument: $0) }
-    /// After the screen took the change (「この日のページへ」 closes the card and changes the page at once).
-    var later: (@escaping @MainActor () -> Void) -> Void = { work in DispatchQueue.main.async { MainActor.assumeIsolated(work) } }
+    /// After the screen took the change: 「この日のページへ」 closes the card and changes the page at once, and the screen under the
+    /// card is VoiceOver's again only after the next update (the card's layer is modal while it shows).
+    var later: (@escaping @MainActor () -> Void) -> Void = { work in
+        DispatchQueue.main.asyncAfter(deadline: .now() + SpokenFocus.wait) { MainActor.assumeIsolated(work) }
+    }
+    /// How long the screen gets for it (s).
+    static let wait: TimeInterval = 0.3
     /// Kept while the card shows: the canvas may make its elements again under it.
     private var element: AnyObject?
 
-    /// The card came (`true`) or is gone (`false`).
+    private var isShown = false
+    private var watch: AnyCancellable?
+
+    /// Follows the card's state from now on. The publisher tells at once, before the screen is drawn again: VoiceOver is still on
+    /// the element that opened the card then (once the screen is covered it is not).
+    func follow<P: Publisher>(_ shown: P) where P.Output == Bool, P.Failure == Never {
+        watch = shown.sink { [weak self] shown in MainActor.assumeIsolated { self?.cardShown(shown) } }
+    }
+
+    /// The card came (`true`) or is gone (`false`); told again, nothing.
     func cardShown(_ shown: Bool) {
+        guard shown != isShown else { return }
+        isShown = shown
         if shown {
             element = focused().map { $0 as AnyObject }
             return
