@@ -215,6 +215,7 @@ struct BandRestoreRow: View {
     /// The slip's and the question's margin from the window's side, and their greatest width (pt)【仮】.
     static let margin: CGFloat = 8
     static let widest: CGFloat = 420
+    static let largestType = DynamicTypeSize.xLarge
 
     /// The candidates on the shown page and the picture of them.
     var strokes: [InkStroke]
@@ -259,6 +260,7 @@ struct BandRestoreRow: View {
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
+            .accessibilityShowsLargeContentViewer { Label(L.text("band.restore.row"), systemImage: "arrow.uturn.up") }
             .accessibilityIdentifier("band.restore.row")
             Button(action: onClose) {
                 Image(systemName: "xmark")
@@ -269,9 +271,12 @@ struct BandRestoreRow: View {
                     .contentShape(Rectangle())
             }
             .accessibilityLabel(L.text("band.restore.close"))
+            .accessibilityShowsLargeContentViewer { Label(L.text("band.restore.close"), systemImage: "xmark") }
             .accessibilityIdentifier("band.restore.close")
         }
         .buttonStyle(.plain)
+        // The row is 32 pt tall: its words grow as far as it does; held, they are shown large as a bar's are.
+        .dynamicTypeSize(...Self.largestType)
         .background { BandRestorePaper(shape: Capsule(), shadow: 2) }
     }
 }

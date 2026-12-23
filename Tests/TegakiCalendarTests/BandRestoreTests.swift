@@ -404,6 +404,14 @@ final class BandRestoreBookTests: XCTestCase {
         XCTAssertEqual(on.right, ReliefPalette.deskDark)
         XCTAssertEqual(on.paper, ReliefPalette.paper)
         XCTAssertEqual(try row(relief: true, dark: false).right, ReliefPalette.deskLight)
+        // At the largest text size the slip is still inside its 32 pt: above and below it there is only the row's ground.
+        let large = try picture(BandRestoreRow(strokes: [], asking: .constant(false), onOpen: {}, onClose: {}, onRestore: {},
+                                               ground: BandRestoreGround(relief: false)).frame(width: 380).padding(.vertical, 20)
+            .dynamicTypeSize(.accessibility5), dark: false)
+        XCTAssertEqual(large.height, Int(BandRestoreRow.height) + 40)
+        for y in [Int](4..<16) + [Int](58..<70) {
+            XCTAssertTrue(large.pixels[(y * large.width) * 4..<((y + 1) * large.width) * 4].allSatisfy { $0 == 0 }, "\(y): beside the row")
+        }
         let off = try row(relief: false, dark: true)
         XCTAssertEqual(off.left, off.right)
         XCTAssertEqual(off.right, off.paper)
