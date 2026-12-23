@@ -153,6 +153,9 @@ final class CardHeadingStrip: UIView {
         label.adjustsFontForContentSizeCategory = true
         label.textColor = ReliefInk.ink1
         label.lineBreakMode = .byTruncatingTail
+        // One line: a title too long for it at the accessibility sizes is set smaller before it is cut.
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.6
         addSubview(sheet)
         addSubview(headEdge)
         for view in [paper, paperEdge, label] { sheet.addSubview(view) }

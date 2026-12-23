@@ -293,11 +293,12 @@ struct DayCardView<Margin: View>: View {
                             .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8).delay(chip.delay), value: chipsShown)
                     }
                 }
-                Button(L.text("card.toDayPage"), action: actions.openDayPage)
-                    .font(.subheadline)
-                    .multilineTextAlignment(.leading)
-                    .buttonStyle(.borderless)
-                    .cardLink()
+                Button(action: actions.openDayPage) {
+                    Text(L.text("card.toDayPage")).multilineTextAlignment(.leading)
+                }
+                .font(.subheadline)
+                .buttonStyle(.borderless)
+                .cardLink()
             }
         }
     }
