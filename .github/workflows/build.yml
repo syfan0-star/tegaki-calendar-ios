@@ -1173,11 +1173,17 @@ jobs:
           # N203
           . "$GITHUB_WORKSPACE/tools/ci/island.sh"
           island_setup shots-island || true
+          # N260
+          [ -z "$INK_BUILD" ] || wait "$INK_BUILD" || true
+          . tools/ci/device-guard.sh
+          dg_setup shots shots shots-island
+          DG_KEEP="INK_SPENT ISLAND_WARNED"
           # device-id | exact first choice | prefix fallbacks (in order)
           for SPEC in "iphone|iPhone 17|iPhone 17,iPhone" \
                       "iphone69|iPhone 18 Pro Max|iPhone 18 Pro Max,iPhone 17 Pro Max" \
                       "ipadmini|iPad mini (A17 Pro)|iPad mini" \
                       "ipad11|iPad Pro 11-inch (M5)|iPad Pro 11,iPad Air 11,iPad (A"; do
+            j4_device() {    # N260
             ID="${SPEC%%|*}"; REST="${SPEC#*|}"; EXACT="${REST%%|*}"; PREFIXES="${REST#*|}"
             FOUND="$(xcrun simctl list -j devices available | SIM_EXACT="$EXACT" SIM_PREFIXES="$PREFIXES" SIM_PRIMARY="$PRIMARY" python3 -c '
           import json, os, re, sys
@@ -1211,19 +1217,20 @@ jobs:
                       raise SystemExit
           print("")
           ' || true)"
-            if [ -z "$FOUND" ]; then echo "::error::No simulator for $ID (docs/M7D_CONTRACT.md §3.2); the job fails at \"The simulators used are the table's\"."; continue; fi
+            if [ -z "$FOUND" ]; then echo "::error::No simulator for $ID (docs/M7D_CONTRACT.md §3.2); the job fails at \"The simulators used are the table's\"."; return 93; fi
             NAME="${FOUND%%|*}"; UDID="${FOUND##*|}"
             echo "$ID: $NAME ($UDID)"
+            dg_udid "$UDID"
             INK_STALE=0
             sim_env "$ID" "$UDID" >> shots/env.txt || echo "::warning::no runtime line for $ID"
             xcrun simctl boot "$UDID" || true
-            xcrun simctl bootstatus "$UDID" -b || { echo "::warning::$ID ($NAME) did not boot; skipping."; continue; }
+            xcrun simctl bootstatus "$UDID" -b || { echo "::warning::$ID ($NAME) did not boot; skipping."; return 93; }
             xcrun simctl ui "$UDID" appearance light || true
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             if ! xcrun simctl install "$UDID" "$APP"; then
               echo "::warning::install failed on $ID; skipping."
-              [ "$UDID" = "$PRIMARY" ] || xcrun simctl shutdown "$UDID" || true
-              continue
+              [ "$UDID" = "$PRIMARY" ] || dg_off "$UDID" "$ID"
+              return 93
             fi
             shoot() {  # shoot <file> <launch args…>: one shot; a failure only loses this one file (never stops the step)
               local FILE="$1"; shift
@@ -1344,7 +1351,9 @@ jobs:
             grep 'store: ' "shots/$ID-log.txt" || true    # M5: the store's lines (0 in screenshot mode, see above)
             grep -E 'toolbar: (safeArea|paperArea)=|budget: largest=|canvas: tail-only' "shots/$ID-log.txt" || true   # 1.1 (see the 13-inch log)
             island_count "$ID" || true
-            [ "$UDID" = "$PRIMARY" ] || xcrun simctl shutdown "$UDID" || true
+            [ "$UDID" = "$PRIMARY" ] || dg_off "$UDID" "$ID"
+            }
+            dg_device "${SPEC%%|*}" 3600 1500 - j4_device
           done
           ls -la shots
 
@@ -3103,11 +3112,15 @@ jobs:
           print("%s: (no simulator %s)" % (os.environ["SIM_ID"], os.environ["SIM_UDID"]))
           '
           }
+          # N260
+          . tools/ci/device-guard.sh
+          dg_setup shots/blank shots/blank
           # device-id | exact first choice | prefix fallbacks (in order)
           for SPEC in "iphone69|iPhone 18 Pro Max|iPhone 18 Pro Max,iPhone 17 Pro Max" \
                       "ipad13|iPad Pro 13-inch (M5)|iPad Pro 13" \
                       "ipadmini|iPad mini (A17 Pro)|iPad mini" \
                       "ipad11|iPad Air 11-inch (M4)|iPad Air 11,iPad Pro 11"; do
+            blank_device() {    # N260
             ID="${SPEC%%|*}"; REST="${SPEC#*|}"; EXACT="${REST%%|*}"; PREFIXES="${REST#*|}"
             FOUND="$(xcrun simctl list -j devices available | SIM_EXACT="$EXACT" SIM_PREFIXES="$PREFIXES" python3 -c '
           import json, os, re, sys
@@ -3140,13 +3153,14 @@ jobs:
                       raise SystemExit
           print("")
           ' || true)"
-            if [ -z "$FOUND" ]; then echo "::error::No simulator for $ID (docs/M7D_CONTRACT.md §3.2); the job fails at \"The simulators used are the table's\"."; continue; fi
+            if [ -z "$FOUND" ]; then echo "::error::No simulator for $ID (docs/M7D_CONTRACT.md §3.2); the job fails at \"The simulators used are the table's\"."; return 93; fi
             NAME="${FOUND%%|*}"; UDID="${FOUND##*|}"
             echo "$ID: $NAME ($UDID)"
+            dg_udid "$UDID"
             sim_env "$ID" "$UDID" >> shots/blank/env.txt || echo "::warning::no runtime line for $ID"
             xcrun simctl boot "$UDID" || true
-            xcrun simctl bootstatus "$UDID" -b || { echo "::warning::$ID ($NAME) did not boot; skipping."; continue; }
-            bash tools/ci/sim-quiet.sh "$UDID" "$ID" || true    # N204
+            xcrun simctl bootstatus "$UDID" -b || { echo "::warning::$ID ($NAME) did not boot; skipping."; return 93; }
+            bash tools/ci/sim-quiet.sh "$UDID" "$ID$DG_AGAIN" || true    # N204
             xcrun simctl ui "$UDID" appearance light || true
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             sleep 60    # the banner of a freshly booted simulator, docs/M6.md §5.1
@@ -3156,9 +3170,10 @@ jobs:
               -configuration Debug \
               -destination "platform=iOS Simulator,id=$UDID" \
               -derivedDataPath build/BlankData \
-              -resultBundlePath "build/blank-$ID.xcresult" \
+              -resultBundlePath "build/blank-$ID$DG_AGAIN.xcresult" \
               -only-testing:TegakiCalendarUITests/BlankPaperShotsUITests \
               -only-testing:TegakiCalendarUITests/HeaderRoomUITests \
+              -collect-test-diagnostics never \
               test-without-building 2>&1 | tee "shots/blank/$ID-log.txt" || true
             grep 'blank UI:' "shots/blank/$ID-log.txt" | awk '{ i = index($0, "blank UI:"); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' || true
             grep 'header room:' "shots/blank/$ID-log.txt" | awk '{ i = index($0, "header room:"); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' || true
@@ -3167,9 +3182,11 @@ jobs:
             if [ "$SHOTS" = "0" ]; then
               echo "::warning::No PNG from $ID; taking the attachments out of its result bundle."
               mkdir -p "shots/blank/attachments-$ID"
-              xcrun xcresulttool export attachments --path "build/blank-$ID.xcresult" --output-path "shots/blank/attachments-$ID" || echo "::warning::xcresulttool could not export the attachments of $ID"
+              dg_run "$ID attachments" 300 xcrun xcresulttool export attachments --path "build/blank-$ID$DG_AGAIN.xcresult" --output-path "shots/blank/attachments-$ID" || echo "::warning::xcresulttool could not export the attachments of $ID"
             fi
-            xcrun simctl shutdown "$UDID" || true
+            dg_off "$UDID" "$ID"
+            }
+            dg_device "${SPEC%%|*}" 3600 1800 "shots/blank/${SPEC%%|*}-log.txt" blank_device
           done
           ls -la shots/blank
 
@@ -3252,6 +3269,7 @@ jobs:
               -derivedDataPath build/BlankData \
               -resultBundlePath "build/memo-paper-$ID.xcresult" \
               -only-testing:TegakiCalendarUITests/MemoPaperShotsUITests \
+              -collect-test-diagnostics never \
               test-without-building > "$OUT/$ID-log.txt" 2>&1 || echo "::warning::MemoPaperShotsUITests did not pass on $ID ($OUT/$ID-log.txt)."
             grep 'memo-paper shots:' "$OUT/$ID-log.txt" | awk '{ i = index($0, "memo-paper shots:"); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' || true
             grep -E 'Test Case .*(passed|failed|skipped)|error:|Executed ' "$OUT/$ID-log.txt" | tail -n 10 || true
@@ -3267,6 +3285,7 @@ jobs:
                 -only-testing:TegakiCalendarTests/MemoPaperDrawTests/testPDFFollowsThePattern \
                 -testLanguage ja \
                 -testRegion JP \
+                -collect-test-diagnostics never \
                 test-without-building > "$OUT/pdf-test-log.txt" 2>&1 || echo "::warning::The memo paper's PDF test did not pass ($OUT/pdf-test-log.txt)."
               grep 'memo dots:' "$OUT/pdf-test-log.txt" | awk '{ i = index($0, "memo dots:"); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' || true
               if [ -s "$OUT/memo-month-dots.pdf" ]; then
@@ -4388,13 +4407,18 @@ jobs:
           '
           }
           boot_device() {  # boot_device <udid>: boots it, light, the status bar at 9:41, 60 s for the banner (docs/M6.md §5.1)
+            dg_udid "$1"
             xcrun simctl boot "$1" 2>/dev/null || true
             xcrun simctl bootstatus "$1" -b > /dev/null || return 1
-            bash tools/ci/sim-quiet.sh "$1" "$ID" || true    # N204
+            bash tools/ci/sim-quiet.sh "$1" "$ID$DG_AGAIN" || true    # N204
             xcrun simctl ui "$1" appearance light || true
             xcrun simctl status_bar "$1" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             sleep 60
           }
+          # N260
+          . tools/ci/device-guard.sh
+          dg_setup "$OUT"
+          guarded_boot() { dg_device "$ID" 2400 1200 - boot_device "$UDID" && [ -z "$DG_LOST" ]; }
           # 1.5 (docs/R1_5.md): span-shots-app's watcher of the turned photos, simctl guarded (tools/ci/span-photos.sh).
           . tools/ci/span-photos.sh
           span_photo_setup "$RUNNER_TEMP/span-my-photo-parts"
@@ -4466,7 +4490,7 @@ jobs:
             echo "$ID: $UDID"
             sim_env "$ID" "$UDID" >> "$OUT/env.txt" || echo "::warning::no runtime line for $ID"
             STARTED="$(date +%s)"
-            if ! boot_device "$UDID"; then echo "::warning::$ID did not boot; no photos of it."; FAILED=1; continue; fi
+            if ! guarded_boot; then echo "::warning::$ID did not boot; no photos of it."; FAILED=1; continue; fi
             echo "$ID: booted, $(( $(date +%s) - STARTED )) s with the banner's 60"
             # N203
             island_device "$ID" || true
@@ -4477,8 +4501,8 @@ jobs:
               echo "::warning::$ID: $WHY; the device's photos are taken once more after a new boot."
               mkdir -p "$OUT/lines-first"
               [ -f "$OUT/lines/$ID.txt" ] && mv "$OUT/lines/$ID.txt" "$OUT/lines-first/$ID.txt"
-              xcrun simctl shutdown "$UDID" || true
-              boot_device "$UDID" || echo "::warning::$ID did not boot again."
+              dg_off "$UDID" "$ID"
+              guarded_boot || echo "::warning::$ID did not boot again."
               run_photos "-again"
               LOG="$OUT/$ID-tests-again.log"
               if [ -s "$OUT/$ID-watchdog-again.txt" ]; then echo "::warning::$ID: $(cat "$OUT/$ID-watchdog-again.txt") (the one more run)."; fi
@@ -4498,7 +4522,7 @@ jobs:
             if [ "$ID" = "iphone69" ]; then
               echo "iphone69=$UDID" >> "$GITHUB_OUTPUT"
             else
-              xcrun simctl shutdown "$UDID" || true
+              dg_off "$UDID" "$ID"
             fi
           done
           wait "$TOOLS_PID" || { echo "::warning::the gates' tools did not build in the background (the gate step builds them):"; cat "$TOOLS/build.log" || true; }

@@ -3691,6 +3691,79 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
           # the guard on the runner.
 ```
 
+## N260 · jobs build-and-test, blank-paper, span-shots-my · steps "Screenshots (iPhone, 6.9-inch iPhone, iPad mini, 11-inch iPad; portrait, 4 pages each)" and "Shots on four devices" (before `# device-id |`: the source and `dg_setup`; the loop's body is a function `j4_device` / `blank_device`, its lines not indented again; `dg_device` at the loop's end) and "The joined months' photos on four devices (SpanMonthYearShotsUITests)" (after `boot_device`: `guarded_boot`) · `-collect-test-diagnostics never` in "Shots on four devices" and "Memo paper shots (1.4.2)" · new in 1.6.1 after attempt 1 of V's run 51254629905 (N230-N251 are the 1.7 line's)
+
+```text
+          # tools/ci/device-guard.sh (its head says how it works): one device that stops answering must not eat a whole job.
+          # Why: in the 86 readable job logs of 11 full runs (1.6 D0 to 1.6.1's second V) the iPad mini (A17 Pro) on iOS 27.0
+          # stalled in 15 of 42 turns, no other device by itself: "Shots on four devices" (blank-paper) 7 of 13, the J-4
+          # step of build-and-test 5 of 11, span-shots-app 2 of 8 (N228 guards it since 1.6.1's D1), span-shots-my 1 of 10.
+          # In V's attempt 1 the mini's app launch gave XCTest no answer for 3,847 s, then came 604 s of failure
+          # diagnostics and 1,274 s of attachment export, the step's 150 min were used up and the iPad Air 11-inch was
+          # never taken: one counted rerun.
+          # Two kinds of silence, so two rules:
+          #   - before xcodebuild, and in the J-4 step, the silences of these three steps ended alone (506 to 3,765 s, 11 of
+          #     11; one in span-shots-app did not in 6,756 s): only a long limit on the whole turn, no short limit on a call.
+          #     A quick reboot on a starved runner did not help (51001338929: given up after 965 s, the shutdown and `simctl
+          #     list` did not answer either, and the two devices after it were lost too);
+          #   - inside xcodebuild none of the 3 turns with a silence came back whole (over 1,498 s, 1,604 s, 3,847 s): the
+          #     turn is cut when its log has not grown for 600 s, the other photo steps' watchdog's number. The longest
+          #     silence of xcodebuild's log in the 47 turns of blank-paper that passed: 186 s, the next 105 s.
+          # The limits (first turn / retry), and the slowest turn that was not stalled:
+          #   Shots on four devices (step 150 min): 3,600 / 1,800 s; slowest 1,395 s. 3,600 + the cut 30 + the shutdown 120 +
+          #     1,800 + 30 + 120 + 3,141 (the slowest sum of the three others in one run) = 8,841 of 9,000 s. The look at the
+          #     simulator's state after the shutdown adds a few seconds, 130 s at most (8,971).
+          #   J-4 (no step limit, job 200 min, the step starts at most 53 min in): 3,600 / 1,500 s; slowest 1,026 s. 3,600 +
+          #     150 + 1,500 + 150 + 2,793 = 8,193 s, about 137 min: 190 of 200 min with the step's latest start (192 with the
+          #     look at the state).
+          #   span-shots-my, the boot only (its tests have the watchdog and one run more; step 140 min): 2,400 / 1,200 s;
+          #     slowest 893 s, the stalled one 2,064 s.
+          # They hold for one stalled device a step. A second one can still reach the step's or the job's limit, as before.
+          # A retry starts only from a simulator that `simctl list` calls "Shutdown". The tests' runner is a process of the
+          # simulator (it writes the photos into the folder itself), not of xcodebuild's group: after a shutdown that failed
+          # or did not end it could write on, among the retry's photos. Then the device is given up.
+          # In all 3 silences inside xcodebuild a test was running (BlankPaperShotsUITests testShots): the cut line says so
+          # ("tests: 1 started, 0 ended, running ..."), because a reader has to tell a stalled boot from a stalled test.
+          # What the limits would have done to the 13 turns that stalled in these three steps: blank-paper 3 cut by the 600 s
+          # (50262142559, 50365660968, 51254629905), 2 by the limit (50425963739 at 3,600 of 4,734 s and 50714382836 at
+          # 3,600 of 3,672 s; both had ended alone, so there the retry is the price), 2 untouched; J-4 1 cut (50630134970,
+          # 4,147 s; it too had ended alone), 4 untouched; span-shots-my untouched.
+          # What stays: the device tables, the photo names and counts, the checks after the steps, the tests, sim-quiet (its
+          # retry line is "<id>-again"), the steps' and jobs' limits, ja-baseline.yml (its J-4 steps take the same photos
+          # with the same launches; the guard is not part of a photo). A device whose test failed or crashed is never taken
+          # again by the guard. A device given up loses its line in env.txt, so "The simulators used are the table's" fails
+          # the job, as an untaken device always did (blank-paper is green after a failed test, so nothing else would show it).
+          # -collect-test-diagnostics never: xcodebuild (man page) then collects no sysdiagnose or log archive after a failed
+          # test, up to 600 s each; a passing test never did. Only where nobody reads them: blank-paper's result bundles are
+          # not uploaded. Not in the palette step nor in the span, fixed-rows and event steps, whose bundles
+          # tools/ci/xcresult-app-output.sh reads.
+          # Also bounded: the attachment export of a device without a photo (300 s), the last `simctl shutdown` of each
+          # device (120 s, span-guard.sh's `off`). A turn runs in a subshell, so the J-4 step hands INK_SPENT and
+          # ISLAND_WARNED on (DG_KEEP), and waits for ink_retake.sh's own swiftc before the loop when there is one.
+          # Not covered: the 13-inch iPad's steps, l10n-shots, ui-tests, fixed-rows-shots, the palette and memo steps (no
+          # stall seen there, no iPad mini), the stall's cause, and whether a retry on the runner answers.
+          # Checked (no simulator, no xcodebuild: fake xcrun, simctl, xcodebuild, swiftc, sips and sim-quiet first in PATH,
+          # /bin/bash 3.2, the steps' own run blocks with short limits; 37 cases, twice: by the writer (29) and by the
+          # reviewer with a simctl that keeps each device's state): the three steps healthy, the old block against the new
+          # one: every file under shots/ the same bytes, the same simctl calls in the same order, the log the same but for
+          # process ids and times; blank-paper: silent and back, silent then the retry passes, silent for good, a call before
+          # xcodebuild that hangs, a failed test (one run, the old block's files), a failed test or a crash and then silence
+          # (one run, given up), the retry over its limit, the retry failing a test (kept, not taken a third time), the
+          # export stuck, the shutdown stuck at the end (as before) and at the cut (given up), a shutdown that fails while
+          # the tests' runner writes on (given up; the first version mixed the photos of two launches here, with the job's
+          # check green), the list that does not answer after the shutdown (given up), a process that ignores TERM, a retry
+          # that does not boot, a device that does not boot (as before), the last device; J-4: a hang in the middle of the
+          # photos (all 4, and the iPhone's 18, from the second boot), a device given up, a shutdown that fails at the cut
+          # (given up) or is stuck at the end; span-shots-my: one hang, a hang for good, a shutdown that fails, no boot; INT to each of the three steps (also
+          # inside the export) and TERM to blank-paper's (also with a process that ignores it): nothing left running. The
+          # real "Required simulators" and "The simulators used are the table's" on the env.txt files of 29 of these cases:
+          # green after a healthy turn and after a retry, red for every device given up. The cut line and the look for a
+          # failed test were read on the logs of the 3 real silences up to their silence.
+          # Bash can print "child setpgid (<pid> to <pid>): Operation not permitted" when a turn starts (7 of 4,000 starts
+          # here; the process group was right each time): no sign of anything.
+          # Not shown: the guard on the runner, and -collect-test-diagnostics on Xcode 27.2.
+```
+
 ## N229 · job span-shots-app · step "Shots on four devices (SpanShotsUITests)": before `# N191` and `inkp_palette` (`inkp_app`); step "Summary": after `inkp_summary shots/span-app/palette palette` (`inkp_summary shots/span-app span-app`) · next step "The simulators used are the table's (1.4)" · new in 1.6.1 after the V stop of run 51001338929 (branch r161-w-retake; not yet in a declaration)
 
 ```text
