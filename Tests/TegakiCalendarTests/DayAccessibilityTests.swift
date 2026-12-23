@@ -468,6 +468,64 @@ final class DayAccessibilityTests: XCTestCase {
         XCTAssertEqual(canvas.accessibilityElements?.count, 0, "the canvas itself gives only its lines")
     }
 
+    /// 1.7's mirror of the items (`PaperItemSpokenMirror`) stands beside the canvas and stands in where the canvas loses them. The clear
+    /// view gives them now, so the mirror is silent: over the whole window each item is read once, whoever gives it.
+    func testTheItemsAreReadOnce() throws {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+            throw XCTSkip("the test host has no window scene")
+        }
+        let page = month(3, events), board = PaperItemsBoard(), controller = PaperItemDragController(board: board)
+        let cell = try XCTUnwrap(page.cells[CellKey.day(mar8)])
+        let items = try (1...2).map { n -> PaperItem in
+            let place = try XCTUnwrap(PaperItems.place(paperRect: CGRect(x: cell.minX + 10, y: cell.minY + CGFloat(n * 30), width: 60, height: 24), layout: page))
+            return PaperItem(id: ItemHitTests.id(n), kind: .text, cell: place.cell, rect: place.rect, t: Int64(n), dev: "tests", day: place.day, text: "label \(n)")
+        }
+        board.set(pageId: page.pageId, items: items)
+        controller.layout = page
+        XCTAssertEqual(controller.placements().count, 2)
+
+        let window = UIWindow(windowScene: scene)
+        let host = UIView(frame: CGRect(x: 0, y: 30, width: 400, height: 500)), canvas = AnsweringCanvas(frame: host.bounds)
+        let mirror = PaperItemSpokenMirror.MirrorView(frame: host.frame)
+        mirror.controller = controller
+        window.addSubview(host)
+        host.addSubview(canvas)
+        window.addSubview(mirror)
+        /// The items VoiceOver finds in the window, by who gives them.
+        func read() -> [(item: String, from: UIView?)] {
+            var found: [(String, UIView?)] = [], views: [UIView] = [window]
+            while let view = views.popLast() {
+                found += (view.accessibilityElements ?? []).compactMap { ($0 as? ItemSpokenElement).map { ($0.itemId, view) } }
+                views += view.subviews
+            }
+            return found.sorted { $0.0 < $1.0 }
+        }
+        let ids = items.map(\.id).sorted()
+
+        canvas.answer = [UIAccessibilityElement(accessibilityContainer: canvas)]
+        XCTAssertEqual(read().map(\.item), ids, "nothing given to the canvas yet: the mirror's")
+        XCTAssertTrue(read().allSatisfy { $0.from === mirror })
+
+        let make = PaperItemRouting.elements(base: { spoken, zoom, container in
+            EventAccessibility.elements(spoken, zoom: zoom, container: container) { _, _ in true }
+        }, items: controller)
+        let spoken = PaperItemAccessibilityHook.spokenItems(controller.placements(), readOnly: false)
+        XCTAssertEqual(spoken.count, 2)
+        canvas.accessibilityElements = make([item("e1", CGRect(x: 10, y: 10, width: 20, height: 10))] + spoken, 1, canvas)
+        let place = try XCTUnwrap(host.subviews.compactMap { $0 as? SpokenPaperView }.first)
+        XCTAssertEqual(read().map(\.item), ids, "the lines are the canvas's, the items the clear view's: each once")
+        XCTAssertTrue(read().allSatisfy { $0.from === place })
+
+        canvas.answer = nil
+        XCTAssertEqual(read().map(\.item), ids, "a canvas that gives its list itself")
+        XCTAssertTrue(read().allSatisfy { $0.from === canvas })
+
+        canvas.answer = []
+        canvas.accessibilityElements = nil
+        XCTAssertEqual(read().map(\.item), ids, "taken off the canvas: the mirror's again")
+        XCTAssertTrue(read().allSatisfy { $0.from === mirror })
+    }
+
     /// VoiceOver goes to a day out of sight (a zoomed page): the paper comes to it by the least move, the element is told of once, and the
     /// view's coordinates stay the canvas's. A day in sight, the element of another view and a notice without one move nothing.
     func testThePaperFollowsVoiceOver() throws {

@@ -369,13 +369,18 @@ final class SpokenPaperView: UIView {
     /// which may be after the elements were made, and the canvas makes them again only when the list changes.
     static func place(for container: UIView) -> UIView {
         guard let canvas = container as? PKCanvasView, let host = canvas.superview else { return container }
-        let view = host.subviews.lazy.compactMap { $0 as? SpokenPaperView }.first { $0.canvas === canvas } ?? {
+        let view = over(canvas) ?? {
             let view = SpokenPaperView(over: canvas)
             host.insertSubview(view, aboveSubview: canvas)
             return view
         }()
         view.follow()
         return view
+    }
+
+    /// The clear view of `canvas`; nil: it has none yet.
+    static func over(_ canvas: PKCanvasView) -> SpokenPaperView? {
+        canvas.superview?.subviews.lazy.compactMap { $0 as? SpokenPaperView }.first { $0.canvas === canvas }
     }
 
     private init(over canvas: UIScrollView) {
