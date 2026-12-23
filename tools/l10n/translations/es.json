@@ -1638,8 +1638,8 @@
       "text": "Es un evento que se repite"
     },
     "relief.bandRestore.text": {
-      "jaSha1": "27697b9af6",
-      "text": "La escritura a mano hecha en la zona de todo el día con una versión anterior está ahora cerca de las 0:00 en la página de la semana o del día. Abra esa página: una línea de la zona de todo el día le ofrece devolverla allí. Antes de tocar esa línea, actualice también su otro dispositivo a la versión 1.8: en un dispositivo con la versión 1.7 o anterior, la escritura a mano desaparece de donde estaba y tampoco se muestra en la zona de todo el día."
+      "jaSha1": "116f4b6017",
+      "text": "La escritura a mano hecha en la zona de todo el día con una versión anterior está ahora cerca de las 0:00 en la página de la semana o del día. Abra esa página: una línea de la zona de todo el día le ofrece devolverla allí. Antes de tocar esa línea, actualice también su otro dispositivo a la versión 1.8: en un dispositivo con la versión 1.7 o anterior, la escritura a mano desaparece de donde estaba y tampoco se muestra en la zona de todo el día (no se elimina)."
     },
     "relief.bandRestore.title": {
       "jaSha1": "110757d123",
@@ -1652,6 +1652,14 @@
     "relief.header": {
       "jaSha1": "a469243621",
       "text": "Visualización"
+    },
+    "relief.tip.press": {
+      "jaSha1": "58aab2b97a",
+      "text": "Toque para abrir"
+    },
+    "relief.tip.pull": {
+      "jaSha1": "bc5b317337",
+      "text": "Mantenga el dedo un momento y tire hacia arriba: se da la vuelta."
     },
     "relief.title": {
       "jaSha1": "412a2d5b16",

@@ -1638,8 +1638,8 @@
       "text": "This Is a Repeating Event"
     },
     "relief.bandRestore.text": {
-      "jaSha1": "27697b9af6",
-      "text": "Handwriting from the all-day area of an older version is now near 0:00 on the week or day page. Open that page, and a line in the all-day area offers to bring it back. Update your other device to 1.8 before you tap it: on a device with 1.7 or earlier, the handwriting leaves its old place and the all-day area it moves to is not shown."
+      "jaSha1": "116f4b6017",
+      "text": "Handwriting from the all-day area of an older version is now near 0:00 on the week or day page. Open that page, and a line in the all-day area offers to bring it back. Update your other device to 1.8 before you tap it: on a device with 1.7 or earlier, the handwriting leaves its old place and is not shown in the all-day area either (it is not deleted)."
     },
     "relief.bandRestore.title": {
       "jaSha1": "110757d123",
@@ -1652,6 +1652,14 @@
     "relief.header": {
       "jaSha1": "a469243621",
       "text": "Display"
+    },
+    "relief.tip.press": {
+      "jaSha1": "58aab2b97a",
+      "text": "Tap to Open"
+    },
+    "relief.tip.pull": {
+      "jaSha1": "bc5b317337",
+      "text": "Hold a moment, then pull up to flip it over."
     },
     "relief.title": {
       "jaSha1": "412a2d5b16",

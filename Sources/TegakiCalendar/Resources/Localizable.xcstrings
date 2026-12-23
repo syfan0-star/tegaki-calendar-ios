@@ -23696,67 +23696,67 @@
       }
     },
     "relief.bandRestore.text" : {
-      "comment" : "「以前の終日欄の手書きを戻す」の説明（1.8、契約 §3.11・K-8）。「戻す」の行は、そのような手書きがある週・日のページの終日の欄にだけ出る（役 B の band.* の字）。1.7 までの端末では元の場所から消え、新しい欄は見えない",
+      "comment" : "「以前の終日欄の手書きを戻す」の説明（1.8、契約 §3.11・K-8）。「戻す」の行は、そのような手書きがある週・日のページの終日の欄にだけ出る（役 B の band.* の字）。1.7 までの端末では元の場所に出なくなり、終日の欄にも出ない（手書きのデータは残る）",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Handschrift, die mit einer älteren Version im Bereich „Ganztägig“ geschrieben wurde, steht jetzt in der Nähe von 0:00 auf der Wochen- oder Tagesseite. Öffnen Sie diese Seite: Eine Zeile im Bereich „Ganztägig“ bietet an, die Handschrift zurückzuholen. Aktualisieren Sie zuerst auch Ihr anderes Gerät auf Version 1.8 und tippen Sie erst dann auf die Zeile: Auf einem Gerät mit Version 1.7 oder älter verschwindet die Handschrift von ihrer bisherigen Stelle und wird auch im Bereich „Ganztägig“ nicht angezeigt."
+            "value" : "Handschrift, die mit einer älteren Version im Bereich „Ganztägig“ geschrieben wurde, steht jetzt in der Nähe von 0:00 auf der Wochen- oder Tagesseite. Öffnen Sie diese Seite: Eine Zeile im Bereich „Ganztägig“ bietet an, die Handschrift zurückzuholen. Aktualisieren Sie zuerst auch Ihr anderes Gerät auf Version 1.8 und tippen Sie erst dann auf die Zeile: Auf einem Gerät mit Version 1.7 oder älter verschwindet die Handschrift von ihrer bisherigen Stelle und wird auch im Bereich „Ganztägig“ nicht angezeigt (sie wird nicht gelöscht)."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Handwriting from the all-day area of an older version is now near 0:00 on the week or day page. Open that page, and a line in the all-day area offers to bring it back. Update your other device to 1.8 before you tap it: on a device with 1.7 or earlier, the handwriting leaves its old place and the all-day area it moves to is not shown."
+            "value" : "Handwriting from the all-day area of an older version is now near 0:00 on the week or day page. Open that page, and a line in the all-day area offers to bring it back. Update your other device to 1.8 before you tap it: on a device with 1.7 or earlier, the handwriting leaves its old place and is not shown in the all-day area either (it is not deleted)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La escritura a mano hecha en la zona de todo el día con una versión anterior está ahora cerca de las 0:00 en la página de la semana o del día. Abra esa página: una línea de la zona de todo el día le ofrece devolverla allí. Antes de tocar esa línea, actualice también su otro dispositivo a la versión 1.8: en un dispositivo con la versión 1.7 o anterior, la escritura a mano desaparece de donde estaba y tampoco se muestra en la zona de todo el día."
+            "value" : "La escritura a mano hecha en la zona de todo el día con una versión anterior está ahora cerca de las 0:00 en la página de la semana o del día. Abra esa página: una línea de la zona de todo el día le ofrece devolverla allí. Antes de tocar esa línea, actualice también su otro dispositivo a la versión 1.8: en un dispositivo con la versión 1.7 o anterior, la escritura a mano desaparece de donde estaba y tampoco se muestra en la zona de todo el día (no se elimina)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’écriture manuscrite ajoutée dans la zone « Journée entière » avec une ancienne version se trouve maintenant vers 0:00 sur la page de la semaine ou du jour. Ouvrez cette page : une ligne de la zone « Journée entière » propose de l’y remettre. Mettez d’abord votre autre appareil à jour vers la version 1.8, puis touchez cette ligne : sur un appareil avec la version 1.7 ou une version antérieure, l’écriture manuscrite disparaît de son ancien emplacement et n’apparaît pas non plus dans la zone « Journée entière »."
+            "value" : "L’écriture manuscrite ajoutée dans la zone « Journée entière » avec une ancienne version se trouve maintenant vers 0:00 sur la page de la semaine ou du jour. Ouvrez cette page : une ligne de la zone « Journée entière » propose de l’y remettre. Mettez d’abord votre autre appareil à jour vers la version 1.8, puis touchez cette ligne : sur un appareil avec la version 1.7 ou une version antérieure, l’écriture manuscrite disparaît de son ancien emplacement et n’apparaît pas non plus dans la zone « Journée entière » (elle n’est pas supprimée)."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La scrittura a mano fatta nell’area “Tutto il giorno” con una versione precedente si trova ora vicino alle 0:00 nella pagina della settimana o del giorno. Apra quella pagina: una riga dell’area “Tutto il giorno” propone di riportarla lì. Prima di toccare la riga, aggiorni alla versione 1.8 anche l’altro dispositivo: su un dispositivo con la versione 1.7 o precedente, la scrittura a mano scompare da dove si trovava e non compare nemmeno nell’area “Tutto il giorno”."
+            "value" : "La scrittura a mano fatta nell’area “Tutto il giorno” con una versione precedente si trova ora vicino alle 0:00 nella pagina della settimana o del giorno. Apra quella pagina: una riga dell’area “Tutto il giorno” propone di riportarla lì. Prima di toccare la riga, aggiorni alla versione 1.8 anche l’altro dispositivo: su un dispositivo con la versione 1.7 o precedente, la scrittura a mano scompare da dove si trovava e non compare nemmeno nell’area “Tutto il giorno” (non viene eliminata)."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "昔の版で終日の欄に書いた手書きは、今は週や日のページの 0:00 のあたりにあります。そのページを開くと、終日の欄に「戻す」の行が出ます。もう 1 台も 1.8 にしてから押してください。1.7 までの端末では元の場所から消え、戻した先の欄は見えません。"
+            "value" : "昔の版で終日の欄に書いた手書きは、今は週や日のページの 0:00 のあたりにあります。そのページを開くと、終日の欄に「戻す」の行が出ます。もう 1 台も 1.8 にしてから押してください。1.7 までの端末では、手書きは元の場所に出なくなり、終日の欄にも出ません（消えてはいません）。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이전 버전에서 종일 칸에 쓴 손글씨는 지금 주 페이지나 일 페이지의 0:00 근처에 있어요. 그 페이지를 열면 종일 칸에 손글씨를 되돌리는 줄이 나타나요. 다른 기기도 1.8로 업데이트한 다음에 눌러 주세요. 1.7 이하 버전의 기기에서는 손글씨가 원래 자리에서 사라지고, 종일 칸에도 보이지 않아요."
+            "value" : "이전 버전에서 종일 칸에 쓴 손글씨는 지금 주 페이지나 일 페이지의 0:00 근처에 있어요. 그 페이지를 열면 종일 칸에 손글씨를 되돌리는 줄이 나타나요. 다른 기기도 1.8로 업데이트한 다음에 눌러 주세요. 1.7 이하 버전의 기기에서는 손글씨가 원래 자리에서 사라지고, 종일 칸에도 보이지 않아요(삭제되지는 않아요)."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A escrita à mão feita na área de dia inteiro com uma versão anterior está agora perto das 0:00 na página da semana ou do dia. Abra essa página: uma linha da área de dia inteiro oferece levá-la de volta para lá. Antes de tocar nessa linha, atualize também o outro dispositivo para a versão 1.8: em um dispositivo com a versão 1.7 ou anterior, a escrita à mão some de onde estava e também não aparece na área de dia inteiro."
+            "value" : "A escrita à mão feita na área de dia inteiro com uma versão anterior está agora perto das 0:00 na página da semana ou do dia. Abra essa página: uma linha da área de dia inteiro oferece levá-la de volta para lá. Antes de tocar nessa linha, atualize também o outro dispositivo para a versão 1.8: em um dispositivo com a versão 1.7 ou anterior, a escrita à mão some de onde estava e também não aparece na área de dia inteiro (ela não é apagada)."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用旧版本写在全天栏的手写内容，现在位于周页面或日页面的 0:00 附近。打开该页面后，全天栏中会出现一行，可将其移回。请先将另一台设备也更新到 1.8，再轻点该行：在使用 1.7 或更早版本的设备上，手写内容会从原来的位置消失，也不会显示在全天栏中。"
+            "value" : "用旧版本写在全天栏的手写内容，现在位于周页面或日页面的 0:00 附近。打开该页面后，全天栏中会出现一行，可将其移回。请先将另一台设备也更新到 1.8，再轻点该行：在使用 1.7 或更早版本的设备上，手写内容会从原来的位置消失，也不会显示在全天栏中（内容并未删除）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用舊版本寫在整天欄的手寫內容，現在位於週頁面或日頁面的 0:00 附近。打開該頁面後，整天欄中會出現一行，可將其移回。請先將另一部裝置也更新到 1.8，再點一下該行：在使用 1.7 或更早版本的裝置上，手寫內容會從原來的位置消失，也不會顯示在整天欄中。"
+            "value" : "用舊版本寫在整天欄的手寫內容，現在位於週頁面或日頁面的 0:00 附近。打開該頁面後，整天欄中會出現一行，可將其移回。請先將另一部裝置也更新到 1.8，再點一下該行：在使用 1.7 或更早版本的裝置上，手寫內容會從原來的位置消失，也不會顯示在整天欄中（內容並未刪除）。"
           }
         }
       }
@@ -23955,6 +23955,138 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示"
+          }
+        }
+      }
+    },
+    "relief.tip.press" : {
+      "comment" : "一度だけの教え（1.8、契約 §3.16 の 11）の題。ページの上の日や予定の板が少し傾いて戻る時に、画面の下に出る。板（日や予定）を押すとカード（中身の一覧）が開く",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Öffnen tippen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to Open"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque para abrir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez pour ouvrir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocchi per aprire"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "押すと開きます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "누르면 열려요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque para abrir"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点即可打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下即可打開"
+          }
+        }
+      }
+    },
+    "relief.tip.pull" : {
+      "comment" : "同じ教えの 2 行目（「指でも書く」がオフの時だけ）。日や予定の板に指を 0.25 秒ほど止めてから上へ引くと、板が裏返ってカードになる。止めずに引くとページが動くだけなので、「少し止めて」を落とさない",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurz gedrückt halten und nach oben ziehen: Das Feld dreht sich um."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold a moment, then pull up to flip it over."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantenga el dedo un momento y tire hacia arriba: se da la vuelta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenez le doigt un instant, puis tirez vers le haut : la case se retourne."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tenga il dito fermo un attimo, poi tiri verso l’alto: la casella si gira."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指を少し止めて上に引くと、くるりと裏返ります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "손가락을 잠깐 멈췄다가 위로 당기면 빙글 뒤집혀요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantenha o dedo parado por um instante e puxe para cima: ele vira do outro lado."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手指稍停片刻再向上拉，就会翻转过来"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手指稍停片刻再向上拉，就會翻轉過來"
           }
         }
       }

@@ -1638,8 +1638,8 @@
       "text": "É um evento repetido"
     },
     "relief.bandRestore.text": {
-      "jaSha1": "27697b9af6",
-      "text": "A escrita à mão feita na área de dia inteiro com uma versão anterior está agora perto das 0:00 na página da semana ou do dia. Abra essa página: uma linha da área de dia inteiro oferece levá-la de volta para lá. Antes de tocar nessa linha, atualize também o outro dispositivo para a versão 1.8: em um dispositivo com a versão 1.7 ou anterior, a escrita à mão some de onde estava e também não aparece na área de dia inteiro."
+      "jaSha1": "116f4b6017",
+      "text": "A escrita à mão feita na área de dia inteiro com uma versão anterior está agora perto das 0:00 na página da semana ou do dia. Abra essa página: uma linha da área de dia inteiro oferece levá-la de volta para lá. Antes de tocar nessa linha, atualize também o outro dispositivo para a versão 1.8: em um dispositivo com a versão 1.7 ou anterior, a escrita à mão some de onde estava e também não aparece na área de dia inteiro (ela não é apagada)."
     },
     "relief.bandRestore.title": {
       "jaSha1": "110757d123",
@@ -1652,6 +1652,14 @@
     "relief.header": {
       "jaSha1": "a469243621",
       "text": "Exibição"
+    },
+    "relief.tip.press": {
+      "jaSha1": "58aab2b97a",
+      "text": "Toque para abrir"
+    },
+    "relief.tip.pull": {
+      "jaSha1": "bc5b317337",
+      "text": "Mantenha o dedo parado por um instante e puxe para cima: ele vira do outro lado."
     },
     "relief.title": {
       "jaSha1": "412a2d5b16",

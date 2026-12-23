@@ -1638,8 +1638,8 @@
       "text": "Évènement périodique"
     },
     "relief.bandRestore.text": {
-      "jaSha1": "27697b9af6",
-      "text": "L’écriture manuscrite ajoutée dans la zone « Journée entière » avec une ancienne version se trouve maintenant vers 0:00 sur la page de la semaine ou du jour. Ouvrez cette page : une ligne de la zone « Journée entière » propose de l’y remettre. Mettez d’abord votre autre appareil à jour vers la version 1.8, puis touchez cette ligne : sur un appareil avec la version 1.7 ou une version antérieure, l’écriture manuscrite disparaît de son ancien emplacement et n’apparaît pas non plus dans la zone « Journée entière »."
+      "jaSha1": "116f4b6017",
+      "text": "L’écriture manuscrite ajoutée dans la zone « Journée entière » avec une ancienne version se trouve maintenant vers 0:00 sur la page de la semaine ou du jour. Ouvrez cette page : une ligne de la zone « Journée entière » propose de l’y remettre. Mettez d’abord votre autre appareil à jour vers la version 1.8, puis touchez cette ligne : sur un appareil avec la version 1.7 ou une version antérieure, l’écriture manuscrite disparaît de son ancien emplacement et n’apparaît pas non plus dans la zone « Journée entière » (elle n’est pas supprimée)."
     },
     "relief.bandRestore.title": {
       "jaSha1": "110757d123",
@@ -1652,6 +1652,14 @@
     "relief.header": {
       "jaSha1": "a469243621",
       "text": "Affichage"
+    },
+    "relief.tip.press": {
+      "jaSha1": "58aab2b97a",
+      "text": "Touchez pour ouvrir"
+    },
+    "relief.tip.pull": {
+      "jaSha1": "bc5b317337",
+      "text": "Maintenez le doigt un instant, puis tirez vers le haut : la case se retourne."
     },
     "relief.title": {
       "jaSha1": "412a2d5b16",

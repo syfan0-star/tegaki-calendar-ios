@@ -30,6 +30,24 @@
       "where": [
         "Views/PaperItemMenu.swift"
       ]
+    },
+    "relief.tip.press": {
+      "comment": "一度だけの教え（1.8、契約 §3.16 の 11）の題。ページの上の日や予定の板が少し傾いて戻る時に、画面の下に出る。板（日や予定）を押すとカード（中身の一覧）が開く",
+      "glossary": [],
+      "ja": "押すと開きます",
+      "target": "app",
+      "where": [
+        "Views/ReliefTip.swift"
+      ]
+    },
+    "relief.tip.pull": {
+      "comment": "同じ教えの 2 行目（「指でも書く」がオフの時だけ）。日や予定の板に指を 0.25 秒ほど止めてから上へ引くと、板が裏返ってカードになる。止めずに引くとページが動くだけなので、「少し止めて」を落とさない",
+      "glossary": [],
+      "ja": "指を少し止めて上に引くと、くるりと裏返ります",
+      "target": "app",
+      "where": [
+        "Views/ReliefTip.swift"
+      ]
     }
   },
   "owner": "F"

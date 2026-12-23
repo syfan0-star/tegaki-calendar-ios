@@ -363,6 +363,7 @@ struct CalendarRootScreen: View {
     @StateObject private var reliefLive = ReliefCardLive()
     /// 1.8 (docs/R1_8_CONTRACT.md §3.14, 0r-22): the relief of the paper, the band and the heading, nil while 「立体のマス」 is off.
     @StateObject private var reliefPaper = ReliefPaperBook()
+    @StateObject private var reliefTip = ReliefTipGuide() // §3.16 11
     // 1.7 (§3.1 rows 2 and 3): the picker 「貼る」's menu chose (`PastePickers`), and 「写真と PDF を書き出す」's sheet (§3.11).
     @State private var pasteShown: PasteChoice?
     @State private var mediaExportPhase: MediaExportPhase?
@@ -881,6 +882,7 @@ struct CalendarRootScreen: View {
             }
             .animation(.easeInOut(duration: 0.2), value: toast)
         }
+        .overlay(alignment: .bottom) { ReliefTipCard(guide: reliefTip).padding(.bottom, ToolbarLogic.toastBottomPadding(toolbarMode)) }
         .background(Color(uiColor: .systemBackground))
         // 1.1 (§2.7, §9.1): the modifier always stays (adding or removing it would rebuild the canvas
         // and lose its ledger, zoom and scroll); only the expanded state puts the bar in it, with the
@@ -4949,6 +4951,26 @@ extension CalendarRootScreen {
             // The card closed: its undo and its event's names go. A sheet over it closed: Esc and ⌘Z are the card's again.
             .onChange(of: flipCard.isShown) { if !flipCard.isShown { reliefLive.cardClosed() } }
             .onChange(of: sheetIsUp) { if !sheetIsUp, flipCard.isShown { flipCard.host?.becomeFirstResponder() } }
+            // 1.8 int3 (§3.16 11): the one-time tip, on a calm paper with a slab on the screen.
+            .task(id: ReliefTipMoment(page: ReliefPageKey(path: paths.path, span: paths.span?.id, canvas: canvasIdentity), covered: reliefCovered,
+                                      fingerWrites: allowFinger && !readOnly, drawn: reliefStyle(joined: paths.path != .onePage) != nil)) { await reliefOfferTip() }
+            .onChange(of: flipCard.isShown) { if flipCard.isShown, reliefTipMayShow { reliefTip.cardOpened() } }
+    }
+
+    private var reliefTipMayShow: Bool {
+        ReliefTip.mayShow(drawn: reliefStyle(joined: paths.path != .onePage) != nil, screenshot: ScreenshotMode.isActive, testHost: SyncEngine.isTestHost)
+    }
+
+    private func reliefOfferTip() async {
+        guard reliefTipMayShow else { return }
+        await reliefTip.offer(fingerWrites: allowFinger && !readOnly, calm: {
+            let pencil = pencilRecency.pencil()
+            return onboardingDone && !reliefCovered && !reliefSelecting && toast == nil && !pencil.down && (pencil.sinceUp ?? .infinity) > ReliefNumbers.pencilQuiet
+        }, place: {
+            guard let window = flipCard.host?.window, ReliefPaperPlace.rests(in: window), let style = reliefStyle(joined: paths.path != .onePage),
+                  let page: any PageLayout = paths.path != .onePage ? paths.span?.layout : layout else { return nil }
+            return ReliefPaperPlace.middle(ReliefTap.slabs(of: style, layout: page), in: window)
+        }, nod: { flipCard.nod(at: $0, level: $1) })
     }
 
     /// 1.8 integration glue (§3.5 「シートの間」): the events changed while a card shows (an edit saved, an event deleted, the

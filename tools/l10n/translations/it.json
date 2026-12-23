@@ -1638,8 +1638,8 @@
       "text": "È un evento ripetuto"
     },
     "relief.bandRestore.text": {
-      "jaSha1": "27697b9af6",
-      "text": "La scrittura a mano fatta nell’area “Tutto il giorno” con una versione precedente si trova ora vicino alle 0:00 nella pagina della settimana o del giorno. Apra quella pagina: una riga dell’area “Tutto il giorno” propone di riportarla lì. Prima di toccare la riga, aggiorni alla versione 1.8 anche l’altro dispositivo: su un dispositivo con la versione 1.7 o precedente, la scrittura a mano scompare da dove si trovava e non compare nemmeno nell’area “Tutto il giorno”."
+      "jaSha1": "116f4b6017",
+      "text": "La scrittura a mano fatta nell’area “Tutto il giorno” con una versione precedente si trova ora vicino alle 0:00 nella pagina della settimana o del giorno. Apra quella pagina: una riga dell’area “Tutto il giorno” propone di riportarla lì. Prima di toccare la riga, aggiorni alla versione 1.8 anche l’altro dispositivo: su un dispositivo con la versione 1.7 o precedente, la scrittura a mano scompare da dove si trovava e non compare nemmeno nell’area “Tutto il giorno” (non viene eliminata)."
     },
     "relief.bandRestore.title": {
       "jaSha1": "110757d123",
@@ -1652,6 +1652,14 @@
     "relief.header": {
       "jaSha1": "a469243621",
       "text": "Visualizzazione"
+    },
+    "relief.tip.press": {
+      "jaSha1": "58aab2b97a",
+      "text": "Tocchi per aprire"
+    },
+    "relief.tip.pull": {
+      "jaSha1": "bc5b317337",
+      "text": "Tenga il dito fermo un attimo, poi tiri verso l’alto: la casella si gira."
     },
     "relief.title": {
       "jaSha1": "412a2d5b16",

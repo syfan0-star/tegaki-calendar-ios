@@ -1638,8 +1638,8 @@
       "text": "Wiederkehrender Termin"
     },
     "relief.bandRestore.text": {
-      "jaSha1": "27697b9af6",
-      "text": "Handschrift, die mit einer älteren Version im Bereich „Ganztägig“ geschrieben wurde, steht jetzt in der Nähe von 0:00 auf der Wochen- oder Tagesseite. Öffnen Sie diese Seite: Eine Zeile im Bereich „Ganztägig“ bietet an, die Handschrift zurückzuholen. Aktualisieren Sie zuerst auch Ihr anderes Gerät auf Version 1.8 und tippen Sie erst dann auf die Zeile: Auf einem Gerät mit Version 1.7 oder älter verschwindet die Handschrift von ihrer bisherigen Stelle und wird auch im Bereich „Ganztägig“ nicht angezeigt."
+      "jaSha1": "116f4b6017",
+      "text": "Handschrift, die mit einer älteren Version im Bereich „Ganztägig“ geschrieben wurde, steht jetzt in der Nähe von 0:00 auf der Wochen- oder Tagesseite. Öffnen Sie diese Seite: Eine Zeile im Bereich „Ganztägig“ bietet an, die Handschrift zurückzuholen. Aktualisieren Sie zuerst auch Ihr anderes Gerät auf Version 1.8 und tippen Sie erst dann auf die Zeile: Auf einem Gerät mit Version 1.7 oder älter verschwindet die Handschrift von ihrer bisherigen Stelle und wird auch im Bereich „Ganztägig“ nicht angezeigt (sie wird nicht gelöscht)."
     },
     "relief.bandRestore.title": {
       "jaSha1": "110757d123",
@@ -1652,6 +1652,14 @@
     "relief.header": {
       "jaSha1": "a469243621",
       "text": "Anzeige"
+    },
+    "relief.tip.press": {
+      "jaSha1": "58aab2b97a",
+      "text": "Zum Öffnen tippen"
+    },
+    "relief.tip.pull": {
+      "jaSha1": "bc5b317337",
+      "text": "Kurz gedrückt halten und nach oben ziehen: Das Feld dreht sich um."
     },
     "relief.title": {
       "jaSha1": "412a2d5b16",
