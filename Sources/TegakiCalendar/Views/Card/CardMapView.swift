@@ -23,7 +23,6 @@ struct CardMapView: View {
     @State private var image: UIImage?
     @State private var resolved: CardCoordinate?
     @Environment(\.displayScale) private var displayScale
-    @Environment(\.colorScheme) private var colorScheme
 
     /// Whether the card shows a map section at all (coordinates or the place's text).
     static func shows(coordinate: CardCoordinate?, locationText: String?) -> Bool {
@@ -69,8 +68,7 @@ struct CardMapView: View {
         }
         resolved = place
         guard let place else { return }
-        image = await CardMaps.snapshot(coordinate: place, size: CGSize(width: width, height: height), scale: displayScale,
-                                        dark: colorScheme == .dark)
+        image = await CardMaps.snapshot(coordinate: place, size: CGSize(width: width, height: height), scale: displayScale)
     }
 }
 
@@ -118,12 +116,8 @@ enum CardMaps {
 
     /// A still picture of `coordinate` with a pin in the middle; nil when the service gives none (no network).
     @MainActor
-    static func snapshot(coordinate: CardCoordinate, size: CGSize, scale: CGFloat, dark: Bool) async -> UIImage? {
-        let options = MKMapSnapshotter.Options()
-        options.region = MKCoordinateRegion(center: coordinate.location, latitudinalMeters: span, longitudinalMeters: span)
-        options.size = size
-        options.scale = scale
-        options.traitCollection = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+    static func snapshot(coordinate: CardCoordinate, size: CGSize, scale: CGFloat) async -> UIImage? {
+        let options = options(coordinate: coordinate, size: size, scale: scale)
         let snapshotter = MKMapSnapshotter(options: options)
         guard let shot = try? await snapshotter.start() else { return nil }
         let renderer = UIGraphicsImageRenderer(size: size, format: {
@@ -140,6 +134,17 @@ enum CardMaps {
             UIColor(CardLook.red).setFill()
             UIBezierPath(ovalIn: dot).fill()
         }
+    }
+
+    /// What the service is asked for: the light map in Dark Mode too, it is printed on the card's paper (§3.13).
+    @MainActor
+    static func options(coordinate: CardCoordinate, size: CGSize, scale: CGFloat) -> MKMapSnapshotter.Options {
+        let options = MKMapSnapshotter.Options()
+        options.region = MKCoordinateRegion(center: coordinate.location, latitudinalMeters: span, longitudinalMeters: span)
+        options.size = size
+        options.scale = scale
+        options.traitCollection = UITraitCollection(userInterfaceStyle: .light)
+        return options
     }
 
     /// Opens the Maps app at `coordinate`, or searching `name` when there is none.
