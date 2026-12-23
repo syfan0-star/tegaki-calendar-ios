@@ -137,6 +137,22 @@ final class DayAccessibilityTests: XCTestCase {
         XCTAssertEqual(contents([], events: events), [:])
     }
 
+    /// The screenshot procedure's year page holds its timed events too, and the notes count them: the year's days are spoken with each
+    /// event once, as many as the month's page of the same events.
+    func testTheYearsTimedEventsAreCountedOnce() {
+        let days = [mar8, mar10]
+        let notes = ReliefEventNotes.demo(events)
+        let timed = notes.yearTimed().mapValues(\.count)
+        XCTAssertEqual(timed[mar8], 2)
+        let year = contents(days, events: ReliefPaperInput.countedEvents(events, kind: .year), yearTimed: timed)
+        let month = contents(days, events: ReliefPaperInput.countedEvents(events, kind: .month))
+        XCTAssertEqual(year, month)
+        XCTAssertEqual(year[mar8], DaySpokenContents(events: 2))
+        XCTAssertEqual(year[mar10], DaySpokenContents(events: 2), "the all-day one and the timed one")
+        XCTAssertEqual(ReliefPaperInput.countedEvents(events, kind: .year).map(\.id), ["trip"], "the page's own events are its all-day ones")
+        for kind in [PageKind.month, .week, .day] { XCTAssertEqual(ReliefPaperInput.countedEvents(events, kind: kind), events) }
+    }
+
     /// The days with an entry are exactly the slabs' days (s > 0), and the events and the items are the score's, for both week
     /// forms and with every page open or in the table (`ReliefDayIndexTests.pages`: both week forms, a band, a card margin).
     func testTheDaysAreTheSlabsDays() {

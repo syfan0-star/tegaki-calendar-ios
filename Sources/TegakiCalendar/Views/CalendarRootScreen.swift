@@ -4800,7 +4800,8 @@ extension CalendarRootScreen {
     private func reliefDayContents(_ days: Set<DayKey>, joined: Bool) -> [DayKey: DaySpokenContents] {
         let span = joined ? paths.span : nil
         let index = ReliefDayIndex.shared
-        return DayAccessibility.contents(of: days, events: span.map { $0.events.values.flatMap { $0 } } ?? model.events,
+        let events = span.map { $0.events.values.flatMap { $0 } } ?? model.events
+        return DayAccessibility.contents(of: days, events: ReliefPaperInput.countedEvents(events, kind: kind),
                                          yearTimed: kind == .year ? model.reliefNotes.yearTimed().mapValues(\.count) : [:],
                                          openPages: span.map { span in span.layout.pages.compactMap { span.page($0.pageId) } } ?? [onePage.page],
                                          table: index.isBuilt ? index.table : nil, weekStart: weekStart)

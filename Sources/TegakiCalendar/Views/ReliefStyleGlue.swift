@@ -78,12 +78,17 @@ struct ReliefPaperInput {
         }
     }
 
-    /// The events, each once. The year's are its all-day events: its timed ones are the notes' (`yearTimed`), and the screenshot
-    /// procedure's year holds both.
+    /// The events of a page of `kind` that are counted next to the notes: the year's are its all-day events, for its timed ones are the
+    /// notes' (`yearTimed`), and the screenshot procedure's year holds both.
+    static func countedEvents(_ events: [LayoutEvent], kind: PageKind) -> [LayoutEvent] {
+        kind == .year ? events.filter(\.allDay) : events
+    }
+
+    /// The events, each once (`countedEvents`).
     var distinctEvents: [LayoutEvent] {
         var seen = Set<String>()
         let all = events.count <= 1 ? events.first?.value ?? [] : events.sorted { $0.key < $1.key }.flatMap(\.value).filter { seen.insert($0.id).inserted }
-        return kind == .year ? all.filter(\.allDay) : all
+        return Self.countedEvents(all, kind: kind)
     }
 }
 
