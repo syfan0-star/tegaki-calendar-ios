@@ -95,7 +95,7 @@
     },
     "band.restore.none": {
       "jaSha1": "073695f76d",
-      "text": "In questa pagina non c’è vecchia scrittura a mano dell’area “Tutto il giorno”."
+      "text": "In questa pagina non c’è nessuna vecchia scrittura a mano dell’area “Tutto il giorno”."
     },
     "band.restore.otherDevice": {
       "jaSha1": "0cff96a1c8",
@@ -1711,7 +1711,7 @@
     },
     "relief.tip.pull": {
       "jaSha1": "bc5b317337",
-      "text": "Tenga il dito fermo un attimo, poi tiri verso l’alto: la casella si gira."
+      "text": "Tenga il dito fermo un attimo, poi tiri verso l’alto: la tessera si gira."
     },
     "relief.title": {
       "jaSha1": "412a2d5b16",

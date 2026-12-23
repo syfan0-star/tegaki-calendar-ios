@@ -1346,7 +1346,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de remettre l’écriture manuscrite dans cette zone. Elle est restée là où elle était."
+            "value" : "Impossible de remettre l’écriture manuscrite dans la zone « Journée entière ». Elle est restée là où elle était."
           }
         },
         "it" : {
@@ -1400,7 +1400,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This page has no handwriting from the old all-day area."
+            "value" : "This page has no earlier handwriting from the all-day area."
           }
         },
         "es" : {
@@ -1418,7 +1418,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In questa pagina non c’è vecchia scrittura a mano dell’area “Tutto il giorno”."
+            "value" : "In questa pagina non c’è nessuna vecchia scrittura a mano dell’area “Tutto il giorno”."
           }
         },
         "ja" : {
@@ -1532,7 +1532,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Move this handwriting back to the all-day area? It will leave 0:00 on this page."
+            "value" : "Move this handwriting back to the all-day area? It will no longer appear at 0:00 on this page."
           }
         },
         "es" : {
@@ -1664,7 +1664,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Handwriting from the old all-day area (restore)"
+            "value" : "Handwriting you wrote here earlier (restore)"
           }
         },
         "es" : {
@@ -1796,7 +1796,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "At start time"
+            "value" : "At time of event"
           }
         },
         "es" : {
@@ -2060,7 +2060,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Done"
+            "value" : "Ended"
           }
         },
         "es" : {
@@ -3182,7 +3182,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Written Nearby"
+            "value" : "Written Near This Event"
           }
         },
         "es" : {
@@ -3314,7 +3314,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Here Now"
+            "value" : "Now"
           }
         },
         "es" : {
@@ -4304,7 +4304,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show on Its Page"
+            "value" : "Show on Original Page"
           }
         },
         "es" : {
@@ -5756,7 +5756,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "■ What to bring\n- Pens and the handout\n- Last year’s photos\n\n■ Plan\n10:00 Welcome\n10:15 Look back at last year. Everyone names one thing that went well and one thing to change.\n10:45 Share out this year’s jobs\n\n■ To decide\n- The date and the meeting time\n- How many lunches\n- Where to go if it rains\n\n■ Afterwards\nReturn the key to the hall and send the photos to everyone. The next meeting is in the first week of next month."
+            "value" : "■ What to bring\n- Pens and the handout\n- Last year’s photos\n\n■ Plan\n10:00 Welcome\n10:15 Look back at last year. Everyone names one thing that went well and one thing to change.\n10:45 Share out this year’s jobs\n\n■ To decide\n- The date and the meeting time\n- How many lunches\n- Where to go if it rains\n\n■ Afterwards\nReturn the hall key and send the photos to everyone. The next meeting is in the first week of next month."
           }
         },
         "es" : {
@@ -24566,7 +24566,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Handwriting from the all-day area of an older version is now near 0:00 on the week or day page. Open that page, and a line in the all-day area offers to bring it back. Update your other device to 1.8 before you tap it: on a device with 1.7 or earlier, the handwriting leaves its old place and is not shown in the all-day area either (it is not deleted)."
+            "value" : "Handwriting you made in the all-day area with an older version is now near 0:00 on the week or day page. Open that page, and a row in the all-day area offers to restore it. Update your other device to 1.8 before you tap it: on a device with 1.7 or earlier, the handwriting disappears from its old place and is not shown in the all-day area either (it is not deleted)."
           }
         },
         "es" : {
@@ -24632,7 +24632,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bring Back Old All-Day Handwriting"
+            "value" : "Restore Old All-Day Handwriting"
           }
         },
         "es" : {
@@ -24698,7 +24698,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When this is on, days with events or handwriting, and the events on week and day pages, look like raised tiles, in calmer colors. When it is off, the paper is flat and in the colors of before. Tapping a day or an event opens its contents either way. This setting is for this device only."
+            "value" : "When this is on, days with events or handwriting, and the events on week and day pages, look like raised tiles, in calmer colors. When it is off, the paper goes back to the flat look and the colors it had before. Tapping a day or an event opens its contents either way. This setting is for this device only."
           }
         },
         "es" : {
@@ -24890,31 +24890,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kurz gedrückt halten und nach oben ziehen: Das Feld dreht sich um."
+            "value" : "Kurz gedrückt halten und nach oben ziehen: Die Kachel dreht sich um."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hold a moment, then pull up to flip it over."
+            "value" : "Hold for a moment, then pull up to flip it over."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantenga el dedo un momento y tire hacia arriba: se da la vuelta."
+            "value" : "Mantenga el dedo un momento y tire hacia arriba: la placa se da la vuelta."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Maintenez le doigt un instant, puis tirez vers le haut : la case se retourne."
+            "value" : "Maintenez le doigt un instant, puis tirez vers le haut : la tuile se retourne."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tenga il dito fermo un attimo, poi tiri verso l’alto: la casella si gira."
+            "value" : "Tenga il dito fermo un attimo, poi tiri verso l’alto: la tessera si gira."
           }
         },
         "ja" : {
@@ -24932,7 +24932,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantenha o dedo parado por um instante e puxe para cima: ele vira do outro lado."
+            "value" : "Mantenha o dedo parado por um instante e puxe para cima: o bloco vira."
           }
         },
         "zh-Hans" : {

@@ -91,7 +91,7 @@
     },
     "band.restore.failed": {
       "jaSha1": "8c86583144",
-      "text": "Impossible de remettre l’écriture manuscrite dans cette zone. Elle est restée là où elle était."
+      "text": "Impossible de remettre l’écriture manuscrite dans la zone « Journée entière ». Elle est restée là où elle était."
     },
     "band.restore.none": {
       "jaSha1": "073695f76d",
@@ -1711,7 +1711,7 @@
     },
     "relief.tip.pull": {
       "jaSha1": "bc5b317337",
-      "text": "Maintenez le doigt un instant, puis tirez vers le haut : la case se retourne."
+      "text": "Maintenez le doigt un instant, puis tirez vers le haut : la tuile se retourne."
     },
     "relief.title": {
       "jaSha1": "412a2d5b16",

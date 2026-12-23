@@ -95,7 +95,7 @@
     },
     "band.restore.none": {
       "jaSha1": "073695f76d",
-      "text": "This page has no handwriting from the old all-day area."
+      "text": "This page has no earlier handwriting from the all-day area."
     },
     "band.restore.otherDevice": {
       "jaSha1": "0cff96a1c8",
@@ -103,7 +103,7 @@
     },
     "band.restore.question": {
       "jaSha1": "f88c87028f",
-      "text": "Move this handwriting back to the all-day area? It will leave 0:00 on this page."
+      "text": "Move this handwriting back to the all-day area? It will no longer appear at 0:00 on this page."
     },
     "band.restore.restore": {
       "jaSha1": "d1dc42fd1b",
@@ -111,7 +111,7 @@
     },
     "band.restore.row": {
       "jaSha1": "b6e3447005",
-      "text": "Handwriting from the old all-day area (restore)"
+      "text": "Handwriting you wrote here earlier (restore)"
     },
     "card.alarm.after": {
       "jaSha1": "7b8eb8693b",
@@ -119,7 +119,7 @@
     },
     "card.alarm.atStart": {
       "jaSha1": "1b47ee0e96",
-      "text": "At start time"
+      "text": "At time of event"
     },
     "card.alarm.before": {
       "jaSha1": "34f167b5ef",
@@ -135,7 +135,7 @@
     },
     "card.chip.done": {
       "jaSha1": "6e0efbc272",
-      "text": "Done"
+      "text": "Ended"
     },
     "card.chip.events.one": {
       "jaSha1": "c1b2804fc3",
@@ -203,7 +203,7 @@
     },
     "card.nearby": {
       "jaSha1": "e3a9b7659b",
-      "text": "Written Nearby"
+      "text": "Written Near This Event"
     },
     "card.next.event": {
       "jaSha1": "da3b82ec87",
@@ -211,7 +211,7 @@
     },
     "card.nowHere": {
       "jaSha1": "318c0c4043",
-      "text": "Here Now"
+      "text": "Now"
     },
     "card.open": {
       "jaSha1": "fb792c2350",
@@ -271,7 +271,7 @@
     },
     "card.showSource": {
       "jaSha1": "cb3bfb7a31",
-      "text": "Show on Its Page"
+      "text": "Show on Original Page"
     },
     "card.source.band": {
       "jaSha1": "2e123161fc",
@@ -359,7 +359,7 @@
     },
     "demo.card.memo": {
       "jaSha1": "e5ca819f98",
-      "text": "■ What to bring\n- Pens and the handout\n- Last year’s photos\n\n■ Plan\n10:00 Welcome\n10:15 Look back at last year. Everyone names one thing that went well and one thing to change.\n10:45 Share out this year’s jobs\n\n■ To decide\n- The date and the meeting time\n- How many lunches\n- Where to go if it rains\n\n■ Afterwards\nReturn the key to the hall and send the photos to everyone. The next meeting is in the first week of next month."
+      "text": "■ What to bring\n- Pens and the handout\n- Last year’s photos\n\n■ Plan\n10:00 Welcome\n10:15 Look back at last year. Everyone names one thing that went well and one thing to change.\n10:45 Share out this year’s jobs\n\n■ To decide\n- The date and the meeting time\n- How many lunches\n- Where to go if it rains\n\n■ Afterwards\nReturn the hall key and send the photos to everyone. The next meeting is in the first week of next month."
     },
     "demo.card.place": {
       "jaSha1": "0f8a919466",
@@ -1691,15 +1691,15 @@
     },
     "relief.bandRestore.text": {
       "jaSha1": "116f4b6017",
-      "text": "Handwriting from the all-day area of an older version is now near 0:00 on the week or day page. Open that page, and a line in the all-day area offers to bring it back. Update your other device to 1.8 before you tap it: on a device with 1.7 or earlier, the handwriting leaves its old place and is not shown in the all-day area either (it is not deleted)."
+      "text": "Handwriting you made in the all-day area with an older version is now near 0:00 on the week or day page. Open that page, and a row in the all-day area offers to restore it. Update your other device to 1.8 before you tap it: on a device with 1.7 or earlier, the handwriting disappears from its old place and is not shown in the all-day area either (it is not deleted)."
     },
     "relief.bandRestore.title": {
       "jaSha1": "110757d123",
-      "text": "Bring Back Old All-Day Handwriting"
+      "text": "Restore Old All-Day Handwriting"
     },
     "relief.footer": {
       "jaSha1": "3d1829ab4f",
-      "text": "When this is on, days with events or handwriting, and the events on week and day pages, look like raised tiles, in calmer colors. When it is off, the paper is flat and in the colors of before. Tapping a day or an event opens its contents either way. This setting is for this device only."
+      "text": "When this is on, days with events or handwriting, and the events on week and day pages, look like raised tiles, in calmer colors. When it is off, the paper goes back to the flat look and the colors it had before. Tapping a day or an event opens its contents either way. This setting is for this device only."
     },
     "relief.header": {
       "jaSha1": "a469243621",
@@ -1711,7 +1711,7 @@
     },
     "relief.tip.pull": {
       "jaSha1": "bc5b317337",
-      "text": "Hold a moment, then pull up to flip it over."
+      "text": "Hold for a moment, then pull up to flip it over."
     },
     "relief.title": {
       "jaSha1": "412a2d5b16",
