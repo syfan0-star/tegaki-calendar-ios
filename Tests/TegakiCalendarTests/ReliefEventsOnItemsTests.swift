@@ -320,7 +320,7 @@ final class ReliefEventsOnItemsTests: XCTestCase {
         for relief in [style(["short", "n", "e"]), style(["short", "n", "e"], increasedContrast: true), style(["short", "n", "e"], increasedContrast: true, reduceTransparency: true)] {
             for (content, layout, frames) in [(week(events).content, week(events).layout as any PageLayout, week(events).layout.timedBoxes.map(\.frame)),
                                               (month(events).content, month(events).layout as any PageLayout, month(events).layout.allDayBars.map(\.frame))] {
-                for zoom in [0.4, 1, 3] as [CGFloat] {
+                for zoom in [0.4, 0.55, 0.7, 1, 3] as [CGFloat] {
                     let board = PaperItemsBoard()
                     board.set(pageId: layout.pageId, items: try frames.enumerated().map { try item($0.offset + 1, at: CGRect(x: $0.element.midX - 2, y: $0.element.midY - 2, width: 4, height: 4), on: layout) })
                     let view = paper(content, board, try pictures(), relief: relief, zoom: zoom)
@@ -329,7 +329,7 @@ final class ReliefEventsOnItemsTests: XCTestCase {
                     for (group, frame) in zip(groups, frames) {
                         XCTAssertTrue(group.rect.contains(frame), "the slab with its side")
                         let edge = (relief.increasedContrast ? ReliefPalette.increasedEdgeWidth : 0.5) / 2 / zoom
-                        XCTAssertGreaterThanOrEqual(frame.minX - group.rect.minX, edge - 0.001, "half its edge")
+                        XCTAssertGreaterThanOrEqual(frame.minX - group.rect.minX, edge + 0.5 / zoom - 0.001, "half its edge, and what laying it on whole pixels adds")
                         let level = group.look.boxes.first.flatMap { relief.eventRelief[$0.eventId]?.level } ?? .one
                         let shade = content.kind == .week ? ReliefPaper.eventShade(frame: frame, level: level, kind: .week, zoom: zoom) : ReliefPaper.barShade(frame: frame, kind: .month)
                         if !relief.reduceTransparency {
@@ -445,10 +445,10 @@ final class ReliefEventsOnItemsTests: XCTestCase {
         }
     }
 
-    /// A mend that ends where a bar begins, less than half a pixel beyond it, has the bar's edge line, half of which lies in its last row:
+    /// A mend that ends where a timed event begins has the event's edge line, half of which lies in its last row (a bar is one picture, §3.12):
     /// the same pixels as in a larger place.
     func testAMendHasTheEdgeOfAnEventRightBesideIt() throws {
-        let events = busy, october = month(events), relief = style(events.map(\.id)), source = try pictures()
+        let events = busy, seven = week(events), relief = style(events.map(\.id)), source = try pictures()
         func rows(_ place: CGRect, of view: PaperView, _ grid: PaperPixelGrid) throws -> [[UInt8]] {
             let mend = PaperMendLayer()
             mend.show(place, of: grid, in: view, without: [])
@@ -462,24 +462,25 @@ final class ReliefEventsOnItemsTests: XCTestCase {
             return (0..<height).map { Array(bytes[($0 * width * 4)..<(($0 + 1) * width * 4)]) }
         }
         var edges = 0
-        for step in 0..<40 where edges < 8 {
-            let zoom = 0.34 + CGFloat(step) * 0.0025
-            let view = paper(october.content, PaperItemsBoard(), source, relief: relief, zoom: zoom)
+        for step in 0..<40 {
+            let zoom = 0.34 + CGFloat(step) * 0.0127
+            let view = paper(seven.content, PaperItemsBoard(), source, relief: relief, zoom: zoom)
             let grid = PaperPixelGrid(size: view.bounds.size, scale: view.contentScaleFactor)
-            for bar in october.layout.allDayBars {
-                let frame = view.placeInView(bar.frame), top = frame.minY * grid.scale + grid.shift, row = top.rounded(.down)
-                guard top - row > 0.02, top - row < 0.48, frame.width * grid.scale > 40, row > 60 else { continue }
+            for box in seven.layout.timedBoxes {
+                // The slab lies on whole pixels: its first row is the nearest.
+                let frame = view.placeInView(box.frame), top = frame.minY * grid.scale + grid.shift, row = top.rounded()
+                guard frame.width * grid.scale > 40, row > 60, frame.maxX < view.bounds.width - 20, frame.maxY < view.bounds.height - 20 else { continue }
                 let place = CGRect(x: (frame.minX * grid.scale).rounded(.up) + 12, y: row - 30, width: (frame.width * grid.scale).rounded(.down) - 24, height: 30)
                 let own = try rows(place, of: view, grid), larger = try rows(place.insetBy(dx: -20, dy: -20), of: view, grid)
                 for i in 0..<30 {
                     // One or two steps of 255 are the shadow's and the colours' rounding; a missing line is far more.
                     let apart = zip(own[i], larger[i + 20][80..<(80 + own[i].count)]).map { abs(Int($0) - Int($1)) }.max() ?? 255
-                    XCTAssertLessThanOrEqual(apart, 2, "row \(i) of 30, a bar at \(top - row), zoom \(zoom)")
+                    XCTAssertLessThanOrEqual(apart, 2, "row \(i) of 30, an event at \(top - row), zoom \(zoom)")
                 }
                 if own[29] != own[28] { edges += 1 }
             }
         }
-        XCTAssertGreaterThan(edges, 0, "a bar's edge in a mend's last row")
+        XCTAssertGreaterThan(edges, 0, "an event's edge in a mend's last row")
     }
 
     /// With Reduce Transparency no event has a shadow (§3.13).

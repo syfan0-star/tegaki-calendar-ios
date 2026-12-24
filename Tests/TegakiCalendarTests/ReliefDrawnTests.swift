@@ -208,7 +208,8 @@ final class ReliefDrawnTests: XCTestCase {
                         let bare = try self.page(wordless, relief, zoom: zoom, scale: scale, shown: shown), green = try self.page(recoloured, relief, zoom: zoom, scale: scale, shown: shown)
                         let one = try XCTUnwrap(ring), box = one.inner.insetBy(dx: -one.width, dy: -one.width).offsetBy(dx: -origin.x, dy: -origin.y)
                         XCTAssertGreaterThanOrEqual(slabs.count, 2, what)
-                        var words = 0, chips = 0, blue = 0
+                        var words = 0, chips = 0, blue = 0, accent = line[0, 0]
+                        for y in 0..<line.height { for x in 0..<line.width where line.blue(x, y) > accent.b - accent.r { accent = line[x, y] } }
                         for y in 0..<page.height {
                             for x in 0..<page.width {
                                 let isWord = page[x, y] != bare[x, y], isChip = page[x, y] != green[x, y], isRing = line.blue(x, y) > 3
@@ -216,6 +217,8 @@ final class ReliefDrawnTests: XCTestCase {
                                 chips += isChip ? 1 : 0
                                 blue += isRing ? 1 : 0
                                 guard isRing else { continue }
+                                // The ring the page itself drew is this one.
+                                if line[x, y] == accent, abs(page[x, y].r - accent.r) > 8 { return XCTFail("\(what): the page's own ring is not at \(x), \(y): \(page[x, y])") }
                                 if isWord || isChip { return XCTFail("\(what): the ring (\(one)) lies on a \(isWord ? "word" : "chip") at \(x), \(y): \(page[x, y]), other \(isWord ? bare[x, y] : green[x, y])") }
                                 let spot = CGPoint(x: CGFloat(x) + 0.5 + origin.x, y: CGFloat(y) + 0.5 + origin.y)
                                 if slabs.contains(where: { $0.contains(spot) }) { return XCTFail("\(what): the ring lies on another day's slab at \(x), \(y)") }

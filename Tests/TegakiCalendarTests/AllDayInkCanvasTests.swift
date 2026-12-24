@@ -487,6 +487,12 @@ final class AllDayInkCanvasTests: XCTestCase {
         container.layoutIfNeeded()
         for _ in 0..<50 { await Task.yield() }
         XCTAssertEqual(told.strokes, [0, 1], "once")
+        // Nor after the pen has rested.
+        for _ in 0..<3 {
+            model.onRest?()
+            for _ in 0..<50 { await Task.yield() }
+        }
+        XCTAssertEqual(told.strokes, [0, 1], "once, however often the pen rests")
         container.canvas.delegate = coordinator
         write(at: CGPoint(x: 500, y: 20), second: 2)
         XCTAssertEqual(live("wa-2026-11-09"), 2, "the canvas and the ledger agree on every line")

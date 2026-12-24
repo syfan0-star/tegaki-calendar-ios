@@ -383,6 +383,32 @@ final class ReliefShadeTests: XCTestCase {
         }
     }
 
+    /// The dark line of a bar whose letters leave it no room in the face goes round it outside, below its side band too: with
+    /// 「透明度を下げる」 as well there is no shadow whose place it could use.
+    func testTheDarkLineAroundABarIsWholeBelowIt() throws {
+        let frame = CGRect(x: 40, y: 30, width: 200, height: 30), zoom: CGFloat = 0.5, scale: CGFloat = 3
+        for reduceTransparency in [false, true] {
+            let relief = ReliefStyle(increasedContrast: true, reduceTransparency: reduceTransparency), tint = ReliefInk.tint(hex: "#2563eb", past: false, increasedContrast: true)
+            var place = CGRect.zero, below: CGFloat = 0
+            let drawn = try bitmap(CGSize(width: 150, height: 60), scale: scale) { ctx in
+                ctx.setFillColor(ReliefInk.paper.cgColor)
+                ctx.fill(CGRect(x: 0, y: 0, width: 150, height: 60))
+                ctx.scaleBy(x: zoom, y: zoom)
+                let pixels = ReliefPixels(ctx), line = ReliefPaper.barLine(.month, room: 0, relief: relief, zoom: zoom, scale: zoom * scale)
+                XCTAssertTrue(line.isMoved)
+                place = pixels.pixels(frame)
+                below = line.outside - (ReliefPaper.barThickness * zoom * scale).rounded(.down)
+                _ = ReliefPaper.drawBarSlab(pixels, frame: frame, kind: .month, tint: tint, square: [], corner: 4, stripe: 3, letters: 30 - ReliefPaper.barThickness, relief: relief, zoom: zoom,
+                                            visible: pixels.covering(CGRect(x: 0, y: 0, width: 300, height: 120)))
+            }
+            XCTAssertGreaterThanOrEqual(below, 1)
+            let x = Int(place.midX), edge = drawn.pixel(x, Int(place.maxY) - 1)
+            XCTAssertFalse(near(edge, ReliefPalette.paper, 60))
+            let dark = (0..<8).filter { zip(drawn.pixel(x, Int(place.maxY) + $0), edge).allSatisfy { abs($0 - $1) <= 3 } }
+            XCTAssertEqual(dark, Array(0..<Int(below)), "reduced \(reduceTransparency)")
+        }
+    }
+
     /// A part of the page that touches a slab only at the half of its edge that lies outside holds that half: a mended place shows no
     /// gap in the line.
     func testAPartAtTheSideOfASlabHoldsItsEdge() throws {

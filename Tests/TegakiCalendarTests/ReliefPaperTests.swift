@@ -171,6 +171,7 @@ final class ReliefPaperTests: XCTestCase {
         for (shape, slab) in zip(plan.shapes, slabs) {
             let (face, band) = try XCTUnwrap(ReliefSlabPlan.geometry(cell: slab.cell, level: slab.level, kind: .month))
             XCTAssertEqual(shape.outline, face.union(band), "no wider than the face")
+            XCTAssertEqual([shape.outline.minX, shape.outline.maxX], [slab.cell.minX + 4, slab.cell.maxX - 4], "as wide as its cell less the paper around it")
         }
 
         // Drawn: at the slab's left side, as high as the face's straight part, the pixel outside it is the paper with a breath of
