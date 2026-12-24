@@ -125,6 +125,23 @@ Apple Pencil, palm and more:
 - Changes to events are saved in the Calendar app on your device. They also reach your other devices and Google Calendar, and, for a shared calendar, the devices of the people you share it with (they may get a notification).
 - Whether you are moving an event or tapping “Undo”, if the event has already been changed elsewhere (in Google Calendar or on another device), nothing is changed, so that the other change is not overwritten (“The event was updated elsewhere, so nothing was changed” appears).
 
+### How do I change an event’s calendar?
+
+From version 1.7, you can also change the calendar of an event you have already created, inside the App (from “Family” to “Work”, for example).
+
+1. Tap the event to open the event screen.
+2. Tap the row under “Calendar” and choose the calendar you want from the list.
+3. Tap “Save”.
+
+- What changes is the calendar the event is in, and its color. The title, date and time, location, notes, alerts and repeat stay as they are.
+- When your device has calendars of two or more accounts (iCloud and Google, for example), the list is divided by account. The list for a new event is the same.
+- For a repeating event, the calendar changes for every event of the series, including earlier ones. You cannot put just one of them in a different calendar. When you change only the calendar, tap “Move All Events” when you save. When you also change the title, the time or other details, you choose “This Event Only” or “This and Future Events” for those changes (the calendar changes for all of them either way).
+- When you change to a calendar that you have hidden, the event no longer shows on the page. It shows again when you turn that calendar on in the App’s settings.
+- To change it back, open the event again and choose the original calendar (↶ does not bring back changes saved on the event screen).
+- For events in subscribed calendars and birthday calendars, events you were invited to, and events with invitees, the “Calendar” row can be seen but not changed.
+- To move a repeating event to a calendar in another account, change only the calendar and save. If you change the title or other details at the same time, the App says “To move this event to a calendar in another account, change only the calendar and save. You can save your other changes after that.” in red at the bottom of the event screen, and saves nothing (on iPhone, scroll down to see it).
+- When an event cannot be moved, the App says so in red at the bottom of the event screen, and the event stays in its original calendar.
+
 ### How do I repeat an event?
 
 From version 1.6, you can repeat an event with “Repeat” on the screens where you create and edit events. The choices are “Never”, “Every Day”, “Every Week”, “Every 2 Weeks”, “Every Month” and “Every Year”. When you choose a repeat, an “End Repeat” row appears below it, with “Never” (the repeat has no end), “On Date” (until that day; the event on that day is included) and “After” (it ends after a number of times, from 2 to 999). A repeating event you create is saved in the Calendar app on your device and shows there as a repeating event too (in some languages, the Calendar app names the choices a little differently).
