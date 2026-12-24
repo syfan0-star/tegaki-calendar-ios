@@ -62,12 +62,20 @@ enum ReliefInk {
         var edge: UIColor
         /// The event's own colour (the left stripe, the dot, the ring of the event in progress).
         var event: UIColor
+        /// The title and the time on an event's slab (`ReliefPalette.wordStrength`): over, at 0.74; the time at 0.92 of its title's; each
+        /// stronger where that would be under 4.5 : 1 (7 : 1).
+        var title: UIColor
+        var time: UIColor
     }
 
     static func tint(hex: String, past: Bool, increasedContrast: Bool) -> Tint {
         let tint = EventTint.of(hex: hex, past: past, increasedContrast: increasedContrast)
-        return Tint(face: PaperPalette.color(hex: tint.face), text: PaperPalette.color(hex: tint.text),
-                    edge: PaperPalette.color(hex: tint.edge), event: PaperPalette.color(hex: hex))
+        let text = PaperPalette.color(hex: tint.text), wish = past ? 0.74 : 1
+        func words(_ wish: Double) -> UIColor {
+            text.withAlphaComponent(ReliefPalette.wordStrength(wish, on: tint, increasedContrast: increasedContrast))
+        }
+        return Tint(face: PaperPalette.color(hex: tint.face), text: text, edge: PaperPalette.color(hex: tint.edge),
+                    event: PaperPalette.color(hex: hex), title: words(wish), time: words(0.92 * wish))
     }
 }
 
@@ -546,7 +554,9 @@ enum ReliefPaper {
         if let frame = todayFrame {
             ctx.setStrokeColor(ReliefInk.accent.cgColor)
             ctx.setLineWidth(1.5 / zoom)
-            ctx.stroke(frame.insetBy(dx: 1, dy: 1))
+            let level = layout.dateLabels.first { $0.isToday }.flatMap { relief.dayLevels[$0.day] } ?? .flat
+            ctx.addPath(todayRing(cell: frame, level: level, zoom: zoom))
+            ctx.strokePath()
         }
 
         // 3. The gutter's numbers.
@@ -626,6 +636,18 @@ enum ReliefPaper {
                 ctx.restoreGState()
             }
         }
+    }
+
+    /// Today's ring on the year (its line 1.5 pt wide): just inside the cell, or, where today stands on a slab, inside the slab's rounded
+    /// face, so its corners are the slab's.
+    static func todayRing(cell: CGRect, level: ReliefLevel, zoom: CGFloat) -> CGPath {
+        guard let face = ReliefSlabPlan.geometry(cell: cell, level: level, kind: .year)?.face else {
+            return CGPath(rect: cell.insetBy(dx: 1, dy: 1), transform: nil)
+        }
+        let half = 0.75 / max(zoom, 0.0001), ring = face.insetBy(dx: half, dy: half)
+        guard ring.width > 0, ring.height > 0 else { return CGPath(rect: cell.insetBy(dx: 1, dy: 1), transform: nil) }
+        let corner = max(0, min(dayCorner(.year) - half, ring.width / 2, ring.height / 2))
+        return CGPath(roundedRect: ring, cornerWidth: corner, cornerHeight: corner, transform: nil)
     }
 
     /// The year's plan: its slabs and its grains (`ReliefPaperTests` counts the paths: one per part, a level, a colour).
@@ -917,7 +939,7 @@ enum ReliefPaper {
 
     /// One event slab (§3.12, §3.13): the side band in the edge colour, the face in the tint, the
     /// stripe, the light, the edge, the ring of the event in progress, and the words in the tint's text colour (the three forms
-    /// of `TimeGridPaper.drawBoxes`); an event that is over has the 6 % face and its words at 74 %.
+    /// of `TimeGridPaper.drawBoxes`); an event that is over has the 6 % face and paler words, never too pale to read (`ReliefInk.Tint.title`).
     private static func drawEventSlab(_ ctx: CGContext, box: TimedEventBox, kind: PageKind, relief: ReliefStyle, textSize: PaperText.Size,
                                       dirty: CGRect, zoom: CGFloat, readable: CGFloat) {
         let frame = box.frame
@@ -970,7 +992,7 @@ enum ReliefPaper {
         let timeFont = UIFont.monospacedDigitSystemFont(ofSize: fontLu * 0.85, weight: .regular)
         let padY = max(3, 1 / zoom)
         let padX = max(6, 3 / zoom)
-        let text = tint.text.withAlphaComponent(state.past ? 0.74 : 1)
+        let text = tint.title
         let inner = CGRect(x: face.minX + eventStripe + padX, y: face.minY + padY, width: face.width - eventStripe - 2 * padX,
                            height: face.height - 2 * padY)
         guard inner.width > fontLu * 0.5 else { return }
@@ -986,14 +1008,14 @@ enum ReliefPaper {
             if !box.startText.isEmpty {
                 let timeWidth = min(PaperText.width(of: box.startText, font: timeFont), rect.width)
                 PaperText.drawLine(box.startText, in: CGRect(x: x, y: rect.minY, width: timeWidth, height: rect.height), font: timeFont,
-                                   color: text.withAlphaComponent(0.92 * (state.past ? 0.74 : 1)))
+                                   color: tint.time)
                 x += timeWidth + fontLu * 0.35
             }
             PaperText.drawLine(box.title, in: CGRect(x: x, y: rect.minY, width: max(0, rect.maxX - x), height: rect.height), font: titleFont, color: text)
         } else {
             let timeLine = lineHeight * 0.85
             PaperText.drawLine(box.timeText, in: CGRect(x: inner.minX, y: inner.minY, width: inner.width, height: timeLine), font: timeFont,
-                               color: text.withAlphaComponent(0.92 * (state.past ? 0.74 : 1)))
+                               color: tint.time)
             let titleRect = CGRect(x: inner.minX, y: inner.minY + timeLine, width: inner.width, height: max(0, inner.maxY - inner.minY - timeLine))
             PaperText.drawLines(box.title, in: titleRect, font: titleFont, color: text, maxLines: 2, lineHeight: lineHeight)
         }

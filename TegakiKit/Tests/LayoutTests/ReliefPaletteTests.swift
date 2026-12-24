@@ -75,6 +75,34 @@ final class ReliefPaletteTests: XCTestCase {
         }
     }
 
+    /// The words of an event on its slab (§3.13): the wished strengths are only upper wishes; as drawn over the face they keep the contrast,
+    /// and where the colour is dark enough the wish stays.
+    func testTheWordsKeepTheContrastAtTheirStrength() throws {
+        var kept = 0, raised = 0
+        for hex in colours + broken {
+            for past in [false, true] {
+                for strong in [false, true] {
+                    let tint = P.tint(eventHex: hex, past: past, increasedContrast: strong)
+                    let face = channels(tint.face), text = channels(tint.text)
+                    for wish in [1, 0.92, 0.74, 0.6808] {
+                        let strength = P.wordStrength(wish, on: tint, increasedContrast: strong)
+                        XCTAssertGreaterThanOrEqual(strength, wish)
+                        XCTAssertLessThanOrEqual(strength, 1)
+                        func mix(_ a: Double, _ b: Double) -> Int { Int(((a * strength + b * (1 - strength)) * 255).rounded()) }
+                        let drawn = String(format: "#%02x%02x%02x", mix(text.0, face.0), mix(text.1, face.1), mix(text.2, face.2))
+                        XCTAssertGreaterThanOrEqual(P.contrastRatio(drawn, tint.face), strong ? 7 : 4.5, "\(hex) past \(past) strong \(strong) \(wish)")
+                        if wish < 1 { if strength == wish { kept += 1 } else { raised += 1 } }
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(kept, 0, "a dark colour keeps the wish")
+        XCTAssertGreaterThan(raised, 0, "a light one is raised")
+        // One step less would be too faint: no more than needed.
+        let tint = P.tint(eventHex: "#8e8e93", past: true, increasedContrast: true)
+        XCTAssertGreaterThan(P.wordStrength(0.74, on: tint, increasedContrast: true), 0.9)
+    }
+
     func testTheTextKeepsTheEventsHue() {
         for hex in ["#ff2968", "#1badf8", "#63da38", "#cc73e1", "#ff9500"] {
             let text = P.tint(eventHex: hex, past: false, increasedContrast: false).text

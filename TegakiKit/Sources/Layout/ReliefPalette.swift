@@ -82,6 +82,20 @@ public enum ReliefPalette {
         return EventTint(face: face.hex, text: text.hex, edge: edge.hex)
     }
 
+    /// The strength of an event's words on its slab where `wish` (the paper's 0.92 of a time, 0.74 of an event that is over) is only an
+    /// upper wish (§3.13): the least share from `wish` up, in steps of 0.01, at which the text's colour as it is drawn (over the face)
+    /// keeps the contrast of `tint`, 4.5 : 1 or 7 : 1; else 1, the text's own colour, which has it.
+    public static func wordStrength(_ wish: Double, on tint: EventTint, increasedContrast: Bool) -> Double {
+        guard let text = RGB(hex: tint.text), let face = RGB(hex: tint.face) else { return 1 }
+        // A drawn colour is rounded twice (its strength and its channels): a little over the contrast, so the pixels have it.
+        let target = (increasedContrast ? increasedTextContrast : textContrast) + 0.05
+        for step in stride(from: Int((wish * 100).rounded(.up)), to: 100, by: 1) {
+            let strength = max(wish, Double(step) / 100)
+            if contrast(text.over(face, share: strength), face) >= target { return strength }
+        }
+        return 1
+    }
+
     /// The WCAG 2 contrast ratio of two colours (1…21). A string that is not a hex colour counts as `fallbackEvent`.
     public static func contrastRatio(_ a: String, _ b: String) -> Double {
         let x = RGB(hex: a) ?? RGB(hex: fallbackEvent)!
