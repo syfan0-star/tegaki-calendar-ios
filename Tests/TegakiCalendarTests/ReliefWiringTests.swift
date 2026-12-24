@@ -64,6 +64,79 @@ final class ReliefWiringTests: XCTestCase {
     }
 
     /// The card's own motion may run at 120 Hz on an iPhone only with this key in the app's Info.plist (§3.4, 0r-61, RF-47).
+    // MARK: The dot of a tap that opened a card before its ink came (§3.2)
+
+    /// A stroke as the canvas tells it: its ink reaches the page and the items' controller hears of it (`noteOwnInk`); `ago` s old, `dx` lu long.
+    private func ink(_ rig: ItemDragRig, on page: any PageLayout, at: CGPoint, dx: CGFloat = 0, ago: TimeInterval) throws -> String {
+        let grid = try XCTUnwrap(page.cells[.grid])
+        let points = [at.x, at.x + dx].enumerated().map { i, x in
+            InkPoint(x: x - grid.minX, y: at.y - grid.minY, dtMs: i * 60, sizeW: 3.5, sizeH: 3.5, opacity: 1, force: 1, azimuth: 0, altitude: 1)
+        }
+        let stroke = InkStroke(cell: .grid, tool: .pen, color: "#dc2626", t: Int(InkPage.itemClock(rig.clock.now.addingTimeInterval(-ago))), dev: "rig",
+                               points: points)
+        rig.pages[page.pageId]?.strokes[stroke.id] = stroke
+        rig.controller.noteOwnInk()
+        return stroke.id
+    }
+
+    /// The day page tells of a tap before PencilKit hands its ink over, a busy device does on every page: the card is open, the dot goes when it
+    /// comes (the other devices take it away too), and what the person wrote stays.
+    func testADotThatComesAfterItsCardGoes() throws {
+        let day = ItemHitTests.dayLayout(14), plan = SpanPlan(kind: .day, weekStart: .monday, deviceClass: .iPad11, orientation: .portrait)
+        let centre = plan.index(containing: day.day)
+        let window = SpanLayout(pages: (13...15).map { ItemHitTests.dayLayout($0) }, plan: plan, firstIndex: centre - 1)
+        for (layout, page, x) in [(day, day, 0), (window, window.pages[2], window.origin(ofSlot: 2))] as [(any PageLayout, any PageLayout, CGFloat)] {
+            for late in [0.1, 0.6, 0.9] {
+                let what = "\(layout.pageId), \(late) s late"
+                let rig = ItemDragRig(layout: layout, pages: (layout as? SpanLayout)?.pages.map { InkPage(pageId: $0.pageId) } ?? [InkPage(pageId: page.pageId)])
+                let place = CGPoint(x: 200, y: 600)
+                let old = try ink(rig, on: page, at: CGPoint(x: 206, y: 604), ago: 3), line = try ink(rig, on: page, at: CGPoint(x: 190, y: 590), dx: 60, ago: 2)
+                rig.controller.penDown()
+                rig.clock.advance(0.06)
+                rig.controller.takeLateDot(at: CGPoint(x: place.x + x, y: place.y), zoom: 0.5)
+                rig.controller.leaveForScreen() // the card is shown
+                rig.clock.advance(late)
+                let dot = try ink(rig, on: page, at: CGPoint(x: place.x + 2, y: place.y - 1), dx: 1, ago: late + 0.06)
+                rig.clock.advance(0.4)
+                XCTAssertEqual(rig.pages[page.pageId].map { Set($0.strokes.keys) }, [old, line], what)
+                XCTAssertNotNil(rig.pages[page.pageId]?.deleted[dot], what)
+                XCTAssertEqual(rig.writes, [page.pageId], what)
+                XCTAssertNil(rig.controller.presentation, what)
+                XCTAssertEqual(rig.clock.waiting, 0, what)
+            }
+        }
+    }
+
+    /// Nothing is taken when the tap's ink had come (the canvas has taken it), when the touch drew a line, or when no ink comes at all.
+    func testOnlyTheTapsOwnLateDotGoes() throws {
+        let day = ItemHitTests.dayLayout(14), place = CGPoint(x: 200, y: 600)
+        func strokes(_ rig: ItemDragRig) -> Set<String> { Set(rig.pages[day.pageId]?.strokes.keys.map { $0 } ?? []) }
+        let known = ItemDragRig(layout: day, pages: [InkPage(pageId: day.pageId)])
+        known.controller.penDown()
+        let dot = try ink(known, on: day, at: place, ago: 0)
+        known.controller.takeLateDot(at: place, zoom: 0.5)
+        known.clock.advance(3)
+        XCTAssertEqual(strokes(known), [dot], "the ink was here: the canvas's own")
+        let writing = ItemDragRig(layout: day, pages: [InkPage(pageId: day.pageId)])
+        writing.controller.penDown()
+        writing.controller.takeLateDot(at: place, zoom: 0.5)
+        let line = try ink(writing, on: day, at: place, dx: 80, ago: 0)
+        writing.clock.advance(3)
+        XCTAssertEqual(strokes(writing), [line], "a line")
+        let none = ItemDragRig(layout: day, pages: [InkPage(pageId: day.pageId)])
+        none.controller.penDown()
+        none.controller.takeLateDot(at: place, zoom: 0.5)
+        for _ in 0..<PaperItemDragController.inkTapWaits { none.clock.advance(0.4) }
+        XCTAssertEqual(none.clock.waiting, 0)
+        let later = try ink(none, on: day, at: place, ago: 0)
+        none.clock.advance(3)
+        XCTAssertEqual(strokes(none), [later], "a dot of later")
+        XCTAssertEqual(known.writes + writing.writes + none.writes, [])
+        // The screen asks for it where a card opens under a writing finger, before the card.
+        let code = try Self.code(Self.screen)
+        XCTAssertTrue(code.contains("if target.opensCard, let tap = flipCard.anchor, PaperItemRouting.inkWait(tool: tool, allowFinger: allowFinger, readOnly: readOnly, doubleTap: false) != nil { itemDrag.takeLateDot(at: tap.paper, zoom: tap.zoom) } switch target {"))
+    }
+
     func testThePhoneMayDrawAtItsFullRate() throws {
         let project = try String(contentsOf: Self.repository.appendingPathComponent("project.yml"), encoding: .utf8)
         let app = try XCTUnwrap(project.range(of: "\n  TegakiCalendar:\n")), info = try XCTUnwrap(project.range(of: "\n    info:\n", range: app.upperBound..<project.endIndex))

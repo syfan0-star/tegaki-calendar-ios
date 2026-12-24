@@ -711,6 +711,19 @@ final class PaperItemDragController: ObservableObject {
         }
     }
 
+    /// 1.8 (docs/R1_8_CONTRACT.md §3.2): a tap of a writing finger at `point` opened a card before PencilKit handed over the ink of that
+    /// touch (always on the day page, which waits for no double tap; elsewhere on a busy device). The canvas took away the dots it knew;
+    /// this one goes when it comes, with no step of ↶. Every other dot and every line stays.
+    func takeLateDot(at point: CGPoint, zoom: CGFloat) {
+        guard inkAtPenDown == inkCount, let layout else { return }
+        let span = layout as? SpanLayout
+        guard let place = span == nil ? (pageId: layout.pageId, local: point) : span?.eventTarget(at: point) else { return }
+        let since = nowMs - Int64((Self.inkTapTouch + Self.inkTapHeld) * 1_000)
+        dropInkTap()
+        waitForInk(InkTap(pageId: place.pageId, itemId: "", point: place.local, zoom: max(zoom, 0.0001), since: since, dotSince: since, opens: false),
+                   after: Self.inkTapWait, waits: Self.inkTapWaits - 1)
+    }
+
     private func waitForInk(_ tap: InkTap, after seconds: TimeInterval, waits: Int) {
         inkTap = tap
         inkTapTimer = clock.schedule(after: seconds) { [weak self] in

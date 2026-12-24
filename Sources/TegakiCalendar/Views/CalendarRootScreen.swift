@@ -4920,6 +4920,11 @@ extension CalendarRootScreen {
     /// `ReliefCanvasWiring.open`: an event's or a day's card (true), nothing after the Pencil, a hold or a double tap (true);
     /// anything else is the screen's tap as before (false).
     private func reliefOpen(_ target: ReliefTarget, joined: Bool) -> Bool {
+        // The dot of this very tap that PencilKit has not handed over yet (the day page; a busy device): it goes when it comes (§3.2).
+        if target.opensCard, let tap = flipCard.anchor,
+           PaperItemRouting.inkWait(tool: tool, allowFinger: allowFinger, readOnly: readOnly, doubleTap: false) != nil {
+            itemDrag.takeLateDot(at: tap.paper, zoom: tap.zoom)
+        }
         switch target {
         case .quiet:
             return true

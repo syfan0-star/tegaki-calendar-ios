@@ -19,7 +19,8 @@ import XCTest
 ///    day with contents, and it stays.
 /// 4. `testTheDayCardsEventGoesBackToTheDayAndEdits`: 10/8's card, 「開く ›」 of its event → `card.event` over it; 「‹ 10月8日」 → `card.day`;
 ///    again 「開く ›」, 「予定を編集」 → the sheet, 「キャンセル」 → the event's card is still there.
-/// 5. `testWithTheFingerWritingAPressThatOpensACardLeavesNoDot` (iPhone, 「指でも書く」 on): 1's press → card → × → the paper's strokes as before.
+/// 5. `testWithTheFingerWritingAPressThatOpensACardLeavesNoDot` (iPhone, 「指でも書く」 on): 1's press → card → × → the paper's strokes as before;
+///    the same on the day of 10/7, whose card comes before PencilKit's ink (it waits for no second tap).
 /// 6. `testADateOfTheWeeksHeaderOpensTheDay`: a press on 10/8 in the header → that day's page, no card (a press that did not swipe is passed on).
 @MainActor
 final class ReliefCardUITests: ReliefUITestCase {
@@ -113,15 +114,22 @@ final class ReliefCardUITests: ReliefUITestCase {
 
     func testWithTheFingerWritingAPressThatOpensACardLeavesNoDot() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the iPhone's form (§5.5)")
-        let app = launch(page: "week", at: Paper.weekAfternoon, fingerWrites: true)
-        defer { app.terminate() }
-        // The paper as the press found it (a press the machine held leaves its own dot, `press`).
-        let before = try press(app, settled(app), Paper.week(column: 2, hour: 14.5), "歯科")
-        try landed(app, .event)
-        try pressButton(app, Ids.close, "×")
-        gone(app, .event)
-        let after = try settled(app)
-        XCTAssertEqual(after.strokes, before.strokes, "no dot of the press is left: \(after.trace)")
+        for (page, corner, event) in [("week", Paper.weekAfternoon, Paper.week(column: 2, hour: 14.5)), ("day", Paper.dayMorning, Paper.day(hour: 14.5))] {
+            let app = launch(page: page, at: corner, fingerWrites: true)
+            defer { app.terminate() }
+            // The paper as the press found it (a press the machine held leaves its own dot, `press`).
+            let before = try press(app, settled(app), event, "歯科")
+            try landed(app, .event)
+            var now: ReliefUIScreen?
+            let clean = wait(.tap) {
+                now = self.look(app)
+                return now?.strokes == before.strokes
+            }
+            XCTAssertTrue(clean, "no dot of the press is left on the \(page)'s paper: \(before.strokes) -> \(now?.strokes ?? "-") (\(now?.trace ?? "-"))")
+            try pressButton(app, Ids.close, "×")
+            gone(app, .event)
+            XCTAssertEqual(try settled(app).strokes, before.strokes, "nor after the card closed")
+        }
     }
 
     func testADateOfTheWeeksHeaderOpensTheDay() throws {
@@ -269,6 +277,7 @@ class ReliefUITestCase: XCTestCase {
     /// (`--screenshot-offset`) that bring what a test presses on an iPhone's screen.
     enum Paper {
         static let weekAfternoon = CGPoint(x: 400, y: 1000)
+        static let dayMorning = CGPoint(x: 0, y: 1000)
         static let monthFirstRows = CGPoint(x: 560, y: 60)
         /// The week's row all day: 10/6 (no all-day event).
         static let weekTuesday = CGPoint(x: 220, y: 0)
@@ -279,6 +288,11 @@ class ReliefUITestCase: XCTestCase {
 
         static func week(column: Int, hour: CGFloat) -> CGPoint {
             CGPoint(x: weekX(column: column), y: hour * 80)
+        }
+
+        /// In the events' column of the day.
+        static func day(hour: CGFloat) -> CGPoint {
+            CGPoint(x: 300, y: hour * 100)
         }
 
         /// `down`: the share of the row's height.
