@@ -128,6 +128,39 @@ struct ReliefPixels {
         ctx.fill(upwards ? CGRect(x: rect.minX, y: -rect.maxY, width: rect.width, height: rect.height) : rect)
     }
 
+    /// The radii of a rectangle's corners (px).
+    struct Corners: Equatable {
+        var topLeft: CGFloat
+        var topRight: CGFloat
+        var bottomRight: CGFloat
+        var bottomLeft: CGFloat
+
+        func grown(by d: CGFloat) -> Corners {
+            Corners(topLeft: topLeft + d, topRight: topRight + d, bottomRight: bottomRight + d, bottomLeft: bottomLeft + d)
+        }
+    }
+
+    /// Inside `paint`: a line `width` wide along `rect` (pixels, the middle of the line) in the current stroke colour.
+    func stroke(_ rect: CGRect, corners: Corners, width: CGFloat) {
+        func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: upwards ? -y : y) }
+        let path = CGMutablePath()
+        path.move(to: at(rect.minX, rect.midY))
+        path.addArc(tangent1End: at(rect.minX, rect.minY), tangent2End: at(rect.midX, rect.minY), radius: corners.topLeft)
+        path.addArc(tangent1End: at(rect.maxX, rect.minY), tangent2End: at(rect.maxX, rect.midY), radius: corners.topRight)
+        path.addArc(tangent1End: at(rect.maxX, rect.maxY), tangent2End: at(rect.midX, rect.maxY), radius: corners.bottomRight)
+        path.addArc(tangent1End: at(rect.minX, rect.maxY), tangent2End: at(rect.minX, rect.midY), radius: corners.bottomLeft)
+        path.closeSubpath()
+        ctx.setLineWidth(width)
+        ctx.addPath(path)
+        ctx.strokePath()
+    }
+
+    /// Inside `paint`: from here on only what lies in `place` and not in `hole` (pixels) is drawn.
+    func clip(outside hole: CGRect, in place: CGRect) {
+        for rect in [place.union(hole), hole] { ctx.addRect(upwards ? CGRect(x: rect.minX, y: -rect.maxY, width: rect.width, height: rect.height) : rect) }
+        ctx.clip(using: .evenOdd)
+    }
+
     /// Inside `paint`: `image`, one of its pixels on each of `rect`'s.
     func draw(_ image: CGImage, in rect: CGRect) {
         if upwards {
@@ -220,6 +253,8 @@ final class ReliefPicture {
             /// The line around the face; 0 wide: none.
             var edge: UInt32
             var edgeWidth: CGFloat
+            /// How far outside the face the middle of that line lies.
+            var edgeShift: CGFloat = 0
             /// The light at the face's top.
             var light: CGFloat = 0
             /// The event's own colour down the left of the face.
@@ -288,7 +323,7 @@ final class ReliefPicture {
     private static func corners(_ look: Look) -> (side: Int, top: Int, bottom: Int) {
         let r = look.corner, slab = look.slab, edge = slab?.edgeWidth ?? 0
         // UIKit's curve begins further from the corner than its radius says.
-        let curve = slab?.square == nil ? r : r * 1.6
+        let curve = (slab?.square == nil ? r : r * 1.6) + (slab?.edgeShift ?? 0)
         return (Int(max(curve, look.shade.inset + r, edge, slab?.stripeWidth ?? 0).rounded(.up)) + 1,
                 Int(max(curve, look.shade.reach + r, edge, slab?.light ?? 0).rounded(.up)) + 1,
                 Int((curve + (slab?.thickness ?? 0) + edge).rounded(.up)) + 1)
@@ -301,6 +336,7 @@ final class ReliefPicture {
             var slab = slab
             slab.thickness = whole(slab.thickness)
             slab.edgeWidth = whole(slab.edgeWidth)
+            slab.edgeShift = whole(slab.edgeShift)
             slab.light = whole(slab.light)
             slab.stripeWidth = slab.stripeWidth.rounded()
             return slab
@@ -314,11 +350,11 @@ final class ReliefPicture {
     }
 
     init(_ look: Look) {
-        let corners = Self.corners(look), out = Int(((look.slab?.edgeWidth ?? 0) / 2).rounded(.up))
+        let corners = Self.corners(look), shift = look.slab?.edgeShift ?? 0, line = shift + (look.slab?.edgeWidth ?? 0) / 2, out = Int(line.rounded(.up))
         left = max(out, Int(look.shade.side.rounded(.up)))
         right = left
         top = out
-        bottom = Int(look.shade.reach.rounded(.up))
+        bottom = Int((shift > 0 ? max(look.shade.reach, line - (look.slab?.thickness ?? 0)) : look.shade.reach).rounded(.up))
         let slab = CGSize(width: look.width ?? corners.side * 2 + 1, height: look.height ?? corners.top + corners.bottom + 1)
         let width = left + Int(slab.width) + right, height = top + Int(slab.height) + bottom
         let pixels = Self.draw(look, slab: slab, at: CGPoint(x: left, y: top), width: width, height: height)
@@ -465,7 +501,7 @@ final class ReliefPicture {
             ctx.translateBy(x: origin.x, y: CGFloat(height) - origin.y)
             ctx.scaleBy(x: 1, y: -1)
             let face = CGRect(x: 0, y: 0, width: slab.width, height: max(1, slab.height - shape.thickness)), r = min(look.corner, face.width / 2, face.height / 2)
-            func rounded(_ rect: CGRect) -> CGPath {
+            func rounded(_ rect: CGRect, _ r: CGFloat) -> CGPath {
                 guard let square = shape.square else { return CGPath(roundedRect: rect, cornerWidth: min(r, rect.width / 2), cornerHeight: min(r, rect.height / 2), transform: nil) }
                 let corners = UIRectCorner(rawValue: square)
                 return PaperText.roundedPath(rect, radius: r, squareLeft: corners.isSuperset(of: [.topLeft, .bottomLeft]), squareRight: corners.isSuperset(of: [.topRight, .bottomRight]),
@@ -474,10 +510,10 @@ final class ReliefPicture {
             // The side band is the face again, lower by the thickness: a sheet of even thickness, round its corners too.
             if shape.thickness > 0 {
                 ctx.setFillColor(color(shape.side))
-                ctx.addPath(rounded(face.offsetBy(dx: 0, dy: slab.height - face.maxY)))
+                ctx.addPath(rounded(face.offsetBy(dx: 0, dy: slab.height - face.maxY), r))
                 ctx.fillPath()
             }
-            let path = rounded(face)
+            let path = rounded(face, r), shift = shape.edgeShift
             ctx.setFillColor(color(shape.face))
             ctx.addPath(path)
             ctx.fillPath()
@@ -496,7 +532,7 @@ final class ReliefPicture {
             if shape.edgeWidth > 0 {
                 ctx.setStrokeColor(color(shape.edge))
                 ctx.setLineWidth(shape.edgeWidth)
-                ctx.addPath(path)
+                ctx.addPath(shift > 0 ? rounded(face.insetBy(dx: -shift, dy: -shift), r + shift) : path)
                 ctx.strokePath()
             }
         }

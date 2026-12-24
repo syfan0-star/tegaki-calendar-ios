@@ -525,36 +525,6 @@ final class ReliefShadeTests: XCTestCase {
         XCTAssertEqual(middles, 12 * 400)
     }
 
-    /// What is drawn around a day's slab, today's ring on the year, starts from the slab as it is drawn, on whole pixels: the cell for it
-    /// is moved by half a pixel at most, and not at all where the day is flat.
-    func testTheCellOfTodaysRingLiesOnTheSlabsPixels() throws {
-        var moved = 0
-        for (zoom, scale) in zooms(.year) + [(1.37, 2), (0.71, 3)] {
-            for i in 0..<12 {
-                let cell = CGRect(x: 40.2 + CGFloat(i) * 83.7, y: 13.1 + CGFloat(i) * 31.4, width: 83.7, height: 31.4), pixel = 1 / (zoom * scale)
-                _ = try bitmap(CGSize(width: 4, height: 4), scale: scale) { ctx in
-                    ctx.scaleBy(x: zoom, y: zoom)
-                    let pixels = ReliefPixels(ctx)
-                    XCTAssertEqual(ReliefSlabPlan.laid(cell, level: .flat, kind: .year, on: pixels), cell)
-                    for level in Self.levels {
-                        let laid = ReliefSlabPlan.laid(cell, level: level, kind: .year, on: pixels), what = "\(level) \(i) at \(zoom) × \(scale)"
-                        guard let (face, band) = ReliefSlabPlan.geometry(cell: laid, level: level, kind: .year),
-                              let drawn = ReliefSlabPlan.make([.init(cell: cell, level: level)], kind: .year, zoom: zoom, scale: scale).looks(in: pixels).first?.place else { return XCTFail(what) }
-                        let slab = face.union(band), place = pixels.units(drawn)
-                        for (one, two) in [(slab.minX, place.minX), (slab.minY, place.minY), (slab.maxX, place.maxX), (slab.maxY, place.maxY)] {
-                            XCTAssertEqual(one, two, accuracy: 0.0001, what)
-                        }
-                        for (one, two) in [(laid.minX, cell.minX), (laid.minY, cell.minY), (laid.maxX, cell.maxX), (laid.maxY, cell.maxY)] {
-                            XCTAssertEqual(one, two, accuracy: pixel * 0.51, what)
-                            if abs(one - two) > pixel * 0.2 { moved += 1 }
-                        }
-                    }
-                }
-            }
-        }
-        XCTAssertGreaterThan(moved, 100)
-    }
-
     /// The page's lines, filled as rectangles, lie where the flat page strokes them: the same pixels, as wide, as light.
     func testTheRulesAreTheFlatPagesLines() throws {
         let size = CGSize(width: 90, height: 70), color = UIColor(red: 0.2, green: 0.3, blue: 0.1, alpha: 1)

@@ -164,15 +164,6 @@ struct ReliefSlabPlan {
         return (face, ReliefThinForm.sideBand(face: face, thickness: thickness))
     }
 
-    /// `cell` moved and sized, by half a pixel at most, so that `geometry` gives its slab where it is drawn: on whole pixels.
-    @MainActor
-    static func laid(_ cell: CGRect, level: ReliefLevel, kind: PageKind, on pixels: ReliefPixels) -> CGRect {
-        guard let (face, band) = geometry(cell: cell, level: level, kind: kind) else { return cell }
-        let slab = face.union(band), laid = pixels.snapped(slab)
-        return CGRect(x: cell.minX + laid.minX - slab.minX, y: cell.minY + laid.minY - slab.minY,
-                      width: cell.width + laid.width - slab.width, height: cell.height + laid.height - slab.height)
-    }
-
     /// The plan of `slabs` on a page of `kind` at `zoom` on a screen of `scale` pixels a point, with the year's `grains`
     /// (each a circle and its colour).
     static func make(_ slabs: [Slab], kind: PageKind, zoom: CGFloat, scale: CGFloat, increasedContrast: Bool = false,
@@ -416,7 +407,7 @@ enum ReliefPaper {
             ctx.setAlpha(alpha)
             let square: UIRectCorner = [bar.continuesLeft ? [.topLeft, .bottomLeft] : [], bar.continuesRight ? [.topRight, .bottomRight] : []]
             let face = drawBarSlab(pixels, frame: frame, kind: .month, tint: tint, square: square, corner: 4, stripe: bar.continuesLeft ? 0 : eventStripe,
-                                   relief: relief, zoom: zoom, visible: visible)
+                                   letters: barFont.lineHeight, relief: relief, zoom: zoom, visible: visible)
             let pad = size * 0.4
             let textRect = CGRect(x: face.minX + pad + (bar.continuesLeft ? 0 : eventStripe), y: face.minY,
                                   width: face.width - 2 * pad - (bar.continuesLeft ? 0 : eventStripe), height: face.height)
@@ -476,7 +467,9 @@ enum ReliefPaper {
 
     /// What an all-day bar or a year chip in `frame` covers when it is drawn (lu): the slab, its edge and its shadow.
     static func barPlace(_ frame: CGRect, kind: PageKind, relief: ReliefStyle, zoom: CGFloat) -> CGRect {
-        let slab = slabPlace(frame, relief: relief, zoom: zoom)
+        // Its line can lie wholly outside (`barLine`): the other half of it too.
+        let more = relief.increasedContrast ? edgeReach(relief, zoom: zoom) : 0
+        let slab = slabPlace(frame, relief: relief, zoom: zoom).insetBy(dx: -more, dy: -more)
         guard !relief.reduceTransparency else { return slab }
         return slab.union(barShade(frame: frame, kind: kind).place(under: frame, slack: pixelSlack(zoom)))
     }
@@ -492,20 +485,32 @@ enum ReliefPaper {
 
     /// A thin slab of an all-day bar or a year chip in `frame`: the side band below, the face in the tint, the event's stripe on
     /// the left (0: none, on a side that continues), the edge, the shadow. It is one small picture for all of a size and a colour.
-    /// Returns the face.
+    /// `letters`: how high the line of its title is (lu); nil: it has none. Returns the face.
     @discardableResult
     static func drawBarSlab(_ pixels: ReliefPixels, frame: CGRect, kind: PageKind, tint: ReliefInk.Tint, square: UIRectCorner, corner: CGFloat, stripe: CGFloat,
-                            relief: ReliefStyle, zoom: CGFloat, visible: CGRect) -> CGRect {
+                            letters: CGFloat? = nil, relief: ReliefStyle, zoom: CGFloat, visible: CGRect) -> CGRect {
         let thickness = min(barThickness, frame.height * 0.2), scale = pixels.scale, place = pixels.pixels(frame)
+        let line = barLine(kind, room: letters.map { (frame.height - thickness - $0) / 2 }, relief: relief, zoom: zoom, scale: scale)
         let shade = barShade(frame: frame, kind: kind), edge = ReliefPicture.packed(tint.edge)
-        let slab = ReliefPicture.Look.Slab(thickness: thickness * scale, face: ReliefPicture.packed(tint.face), side: edge, edge: edge,
-                                           edgeWidth: edgeReach(relief, zoom: zoom) * 2 * scale, stripe: ReliefPicture.packed(tint.event),
+        let slab = ReliefPicture.Look.Slab(thickness: line.isMoved ? (thickness * scale).rounded(.down) : thickness * scale, face: ReliefPicture.packed(tint.face), side: edge,
+                                           edge: edge, edgeWidth: line.inside + line.outside, edgeShift: (line.outside - line.inside) / 2, stripe: ReliefPicture.packed(tint.event),
                                            stripeWidth: stripe * scale, square: square.rawValue)
         let look = ReliefPicture.look(corner: min(corner * scale, place.width / 2, place.height / 2),
                                       shade: relief.reduceTransparency ? ReliefShade(reach: 0, strength: 0) : ReliefShade(reach: shade.reach * scale, strength: shade.strength),
                                       slab: slab, size: place.size)
         pixels.paint { ReliefPictures.picture(look).draw(place, in: pixels, visible: visible) }
         return CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: frame.height - thickness)
+    }
+
+    /// The line around a bar's or a chip's face (px): how far it reaches into the face and out of it. Half of it each way; but the dark line of
+    /// 「コントラストを上げる」 has the colour of the letters, and where it would touch them it moves out of the face: in only as far as they
+    /// leave free above and below them (`room`, lu; nil: no letters), out as far as the gap to the next one holds with a pixel left over.
+    /// The side band below, in the same colour, is then whole pixels, so none of it lies in the letters' last row.
+    static func barLine(_ kind: PageKind, room: CGFloat?, relief: ReliefStyle, zoom: CGFloat, scale: CGFloat) -> (inside: CGFloat, outside: CGFloat, isMoved: Bool) {
+        let half = edgeReach(relief, zoom: zoom) * scale
+        guard relief.increasedContrast, let room, room * scale < half else { return (half, half, false) }
+        let inside = max(0, (room * scale).rounded(.down)), gap = (kind == .year ? PaperSpec.yearLaneGap : PaperSpec.allDayGap) * scale
+        return (inside, min(2 * half - inside, max(1, gap.rounded(.down) - 1)), true)
     }
 
     /// The stripe in the event's own colour down the left of the face `path` of `slab` (which lies on whole pixels): the face again,
@@ -573,14 +578,11 @@ enum ReliefPaper {
         yearPlan(layout, relief: relief, dirty: dirty, zoom: zoom, scale: scale).draw(in: ctx, dirty: dirty)
 
         // 1. The tints and the hatch.
-        var todayFrame: CGRect?
         for label in layout.dateLabels {
             guard let cell = layout.cells[.yearDay(month: label.day.month, day: label.day.day)], cell.intersects(dirty) else { continue }
             let tint: UIColor?
             if label.isToday {
                 tint = PaperPalette.todayTintStrong
-                // Today's ring lies on the pixels its slab lies on.
-                todayFrame = ReliefSlabPlan.laid(cell, level: relief.dayLevels[label.day] ?? .flat, kind: .year, on: ReliefPixels(ctx))
             } else if label.tone == .sundayOrHoliday {
                 tint = PaperPalette.sunTint
             } else if label.tone == .saturday {
@@ -611,12 +613,11 @@ enum ReliefPaper {
         }
         rules.addVertical(x: gutter, from: 0, to: height)
         rules.fill(ctx, ReliefInk.lineStrong)
-        if let frame = todayFrame {
-            ctx.setStrokeColor(ReliefInk.accent.cgColor)
-            ctx.setLineWidth(1.5 / zoom)
-            let level = layout.dateLabels.first { $0.isToday }.flatMap { relief.dayLevels[$0.day] } ?? .flat
-            ctx.addPath(todayRing(cell: frame, level: level, zoom: zoom))
-            ctx.strokePath()
+        let pixels = ReliefPixels(ctx), visible = pixels.covering(dirty)
+        if let today = layout.dateLabels.first(where: { $0.isToday })?.day, let cell = layout.cells[.yearDay(month: today.month, day: today.day)],
+           cell.insetBy(dx: -dayMargin(.year) - 1 / zoom, dy: -dayMargin(.year) - 1 / zoom).intersects(dirty) {
+            todayRing(cell: cell, level: relief.dayLevels[today] ?? .flat, chips: layout.chips.filter { $0.day == today }, page: layout.size, relief: relief, zoom: zoom,
+                      on: pixels).draw(in: pixels)
         }
 
         // 3. The gutter's numbers.
@@ -673,7 +674,6 @@ enum ReliefPaper {
         // 5. The chips as thin slabs in the event's tint, the link band in the event's colour.
         let chipSize = PaperText.fontSize(PaperText.yearChip, zoom: zoom, readable: readable)
         let linkWidth = max(2 / zoom, 4)
-        let pixels = ReliefPixels(ctx), visible = pixels.covering(dirty)
         for chip in layout.chips {
             let frame = chip.frame
             let reach = CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: max(frame.height, (chip.linkToY ?? frame.maxY) - frame.minY))
@@ -685,11 +685,10 @@ enum ReliefPaper {
                 ctx.fill(CGRect(x: frame.minX, y: frame.maxY, width: linkWidth, height: linkToY - frame.maxY))
             }
             let square: UIRectCorner = [chip.continuesUp ? [.topLeft, .topRight] : [], chip.continuesDown ? [.bottomLeft, .bottomRight] : []]
-            let face = drawBarSlab(pixels, frame: frame, kind: .year, tint: tint, square: square, corner: chip.isThin ? 1 : 3, stripe: chip.isThin ? 0 : 2,
-                                   relief: relief, zoom: zoom, visible: visible)
-            let size = chipSize * max(0.1, min(1, chip.fontScale))
+            let size = chipSize * max(0.1, min(1, chip.fontScale)), font = UIFont.systemFont(ofSize: size, weight: .semibold)
+            let face = drawBarSlab(pixels, frame: frame, kind: .year, tint: tint, square: square, corner: chipCorner(chip), stripe: chip.isThin ? 0 : 2,
+                                   letters: font.lineHeight, relief: relief, zoom: zoom, visible: visible)
             guard face.height >= size * 0.8 else { continue }
-            let font = UIFont.systemFont(ofSize: size, weight: .semibold)
             let textPad = size * (chip.isThin ? 0.2 : 0.15)
             let textRect = face.insetBy(dx: textPad, dy: 0).offsetBy(dx: chip.isThin ? 0 : 1, dy: 0)
             if textRect.width > size * 0.6 {
@@ -707,16 +706,64 @@ enum ReliefPaper {
                             increasedContrast: relief.increasedContrast, grains: yearGrains(layout, relief: relief, dirty: dirty))
     }
 
-    /// Today's ring on the year (its line 1.5 pt wide): just inside the cell, or, where today stands on a slab, inside the slab's rounded
-    /// face, so its corners are the slab's.
-    static func todayRing(cell: CGRect, level: ReliefLevel, zoom: CGFloat) -> CGPath {
-        guard let face = ReliefSlabPlan.geometry(cell: cell, level: level, kind: .year)?.face else {
-            return CGPath(rect: cell.insetBy(dx: 1, dy: 1), transform: nil)
+    /// How round a chip's corners are (lu).
+    private static func chipCorner(_ chip: YearChip) -> CGFloat { chip.isThin ? 1 : 3 }
+
+    /// Today's ring on the year (§3.12), on whole pixels: one line around the face of today's slab, with the slab's corners, or around a flat
+    /// today. At the left, the top and the right it grows outwards, into the gap to the next slabs, never on one; at the bottom it lies on
+    /// the face's lower edge, so that the side band and the shade are seen below it. It is 1.5 pt wide, or as much as the gap holds. The day's
+    /// words and chips are never under it: where one is nearer than the slab's edge, the ring goes round it.
+    struct TodayRing {
+        /// What the line encloses (px) and how wide it is.
+        var inner: CGRect
+        var width: CGFloat
+        /// The radii of its inner corners (px).
+        var corners: ReliefPixels.Corners
+        /// The words and the chips (px), where the gap has not one pixel for the line beside one of them: nothing of it is drawn there.
+        var spared: [CGRect]
+
+        @MainActor
+        func draw(in pixels: ReliefPixels) {
+            pixels.paint {
+                for place in spared { pixels.clip(outside: place, in: inner.insetBy(dx: -width, dy: -width)) }
+                pixels.ctx.setStrokeColor(ReliefInk.accent.cgColor)
+                pixels.stroke(inner.insetBy(dx: -width / 2, dy: -width / 2), corners: corners.grown(by: width / 2), width: width)
+            }
         }
-        let half = 0.75 / max(zoom, 0.0001), ring = face.insetBy(dx: half, dy: half)
-        guard ring.width > 0, ring.height > 0 else { return CGPath(rect: cell.insetBy(dx: 1, dy: 1), transform: nil) }
-        let corner = max(0, min(dayCorner(.year) - half, ring.width / 2, ring.height / 2))
-        return CGPath(roundedRect: ring, cornerWidth: corner, cornerHeight: corner, transform: nil)
+    }
+
+    /// The words of a year's cell are this far below its top (lu) in every language: `yearPad` and the room over the tallest letters.
+    static let yearWordsTop: CGFloat = 5
+
+    /// `chips`: today's. `page`: the page's size (the line stays on it where the slab leaves the room).
+    static func todayRing(cell: CGRect, level: ReliefLevel, chips: [YearChip], page: CGSize, relief: ReliefStyle, zoom: CGFloat, on pixels: ReliefPixels) -> TodayRing {
+        let margin = dayMargin(.year), scale = pixels.scale, slab = pixels.pixels(cell.insetBy(dx: margin, dy: margin))
+        let thickness = ReliefSlabPlan.geometry(cell: cell, level: level, kind: .year)?.band.height ?? 0
+        let face = CGRect(x: slab.minX, y: slab.minY, width: slab.width, height: max(1, slab.height - (thickness * scale).rounded(.down)))
+        // As far as the next slabs' edges and the page's, and what stays clear of the line.
+        let hair = 0.01 / scale, paper = pixels.covering(CGRect(origin: .zero, size: page).insetBy(dx: hair, dy: hair))
+        let room = pixels.pixels(cell.insetBy(dx: -margin, dy: -margin)).intersection(paper)
+        let edge = barLine(.year, room: 0, relief: relief, zoom: zoom, scale: scale).outside.rounded(.up)
+        let words = pixels.covering(CGRect(x: cell.minX + PaperSpec.yearPad + hair, y: cell.minY + yearWordsTop + hair, width: PaperSpec.yearPad, height: PaperSpec.yearPad))
+        let kept = [words] + chips.map { pixels.pixels($0.frame).insetBy(dx: -edge, dy: -edge) }, clear = kept.dropFirst().reduce(words) { $0.union($1) }
+
+        let least = min(clear.minX - room.minX, clear.minY - room.minY, room.maxX - clear.maxX, room.maxY - clear.maxY)
+        let width = max(1, min((1.5 * scale / max(zoom, 0.0001)).rounded(.down), (2 * margin * scale).rounded(.down), least))
+        let left = min(clear.minX, max(face.minX, room.minX + width)), top = min(clear.minY, max(face.minY, room.minY + width))
+        let right = max(clear.maxX, min(face.maxX, room.maxX - width)), bottom = max(clear.maxY, face.maxY - width)
+        var inner = CGRect(x: left, y: top, width: right - left, height: bottom - top)
+        if least < 1 { inner = inner.intersection(room.insetBy(dx: width, dy: width)) }
+
+        // As round as the slab, less where a corner would cut a number's or the lowest chip's.
+        let round = min(dayCorner(.year) * scale, face.width / 2, face.height / 2)
+        func most(_ dx: CGFloat, _ dy: CGFloat, own: CGFloat) -> CGFloat {
+            let dx = max(0, dx), dy = max(0, dy)
+            return min(round, dx + dy + max(0, own - 1) + (2 * dx * dy).squareRoot())
+        }
+        let lowest = chips.max { $0.frame.maxY < $1.frame.maxY }, own = lowest.map { $0.continuesDown ? 0 : chipCorner($0) * scale } ?? 0
+        let corners = ReliefPixels.Corners(topLeft: most(words.minX - inner.minX, words.minY - inner.minY, own: 0), topRight: round,
+                                           bottomRight: lowest == nil ? round : most(inner.maxX - clear.maxX, inner.maxY - clear.maxY, own: own), bottomLeft: round)
+        return TodayRing(inner: inner, width: width, corners: corners, spared: least < 1 ? kept : [])
     }
 
     /// `YearPaper`'s hatch of a date that does not exist (the same pattern and colours: the hatch is not a relief colour).
