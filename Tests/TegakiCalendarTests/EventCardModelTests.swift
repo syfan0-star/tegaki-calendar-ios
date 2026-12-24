@@ -2,6 +2,7 @@ import XCTest
 import Foundation
 import InkModel
 import Layout
+import UIKit
 @testable import TegakiCalendar
 
 /// 1.8 (docs/R1_8_CONTRACT.md §3.7, §5.4; role D): the event card's pure parts — the chips, 「いまここ」, the times of a
@@ -76,6 +77,47 @@ final class EventCardModelTests: XCTestCase {
         XCTAssertEqual(CardMemoText.shown(memo.blocks.filter { $0.kind == .blank }), [])
     }
 
+    /// The lines of the memo lie 1.85 of the text's size apart, in every script, with 0.35 of it after a paragraph and an item (§3.7);
+    /// the words of a line lie as far under its top as the jump and 「いまここ」 count on.
+    func testTheMemosLines() throws {
+        let body = UIFont.preferredFont(forTextStyle: .body), size = body.pointSize
+        func lines(_ text: String, width: CGFloat = 300) throws -> [CGFloat] {
+            // As the card sets it (`makeUIView`).
+            let view = UITextView(frame: CGRect(x: 0, y: 0, width: width, height: 1_000))
+            view.isScrollEnabled = false
+            view.textContainerInset = .zero
+            view.textContainer.lineFragmentPadding = 0
+            view.attributedText = CardMemoText.attributed(CardMemo(text: text, locale: ja).blocks)
+            view.layoutIfNeeded()
+            var tops: [CGFloat] = []
+            let layout = try XCTUnwrap(view.textLayoutManager)
+            layout.enumerateTextLayoutFragments(from: nil, options: .ensuresLayout) { fragment in
+                tops += fragment.textLineFragments.map { fragment.layoutFragmentFrame.minY + $0.typographicBounds.minY }
+                return true
+            }
+            return tops
+        }
+        for text in ["会議の前に名札と名簿を確かめて、受付の机を入口の右へ動かす。飲み物は十時に届く。",
+                     "Put the name cards and the list on the table by the door before the meeting begins, then move the desk.",
+                     "\u{4F1A}\u{8BAE}\u{524D}\u{8BF7}\u{786E}\u{8BA4}\u{540D}\u{724C}\u{548C}\u{540D}\u{5355}\u{FF0C}\u{628A}\u{63A5}\u{5F85}\u{684C}\u{79FB}\u{5230}\u{5165}\u{53E3}\u{7684}\u{53F3}\u{8FB9}\u{3002}\u{996E}\u{6599}\u{5341}\u{70B9}\u{5230}"] {
+            let tops = try lines(text)
+            XCTAssertGreaterThanOrEqual(tops.count, 2, text)
+            for (a, b) in zip(tops, tops.dropFirst()) { XCTAssertEqual(b - a, size * 1.85, accuracy: 0.5, text) }
+        }
+        let list = try lines("はじめ\n・名札\n・名簿")
+        XCTAssertEqual(list.count, 3)
+        for (a, b) in zip(list, list.dropFirst()) { XCTAssertEqual(b - a, size * (1.85 + 0.35), accuracy: 1) }
+        // An empty line stays as high as its letters.
+        let empty = try lines("はじめ\n\n続き")
+        XCTAssertEqual(empty.count, 3)
+        XCTAssertEqual(empty[2] - empty[1], body.lineHeight, accuracy: 4)
+        // The words' own height at the foot of the line: the room above them is what a jump leaves out.
+        let memo = CardMemo(text: "■ 準備\nHello", locale: ja)
+        XCTAssertEqual(CardMemoText.down(blocksAt: 1, of: memo), size * 1.85 - body.leading - body.lineHeight, accuracy: 0.01)
+        let headline = UIFont.preferredFont(forTextStyle: .headline)
+        XCTAssertEqual(CardMemoText.down(blocksAt: 0, of: memo), headline.pointSize * 1.85 - headline.leading - headline.lineHeight, accuracy: 0.01)
+    }
+
     func testTheReadingTime() {
         let japanese = CardMemo(text: String(repeating: "あ", count: 1398), locale: ja)
         XCTAssertEqual(japanese.characterCount, 1398)
@@ -126,7 +168,8 @@ final class EventCardModelTests: XCTestCase {
         XCTAssertEqual(model.state, .done)
         let memoChip = L.format("card.memo.chip", L.plural("card.memo.characters", count: 1398, DateText.number(1398, L.language)),
                                 L.plural("card.memo.minutes", count: 3, L.count(3)))
-        XCTAssertEqual(model.chipTexts, ["仕事", EventRepeatSection.pickName(.weekly), L.text("card.chip.done"), memoChip])
+        XCTAssertEqual(model.facts.calendarTitle, "仕事", "the calendar has its own line, no chip")
+        XCTAssertEqual(model.chipTexts, [EventRepeatSection.pickName(.weekly), L.text("card.chip.done"), memoChip])
         XCTAssertEqual(model.details, [.repeats(EventRepeatSection.pickName(.weekly))])
         XCTAssertEqual(model.timeText, "10:00 \u{2013} 11:00")
         XCTAssertEqual(model.dateText, DateText.dayTitle(day, L.language))

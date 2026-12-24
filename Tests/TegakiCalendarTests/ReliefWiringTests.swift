@@ -173,7 +173,7 @@ final class ReliefWiringTests: XCTestCase {
                              ("ReliefTip.swift", "fingerWrites || !ReliefFeatures.stopUp ? nil : L.text("),
                              ("CalendarRootScreen.swift", "paths.band.isOn = { ReliefFeatures.bandInk &&"),
                              ("Card/DayCardView.swift", "if ReliefFeatures.cardInk { VStack(alignment: .leading, spacing: 10) { CardMarginTitle(tools: marginTools)"),
-                             ("Card/EventCardView.swift", "if ReliefFeatures.cardInk { Section { margin()"),
+                             ("Card/EventCardView.swift", "if ReliefFeatures.cardInk { section(CardMarginTitle(tools: marginTools)) { margin()"),
                              ("Card/DayCardView.swift", "groups: ReliefFeatures.gatherOtherPages ? ink.otherPages : []"),
                              ("Card/CardMapView.swift", "if sample, ReliefFeatures.map {"),
                              ("Card/CardMapView.swift", "guard ReliefFeatures.map, !sample, width > 0 else { return }")] {

@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 
 /// 1.8 (docs/R1_8_CONTRACT.md §3.7, 0r-14; role D): the event card — everything of one event: the time large, the title,
-/// the chips (calendar, repeat, done or now, 「メモ n 字・約 n 分」), the date, the place and the calendar with a small map,
+/// the chips (repeat, done or now, 「メモ n 字・約 n 分」), the date, the place and the calendar with a small map,
 /// the memo as a text to read, 「そばに書いたこと」, the items on the box, the details (URL, alarms, repeat), the margin
 /// (role M's canvas, given by the host) and 「編集」「複製」, with a thin bar of the share read on the left.
 ///
@@ -31,7 +31,6 @@ struct EventCardModel: Equatable {
     }
 
     enum Chip: Equatable {
-        case calendar(title: String, colorHex: String)
         case repeats(String)
         case now
         case done
@@ -39,7 +38,6 @@ struct EventCardModel: Equatable {
 
         var text: String {
             switch self {
-            case .calendar(let title, _): return title
             case .repeats(let text): return text
             case .now: return L.text("card.chip.now")
             case .done: return L.text("card.chip.done")
@@ -72,8 +70,8 @@ struct EventCardModel: Equatable {
         let lastDay = DayKey(max(facts.start, facts.end.addingTimeInterval(facts.allDay ? -1 : 0)), calendar: calendar)
         let isToday = firstDay <= today && today <= lastDay
 
+        // The calendar has its own line under the place, with its colour (once is enough).
         var chips: [Chip] = []
-        if !facts.calendarTitle.isEmpty { chips.append(.calendar(title: facts.calendarTitle, colorHex: facts.colorHex)) }
         let repeatText = Self.repeatText(facts.repeatShown)
         if let repeatText { chips.append(.repeats(repeatText)) }
         switch state {
@@ -198,7 +196,7 @@ struct EventCardView<Margin: View>: View {
     var body: some View {
         if chrome == .hosted {
             // The frame's scroll moves the card (§3.5): the sections in a plain stack, the read bar at the frame's visible top.
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 20) {
                 sections
             }
             .padding(.horizontal, 20)
@@ -220,19 +218,15 @@ struct EventCardView<Margin: View>: View {
         header
         facts
         if let memo = model.memo {
-            Section {
+            section(CardSectionTitle(text: L.text("event.notes"))) {
                 CardMemoReader(memo: memo, nowBlock: model.nowBlock) { minute in
                     actions.goToTime(DayKey(model.facts.start), minute)
                 }
-            } header: {
-                stickyTitle(L.text("event.notes"))
             }
         }
         if !nearby.isEmpty {
-            Section {
+            section(CardSectionTitle(text: L.text("card.nearby"))) {
                 CardInkSection(title: nil, groups: nearby, onShowSource: actions.showSource)
-            } header: {
-                stickyTitle(L.text("card.nearby"))
             }
         }
         if !items.isEmpty {
@@ -240,17 +234,13 @@ struct EventCardView<Margin: View>: View {
                 .cardMark(CardMark.items)
         }
         if !model.details.isEmpty {
-            Section {
+            section(CardSectionTitle(text: L.text("card.section.details"))) {
                 details.cardMark(CardMark.details)
-            } header: {
-                stickyTitle(L.text("card.section.details"))
             }
         }
         if ReliefFeatures.cardInk {
-            Section {
+            section(CardMarginTitle(tools: marginTools)) {
                 margin().cardMark(CardMark.margin)
-            } header: {
-                sticky(CardMarginTitle(tools: marginTools))
             }
         }
         buttons.cardMark(CardMark.end)
@@ -369,19 +359,22 @@ struct EventCardView<Margin: View>: View {
         .padding(.top, 4)
     }
 
-    /// Alone, the pinned header lies on a material over what scrolls under it. In the frame the title is only a title: the frame
-    /// keeps the one being read under its head (`CardHeadingStrip`).
-    private func stickyTitle(_ text: String) -> some View { sticky(CardSectionTitle(text: text)) }
-
+    /// A section, its title 10 pt over its content as on the day's card. In the frame the title is only a title: the frame keeps the one
+    /// being read under its head (`CardHeadingStrip`). Alone, it is pinned, on a material over what scrolls under it.
     @ViewBuilder
-    private func sticky(_ words: some View) -> some View {
-        let title = words
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 4)
+    private func section(_ title: some View, @ViewBuilder content: () -> some View) -> some View {
+        let title = title.frame(maxWidth: .infinity, alignment: .leading)
         if chrome == .hosted {
-            title
+            VStack(alignment: .leading, spacing: 10) {
+                title
+                content()
+            }
         } else {
-            title.background(.regularMaterial)
+            Section {
+                content()
+            } header: {
+                title.padding(.vertical, 4).background(.regularMaterial)
+            }
         }
     }
 }
@@ -472,12 +465,7 @@ private struct EventChipView: View {
     var chip: EventCardModel.Chip
 
     var body: some View {
-        HStack(spacing: 4) {
-            if case .calendar(_, let hex) = chip {
-                CardColorDot(colorHex: hex, size: 8)
-            }
-            Text(chip.text).fixedSize(horizontal: false, vertical: true)
-        }
+        Text(chip.text).fixedSize(horizontal: false, vertical: true)
         .font(.caption.weight(chip == .now ? .bold : .medium))
         .padding(.horizontal, 8)
         .padding(.vertical, 4)

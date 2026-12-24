@@ -7,7 +7,7 @@ import UIKit
 /// (「・」, "- ", "• ", "* ": hanging indent) and paragraphs; the table of contents when there are 4 headings or more; the
 /// times in the text (「10:30」, 「10時30分」 and the forms of `L.locale`'s language), which can be pressed (the card closes
 /// and the day page goes to that time); the reading time; and, for today's event, the section of now (「いまここ」).
-/// `CardMemoReader` is the view: `UITextView`s (one per section) with line spacing 1.85, at most 40 characters a line on
+/// `CardMemoReader` is the view: `UITextView`s (one per section) with lines 1.85 of the text's size apart, at most 40 characters a line on
 /// iPad, the system's data detectors for links and telephone numbers — a touch of the Pencil opens none of them.
 struct CardMemo: Equatable {
     /// The memo as EventKit holds it (white space at both ends left out).
@@ -382,22 +382,27 @@ struct CardMemoReader: View {
     }
 }
 
-/// One section of the memo in a `UITextView` (read only, selectable): the line spacing of the reading form (1.85), the
+/// One section of the memo in a `UITextView` (read only, selectable): the lines of the reading form (1.85 of the text's size apart), the
 /// times as links of `CardTime.scheme`, data detectors for links and telephone numbers. A link touched by the Pencil does
 /// nothing (the Pencil writes; it does not open things).
 struct CardMemoText: UIViewRepresentable {
     var blocks: [CardMemo.Block]
     var onTime: (Int) -> Void
 
-    /// The reading form's line height (§3.7).
-    static let lineHeight: CGFloat = 1.85
-    /// A heading's words lie this far under the top of its line (the line height grows above the words).
-    static var headingDown: CGFloat { UIFont.preferredFont(forTextStyle: .headline).lineHeight * (lineHeight - 1) }
+    /// From one line to the next, of the text's size (§3.7), and the space after a paragraph or an item.
+    static let linePitch: CGFloat = 1.85
+    static let paragraphGap: CGFloat = 0.35
+    /// The least height of a line of `font`: the font's own leading comes under it, so the two make the pitch.
+    private static func lineHeight(_ font: UIFont) -> CGFloat { font.pointSize * linePitch - font.leading }
+    /// The room over the words in a line of `font`: the words' own height, larger than the size, takes a part of the pitch.
+    private static func down(_ font: UIFont) -> CGFloat { max(0, lineHeight(font) - font.lineHeight) }
+    /// A heading's words lie this far under the top of its line (the line grows above the words).
+    static var headingDown: CGFloat { down(UIFont.preferredFont(forTextStyle: .headline)) }
 
     /// The same for the words of any block of `memo`.
     static func down(blocksAt block: Int, of memo: CardMemo) -> CGFloat {
         guard memo.blocks.indices.contains(block), memo.blocks[block].kind != .heading else { return headingDown }
-        return UIFont.preferredFont(forTextStyle: .body).lineHeight * (lineHeight - 1)
+        return down(UIFont.preferredFont(forTextStyle: .body))
     }
 
     func makeCoordinator() -> Coordinator {
@@ -455,18 +460,19 @@ struct CardMemoText: UIViewRepresentable {
         let heading = UIFont.preferredFont(forTextStyle: .headline)
         for (i, block) in blocks.enumerated() {
             let style = NSMutableParagraphStyle()
-            style.lineHeightMultiple = lineHeight
-            var font = body
+            let font = block.kind == .heading ? heading : body
+            // Of the size, not of the font's line: the same pitch in every script, taller only where a script's own line is.
+            if block.kind != .blank { style.minimumLineHeight = lineHeight(font) }
             switch block.kind {
             case .heading:
-                font = heading
                 style.paragraphSpacingBefore = i == 0 ? 0 : body.pointSize * CardMemoReader.sectionGap
             case .item:
                 let mark = (block.text.prefix(1) as NSString).size(withAttributes: [.font: body]).width
                 style.headIndent = mark + 2
-            case .blank:
-                style.lineHeightMultiple = 1
+                style.paragraphSpacing = body.pointSize * paragraphGap
             case .paragraph:
+                style.paragraphSpacing = body.pointSize * paragraphGap
+            case .blank:
                 break
             }
             let line = NSMutableAttributedString(string: block.text, attributes: [
