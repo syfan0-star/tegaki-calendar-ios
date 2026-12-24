@@ -99,6 +99,9 @@ struct EventEditorSheet: View {
     /// `heightReported` (the open editor's laid-out height) and to nil (the person touched the form: a change of its
     /// values, a scroll, a keyboard).
     @State private var settle: EventDateSettle?
+    /// 1.6.1 (§3.2; docs/R1_6_1.md L21): where the rows the settling scrolls to are on the screen; it is sent again only to
+    /// those out of sight (`scroll`). A reference: a report draws nothing again.
+    @State private var sight = EventDateSightBox()
     /// 1.6.1 (§3.5, 0n-9): the calendar of the date rows' calendars, the repeat's and the time wheels: the form's calendar
     /// with the app's week start (the month page's), made once in `init`.
     private let pickerCalendar: Calendar
@@ -258,6 +261,10 @@ struct EventEditorSheet: View {
                     .onChange(of: openField) { _, open in
                         if let open { scrollToOpen(open, proxy) }
                     }
+                    // 1.6.1 (§3.2; docs/R1_6_1.md L21): the rows and the form say where they are on the screen, so that the
+                    // settling below sends nothing while its rows are in sight.
+                    .environment(\.eventDateSight, sight)
+                    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { sight.now.visible = $0 }
                     // 1.6.1 (§3.2; docs/R1_6_1.md L18): the open editor's height or the form's changed (the calendar got
                     // its height late, the card its size): its least scroll again, while it settles; the person's touch
                     // (a change of the form's values, a scroll of the sheet, a keyboard) ends the settling.
@@ -265,8 +272,12 @@ struct EventEditorSheet: View {
                         settle = settle?.heightReported(field, at: ProcessInfo.processInfo.systemUptime)
                         settleAgain(field, proxy)
                     })
-                    .modifier(EventDateFormWatch(heightChanged: { if let open = openField { settleAgain(open, proxy) } },
-                                                 personScrolled: { settle = nil }))
+                    .modifier(EventDateFormWatch(heightChanged: {
+                        // Not at once: the list may be about to lay itself out again (`EventDateScroll.reportDelay`, L21).
+                        DispatchQueue.main.asyncAfter(deadline: .now() + EventDateScroll.reportDelay) {
+                            if let open = openField { settleAgain(open, proxy) }
+                        }
+                    }, personScrolled: { settle = nil }))
                     .onChange(of: form) { settle = nil }
                     .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
                         settle = nil
@@ -442,6 +453,7 @@ struct EventEditorSheet: View {
         let rows = EventDateRow.pair(form: form, titles: dateTitles, open: openField, locale: L.locale, tap: tapDate)
         return Section {
             rows.start
+                .modifier(EventDateSightReport(id: .startRow))
                 .disabled(fieldsDisabled)
                 .id(EventDateRowID.startRow)
             if openField == .startDay {
@@ -451,6 +463,7 @@ struct EventEditorSheet: View {
                 timeWheel(.startTime, startTimeBinding)
             }
             rows.end
+                .modifier(EventDateSightReport(id: .endRow))
                 .disabled(fieldsDisabled)
                 .id(EventDateRowID.endRow)
             if openField == .endDay {
@@ -460,6 +473,7 @@ struct EventEditorSheet: View {
                 timeWheel(.endTime, endTimeBinding)
             }
             Toggle(L.text("event.allDay"), isOn: allDayBinding)
+                .modifier(EventDateSightReport(id: .allDayRow))
                 .disabled(fieldsDisabled)
                 .id(EventDateRowID.allDayRow)
             if let dateError = dateError {
@@ -644,20 +658,26 @@ struct EventEditorSheet: View {
     }
 
     /// 1.6.1 (§3.2; docs/R1_6_1.md L18): sends the scroll of `field` if it still settles (`EventDateSettle.sendsAgain`: a
-    /// least scroll of the editor that opened, still open, within the window; the person has not touched the form).
+    /// least scroll of the editor that opened, still open, within the window; the person has not touched the form), and only
+    /// to its rows that are out of sight (`scroll`'s `settling`; L21).
     private func sendSettling(_ field: EventDateField, _ proxy: ScrollViewProxy) {
         let target = EventDateField.scrollTarget(open: field, roomy: roomy)
         let now = ProcessInfo.processInfo.systemUptime
         guard let settle, settle.sendsAgain(field, open: openField, target: target, at: now) else { return }
-        scroll(target.ids, anchor: target.anchor, proxy)
+        scroll(target.ids, anchor: target.anchor, proxy, settling: field)
     }
 
     /// 1.6.1 (§3.2): scrolls to `ids` in order, each on the next run loop after the one before (the first after this one):
     /// a Form makes a row it was just given late, so a scroll in the same update can miss it (R21); the second, the tapped
-    /// row, comes after the row under the editor is in sight (DP-6, R26).
-    private func scroll(_ ids: [EventDateRowID], anchor: UnitPoint?, _ proxy: ScrollViewProxy) {
-        guard let first = ids.first else { return }
+    /// row, comes after the row under the editor is in sight (DP-6, R26). `settling` (docs/R1_6_1.md L21), the open editor
+    /// of a settling scroll: only the ones of `ids` that are out of sight are sent (`EventDateSight.missing`), as the list
+    /// can move for a scroll that has nothing to do. Read here, just before the first send and not when it was asked for: a
+    /// height is reported inside the layout that then moves the rows below it.
+    private func scroll(_ ids: [EventDateRowID], anchor: UnitPoint?, _ proxy: ScrollViewProxy, settling field: EventDateField? = nil) {
+        guard !ids.isEmpty else { return }
         DispatchQueue.main.async {
+            let ids = field.map { sight.now.missing(ids, open: $0) } ?? ids
+            guard let first = ids.first else { return }
             proxy.scrollTo(first, anchor: anchor)
             scroll(Array(ids.dropFirst()), anchor: anchor, proxy)
         }
