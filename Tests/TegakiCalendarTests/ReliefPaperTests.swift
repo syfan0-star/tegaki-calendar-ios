@@ -369,9 +369,9 @@ final class ReliefPaperTests: XCTestCase {
         return (window, host)
     }
 
-    private func snapshot(_ host: UIViewController, size: CGSize) throws -> Bitmap {
+    private func snapshot(_ host: UIViewController, size: CGSize, scale: CGFloat = 1) throws -> Bitmap {
         let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
+        format.scale = scale
         format.opaque = true
         format.preferredRange = .standard
         let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
@@ -485,5 +485,38 @@ final class ReliefPaperTests: XCTestCase {
         XCTAssertTrue(near(mid, faceHex, 4) || mid.r > 200, "the face's tint in the bar: \(mid) (\(faceHex))")
         XCTAssertTrue(near(raised.pixel(690, 2), ReliefPalette.paper), "the relief paper: \(raised.pixel(690, 2))")
         XCTAssertEqual(blue(try picture(nil, .columns)), 0, "no bar on the columns' layer")
+    }
+
+    /// A bar that goes on into the next week: its shadow runs on to the week's edge under it and is cut there, on either side, so
+    /// nothing of it lies on the desk beside the paper.
+    func testTheShadowOfABarThatGoesOnEndsAtTheWeeksEdge() throws {
+        let days = (5...11).map { DayKey(year: 2026, month: 10, day: $0) }, size = CGSize(width: 700, height: 60), scale = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first?.screen.scale)
+        // Half a page further left, so 30 points of the desk show at the right.
+        let viewport = PaperViewport(offsetX: 30, zoom: 0.5, width: 700)
+        func picture(_ left: Bool, _ right: Bool, shadow: Bool) throws -> Bitmap {
+            let bar = AllDayBandBar(eventId: "e", title: "", colorHex: "#2563eb", lane: 0, startCol: 0, endCol: 6, continuesLeft: left, continuesRight: right,
+                                    minX: left ? 64 : 67, maxX: right ? 1_400 : 1_397)
+            let band = AllDayBandLayout(kind: .week, days: days, tones: Array(repeating: .normal, count: 7), paperWidth: 1_400, gutter: 64,
+                                        columnMinX: (0..<7).map { 64 + CGFloat($0) * 190 }, columnWidth: 190, laneCount: 1, bars: [bar], todayColumn: nil)
+            let (window, host) = try hosted(AllDayBandView(band: band, viewport: viewport, pageHeight: 400, onBarTap: { _ in }, onColumnTap: { _ in },
+                                                           relief: ReliefStyle(reduceTransparency: !shadow)), size: size)
+            defer { window.isHidden = true; window.rootViewController = nil }
+            return try snapshot(host, size: size, scale: scale)
+        }
+        let metrics = AllDayBandMetrics.metrics(kind: .week, laneCount: 1, zoom: 0.5, pageHeight: 400), below = Int(((metrics.laneTop(0) + metrics.lane + 0.5) * scale).rounded(.up))
+        for (left, right) in [(true, true), (false, false), (true, false), (false, true)] {
+            let with = try picture(left, right, shadow: true), without = try picture(left, right, shadow: false), what = "\(left) \(right) × \(scale)"
+            /// How much darker the shadow makes the column of pixels `x` in all, and in the row right under the bar.
+            func dark(_ x: Int) -> Int { (0..<with.height).reduce(0) { $0 + without.pixel(x, $1).g - with.pixel(x, $1).g } }
+            func foot(_ x: Int) -> Int { without.pixel(x, below).g - with.pixel(x, below).g }
+            // The week goes from 2 to 670 points; the bar covers half a point more.
+            let first = Int(2 * scale), last = Int(670 * scale) - 1, cover = Int((0.5 * scale).rounded(.up)), middle = foot(Int(300 * scale))
+            XCTAssertGreaterThan(middle, 5, "\(what): there is a shadow")
+            for (goesOn, inside, outside) in [(left, first, (0..<first - cover).map { $0 }), (right, last, (last + 1 + cover..<last + Int(6 * scale)).map { $0 })] {
+                XCTAssertEqual(outside.map(dark).max(), goesOn ? 0 : outside.map(dark).max(), "\(what): nothing beside the week")
+                if goesOn { XCTAssertEqual(foot(inside), middle, accuracy: 1, "\(what): as dark up to the edge") } else { XCTAssertLessThan(foot(inside), middle, "\(what): rounded off") }
+            }
+        }
     }
 }

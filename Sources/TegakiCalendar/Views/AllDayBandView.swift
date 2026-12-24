@@ -246,6 +246,8 @@ struct AllDayBandView: View {
         let side = ReliefPaper.barThickness
         let stripe: CGFloat = bar.continuesLeft ? 0 : ReliefPaper.eventStripe
         let cover: CGFloat = 0.5
+        // The sides where the bar runs over the week's edge (a day's bar ends inside its column).
+        let goesOn: Edge.Set = page.band.kind == .day ? [] : [bar.continuesLeft ? .leading : [], bar.continuesRight ? .trailing : []]
         return Text(bar.title)
             .font(.system(size: metrics.text, weight: .semibold))
             .foregroundStyle(Color(uiColor: tint.text))
@@ -265,7 +267,15 @@ struct AllDayBandView: View {
             .frame(width: barWidth + 2 * cover, height: metrics.lane + 2 * cover, alignment: .top)
             .background(shape.fill(Color(uiColor: tint.edge)))
             .background {
-                if !relief.reduceTransparency { ReliefSheets(shape: shape, shade: ReliefPaper.bandShade) }
+                if !relief.reduceTransparency {
+                    let sheets = ReliefSheets(shape: shape, shade: ReliefPaper.bandShade)
+                    if goesOn.isEmpty {
+                        sheets
+                    } else {
+                        // Cut there, so nothing of it lies beside the week.
+                        sheets.mask { Rectangle().padding(-4).padding(goesOn, 4 + cover) }
+                    }
+                }
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
