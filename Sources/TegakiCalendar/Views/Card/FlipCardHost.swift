@@ -74,8 +74,10 @@ struct FlipCardState: Equatable {
     private(set) var stack: [ReliefCardSubject] = []
     /// The base card's neighbours (step keys), in order.
     private(set) var steps: [ReliefCardSubject] = []
-    /// Where the base card came from (window pt); where it goes back to.
+    /// Where the base card came from (window pt); where it goes back to while it shows what it opened with (`ReliefWayBack`).
     private(set) var from: CGRect?
+    /// What the base card opened with (‹ › change the base, not this).
+    private(set) var first: ReliefCardSubject?
     /// How the base card was opened.
     private(set) var source: ReliefCardSource?
 
@@ -93,6 +95,7 @@ struct FlipCardState: Equatable {
         stack = [opening.subject]
         steps = opening.steps.map(\.stepKey)
         from = opening.from
+        first = opening.subject
         source = opening.source
         return true
     }
@@ -163,6 +166,7 @@ struct FlipCardState: Equatable {
         guard stack.contains(from) || steps.contains(from) else { return false }
         stack = stack.map { $0 == from ? to : $0 }
         steps = steps.map { $0 == from ? to : $0 }
+        if first == from { first = to }
         return true
     }
 
@@ -188,6 +192,37 @@ struct FlipCardState: Equatable {
             return true
         }
         return false
+    }
+}
+
+// MARK: - Where a closing card goes (pure)
+
+/// The slab a closing card turns back into (0r-103): the one of what it shows, when that one's middle is on the paper; else the one it
+/// came out of, where that is now; else none (the card fades). A card that came out of no slab fades unless ‹ › went on to one.
+struct ReliefWayBack: Equatable {
+    /// Whose slab it is.
+    var subject: ReliefCardSubject?
+    var place: ReliefSlabPlace?
+    /// The opening's own slab, where it was: the picture it turned comes round again. Else a new one is taken from the paper.
+    var isOpenings = true
+
+    /// - `opening`: where the card came from; `origin`: where the paper had that slab then (nil: the paper does not know it).
+    /// - `near`: the last slab's middle (an event over midnight has two boxes: the nearest one).
+    static func make(_ state: FlipCardState, opening: ReliefSlabPlace?, origin: ReliefSlabPlace?, near: CGPoint?,
+                     places: (ReliefCardSubject) -> [ReliefSlabPlace]) -> ReliefWayBack {
+        if let base = state.stack.first, base.stepKey != state.first?.stepKey,
+           let place = nearest(places(base).filter(\.isMiddleShown), to: near) {
+            return ReliefWayBack(subject: base, place: place, isOpenings: false)
+        }
+        guard let first = state.first, let opening else { return ReliefWayBack(subject: state.first, place: nil) }
+        let now = nearest(places(first), to: near)
+        if let now, origin.map({ now.isAt($0) }) != true { return ReliefWayBack(subject: first, place: now, isOpenings: false) }
+        return ReliefWayBack(subject: first, place: now == nil && origin != nil ? nil : opening)
+    }
+
+    static func nearest(_ places: [ReliefSlabPlace], to point: CGPoint?) -> ReliefSlabPlace? {
+        guard let point else { return places.first }
+        return places.min { $0.distance(to: point) < $1.distance(to: point) }
     }
 }
 
@@ -431,6 +466,14 @@ final class FlipCardController: ObservableObject {
     var level: (ReliefCardSubject) -> ReliefLevel = { _ in .flat }
     /// How round the corners of the paper's slabs are now (pt; the screen's; 0 where none is drawn).
     var corner: () -> CGFloat = { 0 }
+    /// Where the subject's slabs show now, on the paper or in the heading (the screen's). nil: the screen does not say, and the card goes
+    /// back to where it came from.
+    var places: ((ReliefCardSubject) -> [ReliefSlabPlace])?
+    /// The opening's slab as it turned, where the paper had it then, and the middle of the slab the empty place was last at.
+    private var opening: ReliefSlabPlace?
+    private var origin: ReliefSlabPlace?
+    private var near: CGPoint?
+    private var looking: Task<Void, Never>?
     /// The paper point the canvas last asked about (`reliefSlabAt` at a finger's touch-down, `target` at a tap), its zoom, the
     /// slab's subject there and when it was asked (the touches' clock): the flip's start on the screen and the face built in the
     /// double tap's wait read it.
@@ -580,6 +623,9 @@ final class FlipCardController: ObservableObject {
         opening.level = level(opening.subject)
         if [.box, .slab, .lift].contains(opening.source) { opening.corner = corner() }
         guard state.open(opening) else { return false }
+        self.opening = opening.from.map { ReliefSlabPlace(rect: $0, corner: opening.corner) }
+        near = opening.from.map { CGPoint(x: $0.midX, y: $0.midY) }
+        origin = opening.from == nil ? nil : ReliefWayBack.nearest(places?(opening.subject) ?? [], to: near)
         InkTrace.note("relief.card.opened source=\(opening.source.rawValue)")
         let face: UIViewController
         if prebuild.take(opening.subject, at: uptime()), let built = builtFace, built.subject == opening.subject {
@@ -615,17 +661,52 @@ final class FlipCardController: ObservableObject {
         guard state.close() else { return }
         prebuild.drop()
         builtFace = nil
-        if let host {
-            host.dismiss(to: state.from, level: closingLevel, plan: MotionPlan.make(reduceMotion: reduceMotion())) { [weak self] in
-                self?.state.closed()
-            }
-        } else {
-            state.closed()
+        goBack()
+    }
+
+    /// The card turns back into its slab as it is now (what was written in the card may have made it thicker).
+    private func goBack() {
+        looking?.cancel()
+        guard let host else { return state.closed() }
+        let way = wayBack
+        host.dismiss(to: way.place, isOpenings: way.isOpenings, level: way.subject.map(level) ?? .flat,
+                     plan: MotionPlan.make(reduceMotion: reduceMotion())) { [weak self] in
+            self?.state.closed()
         }
     }
 
-    /// The side the card shows on its way back: its slab's as it is now (what was written in the card may have made it thicker).
-    private var closingLevel: ReliefLevel { state.stack.first.map(level) ?? .flat }
+    /// The slab the card would turn back into now.
+    var wayBack: ReliefWayBack {
+        guard let places else { return ReliefWayBack(subject: state.first, place: opening) }
+        return ReliefWayBack.make(state, opening: opening, origin: origin, near: near, places: places)
+    }
+
+    /// The empty place on the paper is that slab's, and no other's (`within`: how long the change takes).
+    private func moveHollow(within seconds: TimeInterval) {
+        guard places != nil, state.phase == .open, let host else { return }
+        let place = wayBack.place
+        if let place { near = CGPoint(x: place.rect.midX, y: place.rect.midY) }
+        host.hollowGoes(to: place, within: seconds)
+    }
+
+    /// The screen has another size while the card shows (turned): the paper lays itself out in its own time, so the empty place waits until
+    /// two looks give the same.
+    func screenChanged() {
+        guard places != nil, state.phase == .opening || state.phase == .open else { return }
+        host?.hollowGoes(to: nil)
+        looking?.cancel()
+        looking = Task { @MainActor [weak self] in
+            var last: ReliefWayBack?
+            for _ in 0..<50 {
+                try? await Task.sleep(for: .milliseconds(60))
+                guard !Task.isCancelled, let self, self.state.isShown, self.state.phase != .closing else { return }
+                guard self.state.phase == .open else { continue }
+                let now = self.wayBack
+                if now == last { return self.moveHollow(within: 0) }
+                last = now
+            }
+        }
+    }
 
     /// Steps to the next or the previous card (a bounce at an end).
     func step(_ step: CardStep) {
@@ -634,6 +715,7 @@ final class FlipCardController: ObservableObject {
             return
         }
         host?.showTop(makeFace(top), stacked: false, step: step)
+        moveHollow(within: MotionPlan.make(reduceMotion: reduceMotion()).step)
     }
 
     /// One input of the chrome.
@@ -657,6 +739,8 @@ final class FlipCardController: ObservableObject {
         let before = state.steps
         state.restep(steps)
         if state.steps != before { host?.setNeedsLayout() }
+        // An edit moved what the card shows, or took the slab it came out of away.
+        moveHollow(within: 0)
     }
 
     /// The events changed: a card whose event is gone closes (or goes back to its day).
@@ -664,13 +748,7 @@ final class FlipCardController: ObservableObject {
         let wasClosing = state.phase == .closing
         guard state.keep(where: exists) else { return }
         if state.phase == .closing, !wasClosing {
-            if let host {
-                host.dismiss(to: state.from, level: closingLevel, plan: MotionPlan.make(reduceMotion: reduceMotion())) { [weak self] in
-                    self?.state.closed()
-                }
-            } else {
-                state.closed()
-            }
+            goBack()
         } else if let top = state.top {
             host?.showTop(makeFace(top), stacked: false)
         }
@@ -753,7 +831,7 @@ final class FlipCardHostView: UIView {
     private var arriving = 0
     /// The slab's picture under a held finger (hold then up, §3.3): it rises, tilts with the finger and turns into the card.
     private(set) var lifted: SlabPicture?
-    /// The slab's picture the opening turned over: the card comes back to it.
+    /// The slab's picture the opening turned over: the card comes back to it (or a new one, of the slab it goes to).
     private var home: SlabPicture?
     /// Where the finger last tilted it to (degrees), when, and how fast it was going (degrees a second): the card goes on from there.
     private var turning = (degrees: CGFloat(0), at: TimeInterval(0), speed: CGFloat(0))
@@ -942,6 +1020,7 @@ final class FlipCardHostView: UIView {
         super.layoutSubviews()
         curtain.frame = bounds
         if bounds.size != laidOut {
+            if laidOut != .zero { controller?.screenChanged() }
             laidOut = bounds.size
             isFresh = true
         }
@@ -1282,6 +1361,36 @@ final class FlipCardHostView: UIView {
         shape.round(hollow.layer)
     }
 
+    /// While a card shows, the empty place goes to another slab's (nil: there is none): the old one fills as the new one empties.
+    func hollowGoes(to place: ReliefSlabPlace?, within seconds: TimeInterval = 0) {
+        let frame = place.map { convert($0.rect, from: nil) }
+        if let frame, hollow.alpha > 0, ReliefSlabPlace(rect: frame).isAt(ReliefSlabPlace(rect: hollow.frame)) { return }
+        if seconds > 0, hollow.alpha > 0 {
+            let old = UIView(frame: hollow.frame)
+            old.backgroundColor = hollow.backgroundColor
+            old.isUserInteractionEnabled = false
+            old.layer.cornerRadius = hollow.layer.cornerRadius
+            old.layer.cornerCurve = hollow.layer.cornerCurve
+            old.layer.maskedCorners = hollow.layer.maskedCorners
+            old.layer.zPosition = hollow.layer.zPosition
+            insertSubview(old, aboveSubview: hollow)
+            UIView.animate(withDuration: seconds, delay: 0, options: [.allowUserInteraction], animations: { old.alpha = 0 },
+                           completion: { _ in old.removeFromSuperview() })
+        }
+        hollow.layer.removeAllAnimations()
+        hollow.alpha = 0
+        guard let place, let frame, !frame.isEmpty else { return }
+        showHollow(at: frame, shape: slabShape(corner: place.corner, at: place.rect))
+        UIView.animate(withDuration: seconds, delay: 0, options: [.allowUserInteraction]) { self.hollow.alpha = 1 }
+    }
+
+    /// The slab at `place` as the paper has it now, under the curtain and the card.
+    private func paperPicture(_ place: ReliefSlabPlace, depth: CGFloat) -> SlabPicture? {
+        guard !place.rect.isEmpty, let window, let picture = ReliefPaperPlace.picture(of: place.rect, in: window) else { return nil }
+        picture.frame = convert(place.rect, from: nil)
+        return Self.slab(picture, depth: depth, shape: slabShape(corner: place.corner, at: place.rect))
+    }
+
     static func tilted(_ progress: CGFloat, plan: MotionPlan) -> CATransform3D {
         var t = CATransform3DIdentity
         t.m34 = plan.m34
@@ -1600,9 +1709,9 @@ final class FlipCardHostView: UIView {
     }
 
     /// The closing: the card's picture as it is (`snapshotView(afterScreenUpdates: false)`, the card is not drawn again) turns back
-    /// to the slab's place; reduced motion fades.
-    func dismiss(to rect: CGRect?, level: ReliefLevel, plan: MotionPlan, done: @escaping () -> Void) {
-        let to = rect.map { convert($0, from: nil) }
+    /// to the slab at `place` (`isOpenings`: the one it came out of, where it was); reduced motion fades.
+    func dismiss(to place: ReliefSlabPlace?, isOpenings: Bool, level: ReliefLevel, plan: MotionPlan, done: @escaping () -> Void) {
+        let to = place.map { convert($0.rect, from: nil) }
         // The slab still on its first half, and how dark the light leaves the card on its second.
         var slab: SlabPicture?, dark: CGFloat = 0
         if isOpening {
@@ -1639,6 +1748,8 @@ final class FlipCardHostView: UIView {
             sit(slab, motion: mine, plan: plan, done: end)
             return
         }
+        if let place { hollowGoes(to: place) }
+        if !isOpenings { home = plan.turnDegrees == 0 ? nil : place.flatMap { paperPicture($0, depth: plan.side(level)) } }
         guard plan.turnDegrees != 0, let to, !to.isEmpty, !card.isHidden, !isOnEdge, let shown = card.snapshotView(afterScreenUpdates: false) else {
             UIView.animate(withDuration: plan.close, animations: {
                 self.curtain.alpha = 0
@@ -1690,8 +1801,8 @@ final class FlipCardHostView: UIView {
         atan2(-transform.m13, transform.m33) * 180 / .pi
     }
 
-    /// The other side of the card that went back: the slab as the opening took it comes round and sits down, and the paper as it is now
-    /// shows. Without that picture, or with the place another size by now, only the paper.
+    /// The other side of the card that went back: the slab as the opening took it (or as the paper has it now, another one's) comes round and
+    /// sits down, and the paper as it is now shows. Without that picture, or with the place another size by now, only the paper.
     private func land(at to: CGRect, from degrees: CGFloat, motion mine: Int, plan: MotionPlan, done: @escaping () -> Void) {
         guard let slab = home, abs(slab.bounds.width - to.width) < 1, abs(slab.bounds.height - to.height) < 1 else {
             UIView.animate(withDuration: plan.hollowFade, animations: { self.hollow.alpha = 0 }, completion: { _ in done() })

@@ -88,6 +88,28 @@ enum ReliefPaperPlace {
         return (place, cut)
     }
 
+    /// The ones of `rects` (paper lu) that show, where they show now.
+    static func places(of rects: [CGRect], corner: CGFloat, in window: UIWindow) -> [ReliefSlabPlace] {
+        guard let scroll = canvas(in: window) else { return [] }
+        let zoom = scroll.zoomScale
+        guard zoom.isFinite, zoom > 0 else { return [] }
+        let seen = scroll.convert(scroll.bounds, to: nil).intersection(window.bounds)
+        return rects.compactMap { rect in
+            let place = scroll.convert(CGRect(x: rect.minX * zoom, y: rect.minY * zoom, width: rect.width * zoom, height: rect.height * zoom), to: nil)
+            return shown(place, in: window).map {
+                ReliefSlabPlace(rect: $0.rect, corner: corner, isMiddleShown: seen.contains(CGPoint(x: place.midX, y: place.midY)))
+            }
+        }
+    }
+
+    /// What the paper has at `rect` (window pt), without what lies over it (a card and its curtain); nil beside the paper.
+    static func picture(of rect: CGRect, in window: UIWindow) -> UIView? {
+        guard let container = container(in: window) else { return nil }
+        let place = container.convert(rect, from: nil)
+        guard container.bounds.insetBy(dx: -1, dy: -1).contains(place) else { return nil }
+        return container.resizableSnapshotView(from: place, afterScreenUpdates: false, withCapInsets: .zero)
+    }
+
     /// The sides of `rect` (window pt, what `shown` left of a slab) on the edge of what the paper's canvas shows: the slab goes on there.
     static func cut(_ rect: CGRect, in window: UIWindow) -> UIRectEdge {
         guard let scroll = canvas(in: window) else { return [] }
@@ -145,4 +167,21 @@ enum ReliefPaperPlace {
         }
         return nil
     }
+}
+
+/// What shows of a slab now, on the window (pt).
+struct ReliefSlabPlace: Equatable {
+    var rect: CGRect
+    /// How round its corners are.
+    var corner: CGFloat = 0
+    /// The slab's middle shows: a card that did not come out of it may go there.
+    var isMiddleShown = true
+
+    /// The same place: the same middle, and as large but for the margin a date of the heading gets with its slab.
+    func isAt(_ other: ReliefSlabPlace) -> Bool {
+        distance(to: CGPoint(x: other.rect.midX, y: other.rect.midY)) < 0.5
+            && abs(rect.width - other.rect.width) < 5 && abs(rect.height - other.rect.height) < 5
+    }
+
+    func distance(to point: CGPoint) -> CGFloat { hypot(rect.midX - point.x, rect.midY - point.y) }
 }

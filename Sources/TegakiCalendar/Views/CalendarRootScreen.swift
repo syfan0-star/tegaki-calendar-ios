@@ -5021,6 +5021,23 @@ extension CalendarRootScreen {
         return ReliefPaperPlace.whole(ReliefTap.slabRects(of: subject, layout: page), in: window)
     }
 
+    /// Where `subject`'s slabs show now (window pt): on the paper, or its day's date in the heading of the week and the day (0r-103).
+    private func reliefSlabPlaces(of subject: ReliefCardSubject, in window: UIWindow) -> [ReliefSlabPlace] {
+        if case .day(let day, _) = subject, kind == .week || kind == .day {
+            return headerSwipe.dateFrames.filter { $0.day == day }.map { reliefHeaderPlace($0.frame, of: day) }
+                .filter { window.bounds.contains(CGPoint(x: $0.rect.midX, y: $0.rect.midY)) }
+        }
+        guard let page: any PageLayout = paths.path != .onePage ? paths.span?.layout : layout else { return [] }
+        return ReliefPaperPlace.places(of: ReliefTap.slabRects(of: subject, layout: page), corner: flipCard.corner(), in: window)
+    }
+
+    /// The slab of `day`'s date in the heading, whose cell is `frame`: the date's own slab turns; the heading around it stays.
+    private func reliefHeaderPlace(_ frame: CGRect, of day: DayKey) -> ReliefSlabPlace {
+        guard (reliefStyle(joined: paths.path != .onePage)?.dayLevels[day] ?? .flat) != .flat else { return ReliefSlabPlace(rect: frame) }
+        return ReliefSlabPlace(rect: frame.insetBy(dx: ReliefHeaderSlab.margin, dy: ReliefHeaderSlab.margin),
+                               corner: ReliefHeaderSlab.corner(small: frame.width < ReliefHeading.smallSlab))
+    }
+
     /// The tool in the hand takes the fingers' taps (the canvas's own rule: the lasso and 予定 while 「指でも書く」 is on): no card
     /// opens, so no slab sinks and nothing is built ahead.
     private var reliefToolTakesFingers: Bool { tool.isOverlayTool && allowFinger && !readOnly }
@@ -5392,6 +5409,8 @@ extension CalendarRootScreen {
             guard reliefStyle(joined: paths.path != .onePage) != nil, let canvas = window.flatMap(ReliefPaperPlace.canvas) else { return 0 }
             return ReliefPaper.slabCorner(kind) * canvas.zoomScale
         }
+        // 1.8 part F (0r-103): the card goes back to the slab of what it shows.
+        card.places = { [weak window] subject in window.map { reliefSlabPlaces(of: subject, in: $0) } ?? [] }
         // 1.8 int3 (§3.16 2): a slab that became thicker by what was written bounces once the hand rests.
         reliefPaper.onRise = { [bouncer = card.bouncer] slabs in if !ScreenshotMode.isActive { bouncer.rose(slabs) } }
         card.bouncer.place = { [weak window] slab in window.flatMap { reliefPlace(of: slab, in: $0) } }
@@ -5436,10 +5455,8 @@ extension CalendarRootScreen {
         swipe.onSwipe = { day, frame in
             // Never under a sheet or a question of the same window (the recogniser is off then too).
             guard !reliefCovered else { return }
-            // The date's own slab turns; the heading around it stays.
-            let isSlab = (reliefStyle(joined: paths.path != .onePage)?.dayLevels[day] ?? .flat) != .flat, margin = isSlab ? ReliefHeaderSlab.margin : 0
-            card.open(ReliefCardOpening(subject: .day(day, pressed: nil), source: .header, from: frame.insetBy(dx: margin, dy: margin),
-                                        corner: isSlab ? ReliefHeaderSlab.corner(small: frame.width < ReliefHeading.smallSlab) : 0))
+            let place = reliefHeaderPlace(frame, of: day)
+            card.open(ReliefCardOpening(subject: .day(day, pressed: nil), source: .header, from: place.rect, corner: place.corner))
         }
         swipe.attach(to: window)
     }
