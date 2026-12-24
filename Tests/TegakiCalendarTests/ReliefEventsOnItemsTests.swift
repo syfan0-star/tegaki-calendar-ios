@@ -487,9 +487,9 @@ final class ReliefEventsOnItemsTests: XCTestCase {
         let box = try XCTUnwrap(week([event("e", monday, 9, 11)]).layout.timedBoxes.first)
         var relief = ReliefStyle()
         relief.eventRelief = ["e": EventRelief(level: .three)]
-        XCTAssertNotNil(ReliefPaper.shadow(of: box, relief: relief, zoom: 1))
+        XCTAssertNotNil(ReliefPaper.shadow(of: box, kind: .week, relief: relief, zoom: 1))
         relief.reduceTransparency = true
-        XCTAssertNil(ReliefPaper.shadow(of: box, relief: relief, zoom: 1))
+        XCTAssertNil(ReliefPaper.shadow(of: box, kind: .week, relief: relief, zoom: 1))
     }
 
     /// On clear ground the colour under an event is put down as it is, not mixed (`onClear`): the same pixels.
