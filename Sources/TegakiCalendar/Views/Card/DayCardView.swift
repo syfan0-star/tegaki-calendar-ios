@@ -185,9 +185,13 @@ struct DayCardView<Margin: View>: View {
 
     /// The card's coordinate space (the frame of the pressed row for `DayCardActions.reveal`).
     static var space: String { "day-card" }
+    /// Taller than this (pt; about what an iPhone's card shows at once) 「この日のページへ」 stands at the end too: the one of the head is out
+    /// of sight there. In a shorter card the two would be seen together.
+    static var linkAgainFrom: CGFloat { 700 }
 
     @State private var expanded = false
     @State private var chipsShown = false
+    @State private var isLong = false
     @State private var shining: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -221,6 +225,20 @@ struct DayCardView<Margin: View>: View {
 
     private var column: some View {
         VStack(alignment: .leading, spacing: 20) {
+            parts.onGeometryChange(for: Bool.self, of: { $0.size.height > Self.linkAgainFrom }, action: { isLong = $0 })
+            if isLong {
+                Button(L.text("card.toDayPage"), action: actions.openDayPage)
+                    .cardButton()
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+        .cardInk()
+    }
+
+    private var parts: some View {
+        VStack(alignment: .leading, spacing: 20) {
             header
             if !model.events.isEmpty {
                 eventsSection
@@ -242,13 +260,7 @@ struct DayCardView<Margin: View>: View {
                 }
                 .cardMark(CardMark.margin)
             }
-            Button(L.text("card.toDayPage"), action: actions.openDayPage)
-                .cardButton()
-                .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
-        .cardInk()
     }
 
     private func appeared() {

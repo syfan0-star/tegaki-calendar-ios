@@ -87,6 +87,24 @@ final class CardHostedFormTests: XCTestCase {
         XCTAssertEqual(height(ink, [gone]), without)
     }
 
+    /// 「この日のページへ」 stands in the head; a card taller than the screen shows has it at its end too, a short one not (two of them would be
+    /// seen together).
+    func testOnlyALongCardLeadsToTheDayAtItsEndToo() {
+        func height(margin: CGFloat) -> CGFloat {
+            let model = DayCardModel.make(day: day, events: events(1), contents: DayContents(), now: at(7), calendar: calendar)
+            let card = DayCardView(model: model, ink: CardInk(), items: [], imageSource: nil, sampleMap: true, actions: DayCardActions(),
+                                   chrome: .hosted) { Color.clear.frame(height: margin) }
+            var told: CGFloat = 0
+            // As the frame holds it (`ReliefCardContent`).
+            _ = show(card.fixedSize(horizontal: false, vertical: true).onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { told = $0 }))
+            return told
+        }
+        let short = height(margin: 100)
+        XCTAssertLessThan(short, 700)
+        XCTAssertEqual(height(margin: 200), short + 100, accuracy: 0.5)
+        XCTAssertGreaterThan(height(margin: 900), short + 800 + 40)
+    }
+
     func testThePressedRowTellsItsPlaceOnceInTheFrame() {
         var told: [CGRect] = []
         _ = show(dayCard(.hosted, highlight: "e9@1") { told.append($0) })
