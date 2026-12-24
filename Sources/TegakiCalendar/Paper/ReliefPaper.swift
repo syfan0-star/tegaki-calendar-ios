@@ -14,8 +14,8 @@ import UIKit
 // - The face stays where the cell or the box is (the ink is a layer of its own and must not drift from it); the thickness (the
 //   side band, `ReliefThinForm.sideBand`) and the shadow go down, inside the cell's or the box's own rectangle, so nothing
 //   reaches a neighbour (§3.12). Thin form (0r-58): the side is only the band below the face; no edge line where one lu is
-//   smaller than one pixel. The month's and the year's slabs are painted in one path per part and colour (`ReliefSlabPlan`;
-//   the year's 365 days in a handful of fills); the week's and the day's events one by one, with a nine-part shadow image.
+//   smaller than one pixel. The month's and the year's slabs are put together from a few small prepared pictures and plain
+//   fills (`ReliefSlabPlan`, ReliefShade.swift); the week's and the day's events one by one, each over its soft shadow.
 // - The PDF makes its own `PaperView` and leaves `relief` nil: it is flat (§3.12).
 
 // MARK: - The colours (§3.13)
@@ -43,8 +43,6 @@ enum ReliefInk {
     static let light = UIColor(white: 1, alpha: 0.85)
     /// The edge line of a slab (one point, only where one lu is at least one pixel).
     static let edge = shadowBrown.withAlphaComponent(0.12)
-    /// The small shadow under a day slab's side band (no blur on the month and the year).
-    static let dayShadow = shadowBrown.withAlphaComponent(0.07)
 
     /// A date's colour by its tone, as `PaperPalette.toneColor` in the relief colours.
     static func toneColor(_ tone: DayTone, normal: UIColor = ink1) -> UIColor {
@@ -81,48 +79,64 @@ enum ReliefInk {
 
 // MARK: - The day slabs' plan (month, year)
 
-/// 1.8 (§3.12, 0r-58, RF-48, RF-51): the fills of the month's or the year's day slabs, one path per part and colour, so the
-/// year's 365 days are a handful of fills (`ReliefPaperTests` counts them). Pure geometry; `draw` paints it.
+/// 1.8 (§3.12, 0r-58, RF-48, RF-51): what is drawn for the month's or the year's day slabs: each slab from the picture of its
+/// level (`ReliefPicture`), so the year's 365 days need a handful of small pictures, and the grains, a picture a colour (as one
+/// path a colour they cost as much as the whole window at a big zoom: a path is worked out over all the pixels around it).
+/// Pure geometry; `draw` paints it.
 struct ReliefSlabPlan {
-    enum Part: Equatable {
-        /// The small shadow under the side bands (all the slabs, one path).
-        case shadow
-        /// The side bands (all, one path; the thin form: only the band below each face).
-        case side
-        /// The faces of one level (one path a level).
-        case face(ReliefLevel)
-        /// The light at the faces' tops (all, one stroked path).
-        case light
-        /// The faces' edges (all, one stroked path; none where one lu is smaller than one pixel).
-        case edge
-        /// The year's grains of one colour (all the days, one path a colour).
-        case grain(String)
+    /// A slab as it is drawn: its outline (the face and the side band below it) inside its cell.
+    struct Shape: Equatable {
+        var outline: CGRect
+        var thickness: CGFloat
+        var corner: CGFloat
+        var shade: ReliefShade
     }
 
-    struct Fill {
-        var part: Part
-        var path: CGPath
-        var color: UIColor
-        /// The line width (lu) of a stroked part; nil: filled.
-        var lineWidth: CGFloat?
+    /// A grain of the year: a round spot of a colour (`ReliefPicture.packed`).
+    struct Grain: Equatable {
+        var rect: CGRect
+        var color: UInt32
     }
 
-    var fills: [Fill] = []
+    var shapes: [Shape] = []
+    var grains: [Grain] = []
+    /// The width of the light at a face's top and of its edge (lu).
+    var line: CGFloat = 0
+    /// The edge line; none where one lu is smaller than one pixel.
+    var hasEdge = false
 
-    /// How many paths the plan paints.
-    var pathCount: Int { fills.count }
+    /// The look of each slab under `pixels`, and where it lies (px).
+    @MainActor
+    func looks(in pixels: ReliefPixels) -> [(look: ReliefPicture.Look, place: CGRect)] {
+        let scale = pixels.scale
+        return shapes.map { shape in
+            let place = pixels.pixels(shape.outline)
+            return (ReliefPicture.look(corner: shape.corner * scale, shade: ReliefShade(reach: shape.shade.reach * scale, strength: shape.shade.strength),
+                                       slab: .init(thickness: shape.thickness * scale, face: Self.face, side: Self.side, edge: Self.edge,
+                                                   edgeWidth: hasEdge ? line * scale : 0, light: line * scale), size: place.size), place)
+        }
+    }
 
-    func draw(in ctx: CGContext) {
-        for fill in fills {
-            ctx.addPath(fill.path)
-            if let width = fill.lineWidth {
-                ctx.setStrokeColor(fill.color.cgColor)
-                ctx.setLineWidth(width)
-                ctx.strokePath()
-            } else {
-                ctx.setFillColor(fill.color.cgColor)
-                ctx.fillPath()
-            }
+    @MainActor private static let face = ReliefPicture.packed(ReliefInk.slabFace)
+    @MainActor private static let side = ReliefPicture.packed(ReliefInk.slabSide)
+    @MainActor private static let edge = ReliefPicture.packed(ReliefInk.edge)
+
+    @MainActor
+    func draw(in ctx: CGContext, dirty: CGRect) {
+        guard !shapes.isEmpty || !grains.isEmpty else { return }
+        let pixels = ReliefPixels(ctx), visible = pixels.covering(dirty)
+        pixels.paint {
+            for (look, place) in looks(in: pixels) + grainLooks(in: pixels) { ReliefPictures.picture(look).draw(place, in: pixels, visible: visible) }
+        }
+    }
+
+    /// The same for the grains: round, a whole number of pixels across.
+    @MainActor
+    func grainLooks(in pixels: ReliefPixels) -> [(look: ReliefPicture.Look, place: CGRect)] {
+        grains.map { grain in
+            let d = max(1, (grain.rect.width * pixels.scale).rounded()), place = CGRect(origin: pixels.pixels(grain.rect).origin, size: CGSize(width: d, height: d))
+            return (ReliefPicture.look(corner: d / 2, shade: ReliefShade(reach: 0, strength: 0),
+                                       slab: .init(thickness: 0, face: grain.color, side: 0, edge: 0, edgeWidth: 0), size: place.size), place)
         }
     }
 
@@ -146,59 +160,56 @@ struct ReliefSlabPlan {
     }
 
     /// The plan of `slabs` on a page of `kind` at `zoom` on a screen of `scale` pixels a point, with the year's `grains`
-    /// (each a circle and its colour). Parts with nothing in them are left out.
+    /// (each a circle and its colour).
     static func make(_ slabs: [Slab], kind: PageKind, zoom: CGFloat, scale: CGFloat,
                      grains: [(rect: CGRect, color: String)] = []) -> ReliefSlabPlan {
-        let radius = ReliefPaper.dayCorner(kind)
-        let shadow = CGMutablePath()
-        let side = CGMutablePath()
-        var faces: [ReliefLevel: CGMutablePath] = [:]
-        let light = CGMutablePath()
-        let edge = CGMutablePath()
-        let hairline = PaperText.hairline(zoom)
-        for slab in slabs {
-            guard let shape = geometry(cell: slab.cell, level: slab.level, kind: kind) else { continue }
-            let face = shape.face, band = shape.band
-            let r = min(radius, face.width / 2, face.height / 2)
-            // The band reaches up under the face's rounded bottom corners only (r), so its own corners follow them.
-            side.addPath(CGPath(roundedRect: CGRect(x: band.minX, y: band.minY - r, width: band.width, height: band.height + r),
-                                cornerWidth: min(r, band.width / 2), cornerHeight: min(r, (band.height + r) / 2), transform: nil))
-            let under = min(1.2, ReliefPaper.dayMargin(kind) * 0.6)
-            shadow.addRect(CGRect(x: band.minX + r / 2, y: band.maxY, width: max(0, band.width - r), height: under))
-            let facePath = CGPath(roundedRect: face, cornerWidth: r, cornerHeight: r, transform: nil)
-            if faces[slab.level] == nil { faces[slab.level] = CGMutablePath() }
-            faces[slab.level]?.addPath(facePath)
-            let y = face.minY + hairline / 2
-            light.move(to: CGPoint(x: face.minX + r, y: y))
-            light.addLine(to: CGPoint(x: face.maxX - r, y: y))
-            edge.addPath(facePath)
-        }
         var plan = ReliefSlabPlan()
-        if !shadow.isEmpty { plan.fills.append(Fill(part: .shadow, path: shadow, color: ReliefInk.dayShadow, lineWidth: nil)) }
-        if !side.isEmpty { plan.fills.append(Fill(part: .side, path: side, color: ReliefInk.slabSide, lineWidth: nil)) }
-        for level in ReliefLevel.allCases where level != .flat {
-            guard let path = faces[level] else { continue }
-            plan.fills.append(Fill(part: .face(level), path: path, color: ReliefInk.slabFace, lineWidth: nil))
+        plan.line = PaperText.hairline(zoom)
+        plan.hasEdge = ReliefThinForm.drawsEdge(pixelsPerLu: zoom * scale)
+        let radius = ReliefPaper.dayCorner(kind)
+        plan.shapes = slabs.compactMap { slab in
+            guard let (face, band) = geometry(cell: slab.cell, level: slab.level, kind: kind) else { return nil }
+            return Shape(outline: face.union(band), thickness: band.height, corner: min(radius, face.width / 2, face.height / 2),
+                         shade: ReliefPaper.dayShade(slab.level, kind: kind))
         }
-        if !light.isEmpty { plan.fills.append(Fill(part: .light, path: light, color: ReliefInk.light, lineWidth: hairline)) }
-        if !edge.isEmpty, ReliefThinForm.drawsEdge(pixelsPerLu: zoom * scale) {
-            plan.fills.append(Fill(part: .edge, path: edge, color: ReliefInk.edge, lineWidth: hairline))
-        }
-        var byColor: [String: CGMutablePath] = [:]
-        var order: [String] = []
-        for grain in grains {
-            let key = ReliefPalette.normalized(grain.color) ?? ReliefPalette.fallbackEvent
-            if byColor[key] == nil {
-                byColor[key] = CGMutablePath()
-                order.append(key)
-            }
-            byColor[key]?.addEllipse(in: grain.rect)
-        }
-        for key in order {
-            guard let path = byColor[key] else { continue }
-            plan.fills.append(Fill(part: .grain(key), path: path, color: PaperPalette.color(hex: key), lineWidth: nil))
+        var colors: [String: UInt32] = [:]
+        plan.grains = grains.map { grain in
+            let color = colors[grain.color] ?? ReliefPicture.packed(PaperPalette.color(hex: ReliefPalette.normalized(grain.color) ?? ReliefPalette.fallbackEvent))
+            colors[grain.color] = color
+            return Grain(rect: grain.rect, color: color)
         }
         return plan
+    }
+}
+
+/// The page's straight lines, where `PaperText.addHorizontal` and `addVertical` put them, one point wide, filled as thin rectangles
+/// in one go: a stroked path is worked out over all the pixels of the window it crosses, which cost as much as half of a flat page.
+struct ReliefRules {
+    let zoom: CGFloat
+    let scale: CGFloat
+    private(set) var rects: [CGRect] = []
+
+    init(zoom: CGFloat, scale: CGFloat) {
+        self.zoom = zoom
+        self.scale = scale
+    }
+
+    mutating func addHorizontal(y: CGFloat, from x0: CGFloat, to x1: CGFloat) {
+        let width = PaperText.hairline(zoom)
+        rects.append(CGRect(x: x0, y: PaperText.snap(y, zoom: zoom, scale: scale) - width / 2, width: x1 - x0, height: width))
+    }
+
+    mutating func addVertical(x: CGFloat, from y0: CGFloat, to y1: CGFloat) {
+        let width = PaperText.hairline(zoom)
+        rects.append(CGRect(x: PaperText.snap(x, zoom: zoom, scale: scale) - width / 2, y: y0, width: width, height: y1 - y0))
+    }
+
+    /// Fills them in `color` and forgets them.
+    mutating func fill(_ ctx: CGContext, _ color: UIColor) {
+        defer { rects = [] }
+        guard !rects.isEmpty else { return }
+        ctx.setFillColor(color.cgColor)
+        ctx.fill(rects)
     }
 }
 
@@ -229,7 +240,36 @@ enum ReliefPaper {
     nonisolated static let grainDiameter: CGFloat = 5
     nonisolated static let grainGap: CGFloat = 2
 
-    /// The relief paper's colour over `dirty` (after `PaperView.draw` laid today's): the whole window is relief paper.
+    /// The shadow of a day's slab (lu): inside the cell's margin (`dayMargin`), and lighter than the side band above it, so the
+    /// page grows lighter all the way from the band to the paper. The step shows in the thickness first, here a little.
+    nonisolated static func dayShade(_ level: ReliefLevel, kind: PageKind) -> ReliefShade {
+        let step = CGFloat(max(1, level.rawValue))
+        return ReliefShade(reach: dayMargin(kind) * (0.55 + 0.15 * step), strength: 0.06 + 0.01 * step)
+    }
+
+    /// The shadow of a timed event's slab in `frame` (lu): it grows with the thickness, between `level + 2` and 14 points on the
+    /// screen at any zoom, and is never longer than half the box is tall.
+    nonisolated static func eventShade(frame: CGRect, level: ReliefLevel, kind: PageKind, zoom: CGFloat) -> ReliefShade {
+        let step = CGFloat(max(1, level.rawValue)), z = max(zoom, 0.0001)
+        let points = min(14, max(step + 2, eventGeometry(frame: frame, level: level, kind: kind).band.height * z * 1.5))
+        return ReliefShade(reach: min(points / z, frame.height / 2), strength: 0.06 + 0.02 * step)
+    }
+
+    /// The shadow of an all-day bar or a chip of the year in `frame` (lu): a trace, inside the gap to the next one (3 lu on the
+    /// month, 2 on the year, half the lane where the lanes are packed).
+    nonisolated static func barShade(frame: CGRect, kind: PageKind) -> ReliefShade {
+        ReliefShade(reach: min(kind == .year ? 1.5 : 2, frame.height * 0.4), strength: 0.08)
+    }
+
+    /// The shadow of a date's slab in the week's or the day's heading (pt): inside its 2 points of margin.
+    nonisolated static func headingShade(_ level: ReliefLevel) -> ReliefShade {
+        ReliefShade(reach: 2, strength: dayShade(level, kind: .month).strength)
+    }
+
+    /// The shadow of a bar in the all-day band (pt): inside the gap to the next lane (2 pt at least).
+    nonisolated static let bandShade = ReliefShade(reach: 1.5, strength: 0.08)
+
+    /// The relief paper's colour over `dirty`: the whole window is relief paper.
     static func fillPaper(_ ctx: CGContext, dirty: CGRect) {
         ctx.setFillColor(ReliefInk.paper.cgColor)
         ctx.fill(dirty)
@@ -255,7 +295,7 @@ enum ReliefPaper {
                                view: PaperView) {
         let scale = view.contentScaleFactor
         let layout = content.layout
-        ReliefSlabPlan.make(monthSlabs(content, relief: relief, dirty: dirty), kind: .month, zoom: zoom, scale: scale).draw(in: ctx)
+        ReliefSlabPlan.make(monthSlabs(content, relief: relief, dirty: dirty), kind: .month, zoom: zoom, scale: scale).draw(in: ctx, dirty: dirty)
 
         // The tints (today's translucent ones), over the slabs.
         for label in content.labels {
@@ -278,25 +318,20 @@ enum ReliefPaper {
 
         // The grid.
         let width = PaperSpec.monthWidth
-        ctx.setLineWidth(PaperText.hairline(zoom))
-        ctx.setStrokeColor(ReliefInk.line.cgColor)
-        ctx.beginPath()
+        var rules = ReliefRules(zoom: zoom, scale: scale)
         for column in 1..<PaperSpec.monthColumns {
-            PaperText.addVertical(ctx, x: CGFloat(column) * PaperSpec.monthColumnWidth, from: 0, to: layout.memo.minY, zoom: zoom, scale: scale)
+            rules.addVertical(x: CGFloat(column) * PaperSpec.monthColumnWidth, from: 0, to: layout.memo.minY)
         }
         for row in layout.rows where row.index > 0 {
-            PaperText.addHorizontal(ctx, y: row.frame.minY, from: 0, to: width, zoom: zoom, scale: scale)
+            rules.addHorizontal(y: row.frame.minY, from: 0, to: width)
         }
-        ctx.strokePath()
+        rules.fill(ctx, ReliefInk.line)
 
         // The memo area.
         let memo = layout.memo
         if memo.height > 0 {
-            ctx.setLineWidth(PaperText.hairline(zoom))
-            ctx.setStrokeColor(ReliefInk.lineStrong.cgColor)
-            ctx.beginPath()
-            PaperText.addHorizontal(ctx, y: memo.minY, from: 0, to: width, zoom: zoom, scale: scale)
-            ctx.strokePath()
+            rules.addHorizontal(y: memo.minY, from: 0, to: width)
+            rules.fill(ctx, ReliefInk.lineStrong)
             drawMemoPattern(ctx, top: memo.minY, bottom: memo.maxY, left: 0, right: width, inset: monthRuleInset, step: monthRuleStep,
                             dirty: dirty, zoom: zoom, scale: scale, style: view.memoPaper)
             let labelSize = PaperText.fontSize(PaperText.memoLabel, zoom: zoom, readable: monthReadable)
@@ -354,15 +389,17 @@ enum ReliefPaper {
         let size = PaperText.fontSize(PaperText.monthChip, zoom: zoom, readable: monthReadable)
         let inMonth = Set(content.labels.filter { $0.inMonth }.map { $0.day })
         let barFont = UIFont.systemFont(ofSize: size, weight: .semibold)
+        let pixels = ReliefPixels(ctx), visible = pixels.covering(dirty)
         for bar in content.bars {
             let frame = bar.frame
-            guard frame.intersects(dirty), frame.width > 0, frame.height > 0 else { continue }
+            guard barPlace(frame, kind: .month, relief: relief, zoom: zoom).intersects(dirty), frame.width > 0, frame.height > 0 else { continue }
             let alpha: CGFloat = barOutsideMonth(bar, layout: content.layout, inMonth: inMonth) ? 0.55 : 1
-            let tint = ReliefInk.tint(hex: bar.colorHex, past: false, increasedContrast: relief.increasedContrast)
+            let tint = ReliefTints.tint(hex: bar.colorHex, past: false, increasedContrast: relief.increasedContrast)
             ctx.saveGState()
             ctx.setAlpha(alpha)
-            let face = drawBarSlab(ctx, frame: frame, tint: tint, squareLeft: bar.continuesLeft, squareRight: bar.continuesRight,
-                                   relief: relief, zoom: zoom)
+            let square: UIRectCorner = [bar.continuesLeft ? [.topLeft, .bottomLeft] : [], bar.continuesRight ? [.topRight, .bottomRight] : []]
+            let face = drawBarSlab(pixels, frame: frame, kind: .month, tint: tint, square: square, corner: 4, stripe: bar.continuesLeft ? 0 : eventStripe,
+                                   relief: relief, zoom: zoom, visible: visible)
             let pad = size * 0.4
             let textRect = CGRect(x: face.minX + pad + (bar.continuesLeft ? 0 : eventStripe), y: face.minY,
                                   width: face.width - 2 * pad - (bar.continuesLeft ? 0 : eventStripe), height: face.height)
@@ -420,46 +457,49 @@ enum ReliefPaper {
         return !(first...last).contains { inMonth.contains(days[$0]) }
     }
 
+    /// What an all-day bar or a year chip in `frame` covers when it is drawn (lu): the slab, its edge and its shadow.
+    static func barPlace(_ frame: CGRect, kind: PageKind, relief: ReliefStyle, zoom: CGFloat) -> CGRect {
+        let edge = edgeReach(relief, zoom: zoom), slab = frame.insetBy(dx: -edge, dy: -edge)
+        guard !relief.reduceTransparency else { return slab }
+        return slab.union(barShade(frame: frame, kind: kind).place(under: frame, slack: shadowSlack(zoom)))
+    }
+
+    /// What laying a slab on whole pixels can add to the place of its shadow (lu): half a pixel, half a point at most.
+    private static func shadowSlack(_ zoom: CGFloat) -> CGFloat { 0.5 / max(zoom, 0.0001) }
+
     /// A thin slab of an all-day bar or a year chip in `frame`: the side band below, the face in the tint, the event's stripe on
-    /// the left (not on a side that continues), the edge. Returns the face.
+    /// the left (0: none, on a side that continues), the edge, the shadow. It is one small picture for all of a size and a colour.
+    /// Returns the face.
     @discardableResult
-    static func drawBarSlab(_ ctx: CGContext, frame: CGRect, tint: ReliefInk.Tint, squareLeft: Bool = false, squareRight: Bool = false,
-                            squareTop: Bool = false, squareBottom: Bool = false, relief: ReliefStyle, zoom: CGFloat,
-                            corner: CGFloat = 4, stripe: CGFloat = eventStripe) -> CGRect {
-        let thickness = min(barThickness, frame.height * 0.2)
-        let face = CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: frame.height - thickness)
-        let band = CGRect(x: frame.minX, y: face.maxY - corner, width: frame.width, height: thickness + corner)
-        ctx.setFillColor(tint.edge.cgColor)
-        ctx.addPath(PaperText.roundedPath(band, radius: corner, squareLeft: squareLeft, squareRight: squareRight, squareBottom: squareBottom))
-        ctx.fillPath()
-        let path = PaperText.roundedPath(face, radius: corner, squareLeft: squareLeft, squareRight: squareRight, squareTop: squareTop,
-                                         squareBottom: squareBottom)
-        ctx.setFillColor(tint.face.cgColor)
-        ctx.addPath(path)
-        ctx.fillPath()
-        if !squareLeft, stripe > 0 {
-            ctx.saveGState()
-            ctx.addPath(path)
-            ctx.clip()
-            ctx.setFillColor(tint.event.cgColor)
-            ctx.fill(CGRect(x: face.minX, y: face.minY, width: min(stripe, face.width), height: face.height))
-            ctx.restoreGState()
-        }
-        strokeEdge(ctx, path: path, tint: tint, relief: relief, zoom: zoom)
-        return face
+    static func drawBarSlab(_ pixels: ReliefPixels, frame: CGRect, kind: PageKind, tint: ReliefInk.Tint, square: UIRectCorner, corner: CGFloat, stripe: CGFloat,
+                            relief: ReliefStyle, zoom: CGFloat, visible: CGRect) -> CGRect {
+        let thickness = min(barThickness, frame.height * 0.2), scale = pixels.scale, place = pixels.pixels(frame)
+        let shade = barShade(frame: frame, kind: kind), edge = ReliefPicture.packed(tint.edge)
+        let slab = ReliefPicture.Look.Slab(thickness: thickness * scale, face: ReliefPicture.packed(tint.face), side: edge, edge: edge,
+                                           edgeWidth: edgeReach(relief, zoom: zoom) * 2 * scale, stripe: ReliefPicture.packed(tint.event),
+                                           stripeWidth: stripe * scale, square: square.rawValue)
+        let look = ReliefPicture.look(corner: min(corner * scale, place.width / 2, place.height / 2),
+                                      shade: relief.reduceTransparency ? ReliefShade(reach: 0, strength: 0) : ReliefShade(reach: shade.reach * scale, strength: shade.strength),
+                                      slab: slab, size: place.size)
+        pixels.paint { ReliefPictures.picture(look).draw(place, in: pixels, visible: visible) }
+        return CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: frame.height - thickness)
     }
 
-    /// The edge of an event's face: half a point in the tint's edge colour (`EventTint`: the event's colour at
-    /// `ReliefPalette.edgeShare` over the ground, `pastEdgeShare` when over, the text's colour with 「コントラストを上げる」, §3.13),
-    /// `ReliefPalette.increasedEdgeWidth` wide with 「コントラストを上げる」.
-    private static func strokeEdge(_ ctx: CGContext, path: CGPath, tint: ReliefInk.Tint, relief: ReliefStyle, zoom: CGFloat) {
-        ctx.setStrokeColor(tint.edge.cgColor)
-        ctx.setLineWidth(edgeReach(relief, zoom: zoom) * 2)
+    /// The stripe in the event's own colour down the left of the face `path` of `slab` (which lies on whole pixels): the face again,
+    /// cut to a few columns of pixels.
+    private static func fillStripe(_ pixels: ReliefPixels, of slab: CGRect, width: CGFloat, path: CGPath, color: UIColor) {
+        let ctx = pixels.ctx
+        ctx.saveGState()
+        ctx.clip(to: pixels.snapped(CGRect(x: slab.minX, y: slab.minY, width: min(width, slab.width), height: slab.height)))
+        ctx.setFillColor(color.cgColor)
         ctx.addPath(path)
-        ctx.strokePath()
+        ctx.fillPath()
+        ctx.restoreGState()
     }
 
-    /// How far the edge of an event's face reaches out of it (lu): half the line's width.
+    /// How far the edge of an event's face reaches out of it (lu): half the line's width. The line is half a point in the tint's
+    /// edge colour (`EventTint`: the event's colour at `ReliefPalette.edgeShare` over the ground, `pastEdgeShare` when over, the
+    /// text's colour with 「コントラストを上げる」, §3.13), `ReliefPalette.increasedEdgeWidth` wide with 「コントラストを上げる」.
     static func edgeReach(_ relief: ReliefStyle, zoom: CGFloat) -> CGFloat {
         (relief.increasedContrast ? ReliefPalette.increasedEdgeWidth : 0.5) / 2 / max(zoom, 0.0001)
     }
@@ -495,8 +535,8 @@ enum ReliefPaper {
         }
     }
 
-    /// `YearPaper.draw` in relief: the slabs (one path per part, no blur), the tints and the hatch, the lines, today's ring, the
-    /// numbers and the labels in the relief ink, the chips as thin slabs, and the grains of the timed events.
+    /// `YearPaper.draw` in relief: the slabs, the tints and the hatch, the lines, today's ring, the numbers and the labels in the
+    /// relief ink, the chips as thin slabs, and the grains of the timed events.
     static func drawYear(_ content: YearPaperContent, relief: ReliefStyle, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView) {
         let layout = content.layout
         let scale = view.contentScaleFactor
@@ -506,8 +546,8 @@ enum ReliefPaper {
         let pad = PaperSpec.yearPad
         let readable = ZoomPolicy.readableZoom(.year)
 
-        // The slabs and the grains of the timed events: a handful of fills for the whole year (one path per part and colour).
-        yearPlan(layout, relief: relief, dirty: dirty, zoom: zoom, scale: scale).draw(in: ctx)
+        // The slabs and the grains of the timed events: a handful of pictures for the whole year.
+        yearPlan(layout, relief: relief, dirty: dirty, zoom: zoom, scale: scale).draw(in: ctx, dirty: dirty)
 
         // 1. The tints and the hatch.
         var todayFrame: CGRect?
@@ -535,22 +575,18 @@ enum ReliefPaper {
         }
 
         // 2. The lines.
-        ctx.setLineWidth(PaperText.hairline(zoom))
-        ctx.setStrokeColor(ReliefInk.line.cgColor)
-        ctx.beginPath()
+        var rules = ReliefRules(zoom: zoom, scale: scale)
         for row in layout.rows where row.dayNumber > 1 {
             let y = row.frame.minY
             guard y >= dirty.minY - 1, y <= dirty.maxY + 1 else { continue }
-            PaperText.addHorizontal(ctx, y: y, from: 0, to: width, zoom: zoom, scale: scale)
+            rules.addHorizontal(y: y, from: 0, to: width)
         }
-        ctx.strokePath()
-        ctx.setStrokeColor(ReliefInk.lineStrong.cgColor)
-        ctx.beginPath()
+        rules.fill(ctx, ReliefInk.line)
         for month in 1..<PaperSpec.yearColumns {
-            PaperText.addVertical(ctx, x: gutter + CGFloat(month) * PaperSpec.yearColumnWidth, from: 0, to: height, zoom: zoom, scale: scale)
+            rules.addVertical(x: gutter + CGFloat(month) * PaperSpec.yearColumnWidth, from: 0, to: height)
         }
-        PaperText.addVertical(ctx, x: gutter, from: 0, to: height, zoom: zoom, scale: scale)
-        ctx.strokePath()
+        rules.addVertical(x: gutter, from: 0, to: height)
+        rules.fill(ctx, ReliefInk.lineStrong)
         if let frame = todayFrame {
             ctx.setStrokeColor(ReliefInk.accent.cgColor)
             ctx.setLineWidth(1.5 / zoom)
@@ -613,17 +649,20 @@ enum ReliefPaper {
         // 5. The chips as thin slabs in the event's tint, the link band in the event's colour.
         let chipSize = PaperText.fontSize(PaperText.yearChip, zoom: zoom, readable: readable)
         let linkWidth = max(2 / zoom, 4)
+        let pixels = ReliefPixels(ctx), visible = pixels.covering(dirty)
         for chip in layout.chips {
             let frame = chip.frame
             let reach = CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: max(frame.height, (chip.linkToY ?? frame.maxY) - frame.minY))
+                .union(barPlace(frame, kind: .year, relief: relief, zoom: zoom))
             guard reach.intersects(dirty), frame.width > 0, frame.height > 0 else { continue }
-            let tint = ReliefInk.tint(hex: chip.colorHex, past: false, increasedContrast: relief.increasedContrast)
+            let tint = ReliefTints.tint(hex: chip.colorHex, past: false, increasedContrast: relief.increasedContrast)
             if let linkToY = chip.linkToY, linkToY > frame.maxY {
                 ctx.setFillColor(tint.event.withAlphaComponent(0.45).cgColor)
                 ctx.fill(CGRect(x: frame.minX, y: frame.maxY, width: linkWidth, height: linkToY - frame.maxY))
             }
-            let face = drawBarSlab(ctx, frame: frame, tint: tint, squareTop: chip.continuesUp, squareBottom: chip.continuesDown,
-                                   relief: relief, zoom: zoom, corner: chip.isThin ? 1 : 3, stripe: chip.isThin ? 0 : 2)
+            let square: UIRectCorner = [chip.continuesUp ? [.topLeft, .topRight] : [], chip.continuesDown ? [.bottomLeft, .bottomRight] : []]
+            let face = drawBarSlab(pixels, frame: frame, kind: .year, tint: tint, square: square, corner: chip.isThin ? 1 : 3, stripe: chip.isThin ? 0 : 2,
+                                   relief: relief, zoom: zoom, visible: visible)
             let size = chipSize * max(0.1, min(1, chip.fontScale))
             guard face.height >= size * 0.8 else { continue }
             let font = UIFont.systemFont(ofSize: size, weight: .semibold)
@@ -638,7 +677,7 @@ enum ReliefPaper {
         }
     }
 
-    /// The year's plan: its slabs and its grains (`ReliefPaperTests` counts the paths: one per part, a level, a colour).
+    /// The year's plan: its slabs and its grains (`ReliefPaperTests` counts the pictures).
     static func yearPlan(_ layout: YearPageLayout, relief: ReliefStyle, dirty: CGRect, zoom: CGFloat, scale: CGFloat) -> ReliefSlabPlan {
         ReliefSlabPlan.make(yearSlabs(layout, relief: relief, dirty: dirty), kind: .year, zoom: zoom, scale: scale,
                             grains: yearGrains(layout, relief: relief, dirty: dirty))
@@ -702,22 +741,17 @@ enum ReliefPaper {
             ctx.setFillColor(tint.cgColor)
             ctx.fill(rect)
         }
-        ctx.setLineWidth(PaperText.hairline(zoom))
-        ctx.setStrokeColor(ReliefInk.lineStrong.cgColor)
-        ctx.beginPath()
-        PaperText.addVertical(ctx, x: gutter, from: 0, to: height, zoom: zoom, scale: scale)
-        ctx.strokePath()
+        var rules = ReliefRules(zoom: zoom, scale: scale)
+        rules.addVertical(x: gutter, from: 0, to: height)
+        rules.fill(ctx, ReliefInk.lineStrong)
         let grid = layout.grid
         let readable = ZoomPolicy.readableZoom(.week)
         drawHourGrid(ctx, gridTop: grid.minY, hourHeight: PaperSpec.weekHourHeight, x0: gutter, x1: PaperSpec.weekWidth,
                      labelX: gutter - 8, labelSize: PaperText.weekTimeLabel, dirty: dirty, zoom: zoom, scale: scale, readable: readable)
-        ctx.setLineWidth(PaperText.hairline(zoom))
-        ctx.setStrokeColor(ReliefInk.line.cgColor)
-        ctx.beginPath()
         for column in 1..<PaperSpec.weekColumns {
-            PaperText.addVertical(ctx, x: gutter + CGFloat(column) * PaperSpec.weekColumnWidth, from: grid.minY, to: grid.maxY, zoom: zoom, scale: scale)
+            rules.addVertical(x: gutter + CGFloat(column) * PaperSpec.weekColumnWidth, from: grid.minY, to: grid.maxY)
         }
-        ctx.strokePath()
+        rules.fill(ctx, ReliefInk.line)
         if layout.cells[.extra] != nil {
             drawFreeMemo(ctx, area: layout.extra, dirty: dirty, zoom: zoom, scale: scale, readable: readable, style: view.memoPaper)
         }
@@ -741,18 +775,15 @@ enum ReliefPaper {
                 ctx.fill(rect)
             }
         }
-        ctx.setLineWidth(PaperText.hairline(zoom))
-        ctx.setStrokeColor(ReliefInk.lineStrong.cgColor)
-        ctx.beginPath()
-        PaperText.addVertical(ctx, x: gutter, from: 0, to: height, zoom: zoom, scale: scale)
-        PaperText.addVertical(ctx, x: timelineRight, from: 0, to: height, zoom: zoom, scale: scale)
-        ctx.strokePath()
+        var rules = ReliefRules(zoom: zoom, scale: scale)
+        rules.addVertical(x: gutter, from: 0, to: height)
+        rules.addVertical(x: timelineRight, from: 0, to: height)
+        rules.fill(ctx, ReliefInk.lineStrong)
         let grid = layout.grid
         let readable = ZoomPolicy.readableZoom(.day)
         drawHourGrid(ctx, gridTop: grid.minY, hourHeight: PaperSpec.dayHourHeight, x0: gutter, x1: timelineRight,
                      labelX: gutter - 8, labelSize: PaperText.dayTimeLabel, dirty: dirty, zoom: zoom, scale: scale, readable: readable)
         let memo = layout.memo
-        ctx.setLineWidth(PaperText.hairline(zoom))
         drawMemoPattern(ctx, top: grid.minY, bottom: grid.maxY, left: memo.minX, right: memo.maxX, inset: PaperSpec.dayRuleInset,
                         step: PaperSpec.dayRuleStep, dirty: dirty, zoom: zoom, scale: scale, style: style)
         let labelSize = PaperText.fontSize(PaperText.memoLabel, zoom: zoom, readable: readable)
@@ -782,14 +813,13 @@ enum ReliefPaper {
         }
         ctx.strokePath()
         ctx.restoreGState()
-        ctx.setStrokeColor(ReliefInk.line.cgColor)
-        ctx.beginPath()
+        var rules = ReliefRules(zoom: zoom, scale: scale)
         for hour in 1..<24 {
             let y = gridTop + CGFloat(hour) * hourHeight
             guard y >= dirty.minY - 1, y <= dirty.maxY + 1 else { continue }
-            PaperText.addHorizontal(ctx, y: y, from: x0, to: x1, zoom: zoom, scale: scale)
+            rules.addHorizontal(y: y, from: x0, to: x1)
         }
-        ctx.strokePath()
+        rules.fill(ctx, ReliefInk.line)
         let size = PaperText.gutterLabelSize(labelSize, zoom: zoom, gutter: labelX + 8, readable: readable)
         let font = UIFont.monospacedDigitSystemFont(ofSize: size, weight: .medium)
         for hour in 0..<24 {
@@ -804,16 +834,13 @@ enum ReliefPaper {
                                         step: CGFloat, dirty: CGRect, zoom: CGFloat, scale: CGFloat, style: MemoPaperStyle) {
         switch style {
         case .ruled:
-            ctx.setStrokeColor(ReliefInk.rule.cgColor)
-            ctx.beginPath()
+            var rules = ReliefRules(zoom: zoom, scale: scale)
             var y = top + step
             while y < bottom {
-                if y >= dirty.minY - 1, y <= dirty.maxY + 1 {
-                    PaperText.addHorizontal(ctx, y: y, from: left + inset, to: right - inset, zoom: zoom, scale: scale)
-                }
+                if y >= dirty.minY - 1, y <= dirty.maxY + 1 { rules.addHorizontal(y: y, from: left + inset, to: right - inset) }
                 y += step
             }
-            ctx.strokePath()
+            rules.fill(ctx, ReliefInk.rule)
         case .dots:
             MemoDots.draw(ctx, top: top, bottom: bottom, left: left, right: right, inset: inset, rowStep: step, dirty: dirty, zoom: zoom, scale: scale)
         case .plain:
@@ -825,12 +852,10 @@ enum ReliefPaper {
     private static func drawFreeMemo(_ ctx: CGContext, area: CGRect, dirty: CGRect, zoom: CGFloat, scale: CGFloat, readable: CGFloat,
                                      style: MemoPaperStyle) {
         guard area.height > 0, area.width > 0 else { return }
-        ctx.setLineWidth(PaperText.hairline(zoom))
         if area.minY >= dirty.minY - 1, area.minY <= dirty.maxY + 1 {
-            ctx.setStrokeColor(ReliefInk.lineStrong.cgColor)
-            ctx.beginPath()
-            PaperText.addHorizontal(ctx, y: area.minY, from: area.minX, to: area.maxX, zoom: zoom, scale: scale)
-            ctx.strokePath()
+            var rules = ReliefRules(zoom: zoom, scale: scale)
+            rules.addHorizontal(y: area.minY, from: area.minX, to: area.maxX)
+            rules.fill(ctx, ReliefInk.lineStrong)
         }
         drawMemoPattern(ctx, top: area.minY, bottom: area.maxY, left: area.minX, right: area.maxX, inset: PaperSpec.dayRuleInset,
                         step: PaperSpec.dayRuleStep, dirty: dirty, zoom: zoom, scale: scale, style: style)
@@ -874,10 +899,10 @@ enum ReliefPaper {
         relief.eventRelief[box.eventId]?.level ?? .one
     }
 
-    /// Where the shadow of `box` falls (lu), below the box by the drop; nil: it has none.
-    static func shadow(of box: TimedEventBox, relief: ReliefStyle, zoom: CGFloat) -> CGRect? {
+    /// Where the shadow of `box` falls (lu): around the box, below it and at its sides; nil: it has none.
+    static func shadow(of box: TimedEventBox, kind: PageKind, relief: ReliefStyle, zoom: CGFloat) -> CGRect? {
         guard !relief.reduceTransparency, box.frame.width > 0, box.frame.height > 0 else { return nil }
-        return ReliefShadow.rect(under: box.frame, level: level(of: box, relief: relief), zoom: zoom)
+        return eventShade(frame: box.frame, level: level(of: box, relief: relief), kind: kind, zoom: zoom).place(under: box.frame, slack: shadowSlack(zoom))
     }
 
     /// `WeekPaper.drawEvents` / `DayPaper.drawEvents` in relief: 1.7's underlay, the event slabs, then the now line above them.
@@ -890,26 +915,30 @@ enum ReliefPaper {
         }
         let textSize = kind == .day ? PaperText.dayEvent : PaperText.weekEvent
         let readable = ZoomPolicy.readableZoom(kind)
+        let pixels = ReliefPixels(ctx), visible = pixels.covering(dirty)
         // The shadows first, all of them, so no shadow lies on another event's slab (§3.12: not over the event below).
         for box in boxes {
-            guard let place = shadow(of: box, relief: relief, zoom: zoom), place.intersects(dirty) else { continue }
+            guard let place = shadow(of: box, kind: kind, relief: relief, zoom: zoom), place.intersects(dirty) else { continue }
             let others = beside.filter { $0.intersects(place) }
-            if others.isEmpty {
-                ReliefShadow.draw(ctx, under: box.frame, level: level(of: box, relief: relief), zoom: zoom)
-            } else {
+            if !others.isEmpty {
                 ctx.saveGState()
-                for other in others {
-                    let corner = min(eventCorner, other.width / 2, other.height / 2)
+                // With their edges, which cover half of the pixels they reach out to: half of the shadow stays there.
+                let edge = edgeReach(relief, zoom: zoom)
+                for other in others.map({ pixels.snapped($0).insetBy(dx: -edge, dy: -edge) }) {
+                    let corner = min(eventCorner + edge, other.width / 2, other.height / 2)
                     ctx.addRect(place.insetBy(dx: -1, dy: -1).union(other))
                     ctx.addPath(CGPath(roundedRect: other, cornerWidth: corner, cornerHeight: corner, transform: nil))
                     ctx.clip(using: .evenOdd)
                 }
-                ReliefShadow.draw(ctx, under: box.frame, level: level(of: box, relief: relief), zoom: zoom)
-                ctx.restoreGState()
             }
+            pixels.paint {
+                eventShade(frame: box.frame, level: level(of: box, relief: relief), kind: kind, zoom: zoom)
+                    .draw(under: box.frame, corner: eventCorner, in: pixels, visible: visible)
+            }
+            if !others.isEmpty { ctx.restoreGState() }
         }
         for box in boxes {
-            drawEventSlab(ctx, box: box, kind: kind, relief: relief, textSize: textSize, dirty: dirty, zoom: zoom, readable: readable)
+            drawEventSlab(pixels, box: box, kind: kind, relief: relief, textSize: textSize, dirty: dirty, zoom: zoom, readable: readable)
         }
         if let line = layout.nowLine, line.y >= dirty.minY - 8, line.y <= dirty.maxY + 8 {
             drawNowLine(ctx, line: line, dotRadius: max(kind == .day ? 6 : 5, 4 / zoom), zoom: zoom)
@@ -940,47 +969,42 @@ enum ReliefPaper {
     /// One event slab (§3.12, §3.13; 74 % and 92 % are wishes, `ReliefInk.Tint.title`): the side band in the edge colour, the face in the tint, the
     /// stripe, the light, the edge, the ring of the event in progress, and the words in the tint's text colour (the three forms
     /// of `TimeGridPaper.drawBoxes`); an event that is over has the 6 % face and its words at 74 %.
-    private static func drawEventSlab(_ ctx: CGContext, box: TimedEventBox, kind: PageKind, relief: ReliefStyle, textSize: PaperText.Size,
+    private static func drawEventSlab(_ pixels: ReliefPixels, box: TimedEventBox, kind: PageKind, relief: ReliefStyle, textSize: PaperText.Size,
                                       dirty: CGRect, zoom: CGFloat, readable: CGFloat) {
         let frame = box.frame
         guard frame.intersects(dirty), frame.width > 0, frame.height > 0 else { return }
         let state = state(of: box, relief: relief)
         let level = level(of: box, relief: relief)
-        let tint = ReliefInk.tint(hex: box.colorHex, past: state.past, increasedContrast: relief.increasedContrast)
+        let tint = ReliefTints.tint(hex: box.colorHex, past: state.past, increasedContrast: relief.increasedContrast)
         let (face, band) = eventGeometry(frame: frame, level: level, kind: kind)
-        let radius = min(eventCorner, face.height / 2, face.width / 2)
+        let ctx = pixels.ctx
 
-        // The side band (its shadow is drawn before every slab, `drawTimedEvents`), the face.
+        // The slab on whole pixels: the side band (its shadow is drawn before every slab, `drawTimedEvents`), the face, the stripe,
+        // the light at the top, the edge.
+        let slab = pixels.snapped(frame)
+        let plate = CGRect(x: slab.minX, y: slab.minY, width: slab.width, height: max(0, slab.height - band.height))
+        let shape = ReliefPlate(plate, corner: eventCorner, pixels: pixels), radius = shape.corner
         ctx.setFillColor(tint.edge.cgColor)
-        ctx.addPath(CGPath(roundedRect: CGRect(x: band.minX, y: band.minY - radius, width: band.width, height: band.height + radius),
-                           cornerWidth: radius, cornerHeight: min(radius, (band.height + radius) / 2), transform: nil))
+        // The face again, lower by the thickness (as much of it as shows): a sheet of even thickness.
+        let side = min(plate.height, 2 * radius + band.height)
+        ctx.addPath(CGPath(roundedRect: CGRect(x: slab.minX, y: slab.maxY - side, width: slab.width, height: side), cornerWidth: radius, cornerHeight: radius, transform: nil))
         ctx.fillPath()
-        let path = CGPath(roundedRect: face, cornerWidth: radius, cornerHeight: radius, transform: nil)
         ctx.setFillColor(tint.face.cgColor)
-        ctx.addPath(path)
-        ctx.fillPath()
-
-        ctx.saveGState()
-        ctx.addPath(path)
-        ctx.clip()
-        ctx.setFillColor(tint.event.cgColor)
-        ctx.fill(CGRect(x: face.minX, y: face.minY, width: min(eventStripe, face.width), height: face.height))
-        ctx.setStrokeColor(ReliefInk.light.cgColor)
-        ctx.setLineWidth(PaperText.hairline(zoom))
-        ctx.beginPath()
-        ctx.move(to: CGPoint(x: face.minX + radius, y: face.minY + PaperText.hairline(zoom) / 2))
-        ctx.addLine(to: CGPoint(x: face.maxX - radius, y: face.minY + PaperText.hairline(zoom) / 2))
-        ctx.strokePath()
-        ctx.restoreGState()
-        strokeEdge(ctx, path: path, tint: tint, relief: relief, zoom: zoom)
+        shape.fill(ctx)
+        fillStripe(pixels, of: slab, width: eventStripe, path: shape.path, color: tint.event)
+        ctx.setFillColor(ReliefInk.light.cgColor)
+        ctx.fill(CGRect(x: plate.minX + radius, y: plate.minY, width: max(0, plate.width - 2 * radius), height: min(PaperText.hairline(zoom), plate.height)))
+        ctx.setStrokeColor(tint.edge.cgColor)
+        ctx.setFillColor(tint.edge.cgColor)
+        shape.stroke(ctx, width: edgeReach(relief, zoom: zoom) * 2)
         if state.current {
             let ring = ringPoints(zoom: zoom) / max(zoom, 0.0001)
             ctx.saveGState()
-            ctx.addPath(path)
+            ctx.addPath(shape.path)
             ctx.clip()
             ctx.setStrokeColor(tint.event.withAlphaComponent(0.7).cgColor)
             ctx.setLineWidth(ring * 2)
-            ctx.addPath(path)
+            ctx.addPath(shape.path)
             ctx.strokePath()
             ctx.restoreGState()
         }
@@ -997,8 +1021,8 @@ enum ReliefPaper {
                            height: face.height - 2 * padY)
         guard inner.width > fontLu * 0.5 else { return }
         ctx.saveGState()
-        ctx.addPath(path)
-        ctx.clip()
+        // The words begin and end inside the rounded corners (`padX` ≥ `eventCorner`): cut to the rows of the face.
+        ctx.clip(to: CGRect(x: plate.minX, y: plate.minY, width: plate.width, height: pixels.rowBelow(plate.maxY) - plate.minY))
         defer { ctx.restoreGState() }
         if box.endMinute - box.startMinute < 30 {
             PaperText.drawLine(box.title, in: CGRect(x: inner.minX, y: face.minY, width: inner.width, height: face.height), font: titleFont, color: text)
@@ -1035,65 +1059,5 @@ enum ReliefPaper {
         ctx.strokePath()
         ctx.setFillColor(ReliefInk.nowLine.cgColor)
         ctx.fillEllipse(in: CGRect(x: line.x0 - dotRadius, y: line.y - dotRadius, width: dotRadius * 2, height: dotRadius * 2))
-    }
-}
-
-// MARK: - The event slabs' shadow (§3.12: one nine-part image)
-
-/// The soft shadow under an event slab: one small blurred image made once and stretched in nine parts (`resizableImage`), so a
-/// box costs a few image draws, never a `setShadow` blur. Warm brown, small, a little wider with each level.
-@MainActor
-enum ReliefShadow {
-    /// The image's blur and its corner (pt of the image).
-    private static let blur: CGFloat = 6
-    private static let corner: CGFloat = 8
-
-    private static let image: UIImage = {
-        let side = (blur + corner) * 2 + 2
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 2
-        format.opaque = false
-        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
-            let ctx = context.cgContext
-            let rect = CGRect(x: blur, y: blur, width: side - 2 * blur, height: side - 2 * blur)
-            ctx.setShadow(offset: .zero, blur: blur, color: ReliefInk.shadowBrown.withAlphaComponent(0.55).cgColor)
-            ctx.setFillColor(ReliefInk.shadowBrown.withAlphaComponent(0.55).cgColor)
-            ctx.addPath(CGPath(roundedRect: rect, cornerWidth: corner, cornerHeight: corner, transform: nil))
-            ctx.fillPath()
-        }.resizableImage(withCapInsets: UIEdgeInsets(top: blur + corner, left: blur + corner, bottom: blur + corner, right: blur + corner),
-                         resizingMode: .stretch)
-    }()
-
-    /// How much smaller the image is drawn under `slab`: a box smaller than the image's two caps gets the whole image smaller
-    /// (squeezed, the caps would meet in a hard step).
-    private static func fit(_ slab: CGRect, _ z: CGFloat) -> CGFloat {
-        let least = 2 * (blur + corner) + 3
-        return min(1, slab.width * z / least, slab.height * z / least)
-    }
-
-    /// Where `draw` puts the shadow (lu): the slab's rectangle, lower by the drop, which is less than the image's margin (`blur`),
-    /// so that the edge of the shape in it stays behind the slab.
-    static func rect(under slab: CGRect, level: ReliefLevel, zoom: CGFloat) -> CGRect {
-        let z = max(zoom, 0.0001)
-        return slab.offsetBy(dx: 0, dy: min(CGFloat(level.rawValue + 2), blur * fit(slab, z) * 0.9) / z)
-    }
-
-    /// Draws the shadow of a slab whose outline is `slab` (lu) into `ctx` (in paper units at `zoom`; made UIKit's current context
-    /// for the image, as the events layer's `draw(in:)` does not): as wide as
-    /// the slab (the blur fades out at its sides, as the sample's `0 4px 10px -6px`), dropped `level + 2` points on the screen
-    /// whatever the zoom, at a low alpha that grows a little with the level.
-    static func draw(_ ctx: CGContext, under slab: CGRect, level: ReliefLevel, zoom: CGFloat) {
-        let z = max(zoom, 0.0001)
-        guard slab.width > 0, slab.height > 0 else { return }
-        let fit = fit(slab, z), rect = rect(under: slab, level: level, zoom: zoom)
-        UIGraphicsPushContext(ctx)
-        defer { UIGraphicsPopContext() }
-        ctx.saveGState()
-        // The image's points become screen points: draw it at 1 / zoom so its blur keeps its size on the screen.
-        ctx.translateBy(x: rect.minX, y: rect.minY)
-        ctx.scaleBy(x: fit / z, y: fit / z)
-        image.draw(in: CGRect(x: 0, y: 0, width: rect.width * z / fit, height: rect.height * z / fit), blendMode: .normal,
-                   alpha: 0.16 + 0.05 * CGFloat(level.rawValue))
-        ctx.restoreGState()
     }
 }

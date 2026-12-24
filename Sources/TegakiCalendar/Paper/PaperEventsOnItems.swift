@@ -141,12 +141,14 @@ struct PaperEventsSplit {
             func ringed(_ frame: CGRect) -> CGRect { frame.isEmpty ? .zero : frame.insetBy(dx: -ring, dy: -ring) }
             func now(_ line: NowLine?, dot: CGFloat) -> [CGRect] { line.map { [TimeGridPaper.nowLineRect($0, dotRadius: dot, zoom: zoom)] } ?? [] }
             func shaded(_ boxes: [TimedEventBox]) -> [CGRect] {
-                boxes.map { box in ringed(box.frame).union(relief.flatMap { ReliefPaper.shadow(of: box, relief: $0, zoom: zoom) } ?? .null) }
+                boxes.map { box in ringed(box.frame).union(relief.flatMap { ReliefPaper.shadow(of: box, kind: page.kind, relief: $0, zoom: zoom) } ?? .null) }
             }
             switch page {
             case .month(let month):
                 shapes = month.bars.map(\.frame) + month.chips.map(\.frame)
-                rects = relief == nil ? shapes : month.bars.map { ringed($0.frame) } + month.chips.map(\.frame)
+                rects = relief.map { relief in
+                    month.bars.map { $0.frame.isEmpty ? .zero : ReliefPaper.barPlace($0.frame, kind: .month, relief: relief, zoom: zoom) } + month.chips.map(\.frame)
+                } ?? shapes
                 nowIndex = nil
             case .week(let week):
                 let line = now(week.layout.nowLine, dot: WeekPaper.nowDotRadius(zoom))
@@ -667,10 +669,13 @@ final class PaperMendLayer: CALayer {
             ctx.scaleBy(x: big, y: big)
             // A little more than the place: the ring of an event next to it reaches in.
             let part = CGRect(x: -page.x / big, y: -page.y / big, width: place.width / big, height: place.height / big).insetBy(dx: -4 / zoom, dy: -4 / zoom)
-            ctx.setFillColor(PaperPalette.paper.cgColor)
-            ctx.fill(part)
             // 1.8 (§3.13): as `PaperView.draw`.
-            if paper.relief != nil { ReliefPaper.fillPaper(ctx, dirty: part) }
+            if paper.relief != nil {
+                ReliefPaper.fillPaper(ctx, dirty: part)
+            } else {
+                ctx.setFillColor(PaperPalette.paper.cgColor)
+                ctx.fill(part)
+            }
             paper.drawPaperPart(in: ctx, dirty: part, zoom: zoom)
         }
     }

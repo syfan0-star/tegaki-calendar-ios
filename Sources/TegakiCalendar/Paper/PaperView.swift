@@ -562,10 +562,13 @@ final class PaperView: UIView {
         let dirty = CGRect(x: (rect.minX + contentWindow.minX) / zoom, y: (rect.minY + contentWindow.minY) / zoom,
                            width: rect.width / zoom, height: rect.height / zoom)
 
-        ctx.setFillColor(PaperPalette.paper.cgColor)
-        ctx.fill(dirty)
         // 1.8 (docs/R1_8_CONTRACT.md §3.13): the relief paper's colour; nil (the default) keeps today's.
-        if relief != nil { ReliefPaper.fillPaper(ctx, dirty: dirty) }
+        if relief != nil {
+            ReliefPaper.fillPaper(ctx, dirty: dirty)
+        } else {
+            ctx.setFillColor(PaperPalette.paper.cgColor)
+            ctx.fill(dirty)
+        }
 
         // 1.7 (§3.10, 0q-59): with items shown, the paper and the events no item touches; the rest are the layers above.
         drawnSplit = itemStage == nil ? nil : eventsSplit()
