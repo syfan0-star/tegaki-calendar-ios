@@ -35,9 +35,13 @@
 #         label <label>-fresh).
 #     A device given up is shut down in the background, not waited for (`simctl shutdown`, stopped after 120 s), unless
 #     a shutdown of it already ran past its limit: <udid> before the fresh device is made, the fresh one when it fails.
-#     All of it within a budget from the start (first 2100 s, again 1500 s): a call is given what is left at most. Writes
-#     the UDID to use (<udid>, or the fresh one) into <result file> and ends with 0; ends with 1, <result file> empty,
-#     when no device answers or the budget is used up (the step then marks the device failed and goes on).
+#     All of it within a budget from the start (first 2100 s, again 1500 s): a call is given what is left at most.
+#     Longer waits (SG_SET, SG_QUIET_MORE above the normal 240 and 120): only in "first", and only as far as SG_RESERVE
+#     (900 s) of the budget stays for the reset or the fresh device after them (on the fresh device itself: all that is
+#     left, nothing comes after it); never below the normal limits. "again" has the normal limits at most (SG_SET_AGAIN,
+#     SG_QUIET_MORE_AGAIN), or its 1500 s would be gone before a reset.
+#     Writes the UDID to use (<udid>, or the fresh one) into <result file> and ends with 0; ends with 1, <result file>
+#     empty, when no device answers or the budget is used up (the step then marks the device failed and goes on).
 #   bash tools/ci/span-guard.sh run <label> <seconds> <simctl words…>
 #     One simctl call bounded at <seconds> (the device lookup's and sim_env's lists, the dark photos' appearance calls,
 #     `log show`): its stdout and stderr as its own (stdout first), its status; 124 when it was stopped, with its line
@@ -61,7 +65,10 @@
 #   span guard: <label> shutdown did not end in <n> s
 #   span guard: <label> simctl <first word> did not end in <n> s
 # The limits can be set from the environment for a dry run (SG_SHUT, SG_ERASE, SG_BOOT1, SG_BOOT2, SG_SET, SG_LIST,
-# SG_CREATE, SG_QUIET_MORE, SG_BUDGET_FIRST, SG_BUDGET_AGAIN, SG_QUIET: another sim-quiet); build.yml sets none.
+# SG_CREATE, SG_QUIET_MORE, SG_BUDGET_FIRST, SG_BUDGET_AGAIN, SG_SET_AGAIN, SG_QUIET_MORE_AGAIN, SG_RESERVE, SG_QUIET:
+# another sim-quiet). build.yml sets three, for span-shots-app's photo step alone: SG_SET 3600, SG_QUIET_MORE 1800 and
+# SG_BUDGET_FIRST 5400 in the iPad mini's own job (since 1.7, N261); 240, 120 and 2100 as below in the other. Only
+# "ready" reads them.
 set -uo pipefail
 
 SG_SHUT="${SG_SHUT:-120}"
@@ -74,10 +81,14 @@ SG_CREATE="${SG_CREATE:-120}"
 SG_QUIET_MORE="${SG_QUIET_MORE:-120}"
 SG_BUDGET_FIRST="${SG_BUDGET_FIRST:-2100}"
 SG_BUDGET_AGAIN="${SG_BUDGET_AGAIN:-1500}"
+SG_SET_AGAIN="${SG_SET_AGAIN:-240}"
+SG_QUIET_MORE_AGAIN="${SG_QUIET_MORE_AGAIN:-120}"
+SG_RESERVE="${SG_RESERVE:-900}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 QUIET="${SG_QUIET:-$HERE/sim-quiet.sh}"
 RC=0
 CAP=0
+WAIT=0
 LIM=0
 G0=0
 BUDGET=0
@@ -134,6 +145,13 @@ cap() {  # cap <limit s>: CAP, <limit> or what is left of the budget when that i
   if [ "$CAP" -lt 0 ]; then CAP=0; fi
 }
 
+patient() {  # patient <limit s> <normal limit s>: WAIT, <limit> as far as SG_RESERVE s of the budget stay after it; the
+  # normal limit (or <limit> when that is less) in any case, as if there were no longer waits
+  WAIT=$((BUDGET - (SECONDS - G0) - SG_RESERVE))
+  if [ "$WAIT" -lt "$2" ]; then WAIT="$2"; fi
+  if [ "$WAIT" -gt "$1" ]; then WAIT="$1"; fi
+}
+
 sim() {  # sim <limit s> <simctl words…>: RC (124: stopped), LIM the limit it had; its output in $TMPD/out(.err)
   cap "$1"
   shift
@@ -150,7 +168,7 @@ shown() {  # shown: the last call's own stderr, in the step's log as before (boo
 }
 
 plain() {  # plain <label> <udid> <quiet total> <boot limit>: the plain path, bounded. 0: the device answers; 1: WHY
-  local LABEL="$1" U="$2" Q="$3" BL="$4" T=$SECONDS
+  local LABEL="$1" U="$2" Q="$3" BL="$4" T=$SECONDS MORE=0
   sim "$BL" boot "$U"                                   # its status is not read, as before ("Unable to boot … Booted")
   if [ "$RC" = 124 ]; then late "simctl boot"; return 1; fi
   sim $((BL - (SECONDS - T))) bootstatus "$U" -b
@@ -158,19 +176,23 @@ plain() {  # plain <label> <udid> <quiet total> <boot limit>: the plain path, bo
   if [ "$RC" = 124 ] && [ "$LIM" -le 0 ]; then late "simctl bootstatus"; return 1; fi
   if [ "$RC" = 124 ]; then WHY="simctl boot and bootstatus did not end in $((SECONDS - T)) s (limit $BL s)"; return 1; fi
   if [ "$RC" != 0 ]; then WHY="simctl bootstatus ended with $RC"; return 1; fi
-  cap $((Q + SG_QUIET_MORE))
-  if [ $((CAP - SG_QUIET_MORE)) -lt "$Q" ]; then                 # less of the budget is left: a shorter total
-    Q=$((CAP - SG_QUIET_MORE))
+  patient $((Q + SG_QUIET_MORE)) $((Q + SG_QUIET_MORE_AGAIN))
+  MORE=$((WAIT - Q))
+  cap "$WAIT"
+  if [ $((CAP - MORE)) -lt "$Q" ]; then                 # less of the budget is left: a shorter total
+    Q=$((CAP - MORE))
     if [ "$Q" -lt 30 ]; then LIM=0; late "sim-quiet"; return 1; fi
   fi
   LIM="$CAP"
   timed "$CAP" "$TMPD/quiet" bash "$QUIET" "$U" "$LABEL" "$Q"
   cat "$TMPD/quiet" 2> /dev/null                         # its "sim quiet:" line in the step's log, as before (not read)
   if [ "$RC" = 124 ]; then late "sim-quiet"; return 1; fi
-  sim "$SG_SET" ui "$U" appearance light                  # the call that held D1's step (no limit before)
+  patient "$SG_SET" "$SG_SET_AGAIN"
+  sim "$WAIT" ui "$U" appearance light                    # the call that held D1's step (no limit before)
   shown
   if [ "$RC" = 124 ]; then late "simctl ui appearance light"; return 1; fi
-  sim "$SG_SET" status_bar "$U" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3
+  patient "$SG_SET" "$SG_SET_AGAIN"
+  sim "$WAIT" status_bar "$U" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3
   shown
   if [ "$RC" = 124 ]; then late "simctl status_bar override"; return 1; fi
   return 0
@@ -222,6 +244,7 @@ raise SystemExit(1)
     return 1
   fi
   NEWU="$U"
+  SG_RESERVE=0                                           # the last device: nothing comes after it to keep the reserve for
   if plain "$1-fresh" "$U" 240 "$SG_BOOT2"; then return 0; fi
   WHY="the fresh device $U: $WHY"
   return 1
@@ -235,6 +258,8 @@ ready() {  # ready <label> <udid> <quiet total s> <result file> <first|again>
   if [ "$MODE" = again ]; then
     BUDGET="$SG_BUDGET_AGAIN"
     BL="$SG_BOOT2"
+    if [ "$SG_SET" -gt "$SG_SET_AGAIN" ]; then SG_SET="$SG_SET_AGAIN"; fi
+    if [ "$SG_QUIET_MORE" -gt "$SG_QUIET_MORE_AGAIN" ]; then SG_QUIET_MORE="$SG_QUIET_MORE_AGAIN"; fi
     sim "$SG_SHUT" shutdown "$OLD"
     shown
     if [ "$RC" = 124 ]; then late "simctl shutdown"; GO=0; HUNG=1; fi
