@@ -3115,6 +3115,8 @@ final class InkSpanState {
     var lastStopFocusDay: DayKey?
     var windowSink: AnyCancellable?
     let panGate = InkBandPanGate(target: nil, action: nil)
+    /// 1.7 (the wide erase): where the eraser went, for the ledger's guard (`EraserWay`).
+    let eraserWay = EraserWayRecorder(target: nil, action: nil)
     // The tests' handles and InkTrace's counts.
     var shiftCount = 0
     var refusedShiftCount = 0
@@ -3164,6 +3166,7 @@ extension InkCanvasView.Coordinator {
     var spanWatchRunning: Bool { spanState?.watchRunning ?? false }
     var spanAppliedWindowVersion: Int? { spanState?.appliedWindowVersion }
     var spanPanGate: InkBandPanGate? { spanState?.panGate }
+    var spanEraserWay: EraserWayRecorder? { spanState?.eraserWay }
 
     /// Tests only: the end of 1.2.3's settle wait (`penDidLift`'s task after its 0.3 s), now, so a test of the
     /// joined path waits for no real time (§10.2). The task itself finds its generation moved on and does nothing.
@@ -3210,6 +3213,10 @@ extension InkCanvasView.Coordinator {
         state.panGate.holds = { [weak self] in self?.isAtOverview ?? false }
         container.addGestureRecognizer(state.panGate)
         canvas.panGestureRecognizer.require(toFail: state.panGate)
+        // 1.7 (the wide erase): the eraser's way, from the touches PencilKit erases with.
+        state.eraserWay.canvas = canvas
+        state.eraserWay.erases = { [weak self] type in self.map { $0.parent.tool.isEraser && !$0.parent.readOnly && $0.writes(type) } ?? false }
+        container.addGestureRecognizer(state.eraserWay)
         container.overlayView.pageSize = band.size
         updatePaperSpan(band)
         putWindowIntoInbox()
@@ -3228,7 +3235,8 @@ extension InkCanvasView.Coordinator {
         guard let state = spanState else { return }
         if let canvas, !isApplyingDrawing, !isMovingSelection, !resetScroll {
             _ = screenNewStrokesInBand(on: canvas)
-            let change = ledger.applyCanvasChange(canvas.drawing, allowRemovals: parent.tool.isEraser || touchBeganWithEraser)
+            // 1.7 (the wide erase): with the eraser's ways, as every change.
+            let change = ledger.applyCanvasChange(canvas.drawing, allowRemovals: parent.tool.isEraser || touchBeganWithEraser, ways: state.eraserWay.ways)
             if !change.isEmpty {
                 probeNote("C+\(change.added.count)-\(change.removedIds.count)d")
             }
@@ -3241,6 +3249,8 @@ extension InkCanvasView.Coordinator {
         state.windowSink = nil
         state.slideTargetX = nil
         state.panGate.holds = { false }
+        state.eraserWay.erases = { _ in false }
+        state.eraserWay.forgetLifted()
         (canvas as? InkBandCanvasView)?.panMayBegin = nil
     }
 
@@ -3421,6 +3431,7 @@ extension InkCanvasView.Coordinator {
     /// fingerprints, `isApplyingDrawing`). Last, a shift may be due now that the queued work is done.
     fileprivate func applyPendingSpan() {
         guard let state = spanState else { return }
+        state.eraserWay.settled(eraser: parent.tool.isEraser) // 1.7 (the wide erase): the pen is up and the settle wait over
         let wasApplyingGeometry = isApplyingGeometry
         isApplyingGeometry = true
         defer { isApplyingGeometry = wasApplyingGeometry }
@@ -3526,6 +3537,7 @@ extension InkCanvasView.Coordinator {
         canvas.drawing = drawing
         isApplyingDrawing = was
         ledger.bind(to: canvas.drawing)
+        spanState?.eraserWay.forgetLifted() // 1.7 (the wide erase): the canvas holds what the ledger holds
         canvas.undoManager?.removeAllActions()
         spanState?.shiftProbe?("drawn")
     }
@@ -3984,7 +3996,11 @@ extension InkCanvasView.Coordinator {
                 deliver { [weak self] in self?.parent.onPageGrowthCapReached(pageId) }
             }
         }
-        let change = ledger.applyCanvasChange(canvasView.drawing, allowRemovals: parent.tool.isEraser || touchBeganWithEraser)
+        // 1.7 (the wide erase): with where the eraser went: what it came to goes, however many (`EraserWay`).
+        let change = ledger.applyCanvasChange(canvasView.drawing, allowRemovals: parent.tool.isEraser || touchBeganWithEraser,
+                                              ways: spanState?.eraserWay.ways ?? [])
+        // A stroke written since is never judged by an older way.
+        if !change.added.isEmpty { spanState?.eraserWay.forgetLifted() }
         noteRemovalGuards(change)
         guard !change.isEmpty else {
             probeNote("C0")
