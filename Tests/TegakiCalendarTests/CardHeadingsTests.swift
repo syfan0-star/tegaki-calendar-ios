@@ -97,7 +97,7 @@ final class CardHeadingsTests: XCTestCase {
             window.addSubview(view)
             defer { controller.closeNow(); window.isHidden = true }
             let most = CardSize.frame(in: size).height, head = FlipCardHostView.headerHeight
-            func card() throws -> CGRect { try XCTUnwrap(view.subviews.first(where: \.accessibilityViewIsModal)).frame }
+            func card() throws -> CGRect { try XCTUnwrap(view.subviews.first { !($0 is SlabPicture) && $0.layer.cornerRadius == FlipCardHostView.corner }).frame }
             func rest() { RunLoop.main.run(until: Date().addingTimeInterval(0.6)) }
             func check(_ expected: CGFloat, _ what: String) throws {
                 rest()
