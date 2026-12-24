@@ -164,6 +164,7 @@ import UIKit
 /// (`bandInk`, a flag: sample handwriting in the all-day row, `bandInkPage`; seen with `--screenshot-relief on` only). Not a
 /// `Sheet` (its 11 cases are fixed, F-4). No tip of TipKit shows in the screenshot procedure (`launchConfig`). Nor does the row that
 /// offers the former all-day band's handwriting, but with `--screenshot-band-restore` (`bandRestore`, `ofTheOldBand`).
+/// `--screenshot-ink-stall <ms>` (`inkStall`, `InkStaysUITests` alone): the main thread stands still that long after each stroke.
 enum ScreenshotMode {
     /// The sheets a screenshot can show (`--screenshot-sheet`; M3b contract §5, M4 contract §6.6,
     /// M5 contract §7.5: `paywall`, M6 contract §3.5: `export`, 1.1 (M7A_CONTRACT §7.3): `info`,
@@ -539,6 +540,9 @@ enum ScreenshotMode {
         var bandInk: Bool = false
         /// `--screenshot-band-restore`, a flag: the demo's handwriting is of the former all-day band's days (`ofTheOldBand`).
         var bandRestore: Bool = false
+        /// `--screenshot-ink-stall <ms>`: how long the main thread stands still after PencilKit's End (`InkStays.lifted`), at most 1 s; 0
+        /// (no value or a wrong one) = not at all.
+        var inkStall: TimeInterval = 0
 
         /// 1.5: the demo events are the writable book (`DemoEventBook.atLaunch`) with `--screenshot-event-writes` only
         /// (docs/R1_5_CONTRACT.md §2.1, §3.10, 0i-24; `--screenshot-drag` alone does not make it, so `demoEventState` and
@@ -786,6 +790,10 @@ enum ScreenshotMode {
         }
         let bandInk = arguments.contains("--screenshot-band-ink")
         let bandRestore = arguments.contains("--screenshot-band-restore")
+        var inkStall: TimeInterval = 0
+        if let index = arguments.firstIndex(of: "--screenshot-ink-stall"), index + 1 < arguments.count, let ms = Int(arguments[index + 1]) {
+            inkStall = TimeInterval(min(max(ms, 0), 1000)) / 1000
+        }
         return Config(page: page, month: month, today: todayInstant(for: month), focus: focusDay(for: month), sheet: sheet, landscape: landscape, zoomRatio: zoomRatio, offset: offset, readOnly: readOnly, toolbar: toolbar, tool: tool, grown: grown, probe: probe, select: select, empty: empty, tallYear: tallYear, pinchHint: pinchHint, holidays: holidays, weekStart: weekStart, storeInk: storeInk,
                       span: span, spanOffsetX: spanOffsetX, spanShift: spanShift, singlePage: singlePage, spanGuide: spanGuide, weekMemo: weekMemo, settingsSection: settingsSection,
                       measure: measure, pencilPhone: pencilPhone,
@@ -793,7 +801,7 @@ enum ScreenshotMode {
                       memoPaper: memoPaper, colorPanel: colorPanel, penSlots: penSlots,
                       spanCrossingAll: spanCrossingAll, monthTall: monthTall, overflow: overflow, storeMemo: storeMemo,
                       eventWrites: eventWrites, drag: drag, repeatShot: repeatShot, dateShot: dateShot,
-                      relief: relief, card: card, bandInk: bandInk, bandRestore: bandRestore)
+                      relief: relief, card: card, bandInk: bandInk, bandRestore: bandRestore, inkStall: inkStall)
     }
 
     /// 1.6 (docs/R1_6_CONTRACT.md §3.12, 0m-12): the count `create-weekly` starts with (the sheet's default count, 回数 10).

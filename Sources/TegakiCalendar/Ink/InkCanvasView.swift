@@ -576,6 +576,15 @@ extension InkCanvasView {
         private var resetScroll = false
         private var isApplyingDrawing = false
         private var isUpdating = false
+        /// 1.8 (docs/R1_8_CONTRACT.md, F6): the lines just written are looked for on the screen (`InkStays`); one PencilKit left unpainted
+        /// is painted again, never under the pen, a settle wait, a lasso move, a slide or an event hold.
+        private(set) lazy var inkStays = InkStays(InkStays.Host(
+            view: { [weak self] in self?.canvas }, ledger: { [weak self] in self?.ledger },
+            isBusy: { [weak self] in
+                guard let self, !self.isUsingTool, !self.isSettling, !self.isLive, !self.isMovingSelection, !self.isApplyingDrawing else { return true }
+                return self.resetScroll || self.pendingDrawing || self.parent.holdForEvent || self.spanState?.slideTargetX != nil
+            },
+            show: { [weak self] rest, whole in self?.paintAgain(rest, whole) }))
         /// The first zoom (and with it `initialZoomRatio` / `initialPaperOffset` / `initialScrollX` /
         /// `initialScrollY`) has been applied once.
         private var hasInitialZoom = false
@@ -955,6 +964,7 @@ extension InkCanvasView {
             pencilsDown = 0
             fingersDown = 0
             pointersDown = 0
+            inkStays.stop()
             overlay?.delegate = nil
             canvas?.delegate = nil
             container = nil
@@ -1371,6 +1381,19 @@ extension InkCanvasView {
             #if DEBUG
             lastFirstRedraw = (canvas.drawing.strokes.count, canvas.zoomScale)
             #endif
+        }
+
+        /// 1.8 (docs/R1_8_CONTRACT.md, F6): the drawing without the lines that are not on the screen, then the whole one (`InkStays`), in one
+        /// step as `redrawAfterFirstZoom`: nothing compares the canvas meanwhile, and PencilKit's undo is emptied last.
+        private func paintAgain(_ rest: PKDrawing, _ whole: PKDrawing) {
+            guard let canvas else { return }
+            setDrawingCount += 1
+            isApplyingDrawing = true
+            canvas.drawing = rest
+            canvas.drawing = whole
+            isApplyingDrawing = false
+            ledger.bind(to: canvas.drawing)
+            canvas.undoManager?.removeAllActions()
         }
 
         // MARK: Geometry
@@ -2550,6 +2573,7 @@ extension InkCanvasView {
                 }
             }
             let change = ledger.applyCanvasChange(canvasView.drawing)
+            inkStays.arrived(change.added.map(\.id))
             guard !change.isEmpty else {
                 probeNote("C0")
                 return false
@@ -2672,6 +2696,7 @@ extension InkCanvasView {
         func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) {
             probeNote("E")
             liftTakenByWatch = false
+            inkStays.lifted()
             penDidLift()
         }
 
@@ -4053,6 +4078,7 @@ extension InkCanvasView.Coordinator {
                                               ways: spanState?.eraserWay.ways ?? [])
         // A stroke written since is never judged by an older way.
         if !change.added.isEmpty { spanState?.eraserWay.forgetLifted() }
+        inkStays.arrived(change.added.map(\.id))
         noteRemovalGuards(change)
         guard !change.isEmpty else {
             probeNote("C0")

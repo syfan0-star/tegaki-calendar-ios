@@ -151,6 +151,11 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
     /// The view the canvas zooms (its own drawing view), chosen once (as the paper's canvas, `viewForZooming(in:)`).
     private var zoomingView: UIView?
     private var refreshScheduled = false
+    /// The lines just written are looked for on the screen; one PencilKit left unpainted is painted again (`InkStays`).
+    private(set) lazy var inkStays = InkStays(InkStays.Host(
+        view: { [weak self] in self?.canvas }, ledger: { [weak self] in self?.model.ledger },
+        isBusy: { [weak self] in self.map { $0.model.penDown || $0.isApplying } ?? true },
+        show: { [weak self] rest, whole in self?.show(whole, first: rest) }))
     /// Read only: a Pencil's touch is told to the host (`CardMarginModel.onBlockedInput`), the paper's form
     /// (`InkCanvasView.blockedInputRecognizer`): Pencil only, it reports at the touch-down, takes nothing from any other
     /// recogniser, and is off while the margin can be written.
@@ -189,6 +194,7 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
         canvas.maximumSupportedContentVersion = .version1
         canvas.addGestureRecognizer(blockedInputRecognizer)
         model.showDrawing = { [weak self] drawing in self?.show(drawing) }
+        model.onTaken = { [weak self] in self?.inkStays.arrived($0) }
         apply(settings, force: true)
         show(model.drawing())
         model.onCanvas?(canvas, true)
@@ -209,7 +215,9 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
 
     /// The canvas is let go (the card closed): the model no longer shows into it.
     func detach() {
+        inkStays.stop()
         model.showDrawing = nil
+        model.onTaken = nil
         canvas?.delegate = nil
         if let canvas { model.onCanvas?(canvas, false) }
         canvas = nil
@@ -244,10 +252,12 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
         }
     }
 
-    /// Shows `drawing` (the model's) on the canvas, and binds the ledger to what the canvas holds.
-    func show(_ drawing: PKDrawing) {
+    /// Shows `drawing` (the model's) on the canvas, and binds the ledger to what the canvas holds. With `first` (the drawing without
+    /// the lines that are not on the screen) in the same step: nothing looks at the canvas while it holds that one.
+    func show(_ drawing: PKDrawing, first: PKDrawing? = nil) {
         guard let canvas else { return }
         isApplying = true
+        if let first { canvas.drawing = first }
         canvas.drawing = drawing
         isApplying = false
         model.bind(canvas.drawing)
@@ -273,6 +283,7 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
     }
 
     func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) {
+        inkStays.lifted()
         model.penLifted()
     }
 

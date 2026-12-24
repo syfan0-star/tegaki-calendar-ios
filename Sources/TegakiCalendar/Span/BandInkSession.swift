@@ -696,6 +696,8 @@ final class BandInkModel: ObservableObject {
     var heldDrawing: (() -> PKDrawing?)?
     /// What waited for the pen may move now (the canvas's place, which follows the paper's).
     var onRest: (() -> Void)?
+    /// The ledger took a change of the canvas: the new lines' ids (none: an erasure).
+    var onTaken: (([String]) -> Void)?
     /// A new step (a line, an erasure, a move): the screen's line of ↶ ↷ takes the band.
     var onStepped: (() -> Void)?
     /// `canUndo` or `canRedo` may have changed.
@@ -835,6 +837,7 @@ final class BandInkModel: ObservableObject {
             rebuild = true
         }
         let change = ledger.applyCanvasChange(drawing, allowRemovals: tool.isEraser || touchedWithEraser)
+        onTaken?(change.added.map(\.id))
         let wrote = handOver()
         if !change.isEmpty {
             let at = uptime()
@@ -988,6 +991,7 @@ final class BandInkModel: ObservableObject {
         showDrawing = nil
         heldDrawing = nil
         onRest = nil
+        onTaken = nil
         onSelection = nil
         clearSelection()
         refresh()

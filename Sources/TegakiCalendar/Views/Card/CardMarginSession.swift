@@ -151,6 +151,8 @@ final class CardMarginModel: ObservableObject, MarginUndoSurface {
     var onBlockedInput: (() -> Void)?
     /// The canvas shows this drawing (the coordinator sets it; nil without a canvas).
     var showDrawing: ((PKDrawing) -> Void)?
+    /// The ledger took a change of the canvas: the new lines' ids (none: an erasure).
+    var onTaken: (([String]) -> Void)?
     /// The margin's `PKCanvasView` was made (true) or let go (false): the card's frame (role F's `CardScrollView.margin`) needs it
     /// for 「指でも書く」 and start4 (§3.5). Told by the coordinator.
     var onCanvas: ((PKCanvasView, Bool) -> Void)?
@@ -241,6 +243,7 @@ final class CardMarginModel: ObservableObject, MarginUndoSurface {
     func take(_ drawing: PKDrawing) -> Bool {
         guard !session.isClosed else { return false }
         let change = ledger.applyCanvasChange(drawing)
+        onTaken?(change.added.map(\.id))
         guard !change.isEmpty else { return false }
         publish()
         onUndoNote?(.stepped(undoSurfaceId))

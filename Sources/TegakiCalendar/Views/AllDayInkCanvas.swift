@@ -474,6 +474,12 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         return r
     }()
 
+    /// The lines just written are looked for on the screen; one PencilKit left unpainted is painted again (`InkStays`).
+    private(set) lazy var inkStays = InkStays(InkStays.Host(
+        view: { [weak self] in self?.canvas }, ledger: { [weak self] in self?.model.ledger },
+        isBusy: { [weak self] in self.map { $0.model.isBusy || $0.isApplying } ?? true },
+        show: { [weak self] rest, whole in self?.show(whole, first: rest) }))
+
     init(model: BandInkModel) {
         self.model = model
     }
@@ -533,6 +539,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         model.showDrawing = { [weak self] in self?.show($0) }
         model.heldDrawing = { [weak self] in self?.canvas?.drawing }
         model.onRest = { [weak self] in self?.rested() }
+        model.onTaken = { [weak self] in self?.inkStays.arrived($0) }
         model.onSelection = { [weak self] in self?.container?.overlay.selectionBBox = $0 }
         show(model.drawing())
         apply(settings)
@@ -548,6 +555,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     /// The canvas goes: what it holds is the model's before it does.
     func detach() {
         container?.overlay.cancelGesture()
+        inkStays.stop()
         model.canvasGone(owner: self)
         canvas?.delegate = nil
         container?.onLayout = nil
@@ -661,16 +669,16 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         Task { @MainActor [weak self] in
             guard let self, !self.redrawn, let canvas = self.canvas, !self.model.isBusy else { return }
             self.redrawn = true
-            self.show(canvas.drawing, emptyFirst: true)
+            self.show(canvas.drawing, first: PKDrawing())
         }
     }
 
-    /// Shows `drawing`, and binds the ledger to what the canvas holds. With `emptyFirst` in the same step: nothing looks at the canvas
-    /// while it is empty.
-    private func show(_ drawing: PKDrawing, emptyFirst: Bool = false) {
+    /// Shows `drawing`, and binds the ledger to what the canvas holds. With `first` (the empty drawing, or the one without the lines
+    /// that are not on the screen) in the same step: nothing looks at the canvas while it holds that one.
+    private func show(_ drawing: PKDrawing, first: PKDrawing? = nil) {
         guard let canvas else { return }
         isApplying = true
-        if emptyFirst { canvas.drawing = PKDrawing() }
+        if let first { canvas.drawing = first }
         canvas.drawing = drawing
         isApplying = false
         if !model.isMoving { model.bind(canvas.drawing) }
@@ -694,6 +702,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     }
 
     func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) {
+        inkStays.lifted()
         model.penLifted()
     }
 
