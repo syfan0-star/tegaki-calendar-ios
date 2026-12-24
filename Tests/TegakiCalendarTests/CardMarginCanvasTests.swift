@@ -54,6 +54,23 @@ final class CardMarginCanvasTests: XCTestCase {
         XCTAssertEqual(canvas.drawingPolicy, .anyInput, "on: a finger that starts in the margin writes")
     }
 
+    /// The margin's rules (§3.10): one a line of writing, every second one where they would be closer than 28 pt, none that would lie on the
+    /// margin's foot.
+    func testTheRulesOfTheMargin() {
+        let spacing = CardMarginMetrics.ruleSpacing
+        for scale in [0.2, 0.33, 0.382, 0.5, 0.72, 1] as [CGFloat] {
+            for height in [120, 160, 163, 320, 640] as [CGFloat] {
+                let rules = CardMarginRules.rules(height: height, scale: scale), step = spacing * scale < 28 ? spacing * scale * 2 : spacing * scale
+                XCTAssertEqual(rules.first.map { $0 / step } ?? 1, 1, accuracy: 0.001)
+                for (a, b) in zip(rules, rules.dropFirst()) { XCTAssertEqual(b - a, step, accuracy: 0.001) }
+                XCTAssertTrue(rules.allSatisfy { height - $0 >= step * 0.5 - 0.001 }, "\(scale) \(height): \(rules)")
+                XCTAssertTrue(height - (rules.last ?? 0) <= step * 1.5 + 0.001, "\(scale) \(height): none left out but the last")
+            }
+        }
+        XCTAssertEqual(CardMarginRules.rules(height: 160, scale: 0), [])
+        XCTAssertEqual(CardMarginRules.rules(height: 160, scale: .nan), [])
+    }
+
     /// The card's frame hears of the margin's canvas (§3.5: its `CardScrollView.margin`, for 「指でも書く」 and start4).
     func testTheFrameHearsOfTheCanvasMadeAndLetGo() {
         let model = bed.model(.day(d2))

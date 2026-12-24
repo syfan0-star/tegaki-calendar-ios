@@ -61,20 +61,27 @@ struct CardMarginView: View {
 }
 
 /// The margin's ruled paper: a face of the card with a faint rule every `CardMarginMetrics.ruleSpacing` lu (so the rules scale
-/// with the lines).
+/// with the lines); every second one where they would lie too close to write between.
 struct CardMarginRules: View {
     var scale: CGFloat
 
+    /// Rules closer than this (pt) are drawn every second one【仮】.
+    static let closest: CGFloat = 28
+
+    /// The rules of a margin `height` high (pt from its top): none that would leave less than half a line over the margin's foot.
+    static func rules(height: CGFloat, scale: CGFloat) -> [CGFloat] {
+        let base = CardMarginMetrics.ruleSpacing * scale
+        guard base.isFinite, base >= 4, height.isFinite else { return [] }
+        let step = base < closest ? base * 2 : base
+        return Array(stride(from: step, to: max(step, height - step * 0.5), by: step))
+    }
+
     var body: some View {
         Canvas { context, size in
-            let step = CardMarginMetrics.ruleSpacing * scale
-            guard step.isFinite, step >= 4 else { return }
             var rules = Path()
-            var y = step
-            while y < size.height {
+            for y in Self.rules(height: size.height, scale: scale) {
                 rules.move(to: CGPoint(x: 0, y: y))
                 rules.addLine(to: CGPoint(x: size.width, y: y))
-                y += step
             }
             context.stroke(rules, with: .color(CardLook.rule), lineWidth: 1)
         }
