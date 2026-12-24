@@ -3999,7 +3999,8 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # whole budget, a silent run and a usual one more run about 120 min. Only the whole budget with a late silence and a
       # one more run that needs its whole time too comes to more (about 163 min): the step's limit then ends a device that
       # was red anyway. A mini that boots and then never answers takes about 47 to 90 min instead of about 20 (47 when its
-      # shutdown is silent too), and is given up as before; one that never boots 18 to 35 min, as before (33 to 88 since N263).
+      # shutdown is silent too), and is given up as before; one that never boots 18 to 35 min, as before
+      # (33 to 80 since N263; with every call between the boots at its limit 43 before and 88 now).
       # Per job now: the numbers the gates want (pairs 4 + 0, margins 22 + 8, week memos 4 + 0; bands 17 + 4 and palette
       # photos 28 + 5 in the Summary, 21 and 33 together); a number missing in the matrix is empty, so the gate is red;
       # a device in neither table is red by the margins; the handwriting check's reference lines (only this job's
@@ -4084,23 +4085,27 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
 ```text
       # The iPad mini's own job (N261) makes its device new (N262) and boots it as the first simulator of that runner. In
       # D0's run 51603011194 that boot took about 588 s of the guard's 900 (N228); a reset or a fresh device had 600. The
-      # job's longer waits (N261) are for sim-quiet, light and the status bar and did not cover the boot: a runner 1.55
-      # times slower would have been cut at 900 s, then after the reset and on a fresh device at 600 s: a red job after
-      # 36 min with nothing wrong in it.
+      # job's longer waits (N261) are for sim-quiet, light and the status bar and did not cover the boot: on a runner 1.55
+      # times slower the first boot would have been cut at 900 s with nothing wrong in it. That alone is not a red job: a
+      # later boot on the same runner is mostly much faster (the mini as the second or later: 72 to 343 s in 12 of 13,
+      # N261), so the reset would mostly have got it ready, with two "span guard: " lines. Red, after 36 min, only if
+      # the boots after the reset and of the fresh device had been as slow as the first (600 s each).
       # SG_BOOT_MORE: seconds more for every boot of the job's first `ready`: 900 in the mini's job, so 1,800 s for its
       # first boot and 1,500 s for the boot after a reset or of a fresh device; 0 (the script's default, an empty value
       # too) in the other job. So a runner up to 3 times slower than D0's gets its mini ready without a reset.
-      # Which jobs: only this one has a device just made as its first. In build-and-test, blank-paper, span-shots-my and
-      # ja-baseline.yml the mini boots third or later (73 s in ja-baseline's run 51590469578), and there no boot has a
-      # limit of its own: the device's turn has one (N260; in ja-baseline.yml only the step and the job).
+      # Which jobs: only this one has a device just made as its first. In the other job the iPad Air 11-inch comes first, of
+      # the runner's image but never booted either: 168 to 601 s (N261) of the same 900, so no more room than the mini had;
+      # its budget is 2,100 s because two devices wait behind it, so it stays as it was. In build-and-test, blank-paper,
+      # span-shots-my and ja-baseline.yml the mini boots third or later (73 s in ja-baseline's run 51590469578), and there
+      # no boot has a limit of its own: the device's turn has one (N260; in ja-baseline.yml only the step and the job).
       # The rules of N261 hold for the boot too: longer only as far as SG_RESERVE (900 s) of the budget stays for what
       # comes after it, never below 900 / 600 s; the fresh device, the last one, up to all that is left. So after a light
       # that was silent for its 3,600 s the reset's boot still has 600 s. The boot before the one more run ("again") has
       # 600 s as before, whatever the job sets: that device has booted on this runner already.
       # Time: the budget of the first `ready` stays 5,400 s, so no sum of N261 moves: all of the budget, the 60 s, a test
-      # run cut at its limit and the shutdown, 5,400 + 60 + 1,830 + 120 = 7,410 s, are 124 of the step's 140 min; with the
-      # steps around it (5 min before and 1 after in D0's run) 130 of the job's 185, and 146 when the step's own limit
-      # ends it. Three boots cut, with every call between them at its limit: 1,800 + 120 + 180 + 1,500 + 60 + 120 + 1,500
+      # run cut at its limit and the shutdown, 5,400 + 60 + 1,830 + 120 = 7,410 s, are 124 of the step's 140 min (127 with
+      # the step's own two or three `simctl list` around it at their limit, 60 s each); with the steps around it (5 min
+      # before and 1 after in D0's run) 130 (133) of the job's 185, and 146 when the step's own limit ends it. Three boots cut, with every call between them at its limit: 1,800 + 120 + 180 + 1,500 + 60 + 120 + 1,500
       # = 5,280 s. So a mini that never boots is given up after 33 to 88 min (18 to 43 before); nothing waits behind it in
       # its job.
       # The line: every boot the guard makes, in both jobs, prints "boot: <label> took <n> s (limit <m> s)", with
