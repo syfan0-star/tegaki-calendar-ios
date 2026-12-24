@@ -375,8 +375,16 @@ struct PaperEventsPicture {
         ctx.restoreGState()
     }
 
-    /// The picture as an image. It takes over the memory it was drawn in (`makeImage` would copy it).
+    /// The picture as an image.
     func image(in view: PaperView) -> CGImage? {
+        PaperPixelGrid.image(size) { draw(in: $0, view: view) }
+    }
+}
+
+extension PaperPixelGrid {
+    /// What `draw` draws into `size` pixels, which are empty and count from their top left. The image takes over the memory it was drawn in
+    /// (`makeImage` would copy it).
+    static func image(_ size: CGSize, _ draw: (CGContext) -> Void) -> CGImage? {
         let width = Int(size.width), height = Int(size.height), row = (width * 4 + 63) / 64 * 64
         let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
         guard width > 0, height > 0, let space = CGColorSpace(name: CGColorSpace.sRGB), let memory = calloc(height, row) else { return nil }
@@ -390,7 +398,7 @@ struct PaperEventsPicture {
         guard let ctx = CGContext(data: memory, width: width, height: height, bitsPerComponent: 8, bytesPerRow: row, space: space, bitmapInfo: info.rawValue) else { return nil }
         ctx.translateBy(x: 0, y: size.height)
         ctx.scaleBy(x: 1, y: -1)
-        draw(in: ctx, view: view)
+        draw(ctx)
         ctx.flush()
         return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: row, space: space, bitmapInfo: info,
                        provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
@@ -639,15 +647,21 @@ final class PaperMendLayer: CALayer {
         if !same { setNeedsDisplay() }
     }
 
+    /// Drawn one pixel larger on every side and cut to the place: a line whose path lies just beyond what is drawn into is left out,
+    /// though half of its width reaches in (the edge of an event that begins where the place ends).
+    override func display() {
+        let larger = place.insetBy(dx: -1, dy: -1).size, own = CGRect(origin: CGPoint(x: 1, y: 1), size: place.size)
+        contents = place.isEmpty ? nil : PaperPixelGrid.image(larger) { draw(in: $0) }?.cropping(to: own)
+    }
+
     override func draw(in ctx: CGContext) {
         guard let paper, let grid else { return }
         MainActor.assumeIsolated {
             UIGraphicsPushContext(ctx)
             defer { UIGraphicsPopContext() }
-            // The layer's points → its pixels, which end at its bottom (as `PaperEventsLayer`), → the paper's units.
+            // The pixels of `display`'s picture → the paper's units.
+            let place = place.insetBy(dx: -1, dy: -1)
             let scale = grid.scale, zoom = max(paper.zoomScale, 0.01), big = zoom * scale, window = paper.contentWindow
-            ctx.translateBy(x: 0, y: bounds.height - place.height / scale)
-            ctx.scaleBy(x: 1 / scale, y: 1 / scale)
             let page = CGPoint(x: -window.minX * scale - place.minX, y: -window.minY * scale + grid.shift - place.minY)
             ctx.translateBy(x: page.x, y: page.y)
             ctx.scaleBy(x: big, y: big)

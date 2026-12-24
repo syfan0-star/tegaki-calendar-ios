@@ -443,6 +443,53 @@ final class ReliefEventsOnItemsTests: XCTestCase {
         }
     }
 
+    /// A mend that ends where a bar begins, less than half a pixel beyond it, has the bar's edge line, half of which lies in its last row:
+    /// the same pixels as in a larger place.
+    func testAMendHasTheEdgeOfAnEventRightBesideIt() throws {
+        let events = busy, october = month(events), relief = style(events.map(\.id)), source = try pictures()
+        func rows(_ place: CGRect, of view: PaperView, _ grid: PaperPixelGrid) throws -> [[UInt8]] {
+            let mend = PaperMendLayer()
+            mend.show(place, of: grid, in: view, without: [])
+            mend.displayIfNeeded()
+            let image = try XCTUnwrap(mend.contents) as! CGImage, width = image.width, height = image.height
+            XCTAssertEqual(CGSize(width: width, height: height), place.size)
+            var bytes = [UInt8](repeating: 0, count: width * height * 4)
+            let ctx = try XCTUnwrap(CGContext(data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                              space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return (0..<height).map { Array(bytes[($0 * width * 4)..<(($0 + 1) * width * 4)]) }
+        }
+        var edges = 0
+        for step in 0..<40 where edges < 8 {
+            let zoom = 0.34 + CGFloat(step) * 0.0025
+            let view = paper(october.content, PaperItemsBoard(), source, relief: relief, zoom: zoom)
+            let grid = PaperPixelGrid(size: view.bounds.size, scale: view.contentScaleFactor)
+            for bar in october.layout.allDayBars {
+                let frame = view.placeInView(bar.frame), top = frame.minY * grid.scale + grid.shift, row = top.rounded(.down)
+                guard top - row > 0.02, top - row < 0.48, frame.width * grid.scale > 40, row > 60 else { continue }
+                let place = CGRect(x: (frame.minX * grid.scale).rounded(.up) + 12, y: row - 30, width: (frame.width * grid.scale).rounded(.down) - 24, height: 30)
+                let own = try rows(place, of: view, grid), larger = try rows(place.insetBy(dx: -20, dy: -20), of: view, grid)
+                for i in 0..<30 {
+                    // One or two steps of 255 are the shadow's and the colours' rounding; a missing line is far more.
+                    let apart = zip(own[i], larger[i + 20][80..<(80 + own[i].count)]).map { abs(Int($0) - Int($1)) }.max() ?? 255
+                    XCTAssertLessThanOrEqual(apart, 2, "row \(i) of 30, a bar at \(top - row), zoom \(zoom)")
+                }
+                if own[29] != own[28] { edges += 1 }
+            }
+        }
+        XCTAssertGreaterThan(edges, 0, "a bar's edge in a mend's last row")
+    }
+
+    /// With Reduce Transparency no event has a shadow (§3.13).
+    func testReduceTransparencyDrawsNoShadow() throws {
+        let box = try XCTUnwrap(week([event("e", monday, 9, 11)]).layout.timedBoxes.first)
+        var relief = ReliefStyle()
+        relief.eventRelief = ["e": EventRelief(level: .three)]
+        XCTAssertNotNil(ReliefPaper.shadow(of: box, relief: relief, zoom: 1))
+        relief.reduceTransparency = true
+        XCTAssertNil(ReliefPaper.shadow(of: box, relief: relief, zoom: 1))
+    }
+
     /// On clear ground the colour under an event is put down as it is, not mixed (`onClear`): the same pixels.
     func testTheGroundOnClearIsTheSame() throws {
         let events = busy, relief = style(events.map(\.id))
