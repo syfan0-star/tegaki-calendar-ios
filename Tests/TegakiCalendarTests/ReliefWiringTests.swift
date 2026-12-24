@@ -296,6 +296,12 @@ final class ReliefWiringTests: XCTestCase {
         XCTAssertTrue(ReliefPaperPlace.takesInk(at: CGPoint(x: 20, y: 300), in: window))
         XCTAssertFalse(ReliefPaperPlace.takesInk(at: CGPoint(x: 20, y: 100), in: window), "the header")
         XCTAssertFalse(ReliefPaperPlace.takesInk(at: CGPoint(x: 100, y: 500), in: window), "a card over the paper")
+        // Where a slab goes on under the header or past the screen its picture is not round.
+        paper.layoutIfNeeded()
+        XCTAssertEqual(ReliefPaperPlace.cut(CGRect(x: 20, y: 300, width: 50, height: 50), in: window), [])
+        XCTAssertEqual(ReliefPaperPlace.cut(CGRect(x: 0, y: 200, width: 50, height: 50), in: window), [.left, .top])
+        XCTAssertEqual(ReliefPaperPlace.cut(CGRect(x: 250, y: 550, width: 50, height: 50), in: window), [.right, .bottom])
+        XCTAssertEqual(ReliefPaperPlace.cut(CGRect(x: 20, y: 20, width: 50, height: 50), in: window), [], "in the header")
         let band = BandInkContainer()
         band.frame = CGRect(x: 0, y: 120, width: 300, height: 60)
         window.addSubview(band)

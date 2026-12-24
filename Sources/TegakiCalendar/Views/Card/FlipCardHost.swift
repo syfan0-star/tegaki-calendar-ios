@@ -53,6 +53,8 @@ struct ReliefCardOpening: Equatable {
     var steps: [ReliefCardSubject] = []
     /// How thick the slab is on the paper: the side it shows as it turns (`.flat`: none, 「立体のマス」 off).
     var level: ReliefLevel = .flat
+    /// How round its corners are (pt): the paper's own (`FlipCardController.corner`) for a slab of the paper, the heading's for its date.
+    var corner: CGFloat = 0
 }
 
 // MARK: - The card's state (pure)
@@ -427,6 +429,8 @@ final class FlipCardController: ObservableObject {
     var onPaper: (CGRect) -> CGRect? = { $0 }
     /// How thick the subject's slab is on the paper now (the screen's; flat where none is drawn).
     var level: (ReliefCardSubject) -> ReliefLevel = { _ in .flat }
+    /// How round the corners of the paper's slabs are now (pt; the screen's; 0 where none is drawn).
+    var corner: () -> CGFloat = { 0 }
     /// The paper point the canvas last asked about (`reliefSlabAt` at a finger's touch-down, `target` at a tap), its zoom, the
     /// slab's subject there and when it was asked (the touches' clock): the flip's start on the screen and the face built in the
     /// double tap's wait read it.
@@ -574,6 +578,7 @@ final class FlipCardController: ObservableObject {
             opening.from = opening.from.flatMap(onPaper)
         }
         opening.level = level(opening.subject)
+        if [.box, .slab, .lift].contains(opening.source) { opening.corner = corner() }
         guard state.open(opening) else { return false }
         InkTrace.note("relief.card.opened source=\(opening.source.rawValue)")
         let face: UIViewController
@@ -761,7 +766,6 @@ final class FlipCardHostView: UIView {
         super.init(frame: frame)
         backgroundColor = .clear
         hollow.backgroundColor = PaperPalette.color(hex: ReliefPalette.paper)
-        hollow.layer.cornerRadius = 6
         hollow.alpha = 0
         addSubview(hollow)
         curtain.backgroundColor = .black
@@ -1130,10 +1134,12 @@ final class FlipCardHostView: UIView {
         let frame = convert(place.rect, from: nil)
         isHidden = false
         superview?.bringSubviewToFront(self)
-        hollow.frame = frame
+        let shape = SlabShape(corner: controller?.corner() ?? 0, cut: place.cut)
+        showHollow(at: frame, shape: shape)
         hollow.alpha = 1
         picture.frame = frame
         picture.isUserInteractionEnabled = false
+        shape.cut(picture)
         addSubview(picture)
         pressed = picture
         UIView.animate(withDuration: plan.sink, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
@@ -1187,19 +1193,15 @@ final class FlipCardHostView: UIView {
             sunk?.removeFromSuperview()
             return
         }
-        let frame = convert(rect, from: nil)
+        let frame = convert(rect, from: nil), shape = slabShape(corner: controller?.corner() ?? 0, at: rect)
         isHidden = false
         superview?.bringSubviewToFront(self)
-        hollow.frame = frame
+        showHollow(at: frame, shape: shape)
         hollow.alpha = 1
         if sunk == nil { picture.frame = frame }
         picture.isUserInteractionEnabled = false
-        picture.layer.shadowColor = card.layer.shadowColor
-        picture.layer.shadowRadius = 10
-        picture.layer.shadowOffset = CGSize(width: 0, height: 6)
-        picture.layer.shadowPath = UIBezierPath(roundedRect: picture.bounds, cornerRadius: 6).cgPath
-        picture.layer.shadowOpacity = 0.3
-        let slab = Self.slab(picture, depth: plan.side(level))
+        let slab = Self.slab(picture, depth: plan.side(level), shape: shape)
+        slab.setShadow(card.layer.shadowColor, radius: 10, offset: CGSize(width: 0, height: 6), opacity: 0.3)
         addSubview(slab)
         lifted = slab
         UIView.animate(withDuration: plan.liftEnd, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
@@ -1222,13 +1224,25 @@ final class FlipCardHostView: UIView {
     /// How fast the finger was turning the slab as it let go (degrees a second); a finger that rested since: 0.
     private var turningSpeed: CGFloat { clock() - turning.at < 0.1 ? turning.speed : 0 }
 
-    /// `picture` (at its place) as a slab `depth` deep; a sunk one keeps its smaller size for the first moment.
-    private static func slab(_ picture: UIView, depth: CGFloat) -> SlabPicture {
+    /// `picture` (at its place) as a slab `depth` deep with its own corners; a sunk one keeps its smaller size for the first moment.
+    private static func slab(_ picture: UIView, depth: CGFloat, shape: SlabShape) -> SlabPicture {
         let sunk = picture.transform
         picture.transform = .identity
-        let slab = SlabPicture(picture, depth: depth)
+        shape.cut(picture)
+        let slab = SlabPicture(picture, depth: depth, shape: shape)
         slab.transform = sunk
         return slab
+    }
+
+    /// The shape of the slab at `rect` (window pt, what the paper shows of it): a side on the edge of the paper is cut there.
+    private func slabShape(corner: CGFloat, at rect: CGRect) -> SlabShape {
+        SlabShape(corner: max(0, min(corner, rect.width / 2, rect.height / 2)), cut: window.map { ReliefPaperPlace.cut(rect, in: $0) } ?? [])
+    }
+
+    /// The place the slab leaves, as round as the slab.
+    private func showHollow(at frame: CGRect, shape: SlabShape) {
+        hollow.frame = frame
+        shape.round(hollow.layer)
     }
 
     static func tilted(_ progress: CGFloat, plan: MotionPlan) -> CATransform3D {
@@ -1254,7 +1268,7 @@ final class FlipCardHostView: UIView {
                        initialSpringVelocity: 0, options: [.allowUserInteraction], animations: {
             picture.transform3D = CATransform3DIdentity
             picture.turned(0, plan: plan)
-            picture.face.layer.shadowOpacity = 0
+            picture.shadow = 0
         }, completion: { _ in end() })
     }
 
@@ -1276,7 +1290,7 @@ final class FlipCardHostView: UIView {
         guard controller?.state.isShown != true, lifted == nil, pressed == nil, !rect.isEmpty, let window,
               let picture = window.resizableSnapshotView(from: rect, afterScreenUpdates: false, withCapInsets: .zero) else { return nil }
         picture.frame = convert(rect, from: nil)
-        let slab = SlabPicture(picture, depth: depth)
+        let slab = Self.slab(picture, depth: depth, shape: slabShape(corner: controller?.corner() ?? 0, at: rect))
         isHidden = false
         superview?.bringSubviewToFront(self)
         addSubview(slab)
@@ -1293,19 +1307,16 @@ final class FlipCardHostView: UIView {
     /// The slab at `rect` became thicker: it swells a little and sits down (reduced motion: nothing).
     func pop(at rect: CGRect, plan: MotionPlan) {
         guard plan.bounce > 0, let slab = play(rect, depth: 0) else { return }
-        slab.face.layer.shadowColor = ReliefInk.shadowBrown.cgColor
-        slab.face.layer.shadowRadius = 5
-        slab.face.layer.shadowOffset = CGSize(width: 0, height: 3)
-        slab.face.layer.shadowPath = UIBezierPath(roundedRect: slab.bounds, cornerRadius: 4).cgPath
+        slab.setShadow(ReliefInk.shadowBrown.cgColor, radius: 5, offset: CGSize(width: 0, height: 3), opacity: 0)
         let end: () -> Void = { [weak self] in self?.played(slab) }
         UIView.animateKeyframes(withDuration: plan.bounce, delay: 0, options: [.allowUserInteraction, .calculationModeCubic], animations: {
             UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 0.4) {
                 slab.transform = CGAffineTransform(scaleX: plan.bounceScale, y: plan.bounceScale)
-                slab.face.layer.shadowOpacity = 0.18
+                slab.shadow = 0.18
             }
             UIView.addKeyframe(withRelativeStartTime: 0.4, relativeDuration: 0.6) {
                 slab.transform = .identity
-                slab.face.layer.shadowOpacity = 0
+                slab.shadow = 0
             }
         }, completion: { _ in end() })
     }
@@ -1313,7 +1324,7 @@ final class FlipCardHostView: UIView {
     /// The tip's slab tilts and comes back once (§3.16 11; reduced motion: nothing).
     func nod(at rect: CGRect, level: ReliefLevel, plan: MotionPlan) {
         guard plan.tipTiltDegrees != 0, let slab = play(rect, depth: plan.side(level)) else { return }
-        hollow.frame = slab.frame
+        showHollow(at: slab.frame, shape: slabShape(corner: controller?.corner() ?? 0, at: rect))
         hollow.alpha = 1
         var flat = CATransform3DIdentity
         flat.m34 = plan.m34
@@ -1413,9 +1424,8 @@ final class FlipCardHostView: UIView {
         layoutIfNeeded()
         let target = CardChrome.curtainAlpha(reduceTransparency: controller?.reduceTransparency() ?? false)
         let from = opening.from.map { convert($0, from: nil) }
-        if let from, !from.isEmpty {
-            hollow.frame = from
-        }
+        let shape = opening.from.map { slabShape(corner: opening.corner, at: $0) } ?? SlabShape()
+        if let from, !from.isEmpty { showHollow(at: from, shape: shape) }
         becomeFirstResponder()
         animating = true
         motion += 1
@@ -1460,7 +1470,7 @@ final class FlipCardHostView: UIView {
         } else {
             let flat = sunk ?? window.resizableSnapshotView(from: opening.from ?? from, afterScreenUpdates: false, withCapInsets: .zero) ?? UIView()
             if sunk == nil { flat.frame = from }
-            picture = Self.slab(flat, depth: plan.side(opening.level))
+            picture = Self.slab(flat, depth: plan.side(opening.level), shape: shape)
             addSubview(picture)
         }
         home = picture
@@ -1585,7 +1595,8 @@ final class FlipCardHostView: UIView {
         let way: CGFloat = Self.degrees(card.layer.transform) < -30 ? -1 : 1
         shown.frame = final
         // The turn makes the card as small as its slab, its side with it: a little deeper, so it is still seen at the end.
-        let picture = SlabPicture(shown, depth: plan.side(level) / max(1 / 3, min(1, to.width / final.width)), corner: Self.corner)
+        let picture = SlabPicture(shown, depth: plan.side(level) / max(1 / 3, min(1, to.width / final.width)),
+                                  shape: SlabShape(corner: Self.corner, curve: .continuous))
         picture.takeShadow(of: card.layer)
         // The way to the slab is the picture's centre's and the turn its transform's: with both in the transform the card swung out past
         // its slab and came back (Core Animation takes a move behind a perspective apart into a skew).
@@ -1628,7 +1639,7 @@ final class FlipCardHostView: UIView {
             return
         }
         slab.layer.removeAllAnimations()
-        slab.face.layer.shadowOpacity = 0
+        slab.shadow = 0
         slab.center = CGPoint(x: to.midX, y: to.midY)
         var edge = CATransform3DIdentity
         edge.m34 = plan.m34
@@ -1644,7 +1655,7 @@ final class FlipCardHostView: UIView {
                        initialSpringVelocity: 0, options: [], animations: {
             slab.transform3D = CATransform3DIdentity
             slab.turned(0, plan: plan)
-            slab.face.layer.shadowOpacity = 0
+            slab.shadow = 0
         }, completion: { _ in
             // Cut off (another card opened, the page changed): the hollow is not this one's any more.
             guard self.motion == mine else { return }

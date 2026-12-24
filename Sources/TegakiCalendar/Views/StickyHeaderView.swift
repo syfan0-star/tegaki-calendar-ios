@@ -1301,8 +1301,12 @@ struct ReliefHeaderSlab: View {
     var small: Bool
     var increasedContrast = false
 
+    /// It stands this far inside its cell, and its corners (pt): the date that is swiped up turns as this slab.
+    static let margin: CGFloat = 2
+    static func corner(small: Bool) -> CGFloat { small ? 7 : 10 }
+
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: small ? 7 : 10, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: Self.corner(small: small), style: .continuous)
         let thickness = small ? 0.25 + 0.5 * CGFloat(level.rawValue) : CGFloat(level.rawValue)
         ZStack(alignment: .top) {
             shape.fill(Color(uiColor: ReliefInk.slabSide))
@@ -1310,12 +1314,12 @@ struct ReliefHeaderSlab: View {
                 .overlay { shape.stroke(Color(uiColor: increasedContrast ? ReliefInk.darkEdge : ReliefInk.edge), lineWidth: increasedContrast ? ReliefPalette.increasedEdgeWidth : 0.5) }
                 .overlay(alignment: .top) {
                     // The dark edge stays whole: no light on it.
-                    if !increasedContrast { Rectangle().fill(Color(uiColor: ReliefInk.light)).frame(height: 1).padding(.horizontal, small ? 7 : 10) }
+                    if !increasedContrast { Rectangle().fill(Color(uiColor: ReliefInk.light)).frame(height: 1).padding(.horizontal, Self.corner(small: small)) }
                 }
                 .padding(.bottom, thickness)
         }
         .background(ReliefSheets(shape: shape, shade: ReliefPaper.headingShade(level)))
-        .padding(2)
+        .padding(Self.margin)
         .accessibilityHidden(true)
     }
 }

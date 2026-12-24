@@ -70,14 +70,14 @@ final class SlabTurnTests: XCTestCase {
     }
 
     /// The card on its way back has its round corners' own back behind it: the straight side ends where they begin, and the dark over its
-    /// face is as round. The shadow it had goes on under it and fades; a slab of the paper has straight corners and no back.
+    /// face is as round. The shadow it had goes on under it and fades; a slab with straight corners has a clear back (its shadow's).
     func testTheCardsSideEndsAtItsCorners() throws {
         let (window, controller, view) = try rig()
         defer { controller.closeNow(); window.isHidden = true }
         controller.open(ReliefCardOpening(subject: .event("e"), source: .box, from: place))
         let slab = try XCTUnwrap(slabs(in: view).last)
         XCTAssertEqual(slab.sideHeight, place.height)
-        XCTAssertEqual(slab.subviews.count, 2, "its face and its dark")
+        XCTAssertEqual(slab.subviews[0].backgroundColor, .clear)
         RunLoop.main.run(until: Date().addingTimeInterval(1.2))
         controller.close()
         let back = try XCTUnwrap(slabs(in: view).last)
@@ -87,6 +87,47 @@ final class SlabTurnTests: XCTestCase {
         let shadow = try XCTUnwrap(back.subviews[0].layer.animation(forKey: "shadowOpacity") as? CABasicAnimation, "it fades with the turn")
         XCTAssertEqual(shadow.fromValue as? Float ?? 0, 0.25, accuracy: 0.001)
         XCTAssertEqual(back.shadow, 0)
+    }
+
+    /// A slab of the paper flies as the paper draws it: its corners round (the paper around them stays), its back, its dark and the place it
+    /// leaves as round; sunk, lifted, turned by a tap, tipped and swelling. A corner where the slab goes on under the header is not round.
+    func testAPapersSlabFliesWithItsOwnCorners() throws {
+        let (window, controller, view) = try rig()
+        defer { controller.closeNow(); window.isHidden = true }
+        controller.corner = { 9 }
+        func check(_ slab: SlabPicture?, _ what: String) throws {
+            let slab = try XCTUnwrap(slab, what)
+            XCTAssertEqual(slab.subviews.map(\.layer.cornerRadius), [9, 9, 9], what)
+            XCTAssertTrue(slab.face.layer.masksToBounds, "\(what): cut to them")
+            XCTAssertFalse(slab.subviews[0].layer.masksToBounds, "\(what): its shadow is not cut")
+            if slab.depth > 0 { XCTAssertEqual(slab.sideHeight, place.height - 18, what) }
+        }
+        let hollow = try XCTUnwrap(view.subviews.first)
+        view.sink(ReliefSinkPlace(subject: .event("e"), rect: place), plan: .full)
+        XCTAssertEqual(view.pressed?.layer.cornerRadius, 9)
+        XCTAssertEqual(view.pressed?.layer.masksToBounds, true)
+        XCTAssertEqual(hollow.layer.cornerRadius, 9)
+        controller.liftArmed(.event("e"), at: place)
+        try check(view.lifted, "lifted")
+        XCTAssertEqual(view.lifted?.shadow, 0.3)
+        controller.liftEnded(springs: false)
+        view.pop(at: place, plan: .full)
+        try check(slabs(in: view).last, "swelling")
+        controller.nod(at: place.offsetBy(dx: 0, dy: 100), level: .two)
+        try check(slabs(in: view).last, "tipped")
+        controller.touchBegan(at: 1)
+        controller.open(ReliefCardOpening(subject: .event("e"), source: .box, from: place))
+        try check(slabs(in: view).last, "turned")
+        XCTAssertEqual(hollow.layer.cornerRadius, 9)
+        controller.closeNow()
+        // A date of the heading has its own corners.
+        controller.open(ReliefCardOpening(subject: .event("e"), source: .header, from: place, corner: 7))
+        XCTAssertEqual(slabs(in: view).last?.face.layer.cornerRadius, 7)
+
+        let cut = SlabPicture(UIView(frame: place), depth: 5, shape: SlabShape(corner: 9, cut: .top))
+        XCTAssertEqual(cut.sideHeight, place.height - 9)
+        XCTAssertEqual(cut.subviews[0].layer.maskedCorners, [.layerMinXMaxYCorner, .layerMaxXMaxYCorner])
+        XCTAssertEqual(SlabPicture(UIView(frame: place), depth: 5, shape: SlabShape(corner: 9, cut: .left)).sideHeight, place.height)
     }
 
     /// The turn as it is on the screen now; nil before the first picture of it.

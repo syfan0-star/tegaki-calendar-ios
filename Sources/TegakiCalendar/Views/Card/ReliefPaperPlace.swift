@@ -88,6 +88,19 @@ enum ReliefPaperPlace {
         return (place, cut)
     }
 
+    /// The sides of `rect` (window pt, what `shown` left of a slab) on the edge of what the paper's canvas shows: the slab goes on there.
+    static func cut(_ rect: CGRect, in window: UIWindow) -> UIRectEdge {
+        guard let scroll = canvas(in: window) else { return [] }
+        let seen = scroll.convert(scroll.bounds, to: nil).intersection(window.bounds)
+        guard seen.intersects(rect) else { return [] }
+        var cut: UIRectEdge = []
+        if rect.minX <= seen.minX + 0.01 { cut.insert(.left) }
+        if rect.maxX >= seen.maxX - 0.01 { cut.insert(.right) }
+        if rect.minY <= seen.minY + 0.01 { cut.insert(.top) }
+        if rect.maxY >= seen.maxY - 0.01 { cut.insert(.bottom) }
+        return cut
+    }
+
     /// The first of `rects` (paper lu) that the canvas shows whole, on the window (pt).
     static func whole(_ rects: [CGRect], in window: UIWindow) -> CGRect? {
         guard let scroll = canvas(in: window) else { return nil }

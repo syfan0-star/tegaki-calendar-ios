@@ -140,11 +140,11 @@ enum ReliefTap {
                     ?? page.layout.timedBoxes.first(where: { $0.eventId == id }) else { return nil }
             return ReliefSlab(kind: .event(id), paperRect: box.frame.offsetBy(dx: page.originX, dy: 0))
         case .daySlab(let day, let pressed):
-            guard let cell = dayCell(page.layout, day) else { return nil }
-            return ReliefSlab(kind: .day(day, pressed: pressed), paperRect: cell.offsetBy(dx: page.originX, dy: 0))
+            guard let slab = daySlab(page.layout, day) else { return nil }
+            return ReliefSlab(kind: .day(day, pressed: pressed), paperRect: slab.offsetBy(dx: page.originX, dy: 0))
         case .dateLabel(let day):
-            guard found.layer != .gutter, days.hasContents(day), let cell = dayCell(page.layout, day) else { return nil }
-            return ReliefSlab(kind: .day(day, pressed: nil), paperRect: cell.offsetBy(dx: page.originX, dy: 0))
+            guard found.layer != .gutter, days.hasContents(day), let slab = daySlab(page.layout, day) else { return nil }
+            return ReliefSlab(kind: .day(day, pressed: nil), paperRect: slab.offsetBy(dx: page.originX, dy: 0))
         case .item, .quiet, .paper:
             return nil
         }
@@ -169,7 +169,7 @@ enum ReliefTap {
         return pages.flatMap { page, x -> [CGRect] in
             switch subject {
             case .event(let id): return page.timedBoxes.filter { $0.eventId == id }.map { $0.frame.offsetBy(dx: x, dy: 0) }
-            case .day(let day, _): return dayCell(page, day).map { [$0.offsetBy(dx: x, dy: 0)] } ?? []
+            case .day(let day, _): return daySlab(page, day).map { [$0.offsetBy(dx: x, dy: 0)] } ?? []
             }
         }
     }
@@ -263,6 +263,12 @@ enum ReliefTap {
         if square.minY < cell.minY { square.origin.y = cell.minY }
         if square.maxY > cell.maxY { square.origin.y = cell.maxY - side }
         return square.intersection(cell)
+    }
+
+    /// The slab of `day` as the paper draws it (`ReliefSlabPlan.geometry`: its face and its side band): the cell less the paper around it,
+    /// so a slab that rises leaves its neighbours and the cells' lines where they are.
+    static func daySlab(_ page: any PageLayout, _ day: DayKey) -> CGRect? {
+        dayCell(page, day)?.insetBy(dx: ReliefPaper.dayMargin(page.kind), dy: ReliefPaper.dayMargin(page.kind))
     }
 
     /// The cell of `day` on a month or a year page (its own lu).

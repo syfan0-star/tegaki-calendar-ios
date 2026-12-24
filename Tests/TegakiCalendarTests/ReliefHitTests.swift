@@ -64,10 +64,26 @@ final class ReliefHitTests: XCTestCase {
         let onThursday = CGPoint(x: cell15.midX, y: bar.frame.midY)
         XCTAssertTrue(bar.frame.contains(onThursday))
         XCTAssertEqual(relief(month, onThursday, days: [wednesday, thursday]), .daySlab(thursday, pressed: "trip"))
-        // The slab of hold then up is the day's cell.
+        // The slab of hold then up is the day's as the paper draws it: its cell less the paper around the slab.
         let slab = try XCTUnwrap(ReliefTap.slab(layout: month, point: onThursday, zoom: 1, smallScreen: false, allowFinger: false,
                                                 currentMonth: 10, days: ReliefDayMap(days: [thursday])))
-        XCTAssertEqual(slab, ReliefSlab(kind: .day(thursday, pressed: "trip"), paperRect: cell15))
+        XCTAssertEqual(slab, ReliefSlab(kind: .day(thursday, pressed: "trip"), paperRect: cell15.insetBy(dx: 4, dy: 4)))
+    }
+
+    /// The place a day's slab turns, sinks and swells at is the place it is drawn at, on the month, the year and a joined page.
+    func testADaysSlabIsWhereItIsDrawn() throws {
+        let day = wednesday, plan = ReliefStyle(dayLevels: [day: .two])
+        let month = MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: 2026, month: 10), events: [], inkBottoms: [:], now: now))
+        let year = YearLayoutEngine.layout(YearLayoutInput(year: 2026, events: [], inkBottoms: [:], now: now))
+        for (layout, kind, zoom) in [(month as any PageLayout, PageKind.month, CGFloat(1)), (year, .year, 0.6065)] {
+            let cell = try XCTUnwrap(ReliefTap.dayCell(layout, day)), geometry = try XCTUnwrap(ReliefSlabPlan.geometry(cell: cell, level: .two, kind: kind))
+            let drawn = geometry.face.union(geometry.band)
+            XCTAssertEqual(ReliefTap.slabRects(of: .day(day, pressed: nil), layout: layout), [drawn], "\(kind)")
+            let slab = try XCTUnwrap(ReliefTap.slab(layout: layout, point: centre(cell), zoom: zoom, smallScreen: false, allowFinger: false, currentMonth: 10,
+                                                    days: ReliefDayMap(days: [day])))
+            XCTAssertEqual(slab.paperRect, drawn, "\(kind)")
+            XCTAssertEqual(ReliefTap.slabs(of: plan, layout: layout).map(\.rect), [drawn], "\(kind)")
+        }
     }
 
     /// 「+n件」 is its day's slab (not the date as today, RF-27).
@@ -152,7 +168,7 @@ final class ReliefHitTests: XCTestCase {
                                     days: ReliefDayMap(days: [d15])), "the gutter has no slab")
         let slab = try XCTUnwrap(ReliefTap.slab(layout: year, point: middle, zoom: 0.6065, smallScreen: false, allowFinger: false,
                                                 currentMonth: 10, days: ReliefDayMap(days: [d7])))
-        XCTAssertEqual(slab, ReliefSlab(kind: .day(d7, pressed: nil), paperRect: cell))
+        XCTAssertEqual(slab, ReliefSlab(kind: .day(d7, pressed: nil), paperRect: cell.insetBy(dx: 2, dy: 2)))
     }
 
     /// An item (1.7) lies above the date frames, the slabs and the paper, under the events.

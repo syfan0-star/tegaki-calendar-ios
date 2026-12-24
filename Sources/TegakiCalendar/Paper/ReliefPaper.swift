@@ -236,6 +236,10 @@ enum ReliefPaper {
 
     /// An event slab's corner radius (lu; today's box corner).
     nonisolated static let eventCorner: CGFloat = 6
+    /// The corner radius of the slabs a page of `kind` holds (lu): its days', or its timed events'.
+    nonisolated static func slabCorner(_ kind: PageKind) -> CGFloat {
+        kind == .month || kind == .year ? dayCorner(kind) : eventCorner
+    }
     /// An event slab's side band is at most this share of the box's height (a short box keeps its words).
     nonisolated static let eventSideShare: CGFloat = 0.25
     /// The left stripe in the event's own colour (lu; today's box edge).
