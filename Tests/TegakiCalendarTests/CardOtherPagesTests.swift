@@ -1034,16 +1034,37 @@ final class CardOtherPagesTests: XCTestCase {
         func place() -> CGFloat { margin.convert(margin.bounds, to: window).minY }
         // The card's top: its time and title, far above the arrival.
         let above = CGRect(x: 0, y: 0, width: window.bounds.width, height: scroll.convert(CGPoint(x: 0, y: 110), to: window).y)
-        func top() -> Data? {
-            UIGraphicsImageRenderer(bounds: above).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }.pngData()
+        func top() throws -> [UInt8] {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = window.screen.scale
+            format.preferredRange = .standard
+            let image = try XCTUnwrap(UIGraphicsImageRenderer(bounds: above, format: format).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }.cgImage)
+            var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+            let ctx = try XCTUnwrap(CGContext(data: &bytes, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                              space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return bytes
         }
-        XCTAssertTrue(controller.arrivalSlides)
-        let before = place(), height = scroll.contentSize.height, picture = top()
+        /// The furthest a channel of a pixel is from the other picture's (a glass edge is not drawn quite the same twice: 2 steps of 255 seen).
+        func apart(_ one: [UInt8], _ two: [UInt8]) -> Int {
+            one.count == two.count ? zip(one, two).reduce(0) { max($0, abs(Int($1.0) - Int($1.1))) } : 256
+        }
+        // The first card of a process is still coming out here now and then: the picture is taken once two in a row are the same.
+        var picture = try top(), rests = false
+        for _ in 0..<50 where !rests {
+            try await Task.sleep(for: .seconds(0.1))
+            let next = try top()
+            rests = next == picture && controller.arrivalSlides
+            picture = next
+        }
+        XCTAssertTrue(controller.arrivalSlides, "the card is still coming out after 5 s")
+        XCTAssertTrue(rests, "the card's top is still changing 5 s after the card came out")
+        let before = place(), height = scroll.contentSize.height
         let frames = Frames(place)
         try bed.store.save(arrived)
         live.pageArrived(arrived)
         await until("the lines came") { scroll.contentSize.height > height + 20 }
-        let during = top()
+        let during = try top()
         try await Task.sleep(for: .seconds(0.6))
         frames.stop()
         let grown = scroll.contentSize.height - height
@@ -1051,8 +1072,8 @@ final class CardOtherPagesTests: XCTestCase {
         let moves = zip(frames.places, frames.places.dropFirst()).map { $1 - $0 }
         XCTAssertGreaterThanOrEqual(moves.min() ?? 0, -0.5, "never up")
         XCTAssertGreaterThan(moves.filter { $0 > 0.1 }.count, 2, "it slides: \(frames.places)")
-        XCTAssertEqual(during, picture, "nothing above moves")
-        XCTAssertEqual(top(), picture)
+        XCTAssertLessThanOrEqual(apart(during, picture), 2, "nothing above moves")
+        XCTAssertLessThanOrEqual(apart(try top(), picture), 2, "nothing above has moved")
         controller.closeNow()
     }
 
