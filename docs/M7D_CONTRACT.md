@@ -372,7 +372,7 @@ public struct FingerDefault: Equatable, Sendable {
 | `ipad13` | `iPad Pro 13-inch (M5)` | 同じ | 27.2 |
 | `iphone` | `iPhone 17` | 同じ | 27.2 |
 | `iphone69` | `iPhone 17 Pro Max`（,`iPhone 17 Pro`,`iPhone 16 Pro Max`）（`:990`・`:1977`、`ja-baseline.yml:559`、`store-shots.yml:171`） | **`iPhone 18 Pro Max`**（前置の並び `iPhone 18 Pro Max,iPhone 17 Pro Max`） | 27.2 |
-| `ipadmini` | `iPad mini (A17 Pro)`（前置 `iPad mini`） | **同じ**（27.0 にだけある。本人の mini と 1.3 の写真の数に近いまま比べるため）。**27.3 の正式版が環境に入って 27.0 の実行環境が消えたら**（3 つの x.y まで、の方針 [S28]）、必須の機種の確かめで落ちるので、`iPad mini (A20 Pro)`（27.2）へ移し、J-4 の基準をその日に撮り直す（M7D.md に書く） | 27.0 |
+| `ipadmini` | `iPad mini (A17 Pro)`（前置 `iPad mini`） | **同じ機種**。**2026-12-24 に実行環境を 27.0 → 27.2 へ移した**（決まりの替え。1.7 の契約の第 10 版、`docs/ci/BUILD_YML_NOTES.md` の N262）。わけ: 27.0 のままにしていたのは、本人の mini と 1.3 の写真の数に近いまま比べるため。実行機の環境 20261216.0451 で 27.0 の実行環境の載せ方が替わり、その上のシミュレータが答えなくなる（actions/runner-images の 15374・15553。うちの記録で mini の 39 回のうち 12 回が 30 分以上、前の環境では 199 回のうち 0）。環境には 27.2 の `iPad mini (A17 Pro)` が無いので、「Required simulators (1.4)」の段が一覧を読む前に `simctl create` で作る（`tools/ci/make-simulator.sh`。もうあれば作らない）。機種・画面・画素は替わらない。J-4 の基準は、替えた表で撮った組どうしでだけ比べる（§3.5 の決まりのまま）。前の決め（27.0 が消えたら `iPad mini (A20 Pro)` の 27.2 へ）は、A17 Pro を 27.2 で作れない時だけ使う | 27.2 |
 | `ipad11` | `iPad Pro 11-inch (M5)`・`iPad Air 11-inch (M4)` | 同じ | 27.2 |
 | `duo`（新しい） | — | **`iPhone Duo`**。iOS 27.2 の Duo の実行環境の機種を **UDID で**指す（`OS=27.2` だけでは 2 つの実行環境を区別できない恐れ [S41]）。27.1 の Duo は使わない | 27.2 |
 | compat-v1-0 | iPad 13 の順・"iPhone 17" | **変えない**（macos-26 のまま、§3.9） | 26.x |
@@ -432,7 +432,7 @@ public struct FingerDefault: Equatable, Sendable {
 
 - **新しい基準**: `tools/l10n/ja-baseline-ref-1.4.txt` = `955fe678ec9f999ac45fac1b372f246e43c02f95`（1.3 のビルド 26 のコード）。`ja-baseline.yml` はこれを読む。`ja-baseline-ref.txt`（<1.1.1>）と `ja-baseline-ref-1.3.txt`（43fe366）は変えない。
 - `ja-baseline.yml` の写真の段を **955fe67 の `build.yml` から写し直す**（955fe67 と 7895d40 の `build.yml` は同じ）。写した後に替えてよいのは、1.4 の `build.yml` と**同じ字で**替える (a) 実行機と Xcode の選び、(b) 機種の並び（§3.2）、(c) 必須の機種の確かめ、(d) env.txt に足す行、(e) XcodeGen を入れる段（§3.3 の 4）、だけ。**D0b（11/20、M7D.md の L4 とその後の直し）で (f)(g)(h) を足した**: (f) 写真の段の手書きの確かめと、手書きが足りないときの起動し直しによる撮り直し（`tools/shots/ink_check.swift`・`ink_ref.tsv`・`ink_retake.sh`。1 枚 2 回まで、段ごとに撮り直しは 180 秒まで、結果は全部 `shots/ink.txt`、撮り直しで足りた写真は `::notice::`）、(g) 横の写真は PNG が縦長のときだけ回す（iOS 27.2 は横で書く）、(h) 写真の段の外の 2 つの段（「Build the handwriting check in the background」と「The app logs' reach」）。どれも 2 つのファイルで**同じ字**。今の `ja-baseline.yml` の頭の注にある 2 つの足し物（11 のシートの `screen_ready.swift` の待ち、`launchctl` の一覧を全部読む）は、955fe67 の `build.yml` に入っているので、写すだけで同じになる。
-- 比べ方は今の J-4 のまま（`tools/l10n/compare_shots.swift`、M7B.md C1）。**合否は、同じ UTC の日（日本時間 9:00〜翌 8:59）に撮り、2 つの env.txt の Xcode と実行環境の版の行が同じ組でだけ決める**。違えば基準を撮り直す（配り中の新しい環境 20261119 が途中で当たることがある、§3.8）。
+- 比べ方は今の J-4 のまま（`tools/l10n/compare_shots.swift`、M7B.md C1）。**合否は、同じ UTC の日（日本時間 9:00〜翌 8:59）に撮り、2 つの env.txt の Xcode と実行環境の版の行が同じ組でだけ決める**。違えば基準を撮り直す（配り中の新しい環境 20261119 が途中で当たることがある、§3.8）。1.7 からは、同じ UTC の日である事は求めない（iPad は日によらず y 20–47 を除く。わけと測りは [R1_7_CONTRACT.md](R1_7_CONTRACT.md) §6.3 の 6）。
 - **J-4 は同じ道具どうしの比べ**なので、新しい SDK による悪化（部品が隠れる・字が切れる）は J-4 では捕まらない。それは §3.6（D0 の関門 7）で見る。
 - **1.4 で違ってよい写真（前もって M7D.md に書く）**: `ipad13-portrait-sheet-info.png` の版の字の所だけ（N-3 の文を本人が替えると選んだときは、その文が写る設定の写真を足す。§1.5）。D1 の変更（初めて開くページ・シートの形・倍率・revealRect・注・「指でも書く」の決め方・広い窓の上限）は、今の機種の写真を変えない（写真モードは `shot.page` で開き、シートの形は iPad とふつうの iPhone で今と同じ、倍率は今の機種で同じ値、「指でも書く」は iPad とふつうの iPhone で 1.3 と同じ値（Pencil の触れも折り目も無い）、上限は今の iPhone の窓では 1.3 と同じ（§4.7））。Duo の写真は J-4 に入らない（新しいジョブ、基準に無い）。
 
@@ -479,7 +479,7 @@ public struct FingerDefault: Equatable, Sendable {
 | Mac Catalyst で iOS 27.1 の API がコンパイルエラー（27.2、185924957）[S5] | `UIHingeInteraction` を使う所を `#if !targetEnvironment(macCatalyst)` で囲む（`tools/typecheck/typecheck.sh` は Mac Catalyst）。iOS のビルドは CI で通る |
 | 実行環境が起動中に外れて UI テストが落ちる（20261112 の環境、#15334・#15337、直しの PR #15342）[S38] | 落ちたジョブを 1 回だけ走らせ直し（1.3 の FLAKE-1・FLAKE-2 と同じ扱い）、M7D.md に run と環境の版を書く。2 回続けば、その日は止めて環境の版を見る |
 | 配り中の環境 20261119（macOS 27.2・Xcode 27.3 beta）が途中で当たる [S37][S56] | env.txt の `$ImageVersion` で見分ける。J-4 は同じ環境の版の組でだけ合否（§3.5）。Xcode は Build の字で選ぶ（§3.1） |
-| 27.3 の正式版が入ると 27.0 の実行環境が消えうる（3 つの x.y まで）[S28] | `ipadmini` を A20 Pro（27.2）へ移し、J-4 の基準を撮り直す（§3.2） |
+| 27.3 の正式版が入ると 27.0 の実行環境が消えうる（3 つの x.y まで）[S28] | 2026-12-24 から `ipadmini` は 27.2 なので、27.0 が消えても当たらない（§3.2） |
 | 新しい Xcode が公開の直後に Connect で断られる（27.2 で約 19 時間、ITMS-90534）[S57] | 出た日に替えない（§3.1） |
 | Python 3.15 が環境の python3 [S29]（CODE_SURVEY §1.6） | D0 で `lint.py`・`build.py`・`baseline.py` と機種選びの `python3 -I -c` が通ることを見る。落ちれば `actions/setup-python` で 3.12 に固定（版を書く） |
 
