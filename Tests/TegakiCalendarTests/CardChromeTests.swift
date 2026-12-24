@@ -94,6 +94,28 @@ final class CardChromeTests: XCTestCase {
         XCTAssertNil(CardChrome.counter(nil))
     }
 
+    /// The counter is never cut (int3c, the lead's decision 2): in each of the ten languages the widest it can be, the last day of a
+    /// month's 42 and of a year's 366, has its room between ‹ and › on the narrowest card (an iPhone's, 320 pt).
+    func testTheCounterFitsInEveryLanguage() {
+        XCTAssertEqual(UILanguage.allCases.count, 10)
+        for language in UILanguage.allCases {
+            for count in [42, 366] {
+                let number = L.count(count, in: language)
+                let words = KitStrings.fill(L.text("card.position", in: language), [number, number])
+                XCTAssertTrue(words.contains(number), "\(language) \(words)")
+                let label = UILabel()
+                label.font = CardChrome.counterFont
+                label.text = words
+                let room = CardChrome.counterWidth(words)
+                XCTAssertGreaterThanOrEqual(room, label.sizeThatFits(CGSize(width: 1_000, height: 36)).width, "\(language) \(words)")
+                XCTAssertLessThanOrEqual(room, 320 - 2 * (12 + 36 + 8 + 36), "\(language) \(words): beside ‹ › and ×")
+                if count == 42 { XCTAssertEqual(room, 80, "\(language): ‹ › stand still through a month") }
+            }
+        }
+        XCTAssertEqual(CardChrome.counterWidth(nil), 80)
+        XCTAssertGreaterThan(CardChrome.counterWidth(String(repeating: "0", count: 30)), 200, "longer words get their room")
+    }
+
     func testTheCurtain() {
         XCTAssertEqual(CardChrome.curtainAlpha(reduceTransparency: false), 0.35)
         XCTAssertEqual(CardChrome.curtainAlpha(reduceTransparency: true), 0.6)
