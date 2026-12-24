@@ -246,6 +246,30 @@ final class ReliefCardGlueTests: XCTestCase {
         for none in [0, -1, CGFloat.nan, .infinity] { XCTAssertEqual(CardWidth.whole(none), 0) }
     }
 
+    /// An iPhone turned with its card open: the margin is as wide as the card's face again, wider and narrower.
+    func testTheMarginIsAsWideAsTheCardAfterATurn() throws {
+        let window = try openWindow()
+        window.frame = CGRect(x: 0, y: 0, width: 874, height: 402)
+        let (controller, view) = host(values(events: [], facts: { _ in nil }, live: ReliefCardLive()), in: window)
+        XCTAssertTrue(controller.open(ReliefCardOpening(subject: .day(d2, pressed: nil), source: .slab, from: nil)))
+        spin(1)
+        var widths: [CGFloat] = []
+        for size in [CGSize(width: 874, height: 402), CGSize(width: 402, height: 874), CGSize(width: 874, height: 402), CGSize(width: 402, height: 874)] {
+            window.frame.size = size
+            view.frame = CGRect(origin: .zero, size: size)
+            spin(0.7)
+            let canvas = try XCTUnwrap(all(view).compactMap { $0 as? PKCanvasView }.first), scroll = try XCTUnwrap(all(view).compactMap { $0 as? CardScrollView }.first)
+            let shown = canvas.convert(canvas.bounds, to: scroll)
+            XCTAssertGreaterThanOrEqual(shown.minX, scroll.bounds.minX, "\(size)")
+            XCTAssertLessThanOrEqual(shown.maxX, scroll.bounds.maxX, "\(size): \(shown) in \(scroll.bounds)")
+            XCTAssertGreaterThan(shown.width, scroll.bounds.width - 60, "\(size): \(shown) in \(scroll.bounds)")
+            widths.append(shown.width)
+        }
+        XCTAssertGreaterThan(widths[0], widths[1] + 200)
+        XCTAssertEqual(widths[0], widths[2], accuracy: 1)
+        XCTAssertEqual(widths[1], widths[3], accuracy: 1)
+    }
+
     /// The face that comes registers its margin before the one that goes leaves it: the row keeps the new one's.
     func testTheNextMarginsUndoOutlivesTheOneBefore() {
         final class Owner {}
