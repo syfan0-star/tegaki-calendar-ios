@@ -1294,8 +1294,9 @@ struct PaperRow: Layout {
 
 /// 1.8 (§3.12, D78 §8.1): the small slab of a date in the week's or the day's heading: the face (#fffefc) with the light at its
 /// top over a side band of 1, 2 or 3 points by the level, continuous corners, a small warm shadow, 2 points inside the cell. In a
-/// narrow column (`ReliefHeading.smallSlab`) it is `small`: a thinner side band, tighter corners, a fainter shadow.
-private struct ReliefHeaderSlab: View {
+/// narrow column (`ReliefHeading.smallSlab`) it is `small`: a thinner side band, tighter corners. The shadow begins at the side
+/// band and is gone where the cell ends, at the heading's lower line.
+struct ReliefHeaderSlab: View {
     var level: ReliefLevel
     var small: Bool
 
@@ -1311,9 +1312,31 @@ private struct ReliefHeaderSlab: View {
                 }
                 .padding(.bottom, thickness)
         }
-        .compositingGroup()
-        .shadow(color: Color(uiColor: ReliefInk.shadowBrown).opacity(small ? 0.10 : 0.16), radius: small ? 1.5 : 2.5, x: 0, y: small ? 1 : 1.5)
+        .background(ReliefSheets(shape: shape, shade: ReliefPaper.headingShade(level)))
         .padding(2)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 1.8 (§3.12): the shadow of the relief paper's slabs (`ReliefShade`) for a slab that is a view: a few sheets under it, each a
+/// little bigger than the one above, fainter and fainter outwards. Behind a view of the slab's size.
+struct ReliefSheets<Slab: Shape>: View {
+    var shape: Slab
+    /// In points.
+    var shade: ReliefShade
+    private static var count: Int { 4 }
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<Self.count, id: \.self) { i in
+                let out = CGFloat(i + 1) / CGFloat(Self.count)
+                shape.fill(Color(uiColor: ReliefInk.shadowBrown).opacity(shade.strength * (ReliefShade.fade(CGFloat(i) / CGFloat(Self.count)) - ReliefShade.fade(out))))
+                    .padding(.top, shade.reach * (1 - out))
+                    .padding(.horizontal, shade.inset - shade.reach * out)
+                    .padding(.bottom, -shade.reach * out)
+            }
+        }
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }

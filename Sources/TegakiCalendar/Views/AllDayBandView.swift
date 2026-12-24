@@ -236,7 +236,7 @@ struct AllDayBandView: View {
 
     /// 1.8 (§3.12, §3.13): a bar's thin slab, laid over today's bar (`barView`) at its place: the face in the event's tint over a
     /// side band of `ReliefPaper.barThickness` in the edge colour, the event's stripe on the left (not where it continues), the
-    /// title in the tint's text colour. Neither touched nor read (the bar below takes the tap, the menu and VoiceOver); half a
+    /// title in the tint's text colour, a trace of a shadow below. Neither touched nor read (the bar below takes the tap, the menu and VoiceOver); half a
     /// point wider on every side, so no edge of the bar below shows past it.
     private func reliefBar(_ page: PlacedBand, _ bar: AllDayBandBar, _ metrics: AllDayBandMetrics.Metrics, relief: ReliefStyle) -> some View {
         let x = viewport.x(ofPaper: page.origin + bar.minX)
@@ -264,6 +264,9 @@ struct AllDayBandView: View {
             }
             .frame(width: barWidth + 2 * cover, height: metrics.lane + 2 * cover, alignment: .top)
             .background(shape.fill(Color(uiColor: tint.edge)))
+            .background {
+                if !relief.reduceTransparency { ReliefSheets(shape: shape, shade: ReliefPaper.bandShade) }
+            }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .offset(x: x - cover, y: metrics.laneTop(bar.lane) - cover)
