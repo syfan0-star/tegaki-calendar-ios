@@ -1,6 +1,5 @@
-• Ora gli eventi si possono ripetere. In “Ripeti”, nelle schermate per creare e modificare gli eventi, può scegliere Ogni giorno, Ogni settimana, Ogni 2 settimane, Ogni mese o Ogni anno. In “Fine ripetizione”, può scegliere Mai, una data o un numero di volte.
-• Quando apre un evento ripetuto, viene mostrata la sua ripetizione attuale. Se modifica la ripetizione, l’evento aperto e i successivi seguono la nuova ripetizione, mentre gli eventi precedenti restano come sono (in quel caso può scegliere solo “Questo e i successivi”).
-• Una ripetizione dettagliata creata in un’altra app viene mostrata come “Personalizzato” e resta invariata anche se modifica il titolo o altri dettagli.
-• Se aggiorna a questa versione sia l’iPad sia l’iPhone, potrà aggiungere o modificare le ripetizioni su entrambi i dispositivi. I dati della scrittura a mano non cambiano.
+• Le righe “Inizio” e “Fine” delle schermate per creare e modificare gli eventi ora funzionano come nell’app Calendario integrata. Toccando una data o un orario, subito sotto quella riga si apre un calendario o una rotella per l’orario. Se tocca un altro pulsante, si passa direttamente a quello, e se tocca di nuovo lo stesso pulsante, si chiude. Come prima, i minuti si scelgono di 1 in 1. Anche la data di “Fine ripetizione” si sceglie allo stesso modo.
+• Se la fine è prima dell’inizio, la data e l’orario di “Fine” appaiono barrati. Se poi tocca “Salva”, compare un avviso in rosso e non viene salvato nulla.
+• Il calendario ora inizia la settimana secondo l’impostazione “Primo giorno della settimana”. “Tutto il giorno” ora si trova sotto “Fine”.
 
 Le traduzioni sono state fatte con l’IA e non sono ancora state riviste da madrelingua. La preghiamo di segnalarci gli errori.

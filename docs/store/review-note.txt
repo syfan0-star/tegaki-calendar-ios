@@ -1,8 +1,9 @@
 No sign-in, no account creation and no demo account are needed.
 
-What is new in 1.6
-1. The event editor has a Repeat row (Never, Every Day, Every Week, Every 2 Weeks, Every Month, Every Year) and, once a repeat is chosen, an End Repeat row (Never, On Date, or After a number of times). Saving writes one standard EventKit recurrence rule into the chosen calendar; the app stores nothing of its own. Changing the repeat of a repeating event offers only "This and Future Events"; earlier events stay as they are. A repeat made in another app that these choices cannot express shows as "Custom" and is kept unless another choice is saved.
-2. To check: tap "+ Event" (only "+" on a narrow screen), enter a title, choose Every Week for Repeat, choose After for End Repeat and lower the count from 10 to 3 times, then save; the event appears in three consecutive weeks in this app and in the Calendar app.
+What is new in 1.6.1
+1. The event editor's "Starts" and "Ends" rows work like the Calendar app: tapping a date or a time opens a calendar or a time wheel right below that row, one at a time (another button switches, the same button closes). The wheel keeps 1-minute steps (Calendar uses 5), so 7:23 can be set. The End Repeat date opens the same way. An end before the start is struck through, not changed; Save then shows the red message and saves nothing. "All-day" is below "Ends"; the calendar's week start follows Settings > Week Starts On. Data and sync are unchanged.
+2. Repeats (since 1.6): one standard EventKit rule; changing a repeat offers only "This and Future Events"; one these choices cannot express shows as "Custom" and is kept.
+3. To check: on a week or day page tap "+ Event" ("+" on a narrow screen), enter a title, change the start time (the end keeps the length), choose an end date before the start and tap Save.
 
 The app follows the device language (10 languages since 1.2; any other language shows English). Per-app language: Settings > Apps > Tegaki > Language.
 
@@ -24,4 +25,4 @@ https://syfan0-star.github.io/tegaki-calendar/app/privacy.html
 https://syfan0-star.github.io/tegaki-calendar/app/support.html
 
 --- 日本語の要約 ---
-繰り返しの予定を作れるようにした（しない・毎日・毎週・2 週ごと・毎月・毎年、終わりはなし・日付・回数。EventKit の標準の規則 1 つ）。繰り返しを変える時は「以降すべて」だけ。表せない繰り返しは「カスタム」で残す。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
+予定の画面の「開始」「終了」を純正の「カレンダー」の形にした（日にちと時刻のボタン、押すと行の下に暦か輪、1 つだけ、分は 1 分ずつのまま）。終わりが前なら線、保存で赤い字。暦の週の始まりは設定どおり。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。

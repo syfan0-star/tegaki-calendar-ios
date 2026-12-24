@@ -1,6 +1,5 @@
-• Termine können jetzt wiederholt werden. Unter „Wiederholen“ auf den Bildschirmen zum Erstellen und Bearbeiten von Terminen wählen Sie Jeden Tag, Jede Woche, Alle 2 Wochen, Jeden Monat oder Jedes Jahr. Unter „Wiederholung beenden“ wählen Sie Nie, ein Datum oder eine Anzahl.
-• Wenn Sie einen wiederkehrenden Termin öffnen, wird seine aktuelle Wiederholung angezeigt. Wenn Sie die Wiederholung ändern, erhalten der geöffnete Termin und die folgenden die neue Wiederholung, und frühere Termine bleiben unverändert (dabei können Sie nur „Dieser und alle folgenden“ wählen).
-• Eine detaillierte Wiederholung aus einer anderen App wird als „Benutzerdefiniert“ angezeigt und bleibt erhalten, auch wenn Sie den Titel oder andere Angaben ändern.
-• Wenn Sie sowohl Ihr iPad als auch Ihr iPhone auf diese Version aktualisieren, können Sie auf beiden Geräten Wiederholungen hinzufügen und ändern. Ihre Handschriftdaten ändern sich nicht.
+• Die Zeilen „Beginn“ und „Ende“ auf den Bildschirmen zum Erstellen und Bearbeiten von Terminen funktionieren jetzt wie in der integrierten App „Kalender“. Wenn Sie auf ein Datum oder eine Uhrzeit tippen, öffnet sich direkt unter dieser Zeile ein Kalender oder ein Zeitrad. Tippen Sie auf eine andere Schaltfläche, wird direkt dorthin gewechselt. Tippen Sie erneut auf dieselbe Schaltfläche, wird die Auswahl geschlossen. Die Minuten wählen Sie weiterhin in Schritten von 1 Minute. Auch das Datum unter „Wiederholung beenden“ wählen Sie auf diese Weise.
+• Liegt das Ende vor dem Beginn, werden Datum und Uhrzeit bei „Ende“ durchgestrichen. Tippen Sie dann auf „Sichern“, erscheint ein roter Hinweis, und der Termin wird nicht gesichert.
+• Der Kalender beginnt die Woche jetzt so, wie unter „Erster Tag der Woche“ in den Einstellungen festgelegt. „Ganztägig“ steht jetzt unter „Ende“.
 
 Die Übersetzungen wurden mit KI erstellt und noch nicht von Muttersprachlern geprüft. Bitte teilen Sie uns Fehler mit.
