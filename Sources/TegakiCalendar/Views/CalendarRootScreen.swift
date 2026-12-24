@@ -3245,7 +3245,7 @@ struct CalendarRootScreen: View {
     /// read Apple's flag, and only where it says a law requires it, the system's sheet, once. Nothing in
     /// screenshot mode, the XCTest host, on a Mac or Apple Vision Pro, or on iOS 17.0–26.1. Called from
     /// `appear`, `.active`, `sheetsChanged`, the account question's close and its answer, the save-failed
-    /// alert's close, a toast's change, the first-launch paywall's decision and the wait after fresh ink.
+    /// alert's close, a toast's change, the first-launch paywall's decision, the wait after fresh ink and (1.8) a card's close.
     private func askAgeRangeIfDue() {
         guard appeared, ageRangeTask == nil, !AgeRangeAsker.finished else { return }
         guard canAskAgeRangeNow else {
@@ -3307,7 +3307,7 @@ struct CalendarRootScreen: View {
 
     private var canAskAgeRangeNow: Bool {
         AgeAssurance.canAskNow(active: UIApplication.shared.applicationState == .active, onboardingDone: onboardingDone,
-                               sheetIsUp: sheetIsUp, accountQuestion: showAccountChange, saveFailed: saveError != nil,
+                               sheetIsUp: sheetIsUp || flipCard.isShown, accountQuestion: showAccountChange, saveFailed: saveError != nil,
                                firstPaywallPending: firstPaywallPending, toastShowing: toast != nil,
                                inkRecently: ageRangeInkIsRecent)
     }
@@ -3332,7 +3332,7 @@ struct CalendarRootScreen: View {
             let today = DayKey(Date())
             // A cancelled sleep returns at once, so the check is needed (like `schedulePinchHint`'s).
             guard !Task.isCancelled,
-                  Self.reviewCanShowNow(active: UIApplication.shared.applicationState == .active, sheetIsUp: sheetIsUp,
+                  Self.reviewCanShowNow(active: UIApplication.shared.applicationState == .active, sheetIsUp: sheetIsUp || flipCard.isShown,
                                         accountQuestion: showAccountChange, saveFailed: saveError != nil,
                                         onboardingDone: onboardingDone, toastShowing: toast != nil),
                   ReviewPrompt.isDue(AppSettings.reviewRecord, today: today, version: Self.marketingVersion, access: access)
@@ -5087,7 +5087,13 @@ extension CalendarRootScreen {
             // On the next turn: the window reads its events again at the same change (`pathObservers`), in no given order.
             .onChange(of: model.revision) { Task { @MainActor in reliefEventsChanged() } }
             // The card closed: its undo and its event's names go. A sheet over it closed: Esc and ⌘Z are the card's again.
-            .onChange(of: flipCard.isShown) { if !flipCard.isShown { reliefLive.cardClosed() } }
+            // Apple's age sheet waits while a card is open (`canAskAgeRangeNow`): this is its next calm moment.
+            .onChange(of: flipCard.isShown) {
+                if !flipCard.isShown {
+                    reliefLive.cardClosed()
+                    askAgeRangeIfDue()
+                }
+            }
             .onChange(of: sheetIsUp) { if !sheetIsUp, flipCard.isShown { flipCard.host?.becomeFirstResponder() } }
             // §3.15 (role Y): VoiceOver's focus back to the element that opened the card.
             .onAppear { spokenFocus.follow(flipCard.$state.map(\.isShown)) }

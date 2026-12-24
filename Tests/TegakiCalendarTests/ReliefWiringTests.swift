@@ -1,3 +1,4 @@
+import Access
 import CoreGraphics
 import CryptoKit
 import DayKit
@@ -219,6 +220,30 @@ final class ReliefWiringTests: XCTestCase {
         let body = code[start.upperBound...].prefix(400)
         XCTAssertTrue(body.contains("ReliefPageKey(path: paths.path, span: paths.span?.id, canvas: canvasIdentity)) { flipCard.closeNow() }"))
         XCTAssertTrue(body.contains(".onChange(of: showAccountChange) { if showAccountChange { flipCard.closeNow() } }"))
+    }
+
+    /// Apple's age sheet and the rating prompt never come over an open card (no sheet of ours, so `sheetIsUp` does not tell of it), and the
+    /// age steps wait for the card's close as for a sheet's: asked again then, so they are not lost for this launch.
+    func testAppleAgeSheetAndTheRatingPromptWaitForTheCard() throws {
+        func calm(_ sheetIsUp: Bool) -> Bool {
+            AgeAssurance.canAskNow(active: true, onboardingDone: true, sheetIsUp: sheetIsUp, accountQuestion: false, saveFailed: false,
+                                   firstPaywallPending: false, toastShowing: false, inkRecently: false)
+        }
+        func reviews(_ sheetIsUp: Bool) -> Bool {
+            CalendarRootScreen.reviewCanShowNow(active: true, sheetIsUp: sheetIsUp, accountQuestion: false, saveFailed: false, onboardingDone: true,
+                                                toastShowing: false)
+        }
+        XCTAssertTrue(calm(false) && reviews(false), "nothing else holds them back while only a card is open")
+        XCTAssertFalse(calm(true) || reviews(true))
+        let code = try Self.code(Self.screen)
+        XCTAssertFalse(try Self.block("private var sheetIsUp: Bool {", in: code).contains("flipCard"), "a card is not one of the sheets")
+        let gate = try Self.block("private var canAskAgeRangeNow: Bool {", in: code)
+        XCTAssertTrue(gate.contains("sheetIsUp: sheetIsUp || flipCard.isShown,"), gate)
+        // Asked before the settling and after it.
+        XCTAssertEqual(Self.count("guard canAskAgeRangeNow", in: try Self.block("private func askAgeRangeIfDue() {", in: code)), 2)
+        let review = try Self.block("private func scheduleReviewRequest(leftPageWithInk: Bool, lastInkChangeAt: Date?) {", in: code)
+        XCTAssertTrue(review.contains("sheetIsUp: sheetIsUp || flipCard.isShown,"), review)
+        XCTAssertTrue(code.contains(".onChange(of: flipCard.isShown) { if !flipCard.isShown { reliefLive.cardClosed() askAgeRangeIfDue() } }"), "tried again")
     }
 
     /// Hold then up (L295 2): off while read only, with 「指でも書く」 on, under a card or a sheet, with an item selected; on only
