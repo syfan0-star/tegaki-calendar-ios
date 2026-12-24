@@ -130,6 +130,34 @@ final class SlabTurnTests: XCTestCase {
         XCTAssertEqual(SlabPicture(UIView(frame: place), depth: 5, shape: SlabShape(corner: 9, cut: .left)).sideHeight, place.height)
     }
 
+    /// The card is drawn from the moment its slab begins to turn, on its edge where nobody sees it: its first drawing does not stand in the
+    /// middle of the turn. Until it comes round it takes no touch and is not spoken.
+    func testTheCardIsDrawnOnItsEdgeFromTheStart() throws {
+        let (window, controller, view) = try rig()
+        defer { controller.closeNow(); window.isHidden = true }
+        window.layer.speed = 0.2
+        controller.open(ReliefCardOpening(subject: .event("e"), source: .box, from: place))
+        let card = try XCTUnwrap(view.subviews.first { !($0 is SlabPicture) && $0.layer.cornerRadius == FlipCardHostView.corner })
+        XCTAssertFalse(card.isHidden)
+        XCTAssertEqual(card.alpha, 1)
+        // Behind the slab's picture, a line in its middle and shorter than it: nothing of it is seen, also as the slab turns.
+        let slab = try XCTUnwrap(slabs(in: view).last)
+        XCTAssertEqual(FlipCardHostView.degrees(card.layer.transform), -89.5, accuracy: 0.01)
+        XCTAssertLessThan(card.frame.width, 1.5)
+        XCTAssertTrue(place.insetBy(dx: 40, dy: 5).contains(card.frame), "\(card.frame) in \(place)")
+        XCTAssertLessThan(card.layer.zPosition, slab.layer.zPosition - 200)
+        XCTAssertGreaterThan(card.layer.zPosition, try XCTUnwrap(view.subviews.first { $0.backgroundColor == .black }).layer.zPosition + 500, "over the curtain")
+        XCTAssertTrue(card.accessibilityElementsHidden)
+        XCTAssertTrue(view.hitTest(CGPoint(x: view.bounds.midX, y: view.bounds.midY), with: nil)?.isDescendant(of: card) == false, "the curtain")
+        wait { controller.state.phase == .open }
+        XCTAssertFalse(card.accessibilityElementsHidden)
+        XCTAssertEqual(card.layer.zPosition, 0)
+        XCTAssertTrue(view.hitTest(CGPoint(x: view.bounds.midX, y: view.bounds.midY), with: nil)?.isDescendant(of: card) == true)
+        controller.close()
+        wait { view.isHidden }
+        XCTAssertFalse(controller.state.isShown)
+    }
+
     /// The turn as it is on the screen now; nil before the first picture of it.
     private func turn(of view: UIView) -> CGFloat? { (view.layer.presentation()?.transform).map(FlipCardHostView.degrees) }
 

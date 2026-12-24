@@ -733,6 +733,15 @@ final class FlipCardHostView: UIView {
     /// The face is new, or the screen has another size: the next height the content tells is taken as it is.
     private var isFresh = true
     private var laidOut = CGSize.zero
+    /// The card has not come round yet: it stands on its edge behind the slab's picture (`edge`), seen by nobody, but drawn: its first
+    /// drawing would stand in the middle of the turn.
+    private var isOnEdge = false {
+        didSet {
+            card.layer.zPosition = isOnEdge ? -1_000 : 0
+            card.isUserInteractionEnabled = !isOnEdge
+            card.accessibilityElementsHidden = isOnEdge
+        }
+    }
     /// A place asked before the content was laid out tall enough (`reveal`), shown once at the next layout.
     private var pendingReveal: CGRect?
     /// Where the content's parts stand, as it last told (`ReliefCardActions.contentMarks`).
@@ -1447,6 +1456,7 @@ final class FlipCardHostView: UIView {
         install(face)
         card.transform3D = CATransform3DIdentity
         card.isHidden = false
+        isOnEdge = false
         tall = Self.fitted(face, width: cardFrame.width) + Self.headerHeight
         let final = cardFrame
         card.frame = final
@@ -1508,7 +1518,8 @@ final class FlipCardHostView: UIView {
         }
         home = picture
         card.alpha = 1
-        card.isHidden = true
+        isOnEdge = true
+        card.transform3D = Self.edge(from: final, to: from)
         // A slab the finger was turning goes on at the finger's speed.
         let half = plan.turnTime(from: held == nil ? 0 : turning.degrees, speed: held == nil ? 0 : speed)
         var lift = CATransform3DIdentity
@@ -1527,7 +1538,7 @@ final class FlipCardHostView: UIView {
             guard self.motion == mine else { return }
             picture.removeFromSuperview()
             self.haptic(.light)
-            self.card.isHidden = false
+            self.isOnEdge = false
             // Its content has told its height by now.
             let final = self.cardFrame
             if final != CGRect(x: self.card.center.x - self.card.bounds.width / 2, y: self.card.center.y - self.card.bounds.height / 2,
@@ -1582,6 +1593,12 @@ final class FlipCardHostView: UIView {
         return CATransform3DConcat(t, CATransform3DMakeTranslation(rect.midX - final.midX, rect.midY - final.midY, 0))
     }
 
+    /// A card that is drawn but not seen: a line behind the middle of the slab at `rect`, as good as on its edge (at 90° the system would
+    /// not draw it), shorter than the slab and without perspective, so nothing of it stands out while the slab turns.
+    static func edge(from final: CGRect, to rect: CGRect) -> CATransform3D {
+        transform(from: final, to: rect.insetBy(dx: 0, dy: rect.height * 0.1), m34: 0, degrees: -89.5)
+    }
+
     /// The closing: the card's picture as it is (`snapshotView(afterScreenUpdates: false)`, the card is not drawn again) turns back
     /// to the slab's place; reduced motion fades.
     func dismiss(to rect: CGRect?, level: ReliefLevel, plan: MotionPlan, done: @escaping () -> Void) {
@@ -1593,7 +1610,7 @@ final class FlipCardHostView: UIView {
             // completions do nothing (the motion's number moves on first).
             isOpening = false
             motion += 1
-            if card.isHidden, let home, home.superview === self {
+            if isOnEdge, let home, home.superview === self {
                 slab = home
                 home.hold()
             } else {
@@ -1622,7 +1639,7 @@ final class FlipCardHostView: UIView {
             sit(slab, motion: mine, plan: plan, done: end)
             return
         }
-        guard plan.turnDegrees != 0, let to, !to.isEmpty, !card.isHidden, let shown = card.snapshotView(afterScreenUpdates: false) else {
+        guard plan.turnDegrees != 0, let to, !to.isEmpty, !card.isHidden, !isOnEdge, let shown = card.snapshotView(afterScreenUpdates: false) else {
             UIView.animate(withDuration: plan.close, animations: {
                 self.curtain.alpha = 0
                 self.card.alpha = 0
@@ -1728,6 +1745,7 @@ final class FlipCardHostView: UIView {
         scroll.margin = nil
         card.isHidden = true
         card.alpha = 1
+        isOnEdge = false
         tall = nil
         card.transform3D = CATransform3DIdentity
         card.removeFromSuperview()
@@ -1760,7 +1778,7 @@ final class FlipCardHostView: UIView {
     /// At an end the card bounces a little and stays.
     func bounce(_ step: CardStep) {
         let plan = MotionPlan.make(reduceMotion: controller?.reduceMotion() ?? false)
-        guard plan.edgeShift != 0, !card.isHidden else { return }
+        guard plan.edgeShift != 0, !card.isHidden, !isOnEdge else { return }
         let dx = step == .next ? -plan.edgeShift : plan.edgeShift, out = plan.edge * 0.375
         UIView.animate(withDuration: out, animations: { self.card.transform = CGAffineTransform(translationX: dx, y: 0) },
                        completion: { _ in UIView.animate(withDuration: plan.edge - out) { self.card.transform = .identity } })
