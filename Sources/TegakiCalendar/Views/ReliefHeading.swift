@@ -54,7 +54,8 @@ struct ReliefStrip: View {
                         .offset(x: part.x)
                 }
             }
-            .background(Color(uiColor: beside))
+            // The desk ends at the safe area, as the canvas's under it does.
+            .background(Color(uiColor: beside), ignoresSafeAreaEdges: [])
         } else {
             Color(uiColor: color)
         }
