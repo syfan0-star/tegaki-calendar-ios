@@ -46,6 +46,12 @@ final class ReliefHeadingTests: XCTestCase {
         return try XCTUnwrap(PaperSpan.paperContent(of: layout))
     }
 
+    private func span(_ pages: [PaperContent]) throws -> PaperSpan {
+        var lanes = AllDayBandLanes()
+        let bands = lanes.bands(pages[0].kind, days: pages.flatMap { PaperSpan.days(of: $0) }, events: [], now: now, holidays: .japan)
+        return try XCTUnwrap(PaperSpan(pages: pages, bands: bands, focus: 0))
+    }
+
     private func hex(_ color: UIColor, dark: Bool) -> String {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
         color.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light)).getRed(&r, green: &g, blue: &b, alpha: nil)
@@ -153,7 +159,84 @@ final class ReliefHeadingTests: XCTestCase {
         XCTAssertLessThan(runs(off).count, 3, "they lie on one another there")
         // No slab: beside today's circle and on Wednesday the paper's own colours.
         XCTAssertEqual(on.bytes, try heading(ReliefStyle()).bytes)
-        XCTAssertEqual(ReliefHeading.leastSlab, 16)
+    }
+
+    /// Columns between those and 34 pt (an iPhone in landscape, slightly enlarged or joined): all seven dates are written, at one size, none
+    /// touching the next column, each in the middle of its own; a slab never stands without its number, and holds it. The row is as tall as
+    /// with the relief off, which is as it was.
+    func testEveryDateOfANarrowWeekIsWritten() throws {
+        XCTAssertNil(StickyHeaderView.smallNumberPoints(columnPoints: 13.4), "the opening zoom: two digits of 10 pt would touch")
+        XCTAssertNil(StickyHeaderView.smallNumberPoints(columnPoints: .nan))
+        var last: CGFloat = 0
+        for points in stride(from: CGFloat(16), to: StickyHeaderView.joinedWeekNumberPoints, by: 0.5) {
+            let size = try XCTUnwrap(StickyHeaderView.smallNumberPoints(columnPoints: points), "\(points)")
+            XCTAssertTrue((max(last, 10)...17).contains(size), "\(size) at \(points), after \(last)")
+            XCTAssertLessThanOrEqual(StickyHeaderView.twoDigits(size) + 2, points, "clear of the next")
+            if points >= ReliefHeading.leastSlab { XCTAssertLessThanOrEqual(StickyHeaderView.twoDigits(size) + 2 * ReliefHeaderSlab.margin + 1, points, "in its slab") }
+            last = size
+        }
+        XCTAssertEqual(last, 17)
+        // The first of a month among them: 28 September – 4 October, today Wednesday the 30th.
+        let today = DayKey(year: 2026, month: 9, day: 30), time = today.startOfDay(in: DayKey.deviceCalendar).addingTimeInterval(11 * 3600)
+        let weeks = [today, today.adding(days: 7)].map { WeekLayoutEngine.layout(WeekLayoutInput(focus: $0, events: [], inkBottoms: [:], now: time)) }
+        let days = weeks.flatMap(\.dateLabels).map(\.day), all = Dictionary(uniqueKeysWithValues: days.map { ($0, ReliefLevel.two) })
+        for points in [16, 19.5, 20.4, 24, 28, 33] as [CGFloat] {
+            let zoom = points / PaperSpec.weekColumnWidth
+            for pages in [1, 2] {
+                let width = (CGFloat(pages) * PaperSpec.weekWidth * zoom).rounded(.up), what = "\(points) pt, \(pages) page(s)"
+                func heading(_ relief: ReliefStyle?) throws -> Picture {
+                    let span = pages == 1 ? nil : try span(weeks.map { .week(WeekPaperContent(layout: $0)) })
+                    return try picture(StickyHeaderView(paper: .week(WeekPaperContent(layout: weeks[0])), now: time, viewport: PaperViewport(offsetX: 0, zoom: zoom, width: width),
+                                                        span: span, onDayTap: { _ in }, onMonthTap: { _ in }, relief: relief), width: width, dark: false)
+                }
+                let on = try heading(ReliefStyle(dayLevels: all)), off = try heading(nil)
+                XCTAssertEqual(on.bytes.count, off.bytes.count, "\(what): as tall")
+                /// How many pixels between `from` and `to` (pt) have a digit's or the circle's colour.
+                func marked(_ from: CGFloat, _ to: CGFloat) -> Int {
+                    (Int(from.rounded())...max(Int(from.rounded()), Int(to.rounded()) - 1)).reduce(0) { sum, x in
+                        sum + (6..<42).filter { y in
+                            let i = (y * on.width + x) * 4
+                            return min(on.bytes[i], on.bytes[i + 1], on.bytes[i + 2]) < 130
+                        }.count
+                    }
+                }
+                for page in 0..<pages {
+                    let left = (CGFloat(page) * PaperSpec.weekWidth + PaperSpec.weekGutter) * zoom
+                    for column in 0..<7 {
+                        let from = left + CGFloat(column) * points, day = days[page * 7 + column]
+                        XCTAssertGreaterThan(marked(from + 3, from + points - 3), 8, "\(what): \(day.day) is written")
+                        XCTAssertEqual(marked(from + points - 0.5, from + points + 0.5), 0, "\(what): \(day.day) does not touch the next one")
+                    }
+                }
+            }
+        }
+    }
+
+    /// At the opening zoom there, today's circle is wider than its column: the lines of the paper lie under it, in the week and in the day
+    /// (one page and joined), and so they do under every number.
+    func testNoLineRunsOverTodaysCircle() throws {
+        let time = now
+        let days = DayLayoutEngine.layout(DayLayoutInput(day: wednesday, events: [], inkBottoms: [:], now: time))
+        let next = DayLayoutEngine.layout(DayLayoutInput(day: wednesday.adding(days: 1), events: [], inkBottoms: [:], now: time))
+        let joined = try span([days, next].map { .day(DayPaperContent(layout: $0)) })
+        let start = PaperSpec.weekGutter + 2 * PaperSpec.weekColumnWidth, blue = hex(ReliefInk.accent, dark: false)
+        // An iPhone's opening zooms; where the lines at both sides of today's column are (lu), and the middle of its circle (pt).
+        let cases: [(name: String, paper: PaperContent, span: PaperSpan?, zoom: CGFloat, lines: [CGFloat], middle: Int)] = [
+            ("week", week(), nil, 0.07, [start, start + PaperSpec.weekColumnWidth], 24),
+            ("day", .day(DayPaperContent(layout: days)), nil, 0.054, [PaperSpec.dayGutter, PaperSpec.dayTimelineRight], 26),
+            ("days", .day(DayPaperContent(layout: days)), joined, 0.054, [PaperSpec.dayGutter, PaperSpec.dayTimelineRight], 26),
+        ]
+        for (name, paper, span, zoom, lines, middle) in cases {
+            let heading = try picture(StickyHeaderView(paper: paper, now: time, viewport: PaperViewport(offsetX: 0, zoom: zoom, width: 300), span: span,
+                                                       onDayTap: { _ in }, onMonthTap: { _ in }, relief: ReliefStyle()), width: 300, dark: false)
+            for line in lines {
+                // The circle's own blue beside the digit, in both pixels the line may lie in.
+                let x = Int((line * zoom).rounded(.down))
+                for y in [middle - 3, middle + 3] {
+                    for x in [x, x + 1] { XCTAssertEqual(heading.hex(x, y), blue, "\(name): the line at \(x), \(y)") }
+                }
+            }
+        }
     }
 
     /// A day's page there: the date in the joined days' form when its column does not hold the whole.
