@@ -299,32 +299,50 @@ struct DayCardView<Margin: View>: View {
                 // The frame's header holds the grip, ‹ › and × (§3.5).
                 title
             }
-            // The link stands on the first row of the chips, however many rows they take.
-            CardPair(alignment: .firstTextBaseline) {
-                CardFlowLayout(spacing: 6) {
-                    ForEach(model.chips) { chip in
-                        Text(chipsShown || reduceMotion ? chip.text : chip.beforeRoll)
-                            .font(.caption.weight(.medium).monospacedDigit())
-                            .contentTransition(.numericText())
-                            .accessibilityLabel(chip.text)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .foregroundStyle(chip.kind == .holiday ? CardLook.red : CardLook.ink1)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .cardChip(CardChipShape())
-                            .opacity(chipsShown ? 1 : 0)
-                            .offset(y: chipsShown || reduceMotion ? 0 : 6)
-                            .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8).delay(chip.delay), value: chipsShown)
-                    }
+            // The link at the right of the chips where all of them stand in one row with it, else in a row of its own under them.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    chips
+                    dayPageLink
                 }
-                Button(action: actions.openDayPage) {
-                    Text(L.text("card.toDayPage")).multilineTextAlignment(.leading)
+                VStack(alignment: .leading, spacing: 10) {
+                    if !model.chips.isEmpty { chips }
+                    dayPageLink
                 }
-                .font(.subheadline)
-                .buttonStyle(.borderless)
-                .cardLink()
             }
         }
+    }
+
+    private var chips: some View {
+        CardFlowLayout(spacing: 6) {
+            ForEach(model.chips) { chip in
+                Text(chipsShown || reduceMotion ? chip.text : chip.beforeRoll)
+                    .font(.caption.weight(.medium).monospacedDigit())
+                    .contentTransition(.numericText())
+                    .accessibilityLabel(chip.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(chip.kind == .holiday ? CardLook.red : CardLook.ink1)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .cardChip(CardChipShape())
+                    .opacity(chipsShown ? 1 : 0)
+                    .offset(y: chipsShown || reduceMotion ? 0 : 6)
+                    .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8).delay(chip.delay), value: chipsShown)
+            }
+        }
+    }
+
+    /// 「この日のページへ」 of the head: one line (two at the accessibility sizes).
+    private var dayPageLink: some View {
+        Button(action: actions.openDayPage) {
+            Text(L.text("card.toDayPage"))
+                .multilineTextAlignment(.leading)
+                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                .minimumScaleFactor(0.8)
+        }
+        .font(.subheadline)
+        .buttonStyle(.borderless)
+        .cardLink()
     }
 
     private var title: some View {

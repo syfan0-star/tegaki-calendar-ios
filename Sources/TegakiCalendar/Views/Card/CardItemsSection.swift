@@ -166,7 +166,7 @@ struct CardItemActions {
     var showOnPaper: (CardItem) -> Void = { _ in }
 }
 
-/// The photos (a grid), the documents (rows) and the labels (sticky tiles), each under its title; nothing when empty.
+/// The photos (a grid), the documents (rows) and the labels (sticky tiles), each 10 pt under its title; nothing when empty.
 struct CardItemsSection: View {
     var items: [CardItem]
     var imageSource: (any PaperItemImageSource)?
@@ -176,33 +176,43 @@ struct CardItemsSection: View {
 
     var body: some View {
         let parts = CardItems.split(items)
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 20) {
             if !parts.photos.isEmpty {
-                CardSectionTitle(text: L.text("card.section.photos"))
-                let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: CardItems.columns(regular: sizeClass == .regular))
-                LazyVGrid(columns: columns, spacing: 8) {
-                    ForEach(parts.photos) { item in
-                        CardPhotoTile(item: item, imageSource: imageSource, actions: actions)
+                section(L.text("card.section.photos")) {
+                    let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: CardItems.columns(regular: sizeClass == .regular))
+                    LazyVGrid(columns: columns, spacing: 8) {
+                        ForEach(parts.photos) { item in
+                            CardPhotoTile(item: item, imageSource: imageSource, actions: actions)
+                        }
                     }
                 }
             }
             if !parts.documents.isEmpty {
-                CardSectionTitle(text: L.text("card.section.documents"))
-                VStack(spacing: 8) {
-                    ForEach(parts.documents) { item in
-                        CardDocumentRow(item: item, imageSource: imageSource, actions: actions)
+                section(L.text("card.section.documents")) {
+                    VStack(spacing: 8) {
+                        ForEach(parts.documents) { item in
+                            CardDocumentRow(item: item, imageSource: imageSource, actions: actions)
+                        }
                     }
                 }
             }
             if !parts.labels.isEmpty {
-                CardSectionTitle(text: L.text("card.section.labels"))
-                let columns = [GridItem(.adaptive(minimum: 150), spacing: 12)]
-                LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
-                    ForEach(Array(parts.labels.enumerated()), id: \.element.id) { index, item in
-                        CardLabelTile(item: item, tilt: CardItems.tilt(index), actions: actions)
+                section(L.text("card.section.labels")) {
+                    let columns = [GridItem(.adaptive(minimum: 150), spacing: 12)]
+                    LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
+                        ForEach(Array(parts.labels.enumerated()), id: \.element.id) { index, item in
+                            CardLabelTile(item: item, tilt: CardItems.tilt(index), actions: actions)
+                        }
                     }
                 }
             }
+        }
+    }
+
+    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            CardSectionTitle(text: title)
+            content()
         }
     }
 }
