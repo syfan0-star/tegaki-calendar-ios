@@ -8,9 +8,10 @@ import XCTest
 // log lines. The unit tests' host has no calendar access (0m-18), so what EventKit itself does was measured outside the
 // repository with calendars of the simulator; what a unit test can hold is the order of the steps, what is undone, and
 // that nothing of the old way changed (the frozen classes).
-// Variants (docs/ci/BUILD_YML_NOTES.md N266): CM1 (the calendar and the fields in one save: the series is torn in two),
-// CM2 (no reset after a refused second step), CM3 (an invitation's calendar can be picked), CM4 (one occurrence offered
-// for the calendar alone), CM5 (another account with other fields goes through), CM6 (every edit moves the calendar).
+// The mutations of docs/R1_7_CONTRACT.md §5.7 it must notice: CM-1 (the calendar and the fields in one save: the series is
+// torn in two), CM-2 (no reset after a refused second step), CM-3 (an invitation's calendar can be picked), CM-4 (one
+// occurrence offered for the calendar alone), CM-5 (another account with other fields goes through), CM-6 (every edit moves
+// the calendar), CM-7 (the calendar alone is written with the fields), CM-8 (the new calendar is never written).
 
 @MainActor
 final class EventCalendarMoveTests: XCTestCase {
@@ -57,7 +58,7 @@ final class EventCalendarMoveTests: XCTestCase {
         XCTAssertEqual(EventDraft(range: EventRange(start: at(18, 10), end: at(18, 11), allDay: false), calendarId: "a").calendarMove, .keep)
     }
 
-    /// The same calendar: the old way, whatever else changed (CM6).
+    /// The same calendar: the old way, whatever else changed (CM-6).
     func testTheSameCalendarIsKept() throws {
         var form = editForm(draft())
         XCTAssertEqual(try saved(form, "a").calendarMove, .keep)
@@ -117,7 +118,7 @@ final class EventCalendarMoveTests: XCTestCase {
         XCTAssertEqual(EventCalendarRule.choices(current: option("a"), all: [], lock: .open).map(\.id), ["a"])
     }
 
-    /// Where EventKit refuses, or guests would be lost, the row only shows the calendar (CM3).
+    /// Where EventKit refuses, or guests would be lost, the row only shows the calendar (CM-3).
     func testALockedEventHasItsOwnCalendarOnly() {
         for lock in [RepeatLock.readOnly, .invitation, .attendees] {
             XCTAssertTrue(EventCalendarRule.isLocked(lock), "\(lock)")
@@ -141,7 +142,7 @@ final class EventCalendarMoveTests: XCTestCase {
 
     // MARK: - The question
 
-    /// The calendar alone: one sentence, one way on (CM4); with other fields the two ways, which are about those fields; with
+    /// The calendar alone: one sentence, one way on (CM-4); with other fields the two ways, which are about those fields; with
     /// the repeat its own question, the calendar's sentence before it.
     func testTheQuestionOfASeries() {
         let kinds: [(EventCalendarMove, RecurrenceScopeKind, RecurrenceScopeKind, Bool)] = [
@@ -225,7 +226,7 @@ final class EventCalendarMoveTests: XCTestCase {
     }
 
     /// A series: the calendar goes alone and first, for all; the other fields come after it, before anything is committed
-    /// (CM1: both in one save left the earlier occurrences in the old calendar and the later ones in the new one).
+    /// (CM-1: both in one save left the earlier occurrences in the old calendar and the later ones in the new one).
     func testASeriesMovesWholeBeforeTheOtherFieldsAreWritten() throws {
         let (event, target) = stored()
         let writer = FakeWriter()
@@ -261,7 +262,7 @@ final class EventCalendarMoveTests: XCTestCase {
         XCTAssertEqual(none.calls, [], "the save is the others' own")
     }
 
-    /// A refused step of a series drops the calendar that was already placed (CM2: left in the store, the next save of any
+    /// A refused step of a series drops the calendar that was already placed (CM-2: left in the store, the next save of any
     /// other event committed it) and nothing goes on after it.
     func testARefusedSeriesIsReset() {
         let (event, target) = stored()
