@@ -49,6 +49,9 @@ public enum ReliefNumbers {
     public static let screenEdge: CGFloat = 16
     /// After the Pencil (touching, or lifted less than this long ago) a tap opens nothing.
     public static let pencilQuiet: TimeInterval = 0.5
+    /// With 「指でも書く」: a tap whose finger comes down less than this long after a finger's line (or after a dot of one) is part of
+    /// the writing (the second stroke of 「い」, a dakuten, a full stop): it stays, and opens nothing.
+    public static let fingerLineQuiet: TimeInterval = 1.0
     /// While the Pencil touches, and for this long after it lifts, hold-then-up does not begin.
     public static let liftPencilQuiet: TimeInterval = 1.5
     /// A finger held at least this long and lifted without moving enough is no tap: it opens nothing.

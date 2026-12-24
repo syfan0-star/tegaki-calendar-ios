@@ -33,6 +33,12 @@ struct PencilRecencyBook: Equatable {
         var start: CGPoint
         /// The farthest the finger went from `start` (pt).
         var moved: CGFloat = 0
+        /// No other finger was down with it (a scroll's or a pinch's two fingers write nothing).
+        var alone = true
+        /// It came down where a finger can write (the paper, the all-day row): `PencilRecency.writesAt`.
+        var onPaper = true
+        /// It came down less than `ReliefNumbers.fingerLineQuiet` after a finger's line, or after a dot that belongs to one.
+        var followsALine = false
         /// A Pencil touched the glass when this finger lifted.
         var pencilDownAtEnd = false
         /// The last time a Pencil lifted before this finger lifted (nil: none known).
@@ -69,17 +75,25 @@ struct PencilRecencyBook: Equatable {
     /// Where the last finger came down (window pt): the canvas's point of the same touch is on the paper, so the two give the
     /// paper's place on the screen (the flip starts from the slab there).
     private(set) var lastFingerDown: CGPoint?
+    /// When the last line of one finger on the paper lifted (moved `tapSlop` or more, however far), or the last dot that followed one.
+    /// Only where a finger writes does it mean anything (the readers ask 「指でも書く」).
+    private(set) var lastLineEnd: TimeInterval?
 
-    /// A touch `id` of `kind` began at `point` at `time`.
+    /// A touch `id` of `kind` began at `point` at `time`; `onPaper`: where a finger can write.
     @discardableResult
-    mutating func began(id: Int, kind: Kind, at point: CGPoint, time: TimeInterval) -> [Signal] {
+    mutating func began(id: Int, kind: Kind, at point: CGPoint, time: TimeInterval, onPaper: Bool = true) -> [Signal] {
         if let tapEnd = lastTap?.ended, touchAfterTap == nil, time >= tapEnd { touchAfterTap = time }
         switch kind {
         case .pencil:
             pencilsDown += 1
             return [.touchBegan(time)]
         case .finger:
-            fingers[id] = FingerTouch(began: time, start: point)
+            let alone = fingers.isEmpty
+            for other in fingers.keys { fingers[other]?.alone = false }
+            let sinceLine = lastLineEnd.map { time - $0 }
+            fingers[id] = FingerTouch(began: time, start: point, alone: alone, onPaper: onPaper,
+                                      followsALine: alone && onPaper
+                                          && (sinceLine.map { $0 >= 0 && $0 < ReliefNumbers.fingerLineQuiet } ?? false))
             lastFingerDown = point
             return [.touchBegan(time), .fingerDown(point)]
         case .pointer:
@@ -107,6 +121,8 @@ struct PencilRecencyBook: Equatable {
         case .finger:
             guard var finger = fingers.removeValue(forKey: id) else { return [] }
             finger.moved = max(finger.moved, hypot(point.x - finger.start.x, point.y - finger.start.y))
+            // A line, or a dot of the same writing (「い」, a dakuten): the next dot within `fingerLineQuiet` belongs to it too.
+            if !cancelled, finger.alone, finger.onPaper, finger.moved >= Self.tapSlop || finger.followsALine { lastLineEnd = time }
             guard !cancelled, finger.moved < Self.tapAllowance else { return [] }
             finger.ended = time
             finger.pencilDownAtEnd = pencilsDown > 0
@@ -128,7 +144,12 @@ struct PencilRecencyBook: Equatable {
         let second = (afterPrevious.map { $0 >= 0 && $0 <= ReliefNumbers.secondTapWithin } ?? false)
             || (untilNext.map { $0 >= 0 && $0 <= ReliefNumbers.secondTapWithin } ?? false)
         return PencilRecency.Snapshot(pencilDown: tap.pencilDownAtEnd, sincePencilUp: sincePencil, held: end - tap.began,
-                                      secondTap: second, moved: tap.moved)
+                                      secondTap: second, moved: tap.moved, followsALine: tap.followsALine)
+    }
+
+    /// The finger that is down now came down right after a line (its dot sinks no slab).
+    var fingerFollowsALine: Bool {
+        fingers.values.contains { $0.followsALine }
     }
 
     /// The Pencil now (for hold then up's palm rule): touching, and how long ago it lifted.
@@ -154,6 +175,9 @@ final class PencilRecency {
         var secondTap: Bool
         /// How far (pt) the tap's finger went from where it came down.
         var moved: CGFloat = 0
+        /// The tap's finger came down less than `ReliefNumbers.fingerLineQuiet` after a finger's line (or a dot of one): where a finger
+        /// writes, the tap is that writing's dot (「い」, a dakuten, a full stop), so nothing opens and the dot stays.
+        var followsALine = false
 
         /// No Pencil, no hold, no double tap (what a watch that saw nothing answers).
         static let calm = Snapshot(pencilDown: false, sincePencilUp: nil, held: nil, secondTap: false)
@@ -190,6 +214,10 @@ final class PencilRecency {
     var onChange: (PencilRecencyObserver.Change) -> Void = { _ in }
     /// A finger lifted as a tap candidate (window point, the touch's time): the flip starts building.
     var onTapCandidate: (CGPoint, TimeInterval) -> Void = { _, _ in }
+    /// Can a finger write where it comes down (window point)? A swipe on the header, a card or a bar is no line.
+    var writesAt: (CGPoint) -> Bool = { _ in true }
+    /// 「指でも書く」 on a paper that can be written on.
+    var fingerWrites: () -> Bool = { false }
     /// The clock of the touches (`UITouch.timestamp` is the system's uptime).
     var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
 
@@ -225,9 +253,20 @@ final class PencilRecency {
     }
 
     /// The last tap is the writing hand's (§3.2): the Pencil touched when its finger lifted, had lifted less than
-    /// `ReliefNumbers.pencilQuiet` before, or touches now. By the finger's own lift, for a tap that waits for a second one is told later.
+    /// `ReliefNumbers.pencilQuiet` before, or touches now; or a writing finger's dot right after its line. By the finger's own lift,
+    /// for a tap that waits for a second one is told later.
     var tapIsTheWritingHands: Bool {
-        pencil().down || snapshot().pencilQuiet
+        pencil().down || snapshot().pencilQuiet || tapWasALinesDot
+    }
+
+    /// The last tap is a writing finger's dot right after its line.
+    private var tapWasALinesDot: Bool {
+        fingerWrites() && snapshot().followsALine
+    }
+
+    /// The finger that is down is a writing finger's dot right after its line: no slab sinks under it.
+    var dotFollowsALine: Bool {
+        fingerWrites() && book.fingerFollowsALine
     }
 
     /// The watch on `window` (once per window; a move to another window moves it).
@@ -253,7 +292,7 @@ final class PencilRecency {
         let signals: [PencilRecencyBook.Signal]
         switch change {
         case .began(let id, let kind, let point, let time):
-            signals = book.began(id: id, kind: kind, at: point, time: time)
+            signals = book.began(id: id, kind: kind, at: point, time: time, onPaper: kind == .finger && writesAt(point))
         case .moved(let id, let point):
             book.moved(id: id, to: point)
             signals = []
@@ -265,7 +304,9 @@ final class PencilRecency {
             switch signal {
             case .touchBegan(let time): onTouchBegan(time)
             case .fingerDown(let point): onFingerDown(point)
-            case .tapCandidate(let point, let time): onTapCandidate(point, time)
+            case .tapCandidate(let point, let time):
+                // The dot of a line opens nothing: no face is built for it while the hand writes on.
+                if !tapWasALinesDot { onTapCandidate(point, time) }
             }
         }
     }

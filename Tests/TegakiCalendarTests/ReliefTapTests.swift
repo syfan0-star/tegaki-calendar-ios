@@ -65,7 +65,6 @@ final class ReliefTapTests: XCTestCase {
         XCTAssertEqual(ReliefNumbers.secondTapWithin, 0.3)
     }
 
-    /// A selection only clears: no card while an event or an item is selected (1.7's R2, R3).
     /// 「指でも書く」: UIKit tells a finger's touch as a tap up to 45 pt, so a short line on a slab would open its card in the middle of a
     /// letter. A finger that went 10 pt or more has written: nothing opens, and its line stays.
     func testAShortLineOfAWritingFingerIsQuiet() throws {
@@ -93,6 +92,81 @@ final class ReliefTapTests: XCTestCase {
         XCTAssertEqual(PencilRecencyBook.tapSlop, 10)
     }
 
+    /// 「指でも書く」: 「い」, a dakuten, a full stop. A dot that comes down less than 1.0 s after a finger's line — a short one, or one too long
+    /// for UIKit's tap — is part of the writing: no card, and the dot stays; the dot itself starts the second again. A scroll of two
+    /// fingers and a cancelled touch are no lines, and a finger that does not write opens as ever.
+    func testADotAfterAWritingFingersLineIsQuiet() throws {
+        let month = MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: 2026, month: 10), events: [], inkBottoms: [:],
+                                                               now: now))
+        let d20 = DayKey(year: 2026, month: 10, day: 20)
+        let cell = try XCTUnwrap(month.cells[.day(d20)])
+        let slab = CGPoint(x: cell.midX, y: cell.maxY - 20)
+        let label = try XCTUnwrap(month.dateLabels.first { $0.day == d20 }).frame
+        let p = CGPoint(x: 100, y: 100)
+        var id = 0
+        func line(_ watch: PencilRecency, _ length: CGFloat, liftedAt end: TimeInterval, cancelled: Bool = false) {
+            id += 1
+            watch.receive(.began(id: id, kind: .finger, at: p, time: end - 0.2))
+            watch.receive(.moved(id: id, to: CGPoint(x: p.x + length, y: p.y)))
+            watch.receive(.ended(id: id, kind: .finger, at: CGPoint(x: p.x + length, y: p.y), time: end, cancelled: cancelled))
+        }
+        func dot(_ watch: PencilRecency, at time: TimeInterval) {
+            id += 1
+            watch.receive(.began(id: id, kind: .finger, at: p, time: time))
+            watch.receive(.ended(id: id, kind: .finger, at: p, time: time + 0.08, cancelled: false))
+        }
+        func answer(_ watch: PencilRecency, writes: Bool = true, at point: CGPoint? = nil, layout: (any PageLayout)? = nil) -> ReliefTarget {
+            ReliefTap.target(layout: layout ?? month, point: point ?? slab, zoom: 0.7, smallScreen: false, allowFinger: writes, currentMonth: 10,
+                             event: nil, placed: [], days: ReliefDayMap(days: [d20]), selecting: false, recency: watch.snapshot())
+        }
+        for length: CGFloat in [10, 26, 60, 200] {
+            let watch = PencilRecency()
+            line(watch, length, liftedAt: 10)
+            dot(watch, at: 10.99)
+            XCTAssertEqual(answer(watch), .quiet, "\(length) pt, 0.99 s")
+            XCTAssertEqual(ReliefTap.leavesPage(answer(watch)), false, "the dot stays")
+            XCTAssertEqual(answer(watch, at: boxCentre, layout: week), .quiet, "an event's box of the week and the day")
+            XCTAssertEqual(answer(watch, writes: false), .daySlab(d20, pressed: nil), "a finger that does not write scrolled")
+            XCTAssertEqual(answer(watch, at: CGPoint(x: label.minX + 6, y: label.midY)), .dateLabel(d20), "a date's frame: as in 1.7")
+            let later = PencilRecency()
+            line(later, length, liftedAt: 10)
+            dot(later, at: 11)
+            XCTAssertEqual(answer(later), .daySlab(d20, pressed: nil), "\(length) pt, 1.0 s: a tap")
+        }
+        // A dakuten: two dots, the second 1.5 s after the line and 0.5 s after the first; then a rest, and a tap.
+        let pair = PencilRecency()
+        line(pair, 26, liftedAt: 20)
+        dot(pair, at: 20.9)
+        XCTAssertEqual(answer(pair), .quiet)
+        dot(pair, at: 21.5)
+        XCTAssertEqual(answer(pair), .quiet, "the dot starts the second again")
+        dot(pair, at: 22.6)
+        XCTAssertEqual(answer(pair), .daySlab(d20, pressed: nil), "1.02 s after the last dot")
+        dot(pair, at: 23.2)
+        XCTAssertEqual(answer(pair), .daySlab(d20, pressed: nil), "a tap starts nothing")
+        // A cancelled touch, and the two fingers of a scroll or a pinch, whichever lifts first.
+        let cancelled = PencilRecency()
+        line(cancelled, 60, liftedAt: 30, cancelled: true)
+        dot(cancelled, at: 30.5)
+        XCTAssertEqual(answer(cancelled), .daySlab(d20, pressed: nil), "cancelled")
+        let scroll = PencilRecency()
+        for finger in [901, 902] { scroll.receive(.began(id: finger, kind: .finger, at: p, time: 39 + Double(finger - 901) * 0.02)) }
+        for finger in [901, 902] { scroll.receive(.moved(id: finger, to: CGPoint(x: p.x, y: p.y - 120))) }
+        scroll.receive(.ended(id: 902, kind: .finger, at: CGPoint(x: p.x, y: p.y - 120), time: 39.9, cancelled: false))
+        scroll.receive(.ended(id: 901, kind: .finger, at: CGPoint(x: p.x, y: p.y - 120), time: 40, cancelled: false))
+        dot(scroll, at: 40.5)
+        XCTAssertEqual(answer(scroll), .daySlab(d20, pressed: nil), "a scroll of two fingers")
+        // A swipe on the header or a card is no line.
+        let header = PencilRecency()
+        header.writesAt = { _ in false }
+        line(header, 120, liftedAt: 50)
+        header.writesAt = { _ in true }
+        dot(header, at: 50.4)
+        XCTAssertEqual(answer(header), .daySlab(d20, pressed: nil), "a swipe that began off the paper")
+        XCTAssertEqual(ReliefNumbers.fingerLineQuiet, 1.0)
+    }
+
+    /// A selection only clears: no card while an event or an item is selected (1.7's R2, R3).
     func testASelectionOnlyClears() {
         XCTAssertEqual(target(boxCentre, selecting: true), .paper)
         XCTAssertEqual(target(boxCentre, selecting: true, recency: snapshot(down: true)), .paper, "the selection first")

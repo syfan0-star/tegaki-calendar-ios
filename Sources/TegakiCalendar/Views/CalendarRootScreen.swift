@@ -5336,6 +5336,7 @@ extension CalendarRootScreen {
         // 1.8 int3 (§3.4): the slab under a resting finger sinks, and goes on into the lift or the card.
         card.sink.placeAt = { [weak window] point in window.flatMap { reliefSinks(at: point, in: $0) } }
         card.sink.fingerWrites = { allowFinger && !readOnly }
+        card.sink.dotFollowsALine = { [pencilRecency] in pencilRecency.dotFollowsALine }
         card.level = { subject in reliefStyle(joined: paths.path != .onePage)?.level(of: subject) ?? .flat }
         // 1.8 int3 (§3.16 2): a slab that became thicker by what was written bounces once the hand rests.
         reliefPaper.onRise = { [bouncer = card.bouncer] slabs in if !ScreenshotMode.isActive { bouncer.rose(slabs) } }
@@ -5351,6 +5352,9 @@ extension CalendarRootScreen {
                 allowFinger && !readOnly && (kind == .month || kind == .year) ? reliefDays(joined: paths.path != .onePage) : nil
             }
         }
+        // 1.8 (§3.2): where a finger's line is writing, for the dot that follows it.
+        pencilRecency.fingerWrites = { allowFinger && !readOnly }
+        pencilRecency.writesAt = { [weak window] point in window.map { ReliefPaperPlace.takesInk(at: point, in: $0) } ?? false }
         pencilRecency.attach(to: window)
         card.recency = { [pencilRecency] in pencilRecency.snapshot() }
         card.actions = ReliefCardActions(showDay: { day in

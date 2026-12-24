@@ -1,5 +1,6 @@
 import CoreGraphics
 import CryptoKit
+import DayKit
 import InkModel
 import Layout
 import SwiftUI
@@ -152,6 +153,36 @@ final class ReliefWiringTests: XCTestCase {
         let code = try Self.code(Self.screen)
         XCTAssertTrue(code.contains("days: pressDays.days(ofTapAt: pencilRecency.tapBegan) ?? reliefDays(joined: joined),"))
         XCTAssertTrue(code.contains("pressDays.receive(change) { allowFinger && !readOnly && (kind == .month || kind == .year) ?"))
+    }
+
+    /// §3.2: the dot after a writing finger's line. The watch knows where a finger writes, and the sink asks it.
+    func testTheWatchKnowsAWritingFingersLine() throws {
+        let code = try Self.code(Self.screen)
+        XCTAssertTrue(code.contains("pencilRecency.fingerWrites = { allowFinger && !readOnly }"))
+        XCTAssertTrue(code.contains("pencilRecency.writesAt = { [weak window] point in window.map { ReliefPaperPlace.takesInk(at: point, in: $0) } ?? false }"))
+        XCTAssertTrue(code.contains("card.sink.dotFollowsALine = { [pencilRecency] in pencilRecency.dotFollowsALine }"))
+    }
+
+    /// Only the page's canvases take ink: the paper's and the all-day row's, whatever lies in them; not the header, a bar or a card.
+    func testWhereAFingerWrites() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 300, height: 600))
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let month = MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: 2026, month: 10), events: [], inkBottoms: [:],
+                                                              now: Date(timeIntervalSinceReferenceDate: 0)))
+        let content = PaperContent.month(MonthPaperContent(layout: month, labels: month.dateLabels, bars: [], chips: [], holidayNames: [:]))
+        let paper = InkCanvasContainerView(paperView: PaperView(content: content))
+        paper.frame = CGRect(x: 0, y: 200, width: 300, height: 400)
+        let header = UIView(frame: CGRect(x: 0, y: 0, width: 300, height: 200))
+        let card = UIView(frame: CGRect(x: 50, y: 450, width: 200, height: 100))
+        [header, paper, card].forEach(window.addSubview)
+        XCTAssertTrue(ReliefPaperPlace.takesInk(at: CGPoint(x: 20, y: 300), in: window))
+        XCTAssertFalse(ReliefPaperPlace.takesInk(at: CGPoint(x: 20, y: 100), in: window), "the header")
+        XCTAssertFalse(ReliefPaperPlace.takesInk(at: CGPoint(x: 100, y: 500), in: window), "a card over the paper")
+        let band = BandInkContainer()
+        band.frame = CGRect(x: 0, y: 120, width: 300, height: 60)
+        window.addSubview(band)
+        XCTAssertTrue(ReliefPaperPlace.takesInk(at: CGPoint(x: 20, y: 150), in: window), "the all-day row")
     }
 
     /// §8.5: what a release may leave out is asked at its way in (each constant false takes it away, the rest stays).

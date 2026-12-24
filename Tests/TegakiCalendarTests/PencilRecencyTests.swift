@@ -160,6 +160,31 @@ final class PencilRecencyTests: XCTestCase {
         XCTAssertFalse(watch.tapIsTheWritingHands)
     }
 
+    /// The dot right after a writing finger's line is the writing hand's on the band too (no card, no create sheet), and sinks no slab;
+    /// only while a finger writes.
+    func testTheDotOfAWritingFinger() {
+        let watch = PencilRecency()
+        watch.uptime = { 99 }
+        var writes = true
+        watch.fingerWrites = { writes }
+        watch.receive(.began(id: 1, kind: .finger, at: p, time: 1))
+        XCTAssertFalse(watch.dotFollowsALine)
+        watch.receive(.ended(id: 1, kind: .finger, at: CGPoint(x: p.x + 30, y: p.y), time: 1.2, cancelled: false))
+        XCTAssertFalse(watch.tapIsTheWritingHands, "the line itself: the band's recogniser gives no tap for it")
+        watch.receive(.began(id: 2, kind: .finger, at: p, time: 1.7))
+        XCTAssertTrue(watch.dotFollowsALine, "while the dot's finger is down")
+        watch.receive(.ended(id: 2, kind: .finger, at: p, time: 1.75, cancelled: false))
+        XCTAssertFalse(watch.dotFollowsALine)
+        XCTAssertTrue(watch.tapIsTheWritingHands)
+        writes = false
+        XCTAssertFalse(watch.tapIsTheWritingHands, "「指でも書く」 off, or read only")
+        writes = true
+        watch.receive(.began(id: 3, kind: .finger, at: p, time: 2.76))
+        XCTAssertFalse(watch.dotFollowsALine)
+        watch.receive(.ended(id: 3, kind: .finger, at: p, time: 2.8, cancelled: false))
+        XCTAssertFalse(watch.tapIsTheWritingHands)
+    }
+
     /// The window's recogniser lets every touch through at once, prevents nothing and is prevented by nothing; it takes the
     /// Pencil, the finger and the pointer.
     func testTheObserversForm() {

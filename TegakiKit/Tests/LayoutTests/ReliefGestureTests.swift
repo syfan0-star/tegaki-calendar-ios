@@ -31,6 +31,7 @@ final class ReliefGestureTests: XCTestCase {
         XCTAssertEqual(N.screenEdge, 16)
         XCTAssertEqual(N.pencilQuiet, 0.5)
         XCTAssertEqual(N.liftPencilQuiet, 1.5)
+        XCTAssertEqual(N.fingerLineQuiet, 1.0)
         XCTAssertEqual(N.holdNoOpen, 0.25)
         XCTAssertEqual(N.secondTapWithin, 0.3, "the frozen double tap's wait (L289; measured at D1)")
         XCTAssertEqual(N.smallScreenDateTarget, 44)

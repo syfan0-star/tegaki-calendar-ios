@@ -683,6 +683,16 @@ final class AllDayInkCanvasTests: XCTestCase {
         XCTAssertNotNil(coordinator.barMenu(at: on))
         coordinator.contextMenuInteraction(menu, willDisplayMenuFor: UIContextMenuConfiguration(identifier: nil), animator: nil)
         XCTAssertFalse(model.penDown)
+        recency.receive(.ended(id: 6, kind: .finger, at: on, time: 20.6, cancelled: false))
+
+        // The dot less than 1 s after its line is written, not a tap (1.8, §3.2: 「い」, a dakuten); a second later it is one.
+        for (writes, line, wait, taps) in [(true, 60, 0.99, 0), (true, 60, 1.01, 3), (true, 9, 0.5, 3), (false, 60, 0.5, 3)] as [(Bool, CGFloat, TimeInterval, Int)] {
+            recency.fingerWrites = { writes }
+            let start = now + 5
+            recency.receive(.began(id: 7, kind: .finger, at: on, time: start))
+            recency.receive(.ended(id: 7, kind: .finger, at: CGPoint(x: on.x + line, y: on.y), time: start + 0.2, cancelled: false))
+            XCTAssertEqual(finger(8, at: start + 0.2 + wait).taps, taps, "a line of \(line) pt, a dot \(wait) s after it, writing \(writes)")
+        }
     }
 
     // MARK: The lasso

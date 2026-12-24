@@ -163,6 +163,21 @@ final class ReliefSinkTests: XCTestCase {
         XCTAssertNotNil(rig.view.pressed)
     }
 
+    /// The dot of a line (「い」, a dakuten) opens nothing, so its slab does not sink; the next tap's does.
+    func testADotOfALineSinksNothing() throws {
+        let rig = try rig()
+        defer { rig.controller.closeNow(); rig.window.isHidden = true }
+        rig.controller.sink.fingerWrites = { true }
+        for (id, dot) in [(1, true), (2, false)] {
+            rig.controller.sink.dotFollowsALine = { dot }
+            rig.finger(.began(id: id, kind: .finger, at: at, time: rig.clock.now))
+            rig.clock.go(to: rig.clock.now + 0.1)
+            rig.finger(.ended(id: id, kind: .finger, at: at, time: rig.clock.now, cancelled: false))
+            XCTAssertEqual(rig.view.pressed == nil, dot)
+            rig.clock.go(to: rig.clock.now + 2)
+        }
+    }
+
     // MARK: The form
 
     func testACutSideStaysInItsPlace() {
