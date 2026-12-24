@@ -7,7 +7,8 @@ import XCTest
 ///
 /// Only presses, buttons, names and frames: hold then up, the flicks and the header's swipe up are the unit tests' (T5, T7) and the
 /// person's table. Everything a test waits for has a name, a reason and a limit (`Wait`), is asked again every `lookGap` and once more
-/// after the limit, and nothing is slept through. Every step is a `relief UI:` line.
+/// after the limit, and nothing is slept through. Every step is a `relief UI:` line. A press that the machine held 250 ms or longer (the
+/// paper's own `Df@` to `Uf@`) opens nothing by design (§3.1 row 17a): it alone is pressed again, at most twice, and logged.
 ///
 /// 1. `testPressingAnEventOpensItsCardAndCloseGivesThePaperBack`: the week's 歯科 (10/7 14:00) → its card (`card.event`); × closes it; the
 ///    paper, its handwriting and the event are as before and the same press opens the same card again. A timed box is an element of its own
@@ -71,14 +72,14 @@ final class ReliefCardUITests: ReliefUITestCase {
         let before = try settled(app)
 
         let empty = Paper.month(column: 3, row: 0, down: 0.82)
-        try press(app, before, empty, "10/1, which holds nothing")
+        try press(app, before, empty, "10/1, which holds nothing", opens: false)
         staysAway(app, "10/1 holds nothing")
         let same = try settled(app)
         XCTAssertEqual(same.place, before.place, "the month stays")
         XCTAssertEqual(same.lines, before.lines.map { $0 + (writes ? 1 : 0) }, "the dot a writing finger left stays, as before 1.8: \(same.trace)")
         closePaperMenu(app, same.onScreen(empty))
 
-        try press(app, same, Paper.monthNumber(column: 3, row: 1), "the number of 10/8", awaitsTap: false)
+        try pressNumber(app, same, Paper.monthNumber(column: 3, row: 1), "the number of 10/8")
         try showsDay(app, "2026-10-08", "10月8日")
         staysAway(app, "a date is its day's page")
     }
@@ -114,9 +115,8 @@ final class ReliefCardUITests: ReliefUITestCase {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the iPhone's form (§5.5)")
         let app = launch(page: "week", at: Paper.weekAfternoon, fingerWrites: true)
         defer { app.terminate() }
-        let before = try settled(app)
-
-        try press(app, before, Paper.week(column: 2, hour: 14.5), "歯科")
+        // The paper as the press found it (a press the machine held leaves its own dot, `press`).
+        let before = try press(app, settled(app), Paper.week(column: 2, hour: 14.5), "歯科")
         try landed(app, .event)
         try pressButton(app, Ids.close, "×")
         gone(app, .event)
@@ -152,11 +152,31 @@ final class ReliefCardUITests: ReliefUITestCase {
     /// PencilKit's own menu (「すべてを選択」「空白を挿入」), which a finger's press on empty paper brings about half a second later, as in every
     /// version: the next press only closes it. So one more press at the empty `place`, away from the menu, closes it when it came.
     private func closePaperMenu(_ app: XCUIApplication, _ place: CGPoint) {
-        let menu = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", Words.paperMenu)).firstMatch
+        let menu = paperMenu(app)
         guard wait(.paperMenu, { menu.exists }) else { return log("the paper's menu did not come") }
         log("press: the empty place again, to close the paper's menu, at \(text(place))")
         coordinate(app, place).tap()
         XCTAssertTrue(wait(.paperMenu) { !menu.exists }, "the paper's menu went")
+    }
+
+    private func paperMenu(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", Words.paperMenu)).firstMatch
+    }
+
+    /// A press on a date's number, which goes to its day. PencilKit's menu that came later than `Wait.paperMenu` takes the press for
+    /// itself: only when it was up and the page stayed, the number is pressed once more (logged).
+    private func pressNumber(_ app: XCUIApplication, _ screen: ReliefUIScreen, _ number: CGPoint, _ what: String) throws {
+        let menu = paperMenu(app)
+        var sawMenu = menu.exists
+        try press(app, screen, number, what, awaitsTap: false)
+        let went = wait(.tap) {
+            if let page = self.look(app)?.page { if page != screen.page { return true } }
+            sawMenu = sawMenu || menu.exists
+            return false
+        }
+        guard !went, sawMenu else { return }
+        log("press: \(what) again, for the paper's menu came late and took the press")
+        try press(app, screen, number, what, awaitsTap: false)
     }
 
     private func sheetIsUp(_ app: XCUIApplication) -> Bool {
@@ -274,6 +294,8 @@ class ReliefUITestCase: XCTestCase {
 
     /// Between two looks at the screen. A press never comes sooner than this after another, so no two of them are a double tap (0.3 s).
     static let lookGap: TimeInterval = 0.35
+    /// The app's own limit of a tap that opens a card (`ReliefNumbers.holdNoOpen`), ms.
+    static let heldPress = 250
 
     // MARK: Launching and looking
 
@@ -347,18 +369,30 @@ class ReliefUITestCase: XCTestCase {
     // MARK: Pressing
 
     /// A press on the paper at `point` (lu of the page), and the paper's own word that it was a tap (`T`; not asked when the page goes).
-    func press(_ app: XCUIApplication, _ screen: ReliefUIScreen, _ point: CGPoint, _ what: String, awaitsTap: Bool = true) throws {
-        let place = screen.onScreen(point)
-        XCTAssertTrue(screen.frame.insetBy(dx: 8, dy: 8).contains(place), "\(what) is on the screen: \(text(place)) in \(text(of: screen.frame))")
-        log("press: \(what) at \(text(place)) (\(text(point)) lu)")
-        coordinate(app, place).tap()
-        guard awaitsTap else { return }
-        var trace = ""
-        let told = wait(.tap) {
-            trace = self.look(app)?.trace ?? ""
-            return ReliefUIScreen.taps(in: trace) > ReliefUIScreen.taps(in: screen.trace)
+    /// A slow machine may hold the finger down longer than a tap that opens a card may take (`heldPress`): by design such a press opens
+    /// nothing, so with `opens` it is pressed again, at most twice. A shorter press is never repeated: the test falls where no card comes.
+    /// Returns the paper as the last press found it.
+    @discardableResult
+    func press(_ app: XCUIApplication, _ screen: ReliefUIScreen, _ point: CGPoint, _ what: String, awaitsTap: Bool = true,
+               opens: Bool = true) throws -> ReliefUIScreen {
+        var screen = screen
+        for again in [true, true, false] {
+            let place = screen.onScreen(point)
+            XCTAssertTrue(screen.frame.insetBy(dx: 8, dy: 8).contains(place), "\(what) is on the screen: \(text(place)) in \(text(of: screen.frame))")
+            log("press: \(what) at \(text(place)) (\(text(point)) lu)")
+            coordinate(app, place).tap()
+            guard awaitsTap else { return screen }
+            var trace = ""
+            let told = wait(.tap) {
+                trace = self.look(app)?.trace ?? ""
+                return ReliefUIScreen.taps(in: trace) > ReliefUIScreen.taps(in: screen.trace)
+            }
+            XCTAssertTrue(told, "\(what): the paper took the press as a tap (\(trace))")
+            guard opens, again, let held = ReliefUIScreen.held(in: trace), held >= Self.heldPress else { return screen }
+            log("press: \(what) was held \(held) ms by the machine: once more")
+            screen = try settled(app)
         }
-        XCTAssertTrue(told, "\(what): the paper took the press as a tap (\(trace))")
+        return screen
     }
 
     /// A press in the middle of a card's button, where the button is drawn (by its frame, as a finger does: `tap()` first asks
@@ -483,6 +517,17 @@ struct ReliefUIScreen: Equatable {
     /// How many finger taps the paper told (`T@<ms>`).
     static func taps(in trace: String) -> Int {
         trace.split(separator: " ").filter { $0.hasPrefix("T@") }.count
+    }
+
+    /// How long the last finger of `trace` was down (ms, `Df@` to `Uf@`); nil: not told, or still down.
+    static func held(in trace: String) -> Int? {
+        let parts = trace.split(separator: " ")
+        func last(_ mark: String) -> (index: Int, ms: Int)? {
+            guard let index = parts.lastIndex(where: { $0.hasPrefix(mark) }), let ms = Int(parts[index].dropFirst(mark.count)) else { return nil }
+            return (index, ms)
+        }
+        guard let down = last("Df@"), let up = last("Uf@"), up.index > down.index else { return nil }
+        return up.ms - down.ms
     }
 
     func number(_ key: String) -> CGFloat { values[key].flatMap { Double($0) }.map { CGFloat($0) } ?? 0 }
