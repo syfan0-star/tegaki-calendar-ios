@@ -460,6 +460,38 @@ final class AllDayInkCanvasTests: XCTestCase {
         XCTAssertEqual(live("wa-2026-11-09"), 3, "the canvas and the ledger agree on every line")
     }
 
+    /// What PencilKit tells while the canvas is set from the app: the lines it holds at each assignment.
+    private final class Told: NSObject, PKCanvasViewDelegate {
+        var strokes: [Int] = []
+        func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) { strokes.append(canvasView.drawing.strokes.count) }
+    }
+
+    /// 0k-59 (L74): the drawing the band opened with goes on again one turn after the first place, the empty one first (the same one again
+    /// is no change to PencilKit: tiles stayed undrawn), and nothing is lost or remembered by it. Once: not at the next place.
+    func testTheDrawingItOpensWithGoesOnAgainEmptyFirst() async {
+        var page = InkPage.empty(pageId: "wa-2026-11-09")
+        page.add(BandBed.stroke("mine", cell: CardPageKey.bandCell(nov9.adding(days: 3))))
+        XCTAssertTrue(session.applyRemote(page))
+        start(settings())
+        XCTAssertEqual(container.canvas.drawing.strokes.count, 1)
+        let told = Told()
+        container.canvas.delegate = told
+        for _ in 0..<50 where told.strokes.count < 2 { await Task.yield() }
+        XCTAssertEqual(told.strokes, [0, 1], "the empty drawing, then the line")
+        XCTAssertEqual(container.canvas.drawing.strokes.count, 1)
+        XCTAssertEqual(live("wa-2026-11-09"), 1)
+        XCTAssertFalse(model.canUndo)
+        XCTAssertEqual(container.canvas.undoManager?.canUndo ?? false, false)
+        coordinator.update(settings(x: 160))
+        container.setNeedsLayout()
+        container.layoutIfNeeded()
+        for _ in 0..<50 { await Task.yield() }
+        XCTAssertEqual(told.strokes, [0, 1], "once")
+        container.canvas.delegate = coordinator
+        write(at: CGPoint(x: 500, y: 20), second: 2)
+        XCTAssertEqual(live("wa-2026-11-09"), 2, "the canvas and the ledger agree on every line")
+    }
+
     func testUndoOnTheCanvas() {
         start(settings())
         write(at: CGPoint(x: 300, y: 20))

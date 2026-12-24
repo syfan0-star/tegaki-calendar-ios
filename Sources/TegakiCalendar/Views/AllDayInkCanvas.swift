@@ -654,20 +654,23 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     }
 
     /// 0k-59 (docs/R1_5_1.md L74): PencilKit may leave tiles of a drawing set before the canvas had its zoom undrawn for good, so
-    /// the drawing goes on again one turn after the first place.
+    /// the drawing goes on again one turn after the first place, the empty one first as on the paper: the same drawing again is no
+    /// change to PencilKit and heals nothing.
     private func scheduleRedraw() {
         guard placed, !redrawn else { return }
         Task { @MainActor [weak self] in
             guard let self, !self.redrawn, let canvas = self.canvas, !self.model.isBusy else { return }
             self.redrawn = true
-            self.show(canvas.drawing)
+            self.show(canvas.drawing, emptyFirst: true)
         }
     }
 
-    /// Shows `drawing`, and binds the ledger to what the canvas holds.
-    private func show(_ drawing: PKDrawing) {
+    /// Shows `drawing`, and binds the ledger to what the canvas holds. With `emptyFirst` in the same step: nothing looks at the canvas
+    /// while it is empty.
+    private func show(_ drawing: PKDrawing, emptyFirst: Bool = false) {
         guard let canvas else { return }
         isApplying = true
+        if emptyFirst { canvas.drawing = PKDrawing() }
         canvas.drawing = drawing
         isApplying = false
         if !model.isMoving { model.bind(canvas.drawing) }
