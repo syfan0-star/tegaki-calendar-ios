@@ -1755,8 +1755,10 @@ final class FlipCardHostView: UIView {
         resignFirstResponder()
     }
 
-    /// Another card's face on the card (a step, the event's card over the day's, back), with a short slide.
+    /// Another card's face on the card (a step, the event's card over the day's, back), with a short slide: a step's old face goes out on
+    /// the other side as the new one comes in.
     func showTop(_ face: UIViewController, stacked: Bool, step: CardStep? = nil) {
+        let gone = step == nil || card.isHidden || isOnEdge ? nil : scroll.snapshotView(afterScreenUpdates: false)
         install(face)
         layoutCard()
         // VoiceOver goes on at the new face's first words (the old face is gone, and its place with it).
@@ -1769,10 +1771,20 @@ final class FlipCardHostView: UIView {
         let plan = MotionPlan.make(reduceMotion: controller?.reduceMotion() ?? false)
         face.view.transform = CGAffineTransform(translationX: plan.moves ? (step == .next ? 40 : -40) : 0, y: 0)
         face.view.alpha = 0
+        if let gone {
+            gone.frame = scroll.frame
+            gone.isUserInteractionEnabled = false
+            card.insertSubview(gone, aboveSubview: scroll)
+        }
         UIView.animate(withDuration: plan.step, animations: {
             face.view.transform = .identity
             face.view.alpha = 1
-        }, completion: { _ in told() })
+            gone?.transform = CGAffineTransform(translationX: plan.moves ? (step == .next ? -40 : 40) : 0, y: 0)
+            gone?.alpha = 0
+        }, completion: { _ in
+            gone?.removeFromSuperview()
+            told()
+        })
     }
 
     /// At an end the card bounces a little and stays.
