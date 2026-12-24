@@ -10,7 +10,8 @@ import XCTest
 // 1.8 (docs/R1_8_CONTRACT.md §3.3, §5.1 R8-1..R8-9, §5.4 `ReliefLiftTests`; role Z): hold then up on a slab.
 // - The finger's state (`ReliefLiftTracker` on the Kit's `StopUpTracker`), pure: every row of §3.3's table at its edges, the
 //   Pencil's quiet time, and the promise "an `.armed` is followed by exactly one end".
-// - The recogniser (`ReliefLiftRecognizer`): fingers only, the paper's scroll alone waits for it (`shouldBeRequiredToFail(by:)`),
+// - The recogniser (`ReliefLiftRecognizer`): fingers only, the paper's scroll and PencilKit's own taps and long presses wait for it
+//   (`shouldBeRequiredToFail(by:)`; it ends with a lift from its slab, so PencilKit's menu does not open over the card),
 //   what `touchesBegan` takes, its own moves, lift-off and cancel (`touchesMoved`, `touchesEnded`, `touchesCancelled`), its
 //   timers, and what reaches the screen.
 // - The canvas's lines (R8-1..R8-9), built as the frozen `InkCanvasViewTests` builds the one page (that file is not touched; the
@@ -510,6 +511,50 @@ final class ReliefLiftTests: XCTestCase {
         }
         let loose = ReliefLiftRecognizer(target: nil, action: nil)
         XCTAssertFalse(loose.shouldBeRequiredToFail(by: rig.canvas.panGestureRecognizer), "off the canvas nothing waits")
+        // PencilKit's own taps and long presses inside the canvas (its menu 「すべてを選択」「空白を挿入」), as for 1.5's press; none outside it.
+        let inside = UIView(), outside = UIView()
+        rig.canvas.addSubview(inside)
+        rig.container.addSubview(outside)
+        for own in [UITapGestureRecognizer(), UILongPressGestureRecognizer()] {
+            inside.addGestureRecognizer(own)
+            XCTAssertTrue(lift.shouldBeRequiredToFail(by: own), "\(type(of: own)) inside waits")
+            outside.addGestureRecognizer(own)
+            XCTAssertFalse(lift.shouldBeRequiredToFail(by: own), "\(type(of: own)) outside does not")
+        }
+    }
+
+    /// A finger that lifts from its slab without moving is the slab's: hold then up ends with that lift, a tap's or a hold's, tells the
+    /// screen nothing more, and stops PencilKit's own taps alone. Off the slabs, after a move, for a palm or at the press's time it fails.
+    func testALiftFromTheSlabStopsPencilKitsTapAlone() async {
+        for (what, paper, dx, seconds, radius, ends) in [
+            ("a tap", nil, 3, 0.08, 10, true), ("a tap at the arm's edge", nil, 0, ReliefNumbers.armDelay - 0.01, 10, true),
+            ("held and let go", nil, 2, 0.4, 10, true), ("off the slabs", CGPoint(x: 700, y: 800), 0, 0.08, 10, false),
+            ("lifted away", nil, ReliefNumbers.earlyFailDistance, 0.08, 10, false), ("a palm", nil, 0, 0.08, 93.9, false),
+            ("at the press's time", nil, 0, EventPress.duration, 10, false),
+        ] as [(String, CGPoint?, CGFloat, TimeInterval, CGFloat, Bool)] {
+            let rig = await makeRig()
+            let lift = rig.lift, c = rig.coordinator, inside = UIView(), menu = UITapGestureRecognizer(), press = UILongPressGestureRecognizer()
+            lift.sleep = { _ in try? await Task.sleep(for: .seconds(3600)) }
+            rig.canvas.addSubview(inside)
+            for own in [menu, press] { inside.addGestureRecognizer(own) }
+            let touch = StandInTouch(radius: radius, at: rig.content(paper ?? CGPoint(x: slab.paperRect.midX, y: slab.paperRect.midY)), time: t0, in: rig.canvas)
+            lift.touchesBegan([touch], with: StandInEvent())
+            touch.point.x += dx
+            touch.time = t0 + seconds
+            lift.touchesEnded([touch], with: StandInEvent())
+            // One that failed is reset at once here (`.possible`).
+            XCTAssertEqual(lift.state == .ended, ends, what)
+            XCTAssertEqual(lift.takesLift, ends, what)
+            if ends {
+                let stopped = [menu, press, c.tapRecognizer, c.doubleTapRecognizer, c.eventPressRecognizer, c.touchObserver, rig.canvas.panGestureRecognizer,
+                               rig.canvas.drawingGestureRecognizer].map { lift.canPrevent($0) }
+                XCTAssertEqual(stopped, [true, true] + Array(repeating: false, count: 6), "\(what): PencilKit's tap and long press alone")
+            }
+            XCTAssertEqual(rig.log.lifts, what == "held and let go" ? [.armed(slab), .settled(slab)] : [], what)
+            lift.reset()
+            XCTAssertFalse(lift.takesLift, what)
+            withExtendedLifetime(touch) {}
+        }
     }
 
     /// R8-6: with 1.5's press, the taps, the touch observer and the two watchers it runs alongside; with the canvas's pan and pinch,

@@ -253,7 +253,9 @@ struct ReliefLiftTracker: Equatable, Sendable {
 /// the slab tilts, and fails, sending the scroll on, where there is no slab, on another touch or a palm at the touch-down, while
 /// the Pencil touches or lifted less than `liftPencilQuiet` ago, on `earlyFailDistance` before the arm and on
 /// `postArmFailDistance` down or sideways after it, and at 1.5's press time. Its target and action are not used: it tells the
-/// canvas through `onLift`.
+/// canvas through `onLift`. A finger that lifts from its slab without moving is the slab's too (`takesLift`): this one ends with it
+/// and tells nothing, so PencilKit's own tap in the canvas, which waits for it, does not open its menu 「すべてを選択」「空白を挿入」 over
+/// the card.
 final class ReliefLiftRecognizer: UIGestureRecognizer {
     /// The canvas's Pencil state (`pencilsDown`, `lastPencilUpAt`) and clock (`InkCanvasView.clock`), as 1.5's press reads them.
     var pencil: () -> EventPress.PencilState = { EventPress.PencilState() }
@@ -272,6 +274,8 @@ final class ReliefLiftRecognizer: UIGestureRecognizer {
     private(set) var tracker = ReliefLiftTracker()
     /// The finger of this sequence.
     private(set) weak var liftTouch: UITouch?
+    /// The finger lifted from the slab it came down on, as a tap or after a hold (§3.1 17a): this recogniser ends with that lift.
+    private(set) var takesLift = false
     /// The newest timers (an older one does nothing).
     private var timerGeneration = 0
 
@@ -283,16 +287,24 @@ final class ReliefLiftRecognizer: UIGestureRecognizer {
         delaysTouchesEnded = false
     }
 
-    /// The paper's scroll waits for this recogniser to fail (§3.3; `ReliefLift.paperWaits`); nothing else does.
+    /// The paper's scroll (§3.3; `ReliefLift.paperWaits`) and PencilKit's own long presses and taps inside the canvas (1.5's
+    /// `EventPress.waitsForPress`) wait for this recogniser to fail; nothing else does.
     override func shouldBeRequiredToFail(by otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-        ReliefLift.paperWaits(otherGestureRecognizer, lift: self)
+        ReliefLift.paperWaits(otherGestureRecognizer, lift: self) || EventPress.waitsForPress(otherGestureRecognizer, press: self)
     }
 
-    /// R8-7: may it begin now? The finger tilts the slab, nothing else touches the paper (`otherTouches`, the canvas's count) and
-    /// the finger is not palm-sized now.
+    /// Ending with a tap or a hold's lift stops PencilKit's own taps and nothing else: the canvas's taps, the scroll and whatever watches
+    /// the paper from outside go on as when it fails.
+    override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard takesLift else { return super.canPrevent(preventedGestureRecognizer) }
+        return EventPress.waitsForPress(preventedGestureRecognizer, press: self)
+    }
+
+    /// R8-7: may it begin now? The finger tilts the slab (or lifts from it, `takesLift`), nothing else touches the paper
+    /// (`otherTouches`, the canvas's count) and the finger is not palm-sized now.
     func mayBegin(otherTouches: Int) -> Bool {
         guard let touch = liftTouch, otherTouches == 0, !EventPress.isPalmSized(touch.majorRadius) else { return false }
-        return tracker.mayBegin
+        return takesLift || tracker.mayBegin
     }
 
     /// Ends it for `reason` (a Pencil, a second finger the canvas saw, a sheet, a tool): the owed end goes first, then the
@@ -380,12 +392,20 @@ final class ReliefLiftRecognizer: UIGestureRecognizer {
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesEnded(touches, with: event)
         guard let touch = liftTouch, touches.contains(touch) else { return }
-        send(tracker.up(at: touch.location(in: nil), time: touch.timestamp))
-        let began = state == .began || state == .changed
-        switch tracker.phase {
-        case .flipped, .settled: state = began ? .ended : .failed
-        default: state = began ? .cancelled : .failed
+        let point = touch.location(in: nil), waited = tracker.phase == .waiting
+        send(tracker.up(at: point, time: touch.timestamp))
+        guard state == .possible else {
+            switch tracker.phase {
+            case .flipped, .settled: state = .ended
+            default: state = .cancelled
+            }
+            return
         }
+        // Never begun: a hold let go in its place, or a tap (the finger left in the wait, near where it came down, before the press's time).
+        let start = tracker.stopUp.start
+        takesLift = tracker.phase == .settled || waited && touch.timestamp - tracker.stopUp.downTime < pressDuration
+            && hypot(point.x - start.x, point.y - start.y) < ReliefNumbers.earlyFailDistance
+        state = takesLift ? .ended : .failed
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -400,6 +420,7 @@ final class ReliefLiftRecognizer: UIGestureRecognizer {
         send(tracker.cancel(.inactive))
         tracker = ReliefLiftTracker()
         liftTouch = nil
+        takesLift = false
         timerGeneration += 1
     }
 
