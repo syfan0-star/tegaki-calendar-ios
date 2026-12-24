@@ -91,7 +91,8 @@ struct CalendarGroup: Identifiable, Equatable {
 extension EventKitService {
     /// 1.7: `update` for a draft whose `calendarMove` is not `.keep`: moves the fetched event `eventId` to the calendar
     /// `draft.calendarId` and writes the draft's fields for `span` when there are any (`.withOthers`). `update` itself is not
-    /// changed and never changes the calendar: it is called here with the calendar already placed.
+    /// changed and never changes the calendar: it is called here with the calendar already placed
+    /// (a split of the series places it itself, `placeSplit`).
     ///
     /// Everything is checked before the first write, on the event as the sheet's check read it anew: access, the event, its
     /// calendar (after the placing `update` would see the new one), the range, the new calendar (still there, still taking
@@ -125,9 +126,16 @@ extension EventKitService {
             EventCalendarLog.failed("gone", reset: false)
             throw EventWriteError.eventNotFound
         }
+        // A new repeat from a later occurrence: `update` splits the series and places the calendar itself (`placeSplit`).
+        let first = EventRepeat.isFirst(occurrence: opened.occurrenceDate, masterStart: item.startDate, masterHasRules: item.hasRecurrenceRules)
+        let splits = others && EventRepeat.writePath(edit: draft.repeatEdit, recurringNow: recurring, isFirst: first) == .split
         do {
             let fields: (() throws -> Void)? = others ? { try self.update(eventId: eventId, with: draft, span: span) } : nil
-            try Self.runMove(item, to: target, series: recurring, others: fields, writer: StoreSplitWriter(store: store))
+            if splits {
+                try fields?()
+            } else {
+                try Self.runMove(item, to: target, series: recurring, others: fields, writer: StoreSplitWriter(store: store))
+            }
         } catch {
             EventCalendarLog.failed(EventCalendarLog.code(error), reset: recurring)
             if recurring {
@@ -137,6 +145,20 @@ extension EventKitService {
             throw error as? EventWriteError ?? EventWriteError.failed(error.localizedDescription)
         }
         EventCalendarLog.moved(series: recurring, move: draft.calendarMove, sameAccount: sameAccount)
+    }
+
+    /// The first step of a split that moves too (plan S, `splitWrite`; after its refresh and its stops, before `runSplit`):
+    /// the series' calendar alone, for all the occurrences, not committed; and the new part's, which is a copy of an
+    /// occurrence of the old calendar. A throw resets the store, as one of `runSplit`'s.
+    static func placeSplit(master: EKEvent, newEvent: EKEvent, in target: EKCalendar, writer: RepeatSplitWriting) throws {
+        master.calendar = target
+        newEvent.calendar = target
+        do {
+            try writer.save(master, span: .futureEvents, commit: false)
+        } catch {
+            writer.reset()
+            throw SplitFailure(step: .save1, error: error)
+        }
     }
 
     /// The steps of a move, over the store's writer (the unit tests hand one that throws).
@@ -179,7 +201,8 @@ extension EventKitService {
 ///   other fields or not, within the account or to another;
 /// - `event calendar fail code=<code> reset=<0|1>` when it was refused or threw: `target`, `lock`, `account` (before any
 ///   write), `gone` (no item), `fields` (the second step; its own `event repeat fail …` line says more), an EventKit
-///   error's number, or `other`; `reset=1` when the store was reset (a series).
+///   error's number, or `other`; `reset=1` for a series: the store was reset and the page read anew (a split that stopped before
+///   its first write only reads the page anew).
 @MainActor
 enum EventCalendarLog {
     nonisolated static let codeWords: Set<String> = ["target", "lock", "account", "gone", "fields"]

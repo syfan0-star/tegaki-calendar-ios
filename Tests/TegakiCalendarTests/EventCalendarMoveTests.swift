@@ -11,7 +11,8 @@ import XCTest
 // The mutations of docs/R1_7_CONTRACT.md §5.7 it must notice: CM-1 (the calendar and the fields in one save: the series is
 // torn in two), CM-2 (no reset after a refused second step), CM-3 (an invitation's calendar can be picked), CM-4 (one
 // occurrence offered for the calendar alone), CM-5 (another account with other fields goes through), CM-6 (every edit moves
-// the calendar), CM-7 (the calendar alone is written with the fields), CM-8 (the new calendar is never written).
+// the calendar), CM-7 (the calendar alone is written with the fields), CM-8 (the new calendar is never written),
+// CM-9 (a new repeat from a later occurrence leaves both parts in the old calendar).
 
 @MainActor
 final class EventCalendarMoveTests: XCTestCase {
@@ -213,8 +214,7 @@ final class EventCalendarMoveTests: XCTestCase {
         func reset() { calls.append("reset") }
     }
 
-    private func stored() -> (EKEvent, EKCalendar) {
-        let store = EKEventStore()
+    private func stored(_ store: EKEventStore = EKEventStore()) -> (EKEvent, EKCalendar) {
         let from = EKCalendar(for: .event, eventStore: store)
         from.title = "A"
         let target = EKCalendar(for: .event, eventStore: store)
@@ -282,6 +282,48 @@ final class EventCalendarMoveTests: XCTestCase {
             XCTAssertEqual(error as? EventWriteError, .repeatChanged, "the error as it came")
         }
         XCTAssertEqual(later.calls, ["save future commit=false", "reset"])
+    }
+
+    /// A new repeat from a later occurrence (plan S) with a new calendar: the series' calendar goes alone and first here too,
+    /// then the two parts, then one commit; both parts are of the new calendar (CM-9: the split reads the item anew, which
+    /// dropped a calendar placed before it, and its new part is a copy of the occurrence: both stayed in the old one).
+    func testASplitSeriesIsPlacedWithinItsOwnWrite() throws {
+        let store = EKEventStore()
+        let (series, target) = stored(store)
+        let later = EKEvent(eventStore: store)
+        later.calendar = series.calendar
+        let writer = FakeWriter()
+        try EventKitService.placeSplit(master: series, newEvent: later, in: target, writer: writer)
+        XCTAssertEqual(writer.calls, ["save future commit=false"], "the series' calendar alone, not committed")
+        XCTAssertEqual(later.calendar?.title, "B", "the new part")
+        try EventKitService.runSplit(master: series, oldRules: [], newEvent: later, writer: writer)
+        XCTAssertEqual(writer.calls, ["save future commit=false", "save future commit=false", "save this commit=false", "commit"])
+        XCTAssertEqual(writer.calendars, ["B", "B", "B"])
+
+        let (refused, there) = stored(store)
+        let none = FakeWriter()
+        none.throwsAt = 1
+        XCTAssertThrowsError(try EventKitService.placeSplit(master: refused, newEvent: EKEvent(eventStore: store), in: there, writer: none)) { error in
+            XCTAssertEqual((error as? SplitFailure)?.step, .save1)
+        }
+        XCTAssertEqual(none.calls, ["save future commit=false", "reset"], "a refused first step leaves nothing behind")
+    }
+
+    /// The split places the calendar after it has read the item anew and after its stops, only for a draft that moves; a
+    /// move that will split is not placed before.
+    func testASplitPlacesTheCalendarItself() throws {
+        let split = try Self.block(after: "private func splitWrite(k: EKEvent, master: EKEvent?, draft: EventDraft, span: EventSpan, was: RepeatShown) throws {",
+                                   in: try Self.flatCode("Calendar/EventKitService.swift"))
+        let place = try XCTUnwrap(split.range(of: "if let target { try Self.placeSplit(master: item, newEvent: newEvent, in: target,"), split)
+        for before in [".refresh()", "EventRepeat.splitProblem(", "Self.splitEvent(",
+                       "draft.calendarMove == .withOthers", "throw EventWriteError.calendarNotFound"] {
+            XCTAssertLessThan(try XCTUnwrap(split.range(of: before), before).upperBound, place.lowerBound, before)
+        }
+        XCTAssertLessThan(place.upperBound, try XCTUnwrap(split.range(of: "Self.runSplit(")).lowerBound)
+
+        let body = try Self.block(after: "func updateMoving(eventId: String, with draft: EventDraft, span: EventSpan) throws {",
+                                  in: try Self.flatCode("Calendar/EventCalendarMove.swift"))
+        XCTAssertEqual(Self.count("if splits { try fields?() } else { try Self.runMove(", in: body), 1, body)
     }
 
     /// A refused change of one event is taken back from the event itself; the store is not reset for it.
