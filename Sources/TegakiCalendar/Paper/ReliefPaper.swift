@@ -745,7 +745,11 @@ enum ReliefPaper {
         let thickness = ReliefSlabPlan.geometry(cell: cell, level: level, kind: .year)?.band.height ?? 0
         let face = CGRect(x: slab.minX, y: slab.minY, width: slab.width, height: max(1, slab.height - (thickness * scale).rounded(.down)))
         // As far as the next slabs' edges and the page's, and what stays clear of the line.
-        let hair = 0.01 / scale, paper = pixels.covering(CGRect(origin: .zero, size: page).insetBy(dx: hair, dy: hair))
+        let hair = 0.01 / scale
+        var paper = pixels.covering(CGRect(origin: .zero, size: page).insetBy(dx: hair, dy: hair))
+        // The heading's rule lies on the page's first pixel.
+        paper.origin.y += 1
+        paper.size.height -= 1
         let room = pixels.pixels(cell.insetBy(dx: -margin, dy: -margin)).intersection(paper)
         let edge = barLine(.year, room: 0, relief: relief, zoom: zoom, scale: scale).outside.rounded(.up)
         let words = pixels.covering(CGRect(x: cell.minX + PaperSpec.yearPad + hair, y: cell.minY + yearWordsTop + hair, width: PaperSpec.yearPad, height: PaperSpec.yearPad))

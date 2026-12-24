@@ -228,6 +228,8 @@ final class ReliefDrawnTests: XCTestCase {
                         let sheet = CGRect(origin: .zero, size: CGSize(width: full.size.width * zoom * scale, height: full.size.height * zoom * scale))
                         XCTAssertTrue(sheet.insetBy(dx: -0.6, dy: -0.6).contains(box.offsetBy(dx: line.window.minX * scale, dy: line.window.minY * scale)), "\(what): \(box) on the page")
                         XCTAssertTrue(one.width >= 1 && one.width <= 1.5 * scale, what)
+                        // The page's first pixel is the heading's rule's (the line of 1 January was cut there).
+                        XCTAssertGreaterThanOrEqual(box.minY + line.window.minY * scale, 1, what)
                         drawn += 1
                     }
                 }
