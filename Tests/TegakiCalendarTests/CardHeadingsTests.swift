@@ -61,6 +61,73 @@ final class CardHeadingsTests: XCTestCase {
                            "the large form lies in the middle of the screen as before")
         }
         XCTAssertEqual(FlipCardHostView.cardFrame(in: .zero, safe: .zero), .zero)
+        // A day with little in it: 470 pt, in the middle of the same room.
+        let little = FlipCardHostView.cardFrame(in: phone, safe: UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0), content: 200)
+        XCTAssertEqual(little, CGRect(x: 10, y: 216, width: 382, height: 470))
+        XCTAssertEqual(FlipCardHostView.cardFrame(in: phone, safe: UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0), content: 2_000), frame)
+    }
+
+    /// §3.5: a card is as tall as its content, 470 pt to its largest. What comes to a face makes it taller, never shorter under the reader; a
+    /// hand on the card, or a margin written on, keeps it as it is (the paper does not move under the pen); the next face has its own height.
+    func testTheCardIsAsTallAsItsContent() throws {
+        XCTAssertEqual(FlipCardHostView.tall(nil, content: 300, isFresh: false, isHeld: false), 300)
+        XCTAssertEqual(FlipCardHostView.tall(800, content: 300, isFresh: true, isHeld: true), 300, "a new face")
+        XCTAssertEqual(FlipCardHostView.tall(800, content: 300, isFresh: false, isHeld: false), 800)
+        XCTAssertEqual(FlipCardHostView.tall(500, content: 600, isFresh: false, isHeld: false), 600)
+        XCTAssertEqual(FlipCardHostView.tall(500, content: 600, isFresh: false, isHeld: true), 500)
+
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        try XCTSkipIf(scene == nil, "no window scene")
+        for size in [CGSize(width: 402, height: 874), CGSize(width: 1032, height: 1376)] {
+            let window = Screen(windowScene: scene!)
+            window.clock = .zero
+            window.frame = CGRect(origin: .zero, size: size)
+            window.isHidden = false
+            let controller = FlipCardController()
+            controller.reduceMotion = { false }
+            var told: ((CGFloat) -> Void)?, height: CGFloat = 200, written = false
+            controller.marginWritten = { written }
+            controller.content = { _, actions in
+                told = actions.contentHeight
+                return AnyView(Color.clear.frame(height: height))
+            }
+            let view = FlipCardHostView(frame: window.bounds)
+            view.controller = controller
+            controller.host = view
+            window.addSubview(view)
+            defer { controller.closeNow(); window.isHidden = true }
+            let most = CardSize.frame(in: size).height, head = FlipCardHostView.headerHeight
+            func card() throws -> CGRect { try XCTUnwrap(view.subviews.first(where: \.accessibilityViewIsModal)).frame }
+            func rest() { RunLoop.main.run(until: Date().addingTimeInterval(0.6)) }
+            func check(_ expected: CGFloat, _ what: String) throws {
+                rest()
+                let card = try card()
+                XCTAssertEqual(card.height, expected, accuracy: 1, "\(size): \(what)")
+                XCTAssertEqual(card.midY, size.height / 2, accuracy: 1, "\(size): \(what), in the middle")
+            }
+            let steps = [ReliefCardSubject.event("a"), .event("b"), .event("c")]
+            XCTAssertTrue(controller.open(ReliefCardOpening(subject: .event("a"), source: .box, from: CGRect(x: 60, y: 300, width: 100, height: 60), steps: steps)))
+            // Its content tells a height while the slab still turns.
+            told?(450)
+            rest()
+            try check(450 + head, "told as it turned")
+            told?(460)
+            try check(460 + head, "what came")
+            told?(300)
+            try check(460 + head, "never shorter under the reader")
+            written = true
+            told?(560)
+            try check(460 + head, "written on")
+            written = false
+            height = 2_000
+            controller.step(.next)
+            told?(2_000)
+            try check(most, "a long one")
+            height = 100
+            controller.step(.next)
+            told?(100)
+            try check(470, "a short one")
+        }
     }
 
     // MARK: In the frame
@@ -328,9 +395,11 @@ final class CardHeadingsTests: XCTestCase {
         controller.open(ReliefCardOpening(subject: .event("e@1"), source: .box, from: CGRect(x: 60, y: 300, width: 100, height: 60)))
         let place = try XCTUnwrap(view.subviews.firstIndex(where: \.accessibilityViewIsModal))
         let card = view.subviews[place]
-        let end = FlipCardHostView.cardFrame(in: window.bounds.size, safe: window.safeAreaInsets)
-        XCTAssertEqual(card.frame, end, "it is laid out where it ends")
-        XCTAssertGreaterThanOrEqual(card.frame.minY, window.safeAreaInsets.top)
+        // Its frame without the turn it stands in (on its edge at the slab).
+        let end = FlipCardHostView.cardFrame(in: window.bounds.size, safe: window.safeAreaInsets, content: 400 + FlipCardHostView.headerHeight)
+        XCTAssertEqual(card.bounds.size, end.size)
+        XCTAssertEqual(card.center, CGPoint(x: end.midX, y: end.midY), "it is laid out where it ends")
+        XCTAssertGreaterThanOrEqual(end.minY, window.safeAreaInsets.top)
         // A card as wide as any screen reaches half its width before and behind itself.
         let below = view.subviews[..<place].map(\.layer.zPosition), reach: CGFloat = 2_000
         XCTAssertEqual(below.count, 2, "the hollow, the curtain over it")

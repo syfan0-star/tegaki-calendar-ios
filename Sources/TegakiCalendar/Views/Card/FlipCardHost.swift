@@ -728,6 +728,11 @@ final class FlipCardHostView: UIView {
     private var isOpening = false
     /// The content's height as it told it (`ReliefCardActions.contentHeight`); nil: measured by the hosting view.
     private var contentHeight: CGFloat?
+    /// What the card is as tall as (its content and the head; `CardSize`: 470 to its largest); nil: as tall as it may be.
+    private var tall: CGFloat?
+    /// The face is new, or the screen has another size: the next height the content tells is taken as it is.
+    private var isFresh = true
+    private var laidOut = CGSize.zero
     /// A place asked before the content was laid out tall enough (`reveal`), shown once at the next layout.
     private var pendingReveal: CGRect?
     /// Where the content's parts stand, as it last told (`ReliefCardActions.contentMarks`).
@@ -897,16 +902,17 @@ final class FlipCardHostView: UIView {
     // MARK: Layout
 
     private var cardFrame: CGRect {
-        Self.cardFrame(in: bounds.size, safe: safe)
+        Self.cardFrame(in: bounds.size, safe: safe, content: tall)
     }
 
     /// `CardSize` on the part of the screen the card may use: all of it, but in the iPhone's form not the clock, the camera and
-    /// the home line (the head's buttons would lie under them; `CardSize`'s own margins count into theirs).
-    static func cardFrame(in size: CGSize, safe: UIEdgeInsets) -> CGRect {
-        guard CardSize.isCompact(width: size.width) else { return CardSize.frame(in: size) }
+    /// the home line (the head's buttons would lie under them; `CardSize`'s own margins count into theirs). `content`: what the card
+    /// holds, its head with it.
+    static func cardFrame(in size: CGSize, safe: UIEdgeInsets, content: CGFloat? = nil) -> CGRect {
+        guard CardSize.isCompact(width: size.width) else { return CardSize.frame(in: size, contentHeight: content) }
         let own = CardSize.compactVerticalMargin / 2
         let top = max(0, safe.top - own), bottom = max(0, safe.bottom - own)
-        return CardSize.frame(in: CGSize(width: size.width, height: max(0, size.height - top - bottom))).offsetBy(dx: 0, dy: top)
+        return CardSize.frame(in: CGSize(width: size.width, height: max(0, size.height - top - bottom)), contentHeight: content).offsetBy(dx: 0, dy: top)
     }
 
     /// The window's margins that reach into the host. Not the host's own: it is hidden until a card shows, and a hidden view has
@@ -926,6 +932,10 @@ final class FlipCardHostView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         curtain.frame = bounds
+        if bounds.size != laidOut {
+            laidOut = bounds.size
+            isFresh = true
+        }
         guard !animating, !card.isHidden else { return }
         card.transform3D = CATransform3DIdentity
         card.frame = cardFrame
@@ -965,9 +975,7 @@ final class FlipCardHostView: UIView {
         nextButton.frame = CGRect(x: counter.frame.maxX, y: y, width: side, height: side)
         if let face {
             let width = size.width
-            let fitted = contentHeight ?? face.view.systemLayoutSizeFitting(
-                CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
-                withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height
+            let fitted = contentHeight ?? Self.fitted(face, width: width)
             let height = max(size.height - Self.headerHeight, fitted)
             if face.view.frame.size != CGSize(width: width, height: height) {
                 face.view.frame = CGRect(x: 0, y: 0, width: width, height: height)
@@ -989,6 +997,12 @@ final class FlipCardHostView: UIView {
             }
             tellScroll()
         }
+    }
+
+    /// How tall the face's content is at `width`, as its hosting view measures it.
+    private static func fitted(_ face: UIViewController, width: CGFloat) -> CGFloat {
+        face.view.systemLayoutSizeFitting(CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+                                          withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height
     }
 
     /// The back button's words: the day's title under an event's card opened from it (「‹ 12月19日」, §3.7); nil otherwise.
@@ -1044,7 +1058,21 @@ final class FlipCardHostView: UIView {
         guard height.isFinite, height >= 0 else { return }
         if let old = contentHeight, abs(old - height) < 0.5 { return }
         contentHeight = height
+        let before = cardFrame.size
+        tall = Self.tall(tall, content: height + Self.headerHeight, isFresh: isFresh, isHeld: isHeld || controller?.marginWritten() == true)
+        isFresh = false
         setNeedsLayout()
+        // A card that lies on the screen gets taller softly; one that still turns takes its size as it comes round.
+        let plan = MotionPlan.make(reduceMotion: controller?.reduceMotion() ?? false)
+        guard cardFrame.size != before, !animating, !card.isHidden, plan.moves else { return }
+        UIView.animate(withDuration: plan.step, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) { self.layoutIfNeeded() }
+    }
+
+    /// The height the card is as tall as once its content tells `content`: a new face's as it is; then it only gets taller, by what comes
+    /// or is opened, never shorter under the reader, and it stays while a hand is on it and once the margin is written on.
+    static func tall(_ shown: CGFloat?, content: CGFloat, isFresh: Bool, isHeld: Bool) -> CGFloat {
+        guard let shown, !isFresh else { return content }
+        return isHeld ? shown : max(shown, content)
     }
 
     /// Something comes to the content in this turn of the run loop.
@@ -1397,6 +1425,7 @@ final class FlipCardHostView: UIView {
         self.face?.view.removeFromSuperview()
         self.face = face
         contentHeight = nil
+        isFresh = true
         marks = [:]
         pendingMove = 0
         pendingReveal = nil
@@ -1416,10 +1445,11 @@ final class FlipCardHostView: UIView {
         // The card is in the tree only while it shows: hidden there, its buttons (「閉じる」, of no size) are still found by the UI tests.
         if card.superview == nil { insertSubview(card, aboveSubview: curtain) }
         install(face)
-        let final = cardFrame
         card.transform3D = CATransform3DIdentity
-        card.frame = final
         card.isHidden = false
+        tall = Self.fitted(face, width: cardFrame.width) + Self.headerHeight
+        let final = cardFrame
+        card.frame = final
         layoutCard()
         layoutIfNeeded()
         let target = CardChrome.curtainAlpha(reduceTransparency: controller?.reduceTransparency() ?? false)
@@ -1437,8 +1467,11 @@ final class FlipCardHostView: UIView {
             self.isOpening = false
             self.animating = false
             self.card.transform3D = CATransform3DIdentity
-            self.card.frame = self.cardFrame
-            self.layoutCard()
+            // What came to the content while the card came round makes it taller now.
+            UIView.animate(withDuration: plan.moves && self.cardFrame != self.card.frame ? plan.step : 0, delay: 0, options: [.allowUserInteraction]) {
+                self.card.frame = self.cardFrame
+                self.layoutCard()
+            }
             UIAccessibility.post(notification: .screenChanged, argument: self.face?.view ?? self.closeButton)
             done()
         }
@@ -1495,6 +1528,15 @@ final class FlipCardHostView: UIView {
             picture.removeFromSuperview()
             self.haptic(.light)
             self.card.isHidden = false
+            // Its content has told its height by now.
+            let final = self.cardFrame
+            if final != CGRect(x: self.card.center.x - self.card.bounds.width / 2, y: self.card.center.y - self.card.bounds.height / 2,
+                               width: self.card.bounds.width, height: self.card.bounds.height) {
+                self.card.transform3D = CATransform3DIdentity
+                self.card.frame = final
+                self.layoutCard()
+                self.layoutIfNeeded()
+            }
             self.card.transform3D = Self.transform(from: final, to: from, m34: plan.m34, degrees: -90)
             SlabLight.run(over: self.card, corner: Self.corner, plan: plan, duration: plan.growSpring.duration)
             UIView.animate(withDuration: plan.growSpring.duration, delay: 0, usingSpringWithDamping: 1 - CGFloat(plan.growSpring.bounce),
@@ -1686,6 +1728,7 @@ final class FlipCardHostView: UIView {
         scroll.margin = nil
         card.isHidden = true
         card.alpha = 1
+        tall = nil
         card.transform3D = CATransform3DIdentity
         card.removeFromSuperview()
         curtain.alpha = 0
