@@ -183,6 +183,11 @@ final class EventKitService {
         fetched[id]
     }
 
+    /// 1.7: the store was reset after a refused move of a series (`updateMoving`): none of the events read is valid.
+    func forgetFetched() {
+        fetched = [:]
+    }
+
     // MARK: - Writing (M3b contract §4.1)
 
     /// Creates the event of `draft` in the calendar `draft.calendarId` and returns its layout id.
@@ -212,7 +217,8 @@ final class EventKitService {
     }
 
     /// Rewrites the fetched event `eventId` (a `LayoutEvent.id`, `calendarItemIdentifier@occurrence`)
-    /// with `draft` and saves it for `span`. The calendar is never changed.
+    /// with `draft` and saves it for `span`. The calendar is never changed here (1.7: `updateMoving` places it first and then
+    /// calls this for the fields).
     ///
     /// 1.6 (§3.5, §3.14 1): after the four checks of before, on the event as the sheet's check read it anew (O6):
     /// 1. the check before writing (`EventRepeat.writeProblem`): a new rule on a locked row, or for this occurrence of an

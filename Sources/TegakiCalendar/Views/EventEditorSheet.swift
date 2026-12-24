@@ -38,11 +38,16 @@ enum EventEditorResult {
 /// end before the start is struck, not corrected; 「保存」 stays enabled and `save()` refuses it with today's red text as
 /// before, then the open editor closes and the red text scrolls into sight. The calendars follow the app's week start
 /// (`pickerCalendar`). The repeat's 「日付」 opens the same way in the same `openField`.
+///
+/// 1.7 (the owner's request of 2026-12-25): the calendar of an existing event can be changed, with the same row as a new
+/// event's (`EventCalendarRow`). The form tells whether the calendar alone changed (`EventEditorForm.calendarMove`); for a
+/// repeating event the question says that all its occurrences move.
 struct EventEditorSheet: View {
     var mode: EventEditorMode
     /// The initial values.
     var draft: EventDraft
-    /// Create: the writable calendars. Edit / view: the event's own calendar (one entry).
+    /// Create and (1.7) edit: the writable calendars, the event's own among them (`EventCalendarRule.choices`; its own alone
+    /// when it cannot move). View: the event's own calendar (one entry).
     var calendars: [CalendarOption]
     /// The handwriting the event is made from (lasso → 「予定にする」 only).
     var snapshot: UIImage?
@@ -85,7 +90,8 @@ struct EventEditorSheet: View {
     @State private var showDeleteConfirmation = false
     @State private var showSaveScope = false
     /// 1.6 (§3.6): what the save's question is about: `.save` (the fields), `.rule` or `.ruleOff` (the repeat changes).
-    @State private var saveScopeKind: RecurrenceScopeKind = .save
+    /// 1.7: `scopeAsked` holds it, with the pending draft's change of the calendar (`RecurrenceScopeKind.with`).
+    @State private var scopeAsked: RecurrenceScopeKind = .save
     @State private var showDeleteScope = false
     /// The validated draft waiting for the 「この回だけ／以降すべて」 answer.
     @State private var pendingDraft: EventDraft?
@@ -153,6 +159,8 @@ struct EventEditorSheet: View {
         // without the argument and for the edit and view-only sheets: nothing is open at first, as in 1.6.
         let dateShot = mode == .create ? ScreenshotMode.dateShot(ScreenshotMode.current) : nil
         dateShot?.apply(to: &form)
+        // 1.7: an edit's save is measured against the form as it opens (a new event's calendar is where it is created).
+        if case .edit = mode { form.openedForEdit(calendarId: draft.calendarId) }
         // 1.6.1 (docs/R1_6_1_CONTRACT.md §3.5, 0n-9): the calendars start their weeks on the app's week start, read here
         // (`WeekStartChoice.current`, which the screen keeps; `openCreate` is not changed, F-10).
         pickerCalendar = WeekStartChoice.pickerCalendar(form.calendar, weekStart: WeekStartChoice.current)
@@ -214,8 +222,14 @@ struct EventEditorSheet: View {
         }
     }
 
-    private var currentCalendar: CalendarOption? {
-        calendars.first { $0.id == calendarId } ?? calendars.first
+    /// 1.7: what a save now would do to the event's calendar.
+    private var calendarMove: EventCalendarMove { form.calendarMove(to: calendarId) }
+
+    /// The save's question (1.6 §3.6), with the change of the calendar told in it (1.7): `save()` puts the draft aside first,
+    /// then the kind `EventRepeat.ask` gave. Kept as set, so the words do not change while the question goes away.
+    private var saveScopeKind: RecurrenceScopeKind {
+        get { scopeAsked }
+        nonmutating set { scopeAsked = newValue.with(pendingDraft?.calendarMove ?? .keep) }
     }
 
     /// 1.6 (§3.7, 0m-21): the keys of the notes about the repeat (`EventRepeat.note`): the scope note (shown where 1.5.1
@@ -357,7 +371,8 @@ struct EventEditorSheet: View {
                         .disabled(fieldsDisabled)
                 }
             }
-            if isRecurringEdit {
+            // 1.7: not while the calendar alone is changed: its save does not ask what this note announces.
+            if isRecurringEdit, calendarMove != .only {
                 Section {
                     // 1.6 (§3.7, 0m-21): 1.5.1's note while the repeat is not changed, else `event.repeat.note.future`.
                     Label(EventRepeatSection.scopeNoteText(repeatNotes), systemImage: "repeat")
@@ -525,29 +540,15 @@ struct EventEditorSheet: View {
         )
     }
 
-    @ViewBuilder
+    /// 1.7: under the row of a repeating event whose calendar was changed, the sentence of the save's question.
     private var calendarSection: some View {
         Section(L.text("event.calendar")) {
-            if mode == .create, calendars.count > 1 {
-                Picker(L.text("event.calendar"), selection: $calendarId) {
-                    ForEach(calendars) { option in
-                        calendarLabel(option).tag(option.id)
-                    }
-                }
-                .pickerStyle(.navigationLink)
-                .disabled(fieldsDisabled)
-            } else if let option = currentCalendar {
-                calendarLabel(option)
+            EventCalendarRow(calendars: calendars, selection: $calendarId, isReadOnly: isReadOnly, isDisabled: fieldsDisabled)
+            if isRecurringEdit, calendarMove != .keep {
+                Text(L.text("recurrence.message.calendar"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
-        }
-    }
-
-    private func calendarLabel(_ option: CalendarOption) -> some View {
-        HStack(spacing: 8) {
-            Circle()
-                .fill(Color(uiColor: PaperPalette.color(hex: option.colorHex)))
-                .frame(width: 10, height: 10)
-            Text(option.title)
         }
     }
 

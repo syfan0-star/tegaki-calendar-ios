@@ -110,6 +110,9 @@ struct EventEditorForm: Equatable {
     var repeatEndDay: DayKey?
     /// The count of 「回数」, kept in `repeatCounts` (`setRepeatCount`); 10 by default (0m-12).
     var repeatCount = EventEditorForm.defaultRepeatCount
+    /// 1.7: what the edit sheet opened with, as this form writes it (`openedForEdit`); nil for a new event and the view-only
+    /// sheet. `calendarMove` measures the save against it.
+    private(set) var opened: EventDraft?
 
     static let defaultStartMinute = 9 * 60
     static let defaultEndMinute = 10 * 60
@@ -215,7 +218,41 @@ struct EventEditorForm: Equatable {
         )
         draft.repeatNow = repeatNow
         draft.repeatEdit = edit
+        draft.calendarMove = calendarMove(to: calendarId)
         return .success(draft)
+    }
+
+    // MARK: The calendar of an event that is there (1.7)
+
+    /// The edit sheet opened an event of the calendar `calendarId`: its fields as they are now are what a save is measured
+    /// against. Without this the calendar is never changed (a new event is created in it).
+    mutating func openedForEdit(calendarId: String) {
+        opened = fields(calendarId: calendarId)
+    }
+
+    /// What a save with the calendar `calendarId` does to the event's calendar: nothing when it is the one it opened with;
+    /// `.only` when every field is as the form had it at the opening, else `.withOthers`. Both sides went through this form,
+    /// so what the form tidies by itself (white space, the end of the notes, the seconds of a time) is no change: written
+    /// back with the calendar, it would tear a series in two (`EventCalendarRule`).
+    func calendarMove(to calendarId: String) -> EventCalendarMove {
+        guard let opened, opened.calendarId != calendarId else { return .keep }
+        return fields(calendarId: opened.calendarId) == opened ? .only : .withOthers
+    }
+
+    /// The form's values as `draft` writes them, without its checks.
+    private func fields(calendarId: String) -> EventDraft {
+        var fields = EventDraft(
+            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+            allDay: allDay,
+            start: start,
+            end: end,
+            calendarId: calendarId,
+            location: location.trimmingCharacters(in: .whitespacesAndNewlines),
+            notes: Self.trimmingTrailingWhitespace(notes)
+        )
+        fields.repeatNow = repeatNow
+        fields.repeatEdit = repeatEdit
+        return fields
     }
 
     // MARK: Repeat (1.6, docs/R1_6_CONTRACT.md §3.1 2, §3.7, §3.8)

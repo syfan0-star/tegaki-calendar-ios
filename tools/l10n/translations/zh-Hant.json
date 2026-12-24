@@ -265,6 +265,10 @@
       "jaSha1": "60d0d1143a",
       "text": "清除這段手寫內容"
     },
+    "event.error.calendarAlone": {
+      "jaSha1": "73f546060f",
+      "text": "要將此行程移到其他帳號的行事曆，請只更改行事曆並儲存。其他更改可以在那之後儲存。"
+    },
     "event.error.calendarNotFound": {
       "jaSha1": "b116d40631",
       "text": "找不到要加入的行事曆"
@@ -1389,9 +1393,21 @@
       "jaSha1": "c386d0aa68",
       "text": "尚未下載"
     },
+    "recurrence.allEvents": {
+      "jaSha1": "574429820c",
+      "text": "套用到全部行程"
+    },
     "recurrence.futureEvents": {
       "jaSha1": "91127e54b9",
       "text": "此次及之後"
+    },
+    "recurrence.message.calendar": {
+      "jaSha1": "5aea6fad3f",
+      "text": "整個系列的行事曆都會更改，包括之前的行程。"
+    },
+    "recurrence.message.calendarAndMore": {
+      "jaSha1": "114d1ed336",
+      "text": "整個系列的行事曆都會更改，包括之前的行程。其他更改要套用到哪些行程？"
     },
     "recurrence.message.delete": {
       "jaSha1": "a993eb1c14",

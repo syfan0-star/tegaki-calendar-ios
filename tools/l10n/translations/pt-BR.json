@@ -265,6 +265,10 @@
       "jaSha1": "60d0d1143a",
       "text": "Apagar esta escrita"
     },
+    "event.error.calendarAlone": {
+      "jaSha1": "73f546060f",
+      "text": "Para passar este evento para um calendário de outra conta, altere só o calendário e salve. Depois você poderá salvar as outras alterações."
+    },
     "event.error.calendarNotFound": {
       "jaSha1": "b116d40631",
       "text": "O calendário de destino não foi encontrado"
@@ -1389,9 +1393,21 @@
       "jaSha1": "c386d0aa68",
       "text": "Ainda não baixado"
     },
+    "recurrence.allEvents": {
+      "jaSha1": "574429820c",
+      "text": "Alterar em todos os eventos"
+    },
     "recurrence.futureEvents": {
       "jaSha1": "91127e54b9",
       "text": "Este e os seguintes"
+    },
+    "recurrence.message.calendar": {
+      "jaSha1": "5aea6fad3f",
+      "text": "O calendário muda para todos os eventos da série, inclusive os anteriores."
+    },
+    "recurrence.message.calendarAndMore": {
+      "jaSha1": "114d1ed336",
+      "text": "O calendário muda para todos os eventos da série, inclusive os anteriores. A quais eventos as outras alterações se aplicam?"
     },
     "recurrence.message.delete": {
       "jaSha1": "a993eb1c14",
