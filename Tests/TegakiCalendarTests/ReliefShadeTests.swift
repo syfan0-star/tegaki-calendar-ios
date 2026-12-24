@@ -11,6 +11,7 @@ import XCTest
 //   the week and the day, at one page across, twice that and the largest zoom, for each step.
 // - So it is under a date's slab in the week's and the day's heading and under a bar in the all-day band, which are views.
 // - The shadow ends where `ReliefShade.place` says, inside the cell on the month and the year.
+// - An edge of a slab lies on the same pixel in the page and in a part of it drawn by itself.
 // - A slab put together from the small pictures is the slab drawn as paths.
 // - The pictures kept are few and small.
 @MainActor
@@ -361,6 +362,77 @@ final class ReliefShadeTests: XCTestCase {
         let most = places.flatMap { at in zip(one.pixel(at % one.width, at / one.width), two.pixel(at % one.width, at / one.width)).map { abs($0 - $1) } }.max() ?? 0
         guard places.count > 4 || most > 2 else { return }
         XCTFail("\(what): \(places.count) pixels, the first at \(first % one.width), \(first / one.width): \(one.pixel(first % one.width, first / one.width)), \(two.pixel(first % one.width, first / one.width))")
+    }
+
+    /// The page, a small picture of some of its events and a mended place lie a whole number of pixels apart: an edge goes to the
+    /// same pixel in each, the ones in the middle of a pixel too (where the numbers' last digits would decide), and an edge in the
+    /// middle goes inwards on either side.
+    func testAnEdgeGoesToTheSamePixelInAPartOfThePage() throws {
+        var middles = 0
+        for (zoom, scale) in zooms(.month) + zooms(.day) {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = scale
+            _ = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4), format: format).image { context in
+                let ctx = context.cgContext
+                @MainActor func edges(_ rect: CGRect, away: CGFloat) -> [CGFloat] {
+                    ctx.saveGState()
+                    defer { ctx.restoreGState() }
+                    ctx.translateBy(x: -away / scale, y: -away / scale)
+                    ctx.scaleBy(x: zoom, y: zoom)
+                    let place = ReliefPixels(ctx).pixels(rect)
+                    // The device counts its rows from the picture's foot, 4 points further down.
+                    return [place.minX + away, place.minY + away + 4 * scale, place.maxX + away, place.maxY + away + 4 * scale]
+                }
+                for i in 0..<400 {
+                    // From the middle of one pixel to the middle of another, and to a third of one.
+                    let from = (CGFloat(i * 7) + 0.5) / (zoom * scale), to = (CGFloat(i * 7 + 40) + (i % 2 == 0 ? 0.5 : 0.3)) / (zoom * scale)
+                    let rect = CGRect(x: from, y: from, width: to - from, height: to - from), one = edges(rect, away: 0)
+                    let first = CGFloat(i * 7 + 1), last = CGFloat(i * 7 + 40)
+                    if one != [first, first, last, last] { return XCTFail("edge \(i) at \(zoom) × \(scale): \(one)") }
+                    for away in [1, 137, 2_411, 5_243] as [CGFloat] where edges(rect, away: away) != one {
+                        return XCTFail("edge \(i) at \(zoom) × \(scale), \(away) pixels away: \(edges(rect, away: away)), \(one)")
+                    }
+                    middles += 1
+                }
+            }
+        }
+        XCTAssertEqual(middles, 12 * 400)
+    }
+
+    /// The page's lines, filled as rectangles, lie where the flat page strokes them: the same pixels, as wide, as light.
+    func testTheRulesAreTheFlatPagesLines() throws {
+        let size = CGSize(width: 90, height: 70), color = UIColor(red: 0.2, green: 0.3, blue: 0.1, alpha: 1)
+        for (zoom, scale) in zooms(.month) + zooms(.year) {
+            let spots = (1...6).map { CGFloat($0) * 10.37 / zoom }, far = CGPoint(x: size.width / zoom, y: size.height / zoom)
+            func drawn(_ draw: (CGContext) -> Void) throws -> Bitmap {
+                try bitmap(size, scale: scale) { ctx in
+                    ctx.setFillColor(UIColor.white.cgColor)
+                    ctx.fill(CGRect(origin: .zero, size: size))
+                    ctx.scaleBy(x: zoom, y: zoom)
+                    draw(ctx)
+                }
+            }
+            let stroked = try drawn { ctx in
+                ctx.setStrokeColor(color.cgColor)
+                ctx.setLineWidth(PaperText.hairline(zoom))
+                for y in spots { PaperText.addHorizontal(ctx, y: y, from: 0, to: far.x, zoom: zoom, scale: scale) }
+                ctx.strokePath()
+                for x in spots { PaperText.addVertical(ctx, x: x, from: 0, to: far.y, zoom: zoom, scale: scale) }
+                ctx.strokePath()
+            }
+            let filled = try drawn { ctx in
+                var rules = ReliefRules(zoom: zoom, scale: scale)
+                for y in spots { rules.addHorizontal(y: y, from: 0, to: far.x) }
+                rules.fill(ctx, color)
+                for x in spots { rules.addVertical(x: x, from: 0, to: far.y) }
+                rules.fill(ctx, color)
+                XCTAssertTrue(rules.rects.isEmpty, "each line once")
+            }
+            XCTAssertEqual([stroked.width, stroked.height], [filled.width, filled.height])
+            let most = zip(stroked.bytes, filled.bytes).map { abs(Int($0) - Int($1)) }.max() ?? 255
+            XCTAssertLessThanOrEqual(most, 2, "at \(zoom) × \(scale)")
+            XCTAssertTrue(stroked.bytes.contains { $0 < 128 }, "there are lines")
+        }
     }
 
     // MARK: - The pictures
