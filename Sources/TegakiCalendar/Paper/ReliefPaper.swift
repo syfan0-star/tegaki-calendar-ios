@@ -638,6 +638,12 @@ enum ReliefPaper {
         }
     }
 
+    /// The year's plan: its slabs and its grains (`ReliefPaperTests` counts the paths: one per part, a level, a colour).
+    static func yearPlan(_ layout: YearPageLayout, relief: ReliefStyle, dirty: CGRect, zoom: CGFloat, scale: CGFloat) -> ReliefSlabPlan {
+        ReliefSlabPlan.make(yearSlabs(layout, relief: relief, dirty: dirty), kind: .year, zoom: zoom, scale: scale,
+                            grains: yearGrains(layout, relief: relief, dirty: dirty))
+    }
+
     /// Today's ring on the year (its line 1.5 pt wide): just inside the cell, or, where today stands on a slab, inside the slab's rounded
     /// face, so its corners are the slab's.
     static func todayRing(cell: CGRect, level: ReliefLevel, zoom: CGFloat) -> CGPath {
@@ -648,12 +654,6 @@ enum ReliefPaper {
         guard ring.width > 0, ring.height > 0 else { return CGPath(rect: cell.insetBy(dx: 1, dy: 1), transform: nil) }
         let corner = max(0, min(dayCorner(.year) - half, ring.width / 2, ring.height / 2))
         return CGPath(roundedRect: ring, cornerWidth: corner, cornerHeight: corner, transform: nil)
-    }
-
-    /// The year's plan: its slabs and its grains (`ReliefPaperTests` counts the paths: one per part, a level, a colour).
-    static func yearPlan(_ layout: YearPageLayout, relief: ReliefStyle, dirty: CGRect, zoom: CGFloat, scale: CGFloat) -> ReliefSlabPlan {
-        ReliefSlabPlan.make(yearSlabs(layout, relief: relief, dirty: dirty), kind: .year, zoom: zoom, scale: scale,
-                            grains: yearGrains(layout, relief: relief, dirty: dirty))
     }
 
     /// `YearPaper`'s hatch of a date that does not exist (the same pattern and colours: the hatch is not a relief colour).
@@ -937,9 +937,9 @@ enum ReliefPaper {
         return (face, ReliefThinForm.sideBand(face: face, thickness: thickness))
     }
 
-    /// One event slab (§3.12, §3.13): the side band in the edge colour, the face in the tint, the
+    /// One event slab (§3.12, §3.13; 74 % and 92 % are wishes, `ReliefInk.Tint.title`): the side band in the edge colour, the face in the tint, the
     /// stripe, the light, the edge, the ring of the event in progress, and the words in the tint's text colour (the three forms
-    /// of `TimeGridPaper.drawBoxes`); an event that is over has the 6 % face and paler words, never too pale to read (`ReliefInk.Tint.title`).
+    /// of `TimeGridPaper.drawBoxes`); an event that is over has the 6 % face and its words at 74 %.
     private static func drawEventSlab(_ ctx: CGContext, box: TimedEventBox, kind: PageKind, relief: ReliefStyle, textSize: PaperText.Size,
                                       dirty: CGRect, zoom: CGFloat, readable: CGFloat) {
         let frame = box.frame
