@@ -19,6 +19,11 @@ Sources/TegakiCalendar/Views/CalendarRootScreen.swift|@State private var pencilP
 # 3: the year's 44 pt date target on an iPhone at any width (both calls).
 Sources/TegakiCalendar/Views/CalendarRootScreen.swift|Self.usesMinTapTarget(isPhone: UIDevice.current.userInterfaceIdiom == .phone, width: viewportWidth)|§4.1 3: the larger date target, kept on the Duo too (the safer target; frozen test CalendarRootScreenTests)
 Sources/TegakiCalendar/Views/CalendarRootScreen.swift|Self.usesMinTapTarget(isPhone: UIDevice.current.userInterfaceIdiom == .phone, width: viewportWidth)|§4.1 3: the same, the second call
+# 3 again (1.8, docs/R1_8_CONTRACT.md §3.4): the relief's own readers of a tap ask with the same rule as the canvas, so that the slab that
+# sinks, the card that opens and the slab it comes from are the ones the canvas's tap means.
+Sources/TegakiCalendar/Views/CalendarRootScreen.swift|let smallScreen = Self.usesMinTapTarget(isPhone: UIDevice.current.userInterfaceIdiom == .phone, width: viewport.width)|§4.1 3: the canvas's rule for a finger's tap on a slab (reliefTapped)
+Sources/TegakiCalendar/Views/CalendarRootScreen.swift|let smallScreen = Self.usesMinTapTarget(isPhone: UIDevice.current.userInterfaceIdiom == .phone, width: viewport.width)|§4.1 3: the same, the slab that sinks under a finger (reliefSinks)
+Sources/TegakiCalendar/Views/CalendarRootScreen.swift|let smallScreen = Self.usesMinTapTarget(isPhone: UIDevice.current.userInterfaceIdiom == .phone, width: viewport.width)|§4.1 3: the same, the slab under a point of the paper (reliefSlabRect)
 # Screenshot mode's --screenshot-landscape (the photos only).
 Sources/TegakiCalendar/Views/CalendarRootScreen.swift|scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))|§4.1: screenshot mode's --screenshot-landscape asks for landscape (CI photos only, never in normal use)
 # 4: the window's device class for the span plan (an iPad by the idiom; the Duo stays .iPhone, §4.6).
@@ -32,3 +37,6 @@ Sources/TegakiCalendar/Views/EventEditorSheet.swift|private var isPad: Bool { UI
 # 8, 9: the eraser's footnote and the Apple Pencil row of the settings (double tap and squeeze, which the Duo's Pencil
 # (USB-C) does not have [S54]).
 Sources/TegakiCalendar/Views/SettingsScreen.swift|private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }|§4.1 8 and 9: the iPad's eraser footnote and Apple Pencil row (double tap, squeeze: not on the Duo's Pencil, [S54])
+# The haptic engine's taps of the relief cards (1.8, docs/R1_8_CONTRACT.md §3.4): only a phone has the engine; not the layout, not the input.
+Sources/TegakiCalendar/Views/Card/FlipCardHost.swift|if UIDevice.current.userInterfaceIdiom == .phone { UISelectionFeedbackGenerator().selectionChanged() }|1.8 §3.4: the tick when a slab lifts; only a phone has the haptic engine
+Sources/TegakiCalendar/Views/Card/FlipCardHost.swift|guard UIDevice.current.userInterfaceIdiom == .phone else { return }|1.8 §3.4: the tap when a card turns or closes; only a phone has the haptic engine

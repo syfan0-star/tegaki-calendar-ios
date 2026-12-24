@@ -388,6 +388,8 @@ struct CardMemoReader: View {
 struct CardMemoText: UIViewRepresentable {
     var blocks: [CardMemo.Block]
     var onTime: (Int) -> Void
+    /// Counts the times the view came into a window after a size was asked for without a width: SwiftUI asks again (`ownWidth`).
+    @State private var windows = 0
 
     /// From one line to the next, of the text's size (§3.7), and the space after a paragraph or an item.
     static let linePitch: CGFloat = 1.85
@@ -410,7 +412,12 @@ struct CardMemoText: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> UITextView {
-        let view = UITextView()
+        let view = Words()
+        view.onWindow = { [coordinator = context.coordinator] in
+            guard coordinator.hadNoWidth else { return }
+            coordinator.hadNoWidth = false
+            windows += 1
+        }
         view.isEditable = false
         view.isSelectable = true
         view.isScrollEnabled = false
@@ -430,14 +437,35 @@ struct CardMemoText: UIViewRepresentable {
 
     func updateUIView(_ view: UITextView, context: Context) {
         context.coordinator.onTime = onTime
+        _ = windows
         let text = Self.attributed(blocks)
         if view.attributedText != text { view.attributedText = text }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
-        let width = proposal.width ?? UIScreen.main.bounds.width
+        guard let width = proposal.width ?? Self.ownWidth(of: uiView) else {
+            context.coordinator.hadNoWidth = true
+            return nil
+        }
         let size = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
         return CGSize(width: width, height: ceil(size.height))
+    }
+
+    /// Tells when it has come into a window, after the layout that put it there.
+    private final class Words: UITextView {
+        var onWindow: (() -> Void)?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil else { return }
+            DispatchQueue.main.async { [weak self] in self?.onWindow?() }
+        }
+    }
+
+    /// The width where none is proposed: the view's own, never wider than its window; the window's while it has none; nil in no window.
+    static func ownWidth(of view: UIView) -> CGFloat? {
+        let widths = [view.bounds.width, view.window?.bounds.width ?? 0].filter { $0 > 0 }
+        return widths.min()
     }
 
     /// The blocks that are shown: an empty line just before a heading, and at the end, is the heading's own space
@@ -490,6 +518,8 @@ struct CardMemoText: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {
+        /// A size was asked for without a width, and there was none to take.
+        var hadNoWidth = false
         var onTime: (Int) -> Void
         weak var spy: TouchKindRecognizer?
 

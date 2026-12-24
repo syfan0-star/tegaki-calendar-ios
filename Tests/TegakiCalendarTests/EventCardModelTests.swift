@@ -2,6 +2,7 @@ import XCTest
 import Foundation
 import InkModel
 import Layout
+import SwiftUI
 import UIKit
 @testable import TegakiCalendar
 
@@ -116,6 +117,39 @@ final class EventCardModelTests: XCTestCase {
         XCTAssertEqual(CardMemoText.down(blocksAt: 1, of: memo), size * 1.85 - body.leading - body.lineHeight, accuracy: 0.01)
         let headline = UIFont.preferredFont(forTextStyle: .headline)
         XCTAssertEqual(CardMemoText.down(blocksAt: 0, of: memo), headline.pointSize * 1.85 - headline.leading - headline.lineHeight, accuracy: 0.01)
+    }
+
+    /// Where nothing proposes a width the memo's text takes its own, never wider than its window, and the window's while it has none (never
+    /// the screen's: the window may be narrow); in no window it leaves the size to the view.
+    func testTheMemosWidthWhereNoneIsProposed() throws {
+        XCTAssertNil(CardMemoText.ownWidth(of: UITextView()))
+        XCTAssertEqual(CardMemoText.ownWidth(of: UITextView(frame: CGRect(x: 0, y: 0, width: 200, height: 40))), 200)
+        let blocks = CardMemo(text: String(repeating: "会議の前に名札と名簿を確かめて、受付の机を入口の右へ動かす。", count: 6), locale: ja).blocks
+        var heights: [CGFloat] = []
+        for width in [240, 600] as [CGFloat] {
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: 900))
+            window.rootViewController = UIHostingController(rootView: CardMemoText(blocks: blocks, onTime: { _ in }).fixedSize())
+            window.isHidden = false
+            window.layoutIfNeeded()
+            defer { window.isHidden = true }
+            func texts(_ view: UIView) -> [UITextView] { view.subviews.flatMap { ($0 as? UITextView).map { [$0] } ?? texts($0) } }
+            let view = try XCTUnwrap(texts(window).first)
+            // Its size is asked for once more when it has come into the window.
+            let limit = Date().addingTimeInterval(3)
+            while abs(view.bounds.width - width) > 1, Date() < limit {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+                window.rootViewController?.view.setNeedsLayout()
+                window.layoutIfNeeded()
+            }
+            XCTAssertEqual(view.bounds.width, width, accuracy: 1)
+            XCTAssertEqual(view.bounds.height, ceil(view.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height), accuracy: 1)
+            heights.append(view.bounds.height)
+            // Wider than its window, it is as wide as the window.
+            XCTAssertEqual(CardMemoText.ownWidth(of: view) ?? 0, width, accuracy: 1)
+            view.frame.size.width = width + 100
+            XCTAssertEqual(CardMemoText.ownWidth(of: view) ?? 0, width, accuracy: 1)
+        }
+        XCTAssertGreaterThan(heights[0], heights[1] * 1.8, "narrower, more lines")
     }
 
     func testTheReadingTime() {
