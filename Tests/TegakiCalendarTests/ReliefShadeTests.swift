@@ -13,7 +13,9 @@ import XCTest
 // - The shadow ends where `ReliefShade.place` says, inside the cell on the month and the year.
 // - An edge of a slab lies on the same pixel in the page and in a part of it drawn by itself.
 // - A slab put together from the small pictures is the slab drawn as paths.
-// - The pictures kept are few and small.
+// - An event's shadow is a part of the paper: a zoom only magnifies it. An event that is over has half of it.
+// - With 「コントラストを上げる」 a day's slab and a heading's have a dark edge.
+// - The pictures kept are few and small, and a full page makes none at its second drawing.
 @MainActor
 final class ReliefShadeTests: XCTestCase {
     private let wednesday = DayKey(year: 2026, month: 10, day: 7)
@@ -259,7 +261,7 @@ final class ReliefShadeTests: XCTestCase {
     // MARK: - Its reach
 
     /// §3.12: a day's shadow stays inside its cell's margin, a bar's inside the gap to the next one, the heading's inside its margin,
-    /// the band's inside the gap of its lanes, an event's within 14 points and half its box. The step shows a little in it.
+    /// the band's inside the gap of its lanes, an event's within half its box. The step shows a little in it.
     func testTheShadowsStayInTheirPlaces() {
         for kind in [PageKind.month, .year] {
             var before: CGFloat = 0
@@ -280,11 +282,135 @@ final class ReliefShadeTests: XCTestCase {
                 for height in [9, 22, 60, 400] as [CGFloat] {
                     for level in Self.levels {
                         let shade = ReliefPaper.eventShade(frame: CGRect(x: 0, y: 0, width: 80, height: height), level: level, kind: kind, zoom: zoom)
-                        XCTAssertLessThanOrEqual(shade.reach * zoom, 14.001)
                         XCTAssertLessThanOrEqual(shade.reach, height / 2)
                         XCTAssertGreaterThan(shade.reach, 0)
                     }
                 }
+            }
+        }
+    }
+
+    /// An event's shadow is one and a half times its side band at every zoom, so nothing jumps when a pinch ends (the paper is drawn
+    /// again then); a band too thin to be seen has 1.5, 2 or 2.5 points. The step shows in its length and its strength.
+    func testAnEventsShadowIsAPartOfThePaper() {
+        let box = CGRect(x: 0, y: 0, width: 80, height: 200)
+        for kind in [PageKind.week, .day] {
+            var before = ReliefShade(reach: 0, strength: 0)
+            for (level, least) in zip(Self.levels, [1.5, 2, 2.5] as [CGFloat]) {
+                let band = ReliefPaper.eventGeometry(frame: box, level: level, kind: kind).band.height
+                for (zoom, _) in zooms(kind) + [(zoom: 0.05, scale: 2)] {
+                    let shade = ReliefPaper.eventShade(frame: box, level: level, kind: kind, zoom: zoom)
+                    XCTAssertEqual(shade.reach, max(band * 1.5, least / zoom), accuracy: 0.001, "\(kind) \(level) at \(zoom)")
+                }
+                let largest = zooms(kind).map(\.zoom).max() ?? 1, shade = ReliefPaper.eventShade(frame: box, level: level, kind: kind, zoom: largest)
+                XCTAssertEqual(shade.reach, ReliefPaper.eventShade(frame: box, level: level, kind: kind, zoom: largest / 2).reach, "\(kind) \(level): the same on the paper")
+                XCTAssertGreaterThan(shade.reach, before.reach)
+                XCTAssertGreaterThan(shade.strength, before.strength)
+                before = shade
+            }
+        }
+    }
+
+    /// An event that is over lies lower than the ones to come: a shadow as long and half as dark. One in progress has the whole.
+    func testAnEventThatIsOverHasHalfTheShadow() throws {
+        for page in try pages() where page.kind == .week || page.kind == .day {
+            for (zoom, scale) in zooms(page.kind) {
+                for level in Self.levels {
+                    let what = "\(page.kind) \(level) at \(zoom) × \(scale)", foot = CGPoint(x: page.slab.minX + page.slab.width / 4, y: page.slab.maxY)
+                    func column(_ past: Bool, _ current: Bool) throws -> [Double] {
+                        let relief = ReliefStyle(eventRelief: ["e": EventRelief(level: level, past: past, current: current)])
+                        let (picture, at) = try shown(page.content, relief, zoom: zoom, scale: scale, around: foot)
+                        let (bare, _) = try shown(page.bare, ReliefStyle(), zoom: zoom, scale: scale, around: foot)
+                        let x = Int(at(foot).x), end = Int(at(foot).y.rounded())
+                        return (0..<3).map { bare.light(x, end + $0) - picture.light(x, end + $0) }
+                    }
+                    let coming = try column(false, false), over = try column(true, false)
+                    XCTAssertGreaterThan(over[0], 2, "\(what): there is one")
+                    XCTAssertEqual(over[0], coming[0] / 2, accuracy: 1.6, "\(what): \(over), \(coming)")
+                    XCTAssertLessThan(over[0], coming[0] * 0.7, "\(what): \(over), \(coming)")
+                    XCTAssertEqual(try column(true, true), coming, "\(what): in progress")
+                    let shade = ReliefPaper.eventShade(frame: page.slab, level: level, kind: page.kind, zoom: zoom), past = ReliefPaper.eventShade(frame: page.slab, level: level, kind: page.kind, zoom: zoom, past: true)
+                    XCTAssertEqual(past.reach, shade.reach, "as long")
+                    XCTAssertEqual(past.strength, shade.strength / 2, accuracy: 0.0001)
+                }
+            }
+        }
+    }
+
+    // MARK: - Its edge
+
+    /// 「コントラストを上げる」: a dark line a point wide goes round the face of a day's slab, on the year at one page across too, and round
+    /// a date's in the heading; without it the edge is the faint one.
+    func testWithIncreasedContrastADaysSlabHasADarkEdge() throws {
+        XCTAssertEqual(ReliefInk.darkEdge, ReliefInk.ink2)
+        XCTAssertGreaterThan(ReliefPalette.contrastRatio(ReliefPalette.ink2, ReliefPalette.slabFace), 4.5)
+        for page in try pages() where page.kind == .month || page.kind == .year {
+            for (zoom, scale) in zooms(page.kind) {
+                let what = "\(page.kind) at \(zoom) × \(scale)", side = CGPoint(x: page.slab.minX, y: page.slab.minY + page.slab.height * 0.4)
+                func edge(_ increasedContrast: Bool) throws -> [[Int]] {
+                    var relief = page.relief(.two)
+                    relief.increasedContrast = increasedContrast
+                    let (picture, at) = try shown(page.content, relief, zoom: zoom, scale: scale, around: side)
+                    let x = Int((at(side).x + 0.5).rounded(.down)), y = Int(at(side).y)
+                    return [picture.pixel(x, y), picture.pixel(x + Int(scale) + 1, y)]
+                }
+                let dark = try edge(true), light = try edge(false)
+                XCTAssertTrue(near(dark[0], ReliefPalette.ink2, 3), "\(what): \(dark)")
+                XCTAssertTrue(near(dark[1], ReliefPalette.slabFace, 3), "\(what): the face beside it \(dark)")
+                XCTAssertGreaterThan(light[0].min() ?? 0, 210, "\(what): faint \(light)")
+            }
+        }
+        func heading(_ relief: ReliefStyle) throws -> Bitmap {
+            let day = DayLayoutEngine.layout(DayLayoutInput(day: wednesday, events: [], inkBottoms: [:], now: now))
+            let renderer = ImageRenderer(content: StickyHeaderView(paper: .day(DayPaperContent(layout: day)), now: now, viewport: PaperViewport(offsetX: 0, zoom: 0.5, width: 700),
+                                                                   onDayTap: { _ in }, onMonthTap: { _ in }, relief: relief).frame(width: 700))
+            renderer.scale = 2
+            renderer.isOpaque = true
+            let image = try XCTUnwrap(renderer.cgImage)
+            return try bitmap(CGSize(width: image.width / 2, height: image.height / 2), scale: 2) { _ in UIImage(cgImage: image, scale: 2, orientation: .up).draw(at: .zero) }
+        }
+        /// The rows of pixels with a long run of the dark line's colour.
+        func lines(_ picture: Bitmap) -> Int {
+            (0..<picture.height).filter { y in
+                var run = 0, most = 0
+                for x in 0..<picture.width { run = near(picture.pixel(x, y), ReliefPalette.ink2, 12) ? run + 1 : 0; most = max(most, run) }
+                return most > 200
+            }.count
+        }
+        for (level, increasedContrast) in [(ReliefLevel.two, true), (.two, false), (.flat, true)] {
+            // Above and below the date, two pixels wide.
+            XCTAssertEqual(lines(try heading(ReliefStyle(increasedContrast: increasedContrast, dayLevels: [wednesday: level]))), level == .two && increasedContrast ? 4 : 0, "\(level) \(increasedContrast)")
+        }
+    }
+
+    /// A part of the page that touches a slab only at the half of its edge that lies outside holds that half: a mended place shows no
+    /// gap in the line.
+    func testAPartAtTheSideOfASlabHoldsItsEdge() throws {
+        let day = DayKey(year: 2026, month: 10, day: 15), size = CGSize(width: 200, height: 120), frame = CGRect(x: 40, y: 30, width: 100, height: 60)
+        var box = DayLayoutEngine.layout(DayLayoutInput(day: day, events: [event(day, 9, 10.7)], inkBottoms: [:], now: now))
+        box.timedBoxes = box.timedBoxes.map { var box = $0; box.frame = frame; return box }
+        box.nowLine = nil
+        for (increasedContrast, reduceTransparency) in [(false, false), (true, false), (true, true)] {
+            let relief = ReliefStyle(increasedContrast: increasedContrast, reduceTransparency: reduceTransparency, eventRelief: ["e": EventRelief(level: .two)])
+            func drawn(_ dirty: CGRect) throws -> Bitmap {
+                try bitmap(size, scale: 2) { ctx in
+                    ctx.setFillColor(ReliefInk.paper.cgColor)
+                    ctx.fill(CGRect(origin: .zero, size: size))
+                    ctx.clip(to: dirty)
+                    ReliefPaper.drawTimedEvents(box, kind: .day, relief: relief, in: ctx, dirty: dirty, zoom: 1, under: [])
+                }
+            }
+            let whole = try drawn(CGRect(origin: .zero, size: size))
+            for part in [CGRect(x: 30, y: 0, width: 10, height: 120), CGRect(x: 140, y: 0, width: 10, height: 120), CGRect(x: 0, y: 20, width: 200, height: 10)] {
+                let picture = try drawn(part)
+                var seen = 0
+                for y in Int(part.minY * 2)..<Int(part.maxY * 2) {
+                    for x in Int(part.minX * 2)..<Int(part.maxX * 2) {
+                        if zip(picture.pixel(x, y), whole.pixel(x, y)).contains(where: { abs($0 - $1) > 1 }) { return XCTFail("\(part), contrast \(increasedContrast): \(x), \(y) \(picture.pixel(x, y)), \(whole.pixel(x, y))") }
+                        if !near(whole.pixel(x, y), ReliefPalette.paper) { seen += 1 }
+                    }
+                }
+                XCTAssertGreaterThan(seen, 40, "\(part): the edge is there")
             }
         }
     }
@@ -399,6 +525,36 @@ final class ReliefShadeTests: XCTestCase {
         XCTAssertEqual(middles, 12 * 400)
     }
 
+    /// What is drawn around a day's slab, today's ring on the year, starts from the slab as it is drawn, on whole pixels: the cell for it
+    /// is moved by half a pixel at most, and not at all where the day is flat.
+    func testTheCellOfTodaysRingLiesOnTheSlabsPixels() throws {
+        var moved = 0
+        for (zoom, scale) in zooms(.year) + [(1.37, 2), (0.71, 3)] {
+            for i in 0..<12 {
+                let cell = CGRect(x: 40.2 + CGFloat(i) * 83.7, y: 13.1 + CGFloat(i) * 31.4, width: 83.7, height: 31.4), pixel = 1 / (zoom * scale)
+                _ = try bitmap(CGSize(width: 4, height: 4), scale: scale) { ctx in
+                    ctx.scaleBy(x: zoom, y: zoom)
+                    let pixels = ReliefPixels(ctx)
+                    XCTAssertEqual(ReliefSlabPlan.laid(cell, level: .flat, kind: .year, on: pixels), cell)
+                    for level in Self.levels {
+                        let laid = ReliefSlabPlan.laid(cell, level: level, kind: .year, on: pixels), what = "\(level) \(i) at \(zoom) × \(scale)"
+                        guard let (face, band) = ReliefSlabPlan.geometry(cell: laid, level: level, kind: .year),
+                              let drawn = ReliefSlabPlan.make([.init(cell: cell, level: level)], kind: .year, zoom: zoom, scale: scale).looks(in: pixels).first?.place else { return XCTFail(what) }
+                        let slab = face.union(band), place = pixels.units(drawn)
+                        for (one, two) in [(slab.minX, place.minX), (slab.minY, place.minY), (slab.maxX, place.maxX), (slab.maxY, place.maxY)] {
+                            XCTAssertEqual(one, two, accuracy: 0.0001, what)
+                        }
+                        for (one, two) in [(laid.minX, cell.minX), (laid.minY, cell.minY), (laid.maxX, cell.maxX), (laid.maxY, cell.maxY)] {
+                            XCTAssertEqual(one, two, accuracy: pixel * 0.51, what)
+                            if abs(one - two) > pixel * 0.2 { moved += 1 }
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(moved, 100)
+    }
+
     /// The page's lines, filled as rectangles, lie where the flat page strokes them: the same pixels, as wide, as light.
     func testTheRulesAreTheFlatPagesLines() throws {
         let size = CGSize(width: 90, height: 70), color = UIColor(red: 0.2, green: 0.3, blue: 0.1, alpha: 1)
@@ -481,7 +637,7 @@ final class ReliefShadeTests: XCTestCase {
     func testThePicturesAreBounded() throws {
         ReliefPictures.removeAll()
         defer { ReliefPictures.removeAll() }
-        XCTAssertLessThanOrEqual(ReliefPictures.limit, 2 * 1_024 * 1_024)
+        XCTAssertLessThanOrEqual(ReliefPictures.limit, 4 * 1_024 * 1_024)
         var most = 0, largest = 0, sum = 0
         let face = ReliefPicture.Look.Slab(thickness: 6, face: 0xffff_ffff, side: 0xffe6_e2d9, edge: 0, edgeWidth: 0)
         for i in 0..<400 {
@@ -511,6 +667,7 @@ final class ReliefShadeTests: XCTestCase {
             }
         }
 
+        // The colours' numbers.
         for i in 0..<(3 * ReliefTints.limit) { _ = ReliefTints.tint(hex: String(format: "#%06x", i * 9_973 % 0xffffff), past: i % 2 == 0, increasedContrast: false) }
         XCTAssertLessThanOrEqual(ReliefTints.count, ReliefTints.limit)
         for past in [false, true] {
@@ -519,6 +676,41 @@ final class ReliefShadeTests: XCTestCase {
                     let kept = ReliefTints.tint(hex: "#c2185b", past: past, increasedContrast: increasedContrast), made = ReliefInk.tint(hex: "#c2185b", past: past, increasedContrast: increasedContrast)
                     XCTAssertEqual([kept.face, kept.text, kept.edge, kept.event], [made.face, made.text, made.edge, made.event])
                 }
+            }
+        }
+    }
+
+    /// The fullest pages there are, eight colours and an all-day event or more on every day, over a whole screen of the iPhone and the
+    /// iPad at every zoom: the pictures of one page all fit, so its second drawing makes none (made again at every draw they cost more
+    /// than the page).
+    func testAFullPageInEightColoursMakesItsPicturesOnce() throws {
+        let colors = ["#3b82f6", "#ef4444", "#33b679", "#f6bf26", "#8e24aa", "#039be5", "#0b8043", "#d50000"]
+        var dice: UInt64 = 7
+        func roll(_ n: Int) -> Int {
+            dice = dice &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int((dice >> 33) % UInt64(n))
+        }
+        func bars(_ first: DayKey, _ days: Int, each: Int) -> [LayoutEvent] {
+            (0..<days * each).map { i in
+                let start = first.adding(days: i / each).startOfDay(in: DayKey.deviceCalendar)
+                return LayoutEvent(id: "b\(i)", title: "", allDay: true, start: start, end: start.addingTimeInterval(Double(1 + roll(3)) * 86_400), colorHex: colors[roll(8)], calendarId: "c")
+            }
+        }
+        let month = MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: 2026, month: 10), events: bars(DayKey(year: 2026, month: 9, day: 28), 35, each: 2), inkBottoms: [:], now: now))
+        let year = YearLayoutEngine.layout(YearLayoutInput(year: 2026, events: bars(DayKey(year: 2026, month: 1, day: 1), 365, each: 1), inkBottoms: [:], now: now))
+        var relief = ReliefStyle()
+        for d in 0..<365 { relief.dayLevels[DayKey(year: 2026, month: 1, day: 1).adding(days: d)] = Self.levels[roll(3)] }
+        defer { ReliefPictures.removeAll() }
+        for (kind, content) in [(PageKind.month, try XCTUnwrap(PaperSpan.paperContent(of: month))), (.year, try XCTUnwrap(PaperSpan.paperContent(of: year)))] {
+            for (index, (zoom, scale)) in zooms(kind).enumerated() {
+                let screen = index < 3 ? CGSize(width: 402, height: 700) : CGSize(width: 1_032, height: 1_200), spot = CGPoint(x: content.size.width / 2, y: screen.height / 2 / zoom)
+                ReliefPictures.removeAll()
+                _ = try shown(content, relief, zoom: zoom, scale: scale, around: spot, size: screen)
+                let made = ReliefPictures.made, what = "\(kind) at \(zoom) × \(scale): \(ReliefPictures.count) pictures, \(ReliefPictures.bytes) bytes"
+                XCTAssertGreaterThan(ReliefPictures.count, 15, what)
+                XCTAssertLessThanOrEqual(ReliefPictures.bytes, ReliefPictures.limit, what)
+                _ = try shown(content, relief, zoom: zoom, scale: scale, around: spot, size: screen)
+                XCTAssertEqual(ReliefPictures.made, made, "\(what): made again")
             }
         }
     }

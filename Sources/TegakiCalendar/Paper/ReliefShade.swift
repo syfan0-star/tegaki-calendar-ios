@@ -234,8 +234,7 @@ final class ReliefPicture {
         var shade: ReliefShade
         /// nil: the shadow alone.
         var slab: Slab?
-        /// The slab's size where it is too small to be put together from corners and strips, or small enough to be drawn in one
-        /// piece from side to side; nil: any.
+        /// The slab's size where it is too small to be put together from corners and strips, or small enough to be one piece; nil: any.
         var width: Int?
         var height: Int?
     }
@@ -262,11 +261,9 @@ final class ReliefPicture {
 
     /// Strips are this long and laid side by side (px).
     private static let strip = 256
-    /// A slab of so few pixels is one piece. A wider one is in one piece from side to side, or a low one from top to bottom, up to
-    /// these sizes: fewer pieces to lay for a little more memory.
+    /// A slab of so few pixels is one piece: fewer pieces to lay for a little more memory. The size of a bigger one is not in its look,
+    /// or a full page in eight colours would need more pictures than `ReliefPictures` keeps, and make them again at every draw.
     static let wholeArea = 8_192
-    static let wholeWidth = 400
-    static let wholeHeight = 96
 
     /// How far the picture reaches out of the slab (px).
     let left: Int
@@ -311,8 +308,8 @@ final class ReliefPicture {
         var look = Look(corner: whole(corner), shade: ReliefShade(reach: whole(shade.reach), strength: shade.strength), slab: slab)
         let width = Int(size.width), height = Int(size.height), corners = corners(look)
         let isSmall = slab != nil && width * height <= wholeArea
-        if isSmall || width <= corners.side * 2 || (slab != nil && width <= wholeWidth) { look.width = width }
-        if isSmall || height <= corners.top + corners.bottom || (slab != nil && look.width == nil && height <= wholeHeight) { look.height = height }
+        if isSmall || width <= corners.side * 2 { look.width = width }
+        if isSmall || height <= corners.top + corners.bottom { look.height = height }
         return look
     }
 
@@ -451,10 +448,13 @@ final class ReliefPicture {
             }
             return UInt32(a) << 24 | part(0) << 16 | part(1) << 8 | part(2)
         }
+        // Under a slab no shadow is worked out: the shadow alone has a hole there, and an opaque slab hides it (all but its outermost
+        // pixels, whose curve UIKit draws a little inside this one).
+        let inset: CGFloat? = look.slab.map { $0.face >> 24 == 255 && ($0.side >> 24 == 255 || $0.thickness == 0) ? 1 : nil } ?? 0
         for y in 0..<height {
             for x in 0..<width {
                 let point = CGPoint(x: CGFloat(x) + 0.5 - origin.x, y: CGFloat(y) + 0.5 - origin.y)
-                if look.slab == nil, covers(slab, corner: look.corner, point) { continue }
+                if let inset, covers(slab, corner: look.corner, inset: inset, point) { continue }
                 pixels[y * width + x] = colour(look.shade.alpha(at: point, under: slab, corner: look.corner))
             }
         }
@@ -503,9 +503,9 @@ final class ReliefPicture {
         return pixels
     }
 
-    /// The pixel around `point` lies wholly under a slab of `size` at (0, 0).
-    private static func covers(_ size: CGSize, corner: CGFloat, _ point: CGPoint) -> Bool {
-        guard point.x > 0, point.y > 0, point.x < size.width, point.y < size.height else { return false }
+    /// The pixel around `point` lies wholly under a slab of `size` at (0, 0), at least `inset` from its edge.
+    private static func covers(_ size: CGSize, corner: CGFloat, inset: CGFloat, _ point: CGPoint) -> Bool {
+        guard point.x > inset, point.y > inset, point.x < size.width - inset, point.y < size.height - inset else { return false }
         let r = min(corner, size.width / 2, size.height / 2)
         let x = max(r - point.x, point.x - (size.width - r)), y = max(r - point.y, point.y - (size.height - r))
         return x <= 0 || y <= 0 || hypot(x, y) < r - 1
@@ -539,17 +539,18 @@ final class ReliefPicture {
     }
 }
 
-/// The pictures of the slabs drawn last, for every paper of the app: at most `limit` bytes of them (a page shows a few looks: three
-/// levels, two widths).
+/// The pictures of the slabs drawn last, for every paper of the app: at most `limit` bytes of them. A page shows a few looks a colour;
+/// the year in eight colours, an all-day event on every day, takes 3.5 MB at the worst zoom.
 @MainActor
 enum ReliefPictures {
-    static let limit = 2 * 1_024 * 1_024
+    static let limit = 4 * 1_024 * 1_024
 
     private static var kept: [ReliefPicture.Look: (picture: ReliefPicture, use: Int)] = [:]
     private static var uses = 0
-    /// What the kept ones hold (bytes), and how many they are.
+    /// What the kept ones hold (bytes), how many they are, and how many were made so far (the tests).
     private(set) static var bytes = 0
     static var count: Int { kept.count }
+    private(set) static var made = 0
 
     static func picture(_ look: ReliefPicture.Look) -> ReliefPicture {
         uses += 1
@@ -557,14 +558,15 @@ enum ReliefPictures {
             kept[look]?.use = uses
             return made
         }
-        let made = ReliefPicture(look)
-        kept[look] = (made, uses)
-        bytes += made.bytes
+        let picture = ReliefPicture(look)
+        made += 1
+        kept[look] = (picture, uses)
+        bytes += picture.bytes
         while bytes > limit, let oldest = kept.min(by: { $0.value.use < $1.value.use }) {
             kept[oldest.key] = nil
             bytes -= oldest.value.picture.bytes
         }
-        return made
+        return picture
     }
 
     /// Lets go of all of them (the tests).

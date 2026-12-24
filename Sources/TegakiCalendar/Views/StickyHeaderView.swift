@@ -1145,7 +1145,7 @@ struct StickyHeaderView: View {
     @ViewBuilder
     private func reliefDateSlab(_ day: DayKey) -> some View {
         if let level = relief?.dayLevels[day], level != .flat {
-            ReliefHeaderSlab(level: level, small: hasSmallSlabs)
+            ReliefHeaderSlab(level: level, small: hasSmallSlabs, increasedContrast: relief?.increasedContrast == true)
         }
     }
 
@@ -1295,10 +1295,11 @@ struct PaperRow: Layout {
 /// 1.8 (§3.12, D78 §8.1): the small slab of a date in the week's or the day's heading: the face (#fffefc) with the light at its
 /// top over a side band of 1, 2 or 3 points by the level, continuous corners, a small warm shadow, 2 points inside the cell. In a
 /// narrow column (`ReliefHeading.smallSlab`) it is `small`: a thinner side band, tighter corners. The shadow begins at the side
-/// band and is gone where the cell ends, at the heading's lower line.
+/// band and is gone where the cell ends, at the heading's lower line. With 「コントラストを上げる」 its edge is the day slabs' dark line.
 struct ReliefHeaderSlab: View {
     var level: ReliefLevel
     var small: Bool
+    var increasedContrast = false
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: small ? 7 : 10, style: .continuous)
@@ -1306,9 +1307,10 @@ struct ReliefHeaderSlab: View {
         ZStack(alignment: .top) {
             shape.fill(Color(uiColor: ReliefInk.slabSide))
             shape.fill(Color(uiColor: ReliefInk.slabFace))
-                .overlay { shape.stroke(Color(uiColor: ReliefInk.edge), lineWidth: 0.5) }
+                .overlay { shape.stroke(Color(uiColor: increasedContrast ? ReliefInk.darkEdge : ReliefInk.edge), lineWidth: increasedContrast ? ReliefPalette.increasedEdgeWidth : 0.5) }
                 .overlay(alignment: .top) {
-                    Rectangle().fill(Color(uiColor: ReliefInk.light)).frame(height: 1).padding(.horizontal, small ? 7 : 10)
+                    // The dark edge stays whole: no light on it.
+                    if !increasedContrast { Rectangle().fill(Color(uiColor: ReliefInk.light)).frame(height: 1).padding(.horizontal, small ? 7 : 10) }
                 }
                 .padding(.bottom, thickness)
         }

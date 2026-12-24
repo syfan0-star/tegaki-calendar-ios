@@ -43,6 +43,8 @@ enum ReliefInk {
     static let light = UIColor(white: 1, alpha: 0.85)
     /// The edge line of a slab (one point, only where one lu is at least one pixel).
     static let edge = shadowBrown.withAlphaComponent(0.12)
+    /// The same with 「コントラストを上げる」: a day's slab has no colour of its own to darken, as an event's has (5 : 1 against the face).
+    static let darkEdge = ink2
 
     /// A date's colour by its tone, as `PaperPalette.toneColor` in the relief colours.
     static func toneColor(_ tone: DayTone, normal: UIColor = ink1) -> UIColor {
@@ -104,6 +106,8 @@ struct ReliefSlabPlan {
     var line: CGFloat = 0
     /// The edge line; none where one lu is smaller than one pixel.
     var hasEdge = false
+    /// With 「コントラストを上げる」 the edge is a dark line, at every zoom.
+    var isEdgeDark = false
 
     /// The look of each slab under `pixels`, and where it lies (px).
     @MainActor
@@ -112,7 +116,7 @@ struct ReliefSlabPlan {
         return shapes.map { shape in
             let place = pixels.pixels(shape.outline)
             return (ReliefPicture.look(corner: shape.corner * scale, shade: ReliefShade(reach: shape.shade.reach * scale, strength: shape.shade.strength),
-                                       slab: .init(thickness: shape.thickness * scale, face: Self.face, side: Self.side, edge: Self.edge,
+                                       slab: .init(thickness: shape.thickness * scale, face: Self.face, side: Self.side, edge: isEdgeDark ? Self.darkEdge : Self.edge,
                                                    edgeWidth: hasEdge ? line * scale : 0, light: line * scale), size: place.size), place)
         }
     }
@@ -120,6 +124,7 @@ struct ReliefSlabPlan {
     @MainActor private static let face = ReliefPicture.packed(ReliefInk.slabFace)
     @MainActor private static let side = ReliefPicture.packed(ReliefInk.slabSide)
     @MainActor private static let edge = ReliefPicture.packed(ReliefInk.edge)
+    @MainActor private static let darkEdge = ReliefPicture.packed(ReliefInk.darkEdge)
 
     @MainActor
     func draw(in ctx: CGContext, dirty: CGRect) {
@@ -159,13 +164,23 @@ struct ReliefSlabPlan {
         return (face, ReliefThinForm.sideBand(face: face, thickness: thickness))
     }
 
+    /// `cell` moved and sized, by half a pixel at most, so that `geometry` gives its slab where it is drawn: on whole pixels.
+    @MainActor
+    static func laid(_ cell: CGRect, level: ReliefLevel, kind: PageKind, on pixels: ReliefPixels) -> CGRect {
+        guard let (face, band) = geometry(cell: cell, level: level, kind: kind) else { return cell }
+        let slab = face.union(band), laid = pixels.snapped(slab)
+        return CGRect(x: cell.minX + laid.minX - slab.minX, y: cell.minY + laid.minY - slab.minY,
+                      width: cell.width + laid.width - slab.width, height: cell.height + laid.height - slab.height)
+    }
+
     /// The plan of `slabs` on a page of `kind` at `zoom` on a screen of `scale` pixels a point, with the year's `grains`
     /// (each a circle and its colour).
-    static func make(_ slabs: [Slab], kind: PageKind, zoom: CGFloat, scale: CGFloat,
+    static func make(_ slabs: [Slab], kind: PageKind, zoom: CGFloat, scale: CGFloat, increasedContrast: Bool = false,
                      grains: [(rect: CGRect, color: String)] = []) -> ReliefSlabPlan {
         var plan = ReliefSlabPlan()
         plan.line = PaperText.hairline(zoom)
-        plan.hasEdge = ReliefThinForm.drawsEdge(pixelsPerLu: zoom * scale)
+        plan.isEdgeDark = increasedContrast
+        plan.hasEdge = increasedContrast || ReliefThinForm.drawsEdge(pixelsPerLu: zoom * scale)
         let radius = ReliefPaper.dayCorner(kind)
         plan.shapes = slabs.compactMap { slab in
             guard let (face, band) = geometry(cell: slab.cell, level: slab.level, kind: kind) else { return nil }
@@ -247,12 +262,13 @@ enum ReliefPaper {
         return ReliefShade(reach: dayMargin(kind) * (0.55 + 0.15 * step), strength: 0.06 + 0.01 * step)
     }
 
-    /// The shadow of a timed event's slab in `frame` (lu): it grows with the thickness, between `level + 2` and 14 points on the
-    /// screen at any zoom, and is never longer than half the box is tall.
-    nonisolated static func eventShade(frame: CGRect, level: ReliefLevel, kind: PageKind, zoom: CGFloat) -> ReliefShade {
-        let step = CGFloat(max(1, level.rawValue)), z = max(zoom, 0.0001)
-        let points = min(14, max(step + 2, eventGeometry(frame: frame, level: level, kind: kind).band.height * z * 1.5))
-        return ReliefShade(reach: min(points / z, frame.height / 2), strength: 0.06 + 0.02 * step)
+    /// The shadow of a timed event's slab in `frame` (lu): one and a half times the side band, so it is a part of the paper and a
+    /// pinch, which only magnifies what is drawn, ends as it looked; at least 1.5, 2 and 2.5 points on the screen, and never longer
+    /// than half the box is tall. An event that is over (`past`) lies lower: its shadow is half as dark.
+    nonisolated static func eventShade(frame: CGRect, level: ReliefLevel, kind: PageKind, zoom: CGFloat, past: Bool = false) -> ReliefShade {
+        let step = CGFloat(max(1, level.rawValue)), least = (1 + 0.5 * step) / max(zoom, 0.0001)
+        let reach = max(least, eventGeometry(frame: frame, level: level, kind: kind).band.height * 1.5)
+        return ReliefShade(reach: min(reach, frame.height / 2), strength: (0.06 + 0.02 * step) * (past ? 0.5 : 1))
     }
 
     /// The shadow of an all-day bar or a chip of the year in `frame` (lu): a trace, inside the gap to the next one (3 lu on the
@@ -295,7 +311,8 @@ enum ReliefPaper {
                                view: PaperView) {
         let scale = view.contentScaleFactor
         let layout = content.layout
-        ReliefSlabPlan.make(monthSlabs(content, relief: relief, dirty: dirty), kind: .month, zoom: zoom, scale: scale).draw(in: ctx, dirty: dirty)
+        ReliefSlabPlan.make(monthSlabs(content, relief: relief, dirty: dirty), kind: .month, zoom: zoom, scale: scale,
+                            increasedContrast: relief.increasedContrast).draw(in: ctx, dirty: dirty)
 
         // The tints (today's translucent ones), over the slabs.
         for label in content.labels {
@@ -459,13 +476,19 @@ enum ReliefPaper {
 
     /// What an all-day bar or a year chip in `frame` covers when it is drawn (lu): the slab, its edge and its shadow.
     static func barPlace(_ frame: CGRect, kind: PageKind, relief: ReliefStyle, zoom: CGFloat) -> CGRect {
-        let edge = edgeReach(relief, zoom: zoom), slab = frame.insetBy(dx: -edge, dy: -edge)
+        let slab = slabPlace(frame, relief: relief, zoom: zoom)
         guard !relief.reduceTransparency else { return slab }
-        return slab.union(barShade(frame: frame, kind: kind).place(under: frame, slack: shadowSlack(zoom)))
+        return slab.union(barShade(frame: frame, kind: kind).place(under: frame, slack: pixelSlack(zoom)))
     }
 
-    /// What laying a slab on whole pixels can add to the place of its shadow (lu): half a pixel, half a point at most.
-    private static func shadowSlack(_ zoom: CGFloat) -> CGFloat { 0.5 / max(zoom, 0.0001) }
+    /// What the slab of an event in `frame` covers without its shadow (lu): with its edge, half of which lies outside.
+    static func slabPlace(_ frame: CGRect, relief: ReliefStyle, zoom: CGFloat) -> CGRect {
+        let out = edgeReach(relief, zoom: zoom) + pixelSlack(zoom)
+        return frame.insetBy(dx: -out, dy: -out)
+    }
+
+    /// What laying a slab on whole pixels can add to its place (lu): half a pixel, half a point at most.
+    private static func pixelSlack(_ zoom: CGFloat) -> CGFloat { 0.5 / max(zoom, 0.0001) }
 
     /// A thin slab of an all-day bar or a year chip in `frame`: the side band below, the face in the tint, the event's stripe on
     /// the left (0: none, on a side that continues), the edge, the shadow. It is one small picture for all of a size and a colour.
@@ -556,7 +579,8 @@ enum ReliefPaper {
             let tint: UIColor?
             if label.isToday {
                 tint = PaperPalette.todayTintStrong
-                todayFrame = cell
+                // Today's ring lies on the pixels its slab lies on.
+                todayFrame = ReliefSlabPlan.laid(cell, level: relief.dayLevels[label.day] ?? .flat, kind: .year, on: ReliefPixels(ctx))
             } else if label.tone == .sundayOrHoliday {
                 tint = PaperPalette.sunTint
             } else if label.tone == .saturday {
@@ -680,7 +704,7 @@ enum ReliefPaper {
     /// The year's plan: its slabs and its grains (`ReliefPaperTests` counts the pictures).
     static func yearPlan(_ layout: YearPageLayout, relief: ReliefStyle, dirty: CGRect, zoom: CGFloat, scale: CGFloat) -> ReliefSlabPlan {
         ReliefSlabPlan.make(yearSlabs(layout, relief: relief, dirty: dirty), kind: .year, zoom: zoom, scale: scale,
-                            grains: yearGrains(layout, relief: relief, dirty: dirty))
+                            increasedContrast: relief.increasedContrast, grains: yearGrains(layout, relief: relief, dirty: dirty))
     }
 
     /// Today's ring on the year (its line 1.5 pt wide): just inside the cell, or, where today stands on a slab, inside the slab's rounded
@@ -902,7 +926,7 @@ enum ReliefPaper {
     /// Where the shadow of `box` falls (lu): around the box, below it and at its sides; nil: it has none.
     static func shadow(of box: TimedEventBox, kind: PageKind, relief: ReliefStyle, zoom: CGFloat) -> CGRect? {
         guard !relief.reduceTransparency, box.frame.width > 0, box.frame.height > 0 else { return nil }
-        return eventShade(frame: box.frame, level: level(of: box, relief: relief), kind: kind, zoom: zoom).place(under: box.frame, slack: shadowSlack(zoom))
+        return eventShade(frame: box.frame, level: level(of: box, relief: relief), kind: kind, zoom: zoom).place(under: box.frame, slack: pixelSlack(zoom))
     }
 
     /// `WeekPaper.drawEvents` / `DayPaper.drawEvents` in relief: 1.7's underlay, the event slabs, then the now line above them.
@@ -931,10 +955,9 @@ enum ReliefPaper {
                     ctx.clip(using: .evenOdd)
                 }
             }
-            pixels.paint {
-                eventShade(frame: box.frame, level: level(of: box, relief: relief), kind: kind, zoom: zoom)
-                    .draw(under: box.frame, corner: eventCorner, in: pixels, visible: visible)
-            }
+            let state = state(of: box, relief: relief)
+            let shade = eventShade(frame: box.frame, level: level(of: box, relief: relief), kind: kind, zoom: zoom, past: state.past && !state.current)
+            pixels.paint { shade.draw(under: box.frame, corner: eventCorner, in: pixels, visible: visible) }
             if !others.isEmpty { ctx.restoreGState() }
         }
         for box in boxes {
@@ -972,7 +995,7 @@ enum ReliefPaper {
     private static func drawEventSlab(_ pixels: ReliefPixels, box: TimedEventBox, kind: PageKind, relief: ReliefStyle, textSize: PaperText.Size,
                                       dirty: CGRect, zoom: CGFloat, readable: CGFloat) {
         let frame = box.frame
-        guard frame.intersects(dirty), frame.width > 0, frame.height > 0 else { return }
+        guard slabPlace(frame, relief: relief, zoom: zoom).intersects(dirty), frame.width > 0, frame.height > 0 else { return }
         let state = state(of: box, relief: relief)
         let level = level(of: box, relief: relief)
         let tint = ReliefTints.tint(hex: box.colorHex, past: state.past, increasedContrast: relief.increasedContrast)

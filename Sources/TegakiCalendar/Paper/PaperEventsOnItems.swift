@@ -141,7 +141,11 @@ struct PaperEventsSplit {
             func ringed(_ frame: CGRect) -> CGRect { frame.isEmpty ? .zero : frame.insetBy(dx: -ring, dy: -ring) }
             func now(_ line: NowLine?, dot: CGFloat) -> [CGRect] { line.map { [TimeGridPaper.nowLineRect($0, dotRadius: dot, zoom: zoom)] } ?? [] }
             func shaded(_ boxes: [TimedEventBox]) -> [CGRect] {
-                boxes.map { box in ringed(box.frame).union(relief.flatMap { ReliefPaper.shadow(of: box, kind: page.kind, relief: $0, zoom: zoom) } ?? .null) }
+                boxes.map { box in
+                    guard let relief, !box.frame.isEmpty else { return ringed(box.frame) }
+                    return ReliefPaper.slabPlace(box.frame, relief: relief, zoom: zoom)
+                        .union(ReliefPaper.shadow(of: box, kind: page.kind, relief: relief, zoom: zoom) ?? .null)
+                }
             }
             switch page {
             case .month(let month):

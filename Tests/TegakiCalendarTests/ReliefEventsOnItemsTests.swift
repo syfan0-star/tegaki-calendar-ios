@@ -317,7 +317,7 @@ final class ReliefEventsOnItemsTests: XCTestCase {
     /// Nothing a slab draws (its side, its edge, its shadow) lies outside the place of its picture.
     func testThePlaceHoldsTheSideAndTheShadow() throws {
         let events = [event("e", monday, 9, 11), event("short", monday, 13, 13.25), event("n", monday, 0, 48, allDay: true)]
-        for relief in [style(["short", "n", "e"]), style(["short", "n", "e"], increasedContrast: true)] {
+        for relief in [style(["short", "n", "e"]), style(["short", "n", "e"], increasedContrast: true), style(["short", "n", "e"], increasedContrast: true, reduceTransparency: true)] {
             for (content, layout, frames) in [(week(events).content, week(events).layout as any PageLayout, week(events).layout.timedBoxes.map(\.frame)),
                                               (month(events).content, month(events).layout as any PageLayout, month(events).layout.allDayBars.map(\.frame))] {
                 for zoom in [0.4, 1, 3] as [CGFloat] {
@@ -332,8 +332,10 @@ final class ReliefEventsOnItemsTests: XCTestCase {
                         XCTAssertGreaterThanOrEqual(frame.minX - group.rect.minX, edge - 0.001, "half its edge")
                         let level = group.look.boxes.first.flatMap { relief.eventRelief[$0.eventId]?.level } ?? .one
                         let shade = content.kind == .week ? ReliefPaper.eventShade(frame: frame, level: level, kind: .week, zoom: zoom) : ReliefPaper.barShade(frame: frame, kind: .month)
-                        XCTAssertGreaterThanOrEqual(group.rect.maxY - frame.maxY, shade.reach, "the shadow below it")
-                        XCTAssertGreaterThanOrEqual(frame.minX - group.rect.minX, shade.side, "and beside it")
+                        if !relief.reduceTransparency {
+                            XCTAssertGreaterThanOrEqual(group.rect.maxY - frame.maxY, shade.reach, "the shadow below it")
+                            XCTAssertGreaterThanOrEqual(frame.minX - group.rect.minX, shade.side, "and beside it")
+                        }
                         // The events of the group alone on clear ground, with 20 pt around their place.
                         let around = group.rect.insetBy(dx: -20 / zoom, dy: -20 / zoom), size = CGSize(width: around.width * zoom, height: around.height * zoom)
                         let place = group.rect.offsetBy(dx: -around.minX, dy: -around.minY).applying(CGAffineTransform(scaleX: zoom, y: zoom))
