@@ -403,6 +403,12 @@ class ReliefUITestCase: XCTestCase {
             }
             XCTAssertTrue(told, "\(what): the paper took the press as a tap (\(trace))")
             guard opens, again, let held = ReliefUIScreen.held(in: trace), held >= Self.heldPress else { return screen }
+            // The trace's ms are when the paper heard of the finger, the app goes by the touch's own time: on a slow machine a press that was
+            // short enough can be written down as a longer one. Its card is there then, and a second press would be on the card.
+            if wait(.noCard, { self.cardIsThere(app) }) {
+                log("press: \(what) was written down as \(held) ms, and opened its card")
+                return screen
+            }
             log("press: \(what) was held \(held) ms by the machine: once more")
             screen = try settled(app)
         }
