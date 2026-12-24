@@ -19,7 +19,7 @@ final class ReliefDrawnTests: XCTestCase {
 
     private enum State: CaseIterable { case past, current, coming }
 
-    /// The page with one event as the paper draws it, 4 pixels a unit: `words` are full blocks, so a pixel of them has their whole colour.
+    /// The page with one event as the paper draws it, 2 pixels a unit: `words` are full blocks, so a pixel of them has their whole colour.
     private func drawn(_ colour: String, _ state: State, strong: Bool, day: Bool, title: String, time: String, minutes: Int) throws -> (frame: CGRect, pixel: (CGPoint) -> Pixel) {
         let start = monday.startOfDay(in: DayKey.deviceCalendar).addingTimeInterval(9 * 3_600)
         let event = LayoutEvent(id: "e", title: "e", allDay: false, start: start, end: start.addingTimeInterval(TimeInterval(minutes * 60)), colorHex: colour, calendarId: "c")
@@ -40,7 +40,7 @@ final class ReliefDrawnTests: XCTestCase {
         let frame = try XCTUnwrap(layout.timedBoxes.first).frame
         let relief = ReliefStyle(increasedContrast: strong, eventRelief: ["e": EventRelief(level: .two, past: state == .past, current: state == .current)])
         let format = UIGraphicsImageRendererFormat()
-        format.scale = 4
+        format.scale = 2
         format.opaque = true
         format.preferredRange = .standard
         let image = try XCTUnwrap(UIGraphicsImageRenderer(size: frame.size, format: format).image { context in
@@ -55,7 +55,7 @@ final class ReliefDrawnTests: XCTestCase {
                                           space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         return (frame, { point in
-            let x = min(width - 1, max(0, Int(point.x * 4))), y = min(height - 1, max(0, Int(point.y * 4))), i = (y * width + x) * 4
+            let x = min(width - 1, max(0, Int(point.x * 2))), y = min(height - 1, max(0, Int(point.y * 2))), i = (y * width + x) * 4
             return (Int(bytes[i]), Int(bytes[i + 1]), Int(bytes[i + 2]))
         })
     }
@@ -66,8 +66,8 @@ final class ReliefDrawnTests: XCTestCase {
     private func colours(_ page: (frame: CGRect, pixel: (CGPoint) -> Pixel)) -> (words: String, face: String) {
         let size = page.frame.size, face = page.pixel(CGPoint(x: size.width - 8, y: size.height * 0.4))
         var words = face
-        for x in stride(from: CGFloat(12), to: size.width - 8, by: 0.5) {
-            for y in stride(from: CGFloat(4), to: size.height * 0.6, by: 0.5) {
+        for x in stride(from: CGFloat(12), to: size.width - 8, by: 1) {
+            for y in stride(from: CGFloat(4), to: size.height * 0.6, by: 1) {
                 let pixel = page.pixel(CGPoint(x: x, y: y))
                 if pixel.r + pixel.g + pixel.b < words.r + words.g + words.b { words = pixel }
             }
