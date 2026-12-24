@@ -17,6 +17,8 @@ enum ReliefHeading {
     /// Below this width (pt) a date's slab is small: thin, tight corners and a faint shadow (an iPhone's week has 55 pt columns; the
     /// large slab looks like a key of a keyboard there).
     static let smallSlab: CGFloat = 60
+    /// Below it a date has no slab: its number is wider than the slab would be (one week's page on an iPhone in landscape).
+    static let leastSlab: CGFloat = 16
 
     private static func pair(_ light: String, _ dark: String) -> UIColor {
         UIColor { PaperPalette.color(hex: $0.userInterfaceStyle == .dark ? dark : light) }

@@ -118,16 +118,25 @@ struct StickyHeaderView: View {
 
     private func weekRow(_ layout: WeekPageLayout) -> some View {
         let columns = [PaperSpec.weekGutter] + Array(repeating: PaperSpec.weekColumnWidth, count: PaperSpec.weekColumns)
+        let points = viewport.width(ofPaper: PaperSpec.weekColumnWidth), form = onePageWeekForm(points)
+        let anchor = DayKey(now, calendar: DayKey.deviceCalendar).dayNumber
         return PaperRow(kind: .week, viewport: viewport, columns: columns) {
             Color.clear
             ForEach(layout.dateLabels, id: \.day) { label in
-                weekDayCell(label)
+                spanWeekDayCell(label, form: form, anchor: anchor, columnPoints: points)
             }
         }
         .clipped()
         .paperGround(paperColor, relief: relief, paperWidth: paperWidth, viewport: viewport)
         .overlay(alignment: .bottom) { bottomLine }
         .modifier(ReliefDateFramesReport(report: onDateFrames))
+    }
+
+    /// 1.8 (§3.12): with the relief on, one page whose columns are too narrow for a number each (an iPhone in landscape: 13 pt) takes the
+    /// joined weeks' form, or the numbers and today's circle lie on one another; else, and without it, 1.2.3's.
+    private func onePageWeekForm(_ points: CGFloat) -> WeekCellForm {
+        guard relief != nil, points < Self.joinedWeekNumberPoints else { return .full }
+        return Self.weekCellForm(joined: true, columnPoints: points)
     }
 
     /// Below this column width (pt) the first of a month (「10/1」, about 75 pt with its weekday) does
@@ -217,10 +226,12 @@ struct StickyHeaderView: View {
         let timeline = PaperSpec.dayTimelineRight - PaperSpec.dayGutter
         let memo = PaperSpec.dayWidth - PaperSpec.dayTimelineRight
         let label = layout.dateLabels.first
+        // 1.8: with the relief on, the joined days' forms in a narrow column (an iPhone in landscape), as the week's.
+        let form = Self.dayBlockForm(joined: relief != nil, columnPoints: viewport.width(ofPaper: timeline))
         return PaperRow(kind: .day, viewport: viewport, columns: [PaperSpec.dayGutter, timeline, memo]) {
             Color.clear
             if let label = label {
-                dayDateBlock(label)
+                if form == .full { dayDateBlock(label) } else { thinDayDateBlock(label, showsWeekday: form == .numberAndWeekday) }
             } else {
                 Color.clear
             }
@@ -1144,7 +1155,7 @@ struct StickyHeaderView: View {
     /// 1.8 (§3.12): the slab behind a week's or a day's date whose day has a level (a score above 0); nothing otherwise.
     @ViewBuilder
     private func reliefDateSlab(_ day: DayKey) -> some View {
-        if let level = relief?.dayLevels[day], level != .flat {
+        if let level = relief?.dayLevels[day], level != .flat, slabColumn >= ReliefHeading.leastSlab {
             ReliefHeaderSlab(level: level, small: hasSmallSlabs, increasedContrast: relief?.increasedContrast == true)
         }
     }
@@ -1156,10 +1167,12 @@ struct StickyHeaderView: View {
     private var tightCircle: CGFloat { DateText.weekdays(.letter, language).contains { $0.count > 1 } ? 24 : 26 }
 
     /// The dates' columns are narrow at this zoom: small slabs.
-    private var hasSmallSlabs: Bool {
-        guard viewport.width > 0 else { return false }
-        let column = paper.kind == .day ? PaperSpec.dayTimelineRight - PaperSpec.dayGutter : PaperSpec.weekColumnWidth
-        return viewport.width(ofPaper: column) < ReliefHeading.smallSlab
+    private var hasSmallSlabs: Bool { slabColumn < ReliefHeading.smallSlab }
+
+    /// How wide the dates' columns are (pt); no viewport yet: as wide as need be.
+    private var slabColumn: CGFloat {
+        guard viewport.width > 0 else { return .infinity }
+        return viewport.width(ofPaper: paper.kind == .day ? PaperSpec.dayTimelineRight - PaperSpec.dayGutter : PaperSpec.weekColumnWidth)
     }
 
     private var todayTint: Color { Color(uiColor: PaperPalette.todayTint) }

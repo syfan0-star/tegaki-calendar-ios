@@ -121,6 +121,61 @@ final class ReliefHeadingTests: XCTestCase {
         }
     }
 
+    /// One week's page on an iPhone in landscape, columns of 13 pt: a number on every third day from today, none on another or on today's
+    /// circle, no slab narrower than a number, and the row as tall as with the relief off (which is as it was).
+    func testOneNarrowWeekKeepsItsNumbersApart() throws {
+        let monday = wednesday.adding(days: -2), zoom: CGFloat = 0.07, width: CGFloat = 300
+        XCTAssertEqual(StickyHeaderView.weekCellForm(joined: true, columnPoints: PaperSpec.weekColumnWidth * zoom), .sparse(every: 3))
+        let page = PaperContent.week(WeekPaperContent(layout: WeekLayoutEngine.layout(WeekLayoutInput(focus: monday, events: [], inkBottoms: [:], now: monday.startOfDay().addingTimeInterval(3600 * 11)))))
+        func heading(_ relief: ReliefStyle?) throws -> Picture {
+            try picture(StickyHeaderView(paper: page, now: monday.startOfDay().addingTimeInterval(3600 * 11), viewport: PaperViewport(offsetX: 0, zoom: zoom, width: width),
+                                         onDayTap: { _ in }, onMonthTap: { _ in }, relief: relief), width: width, dark: false)
+        }
+        /// The columns of pixels with a letter's or the circle's colour, as runs.
+        func runs(_ picture: Picture) -> [ClosedRange<Int>] {
+            var runs: [ClosedRange<Int>] = []
+            for x in 0..<picture.width where (6..<42).contains(where: { y in
+                let i = (y * picture.width + x) * 4
+                return min(picture.bytes[i], picture.bytes[i + 1], picture.bytes[i + 2]) < 130
+            }) {
+                if let last = runs.last, x - last.upperBound < 8 { runs[runs.count - 1] = last.lowerBound...x } else { runs.append(x...x) }
+            }
+            return runs
+        }
+        let on = try heading(ReliefStyle(dayLevels: [monday: .two, wednesday: .three])), off = try heading(nil)
+        let seen = runs(on), column = PaperSpec.weekColumnWidth * zoom
+        XCTAssertEqual(seen.count, 3, "\(seen)")
+        for (run, day) in zip(seen, [0, 3, 6]) {
+            XCTAssertEqual(CGFloat(run.lowerBound + run.upperBound + 1) / 2, PaperSpec.weekGutter * zoom + (CGFloat(day) + 0.5) * column, accuracy: 2, "in the middle of its column: \(run)")
+            XCTAssertLessThan(run.count, 32)
+        }
+        XCTAssertEqual(on.bytes.count, off.bytes.count, "as tall")
+        XCTAssertLessThan(runs(off).count, 3, "they lie on one another there")
+        // No slab: beside today's circle and on Wednesday the paper's own colours.
+        XCTAssertEqual(on.bytes, try heading(ReliefStyle()).bytes)
+        XCTAssertEqual(ReliefHeading.leastSlab, 16)
+    }
+
+    /// A day's page there: the date in the joined days' form when its column does not hold the whole.
+    func testOneNarrowDaysDateFitsItsColumn() throws {
+        let layout = DayLayoutEngine.layout(DayLayoutInput(day: wednesday, events: [], inkBottoms: [:], now: now)), timeline = PaperSpec.dayTimelineRight - PaperSpec.dayGutter
+        for zoom in [0.07, 0.16, 0.5] as [CGFloat] {
+            let width = max(300, PaperSpec.dayWidth * zoom)
+            func heading(_ relief: ReliefStyle?) throws -> Picture {
+                try picture(StickyHeaderView(paper: .day(DayPaperContent(layout: layout)), now: now, viewport: PaperViewport(offsetX: 0, zoom: zoom, width: width),
+                                             onDayTap: { _ in }, onMonthTap: { _ in }, relief: relief), width: width, dark: false)
+            }
+            let on = try heading(ReliefStyle()), form = StickyHeaderView.dayBlockForm(joined: true, columnPoints: timeline * zoom)
+            let left = Int((PaperSpec.dayGutter * zoom).rounded(.down)), right = Int((PaperSpec.dayTimelineRight * zoom).rounded(.up))
+            for x in 0..<on.width where !(left - 2...right + 2).contains(x) {
+                for y in 6..<42 where Int(on.bytes[(y * on.width + x) * 4]) < 130 { return XCTFail("\(form) at \(zoom): \(x), \(y) is outside the column") }
+            }
+            // The whole date in the narrow column went down three lines and pushed the paper down with it.
+            XCTAssertEqual(CGFloat(on.bytes.count / on.width / 4), 52.5, accuracy: 1, "\(form) at \(zoom): one height")
+            if form == .full { XCTAssertEqual(on.bytes.count, try heading(nil).bytes.count) }
+        }
+    }
+
     // MARK: - The month's weekday row
 
     /// The words of the row on its ground in both looks: 4.5 : 1 or more.
