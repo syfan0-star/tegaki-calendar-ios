@@ -3488,6 +3488,7 @@ jobs:
             sg_set: 240
             sg_quiet_more: 120
             sg_budget_first: 2100
+            sg_boot_more: 0
           - title: ", iPad mini"
             suffix: "-mini"
             required: |
@@ -3501,6 +3502,7 @@ jobs:
             sg_set: 3600
             sg_quiet_more: 1800
             sg_budget_first: 5400
+            sg_boot_more: 900
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -3661,6 +3663,8 @@ jobs:
           SG_SET: ${{ matrix.sg_set }}
           SG_QUIET_MORE: ${{ matrix.sg_quiet_more }}
           SG_BUDGET_FIRST: ${{ matrix.sg_budget_first }}
+          # N263
+          SG_BOOT_MORE: ${{ matrix.sg_boot_more }}
         run: |
           set -uo pipefail
           OUT="$PWD/shots/span-app"

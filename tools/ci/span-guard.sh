@@ -21,7 +21,8 @@
 #
 #   bash tools/ci/span-guard.sh ready <label> <udid> <quiet total s> <result file> <first|again>
 #     The step's plain path, each call bounded: ("again": `simctl shutdown` first, 120 s), `simctl boot` and `simctl
-#     bootstatus -b` (900 s together on the first boot: a job's first boot took about 490 s in D1; 600 s for any other),
+#     bootstatus -b` (900 s together on the first boot: a job's first boot took about 490 s in D1; 600 s for any other;
+#     in "first" each has SG_BOOT_MORE s more, 0 unless the job sets it, N263),
 #     tools/ci/sim-quiet.sh <udid> <label> <quiet total> (its own limits; stopped at total + 120 s), `simctl ui …
 #     appearance light` and `simctl status_bar … override --time 9:41 …` (240 s each). The device does not answer when
 #     the boot or bootstatus fails or runs past its limit, sim-quiet runs past its limit, or the appearance or status
@@ -36,10 +37,10 @@
 #     A device given up is shut down in the background, not waited for (`simctl shutdown`, stopped after 120 s), unless
 #     a shutdown of it already ran past its limit: <udid> before the fresh device is made, the fresh one when it fails.
 #     All of it within a budget from the start (first 2100 s, again 1500 s): a call is given what is left at most.
-#     Longer waits (SG_SET, SG_QUIET_MORE above the normal 240 and 120): only in "first", and only as far as SG_RESERVE
-#     (900 s) of the budget stays for the reset or the fresh device after them (on the fresh device itself: all that is
-#     left, nothing comes after it); never below the normal limits. "again" has the normal limits at most (SG_SET_AGAIN,
-#     SG_QUIET_MORE_AGAIN), or its 1500 s would be gone before a reset.
+#     Longer waits (SG_SET, SG_QUIET_MORE above the normal 240 and 120, SG_BOOT_MORE above 0): only in "first", and only
+#     as far as SG_RESERVE (900 s) of the budget stays for the reset or the fresh device after them (on the fresh device
+#     itself: all that is left, nothing comes after it); never below the normal limits. "again" has the normal limits at
+#     most (SG_SET_AGAIN, SG_QUIET_MORE_AGAIN, no SG_BOOT_MORE), or its 1500 s would be gone before a reset.
 #     Writes the UDID to use (<udid>, or the fresh one) into <result file> and ends with 0; ends with 1, <result file>
 #     empty, when no device answers or the budget is used up (the step then marks the device failed and goes on).
 #   bash tools/ci/span-guard.sh run <label> <seconds> <simctl words…>
@@ -64,17 +65,21 @@
 #   span guard: <label> test limit: xcodebuild stopped after <n> s (limit <s> s)
 #   span guard: <label> shutdown did not end in <n> s
 #   span guard: <label> simctl <first word> did not end in <n> s
+#   span guard: <label> SG_BOOT_MORE "<value>" is no number of seconds: 0 taken
+# Every boot that "ready" tries prints its time, in the log alone (no branch, so never in $SPAN_GUARD_LINES; N263):
+#   boot: <label> took <n> s (limit <m> s)[, stopped|, bootstatus ended with <status>]
 # The limits can be set from the environment for a dry run (SG_SHUT, SG_ERASE, SG_BOOT1, SG_BOOT2, SG_SET, SG_LIST,
 # SG_CREATE, SG_QUIET_MORE, SG_BUDGET_FIRST, SG_BUDGET_AGAIN, SG_SET_AGAIN, SG_QUIET_MORE_AGAIN, SG_RESERVE, SG_QUIET:
-# another sim-quiet). build.yml sets three, for span-shots-app's photo step alone: SG_SET 3600, SG_QUIET_MORE 1800 and
-# SG_BUDGET_FIRST 5400 in the iPad mini's own job (since 1.7, N261); 240, 120 and 2100 as below in the other. Only
-# "ready" reads them.
+# another sim-quiet). build.yml sets four, for span-shots-app's photo step alone: SG_SET 3600, SG_QUIET_MORE 1800,
+# SG_BUDGET_FIRST 5400 (since 1.7, N261) and SG_BOOT_MORE 900 (N263) in the iPad mini's own job; 240, 120, 2100 and 0 as
+# below in the other. Only "ready" reads them.
 set -uo pipefail
 
 SG_SHUT="${SG_SHUT:-120}"
 SG_ERASE="${SG_ERASE:-180}"
 SG_BOOT1="${SG_BOOT1:-900}"
 SG_BOOT2="${SG_BOOT2:-600}"
+SG_BOOT_MORE="${SG_BOOT_MORE:-0}"
 SG_SET="${SG_SET:-240}"
 SG_LIST="${SG_LIST:-60}"
 SG_CREATE="${SG_CREATE:-120}"
@@ -167,12 +172,25 @@ shown() {  # shown: the last call's own stderr, in the step's log as before (boo
   if [ -s "$TMPD/out.err" ]; then cat "$TMPD/out.err"; fi
 }
 
+took() {  # took <label> <start> <limit s> [<how it failed>]: the boot's line (N263); none for a boot that was not made
+  if [ "$3" -gt 0 ]; then echo "boot: $1 took $((SECONDS - $2)) s (limit $3 s)${4:-}"; fi
+}
+
 plain() {  # plain <label> <udid> <quiet total> <boot limit>: the plain path, bounded. 0: the device answers; 1: WHY
-  local LABEL="$1" U="$2" Q="$3" BL="$4" T=$SECONDS MORE=0
+  local LABEL="$1" U="$2" Q="$3" BL="$4" T=$SECONDS MORE=0 BM=0
+  patient $((BL + SG_BOOT_MORE)) "$BL"
+  BL="$WAIT"
+  cap "$BL"                                             # its line says the limit it really has: less near the budget's end
+  BM="$CAP"
   sim "$BL" boot "$U"                                   # its status is not read, as before ("Unable to boot … Booted")
-  if [ "$RC" = 124 ]; then late "simctl boot"; return 1; fi
+  if [ "$RC" = 124 ]; then late "simctl boot"; took "$LABEL" "$T" "$BM" ", stopped"; return 1; fi
   sim $((BL - (SECONDS - T))) bootstatus "$U" -b
   shown
+  case "$RC" in
+    0) took "$LABEL" "$T" "$BM" ;;
+    124) took "$LABEL" "$T" "$BM" ", stopped" ;;
+    *) took "$LABEL" "$T" "$BM" ", bootstatus ended with $RC" ;;
+  esac
   if [ "$RC" = 124 ] && [ "$LIM" -le 0 ]; then late "simctl bootstatus"; return 1; fi
   if [ "$RC" = 124 ]; then WHY="simctl boot and bootstatus did not end in $((SECONDS - T)) s (limit $BL s)"; return 1; fi
   if [ "$RC" != 0 ]; then WHY="simctl bootstatus ended with $RC"; return 1; fi
@@ -258,12 +276,17 @@ ready() {  # ready <label> <udid> <quiet total s> <result file> <first|again>
   if [ "$MODE" = again ]; then
     BUDGET="$SG_BUDGET_AGAIN"
     BL="$SG_BOOT2"
+    SG_BOOT_MORE=0
     if [ "$SG_SET" -gt "$SG_SET_AGAIN" ]; then SG_SET="$SG_SET_AGAIN"; fi
     if [ "$SG_QUIET_MORE" -gt "$SG_QUIET_MORE_AGAIN" ]; then SG_QUIET_MORE="$SG_QUIET_MORE_AGAIN"; fi
     sim "$SG_SHUT" shutdown "$OLD"
     shown
     if [ "$RC" = 124 ]; then late "simctl shutdown"; GO=0; HUNG=1; fi
   fi
+  case "$SG_BOOT_MORE" in                                # a word would end the script in its sums (set -u)
+    *[!0-9]* | ??????*) say "$LABEL SG_BOOT_MORE \"$SG_BOOT_MORE\" is no number of seconds: 0 taken"; SG_BOOT_MORE=0 ;;
+    *) SG_BOOT_MORE=$((10#$SG_BOOT_MORE)) ;;             # "0900" is 900, not a number in base 8
+  esac
   if [ "$GO" = 1 ]; then
     if plain "$LABEL" "$OLD" "$Q" "$BL"; then echo "$OLD" > "$RES"; return 0; fi
     say "$LABEL reset $OLD ($WHY)"

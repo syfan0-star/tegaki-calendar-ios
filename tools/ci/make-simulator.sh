@@ -14,7 +14,8 @@
 #     its identifier, as the step takes the other devices, so that all of a job are on one system.
 #   - Made is what the list shows afterwards, not what the create said: a create that was stopped may have made it all the
 #     same, so the list is read again before the one retry. The device was never booted, like the image's own (their first
-#     boots wait on "Data Migration" too), so the first boots' limits hold (span-guard.sh SG_BOOT1 900 s).
+#     boots wait on "Data Migration" too), so the first boots' limits hold (span-guard.sh SG_BOOT1 900 s;
+#     in the mini's own job, where it is the runner's first boot, SG_BOOT_MORE s more, N263).
 # Every simctl call has a limit (list and create 120 s each; the list takes 1-5 s there), so at most about 13 min.
 # One line at the end, status 0 or 1 (the step stops at 1: a photo on another device is worth nothing):
 #   make simulator: <id> "<name>" on <runtime> (<build>) is there already: <udid>
