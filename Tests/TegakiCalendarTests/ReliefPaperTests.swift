@@ -7,7 +7,7 @@ import XCTest
 // 1.8 (docs/R1_8_CONTRACT.md §3.12, §3.13, §5.4 `ReliefPaperTests`; role P): the relief paper. With `PaperView.relief` set the
 // month's day slabs are drawn (the face, the side band below it, in the colours of `ReliefPalette`), as thick as the month's
 // table says (3 / 4.5 / 6 lu, RF-51), in the thin form (the side is a band under the face only, no edge below one pixel per lu,
-// RF-48); the year is a handful of fills (one path per part, a level, a colour); the now line lies above the event slabs
+// RF-48); the year is a handful of small pictures; the now line lies above the event slabs
 // (RF-29); the second page of a joined window has its day slab from the relief's day keys (RF-30). The heading reports its
 // dates' frames, and the band's bars and the heading's dates stand in relief.
 
@@ -145,78 +145,51 @@ final class ReliefPaperTests: XCTestCase {
         }
         XCTAssertNil(ReliefSlabPlan.geometry(cell: cell, level: .flat, kind: .month), "flat: no slab")
 
-        // 4.5 lu over the cell's margin: level one's face (its band is the lowest 3 lu), level three's band (the lowest 6 lu).
+        // 4.5 lu over the cell's margin: level one's face (its band is the lowest 3 lu), level three's band (the lowest 6 lu). At two
+        // pixels a unit: the slab lies on whole pixels, up to half a pixel away.
         let one = try XCTUnwrap(ReliefSlabPlan.geometry(cell: cell, level: .one, kind: .month))
         let spot = CGPoint(x: one.band.midX, y: cell.maxY - margin - 4.5)
         for (level, hex) in [(ReliefLevel.one, ReliefPalette.slabFace), (.three, "#e6e2d9")] {
-            let view = paper(try XCTUnwrap(PaperSpan.paperContent(of: layout)), relief: ReliefStyle(dayLevels: [day: level]),
-                             visible: cell.insetBy(dx: -40, dy: -40))
+            let view = paper(try XCTUnwrap(PaperSpan.paperContent(of: layout)), relief: ReliefStyle(dayLevels: [day: level]), zoom: 2,
+                             visible: cell.insetBy(dx: -40, dy: -40).applying(CGAffineTransform(scaleX: 2, y: 2)))
             let p = pixel(try render(view), view, at: spot)
             XCTAssertTrue(near(p, hex), "\(level) at 4.5 lu over the cell's margin: \(p)")
         }
     }
 
-    /// RF-48: the thin form. The side is a band under the face (as tall as the thickness and the face's corner, never a plate
-    /// as big as the face); the edge is drawn at one pixel per lu and more, and left out below (the paths are counted).
+    /// RF-48: the thin form. The side shows as a band under the face, as tall as the thickness (never a plate that looks out at
+    /// the sides); the edge is drawn at one pixel per lu and more, and left out below.
     func testTheSlabIsThinAndHasNoEdgeBelowOnePixelPerLu() throws {
         let layout = month(10)
         let cells = try [14, 15].map { try XCTUnwrap(layout.cells[.day(DayKey(year: 2026, month: 10, day: $0))]) }
         let slabs = [ReliefSlabPlan.Slab(cell: cells[0], level: .one), ReliefSlabPlan.Slab(cell: cells[1], level: .three)]
+        XCTAssertTrue(ReliefSlabPlan.make(slabs, kind: .month, zoom: 0.5, scale: 2).hasEdge)
+        XCTAssertFalse(ReliefSlabPlan.make(slabs, kind: .month, zoom: 0.4, scale: 2).hasEdge, "0.8 px per lu: no edge")
 
-        let sharp = ReliefSlabPlan.make(slabs, kind: .month, zoom: 0.5, scale: 2)
-        XCTAssertEqual(sharp.fills.map(\.part), [.shadow, .side, .face(.one), .face(.three), .light, .edge])
-        XCTAssertEqual(sharp.pathCount, 6)
-        let soft = ReliefSlabPlan.make(slabs, kind: .month, zoom: 0.4, scale: 2)
-        XCTAssertEqual(soft.fills.map(\.part), [.shadow, .side, .face(.one), .face(.three), .light], "0.8 px per lu: no edge")
-        XCTAssertEqual(soft.pathCount, 5)
-
-        let single = ReliefSlabPlan.make([slabs[1]], kind: .month, zoom: 1, scale: 2)
-        let side = try XCTUnwrap(single.fills.first { $0.part == .side }).path.boundingBox
-        let face = try XCTUnwrap(single.fills.first { $0.part == .face(.three) }).path.boundingBox
-        let thickness = ReliefLevel.thickness(.three, on: .month)
-        XCTAssertLessThanOrEqual(side.height, thickness + ReliefPaper.dayCorner(.month) + 0.01, "a band, not a plate")
-        XCTAssertLessThan(side.height, face.height / 2)
-        XCTAssertEqual(side.maxY, face.maxY + thickness, accuracy: 0.01, "the band under the face")
-        XCTAssertEqual(side.width, face.width, accuracy: 0.01)
-    }
-
-    // MARK: - The year: a handful of fills
-
-    /// The shadow image under a box smaller than its two caps is made smaller, never squeezed: no hard step in what shows around the box.
-    /// (A quarter of an hour on the iPad's week at one page across is about 11 pt high; squeezed, the caps met in a grey band with a
-    /// sharp edge.)
-    func testTheShadowOfAShortBoxIsSoft() throws {
-        for (width, height, level) in [(120, 11, .three), (120, 11, .one), (120, 22, .three), (20, 60, .three), (9, 9, .three), (120, 80, .three)]
-            as [(CGFloat, CGFloat, ReliefLevel)] {
-            let box = CGRect(x: 30, y: 30, width: width, height: height)
-            let size = CGSize(width: 180, height: 140)
-            let format = UIGraphicsImageRendererFormat()
-            format.scale = 2
-            format.opaque = true
-            format.preferredRange = .standard
-            let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
-                UIColor.white.setFill()
-                context.fill(CGRect(origin: .zero, size: size))
-                ReliefShadow.draw(context.cgContext, under: box, level: level, zoom: 1)
-            }
-            let drawn = bitmap(try XCTUnwrap(image.cgImage))
-            var steepest = 0, darkest = 255
-            let covered = CGRect(x: box.minX * 2, y: box.minY * 2, width: box.width * 2 + 1, height: box.height * 2 + 1)
-            for y in 1..<drawn.height {
-                for x in 1..<drawn.width where !covered.contains(CGPoint(x: x, y: y)) {
-                    let here = drawn.pixel(x, y).r
-                    darkest = min(darkest, here)
-                    steepest = max(steepest, abs(here - drawn.pixel(x - 1, y).r), abs(here - drawn.pixel(x, y - 1).r))
-                }
-            }
-            XCTAssertLessThan(darkest, 255, "\(width)×\(height): there is a shadow")
-            XCTAssertLessThanOrEqual(steepest, 8, "\(width)×\(height)")
+        let plan = ReliefSlabPlan.make(slabs, kind: .month, zoom: 1, scale: 2)
+        XCTAssertEqual(plan.shapes.map(\.thickness), [ReliefLevel.thickness(.one, on: .month), ReliefLevel.thickness(.three, on: .month)])
+        for (shape, slab) in zip(plan.shapes, slabs) {
+            let (face, band) = try XCTUnwrap(ReliefSlabPlan.geometry(cell: slab.cell, level: slab.level, kind: .month))
+            XCTAssertEqual(shape.outline, face.union(band), "no wider than the face")
         }
+
+        // Drawn: at the slab's left side, as high as the face's straight part, the pixel outside it is the paper with a breath of
+        // shadow, not the side's colour; under the face the side's colour is as tall as the thickness.
+        let day = DayKey(year: 2026, month: 10, day: 15)
+        let shape = plan.shapes[1]
+        let view = paper(try XCTUnwrap(PaperSpan.paperContent(of: layout)), relief: ReliefStyle(dayLevels: [day: .three]), visible: cells[1].insetBy(dx: -40, dy: -40))
+        let picture = try render(view)
+        let beside = pixel(picture, view, at: CGPoint(x: shape.outline.minX - 1.5, y: shape.outline.midY))
+        XCTAssertTrue(near(beside, ReliefPalette.paper, 12), "beside the face: \(beside)")
+        let rows = (0..<20).filter { near(pixel(picture, view, at: CGPoint(x: shape.outline.midX, y: shape.outline.maxY - 0.5 - CGFloat($0))), ReliefPalette.slabSide) }
+        XCTAssertEqual(CGFloat(rows.count), shape.thickness, accuracy: 1, "the band is as tall as the slab is thick: \(rows)")
     }
 
-    /// The year's slabs and grains are one path per part, a level and a colour, however many days: the shadow, the side, a face
-    /// per level, the light, the edge, a grain path per colour (a colour written two ways or a broken one counts once).
-    func testTheYearPlanHasOnePathPerPartAndColour() throws {
+    // MARK: - The year: a handful of pictures
+
+    /// The year's slabs need a picture for each level and each size of a cell in pixels, however many days there are, and the grains
+    /// one a colour (a colour written two ways or a broken one counts once).
+    func testTheYearNeedsFewPictures() throws {
         let layout = YearLayoutEngine.layout(YearLayoutInput(year: 2026, events: [], inkBottoms: [:], now: now))
         var levels: [DayKey: ReliefLevel] = [:]
         var summaries: [DayKey: YearDaySummary] = [:]
@@ -232,12 +205,29 @@ final class ReliefPaperTests: XCTestCase {
         let relief = ReliefStyle(dayLevels: levels, yearSummaries: summaries)
         let page = CGRect(origin: .zero, size: layout.size)
         let plan = ReliefPaper.yearPlan(layout, relief: relief, dirty: page, zoom: 0.5, scale: 2)
-        XCTAssertEqual(plan.fills.map(\.part), [.shadow, .side, .face(.one), .face(.two), .face(.three), .light, .edge,
-                                                .grain("#039be5"), .grain("#e67c73")])
+        XCTAssertEqual(plan.shapes.count, 300)
+        XCTAssertEqual(plan.grains.count, 300)
+        XCTAssertEqual(Set(plan.grains.map(\.color)), [0xff03_9be5, 0xffe6_7c73])
         XCTAssertEqual(ReliefPaper.yearSlabs(layout, relief: relief, dirty: page).count, 300)
         XCTAssertEqual(ReliefPaper.yearGrains(layout, relief: relief, dirty: page).count, 300, "150 days, two grains each")
+        // Zooms at which a cell is no whole number of pixels: two widths and two heights a level at most.
+        for zoom in [0.335, 0.5, 0.7731, 1.339] as [CGFloat] {
+            let plan = ReliefPaper.yearPlan(layout, relief: relief, dirty: page, zoom: zoom, scale: 2)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 2
+            var looks = Set<ReliefPicture.Look>(), grains = Set<ReliefPicture.Look>()
+            _ = UIGraphicsImageRenderer(size: CGSize(width: 20, height: 20), format: format).image { context in
+                context.cgContext.scaleBy(x: zoom, y: zoom)
+                let pixels = ReliefPixels(context.cgContext)
+                looks = Set(plan.looks(in: pixels).map(\.look))
+                grains = Set(plan.grainLooks(in: pixels).map(\.look))
+            }
+            XCTAssertLessThanOrEqual(looks.count, 3 * 2 * 2, "at \(zoom)")
+            XCTAssertGreaterThanOrEqual(looks.count, 3)
+            XCTAssertEqual(grains.count, 2)
+        }
         // At 0.3 × 2 (0.6 px per lu) no edge.
-        XCTAssertFalse(ReliefPaper.yearPlan(layout, relief: relief, dirty: page, zoom: 0.3, scale: 2).fills.contains { $0.part == .edge })
+        XCTAssertFalse(ReliefPaper.yearPlan(layout, relief: relief, dirty: page, zoom: 0.3, scale: 2).hasEdge)
     }
 
     // MARK: - The layers

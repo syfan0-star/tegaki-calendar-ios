@@ -329,11 +329,11 @@ final class ReliefEventsOnItemsTests: XCTestCase {
                     for (group, frame) in zip(groups, frames) {
                         XCTAssertTrue(group.rect.contains(frame), "the slab with its side")
                         let edge = (relief.increasedContrast ? ReliefPalette.increasedEdgeWidth : 0.5) / 2 / zoom
-                        XCTAssertEqual(frame.minX - group.rect.minX, edge, accuracy: 0.001, "half its edge")
-                        if content.kind == .week {
-                            let drop = CGFloat((relief.eventRelief[group.look.boxes[0].eventId]?.level ?? .one).rawValue + 2) / zoom
-                            XCTAssertGreaterThan(group.rect.maxY - frame.maxY, frame.height * zoom > 31 ? min(drop, 5.4 / zoom) - 0.01 : 0, "the shadow below it")
-                        }
+                        XCTAssertGreaterThanOrEqual(frame.minX - group.rect.minX, edge - 0.001, "half its edge")
+                        let level = group.look.boxes.first.flatMap { relief.eventRelief[$0.eventId]?.level } ?? .one
+                        let shade = content.kind == .week ? ReliefPaper.eventShade(frame: frame, level: level, kind: .week, zoom: zoom) : ReliefPaper.barShade(frame: frame, kind: .month)
+                        XCTAssertGreaterThanOrEqual(group.rect.maxY - frame.maxY, shade.reach, "the shadow below it")
+                        XCTAssertGreaterThanOrEqual(frame.minX - group.rect.minX, shade.side, "and beside it")
                         // The events of the group alone on clear ground, with 20 pt around their place.
                         let around = group.rect.insetBy(dx: -20 / zoom, dy: -20 / zoom), size = CGSize(width: around.width * zoom, height: around.height * zoom)
                         let place = group.rect.offsetBy(dx: -around.minX, dy: -around.minY).applying(CGAffineTransform(scaleX: zoom, y: zoom))
