@@ -256,6 +256,43 @@ final class MediaSyncTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: try XCTUnwrap(rig.store.fileURL(sha: remote.sha))), remote.data)
     }
 
+    /// The pictures the paper shows go before the original PDF (up to 20 MB), whose sha sorts first here: the other device's
+    /// paper is whole before the big file is sent. A photo pasted while a PDF is on its way goes before the next PDF.
+    func testThePicturesGoBeforeTheOriginalPDFs() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let order = (1...5).sorted { MediaFixtures.bodyData($0).sha < MediaFixtures.bodyData($1).sha }
+        let document = try rig.local(order[0], use: .pdf), second = try rig.local(order[1], use: .pdf)
+        let photo = try rig.local(order[2]), picture = try rig.local(order[3], use: .pdfPage)
+        try await rig.cloud.ensureZone()
+        rig.cloud.pause(.save)
+        sync.pageEdited(MediaFixtures.page(page, photos: [photo.sha], pdfs: [(img: picture.sha, doc: document.sha), (img: picture.sha, doc: second.sha)]))
+        for sent in 0..<4 {
+            try await Self.wait { rig.cloud.isPaused }
+            if sent == 2 {
+                let late = try rig.local(order[4])
+                sync.pageEdited(MediaFixtures.page("m1-2027-01", photos: [late.sha]))
+            }
+            rig.cloud.resume()
+            if sent < 3 { rig.cloud.pause(.save) }
+        }
+        await sync.waitUntilIdle()
+        let late = MediaFixtures.bodyData(order[4])
+        XCTAssertEqual(rig.cloud.savedNames, [photo.sha, picture.sha, document.sha, late.sha, second.sha].map(rig.name))
+        XCTAssertEqual(rig.cloud.records[rig.name(document.sha)]?.kind, "pdf")
+        for sha in [photo.sha, picture.sha, document.sha, late.sha, second.sha] { XCTAssertEqual(rig.store.phase(sha), .synced) }
+    }
+
+    /// Within the pictures (and within the originals) the order is the sha's, whatever order they were pasted in.
+    func testTwoPhotosGoInTheOrderOfTheirSha() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let bodies = try [1, 2].map { try rig.local($0) }.sorted { $0.sha > $1.sha }
+        sync.pageEdited(MediaFixtures.page(page, photos: bodies.map(\.sha)))
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.cloud.savedNames, bodies.map(\.sha).sorted().map(rig.name))
+    }
+
     func testAlreadyThereIsASuccess() async throws {
         let rig = MediaRig()
         let sync = rig.start()

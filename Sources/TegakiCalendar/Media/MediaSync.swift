@@ -861,8 +861,9 @@ final class MediaSync {
     private func sendLocal(_ start: Int, _ erase: Int) async {
         while epoch == start, eraseGeneration == erase, sendHold == .none,
               MediaRules.maySend(inkStatus: ink.status(), pendingZoneErase: store.pendingZoneErase) {
-            let queue = store.table.rows.filter { $0.value.phase == .local && store.hasBody($0.key) }.keys.sorted()
-            guard let sha = queue.first else { return }
+            // Read again after each one: a photo pasted while a PDF is on its way goes before the next PDF.
+            let queue = store.table.rows.filter { $0.value.phase == .local && store.hasBody($0.key) }
+            guard let sha = MediaRules.nextToSend(queue.mapValues(\.use)) else { return }
             guard await sendOne(sha, start, erase) else { return }
         }
     }

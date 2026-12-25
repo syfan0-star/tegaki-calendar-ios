@@ -259,6 +259,12 @@ enum MediaRules {
         return opened && (hasThumb || now - since >= closeTime)
     }
 
+    /// The next body to send of `waiting` (what each is used as): the pictures the paper shows (a photo, a PDF's page) before
+    /// the original PDFs (up to 20 MB), so the other device's paper is whole first; by sha within each.
+    static func nextToSend(_ waiting: [String: MediaUse]) -> String? {
+        waiting.min { ($0.value == .pdf ? 1 : 0, $0.key) < ($1.value == .pdf ? 1 : 0, $1.key) }?.key
+    }
+
     /// May photos be sent while the ink sync is in `inkStatus`? Not while the ink is out of quota (the ink goes first),
     /// another account is signed in, iCloud is not used, nor while an erase of the zone is still pending.
     static func maySend(inkStatus: SyncStatus, pendingZoneErase: Bool) -> Bool {
