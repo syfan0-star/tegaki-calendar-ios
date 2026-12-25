@@ -346,28 +346,28 @@ final class InkCanvasEraserWayTests: XCTestCase {
     /// began with the pen counts from when the tool became the eraser.
     /// Fails if the change were asked for the tool of now, or if the way stopped with the tool.
     func testTheToolChangesUnderTheTouch() async throws {
-        let rig = try await rig([crowded(w1116, count: 60)])
-        let all = ids(0..<60, on: w1116), places = try all.map { rig.content(try place($0, rig)) }
+        let rig = try await rig([crowded(w1116, count: 100)])
+        let all = ids(0..<100, on: w1116), places = try all.map { rig.content(try place($0, rig)) }
         begin(rig)
         let touch = StandInTouch(.pencil, on: rig.canvas)
         rig.recorder.touchesBegan([touch], with: event(touch, Array(places[0..<10])))
         update(rig, tool: pen)
-        rig.recorder.touchesMoved([touch], with: event(touch, Array(places[10..<30])))
-        rig.recorder.touchesEnded([touch], with: event(touch, [places[29]]))
-        lose(Array(all[0..<30]), on: rig)
-        XCTAssertEqual(rig.live, 30)
+        rig.recorder.touchesMoved([touch], with: event(touch, Array(places[10..<70])))
+        rig.recorder.touchesEnded([touch], with: event(touch, [places[69]]))
+        lose(Array(all[0..<70]), on: rig)
+        XCTAssertEqual(rig.live, 30, "the 60 after the change of the tool are on the way too")
         end(rig)
         XCTAssertTrue(rig.recorder.ways.isEmpty, "the pen in hand and the settle wait over: nothing is still to come")
         XCTAssertEqual(rig.canvas.drawing.strokes.count, 30)
 
         let later = StandInTouch(.pencil, on: rig.canvas)
-        rig.recorder.touchesBegan([later], with: event(later, [places[30]]))
+        rig.recorder.touchesBegan([later], with: event(later, [places[70]]))
         update(rig, tool: .eraser)
-        rig.recorder.touchesMoved([later], with: event(later, Array(places[50..<60])))
-        rig.recorder.touchesEnded([later], with: event(later, [places[59]]))
+        rig.recorder.touchesMoved([later], with: event(later, Array(places[90..<100])))
+        rig.recorder.touchesEnded([later], with: event(later, [places[99]]))
         let way = try XCTUnwrap(rig.recorder.ways.first)
-        XCTAssertFalse(way.passes([try place(all[30], rig)], half: 0))
-        XCTAssertTrue(way.passes([try place(all[55], rig)], half: 0))
+        XCTAssertFalse(way.passes([try place(all[70], rig)], half: 0))
+        XCTAssertTrue(way.passes([try place(all[95], rig)], half: 0))
     }
 
     /// Two fingers erase at once: both ways are kept while one is down and after both lifted; a touch UIKit cancels keeps the way it
