@@ -239,6 +239,68 @@ final class ReliefHitTests: XCTestCase {
         XCTAssertEqual(slab.paperRect, box.frame.offsetBy(dx: origin, dy: 0))
     }
 
+    // MARK: ‹ › and 「2 / 7」
+
+    /// Each month's grid of 42 days shows days of its neighbours too: a joined window has them on two pages, the card's list has them once.
+    /// › goes from day to day to the last one, over the months' borders, and never back.
+    func testAJoinedMonthsDaysAreEachOnceInTheOrderOfTime() throws {
+        let plan = SpanPlan(kind: .month, weekStart: .monday, deviceClass: .iPad11, orientation: .portrait)
+        let centreIndex = plan.index(containing: wednesday)
+        let pages: [any PageLayout] = (centreIndex - 1...centreIndex + 1).map {
+            let first = plan.firstDay(at: $0)
+            return MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: first.year, month: first.month), events: [], inkBottoms: [:], now: now))
+        }
+        func day(_ month: Int, _ day: Int) -> DayKey { DayKey(year: 2026, month: month, day: day) }
+        let held = [day(9, 8), day(9, 30), day(10, 2), day(10, 11), day(10, 27), day(10, 28), day(11, 1), day(11, 3), day(11, 14), day(12, 6)]
+        for shown in [day(10, 2), day(10, 28), day(11, 3)] {
+            XCTAssertGreaterThan(pages.filter { ($0 as? MonthPageLayout)?.dateLabels.contains { $0.day == shown } == true }.count, 1, "\(shown) is on two pages")
+        }
+        let span = SpanLayout(pages: pages, plan: plan, firstIndex: centreIndex - 1)
+        let steps = ReliefSteps.days(of: span, holding: ReliefDayMap(days: Set(held)))
+        XCTAssertEqual(steps, held.map { .day($0, pressed: nil) })
+        // As the reader does: from 10/2 to the end.
+        var state = FlipCardState()
+        state.open(ReliefCardOpening(subject: .day(day(10, 2), pressed: nil), source: .slab, steps: steps))
+        state.opened()
+        XCTAssertEqual(state.position?.index, 2)
+        XCTAssertEqual(state.position?.count, held.count)
+        for next in held.dropFirst(3) {
+            state.step(.next)
+            XCTAssertEqual(state.top, .day(next, pressed: nil))
+        }
+        XCTAssertNil(state.neighbour(.next), "the last one")
+        // One page: its own 42 days (10/28 is the first page's there, 9/8 and 11/14 on no cell of it).
+        XCTAssertEqual(ReliefSteps.days(of: pages[1], holding: ReliefDayMap(days: Set(held))),
+                       held.filter { $0 > day(9, 27) && $0 < day(11, 9) }.map { .day($0, pressed: nil) })
+    }
+
+    /// The year: its days with contents, the last one of December too; a week has no list of days.
+    func testAYearsDays() {
+        let year = YearLayoutEngine.layout(YearLayoutInput(year: 2026, events: [], inkBottoms: [:], now: now))
+        let held = [DayKey(year: 2026, month: 1, day: 1), wednesday, DayKey(year: 2026, month: 12, day: 31), DayKey(year: 2027, month: 1, day: 1)]
+        XCTAssertEqual(ReliefSteps.days(of: year, holding: ReliefDayMap(days: Set(held))), held.dropLast().map { .day($0, pressed: nil) })
+        let week = WeekLayoutEngine.layout(WeekLayoutInput(focus: wednesday, events: events, inkBottoms: [:], now: now))
+        XCTAssertEqual(ReliefSteps.days(of: week, holding: ReliefDayMap { _ in true }), [])
+    }
+
+    /// The events of a week or a day by their times: one that stands right of another comes before what is below the left one, and an event over
+    /// midnight (two boxes) once.
+    func testTheEventsAreInTheOrderOfTime() throws {
+        func event(_ id: String, _ day: DayKey, _ from: Int, _ to: Int) -> LayoutEvent {
+            LayoutEvent(id: id, title: id, allDay: false, start: at(day, from), end: at(day, to), colorHex: "#16a34a", calendarId: "c")
+        }
+        let next = wednesday.adding(days: 1)
+        let list = [event("late", wednesday, 15, 16), event("right", wednesday, 11, 13), event("left", wednesday, 10, 12),
+                    event("night", wednesday, 23, 26), event("morning", next, 9, 10)]
+        let week = WeekLayoutEngine.layout(WeekLayoutInput(focus: wednesday, events: list, inkBottoms: [:], now: now))
+        let boxes = Dictionary(week.timedBoxes.map { ($0.eventId, $0.frame) }, uniquingKeysWith: { a, _ in a })
+        XCTAssertGreaterThan(try XCTUnwrap(boxes["right"]).minX, try XCTUnwrap(boxes["late"]).minX, "it stands right of the later one")
+        XCTAssertEqual(week.timedBoxes.filter { $0.eventId == "night" }.count, 2, "one box a day")
+        XCTAssertEqual(ReliefSteps.events(of: week), ["left", "right", "late", "night", "morning"].map { .event($0) })
+        let day = DayLayoutEngine.layout(DayLayoutInput(day: wednesday, events: list, inkBottoms: [:], now: now))
+        XCTAssertEqual(ReliefSteps.events(of: day), ["left", "right", "late", "night"].map { .event($0) })
+    }
+
     /// A point that is not a number is paper and no slab.
     func testANonNumberPointIsPaper() {
         let week = WeekLayoutEngine.layout(WeekLayoutInput(focus: wednesday, events: events, inkBottoms: [:], now: now))

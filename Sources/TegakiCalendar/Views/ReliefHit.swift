@@ -278,3 +278,28 @@ enum ReliefTap {
         return nil
     }
 }
+
+/// The neighbours of a card on its page or in its joined window (§3.5: ‹ ›, a swipe and 「2 / 7」): in the order of time, each of them once.
+enum ReliefSteps {
+    /// The timed events of a week or a day. By their times, not by where their boxes stand: of two at one time the right one would come
+    /// after everything below the left one.
+    static func events(of page: any PageLayout) -> [ReliefCardSubject] {
+        var seen = Set<String>()
+        return page.timedBoxes.sorted { ($0.day, $0.startMinute, $0.column) < ($1.day, $1.startMinute, $1.column) }
+            .compactMap { seen.insert($0.eventId).inserted ? .event($0.eventId) : nil }
+    }
+
+    /// The days with contents of a month or a year. A month's grid also has the last and the first days of its neighbours, so in a joined
+    /// window a day is on two pages: twice in the list, › would go from the first place of it back to the days before.
+    static func days(of page: any PageLayout, holding days: ReliefDayMap) -> [ReliefCardSubject] {
+        var shown = Set<DayKey>()
+        for page in (page as? SpanLayout)?.pages ?? [page] {
+            if let month = page as? MonthPageLayout {
+                shown.formUnion(month.dateLabels.map(\.day))
+            } else if let year = page as? YearPageLayout {
+                shown.formUnion((0..<366).map { DayKey(year: year.year, month: 1, day: 1).adding(days: $0) }.filter { $0.year == year.year })
+            }
+        }
+        return shown.sorted().filter(days.hasContents).map { .day($0, pressed: nil) }
+    }
+}

@@ -5055,26 +5055,8 @@ extension CalendarRootScreen {
     private func reliefSteps(for subject: ReliefCardSubject, joined: Bool) -> [ReliefCardSubject] {
         guard let page = joined ? paths.span?.layout : layout else { return [] }
         switch subject {
-        case .event:
-            var seen = Set<String>()
-            return page.timedBoxes.sorted { ($0.frame.minX, $0.frame.minY) < ($1.frame.minX, $1.frame.minY) }
-                .compactMap { seen.insert($0.eventId).inserted ? .event($0.eventId) : nil }
-        case .day:
-            let days = reliefDays(joined: joined, every: true)
-            let pages = (page as? SpanLayout)?.pages ?? [page]
-            var out: [ReliefCardSubject] = []
-            for page in pages {
-                let keys: [DayKey]
-                if let month = page as? MonthPageLayout {
-                    keys = Array(Set(month.dateLabels.map(\.day))).sorted()
-                } else if let year = page as? YearPageLayout {
-                    keys = (0..<366).map { DayKey(year: year.year, month: 1, day: 1).adding(days: $0) }.filter { $0.year == year.year }
-                } else {
-                    keys = []
-                }
-                out += keys.filter(days.hasContents).map { .day($0, pressed: nil) }
-            }
-            return out
+        case .event: return ReliefSteps.events(of: page)
+        case .day: return ReliefSteps.days(of: page, holding: reliefDays(joined: joined, every: true))
         }
     }
 
