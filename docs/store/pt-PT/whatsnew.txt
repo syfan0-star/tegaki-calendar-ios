@@ -3,6 +3,8 @@
 • Um texto escrito no teclado pode ser inserido como “Etiqueta de texto”, semelhante a uma nota adesiva. Pode escolher entre 5 cores e 3 tamanhos de texto. Toque numa etiqueta para editar o texto.
 • Toque num item inserido e mantenha o dedo para o elevar; depois, mova-o (mantenha o dedo um pouco mais quando “Usar o dedo” estiver ativado). Com as pontas de seleção dos quatro cantos, muda o tamanho, e no menu do item pode apagá-lo. Depois de mover, redimensionar ou apagar um item, toque em “Desfazer” na parte de baixo do ecrã para voltar atrás. Na página do ano não é possível inserir nada.
 • As fotografias, os PDF e as etiquetas de texto são guardados apenas no seu dispositivo e no seu próprio iCloud, e ocupam espaço do seu armazenamento iCloud. O programador não os pode ver. A localização e outras informações de uma fotografia são removidas antes de ser guardada.
+• Agora pode mudar o calendário de um evento depois de o criar (Trabalho ou Família, por exemplo). Abra o evento, escolha um calendário na linha “Calendário” e toque em “Salvar”. Num evento repetido, o calendário muda para todos os eventos da série.
+• Ao apagar uma área grande de uma só vez com a borracha, por vezes os traços apagados voltavam a aparecer. Este problema foi corrigido.
 • Atualize tanto o iPad como o iPhone para esta versão. Num dispositivo com uma versão anterior, os itens inseridos não aparecem (não são apagados). Se escrever aí sem os ver, nesta versão a escrita aparecerá por cima das fotografias e de outros itens.
 
 As traduções foram feitas com IA e ainda não foram revistas por falantes nativos. Informe-nos sobre erros.
