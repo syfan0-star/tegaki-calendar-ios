@@ -10,16 +10,17 @@ import PDFKit
 // An untrusted PDF is parsed only here: when it is pasted and when the page shown is changed, before anything is saved,
 // off the main actor. The picture is drawn into a fixed 2,048 px `CGContext` (the memory is the pixels', not the page
 // size's). Each page drawn is timed: over 10 s it is given up (「この PDF は貼れません」). Drawing cannot be stopped
-// half-way, so the clock is read after each page; the caller shows the same frame and spinner as for photos once 1 s
-// has passed (`slowAfter`). Other devices only ever receive the pictures. Opening the PDF is Quick Look's.
+// half-way, so the clock is read after each page; the caller shows the same turning wheel as for photos once a
+// moment has passed (`slowAfter`). Other devices only ever receive the pictures. Opening the PDF is Quick Look's.
 
 enum PDFImport {
     /// The largest PDF (MP-4: 24.96 MB was refused, MP-5: 21.9 MB).
     static let maxBytes: Int64 = 20 * 1_048_576
     /// One page may take this long to draw; over it the PDF is refused.
     static let pageSeconds: TimeInterval = 10
-    /// After this long the caller shows the frame and the spinner on the paper (0q-66: by time, not by page size).
-    static let slowAfter: TimeInterval = 1
+    /// After this long an import, a photo's as a PDF's, shows the turning wheel where the paste will lie (0q-66: by time, not by
+    /// page size): long enough that a quick one shows none, short enough that nobody pastes again because nothing is seen.
+    static let slowAfter: TimeInterval = 0.4
     /// The page picture's long side.
     static let pictureSide: CGFloat = 2_048
     /// The thumbnails of 「表示するページ」's grid.
@@ -59,12 +60,14 @@ enum PDFImport {
         let pictureBody = try PhotoImport.write(try encodePicture(picture), ext: "jpg", use: .pdfPage, image: picture,
                                                 folders: folders)
         let sha: String
+        let wasHere: Bool
         do {
             sha = try PhotoImport.sha256(fileAt: url)
             let fm = FileManager.default
             try fm.createDirectory(at: folders.media, withIntermediateDirectories: true)
             let target = folders.bodyURL(sha: sha, ext: "pdf")
-            if !fm.fileExists(atPath: target.path) {
+            wasHere = fm.fileExists(atPath: target.path)
+            if !wasHere {
                 try fm.copyItem(at: url, to: target)
             }
             let thumbScale = MediaStore.thumbSide / CGFloat(max(picture.width, picture.height))
@@ -75,7 +78,8 @@ enum PDFImport {
         } catch {
             throw Failure.writeFailed
         }
-        let document17 = MediaImported(sha: sha, use: .pdf, ext: "pdf", bytes: bytes, w: 0, h: 0, pages: document.pageCount)
+        let document17 = MediaImported(sha: sha, use: .pdf, ext: "pdf", bytes: bytes, w: 0, h: 0, pages: document.pageCount,
+                                       wasHere: wasHere)
         return Imported(document: document17, picture: pictureBody, name: itemName(fileName), page: 1)
     }
 
@@ -142,27 +146,39 @@ enum PDFImport {
     /// Imports a picked PDF (a copy is made of a security-scoped URL) and takes both bodies into `store`.
     @MainActor
     static func importPDF(at url: URL, store: MediaStore) async throws -> Imported {
-        let folders = store.folders
-        let fileName = url.lastPathComponent
-        let imported = try await Task.detached(priority: .userInitiated) { () throws -> Imported in
-            let local = try PhotoImport.localCopy(of: url, folders: folders)
-            defer { try? FileManager.default.removeItem(at: local) }
-            return try importPDF(at: local, fileName: fileName, folders: folders)
-        }.value
+        let imported = try await readPDF(at: url, store: store)
         store.adopt(imported.document)
         store.adopt(imported.picture)
         return imported
     }
 
+    /// The same without the last step (as `PhotoImport.readPicture`): the caller keeps the two bodies or lets them go.
+    @MainActor
+    static func readPDF(at url: URL, store: MediaStore) async throws -> Imported {
+        let folders = store.folders
+        let fileName = url.lastPathComponent
+        return try await Task.detached(priority: .userInitiated) { () throws -> Imported in
+            let local = try PhotoImport.localCopy(of: url, folders: folders)
+            defer { try? FileManager.default.removeItem(at: local) }
+            return try importPDF(at: local, fileName: fileName, folders: folders)
+        }.value
+    }
+
     /// 「表示するページ」: the picture of `page` of the original `documentSha` (on this device), taken into `store`.
     @MainActor
     static func choosePage(documentSha: String, page: Int, store: MediaStore) async throws -> MediaImported {
-        guard let url = store.fileURL(sha: documentSha) else { throw Failure.refused }
-        let folders = store.folders
-        let picture = try await Task.detached(priority: .userInitiated) { () throws -> MediaImported in
-            try pagePicture(documentURL: url, page: page, folders: folders)
-        }.value
+        let picture = try await readPage(documentSha: documentSha, page: page, store: store)
         store.adopt(picture)
         return picture
+    }
+
+    /// The same without the last step.
+    @MainActor
+    static func readPage(documentSha: String, page: Int, store: MediaStore) async throws -> MediaImported {
+        guard let url = store.fileURL(sha: documentSha) else { throw Failure.refused }
+        let folders = store.folders
+        return try await Task.detached(priority: .userInitiated) { () throws -> MediaImported in
+            try pagePicture(documentURL: url, page: page, folders: folders)
+        }.value
     }
 }

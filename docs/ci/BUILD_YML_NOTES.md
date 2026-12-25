@@ -4248,13 +4248,14 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # size). It fails the step, and so the job, when a test failed, xcodebuild did not end with 0 or no test passed
       # (the class not there, or every case skipped), as N227's; its line "items UI (13-inch iPad): <p> passed, <s>
       # skipped, <f> failed (xcodebuild <status>), <n> s with the boot" is shots/items-ipad/result.txt and the
-      # step's Summary (§5.6's estimate: 6 on the iPad; V declares the number). After "Upload the date rows UI
-      # tests' log on the iPad (1.6.1)", so the steps of 1.5 and 1.6.1 run and read as before; if: !cancelled(),
-      # so it runs when an earlier step failed. timeout-minutes: 30 (§6.1; about 8-10 min: the boot, sim-quiet.sh
-      # with 240 s, 60 s, 6 tests). The second step uploads shots/items-ipad (the log, the app's output from the
-      # result bundle, the tests' screenshots, crash reports and result.txt) as the artifact items-ipad (7 days),
-      # if: always() on r17 as N227's upload (a cancelled job keeps its log), continue-on-error: true,
-      # timeout-minutes: 10. The job's limit stays 190 (§6.1: D1's full run measures it).
+      # step's Summary (§5.6's estimate: 7 on the iPad since the label sheet's test, 6 before it; V declares the
+      # number). After "Upload the date rows UI tests' log on the iPad (1.6.1)", so the steps of 1.5 and 1.6.1 run
+      # and read as before; if: !cancelled(), so it runs when an earlier step failed. timeout-minutes: 30 (§6.1;
+      # about 9-11 min: the boot, sim-quiet.sh with 240 s, 60 s, 7 tests; the 7th took 37 s on a local iPad). The
+      # second step uploads shots/items-ipad (the log, the app's output from the result bundle, the tests'
+      # screenshots, crash reports and result.txt) as the artifact items-ipad (7 days), if: always() on r17 as
+      # N227's upload (a cancelled job keeps its log), continue-on-error: true, timeout-minutes: 10. The job's limit
+      # stays 190 (§6.1: D1's full run measures it).
 ```
 
 ## N249 · job ui-tests · step "UI tests on an iPhone (the year page's tap, 1.0.1)": its grep of the log (after `# N249`) · new in 1.7 D1

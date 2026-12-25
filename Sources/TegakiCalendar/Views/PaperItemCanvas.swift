@@ -1,5 +1,6 @@
 import InkModel
 import Layout
+import PencilKit
 import SwiftUI
 import UIKit
 
@@ -179,9 +180,14 @@ enum PaperSeen {
         return CGRect(x: bounds.minX / zoom, y: bounds.minY / zoom, width: bounds.width / zoom, height: bounds.height / zoom)
     }
 
-    /// The canvas on the screen (the largest canvas container in the active scene's key window) and its zoom; nil before one
-    /// is laid out.
+    /// The paper on the screen (`canvas()`) and its zoom; nil before one is laid out.
     static func onScreen() -> (visible: CGRect, zoom: CGFloat)? {
+        guard let canvas = canvas(), let seen = visible(bounds: canvas.bounds, zoom: canvas.zoomScale) else { return nil }
+        return (seen, canvas.zoomScale)
+    }
+
+    /// The canvas on the screen: the largest canvas container's in the active scene's key window.
+    static func canvas() -> PKCanvasView? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
         guard let window = scene?.windows.first(where: \.isKeyWindow) ?? scene?.windows.first else { return nil }
@@ -199,7 +205,6 @@ enum PaperSeen {
             }
             stack.append(contentsOf: view.subviews)
         }
-        guard let canvas = best?.canvasView, let seen = visible(bounds: canvas.bounds, zoom: canvas.zoomScale) else { return nil }
-        return (seen, canvas.zoomScale)
+        return best?.canvasView
     }
 }

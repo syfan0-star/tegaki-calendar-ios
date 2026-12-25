@@ -123,7 +123,7 @@ final class PDFImportTests: XCTestCase {
     /// 0q-66: over 10 s for one page, the PDF is refused (the clock is read after the page is drawn).
     func testAPageOverTenSecondsIsRefused() throws {
         XCTAssertEqual(PDFImport.pageSeconds, 10)
-        XCTAssertEqual(PDFImport.slowAfter, 1)
+        XCTAssertEqual(PDFImport.slowAfter, 0.4)
         let folders = MediaFixtures.folders()
         let url = try write(MediaFixtures.pdf(pages: [CGSize(width: 200, height: 200)]), in: folders)
         let start = Date(timeIntervalSince1970: 1_000_000)

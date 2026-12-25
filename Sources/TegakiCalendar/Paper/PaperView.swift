@@ -280,6 +280,8 @@ final class PaperView: UIView {
                                                name: PaperItemsBoard.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(itemImageDidArrive(_:)),
                                                name: PaperItemImages.didArrive, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(itemImageDidArrive(_:)),
+                                               name: PaperItemImages.statusDidChange, object: nil)
         isOpaque = true
         backgroundColor = PaperPalette.paper
         contentMode = .redraw
@@ -323,10 +325,11 @@ final class PaperView: UIView {
         itemsDidChange(redrawing: false)
     }
 
-    /// 1.7 (§3.10): a picture arrived (`PaperItemImages.didArrive`, `MediaStore.imageDidArrive`): the item layers take it at
-    /// the next layout. The paper is not redrawn (`displayRequestCount` unchanged), and nothing happens without an item shown
-    /// or for a picture no item here shows. Posted on the main thread (the source's rule) it is taken at once; from another
-    /// thread it is taken on the main thread a moment later (UIKit and the stage are the main thread's).
+    /// 1.7 (§3.10): a picture arrived (`PaperItemImages.didArrive`, `MediaStore.imageDidArrive`), or the words of a frame
+    /// without one changed (`PaperItemImages.statusDidChange`): the item layers take it at the next layout. The paper is not
+    /// redrawn (`displayRequestCount` unchanged), and nothing happens without an item shown or for a picture no item here
+    /// shows. Posted on the main thread (the source's rule) it is taken at once; from another thread it is taken on the main
+    /// thread a moment later (UIKit and the stage are the main thread's).
     @objc private nonisolated func itemImageDidArrive(_ notification: Notification) {
         let sha = notification.userInfo?[PaperItemImages.shaKey] as? String
         if Thread.isMainThread {

@@ -70,6 +70,8 @@ struct MediaImported: Equatable, Sendable {
     var w: Int, h: Int
     /// A PDF's page count (0 for a picture).
     var pages: Int
+    /// The same bytes were on this device before the import: letting it go removes nothing (`MediaStore.letGo`).
+    var wasHere = false
 }
 
 /// One body's row of `state.json`.
@@ -80,12 +82,16 @@ struct MediaRow: Equatable, Sendable {
     var ext: String
     var bytes: Int64
     var w: Int64, h: Int64, pages: Int64
-    /// Fetches that found nothing in iCloud (`recordNotFound`) in a row, and when the next may run (ms).
+    /// Planned fetches that found nothing in iCloud (`recordNotFound`) in a row, and when the next is due (ms).
     var fetchAttempt: Int
     var nextFetchAt: Int64?
+    /// The first of these empty answers (ms), and whether the words are 「元の写真が iCloud にありません」 by now
+    /// (`MediaRules.saysNotInCloud`).
+    var emptySince: Int64?
+    var notInCloud: Bool
 
     init(phase: MediaPhase, use: MediaUse, ext: String = "", bytes: Int64 = 0, w: Int64 = 0, h: Int64 = 0, pages: Int64 = 0,
-         fetchAttempt: Int = 0, nextFetchAt: Int64? = nil) {
+         fetchAttempt: Int = 0, nextFetchAt: Int64? = nil, emptySince: Int64? = nil, notInCloud: Bool = false) {
         self.phase = phase
         self.use = use
         self.ext = ext
@@ -95,6 +101,16 @@ struct MediaRow: Equatable, Sendable {
         self.pages = pages
         self.fetchAttempt = fetchAttempt
         self.nextFetchAt = nextFetchAt
+        self.emptySince = emptySince
+        self.notInCloud = notInCloud
+    }
+
+    /// The empty answers count no more: iCloud has the body, it is here, or another account (or a new wait) begins.
+    mutating func forgetEmptyAnswers() {
+        fetchAttempt = 0
+        nextFetchAt = nil
+        emptySince = nil
+        notInCloud = false
     }
 
     /// No page points at it.
@@ -140,6 +156,10 @@ final class MediaStore {
     /// Posted on the main actor when a picture was decoded (or a thumbnail or a body arrived); `userInfo["sha"]` is its
     /// sha256. The paper draws again when one of its items shows it.
     static let imageDidArrive = Notification.Name("MediaStore.imageDidArrive")
+    /// Posted on the main actor when what is known of a sha without its picture changed: 「まだ届いていません」 became 「元の写真が
+    /// iCloud にありません」 or was taken back, or its thumbnail or its body is on this device now (perhaps not decoded yet).
+    /// `userInfo["sha"]` is its sha256. The paper takes the words, an open big view asks for the body again.
+    static let statusDidChange = Notification.Name("MediaStore.statusDidChange")
     /// The cache's limit (0q-61): 64 MB.
     nonisolated static let cacheLimit = 64 * 1024 * 1024
     /// The thumbnails' long side.
@@ -161,6 +181,8 @@ final class MediaStore {
     var bodyFetcher: ((String) async -> Bool)?
     /// How many decodes started (the tests count them: the paper's `draw` must never decode).
     private(set) var decodeCount = 0
+    /// How many times the table was written (the tests count them: an answer about many photos is one).
+    private(set) var saveCount = 0
     /// How many pictures are over the paper's window (0q-61). The paper's item layers ask at
     /// `PaperImageBudget.pixels(screenPixels:visibleItems:)` already; a caller that sets this gets the same share
     /// (`budgetedLongSide`, decision 6). 0 (not set): the caller's pixels decide.
@@ -190,6 +212,9 @@ final class MediaStore {
     /// thumbnail arrives (`storeThumb`) it is decoded at that size, and `imageDidArrive` follows once the picture is held
     /// (§3.10 rule (a)).
     private var awaitingFile: [String: CGFloat] = [:]
+    /// In `savingOnce`: the table is written at its end, when something asked for it.
+    private var savesLater = false
+    private var saveWanted = false
     private var memoryObserver: NSObjectProtocol?
 
     init(folders: MediaFolders) {
@@ -218,6 +243,8 @@ final class MediaStore {
     /// (`excludesFromBackup`; an orphan keeps the flag it had).
     func setRow(_ sha: String, _ row: MediaRow?) {
         guard MediaCloudSchema.isSha256(sha) else { return }
+        let said = isMissingInCloud(sha)
+        defer { if isMissingInCloud(sha) != said { postStatus(sha) } }
         if let row, row.phase != .deleted {
             table.rows[sha] = row
             if !row.isOrphan, let url = bodyURL(sha) {
@@ -240,16 +267,32 @@ final class MediaStore {
             setRow(sha, nil)
             return .deleted
         }
+        // Missing from now on: what earlier fetches found does not count.
+        if next == .missing { row.forgetEmptyAnswers() }
         row.phase = next
         if let ext = existingBodyExtension(sha) { row.ext = ext }
         setRow(sha, row)
         return next
     }
 
-    /// Fetched and not in iCloud (「元の写真が iCloud にありません」, `item.missingInCloud`).
+    /// Asked for long enough and not in iCloud (「元の写真が iCloud にありません」, `item.missingInCloud`): the first tries are
+    /// used up, 12 minutes after the first empty answer, or the body was opened later than that and was not there
+    /// (`MediaRules.saysNotInCloud`). Before: 「まだ届いていません」, because a page often comes before its photo.
     func isMissingInCloud(_ sha: String) -> Bool {
         guard let row = table.rows[sha] else { return false }
-        return row.phase == .missing && row.fetchAttempt > 0
+        return row.phase == .missing && row.notInCloud
+    }
+
+    /// The empty answers of every body count no more (another account's answers).
+    func forgetEmptyAnswers() {
+        for (sha, var row) in table.rows where row.fetchAttempt > 0 || row.notInCloud {
+            row.forgetEmptyAnswers()
+            setRow(sha, row)
+        }
+    }
+
+    private func postStatus(_ sha: String) {
+        NotificationCenter.default.post(name: MediaStore.statusDidChange, object: self, userInfo: [PaperItemImages.shaKey: sha])
     }
 
     /// Corrects what a body is used as (the scan reads it from the items).
@@ -313,8 +356,9 @@ final class MediaStore {
     }
 
     /// Takes in what an importer wrote: a new row `.local` (or a body that was `missing` / an orphan / gone comes back as
-    /// `referenced`); the sizes are written into the row.
-    func adopt(_ imported: MediaImported) {
+    /// `referenced`); the sizes are written into the row. `shown`: its small picture, decoded by the caller, held for the paper's
+    /// first ask, so that the item comes with its picture and not with an empty frame.
+    func adopt(_ imported: MediaImported, shown: CGImage? = nil) {
         var row = table.rows[imported.sha] ?? MediaRow(phase: .deleted, use: imported.use)
         row.use = imported.use
         row.ext = imported.ext
@@ -322,6 +366,7 @@ final class MediaStore {
         row.w = Int64(imported.w)
         row.h = Int64(imported.h)
         row.pages = Int64(imported.pages)
+        row.forgetEmptyAnswers()
         if row.phase == .missing {
             // The person pasted the same bytes this device was waiting for: the body is here, iCloud may not have it.
             row.phase = MediaRules.next(row.phase, .scanFoundBody, hasBody: true)
@@ -331,10 +376,29 @@ final class MediaStore {
         setRow(imported.sha, row)
         invalidate(imported.sha)
         forgetFailures(imported.sha)
+        if let shown {
+            cache.insert(shown, sha: imported.sha)
+            fromThumb.insert(imported.sha)
+        }
+    }
+
+    /// An import whose item did not go on a page (the page changed meanwhile): its files go again, so that nothing of it is sent
+    /// or kept. Bytes this device had before stay as they are; a page that waits for just these bytes gets them.
+    func letGo(_ imported: MediaImported) {
+        guard let row = table.rows[imported.sha] else {
+            if !imported.wasHere { removeFiles(imported.sha) }
+            return
+        }
+        if row.phase == .missing { adopt(imported) }
     }
 
     /// Writes the table (`state.json`, atomic). Failures are not fatal: the scan rebuilds the table from the pages.
     func save() {
+        guard !savesLater else {
+            saveWanted = true
+            return
+        }
+        saveCount += 1
         let fm = FileManager.default
         do {
             try fm.createDirectory(at: folders.media, withIntermediateDirectories: true)
@@ -342,6 +406,16 @@ final class MediaStore {
         } catch {
             // The next save writes it again.
         }
+    }
+
+    /// `changes` to many rows, and the table written once after them (an answer about 50 photos is one write).
+    func savingOnce(_ changes: () -> Void) {
+        savesLater = true
+        changes()
+        savesLater = false
+        guard saveWanted else { return }
+        saveWanted = false
+        save()
     }
 
     // MARK: - Files
@@ -380,7 +454,8 @@ final class MediaStore {
     }
 
     /// Moves a downloaded body into place (`<sha>.<ext>`, the extension read from its first bytes) and returns the
-    /// extension.
+    /// extension. The paper follows: a frame that waits for the picture gets it decoded (as in `storeThumb`), and a thumbnail
+    /// that stood in for the body is asked for again at its size (`statusDidChange`).
     @discardableResult
     func storeBody(from url: URL, sha: String) throws -> String {
         let ext = MediaStore.sniffExtension(url)
@@ -391,6 +466,8 @@ final class MediaStore {
         }
         invalidate(sha)
         forgetFailures(sha)
+        if let want = awaitingFile.removeValue(forKey: sha) { startDecode(sha, want: want) }
+        postStatus(sha)
         return ext
     }
 
@@ -404,6 +481,7 @@ final class MediaStore {
         if let want = awaitingFile.removeValue(forKey: sha) {
             startDecode(sha, want: want)
         }
+        postStatus(sha)
     }
 
     /// Removes the body and the thumbnail of one sha (its row is the caller's).
@@ -512,9 +590,8 @@ final class MediaStore {
     /// What the paper shows while `image` gives nil (decision 6): `.missingInCloud` and `.notArrived` only when known (no body
     /// and no thumbnail here), else `.loading`.
     func status(sha: String) -> PaperItemImageStatus {
-        if isMissingInCloud(sha) { return .missingInCloud }
-        if !hasBody(sha), !hasThumb(sha) { return .notArrived }
-        return .loading
+        if hasBody(sha) || hasThumb(sha) { return .loading }
+        return isMissingInCloud(sha) ? .missingInCloud : .notArrived
     }
 
     /// Drops every decoded picture (a memory warning, 「全て消す」).
@@ -698,6 +775,8 @@ final class MediaStore {
             case .deleted: continue
             }
             if let next = row.nextFetchAt { obj["nextFetchAt"] = next }
+            if let since = row.emptySince { obj["emptySince"] = since }
+            if row.notInCloud { obj["notInCloud"] = true }
             rows[sha] = obj
         }
         var top: [String: Any] = ["v": table.v, "rows": rows, "pendingZoneErase": table.pendingZoneErase, "quotaFull": table.quotaFull,
@@ -729,10 +808,18 @@ final class MediaStore {
             case "orphan": phase = .orphan(since: int64(obj["since"]) ?? 0, sent: (obj["sent"] as? Bool) ?? true)
             default: continue
             }
-            table.rows[sha] = MediaRow(phase: phase, use: use, ext: obj["ext"] as? String ?? "", bytes: int64(obj["bytes"]) ?? 0,
-                                       w: int64(obj["w"]) ?? 0, h: int64(obj["h"]) ?? 0, pages: int64(obj["pages"]) ?? 0,
-                                       fetchAttempt: (obj["fetchAttempt"] as? NSNumber)?.intValue ?? 0,
-                                       nextFetchAt: int64(obj["nextFetchAt"]))
+            var row = MediaRow(phase: phase, use: use, ext: obj["ext"] as? String ?? "", bytes: int64(obj["bytes"]) ?? 0,
+                               w: int64(obj["w"]) ?? 0, h: int64(obj["h"]) ?? 0, pages: int64(obj["pages"]) ?? 0,
+                               fetchAttempt: max((obj["fetchAttempt"] as? NSNumber)?.intValue ?? 0, 0),
+                               nextFetchAt: int64(obj["nextFetchAt"]), emptySince: int64(obj["emptySince"]),
+                               notInCloud: (obj["notInCloud"] as? Bool) ?? false)
+            if row.fetchAttempt > 0, row.emptySince == nil {
+                // An early build of 1.7 wrote it: its first wait was the hour, and one empty answer was enough for the words.
+                row.fetchAttempt += MediaRules.closeWaits.count
+                row.emptySince = 0
+                row.notInCloud = true
+            }
+            table.rows[sha] = row
         }
         return table
     }

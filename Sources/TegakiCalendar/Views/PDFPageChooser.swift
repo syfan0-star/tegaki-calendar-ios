@@ -23,6 +23,12 @@ enum PDFPageChooserLogic {
         L.format("pdf.pages.page", L.count(page))
     }
 
+    /// The caption as it is shown: at the accessibility sizes the number alone (the words would break in a cell); VoiceOver
+    /// always reads `caption`.
+    static func shownCaption(_ page: Int, large: Bool) -> String {
+        large ? L.count(page) : caption(page)
+    }
+
     // The accessibility identifiers (§7.1: `pdf.pages.*`).
     static let gridIdentifier = "pdf.pages.grid"
     static let cancelIdentifier = "pdf.pages.cancel"
@@ -122,6 +128,8 @@ struct PDFPageChooser: View {
     /// 「キャンセル」, or the page shown now.
     let onCancel: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private let columns = [GridItem(.adaptive(minimum: 104, maximum: 160), spacing: 16)]
 
     var body: some View {
@@ -173,7 +181,7 @@ struct PDFPageChooser: View {
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
                             .strokeBorder(shown ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: shown ? 3 : 1)
                     )
-                Text(PDFPageChooserLogic.caption(page))
+                Text(PDFPageChooserLogic.shownCaption(page, large: dynamicTypeSize.isAccessibilitySize))
                     .font(.footnote)
                     .foregroundStyle(shown ? Color.accentColor : Color.primary)
             }

@@ -75,18 +75,25 @@ struct PaperItemPasteTarget: Equatable {
     var zoom: CGFloat
 }
 
-/// The importers the paste uses (the media store's, `PhotoImport` and `PDFImport`; the tests pass their own).
+/// The importers the paste uses (the media store's, `PhotoImport` and `PDFImport`; the tests pass their own). What they read is
+/// the app's (and goes to iCloud) only once the controller keeps it: the page may have changed while it was read.
 @MainActor
 protocol PaperItemImporting: AnyObject {
     func picture(at url: URL, origin: PhotoImport.Origin, copy: Bool) async throws -> MediaImported
     func pdf(at url: URL) async throws -> PDFImport.Imported
     func pdfPage(documentSha: String, page: Int) async throws -> MediaImported
+    /// Its item goes on the page now.
+    func keep(_ bodies: [MediaImported])
+    /// It has no item: nothing of it stays.
+    func letGo(_ bodies: [MediaImported])
 }
 
 /// The app's importers, into `MediaStore.shared`.
 @MainActor
 final class PaperItemMediaImporter: PaperItemImporting {
     let store: MediaStore
+    /// The small picture of what was read and is not kept yet, by its sha (`MediaStore.adopt(_:shown:)`).
+    private var small: [String: CGImage] = [:]
 
     /// `store` nil: `MediaStore.shared`.
     init(store: MediaStore? = nil) {
@@ -94,15 +101,37 @@ final class PaperItemMediaImporter: PaperItemImporting {
     }
 
     func picture(at url: URL, origin: PhotoImport.Origin, copy: Bool) async throws -> MediaImported {
-        try await PhotoImport.importPicture(at: url, store: store, copy: copy, origin: origin)
+        let read = try await PhotoImport.readPicture(at: url, store: store, copy: copy, origin: origin)
+        await readSmall(read.sha)
+        return read
     }
 
     func pdf(at url: URL) async throws -> PDFImport.Imported {
-        try await PDFImport.importPDF(at: url, store: store)
+        let read = try await PDFImport.readPDF(at: url, store: store)
+        await readSmall(read.picture.sha)
+        return read
     }
 
     func pdfPage(documentSha: String, page: Int) async throws -> MediaImported {
-        try await PDFImport.choosePage(documentSha: documentSha, page: page, store: store)
+        let read = try await PDFImport.readPage(documentSha: documentSha, page: page, store: store)
+        await readSmall(read.sha)
+        return read
+    }
+
+    func keep(_ bodies: [MediaImported]) {
+        for body in bodies { store.adopt(body, shown: small.removeValue(forKey: body.sha)) }
+    }
+
+    func letGo(_ bodies: [MediaImported]) {
+        for body in bodies {
+            small[body.sha] = nil
+            store.letGo(body)
+        }
+    }
+
+    /// The thumbnail the import has just written, decoded off the main actor.
+    private func readSmall(_ sha: String) async {
+        small[sha] = await MediaStore.decodeOffMain(url: store.folders.thumbURL(sha: sha), longSide: PaperImageBudget.thumbnailPixels)
     }
 }
 
@@ -120,6 +149,18 @@ final class PaperItemDragController: ObservableObject {
     static let pasteShare: CGFloat = 0.4
     /// The step between the pictures of one paste (pt on the screen, right and down).
     static let pasteStep: CGFloat = 20
+    /// While a paste is on its way 「貼る」 starts no second one, but no longer than this (s): a photo the picker cannot get from
+    /// iCloud must not take the button away for good.
+    static let importHold: TimeInterval = 20
+    /// A sheet asked for that has not come up after this long (s) never will: something else (the menu of 「貼る」, an alert) was
+    /// still coming up or closing, and UIKit refused the sheet or took it away with the other one (`watchPresentation`).
+    static let presentationWait: TimeInterval = 1
+    /// A sheet that left the screen after less than this (s) went with the menu under it and comes again.
+    static let sheetSettles: TimeInterval = 2
+    /// The time for a person's own closing of a sheet to be told (s; `presentationGone`).
+    static let sheetGone: TimeInterval = 0.3
+    /// A sheet that was closed is off the screen after this long (s) at the latest (`sheetOnScreen`).
+    static let sheetLeaves: TimeInterval = 1.5
     /// A finger's tap on an item while 「指でも書く」 writes (`tapAfterInk`): how long the day page's tap waits for its ink (s), and
     /// each further wait for ink still on its way (at most `inkTapWaits` in all).
     static let inkTapWait: TimeInterval = 0.35
@@ -191,6 +232,17 @@ final class PaperItemDragController: ObservableObject {
         var undoable = false
         var active = false
         var presenting = false
+        /// 「貼る」 shows the wheel: a paste is on its way and its sign is up (`importSign`), no second one starts now.
+        var pasteBusy = false
+        /// The sign's place is not on the screen: it stands at the bottom, where the notices appear.
+        var importNotice = false
+    }
+
+    /// The sign with the turning wheel of a paste that takes longer than a moment (`PDFImport.slowAfter`, §3.19): the page the
+    /// paste goes to and the middle of its place there (the page's paper units); without a place the sign stands at the bottom.
+    struct ImportSign: Equatable {
+        var pageId: String
+        var place: CGPoint?
     }
 
     @Published private(set) var selection: Selection?
@@ -199,12 +251,31 @@ final class PaperItemDragController: ObservableObject {
     @Published private(set) var lifted = false
     /// How the paper lies on the screen (the canvas's `.overlay`), for the handles and the menu.
     @Published private(set) var geometry: EventOverlayGeometry?
+    /// The size of the views over the canvas (`PaperItemOverlayHook`): with `geometry` it says whether an item is on the screen.
+    var overlaySize: CGSize?
+    /// The selected item (or the menu's) that was seen on the screen: once the paper has carried it away, both go.
+    private var seenItem: String?
     /// The sheet or the big view to present (the views set it back to nil when it closes: `dismissPresentation()`).
+    /// While it is set the canvas's press is off, so it never stays set without a sheet on the screen (`watchPresentation`).
     @Published var presentation: PaperItemPresentation? {
-        didSet { refreshMirror() }
+        didSet {
+            if oldValue?.id != presentation?.id {
+                sheetRetried = false
+                watchPresentation(after: Self.presentationWait)
+            }
+            refreshMirror()
+        }
     }
-    /// A paste is importing (the views may show a spinner after `PDFImport.slowAfter`).
+    /// Which view presents the sheets (its identity, `PaperItemSheetsHook`). Once UIKit has refused a sheet, SwiftUI's presenter
+    /// of that view brings none any more, not even after `presentation` went back to nil: a new view takes over.
+    @Published private(set) var sheetHost = 0
+    /// The sheet on the screen, from its first to its last frame (its id): the ring and the handles are not drawn meanwhile —
+    /// with the keyboard up the canvas behind is shorter and shows the paper elsewhere than the overlay knows.
+    @Published private(set) var sheetOnScreen: String?
+    /// A paste is on its way: the photo picker hands its photos over (`pickBegan`), or an import runs.
     @Published private(set) var importing = false
+    /// What the views show of it once it takes longer than a moment (nil: nothing); it goes with the item or the notice.
+    @Published private(set) var importSign: ImportSign?
     @Published private(set) var mirror = Mirror()
     /// VoiceOver's 「削除」 of an item waits for its confirmation (§3.13, 1.5's E-1): the views ask, then call
     /// `confirmSpokenDelete()` or `cancelSpokenDelete()`.
@@ -290,6 +361,11 @@ final class PaperItemDragController: ObservableObject {
     private var selectionTimer: EventDragTimer?
     /// The read-only notice that follows the label sheet's close (`labelChangeBlocked`).
     private var blockedNoticeTimer: EventDragTimer?
+    /// Runs until the sheet asked for came up (`watchPresentation`), then until it has settled.
+    private var presentationTimer: EventDragTimer?
+    /// The sheet asked for is not asked for again: it was already, or it has stood on the screen for `sheetSettles`.
+    private var sheetRetried = false
+    private var sheetLeavesTimer: EventDragTimer?
     private var inkCount = 0
     /// `inkCount` when a stroke last began (`penDown`): the same number means its ink is not here yet. nil: known to be here.
     private var inkAtPenDown: Int?
@@ -298,24 +374,38 @@ final class PaperItemDragController: ObservableObject {
     private var inkTapTimer: EventDragTimer?
     /// Where a new label goes: the paper seen when its sheet opened (`newLabel`), and the page's x then.
     private var labelTarget: (target: PaperItemPasteTarget, x: CGFloat)?
-    private var pasteGeneration = 0
+    /// The pastes on their way: picks whose photos the picker still hands over, and imports (they run one after another).
+    private var picks = 0
+    private var imports = 0
+    private var lastImport: Task<Void, Never>?
+    /// The page and the paper the import that runs goes to (nil while the picker hands over), and how many it has added.
+    private var importTarget: PaperItemPasteTarget?
+    private var importStep = 0
+    private var importSignTimer: EventDragTimer?
+    private var importHoldTimer: EventDragTimer?
+    /// 「貼る」 waits for the paste on its way (`importHold`).
+    private var importHeld = false
+    /// The overlay over the canvas does not see the sign's place (`importSignSeen`).
+    private var importSignAway = false
 
     private let clock: any EventDragClock
     private let haptics: any EventHapticsPlaying
     private let importer: any PaperItemImporting
+    private let announcer: any EventAnnouncing
     private let makeId: () -> String
     private let deviceId: @MainActor () -> String?
 
     /// - Parameters: `clock` nil = the main queue's; `haptics` nil = `EventHaptics()` (silent in screenshot mode);
-    ///   `importer` nil = the media store's; `makeId` a new lower-case UUID (K-10); `deviceId` nil = this device's
+    ///   `importer` nil = the media store's; `announcer` nil = VoiceOver's; `makeId` a new lower-case UUID (K-10); `deviceId` nil = this device's
     ///   `identifierForVendor` (the items' `dev`).
     init(board: PaperItemsBoard? = nil, clock: (any EventDragClock)? = nil, haptics: (any EventHapticsPlaying)? = nil,
-         importer: (any PaperItemImporting)? = nil, makeId: @escaping () -> String = { UUID().uuidString.lowercased() },
-         deviceId: (@MainActor () -> String?)? = nil) {
+         importer: (any PaperItemImporting)? = nil, announcer: (any EventAnnouncing)? = nil,
+         makeId: @escaping () -> String = { UUID().uuidString.lowercased() }, deviceId: (@MainActor () -> String?)? = nil) {
         self.board = board ?? .shared
         self.clock = clock ?? EventDragMainClock()
         self.haptics = haptics ?? EventHaptics()
         self.importer = importer ?? PaperItemMediaImporter()
+        self.announcer = announcer ?? EventVoiceAnnouncer()
         self.makeId = makeId
         self.deviceId = deviceId ?? { UIDevice.current.identifierForVendor?.uuidString }
     }
@@ -407,6 +497,7 @@ final class PaperItemDragController: ObservableObject {
                 putBack()
             }
             self.geometry = geometry
+            letGoOfTheUnseen()
         case .pressStrokes, .paperApplied, .palmRefused:
             break
         }
@@ -735,6 +826,55 @@ final class PaperItemDragController: ObservableObject {
     /// The views closed what they presented.
     func dismissPresentation() {
         presentation = nil
+        guard let leaving = sheetOnScreen else { return }
+        sheetLeavesTimer?.cancel()
+        sheetLeavesTimer = clock.schedule(after: Self.sheetLeaves) { [weak self] in self?.presentationGone(leaving) }
+    }
+
+    /// The sheet of `id` is on the screen (`PaperItemSheetPresence`).
+    func presentationAppeared(_ id: String) {
+        guard presentation?.id == id else { return }
+        sheetLeavesTimer?.cancel()
+        sheetLeavesTimer = nil
+        if sheetOnScreen != id { sheetOnScreen = id }
+        presentationTimer?.cancel()
+        presentationTimer = clock.schedule(after: Self.sheetSettles) { [weak self] in
+            self?.presentationTimer = nil
+            self?.sheetRetried = true
+        }
+    }
+
+    /// The sheet of `id` has left the screen. Nobody closed it when `presentation` is still set a moment later: it had come up on
+    /// the menu of 「貼る」 that was closing, and went with it.
+    func presentationGone(_ id: String) {
+        guard sheetOnScreen == id else { return }
+        sheetLeavesTimer?.cancel()
+        sheetLeavesTimer = nil
+        sheetOnScreen = nil
+        watchPresentation(after: Self.sheetGone)
+    }
+
+    /// The sheet asked for has `wait` to come up. One that did not is asked for once more from a new view (what was in its way has
+    /// gone by then); if that brings none either, or it had stood for a while, it is given up.
+    private func watchPresentation(after wait: TimeInterval) {
+        presentationTimer?.cancel()
+        presentationTimer = nil
+        guard let id = presentation?.id else { return }
+        presentationTimer = clock.schedule(after: wait) { [weak self] in
+            guard let self else { return }
+            // One more turn first: after a main thread that stood still the sheet may be about to come.
+            self.presentationTimer = self.clock.schedule(after: 0.1) { [weak self] in
+                guard let self, self.presentation?.id == id else { return }
+                self.presentationTimer = nil
+                self.sheetHost += 1
+                if self.sheetRetried {
+                    self.presentation = nil
+                } else {
+                    self.sheetRetried = true
+                    self.watchPresentation(after: Self.presentationWait)
+                }
+            }
+        }
     }
 
     // MARK: - The menu (§3.1 row 14)
@@ -762,7 +902,7 @@ final class PaperItemDragController: ObservableObject {
         refreshMirror()
     }
 
-    /// The menu goes without a choice (a tap outside, a scroll).
+    /// The menu goes without a choice.
     func dismissMenu() {
         hideMenu()
         refreshMirror()
@@ -862,8 +1002,12 @@ final class PaperItemDragController: ObservableObject {
             }
             let newId = self.makeId()
             let now = self.nowMs
-            guard let old = self.storedJSON(pageId: pageId, id: item.id),
-                  let page = self.write(pageId, { PaperItemEdit.replace(id: item.id, newId: newId, in: $0, now: now) { obj in
+            guard let old = self.storedJSON(pageId: pageId, id: item.id) else {
+                self.importer.letGo([picture]) // the item was deleted meanwhile
+                return
+            }
+            self.importer.keep([picture])
+            guard let page = self.write(pageId, { PaperItemEdit.replace(id: item.id, newId: newId, in: $0, now: now) { obj in
                       obj["img"] = .string(picture.sha)
                       obj["page"] = .number(Double(number))
                       obj["iw"] = .number(Double(picture.w))
@@ -897,7 +1041,14 @@ final class PaperItemDragController: ObservableObject {
     /// The press of 「貼る」 (`PasteMenuButton.press`, §3.1 rows 5 and 6, §3.14), in `PasteMenuLogic.press`'s order: the year
     /// page shows its toast (whatever the subscription), read only asks for the purchase (`.draw`), a full page shows its
     /// toast (`PasteRefusal.toastText`); none of them opens the menu. Read only with no page under the paper yet asks too.
+    /// While a paste is on its way the press says so (「取り込んでいます…」) and opens no menu either: a second press is most often
+    /// a person who saw nothing happen (`importHold`: not for ever).
     func pastePress() -> PastePress {
+        // The button was reached, so no sheet covers it: one still asked for never came up.
+        if presentation != nil {
+            presentation = nil
+            sheetHost += 1
+        }
         guard let target = pasteTarget(), let frame = pageFrame(target.pageId) else {
             guard !readOnly else {
                 onEffect(.blocked(PasteRefusal.gatedAction))
@@ -905,10 +1056,14 @@ final class PaperItemDragController: ObservableObject {
             }
             return .menu
         }
-        let press = PasteMenuLogic.press(kind: frame.layout.kind, canEdit: !readOnly, room: readOnly ? 0 : pasteRoom())
+        var press = PasteMenuLogic.press(kind: frame.layout.kind, canEdit: !readOnly, room: readOnly ? 0 : pasteRoom())
+        if press == .menu, importHeld { press = .refuse(.importing) }
         if case .refuse(let refusal) = press {
             if refusal == .readOnly { onEffect(.blocked(PasteRefusal.gatedAction)) }
-            if let text = refusal.toastText { onEffect(.toast(text, isError: false, undo: nil)) }
+            // While the notice at the bottom says the same (`PaperImportNotice`), no toast doubles it.
+            let said = refusal == .importing && mirror.importNotice
+            if let text = refusal.toastText, !said { onEffect(.toast(text, isError: false, undo: nil)) }
+            if refusal == .importing, let text = refusal.toastText { announcer.announce(text) }
         }
         return press
     }
@@ -923,6 +1078,8 @@ final class PaperItemDragController: ObservableObject {
     /// file (`.file`: a security-scoped URL, copied). Up to the page's room (30 items); the rest is told. `pickerSkipped`:
     /// photos the picker chose beyond the room and did not load; `pickerFailed`: photos it could not hand over.
     func pastePictures(_ urls: [URL], origin: PhotoImport.Origin, copy: Bool, pickerSkipped: Int = 0, pickerFailed: Int = 0) {
+        // The picker has handed over (`pickBegan`); after the import below began, so the sign and the button stay as they are.
+        defer { if origin == .picker { pickEnded() } }
         guard !urls.isEmpty else {
             if pickerSkipped > 0 {
                 let text = pasteRoom() > 0 ? PasteMenuLogic.skippedText(pickerSkipped) : L.text("paste.full")
@@ -945,14 +1102,11 @@ final class PaperItemDragController: ObservableObject {
         let taken = Array(urls.prefix(room))
         let skipped = urls.count - taken.count + max(0, pickerSkipped)
         if origin == .picker, !copy { urls.dropFirst(taken.count).forEach { try? FileManager.default.removeItem(at: $0) } }
-        pasteGeneration += 1
-        let generation = pasteGeneration
-        importing = true
-        Task { @MainActor [weak self] in
-            guard let self else { return }
+        runImport(to: target) { controller in
             var added: [String] = []
             var failure: String? = pickerFailed > 0 ? L.text("import.photoFailed") : nil
             var notAdded = 0
+            var full = 0
             var lastPage: InkPage?
             var done = 0
             defer {
@@ -966,27 +1120,34 @@ final class PaperItemDragController: ObservableObject {
                 }
                 let imported: MediaImported
                 do {
-                    imported = try await self.importer.picture(at: url, origin: origin, copy: copy)
+                    imported = try await controller.importer.picture(at: url, origin: origin, copy: copy)
                 } catch {
                     failure = (error as? PhotoImport.Failure) == .tooLarge ? L.text("import.imageTooLarge") : L.text("import.photoFailed")
                     continue
                 }
                 // §3.5: the heading's page changed meanwhile (K-3): what is not added yet is not added.
-                guard generation == self.pasteGeneration, self.pasteTarget()?.pageId == target.pageId else {
+                guard controller.pasteTarget()?.pageId == target.pageId else {
+                    controller.importer.letGo([imported])
                     notAdded = taken.count - index
                     break
                 }
                 let size = CGSize(width: max(1, imported.w), height: max(1, imported.h))
-                guard let item = self.newItem(kind: .photo, size: size, target: target, step: added.count, configure: { item in
+                let made = controller.newItem(kind: .photo, size: size, target: target, step: added.count, configure: { item in
                     item.img = imported.sha
                     item.iw = imported.w
                     item.ih = imported.h
                     item.ib = Int(imported.bytes)
-                }), let page = self.add(item, to: target.pageId) else { continue }
+                })
+                guard let page = controller.add(made, with: [imported], to: target.pageId), let item = made else {
+                    full += 1
+                    continue
+                }
                 added.append(item.id)
                 lastPage = page
+                controller.importStep = added.count
+                controller.placeImportSign()
             }
-            self.endPaste(target: target, added: added, lastPage: lastPage, skipped: skipped, notAdded: notAdded, failure: failure)
+            controller.endPaste(target: target, added: added, lastPage: lastPage, skipped: skipped + full, notAdded: notAdded, failure: failure)
         }
     }
 
@@ -1002,28 +1163,25 @@ final class PaperItemDragController: ObservableObject {
             onEffect(.toast(L.text("paste.full"), isError: false, undo: nil))
             return
         }
-        pasteGeneration += 1
-        let generation = pasteGeneration
-        importing = true
-        Task { @MainActor [weak self] in
-            guard let self else { return }
+        runImport(to: target) { controller in
             let imported: PDFImport.Imported
             do {
-                imported = try await self.importer.pdf(at: url)
+                imported = try await controller.importer.pdf(at: url)
             } catch {
                 let text = (error as? PDFImport.Failure) == .tooLarge ? L.text("import.pdfTooLarge") : L.text("import.pdfRefused")
-                self.endPaste(target: target, added: [], lastPage: nil, skipped: 0, notAdded: 0, failure: text)
+                controller.endPaste(target: target, added: [], lastPage: nil, skipped: 0, notAdded: 0, failure: text)
                 return
             }
-            guard generation == self.pasteGeneration, self.pasteTarget()?.pageId == target.pageId else {
-                self.endPaste(target: target, added: [], lastPage: nil, skipped: 0, notAdded: 1, failure: nil)
+            guard controller.pasteTarget()?.pageId == target.pageId else {
+                controller.importer.letGo([imported.document, imported.picture])
+                controller.endPaste(target: target, added: [], lastPage: nil, skipped: 0, notAdded: 1, failure: nil)
                 return
             }
             let picture = imported.picture
             let size = CGSize(width: max(1, picture.w), height: max(1, picture.h))
             var added: [String] = []
             var lastPage: InkPage?
-            if let item = self.newItem(kind: .pdf, size: size, target: target, step: 0, configure: { item in
+            let made = controller.newItem(kind: .pdf, size: size, target: target, step: 0, configure: { item in
                 item.img = picture.sha
                 item.iw = picture.w
                 item.ih = picture.h
@@ -1033,12 +1191,114 @@ final class PaperItemDragController: ObservableObject {
                 item.page = imported.page
                 item.pages = max(1, imported.document.pages)
                 item.name = String(imported.name.prefix(PaperItem.maxNameLength))
-            }), let page = self.add(item, to: target.pageId) {
+            })
+            if let page = controller.add(made, with: [imported.document, picture], to: target.pageId), let item = made {
                 added.append(item.id)
                 lastPage = page
             }
-            self.endPaste(target: target, added: added, lastPage: lastPage, skipped: 0, notAdded: 0, failure: nil)
+            controller.endPaste(target: target, added: added, lastPage: lastPage, skipped: added.isEmpty ? 1 : 0, notAdded: 0, failure: nil)
         }
+    }
+
+    // MARK: A paste on its way (§3.19)
+
+    /// Photos were chosen: the picker hands them over one by one (a photo that is only in iCloud is fetched first), then
+    /// `pastePictures(origin: .picker)` comes with what came.
+    func pickBegan() {
+        picks += 1
+        importsChanged()
+    }
+
+    private func pickEnded() {
+        guard picks > 0 else { return }
+        picks -= 1
+        importsChanged()
+    }
+
+    /// Runs `work` after the imports that run already (one at a time: a decoded photo is big), as an import to `target`.
+    private func runImport(to target: PaperItemPasteTarget, _ work: @escaping @MainActor (PaperItemDragController) async -> Void) {
+        imports += 1
+        if importTarget == nil { importTarget = target }
+        importsChanged()
+        placeImportSign()
+        let before = lastImport
+        lastImport = Task { @MainActor [weak self] in
+            await before?.value
+            guard let self else { return }
+            self.importTarget = target
+            self.importStep = 0
+            self.placeImportSign()
+            await work(self)
+            self.imports -= 1
+            self.importTarget = nil
+            self.importsChanged()
+        }
+    }
+
+    /// The first paste on its way starts the two clocks (the sign's, the button's); the last one that ended stops them and takes
+    /// the sign away.
+    private func importsChanged() {
+        let now = picks + imports > 0
+        guard now != importing else { return }
+        importing = now
+        importHeld = now
+        importSignTimer?.cancel()
+        importSignTimer = nil
+        importHoldTimer?.cancel()
+        importHoldTimer = nil
+        if now {
+            importSignTimer = clock.schedule(after: PDFImport.slowAfter) { [weak self] in
+                guard let self, self.importing else { return }
+                self.importSignTimer = nil
+                self.placeImportSign(show: true)
+                self.announcer.announce(L.text("import.progress.reading"))
+                self.refreshMirror()
+            }
+            importHoldTimer = clock.schedule(after: Self.importHold) { [weak self] in
+                guard let self else { return }
+                self.importHoldTimer = nil
+                self.importHeld = false
+                self.refreshMirror()
+            }
+        } else {
+            importTarget = nil
+            importStep = 0
+            importSignAway = false
+            if importSign != nil { importSign = nil }
+        }
+        refreshMirror()
+    }
+
+    /// Puts the sign (once it shows) where the next item will lie: the middle of the paper seen when the import began, 20 pt on
+    /// for each photo already there; while the picker still hands over, the middle of the paper seen now.
+    private func placeImportSign(show: Bool = false) {
+        guard show || importSign != nil, let target = importTarget ?? pasteTarget() else {
+            if show { importSign = ImportSign(pageId: "", place: nil) }
+            return
+        }
+        let sign = ImportSign(pageId: target.pageId, place: pasteMiddle(target: target, step: importStep))
+        if importSign != sign { importSign = sign }
+    }
+
+    /// The middle of the place a square paste gets on `target`'s page (its paper units); nil where nothing can be pasted.
+    private func pasteMiddle(target: PaperItemPasteTarget, step: Int) -> CGPoint? {
+        guard let frame = pageFrame(target.pageId),
+              let placed = pastePlacement(CGSize(width: 1, height: 1), target: target, step: step, exact: false) else { return nil }
+        let cell = frame.layout.cells[CellKey(raw: placed.cell)]?.origin ?? .zero
+        return CGPoint(x: cell.x + placed.rect.midX, y: cell.y + placed.rect.midY)
+    }
+
+    /// The overlay over the canvas told whether the sign's place lies on the screen: else the sign stands at the bottom.
+    func importSignSeen(_ seen: Bool) {
+        guard importSignAway == seen else { return }
+        importSignAway = !seen
+        refreshMirror()
+    }
+
+    /// Where the sign's middle lies on the canvas's paper now; nil: no sign, no place, or its page is not on the canvas.
+    var importSignPaper: CGPoint? {
+        guard let sign = importSign, let place = sign.place, let frame = pageFrame(sign.pageId) else { return nil }
+        return CGPoint(x: frame.x + place.x, y: place.y)
     }
 
     /// The label sheet's 「貼る」 (§3.1 row 4): in the middle of the paper seen, selected; its height fits its words. The paper
@@ -1081,7 +1341,6 @@ final class PaperItemDragController: ObservableObject {
 
     private func endPaste(target: PaperItemPasteTarget, added: [String], lastPage: InkPage?, skipped: Int, notAdded: Int,
                           failure: String?) {
-        importing = false
         if let lastPage, let last = added.last {
             reselect(pageId: target.pageId, id: last, in: lastPage)
             keepUndo(UndoFrame(pageId: target.pageId, kind: .added(added), inkCount: inkCount, createdAt: clock.now), notice: nil)
@@ -1101,6 +1360,14 @@ final class PaperItemDragController: ObservableObject {
     /// target page, filed under the cell of its centre (`PaperItems.place`).
     private func newItem(kind: PaperItemKind, size: CGSize, target: PaperItemPasteTarget, step: Int, exact: Bool = false,
                          configure: (inout PaperItem) -> Void) -> PaperItem? {
+        guard let placement = pastePlacement(size, target: target, step: step, exact: exact) else { return nil }
+        var item = PaperItem(id: makeId(), kind: kind, cell: placement.cell, rect: placement.rect, t: nowMs, dev: deviceId(),
+                             day: placement.day)
+        configure(&item)
+        return item
+    }
+
+    private func pastePlacement(_ size: CGSize, target: PaperItemPasteTarget, step: Int, exact: Bool) -> PaperItems.Placement? {
         guard let frame = pageFrame(target.pageId), size.width > 0, size.height > 0 else { return nil }
         let zoom = target.zoom.isFinite && target.zoom > 0 ? target.zoom : 1
         var rectSize = size
@@ -1114,11 +1381,18 @@ final class PaperItemDragController: ObservableObject {
         let center = CGPoint(x: target.visible.midX - frame.x + offset, y: target.visible.midY + offset)
         let local = CGRect(x: center.x - rectSize.width / 2, y: center.y - rectSize.height / 2,
                            width: rectSize.width, height: rectSize.height)
-        guard let placement = PaperItems.place(paperRect: local, layout: frame.layout) else { return nil }
-        var item = PaperItem(id: makeId(), kind: kind, cell: placement.cell, rect: placement.rect, t: nowMs, dev: deviceId(),
-                             day: placement.day)
-        configure(&item)
-        return item
+        return PaperItems.place(paperRect: local, layout: frame.layout)
+    }
+
+    /// As `add(_:to:)`, for an item whose `bodies` were just read: they are kept before it is on the page, or let go when the page
+    /// has no room any more (another device filled it meanwhile).
+    private func add(_ item: PaperItem?, with bodies: [MediaImported], to pageId: String) -> InkPage? {
+        guard let item, PaperItems.room(in: page(pageId) ?? InkPage(pageId: pageId)) > 0 else {
+            importer.letGo(bodies)
+            return nil
+        }
+        importer.keep(bodies)
+        return add(item, to: pageId)
     }
 
     private func add(_ item: PaperItem, to pageId: String) -> InkPage? {
@@ -1465,9 +1739,28 @@ final class PaperItemDragController: ObservableObject {
         stopSelectionTimer()
         guard selection != nil, active == nil else { return }
         selectionTimer = clock.schedule(after: Self.selectionTimeout) { [weak self] in
-            guard let self, self.active == nil, self.menu == nil else { return }
+            guard let self, self.active == nil else { return }
+            // The menu goes with the selection, as the events' (`EventDragController.selectionTimedOut`).
             self.deselect()
+            self.hideMenu()
             self.refreshMirror()
+        }
+    }
+
+    /// The paper was scrolled, zoomed or turned to another page until nothing of the selected item (or the menu's) is on the
+    /// screen: the selection and the menu go, or a 「削除」 would delete what nobody sees. Not under a finger or a sheet, and
+    /// not before the item was seen once (the first news of the paper's place comes after the selection).
+    private func letGoOfTheUnseen() {
+        guard let geometry, let overlaySize, let shown = selection.map({ ($0.item.id, $0.rect) }) ?? menu.map({ ($0.item.id, $0.rect) }) else {
+            seenItem = nil
+            return
+        }
+        if geometry.screenRect(paper: shown.1).intersects(CGRect(origin: .zero, size: overlaySize)) {
+            seenItem = shown.0
+        } else if seenItem == shown.0, active == nil, presentation == nil, sheetOnScreen == nil {
+            seenItem = nil
+            deselect()
+            hideMenu()
         }
     }
 
@@ -1499,7 +1792,8 @@ final class PaperItemDragController: ObservableObject {
 
     private func refreshMirror() {
         let now = Mirror(selectionRect: selection?.rect ?? menu?.rect, undoable: !readOnly && undoFrame.map { $0.inkCount == inkCount } == true,
-                         active: active != nil, presenting: presentation != nil)
+                         active: active != nil, presenting: presentation != nil, pasteBusy: importSign != nil && importHeld,
+                         importNotice: importSign != nil && importSignAway)
         if mirror != now { mirror = now }
     }
 }

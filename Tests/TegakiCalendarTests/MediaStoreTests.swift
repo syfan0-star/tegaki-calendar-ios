@@ -37,7 +37,8 @@ final class MediaStoreTests: XCTestCase {
         table.rows[MediaFixtures.sha(1)] = MediaRow(phase: .local, use: .photo, ext: "heic", bytes: 10, w: 20, h: 30)
         table.rows[MediaFixtures.sha(2)] = MediaRow(phase: .uploading, use: .pdfPage, ext: "jpg", bytes: 11)
         table.rows[MediaFixtures.sha(3)] = MediaRow(phase: .synced, use: .pdf, ext: "pdf", bytes: 12, pages: 4)
-        table.rows[MediaFixtures.sha(4)] = MediaRow(phase: .missing, use: .photo, fetchAttempt: 2, nextFetchAt: 99)
+        table.rows[MediaFixtures.sha(4)] = MediaRow(phase: .missing, use: .photo, fetchAttempt: 2, nextFetchAt: 99, emptySince: 7)
+        table.rows[MediaFixtures.sha(8)] = MediaRow(phase: .missing, use: .pdf, fetchAttempt: 9, emptySince: 7, notInCloud: true)
         table.rows[MediaFixtures.sha(5)] = MediaRow(phase: .orphan(since: 1234, sent: true), use: .photo)
         table.rows[MediaFixtures.sha(6)] = MediaRow(phase: .orphan(since: 5678, sent: false), use: .photo)
         table.pendingZoneErase = true
@@ -49,6 +50,60 @@ final class MediaStoreTests: XCTestCase {
         XCTAssertEqual(MediaStore.decodeTable(data), table)
         XCTAssertNil(MediaStore.decodeTable(Data("not json".utf8)))
         XCTAssertEqual(MediaStore.readTable(URL(fileURLWithPath: "/nonexistent/state.json")), MediaTable())
+    }
+
+    /// A table written before the first tries came close together (an early build of 1.7: its first wait was the hour, and
+    /// the words came with the first empty answer) reads as the same wait and the same words, and is written in today's form.
+    func testAnEarlierBuildsTableIsRead() throws {
+        let shas = (1...6).map { MediaFixtures.sha($0) }
+        let old = """
+        {"cloudDeletes":[],"pendingZoneErase":false,"quotaFull":false,"v":1,"rows":{
+        "\(shas[0])":{"state":"missing","use":"photo","ext":"","bytes":0,"w":0,"h":0,"pages":0,"fetchAttempt":0},
+        "\(shas[1])":{"state":"missing","use":"photo","ext":"","bytes":0,"w":0,"h":0,"pages":0,"fetchAttempt":1,"nextFetchAt":3600000},
+        "\(shas[2])":{"state":"missing","use":"photo","ext":"","bytes":0,"w":0,"h":0,"pages":0,"fetchAttempt":3,"nextFetchAt":86400000},
+        "\(shas[3])":{"state":"missing","use":"pdf","ext":"","bytes":0,"w":0,"h":0,"pages":0,"fetchAttempt":4},
+        "\(shas[4])":{"state":"synced","use":"photo","ext":"heic","bytes":9,"w":4,"h":3,"pages":0,"fetchAttempt":0},
+        "\(shas[5])":{"state":"missing","use":"photo","ext":"","bytes":0,"w":0,"h":0,"pages":0,"fetchAttempt":-1}
+        }}
+        """
+        let table = try XCTUnwrap(MediaStore.decodeTable(Data(old.utf8)))
+        XCTAssertEqual(table.rows[shas[0]], MediaRow(phase: .missing, use: .photo))
+        XCTAssertEqual(table.rows[shas[4]]?.phase, .synced)
+        XCTAssertEqual(table.rows[shas[5]]?.fetchAttempt, 0)
+        for (sha, answers, next) in [(shas[1], 6, Int64(3_600_000)), (shas[2], 8, 86_400_000), (shas[3], 9, nil)] as [(String, Int, Int64?)] {
+            let row = try XCTUnwrap(table.rows[sha])
+            XCTAssertEqual(row.fetchAttempt, answers)
+            XCTAssertEqual(row.nextFetchAt, next)
+            XCTAssertTrue(row.notInCloud)
+            // The next empty answer is followed by the wait the earlier build would have taken.
+            XCTAssertFalse(MediaRules.fetchIsDue(emptyAnswers: row.fetchAttempt, next: next, now: 0))
+        }
+        let again = try XCTUnwrap(MediaStore.decodeTable(MediaStore.encodeTable(table)))
+        XCTAssertEqual(again, table, "read once as an earlier build's, not twice")
+    }
+
+    /// What earlier fetches found is forgotten when the body is here (a paste of the same photo) or goes missing anew.
+    func testEmptyAnswersAreForgottenWhenTheBodyComes() throws {
+        let folders = MediaFixtures.folders()
+        let store = MediaStore(folders: folders)
+        let body = try MediaFixtures.writeBody(1, in: folders)
+        store.setRow(body.sha, MediaRow(phase: .missing, use: .photo, fetchAttempt: 6, nextFetchAt: 5, emptySince: 1, notInCloud: true))
+        XCTAssertTrue(store.isMissingInCloud(body.sha))
+        store.adopt(body.imported)
+        XCTAssertFalse(store.isMissingInCloud(body.sha))
+        XCTAssertEqual(store.row(body.sha)?.fetchAttempt, 0)
+        var row = try XCTUnwrap(store.row(body.sha))
+        row.phase = .synced
+        row.fetchAttempt = 3
+        row.emptySince = 1
+        row.notInCloud = true
+        store.setRow(body.sha, row)
+        store.removeFiles(body.sha)
+        store.apply(.scanFoundMissing, to: body.sha)
+        XCTAssertEqual(store.phase(body.sha), .missing)
+        XCTAssertFalse(store.isMissingInCloud(body.sha))
+        XCTAssertEqual(store.row(body.sha)?.fetchAttempt, 0)
+        XCTAssertNil(store.row(body.sha)?.emptySince)
     }
 
     func testTheTableOutlivesTheStore() throws {
@@ -63,6 +118,25 @@ final class MediaStoreTests: XCTestCase {
         XCTAssertTrue(again.pendingZoneErase)
         XCTAssertEqual(again.account, "_user-a")
         XCTAssertEqual(again.row(body.sha)?.bytes, Int64(body.data.count))
+    }
+
+    /// An import whose item did not go on a page: its files go when nothing else wants them; bytes that were here before the
+    /// import stay, also while the table does not know them yet (a lost table), and a page that waits for just this photo gets it.
+    func testLettingAnImportGoRemovesOnlyItsOwn() throws {
+        let store = MediaStore(folders: MediaFixtures.folders())
+        var body = try MediaFixtures.writeBody(1, in: store.folders).imported
+        store.letGo(body)
+        XCTAssertFalse(store.hasBody(body.sha))
+        XCTAssertTrue(store.table.rows.isEmpty)
+        body = try MediaFixtures.writeBody(2, in: store.folders).imported
+        body.wasHere = true
+        store.letGo(body)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.folders.bodyURL(sha: body.sha, ext: "jpg").path))
+        body = try MediaFixtures.writeBody(3, in: store.folders).imported
+        store.setRow(body.sha, MediaRow(phase: .missing, use: .photo))
+        store.letGo(body)
+        XCTAssertTrue(store.hasBody(body.sha))
+        XCTAssertNotEqual(store.phase(body.sha), .missing)
     }
 
     func testTotalsCountTheBodiesHereAndTheUnsent() throws {

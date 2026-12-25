@@ -207,8 +207,9 @@ enum MediaRules {
             // One body at a time: not expected. Stop and note it.
             return .stop
         case .recordNotFound:
-            // A fetch found nothing in iCloud: 1 hour, 6 hours, 1 day, then the foreground and 「今すぐ同期」.
-            let waits: [TimeInterval] = [3_600, 21_600, 86_400]
+            // A fetch found nothing in iCloud: 10, 20, 30 and 60 s (the body follows its page), 10 min, then 1 hour, 6 hours,
+            // 1 day, then the foreground and 「今すぐ同期」.
+            let waits = notFoundWaits
             return attempt < waits.count ? .after(waits[max(attempt, 0)]) : .onForegroundOrSyncNow
         case .serverRecordChanged:
             // Never asked: 「もうある」 is a success (§3.6). Stopping is the harmless answer.
@@ -216,6 +217,52 @@ enum MediaRules {
         case .changeTokenExpired, .other:
             return attempt == 0 ? .after(60) : .onForegroundOrSyncNow
         }
+    }
+
+    // MARK: - A fetch that found nothing (the page comes first, the body later)
+
+    /// The first waits after an empty answer, one after another. A page is small and goes first, its photo's body follows
+    /// seconds or minutes later: the first tries come close together. Four in the first two minutes (10, 30, 60 and 120 s after
+    /// the first empty answer: what comes in that time shows before it ends), one 10 minutes after them.
+    static let closeWaits: [TimeInterval] = [10, 20, 30, 60, 600]
+    /// Every wait after an empty answer, by the number of empty answers before it: the close ones, 1 hour, 6 hours, 1 day.
+    static let notFoundWaits: [TimeInterval] = closeWaits + [3_600, 21_600, 86_400]
+    /// How long the close tries take together (ms): 12 minutes.
+    static let closeTime = Int64(closeWaits.reduce(0, +) * 1000)
+    /// 「今すぐ同期」, the foreground, a launch and a page that arrives again ask for one photo at most once in this time (ms).
+    static let askAgainAfter: Int64 = 10_000
+
+    /// Is the next planned try due? `emptyAnswers`: how many were counted, `next`: when the try after them is due (ms; nil:
+    /// none is planned). A body never asked for is due at once. A try farther away than its own wait was planned before the
+    /// clock was set back: due now.
+    static func fetchIsDue(emptyAnswers: Int, next: Int64?, now: Int64) -> Bool {
+        guard emptyAnswers > 0 else { return true }
+        guard let next else { return false }
+        if now >= next { return true }
+        guard case .after(let wait) = retry(after: .recordNotFound, attempt: emptyAnswers - 1) else { return true }
+        return Double(next - now) > wait * 1000
+    }
+
+    /// May a photo be asked for again out of turn? Not within `askAgainAfter` of its last empty answer (`last`, ms; a time
+    /// after `now`: the clock was set back).
+    static func mayAskAgain(lastEmpty last: Int64?, now: Int64) -> Bool {
+        guard let last else { return true }
+        return now < last || now - last >= askAgainAfter
+    }
+
+    /// After an empty answer: do the words change from 「まだ届いていません」 to 「元の写真が iCloud にありません」? Yes when
+    /// the close tries are used up (the first empty answer and one after each of `closeWaits`), or when the body was asked
+    /// for by somebody who waits for it (`opened`) and iCloud had it once (`hasThumb`: its thumbnail is here, so it did not
+    /// merely come later than its page) or `closeTime` has passed since the first empty answer (`since`).
+    static func saysNotInCloud(emptyAnswers: Int, since: Int64, now: Int64, opened: Bool, hasThumb: Bool) -> Bool {
+        if emptyAnswers > closeWaits.count { return true }
+        return opened && (hasThumb || now - since >= closeTime)
+    }
+
+    /// The next body to send of `waiting` (what each is used as): the pictures the paper shows (a photo, a PDF's page) before
+    /// the original PDFs (up to 20 MB), so the other device's paper is whole first; by sha within each.
+    static func nextToSend(_ waiting: [String: MediaUse]) -> String? {
+        waiting.min { ($0.value == .pdf ? 1 : 0, $0.key) < ($1.value == .pdf ? 1 : 0, $1.key) }?.key
     }
 
     /// May photos be sent while the ink sync is in `inkStatus`? Not while the ink is out of quota (the ink goes first),

@@ -139,6 +139,9 @@ struct ItemHandlesView: UIViewRepresentable {
         override init(frame: CGRect) {
             super.init(frame: frame)
             backgroundColor = .clear
+            // The view is as big as the canvas: the ring and the dots of an item scrolled past the canvas's edge pass below the
+            // date row that stands still there, as the item does.
+            clipsToBounds = true
             ring.fillColor = nil
             ring.strokeColor = UIColor.systemBlue.withAlphaComponent(ItemHandles.ringOpacity).cgColor
             ring.lineWidth = ItemHandles.ringWidth
@@ -207,7 +210,7 @@ struct ItemHandlesView: UIViewRepresentable {
 
         /// Only the corners take touches (the nearest where targets overlap); everything else goes to the paper.
         override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-            guard let itemFrame, !isHidden, isUserInteractionEnabled,
+            guard let itemFrame, !isHidden, isUserInteractionEnabled, bounds.contains(point),
                   let corner = ItemHandles.corner(at: point, of: itemFrame) else { return nil }
             return handles[corner]
         }

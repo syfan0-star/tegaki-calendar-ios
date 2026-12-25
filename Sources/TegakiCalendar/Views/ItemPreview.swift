@@ -8,10 +8,12 @@ import UIKit
 // (`QLPreviewController`: zoom, and for a PDF every page and its paging), with Quick Look's markup off (§1.4: a PDF is
 // never written into and saved again, `editingModeFor` → `.disabled`). Without the body:
 // - not arrived yet: 「まだ届いていません」 (`preview.notArrived`) with a spinner, over the thumbnail when there is one; the
-//   screen fetches the body (`ItemPreview.shouldFetch`) and opens the view again with `.ready` when it is in;
+//   screen fetches the body (`ItemPreview.shouldFetch`), again as soon as iCloud has it while the view is open, and shows
+//   `.ready` when it is in;
 // - Low Data Mode: the body is not fetched by itself (§3.6, 0q-25): 「省データモードのため、元の写真を取っていません」
 //   (`preview.lowData`) is a button, and a tap fetches it (`onFetch`);
-// - not in iCloud either: 「元の写真が iCloud にありません」 (`item.missingInCloud`, P's words of the paper).
+// - not in iCloud either: 「元の写真が iCloud にありません」 (`item.missingInCloud`, P's words of the paper); the body is asked
+//   for once more as the view opens (it may have come since).
 // A PDF's words name the PDF (D2's X2): 「省データモードのため、元の PDF を取っていません」 (`preview.lowData.pdf`) and
 // 「元の PDF が iCloud にありません」 (`item.missingInCloud.pdf`), picked by `kind` (`message(_:kind:)`).
 // The screen presents it (a sheet over the paper) and decides the state with `ItemPreview.state`.
@@ -56,10 +58,10 @@ struct ItemPreview: View {
         return .notArrived
     }
 
-    /// Does the screen fetch the body as the view opens? Only when it has not arrived and Low Data Mode is off (in Low Data
-    /// Mode only the tap fetches it; a body known missing is not asked again here).
+    /// Does the screen fetch the body as the view opens? Whenever it is not here and Low Data Mode is off (in Low Data Mode
+    /// only the tap fetches it), also when iCloud did not have it before: the other device may have sent it since.
     static func shouldFetch(_ state: State) -> Bool {
-        state == .notArrived
+        state == .notArrived || state == .missingInCloud
     }
 
     /// Quick Look's title: a PDF's name, else 「写真」 (the file's own name is its hash, which says nothing).
@@ -149,7 +151,10 @@ struct ItemPreview: View {
             }
             .padding(16)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .accessibilityElement(children: .combine)
+            // The words alone: combined with the wheel VoiceOver reads its value (「1」) after them.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(words)
+            .accessibilityAddTraits(.isStaticText)
             .accessibilityIdentifier(Self.messageIdentifier)
         case .missingInCloud, .ready:
             Text(words)

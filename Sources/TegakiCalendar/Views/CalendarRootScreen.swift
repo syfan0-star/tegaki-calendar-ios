@@ -343,6 +343,8 @@ struct CalendarRootScreen: View {
     @State private var showSettings = false
     @State private var toast: ToastMessage?
     @State private var toastTask: Task<Void, Never>?
+    /// 1.7 (§3.19): the toast's height as it is shown (`PaperImportNotice` goes above it).
+    @State private var toastHeight: CGFloat = 0
     // 1.5 (docs/R1_5_CONTRACT.md §2 (the S row), §3.2–§3.14): the finger on the events. The controller lives in a `@State` (as
     // `colorPanelWatch`), not observed: its overlay (`EventDragOverlay`) follows the finger by itself, and `EventDragWatch`
     // hands the screen what the canvas and the toolbar take from it (`eventMirror`), so the screen is not drawn again at every
@@ -355,6 +357,9 @@ struct CalendarRootScreen: View {
     @State private var itemMirror = PaperItemDragController.Mirror()
     // 1.7 (§3.1 rows 2 and 3): the picker 「貼る」's menu chose (`PastePickers`), and 「写真と PDF を書き出す」's sheet (§3.11).
     @State private var pasteShown: PasteChoice?
+    /// The identity of the view that presents the pickers: a new one after a picker that never came up (`pasteMenuButton`; as
+    /// `PaperItemDragController.sheetHost`).
+    @State private var pasteHost = 0
     @State private var mediaExportPhase: MediaExportPhase?
     // 1.7 (§3.13): raised when a picture arrives while the items' elements are made, so their 「まだ届いていません」 is read
     // again (`PaperItemCanvasWiring.arrivals`).
@@ -860,6 +865,7 @@ struct CalendarRootScreen: View {
                 if let toast = toast {
                     // 1.5 (§3.11): 「取り消す」 of the finger's toasts (`eventToastAction`).
                     ToastView(message: toast, onAction: { eventToastAction(toast) })
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { toastHeight = $0 }
                         // 1.1 (0-15): above the dock button / the peeking bar (8 pt while expanded).
                         .padding(.bottom, ToolbarLogic.toastBottomPadding(toolbarMode))
                         // 1.4.1 (§4.9, 0e-20): clear of the open bar on the left or the right (0 on every other edge and state).
@@ -869,6 +875,12 @@ struct CalendarRootScreen: View {
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: toast)
+        }
+        .overlay(alignment: .bottom) {
+            // 1.7 (§3.19): a paste on its way whose place is not on the screen, where the notices appear.
+            PaperImportNotice(shown: itemMirror.importNotice, toast: toast, toastHeight: toastHeight)
+                .padding(.bottom, ToolbarLogic.toastBottomPadding(toolbarMode))
+                .padding(paletteEdge == .left ? .leading : .trailing, ToolbarLogic.toastSideInset(toolbarMode, edge: paletteEdge))
         }
         .background(Color(uiColor: .systemBackground))
         // 1.1 (§2.7, §9.1): the modifier always stays (adding or removing it would rebuild the canvas
@@ -4474,8 +4486,13 @@ extension CalendarRootScreen {
             }
             .modifier(PaperItemSheetsHook(controller: itemDrag))
             // 1.7 (§3.1 rows 2 and 3, L287 12): 「貼る」's pickers on this view, which stays while they are up.
-            .pastePickers(shown: $pasteShown, room: { itemDrag.pasteRoom() }, onPicked: { pastePicked($0) },
-                          onFailed: { showToast(PasteMenuLogic.failureText($0), isError: true) })
+            .background {
+                Color.clear
+                    .pastePickers(shown: $pasteShown, room: { itemDrag.pasteRoom() }, onPicking: { itemDrag.pickBegan() },
+                                  onPicked: { pastePicked($0) },
+                                  onFailed: { showToast(PasteMenuLogic.failureText($0), isError: true) })
+                    .id(pasteHost)
+            }
             .modifier(MediaExportPresenter(phase: $mediaExportPhase))
     }
 
@@ -4534,21 +4551,30 @@ extension CalendarRootScreen {
     }
 
     /// 「貼る」 (`ToolbarView`'s `paste:`, §3.12): a press asks the items' controller (read only, the year page and a full
-    /// page refuse with their toast or the purchase, `pastePress`); 「文字の札」 opens the label sheet, 「写真」「ファイル」
-    /// their picker once the menu has gone (`pasteShown`, `PastePickers`).
+    /// page refuse with their toast or the purchase, `pastePress`); once the menu has gone, 「文字の札」 opens the label sheet,
+    /// 「写真」「ファイル」 their picker (`pasteShown`, `PastePickers`).
     private var pasteMenuButton: PasteMenuButton {
         let drag = itemDrag
-        return PasteMenuButton(press: { drag.pastePress() }, onRefused: { _ in }, onChoose: { pasteChosen($0) })
+        return PasteMenuButton(press: {
+            // The button was reached, so no picker covers it: one still asked for never came up.
+            if pasteShown != nil {
+                pasteShown = nil
+                pasteHost += 1
+            }
+            return drag.pastePress()
+        }, onRefused: { _ in }, onChoose: { pasteChosen($0) }, busy: itemMirror.pasteBusy)
     }
 
+    /// Each waits until the menu has gone (`sheetGap`, and what a busy device needs more): a sheet asked for while the menu
+    /// still closes may not come up.
     private func pasteChosen(_ choice: PasteChoice) {
-        guard choice != .label else {
-            itemDrag.newLabel()
-            return
-        }
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(Self.sheetGap))
-            pasteShown = choice
+            await PasteMenuButton.menuHasGone(least: Self.sheetGap)
+            if choice == .label {
+                itemDrag.newLabel()
+            } else {
+                pasteShown = choice
+            }
         }
     }
 

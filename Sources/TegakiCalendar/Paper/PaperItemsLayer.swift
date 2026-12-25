@@ -23,9 +23,11 @@ import UIKit
 enum PaperItemImageStatus: Equatable, Sendable {
     /// On this device and being decoded: the frame and the mark, no words (the picture follows in a moment).
     case loading
-    /// Neither the body nor the thumbnail is on this device yet: the frame, the mark and 「まだ届いていません」.
+    /// Neither the body nor the thumbnail is on this device yet: the frame, the mark and 「まだ届いていません」. Also after the
+    /// first empty answers of iCloud: a page often comes before its photo.
     case notArrived
-    /// Fetched and not in iCloud either (`missing`): the frame, the mark and 「元の写真が iCloud にありません」.
+    /// Asked for long enough and not in iCloud either (`MediaStore.isMissingInCloud`): the frame, the mark and 「元の写真が
+    /// iCloud にありません」.
     case missingInCloud
 }
 
@@ -75,6 +77,9 @@ enum PaperItemImages {
     nonisolated static let didArrive = Notification.Name("MediaStore.imageDidArrive")
     /// The key of `didArrive`'s sha.
     nonisolated static let shaKey = "sha"
+    /// Posted on the main thread when what the source says of a picture it does not give changed (`status(sha:)`: the words in
+    /// the frame), or its file came (`userInfo[shaKey]`). `MediaStore.statusDidChange` is this name.
+    nonisolated static let statusDidChange = Notification.Name("MediaStore.statusDidChange")
 
     /// How many pictures the paper has asked for (RI-16: `PaperItemsDrawTests` sees that `draw` asks for none).
     private(set) static var requestCount = 0
@@ -399,9 +404,51 @@ enum PaperItemDrawing {
         ctx.restoreGState()
     }
 
-    /// A photo or a PDF whose picture is not here: the paper's colour, a 1 lu dashed frame (#e6e2da), the mark (a photo or a
-    /// document) in the grey in the middle and, when there is room, the words of `status` below it.
-    static func drawPlaceholder(_ kind: PaperItemKind, status: PaperItemImageStatus, in rect: CGRect, ctx: CGContext) {
+    /// The smallest words an item shows on the screen (pt): on an overview the PDF's badge and the frame's words are drawn this
+    /// big whatever the zoom, and where they do not fit a sign without words stands for them. The page's PDF knows no zoom.
+    static let minScreenWords: CGFloat = 9
+
+    /// What the frame of a picture that is not here shows, in units `unit` lu long (1 on the paper).
+    struct Placeholder: Equatable {
+        var symbol: String
+        var mark: CGRect
+        /// The words below the mark and their line; nil: there is no room for them (or nothing to say).
+        var words: String?
+        var line: CGRect = .zero
+        var unit: CGFloat = 1
+
+        static let font = UIFont.systemFont(ofSize: 12, weight: .regular)
+    }
+
+    /// The mark (a photo or a document) in the middle of `rect` (lu) and, when there is room, the words of `status` below it.
+    /// `zoom`: on the screen (nil: the page's PDF) the words are as large as the frame takes them, up to the paper's size, and
+    /// never smaller than `minScreenWords`; where they do not fit, a cloud (`placeholderSign`) stands in the mark's place.
+    static func placeholder(_ kind: PaperItemKind, status: PaperItemImageStatus, in rect: CGRect, zoom: CGFloat? = nil) -> Placeholder {
+        let font = Placeholder.font
+        let words = placeholderWords(kind, status: status)
+        let wide = words.map { PaperText.width(of: $0, font: font) + 12 }
+        let unit = zoom.map { max(minScreenWords / (font.pointSize * max($0, 0.01)), min(1, rect.width / (wide ?? 1))) } ?? 1
+        let box = CGRect(x: rect.minX / unit, y: rect.minY / unit, width: rect.width / unit, height: rect.height / unit)
+        let side = min(box.width, box.height)
+        var markSize = min(28, max(6, side * 0.3))
+        var symbol = kind == .pdf ? "doc" : "photo"
+        if let words, let wide, wide <= box.width + 0.01, box.height >= markSize + font.lineHeight + 16 {
+            let markY = box.midY - (markSize + font.lineHeight + 4) / 2
+            return Placeholder(symbol: symbol, mark: CGRect(x: box.midX - markSize / 2, y: markY, width: markSize, height: markSize),
+                               words: words, line: CGRect(x: box.minX + 6, y: markY + markSize + 4, width: box.width - 12, height: font.lineHeight),
+                               unit: unit)
+        }
+        if zoom != nil, let sign = placeholderSign(status) {
+            symbol = sign
+            markSize = max(markSize, min(15, side * 0.6))
+        }
+        return Placeholder(symbol: symbol, mark: CGRect(x: box.midX - markSize / 2, y: box.midY - markSize / 2, width: markSize, height: markSize),
+                           words: nil, unit: unit)
+    }
+
+    /// A photo or a PDF whose picture is not here: the paper's colour, a 1 lu dashed frame (#e6e2da), and in the grey the mark and
+    /// the words of `placeholder`.
+    static func drawPlaceholder(_ kind: PaperItemKind, status: PaperItemImageStatus, in rect: CGRect, ctx: CGContext, zoom: CGFloat? = nil) {
         ctx.saveGState()
         ctx.setFillColor(PaperPalette.paper.cgColor)
         ctx.fill(rect)
@@ -410,21 +457,16 @@ enum PaperItemDrawing {
         ctx.setLineDash(phase: 0, lengths: [4, 3])
         ctx.stroke(rect.insetBy(dx: 0.5, dy: 0.5))
         ctx.setLineDash(phase: 0, lengths: [])
-        let words = placeholderWords(kind, status: status)
-        let markSize = min(28, max(6, min(rect.width, rect.height) * 0.3))
-        let font = UIFont.systemFont(ofSize: 12, weight: .regular)
-        let wordsFit = words.map { PaperText.width(of: $0, font: font) + 12 <= rect.width } ?? false
-            && rect.height >= markSize + font.lineHeight + 16
-        let markY = wordsFit ? rect.midY - (markSize + font.lineHeight + 4) / 2 : rect.midY - markSize / 2
-        let config = UIImage.SymbolConfiguration(pointSize: markSize, weight: .regular)
-        if let mark = UIImage(systemName: kind == .pdf ? "doc" : "photo", withConfiguration: config)?
+        let shown = placeholder(kind, status: status, in: rect, zoom: zoom)
+        if shown.unit != 1 { ctx.scaleBy(x: shown.unit, y: shown.unit) }
+        let config = UIImage.SymbolConfiguration(pointSize: shown.mark.height, weight: .regular)
+        if let mark = UIImage(systemName: shown.symbol, withConfiguration: config)?
             .withTintColor(PaperItemStyle.grey, renderingMode: .alwaysOriginal) {
-            let w = markSize * mark.size.width / max(1, mark.size.height)
-            mark.draw(in: CGRect(x: rect.midX - w / 2, y: markY, width: w, height: markSize))
+            let w = shown.mark.height * mark.size.width / max(1, mark.size.height)
+            mark.draw(in: CGRect(x: shown.mark.midX - w / 2, y: shown.mark.minY, width: w, height: shown.mark.height))
         }
-        if wordsFit, let words {
-            PaperText.drawLine(words, in: CGRect(x: rect.minX + 6, y: markY + markSize + 4, width: rect.width - 12, height: font.lineHeight),
-                               font: font, color: PaperItemStyle.grey, alignment: .center)
+        if let words = shown.words {
+            PaperText.drawLine(words, in: shown.line, font: Placeholder.font, color: PaperItemStyle.grey, alignment: .center)
         }
         ctx.restoreGState()
     }
@@ -436,6 +478,16 @@ enum PaperItemDrawing {
         case .loading: return nil
         case .notArrived: return L.text("item.notArrived")
         case .missingInCloud: return kind == .pdf ? L.text("item.missingInCloud.pdf") : L.text("item.missingInCloud")
+        }
+    }
+
+    /// The sign that stands for the words of `status` where they do not fit on the screen (nil: no words, no sign): a cloud
+    /// the picture still comes from, a cloud that does not have it.
+    static func placeholderSign(_ status: PaperItemImageStatus) -> String? {
+        switch status {
+        case .loading: return nil
+        case .notArrived: return "icloud.and.arrow.down"
+        case .missingInCloud: return "exclamationmark.icloud"
         }
     }
 
@@ -465,6 +517,55 @@ enum PaperItemDrawing {
         ctx.addPath(UIBezierPath(roundedRect: rect, cornerRadius: 3).cgPath)
         ctx.fillPath()
         PaperText.drawLine(badgeText(item), in: rect, font: badgeFont, color: PaperItemStyle.grey, alignment: .center)
+        ctx.restoreGState()
+    }
+
+    // MARK: The badge on the screen
+
+    /// The badge of a PDF item on the screen, in the item's layer (pt).
+    struct ScreenBadge: Equatable {
+        var rect: CGRect
+        /// How many pt a lu of `drawBadge` is; nil: the page sign without words (`drawBadgeSign`).
+        var scale: CGFloat?
+    }
+
+    /// The badge covers at most this share of the item's width on the screen. Half: a portrait PDF just pasted on an iPhone (114 pt
+    /// wide on a 402 pt screen) says its page count, up to three digits, in every language.
+    static let badgeShare: CGFloat = 0.5
+    /// The page sign (pt): its white box and the mark in it.
+    static let badgeSignSize = CGSize(width: 14, height: 16)
+    static let badgeSignMark: CGFloat = 11
+
+    /// The badge of `item` shown `size` big (pt) at `zoom`: as on the paper (`badgeRect`) while its words are at least
+    /// `minScreenWords` and it covers at most `badgeShare` of the width; below that size the words are drawn at
+    /// `minScreenWords`, over that width smaller; where not even these fit, the page sign; nil on an item too small for it.
+    static func screenBadge(_ item: PaperItem, size: CGSize, zoom: CGFloat) -> ScreenBadge? {
+        guard zoom > 0, size.width > 0, size.height > 0 else { return nil }
+        let inset = max((PaperItemStyle.border + 6) * zoom, PaperItemStyle.border * zoom + 2)
+        let room = size.width * badgeShare
+        let w = PaperText.width(of: badgeText(item), font: badgeFont) + 10
+        let h = badgeFont.lineHeight + 4
+        let least = minScreenWords / badgeFont.pointSize
+        let scale = min(max(zoom, least), room / w)
+        if scale >= least, size.height >= h * scale + 2 * inset {
+            return ScreenBadge(rect: CGRect(x: size.width - inset - w * scale, y: inset, width: w * scale, height: h * scale), scale: scale)
+        }
+        guard badgeSignSize.width <= room, size.height >= badgeSignSize.height + 2 * inset else { return nil }
+        return ScreenBadge(rect: CGRect(origin: CGPoint(x: size.width - inset - badgeSignSize.width, y: inset), size: badgeSignSize), scale: nil)
+    }
+
+    /// The page sign in `rect`: the badge's white with a document's mark in the grey, no words.
+    static func drawBadgeSign(in rect: CGRect, ctx: CGContext) {
+        ctx.saveGState()
+        ctx.setFillColor(PaperItemStyle.badge.cgColor)
+        ctx.addPath(UIBezierPath(roundedRect: rect, cornerRadius: 3).cgPath)
+        ctx.fillPath()
+        let config = UIImage.SymbolConfiguration(pointSize: badgeSignMark, weight: .semibold)
+        if let mark = UIImage(systemName: "doc", withConfiguration: config)?
+            .withTintColor(PaperItemStyle.grey, renderingMode: .alwaysOriginal) {
+            let w = badgeSignMark * mark.size.width / max(1, mark.size.height)
+            mark.draw(in: CGRect(x: rect.midX - w / 2, y: rect.midY - badgeSignMark / 2, width: w, height: badgeSignMark))
+        }
         ctx.restoreGState()
     }
 }
@@ -884,15 +985,15 @@ final class PaperItemLayer: CALayer {
             if pictureLayer.superlayer !== self { addSublayer(pictureLayer) }
             let inner = bounds.insetBy(dx: PaperItemStyle.border * z, dy: PaperItemStyle.border * z)
             pictureLayer.frame = inner.width > 0 && inner.height > 0 ? inner : bounds
-            if placement.item.kind == .pdf, let rect = PaperItemDrawing.badgeRect(placement.item, in: CGRect(origin: .zero, size: placement.rect.size)) {
+            if placement.item.kind == .pdf, let shown = PaperItemDrawing.screenBadge(placement.item, size: bounds.size, zoom: z) {
                 let badge = badgeLayer ?? PaperItemBadgeLayer()
                 if badgeLayer == nil {
                     badgeLayer = badge
                 }
                 if badge.superlayer !== self { addSublayer(badge) }
                 badge.contentsScale = scale
-                badge.set(item: placement.item, zoom: z)
-                badge.frame = CGRect(x: rect.minX * z, y: rect.minY * z, width: rect.width * z, height: rect.height * z)
+                badge.set(item: placement.item, scale: shown.scale)
+                if badge.frame != shown.rect { badge.frame = shown.rect }
             } else {
                 badgeLayer?.removeFromSuperlayer()
                 badgeLayer = nil
@@ -925,7 +1026,7 @@ final class PaperItemLayer: CALayer {
             case .label:
                 PaperItemDrawing.drawLabel(placement.item, in: rect, ctx: ctx)
             case .placeholder(let status):
-                PaperItemDrawing.drawPlaceholder(placement.item.kind, status: status, in: rect, ctx: ctx)
+                PaperItemDrawing.drawPlaceholder(placement.item.kind, status: status, in: rect, ctx: ctx, zoom: zoom)
             case .hidden, .picture:
                 break
             }
@@ -934,10 +1035,12 @@ final class PaperItemLayer: CALayer {
     }
 }
 
-/// 1.7 (§3.10): the small badge 「PDF・12」 of a PDF item's layer, drawn in vectors.
+/// 1.7 (§3.10): the small badge 「PDF・12」 of a PDF item's layer (or the page sign: `PaperItemDrawing.screenBadge`), drawn in
+/// vectors.
 final class PaperItemBadgeLayer: CALayer {
     private var item: PaperItem?
-    private var zoom: CGFloat = 1
+    /// The badge's lu → pt (`PaperItemDrawing.ScreenBadge.scale`); nil: the page sign.
+    private(set) var scale: CGFloat?
 
     override init() {
         super.init()
@@ -953,23 +1056,27 @@ final class PaperItemBadgeLayer: CALayer {
         nil
     }
 
-    func set(item: PaperItem, zoom: CGFloat) {
-        guard self.item != item || self.zoom != zoom else { return }
+    func set(item: PaperItem, scale: CGFloat?) {
+        guard self.item != item || self.scale != scale else { return }
         self.item = item
-        self.zoom = zoom
+        self.scale = scale
         setNeedsDisplay()
     }
 
     override func draw(in ctx: CGContext) {
-        guard let item, zoom > 0 else { return }
-        let zoom = self.zoom
-        let size = CGSize(width: bounds.width / zoom, height: bounds.height / zoom)
+        guard let item else { return }
+        let scale = self.scale
+        let bounds = self.bounds
         MainActor.assumeIsolated {
             UIGraphicsPushContext(ctx)
             defer { UIGraphicsPopContext() }
+            guard let scale, scale > 0 else {
+                PaperItemDrawing.drawBadgeSign(in: bounds, ctx: ctx)
+                return
+            }
             ctx.saveGState()
-            ctx.scaleBy(x: zoom, y: zoom)
-            PaperItemDrawing.drawBadge(item, in: CGRect(origin: .zero, size: size), ctx: ctx)
+            ctx.scaleBy(x: scale, y: scale)
+            PaperItemDrawing.drawBadge(item, in: CGRect(x: 0, y: 0, width: bounds.width / scale, height: bounds.height / scale), ctx: ctx)
             ctx.restoreGState()
         }
     }

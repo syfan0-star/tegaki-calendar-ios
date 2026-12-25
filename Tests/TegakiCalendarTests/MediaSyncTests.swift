@@ -7,13 +7,72 @@ import XCTest
 // fetching, 「もうある」, the quota and 「今すぐ同期」, the ink's quota, configuration and the foreground, zoneMissing,
 // Low Data Mode, the account (its own check and the stream), the account's answers, 「全て消す」 (online, offline, after a
 // failed ink erase), another device's erase, the scan (a page that came under 1.6.1, a restore, after an import, a crash
-// while sending, the "img" pre-scan, the diff scan), the waits of the retry table and the daily clean-up. The clean-up's
-// conditions themselves are MediaRulesTests' (RI-8, RI-9, RI-38 are not read here).
+// while sending, the "img" pre-scan, the diff scan), the waits of the retry table, a page that comes before its photo's body
+// (the close tries, 「今すぐ同期」, the foreground, a launch, the page again, the words at each stage) and the daily clean-up.
+// The clean-up's conditions themselves are MediaRulesTests' (RI-8, RI-9, RI-38 are not read here).
+
+/// The timers of a test, held: each ends when the test's time has passed its end (`MediaRig.pass`).
+final class HeldTimers: @unchecked Sendable {
+    private struct Held {
+        let end: TimeInterval
+        let go: CheckedContinuation<Void, Never>
+    }
+    private let lock = NSLock()
+    private var held: [Int: Held] = [:]
+    private var cancelled: Set<Int> = []
+    private var time: TimeInterval = 0
+    private var serial = 0
+
+    private func locked<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
+    }
+
+    func sleep(_ seconds: TimeInterval) async {
+        let id = locked { () -> Int in
+            serial += 1
+            return serial
+        }
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { go in
+                let waits = locked { () -> Bool in
+                    guard cancelled.remove(id) == nil else { return false }
+                    held[id] = Held(end: time + max(seconds, 0), go: go)
+                    return true
+                }
+                if !waits { go.resume() }
+            }
+        } onCancel: {
+            let go = locked { () -> CheckedContinuation<Void, Never>? in
+                if let timer = held.removeValue(forKey: id) { return timer.go }
+                cancelled.insert(id)
+                return nil
+            }
+            go?.resume()
+        }
+    }
+
+    /// The seconds left of every timer that runs, the shortest first.
+    var left: [TimeInterval] {
+        locked { held.values.map { $0.end - time }.sorted() }
+    }
+
+    func advance(_ seconds: TimeInterval) {
+        let over = locked { () -> [Held] in
+            time += seconds
+            let ids = held.filter { $0.value.end <= time }.keys
+            return ids.compactMap { held.removeValue(forKey: $0) }
+        }
+        for timer in over { timer.go.resume() }
+    }
+}
 
 @MainActor
 final class MediaRig {
-    let folders = MediaFixtures.folders()
-    let cloud = InMemoryMediaCloud()
+    let folders: MediaFolders
+    let cloud: InMemoryMediaCloud
+    let timers = HeldTimers()
     let store: MediaStore
     var status: SyncStatus = .synced
     var imported = true
@@ -24,16 +83,47 @@ final class MediaRig {
 
     static let day: Int64 = 24 * 60 * 60 * 1000
 
-    init() {
-        store = MediaStore(folders: folders)
+    /// `folders` and `cloud`: another launch of the app over the same files and the same iCloud.
+    init(folders: MediaFolders? = nil, cloud: InMemoryMediaCloud? = nil) {
+        self.folders = folders ?? MediaFixtures.folders()
+        self.cloud = cloud ?? InMemoryMediaCloud()
+        store = MediaStore(folders: self.folders)
     }
 
+    /// `holdsTimers`: the waits end only as `pass` lets the time go by (else each ends at once, with the clock where it is).
     @discardableResult
-    func start(pages: (any MediaPageSource)? = nil) -> MediaSync {
+    func start(pages: (any MediaPageSource)? = nil, holdsTimers: Bool = false) -> MediaSync {
         let ink = MediaInkState(status: { self.status }, allPagesImported: { self.imported }, account: { self.account })
+        let timers = self.timers
         sync = MediaSync(cloud: cloud, store: store, ink: ink, network: { self.network }, pages: pages,
-                         clock: { self.now }, sleeper: { _ in })
+                         clock: { self.now }, sleeper: { if holdsTimers { await timers.sleep($0) } })
         return sync
+    }
+
+    /// `seconds` go by on the clock and for the held timers, one timer after another; what each starts is done before the next.
+    func pass(_ seconds: TimeInterval) async {
+        await settle()
+        var rest = seconds
+        while rest > 0 {
+            let step = min(rest, max(timers.left.first ?? rest, 0.001))
+            now += Int64((step * 1000).rounded())
+            timers.advance(step)
+            rest -= step
+            await settle()
+        }
+    }
+
+    /// What was started by now is done, and every timer that runs is held in `timers` (a timer's task starts on another
+    /// thread, whenever that comes to it).
+    func settle(seconds: TimeInterval = 10) async {
+        let end = Date().addingTimeInterval(seconds)
+        repeat {
+            await Task.yield()
+            await sync.waitUntilIdle()
+            if !sync.running, sync.wakeTasks.count == timers.left.count { return }
+            try? await Task.sleep(nanoseconds: 200_000)
+        } while Date() < end
+        XCTFail("the timers did not settle: \(sync.wakeTasks.keys.sorted()), held \(timers.left)")
     }
 
     func name(_ sha: String) -> String {
@@ -164,6 +254,43 @@ final class MediaSyncTests: XCTestCase {
         XCTAssertEqual(rig.store.phase(remote.sha), .synced)
         XCTAssertEqual(rig.cloud.fetches.last?.thumbOnly, false, "stage 2: the body")
         XCTAssertEqual(try Data(contentsOf: try XCTUnwrap(rig.store.fileURL(sha: remote.sha))), remote.data)
+    }
+
+    /// The pictures the paper shows go before the original PDF (up to 20 MB), whose sha sorts first here: the other device's
+    /// paper is whole before the big file is sent. A photo pasted while a PDF is on its way goes before the next PDF.
+    func testThePicturesGoBeforeTheOriginalPDFs() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let order = (1...5).sorted { MediaFixtures.bodyData($0).sha < MediaFixtures.bodyData($1).sha }
+        let document = try rig.local(order[0], use: .pdf), second = try rig.local(order[1], use: .pdf)
+        let photo = try rig.local(order[2]), picture = try rig.local(order[3], use: .pdfPage)
+        try await rig.cloud.ensureZone()
+        rig.cloud.pause(.save)
+        sync.pageEdited(MediaFixtures.page(page, photos: [photo.sha], pdfs: [(img: picture.sha, doc: document.sha), (img: picture.sha, doc: second.sha)]))
+        for sent in 0..<4 {
+            try await Self.wait { rig.cloud.isPaused }
+            if sent == 2 {
+                let late = try rig.local(order[4])
+                sync.pageEdited(MediaFixtures.page("m1-2027-01", photos: [late.sha]))
+            }
+            rig.cloud.resume()
+            if sent < 3 { rig.cloud.pause(.save) }
+        }
+        await sync.waitUntilIdle()
+        let late = MediaFixtures.bodyData(order[4])
+        XCTAssertEqual(rig.cloud.savedNames, [photo.sha, picture.sha, document.sha, late.sha, second.sha].map(rig.name))
+        XCTAssertEqual(rig.cloud.records[rig.name(document.sha)]?.kind, "pdf")
+        for sha in [photo.sha, picture.sha, document.sha, late.sha, second.sha] { XCTAssertEqual(rig.store.phase(sha), .synced) }
+    }
+
+    /// Within the pictures (and within the originals) the order is the sha's, whatever order they were pasted in.
+    func testTwoPhotosGoInTheOrderOfTheirSha() async throws {
+        let rig = MediaRig()
+        let sync = rig.start()
+        let bodies = try [1, 2].map { try rig.local($0) }.sorted { $0.sha > $1.sha }
+        sync.pageEdited(MediaFixtures.page(page, photos: bodies.map(\.sha)))
+        await sync.waitUntilIdle()
+        XCTAssertEqual(rig.cloud.savedNames, bodies.map(\.sha).sorted().map(rig.name))
     }
 
     func testAlreadyThereIsASuccess() async throws {
@@ -770,7 +897,8 @@ final class MediaSyncTests: XCTestCase {
         await sync.waitUntilIdle()
     }
 
-    /// Not in iCloud: the next try after 1 hour, 6 hours, 1 day, then only the foreground and 「今すぐ同期」.
+    /// Not in iCloud: the next try after 10, 20, 30 and 60 s and 10 minutes (「まだ届いていません」 until then), after 1 hour,
+    /// 6 hours, 1 day, then only the foreground and 「今すぐ同期」.
     func testNotInICloudWaitsAnHourSixHoursAndADay() async throws {
         let rig = MediaRig()
         let sync = rig.start()
@@ -778,13 +906,21 @@ final class MediaSyncTests: XCTestCase {
         await sync.scan(pages: [MediaFixtures.page(page, photos: [absent])])
         await sync.waitUntilIdle(includingWakes: true)
         let hour: Int64 = 3_600_000
-        XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, 1)
+        for (n, wait) in [Int64(10_000), 20_000, 30_000, 60_000, 600_000].enumerated() {
+            XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, n + 1)
+            XCTAssertEqual(rig.store.row(absent)?.nextFetchAt, rig.now + wait)
+            XCTAssertFalse(rig.store.isMissingInCloud(absent), "after \(n + 1) empty answers: only not here yet")
+            rig.now += wait
+            await sync.wakeForRetry()
+            await sync.waitUntilIdle(includingWakes: true)
+        }
+        XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, 6)
         XCTAssertEqual(rig.store.row(absent)?.nextFetchAt, rig.now + hour)
         XCTAssertTrue(rig.store.isMissingInCloud(absent))
         rig.now += hour
         await sync.wakeForRetry()
         await sync.waitUntilIdle(includingWakes: true)
-        XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, 2)
+        XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, 7)
         XCTAssertEqual(rig.store.row(absent)?.nextFetchAt, rig.now + 6 * hour)
         rig.now += 6 * hour
         await sync.wakeForRetry()
@@ -793,7 +929,7 @@ final class MediaSyncTests: XCTestCase {
         rig.now += 24 * hour
         await sync.wakeForRetry()
         await sync.waitUntilIdle(includingWakes: true)
-        XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, 4)
+        XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, 9)
         XCTAssertNil(rig.store.row(absent)?.nextFetchAt)
         let fetches = rig.cloud.fetches.count
         rig.now += 100 * hour
@@ -801,6 +937,628 @@ final class MediaSyncTests: XCTestCase {
         XCTAssertEqual(rig.cloud.fetches.count, fetches, "after a day: only the foreground and 「今すぐ同期」")
         await sync.syncNow()
         XCTAssertEqual(rig.cloud.fetches.count, fetches + 1)
+    }
+
+    // MARK: - The page first, the body later
+
+    /// A page (small) reaches this device before its photo: the photo is asked for again after 10, 20, 30 and 60 s and 10 min,
+    /// and meanwhile the words are 「まだ届いていません」. Of two photos one never comes: 「元の写真が iCloud にありません」 only
+    /// 12 minutes after the first empty answer. Six requests in all, one timer at a time.
+    func testThePageFirstTheBodyLaterComesSoon() async throws {
+        let rig = MediaRig()
+        let sync = rig.start(holdsTimers: true)
+        let late = MediaFixtures.bodyData(7).sha
+        let never = MediaFixtures.sha(5)
+        sync.pageArrived(MediaFixtures.page(page, photos: [late, never]))
+        await rig.settle()
+        XCTAssertEqual(rig.cloud.fetches.count, 1)
+        XCTAssertEqual(rig.store.status(sha: late), .notArrived)
+        XCTAssertEqual(rig.timers.left, [10])
+        await rig.pass(10)
+        XCTAssertEqual(rig.cloud.fetches.count, 2)
+        XCTAssertEqual(rig.store.status(sha: late), .notArrived)
+        XCTAssertEqual(rig.store.status(sha: never), .notArrived)
+        XCTAssertEqual(rig.timers.left, [20])
+        await rig.pass(20)
+        XCTAssertEqual(rig.timers.left, [30])
+        await rig.pass(15)
+        _ = rig.remote(7)
+        await rig.pass(15)
+        XCTAssertTrue(rig.store.hasThumb(late), "the photo came 45 s after its page: it shows after 60 s")
+        XCTAssertEqual(rig.store.status(sha: late), .loading)
+        XCTAssertEqual(rig.store.row(late)?.fetchAttempt, 0)
+        XCTAssertEqual(rig.store.status(sha: never), .notArrived)
+        XCTAssertEqual(rig.timers.left, [60])
+        await rig.pass(60)
+        XCTAssertEqual(rig.timers.left, [600])
+        await rig.pass(599)
+        XCTAssertEqual(rig.store.status(sha: never), .notArrived)
+        XCTAssertEqual(rig.cloud.fetches.count, 5)
+        await rig.pass(1)
+        XCTAssertEqual(rig.store.status(sha: never), .missingInCloud, "12 min after the first empty answer")
+        XCTAssertEqual(rig.cloud.fetches.map(\.names.count), [2, 2, 2, 2, 1, 1], "only what still waits is asked for")
+        XCTAssertTrue(rig.cloud.fetches.allSatisfy(\.thumbOnly))
+        XCTAssertEqual(rig.timers.left, [3_600])
+    }
+
+    /// A photo that comes in the first two minutes after its page shows before they end, and at most a minute after it came;
+    /// nobody touches the app.
+    func testAPhotoOfTheFirstTwoMinutesShowsBeforeTheyEnd() async throws {
+        for came in [TimeInterval(1), 9, 11, 29, 31, 45, 59, 61, 119] {
+            let rig = MediaRig()
+            let sync = rig.start(holdsTimers: true)
+            let late = MediaFixtures.bodyData(7).sha
+            sync.pageArrived(MediaFixtures.page(page, photos: [late]))
+            await rig.settle()
+            await rig.pass(came)
+            XCTAssertFalse(rig.store.hasThumb(late))
+            _ = rig.remote(7)
+            await rig.pass(min(60, 120 - came))
+            XCTAssertTrue(rig.store.hasThumb(late), "came \(came) s after its page")
+            XCTAssertLessThanOrEqual(rig.cloud.fetches.count, 5)
+            XCTAssertEqual(rig.timers.left, [])
+        }
+    }
+
+    /// 「今すぐ同期」, the foreground and a launch ask for every missing thumbnail at once, in the first tries and in the long
+    /// waits; the one that is not there keeps its words, its steps and the time of its next try.
+    func testSyncNowTheForegroundAndALaunchAskAtOnce() async throws {
+        for trigger in [MediaSyncTrigger.tap, .foreground, .launch] {
+            for waited in [TimeInterval(50), 800] {
+                let rig = MediaRig()
+                let sync = rig.start(holdsTimers: true)
+                let late = MediaFixtures.bodyData(7).sha
+                let never = MediaFixtures.sha(5)
+                sync.pageArrived(MediaFixtures.page(page, photos: [late, never]))
+                await rig.settle()
+                await rig.pass(waited)
+                _ = rig.remote(7)
+                let row = try XCTUnwrap(rig.store.row(never))
+                let words = rig.store.status(sha: never)
+                let left = rig.timers.left
+                XCTAssertFalse(rig.store.hasThumb(late))
+                await sync.syncNow(trigger)
+                await rig.settle()
+                XCTAssertTrue(rig.store.hasThumb(late), "\(trigger) after \(waited) s")
+                XCTAssertEqual(rig.store.status(sha: late), .loading)
+                XCTAssertEqual(rig.store.status(sha: never), words)
+                XCTAssertEqual(rig.store.row(never)?.fetchAttempt, row.fetchAttempt, "no step used up")
+                XCTAssertEqual(rig.store.row(never)?.nextFetchAt, row.nextFetchAt, "and nothing put off")
+                XCTAssertEqual(rig.timers.left, left)
+            }
+        }
+    }
+
+    /// Pressed three times before the photo is in iCloud, and nobody touches the app after that: the empty answers used up none
+    /// of the waits, so the try that was planned finds it, in the wait that ran when the person pressed.
+    func testThreePressesPutNothingOff() async throws {
+        for trigger in [MediaSyncTrigger.tap, .foreground, .launch] {
+            let rig = MediaRig()
+            let sync = rig.start(holdsTimers: true)
+            let late = MediaFixtures.bodyData(7).sha
+            sync.pageArrived(MediaFixtures.page(page, photos: [late]))
+            await rig.settle()
+            await rig.pass(65)
+            XCTAssertEqual(rig.cloud.fetches.count, 4)
+            let row = try XCTUnwrap(rig.store.row(late))
+            for press in 1...3 {
+                await rig.pass(11)
+                await sync.syncNow(trigger)
+                await rig.settle()
+                XCTAssertEqual(rig.cloud.fetches.count, 4 + press, "asked at once")
+                XCTAssertEqual(rig.store.row(late), row, "\(trigger): the row stays as it was")
+                XCTAssertEqual(rig.store.status(sha: late), .notArrived)
+            }
+            XCTAssertEqual(rig.timers.left, [22])
+            _ = rig.remote(7)
+            await rig.pass(21)
+            XCTAssertFalse(rig.store.hasThumb(late))
+            await rig.pass(1)
+            XCTAssertTrue(rig.store.hasThumb(late), "\(trigger): found by itself 120 s after the page")
+            XCTAssertEqual(rig.cloud.fetches.count, 8)
+            XCTAssertEqual(rig.timers.left, [])
+        }
+    }
+
+    /// One photo is asked for out of turn at most once in 10 s: a double press asks once, also while the first is out.
+    func testADoublePressAsksOnce() async throws {
+        let rig = MediaRig()
+        let sync = rig.start(holdsTimers: true)
+        sync.pageArrived(MediaFixtures.page(page, photos: [MediaFixtures.sha(5)]))
+        await rig.settle()
+        await rig.pass(800)
+        let asked = rig.cloud.fetches.count
+        rig.cloud.pause(.fetch)
+        let first = Task { await sync.syncNow(.tap) }
+        try await Self.wait { rig.cloud.isPaused }
+        let second = Task { await sync.syncNow(.tap) }
+        for _ in 0..<10 { await Task.yield() }
+        rig.cloud.resume()
+        await first.value
+        await second.value
+        XCTAssertEqual(rig.cloud.fetches.count, asked + 1)
+        await sync.syncNow(.foreground)
+        await rig.pass(9)
+        await sync.syncNow(.tap)
+        XCTAssertEqual(rig.cloud.fetches.count, asked + 1)
+        await rig.pass(1)
+        await sync.syncNow(.tap)
+        XCTAssertEqual(rig.cloud.fetches.count, asked + 2)
+    }
+
+    /// The page arrives again (or changes here): its waiting photo is asked for at once, at most once in 10 s; another page's
+    /// change asks for nothing.
+    func testThePageAgainAsksForItsPhotoAtOnce() async throws {
+        let rig = MediaRig()
+        let sync = rig.start(holdsTimers: true)
+        let late = MediaFixtures.bodyData(7).sha
+        sync.pageArrived(MediaFixtures.page(page, photos: [late]))
+        await rig.settle()
+        await rig.pass(800)
+        let asked = rig.cloud.fetches.count
+        sync.pageArrived(MediaFixtures.page("m1-2027-01", photos: [], updatedAt: 2))
+        await rig.settle()
+        XCTAssertEqual(rig.cloud.fetches.count, asked, "another page")
+        sync.pageArrived(MediaFixtures.page(page, photos: [late], updatedAt: 3))
+        await rig.settle()
+        XCTAssertEqual(rig.cloud.fetches.count, asked + 1)
+        XCTAssertEqual(rig.store.row(late)?.fetchAttempt, 6, "no step used up")
+        _ = rig.remote(7)
+        sync.pageArrived(MediaFixtures.page(page, photos: [late], updatedAt: 4))
+        await rig.settle()
+        XCTAssertEqual(rig.cloud.fetches.count, asked + 1, "within 10 s of an empty answer")
+        await rig.pass(10)
+        sync.pageEdited(MediaFixtures.page(page, photos: [late], updatedAt: 5))
+        await rig.settle()
+        XCTAssertTrue(rig.store.hasThumb(late))
+        XCTAssertEqual(rig.timers.left, [], "nothing is missing: no timer")
+    }
+
+    /// No timer runs for a photo that is not missing: it came, or its page let it go.
+    func testNoTimerWhenNothingIsMissing() async throws {
+        let rig = MediaRig()
+        let sync = rig.start(holdsTimers: true)
+        let sha = MediaFixtures.sha(5)
+        await sync.scan(pages: [MediaFixtures.page(page, photos: [sha])])
+        await rig.settle()
+        XCTAssertEqual(rig.timers.left, [10])
+        sync.pageArrived(MediaFixtures.page(page, photos: [], updatedAt: 2))
+        await rig.settle()
+        XCTAssertEqual(rig.timers.left, [])
+        await rig.pass(2 * 86_400)
+        XCTAssertEqual(rig.cloud.fetches.count, 1, "deleted while it waited: not asked for again")
+        // ↶ (or the item on another page): from the start.
+        sync.pageArrived(MediaFixtures.page(page, photos: [sha], updatedAt: 3))
+        await rig.settle()
+        XCTAssertEqual(rig.cloud.fetches.count, 2)
+        XCTAssertEqual(rig.store.status(sha: sha), .notArrived)
+        XCTAssertEqual(rig.timers.left, [10])
+    }
+
+    /// 「全て消す」 in the middle of the waits: no timer, nothing asked; a page that points at the photo later starts anew.
+    func testEraseDuringTheWaitEndsIt() async throws {
+        let rig = MediaRig()
+        let sync = rig.start(holdsTimers: true)
+        let sha = MediaFixtures.sha(5)
+        sync.pageArrived(MediaFixtures.page(page, photos: [sha]))
+        await rig.settle()
+        await rig.pass(800)
+        XCTAssertEqual(rig.store.status(sha: sha), .missingInCloud)
+        let asked = rig.cloud.fetches.count
+        try await sync.eraseEverything()
+        await rig.settle()
+        XCTAssertEqual(rig.timers.left, [])
+        await rig.pass(7_200)
+        XCTAssertEqual(rig.cloud.fetches.count, asked)
+        XCTAssertTrue(rig.store.table.rows.isEmpty)
+        sync.pageArrived(MediaFixtures.page(page, photos: [sha], updatedAt: 9))
+        await rig.settle()
+        XCTAssertEqual(rig.cloud.fetches.count, asked + 1)
+        XCTAssertEqual(rig.store.status(sha: sha), .notArrived)
+        XCTAssertEqual(rig.timers.left, [10])
+    }
+
+    /// Opening the item asks for the body whatever the time of the next try. An empty answer changes neither the steps nor, in
+    /// the first 12 minutes, the words; later it does. The body that has come then shows at once.
+    func testOpeningAsksDuringTheWait() async throws {
+        let rig = MediaRig()
+        var sync = rig.start(holdsTimers: true)
+        let late = MediaFixtures.bodyData(7).sha
+        sync.pageArrived(MediaFixtures.page(page, photos: [late]))
+        await rig.settle()
+        await rig.pass(41)
+        let row = try XCTUnwrap(rig.store.row(late))
+        XCTAssertEqual(row.fetchAttempt, 3)
+        let early = await sync.fetchBody(sha: late, userAsked: false)
+        XCTAssertFalse(early)
+        XCTAssertEqual(rig.cloud.fetches.last?.thumbOnly, false)
+        XCTAssertEqual(rig.store.status(sha: late), .notArrived)
+        XCTAssertEqual(rig.store.row(late)?.fetchAttempt, 3)
+        XCTAssertEqual(rig.store.row(late)?.nextFetchAt, row.nextFetchAt)
+        // The app is closed for 20 minutes and opened again: the launch asks (a planned try is due), then the item is opened.
+        let again = MediaRig(folders: rig.folders, cloud: rig.cloud)
+        again.now = rig.now + 20 * 60_000
+        sync = again.start(holdsTimers: true)
+        await sync.syncNow(.launch)
+        XCTAssertEqual(again.store.row(late)?.fetchAttempt, 4)
+        XCTAssertEqual(again.store.status(sha: late), .notArrived, "the first tries are not used up")
+        let next = again.store.row(late)?.nextFetchAt
+        let later = await sync.fetchBody(sha: late, userAsked: false)
+        XCTAssertFalse(later)
+        XCTAssertEqual(again.store.status(sha: late), .missingInCloud, "opened, asked, and still nothing after all that time")
+        XCTAssertEqual(again.store.row(late)?.nextFetchAt, next)
+        _ = again.remote(7)
+        let there = await sync.fetchBody(sha: late, userAsked: false)
+        XCTAssertTrue(there)
+        XCTAssertTrue(again.store.hasBody(late))
+        XCTAssertFalse(again.store.isMissingInCloud(late))
+        XCTAssertEqual(again.store.phase(late), .synced)
+    }
+
+    /// The thumbnail is here, so iCloud had the photo: an opening that finds nothing says so at once, and the next one asks
+    /// again.
+    func testABodyRemovedAfterItsThumbnailIsSaidAtOnce() async throws {
+        let rig = MediaRig()
+        let sync = rig.start(holdsTimers: true)
+        let body = rig.remote(7)
+        sync.pageArrived(MediaFixtures.page(page, photos: [body.sha]))
+        await rig.settle()
+        XCTAssertTrue(rig.store.hasThumb(body.sha))
+        rig.cloud.simulateRemoteDelete(rig.name(body.sha))
+        let gone = await sync.fetchBody(sha: body.sha, userAsked: false)
+        XCTAssertFalse(gone)
+        XCTAssertTrue(rig.store.isMissingInCloud(body.sha))
+        XCTAssertEqual(rig.store.status(sha: body.sha), .loading, "the paper shows the thumbnail, no words")
+        await rig.settle()
+        XCTAssertEqual(rig.timers.left, [])
+        _ = rig.remote(7)
+        let back = await sync.fetchBody(sha: body.sha, userAsked: false)
+        XCTAssertTrue(back)
+        XCTAssertFalse(rig.store.isMissingInCloud(body.sha))
+    }
+
+    /// A round finds the photo while the question for its body is out, and that question comes back empty: asked once more.
+    func testABodyThatComesWhileItIsAskedForIsFetched() async throws {
+        let rig = MediaRig()
+        let sync = rig.start(holdsTimers: true)
+        let late = MediaFixtures.bodyData(7).sha
+        sync.pageArrived(MediaFixtures.page(page, photos: [late]))
+        await rig.settle()
+        rig.cloud.pause(.fetch)
+        let opened = Task { await sync.fetchBody(sha: late, userAsked: false) }
+        try await Self.wait { rig.cloud.isPaused }
+        _ = rig.remote(7)
+        await rig.pass(10)
+        XCTAssertTrue(rig.store.hasThumb(late))
+        rig.cloud.failNext[.fetch] = .zoneMissing // the answer as it was when the question went out: nothing there
+        rig.cloud.resume()
+        let there = await opened.value
+        XCTAssertTrue(there)
+        XCTAssertTrue(rig.store.hasBody(late))
+        XCTAssertFalse(rig.store.isMissingInCloud(late))
+    }
+
+    /// Another launch keeps the steps: it asks at once, and the next planned try stays when it was (its timer runs again).
+    func testALaunchKeepsTheSteps() async throws {
+        let first = MediaRig()
+        let sha = MediaFixtures.sha(5)
+        first.start(holdsTimers: true).pageArrived(MediaFixtures.page(page, photos: [sha]))
+        await first.settle()
+        await first.pass(70)
+        XCTAssertEqual(first.timers.left, [50])
+        let rig = MediaRig(folders: first.folders, cloud: first.cloud)
+        rig.now = first.now
+        let asked = rig.cloud.fetches.count
+        await rig.start(holdsTimers: true).syncNow(.launch)
+        await rig.settle()
+        XCTAssertEqual(rig.cloud.fetches.count, asked + 1)
+        XCTAssertEqual(rig.store.row(sha)?.fetchAttempt, 4)
+        XCTAssertEqual(rig.timers.left, [50])
+        await rig.pass(700)
+        XCTAssertEqual(rig.store.status(sha: sha), .missingInCloud)
+        XCTAssertEqual(rig.cloud.fetches.count, asked + 3)
+    }
+
+    /// The clock is set back during a wait: the try comes after its wait all the same.
+    func testTheClockSetBackDoesNotPutTheTryOff() async throws {
+        for back in [Int64(4_000), 7_200_000] {
+            let rig = MediaRig()
+            let sync = rig.start(holdsTimers: true)
+            sync.pageArrived(MediaFixtures.page(page, photos: [MediaFixtures.sha(5)]))
+            await rig.settle()
+            rig.now -= back
+            await rig.pass(back > 10_000 ? 10 : 14)
+            XCTAssertEqual(rig.cloud.fetches.count, 2, "set back by \(back) ms")
+            XCTAssertEqual(rig.store.row(MediaFixtures.sha(5))?.fetchAttempt, 2)
+        }
+    }
+
+    /// A hundred photos that wait: two requests of 50 for each try, one timer.
+    func testAHundredMissingPhotosAreAskedForInBatches() async throws {
+        let rig = MediaRig()
+        let sync = rig.start(holdsTimers: true)
+        let shas = (1...100).map { MediaFixtures.sha($0) }
+        sync.pageArrived(MediaFixtures.page(page, photos: Array(shas.prefix(60))))
+        sync.pageArrived(MediaFixtures.page("m1-2027-01", photos: Array(shas.suffix(40))))
+        await rig.settle()
+        XCTAssertEqual(rig.cloud.fetches.map(\.names.count), [50, 50])
+        XCTAssertEqual(rig.timers.left.count, 1)
+        await rig.pass(720)
+        XCTAssertEqual(rig.cloud.fetches.count, 12)
+        XCTAssertEqual(Set(rig.cloud.fetches.map(\.names.count)), [50])
+        XCTAssertEqual(rig.timers.left.count, 1)
+        XCTAssertTrue(shas.allSatisfy { rig.store.status(sha: $0) == .missingInCloud })
+        await rig.pass(10)
+        await sync.syncNow(.tap)
+        await sync.syncNow(.tap)
+        XCTAssertEqual(rig.cloud.fetches.count, 14)
+    }
+
+    /// Offline is not an empty answer: no step is used up, the holds of the retry table wait as before, and the question the
+    /// person asked is asked again when the hold ends.
+    func testAnErrorIsNotAnEmptyAnswer() async throws {
+        let rig = MediaRig()
+        let sync = rig.start(holdsTimers: true)
+        let late = MediaFixtures.bodyData(7).sha
+        sync.pageArrived(MediaFixtures.page(page, photos: [late]))
+        await rig.settle()
+        rig.cloud.failing[.fetch] = .networkUnavailable
+        await rig.pass(10)
+        XCTAssertEqual(rig.store.row(late)?.fetchAttempt, 1)
+        XCTAssertEqual(sync.fetchHold, .wait(10))
+        rig.cloud.failing[.fetch] = nil
+        await rig.pass(10)
+        XCTAssertEqual(rig.store.row(late)?.fetchAttempt, 2)
+        await rig.pass(800)
+        XCTAssertEqual(rig.store.status(sha: late), .missingInCloud)
+        _ = rig.remote(7)
+        rig.cloud.failNext[.fetch] = .networkUnavailable
+        await sync.syncNow(.tap)
+        XCTAssertFalse(rig.store.hasThumb(late))
+        await rig.pass(10)
+        XCTAssertTrue(rig.store.hasThumb(late), "asked again as the hold ends")
+    }
+
+    /// 「残す」: what the other account's iCloud answered counts no more.
+    func testAnotherAccountsAnswersAreForgotten() async throws {
+        let rig = MediaRig()
+        let sync = rig.start(holdsTimers: true)
+        let sha = MediaFixtures.sha(5)
+        sync.pageArrived(MediaFixtures.page(page, photos: [sha]))
+        await rig.settle()
+        await rig.pass(800)
+        XCTAssertEqual(rig.store.status(sha: sha), .missingInCloud)
+        let asked = rig.cloud.fetches.count
+        await sync.accountAnswered(keep: true)
+        await rig.settle()
+        XCTAssertEqual(rig.cloud.fetches.count, asked + 1)
+        XCTAssertEqual(rig.store.status(sha: sha), .notArrived)
+        XCTAssertEqual(rig.store.row(sha)?.fetchAttempt, 1)
+        XCTAssertEqual(rig.timers.left, [10])
+    }
+
+    // MARK: - What held the thumbnails up
+
+    /// The thumbnails are asked for before a body goes out, and also while one is on its way (a PDF of 20 MB takes minutes on a
+    /// slow line): a photo that arrives meanwhile shows at once, and the body goes on.
+    func testAPhotoThatComesWhileABodyIsSentShowsAtOnce() async throws {
+        let rig = MediaRig()
+        let sync = rig.start(holdsTimers: true)
+        let waiting = rig.remote(6)
+        let mine = try rig.local(1)
+        rig.cloud.pause(.save)
+        sync.pageEdited(MediaFixtures.page(page, photos: [mine.sha, waiting.sha]))
+        try await Self.wait { rig.cloud.isPaused }
+        XCTAssertTrue(rig.store.hasThumb(waiting.sha), "before the send")
+        let late = rig.remote(7)
+        sync.pageArrived(MediaFixtures.page("m1-2027-01", photos: [late.sha], updatedAt: 2))
+        try await Self.wait { rig.store.hasThumb(late.sha) }
+        XCTAssertTrue(rig.store.hasThumb(late.sha), "while it is on its way")
+        XCTAssertTrue(rig.cloud.isPaused)
+        // One that is not there yet: its try 10 s later comes too.
+        let later = MediaFixtures.bodyData(8).sha
+        sync.pageArrived(MediaFixtures.page("m1-2027-02", photos: [later], updatedAt: 3))
+        try await Self.wait { rig.store.row(later)?.fetchAttempt == 1 && rig.timers.left == [10] }
+        _ = rig.remote(8)
+        rig.now += 10_000
+        rig.timers.advance(10)
+        try await Self.wait { rig.store.hasThumb(later) }
+        XCTAssertTrue(rig.store.hasThumb(later), "a planned try")
+        XCTAssertTrue(rig.cloud.isPaused)
+        rig.cloud.resume()
+        await rig.settle()
+        XCTAssertEqual(rig.store.phase(mine.sha), .synced)
+        XCTAssertEqual(rig.cloud.savedNames, [rig.name(mine.sha)])
+        XCTAssertEqual(rig.cloud.fetches.map(\.names.count), [1, 1, 1, 1], "nothing is asked for twice")
+        XCTAssertEqual(rig.timers.left, [])
+    }
+
+    /// The account cannot be checked once (offline at the launch, right after an account change): asked again a minute later,
+    /// and what had asked for the round is answered then. No timer when nothing waits.
+    func testTheAccountCheckThatFailedIsMadeAgain() async throws {
+        let rig = MediaRig()
+        rig.cloud.failing[.userRecordName] = .networkUnavailable
+        let sync = rig.start(holdsTimers: true)
+        await sync.syncNow(.launch)
+        await rig.settle()
+        XCTAssertEqual(rig.timers.left, [], "nothing waits for iCloud")
+        let photo = rig.remote(7)
+        sync.pageArrived(MediaFixtures.page(page, photos: [photo.sha]))
+        await rig.settle()
+        XCTAssertEqual(rig.timers.left, [MediaSync.accountAgainAfter])
+        await rig.pass(30)
+        sync.pageArrived(MediaFixtures.page("m1-2027-01", photos: [photo.sha], updatedAt: 2))
+        await rig.settle()
+        XCTAssertEqual(rig.timers.left, [30], "a second failure does not put it off")
+        rig.cloud.failing[.userRecordName] = nil
+        await rig.pass(30)
+        XCTAssertTrue(rig.store.hasThumb(photo.sha))
+        XCTAssertEqual(rig.timers.left, [])
+
+        let late = MediaFixtures.bodyData(8).sha
+        sync.pageArrived(MediaFixtures.page("m1-2027-02", photos: [late], updatedAt: 3))
+        await rig.settle()
+        await rig.pass(800)
+        rig.cloud.failing[.userRecordName] = .networkUnavailable
+        rig.cloud.simulateAccountChange(status: .available, userName: rig.cloud.userName)
+        try await Self.wait { sync.accountChangesHeard == 1 }
+        await rig.settle()
+        _ = rig.remote(8)
+        await sync.syncNow(.tap)
+        rig.cloud.failing[.userRecordName] = nil
+        XCTAssertFalse(rig.store.hasThumb(late))
+        await rig.pass(60)
+        XCTAssertTrue(rig.store.hasThumb(late), "「今すぐ同期」 is answered, not only what is due")
+    }
+
+    /// The network is away for longer than the retry table asks (a tunnel, the app open): once it is back the sends and the
+    /// thumbnails go on by themselves, as the handwriting does; the watch's news brings them, or a page that arrives.
+    func testTheNetworkBackLetsEverythingGoOn() async throws {
+        let away = NetworkState(reachable: false, expensive: false, constrained: false)
+        let back = NetworkState(reachable: true, expensive: false, constrained: false)
+        for byThePage in [false, true] {
+            let rig = MediaRig()
+            let sync = rig.start(holdsTimers: true)
+            let photo = MediaFixtures.bodyData(7).sha
+            sync.networkChanged(back)
+            sync.pageArrived(MediaFixtures.page(page, photos: [photo]))
+            await rig.settle()
+            rig.cloud.failing = [.fetch: .networkUnavailable, .save: .networkUnavailable]
+            sync.networkChanged(away)
+            let mine = try rig.local(1)
+            sync.pageEdited(MediaFixtures.page(page, photos: [photo, mine.sha], updatedAt: 2))
+            await rig.settle()
+            await rig.pass(300)
+            XCTAssertEqual(sync.fetchHold, .untilSyncNowOrForeground)
+            XCTAssertEqual(sync.sendHold, .untilSyncNowOrForeground)
+            XCTAssertEqual(rig.timers.left, [])
+            rig.cloud.failing = [:]
+            _ = rig.remote(7)
+            if byThePage {
+                sync.pageArrived(MediaFixtures.page("m1-2027-01", updatedAt: 3)) // no photo of its own
+                await rig.settle()
+            } else {
+                sync.networkChanged(back)
+                await rig.settle()
+                XCTAssertEqual(rig.timers.left, [MediaSync.networkSettle])
+                sync.networkChanged(away)
+                await rig.settle()
+                XCTAssertEqual(rig.timers.left, [], "away again before that")
+                sync.networkChanged(back)
+                sync.networkChanged(back)
+                await rig.settle()
+                await rig.pass(MediaSync.networkSettle)
+            }
+            XCTAssertTrue(rig.store.hasThumb(photo), "by the page: \(byThePage)")
+            XCTAssertEqual(rig.store.phase(mine.sha), .synced, "by the page: \(byThePage)")
+            XCTAssertEqual(rig.timers.left, [])
+        }
+    }
+
+    /// Only what the network stopped: a full iCloud is not asked again because the network came back.
+    func testTheNetworkBackDoesNotEndAFullICloud() async throws {
+        let rig = MediaRig()
+        let sync = rig.start(holdsTimers: true)
+        let mine = try rig.local(1)
+        rig.cloud.failNext[.save] = .quotaExceeded
+        sync.pageEdited(MediaFixtures.page(page, photos: [mine.sha]))
+        await rig.settle()
+        let hold = sync.sendHold
+        XCTAssertNotEqual(hold, .none)
+        let saves = rig.saves
+        sync.networkChanged(NetworkState(reachable: false, expensive: false, constrained: false))
+        sync.networkChanged(NetworkState(reachable: true, expensive: false, constrained: false))
+        await rig.settle()
+        await rig.pass(MediaSync.networkSettle)
+        sync.pageArrived(MediaFixtures.page("m1-2027-01", photos: [mine.sha], updatedAt: 2))
+        await rig.settle()
+        XCTAssertEqual(sync.sendHold, hold)
+        XCTAssertEqual(rig.saves, saves)
+    }
+
+    /// The page again (and 「今すぐ同期」) a few seconds after an empty answer, in the long waits: the photo is asked for as soon
+    /// as the 10 s are over, not an hour later.
+    func testAPageWithinTenSecondsIsAskedForAfterThem() async throws {
+        let rig = MediaRig()
+        let sync = rig.start(holdsTimers: true)
+        let photo = MediaFixtures.bodyData(7).sha
+        sync.pageArrived(MediaFixtures.page(page, photos: [photo]))
+        await rig.settle()
+        await rig.pass(800)
+        await sync.syncNow(.tap)
+        let asked = rig.cloud.fetches.count
+        let row = try XCTUnwrap(rig.store.row(photo))
+        await rig.pass(3)
+        sync.pageArrived(MediaFixtures.page(page, photos: [photo], updatedAt: 9))
+        await rig.settle()
+        await rig.pass(2)
+        _ = rig.remote(7)
+        sync.pageArrived(MediaFixtures.page(page, photos: [photo], updatedAt: 10))
+        await rig.settle()
+        XCTAssertEqual(rig.cloud.fetches.count, asked)
+        XCTAssertEqual(rig.timers.left.first, 5)
+        XCTAssertEqual(rig.timers.left.count, 2, "one timer more, however often the page comes")
+        XCTAssertEqual(rig.store.row(photo), row)
+        await rig.pass(5)
+        XCTAssertEqual(rig.cloud.fetches.count, asked + 1)
+        XCTAssertTrue(rig.store.hasThumb(photo))
+        XCTAssertEqual(rig.timers.left, [])
+    }
+
+    /// The photos of one empty answer keep one time for their next try, however long the answer takes to note (else a hundred
+    /// photos drift into a hundred requests).
+    func testOneAnswerGivesOneTime() async throws {
+        let rig = MediaRig()
+        var time: Int64 = 1_900_000_000_000
+        let ink = MediaInkState(status: { .synced }, allPagesImported: { true }, account: { rig.account })
+        let timers = rig.timers
+        let sync = MediaSync(cloud: rig.cloud, store: rig.store, ink: ink, network: { rig.network }, pages: nil,
+                             clock: { time += 1; return time }, sleeper: { await timers.sleep($0) })
+        sync.pageArrived(MediaFixtures.page(page, photos: (1...9).map { MediaFixtures.sha($0) }))
+        try await Self.wait { !sync.running && rig.store.table.rows.values.filter { $0.nextFetchAt != nil }.count == 9 }
+        XCTAssertEqual(Set(rig.store.table.rows.values.compactMap(\.nextFetchAt)).count, 1)
+        XCTAssertEqual(Set(rig.store.table.rows.values.compactMap(\.emptySince)).count, 1)
+    }
+
+    /// The table (one file for every photo) is written once for an answer about many photos, not once a photo.
+    func testManyPhotosAreWrittenOnce() async throws {
+        let rig = MediaRig()
+        let sync = rig.start(holdsTimers: true)
+        sync.pageArrived(MediaFixtures.page(page, photos: (1...40).map { MediaFixtures.sha($0) }))
+        await rig.settle()
+        XCTAssertEqual(rig.cloud.fetches.count, 1)
+        let before = rig.store.saveCount
+        await rig.pass(10)
+        XCTAssertEqual(rig.cloud.fetches.count, 2)
+        XCTAssertLessThanOrEqual(rig.store.saveCount - before, 2, "an empty answer about 40")
+        let answered = rig.store.saveCount
+        await sync.accountAnswered(keep: true)
+        await rig.settle()
+        XCTAssertLessThanOrEqual(rig.store.saveCount - answered, 6, "the account's answer, and the round after it")
+    }
+
+    /// Deleted while it waited, the ink not in step yet (another device's deletion arrives in the middle of a sync): no page
+    /// points at it, so it is not asked for any more.
+    func testAPhotoDeletedDuringASyncIsNotAskedForAgain() async throws {
+        let rig = MediaRig()
+        let sync = rig.start(holdsTimers: true)
+        let sha = MediaFixtures.sha(5)
+        await sync.scan(pages: [MediaFixtures.page(page, photos: [sha])])
+        await rig.settle()
+        XCTAssertEqual(rig.timers.left, [10])
+        rig.status = .syncing
+        rig.imported = false
+        sync.pageArrived(MediaFixtures.page(page, photos: [], updatedAt: 2))
+        await rig.settle()
+        rig.status = .synced
+        rig.imported = true
+        await rig.pass(720)
+        XCTAssertEqual(rig.cloud.fetches.count, 1)
+        XCTAssertEqual(rig.timers.left, [])
+        // ↶: its page points at it again.
+        sync.pageArrived(MediaFixtures.page(page, photos: [sha], updatedAt: 3))
+        await rig.settle()
+        XCTAssertEqual(rig.cloud.fetches.count, 2)
     }
 
     // MARK: - The daily clean-up
