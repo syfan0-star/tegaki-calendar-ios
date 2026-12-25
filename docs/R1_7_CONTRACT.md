@@ -1018,7 +1018,7 @@ struct PDFPageItems {                                         // ページの PD
 - 今の凍結（C161 §5.1、1.6.1 の D0 から）: `tools/span/TESTS_1_2_3`〜`TESTS_1_6`（10、142 行）、`FIXTURES_1_3`（37）・`FIXTURES_1_4_3`（9）、Compat10 `FROZEN.sha256`（11）、`DATA_1_1`（20）＝ **219 行・14 段**【事実: C161 §5.1・`docs/R1_6_1.md`】。
 - **D0 で足す: `tools/span/TESTS_1_6_1.sha256`**（5 行）。1.6.1 の新しいテスト 4 つ `Tests/TegakiCalendarTests/EventDateRowsTests.swift`・`DateShotTests.swift`・`EventDateWiringTests.swift`、`Tests/TegakiCalendarUITests/DateRowsUITests.swift` と、1.6.1 で書き直した `Tests/TegakiCalendarTests/EventEditorFormTests.swift`（どの表にも無かった【事実: C161 §5.4】）。blob は **1.6.1 の確かめた commit** の物（`git diff --name-status 14e51da <1.6.1 の確かめた commit> -- Tests` で、この 5 つのほかに足された・替わったテストが無い事も確かめる。あれば足して行の数を直し、記録に書く）。**第 9 版（0q-113）**: blob は、1.6.1 の確かめた commit に遅れて来る跳ねの直し（`r17-w-lj` d4c85e89）を足した木の物にする。替わるのは `EventDateRowsTests.swift`（16 → 17 本）と `EventDateWiringTests.swift`（読む字）の 2 行で、残りの 3 行は 1.6.1 の物とバイトまで同じ。直しは 1.7 のコードより前に入り、その後は 1 字も直さない。D0 の道具（`d0fix17.py --tests-from`）が、直しの commit の blob と S0 の後の木の blob が同じ事を見てから書く。`tools/l10n/ja-baseline-ref-1.7.txt` は 1.6.1 の確かめた commit のまま（J-4 は公開する 1.6.1 と比べる）。段「1.6.1 tests frozen (1.7)」を「1.6 tests frozen (1.6.1)」の後に。→ **224 行・15 段**。
 - **D1 で足す: `tools/span/FIXTURES_1_7.sha256`**（9 行。§4.2）。段「1.7 fixtures frozen (1.7)」。→ **233 行・16 段**【見込み: 見本の数が替われば行の数も】。V の宣言はこの数で書く。
-- `DATA_1_1` は替えない（1.7 は凍結のコードを付け替えない）。
+- `DATA_1_1` は 1・2 行目だけを、コードと同じ commit で付け替える（第 12 版の足し。0q-136。手順は 1.4.1 の契約 §5.4 と同じ。替えてよい行は §3.21 の表、1 行ずつの確かめはリードが済ませた）。行の数は 20 のまま（凍結の合わせて 233 行・16 段も同じ）。`r17-w-fe` の中では 2 行目を 2 回替えた（4abff500 と 70f7d06f。どちらもコードと同じ commit）。最後の値: 1 行目（`InkCanvasView.swift`）`b3a8e10420690c201f6232d911a567ada222d255987a22014faf52f418e465d7`、2 行目（`InkLedger.swift`）`0627a9cd09bf2072b9b42c69f9547834bcdc472b49ba43a6d1195a48f3d20d6f`【事実: `git show r17-w-fe:<ファイル>` の sha256 と同じ】。段の名前は「Data code frozen (re-based in 1.4.1, 1.4.3, 1.5, 1.5.1 and 1.7)」で、別の commit（1e19356c）で替えた。そのままにする（リードの決め）。変異の枝だけは、組 e と全部の木で、この 2 行をその木の値にする（§5.7）。
 
 ### 5.2 凍結のテストが 1.7 の形を縛る所と、避け方（D78 §11.2 の 1.7 の部分）
 
@@ -1034,14 +1034,14 @@ struct PDFPageItems {                                         // ページの PD
 | 8 | `CloudKitDatabase.map`（CloudKitDatabaseMapTests、TESTS_1_4_5） | `CloudKitMediaCloud` は `serverRecordChanged` と `zoneBusy` を先に見て、ほかを同じ `map` に渡す（§3.6）。`map` の本体に触れない |
 | 9 | 紙・帯・見出しの画素（PaperSpanTests・PaperViewTests・MemoPaperDrawTests ほか） | 項目の無い紙は 1 画素も替えない（§3.10）。項目は中身の型に足さず `PaperItemsBoard` から読む（凍結のテストは板に何も入れない。0q-53） |
 | 10 | `ScreenshotMode.Sheet` の 11 の場合（C16 §5.2 の F-4） | `--screenshot-items` の別の引数 |
-| 11 | 1.6.1 の新しいテスト（D0 で凍結。第 9 版: 遅れて来る跳ねの直しの後の物。§5.1） | 直しは D0 の前（S0 の次）に入れ、テストはその後の字で凍結する。D1 からは予定の画面（`EventDateRows.swift`・`EventEditorSheet.swift`）に触れない |
+| 11 | 1.6.1 の新しいテスト（D0 で凍結。第 9 版: 遅れて来る跳ねの直しの後の物。§5.1） | 直しは D0 の前（S0 の次）に入れ、テストはその後の字で凍結する。D1 からは予定の画面（`EventDateRows.swift`・`EventEditorSheet.swift`）に触れない（**第 12 版の足し**: `r17-w-fc`（§3.20）と `r17-w-dy`（§25.5）だけは触れる。凍結のテストは 1 字も替えず、全部通す） |
 | 12 | `manualSync(fromTap:)`・`scenePhaseChanged()`・`appear()`・`syncTapped()` の字（SyncWiringTests:75-106、EventFetchWiringTests:28-40・:100-110、ColorPanelWiringTests。TESTS_1_4_5・TESTS_1_5_1 ほか） | `MediaSync` の行は前の 3 つに新しい行で足し、読まれている連なりの間に入れない。足す行に `ServerWait`・`EventFetchPacer`・`colorPanelSlot`・`closeColorPanel` の字を書かない。`syncTapped()` には触れない。`onSyncNow()` は 1 回のまま（§3.7） |
 | 13 | 設定の `Form` の 1 段目の 9 行（`SettingsPageSectionTests`、TESTS_1_3。`calendarSection` … `infoSection` の配列で比べる）、`syncSection` の本体（`SyncWiringTests`・`SettingsSyncNoteTests`・`EventFetchWiringTests` が `Button(`・`HStack {`・`.disabled(` を数える）、見出しの並び（`HeaderOrderTests`、TESTS_1_4_1。`HeaderOrder.pieces` の配列で比べる）、ツールバーの引数の並び（`ColorPanelWiringTests`） | 第 4 版（D0 の関門 16 の読み。L287 の 1・2）: 「写真と PDF」の節は `dataSection` の頭（§3.11）、「貼る」はツールバーの行と柱の終わり（§3.12）。見出しには置かない。ツールバーの新しい引数は :56 と :57 の間の新しい行か `.environment` |
 
 ### 5.3 守り（凍結でないが、1.7 で替えない数と字）
 
 - 予定のふるまい: 1.5 の指の操作の UI テスト（iPhone 12・iPad 13 の 12）、`EventShots` 4、パレット 6、日付の行の UI（iPad 5）、繰り返しの写真 12、日付の行の写真 28、J-4 77 が、宣言の所の外で 1 px も替わらない（§6.3〜§6.5）。第 9 版: 跳ねの直しの後も、日付の行の写真は手元の 58 枚で違う画素 0（28 枚の読みの注意は §6.5）。
-- 訳の今のキーの中身（`tools/l10n/source/*.json` の今ある行）。足すだけ。
+- 訳の今のキーの中身（`tools/l10n/source/*.json` の今ある行）。足すだけ（第 12 版の足しの 4 つも、足すだけ。§7.1）。
 - `PaperViewTests` の描き直しの回数（`displayRequestCount`）。
 - 同期の繰り返し 5,600（手書きの同期の道は替えない）。
 
@@ -1088,6 +1088,11 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
   - `PaperItemsDrawTests` の `testEventsLayerMakesNoPictureWithoutEvents` は、無くなった 1 枚の層の代わりに新しい絵を読む形に書き直した（凍結でない）。
   - 単体は **1,924 本・168 クラス**【事実: まとめの木（`replay17.sh` の `pre` の木）の `func test` を数えた】。手元で回さない `StoreKitSessionTests` の 8 本を含む。まとめの枝 `r17-w-u2` だけの木では、手元の iPhone 17（iOS 27.3）で 1,919 本・落ち 0（飛ばし 5）。
   - **速い道の組に `PaperEventsOnItemsTests` を足す（0q-118）**: 名前が今の正規表現（`CLASSES=`）に当たらないので、足さないと速い道（`r17-quick`・`r17-q-*`・変異の組の枝 `r17-q-m1-<組>`）で走らず、RI-50〜RI-62 が 1 つも落ちない。D1 の最後の commit（`replay17.sh` の `qc` の段）で名前を足す。速い道は 137 → **138 クラス**（168 のうち）。
+- **第 12 版の足し 1（`r17-w-fix7` 05731898。D1 の前の直しの回）**: 新しいクラスは無く、今のクラスに **69 本**を足した: `MediaSyncTests` 41 → 67、`PaperItemDragControllerTests` 35 → 52、`PaperItemsDrawTests` 30 → 38、`LabelSheetTests` 13 → 19、`ItemPreviewTests` 7 → 11、`MediaStoreTests` 12 → 15、`MediaRulesTests` 16 → 18、`MediaStoreImageSourceTests` 11 → 13、`ItemHandlesTests` 7 → 8。凍結のテスト・文のキー・CI の一覧は替えない。どれも速い道のクラス。
+- **第 12 版の足し 2（`r17-w-fe` e27c450b。広い範囲の消しゴム。§3.21）**: 新しいクラス 3 つ、**39 本**。`EraserWayTests`（9。通った所の形）、`InkLedgerWayTests`（14。20・25・51・200 本、2 ページ、守りがそのまま効く所、今までの決まりより弱くない事、断った線の聞き直し、↶、日誌・墓標・保存の中身、取り違いの時）、`InkCanvasEraserWayTests`（16。キャンバスを通した時、遅れて来た知らせ、忙しい時の近道、すぐ離れた時、倍率とずらし、道具の替わり、2 本の触り）。凍結のテストは 1 字も替えていない。速い道の組に名前で足した（注 N265）。
+- **第 12 版の足し 3（`r17-w-fc` 3a3e2ff0。予定のカレンダー。§3.20）**: 新しいクラス `EventCalendarMoveTests` 1 つ、**27 本**（どれが変わったかの決め・一覧・鍵・アカウントの見出し・問い・断り・書く順（偽の書き手）・記録の行・見本の本・配線の字。`updateMoving` の中身は 1 字ずつ比べる: 直す時は、テストの `updateMovingBody` も一緒に直す）。凍結のテストは 1 字も替えていない。速い道の組に名前で足した（注 N266）。
+- **3 つを合わせた数**: 単体は 1,924 ＋ 69 ＋ 39 ＋ 27 ＝ **2,059 本**、168 ＋ 3 ＋ 1 ＝ **172 クラス**。速い道は 138 ＋ 3 ＋ 1 ＝ **142 クラス**（172 のうち）。【事実: 3 つの枝を手元で合わせた木で、`func test` とクラスの名を数えた。2026-12-25 17 時台。`r17-w-dy` の分は入っていない。§25.5】
+
 ### 5.5 UI テスト（`ItemsUITests`。iPhone と iPad）
 
 - 写真モードの `--screenshot-items` で起こす。**押す・長押し・引く・読む・「完了」「キャンセル」を押すだけ**（V に新しい揺れる触り方を入れない。1.6 の決まり）。写真を選ぶ画面・ファイルの画面は CI で動かせない（別のプロセス）ので、取り込みの関数は単体テスト、選ぶ所は本人の表（§9）。
@@ -1097,6 +1102,12 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 - 4（`day`）: 写真と重なった予定の箱を押す → **写真の大きく見る画面（Quick Look）が出ない**、かつ予定の側の物（1.7 は予定の編集の画面。1.8 は予定のカード）が出る。開く先を 1 つに留めない（「当たりは予定で、写真ではない」を見る。1.8 で替わるため）。
 - 5（`label-sheet`）: 札のシートで色を「sage」にして「貼る」→ 札の要素の読み上げに字がある。
 - 6（`month`）: PDF を長押し → メニューに「開く」「表示するページ」「削除」がある（ほかの行があってもよい。1.8 が足す）。「表示するページ」→ 一覧 → 2 ページ目 → 札の読み上げが「PDF、…、3 ページ」のまま、要素の値が「2 ページ目を表示」に替わる（§3.13 の `spoken.item.pdfPage`）。
+- 7（`month`。第 12 版の足し。`testTheMenuBringsTheLabelSheetEveryTime`）: 「貼る」→「文字の札」で、札のシートが毎回出る（0q-129）。
+- **新しい UI のクラス 2 つ（第 12 版の足し）**:
+  - `WideEraseUITests`（4 本。日・週・月・年。24 本の線を書き、消しゴムで 1 回なぞる → 0 本のまま、↶ 1 回で 24 本、↷ で 0 本。直す前のアプリでは 4 本とも赤。§3.21）。
+  - `EventCalendarUITests`（6 本。見本の本で: 替える → 保存 → 開き直す、繰り返し、見せるだけの 2 つ、日付の行の開いた物が一覧から戻っても同じで、替えた時は行が見えている、断られた保存の赤い字が自分で見える所に出る（2 度とも）、別のアカウントへはカレンダーだけ。§3.20）。
+  - どちらも iPhone のジョブ「UI tests (iPhone)」で自動で走る。iPad だけの段は作っていない（手元では iPad 13 でも走らせた。`WideEraseUITests` は iPad mini でも）。
+- **前からある揺れ（知っておく事。第 12 版の足し）**: `EraserAndBelowDayUITests.testLassoAroundHandwritingBelow24ShowsTheNotice` は、iPad 13（27.2）で時々赤になる。1 回ずつ替えながら回して、消しゴムの直しの前（52246c5e）は 9 回のうち 4 回、後（049a5a31）は 9 回のうち 3 回が赤【事実: 手元】。わけは分かっていない。通しの run で赤になったら、直しのせいと決めずに、まずその 1 本を回し直して読む（数え方は §8.1 の揺れの読み方のまま）。
 - iPhone: ジョブ「UI tests (iPhone)」が `-only-testing:TegakiCalendarUITests` を全部走らせるので自動で入る。
 - iPad: 新しい段「Items UI on an iPad (1.7)」（fixed-rows-shots のジョブ、1.6.1 の「Date rows UI on an iPad (1.6.1)」の形）。中身は `tools/ci/items-ipad.sh`。
 - 落ちたら、テストを直す（V で緩めない）。長押しが揺れる時は、1.5.1 の L50 の形（その 1 本の押しを +0.6 秒）を D1 で決め、V の前に記録に書く。
@@ -1108,25 +1119,25 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 
 | 数 | 1.6.1 の V【見込み】 | 1.7 で |
 | --- | --- | --- |
-| 単体（飛ばし・クラス） | 1,598（2・143） | **1,913（2・167）**【第 8 版の見込み。D1 の練習のまとめ（`r17-qp-pre` aed0852 に `r17-w-lr` c9a75a26 を merge した木）の `func test` を数えた: 1.6.1 の 4b46e2a の 1,600・143 クラス ＋ 1.7 の 313・24 クラス。第 7 版の練習では 1,889】。**第 9 版: 1,924（2・168）**（跳ねの直しの 1 と、`PaperEventsOnItemsTests` の 10 を足した。§5.4）。D0 の木では 1,601（2・143）（1.6.1 の 1,600 ＋ 直しの 1） |
-| 速い道 | 1.6.1 の V の値（第 7 版の宣言で 1,202） | ＋ §5.4 の 18 クラス。第 9 版: D0 は 1.6.1 の値 ＋ 1（直しの 1 本。`EventDateRowsTests` は速い道の組にある）、D1 は 138 クラス |
+| 単体（飛ばし・クラス） | 1,598（2・143） | **1,913（2・167）**【第 8 版の見込み。D1 の練習のまとめ（`r17-qp-pre` aed0852 に `r17-w-lr` c9a75a26 を merge した木）の `func test` を数えた: 1.6.1 の 4b46e2a の 1,600・143 クラス ＋ 1.7 の 313・24 クラス。第 7 版の練習では 1,889】。**第 9 版: 1,924（2・168）**（跳ねの直しの 1 と、`PaperEventsOnItemsTests` の 10 を足した。§5.4）。**第 12 版の足し: 2,059（2・172）**（`r17-w-fix7` の 69・`r17-w-fe` の 39・`r17-w-fc` の 27。§5.4。飛ばしの 2 は、増える物が無い見込み）。D0 の木では 1,601（2・143）（1.6.1 の 1,600 ＋ 直しの 1） |
+| 速い道 | 1.6.1 の V の値（第 7 版の宣言で 1,202） | ＋ §5.4 の 18 クラス。第 9 版: D0 は 1.6.1 の値 ＋ 1（直しの 1 本。`EventDateRowsTests` は速い道の組にある）、D1 は 138 クラス → **142 クラス**（第 12 版の足し。N265・N266。その 142 のクラスの `func test` は 1,661 本【事実: 手元で数えた】） |
 | 同期の繰り返し | 5,600 | 同じ |
 | KitChecks（閾値） | 43,134（43,084） | **43,506**（＋372。K の作りで ＋366、第 3 版の守りで ＋6。手元の `r17-w-kit` 6c76f00 で数えた）。閾値は D1 の数 −50（今のままなら 43,456） |
 | Kit のテスト | 369 | **412**（＋43。`PaperItemTests` 27・`PaperItemsTests` 12・`DayContentsTests` 4。手元で数えた） |
 | 凍結 | 219（14 段） | **233（16 段）**【見込み。§5.1】 |
-| lint L-1・L-2・L-6・idiom | 169・577・5,022・99 ファイル | L-2 は 577 ＋ 69（§7.1 の 64 のキー。複数形は 2 行で数える）＝ **646**、L-6 は **5,643**（第 6 版。手元の D1 の練習 `r17-w-pre` の lint で数えた）。L-1 と idiom は新しいファイルの数（同じ練習で L-1 197 ファイル、idiom 124 ファイル。第 8 版: `r17-w-lr` の新しいファイル 1 つで **L-1 198・idiom 125**、L-2・L-4・L-6 は同じ。手元の同じまとめの木で数えた。第 9 版: 新しいファイル 1 つで **L-1 199・idiom 126**、ほかは同じ）【D1 で測る】 |
-| lint L-4（複数形の組） | 19 | ＋ 新しい複数形のキー（§7.1 の 5 つ）＝ **24**（第 6 版。手元の練習で数えた） |
-| build.yml の大きさ | 1.6.1 の V の値（0405944 で 326,428 B） | **340,000 B 以下**（0q-32。§6.2）。第 9 版の最後の手元の練習: D0 330,952 B、役 C の後 333,567 B、D1 の最後 333,591 B（§6.2・§21.1）。**第 10 版**: D0 331,352 B、役 C の後 333,967 B、D1 の最後 333,991 B（N262 で ＋400 B。§6.2） |
-| UI tests (iPhone)（飛ばし） | 125（42） | 125 ＋ `ItemsUITests` 6 ＋ `DuoItemsUITests` 2（iPhone のジョブでは `XCTSkip` で飛ばしに数える。`DuoLayoutUITests.swift:271` と同じ）＝ **133（飛ばし 44）**【見込み】 |
+| lint L-1・L-2・L-6・idiom | 169・577・5,022・99 ファイル | L-2 は 577 ＋ 69（§7.1 の 64 のキー。複数形は 2 行で数える）＝ **646**、L-6 は **5,643**（第 6 版。手元の D1 の練習 `r17-w-pre` の lint で数えた）。L-1 と idiom は新しいファイルの数（同じ練習で L-1 197 ファイル、idiom 124 ファイル。第 8 版: `r17-w-lr` の新しいファイル 1 つで **L-1 198・idiom 125**、L-2・L-4・L-6 は同じ。手元の同じまとめの木で数えた。第 9 版: 新しいファイル 1 つで **L-1 199・idiom 126**、ほかは同じ）。**第 12 版の足し（3 つの枝を手元で合わせた木の lint と idiom の道具の値【事実】）**: L-1 **204**（新しいファイル 5 つ）、L-2 **650**、L-6 **5,679**、L-7 と idiom **131 ファイル**、L-8 **742**。14 の確かめは全部 ok【D1 の CI で測る】 |
+| lint L-4（複数形の組） | 19 | ＋ 新しい複数形のキー（§7.1 の 5 つ）＝ **24**（第 6 版。手元の練習で数えた。第 12 版の足しの 4 つのキーは複数形でないので同じ） |
+| build.yml の大きさ | 1.6.1 の V の値（0405944 で 326,428 B） | **340,000 B 以下**（0q-32。§6.2）。第 9 版の最後の手元の練習: D0 330,952 B、役 C の後 333,567 B、D1 の最後 333,591 B（§6.2・§21.1）。**第 10 版**: D0 331,352 B、役 C の後 333,967 B、D1 の最後 333,991 B（N262 で ＋400 B。§6.2）。**第 12 版の足し**: N263 で 334,117 B、N265 で 334,207 B、N266 で **334,243 B**（§6.2） |
+| UI tests (iPhone)（飛ばし） | 125（42） | 125 ＋ `ItemsUITests` 6 ＋ `DuoItemsUITests` 2（iPhone のジョブでは `XCTSkip` で飛ばしに数える。`DuoLayoutUITests.swift:271` と同じ）＝ **133（飛ばし 44）**【見込み】。**第 12 版の足し: 144（飛ばし 44）**【足し算: 133 ＋ `ItemsUITests` の 1 ＋ `WideEraseUITests` の 4 ＋ `EventCalendarUITests` の 6】 |
 | 写真の許可・権限・申告の差 | — | `PrivacyInfo.xcprivacy`・`Support/TegakiCalendar.entitlements`・Info.plist（`project.yml` の `info.properties`）の 1.6.1 の確かめた commit からの差が**空**（D0 の関門 19・V） |
 | iPhone の指で予定・iPad 13 の指で予定 | 12・12 | 同じ |
 | iPad の日付の行の UI | 5 | 同じ |
-| iPad の項目の UI | — | `ItemsUITests` の本数【見込み 6】 |
+| iPad の項目の UI | — | `ItemsUITests` の本数【見込み 6】→ **7**（第 12 版の足し） |
 | パレット・EventShots | 6・4 | 同じ（パレットの写真は「貼る」の宣言の所だけ。§6.3） |
 | compat | 131 | 131 ＋ `compat-span-17` の分（D1 で数える）。手元の Probe の数は v10 140・v11 140・v123 142・v13 158（どれも 0 failed）。本物の 1.0 の real N は 17 × 6 = 102 増える（0q-75） |
 | Duo | 5 ＋ 写真 16 | 5 ＋ 写真 16（強い差 0。「貼る」がツールバーに写る写真は宣言の所）＋ `DuoItemsUITests` 2（path 3 では 1 ＋ 飛ばし 1）＋ 新しい写真（path 3 で 1 枚、path 1・2 で 2 枚。§6.4。第 6 版。0q-96） |
-| J-4 | 77 | 77（`ipad13-portrait-sheet-info.png` の版の字と、ツールバーの「貼る」の帯（§6.3）のほか強い差 0）。第 10 版: 比べる元は、替えた台の表で撮り直した 1.6.1 の写真（§6.3） |
-| 繰り返しの写真・日付の行の写真 | 12・28 | 同じ（強い差 0） |
+| J-4 | 77 | 77（`ipad13-portrait-sheet-info.png` の版の字と、ツールバーの「貼る」の帯と、**`ipad13-portrait-sheet-edit.png` の「カレンダー」の行から下（第 12 版の足し）**（§6.3）のほか強い差 0）。第 10 版: 比べる元は、替えた台の表で撮り直した 1.6.1 の写真（§6.3） |
+| 繰り返しの写真・日付の行の写真 | 12・28 | 枚数は同じ。日付の行の 28 枚と、繰り返しの写真のうち作る画面の 6 枚は強い差 0。**直す画面の 6 枚（`…-sheet-repeat-edit-custom.png`）は「カレンダー」の行から下が替わる（第 12 版の足し。§6.5 の宣言の所）** |
 | 新しい写真 | — | **42**（§6.5）【見込み】 |
 | XCUI の手書き（ui-tests 67/67）・palette-shots 28＋palette-shots-mini 5＝33・span-shots-app 52＋span-shots-app-mini 12＝64・span-shots-my 47・言葉の写真 60（第 9 版: 分けた後の数。N261） | 1.6.1 の V の値（1.6.1 は 33・64 が 1 つの成果物。比べる時は 2 つの成果物を合わせた物と） | 同じ（ツールバーが写る物は宣言の所だけ）。第 10 版: iPad mini の写真（この行の 12・5・span-shots-my の 5 と、blank の 10）は iOS 27.2 の物になる。比べる元と手書きの参照の行は §6.5。第 11 版: ui-tests の年のタップの「— after」10 枚は待ってから撮る。名と数と参照の行は同じ（§6.5） |
 | 「device guard: 」の行（N260。第 9 版） | **0** を見込む（1.6.1 の 3 回目の V の宣言の値。2 回目までは無い） | **0**（Build and test・Blank paper shots・span-shots-my。どの台も切られなかった run。出た時の読み方は §6.1） |
@@ -1207,6 +1218,61 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | RD-25 | e | 落ち着かせの送りを、見えている行にも全部送る（直しの前の 1.6.1 の形）（第 9 版） | `EventDateWiringTests` |
 | RD-26 | e | 行の場所の知らせの後の送りが、並びの layout を待たない（`reportDelay` を 0 に）（第 9 版） | `EventDateRowsTests` |
 | RD-27 | e | 行と編集する物の両方が入らない低い窓でも、両方の行を数える（送りどうしが押し出し合う）（第 9 版） | `EventDateRowsTests` |
+| RI-63 | b | 短い初めの段が無い（1 時間から） | `MediaRulesTests`・`MediaStoreTests`・`MediaSyncTests`・`PaperItemsDrawTests` |
+| RI-64 | b | 番でない空の答えも段を進める | `MediaSyncTests` |
+| RI-65 | b | 今すぐ同期・前面・起動が、待っている写真を聞かない | `MediaSyncTests`・`PaperItemsDrawTests` |
+| RI-66 | b | 10 秒に 1 回の限りが無い | `MediaRulesTests`・`MediaSyncTests` |
+| RI-67 | b | ページがまた届いても聞かない | `MediaSyncTests` |
+| RI-68 | b | 送る順が sha だけ（大きな PDF が先になりうる） | `MediaSyncTests` |
+| RI-69 | b | 前のビルドの行を、短い段の初めから読む | `MediaStoreTests` |
+| RI-70 | d | PDF の札の字に 9 pt の下の限りが無い | `PaperItemsDrawTests` |
+| RI-71 | d | 待っている枠の字に 9 pt の下の限りが無い | `PaperItemsDrawTests` |
+| RI-72 | d | 紙が `statusDidChange` を聞かない | `PaperItemsDrawTests` |
+| RI-73 | e | 取り込みの間の「貼る」がメニューを出す | `PaperItemDragControllerTests` |
+| RI-74 | e | 出なかったシートを出し直さない・手放さない | `PaperItemDragControllerTests`・`LabelSheetTests` |
+| RI-75 | e | シートの間も青い輪が出る | `PaperItemDragControllerTests` |
+| RI-76 | b | 本体を送っている間は縮小版を取らない | `MediaSyncTests` |
+| RI-77 | b | アカウントの確かめが答えなかった後、自分で確かめ直さない | `MediaSyncTests` |
+| RI-78 | b | 通信が戻っても、止まった物が動かない | `MediaSyncTests` |
+| RI-79 | b | 大きく見る画面が、開いた時の 1 回しか聞かない | `ItemPreviewTests` |
+| RI-80 | d | PDF の札が幅の 35% まで | `PaperItemsDrawTests` |
+| RI-81 | e | 10 秒の後もメニューが残る | `PaperItemDragControllerTests` |
+| RI-82 | e | 項目が画面から消えても、選びとメニューが残る | `PaperItemDragControllerTests` |
+| RI-83 | e | 貼らなかった写真が残り、iCloud へ送られる | `PaperItemDragControllerTests` |
+| RI-84 | e | 下のお知らせが、2 行のお知らせに重なる（いつも 48 pt） | `PaperItemDragControllerTests` |
+| RI-85 | e | 札のシートの色の幅が、字の大きさによらず 64 pt | `LabelSheetTests` |
+| RI-86 | e | 札のシートの字の大きさの名が 70% までしか縮まない（AX5 で「Grande」が 1 行に入らない） | `LabelSheetTests` |
+| RE-1 | e | 通った所の線を、1 本も分けない（1.6.1 のまま。広いなぞりが全部断られる） | `InkCanvasEraserWayTests`（10 本）・`InkLedgerWayTests`（11 本） |
+| RE-2 | —（1 つだけで回す） | 通った所が 1 つでも分かれば、ほかの線の守りも切る | `InkCanvasEraserWayTests`（4 本）・`InkLedgerWayTests`（8 本） |
+| RE-3 | e | 線の点だけを見て、点の間の道を見ない | `EraserWayTests`（2 本） |
+| RE-4 | e | 通った所を、倍率で割らずに覚える | `InkCanvasEraserWayTests`（13 本） |
+| RE-5 | e | 1 回の知らせの最後の点だけを覚える（まとめて来た点を捨てる） | `InkCanvasEraserWayTests`（11 本） |
+| RE-6 | e | 線を書いた後も、前の消しゴムの通った所を忘れない | `InkCanvasEraserWayTests`（1 本: `testWhenALiftedTouchsWayIsOver`） |
+| RE-7 | e | ページをすぐ離れた時、通った所を台帳に渡さない | `InkCanvasEraserWayTests`（1 本: `testLeavingAtOnceKeepsTheSweep`） |
+| RE-8 | e | 書けない触り（紙を動かす指）も通った所として覚える | `InkCanvasEraserWayTests`（1 本: `testOnlyATouchThatErasesLaysAWay`） |
+| RE-9 | e | キャンバスが、通った所を台帳に渡さない | `InkCanvasEraserWayTests`（9 本） |
+| RE-10 | e | 断る線が 1 本でもあれば、通った所の線も消さない | `InkCanvasEraserWayTests`（4 本）・`InkLedgerWayTests`（6 本） |
+| RE-11 | e | なぞっている間に道具が替わると、そこから先を覚えない | `InkCanvasEraserWayTests`（1 本: `testTheToolChangesUnderTheTouch`） |
+| RE-12 | e | 近さを半分にする | `EraserWayTests`（4 本） |
+| RE-13 | e | 守りの本数を、通った所に無い線だけで数える（この直しの初めの形） | `InkCanvasEraserWayTests`（2 本）・`InkLedgerWayTests`（4 本） |
+| RE-14 | e | 断った線を覚えない（聞き直されると消える） | `InkCanvasEraserWayTests`（3 本）・`InkLedgerWayTests`（1 本） |
+| RE-15 | —（1 つだけで回す） | 断った線も、次の触りが通れば「なぞった」と数える | `InkCanvasEraserWayTests`（1 本）・`InkLedgerWayTests`（1 本） |
+| RE-16 | e | 待ちの後の触りで、前の通った所をすぐ忘れる | `InkCanvasEraserWayTests`（1 本: `testALateChangeStillCounts`） |
+| RE-17 | e | アプリが忙しい時の近道を覚えない | `InkCanvasEraserWayTests`（1 本: `testWherePencilKitGoesStraightOverABusyMomentCounts`） |
+| CM-1 | e | 系列のカレンダーを先に置かず、ほかの欄と 1 回で保存する（系列が 2 つに割れる） | `EventCalendarMoveTests`（`testARefusedSeriesIsReset`, `testASeriesMovesWholeBeforeTheOtherFieldsAreWritten`） |
+| CM-2 | e | 断られた時に `store.reset()` をしない（置いたカレンダーが残る） | `EventCalendarMoveTests`（`testARefusedSeriesIsReset`） |
+| CM-3 | e | ほかの人の招待でも、カレンダーを選べる | `EventCalendarMoveTests`（`testALockedEventHasItsOwnCalendarOnly`, `testTheRefusals`） |
+| CM-4 | e | カレンダーだけでも「この回だけ」「以降すべて」を聞く | `EventCalendarMoveTests`（`testTheQuestionOfASeries`） |
+| CM-5 | e | 系列を、ほかの欄と一緒に別のアカウントへ移せる | `EventCalendarMoveTests`（`testTheRefusals`） |
+| CM-6 | e | カレンダーを替えていなくても、移した事になる | `EventCalendarMoveTests`（`testAnotherAccountTakesTheCalendarAlone`, `testAnyOtherFieldIsTold`, `testTheCalendarAloneIsNotCheckedLikeTheFields`, `testTheSameCalendarIsKept`） |
+| CM-7 | e | カレンダーだけでも、ほかの欄と一緒に書く | `EventCalendarMoveTests`（`testAnotherAccountTakesTheCalendarAlone`, `testTheCalendarAloneIsNotCheckedLikeTheFields`, `testTheCalendarAloneIsTold`） |
+| CM-8 | e | 新しいカレンダーを書かない（1.6.1 のまま） | `EventCalendarMoveTests`（`testTheNewWayIsTakenOnlyForAMove`） |
+| CM-9 | e | 途中の回から繰り返しも替えると、前半も後半も元のカレンダーに残る | `EventCalendarMoveTests`（`testASplitPlacesTheCalendarItself`） |
+| CM-10 | e | `updateMoving` が系列を 1 つの予定として渡す（1 回の保存になり、系列が 2 つに割れる） | `EventCalendarMoveTests`（`testUpdateMovingHandsOnWhatItRead`） |
+| CM-11 | e | どのカレンダーも同じアカウントと見る（別のアカウントへ、系列が 2 歩で行く） | `EventCalendarMoveTests`（`testTheChecksComeBeforeTheWrite`, `testUpdateMovingHandsOnWhatItRead`） |
+| CM-12 | e | 別のアカウントの断りが、問いの後になる | `EventCalendarMoveTests`（`testAnotherAccountTakesTheCalendarAlone`） |
+| CM-13 | e | 断られた保存の赤い字が、見えない所のまま | `EventCalendarMoveTests`（`testTheSheetShowsWhatChanged`）・`EventCalendarUITests` |
+| CM-14 | e | 一覧から戻った時に、替えたカレンダーの行が見えない所のまま | `EventCalendarMoveTests`（`testTheSheetShowsWhatChanged`）・`EventCalendarUITests` |
 
 - 落ちたテストが表と**ちょうど同じ**なら ○。多くても少なくても、止めて読む（リードが決める）。Kit の側の「ちょうど同じ」は、上の「Kit の側の読み方」のとおり（その枝の Kit の木の手元の測りと同じ。手元の測りで落ちない行は、出なくても少ないと数えない。第 7 版の見直しの直し）。
 - **手元で見えないテスト（第 7 版。L297 の 5。0q-103）**: 手元の Mac Catalyst の頭で落ちるテスト・止まるクラス（表の頭に名前を書く）の中で変異が何を起こすかは、手元では見えない。速い道か `r17-q-m1` でそれらが落ちたら、変異のせいかもしれないと読み、読みを止めてリードが決める（表の外の揺れとしては扱わない）。**第 8 版**: Mac Catalyst の頭で落ちるか止まる 28 本は、iPad 13 のシミュレータで走らせて見た。どの組の木でも（全部の行の木でも）、28 本のうち落ちるのは `ItemWiringTests` の `testTheMarkerShowsTheWordsAndInkShowsOnADarkPhoto` だけ（RI-39・RI-43。表の行にある）。残りの 27 本が CI で落ちれば手元と違うので、上の決まりのとおり止める。`StoreKitSessionTests` の 8 本は、どの形でも手元では見ていない。
@@ -1219,6 +1285,11 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
   - 43 の替わらない当ては 1 つずつは測り直していない（RI-30・RI-49 だけは測り直した。前と同じ）（1 列目・2 列目・5 列目は第 8 版の測り。組の木では、その行が全部落ちた）。第 8 版の当て（49 本）は、この木では `apply_m1.sh` が exit 6 で断るので使わない。
   - 1.6.1 の行 RD-7・RD-15〜RD-23 は、この表の行ではない（1.6.1 の D1c で確かめた物）。跳ねの直しで行が動いた 10 本の当てを作り直し、この木で 1 つずつ走らせて、落ちるテストが 1.6.1 の表と同じ事を見た（`rd161/`。10 本とも、1.6.1 の変異の枝 `r161-q-m1-c-v4`・`r161-q-m1-d-v4` の表とちょうど同じ）。
   - 組 d の枝は、速い道のクラスに `PaperEventsOnItemsTests` が無いと RI-50〜RI-62 が何も落とさない。D1 の最後の commit（0q-118。`replay17.sh` の `qc`）の後の頭から変異の枝を作る。
+- **第 12 版の足しの当てと表（3 つの枝を合わせた木。役 join の `r17join/m1d`）**: 組と全部の木に入る当ては **119**（前の 66 ＋ RI-63〜RI-86 の 24 ＋ RE の 15 ＋ CM の 14）。組ごとは a 10・b 26・c 2・d 25・e 56、替える行は 13・27・3・27・64（全部で 134）【事実: 役 join の `groups.sha256`】。**RE-2 と RE-15 は、どの組にも全部の木にも入れず、1 つずつ手元で回す**（RE-1 は RE-2 を隠し、RE-15 は RE-1 と同じ行を替える）。だから、変異は合わせて 121。
+  - 前の 66 の当てのうち、`r17-w-fix7` の後の木では 34 を作り直した（28 は行が動いた。変異の中身は同じ）。RD-24〜RD-27 の 4 つは、`r17-w-fc` の後の木でもう一度作り直した（行が動いた）。第 9 版の当て（66 本）と、3 つの役がそれぞれの枝の上で作った当ては、合わせた木では使わない（`apply_m1.sh` が exit 6 で断る）。
+  - 表の行は、`r17-w-fix7` の表が 297 行（前の 238 ＋ 59）、RE が 30 行（組 e に入る 15 の行。RE-2 だけで落ちる 2 行を除く）、CM が 15 行で、合わせて **342 行**【足し算。役 join か、その後の役が合わせた木で作り直す表の行で見直す】。
+  - **凍結のコードに当たる当て**: RE-1・RE-6・RE-7・RE-8・RE-9・RE-10・RE-13・RE-14（と、1 つずつの RE-2・RE-15）は `InkCanvasView.swift` か `InkLedger.swift` を替えるので、組 e と全部の木の変異の枝では、`DATA_1_1` の 1・2 行目も、当てと同じ commit でその木の値にする（1.4.3 の MZ1 と同じ。`m1d/data_rows.sh`）。そうしないと凍結の段で止まり、テストが 1 本も走らない。ほかの組では替えない。
+  - 測りの元【事実: それぞれの役の手元の測り】: RI-63〜RI-86 は直しの回の木で、RE の 17 は `r17-w-fe` 049a5a31 の木で 1 つずつ（替えない物は 127 本 0 失敗）と 15 を一緒に、CM の 14 は `r17-w-fc` 3a3e2ff0 の木で 1 つずつ（替えない物は 27 本 0 失敗。iPad mini 27.2）、どれも赤になった。CM-13・CM-14 の UI の赤は、直す前のシートで見た（iPad 13 と iPhone 17 27.3。CM-14 は iPad だけ）。**3 つを合わせた木の組 e・全部の木は、この版の時点では走らせていない**（走らせるのは D1c の前の手元か、`r17-q-m1-e`・`r17-q-m1`）。
 - 第 3 版の時点の手元の確かめ（K の段。`r17-w-kit`。表を決める材料で、D1c の代わりではない）: RI-1・RI-3・RI-4・RI-5・RI-6・RI-22・RI-23・RI-24・RI-34 は 1 つずつ当てて戻し、どれも Kit のテストが落ちた。RI-1・RI-3 は KitChecks でも落ちた（RI-1 は FAIL 9 行、RI-3 は FAIL 11 行の後に止まった）。RI-41・RI-42 も `PaperItemTests` 2 本と KitChecks（FAIL 2 行・3 行）で落ちた。
 
 ---
@@ -1250,7 +1321,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | MUTATIONS | `\|\| github.ref_name == 'r17-q-m1'` |
 | 変異の echo | 指しに `, docs/R1_7_CONTRACT.md §5.7` |
 | 「Run KitChecks (macOS)」・「Test TegakiKit (macOS)」（第 7 版。L297 の 1。0q-101） | `continue-on-error: ${{ startsWith(github.ref_name, 'r17-q-m1') }}`（変異の枝でもアプリの単体まで走らせる。§5.7。ほかの枝では偽で、段のふるまいは替わらない） |
-| 速い道の組（`CLASSES=`、0405944 で :527） | §5.4 の 18 クラス（D1 で 6 つ、第 9 版で `PaperEventsOnItemsTests` をもう 1 つ。0q-118） |
+| 速い道の組（`CLASSES=`、0405944 で :527） | §5.4 の 18 クラス（D1 で 6 つ、第 9 版で `PaperEventsOnItemsTests` をもう 1 つ。0q-118）。**第 12 版の足し**: `EraserWayTests`・`InkCanvasEraserWayTests`・`InkLedgerWayTests`（注 N265。`r17-w-fe`）と `EventCalendarMoveTests`（注 N266。`r17-w-fc`）。この 1 行は 2 つの枝がどちらも替えるので、まとめる時に必ずぶつかる: 両方の名前を残す（142 クラス） |
 | 6 つのジョブの `if:`（ui-tests・l10n-shots・blank-paper・span-shots-app・span-shots-my・fixed-rows-shots） | QUICK と同じ 3 つの項を `!( … )` の中に |
 | compat の `if:` | `\|\| github.ref_name == 'r17-quick' \|\| (startsWith(github.ref_name, 'r17-q-') && github.ref_name != 'r17-q-m1') \|\| startsWith(github.ref_name, 'r17-w-')` |
 | 言葉の写真の段の名前と `if` | `\|\| github.ref_name == 'r17'`、名前の並びに `r17` |
@@ -1307,7 +1378,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
   3. 読む物: log の「make simulator: ipadmini "iPad mini (A17 Pro)" on iOS 27.2 (24B8117) made: <udid>」の行を、4 つのジョブと `ja-baseline.yml` で 1 行ずつ記録する。「is there already」なら、実行機の環境が替わった印なので環境の版を書く。
   4. 台の守り（N260）と iPad mini の台の時計（N261。上の 6）は替えない。実行機の出来合いの台も一度も起動していない台なので（最初の起動の log に「Waiting on Data Migration」が出る）、作った台の最初の起動も同じ扱い。止まりが無くなったら、時計を戻すかを D1 の後にリードが決める。
 - **600 秒の無言の時計と落ちたテスト（今の watchdog の 5 か所: l10n-shots の言葉の XCUI、span-shots-app、span-shots-my、fixed-rows-shots の 2 つの段。まだ替えていない）**: テストが落ちた後、xcodebuild が診断を集めている間の無言でも時計が切り、もう 1 回走りうる。落ちたテストのある log では、時計の切りだけを理由に 2 回目を走らせない、が既定の向き（リード）。D0 の前には入れず、D0・D1 の log で起きたら 5 か所の条件に 1 つ足す（§12.1 の 39）。それまでは、1 回目の log（`*-tests-first.log` など）の落ちたテストを、2 回目が緑でも名の出た落ちとして読む。
-- 注は `docs/ci/BUILD_YML_NOTES.md` の、1.6.1 の最後の N の次から。**第 7 版（L299 の 5）**: 1.6.1 の V の commit は N229（span-app の撮り直し。今の r161 の頭 4b46e2a での 1.6.1 の最後の N）を持つ。`r17-w-d0`・`r17-w-c` の r17 の線の N229〜N249 は、D0 を V の commit の上で作り直す時に、1.6.1 の最後の N の後へ番号を付け直し、build.yml・duo.yml の `# N` の指し、`tools/ci` の注の字、`docs/ci/BUILD_YML_NOTES.md` の見出しと本文を合わせる（付け直しは道具にして、本物の V の commit でもう一度回す。指しの残り 0 を見る）。docs の記録（この契約と `docs/R1_7.md` の節・履歴の行）は付け直しの前の番号のまま残し、対応は `docs/R1_7.md` の D0 の節（写しの頭の行と「V の上での作り直し」）に書く（第 7 版の 07 時台。r17s0 の見直しの should 1）。この契約が書く N248・N249 は付け直しの前の番号（4b46e2a の上の練習では `r17` で N249・N250）。**第 9 版**: 台の守りの N260 と分けの N261 は付け直さない（続きの番号の外。N251〜N259 は空けてある）。
+- 注は `docs/ci/BUILD_YML_NOTES.md` の、1.6.1 の最後の N の次から。**第 7 版（L299 の 5）**: 1.6.1 の V の commit は N229（span-app の撮り直し。今の r161 の頭 4b46e2a での 1.6.1 の最後の N）を持つ。`r17-w-d0`・`r17-w-c` の r17 の線の N229〜N249 は、D0 を V の commit の上で作り直す時に、1.6.1 の最後の N の後へ番号を付け直し、build.yml・duo.yml の `# N` の指し、`tools/ci` の注の字、`docs/ci/BUILD_YML_NOTES.md` の見出しと本文を合わせる（付け直しは道具にして、本物の V の commit でもう一度回す。指しの残り 0 を見る）。docs の記録（この契約と `docs/R1_7.md` の節・履歴の行）は付け直しの前の番号のまま残し、対応は `docs/R1_7.md` の D0 の節（写しの頭の行と「V の上での作り直し」）に書く（第 7 版の 07 時台。r17s0 の見直しの should 1）。この契約が書く N248・N249 は付け直しの前の番号（4b46e2a の上の練習では `r17` で N249・N250）。**第 9 版**: 台の守りの N260 と分けの N261 は付け直さない（続きの番号の外。N251〜N259 は空けてある）。**第 12 版の足し**: D1 で入る注は、N263（`r17-w-boot`。iPad mini のジョブの起動の待ちを、1 回目 900 → 1,800 s・やり直し 600 → 1,500 s に延ばす。起動ごとに「boot: … took <n> s (limit <m> s)」の 1 行。D0 の run でその起動が約 588 s かかったため）、N265（`r17-w-fe`）、N266（`r17-w-fc`）。**N264 は使っていない**（空き番のまま）。N267 は `r17-w-dy` の場所（§25.5）。N263 も N265・N266 も付け直さない。N248 の数の字は `ItemsUITests` の 6 → 7 に替わった。上の「2 つのジョブの読み方」の 6 の「起動の 900 s」は、この N263 で 1 回目 1,800 s・やり直し 1,500 s に替わる（時計の合計 5,400 s と残しておく 900 s は同じ）。
 - **commit の順（`r17`）**: S0（`r17-plan` の `--no-ff` の merge、`[skip ci]`）→（第 9 版: `r17-w-lj` の merge → `r161-w-guard2` の merge。§1.1 の 3）→ c2〜c4（配線・`TESTS_1_6_1` と段・版の番号と `ja-baseline-ref-1.7.txt`。`docs/R1_7.md` の D0 の写しと作り直しの記録も同じ commit。§1.1 の 2）を 1 つの commit にして速い道で見た後、`r17` へ一度に push（＝ D0 の通しの run）。**push の順（第 7 版の 07 時台）**: (1) S0 だけを `r17` へ（頭は `[skip ci]`。`r17` を初めて作る push。§6.2）。(2) D0 の commit（第 9 版: その下に 2 つの merge がある）を新しい速い道の名前 `r17-w-d0v` へ（手元の `r17-w-d0` は前の D0 の作業の枝で 486d175 のまま。同じ名前は使わない。D0 の関門 2）。(3) 速い道が緑の後、同じ commit を `r17` へ（早送り。D0 の通しの run）。**第 10 版**: (2) と (3) の間に、`r17-w-d0v` で `ja-baseline.yml` を dispatch し、緑で §6.3 の 2・3 を読み終える（速い道と並べてよい。§6.2 の 5 ジョブまでの中）。どの push の前も `gh run list` で in_progress・queued・waiting を見る（§6.2）。
 
 ### 6.2 順番の決まり（そのまま守る）
@@ -1316,7 +1387,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 - **macOS のジョブは同時に 5 まで**。速い道（1 ジョブ）は、走っている macOS のジョブ＋1 が 5 以下の時だけ。
 - **push・dispatch の前に毎回** `gh run list` で in_progress・queued・waiting を見る。
 - build.yml は `concurrency` が ref ごとで `cancel-in-progress: true`: 通しの run の途中に `r17` へ push しない。記録の commit は `[skip ci]` を付けても、通しの run の間は push しない。
-- **大きさ（0q-32）**: build.yml は **340,000 B 以下**（0405944 で 326,428 B【事実: `wc -c`】。1.6.1 の V までの増えを引いて、残りは約 13 KB の見込み）。1 版の配線は約 1 KB、写真の段は中身を `tools/ci/*.sh` に置いて 1 段 1.5 KB 前後。push の前に `wc -c` で測る。GitHub は 500 KB を超えるワークフローを走らせない（段「Workflow file sizes」は 470,000 B で警告、490,000 B で error）。**第 9 版**: N260 と N261（iPad mini のジョブの台の時計の値を含む）を入れて、D0 は 330,952 B、役 C の後とまとめは 333,567 B（`r17-w-split` 968a2dc5 と同じ）、速い道の名前を足した D1 の頭は 333,591 B、340,000 B まで残り 6,409 B（手元の最後の練習 `r17-qp12-*`）。**第 10 版**: N262 を入れて、D0 は 331,352 B、役 C の後とまとめは 333,967 B（`r17-w-split` 2e1a4429 と同じ）、D1 の頭は 333,991 B、残り 6,009 B（手元の練習 `r17-qp13-*`）。
+- **大きさ（0q-32）**: build.yml は **340,000 B 以下**（0405944 で 326,428 B【事実: `wc -c`】。1.6.1 の V までの増えを引いて、残りは約 13 KB の見込み）。1 版の配線は約 1 KB、写真の段は中身を `tools/ci/*.sh` に置いて 1 段 1.5 KB 前後。push の前に `wc -c` で測る。GitHub は 500 KB を超えるワークフローを走らせない（段「Workflow file sizes」は 470,000 B で警告、490,000 B で error）。**第 9 版**: N260 と N261（iPad mini のジョブの台の時計の値を含む）を入れて、D0 は 330,952 B、役 C の後とまとめは 333,567 B（`r17-w-split` 968a2dc5 と同じ）、速い道の名前を足した D1 の頭は 333,591 B、340,000 B まで残り 6,409 B（手元の最後の練習 `r17-qp12-*`）。**第 10 版**: N262 を入れて、D0 は 331,352 B、役 C の後とまとめは 333,967 B（`r17-w-split` 2e1a4429 と同じ）、D1 の頭は 333,991 B、残り 6,009 B（手元の練習 `r17-qp13-*`）。**第 12 版の足し**: 333,991 B の上に、N263 で ＋126 B（334,117 B。`r17-w-fix7` は build.yml を替えない）、N265 で ＋90 B（334,207 B）、N266 で ＋36 B で、**D1 の頭は 334,243 B、残り 5,757 B**【事実: 手元で合わせた木を `wc -c` で測った。sha256 `9699a7b5…889a8f`。役 join のまとめが同じ形で解いた時の値】。`r17-w-dy` が速い道にクラスを足せば、名前の字の分だけ増える（§25.5）。
 - **skip の印**: CI を走らせるつもりの push の頭の commit の説明のどこにも `[skip ci]` などの印を書かない（引用でも run が起きない）。docs だけの commit にだけ使う（件名の頭に `[skip ci] docs:`）。
 - **c2 より前の push**: 配線（c2）が入る前に `r17*` の名前で push すると、どれも QUICK に当たらず 8 ジョブの通しの run が起きる。だから c2 より前に `r17*` で push する物は、頭の commit の説明に `[skip ci]` を付ける。`r17` を初めて作る push は S0 の commit（`[skip ci]`）を頭にする。
 - 新しい枝の名前（`r17` など）の push が自動の判定で止まった時は、本人に枝の名前を挙げた言葉をお願いする（前例どおり）。
@@ -1337,6 +1408,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 - **宣言の所**:
   - `ipad13-portrait-sheet-info.png` の版の字（「1.6.1 (1)」→「1.7 (1)」）。
   - **ツールバーの帯**（「貼る」を足した所から行の終わりまで、iPad の柱と下の行・iPhone の行）。置き場所（§3.12）を D0 で決めた後、D1 の通しの run の J-4 で枚ごとに x・y を測り、V の宣言に数で書く。ツールバーの写らない写真（シートだけの物など）は宣言の所なし。第 4 版: 置き場所は行と柱の終わり（0q-78）なので、行の終わりが画面に見えている写真（13 インチなど）だけが替わり、行が画面の外へ続く写真（iPhone など）は差 0 の見込み【見込み】。宣言の所は替わった写真だけに書く。
+  - **`ipad13-portrait-sheet-edit.png` の「カレンダー」の行から下（第 12 版の足し。0q-137）**: 「カレンダー」の行が、見せるだけの形（丸と名前）から、選ぶ行の形（左に「カレンダー」、右に丸と名前と「›」）に替わる（§3.20。見本のカレンダーは 2 つ以上ある）。1.6.1 の基準の写真（2064 × 2752）では、この行の箱は x 484〜1580・y 1857〜1962【事実: 手元の控えの写真を目で読んだ値】。見込みの範囲は、**この行の箱の上の端から、シートの下の端まで**（x はシートの幅）。D1 の通しの run の写真で枚ごとに測り、V の宣言に数で書く。範囲の外（題・終日・日時・繰り返しの行、シートの外）に強い差が出たら止めて読む。作る画面（`…-sheet-create`）は、1.6.1 から選ぶ行なので替わらない見込み【推定: コードを読んだ。合わせた木では撮っていない】。
 - 紙・予定・手書き・見出しは 1 px も替わらない（項目の無い紙。§3.10）。
 - XCUI の手書きの参照（`tools/shots/ink_ref_xcui.tsv`）: 手書きの画素だけを見るので替わらない見込み【推定】。ツールバーの帯にかかる行があれば D1 で測り直し、わけの行を添えて替える（1.6 と同じ）。
 
@@ -1351,7 +1423,11 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 
 - **新しい写真 42 枚**（0q-31・0q-42）: ja・en・de × iPad 13・iPhone × 6 つの組（`month`・`week`・`day`・`selected`・`label-sheet`・`pdf-pages`）＝ 36 枚、ja × 2 台 × 2 つの組（`missing`・`settings`）＝ 4 枚、pseudo（`-AppleLanguages (en)`・`-NSDoubleLocalizedStrings YES`）× 2 台 × `label-sheet` ＝ 2 枚。名前 `<lang>/<台>-portrait-items-<組>.png`。撮るのは l10n-shots のジョブの「Item shots (1.7)」。D1 で初めの基準を作り、リードが 1 回目で読む（項目が予定の下・手書きの下に描かれる、項目の無いマスは今と同じ、札の字が切れない、de の「PDF・12」の札と設定の節の字が切れない、pseudo で札のシートのボタンが切れない）。
 - **ライトだけ**（1.6・1.6.1 と同じ。紙は凍結の `.light`）。
-- **繰り返しの写真 12 枚・日付の行の写真 28 枚**: 強い差 0（1.7 の機能は予定の画面に触れない）。**第 9 版（0q-116）**: 遅れて来る跳ねの直し（§1.5）は写真を替えない見込み（手元の 58 枚で違う画素 0）。日付の行の 28 枚を 1.6.1 の V の写真と比べて差が出た時は、先に 1.6.1 の側を疑って読む: 直す前のコードは、iPad 13・日本語・`end-before` の写真で、行「終日」が紙の端で切れた形を 8 回中 2 回撮った（強い差 40,221 画素。2 つの送りが 1 つにまとまった見込み）。直した後は 8 回中 0 回で、CI の今までの写真と同じ。だから、1.6.1 の側が切れていて 1.7 の側が切れていない差は、直しの効き目として記録し、× にしない。1.7 の側に切れが出たら、直しが効いていない所なので止めて読む。
+- **第 12 版の足し（`r17-w-fix7`。新しい写真 42 枚の、直しの前との違い）**: D1 の初めの基準はこの頭で撮るので、比べる元は替わらない。リードが 1 回目で読む時の目当て【事実: 手元で 42 枚を、直しの前（52246c5e）の 42 枚と比べた】: 違うのは、項目の写る 26 枚（`month`・`week`・`day`・`selected` の 24 枚と `missing` の 2 枚）と `label-sheet` の 8 枚。`pdf-pages`・`settings` の 8 枚は強い差がほぼ 0。
+  - PDF の札: iPad の `week` は「PDF・3」（画面で 9 pt。前より大きい）。iPad の `month`・`selected`・`day` と iPhone の `week`・`day` は書類の印。iPhone の `month`・`selected` は無し（入らない時は描かない。0q-133）。
+  - `missing`: 写真と PDF の印が雲の印に。`label-sheet`: 色の 5 つが 1 段に並ぶ（iPhone の普通の字の大きさでも）。
+  - 上の「de の『PDF・12』の札の字が切れない」は、`de/ipad13-portrait-items-week.png` で見る（「PDF · 3」が出る）。ほかの写真は印だけで、札の字は見えない。
+- **繰り返しの写真 12 枚・日付の行の写真 28 枚**: 強い差 0（1.7 の機能は予定の画面に触れない）。**第 12 版の足しで替えた（0q-137）**: 予定の画面に触れるのは、直す画面の「カレンダー」の行（§3.20）。だから、**繰り返しの写真のうち、直す画面の 6 枚（`<lang>/<台>-…-sheet-repeat-edit-custom.png`。ja・en・de × 2 台）は宣言の所**: 「カレンダー」の行の箱の上の端からシートの下の端まで。1.6.1 の写真では、iPhone の ja で箱が y 1970〜2125（2,622 のうち）、iPad 13 では箱の上の端だけがシートの下の端に写っている【事実: 手元の控えの写真を目で読んだ値】。D1 の通しの run で 6 枚とも測り、V の宣言に数で書く。範囲の外の強い差は 0。**作る画面の 6 枚と、日付の行の 28 枚（作る画面）は、強い差 0 のまま**【推定: コードを読んだ。合わせた木では撮っていない】。Duo の写真（設定・購入・作る画面のシート）も同じく替わらない見込み【推定】。**第 9 版（0q-116）**: 遅れて来る跳ねの直し（§1.5）は写真を替えない見込み（手元の 58 枚で違う画素 0）。日付の行の 28 枚を 1.6.1 の V の写真と比べて差が出た時は、先に 1.6.1 の側を疑って読む: 直す前のコードは、iPad 13・日本語・`end-before` の写真で、行「終日」が紙の端で切れた形を 8 回中 2 回撮った（強い差 40,221 画素。2 つの送りが 1 つにまとまった見込み）。直した後は 8 回中 0 回で、CI の今までの写真と同じ。だから、1.6.1 の側が切れていて 1.7 の側が切れていない差は、直しの効き目として記録し、× にしない。1.7 の側に切れが出たら、直しが効いていない所なので止めて読む。
 - **J-4 のほかの iPad mini の写真 32 枚（第 10 版。0q-119）**: blank 10・span-shots-app 12・palette 5・span-shots-my 5。1.6.1 の V の写真は iOS 27.0 の物なので、強い差 0 の元にしない。
   1. **新しい元は D0 の通しの run の写真**。D0 のアプリのコードは 1.6.1 に跳ねの直し（予定の画面だけ）を足した物で、この 32 枚の画面には触れないので、27.2 で撮った 1.6.1 の写真と同じに読める。新しいワークフローは作らない。
   2. D0 での合否: 枚数がそろう、手書きがそろう、run の中の比べ（組のずれ・余白・週のメモの関門）が緑、リードが 32 枚を 1.6.1 の 27.0 の写真と画素で比べて、**時刻の帯の外の強い差が 0**（手元の測りで 32 枚とも 0、2 回目は下の 4 の線の 2 枚だけ。§22）。帯は、縦向きと本当の横向きの写真で y 20–47、blank の生の横向きの 4 枚（EXIF の向き 8）で x 1440–1467。帯の外に強い差が出た枚は目で読む: iOS の描き方だけなら記録、紙・予定・手書き・見出し・ツールバーの並びに違いがあれば止める。27.0 の写真は新しい元にはしない（元は 1 の D0 の写真）。
@@ -1388,7 +1464,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 
 ## 7. 文字・訳・App Store
 
-### 7.1 アプリの文（新しいキー 64・行 69。0q-38・0q-89。第 6 版）
+### 7.1 アプリの文（新しいキー 68・行 73。0q-38・0q-89。第 6 版、第 12 版の足し）
 
 - **書く役（第 4 版。L287 の 13。0q-89）**: 新しいキーの行を `tools/l10n/source/*.json` に書くのは **役 X** だけ（ja が元、16 ロケール。足すだけ）。コードを書く役（M・P・G）は `L.text`・`L.format`・`L.plural` でキーを呼ぶだけで、訳の行を書かない。**字は下の決まった字**（第 4 版で決めた物）、決まっていない物は `r17-w-text` の `docs/i18n/REVIEW_1_7.md` §2 の案の字（ja・en と、`toolbar.paste`・`paste.label` は 10 言語も）に従い、どちらにも無い物は D2 で X が決める。`REVIEW_1_7.md` の案とこの節が違う時はこの節が勝つ。
 - **数の書き方（第 4 版。コードに合わせた）**: 数は `%@`（`L.count` で地域の数字にした字を渡す。`%d` は使わない）。2 つ以上は `%1$@`・`%2$@`。複数形のキーは `<キー>.one`・`<キー>.other` の 2 行で書く（`L.plural` は `<キー>.<種類>` を読む）。
@@ -1404,7 +1480,9 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
   - 書き出し: ［M］`export.media.done`・［M］`export.media.missing.one`・`.other`（届いていない本体の数 `%@`）
   - 第 2 版で足した物: 取り消しのお知らせ `toast.item.moved`・`toast.item.resized`・`toast.item.deleted`（「取り消す」のボタンは 1.5 の今のキーを使う）、`paste.pageChanged`（複数形。「%@ 枚は貼りませんでした（ページが変わったため）」。第 5 版で字を作りに合わせた）、`import.imageTooLarge`（「この画像は大きすぎて貼れません」）
 - **第 6 版で足した物（D2 の X2）**: `preview.lowData.pdf`（「省データモードのため、元の PDF を取っていません」。`app-S.json`）・`item.missingInCloud.pdf`（「元の PDF が iCloud にありません」/ The original PDF is not in iCloud。`app-P.json`）・`settings.data.erase.media.local`（「貼った写真・PDF・文字の札も、この端末から消えます。」。`app-U.json`。§3.11）。どれも複数形にしない。
-- 数: キー 64（第 5 版の 61 ＋ 上の 3 つ）、うち複数形 5（`paste.someSkipped`・`paste.pageChanged`・`spoken.item.pdf`・`settings.media.unsent`・`export.media.missing`）。JSON の行は 69。lint の L-2 は 577 → **646**、L-4 は 19 → **24**、L-6 は **5,643**（第 6 版。手元の D1 の練習 `r17-w-pre` で数えた。D1 で数えて V の宣言に書く）。M・P のコードが呼ぶキーはこの一覧の外に無い（`app.name`・`paper.memo` は今のキー）【事実: `r17-w-int` の grep】。M・P の作りの手元の lint の L-8 は、X の行がまだ無いので `item.*` の 3 つで落ちる（X が足すと通る）。
+- **第 12 版の足しで増えた物（`r17-w-fc`。§3.20。0q-137）**: `recurrence.message.calendar`（「カレンダーは、前の回も含めて、すべての回で変わります。」）・`recurrence.message.calendarAndMore`（上の文の後に「ほかの変更は、どこまで反映しますか？」）・`recurrence.allEvents`（「すべての回を移す」/ Change for All Events。“Move” は「日時を動かす」と読めるので使わない）・`event.error.calendarAlone`（「まだ保存していません。繰り返しの予定を別のアカウントのカレンダーへ移すときは、カレンダーだけを変えて保存してください。ほかの変更は、そのあとで保存できます。」）。どれも `app-S.json`、複数形なし。上の「書くのは役 X だけ」の例外で、この 4 つは役 fc が ja と 9 つの訳を書いた（読み直しは `docs/i18n/REVIEW_1_7.md` §7.15）。
+- `r17-w-fix7` と `r17-w-fe` の新しいキーは無い。取り込みの間のお知らせは、今ある `import.progress.reading`（「取り込んでいます…」）を使う（0q-130）。`item.notArrived`・`item.missingInCloud` の使い分けは §3.7（約 12 分）で、`docs/SUPPORT.md`・`docs/SUPPORT.en.md` もその形。
+- 数: **キー 68・行 73、L-2 は 650、L-4 は 24、L-6 は 5,679（第 12 版の足し。§5.6）**。第 6 版の時点では: キー 64（第 5 版の 61 ＋ 上の 3 つ）、うち複数形 5（`paste.someSkipped`・`paste.pageChanged`・`spoken.item.pdf`・`settings.media.unsent`・`export.media.missing`）。JSON の行は 69。lint の L-2 は 577 → **646**、L-4 は 19 → **24**、L-6 は **5,643**（第 6 版。手元の D1 の練習 `r17-w-pre` で数えた。D1 で数えて V の宣言に書く）。M・P のコードが呼ぶキーはこの一覧の外に無い（`app.name`・`paper.memo` は今のキー）【事実: `r17-w-int` の grep】。M・P の作りの手元の lint の L-8 は、X の行がまだ無いので `item.*` の 3 つで落ちる（X が足すと通る）。
 - 今あるキーで足りる物は使う（閲覧専用のお知らせ、全て消すの失敗、`toast.erased`、「キャンセル」など）。今のキーの中身は替えない（§5.3）。
 - lint: L-2（キーの数）・L-4（複数形の組）・L-6 の数は D1 で数えて V の宣言に書く。訳の注（`tools/l10n` の注の欄）に、`label.color.*` は色の名（短く。札のシートの丸の下に出る）、`item.pdfBadge` は紙の上の小さな札（6 字まで）、と書く。
 - 識別（`accessibilityIdentifier`）: `toolbar.paste`・`item.<id>`・`item.handle.<tl|tr|bl|br>`・`label.sheet.*`・`pdf.pages.*`・`settings.media.*`（M の作りは `settings.media.total`・`unsent`・`quota`・`export`）。訳さない。
@@ -1418,12 +1496,16 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
   4. 貼った物は、指で長押しして動かす・四隅で大きさを変える・消すができます。
   5. 写真・PDF・札は、あなたの iCloud にだけ保存します。開発者は見られません。
   6. （K-8）iPad と iPhone の両方をこの版にしてください。古い版では、貼った物は見えません（消えはしません）。
+  7. （第 12 版の足し。0q-137）作った後の予定も、カレンダーを変えられるようになりました（予定を開いて「カレンダー」を押します）。
+  8. （第 12 版の足し。0q-136）消しゴムで広い範囲を一度になぞった時に、消えた線が戻ってしまう事がある不具合を直しました。
+  - **場所（`r17-w-d2`。§25.6）**: 道具 `whatsnew17` は、この節の ja と en-US の点の字を、店の文と 1 字ずつ比べる。上の骨のままでは通らない。**できた字（ja 8 点・en-US 8 点）は、まとめの段 2g で、この節の終わりに字のまま入れる**。`r17-w-dy` の事を点に書くなら、その時に数も替わる。
 - 店の文に Emoji=Yes の字を使わない（☁ ⚙ などは拒まれる。「貼る」などの言葉で書く）。16 か国そろえる。逆翻訳と REVIEW の × 0。
 
 ### 7.3 審査メモ（要本人承認。`docs/store/review-note.txt`。≤ 4,000 B）
 
 - 足す事: 1.7 の新しい働き（ツールバーの「貼る」から、写真・ファイル（PDF・画像）・文字の札）。写真は `PhotosPicker`（写真のライブラリの許可を求めない）、ファイルはシステムのファイルの画面（選んだ物だけ）。**写真と PDF は利用者本人の iCloud のプライベートデータベースにだけ保存し、開発者は読めない**。撮影場所などの情報は外して保存する。データの収集なし（App Privacy は替えない）。新しい権限・Info.plist の説明文は無い。試し方（月のページで「貼る」→「文字の札」が、写真が無くても試せる一番短い道）。
 - 1.6・1.6.1 の段落は短くする（`NOTE_EDITS`。D2 で決める）。
+- **場所（`r17-w-d2`。§25.6。第 12 版の足し）**: 審査メモの「What is new in 1.7」の段の英語の字と、日本語の要約 1 文を、まとめの段 2g で、この節の終わりに字のまま入れる（`whatsnew17` が 1 字ずつ比べる）。予定のカレンダーの行の試し方（カレンダーが 2 つ以上要る）も、その字の中にある。
 
 ### 7.4 SUPPORT（`docs/SUPPORT.md`・`docs/SUPPORT.en.md`）
 
@@ -1431,7 +1513,9 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 - 「自分のデータを全部消すには」に一文（写真と PDF も）。もう 1 台の端末の写真と PDF も、次に同期した時に消えること（iCloud の物は押した端末が消す。通信が無かった時は次に通信できた時）。
 - **全て消すの後に JSON（データのファイル）を取り込んでも、写真と PDF は戻りません**（JSON には項目の位置だけが入り、本体は入らない。戻すには「写真と PDF を書き出す」の zip を手元に残しておく。zip からの取り込みは後の版）。DESIGN.md の「全て消すの後に取り込む」手順と組み合わさるので、その手順の所にも一文（第 4 版で契約の役が、この版と同じ docs の commit で `docs/DESIGN.md` の取り込み（復元）の行の後ろに足した。L287 の 14。0q-90）。
 - 「最終更新」は D5 で公開日に。
-- **第 7 版（L297 の 7。0q-106）**: D2 で次の 3 つを決めて道具に入れる: 新しい FAQ の節の数（`web17_support.NEW_SECTIONS`）、新しい節を置く場所（直前の節の id、`PLACE_ID`）、1.7 が替える今の節（`CHANGED_IDS`。替えた節には「1.7」を書く）。版の FAQ（iPad と iPhone で版が違うと？）は替えない。
+- **第 7 版（L297 の 7。0q-106）**: D2 で次の 3 つを決めて道具に入れる: 新しい FAQ の節の数（`web17_support.NEW_SECTIONS`）、新しい節を置く場所（直前の節の id、`PLACE_ID`）、1.7 が替える今の節（`CHANGED_IDS`。替えた節には「1.7」を書く）。版の FAQ（iPad と iPhone で版が違うと？）は替えない → **第 12 版の足しで替えた**: 版の FAQ には 1.7 の段を足し、「既知の制限」の表に 1 行足す（前の版の端末で貼った物が見えない事は、2 台で使う人に要るため。`r17-w-d2`。0q-106）。
+
+- **第 12 版の足し（0q-137）**: 新しい節「予定のカレンダーを変えるには？」/ “How do I change an event’s calendar?”（「予定を繰り返すには？」の前。割れている系列の 1 行と、赤い字の字を含む。`r17-w-fc` が書いた）。だから 1.7 の新しい節は 2 つになる。**道具の値の案（`r17-w-d2` の時点。§25.6）**: `NEW_SECTIONS` ＝ 2、`PLACE_ID` ＝ ja「予定の日にちと時刻を変えるには」・en `how-do-i-change-an-events-date-and-time`、`CHANGED_IDS` は日英 5 つずつ（予定を繰り返すには・無料試用が終わったら手書きは消えますか・自分のデータを全部消すには・手書きを書き出すには・iPad と iPhone で版が違うと）。値のほかに、道具の直しが 3 つ要る（手元の `PLACES.md`）。
 
 ### 7.5 規約・プライバシーポリシー（小さな直し。0q-40）
 
