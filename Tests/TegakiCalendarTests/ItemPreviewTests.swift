@@ -63,4 +63,16 @@ final class ItemPreviewTests: XCTestCase {
         XCTAssertEqual(ItemPreview.identifier, "item.preview")
         XCTAssertEqual(ItemPreview.doneIdentifier, "item.preview.done")
     }
+
+    /// The file's name is its hash: Quick Look's title is the PDF's name, or 「写真」.
+    func testQuickLooksTitleIsTheNameNotTheHash() {
+        for (name, shown) in [("旅程.pdf", "旅程.pdf"), ("", "写真")] {
+            let coordinator = QuickLookPreview.Coordinator(url: body, title: ItemPreview.documentTitle(name), onDone: {})
+            let item = coordinator.previewController(QLPreviewController(), previewItemAt: 0)
+            XCTAssertEqual(item.previewItemTitle, shown)
+            XCTAssertEqual(item.previewItemURL, body)
+        }
+        let view = QuickLookPreview(url: body, title: "旅程.pdf", onDone: {})
+        XCTAssertEqual(view.makeCoordinator().title, "旅程.pdf", "the view hands its title on")
+    }
 }

@@ -474,6 +474,375 @@ final class PaperItemDragControllerTests: XCTestCase {
         XCTAssertEqual(tapped, [])
         onTap(CGPoint(x: 5_000, y: 5_000), 1)
         XCTAssertEqual(tapped.count, 1, "elsewhere: the screen's tap")
+        // The finger writes too: the canvas is not asked to take the dot away (its removal would be a step of ↶); the items'
+        // controller does (`tapAfterInk`).
+        let writing = PaperItemRouting.tapLeavesPage(base: { _, _ in true }, eventAt: eventAt, items: rig.controller, inkWait: 0)
+        XCTAssertFalse(writing(center, 1), "on an item")
+        XCTAssertTrue(writing(CGPoint(x: 1, y: 1), 1), "an event: the screen's answer")
+        XCTAssertTrue(writing(CGPoint(x: 5_000, y: 5_000), 1), "elsewhere: the screen's answer")
+    }
+
+    // MARK: - A tap while the finger writes too (§3.2 R3, 0q-5)
+
+    /// PencilKit's ink of a finger that came down at `at` (the page's paper units) and went `dx` to the right: told as the
+    /// canvas tells it — the stroke began (`penDown`), then its ink is on the page (`noteOwnInk`).
+    @discardableResult
+    private func ink(_ rig: ItemDragRig, at: CGPoint, dx: CGFloat = 0, nib: CGFloat = 3.5, tool: InkTool = .pen,
+                     dev: String? = "rig", lasts: TimeInterval = 0.06, ago: TimeInterval = 0, began: Bool = true) throws -> String {
+        let grid = try XCTUnwrap(dayLayout.cells[.grid])
+        func point(_ x: CGFloat, _ ms: Int) -> InkPoint {
+            InkPoint(x: x - grid.minX, y: at.y - grid.minY, dtMs: ms, sizeW: nib, sizeH: nib, opacity: 1, force: 1, azimuth: 0, altitude: 1)
+        }
+        let ms = Int(InkPage.itemClock(rig.clock.now.addingTimeInterval(-ago)))
+        let stroke = InkStroke(cell: .grid, tool: tool, color: "#dc2626", t: ms, dev: dev,
+                               points: [point(at.x, 0), point(at.x + dx, Int(lasts * 1_000))])
+        if began { rig.controller.penDown() }
+        rig.pages[pageId]?.strokes[stroke.id] = stroke
+        rig.controller.noteOwnInk()
+        return stroke.id
+    }
+
+    private func center(_ rig: ItemDragRig) throws -> CGPoint {
+        let placed = try XCTUnwrap(rig.controller.placements().last)
+        return CGPoint(x: placed.rect.midX, y: placed.rect.midY)
+    }
+
+    private func finger(_ rig: ItemDragRig, wait: TimeInterval?) -> (CGPoint, CGFloat) -> Void {
+        let events = EventDragController(clock: EventDragFakeClock(), haptics: EventDragFakeHaptics())
+        return PaperItemRouting.onTap(base: { _, _ in }, eventAt: { _, _ in nil }, items: rig.controller, events: events, inkWait: wait)
+    }
+
+    func testWhichTapsWaitForTheirInk() {
+        func wait(_ tool: CanvasTool, finger: Bool = true, readOnly: Bool = false, doubleTap: Bool = true) -> TimeInterval? {
+            PaperItemRouting.inkWait(tool: tool, allowFinger: finger, readOnly: readOnly, doubleTap: doubleTap)
+        }
+        XCTAssertEqual(wait(.ink(InkPresets.defaultPen)), 0, "the double tap was waited for: the ink is here")
+        XCTAssertEqual(wait(.ink(InkPresets.defaultPen), doubleTap: false), 0.35, "the day page")
+        XCTAssertEqual(wait(.ink(InkPresets.defaultMarker), doubleTap: false), 0.35)
+        XCTAssertNil(wait(.ink(InkPresets.defaultPen), finger: false), "the finger writes nothing")
+        XCTAssertNil(wait(.ink(InkPresets.defaultPen), readOnly: true))
+        XCTAssertNil(wait(.eraser), "the canvas brings back what the tap erased")
+        XCTAssertNil(wait(.lasso))
+    }
+
+    /// The day page has no double tap: the tap comes before PencilKit's ink. The page's strokes are the same before and after.
+    func testATapThatOpensAnItemOnTheDayPageLeavesNoDot() throws {
+        let rig = rig([photo(1)])
+        let center = try center(rig)
+        let written = try ink(rig, at: CGPoint(x: center.x, y: center.y + 300), dx: 80, ago: 5)
+        let before = rig.pages[pageId]?.strokes
+        finger(rig, wait: PaperItemRouting.inkWait(tool: .ink(InkPresets.defaultPen), allowFinger: true, readOnly: false, doubleTap: false))(center, 1)
+        XCTAssertNil(rig.controller.presentation, "the ink of the tap is on its way")
+        rig.clock.advance(0.1)
+        let dot = try ink(rig, at: CGPoint(x: center.x + 3, y: center.y - 2), dx: 2)
+        rig.clock.advance(0.3)
+        XCTAssertEqual(rig.controller.presentation, .preview(pageId: pageId, item: try XCTUnwrap(rig.items(pageId).first)))
+        XCTAssertEqual(rig.pages[pageId]?.strokes, before, "no dot stays")
+        XCTAssertEqual(rig.pages[pageId]?.strokes.keys.first, written)
+        XCTAssertNotNil(rig.pages[pageId]?.deleted[dot], "the other devices take it away too")
+    }
+
+    /// The week, the month and the year: the ink is here when the tap is. A marker's dot (18 lu wide) goes too.
+    func testATapThatOpensAnItemTakesItsDotAwayAtOnce() throws {
+        for (tool, nib) in [(InkTool.pen, CGFloat(3.5)), (.marker, 18)] {
+            let rig = rig([photo(1)])
+            let center = try center(rig)
+            try ink(rig, at: center, dx: 1, nib: nib, tool: tool, ago: 0.5)
+            finger(rig, wait: 0)(center, 1)
+            XCTAssertNotNil(rig.controller.presentation, "\(tool)")
+            XCTAssertEqual(rig.pages[pageId]?.strokes, [:], "\(tool)")
+        }
+    }
+
+    /// A short, quick stroke is a tap to UIKit; it is the person's writing.
+    func testAShortStrokeOverAnItemStaysAndOpensNothing() throws {
+        for (wait, dx) in [(0, 30), (0.35, 30), (0, 13)] as [(TimeInterval, CGFloat)] {
+            let rig = rig([photo(1)])
+            let center = try center(rig)
+            let stroke = try ink(rig, at: center, dx: dx, ago: wait == 0 ? 0.5 : 0)
+            finger(rig, wait: wait)(CGPoint(x: center.x + dx, y: center.y), 1)
+            rig.clock.advance(3)
+            XCTAssertNil(rig.controller.presentation, "\(dx) pt")
+            XCTAssertNotNil(rig.pages[pageId]?.strokes[stroke], "\(dx) pt")
+        }
+        // The same way on the paper is a dot when the paper is small on the screen (30 lu at a zoom of 0.3: 9 pt).
+        let small = rig([photo(1)])
+        let center = try center(small)
+        try ink(small, at: center, dx: 30, ago: 0.5)
+        finger(small, wait: 0)(center, 0.3)
+        XCTAssertNotNil(small.controller.presentation)
+    }
+
+    /// The dot of a letter: right after a longer stroke, or with the next stroke already begun, a tap is writing.
+    func testADotOfALetterOverAnItemStays() throws {
+        let after = rig([photo(1)])
+        let center = try center(after)
+        try ink(after, at: CGPoint(x: center.x - 20, y: center.y), dx: 40, ago: 1)
+        try ink(after, at: CGPoint(x: center.x + 26, y: center.y - 20), dx: 5, ago: 0.4)
+        finger(after, wait: 0)(CGPoint(x: center.x + 30, y: center.y - 20), 1)
+        XCTAssertNil(after.controller.presentation)
+        XCTAssertEqual(after.pages[pageId]?.strokes.count, 2)
+
+        let before = rig([photo(1)])
+        try ink(before, at: center, dx: 5, ago: 0.4)
+        before.controller.penDown()
+        finger(before, wait: 0)(center, 1)
+        before.clock.advance(3)
+        XCTAssertNil(before.controller.presentation)
+        XCTAssertEqual(before.pages[pageId]?.strokes.count, 1)
+    }
+
+    /// Only this device's ink of a moment ago near the tap goes.
+    func testOtherInkNearTheTapStays() throws {
+        let rig = rig([photo(1)])
+        let center = try center(rig)
+        try ink(rig, at: center, dx: 1, ago: 4)
+        try ink(rig, at: center, dx: 1, dev: "another device", ago: 0.3)
+        try ink(rig, at: CGPoint(x: center.x + 40, y: center.y), dx: 1, ago: 0.3)
+        let before = rig.pages[pageId]?.strokes
+        finger(rig, wait: 0)(center, 1)
+        XCTAssertNotNil(rig.controller.presentation)
+        XCTAssertEqual(rig.pages[pageId]?.strokes, before)
+    }
+
+    /// Ink that comes late is waited for; a touch whose ink never comes (the page is full) opens the item all the same.
+    func testATapWaitsForLateInkButNotForEver() throws {
+        let late = rig([photo(1)])
+        let center = try center(late)
+        finger(late, wait: 0.35)(center, 1)
+        late.controller.penDown()
+        late.clock.advance(0.35)
+        XCTAssertNil(late.controller.presentation, "a stroke began, its ink is not here")
+        late.clock.advance(0.1)
+        try ink(late, at: center, dx: 1, ago: 0.45, began: false)
+        late.clock.advance(0.35)
+        XCTAssertNotNil(late.controller.presentation)
+        XCTAssertEqual(late.pages[pageId]?.strokes, [:])
+
+        let never = rig([photo(1)])
+        finger(never, wait: 0.35)(center, 1)
+        never.controller.penDown()
+        never.clock.advance(0.36)
+        never.clock.advance(0.36)
+        XCTAssertNil(never.controller.presentation)
+        never.clock.advance(0.36)
+        XCTAssertNotNil(never.controller.presentation, "after about a second")
+
+        let left = rig([photo(1)])
+        finger(left, wait: 0.35)(center, 1)
+        left.controller.pageWillOpen(dropsUndo: false)
+        left.clock.advance(2)
+        XCTAssertNil(left.controller.presentation, "another page opened meanwhile")
+    }
+
+    /// The page's live strokes among `ids`.
+    private func left(_ rig: ItemDragRig, _ ids: [String]) -> [String] {
+        ids.filter { rig.pages[pageId]?.strokes[$0] != nil }
+    }
+
+    /// Only the tap's own dot goes: a full stop, small Pencil writing or a bullet beside the photo written just before stays.
+    func testSmallWritingNearTheTapStays() throws {
+        // A caption with the finger, its full stop last; the photo is tapped a little later (the day page).
+        let caption = rig([photo(1)])
+        let c = try center(caption)
+        let letter = try ink(caption, at: CGPoint(x: c.x - 40, y: c.y), dx: 25)
+        caption.clock.advance(0.6)
+        let stop = try ink(caption, at: CGPoint(x: c.x, y: c.y + 18), dx: 5)
+        finger(caption, wait: 0.35)(CGPoint(x: c.x + 2, y: c.y + 18), 1)
+        caption.clock.advance(1.05)
+        XCTAssertNil(caption.controller.presentation, "the full stop's own tap is writing")
+        let dot = try ink(caption, at: CGPoint(x: c.x + 8, y: c.y + 6), dx: 1)
+        finger(caption, wait: 0.35)(CGPoint(x: c.x + 8, y: c.y + 6), 1)
+        caption.clock.advance(0.36)
+        XCTAssertNotNil(caption.controller.presentation)
+        XCTAssertEqual(left(caption, [letter, stop, dot]), [letter, stop])
+
+        // Four small strokes of the Pencil on the photo, then the finger's tap on them.
+        for wait in [0.35, 0] {
+            let small = rig([photo(1)])
+            var written: [String] = []
+            for (n, x) in [CGFloat(-14), -4, 4, 8].enumerated() {
+                written.append(try ink(small, at: CGPoint(x: c.x + x, y: c.y + 5), dx: 5, ago: 1.2 - Double(n) * 0.2))
+            }
+            let dot = try ink(small, at: CGPoint(x: c.x + 5, y: c.y + 4), dx: 1, ago: wait > 0 ? 0.05 : 0.4)
+            finger(small, wait: wait)(CGPoint(x: c.x + 5, y: c.y + 4), 1)
+            small.clock.advance(0.36)
+            XCTAssertNotNil(small.controller.presentation, "\(wait)")
+            XCTAssertEqual(left(small, written + [dot]), written, "\(wait)")
+        }
+
+        // A bullet on the paper beside the photo, then a tap inside the photo's edge.
+        let beside = rig([photo(1)])
+        let edge = try XCTUnwrap(beside.controller.placements().last).rect.minX
+        let bullet = try ink(beside, at: CGPoint(x: edge - 8, y: c.y), dx: 1)
+        beside.clock.advance(1)
+        let own = try ink(beside, at: CGPoint(x: edge + 10, y: c.y), dx: 1)
+        finger(beside, wait: 0.35)(CGPoint(x: edge + 10, y: c.y), 1)
+        beside.clock.advance(0.36)
+        XCTAssertNotNil(beside.controller.presentation)
+        XCTAssertEqual(left(beside, [bullet, own]), [bullet])
+    }
+
+    /// A long stroke counts from its end: the full stop after a slow one is still writing.
+    func testTheDotAfterASlowStrokeIsWriting() throws {
+        let rig = rig([photo(1)])
+        let center = try center(rig)
+        let slow = try ink(rig, at: CGPoint(x: center.x - 60, y: center.y), dx: 50, lasts: 1.4, ago: 2)
+        let stop = try ink(rig, at: CGPoint(x: center.x, y: center.y + 10), dx: 4, ago: 0.1)
+        finger(rig, wait: 0.35)(CGPoint(x: center.x + 2, y: center.y + 10), 1)
+        rig.clock.advance(3)
+        XCTAssertNil(rig.controller.presentation)
+        XCTAssertEqual(left(rig, [slow, stop]), [slow, stop])
+    }
+
+    /// Ink written while the device's clock was ahead (its time is still to come) is old: it neither goes nor stops the opening.
+    func testInkOfAClockThatWasAheadIsOld() throws {
+        let rig = rig([photo(1)])
+        let center = try center(rig)
+        let dot = try ink(rig, at: CGPoint(x: center.x + 10, y: center.y), dx: 4, ago: -86_400)
+        let line = try ink(rig, at: CGPoint(x: center.x - 30, y: center.y + 20), dx: 60, ago: -86_400)
+        rig.clock.advance(600)
+        let own = try ink(rig, at: center, dx: 1)
+        finger(rig, wait: 0.35)(center, 1)
+        rig.clock.advance(0.36)
+        XCTAssertNotNil(rig.controller.presentation)
+        XCTAssertEqual(left(rig, [dot, line, own]), [dot, line])
+    }
+
+    /// A tap that waits for its ink opens nothing over a sheet, another tool or another page, nor after the app left; its dot goes
+    /// all the same, at once when the page or the app leaves.
+    func testATapThatWaitsOpensNothingAfterThePersonWentOn() throws {
+        let ways: [(name: String, now: Bool, go: (PaperItemDragController) -> Void)] = [
+            ("a sheet, a tool, ◀ ▶", false, { $0.leaveForScreen() }), ("another page", true, { $0.pageWillOpen(dropsUndo: false) }),
+            ("the background", true, { $0.appWentToBackground() }), ("before the save", true, { $0.dropInkTap() }),
+        ]
+        for way in ways {
+            let rig = rig([photo(1)])
+            let center = try center(rig)
+            let line = try ink(rig, at: CGPoint(x: center.x, y: center.y + 300), dx: 80)
+            finger(rig, wait: 0.35)(center, 1)
+            rig.clock.advance(0.1)
+            let dot = try ink(rig, at: center, dx: 1)
+            rig.clock.advance(0.1)
+            way.go(rig.controller)
+            XCTAssertEqual(left(rig, [dot]).isEmpty, way.now, way.name)
+            rig.clock.advance(3)
+            XCTAssertNil(rig.controller.presentation, way.name)
+            XCTAssertEqual(left(rig, [line, dot]), [line], way.name)
+        }
+        // The selection's end by a stroke of the Pencil (`penDown`, the toolbar's fold) is not such a moment.
+        let rig = rig([photo(1)])
+        let center = try center(rig)
+        finger(rig, wait: 0.35)(center, 1)
+        try ink(rig, at: center, dx: 1)
+        rig.controller.cancelForScreen()
+        rig.clock.advance(0.36)
+        XCTAssertNotNil(rig.controller.presentation)
+    }
+
+    /// Each tap takes its own dot with it: a second tap on another photo, or on the same one before it opened; and the dot goes
+    /// when the item is gone meanwhile.
+    func testEveryTapTakesItsOwnDot() throws {
+        let two = rig([photo(1), photo(2, rect: CGRect(x: 100, y: 500, width: 200, height: 150))])
+        func middle(_ rig: ItemDragRig, _ n: Int) throws -> CGPoint {
+            let rect = try XCTUnwrap(rig.controller.placements().last { $0.item.id == ItemHitTests.id(n) }).rect
+            return CGPoint(x: rect.midX, y: rect.midY)
+        }
+        let first = try ink(two, at: try middle(two, 1), dx: 1)
+        finger(two, wait: 0.35)(try middle(two, 1), 1)
+        two.clock.advance(0.3)
+        // The second touch is told, its ink is not here when its tap comes.
+        two.controller.penDown()
+        finger(two, wait: 0.35)(try middle(two, 2), 1)
+        XCTAssertEqual(left(two, [first]), [], "the first tap's dot")
+        two.clock.advance(0.4)
+        XCTAssertNil(two.controller.presentation, "its ink is still on its way")
+        let second = try ink(two, at: try middle(two, 2), dx: 1, ago: 0.45, began: false)
+        two.clock.advance(1)
+        XCTAssertEqual(two.controller.presentation?.id, PaperItemPresentation.preview(pageId: pageId, item: try XCTUnwrap(two.items(pageId).last)).id)
+        XCTAssertEqual(left(two, [second]), [])
+
+        // Twice on the same photo; the second time a little late, its touch begun before the first tap was decided.
+        for gap in [0.25, 0.45] {
+            let twice = rig([photo(1)])
+            let center = try center(twice)
+            finger(twice, wait: 0.35)(center, 1)
+            let one = try ink(twice, at: center, dx: 1)
+            twice.clock.advance(gap - 0.15)
+            twice.controller.penDown()
+            twice.clock.advance(0.15)
+            XCTAssertNil(twice.controller.presentation, "\(gap)")
+            finger(twice, wait: 0.35)(CGPoint(x: center.x + 3, y: center.y), 1)
+            let other = try ink(twice, at: CGPoint(x: center.x + 3, y: center.y), dx: 1, ago: 0.1, began: false)
+            twice.clock.advance(0.36)
+            XCTAssertNotNil(twice.controller.presentation, "\(gap)")
+            XCTAssertEqual(left(twice, [one, other]), [], "\(gap)")
+        }
+
+        // Twice quickly: PencilKit hands over both dots only after the second tap.
+        let quick = rig([photo(1)])
+        let there = try center(quick)
+        quick.controller.penDown()
+        finger(quick, wait: 0.35)(there, 1)
+        quick.clock.advance(0.2)
+        quick.controller.penDown()
+        finger(quick, wait: 0.35)(there, 1)
+        let both = [try ink(quick, at: there, dx: 1, ago: 0.25, began: false), try ink(quick, at: there, dx: 1, ago: 0.05, began: false)]
+        quick.clock.advance(1)
+        XCTAssertNotNil(quick.controller.presentation)
+        XCTAssertEqual(left(quick, both), [], "both taps' dots")
+
+        let gone = rig([photo(1)])
+        let center = try center(gone)
+        let dot = try ink(gone, at: center, dx: 1)
+        finger(gone, wait: 0.35)(center, 1)
+        gone.pages[pageId] = PaperItemEdit.remove(ids: [ItemHitTests.id(1)], from: try XCTUnwrap(gone.pages[pageId]), now: 1_790_000_000_500)
+        gone.board.set(page: try XCTUnwrap(gone.pages[pageId]))
+        gone.clock.advance(1)
+        XCTAssertNil(gone.controller.presentation)
+        XCTAssertEqual(left(gone, [dot]), [])
+    }
+
+    /// The dot of the tap that opened an item is not the person's ink: ↶ is still the item's (§3.1 row 15).
+    func testTheTapsDotKeepsTheItemsUndo() throws {
+        let rig = rig([photo(1)])
+        let placed = try rig.press(ItemHitTests.id(1))
+        rig.drag(placed, dx: 0, dy: 100)
+        rig.controller.cancelForScreen()
+        XCTAssertTrue(rig.controller.canUndo)
+        let center = try center(rig)
+        try ink(rig, at: center, dx: 1, ago: 0.4)
+        XCTAssertFalse(rig.controller.canUndo, "ink after it")
+        finger(rig, wait: 0)(center, 1)
+        XCTAssertNotNil(rig.controller.presentation)
+        rig.controller.dismissPresentation()
+        XCTAssertTrue(rig.controller.canUndo)
+        XCTAssertTrue(rig.controller.undo())
+        XCTAssertEqual(pageRect(of: try XCTUnwrap(rig.items(pageId).first)), placed.rect, "the item goes back")
+        try ink(rig, at: CGPoint(x: 20, y: 20), dx: 60)
+        XCTAssertFalse(rig.controller.canUndo)
+    }
+
+    // MARK: - The cover (§3.10)
+
+    /// While an item is lifted, moved or resized, the place it was taken from is covered.
+    func testTheLiftedItemsOldPlaceIsKnown() throws {
+        let rig = rig([photo(1)])
+        XCTAssertNil(rig.controller.liftedFrom)
+        let placed = try rig.press(ItemHitTests.id(1))
+        let start = CGPoint(x: placed.rect.midX, y: placed.rect.midY)
+        rig.controller.handle(.moved(paper: CGPoint(x: start.x, y: start.y + 60), screen: .zero))
+        XCTAssertTrue(rig.controller.lifted)
+        XCTAssertEqual(rig.controller.liftedFrom, placed.rect)
+        XCTAssertEqual(rig.controller.selection?.rect, placed.rect.offsetBy(dx: 0, dy: 60))
+        rig.controller.handle(.ended(paper: CGPoint(x: start.x, y: start.y + 60), screen: .zero, moved: true))
+        XCTAssertNil(rig.controller.liftedFrom, "dropped")
+        let moved = try XCTUnwrap(rig.controller.selection?.rect)
+        rig.controller.resize(.br, phase: .began, paper: CGPoint(x: moved.maxX, y: moved.maxY))
+        rig.controller.resize(.br, phase: .changed, paper: CGPoint(x: moved.maxX + 80, y: moved.maxY + 60))
+        XCTAssertEqual(rig.controller.liftedFrom, moved)
+        rig.controller.resize(.br, phase: .cancelled, paper: .zero)
+        XCTAssertNil(rig.controller.liftedFrom)
     }
 
     // MARK: - Read only (§3.14)
@@ -549,5 +918,27 @@ final class PaperItemDragControllerTests: XCTestCase {
         XCTAssertEqual(label.text, "買い物")
         XCTAssertEqual(label.labelColor, .sky)
         XCTAssertEqual(label.rect.width, PaperItemStyle.labelWidth, accuracy: 0.001)
+    }
+
+    /// At the sheet's 「貼る」 the keyboard may still make the canvas short: the label goes where the paper was seen as the
+    /// sheet opened. On another page, or without the sheet, where it is seen now.
+    func testANewLabelGoesWhereThePaperWasSeenWhenItsSheetOpened() throws {
+        let opened = CGRect(x: 0, y: 200, width: 800, height: 360)
+        let short = CGRect(x: 0, y: 200, width: 800, height: 40)
+        let rig = rig([])
+        rig.target = PaperItemPasteTarget(pageId: pageId, visible: opened, zoom: 1)
+        rig.controller.newLabel()
+        rig.target = PaperItemPasteTarget(pageId: pageId, visible: short, zoom: 1)
+        rig.controller.pasteLabel(PaperItemLabelDraft(text: "a"))
+        XCTAssertEqual(try XCTUnwrap(pageRect(of: try XCTUnwrap(rig.items(pageId).first))).midY, opened.midY, accuracy: 0.5)
+        rig.controller.pasteLabel(PaperItemLabelDraft(text: "b"))
+        XCTAssertEqual(try XCTUnwrap(pageRect(of: try XCTUnwrap(rig.items(pageId).last))).midY, short.midY, accuracy: 20)
+
+        let turned = self.rig([])
+        turned.target = PaperItemPasteTarget(pageId: "d-2028-02-13", visible: opened, zoom: 1)
+        turned.controller.newLabel()
+        turned.target = PaperItemPasteTarget(pageId: pageId, visible: short.offsetBy(dx: 0, dy: 400), zoom: 1)
+        turned.controller.pasteLabel(PaperItemLabelDraft(text: "c"))
+        XCTAssertEqual(try XCTUnwrap(pageRect(of: try XCTUnwrap(turned.items(pageId).first))).midY, 620, accuracy: 0.5)
     }
 }

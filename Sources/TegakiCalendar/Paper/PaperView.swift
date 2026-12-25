@@ -259,6 +259,12 @@ final class PaperView: UIView {
     /// otherwise — then no layer is made and `draw` draws the whole page as before.
     private(set) var itemStage: PaperItemsStage?
 
+    /// `eventsSplit()` as last made; nil after a change of the content or the items.
+    private var madeSplit: PaperEventsSplit?
+
+    /// 1.7 (§3.10, 0q-60): `eventsSplit()` when `draw` made the picture this view holds; nil: it was made without items.
+    private var drawnSplit: PaperEventsSplit?
+
     /// - Parameter zoomScale: the initial zoom (the owner sets it again whenever the scroll view zooms).
     /// The frame starts at `.zero`: the first `show` decides it.
     init(content: PaperContent, zoomScale: CGFloat = 1) {
@@ -298,8 +304,8 @@ final class PaperView: UIView {
     override func setNeedsDisplay() {
         displayRequestCount += 1
         super.setNeedsDisplay()
-        // 1.7 (§3.10, 0q-59): the events layer is drawn with the paper.
-        itemStage?.eventsLayer.setNeedsDisplay()
+        // 1.7 (§3.10, 0q-60): a new picture of the paper needs no mend (`PaperItemsStage.layout`, before the picture is made).
+        if itemStage != nil { setNeedsLayout() }
     }
 
     /// 1.7 (§3.10, 0q-59): the item layers follow the window and the zoom (no redraw of the paper).
@@ -348,12 +354,14 @@ final class PaperView: UIView {
     }
 
     /// 1.7 (§3.10, 0q-59): the items of the pages shown here read again (`itemsOverride`, else the board). From none to some
-    /// the layers are made and the paper is drawn again without its events (`draw` draws the paper only); from some to none
-    /// the layers go and the paper is drawn again whole. `redrawing`: the caller has asked for the redraw already (the
-    /// content, the window), so no second one is asked. The layers are laid out at the next layout pass.
+    /// the layers are made and the paper is drawn again without the events that lie on them; from some to none the layers go
+    /// and the paper is drawn again whole. When items came, went or moved, the paper's picture stays, and the places of the
+    /// events they came to or left are drawn over it (`outdatedPlaces`). `redrawing`: the caller has asked for the redraw
+    /// already (the content, the window), so no second one is asked. The layers are laid out at the next layout pass.
     func itemsDidChange(redrawing: Bool) {
         let placements = placedItems()
         itemPlacements = placements
+        madeSplit = nil
         // No item: no layer, and `draw` paints the paper whole as before (RI-15 makes the layers even then).
         if placements.isEmpty {
             guard let stage = itemStage else { return }
@@ -366,7 +374,6 @@ final class PaperView: UIView {
             itemStage = PaperItemsStage(view: self)
             if !redrawing { setNeedsDisplay() }
         }
-        itemStage?.eventsLayer.setNeedsDisplay()
         setNeedsLayout()
     }
 
@@ -453,6 +460,7 @@ final class PaperView: UIView {
     /// then updates `zoomScale` and does the usual work (a zoom that differs from `windowZoom` makes
     /// and draws a new window once).
     func show(visible: CGRect, zoom: CGFloat, contentSize: CGSize, live: Bool = false) {
+        defer { screenMoved(to: visible, zoom: zoom) }
         if live, windowZoom > 0, !contentWindow.isEmpty {
             let s = zoom / windowZoom
             if s.isFinite, s > 0 {
@@ -464,6 +472,7 @@ final class PaperView: UIView {
                 if center != c {
                     center = c
                 }
+                itemStage?.inCanvas.follow(self)
                 return
             }
         }
@@ -482,6 +491,7 @@ final class PaperView: UIView {
             if frame.origin != origin {
                 frame.origin = origin
             }
+            itemStage?.inCanvas.follow(self)
             return
         }
         contentWindow = Self.window(for: visible, content: contentSize)
@@ -493,6 +503,22 @@ final class PaperView: UIView {
         }
         // 1.7 (§3.10): the item layers follow the new window.
         if itemStage != nil { setNeedsLayout() }
+        itemStage?.inCanvas.follow(self)
+    }
+
+    /// 1.7 (§3.10, 0q-60): the part of the view the screen shows, as `show` last put it; nil before.
+    private(set) var screenPart: CGRect?
+
+    /// True when `place` (in the view) may be on the screen.
+    func isOnScreen(_ place: CGRect) -> Bool {
+        screenPart?.intersects(place) ?? true
+    }
+
+    private func screenMoved(to visible: CGRect, zoom: CGFloat) {
+        let s = windowZoom > 0 ? zoom / windowZoom : 1
+        let part = CGRect(x: visible.minX / s - contentWindow.minX, y: visible.minY / s - contentWindow.minY, width: visible.width / s, height: visible.height / s)
+        screenPart = s.isFinite && s > 0 && !part.isEmpty ? part : nil
+        itemStage?.screenMoved(in: self)
     }
 
     /// `visible` grown by half its width to the left and right and half its height above and below
@@ -524,7 +550,8 @@ final class PaperView: UIView {
         ctx.setFillColor(PaperPalette.paper.cgColor)
         ctx.fill(dirty)
 
-        // 1.7 (§3.10, 0q-59): with items shown, the paper only; the items and the events are the layers above.
+        // 1.7 (§3.10, 0q-59): with items shown, the paper and the events no item touches; the rest are the layers above.
+        drawnSplit = itemStage == nil ? nil : eventsSplit()
         if itemStage != nil {
             drawPaperPart(in: ctx, dirty: dirty, zoom: zoom)
             ctx.restoreGState()
@@ -587,81 +614,49 @@ final class PaperView: UIView {
         }
     }
 
-    /// 1.7 (§3.10, 0q-59): which part of a page `drawPart` draws: the paper (into the view, under the items) or the events
-    /// and the now line (into the events layer, above the items; `under` the items' rects of each slot, in the page's units).
-    enum PagePart {
-        case paper
-        case events(under: [Int: [CGRect]])
+    /// 1.7 (§3.10, 0q-59): which part of a page `drawPart` draws: the paper, or the events and the now line no item touches.
+    private enum PagePart {
+        case paper, events
     }
 
-    /// 1.7 (§3.10, 0q-59): the events layer's drawing (`PaperEventsLayer.draw(in:)`, `size` its bounds' size, the view's):
-    /// the window's events and now line, through the same transform as `draw` (the window's origin, then the zoom), with the
-    /// underlay where they meet an item. The layer is transparent: the paper is the view's own picture below the items.
-    func drawEventsLayer(in ctx: CGContext, size: CGSize) {
+    /// 1.7 (§3.10, 0q-59): the events of the pages shown here, those that items touch apart from the others.
+    func eventsSplit() -> PaperEventsSplit {
         let zoom = max(zoomScale, 0.01)
-        UIGraphicsPushContext(ctx)
-        defer { UIGraphicsPopContext() }
-        ctx.saveGState()
-        ctx.translateBy(x: -contentWindow.minX, y: -contentWindow.minY)
-        ctx.scaleBy(x: zoom, y: zoom)
-        let dirty = CGRect(x: contentWindow.minX / zoom, y: contentWindow.minY / zoom, width: size.width / zoom, height: size.height / zoom)
-        drawEventsPart(in: ctx, dirty: dirty, zoom: zoom)
-        ctx.restoreGState()
-    }
-
-    /// 1.7 (§3.10, 0q-59): true when the events layer has anything to draw over the window: an all-day bar or a timed chip
-    /// (the month), a timed box or the now line (the week, the day) of a page shown here meets the window (in paper units,
-    /// with a margin for the now line's dot and the words' edges). False: the events layer makes no backing store.
-    func eventsPartMeetsWindow() -> Bool {
-        let zoom = max(zoomScale, 0.01)
-        let window = CGRect(x: contentWindow.minX / zoom, y: contentWindow.minY / zoom,
-                            width: bounds.width / zoom, height: bounds.height / zoom)
-        guard window.width > 0, window.height > 0 else { return false }
-        let margin = 12 + 8 / zoom
-        let pages: [(page: PaperContent, x: CGFloat)]
+        if let made = madeSplit, made.zoom == zoom { return made }
+        let split: PaperEventsSplit
         if let span = span {
-            pages = span.pages.enumerated().map { ($0.element, span.origin(ofSlot: $0.offset)) }
+            split = PaperEventsSplit(pages: span.pages.enumerated().map { ($0.element, span.origin(ofSlot: $0.offset)) },
+                                     joined: span.pages.count > 1, pageWidth: span.pageWidth, items: itemPlacements, zoom: zoom)
         } else {
-            pages = [(content, 0)]
+            split = PaperEventsSplit(pages: [(content, 0)], joined: false, pageWidth: content.size.width, items: itemPlacements, zoom: zoom)
         }
-        for (page, x) in pages {
-            var rects: [CGRect] = []
-            var line: NowLine?
-            switch page {
-            case .month(let month):
-                rects = month.bars.map(\.frame) + month.chips.map(\.frame)
-            case .week(let week):
-                rects = week.layout.timedBoxes.map(\.frame)
-                line = week.layout.nowLine
-            case .day(let day):
-                rects = day.layout.timedBoxes.map(\.frame)
-                line = day.layout.nowLine
-            case .year:
-                break
-            }
-            if let line {
-                rects.append(CGRect(x: line.x0, y: line.y, width: max(0, line.x1 - line.x0), height: 0))
-            }
-            if rects.contains(where: { $0.offsetBy(dx: x, dy: 0).insetBy(dx: -margin, dy: -margin).intersects(window) }) {
-                return true
-            }
-        }
-        return false
+        madeSplit = split
+        return split
     }
 
-    /// 1.7 (§3.10, 0q-59): the paper part of `draw` while items show (`ctx` already in paper units of the window).
+    /// 1.7 (§3.10, 0q-60): the places (in the view) of the events that items came to or left since the paper's picture was made:
+    /// they are above the items now, or back in the paper. None while the paper is to be drawn again anyway. `PaperMendLayer`
+    /// draws them, not `setNeedsDisplay(_:)`: UIKit gives `draw` the whole view for any part of it (seen on iOS 27.2), and
+    /// every word of the window was set again for one event.
+    func outdatedPlaces() -> [CGRect] {
+        guard let drawn = drawnSplit, !layer.needsDisplay() else { return [] }
+        let now = eventsSplit()
+        guard drawn.zoom == now.zoom else { return [] }
+        return (drawn.lifted.filter { now.lifted[$0.key] == nil }.map(\.value) + now.lifted.filter { drawn.lifted[$0.key] == nil }.map(\.value))
+            .map(placeInView)
+    }
+
+    /// Where `rect` (paper units of the window's pages) lies in the view.
+    func placeInView(_ rect: CGRect) -> CGRect {
+        let zoom = max(zoomScale, 0.01)
+        return CGRect(x: rect.minX * zoom - contentWindow.minX, y: rect.minY * zoom - contentWindow.minY, width: rect.width * zoom, height: rect.height * zoom)
+    }
+
+    /// 1.7 (§3.10, 0q-59): the view's own part of `draw` while items show (`ctx` already in paper units of the window): the
+    /// paper and the events no item touches.
     func drawPaperPart(in ctx: CGContext, dirty: CGRect, zoom: CGFloat) {
         drawPart(.paper, in: ctx, dirty: dirty, zoom: zoom)
-    }
-
-    /// 1.7 (§3.10, 0q-59): the events part (the events layer's drawing; `ctx` already in paper units of the window), with the
-    /// underlay where an event meets an item shown here.
-    func drawEventsPart(in ctx: CGContext, dirty: CGRect, zoom: CGFloat) {
-        var under: [Int: [CGRect]] = [:]
-        for placement in itemPlacements {
-            under[placement.slot, default: []].append(placement.pageRect)
-        }
-        drawPart(.events(under: under), in: ctx, dirty: dirty, zoom: zoom)
+        drawPart(.events, in: ctx, dirty: dirty, zoom: zoom)
     }
 
     /// 1.7: `draw`'s page (or `drawSpan`'s pages, each cut to its rectangle and moved to its slot as there) through the part's
@@ -669,10 +664,11 @@ final class PaperView: UIView {
     /// (no item) is drawn whole with the paper.
     private func drawPart(_ part: PagePart, in ctx: CGContext, dirty: CGRect, zoom: CGFloat) {
         guard let span = span else {
-            drawPage(content, slot: 0, part: part, in: ctx, dirty: dirty, zoom: zoom)
+            drawPage(part == .events ? eventsSplit().paper[0] : content, part: part, in: ctx, dirty: dirty, zoom: zoom)
             return
         }
         let joined = span.pages.count > 1
+        let events = part == .events ? eventsSplit().paper : []
         for (slot, page) in span.pages.enumerated() {
             let x = span.origin(ofSlot: slot)
             let rect = CGRect(x: x, y: 0, width: span.pageWidth, height: page.size.height)
@@ -684,28 +680,28 @@ final class PaperView: UIView {
                 ctx.translateBy(x: x, y: 0)
             }
             let local = joined ? piece.offsetBy(dx: -x, dy: 0) : dirty
-            drawPage(page, slot: slot, part: part, in: ctx, dirty: local, zoom: zoom)
+            drawPage(part == .events ? events[slot] : page, part: part, in: ctx, dirty: local, zoom: zoom)
             ctx.restoreGState()
         }
-        if case .paper = part, joined, span.kind == .month {
+        if part == .paper, joined, span.kind == .month {
             Self.drawMonthBoundaries(span, in: ctx, dirty: dirty, zoom: zoom)
         }
     }
 
-    private func drawPage(_ page: PaperContent, slot: Int, part: PagePart, in ctx: CGContext, dirty: CGRect, zoom: CGFloat) {
+    private func drawPage(_ page: PaperContent, part: PagePart, in ctx: CGContext, dirty: CGRect, zoom: CGFloat) {
         switch (page, part) {
         case (.month(let month), .paper):
             MonthPaper.drawPaper(month, in: ctx, dirty: dirty, zoom: zoom, view: self)
-        case (.month(let month), .events(let under)):
-            MonthPaper.drawEvents(month, in: ctx, dirty: dirty, zoom: zoom, view: self, under: under[slot] ?? [])
+        case (.month(let month), .events):
+            MonthPaper.drawEvents(month, in: ctx, dirty: dirty, zoom: zoom, view: self)
         case (.week(let week), .paper):
             WeekPaper.drawPaper(week, in: ctx, dirty: dirty, zoom: zoom, view: self)
-        case (.week(let week), .events(let under)):
-            WeekPaper.drawEvents(week, in: ctx, dirty: dirty, zoom: zoom, view: self, under: under[slot] ?? [])
+        case (.week(let week), .events):
+            WeekPaper.drawEvents(week, in: ctx, dirty: dirty, zoom: zoom, view: self)
         case (.day(let day), .paper):
             DayPaper.drawPaper(day, in: ctx, dirty: dirty, zoom: zoom, view: self)
-        case (.day(let day), .events(let under)):
-            DayPaper.drawEvents(day, in: ctx, dirty: dirty, zoom: zoom, view: self, under: under[slot] ?? [])
+        case (.day(let day), .events):
+            DayPaper.drawEvents(day, in: ctx, dirty: dirty, zoom: zoom, view: self)
         case (.year(let year), .paper):
             YearPaper.draw(year, in: ctx, dirty: dirty, zoom: zoom, view: self)
         case (.year, .events):

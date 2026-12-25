@@ -98,21 +98,24 @@ enum DayPaper: PaperRenderer {
     /// 1.7 (§3.10, 0q-59, 0q-70): the events part of `draw` — today's step 6 (the timed boxes, then the now line across the
     /// timeline column), the same calls in the same order. `under` are the items' rects (paper units of this page): where a box
     /// meets one, the paper's colour at 0.85 is laid under the box first (`PaperItemUnderlay`). Empty (the default, every paper
-    /// without items): nothing is laid.
+    /// without items): nothing is laid. `onClear`: `ctx` is empty (`PaperEventsPiece`).
     static func drawEvents(_ content: DayPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView,
-                           under items: [CGRect] = []) {
+                           under items: [CGRect] = [], onClear: Bool = false) {
         let layout = content.layout
         let readable = ZoomPolicy.readableZoom(.day)
         if !items.isEmpty {
-            PaperItemUnderlay.fill(ctx, events: layout.timedBoxes.map(\.frame), corner: 6, items: items, dirty: dirty)
+            PaperItemUnderlay.fill(ctx, events: layout.timedBoxes.map(\.frame), corner: 6, items: items, dirty: dirty, onClear: onClear)
         }
 
         // 6. Timed boxes, then the now line across the timeline column.
         TimeGridPaper.drawBoxes(ctx, boxes: layout.timedBoxes, textSize: PaperText.dayEvent, dirty: dirty, zoom: zoom, readable: readable)
         if let line = layout.nowLine, line.y >= dirty.minY - 8, line.y <= dirty.maxY + 8 {
-            TimeGridPaper.drawNowLine(ctx, line: line, dotRadius: max(6, 4 / zoom), zoom: zoom)
+            TimeGridPaper.drawNowLine(ctx, line: line, dotRadius: nowDotRadius(zoom), zoom: zoom)
         }
     }
+
+    /// The radius of the dot of the now line (paper units).
+    static func nowDotRadius(_ zoom: CGFloat) -> CGFloat { max(6, 4 / zoom) }
 
     /// 1.1 (M7A_CONTRACT §3.3, M7A-10): the free memo area below 24:00 — a `lineStrong` line at its
     /// top (0…1000, like the month's line above its memo area), ruled lines every `dayRuleStep` lu

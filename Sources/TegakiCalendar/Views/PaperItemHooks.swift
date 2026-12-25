@@ -1,4 +1,5 @@
 import InkModel
+import PencilKit
 import SwiftUI
 import UIKit
 
@@ -67,6 +68,8 @@ extension ToolbarDock {
 /// 「削除」 (`controller.spokenDelete`).
 struct PaperItemOverlayHook: View {
     @ObservedObject var controller: PaperItemDragController
+    /// VoiceOver is on: the items' mirror stands by (`PaperItemSpokenMirror.shown`, §3.13's sixth edition).
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
 
     @State private var menuSize = CGSize(width: 200, height: 44)
 
@@ -74,8 +77,24 @@ struct PaperItemOverlayHook: View {
         GeometryReader { proxy in
             let bounds = CGRect(origin: .zero, size: proxy.size)
             ZStack(alignment: .topLeading) {
+                if PaperItemSpokenMirror.shown(voiceOver: voiceOverOn) {
+                    PaperItemSpokenMirror(controller: controller)
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .allowsHitTesting(false)
+                }
                 if let geometry = controller.geometry, let selection = controller.selection {
                     let frame = geometry.screenRect(paper: selection.rect)
+                    if let from = controller.liftedFrom {
+                        // The place it was taken from is covered, as a lifted event's (`EventDragOverlay`; the contract's
+                        // 「元の場所の覆い」); only on the canvas, never over the heading.
+                        let original = Self.cover(geometry.screenRect(paper: from), in: bounds)
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(Color(uiColor: PaperPalette.paper).opacity(0.6))
+                            .frame(width: max(0, original.width), height: max(0, original.height))
+                            .offset(x: original.minX, y: original.minY)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
                     if controller.lifted {
                         PaperItemLiftedCopy(item: selection.item, zoom: geometry.zoom)
                             .frame(width: frame.width, height: frame.height)
@@ -96,6 +115,12 @@ struct PaperItemOverlayHook: View {
             Button(L.text("item.menu.delete"), role: .destructive) { controller.confirmSpokenDelete() }
             Button(L.text("event.cancel"), role: .cancel) { controller.cancelSpokenDelete() }
         }
+    }
+
+    /// The part of a lifted item's old place (`original`) that lies on the canvas (`bounds`); empty when it is scrolled away.
+    static func cover(_ original: CGRect, in bounds: CGRect) -> CGRect {
+        let seen = original.intersection(bounds)
+        return seen.isNull ? .zero : seen
     }
 
     /// The four corners of the item at `frame` (the overlay's points), each drag to the controller (the ratio, the sizes and
@@ -288,6 +313,7 @@ struct PaperItemSheet: View {
         switch presentation {
         case .preview(_, let item):
             PaperItemPreviewSheet(item: item) { controller.dismissPresentation() }
+                .modifier(PaperItemPreviewSizing())
         case .label(let pageId, let item):
             labelSheet(pageId: pageId, item: item)
         case .pages(let pageId, let item):
@@ -317,6 +343,18 @@ struct PaperItemSheet: View {
     static var newLabelDraft: LabelDraft {
         guard let shot = ScreenshotItems.labelDraft(ScreenshotMode.items) else { return .new }
         return LabelDraft(text: shot.text, color: shot.color, size: shot.size)
+    }
+}
+
+/// The big view's sheet is the page sheet on an iPad (iOS 18 and later; a plain sheet is the small form sheet there). iOS 17
+/// and an iPhone keep the plain sheet.
+struct PaperItemPreviewSizing: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.presentationSizing(.page)
+        } else {
+            content
+        }
     }
 }
 
@@ -440,6 +478,105 @@ enum PaperItemAccessibilityHook {
                 arrived = source.status(sha: sha) == .loading
             }
             return ItemSpokenEntry(item: one.item, paperRect: one.rect, arrived: arrived, pageOrder: order[one.pageId] ?? 0)
+        }
+    }
+}
+
+/// The items' elements over the paper where the canvas loses them (§3.13's sixth edition, §5.5): the canvas's own elements
+/// (`eventSpoken` → `makeEventElements` → `canvas.accessibilityElements`) do not reach the accessibility tree once the page
+/// has ink, because PencilKit's canvas then answers its strokes' elements in their place (a local run on the iOS 27.2
+/// simulator: 6 elements set, 3 read back, the strokes'). The same names, values, identifiers and actions
+/// (`PaperItemAccessibilityHook`), each frame the canvas route's (`EventAccessibility.frame`: the paper rectangle × the zoom on
+/// the paper's canvas) brought onto this view, made again when the items or the paper's place change. It stands by whenever
+/// the items' elements are made (`shown`: VoiceOver outside the screenshot mode, and the items' screenshot sets, where the UI
+/// tests read them) and gives its elements only while the canvas does not hand back its own items' elements
+/// (`canvasCarriesItems`), so no item is read twice and VoiceOver reaches the items the way the UI tests do. Nothing without
+/// VoiceOver outside those sets; it never takes a touch.
+struct PaperItemSpokenMirror: UIViewRepresentable {
+    let controller: PaperItemDragController
+
+    /// When the items' elements are made (`PaperItemCanvasWiring.speaks`, as the screen's `itemsSpeak`).
+    static func shown(voiceOver: Bool) -> Bool {
+        PaperItemCanvasWiring.speaks(voiceOver: voiceOver, screenshot: ScreenshotMode.isActive, itemShot: ScreenshotMode.items != nil)
+    }
+
+    /// The canvas hands back its own items' elements (the canvas route reaches the tree): the mirror then gives none.
+    static func canvasCarriesItems(_ elements: [Any]?) -> Bool {
+        (elements ?? []).contains { $0 is ItemSpokenElement }
+    }
+
+    func makeUIView(context: Context) -> MirrorView {
+        let view = MirrorView(frame: .zero)
+        view.controller = controller
+        return view
+    }
+
+    func updateUIView(_ view: MirrorView, context: Context) {
+        view.controller = controller
+    }
+
+    /// A clear view the size of the overlay whose elements are the items' (none before the paper is laid out, none while the
+    /// canvas carries them). The elements are kept until the items' entries, their values or their frames change (the
+    /// accessibility tree holds them).
+    final class MirrorView: UIView {
+        weak var controller: PaperItemDragController?
+        private var made: (spoken: [EventSpokenItem], values: [String: String], frames: [String: CGRect], elements: [Any])?
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            backgroundColor = .clear
+            isUserInteractionEnabled = false
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            nil
+        }
+
+        override var accessibilityElements: [Any]? {
+            get { elements() }
+            set {}
+        }
+
+        private func elements() -> [Any] {
+            guard let controller, let canvas = paperCanvas() else { return [] }
+            if PaperItemSpokenMirror.canvasCarriesItems(canvas.accessibilityElements) {
+                made = nil
+                return []
+            }
+            let placed = controller.placements()
+            let spoken = PaperItemAccessibilityHook.spokenItems(placed, readOnly: controller.readOnly)
+            let values = ItemAccessibility.values(PaperItemAccessibilityHook.entries(placed))
+            var frames: [String: CGRect] = [:]
+            for one in placed {
+                frames[one.item.id] = convert(EventAccessibility.frame(of: one.rect, zoom: canvas.zoomScale), from: canvas)
+            }
+            if let made, made.spoken == spoken, made.values == values, made.frames == frames { return made.elements }
+            let elements = PaperItemAccessibilityHook.elements(spoken, zoom: canvas.zoomScale, container: self, controller: controller)
+            for element in elements {
+                guard let item = element as? ItemSpokenElement, let frame = frames[item.itemId] else { continue }
+                item.accessibilityFrameInContainerSpace = frame
+            }
+            made = (spoken, values, frames, elements)
+            return elements
+        }
+
+        /// The paper's canvas: of the window's PencilKit canvases, the one this view covers most.
+        private func paperCanvas() -> PKCanvasView? {
+            guard let window else { return nil }
+            let mine = convert(bounds, to: window)
+            var best: (canvas: PKCanvasView, area: CGFloat)?
+            var views: [UIView] = [window]
+            while let view = views.popLast() {
+                guard let canvas = view as? PKCanvasView else {
+                    views.append(contentsOf: view.subviews)
+                    continue
+                }
+                let overlap = canvas.convert(canvas.bounds, to: window).intersection(mine)
+                let area = overlap.isNull ? 0 : overlap.width * overlap.height
+                if area > (best?.area ?? 0) { best = (canvas, area) }
+            }
+            return best?.canvas
         }
     }
 }

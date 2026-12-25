@@ -880,8 +880,8 @@ final class PaperItemsDrawTests: XCTestCase {
 
     // MARK: - The events layer without events (the review's should)
 
-    /// A page with items but no event and no now line over the window: the events layer makes no backing store; with an
-    /// event it draws.
+    /// A page with items but no event and no now line over the window: nothing is made above the items; with an event under an
+    /// item one picture is.
     func testEventsLayerMakesNoPictureWithoutEvents() throws {
         let source = FakeImageSource()
         source.images[sha("a")] = solid(.red)
@@ -892,13 +892,13 @@ final class PaperItemsDrawTests: XCTestCase {
         let quiet = paperView(.month(empty), board: board, source: source)
         _ = try composite(quiet)
         let quietStage = try XCTUnwrap(quiet.itemStage)
-        XCTAssertFalse(quiet.eventsPartMeetsWindow())
+        XCTAssertTrue(quietStage.pieces.isEmpty)
         XCTAssertFalse(quietStage.eventsLayer.drawsEvents, "no event, no now line: no picture")
 
         let busy = monthContent(events: [event("m1", day: DayKey(year: 2026, month: 10, day: 14), from: 9, to: 10)])
         let busyView = paperView(.month(busy), board: board, source: source)
         _ = try composite(busyView)
-        XCTAssertTrue(busyView.eventsPartMeetsWindow())
+        XCTAssertEqual(try XCTUnwrap(busyView.itemStage).pieces.count, 1)
         XCTAssertTrue(try XCTUnwrap(busyView.itemStage).eventsLayer.drawsEvents)
     }
 

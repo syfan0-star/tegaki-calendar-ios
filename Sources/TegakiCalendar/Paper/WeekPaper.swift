@@ -79,13 +79,13 @@ enum WeekPaper: PaperRenderer {
     /// 1.7 (§3.10, 0q-59, 0q-70): the events part of `draw` — the timed boxes, then the now line above them (today's steps 4
     /// and 5, the same calls in the same order). `under` are the items' rects (paper units of this page): where a box meets
     /// one, the paper's colour at 0.85 is laid under the box first (`PaperItemUnderlay`; a past box is drawn at about 0.64).
-    /// Empty (the default, every paper without items): nothing is laid.
+    /// Empty (the default, every paper without items): nothing is laid. `onClear`: `ctx` is empty (`PaperEventsPiece`).
     static func drawEvents(_ content: WeekPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView,
-                           under items: [CGRect] = []) {
+                           under items: [CGRect] = [], onClear: Bool = false) {
         let layout = content.layout
         let readable = ZoomPolicy.readableZoom(.week)
         if !items.isEmpty {
-            PaperItemUnderlay.fill(ctx, events: layout.timedBoxes.map(\.frame), corner: 6, items: items, dirty: dirty)
+            PaperItemUnderlay.fill(ctx, events: layout.timedBoxes.map(\.frame), corner: 6, items: items, dirty: dirty, onClear: onClear)
         }
 
         // 4. Timed boxes.
@@ -93,7 +93,10 @@ enum WeekPaper: PaperRenderer {
 
         // 5. The now line, above the boxes.
         if let line = layout.nowLine, line.y >= dirty.minY - 8, line.y <= dirty.maxY + 8 {
-            TimeGridPaper.drawNowLine(ctx, line: line, dotRadius: max(5, 4 / zoom), zoom: zoom)
+            TimeGridPaper.drawNowLine(ctx, line: line, dotRadius: nowDotRadius(zoom), zoom: zoom)
         }
     }
+
+    /// The radius of the dot of the now line (paper units).
+    static func nowDotRadius(_ zoom: CGFloat) -> CGFloat { max(5, 4 / zoom) }
 }
