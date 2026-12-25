@@ -4226,67 +4226,67 @@
       }
     },
     "event.error.calendarAlone" : {
-      "comment" : "保存できないとき: 繰り返しの予定を、別のアカウント（iCloud から別のサービスなど）のカレンダーへ、ほかの欄の変更と一緒に移そうとした。何も書かない（1.7）",
+      "comment" : "保存できないとき: 繰り返しの予定を、別のアカウント（iCloud から別のサービスなど）のカレンダーへ、ほかの欄の変更と一緒に移そうとした。何も書かない。シートの「繰り返し」の行の下（カレンダーの行のすぐ上）に赤い字で出る（1.7）",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um diesen Termin in den Kalender eines anderen Accounts zu bewegen, ändern Sie nur den Kalender und sichern Sie den Termin. Ihre anderen Änderungen können Sie danach sichern."
+            "value" : "Noch nicht gesichert. Um einen wiederkehrenden Termin in den Kalender eines anderen Accounts zu bewegen, ändern Sie nur den Kalender und sichern Sie den Termin. Ihre anderen Änderungen können Sie danach sichern."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To move this event to a calendar in another account, change only the calendar and save. You can save your other changes after that."
+            "value" : "Not saved yet. To move a repeating event to a calendar in another account, change only the calendar and save. You can save your other changes after that."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para pasar este evento a un calendario de otra cuenta, cambie solo el calendario y guarde. Después podrá guardar los demás cambios."
+            "value" : "Aún no se ha guardado. Para pasar un evento que se repite a un calendario de otra cuenta, cambie solo el calendario y guarde. Después podrá guardar los demás cambios."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour déplacer cet évènement vers un calendrier d’un autre compte, modifiez seulement le calendrier, puis enregistrez. Vous pourrez ensuite enregistrer vos autres modifications."
+            "value" : "Pas encore enregistré. Pour déplacer un évènement périodique vers un calendrier d’un autre compte, modifiez seulement le calendrier, puis enregistrez. Vous pourrez ensuite enregistrer vos autres modifications."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per passare questo evento a un calendario di un altro account, modifichi solo il calendario e salvi. Dopo potrà salvare le altre modifiche."
+            "value" : "Non ancora salvato. Per passare un evento ripetuto a un calendario di un altro account, modifichi solo il calendario e salvi. Dopo potrà salvare le altre modifiche."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "別のアカウントのカレンダーへ移すときは、カレンダーだけを変えて保存してください。ほかの変更は、そのあとで保存できます。"
+            "value" : "まだ保存していません。繰り返しの予定を別のアカウントのカレンダーへ移すときは、カレンダーだけを変えて保存してください。ほかの変更は、そのあとで保存できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 일정을 다른 계정의 캘린더로 옮기려면 캘린더만 변경하고 저장해 주세요. 다른 변경 사항은 그다음에 저장할 수 있어요."
+            "value" : "아직 저장하지 않았어요. 반복 일정을 다른 계정의 캘린더로 옮기려면 캘린더만 변경하고 저장해 주세요. 다른 변경 사항은 그다음에 저장할 수 있어요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para passar este evento para um calendário de outra conta, altere só o calendário e salve. Depois você poderá salvar as outras alterações."
+            "value" : "Ainda não salvo. Para passar um evento repetido para um calendário de outra conta, altere só o calendário e salve. Depois você poderá salvar as outras alterações."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要将此日程移到其他账户的日历，请只更改日历并保存。其他更改可以在那之后保存。"
+            "value" : "尚未保存。要将重复日程移到其他账户的日历，请只更改日历并保存。其他更改可以在那之后保存。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要將此行程移到其他帳號的行事曆，請只更改行事曆並儲存。其他更改可以在那之後儲存。"
+            "value" : "尚未儲存。要將重複行程移到其他帳號的行事曆，請只更改行事曆並儲存。其他更改可以在那之後儲存。"
           }
         }
       }
@@ -19946,7 +19946,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Move All Events"
+            "value" : "Change for All Events"
           }
         },
         "es" : {

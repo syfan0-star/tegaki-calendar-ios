@@ -12,7 +12,10 @@ import XCTest
 // torn in two), CM-2 (no reset after a refused second step), CM-3 (an invitation's calendar can be picked), CM-4 (one
 // occurrence offered for the calendar alone), CM-5 (another account with other fields goes through), CM-6 (every edit moves
 // the calendar), CM-7 (the calendar alone is written with the fields), CM-8 (the new calendar is never written),
-// CM-9 (a new repeat from a later occurrence leaves both parts in the old calendar).
+// CM-9 (a new repeat from a later occurrence leaves both parts in the old calendar), CM-10 (`updateMoving` hands a series on as
+// one event: torn in two), CM-11 (every calendar counts as of the same account), CM-12 (another account with other fields is
+// refused only after the question), CM-13 (a refused save's red text stays out of sight), CM-14 (the sheet does not come back
+// to the calendar's row).
 
 @MainActor
 final class EventCalendarMoveTests: XCTestCase {
@@ -43,9 +46,11 @@ final class EventCalendarMoveTests: XCTestCase {
     }
 
     private func option(_ id: String, source: String = "S", writable: Bool = true, subscribed: Bool = false,
-                        birthday: Bool = false) -> CalendarOption {
-        CalendarOption(id: id, title: id.uppercased(), colorHex: "#000000", sourceTitle: source, isWritable: writable,
-                       isSubscribed: subscribed, isBirthday: birthday)
+                        birthday: Bool = false, account: String = "") -> CalendarOption {
+        var option = CalendarOption(id: id, title: id.uppercased(), colorHex: "#000000", sourceTitle: source, isWritable: writable,
+                                    isSubscribed: subscribed, isBirthday: birthday)
+        option.sourceId = account
+        return option
     }
 
     // MARK: - What the save does to the calendar
@@ -103,6 +108,60 @@ final class EventCalendarMoveTests: XCTestCase {
         }
     }
 
+    /// The calendar alone: nothing of the form is written, so nothing of it is refused. An event without a title, or without a
+    /// length, made elsewhere, can be moved as it is; with any other change, and in its own calendar, today's checks hold.
+    func testTheCalendarAloneIsNotCheckedLikeTheFields() throws {
+        let untitled = try saved(editForm(draft(title: "")), "b")
+        XCTAssertEqual(untitled.calendarMove, .only)
+        XCTAssertEqual(untitled.calendarId, "b")
+        XCTAssertEqual(editForm(draft(title: "")).draft(calendarId: "a"), .failure(.emptyTitle), "its own calendar")
+        var emptied = editForm(draft())
+        emptied.title = " "
+        XCTAssertEqual(emptied.draft(calendarId: "b"), .failure(.emptyTitle), "a title taken away is a change")
+        var ended = editForm(draft())
+        ended.setEndTime(minute: 9 * 60)
+        XCTAssertEqual(ended.draft(calendarId: "b"), .failure(.endBeforeStart))
+        let body = try Self.block(after: "func updateMoving(eventId: String, with draft: EventDraft, span: EventSpan) throws {",
+                                  in: try Self.flatCode("Calendar/EventCalendarMove.swift"))
+        XCTAssertEqual(Self.count("guard !others || draft.end > draft.start else { throw EventWriteError.invalidRange }", in: body), 1, body)
+    }
+
+    // MARK: - Another account
+
+    /// The calendars of the other accounts; two accounts of one name are two (their ids tell them).
+    func testTheCalendarsOfAnotherAccount() {
+        let options = [option("a"), option("b"), option("c", source: "T")]
+        XCTAssertEqual(EventCalendarRule.otherAccounts(options, than: "a"), ["c"])
+        XCTAssertEqual(EventCalendarRule.otherAccounts(options, than: "c"), ["a", "b"])
+        XCTAssertEqual(EventCalendarRule.otherAccounts([option("a"), option("b")], than: "a"), [])
+        XCTAssertEqual(EventCalendarRule.otherAccounts(options, than: "x"), [], "not in the list: the service checks it")
+        let twins = [option("a", account: "1"), option("b", account: "2"), option("c", account: "1")]
+        XCTAssertEqual(EventCalendarRule.otherAccounts(twins, than: "a"), ["b"], "of one name, but another account")
+    }
+
+    /// A repeating event that is to go to another account together with other changes is refused by the form, before the
+    /// question, in words of its own under the 「繰り返し」 rows (CM-12); the calendar alone goes through, and so do other
+    /// changes within the account.
+    func testAnotherAccountTakesTheCalendarAlone() throws {
+        var form = EventEditorForm(draft: draft(), calendar: tokyo)
+        form.openedForEdit(calendarId: "a", alone: ["c"])
+        XCTAssertEqual(try saved(form, "c").calendarMove, .only)
+        form.title = "New"
+        XCTAssertEqual(form.draft(calendarId: "c"), .failure(.calendarAlone))
+        XCTAssertEqual(try saved(form, "b").calendarMove, .withOthers)
+        XCTAssertEqual(try saved(form, "a").calendarMove, .keep)
+        form.title = ""
+        XCTAssertEqual(form.draft(calendarId: "c"), .failure(.emptyTitle), "today's checks come first")
+
+        XCTAssertTrue(EventFormError.calendarAlone.isRepeatError)
+        XCTAssertEqual(EventFormError.calendarAlone.errorDescription, EventWriteError.calendarAlone.errorDescription)
+        XCTAssertTrue(L.text("event.error.calendarAlone").hasPrefix("まだ保存していません。繰り返しの予定を"), L.text("event.error.calendarAlone"))
+        let sheet = try Self.flatCode("Views/EventEditorSheet.swift")
+        XCTAssertEqual(Self.count("if case .edit(_, let recurring) = mode { form.openedForEdit(calendarId: draft.calendarId, "
+                                  + "alone: recurring ? EventCalendarRule.otherAccounts(calendars, than: draft.calendarId) : []) }", in: sheet), 1,
+                       "an edit alone, and a repeating event alone")
+    }
+
     // MARK: - The list
 
     /// Every calendar that takes events, in the settings' order, the event's own among them.
@@ -139,6 +198,9 @@ final class EventCalendarMoveTests: XCTestCase {
         XCTAssertEqual(two.map { $0.calendars.map(\.id) }, [["a", "c"], ["b"]])
         XCTAssertEqual(CalendarGroup.groups([]), [])
         XCTAssertEqual(CalendarGroup.groups([option("a"), option("b", source: "")]).map(\.title), ["S", nil], "no empty heading")
+        let twins = CalendarGroup.groups([option("a", account: "1"), option("b", account: "2"), option("c", account: "1")])
+        XCTAssertEqual(twins.map(\.title), ["S", "S"], "two accounts of one name")
+        XCTAssertEqual(twins.map { $0.calendars.map(\.id) }, [["a", "c"], ["b"]])
     }
 
     // MARK: - The question
@@ -437,7 +499,8 @@ final class EventCalendarMoveTests: XCTestCase {
         XCTAssertNil(Shot.parse(["--screenshot-mode"]))
         XCTAssertNil(Shot.parse(["--screenshot-mode", "--screenshot-calendar"]))
         XCTAssertNil(Shot.parse(["--screenshot-mode", "--screenshot-calendar", "x"]))
-        let words = ["repeating": Shot.repeating, "read-only": .readOnly, "invited": .invited, "accounts": .accounts]
+        let words = ["repeating": Shot.repeating, "read-only": .readOnly, "invited": .invited, "accounts": .accounts,
+                     "repeating-accounts": .repeatingAccounts, "gone": .gone]
         XCTAssertEqual(words.count, Shot.allCases.count)
         for (word, shot) in words {
             XCTAssertEqual(Shot.parse(["--screenshot-mode", "--screenshot-calendar", word]), shot)
@@ -447,14 +510,17 @@ final class EventCalendarMoveTests: XCTestCase {
         XCTAssertEqual(Shot.invited.repeatNow(eventId: id), RepeatNow(shown: .none, lock: .invitation))
         XCTAssertNil(Shot.readOnly.repeatNow(eventId: id))
         XCTAssertNil(Shot.repeating.repeatNow(eventId: "demo-1"))
+        XCTAssertEqual(Shot.repeatingAccounts.repeatNow(eventId: id), Shot.repeating.repeatNow(eventId: id))
+        XCTAssertNil(Shot.gone.repeatNow(eventId: id))
         for shot in Shot.allCases {
-            XCTAssertEqual(shot.isRecurring(eventId: id), shot == .repeating, "\(shot)")
+            XCTAssertEqual(shot.isRecurring(eventId: id), shot == .repeating || shot == .repeatingAccounts, "\(shot)")
             XCTAssertEqual(shot.isEditable(eventId: id), shot != .readOnly, "\(shot)")
             XCTAssertFalse(shot.isRecurring(eventId: "demo-1"))
             XCTAssertTrue(shot.isEditable(eventId: "demo-1"))
             let sources = Set(shot.options(ScreenshotMode.calendarOptions).map(\.sourceTitle))
-            XCTAssertEqual(sources.count, shot == .accounts ? 2 : 1, "\(shot)")
-            XCTAssertEqual(shot.options(ScreenshotMode.calendarOptions).map(\.id), ScreenshotMode.calendarOptions.map(\.id))
+            XCTAssertEqual(sources.count, shot == .accounts || shot == .repeatingAccounts ? 2 : 1, "\(shot)")
+            XCTAssertEqual(shot.options(ScreenshotMode.calendarOptions).map(\.id),
+                           ScreenshotMode.calendarOptions.map { shot == .gone && $0.id == "demo-work" ? "demo-gone" : $0.id })
         }
     }
 
@@ -484,6 +550,66 @@ final class EventCalendarMoveTests: XCTestCase {
         text.components(separatedBy: needle).count - 1
     }
 
+    /// `updateMoving`, word for word: what it hands to the rules, to the split's decision and to `runMove` is nowhere else held
+    /// by a test (the unit tests' host has no calendar access). With `series: false` or `recurring = false` a series is torn in two (CM-10);
+    /// with every calendar of the same account, a series goes to another one in two steps (CM-11); with another way for the
+    /// split both its parts stay in the old calendar.
+    private static let updateMovingBody = "guard accessState.canRead else { throw EventWriteError.noAccess } "
+        + "guard let opened = event(withLayoutId: eventId) else { throw EventWriteError.eventNotFound } "
+        + "guard let from = opened.calendar, from.allowsContentModifications else { throw EventWriteError.readOnlyCalendar } "
+        + "let others = draft.calendarMove == .withOthers "
+        + "guard !others || draft.end > draft.start else { throw EventWriteError.invalidRange } "
+        + "guard let target = calendar(withId: draft.calendarId) else { throw EventWriteError.calendarNotFound } "
+        + "if target.calendarIdentifier == from.calendarIdentifier { "
+        + "if others { try update(eventId: eventId, with: draft, span: span) } return } "
+        + "let recurring = isRecurring(eventId: eventId) "
+        + "let sameAccount = from.source?.sourceIdentifier == target.source?.sourceIdentifier "
+        + "if let refusal = EventCalendarRule.refusal(targetAccepts: Self.acceptsNewEvents(target), lock: Self.repeatNow(of: opened).lock, "
+        + "recurring: recurring, sameAccount: sameAccount, move: draft.calendarMove) { "
+        + "EventCalendarLog.failed(refusal.rawValue, reset: false) throw refusal.error } "
+        + "let item = recurring ? store.calendarItem(withIdentifier: opened.calendarItemIdentifier) as? EKEvent : opened "
+        + "guard let item else { EventCalendarLog.failed( , reset: false) throw EventWriteError.eventNotFound } "
+        + "let first = EventRepeat.isFirst(occurrence: opened.occurrenceDate, masterStart: item.startDate, masterHasRules: item.hasRecurrenceRules) "
+        + "let splits = others && EventRepeat.writePath(edit: draft.repeatEdit, recurringNow: recurring, isFirst: first) == .split "
+        + "do { let fields: (() throws -> Void)? = others ? { try self.update(eventId: eventId, with: draft, span: span) } : nil "
+        + "if splits { try fields?() } else { "
+        + "try Self.runMove(item, to: target, series: recurring, others: fields, writer: StoreSplitWriter(store: store)) } } "
+        + "catch { EventCalendarLog.failed(EventCalendarLog.code(error), reset: recurring) "
+        + "if recurring { forgetFetched() onStoreReset?() } "
+        + "throw error as? EventWriteError ?? EventWriteError.failed(error.localizedDescription) } "
+        + "EventCalendarLog.moved(series: recurring, move: draft.calendarMove, sameAccount: sameAccount) }"
+
+    func testUpdateMovingHandsOnWhatItRead() throws {
+        let body = try Self.block(after: "func updateMoving(eventId: String, with draft: EventDraft, span: EventSpan) throws {",
+                                  in: try Self.flatCode("Calendar/EventCalendarMove.swift"))
+        XCTAssertEqual(body.trimmingCharacters(in: .whitespaces), Self.updateMovingBody)
+    }
+
+    /// What the sheet brings into sight by itself: a refused save's red text (its last row; CM-13), each time and for
+    /// VoiceOver in words; the calendar's row, and its sentence for a repeating event, after another one was chosen (CM-14).
+    func testTheSheetShowsWhatChanged() throws {
+        let sheet = try Self.flatCode("Views/EventEditorSheet.swift")
+        XCTAssertEqual(Self.count(".onChange(of: refusals) { scroll([.footerError], anchor: nil, proxy) }", in: sheet), 1)
+        XCTAssertEqual(Self.count(".onAppear { cameBackWithCalendar(proxy) }", in: sheet), 1)
+        XCTAssertEqual(Self.count(".onChange(of: repeatError) { _, error in Self.speak(error) }", in: sheet), 1)
+        XCTAssertEqual(Self.count(".onChange(of: form) { _, _ in calendarAloneIsStale() }", in: sheet), 1)
+        XCTAssertEqual(try Self.block(after: "private func calendarAloneIsStale() {", in: sheet).trimmingCharacters(in: .whitespaces),
+                       "if repeatError == EventFormError.calendarAlone.errorDescription { repeatError = nil } }",
+                       "a refusal that no longer fits goes, so the next one is shown and spoken again")
+        for row in ["footerError", "calendarRow", "calendarNote"] {
+            XCTAssertEqual(Self.count(".id(EventDateRowID.\(row))", in: sheet), 1, row)
+        }
+        let submit = try Self.block(after: "private func submit(_ result: EventEditorResult) {", in: sheet)
+        let shown = try XCTUnwrap(submit.range(of: "footerError = (error as? LocalizedError)?.errorDescription ??"), submit)
+        XCTAssertEqual(Self.count("refusals += 1 Self.speak(footerError)", in: String(submit[shown.upperBound...])), 1, submit)
+        XCTAssertEqual(Self.count("refusals += 1", in: sheet), 1)
+        let back = try Self.block(after: "private func cameBackWithCalendar(_ proxy: ScrollViewProxy) {", in: sheet)
+        XCTAssertEqual(back.trimmingCharacters(in: .whitespaces),
+                       "guard calendarId != form.calendarSeen ?? draft.calendarId else { return } form.calendarSeen = calendarId "
+                       + "let ids: [EventDateRowID] = showsCalendarNote ? [.calendarNote, .calendarRow] : [.calendarRow] "
+                       + "DispatchQueue.main.async { scroll(ids + [.calendarRow], anchor: nil, proxy) } }")
+    }
+
     /// Every check comes before the first write; a reset forgets what was read and lets the model read again.
     func testTheChecksComeBeforeTheWrite() throws {
         let code = try Self.flatCode("Calendar/EventCalendarMove.swift")
@@ -511,7 +637,6 @@ final class EventCalendarMoveTests: XCTestCase {
 
         let sheet = try Self.flatCode("Views/EventEditorSheet.swift")
         XCTAssertEqual(Self.count("openedForEdit(", in: sheet), 1)
-        XCTAssertEqual(Self.count("if case .edit = mode { form.openedForEdit(calendarId: draft.calendarId) }", in: sheet), 1, "an edit alone")
         XCTAssertEqual(Self.count("scopeAsked = newValue.with(pendingDraft?.calendarMove ?? .keep)", in: sheet), 1)
 
         let root = try Self.flatCode("Views/CalendarRootScreen.swift")

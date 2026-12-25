@@ -41,6 +41,14 @@ enum EventCalendarRule {
         return writable.contains { $0.id == current.id } ? writable : [current] + writable
     }
 
+    /// The calendars of `options` in another account than the calendar `id`'s: a series goes there with its calendar alone
+    /// changed (`Refusal.account`). The edit sheet's form gets them (`EventEditorForm.openedForEdit`), so that 「保存」 says so
+    /// before it asks which occurrences the other changes are for.
+    static func otherAccounts(_ options: [CalendarOption], than id: String) -> Set<String> {
+        guard let own = options.first(where: { $0.id == id })?.account else { return [] }
+        return Set(options.filter { $0.account != own }.map(\.id))
+    }
+
     /// Why a move is refused before anything is written (the raw value is the log's code).
     enum Refusal: String {
         /// The new calendar takes no events (it was changed since the sheet opened).
@@ -48,7 +56,8 @@ enum EventCalendarRule {
         /// The event itself may not move (`isLocked`; it was changed since the sheet opened).
         case lock
         /// A series to another account together with other fields: EventKit may make the event anew there, and the second
-        /// step would write the old one. The calendar alone is one save and goes through.
+        /// step would write the old one. The calendar alone is one save and goes through. The edit sheet's form says it
+        /// first (`EventFormError.calendarAlone`); this is for a calendar whose account changed since the sheet opened.
         case account
 
         var error: EventWriteError {
@@ -75,13 +84,15 @@ struct CalendarGroup: Identifiable, Equatable {
     var title: String?
     var calendars: [CalendarOption]
 
-    /// `options` by account, the accounts and the calendars in the order they come.
+    /// `options` by account (`CalendarOption.account`: two accounts of one name are two), the accounts and the calendars in
+    /// the order they come.
     static func groups(_ options: [CalendarOption]) -> [CalendarGroup] {
-        var sources: [String] = []
-        for option in options where !sources.contains(option.sourceTitle) { sources.append(option.sourceTitle) }
-        return sources.map { source in
-            CalendarGroup(id: source, title: sources.count > 1 && !source.isEmpty ? source : nil,
-                          calendars: options.filter { $0.sourceTitle == source })
+        var accounts: [String] = []
+        for option in options where !accounts.contains(option.account) { accounts.append(option.account) }
+        return accounts.map { account in
+            let calendars = options.filter { $0.account == account }
+            let title = calendars.first?.sourceTitle ?? ""
+            return CalendarGroup(id: account, title: accounts.count > 1 && !title.isEmpty ? title : nil, calendars: calendars)
         }
     }
 }
@@ -95,8 +106,8 @@ extension EventKitService {
     /// (a split of the series places it itself, `placeSplit`).
     ///
     /// Everything is checked before the first write, on the event as the sheet's check read it anew: access, the event, its
-    /// calendar (after the placing `update` would see the new one), the range, the new calendar (still there, still taking
-    /// events), the lock and the account (`EventCalendarRule.refusal`). Another device may have moved it there meanwhile:
+    /// calendar (after the placing `update` would see the new one), the range (when fields are written), the new calendar
+    /// (still there, still taking events), the lock and the account (`EventCalendarRule.refusal`). Another device may have moved it there meanwhile:
     /// then only the fields are written, or nothing.
     ///
     /// Nothing is copied and nothing is removed: the calendar of the stored event is changed and committed once, so there
@@ -107,9 +118,9 @@ extension EventKitService {
         guard accessState.canRead else { throw EventWriteError.noAccess }
         guard let opened = event(withLayoutId: eventId) else { throw EventWriteError.eventNotFound }
         guard let from = opened.calendar, from.allowsContentModifications else { throw EventWriteError.readOnlyCalendar }
-        guard draft.end > draft.start else { throw EventWriteError.invalidRange }
-        guard let target = calendar(withId: draft.calendarId) else { throw EventWriteError.calendarNotFound }
         let others = draft.calendarMove == .withOthers
+        guard !others || draft.end > draft.start else { throw EventWriteError.invalidRange }
+        guard let target = calendar(withId: draft.calendarId) else { throw EventWriteError.calendarNotFound }
         if target.calendarIdentifier == from.calendarIdentifier {
             if others { try update(eventId: eventId, with: draft, span: span) }
             return

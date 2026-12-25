@@ -117,6 +117,8 @@ struct CalendarOption: Identifiable, Equatable {
     var colorHex: String
     /// `EKSource.title` (「iCloud」…); 「見本」 for the demo calendars.
     var sourceTitle: String
+    /// 1.7: `EKSource.sourceIdentifier`: two accounts can have the same name. Empty for the demo calendars (`account`).
+    var sourceId: String = ""
     /// `allowsContentModifications`
     var isWritable: Bool
     /// `type == .subscription`
@@ -144,6 +146,12 @@ struct CalendarOption: Identifiable, Equatable {
             isSubscribed: calendar.type == .subscription,
             isBirthday: calendar.type == .birthday
         )
+        sourceId = calendar.source?.sourceIdentifier ?? ""
+    }
+
+    /// 1.7: what tells its account from another's: the source's id, else its name.
+    var account: String {
+        sourceId.isEmpty ? sourceTitle : sourceId
     }
 
     /// Writable and able to receive new events (no birthday or subscribed calendar).

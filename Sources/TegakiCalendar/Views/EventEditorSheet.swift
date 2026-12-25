@@ -41,7 +41,9 @@ enum EventEditorResult {
 ///
 /// 1.7 (the owner's request of 2026-12-25): the calendar of an existing event can be changed, with the same row as a new
 /// event's (`EventCalendarRow`). The form tells whether the calendar alone changed (`EventEditorForm.calendarMove`); for a
-/// repeating event the question says that all its occurrences move.
+/// repeating event the question says that all its occurrences move. Back from the list with another calendar the sheet shows
+/// its row (`cameBackWithCalendar`), and a refused save's red text at the sheet's end scrolls into sight and is spoken
+/// (`refusals`), as the dates' and the repeat's scroll.
 struct EventEditorSheet: View {
     var mode: EventEditorMode
     /// The initial values.
@@ -86,6 +88,9 @@ struct EventEditorSheet: View {
     /// 1.6 (§3.8): the repeat's error, under its rows.
     @State private var repeatError: String?
     @State private var footerError: String?
+    /// 1.7: how often a save or a deletion was refused; each time the sheet scrolls to `footerError` (counted, as the same
+    /// words can come again).
+    @State private var refusals = 0
     @State private var isBusy = false
     @State private var showDeleteConfirmation = false
     @State private var showSaveScope = false
@@ -160,7 +165,10 @@ struct EventEditorSheet: View {
         let dateShot = mode == .create ? ScreenshotMode.dateShot(ScreenshotMode.current) : nil
         dateShot?.apply(to: &form)
         // 1.7: an edit's save is measured against the form as it opens (a new event's calendar is where it is created).
-        if case .edit = mode { form.openedForEdit(calendarId: draft.calendarId) }
+        if case .edit(_, let recurring) = mode {
+            form.openedForEdit(calendarId: draft.calendarId,
+                               alone: recurring ? EventCalendarRule.otherAccounts(calendars, than: draft.calendarId) : [])
+        }
         // 1.6.1 (docs/R1_6_1_CONTRACT.md §3.5, 0n-9): the calendars start their weeks on the app's week start, read here
         // (`WeekStartChoice.current`, which the screen keeps; `openCreate` is not changed, F-10).
         pickerCalendar = WeekStartChoice.pickerCalendar(form.calendar, weekStart: WeekStartChoice.current)
@@ -224,6 +232,9 @@ struct EventEditorSheet: View {
 
     /// 1.7: what a save now would do to the event's calendar.
     private var calendarMove: EventCalendarMove { form.calendarMove(to: calendarId) }
+
+    /// 1.7: the sentence under the calendar's row: every occurrence of the event moves.
+    private var showsCalendarNote: Bool { isRecurringEdit && calendarMove != .keep }
 
     /// The save's question (1.6 §3.6), with the change of the calendar told in it (1.7): `save()` puts the draft aside first,
     /// then the kind `EventRepeat.ask` gave. Kept as set, so the words do not change while the question goes away.
@@ -315,6 +326,12 @@ struct EventEditorSheet: View {
                         openField = EventDateField.after(.refused, open: openField)
                         scroll([.repeatError], anchor: nil, proxy)
                     }
+                    // 1.7: back from the list of calendars, and a save refused after it was asked for (its red text is the
+                    // sheet's last row, below what an iPhone and the iPad's card show).
+                    .onAppear { cameBackWithCalendar(proxy) }
+                    .onChange(of: refusals) { scroll([.footerError], anchor: nil, proxy) }
+                    .onChange(of: repeatError) { _, error in Self.speak(error) }
+                    .onChange(of: form) { _, _ in calendarAloneIsStale() }
             }
             .environment(\.calendar, form.calendar)
             .navigationTitle(navigationTitle)
@@ -406,6 +423,7 @@ struct EventEditorSheet: View {
                         .font(.footnote)
                         .foregroundStyle(.red)
                         .accessibilityAddTraits(.isStaticText)
+                        .id(EventDateRowID.footerError)
                 }
             }
         }
@@ -544,10 +562,12 @@ struct EventEditorSheet: View {
     private var calendarSection: some View {
         Section(L.text("event.calendar")) {
             EventCalendarRow(calendars: calendars, selection: $calendarId, isReadOnly: isReadOnly, isDisabled: fieldsDisabled)
-            if isRecurringEdit, calendarMove != .keep {
+                .id(EventDateRowID.calendarRow)
+            if showsCalendarNote {
                 Text(L.text("recurrence.message.calendar"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .id(EventDateRowID.calendarNote)
             }
         }
     }
@@ -684,6 +704,33 @@ struct EventEditorSheet: View {
         }
     }
 
+    /// 1.7: the sheet is in front again after another calendar was chosen in the pushed list: its row comes into sight, with
+    /// the sentence under it for a repeating event (least scrolls: nothing moves where they are in sight). An open date
+    /// editor stays open, but the scroll to it on appearing gives way: this one is sent after it, and the change of the
+    /// form ends its settling. Without another choice nothing is done (the open editor comes back as before).
+    private func cameBackWithCalendar(_ proxy: ScrollViewProxy) {
+        guard calendarId != form.calendarSeen ?? draft.calendarId else { return }
+        form.calendarSeen = calendarId
+        let ids: [EventDateRowID] = showsCalendarNote ? [.calendarNote, .calendarRow] : [.calendarRow]
+        // One run loop later than `scrollToOpen`'s two sends, whichever of the two closures of the appearing came first; the
+        // row is sent once more at the end, as a scroll can miss a row that was just made.
+        DispatchQueue.main.async { scroll(ids + [.calendarRow], anchor: nil, proxy) }
+    }
+
+    /// 1.7: the refusal 「カレンダーだけを変えて保存してください」 is about the form as it was: with any change of it (another calendar
+    /// too, `cameBackWithCalendar`) its red text goes, and the next refused 「保存」 is a change again: it scrolls and speaks.
+    private func calendarAloneIsStale() {
+        if repeatError == EventFormError.calendarAlone.errorDescription { repeatError = nil }
+    }
+
+    /// 1.7: a refusal's words for VoiceOver, not cut off by what it says of the question that closes at that moment.
+    private static func speak(_ words: String?) {
+        guard let words else { return }
+        var spoken = AttributedString(words)
+        spoken.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(spoken).post()
+    }
+
     private func save() {
         guard !isBusy, !isReadOnly else { return }
         titleError = nil
@@ -735,6 +782,8 @@ struct EventEditorSheet: View {
                 try await onSubmit(result)
             } catch {
                 footerError = (error as? LocalizedError)?.errorDescription ?? L.text("event.saveFailed")
+                refusals += 1
+                Self.speak(footerError)
             }
             isBusy = false
         }

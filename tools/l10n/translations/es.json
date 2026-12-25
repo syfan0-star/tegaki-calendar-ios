@@ -266,8 +266,8 @@
       "text": "Borrar esta escritura"
     },
     "event.error.calendarAlone": {
-      "jaSha1": "73f546060f",
-      "text": "Para pasar este evento a un calendario de otra cuenta, cambie solo el calendario y guarde. Después podrá guardar los demás cambios."
+      "jaSha1": "864bf2e161",
+      "text": "Aún no se ha guardado. Para pasar un evento que se repite a un calendario de otra cuenta, cambie solo el calendario y guarde. Después podrá guardar los demás cambios."
     },
     "event.error.calendarNotFound": {
       "jaSha1": "b116d40631",

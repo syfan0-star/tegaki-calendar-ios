@@ -266,8 +266,8 @@
       "text": "抹掉这段手写内容"
     },
     "event.error.calendarAlone": {
-      "jaSha1": "73f546060f",
-      "text": "要将此日程移到其他账户的日历，请只更改日历并保存。其他更改可以在那之后保存。"
+      "jaSha1": "864bf2e161",
+      "text": "尚未保存。要将重复日程移到其他账户的日历，请只更改日历并保存。其他更改可以在那之后保存。"
     },
     "event.error.calendarNotFound": {
       "jaSha1": "b116d40631",

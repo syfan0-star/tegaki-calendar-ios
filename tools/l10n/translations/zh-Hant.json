@@ -266,8 +266,8 @@
       "text": "清除這段手寫內容"
     },
     "event.error.calendarAlone": {
-      "jaSha1": "73f546060f",
-      "text": "要將此行程移到其他帳號的行事曆，請只更改行事曆並儲存。其他更改可以在那之後儲存。"
+      "jaSha1": "864bf2e161",
+      "text": "尚未儲存。要將重複行程移到其他帳號的行事曆，請只更改行事曆並儲存。其他更改可以在那之後儲存。"
     },
     "event.error.calendarNotFound": {
       "jaSha1": "b116d40631",

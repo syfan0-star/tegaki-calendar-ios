@@ -266,8 +266,8 @@
       "text": "Effacer cette écriture"
     },
     "event.error.calendarAlone": {
-      "jaSha1": "73f546060f",
-      "text": "Pour déplacer cet évènement vers un calendrier d’un autre compte, modifiez seulement le calendrier, puis enregistrez. Vous pourrez ensuite enregistrer vos autres modifications."
+      "jaSha1": "864bf2e161",
+      "text": "Pas encore enregistré. Pour déplacer un évènement périodique vers un calendrier d’un autre compte, modifiez seulement le calendrier, puis enregistrez. Vous pourrez ensuite enregistrer vos autres modifications."
     },
     "event.error.calendarNotFound": {
       "jaSha1": "b116d40631",

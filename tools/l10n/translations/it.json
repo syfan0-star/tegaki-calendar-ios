@@ -266,8 +266,8 @@
       "text": "Cancella questa scrittura"
     },
     "event.error.calendarAlone": {
-      "jaSha1": "73f546060f",
-      "text": "Per passare questo evento a un calendario di un altro account, modifichi solo il calendario e salvi. Dopo potrà salvare le altre modifiche."
+      "jaSha1": "864bf2e161",
+      "text": "Non ancora salvato. Per passare un evento ripetuto a un calendario di un altro account, modifichi solo il calendario e salvi. Dopo potrà salvare le altre modifiche."
     },
     "event.error.calendarNotFound": {
       "jaSha1": "b116d40631",
