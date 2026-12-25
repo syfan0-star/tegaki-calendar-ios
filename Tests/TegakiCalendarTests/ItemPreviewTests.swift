@@ -98,7 +98,7 @@ final class ItemPreviewTests: XCTestCase {
     func testTheOpenViewTakesTheWords() async throws {
         let store = MediaStore(folders: MediaFixtures.folders())
         let sha = MediaFixtures.sha(5)
-        store.setRow(sha, MediaRow(phase: .missing, use: .photo, fetchAttempt: 4, emptySince: 1))
+        store.setRow(sha, MediaRow(phase: .missing, use: .photo, fetchAttempt: 5, emptySince: 1))
         let asked = Asked()
         let wait = PaperItemBodyWait(item: photo(sha), store: store, lowData: { false }) { _, userAsked in
             asked.fetches.append(userAsked)
@@ -106,7 +106,7 @@ final class ItemPreviewTests: XCTestCase {
         }
         await wait.opened()
         XCTAssertEqual(wait.state, .notArrived)
-        store.setRow(sha, MediaRow(phase: .missing, use: .photo, fetchAttempt: 5, emptySince: 1, notInCloud: true))
+        store.setRow(sha, MediaRow(phase: .missing, use: .photo, fetchAttempt: 6, emptySince: 1, notInCloud: true))
         await wait.statusChanged(sha)
         XCTAssertEqual(wait.state, .missingInCloud)
         XCTAssertEqual(asked.fetches.count, 1)

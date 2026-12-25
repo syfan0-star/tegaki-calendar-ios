@@ -207,7 +207,7 @@ enum MediaRules {
             // One body at a time: not expected. Stop and note it.
             return .stop
         case .recordNotFound:
-            // A fetch found nothing in iCloud: 10 s, 30 s, 2 min, 10 min (the body follows its page), then 1 hour, 6 hours,
+            // A fetch found nothing in iCloud: 10, 20, 30 and 60 s (the body follows its page), 10 min, then 1 hour, 6 hours,
             // 1 day, then the foreground and 「今すぐ同期」.
             let waits = notFoundWaits
             return attempt < waits.count ? .after(waits[max(attempt, 0)]) : .onForegroundOrSyncNow
@@ -222,11 +222,12 @@ enum MediaRules {
     // MARK: - A fetch that found nothing (the page comes first, the body later)
 
     /// The first waits after an empty answer, one after another. A page is small and goes first, its photo's body follows
-    /// seconds or minutes later: the first tries come close together.
-    static let closeWaits: [TimeInterval] = [10, 30, 120, 600]
+    /// seconds or minutes later: the first tries come close together. Four in the first two minutes (10, 30, 60 and 120 s after
+    /// the first empty answer: what comes in that time shows before it ends), one 10 minutes after them.
+    static let closeWaits: [TimeInterval] = [10, 20, 30, 60, 600]
     /// Every wait after an empty answer, by the number of empty answers before it: the close ones, 1 hour, 6 hours, 1 day.
     static let notFoundWaits: [TimeInterval] = closeWaits + [3_600, 21_600, 86_400]
-    /// How long the close tries take together (ms): 12 minutes 40 seconds.
+    /// How long the close tries take together (ms): 12 minutes.
     static let closeTime = Int64(closeWaits.reduce(0, +) * 1000)
     /// 「今すぐ同期」, the foreground, a launch and a page that arrives again ask for one photo at most once in this time (ms).
     static let askAgainAfter: Int64 = 10_000
@@ -250,9 +251,9 @@ enum MediaRules {
     }
 
     /// After an empty answer: do the words change from 「まだ届いていません」 to 「元の写真が iCloud にありません」? Yes when
-    /// the close tries are used up (the first empty answer and the four after `closeWaits`), or when the body was asked for by
-    /// somebody who waits for it (`opened`) and iCloud had it once (`hasThumb`: its thumbnail is here, so it did not merely
-    /// come later than its page) or `closeTime` has passed since the first empty answer (`since`).
+    /// the close tries are used up (the first empty answer and one after each of `closeWaits`), or when the body was asked
+    /// for by somebody who waits for it (`opened`) and iCloud had it once (`hasThumb`: its thumbnail is here, so it did not
+    /// merely come later than its page) or `closeTime` has passed since the first empty answer (`since`).
     static func saysNotInCloud(emptyAnswers: Int, since: Int64, now: Int64, opened: Bool, hasThumb: Bool) -> Bool {
         if emptyAnswers > closeWaits.count { return true }
         return opened && (hasThumb || now - since >= closeTime)

@@ -164,14 +164,15 @@ final class MediaRulesTests: XCTestCase {
         XCTAssertEqual(MediaRules.retry(after: .changeTokenExpired, attempt: 0), .after(60))
     }
 
-    /// Not in iCloud (a fetch found nothing): 10 s, 30 s, 2 minutes, 10 minutes (the body follows its page), 1 hour, 6 hours,
-    /// 1 day, then the foreground and 「今すぐ同期」.
+    /// Not in iCloud (a fetch found nothing): 10, 20, 30 and 60 s (two minutes in all: the body follows its page), 10 minutes,
+    /// 1 hour, 6 hours, 1 day, then the foreground and 「今すぐ同期」.
     func testNotInICloudWaits() {
-        for (attempt, seconds) in [10, 30, 120, 600, 3_600, 21_600, 86_400].enumerated() {
+        for (attempt, seconds) in [10, 20, 30, 60, 600, 3_600, 21_600, 86_400].enumerated() {
             XCTAssertEqual(MediaRules.retry(after: .recordNotFound, attempt: attempt), .after(TimeInterval(seconds)))
         }
-        XCTAssertEqual(MediaRules.retry(after: .recordNotFound, attempt: 7), .onForegroundOrSyncNow)
-        XCTAssertEqual(MediaRules.closeTime, 760_000, "12 minutes 40 seconds")
+        XCTAssertEqual(MediaRules.retry(after: .recordNotFound, attempt: 8), .onForegroundOrSyncNow)
+        XCTAssertEqual(MediaRules.closeWaits.prefix(4).reduce(0, +), 120, "four tries more in the first two minutes")
+        XCTAssertEqual(MediaRules.closeTime, 720_000, "12 minutes")
     }
 
     /// A planned try is due at its time; one farther away than its own wait was planned before the clock was set back.
@@ -182,9 +183,9 @@ final class MediaRulesTests: XCTestCase {
         XCTAssertFalse(MediaRules.fetchIsDue(emptyAnswers: 1, next: now + 1, now: now))
         XCTAssertFalse(MediaRules.fetchIsDue(emptyAnswers: 1, next: now + 10_000, now: now))
         XCTAssertTrue(MediaRules.fetchIsDue(emptyAnswers: 1, next: now + 10_001, now: now), "the clock was set back")
-        XCTAssertFalse(MediaRules.fetchIsDue(emptyAnswers: 5, next: now + 3_600_000, now: now))
-        XCTAssertTrue(MediaRules.fetchIsDue(emptyAnswers: 5, next: now + 3_600_001, now: now))
-        XCTAssertFalse(MediaRules.fetchIsDue(emptyAnswers: 8, next: nil, now: now), "every step is used up")
+        XCTAssertFalse(MediaRules.fetchIsDue(emptyAnswers: 6, next: now + 3_600_000, now: now))
+        XCTAssertTrue(MediaRules.fetchIsDue(emptyAnswers: 6, next: now + 3_600_001, now: now))
+        XCTAssertFalse(MediaRules.fetchIsDue(emptyAnswers: 9, next: nil, now: now), "every step is used up")
         XCTAssertTrue(MediaRules.mayAskAgain(lastEmpty: nil, now: now))
         XCTAssertFalse(MediaRules.mayAskAgain(lastEmpty: now, now: now))
         XCTAssertFalse(MediaRules.mayAskAgain(lastEmpty: now - 9_999, now: now))
@@ -200,11 +201,11 @@ final class MediaRulesTests: XCTestCase {
             MediaRules.saysNotInCloud(emptyAnswers: answers, since: now - ms, now: now, opened: opened, hasThumb: thumb)
         }
         XCTAssertFalse(says(1, after: 0))
-        XCTAssertFalse(says(4, after: 160_000))
-        XCTAssertTrue(says(5, after: 760_000))
+        XCTAssertFalse(says(5, after: 120_000), "the wait of 10 minutes still runs")
+        XCTAssertTrue(says(6, after: 720_000))
         XCTAssertFalse(says(2, after: 86_400_000), "a day later, but asked only twice and nobody opened it")
-        XCTAssertFalse(says(1, after: 759_999, opened: true))
-        XCTAssertTrue(says(1, after: 760_000, opened: true))
+        XCTAssertFalse(says(1, after: 719_999, opened: true))
+        XCTAssertTrue(says(1, after: 720_000, opened: true))
         XCTAssertFalse(says(1, after: -5_000, opened: true), "the clock was set back")
         XCTAssertTrue(says(1, after: 0, opened: true, thumb: true))
         XCTAssertFalse(says(1, after: 0, opened: false, thumb: true))

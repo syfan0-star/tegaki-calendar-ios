@@ -38,7 +38,7 @@ final class MediaStoreTests: XCTestCase {
         table.rows[MediaFixtures.sha(2)] = MediaRow(phase: .uploading, use: .pdfPage, ext: "jpg", bytes: 11)
         table.rows[MediaFixtures.sha(3)] = MediaRow(phase: .synced, use: .pdf, ext: "pdf", bytes: 12, pages: 4)
         table.rows[MediaFixtures.sha(4)] = MediaRow(phase: .missing, use: .photo, fetchAttempt: 2, nextFetchAt: 99, emptySince: 7)
-        table.rows[MediaFixtures.sha(8)] = MediaRow(phase: .missing, use: .pdf, fetchAttempt: 8, emptySince: 7, notInCloud: true)
+        table.rows[MediaFixtures.sha(8)] = MediaRow(phase: .missing, use: .pdf, fetchAttempt: 9, emptySince: 7, notInCloud: true)
         table.rows[MediaFixtures.sha(5)] = MediaRow(phase: .orphan(since: 1234, sent: true), use: .photo)
         table.rows[MediaFixtures.sha(6)] = MediaRow(phase: .orphan(since: 5678, sent: false), use: .photo)
         table.pendingZoneErase = true
@@ -70,7 +70,7 @@ final class MediaStoreTests: XCTestCase {
         XCTAssertEqual(table.rows[shas[0]], MediaRow(phase: .missing, use: .photo))
         XCTAssertEqual(table.rows[shas[4]]?.phase, .synced)
         XCTAssertEqual(table.rows[shas[5]]?.fetchAttempt, 0)
-        for (sha, answers, next) in [(shas[1], 5, Int64(3_600_000)), (shas[2], 7, 86_400_000), (shas[3], 8, nil)] as [(String, Int, Int64?)] {
+        for (sha, answers, next) in [(shas[1], 6, Int64(3_600_000)), (shas[2], 8, 86_400_000), (shas[3], 9, nil)] as [(String, Int, Int64?)] {
             let row = try XCTUnwrap(table.rows[sha])
             XCTAssertEqual(row.fetchAttempt, answers)
             XCTAssertEqual(row.nextFetchAt, next)

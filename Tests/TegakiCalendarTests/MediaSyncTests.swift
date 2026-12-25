@@ -860,7 +860,7 @@ final class MediaSyncTests: XCTestCase {
         await sync.waitUntilIdle()
     }
 
-    /// Not in iCloud: the next try after 10 s, 30 s, 2 minutes and 10 minutes (「まだ届いていません」 until then), after 1 hour,
+    /// Not in iCloud: the next try after 10, 20, 30 and 60 s and 10 minutes (「まだ届いていません」 until then), after 1 hour,
     /// 6 hours, 1 day, then only the foreground and 「今すぐ同期」.
     func testNotInICloudWaitsAnHourSixHoursAndADay() async throws {
         let rig = MediaRig()
@@ -869,7 +869,7 @@ final class MediaSyncTests: XCTestCase {
         await sync.scan(pages: [MediaFixtures.page(page, photos: [absent])])
         await sync.waitUntilIdle(includingWakes: true)
         let hour: Int64 = 3_600_000
-        for (n, wait) in [Int64(10_000), 30_000, 120_000, 600_000].enumerated() {
+        for (n, wait) in [Int64(10_000), 20_000, 30_000, 60_000, 600_000].enumerated() {
             XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, n + 1)
             XCTAssertEqual(rig.store.row(absent)?.nextFetchAt, rig.now + wait)
             XCTAssertFalse(rig.store.isMissingInCloud(absent), "after \(n + 1) empty answers: only not here yet")
@@ -877,13 +877,13 @@ final class MediaSyncTests: XCTestCase {
             await sync.wakeForRetry()
             await sync.waitUntilIdle(includingWakes: true)
         }
-        XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, 5)
+        XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, 6)
         XCTAssertEqual(rig.store.row(absent)?.nextFetchAt, rig.now + hour)
         XCTAssertTrue(rig.store.isMissingInCloud(absent))
         rig.now += hour
         await sync.wakeForRetry()
         await sync.waitUntilIdle(includingWakes: true)
-        XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, 6)
+        XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, 7)
         XCTAssertEqual(rig.store.row(absent)?.nextFetchAt, rig.now + 6 * hour)
         rig.now += 6 * hour
         await sync.wakeForRetry()
@@ -892,7 +892,7 @@ final class MediaSyncTests: XCTestCase {
         rig.now += 24 * hour
         await sync.wakeForRetry()
         await sync.waitUntilIdle(includingWakes: true)
-        XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, 8)
+        XCTAssertEqual(rig.store.row(absent)?.fetchAttempt, 9)
         XCTAssertNil(rig.store.row(absent)?.nextFetchAt)
         let fetches = rig.cloud.fetches.count
         rig.now += 100 * hour
@@ -904,9 +904,9 @@ final class MediaSyncTests: XCTestCase {
 
     // MARK: - The page first, the body later
 
-    /// A page (small) reaches this device before its photo: the photo is asked for again after 10 s, 30 s, 2 min and 10 min,
+    /// A page (small) reaches this device before its photo: the photo is asked for again after 10, 20, 30 and 60 s and 10 min,
     /// and meanwhile the words are 「まだ届いていません」. Of two photos one never comes: 「元の写真が iCloud にありません」 only
-    /// 12 minutes 40 seconds after the first empty answer. Five requests in all, one timer at a time.
+    /// 12 minutes after the first empty answer. Six requests in all, one timer at a time.
     func testThePageFirstTheBodyLaterComesSoon() async throws {
         let rig = MediaRig()
         let sync = rig.start(holdsTimers: true)
@@ -921,25 +921,46 @@ final class MediaSyncTests: XCTestCase {
         XCTAssertEqual(rig.cloud.fetches.count, 2)
         XCTAssertEqual(rig.store.status(sha: late), .notArrived)
         XCTAssertEqual(rig.store.status(sha: never), .notArrived)
+        XCTAssertEqual(rig.timers.left, [20])
+        await rig.pass(20)
         XCTAssertEqual(rig.timers.left, [30])
-        await rig.pass(12)
+        await rig.pass(15)
         _ = rig.remote(7)
-        await rig.pass(18)
-        XCTAssertTrue(rig.store.hasThumb(late), "40 s after the page")
+        await rig.pass(15)
+        XCTAssertTrue(rig.store.hasThumb(late), "the photo came 45 s after its page: it shows after 60 s")
         XCTAssertEqual(rig.store.status(sha: late), .loading)
         XCTAssertEqual(rig.store.row(late)?.fetchAttempt, 0)
         XCTAssertEqual(rig.store.status(sha: never), .notArrived)
-        XCTAssertEqual(rig.timers.left, [120])
-        await rig.pass(120)
+        XCTAssertEqual(rig.timers.left, [60])
+        await rig.pass(60)
         XCTAssertEqual(rig.timers.left, [600])
         await rig.pass(599)
         XCTAssertEqual(rig.store.status(sha: never), .notArrived)
-        XCTAssertEqual(rig.cloud.fetches.count, 4)
+        XCTAssertEqual(rig.cloud.fetches.count, 5)
         await rig.pass(1)
-        XCTAssertEqual(rig.store.status(sha: never), .missingInCloud, "12 min 40 s after the first empty answer")
-        XCTAssertEqual(rig.cloud.fetches.map(\.names.count), [2, 2, 2, 1, 1], "only what still waits is asked for")
+        XCTAssertEqual(rig.store.status(sha: never), .missingInCloud, "12 min after the first empty answer")
+        XCTAssertEqual(rig.cloud.fetches.map(\.names.count), [2, 2, 2, 2, 1, 1], "only what still waits is asked for")
         XCTAssertTrue(rig.cloud.fetches.allSatisfy(\.thumbOnly))
         XCTAssertEqual(rig.timers.left, [3_600])
+    }
+
+    /// A photo that comes in the first two minutes after its page shows before they end, and at most a minute after it came;
+    /// nobody touches the app.
+    func testAPhotoOfTheFirstTwoMinutesShowsBeforeTheyEnd() async throws {
+        for came in [TimeInterval(1), 9, 11, 29, 31, 45, 59, 61, 119] {
+            let rig = MediaRig()
+            let sync = rig.start(holdsTimers: true)
+            let late = MediaFixtures.bodyData(7).sha
+            sync.pageArrived(MediaFixtures.page(page, photos: [late]))
+            await rig.settle()
+            await rig.pass(came)
+            XCTAssertFalse(rig.store.hasThumb(late))
+            _ = rig.remote(7)
+            await rig.pass(min(60, 120 - came))
+            XCTAssertTrue(rig.store.hasThumb(late), "came \(came) s after its page")
+            XCTAssertLessThanOrEqual(rig.cloud.fetches.count, 5)
+            XCTAssertEqual(rig.timers.left, [])
+        }
     }
 
     /// 「今すぐ同期」, the foreground and a launch ask for every missing thumbnail at once, in the first tries and in the long
@@ -1013,7 +1034,7 @@ final class MediaSyncTests: XCTestCase {
         sync.pageArrived(MediaFixtures.page(page, photos: [late], updatedAt: 3))
         await rig.settle()
         XCTAssertEqual(rig.cloud.fetches.count, asked + 1)
-        XCTAssertEqual(rig.store.row(late)?.fetchAttempt, 5, "no step used up")
+        XCTAssertEqual(rig.store.row(late)?.fetchAttempt, 6, "no step used up")
         _ = rig.remote(7)
         sync.pageArrived(MediaFixtures.page(page, photos: [late], updatedAt: 4))
         await rig.settle()
@@ -1070,7 +1091,7 @@ final class MediaSyncTests: XCTestCase {
     }
 
     /// Opening the item asks for the body whatever the time of the next try. An empty answer changes neither the steps nor, in
-    /// the first 12 minutes 40 seconds, the words; later it does. The body that has come then shows at once.
+    /// the first 12 minutes, the words; later it does. The body that has come then shows at once.
     func testOpeningAsksDuringTheWait() async throws {
         let rig = MediaRig()
         var sync = rig.start(holdsTimers: true)
@@ -1155,16 +1176,16 @@ final class MediaSyncTests: XCTestCase {
         let sha = MediaFixtures.sha(5)
         first.start(holdsTimers: true).pageArrived(MediaFixtures.page(page, photos: [sha]))
         await first.settle()
-        await first.pass(60)
-        XCTAssertEqual(first.timers.left, [100])
+        await first.pass(70)
+        XCTAssertEqual(first.timers.left, [50])
         let rig = MediaRig(folders: first.folders, cloud: first.cloud)
         rig.now = first.now
         let asked = rig.cloud.fetches.count
         await rig.start(holdsTimers: true).syncNow(.launch)
         await rig.settle()
         XCTAssertEqual(rig.cloud.fetches.count, asked + 1)
-        XCTAssertEqual(rig.store.row(sha)?.fetchAttempt, 3)
-        XCTAssertEqual(rig.timers.left, [100])
+        XCTAssertEqual(rig.store.row(sha)?.fetchAttempt, 4)
+        XCTAssertEqual(rig.timers.left, [50])
         await rig.pass(700)
         XCTAssertEqual(rig.store.status(sha: sha), .missingInCloud)
         XCTAssertEqual(rig.cloud.fetches.count, asked + 3)
@@ -1194,15 +1215,15 @@ final class MediaSyncTests: XCTestCase {
         await rig.settle()
         XCTAssertEqual(rig.cloud.fetches.map(\.names.count), [50, 50])
         XCTAssertEqual(rig.timers.left.count, 1)
-        await rig.pass(760)
-        XCTAssertEqual(rig.cloud.fetches.count, 10)
+        await rig.pass(720)
+        XCTAssertEqual(rig.cloud.fetches.count, 12)
         XCTAssertEqual(Set(rig.cloud.fetches.map(\.names.count)), [50])
         XCTAssertEqual(rig.timers.left.count, 1)
         XCTAssertTrue(shas.allSatisfy { rig.store.status(sha: $0) == .missingInCloud })
         await rig.pass(10)
         await sync.syncNow(.tap)
         await sync.syncNow(.tap)
-        XCTAssertEqual(rig.cloud.fetches.count, 12)
+        XCTAssertEqual(rig.cloud.fetches.count, 14)
     }
 
     /// Offline is not an empty answer: no step is used up, the holds of the retry table wait as before, and the question the

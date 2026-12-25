@@ -9,10 +9,10 @@ import InkModel
 // - Fetches in two stages: the thumbnail as soon as a page points at a body this device has not got, the body only when
 //   it is opened (the big view, the export, the page's PDF, 「表示するページ」). In Low Data Mode only thumbnails are
 //   fetched (a tap on the big view's sentence fetches the body); bodies are still sent.
-// - A page often comes before its photo's body. After an empty answer the thumbnail is asked for again after 10 s, 30 s,
-//   2 min, 10 min, 1 hour, 6 hours and 1 day (`MediaRules.notFoundWaits`, one timer for the earliest); 「今すぐ同期」, the
-//   foreground, a launch and a change of its page ask out of turn, at most once in 10 s for one photo, and leave the
-//   waits as they are. iCloud tells nobody that a body came (no subscription for this zone).
+// - A page often comes before its photo's body. After an empty answer the thumbnail is asked for again after 10, 20, 30
+//   and 60 s, 10 min, 1 hour, 6 hours and 1 day (`MediaRules.notFoundWaits`, one timer for the earliest); 「今すぐ同期」,
+//   the foreground, a launch and a change of its page ask out of turn, at most once in 10 s for one photo, and leave
+//   the waits as they are. iCloud tells nobody that a body came (no subscription for this zone).
 // - Talks to iCloud only after its own check of the account (`userRecordName` against the ink engine's account; the
 //   engine's own check is private) and stops on `accountChanges`. Never while the ink is out of quota, another account
 //   is signed in or iCloud is not used (`MediaRules.maySend`), nor before a pending erase of the zone is done.

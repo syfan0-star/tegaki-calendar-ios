@@ -272,7 +272,7 @@ final class MediaStore {
     }
 
     /// Asked for long enough and not in iCloud (「元の写真が iCloud にありません」, `item.missingInCloud`): the first tries are
-    /// used up, about 13 minutes after the first empty answer, or the body was opened later than that and was not there
+    /// used up, 12 minutes after the first empty answer, or the body was opened later than that and was not there
     /// (`MediaRules.saysNotInCloud`). Before: 「まだ届いていません」, because a page often comes before its photo.
     func isMissingInCloud(_ sha: String) -> Bool {
         guard let row = table.rows[sha] else { return false }
