@@ -3,7 +3,7 @@
 • Typed text can be inserted as a “Text Label”, which looks like a sticky note. Choose from 5 colors and 3 text sizes. Tap a label to edit its text.
 • Touch and hold an inserted item with your finger to pick it up, then move it (hold a little longer when “Use Finger” is on). Use the handles at its four corners to resize it, or delete it from its menu. After you move, resize or delete an item, tap “Undo” at the bottom of the screen to put it back. Items cannot be inserted on the year page.
 • Photos, PDFs and text labels are saved only on your device and in your iCloud, and they use your iCloud storage. The developer cannot see them. The location and other information of a photo are removed before it is saved.
-• You can now change the calendar of an event after you create it (Work or Family, for example). Open the event, choose a calendar in the “Calendar” row and tap “Save”. For a repeating event, the calendar changes for all events in the series.
+• You can now change the calendar of an event even after you create it. Open the event, choose another calendar (Work or Family, for example) in the “Calendar” row and tap “Save”. For a repeating event, the calendar changes for all events in the series.
 • When you erased a large area in one sweep with the eraser, the erased strokes sometimes came back. This is fixed.
 • Please update both your iPad and your iPhone to this version. A device with an earlier version does not show inserted items (they are not deleted). If you write there without seeing them, your writing appears on top of the photos and other items in this version.
 
