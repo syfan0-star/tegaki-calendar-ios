@@ -1023,7 +1023,9 @@ struct StickyHeaderView: View {
                             .opacity(shows ? 1 : 0)
                     }
                 }
-                if let holiday = label.holidayName, !holiday.isEmpty {
+                // `.small` has every number in one line: the room of a name that is not written would lift the holiday's out of it (under a
+                // weekday's line it does not, and makes the cell as tall as the other forms').
+                if let holiday = label.holidayName, !holiday.isEmpty, small == nil || stacked {
                     weekDayHoliday(holiday)
                         .hidden()
                 }
@@ -1043,7 +1045,7 @@ struct StickyHeaderView: View {
     }
 
     /// `.small`'s number: no wider than its column, as tall as the other forms' (the row keeps its height). Today's circle is as wide as the
-    /// slab and a little taller, so the digits' corners stay in it.
+    /// slab and a little taller, so the digits' corners stay in it; where the slab is wider than the other forms' circle, it is that circle.
     private func smallWeekDayNumber(_ label: DateLabel, tone: Color?, size: CGFloat, column: CGFloat) -> some View {
         let circle = max(column - 2 * ReliefHeaderSlab.margin, Self.twoDigits(size) + 1)
         return Text("\(label.day.day)")
@@ -1052,7 +1054,7 @@ struct StickyHeaderView: View {
             .lineLimit(1)
             .fixedSize()
             .frame(width: circle, height: tightCircle)
-            .background(label.isToday ? Capsule().fill(accentColor).frame(height: min(tightCircle, circle + 5)) : nil)
+            .background(label.isToday ? Capsule().fill(accentColor).frame(width: min(tightCircle, circle), height: min(tightCircle, circle + 5)) : nil)
     }
 
     /// The joined days: per page 1.2.3's three columns, the date over the time line column in the form its

@@ -212,6 +212,41 @@ final class ReliefHeadingTests: XCTestCase {
         }
     }
 
+    /// All seven stand on one line, a holiday's too (its name is not written there), and the row is as tall as where it is; today's circle is
+    /// never wider than tall.
+    func testANarrowWeeksNumbersStandOnOneLine() throws {
+        // Monday 12 October 2026 is a holiday; Wednesday the 14th is today.
+        let today = wednesday.adding(days: 7), time = today.startOfDay(in: DayKey.deviceCalendar).addingTimeInterval(11 * 3600)
+        let layout = WeekLayoutEngine.layout(WeekLayoutInput(focus: today, events: [], inkBottoms: [:], now: time))
+        XCTAssertFalse((layout.dateLabels.first?.holidayName ?? "").isEmpty)
+        for language in UILanguage.allCases {
+            func heading(_ points: CGFloat) throws -> Picture {
+                let zoom = points / PaperSpec.weekColumnWidth, width = (PaperSpec.weekWidth * zoom).rounded(.up)
+                return try picture(StickyHeaderView(paper: .week(WeekPaperContent(layout: layout)), now: time, viewport: PaperViewport(offsetX: 0, zoom: zoom, width: width),
+                                                    language: language, onDayTap: { _ in }, onMonthTap: { _ in }, relief: ReliefStyle()), width: width, dark: false)
+            }
+            let wide = try heading(40), height = wide.bytes.count / wide.width / 4
+            for points in [16, 20.4, 24, 28, 31, 33] as [CGFloat] {
+                let zoom = points / PaperSpec.weekColumnWidth, what = "\(language), \(points) pt"
+                let on = try heading(points)
+                XCTAssertEqual(on.bytes.count / on.width / 4, height, "\(what): as tall as at 40 pt")
+                /// The rows (or the columns) of pixels with a digit's or the circle's colour, in one day's column.
+                func marks(_ column: Int, rows: Bool) -> [Int] {
+                    let left = Int(((PaperSpec.weekGutter + CGFloat(column) * PaperSpec.weekColumnWidth) * zoom).rounded(.up)), xs = left..<(left + Int(points)), ys = 3..<(height - 2)
+                    func dark(_ x: Int, _ y: Int) -> Bool { (0..<3).contains { on.bytes[(y * on.width + x) * 4 + $0] < 130 } }
+                    return rows ? ys.filter { y in xs.contains { dark($0, y) } } : xs.filter { x in ys.contains { dark(x, $0) } }
+                }
+                let line = marks(3, rows: true)
+                for column in [0, 1, 4, 5, 6] {
+                    let rows = marks(column, rows: true)
+                    XCTAssertEqual(CGFloat(rows.first ?? 0), CGFloat(line.first ?? 0), accuracy: 2, "\(what): column \(column), \(rows) and \(line)")
+                    XCTAssertEqual(CGFloat(rows.last ?? 0), CGFloat(line.last ?? 0), accuracy: 2, "\(what): column \(column)")
+                }
+                XCTAssertLessThanOrEqual(marks(2, rows: false).count, marks(2, rows: true).count, "\(what): today's circle")
+            }
+        }
+    }
+
     /// At the opening zoom there, today's circle is wider than its column: the lines of the paper lie under it, in the week and in the day
     /// (one page and joined), and so they do under every number.
     func testNoLineRunsOverTodaysCircle() throws {
