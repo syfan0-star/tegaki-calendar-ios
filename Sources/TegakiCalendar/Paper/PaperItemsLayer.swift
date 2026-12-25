@@ -23,9 +23,11 @@ import UIKit
 enum PaperItemImageStatus: Equatable, Sendable {
     /// On this device and being decoded: the frame and the mark, no words (the picture follows in a moment).
     case loading
-    /// Neither the body nor the thumbnail is on this device yet: the frame, the mark and 「まだ届いていません」.
+    /// Neither the body nor the thumbnail is on this device yet: the frame, the mark and 「まだ届いていません」. Also after the
+    /// first empty answers of iCloud: a page often comes before its photo.
     case notArrived
-    /// Fetched and not in iCloud either (`missing`): the frame, the mark and 「元の写真が iCloud にありません」.
+    /// Asked for long enough and not in iCloud either (`MediaStore.isMissingInCloud`): the frame, the mark and 「元の写真が
+    /// iCloud にありません」.
     case missingInCloud
 }
 
@@ -75,6 +77,9 @@ enum PaperItemImages {
     nonisolated static let didArrive = Notification.Name("MediaStore.imageDidArrive")
     /// The key of `didArrive`'s sha.
     nonisolated static let shaKey = "sha"
+    /// Posted on the main thread when what the source says of a picture it does not give changed (`status(sha:)`: the words in
+    /// the frame), or its file came (`userInfo[shaKey]`). `MediaStore.statusDidChange` is this name.
+    nonisolated static let statusDidChange = Notification.Name("MediaStore.statusDidChange")
 
     /// How many pictures the paper has asked for (RI-16: `PaperItemsDrawTests` sees that `draw` asks for none).
     private(set) static var requestCount = 0

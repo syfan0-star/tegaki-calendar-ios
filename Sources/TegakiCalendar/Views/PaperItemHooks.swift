@@ -358,19 +358,79 @@ struct PaperItemPreviewSizing: ViewModifier {
     }
 }
 
+/// The body the big view waits for: its state, the fetch as the view opens (or at the tap in Low Data Mode), and
+/// `MediaSync`'s own tries while the view is open. When one of them finds the photo in iCloud (`MediaStore.statusDidChange`:
+/// its thumbnail came) the body is fetched; when they are used up the words change.
+@MainActor
+final class PaperItemBodyWait: ObservableObject {
+    @Published private(set) var state: ItemPreview.State
+    private let item: PaperItem
+    private let store: MediaStore
+    private let lowData: () -> Bool
+    private let fetchBody: (_ sha: String, _ userAsked: Bool) async -> Bool
+    /// The person asked for the body in Low Data Mode: from then on it is waited for as in any other network.
+    private var asked = false
+    private var fetching = false
+
+    init(item: PaperItem, store: MediaStore? = nil, lowData: (() -> Bool)? = nil,
+         fetchBody: ((_ sha: String, _ userAsked: Bool) async -> Bool)? = nil) {
+        self.item = item
+        self.store = store ?? .shared
+        self.lowData = lowData ?? { MediaSync.shared.lowDataHoldsBodies }
+        self.fetchBody = fetchBody ?? { await MediaSync.shared.fetchBody(sha: $0, userAsked: $1) }
+        state = PaperItemPreviewSheet.state(of: item, store: self.store, lowData: self.lowData())
+    }
+
+    /// The view opened.
+    func opened() async {
+        if ItemPreview.shouldFetch(state) { await fetch(userAsked: false) }
+    }
+
+    /// The tap on Low Data Mode's sentence.
+    func tapped() async {
+        await fetch(userAsked: true)
+    }
+
+    /// `MediaStore.statusDidChange` (`changed`: its sha).
+    func statusChanged(_ changed: String?) async {
+        guard let changed, changed == PaperItemPreviewSheet.bodySha(item) else { return }
+        readState()
+        if state == .notArrived { await fetch(userAsked: asked) }
+    }
+
+    private func fetch(userAsked: Bool) async {
+        guard !fetching, let sha = PaperItemPreviewSheet.bodySha(item) else { return }
+        fetching = true
+        if userAsked {
+            asked = true
+            readState()
+        }
+        _ = await fetchBody(sha, userAsked)
+        fetching = false
+        readState()
+    }
+
+    private func readState() {
+        let now = PaperItemPreviewSheet.state(of: item, store: store, lowData: !asked && lowData())
+        if now != state { state = now }
+    }
+}
+
 /// The big view of a photo or a PDF (§3.1 row 8, §3.6): Quick Look on the body on this device (a PDF's document, a photo's
 /// picture); without it, the words of its state over the thumbnail, and the body fetched (as the view opens, or at the tap
-/// in Low Data Mode), after which the state is read again.
+/// in Low Data Mode), after which the state is read again (`PaperItemBodyWait`).
 struct PaperItemPreviewSheet: View {
     let item: PaperItem
     let onDone: () -> Void
 
-    @State private var state: ItemPreview.State
+    @StateObject private var wait: PaperItemBodyWait
+    /// Counts the pictures that arrived for this item (its thumbnail behind the words).
+    @State private var arrivals = 0
 
     init(item: PaperItem, onDone: @escaping () -> Void) {
         self.item = item
         self.onDone = onDone
-        _state = State(initialValue: Self.state(of: item))
+        _wait = StateObject(wrappedValue: PaperItemBodyWait(item: item))
     }
 
     /// The body Quick Look opens: a PDF's document, a photo's picture.
@@ -388,21 +448,22 @@ struct PaperItemPreviewSheet: View {
     }
 
     var body: some View {
+        let state = wait.state
         ItemPreview(state: state, kind: item.kind, title: item.kind == .pdf ? (item.name ?? "") : "", thumbnail: thumbnail,
-                    onFetch: { Task { await fetch(userAsked: true) } }, onDone: onDone)
-            .task {
-                if ItemPreview.shouldFetch(state) { await fetch(userAsked: false) }
+                    onFetch: { Task { await wait.tapped() } }, onDone: onDone)
+            .task { await wait.opened() }
+            .onReceive(NotificationCenter.default.publisher(for: MediaStore.statusDidChange)) { note in
+                let sha = note.userInfo?[PaperItemImages.shaKey] as? String
+                Task { await wait.statusChanged(sha) }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: PaperItemImages.didArrive)) { note in
+                if let img = item.img, note.userInfo?[PaperItemImages.shaKey] as? String == img { arrivals &+= 1 }
             }
     }
 
     private var thumbnail: CGImage? {
-        item.img.flatMap { PaperItemImages.image(sha: $0, pixels: PaperImageBudget.thumbnailPixels, source: PaperItemImages.source) }
-    }
-
-    private func fetch(userAsked: Bool) async {
-        guard let sha = Self.bodySha(item) else { return }
-        _ = await MediaSync.shared.fetchBody(sha: sha, userAsked: userAsked)
-        state = Self.state(of: item)
+        _ = arrivals
+        return item.img.flatMap { PaperItemImages.image(sha: $0, pixels: PaperImageBudget.thumbnailPixels, source: PaperItemImages.source) }
     }
 }
 
@@ -414,6 +475,7 @@ struct PaperItemPagesSheet: View {
     let onCancel: () -> Void
 
     @State private var thumbnails: PDFPageThumbnails
+    @State private var fetching = false
 
     init(item: PaperItem, onChoose: @escaping (Int) -> Void, onCancel: @escaping () -> Void) {
         self.item = item
@@ -433,12 +495,22 @@ struct PaperItemPagesSheet: View {
     var body: some View {
         PDFPageChooser(name: item.name ?? "", pageCount: max(1, item.pages ?? 1), current: max(1, item.page ?? 1),
                        thumbnails: thumbnails, onChoose: onChoose, onCancel: onCancel)
-            .task {
-                guard let doc = item.doc, MediaStore.shared.fileURL(sha: doc) == nil else { return }
-                if await MediaSync.shared.fetchBody(sha: doc, userAsked: true) {
-                    thumbnails = Self.thumbnails(for: item)
-                }
+            .task { await fetchDocument() }
+            .onReceive(NotificationCenter.default.publisher(for: MediaStore.statusDidChange)) { note in
+                guard let doc = item.doc, note.userInfo?[PaperItemImages.shaKey] as? String == doc,
+                      MediaStore.shared.status(sha: doc) == .loading else { return }
+                Task { await fetchDocument() }
             }
+    }
+
+    /// Fetches the document when it is not here; also when `MediaSync` found it in iCloud while the sheet is open.
+    private func fetchDocument() async {
+        guard let doc = item.doc, !fetching, MediaStore.shared.fileURL(sha: doc) == nil else { return }
+        fetching = true
+        if await MediaSync.shared.fetchBody(sha: doc, userAsked: true) {
+            thumbnails = Self.thumbnails(for: item)
+        }
+        fetching = false
     }
 }
 

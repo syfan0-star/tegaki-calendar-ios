@@ -443,6 +443,64 @@ final class PaperItemsDrawTests: XCTestCase {
         XCTAssertEqual(view.displayRequestCount, count, "a picture's arrival does not redraw the paper")
     }
 
+    /// The words in the frame follow the source (`statusDidChange`) without a redraw of the paper and without a scroll.
+    func testTheFramesWordsFollowTheStatus() throws {
+        let board = PaperItemsBoard()
+        let source = FakeImageSource()
+        source.status = .notArrived
+        let day = dayLayout()
+        let photo = try item(.photo, at: CGRect(x: 200, y: 400, width: 300, height: 200), on: day, sha: sha("f"))
+        board.set(pageId: day.pageId, items: [photo])
+        let view = paperView(.day(DayPaperContent(layout: day)), board: board, source: source)
+        view.layoutIfNeeded()
+        let layer = try XCTUnwrap(view.itemStage?.itemLayers.first)
+        XCTAssertEqual(layer.placeholderStatus, .notArrived)
+        let count = view.displayRequestCount
+        source.status = .missingInCloud
+        NotificationCenter.default.post(name: PaperItemImages.statusDidChange, object: nil, userInfo: [PaperItemImages.shaKey: sha("e")])
+        view.layoutIfNeeded()
+        XCTAssertEqual(layer.placeholderStatus, .notArrived, "another picture's")
+        NotificationCenter.default.post(name: PaperItemImages.statusDidChange, object: nil, userInfo: [PaperItemImages.shaKey: sha("f")])
+        view.layoutIfNeeded()
+        XCTAssertEqual(layer.placeholderStatus, .missingInCloud)
+        XCTAssertTrue(layer.needsDisplay(), "the frame alone is drawn again")
+        XCTAssertEqual(view.displayRequestCount, count)
+    }
+
+    /// The whole way (the page first, the photo later): the paper says 「まだ届いていません」, then 「元の写真が iCloud に
+    /// ありません」 when the first tries are used up, and shows the picture when 「今すぐ同期」 finds it. Nobody touches the paper.
+    func testThePaperFollowsAPhotoThatComesLater() async throws {
+        let data = try XCTUnwrap(PhotoImport.encode(MediaFixtures.image(width: 512, height: 384), type: "public.jpeg"))
+        let photoSha = PhotoImport.sha256(data)
+        let rig = MediaRig()
+        let sync = rig.start(holdsTimers: true)
+        let board = PaperItemsBoard()
+        let day = dayLayout()
+        board.set(pageId: day.pageId, items: [try item(.photo, at: CGRect(x: 200, y: 400, width: 300, height: 225), on: day, sha: photoSha)])
+        let view = paperView(.day(DayPaperContent(layout: day)), board: board)
+        view.itemImageSource = rig.store
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+        let layer = try XCTUnwrap(view.itemStage?.itemLayers.first)
+        await sync.scan(pages: [MediaFixtures.page("d1-2026-12-01", photos: [photoSha])])
+        await rig.settle()
+        await rig.pass(759)
+        view.layoutIfNeeded()
+        XCTAssertEqual(layer.placeholderStatus, .notArrived, "asked four times in 12 minutes 39 seconds")
+        await rig.pass(1)
+        view.layoutIfNeeded()
+        XCTAssertEqual(layer.placeholderStatus, .missingInCloud)
+        await rig.pass(60)
+        rig.cloud.simulateRemoteSave(name: rig.name(photoSha), body: data, thumb: data, w: 512, h: 384, created: nil)
+        await sync.syncNow(.tap)
+        for _ in 0..<500 where layer.showsPlaceholder {
+            try await Task.sleep(nanoseconds: 10_000_000)
+            view.layoutIfNeeded()
+        }
+        XCTAssertNil(layer.placeholderStatus, "the picture, without a touch")
+        XCTAssertFalse(rig.store.hasBody(photoSha), "the thumbnail alone")
+    }
+
     // MARK: - Contrast of the colours (0q-69, 0q-71)
 
     func testLabelBadgeAndGreyContrast() {

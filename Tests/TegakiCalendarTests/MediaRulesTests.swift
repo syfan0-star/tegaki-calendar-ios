@@ -164,12 +164,50 @@ final class MediaRulesTests: XCTestCase {
         XCTAssertEqual(MediaRules.retry(after: .changeTokenExpired, attempt: 0), .after(60))
     }
 
-    /// Not in iCloud (a fetch found nothing): 1 hour, 6 hours, 1 day, then the foreground and 「今すぐ同期」.
+    /// Not in iCloud (a fetch found nothing): 10 s, 30 s, 2 minutes, 10 minutes (the body follows its page), 1 hour, 6 hours,
+    /// 1 day, then the foreground and 「今すぐ同期」.
     func testNotInICloudWaits() {
-        XCTAssertEqual(MediaRules.retry(after: .recordNotFound, attempt: 0), .after(3_600))
-        XCTAssertEqual(MediaRules.retry(after: .recordNotFound, attempt: 1), .after(21_600))
-        XCTAssertEqual(MediaRules.retry(after: .recordNotFound, attempt: 2), .after(86_400))
-        XCTAssertEqual(MediaRules.retry(after: .recordNotFound, attempt: 3), .onForegroundOrSyncNow)
+        for (attempt, seconds) in [10, 30, 120, 600, 3_600, 21_600, 86_400].enumerated() {
+            XCTAssertEqual(MediaRules.retry(after: .recordNotFound, attempt: attempt), .after(TimeInterval(seconds)))
+        }
+        XCTAssertEqual(MediaRules.retry(after: .recordNotFound, attempt: 7), .onForegroundOrSyncNow)
+        XCTAssertEqual(MediaRules.closeTime, 760_000, "12 minutes 40 seconds")
+    }
+
+    /// A planned try is due at its time; one farther away than its own wait was planned before the clock was set back.
+    func testWhenAFetchIsDue() {
+        let now: Int64 = 1_900_000_000_000
+        XCTAssertTrue(MediaRules.fetchIsDue(emptyAnswers: 0, next: nil, now: now), "never asked")
+        XCTAssertTrue(MediaRules.fetchIsDue(emptyAnswers: 1, next: now, now: now))
+        XCTAssertFalse(MediaRules.fetchIsDue(emptyAnswers: 1, next: now + 1, now: now))
+        XCTAssertFalse(MediaRules.fetchIsDue(emptyAnswers: 1, next: now + 10_000, now: now))
+        XCTAssertTrue(MediaRules.fetchIsDue(emptyAnswers: 1, next: now + 10_001, now: now), "the clock was set back")
+        XCTAssertFalse(MediaRules.fetchIsDue(emptyAnswers: 5, next: now + 3_600_000, now: now))
+        XCTAssertTrue(MediaRules.fetchIsDue(emptyAnswers: 5, next: now + 3_600_001, now: now))
+        XCTAssertFalse(MediaRules.fetchIsDue(emptyAnswers: 8, next: nil, now: now), "every step is used up")
+        XCTAssertTrue(MediaRules.mayAskAgain(lastEmpty: nil, now: now))
+        XCTAssertFalse(MediaRules.mayAskAgain(lastEmpty: now, now: now))
+        XCTAssertFalse(MediaRules.mayAskAgain(lastEmpty: now - 9_999, now: now))
+        XCTAssertTrue(MediaRules.mayAskAgain(lastEmpty: now - 10_000, now: now))
+        XCTAssertTrue(MediaRules.mayAskAgain(lastEmpty: now + 1, now: now), "the clock was set back")
+    }
+
+    /// 「元の写真が iCloud にありません」 only when the first tries are used up, or opened later than they take, or when the
+    /// thumbnail is here (iCloud had it).
+    func testWhenTheWordsSayNotInICloud() {
+        let now: Int64 = 1_900_000_000_000
+        func says(_ answers: Int, after ms: Int64, opened: Bool = false, thumb: Bool = false) -> Bool {
+            MediaRules.saysNotInCloud(emptyAnswers: answers, since: now - ms, now: now, opened: opened, hasThumb: thumb)
+        }
+        XCTAssertFalse(says(1, after: 0))
+        XCTAssertFalse(says(4, after: 160_000))
+        XCTAssertTrue(says(5, after: 760_000))
+        XCTAssertFalse(says(2, after: 86_400_000), "a day later, but asked only twice and nobody opened it")
+        XCTAssertFalse(says(1, after: 759_999, opened: true))
+        XCTAssertTrue(says(1, after: 760_000, opened: true))
+        XCTAssertFalse(says(1, after: -5_000, opened: true), "the clock was set back")
+        XCTAssertTrue(says(1, after: 0, opened: true, thumb: true))
+        XCTAssertFalse(says(1, after: 0, opened: false, thumb: true))
     }
 
     // MARK: - maySend / mayFetch

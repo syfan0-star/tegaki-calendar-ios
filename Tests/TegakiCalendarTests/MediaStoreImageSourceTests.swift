@@ -13,6 +13,11 @@ private final class ArrivalLog: @unchecked Sendable {
     var count = 0
 }
 
+/// The statuses read as `statusDidChange` came.
+private final class StatusLog: @unchecked Sendable {
+    var said: [PaperItemImageStatus] = []
+}
+
 @MainActor
 final class MediaStoreImageSourceTests: XCTestCase {
     /// Adopts a picture of `width` × `height` (body and its thumbnail, as an import writes them).
@@ -96,8 +101,10 @@ final class MediaStoreImageSourceTests: XCTestCase {
         XCTAssertEqual(store.status(sha: sha), .loading, "a body here")
         try FileManager.default.removeItem(at: folders.bodyURL(sha: sha, ext: "jpg"))
         XCTAssertEqual(store.status(sha: sha), .loading, "the thumbnail here")
-        store.setRow(MediaFixtures.sha(6), MediaRow(phase: .missing, use: .photo, fetchAttempt: 1))
+        store.setRow(MediaFixtures.sha(6), MediaRow(phase: .missing, use: .photo, fetchAttempt: 5, emptySince: 1, notInCloud: true))
         XCTAssertEqual(store.status(sha: MediaFixtures.sha(6)), .missingInCloud)
+        store.setRow(MediaFixtures.sha(8), MediaRow(phase: .missing, use: .photo, fetchAttempt: 4, emptySince: 1))
+        XCTAssertEqual(store.status(sha: MediaFixtures.sha(8)), .notArrived, "asked, but its body may follow its page")
         store.setRow(MediaFixtures.sha(7), MediaRow(phase: .missing, use: .photo, fetchAttempt: 0))
         XCTAssertEqual(store.status(sha: MediaFixtures.sha(7)), .notArrived, "not yet asked of iCloud")
     }
@@ -182,6 +189,68 @@ final class MediaStoreImageSourceTests: XCTestCase {
         }
         XCTAssertEqual(log.held, [true], "said once, with the picture in the cache")
         XCTAssertEqual(store.image(sha: sha, pixels: 300).map { max($0.width, $0.height) }, 300)
+    }
+
+    /// The words in the frame follow: `statusDidChange` when 「まだ届いていません」 becomes 「元の写真が iCloud にありません」 and
+    /// when a file comes, not when nothing a person can read changed.
+    func testTheStatusIsSaidWhenItChanges() async throws {
+        let folders = MediaFixtures.folders()
+        let store = MediaStore(folders: folders)
+        let sha = MediaFixtures.sha(11)
+        let log = StatusLog()
+        let observer = NotificationCenter.default.addObserver(forName: PaperItemImages.statusDidChange, object: store, queue: nil) { note in
+            MainActor.assumeIsolated {
+                guard (note.userInfo?[PaperItemImages.shaKey] as? String) == sha else { return }
+                log.said.append(store.status(sha: sha))
+            }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        XCTAssertEqual(MediaStore.statusDidChange, PaperItemImages.statusDidChange)
+        store.setRow(sha, MediaRow(phase: .missing, use: .photo))
+        store.setRow(sha, MediaRow(phase: .missing, use: .photo, fetchAttempt: 4, nextFetchAt: 9, emptySince: 1))
+        XCTAssertEqual(log.said, [], "an empty answer that changes no word")
+        store.setRow(sha, MediaRow(phase: .missing, use: .photo, fetchAttempt: 5, nextFetchAt: 9, emptySince: 1, notInCloud: true))
+        XCTAssertEqual(log.said, [.missingInCloud])
+        try FileManager.default.createDirectory(at: folders.media, withIntermediateDirectories: true)
+        let thumb = folders.media.deletingLastPathComponent().appendingPathComponent("thumb-\(UUID().uuidString).jpg")
+        try XCTUnwrap(PhotoImport.encode(MediaFixtures.image(width: 512, height: 384), type: "public.jpeg")).write(to: thumb)
+        try store.storeThumb(from: thumb, sha: sha)
+        XCTAssertEqual(log.said, [.missingInCloud, .loading])
+    }
+
+    /// A body that arrives without its thumbnail (or before it) is decoded for the frame that waits; a body that arrives for a
+    /// thumbnail standing in is said, so the paper asks again and gets the sharp picture.
+    func testABodyArrivingReachesThePaper() async throws {
+        let picture = MediaFixtures.image(width: 1_600, height: 1_200)
+        let data = try XCTUnwrap(PhotoImport.encode(picture, type: "public.jpeg"))
+        let sha = PhotoImport.sha256(data)
+        for thumbFirst in [false, true] {
+            let folders = MediaFixtures.folders()
+            let store = MediaStore(folders: folders)
+            try FileManager.default.createDirectory(at: folders.incoming, withIntermediateDirectories: true)
+            let log = ArrivalLog()
+            let observer = NotificationCenter.default.addObserver(forName: PaperItemImages.didArrive, object: store, queue: nil) { _ in log.count += 1 }
+            defer { NotificationCenter.default.removeObserver(observer) }
+            XCTAssertNil(store.image(sha: sha, pixels: 1_400))
+            if thumbFirst {
+                let thumb = folders.incoming.appendingPathComponent("thumb")
+                try XCTUnwrap(PhotoImport.encode(MediaFixtures.image(width: 512, height: 384), type: "public.jpeg")).write(to: thumb)
+                try store.storeThumb(from: thumb, sha: sha)
+                for _ in 0..<500 where log.count < 1 { try await Task.sleep(nanoseconds: 10_000_000) }
+                XCTAssertEqual(store.image(sha: sha, pixels: 1_400)?.width, 512, "the thumbnail stands in")
+            }
+            let before = log.count
+            let said = expectation(forNotification: PaperItemImages.statusDidChange, object: store) { note in
+                (note.userInfo?[PaperItemImages.shaKey] as? String) == sha
+            }
+            let body = folders.incoming.appendingPathComponent("body")
+            try data.write(to: body)
+            try store.storeBody(from: body, sha: sha)
+            await fulfillment(of: [said], timeout: 1)
+            if thumbFirst { XCTAssertNil(store.image(sha: sha, pixels: 1_400), "asked again: decoded from the body now") }
+            for _ in 0..<500 where log.count <= before { try await Task.sleep(nanoseconds: 10_000_000) }
+            XCTAssertEqual(store.image(sha: sha, pixels: 1_400)?.width, 1_400, "thumbnail first: \(thumbFirst)")
+        }
     }
 
     /// A thumbnail nobody asked for is put in place and neither decoded nor said.
