@@ -992,6 +992,37 @@ final class MediaSyncTests: XCTestCase {
         }
     }
 
+    /// Pressed three times before the photo is in iCloud, and nobody touches the app after that: the empty answers used up none
+    /// of the waits, so the try that was planned finds it, in the wait that ran when the person pressed.
+    func testThreePressesPutNothingOff() async throws {
+        for trigger in [MediaSyncTrigger.tap, .foreground, .launch] {
+            let rig = MediaRig()
+            let sync = rig.start(holdsTimers: true)
+            let late = MediaFixtures.bodyData(7).sha
+            sync.pageArrived(MediaFixtures.page(page, photos: [late]))
+            await rig.settle()
+            await rig.pass(65)
+            XCTAssertEqual(rig.cloud.fetches.count, 4)
+            let row = try XCTUnwrap(rig.store.row(late))
+            for press in 1...3 {
+                await rig.pass(11)
+                await sync.syncNow(trigger)
+                await rig.settle()
+                XCTAssertEqual(rig.cloud.fetches.count, 4 + press, "asked at once")
+                XCTAssertEqual(rig.store.row(late), row, "\(trigger): the row stays as it was")
+                XCTAssertEqual(rig.store.status(sha: late), .notArrived)
+            }
+            XCTAssertEqual(rig.timers.left, [22])
+            _ = rig.remote(7)
+            await rig.pass(21)
+            XCTAssertFalse(rig.store.hasThumb(late))
+            await rig.pass(1)
+            XCTAssertTrue(rig.store.hasThumb(late), "\(trigger): found by itself 120 s after the page")
+            XCTAssertEqual(rig.cloud.fetches.count, 8)
+            XCTAssertEqual(rig.timers.left, [])
+        }
+    }
+
     /// One photo is asked for out of turn at most once in 10 s: a double press asks once, also while the first is out.
     func testADoublePressAsksOnce() async throws {
         let rig = MediaRig()
