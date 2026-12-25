@@ -4089,6 +4089,8 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # classes that 1.7 adds to Tests/TegakiCalendarTests all run in the quick lane: on the integrated tree the
       # lane finds 137 classes, 1.6.1's 113 and 1.7's 24, of the app's 167 (143 before 1.7). Every class 1.6.1's
       # lane found is still found; no other class name is met.
+      # 1.7 (the contract's ninth edition, §5.4): the lane also names PaperEventsOnItemsTests, by its whole name
+      # (the tests of the events drawn over the items, written after the lines above).
 ```
 
 ## N242 · job build-and-test · next step "Test TegakiKit (macOS)" (new step "The compat-span-17 fixtures the Kit writes (after a failed KitChecks)") · new in 1.7 D1
