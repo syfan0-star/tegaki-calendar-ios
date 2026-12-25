@@ -25,6 +25,8 @@ import XCTest
 /// 6. `month`: a long press on the PDF → its menu has 「開く」, 「表示するページ」 and 「削除」 (other rows may come: 1.8 adds one);
 ///    「表示するページ」 → the pages (`pdf.pages.grid`) → page 2 → the PDF's element still reads 「PDF、資料提出、3 ページ」 and its
 ///    value becomes 「2 ページ目を表示」 (`spoken.item.pdfPage`).
+/// 7. `day`: 「貼る」 → 「文字の札」 → the label sheet, 「キャンセル」, three times one after another (the walk of 1.7: once no sheet
+///    came, and the next press did nothing). The sheet is a sheet of this app, no picker.
 ///
 /// The items' elements are found by their identifiers (`item.<id>`, `ScreenshotItems.ID`) and, after a change gives an item a
 /// new id (a resize, an undo, a new page shown, a new label), by their spoken names and frames. Photos are attached only when a
@@ -68,6 +70,9 @@ final class ItemsUITests: XCTestCase {
         static let pageTwo = "pdf.pages.page.2"
         static let sage = "label.sheet.color.sage"
         static let paste = "label.sheet.add"
+        static let cancel = "label.sheet.cancel"
+        static let toolbarPaste = "toolbar.paste"
+        static let toolbarPasteLabel = "toolbar.paste.label"
     }
 
     /// The long press's hold (s): over the app's press (0.5 s; 0.7 s with 「指でも書く」, the iPhone's default) by 0.1 s (§5.5).
@@ -310,6 +315,30 @@ final class ItemsUITests: XCTestCase {
         log("\(name): the PDF now reads 「\(after.label)」, value 「\((after.value as? String) ?? "none")」 (\(after.identifier))")
         XCTAssertEqual(after.label, Words.pdf, "\(name): the PDF's name is still 「\(Words.pdf)」")
         XCTAssertEqual(after.value as? String, Words.pageTwo, "\(name): the value is 「\(Words.pageTwo)」")
+    }
+
+    // MARK: - 7. The label sheet from the menu
+
+    /// 7 (`day`): 「貼る」 → 「文字の札」 brings the label sheet every time.
+    func testTheMenuBringsTheLabelSheetEveryTime() {
+        continueAfterFailure = false
+        let name = "7 the menu's label"
+        let app = launch("day", page: "day", name)
+        defer { app.terminate() }
+        let button = app.buttons.matching(identifier: Ids.toolbarPaste).firstMatch
+        guard button.waitForExistence(timeout: 30) else { return failWithTree(app, "\(name): 「貼る」 on the bar") }
+        waitUntilResponsive(button)
+        for round in 1...3 {
+            button.tap()
+            let row = app.buttons.matching(identifier: Ids.toolbarPasteLabel).firstMatch
+            guard row.waitForExistence(timeout: 10) else { return failWithTree(app, "\(name): 「文字の札」 in the menu, round \(round)") }
+            row.tap()
+            let cancel = app.buttons.matching(identifier: Ids.cancel).firstMatch
+            guard cancel.waitForExistence(timeout: 10) else { return failWithTree(app, "\(name): the label sheet, round \(round)") }
+            log("\(name): round \(round), the sheet is up")
+            cancel.tap()
+            XCTAssertTrue(waitUntilGone(cancel, timeout: 15), "\(name): 「キャンセル」 closes the sheet, round \(round)")
+        }
     }
 
     // MARK: - Launching and finding

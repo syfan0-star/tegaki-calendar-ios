@@ -29,6 +29,7 @@ final class PasteMenuTests: XCTestCase {
     func testTheRefusalsWords() {
         XCTAssertEqual(PasteRefusal.yearPage.toastText, "年のページには貼れません。日・週・月のページで貼ってください")
         XCTAssertEqual(PasteRefusal.full.toastText, "このページにはこれ以上貼れません（30 個まで）")
+        XCTAssertEqual(PasteRefusal.importing.toastText, "取り込んでいます…", "the paste before is on its way")
         XCTAssertNil(PasteRefusal.readOnly.toastText, "read only: the screen's blocked(.draw), no new words")
         XCTAssertEqual(PasteRefusal.gatedAction, .draw, "§3.14: paste is drawing")
     }

@@ -50,6 +50,8 @@ enum PasteRefusal: Equatable, Sendable {
     case readOnly
     /// The page holds `PaperItems.maxPerPage` items: 「このページにはこれ以上貼れません（30 個まで）」 (`paste.full`).
     case full
+    /// The paste before is still on its way: 「取り込んでいます…」 (`import.progress.reading`).
+    case importing
 
     /// The operation the subscription gates for a paste (§3.14: paste is drawing).
     static let gatedAction: GatedAction = .draw
@@ -59,6 +61,7 @@ enum PasteRefusal: Equatable, Sendable {
         switch self {
         case .yearPage: return L.text("paste.yearRefused")
         case .full: return L.text("paste.full")
+        case .importing: return L.text("import.progress.reading")
         case .readOnly: return nil
         }
     }
@@ -212,6 +215,9 @@ struct PasteMenuButton: View {
     var onChoose: (PasteChoice) -> Void
     /// The menu is shown: the screen's state when it passes one (a photo can open it), else the button's own.
     var menuShown: Binding<Bool>?
+    /// The paste before is still on its way: a turning wheel stands in the face's place, a press says so (`press` refuses with
+    /// `.importing`).
+    var busy: Bool
     /// The face `ToolbarView` draws (`withFace`); nothing until then.
     private(set) var face = AnyView(EmptyView())
 
@@ -226,11 +232,12 @@ struct PasteMenuButton: View {
     static var hint: String { L.text("toolbar.paste.hint") }
 
     init(press: @escaping () -> PastePress, onRefused: @escaping (PasteRefusal) -> Void,
-         onChoose: @escaping (PasteChoice) -> Void, menuShown: Binding<Bool>? = nil) {
+         onChoose: @escaping (PasteChoice) -> Void, menuShown: Binding<Bool>? = nil, busy: Bool = false) {
         self.press = press
         self.onRefused = onRefused
         self.onChoose = onChoose
         self.menuShown = menuShown
+        self.busy = busy
     }
 
     /// The same button drawn with `face` (the toolbar's face of a tool button).
@@ -247,9 +254,18 @@ struct PasteMenuButton: View {
     var body: some View {
         Button(action: pressed) {
             face
+                .opacity(busy ? 0 : 1)
+                .overlay {
+                    if busy {
+                        PasteBusyWheel()
+                    }
+                }
+                // The hidden face takes no touch of its own.
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Self.title)
+        .accessibilityValue(busy ? L.text("import.progress.reading") : "")
         .accessibilityHint(Self.hint)
         .accessibilityIdentifier(Self.identifier)
         .confirmationDialog(Self.title, isPresented: shown, titleVisibility: .hidden) {
@@ -261,11 +277,38 @@ struct PasteMenuButton: View {
         }
     }
 
+    /// Returns once the menu has left the screen, after `least` s at the earliest. A sheet or a picker asked for while the menu
+    /// still comes up or closes is refused by UIKit or goes with it, and the photo picker then comes no more. After `most` s it
+    /// returns whatever lies there.
+    @MainActor
+    static func menuHasGone(least: Double, most: Double = 3) async {
+        let deadline = Date().addingTimeInterval(most)
+        try? await Task.sleep(for: .seconds(least))
+        var free = 0
+        while free < 2, Date() < deadline {
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+            let window = scene?.windows.first(where: \.isKeyWindow) ?? scene?.windows.first
+            free = window?.rootViewController?.presentedViewController == nil ? free + 1 : 0
+            try? await Task.sleep(for: .milliseconds(30))
+        }
+    }
+
     /// A press: the menu, or the refusal (no menu).
     private func pressed() {
         switch press() {
         case .menu:
-            shown.wrappedValue = true
+            guard shown.wrappedValue else {
+                shown.wrappedValue = true
+                return
+            }
+            // The button was reached, so no menu lies over the screen: one that still counts as shown is not there. Setting true
+            // again would do nothing.
+            shown.wrappedValue = false
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(50))
+                shown.wrappedValue = true
+            }
         case .refuse(let refusal):
             onRefused(refusal)
         }
@@ -291,6 +334,8 @@ struct PastePickers: ViewModifier {
     @Binding var shown: PasteChoice?
     /// How many more items fit on the target page now (`PaperItems.room`): the photos beyond it are not loaded.
     var room: () -> Int
+    /// Photos were chosen and are being handed over; `onPicked` always follows.
+    var onPicking: () -> Void
     var onPicked: (PastePick) -> Void
     /// The file picker failed (not a cancel).
     var onFailed: (Error) -> Void
@@ -337,6 +382,7 @@ struct PastePickers: ViewModifier {
         selection = []
         let split = PasteMenuLogic.split(picked: items.count, room: room())
         let report = onPicked
+        onPicking()
         Task { @MainActor in
             var files: [PasteFile] = []
             var failed = 0
@@ -354,9 +400,9 @@ struct PastePickers: ViewModifier {
 
 extension View {
     /// 「貼る」's photo and file pickers (`PastePickers`).
-    func pastePickers(shown: Binding<PasteChoice?>, room: @escaping () -> Int, onPicked: @escaping (PastePick) -> Void,
-                      onFailed: @escaping (Error) -> Void) -> some View {
-        modifier(PastePickers(shown: shown, room: room, onPicked: onPicked, onFailed: onFailed))
+    func pastePickers(shown: Binding<PasteChoice?>, room: @escaping () -> Int, onPicking: @escaping () -> Void = {},
+                      onPicked: @escaping (PastePick) -> Void, onFailed: @escaping (Error) -> Void) -> some View {
+        modifier(PastePickers(shown: shown, room: room, onPicking: onPicking, onPicked: onPicked, onFailed: onFailed))
     }
 }
 

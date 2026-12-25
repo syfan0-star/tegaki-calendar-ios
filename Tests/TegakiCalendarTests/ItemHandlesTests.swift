@@ -78,6 +78,29 @@ final class ItemHandlesTests: XCTestCase {
         }
     }
 
+    /// An item scrolled past the top of the canvas (the view is as big as the canvas): its ring and dots do not reach over the
+    /// date row that stands still above it, and a touch up there is not theirs.
+    func testNothingIsDrawnOrTouchedOutsideTheCanvas() throws {
+        let window = UIView(frame: CGRect(x: 0, y: 0, width: 300, height: 300))
+        window.backgroundColor = .white
+        let view = ItemHandlesView.HandlesView(frame: CGRect(x: 0, y: 100, width: 300, height: 200))
+        window.addSubview(view)
+        view.configure(handles(frame: CGRect(x: 60, y: -40, width: 160, height: 120)))
+        window.layoutIfNeeded()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let picture = UIGraphicsImageRenderer(size: window.bounds.size, format: format).image { window.layer.render(in: $0.cgContext) }
+        let pixels = try XCTUnwrap(picture.cgImage?.dataProvider?.data) as Data
+        let row = try XCTUnwrap(picture.cgImage?.bytesPerRow)
+        func isWhite(rows: Range<Int>) -> Bool {
+            !rows.contains { y in (0..<300).contains { x in (0..<3).contains { pixels[y * row + x * 4 + $0] < 250 } } }
+        }
+        XCTAssertTrue(isWhite(rows: 0..<100), "nothing over the date row")
+        XCTAssertFalse(isWhite(rows: 100..<200), "the rest of the ring and its dots over the paper")
+        XCTAssertNil(view.hitTest(CGPoint(x: 60, y: -30), with: nil), "the top corner lies under the date row")
+        XCTAssertTrue(view.hitTest(CGPoint(x: 60, y: 82), with: nil) === view.handles[.bl])
+    }
+
     func testADragReportsItsCornerAndANewTriggerCancelsIt() async throws {
         let view = ItemHandlesView.HandlesView(frame: CGRect(x: 0, y: 0, width: 600, height: 600))
         var began: [ItemHandleCorner] = []

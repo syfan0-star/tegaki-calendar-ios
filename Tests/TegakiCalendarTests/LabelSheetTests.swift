@@ -8,11 +8,114 @@ import XCTest
 // label needs words, an open one unchanged writes nothing, read only only closes, the words stop at 1,000 characters, the
 // five colours in their order read by name, the three sizes — and the page chooser's: a tap on another page chooses it,
 // the page shown or a page outside the PDF chooses nothing, the cells' pictures are drawn one at a time in the order asked,
-// a cell that left before its turn is not drawn. The words are ja (`-testLanguage ja`).
+// a cell that left before its turn is not drawn. The words are ja (`-testLanguage ja`). And the sheet on the screen: one asked
+// for while something else still comes up comes all the same.
 
 @MainActor
 final class LabelSheetTests: XCTestCase {
     private let draft = LabelDraft(text: "駅で待ち合わせ", color: .sage, size: .large)
+
+    /// The items' sheets over a plain view (or `screen`) in a window of the test.
+    private func sheetRig(_ screen: ((PaperItemDragController) -> MenuAndSheets)? = nil) async throws
+        -> (controller: PaperItemDragController, host: UIViewController, window: UIWindow) {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let layout = ItemHitTests.dayLayout(14)
+        let controller = PaperItemDragController(board: PaperItemsBoard())
+        controller.layout = layout
+        controller.page = { InkPage(pageId: $0) }
+        controller.pasteTarget = {
+            PaperItemPasteTarget(pageId: layout.pageId, visible: CGRect(x: 0, y: 0, width: 800, height: 600), zoom: 1)
+        }
+        let view = screen.map { AnyView($0(controller)) } ?? AnyView(Color.white.modifier(PaperItemSheetsHook(controller: controller)))
+        let host = UIHostingController(rootView: view)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        try await Task.sleep(for: .seconds(0.3))
+        return (controller, host, window)
+    }
+
+    private func wait(_ seconds: TimeInterval = 20, until done: () -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(seconds)
+        while !done(), Date() < deadline { try await Task.sleep(for: .milliseconds(50)) }
+    }
+
+    /// The label sheet asked for while something else still comes up (the menu of 「貼る」, an alert): UIKit may refuse it, and the
+    /// view that asked brings no sheet any more. It comes all the same, without another press.
+    func testASheetRefusedByUIKitComesAllTheSame() async throws {
+        let (controller, host, window) = try await sheetRig()
+        defer { window.isHidden = true }
+        host.present(UIAlertController(title: "-", message: nil, preferredStyle: .alert), animated: true)
+        controller.newLabel()
+        try await wait { controller.sheetOnScreen != nil }
+        XCTAssertNotNil(controller.sheetOnScreen, "the label sheet is up")
+        controller.dismissPresentation()
+        host.dismiss(animated: false)
+        try await Task.sleep(for: .seconds(0.3))
+    }
+
+    /// 「貼る」's menu told to close while it still opens, and the label asked for at once: UIKit refuses the sheet, or it comes up on
+    /// the menu and goes with it (on the iPad 10 of 14 times before the fix). It comes and stays, without another press.
+    func testTheLabelSheetComesHoweverTheMenuCloses() async throws {
+        for opening in [0.02, 0.1, 0.25, 0.4] {
+            let menu = MenuState()
+            let (controller, _, window) = try await sheetRig { MenuAndSheets(menu: menu, controller: $0) }
+            menu.shown = true
+            try await Task.sleep(for: .seconds(opening))
+            menu.shown = false
+            controller.newLabel()
+            var since: Date?
+            try await wait {
+                since = controller.sheetOnScreen == nil ? nil : since ?? Date()
+                return since.map { Date().timeIntervalSince($0) > 0.8 } ?? false
+            }
+            XCTAssertNotNil(controller.sheetOnScreen, "the menu closed \(opening) s after it was opened")
+            XCTAssertNotNil(controller.presentation)
+            controller.dismissPresentation()
+            try await wait { controller.sheetOnScreen == nil }
+            window.isHidden = true
+        }
+    }
+
+    /// And once the menu has really left the screen the sheet comes at the first call, however late the menu was told to close.
+    func testAfterTheMenuHasGoneTheSheetComesAtOnce() async throws {
+        for opening in [0.05, 0.25, 0.4, 0.6] {
+            let menu = MenuState()
+            let (controller, _, window) = try await sheetRig { MenuAndSheets(menu: menu, controller: $0) }
+            menu.shown = true
+            try await Task.sleep(for: .seconds(opening))
+            menu.shown = false
+            await PasteMenuButton.menuHasGone(least: 0)
+            controller.newLabel()
+            try await wait { controller.sheetOnScreen != nil }
+            try await Task.sleep(for: .seconds(0.8))
+            XCTAssertNotNil(controller.sheetOnScreen, "the menu closed \(opening) s after it was opened")
+            XCTAssertEqual(controller.sheetHost, 0, "at the first call (\(opening) s)")
+            controller.dismissPresentation()
+            try await wait { controller.sheetOnScreen == nil }
+            window.isHidden = true
+        }
+    }
+
+    @MainActor
+    private final class MenuState: ObservableObject {
+        @Published var shown = false
+    }
+
+    /// As the screen lays them: the button with its menu, the sheets on a view behind.
+    private struct MenuAndSheets: View {
+        @ObservedObject var menu: MenuState
+        let controller: PaperItemDragController
+
+        var body: some View {
+            VStack {
+                Color.white
+                PasteMenuButton(press: { .menu }, onRefused: { _ in }, onChoose: { _ in }, menuShown: $menu.shown)
+                    .withFace(Color.gray.frame(width: 60, height: 44))
+            }
+            .background(Color.clear.modifier(PaperItemSheetsHook(controller: controller)))
+        }
+    }
 
     func testANewLabelNeedsWords() {
         XCTAssertEqual(LabelSheetLogic.commit(.new, initial: .new, mode: .new, readOnly: false), .none)

@@ -82,7 +82,7 @@ struct PaperItemOverlayHook: View {
                         .frame(width: proxy.size.width, height: proxy.size.height)
                         .allowsHitTesting(false)
                 }
-                if let geometry = controller.geometry, let selection = controller.selection {
+                if let geometry = controller.geometry, let selection = controller.selection, controller.sheetOnScreen == nil {
                     let frame = geometry.screenRect(paper: selection.rect)
                     if let from = controller.liftedFrom {
                         // The place it was taken from is covered, as a lifted event's (`EventDragOverlay`; the contract's
@@ -103,6 +103,10 @@ struct PaperItemOverlayHook: View {
                             .accessibilityHidden(true)
                     }
                     handles(frame)
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                }
+                if controller.importSign != nil {
+                    PaperImportWheelOnPaper(paper: controller.importSignPaper) { controller.importSignSeen($0) }
                         .frame(width: proxy.size.width, height: proxy.size.height)
                 }
                 if let geometry = controller.geometry, let menu = controller.menu, !controller.lifted {
@@ -169,6 +173,171 @@ struct PaperItemOverlayHook: View {
     private var spokenDeleteTitle: String {
         guard let placed = controller.spokenDelete else { return "" }
         return ItemAccessibility.label(placed.item, arrived: true)
+    }
+}
+
+// MARK: - A paste on its way (§3.19)
+
+/// The turning wheel of a paste on its way, over the paper and in the place of the paste button's face. It keeps its size at
+/// every text size, as the toolbar's icons do: at the largest text a wheel of its own size is as wide as the button.
+struct PasteBusyWheel: View {
+    var body: some View {
+        ProgressView()
+            .controlSize(.regular)
+            .tint(.primary)
+            .dynamicTypeSize(.large)
+    }
+}
+
+/// The small sign at the place a paste will get while its import takes longer than a moment (`PaperItemDragController.importSign`):
+/// a turning wheel on the menus' material. It takes no touch, so the person writes on under it; VoiceOver hears the words once
+/// (the controller says them) and finds them here.
+struct PaperImportWheel: View {
+    static let side: CGFloat = 44
+    static let identifier = "paste.importing"
+
+    var body: some View {
+        PasteBusyWheel()
+            .frame(width: Self.side, height: Self.side)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.08))
+            )
+            .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(L.text("import.progress.reading"))
+            .accessibilityIdentifier(Self.identifier)
+    }
+}
+
+/// The wheel over the canvas, in the middle of the place the paste will get (`paper`, the canvas's paper units). The canvas tells
+/// the screen its scroll and zoom only while something is selected on it, so this view reads the canvas itself, once a frame
+/// while the wheel is up. `seen`: whether that place is on the screen (else the screen shows `PaperImportNotice`).
+struct PaperImportWheelOnPaper: View {
+    var paper: CGPoint?
+    var seen: (Bool) -> Void
+    /// The wheel's middle; nil: not on the screen (or not read yet).
+    @State private var place: CGPoint?
+
+    var body: some View {
+        ZStack {
+            PaperImportFollower(paper: paper) { now in
+                if place != now { place = now }
+                seen(now != nil)
+            }
+            if let place {
+                PaperImportWheel().position(place)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    /// The wheel's middle over the canvas (`bounds`) for the paper point `paper`; nil when the wheel would not be wholly on it.
+    static func wheelPlace(_ paper: CGPoint?, geometry: EventOverlayGeometry?, in bounds: CGRect) -> CGPoint? {
+        guard let paper, let geometry else { return nil }
+        let point = geometry.screenPoint(paper: paper)
+        let half = PaperImportWheel.side / 2
+        return bounds.insetBy(dx: half, dy: half).contains(point) ? point : nil
+    }
+}
+
+/// An empty view over the canvas that tells where the paper point `paper` lies on it, whenever that changed (and once at first).
+private struct PaperImportFollower: UIViewRepresentable {
+    var paper: CGPoint?
+    var moved: (CGPoint?) -> Void
+
+    final class Follower: UIView {
+        var paper: CGPoint?
+        var moved: ((CGPoint?) -> Void)?
+        private weak var canvas: PKCanvasView?
+        private var link: CADisplayLink?
+        private var told: CGPoint??
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            link?.invalidate()
+            link = nil
+            guard window != nil else { return }
+            let link = CADisplayLink(target: self, selector: #selector(look))
+            link.add(to: .main, forMode: .common)
+            self.link = link
+        }
+
+        @objc private func look() {
+            if canvas?.window == nil { canvas = PaperSeen.canvas() }
+            var geometry: EventOverlayGeometry?
+            if let canvas {
+                geometry = EventOverlayGeometry(canvasOrigin: canvas.convert(canvas.bounds.origin, to: self), offset: canvas.contentOffset,
+                                                zoom: canvas.zoomScale, original: nil)
+            }
+            let now = PaperImportWheelOnPaper.wheelPlace(paper, geometry: geometry, in: bounds)
+            if let told, told == now { return }
+            told = .some(now)
+            moved?(now)
+        }
+    }
+
+    func makeUIView(context: Context) -> Follower {
+        let view = Follower()
+        view.isUserInteractionEnabled = false
+        view.isAccessibilityElement = false
+        view.paper = paper
+        view.moved = moved
+        return view
+    }
+
+    func updateUIView(_ view: Follower, context: Context) {
+        view.paper = paper
+        view.moved = moved
+    }
+
+    /// The display link holds its view: it ends with it.
+    static func dismantleUIView(_ view: Follower, coordinator: ()) {
+        view.removeFromSuperview()
+        view.moved = nil
+    }
+}
+
+/// The same with its words (「取り込んでいます…」) at the bottom, where the notices appear: the place of the paste is not on the
+/// screen (scrolled away, or not known yet). `overToast`: a notice stands there too, this one goes above it.
+struct PaperImportNotice: View {
+    var shown: Bool
+    var overToast: Bool
+
+    /// Clear of a notice of one line below it (pt).
+    static let toastRoom: CGFloat = 48
+
+    var body: some View {
+        ZStack {
+            if shown {
+                HStack(spacing: 8) {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(.primary)
+                    Text(L.text("import.progress.reading"))
+                        .font(.subheadline)
+                        .foregroundStyle(.primary)
+                        .lineLimit(2)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(.regularMaterial, in: Capsule())
+                .overlay(
+                    Capsule()
+                        .strokeBorder(Color.primary.opacity(0.08))
+                )
+                .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+                .padding(.horizontal, 16)
+                .padding(.bottom, overToast ? Self.toastRoom : 0)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(L.text("import.progress.reading"))
+                .accessibilityIdentifier(PaperImportWheel.identifier)
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: shown)
+        .allowsHitTesting(false)
     }
 }
 
@@ -284,6 +453,38 @@ struct PaperItemLiftedCopy: View {
 
 // MARK: - The sheets
 
+/// Tells when the sheet it lies in comes on the screen and leaves it: the window of its view. (`onAppear` comes also for a sheet
+/// that UIKit has refused, which is on no screen.)
+struct PaperItemSheetPresence: UIViewRepresentable {
+    var changed: (Bool) -> Void
+
+    final class Presence: UIView {
+        var changed: ((Bool) -> Void)?
+        private var shown = false
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard shown != (window != nil) else { return }
+            shown = window != nil
+            // Not during SwiftUI's own update of the views.
+            let shown = shown
+            DispatchQueue.main.async { [changed] in changed?(shown) }
+        }
+    }
+
+    func makeUIView(context: Context) -> Presence {
+        let view = Presence()
+        view.isUserInteractionEnabled = false
+        view.isAccessibilityElement = false
+        view.changed = changed
+        return view
+    }
+
+    func updateUIView(_ view: Presence, context: Context) {
+        view.changed = changed
+    }
+}
+
 /// The sheets of the items (`controller.presentation`): `.preview` → `ItemPreview` (Quick Look), `.label` → `LabelSheet` (its
 /// 「貼る」 → `controller.pasteLabel(_:)`, its 「完了」 → `controller.editLabel(pageId:item:draft:)`), `.pages` →
 /// `PDFPageChooser` (`controller.choosePage(_:pageId:item:)`); every close → `controller.dismissPresentation()`.
@@ -292,8 +493,19 @@ struct PaperItemSheetsHook: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: presented) { presentation in
-                PaperItemSheet(presentation: presentation, controller: controller)
+            .background {
+                Color.clear
+                    .sheet(item: presented) { presentation in
+                        PaperItemSheet(presentation: presentation, controller: controller)
+                            .background(PaperItemSheetPresence { shown in
+                                if shown {
+                                    controller.presentationAppeared(presentation.id)
+                                } else {
+                                    controller.presentationGone(presentation.id)
+                                }
+                            })
+                    }
+                    .id(controller.sheetHost)
             }
     }
 

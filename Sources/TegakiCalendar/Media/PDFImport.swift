@@ -10,16 +10,17 @@ import PDFKit
 // An untrusted PDF is parsed only here: when it is pasted and when the page shown is changed, before anything is saved,
 // off the main actor. The picture is drawn into a fixed 2,048 px `CGContext` (the memory is the pixels', not the page
 // size's). Each page drawn is timed: over 10 s it is given up (「この PDF は貼れません」). Drawing cannot be stopped
-// half-way, so the clock is read after each page; the caller shows the same frame and spinner as for photos once 1 s
-// has passed (`slowAfter`). Other devices only ever receive the pictures. Opening the PDF is Quick Look's.
+// half-way, so the clock is read after each page; the caller shows the same turning wheel as for photos once a
+// moment has passed (`slowAfter`). Other devices only ever receive the pictures. Opening the PDF is Quick Look's.
 
 enum PDFImport {
     /// The largest PDF (MP-4: 24.96 MB was refused, MP-5: 21.9 MB).
     static let maxBytes: Int64 = 20 * 1_048_576
     /// One page may take this long to draw; over it the PDF is refused.
     static let pageSeconds: TimeInterval = 10
-    /// After this long the caller shows the frame and the spinner on the paper (0q-66: by time, not by page size).
-    static let slowAfter: TimeInterval = 1
+    /// After this long an import, a photo's as a PDF's, shows the turning wheel where the paste will lie (0q-66: by time, not by
+    /// page size): long enough that a quick one shows none, short enough that nobody pastes again because nothing is seen.
+    static let slowAfter: TimeInterval = 0.4
     /// The page picture's long side.
     static let pictureSide: CGFloat = 2_048
     /// The thumbnails of 「表示するページ」's grid.
