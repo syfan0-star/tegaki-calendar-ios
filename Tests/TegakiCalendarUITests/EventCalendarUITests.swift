@@ -9,7 +9,12 @@ import XCTest
 /// 2. `--screenshot-calendar repeating`: the row says that every occurrence changes, 「保存」 asks with 「すべての回を移す」 and
 ///    without 「この回だけ」 and 「以降すべて」; 「キャンセル」 there writes nothing and keeps the sheet; going on writes it.
 /// 3. `read-only` and `invited`: the row only shows the calendar (no button).
-/// 4. The list goes back without a choice and the open date editor is still the one open (docs/R1_6_1_CONTRACT.md §3.2).
+/// 4. The list goes back without a choice and the open date editor is still the one open (docs/R1_6_1_CONTRACT.md §3.2);
+///    after a choice it is too, but the row 「カレンダー」 is what the sheet shows (on the iPad's card the row was out of sight).
+/// 5. `gone`: a save that is refused after it was asked for: its red text, the sheet's last row, comes into sight by itself,
+///    and again when the same save is refused again.
+/// 6. `repeating-accounts`: the calendar of another account with another change is refused before any question, in sight under
+///    the 「繰り返し」 rows; the calendar alone goes on as in 2.
 ///
 /// Nothing is typed. The steps are the `event-calendar UI:` lines; photos are kept only when a test fails.
 @MainActor
@@ -27,6 +32,10 @@ final class EventCalendarUITests: XCTestCase {
         static let this = "この回だけ"                      // recurrence.thisEvent
         static let future = "以降すべて"                    // recurrence.futureEvents
         static let sentence = "カレンダーは、前の回も含めて、すべての回で変わります。"   // recurrence.message.calendar
+        static let personal = "個人"                      // demo.calendar.personal
+        static let allDay = "終日"                        // event.allDay
+        static let gone = "登録先のカレンダーが見つかりません"   // event.error.calendarNotFound
+        static let alone = "カレンダーだけを変えて保存してください"   // a part of event.error.calendarAlone
     }
 
     // MARK: - 1. One event
@@ -62,13 +71,13 @@ final class EventCalendarUITests: XCTestCase {
         openEvent(app, name)
         XCTAssertFalse(text(app, containing: Words.sentence).exists, "\(name): nothing before the change")
         choose(app, from: Words.family, to: Words.work, name)
-        XCTAssertTrue(reveal(app, text(app, containing: Words.sentence)), "\(name): the sentence under the row")
+        XCTAssertTrue(waitUntilHittable(text(app, containing: Words.sentence), timeout: 5), "\(name): the sentence under the row, in sight")
 
         app.buttons[Words.save].tap()
         XCTAssertTrue(app.buttons[Words.all].waitForExistence(timeout: 10), "\(name): 「\(Words.all)」 is offered")
         XCTAssertFalse(app.buttons[Words.this].exists, "\(name): 「\(Words.this)」 is not")
         XCTAssertFalse(app.buttons[Words.future].exists, "\(name): 「\(Words.future)」 is not")
-        dismissQuestion(app, name)
+        dismissQuestion(app, Words.all, name)
         XCTAssertTrue(row(app, Words.work).exists, "\(name): the sheet stays with the choice")
 
         app.buttons[Words.save].tap()
@@ -121,7 +130,65 @@ final class EventCalendarUITests: XCTestCase {
         checkEndDayIsOpen(app, "\(name): back without a choice")
 
         choose(app, from: Words.family, to: Words.work, name)
+        Thread.sleep(forTimeInterval: 2.5) // longer than the settling of the open editor's scroll (`EventDateSettle.window`)
+        XCTAssertTrue(row(app, Words.work).isHittable, "\(name): the row stays in sight")
         checkEndDayIsOpen(app, "\(name): back with a choice")
+    }
+
+    // MARK: - 5. A refused save
+
+    func testARefusedSaveShowsItsRedText() {
+        continueAfterFailure = false
+        let name = "5 refused"
+        let app = launch(["--screenshot-calendar", "gone"], name)
+        defer { app.terminate() }
+        openEvent(app, name)
+        choose(app, from: Words.family, to: Words.work, name)
+        for time in ["the first time", "again"] {
+            app.buttons[Words.save].tap()
+            let red = text(app, containing: Words.gone)
+            XCTAssertTrue(waitUntilHittable(red, timeout: 10), "\(name): the red text is in sight by itself, \(time)")
+            XCTAssertTrue(app.buttons[Words.save].exists, "\(name): the sheet stays")
+            log("\(name): \(time) at \(red.frame)")
+            drag(app, up: true)
+            drag(app, up: true)
+        }
+        app.buttons[Words.cancel].tap()
+        XCTAssertTrue(waitUntilGone(app.buttons[Words.cancel]), "\(name): closed")
+    }
+
+    // MARK: - 6. Another account
+
+    func testASeriesGoesToAnotherAccountWithItsCalendarAlone() {
+        continueAfterFailure = false
+        let name = "6 another account"
+        let app = launch(["--screenshot-calendar", "repeating-accounts"], name)
+        defer { app.terminate() }
+        openEvent(app, name)
+        choose(app, from: Words.family, to: Words.personal, name)
+        app.buttons[Words.save].tap()
+        XCTAssertTrue(app.buttons[Words.all].waitForExistence(timeout: 10), "\(name): the calendar alone goes on")
+        dismissQuestion(app, Words.all, name)
+
+        switchAllDayOff(app, name)
+        app.buttons[Words.save].tap()
+        let red = text(app, containing: Words.alone)
+        XCTAssertTrue(waitUntilHittable(red, timeout: 10), "\(name): refused, in sight")
+        for answer in [Words.this, Words.future, Words.all] {
+            XCTAssertFalse(app.buttons[answer].exists, "\(name): 「\(answer)」 is not asked")
+        }
+        log("\(name): at \(red.frame)")
+
+        choose(app, from: Words.personal, to: Words.work, name)
+        XCTAssertTrue(waitUntilGone(red), "\(name): with another calendar the red text goes")
+        app.buttons[Words.save].tap()
+        XCTAssertTrue(app.buttons[Words.this].waitForExistence(timeout: 10), "\(name): within the account the other change is asked about")
+        XCTAssertTrue(app.buttons[Words.future].exists, "\(name): with both answers")
+        dismissQuestion(app, Words.this, name)
+
+        choose(app, from: Words.work, to: Words.personal, name)
+        app.buttons[Words.save].tap()
+        XCTAssertTrue(waitUntilHittable(red, timeout: 10), "\(name): refused again, in sight again")
     }
 
     /// 「終了」's calendar is the one open editor, and its row is above it (scrolled into sight).
@@ -185,20 +252,30 @@ final class EventCalendarUITests: XCTestCase {
         }
         line.tap()
         XCTAssertTrue(app.buttons[Words.save].waitForExistence(timeout: 10), "\(name): back on the sheet")
-        // With a date editor open the sheet comes back to that editor, so the row may be under the fold.
-        XCTAssertTrue(reveal(app, row(app, new)), "\(name): the row shows 「\(new)」")
+        XCTAssertTrue(waitUntilHittable(row(app, new), timeout: 5), "\(name): the row shows 「\(new)」, in sight without a drag")
         log("\(name): \(old) -> \(new)")
     }
 
+    /// Presses the switch 「終日」 at its own end of the row (its middle does not always switch) until it is off.
+    private func switchAllDayOff(_ app: XCUIApplication, _ name: String) {
+        let element = app.switches.matching(NSPredicate(format: "label == %@", Words.allDay)).firstMatch
+        XCTAssertTrue(reveal(app, element, up: true), "\(name): 「\(Words.allDay)」")
+        for _ in 0..<3 where element.value as? String != "0" {
+            element.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -28, dy: 0)).tap()
+            Thread.sleep(forTimeInterval: 0.7)
+        }
+        XCTAssertEqual(element.value as? String, "0", "\(name): 「\(Words.allDay)」 is off")
+    }
+
     /// Closes the question without an answer: its 「キャンセル」 where it has one, else a tap beside it, on the sheet's title.
-    private func dismissQuestion(_ app: XCUIApplication, _ name: String) {
+    private func dismissQuestion(_ app: XCUIApplication, _ answer: String, _ name: String) {
         let cancel = app.sheets.buttons[Words.cancel]
         if cancel.exists {
             cancel.tap()
         } else {
             app.navigationBars.staticTexts[Words.title].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
-        XCTAssertTrue(waitUntilGone(app.buttons[Words.all]), "\(name): the question is gone")
+        XCTAssertTrue(waitUntilGone(app.buttons[answer]), "\(name): the question is gone")
         XCTAssertTrue(app.buttons[Words.save].exists, "\(name): the sheet is still there")
     }
 
@@ -207,14 +284,19 @@ final class EventCalendarUITests: XCTestCase {
         for drag in 0...3 {
             if element.waitForExistence(timeout: drag == 0 ? 5 : 1), element.isHittable { return true }
             guard drag < 3 else { break }
-            let form = app.collectionViews.firstMatch
-            let area = form.exists ? form : app
-            area.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: up ? 0.45 : 0.8))
-                .press(forDuration: 0.05, thenDragTo: area.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: up ? 0.8 : 0.45)))
-            Thread.sleep(forTimeInterval: 0.6)
+            self.drag(app, up: up)
         }
         log("not in sight: \(app.debugDescription)")
         return false
+    }
+
+    /// One short drag of the form, in its left margin.
+    private func drag(_ app: XCUIApplication, up: Bool) {
+        let form = app.collectionViews.firstMatch
+        let area = form.exists ? form : app
+        area.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: up ? 0.45 : 0.8))
+            .press(forDuration: 0.05, thenDragTo: area.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: up ? 0.8 : 0.45)))
+        Thread.sleep(forTimeInterval: 0.6)
     }
 
     /// The number of events in the demo book (`events.state`: "count=<n>;…").
