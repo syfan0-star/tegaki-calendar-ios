@@ -560,7 +560,7 @@ final class EventKitService {
     /// (`EventMoveRules.checkMove`: gone → `.eventNotFound`, changed → `EventMoveError.changedElsewhere`, a calendar that
     /// cannot be changed → `.readOnlyCalendar`, a new range not of one day → `.invalidRange`), then writes `startDate` and
     /// `endDate` only (`setTimes`) and saves once. A failed save `rollback()`s the object and throws `.failed`. Returns the
-    /// id after the write (`EventMoveRules.idAfterMove`); a new range equal to the current one writes nothing and returns
+    /// id after the write (`idAfterSave`); a new range equal to the current one writes nothing and returns
     /// `eventId`. When no event has exactly the id, the item decides (`EventMoveRules.noExactMatchError`): still stored →
     /// `changedElsewhere` (another device moved it, so its id changed), gone → `.eventNotFound`.
     func move(eventId: String, expected: EventFacts, start: Date, end: Date) throws -> String {
@@ -582,10 +582,18 @@ final class EventKitService {
             event.rollback()
             throw EventWriteError.failed(error.localizedDescription)
         }
-        let id = EventMoveRules.idAfterMove(current, writtenStart: start)
+        let id = Self.idAfterSave(of: event, before: current, start: start)
         fetched[eventId] = nil
         fetched[id] = event
         return id
+    }
+
+    /// The id the next reading gives `event`, just saved at `start` for this occurrence only (`before`: its facts before).
+    /// 1.7: EventKit makes an occurrence of a series an item of its own then, with another `calendarItemIdentifier`; the
+    /// saved object has it already, and its `occurrenceDate` stays (measured, iOS 27.2 and 27.3). Any other event keeps its
+    /// item, and its id follows its start (`EventMoveRules.idAfterMove`).
+    static func idAfterSave(of event: EKEvent, before: EventFacts, start: Date) -> String {
+        before.recurring ? layoutId(for: event) : EventMoveRules.idAfterMove(before, writtenStart: start)
     }
 
     /// The test seam of `move` (E-3): writes `start` and `end` into `event` and nothing else — no trimming, no calendar, no
