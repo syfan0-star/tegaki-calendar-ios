@@ -18,27 +18,48 @@ final class WideEraseUITests: XCTestCase {
     func testOneSweepTakesAllLinesOfTheMonth() throws { try sweep(page: "month") }
     func testOneSweepTakesAllLinesOfTheYear() throws { try sweep(page: "year") }
 
+    /// The lines stand over a photo and a text label (the row of the 24th of `--screenshot-items month`, its photo and the label two days
+    /// on): the sweep, ↶ and ↷ are the lines' alone. The photo and the label stay where they are, nothing opens and nothing is selected.
+    func testOneSweepOverAPhotoAndALabelTakesTheLinesOnly() throws {
+        let ids = ["item.17a00000-0000-4000-8000-000000000002", "item.17a00000-0000-4000-8000-000000000005"]
+        func items(_ app: XCUIApplication) -> [XCUIElement] { ids.map { app.descendants(matching: .any).matching(identifier: $0).firstMatch } }
+        var before: [CGRect] = []
+        try sweep(page: "month", month: "2028-02", extra: ["--screenshot-items", "month"], over: { app in
+            for item in items(app) { XCTAssertTrue(item.waitForExistence(timeout: 30), "month: \(item)") }
+            before = items(app).map(\.frame)
+            return CGPoint(x: (before[0].midX + before[1].midX) / 2, y: before[1].midY)
+        }, after: { app, step in
+            XCTAssertEqual(items(app).map { $0.exists ? $0.frame : .null }, before, "month: the photo and the label stay, \(step)")
+            XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "item.preview").firstMatch.exists, "month: no big view, \(step)")
+            XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'item.handle.'")).count, 0, "month: nothing selected, \(step)")
+        })
+    }
+
     /// 20 lines that are all of a page were enough for the loss.
     private let count = 24
     /// Between two lines (pt), and from a line's middle to its end: longer than a tap may move, or the week, month and year pages
     /// would take a line for a tap.
     private let gap: CGFloat = 9, half: CGFloat = 32
 
-    private func sweep(page: String) throws {
+    /// `over`: the middle of the lines where it is not the page's own; `after`: what else holds after each step.
+    private func sweep(page: String, month: String = "2026-10", extra: [String] = [], over: ((XCUIApplication) -> CGPoint)? = nil,
+                       after: (XCUIApplication, String) -> Void = { _, _ in }) throws {
         continueAfterFailure = false
         if let missing = TouchSynthesizer.missing { throw XCTSkip("XCTest's event synthesiser is missing \(missing)") }
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["--screenshot-mode", "--screenshot-month", "2026-10", "--screenshot-page", page, "--screenshot-span", "on",
+        app.launchArguments = ["--screenshot-mode", "--screenshot-month", month, "--screenshot-page", page, "--screenshot-span", "on",
                                "--screenshot-empty", "--screenshot-probe", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP",
-                               "-allowFingerDrawing", "YES", "-allowFingerDrawingChosen", "YES"]
+                               "-allowFingerDrawing", "YES", "-allowFingerDrawingChosen", "YES"] + extra
         app.launch()
         let canvas = app.descendants(matching: .any).matching(identifier: "ink-canvas").firstMatch
         XCTAssertTrue(canvas.waitForExistence(timeout: 60), "\(page): the canvas's probe")
         XCTAssertTrue(wait(canvas, 20) { $0("page").hasPrefix("span") && $0("ink") == "0" }, "\(page): joined pages, no line (\(raw(canvas)))")
         Thread.sleep(forTimeInterval: 1.5)
 
-        let frame = canvas.frame, left = frame.midX - gap * CGFloat(count - 1) / 2, middle = frame.midY
+        let frame = canvas.frame, room = gap * CGFloat(count - 1) / 2, place = over?(app) ?? CGPoint(x: frame.midX, y: frame.midY)
+        // Beside the place asked for where the sweep would leave the canvas.
+        let left = min(max(place.x, frame.minX + room + 20), frame.maxX - room - 20) - room, middle = place.y
         app.buttons["ペン"].firstMatch.tap()
         let lines = (0..<count).map { i -> TouchSynthesizer.Path in
             let x = left + gap * CGFloat(i)
@@ -55,14 +76,17 @@ final class WideEraseUITests: XCTestCase {
                    withVelocity: 160, thenHoldForDuration: 0.05)
         // Well after the canvas would have put refused lines back (0.3 s after the lift).
         Thread.sleep(forTimeInterval: 2)
-        print("wide-erase UI: \(page) swept \(raw(canvas))")
+        print("wide-erase UI: \(page)\(extra.isEmpty ? "" : " over items") swept \(raw(canvas))")
         XCTAssertTrue(wait(canvas, 5) { $0("ink") == "0" && $0("pk") == "0" }, "\(page): every line the eraser went over is gone (\(raw(canvas)))")
+        after(app, "after the sweep")
 
         // One sweep is one ↶, and one ↷.
         app.buttons["元に戻す"].firstMatch.tap()
         XCTAssertTrue(wait(canvas, 10) { $0("ink") == "\(self.count)" && $0("pk") == "\(self.count)" }, "\(page): ↶ brings all of them back (\(raw(canvas)))")
+        after(app, "after ↶")
         app.buttons["やり直す"].firstMatch.tap()
         XCTAssertTrue(wait(canvas, 10) { $0("ink") == "0" && $0("pk") == "0" }, "\(page): ↷ takes them again (\(raw(canvas)))")
+        after(app, "after ↷")
     }
 
     private func raw(_ canvas: XCUIElement) -> String { canvas.value as? String ?? "-" }

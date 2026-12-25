@@ -562,6 +562,65 @@ final class PaperEventsOnItemsTests: XCTestCase {
         XCTAssertEqual(view.itemStage?.pieces.count, 0)
     }
 
+    /// An event on a dark photo is given another calendar in its sheet, nothing else (`DemoEventBook.update`, as the event store
+    /// writes it): its picture is made once more, in the new calendar's colour, for the paper and for the canvas, the picture of
+    /// the event on the other photo stays, and the page looks as one made anew. Given a calendar that is not shown, it leaves the
+    /// photo.
+    /// Fails if an event's look were told by its words and times alone.
+    func testAnEventGivenAnotherCalendarHasItsColourOnAPhoto() throws {
+        var book = DemoEventBook(events: [event("on", DayKey(year: 2026, month: 10, day: 13), 9, 10), event("beside", DayKey(year: 2026, month: 10, day: 15), 9, 10)])
+        let (layout, content) = month(book.events)
+        func chip(_ id: String) throws -> CGRect { try XCTUnwrap(layout.timedChips.first { $0.eventId == id }).frame }
+        let board = PaperItemsBoard(), source = try pictures(), place = CGPoint(x: 100, y: 250), size = CGSize(width: 800, height: 300)
+        board.set(pageId: layout.pageId, items: [try item(1, at: try chip("on").insetBy(dx: -10, dy: -10), on: layout, sha: Self.dark),
+                                                 try item(2, at: try chip("beside").insetBy(dx: -10, dy: -10), on: layout, sha: Self.light)])
+        let view = paper(content, board, source, at: place, size: size)
+        func piece(_ id: String) throws -> PaperEventsPiece {
+            let group = try XCTUnwrap(view.eventsSplit().groups.first { $0.look.chips.contains { $0.eventId == id } })
+            return try XCTUnwrap(view.itemStage?.pieces[group.id])
+        }
+        func give(_ calendar: String) throws {
+            let old = try XCTUnwrap(book.events.first { $0.id == "on" })
+            var draft = EventDraft(title: old.title, allDay: false, start: old.start, end: old.end, calendarId: calendar)
+            draft.calendarMove = .only
+            try book.update(eventId: "on", with: draft)
+            XCTAssertNotEqual(book.events.first { $0.id == "on" }?.colorHex, old.colorHex)
+            view.content = month(book.events).content
+        }
+        let before = try shown(view), on = try piece("on"), beside = try piece("beside"), versions = (on.version, beside.version)
+        try give("demo-events")
+        let after = try shown(view)
+        XCTAssertTrue(try piece("on") === on)
+        XCTAssertEqual(on.version, versions.0 + 1, "made once more")
+        XCTAssertTrue(try piece("beside") === beside)
+        XCTAssertEqual(beside.version, versions.1, "the other stays")
+        XCTAssertGreaterThan(apart(before, after, by: 24), 50, "another colour")
+        XCTAssertEqual(apart(after, try shown(paper(view.content, board, source, at: place, size: size)), by: 1), 0, "as a page made anew")
+
+        // On the screen the dark photo lies in the canvas, the event's picture over it.
+        let container = InkCanvasContainerView(paperView: view)
+        container.frame = CGRect(x: 0, y: 0, width: 1_000, height: 1_000)
+        func inCanvas() throws -> AnyObject? {
+            _ = try shown(view)
+            let cuts = try XCTUnwrap(view.itemStage).inCanvas.cuts.flatMap { $0.sublayers ?? [] }.compactMap { $0 as? PaperEventsLayer }
+            cuts.forEach { $0.displayIfNeeded() }
+            XCTAssertEqual(cuts.count, 1)
+            XCTAssertTrue(on.isShared)
+            XCTAssertTrue((cuts.first?.contents as AnyObject?) === (on.layer.contents as AnyObject?), "the paper's picture")
+            return cuts.first?.contents as AnyObject?
+        }
+        view.setNeedsLayout()
+        let yellow = try XCTUnwrap(try inCanvas())
+        try give("demo-family")
+        XCTAssertFalse(try XCTUnwrap(try inCanvas()) === yellow, "the new one")
+
+        view.content = month(book.events.filter { $0.calendarId == "c" }).content
+        display(view)
+        rest(view)
+        XCTAssertEqual(names(view), ["beside"])
+        XCTAssertEqual(view.itemStage?.pieces.count, 1)
+    }
+
     /// At a high zoom a long event's picture is no bigger than the window.
     func testABigEventIsCutToTheWindow() throws {
         let layout = DayLayoutEngine.layout(DayLayoutInput(day: wednesday, events: [event("long", wednesday, 1, 23)], inkBottoms: [:], now: now))

@@ -15,6 +15,8 @@ import XCTest
 ///    and again when the same save is refused again.
 /// 6. `repeating-accounts`: the calendar of another account with another change is refused before any question, in sight under
 ///    the 「繰り返し」 rows; the calendar alone goes on as in 2.
+/// 7. The day of `--screenshot-items day`: the event over the photo gets another calendar; the photo stays, and the box over it
+///    is still the event's.
 ///
 /// Nothing is typed. The steps are the `event-calendar UI:` lines; photos are kept only when a test fails.
 @MainActor
@@ -191,6 +193,37 @@ final class EventCalendarUITests: XCTestCase {
         XCTAssertTrue(waitUntilHittable(red, timeout: 10), "\(name): refused again, in sight again")
     }
 
+    // MARK: - 7. An event over a photo
+
+    func testAnEventOverAPhotoGetsAnotherCalendar() {
+        continueAfterFailure = false
+        let name = "7 over a photo"
+        let photo: (XCUIApplication) -> XCUIElement = {
+            $0.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", "item.17a00000-0000-4000-8000-000000000021")).firstMatch
+        }
+        let app = launch(["--screenshot-items", "day"], name, month: "2028-02", page: "day", first: photo)
+        defer { app.terminate() }
+        let before = bookCount(app), frame = photo(app).frame
+        XCTAssertGreaterThan(frame.height, 0, "\(name): the photo")
+        // The photo's lowest fifth, a quarter of its width from the left: the 10:00 box (`ItemsUITests`, 4).
+        func openEvent() {
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.minX + frame.width * 0.25, dy: frame.maxY - frame.height * 0.2)).tap()
+            XCTAssertTrue(app.buttons[Words.save].waitForExistence(timeout: 15), "\(name): the edit sheet")
+        }
+        openEvent()
+        choose(app, from: Words.work, to: Words.family, name)
+        app.buttons[Words.save].tap()
+        XCTAssertTrue(waitUntilGone(app.buttons[Words.save]), "\(name): saved")
+        XCTAssertTrue(waitUntilHittable(photo(app)), "\(name): the photo is still there")
+        XCTAssertEqual(photo(app).frame, frame, "\(name): and has not moved")
+
+        openEvent()
+        XCTAssertTrue(reveal(app, row(app, Words.family)), "\(name): the box over the photo is still the event's, now of 「\(Words.family)」")
+        app.buttons[Words.cancel].tap()
+        XCTAssertTrue(waitUntilGone(app.buttons[Words.cancel]), "\(name): closed")
+        XCTAssertEqual(bookCount(app), before, "\(name): one event, no copy")
+    }
+
     /// 「終了」's calendar is the one open editor, and its row is above it (scrolled into sight).
     private func checkEndDayIsOpen(_ app: XCUIApplication, _ name: String) {
         XCTAssertTrue(app.buttons[Words.save].waitForExistence(timeout: 10), "\(name): the sheet")
@@ -204,17 +237,19 @@ final class EventCalendarUITests: XCTestCase {
 
     // MARK: - The steps
 
-    /// Screenshot mode on the week of the demo month 2026-10 in Japanese, portrait, with the writable demo.
-    private func launch(_ extra: [String], _ name: String) -> XCUIApplication {
+    /// Screenshot mode on the week of the demo month 2026-10 in Japanese, portrait, with the writable demo; `first`: what is waited
+    /// for on another page.
+    private func launch(_ extra: [String], _ name: String, month: String = "2026-10", page: String = "week",
+                        first: ((XCUIApplication) -> XCUIElement)? = nil) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = [
-            "--screenshot-mode", "--screenshot-month", "2026-10", "--screenshot-page", "week", "--screenshot-event-writes",
+            "--screenshot-mode", "--screenshot-month", month, "--screenshot-page", page, "--screenshot-event-writes",
             "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP",
         ] + extra
         app.launch()
         log("\(name): launched \(extra.joined(separator: " "))")
-        XCTAssertTrue(bar(app).waitForExistence(timeout: 60), "\(name): 「家族旅行」 in the band")
+        XCTAssertTrue((first?(app) ?? bar(app)).waitForExistence(timeout: 60), "\(name): \(first == nil ? "「家族旅行」 in the band" : "the page")")
         return app
     }
 

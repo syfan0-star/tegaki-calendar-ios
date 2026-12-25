@@ -329,6 +329,67 @@ final class InkCanvasEraserWayTests: XCTestCase {
         XCTAssertTrue(rig.recorder.ways.isEmpty)
     }
 
+    /// 45 lines over a photo and a text label are swept. While the eraser is down the photo's picture arrives and iCloud hands on the
+    /// page with one photo more: the canvas is not rebuilt under the eraser, the lines go for good and the photos and the label stay.
+    /// A label pasted after it changes nothing of that: one ↶ of the handwriting brings the lines back, on the canvas and in the
+    /// store, beside all four.
+    /// Fails if the window composed under the touch lost its way, or if the page saved after the sweep were without its items.
+    func testASweepOverPhotosWhileOneMoreComes() async throws {
+        let sha = String(repeating: "7b", count: 32)
+        func item(_ n: Int, _ kind: PaperItemKind, x: CGFloat) -> PaperItem {
+            PaperItem(id: ItemHitTests.id(n), kind: kind, cell: "grid", rect: CGRect(x: x, y: 280, width: 250, height: 180),
+                      t: InkPage.itemClock(bed.now) + Int64(n), dev: "tests", img: kind == .photo ? sha : nil, text: kind == .photo ? nil : "a label")
+        }
+        func adding(_ item: PaperItem) -> (InkPage) -> InkPage { { PaperItemEdit.add(item.jsonValue, id: item.id, to: $0, now: item.t) } }
+        func live(_ page: InkPage?) -> [String] { page.map { PaperItems.items(in: $0).map(\.id).sorted() } ?? [] }
+        let numbers = (1...4).map { ItemHitTests.id($0) }.sorted()
+        let start = adding(item(2, .text, x: 480))(adding(item(1, .photo, x: 180))(crowded(w1116, count: 45)))
+        let rig = try await rig([start]), board = PaperItemsBoard()
+        let paper = rig.container.paperView
+        paper.itemsBoard = board
+        func show() throws { board.set(page: try XCTUnwrap(rig.session.page(w1116))) }
+        try show()
+        XCTAssertEqual(paper.itemPlacements.count, 2)
+
+        let lost = ids(0..<45, on: w1116), places = try lost.map { rig.content(try place($0, rig)) }
+        let touch = StandInTouch(.pencil, on: rig.canvas), version = rig.session.windowVersion
+        begin(rig)
+        rig.recorder.touchesBegan([touch], with: event(touch, [places[0]]))
+        rig.recorder.touchesMoved([touch], with: event(touch, Array(places[1..<25])))
+        NotificationCenter.default.post(name: PaperItemImages.didArrive, object: nil, userInfo: [PaperItemImages.shaKey: sha])
+        rig.session.remoteUpdated(adding(item(3, .photo, x: 700))(start))
+        await settle()
+        try show()
+        update(rig)
+        XCTAssertGreaterThan(rig.session.windowVersion, version, "the window has the new photo's page")
+        XCTAssertEqual(paper.itemPlacements.count, 3)
+        XCTAssertEqual(rig.coordinator.spanAppliedWindowVersion, version, "not rebuilt under the eraser")
+        XCTAssertEqual(rig.canvas.drawing.strokes.count, 45)
+        rig.recorder.touchesMoved([touch], with: event(touch, Array(places[25...])))
+        rig.recorder.touchesEnded([touch], with: event(touch, [places[44]]))
+        lose(lost, on: rig)
+        XCTAssertEqual(rig.live, 0)
+        end(rig)
+        await settle()
+        XCTAssertEqual(rig.canvas.drawing.strokes.count, 0, "gone for good")
+        XCTAssertEqual(rig.coordinator.spanAppliedWindowVersion, rig.session.windowVersion)
+
+        XCTAssertNotNil(rig.session.applyLocalItemEdit(pageId: w1116, adding(item(4, .text, x: 200))))
+        await settle()
+        update(rig)
+        XCTAssertEqual(rig.session.saveAll(), [])
+        XCTAssertEqual(live(bed.store.load(w1116)), numbers)
+        XCTAssertEqual(bed.store.load(w1116).liveStrokeCount, 0)
+        XCTAssertEqual(bed.store.load(w1116).deleted.count, 45, "a tombstone for each line and no item's")
+
+        update(rig, undoTrigger: 1)
+        await settle()
+        XCTAssertEqual(rig.canvas.drawing.strokes.count, 45, "one ↶")
+        XCTAssertEqual(rig.session.saveAll(), [])
+        XCTAssertEqual(bed.store.load(w1116).liveStrokeCount, 45)
+        XCTAssertEqual(live(bed.store.load(w1116)), numbers)
+    }
+
     // MARK: Where the way is
 
     /// The way is on the paper: at three zooms, and with the paper moved and zoomed under the touch, every line the finger passed is
