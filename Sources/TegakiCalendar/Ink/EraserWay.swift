@@ -10,8 +10,9 @@ import CoreGraphics
 /// reached; none farther away than 1.4 times the reach is.
 struct EraserWay {
     /// The eraser's own size, which PencilKit has on the paper at every zoom and never tells (`PKEraserTool.width` reads 0, whatever
-    /// `InkPresets.eraserWidth` asks for). Measured with real touches on the iPad 13 and the iPad mini (iOS 27.2) at zoom 0.36 to
-    /// 0.58: it takes a line whose edge is up to 1.7 lu (the pen) or 7.0 lu (the marker) from the touch's own points.
+    /// `InkPresets.eraserWidth` asks for). Measured with a finger's touches in the simulator (iOS 27.2: iPad 13, iPad mini, iPhone 17)
+    /// at zoom 0.27 to 2.95, the same at every zoom: it takes a line whose edge is up to 1.7 lu (the pen) or 7.0 lu (the marker)
+    /// from the touch's own points. The Pencil was not measured.
     static let paperReach: CGFloat = 12
     /// On the screen (pt): how far PencilKit's path of a fast touch may lie from our samples of it.
     static let screenRoom: CGFloat = 16
