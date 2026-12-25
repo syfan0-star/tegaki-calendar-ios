@@ -47,6 +47,7 @@ final class HeaderSyncPlaceTests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(fitted.scale * 13, 9)
                 let lines = fitted.text.components(separatedBy: "\n")
                 XCTAssertLessThanOrEqual(lines.count, 2)
+                XCTAssertFalse(lines.contains { $0.count < 2 }, "\(language): a syllable alone, \(lines)")
                 for line in lines { XCTAssertLessThanOrEqual(PaperText.width(of: line, font: font) * fitted.scale, room + 0.01, "\(language): \(line)") }
                 XCTAssertLessThanOrEqual(CGFloat(lines.count) * font.lineHeight * fitted.scale, 44)
             }

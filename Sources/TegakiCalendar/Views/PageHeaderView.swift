@@ -493,6 +493,8 @@ struct HeaderSyncSign: View {
         if best.scale < 1, words.count > 1 {
             for cut in 1..<words.count {
                 let lines = [words[..<cut].joined(separator: " "), words[cut...].joined(separator: " ")]
+                // A syllable alone on a line (Korean) reads worse than one smaller line.
+                guard lines.allSatisfy({ $0.count > 1 }) else { continue }
                 // Both lines within the button's height.
                 let two = min(scale(lines), max(44, font.lineHeight) / (2 * font.lineHeight))
                 if two > best.scale { best = (lines.joined(separator: "\n"), two) }
