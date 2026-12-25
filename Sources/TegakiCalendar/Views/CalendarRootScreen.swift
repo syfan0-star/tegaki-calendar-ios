@@ -349,6 +349,16 @@ struct CalendarRootScreen: View {
     // move of the finger.
     @State private var eventDrag = EventDragController()
     @State private var eventMirror = EventDragController.Mirror()
+    // 1.7 (docs/R1_7_CONTRACT.md §2.1, §3.2): the finger on the items (photos, PDFs, labels), held as the events' controller
+    // is (not observed), and what the screen mirrors of it (`PaperItemWatch` → `itemMirror`).
+    @State private var itemDrag = PaperItemDragController()
+    @State private var itemMirror = PaperItemDragController.Mirror()
+    // 1.7 (§3.1 rows 2 and 3): the picker 「貼る」's menu chose (`PastePickers`), and 「写真と PDF を書き出す」's sheet (§3.11).
+    @State private var pasteShown: PasteChoice?
+    @State private var mediaExportPhase: MediaExportPhase?
+    // 1.7 (§3.13): raised when a picture arrives while the items' elements are made, so their 「まだ届いていません」 is read
+    // again (`PaperItemCanvasWiring.arrivals`).
+    @State private var itemArrivals = 0
     /// VoiceOver is on: only then are the events' VoiceOver items made (`eventSpoken`; each event's facts are read once per
     /// reload of the events).
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
@@ -578,7 +588,7 @@ struct CalendarRootScreen: View {
         // `self`); both inits only store their arguments, so a new struct of this View costs no work.
         _leaveSender = State(initialValue: LeaveSender(sync: SyncEngine.shared, engineLive: SyncEngine.usesCloudKit,
                                                        saveFirst: { _ = screenPaths.saveCurrent() }, time: .live))
-        _paper = State(initialValue: Self.makePaper(kind: startKind, focus: startFocus, events: [], inkBottoms: startPage.inkBottoms(), now: startNow,
+        _paper = State(initialValue: Self.makePaper(kind: startKind, focus: startFocus, events: [], inkBottoms: PaperItemsGrowth.screenBottoms(of: startPage, kind: startKind), now: startNow,
                                                     holidays: startHolidays, weekStart: startWeekStart))
     }
 
@@ -837,6 +847,7 @@ struct CalendarRootScreen: View {
                         onMoveEdge: { toolbarEvent(.moveEdgeChosen) },
                         onPin: { toolbarEvent(.pinChosen) }
                     )
+                    .undoing(alsoItem: itemMirror.undoable) // 1.7 (§3.1 row 15): ↶ also for the item's last write
                     .padding(.horizontal, ToolbarLogic.sidePadding)
                     .padding(.bottom, ToolbarLogic.bottomPadding)
                     .transition(.opacity)
@@ -1201,6 +1212,8 @@ struct CalendarRootScreen: View {
         .background(pathObservers(proxy))
         // 1.5: what the finger on the events watches (`eventObservers`).
         .background(eventObservers())
+        // 1.7: what the finger on the items watches, and the items' sheets (`itemObservers`).
+        .background(itemObservers())
         // 1.4.1: what the toolbar's edges watch (`paletteObservers`).
         .background(paletteObservers(proxy))
     }
@@ -1236,6 +1249,9 @@ struct CalendarRootScreen: View {
             onScreenshotWeekStart: { switchWeekStart(to: $0) },
             // 1.3 (§3.1, §3.14): the setting saves the path on the screen and opens the page on the other one.
             onPageSpanChange: pageSpanChanged,
+            // 1.7 (docs/R1_7_CONTRACT.md §3.11, L287 1): 「写真と PDF」 at the head of 「データ」 and its export.
+            media: mediaSettings,
+            onExportMedia: openMediaExport,
             // 1.3 (§3.12; wave D's text decision 10): `--screenshot-settings-section page` scrolls to 「ページ」.
             scrollToPageOnAppear: ScreenshotMode.current?.settingsSection == .page
         )
@@ -1273,12 +1289,15 @@ struct CalendarRootScreen: View {
             onRedo: redo,
             showsCollapseButton: true,
             onCollapse: { toolbarEvent(.collapseTapped) },
+            paste: pasteMenuButton, // 1.7 (§3.12, L287 2): 「貼る」 at the end of the row and the column
             eraserReturnsTo: Self.eraserReturnTarget(tool: tool, origin: eraserOrigin, setting: eraserAutoReturnOn, lastInk: lastInkTool),
             // 1.4.2 (docs/R1_4_2_CONTRACT.md §2.1, 0f-36): the colour panel, before `axis:` (the memberwise order).
             colorPanel: ColorPanelHook(openSlot: $colorPanelSlot),
             axis: axis,
             move: paletteMoveButton
         )
+        // 1.7 (docs/R1_7_CONTRACT.md §3.1 row 15): ↶ also for the item's last write.
+        .undoing(alsoItem: itemMirror.undoable)
     }
 
     /// 1.4 (docs/M7D_CONTRACT.md §2.1, §4.8): 「指でも書く」 as the toolbar and the settings switch it — the person's own choice
@@ -1298,6 +1317,8 @@ struct CalendarRootScreen: View {
         guard isAllowed(.undoRedo) else { blocked(.undoRedo); return }
         // 1.5 (§3.11): the finger's last write on an event, while no ink of the person's came after it (the selection goes
         // first); else the ink, as before.
+        // 1.7 (§3.1 row 15): the item's last write likewise (one frame at a time, shared with the events'; the newer wins).
+        if itemDrag.undo() { return }
         if eventDrag.undo() { return }
         undoTrigger += 1
     }
@@ -1308,6 +1329,7 @@ struct CalendarRootScreen: View {
         // 1.5 (§3.2, §3.6, §3.12): a button outside the paper puts back what floats and clears the selection, a menu and
         // 「ここに予定を作る」 first (↶ does it in `EventDragController.undo`).
         eventDrag.cancelForScreen()
+        itemDrag.cancelForScreen() // 1.7: the item's selection and menu too
         redoTrigger += 1
     }
 
@@ -1318,6 +1340,7 @@ struct CalendarRootScreen: View {
         // 1.5 (§3.2, §3.6, §3.12): the toolbar is outside the paper: what floats goes back unwritten and the selection, a menu
         // and 「ここに予定を作る」 go first (nothing is written while none is shown).
         eventDrag.cancelForScreen()
+        itemDrag.cancelForScreen() // 1.7: the item's selection and menu too
         if step.flipsEdge {
             let next = toolbarEdge.opposite
             if ScreenshotMode.isActive {
@@ -1353,6 +1376,7 @@ struct CalendarRootScreen: View {
         // 1.5 (§3.5, §3.6): a stroke begins (while an event is selected only a Pencil writes): the selection, a menu and
         // 「ここに予定を作る」 go. Nothing is written when none is shown, so this does not update the screen either.
         eventDrag.penDown()
+        itemDrag.penDown() // 1.7 (§3.2): the item's selection and menu too
         guard ToolbarLogic.modeAfterPenDown(toolbarMode) != toolbarMode else { return }
         withAnimation(.easeInOut(duration: 0.2)) {
             toolbarEvent(.penDown)
@@ -1493,12 +1517,16 @@ struct CalendarRootScreen: View {
             eventSpoken: eventSpoken(layout: layout, events: ["": model.events]),
             makeEventElements: makeEventElements
         )
+        // 1.7 (docs/R1_7_CONTRACT.md §3.2 R1–R5): the items on the canvas (`itemCanvas`: after the events, never before them).
+        .withItems(itemCanvas)
         .id(canvasIdentity)
         .overlay(alignment: .topLeading) {
             GeometryReader { proxy in
                 selectionMenu(in: CGRect(origin: .zero, size: proxy.size))
             }
         }
+        // 1.7 (§3.1 rows 12–14): the item's handles, ring and menu, under the events' overlay.
+        .overlay(alignment: .topLeading) { PaperItemOverlayHook(controller: itemDrag) }
         // 1.5 (§3.4–§3.6, §3.9): the floating box, the menu, the handles, 「ここに予定を作る」 and the questions over the paper.
         .overlay(alignment: .topLeading) { eventOverlay }
     }
@@ -1629,6 +1657,7 @@ struct CalendarRootScreen: View {
             noteReviewInk()
             // 1.5 (§3.11): ↶ undoes the ink once it came after the finger's write on an event.
             eventDrag.noteOwnInk()
+            itemDrag.noteOwnInk() // 1.7 (§3.1 row 15): and after an item's (RI-26)
         }
         return Binding(get: pair.get, set: pair.set)
     }
@@ -1672,6 +1701,7 @@ struct CalendarRootScreen: View {
             noteReviewInk()
             // 1.5 (§3.11): as the one page's binding.
             eventDrag.noteOwnInk()
+            itemDrag.noteOwnInk() // 1.7: as the one page's binding
         }
         paths.onStageTwo = { _ in
             showToast(SpanGuide.stageTwoNotice, duration: Self.strokeBudgetNoticeDuration, lineLimit: SpanGuide.stageTwoNoticeLines)
@@ -1699,6 +1729,10 @@ struct CalendarRootScreen: View {
         sync.onRemoteUpdate = { applyRemote($0) }
         // 1.3 (docs/M7C_CONTRACT.md §6.6 H1, §7): a record another device's 「全て消す」 deleted.
         sync.onRemoteDelete = { remoteDeleted($0) }
+        // 1.7 (docs/R1_7_CONTRACT.md §3.6, §3.7, L287 6): the paper's pictures from the media store, the pages that come or go
+        // told to `MediaSync` (`mediaAppear`), and its first round with the launch's full scan.
+        mediaAppear()
+        Task { await MediaSync.shared.syncNow(.launch) }
         // 1.2.3 (docs/R1_2_3.md §3; M4_CONTRACT §5.3): `.onChange(of: scenePhase)` does not report the first
         // value, so a launch that is already `.active` here tells the engine it is in the foreground now.
         if scenePhase == .active {
@@ -1809,6 +1843,7 @@ struct CalendarRootScreen: View {
             // 1.5 (§3.9, §3.11): to the background, the finger's undo frame goes and its question is a cancel.
             if scenePhase == .background {
                 eventDrag.appWentToBackground()
+                itemDrag.appWentToBackground() // 1.7: the item's frame goes too
             }
             // 1.2.3 (docs/R1_2_3.md §3, G3): the next round trips confirm the iCloud account first (`sceneLeft` calls
             // `sync.applicationDidEnterBackground()` after the save).
@@ -1844,6 +1879,8 @@ struct CalendarRootScreen: View {
             // (an expiry, a cancellation or a renewal shows up here, never from a timer).
             Task { await store.refresh() }
             requestLandscapeOnce()
+            // 1.7 (docs/R1_7_CONTRACT.md §3.7): every return to the foreground releases the photos' and PDFs' waits and sends.
+            Task { await MediaSync.shared.syncNow(.foreground) }
             // 1.2.2 (docs/R1_2_2.md §3.4): Apple's call never returned but its sheet is gone: stop waiting for
             // it (the task stays parked; `askedThisLaunch` is true, so this launch never asks again).
             if ageRangeAsking, AgeRangeAsker.sheetIsGone { ageRangeAsking = false }
@@ -1899,6 +1936,9 @@ struct CalendarRootScreen: View {
         // 1.5 (§3.2, §3.11, §3.12): what floats is put back and the selection goes; the event's undo frame goes with another
         // kind or another page of the one page (on the joined path, when its day leaves the window).
         eventDrag.pageWillOpen(dropsUndo: newKind != kind
+            || (paths.path != .joined && PageNavigation.pageId(newKind, focus: newFocus, weekStart: weekStart) != pageId))
+        // 1.7 (§3.1 row 15): the item's selection, menu and frame by the same rule.
+        itemDrag.pageWillOpen(dropsUndo: newKind != kind
             || (paths.path != .joined && PageNavigation.pageId(newKind, focus: newFocus, weekStart: weekStart) != pageId))
         // 1.2.1 (docs/R1_2_1.md §2.4): every page opened is a new visit; a waiting rating prompt is dropped
         // (`move(by:)` schedules again after this).
@@ -1979,6 +2019,7 @@ struct CalendarRootScreen: View {
     private func move(by delta: Int) {
         // 1.5 (§3.2, §3.12): a button outside the paper puts back what floats and clears the selection first.
         eventDrag.cancelForScreen()
+        itemDrag.cancelForScreen() // 1.7: the item's selection and menu too
         // 1.3 (§2 #5): the window slides one page on the same canvas (under the pen the canvas waits); the rating
         // prompt's visit ends at the stop (`spanStopped`).
         if case .slide(let pages)? = paths.move(by: delta) {
@@ -1999,6 +2040,7 @@ struct CalendarRootScreen: View {
     private func goToday() {
         // 1.5 (§3.2, §3.12): as ◀ ▶.
         eventDrag.cancelForScreen()
+        itemDrag.cancelForScreen() // 1.7: the item's selection and menu too
         let today = DayKey(ScreenshotMode.current?.today ?? Date())
         // 1.3 (§2 #6, wave C §4.1), the week and the day: far, a new window; near at the overview, a slide; today's page
         // already the focus at the overview, nothing (1.2.3); zoomed in, today brought on screen (band lu). 1.4.1 (§16.3.4):
@@ -2060,6 +2102,7 @@ struct CalendarRootScreen: View {
     private func resetZoom() {
         // 1.5 (§3.2, §3.12): as ◀ ▶.
         eventDrag.cancelForScreen()
+        itemDrag.cancelForScreen() // 1.7: the item's selection and menu too
         zoomResetTrigger += 1
     }
 
@@ -2110,10 +2153,13 @@ struct CalendarRootScreen: View {
     }
 
     private func relayout() {
-        paper = Self.makePaper(kind: kind, focus: focus, events: model.events, inkBottoms: onePage.page.inkBottoms(), now: now,
+        // 1.7 (docs/R1_7_CONTRACT.md §3.3): the week's and the day's free memo as deep as its items too (the PDF's rule).
+        paper = Self.makePaper(kind: kind, focus: focus, events: model.events, inkBottoms: PaperItemsGrowth.screenBottoms(of: onePage.page, kind: kind), now: now,
                                holidays: HolidayChoice.current, weekStart: weekStart)
         // 1.5 (§3.5, §3.10): the finger's controller reads the screen's layout (the landed box, the selection's box).
         feedEventLayout()
+        // 1.7 (docs/R1_7_CONTRACT.md §2.1, §3.5): the items' controller likewise, and the paper's items (the board).
+        feedItems()
     }
 
     // MARK: - Holidays and the week start (1.2, docs/M7B_CONTRACT.md §5.6, §10.3–§10.5)
@@ -2587,6 +2633,7 @@ struct CalendarRootScreen: View {
         relayout()
         // 1.5 (§3.11): the finger's undo frame goes with the ink.
         eventDrag.discardUndo()
+        itemDrag.discardUndo() // 1.7: the item's too
         guard !ScreenshotMode.isActive else {
             showToast(L.text("toast.erased"))
             return
@@ -2599,6 +2646,14 @@ struct CalendarRootScreen: View {
                 showToast(L.text("toast.erased"))
             } catch {
                 showToast(L.text("toast.eraseCloudFailed"), isError: true)
+            }
+            // 1.7 (docs/R1_7_CONTRACT.md §3.1 row 22, §3.7, §3.11): then the photos and PDFs, here and in iCloud, also when the
+            // handwriting's erase threw (outside its `do`); the paper's board empties now. The media's erase runs as its own
+            // task, so the windows read the store again (`eraseDidFinish`) without waiting for iCloud; its failure's toast
+            // comes after (and over) the handwriting's.
+            PaperItemsBoard.shared.removeAll()
+            Task { @MainActor in
+                do { try await MediaSync.shared.eraseEverything() } catch { showToast(L.text("toast.eraseCloudFailed"), isError: true) }
             }
         }
     }
@@ -2691,6 +2746,9 @@ struct CalendarRootScreen: View {
             paths.importDidFinish(opening(kind: kind, focus: focus))
             // 1.5 (§3.11): after an import the finger's undo frame goes.
             eventDrag.discardUndo()
+            // 1.7 (§3.7): the item's frame too, and the media's full scan of what the import wrote.
+            itemDrag.discardUndo()
+            Task { await MediaSync.shared.scanAfterImport() }
             let otherWeekStart = WeekStartChoice.otherForm(amongPageIds: outcome.pages.map(\.pageId), current: weekStart)
             importPhase = .done(imported, skipped: outcome.skipped, isAppExport: outcome.isAppExport, otherWeekStart: otherWeekStart)
         } catch {
@@ -2771,6 +2829,8 @@ struct CalendarRootScreen: View {
                 case .pdf:
                     try? await Task.sleep(for: .milliseconds(50))
                     try Task.checkCancellation()
+                    // 1.7 (docs/R1_7_CONTRACT.md §3.1 row 20, L287 7): the page's photos, PDFs and labels, waited for first.
+                    await loadExportItems(into: builder)
                     // 1.3 (§2 #9, D17): on the joined path the focus page with the strokes that reach into it.
                     if let joined = paths.pdfInput() {
                         outcome = .success(try builder.exportPDF(paper: joined.paper, page: joined.page, kind: kind, focus: joined.focus,
@@ -2885,6 +2945,15 @@ struct CalendarRootScreen: View {
             answered: { askAgeRangeIfDue() },
             reload: { reloadShownPage() }
         )
+        // 1.7 (docs/R1_7_CONTRACT.md §3.7): the photos and PDFs follow the same answer (kept: sent to the new account; erased:
+        // deleted here, iCloud untouched; 「あとで」: left alone, `MediaAccountAnswer`); the item's selection goes with the old
+        // canvas. This task starts after `paths.chooseAccount`'s on the main actor, whose engine takes the answer (the account
+        // adopted, or the store emptied) before its first suspension, so the media hear it after the engine (were it ever the
+        // other way round, `MediaSync`'s own account check holds the sending until its next round).
+        itemDrag.cancelForScreen()
+        if let keep = MediaAccountAnswer.keep(for: choice) {
+            Task { await MediaSync.shared.accountAnswered(keep: keep) }
+        }
     }
 
     /// Reads the shown page from the engine again (after the account answer). The band migration
@@ -2896,6 +2965,7 @@ struct CalendarRootScreen: View {
         relayout()
         // 1.5 (§3.11): after the account's answer the finger's undo frame goes.
         eventDrag.discardUndo()
+        itemDrag.discardUndo() // 1.7: the item's too
     }
 
     // MARK: - Subscription and read only (M5 contract §3.1, §4.2)
@@ -3297,6 +3367,8 @@ struct CalendarRootScreen: View {
         let outcome = await ManualSync.run(save: saveNow, events: model.refreshFromSources, sync: sync,
                                            engineLive: SyncEngine.usesCloudKit, limit: ManualSync.limit,
                                            sleep: { try? await Task.sleep(for: .seconds($0)) })
+        // 1.7 (docs/R1_7_CONTRACT.md §3.1 row 21, §3.7): 「今すぐ同期」 and ☁ also send the photos and PDFs again.
+        Task { await MediaSync.shared.syncNow(.tap) }
         guard fromTap, let shown = ManualSync.toast(after: outcome) else { return }
         showToast(shown.text, isError: shown.isError)
     }
@@ -3424,6 +3496,8 @@ extension CalendarRootScreen {
             eventSpoken: eventSpoken(layout: span.layout, events: span.events),
             makeEventElements: makeEventElements
         )
+        // 1.7 (§3.2, §3.5): as the one page's, on the window (band lu; each item on its owner page).
+        .withItems(itemCanvas)
         .id(span.id)
         // §3.14: the guide at the top edge of the paper, right under the band.
         .overlay(alignment: .top) {
@@ -3434,6 +3508,8 @@ extension CalendarRootScreen {
                 selectionMenu(in: CGRect(origin: .zero, size: proxy.size))
             }
         }
+        // 1.7: the item's handles, ring and menu, as on the one page.
+        .overlay(alignment: .topLeading) { PaperItemOverlayHook(controller: itemDrag) }
         // 1.5: the finger's overlay (§3.4–§3.6, §3.9), as on the one page.
         .overlay(alignment: .topLeading) { eventOverlay }
     }
@@ -4275,6 +4351,8 @@ extension CalendarRootScreen {
 
     /// What the controller asks the screen to do (`EventDragEffect`).
     private func eventEffect(_ effect: EventDragEffect) {
+        // 1.7 (§3.1 row 15): an event's write kept its undo frame: the item's goes (one frame at a time).
+        if case .toast(_, .some) = effect { itemDrag.eventKeptUndo() }
         switch effect {
         case .openEditor(let eventId):
             openEdit(eventId: eventId)
@@ -4314,6 +4392,7 @@ extension CalendarRootScreen {
         guard let frameId = message.action?.id else { return }
         if toast?.id == message.id { toast = nil }
         eventDrag.undoFromToast(frameId)
+        itemDrag.undoFromToast(frameId) // 1.7: or the item's frame (each takes only its own id)
     }
 }
 
@@ -4335,5 +4414,232 @@ extension InkCanvasView {
         canvas.eventSpoken = eventSpoken
         canvas.makeEventElements = makeEventElements
         return canvas
+    }
+}
+
+// MARK: - 1.7: the items (docs/R1_7_CONTRACT.md §2.1, §3.1–§3.7)
+
+extension CalendarRootScreen {
+    /// When the items' controller and the board read the pages again (`feedItems`): another path, another window, a window
+    /// composed anew, the one page's page or its version (a remote change, an edit, an import, an erase).
+    private struct ItemFeedKey: Equatable {
+        var path: ScreenPaths.Path
+        var span: String?
+        var version: Int?
+        var pageId: String
+        var updatedAt: Int
+        /// The one page's items' bottom in the week's and the day's free memo (`PaperItemsGrowth.extraItemsBottom`): when it
+        /// changes the paper is laid out again (§3.3: the memo as deep as its items, as the PDF's).
+        var itemsBottom: CGFloat?
+    }
+
+    /// The canvas's item arguments (`InkCanvasView.withItems`, after `withEvents`).
+    private var itemCanvas: PaperItemCanvasWiring {
+        PaperItemCanvasWiring(items: itemDrag, events: eventDrag, selection: itemMirror.selectionRect, holding: itemMirror.active,
+                              covered: itemMirror.presenting,
+                              speaks: itemsSpeak, readOnly: readOnly, arrivals: itemArrivals)
+    }
+
+    /// The items' elements are made (`PaperItemCanvasWiring.speaks`).
+    private var itemsSpeak: Bool {
+        PaperItemCanvasWiring.speaks(voiceOver: voiceOverOn, screenshot: ScreenshotMode.isActive, itemShot: ScreenshotMode.items != nil)
+    }
+
+    /// What the items' controller watches (as `eventObservers`), and the items' sheets (`PaperItemSheetsHook`).
+    private func itemObservers() -> some View {
+        PaperItemWatch(controller: itemDrag) { itemMirror = $0 }
+            .onAppear { itemAppear() }
+            .onChange(of: ItemFeedKey(path: paths.path, span: paths.span?.id, version: paths.span?.windowVersion,
+                                      pageId: onePage.page.pageId, updatedAt: onePage.page.updatedAt,
+                                      itemsBottom: PaperItemsGrowth.extraItemsBottom(of: onePage.page, kind: kind))) { old, new in
+                if paths.path == .onePage, old.pageId == new.pageId, old.itemsBottom != new.itemsBottom {
+                    relayout()
+                } else {
+                    feedItems()
+                }
+            }
+            .onChange(of: readOnly) { itemDrag.readOnly = readOnly }
+            .onReceive(NotificationCenter.default.publisher(for: PaperItemImages.didArrive)) { _ in
+                if itemsSpeak { itemArrivals &+= 1 }
+            }
+            .onChange(of: allowFinger) { itemDrag.cancelForScreen() }
+            .onChange(of: tool) { itemDrag.cancelForScreen() }
+            .onChange(of: sheetIsUp) {
+                if sheetIsUp { itemDrag.cancelForScreen() }
+            }
+            .onChange(of: showAccountChange) {
+                if showAccountChange { itemDrag.cancelForScreen() }
+            }
+            .modifier(PaperItemSheetsHook(controller: itemDrag))
+            // 1.7 (§3.1 rows 2 and 3, L287 12): 「貼る」's pickers on this view, which stays while they are up.
+            .pastePickers(shown: $pasteShown, room: { itemDrag.pasteRoom() }, onPicked: { pastePicked($0) },
+                          onFailed: { showToast(PasteMenuLogic.failureText($0), isError: true) })
+            .modifier(MediaExportPresenter(phase: $mediaExportPhase))
+    }
+
+    /// The items' controller wired once the screen is there: the pages through the paths (the window's slot or the one page,
+    /// §3.5), where a paste goes, its effects.
+    private func itemAppear() {
+        ScreenshotItems.prepareAtLaunch() // 1.7 (§3.15): the set's bodies before the paper asks for them; nothing in normal use
+        itemDrag.attach()
+        itemDrag.readOnly = readOnly
+        itemDrag.page = { paths.itemPage($0) }
+        itemDrag.applyEdit = { pageId, edit in paths.applyLocalItemEdit(pageId: pageId, edit) }
+        itemDrag.pasteTarget = { itemPasteTarget() }
+        itemDrag.onEffect = { itemEffect($0) }
+        feedItems()
+        if let shot = ScreenshotMode.items { showItemShot(shot) }
+    }
+
+    /// Screenshot mode's `--screenshot-items` (§3.15, `ScreenshotItems`): once the paper is laid out, the month's first photo
+    /// selected (`selected`), the PDF's page chooser (`pdf-pages`), the label sheet (`label-sheet`) or the settings (`settings`).
+    private func showItemShot(_ shot: ScreenshotMode.ItemShot) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Self.sheetGap))
+            itemDrag.showForScreenshot(selected: ScreenshotItems.selectedItemId(shot), chooser: ScreenshotItems.chooserItemId(shot),
+                                       labelSheet: shot == .labelSheet)
+            if shot.opensSettings { showSettings = true }
+        }
+    }
+
+    /// The layout the items' controller reads (the window's on the joined path, else the one page's, as the events'), and the
+    /// items of the pages the paper shows on the board (`PaperItemsBoard`, which the paper draws).
+    private func feedItems() {
+        if paths.path == .joined, let span = paths.span {
+            itemDrag.layout = span.layout
+            for page in span.layout.pages where span.isRead(page.pageId) {
+                if let held = span.page(page.pageId) { PaperItemsBoard.shared.set(page: held) }
+            }
+        } else {
+            itemDrag.layout = layout
+            PaperItemsBoard.shared.set(page: onePage.page)
+        }
+    }
+
+    /// Where a paste goes (§3.5): the heading's page, the paper seen and the zoom — the canvas on the screen's (`PaperSeen`: its
+    /// x and its y, a scrolled day or week page included); before a canvas is laid out, the viewport's x and the page's top
+    /// (the viewport has no y), the paper area's height.
+    private func itemPasteTarget() -> PaperItemPasteTarget? {
+        guard !pageId.isEmpty else { return nil }
+        if let seen = PaperSeen.onScreen() {
+            return PaperItemPasteTarget(pageId: pageId, visible: seen.visible, zoom: seen.zoom)
+        }
+        let shown = viewport.width > 0 ? viewport : PaperViewport.initial(kind, viewportWidth: paperArea.width)
+        let zoom = shown.zoom.isFinite && shown.zoom > 0 ? shown.zoom : 1
+        let height = paperArea.height > 0 ? paperArea.height : shown.width
+        let visible = CGRect(x: shown.offsetX / zoom, y: 0, width: shown.width / zoom, height: height / zoom)
+        return PaperItemPasteTarget(pageId: pageId, visible: visible, zoom: zoom)
+    }
+
+    /// 「貼る」 (`ToolbarView`'s `paste:`, §3.12): a press asks the items' controller (read only, the year page and a full
+    /// page refuse with their toast or the purchase, `pastePress`); 「文字の札」 opens the label sheet, 「写真」「ファイル」
+    /// their picker once the menu has gone (`pasteShown`, `PastePickers`).
+    private var pasteMenuButton: PasteMenuButton {
+        let drag = itemDrag
+        return PasteMenuButton(press: { drag.pastePress() }, onRefused: { _ in }, onChoose: { pasteChosen($0) })
+    }
+
+    private func pasteChosen(_ choice: PasteChoice) {
+        guard choice != .label else {
+            itemDrag.newLabel()
+            return
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Self.sheetGap))
+            pasteShown = choice
+        }
+    }
+
+    /// What a picker handed over (L287 12): the photos as the picker's own copies (`.picker`, no 50 MB limit), the file of the
+    /// file picker (`.file`: a PDF or a picture), each to the items' controller, which places them (§3.5).
+    private func pastePicked(_ pick: PastePick) {
+        switch pick {
+        case .photos(let files, let skipped, let failed):
+            itemDrag.pastePictures(files.map(\.url), origin: .picker, copy: false, pickerSkipped: skipped, pickerFailed: failed)
+        case .file(let file):
+            itemDrag.pasteFile(file.url)
+        }
+    }
+
+    /// The settings' 「写真と PDF」 (§3.11): this device's media from the store's table, iCloud in use or not.
+    private var mediaSettings: MediaSettingsModel {
+        MediaSettingsModel(summary: MediaStore.shared.summary(), usesICloud: !MediaSync.isLocalOnly(sync.snapshot.status))
+    }
+
+    /// 「写真と PDF を書き出す」 (§3.11): the settings close, then the zip of every body the pages point at (the ones not here
+    /// fetched first, the person asked) goes to the share sheet (`MediaExportSheet`).
+    private func openMediaExport() {
+        showSettings = false
+        let store = sync.store
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Self.sheetGap))
+            mediaExportPhase = .building
+            let pages = store.allPageIds().map { store.load($0) }
+            do {
+                let outcome = try await MediaExport.export(pages: pages, store: MediaStore.shared,
+                                                           fetch: { await MediaSync.shared.fetchBody(sha: $0, userAsked: true) })
+                if mediaExportPhase != nil { mediaExportPhase = .done(outcome) }
+            } catch {
+                guard mediaExportPhase != nil else { return }
+                mediaExportPhase = ExportSheet.failureText(error).map { .failed($0) }
+            }
+        }
+    }
+
+    /// What the items' controller asks the screen to do (`PaperItemEffect`).
+    private func itemEffect(_ effect: PaperItemEffect) {
+        switch effect {
+        case .toast(let text, let isError, let undo):
+            showItemToast(text, isError: isError, undo: undo)
+        case .blocked(let action):
+            blocked(action)
+        case .pageEdited(let page):
+            MediaSync.shared.pageEdited(page)
+        case .keptUndo:
+            // One frame at a time (§3.1 row 15): the item's write is the newer, the event's frame goes.
+            eventDrag.discardUndo()
+        }
+    }
+
+    /// An item's toast; `undo`: its 「取り消す」 (`eventToastAction` hands the frame to both controllers).
+    private func showItemToast(_ text: String, isError: Bool, undo: UUID?) {
+        let action = undo.map { ToastAction(title: L.text("toast.event.undo"), id: $0) }
+        let message = ToastMessage(text: text, isError: isError, action: action)
+        toast = message
+        toastTask?.cancel()
+        let shown = ScreenshotMode.current?.probe == true ? ScreenshotMode.probeToastDuration : ToastView.shownDuration(message)
+        toastTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(shown))
+            if Task.isCancelled { return }
+            if toast?.id == message.id { toast = nil }
+        }
+    }
+
+    /// The media's wiring at `appear` (§3.6, §3.7, L287 6): the paper's pictures come from the media store (its one decoded
+    /// cache), and every page iCloud brings or deletes is told to `MediaSync` before the screen's own handling (set just
+    /// before this, so it is wrapped once per `appear`).
+    private func mediaAppear() {
+        PaperItemImages.source = MediaStore.shared
+        let updated = sync.onRemoteUpdate
+        sync.onRemoteUpdate = { page in
+            MediaSync.shared.pageArrived(page)
+            updated?(page)
+        }
+        let deleted = sync.onRemoteDelete
+        sync.onRemoteDelete = { pageId in
+            MediaSync.shared.pageDeleted(pageId)
+            PaperItemsBoard.shared.set(pageId: pageId, items: [])
+            deleted?(pageId)
+        }
+    }
+
+    /// The PDF's items (§3.1 row 20, L287 7): the page the export draws (the joined focus page or the one page), with their
+    /// pictures, waited for before `exportPDF`.
+    private func loadExportItems(into builder: ExportBuilder) async {
+        if let joined = paths.pdfInput() {
+            await builder.loadItems(page: joined.page, layout: joined.paper.layout, source: PaperItemImages.source)
+        } else {
+            await builder.loadItems(page: onePage.page, layout: paper.layout, source: PaperItemImages.source)
+        }
     }
 }

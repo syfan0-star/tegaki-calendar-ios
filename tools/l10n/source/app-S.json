@@ -1163,6 +1163,43 @@
       ],
       "args": []
     },
+    "export.media.done": {
+      "ja": "写真と PDF を書き出しました",
+      "target": "app",
+      "comment": "「写真と PDF を書き出す」の zip ができた時の字（共有の画面の前。1.7、契約 §3.11）。export.media.missing が改行の後に続くことがある",
+      "where": [
+        "Media/MediaExport.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "export.media.missing.one": {
+      "ja": "まだ届いていない %@ 個は入っていません",
+      "target": "app",
+      "comment": "「写真と PDF を書き出す」の完了の字の 2 行目（export.media.done の後）。ほかの端末から届いた項目のうち、本体（元の写真か PDF）がまだこの端末に届いていない物は zip に入らない。%@ はその数（L.count）（1.7、契約 §3.11）",
+      "where": [
+        "Media/MediaExport.swift"
+      ],
+      "was": [],
+      "args": [
+        "入らなかった数"
+      ],
+      "glossary": []
+    },
+    "export.media.missing.other": {
+      "ja": "まだ届いていない %@ 個は入っていません",
+      "target": "app",
+      "comment": "「写真と PDF を書き出す」の完了の字の 2 行目（export.media.done の後）。ほかの端末から届いた項目のうち、本体（元の写真か PDF）がまだこの端末に届いていない物は zip に入らない。%@ はその数（L.count）（1.7、契約 §3.11）",
+      "where": [
+        "Media/MediaExport.swift"
+      ],
+      "was": [],
+      "args": [
+        "入らなかった数"
+      ],
+      "glossary": []
+    },
     "export.nothing": {
       "ja": "書き出す手書きがありません",
       "target": "app",
@@ -1417,6 +1454,19 @@
         "手書き / 線（本）"
       ]
     },
+    "import.imageTooLarge": {
+      "ja": "この画像は大きすぎて貼れません",
+      "target": "app",
+      "comment": "トースト。「ファイル」で選んだ画像のファイルが 50 MB か 1 億画素を超えた（1.7、契約 §3.8）",
+      "where": [
+        "Views/PasteMenuButton.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "貼る"
+      ]
+    },
     "import.invalidJSON": {
       "ja": "ファイルを読めませんでした",
       "target": "app",
@@ -1478,6 +1528,45 @@
       "args": [],
       "glossary": [
         "週の始まり / 月曜・日曜"
+      ]
+    },
+    "import.pdfRefused": {
+      "ja": "この PDF は貼れません",
+      "target": "app",
+      "comment": "トースト。開くのにパスワードが要る PDF・読めない PDF（ページ 0 を含む）・1 ページの絵を 10 秒で作れない PDF（1.7、契約 §3.9）",
+      "where": [
+        "Views/PasteMenuButton.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "貼る"
+      ]
+    },
+    "import.pdfTooLarge": {
+      "ja": "大きすぎて貼れません（20 MB まで）",
+      "target": "app",
+      "comment": "トースト。「ファイル」で選んだ PDF が 20 MB を超えた（1.7、契約 §3.9。20 は PDFImport.maxBytes）。ja は主語を書かない契約の字。訳は「この PDF は」を補ってよい。MB はアプリの大きさの字（ExportSheet.byteText）と同じくどの言語も MB",
+      "where": [
+        "Views/PasteMenuButton.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "貼る"
+      ]
+    },
+    "import.photoFailed": {
+      "ja": "この写真は貼れません",
+      "target": "app",
+      "comment": "トースト。読めない写真（RAW など ImageIO が読めない物）を貼れなかった。その 1 枚だけで、ほかの写真は貼る（1.7、契約 §3.8）",
+      "where": [
+        "Views/PasteMenuButton.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "貼る"
       ]
     },
     "import.progress.one": {
@@ -1694,6 +1783,164 @@
         "形式の番号（区切りなしの数）"
       ]
     },
+    "label.color.rose": {
+      "ja": "ピンク",
+      "target": "app",
+      "comment": "色の名（短く。札のシートの丸の下に出る。読み上げも同じ字）。1.7、契約 §3.10・§3.13・§7.1。ja はペンの色の名と同じ字（契約 §3.13 の見込みの「桃」「灰」は、ペンの色の「ピンク」「グレー」にそろえた。REVIEW_1_7 §7）。札の色 rose（面 #f4dcd8、淡い桃色）。toolbar.color.pink と同じ字",
+      "where": [
+        "Views/LabelSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "label.color.sage": {
+      "ja": "緑",
+      "target": "app",
+      "comment": "色の名（短く。札のシートの丸の下に出る。読み上げも同じ字）。1.7、契約 §3.10・§3.13・§7.1。ja はペンの色の名と同じ字（契約 §3.13 の見込みの「桃」「灰」は、ペンの色の「ピンク」「グレー」にそろえた。REVIEW_1_7 §7）。札の色 sage（面 #e0e9d4、淡い緑）。toolbar.color.green と同じ字",
+      "where": [
+        "Views/LabelSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "label.color.sky": {
+      "ja": "水色",
+      "target": "app",
+      "comment": "色の名（短く。札のシートの丸の下に出る。読み上げも同じ字）。1.7、契約 §3.10・§3.13・§7.1。ja はペンの色の名と同じ字（契約 §3.13 の見込みの「桃」「灰」は、ペンの色の「ピンク」「グレー」にそろえた。REVIEW_1_7 §7）。札の色 sky（面 #d9e7f1、淡い水色）。toolbar.color.lightBlue と同じ字",
+      "where": [
+        "Views/LabelSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "label.color.stone": {
+      "ja": "グレー",
+      "target": "app",
+      "comment": "色の名（短く。札のシートの丸の下に出る。読み上げも同じ字）。1.7、契約 §3.10・§3.13・§7.1。ja はペンの色の名と同じ字（契約 §3.13 の見込みの「桃」「灰」は、ペンの色の「ピンク」「グレー」にそろえた。REVIEW_1_7 §7）。札の色 stone（面 #e8e4dc、淡い灰色）。toolbar.color.gray と同じ字",
+      "where": [
+        "Views/LabelSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "label.color.yellow": {
+      "ja": "黄",
+      "target": "app",
+      "comment": "色の名（短く。札のシートの丸の下に出る。読み上げも同じ字）。1.7、契約 §3.10・§3.13・§7.1。ja はペンの色の名と同じ字（契約 §3.13 の見込みの「桃」「灰」は、ペンの色の「ピンク」「グレー」にそろえた。REVIEW_1_7 §7）。札の色 yellow（面 #f6ecc9）。toolbar.color.yellow と同じ字",
+      "where": [
+        "Views/LabelSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "label.sheet.add": {
+      "ja": "貼る",
+      "target": "app",
+      "comment": "文字の札のシートの決めのボタン（新しく貼る時。1.7、契約 §3.1 の 4）。toolbar.paste と同じ字（SUPPORT が「貼る」で引く）",
+      "where": [
+        "Views/LabelSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "貼る"
+      ]
+    },
+    "label.sheet.color": {
+      "ja": "色",
+      "target": "app",
+      "comment": "文字の札のシートの、色の選び（5 つの丸）の見出し（1.7、契約 §3.13）",
+      "where": [
+        "Views/LabelSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "label.sheet.done": {
+      "ja": "完了",
+      "target": "app",
+      "comment": "文字の札のシートの決めのボタン（貼ってある札を直す時。1.7、契約 §3.1 の 8）。settings.done と同じ字",
+      "where": [
+        "Views/LabelSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "label.sheet.placeholder": {
+      "ja": "文字を入力",
+      "target": "app",
+      "comment": "文字の札のシートの文の欄が空の時の案内（1.7、契約 §3.1 の 4）。短く",
+      "where": [
+        "Views/LabelSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "label.sheet.size": {
+      "ja": "字の大きさ",
+      "target": "app",
+      "comment": "文字の札のシートの、字の大きさの選び（小・中・大）の見出し（1.7、契約 §3.13）",
+      "where": [
+        "Views/LabelSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "label.sheet.title": {
+      "ja": "文字の札",
+      "target": "app",
+      "comment": "文字の札のシートの題名（新しく貼る時も直す時も。1.7、契約 §3.1 の 4）。paste.label と同じ字",
+      "where": [
+        "Views/LabelSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "文字の札"
+      ]
+    },
+    "label.size.large": {
+      "ja": "大",
+      "target": "app",
+      "comment": "文字の札の字の大きさの選び（小 12・中 16・大 22 lu。1.7、契約 §3.10・§3.13）。短く。読み上げも同じ字",
+      "where": [
+        "Views/LabelSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "label.size.medium": {
+      "ja": "中",
+      "target": "app",
+      "comment": "文字の札の字の大きさの選び（小 12・中 16・大 22 lu。1.7、契約 §3.10・§3.13）。短く。ペンの太さの toolbar.width.medium と同じ字",
+      "where": [
+        "Views/LabelSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "label.size.small": {
+      "ja": "小",
+      "target": "app",
+      "comment": "文字の札の字の大きさの選び（小 12・中 16・大 22 lu。1.7、契約 §3.10・§3.13）。短く。読み上げも同じ字",
+      "where": [
+        "Views/LabelSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
     "onboarding.access.text": {
       "ja": "次の画面で、カレンダーへの「フルアクセス」を求めます。予定を手帳のページに表示し、手書きから予定を作るためです。\n\niOS と iPadOS には読み取りだけの許可が無いため、フルアクセスになります。予定はこの端末の中だけで扱い、開発者やほかの誰にも送りません。",
       "target": "app",
@@ -1861,6 +2108,135 @@
         "Views/OnboardingView.swift:58"
       ],
       "args": []
+    },
+    "paste.file": {
+      "ja": "ファイル",
+      "target": "app",
+      "comment": "「貼る」のメニューの項目: システムのファイルの画面から PDF か画像のファイルを 1 つ選ぶ（fileImporter。1.7、契約 §3.1 の 3・§3.9）。「ファイル」アプリの名前ではなく、ふつうの語のファイル。SUPPORT が「ファイル」で引く",
+      "where": [
+        "Views/PasteMenuButton.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "貼る"
+      ]
+    },
+    "paste.full": {
+      "ja": "このページにはこれ以上貼れません（30 個まで）",
+      "target": "app",
+      "comment": "トースト。1 ページに写真・PDF・文字の札を合わせて 30 個ある時に貼ろうとした（1.7、契約 §3.1 の 6・§3.17）。30 は PaperItems.maxPerPage（数が替われば ja と訳を直す）",
+      "where": [
+        "Views/PasteMenuButton.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "貼る"
+      ]
+    },
+    "paste.label": {
+      "ja": "文字の札",
+      "target": "app",
+      "comment": "「貼る」のメニューの項目で、打った文を付箋のような札にして貼る物の名前（1.7、契約 §3.1 の 4）。label.sheet.title・spoken.item.label と同じ語。「付箋」の字は使わない（メモの付箋の働きと思われないため。REVIEW_1_7 §2）。店の文・審査メモ・SUPPORT が引用符で引く",
+      "where": [
+        "Views/PasteMenuButton.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "文字の札"
+      ]
+    },
+    "paste.pageChanged.one": {
+      "ja": "%@ 枚は貼りませんでした（ページが変わったため）",
+      "target": "app",
+      "comment": "トースト。写真の取り込みの途中で見出しのページが変わったため、まだ足していなかった写真を貼るのをやめた（足し終えた物はそのまま。1.7、契約 §3.5 の貼る先・§7.1。契約の字「替わった」は画面の字の「変わった」にした）。%@ は貼らなかった写真の枚数（L.count）",
+      "where": [
+        "Views/PasteMenuButton.swift"
+      ],
+      "was": [],
+      "args": [
+        "貼らなかった写真の枚数"
+      ],
+      "glossary": [
+        "貼る"
+      ]
+    },
+    "paste.pageChanged.other": {
+      "ja": "%@ 枚は貼りませんでした（ページが変わったため）",
+      "target": "app",
+      "comment": "トースト。写真の取り込みの途中で見出しのページが変わったため、まだ足していなかった写真を貼るのをやめた（足し終えた物はそのまま。1.7、契約 §3.5 の貼る先・§7.1。契約の字「替わった」は画面の字の「変わった」にした）。%@ は貼らなかった写真の枚数（L.count）",
+      "where": [
+        "Views/PasteMenuButton.swift"
+      ],
+      "was": [],
+      "args": [
+        "貼らなかった写真の枚数"
+      ],
+      "glossary": [
+        "貼る"
+      ]
+    },
+    "paste.photo": {
+      "ja": "写真",
+      "target": "app",
+      "comment": "「貼る」のメニューの項目: アルバムから写真を選ぶ（PhotosPicker。1.7、契約 §3.1 の 2・§3.8）。SUPPORT が引用符で引く",
+      "where": [
+        "Views/PasteMenuButton.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "貼る"
+      ]
+    },
+    "paste.someSkipped.one": {
+      "ja": "%@ 枚は貼りませんでした（1 ページ 30 個まで）",
+      "target": "app",
+      "comment": "トースト。写真をいくつか選んだが、ページの残り（30 個まで）に入らない分を貼らなかった（入る分だけ貼った後。1.7、契約 §3.1 の 6）。%@ は貼らなかった写真の枚数（L.count）",
+      "where": [
+        "Views/PasteMenuButton.swift"
+      ],
+      "was": [],
+      "args": [
+        "貼らなかった写真の枚数"
+      ],
+      "glossary": [
+        "貼る"
+      ]
+    },
+    "paste.someSkipped.other": {
+      "ja": "%@ 枚は貼りませんでした（1 ページ 30 個まで）",
+      "target": "app",
+      "comment": "トースト。写真をいくつか選んだが、ページの残り（30 個まで）に入らない分を貼らなかった（入る分だけ貼った後。1.7、契約 §3.1 の 6）。%@ は貼らなかった写真の枚数（L.count）",
+      "where": [
+        "Views/PasteMenuButton.swift"
+      ],
+      "was": [],
+      "args": [
+        "貼らなかった写真の枚数"
+      ],
+      "glossary": [
+        "貼る"
+      ]
+    },
+    "paste.yearRefused": {
+      "ja": "年のページには貼れません。日・週・月のページで貼ってください",
+      "target": "app",
+      "comment": "トースト。年のページで「貼る」を押した時（メニューは出さない。1.7、契約 §3.1 の 5）。「貼る」は toolbar.paste と同じ語",
+      "where": [
+        "Views/PasteMenuButton.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "貼る",
+        "年のページ",
+        "日のページ",
+        "週のページ",
+        "月のページ"
+      ]
     },
     "paywall.after.paid": {
       "ja": "%@。自動更新です。いつでも解約できます。",
@@ -2291,6 +2667,67 @@
       "args": [
         "月あたりの価格（App Store の字）"
       ]
+    },
+    "pdf.pages.page": {
+      "ja": "%@ ページ",
+      "target": "app",
+      "comment": "「表示するページ」の一覧の、各ページの縮小版の下の字と読み上げ。%@ はページの番号（1 から、L.count）（1.7、契約 §3.9）。ページの数ではなく何ページ目か",
+      "where": [
+        "Views/PDFPageChooser.swift"
+      ],
+      "was": [],
+      "args": [
+        "ページの番号"
+      ],
+      "glossary": []
+    },
+    "pdf.pages.title": {
+      "ja": "表示するページ",
+      "target": "app",
+      "comment": "PDF の「表示するページ」の一覧（シート）の題名（1.7、契約 §3.9）。item.menu.pages と同じ字。GLOSSARY §2 の「表示する祝日」と同じ形",
+      "where": [
+        "Views/PDFPageChooser.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "preview.lowData": {
+      "ja": "省データモードのため、元の写真を取っていません",
+      "target": "app",
+      "comment": "大きく見る画面: 写真の時の、省データモードのため元を取りに行っていない（縮小版だけ）。このお知らせを押すと取りに行く（1.7、契約 §3.6・0q-25）。PDF の時は preview.lowData.pdf。「省データモード」は iOS の設定の名前（GLOSSARY §10。契約の本文の「低データモード」は Apple の字に読み替えた）。es は es-ES の字",
+      "where": [
+        "Views/ItemPreview.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "省データモード"
+      ]
+    },
+    "preview.lowData.pdf": {
+      "ja": "省データモードのため、元の PDF を取っていません",
+      "target": "app",
+      "comment": "大きく見る画面: PDF の時の preview.lowData（省データモードのため元の PDF を取りに行っていない。縮小版だけ）。このお知らせを押すと取りに行く（1.7、契約 §3.6・0q-25。D2 の X2 で足した: 写真の字「元の写真」を PDF に出さないため）。「省データモード」は iOS の設定の名前（GLOSSARY §10）。es は es-ES の字",
+      "where": [
+        "Views/ItemPreview.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "省データモード"
+      ]
+    },
+    "preview.notArrived": {
+      "ja": "まだ届いていません",
+      "target": "app",
+      "comment": "大きく見る画面（Quick Look の前）: 元の写真か PDF がまだこの端末に届いていない。取りに行っている間に出る（1.7、契約 §3.9）。紙の上の item.notArrived と同じ字。SUPPORT が引用符で引く",
+      "where": [
+        "Views/ItemPreview.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
     },
     "recurrence.futureEvents": {
       "ja": "以降すべて",
@@ -3519,6 +3956,33 @@
       ],
       "was": [],
       "args": []
+    },
+    "toolbar.paste": {
+      "ja": "貼る",
+      "target": "app",
+      "comment": "ツールバーの「貼る」のボタンの名前と読み上げ。押すとメニュー「写真」「ファイル」「文字の札」が出る（1.7、契約 §3.1 の 1・§3.12・§7.1）。en は Insert（Paste にすると iOS のクリップボードの「ペースト」と取り違える。REVIEW_1_7 §2）。ほかの言語もその言語の「挿入」の字。店の文・審査メモ・SUPPORT がこの字を引用符で引く",
+      "where": [
+        "Views/PasteMenuButton.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "貼る"
+      ]
+    },
+    "toolbar.paste.hint": {
+      "ja": "写真・ファイル・文字の札を貼ります",
+      "target": "app",
+      "comment": "「貼る」のボタンの読み上げ（VoiceOver）のヒント（1.7、契約 §3.12）。「文字の札」は paste.label と同じ字",
+      "where": [
+        "Views/PasteMenuButton.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "貼る",
+        "文字の札"
+      ]
     },
     "toolbar.pin": {
       "ja": "ツールバーをいつも出す",

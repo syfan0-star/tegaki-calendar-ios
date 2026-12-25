@@ -10,21 +10,24 @@ import Layout
 // what opening, merging and its own erase and edit do, and the app export's round trip.
 // 1.4.3 (docs/R1_4_3_CONTRACT.md §8.3, 0g-30): the same for the folder compat-span-143 (the month and the year joined
 // sideways), one folder per run; its expectations are `expectedDrawn143` of the Version.swift.
+// 1.7 (docs/R1_7_CONTRACT.md §4.2, 0q-35): the same for the folder compat-span-17 (pages with 1.7's items: photos, PDFs and
+// text labels, unknown tools to every version here); its expectations are `expectedDrawn17` (strokes only: an item is not one).
 //
-//   Probe <compat-span or compat-span-143 folder>
+//   Probe <compat-span, compat-span-143 or compat-span-17 folder>
 //
 // Prints a line per file, FAIL lines, and last `span-compat <version>: N checks, F failed`; exits 1 on a failure.
 
 let arguments = CommandLine.arguments
 guard arguments.count == 2 else {
-    print("usage: Probe <compat-span or compat-span-143 folder>")
+    print("usage: Probe <compat-span, compat-span-143 or compat-span-17 folder>")
     exit(2)
 }
 let folder = URL(fileURLWithPath: arguments[1], isDirectory: true)
 // 1.4.3: each folder has its own table of what this version draws (a file is in one folder only).
 let is143 = folder.lastPathComponent == "compat-span-143"
-let expectations: [String: Int?] = is143 ? expectedDrawn143 : expectedDrawn
-let expectationsName = is143 ? "expectedDrawn143" : "expectedDrawn"
+let is17 = folder.lastPathComponent == "compat-span-17"
+let expectations: [String: Int?] = is143 ? expectedDrawn143 : (is17 ? expectedDrawn17 : expectedDrawn)
+let expectationsName = is143 ? "expectedDrawn143" : (is17 ? "expectedDrawn17" : "expectedDrawn")
 
 // MANIFEST ⇄ folder, both ways; every row has this version's expectation.
 let rows = readManifest(folder)
@@ -61,8 +64,8 @@ for row in rows {
     check(page.jsonValue["deleted"]?.serialized() == raw["deleted"]?.serialized(), "\(name): every tombstone as written (\(page.deleted.count))")
     if case .week(let first)? = pageRef(page.pageId) {
         check((first.weekday == 0) == (row.shape == "sunday"), "\(name): the MANIFEST's shape \(row.shape) is the week's (weekday \(first.weekday), 0 = Sunday)")
-    } else if is143, case .month? = pageRef(page.pageId) {
-        // 1.4.3 (fixture 11; compat-span-143 only, compat-span's months stay monday): a month written in a Sunday-start
+    } else if is143 || is17, case .month? = pageRef(page.pageId) {
+        // 1.4.3 (fixture 11; compat-span-143 and, since 1.7, compat-span-17's fixture 2; compat-span's months stay monday): a month written in a Sunday-start
         // window is of shape sunday. Its id and its memo are the same under both starts (always 6 rows of 42 days), but
         // every version here lays a month out Monday-first, so a day cell of a Sunday grid would be read in another place:
         // a month of shape sunday holds memo strokes only.

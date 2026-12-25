@@ -485,6 +485,11 @@ final class SpanSession: ObservableObject {
         slots[pageId]?.page
     }
 
+    /// 1.7 (§3.5): the window holds `pageId` read from the store (not a placeholder waiting to be read, D6).
+    func isRead(_ pageId: String) -> Bool {
+        slots[pageId].map { !$0.unread } ?? false
+    }
+
     /// The x (lu) of a window page's left edge in the band; nil for a page not in the window.
     func origin(ofPage pageId: String) -> CGFloat? {
         layout.slot(ofPage: pageId).map(layout.origin(ofSlot:))
@@ -670,7 +675,8 @@ final class SpanSession: ObservableObject {
     /// change as the month's.
     private func layoutPages(change: SpanAlign.Change, reading: AlignedReading) {
         let firstIndex = windowFirstIndex
-        let bottoms = pageIds.map { slots[$0]?.page.inkBottoms() ?? [:] }
+        // 1.7 (docs/R1_7_CONTRACT.md §3.3): the week's and the day's free memo as deep as its items too (the PDF's rule).
+        let bottoms = pageIds.map { slots[$0].map { PaperItemsGrowth.screenBottoms(of: $0.page, kind: kind) } ?? [:] }
         switch kind {
         case .day:
             floors = SpanAlign.dayFloors(previous: floors, extraInkBottoms: bottoms.map { $0[.extra] ?? 0 }, change: change)
@@ -846,7 +852,8 @@ final class SpanSession: ObservableObject {
             return
         }
         let previous = floors.floor(for: kind)
-        let tallest = pageIds.map { SpanAlign.natural(inkBottom: slots[$0]?.page.inkBottoms()[.extra] ?? 0) }.max() ?? 0
+        // 1.7 (§3.3): with the items' bottoms, as `layoutPages`.
+        let tallest = pageIds.map { SpanAlign.natural(inkBottom: slots[$0].map { PaperItemsGrowth.screenBottoms(of: $0.page, kind: kind)[.extra] ?? 0 } ?? 0) }.max() ?? 0
         compose(change: tallest < previous ? .inkShrank : .inkGrew)
     }
 
@@ -1145,6 +1152,8 @@ final class SpanSession: ObservableObject {
     private func applyUpdate(_ updated: InkPage) -> Bool {
         guard var slot = slots[updated.pageId] else { return false }
         let merged = BandMigration.migrate(InkPage.merge(slot.page, updated))
+            // 1.7 (docs/R1_7_CONTRACT.md §3.4 2): as the one page's `applyRemote`, items that came or went raise `updatedAt`.
+            .raisedForItems(from: slot.page, now: InkPage.itemClock(clock()))
         guard merged.pageId == updated.pageId else {
             fault("update: \(updated.pageId) would become \(merged.pageId)")
             return false
@@ -1157,6 +1166,28 @@ final class SpanSession: ObservableObject {
         if localOnly && !slot.unread { scheduleSave() }
         countStrokes()
         return true
+    }
+
+    /// 1.7 (docs/R1_7_CONTRACT.md §3.5): an item edit made on this device (`PaperItemDragController`, through
+    /// `ScreenPaths.applyLocalItemEdit`) on the owner page's real page — the slot, never the window's page (the window's canvas
+    /// hands back only the strokes' deltas, D78 §3.3) — the way `remoteUpdated` takes a page: the inbox first, then the slot
+    /// changes (`edit`, `PaperItemEdit`, which raises `updatedAt`), is dirty and saved by the timer, and the window is composed
+    /// again (the canvas follows `windowVersion`). The page after the edit, or nil when the window is closed, a procedure runs
+    /// (D6: a shift, a stop), the page is not in the window or not read yet, or the edit changed nothing.
+    @discardableResult
+    func applyLocalItemEdit(pageId: String, _ edit: (InkPage) -> InkPage) -> InkPage? {
+        guard !isClosed, procedureDepth == 0, let held = slots[pageId], !held.unread else { return nil }
+        drainInbox()
+        guard var slot = slots[pageId] else { return nil }
+        let edited = edit(slot.page)
+        guard edited.pageId == pageId, edited != slot.page else { return nil }
+        slot.page = edited
+        slot.dirty = true
+        slots[pageId] = slot
+        scheduleSave()
+        countStrokes()
+        compose(change: .redecide)
+        return edited
     }
 
     private func applyDelete(_ pageId: String) {

@@ -1,0 +1,445 @@
+import InkModel
+import SwiftUI
+import UIKit
+
+// 1.7 (docs/R1_7_CONTRACT.md §2, §2.1, §3.1 rows 8 and 11–15, §3.9, §3.13): the seams between the screen and the items'
+// controller (role G's core) and the items' views (role G's views: `ItemHandlesView`, `LabelSheet`, `PDFPageChooser`,
+// `ItemPreview`, `ItemAccessibility`; 「貼る」's `PasteMenuButton` goes through `ToolbarView`'s `paste:`). The screen wires each
+// hook here once; each hook reads the controller's published state and calls its entry points, so neither half knows the
+// other's insides.
+
+/// Mirrors the item controller's state into the screen's (as `EventDragWatch`), so the canvas's selection box and ↶ follow it.
+struct PaperItemWatch: View {
+    @ObservedObject var controller: PaperItemDragController
+    var onChange: (PaperItemDragController.Mirror) -> Void
+
+    var body: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onAppear { onChange(controller.mirror) }
+            .onChange(of: controller.mirror) { onChange(controller.mirror) }
+    }
+}
+
+// MARK: - The two halves' types
+
+extension PaperItemCorner {
+    /// The controller's corner of a handle's corner (`ItemHandlesView`): the same four names.
+    init(_ corner: ItemHandleCorner) {
+        self = PaperItemCorner(rawValue: corner.rawValue) ?? .br
+    }
+}
+
+extension PaperItemLabelDraft {
+    /// The controller's draft of the label sheet's (`LabelSheet`): the words, the colour and the size as they are.
+    init(_ draft: LabelDraft) {
+        self.init(text: draft.text, color: draft.color, size: draft.size)
+    }
+}
+
+// MARK: - ↶ (§3.1 row 15)
+
+extension ToolbarView {
+    /// The bar's ↶ also enabled for the item's last write (`PaperItemDragController.Mirror.undoable`, already false while
+    /// read only); the screen's own `canUndo:` argument is kept as it is.
+    func undoing(alsoItem undoable: Bool) -> ToolbarView {
+        var bar = self
+        if undoable { bar.canUndo = true }
+        return bar
+    }
+}
+
+extension ToolbarDock {
+    /// As `ToolbarView.undoing(alsoItem:)`, for the folded bar's ↶.
+    func undoing(alsoItem undoable: Bool) -> ToolbarDock {
+        var dock = self
+        if undoable { dock.canUndo = true }
+        return dock
+    }
+}
+
+// MARK: - Over the canvas
+
+/// The items' layer over the canvas (the canvas's frame, top left; the points are the overlay's, `controller.geometry`):
+/// the selected item's ring and four handles (`ItemHandlesView`, only while an item is selected), the raised copy that
+/// follows the finger while `controller.lifted`, the long-press menu (`controller.menu`) and the confirmation of VoiceOver's
+/// 「削除」 (`controller.spokenDelete`).
+struct PaperItemOverlayHook: View {
+    @ObservedObject var controller: PaperItemDragController
+
+    @State private var menuSize = CGSize(width: 200, height: 44)
+
+    var body: some View {
+        GeometryReader { proxy in
+            let bounds = CGRect(origin: .zero, size: proxy.size)
+            ZStack(alignment: .topLeading) {
+                if let geometry = controller.geometry, let selection = controller.selection {
+                    let frame = geometry.screenRect(paper: selection.rect)
+                    if controller.lifted {
+                        PaperItemLiftedCopy(item: selection.item, zoom: geometry.zoom)
+                            .frame(width: frame.width, height: frame.height)
+                            .offset(x: frame.minX, y: frame.minY)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    handles(frame)
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                }
+                if let geometry = controller.geometry, let menu = controller.menu, !controller.lifted {
+                    menuBar(menu, geometry: geometry, bounds: bounds)
+                }
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+        }
+        .confirmationDialog(spokenDeleteTitle, isPresented: spokenDeleteShown, titleVisibility: .visible) {
+            Button(L.text("item.menu.delete"), role: .destructive) { controller.confirmSpokenDelete() }
+            Button(L.text("event.cancel"), role: .cancel) { controller.cancelSpokenDelete() }
+        }
+    }
+
+    /// The four corners of the item at `frame` (the overlay's points), each drag to the controller (the ratio, the sizes and
+    /// the owner page are its); the Apple Pencil on a corner ends the selection.
+    private func handles(_ frame: CGRect) -> some View {
+        let drag = controller
+        return ItemHandlesView(
+            itemFrame: frame,
+            mayBegin: { !drag.isActive },
+            onBegan: { corner, point in drag.resize(PaperItemCorner(corner), phase: .began, screen: point) },
+            onChanged: { corner, point in drag.resize(PaperItemCorner(corner), phase: .changed, screen: point) },
+            onEnded: { corner, point in drag.resize(PaperItemCorner(corner), phase: .ended, screen: point) },
+            onCancelled: { corner in drag.resize(PaperItemCorner(corner), phase: .cancelled, screen: .zero) },
+            onPencil: { drag.pencilTouchedHandle() },
+            cancelTrigger: controller.handleCancel
+        )
+    }
+
+    /// The menu above the item (below it when there is no room), offered the overlay's width inside the margins, as the
+    /// events' (`EventDragOverlay.menuBar`).
+    private func menuBar(_ menu: PaperItemDragController.Menu, geometry: EventOverlayGeometry, bounds: CGRect) -> some View {
+        let origin = SelectionMenuView.placement(
+            anchor: geometry.screenRect(paper: menu.rect),
+            size: menuSize,
+            bounds: bounds.insetBy(dx: SelectionMenuView.margin, dy: SelectionMenuView.margin)
+        )
+        return PaperItemMenuBar(actions: menu.actions) { controller.choose($0) }
+            .background(
+                GeometryReader { measured in
+                    Color.clear
+                        .onAppear { menuSize = measured.size }
+                        .onChange(of: measured.size) { menuSize = measured.size }
+                }
+            )
+            .frame(width: EventDragOverlay.fittingWidth(in: bounds), alignment: .topLeading)
+            .offset(x: origin.x, y: origin.y)
+    }
+
+    private var spokenDeleteShown: Binding<Bool> {
+        Binding(get: { controller.spokenDelete != nil }, set: { shown in
+            if !shown { controller.cancelSpokenDelete() }
+        })
+    }
+
+    /// The item's name (as VoiceOver reads it) over the confirmation.
+    private var spokenDeleteTitle: String {
+        guard let placed = controller.spokenDelete else { return "" }
+        return ItemAccessibility.label(placed.item, arrived: true)
+    }
+}
+
+/// The menu of an item (§3.1 row 14): the events' menu's look (`EventMenuBar`), one button per entry, 「削除」 in red; across
+/// where it fits, else one entry under another.
+struct PaperItemMenuBar: View {
+    var actions: [PaperItemMenuAction]
+    var onChoose: (PaperItemMenuAction) -> Void
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            arranged(stacked: false)
+            arranged(stacked: true)
+        }
+    }
+
+    private func arranged(stacked: Bool) -> some View {
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        return layout {
+            ForEach(Array(actions.enumerated()), id: \.offset) { index, action in
+                if index > 0 {
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.12))
+                        .frame(width: stacked ? nil : 1, height: stacked ? 1 : 24)
+                }
+                Button { onChoose(action) } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: Self.symbol(action))
+                            .font(.system(size: 15, weight: .medium))
+                        Text(action.title)
+                            .font(.system(size: 14, weight: index == 0 ? .semibold : .regular))
+                    }
+                    .foregroundStyle(action.isDestructive ? Color.red : (index == 0 ? Color.accentColor : Color.primary))
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(action.title)
+                .accessibilityIdentifier(action.identifier)
+            }
+        }
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08))
+        )
+        .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+        .accessibilityElement(children: .contain)
+        .fixedSize()
+    }
+
+    /// The SF Symbol of an entry.
+    static func symbol(_ action: PaperItemMenuAction) -> String {
+        switch action {
+        case .open: return "arrow.up.left.and.arrow.down.right"
+        case .pages: return "doc.on.doc"
+        case .delete: return "trash"
+        case .extra: return "ellipsis.circle"
+        }
+    }
+}
+
+/// The item raised under the finger while it moves or is resized (the paper keeps drawing it where it was until the drop):
+/// a photo's or a PDF's picture from the one decoded cache (its frame and mark while none is there), a label's face and words,
+/// at the overlay's size (`zoom` × the item's lu), with a shadow.
+struct PaperItemLiftedCopy: View {
+    let item: PaperItem
+    let zoom: CGFloat
+
+    var body: some View {
+        content
+            .shadow(color: .black.opacity(0.22), radius: 8, y: 3)
+            .scaleEffect(EventDragOverlay.liftScale)
+            .opacity(0.92)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        let scale = zoom.isFinite && zoom > 0 ? zoom : 1
+        switch item.kind {
+        case .text:
+            let font = PaperLabelText.font(item.labelSize)
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: PaperItemStyle.corner * scale)
+                    .fill(Color(PaperItemStyle.face(item.labelColor)))
+                Text(item.text ?? "")
+                    .font(Font(font.withSize(font.pointSize * scale)))
+                    .foregroundStyle(Color(PaperItemStyle.labelText))
+                    .padding(PaperItemStyle.labelPadding * scale)
+            }
+            .clipped()
+        case .photo, .pdf:
+            if let sha = item.img,
+               let picture = PaperItemImages.image(sha: sha, pixels: PaperImageBudget.thumbnailPixels, source: PaperItemImages.source) {
+                Image(decorative: picture, scale: 1)
+                    .resizable()
+                    .scaledToFill()
+                    .clipped()
+                    .padding(PaperItemStyle.border * scale)
+                    .background(Color.white)
+            } else {
+                ZStack {
+                    Rectangle().fill(Color(PaperPalette.paper))
+                    Rectangle().strokeBorder(Color(PaperItemStyle.frame), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    Image(systemName: item.kind == .pdf ? "doc" : "photo")
+                        .foregroundStyle(Color(PaperItemStyle.grey))
+                }
+            }
+        }
+    }
+}
+
+// MARK: - The sheets
+
+/// The sheets of the items (`controller.presentation`): `.preview` → `ItemPreview` (Quick Look), `.label` → `LabelSheet` (its
+/// 「貼る」 → `controller.pasteLabel(_:)`, its 「完了」 → `controller.editLabel(pageId:item:draft:)`), `.pages` →
+/// `PDFPageChooser` (`controller.choosePage(_:pageId:item:)`); every close → `controller.dismissPresentation()`.
+struct PaperItemSheetsHook: ViewModifier {
+    @ObservedObject var controller: PaperItemDragController
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: presented) { presentation in
+                PaperItemSheet(presentation: presentation, controller: controller)
+            }
+    }
+
+    private var presented: Binding<PaperItemPresentation?> {
+        Binding(get: { controller.presentation }, set: { value in
+            if value == nil, controller.presentation != nil { controller.dismissPresentation() }
+        })
+    }
+}
+
+/// One presentation's sheet.
+struct PaperItemSheet: View {
+    let presentation: PaperItemPresentation
+    @ObservedObject var controller: PaperItemDragController
+
+    var body: some View {
+        switch presentation {
+        case .preview(_, let item):
+            PaperItemPreviewSheet(item: item) { controller.dismissPresentation() }
+        case .label(let pageId, let item):
+            labelSheet(pageId: pageId, item: item)
+        case .pages(let pageId, let item):
+            PaperItemPagesSheet(item: item, onChoose: { number in
+                controller.dismissPresentation()
+                controller.choosePage(number, pageId: pageId, item: item)
+            }, onCancel: { controller.dismissPresentation() })
+        }
+    }
+
+    @ViewBuilder
+    private func labelSheet(pageId: String, item: PaperItem?) -> some View {
+        if let item {
+            LabelSheet(mode: .edit, initial: LabelDraft(item: item), readOnly: controller.readOnly, onCommit: { draft in
+                controller.dismissPresentation()
+                controller.editLabel(pageId: pageId, item: item, draft: PaperItemLabelDraft(draft))
+            }, onCancel: { controller.dismissPresentation() }, onBlocked: { controller.labelChangeBlocked() })
+        } else {
+            LabelSheet(mode: .new, initial: Self.newLabelDraft, readOnly: controller.readOnly, onCommit: { draft in
+                controller.dismissPresentation()
+                controller.pasteLabel(PaperItemLabelDraft(draft))
+            }, onCancel: { controller.dismissPresentation() }, onBlocked: { controller.labelChangeBlocked() })
+        }
+    }
+
+    /// A new label's first draft: no words, yellow, medium; screenshot mode's `label-sheet` set opens with its two lines (§3.15).
+    static var newLabelDraft: LabelDraft {
+        guard let shot = ScreenshotItems.labelDraft(ScreenshotMode.items) else { return .new }
+        return LabelDraft(text: shot.text, color: shot.color, size: shot.size)
+    }
+}
+
+/// The big view of a photo or a PDF (§3.1 row 8, §3.6): Quick Look on the body on this device (a PDF's document, a photo's
+/// picture); without it, the words of its state over the thumbnail, and the body fetched (as the view opens, or at the tap
+/// in Low Data Mode), after which the state is read again.
+struct PaperItemPreviewSheet: View {
+    let item: PaperItem
+    let onDone: () -> Void
+
+    @State private var state: ItemPreview.State
+
+    init(item: PaperItem, onDone: @escaping () -> Void) {
+        self.item = item
+        self.onDone = onDone
+        _state = State(initialValue: Self.state(of: item))
+    }
+
+    /// The body Quick Look opens: a PDF's document, a photo's picture.
+    static func bodySha(_ item: PaperItem) -> String? {
+        item.kind == .pdf ? item.doc : item.img
+    }
+
+    /// The state of the item's body now (`ItemPreview.state`).
+    @MainActor
+    static func state(of item: PaperItem, store: MediaStore? = nil, lowData: Bool? = nil) -> ItemPreview.State {
+        let store = store ?? MediaStore.shared
+        let lowData = lowData ?? MediaSync.shared.lowDataHoldsBodies
+        guard let sha = bodySha(item) else { return .missingInCloud }
+        return ItemPreview.state(bodyURL: store.fileURL(sha: sha), lowData: lowData, missingInCloud: store.isMissingInCloud(sha))
+    }
+
+    var body: some View {
+        ItemPreview(state: state, kind: item.kind, title: item.kind == .pdf ? (item.name ?? "") : "", thumbnail: thumbnail,
+                    onFetch: { Task { await fetch(userAsked: true) } }, onDone: onDone)
+            .task {
+                if ItemPreview.shouldFetch(state) { await fetch(userAsked: false) }
+            }
+    }
+
+    private var thumbnail: CGImage? {
+        item.img.flatMap { PaperItemImages.image(sha: $0, pixels: PaperImageBudget.thumbnailPixels, source: PaperItemImages.source) }
+    }
+
+    private func fetch(userAsked: Bool) async {
+        guard let sha = Self.bodySha(item) else { return }
+        _ = await MediaSync.shared.fetchBody(sha: sha, userAsked: userAsked)
+        state = Self.state(of: item)
+    }
+}
+
+/// 「表示するページ」 (§3.9): the pages of the PDF's document on this device, drawn one by one; the document is fetched first
+/// when it is not here (the person asked), then the pages are drawn.
+struct PaperItemPagesSheet: View {
+    let item: PaperItem
+    let onChoose: (Int) -> Void
+    let onCancel: () -> Void
+
+    @State private var thumbnails: PDFPageThumbnails
+
+    init(item: PaperItem, onChoose: @escaping (Int) -> Void, onCancel: @escaping () -> Void) {
+        self.item = item
+        self.onChoose = onChoose
+        self.onCancel = onCancel
+        _thumbnails = State(initialValue: Self.thumbnails(for: item))
+    }
+
+    /// The pictures of the document's pages; none (each cell its number) while the document is not on this device.
+    @MainActor
+    static func thumbnails(for item: PaperItem, store: MediaStore? = nil) -> PDFPageThumbnails {
+        let store = store ?? MediaStore.shared
+        guard let doc = item.doc, let url = store.fileURL(sha: doc) else { return PDFPageThumbnails(load: { _ in nil }) }
+        return PDFPageThumbnails(documentURL: url)
+    }
+
+    var body: some View {
+        PDFPageChooser(name: item.name ?? "", pageCount: max(1, item.pages ?? 1), current: max(1, item.page ?? 1),
+                       thumbnails: thumbnails, onChoose: onChoose, onCancel: onCancel)
+            .task {
+                guard let doc = item.doc, MediaStore.shared.fileURL(sha: doc) == nil else { return }
+                if await MediaSync.shared.fetchBody(sha: doc, userAsked: true) {
+                    thumbnails = Self.thumbnails(for: item)
+                }
+            }
+    }
+}
+
+// MARK: - VoiceOver (§3.13)
+
+/// The items' VoiceOver: their entries of the canvas's `eventSpoken` (ids `ItemHit.eventIdPrefix` + the item's id, RI-18)
+/// and their elements (`makeEventElements` gives those ids here), made by `ItemAccessibility`; every action goes to the
+/// controller (`PaperItemDragController.perform(_:itemId:)`).
+@MainActor
+enum PaperItemAccessibilityHook {
+    /// The spoken entries of the items on the canvas's paper (`placed`, bottom first). Read only: 「開く」 alone.
+    static func spokenItems(_ placed: [ItemHit.Placed], readOnly: Bool) -> [EventSpokenItem] {
+        ItemAccessibility.spoken(entries(placed), readOnly: readOnly)
+    }
+
+    /// The elements of the items' entries (`items`: the canvas's `eventSpoken` entries whose id is an item's), every action
+    /// through `controller`.
+    static func elements(_ items: [EventSpokenItem], zoom: CGFloat, container: UIView,
+                         controller: PaperItemDragController) -> [UIAccessibilityElement] {
+        ItemAccessibility.elements(items, zoom: zoom, container: container,
+                                   values: ItemAccessibility.values(entries(controller.placements())),
+                                   performEvent: { _, _ in false },
+                                   performItem: { id, action in controller.perform(action, itemId: id) })
+    }
+
+    /// The items as VoiceOver's entries: their paper rectangles, whether their picture is here (`source`'s status: a label
+    /// always is) and their page's order from the left (the order the placements come in).
+    static func entries(_ placed: [ItemHit.Placed], source: (any PaperItemImageSource)? = nil) -> [ItemSpokenEntry] {
+        let source = source ?? PaperItemImages.source
+        var order: [String: Int] = [:]
+        for one in placed where order[one.pageId] == nil {
+            order[one.pageId] = order.count
+        }
+        return placed.map { one in
+            var arrived = true
+            if one.item.kind != .text, let sha = one.item.img, let source {
+                arrived = source.status(sha: sha) == .loading
+            }
+            return ItemSpokenEntry(item: one.item, paperRect: one.rect, arrived: arrived, pageOrder: order[one.pageId] ?? 0)
+        }
+    }
+}

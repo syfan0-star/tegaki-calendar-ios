@@ -31,13 +31,14 @@ The App provides roughly the following features. The details are described in th
 2. **Showing and creating events**: The App shows the events in the Calendar app on your device (events of the accounts added in the Settings app, such as iCloud and Google). All-day events are all shown; none are left out. You can also create events by tracing over or circling your handwriting.
 3. **iCloud sync**: Your handwriting syncs through your iCloud (private database) between devices signed in with the same Apple Account.
 4. **Showing public holidays**, **importing handwriting from the web version “手書きカレンダー”**, and **exporting handwriting** (a data file (JSON) of all the handwriting saved on this device, and a PDF of the page that is open; Settings > Data > “Export Handwriting”).
+5. **Inserting photos, PDFs and text labels** (from version 1.7): On the day, week and month pages, you can insert photos chosen from your photos, PDF and image files chosen from Files, and labels with text you type (text labels). You can export the inserted photos and PDFs with Settings > Photos and PDFs > “Export Photos and PDFs”.
 
 The App does not communicate directly with Google's servers. Google Calendar events are shown after iOS or iPadOS syncs them through the Google account added in the Settings app on your device.
 
 ## Article 4. No account needed; your data stays with you
 
 1. The App has no accounts managed by the developer (no registration or login).
-2. Your handwriting, your settings and the saved copy of your events are stored only on your device and in your own iCloud. The developer does not receive them and cannot view or restore them.
+2. Your handwriting, the photos, PDFs and text labels you insert, your settings and the saved copy of your events are stored only on your device and in your own iCloud. The developer does not receive them and cannot view or restore them.
 3. The space used in iCloud counts toward your own iCloud storage (this is how Apple's system works).
 4. For details, please read the [Privacy Policy](PRIVACY.en.md).
 
@@ -81,7 +82,7 @@ Please do not do the following.
 ## Article 8. If the App is discontinued
 
 1. If the App is discontinued, the developer will announce it **at least 90 days in advance**, in the App and on the [support page](SUPPORT.en.md).
-2. A way to export your handwriting (the data file and the PDF in Settings > Data > “Export Handwriting”) is available, and it will be kept working until the end. Your handwriting stays in your iCloud, but it cannot be read once the App is gone, so please export it before the end.
+2. A way to export your handwriting (the data file and the PDF in Settings > Data > “Export Handwriting”) and a way to export the photos and PDFs you inserted (Settings > Photos and PDFs > “Export Photos and PDFs”) are available, and they will be kept working until the end. Your handwriting, photos and PDFs stay in your iCloud, but they cannot be read once the App is gone, so please export them before the end.
 3. Automatic renewal stops when the service ends. Periods you have already paid for are handled under Apple's rules.
 4. Events you created in the App are ordinary calendar events in the Calendar app on your device (and in Google Calendar and other services), so they remain even if the App is gone.
 

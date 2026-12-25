@@ -318,6 +318,10 @@ struct EventHit: Equatable, Sendable {
         case monthItem
         /// A chip of the year whose tap opens the event: a menu only (§3.8).
         case yearChip
+        /// 1.7 (docs/R1_7_CONTRACT.md §3.2 R5): a photo, a PDF or a text label on the paper (no event above it). Its
+        /// `eventId` is `ItemHit.eventIdPrefix` + the item's id (`ItemHit.itemId(of:)`), its `paperRect` the item's on the
+        /// paper. The finger's press goes to `PaperItemDragController`, never to the events' moves.
+        case item
     }
 }
 

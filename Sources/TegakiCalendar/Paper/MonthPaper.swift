@@ -14,11 +14,33 @@ enum MonthPaper: PaperRenderer {
     private static var readable: CGFloat { ZoomPolicy.readableZoom(.month) }
 
     static func draw(_ content: MonthPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView) {
+        drawPaper(content, in: ctx, dirty: dirty, zoom: zoom, view: view)
+        drawEvents(content, in: ctx, dirty: dirty, zoom: zoom, view: view)
+    }
+
+    /// 1.7 (docs/R1_7_CONTRACT.md §3.10, 0q-59): the paper part of `draw` — the tints, the grid, the memo area and the date
+    /// labels, the same calls in the same order. A paper that shows items draws this in `PaperView.draw`, the items above it
+    /// (`PaperItemsLayer`) and the events part above them (`drawEvents`, the events layer). `draw` is the two parts in a row,
+    /// so a paper without items is 1.6.1's, pixel for pixel.
+    static func drawPaper(_ content: MonthPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView) {
         let scale = view.contentScaleFactor
         drawTints(ctx, content: content, dirty: dirty)
         drawGridLines(ctx, layout: content.layout, zoom: zoom, scale: scale)
         drawMemoArea(ctx, layout: content.layout, dirty: dirty, zoom: zoom, scale: scale, style: view.memoPaper)
         drawDateLabels(ctx, content: content, dirty: dirty, zoom: zoom)
+    }
+
+    /// 1.7 (§3.10, 0q-59, 0q-70): the events part of `draw` — the all-day bars and the timed chips, the same calls in the same
+    /// order. `under` are the items' rects (paper units of this page): where a bar or a chip meets one, the paper's colour at
+    /// 0.85 is laid first (`PaperItemUnderlay`): under a bar's box, and under a chip's words — the chip's text sits on the
+    /// paper, so the box of what it draws (`chipTextBox`), not its whole frame (a photo still shows beside a short title).
+    /// Empty (the default, every paper without items): nothing is laid.
+    static func drawEvents(_ content: MonthPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView,
+                           under items: [CGRect] = []) {
+        if !items.isEmpty {
+            PaperItemUnderlay.fill(ctx, events: content.bars.map(\.frame), corner: 4, items: items, dirty: dirty)
+            PaperItemUnderlay.fill(ctx, events: content.chips.compactMap { chipTextBox($0, zoom: zoom) }, items: items, dirty: dirty)
+        }
         drawAllDayBars(ctx, content: content, dirty: dirty, zoom: zoom)
         drawTimedChips(ctx, content: content, dirty: dirty, zoom: zoom)
     }
@@ -228,6 +250,50 @@ enum MonthPaper: PaperRenderer {
                 PaperText.drawLine(chip.title, in: titleRect, font: titleFont, color: PaperPalette.ink1.withAlphaComponent(alpha))
             }
         }
+    }
+
+    /// 1.7 (§3.10, 0q-70): the box of what `drawTimedChips` draws of `chip` at `zoom` — the text's bounding box: from the
+    /// dot (or the start of 「+n件」) to the end of the last words drawn (the time, the title as far as it fits), the line's
+    /// height, with a hair (0.15 of the type size) around for the glyphs' soft edges, inside the chip's frame. The same
+    /// x-progression as `drawTimedChips` (pad 0.35, dot 0.55, gaps 0.3 of the type size; a title only when its room is wider
+    /// than the type size); `PaperItemsDrawTests` checks that nothing of the chip is drawn outside it. nil when the chip
+    /// draws nothing.
+    static func chipTextBox(_ chip: TimedChip, zoom: CGFloat) -> CGRect? {
+        let frame = chip.frame
+        guard frame.width > 0, frame.height > 0 else { return nil }
+        let size = PaperText.fontSize(PaperText.monthChip, zoom: zoom, readable: readable)
+        let pad = size * 0.35
+        let start = frame.minX + pad
+        var x = start
+        var end = start
+        let line: CGFloat
+        if chip.moreCount > 0 {
+            let moreFont = UIFont.systemFont(ofSize: size, weight: .semibold)
+            let text = chip.title.isEmpty ? LayoutWords.of(L.language).more(chip.moreCount) : chip.title
+            end = x + min(PaperText.width(of: text, font: moreFont), max(0, frame.maxX - pad - x))
+            line = moreFont.lineHeight
+        } else {
+            let titleFont = UIFont.systemFont(ofSize: size, weight: .medium)
+            let timeFont = UIFont.monospacedDigitSystemFont(ofSize: size, weight: .regular)
+            let dot = size * 0.55
+            end = x + dot
+            x += dot + size * 0.3
+            if !chip.timeText.isEmpty {
+                let timeWidth = min(PaperText.width(of: chip.timeText, font: timeFont), max(0, frame.maxX - pad - x))
+                end = max(end, x + timeWidth)
+                x += timeWidth + size * 0.3
+            }
+            let titleWidth = max(0, frame.maxX - pad - x)
+            if titleWidth > size, !chip.title.isEmpty {
+                end = max(end, x + min(PaperText.width(of: chip.title, font: titleFont), titleWidth))
+            }
+            line = max(titleFont.lineHeight, timeFont.lineHeight, dot)
+        }
+        let hair = size * 0.15
+        let box = CGRect(x: start - hair, y: frame.midY - line / 2 - hair, width: end - start + 2 * hair, height: line + 2 * hair)
+            .intersection(frame)
+        guard !box.isNull, box.width > 0, box.height > 0 else { return nil }
+        return box
     }
 
     /// True when every day the bar covers lies outside the month (the bar is then faded like its cells).

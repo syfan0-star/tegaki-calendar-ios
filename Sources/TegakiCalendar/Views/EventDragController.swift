@@ -655,6 +655,7 @@ final class EventDragController: ObservableObject {
                 haptics.play(.lift)
                 onEffect(.trace("EL"))
             }
+        case .item: PaperItemDragController.handOff(hit, paper: paper, screen: screen, zoom: zoom) // 1.7 (R1_7 §3.2 R5)
         }
     }
 

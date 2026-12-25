@@ -1,0 +1,553 @@
+import CoreGraphics
+import InkModel
+import Layout
+import XCTest
+@testable import TegakiCalendar
+
+// 1.7 (docs/R1_7_CONTRACT.md §3.1 rows 2–6 and 12–15, §3.2 R0–R5, §3.14, §5.4 PaperItemDragControllerTests; RI-26): the
+// finger on the items, over a rig of pages in memory (the screen's `applyEdit` as a dictionary), the events' fake clock and
+// haptics, a fake importer. Lift, move, kept inside the owner page, the corners (ratio, the opposite corner, 44 pt and the
+// page's width), ↶'s one frame and the ink after it, the menu (by `contains`: 1.8 adds rows), a second finger, the selected
+// item's drag never reaching the events' controller, the toasts with 「取り消す」, read only, paste.
+
+/// The importers of a test: a fixed picture, a PDF refused unless `pdfResult` is set; `onPicture` runs inside each import.
+@MainActor
+final class ItemFakeImporter: PaperItemImporting {
+    var picture = MediaImported(sha: String(repeating: "ef", count: 32), use: .photo, ext: "jpg", bytes: 1_000, w: 400, h: 300, pages: 0)
+    var pdfResult: PDFImport.Imported?
+    var onPicture: (() -> Void)?
+    private(set) var pictureCalls = 0
+
+    func picture(at url: URL, origin: PhotoImport.Origin, copy: Bool) async throws -> MediaImported {
+        pictureCalls += 1
+        await Task.yield()
+        onPicture?()
+        return picture
+    }
+
+    func pdf(at url: URL) async throws -> PDFImport.Imported {
+        guard let pdfResult else { throw PDFImport.Failure.refused }
+        return pdfResult
+    }
+
+    func pdfPage(documentSha: String, page: Int) async throws -> MediaImported {
+        MediaImported(sha: String(repeating: "0\(page)", count: 32), use: .pdfPage, ext: "jpg", bytes: 2_000, w: 300, h: 400, pages: 0)
+    }
+}
+
+/// Lower-case UUIDs in order (`PaperItemDragController.makeId`).
+final class ItemIdMaker {
+    private var next = 0x100
+
+    func make() -> String {
+        next += 1
+        return String(format: "0d0e0f00-0a0b-4000-8000-%012x", next)
+    }
+}
+
+/// The controller over pages in memory: what the screen does for it (the board, `page`, `applyEdit`, `pasteTarget`,
+/// `onEffect`), kept as values.
+@MainActor
+final class ItemDragRig {
+    let board = PaperItemsBoard()
+    let clock = EventDragFakeClock()
+    let haptics = EventDragFakeHaptics()
+    let importer = ItemFakeImporter()
+    let ids = ItemIdMaker()
+    let controller: PaperItemDragController
+    var pages: [String: InkPage] = [:]
+    var effects: [PaperItemEffect] = []
+    var target: PaperItemPasteTarget?
+    /// Every edit the controller asked for, by page id.
+    private(set) var writes: [String] = []
+
+    init(layout: any PageLayout, pages: [InkPage]) {
+        let ids = self.ids
+        controller = PaperItemDragController(board: board, clock: clock, haptics: haptics, importer: importer,
+                                             makeId: { ids.make() }, deviceId: { "rig" })
+        for page in pages {
+            self.pages[page.pageId] = page
+            board.set(page: page)
+        }
+        controller.page = { [unowned self] in self.pages[$0] }
+        controller.applyEdit = { [unowned self] pageId, edit in
+            guard let page = self.pages[pageId] else { return nil }
+            let edited = edit(page)
+            guard edited != page else { return nil }
+            self.pages[pageId] = edited
+            self.writes.append(pageId)
+            return edited
+        }
+        controller.pasteTarget = { [unowned self] in self.target }
+        controller.onEffect = { [unowned self] in self.effects.append($0) }
+        controller.layout = layout
+    }
+
+    /// The live items of `pageId` (the page as stored).
+    func items(_ pageId: String) -> [PaperItem] {
+        pages[pageId].map(PaperItems.items(in:)) ?? []
+    }
+
+    /// The toasts shown, in order.
+    var toasts: [(text: String, undo: UUID?)] {
+        effects.compactMap { effect in
+            if case .toast(let text, _, let undo) = effect { return (text, undo) }
+            return nil
+        }
+    }
+
+    var blocked: [GatedAction] {
+        effects.compactMap { effect in
+            if case .blocked(let action) = effect { return action }
+            return nil
+        }
+    }
+
+    /// A long press on the item `id` at its centre (`zoom` 1), as the canvas sends it.
+    @discardableResult
+    func press(_ id: String, zoom: CGFloat = 1, file: StaticString = #filePath, line: UInt = #line) throws -> ItemHit.Placed {
+        let placed = try XCTUnwrap(controller.placements().last { $0.item.id == id }, "item \(id) on the paper", file: file, line: line)
+        let center = CGPoint(x: placed.rect.midX, y: placed.rect.midY)
+        let hit = try XCTUnwrap(controller.eventHit(at: center), file: file, line: line)
+        XCTAssertTrue(controller.takes(.pressBegan(hit, paper: center, screen: center, zoom: zoom)), file: file, line: line)
+        controller.handle(.pressBegan(hit, paper: center, screen: center, zoom: zoom))
+        return placed
+    }
+
+    /// The finger moves by (dx, dy) from where it pressed `placed`, then lifts.
+    func drag(_ placed: ItemHit.Placed, dx: CGFloat, dy: CGFloat) {
+        let start = CGPoint(x: placed.rect.midX, y: placed.rect.midY)
+        let end = CGPoint(x: start.x + dx, y: start.y + dy)
+        controller.handle(.moved(paper: end, screen: end))
+        controller.handle(.ended(paper: end, screen: end, moved: true))
+    }
+
+    /// Lets the controller's tasks run until `condition` holds.
+    func yieldUntil(_ condition: () -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
+        for _ in 0..<10_000 {
+            if condition() { return }
+            await Task.yield()
+        }
+        XCTFail("the condition did not hold after 10,000 yields", file: file, line: line)
+    }
+}
+
+@MainActor
+final class PaperItemDragControllerTests: XCTestCase {
+    private let sha = String(repeating: "ab", count: 32)
+    private var dayLayout: DayPageLayout!
+    private var pageId: String { dayLayout.pageId }
+
+    override func setUp() async throws {
+        dayLayout = ItemHitTests.dayLayout(14)
+    }
+
+    private func photo(_ n: Int, rect: CGRect = CGRect(x: 100, y: 200, width: 200, height: 150), t: Int64 = 1_790_000_000_000,
+                       kind: PaperItemKind = .photo) -> PaperItem {
+        PaperItem(id: ItemHitTests.id(n), kind: kind, cell: "grid", rect: rect, t: t, dev: "tests", day: "2028-02-14",
+                  img: kind == .text ? nil : sha, iw: 400, ih: 300, ib: 1_000, doc: kind == .pdf ? sha : nil, db: kind == .pdf ? 10 : nil,
+                  page: kind == .pdf ? 1 : nil, pages: kind == .pdf ? 3 : nil, name: kind == .pdf ? "doc" : nil,
+                  text: kind == .text ? "a label" : nil)
+    }
+
+    private func page(_ items: [PaperItem], id: String? = nil) -> InkPage {
+        var page = InkPage(pageId: id ?? pageId)
+        for item in items {
+            page = PaperItemEdit.add(item.jsonValue, id: item.id, to: page, now: item.t)
+        }
+        return page
+    }
+
+    private func rig(_ items: [PaperItem]) -> ItemDragRig {
+        ItemDragRig(layout: dayLayout, pages: [page(items)])
+    }
+
+    private func pageRect(of item: PaperItem) -> CGRect? {
+        PaperItems.paperRect(of: item, layout: dayLayout)
+    }
+
+    // MARK: - Lift and move (§3.1 row 12)
+
+    func testALongPressLiftsAndAMoveWritesACopyWithAToast() throws {
+        let rig = rig([photo(1)])
+        let placed = try rig.press(ItemHitTests.id(1))
+        XCTAssertTrue(rig.controller.lifted)
+        XCTAssertEqual(rig.haptics.played, [.lift])
+        XCTAssertEqual(rig.controller.selection?.item.id, ItemHitTests.id(1))
+        XCTAssertTrue(rig.controller.mirror.active)
+        rig.drag(placed, dx: 60, dy: 40)
+        XCTAssertFalse(rig.controller.lifted)
+        let items = rig.items(pageId)
+        XCTAssertEqual(items.count, 1, "the copy only")
+        let copy = try XCTUnwrap(items.first)
+        XCTAssertNotEqual(copy.id, ItemHitTests.id(1), "a copy with a new id")
+        XCTAssertNotNil(rig.pages[pageId]?.deleted[ItemHitTests.id(1)], "the original is a tombstone")
+        XCTAssertEqual(pageRect(of: copy), placed.rect.offsetBy(dx: 60, dy: 40))
+        XCTAssertEqual(rig.controller.selection?.item.id, copy.id, "the copy stays selected")
+        XCTAssertEqual(rig.haptics.played.last, .drop)
+        XCTAssertEqual(rig.toasts.last?.text, L.text("toast.item.moved"))
+        XCTAssertNotNil(rig.toasts.last?.undo, "with 「取り消す」")
+        XCTAssertTrue(rig.effects.contains(.keptUndo), "the events' frame goes (one frame at a time)")
+        XCTAssertTrue(rig.effects.contains { if case .pageEdited(let p) = $0 { return p.pageId == pageId } else { return false } })
+        XCTAssertEqual(rig.board.items(pageId: pageId).map(\.id), [copy.id], "the board follows the write")
+    }
+
+    func testAMoveIsKeptInsideTheOwnerPage() throws {
+        let rig = rig([photo(1)])
+        let placed = try rig.press(ItemHitTests.id(1))
+        rig.drag(placed, dx: 50_000, dy: 50_000)
+        let copy = try XCTUnwrap(rig.items(pageId).first)
+        let rect = try XCTUnwrap(pageRect(of: copy))
+        let paper = CGRect(origin: .zero, size: dayLayout.size)
+        XCTAssertTrue(paper.contains(rect), "\(rect) inside \(paper)")
+        XCTAssertEqual(rect.size, placed.rect.size, "the size stays")
+    }
+
+    func testAMoveInPlaceShowsTheMenuAndWritesNothing() throws {
+        let rig = rig([photo(1)])
+        let placed = try rig.press(ItemHitTests.id(1))
+        let center = CGPoint(x: placed.rect.midX, y: placed.rect.midY)
+        rig.controller.handle(.ended(paper: center, screen: center, moved: false))
+        XCTAssertEqual(rig.writes, [])
+        let menu = try XCTUnwrap(rig.controller.menu)
+        XCTAssertTrue(menu.actions.contains(.open))
+        XCTAssertTrue(menu.actions.contains(.delete))
+        XCTAssertFalse(menu.actions.contains(.pages), "only a PDF shows 「表示するページ」")
+    }
+
+    func testThePDFMenuHasPages() throws {
+        let rig = rig([photo(1, kind: .pdf)])
+        let placed = try rig.press(ItemHitTests.id(1))
+        let center = CGPoint(x: placed.rect.midX, y: placed.rect.midY)
+        rig.controller.handle(.ended(paper: center, screen: center, moved: false))
+        let menu = try XCTUnwrap(rig.controller.menu)
+        XCTAssertTrue(menu.actions.contains(.open))
+        XCTAssertTrue(menu.actions.contains(.pages))
+        XCTAssertTrue(menu.actions.contains(.delete))
+        rig.controller.choose(.pages)
+        XCTAssertEqual(rig.controller.presentation, .pages(pageId: pageId, item: menu.item))
+    }
+
+    func testASecondFingerPutsTheItemBackUnwritten() throws {
+        let rig = rig([photo(1)])
+        let placed = try rig.press(ItemHitTests.id(1))
+        let moved = CGPoint(x: placed.rect.midX + 80, y: placed.rect.midY)
+        rig.controller.handle(.moved(paper: moved, screen: moved))
+        XCTAssertEqual(rig.controller.selection?.rect, placed.rect.offsetBy(dx: 80, dy: 0))
+        XCTAssertTrue(rig.controller.takes(.cancelled(.secondFinger)))
+        rig.controller.handle(.cancelled(.secondFinger))
+        XCTAssertEqual(rig.writes, [])
+        XCTAssertEqual(rig.controller.selection?.rect, placed.rect, "back where it was")
+        XCTAssertFalse(rig.controller.lifted)
+        XCTAssertFalse(rig.controller.isActive)
+    }
+
+    // MARK: - The corners (§3.1 row 13)
+
+    func testACornerKeepsTheRatioAndTheOppositeCorner() throws {
+        let rig = rig([photo(1, rect: CGRect(x: 100, y: 200, width: 200, height: 100))])
+        let placed = try rig.press(ItemHitTests.id(1))
+        rig.controller.handle(.ended(paper: CGPoint(x: placed.rect.midX, y: placed.rect.midY), screen: .zero, moved: false))
+        rig.controller.dismissMenu()
+        let start = placed.rect
+        rig.controller.resize(.br, phase: .began, paper: CGPoint(x: start.maxX, y: start.maxY))
+        rig.controller.resize(.br, phase: .changed, paper: CGPoint(x: start.maxX + 200, y: start.maxY + 20))
+        rig.controller.resize(.br, phase: .ended, paper: CGPoint(x: start.maxX + 200, y: start.maxY + 20))
+        let copy = try XCTUnwrap(rig.items(pageId).first)
+        let rect = try XCTUnwrap(pageRect(of: copy))
+        XCTAssertEqual(rect.minX, start.minX, accuracy: 0.001, "the opposite corner stays")
+        XCTAssertEqual(rect.minY, start.minY, accuracy: 0.001)
+        XCTAssertEqual(rect.width, 400, accuracy: 0.001, "the farther axis decides")
+        XCTAssertEqual(rect.width / rect.height, 2, accuracy: 0.001, "the ratio stays")
+        XCTAssertEqual(rig.toasts.last?.text, L.text("toast.item.resized"))
+        XCTAssertNotNil(rig.toasts.last?.undo)
+
+        // The top-left corner: the bottom-right one stays.
+        let now = try XCTUnwrap(rig.controller.selection)
+        rig.controller.resize(.tl, phase: .began, paper: CGPoint(x: now.rect.minX, y: now.rect.minY))
+        rig.controller.resize(.tl, phase: .ended, paper: CGPoint(x: now.rect.minX + 100, y: now.rect.minY))
+        let again = try XCTUnwrap(rig.items(pageId).first)
+        let smaller = try XCTUnwrap(pageRect(of: again))
+        XCTAssertEqual(smaller.maxX, now.rect.maxX, accuracy: 0.001)
+        XCTAssertEqual(smaller.maxY, now.rect.maxY, accuracy: 0.001)
+        XCTAssertEqual(smaller.width / smaller.height, 2, accuracy: 0.001)
+    }
+
+    func testTheCornerStopsAt44PointsOnTheScreenAndAtThePageWidth() throws {
+        for zoom: CGFloat in [1, 2] {
+            let rig = rig([photo(1, rect: CGRect(x: 100, y: 200, width: 200, height: 100))])
+            let placed = try rig.press(ItemHitTests.id(1), zoom: zoom)
+            rig.controller.handle(.overlay(EventOverlayGeometry(zoom: zoom, paperOrigin: .zero, originalRect: placed.rect)))
+            rig.controller.handle(.ended(paper: CGPoint(x: placed.rect.midX, y: placed.rect.midY), screen: .zero, moved: false))
+            rig.controller.dismissMenu()
+            let start = placed.rect
+            rig.controller.resize(.br, phase: .began, paper: CGPoint(x: start.maxX, y: start.maxY))
+            rig.controller.resize(.br, phase: .ended, paper: CGPoint(x: start.minX + 1, y: start.minY + 1))
+            let small = try XCTUnwrap(pageRect(of: try XCTUnwrap(rig.items(pageId).first)))
+            XCTAssertEqual(min(small.width, small.height), 44 / zoom, accuracy: 0.001, "zoom \(zoom): 44 pt on the screen")
+        }
+        let rig = rig([photo(1, rect: CGRect(x: 0, y: 0, width: 200, height: 100))])
+        let placed = try rig.press(ItemHitTests.id(1))
+        rig.controller.handle(.ended(paper: CGPoint(x: placed.rect.midX, y: placed.rect.midY), screen: .zero, moved: false))
+        rig.controller.dismissMenu()
+        rig.controller.resize(.br, phase: .began, paper: CGPoint(x: placed.rect.maxX, y: placed.rect.maxY))
+        rig.controller.resize(.br, phase: .ended, paper: CGPoint(x: 100_000, y: placed.rect.maxY))
+        let big = try XCTUnwrap(pageRect(of: try XCTUnwrap(rig.items(pageId).first)))
+        XCTAssertLessThanOrEqual(big.width, dayLayout.size.width + 0.001, "at most the page's width")
+        XCTAssertEqual(big.width / big.height, 2, accuracy: 0.01)
+    }
+
+    /// R0 on the corners: a second finger that moves or zooms the paper under a corner's drag puts the item back unwritten and
+    /// ends the corner's drag (`handleCancel`); the overlay told again without a move cancels nothing.
+    func testThePaperMovingUnderACornerPutsTheItemBack() throws {
+        let rig = rig([photo(1, rect: CGRect(x: 100, y: 200, width: 200, height: 100))])
+        let placed = try rig.press(ItemHitTests.id(1))
+        let still = EventOverlayGeometry(zoom: 1, paperOrigin: .zero, originalRect: nil)
+        rig.controller.handle(.overlay(still))
+        rig.controller.handle(.ended(paper: CGPoint(x: placed.rect.midX, y: placed.rect.midY), screen: .zero, moved: false))
+        rig.controller.dismissMenu()
+        let cancels = rig.controller.handleCancel
+        let corner = CGPoint(x: placed.rect.maxX, y: placed.rect.maxY)
+        rig.controller.resize(.br, phase: .began, paper: corner)
+        rig.controller.handle(.overlay(still))
+        XCTAssertTrue(rig.controller.isActive, "the same geometry: the drag goes on")
+        rig.controller.resize(.br, phase: .changed, paper: CGPoint(x: corner.x + 100, y: corner.y + 50))
+        XCTAssertNotEqual(rig.controller.selection?.rect, placed.rect)
+        rig.controller.handle(.overlay(EventOverlayGeometry(zoom: 1, paperOrigin: CGPoint(x: 0, y: -120), originalRect: nil)))
+        XCTAssertEqual(rig.controller.selection?.rect, placed.rect, "back where it was")
+        XCTAssertFalse(rig.controller.isActive)
+        XCTAssertFalse(rig.controller.lifted)
+        XCTAssertEqual(rig.controller.handleCancel, cancels + 1, "the corner's drag is ended")
+        rig.controller.resize(.br, phase: .ended, paper: CGPoint(x: corner.x + 100, y: corner.y + 50))
+        XCTAssertEqual(rig.writes, [], "the finger's late lift writes nothing")
+
+        // A zoom under the corner does the same.
+        rig.controller.resize(.br, phase: .began, paper: corner)
+        rig.controller.handle(.overlay(EventOverlayGeometry(zoom: 1.5, paperOrigin: CGPoint(x: 0, y: -120), originalRect: nil)))
+        XCTAssertFalse(rig.controller.isActive)
+        XCTAssertEqual(rig.controller.handleCancel, cancels + 2)
+        XCTAssertEqual(rig.writes, [])
+    }
+
+    func testALabelCornerChangesItsWidthAndItsHeightFollowsItsWords() throws {
+        let label = photo(1, rect: CGRect(x: 100, y: 200, width: 192, height: 40), kind: .text)
+        let rig = rig([label])
+        let placed = try rig.press(label.id)
+        rig.controller.handle(.ended(paper: CGPoint(x: placed.rect.midX, y: placed.rect.midY), screen: .zero, moved: false))
+        rig.controller.dismissMenu()
+        rig.controller.resize(.br, phase: .began, paper: CGPoint(x: placed.rect.maxX, y: placed.rect.maxY))
+        rig.controller.resize(.br, phase: .ended, paper: CGPoint(x: placed.rect.maxX + 108, y: placed.rect.maxY + 500))
+        let copy = try XCTUnwrap(rig.items(pageId).first)
+        let rect = try XCTUnwrap(pageRect(of: copy))
+        XCTAssertEqual(rect.width, 300, accuracy: 0.001)
+        let draft = PaperItemLabelDraft(item: label)
+        XCTAssertEqual(rect.height, PaperLabelText.height(text: draft.text, width: 300, size: draft.size), accuracy: 0.001)
+    }
+
+    // MARK: - ↶ (§3.1 row 15, RI-26)
+
+    func testUndoBringsTheItemBackOnce() throws {
+        let rig = rig([photo(1)])
+        let placed = try rig.press(ItemHitTests.id(1))
+        rig.drag(placed, dx: 60, dy: 0)
+        XCTAssertTrue(rig.controller.canUndo)
+        XCTAssertTrue(rig.controller.mirror.undoable)
+        XCTAssertTrue(rig.controller.undo())
+        let back = try XCTUnwrap(rig.items(pageId).first)
+        XCTAssertEqual(rig.items(pageId).count, 1)
+        XCTAssertEqual(pageRect(of: back), placed.rect, "where it was")
+        XCTAssertNotEqual(back.id, ItemHitTests.id(1), "a new id (a tombstone never comes back to life)")
+        XCTAssertEqual(rig.toasts.last?.text, L.text("toast.event.undone"))
+        XCTAssertFalse(rig.controller.undo(), "one frame")
+        XCTAssertFalse(rig.controller.mirror.undoable)
+    }
+
+    func testInkAfterTheItemMakesUndoTheInks() throws {
+        let rig = rig([photo(1)])
+        let placed = try rig.press(ItemHitTests.id(1))
+        rig.drag(placed, dx: 60, dy: 0)
+        let moved = rig.items(pageId)
+        let frame = try XCTUnwrap(rig.toasts.last?.undo)
+        rig.controller.noteOwnInk()
+        XCTAssertFalse(rig.controller.mirror.undoable, "↶ is enabled by the ink's own canUndo only")
+        XCTAssertFalse(rig.controller.undo(), "↶ is the ink's")
+        XCTAssertEqual(rig.items(pageId), moved, "the item stays")
+        // The toast's 「取り消す」 still undoes its own frame.
+        rig.controller.undoFromToast(frame)
+        XCTAssertEqual(rig.items(pageId).count, 1)
+        XCTAssertEqual(pageRect(of: try XCTUnwrap(rig.items(pageId).first)), placed.rect)
+    }
+
+    func testDeleteShowsAToastWithUndoThatBringsTheItemBack() throws {
+        let rig = rig([photo(1)])
+        let placed = try rig.press(ItemHitTests.id(1))
+        rig.controller.handle(.ended(paper: CGPoint(x: placed.rect.midX, y: placed.rect.midY), screen: .zero, moved: false))
+        rig.controller.choose(.delete)
+        XCTAssertEqual(rig.items(pageId), [])
+        XCTAssertNil(rig.controller.selection)
+        XCTAssertEqual(rig.toasts.last?.text, L.text("toast.item.deleted"))
+        let frame = try XCTUnwrap(rig.toasts.last?.undo)
+        rig.controller.undoFromToast(UUID())
+        XCTAssertEqual(rig.items(pageId), [], "another frame's id: nothing")
+        rig.controller.undoFromToast(frame)
+        let back = try XCTUnwrap(rig.items(pageId).first)
+        XCTAssertEqual(pageRect(of: back), placed.rect)
+        XCTAssertNotEqual(back.id, ItemHitTests.id(1))
+    }
+
+    func testTheFramesGoAfterTenMinutesAndWithAnEventsFrame() throws {
+        let rig = rig([photo(1)])
+        let placed = try rig.press(ItemHitTests.id(1))
+        rig.drag(placed, dx: 60, dy: 0)
+        rig.clock.advance(PaperItemDragController.undoLifetime + 1)
+        XCTAssertFalse(rig.controller.canUndo)
+        XCTAssertFalse(rig.controller.mirror.undoable)
+
+        let other = self.rig([photo(2)])
+        let second = try other.press(ItemHitTests.id(2))
+        other.drag(second, dx: 60, dy: 0)
+        other.controller.eventKeptUndo()
+        XCTAssertFalse(other.controller.undo(), "the event's write is the newer: its frame is ↶'s")
+    }
+
+    func testTheSelectionGoesAfterTenSeconds() throws {
+        let rig = rig([photo(1)])
+        let placed = try rig.press(ItemHitTests.id(1))
+        rig.drag(placed, dx: 10, dy: 0)
+        XCTAssertNotNil(rig.controller.selection)
+        rig.clock.advance(PaperItemDragController.selectionTimeout + 0.1)
+        XCTAssertNil(rig.controller.selection)
+        XCTAssertNil(rig.controller.mirror.selectionRect)
+    }
+
+    // MARK: - The router (§3.2 R5)
+
+    func testTheSelectedItemsDragNeverReachesTheEventController() throws {
+        let rig = rig([photo(1)])
+        let events = EventDragController(clock: EventDragFakeClock(), haptics: EventDragFakeHaptics())
+        var reached: [EventGesture] = []
+        let route = PaperItemRouting.onGesture(base: { reached.append($0) }, items: rig.controller, events: events)
+        let placed = try XCTUnwrap(rig.controller.placements().first)
+        let center = CGPoint(x: placed.rect.midX, y: placed.rect.midY)
+        route(.pressBegan(rig.controller.eventHit(at: center), paper: center, screen: center, zoom: 1))
+        route(.moved(paper: CGPoint(x: center.x + 30, y: center.y), screen: .zero))
+        route(.ended(paper: CGPoint(x: center.x + 30, y: center.y), screen: .zero, moved: true))
+        XCTAssertNotNil(rig.controller.selection, "the moved item stays selected")
+        // The canvas's selection box is the item's now: its body's drag and its handles.
+        let moved = try XCTUnwrap(rig.controller.selection?.rect)
+        let inside = CGPoint(x: moved.midX, y: moved.midY)
+        route(.selectedDrag(phase: .began, paper: inside, screen: .zero))
+        route(.selectedDrag(phase: .changed, paper: CGPoint(x: inside.x, y: inside.y + 40), screen: .zero))
+        route(.selectedDrag(phase: .ended, paper: CGPoint(x: inside.x, y: inside.y + 40), screen: .zero))
+        route(.handle(.end, phase: .began, paper: inside, screen: .zero))
+        route(.handle(.end, phase: .ended, paper: inside, screen: .zero))
+        XCTAssertEqual(reached, [], "nothing of the item reached the events' controller")
+        XCTAssertEqual(pageRect(of: try XCTUnwrap(rig.items(pageId).first))?.minY, moved.minY + 40, "the body's drag moved it")
+        // The overlay goes to both; a press elsewhere is the events' (and clears the item's selection).
+        let geometry = EventOverlayGeometry(zoom: 1, paperOrigin: .zero, originalRect: moved)
+        route(.overlay(geometry))
+        XCTAssertEqual(reached, [.overlay(geometry)])
+        route(.pressBegan(nil, paper: CGPoint(x: 5, y: 5), screen: .zero, zoom: 1))
+        XCTAssertEqual(reached.count, 2)
+        XCTAssertNil(rig.controller.selection)
+    }
+
+    func testTheTapsAndTheCanvasClosures() throws {
+        let rig = rig([photo(1)])
+        let events = EventDragController(clock: EventDragFakeClock(), haptics: EventDragFakeHaptics())
+        var tapped: [CGPoint] = []
+        let eventAt: (CGPoint, CGFloat) -> EventHit? = { point, _ in
+            point.x < 10 ? EventHit(eventId: "dentist", paperRect: CGRect(x: 0, y: 0, width: 10, height: 10), kind: .timedBox) : nil
+        }
+        let onTap = PaperItemRouting.onTap(base: { point, _ in tapped.append(point) }, eventAt: eventAt, items: rig.controller,
+                                           events: events)
+        let leaves = PaperItemRouting.tapLeavesPage(base: { _, _ in false }, eventAt: eventAt, items: rig.controller)
+        let at = PaperItemRouting.eventAt(base: eventAt, items: rig.controller)
+        let placed = try XCTUnwrap(rig.controller.placements().first)
+        let center = CGPoint(x: placed.rect.midX, y: placed.rect.midY)
+        XCTAssertEqual(at(center, 1)?.kind, .item, "the item after the events")
+        XCTAssertEqual(at(CGPoint(x: 1, y: 1), 1)?.eventId, "dentist", "the event first")
+        XCTAssertTrue(leaves(center, 1), "a tap on an item is no ink")
+        XCTAssertFalse(leaves(CGPoint(x: 1, y: 1), 1), "an event: the screen's answer")
+        onTap(center, 1)
+        XCTAssertEqual(rig.controller.presentation, .preview(pageId: pageId, item: placed.item), "the tap opens the photo")
+        XCTAssertEqual(tapped, [])
+        onTap(CGPoint(x: 5_000, y: 5_000), 1)
+        XCTAssertEqual(tapped.count, 1, "elsewhere: the screen's tap")
+    }
+
+    // MARK: - Read only (§3.14)
+
+    func testReadOnlyLiftsNothingAndAsksForThePurchase() throws {
+        let rig = rig([photo(1)])
+        rig.controller.readOnly = true
+        let placed = try rig.press(ItemHitTests.id(1))
+        XCTAssertFalse(rig.controller.lifted)
+        rig.drag(placed, dx: 60, dy: 0)
+        XCTAssertEqual(rig.writes, [])
+        XCTAssertEqual(rig.blocked, [.moveSelection], "once")
+        let menu = try XCTUnwrap(rig.controller.menu, "the release shows the menu (open is allowed)")
+        rig.controller.choose(.delete)
+        XCTAssertEqual(rig.blocked, [.moveSelection, .deleteSelection])
+        XCTAssertEqual(rig.items(pageId).count, 1)
+        _ = try rig.press(ItemHitTests.id(1))
+        rig.controller.handle(.ended(paper: CGPoint(x: placed.rect.midX, y: placed.rect.midY), screen: .zero, moved: false))
+        rig.controller.choose(.open)
+        XCTAssertEqual(rig.controller.presentation, .preview(pageId: pageId, item: menu.item), "「開く」 is never stopped")
+        XCTAssertEqual(rig.controller.pastePress(), .refuse(.readOnly))
+        XCTAssertEqual(rig.blocked.last, .draw)
+        XCTAssertFalse(rig.controller.undo())
+    }
+
+    // MARK: - Paste (§3.1 rows 2–6)
+
+    func testPastedPhotosGoInTheMiddleOfThePaperSeenAndUndoRemovesThem() async throws {
+        let rig = rig([])
+        let visible = CGRect(x: 100, y: 300, width: 800, height: 600)
+        rig.target = PaperItemPasteTarget(pageId: pageId, visible: visible, zoom: 1)
+        rig.controller.pastePictures([URL(fileURLWithPath: "/nonexistent/a.jpg"), URL(fileURLWithPath: "/nonexistent/b.jpg")],
+                                     origin: .file, copy: true)
+        await rig.yieldUntil { !rig.controller.importing && rig.importer.pictureCalls == 2 }
+        let items = rig.items(pageId)
+        XCTAssertEqual(items.count, 2)
+        let first = try XCTUnwrap(pageRect(of: items[0]))
+        XCTAssertEqual(first.midX, visible.midX, accuracy: 0.5)
+        XCTAssertEqual(first.midY, visible.midY, accuracy: 0.5)
+        XCTAssertEqual(max(first.width, first.height), 0.4 * 600, accuracy: 0.5, "40% of the short side of the paper seen")
+        let second = try XCTUnwrap(pageRect(of: items[1]))
+        XCTAssertEqual(second.minX - first.minX, PaperItemDragController.pasteStep, accuracy: 0.5, "20 pt right and down")
+        XCTAssertEqual(items.map(\.dev), ["rig", "rig"])
+        XCTAssertEqual(rig.controller.selection?.item.id, items.last?.id, "the last one selected")
+        XCTAssertTrue(rig.controller.undo())
+        XCTAssertEqual(rig.items(pageId), [], "↶ takes the paste away")
+    }
+
+    func testAFullPageAndAYearPageRefuseThePaste() async throws {
+        let full = rig((1...30).map { photo($0, t: 1_790_000_000_000 + Int64($0)) })
+        full.target = PaperItemPasteTarget(pageId: pageId, visible: CGRect(x: 0, y: 0, width: 800, height: 600), zoom: 1)
+        full.controller.pastePictures([URL(fileURLWithPath: "/nonexistent/a.jpg")], origin: .file, copy: true)
+        XCTAssertEqual(full.toasts.last?.text, L.text("paste.full"))
+        XCTAssertEqual(full.importer.pictureCalls, 0)
+
+        let year = ItemHitTests.yearLayout()
+        let yearRig = ItemDragRig(layout: year, pages: [InkPage(pageId: year.pageId)])
+        yearRig.target = PaperItemPasteTarget(pageId: year.pageId, visible: CGRect(x: 0, y: 0, width: 800, height: 600), zoom: 1)
+        XCTAssertEqual(yearRig.controller.pastePress(), .refuse(.yearPage))
+        XCTAssertEqual(yearRig.toasts.last?.text, L.text("paste.yearRefused"))
+        yearRig.controller.pasteLabel(PaperItemLabelDraft(text: "x"))
+        XCTAssertEqual(yearRig.items(year.pageId), [])
+    }
+
+    func testANewLabelOpensTheSheetAndItsPasteAddsTheLabel() throws {
+        let rig = rig([])
+        rig.target = PaperItemPasteTarget(pageId: pageId, visible: CGRect(x: 0, y: 0, width: 800, height: 600), zoom: 1)
+        rig.controller.newLabel()
+        XCTAssertEqual(rig.controller.presentation, .label(pageId: pageId, item: nil))
+        rig.controller.pasteLabel(PaperItemLabelDraft(text: "買い物", color: .sky, size: .large))
+        let label = try XCTUnwrap(rig.items(pageId).first)
+        XCTAssertEqual(label.kind, .text)
+        XCTAssertEqual(label.text, "買い物")
+        XCTAssertEqual(label.labelColor, .sky)
+        XCTAssertEqual(label.rect.width, PaperItemStyle.labelWidth, accuracy: 0.001)
+    }
+}

@@ -26,13 +26,15 @@ Last updated: December 18, 2026
 | Data | Where it is saved | Can the developer see it? |
 | --- | --- | --- |
 | Handwriting (stroke data) | On the device, and in iCloud (private database) | No |
+| Inserted photos, PDFs and text labels (from version 1.7) | On the device, and in iCloud (private database) | No |
 | Settings (pen color, calendars to show, and so on) | On the device | No |
 | Saved copy of events (temporary, to show them faster) | On the device | No |
 | Subscription status | Managed by Apple. The App receives from Apple only whether it is active and when it expires | No |
 | Saved copy of the subscription status (the last checked status and its time) | On the device (UserDefaults) | No |
 
 - **iCloud (private database)** is a storage space that Apple provides only for your Apple Account. According to Apple, data put there is not shown in the developer's dashboard, and it counts toward your iCloud storage. When you are not signed in to iCloud, data is saved only on the device.
-- The developer does not receive your handwriting or events and cannot view, restore or delete them.
+- The developer does not receive your handwriting, the photos, PDFs and text labels you insert, or your events, and cannot view, restore or delete them.
+- **Photos, PDFs and text labels** (from version 1.7): To choose photos, the App uses the photo picker of iOS and iPadOS. The App does not ask for access to your whole photo library and receives only the photos you choose. It also receives only the PDF and image files you choose in the Files screen. Photos are saved again as pictures only, without their location, date, camera model and other such information. PDFs are saved as the files you chose (information in them, such as the author, stays as it is). Photos and PDFs use your iCloud storage. The text of text labels is part of the same page data as your handwriting.
 
 ## 3. Why the App asks for full access to your calendars
 
@@ -81,6 +83,7 @@ The App is not made for children, and it is not listed in the categories for chi
 ## 9. Deleting data
 
 - “Erase All Handwriting on This Device” in the App's settings erases your handwriting from both the device and iCloud.
+- “Erase All Handwriting on This Device” also erases the photos, PDFs and text labels you inserted, from this device and from iCloud (if there is no connection, they are erased from iCloud the next time there is one). The photos and PDFs on your other devices are erased when those devices next sync. If you use it on a device with an older version (1.6.1 or earlier), the photos and PDFs left in iCloud are erased by a device with version 1.7 or later, 30 days after that device learns they are no longer used, when that device is opened (and can connect).
 - Deleting the App removes the data on the device. The iCloud data can be deleted in Settings > your name (your Apple Account; called Apple ID on iOS and iPadOS 17) > iCloud > Manage Account Storage > Tegaki.
 - Events you created in the App remain as ordinary calendar events. To delete them, delete them in the Calendar app or in Google Calendar.
 - The detailed steps are on the [support page](SUPPORT.en.md#how-do-i-delete-all-my-data). The App's data does not reach the developer, so there is no need to ask the developer to delete it. If you want an email you sent to support deleted, please write to the email address in Section 11 (see Sections 12 and 13).

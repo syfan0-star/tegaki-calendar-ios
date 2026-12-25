@@ -637,6 +637,39 @@
       "args": [],
       "glossary": []
     },
+    "item.menu.delete": {
+      "ja": "削除",
+      "target": "app",
+      "comment": "写真・PDF・文字の札のメニューのボタン。確かめずに消す（「取り消す」か「元に戻す」で戻せる。1.7、契約 §3.1 の 14）。event.delete と同じ字",
+      "where": [
+        "Views/PaperItemMenu.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "item.menu.open": {
+      "ja": "開く",
+      "target": "app",
+      "comment": "写真・PDF・文字の札を長押しして指を離したときのメニューのボタン。写真・PDF は大きく見る画面、札はシートを開く（1.7、契約 §3.1 の 14）。予定のメニューの event.menu.open と同じ字。SUPPORT が引用符で引く",
+      "where": [
+        "Views/PaperItemMenu.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "item.menu.pages": {
+      "ja": "表示するページ",
+      "target": "app",
+      "comment": "PDF だけのメニューのボタン: 紙に出すページを選ぶ一覧を開く（1.7、契約 §3.1 の 14・§3.9）。pdf.pages.title と同じ字。SUPPORT が引用符で引く",
+      "where": [
+        "Views/PaperItemMenu.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
     "license.contributors": {
       "ja": "Contributors: %@",
       "target": "app",
@@ -1053,6 +1086,38 @@
       ],
       "args": [],
       "glossary": []
+    },
+    "settings.data.erase.media": {
+      "ja": "貼った写真・PDF・文字の札も、この端末と iCloud から消えます。",
+      "target": "app",
+      "comment": "設定 › データ ›「この端末の手書きを全て消す」の確かめの文の後ろに足す一文（この端末に写真か PDF がある時だけ。1.7、契約 §3.11 の字）。iCloud の分も消える時（手書きの確かめの文が settings.data.erase.warning.cloud の時）の字。そうでない時は settings.data.erase.media.local（D2 の X2）。「消える」は settings.data.erase.* の「消す」と同じ語",
+      "where": [
+        "Views/MediaSettingsSection.swift",
+        "Views/SettingsScreen.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "貼る",
+        "文字の札",
+        "この端末"
+      ]
+    },
+    "settings.data.erase.media.local": {
+      "ja": "貼った写真・PDF・文字の札も、この端末から消えます。",
+      "target": "app",
+      "comment": "settings.data.erase.media の、iCloud の分は消えない時の字（手書きの確かめの文が settings.data.erase.warning.local の時: この端末のみ・アカウントが違う時）。この端末に写真か PDF がある時だけ足す（1.7、契約 §3.11。D2 の X2 で足した: iCloud を使わない時に iCloud と言わないため）。「消える」は settings.data.erase.* の「消す」と同じ語",
+      "where": [
+        "Views/MediaSettingsSection.swift",
+        "Views/SettingsScreen.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "貼る",
+        "文字の札",
+        "この端末"
+      ]
     },
     "settings.data.erase.question.cloud": {
       "ja": "この端末と iCloud に保存した手書きを全て消しますか？",
@@ -1790,6 +1855,98 @@
         "Views/SettingsScreen.swift:379"
       ],
       "args": [],
+      "glossary": []
+    },
+    "settings.media.export": {
+      "ja": "写真と PDF を書き出す",
+      "target": "app",
+      "comment": "設定 › 写真と PDF のボタン。この端末にある写真と PDF を zip にして共有の画面へ（1.7、契約 §3.11）。店の文と SUPPORT が引用符で引く。「手書きを書き出す」（settings.data.export）と同じ形",
+      "where": [
+        "Views/MediaSettingsSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "手書きを書き出す"
+      ]
+    },
+    "settings.media.footer": {
+      "ja": "「写真と PDF を書き出す」は、この端末にある写真と PDF を 1 つの zip ファイルにします。「手書きを書き出す」のデータファイルには、写真と PDF そのものは入りません。",
+      "target": "app",
+      "comment": "設定 › 写真と PDF の節の脚注（1.7、契約 §3.11・§7.4）。「写真と PDF を書き出す」は settings.media.export、「手書きを書き出す」はsettings.data.export と同じ字。データファイルには貼った物の位置と札の文だけが入り、写真と PDF の本体は入らない",
+      "where": [
+        "Views/MediaSettingsSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "手書きを書き出す",
+        "この端末"
+      ]
+    },
+    "settings.media.header": {
+      "ja": "写真と PDF",
+      "target": "app",
+      "comment": "設定の節の見出し（「同期」と「データ」の間。この端末に写真・PDF・貼った物がある時だけ出る。1.7、契約 §3.11）。SUPPORT が「設定 › 写真と PDF」で引く",
+      "where": [
+        "Views/MediaSettingsSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "settings.media.quota": {
+      "ja": "iCloud の容量が足りないため、写真と PDF を送っていません。",
+      "target": "app",
+      "comment": "設定 › 写真と PDF の行（灰色の字）。iCloud の容量が足りず、写真と PDF の送りを止めている時だけ出る（手書きの同期まで止めないため。1.7、契約 §3.7・§3.11）。「容量が足りない」は sync.status.quota・sync.footer.quota と同じ語",
+      "where": [
+        "Views/MediaSettingsSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "settings.media.total": {
+      "ja": "この端末: 写真 %1$@・PDF %2$@、合計 %3$@",
+      "target": "app",
+      "comment": "設定 › 写真と PDF の 1 行目。%1$@ は写真の数、%2$@ は PDF の数（L.count）、%3$@ は合計の大きさ（「48 MB」の形、ExportSheet.byteText）（1.7、契約 §3.11）。数が 1 でも語の形が替わらないよう「名前 数」の形にする",
+      "where": [
+        "Views/MediaSettingsSection.swift"
+      ],
+      "was": [],
+      "args": [
+        "写真の数",
+        "PDF の数",
+        "合計の大きさ（48 MB）"
+      ],
+      "glossary": [
+        "この端末"
+      ]
+    },
+    "settings.media.unsent.one": {
+      "ja": "送っていない: %@",
+      "target": "app",
+      "comment": "設定 › 写真と PDF の行。まだ iCloud へ送っていない写真と PDF の数（L.count）。0 の時と、iCloud を使っていない時（この端末のみ）は出ない（1.7、契約 §3.11）",
+      "where": [
+        "Views/MediaSettingsSection.swift"
+      ],
+      "was": [],
+      "args": [
+        "送っていない数"
+      ],
+      "glossary": []
+    },
+    "settings.media.unsent.other": {
+      "ja": "送っていない: %@",
+      "target": "app",
+      "comment": "設定 › 写真と PDF の行。まだ iCloud へ送っていない写真と PDF の数（L.count）。0 の時と、iCloud を使っていない時（この端末のみ）は出ない（1.7、契約 §3.11）",
+      "where": [
+        "Views/MediaSettingsSection.swift"
+      ],
+      "was": [],
+      "args": [
+        "送っていない数"
+      ],
       "glossary": []
     },
     "settings.memoPaper.dots": {
@@ -2743,6 +2900,45 @@
       "args": [],
       "glossary": [
         "メモ欄"
+      ]
+    },
+    "toast.item.deleted": {
+      "ja": "削除しました",
+      "target": "app",
+      "comment": "トースト。写真・PDF・文字の札をメニューか読み上げの操作で消した後。「取り消す」のボタンと一緒に出る（1.7、契約 §3.1 の 14・15）",
+      "where": [
+        "Views/PaperItemDragController.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "取り消す"
+      ]
+    },
+    "toast.item.moved": {
+      "ja": "移動しました",
+      "target": "app",
+      "comment": "トースト。写真・PDF・文字の札を指で動かした後。「取り消す」のボタン（toast.event.undo）と一緒に出る（1.7、契約 §3.1 の 15・§3.2 の R5）。何を動かしたかは言わない（写真・PDF・札のどれでも同じ字）",
+      "where": [
+        "Views/PaperItemDragController.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "取り消す"
+      ]
+    },
+    "toast.item.resized": {
+      "ja": "大きさを変えました",
+      "target": "app",
+      "comment": "トースト。写真・PDF・文字の札の大きさを四隅で変えた後。「取り消す」のボタンと一緒に出る（1.7、契約 §3.1 の 15）",
+      "where": [
+        "Views/PaperItemDragController.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "取り消す"
       ]
     },
     "toast.pinchHint": {
