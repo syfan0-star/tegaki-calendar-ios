@@ -14,7 +14,7 @@ struct EraserWay {
     /// at zoom 0.27 to 2.95, the same at every zoom: it takes a line whose edge is up to 1.7 lu (the pen) or 7.0 lu (the marker)
     /// from the touch's own points. The Pencil was not measured.
     static let paperReach: CGFloat = 12
-    /// On the screen (pt): how far PencilKit's path of a fast touch may lie from our samples of it.
+    /// Room on the screen (pt) beside that. Where PencilKit leaves the touch's own path is noted as it happens (`join`).
     static let screenRoom: CGFloat = 16
 
     /// How far from the eraser's point a line's edge counts as reached (lu) at `zoom`.
@@ -48,6 +48,13 @@ struct EraserWay {
         last = point
         lastReach = reach
         mark(from, point, reach)
+    }
+
+    /// A straight way from `a` to `b` beside the touch's own, which goes on from its last point: where PencilKit's eraser went from
+    /// one event of the touch to the next.
+    mutating func join(_ a: CGPoint, _ b: CGPoint, reach: CGFloat) {
+        guard Self.isPlace(a), Self.isPlace(b), reach.isFinite, reach >= 1, reach < 100_000 else { return }
+        mark(a, b, reach)
     }
 
     private mutating func mark(_ a: CGPoint, _ b: CGPoint, _ reach: CGFloat) {

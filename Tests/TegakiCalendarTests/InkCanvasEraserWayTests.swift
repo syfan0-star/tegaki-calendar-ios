@@ -95,10 +95,10 @@ final class InkCanvasEraserWayTests: XCTestCase {
         for _ in 0..<turns { await Task.yield() }
     }
 
-    /// `count` short strokes "s-<n>" in the week's grid: 10 to a row, 60 lu apart, the rows 50 lu apart.
-    private func crowded(_ pageId: String, count: Int) -> InkPage {
+    /// `count` short strokes "s-<n>" in the week's grid: 10 to a row, 60 lu apart, the rows 50 lu apart; with `only`, just those.
+    private func crowded(_ pageId: String, count: Int, only: Set<Int>? = nil) -> InkPage {
         var page = InkPage.empty(pageId: pageId)
-        for n in 0..<count {
+        for n in 0..<count where only?.contains(n) ?? true {
             page.add(bed.stroke("s-\(n)", x: 200 + CGFloat(n % 10) * 60, y: 300 + CGFloat(n / 10) * 50, t: 1_790_000_001_000 + n))
         }
         return page
@@ -373,6 +373,35 @@ final class InkCanvasEraserWayTests: XCTestCase {
         lose(lost, on: rig)
         XCTAssertEqual(rig.live, 0)
         end(rig)
+    }
+
+    /// A busy app gets a long piece of a fast touch in one event, and PencilKit's eraser then goes straight over it, off the hand's own
+    /// way (seen with real touches: up to 15 of 64 lines). Here the hand goes round three sides of the writing, in one event, and the
+    /// straight way along the fourth side takes four lines more: gone from the canvas, they stay gone with the others. Two inside,
+    /// on neither way, come back. With an event for every point there is no such straight way: the fourth side comes back too.
+    /// Fails if only the samples counted, or if the straight way were taken for the whole inside.
+    func testWherePencilKitGoesStraightOverABusyMomentCounts() async throws {
+        // Up the left side, along the top, down the right side of 8 rows of 10; the fourth side is row 7 between its ends.
+        let hand = (0..<8).reversed().map { $0 * 10 } + Array(1..<9) + (0..<8).map { $0 * 10 + 9 }
+        let fourth = [73, 74, 75, 76], inside = [34, 35], other = 45
+        for busy in [true, false] {
+            let rig = try await rig([crowded(w1116, count: 80, only: Set(hand + fourth + inside + [other]))])
+            func names(_ numbers: [Int]) -> [String] { numbers.map { SpanName.prefixed(id: "s-\($0)", page: w1116) } }
+            let points = try names(hand).map { rig.content(try place($0, rig)) }, touch = StandInTouch(.pencil, on: rig.canvas)
+            begin(rig)
+            rig.recorder.touchesBegan([touch], with: event(touch, [points[0]]))
+            if busy {
+                rig.recorder.touchesMoved([touch], with: event(touch, Array(points.dropFirst())))
+            } else {
+                for point in points.dropFirst() { rig.recorder.touchesMoved([touch], with: event(touch, [point])) }
+            }
+            rig.recorder.touchesEnded([touch], with: event(touch, [points[points.count - 1]]))
+            lose(names(hand + fourth + inside), on: rig)
+            let stay = Set(names(inside + [other] + (busy ? [] : fourth)))
+            XCTAssertEqual(Set(rig.ledger.page.strokes.keys.filter { rig.ledger.page.isLive($0) }), stay, "busy \(busy)")
+            end(rig)
+            XCTAssertEqual(rig.canvas.drawing.strokes.count, stay.count, "busy \(busy)")
+        }
     }
 
     /// The four ends of a way: the first touch point and the last (the lift's own) count, not only the moves between.

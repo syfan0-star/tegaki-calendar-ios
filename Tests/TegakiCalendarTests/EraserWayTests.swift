@@ -44,6 +44,29 @@ final class EraserWayTests: XCTestCase {
         XCTAssertTrue(pass.passes(line(300, 570, 500, 570), half: 45), "a wide line's edge")
     }
 
+    /// A straight way beside the touch's own: what lies on it is reached, the touch's own way goes on from its own last point (not
+    /// from the end of the other), and a place that is none adds nothing.
+    /// Fails if the join were left out, or if it moved the touch.
+    func testAStraightWayBesideTheTouchsOwn() {
+        var round = way([CGPoint(x: 100, y: 500), CGPoint(x: 100, y: 100), CGPoint(x: 700, y: 100), CGPoint(x: 700, y: 500)], reach: 40)
+        let middle = line(380, 500, 420, 500)
+        XCTAssertFalse(round.passes(middle, half: 0))
+        round.join(CGPoint(x: 100, y: 500), CGPoint(x: 700, y: 500), reach: 40)
+        XCTAssertTrue(round.passes(middle, half: 0), "on the straight way")
+        XCTAssertFalse(round.passes(line(380, 300, 420, 300), half: 0), "inside, on neither")
+        round.join(CGPoint(x: 100, y: 900), CGPoint(x: 300, y: 900), reach: 40)
+        round.add(CGPoint(x: 1100, y: 500), reach: 40)
+        XCTAssertTrue(round.passes(line(880, 500, 920, 500), half: 0), "on from the touch's own last point")
+        XCTAssertFalse(round.passes(line(690, 700, 710, 700), half: 0), "not from the end of the join")
+        let cells = round.cellCount
+        for bad in [CGPoint(x: CGFloat.nan, y: 0), CGPoint(x: CGFloat.infinity, y: 0), CGPoint(x: 200_000, y: 0)] {
+            round.join(bad, CGPoint(x: 1, y: 1), reach: 40)
+            round.join(CGPoint(x: 1, y: 1), bad, reach: 40)
+        }
+        for reach in [0, -1, .nan, .infinity] as [CGFloat] { round.join(.zero, CGPoint(x: 9, y: 9), reach: reach) }
+        XCTAssertEqual(round.cellCount, cells)
+    }
+
     /// Seeded random ways of up to 40 points at the app's reaches, drawn with every point of a slow hand (so the thinning is at
     /// work), and random lines: whatever comes within three quarters of the reach of where the touch really went is reached, and
     /// nothing farther than 1.4 times the reach is.

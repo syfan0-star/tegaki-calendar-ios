@@ -7,7 +7,10 @@ import UIKit.UIGestureRecognizerSubclass
 /// nothing and is prevented by nothing.
 ///
 /// Every point is put into paper units as it comes, with the canvas's offset and zoom of that moment (all coalesced points): the
-/// paper may move or zoom under the touch. One way per touch, from its first point with the eraser: a touch that came down with
+/// paper may move or zoom under the touch. PencilKit's eraser takes less: it goes straight from the touch's place in one event to
+/// its place in the next (measured in the simulator, iOS 27.2: 1,797 lines of 30 fast touches, all within 11 lu of that). A busy app
+/// gets many points in one event (33 were seen), and then that is another way than the hand's: the lines on it are gone from the
+/// canvas too, so it is recorded as well. One way per touch, from its first point with the eraser: a touch that came down with
 /// another tool counts from when the tool became the eraser. Whose way it is does not matter to the ledger, which is given all
 /// that are kept: those of the touches still down, and of the lifted ones until canvas and ledger are known to agree again.
 @MainActor
@@ -28,6 +31,8 @@ final class EraserWayRecorder: UIGestureRecognizer {
     private struct Trace {
         var touch: ObjectIdentifier?
         var way = EraserWay()
+        /// Where the touch was in the event before (paper units).
+        var at: CGPoint?
         /// When the settle wait after its lift was over.
         var settledAt: TimeInterval?
     }
@@ -114,11 +119,16 @@ final class EraserWayRecorder: UIGestureRecognizer {
                 if traces.count > Self.limit { traces.removeFirst() }
                 index = traces.count - 1
             }
-            for sample in event.coalescedTouches(for: touch) ?? [touch] {
-                // A scroll view's own coordinates are its content's.
+            let samples = event.coalescedTouches(for: touch) ?? [touch], reach = EraserWay.reach(zoom: zoom)
+            // A scroll view's own coordinates are its content's.
+            func paper(_ sample: UITouch) -> CGPoint {
                 let place = sample.location(in: canvas)
-                traces[index!].way.add(CGPoint(x: place.x / zoom, y: place.y / zoom), reach: EraserWay.reach(zoom: zoom))
+                return CGPoint(x: place.x / zoom, y: place.y / zoom)
             }
+            for sample in samples { traces[index!].way.add(paper(sample), reach: reach) }
+            let place = paper(touch)
+            if samples.count > 1, let before = traces[index!].at { traces[index!].way.join(before, place, reach: reach) }
+            traces[index!].at = place
         }
     }
 
