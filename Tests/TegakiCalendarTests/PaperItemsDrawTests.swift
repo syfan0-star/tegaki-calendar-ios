@@ -503,8 +503,8 @@ final class PaperItemsDrawTests: XCTestCase {
 
     // MARK: - Words on an overview
 
-    /// The PDF's badge on the screen: as on the paper while it is big enough; its words never under 9 pt, never over about a
-    /// third of the item; a page sign without words where they do not fit, nothing on a tiny item; always inside the item.
+    /// The PDF's badge on the screen: as on the paper while it is big enough; its words never under 9 pt, never over half of the
+    /// item; a page sign without words where they do not fit, nothing on a tiny item; always inside the item.
     func testThePDFsBadgeStaysReadableAtEveryZoom() throws {
         let day = dayLayout()
         var words = 0, signs = 0, none = 0
@@ -520,7 +520,7 @@ final class PaperItemsDrawTests: XCTestCase {
                         continue
                     }
                     XCTAssertTrue(CGRect(origin: .zero, size: size).contains(badge.rect), place)
-                    XCTAssertLessThanOrEqual(badge.rect.width, size.width * 0.35 + 0.001, place)
+                    XCTAssertLessThanOrEqual(badge.rect.width, size.width * 0.5 + 0.001, place)
                     guard let scale = badge.scale else {
                         signs += 1
                         continue
@@ -528,7 +528,7 @@ final class PaperItemsDrawTests: XCTestCase {
                     words += 1
                     XCTAssertGreaterThanOrEqual(PaperItemDrawing.badgeFont.pointSize * scale, 9 - 0.001, place)
                     if zoom >= 0.82, let paper = PaperItemDrawing.badgeRect(pdf, in: CGRect(x: 0, y: 0, width: side, height: side * 1.2)),
-                       paper.width <= side * 0.35 {
+                       paper.width <= side * 0.5 {
                         XCTAssertEqual(scale, zoom, accuracy: 0.0001, place)
                         XCTAssertEqual(badge.rect.minX, paper.minX * zoom, accuracy: 0.01, place)
                         XCTAssertEqual(badge.rect.minY, paper.minY * zoom, accuracy: 0.01, place)
@@ -541,13 +541,69 @@ final class PaperItemsDrawTests: XCTestCase {
         XCTAssertGreaterThan(none, 5)
     }
 
+    /// A portrait page of A4 just pasted on an iPhone (40 % of the paper seen, 113.7 pt wide on a 402 pt screen, by its own rule)
+    /// says its page count, up to three digits, in every language's words; half that size only the page sign; and a low PDF (a
+    /// banner) without room for the words' height keeps to its own height.
+    func testAFreshlyPastedPDFSaysItsPages() throws {
+        let day = dayLayout()
+        for pages in [1, 9, 12, 88, 240, 888] {
+            let pdf = try item(.pdf, at: CGRect(x: 40, y: 300, width: 270, height: 382), on: day, sha: sha("e"), pages: pages)
+            let shown = try XCTUnwrap(PaperItemDrawing.screenBadge(pdf, size: CGSize(width: 113.7, height: 160.8), zoom: 113.7 / 270))
+            XCTAssertNotNil(shown.scale, "\(pages) pages")
+            let small = try XCTUnwrap(PaperItemDrawing.screenBadge(pdf, size: CGSize(width: 57, height: 80), zoom: 57 / 270))
+            XCTAssertNil(small.scale, "\(pages) pages, half as big")
+            let line = PaperItemDrawing.badgeFont.lineHeight + 4
+            for height: CGFloat in [12, 18, 24, 40] {
+                guard let low = PaperItemDrawing.screenBadge(pdf, size: CGSize(width: 300, height: height), zoom: 0.4) else {
+                    XCTAssertLessThan(height, 24, "\(pages) pages, \(height) pt high")
+                    continue
+                }
+                XCTAssertLessThanOrEqual(low.rect.maxY, height, "\(pages) pages, \(height) pt high")
+                XCTAssertGreaterThanOrEqual(low.rect.height, low.scale == nil ? 16 : line * 9 / 11 - 0.01)
+            }
+        }
+    }
+
+    /// The layer of a frame draws its words for the zoom it is shown at (not the paper's, which nobody could read there).
+    func testTheFramesLayerDrawsForItsZoom() throws {
+        let board = PaperItemsBoard()
+        let source = FakeImageSource()
+        source.status = .notArrived
+        let month = monthContent()
+        let zoom: CGFloat = 0.3
+        let rect = CGRect(x: 220, y: 300, width: 500, height: 375)
+        board.set(pageId: month.layout.pageId, items: [try item(.photo, at: rect, on: month.layout, t: 1, sha: sha("e"))])
+        let view = paperView(.month(month), board: board, source: source)
+        let size = CGSize(width: month.layout.size.width * zoom, height: month.layout.size.height * zoom)
+        view.show(visible: CGRect(origin: .zero, size: size), zoom: zoom, contentSize: size)
+        view.layoutIfNeeded()
+        let layer = try XCTUnwrap(view.itemStage?.itemLayers.first)
+        func bits(_ draw: @escaping (CGContext) -> Void) throws -> Data {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let image = UIGraphicsImageRenderer(size: CGSize(width: 150, height: 113), format: format).image { draw($0.cgContext) }
+            return try XCTUnwrap(image.cgImage?.dataProvider?.data as Data?)
+        }
+        let shown = try bits { layer.draw(in: $0) }
+        func frame(_ drawn: CGFloat) throws -> Data {
+            try bits { ctx in
+                UIGraphicsPushContext(ctx)
+                defer { UIGraphicsPopContext() }
+                ctx.scaleBy(x: zoom, y: zoom)
+                PaperItemDrawing.drawPlaceholder(.photo, status: .notArrived, in: CGRect(origin: .zero, size: rect.size), ctx: ctx, zoom: drawn)
+            }
+        }
+        XCTAssertNotEqual(try frame(zoom), try frame(1), "the words are bigger on the paper")
+        XCTAssertEqual(shown, try frame(zoom))
+    }
+
     /// The layer of a PDF on a small zoom carries that badge, drawn at its size on the screen.
     func testTheBadgesLayerOnAnOverview() throws {
         let board = PaperItemsBoard()
         let source = FakeImageSource()
         source.images[sha("e")] = solid(.red)
         let month = monthContent()
-        let pdf = try item(.pdf, at: CGRect(x: 220, y: 300, width: 420, height: 500), on: month.layout, t: 1, sha: sha("e"), pages: 3)
+        let pdf = try item(.pdf, at: CGRect(x: 220, y: 300, width: 480, height: 560), on: month.layout, t: 1, sha: sha("e"), pages: 3)
         board.set(pageId: month.layout.pageId, items: [pdf])
         let view = paperView(.month(month), board: board, source: source)
         for zoom: CGFloat in [1, 0.3] {
@@ -607,7 +663,7 @@ final class PaperItemsDrawTests: XCTestCase {
     /// the words, the paper has.
     func testThePagePDFKeepsThePapersBadge() throws {
         let month = monthContent()
-        let rect = CGRect(x: 220, y: 300, width: 100, height: 140)
+        let rect = CGRect(x: 220, y: 300, width: 82, height: 115)
         let pdf = try item(.pdf, at: rect, on: month.layout, t: 1, sha: sha("1"), pages: 3)
         XCTAssertNil(try XCTUnwrap(PaperItemDrawing.screenBadge(pdf, size: rect.size, zoom: 1)).scale)
         let badge = try XCTUnwrap(PaperItemDrawing.badgeRect(pdf, in: rect))

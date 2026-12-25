@@ -151,7 +151,10 @@ struct ItemPreview: View {
             }
             .padding(16)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .accessibilityElement(children: .combine)
+            // The words alone: combined with the wheel VoiceOver reads its value (「1」) after them.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(words)
+            .accessibilityAddTraits(.isStaticText)
             .accessibilityIdentifier(Self.messageIdentifier)
         case .missingInCloud, .ready:
             Text(words)

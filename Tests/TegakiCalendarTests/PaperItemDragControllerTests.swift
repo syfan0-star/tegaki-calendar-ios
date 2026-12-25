@@ -49,7 +49,20 @@ final class ItemFakeImporter: PaperItemImporting {
     }
 
     func pdfPage(documentSha: String, page: Int) async throws -> MediaImported {
-        MediaImported(sha: String(repeating: "0\(page)", count: 32), use: .pdfPage, ext: "jpg", bytes: 2_000, w: 300, h: 400, pages: 0)
+        if waits { await wait() }
+        return MediaImported(sha: String(repeating: "0\(page)", count: 32), use: .pdfPage, ext: "jpg", bytes: 2_000, w: 300, h: 400, pages: 0)
+    }
+
+    /// The bodies kept and let go, by sha.
+    private(set) var kept: [String] = []
+    private(set) var gone: [String] = []
+
+    func keep(_ bodies: [MediaImported]) {
+        kept += bodies.map(\.sha)
+    }
+
+    func letGo(_ bodies: [MediaImported]) {
+        gone += bodies.map(\.sha)
     }
 }
 
@@ -242,6 +255,63 @@ final class PaperItemDragControllerTests: XCTestCase {
         XCTAssertTrue(menu.actions.contains(.open))
         XCTAssertTrue(menu.actions.contains(.delete))
         XCTAssertFalse(menu.actions.contains(.pages), "only a PDF shows 「表示するページ」")
+    }
+
+    /// The menu goes after 10 s with the selection, as the events' menu does; a finger on the item meanwhile starts them anew.
+    func testTheMenuGoesAfterTenSeconds() throws {
+        let rig = rig([photo(1)])
+        let placed = try rig.press(ItemHitTests.id(1))
+        let center = CGPoint(x: placed.rect.midX, y: placed.rect.midY)
+        rig.controller.handle(.ended(paper: center, screen: center, moved: false))
+        rig.clock.advance(PaperItemDragController.selectionTimeout - 0.1)
+        XCTAssertNotNil(rig.controller.menu)
+        rig.clock.advance(0.2)
+        XCTAssertNil(rig.controller.menu)
+        XCTAssertNil(rig.controller.selection)
+        XCTAssertNil(rig.controller.mirror.selectionRect)
+        XCTAssertEqual(rig.writes, [])
+    }
+
+    /// The paper is moved on until the item is off the screen: its menu goes (a 「削除」 there would delete what nobody sees), and
+    /// its selection. An item seen in part keeps them, and so does one whose first news of the paper's place is an old one, one
+    /// under the finger and one whose sheet is up.
+    func testNoMenuForAnItemThatIsNotSeen() throws {
+        let away = EventOverlayGeometry(zoom: 1, paperOrigin: CGPoint(x: -2_000, y: 0))
+        func shown(_ readOnly: Bool = false) throws -> (rig: ItemDragRig, placed: ItemHit.Placed) {
+            let rig = rig([photo(1)])
+            rig.controller.readOnly = readOnly
+            rig.controller.overlaySize = CGSize(width: 800, height: 600)
+            let placed = try rig.press(ItemHitTests.id(1))
+            let center = CGPoint(x: placed.rect.midX, y: placed.rect.midY)
+            rig.controller.handle(.overlay(away)) // where the paper lay the last time something was selected
+            XCTAssertNotNil(rig.controller.selection)
+            rig.controller.handle(.overlay(EventOverlayGeometry(zoom: 1, paperOrigin: .zero)))
+            rig.controller.handle(.ended(paper: center, screen: center, moved: false))
+            XCTAssertNotNil(rig.controller.menu)
+            return (rig, placed)
+        }
+        for readOnly in [false, true] {
+            let (rig, placed) = try shown(readOnly)
+            rig.controller.handle(.overlay(EventOverlayGeometry(zoom: 1, paperOrigin: CGPoint(x: -placed.rect.maxX + 5, y: 0))))
+            XCTAssertNotNil(rig.controller.menu, "5 pt of it are still there")
+            rig.controller.handle(.overlay(EventOverlayGeometry(zoom: 1, paperOrigin: CGPoint(x: -placed.rect.maxX - 5, y: 0))))
+            XCTAssertNil(rig.controller.menu)
+            XCTAssertNil(rig.controller.selection)
+            XCTAssertNil(rig.controller.mirror.selectionRect)
+            rig.controller.choose(.delete)
+            XCTAssertEqual(rig.items(pageId).count, 1)
+        }
+        // Its sheet is up: the canvas behind a keyboard is another size.
+        let (sheet, _) = try shown()
+        sheet.controller.choose(.open)
+        sheet.controller.handle(.overlay(away))
+        XCTAssertNotNil(sheet.controller.selection)
+        // Under the finger: the drag's own rules hold.
+        let (held, placed) = try shown()
+        let center = CGPoint(x: placed.rect.midX, y: placed.rect.midY)
+        held.controller.handle(.selectedDrag(phase: .began, paper: center, screen: center))
+        held.controller.handle(.overlay(away))
+        XCTAssertNotNil(held.controller.selection)
     }
 
     func testThePDFMenuHasPages() throws {
@@ -1030,6 +1100,7 @@ final class PaperItemDragControllerTests: XCTestCase {
         await rig.yieldUntil { rig.importer.pictureCalls == 1 }
         XCTAssertEqual(rig.controller.pastePress(), .refuse(.importing), "from the first moment")
         XCTAssertEqual(rig.toasts.last?.text, "取り込んでいます…")
+        XCTAssertEqual(rig.announcer.said, ["取り込んでいます…"], "VoiceOver hears the refusal")
         rig.clock.advance(PaperItemDragController.importHold)
         XCTAssertEqual(rig.controller.pastePress(), .menu)
         XCTAssertFalse(rig.controller.mirror.pasteBusy)
@@ -1043,6 +1114,123 @@ final class PaperItemDragControllerTests: XCTestCase {
         }
         XCTAssertEqual(rig.items(pageId).count, 2, "the first is not lost to the second")
         XCTAssertEqual(rig.controller.pastePress(), .menu)
+    }
+
+    /// Another page was opened while a photo or a PDF was read: 「貼りませんでした」, and nothing of it stays or goes to iCloud. What
+    /// is pasted is kept, before its item is on the page.
+    func testAPasteThatIsRefusedKeepsNothing() async throws {
+        let photoSha = String(repeating: "ef", count: 32), docSha = String(repeating: "cd", count: 32)
+        for refused in [false, true] {
+            let rig = rig([])
+            rig.target = PaperItemPasteTarget(pageId: pageId, visible: seen, zoom: 1)
+            rig.importer.waits = true
+            rig.importer.pdfResult = PDFImport.Imported(document: MediaImported(sha: docSha, use: .pdf, ext: "pdf", bytes: 10, w: 0, h: 0, pages: 3),
+                                                        picture: rig.importer.picture, name: "doc", page: 1)
+            rig.controller.pastePictures([URL(fileURLWithPath: "/nonexistent/a.jpg"), URL(fileURLWithPath: "/nonexistent/b.jpg")],
+                                         origin: .file, copy: true)
+            await rig.yieldUntil { rig.importer.pictureCalls == 1 }
+            if refused { rig.target?.pageId = "d1-2028-02-20" }
+            await rig.yieldUntil {
+                rig.importer.letGo()
+                return !rig.controller.importing
+            }
+            XCTAssertEqual(rig.importer.kept, refused ? [] : [photoSha, photoSha])
+            XCTAssertEqual(rig.importer.gone, refused ? [photoSha] : [], "the first was read, the second was not begun")
+            XCTAssertEqual(rig.items(pageId).count, refused ? 0 : 2)
+
+            rig.target?.pageId = pageId
+            rig.controller.pasteFile(URL(fileURLWithPath: "/nonexistent/a.pdf"))
+            await Task.yield()
+            if refused { rig.target?.pageId = "d1-2028-02-20" }
+            await rig.yieldUntil {
+                rig.importer.letGo()
+                return !rig.controller.importing
+            }
+            XCTAssertEqual(rig.importer.kept, refused ? [] : [photoSha, photoSha, docSha, photoSha])
+            XCTAssertEqual(rig.importer.gone, refused ? [photoSha, docSha, photoSha] : [])
+        }
+    }
+
+    /// The page was filled up (from another device) while a photo or a PDF was read: the notice of the limit, and nothing kept.
+    func testAPageFilledDuringTheImportKeepsNothing() async throws {
+        for pdf in [false, true] {
+            let rig = rig((1...29).map { photo($0, t: 1_790_000_000_000 + Int64($0)) })
+            rig.target = PaperItemPasteTarget(pageId: pageId, visible: seen, zoom: 1)
+            rig.importer.waits = true
+            let doc = MediaImported(sha: String(repeating: "cd", count: 32), use: .pdf, ext: "pdf", bytes: 10, w: 0, h: 0, pages: 3)
+            rig.importer.pdfResult = PDFImport.Imported(document: doc, picture: rig.importer.picture, name: "doc", page: 1)
+            rig.controller.pasteFile(URL(fileURLWithPath: pdf ? "/nonexistent/a.pdf" : "/nonexistent/a.jpg"))
+            await Task.yield()
+            let last = photo(30)
+            rig.pages[pageId] = PaperItemEdit.add(last.jsonValue, id: last.id, to: try XCTUnwrap(rig.pages[pageId]), now: last.t + 100)
+            await rig.yieldUntil {
+                rig.importer.letGo()
+                return !rig.controller.importing
+            }
+            XCTAssertEqual(rig.items(pageId).count, 30)
+            XCTAssertEqual(rig.importer.kept, [])
+            XCTAssertEqual(rig.importer.gone, (pdf ? [doc.sha] : []) + [rig.importer.picture.sha])
+            XCTAssertEqual(rig.toasts.last?.text, PasteMenuLogic.skippedText(1))
+        }
+    }
+
+    /// 「表示するページ」 of a PDF that was deleted while its page was drawn: the picture goes again.
+    func testAPageChosenForADeletedPDFKeepsNothing() async throws {
+        for deleted in [false, true] {
+            let rig = rig([photo(1, kind: .pdf)])
+            let item = try XCTUnwrap(rig.items(pageId).first)
+            rig.importer.waits = true
+            rig.controller.choosePage(2, pageId: pageId, item: item)
+            await Task.yield()
+            if deleted { _ = rig.controller.applyEdit(pageId) { PaperItemEdit.remove(ids: [item.id], from: $0, now: 1_790_000_000_001) } }
+            let picture = String(repeating: "02", count: 32)
+            await rig.yieldUntil {
+                rig.importer.letGo()
+                return !rig.importer.kept.isEmpty || !rig.importer.gone.isEmpty
+            }
+            XCTAssertEqual(rig.importer.kept, deleted ? [] : [picture])
+            XCTAssertEqual(rig.importer.gone, deleted ? [picture] : [])
+        }
+    }
+
+    /// The app's importer over a real store: until it is kept a photo is in no table, so nothing sends it; let go, its files are
+    /// away too. Kept, the paper has its picture at the first ask, without an empty frame and without another decode.
+    func testTheAppsImporterKeepsOnlyWhatIsPasted() async throws {
+        let store = MediaStore(folders: MediaFixtures.folders())
+        let importer = PaperItemMediaImporter(store: store)
+        let url = store.folders.incoming.appendingPathComponent("a.jpg")
+        try FileManager.default.createDirectory(at: store.folders.incoming, withIntermediateDirectories: true)
+        try XCTUnwrap(PhotoImport.encode(MediaFixtures.image(width: 900, height: 600), type: "public.jpeg")).write(to: url)
+        let read = try await importer.picture(at: url, origin: .file, copy: true)
+        XCTAssertTrue(store.table.rows.isEmpty)
+        importer.letGo([read])
+        XCTAssertTrue(store.table.rows.isEmpty)
+        XCTAssertFalse(store.hasBody(read.sha))
+        XCTAssertFalse(store.hasThumb(read.sha))
+
+        let again = try await importer.picture(at: url, origin: .file, copy: true)
+        importer.keep([again])
+        XCTAssertEqual(store.phase(again.sha), .local)
+        XCTAssertNotNil(store.image(sha: again.sha, pixels: 300), "at once")
+        XCTAssertEqual(store.decodeCount, 0)
+        // The same photo again on another page, refused: the first one stays.
+        let twice = try await importer.picture(at: url, origin: .file, copy: true)
+        importer.letGo([twice])
+        XCTAssertTrue(store.hasBody(again.sha))
+        XCTAssertEqual(store.phase(again.sha), .local)
+    }
+
+    /// The bottom sign stands above the notice there, however high that one is, and not beside its own words.
+    func testTheBottomSignStandsAboveTheNotice() {
+        let other = ToastMessage(text: "a notice")
+        XCTAssertEqual(PaperImportNotice.lift(over: nil, height: 90), 0)
+        for height: CGFloat in [40, 58, 170] {
+            XCTAssertGreaterThanOrEqual(PaperImportNotice.lift(over: other, height: height), height + 4)
+        }
+        XCTAssertTrue(PaperImportNotice.isUp(true, with: nil))
+        XCTAssertTrue(PaperImportNotice.isUp(true, with: other))
+        XCTAssertFalse(PaperImportNotice.isUp(false, with: nil))
+        XCTAssertFalse(PaperImportNotice.isUp(true, with: ToastMessage(text: L.text("import.progress.reading"))))
     }
 
     /// The place is not on the screen (the overlay says so): the sign is the screen's, at the bottom; also when another page is

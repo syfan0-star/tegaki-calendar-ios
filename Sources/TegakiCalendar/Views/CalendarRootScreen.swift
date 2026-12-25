@@ -343,6 +343,8 @@ struct CalendarRootScreen: View {
     @State private var showSettings = false
     @State private var toast: ToastMessage?
     @State private var toastTask: Task<Void, Never>?
+    /// 1.7 (§3.19): the toast's height as it is shown (`PaperImportNotice` goes above it).
+    @State private var toastHeight: CGFloat = 0
     // 1.5 (docs/R1_5_CONTRACT.md §2 (the S row), §3.2–§3.14): the finger on the events. The controller lives in a `@State` (as
     // `colorPanelWatch`), not observed: its overlay (`EventDragOverlay`) follows the finger by itself, and `EventDragWatch`
     // hands the screen what the canvas and the toolbar take from it (`eventMirror`), so the screen is not drawn again at every
@@ -863,6 +865,7 @@ struct CalendarRootScreen: View {
                 if let toast = toast {
                     // 1.5 (§3.11): 「取り消す」 of the finger's toasts (`eventToastAction`).
                     ToastView(message: toast, onAction: { eventToastAction(toast) })
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { toastHeight = $0 }
                         // 1.1 (0-15): above the dock button / the peeking bar (8 pt while expanded).
                         .padding(.bottom, ToolbarLogic.toastBottomPadding(toolbarMode))
                         // 1.4.1 (§4.9, 0e-20): clear of the open bar on the left or the right (0 on every other edge and state).
@@ -875,7 +878,7 @@ struct CalendarRootScreen: View {
         }
         .overlay(alignment: .bottom) {
             // 1.7 (§3.19): a paste on its way whose place is not on the screen, where the notices appear.
-            PaperImportNotice(shown: itemMirror.importNotice, overToast: toast != nil)
+            PaperImportNotice(shown: itemMirror.importNotice, toast: toast, toastHeight: toastHeight)
                 .padding(.bottom, ToolbarLogic.toastBottomPadding(toolbarMode))
                 .padding(paletteEdge == .left ? .leading : .trailing, ToolbarLogic.toastSideInset(toolbarMode, edge: paletteEdge))
         }

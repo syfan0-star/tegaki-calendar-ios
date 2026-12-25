@@ -170,6 +170,30 @@ final class LabelSheetTests: XCTestCase {
         XCTAssertLessThan(small, large, "the steps stay apart")
     }
 
+    /// The colours' names are never broken inside a word, in any language and at any text size (their button is as wide as the
+    /// widest word), and at the default size all five stand in one row on an iPhone (311 pt of a 375 pt screen).
+    func testNoColoursNameIsBroken() throws {
+        let sizes: [UIContentSizeCategory] = [.extraSmall, .large, .extraExtraExtraLarge, .accessibilityLarge, .accessibilityExtraExtraExtraLarge]
+        for language in UILanguage.allCases {
+            let bundle = try XCTUnwrap(Bundle(path: try XCTUnwrap(Bundle.main.path(forResource: language.rawValue, ofType: "lproj"))))
+            let names = LabelSheetLogic.colors.map { bundle.localizedString(forKey: "label.color.\($0.rawValue)", value: nil, table: nil) }
+            for category in sizes {
+                let font = UIFont.preferredFont(forTextStyle: .caption1, compatibleWith: UITraitCollection(preferredContentSizeCategory: category))
+                let width = LabelSheetLogic.colorWidth(category: category, names: names)
+                for word in names.flatMap({ $0.components(separatedBy: " ") }).flatMap({ $0.components(separatedBy: "-") }) {
+                    let needed = (word as NSString).size(withAttributes: [.font: font]).width
+                    XCTAssertGreaterThanOrEqual(width, needed, "\(language.rawValue) \(category.rawValue): \(word)")
+                }
+                XCTAssertLessThan(width, 311, "\(language.rawValue) \(category.rawValue): it fits an iPhone")
+                if category == .large {
+                    XCTAssertGreaterThanOrEqual(((311 + LabelSheetLogic.colorSpacing) / (width + LabelSheetLogic.colorSpacing)).rounded(.down), 5,
+                                                language.rawValue)
+                }
+            }
+        }
+        XCTAssertGreaterThan(LabelSheetLogic.colorWidth(category: .accessibilityExtraExtraExtraLarge), 100, "ja: ピンク in one piece")
+    }
+
     func testTheWordsStopAtAThousandCharacters() {
         XCTAssertEqual(PaperItem.maxTextLength, 1000)
         let long = String(repeating: "字", count: 1_200)
@@ -260,6 +284,13 @@ final class LabelSheetTests: XCTestCase {
         XCTAssertEqual(thumbnails.loads, 2, "a picture made is not made again")
     }
 
+    /// At the accessibility sizes the page's words would break in a cell: the number alone; VoiceOver reads the words.
+    func testThePagesCaptionAtTheLargestText() {
+        XCTAssertEqual(PDFPageChooserLogic.shownCaption(12, large: false), PDFPageChooserLogic.caption(12))
+        XCTAssertEqual(PDFPageChooserLogic.shownCaption(12, large: true), "12")
+        XCTAssertNotEqual(PDFPageChooserLogic.caption(12), "12")
+    }
+
     func testAPageThatCannotBeDrawnShowsItsNumberOnly() async {
         let thumbnails = PDFPageThumbnails(load: { _ in nil })
         thumbnails.request(1)
@@ -267,6 +298,23 @@ final class LabelSheetTests: XCTestCase {
         XCTAssertEqual(thumbnails.failed, [1])
         thumbnails.request(1)
         XCTAssertEqual(thumbnails.loads, 1)
+    }
+
+    /// The sizes' names stand in one line in their third of the sheet (311 pt of a 375 pt screen), in every language and at every
+    /// text size: as small as the button lets them get they fit.
+    func testNoSizesNameIsBroken() throws {
+        let room = (311 - 2 * 8) / 3 as CGFloat
+        for language in UILanguage.allCases {
+            let bundle = try XCTUnwrap(Bundle(path: try XCTUnwrap(Bundle.main.path(forResource: language.rawValue, ofType: "lproj"))))
+            for size in LabelSheetLogic.sizes {
+                let name = bundle.localizedString(forKey: "label.size.\(LabelSheetLogic.sizeName(size))", value: nil, table: nil)
+                for category in [UIContentSizeCategory.large, .accessibilityLarge, .accessibilityExtraExtraExtraLarge] {
+                    let font = UIFont.systemFont(ofSize: LabelSheetLogic.sizeButtonPoints(size, category: category))
+                    let width = (name as NSString).size(withAttributes: [.font: font]).width
+                    XCTAssertLessThanOrEqual(width * LabelSheetLogic.sizeButtonShrink, room, "\(language.rawValue) \(category.rawValue): \(name)")
+                }
+            }
+        }
     }
 
     /// Until `condition` holds, at most 5 seconds (the pictures are drawn off the main actor).

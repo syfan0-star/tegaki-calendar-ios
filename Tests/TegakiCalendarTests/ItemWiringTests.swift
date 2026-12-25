@@ -74,7 +74,7 @@ final class ItemWiringTests: XCTestCase {
         XCTAssertGreaterThan(try XCTUnwrap(chosen.range(of: "pasteShown = choice"), chosen).lowerBound, wait.upperBound)
         XCTAssertTrue(observers.contains("onPicking: { itemDrag.pickBegan() }"), observers)
         XCTAssertTrue(code.contains("busy: itemMirror.pasteBusy)"))
-        XCTAssertTrue(code.contains("PaperImportNotice(shown: itemMirror.importNotice, overToast: toast != nil)"))
+        XCTAssertTrue(code.contains("PaperImportNotice(shown: itemMirror.importNotice, toast: toast, toastHeight: toastHeight)"))
         let picked = try Self.body(of: "private func pastePicked(_ pick: PastePick) {", in: code)
         XCTAssertTrue(picked.contains("origin: .picker"), picked)
         XCTAssertFalse(picked.contains("origin: .file"), "a photo of the photo picker has no 50 MB limit (L287 12)")

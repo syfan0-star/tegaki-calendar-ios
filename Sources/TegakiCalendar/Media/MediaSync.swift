@@ -123,6 +123,10 @@ final class MediaSync {
     /// Thumbnails fetched per operation, records deleted per operation.
     static let fetchBatch = 50
     static let deleteBatch = MediaCloudSchema.deleteBatch
+    /// The account could not be asked (offline, the server busy): asked again after this long (s), while something waits for it.
+    static let accountAgainAfter: TimeInterval = 60
+    /// The network is back: this long (s) until what it stopped goes on (as `ForegroundPacer`'s).
+    static let networkSettle: TimeInterval = 2
     /// The key text the scan looks for before decoding a page: `"img"`, quotes included (5 bytes, §3.7).
     nonisolated static let itemKey = Data("\"img\"".utf8)
 
@@ -133,9 +137,11 @@ final class MediaSync {
         let inert = ScreenshotMode.isActive || SyncEngine.isTestHost
         let cloud: any MediaCloud = SyncEngine.usesCloudKit ? CloudKitMediaCloud() : InMemoryMediaCloud()
         let watch = NetworkWatch()
+        let sync = MediaSync(cloud: cloud, store: store, ink: .engine(SyncEngine.shared), network: { watch.current },
+                             pages: InkPageFiles(store: InkPageStore()), inert: inert)
+        watch.onChange = { [weak sync] in sync?.networkChanged($0) }
         if !inert { watch.start() }
-        return MediaSync(cloud: cloud, store: store, ink: .engine(SyncEngine.shared), network: { watch.current },
-                         pages: InkPageFiles(store: InkPageStore()), inert: inert)
+        return sync
     }()
 
     let cloud: any MediaCloud
@@ -200,6 +206,17 @@ final class MediaSync {
     /// Waiting bodies the next round that fetches asks for out of turn: their page arrived again or changed, or the last
     /// question about them ended with an error.
     private var askSoon: Set<String> = []
+    /// Of `askSoon`, what came within 10 s of an empty answer: asked for when those are over (`askAgainLater`), the first of
+    /// them the one answered at `askLaterFrom`.
+    private var askLater: Set<String> = []
+    private var askLaterFrom: Int64 = 0
+    /// What asked for a round while the account could not be checked: the next round that can answers it too.
+    private var unanswered: Set<MediaSyncTrigger> = []
+    /// What asked for a round since the one that runs began, and the fetch beside its send (`fetchBesideTheSend`).
+    private var besideTriggers: Set<MediaSyncTrigger> = []
+    private var besideFetch: Task<Void, Never>?
+    /// The network as the watch last told it.
+    private var networkReachable: Bool?
     /// The `nextFetchAt` the fetch timer was last started for, and how many times (`scheduleNextFetch`).
     private var fetchTimer: (at: Int64, starts: Int)?
 
@@ -234,9 +251,12 @@ final class MediaSync {
 
     // MARK: - The entrances (§2.1; the screen wires them, role G)
 
-    /// A page arrived from iCloud (`SyncEngine.onRemoteUpdate`).
+    /// A page arrived from iCloud (`SyncEngine.onRemoteUpdate`), so the network is there.
     func pageArrived(_ page: InkPage) {
+        guard !inert else { return }
+        let goesOn = networkWorks()
         pageChanged(page)
+        if goesOn { kick(.retry) }
     }
 
     /// A page changed on this device (an item added, moved, deleted, ↶).
@@ -265,6 +285,19 @@ final class MediaSync {
         guard !gone.isEmpty else { return }
         removeFromThisDevice(gone, at: clock())
         log("media remote erase \(gone.count) local")
+    }
+
+    /// The network watch's news. Back again: what the network stopped goes on by itself, also when the retry table has given up
+    /// (a tunnel of a few minutes with the app open), and what could not be asked is asked.
+    func networkChanged(_ state: NetworkState) {
+        guard !inert else { return }
+        let before = networkReachable
+        networkReachable = state.reachable
+        if !state.reachable {
+            cancelWake("network")
+        } else if before == false {
+            scheduleWake("network", after: MediaSync.networkSettle)
+        }
     }
 
     /// The full scan of `pages` (the tests, a caller that has the pages in memory).
@@ -372,13 +405,15 @@ final class MediaSync {
         store.clearCloudDeletes()
         store.quotaFull = false
         resetHolds()
-        for sha in Array(store.table.rows.keys) {
-            if store.apply(keep ? .accountKept : .accountCleared, to: sha) == .deleted {
-                store.removeFiles(sha)
+        store.savingOnce {
+            for sha in Array(store.table.rows.keys) {
+                if store.apply(keep ? .accountKept : .accountCleared, to: sha) == .deleted {
+                    store.removeFiles(sha)
+                }
             }
+            // The answers so far were the other account's.
+            store.forgetEmptyAnswers()
         }
-        // The answers so far were the other account's.
-        store.forgetEmptyAnswers()
         forgetEmptyAnswers()
         log("media account \(keep ? "kept" : "cleared")")
         if keep {
@@ -497,7 +532,7 @@ final class MediaSync {
                     // A round found it while this question was out: iCloud has it now.
                     return await fetchBody(sha: sha, userAsked: userAsked)
                 }
-                noteNotInCloud(sha, opened: true)
+                noteNotInCloud(sha, opened: true, now: clock())
                 scheduleNextFetch()
                 return false
             }
@@ -781,8 +816,17 @@ final class MediaSync {
             confirmed = (epoch, name)
             return true
         } catch {
+            // No answer: nothing else would ask again before the next foreground, 「今すぐ同期」 or page.
+            if hasWork, wakeTasks["account"] == nil { scheduleWake("account", after: MediaSync.accountAgainAfter) }
+            log("media account unknown \(MediaSync.logWord(error))")
             return false
         }
+    }
+
+    /// Something waits for iCloud: a body to send, a photo to fetch, a deletion.
+    private var hasWork: Bool {
+        store.pendingZoneErase || !store.table.cloudDeletes.isEmpty || !waitingRows().isEmpty
+            || store.table.rows.values.contains { $0.phase == .local || $0.phase == .uploading }
     }
 
     private func accountChanged() {
@@ -798,7 +842,11 @@ final class MediaSync {
     private func kick(_ trigger: MediaSyncTrigger) {
         guard !inert else { return }
         pendingTriggers.insert(trigger)
-        guard !running else { return }
+        guard !running else {
+            besideTriggers.insert(trigger)
+            fetchBesideTheSend()
+            return
+        }
         running = true
         Task { [weak self] in
             await self?.drain()
@@ -809,6 +857,7 @@ final class MediaSync {
         while !pendingTriggers.isEmpty {
             let triggers = pendingTriggers
             pendingTriggers = []
+            besideTriggers = []
             await round(triggers)
         }
         running = false
@@ -821,11 +870,16 @@ final class MediaSync {
         for waiter in waiters { waiter.resume() }
     }
 
-    private func round(_ triggers: Set<MediaSyncTrigger>) async {
+    private func round(_ asking: Set<MediaSyncTrigger>) async {
         guard !MediaSync.isLocalOnly(ink.status()) else { return }
         let start = epoch
         let erase = eraseGeneration
-        guard await accountConfirmed(), epoch == start else { return }
+        guard await accountConfirmed(), epoch == start else {
+            unanswered.formUnion(asking)
+            return
+        }
+        let triggers = asking.union(unanswered)
+        unanswered = []
         if store.pendingZoneErase {
             do {
                 try await cloud.deleteZone()
@@ -837,8 +891,31 @@ final class MediaSync {
             }
         }
         await deleteQueued(start)
-        if sendHold == .none { await sendLocal(start, erase) }
+        // The small pictures first: a body on its way (a PDF of 20 MB) takes minutes on a slow line.
         if fetchHold == .none { await fetchThumbs(triggers, start, erase) }
+        if sendHold == .none { await sendLocal(start, erase) }
+        await besideFetch?.value
+    }
+
+    /// While a body is on its way, what asks for a round (a page that arrived, a planned try, 「今すぐ同期」) gets its thumbnails
+    /// beside the send; the round after it does the rest.
+    private func fetchBesideTheSend() {
+        guard sendingSha != nil, besideFetch == nil, !besideTriggers.isEmpty else { return }
+        besideFetch = Task { [weak self] in
+            while let self, !self.besideTriggers.isEmpty {
+                let triggers = self.besideTriggers
+                self.besideTriggers = []
+                let start = self.epoch
+                let erase = self.eraseGeneration
+                guard await self.accountConfirmed(), self.epoch == start, self.eraseGeneration == erase,
+                      !self.store.pendingZoneErase, self.fetchHold == .none else { continue }
+                // Answered here: the round after the send only looks what is due then.
+                self.pendingTriggers.subtract(triggers)
+                self.pendingTriggers.insert(.retry)
+                await self.fetchThumbs(triggers, start, erase)
+            }
+            self?.besideFetch = nil
+        }
     }
 
     /// The records the clean-up queued, 200 per operation.
@@ -890,6 +967,7 @@ final class MediaSync {
         store.apply(.sendStarted, to: sha)
         sendingSha = sha
         defer { sendingSha = nil }
+        fetchBesideTheSend()
         var zoneMade = false
         while true {
             do {
@@ -963,6 +1041,7 @@ final class MediaSync {
             if MediaRules.fetchIsDue(emptyAnswers: row.fetchAttempt, next: row.nextFetchAt, now: now) { return true }
             return (asked || soon.contains(sha)) && MediaRules.mayAskAgain(lastEmpty: lastEmptyAt[sha], now: now)
         }.keys.sorted()
+        askAgainLater(soon.subtracting(due), now: now)
         var index = 0
         while index < due.count {
             guard epoch == start, eraseGeneration == erase, fetchHold == .none else { return }
@@ -989,11 +1068,12 @@ final class MediaSync {
                 return
             }
             var found = 0
+            let answered = clock() // one time for the whole answer, so its photos stay together at the next try
             store.savingOnce {
                 for sha in batch {
                     let name = MediaCloudSchema.recordName(sha: sha)
                     guard let record = got[name] else {
-                        noteNotInCloud(sha, opened: false)
+                        noteNotInCloud(sha, opened: false, now: answered)
                         continue
                     }
                     found += 1
@@ -1007,20 +1087,35 @@ final class MediaSync {
         scheduleNextFetch()
     }
 
-    /// The bodies a page points at with nothing of them on this device: the thumbnails to fetch.
+    /// The bodies a page points at with nothing of them on this device: the thumbnails to fetch. Once every page is known, a
+    /// photo deleted while it waited is not among them, also before its row says so (`markUnreferenced` waits for the ink).
     private func waitingRows() -> [String: MediaRow] {
-        store.table.rows.filter { sha, row in
+        let rows = store.table.rows.filter { sha, row in
             row.phase == .missing && !store.hasThumb(sha) && !store.hasBody(sha)
         }
+        guard firstScanDone, !rows.isEmpty else { return rows }
+        let used = allUses()
+        return rows.filter { used[$0.key] != nil }
+    }
+
+    /// A photo's page came again within 10 s of an empty answer: the question waits for the rest of them, it is not dropped.
+    private func askAgainLater(_ shas: Set<String>, now: Int64) {
+        guard !shas.isEmpty else { return }
+        let waiting = waitingRows()
+        let late = shas.filter { waiting[$0] != nil && lastEmptyAt[$0] != nil }
+        guard let from = late.compactMap({ lastEmptyAt[$0] }).min() else { return }
+        askLater.formUnion(late)
+        guard wakeTasks["askAgain"] == nil else { return }
+        askLaterFrom = from
+        scheduleWake("askAgain", after: TimeInterval(max(from + MediaRules.askAgainAfter - now, 0)) / 1000)
     }
 
     /// A fetch found no record (§3.7: `missing` stays). A planned try that was due (the first one is) uses up a step of
     /// `MediaRules.notFoundWaits`; an answer out of turn leaves the steps and the time of the next try alone. `opened`: the
     /// body was asked for by somebody who waits for it (`fetchBody`). The words follow `MediaRules.saysNotInCloud`.
-    private func noteNotInCloud(_ sha: String, opened: Bool) {
+    private func noteNotInCloud(_ sha: String, opened: Bool, now: Int64) {
         store.apply(.cloudMissing, to: sha)
         guard var row = store.row(sha), row.phase == .missing else { return }
-        let now = clock()
         lastEmptyAt[sha] = now
         let since = row.emptySince ?? now
         row.emptySince = since
@@ -1061,8 +1156,11 @@ final class MediaSync {
     private func forgetEmptyAnswers() {
         lastEmptyAt = [:]
         askSoon = []
+        askLater = []
+        unanswered = []
         fetchTimer = nil
         cancelWake("fetch")
+        cancelWake("askAgain")
     }
 
     private func takeSizes(_ record: MediaRecord, into sha: String, fetchedNow: Bool) {
@@ -1129,6 +1227,25 @@ final class MediaSync {
         fetchErrorKey = nil
     }
 
+    /// The network is there: a send or a fetch that stopped only for want of it goes on with the next round, from the first of
+    /// the waits. True when there was one.
+    @discardableResult
+    private func networkWorks() -> Bool {
+        let word = MediaSync.logWord(CloudError.networkUnavailable)
+        var goesOn = false
+        if sendErrorKey == word {
+            goesOn = sendHold != .none
+            (sendHold, sendAttempt, sendErrorKey) = (.none, 0, nil)
+            cancelWake("send")
+        }
+        if fetchErrorKey == word {
+            goesOn = goesOn || fetchHold != .none
+            (fetchHold, fetchAttempt, fetchErrorKey) = (.none, 0, nil)
+            cancelWake("fetchHold")
+        }
+        return goesOn
+    }
+
     private func scheduleWake(_ name: String, after seconds: TimeInterval) {
         wakeTasks[name]?.cancel()
         let sleeper = sleeper
@@ -1150,6 +1267,12 @@ final class MediaSync {
         switch name {
         case "send": if case .wait = sendHold { sendHold = .none }
         case "fetchHold": if case .wait = fetchHold { fetchHold = .none }
+        case "network": networkWorks()
+        case "askAgain":
+            // By this timer their 10 s are over, whatever the clock says.
+            for sha in askLater where (lastEmptyAt[sha] ?? 0) <= askLaterFrom { lastEmptyAt[sha] = nil }
+            askSoon.formUnion(askLater)
+            askLater = []
         default: break
         }
         kick(.retry)

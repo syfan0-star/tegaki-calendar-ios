@@ -150,17 +150,20 @@ enum PhotoImport {
     static func write(_ data: Data, ext: String, use: MediaUse, image: CGImage, folders: MediaFolders) throws -> MediaImported {
         let sha = sha256(data)
         let fm = FileManager.default
+        var wasHere = false
         do {
             try fm.createDirectory(at: folders.media, withIntermediateDirectories: true)
             let target = folders.bodyURL(sha: sha, ext: ext)
-            if !fm.fileExists(atPath: target.path) {
+            wasHere = fm.fileExists(atPath: target.path)
+            if !wasHere {
                 try data.write(to: target, options: [.atomic])
             }
             try writeThumb(of: image, to: folders.thumbURL(sha: sha), folder: folders.thumbs)
         } catch {
             throw Failure.writeFailed
         }
-        return MediaImported(sha: sha, use: use, ext: ext, bytes: Int64(data.count), w: image.width, h: image.height, pages: 0)
+        return MediaImported(sha: sha, use: use, ext: ext, bytes: Int64(data.count), w: image.width, h: image.height, pages: 0,
+                             wasHere: wasHere)
     }
 
     /// The 512 px JPEG (quality 0.8) of `image`.
@@ -215,13 +218,20 @@ enum PhotoImport {
     /// actor). The caller says which: only a picture file has the 50 MB limit.
     @MainActor
     static func importPicture(at url: URL, store: MediaStore, copy: Bool, origin: Origin) async throws -> MediaImported {
+        let imported = try await readPicture(at: url, store: store, copy: copy, origin: origin)
+        store.adopt(imported)
+        return imported
+    }
+
+    /// The same without the last step: the files are written, the table does not know them and nothing is sent, until the
+    /// caller keeps the photo (`MediaStore.adopt`) or lets it go (`MediaStore.letGo`).
+    @MainActor
+    static func readPicture(at url: URL, store: MediaStore, copy: Bool, origin: Origin) async throws -> MediaImported {
         let folders = store.folders
-        let imported = try await Task.detached(priority: .userInitiated) { () throws -> MediaImported in
+        return try await Task.detached(priority: .userInitiated) { () throws -> MediaImported in
             let local = copy ? try localCopy(of: url, folders: folders) : url
             defer { if copy { try? FileManager.default.removeItem(at: local) } }
             return try importPicture(at: local, folders: folders, origin: origin)
         }.value
-        store.adopt(imported)
-        return imported
     }
 }

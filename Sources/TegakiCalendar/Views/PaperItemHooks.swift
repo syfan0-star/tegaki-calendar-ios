@@ -114,6 +114,8 @@ struct PaperItemOverlayHook: View {
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+            .onAppear { controller.overlaySize = proxy.size }
+            .onChange(of: proxy.size) { controller.overlaySize = proxy.size }
         }
         .confirmationDialog(spokenDeleteTitle, isPresented: spokenDeleteShown, titleVisibility: .visible) {
             Button(L.text("item.menu.delete"), role: .destructive) { controller.confirmSpokenDelete() }
@@ -300,17 +302,31 @@ private struct PaperImportFollower: UIViewRepresentable {
 }
 
 /// The same with its words (「取り込んでいます…」) at the bottom, where the notices appear: the place of the paste is not on the
-/// screen (scrolled away, or not known yet). `overToast`: a notice stands there too, this one goes above it.
+/// screen (scrolled away, or not known yet). `toast`: another notice stands there too, `toastHeight` high (as measured: one line
+/// or three, at any text size); this one goes above it, and waits while that one says the same words.
 struct PaperImportNotice: View {
     var shown: Bool
-    var overToast: Bool
+    var toast: ToastMessage?
+    var toastHeight: CGFloat
 
-    /// Clear of a notice of one line below it (pt).
-    static let toastRoom: CGFloat = 48
+    /// Between the two (pt).
+    static let gap: CGFloat = 8
+
+    /// How far it is lifted over `toast` (pt).
+    static func lift(over toast: ToastMessage?, height: CGFloat) -> CGFloat {
+        toast == nil ? 0 : max(0, height) + gap
+    }
+
+    /// Whether it is up: not beside a notice with its own words (the answer to a second press of 「貼る」).
+    static func isUp(_ shown: Bool, with toast: ToastMessage?) -> Bool {
+        shown && toast?.text != L.text("import.progress.reading")
+    }
 
     var body: some View {
+        let up = Self.isUp(shown, with: toast)
+        let lift = Self.lift(over: toast, height: toastHeight)
         ZStack {
-            if shown {
+            if up {
                 HStack(spacing: 8) {
                     ProgressView()
                         .controlSize(.small)
@@ -329,14 +345,15 @@ struct PaperImportNotice: View {
                 )
                 .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
                 .padding(.horizontal, 16)
-                .padding(.bottom, overToast ? Self.toastRoom : 0)
+                .padding(.bottom, lift)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(L.text("import.progress.reading"))
                 .accessibilityIdentifier(PaperImportWheel.identifier)
                 .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: shown)
+        .animation(.easeInOut(duration: 0.2), value: up)
+        .animation(.easeInOut(duration: 0.2), value: lift)
         .allowsHitTesting(false)
     }
 }
@@ -454,7 +471,9 @@ struct PaperItemLiftedCopy: View {
 // MARK: - The sheets
 
 /// Tells when the sheet it lies in comes on the screen and leaves it: the window of its view. (`onAppear` comes also for a sheet
-/// that UIKit has refused, which is on no screen.)
+/// that UIKit has refused, which is on no screen.) A full-screen presentation over the sheet takes the view out of its window too,
+/// and the sheet would be put away: nothing in the app presents one from an item's sheet (a page, a form or a share sheet is
+/// fine, iOS 27.3).
 struct PaperItemSheetPresence: UIViewRepresentable {
     var changed: (Bool) -> Void
 
@@ -580,15 +599,37 @@ final class PaperItemBodyWait: ObservableObject {
     private let store: MediaStore
     private let lowData: () -> Bool
     private let fetchBody: (_ sha: String, _ userAsked: Bool) async -> Bool
+    private let pause: (TimeInterval) async throws -> Void
     /// The person asked for the body in Low Data Mode: from then on it is waited for as in any other network.
     private var asked = false
     private var fetching = false
 
+    /// The person looks at the view and waits: asked again this long (s) after the opening and after each answer, the last over
+    /// and over. (The paper's own tries are up to a day apart, `MediaRules.closeWaits`.)
+    static let openWaits: [TimeInterval] = [10, 20, 30, 60]
+
+    /// Asks (`ask`) after each of `openWaits` until the body is `here`; it ends with its task (the view closed).
+    static func askWhileOpen(pause: (TimeInterval) async throws -> Void, here: () -> Bool, ask: () async -> Void) async {
+        var n = 0
+        while !here(), !Task.isCancelled {
+            do { try await pause(openWaits[min(n, openWaits.count - 1)]) } catch { return }
+            n += 1
+            if !here(), !Task.isCancelled { await ask() }
+        }
+    }
+
+    /// The view's pause (a task's sleep: it ends with the task).
+    static func sleep(_ seconds: TimeInterval) async throws {
+        try await Task.sleep(for: .seconds(seconds))
+    }
+
     init(item: PaperItem, store: MediaStore? = nil, lowData: (() -> Bool)? = nil,
-         fetchBody: ((_ sha: String, _ userAsked: Bool) async -> Bool)? = nil) {
+         fetchBody: ((_ sha: String, _ userAsked: Bool) async -> Bool)? = nil,
+         pause: ((TimeInterval) async throws -> Void)? = nil) {
         self.item = item
         self.store = store ?? .shared
         self.lowData = lowData ?? { MediaSync.shared.lowDataHoldsBodies }
+        self.pause = pause ?? { try await Self.sleep($0) }
         self.fetchBody = fetchBody ?? { await MediaSync.shared.fetchBody(sha: $0, userAsked: $1) }
         state = PaperItemPreviewSheet.state(of: item, store: self.store, lowData: self.lowData())
     }
@@ -596,6 +637,19 @@ final class PaperItemBodyWait: ObservableObject {
     /// The view opened.
     func opened() async {
         if ItemPreview.shouldFetch(state) { await fetch(userAsked: false) }
+    }
+
+    /// While the view is open (`openWaits`): the body may reach iCloud, or the network come back, at any moment.
+    func staysOpen() async {
+        await Self.askWhileOpen(pause: pause, here: { isReady }) {
+            readState()
+            if ItemPreview.shouldFetch(state) { await fetch(userAsked: asked) }
+        }
+    }
+
+    private var isReady: Bool {
+        if case .ready = state { return true }
+        return false
     }
 
     /// The tap on Low Data Mode's sentence.
@@ -663,7 +717,10 @@ struct PaperItemPreviewSheet: View {
         let state = wait.state
         ItemPreview(state: state, kind: item.kind, title: item.kind == .pdf ? (item.name ?? "") : "", thumbnail: thumbnail,
                     onFetch: { Task { await wait.tapped() } }, onDone: onDone)
-            .task { await wait.opened() }
+            .task {
+                await wait.opened()
+                await wait.staysOpen()
+            }
             .onReceive(NotificationCenter.default.publisher(for: MediaStore.statusDidChange)) { note in
                 let sha = note.userInfo?[PaperItemImages.shaKey] as? String
                 Task { await wait.statusChanged(sha) }
@@ -707,12 +764,20 @@ struct PaperItemPagesSheet: View {
     var body: some View {
         PDFPageChooser(name: item.name ?? "", pageCount: max(1, item.pages ?? 1), current: max(1, item.page ?? 1),
                        thumbnails: thumbnails, onChoose: onChoose, onCancel: onCancel)
-            .task { await fetchDocument() }
+            .task {
+                await fetchDocument()
+                await PaperItemBodyWait.askWhileOpen(pause: PaperItemBodyWait.sleep, here: { isHere }) { await fetchDocument() }
+            }
             .onReceive(NotificationCenter.default.publisher(for: MediaStore.statusDidChange)) { note in
                 guard let doc = item.doc, note.userInfo?[PaperItemImages.shaKey] as? String == doc,
                       MediaStore.shared.status(sha: doc) == .loading else { return }
                 Task { await fetchDocument() }
             }
+    }
+
+    /// Nothing is left to fetch.
+    private var isHere: Bool {
+        item.doc.map { MediaStore.shared.fileURL(sha: $0) != nil } ?? true
     }
 
     /// Fetches the document when it is not here; also when `MediaSync` found it in iCloud while the sheet is open.

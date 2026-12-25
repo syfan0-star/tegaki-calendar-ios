@@ -60,12 +60,14 @@ enum PDFImport {
         let pictureBody = try PhotoImport.write(try encodePicture(picture), ext: "jpg", use: .pdfPage, image: picture,
                                                 folders: folders)
         let sha: String
+        let wasHere: Bool
         do {
             sha = try PhotoImport.sha256(fileAt: url)
             let fm = FileManager.default
             try fm.createDirectory(at: folders.media, withIntermediateDirectories: true)
             let target = folders.bodyURL(sha: sha, ext: "pdf")
-            if !fm.fileExists(atPath: target.path) {
+            wasHere = fm.fileExists(atPath: target.path)
+            if !wasHere {
                 try fm.copyItem(at: url, to: target)
             }
             let thumbScale = MediaStore.thumbSide / CGFloat(max(picture.width, picture.height))
@@ -76,7 +78,8 @@ enum PDFImport {
         } catch {
             throw Failure.writeFailed
         }
-        let document17 = MediaImported(sha: sha, use: .pdf, ext: "pdf", bytes: bytes, w: 0, h: 0, pages: document.pageCount)
+        let document17 = MediaImported(sha: sha, use: .pdf, ext: "pdf", bytes: bytes, w: 0, h: 0, pages: document.pageCount,
+                                       wasHere: wasHere)
         return Imported(document: document17, picture: pictureBody, name: itemName(fileName), page: 1)
     }
 
@@ -143,27 +146,39 @@ enum PDFImport {
     /// Imports a picked PDF (a copy is made of a security-scoped URL) and takes both bodies into `store`.
     @MainActor
     static func importPDF(at url: URL, store: MediaStore) async throws -> Imported {
-        let folders = store.folders
-        let fileName = url.lastPathComponent
-        let imported = try await Task.detached(priority: .userInitiated) { () throws -> Imported in
-            let local = try PhotoImport.localCopy(of: url, folders: folders)
-            defer { try? FileManager.default.removeItem(at: local) }
-            return try importPDF(at: local, fileName: fileName, folders: folders)
-        }.value
+        let imported = try await readPDF(at: url, store: store)
         store.adopt(imported.document)
         store.adopt(imported.picture)
         return imported
     }
 
+    /// The same without the last step (as `PhotoImport.readPicture`): the caller keeps the two bodies or lets them go.
+    @MainActor
+    static func readPDF(at url: URL, store: MediaStore) async throws -> Imported {
+        let folders = store.folders
+        let fileName = url.lastPathComponent
+        return try await Task.detached(priority: .userInitiated) { () throws -> Imported in
+            let local = try PhotoImport.localCopy(of: url, folders: folders)
+            defer { try? FileManager.default.removeItem(at: local) }
+            return try importPDF(at: local, fileName: fileName, folders: folders)
+        }.value
+    }
+
     /// 「表示するページ」: the picture of `page` of the original `documentSha` (on this device), taken into `store`.
     @MainActor
     static func choosePage(documentSha: String, page: Int, store: MediaStore) async throws -> MediaImported {
-        guard let url = store.fileURL(sha: documentSha) else { throw Failure.refused }
-        let folders = store.folders
-        let picture = try await Task.detached(priority: .userInitiated) { () throws -> MediaImported in
-            try pagePicture(documentURL: url, page: page, folders: folders)
-        }.value
+        let picture = try await readPage(documentSha: documentSha, page: page, store: store)
         store.adopt(picture)
         return picture
+    }
+
+    /// The same without the last step.
+    @MainActor
+    static func readPage(documentSha: String, page: Int, store: MediaStore) async throws -> MediaImported {
+        guard let url = store.fileURL(sha: documentSha) else { throw Failure.refused }
+        let folders = store.folders
+        return try await Task.detached(priority: .userInitiated) { () throws -> MediaImported in
+            try pagePicture(documentURL: url, page: page, folders: folders)
+        }.value
     }
 }

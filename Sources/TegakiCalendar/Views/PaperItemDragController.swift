@@ -75,18 +75,25 @@ struct PaperItemPasteTarget: Equatable {
     var zoom: CGFloat
 }
 
-/// The importers the paste uses (the media store's, `PhotoImport` and `PDFImport`; the tests pass their own).
+/// The importers the paste uses (the media store's, `PhotoImport` and `PDFImport`; the tests pass their own). What they read is
+/// the app's (and goes to iCloud) only once the controller keeps it: the page may have changed while it was read.
 @MainActor
 protocol PaperItemImporting: AnyObject {
     func picture(at url: URL, origin: PhotoImport.Origin, copy: Bool) async throws -> MediaImported
     func pdf(at url: URL) async throws -> PDFImport.Imported
     func pdfPage(documentSha: String, page: Int) async throws -> MediaImported
+    /// Its item goes on the page now.
+    func keep(_ bodies: [MediaImported])
+    /// It has no item: nothing of it stays.
+    func letGo(_ bodies: [MediaImported])
 }
 
 /// The app's importers, into `MediaStore.shared`.
 @MainActor
 final class PaperItemMediaImporter: PaperItemImporting {
     let store: MediaStore
+    /// The small picture of what was read and is not kept yet, by its sha (`MediaStore.adopt(_:shown:)`).
+    private var small: [String: CGImage] = [:]
 
     /// `store` nil: `MediaStore.shared`.
     init(store: MediaStore? = nil) {
@@ -94,15 +101,37 @@ final class PaperItemMediaImporter: PaperItemImporting {
     }
 
     func picture(at url: URL, origin: PhotoImport.Origin, copy: Bool) async throws -> MediaImported {
-        try await PhotoImport.importPicture(at: url, store: store, copy: copy, origin: origin)
+        let read = try await PhotoImport.readPicture(at: url, store: store, copy: copy, origin: origin)
+        await readSmall(read.sha)
+        return read
     }
 
     func pdf(at url: URL) async throws -> PDFImport.Imported {
-        try await PDFImport.importPDF(at: url, store: store)
+        let read = try await PDFImport.readPDF(at: url, store: store)
+        await readSmall(read.picture.sha)
+        return read
     }
 
     func pdfPage(documentSha: String, page: Int) async throws -> MediaImported {
-        try await PDFImport.choosePage(documentSha: documentSha, page: page, store: store)
+        let read = try await PDFImport.readPage(documentSha: documentSha, page: page, store: store)
+        await readSmall(read.sha)
+        return read
+    }
+
+    func keep(_ bodies: [MediaImported]) {
+        for body in bodies { store.adopt(body, shown: small.removeValue(forKey: body.sha)) }
+    }
+
+    func letGo(_ bodies: [MediaImported]) {
+        for body in bodies {
+            small[body.sha] = nil
+            store.letGo(body)
+        }
+    }
+
+    /// The thumbnail the import has just written, decoded off the main actor.
+    private func readSmall(_ sha: String) async {
+        small[sha] = await MediaStore.decodeOffMain(url: store.folders.thumbURL(sha: sha), longSide: PaperImageBudget.thumbnailPixels)
     }
 }
 
@@ -222,6 +251,10 @@ final class PaperItemDragController: ObservableObject {
     @Published private(set) var lifted = false
     /// How the paper lies on the screen (the canvas's `.overlay`), for the handles and the menu.
     @Published private(set) var geometry: EventOverlayGeometry?
+    /// The size of the views over the canvas (`PaperItemOverlayHook`): with `geometry` it says whether an item is on the screen.
+    var overlaySize: CGSize?
+    /// The selected item (or the menu's) that was seen on the screen: once the paper has carried it away, both go.
+    private var seenItem: String?
     /// The sheet or the big view to present (the views set it back to nil when it closes: `dismissPresentation()`).
     /// While it is set the canvas's press is off, so it never stays set without a sheet on the screen (`watchPresentation`).
     @Published var presentation: PaperItemPresentation? {
@@ -464,6 +497,7 @@ final class PaperItemDragController: ObservableObject {
                 putBack()
             }
             self.geometry = geometry
+            letGoOfTheUnseen()
         case .pressStrokes, .paperApplied, .palmRefused:
             break
         }
@@ -868,7 +902,7 @@ final class PaperItemDragController: ObservableObject {
         refreshMirror()
     }
 
-    /// The menu goes without a choice (a tap outside, a scroll).
+    /// The menu goes without a choice.
     func dismissMenu() {
         hideMenu()
         refreshMirror()
@@ -968,8 +1002,12 @@ final class PaperItemDragController: ObservableObject {
             }
             let newId = self.makeId()
             let now = self.nowMs
-            guard let old = self.storedJSON(pageId: pageId, id: item.id),
-                  let page = self.write(pageId, { PaperItemEdit.replace(id: item.id, newId: newId, in: $0, now: now) { obj in
+            guard let old = self.storedJSON(pageId: pageId, id: item.id) else {
+                self.importer.letGo([picture]) // the item was deleted meanwhile
+                return
+            }
+            self.importer.keep([picture])
+            guard let page = self.write(pageId, { PaperItemEdit.replace(id: item.id, newId: newId, in: $0, now: now) { obj in
                       obj["img"] = .string(picture.sha)
                       obj["page"] = .number(Double(number))
                       obj["iw"] = .number(Double(picture.w))
@@ -1068,6 +1106,7 @@ final class PaperItemDragController: ObservableObject {
             var added: [String] = []
             var failure: String? = pickerFailed > 0 ? L.text("import.photoFailed") : nil
             var notAdded = 0
+            var full = 0
             var lastPage: InkPage?
             var done = 0
             defer {
@@ -1088,22 +1127,27 @@ final class PaperItemDragController: ObservableObject {
                 }
                 // §3.5: the heading's page changed meanwhile (K-3): what is not added yet is not added.
                 guard controller.pasteTarget()?.pageId == target.pageId else {
+                    controller.importer.letGo([imported])
                     notAdded = taken.count - index
                     break
                 }
                 let size = CGSize(width: max(1, imported.w), height: max(1, imported.h))
-                guard let item = controller.newItem(kind: .photo, size: size, target: target, step: added.count, configure: { item in
+                let made = controller.newItem(kind: .photo, size: size, target: target, step: added.count, configure: { item in
                     item.img = imported.sha
                     item.iw = imported.w
                     item.ih = imported.h
                     item.ib = Int(imported.bytes)
-                }), let page = controller.add(item, to: target.pageId) else { continue }
+                })
+                guard let page = controller.add(made, with: [imported], to: target.pageId), let item = made else {
+                    full += 1
+                    continue
+                }
                 added.append(item.id)
                 lastPage = page
                 controller.importStep = added.count
                 controller.placeImportSign()
             }
-            controller.endPaste(target: target, added: added, lastPage: lastPage, skipped: skipped, notAdded: notAdded, failure: failure)
+            controller.endPaste(target: target, added: added, lastPage: lastPage, skipped: skipped + full, notAdded: notAdded, failure: failure)
         }
     }
 
@@ -1129,6 +1173,7 @@ final class PaperItemDragController: ObservableObject {
                 return
             }
             guard controller.pasteTarget()?.pageId == target.pageId else {
+                controller.importer.letGo([imported.document, imported.picture])
                 controller.endPaste(target: target, added: [], lastPage: nil, skipped: 0, notAdded: 1, failure: nil)
                 return
             }
@@ -1136,7 +1181,7 @@ final class PaperItemDragController: ObservableObject {
             let size = CGSize(width: max(1, picture.w), height: max(1, picture.h))
             var added: [String] = []
             var lastPage: InkPage?
-            if let item = controller.newItem(kind: .pdf, size: size, target: target, step: 0, configure: { item in
+            let made = controller.newItem(kind: .pdf, size: size, target: target, step: 0, configure: { item in
                 item.img = picture.sha
                 item.iw = picture.w
                 item.ih = picture.h
@@ -1146,11 +1191,12 @@ final class PaperItemDragController: ObservableObject {
                 item.page = imported.page
                 item.pages = max(1, imported.document.pages)
                 item.name = String(imported.name.prefix(PaperItem.maxNameLength))
-            }), let page = controller.add(item, to: target.pageId) {
+            })
+            if let page = controller.add(made, with: [imported.document, picture], to: target.pageId), let item = made {
                 added.append(item.id)
                 lastPage = page
             }
-            controller.endPaste(target: target, added: added, lastPage: lastPage, skipped: 0, notAdded: 0, failure: nil)
+            controller.endPaste(target: target, added: added, lastPage: lastPage, skipped: added.isEmpty ? 1 : 0, notAdded: 0, failure: nil)
         }
     }
 
@@ -1336,6 +1382,17 @@ final class PaperItemDragController: ObservableObject {
         let local = CGRect(x: center.x - rectSize.width / 2, y: center.y - rectSize.height / 2,
                            width: rectSize.width, height: rectSize.height)
         return PaperItems.place(paperRect: local, layout: frame.layout)
+    }
+
+    /// As `add(_:to:)`, for an item whose `bodies` were just read: they are kept before it is on the page, or let go when the page
+    /// has no room any more (another device filled it meanwhile).
+    private func add(_ item: PaperItem?, with bodies: [MediaImported], to pageId: String) -> InkPage? {
+        guard let item, PaperItems.room(in: page(pageId) ?? InkPage(pageId: pageId)) > 0 else {
+            importer.letGo(bodies)
+            return nil
+        }
+        importer.keep(bodies)
+        return add(item, to: pageId)
     }
 
     private func add(_ item: PaperItem, to pageId: String) -> InkPage? {
@@ -1682,9 +1739,28 @@ final class PaperItemDragController: ObservableObject {
         stopSelectionTimer()
         guard selection != nil, active == nil else { return }
         selectionTimer = clock.schedule(after: Self.selectionTimeout) { [weak self] in
-            guard let self, self.active == nil, self.menu == nil else { return }
+            guard let self, self.active == nil else { return }
+            // The menu goes with the selection, as the events' (`EventDragController.selectionTimedOut`).
             self.deselect()
+            self.hideMenu()
             self.refreshMirror()
+        }
+    }
+
+    /// The paper was scrolled, zoomed or turned to another page until nothing of the selected item (or the menu's) is on the
+    /// screen: the selection and the menu go, or a 「削除」 would delete what nobody sees. Not under a finger or a sheet, and
+    /// not before the item was seen once (the first news of the paper's place comes after the selection).
+    private func letGoOfTheUnseen() {
+        guard let geometry, let overlaySize, let shown = selection.map({ ($0.item.id, $0.rect) }) ?? menu.map({ ($0.item.id, $0.rect) }) else {
+            seenItem = nil
+            return
+        }
+        if geometry.screenRect(paper: shown.1).intersects(CGRect(origin: .zero, size: overlaySize)) {
+            seenItem = shown.0
+        } else if seenItem == shown.0, active == nil, presentation == nil, sheetOnScreen == nil {
+            seenItem = nil
+            deselect()
+            hideMenu()
         }
     }
 

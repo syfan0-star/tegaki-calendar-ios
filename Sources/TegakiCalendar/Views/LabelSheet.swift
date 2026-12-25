@@ -94,6 +94,18 @@ enum LabelSheetLogic {
         }
     }
 
+    /// Between two colours (pt).
+    static let colorSpacing: CGFloat = 8
+
+    /// The least width of a colour's button (pt): its dot, and the widest word of the five names at the text size `category`, so
+    /// that no word is broken; as many stand side by side as fit (all five on an iPhone at the default size).
+    static func colorWidth(category: UIContentSizeCategory, names: [String] = colors.map(colorName)) -> CGFloat {
+        let font = UIFont.preferredFont(forTextStyle: .caption1, compatibleWith: UITraitCollection(preferredContentSizeCategory: category))
+        let words = names.flatMap { $0.split(whereSeparator: { $0 == " " || $0 == "-" }) }
+        let widest = words.map { (String($0) as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        return max(54, widest.rounded(.up) + 4)
+    }
+
     /// The name of a size (`label.size.small` …).
     static func sizeTitle(_ size: LabelSize) -> String {
         switch size {
@@ -123,6 +135,10 @@ enum LabelSheetLogic {
         let traits = UITraitCollection(preferredContentSizeCategory: category)
         return UIFontMetrics(forTextStyle: .body).scaledValue(for: CGFloat(size.lu), compatibleWith: traits)
     }
+
+    /// How small a size button's letters may get to stay in one line: a third of an iPhone's sheet is narrower than 「Grande」 at
+    /// AX5, and a word broken in two is worse than a smaller one.
+    static let sizeButtonShrink: CGFloat = 0.5
 
     // The accessibility identifiers (§7.1: `label.sheet.*`, not translated).
     static let textIdentifier = "label.sheet.text"
@@ -168,6 +184,10 @@ struct LabelSheet: View {
         _draft = State(initialValue: initial)
     }
 
+    private var colorWidth: CGFloat {
+        LabelSheetLogic.colorWidth(category: UIContentSizeCategory(dynamicTypeSize))
+    }
+
     private var commit: LabelSheetLogic.Commit {
         LabelSheetLogic.commit(draft, initial: initial, mode: mode, readOnly: readOnly)
     }
@@ -197,7 +217,8 @@ struct LabelSheet: View {
                     LabelSheetPreview(draft: draft)
                 }
                 Section {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: 8)], spacing: 12) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: colorWidth), spacing: LabelSheetLogic.colorSpacing, alignment: .top)],
+                              spacing: 12) {
                         ForEach(LabelSheetLogic.colors, id: \.self) { color in
                             colorButton(color)
                         }
@@ -289,8 +310,8 @@ struct LabelSheet: View {
         } label: {
             Text(LabelSheetLogic.sizeTitle(size))
                 .font(.system(size: LabelSheetLogic.sizeButtonPoints(size, category: UIContentSizeCategory(dynamicTypeSize))))
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
+                .lineLimit(1)
+                .minimumScaleFactor(LabelSheetLogic.sizeButtonShrink)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(chosen ? Color.accentColor : Color.primary)
                 .background(

@@ -120,6 +120,25 @@ final class MediaStoreTests: XCTestCase {
         XCTAssertEqual(again.row(body.sha)?.bytes, Int64(body.data.count))
     }
 
+    /// An import whose item did not go on a page: its files go when nothing else wants them; bytes that were here before the
+    /// import stay, also while the table does not know them yet (a lost table), and a page that waits for just this photo gets it.
+    func testLettingAnImportGoRemovesOnlyItsOwn() throws {
+        let store = MediaStore(folders: MediaFixtures.folders())
+        var body = try MediaFixtures.writeBody(1, in: store.folders).imported
+        store.letGo(body)
+        XCTAssertFalse(store.hasBody(body.sha))
+        XCTAssertTrue(store.table.rows.isEmpty)
+        body = try MediaFixtures.writeBody(2, in: store.folders).imported
+        body.wasHere = true
+        store.letGo(body)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.folders.bodyURL(sha: body.sha, ext: "jpg").path))
+        body = try MediaFixtures.writeBody(3, in: store.folders).imported
+        store.setRow(body.sha, MediaRow(phase: .missing, use: .photo))
+        store.letGo(body)
+        XCTAssertTrue(store.hasBody(body.sha))
+        XCTAssertNotEqual(store.phase(body.sha), .missing)
+    }
+
     func testTotalsCountTheBodiesHereAndTheUnsent() throws {
         let folders = MediaFixtures.folders()
         let store = MediaStore(folders: folders)

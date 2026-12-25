@@ -529,8 +529,9 @@ enum PaperItemDrawing {
         var scale: CGFloat?
     }
 
-    /// The badge covers at most about a third of the item's width on the screen.
-    static let badgeShare: CGFloat = 0.35
+    /// The badge covers at most this share of the item's width on the screen. Half: a portrait PDF just pasted on an iPhone (114 pt
+    /// wide on a 402 pt screen) says its page count, up to three digits, in every language.
+    static let badgeShare: CGFloat = 0.5
     /// The page sign (pt): its white box and the mark in it.
     static let badgeSignSize = CGSize(width: 14, height: 16)
     static let badgeSignMark: CGFloat = 11

@@ -70,6 +70,8 @@ struct MediaImported: Equatable, Sendable {
     var w: Int, h: Int
     /// A PDF's page count (0 for a picture).
     var pages: Int
+    /// The same bytes were on this device before the import: letting it go removes nothing (`MediaStore.letGo`).
+    var wasHere = false
 }
 
 /// One body's row of `state.json`.
@@ -179,6 +181,8 @@ final class MediaStore {
     var bodyFetcher: ((String) async -> Bool)?
     /// How many decodes started (the tests count them: the paper's `draw` must never decode).
     private(set) var decodeCount = 0
+    /// How many times the table was written (the tests count them: an answer about many photos is one).
+    private(set) var saveCount = 0
     /// How many pictures are over the paper's window (0q-61). The paper's item layers ask at
     /// `PaperImageBudget.pixels(screenPixels:visibleItems:)` already; a caller that sets this gets the same share
     /// (`budgetedLongSide`, decision 6). 0 (not set): the caller's pixels decide.
@@ -352,8 +356,9 @@ final class MediaStore {
     }
 
     /// Takes in what an importer wrote: a new row `.local` (or a body that was `missing` / an orphan / gone comes back as
-    /// `referenced`); the sizes are written into the row.
-    func adopt(_ imported: MediaImported) {
+    /// `referenced`); the sizes are written into the row. `shown`: its small picture, decoded by the caller, held for the paper's
+    /// first ask, so that the item comes with its picture and not with an empty frame.
+    func adopt(_ imported: MediaImported, shown: CGImage? = nil) {
         var row = table.rows[imported.sha] ?? MediaRow(phase: .deleted, use: imported.use)
         row.use = imported.use
         row.ext = imported.ext
@@ -371,6 +376,20 @@ final class MediaStore {
         setRow(imported.sha, row)
         invalidate(imported.sha)
         forgetFailures(imported.sha)
+        if let shown {
+            cache.insert(shown, sha: imported.sha)
+            fromThumb.insert(imported.sha)
+        }
+    }
+
+    /// An import whose item did not go on a page (the page changed meanwhile): its files go again, so that nothing of it is sent
+    /// or kept. Bytes this device had before stay as they are; a page that waits for just these bytes gets them.
+    func letGo(_ imported: MediaImported) {
+        guard let row = table.rows[imported.sha] else {
+            if !imported.wasHere { removeFiles(imported.sha) }
+            return
+        }
+        if row.phase == .missing { adopt(imported) }
     }
 
     /// Writes the table (`state.json`, atomic). Failures are not fatal: the scan rebuilds the table from the pages.
@@ -379,6 +398,7 @@ final class MediaStore {
             saveWanted = true
             return
         }
+        saveCount += 1
         let fm = FileManager.default
         do {
             try fm.createDirectory(at: folders.media, withIntermediateDirectories: true)

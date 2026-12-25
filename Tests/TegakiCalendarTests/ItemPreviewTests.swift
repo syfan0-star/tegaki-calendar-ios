@@ -54,6 +54,59 @@ final class ItemPreviewTests: XCTestCase {
 
     // MARK: - Waiting for the body (`PaperItemBodyWait`)
 
+    /// Nothing tells the open view that the body has come to iCloud, or that the network is back: it asks again by itself after
+    /// 10, 20 and 30 s, then every minute, until it has the body or is closed. In Low Data Mode only after the tap.
+    func testTheOpenViewAsksAgainWhileItWaits() async throws {
+        let folders = MediaFixtures.folders()
+        let store = MediaStore(folders: folders)
+        let (data, sha) = MediaFixtures.bodyData(7)
+        store.setRow(sha, MediaRow(phase: .missing, use: .photo, fetchAttempt: 6, emptySince: 1, notInCloud: true))
+        let asked = Asked()
+        var pauses: [TimeInterval] = []
+        var wait = PaperItemBodyWait(item: photo(sha), store: store, lowData: { false }) { _, userAsked in
+            asked.fetches.append(userAsked)
+            guard asked.fetches.count == 7 else { return false }
+            try? data.write(to: folders.bodyURL(sha: sha, ext: "jpg"))
+            return true
+        } pause: {
+            pauses.append($0)
+            if pauses.count >= 20 { throw CancellationError() } // a view that asks for nothing must not wait for ever here
+        }
+        await wait.opened()
+        await wait.staysOpen()
+        XCTAssertEqual(pauses, [10, 20, 30, 60, 60, 60])
+        XCTAssertEqual(asked.fetches, Array(repeating: false, count: 7))
+        XCTAssertEqual(wait.state, .ready(folders.bodyURL(sha: sha, ext: "jpg")))
+        await wait.staysOpen()
+        XCTAssertEqual(pauses.count, 6, "it is here: nothing more")
+
+        // Closed: the pause ends with the view's task, and nothing is asked for.
+        let other = MediaFixtures.sha(5)
+        asked.fetches = []
+        wait = PaperItemBodyWait(item: photo(other), store: store, lowData: { false }) { _, userAsked in
+            asked.fetches.append(userAsked)
+            return false
+        } pause: { _ in
+            throw CancellationError()
+        }
+        await wait.staysOpen()
+        XCTAssertEqual(asked.fetches, [])
+
+        // Low Data Mode: only after the tap.
+        var n = 0
+        wait = PaperItemBodyWait(item: photo(other), store: store, lowData: { true }) { _, userAsked in
+            asked.fetches.append(userAsked)
+            return false
+        } pause: { _ in
+            n += 1
+            if n == 3 { await wait.tapped() }
+            if n == 5 { throw CancellationError() }
+        }
+        await wait.opened()
+        await wait.staysOpen()
+        XCTAssertEqual(asked.fetches, [true, true, true], "the tap, then twice more")
+    }
+
     private final class Asked {
         var fetches: [Bool] = []
     }
