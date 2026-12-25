@@ -469,6 +469,9 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # 1.5 (docs/R1_5_CONTRACT.md §4.5 step 6, R4): row 1 (Ink/InkCanvasView.swift) re-based by Z in the D1b commits that
       # changed that file, each with its row (the value at d06097c: cbb0c4b34454…; the table is the truth); only the name
       # changes here, the shasum line stays.
+      # 1.7 (the wide erase; the way of docs/R1_4_1_CONTRACT.md §5.4): rows 1 (Ink/InkCanvasView.swift) and 2
+      # (Ink/InkLedger.swift) re-based in the commits that changed them; every changed line is in docs/R1_7.md.
+      # Only the name changes here, the shasum line stays; 20 rows as before.
 ```
 
 ## N29 · job build-and-test · next step "The tests of 1.2.3 unchanged (1.3)" · build.yml:580-584 at 6ab5fd8
@@ -4123,6 +4126,17 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # a boot that never ends cut at 1,800 s, then green after a reset that boots in 588 or 1,200 s, or with a fresh
       # device; the iPad Air 11-inch in the other job cut at 900 s as before; the cases of N261 as before.
       # Not shown without a run: how long the mini boots on the next runner.
+```
+
+## N265 · job build-and-test · next step "Run unit tests on the simulator" (after `# N265`) · new in 1.7 (the wide erase)
+
+```text
+      # 1.7 (the wide erase): the quick lane also names EraserWayTests, InkLedgerWayTests and InkCanvasEraserWayTests,
+      # each by its whole name (InkLedgerSpanTests and InkCanvasSpanTests, which hold the old rule, are met by "SpanTests"
+      # already; InkLedgerTests, the one page's, runs in the full lane as before). The lane finds 141 classes, 138 before.
+      # WideEraseUITests (4 tests: day, week, month, year) runs in the iPhone's UI test step with every UI test class; that
+      # step's grep of its log (N249) also takes "wide-erase UI:". With the name of the step under N28, build.yml is
+      # 334,117 -> 334,207 B.
 ```
 
 ## N241 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.7 D1
