@@ -983,3 +983,61 @@ G への継ぎ目: `paste.someSkipped`・`paste.pageChanged`・`export.media.mis
 - 足したキーの元: `preview.lowData.pdf` は app-S、`item.missingInCloud.pdf` は app-P、`settings.data.erase.media.local` は app-U（同じ並びの今のキーと同じファイル）。今のキー（1.6.1 まで）の行は 1 字も替えていない。1.7 のキー `preview.lowData`・`item.missingInCloud`・`settings.data.erase.media` の ja は替えず、注（`comment`）と `item.missingInCloud` の `where` だけを、PDF・この端末のみの時のキーを指す字にした（jaSha1 は替わらない）。
 - 字の選び方: 訳は今の対のキー（`preview.lowData`・`item.missingInCloud`・`settings.data.erase.media`）の字から「写真」を「PDF」に、「この端末と iCloud」を「この端末」に替えただけ（語・言い回しは対のキーと同じ。ko の助詞は PDF の読みに合わせて 가・를、de は Original-PDF、fr・es・it・pt-BR は PDF を男性名詞で受ける）。
 - 確かめていない事: 母語の人の確認、元を見ない逆翻訳（§7.12 の 14 と同じ）。
+
+### 7.15 予定のカレンダーを後から変える（2026-12-25、枝 `r17-w-fc`。手元だけ）
+
+> 書いた人・逆翻訳・判定とも、この部分を作った同じ役（元を見ない逆翻訳ではない）。**母語の人の確認ではない**。
+
+足したキーは 4 つ（どれも app-S。複数形・引数・`maxEm` は無い）。今までのキーの字は 1 字も替えていない。
+
+| キー | ja | 出る所 |
+| --- | --- | --- |
+| `recurrence.message.calendar` | カレンダーは、前の回も含めて、すべての回で変わります。 | 繰り返しの予定の保存の問い（カレンダーだけを変えた時）と、カレンダーの行の下の注記 |
+| `recurrence.message.calendarAndMore` | カレンダーは、前の回も含めて、すべての回で変わります。ほかの変更は、どこまで反映しますか？ | 繰り返しの予定の保存の問い（題なども一緒に変えた時） |
+| `recurrence.allEvents` | すべての回を移す | 上の 1 つ目の問いのボタン |
+| `event.error.calendarAlone` | まだ保存していません。繰り返しの予定を別のアカウントのカレンダーへ移すときは、カレンダーだけを変えて保存してください。ほかの変更は、そのあとで保存できます。 | 保存できない時の赤い字（繰り返しの予定を、別のアカウントのカレンダーへ、ほかの変更と一緒に移そうとした時。「繰り返し」の行の下、カレンダーの行のすぐ上） |
+
+| 言語 | キー | 訳 | 逆翻訳 | 判定 |
+| --- | --- | --- | --- | --- |
+| en | `recurrence.message.calendar` | The calendar changes for all events in the series, including earlier ones. | カレンダーは、前のものも含めて、一連の予定すべてで変わります。 | ○ |
+| en | `recurrence.message.calendarAndMore` | The calendar changes for all events in the series, including earlier ones. Which events should your other changes apply to? | （1 文目は上と同じ）ほかの変更は、どの予定に当てはめますか？ | ○ |
+| en | `recurrence.allEvents` | Change for All Events | すべての予定について変える | ○（“Move” は「日時を動かす」と読めるので使わない。ほかの言語と同じ形） |
+| en | `event.error.calendarAlone` | Not saved yet. To move a repeating event to a calendar in another account, change only the calendar and save. You can save your other changes after that. | まだ保存していません。繰り返しの予定を別のアカウントのカレンダーへ移すには、カレンダーだけを変えて保存してください。ほかの変更は、そのあとで保存できます。 | ○ |
+| de | `recurrence.message.calendar` | Der Kalender ändert sich für alle Termine der Serie, auch für die früheren. | カレンダーは、一連の予定すべてで変わります。前のものも同じです。 | ○ |
+| de | `recurrence.message.calendarAndMore` | Der Kalender ändert sich für alle Termine der Serie, auch für die früheren. Für welche Termine sollen Ihre anderen Änderungen gelten? | （1 文目は上と同じ）ほかの変更は、どの予定に効かせますか？ | ○ |
+| de | `recurrence.allEvents` | Für alle Termine ändern | すべての予定について変える | ○（„verschieben“ は「日をずらす」と読めるので使わない） |
+| de | `event.error.calendarAlone` | Noch nicht gesichert. Um einen wiederkehrenden Termin in den Kalender eines anderen Accounts zu bewegen, ändern Sie nur den Kalender und sichern Sie den Termin. Ihre anderen Änderungen können Sie danach sichern. | まだ保存していません。繰り返しの予定を別のアカウントのカレンダーへ動かすには、カレンダーだけを変えて、予定を保存してください。ほかの変更は、そのあとで保存できます。 | ○ |
+| fr | `recurrence.message.calendar` | Le calendrier change pour tous les évènements de la série, y compris les précédents. | カレンダーは、前のものも含めて、一連の予定すべてで変わります。 | ○ |
+| fr | `recurrence.message.calendarAndMore` | Le calendrier change pour tous les évènements de la série, y compris les précédents. À quels évènements appliquer vos autres modifications ? | （1 文目は上と同じ）ほかの変更は、どの予定に当てはめますか？ | ○ |
+| fr | `recurrence.allEvents` | Changer pour tous | すべてについて変える | ○ |
+| fr | `event.error.calendarAlone` | Pas encore enregistré. Pour déplacer un évènement périodique vers un calendrier d’un autre compte, modifiez seulement le calendrier, puis enregistrez. Vous pourrez ensuite enregistrer vos autres modifications. | まだ保存していません。繰り返しの予定を別のアカウントのカレンダーへ動かすには、カレンダーだけを変え、それから保存してください。そのあとで、ほかの変更を保存できます。 | ○ |
+| es | `recurrence.message.calendar` | El calendario cambia para todos los eventos de la serie, incluidos los anteriores. | カレンダーは、前のものも含めて、一連の予定すべてで変わります。 | ○ |
+| es | `recurrence.message.calendarAndMore` | El calendario cambia para todos los eventos de la serie, incluidos los anteriores. ¿A qué eventos se aplican los demás cambios? | （1 文目は上と同じ）ほかの変更は、どの予定に当てはめますか？ | ○ |
+| es | `recurrence.allEvents` | Cambiar en todos los eventos | すべての予定で変える | ○ |
+| es | `event.error.calendarAlone` | Aún no se ha guardado. Para pasar un evento que se repite a un calendario de otra cuenta, cambie solo el calendario y guarde. Después podrá guardar los demás cambios. | まだ保存していません。繰り返しの予定を別のアカウントのカレンダーへ移すには、カレンダーだけを変えて保存してください。そのあとで、ほかの変更を保存できます。 | ○ |
+| it | `recurrence.message.calendar` | Il calendario cambia per tutti gli eventi della serie, compresi quelli precedenti. | カレンダーは、前のものも含めて、一連の予定すべてで変わります。 | ○ |
+| it | `recurrence.message.calendarAndMore` | Il calendario cambia per tutti gli eventi della serie, compresi quelli precedenti. A quali eventi applicare le altre modifiche? | （1 文目は上と同じ）ほかの変更は、どの予定に当てはめますか？ | ○ |
+| it | `recurrence.allEvents` | Cambia per tutti gli eventi | すべての予定について変える | ○ |
+| it | `event.error.calendarAlone` | Non ancora salvato. Per passare un evento ripetuto a un calendario di un altro account, modifichi solo il calendario e salvi. Dopo potrà salvare le altre modifiche. | まだ保存していません。繰り返しの予定を別のアカウントのカレンダーへ移すには、カレンダーだけを変えて保存してください。そのあとで、ほかの変更を保存できます。 | ○ |
+| pt-BR | `recurrence.message.calendar` | O calendário muda para todos os eventos da série, inclusive os anteriores. | カレンダーは、前のものも含めて、一連の予定すべてで変わります。 | ○ |
+| pt-BR | `recurrence.message.calendarAndMore` | O calendário muda para todos os eventos da série, inclusive os anteriores. A quais eventos as outras alterações se aplicam? | （1 文目は上と同じ）ほかの変更は、どの予定に当てはめますか？ | ○ |
+| pt-BR | `recurrence.allEvents` | Alterar em todos os eventos | すべての予定で変える | ○ |
+| pt-BR | `event.error.calendarAlone` | Ainda não salvo. Para passar um evento repetido para um calendário de outra conta, altere só o calendário e salve. Depois você poderá salvar as outras alterações. | まだ保存していません。繰り返しの予定を別のアカウントのカレンダーへ移すには、カレンダーだけを変えて保存してください。そのあとで、ほかの変更を保存できます。 | ○ |
+| ko | `recurrence.message.calendar` | 캘린더는 이전 일정을 포함해 반복되는 모든 일정에서 변경돼요. | カレンダーは、前の予定を含めて、繰り返すすべての予定で変わります。 | ○ |
+| ko | `recurrence.message.calendarAndMore` | 캘린더는 이전 일정을 포함해 반복되는 모든 일정에서 변경돼요. 다른 변경 사항은 어느 일정까지 적용할까요? | （1 文目は上と同じ）ほかの変更は、どの予定まで反映しますか？ | ○ |
+| ko | `recurrence.allEvents` | 모든 일정에 적용 | すべての予定に反映 | ○（今の「이번만」「이후 모두」は名詞の形。ここは道が 1 つなので「反映」まで書いた） |
+| ko | `event.error.calendarAlone` | 아직 저장하지 않았어요. 반복 일정을 다른 계정의 캘린더로 옮기려면 캘린더만 변경하고 저장해 주세요. 다른 변경 사항은 그다음에 저장할 수 있어요. | まだ保存していません。繰り返しの予定を別のアカウントのカレンダーへ移すには、カレンダーだけを変えて保存してください。ほかの変更は、その次に保存できます。 | ○ |
+| zh-Hans | `recurrence.message.calendar` | 整个系列的日历都会更改，包括之前的日程。 | 一連の予定すべてのカレンダーが変わります。前の予定も含みます。 | ○ |
+| zh-Hans | `recurrence.message.calendarAndMore` | 整个系列的日历都会更改，包括之前的日程。其他更改要应用到哪些日程？ | （1 文目は上と同じ）ほかの変更は、どの予定に当てはめますか？ | ○ |
+| zh-Hans | `recurrence.allEvents` | 应用到全部日程 | すべての予定に反映 | ○（今の「仅此次」は「この回だけ」。ここは道が 1 つなので「应用到」まで書いた） |
+| zh-Hans | `event.error.calendarAlone` | 尚未保存。要将重复日程移到其他账户的日历，请只更改日历并保存。其他更改可以在那之后保存。 | まだ保存していません。繰り返しの予定を別のアカウントのカレンダーへ移すには、カレンダーだけを変えて保存してください。ほかの変更は、そのあとで保存できます。 | ○ |
+| zh-Hant | `recurrence.message.calendar` | 整個系列的行事曆都會更改，包括之前的行程。 | 一連の予定すべてのカレンダーが変わります。前の予定も含みます。 | ○ |
+| zh-Hant | `recurrence.message.calendarAndMore` | 整個系列的行事曆都會更改，包括之前的行程。其他更改要套用到哪些行程？ | （1 文目は上と同じ）ほかの変更は、どの予定に当てはめますか？ | ○ |
+| zh-Hant | `recurrence.allEvents` | 套用到全部行程 | すべての予定に反映 | ○（zh-Hans と同じ） |
+| zh-Hant | `event.error.calendarAlone` | 尚未儲存。要將重複行程移到其他帳號的行事曆，請只更改行事曆並儲存。其他更改可以在那之後儲存。 | まだ保存していません。繰り返しの予定を別のアカウントのカレンダーへ移すには、カレンダーだけを変えて保存してください。ほかの変更は、そのあとで保存できます。 | ○ |
+
+- 語: 「すべての回」は、今の `recurrence.message.*` の訳の語（events in the series・Serie・série ほか）に合わせた。「移す」は、日時を動かすと読める語（reschedule・verschieben・déplacer・mover・spostare）をボタンに使わない。敬体・呼び方は各言語の今の `recurrence.*`・`event.error.*` と同じ。
+- 1 文目の 2 つのキーで同じ字にしてある（片方だけを直さない）。
+- 初めて使う人の目の見直しの後で直した字（同じ日）: en の `recurrence.allEvents`（“Move All Events” → “Change for All Events”）と、`event.error.calendarAlone`（ja と 9 つの訳。「まだ保存していません。」と「繰り返しの予定を」を足した。「保存」を押すとすぐ、問いの前に出る）。
+- **数**（`tools/l10n/lint.py`、全部の検査 ok）: L-2 **650 キー**（646 ＋ 4）、L-4 **24 組**（替わらない）、L-6 **5,679 訳**（5,643 ＋ 9 × 4）、L-8 **735 の使い**（`event.error.calendarAlone` を 2 つの file で使う）。1.7 の新しいキーは **68・行 73**（§7.14 の 64・69 ＋ 4）。
+- 確かめていない事: 母語の人の確認、元を見ない逆翻訳。

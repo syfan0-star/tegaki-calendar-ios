@@ -346,6 +346,17 @@
         "手書き / 線（本）"
       ]
     },
+    "event.error.calendarAlone": {
+      "ja": "まだ保存していません。繰り返しの予定を別のアカウントのカレンダーへ移すときは、カレンダーだけを変えて保存してください。ほかの変更は、そのあとで保存できます。",
+      "target": "app",
+      "comment": "保存できないとき: 繰り返しの予定を、別のアカウント（iCloud から別のサービスなど）のカレンダーへ、ほかの欄の変更と一緒に移そうとした。何も書かない。シートの「繰り返し」の行の下（カレンダーの行のすぐ上）に赤い字で出る（1.7）",
+      "where": [
+        "Calendar/EventDraft.swift",
+        "Views/EventEditorForm.swift"
+      ],
+      "was": [],
+      "args": []
+    },
     "event.error.calendarNotFound": {
       "ja": "登録先のカレンダーが見つかりません",
       "target": "app",
@@ -2729,6 +2740,16 @@
       "args": [],
       "glossary": []
     },
+    "recurrence.allEvents": {
+      "ja": "すべての回を移す",
+      "target": "app",
+      "comment": "問いの選択肢（recurrence.message.calendar の下）。繰り返しの予定のすべての回のカレンダーを変える。時刻は変わらない（訳で「予定をずらす」と読める語は避ける）（1.7）",
+      "where": [
+        "Views/RecurrenceScopeDialog.swift"
+      ],
+      "was": [],
+      "args": []
+    },
     "recurrence.futureEvents": {
       "ja": "以降すべて",
       "target": "app",
@@ -2740,6 +2761,33 @@
         "Views/RecurrenceScopeDialog.swift:14"
       ],
       "args": []
+    },
+    "recurrence.message.calendar": {
+      "ja": "カレンダーは、前の回も含めて、すべての回で変わります。",
+      "target": "app",
+      "comment": "繰り返しの予定のカレンダーを変えて保存する時の問い（題は recurrence.title、ボタンは recurrence.allEvents と「キャンセル」）。繰り返しも変えた時は recurrence.message.rule・ruleOff の前の行にも出る。シートのカレンダーの行の下の注記にも同じ字。カレンダーは 1 回だけ・以降だけには分けられない（1.7）",
+      "where": [
+        "Views/EventEditorSheet.swift",
+        "Views/RecurrenceScopeDialog.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "前の回・後の回"
+      ]
+    },
+    "recurrence.message.calendarAndMore": {
+      "ja": "カレンダーは、前の回も含めて、すべての回で変わります。ほかの変更は、どこまで反映しますか？",
+      "target": "app",
+      "comment": "繰り返しの予定で、カレンダーとほかの欄（題・時刻・場所・メモ）を変えて保存する時の問い（題は recurrence.title、ボタンは「この回だけ」「以降すべて」「キャンセル」。選ぶのはほかの変更の範囲だけ）。1 文目は recurrence.message.calendar と同じ字（1.7）",
+      "where": [
+        "Views/RecurrenceScopeDialog.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "前の回・後の回"
+      ]
     },
     "recurrence.message.delete": {
       "ja": "この回だけ削除しますか？ 以降すべて削除しますか？",

@@ -4225,6 +4225,72 @@
         }
       }
     },
+    "event.error.calendarAlone" : {
+      "comment" : "保存できないとき: 繰り返しの予定を、別のアカウント（iCloud から別のサービスなど）のカレンダーへ、ほかの欄の変更と一緒に移そうとした。何も書かない。シートの「繰り返し」の行の下（カレンダーの行のすぐ上）に赤い字で出る（1.7）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht gesichert. Um einen wiederkehrenden Termin in den Kalender eines anderen Accounts zu bewegen, ändern Sie nur den Kalender und sichern Sie den Termin. Ihre anderen Änderungen können Sie danach sichern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not saved yet. To move a repeating event to a calendar in another account, change only the calendar and save. You can save your other changes after that."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no se ha guardado. Para pasar un evento que se repite a un calendario de otra cuenta, cambie solo el calendario y guarde. Después podrá guardar los demás cambios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore enregistré. Pour déplacer un évènement périodique vers un calendrier d’un autre compte, modifiez seulement le calendrier, puis enregistrez. Vous pourrez ensuite enregistrer vos autres modifications."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ancora salvato. Per passare un evento ripetuto a un calendario di un altro account, modifichi solo il calendario e salvi. Dopo potrà salvare le altre modifiche."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ保存していません。繰り返しの予定を別のアカウントのカレンダーへ移すときは、カレンダーだけを変えて保存してください。ほかの変更は、そのあとで保存できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 저장하지 않았어요. 반복 일정을 다른 계정의 캘린더로 옮기려면 캘린더만 변경하고 저장해 주세요. 다른 변경 사항은 그다음에 저장할 수 있어요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não salvo. Para passar um evento repetido para um calendário de outra conta, altere só o calendário e salve. Depois você poderá salvar as outras alterações."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未保存。要将重复日程移到其他账户的日历，请只更改日历并保存。其他更改可以在那之后保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未儲存。要將重複行程移到其他帳號的行事曆，請只更改行事曆並儲存。其他更改可以在那之後儲存。"
+          }
+        }
+      }
+    },
     "event.error.calendarNotFound" : {
       "comment" : "予定を保存できないとき（登録先が無い）",
       "extractionState" : "manual",
@@ -19867,6 +19933,72 @@
         }
       }
     },
+    "recurrence.allEvents" : {
+      "comment" : "問いの選択肢（recurrence.message.calendar の下）。繰り返しの予定のすべての回のカレンダーを変える。時刻は変わらない（訳で「予定をずらす」と読める語は避ける）（1.7）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für alle Termine ändern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change for All Events"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar en todos los eventos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer pour tous"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia per tutti gli eventi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての回を移す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 일정에 적용"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar em todos os eventos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用到全部日程"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套用到全部行程"
+          }
+        }
+      }
+    },
     "recurrence.futureEvents" : {
       "comment" : "問いの選択肢。この回から後のすべて（過去は変えない）",
       "extractionState" : "manual",
@@ -19929,6 +20061,138 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此次及之後"
+          }
+        }
+      }
+    },
+    "recurrence.message.calendar" : {
+      "comment" : "繰り返しの予定のカレンダーを変えて保存する時の問い（題は recurrence.title、ボタンは recurrence.allEvents と「キャンセル」）。繰り返しも変えた時は recurrence.message.rule・ruleOff の前の行にも出る。シートのカレンダーの行の下の注記にも同じ字。カレンダーは 1 回だけ・以降だけには分けられない（1.7）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kalender ändert sich für alle Termine der Serie, auch für die früheren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The calendar changes for all events in the series, including earlier ones."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El calendario cambia para todos los eventos de la serie, incluidos los anteriores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le calendrier change pour tous les évènements de la série, y compris les précédents."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il calendario cambia per tutti gli eventi della serie, compresi quelli precedenti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カレンダーは、前の回も含めて、すべての回で変わります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "캘린더는 이전 일정을 포함해 반복되는 모든 일정에서 변경돼요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O calendário muda para todos os eventos da série, inclusive os anteriores."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整个系列的日历都会更改，包括之前的日程。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整個系列的行事曆都會更改，包括之前的行程。"
+          }
+        }
+      }
+    },
+    "recurrence.message.calendarAndMore" : {
+      "comment" : "繰り返しの予定で、カレンダーとほかの欄（題・時刻・場所・メモ）を変えて保存する時の問い（題は recurrence.title、ボタンは「この回だけ」「以降すべて」「キャンセル」。選ぶのはほかの変更の範囲だけ）。1 文目は recurrence.message.calendar と同じ字（1.7）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kalender ändert sich für alle Termine der Serie, auch für die früheren. Für welche Termine sollen Ihre anderen Änderungen gelten?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The calendar changes for all events in the series, including earlier ones. Which events should your other changes apply to?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El calendario cambia para todos los eventos de la serie, incluidos los anteriores. ¿A qué eventos se aplican los demás cambios?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le calendrier change pour tous les évènements de la série, y compris les précédents. À quels évènements appliquer vos autres modifications ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il calendario cambia per tutti gli eventi della serie, compresi quelli precedenti. A quali eventi applicare le altre modifiche?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カレンダーは、前の回も含めて、すべての回で変わります。ほかの変更は、どこまで反映しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "캘린더는 이전 일정을 포함해 반복되는 모든 일정에서 변경돼요. 다른 변경 사항은 어느 일정까지 적용할까요?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O calendário muda para todos os eventos da série, inclusive os anteriores. A quais eventos as outras alterações se aplicam?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整个系列的日历都会更改，包括之前的日程。其他更改要应用到哪些日程？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整個系列的行事曆都會更改，包括之前的行程。其他更改要套用到哪些行程？"
           }
         }
       }

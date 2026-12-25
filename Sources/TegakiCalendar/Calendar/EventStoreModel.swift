@@ -227,7 +227,10 @@ final class EventStoreModel: ObservableObject {
     /// Every calendar as the settings screen and the sheets show it (grouping by `sourceTitle` is the
     /// screen's job). Screenshot mode: the four demo calendars, all writable, source 「見本」.
     var calendarOptions: [CalendarOption] {
-        if screenshot { return ScreenshotMode.calendarOptions }
+        if screenshot {
+            let demo = ScreenshotMode.calendarOptions
+            return ScreenshotMode.calendarShot?.options(demo) ?? demo
+        }
         return calendars.map { CalendarOption(calendar: $0) }
     }
 
@@ -266,11 +269,23 @@ final class EventStoreModel: ObservableObject {
         reload()
     }
 
+    /// 1.7: a draft that moves the event to another calendar goes `EventKitService.updateMoving`'s way, every other draft
+    /// 1.6's. In screenshot mode with the writable demo the save is written there (the UI tests of the row 「カレンダー」; no
+    /// demo event has occurrences, so `span` does not matter); without it, nothing, as before.
     func update(eventId: String, with draft: EventDraft, span: EventSpan) throws {
-        guard !screenshot else { return }
+        guard !screenshot else {
+            guard demoBook != nil else { return }
+            try demoBook?.update(eventId: eventId, with: draft)
+            reload()
+            return
+        }
         if status.canRead { try readAgainBeforeWrite(eventId: eventId) }
         EventKitService.noteWriteEntry()
-        try service.update(eventId: eventId, with: draft, span: span)
+        if draft.calendarMove == .keep {
+            try service.update(eventId: eventId, with: draft, span: span)
+        } else {
+            try service.updateMoving(eventId: eventId, with: draft, span: span)
+        }
         reload()
     }
 
@@ -355,7 +370,7 @@ final class EventStoreModel: ObservableObject {
     }
 
     func isRecurring(eventId: String) -> Bool {
-        screenshot ? false : service.isRecurring(eventId: eventId)
+        screenshot ? ScreenshotMode.calendarShot?.isRecurring(eventId: eventId) ?? false : service.isRecurring(eventId: eventId)
     }
 
     /// 1.6 (docs/R1_6_CONTRACT.md §2.1, §3.1 1, §3.9, §3.11, §3.12; 0m-5): the repeat of the event `eventId` as its sheet
@@ -363,18 +378,19 @@ final class EventStoreModel: ObservableObject {
     /// line `event repeat open …` (`EventRepeatLog.opened`, written here alone; the service's own reading writes nothing,
     /// so its check before writing never adds an `open` line). `openEdit` is the only caller: one line per opened sheet.
     /// Screenshot mode never asks EventKit: no demo event repeats (`RepeatNow()`), but under `--screenshot-repeat
-    /// edit-custom` the edit sheet's event shows 「カスタム」, open (`ScreenshotMode.repeatNow`; the demo book is not changed).
+    /// edit-custom` the edit sheet's event shows 「カスタム」, open (`ScreenshotMode.repeatNow`; the demo book is not changed), and
+    /// under 1.7's `--screenshot-calendar repeating|invited` it repeats or is an invitation (`ScreenshotMode.CalendarShot`).
     func repeatNow(eventId: String) -> RepeatNow {
         let now = screenshot
-            ? ScreenshotMode.repeatNow(ScreenshotMode.current, eventId: eventId)
+            ? ScreenshotMode.calendarShot?.repeatNow(eventId: eventId) ?? ScreenshotMode.repeatNow(ScreenshotMode.current, eventId: eventId)
             : service.repeatNow(eventId: eventId)
         EventRepeatLog.opened(now)
         return now
     }
 
-    /// Screenshot mode: every demo event is editable.
+    /// Screenshot mode: every demo event is editable (1.7: but the edit sheet's under `--screenshot-calendar read-only`).
     func isEditable(eventId: String) -> Bool {
-        screenshot ? true : service.isEditable(eventId: eventId)
+        screenshot ? ScreenshotMode.calendarShot?.isEditable(eventId: eventId) ?? true : service.isEditable(eventId: eventId)
     }
 
     // MARK: - Details

@@ -2566,10 +2566,11 @@ struct CalendarRootScreen: View {
         // 1.6 (docs/R1_6_CONTRACT.md §3.1 1): the repeat the row shows and its lock (the model logs `event repeat open`).
         var draft = EventDraft(detail: detail)
         draft.repeatNow = model.repeatNow(eventId: eventId)
+        // 1.7: the calendars it can move to (its own alone when it cannot: a calendar that cannot be changed, an invitation).
         editor = EventEditorRequest(
             mode: mode,
             draft: draft,
-            calendars: [option],
+            calendars: EventCalendarRule.choices(current: option, all: model.calendarOptions, lock: draft.repeatNow.lock),
             snapshot: nil,
             inkIds: [],
             pageId: pageId

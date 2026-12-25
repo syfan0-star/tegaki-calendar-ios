@@ -10,7 +10,7 @@ struct EventDraft: Equatable {
     var allDay: Bool
     var start: Date
     var end: Date
-    /// The calendar to create the event in (create), or the event's calendar (edit; never changed).
+    /// The calendar to create the event in (create), or the event's calendar (edit; written only when `calendarMove` says so).
     var calendarId: String
     var location: String
     var notes: String
@@ -21,6 +21,9 @@ struct EventDraft: Equatable {
     /// 1.6 (§2.1, §3.1 2, §3.5): what the save does to the rules; the default `.keep` touches nothing. The initialisers do
     /// not take either field, so every draft made as before has the defaults (F-2).
     var repeatEdit: RepeatEdit = .keep
+    /// 1.7: what the save does to the calendar of an event that is there (`EventCalendarMove`); the default `.keep` leaves it
+    /// where it is, whatever `calendarId` holds. Not taken by the initialisers either; only the edit sheet's form sets it.
+    var calendarMove: EventCalendarMove = .keep
 
     init(title: String = "", allDay: Bool, start: Date, end: Date, calendarId: String, location: String = "", notes: String = "") {
         self.title = title
@@ -81,6 +84,9 @@ enum EventWriteError: LocalizedError, Equatable {
     /// 1.6 (§3.14 2 1 3 (2), 0m-64): the occurrence was moved to the last day of a shorter month, so 毎月 or 毎年 cannot be
     /// kept from it.
     case repeatMonthEndBlocked
+    /// 1.7: a series is to go to another account together with other fields (`EventCalendarRule.Refusal.account`): the
+    /// calendar has to be saved alone.
+    case calendarAlone
     /// EventKit's own message.
     case failed(String)
 
@@ -95,6 +101,7 @@ enum EventWriteError: LocalizedError, Equatable {
         case .repeatChanged: return L.text("event.error.repeatChanged")
         case .repeatSplitBlocked: return L.text("event.error.repeatSplitBlocked")
         case .repeatMonthEndBlocked: return L.text("event.error.repeatMonthEndBlocked")
+        case .calendarAlone: return L.text("event.error.calendarAlone")
         case .failed(let message): return L.format("event.error.failed", message)
         }
     }
@@ -110,6 +117,8 @@ struct CalendarOption: Identifiable, Equatable {
     var colorHex: String
     /// `EKSource.title` (「iCloud」…); 「見本」 for the demo calendars.
     var sourceTitle: String
+    /// 1.7: `EKSource.sourceIdentifier`: two accounts can have the same name. Empty for the demo calendars (`account`).
+    var sourceId: String = ""
     /// `allowsContentModifications`
     var isWritable: Bool
     /// `type == .subscription`
@@ -137,6 +146,12 @@ struct CalendarOption: Identifiable, Equatable {
             isSubscribed: calendar.type == .subscription,
             isBirthday: calendar.type == .birthday
         )
+        sourceId = calendar.source?.sourceIdentifier ?? ""
+    }
+
+    /// 1.7: what tells its account from another's: the source's id, else its name.
+    var account: String {
+        sourceId.isEmpty ? sourceTitle : sourceId
     }
 
     /// Writable and able to receive new events (no birthday or subscribed calendar).

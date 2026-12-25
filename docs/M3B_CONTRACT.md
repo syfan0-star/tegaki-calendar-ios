@@ -390,7 +390,7 @@ struct EventDraft: Equatable {
   var allDay: Bool
   var start: Date
   var end: Date
-  var calendarId: String            // 登録先（作成）／予定のカレンダー（編集。変更不可）
+  var calendarId: String            // 登録先（作成）／予定のカレンダー（編集。変更不可。1.7 からは変えられる: `EventDraft.calendarMove` が `.keep` でない時だけ読む）
   var location: String
   var notes: String
   init(range: EventRange, calendarId: String)     // title "" / location "" / notes ""
@@ -433,7 +433,7 @@ struct CalendarOption: Identifiable, Equatable {
   func calendar(withId id: String) -> EKCalendar?
   /// EKEvent(eventStore:) を作って apply(draft) → save(span: .thisEvent, commit: true)。返り値は LayoutEvent の id（layoutId(for:)）
   @discardableResult func create(_ draft: EventDraft) throws -> String
-  /// 直近の取得（fetched）にある予定を draft で書き換えて save(span:commit: true)。カレンダーは変えない
+  /// 直近の取得（fetched）にある予定を draft で書き換えて save(span:commit: true)。カレンダーは変えない（1.7 も同じ。変えるのは `updateMoving`）
   func update(eventId: String, with draft: EventDraft, span: EventSpan) throws
   func delete(eventId: String, span: EventSpan) throws
   /// hasRecurrenceRules || isDetached（直近の取得に無ければ false）
@@ -739,4 +739,4 @@ enum ScreenshotMode {
 
 ## 8. M4 以降に残すもの（この契約で触らない）
 
-CloudKit 同期（ヘッダーの同期の状態、設定の「同期」）、Web 版の取り込み・書き出し、課金・ペイウォール・閲覧専用モード（B-4）、初回案内の 4 枚目、iPhone の月ページの初期倍率（B-2）、キャンバスの使い回し（DESIGN §3.10）、編集シートでのカレンダーの変更（Web 版も不可）、設定画面からの予定の色の変更。
+CloudKit 同期（ヘッダーの同期の状態、設定の「同期」）、Web 版の取り込み・書き出し、課金・ペイウォール・閲覧専用モード（B-4）、初回案内の 4 枚目、iPhone の月ページの初期倍率（B-2）、キャンバスの使い回し（DESIGN §3.10）、編集シートでのカレンダーの変更（Web 版も不可。アプリは 1.7 で作った）、設定画面からの予定の色の変更。

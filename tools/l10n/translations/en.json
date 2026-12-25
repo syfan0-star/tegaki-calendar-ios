@@ -265,6 +265,10 @@
       "jaSha1": "60d0d1143a",
       "text": "Erase This Handwriting"
     },
+    "event.error.calendarAlone": {
+      "jaSha1": "864bf2e161",
+      "text": "Not saved yet. To move a repeating event to a calendar in another account, change only the calendar and save. You can save your other changes after that."
+    },
     "event.error.calendarNotFound": {
       "jaSha1": "b116d40631",
       "text": "The calendar for this event cannot be found"
@@ -1389,9 +1393,21 @@
       "jaSha1": "c386d0aa68",
       "text": "Not downloaded yet"
     },
+    "recurrence.allEvents": {
+      "jaSha1": "574429820c",
+      "text": "Change for All Events"
+    },
     "recurrence.futureEvents": {
       "jaSha1": "91127e54b9",
       "text": "This and Future Events"
+    },
+    "recurrence.message.calendar": {
+      "jaSha1": "5aea6fad3f",
+      "text": "The calendar changes for all events in the series, including earlier ones."
+    },
+    "recurrence.message.calendarAndMore": {
+      "jaSha1": "114d1ed336",
+      "text": "The calendar changes for all events in the series, including earlier ones. Which events should your other changes apply to?"
     },
     "recurrence.message.delete": {
       "jaSha1": "a993eb1c14",

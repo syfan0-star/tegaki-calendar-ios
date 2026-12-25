@@ -265,6 +265,10 @@
       "jaSha1": "60d0d1143a",
       "text": "Diese Handschrift löschen"
     },
+    "event.error.calendarAlone": {
+      "jaSha1": "864bf2e161",
+      "text": "Noch nicht gesichert. Um einen wiederkehrenden Termin in den Kalender eines anderen Accounts zu bewegen, ändern Sie nur den Kalender und sichern Sie den Termin. Ihre anderen Änderungen können Sie danach sichern."
+    },
     "event.error.calendarNotFound": {
       "jaSha1": "b116d40631",
       "text": "Der Zielkalender wurde nicht gefunden"
@@ -1389,9 +1393,21 @@
       "jaSha1": "c386d0aa68",
       "text": "Noch nicht geladen"
     },
+    "recurrence.allEvents": {
+      "jaSha1": "574429820c",
+      "text": "Für alle Termine ändern"
+    },
     "recurrence.futureEvents": {
       "jaSha1": "91127e54b9",
       "text": "Dieser und alle folgenden"
+    },
+    "recurrence.message.calendar": {
+      "jaSha1": "5aea6fad3f",
+      "text": "Der Kalender ändert sich für alle Termine der Serie, auch für die früheren."
+    },
+    "recurrence.message.calendarAndMore": {
+      "jaSha1": "114d1ed336",
+      "text": "Der Kalender ändert sich für alle Termine der Serie, auch für die früheren. Für welche Termine sollen Ihre anderen Änderungen gelten?"
     },
     "recurrence.message.delete": {
       "jaSha1": "a993eb1c14",

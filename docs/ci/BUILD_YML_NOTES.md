@@ -4153,6 +4153,17 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # (the tests of the events drawn over the items, written after the lines above).
 ```
 
+## N266 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.7 D1 (the calendar of an event changed in its sheet)
+
+```text
+      # 1.7 D1 (the owner's request of 2026-12-25; docs/R1_7_CONTRACT.md §5.4): the quick lane also names
+      # EventCalendarMoveTests, by its whole name (the pattern does not meet it otherwise). It is the one app unit test
+      # class this change adds: the lane finds 142 classes of the app's 172 (141 of 171 before it). Every class the lane
+      # found is still found; no other class name is met. The UI test class it adds, EventCalendarUITests, runs on the
+      # iPhone in the job ui-tests with every UI test class; there is no step of its own on an iPad.
+      # build.yml: 334,207 -> 334,243 B.
+```
+
 ## N242 · job build-and-test · next step "Test TegakiKit (macOS)" (new step "The compat-span-17 fixtures the Kit writes (after a failed KitChecks)") · new in 1.7 D1
 
 ```text

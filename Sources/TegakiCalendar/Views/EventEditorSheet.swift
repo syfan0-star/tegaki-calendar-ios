@@ -38,11 +38,18 @@ enum EventEditorResult {
 /// end before the start is struck, not corrected; 「保存」 stays enabled and `save()` refuses it with today's red text as
 /// before, then the open editor closes and the red text scrolls into sight. The calendars follow the app's week start
 /// (`pickerCalendar`). The repeat's 「日付」 opens the same way in the same `openField`.
+///
+/// 1.7 (the owner's request of 2026-12-25): the calendar of an existing event can be changed, with the same row as a new
+/// event's (`EventCalendarRow`). The form tells whether the calendar alone changed (`EventEditorForm.calendarMove`); for a
+/// repeating event the question says that all its occurrences move. Back from the list with another calendar the sheet shows
+/// its row (`cameBackWithCalendar`), and a refused save's red text at the sheet's end scrolls into sight and is spoken
+/// (`refusals`), as the dates' and the repeat's scroll.
 struct EventEditorSheet: View {
     var mode: EventEditorMode
     /// The initial values.
     var draft: EventDraft
-    /// Create: the writable calendars. Edit / view: the event's own calendar (one entry).
+    /// Create and (1.7) edit: the writable calendars, the event's own among them (`EventCalendarRule.choices`; its own alone
+    /// when it cannot move). View: the event's own calendar (one entry).
     var calendars: [CalendarOption]
     /// The handwriting the event is made from (lasso → 「予定にする」 only).
     var snapshot: UIImage?
@@ -81,11 +88,15 @@ struct EventEditorSheet: View {
     /// 1.6 (§3.8): the repeat's error, under its rows.
     @State private var repeatError: String?
     @State private var footerError: String?
+    /// 1.7: how often a save or a deletion was refused; each time the sheet scrolls to `footerError` (counted, as the same
+    /// words can come again).
+    @State private var refusals = 0
     @State private var isBusy = false
     @State private var showDeleteConfirmation = false
     @State private var showSaveScope = false
     /// 1.6 (§3.6): what the save's question is about: `.save` (the fields), `.rule` or `.ruleOff` (the repeat changes).
-    @State private var saveScopeKind: RecurrenceScopeKind = .save
+    /// 1.7: `scopeAsked` holds it, with the pending draft's change of the calendar (`RecurrenceScopeKind.with`).
+    @State private var scopeAsked: RecurrenceScopeKind = .save
     @State private var showDeleteScope = false
     /// The validated draft waiting for the 「この回だけ／以降すべて」 answer.
     @State private var pendingDraft: EventDraft?
@@ -153,6 +164,11 @@ struct EventEditorSheet: View {
         // without the argument and for the edit and view-only sheets: nothing is open at first, as in 1.6.
         let dateShot = mode == .create ? ScreenshotMode.dateShot(ScreenshotMode.current) : nil
         dateShot?.apply(to: &form)
+        // 1.7: an edit's save is measured against the form as it opens (a new event's calendar is where it is created).
+        if case .edit(_, let recurring) = mode {
+            form.openedForEdit(calendarId: draft.calendarId,
+                               alone: recurring ? EventCalendarRule.otherAccounts(calendars, than: draft.calendarId) : [])
+        }
         // 1.6.1 (docs/R1_6_1_CONTRACT.md §3.5, 0n-9): the calendars start their weeks on the app's week start, read here
         // (`WeekStartChoice.current`, which the screen keeps; `openCreate` is not changed, F-10).
         pickerCalendar = WeekStartChoice.pickerCalendar(form.calendar, weekStart: WeekStartChoice.current)
@@ -214,8 +230,17 @@ struct EventEditorSheet: View {
         }
     }
 
-    private var currentCalendar: CalendarOption? {
-        calendars.first { $0.id == calendarId } ?? calendars.first
+    /// 1.7: what a save now would do to the event's calendar.
+    private var calendarMove: EventCalendarMove { form.calendarMove(to: calendarId) }
+
+    /// 1.7: the sentence under the calendar's row: every occurrence of the event moves.
+    private var showsCalendarNote: Bool { isRecurringEdit && calendarMove != .keep }
+
+    /// The save's question (1.6 §3.6), with the change of the calendar told in it (1.7): `save()` puts the draft aside first,
+    /// then the kind `EventRepeat.ask` gave. Kept as set, so the words do not change while the question goes away.
+    private var saveScopeKind: RecurrenceScopeKind {
+        get { scopeAsked }
+        nonmutating set { scopeAsked = newValue.with(pendingDraft?.calendarMove ?? .keep) }
     }
 
     /// 1.6 (§3.7, 0m-21): the keys of the notes about the repeat (`EventRepeat.note`): the scope note (shown where 1.5.1
@@ -301,6 +326,12 @@ struct EventEditorSheet: View {
                         openField = EventDateField.after(.refused, open: openField)
                         scroll([.repeatError], anchor: nil, proxy)
                     }
+                    // 1.7: back from the list of calendars, and a save refused after it was asked for (its red text is the
+                    // sheet's last row, below what an iPhone and the iPad's card show).
+                    .onAppear { cameBackWithCalendar(proxy) }
+                    .onChange(of: refusals) { scroll([.footerError], anchor: nil, proxy) }
+                    .onChange(of: repeatError) { _, error in Self.speak(error) }
+                    .onChange(of: form) { _, _ in calendarAloneIsStale() }
             }
             .environment(\.calendar, form.calendar)
             .navigationTitle(navigationTitle)
@@ -357,7 +388,8 @@ struct EventEditorSheet: View {
                         .disabled(fieldsDisabled)
                 }
             }
-            if isRecurringEdit {
+            // 1.7: not while the calendar alone is changed: its save does not ask what this note announces.
+            if isRecurringEdit, calendarMove != .only {
                 Section {
                     // 1.6 (§3.7, 0m-21): 1.5.1's note while the repeat is not changed, else `event.repeat.note.future`.
                     Label(EventRepeatSection.scopeNoteText(repeatNotes), systemImage: "repeat")
@@ -391,6 +423,7 @@ struct EventEditorSheet: View {
                         .font(.footnote)
                         .foregroundStyle(.red)
                         .accessibilityAddTraits(.isStaticText)
+                        .id(EventDateRowID.footerError)
                 }
             }
         }
@@ -525,29 +558,17 @@ struct EventEditorSheet: View {
         )
     }
 
-    @ViewBuilder
+    /// 1.7: under the row of a repeating event whose calendar was changed, the sentence of the save's question.
     private var calendarSection: some View {
         Section(L.text("event.calendar")) {
-            if mode == .create, calendars.count > 1 {
-                Picker(L.text("event.calendar"), selection: $calendarId) {
-                    ForEach(calendars) { option in
-                        calendarLabel(option).tag(option.id)
-                    }
-                }
-                .pickerStyle(.navigationLink)
-                .disabled(fieldsDisabled)
-            } else if let option = currentCalendar {
-                calendarLabel(option)
+            EventCalendarRow(calendars: calendars, selection: $calendarId, isReadOnly: isReadOnly, isDisabled: fieldsDisabled)
+                .id(EventDateRowID.calendarRow)
+            if showsCalendarNote {
+                Text(L.text("recurrence.message.calendar"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .id(EventDateRowID.calendarNote)
             }
-        }
-    }
-
-    private func calendarLabel(_ option: CalendarOption) -> some View {
-        HStack(spacing: 8) {
-            Circle()
-                .fill(Color(uiColor: PaperPalette.color(hex: option.colorHex)))
-                .frame(width: 10, height: 10)
-            Text(option.title)
         }
     }
 
@@ -683,6 +704,33 @@ struct EventEditorSheet: View {
         }
     }
 
+    /// 1.7: the sheet is in front again after another calendar was chosen in the pushed list: its row comes into sight, with
+    /// the sentence under it for a repeating event (least scrolls: nothing moves where they are in sight). An open date
+    /// editor stays open, but the scroll to it on appearing gives way: this one is sent after it, and the change of the
+    /// form ends its settling. Without another choice nothing is done (the open editor comes back as before).
+    private func cameBackWithCalendar(_ proxy: ScrollViewProxy) {
+        guard calendarId != form.calendarSeen ?? draft.calendarId else { return }
+        form.calendarSeen = calendarId
+        let ids: [EventDateRowID] = showsCalendarNote ? [.calendarNote, .calendarRow] : [.calendarRow]
+        // One run loop later than `scrollToOpen`'s two sends, whichever of the two closures of the appearing came first; the
+        // row is sent once more at the end, as a scroll can miss a row that was just made.
+        DispatchQueue.main.async { scroll(ids + [.calendarRow], anchor: nil, proxy) }
+    }
+
+    /// 1.7: the refusal 「カレンダーだけを変えて保存してください」 is about the form as it was: with any change of it (another calendar
+    /// too, `cameBackWithCalendar`) its red text goes, and the next refused 「保存」 is a change again: it scrolls and speaks.
+    private func calendarAloneIsStale() {
+        if repeatError == EventFormError.calendarAlone.errorDescription { repeatError = nil }
+    }
+
+    /// 1.7: a refusal's words for VoiceOver, not cut off by what it says of the question that closes at that moment.
+    private static func speak(_ words: String?) {
+        guard let words else { return }
+        var spoken = AttributedString(words)
+        spoken.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(spoken).post()
+    }
+
     private func save() {
         guard !isBusy, !isReadOnly else { return }
         titleError = nil
@@ -734,6 +782,8 @@ struct EventEditorSheet: View {
                 try await onSubmit(result)
             } catch {
                 footerError = (error as? LocalizedError)?.errorDescription ?? L.text("event.saveFailed")
+                refusals += 1
+                Self.speak(footerError)
             }
             isBusy = false
         }

@@ -265,6 +265,10 @@
       "jaSha1": "60d0d1143a",
       "text": "抹掉这段手写内容"
     },
+    "event.error.calendarAlone": {
+      "jaSha1": "864bf2e161",
+      "text": "尚未保存。要将重复日程移到其他账户的日历，请只更改日历并保存。其他更改可以在那之后保存。"
+    },
     "event.error.calendarNotFound": {
       "jaSha1": "b116d40631",
       "text": "找不到要添加到的日历"
@@ -1389,9 +1393,21 @@
       "jaSha1": "c386d0aa68",
       "text": "尚未下载"
     },
+    "recurrence.allEvents": {
+      "jaSha1": "574429820c",
+      "text": "应用到全部日程"
+    },
     "recurrence.futureEvents": {
       "jaSha1": "91127e54b9",
       "text": "此次及以后"
+    },
+    "recurrence.message.calendar": {
+      "jaSha1": "5aea6fad3f",
+      "text": "整个系列的日历都会更改，包括之前的日程。"
+    },
+    "recurrence.message.calendarAndMore": {
+      "jaSha1": "114d1ed336",
+      "text": "整个系列的日历都会更改，包括之前的日程。其他更改要应用到哪些日程？"
     },
     "recurrence.message.delete": {
       "jaSha1": "a993eb1c14",

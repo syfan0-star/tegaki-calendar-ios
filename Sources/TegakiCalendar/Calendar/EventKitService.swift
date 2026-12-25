@@ -183,6 +183,11 @@ final class EventKitService {
         fetched[id]
     }
 
+    /// 1.7: the store was reset after a refused move of a series (`updateMoving`): none of the events read is valid.
+    func forgetFetched() {
+        fetched = [:]
+    }
+
     // MARK: - Writing (M3b contract §4.1)
 
     /// Creates the event of `draft` in the calendar `draft.calendarId` and returns its layout id.
@@ -212,7 +217,8 @@ final class EventKitService {
     }
 
     /// Rewrites the fetched event `eventId` (a `LayoutEvent.id`, `calendarItemIdentifier@occurrence`)
-    /// with `draft` and saves it for `span`. The calendar is never changed.
+    /// with `draft` and saves it for `span`. The calendar is never changed here (1.7: `updateMoving` places it first and then
+    /// calls this for the fields).
     ///
     /// 1.6 (§3.5, §3.14 1): after the four checks of before, on the event as the sheet's check read it anew (O6):
     /// 1. the check before writing (`EventRepeat.writeProblem`): a new rule on a locked row, or for this occurrence of an
@@ -346,7 +352,8 @@ final class EventKitService {
     ///    `fail code=<gone|stale|blocked|monthend> split=1` and the error, nothing written, nothing reset;
     /// 4. the rules (`EventRepeat.splitRules`) and the new event (`splitEvent`; a throw there is `fail code=other
     ///    split=1` and the error as it came, nothing written);
-    /// 5. the two saves and the commit (`runSplit`). Their failure has reset the store: the log line with ` at=<step>`, the
+    /// 5. 1.7: for a draft that moves to another calendar, both parts are placed there (`placeSplit`; not before 1, whose
+    ///    refresh would drop it); then the two saves and the commit (`runSplit`). Their failure has reset the store: the log line with ` at=<step>`, the
     ///    fetched objects dropped, `onStoreReset` (the model reloads) and `.failed` with EventKit's message;
     /// 6. `event repeat edit … split=1`. The fetched objects are left as they are (the model's reload replaces them).
     /// `k` itself is never changed or saved, so the commit cannot write a half-edited `k`.
@@ -377,6 +384,8 @@ final class EventKitService {
             }
         }
         guard let item = m else { throw EventWriteError.eventNotFound }
+        let target = draft.calendarMove == .withOthers ? calendar(withId: draft.calendarId) : nil // 1.7
+        if draft.calendarMove == .withOthers, target == nil { throw EventWriteError.calendarNotFound }
         let newStart = draft.allDay ? DayKey(draft.start).startOfDay() : draft.start
         let parts = EventRepeat.splitRules(old: rules, occurrence: occurrence, previous: previous, allDay: k.isAllDay,
                                            choice: choice, newStart: newStart, calendar: DayKey.deviceCalendar)
@@ -388,6 +397,7 @@ final class EventKitService {
             throw error
         }
         do {
+            if let target { try Self.placeSplit(master: item, newEvent: newEvent, in: target, writer: StoreSplitWriter(store: store)) }
             try Self.runSplit(master: item, oldRules: parts.old, newEvent: newEvent, writer: StoreSplitWriter(store: store))
         } catch {
             let failure = error as? SplitFailure
