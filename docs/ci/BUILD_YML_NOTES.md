@@ -3452,3 +3452,376 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
     # their upload, so the job 175 -> 215: a hang in either is cut by its own limit and the job goes on. Both jobs stay
     # below blank-paper's 240, so the full run's longest job is the same.
 ```
+
+## N217 · top level (before `on.push.branches-ignore`) · next step - (no job) · new in 1.6.1 D0 c2
+
+```text
+      # 1.6.1 (docs/R1_6_1_CONTRACT.md §6.1, §6.4, D0): the same for r161-duo* (duo.yml runs them; 1.6.1 dispatches
+      # duo.yml on r161's commit instead of pushing a branch).
+```
+
+## N218 · job build-and-test · next step "Checkout" · new in 1.6.1 D0 c2
+
+```text
+      # 1.6.1 (docs/R1_6_1_CONTRACT.md §6.1): r161-quick, r161-q-<name> and the work branches r161-w-<name> (D0's
+      # r161-w-d0, D1's role branches and r161-w-all) the same way (QUICK and the if: of ui-tests, l10n-shots,
+      # blank-paper, span-shots-app, span-shots-my and fixed-rows-shots; by their prefixes with the hyphen, never 'r161'
+      # alone, so r161-alt-<name> runs all 8 jobs, and 'r16-...' does not meet r161-* nor 'r161-...' r16-*: the
+      # character after 'r16' is a hyphen in one and '1' in the other); the older names stay, r16's too. The mutation
+      # branches r161-q-m1-<group> of §5.7 are quick-lane branches too (MUTATIONS is r161-q-m1 alone).
+```
+
+## N219 · job build-and-test · next step "Checkout" · new in 1.6.1 D0 c2
+
+```text
+      # 1.6.1 (docs/R1_6_1_CONTRACT.md §5.7, §6.1): r161-q-m1 the same way (exactly that name; r161-q-m1-<group> is not
+      # a mutation branch: it runs the quick lane's classes only).
+```
+
+## N220 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.6.1 D0 c2
+
+```text
+      # 1.6.1 (docs/R1_6_1_CONTRACT.md §5.4, §6.1): the quick lane (r161-quick, r161-q-*, r161-w-*) also runs four
+      # classes, each by its whole name: EventEditorFormTests (written before 1.6.1, in no quick lane until now; 9
+      # tests at D0, rewritten and grown by role F at D1), and 1.6.1's new EventDateRowsTests (roles F and Y),
+      # DateShotTests (role S) and EventDateWiringTests (role Y). D0 names them before the new three are written, so
+      # the role branches cut from r161 run them in their quick lane; a class not written yet is not found and not
+      # run (D0's quick lane finds 1.6's 109 classes and EventEditorFormTests: 110). The line of the mutation branch
+      # names the contract's §5.7 too.
+```
+
+## N221 · job compat-v1-0 · next step "Checkout" · new in 1.6.1 D0 c2
+
+```text
+    # 1.6.1 (docs/R1_6_1_CONTRACT.md §6.1) the same way: not on r161-quick, r161-q-* (r161-q-m1-<group> included) and
+    # r161-w-*, but on r161-q-m1.
+```
+
+## N222 · job span-shots-app · next step "Language photos (iPhone 17; r13, r13-s5c*, r14, r141, r142, r143, r144, r145, r15, r151, r16 and r161 only)" · new in 1.6.1 D0 c2
+
+```text
+      # 1.6.1 (docs/R1_6_1_CONTRACT.md §6.1, gate 4 of §8.1): on r161 too (the step's if:, name and summary heading),
+      # so that D0's, D1's and V's full runs take language 60, as 1.6's V did.
+```
+
+## N223 · job build-and-test · next step "1.6 tests frozen (1.6.1)" · new in 1.6.1 D0 c3
+
+```text
+      # 1.6.1 (docs/R1_6_1_CONTRACT.md §5.1, §6.1): the 10 test files that 1.6 added (git diff --name-status 6e5cc15
+      # da70603 -- Tests gives 10 added files and nothing else: EventRepeatApplyTests, EventRepeatAskTests,
+      # EventRepeatClassifyTests, EventRepeatFormTests, EventRepeatLogTests, EventRepeatRuleTests,
+      # EventRepeatShotsTests, EventRepeatSplitTests and EventRepeatWiringTests of TegakiCalendarTests, and
+      # RepeatSheetUITests of TegakiCalendarUITests) are the bytes of da70603 (1.6's verified commit, tag
+      # r16-v-da70603, build 38), so 1.6.1's date rows never pass by weakening 1.6's repeating events: a test of the
+      # table that fails is answered in the code, and a test found wrong stops the work and the contract is changed
+      # first (§5.1). 10 rows, each made from da70603's blob with M7D_CONTRACT §5.5's printf line, sorted; the older
+      # tables stay (219 rows with Compat10's FROZEN.sha256 and DATA_1_1, in 14 steps).
+```
+
+## N224 · job build-and-test · next step "Zip the simulator app (1.6.1)" and "Upload simulator app (1.6.1)" · new in 1.6.1 D0 c2
+
+```text
+      # 1.6.1 (docs/R1_6_1_CONTRACT.md §6.1, gate 4 of §8.1): N214's two steps, renamed for 1.6.1: on r161 only (not
+      # the quick lane, the mutation branches nor r161-alt-*), the zip TegakiCalendar-sim-1.6.1.zip, the notice's
+      # title and the artifact tegaki-sim-app-1.6.1 (kept 3 days). Only r161's build.yml changes: r16's own
+      # build.yml keeps "Zip the simulator app (1.6)" on r16, so a run of r16 (should 1.6 come back from review)
+      # still uploads tegaki-sim-app-1.6. Everything else of N214 holds as written (the place after the sync repeat
+      # and its log step, continue-on-error, timeout-minutes 10, the upload only when the zip step succeeded, ditto
+      # -x -k into a new empty folder to unpack). Gate 4 reads their outcome, the ::notice:: line and the artifact
+      # list, not the job's colour.
+```
+
+## N225 · job l10n-shots · next step "Repeat sheet shots (1.6)" and "Upload the repeat sheet shots (1.6)" · new in 1.6.1 D0 c2
+
+```text
+      # 1.6.1 (docs/R1_6_1_CONTRACT.md §6.1, §6.5, gate 4 of §8.1): N215's two steps run on r161 too (the if: of
+      # both is r16 or r161; names, photos, artifact repeat-sheet-screenshots and limits unchanged), so that 1.6.1's
+      # full runs take the 12 repeat sheet photos whose date card is a declared area of V; without it they are not
+      # taken and cannot be compared. Not on the quick lane, the mutation branches nor r161-alt-*.
+```
+
+## N226 · job l10n-shots · next step "Date rows shots (1.6.1)" and "Upload the date rows shots (1.6.1)" · new in 1.6.1 D1
+
+```text
+      # 1.6.1 D1 (docs/R1_6_1_CONTRACT.md §6.1, §6.5, 0n-15, 0n-17, 0n-28): on r161 only (not the quick lane, the
+      # mutation branches nor r161-alt-*), the create sheet's date rows opened by the screenshot argument
+      # --screenshot-date (ScreenshotMode.DateShot) on the job's two devices (ipad13 and iphone, the UDIDs of "Required
+      # simulators", the table's iPad Pro 13-inch (M5) and iPhone 17): ja, en and de x timed, start-day, start-time and
+      # end-before (24), ja x repeat-end (2) and pseudo (-AppleLanguages (en) -NSDoubleLocalizedStrings YES) x timed
+      # (2): 28 photos, shots/date/<lang>/<id>-portrait-sheet-date-<state>.png, uploaded as their own artifact
+      # date-rows-screenshots (7 days) by the second step, since a run step cannot upload. Light only. ja is the job's
+      # JA_ARGS (screenshot mode's Monday), en and de their region with --screenshot-week-start auto (en_US Sunday,
+      # de_DE Monday), as N215's repeat shots. The bash is tools/ci/date-shots.sh (its head says the rest): the step
+      # holds only the call, as §6.2 keeps build.yml at 330,000 bytes or less (1.6's repeat step, about 4.6 KB in the
+      # file, would not fit). It is N215's form: after "Upload the repeat sheet shots (1.6)", so a failure or a hang
+      # here loses no l10n or repeat photo; shots/l10n (l10n 80), shots/repeat (repeat 12), the l10n-screenshots
+      # artifact and build-and-test's J-4 photos (77) are not touched, and tools/ci/island.sh is not sourced (the
+      # "island check:" and "island count:" lines stay 5 and 5). Each device is booted again, quieted (one more "sim
+      # quiet: <id>-date" line per device, N204), set light with the 9:41 status bar and given the app of
+      # build/DerivedData again; a 45 s first launch, then one launch of 12 s per photo. The handwriting of each photo
+      # is checked with tools/shots/ink_retake.sh's ink_read into shots/date/ink.txt and never taken again (no line of
+      # tools/shots/ink_ref.tsv names them). shots/date/photos.txt has a line per expected photo (ok or missing), one
+      # per other photo (not expected) and the count line "date-rows-shots: <n> of 28 photos"; the app's crash reports
+      # of the step go to shots/date/crash/. A count other than 28 is a warning; the Summary has the count, ink.txt's
+      # lines, what to look at by eye (§6.5) and the declared areas of the run's other sheet photos (§6.3-§6.5; their
+      # y is measured from the full run's photos for V's declaration). Both steps have continue-on-error: true, the
+      # photo step timeout-minutes: 45 (§6.1; about 15-20 min: per device a boot, sim-quiet.sh with 120 s, the
+      # install, 45 s, then 14 launches of about 16 s) and the upload 10, so they never turn the job red; a hang in
+      # either is cut by its own limit. The job's limit stays 215 (§6.1: 1.6's V took 78 and 64 min, and with about
+      # 25 more the room is far over 60 min; D1's full run measures it, and only room under 60 min raises it, with a
+      # note). By the sum of the steps' limits (N216's way) the job's worst case is now 215 + 55.
+```
+
+## N227 · job fixed-rows-shots · next step "Date rows UI on an iPad (1.6.1)" and "Upload the date rows UI tests' log on the iPad (1.6.1)" · new in 1.6.1 D1
+
+```text
+      # 1.6.1 D1 (docs/R1_6_1_CONTRACT.md §5.5, §6.1, 0n-16, 0n-18): on r161 only (the class is 1.6.1's; not the quick
+      # lane, the mutation branches nor r161-alt-*), DateRowsUITests on the 13-inch iPad (the UDID of "Required
+      # simulators"' ipad13), in the form of N170's "Event drag UI on an iPad (1.5)": the iPad alone, a new boot,
+      # quieted (one more "sim quiet: ipad13-date" line, N204), light, the 9:41 status bar, the banner's 60 s, then
+      # xcodebuild test-without-building of build/FixedRowsData (the job's build-for-testing) with
+      # -only-testing:TegakiCalendarUITests/DateRowsUITests, no retry, its result bundle build/date-rows-ipad.xcresult.
+      # On the iPhone the class runs in ui-tests with every UI test class (its one retry), so no step is added there;
+      # that job's step "UI tests on an iPhone (the year page's tap, 1.0.1)" only gets "date-rows UI:" in its grep of
+      # the log, as 1.6 gave it "repeat-sheet UI:", and this step shows the same lines once each (if the tests write
+      # such lines).
+      # The bash is tools/ci/date-rows-ipad.sh (its head says the rest; §6.2's size). It fails the step, and so the
+      # job, when a test failed, xcodebuild did not end with 0 or no test passed, as N170's; its line "date-rows UI
+      # (13-inch iPad): <p> passed, <s> skipped, <f> failed (xcodebuild <status>), <n> s with the boot" is
+      # shots/date-rows-ipad/result.txt and the step's Summary. After "Summary of the event steps (1.5)", so 1.5's steps
+      # run and read as before; if: !cancelled(), so it runs when an event step failed. timeout-minutes: 30 (§6.1;
+      # about 6-10 min: the boot, sim-quiet.sh with 240 s, 60 s, 5 tests). The second step uploads
+      # shots/date-rows-ipad (the log, the app's output from the result bundle, the tests' screenshots, crash reports
+      # and result.txt) as the artifact date-rows-ipad (7 days), if: always() on r161 as N173's upload (a cancelled job
+      # keeps its log), continue-on-error: true, timeout-minutes: 10. The job's limit stays 190 (§6.1: 1.6's V took
+      # 44 min; D1's full run measures it).
+```
+
+## N228 · job span-shots-app · step "Shots on four devices (SpanShotsUITests)": sim_env's list (after `# N228` before `sim_env()`), after `FAILED=0` (`SPAN_GUARD_LINES`, `sg_ready`, `sg_over`), the device lookup's list (after `# N228` before `FOUND=`), the device's boot (after `# N201` and `# N202`: `sg_ready "$ID" 420 first` in place of the boot, bootstatus, sim-quiet, light and status bar lines), `run_shots` (the limit beside xcodebuild, and its file in the line after `# A run the watchdog stopped …`), after `run_shots ""` and after the run once more (`sg_over`), the boot before the run once more (`sg_ready "$ID-again" 240 again` in place of its shutdown, boot, bootstatus, sim-quiet, light and status bar lines), the dark photos' appearance dark and light, `log show` and the device's last shutdown; step "Summary" after `span_retakes_summary` · next step "The simulators used are the table's (1.4)" · new in 1.6.1 D1 (docs/R1_6_1.md L13; the review of 2897143 applied in the next commit)
+
+```text
+          # 1.6.1 D1 (docs/R1_6_1.md L13): tools/ci/span-guard.sh (its head says the rest), so that one simulator that stops
+          # answering cannot hold this step to its 140 min. Why: D1's run 50630134970, attempts 1 and 2 (D0's run
+          # 50596796261 most likely alike: span-shots failed in both attempts, 2 h 33 min and 3 h 10 min; its logs were not
+          # read): the iPad Air 11-inch passed (19 photos, 1,099 s with the boot), then the iPad mini (A17 Pro) on iOS 27.0
+          # (24A434) gave "sim quiet: ipadmini chronod=? PosterBoard=? (bootout rc 124/124, disable rc 124/124, call s
+          # 300+119/300+121, not settled after 436 s: … samples 16 (no tree 10))" and the log had nothing more until the
+          # step's 140 min; the iPad Pro 13-inch and the iPhone 17 were never taken, and the gates failed on the missing
+          # photos. The next calls were `xcrun simctl ui … appearance light` and `xcrun simctl status_bar … override`, with
+          # no limit (attempt 2's artifact has env.txt's ipadmini line and no ipadmini-tests.log: its xcodebuild never
+          # started). 1.6's V passed this step in 58-82 min with the same runner image (macos27 20261216.0451.1) and
+          # runtimes, and the step and its tools have not changed since da70603. So: the simulator on the hosted runner,
+          # not the app.
+          # The sign is the time light and the status bar take, not sim-quiet's line (the review of 2897143): the "?" form
+          # with bootout rc 124 came 6 times in the saved logs, 3 times on a device that answered (the next line 107-146 s
+          # later, with the two calls and the 60 s for the banner: 1.5.1 V5's blank-paper ipad13, 50425963739's
+          # span-shots-my ipadmini, 1.6's V span-shots-my ipadmini), twice before a silence in those calls that ended
+          # (1,366 s: 1.6 D0's span-shots-my ipadmini; 3,388 s: 50425963739's blank-paper ipadmini; both with the 60 s,
+          # their tests then passed) and once before D1's. Light and the status bar together took at most 86 s on a device
+          # that answered and 1,300 s or more in a silence; 240 s each lies between.
+          # What: (1) `sg_ready` (`span-guard.sh ready`, its own process) does the device's boot as the lines it replaces
+          # did (boot, bootstatus, sim-quiet with the same totals 420 and 240 and the same "sim quiet:" line, light, the 9:41
+          # status bar; the 60 s for the banner stay here), every simctl call bounded by the clock (TERM, KILL 2 s later):
+          # boot and bootstatus 900 s on the first boot (the job's first boot took about 490 s in D1), 600 s on any other;
+          # sim-quiet its total + 120 s; light and the status bar 240 s each; shutdown 120 s, erase 180 s, the list 60 s,
+          # create 120 s. The device does not answer when the boot fails or runs past its limit, sim-quiet runs past its
+          # limit, or light or the status bar runs past 240 s (the calls that held the step); sim-quiet's line is printed as
+          # before and not read. Then the reset: shutdown, erase, and the boot again on the same device (sim-quiet 240,
+          # "<id>-reset"); when it still does not answer (or its shutdown or erase runs past its limit), a fresh device:
+          # `simctl create` with the same name, device type and runtime as the table's device (read from `simctl list -j
+          # devices`), booted the same way (sim-quiet 240, "<id>-fresh"), and its UDID is used from then on (the tests, the
+          # dark photos, the retakes, the iPhone's output for the next steps). A device given up is shut down in the
+          # background, not waited for (stopped after 120 s), unless a shutdown of it already ran past its limit: the
+          # table's device before the fresh one is made, the fresh one when it fails too, so no given-up device stays booted
+          # beside the next ones. sg_ready writes the fresh device's line into env.txt with sim_env, so "The simulators used
+          # are the table's (1.4)", unchanged, reads it as one more line of that id and checks its name, runtime and build
+          # against the table like the first (a fresh device of the same type and runtime passes; any other would fail
+          # it). The boot before the run once more uses the same guard ("again": its shutdown first, bounded). A budget
+          # bounds all of it (first boot 2100 s, the run once more's boot 1500 s): when no device answers within it, the
+          # step's own error ("did not boot", "did not boot again"), FAILED=1 and the next device. (2) `span-guard.sh
+          # limit` beside each run_shots: a test run (the four SpanShotsUITests and PaletteShotsUITests) still running
+          # after 1800 s is stopped (TERM, KILL 30 s later) and its line written into <id>-limit.txt or
+          # <id>-limit-again.txt; `sg_over` then marks the device failed (`::error::`, FAILED=1), shuts it down (bounded)
+          # and goes on with the next device (no run once more, no margins' re-take, no dark photos on it). 1800 s: the
+          # longest xcodebuild seen in this step took about 1,030 s (1.5.1 V5's ipad13, "Executed 6 tests" in 874 s), and
+          # ipad13's time from the quiet line to the end of its tests ranged 692-1,091 s in 5 green runs (a factor of 1.6),
+          # so the limit is 1.75 times the slowest seen; a silent run is stopped long before by the watchdog (600 s), and
+          # no run that prints without end has been seen. (3) `span-guard.sh run <label> <s> <simctl words>` bounds this
+          # step's other simctl calls that can wait on a device or on CoreSimulator: the device lookup's list and sim_env's
+          # list (60 s; a list that does not answer leaves FOUND empty, "No simulator for <id>", or no env.txt line, which
+          # the table's check then fails), the dark photos' appearance dark and light (240 s; photos only, a warning as
+          # before) and `log show` (300 s; it took 6-33 s in 5 green runs; when stopped its line goes into <id>-log.txt
+          # with the call's output, and into span-guard.txt). (4) The device's last shutdown is bounded too (`span-guard.sh
+          # off`, 120 s).
+          # Time: a device's time with the boot in 5 green runs was at most ipad11 1,232 s, ipadmini 1,387 s, ipad13 1,734 s
+          # and iphone 1,189 s (1.6's V 1,048-1,531 s), plus about 30 s each for the logs after it. One stalled device at
+          # its very worst (the budget 2,100 s, the 60 s, a run cut at 1,830 s and the shutdown 120 s: about 68.5 min) with
+          # the other three at their slowest ends at about 139 min when it is the iPad mini (about 133 min for the iPad Pro
+          # 13-inch): inside 140 by little. A margins' re-take, a run once more on another device or a second stalled
+          # device on top of that can pass 140. D1's own path (about 525 s to the quiet line, light stopped at 240 s, then
+          # the reset or a fresh device) needs about 1,350-1,700 s of the budget, and its tests then run as usual.
+          # Lines: every branch away from the plain path prints one line that starts with "span guard: " (reset, ready after
+          # the reset, fresh, replaced <old> with <new>, failed, test limit, shutdown did not end, simctl <word> did not end)
+          # and appends it to shots/span-app/span-guard.txt (written only then; uploaded with the artifact span-shots-app); a
+          # run in which every simulator answers has 0, its log and artifact as before. The Summary has their count and the
+          # lines.
+          # Unchanged: the device table and runtimes, the photo names, every gate and count, the tests and the app,
+          # tools/ci/sim-quiet.sh, the watchdog (600 s without output), the run once more (still one, still only for
+          # SIMULATOR and WEDGED), the step's and the job's limits; the other jobs that boot simulators (span-shots-my and
+          # blank-paper have the same unbounded light and status bar calls) and tools/ci/ink-photos.sh (shared with them)
+          # are not changed here. An erased or fresh device has no launchctl disable yet, so its sim-quiet line reads as a
+          # first boot's (bootout rc 0/0). Not covered: the handwriting's dark retake in tools/ci/ink-photos.sh (its
+          # appearance calls, inkp_light; only when a palette photo is short) and `simctl list runtimes` at the head of
+          # env.txt.
+          # Checked before the push (no simulator of the Mac used; fake xcrun, simctl and sim-quiet first in PATH):
+          # /bin/bash 3.2 `bash -n`, the five workflows' YAML and all 149 run blocks of build.yml (`bash -n`); the guard's
+          # `ready` in 25 cases with the shutdowns counted (normal; D1's "?" line on a device that answers, which now does
+          # nothing and calls light and the status bar; that line with light stopped once (reset) and twice (fresh);
+          # sim-quiet's other "?" and benign forms; the status bar, bootstatus and sim-quiet that do not return; bootstatus
+          # failing; the reset's and the run once more's shutdown that do not return, which are not sent again; create
+          # failing or writing no UDID; a device not in the list; the budget used up; a fresh device whose boot or light
+          # does not return, let go as well; slow calls inside their limits; the real sim-quiet.sh with a launchctl that does
+          # not answer); `run` in 7 cases (output kept, a call stopped with its line, a failing call's status and stderr,
+          # usage, the lookup's pipeline with a list that does not answer: FOUND empty); and this step's run block 9 times
+          # (60 s and the run limits shortened: every device answers; the iPad mini replaced; the iPad Pro 13-inch's run
+          # stopped by the limit; the iPad Air 11-inch's run once more after kAXErrorIPC; the iPad mini with no device that
+          # answers; the iPhone replaced, its output the fresh UDID; D1's line on a device that answers, 0 lines; the iPad
+          # Pro 13-inch's appearance dark that does not return; the iPad Air 11-inch's `log show` that does not return),
+          # each env.txt then read by "The simulators used are the table's (1.4)" (all passed), no process left. Not shown:
+          # the guard on the runner.
+```
+
+## N260 · jobs build-and-test, blank-paper, span-shots-my · steps "Screenshots (iPhone, 6.9-inch iPhone, iPad mini, 11-inch iPad; portrait, 4 pages each)" and "Shots on four devices" (before `# device-id |`: the source and `dg_setup`; the loop's body is a function `j4_device` / `blank_device`, its lines not indented again; `dg_device` at the loop's end) and "The joined months' photos on four devices (SpanMonthYearShotsUITests)" (after `boot_device`: `guarded_boot`) · `-collect-test-diagnostics never` in "Shots on four devices" and "Memo paper shots (1.4.2)" · new in 1.6.1 after attempt 1 of V's run 51254629905 (N230-N251 are the 1.7 line's)
+
+```text
+          # tools/ci/device-guard.sh (its head says how it works): one device that stops answering must not eat a whole job.
+          # Why: in the 86 readable job logs of 11 full runs (1.6 D0 to 1.6.1's second V) the iPad mini (A17 Pro) on iOS 27.0
+          # stalled in 15 of 42 turns, no other device by itself: "Shots on four devices" (blank-paper) 7 of 13, the J-4
+          # step of build-and-test 5 of 11, span-shots-app 2 of 8 (N228 guards it since 1.6.1's D1), span-shots-my 1 of 10.
+          # In V's attempt 1 the mini's app launch gave XCTest no answer for 3,847 s, then came 604 s of failure
+          # diagnostics and 1,274 s of attachment export, the step's 150 min were used up and the iPad Air 11-inch was
+          # never taken: one counted rerun.
+          # Two kinds of silence, so two rules:
+          #   - before xcodebuild, and in the J-4 step, the silences of these three steps ended alone (506 to 3,765 s, 11 of
+          #     11; one in span-shots-app did not in 6,756 s): only a long limit on the whole turn, no short limit on a call.
+          #     A quick reboot on a starved runner did not help (51001338929: given up after 965 s, the shutdown and `simctl
+          #     list` did not answer either, and the two devices after it were lost too);
+          #   - inside xcodebuild none of the 3 turns with a silence came back whole (over 1,498 s, 1,604 s, 3,847 s): the
+          #     turn is cut when its log has not grown for 600 s, the other photo steps' watchdog's number. The longest
+          #     silence of xcodebuild's log in the 47 turns of blank-paper that passed: 186 s, the next 105 s.
+          # The limits (first turn / retry), and the slowest turn that was not stalled:
+          #   Shots on four devices (step 150 min): 3,600 / 1,800 s; slowest 1,395 s. 3,600 + the cut 30 + the shutdown 120 +
+          #     1,800 + 30 + 120 + 3,141 (the slowest sum of the three others in one run) = 8,841 of 9,000 s. The look at the
+          #     simulator's state after the shutdown adds a few seconds, 130 s at most (8,971).
+          #   J-4 (no step limit, job 200 min, the step starts at most 53 min in): 3,600 / 1,500 s; slowest 1,026 s. 3,600 +
+          #     150 + 1,500 + 150 + 2,793 = 8,193 s, about 137 min: 190 of 200 min with the step's latest start (192 with the
+          #     look at the state).
+          #   span-shots-my, the boot only (its tests have the watchdog and one run more; step 140 min): 2,400 / 1,200 s;
+          #     slowest 893 s, the stalled one 2,064 s.
+          # They hold for one stalled device a step. A second one can still reach the step's or the job's limit, as before.
+          # A retry starts only from a simulator that `simctl list` calls "Shutdown". The tests' runner is a process of the
+          # simulator (it writes the photos into the folder itself), not of xcodebuild's group: after a shutdown that failed
+          # or did not end it could write on, among the retry's photos. Then the device is given up.
+          # In all 3 silences inside xcodebuild a test was running (BlankPaperShotsUITests testShots): the cut line says so
+          # ("tests: 1 started, 0 ended, running ..."), because a reader has to tell a stalled boot from a stalled test.
+          # What the limits would have done to the 13 turns that stalled in these three steps: blank-paper 3 cut by the 600 s
+          # (50262142559, 50365660968, 51254629905), 2 by the limit (50425963739 at 3,600 of 4,734 s and 50714382836 at
+          # 3,600 of 3,672 s; both had ended alone, so there the retry is the price), 2 untouched; J-4 1 cut (50630134970,
+          # 4,147 s; it too had ended alone), 4 untouched; span-shots-my untouched.
+          # What stays: the device tables, the photo names and counts, the checks after the steps, the tests, sim-quiet (its
+          # retry line is "<id>-again"), the steps' and jobs' limits, ja-baseline.yml (its J-4 steps take the same photos
+          # with the same launches; the guard is not part of a photo). A device whose test failed or crashed is never taken
+          # again by the guard. A device given up loses its line in env.txt, so "The simulators used are the table's" fails
+          # the job, as an untaken device always did (blank-paper is green after a failed test, so nothing else would show it).
+          # -collect-test-diagnostics never: xcodebuild (man page) then collects no sysdiagnose or log archive after a failed
+          # test, up to 600 s each; a passing test never did. Only where nobody reads them: blank-paper's result bundles are
+          # not uploaded. Not in the palette step nor in the span, fixed-rows and event steps, whose bundles
+          # tools/ci/xcresult-app-output.sh reads.
+          # Also bounded: the attachment export of a device without a photo (300 s), the last `simctl shutdown` of each
+          # device (120 s, span-guard.sh's `off`). A turn runs in a subshell, so the J-4 step hands INK_SPENT and
+          # ISLAND_WARNED on (DG_KEEP), and waits for ink_retake.sh's own swiftc before the loop when there is one.
+          # Not covered: the 13-inch iPad's steps, l10n-shots, ui-tests, fixed-rows-shots, the palette and memo steps (no
+          # stall seen there, no iPad mini), the stall's cause, and whether a retry on the runner answers.
+          # Checked (no simulator, no xcodebuild: fake xcrun, simctl, xcodebuild, swiftc, sips and sim-quiet first in PATH,
+          # /bin/bash 3.2, the steps' own run blocks with short limits; 37 cases, twice: by the writer (29) and by the
+          # reviewer with a simctl that keeps each device's state): the three steps healthy, the old block against the new
+          # one: every file under shots/ the same bytes, the same simctl calls in the same order, the log the same but for
+          # process ids and times; blank-paper: silent and back, silent then the retry passes, silent for good, a call before
+          # xcodebuild that hangs, a failed test (one run, the old block's files), a failed test or a crash and then silence
+          # (one run, given up), the retry over its limit, the retry failing a test (kept, not taken a third time), the
+          # export stuck, the shutdown stuck at the end (as before) and at the cut (given up), a shutdown that fails while
+          # the tests' runner writes on (given up; the first version mixed the photos of two launches here, with the job's
+          # check green), the list that does not answer after the shutdown (given up), a process that ignores TERM, a retry
+          # that does not boot, a device that does not boot (as before), the last device; J-4: a hang in the middle of the
+          # photos (all 4, and the iPhone's 18, from the second boot), a device given up, a shutdown that fails at the cut
+          # (given up) or is stuck at the end; span-shots-my: one hang, a hang for good, a shutdown that fails, no boot; INT to each of the three steps (also
+          # inside the export) and TERM to blank-paper's (also with a process that ignores it): nothing left running. The
+          # real "Required simulators" and "The simulators used are the table's" on the env.txt files of 29 of these cases:
+          # green after a healthy turn and after a retry, red for every device given up. The cut line and the look for a
+          # failed test were read on the logs of the 3 real silences up to their silence.
+          # Bash can print "child setpgid (<pid> to <pid>): Operation not permitted" when a turn starts (7 of 4,000 starts
+          # here; the process group was right each time): no sign of anything.
+          # Not shown: the guard on the runner, and -collect-test-diagnostics on Xcode 27.2.
+```
+
+## N229 · job span-shots-app · step "Shots on four devices (SpanShotsUITests)": before `# N191` and `inkp_palette` (`inkp_app`); step "Summary": after `inkp_summary shots/span-app/palette palette` (`inkp_summary shots/span-app span-app`) · next step "The simulators used are the table's (1.4)" · new in 1.6.1 after the V stop of run 51001338929 (branch r161-w-retake; not yet in a declaration)
+
+```text
+            # 1.6.1, after V's attempt 1 (run 51001338929, r161 eff7c01) stopped on one photo: the iPad Air 11-inch's
+            # ipad11-portrait-week-boundary, the first photo of testBands and the first app launch of that device's
+            # xcodebuild, showed none of its 12 strokes (ink_check: 6,641 px short in 66 tiles, box 0,480-1391,2063)
+            # while its probe said pk=12;ink=12; the next photo (week-overview, another launch) was complete. span-app's
+            # own photos had no retake of their own (docs/R1_5_1.md, the closed list of the V5 declaration: "自分の撮り直し
+            # 無し"), so one residual case stopped V. Now `inkp_app` (tools/ci/ink-photos.sh, its head) checks the device's
+            # own photos in shots/span-app right after its dark photos and before its palette photos, in the same step and
+            # with the palette's setup (`inkp_setup palette 140`): <id>-*.png against tools/shots/ink_ref_xcui.tsv (the key
+            # span-shots-app/<file>, the reference of the warning-only step N193 already reads), one line each in
+            # shots/span-app/ink-retake/ink-steps.txt. A turned photo whose line says photo=xcui is not read (one "skip"
+            # line). Exactly one short photo on the device: its test alone once more (testBands for the bands,
+            # testWeekMemo for the week memo, testOldVersionMargins for the margins; a shift pair photo is never taken
+            # again), one xcodebuild with TEST_RUNNER_TEGAKI_SPAN_SHOT_OUT in $RUNNER_TEMP/inkp/span-app-own/<id> (the
+            # step's own photos and lines are not touched), the photo watcher for the turned photos, its own result
+            # bundle build/span-app-<id>-ink-app.xcresult and log shots/span-app/ink-retake/<id>-tests.log, the step's
+            # watchdog and a hard limit of twice (60 + the test's passed seconds in the device's log + 1). Its other
+            # photos are checked ("take 2") and a short one counts for stop form B; only the short photo can take take
+            # 1's place, under the palette's conditions word for word (status 0, the same size, the photo's lines the
+            # same, shift_pair's strong pixels only inside the short tiles' box widened by 48 px, complete or fewer
+            # pixels short). The lines compared: the photo's "span-shots UI: <name> " line without ";trace=…" (the
+            # probe's own event times), the iPhone's "span cap: … kind=<name> " lines without " waited=…s", or the
+            # margin's "span margin shot: … file=<name>.png " line as it is. Not taken again when the device already ran
+            # once more (-again), its margins were taken again (RETAKE_WHY), its xcodebuild did not end 0, two or more
+            # of its photos are short (stop form C), or the device already had a handwriting retake in this step: one
+            # more xcodebuild on a device at most, so a device whose own photo was taken again has its palette photo not
+            # taken again. Under the 1.6.1 V declaration a span-app short photo stops V anyway, so nothing changes there;
+            # once a declaration makes span-app an accepting group, a palette photo short at take 1 on that device is "not
+            # taken", which the V5 rules read as a counted failure even when its late photo is complete (otherwise a
+            # record): the strict side, the same as after -again or the margins' re-take (review of 7beda24).
+            # Stop form A: ipad11-portrait-week-boundary short at take 1 (the photo that stopped 1.6.1's V; as 0k-52
+            # made V3's photos stop-A photos): a warning and a "stop A" line, read even if its retake is complete. On the
+            # iPad Air 11-inch that photo is the first app launch since the boot (the palette photos are not taken there);
+            # the retake runs later in the device's life, so a complete retake says nothing of a first launch.
+            # span-app keeps its own count for stop form B and its own 600 s budget (`inkp_app` swaps them), so the
+            # palette's stops and budget are as before; the step's limit check (10 min before 140) is shared. Take 1 of
+            # a used retake moves to shots/span-app/ink-retake/<name>.first-png and the retake's photos stay there as
+            # <id>/<name>.retake-png (uploaded with span-shots-app; nothing counts or compares that folder). The Summary
+            # adds "Handwriting retakes (span-app): …" with the same lines as the palette's (N194). The notice of a used
+            # complete retake says "a residual case of unknown kind, read on take 1" (not the palette's "handwriting
+            # late": a retake is another launch); the reader counts take 1 (ink-retake/<name>.first-png, not one of the
+            # set-aside photos in first/ or retake/) and reads ink-retake/ink-retakes.txt, ink-steps.txt and that line.
+            # Not changed: SpanShotsUITests.swift (frozen in tools/span/TESTS_1_3.sha256), the photo counts and gates,
+            # the warning-only check N193 (it reads the photos in place, so after a used retake its "XCUITest handwriting,
+            # span-shots-app" line counts the retake and no longer shows take 1's short), span-shots-my.
+            # Whether span-app is an accepting group (a residual case allowed when its own retake is complete) is the
+            # declaration's, written before the run that uses this; until then a short span-app photo stops V as before.
+            # Checked before any push (local only, no simulator): /bin/bash 3.2 `bash -n` of the file and of all 149 run
+            # blocks of build.yml, the five workflows' YAML, the parsed build.yml against eff7c01 (two run blocks
+            # changed), the 14 frozen tables (219 OK); dry runs with a fake xcodebuild on attempt 1's artifact
+            # span-shots-app (the R-1 case with a complete retake → used, take 2 kept; the retake short again → take 1
+            # kept, a retake-short line; other lines → stop D, not used; a margin → testOldVersionMargins; a shift
+            # photo, -again, the margins taken again, status 65, two short, the device already taken → not taken; a
+            # turned photo=xcui → skip), and the palette and span-my steps on 1.6's V artifacts with the old and the new
+            # file (the same output and ink-steps.txt; with inkp_app before each palette call 63 span-app photos complete,
+            # no xcodebuild). After the review: the same dry runs again with the stop-A line and the notice (only those
+            # lines changed; the complete, stayed-short and lines-differ cases also under bash -e), palette and span-my
+            # the same as with eff7c01's file.
+```

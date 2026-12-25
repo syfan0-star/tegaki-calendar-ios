@@ -28,6 +28,16 @@ enum EventEditorResult {
 /// question chosen by `EventRepeat.ask` (none; 「この回だけ／以降すべて」; or 「以降すべて」 only, red for 「しない」), the
 /// scope note switched to `event.repeat.note.future` while the repeat is changed, and the create sheet's first choice (and
 /// the demo's title) under `--screenshot-repeat`.
+///
+/// 1.6.1 (docs/R1_6_1_CONTRACT.md §2, §3.1–§3.10): the dates in the shape of Apple's Calendar. The rows 「開始」 「終了」
+/// 「終日」 (in this order; the names stay 「開始」 「終了」 when all-day), each with a day button and a time button
+/// (`EventDateRow`, `EventDatePill`); a tap opens that one's calendar or time wheel (one minute at a time, the owner's
+/// decision) right under its row, one at a time (`openField`, set only by `EventDateField.next` / `.after`), and the sheet
+/// scrolls it into sight (`EventDateField.scrollTarget`, on the next run loop; a least scroll settles: it is sent again
+/// after `EventDateScroll.settleDelay` and whenever the open editor's or the form's height changes, `EventDateSettle`). An
+/// end before the start is struck, not corrected; 「保存」 stays enabled and `save()` refuses it with today's red text as
+/// before, then the open editor closes and the red text scrolls into sight. The calendars follow the app's week start
+/// (`pickerCalendar`). The repeat's 「日付」 opens the same way in the same `openField`.
 struct EventEditorSheet: View {
     var mode: EventEditorMode
     /// The initial values.
@@ -80,6 +90,21 @@ struct EventEditorSheet: View {
     /// The validated draft waiting for the 「この回だけ／以降すべて」 answer.
     @State private var pendingDraft: EventDraft?
     @FocusState private var titleFocused: Bool
+    /// 1.6.1 (docs/R1_6_1_CONTRACT.md §3.2, 0n-3): the one editor open under a date row (the calendar or the time wheel of
+    /// 「開始」 or 「終了」, or the repeat's 「日付」 calendar); nil = none. Set only to what `EventDateField.next` and
+    /// `EventDateField.after` return (RD-7), besides its first value in `init`.
+    @State private var openField: EventDateField?
+    /// 1.6.1 (§3.2; docs/R1_6_1.md L18): the settling of the editor that opened last (`EventDateSettle`): its least scroll is
+    /// sent again while it lasts. Set only to `EventDateSettle.start`'s value (in `scrollToOpen`), to its
+    /// `heightReported` (the open editor's laid-out height) and to nil (the person touched the form: a change of its
+    /// values, a scroll, a keyboard).
+    @State private var settle: EventDateSettle?
+    /// 1.6.1 (§3.5, 0n-9): the calendar of the date rows' calendars, the repeat's and the time wheels: the form's calendar
+    /// with the app's week start (the month page's), made once in `init`.
+    private let pickerCalendar: Calendar
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         mode: EventEditorMode,
@@ -118,9 +143,20 @@ struct EventEditorSheet: View {
                 form.title = title
             }
         }
+        // 1.6.1 (docs/R1_6_1_CONTRACT.md §3.9, §5.5, 0n-15): the create sheet's first shape under `--screenshot-date` (the
+        // photos of "Date rows shots (1.6.1)" and DateRowsUITests), read here as `--screenshot-repeat` is above: the form
+        // through its own functions (`DateShot.apply(to:language:)`) and the first open editor (`DateShot.openField`, given
+        // below as `openField`'s first value; the sheet scrolls to it on appearing, §3.2). nil outside screenshot mode,
+        // without the argument and for the edit and view-only sheets: nothing is open at first, as in 1.6.
+        let dateShot = mode == .create ? ScreenshotMode.dateShot(ScreenshotMode.current) : nil
+        dateShot?.apply(to: &form)
+        // 1.6.1 (docs/R1_6_1_CONTRACT.md §3.5, 0n-9): the calendars start their weeks on the app's week start, read here
+        // (`WeekStartChoice.current`, which the screen keeps; `openCreate` is not changed, F-10).
+        pickerCalendar = WeekStartChoice.pickerCalendar(form.calendar, weekStart: WeekStartChoice.current)
         _form = State(initialValue: form)
         _calendarId = State(initialValue: draft.calendarId)
         _eraseInk = State(initialValue: eraseDefault)
+        _openField = State(initialValue: dateShot?.openField)
     }
 
     // MARK: - Derived
@@ -142,6 +178,28 @@ struct EventEditorSheet: View {
 
     /// Every field is frozen while read-only or while a submit is running.
     private var fieldsDisabled: Bool { isReadOnly || isBusy }
+
+    /// 1.6 (§3.9): the repeat's rows are frozen with the other fields or by the event's lock.
+    private var repeatDisabled: Bool { fieldsDisabled || form.repeatNow.lock != .open }
+
+    /// 1.6.1 (docs/R1_6_1_CONTRACT.md §3.2): the repeat's 「日付」 row is there and can be used (`EventRepeatSection`'s
+    /// condition for the row and its `disabled`). When it goes, its calendar closes (`.repeatEndRow(shown: false)`), so it
+    /// does not open by itself when the row comes back.
+    private var repeatEndRowShown: Bool {
+        form.repeatPick.frequency != nil && form.repeatEndKind == .date && !repeatDisabled
+    }
+
+    /// 1.6.1 (§3.2, 0n-31): room for the row under an opened editor: not a compact height (an iPhone on its side) and not
+    /// an accessibility text size. Without it the sheet scrolls to the editor itself (`EventDateField.scrollTarget`).
+    private var roomy: Bool {
+        verticalSizeClass != .compact && !dynamicTypeSize.isAccessibilitySize
+    }
+
+    /// 1.6.1 (§2.1, §3.7, 0n-13): the date rows' words (their keys are used here, where `app-S.json` says they are).
+    private var dateTitles: EventDateTitles {
+        EventDateTitles(start: L.text("event.start"), end: L.text("event.end"),
+                        startDay: L.text("event.startDay"), endDay: L.text("event.endDay"))
+    }
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
@@ -188,64 +246,50 @@ struct EventEditorSheet: View {
 
     private var sheetContent: some View {
         NavigationStack {
-            Form {
-                snapshotSection
-                titleSection
-                dateSection
-                repeatSection
-                calendarSection
-                Section(L.text("event.location")) {
-                    TextField(L.text("event.location"), text: $form.location)
-                        .submitLabel(.done)
-                        .disabled(fieldsDisabled)
-                }
-                Section(L.text("event.notes")) {
-                    TextEditor(text: $form.notes)
-                        .frame(minHeight: 80)
-                        .disabled(fieldsDisabled)
-                }
-                if showEraseOption, !isReadOnly {
-                    Section {
-                        Toggle(L.text("event.eraseInk"), isOn: $eraseInk)
-                            .disabled(fieldsDisabled)
+            ScrollViewReader { proxy in
+                fields
+                    // 1.6.1 (docs/R1_6_1_CONTRACT.md §3.2): the one open editor scrolls into sight when it opens (and when the
+                    // sheet opens with one open), and closes by `EventDateField.after` when 終日 is switched on (the wheels),
+                    // the fields freeze, the repeat's 「日付」 row goes or 「保存」 is refused (then the red text scrolls into
+                    // sight: under an open wheel it would be out of the iPad's card, and `save()` is not changed, 0n-12).
+                    .onAppear {
+                        if let open = openField { scrollToOpen(open, proxy) }
                     }
-                }
-                if isRecurringEdit {
-                    Section {
-                        // 1.6 (§3.7, 0m-21): 1.5.1's note while the repeat is not changed, else `event.repeat.note.future`.
-                        Label(EventRepeatSection.scopeNoteText(repeatNotes), systemImage: "repeat")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                    .onChange(of: openField) { _, open in
+                        if let open { scrollToOpen(open, proxy) }
                     }
-                }
-                if isEdit {
-                    Section {
-                        Button(L.text("event.delete"), role: .destructive) {
-                            showDeleteConfirmation = true
-                        }
-                        .frame(maxWidth: .infinity)
-                        .disabled(fieldsDisabled)
+                    // 1.6.1 (§3.2; docs/R1_6_1.md L18): the open editor's height or the form's changed (the calendar got
+                    // its height late, the card its size): its least scroll again, while it settles; the person's touch
+                    // (a change of the form's values, a scroll of the sheet, a keyboard) ends the settling.
+                    .environment(\.eventDateEditorHeightChanged, { field in
+                        settle = settle?.heightReported(field, at: ProcessInfo.processInfo.systemUptime)
+                        settleAgain(field, proxy)
+                    })
+                    .modifier(EventDateFormWatch(heightChanged: { if let open = openField { settleAgain(open, proxy) } },
+                                                 personScrolled: { settle = nil }))
+                    .onChange(of: form) { settle = nil }
+                    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                        settle = nil
                     }
-                }
-                if isReadOnly {
-                    Section {
-                        Text(Self.readOnlyFootnote(note: readOnlyNote))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        if let onSubscribe {
-                            // M5 (M5_CONTRACT §3.3): the subscription is what unlocks editing here.
-                            Button(L.text("event.subscribe"), action: onSubscribe)
-                        }
+                    .onChange(of: form.allDay) { _, on in
+                        openField = EventDateField.after(.allDay(on), open: openField)
                     }
-                }
-                if let footerError = footerError {
-                    Section {
-                        Text(footerError)
-                            .font(.footnote)
-                            .foregroundStyle(.red)
-                            .accessibilityAddTraits(.isStaticText)
+                    .onChange(of: fieldsDisabled) { _, disabled in
+                        openField = EventDateField.after(.fieldsDisabled(disabled), open: openField)
                     }
-                }
+                    .onChange(of: repeatEndRowShown) { _, shown in
+                        openField = EventDateField.after(.repeatEndRow(shown: shown), open: openField)
+                    }
+                    .onChange(of: dateError) { _, error in
+                        guard error != nil else { return }
+                        openField = EventDateField.after(.refused, open: openField)
+                        scroll([.dateError], anchor: nil, proxy)
+                    }
+                    .onChange(of: repeatError) { _, error in
+                        guard error != nil else { return }
+                        openField = EventDateField.after(.refused, open: openField)
+                        scroll([.repeatError], anchor: nil, proxy)
+                    }
             }
             .environment(\.calendar, form.calendar)
             .navigationTitle(navigationTitle)
@@ -274,6 +318,69 @@ struct EventEditorSheet: View {
             }
             .recurrenceScopeDialog(isPresented: $showDeleteScope, kind: .delete) { span in
                 submit(.delete(span: span))
+            }
+        }
+    }
+
+    /// The sheet's sections (the date rows' scroll and closing are `sheetContent`'s, on this form).
+    private var fields: some View {
+        Form {
+            snapshotSection
+            titleSection
+            dateSection
+            repeatSection
+            calendarSection
+            Section(L.text("event.location")) {
+                TextField(L.text("event.location"), text: $form.location)
+                    .submitLabel(.done)
+                    .disabled(fieldsDisabled)
+            }
+            Section(L.text("event.notes")) {
+                TextEditor(text: $form.notes)
+                    .frame(minHeight: 80)
+                    .disabled(fieldsDisabled)
+            }
+            if showEraseOption, !isReadOnly {
+                Section {
+                    Toggle(L.text("event.eraseInk"), isOn: $eraseInk)
+                        .disabled(fieldsDisabled)
+                }
+            }
+            if isRecurringEdit {
+                Section {
+                    // 1.6 (§3.7, 0m-21): 1.5.1's note while the repeat is not changed, else `event.repeat.note.future`.
+                    Label(EventRepeatSection.scopeNoteText(repeatNotes), systemImage: "repeat")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if isEdit {
+                Section {
+                    Button(L.text("event.delete"), role: .destructive) {
+                        showDeleteConfirmation = true
+                    }
+                    .frame(maxWidth: .infinity)
+                    .disabled(fieldsDisabled)
+                }
+            }
+            if isReadOnly {
+                Section {
+                    Text(Self.readOnlyFootnote(note: readOnlyNote))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    if let onSubscribe {
+                        // M5 (M5_CONTRACT §3.3): the subscription is what unlocks editing here.
+                        Button(L.text("event.subscribe"), action: onSubscribe)
+                    }
+                }
+            }
+            if let footerError = footerError {
+                Section {
+                    Text(footerError)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .accessibilityAddTraits(.isStaticText)
+                }
             }
         }
     }
@@ -328,38 +435,79 @@ struct EventEditorSheet: View {
         }
     }
 
+    /// 1.6.1 (docs/R1_6_1_CONTRACT.md §2, §3.1, §3.2, §3.5–§3.7): 「開始」, 「終了」, then 「終日」 (0n-6), each row with its
+    /// day button and, timed, its time button (`EventDateRow.pair`); the open one's calendar or time wheel right under its
+    /// row, pushing the rows below down (0n-3); then today's red text. The ids are where the sheet scrolls to.
     private var dateSection: some View {
-        Section {
+        let rows = EventDateRow.pair(form: form, titles: dateTitles, open: openField, locale: L.locale, tap: tapDate)
+        return Section {
+            rows.start
+                .disabled(fieldsDisabled)
+                .id(EventDateRowID.startRow)
+            if openField == .startDay {
+                dayCalendar(.startDay, startDayBinding)
+            }
+            if openField == .startTime {
+                timeWheel(.startTime, startTimeBinding)
+            }
+            rows.end
+                .disabled(fieldsDisabled)
+                .id(EventDateRowID.endRow)
+            if openField == .endDay {
+                dayCalendar(.endDay, endDayBinding)
+            }
+            if openField == .endTime {
+                timeWheel(.endTime, endTimeBinding)
+            }
             Toggle(L.text("event.allDay"), isOn: allDayBinding)
                 .disabled(fieldsDisabled)
-            if form.allDay {
-                DatePicker(L.text("event.startDay"), selection: startBinding, displayedComponents: [.date])
-                    .disabled(fieldsDisabled)
-                DatePicker(L.text("event.endDay"), selection: endBinding, displayedComponents: [.date])
-                    .disabled(fieldsDisabled)
-            } else {
-                DatePicker(L.text("event.start"), selection: startBinding, displayedComponents: [.date, .hourAndMinute])
-                    .disabled(fieldsDisabled)
-                DatePicker(L.text("event.end"), selection: endBinding, displayedComponents: [.date, .hourAndMinute])
-                    .disabled(fieldsDisabled)
-            }
+                .id(EventDateRowID.allDayRow)
             if let dateError = dateError {
                 Text(dateError)
                     .font(.footnote)
                     .foregroundStyle(.red)
+                    .id(EventDateRowID.dateError)
             }
         }
     }
 
+    /// 1.6.1 (§3.5): the calendar under a row: the day only, `.graphical`, on `pickerCalendar` (the app's week start, RD-10)
+    /// in the app's words (`L.locale`, 0n-30). No range: an end before the start can be picked, and is struck (§3.6).
+    private func dayCalendar(_ field: EventDateField, _ selection: Binding<Date>) -> some View {
+        EventDateEditor(field: field) {
+            DatePicker("", selection: selection, displayedComponents: [.date])
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+                .environment(\.calendar, pickerCalendar)
+                .environment(\.locale, L.locale)
+        }
+        .disabled(fieldsDisabled)
+        .id(EventDateRowID.picker(field))
+    }
+
+    /// 1.6.1 (§3.4): the time wheel under a row, one minute at a time (0n-35), on `pickerCalendar` in the app's words.
+    private func timeWheel(_ field: EventDateField, _ selection: Binding<Date>) -> some View {
+        EventDateEditor(field: field) {
+            EventTimeWheel(date: selection, calendar: pickerCalendar, locale: L.locale)
+        }
+        .disabled(fieldsDisabled)
+        .id(EventDateRowID.picker(field))
+    }
+
     /// 1.6 (§3.7): the repeat's rows, frozen with the other fields or by the event's lock (§3.9); the view-only sheet shows
-    /// no note under them, as a calendar that cannot be changed (`EventRepeatSection.rowNotes(_:readOnly:)`).
+    /// no note under them, as a calendar that cannot be changed (`EventRepeatSection.rowNotes(_:readOnly:)`). 1.6.1
+    /// (docs/R1_6_1_CONTRACT.md §2.1, §3.8, 0n-11): its 「日付」 opens below its row as the dates do, in the same one
+    /// `openField` (read there, never kept there) through the same `tapDate`, on the same `pickerCalendar`.
     private var repeatSection: some View {
         EventRepeatSection(
             form: $form,
             notes: EventRepeatSection.rowNotes(repeatNotes, readOnly: isReadOnly),
             error: repeatError,
-            disabled: fieldsDisabled || form.repeatNow.lock != .open,
-            onChange: { repeatError = nil }
+            disabled: repeatDisabled,
+            onChange: { repeatError = nil },
+            open: openField,
+            pickerCalendar: pickerCalendar,
+            onTapDate: tapDate
         )
     }
 
@@ -402,23 +550,51 @@ struct EventEditorSheet: View {
         )
     }
 
-    private var startBinding: Binding<Date> {
+    /// 1.6.1 (docs/R1_6_1_CONTRACT.md §2, §3.3): the 「開始」 calendar: the start's day (all-day: its 0:00). A pick moves the
+    /// start and keeps the length (`setStartDay`).
+    private var startDayBinding: Binding<Date> {
         Binding(
             get: { form.start },
             set: { date in
-                form.setStart(date)
+                form.setStartDay(DayKey(date, calendar: form.calendar))
                 dateError = nil
                 repeatError = nil
             }
         )
     }
 
-    /// All-day: the inclusive last day; timed: the end instant.
-    private var endBinding: Binding<Date> {
+    /// 1.6.1 (§3.3, §3.4): the 「開始」 time wheel: the start. A turn moves the start's minute and keeps the length
+    /// (`setStartTime`); only the wheel's wall-clock minute is read.
+    private var startTimeBinding: Binding<Date> {
+        Binding(
+            get: { form.start },
+            set: { date in
+                form.setStartTime(minute: EventEditorForm.minutes(of: date, calendar: form.calendar))
+                dateError = nil
+                repeatError = nil
+            }
+        )
+    }
+
+    /// 1.6.1 (§3.3): the 「終了」 calendar: the end's day (all-day: the inclusive last day). Put as picked (`setEndDay`), never
+    /// corrected: an end before the start is struck (§3.6).
+    private var endDayBinding: Binding<Date> {
         Binding(
             get: { form.endPickerDate },
             set: { date in
-                form.setEnd(date)
+                form.setEndDay(DayKey(date, calendar: form.calendar))
+                dateError = nil
+                repeatError = nil
+            }
+        )
+    }
+
+    /// 1.6.1 (§3.3, §3.4): the 「終了」 time wheel: the end. A turn puts the end's minute as picked (`setEndTime`).
+    private var endTimeBinding: Binding<Date> {
+        Binding(
+            get: { form.end },
+            set: { date in
+                form.setEndTime(minute: EventEditorForm.minutes(of: date, calendar: form.calendar))
                 dateError = nil
                 repeatError = nil
             }
@@ -426,6 +602,66 @@ struct EventEditorSheet: View {
     }
 
     // MARK: - Actions
+
+    /// 1.6.1 (docs/R1_6_1_CONTRACT.md §3.2, 0n-3): a date button (the rows' four, the repeat's 「日付」) was tapped: the
+    /// keyboard goes (a title keeps its editor open, as Apple's Calendar), the red texts go (the strikethrough stays, and the
+    /// next refused 「保存」 is a change again), and the one open editor opens, switches or closes (`EventDateField.next`),
+    /// without motion under Reduce Motion.
+    private func tapDate(_ field: EventDateField) {
+        titleFocused = false
+        dateError = nil
+        repeatError = nil
+        withAnimation(reduceMotion ? nil : .snappy) {
+            openField = EventDateField.next(open: openField, tapped: field)
+        }
+    }
+
+    /// 1.6.1 (§3.2, 0n-31): brings an opened editor into sight: `EventDateField.scrollTarget` (roomy: the row under it, then
+    /// the tapped row; narrow: the editor itself, a calendar from its top). A least scroll settles (docs/R1_6_1.md L14,
+    /// L18): it is sent again after `EventDateScroll.settleDelay` and whenever the open editor's or the form's laid-out
+    /// height changes (`settleAgain`), while the same editor is open, the person has not touched the form and
+    /// `EventDateSettle.window` has not passed: the first send can come before the Form has the editor's height (a
+    /// calendar grows after its first layout, later on a busy device), and the row under it would stay below the iPad's
+    /// card. Sent as the first one is, with no animation of its own (nothing new under Reduce Motion); an anchored one
+    /// (R27) is sent once.
+    private func scrollToOpen(_ open: EventDateField, _ proxy: ScrollViewProxy) {
+        let target = EventDateField.scrollTarget(open: open, roomy: roomy)
+        scroll(target.ids, anchor: target.anchor, proxy)
+        settle = EventDateSettle.start(open, target: target, at: ProcessInfo.processInfo.systemUptime)
+        guard target.settles else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + EventDateScroll.settleDelay) {
+            settleAgain(open, proxy)
+        }
+    }
+
+    /// 1.6.1 (§3.2; docs/R1_6_1.md L18): a height changed or `settleDelay` passed: sends the scroll of `field` now and once
+    /// more `EventDateScroll.layoutDelay` later (after the Form's next layout pass), each while it settles.
+    private func settleAgain(_ field: EventDateField, _ proxy: ScrollViewProxy) {
+        sendSettling(field, proxy)
+        DispatchQueue.main.asyncAfter(deadline: .now() + EventDateScroll.layoutDelay) {
+            sendSettling(field, proxy)
+        }
+    }
+
+    /// 1.6.1 (§3.2; docs/R1_6_1.md L18): sends the scroll of `field` if it still settles (`EventDateSettle.sendsAgain`: a
+    /// least scroll of the editor that opened, still open, within the window; the person has not touched the form).
+    private func sendSettling(_ field: EventDateField, _ proxy: ScrollViewProxy) {
+        let target = EventDateField.scrollTarget(open: field, roomy: roomy)
+        let now = ProcessInfo.processInfo.systemUptime
+        guard let settle, settle.sendsAgain(field, open: openField, target: target, at: now) else { return }
+        scroll(target.ids, anchor: target.anchor, proxy)
+    }
+
+    /// 1.6.1 (§3.2): scrolls to `ids` in order, each on the next run loop after the one before (the first after this one):
+    /// a Form makes a row it was just given late, so a scroll in the same update can miss it (R21); the second, the tapped
+    /// row, comes after the row under the editor is in sight (DP-6, R26).
+    private func scroll(_ ids: [EventDateRowID], anchor: UnitPoint?, _ proxy: ScrollViewProxy) {
+        guard let first = ids.first else { return }
+        DispatchQueue.main.async {
+            proxy.scrollTo(first, anchor: anchor)
+            scroll(Array(ids.dropFirst()), anchor: anchor, proxy)
+        }
+    }
 
     private func save() {
         guard !isBusy, !isReadOnly else { return }

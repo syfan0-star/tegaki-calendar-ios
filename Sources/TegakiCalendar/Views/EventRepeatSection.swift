@@ -9,6 +9,12 @@ import SwiftUI
 ///   is one these cannot express (picking it again keeps that repeat).
 /// - 「終わり」 (only for one of the five): なし・日付・回数. 「日付」 is a day-only picker whose range is not limited (a day
 ///   before the start is refused when saving, §3.8 2); 「回数」 is a stepper of 2…999 with 「N 回」.
+///   1.6.1 (docs/R1_6_1_CONTRACT.md §2, §2.1, §3.2, §3.8; 0n-11, the owner's answer 「揃える」): 「日付」 is a day button
+///   like the date rows' (`EventDatePill`, read 「日付 …」, never starting with 「終わり」), whose calendar opens right under
+///   its row, in the sheet's one `openField`: this view reads it (`open`) and hands a tap to the sheet (`onTapDate`, the
+///   same function as the date rows'), keeping no open state of its own, so opening it closes a date row's editor and the
+///   other way round. The calendar is the sheet's (`pickerCalendar`: the app's week start). No strikethrough here (a day
+///   before the start is still refused on 「保存」, as in 1.6).
 /// - Under them, the notes `EventRepeat.note` chooses besides the scope note (which the sheet keeps where 1.5.1 showed
 ///   `event.recurringNote`, `scopeNote`), then the repeat's error in red (`EventFormError.isRepeatError`).
 /// Every value lives in the pure `EventEditorForm`; this view only binds it. Changing a row never changes 終日, the start
@@ -23,6 +29,12 @@ struct EventRepeatSection: View {
     var disabled: Bool
     /// After a row changed (the sheet clears the repeat's error).
     var onChange: () -> Void
+    /// 1.6.1 (§3.2): the editor open under the sheet's date rows or here (the sheet's `openField`, read only).
+    var open: EventDateField?
+    /// 1.6.1 (§3.5): the `Calendar` that 「日付」's calendar shows (the sheet's `pickerCalendar`: the app's week start).
+    var pickerCalendar: Calendar
+    /// 1.6.1 (§3.2): 「日付」's button was tapped (the sheet's `tapDate`, with `.repeatEnd`).
+    var onTapDate: (EventDateField) -> Void
 
     var body: some View {
         Section {
@@ -45,8 +57,20 @@ struct EventRepeatSection: View {
                 case .never:
                     EmptyView()
                 case .date:
-                    DatePicker(L.text("event.repeat.end.date"), selection: untilBinding, displayedComponents: [.date])
+                    EventDateRow(title: L.text("event.repeat.end.date"), titleTemplates: [L.text("event.repeat.end.date")],
+                                 day: untilPill, time: nil)
                         .disabled(disabled)
+                    if open == .repeatEnd {
+                        EventDateEditor(field: .repeatEnd) {
+                            DatePicker("", selection: untilBinding, displayedComponents: [.date])
+                                .datePickerStyle(.graphical)
+                                .labelsHidden()
+                                .environment(\.calendar, pickerCalendar)
+                                .environment(\.locale, L.locale)
+                        }
+                        .disabled(disabled)
+                        .id(EventDateRowID.picker(.repeatEnd))
+                    }
                 case .count:
                     Stepper(value: countBinding, in: EventEditorForm.repeatCounts) {
                         Text(Self.timesText(form.repeatCount))
@@ -64,8 +88,18 @@ struct EventRepeatSection: View {
                 Text(error)
                     .font(.footnote)
                     .foregroundStyle(.red)
+                    .id(EventDateRowID.repeatError)
             }
         }
+    }
+
+    /// 1.6.1 (§2.1, §3.8): 「日付」's button: the day in the app's words (`EventDatePill.dayText`, as the date rows'), read
+    /// 「日付 …」, selected while its calendar is open, never struck.
+    private var untilPill: EventDatePill {
+        let text = EventDatePill.dayText(form.repeatUntilDay.startOfDay(in: form.calendar), locale: L.locale, calendar: form.calendar)
+        return EventDatePill(text: text, templates: [text], spokenTitle: L.text("event.repeat.end.date"), isOpen: open == .repeatEnd,
+                             isStruck: EventDatePill.isStruck(.repeatEnd, endIsBeforeStart: form.endIsBeforeStart), struckNote: nil,
+                             identifier: EventDateField.repeatEnd.pillIdentifier, action: { onTapDate(.repeatEnd) })
     }
 
     // MARK: - Bindings (every change goes through the pure form)
