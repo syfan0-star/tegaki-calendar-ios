@@ -14,17 +14,22 @@ import UIKit.UIGestureRecognizerSubclass
 final class EraserWayRecorder: UIGestureRecognizer {
     /// The most ways kept (many quick touches with no rest between them): the oldest goes.
     static let limit = 32
+    /// How long after its settle wait (s) a lifted touch's way still stands for a change PencilKit has not told of, with the eraser in
+    /// hand: the next touch may be down by then. Measured in the simulator, the change comes 1 to 65 ms after the lift.
+    static let lateness: TimeInterval = 3
 
     /// The canvas (its content is the paper times its zoom).
     weak var canvas: UIScrollView?
     /// Whether a touch of this type erases now (the tool is the eraser, and this type writes).
     var erases: (UITouch.TouchType) -> Bool = { _ in false }
+    /// Seconds that only go forward (the tests pin it).
+    var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
 
     private struct Trace {
         var touch: ObjectIdentifier?
         var way = EraserWay()
-        /// The settle wait after its lift is over.
-        var settled = false
+        /// When the settle wait after its lift was over.
+        var settledAt: TimeInterval?
     }
 
     private var traces: [Trace] = []
@@ -50,10 +55,11 @@ final class EraserWayRecorder: UIGestureRecognizer {
     }
 
     /// The settle wait is over and what the canvas held was taken: a lifted touch has nothing more to say — except with the eraser
-    /// still in hand (`eraser`), when nothing was erased or PencilKit is late (a heavy page): until the next touch.
+    /// still in hand (`eraser`), when nothing was erased or PencilKit is late (a heavy page): until a touch `lateness` later.
     func settled(eraser: Bool) {
         if eraser {
-            for i in traces.indices where traces[i].touch == nil { traces[i].settled = true }
+            let now = uptime()
+            for i in traces.indices where traces[i].touch == nil && traces[i].settledAt == nil { traces[i].settledAt = now }
         } else {
             forgetLifted()
         }
@@ -63,7 +69,8 @@ final class EraserWayRecorder: UIGestureRecognizer {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesBegan(touches, with: event)
-        traces.removeAll { $0.settled }
+        let oldest = uptime() - Self.lateness
+        traces.removeAll { $0.settledAt.map { $0 <= oldest } ?? false }
         for touch in touches where down[ObjectIdentifier(touch)] == nil {
             down[ObjectIdentifier(touch)] = touch.type
         }

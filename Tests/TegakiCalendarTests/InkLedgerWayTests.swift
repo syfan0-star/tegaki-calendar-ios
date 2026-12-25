@@ -7,7 +7,8 @@ import XCTest
 /// 1.7 (the wide erase): the ledger's guard against removals nobody asked for (docs/M7C_CONTRACT.md §3.4 (b), §3.16) when it is
 /// told where the eraser went (`applyCanvasChange(_:allowRemovals:ways:)`). PencilKit hands over what one touch erased in ONE
 /// change after the lift (measured: up to 208 lines), so a wide sweep was refused by its number alone and every line came back
-/// 0.3 s later. Now a line the eraser came to goes, however many, and the old rule is asked of the others alone.
+/// 0.3 s later. Now a line the eraser came to goes, however many. A line it did not come to goes only when the old rule would
+/// have let the whole change go; else it is refused, and stays refused until the drawing is built.
 /// The window, the ids and the times are those of `InkLedgerSpanTests` (its helpers are private there); nothing waits.
 @MainActor
 final class InkLedgerWayTests: XCTestCase {
@@ -92,6 +93,14 @@ final class InkLedgerWayTests: XCTestCase {
             way.add(stroke.paperPoints(cellOrigin: cell.origin)[2], reach: reach)
         }
         return way
+    }
+
+    /// Those of `ids` the way came to, as `EraserWay` tells it.
+    private func reached(_ ids: [String], by way: EraserWay, in ledger: InkLedger) -> [String] {
+        ids.filter { id in
+            guard let stroke = ledger.page.strokes[id], let cell = ledger.layout.cells[stroke.cell] else { return false }
+            return way.passes(stroke.paperPoints(cellOrigin: cell.origin), half: 1.75)
+        }
     }
 
     private func pen(at origin: CGPoint) -> PKStroke {
@@ -180,8 +189,10 @@ final class InkLedgerWayTests: XCTestCase {
     // MARK: Some on the way, some not
 
     /// All 100 lines of a page are lost, the eraser came to the first two rows (40): those 40 go (tombstones, journal, one ↶), the
-    /// other 60 are refused, stay live and come back with the rebuilt drawing. With 19 off the way the old rule lets them go too.
-    /// Fails if a way let the whole change through, or if the lines off it held the swept ones back.
+    /// other 60 are refused, stay live and come back with the rebuilt drawing. 19 off the way beside the 40 are refused too: the
+    /// limits count the 59. 10 beside 39 (49 of 100, what the old rule lets go) go with them.
+    /// Fails if a way let the whole change through, if the lines off it held the swept ones back, or if the limits counted only the
+    /// lines off the way.
     func testOnlyTheLinesOffTheWayAreRefused() {
         let ledger = joinedLedger([crowdedPage(weekA, count: 100)])
         let lost = ids(0..<100, on: weekA), swept = Array(lost[0..<40])
@@ -195,10 +206,86 @@ final class InkLedgerWayTests: XCTestCase {
         XCTAssertEqual(ledger.undo()?.strokes.count, 100)
         XCTAssertFalse(ledger.canUndo)
 
+        let some = joinedLedger([crowdedPage(weekA, count: 100)])
+        let part = some.applyCanvasChange(erasing(Array(lost[0..<59]), from: some), ways: [way(over: swept, in: some)])
+        XCTAssertEqual(Set(part.removedIds), Set(swept), "19 off the way")
+        XCTAssertEqual(Set(part.refusedRemovals), Set(lost[40..<59]), "19 off the way")
+
         let few = joinedLedger([crowdedPage(weekA, count: 100)])
-        let taken = few.applyCanvasChange(erasing(Array(lost[0..<59]), from: few), ways: [way(over: swept, in: few)])
-        XCTAssertFalse(taken.needsRebuild, "19 off the way")
-        XCTAssertEqual(taken.removedIds.count, 59)
+        let taken = few.applyCanvasChange(erasing(Array(lost[0..<39] + lost[60..<70]), from: few), ways: [way(over: Array(lost[0..<39]), in: few)])
+        XCTAssertFalse(taken.needsRebuild, "10 off the way, 49 in all")
+        XCTAssertEqual(taken.removedIds.count, 49)
+    }
+
+    /// The canvas comes back empty (a mix-up) while the eraser went over the first 5, 10 … 95 lines of a page of 100: no line the
+    /// eraser did not come to goes, however few are left of them.
+    /// Fails if the limits counted only the lines off the way (48 of them and fewer would go).
+    func testTheRestOfAnEmptiedPageStays() {
+        for count in stride(from: 5, through: 95, by: 5) {
+            let ledger = joinedLedger([crowdedPage(weekA, count: 100)])
+            let all = ids(0..<100, on: weekA), went = way(over: Array(all[0..<count]), in: ledger)
+            let on = Set(reached(all, by: went, in: ledger))
+            XCTAssertTrue(on.isSuperset(of: all[0..<count]), "\(count)")
+            let change = ledger.applyCanvasChange(erasing(all, from: ledger), ways: [went])
+            XCTAssertEqual(Set(change.removedIds), on, "\(count)")
+            XCTAssertEqual(Set(change.refusedRemovals), Set(all).subtracting(on), "\(count)")
+        }
+    }
+
+    /// 150 changes made at random (three pages of 10 to 129, 0 to 39 and 0 to 29 lines, all or two thirds of them lost, a way of any
+    /// length on the first page) beside a ledger that knows no way, the rule before 1.7: what that one lets go goes; of what it
+    /// refuses exactly the lines the eraser came to.
+    /// Fails if any line the old rule kept went without the eraser at it.
+    func testNeverWeakerThanTheOldRule() {
+        var seed = UInt64(17)
+        func random(_ n: Int) -> Int {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int((seed >> 33) % UInt64(n))
+        }
+        var refused = 0
+        for round in 0..<150 {
+            let a = 10 + random(120), b = random(40), c = random(30)
+            let pages = [crowdedPage(weekA, count: a), crowdedPage(weekB, count: b), crowdedPage(weekC, count: c)]
+            let new = joinedLedger(pages), old = joinedLedger(pages)
+            let all = ids(0..<a, on: weekA) + ids(0..<b, on: weekB) + ids(0..<c, on: weekC)
+            let lost = random(2) == 0 ? all : all.filter { _ in random(3) > 0 }
+            guard !lost.isEmpty else { continue }
+            let went = way(over: Array(all[0..<(1 + random(a))]), in: new)
+            let on = Set(reached(lost, by: went, in: new))
+            let before = old.applyCanvasChange(erasing(lost, from: old))
+            let after = new.applyCanvasChange(erasing(lost, from: new), ways: [went])
+            let expected = before.needsRebuild ? on : Set(lost)
+            if before.needsRebuild { refused += 1 }
+            let name = "round \(round): \(a) \(b) \(c), \(lost.count) lost, \(expected.count) to go"
+            XCTAssertEqual(Set(after.removedIds), expected, name)
+            XCTAssertEqual(Set(after.refusedRemovals), Set(lost).subtracting(expected), name)
+        }
+        XCTAssertGreaterThan(refused, 50, "changes the old rule refuses are among them")
+    }
+
+    /// 60 swept lines of one page go, 15 of the next (which nobody touched) are refused. The canvas still lacks the 15 when it is
+    /// asked again before the drawing is built: with the ways, with none, with a touch over their place meanwhile, with a new pen
+    /// line. They are refused each time. Once the drawing is built they are lines like all others.
+    /// Fails if the second asking counted the 15 alone (they are fewer than the limits), or if a touch where they are not shown
+    /// counted as having erased them.
+    func testWhatWasRefusedStaysRefusedUntilTheDrawingIsBuilt() {
+        let ledger = joinedLedger([crowdedPage(weekA, count: 60), crowdedPage(weekB, count: 15)])
+        let swept = ids(0..<60, on: weekA), beside = ids(0..<15, on: weekB)
+        let canvas = erasing(swept + beside, from: ledger), ways = [way(over: swept, in: ledger)], over = way(over: beside, in: ledger)
+        XCTAssertEqual(Set(ledger.applyCanvasChange(canvas, ways: ways).removedIds), Set(swept))
+        for (name, known) in [("the same ways", ways), ("no way", []), ("a touch over them", ways + [over])] {
+            let again = ledger.applyCanvasChange(canvas, ways: known)
+            XCTAssertTrue(again.isEmpty, name)
+            XCTAssertEqual(Set(again.refusedRemovals), Set(beside), name)
+        }
+        let written = ledger.applyCanvasChange(PKDrawing(strokes: canvas.strokes + [pen(at: CGPoint(x: 1400 + 500, y: 800))]), ways: [over])
+        XCTAssertEqual(written.added.count, 1)
+        XCTAssertEqual(written.removedIds, [])
+        XCTAssertEqual(Set(written.refusedRemovals), Set(beside))
+        XCTAssertEqual(ledger.page.liveStrokeCount, 16)
+
+        let shown = erasing(beside, from: ledger) // builds the drawing: the 15 are on the canvas again
+        XCTAssertEqual(ledger.applyCanvasChange(shown, ways: [over]).removedIds.count, 15)
     }
 
     /// A mix-up (the case the guard is for): the canvas lost all of the next page although the eraser was only on this one. The

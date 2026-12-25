@@ -21,6 +21,7 @@ final class InkCanvasEraserWayTests: XCTestCase {
     private var rigs: [Rig] = []
 
     private let nov16 = DayKey(year: 2026, month: 11, day: 16)
+    private let w1109 = "w-2026-11-09"
     private let w1116 = "w-2026-11-16"
     private let w1123 = "w-2026-11-23"
     private let pen = CanvasTool.ink(InkPresets.defaultPen)
@@ -235,17 +236,82 @@ final class InkCanvasEraserWayTests: XCTestCase {
         XCTAssertEqual(rig.session.page(w1123)?.liveStrokeCount, 40)
     }
 
-    /// PencilKit is late (a heavy page): the change comes after the settle wait, with the eraser still in hand. The way is still
-    /// known. After the next touch began it is not.
+    /// The canvas comes back empty after a sweep (a mix-up). Nothing goes that the eraser did not come to: the other 40 of a week of
+    /// 100 lines, or the 15 and 19 of the light weeks beside a week swept clean — fewer lines than the limits, each time. Not when the
+    /// change comes, and not when the settle wait's end asks once more before the drawing is built, or the page is left at once.
+    /// Fails if the limits counted only the lines off the way, or if the refused lines were asked about anew.
+    func testAnEmptiedCanvasTakesOnlyTheSweptLines() async throws {
+        let light = ids(0..<15, on: w1109) + ids(0..<19, on: w1123)
+        // Of the 100, the row under the swept ones lies at the edge of the reach: it stays on the canvas.
+        for (counts, swept, off, stay) in [([0, 100, 0], ids(0..<50, on: w1116), ids(60..<100, on: w1116), [0, 50, 0]),
+                                           ([15, 60, 19], ids(0..<60, on: w1116), light, [15, 0, 19])] {
+            for leaving in [false, true] {
+                let name = "\(counts) leaving \(leaving)", weeks = [w1109, w1116, w1123]
+                let rig = try await rig(zip(weeks, counts).map { crowded($0, count: $1) })
+                begin(rig)
+                try sweep(swept, on: rig)
+                lose(swept + off, on: rig)
+                XCTAssertEqual(rig.live, stay.reduce(0, +), name)
+                if !leaving {
+                    end(rig)
+                    XCTAssertEqual(rig.canvas.drawing.strokes.count, stay.reduce(0, +), name)
+                    await settle()
+                }
+                rig.coordinator.detach()
+                rigs.removeLast()
+                XCTAssertEqual(rig.session.saveAll(), [], name)
+                XCTAssertEqual(weeks.map { bed.store.load($0).liveStrokeCount }, stay, name)
+                for week in weeks { try bed.store.save(.empty(pageId: week)) }
+                await bed.engine.waitUntilIdle()
+            }
+        }
+    }
+
+    /// Lines were refused and are not shown for the moment; the next touch comes before the drawing is built and goes over their
+    /// place. It can have erased none of them.
+    /// Fails if a refused line on the second touch's way counted as swept.
+    func testASecondTouchBeforeTheRebuild() async throws {
+        let rig = try await rig([crowded(w1116, count: 40), crowded(w1123, count: 100)])
+        begin(rig)
+        try sweep(ids(0..<40, on: w1116), on: rig)
+        lose(ids(0..<40, on: w1116) + ids(0..<100, on: w1123), on: rig)
+        XCTAssertEqual(rig.live, 100)
+        rig.coordinator.canvasViewDidEndUsingTool(rig.canvas)
+        begin(rig)
+        try sweep(ids(0..<30, on: w1123), on: rig)
+        rig.coordinator.canvasViewDrawingDidChange(rig.canvas)
+        XCTAssertEqual(rig.canvas.drawing.strokes.count, 0, "not rebuilt under the pen")
+        end(rig)
+        await settle()
+        XCTAssertEqual(rig.live, 100)
+        XCTAssertEqual(rig.canvas.drawing.strokes.count, 100)
+    }
+
+    /// PencilKit is late (a heavy page): the change comes after the settle wait, with the eraser still in hand, and even when the next
+    /// touch is down. The way is still known; `lateness` after the settle wait the next touch ends it.
+    /// Fails if the next touch ended a way at once (60 of 100 lines would come back).
     func testALateChangeStillCounts() async throws {
-        let rig = try await rig([crowded(w1116, count: 60)])
+        let rig = try await rig([crowded(w1116, count: 130)])
+        var now: TimeInterval = 1000
+        rig.recorder.uptime = { now }
         begin(rig)
         try sweep(ids(0..<30, on: w1116), on: rig)
         end(rig)
         lose(ids(0..<30, on: w1116), on: rig)
-        XCTAssertEqual(rig.live, 30)
-        try sweep([ids(59..<60, on: w1116)[0]], on: rig)
-        XCTAssertEqual(rig.recorder.ways.count, 1, "only the new touch's")
+        XCTAssertEqual(rig.live, 100)
+
+        now += EraserWayRecorder.lateness
+        begin(rig)
+        try sweep(ids(30..<90, on: w1116), on: rig)
+        XCTAssertEqual(rig.recorder.ways.count, 1, "the first touch's is over")
+        end(rig)
+        now += EraserWayRecorder.lateness - 0.1
+        let next = StandInTouch(.pencil, on: rig.canvas)
+        rig.recorder.touchesBegan([next], with: event(next, [rig.content(try place(ids(129..<130, on: w1116)[0], rig))]))
+        begin(rig)
+        XCTAssertEqual(rig.recorder.ways.count, 2)
+        lose(ids(30..<90, on: w1116), on: rig)
+        XCTAssertEqual(rig.live, 40)
     }
 
     /// The person leaves the page before PencilKit told: `detach` takes what the canvas lost with the ways, and the page is saved
@@ -397,7 +463,7 @@ final class InkCanvasEraserWayTests: XCTestCase {
     // MARK: When a way is over
 
     /// A lifted touch's way is over with a new line of the pen, with a drawing built from the ledger, with the settle wait when
-    /// the eraser is no longer in hand, and with the next touch after the settle wait; a touch still down keeps its own.
+    /// the eraser is no longer in hand, and with the next touch some time after the settle wait; a touch still down keeps its own.
     /// So a line written where the eraser went a moment ago is not lost to an old way.
     func testWhenALiftedTouchsWayIsOver() async throws {
         let rig = try await rig([crowded(w1116, count: 40)])
@@ -429,11 +495,14 @@ final class InkCanvasEraserWayTests: XCTestCase {
         update(rig, undoTrigger: 1)
         XCTAssertTrue(rig.recorder.ways.isEmpty, "↶ rebuilt the drawing")
 
-        // The settle wait with the pen in hand; and with the eraser, then the next touch.
+        // The settle wait with the pen in hand; and with the eraser, then a later touch.
+        var now: TimeInterval = 1000
+        rig.recorder.uptime = { now }
         begin(rig)
         try sweep([all[10]], on: rig)
         end(rig)
         XCTAssertEqual(rig.recorder.ways.count, 1, "the eraser is still in hand: PencilKit may be late")
+        now += EraserWayRecorder.lateness
         let down = StandInTouch(.pencil, on: rig.canvas)
         rig.recorder.touchesBegan([down], with: event(down, [rig.content(g)]))
         XCTAssertEqual(rig.recorder.ways.count, 1, "the next touch's only")

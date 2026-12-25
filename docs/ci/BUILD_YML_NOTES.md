@@ -470,7 +470,7 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # changed that file, each with its row (the value at d06097c: cbb0c4b34454…; the table is the truth); only the name
       # changes here, the shasum line stays.
       # 1.7 (the wide erase; the way of docs/R1_4_1_CONTRACT.md §5.4): rows 1 (Ink/InkCanvasView.swift) and 2
-      # (Ink/InkLedger.swift) re-based in the commit that changed the two files; every changed line is in docs/R1_7.md.
+      # (Ink/InkLedger.swift) re-based in the commits that changed them; every changed line is in docs/R1_7.md.
       # Only the name changes here, the shasum line stays; 20 rows as before.
 ```
 
