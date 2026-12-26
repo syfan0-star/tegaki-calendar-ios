@@ -1,5 +1,3 @@
-• Le righe “Inizio” e “Fine” delle schermate per creare e modificare gli eventi ora funzionano come nell’app Calendario integrata. Toccando una data o un orario, subito sotto quella riga si apre un calendario o una rotella per l’orario. Se tocca un altro pulsante, si passa direttamente a quello, e se tocca di nuovo lo stesso pulsante, si chiude. Come prima, i minuti si scelgono di 1 in 1. Anche la data di “Fine ripetizione” si sceglie allo stesso modo.
-• Se la fine è prima dell’inizio, la data e l’orario di “Fine” appaiono barrati. Se poi tocca “Salva”, compare un avviso in rosso e non viene salvato nulla.
-• Il calendario ora inizia la settimana secondo l’impostazione “Primo giorno della settimana”. “Tutto il giorno” ora si trova sotto “Fine”.
+• Abbiamo corretto un problema per cui, duplicando un evento o modificando la ripetizione a partire da un evento successivo della serie, sparivano gli avvisi dell’evento originale o degli eventi precedenti.
 
 Le traduzioni sono state fatte con l’IA e non sono ancora state riviste da madrelingua. La preghiamo di segnalarci gli errori.

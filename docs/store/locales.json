@@ -15,7 +15,7 @@
       "keywordMarksNote": "iCloud は 1.0 から ja のキーワードにあり、5 回の審査を通った。本人の決定で残す（docs/M7B.md「Connect への入力」、R1_2_1_STORE.md）",
       "nameWords": ["てがき", "カレンダー", "予定", "手書き", "手帳"],
       "writer": "A",
-      "whatsnewSource": "1.6.1: ja の 3 つの点を D2 で書き、同じ字を docs/R1_6_1_CONTRACT.md §7.2 に写した（2026-12-22、枝 r161-w-d2。「開始」「終了」が純正の「カレンダー」と同じ形（押すと行のすぐ下に暦か時刻の輪・1 つだけ・同じボタンで閉じる・分は 1 分ずつのまま・繰り返しの「終わり」の日付も）・終わりが前なら「終了」に取り消し線、「保存」で赤い字・暦の週の始まりが設定の「週の始まり」に、「終日」は「終了」の下。K-8 の句は無い（契約 0n-22）。source-ja は同じ 3 つの点 → 空の行 → 1.5.1 と同じ訳についての 1 行。docs/store/README.md の「新機能の文の組み立て」）。前の版の記録は git の履歴（1.6 の物は 14e51da の locales.json）"
+      "whatsnewSource": "1.6.2: ja の 1 つの点（予定の複製と、途中の回からの繰り返しの変更で、元の予定や前の回の通知が消える不具合の直し。2026-12-26、枝 r162。docs/R1_6_2.md §5）。source-ja は同じ 1 つの点 → 空の行 → 1.6.1 と同じ訳についての 1 行。前の版の記録は git の履歴（1.6.1 の物は cc2f08c の locales.json）"
     },
     {
       "code": "en-US",
@@ -26,7 +26,7 @@
       "storefronts": "米国",
       "nameLine": 2,
       "writer": "A",
-      "whatsnewSource": "1.6.1: en-US の 3 つの点を D2 で書き、同じ字を docs/R1_6_1_CONTRACT.md §7.2 に写した（訳ではなく元の字。2026-12-22、枝 r161-w-d2。ラベルの Starts・Ends・All-day・End Repeat・Save・Week Starts On はアプリの en の字で、1.6 と同じく引用符なし。最後は 1.5.1 と同じ訳についての 1 行）。前の版の記録は git の履歴（1.6 の物は 14e51da の locales.json）"
+      "whatsnewSource": "source-ja/whatsnew.txt"
     },
     {
       "code": "en-GB",
