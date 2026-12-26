@@ -1,0 +1,432 @@
+# 1.7 D1c: the tests the mutations of r17-q-m1-e must fail (docs/R1_7_CONTRACT.md section 5.7; never merged).
+# A PREDICTION, written before any run of this branch in CI (section 5.7: the table is written before the run).
+# Written 2026-12-26 JST from local runs only; the run decides.
+#
+# Base: r17 7b73a271 (D1; its full run 51867898238 is green: 2,061 unit tests in 172 classes, 1,663 of them in the 142
+# classes of the quick lane, 412 Kit tests, KitChecks 43,506 checks). This branch is the base and two commits: (1) the
+# 56 patches of group e (64 lines in 20 files, each replaced by one line of its own, and rows 1 and 2 of
+# tools/compat10/DATA_1_1.sha256), (2) this table. Nothing else differs from the base; build.yml is the base's.
+# Rows 1 and 2 of DATA_1_1: RE-1, 6, 7, 8, 9, 10, 13 and 14 change the two frozen files Ink/InkCanvasView.swift and
+# Ink/InkLedger.swift. The two rows hold this tree's own values, or the step "Data code frozen" would stop the job
+# before any test runs (as 1.4.3's MZ1). The other 18 rows are the base's.
+#
+# Rows: 108, one per test.
+# The app's side: 95 different tests of the app must fail: EraserWayTests 4, EventCalendarMoveTests 15,
+# EventDateRowsTests 1, EventDateWiringTests 1, InkCanvasEraserWayTests 16, InkLedgerWayTests 11,
+# ItemAccessibilityTests 1, ItemGateTests 2, ItemHitTests 3, ItemShotTests 1, ItemSpanTests 2, ItemUpdatedAtTests 6,
+# ItemViewWiringTests 1, ItemWiringTests 1, LabelSheetTests 5, PaperItemDragControllerTests 25. Tests that run: 1,663
+# tests (the 142 classes of the quick lane); every other one passes.
+# The Kit's side: exactly 13 failures: 4 tests of swift test and 9 FAIL lines of KitChecks; KitChecks does not stop.
+# They are the rows of the Kit whose third column does not begin with "NOT REACHED".
+#
+# Rows that cannot be reached on this branch's tree: none.
+# Mutations with no test of their own on this tree: RI-45 (RI-19 fails the same test, at an earlier line) and RI-47
+# (RI-44: no dot is removed at all). RE-2 and RE-15 are not in this group: RE-1 hides RE-2, and RE-15 replaces RE-1's
+# line; they were run one by one.
+#
+# Steps expected to go red (build.yml, job "Build and test (iOS Simulator)"):
+# - "Run KitChecks (macOS)" and "Test TegakiKit (macOS)" fail, but both have continue-on-error on r17-q-m1*, so GitHub
+#   shows them green and the job goes on. They are read from the log, never from the colour. The three steps "... the
+#   Kit writes (after a failed KitChecks)" do not run (failure() is false).
+# - "Run unit tests on the simulator": red (exit 65), and with it the job. The steps after it are skipped, but for
+#   those with always().
+# - Every step before the unit tests is green: Frozen 1.0 copy, Localization lint, Age range isolation, The hinge
+#   tests' mark, The idiom watch, Data code frozen and the other frozen steps, the project, Build for the iOS
+#   Simulator, Weak link, Localized bundle check (from the first to "1.7 fixtures frozen" all were run on this tree on
+#   2026-12-26: green). A red one there means that no test ran: nothing is proved, and the reading stops.
+# - No other job runs on this branch (compat only on r17-q-m1).
+#
+# The reading rule (section 5.7): the failing tests must be exactly the rows, the app's side and the Kit's side each.
+# One more or one fewer stops the reading; the lead decides, and the reason is written in docs/R1_7.md. A "NOT
+# REACHED" row that does not fail is not one fewer; if it does fail, it is one more. A test not named here is not put
+# down to chance, also when it is one of those that Mac Catalyst cannot judge (0q-103). A test failed by more than one
+# mutation does not tell which one failed it. KitChecks has one row per FAIL line it prints ("KitChecks: <check>") and
+# "KitChecks (stops)" when it ends on a fatal error. The first line and the number of lines in the third column are a
+# help, not part of the rule.
+#
+# How measured (local only): the app's rows on the iPhone 17 simulator (iOS 27.2, ja), 2026-12-25, on 7c444e94, whose
+# Sources, TegakiKit, Tests and tools are the same git trees as the base's: the whole unit suite but
+# StoreKitSessionTests: exactly the 95 rows of the app failed. StoreKitSessionTests (8 tests, not in the quick lane)
+# was never run with a mutation. CI runs these tests on the 13-inch iPad simulator, so they were run on an iPad Pro 13
+# simulator (iOS 27.2, ja) too, 2026-12-26: this branch's tree, the 16 classes with a row (254 tests): exactly the 95
+# rows of the app failed. The Kit's rows: swift test and KitChecks on the same TegakiKit tree (53aad08d), 2026-12-23,
+# each patch alone and this branch's Kit tree (RI-1 is the only patch of this group in TegakiKit): the failures are
+# exactly the reached rows.
+#
+# Columns: the test; the mutations of the group that fail it, each alone; where it fails on the group's tree (the
+# lowest failing line, file:line of the test file, and how many lines); the contract's row it proves; notes (each
+# single run's lowest line and number of lines, and the side: Kit (swift test), KitChecks, app (Catalyst) or app
+# (simulator); the line numbers there are those of the tree of that run).
+#
+# ======== the mutations: the words, the place, then the text as git diff -U0 gives it ("-" the base's line, "+" this branch's) ========
+# -- group e (56 mutations) --
+#   RI-1  (group e) PaperItemEdit.add does not raise updatedAt (the raise call of add taken out)
+#          TegakiKit/Sources/InkModel/PaperItem.swift:264
+#            -        raise(&out, from: page, now: now)
+#            +        // MUTATION RI-1
+#   RI-2  (group e) OnePageSession.applyRemote does not raise updatedAt when the items change (.raisedForItems taken
+#          out)
+#          Sources/TegakiCalendar/Span/OnePageSession.swift:172
+#            -            .raisedForItems(from: slot.page, now: InkPage.itemClock(clock()))
+#            +            // MUTATION RI-2
+#   RI-7  (group e) ItemHit.target (both forms): the item before the event
+#          Sources/TegakiCalendar/Views/ItemHit.swift:30
+#            -        if let event { return .event(event) }
+#            +        if let found = top(at: point, items: items, layout: layout) { return .item(id: found.item.id, kind: found.item.kind, rect: found.rect) }; if let event { return .event(event) } // MUTATION RI-7
+#          Sources/TegakiCalendar/Views/ItemHit.swift:72
+#            -        if let event { return .event(event) }
+#            +        if let found = top(at: point, in: placed) { return .item(id: found.item.id, kind: found.item.kind, rect: found.rect) }; if let event { return .event(event) } // MUTATION RI-7
+#   RI-17 (group e) PaperItemDragController: read only stops no paste (pastePress's two gates and beginPaste's)
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:1053
+#            -            guard !readOnly else {
+#            +            guard true else { // MUTATION RI-17
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:1059
+#            -        var press = PasteMenuLogic.press(kind: frame.layout.kind, canEdit: !readOnly, room: readOnly ? 0 : pasteRoom())
+#            +        var press = PasteMenuLogic.press(kind: frame.layout.kind, canEdit: true, room: pasteRoom()) // MUTATION RI-17
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:1333
+#            -        guard !readOnly else {
+#            +        guard true else { // MUTATION RI-17
+#   RI-18 (group e) PaperItemCanvas: the items are not put into the canvas's eventSpoken
+#          Sources/TegakiCalendar/Views/PaperItemCanvas.swift:150
+#            -            canvas.eventSpoken = eventSpoken + PaperItemAccessibilityHook.spokenItems(items.placements(), readOnly: wiring.readOnly)
+#            +            canvas.eventSpoken = eventSpoken // MUTATION RI-18
+#   RI-19 (group e) ItemHit.leavesPage is false for an item (the screen's closure unchanged)
+#          Sources/TegakiCalendar/Views/ItemHit.swift:38
+#            -        return true
+#            +        return false // MUTATION RI-19
+#   RI-26 (group e) PaperItemDragController.canUndo ignores the ink after the item (↶ still puts the item back)
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:1417
+#            -        return frame.inkCount == inkCount && clock.now.timeIntervalSince(frame.createdAt) < Self.undoLifetime
+#            +        return clock.now.timeIntervalSince(frame.createdAt) < Self.undoLifetime // MUTATION RI-26
+#   RI-28 (group e) SpanSession.applyLocalItemEdit makes the item edit on the window's page (window.ledgerPage, so the
+#          file takes the SpanLedger SPI import) and keeps it in the window (window.with(ledgerPage:)), not in the owner
+#          page's slot
+#          Sources/TegakiCalendar/Span/SpanSession.swift:4
+#            -import InkModel
+#            +@_spi(SpanLedger) import InkModel // MUTATION RI-28 (the window's page is SPI)
+#          Sources/TegakiCalendar/Span/SpanSession.swift:1182-1184
+#            -        let edited = edit(slot.page)
+#            -        guard edited.pageId == pageId, edited != slot.page else { return nil }
+#            -        slot.page = edited
+#            +        let edited = edit(window.ledgerPage) // MUTATION RI-28
+#            +        guard edited != window.ledgerPage else { return nil } // MUTATION RI-28
+#            +        window = window.with(ledgerPage: edited) // MUTATION RI-28
+#   RI-35 (group e) PasteMenuButton.swift gets a line with PHPhotoLibrary.requestAuthorization
+#          Sources/TegakiCalendar/Views/PasteMenuButton.swift:5
+#            -
+#            +private func mutationAsksForThePhotos() { PHPhotoLibrary.requestAuthorization(for: .readWrite) { _ in } } // MUTATION RI-35
+#   RI-44 (group e) the dot of the tap that opened an item stays on the page (settle removes nothing).
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:756
+#            -            out.remove(ids: gone, at: Int(now))
+#            +            // MUTATION RI-44: the tap's dot stays
+#   RI-45 (group e) the canvas erases the dot of a tap on an item also while the finger writes
+#          (PaperItemRouting.tapLeavesPage is true on every item): the canvas's erase is one more step of its undo.
+#          Sources/TegakiCalendar/Views/PaperItemCanvas.swift:71
+#            -            return onItem && inkWait == nil
+#            +            return onItem // MUTATION RI-45: the canvas erases the dot, a step of its undo
+#   RI-46 (group e) a stroke longer than a dot opens the item too (settle does not stop at writing).
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:760
+#            -        if writing { return }
+#            +        // MUTATION RI-46: writing opens the item too
+#   RI-47 (group e) every small stroke of this device near the tap and of the last 1.5 s goes, not one dot for each tap
+#          (the person's own writing is lost).
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:799
+#            -                if (dx * dx + dy * dy).squareRoot() <= reach, Int64(stroke.t) >= tap.dotSince { dots.append((id, stroke.t)) }
+#            +                if (dx * dx + dy * dy).squareRoot() <= reach { dots.append((id, stroke.t)) } // MUTATION RI-47: however old
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:804
+#            -        return (dots.sorted { ($0.t, $0.id) > ($1.t, $1.id) }.prefix(tap.touches).map(\.id), writing)
+#            +        return (dots.map(\.id), writing) // MUTATION RI-47: every dot, not one for each touch
+#   RI-48 (group e) the lifted item's old place is not given (liftedFrom is nil: no cover on the place it was lifted
+#          from).
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:440
+#            -        guard lifted else { return nil }
+#            +        guard false, lifted else { return nil } // MUTATION RI-48: no cover
+#   RD-24 (group e) EventDateSight.missing: every row that reported its place counts as in sight, wherever it is.
+#          Sources/TegakiCalendar/Views/EventDateRows.swift:238
+#            -            guard let row = rows[id], row.minY >= room.minY, row.maxY <= room.maxY else {
+#            +            guard rows[id] == nil else { // MUTATION RD-24
+#   RD-25 (group e) a settling scroll goes to all its rows again, also to those in sight (1.6.1 as it goes out).
+#          Sources/TegakiCalendar/Views/EventEditorSheet.swift:700
+#            -            let ids = field.map { sight.now.missing(ids, open: $0) } ?? ids
+#            +            // MUTATION RD-25 (a settling scroll does not ask which rows are in sight)
+#   RD-26 (group e) the send after the form's report does not wait for the list's layout pass (reportDelay 0).
+#          Sources/TegakiCalendar/Views/EventDateRows.swift:141
+#            -    static let reportDelay: TimeInterval = 0.05
+#            +    static let reportDelay: TimeInterval = 0 // MUTATION RD-26
+#   RD-27 (group e) in a window too low for the rows and the editor both rows count, so their sends push each other out.
+#          Sources/TegakiCalendar/Views/EventDateRows.swift:239
+#            -                return needed <= room.height || id == ids.last
+#            +                return true // MUTATION RD-27
+#   RI-73 (group e) a press of the paste button during an import opens the menu again.
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:1060
+#            -        if press == .menu, importHeld { press = .refuse(.importing) }
+#            +        if press == .menu, importHeld, false { press = .refuse(.importing) } // MUTATION RI-73
+#   RI-74 (group e) a sheet that never came up is never asked for again and never let go.
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:862
+#            -        guard let id = presentation?.id else { return }
+#            +        guard let id = presentation?.id, wait < 0 else { return } // MUTATION RI-74
+#   RI-75 (group e) the ring of a chosen item is drawn while the label sheet is up (the controller does not say that a sheet is
+#          on the screen).
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:839
+#            -        if sheetOnScreen != id { sheetOnScreen = id }
+#            +        // MUTATION RI-75: the sheet is not told
+#   RI-81 (group e) the menu of an item stays after the 10 s of its selection.
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:1745
+#            -            self.hideMenu()
+#            +            // MUTATION RI-81: the menu stays
+#   RI-82 (group e) the menu and the selection of an item stay when the paper has carried it off the screen.
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:1760
+#            -        } else if seenItem == shown.0, active == nil, presentation == nil, sheetOnScreen == nil {
+#            +        } else if seenItem == "", active == nil, presentation == nil, sheetOnScreen == nil { // MUTATION RI-82
+#   RI-83 (group e) a photo that was refused because the page changed is kept, and goes to iCloud.
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:1130
+#            -                    controller.importer.letGo([imported])
+#            +                    controller.importer.keep([imported]) // MUTATION RI-83
+#   RI-84 (group e) the sign at the bottom stands 48 pt over the notice there, however high that one is.
+#          Sources/TegakiCalendar/Views/PaperItemHooks.swift:317
+#            -        toast == nil ? 0 : max(0, height) + gap
+#            +        toast == nil ? 0 : 48 // MUTATION RI-84
+#   RI-85 (group e) the colours of the label sheet are 64 pt wide at every text size: their names are broken.
+#          Sources/TegakiCalendar/Views/LabelSheet.swift:106
+#            -        return max(54, widest.rounded(.up) + 4)
+#            +        return widest < 0 ? 0 : 64 // MUTATION RI-85
+#   RI-86 (group e) the letters of a size button shrink to 70 % at most: 「Grande」 does not fit in one line at AX5.
+#          Sources/TegakiCalendar/Views/LabelSheet.swift:141
+#            -    static let sizeButtonShrink: CGFloat = 0.5
+#            +    static let sizeButtonShrink: CGFloat = 0.7 // MUTATION RI-86
+#   RE-1  (group e) InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)
+#          Sources/TegakiCalendar/Ink/InkLedger.swift:397
+#            -            let swept = ways.isEmpty ? [] : Set(removed.filter { !heldBack.contains($0.id) && reached($0, by: ways) }.map(\.id))
+#            +            let swept = Set<String>()   // MUTATION RE-1
+#   RE-3  (group e) EraserWay.passes: only the ends of each piece of a line are asked, not the path between them
+#          Sources/TegakiCalendar/Ink/EraserWay.swift:107
+#            -                let steps = max(1, Int(((dx * dx + dy * dy).squareRoot() / side).rounded(.up)))
+#            +                let steps = 1   // MUTATION RE-3
+#   RE-4  (group e) EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)
+#          Sources/TegakiCalendar/Ink/EraserWayRecorder.swift:126
+#            -                return CGPoint(x: place.x / zoom, y: place.y / zoom)
+#            +                return place   // MUTATION RE-4
+#   RE-5  (group e) EraserWayRecorder.note: only the touch of the event, not its coalesced samples
+#          Sources/TegakiCalendar/Ink/EraserWayRecorder.swift:122
+#            -            let samples = event.coalescedTouches(for: touch) ?? [touch], reach = EraserWay.reach(zoom: zoom)
+#            +            let samples = [touch], reach = EraserWay.reach(zoom: zoom)   // MUTATION RE-5
+#   RE-6  (group e) InkCanvasView applyBandDrawing: a written line does not end the ways of the lifted touches
+#          Sources/TegakiCalendar/Ink/InkCanvasView.swift:4003
+#            -        if !change.added.isEmpty { spanState?.eraserWay.forgetLifted() }
+#            +        // no ways are forgotten here   // MUTATION RE-6
+#   RE-7  (group e) InkCanvasView detachSpan: leaving at once asks the ledger without the ways
+#          Sources/TegakiCalendar/Ink/InkCanvasView.swift:3239
+#            -            let change = ledger.applyCanvasChange(canvas.drawing, allowRemovals: parent.tool.isEraser || touchBeganWithEraser, ways: state.eraserWay.ways)
+#            +            let change = ledger.applyCanvasChange(canvas.drawing, allowRemovals: parent.tool.isEraser || touchBeganWithEraser)   // MUTATION RE-7
+#   RE-8  (group e) InkCanvasView attachSpan: a touch that does not write (a finger that scrolls) lays a way too
+#          Sources/TegakiCalendar/Ink/InkCanvasView.swift:3218
+#            -        state.eraserWay.erases = { [weak self] type in self.map { $0.parent.tool.isEraser && !$0.parent.readOnly && $0.writes(type) } ?? false }
+#            +        state.eraserWay.erases = { [weak self] _ in self.map { $0.parent.tool.isEraser && !$0.parent.readOnly } ?? false }   // MUTATION RE-8
+#   RE-9  (group e) InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger
+#          Sources/TegakiCalendar/Ink/InkCanvasView.swift:4001
+#            -                                              ways: spanState?.eraserWay.ways ?? [])
+#            +                                              ways: [])   // MUTATION RE-9
+#   RE-10 (group e) InkLedger.applyCanvasChange: one refused line holds the swept ones back
+#          Sources/TegakiCalendar/Ink/InkLedger.swift:403
+#            -                removedIds.removeAll { !swept.contains($0) }
+#            +                removedIds = []   // MUTATION RE-10
+#   RE-11 (group e) EraserWayRecorder.note: a way ends when the tool changes under its touch
+#          Sources/TegakiCalendar/Ink/EraserWayRecorder.swift:116
+#            -            guard index != nil || erases(type) else { continue }
+#            +            guard erases(type) else { continue }   // MUTATION RE-11
+#   RE-12 (group e) EraserWay.mark: half of the reach only
+#          Sources/TegakiCalendar/Ink/EraserWay.swift:65
+#            -        let near = reach + side * 0.75
+#            +        let near = reach / 2   // MUTATION RE-12
+#   RE-13 (group e) InkLedger.applyCanvasChange: the limits count the lines off the way alone (the first form of the mending)
+#          Sources/TegakiCalendar/Ink/InkLedger.swift:400
+#            -                || (removesTooMany(removed) && (swept.isEmpty || asked.contains { page.isLive($0) })) {
+#            +                || removesTooMany(removed.filter { !swept.contains($0.id) }) {   // MUTATION RE-13
+#   RE-14 (group e) InkLedger.applyCanvasChange: a refused line is not held back until the drawing is built
+#          Sources/TegakiCalendar/Ink/InkLedger.swift:402
+#            -                heldBack.formUnion(asked)
+#            +                // nothing is held back   // MUTATION RE-14
+#   RE-16 (group e) EraserWayRecorder.touchesBegan: the next touch ends a settled way at once
+#          Sources/TegakiCalendar/Ink/EraserWayRecorder.swift:78
+#            -        traces.removeAll { $0.settledAt.map { $0 <= oldest } ?? false }
+#            +        traces.removeAll { $0.settledAt != nil || oldest < 0 }   // MUTATION RE-16
+#   RE-17 (group e) EraserWayRecorder.note: the straight way PencilKit takes over a busy moment is not recorded
+#          Sources/TegakiCalendar/Ink/EraserWayRecorder.swift:130
+#            -            if samples.count > 1, let before = traces[index!].at { traces[index!].way.join(before, place, reach: reach) }
+#            +            // the straight way from the event before is left out   // MUTATION RE-17
+#   CM-1  (group e) EventKitService.runMove: a series is not moved alone first; its calendar and the other fields go to EventKit
+#          in one save (EventKit then tears the series in two)
+#          Sources/TegakiCalendar/Calendar/EventCalendarMove.swift:188
+#            -                try writer.save(event, span: .futureEvents, commit: others == nil)
+#            +                if others == nil { try writer.save(event, span: .futureEvents, commit: true) } // MUTATION CM-1
+#   CM-2  (group e) EventKitService.runMove: a refused move of a series does not reset the store (the placed calendar stays
+#          there and the next save of any event commits it)
+#          Sources/TegakiCalendar/Calendar/EventCalendarMove.swift:197
+#            -                writer.reset()
+#            +                event.rollback() // MUTATION CM-2
+#   CM-3  (group e) EventCalendarRule.isLocked: an invitation from someone else can be given another calendar
+#          Sources/TegakiCalendar/Calendar/EventCalendarMove.swift:31
+#            -        case .readOnly, .invitation, .attendees: return true
+#            +        case .readOnly, .attendees: return true // MUTATION CM-3
+#          Sources/TegakiCalendar/Calendar/EventCalendarMove.swift:32
+#            -        case .open, .detached: return false
+#            +        case .open, .detached, .invitation: return false // MUTATION CM-3
+#   CM-4  (group e) RecurrenceScopeKind.with: the calendar alone of a repeating event is asked with "this occurrence only" and
+#          "later ones"
+#          Sources/TegakiCalendar/Views/RecurrenceScopeDialog.swift:42
+#            -        case (.save, .only): return .calendar
+#            +        case (.save, .only): return .calendarAndMore // MUTATION CM-4
+#   CM-5  (group e) EventCalendarRule.refusal: a series goes to another account together with other fields
+#          Sources/TegakiCalendar/Calendar/EventCalendarMove.swift:74
+#            -        if recurring, !sameAccount, move == .withOthers { return .account }
+#            +        if recurring, sameAccount, move == .withOthers { return nil } // MUTATION CM-5
+#   CM-6  (group e) EventEditorForm.calendarMove: a save with the event's own calendar counts as a move
+#          Sources/TegakiCalendar/Views/EventEditorForm.swift:262
+#            -        guard let opened, opened.calendarId != calendarId else { return .keep }
+#            +        guard let opened else { return .keep } // MUTATION CM-6
+#   CM-7  (group e) EventEditorForm.calendarMove: the calendar alone is written together with the fields (a trimmed note then
+#          tears a series)
+#          Sources/TegakiCalendar/Views/EventEditorForm.swift:263
+#            -        return fields(calendarId: opened.calendarId) == opened ? .only : .withOthers
+#            +        return .withOthers // MUTATION CM-7
+#   CM-8  (group e) EventStoreModel.update: the new calendar is never written (1.6.1's way)
+#          Sources/TegakiCalendar/Calendar/EventStoreModel.swift:284
+#            -        if draft.calendarMove == .keep {
+#            +        if draft.calendarMove != .withOthers || draft.calendarMove == .withOthers { // MUTATION CM-8
+#   CM-9  (group e) EventKitService.splitWrite: a new repeat from a later occurrence with a new calendar leaves both parts in
+#          the old calendar (measured on the simulator's store before the correction)
+#          Sources/TegakiCalendar/Calendar/EventKitService.swift:400
+#            -            if let target { try Self.placeSplit(master: item, newEvent: newEvent, in: target, writer: StoreSplitWriter(store: store)) }
+#            +            _ = target // MUTATION CM-9
+#   CM-10 (group e) EventKitService.updateMoving: a series is handed on as one event (its calendar and the other fields go to
+#          EventKit in one save: torn in two)
+#          Sources/TegakiCalendar/Calendar/EventCalendarMove.swift:148
+#            -                try Self.runMove(item, to: target, series: recurring, others: fields, writer: StoreSplitWriter(store: store))
+#            +                try Self.runMove(item, to: target, series: false, others: fields, writer: StoreSplitWriter(store: store)) // MUTATION CM-10
+#   CM-11 (group e) EventKitService.updateMoving: every calendar counts as one of the same account (a series goes to another one
+#          in two steps)
+#          Sources/TegakiCalendar/Calendar/EventCalendarMove.swift:129
+#            -        let sameAccount = from.source?.sourceIdentifier == target.source?.sourceIdentifier
+#            +        let sameAccount = true // MUTATION CM-11
+#   CM-12 (group e) EventEditorForm.draft: a series that would go to another account with other fields is refused only after the
+#          question
+#          Sources/TegakiCalendar/Views/EventEditorForm.swift:231
+#            -        if move == .withOthers, calendarsAlone.contains(calendarId) { return .failure(.calendarAlone) }
+#            +        _ = calendarsAlone // MUTATION CM-12
+#   CM-13 (group e) EventEditorSheet: the red text of a refused save stays out of sight
+#          Sources/TegakiCalendar/Views/EventEditorSheet.swift:332
+#            -                    .onChange(of: refusals) { scroll([.footerError], anchor: nil, proxy) }
+#            +                    .onChange(of: refusals) { } // MUTATION CM-13
+#   CM-14 (group e) EventEditorSheet: back from the list the row of the calendar may be out of sight
+#          Sources/TegakiCalendar/Views/EventEditorSheet.swift:331
+#            -                    .onAppear { cameBackWithCalendar(proxy) }
+#            +                    .onAppear { } // MUTATION CM-14
+#
+EraserWayTests.testDots	RE-12	fails at EraserWayTests.swift:123 first (1 line(s) in all)	section 5.7 RE-12 (EraserWay.mark: half of the reach only)	RE-12 alone: EraserWayTests.swift:123 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EraserWayTests.testNothingNearIsMissedAndNothingFarIsTaken	RE-3 RE-12	fails at EraserWayTests.swift:99 first (699 line(s) in all)	section 5.7 RE-3 (EraserWay.passes: only the ends of each piece of a line are asked, not the path between them); RE-12 (EraserWay.mark: half of the reach only)	RE-3 alone: EraserWayTests.swift:99 first (7 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-12 alone: EraserWayTests.swift:99 first (381 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EraserWayTests.testOneStraightPass	RE-3 RE-12	fails at EraserWayTests.swift:36 first (5 line(s) in all)	section 5.7 RE-3 (EraserWay.passes: only the ends of each piece of a line are asked, not the path between them); RE-12 (EraserWay.mark: half of the reach only)	RE-3 alone: EraserWayTests.swift:36 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-12 alone: EraserWayTests.swift:37 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EraserWayTests.testTheReachMayChangeOnTheWay	RE-12	fails at EraserWayTests.swift:150 first (2 line(s) in all)	section 5.7 RE-12 (EraserWay.mark: half of the reach only)	RE-12 alone: EraserWayTests.swift:150 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testALockedEventHasItsOwnCalendarOnly	CM-3	fails at EventCalendarMoveTests.swift:184 first (2 line(s) in all)	section 5.7 CM-3 (EventCalendarRule.isLocked: an invitation from someone else can be given another calendar)	CM-3 alone: EventCalendarMoveTests.swift:184 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testARefusedSeriesIsReset	CM-1 CM-2	fails at EventCalendarMoveTests.swift:333 first (4 line(s) in all)	section 5.7 CM-1 (EventKitService.runMove: a series is not moved alone first; its calendar and the other fields go to EventKit in one save (EventKit then tears the series in two)); CM-2 (EventKitService.runMove: a refused move of a series does not reset the store (the placed calendar stays there and the next save of any event commits it))	CM-1 alone: EventCalendarMoveTests.swift:333 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; CM-2 alone: EventCalendarMoveTests.swift:337 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testASeriesMovesWholeBeforeTheOtherFieldsAreWritten	CM-1	fails at EventCalendarMoveTests.swift:298 first (2 line(s) in all)	section 5.7 CM-1 (EventKitService.runMove: a series is not moved alone first; its calendar and the other fields go to EventKit in one save (EventKit then tears the series in two))	CM-1 alone: EventCalendarMoveTests.swift:298 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testASplitPlacesTheCalendarItself	CM-9	fails at EventCalendarMoveTests.swift:379 first (1 line(s) in all)	section 5.7 CM-9 (EventKitService.splitWrite: a new repeat from a later occurrence with a new calendar leaves both parts in the old calendar (measured on the simulator's store before the correction))	CM-9 alone: EventCalendarMoveTests.swift:379 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testAnotherAccountTakesTheCalendarAlone	CM-6 CM-7 CM-12	fails at EventCalendarMoveTests.swift:148 first (3 line(s) in all)	section 5.7 CM-6 (EventEditorForm.calendarMove: a save with the event's own calendar counts as a move); CM-7 (EventEditorForm.calendarMove: the calendar alone is written together with the fields (a trimmed note then tears a series)); CM-12 (EventEditorForm.draft: a series that would go to another account with other fields is refused only after the question)	CM-6 alone: EventCalendarMoveTests.swift:152 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; CM-7 alone: EventCalendarMoveTests.swift:148 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; CM-12 alone: EventCalendarMoveTests.swift:150 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testAnyOtherFieldIsTold	CM-6	fails at EventCalendarMoveTests.swift:107 first (7 line(s) in all)	section 5.7 CM-6 (EventEditorForm.calendarMove: a save with the event's own calendar counts as a move)	CM-6 alone: EventCalendarMoveTests.swift:107 first (7 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testTheCalendarAloneIsNotCheckedLikeTheFields	CM-6 CM-7	fails at EventCalendarMoveTests.swift:114 first (1 line(s) in all)	section 5.7 CM-6 (EventEditorForm.calendarMove: a save with the event's own calendar counts as a move); CM-7 (EventEditorForm.calendarMove: the calendar alone is written together with the fields (a trimmed note then tears a series))	CM-6 alone: EventCalendarMoveTests.swift:117 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; CM-7 alone: EventCalendarMoveTests.swift:114 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testTheCalendarAloneIsTold	CM-7	fails at EventCalendarMoveTests.swift:78 first (4 line(s) in all)	section 5.7 CM-7 (EventEditorForm.calendarMove: the calendar alone is written together with the fields (a trimmed note then tears a series))	CM-7 alone: EventCalendarMoveTests.swift:78 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testTheChecksComeBeforeTheWrite	CM-11	fails at EventCalendarMoveTests.swift:620 first (2 line(s) in all)	section 5.7 CM-11 (EventKitService.updateMoving: every calendar counts as one of the same account (a series goes to another one in two steps))	CM-11 alone: EventCalendarMoveTests.swift:620 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testTheNewWayIsTakenOnlyForAMove	CM-8	fails at EventCalendarMoveTests.swift:635 first (1 line(s) in all)	section 5.7 CM-8 (EventStoreModel.update: the new calendar is never written (1.6.1's way))	CM-8 alone: EventCalendarMoveTests.swift:635 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testTheQuestionOfASeries	CM-4	fails at EventCalendarMoveTests.swift:217 first (1 line(s) in all)	section 5.7 CM-4 (RecurrenceScopeKind.with: the calendar alone of a repeating event is asked with "this occurrence only" and "later ones")	CM-4 alone: EventCalendarMoveTests.swift:217 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testTheRefusals	CM-3 CM-5	fails at EventCalendarMoveTests.swift:249 first (2 line(s) in all)	section 5.7 CM-3 (EventCalendarRule.isLocked: an invitation from someone else can be given another calendar); CM-5 (EventCalendarRule.refusal: a series goes to another account together with other fields)	CM-3 alone: EventCalendarMoveTests.swift:252 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; CM-5 alone: EventCalendarMoveTests.swift:249 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testTheSameCalendarIsKept	CM-6	fails at EventCalendarMoveTests.swift:70 first (2 line(s) in all)	section 5.7 CM-6 (EventEditorForm.calendarMove: a save with the event's own calendar counts as a move)	CM-6 alone: EventCalendarMoveTests.swift:70 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testTheSheetShowsWhatChanged	CM-13 CM-14	fails at EventCalendarMoveTests.swift:592 first (2 line(s) in all)	section 5.7 CM-13 (EventEditorSheet: the red text of a refused save stays out of sight); CM-14 (EventEditorSheet: back from the list the row of the calendar may be out of sight)	CM-13 alone: EventCalendarMoveTests.swift:592 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; CM-14 alone: EventCalendarMoveTests.swift:593 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testUpdateMovingHandsOnWhatItRead	CM-10 CM-11	fails at EventCalendarMoveTests.swift:585 first (1 line(s) in all)	section 5.7 CM-10 (EventKitService.updateMoving: a series is handed on as one event (its calendar and the other fields go to EventKit in one save: torn in two)); CM-11 (EventKitService.updateMoving: every calendar counts as one of the same account (a series goes to another one in two steps))	CM-10 alone: EventCalendarMoveTests.swift:585 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; CM-11 alone: EventCalendarMoveTests.swift:585 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventDateRowsTests.testASettlingScrollIsSentOnlyToRowsOutOfSight	RD-24 RD-26 RD-27	fails at EventDateRowsTests.swift:253 first (16 line(s) in all)	section 5.7 RD-24; section 5.7 RD-26; section 5.7 RD-27	RD-24 alone: EventDateRowsTests.swift:253 first (13 line(s) in all); RD-26 alone: EventDateRowsTests.swift:299 first (1 line(s) in all); RD-27 alone: EventDateRowsTests.swift:291 first (3 line(s) in all) [app (Catalyst)]
+EventDateWiringTests.testTheClosersAndTheScrollAreWired	RD-25	fails at EventDateWiringTests.swift:221 first (2 line(s) in all)	section 5.7 RD-25	RD-25 alone: EventDateWiringTests.swift:221 first (2 line(s) in all) [app (Catalyst)]
+InkCanvasEraserWayTests.testALateChangeStillCounts	RE-1 RE-4 RE-5 RE-9 RE-16	fails at InkCanvasEraserWayTests.swift:312 first (2 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger); RE-16 (EraserWayRecorder.touchesBegan: the next touch ends a settled way at once)	RE-1 alone: InkCanvasEraserWayTests.swift:314 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:314 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:314 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:314 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-16 alone: InkCanvasEraserWayTests.swift:312 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testASecondTouchBeforeTheRebuild	RE-1 RE-4 RE-5 RE-9 RE-10 RE-14	fails at InkCanvasEraserWayTests.swift:278 first (3 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back); RE-14 (InkLedger.applyCanvasChange: a refused line is not held back until the drawing is built); RE-15 (InkLedger.applyCanvasChange: a refused line may count as swept by the next touch)	RE-1 alone: InkCanvasEraserWayTests.swift:278 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:278 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:278 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:278 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkCanvasEraserWayTests.swift:278 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-14 alone: InkCanvasEraserWayTests.swift:286 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testASweepOverPhotosWhileOneMoreComes	RE-1 RE-4 RE-5 RE-9	fails at InkCanvasEraserWayTests.swift:371 first (6 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); section 5.7 RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); section 5.7 RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); section 5.7 RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger)	RE-1 alone: InkCanvasEraserWayTests.swift:371 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:371 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:371 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:371 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testAWideSweepStaysGone	RE-1 RE-4 RE-5 RE-9	fails at InkCanvasEraserWayTests.swift:202 first (15 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger)	RE-1 alone: InkCanvasEraserWayTests.swift:202 first (15 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:202 first (15 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:202 first (15 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:202 first (15 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testAnEmptiedCanvasTakesOnlyTheSweptLines	RE-1 RE-4 RE-5 RE-9 RE-10 RE-13 RE-14	fails at InkCanvasEraserWayTests.swift:254 first (10 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back); RE-13 (InkLedger.applyCanvasChange: the limits count the lines off the way alone (the first form of the mending)); RE-14 (InkLedger.applyCanvasChange: a refused line is not held back until the drawing is built)	RE-1 alone: InkCanvasEraserWayTests.swift:254 first (10 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:254 first (10 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:254 first (10 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:254 first (10 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkCanvasEraserWayTests.swift:254 first (10 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-13 alone: InkCanvasEraserWayTests.swift:254 first (10 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-14 alone: InkCanvasEraserWayTests.swift:254 first (5 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testEveryCoalescedPointCounts	RE-1 RE-4 RE-5 RE-9	fails at InkCanvasEraserWayTests.swift:435 first (1 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger)	RE-1 alone: InkCanvasEraserWayTests.swift:435 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:435 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:435 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:435 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testLeavingAtOnceKeepsTheSweep	RE-1 RE-4 RE-5 RE-7	fails at InkCanvasEraserWayTests.swift:328 first (1 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-7 (InkCanvasView detachSpan: leaving at once asks the ledger without the ways)	RE-1 alone: InkCanvasEraserWayTests.swift:328 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:328 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:328 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-7 alone: InkCanvasEraserWayTests.swift:328 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testNoMoreWaysThanTheLimit	RE-4	fails at InkCanvasEraserWayTests.swift:611 first (1 line(s) in all)	section 5.7 RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper))	RE-4 alone: InkCanvasEraserWayTests.swift:611 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testOnlyATouchThatErasesLaysAWay	RE-8	fails at InkCanvasEraserWayTests.swift:495 first (1 line(s) in all)	section 5.7 RE-8 (InkCanvasView attachSpan: a touch that does not write (a finger that scrolls) lays a way too)	RE-8 alone: InkCanvasEraserWayTests.swift:495 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testTheFirstAndTheLastPointCount	RE-4	fails at InkCanvasEraserWayTests.swift:474 first (2 line(s) in all)	section 5.7 RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper))	RE-4 alone: InkCanvasEraserWayTests.swift:474 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testTheToolChangesUnderTheTouch	RE-1 RE-4 RE-5 RE-9 RE-11	fails at InkCanvasEraserWayTests.swift:514 first (3 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger); RE-11 (EraserWayRecorder.note: a way ends when the tool changes under its touch)	RE-1 alone: InkCanvasEraserWayTests.swift:514 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:514 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:514 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:514 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-11 alone: InkCanvasEraserWayTests.swift:514 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testTheWayIsOnThePaper	RE-4 RE-5	fails at InkCanvasEraserWayTests.swift:407 first (102 line(s) in all)	section 5.7 RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples)	RE-4 alone: InkCanvasEraserWayTests.swift:407 first (81 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:407 first (40 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testTwoTouchesAndACancelledOne	RE-1 RE-4 RE-5 RE-9	fails at InkCanvasEraserWayTests.swift:546 first (2 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger)	RE-1 alone: InkCanvasEraserWayTests.swift:546 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:546 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:546 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:546 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testWhatWasNotSweptComesBack	RE-1 RE-4 RE-5 RE-9 RE-10	fails at InkCanvasEraserWayTests.swift:232 first (3 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back)	RE-1 alone: InkCanvasEraserWayTests.swift:232 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:232 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:232 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:232 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkCanvasEraserWayTests.swift:232 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testWhenALiftedTouchsWayIsOver	RE-6	fails at InkCanvasEraserWayTests.swift:573 first (1 line(s) in all)	section 5.7 RE-6 (InkCanvasView applyBandDrawing: a written line does not end the ways of the lifted touches)	RE-6 alone: InkCanvasEraserWayTests.swift:111 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testWherePencilKitGoesStraightOverABusyMomentCounts	RE-1 RE-4 RE-5 RE-9 RE-10 RE-13 RE-14 RE-17	fails at InkCanvasEraserWayTests.swift:462 first (4 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back); RE-13 (InkLedger.applyCanvasChange: the limits count the lines off the way alone (the first form of the mending)); RE-14 (InkLedger.applyCanvasChange: a refused line is not held back until the drawing is built); RE-17 (EraserWayRecorder.note: the straight way PencilKit takes over a busy moment is not recorded)	RE-1 alone: InkCanvasEraserWayTests.swift:462 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:462 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:462 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:462 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkCanvasEraserWayTests.swift:462 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-13 alone: InkCanvasEraserWayTests.swift:462 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-14 alone: InkCanvasEraserWayTests.swift:462 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-17 alone: InkCanvasEraserWayTests.swift:462 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testALineErasedElsewhereOnTheWay	RE-1	fails at InkLedgerWayTests.swift:363 first (7 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole))	RE-1 alone: InkLedgerWayTests.swift:363 first (7 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testAPageThatVanishedIsRefusedWhole	RE-1 RE-10	fails at InkLedgerWayTests.swift:300 first (4 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back)	RE-1 alone: InkLedgerWayTests.swift:300 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkLedgerWayTests.swift:300 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testASweepGoesHoweverManyLinesItHas	RE-1	fails at InkLedgerWayTests.swift:144 first (77 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole))	RE-1 alone: InkLedgerWayTests.swift:144 first (77 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testASweepOverTwoPages	RE-1	fails at InkLedgerWayTests.swift:311 first (5 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole))	RE-1 alone: InkLedgerWayTests.swift:311 first (5 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testEachLineNeedsOneOfTheWays	RE-1	fails at InkLedgerWayTests.swift:324 first (1 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole))	RE-1 alone: InkLedgerWayTests.swift:324 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testNeverWeakerThanTheOldRule	RE-1 RE-10 RE-13	fails at InkLedgerWayTests.swift:260 first (272 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back); RE-13 (InkLedger.applyCanvasChange: the limits count the lines off the way alone (the first form of the mending))	RE-1 alone: InkLedgerWayTests.swift:260 first (272 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkLedgerWayTests.swift:260 first (136 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-13 alone: InkLedgerWayTests.swift:260 first (78 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testOnlyTheLinesOffTheWayAreRefused	RE-1 RE-10 RE-13	fails at InkLedgerWayTests.swift:201 first (8 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back); RE-13 (InkLedger.applyCanvasChange: the limits count the lines off the way alone (the first form of the mending))	RE-1 alone: InkLedgerWayTests.swift:201 first (8 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkLedgerWayTests.swift:201 first (6 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-13 alone: InkLedgerWayTests.swift:211 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testSweptLinesGoWhateverTheToolIsByNow	RE-1 RE-10	fails at InkLedgerWayTests.swift:338 first (2 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back)	RE-1 alone: InkLedgerWayTests.swift:338 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkLedgerWayTests.swift:338 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testTheRestOfAnEmptiedPageStays	RE-1 RE-10 RE-13	fails at InkLedgerWayTests.swift:230 first (38 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back); RE-13 (InkLedger.applyCanvasChange: the limits count the lines off the way alone (the first form of the mending))	RE-1 alone: InkLedgerWayTests.swift:230 first (38 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkLedgerWayTests.swift:230 first (19 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-13 alone: InkLedgerWayTests.swift:230 first (22 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testTheSavedPageIsTheLassos	RE-1	fails at InkLedgerWayTests.swift:417 first (5 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole))	RE-1 alone: InkLedgerWayTests.swift:417 first (5 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testWhatWasRefusedStaysRefusedUntilTheDrawingIsBuilt	RE-1 RE-10 RE-13 RE-14	fails at InkLedgerWayTests.swift:275 first (6 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back); RE-13 (InkLedger.applyCanvasChange: the limits count the lines off the way alone (the first form of the mending)); RE-14 (InkLedger.applyCanvasChange: a refused line is not held back until the drawing is built); RE-15 (InkLedger.applyCanvasChange: a refused line may count as swept by the next touch)	RE-1 alone: InkLedgerWayTests.swift:275 first (6 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkLedgerWayTests.swift:275 first (5 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-13 alone: InkLedgerWayTests.swift:275 first (7 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-14 alone: InkLedgerWayTests.swift:278 first (7 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+ItemAccessibilityTests.testTheScreenPutsTheItemsIntoEventSpoken	RI-18	fails at ItemAccessibilityTests.swift:215 first (1 line(s) in all)	section 5.7 RI-18	RI-18 alone: ItemAccessibilityTests.swift:215 first (1 line(s) in all) [app (Catalyst)]
+ItemGateTests.testEveryPasteAsksForThePurchaseAndWritesNothing	RI-17	fails at ItemGateTests.swift:48 first (6 line(s) in all)	section 5.7 RI-17	RI-17 alone: ItemGateTests.swift:48 first (6 line(s) in all) [app (Catalyst)]
+ItemGateTests.testReadOnlyWithNoPageUnderThePaperStillAsks	RI-17	fails at ItemGateTests.swift:68 first (2 line(s) in all)	section 5.7 RI-17	RI-17 alone: ItemGateTests.swift:68 first (2 line(s) in all) [app (Catalyst)]
+ItemHitTests.testAnEventWinsOverAnItemThenTheItemThenNothing	RI-7	fails at ItemHitTests.swift:66 first (2 line(s) in all)	section 5.7 RI-7	RI-7 alone: ItemHitTests.swift:66 first (2 line(s) in all) [app (Catalyst)]
+ItemHitTests.testLeavesPageIsTrueForAnItemAndNilOtherwise	RI-19	fails at ItemHitTests.swift:172 first (3 line(s) in all)	section 5.7 RI-19	RI-19 alone: ItemHitTests.swift:172 first (3 line(s) in all) [app (Catalyst)]
+ItemHitTests.testTheCanvasHitKeepsTheTargetsOrder	RI-7	fails at ItemHitTests.swift:135 first (1 line(s) in all)	section 5.7 RI-7	RI-7 alone: ItemHitTests.swift:135 first (1 line(s) in all) [app (Catalyst)]
+ItemShotTests.testWithoutTheArgumentTheDemoPagesAreUnchanged	RI-1	fails at ItemShotTests.swift:170 first (3 line(s) in all)	section 5.7 RI-1 (edition 7, the measured set: ItemShotTests.swift:170: the demo page with items must have a later updatedAt than the plain one)	RI-1 alone: ItemShotTests.swift:170 first (3 line(s) in all) [app (Catalyst)]
+ItemSpanTests.testJoinedEditsChangeOnlyTheOwnerPage	RI-28	fails at ItemSpanTests.swift:105 first (3 line(s) in all)	section 5.7 RI-28	RI-28 alone: ItemSpanTests.swift:105 first (3 line(s) in all) [app (Catalyst)]
+ItemSpanTests.testScreenPathsOnBothPaths	RI-28	fails at ItemSpanTests.swift:177 first (1 line(s) in all)	section 5.7 RI-28	RI-28 alone: ItemSpanTests.swift:177 first (1 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testJoinedMoveThenAStrokeKeepsOnlyTheCopy	RI-28	fails at ItemUpdatedAtTests.swift:235 first (3 line(s) in all)	section 5.7 RI-28 (edition 7, the measured set: the joined paste or move is made on the window's page only, never on the owner page's slot, so the slot (what the stroke saves) has no item)	RI-28 alone: ItemUpdatedAtTests.swift:235 first (3 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testJoinedPasteOnAPageAnHourAheadThenAStrokeKeepsThePhoto	RI-1 RI-28	fails at ItemUpdatedAtTests.swift:257 first (2 line(s) in all)	section 5.7 RI-1; section 5.7 RI-28 (edition 7, the measured set: the joined paste or move is made on the window's page only, never on the owner page's slot, so the slot (what the stroke saves) has no item)	RI-1 alone: ItemUpdatedAtTests.swift:257 first (1 line(s) in all); RI-28 alone: ItemUpdatedAtTests.swift:261 first (1 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testJoinedPasteThenAStrokeKeepsThePhoto	RI-1 RI-28	fails at ItemUpdatedAtTests.swift:193 first (3 line(s) in all)	section 5.7 RI-1; section 5.7 RI-28 (edition 7, the measured set: the joined paste or move is made on the window's page only, never on the owner page's slot, so the slot (what the stroke saves) has no item)	RI-1 alone: ItemUpdatedAtTests.swift:193 first (1 line(s) in all); RI-28 alone: ItemUpdatedAtTests.swift:198 first (2 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testOnePagePasteOnAPageAnHourAheadThenAStrokeKeepsThePhoto	RI-1	fails at ItemUpdatedAtTests.swift:159 first (2 line(s) in all)	section 5.7 RI-1	RI-1 alone: ItemUpdatedAtTests.swift:159 first (2 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testOnePagePasteThenAStrokeKeepsThePhoto	RI-1	fails at ItemUpdatedAtTests.swift:116 first (1 line(s) in all)	section 5.7 RI-1	RI-1 alone: ItemUpdatedAtTests.swift:116 first (1 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testOnePagePhotoFromADeviceBehindThenAStrokeKeepsIt	RI-2	fails at ItemUpdatedAtTests.swift:131 first (2 line(s) in all)	section 5.7 RI-2	RI-2 alone: ItemUpdatedAtTests.swift:131 first (2 line(s) in all) [app (Catalyst)]
+ItemViewWiringTests.testTheAppNeverAsksForThePhotoLibrary	RI-35	fails at ItemViewWiringTests.swift:88 first (2 line(s) in all)	section 5.7 RI-35	RI-35 alone: ItemViewWiringTests.swift:88 first (2 line(s) in all) [app (Catalyst)]
+ItemWiringTests.testNothingAsksForThePhotoLibrary	RI-35	fails at ItemWiringTests.swift:532 first (2 line(s) in all)	section 5.7 RI-35	RI-35 alone: ItemWiringTests.swift:524 first (2 line(s) in all) [app (Catalyst)]
+KitChecks: compat-span-17: d-2028-02-14.items.json is what the maker writes	RI-1	a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: d-2028-02-16.cap.json is what the maker writes	RI-1	a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: m1-2028-02.items.json is what the maker writes	RI-1	a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: m1-2028-02.sunday-memo.json is what the maker writes	RI-1	a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: m1-2028-03.future.json is what the maker writes	RI-1	a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: w-2028-02-06.items-sunday.json is what the maker writes	RI-1	a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: w-2028-02-07.items.json is what the maker writes	RI-1	a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+KitChecks: items: add raises updatedAt to now	RI-1	a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+KitChecks: items: on a page whose updatedAt is ahead of now, add still raises it by 1 (RI-34, 0q-54)	RI-1	a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+LabelSheetTests.testASheetRefusedByUIKitComesAllTheSame	RI-74 RI-75	fails at LabelSheetTests.swift:51 first (1 line(s) in all)	section 5.7 RI-74 (the fix round before D1: a sheet that never came up is never asked for again and never let go); section 5.7 RI-75 (the fix round before D1: the ring of a chosen item is drawn while the label sheet is up (the controller does not say that a sheet is on the screen))	RI-74 alone: LabelSheetTests.swift:51 first (1 line(s) in all) [app (simulator)]; RI-75 alone: LabelSheetTests.swift:51 first (1 line(s) in all) [app (simulator)]
+LabelSheetTests.testAfterTheMenuHasGoneTheSheetComesAtOnce	RI-75	fails at LabelSheetTests.swift:92 first (4 line(s) in all)	section 5.7 RI-75 (the fix round before D1: the ring of a chosen item is drawn while the label sheet is up (the controller does not say that a sheet is on the screen))	RI-75 alone: LabelSheetTests.swift:92 first (4 line(s) in all) [app (simulator)]
+LabelSheetTests.testNoColoursNameIsBroken	RI-85	fails at LabelSheetTests.swift:185 first (83 line(s) in all)	section 5.7 RI-85 (the fix round before D1: the colours of the label sheet are 64 pt wide at every text size: their names are broken)	RI-85 on its group's tree: LabelSheetTests.swift:185 first (83 line(s) in all) [app (simulator)]
+LabelSheetTests.testNoSizesNameIsBroken	RI-86	fails at LabelSheetTests.swift:314 first (7 line(s) in all)	section 5.7 RI-86 (the fix round before D1: the letters of a size button shrink to 70 % at most: 「Grande」 does not fit in one line at AX5)	RI-86 on its group's tree: LabelSheetTests.swift:314 first (7 line(s) in all) [app (simulator)]
+LabelSheetTests.testTheLabelSheetComesHoweverTheMenuCloses	RI-74 RI-75	fails at LabelSheetTests.swift:72 first (4 line(s) in all)	section 5.7 RI-74 (the fix round before D1: a sheet that never came up is never asked for again and never let go); section 5.7 RI-75 (the fix round before D1: the ring of a chosen item is drawn while the label sheet is up (the controller does not say that a sheet is on the screen))	RI-74 alone: LabelSheetTests.swift:72 first (4 line(s) in all) [app (simulator)]; RI-75 alone: LabelSheetTests.swift:72 first (4 line(s) in all) [app (simulator)]
+PaperItemDragControllerTests.testADotOfALetterOverAnItemStays	RI-46	fails at PaperItemDragControllerTests.swift:682 first (1 line(s) in all)	section 5.7 RI-46	RI-46 alone: PaperItemDragControllerTests.swift:583 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testAPasteThatIsRefusedKeepsNothing	RI-83	fails at PaperItemDragControllerTests.swift:1137 first (4 line(s) in all)	section 5.7 RI-83 (the fix round before D1: a photo that was refused because the page changed is kept, and goes to iCloud)	RI-83 alone: PaperItemDragControllerTests.swift:1137 first (4 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testAPressDuringAnImportSaysSoAndNoPasteIsLost	RI-73	fails at PaperItemDragControllerTests.swift:1101 first (3 line(s) in all)	section 5.7 RI-73 (the fix round before D1: a press of the paste button during an import opens the menu again)	RI-73 alone: PaperItemDragControllerTests.swift:1031 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testASheetTakenAwayWithTheMenuComesAgain	RI-74 RI-75	fails at PaperItemDragControllerTests.swift:1363 first (2 line(s) in all)	section 5.7 RI-74 (the fix round before D1: a sheet that never came up is never asked for again and never let go); section 5.7 RI-75 (the fix round before D1: the ring of a chosen item is drawn while the label sheet is up (the controller does not say that a sheet is on the screen))	RI-74 alone: PaperItemDragControllerTests.swift:1175 first (2 line(s) in all) [app (Catalyst)]; RI-75 alone: PaperItemDragControllerTests.swift:1175 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testASheetThatNeverComesUpIsLetGo	RI-74	fails at PaperItemDragControllerTests.swift:1328 first (6 line(s) in all)	section 5.7 RI-74 (the fix round before D1: a sheet that never came up is never asked for again and never let go)	RI-74 alone: PaperItemDragControllerTests.swift:1140 first (6 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testAShortStrokeOverAnItemStaysAndOpensNothing	RI-46	fails at PaperItemDragControllerTests.swift:664 first (3 line(s) in all)	section 5.7 RI-46	RI-46 alone: PaperItemDragControllerTests.swift:565 first (3 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testATapThatOpensAnItemOnTheDayPageLeavesNoDot	RI-44	fails at PaperItemDragControllerTests.swift:639 first (3 line(s) in all)	section 5.7 RI-44	RI-44 alone: PaperItemDragControllerTests.swift:540 first (3 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testATapThatOpensAnItemTakesItsDotAwayAtOnce	RI-44	fails at PaperItemDragControllerTests.swift:652 first (2 line(s) in all)	section 5.7 RI-44	RI-44 alone: PaperItemDragControllerTests.swift:553 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testATapThatWaitsOpensNothingAfterThePersonWentOn	RI-44	fails at PaperItemDragControllerTests.swift:827 first (7 line(s) in all)	section 5.7 RI-44	RI-44 alone: PaperItemDragControllerTests.swift:728 first (7 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testATapWaitsForLateInkButNotForEver	RI-44	fails at PaperItemDragControllerTests.swift:719 first (1 line(s) in all)	section 5.7 RI-44	RI-44 alone: PaperItemDragControllerTests.swift:620 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testEveryTapTakesItsOwnDot	RI-44	fails at PaperItemDragControllerTests.swift:856 first (6 line(s) in all)	section 5.7 RI-44	RI-44 alone: PaperItemDragControllerTests.swift:757 first (6 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testInkAfterTheItemMakesUndoTheInks	RI-26	fails at PaperItemDragControllerTests.swift:472 first (2 line(s) in all)	section 5.7 RI-26	RI-26 alone: PaperItemDragControllerTests.swift:373 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testInkOfAClockThatWasAheadIsOld	RI-44	fails at PaperItemDragControllerTests.swift:808 first (1 line(s) in all)	section 5.7 RI-44	RI-44 alone: PaperItemDragControllerTests.swift:709 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testNoMenuForAnItemThatIsNotSeen	RI-82	fails at PaperItemDragControllerTests.swift:298 first (7 line(s) in all)	section 5.7 RI-82 (the fix round before D1: the menu and the selection of an item stay when the paper has carried it off the screen)	RI-82 alone: PaperItemDragControllerTests.swift:298 first (7 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testReadOnlyLiftsNothingAndAsksForThePurchase	RI-17	fails at PaperItemDragControllerTests.swift:965 first (2 line(s) in all)	section 5.7 RI-17	RI-17 alone: PaperItemDragControllerTests.swift:866 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testSmallWritingNearTheTapStays	RI-44 RI-46 RI-47	fails at PaperItemDragControllerTests.swift:752 first (5 line(s) in all)	section 5.7 RI-44; section 5.7 RI-46; section 5.7 RI-47	RI-44 alone: PaperItemDragControllerTests.swift:658 first (4 line(s) in all); RI-46 alone: PaperItemDragControllerTests.swift:653 first (1 line(s) in all); RI-47 alone: PaperItemDragControllerTests.swift:658 first (4 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheBottomSignStandsAboveTheNotice	RI-84	fails at PaperItemDragControllerTests.swift:1228 first (2 line(s) in all)	section 5.7 RI-84 (the fix round before D1: the sign at the bottom stands 48 pt over the notice there, however high that one is)	RI-84 alone: PaperItemDragControllerTests.swift:1228 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheDotAfterASlowStrokeIsWriting	RI-46	fails at PaperItemDragControllerTests.swift:793 first (1 line(s) in all)	section 5.7 RI-46	RI-46 alone: PaperItemDragControllerTests.swift:694 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheLiftedItemsOldPlaceIsKnown	RI-48	fails at PaperItemDragControllerTests.swift:935 first (2 line(s) in all)	section 5.7 RI-48	RI-48 alone: PaperItemDragControllerTests.swift:836 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheMenuGoesAfterTenSeconds	RI-81	fails at PaperItemDragControllerTests.swift:269 first (2 line(s) in all)	section 5.7 RI-81 (the fix round before D1: the menu of an item stays after the 10 s of its selection)	RI-81 alone: PaperItemDragControllerTests.swift:269 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testThePickersOwnWaitCounts	RI-73	fails at PaperItemDragControllerTests.swift:1073 first (1 line(s) in all)	section 5.7 RI-73 (the fix round before D1: a press of the paste button during an import opens the menu again)	RI-73 alone: PaperItemDragControllerTests.swift:1003 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheRingWaitsUntilTheSheetHasGone	RI-75	fails at PaperItemDragControllerTests.swift:1395 first (3 line(s) in all)	section 5.7 RI-75 (the fix round before D1: the ring of a chosen item is drawn while the label sheet is up (the controller does not say that a sheet is on the screen))	RI-75 alone: PaperItemDragControllerTests.swift:1207 first (3 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheSignGoesToTheBottomWhenItsPlaceIsNotSeen	RI-73	fails at PaperItemDragControllerTests.swift:1247 first (1 line(s) in all)	section 5.7 RI-73 (the fix round before D1: a press of the paste button during an import opens the menu again)	RI-73 alone: PaperItemDragControllerTests.swift:1059 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheTapsAndTheCanvasClosures	RI-19 RI-45	fails at PaperItemDragControllerTests.swift:569 first (1 line(s) in all)	section 5.7 RI-19 (edition 7, the measured set: PaperItemDragControllerTests.swift:470: the screen's tapLeavesPage closure calls ItemHit.leavesPage (the closure's text is unchanged, its answer is not)); section 5.7 RI-45	RI-19 alone: PaperItemDragControllerTests.swift:470 first (1 line(s) in all); RI-45 alone: PaperItemDragControllerTests.swift:480 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheTapsDotKeepsTheItemsUndo	RI-26	fails at PaperItemDragControllerTests.swift:914 first (1 line(s) in all)	section 5.7 RI-26	RI-26 alone: PaperItemDragControllerTests.swift:815 first (1 line(s) in all) [app (Catalyst)]
+PaperItemTests.testAStrokeWrittenAfterAPasteKeepsTheItem	RI-1	fails at PaperItemTests.swift:554 first (1 line(s) in all)	section 5.7 RI-1	RI-1 alone: PaperItemTests.swift:554 first (1 line(s) in all) [Kit (swift test)]
+PaperItemTests.testAddRaisesUpdatedAt	RI-1	fails at PaperItemTests.swift:236 first (2 line(s) in all)	section 5.7 RI-1	RI-1 alone: PaperItemTests.swift:236 first (2 line(s) in all) [Kit (swift test)]
+PaperItemTests.testAddRaisesUpdatedAtByOneOnAPageAheadOfTheClock	RI-1	fails at PaperItemTests.swift:243 first (2 line(s) in all)	section 5.7 RI-1	RI-1 alone: PaperItemTests.swift:243 first (2 line(s) in all) [Kit (swift test)]
+PaperItemTests.testMP3ALateClockLosesNoItem	RI-1	fails at PaperItemTests.swift:481 first (8 line(s) in all)	section 5.7 RI-1	RI-1 alone: PaperItemTests.swift:481 first (8 line(s) in all) [Kit (swift test)]
