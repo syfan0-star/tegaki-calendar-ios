@@ -8,6 +8,8 @@ import XCTest
 // so no reading found it, and 「取り消す」 answered 「ほかの所で予定が変わっていたため、変更しませんでした」.
 // The mutations it must notice: MO-1 (`move` answers the old item's id), MO-2 (the undo frame's facts keep the old item),
 // MO-3 (an edit of the same series leaves the slot).
+// And the calendar of the series, changed from such an occurrence (`EventKitService.seriesItem`): MO-4 (it is saved on the
+// occurrence's own item: EventKit gives its length, or its being all-day, to all the others).
 
 /// The store as EventKit keeps it: a moved occurrence is found under its own item's id alone.
 @MainActor
@@ -116,15 +118,33 @@ final class EventMovedOccurrenceTests: XCTestCase {
 
     /// `move` answers `idAfterSave`, after the save, and keeps the object under it.
     func testMoveAnswersTheSavedItem() throws {
-        let file = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Sources/TegakiCalendar/Calendar/EventKitService.swift")
-        let code = String(WeekMemoSpanTests.codeOnly(try String(contentsOf: file, encoding: .utf8))).split(whereSeparator: \.isWhitespace)
-            .joined(separator: " ")
+        let code = try Self.flatCode("EventKitService.swift")
         let head = "func move(eventId: String, expected: EventFacts, start: Date, end: Date) throws -> String {"
         let body = try XCTUnwrap(code.components(separatedBy: head).last?.components(separatedBy: " func ").first)
         let save = try XCTUnwrap(body.range(of: "try store.save(event, span: .thisEvent, commit: true)"), body)
         let answer = "let id = Self.idAfterSave(of: event, before: current, start: start) fetched[eventId] = nil fetched[id] = event return id }"
         XCTAssertLessThan(save.upperBound, try XCTUnwrap(body.range(of: answer), body).lowerBound)
         XCTAssertFalse(body.contains("idAfterMove"), body)
+    }
+
+    /// `updateMoving` saves the calendar on the item that has the series' rule, also when the opened occurrence is an item of its own (MO-4).
+    func testTheCalendarGoesOnTheSeriesItem() throws {
+        let code = try Self.flatCode("EventCalendarMove.swift")
+        XCTAssertTrue(code.contains("guard let item = recurring ? seriesItem(of: opened) : opened else {"))
+        let item = try XCTUnwrap(code.components(separatedBy: "func seriesItem(of opened: EKEvent) -> EKEvent? {").last?.components(separatedBy: " func placeSplit").first)
+        XCTAssertTrue(item.contains("guard opened.isDetached else { return item(opened.calendarItemIdentifier) }"), item)
+        XCTAssertTrue(item.contains("store.calendarItems(withExternalIdentifier: Self.seriesName(of: opened))"), item)
+        XCTAssertTrue(item.contains("$0.hasRecurrenceRules"), item)
+        XCTAssertTrue(try Self.text("EventCalendarMove.swift").contains(#".components(separatedBy: "/RID=")[0]"#), "it is named after its series")
+    }
+
+    private static func text(_ file: String) throws -> String {
+        let root = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        return try String(contentsOf: root.appendingPathComponent("Sources/TegakiCalendar/Calendar/" + file), encoding: .utf8)
+    }
+
+    /// The code without its comments and the text of its strings, on one line.
+    private static func flatCode(_ file: String) throws -> String {
+        String(WeekMemoSpanTests.codeOnly(try text(file))).split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 }
