@@ -1110,7 +1110,7 @@ struct PDFPageItems {
 
     /// `init(page:layout:)` with each picture waited for at its frame × `PaperItemsCPU.pdfPixelsPerPoint` on its long side
     /// (`loadImage`; `fetchBody` true: the body is fetched when it is not on this device, and offline the thumbnail comes),
-    /// then the page's JPEGs made in a task off the main thread (`pictures`: the cutting, the shrinking and up to three
+    /// then the page's JPEGs made off the main thread (`pictures`: the cutting, the shrinking and up to three
     /// JPEG passes of up to 30 photos would otherwise hold the main thread during the export). A picture that is not there
     /// stays out of `images` (its frame is drawn).
     @MainActor
@@ -1129,9 +1129,9 @@ struct PDFPageItems {
         }
         let shown = PaperItemsCPU.shown(PaperItemsCPU.placements(of: out.items, layout: layout))
         let images = out.images
-        out.pictures = await Task.detached(priority: .userInitiated) {
+        out.pictures = await PictureWork.run {
             PaperItemsCPU.pdfPictures(shown, images: images).pictures
-        }.value
+        }
         return out
     }
 }
@@ -1175,7 +1175,7 @@ enum PaperItemsCPU {
     /// `pdfPixelsPerPoint`, then written at the first of `qualities` that keeps the page within `budget` (`pageBudget`,
     /// 4.5 MB; the last quality whatever it gives). `bytes` is what the page's JPEGs weigh together and `quality` the one
     /// they were written at (0 when there is no picture). Safe off the main thread (CoreGraphics and `UIImage.jpegData`
-    /// only): `PDFPageItems.load` runs it in a task.
+    /// only): `PDFPageItems.load` runs it on `PictureWork`'s queue.
     nonisolated static func pdfPictures(_ placements: [PaperItemPlacement], images: [String: CGImage],
                                         budget: Int = pageBudget) -> (pictures: [String: CGImage], bytes: Int, quality: CGFloat) {
         var cut: [(key: String, image: CGImage)] = []

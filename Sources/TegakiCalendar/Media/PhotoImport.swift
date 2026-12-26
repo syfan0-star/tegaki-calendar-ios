@@ -228,10 +228,10 @@ enum PhotoImport {
     @MainActor
     static func readPicture(at url: URL, store: MediaStore, copy: Bool, origin: Origin) async throws -> MediaImported {
         let folders = store.folders
-        return try await Task.detached(priority: .userInitiated) { () throws -> MediaImported in
+        return try await PictureWork.run { () throws -> MediaImported in
             let local = copy ? try localCopy(of: url, folders: folders) : url
             defer { if copy { try? FileManager.default.removeItem(at: local) } }
             return try importPicture(at: local, folders: folders, origin: origin)
-        }.value
+        }
     }
 }
