@@ -366,7 +366,7 @@
 - 1 ページの道のキャンバスは、外のページを `PageSignature`（pageId・updatedAt・線の数・墓標の数）が替わった時だけ読み直す【事実: Ink/InkCanvasView.swift:380-392, :1010-1033】。項目は `unknownStrokes` なので数に入らない。
 - 起きる事: 項目を足しても updatedAt が替わらない → キャンバスの台帳は古いまま → 次の 1 本で `publishPage`（:1818-1829）が項目の無いページを書き戻す → 画面のページから写真が消える → `SyncEngine.save` の merge で戻る（Sync/SyncEngine.swift:168-189）→ を線のたびに繰り返す（ちらつき）。ほかの端末から時計の遅れた写真が届いた時も同じ（merge は大きい方の updatedAt、InkPage.swift:199）。
 - 手当て（凍結を替えない）: (1) 項目の操作では必ず `updatedAt = max(updatedAt + 1, 今)`（今と同じ・先の日時のページでも必ず替わる）。(2) `OnePageSession.applyRemote`（OnePageSession.swift:167-180）で、merge の前後で項目の id の組が替わった時は updatedAt を今まで上げる（項目の無いページの動きは替わらない）。(3) XCTest に「写真を貼る → 1 本書く → 写真が残る」「時計の遅れた端末からの写真 → 1 本書く → 残る」「先の日時のページに貼る → updatedAt が上がる」。
-- 読み直しのたびにキャンバスは PKDrawing を作り直す（:1029-1033）。項目の操作 1 回 ＝ 作り直し 1 回。線の多いページで時間を測る（D0）。
+- 読み直しのたびにキャンバスは PKDrawing を作り直す（:1029-1033）。項目の操作 1 回 ＝ 作り直し 1 回。線の多いページで時間を測る（D0）。→ **1.7 の作りでは替えた**: 測ると重かったので、項目だけが替わった時はキャンバスを作り直さない（[R1_7_CONTRACT.md](R1_7_CONTRACT.md) §3.4 の「第 13 版の足し」）。
 
 ---
 

@@ -157,11 +157,11 @@ enum PDFImport {
     static func readPDF(at url: URL, store: MediaStore) async throws -> Imported {
         let folders = store.folders
         let fileName = url.lastPathComponent
-        return try await Task.detached(priority: .userInitiated) { () throws -> Imported in
+        return try await PictureWork.run { () throws -> Imported in
             let local = try PhotoImport.localCopy(of: url, folders: folders)
             defer { try? FileManager.default.removeItem(at: local) }
             return try importPDF(at: local, fileName: fileName, folders: folders)
-        }.value
+        }
     }
 
     /// 「表示するページ」: the picture of `page` of the original `documentSha` (on this device), taken into `store`.
@@ -177,8 +177,8 @@ enum PDFImport {
     static func readPage(documentSha: String, page: Int, store: MediaStore) async throws -> MediaImported {
         guard let url = store.fileURL(sha: documentSha) else { throw Failure.refused }
         let folders = store.folders
-        return try await Task.detached(priority: .userInitiated) { () throws -> MediaImported in
+        return try await PictureWork.run { () throws -> MediaImported in
             try pagePicture(documentURL: url, page: page, folders: folders)
-        }.value
+        }
     }
 }

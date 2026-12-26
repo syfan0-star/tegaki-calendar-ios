@@ -27,6 +27,15 @@ final class OnePageSession: ObservableObject {
     let sync: SyncEngine
     /// The page on the screen, its dirty mark and its 「メモ欄はここまでです」 mark.
     @Published private(set) var slot: PageSlot
+    /// 1.7 (docs/R1_7_CONTRACT.md §3.4, R17): the page the canvas is given (`ScreenPaths.pageBinding`). It is `page` except for the
+    /// items and the tombstones that changed while the ink stayed the same (`setFromOutside`): the canvas draws strokes only, so
+    /// it keeps the page it has and builds no drawing again. Always the same live strokes as `page`. Set before `slot`, which
+    /// draws the screen again.
+    private(set) var canvasPage: InkPage
+    /// 1.7: `page` had a change from outside the canvas since it was opened that the canvas may not know: what the canvas writes
+    /// is united with `page` (`canvasWrote`), not put in its place. Never false again before another page or a new canvas: a write
+    /// made before the canvas took the change may still come.
+    private var canvasIsBehind = false
     /// The screen's number (D7): moved on by 「全て消す」, 「消して始める」 and a record deletion of the shown page
     /// (H1–H3); never by an import. Part of the canvas's identity.
     @Published private(set) var epoch = 0
@@ -50,6 +59,7 @@ final class OnePageSession: ObservableObject {
         self.sync = sync
         self.sleep = sleep
         self.clock = clock
+        canvasPage = page
         slot = PageSlot(page: page)
     }
 
@@ -69,13 +79,44 @@ final class OnePageSession: ObservableObject {
     /// identity that is current now (`madeFor == canvasIdentity(base:)`) and the page is the shown one (1.2.3's
     /// gate, CalendarRootScreen.swift:1149). Then the page is dirty and the save timer starts, as in 1.2.3.
     /// True when it was taken (the screen then counts the person's own ink, 1.2.1).
+    /// 1.7: once the canvas may be behind (`canvasIsBehind`) the page becomes the union of both with their tombstones
+    /// (`InkPage.adding(canvas:)`): the items stay as they are here, a stroke that came from outside meanwhile stays
+    /// too, and what the canvas erased is a tombstone. The canvas is given its own page back (nothing to read again)
+    /// unless such a stroke came.
     @discardableResult
     func canvasWrote(_ page: InkPage, madeFor identity: String, base: String) -> Bool {
         guard identity == canvasIdentity(base: base), page.pageId == slot.page.pageId else { return false }
-        slot.page = page
+        if canvasIsBehind {
+            let united = slot.page.adding(canvas: page)
+            canvasPage = united.moreInk ? united.page : page
+            slot.page = united.page
+        } else {
+            canvasPage = page
+            slot.page = page
+        }
         slot.dirty = true
         scheduleSave()
         return true
+    }
+
+    /// 1.7: the page becomes `next` by something outside the canvas (an item operation, iCloud, the same page read again); the
+    /// canvas is given `next` too only when its ink differs from what the canvas has, or when `next` knows nothing of an item the
+    /// canvas's page has (the page was erased on another device while the joined pages showed it): the next stroke would bring it back.
+    private func setFromOutside(_ next: InkPage) {
+        if next.knowsItems(of: canvasPage), next.hasSameInk(as: canvasPage) {
+            canvasIsBehind = canvasIsBehind || next != canvasPage
+        } else {
+            canvasIsBehind = canvasIsBehind || next.unknownStrokes != slot.page.unknownStrokes
+            canvasPage = next
+        }
+        slot.page = next
+    }
+
+    /// 1.7: the page is another one, or the canvas is made anew: both have `next`.
+    private func setWhole(_ next: InkPage) {
+        canvasIsBehind = false
+        canvasPage = next
+        slot.page = next
     }
 
     // MARK: Opening
@@ -84,7 +125,8 @@ final class OnePageSession: ObservableObject {
     /// a page that changed is dirty and saved by the timer (M4B-11). The caller saved the old page first.
     func open(_ loaded: InkPage) {
         let migrated = BandMigration.migrate(loaded)
-        slot.page = migrated
+        // 1.7: the page on the screen read again keeps its canvas.
+        if migrated.pageId == slot.page.pageId { setFromOutside(migrated) } else { setWhole(migrated) }
         slot.dirty = false
         if migrated != loaded {
             slot.dirty = true
@@ -132,7 +174,10 @@ final class OnePageSession: ObservableObject {
         cancelSave()
         guard !savePaused, slot.dirty, !ScreenshotMode.isActive else { return }
         let outcome = PageSlot.persist(slot.page, added: slot.added, mode: .release,
-                                       willWrite: { [weak self] repaired in self?.slot.page = repaired },
+                                       willWrite: { [weak self] repaired in
+                                           self?.canvasPage = repaired
+                                           self?.slot.page = repaired
+                                       },
                                        write: { [sync] page in try sync.save(page) })
         switch outcome {
         case .saved:
@@ -162,16 +207,16 @@ final class OnePageSession: ObservableObject {
     /// `SyncEngine.onRemoteUpdate` (1.2.3's `applyRemote`, :1581-1592): only the shown page; merged with the
     /// page in memory (a stroke of the last 1.5 s is not in the file yet), the band's strokes moved onto the
     /// grid; dirty and saved when this device has strokes the update lacks. True when the page changed (the
-    /// screen lays the paper out again; the canvas reloads keeping its history).
+    /// screen lays the paper out again; the canvas reloads keeping its history, since 1.7 only when the ink changed).
     @discardableResult
     func applyRemote(_ updated: InkPage) -> Bool {
         guard updated.pageId == slot.page.pageId else { return false }
         // ペンを離した直後の未保存の線を落とさない。merge の後に帯の線を grid へ（M4B contract §3.3）
         let merged = BandMigration.migrate(InkPage.merge(slot.page, updated))
-            // 1.7 (docs/R1_7_CONTRACT.md §3.4 2): items that came or went raise `updatedAt`, so the canvas reads the page again.
+            // 1.7 (docs/R1_7_CONTRACT.md §3.4 2): items that came or went raise `updatedAt`.
             .raisedForItems(from: slot.page, now: InkPage.itemClock(clock()))
         guard merged.contentDiffers(from: slot.page) || merged.updatedAt != slot.page.updatedAt else { return false }
-        slot.page = merged                                  // Binding を通さない（dirty にしない）
+        setFromOutside(merged)                              // Binding を通さない（dirty にしない）
         if merged.contentDiffers(from: updated) {           // 端末内にしか無い線があった → いつもの経路で保存・送信
             slot.dirty = true
             scheduleSave()
@@ -188,7 +233,7 @@ final class OnePageSession: ObservableObject {
     func remoteDeleted(_ pageId: String) -> Bool {
         guard pageId == slot.page.pageId else { return false }
         cancelSave()
-        slot.page = InkPage.empty(pageId: pageId)
+        setWhole(InkPage.empty(pageId: pageId))
         slot.dirty = false
         epoch += 1
         return true
@@ -197,15 +242,16 @@ final class OnePageSession: ObservableObject {
     // MARK: 1.7: the items (docs/R1_7_CONTRACT.md §3.4, §3.5)
 
     /// 1.7 (§3.5): an item edit made on this device (`PaperItemDragController`, through `ScreenPaths.applyLocalItemEdit`):
-    /// `edit` changes the shown page (`PaperItemEdit`, which raises `updatedAt`, so the canvas reads the page again, §3.4);
-    /// the page is dirty and saved by the timer, as a stroke. The page after the edit, or nil when `pageId` is not the shown
+    /// `edit` changes the shown page (`PaperItemEdit`, which raises `updatedAt`, §3.4: the paper's items are read again by it);
+    /// the page is dirty and saved by the timer, as a stroke. The canvas keeps the page it has (`setFromOutside`) unless the edit
+    /// took ink away too (the dots of a tap on an item). The page after the edit, or nil when `pageId` is not the shown
     /// page, while saves are paused (H2: 「消して始める」 waits), or when the edit changed nothing.
     @discardableResult
     func applyLocalItemEdit(pageId: String, _ edit: (InkPage) -> InkPage) -> InkPage? {
         guard pageId == slot.page.pageId, !pageId.isEmpty, !savePaused else { return nil }
         let edited = edit(slot.page)
         guard edited.pageId == pageId, edited != slot.page else { return nil }
-        slot.page = edited
+        setFromOutside(edited)
         slot.dirty = true
         scheduleSave()
         return edited
@@ -217,7 +263,7 @@ final class OnePageSession: ObservableObject {
     /// and is not dirty, and `epoch` moves on (a new canvas: no ↶ brings the erased strokes back).
     func eraseAll() {
         cancelSave()
-        slot.page = InkPage.empty(pageId: slot.page.pageId)
+        setWhole(InkPage.empty(pageId: slot.page.pageId))
         slot.dirty = false
         epoch += 1
     }
