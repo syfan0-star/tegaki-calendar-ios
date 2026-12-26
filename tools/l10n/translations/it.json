@@ -313,6 +313,10 @@
       "jaSha1": "ead6df7628",
       "text": "La data di fine della ripetizione non può precedere quella di inizio."
     },
+    "event.error.repeatFutureBlocked": {
+      "jaSha1": "a681a6e1bc",
+      "text": "Non è stato modificato nulla. Con “Questo e i successivi”, altri eventi di questa serie potrebbero andare persi o comparire due volte. Scelga “Solo questo evento”."
+    },
     "event.error.repeatMonthEndBlocked": {
       "jaSha1": "0e7aa55b88",
       "text": "Questo evento cade l’ultimo giorno di un mese più corto, quindi da qui la ripetizione non si può modificare mantenendo “Ogni mese” o “Ogni anno”. Apra un evento nella sua data abituale o il primo evento."

@@ -313,6 +313,10 @@
       "jaSha1": "ead6df7628",
       "text": "重复的结束日期不能早于开始日期。"
     },
+    "event.error.repeatFutureBlocked": {
+      "jaSha1": "a681a6e1bc",
+      "text": "未做任何更改。如果选择“此次及以后”，此重复中的其他日程可能会丢失或重复出现。请选择“仅此次”。"
+    },
     "event.error.repeatMonthEndBlocked": {
       "jaSha1": "0e7aa55b88",
       "text": "此次日程落在较短月份的最后一天，因此无法在保持“每月”或“每年”的情况下更改重复。请打开日期未调整的日程，或该系列的第一次日程。"

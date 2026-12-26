@@ -242,6 +242,7 @@ final class EventKitService {
             Self.noteRepeatFailure(now.lock == .open ? "stale" : "lock")
             throw problem
         }
+        if try turnWrite(k: event, draft: draft, span: span, was: now.shown) { return } // 1.7
         let readsItem = draft.repeatEdit != .keep && (event.hasRecurrenceRules || event.isDetached)
         let m = readsItem ? store.calendarItem(withIdentifier: event.calendarItemIdentifier) as? EKEvent : nil
         let first = EventRepeat.isFirst(occurrence: event.occurrenceDate, masterStart: m?.startDate,
@@ -392,6 +393,7 @@ final class EventKitService {
         let newEvent: EKEvent
         do {
             newEvent = try Self.splitEvent(from: k, draft: draft, rule: parts.new, store: store)
+            if let alarms = draft.turnedAlarms { newEvent.alarms = alarms } // 1.7
         } catch {
             Self.noteSplitFailure("other", at: nil)
             throw error

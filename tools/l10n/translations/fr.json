@@ -313,6 +313,10 @@
       "jaSha1": "ead6df7628",
       "text": "La date de fin de la répétition doit être égale ou postérieure à la date de début."
     },
+    "event.error.repeatFutureBlocked": {
+      "jaSha1": "a681a6e1bc",
+      "text": "Rien n’a été modifié. Avec « Celui-ci et les suivants », d’autres évènements de cette série pourraient disparaître ou apparaître deux fois. Choisissez « Celui-ci seulement »."
+    },
     "event.error.repeatMonthEndBlocked": {
       "jaSha1": "0e7aa55b88",
       "text": "Cet évènement tombe le dernier jour d’un mois plus court : à partir d’ici, la répétition ne peut pas être modifiée en gardant « Tous les mois » ou « Tous les ans ». Ouvrez un évènement à sa date habituelle, ou le premier évènement."

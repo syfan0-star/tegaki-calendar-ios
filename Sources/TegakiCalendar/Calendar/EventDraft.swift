@@ -24,6 +24,9 @@ struct EventDraft: Equatable {
     /// 1.7: what the save does to the calendar of an event that is there (`EventCalendarMove`); the default `.keep` leaves it
     /// where it is, whatever `calendarId` holds. Not taken by the initialisers either; only the edit sheet's form sets it.
     var calendarMove: EventCalendarMove = .keep
+    /// 1.7: the alarms EventKit gave the occurrence when it turned between timed and all-day (`turnWrite`), for plan S's new event,
+    /// which has none after its turn; nil in every other draft: its alarms are left as they are.
+    var turnedAlarms: [EKAlarm]?
 
     init(title: String = "", allDay: Bool, start: Date, end: Date, calendarId: String, location: String = "", notes: String = "") {
         self.title = title
@@ -87,6 +90,9 @@ enum EventWriteError: LocalizedError, Equatable {
     /// 1.7: a series is to go to another account together with other fields (`EventCalendarRule.Refusal.account`): the
     /// calendar has to be saved alone.
     case calendarAlone
+    /// 1.7: 「以降すべて」 cannot be written rightly (`EventDayTurn`): an occurrence would be lost, or be there twice. Nothing was
+    /// written.
+    case repeatFutureBlocked
     /// EventKit's own message.
     case failed(String)
 
@@ -102,6 +108,7 @@ enum EventWriteError: LocalizedError, Equatable {
         case .repeatSplitBlocked: return L.text("event.error.repeatSplitBlocked")
         case .repeatMonthEndBlocked: return L.text("event.error.repeatMonthEndBlocked")
         case .calendarAlone: return L.text("event.error.calendarAlone")
+        case .repeatFutureBlocked: return L.text("event.error.repeatFutureBlocked")
         case .failed(let message): return L.format("event.error.failed", message)
         }
     }

@@ -313,6 +313,10 @@
       "jaSha1": "ead6df7628",
       "text": "重複的結束日期不能早於開始日期。"
     },
+    "event.error.repeatFutureBlocked": {
+      "jaSha1": "a681a6e1bc",
+      "text": "未做任何更改。如果選擇「此次及之後」，此重複中的其他行程可能會遺失或重複出現。請選擇「僅此次」。"
+    },
     "event.error.repeatMonthEndBlocked": {
       "jaSha1": "0e7aa55b88",
       "text": "此次行程落在較短月份的最後一天，因此無法在保持「每月」或「每年」的情況下更改重複。請打開日期未調整的行程，或該系列的第一次行程。"

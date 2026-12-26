@@ -1,0 +1,334 @@
+import EventKit
+import Layout
+import XCTest
+@testable import TegakiCalendar
+
+// 1.7: a repeating event that turns between timed and all-day (`EventDayTurn`, `EventKitService.turnWrite`). What EventKit itself does was
+// measured outside the repository with calendars of the simulator (the unit tests' host has no calendar access, 0m-18); held here are
+// what is looked at before the commit, the repeat a series goes on with, the order of the saves and what is taken back.
+// The mutations it must notice: DT-1 (the turn is saved at once: two days, or the day doubled), DT-2 (a doubled day, a lost one or a
+// changed earlier one goes through), DT-3 (a wrong save is committed), DT-4 (no reset after a refused step), DT-5 (a count is not cut, or
+// 「1 回」 stays a repeat), DT-6 (a series with a gap is written as if it had none), DT-7 (the title's mark stays), DT-8 (`update` goes the old
+// way), DT-9 (the end kept in UTC is not looked at), DT-10 (what only the commit shows is not known: `willStay`), DT-11 (the
+// ends that slip in a part split off before are not known: `endSlips`).
+
+@MainActor
+final class EventDayTurnTests: XCTestCase {
+    private typealias Seen = EventDayTurn.Seen
+    private typealias Key = EventDayTurn.Key
+
+    private let tokyo: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        return calendar
+    }()
+
+    private func day(_ month: Int, _ day: Int, _ year: Int = 2027) -> DayKey { DayKey(year: year, month: month, day: day) }
+
+    /// An event at 10:00 (or all-day) of `date`; `from`: the day its series has it on.
+    private func seen(_ date: DayKey, allDay: Bool = false, series: String = "s", from: DayKey? = nil, minute: Int = 600,
+                      slips: Bool = false) -> Seen {
+        let time = TimeInterval(allDay ? 0 : minute * 60)
+        return Seen(series: series, changed: from != nil, slips: slips, allDay: allDay,
+                    place: (from ?? date).startOfDay(in: tokyo).addingTimeInterval(time), start: date.startOfDay(in: tokyo).addingTimeInterval(time),
+                    day: date, minute: allDay ? 0 : minute)
+    }
+
+    /// Every Monday from 1 February on.
+    private func mondays(_ range: Range<Int>, allDay: Bool = false) -> [Seen] {
+        range.map { seen(day(2, 1).adding(days: 7 * $0), allDay: allDay) }
+    }
+
+    // MARK: - When
+
+    func testWhichSavesGoThisWay() {
+        func turns(edit: RepeatEdit = .keep, recurring: Bool = true, detached: Bool = false, _ span: EventSpan, _ was: Bool, _ now: Bool) -> Bool {
+            EventDayTurn.turns(edit: edit, recurring: recurring, detached: detached, span: span, wasAllDay: was, allDay: now)
+        }
+        for span in [EventSpan.thisEvent, .futureEvents] {
+            for (was, now) in [(false, true), (true, false)] {
+                XCTAssertTrue(turns(span, was, now))
+                XCTAssertFalse(turns(recurring: false, span, was, now), "a single event")
+                XCTAssertFalse(turns(edit: .set(.off), span, was, now), "a new repeat is plan S's")
+                XCTAssertFalse(turns(span, was, was), "no turn: as in 1.6.1")
+                XCTAssertEqual(turns(detached: true, span, was, now), span == .futureEvents, "taken out before: EventKit writes it rightly")
+            }
+        }
+    }
+
+    // MARK: - The look before the commit
+
+    private func look(_ before: [Seen], _ after: [Seen], open: Seen, asked: Key, limit: DayKey? = nil) -> Bool {
+        EventDayTurn.isAsAsked(before: before, after: after, opened: open, asked: asked, limit: limit ?? day(12, 31))
+    }
+
+    func testWhatWasAskedIsSeen() {
+        let before = mondays(0..<6), open = before[2], asked = Key(day: open.day, allDay: true, minute: 0)
+        let right = Array(before[0..<2]) + mondays(2..<6, allDay: true)
+        XCTAssertTrue(look(before, right, open: open, asked: asked))
+        XCTAssertTrue(look(before, right.reversed(), open: open, asked: asked), "in any order")
+
+        XCTAssertFalse(look(before, right + [open], open: open, asked: asked), "the opened day has both (Tokyo, DT-2)")
+        XCTAssertFalse(look(before, Array(right.dropLast()), open: open, asked: asked), "the last one is gone (DT-2)")
+        XCTAssertFalse(look(before, Array(right.dropLast()) + [open], open: open, asked: asked), "both at once: the number is right")
+        XCTAssertFalse(look(before, Array(right.dropFirst()), open: open, asked: asked), "an earlier one is gone")
+        XCTAssertFalse(look(before, [seen(before[0].day, minute: 660)] + right.dropFirst(), open: open, asked: asked), "an earlier one was changed")
+        XCTAssertFalse(look(before, before, open: open, asked: asked), "nothing was changed")
+        XCTAssertFalse(look(before, right + [seen(day(4, 5), allDay: true)], open: open, asked: asked), "one too many")
+        XCTAssertFalse(look(before, Array(before[0..<2]) + mondays(2..<6), open: open, asked: Key(day: open.day, allDay: false, minute: 660)), "another time")
+    }
+
+    /// The days go on together; a later occurrence changed on its own is there once, on its day or as many days on.
+    func testDaysOnAndTheOnesChangedOnTheirOwn() {
+        let own = seen(day(3, 3), from: day(3, 1)), other = seen(day(2, 16), series: "t")
+        let before = Array(mondays(0..<6).filter { $0.day != day(3, 1) }) + [own, other], open = before[2]
+        XCTAssertEqual(open.day, day(2, 15))
+        let asked = Key(day: open.day.adding(days: 1), allDay: true, minute: 0)
+        let turned = [day(2, 16), day(2, 23), day(3, 9)].map { seen($0, allDay: true) }, kept = Array(before[0..<2])
+        XCTAssertTrue(look(before, kept + turned + [own, other], open: open, asked: asked))
+        XCTAssertTrue(look(before, kept + turned + [seen(day(3, 4), allDay: true, from: day(3, 2)), other], open: open, asked: asked), "moved on with them")
+        XCTAssertFalse(look(before, kept + turned + [other], open: open, asked: asked), "it is lost (DT-2)")
+        XCTAssertFalse(look(before, kept + turned + [own, seen(day(3, 2), allDay: true), other], open: open, asked: asked), "it is there twice")
+        XCTAssertFalse(look(before, kept + turned + [own], open: open, asked: asked), "another event is lost")
+        // The opened one was itself changed: it goes to the asked time, the series' ones with it.
+        let opened = own, all = Array(mondays(0..<6).filter { $0.day != day(3, 1) }) + [opened]
+        let after = mondays(0..<4) + [seen(day(3, 3), allDay: true), seen(day(3, 8), allDay: true)]
+        XCTAssertTrue(look(all, after, open: opened, asked: Key(day: day(3, 3), allDay: true, minute: 0)))
+        XCTAssertTrue(look(before, kept + turned.dropLast() + [own, other], open: open, asked: asked, limit: day(3, 8)), "from the limit on, nothing is compared")
+    }
+
+    /// The end of an all-day series is kept in UTC (DT-9): before the commit EventKit shows an occurrence that is after it.
+    func testTheEndIsInUTC() {
+        let midnight = day(2, 8).startOfDay(in: tokyo), utc = day(2, 8).startOfDay(in: EventRepeat.utcCalendar)
+        XCTAssertFalse(EventDayTurn.isPastEnd(place: midnight, end: utc, device: tokyo))
+        XCTAssertTrue(EventDayTurn.isPastEnd(place: midnight, end: utc.addingTimeInterval(-1), device: tokyo))
+        XCTAssertTrue(EventDayTurn.isPastEnd(place: midnight, end: midnight, device: tokyo), "nine hours too early: what EventKit writes in Tokyo")
+        XCTAssertFalse(EventDayTurn.isPastEnd(place: midnight, end: nil, device: tokyo), "a count, or no end")
+        var newYork = tokyo
+        newYork.timeZone = TimeZone(identifier: "America/New_York")!
+        XCTAssertFalse(EventDayTurn.isPastEnd(place: day(2, 8).startOfDay(in: newYork), end: utc, device: newYork))
+    }
+
+    /// The ends EventKit leaves wrong in a part that turns without being opened (DT-11).
+    func testTheEndsThatSlip() {
+        var newYork = tokyo
+        newYork.timeZone = TimeZone(identifier: "America/New_York")!
+        func slips(_ frequency: EKRecurrenceFrequency, _ end: EKRecurrenceEnd?, allDay: Bool = false, device: Calendar, days: [EKRecurrenceDayOfWeek]? = nil) -> Bool {
+            EventDayTurn.endSlips(EKRecurrenceRule(recurrenceWith: frequency, interval: 1, daysOfTheWeek: days, daysOfTheMonth: nil, monthsOfTheYear: nil,
+                                                   weeksOfTheYear: nil, daysOfTheYear: nil, setPositions: nil, end: end), allDay: allDay, device: device)
+        }
+        func last(_ device: Calendar) -> EKRecurrenceEnd { EKRecurrenceEnd(end: EventRepeat.lastSecond(of: day(3, 6), calendar: device)) }
+        XCTAssertTrue(slips(.weekly, EKRecurrenceEnd(occurrenceCount: 6), allDay: true, device: tokyo), "all-day with a count")
+        XCTAssertFalse(slips(.weekly, EKRecurrenceEnd(occurrenceCount: 6), device: newYork))
+        XCTAssertTrue(slips(.daily, last(newYork), device: newYork), "the last second of the day is the next day in UTC: one day over")
+        XCTAssertFalse(slips(.daily, last(tokyo), device: tokyo))
+        XCTAssertFalse(slips(.weekly, last(newYork), device: newYork), "the next one is a week on")
+        XCTAssertTrue(slips(.weekly, last(newYork), device: newYork, days: [EKRecurrenceDayOfWeek(.saturday), EKRecurrenceDayOfWeek(.sunday)]))
+        XCTAssertFalse(slips(.daily, last(newYork), allDay: true, device: newYork))
+        XCTAssertFalse(slips(.daily, nil, device: newYork))
+        XCTAssertFalse(EventDayTurn.endSlips(nil, allDay: true, device: tokyo), "it does not repeat")
+    }
+
+    /// What only the commit shows (DT-10): a timed series without a time zone, one whose first occurrence was changed on its own, and the
+    /// parts split off before, which turn with the opened one's.
+    func testWhatTheStoreWillSay() {
+        func stays(_ opened: Seen, others: [Seen] = [], after: [Seen] = [], allDay: Bool = false,
+                   zone: TimeZone? = TimeZone(identifier: "Asia/Tokyo"), days: Int = 0, later: Bool = false, start: Date? = nil, device: Calendar? = nil) -> Bool {
+            EventDayTurn.willStay(before: [opened] + others, after: after, opened: opened,
+                                  asked: Key(day: opened.day.adding(days: days), allDay: !allDay, minute: 0), allDay: allDay, zone: zone, later: later, start: start, device: device ?? tokyo)
+        }
+        let open = seen(day(2, 15)), own = seen(day(2, 2), from: day(2, 1))
+        XCTAssertTrue(stays(open))
+        XCTAssertTrue(stays(open, later: true))
+        XCTAssertFalse(stays(open, zone: nil, later: true), "without a time zone")
+        XCTAssertTrue(stays(open, zone: nil), "from its first one on")
+        XCTAssertTrue(stays(seen(day(2, 15), allDay: true), allDay: true, zone: nil, later: true), "an all-day one has none")
+
+        XCTAssertTrue(stays(own, days: 1, start: day(2, 2).startOfDay(in: tokyo)))
+        XCTAssertFalse(stays(own, start: day(1, 31).startOfDay(in: tokyo)), "a day early (New York)")
+        XCTAssertFalse(stays(own), "the series was not found")
+        XCTAssertTrue(stays(own, later: true))
+        let earlier = seen(day(1, 25), allDay: true, slips: true), last = seen(day(2, 2), allDay: true, from: day(2, 1))
+        XCTAssertFalse(stays(last, others: [earlier], allDay: true, later: true), "all-day with a count, opened on a changed one: its day twice")
+        XCTAssertTrue(stays(last, others: [seen(day(1, 25), allDay: true)], allDay: true, later: true), "with a last day, or without an end")
+        XCTAssertTrue(stays(seen(day(2, 1), allDay: true, slips: true), others: [earlier], allDay: true, later: true), "opened on one that was not changed")
+
+        // The part from 1 March on was split off before; the save turned it too, or left it.
+        let part = [seen(day(3, 1), series: "t"), seen(day(3, 8), series: "t")], changed = seen(day(3, 15), series: "t", from: day(3, 15))
+        let turned = [seen(day(3, 1), allDay: true, series: "t"), seen(day(3, 8), allDay: true, series: "t")]
+        XCTAssertTrue(stays(open, others: part, after: turned))
+        XCTAssertFalse(stays(open, others: part + [changed], after: turned + [changed]), "its changed one comes twice")
+        XCTAssertTrue(stays(open, others: part + [changed], after: part + [changed]), "it did not turn")
+        var newYork = tokyo
+        newYork.timeZone = TimeZone(identifier: "America/New_York")!
+        XCTAssertFalse(stays(open, others: part + [changed], after: turned + [changed], device: newYork), "and in the west")
+        XCTAssertTrue(stays(open, others: part + [changed], after: turned + [changed], device: EventRepeat.utcCalendar), "midnight is UTC's")
+        let six = [day(3, 1), day(3, 8)].map { seen($0, allDay: true, series: "t", slips: true) }, all = seen(day(2, 15), allDay: true)
+        XCTAssertFalse(stays(all, others: six, after: part, allDay: true), "its end slips: its last one is lost, or one more comes")
+        XCTAssertTrue(stays(all, others: turned, after: part, allDay: true))
+    }
+
+    // MARK: - The series' own repeat
+
+    func testSteps() {
+        XCTAssertEqual(EventDayTurn.steps(from: day(2, 1), to: day(2, 5), .daily), 4)
+        XCTAssertEqual(EventDayTurn.steps(from: day(2, 1), to: day(2, 15), .weekly), 2)
+        XCTAssertNil(EventDayTurn.steps(from: day(2, 1), to: day(2, 16), .weekly))
+        XCTAssertEqual(EventDayTurn.steps(from: day(2, 1), to: day(3, 1), .biweekly), 2)
+        XCTAssertEqual(EventDayTurn.steps(from: day(11, 30), to: day(2, 28, 2028), .monthly), 3, "a shorter month")
+        XCTAssertEqual(EventDayTurn.steps(from: day(2, 1), to: day(2, 1, 2029), .yearly), 2)
+        XCTAssertNil(EventDayTurn.steps(from: day(2, 1), to: day(3, 1, 2029), .yearly))
+    }
+
+    private func own(_ frequency: RepeatFrequency, _ end: RepeatEnd, days: [DayKey], first: DayKey? = nil, shift: Int = 0, limit: DayKey? = nil,
+                     allDay: Bool = false, change: (inout [EKRecurrenceRule]) -> Void = { _ in }) -> RepeatChoice? {
+        let first = first ?? day(2, 1), start = first.startOfDay(in: tokyo).addingTimeInterval(allDay ? 0 : 36_000)
+        var rules = [EventRepeat.makeRule(RepeatChoice(frequency: frequency, end: end), start: start, calendar: tokyo)].compactMap { $0 }
+        change(&rules)
+        let opened = days[0].startOfDay(in: tokyo).addingTimeInterval(allDay ? 0 : 36_000)
+        return EventDayTurn.ownRepeat(rules: rules.map(RuleFacts.init), allDay: allDay, first: first, opened: opened, days: days, shift: shift,
+                                      limit: limit ?? day(12, 31, 2029), calendar: tokyo)
+    }
+
+    /// A count is what is left of it, a last day goes on with the days; one that is left alone does not repeat (DT-5).
+    func testTheRepeatAsItIs() {
+        let mondays = (2..<6).map { day(2, 1).adding(days: 7 * $0) }
+        XCTAssertEqual(own(.weekly, .count(6), days: mondays), RepeatChoice(frequency: .weekly, end: .count(4)))
+        XCTAssertEqual(own(.weekly, .count(6), days: [mondays[3]]), .off)
+        XCTAssertEqual(own(.weekly, .until(day(3, 8)), days: mondays, shift: 1), RepeatChoice(frequency: .weekly, end: .until(day(3, 9))))
+        XCTAssertEqual(own(.weekly, .until(day(3, 10)), days: mondays), RepeatChoice(frequency: .weekly, end: .until(day(3, 10))))
+        XCTAssertEqual(own(.weekly, .never, days: mondays, limit: day(3, 15)), RepeatChoice(frequency: .weekly, end: .never))
+        XCTAssertEqual(own(.monthly, .count(4), days: [day(4, 1), day(5, 1)]), RepeatChoice(frequency: .monthly, end: .count(2)))
+        XCTAssertEqual(own(.monthly, .until(day(5, 31)), days: [day(4, 1), day(5, 1)]), RepeatChoice(frequency: .monthly, end: .until(day(5, 31))))
+        XCTAssertEqual(own(.yearly, .never, days: [day(2, 1, 2028), day(2, 1, 2029)]), RepeatChoice(frequency: .yearly, end: .never), "as far as was read")
+    }
+
+    /// An occurrence that is not there (deleted, or changed on its own) or a repeat the sheet does not have: none (DT-6).
+    func testNoRepeatOfItsOwn() {
+        let all = (2..<6).map { day(2, 1).adding(days: 7 * $0) }
+        XCTAssertNil(own(.weekly, .count(6), days: [all[0], all[1], all[3]]), "a gap")
+        XCTAssertNil(own(.weekly, .count(6), days: Array(all.dropLast())), "the last one is not there")
+        XCTAssertNil(own(.weekly, .until(day(3, 8)), days: Array(all.dropLast())), "nor here")
+        XCTAssertNil(own(.weekly, .never, days: all), "a series without an end that ends")
+        XCTAssertNil(own(.weekly, .count(6), days: mondaysAndMore), "days that are not a step apart")
+        XCTAssertNil(own(.weekly, .count(6), days: (0..<6).map { day(2, 1).adding(days: 7 * $0) }), "from the first one on EventKit writes it")
+        XCTAssertNil(own(.weekly, .count(6), days: all) { rules in
+            rules = [EKRecurrenceRule(recurrenceWith: .weekly, interval: 1, daysOfTheWeek: [EKRecurrenceDayOfWeek(.monday), EKRecurrenceDayOfWeek(.wednesday)],
+                                      daysOfTheMonth: nil, monthsOfTheYear: nil, weeksOfTheYear: nil, daysOfTheYear: nil, setPositions: nil, end: nil)]
+        }, "カスタム")
+        XCTAssertNil(own(.monthly, .count(5), days: [day(2, 28), day(3, 31), day(4, 30)], first: day(1, 31)), "a shorter month's last day")
+    }
+
+    private var mondaysAndMore: [DayKey] { [day(2, 15), day(2, 22), day(3, 2), day(3, 8)] }
+
+    // MARK: - The saves
+
+    /// Records the writer's calls and the title at each; throws at the n-th of them.
+    private final class FakeWriter: RepeatSplitWriting {
+        var calls: [String] = []
+        var titles: [String?] = []
+        var allDay: [Bool] = []
+        var throwsAt: Int?
+
+        private func note(_ call: String) throws {
+            calls.append(call)
+            if throwsAt == calls.count { throw NSError(domain: EKErrorDomain, code: 4) }
+        }
+
+        func save(_ event: EKEvent, span: EKSpan, commit: Bool) throws {
+            titles.append(event.title)
+            allDay.append(event.isAllDay)
+            try note("save \(span == .thisEvent ? "this" : "future") commit=\(commit)")
+        }
+
+        func commit() throws { try note("commit") }
+        func reset() { calls.append("reset") }
+    }
+
+    private func timed() -> (EKEvent, EventDraft) {
+        let store = EKEventStore(), event = EKEvent(eventStore: store)
+        event.calendar = EKCalendar(for: .event, eventStore: store)
+        event.title = "Meeting"
+        event.startDate = day(2, 15).startOfDay().addingTimeInterval(36_000)
+        event.endDate = event.startDate.addingTimeInterval(3_600)
+        return (event, EventDraft(title: "Meeting", allDay: true, start: day(2, 15).startOfDay(), end: day(2, 16).startOfDay(), calendarId: "a"))
+    }
+
+    /// 「この回だけ」: first the title alone (still timed), then the draft (DT-1), its title without the mark (DT-7), one commit.
+    func testOneOccurrenceIsTakenOutFirst() throws {
+        let (event, draft) = timed(), writer = FakeWriter()
+        try EventKitService.takeOutThenWrite(event, draft: draft, writer: writer)
+        XCTAssertEqual(writer.calls, ["save this commit=false", "save this commit=false", "commit"])
+        XCTAssertEqual(writer.allDay, [false, true], "it turns only after it was taken out")
+        XCTAssertNotEqual(writer.titles[0], "Meeting", "a change, so that EventKit takes it out")
+        XCTAssertEqual(writer.titles[1], "Meeting")
+        XCTAssertEqual(event.title, "Meeting")
+        for step in 1...3 {
+            let (event, draft) = timed(), writer = FakeWriter()
+            writer.throwsAt = step
+            XCTAssertThrowsError(try EventKitService.takeOutThenWrite(event, draft: draft, writer: writer))
+            XCTAssertEqual(writer.calls.filter { $0 == "reset" }.count, 1, "step \(step): what was saved before it is dropped (DT-4)")
+            XCTAssertEqual(writer.calls.last, "reset")
+        }
+    }
+
+    /// 「以降すべて」: committed only when it is as it was asked (DT-3), else taken back.
+    func testTheLaterOnesAreCommittedOnlyWhenRight() throws {
+        for right in [true, false] {
+            let (event, draft) = timed(), writer = FakeWriter()
+            XCTAssertEqual(try EventKitService.saveAsAsked(event, draft: draft, writer: writer) {
+                XCTAssertEqual(writer.calls, ["save future commit=false"], "looked at before anything is committed")
+                return right
+            }, right)
+            XCTAssertEqual(writer.calls, ["save future commit=false", right ? "commit" : "reset"])
+        }
+        for step in 1...2 {
+            let (event, draft) = timed(), writer = FakeWriter()
+            writer.throwsAt = step
+            XCTAssertThrowsError(try EventKitService.saveAsAsked(event, draft: draft, writer: writer) { true })
+            XCTAssertEqual(writer.calls.filter { $0 == "reset" }.count, 1, "step \(step)")
+        }
+    }
+
+    // MARK: - The wiring
+
+    /// `update` takes this way after its checks and before it touches the event (DT-8); plan S's new event gets the alarms; what a
+    /// reset made invalid is read anew before the refusal is told.
+    func testTheWiring() throws {
+        let service = try Self.flatCode("EventKitService.swift"), turn = try Self.flatCode("EventDayTurn.swift")
+        let update = try Self.block(after: "func update(eventId: String, with draft: EventDraft, span: EventSpan) throws {", in: service)
+        let call = try XCTUnwrap(update.range(of: "if try turnWrite(k: event, draft: draft, span: span, was: now.shown) { return }"), update)
+        XCTAssertLessThan(try XCTUnwrap(update.range(of: "EventRepeat.writeProblem(")).upperBound, call.lowerBound)
+        XCTAssertLessThan(call.upperBound, try XCTUnwrap(update.range(of: "Self.apply(draft, to: event")).lowerBound)
+        let split = try Self.block(after: "private func splitWrite(k: EKEvent, master: EKEvent?, draft: EventDraft, span: EventSpan, was: RepeatShown) throws {", in: service)
+        XCTAssertTrue(split.contains("rule: parts.new, store: store) if let alarms = draft.turnedAlarms { newEvent.alarms = alarms }"), split)
+
+        let write = try Self.block(after: "func turnWrite(k: EKEvent, draft: EventDraft, span: EventSpan, was: RepeatShown) throws -> Bool {", in: turn)
+        XCTAssertTrue(write.contains("forgetFetched() onStoreReset?() _ = find(id: id, near: start) }"), write)
+        XCTAssertEqual(write.components(separatedBy: " readAnew()").count - 1, 3, "its head, after a throw, and before plan S or the refusal: \(write)")
+        let anew = try XCTUnwrap(write.range(of: "return true } readAnew() guard split.repeatEdit != .keep else {"), write)
+        XCTAssertLessThan(anew.upperBound, try XCTUnwrap(write.range(of: "throw EventWriteError.repeatFutureBlocked }")).lowerBound)
+        XCTAssertLessThan(anew.upperBound, try XCTUnwrap(write.range(of: "try update(eventId: id, with: split, span: span)")).lowerBound)
+        XCTAssertFalse(turn.contains("commit: true"), "every save waits for the one commit")
+    }
+
+    func testTheRefusalsWords() {
+        XCTAssertEqual(EventWriteError.repeatFutureBlocked.errorDescription, L.text("event.error.repeatFutureBlocked"))
+    }
+
+    private static func flatCode(_ file: String) throws -> String {
+        let url = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/TegakiCalendar/Calendar/" + file)
+        return String(WeekMemoSpanTests.codeOnly(try String(contentsOf: url, encoding: .utf8))).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    private static func block(after head: String, in code: String) throws -> String {
+        let from = try XCTUnwrap(code.range(of: head), head).upperBound
+        var depth = 1, index = from
+        while index < code.endIndex, depth > 0 {
+            if code[index] == "{" { depth += 1 } else if code[index] == "}" { depth -= 1 }
+            index = code.index(after: index)
+        }
+        return String(code[from..<index])
+    }
+}

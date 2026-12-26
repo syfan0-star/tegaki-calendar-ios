@@ -313,6 +313,10 @@
       "jaSha1": "ead6df7628",
       "text": "The repeat must end on or after the event’s start date."
     },
+    "event.error.repeatFutureBlocked": {
+      "jaSha1": "a681a6e1bc",
+      "text": "Nothing was changed. With “This and Future Events”, other events in this series could be lost or appear twice. Choose “This Event Only” instead."
+    },
     "event.error.repeatMonthEndBlocked": {
       "jaSha1": "0e7aa55b88",
       "text": "This event falls on the last day of a shorter month, so its repeat can’t be changed here while keeping “Every Month” or “Every Year”. Open an event on its usual date, or the first event."

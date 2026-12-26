@@ -313,6 +313,10 @@
       "jaSha1": "ead6df7628",
       "text": "A data de término da repetição não pode ser anterior à de início."
     },
+    "event.error.repeatFutureBlocked": {
+      "jaSha1": "a681a6e1bc",
+      "text": "Nada foi alterado. Com “Este e os seguintes”, outros eventos desta série podem se perder ou aparecer duas vezes. Escolha “Só este evento”."
+    },
     "event.error.repeatMonthEndBlocked": {
       "jaSha1": "0e7aa55b88",
       "text": "Este evento cai no último dia de um mês mais curto, por isso aqui não é possível alterar a repetição mantendo “Todos os meses” ou “Todos os anos”. Abra um evento na data habitual ou o primeiro evento."

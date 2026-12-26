@@ -313,6 +313,10 @@
       "jaSha1": "ead6df7628",
       "text": "Das Enddatum der Wiederholung darf nicht vor dem Startdatum liegen."
     },
+    "event.error.repeatFutureBlocked": {
+      "jaSha1": "a681a6e1bc",
+      "text": "Es wurde nichts geändert. Mit „Dieser und alle folgenden“ könnten andere Termine dieser Serie verloren gehen oder doppelt erscheinen. Wählen Sie „Nur dieser Termin“."
+    },
     "event.error.repeatMonthEndBlocked": {
       "jaSha1": "0e7aa55b88",
       "text": "Dieser Termin fällt auf den letzten Tag eines kürzeren Monats, daher lässt sich die Wiederholung von hier aus nicht ändern, solange „Jeden Monat“ oder „Jedes Jahr“ beibehalten wird. Öffnen Sie einen Termin an seinem üblichen Datum oder den ersten Termin."
