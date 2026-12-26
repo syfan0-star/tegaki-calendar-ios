@@ -30,17 +30,18 @@ enum EventDayTurn {
         /// Where the series has it (`occurrenceDate`), and where it is.
         var place: Date
         var start: Date
-        /// The day and the minute of `start` on this device (an all-day one: 0).
+        /// The day of `start` on this device.
         var day: DayKey
-        var minute: Int
+        /// An all-day one's days after `day`, a timed one's minute of `start`.
+        var size: Int
 
-        var key: Key { Key(day: day, allDay: allDay, minute: minute) }
+        var key: Key { Key(day: day, allDay: allDay, size: size) }
     }
 
     struct Key: Hashable {
         var day: DayKey
         var allDay: Bool
-        var minute: Int
+        var size: Int
     }
 
     /// Whether `one` is `opened` or a later occurrence of its series that was not changed on its own.
@@ -48,14 +49,14 @@ enum EventDayTurn {
         one.series == opened.series && (one.changed ? one.place == opened.place : one.place >= opened.place)
     }
 
-    /// Whether `after` is what was asked: the opened occurrence and the later ones (`turnsToo`) are at `asked`'s time, as many days on
+    /// Whether `after` is what was asked: the opened occurrence and the later ones (`turnsToo`) are as `asked` is, as many days on
     /// as it is; everything before them is as it was; whatever else comes after them (changed on its own, or split off before) is there
     /// once, on its day or as many days on. Days from `limit` on are not looked at.
     static func isAsAsked(before: [Seen], after: [Seen], opened: Seen, asked: Key, limit: DayKey) -> Bool {
         let days = asked.day.dayNumber - opened.day.dayNumber
         let mine = before.filter { turnsToo($0, with: opened) }, others = before.filter { !turnsToo($0, with: opened) }
         var left = Dictionary(after.filter { $0.day < limit }.map { ($0.key, 1) }, uniquingKeysWith: +)
-        let turned = mine.map { Key(day: $0.day.adding(days: days), allDay: asked.allDay, minute: asked.minute) }
+        let turned = mine.map { Key(day: $0.day.adding(days: days), allDay: asked.allDay, size: asked.size) }
         for key in others.filter({ $0.start < opened.start }).map(\.key) + turned where key.day < limit {
             guard let count = left[key], count > 0 else { return false }
             left[key] = count - 1
@@ -81,25 +82,35 @@ enum EventDayTurn {
     }
 
     /// Whether the store will say after the commit what a reading says before it (measured where it does not):
-    /// - The first occurrence of an item, changed on its own: the others go to all-day a day early where the device is west of UTC; only
-    ///   `start`, what the series' item has now, tells it.
+    /// - The first occurrence of an item, changed on its own: the others get another time, day or length than a reading shows, and one that
+    ///   was deleted, or changed on its own too, is there again. Only one that goes back to all-day, where its all-day series has it, is
+    ///   sure, when there is none of those (`whole`).
     /// - A timed series without a time zone (`zone`) loses the last one before `opened` (`later`: there is one) with a count; an all-day one
     ///   with a count has the opened day twice when `opened` was changed on its own and the device is east of UTC.
+    /// - An all-day series can still end (`end`, in UTC) on the opened day, and so has it too: when the clock went back between its first
+    ///   one and `opened`, or when those after `opened` had been deleted.
+    /// - When the clock goes back on the asked days, every all-day one from there on is a day longer.
     /// - The parts that were split off this series before turn with it: their ends slip (`endSlips`), and an occurrence changed on its own
     ///   is there twice wherever midnight is not UTC's.
     static func willStay(before: [Seen], after: [Seen], opened: Seen, asked: Key, allDay: Bool, zone: TimeZone?, later: Bool,
-                         start: Date?, device: Calendar) -> Bool {
-        let first = DayKey(opened.place, calendar: device).adding(days: asked.day.dayNumber - opened.day.dayNumber)
+                         whole: Bool, end: Date?, device: Calendar) -> Bool {
+        func offset(_ date: Date) -> Int { device.timeZone.secondsFromGMT(for: date) }
         if later {
-            guard allDay || zone != nil else { return false }
-            if allDay, opened.changed, device.timeZone.secondsFromGMT(for: opened.place) > 0,
-               before.contains(where: { $0.series == opened.series && $0.slips }) { return false }
-        } else if opened.changed, start.map({ DayKey($0, calendar: device) }) != first {
-            return false
+            if allDay {
+                if let end, DayKey(end, calendar: EventRepeat.utcCalendar) >= DayKey(opened.place, calendar: device) { return false }
+                if opened.changed, offset(opened.place) > 0, before.contains(where: { $0.series == opened.series && $0.slips }) { return false }
+            } else {
+                let next = asked.day.adding(days: asked.size + 1).startOfDay(in: device)
+                guard zone != nil, !asked.allDay || offset(asked.day.startOfDay(in: device)) <= offset(next) else { return false }
+            }
+        } else if opened.changed {
+            guard whole, allDay, asked.allDay, asked.day == opened.day, DayKey(opened.place, calendar: device) == opened.day else { return false }
         }
-        func turned(_ seen: [Seen]) -> Set<String> { Set(seen.filter { !$0.changed && $0.allDay == asked.allDay }.map(\.series)) }
-        let parts = turned(after).subtracting(turned(before)).subtracting([opened.series])
-        return !before.contains { parts.contains($0.series) && ($0.changed ? device.timeZone.secondsFromGMT(for: $0.place) != 0 : $0.slips) }
+        func asIsAsked(_ seen: [Seen]) -> [String: Int] {
+            Dictionary(seen.filter { $0.allDay == asked.allDay }.map { ($0.series, 1) }, uniquingKeysWith: +)
+        }
+        let was = asIsAsked(before), now = asIsAsked(after)
+        return !before.contains { $0.series != opened.series && was[$0.series] != now[$0.series] && ($0.changed ? offset($0.place) != 0 : $0.slips) }
     }
 
     // MARK: The series' own repeat
@@ -115,15 +126,15 @@ enum EventDayTurn {
         }
     }
 
-    /// The choice of the sheet that repeats as the series does from its later occurrence `days[0]` on, when that goes `shift` days on: a
-    /// count is what is left of it. `days`: it and all after it that were not changed on their own, before `limit`. nil: it is the first one, `rules`
+    /// The choice of the sheet that repeats as the series does from its occurrence `days[0]` on, when that goes `shift` days on: a
+    /// count is what is left of it. `days`: it and all after it that were not changed on their own, before `limit`. nil: `rules`
     /// are not one of the sheet's repeats, or a day is not there (deleted, or changed on its own).
     static func ownRepeat(rules: [RuleFacts], allDay: Bool, first: DayKey, opened: Date, days: [DayKey], shift: Int,
                           limit: DayKey, calendar: Calendar) -> RepeatChoice? {
         guard case .simple(var choice) = EventRepeat.classify(facts: rules, start: opened, allDay: allDay, isDetached: false, calendar: calendar),
               let frequency = choice.frequency, let from = days.first, let last = days.last,
               !EventRepeat.splitMonthEnd(rules: rules, occurrence: opened, choice: choice, calendar: calendar),
-              let past = steps(from: first, to: from, frequency), past > 0,
+              let past = steps(from: first, to: from, frequency), past >= 0,
               zip(days, days.dropFirst()).allSatisfy({ steps(from: $0, to: $1, frequency) == 1 }) else { return nil }
         let unit: Calendar.Component = [.daily: .day, .monthly: .month, .yearly: .year][frequency] ?? .weekOfYear
         guard let after = calendar.date(byAdding: unit, value: frequency.interval, to: last.startOfDay(in: calendar)) else { return nil }
@@ -145,19 +156,26 @@ enum EventDayTurn {
 // MARK: - The write
 
 extension EventKitService {
-    /// The days looked at before and after the opened occurrence: together no more than EventKit reads at once (four years).
-    static let turnReach = (back: 400, on: 1_050)
+    /// The days looked at, from the opened occurrence on: EventKit reads four years at once. A series that comes once a year: 11 years.
+    static func turnReach(yearly: Bool) -> [Int] { yearly ? [-400, 1_050, 2_500, 3_950] : [-400, 1_050] }
 
     private static func seen(_ event: EKEvent) -> EventDayTurn.Seen {
         let start: Date = event.startDate ?? Date(timeIntervalSince1970: 0), calendar = DayKey.deviceCalendar
         return EventDayTurn.Seen(series: seriesName(of: event), changed: event.isDetached,
                                  slips: EventDayTurn.endSlips(event.recurrenceRules?.first, allDay: event.isAllDay, device: calendar),
                                  allDay: event.isAllDay, place: event.occurrenceDate ?? start, start: start, day: DayKey(start),
-                                 minute: event.isAllDay ? 0 : EventEditorForm.minutes(of: start, calendar: calendar))
+                                 size: turnSize(allDay: event.isAllDay, start: start, end: event.endDate ?? start))
     }
 
-    private func seen(in window: NSPredicate) -> [EventDayTurn.Seen] {
-        store.events(matching: window).filter { event in
+    private static func turnSize(allDay: Bool, start: Date, end: Date) -> Int {
+        allDay ? DayKey(end.addingTimeInterval(-1)).dayNumber - DayKey(start).dayNumber : EventEditorForm.minutes(of: start, calendar: DayKey.deviceCalendar)
+    }
+
+    private func seen(from days: [DayKey], in calendars: [EKCalendar]) -> [EventDayTurn.Seen] {
+        zip(days, days.dropFirst()).flatMap { from, to in
+            store.events(matching: store.predicateForEvents(withStart: from.startOfDay(), end: to.startOfDay(), calendars: calendars))
+                .filter { from == days[0] || $0.startDate >= from.startOfDay() }
+        }.filter { event in
             guard event.isAllDay, !event.isDetached, let place = event.occurrenceDate else { return true }
             return !EventDayTurn.isPastEnd(place: place, end: event.recurrenceRules?.first?.recurrenceEnd?.endDate, device: DayKey.deviceCalendar)
         }.map(Self.seen)
@@ -204,31 +222,30 @@ extension EventKitService {
     /// (`.keep`: there is no repeat for it, so nothing can be written).
     private func turnLater(_ k: EKEvent, draft: EventDraft, start: Date) throws -> EventDraft? {
         let device = DayKey.deviceCalendar, opened = Self.seen(k)
-        let minute = draft.allDay ? 0 : EventEditorForm.minutes(of: draft.start, calendar: device)
-        let asked = EventDayTurn.Key(day: DayKey(draft.start), allDay: draft.allDay, minute: minute)
-        let days = asked.day.dayNumber - opened.day.dayNumber, limit = opened.day.adding(days: Self.turnReach.on)
-        let calendars = [k.calendar, calendar(withId: draft.calendarId)].compactMap { $0 }
-        let window = store.predicateForEvents(withStart: opened.day.adding(days: min(days, 0) - Self.turnReach.back).startOfDay(),
-                                              end: limit.adding(days: abs(days)).startOfDay(), calendars: calendars)
-        let before = seen(in: window), series = seriesItem(of: k)
+        let asked = EventDayTurn.Key(day: DayKey(draft.start), allDay: draft.allDay,
+                                     size: Self.turnSize(allDay: draft.allDay, start: draft.start, end: draft.end))
+        let series = seriesItem(of: k), days = asked.day.dayNumber - opened.day.dayNumber
+        let reach = Self.turnReach(yearly: series?.recurrenceRules?.first?.frequency == .yearly).map { opened.day.adding(days: $0) }
+        let limit = reach[reach.count - 1].adding(days: -abs(days)), calendars = [k.calendar, calendar(withId: draft.calendarId)].compactMap { $0 }
+        let before = seen(from: reach, in: calendars)
         let itemId = series?.calendarItemIdentifier ?? "", wasAllDay = series?.isAllDay ?? opened.allDay, zone = series?.timeZone
         let later = before.contains { $0.series == opened.series && $0.place < opened.place }
+        let changed = before.contains { $0.series == opened.series && $0.changed && $0.place > opened.place }
+        let first = DayKey(series?.startDate ?? start)
+        let own = changed ? nil : EventDayTurn.ownRepeat(rules: (series?.recurrenceRules ?? []).map(RuleFacts.init), allDay: opened.allDay,
+                                                         first: first, opened: opened.place,
+                                                         days: before.filter { EventDayTurn.turnsToo($0, with: opened) }.map { DayKey($0.place) }.sorted(),
+                                                         shift: days, limit: limit, calendar: device)
         var split = draft
-        if !before.contains(where: { $0.series == opened.series && $0.changed && $0.place >= opened.place }), Self.repeatNow(of: k).lock == .open,
-           let own = EventDayTurn.ownRepeat(rules: (series?.recurrenceRules ?? []).map(RuleFacts.init), allDay: opened.allDay,
-                                            first: DayKey(series?.startDate ?? start), opened: start,
-                                            days: before.filter { EventDayTurn.turnsToo($0, with: opened) }.map(\.day).sorted(),
-                                            shift: days, limit: limit, calendar: device) {
-            split.repeatEdit = .set(own)
-        }
+        if let own, !opened.changed, first < opened.day, Self.repeatNow(of: k).lock == .open { split.repeatEdit = .set(own) }
         let right = try Self.saveAsAsked(k, draft: draft, writer: StoreSplitWriter(store: store)) {
             split.turnedAlarms = (k.alarms ?? []).map { alarm in
                 alarm.absoluteDate.map { EKAlarm(absoluteDate: $0) } ?? EKAlarm(relativeOffset: alarm.relativeOffset)
             }
-            let after = seen(in: window), item = store.calendarItem(withIdentifier: itemId) as? EKEvent
+            let after = seen(from: reach, in: calendars), item = store.calendarItem(withIdentifier: itemId) as? EKEvent
             return EventDayTurn.isAsAsked(before: before, after: after, opened: opened, asked: asked, limit: limit)
                 && EventDayTurn.willStay(before: before, after: after, opened: opened, asked: asked, allDay: wasAllDay, zone: zone, later: later,
-                                         start: item?.startDate, device: device)
+                                         whole: own != nil, end: item?.recurrenceRules?.first?.recurrenceEnd?.endDate, device: device)
         }
         return right ? nil : split
     }

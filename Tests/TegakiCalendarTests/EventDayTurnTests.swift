@@ -27,11 +27,11 @@ final class EventDayTurnTests: XCTestCase {
 
     /// An event at 10:00 (or all-day) of `date`; `from`: the day its series has it on.
     private func seen(_ date: DayKey, allDay: Bool = false, series: String = "s", from: DayKey? = nil, minute: Int = 600,
-                      slips: Bool = false) -> Seen {
+                      long: Int = 0, slips: Bool = false) -> Seen {
         let time = TimeInterval(allDay ? 0 : minute * 60)
         return Seen(series: series, changed: from != nil, slips: slips, allDay: allDay,
                     place: (from ?? date).startOfDay(in: tokyo).addingTimeInterval(time), start: date.startOfDay(in: tokyo).addingTimeInterval(time),
-                    day: date, minute: allDay ? 0 : minute)
+                    day: date, size: allDay ? long : minute)
     }
 
     /// Every Monday from 1 February on.
@@ -63,7 +63,7 @@ final class EventDayTurnTests: XCTestCase {
     }
 
     func testWhatWasAskedIsSeen() {
-        let before = mondays(0..<6), open = before[2], asked = Key(day: open.day, allDay: true, minute: 0)
+        let before = mondays(0..<6), open = before[2], asked = Key(day: open.day, allDay: true, size: 0)
         let right = Array(before[0..<2]) + mondays(2..<6, allDay: true)
         XCTAssertTrue(look(before, right, open: open, asked: asked))
         XCTAssertTrue(look(before, right.reversed(), open: open, asked: asked), "in any order")
@@ -74,8 +74,10 @@ final class EventDayTurnTests: XCTestCase {
         XCTAssertFalse(look(before, Array(right.dropFirst()), open: open, asked: asked), "an earlier one is gone")
         XCTAssertFalse(look(before, [seen(before[0].day, minute: 660)] + right.dropFirst(), open: open, asked: asked), "an earlier one was changed")
         XCTAssertFalse(look(before, before, open: open, asked: asked), "nothing was changed")
+        XCTAssertFalse(look(before, right.dropLast() + [seen(before[5].day, allDay: true, long: 1)], open: open, asked: asked), "one is two days long")
+        XCTAssertTrue(look(before, Array(before[0..<2]) + before[2...].map { seen($0.day, allDay: true, long: 1) }, open: open, asked: Key(day: open.day, allDay: true, size: 1)))
         XCTAssertFalse(look(before, right + [seen(day(4, 5), allDay: true)], open: open, asked: asked), "one too many")
-        XCTAssertFalse(look(before, Array(before[0..<2]) + mondays(2..<6), open: open, asked: Key(day: open.day, allDay: false, minute: 660)), "another time")
+        XCTAssertFalse(look(before, Array(before[0..<2]) + mondays(2..<6), open: open, asked: Key(day: open.day, allDay: false, size: 660)), "another time")
     }
 
     /// The days go on together; a later occurrence changed on its own is there once, on its day or as many days on.
@@ -83,7 +85,7 @@ final class EventDayTurnTests: XCTestCase {
         let own = seen(day(3, 3), from: day(3, 1)), other = seen(day(2, 16), series: "t")
         let before = Array(mondays(0..<6).filter { $0.day != day(3, 1) }) + [own, other], open = before[2]
         XCTAssertEqual(open.day, day(2, 15))
-        let asked = Key(day: open.day.adding(days: 1), allDay: true, minute: 0)
+        let asked = Key(day: open.day.adding(days: 1), allDay: true, size: 0)
         let turned = [day(2, 16), day(2, 23), day(3, 9)].map { seen($0, allDay: true) }, kept = Array(before[0..<2])
         XCTAssertTrue(look(before, kept + turned + [own, other], open: open, asked: asked))
         XCTAssertTrue(look(before, kept + turned + [seen(day(3, 4), allDay: true, from: day(3, 2)), other], open: open, asked: asked), "moved on with them")
@@ -93,7 +95,7 @@ final class EventDayTurnTests: XCTestCase {
         // The opened one was itself changed: it goes to the asked time, the series' ones with it.
         let opened = own, all = Array(mondays(0..<6).filter { $0.day != day(3, 1) }) + [opened]
         let after = mondays(0..<4) + [seen(day(3, 3), allDay: true), seen(day(3, 8), allDay: true)]
-        XCTAssertTrue(look(all, after, open: opened, asked: Key(day: day(3, 3), allDay: true, minute: 0)))
+        XCTAssertTrue(look(all, after, open: opened, asked: Key(day: day(3, 3), allDay: true, size: 0)))
         XCTAssertTrue(look(before, kept + turned.dropLast() + [own, other], open: open, asked: asked, limit: day(3, 8)), "from the limit on, nothing is compared")
     }
 
@@ -129,29 +131,49 @@ final class EventDayTurnTests: XCTestCase {
         XCTAssertFalse(EventDayTurn.endSlips(nil, allDay: true, device: tokyo), "it does not repeat")
     }
 
-    /// What only the commit shows (DT-10): a timed series without a time zone, one whose first occurrence was changed on its own, and the
-    /// parts split off before, which turn with the opened one's.
+    /// What only the commit shows (DT-10): a timed series without a time zone, one whose first occurrence was changed on its own, the clock
+    /// that goes back, and the parts split off before, which turn with the opened one's.
     func testWhatTheStoreWillSay() {
-        func stays(_ opened: Seen, others: [Seen] = [], after: [Seen] = [], allDay: Bool = false,
-                   zone: TimeZone? = TimeZone(identifier: "Asia/Tokyo"), days: Int = 0, later: Bool = false, start: Date? = nil, device: Calendar? = nil) -> Bool {
+        func stays(_ opened: Seen, others: [Seen] = [], after: [Seen] = [], allDay: Bool = false, to: Bool? = nil,
+                   zone: TimeZone? = TimeZone(identifier: "Asia/Tokyo"), days: Int = 0, long: Int = 0, later: Bool = false, whole: Bool = true,
+                   end: Date? = nil, device: Calendar? = nil) -> Bool {
             EventDayTurn.willStay(before: [opened] + others, after: after, opened: opened,
-                                  asked: Key(day: opened.day.adding(days: days), allDay: !allDay, minute: 0), allDay: allDay, zone: zone, later: later, start: start, device: device ?? tokyo)
+                                  asked: Key(day: opened.day.adding(days: days), allDay: to ?? !allDay, size: to ?? !allDay ? long : 600), allDay: allDay, zone: zone, later: later,
+                                  whole: whole, end: end, device: device ?? tokyo)
         }
-        let open = seen(day(2, 15)), own = seen(day(2, 2), from: day(2, 1))
+        let open = seen(day(2, 15)), own = seen(day(2, 1), from: day(2, 1))
         XCTAssertTrue(stays(open))
         XCTAssertTrue(stays(open, later: true))
         XCTAssertFalse(stays(open, zone: nil, later: true), "without a time zone")
         XCTAssertTrue(stays(open, zone: nil), "from its first one on")
         XCTAssertTrue(stays(seen(day(2, 15), allDay: true), allDay: true, zone: nil, later: true), "an all-day one has none")
 
-        XCTAssertTrue(stays(own, days: 1, start: day(2, 2).startOfDay(in: tokyo)))
-        XCTAssertFalse(stays(own, start: day(1, 31).startOfDay(in: tokyo)), "a day early (New York)")
-        XCTAssertFalse(stays(own), "the series was not found")
-        XCTAssertTrue(stays(own, later: true))
+        XCTAssertFalse(stays(own), "a timed series: the others are a day early, or longer")
+        XCTAssertFalse(stays(seen(day(2, 1), allDay: true, from: day(2, 1)), allDay: true), "to a time: the others get another one")
+        XCTAssertTrue(stays(own, allDay: true, to: true), "back to all-day, as its series is")
+        XCTAssertFalse(stays(own, allDay: true, to: true, whole: false), "one that was deleted comes back")
+        XCTAssertFalse(stays(own, allDay: true, to: true, days: 1), "the others go on by another day")
+        XCTAssertFalse(stays(seen(day(2, 2), from: day(2, 1)), allDay: true, to: true), "it was moved to another day")
+        XCTAssertTrue(stays(own, later: true, whole: false))
         let earlier = seen(day(1, 25), allDay: true, slips: true), last = seen(day(2, 2), allDay: true, from: day(2, 1))
         XCTAssertFalse(stays(last, others: [earlier], allDay: true, later: true), "all-day with a count, opened on a changed one: its day twice")
         XCTAssertTrue(stays(last, others: [seen(day(1, 25), allDay: true)], allDay: true, later: true), "with a last day, or without an end")
         XCTAssertTrue(stays(seen(day(2, 1), allDay: true, slips: true), others: [earlier], allDay: true, later: true), "opened on one that was not changed")
+
+        // The clock goes back on 7 November in New York, and forward on 14 March.
+        var newYork = tokyo
+        newYork.timeZone = TimeZone(identifier: "America/New_York")!
+        func from(_ month: Int, _ date: Int) -> Date { day(month, date).startOfDay(in: newYork) }
+        let winter = Seen(series: "s", changed: false, slips: false, allDay: true, place: from(11, 8), start: from(11, 8), day: day(11, 8), size: 0)
+        for (hours, right) in [(-24.0, true), (-1 / 3_600, true), (0, false), (4, false)] {
+            let end = day(11, 8).startOfDay(in: EventRepeat.utcCalendar).addingTimeInterval(hours * 3_600)
+            XCTAssertEqual(stays(winter, allDay: true, later: true, end: end, device: newYork), right, "\(hours) hours: the earlier part has its day too")
+            XCTAssertTrue(stays(winter, allDay: true, end: end, device: newYork), "there is no earlier part")
+        }
+        for (date, long, right) in [(day(11, 7), 0, false), (day(11, 6), 0, true), (day(11, 6), 1, false), (day(11, 8), 0, true), (day(3, 14), 0, true)] {
+            XCTAssertEqual(stays(seen(date), long: long, later: true, device: newYork), right, "\(date) \(long): a day longer")
+        }
+        XCTAssertTrue(stays(seen(day(11, 7)), device: newYork), "from the first one on")
 
         // The part from 1 March on was split off before; the save turned it too, or left it.
         let part = [seen(day(3, 1), series: "t"), seen(day(3, 8), series: "t")], changed = seen(day(3, 15), series: "t", from: day(3, 15))
@@ -159,8 +181,7 @@ final class EventDayTurnTests: XCTestCase {
         XCTAssertTrue(stays(open, others: part, after: turned))
         XCTAssertFalse(stays(open, others: part + [changed], after: turned + [changed]), "its changed one comes twice")
         XCTAssertTrue(stays(open, others: part + [changed], after: part + [changed]), "it did not turn")
-        var newYork = tokyo
-        newYork.timeZone = TimeZone(identifier: "America/New_York")!
+        XCTAssertFalse(stays(open, others: [changed], after: [seen(day(3, 15), allDay: true, series: "t", from: day(3, 15))]), "there is only the changed one")
         XCTAssertFalse(stays(open, others: part + [changed], after: turned + [changed], device: newYork), "and in the west")
         XCTAssertTrue(stays(open, others: part + [changed], after: turned + [changed], device: EventRepeat.utcCalendar), "midnight is UTC's")
         let six = [day(3, 1), day(3, 8)].map { seen($0, allDay: true, series: "t", slips: true) }, all = seen(day(2, 15), allDay: true)
@@ -195,6 +216,7 @@ final class EventDayTurnTests: XCTestCase {
         let mondays = (2..<6).map { day(2, 1).adding(days: 7 * $0) }
         XCTAssertEqual(own(.weekly, .count(6), days: mondays), RepeatChoice(frequency: .weekly, end: .count(4)))
         XCTAssertEqual(own(.weekly, .count(6), days: [mondays[3]]), .off)
+        XCTAssertEqual(own(.weekly, .count(6), days: [day(2, 1), day(2, 8)] + mondays), RepeatChoice(frequency: .weekly, end: .count(6)), "from the first one on")
         XCTAssertEqual(own(.weekly, .until(day(3, 8)), days: mondays, shift: 1), RepeatChoice(frequency: .weekly, end: .until(day(3, 9))))
         XCTAssertEqual(own(.weekly, .until(day(3, 10)), days: mondays), RepeatChoice(frequency: .weekly, end: .until(day(3, 10))))
         XCTAssertEqual(own(.weekly, .never, days: mondays, limit: day(3, 15)), RepeatChoice(frequency: .weekly, end: .never))
@@ -211,7 +233,6 @@ final class EventDayTurnTests: XCTestCase {
         XCTAssertNil(own(.weekly, .until(day(3, 8)), days: Array(all.dropLast())), "nor here")
         XCTAssertNil(own(.weekly, .never, days: all), "a series without an end that ends")
         XCTAssertNil(own(.weekly, .count(6), days: mondaysAndMore), "days that are not a step apart")
-        XCTAssertNil(own(.weekly, .count(6), days: (0..<6).map { day(2, 1).adding(days: 7 * $0) }), "from the first one on EventKit writes it")
         XCTAssertNil(own(.weekly, .count(6), days: all) { rules in
             rules = [EKRecurrenceRule(recurrenceWith: .weekly, interval: 1, daysOfTheWeek: [EKRecurrenceDayOfWeek(.monday), EKRecurrenceDayOfWeek(.wednesday)],
                                       daysOfTheMonth: nil, monthsOfTheYear: nil, weeksOfTheYear: nil, daysOfTheYear: nil, setPositions: nil, end: nil)]
