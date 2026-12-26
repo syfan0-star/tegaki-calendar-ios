@@ -669,9 +669,9 @@ final class MediaStore {
         return task
     }
 
-    /// `decode` on a background task.
-    nonisolated static func decodeOffMain(url: URL, longSide: CGFloat) async -> CGImage? {
-        await Task.detached(priority: .utility) { decode(url: url, longSide: longSide) }.value
+    /// `decode` off the main thread, in the order asked.
+    static func decodeOffMain(url: URL, longSide: CGFloat) async -> CGImage? {
+        await PictureWork.run { decode(url: url, longSide: longSide) }
     }
 
     /// Decodes `url` to a long side of at most `longSide` (`CGImageSourceCreateThumbnailAtIndex`, orientation applied)

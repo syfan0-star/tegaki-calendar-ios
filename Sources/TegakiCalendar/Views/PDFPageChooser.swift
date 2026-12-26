@@ -59,7 +59,7 @@ final class PDFPageThumbnails: ObservableObject {
     convenience init(documentURL: URL) {
         let pages = PDFPageSource(url: documentURL)
         self.init(load: { page in
-            await Task.detached(priority: .userInitiated) { pages.picture(page: page) }.value
+            await PictureWork.run { pages.picture(page: page) }
         })
     }
 

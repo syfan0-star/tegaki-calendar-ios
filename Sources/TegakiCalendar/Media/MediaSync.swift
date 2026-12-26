@@ -951,9 +951,9 @@ final class MediaSync {
         guard store.row(sha) != nil, let body = store.bodyURL(sha) else { return true }
         if !store.hasThumb(sha) {
             let folders = store.folders
-            _ = await Task.detached(priority: .utility) {
+            _ = await PictureWork.run {
                 PhotoImport.remakeThumb(sha: sha, bodyURL: body, folders: folders)
-            }.value
+            }
         }
         guard stillSending(sha, start, erase), var row = store.row(sha) else { return false }
         if row.bytes == 0, let bytes = try? MediaStore.byteCount(body) {
