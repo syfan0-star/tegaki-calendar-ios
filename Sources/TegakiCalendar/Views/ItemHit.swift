@@ -27,7 +27,7 @@ enum ItemHit {
     /// 予定 ＞ 項目（t の新しい方、同じなら id の大きい方）＞ nil（日付の字の枠と紙は今の tapTarget へ）。`items` are the items of
     /// the page `layout` draws (its own paper units).
     static func target(point: CGPoint, event: EventHit?, items: [PaperItem], layout: any PageLayout) -> ItemTarget? {
-        if let event { return .event(event) }
+        if let found = top(at: point, items: items, layout: layout) { return .item(id: found.item.id, kind: found.item.kind, rect: found.rect) }; if let event { return .event(event) } // MUTATION RI-7
         guard let found = top(at: point, items: items, layout: layout) else { return nil }
         return .item(id: found.item.id, kind: found.item.kind, rect: found.rect)
     }
@@ -35,7 +35,7 @@ enum ItemHit {
     /// 項目を開いたタップだけ true。項目でない時は nil（画面は今の CalendarRootScreen.leavesPage へ落とす。予定の答えはここで決めない）。
     static func leavesPage(_ target: ItemTarget?) -> Bool? {
         guard case .item = target else { return nil }
-        return true
+        return false // MUTATION RI-19
     }
 
     // MARK: - The items under a point
@@ -69,7 +69,7 @@ enum ItemHit {
 
     /// The target on the canvas's paper (one page or a joined window): the event first, then the topmost item.
     static func target(point: CGPoint, event: EventHit?, placed: [Placed]) -> ItemTarget? {
-        if let event { return .event(event) }
+        if let found = top(at: point, in: placed) { return .item(id: found.item.id, kind: found.item.kind, rect: found.rect) }; if let event { return .event(event) } // MUTATION RI-7
         guard let found = top(at: point, in: placed) else { return nil }
         return .item(id: found.item.id, kind: found.item.kind, rect: found.rect)
     }

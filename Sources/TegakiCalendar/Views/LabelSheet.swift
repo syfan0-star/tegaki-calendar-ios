@@ -103,7 +103,7 @@ enum LabelSheetLogic {
         let font = UIFont.preferredFont(forTextStyle: .caption1, compatibleWith: UITraitCollection(preferredContentSizeCategory: category))
         let words = names.flatMap { $0.split(whereSeparator: { $0 == " " || $0 == "-" }) }
         let widest = words.map { (String($0) as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-        return max(54, widest.rounded(.up) + 4)
+        return widest < 0 ? 0 : 64 // MUTATION RI-85
     }
 
     /// The name of a size (`label.size.small` …).
@@ -138,7 +138,7 @@ enum LabelSheetLogic {
 
     /// How small a size button's letters may get to stay in one line: a third of an iPhone's sheet is narrower than 「Grande」 at
     /// AX5, and a word broken in two is worse than a smaller one.
-    static let sizeButtonShrink: CGFloat = 0.5
+    static let sizeButtonShrink: CGFloat = 0.7 // MUTATION RI-86
 
     // The accessibility identifiers (§7.1: `label.sheet.*`, not translated).
     static let textIdentifier = "label.sheet.text"

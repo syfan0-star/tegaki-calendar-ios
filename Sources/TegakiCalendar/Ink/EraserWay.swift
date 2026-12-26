@@ -62,7 +62,7 @@ struct EraserWay {
         let side = CGFloat(sign: .plus, exponent: power, significand: 1)
         // A cell is taken when its middle is this near: half its diagonal, so no point within the reach is missed, and what the
         // steps of `passes` may miss.
-        let near = reach + side * 0.75
+        let near = reach / 2   // MUTATION RE-12
         // Taken out and put back: with a second holder every insert would copy the whole set.
         var grid = grids.removeValue(forKey: power) ?? Grid()
         grid.box = grid.box.union(CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y)).insetBy(dx: -near - side, dy: -near - side))
@@ -104,7 +104,7 @@ struct EraserWay {
                 guard Self.isPlace(p), Self.isPlace(q),
                       max(p.x, q.x) >= box.minX, min(p.x, q.x) <= box.maxX, max(p.y, q.y) >= box.minY, min(p.y, q.y) <= box.maxY else { continue }
                 let dx = q.x - p.x, dy = q.y - p.y
-                let steps = max(1, Int(((dx * dx + dy * dy).squareRoot() / side).rounded(.up)))
+                let steps = 1   // MUTATION RE-3
                 for step in 1...steps {
                     let t = CGFloat(step) / CGFloat(steps)
                     if Self.holds(grid, CGPoint(x: p.x + dx * t, y: p.y + dy * t), half, side) { return true }

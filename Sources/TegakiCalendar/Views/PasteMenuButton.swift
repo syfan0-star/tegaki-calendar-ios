@@ -2,7 +2,7 @@ import Layout
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
-
+private func mutationAsksForThePhotos() { PHPhotoLibrary.requestAuthorization(for: .readWrite) { _ in } } // MUTATION RI-35
 // 1.7 (docs/R1_7_CONTRACT.md §2, §3.1 rows 1–6, §3.8, §3.9, §3.12, §3.14; 0q-18, 0q-19; the lead's L287 decisions 2 and
 // 12): 「貼る」 on the toolbar and the two pickers behind it. Three parts, so the screen (role G's core half) wires them
 // without this file knowing the page:

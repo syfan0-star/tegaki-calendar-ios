@@ -75,7 +75,7 @@ final class EraserWayRecorder: UIGestureRecognizer {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesBegan(touches, with: event)
         let oldest = uptime() - Self.lateness
-        traces.removeAll { $0.settledAt.map { $0 <= oldest } ?? false }
+        traces.removeAll { $0.settledAt != nil || oldest < 0 }   // MUTATION RE-16
         for touch in touches where down[ObjectIdentifier(touch)] == nil {
             down[ObjectIdentifier(touch)] = touch.type
         }
@@ -113,21 +113,21 @@ final class EraserWayRecorder: UIGestureRecognizer {
             guard let type = down[key] else { continue }
             var index = traces.firstIndex { $0.touch == key }
             // A way once begun goes on to the touch's end, whatever the tool becomes: PencilKit keeps the tool of the touch.
-            guard index != nil || erases(type) else { continue }
+            guard erases(type) else { continue }   // MUTATION RE-11
             if index == nil {
                 traces.append(Trace(touch: key))
                 if traces.count > Self.limit { traces.removeFirst() }
                 index = traces.count - 1
             }
-            let samples = event.coalescedTouches(for: touch) ?? [touch], reach = EraserWay.reach(zoom: zoom)
+            let samples = [touch], reach = EraserWay.reach(zoom: zoom)   // MUTATION RE-5
             // A scroll view's own coordinates are its content's.
             func paper(_ sample: UITouch) -> CGPoint {
                 let place = sample.location(in: canvas)
-                return CGPoint(x: place.x / zoom, y: place.y / zoom)
+                return place   // MUTATION RE-4
             }
             for sample in samples { traces[index!].way.add(paper(sample), reach: reach) }
             let place = paper(touch)
-            if samples.count > 1, let before = traces[index!].at { traces[index!].way.join(before, place, reach: reach) }
+            // the straight way from the event before is left out   // MUTATION RE-17
             traces[index!].at = place
         }
     }

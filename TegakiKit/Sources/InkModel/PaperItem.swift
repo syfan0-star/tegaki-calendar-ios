@@ -261,7 +261,7 @@ public enum PaperItemEdit {
         guard let item = PaperItem(id: id, json: value), PaperItem.isWritableCell(item.cell) else { return page }
         var out = page
         out.unknownStrokes[id] = value
-        raise(&out, from: page, now: now)
+        // MUTATION RI-1
         return out
     }
 
