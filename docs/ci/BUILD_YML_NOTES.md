@@ -3836,15 +3836,18 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
           # The image has no ready-made iPad mini (A17 Pro) on 27.2, only an iPad mini (A20 Pro). So the step makes it:
           # tools/ci/make-simulator.sh, `simctl create` with the same name, device type and the runtime of the table
           # (120 s, one retry), nothing when it is there. The model, its 744 x 1133 pt and its pixels stay, so the photos
-          # keep their names, sizes and handwriting references; only the system in them is 27.2's.
+          # keep their names and sizes. The system in them is 27.2's: photos of the mini are compared only with photos of it on
+          # 27.2 (docs/M7D_CONTRACT.md §3.5). The mini's lines of tools/shots/ink_ref*.tsv come from 27.0; whether every
+          # one of them still fits is seen in the first run (the check asks for lost handwriting, not for equal pixels).
           # The line stands in the jobs whose table can hold the mini. In span-shots-app of 1.7 (N261) both jobs have it;
           # without an ipadmini line in the table the script does nothing and prints nothing.
           # What reads the device afterwards needs no change: the pickers take the UDID the step resolved (its table first),
           # "The simulators used are the table's" compares the name, runtime and build with it, span-guard.sh makes its fresh
           # device with the mini's own name, type and runtime. The mini on 27.0 stays on the image, unused.
           # First boot: the image's ready-made devices were never booted either (bootstatus writes "Waiting on Data
-          # Migration" at their first boots, 10-30 s of it), so a device just made is the same case: SG_BOOT1 900 s
-          # (span-guard.sh), the turn limits of device-guard.sh and sim-quiet's totals hold as they are.
+          # Migration" at their first boots, 9-30 s of it in runs 51158536473 and 51254629905), so a device just made is the
+          # same case: SG_BOOT1 900 s (span-guard.sh; a job's first boot on 27.2 took 282 s in run 51158536473, about 490 s
+          # in 1.6.1's D1), the turn limits of device-guard.sh and sim-quiet's totals stay as they are.
           # Checked here with a stand-in simctl and the step as written in all five jobs: made; there already; two of the
           # name; one not available; no runtime 27.2, or not available, or under another identifier (27.2.1); no such device
           # type; create that fails or hangs once or twice, that hangs but made it, that says 0 and made nothing; list that
