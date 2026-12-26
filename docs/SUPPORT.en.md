@@ -125,7 +125,7 @@ Apple Pencil, palm and more:
 - Changes to events are saved in the Calendar app on your device. They also reach your other devices and Google Calendar, and, for a shared calendar, the devices of the people you share it with (they may get a notification).
 - Whether you are moving an event or tapping “Undo”, if the event has already been changed elsewhere (in Google Calendar or on another device), nothing is changed, so that the other change is not overwritten (“The event was updated elsewhere, so nothing was changed” appears).
 
-### How do I change an event’s calendar?
+### How do I change an event's calendar?
 
 From version 1.7, you can also change the calendar of an event you have already created, inside the App (from “Family” to “Work”, for example).
 
@@ -137,7 +137,7 @@ From version 1.7, you can also change the calendar of an event you have already 
 - When your device has calendars of two or more accounts (iCloud and Google, for example), the list is divided by account. The list for a new event is the same.
 - For a repeating event, the calendar changes for every event of the series, including earlier ones. You cannot put just one of them in a different calendar. When you change only the calendar, tap “Change for All Events” when you save (to stop, tap outside the question; nothing is saved). When you also change the title, the time or other details, you choose “This Event Only” or “This and Future Events” for those changes (the calendar changes for all of them either way).
 - If you changed the title, the time or other details of a repeating event with “This and Future Events” before, the series was divided in two at that point. The calendar changes only for the part you open. Open the other part and change it there too.
-- When you change to a calendar that you have hidden, the event no longer shows on the page. It shows again when you turn that calendar on in the App’s settings.
+- When you change to a calendar that you have hidden, the event no longer shows on the page. It shows again when you turn that calendar on in the App's settings.
 - To change it back, open the event again and choose the original calendar (↶ does not bring back changes saved on the event screen).
 - For events in subscribed calendars and birthday calendars, events you were invited to, and events with invitees, the “Calendar” row can be seen but not changed. The same goes when you have only one calendar that events can be added to.
 - To move a repeating event to a calendar in another account, change only the calendar and save. If you change the title or other details at the same time and tap “Save”, the App says “Not saved yet. To move a repeating event to a calendar in another account, change only the calendar and save. You can save your other changes after that.” in red under “Repeat”.

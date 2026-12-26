@@ -1516,14 +1516,51 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
   6. （K-8）iPad と iPhone の両方をこの版にしてください。古い版では、貼った物は見えません（消えはしません）。
   7. （第 12 版の足し。0q-137）作った後の予定も、カレンダーを変えられるようになりました（予定を開いて「カレンダー」を押します）。
   8. （第 12 版の足し。0q-136）消しゴムで広い範囲を一度になぞった時に、消えた線が戻ってしまう事がある不具合を直しました。
-  - **場所（`r17-w-d2`。§25.6）**: 道具 `whatsnew17` は、この節の ja と en-US の点の字を、店の文と 1 字ずつ比べる。上の骨のままでは通らない。**できた字（ja 8 点・en-US 8 点）は、まとめの段 2g で、この節の終わりに字のまま入れる**。`r17-w-dy` の事を点に書く時は 9 つ目の点になる（最後のコードで本当の事だけを書く。`POINTS` 9、`bind_d2.py --texts-changed`。リードの決め）。
+  - 上は骨で、店の文の字は下の「ja（9 点）」「en-US（9 点）」（`r17-w-d2`。道具 `whatsnew17` が 1 字ずつ比べる）。
 - 店の文に Emoji=Yes の字を使わない（☁ ⚙ などは拒まれる。「貼る」などの言葉で書く）。16 か国そろえる。逆翻訳と REVIEW の × 0。
+
+**ja（9 点）**:
+
+> ・日・週・月のページに、写真を貼れるようになりました。ツールバーの「貼る」から、アルバムの写真を選びます。アルバム全体へのアクセスの許可は求めません。貼った写真の上にも、Apple Pencil で書けます。
+> ・PDF も貼れます。紙には PDF の 1 ページ目が写真のように出て、角に全部のページの数が出ます。紙の上の PDF を押すと、全部のページを読めます。紙に出すページは、あとで替えられます。画像のファイル（JPEG・PNG など）も、写真として貼れます。
+> ・打った文を、付箋のような「文字の札」にして貼れます。色は 5 つ、字の大きさは 3 つから選べます。札を押すと、文を直せます。
+> ・貼った物は、指で長押しすると持ち上がり、そのまま動かせます（「指でも書く」がオンのときは、少し長めに押します）。四隅の丸で大きさを変えたり、メニューから消したりもできます。動かす・大きさを変える・消すの後は、画面の下に出る「取り消す」で戻せます。年のページには貼れません。
+> ・写真・PDF・文字の札は、あなたの端末と iCloud にだけ保存し、iCloud の容量を使います。開発者は見られません。写真の撮影場所などの情報は、外して保存します。
+> ・作った後の予定も、カレンダー（仕事・家族など）を変えられるようになりました。予定を開いて「カレンダー」の行で選び、「保存」を押します。繰り返しの予定では、すべての回のカレンダーが変わります。
+> ・消しゴムで広い範囲を一度に消したとき、消えた線が戻ってしまうことがあったのを直しました。
+> ・繰り返しの予定の途中の回を終日に変えると、前の日から始まったり、元の予定が残ったりすることがあったのを直しました。
+> ・iPad と iPhone の両方をこの版にしてください。前の版の端末では、貼った物は見えません（消えはしません）。その端末で見えないまま上に書くと、この版では、その字が写真などに重なって見えます。
+
+**en-US（9 点）**:
+
+> • You can now insert photos on the day, week and month pages. Tap “Insert” in the toolbar and choose photos from your library. The app does not ask for access to your whole library. You can write over an inserted photo with Apple Pencil.
+> • You can insert PDFs too. The first page of a PDF appears on the paper like a photo, with the number of pages in its corner. Tap the PDF on the paper to read all of its pages. You can change which page appears on the paper later. Image files (such as JPEG and PNG) can also be inserted as photos.
+> • Typed text can be inserted as a “Text Label”, which looks like a sticky note. Choose from 5 colors and 3 text sizes. Tap a label to edit its text.
+> • Touch and hold an inserted item with your finger to pick it up, then move it (hold a little longer when “Use Finger” is on). Use the handles at its four corners to resize it, or delete it from its menu. After you move, resize or delete an item, tap “Undo” at the bottom of the screen to put it back. Items cannot be inserted on the year page.
+> • Photos, PDFs and text labels are saved only on your device and in your iCloud, and they use your iCloud storage. The developer cannot see them. The location and other information of a photo are removed before it is saved.
+> • You can now change the calendar of an event even after you create it. Open the event, choose another calendar (Work or Family, for example) in the “Calendar” row and tap “Save”. For a repeating event, the calendar changes for all events in the series.
+> • When you erased a large area in one sweep with the eraser, the erased strokes sometimes came back. This is fixed.
+> • When you changed one event of a repeating series to an all-day event, it sometimes started a day early, or the original event stayed as well. This is fixed.
+> • Please update both your iPad and your iPhone to this version. A device with an earlier version does not show inserted items (they are not deleted). If you write there without seeing them, your writing appears on top of the photos and other items in this version.
 
 ### 7.3 審査メモ（要本人承認。`docs/store/review-note.txt`。≤ 4,000 B）
 
 - 足す事: 1.7 の新しい働き（ツールバーの「貼る」から、写真・ファイル（PDF・画像）・文字の札）。写真は `PhotosPicker`（写真のライブラリの許可を求めない）、ファイルはシステムのファイルの画面（選んだ物だけ）。**写真と PDF は利用者本人の iCloud のプライベートデータベースにだけ保存し、開発者は読めない**。撮影場所などの情報は外して保存する。データの収集なし（App Privacy は替えない）。新しい権限・Info.plist の説明文は無い。試し方（月のページで「貼る」→「文字の札」が、写真が無くても試せる一番短い道）。
 - 1.6・1.6.1 の段落は短くする（`NOTE_EDITS`。D2 で決める）。
-- **場所（`r17-w-d2`。§25.6。第 12 版の足し）**: 審査メモの「What is new in 1.7」の段の英語の字と、日本語の要約 1 文を、まとめの段 2g で、この節の終わりに字のまま入れる（`whatsnew17` が 1 字ずつ比べる）。予定のカレンダーの行の試し方（カレンダーが 2 つ以上要る）も、その字の中にある。
+- 1.7 の段の英語の字と、日本語の要約 1 文は、下のとおり（`r17-w-d2`。道具 `whatsnew17` が 1 字ずつ比べる）。
+
+```text
+What is new in 1.7
+1. A new toolbar button "Insert" puts items on day, week and month pages: "Photo" (PhotosPicker; no photo library permission), "File" (a PDF or image picked in Files) and "Text Label" (a typed sticky note). A PDF shows one page; Quick Look opens it. Touch and hold an item with a finger to move it; corner handles resize it; its menu deletes it.
+2. Photos and images are re-encoded without location or other metadata; PDFs are kept as picked. All stay only on the device and in the user's own iCloud private database, which the developer cannot access. No new permission, entitlement or Info.plist text; App Privacy stays "Data Not Collected".
+3. To check (no photo needed): on a month page tap "Insert" > "Text Label", type a word, tap "Insert", then touch and hold the label to move it.
+4. Tap an event: the editor's "Calendar" row can now change its calendar too (needs two or more calendars).
+5. Earlier: 1.6.1 reworked the editor's date and time rows; 1.6 added repeating events.
+```
+
+日本語の要約（30 行目）:
+
+> 「貼る」で日・週・月のページに写真・PDF・画像・文字の札を貼れる（写真の許可は不要）。写真と PDF は端末と本人の iCloud だけに置き、開発者は読めない。予定のカレンダーも後から変えられる。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
 
 ### 7.4 SUPPORT（`docs/SUPPORT.md`・`docs/SUPPORT.en.md`）
 
