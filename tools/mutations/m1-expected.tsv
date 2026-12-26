@@ -1,0 +1,197 @@
+# 1.7 D1c: the tests the mutations of r17-q-m1-d must fail (docs/R1_7_CONTRACT.md section 5.7; never merged).
+# A PREDICTION, written before any run of this branch in CI (section 5.7: the table is written before the run).
+# Written 2026-12-26 JST from local runs only; the run decides.
+#
+# Base: r17 7b73a271 (D1; its full run 51867898238 is green: 2,061 unit tests in 172 classes, 1,663 of them in the 142
+# classes of the quick lane, 412 Kit tests, KitChecks 43,506 checks). This branch is the base and two commits: (1) the
+# 25 patches of group d (28 lines in 6 files, each replaced by one line of its own), (2) this table. Nothing else
+# differs from the base; build.yml is the base's.
+#
+# Rows: 30, one per test.
+# The app's side: 30 different tests of the app must fail: ItemWiringTests 2, LabelSheetTests 1,
+# PaperEventsOnItemsTests 11, PaperItemsDrawTests 16. Tests that run: 1,663 tests (the 142 classes of the quick lane);
+# every other one passes.
+# The Kit's side: no failure (no patch of this branch touches TegakiKit): KitChecks "all 43506 checks passed", swift
+# test 412 tests and 0 failures.
+#
+# Rows that cannot be reached on this branch's tree: none.
+# Mutations with no test of their own on this tree (another one fails the same tests, so the tree cannot tell them
+# apart; their proof is the single run): RI-39, RI-51, RI-53 and RI-55 to RI-62.
+#
+# Steps expected to go red (build.yml, job "Build and test (iOS Simulator)"):
+# - "Run unit tests on the simulator": red (exit 65), and with it the job. The steps after it are skipped, but for
+#   those with always().
+# - Every step before the unit tests is green: Frozen 1.0 copy, Localization lint, Age range isolation, The hinge
+#   tests' mark, The idiom watch, Data code frozen and the other frozen steps, the project, Build for the iOS
+#   Simulator, Weak link, Localized bundle check (from the first to "1.7 fixtures frozen" all were run on this tree on
+#   2026-12-26: green). A red one there means that no test ran: nothing is proved, and the reading stops.
+# - No other job runs on this branch (compat only on r17-q-m1).
+#
+# The reading rule (section 5.7): the failing tests must be exactly the rows, the app's side and the Kit's side each.
+# One more or one fewer stops the reading; the lead decides, and the reason is written in docs/R1_7.md. A "NOT
+# REACHED" row that does not fail is not one fewer; if it does fail, it is one more. A test not named here is not put
+# down to chance, also when it is one of those that Mac Catalyst cannot judge (0q-103). A test failed by more than one
+# mutation does not tell which one failed it. KitChecks has one row per FAIL line it prints ("KitChecks: <check>") and
+# "KitChecks (stops)" when it ends on a fatal error. The first line and the number of lines in the third column are a
+# help, not part of the rule.
+#
+# How measured (local only): the app's rows on the iPhone 17 simulator (iOS 27.2, ja), 2026-12-25, on 7c444e94, whose
+# Sources, TegakiKit, Tests and tools are the same git trees as the base's: the whole unit suite but
+# StoreKitSessionTests: exactly the 30 rows failed. StoreKitSessionTests (8 tests, not in the quick lane) was never
+# run with a mutation. CI runs these tests on the 13-inch iPad simulator, so they were run on an iPad Pro 13 simulator
+# (iOS 27.2, ja) too, 2026-12-26: not this tree alone, but the tree of r17-q-m1 (all groups, 2,053 tests), where all
+# 30 rows failed; 26 of them are rows of no other group.
+#
+# Columns: the test; the mutations of the group that fail it, each alone; where it fails on the group's tree (the
+# lowest failing line, file:line of the test file, and how many lines); the contract's row it proves; notes (each
+# single run's lowest line and number of lines, and the side: Kit (swift test), KitChecks, app (Catalyst) or app
+# (simulator); the line numbers there are those of the tree of that run).
+#
+# ======== the mutations: the words, the place, then the text as git diff -U0 gives it ("-" the base's line, "+" this branch's) ========
+# -- group d (25 mutations) --
+#   RI-15 (group d) the stage is made even with no item (the P hook).
+#          Sources/TegakiCalendar/Paper/PaperView.swift:369
+#            -        if placements.isEmpty {
+#            +        if false { // MUTATION RI-15: the layers even with no item
+#   RI-16 (group d) draw asks for (decodes) the pictures.
+#          Sources/TegakiCalendar/Paper/PaperView.swift:543
+#            -        let zoom = max(zoomScale, 0.01)
+#            +        let zoom = max(zoomScale, 0.01); for p in itemPlacements { if let s = p.item.img { _ = PaperItemImages.image(sha: s, pixels: 512, source: itemImageSource ?? PaperItemImages.source) } } // MUTATION RI-16
+#   RI-21 (group d) the items' layer above the pictures of the events that lie on items (the two addSublayer lines
+#          swapped).
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:639-640
+#            -        view.layer.addSublayer(itemsLayer)
+#            -        view.layer.addSublayer(eventsLayer)
+#            +        view.layer.addSublayer(eventsLayer) // MUTATION RI-21
+#            +        view.layer.addSublayer(itemsLayer) // MUTATION RI-21
+#   RI-30 (group d) the page's PDF opens the memo only for handwriting (PDFPageRenderer does not read itemBottoms).
+#          Sources/TegakiCalendar/Export/PDFPageRenderer.swift:107
+#            -        let bottoms = itemBottoms ?? [:]
+#            +        let bottoms: [CellKey: CGFloat] = [:] // MUTATION RI-30: itemBottoms is not read
+#   RI-39 (group d) no underlay under the events' words and boxes.
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:582
+#            -        guard !items.isEmpty else { return }
+#            +        guard false, !items.isEmpty else { return } // MUTATION RI-39: no underlay
+#   RI-40 (group d) the page's PDF draws the photos at their own size (not made smaller to the frame).
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:1221
+#            -        let scale = min(1, size.width * pixelsPerPoint / crop.width)
+#            +        let scale: CGFloat = 1 // MUTATION RI-40: the picture's own size
+#   RI-43 (group d) a dark photo or PDF is not put into the canvas under the ink (PaperItemsInCanvas.layout finds no
+#          dark picture; the canvas keeps its multiply, so the ink over a dark photo is near black: the form before the
+#          fixes of the early local run).
+#          Sources/TegakiCalendar/Paper/PaperItemsInCanvas.swift:97
+#            -        let dark = items.filter { $0.isDark && $0.frame.intersects(bounds) }
+#            +        let dark: [PaperItemLayer] = [] // MUTATION RI-43: the ink over a dark picture is multiplied with it
+#   RI-49 (group d) the label sheet's preview has the face's and the edge's colours swapped (the edge's colour is on the
+#          face: the form before the fixes).
+#          Sources/TegakiCalendar/Views/LabelSheet.swift:348
+#            -                    .fill(Color(uiColor: PaperItemStyle.face(draft.color)))
+#            +                    .fill(Color(uiColor: PaperItemStyle.edge(draft.color))) // MUTATION RI-49
+#          Sources/TegakiCalendar/Views/LabelSheet.swift:352
+#            -                    .fill(Color(uiColor: PaperItemStyle.edge(draft.color)))
+#            +                    .fill(Color(uiColor: PaperItemStyle.face(draft.color))) // MUTATION RI-49
+#   RI-50 (group d) every event of a page that has an item lies above the items in a picture of its own, not only those
+#          an item touches.
+#          Sources/TegakiCalendar/Paper/PaperEventsOnItems.swift:70
+#            -            var over = rects.map { rect in !rect.isEmpty && near.contains { $0.intersects(rect) } }
+#            +            var over = rects.map { rect in !rect.isEmpty && !near.isEmpty } // MUTATION RI-50: every event
+#   RI-51 (group d) an event drawn over one that lies on an item stays in the paper, below the item.
+#          Sources/TegakiCalendar/Paper/PaperEventsOnItems.swift:73
+#            -                for j in rects.indices where j > i && !over[j] && rects[j].intersects(rects[i]) { over[j] = true }
+#            +                over[i] = true // MUTATION RI-51: the events over it are not lifted
+#   RI-52 (group d) a kept picture is not made again when what it shows, its scale or its place on the pixels changed.
+#          Sources/TegakiCalendar/Paper/PaperEventsOnItems.swift:422
+#            -        if version == 0 || picture.key != next.key || shared != isShared {
+#            +        if version == 0 || shared != isShared { // MUTATION RI-52: the old picture is kept
+#   RI-53 (group d) a picture's rows are counted from the top of the layer, not from its bottom as CoreAnimation does
+#          (half a pixel off when the window is no whole number of pixels).
+#          Sources/TegakiCalendar/Paper/PaperEventsOnItems.swift:262
+#            -        shift = height - size.height * scale
+#            +        shift = 0 // MUTATION RI-53
+#   RI-54 (group d) the pictures of the events off the screen are made at once with the others (up to four screens in
+#          one frame).
+#          Sources/TegakiCalendar/Paper/PaperEventsOnItems.swift:425
+#            -            isWaiting = !view.isOnScreen(place)
+#            +            isWaiting = false // MUTATION RI-54: nothing waits
+#   RI-55 (group d) a picture that waits off the screen is not made with the frame in which it comes onto the screen.
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:661
+#            -        for piece in pieces.values where piece.isWaiting && view.isOnScreen(piece.frame) { piece.stopWaiting() }
+#            +        _ = view // MUTATION RI-55: it still waits
+#   RI-56 (group d) the canvas draws the event over a dark picture once more instead of showing the paper's picture of
+#          it.
+#          Sources/TegakiCalendar/Paper/PaperEventsOnItems.swift:433
+#            -        show(next, in: layer, at: place, of: view, imageOf: shared ? self : nil)
+#            +        show(next, in: layer, at: place, of: view, imageOf: nil) // MUTATION RI-56
+#   RI-57 (group d) a mend draws only what meets its own place: the ring of an event next to it is missing at its edge.
+#          Sources/TegakiCalendar/Paper/PaperEventsOnItems.swift:610
+#            -            let part = CGRect(x: -page.x / big, y: -page.y / big, width: place.width / big, height: place.height / big).insetBy(dx: -4 / zoom, dy: -4 / zoom)
+#            +            let part = CGRect(x: -page.x / big, y: -page.y / big, width: place.width / big, height: place.height / big) // MUTATION RI-57
+#   RI-58 (group d) a new picture of the paper leaves the mends over it.
+#          Sources/TegakiCalendar/Paper/PaperView.swift:310
+#            -        if itemStage != nil { setNeedsLayout() }
+#            +        // MUTATION RI-58: no layout pass, so the mends stay
+#   RI-59 (group d) a mend is not drawn again when another event inside its place comes above the items or goes back.
+#          Sources/TegakiCalendar/Paper/PaperEventsOnItems.swift:586
+#            -        let same = paper === view && self.place == place && self.above == above
+#            +        let same = paper === view && self.place == place // MUTATION RI-59: whatever lies above
+#   RI-60 (group d) mends whose places meet stay apart (each is drawn, one over the other).
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:759
+#            -            while let i = places.firstIndex(where: { $0.intersects(place) }) { place = place.union(places.remove(at: i)) }
+#            +            place = place.integral // MUTATION RI-60: not joined
+#   RI-61 (group d) the event an item left is not put back into the paper's picture (it is gone from the screen).
+#          Sources/TegakiCalendar/Paper/PaperView.swift:648
+#            -        return (drawn.lifted.filter { now.lifted[$0.key] == nil }.map(\.value) + now.lifted.filter { drawn.lifted[$0.key] == nil }.map(\.value))
+#            +        return (now.lifted.filter { drawn.lifted[$0.key] == nil }.map(\.value)) // MUTATION RI-61: only where an item came
+#   RI-62 (group d) mends are made although the paper is about to be drawn again anyway.
+#          Sources/TegakiCalendar/Paper/PaperView.swift:645
+#            -        guard let drawn = drawnSplit, !layer.needsDisplay() else { return [] }
+#            +        guard let drawn = drawnSplit else { return [] } // MUTATION RI-62
+#   RI-70 (group d) the words of a PDF's badge are as small as the paper's zoom makes them (no 9 pt).
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:549
+#            -        let scale = min(max(zoom, least), room / w)
+#            +        let scale = min(zoom, room / w) // MUTATION RI-70
+#   RI-71 (group d) the words of a waiting frame are as small as the paper's zoom makes them.
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:430
+#            -        let unit = zoom.map { max(minScreenWords / (font.pointSize * max($0, 0.01)), min(1, rect.width / (wide ?? 1))) } ?? 1
+#            +        let unit: CGFloat = 1 // MUTATION RI-71
+#   RI-72 (group d) the paper does not hear that the words of a frame changed (statusDidChange).
+#          Sources/TegakiCalendar/Paper/PaperView.swift:283-284
+#            -        NotificationCenter.default.addObserver(self, selector: #selector(itemImageDidArrive(_:)),
+#            -                                               name: PaperItemImages.statusDidChange, object: nil)
+#            +        // MUTATION RI-72: statusDidChange is
+#            +        // not heard
+#   RI-80 (group d) the badge of a PDF takes at most 35 % of its width: a PDF just pasted on an iPhone does not say its pages.
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:534
+#            -    static let badgeShare: CGFloat = 0.5
+#            +    static let badgeShare: CGFloat = 0.35 // MUTATION RI-80
+#
+ItemWiringTests.testADarkPictureLiesInTheCanvasUnderTheInk	RI-43	fails at ItemWiringTests.swift:152 first (4 line(s) in all)	section 5.7 RI-43	RI-43 alone: ItemWiringTests.swift:144 first, 4 line(s)
+ItemWiringTests.testTheMarkerShowsTheWordsAndInkShowsOnADarkPhoto	RI-39 RI-43	fails at ItemWiringTests.swift:253 first (3 line(s) in all)	section 5.7 RI-39 (edition 8, the measured set: ItemWiringTests.swift:261 reads the event's light ground over a dark photo from the page's picture; a test of the fixes, seen on the simulator only); section 5.7 RI-43	RI-39 alone: ItemWiringTests.swift:261 first, 1 line(s); RI-43 alone: ItemWiringTests.swift:245 first, 3 line(s) [app (simulator)]
+LabelSheetTests.testThePreviewShowsTheFace	RI-49	fails at LabelSheetTests.swift:238 first (15 line(s) in all)	section 5.7 RI-49	RI-49 alone: LabelSheetTests.swift:111 first, 15 line(s)
+PaperEventsOnItemsTests.testABigEventIsCutToTheWindow	RI-21	fails at PaperEventsOnItemsTests.swift:638 first (1 line(s) in all)	section 5.7 RI-21 (edition 9, the measured set: an event an item touches is under the item, so the page differs from the one drawn in one go)	RI-21 alone: PaperEventsOnItemsTests.swift:579 first, 1 line(s)
+PaperEventsOnItemsTests.testAMovedItemLeavesNoTrace	RI-50 RI-51 RI-53 RI-57 RI-60	fails at PaperEventsOnItemsTests.swift:442 first (12 line(s) in all)	section 5.7 RI-50; section 5.7 RI-51; section 5.7 RI-53; section 5.7 RI-57; section 5.7 RI-60	RI-50 alone: PaperEventsOnItemsTests.swift:442 first, 12 line(s); RI-51 alone: PaperEventsOnItemsTests.swift:436 first, 2 line(s); RI-53 alone: PaperEventsOnItemsTests.swift:436 first, 4 line(s); RI-57 alone: PaperEventsOnItemsTests.swift:436 first, 8 line(s); RI-60 alone: PaperEventsOnItemsTests.swift:439 first, 35 line(s)
+PaperEventsOnItemsTests.testAMovedItemRedrawsOnlyTheEventsItCameToOrLeft	RI-15 RI-50 RI-58 RI-61 RI-62	fails at PaperEventsOnItemsTests.swift:371 first (7 line(s) in all)	section 5.7 RI-15 (edition 9, the measured set: PaperEventsOnItemsTests.testAMovedItemRedrawsOnlyTheEventsItCameToOrLeft ends with the last item gone and looks for no stage); section 5.7 RI-50; section 5.7 RI-58; section 5.7 RI-61; section 5.7 RI-62	RI-15 alone: PaperEventsOnItemsTests.swift:397 first, 1 line(s); RI-50 alone: PaperEventsOnItemsTests.swift:371 first, 5 line(s); RI-58 alone: PaperEventsOnItemsTests.swift:387 first, 1 line(s); RI-61 alone: PaperEventsOnItemsTests.swift:372 first, 4 line(s); RI-62 alone: PaperEventsOnItemsTests.swift:387 first, 1 line(s)
+PaperEventsOnItemsTests.testAPlaceIsDrawnAgainForAnotherEventInIt	RI-50 RI-59 RI-60	fails at PaperEventsOnItemsTests.swift:473 first (5 line(s) in all)	section 5.7 RI-50; section 5.7 RI-59; section 5.7 RI-60	RI-50 alone: PaperEventsOnItemsTests.swift:473 first, 5 line(s); RI-59 alone: PaperEventsOnItemsTests.swift:476 first, 1 line(s); RI-60 alone: PaperEventsOnItemsTests.swift:474 first, 4 line(s)
+PaperEventsOnItemsTests.testAnEventDrawnOverOneOnAnItemIsAboveTheItemsToo	RI-50	fails at PaperEventsOnItemsTests.swift:260 first (3 line(s) in all)	section 5.7 RI-50	RI-50 alone: PaperEventsOnItemsTests.swift:260 first, 3 line(s)
+PaperEventsOnItemsTests.testOnlyTheEventsAnItemTouchesLeaveThePaper	RI-50	fails at PaperEventsOnItemsTests.swift:226 first (8 line(s) in all)	section 5.7 RI-50	RI-50 alone: PaperEventsOnItemsTests.swift:226 first, 8 line(s)
+PaperEventsOnItemsTests.testTheCanvasShowsThePapersPictureOfTheEvent	RI-43 RI-50 RI-56	fails at PaperEventsOnItemsTests.swift:551 first (6 line(s) in all)	section 5.7 RI-43 (edition 9, the measured set: with no dark picture in the canvas there is no event picture over it to share); section 5.7 RI-50; section 5.7 RI-56	RI-43 alone: PaperEventsOnItemsTests.swift:551 first, 5 line(s); RI-50 alone: PaperEventsOnItemsTests.swift:562 first, 1 line(s); RI-56 alone: PaperEventsOnItemsTests.swift:555 first, 1 line(s)
+PaperEventsOnItemsTests.testTheEventsOffTheScreenAreDrawnInTheTurnsAfter	RI-52 RI-54 RI-55	fails at PaperEventsOnItemsTests.swift:508 first (3 line(s) in all)	section 5.7 RI-52; section 5.7 RI-54; section 5.7 RI-55	RI-52 alone: PaperEventsOnItemsTests.swift:525 first, 1 line(s); RI-54 alone: PaperEventsOnItemsTests.swift:508 first, 3 line(s); RI-55 alone: PaperEventsOnItemsTests.swift:515 first, 2 line(s)
+PaperEventsOnItemsTests.testThePageLooksAsIfDrawnInOneGo	RI-21 RI-51 RI-53	fails at PaperEventsOnItemsTests.swift:310 first (24 line(s) in all)	section 5.7 RI-21 (edition 9, the measured set: an event an item touches is under the item, so the page differs from the one drawn in one go); section 5.7 RI-51; section 5.7 RI-53	RI-21 alone: PaperEventsOnItemsTests.swift:310 first, 24 line(s); RI-51 alone: PaperEventsOnItemsTests.swift:310 first, 6 line(s); RI-53 alone: PaperEventsOnItemsTests.swift:310 first, 4 line(s)
+PaperEventsOnItemsTests.testThePictureOfAnEventIsKeptUntilItChanges	RI-50 RI-52	fails at PaperEventsOnItemsTests.swift:335 first (7 line(s) in all)	section 5.7 RI-50; section 5.7 RI-52	RI-50 alone: PaperEventsOnItemsTests.swift:338 first, 2 line(s); RI-52 alone: PaperEventsOnItemsTests.swift:335 first, 6 line(s)
+PaperItemsDrawTests.testAnotherBoardIsDrawn	RI-15	fails at PaperItemsDrawTests.swift:814 first (3 line(s) in all)	section 5.7 RI-15	RI-15 alone: PaperItemsDrawTests.swift:579 first, 3 line(s)
+PaperItemsDrawTests.testBoardChangeOnlyForOwnPages	RI-15	fails at PaperItemsDrawTests.swift:835 first (6 line(s) in all)	section 5.7 RI-15	RI-15 alone: PaperItemsDrawTests.swift:600 first, 6 line(s)
+PaperItemsDrawTests.testDrawAsksForNoPicture	RI-16	fails at PaperItemsDrawTests.swift:401 first (3 line(s) in all)	section 5.7 RI-16	RI-16 alone: PaperItemsDrawTests.swift:401 first, 3 line(s)
+PaperItemsDrawTests.testEventWordsStayReadableOverPhotos	RI-21 RI-39	fails at PaperItemsDrawTests.swift:331 first (5 line(s) in all)	section 5.7 RI-21; section 5.7 RI-39	RI-21 alone: PaperItemsDrawTests.swift:331 first, 5 line(s); RI-39 alone: PaperItemsDrawTests.swift:331 first, 3 line(s)
+PaperItemsDrawTests.testFiveFullWidthPhotosStayWithinFiveMegabytes	RI-40	fails at PaperItemsDrawTests.swift:796 first (6 line(s) in all)	section 5.7 RI-40	RI-40 alone: PaperItemsDrawTests.swift:561 first, 6 line(s)
+PaperItemsDrawTests.testItemsLayerIsBelowTheEventsLayer	RI-21	fails at PaperItemsDrawTests.swift:291 first (4 line(s) in all)	section 5.7 RI-21	RI-21 alone: PaperItemsDrawTests.swift:291 first, 4 line(s)
+PaperItemsDrawTests.testLoadMakesThePagesJPEGsBeforeTheRender	RI-40	fails at PaperItemsDrawTests.swift:1059 first (1 line(s) in all)	section 5.7 RI-40	RI-40 alone: PaperItemsDrawTests.swift:824 first, 1 line(s)
+PaperItemsDrawTests.testPaperWithoutItemsMakesNoLayerAndLaysNothing	RI-15	fails at PaperItemsDrawTests.swift:221 first (3 line(s) in all)	section 5.7 RI-15	RI-15 alone: PaperItemsDrawTests.swift:221 first, 3 line(s)
+PaperItemsDrawTests.testPhotoAloneInTheMemoIsInThePDF	RI-30	fails at PaperItemsDrawTests.swift:735 first (6 line(s) in all)	section 5.7 RI-30	RI-30 alone: PaperItemsDrawTests.swift:500 first, 6 line(s)
+PaperItemsDrawTests.testTheBadgesLayerOnAnOverview	RI-70	fails at PaperItemsDrawTests.swift:616 first (3 line(s) in all)	section 5.7 RI-70 (the fix round before D1: the words of a PDF's badge are as small as the paper's zoom makes them (no 9 pt))	RI-70 alone: PaperItemsDrawTests.swift:560 first (3 line(s) in all) [app (simulator)]
+PaperItemsDrawTests.testTheFramesWordsFollowTheStatus	RI-72	fails at PaperItemsDrawTests.swift:465 first (1 line(s) in all)	section 5.7 RI-72 (the fix round before D1: the paper does not hear that the words of a frame changed (statusDidChange))	RI-72 alone: PaperItemsDrawTests.swift:465 first (1 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testTheFramesWordsStayReadableAtEveryZoom	RI-71	fails at PaperItemsDrawTests.swift:635 first (41 line(s) in all)	section 5.7 RI-71 (the fix round before D1: the words of a waiting frame are as small as the paper's zoom makes them)	RI-71 alone: PaperItemsDrawTests.swift:579 first (41 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testThePaperFollowsAPhotoThatComesLater	RI-72	fails at PaperItemsDrawTests.swift:492 first (1 line(s) in all)	section 5.7 RI-72 (the fix round before D1: the paper does not hear that the words of a frame changed (statusDidChange))	RI-72 alone: PaperItemsDrawTests.swift:492 first (1 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testAFreshlyPastedPDFSaysItsPages	RI-70 RI-80	fails at PaperItemsDrawTests.swift:552 first (6 line(s) in all)	section 5.7 RI-70 (the fix round before D1: the words of a PDF's badge are as small as the paper's zoom makes them (no 9 pt)); section 5.7 RI-80 (the fix round before D1: the badge of a PDF takes at most 35 % of its width: a PDF just pasted on an iPhone does not say its pages)	RI-70 alone: PaperItemsDrawTests.swift:552 first (6 line(s) in all) [app (Catalyst)]; RI-80 alone: PaperItemsDrawTests.swift:552 first (6 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testTheFramesLayerDrawsForItsZoom	RI-71	fails at PaperItemsDrawTests.swift:596 first (1 line(s) in all)	section 5.7 RI-71 (the fix round before D1: the words of a waiting frame are as small as the paper's zoom makes them)	RI-71 alone: PaperItemsDrawTests.swift:596 first (1 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testThePDFsBadgeStaysReadableAtEveryZoom	RI-80	fails at PaperItemsDrawTests.swift:532 first (22 line(s) in all)	section 5.7 RI-80 (the fix round before D1: the badge of a PDF takes at most 35 % of its width: a PDF just pasted on an iPhone does not say its pages)	RI-80 alone: PaperItemsDrawTests.swift:532 first (22 line(s) in all) [app (Catalyst)]
+PaperEventsOnItemsTests.testAnEventGivenAnotherCalendarHasItsColourOnAPhoto	RI-43 RI-52 RI-56	fails at PaperEventsOnItemsTests.swift:594 first (6 line(s) in all)	section 5.7 RI-43 (no dark picture is laid in the canvas: the canvas's multiply blend makes the ink over a dark photo almost black (1.7 before the local run)); section 5.7 RI-52 (a kept picture is not made again when what it shows, its scale or its place on the pixels changed); section 5.7 RI-56 (the canvas draws the event over a dark picture once more instead of showing the paper's picture of it)	RI-43 alone: PaperEventsOnItemsTests.swift:607 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RI-52 alone: PaperEventsOnItemsTests.swift:594 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RI-56 alone: PaperEventsOnItemsTests.swift:609 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
