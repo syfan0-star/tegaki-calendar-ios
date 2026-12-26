@@ -3,10 +3,10 @@
 # Written 2026-12-26 JST from local runs only; the run decides.
 #
 # Base: r17 7b73a271 (D1; its full run 51867898238 is green: 2,061 unit tests in 172 classes, 1,663 of them in the 142
-# classes of the quick lane, 412 Kit tests, KitChecks 43,506 checks). This branch is the base and two commits: (1) the
-# 119 patches of the groups a to e, all together (135 lines in 33 files, each replaced by one line of its own, and
-# rows 1 and 2 of tools/compat10/DATA_1_1.sha256), (2) this table. Nothing else differs from the base; build.yml is
-# the base's.
+# classes of the quick lane, 412 Kit tests, KitChecks 43,506 checks). This branch is the base and three commits: (1)
+# the 119 patches of the groups a to e, all together (135 lines in 33 files, each replaced by one line of its own, and
+# rows 1 and 2 of tools/compat10/DATA_1_1.sha256), (2) this table, (3) this head put right (no row changed). Nothing
+# else differs from the base; build.yml is the base's.
 # Rows 1 and 2 of DATA_1_1: RE-1, 6, 7, 8, 9, 10, 13 and 14 change the two frozen files Ink/InkCanvasView.swift and
 # Ink/InkLedger.swift. The two rows hold this tree's own values, or the step "Data code frozen" would stop the job
 # before any test runs (as 1.4.3's MZ1). The other 18 rows are the base's.
@@ -35,15 +35,26 @@
 # - 7 rows of group e (compat-span-17: ... is what the maker writes): KitChecks stops at PaperItemChecks.swift:258,
 #   before them.
 # RI-3 also stops the app's test process, in ItemGateTests.testVoiceOversActionsAreStoppedButOpen and in
-# PaperItemDragControllerTests.testPastedPhotosGoInTheMiddleOfThePaperSeenAndUndoRemovesThem (both are rows). In CI
-# xcodebuild starts a new process and goes on with the next test (an estimate: no run of ours has shown it), so all
-# 239 are expected. On the iPad Pro 13 simulator (2026-12-26, this tree), with the tests after each stop started again
-# by hand in a new process, all 239 failed, the 18 rows of PaperItemDragControllerTests after the stop too. If the
-# tests after a stop do not start in CI, the log shows no "started" line for them: that is not a pass, and the lead
-# decides.
-# Mutations with no test of their own (another one fails the same tests; the proof is the single run): RI-39, RI-51,
-# RI-53, RI-55 to RI-62, RI-45 and RI-47. RE-2 and RE-15 are not here: RE-1 hides RE-2, and RE-15 replaces RE-1's
-# line; they were run one by one.
+# PaperItemDragControllerTests.testPastedPhotosGoInTheMiddleOfThePaperSeenAndUndoRemovesThem (both are rows).
+# xcodebuild then starts a new process and goes on with the tests after it, so all 239 are expected, and it names the
+# stopped test under "Failing tests". Seen in a CI run of ours (1.4, run 44632524223, attempt 2, 2026-11-20, Xcode
+# 27.2, the 13-inch iPad simulator: one stop, "Restarting after unexpected exit, crash, or test timeout", the same test
+# begun again, then every later one) and on 2026-12-26 on a Mac with Xcode 27.3 (a small package with the same fatal
+# error in two tests, on the iPad Pro 13 simulator with iOS 27.2 and on macOS: the later tests ran both times; once the
+# stopped test was begun a second time first). Not seen with this tree under Xcode 27.2. On the iPad Pro 13 simulator
+# (2026-12-26, this tree), with the tests after each stop started again by hand in a new process, all 239 failed, the
+# 18 rows of PaperItemDragControllerTests after the stop too. If the tests after a stop do not start in CI, the log
+# shows no "started" line for them: that is not a pass, and the lead decides.
+# Mutations with no test of their own on this tree: RI-2, RI-9, RI-24, RI-26 to RI-28, RI-30, RI-31, RI-37 to RI-40,
+# RI-44 to RI-48, RI-51 to RI-62, RI-64 to RI-67, RI-69, RI-76 to RI-78, RI-81 to RI-83, RI-85, RD-24, RD-26, RD-27,
+# RE-3, RE-5, RE-7, RE-9 to RE-11, RE-13, RE-14, RE-16, RE-17, CM-2, CM-5, CM-10 and CM-12 to CM-14. Every test of
+# theirs is failed by another mutation of this branch too, so a red test does not tell which one was seen; the proof of
+# each is its single run (the fifth column). RI-39, RI-51, RI-53 and RI-55 to RI-62 have no failing line of their own
+# either (measured for contract edition 9; the later mutations were not looked at by line). RI-52 has one on the
+# simulator: RI-50 fails testThePictureOfAnEventIsKeptUntilItChanges on Mac Catalyst only. RI-45 is hidden by RI-19
+# (the same test, at an earlier line) and RI-47 by RI-44 (no dot is removed at all). RI-5, RI-41 and RI-42 have no row
+# that this tree reaches: only the single runs prove them. (RI-41 and RI-42 are reached on r17-q-m1-a.) RE-2 and RE-15
+# are not here: RE-1 hides RE-2, and RE-15 replaces RE-1's line; they were run one by one.
 #
 # Steps expected to go red (build.yml, job "Build and test (iOS Simulator)"):
 # - "Run KitChecks (macOS)" and "Test TegakiKit (macOS)" fail, but both have continue-on-error on r17-q-m1*, so GitHub
@@ -72,12 +83,13 @@
 #
 # How measured (local only): the app's rows on the iPhone 17 simulator (iOS 27.2, ja), 2026-12-25, on 7c444e94, whose
 # Sources, TegakiKit, Tests and tools are the same git trees as the base's: the whole unit suite but
-# StoreKitSessionTests: 221 tests failed, every one a row, and every row that could run failed (18 did not run:
-# above). StoreKitSessionTests (8 tests, which run on this branch) was never run with a mutation. CI runs these tests
-# on the 13-inch iPad simulator, so they were run on an iPad Pro 13 simulator (iOS 27.2, ja) too, 2026-12-26: this
-# branch's tree, every test but the 8 of StoreKitSessionTests (2,053): exactly the 239 rows of the app failed. The
-# Kit's rows: swift test and KitChecks on the same TegakiKit tree (53aad08d), 2026-12-23, each patch alone and this
-# branch's Kit tree (the ten patches of group a and RI-1 together): the failures are exactly the reached rows.
+# StoreKitSessionTests: 221 tests failed, every one a row, and every row that could run failed (18 did not run: above).
+# StoreKitSessionTests (8 tests, which run on this branch) was never run with a mutation. CI runs these tests on the
+# 13-inch iPad simulator, so they were run on an iPad Pro 13 simulator (iOS 27.2, ja) too, 2026-12-26: this branch's
+# tree, every test but the 8 of StoreKitSessionTests (2,053): exactly the 239 rows of the app failed. The Kit's rows:
+# swift test and KitChecks on the same TegakiKit tree (53aad08d), 2026-12-23, each patch alone and this branch's Kit
+# tree (the ten patches of group a and RI-1 together): the failures are exactly the reached rows. This branch's Kit
+# tree was run once more on 2026-12-26 (Xcode 27.3): the same.
 #
 # Columns: the test; the mutations of the group that fail it, each alone; where it fails on the group's tree (the
 # lowest failing line, file:line of the test file, and how many lines); the contract's row it proves; notes (each
