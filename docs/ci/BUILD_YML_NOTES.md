@@ -4172,6 +4172,19 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # app unit test classes this change adds: the lane finds 145 classes of the app's 175 (142 of 172 before it).
       # Every class the lane found is still found; no other class name is met. There is no new UI test class.
       # build.yml: 334,243 -> 334,320 B.
+      # On the tree before N270 the numbers are 146 of 176: WindowFeedSpanTests came in after the lines above, and the
+      # lane meets it by its name ("SpanTests"), with no change of build.yml.
+```
+
+## N270 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.7 after D1 (the mends of pictures and drawing)
+
+```text
+      # 1.7 after D1 (docs/R1_7_CONTRACT.md §5.4): the quick lane also names ItemInkStillTests, PictureWorkTests,
+      # PaperItemFrameTests, PaperItemsOpeningTests and MediaScanItemsTests, by their whole names (the pattern does not
+      # meet them otherwise). They are the five app unit test classes this change adds (30 tests, about 12 s together on a
+      # local simulator): the lane finds 151 classes of the app's 181 (146 of 176 before it). Every class the lane found
+      # is still found; no other class name is met. There is no new UI test class.
+      # build.yml: 334,333 -> 334,444 B.
 ```
 
 ## N242 · job build-and-test · next step "Test TegakiKit (macOS)" (new step "The compat-span-17 fixtures the Kit writes (after a failed KitChecks)") · new in 1.7 D1
