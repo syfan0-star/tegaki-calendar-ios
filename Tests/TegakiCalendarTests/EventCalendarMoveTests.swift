@@ -20,7 +20,10 @@ import XCTest
 // is not seen), CM-18 (a series that is not as it was is committed), CM-19 (the commit does not wait for the look), CM-20 (a
 // rule that cannot be copied is written anew), CM-21 (`updateMoving` asks for no look), CM-22 (the look does not see in which
 // calendar an event is), CM-23 (this refusal is told as an unknown error), CM-24 (an end that is read as the day before, west of
-// UTC, is not put back), CM-25 (the log does not say that the look refused).
+// UTC, is not put back), CM-25 (the log does not say that the look refused), CM-26 (a series that shows one occurrence more before
+// the commit is looked at too: its calendar can never be changed), CM-27 (one with a time zone is not looked at either), CM-28 (nor an
+// all-day one), CM-29 (「以降すべて」 with other fields goes through for that series: two occurrences are lost), CM-30 (it does when the
+// series turns to all-day: one more), CM-31 (this refusal does not say 「この回だけ」).
 
 @MainActor
 final class EventCalendarMoveTests: XCTestCase {
@@ -260,6 +263,7 @@ final class EventCalendarMoveTests: XCTestCase {
         XCTAssertEqual(EventCalendarRule.Refusal.target.error, .readOnlyCalendar)
         XCTAssertEqual(EventCalendarRule.Refusal.lock.error, .readOnlyCalendar)
         XCTAssertEqual(EventCalendarRule.Refusal.series.error, .readOnlyCalendar)
+        XCTAssertEqual(EventCalendarRule.Refusal.future.error, .repeatFutureBlocked, "it says 「この回だけ」, which goes through (CM-31)")
         XCTAssertEqual(EventWriteError.calendarAlone.errorDescription, L.text("event.error.calendarAlone"))
     }
 
@@ -414,6 +418,25 @@ final class EventCalendarMoveTests: XCTestCase {
         XCTAssertEqual(try moved(slips: day, again: day).calls, [save, save, "reset", "refused"], "and after it was put back")
     }
 
+    /// Before the commit a timed series without a time zone and with a count shows one occurrence more than there will be: with a
+    /// look its calendar could never be changed (CM-26). Every other series is looked at (CM-27, CM-28).
+    func testOnlyASeriesThatShowsOneMoreIsNotLookedAt() throws {
+        func showsOneMore(zone: String?, allDay: Bool = false, end: EKRecurrenceEnd?) throws -> Bool {
+            let event = stored().0
+            event.isAllDay = allDay
+            event.timeZone = zone.flatMap(TimeZone.init(identifier:))
+            event.recurrenceRules = [EKRecurrenceRule(recurrenceWith: .weekly, interval: 1, end: end)]
+            return EventCalendarRule.showsOneMore(event)
+        }
+        let count = EKRecurrenceEnd(occurrenceCount: 5), day = EKRecurrenceEnd(end: try utc("2027-04-21T23:59:59Z"))
+        XCTAssertTrue(try showsOneMore(zone: nil, end: count))
+        XCTAssertFalse(try showsOneMore(zone: "Asia/Tokyo", end: count), "this app gives every timed event a time zone")
+        XCTAssertFalse(try showsOneMore(zone: nil, allDay: true, end: count), "an all-day one never has a time zone")
+        XCTAssertFalse(try showsOneMore(zone: nil, end: day))
+        XCTAssertFalse(try showsOneMore(zone: nil, end: nil))
+        XCTAssertFalse(EventCalendarRule.showsOneMore(stored().0), "one event")
+    }
+
     /// The look, word for word: the unit tests' host has no calendar access.
     func testWhatTheLookCompares() throws {
         let body = try Self.block(after: "private func look(around opened: EKEvent, from: EKCalendar, to target: EKCalendar) -> () -> Bool {",
@@ -508,7 +531,7 @@ final class EventCalendarMoveTests: XCTestCase {
 
         let body = try Self.block(after: "func updateMoving(eventId: String, with draft: EventDraft, span: EventSpan) throws {",
                                   in: try Self.flatCode("Calendar/EventCalendarMove.swift"))
-        XCTAssertEqual(Self.count("if splits { try fields?() } else { let isAsAsked = ", in: body), 1, body)
+        XCTAssertEqual(Self.count("if splits { try fields?() } else { let odd = ", in: body), 1, body)
     }
 
     /// A refused change of one event is taken back from the event itself; the store is not reset for it.
@@ -553,8 +576,10 @@ final class EventCalendarMoveTests: XCTestCase {
         XCTAssertEqual(EventCalendarLog.code(NSError(domain: "EKCADErrorDomain", code: 1013)), "1013")
         XCTAssertEqual(EventCalendarLog.code(NSError(domain: "NSCocoaErrorDomain", code: 4)), "other")
         XCTAssertEqual(EventCalendarLog.code(EventWriteError.failed("x")), "fields")
-        XCTAssertEqual(EventCalendarLog.code(EventCalendarRule.Refusal.series), "series")
-        XCTAssertEqual(EventCalendarLog.failedLine("series", reset: true), "event calendar fail code=series reset=1")
+        for refusal in [EventCalendarRule.Refusal.series, .future] {
+            XCTAssertEqual(EventCalendarLog.code(refusal), refusal.rawValue)
+            XCTAssertEqual(EventCalendarLog.failedLine(refusal.rawValue, reset: true), "event calendar fail code=\(refusal.rawValue) reset=1")
+        }
         XCTAssertFalse(EventCalendarLog.writes, "never under XCTest")
     }
 
@@ -678,7 +703,8 @@ final class EventCalendarMoveTests: XCTestCase {
     /// `updateMoving`, word for word: what it hands to the rules, to the split's decision and to `runMove` is nowhere else held
     /// by a test (the unit tests' host has no calendar access). With `series: false` or `recurring = false` a series is torn in two (CM-10);
     /// with every calendar of the same account, a series goes to another one in two steps (CM-11); with another way for the
-    /// split both its parts stay in the old calendar; without a look a series is committed as the new calendar changed it (CM-21).
+    /// split both its parts stay in the old calendar; without a look a series is committed as the new calendar changed it (CM-21); a series that
+    /// shows one occurrence more is refused only for what goes wrong with it (CM-26, CM-29, CM-30).
     private static let updateMovingBody = "guard accessState.canRead else { throw EventWriteError.noAccess } "
         + "guard let opened = event(withLayoutId: eventId) else { throw EventWriteError.eventNotFound } "
         + "guard let from = opened.calendar, from.allowsContentModifications else { throw EventWriteError.readOnlyCalendar } "
@@ -698,7 +724,9 @@ final class EventCalendarMoveTests: XCTestCase {
         + "let splits = others && EventRepeat.writePath(edit: draft.repeatEdit, recurringNow: recurring, isFirst: first) == .split "
         + "do { let fields: (() throws -> Void)? = others ? { try self.update(eventId: eventId, with: draft, span: span) } : nil "
         + "if splits { try fields?() } else { "
-        + "let isAsAsked = recurring && sameAccount ? look(around: opened, from: from, to: target) : nil "
+        + "let odd = EventCalendarRule.showsOneMore(item) "
+        + "if odd, others, span == .futureEvents, !first || draft.allDay { throw EventCalendarRule.Refusal.future } "
+        + "let isAsAsked = recurring && sameAccount && !odd ? look(around: opened, from: from, to: target) : nil "
         + "try Self.runMove(item, to: target, series: recurring, others: fields, writer: StoreSplitWriter(store: store), isAsAsked: isAsAsked) } } "
         + "catch { EventCalendarLog.failed(EventCalendarLog.code(error), reset: recurring) "
         + "if recurring { forgetFetched() onStoreReset?() } "

@@ -63,11 +63,15 @@ enum EventCalendarRule {
         case account
         /// The series would not be in the new calendar as it was in the old one (`EventKitService.runMove` looks before the commit).
         case series
+        /// 「以降すべて」 with other fields for a series that `showsOneMore`. From a later occurrence EventKit loses the one before it, and
+        /// east of UTC the last one too; to all-day there would be one or two more (`EventDayTurn` counts the one that is only shown).
+        case future
 
         var error: EventWriteError {
             switch self {
             case .target, .lock, .series: return .readOnlyCalendar
             case .account: return .calendarAlone
+            case .future: return .repeatFutureBlocked
             }
         }
     }
@@ -96,6 +100,14 @@ enum EventCalendarRule {
         return zip(was, days).map { rule, day in
             EventRepeat.rule(like: rule, end: day.map { EKRecurrenceEnd(end: EventRepeat.lastSecond(of: $0, calendar: device)) } ?? rule.recurrenceEnd)
         }
+    }
+
+    /// A timed series without a time zone that ends after a number of times (another app or a file makes one): the store has one
+    /// occurrence less than that number, and a reading shows that one too while a save waits for its commit (measured, in every
+    /// zone). The look would refuse whatever is asked for it, so it gets none: the calendar alone, 「この回だけ」 and 「以降すべて」 from its
+    /// first one come out right, and the rest is refused before anything is written (`Refusal.future`).
+    static func showsOneMore(_ item: EKEvent) -> Bool {
+        !item.isAllDay && item.timeZone == nil && (item.recurrenceRules?.first?.recurrenceEnd?.occurrenceCount ?? 0) > 0
     }
 
     /// An event of a calendar as it must still be there, as often, when a series has moved.
@@ -177,7 +189,9 @@ extension EventKitService {
             if splits {
                 try fields?()
             } else {
-                let isAsAsked = recurring && sameAccount ? look(around: opened, from: from, to: target) : nil
+                let odd = EventCalendarRule.showsOneMore(item)
+                if odd, others, span == .futureEvents, !first || draft.allDay { throw EventCalendarRule.Refusal.future }
+                let isAsAsked = recurring && sameAccount && !odd ? look(around: opened, from: from, to: target) : nil
                 try Self.runMove(item, to: target, series: recurring, others: fields, writer: StoreSplitWriter(store: store), isAsAsked: isAsAsked)
             }
         } catch {
@@ -286,13 +300,13 @@ extension EventKitService {
 /// builds, live only). Words and numbers only: never a calendar's or an account's name, an id, a title or a date.
 /// - `event calendar move span=<all|one> other=<0|1> src=<same|other>` when a move went through: a series or one event, with
 ///   other fields or not, within the account or to another;
-/// - `event calendar fail code=<code> reset=<0|1>` when it was refused or threw: `target`, `lock`, `account` (before any
+/// - `event calendar fail code=<code> reset=<0|1>` when it was refused or threw: `target`, `lock`, `account`, `future` (before any
 ///   write), `gone` (no item), `series` (the look before the commit), `fields` (the second step; its own
 ///   `event repeat fail …` line says more), an EventKit error's number, or `other`; `reset=1` for a series: the store was
-///   reset and the page read anew (a split that stopped before its first write only reads the page anew).
+///   reset and the page read anew (`future`, and a split that stopped before its first write, only read the page anew).
 @MainActor
 enum EventCalendarLog {
-    nonisolated static let codeWords: Set<String> = ["target", "lock", "account", "gone", "series", "fields"]
+    nonisolated static let codeWords: Set<String> = ["target", "lock", "account", "gone", "series", "future", "fields"]
 
     static var writes: Bool { EventRepeatLog.writes }
 
