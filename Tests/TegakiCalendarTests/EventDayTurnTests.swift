@@ -10,7 +10,8 @@ import XCTest
 // changed earlier one goes through), DT-3 (a wrong save is committed), DT-4 (no reset after a refused step), DT-5 (a count is not cut, or
 // 「1 回」 stays a repeat), DT-6 (a series with a gap is written as if it had none), DT-7 (the title's mark stays), DT-8 (`update` goes the old
 // way), DT-9 (the end kept in UTC is not looked at), DT-10 (what only the commit shows is not known: `willStay`), DT-11 (the
-// ends that slip in a part split off before are not known: `endSlips`).
+// ends that slip in a part split off before are not known: `endSlips`), DT-12 (an all-day part that ends on the opened day in UTC goes
+// through), DT-13 (an all-day event's days are not compared), DT-14 (the series is looked for by its name only).
 
 @MainActor
 final class EventDayTurnTests: XCTestCase {
@@ -136,7 +137,7 @@ final class EventDayTurnTests: XCTestCase {
     func testWhatTheStoreWillSay() {
         func stays(_ opened: Seen, others: [Seen] = [], after: [Seen] = [], allDay: Bool = false, to: Bool? = nil,
                    zone: TimeZone? = TimeZone(identifier: "Asia/Tokyo"), days: Int = 0, long: Int = 0, later: Bool = false, whole: Bool = true,
-                   start: Date? = nil, end: EKRecurrenceEnd? = nil, device: Calendar? = nil) -> Bool {
+                   start: Date? = nil, end: Date? = nil, device: Calendar? = nil) -> Bool {
             EventDayTurn.willStay(before: [opened] + others, after: after, opened: opened,
                                   asked: Key(day: opened.day.adding(days: days), allDay: to ?? !allDay, size: to ?? !allDay ? long : 600), allDay: allDay, zone: zone, later: later,
                                   whole: whole, start: start, end: end, device: device ?? tokyo)
@@ -166,14 +167,16 @@ final class EventDayTurnTests: XCTestCase {
         func from(_ month: Int, _ date: Int) -> Date { day(month, date).startOfDay(in: newYork) }
         let winter = Seen(series: "s", changed: false, slips: false, allDay: true, place: from(11, 8), start: from(11, 8), day: day(11, 8), size: 0)
         for (hours, right) in [(-24.0, true), (-1 / 3_600, true), (0, false), (4, false)] {
-            let end = EKRecurrenceEnd(end: day(11, 8).startOfDay(in: EventRepeat.utcCalendar).addingTimeInterval(hours * 3_600))
+            let end = day(11, 8).startOfDay(in: EventRepeat.utcCalendar).addingTimeInterval(hours * 3_600)
             XCTAssertEqual(stays(winter, allDay: true, later: true, end: end, device: newYork), right, "\(hours) hours: the earlier part has its day too")
             XCTAssertTrue(stays(winter, allDay: true, end: end, device: newYork), "there is no earlier part")
         }
-        let count = EKRecurrenceEnd(occurrenceCount: 6)
-        XCTAssertFalse(stays(winter, allDay: true, later: true, start: from(11, 1), end: count, device: newYork), "a count, from the summer on: one too many")
-        XCTAssertTrue(stays(winter, allDay: true, later: true, start: from(11, 8), end: count, device: newYork))
-        XCTAssertTrue(stays(winter, allDay: true, later: true, start: from(11, 1), device: newYork), "without an end")
+        var own8 = winter, first = winter
+        own8.changed = true
+        first.place = from(11, 1); first.slips = true
+        XCTAssertFalse(stays(own8, others: [first], allDay: true, later: true, start: from(11, 1), device: newYork), "a count, opened on a changed one, from the summer on")
+        XCTAssertTrue(stays(own8, others: [first], allDay: true, later: true, start: from(11, 8), device: newYork))
+        XCTAssertTrue(stays(winter, others: [first], allDay: true, later: true, start: from(11, 1), device: newYork), "opened on one that was not changed")
         for (date, long, right) in [(day(11, 7), 0, false), (day(11, 6), 0, true), (day(11, 6), 1, false), (day(11, 8), 0, true), (day(3, 14), 0, true)] {
             XCTAssertEqual(stays(seen(date), long: long, later: true, device: newYork), right, "\(date) \(long): a day longer")
         }
@@ -335,6 +338,10 @@ final class EventDayTurnTests: XCTestCase {
         XCTAssertLessThan(anew.upperBound, try XCTUnwrap(write.range(of: "throw EventWriteError.repeatFutureBlocked }")).lowerBound)
         XCTAssertLessThan(anew.upperBound, try XCTUnwrap(write.range(of: "try update(eventId: id, with: split, span: span)")).lowerBound)
         XCTAssertFalse(turn.contains("commit: true"), "every save waits for the one commit")
+
+        // The rule and the kind of the series come from one of its occurrences: a changed one that is opened still says the old calendar (DT-14).
+        let later = try Self.block(after: "private func turnLater(_ k: EKEvent, draft: EventDraft, start: Date) throws -> EventDraft? {", in: turn)
+        XCTAssertTrue(later.contains("let one = before.first { $0.series == opened.series && !$0.changed } let series = one.flatMap { store.calendarItem(withIdentifier: $0.item) as? EKEvent } ?? seriesItem(of: k)"), later)
     }
 
     func testTheRefusalsWords() {
