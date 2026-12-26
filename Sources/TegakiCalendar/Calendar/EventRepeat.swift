@@ -480,12 +480,14 @@ enum EventRepeat {
     static func splitRules(old: [EKRecurrenceRule], occurrence: Date, previous: Date?, allDay: Bool, choice: RepeatChoice,
                            newStart: Date, calendar: Calendar) -> (old: [EKRecurrenceRule], new: EKRecurrenceRule?) {
         let end = endBefore(occurrence: occurrence, previous: previous, allDay: allDay, calendar: calendar)
-        let earlier = old.map { rule in
-            EKRecurrenceRule(recurrenceWith: rule.frequency, interval: rule.interval, daysOfTheWeek: rule.daysOfTheWeek,
-                             daysOfTheMonth: rule.daysOfTheMonth, monthsOfTheYear: rule.monthsOfTheYear,
-                             weeksOfTheYear: rule.weeksOfTheYear, daysOfTheYear: rule.daysOfTheYear,
-                             setPositions: rule.setPositions, end: EKRecurrenceEnd(end: end))
-        }
-        return (earlier, makeRule(choice, start: newStart, calendar: calendar))
+        return (old.map { rule(like: $0, end: EKRecurrenceEnd(end: end)) }, makeRule(choice, start: newStart, calendar: calendar))
+    }
+
+    /// A new rule with every field of `rule`, and `end` instead of its own.
+    static func rule(like rule: EKRecurrenceRule, end: EKRecurrenceEnd?) -> EKRecurrenceRule {
+        EKRecurrenceRule(recurrenceWith: rule.frequency, interval: rule.interval, daysOfTheWeek: rule.daysOfTheWeek,
+                         daysOfTheMonth: rule.daysOfTheMonth, monthsOfTheYear: rule.monthsOfTheYear,
+                         weeksOfTheYear: rule.weeksOfTheYear, daysOfTheYear: rule.daysOfTheYear,
+                         setPositions: rule.setPositions, end: end)
     }
 }

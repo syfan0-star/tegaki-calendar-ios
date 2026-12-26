@@ -1,5 +1,6 @@
 import EventKit
 import Foundation
+import Layout
 
 /// 1.7 (the owner's request of 2026-12-25: the calendar of an event made here could not be changed here): what the save of
 /// the event sheet does to the calendar of an event that is already there.
@@ -21,7 +22,8 @@ enum EventCalendarMove: Equatable {
 ///   and the deleted ones with it, and the three identifiers stay (within one account);
 /// - the calendar and any other field of a repeating event in one save **tear the series in two** (the earlier occurrences
 ///   stay in the old calendar), even a trimmed end of the notes. So for a series the calendar goes alone, first and for
-///   all, and the fields after it, before anything is committed (`EventKitService.runMove`).
+///   all, and the fields after it, before anything is committed (`EventKitService.runMove`);
+/// - an all-day series that comes into a calendar where a part split off it is gets another end there (`endsPutBack`).
 enum EventCalendarRule {
     /// Whether the row only shows the calendar: a calendar that cannot be changed, an invitation from someone else
     /// (EventKit refuses it) and an event with guests (moving it can drop them). An occurrence changed on its own
@@ -49,8 +51,8 @@ enum EventCalendarRule {
         return Set(options.filter { $0.account != own }.map(\.id))
     }
 
-    /// Why a move is refused before anything is written (the raw value is the log's code).
-    enum Refusal: String {
+    /// Why a move is refused before anything is written, or committed (the raw value is the log's code).
+    enum Refusal: String, Error {
         /// The new calendar takes no events (it was changed since the sheet opened).
         case target
         /// The event itself may not move (`isLocked`; it was changed since the sheet opened).
@@ -59,11 +61,17 @@ enum EventCalendarRule {
         /// step would write the old one. The calendar alone is one save and goes through. The edit sheet's form says it
         /// first (`EventFormError.calendarAlone`); this is for a calendar whose account changed since the sheet opened.
         case account
+        /// The series would not be in the new calendar as it was in the old one (`EventKitService.runMove` looks before the commit).
+        case series
+        /// 「以降すべて」 with other fields for a series that `showsOneMore`. From a later occurrence EventKit loses the one before it, and
+        /// east of UTC the last one too; to all-day there would be one or two more (`EventDayTurn` counts the one that is only shown).
+        case future
 
         var error: EventWriteError {
             switch self {
-            case .target, .lock: return .readOnlyCalendar
+            case .target, .lock, .series: return .readOnlyCalendar
             case .account: return .calendarAlone
+            case .future: return .repeatFutureBlocked
             }
         }
     }
@@ -73,6 +81,42 @@ enum EventCalendarRule {
         if !targetAccepts { return .target }
         if recurring, !sameAccount, move == .withOthers { return .account }
         return nil
+    }
+
+    /// The days the rules end on. EventKit keeps the end of an all-day series in UTC.
+    static func lastDays(_ rules: [EKRecurrenceRule]?, in calendar: Calendar = EventRepeat.utcCalendar) -> [DayKey?] {
+        (rules ?? []).map { $0.recurrenceEnd?.endDate.map { DayKey($0, calendar: calendar) } }
+    }
+
+    /// The rules of an all-day series with the last days they had (`was`), to be written again when the new calendar gave them
+    /// others (`now`); nil: nothing to put back, or a rule that cannot be copied (`EventRepeat.splitBlocked`). EventKit reads
+    /// the end it keeps in UTC as a time of this device when it places the series, and where a part that was split off it is
+    /// in the new calendar it writes that day's: east of UTC one day on, each time, so the day of the split had two events
+    /// (Tokyo, London in summer); west of it an end at 0:00 loses its day (New York, the last one deleted), and is not seen
+    /// before the commit either.
+    static func endsPutBack(was: [EKRecurrenceRule]?, now: [EKRecurrenceRule]?, allDay: Bool, device: Calendar) -> [EKRecurrenceRule]? {
+        let days = lastDays(was), early = zip(lastDays(now, in: device), days).contains { ($0?.dayNumber ?? 0) < ($1?.dayNumber ?? 0) }
+        guard let was, allDay, early || lastDays(now) != days, !EventRepeat.splitBlocked(rules: was.map(RuleFacts.init)) else { return nil }
+        return zip(was, days).map { rule, day in
+            EventRepeat.rule(like: rule, end: day.map { EKRecurrenceEnd(end: EventRepeat.lastSecond(of: $0, calendar: device)) } ?? rule.recurrenceEnd)
+        }
+    }
+
+    /// A timed series without a time zone that ends after a number of times (another app or a file makes one): the store has one
+    /// occurrence less than that number, and a reading shows that one too while a save waits for its commit (measured, in every
+    /// zone). The look would refuse whatever is asked for it, so it gets none: the calendar alone, 「この回だけ」 and 「以降すべて」 from its
+    /// first one come out right, and the rest is refused before anything is written (`Refusal.future`).
+    static func showsOneMore(_ item: EKEvent) -> Bool {
+        !item.isAllDay && item.timeZone == nil && (item.recurrenceRules?.first?.recurrenceEnd?.occurrenceCount ?? 0) > 0
+    }
+
+    /// An event of a calendar as it must still be there, as often, when a series has moved.
+    struct Placed: Hashable {
+        var calendar: String
+        var title: String
+        var allDay: Bool
+        var start: Date
+        var end: Date
     }
 }
 
@@ -111,8 +155,9 @@ extension EventKitService {
     /// then only the fields are written, or nothing.
     ///
     /// Nothing is copied and nothing is removed: the calendar of the stored event is changed and committed once, so there
-    /// are never two events, and a refusal leaves the event where it was (`runMove`). After a reset every object read from
-    /// the store is invalid: the fetched ones are forgotten and the model reads anew, as after plan S's failure.
+    /// are never two events, and a refusal leaves the event where it was (`runMove`; for a series also when it would not be as
+    /// it was, `look`). After a reset every object read from the store is invalid: the fetched ones are forgotten and the model
+    /// reads anew, as after plan S's failure.
     /// The log gets `event calendar move …` or `event calendar fail …`, besides `update`'s own line.
     func updateMoving(eventId: String, with draft: EventDraft, span: EventSpan) throws {
         guard accessState.canRead else { throw EventWriteError.noAccess }
@@ -144,7 +189,10 @@ extension EventKitService {
             if splits {
                 try fields?()
             } else {
-                try Self.runMove(item, to: target, series: recurring, others: fields, writer: StoreSplitWriter(store: store))
+                let odd = EventCalendarRule.showsOneMore(item)
+                if odd, others, span == .futureEvents, !first || draft.allDay { throw EventCalendarRule.Refusal.future }
+                let isAsAsked = recurring && sameAccount && !odd ? look(around: opened, from: from, to: target) : nil
+                try Self.runMove(item, to: target, series: recurring, others: fields, writer: StoreSplitWriter(store: store), isAsAsked: isAsAsked)
             }
         } catch {
             EventCalendarLog.failed(EventCalendarLog.code(error), reset: recurring)
@@ -152,9 +200,24 @@ extension EventKitService {
                 forgetFetched()
                 onStoreReset?()
             }
-            throw error as? EventWriteError ?? EventWriteError.failed(error.localizedDescription)
+            throw (error as? EventCalendarRule.Refusal)?.error ?? error as? EventWriteError ?? EventWriteError.failed(error.localizedDescription)
         }
         EventCalendarLog.moved(series: recurring, move: draft.calendarMove, sameAccount: sameAccount)
+    }
+
+    /// The look before the commit (`runMove`): whether the two calendars hold what they held when this was called, each as
+    /// often, with the series of `opened` in `target`. From a month before `opened` to a year after it: every day more costs
+    /// time, and an end that comes later is compared by itself (`EventCalendarRule.lastDays`).
+    private func look(around opened: EKEvent, from: EKCalendar, to target: EKCalendar) -> () -> Bool {
+        let days = [-31, 370].map { DayKey(opened.startDate).adding(days: $0) }, name = Self.seriesName(of: opened)
+        func placed(_ calendar: (EKEvent) -> EKCalendar?) -> [EventCalendarRule.Placed: Int] {
+            Dictionary(stored(from: days, in: [from, target]).map { event in
+                (EventCalendarRule.Placed(calendar: calendar(event)?.calendarIdentifier ?? "", title: event.title ?? "", allDay: event.isAllDay,
+                                          start: event.startDate, end: event.endDate), 1)
+            }, uniquingKeysWith: +)
+        }
+        let asked = placed { Self.seriesName(of: $0) == name ? target : $0.calendar }
+        return { placed { $0.calendar } == asked }
     }
 
     /// The series an event is of: an occurrence changed on its own has its series' external identifier, with 「/RID=…」 after it.
@@ -189,18 +252,30 @@ extension EventKitService {
 
     /// The steps of a move, over the store's writer (the unit tests hand one that throws).
     /// - `series`: `event` is the series' item. Its calendar is placed for all the occurrences, alone: committed at once
-    ///   without `others`; else not committed until `others` (`update`, which commits) has written the fields. Any throw
+    ///   without `others` and a look; else not committed until `others` (`update`, which commits) has written the fields. Any throw
     ///   resets the store: `rollback()` of an occurrence would leave the placed calendar there, and the next save of any
     ///   other event would commit it.
+    ///   With `isAsAsked` (within one account; what EventKit shows before the commit in another one was not measured) an end that
+    ///   the new calendar changed is put back (`endsPutBack`), and nothing is committed or handed to `others` unless the series
+    ///   is there as it was.
     /// - one event: its calendar is set on the object the fields are written to, and one save writes both. A throw takes it
     ///   back from the object (`rollback()`; the calendar by hand too, for an event the store does not have yet).
     static func runMove(_ event: EKEvent, to target: EKCalendar, series: Bool, others: (() throws -> Void)?,
-                        writer: RepeatSplitWriting) throws {
-        let from = event.calendar
+                        writer: RepeatSplitWriting, isAsAsked: (() -> Bool)? = nil) throws {
+        let from = event.calendar, rules = event.recurrenceRules
         event.calendar = target
         do {
             if series {
-                try writer.save(event, span: .futureEvents, commit: others == nil)
+                try writer.save(event, span: .futureEvents, commit: others == nil && isAsAsked == nil)
+                if let isAsAsked {
+                    if let kept = EventCalendarRule.endsPutBack(was: rules, now: event.recurrenceRules, allDay: event.isAllDay, device: DayKey.deviceCalendar) {
+                        event.recurrenceRules = kept
+                        try writer.save(event, span: .futureEvents, commit: false)
+                    }
+                    let sameEnds = EventCalendarRule.lastDays(event.recurrenceRules) == EventCalendarRule.lastDays(rules)
+                    guard sameEnds, isAsAsked() else { throw EventCalendarRule.Refusal.series }
+                    if others == nil { try writer.commit() }
+                }
                 try others?()
             } else if let others {
                 try others()
@@ -225,13 +300,13 @@ extension EventKitService {
 /// builds, live only). Words and numbers only: never a calendar's or an account's name, an id, a title or a date.
 /// - `event calendar move span=<all|one> other=<0|1> src=<same|other>` when a move went through: a series or one event, with
 ///   other fields or not, within the account or to another;
-/// - `event calendar fail code=<code> reset=<0|1>` when it was refused or threw: `target`, `lock`, `account` (before any
-///   write), `gone` (no item), `fields` (the second step; its own `event repeat fail …` line says more), an EventKit
-///   error's number, or `other`; `reset=1` for a series: the store was reset and the page read anew (a split that stopped before
-///   its first write only reads the page anew).
+/// - `event calendar fail code=<code> reset=<0|1>` when it was refused or threw: `target`, `lock`, `account`, `future` (before any
+///   write), `gone` (no item), `series` (the look before the commit), `fields` (the second step; its own
+///   `event repeat fail …` line says more), an EventKit error's number, or `other`; `reset=1` for a series: the store was
+///   reset and the page read anew (`future`, and a split that stopped before its first write, only read the page anew).
 @MainActor
 enum EventCalendarLog {
-    nonisolated static let codeWords: Set<String> = ["target", "lock", "account", "gone", "fields"]
+    nonisolated static let codeWords: Set<String> = ["target", "lock", "account", "gone", "series", "future", "fields"]
 
     static var writes: Bool { EventRepeatLog.writes }
 
@@ -259,6 +334,7 @@ enum EventCalendarLog {
     /// `fields` for the second step's own error; the number of an error of EventKit (`EKErrorDomain`, and the calendar
     /// store's `EKCADErrorDomain`, whose 1010 is "gone" and 1013 "access denied"); else `other`.
     nonisolated static func code(_ error: Error) -> String {
+        if let refusal = error as? EventCalendarRule.Refusal { return refusal.rawValue }
         if error is EventWriteError { return "fields" }
         let error = error as NSError
         guard error.domain == EKErrorDomain || error.domain == "EKCADErrorDomain" else { return "other" }

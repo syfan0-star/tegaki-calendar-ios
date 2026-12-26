@@ -189,14 +189,14 @@ extension EventKitService {
         allDay ? DayKey(end.addingTimeInterval(-1)).dayNumber - DayKey(start).dayNumber : EventEditorForm.minutes(of: start, calendar: DayKey.deviceCalendar)
     }
 
-    private func seen(from days: [DayKey], in calendars: [EKCalendar]) -> [EventDayTurn.Seen] {
+    func stored(from days: [DayKey], in calendars: [EKCalendar]) -> [EKEvent] {
         zip(days, days.dropFirst()).flatMap { from, to in
             store.events(matching: store.predicateForEvents(withStart: from.startOfDay(), end: to.startOfDay(), calendars: calendars))
                 .filter { from == days[0] || $0.startDate >= from.startOfDay() }
         }.filter { event in
             guard event.isAllDay, !event.isDetached, let place = event.occurrenceDate else { return true }
             return !EventDayTurn.isPastEnd(place: place, end: event.recurrenceRules?.first?.recurrenceEnd?.endDate, device: DayKey.deviceCalendar)
-        }.map(Self.seen)
+        }
     }
 
     /// Writes `draft` into the fetched occurrence `k` for `span` in the way of `EventDayTurn`; false: not needed, nothing was
@@ -243,14 +243,14 @@ extension EventKitService {
         let asked = EventDayTurn.Key(day: DayKey(draft.start), allDay: draft.allDay,
                                      size: Self.turnSize(allDay: draft.allDay, start: draft.start, end: draft.end))
         let calendars = [k.calendar, calendar(withId: draft.calendarId)].compactMap { $0 }, days = asked.day.dayNumber - opened.day.dayNumber
-        var reach = Self.turnReach(yearly: false).map { opened.day.adding(days: $0) }, before = seen(from: reach, in: calendars)
+        var reach = Self.turnReach(yearly: false).map { opened.day.adding(days: $0) }, before = stored(from: reach, in: calendars).map(Self.seen)
         // The series' item, by one of its occurrences: while a calendar change waits for the commit (`updateMoving`), a `k` that was
         // changed on its own is still in the old calendar, where `seriesItem` finds nothing.
         let one = before.first { $0.series == opened.series && !$0.changed }
         let series = one.flatMap { store.calendarItem(withIdentifier: $0.item) as? EKEvent } ?? seriesItem(of: k)
         if series?.recurrenceRules?.first?.frequency == .yearly {
             reach = Self.turnReach(yearly: true).map { opened.day.adding(days: $0) }
-            before = seen(from: reach, in: calendars)
+            before = stored(from: reach, in: calendars).map(Self.seen)
         }
         let limit = reach[reach.count - 1].adding(days: -abs(days))
         let itemId = series?.calendarItemIdentifier ?? "", wasAllDay = series?.isAllDay ?? opened.allDay, zone = series?.timeZone
@@ -265,7 +265,7 @@ extension EventKitService {
         if let own, !opened.changed, first < opened.day, Self.repeatNow(of: k).lock == .open { split.repeatEdit = .set(own) }
         let right = try Self.saveAsAsked(k, draft: draft, writer: StoreSplitWriter(store: store)) {
             split.turnedAlarms = Self.newAlarms(like: k.alarms ?? [])
-            let after = seen(from: reach, in: calendars), item = store.calendarItem(withIdentifier: itemId) as? EKEvent
+            let after = stored(from: reach, in: calendars).map(Self.seen), item = store.calendarItem(withIdentifier: itemId) as? EKEvent
             return EventDayTurn.isAsAsked(before: before, after: after, opened: opened, asked: asked, limit: limit)
                 && EventDayTurn.willStay(before: before, after: after, opened: opened, asked: asked, allDay: wasAllDay, zone: zone, later: later,
                                          whole: own != nil, start: item?.startDate, end: item?.recurrenceRules?.first?.recurrenceEnd?.endDate, device: device)
