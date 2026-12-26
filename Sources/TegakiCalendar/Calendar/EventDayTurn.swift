@@ -53,7 +53,8 @@ enum EventDayTurn {
 
     /// Whether `after` is what was asked: the opened occurrence and the later ones (`turnsToo`) are as `asked` is, as many days on
     /// as it is; everything before them is as it was; whatever else comes after them (changed on its own, or split off before) is there
-    /// once, on its day or as many days on. Days from `limit` on are not looked at.
+    /// once, on its day or as many days on, and one changed on its own that is already of the asked kind has its own time and length
+    /// there (EventKit moved one of 9:00 to 18:00 in Tokyo). Days from `limit` on are not looked at.
     static func isAsAsked(before: [Seen], after: [Seen], opened: Seen, asked: Key, limit: DayKey) -> Bool {
         let days = asked.day.dayNumber - opened.day.dayNumber
         let mine = before.filter { turnsToo($0, with: opened) }, others = before.filter { !turnsToo($0, with: opened) }
@@ -63,9 +64,23 @@ enum EventDayTurn {
             guard let count = left[key], count > 0 else { return false }
             left[key] = count - 1
         }
+        var own = left
+        for one in others where one.changed && one.allDay == asked.allDay && one.start >= opened.start && one.day < limit {
+            let moved = Key(day: one.day.adding(days: days), allDay: one.allDay, size: one.size)
+            guard let key = [one.key, moved].first(where: { own[$0, default: 0] > 0 }) else { return false }
+            own[key, default: 0] -= 1
+        }
         let rest = left.flatMap { Array(repeating: $0.key.day, count: $0.value) }.sorted()
         let expected = others.filter { $0.start >= opened.start && $0.day < limit }.map(\.day).sorted()
         return rest.count == expected.count && zip(rest, expected).allSatisfy { $0 == $1 || $0 == $1.adding(days: days) }
+    }
+
+    /// Whether the series began before `opened`, so that a split there leaves an earlier part with an end of its own: by its first day
+    /// (`start`; the item keeps it when the ones before `opened` were deleted), or by one that is there. One changed on its own with
+    /// none left before it is looked at as the item's first one instead, which is stricter (`willStay`).
+    static func hasEarlier(_ opened: Seen, start: Date?, before: [Seen], device: Calendar) -> Bool {
+        if !opened.changed, let start, DayKey(start, calendar: device) < DayKey(opened.place, calendar: device) { return true }
+        return before.contains { $0.series == opened.series && $0.place < opened.place }
     }
 
     /// An all-day occurrence that a reading before the commit shows after its series' end: EventKit keeps the days of such a series, and
@@ -87,7 +102,7 @@ enum EventDayTurn {
     /// - The first occurrence of an item, changed on its own: the others get another time, day or length than a reading shows, and one that
     ///   was deleted, or changed on its own too, is there again. Only one that goes back to all-day, where its all-day series has it, is
     ///   sure, when there is none of those (`whole`).
-    /// - A timed series without a time zone (`zone`) loses the last one before `opened` (`later`: there is one) with a count; an all-day one
+    /// - A timed series without a time zone (`zone`) loses the last one before `opened` (`later`: `hasEarlier`) with a count; an all-day one
     ///   with a count has the opened day twice when `opened` was changed on its own and the device was east of UTC at its first one
     ///   (`start`), or the clock went back since.
     /// - An all-day series can still end (`end`, in UTC) on the opened day, and so has it too: when the clock went back since its first one,
@@ -239,7 +254,7 @@ extension EventKitService {
         }
         let limit = reach[reach.count - 1].adding(days: -abs(days))
         let itemId = series?.calendarItemIdentifier ?? "", wasAllDay = series?.isAllDay ?? opened.allDay, zone = series?.timeZone
-        let later = before.contains { $0.series == opened.series && $0.place < opened.place }
+        let later = EventDayTurn.hasEarlier(opened, start: series?.startDate, before: before, device: device)
         let changed = before.contains { $0.series == opened.series && $0.changed && $0.place > opened.place }
         let first = DayKey(series?.startDate ?? start)
         let own = changed ? nil : EventDayTurn.ownRepeat(rules: (series?.recurrenceRules ?? []).map(RuleFacts.init), allDay: opened.allDay,

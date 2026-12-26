@@ -11,7 +11,10 @@ import XCTest
 // 「1 回」 stays a repeat), DT-6 (a series with a gap is written as if it had none), DT-7 (the title's mark stays), DT-8 (`update` goes the old
 // way), DT-9 (the end kept in UTC is not looked at), DT-10 (what only the commit shows is not known: `willStay`), DT-11 (the
 // ends that slip in a part split off before are not known: `endSlips`), DT-12 (an all-day part that ends on the opened day in UTC goes
-// through), DT-13 (an all-day event's days are not compared), DT-14 (the series is looked for by its name only).
+// through), DT-13 (an all-day event's days are not compared), DT-14 (the series is looked for by its name only), DT-15 (the opened day's
+// clock instead of the first one's), DT-16 (the time of one changed on its own is not compared), DT-17 (a series whose first ones were
+// deleted counts as opened on its first one), DT-18 (one changed on its own with none left before it goes by that first day too, and not
+// by the stricter look at an item's first one); AL-5, AL-6 (the alarms of plan S's new event; AL-1 to AL-4: `EventAlarmCopyTests`).
 
 @MainActor
 final class EventDayTurnTests: XCTestCase {
@@ -98,6 +101,48 @@ final class EventDayTurnTests: XCTestCase {
         let after = mondays(0..<4) + [seen(day(3, 3), allDay: true), seen(day(3, 8), allDay: true)]
         XCTAssertTrue(look(all, after, open: opened, asked: Key(day: day(3, 3), allDay: true, size: 0)))
         XCTAssertTrue(look(before, kept + turned.dropLast() + [own, other], open: open, asked: asked, limit: day(3, 8)), "from the limit on, nothing is compared")
+    }
+
+    /// One changed on its own that is of the asked kind already is there with its own time, or its own days, on its day or as many days
+    /// on (DT-16). An all-day series with one at 9:00, all of it turned to 9:00: EventKit put that one at 18:00 in Tokyo.
+    func testAChangedOneKeepsItsTime() {
+        let own = seen(day(3, 1), from: day(3, 1), minute: 540)
+        let before = mondays(0..<6, allDay: true).filter { $0.day != day(3, 1) } + [own], open = before[0]
+        func turned(_ days: Int) -> [Seen] { [0, 1, 2, 3, 5].map { seen(day(2, 1).adding(days: 7 * $0 + days), minute: 540) } }
+        func alone(_ date: DayKey, _ minute: Int) -> Seen { seen(date, from: date, minute: minute) }
+        for days in [0, 1] {
+            let asked = Key(day: open.day.adding(days: days), allDay: false, size: 540)
+            XCTAssertTrue(look(before, turned(days) + [own], open: open, asked: asked), "as it was")
+            XCTAssertTrue(look(before, turned(days) + [alone(day(3, 1 + days), 540)], open: open, asked: asked), "moved on with them")
+            XCTAssertFalse(look(before, turned(days) + [alone(day(3, 1), 1_080)], open: open, asked: asked), "at 18:00 (DT-16)")
+            XCTAssertFalse(look(before, turned(days) + [alone(day(3, 1 + days), 1_080)], open: open, asked: asked), "at 18:00, \(days) days on")
+        }
+        let asked = Key(day: open.day, allDay: false, size: 540), twin = own
+        XCTAssertTrue(look(before + [twin], turned(0) + [own, twin], open: open, asked: asked), "two at one time")
+        XCTAssertFalse(look(before + [twin], turned(0) + [own, alone(day(3, 1), 1_080)], open: open, asked: asked), "one of the two is at 18:00")
+
+        // A timed series with one of two all-day days, turned to all-day: its days are compared; one of the other kind: only its day.
+        let long = seen(day(3, 1), allDay: true, from: day(3, 1), long: 1), late = seen(day(3, 8), from: day(3, 8), minute: 900)
+        let all = mondays(0..<4) + [long, late], after = mondays(0..<4, allDay: true), whole = Key(day: day(2, 1), allDay: true, size: 0)
+        XCTAssertTrue(look(all, after + [long, late], open: all[0], asked: whole))
+        XCTAssertFalse(look(all, after + [seen(day(3, 1), allDay: true, from: day(3, 1)), late], open: all[0], asked: whole), "one day long")
+        XCTAssertTrue(look(all, after + [long, seen(day(3, 8), allDay: true, from: day(3, 8))], open: all[0], asked: whole), "turned with them")
+    }
+
+    /// A series whose first ones were deleted still has an earlier part when it is split at the first one that is left (DT-17).
+    func testAnEarlierPart() {
+        let open = seen(day(2, 15), allDay: true), next = seen(day(2, 22), allDay: true)
+        func earlier(_ one: Seen, _ start: Date?, _ before: [Seen]) -> Bool { EventDayTurn.hasEarlier(one, start: start, before: before, device: tokyo) }
+        XCTAssertTrue(earlier(open, day(2, 1).startOfDay(in: tokyo), [open, next]), "the ones before it were deleted")
+        XCTAssertFalse(earlier(open, open.place, [open, next]), "it is the first one")
+        let own = seen(day(2, 15), from: day(2, 15), minute: 540)
+        XCTAssertFalse(earlier(own, day(2, 1).startOfDay(in: tokyo), [own, next]), "changed on its own, none is left before it: as the first one (DT-18)")
+        XCTAssertTrue(earlier(own, day(2, 1).startOfDay(in: tokyo), [seen(day(2, 8), allDay: true), own, next]))
+        XCTAssertTrue(earlier(open, nil, [seen(day(2, 8), allDay: true), open]), "no item was found: by what is there")
+        XCTAssertFalse(earlier(open, nil, [seen(day(2, 8), allDay: true, series: "t"), open, next]), "of another series")
+        // Two on one day here: the clock of the event's own time zone went forward between them.
+        let morning = seen(day(3, 15), minute: 30), night = seen(day(3, 15), minute: 1_410)
+        XCTAssertTrue(earlier(night, morning.place, [morning, night]))
     }
 
     /// The end of an all-day series is kept in UTC (DT-9): before the commit EventKit shows an occurrence that is after it.
@@ -350,6 +395,7 @@ final class EventDayTurnTests: XCTestCase {
         // The rule and the kind of the series come from one of its occurrences: a changed one that is opened still says the old calendar (DT-14).
         let later = try Self.block(after: Self.turnLaterHead, in: turn)
         XCTAssertTrue(later.contains("let one = before.first { $0.series == opened.series && !$0.changed } let series = one.flatMap { store.calendarItem(withIdentifier: $0.item) as? EKEvent } ?? seriesItem(of: k)"), later)
+        XCTAssertTrue(later.contains("let later = EventDayTurn.hasEarlier(opened, start: series?.startDate, before: before, device: device)"), later)
     }
 
     /// The alarms EventKit gives with the turn go to plan S's new event with all they hold (a place too), made anew by the one function
