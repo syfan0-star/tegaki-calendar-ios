@@ -142,6 +142,7 @@ From version 1.7, you can also change the calendar of an event you have already 
 - For events in subscribed calendars and birthday calendars, events you were invited to, and events with invitees, the “Calendar” row can be seen but not changed. The same goes when you have only one calendar that events can be added to.
 - To move a repeating event to a calendar in another account, change only the calendar and save. If you change the title or other details at the same time and tap “Save”, the App says “Not saved yet. To move a repeating event to a calendar in another account, change only the calendar and save. You can save your other changes after that.” in red under “Repeat”.
 - An event sometimes cannot be moved to a calendar in another account. In that case, or when it cannot be moved for another reason, the App says so in red on the event screen, and the event stays in its original calendar.
+- Rarely, the calendar of a repeating event cannot be changed even within the same account (when the App cannot make sure that no event would be lost or added, or when another app is changing the event at that very moment). The App says “This calendar cannot be changed” in red at the bottom of the event screen and saves nothing. Wait a moment, then tap “Save” again. If the same words appear again, the calendar of that event cannot be changed in the App.
 
 ### How do I repeat an event?
 
@@ -157,7 +158,7 @@ When you change a repeat:
 - When you choose “After” on a later event of the series, the count starts from the event you opened (earlier events do not count). When you set the count again on the first event, days deleted earlier with “This Event Only” are counted too (so fewer events show).
 - When you change or stop the repeat on a later event, the repeat of the earlier events ends on the day before the event you opened. When you open an earlier event again, “End Repeat” shows “On Date” (even if it was “Never” or “After”; the number of earlier events does not change). When you change it on the second event, the first event stays as a repeat with only one event, ending “On Date”.
 - When you edit a later event of a repeat that ends after a number of times (for example, change its title) with “This and Future Events”, the count is split between the earlier and the later events (for all-day events, the last event can be lost; if it is, add it again on that day). When you turn “All-day” on or off this way, “End Repeat” of the earlier events can show “On Date” (the number of earlier events does not change).
-- From version 1.7, when you turn “All-day” on or off on a later event with “This and Future Events”, the earlier and the later events become two separate repeats. If you then edit or delete an earlier event with “This and Future Events”, the later events may stay as they are. Open one of the later events too, and edit or delete it there.
+- From version 1.7, when you turn “All-day” on or off on a later event with “This and Future Events”, the earlier and the later events may become two separate repeats. If you then edit or delete an earlier event with “This and Future Events”, the later events may stay as they are. Open one of the later events too, and edit or delete it there.
 
 Events changed or deleted individually:
 
