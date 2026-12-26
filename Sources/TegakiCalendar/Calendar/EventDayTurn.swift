@@ -88,8 +88,8 @@ enum EventDayTurn {
     ///   was deleted, or changed on its own too, is there again. Only one that goes back to all-day, where its all-day series has it, is
     ///   sure, when there is none of those (`whole`).
     /// - A timed series without a time zone (`zone`) loses the last one before `opened` (`later`: there is one) with a count; an all-day one
-    ///   with a count has the opened day twice when `opened` was changed on its own and the device is east of UTC, or the clock went back
-    ///   since its first one (`start`).
+    ///   with a count has the opened day twice when `opened` was changed on its own and the device was east of UTC at its first one
+    ///   (`start`), or the clock went back since.
     /// - An all-day series can still end (`end`, in UTC) on the opened day, and so has it too: when the clock went back since its first one,
     ///   or when those after `opened` had been deleted.
     /// - When the clock goes back on the asked days, every all-day one from there on is a day longer.
@@ -101,7 +101,7 @@ enum EventDayTurn {
         if later {
             if allDay {
                 if let end, DayKey(end, calendar: EventRepeat.utcCalendar) >= DayKey(opened.place, calendar: device) { return false }
-                if opened.changed, offset(opened.place) > 0 || offset(start ?? opened.place) > offset(opened.place), before.contains(where: { $0.series == opened.series && $0.slips }) { return false }
+                if opened.changed, offset(start ?? opened.place) > min(0, offset(opened.place)), before.contains(where: { $0.series == opened.series && $0.slips }) { return false }
             } else {
                 let next = asked.day.adding(days: asked.size + 1).startOfDay(in: device)
                 guard zone != nil, !asked.allDay || offset(asked.day.startOfDay(in: device)) <= offset(next) else { return false }

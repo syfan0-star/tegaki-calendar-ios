@@ -177,6 +177,14 @@ final class EventDayTurnTests: XCTestCase {
         XCTAssertFalse(stays(own8, others: [first], allDay: true, later: true, start: from(11, 1), device: newYork), "a count, opened on a changed one, from the summer on")
         XCTAssertTrue(stays(own8, others: [first], allDay: true, later: true, start: from(11, 8), device: newYork))
         XCTAssertTrue(stays(winter, others: [first], allDay: true, later: true, start: from(11, 1), device: newYork), "opened on one that was not changed")
+        var london = tokyo
+        london.timeZone = TimeZone(identifier: "Europe/London")!
+        for (start, opened, right) in [(day(2, 1), day(7, 1), true), (day(5, 6), day(12, 6), false), (day(5, 6), day(6, 6), false), (day(2, 1), day(3, 1), true)] {
+            var one = first, last = first
+            one.place = start.startOfDay(in: london)
+            last.place = opened.startOfDay(in: london); last.day = opened; last.changed = true
+            XCTAssertEqual(stays(last, others: [one], allDay: true, later: true, start: one.place, device: london), right, "\(start) \(opened): what counts is the first one's day")
+        }
         for (date, long, right) in [(day(11, 7), 0, false), (day(11, 6), 0, true), (day(11, 6), 1, false), (day(11, 8), 0, true), (day(3, 14), 0, true)] {
             XCTAssertEqual(stays(seen(date), long: long, later: true, device: newYork), right, "\(date) \(long): a day longer")
         }
