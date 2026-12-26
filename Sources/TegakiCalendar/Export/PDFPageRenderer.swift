@@ -104,7 +104,7 @@ enum PDFPageRenderer {
     static func paperRect(_ paper: PaperContent, page: InkPage, neighborInk: [SpanPDFInk] = [],
                           itemBottoms: [CellKey: CGFloat]? = nil) -> CGRect {
         // The items' bottoms in the growing memo, read once (the mutation RI-30 empties this).
-        let bottoms = itemBottoms ?? [:]
+        let bottoms: [CellKey: CGFloat] = [:] // MUTATION RI-30: itemBottoms is not read
         switch paper {
         case .month(let content):
             let itemMemo = bottoms[.memo]

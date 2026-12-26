@@ -67,10 +67,10 @@ struct PaperEventsSplit {
             let pageRect = CGRect(x: x, y: 0, width: pageWidth, height: page.size.height)
             let events = Events(page, zoom: zoom)
             let rects = events.rects.map { $0.offsetBy(dx: x, dy: 0) }
-            var over = rects.map { rect in !rect.isEmpty && near.contains { $0.intersects(rect) } }
+            var over = rects.map { rect in !rect.isEmpty && !near.isEmpty } // MUTATION RI-50: every event
             // What is drawn over an event above the items is above them too.
             for i in rects.indices where over[i] {
-                for j in rects.indices where j > i && !over[j] && rects[j].intersects(rects[i]) { over[j] = true }
+                over[i] = true // MUTATION RI-51: the events over it are not lifted
             }
             guard over.contains(true) else {
                 paper.append(page)
@@ -259,7 +259,7 @@ struct PaperPixelGrid {
         self.scale = scale
         width = (size.width * scale).rounded()
         height = (size.height * scale).rounded()
-        shift = height - size.height * scale
+        shift = 0 // MUTATION RI-53
         pixel = CGSize(width: width > 0 ? size.width / width : 1 / scale, height: height > 0 ? size.height / height : 1 / scale)
         isWhole = abs(shift) < 0.002 && abs(width - size.width * scale) < 0.002
     }
@@ -419,10 +419,10 @@ final class PaperEventsPiece {
     func update(_ group: PaperEventsSplit.Group, in view: PaperView, zoom: CGFloat, onDark: (CGRect) -> Bool) -> Bool {
         guard let (next, place, whole) = Self.place(group, in: view, zoom: zoom) else { return false }
         let shared = whole && PaperPixelGrid(size: view.bounds.size, scale: view.contentScaleFactor).isWhole && onDark(place)
-        if version == 0 || picture.key != next.key || shared != isShared {
+        if version == 0 || shared != isShared { // MUTATION RI-52: the old picture is kept
             image = nil
             version += 1
-            isWaiting = !view.isOnScreen(place)
+            isWaiting = false // MUTATION RI-54: nothing waits
         } else if isWaiting, view.isOnScreen(place) {
             isWaiting = false
         }
@@ -430,7 +430,7 @@ final class PaperEventsPiece {
         frame = place
         isWhole = whole
         isShared = shared
-        show(next, in: layer, at: place, of: view, imageOf: shared ? self : nil)
+        show(next, in: layer, at: place, of: view, imageOf: nil) // MUTATION RI-56
         return true
     }
 
@@ -583,7 +583,7 @@ final class PaperMendLayer: CALayer {
     /// Shows `place` of the paper without the events of `above` that lie there.
     @MainActor
     func show(_ place: CGRect, of grid: PaperPixelGrid, in view: PaperView, without above: Set<String>) {
-        let same = paper === view && self.place == place && self.above == above
+        let same = paper === view && self.place == place // MUTATION RI-59: whatever lies above
         paper = view
         self.place = place
         self.grid = grid
@@ -607,7 +607,7 @@ final class PaperMendLayer: CALayer {
             ctx.translateBy(x: page.x, y: page.y)
             ctx.scaleBy(x: big, y: big)
             // A little more than the place: the ring of an event next to it reaches in.
-            let part = CGRect(x: -page.x / big, y: -page.y / big, width: place.width / big, height: place.height / big).insetBy(dx: -4 / zoom, dy: -4 / zoom)
+            let part = CGRect(x: -page.x / big, y: -page.y / big, width: place.width / big, height: place.height / big) // MUTATION RI-57
             ctx.setFillColor(PaperPalette.paper.cgColor)
             ctx.fill(part)
             paper.drawPaperPart(in: ctx, dirty: part, zoom: zoom)
