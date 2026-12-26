@@ -3,9 +3,10 @@
 # Written 2026-12-26 JST from local runs only; the run decides.
 #
 # Base: r17 7b73a271 (D1; its full run 51867898238 is green: 2,061 unit tests in 172 classes, 1,663 of them in the 142
-# classes of the quick lane, 412 Kit tests, KitChecks 43,506 checks). This branch is the base and two commits: (1) the
-# 56 patches of group e (64 lines in 20 files, each replaced by one line of its own, and rows 1 and 2 of
-# tools/compat10/DATA_1_1.sha256), (2) this table. Nothing else differs from the base; build.yml is the base's.
+# classes of the quick lane, 412 Kit tests, KitChecks 43,506 checks). This branch is the base and three commits: (1)
+# the 56 patches of group e (64 lines in 20 files, each replaced by one line of its own, and rows 1 and 2 of
+# tools/compat10/DATA_1_1.sha256), (2) this table, (3) this head put right (no row changed). Nothing else differs from
+# the base; build.yml is the base's.
 # Rows 1 and 2 of DATA_1_1: RE-1, 6, 7, 8, 9, 10, 13 and 14 change the two frozen files Ink/InkCanvasView.swift and
 # Ink/InkLedger.swift. The two rows hold this tree's own values, or the step "Data code frozen" would stop the job
 # before any test runs (as 1.4.3's MZ1). The other 18 rows are the base's.
@@ -20,9 +21,11 @@
 # They are the rows of the Kit whose third column does not begin with "NOT REACHED".
 #
 # Rows that cannot be reached on this branch's tree: none.
-# Mutations with no test of their own on this tree: RI-45 (RI-19 fails the same test, at an earlier line) and RI-47
-# (RI-44: no dot is removed at all). RE-2 and RE-15 are not in this group: RE-1 hides RE-2, and RE-15 replaces RE-1's
-# line; they were run one by one.
+# Mutations with no test of their own on this tree: RI-45, RI-47, RD-24, RD-26, RD-27, RE-3, RE-5, RE-7, RE-9 to RE-11,
+# RE-13, RE-14, RE-16, RE-17, CM-2, CM-5, CM-10 and CM-12 to CM-14. Every test of theirs is failed by another mutation
+# of this branch too, so a red test does not tell which one was seen; the proof of each is its single run (the fifth
+# column). RI-45 is hidden by RI-19 (the same test, at an earlier line) and RI-47 by RI-44 (no dot is removed at all).
+# RE-2 and RE-15 are not in this group: RE-1 hides RE-2, and RE-15 replaces RE-1's line; they were run one by one.
 #
 # Steps expected to go red (build.yml, job "Build and test (iOS Simulator)"):
 # - "Run KitChecks (macOS)" and "Test TegakiKit (macOS)" fail, but both have continue-on-error on r17-q-m1*, so GitHub
@@ -51,7 +54,7 @@
 # simulator (iOS 27.2, ja) too, 2026-12-26: this branch's tree, the 16 classes with a row (254 tests): exactly the 95
 # rows of the app failed. The Kit's rows: swift test and KitChecks on the same TegakiKit tree (53aad08d), 2026-12-23,
 # each patch alone and this branch's Kit tree (RI-1 is the only patch of this group in TegakiKit): the failures are
-# exactly the reached rows.
+# exactly the reached rows. This branch's Kit tree was run once more on 2026-12-26 (Xcode 27.3): the same.
 #
 # Columns: the test; the mutations of the group that fail it, each alone; where it fails on the group's tree (the
 # lowest failing line, file:line of the test file, and how many lines); the contract's row it proves; notes (each
