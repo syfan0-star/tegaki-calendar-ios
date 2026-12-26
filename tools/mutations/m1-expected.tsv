@@ -3,9 +3,9 @@
 # Written 2026-12-26 JST from local runs only; the run decides.
 #
 # Base: r17 7b73a271 (D1; its full run 51867898238 is green: 2,061 unit tests in 172 classes, 1,663 of them in the 142
-# classes of the quick lane, 412 Kit tests, KitChecks 43,506 checks). This branch is the base and two commits: (1) the
-# 25 patches of group d (28 lines in 6 files, each replaced by one line of its own), (2) this table. Nothing else
-# differs from the base; build.yml is the base's.
+# classes of the quick lane, 412 Kit tests, KitChecks 43,506 checks). This branch is the base and three commits: (1)
+# the 25 patches of group d (28 lines in 6 files, each replaced by one line of its own), (2) this table, (3) this head
+# put right (no row changed). Nothing else differs from the base; build.yml is the base's.
 #
 # Rows: 30, one per test.
 # The app's side: 30 different tests of the app must fail: ItemWiringTests 2, LabelSheetTests 1,
@@ -15,8 +15,11 @@
 # test 412 tests and 0 failures.
 #
 # Rows that cannot be reached on this branch's tree: none.
-# Mutations with no test of their own on this tree (another one fails the same tests, so the tree cannot tell them
-# apart; their proof is the single run): RI-39, RI-51, RI-53 and RI-55 to RI-62.
+# Mutations with no test of their own on this tree: RI-39 and RI-51 to RI-62. Every test of theirs is failed by another
+# mutation of this branch too, so a red test does not tell which one was seen; the proof of each is its single run (the
+# fifth column). RI-39, RI-51, RI-53 and RI-55 to RI-62 have no failing line of their own either (measured for contract
+# edition 9; the later mutations were not looked at by line). RI-52 has one on the simulator: RI-50 fails
+# testThePictureOfAnEventIsKeptUntilItChanges on Mac Catalyst only.
 #
 # Steps expected to go red (build.yml, job "Build and test (iOS Simulator)"):
 # - "Run unit tests on the simulator": red (exit 65), and with it the job. The steps after it are skipped, but for
