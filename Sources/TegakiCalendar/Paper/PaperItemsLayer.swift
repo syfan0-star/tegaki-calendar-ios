@@ -554,7 +554,7 @@ enum PaperItemDrawing {
         guard zoom > 0, size.width > 0, size.height > 0 else { return nil }
         let inset = max((PaperItemStyle.border + 6) * zoom, PaperItemStyle.border * zoom + 2)
         let room = size.width * badgeShare
-        let w = PaperText.width(of: badgeText(item), font: badgeFont) + 10
+        let w = PaperText.keptWidth(of: badgeText(item), font: badgeFont) + 10
         let h = badgeFont.lineHeight + 4
         let least = minScreenWords / badgeFont.pointSize
         let scale = min(max(zoom, least), room / w)
@@ -785,13 +785,17 @@ final class PaperItemsStage {
         let dark = inCanvas.dark(items, in: view).map(\.frame)
         var shown: [PaperEventsPiece] = []
         var kept: [String: PaperEventsPiece] = [:]
+        var toDraw: [PaperEventsSplit.Group] = []
         for group in view.eventsSplit().groups {
-            guard let piece = pieces[group.id] ?? PaperEventsPiece(group, in: view, zoom: zoom),
-                  piece.update(group, in: view, zoom: zoom, onDark: { place in dark.contains { $0.intersects(place) } }) else { continue }
+            guard let piece = pieces[group.id] ?? PaperEventsPiece(group, in: view, zoom: zoom) else { continue }
+            let version = piece.version
+            guard piece.update(group, in: view, zoom: zoom, onDark: { place in dark.contains { $0.intersects(place) } }) else { continue }
+            if piece.version != version { toDraw.append(group) }
             kept[group.id] = piece
             shown.append(piece)
         }
         pieces = kept
+        PaperEventsPiece.measureAhead(toDraw, zoom: zoom)
         if (eventsLayer.sublayers ?? []).map(ObjectIdentifier.init) != shown.map({ ObjectIdentifier($0.layer) }) {
             eventsLayer.sublayers = shown.isEmpty ? nil : shown.map(\.layer)
         }

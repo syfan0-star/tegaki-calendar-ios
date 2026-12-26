@@ -11,7 +11,7 @@ enum MonthPaper: PaperRenderer {
     private static let ruleStep: CGFloat = 50
     private static let ruleInset: CGFloat = 20
     /// Below this zoom the text keeps the size it has here and shrinks in proportion (M4c D3, §3.2).
-    private static var readable: CGFloat { ZoomPolicy.readableZoom(.month) }
+    private nonisolated static var readable: CGFloat { ZoomPolicy.readableZoom(.month) }
 
     static func draw(_ content: MonthPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView) {
         drawPaper(content, in: ctx, dirty: dirty, zoom: zoom, view: view)
@@ -259,8 +259,8 @@ enum MonthPaper: PaperRenderer {
     /// height, with a hair (0.15 of the type size) around for the glyphs' soft edges, inside the chip's frame. The same
     /// x-progression as `drawTimedChips` (pad 0.35, dot 0.55, gaps 0.3 of the type size; a title only when its room is wider
     /// than the type size); `PaperItemsDrawTests` checks that nothing of the chip is drawn outside it. nil when the chip
-    /// draws nothing.
-    static func chipTextBox(_ chip: TimedChip, zoom: CGFloat) -> CGRect? {
+    /// draws nothing. Any thread (`PaperEventsPiece.measureAhead`).
+    nonisolated static func chipTextBox(_ chip: TimedChip, zoom: CGFloat) -> CGRect? {
         let frame = chip.frame
         guard frame.width > 0, frame.height > 0 else { return nil }
         let size = PaperText.fontSize(PaperText.monthChip, zoom: zoom, readable: readable)

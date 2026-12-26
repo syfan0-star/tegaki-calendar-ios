@@ -613,7 +613,7 @@ final class MediaSync {
                 refs[id] = old
                 continue
             }
-            guard let page = try? InkPageCodec.decode(json) else {
+            guard let page = try? itemsPage(json) else {
                 failed.insert(id)
                 refs[id] = known[id]
                 continue
@@ -622,6 +622,32 @@ final class MediaSync {
             refs[id] = MediaPageRefs(updatedAt: page.updatedAt, uses: uses(in: page))
         }
         return ScanRead(refs: refs, decoded: decoded, failed: failed)
+    }
+
+    /// The page as `InkPageCodec.decode` reads it, without the strokes this app draws: the scan asks for the items alone, and
+    /// two thirds of its time went into the values of the points of a page's handwriting. A page in which leaving them out could
+    /// change what is read of the items (two entries of one id, more entries than a page keeps, `strokes` as a list), or that is
+    /// no page, is read whole.
+    nonisolated static func itemsPage(_ json: Data) throws -> InkPage {
+        let light = autoreleasepool { withoutDrawnStrokes(json) }
+        return try InkPageCodec.decode(light ?? json)
+    }
+
+    private nonisolated static func withoutDrawnStrokes(_ json: Data) -> Data? {
+        guard let page = (try? JSONSerialization.jsonObject(with: json)) as? NSDictionary,
+              let entries = page["strokes"] as? NSDictionary, entries.count <= InkPage.maxStrokes else { return nil }
+        var ids: Set<String> = []
+        let kept = NSMutableDictionary()
+        for (key, value) in entries {
+            guard let key = key as? String, let entry = value as? NSDictionary else { continue } // not a stroke, nor an item
+            let id = (entry["id"] as? String).flatMap { InkStroke.isValidId($0) ? $0 : nil } ?? key
+            guard ids.insert(id).inserted else { return nil }
+            if let tool = entry["tool"] as? String, InkTool(rawValue: tool) == nil { kept[key] = entry }
+        }
+        let light = NSMutableDictionary(dictionary: page)
+        light["strokes"] = kept
+        guard JSONSerialization.isValidJSONObject(light) else { return nil }
+        return try? JSONSerialization.data(withJSONObject: light)
     }
 
     /// True when the page's JSON may hold an item: the 5 bytes `"img"` are in it (whatever the writer's spaces).
