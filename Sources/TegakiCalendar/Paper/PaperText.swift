@@ -91,13 +91,19 @@ enum PaperText {
     }
 
     /// `width(of:font:)`, measured once for the same words in the same font (1.7, `MonthPaper.chipTextBox`: the events on
-    /// items are measured at every change of the zoom, and their type size stays the same from the readable zoom up).
+    /// items are measured at every change of the zoom, and their type size stays the same from the readable zoom up). Any thread:
+    /// two that ask for new words at once measure them twice and keep the same number.
     static func keptWidth(of string: String, font: UIFont) -> CGFloat {
         let key = WidthKey(string: string, font: font)
         if let kept = widths.object(forKey: key) { return CGFloat(kept.doubleValue) }
         let width = Self.width(of: string, font: font)
         widths.setObject(NSNumber(value: Double(width)), forKey: key)
         return width
+    }
+
+    /// True when `keptWidth(of:font:)` has the width already (for the tests).
+    static func keepsWidth(of string: String, font: UIFont) -> Bool {
+        widths.object(forKey: WidthKey(string: string, font: font)) != nil
     }
 
     private static let widths: NSCache<WidthKey, NSNumber> = {

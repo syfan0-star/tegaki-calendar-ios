@@ -414,6 +414,17 @@ final class PaperEventsPiece {
         return (PaperEventsPicture(group, pixels: pixels, grid: grid, window: window, zoom: zoom), grid.frame(of: pixels), whole)
     }
 
+    /// Measures the words of the month's chips on items on another thread while this one draws the paper: the pictures of `groups`,
+    /// drawn after it, lay their ground as wide as these words (`MonthPaper.chipTextBox`), and words never seen before took a
+    /// quarter of the time the pictures took. A width that is not kept by then is measured there, the same number.
+    static func measureAhead(_ groups: [PaperEventsSplit.Group], zoom: CGFloat) {
+        let chips = groups.flatMap { group in group.look.chips.filter { chip in group.under.contains { $0.intersects(chip.frame) } } }
+        guard !chips.isEmpty else { return }
+        DispatchQueue.global(qos: .userInteractive).async {
+            for chip in chips { _ = MonthPaper.chipTextBox(chip, zoom: zoom) }
+        }
+    }
+
     /// Takes `group` as it lies in `view` now; false: off the window. The picture is kept when nothing of it changed; another one
     /// waits while it is off the screen.
     func update(_ group: PaperEventsSplit.Group, in view: PaperView, zoom: CGFloat, onDark: (CGRect) -> Bool) -> Bool {
