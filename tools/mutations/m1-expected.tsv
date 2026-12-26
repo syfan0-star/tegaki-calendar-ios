@@ -1,0 +1,989 @@
+# 1.7 D1c: the tests the mutations of r17-q-m1 must fail (docs/R1_7_CONTRACT.md section 5.7; never merged).
+# A PREDICTION, written before any run of this branch in CI (section 5.7: the table is written before the run).
+# Written 2026-12-26 JST from local runs only; the run decides.
+#
+# Base: r17 7b73a271 (D1; its full run 51867898238 is green: 2,061 unit tests in 172 classes, 1,663 of them in the 142
+# classes of the quick lane, 412 Kit tests, KitChecks 43,506 checks). This branch is the base and two commits: (1) the
+# 119 patches of the groups a to e, all together (135 lines in 33 files, each replaced by one line of its own, and
+# rows 1 and 2 of tools/compat10/DATA_1_1.sha256), (2) this table. Nothing else differs from the base; build.yml is
+# the base's.
+# Rows 1 and 2 of DATA_1_1: RE-1, 6, 7, 8, 9, 10, 13 and 14 change the two frozen files Ink/InkCanvasView.swift and
+# Ink/InkLedger.swift. The two rows hold this tree's own values, or the step "Data code frozen" would stop the job
+# before any test runs (as 1.4.3's MZ1). The other 18 rows are the base's.
+#
+# Rows: 346, one per test and group (a 137, b 66, c 5, d 30, e 108): a test that mutations of two or three groups fail
+# has a row for each, so the 346 rows name 305 different tests and checks.
+# The app's side: 239 different tests of the app must fail: EraserWayTests 4, EventCalendarMoveTests 15,
+# EventDateRowsTests 1, EventDateWiringTests 1, ExportBuilderItemsTests 2, InkCanvasEraserWayTests 16,
+# InkLedgerWayTests 11, ItemAccessibilityTests 1, ItemGateTests 5, ItemHitTests 3, ItemPreviewTests 1, ItemShotTests
+# 7, ItemSpanTests 6, ItemUpdatedAtTests 8, ItemViewWiringTests 1, ItemWiringTests 3, LabelSheetTests 7,
+# MediaCloudWiringTests 2, MediaRulesTests 9, MediaStoreTests 2, MediaSyncTests 51, PDFImportTests 2,
+# PaperEventsOnItemsTests 11, PaperItemDragControllerTests 47, PaperItemsDrawTests 20, PhotoImportTests 3. Tests that
+# run: 2,061 tests (every class; two of StoreKitSessionTests skip themselves, as on the base); every other one passes.
+# The Kit's side: exactly 32 failures: 14 tests of swift test and 17 FAIL lines of KitChecks, and the stop of
+# KitChecks ("KitChecks (stops)": PaperItemChecks.swift:258, Fatal error). They are the rows of the Kit whose third
+# column does not begin with "NOT REACHED". swift test stops too, at PaperItemTests.swift:340 (Fatal error, by RI-3),
+# inside a test that is a row.
+#
+# Rows that cannot be reached on this branch's tree (37; the third column begins with "NOT REACHED"; not counted as
+# missing when they do not fail; the proof of each is its single run, the fifth column):
+# - 11 tests of swift test: the process of the Kit's test bundle stops at PaperItemTests.swift:340 (RI-3: no item is
+#   left to unwrap), before them.
+# - 14 checks of KitChecks: it stops at PaperItemChecks.swift:258 (RI-3 and RI-6), before them.
+# - 5 rows of group a: RI-1 (group e) hides them: add raises no updatedAt, so after a refused add the page is
+#   unchanged and the check passes.
+# - 7 rows of group e (compat-span-17: ... is what the maker writes): KitChecks stops at PaperItemChecks.swift:258,
+#   before them.
+# RI-3 also stops the app's test process, in ItemGateTests.testVoiceOversActionsAreStoppedButOpen and in
+# PaperItemDragControllerTests.testPastedPhotosGoInTheMiddleOfThePaperSeenAndUndoRemovesThem (both are rows). In CI
+# xcodebuild starts a new process and goes on with the next test (an estimate: no run of ours has shown it), so all
+# 239 are expected. On the iPad Pro 13 simulator (2026-12-26, this tree), with the tests after each stop started again
+# by hand in a new process, all 239 failed, the 18 rows of PaperItemDragControllerTests after the stop too. If the
+# tests after a stop do not start in CI, the log shows no "started" line for them: that is not a pass, and the lead
+# decides.
+# Mutations with no test of their own (another one fails the same tests; the proof is the single run): RI-39, RI-51,
+# RI-53, RI-55 to RI-62, RI-45 and RI-47. RE-2 and RE-15 are not here: RE-1 hides RE-2, and RE-15 replaces RE-1's
+# line; they were run one by one.
+#
+# Steps expected to go red (build.yml, job "Build and test (iOS Simulator)"):
+# - "Run KitChecks (macOS)" and "Test TegakiKit (macOS)" fail, but both have continue-on-error on r17-q-m1*, so GitHub
+#   shows them green and the job goes on. They are read from the log, never from the colour. The three steps "... the
+#   Kit writes (after a failed KitChecks)" do not run (failure() is false).
+# - "Run unit tests on the simulator": red (exit 65), and with it the job. The steps after it are skipped, but for
+#   those with always().
+# - Every step before the unit tests is green: Frozen 1.0 copy, Localization lint, Age range isolation, The hinge
+#   tests' mark, The idiom watch, Data code frozen and the other frozen steps, the project, Build for the iOS
+#   Simulator, Weak link, Localized bundle check (from the first to "1.7 fixtures frozen" all were run on this tree on
+#   2026-12-26: green). A red one there means that no test ran: nothing is proved, and the reading stops.
+# - The job "compat-v1.0": red at "The compat-span-17 fixtures written by the Kit, checked and of the Monday shape
+#   into the compat11 folder (1.7)" (measured on 2026-12-26 on this Mac, not in CI: its steps before this one were
+#   green on this tree, and this one ended with exit 133, CompatSpan17Fixtures.swift:177, Precondition failed:
+#   m1-2028-02 refused). Its later steps are skipped. Should it be green, or red at another step, the reading stops
+#   and the lead decides (section 12.1, row 26).
+# - No other job runs on this branch.
+#
+# The reading rule (section 5.7): the failing tests must be exactly the rows, the app's side and the Kit's side each.
+# One more or one fewer stops the reading; the lead decides, and the reason is written in docs/R1_7.md. A "NOT
+# REACHED" row that does not fail is not one fewer; if it does fail, it is one more. A test not named here is not put
+# down to chance, also when it is one of those that Mac Catalyst cannot judge (0q-103). A test failed by more than one
+# mutation does not tell which one failed it. KitChecks has one row per FAIL line it prints ("KitChecks: <check>") and
+# "KitChecks (stops)" when it ends on a fatal error. The first line and the number of lines in the third column are a
+# help, not part of the rule.
+#
+# How measured (local only): the app's rows on the iPhone 17 simulator (iOS 27.2, ja), 2026-12-25, on 7c444e94, whose
+# Sources, TegakiKit, Tests and tools are the same git trees as the base's: the whole unit suite but
+# StoreKitSessionTests: 221 tests failed, every one a row, and every row that could run failed (18 did not run:
+# above). StoreKitSessionTests (8 tests, which run on this branch) was never run with a mutation. CI runs these tests
+# on the 13-inch iPad simulator, so they were run on an iPad Pro 13 simulator (iOS 27.2, ja) too, 2026-12-26: this
+# branch's tree, every test but the 8 of StoreKitSessionTests (2,053): exactly the 239 rows of the app failed. The
+# Kit's rows: swift test and KitChecks on the same TegakiKit tree (53aad08d), 2026-12-23, each patch alone and this
+# branch's Kit tree (the ten patches of group a and RI-1 together): the failures are exactly the reached rows.
+#
+# Columns: the test; the mutations of the group that fail it, each alone; where it fails on the group's tree (the
+# lowest failing line, file:line of the test file, and how many lines); the contract's row it proves; notes (each
+# single run's lowest line and number of lines, and the side: Kit (swift test), KitChecks, app (Catalyst) or app
+# (simulator); the line numbers there are those of the tree of that run). On this branch, with all groups together,
+# another line may come first.
+#
+# ======== the mutations: the words, the place, then the text as git diff -U0 gives it ("-" the base's line, "+" this branch's) ========
+# -- group a (10 mutations) --
+#   RI-3  (group a) PaperItemEdit.add adds the item by the strokes' way (InkStroke(json:) then InkPage.add), not into
+#          unknownStrokes; with no pts it is dropped
+#          TegakiKit/Sources/InkModel/PaperItem.swift:263
+#            -        out.unknownStrokes[id] = value
+#            +        if let stroke = InkStroke(json: value) { out.add(stroke) } // MUTATION RI-3
+#   RI-4  (group a) PaperItems.day gives no day on the week (the week's day is not written)
+#          TegakiKit/Sources/InkModel/PaperItems.swift:152
+#            -            return parsed.focus.adding(days: weekColumn(atX: rect.midX)).description
+#            +            return nil // MUTATION RI-4
+#   RI-5  (group a) PaperItems.clamped moves nothing inside (returns the rect as stored); edition 7 (L297 (2), case 1):
+#          the row names PaperItemsTests only (PaperItemDragControllerTests does not fail: the drag's commit places the
+#          rect again through PaperItems.place, which calls fit, not clamped)
+#          TegakiKit/Sources/InkModel/PaperItems.swift:72
+#            -        return fit(rect, origin: cellRect.origin, paper: CGRect(origin: .zero, size: layout.size))
+#            +        return rect // MUTATION RI-5
+#   RI-6  (group a) PaperItemEdit.replace (a move) rewrites the item under its own id: no copy with the new id, no
+#          tombstone
+#          TegakiKit/Sources/InkModel/PaperItem.swift:282
+#            -        obj["id"] = .string(newId)
+#            +        obj["id"] = .string(id) // MUTATION RI-6
+#          TegakiKit/Sources/InkModel/PaperItem.swift:284
+#            -        guard let copy = PaperItem(id: newId, json: value), PaperItem.isWritableCell(copy.cell) else { return page }
+#            +        guard let copy = PaperItem(id: id, json: value), PaperItem.isWritableCell(copy.cell) else { return page } // MUTATION RI-6
+#          TegakiKit/Sources/InkModel/PaperItem.swift:286-287
+#            -        out.unknownStrokes[newId] = value
+#            -        out.remove(ids: [id], at: clampedTime(now))
+#            +        out.unknownStrokes[id] = value // MUTATION RI-6
+#            +        // MUTATION RI-6 (no tombstone)
+#   RI-22 (group a) LabelColor.named: the default colour is rose (yellow before)
+#          TegakiKit/Sources/InkModel/PaperItem.swift:23
+#            -        name.flatMap(LabelColor.init(rawValue:)) ?? .yellow
+#            +        name.flatMap(LabelColor.init(rawValue:)) ?? .rose // MUTATION RI-22
+#   RI-23 (group a) LabelColor: the colour's name rose is written pink (rawValue)
+#          TegakiKit/Sources/InkModel/PaperItem.swift:19
+#            -    case yellow, rose, sage, sky, stone
+#            +    case yellow, rose = "pink", sage, sky, stone // MUTATION RI-23
+#   RI-24 (group a) PaperItems.bottom gives no bottom of the items (nil)
+#          TegakiKit/Sources/InkModel/PaperItems.swift:186
+#            -        return bottoms.max().map { max(0, $0) }
+#            +        return nil // MUTATION RI-24
+#   RI-34 (group a) PaperItemEdit's raise without + 1 (max(updatedAt, now)); edition 7 (L297 (3)): the + 1 is only in
+#          raise, so add, replace and remove all lose it
+#          TegakiKit/Sources/InkModel/PaperItem.swift:306
+#            -        page.updatedAt = max(before.updatedAt + 1, clampedTime(now))
+#            +        page.updatedAt = max(before.updatedAt, clampedTime(now)) // MUTATION RI-34
+#   RI-41 (group a) PaperItem.isWritableCell is always true (a cell beginning with allday is written)
+#          TegakiKit/Sources/InkModel/PaperItem.swift:207
+#            -        !cell.hasPrefix("allday")
+#            +        true // MUTATION RI-41
+#   RI-42 (group a) PaperItem.isWritableId back to the 2nd edition's wide form (a valid stroke id without | and ~)
+#          TegakiKit/Sources/InkModel/PaperItem.swift:201
+#            -        id.utf8.count == 36 && id == id.lowercased() && UUID(uuidString: id) != nil
+#            +        InkStroke.isValidId(id) && !id.contains("|") && !id.contains("~") // MUTATION RI-42
+# -- group b (26 mutations) --
+#   RI-8  (group b) delete without the grace.
+#          Sources/TegakiCalendar/Media/MediaRules.swift:180
+#            -        let graceOver = now - since >= grace
+#            +        let graceOver = now - since >= 0 // MUTATION RI-8: no grace
+#   RI-9  (group b) the condition 'every page was fetched' is not read.
+#          Sources/TegakiCalendar/Media/MediaRules.swift:183
+#            -        guard allPagesImported else { return false }
+#            +        _ = allPagesImported // MUTATION RI-9: condition (1) is not read
+#   RI-10 (group b) MediaSync's own account check removed (and the accountChanges stream not heard, the same row).
+#          Sources/TegakiCalendar/Media/MediaSync.swift:243
+#            -                self?.accountChanged()
+#            +                _ = self // MUTATION RI-10: accountChanges is not heard
+#          Sources/TegakiCalendar/Media/MediaSync.swift:808
+#            -            guard name == inkAccount else { return false } // RI-10: the own check
+#            +            _ = inkAccount // MUTATION RI-10: no own check of the account
+#   RI-11 (group b) erase-all does not delete the zone.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:376
+#            -                try await cloud.deleteZone() // RI-11
+#            +                // MUTATION RI-11: the zone is not deleted
+#   RI-14 (group b) the bodies' zone is 'tegaki'.
+#          Sources/TegakiCalendar/Media/MediaCloud.swift:13
+#            -    static let zoneName = "tegaki-media"
+#            +    static let zoneName = "tegaki" // MUTATION RI-14
+#   RI-20 (group b) unsent bodies leave the backup too.
+#          Sources/TegakiCalendar/Media/MediaStore.swift:742
+#            -        phase == .synced
+#            +        true // MUTATION RI-20: unsent bodies leave the backup too
+#   RI-25 (group b) Low Data Mode fetches the bodies.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:511
+#            -        if lowDataHoldsBodies && !userAsked { return false } // RI-25
+#            +        // MUTATION RI-25: Low Data Mode fetches the bodies
+#   RI-27 (group b) the field name 'thumb' is 'thumbnail'.
+#          Sources/TegakiCalendar/Media/MediaCloud.swift:29
+#            -    static let thumbField = "thumb"
+#            +    static let thumbField = "thumbnail" // MUTATION RI-27
+#   RI-29 (group b) MediaSync.scan does nothing (no scan after a launch or an import).
+#          Sources/TegakiCalendar/Media/MediaSync.swift:327
+#            -        applyScan(read, heardBefore: heard) // RI-29: the scan's one line
+#            +        _ = (read, heard) // MUTATION RI-29: the scan takes nothing in
+#   RI-31 (group b) pageDeleted (another device's erase-all) deletes from iCloud too.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:286
+#            -        removeFromThisDevice(gone, at: clock())
+#            +        removeFromThisDevice(gone, at: clock()); store.queueCloudDeletes(gone) // MUTATION RI-31: from iCloud too
+#   RI-32 (group b) after the quota, neither sync-now nor the foreground sends (retry returns stop).
+#          Sources/TegakiCalendar/Media/MediaRules.swift:197
+#            -            return .stopUntilSyncNowForegroundOrDaily
+#            +            return .stop // MUTATION RI-32
+#   RI-33 (group b) maySend is true during the ink's .error(.quota).
+#          Sources/TegakiCalendar/Media/MediaRules.swift:273
+#            -        case .error(.quota), .accountMismatch, .localOnly:
+#            +        case .accountMismatch, .localOnly: // MUTATION RI-33: the ink's quota does not stop the photos
+#   RI-36 (group b) CloudKitMediaCloud passes serverRecordChanged to map too.
+#          Sources/TegakiCalendar/Sync/CloudKitDatabase.swift:793
+#            -        if has(error, code: .serverRecordChanged) { return .alreadyThere } // RI-36: before map
+#            +        // MUTATION RI-36: no alreadyThere before map (serverRecordChanged goes to map too)
+#   RI-37 (group b) erase-all leaves no pendingZoneErase when the zone cannot be deleted.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:360
+#            -        if usesICloud { store.pendingZoneErase = true } // RI-37
+#            +        // MUTATION RI-37: no pendingZoneErase is kept
+#   RI-38 (group b) orphan(sent: false) is not deleted after the grace either.
+#          Sources/TegakiCalendar/Media/MediaRules.swift:181
+#            -        if !sent { return graceOver }
+#            +        if !sent { return false } // MUTATION RI-38
+#   RI-63 (group b) no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the
+#          words change at the first empty answer.
+#          Sources/TegakiCalendar/Media/MediaRules.swift:227
+#            -    static let closeWaits: [TimeInterval] = [10, 20, 30, 60, 600]
+#            +    static let closeWaits: [TimeInterval] = [] // MUTATION RI-63
+#   RI-64 (group b) an empty answer to a question out of turn (sync now, the foreground, a launch, an opening) uses up a step of
+#          the waits.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:1122
+#            -        if MediaRules.fetchIsDue(emptyAnswers: row.fetchAttempt, next: row.nextFetchAt, now: now) {
+#            +        if true { // MUTATION RI-64
+#   RI-65 (group b) sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due).
+#          Sources/TegakiCalendar/Media/MediaSync.swift:1042
+#            -            return (asked || soon.contains(sha)) && MediaRules.mayAskAgain(lastEmpty: lastEmptyAt[sha], now: now)
+#            +            return ((asked && false) || soon.contains(sha)) && MediaRules.mayAskAgain(lastEmpty: lastEmptyAt[sha], now: now) // MUTATION RI-65
+#   RI-66 (group b) a double press asks twice (no 10 s between two questions about one photo).
+#          Sources/TegakiCalendar/Media/MediaRules.swift:250
+#            -        return now < last || now - last >= askAgainAfter
+#            +        return now < last || now - last >= 0 // MUTATION RI-66
+#   RI-67 (group b) a page that arrives again does not ask for its waiting photo.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:741
+#            -                if row.phase == .missing { askSoon.insert(sha) }
+#            +                // MUTATION RI-67: the page again asks for nothing
+#   RI-68 (group b) the bodies are sent by sha alone: an original PDF of 20 MB may go before the pictures the paper shows.
+#          Sources/TegakiCalendar/Media/MediaRules.swift:265
+#            -        waiting.min { ($0.value == .pdf ? 1 : 0, $0.key) < ($1.value == .pdf ? 1 : 0, $1.key) }?.key
+#            +        waiting.keys.min() // MUTATION RI-68
+#   RI-69 (group b) the row of an early build of 1.7 (no emptySince) is read as if its first tries were still to come.
+#          Sources/TegakiCalendar/Media/MediaStore.swift:816
+#            -            if row.fetchAttempt > 0, row.emptySince == nil {
+#            +            if false, row.fetchAttempt > 0, row.emptySince == nil { // MUTATION RI-69
+#   RI-76 (group b) a body on its way holds the thumbnails up: what arrives during a send is asked for after it.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:903
+#            -        guard sendingSha != nil, besideFetch == nil, !besideTriggers.isEmpty else { return }
+#            +        guard sendingSha == "", besideFetch == nil, !besideTriggers.isEmpty else { return } // MUTATION RI-76
+#   RI-77 (group b) an account check that fails is not made again by itself.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:820
+#            -            if hasWork, wakeTasks["account"] == nil { scheduleWake("account", after: MediaSync.accountAgainAfter) }
+#            +            if false, hasWork, wakeTasks["account"] == nil { scheduleWake("account", after: MediaSync.accountAgainAfter) } // MUTATION RI-77
+#   RI-78 (group b) the network back lets nothing go on that it had stopped.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:1234
+#            -        let word = MediaSync.logWord(CloudError.networkUnavailable)
+#            +        let word = "-" // MUTATION RI-78
+#   RI-79 (group b) the open big view asks once, at its opening.
+#          Sources/TegakiCalendar/Views/PaperItemHooks.swift:617
+#            -            if !here(), !Task.isCancelled { await ask() }
+#            +            if here(), !Task.isCancelled { await ask() } // MUTATION RI-79
+# -- group c (2 mutations) --
+#   RI-12 (group c) the import copies the source's properties (CGImageSourceCopyPropertiesAtIndex).
+#          Sources/TegakiCalendar/Media/PhotoImport.swift:124
+#            -        let (data, ext) = try encode(baked, sourceProperties: nil)
+#            +        let (data, ext) = try encode(baked, sourceProperties: properties) // MUTATION RI-12
+#   RI-13 (group c) the PDF's 20 MB and lock checks removed.
+#          Sources/TegakiCalendar/Media/PDFImport.swift:55
+#            -        guard bytes <= maxBytes else { throw Failure.tooLarge }
+#            +        // MUTATION RI-13: no 20 MB check
+#          Sources/TegakiCalendar/Media/PDFImport.swift:57
+#            -        guard !document.isLocked else { throw Failure.refused } // needs a password (an owner-only one is fine)
+#            +        // MUTATION RI-13: no lock check
+# -- group d (25 mutations) --
+#   RI-15 (group d) the stage is made even with no item (the P hook).
+#          Sources/TegakiCalendar/Paper/PaperView.swift:369
+#            -        if placements.isEmpty {
+#            +        if false { // MUTATION RI-15: the layers even with no item
+#   RI-16 (group d) draw asks for (decodes) the pictures.
+#          Sources/TegakiCalendar/Paper/PaperView.swift:543
+#            -        let zoom = max(zoomScale, 0.01)
+#            +        let zoom = max(zoomScale, 0.01); for p in itemPlacements { if let s = p.item.img { _ = PaperItemImages.image(sha: s, pixels: 512, source: itemImageSource ?? PaperItemImages.source) } } // MUTATION RI-16
+#   RI-21 (group d) the items' layer above the pictures of the events that lie on items (the two addSublayer lines
+#          swapped).
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:639-640
+#            -        view.layer.addSublayer(itemsLayer)
+#            -        view.layer.addSublayer(eventsLayer)
+#            +        view.layer.addSublayer(eventsLayer) // MUTATION RI-21
+#            +        view.layer.addSublayer(itemsLayer) // MUTATION RI-21
+#   RI-30 (group d) the page's PDF opens the memo only for handwriting (PDFPageRenderer does not read itemBottoms).
+#          Sources/TegakiCalendar/Export/PDFPageRenderer.swift:107
+#            -        let bottoms = itemBottoms ?? [:]
+#            +        let bottoms: [CellKey: CGFloat] = [:] // MUTATION RI-30: itemBottoms is not read
+#   RI-39 (group d) no underlay under the events' words and boxes.
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:582
+#            -        guard !items.isEmpty else { return }
+#            +        guard false, !items.isEmpty else { return } // MUTATION RI-39: no underlay
+#   RI-40 (group d) the page's PDF draws the photos at their own size (not made smaller to the frame).
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:1221
+#            -        let scale = min(1, size.width * pixelsPerPoint / crop.width)
+#            +        let scale: CGFloat = 1 // MUTATION RI-40: the picture's own size
+#   RI-43 (group d) a dark photo or PDF is not put into the canvas under the ink (PaperItemsInCanvas.layout finds no
+#          dark picture; the canvas keeps its multiply, so the ink over a dark photo is near black: the form before the
+#          fixes of the early local run).
+#          Sources/TegakiCalendar/Paper/PaperItemsInCanvas.swift:97
+#            -        let dark = items.filter { $0.isDark && $0.frame.intersects(bounds) }
+#            +        let dark: [PaperItemLayer] = [] // MUTATION RI-43: the ink over a dark picture is multiplied with it
+#   RI-49 (group d) the label sheet's preview has the face's and the edge's colours swapped (the edge's colour is on the
+#          face: the form before the fixes).
+#          Sources/TegakiCalendar/Views/LabelSheet.swift:348
+#            -                    .fill(Color(uiColor: PaperItemStyle.face(draft.color)))
+#            +                    .fill(Color(uiColor: PaperItemStyle.edge(draft.color))) // MUTATION RI-49
+#          Sources/TegakiCalendar/Views/LabelSheet.swift:352
+#            -                    .fill(Color(uiColor: PaperItemStyle.edge(draft.color)))
+#            +                    .fill(Color(uiColor: PaperItemStyle.face(draft.color))) // MUTATION RI-49
+#   RI-50 (group d) every event of a page that has an item lies above the items in a picture of its own, not only those
+#          an item touches.
+#          Sources/TegakiCalendar/Paper/PaperEventsOnItems.swift:70
+#            -            var over = rects.map { rect in !rect.isEmpty && near.contains { $0.intersects(rect) } }
+#            +            var over = rects.map { rect in !rect.isEmpty && !near.isEmpty } // MUTATION RI-50: every event
+#   RI-51 (group d) an event drawn over one that lies on an item stays in the paper, below the item.
+#          Sources/TegakiCalendar/Paper/PaperEventsOnItems.swift:73
+#            -                for j in rects.indices where j > i && !over[j] && rects[j].intersects(rects[i]) { over[j] = true }
+#            +                over[i] = true // MUTATION RI-51: the events over it are not lifted
+#   RI-52 (group d) a kept picture is not made again when what it shows, its scale or its place on the pixels changed.
+#          Sources/TegakiCalendar/Paper/PaperEventsOnItems.swift:422
+#            -        if version == 0 || picture.key != next.key || shared != isShared {
+#            +        if version == 0 || shared != isShared { // MUTATION RI-52: the old picture is kept
+#   RI-53 (group d) a picture's rows are counted from the top of the layer, not from its bottom as CoreAnimation does
+#          (half a pixel off when the window is no whole number of pixels).
+#          Sources/TegakiCalendar/Paper/PaperEventsOnItems.swift:262
+#            -        shift = height - size.height * scale
+#            +        shift = 0 // MUTATION RI-53
+#   RI-54 (group d) the pictures of the events off the screen are made at once with the others (up to four screens in
+#          one frame).
+#          Sources/TegakiCalendar/Paper/PaperEventsOnItems.swift:425
+#            -            isWaiting = !view.isOnScreen(place)
+#            +            isWaiting = false // MUTATION RI-54: nothing waits
+#   RI-55 (group d) a picture that waits off the screen is not made with the frame in which it comes onto the screen.
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:661
+#            -        for piece in pieces.values where piece.isWaiting && view.isOnScreen(piece.frame) { piece.stopWaiting() }
+#            +        _ = view // MUTATION RI-55: it still waits
+#   RI-56 (group d) the canvas draws the event over a dark picture once more instead of showing the paper's picture of
+#          it.
+#          Sources/TegakiCalendar/Paper/PaperEventsOnItems.swift:433
+#            -        show(next, in: layer, at: place, of: view, imageOf: shared ? self : nil)
+#            +        show(next, in: layer, at: place, of: view, imageOf: nil) // MUTATION RI-56
+#   RI-57 (group d) a mend draws only what meets its own place: the ring of an event next to it is missing at its edge.
+#          Sources/TegakiCalendar/Paper/PaperEventsOnItems.swift:610
+#            -            let part = CGRect(x: -page.x / big, y: -page.y / big, width: place.width / big, height: place.height / big).insetBy(dx: -4 / zoom, dy: -4 / zoom)
+#            +            let part = CGRect(x: -page.x / big, y: -page.y / big, width: place.width / big, height: place.height / big) // MUTATION RI-57
+#   RI-58 (group d) a new picture of the paper leaves the mends over it.
+#          Sources/TegakiCalendar/Paper/PaperView.swift:310
+#            -        if itemStage != nil { setNeedsLayout() }
+#            +        // MUTATION RI-58: no layout pass, so the mends stay
+#   RI-59 (group d) a mend is not drawn again when another event inside its place comes above the items or goes back.
+#          Sources/TegakiCalendar/Paper/PaperEventsOnItems.swift:586
+#            -        let same = paper === view && self.place == place && self.above == above
+#            +        let same = paper === view && self.place == place // MUTATION RI-59: whatever lies above
+#   RI-60 (group d) mends whose places meet stay apart (each is drawn, one over the other).
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:759
+#            -            while let i = places.firstIndex(where: { $0.intersects(place) }) { place = place.union(places.remove(at: i)) }
+#            +            place = place.integral // MUTATION RI-60: not joined
+#   RI-61 (group d) the event an item left is not put back into the paper's picture (it is gone from the screen).
+#          Sources/TegakiCalendar/Paper/PaperView.swift:648
+#            -        return (drawn.lifted.filter { now.lifted[$0.key] == nil }.map(\.value) + now.lifted.filter { drawn.lifted[$0.key] == nil }.map(\.value))
+#            +        return (now.lifted.filter { drawn.lifted[$0.key] == nil }.map(\.value)) // MUTATION RI-61: only where an item came
+#   RI-62 (group d) mends are made although the paper is about to be drawn again anyway.
+#          Sources/TegakiCalendar/Paper/PaperView.swift:645
+#            -        guard let drawn = drawnSplit, !layer.needsDisplay() else { return [] }
+#            +        guard let drawn = drawnSplit else { return [] } // MUTATION RI-62
+#   RI-70 (group d) the words of a PDF's badge are as small as the paper's zoom makes them (no 9 pt).
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:549
+#            -        let scale = min(max(zoom, least), room / w)
+#            +        let scale = min(zoom, room / w) // MUTATION RI-70
+#   RI-71 (group d) the words of a waiting frame are as small as the paper's zoom makes them.
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:430
+#            -        let unit = zoom.map { max(minScreenWords / (font.pointSize * max($0, 0.01)), min(1, rect.width / (wide ?? 1))) } ?? 1
+#            +        let unit: CGFloat = 1 // MUTATION RI-71
+#   RI-72 (group d) the paper does not hear that the words of a frame changed (statusDidChange).
+#          Sources/TegakiCalendar/Paper/PaperView.swift:283-284
+#            -        NotificationCenter.default.addObserver(self, selector: #selector(itemImageDidArrive(_:)),
+#            -                                               name: PaperItemImages.statusDidChange, object: nil)
+#            +        // MUTATION RI-72: statusDidChange is
+#            +        // not heard
+#   RI-80 (group d) the badge of a PDF takes at most 35 % of its width: a PDF just pasted on an iPhone does not say its pages.
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:534
+#            -    static let badgeShare: CGFloat = 0.5
+#            +    static let badgeShare: CGFloat = 0.35 // MUTATION RI-80
+# -- group e (56 mutations) --
+#   RI-1  (group e) PaperItemEdit.add does not raise updatedAt (the raise call of add taken out)
+#          TegakiKit/Sources/InkModel/PaperItem.swift:264
+#            -        raise(&out, from: page, now: now)
+#            +        // MUTATION RI-1
+#   RI-2  (group e) OnePageSession.applyRemote does not raise updatedAt when the items change (.raisedForItems taken
+#          out)
+#          Sources/TegakiCalendar/Span/OnePageSession.swift:172
+#            -            .raisedForItems(from: slot.page, now: InkPage.itemClock(clock()))
+#            +            // MUTATION RI-2
+#   RI-7  (group e) ItemHit.target (both forms): the item before the event
+#          Sources/TegakiCalendar/Views/ItemHit.swift:30
+#            -        if let event { return .event(event) }
+#            +        if let found = top(at: point, items: items, layout: layout) { return .item(id: found.item.id, kind: found.item.kind, rect: found.rect) }; if let event { return .event(event) } // MUTATION RI-7
+#          Sources/TegakiCalendar/Views/ItemHit.swift:72
+#            -        if let event { return .event(event) }
+#            +        if let found = top(at: point, in: placed) { return .item(id: found.item.id, kind: found.item.kind, rect: found.rect) }; if let event { return .event(event) } // MUTATION RI-7
+#   RI-17 (group e) PaperItemDragController: read only stops no paste (pastePress's two gates and beginPaste's)
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:1053
+#            -            guard !readOnly else {
+#            +            guard true else { // MUTATION RI-17
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:1059
+#            -        var press = PasteMenuLogic.press(kind: frame.layout.kind, canEdit: !readOnly, room: readOnly ? 0 : pasteRoom())
+#            +        var press = PasteMenuLogic.press(kind: frame.layout.kind, canEdit: true, room: pasteRoom()) // MUTATION RI-17
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:1333
+#            -        guard !readOnly else {
+#            +        guard true else { // MUTATION RI-17
+#   RI-18 (group e) PaperItemCanvas: the items are not put into the canvas's eventSpoken
+#          Sources/TegakiCalendar/Views/PaperItemCanvas.swift:150
+#            -            canvas.eventSpoken = eventSpoken + PaperItemAccessibilityHook.spokenItems(items.placements(), readOnly: wiring.readOnly)
+#            +            canvas.eventSpoken = eventSpoken // MUTATION RI-18
+#   RI-19 (group e) ItemHit.leavesPage is false for an item (the screen's closure unchanged)
+#          Sources/TegakiCalendar/Views/ItemHit.swift:38
+#            -        return true
+#            +        return false // MUTATION RI-19
+#   RI-26 (group e) PaperItemDragController.canUndo ignores the ink after the item (↶ still puts the item back)
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:1417
+#            -        return frame.inkCount == inkCount && clock.now.timeIntervalSince(frame.createdAt) < Self.undoLifetime
+#            +        return clock.now.timeIntervalSince(frame.createdAt) < Self.undoLifetime // MUTATION RI-26
+#   RI-28 (group e) SpanSession.applyLocalItemEdit makes the item edit on the window's page (window.ledgerPage, so the
+#          file takes the SpanLedger SPI import) and keeps it in the window (window.with(ledgerPage:)), not in the owner
+#          page's slot
+#          Sources/TegakiCalendar/Span/SpanSession.swift:4
+#            -import InkModel
+#            +@_spi(SpanLedger) import InkModel // MUTATION RI-28 (the window's page is SPI)
+#          Sources/TegakiCalendar/Span/SpanSession.swift:1182-1184
+#            -        let edited = edit(slot.page)
+#            -        guard edited.pageId == pageId, edited != slot.page else { return nil }
+#            -        slot.page = edited
+#            +        let edited = edit(window.ledgerPage) // MUTATION RI-28
+#            +        guard edited != window.ledgerPage else { return nil } // MUTATION RI-28
+#            +        window = window.with(ledgerPage: edited) // MUTATION RI-28
+#   RI-35 (group e) PasteMenuButton.swift gets a line with PHPhotoLibrary.requestAuthorization
+#          Sources/TegakiCalendar/Views/PasteMenuButton.swift:5
+#            -
+#            +private func mutationAsksForThePhotos() { PHPhotoLibrary.requestAuthorization(for: .readWrite) { _ in } } // MUTATION RI-35
+#   RI-44 (group e) the dot of the tap that opened an item stays on the page (settle removes nothing).
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:756
+#            -            out.remove(ids: gone, at: Int(now))
+#            +            // MUTATION RI-44: the tap's dot stays
+#   RI-45 (group e) the canvas erases the dot of a tap on an item also while the finger writes
+#          (PaperItemRouting.tapLeavesPage is true on every item): the canvas's erase is one more step of its undo.
+#          Sources/TegakiCalendar/Views/PaperItemCanvas.swift:71
+#            -            return onItem && inkWait == nil
+#            +            return onItem // MUTATION RI-45: the canvas erases the dot, a step of its undo
+#   RI-46 (group e) a stroke longer than a dot opens the item too (settle does not stop at writing).
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:760
+#            -        if writing { return }
+#            +        // MUTATION RI-46: writing opens the item too
+#   RI-47 (group e) every small stroke of this device near the tap and of the last 1.5 s goes, not one dot for each tap
+#          (the person's own writing is lost).
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:799
+#            -                if (dx * dx + dy * dy).squareRoot() <= reach, Int64(stroke.t) >= tap.dotSince { dots.append((id, stroke.t)) }
+#            +                if (dx * dx + dy * dy).squareRoot() <= reach { dots.append((id, stroke.t)) } // MUTATION RI-47: however old
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:804
+#            -        return (dots.sorted { ($0.t, $0.id) > ($1.t, $1.id) }.prefix(tap.touches).map(\.id), writing)
+#            +        return (dots.map(\.id), writing) // MUTATION RI-47: every dot, not one for each touch
+#   RI-48 (group e) the lifted item's old place is not given (liftedFrom is nil: no cover on the place it was lifted
+#          from).
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:440
+#            -        guard lifted else { return nil }
+#            +        guard false, lifted else { return nil } // MUTATION RI-48: no cover
+#   RD-24 (group e) EventDateSight.missing: every row that reported its place counts as in sight, wherever it is.
+#          Sources/TegakiCalendar/Views/EventDateRows.swift:238
+#            -            guard let row = rows[id], row.minY >= room.minY, row.maxY <= room.maxY else {
+#            +            guard rows[id] == nil else { // MUTATION RD-24
+#   RD-25 (group e) a settling scroll goes to all its rows again, also to those in sight (1.6.1 as it goes out).
+#          Sources/TegakiCalendar/Views/EventEditorSheet.swift:700
+#            -            let ids = field.map { sight.now.missing(ids, open: $0) } ?? ids
+#            +            // MUTATION RD-25 (a settling scroll does not ask which rows are in sight)
+#   RD-26 (group e) the send after the form's report does not wait for the list's layout pass (reportDelay 0).
+#          Sources/TegakiCalendar/Views/EventDateRows.swift:141
+#            -    static let reportDelay: TimeInterval = 0.05
+#            +    static let reportDelay: TimeInterval = 0 // MUTATION RD-26
+#   RD-27 (group e) in a window too low for the rows and the editor both rows count, so their sends push each other out.
+#          Sources/TegakiCalendar/Views/EventDateRows.swift:239
+#            -                return needed <= room.height || id == ids.last
+#            +                return true // MUTATION RD-27
+#   RI-73 (group e) a press of the paste button during an import opens the menu again.
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:1060
+#            -        if press == .menu, importHeld { press = .refuse(.importing) }
+#            +        if press == .menu, importHeld, false { press = .refuse(.importing) } // MUTATION RI-73
+#   RI-74 (group e) a sheet that never came up is never asked for again and never let go.
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:862
+#            -        guard let id = presentation?.id else { return }
+#            +        guard let id = presentation?.id, wait < 0 else { return } // MUTATION RI-74
+#   RI-75 (group e) the ring of a chosen item is drawn while the label sheet is up (the controller does not say that a sheet is
+#          on the screen).
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:839
+#            -        if sheetOnScreen != id { sheetOnScreen = id }
+#            +        // MUTATION RI-75: the sheet is not told
+#   RI-81 (group e) the menu of an item stays after the 10 s of its selection.
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:1745
+#            -            self.hideMenu()
+#            +            // MUTATION RI-81: the menu stays
+#   RI-82 (group e) the menu and the selection of an item stay when the paper has carried it off the screen.
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:1760
+#            -        } else if seenItem == shown.0, active == nil, presentation == nil, sheetOnScreen == nil {
+#            +        } else if seenItem == "", active == nil, presentation == nil, sheetOnScreen == nil { // MUTATION RI-82
+#   RI-83 (group e) a photo that was refused because the page changed is kept, and goes to iCloud.
+#          Sources/TegakiCalendar/Views/PaperItemDragController.swift:1130
+#            -                    controller.importer.letGo([imported])
+#            +                    controller.importer.keep([imported]) // MUTATION RI-83
+#   RI-84 (group e) the sign at the bottom stands 48 pt over the notice there, however high that one is.
+#          Sources/TegakiCalendar/Views/PaperItemHooks.swift:317
+#            -        toast == nil ? 0 : max(0, height) + gap
+#            +        toast == nil ? 0 : 48 // MUTATION RI-84
+#   RI-85 (group e) the colours of the label sheet are 64 pt wide at every text size: their names are broken.
+#          Sources/TegakiCalendar/Views/LabelSheet.swift:106
+#            -        return max(54, widest.rounded(.up) + 4)
+#            +        return widest < 0 ? 0 : 64 // MUTATION RI-85
+#   RI-86 (group e) the letters of a size button shrink to 70 % at most: 「Grande」 does not fit in one line at AX5.
+#          Sources/TegakiCalendar/Views/LabelSheet.swift:141
+#            -    static let sizeButtonShrink: CGFloat = 0.5
+#            +    static let sizeButtonShrink: CGFloat = 0.7 // MUTATION RI-86
+#   RE-1  (group e) InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)
+#          Sources/TegakiCalendar/Ink/InkLedger.swift:397
+#            -            let swept = ways.isEmpty ? [] : Set(removed.filter { !heldBack.contains($0.id) && reached($0, by: ways) }.map(\.id))
+#            +            let swept = Set<String>()   // MUTATION RE-1
+#   RE-3  (group e) EraserWay.passes: only the ends of each piece of a line are asked, not the path between them
+#          Sources/TegakiCalendar/Ink/EraserWay.swift:107
+#            -                let steps = max(1, Int(((dx * dx + dy * dy).squareRoot() / side).rounded(.up)))
+#            +                let steps = 1   // MUTATION RE-3
+#   RE-4  (group e) EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)
+#          Sources/TegakiCalendar/Ink/EraserWayRecorder.swift:126
+#            -                return CGPoint(x: place.x / zoom, y: place.y / zoom)
+#            +                return place   // MUTATION RE-4
+#   RE-5  (group e) EraserWayRecorder.note: only the touch of the event, not its coalesced samples
+#          Sources/TegakiCalendar/Ink/EraserWayRecorder.swift:122
+#            -            let samples = event.coalescedTouches(for: touch) ?? [touch], reach = EraserWay.reach(zoom: zoom)
+#            +            let samples = [touch], reach = EraserWay.reach(zoom: zoom)   // MUTATION RE-5
+#   RE-6  (group e) InkCanvasView applyBandDrawing: a written line does not end the ways of the lifted touches
+#          Sources/TegakiCalendar/Ink/InkCanvasView.swift:4003
+#            -        if !change.added.isEmpty { spanState?.eraserWay.forgetLifted() }
+#            +        // no ways are forgotten here   // MUTATION RE-6
+#   RE-7  (group e) InkCanvasView detachSpan: leaving at once asks the ledger without the ways
+#          Sources/TegakiCalendar/Ink/InkCanvasView.swift:3239
+#            -            let change = ledger.applyCanvasChange(canvas.drawing, allowRemovals: parent.tool.isEraser || touchBeganWithEraser, ways: state.eraserWay.ways)
+#            +            let change = ledger.applyCanvasChange(canvas.drawing, allowRemovals: parent.tool.isEraser || touchBeganWithEraser)   // MUTATION RE-7
+#   RE-8  (group e) InkCanvasView attachSpan: a touch that does not write (a finger that scrolls) lays a way too
+#          Sources/TegakiCalendar/Ink/InkCanvasView.swift:3218
+#            -        state.eraserWay.erases = { [weak self] type in self.map { $0.parent.tool.isEraser && !$0.parent.readOnly && $0.writes(type) } ?? false }
+#            +        state.eraserWay.erases = { [weak self] _ in self.map { $0.parent.tool.isEraser && !$0.parent.readOnly } ?? false }   // MUTATION RE-8
+#   RE-9  (group e) InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger
+#          Sources/TegakiCalendar/Ink/InkCanvasView.swift:4001
+#            -                                              ways: spanState?.eraserWay.ways ?? [])
+#            +                                              ways: [])   // MUTATION RE-9
+#   RE-10 (group e) InkLedger.applyCanvasChange: one refused line holds the swept ones back
+#          Sources/TegakiCalendar/Ink/InkLedger.swift:403
+#            -                removedIds.removeAll { !swept.contains($0) }
+#            +                removedIds = []   // MUTATION RE-10
+#   RE-11 (group e) EraserWayRecorder.note: a way ends when the tool changes under its touch
+#          Sources/TegakiCalendar/Ink/EraserWayRecorder.swift:116
+#            -            guard index != nil || erases(type) else { continue }
+#            +            guard erases(type) else { continue }   // MUTATION RE-11
+#   RE-12 (group e) EraserWay.mark: half of the reach only
+#          Sources/TegakiCalendar/Ink/EraserWay.swift:65
+#            -        let near = reach + side * 0.75
+#            +        let near = reach / 2   // MUTATION RE-12
+#   RE-13 (group e) InkLedger.applyCanvasChange: the limits count the lines off the way alone (the first form of the mending)
+#          Sources/TegakiCalendar/Ink/InkLedger.swift:400
+#            -                || (removesTooMany(removed) && (swept.isEmpty || asked.contains { page.isLive($0) })) {
+#            +                || removesTooMany(removed.filter { !swept.contains($0.id) }) {   // MUTATION RE-13
+#   RE-14 (group e) InkLedger.applyCanvasChange: a refused line is not held back until the drawing is built
+#          Sources/TegakiCalendar/Ink/InkLedger.swift:402
+#            -                heldBack.formUnion(asked)
+#            +                // nothing is held back   // MUTATION RE-14
+#   RE-16 (group e) EraserWayRecorder.touchesBegan: the next touch ends a settled way at once
+#          Sources/TegakiCalendar/Ink/EraserWayRecorder.swift:78
+#            -        traces.removeAll { $0.settledAt.map { $0 <= oldest } ?? false }
+#            +        traces.removeAll { $0.settledAt != nil || oldest < 0 }   // MUTATION RE-16
+#   RE-17 (group e) EraserWayRecorder.note: the straight way PencilKit takes over a busy moment is not recorded
+#          Sources/TegakiCalendar/Ink/EraserWayRecorder.swift:130
+#            -            if samples.count > 1, let before = traces[index!].at { traces[index!].way.join(before, place, reach: reach) }
+#            +            // the straight way from the event before is left out   // MUTATION RE-17
+#   CM-1  (group e) EventKitService.runMove: a series is not moved alone first; its calendar and the other fields go to EventKit
+#          in one save (EventKit then tears the series in two)
+#          Sources/TegakiCalendar/Calendar/EventCalendarMove.swift:188
+#            -                try writer.save(event, span: .futureEvents, commit: others == nil)
+#            +                if others == nil { try writer.save(event, span: .futureEvents, commit: true) } // MUTATION CM-1
+#   CM-2  (group e) EventKitService.runMove: a refused move of a series does not reset the store (the placed calendar stays
+#          there and the next save of any event commits it)
+#          Sources/TegakiCalendar/Calendar/EventCalendarMove.swift:197
+#            -                writer.reset()
+#            +                event.rollback() // MUTATION CM-2
+#   CM-3  (group e) EventCalendarRule.isLocked: an invitation from someone else can be given another calendar
+#          Sources/TegakiCalendar/Calendar/EventCalendarMove.swift:31
+#            -        case .readOnly, .invitation, .attendees: return true
+#            +        case .readOnly, .attendees: return true // MUTATION CM-3
+#          Sources/TegakiCalendar/Calendar/EventCalendarMove.swift:32
+#            -        case .open, .detached: return false
+#            +        case .open, .detached, .invitation: return false // MUTATION CM-3
+#   CM-4  (group e) RecurrenceScopeKind.with: the calendar alone of a repeating event is asked with "this occurrence only" and
+#          "later ones"
+#          Sources/TegakiCalendar/Views/RecurrenceScopeDialog.swift:42
+#            -        case (.save, .only): return .calendar
+#            +        case (.save, .only): return .calendarAndMore // MUTATION CM-4
+#   CM-5  (group e) EventCalendarRule.refusal: a series goes to another account together with other fields
+#          Sources/TegakiCalendar/Calendar/EventCalendarMove.swift:74
+#            -        if recurring, !sameAccount, move == .withOthers { return .account }
+#            +        if recurring, sameAccount, move == .withOthers { return nil } // MUTATION CM-5
+#   CM-6  (group e) EventEditorForm.calendarMove: a save with the event's own calendar counts as a move
+#          Sources/TegakiCalendar/Views/EventEditorForm.swift:262
+#            -        guard let opened, opened.calendarId != calendarId else { return .keep }
+#            +        guard let opened else { return .keep } // MUTATION CM-6
+#   CM-7  (group e) EventEditorForm.calendarMove: the calendar alone is written together with the fields (a trimmed note then
+#          tears a series)
+#          Sources/TegakiCalendar/Views/EventEditorForm.swift:263
+#            -        return fields(calendarId: opened.calendarId) == opened ? .only : .withOthers
+#            +        return .withOthers // MUTATION CM-7
+#   CM-8  (group e) EventStoreModel.update: the new calendar is never written (1.6.1's way)
+#          Sources/TegakiCalendar/Calendar/EventStoreModel.swift:284
+#            -        if draft.calendarMove == .keep {
+#            +        if draft.calendarMove != .withOthers || draft.calendarMove == .withOthers { // MUTATION CM-8
+#   CM-9  (group e) EventKitService.splitWrite: a new repeat from a later occurrence with a new calendar leaves both parts in
+#          the old calendar (measured on the simulator's store before the correction)
+#          Sources/TegakiCalendar/Calendar/EventKitService.swift:400
+#            -            if let target { try Self.placeSplit(master: item, newEvent: newEvent, in: target, writer: StoreSplitWriter(store: store)) }
+#            +            _ = target // MUTATION CM-9
+#   CM-10 (group e) EventKitService.updateMoving: a series is handed on as one event (its calendar and the other fields go to
+#          EventKit in one save: torn in two)
+#          Sources/TegakiCalendar/Calendar/EventCalendarMove.swift:148
+#            -                try Self.runMove(item, to: target, series: recurring, others: fields, writer: StoreSplitWriter(store: store))
+#            +                try Self.runMove(item, to: target, series: false, others: fields, writer: StoreSplitWriter(store: store)) // MUTATION CM-10
+#   CM-11 (group e) EventKitService.updateMoving: every calendar counts as one of the same account (a series goes to another one
+#          in two steps)
+#          Sources/TegakiCalendar/Calendar/EventCalendarMove.swift:129
+#            -        let sameAccount = from.source?.sourceIdentifier == target.source?.sourceIdentifier
+#            +        let sameAccount = true // MUTATION CM-11
+#   CM-12 (group e) EventEditorForm.draft: a series that would go to another account with other fields is refused only after the
+#          question
+#          Sources/TegakiCalendar/Views/EventEditorForm.swift:231
+#            -        if move == .withOthers, calendarsAlone.contains(calendarId) { return .failure(.calendarAlone) }
+#            +        _ = calendarsAlone // MUTATION CM-12
+#   CM-13 (group e) EventEditorSheet: the red text of a refused save stays out of sight
+#          Sources/TegakiCalendar/Views/EventEditorSheet.swift:332
+#            -                    .onChange(of: refusals) { scroll([.footerError], anchor: nil, proxy) }
+#            +                    .onChange(of: refusals) { } // MUTATION CM-13
+#   CM-14 (group e) EventEditorSheet: back from the list the row of the calendar may be out of sight
+#          Sources/TegakiCalendar/Views/EventEditorSheet.swift:331
+#            -                    .onAppear { cameBackWithCalendar(proxy) }
+#            +                    .onAppear { } // MUTATION CM-14
+#
+DayContentsTests.testEverythingTogetherAndTheEmptyDay	RI-3	fails at DayContentsTests.swift:126 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: Kit: DayContents counts a day's items from unknownStrokes; an item added through InkStroke(json:) has no pts and is dropped, so the day counts none)	RI-3 alone: DayContentsTests.swift:126 first (1 line(s) in all) [Kit (swift test)]
+DayContentsTests.testTheItemsOfADay	RI-3	fails at DayContentsTests.swift:116 first (3 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: Kit: DayContents counts a day's items from unknownStrokes; an item added through InkStroke(json:) has no pts and is dropped, so the day counts none)	RI-3 alone: DayContentsTests.swift:116 first (3 line(s) in all) [Kit (swift test)]
+ExportBuilderItemsTests.testItemsOfAnotherPageAreNotDrawn	RI-3	fails at ExportBuilderItemsTests.swift:92 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: every item a test adds through PaperItemEdit.add is dropped (no pts), so the PDF draws none)	RI-3 alone: ExportBuilderItemsTests.swift:92 first (1 line(s) in all) [app (Catalyst)]
+ExportBuilderItemsTests.testLoadedItemsAreDrawnInThePDF	RI-3	fails at ExportBuilderItemsTests.swift:61 first (4 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: every item a test adds through PaperItemEdit.add is dropped (no pts), so the PDF draws none)	RI-3 alone: ExportBuilderItemsTests.swift:61 first (4 line(s) in all) [app (Catalyst)]
+ItemGateTests.testMovesCornersAndChangesAskForMoveSelection	RI-3	fails at ItemGateTests.swift:96 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the item the test pastes is dropped, so there is nothing to select (a test then indexes an empty list and the class's process stops))	RI-3 alone: ItemGateTests.swift:96 first (1 line(s) in all) [app (Catalyst)]
+ItemGateTests.testTheMenuStopsPagesAndDeleteButNeverOpen	RI-3	fails at ItemGateTests.swift:121 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the item the test pastes is dropped, so there is nothing to select (a test then indexes an empty list and the class's process stops))	RI-3 alone: ItemGateTests.swift:121 first (1 line(s) in all) [app (Catalyst)]
+ItemGateTests.testVoiceOversActionsAreStoppedButOpen	RI-3	fails at ItemGateTests.swift:146 first (16 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the item the test pastes is dropped, so there is nothing to select (a test then indexes an empty list and the class's process stops))	RI-3 alone: ItemGateTests.swift:146 first (16 line(s) in all); then crash (Swift/ContiguousArrayBuffer.swift:695: Fatal error: Index out of range) [app (Catalyst)]
+ItemShotTests.testDayPlacesAPhotoUnderOneEventAndALabelInTheFreeMemo	RI-3	fails at ItemShotTests.swift:109 first (4 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the screenshot sets add their items through PaperItemEdit.add; all are dropped)	RI-3 alone: ItemShotTests.swift:109 first (4 line(s) in all) [app (Catalyst)]
+ItemShotTests.testEachSetPutsItsBodiesInTheStore	RI-3	fails at ItemShotTests.swift:195 first (8 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the screenshot sets add their items through PaperItemEdit.add; all are dropped)	RI-3 alone: ItemShotTests.swift:195 first (8 line(s) in all) [app (Catalyst)]
+ItemShotTests.testMonthPlacesTwoPhotosAPDFAndThreeLabelColours	RI-3	fails at ItemShotTests.swift:58 first (3 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the screenshot sets add their items through PaperItemEdit.add; all are dropped)	RI-3 alone: ItemShotTests.swift:58 first (3 line(s) in all) [app (Catalyst)]
+ItemShotTests.testPrepareFillsTheBoardWithTheFocusPage	RI-3	fails at ItemShotTests.swift:285 first (10 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the screenshot sets add their items through PaperItemEdit.add; all are dropped)	RI-3 alone: ItemShotTests.swift:285 first (10 line(s) in all) [app (Catalyst)]
+ItemShotTests.testTheMonthsVariantsPlaceTheMonthsItems	RI-3	fails at ItemShotTests.swift:129 first (3 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the screenshot sets add their items through PaperItemEdit.add; all are dropped)	RI-3 alone: ItemShotTests.swift:129 first (3 line(s) in all) [app (Catalyst)]
+ItemShotTests.testWeekPlacesAPhotoAPDFAndALabelOnTheGrid	RI-3 RI-4	fails at ItemShotTests.swift:92 first (6 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the screenshot sets add their items through PaperItemEdit.add; all are dropped); section 5.7 RI-4 (edition 7, the measured set: ItemShotTests.swift:98-99 checks each week item's day (PaperItems.day) and that it is not nil)	RI-3 alone: ItemShotTests.swift:92 first (6 line(s) in all); RI-4 alone: ItemShotTests.swift:99 first (8 line(s) in all) [app (Catalyst)]
+ItemSpanTests.testAPasteCentredOnTheNeighbourGoesOnTheHeadingsPageInsideIt	RI-3	fails at ItemSpanTests.swift:199 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the items added on both paths are dropped)	RI-3 alone: ItemSpanTests.swift:199 first (1 line(s) in all) [app (Catalyst)]
+ItemSpanTests.testAPasteWhoseHeadingChangedDuringTheImportAddsNothingMore	RI-3	fails at ItemSpanTests.swift:220 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the items added on both paths are dropped)	RI-3 alone: ItemSpanTests.swift:220 first (1 line(s) in all) [app (Catalyst)]
+ItemSpanTests.testJoinedEditsChangeOnlyTheOwnerPage	RI-3 RI-6	fails at ItemSpanTests.swift:105 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the items added on both paths are dropped); section 5.7 RI-6	RI-3 alone: ItemSpanTests.swift:105 first (2 line(s) in all); RI-6 alone: ItemSpanTests.swift:107 first (3 line(s) in all) [app (Catalyst)]
+ItemSpanTests.testOnePageTakesOnlyItsOwnPage	RI-3	fails at ItemSpanTests.swift:148 first (3 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the items added on both paths are dropped)	RI-3 alone: ItemSpanTests.swift:149 first (1 line(s) in all) [app (Catalyst)]
+ItemSpanTests.testScreenPathsOnBothPaths	RI-3	fails at ItemSpanTests.swift:168 first (5 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the items added on both paths are dropped)	RI-3 alone: ItemSpanTests.swift:169 first (2 line(s) in all) [app (Catalyst)]
+ItemSpanTests.testTheSecondPagesItemReachesThePaperThroughTheBoard	RI-3	fails at ItemSpanTests.swift:132 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the items added on both paths are dropped)	RI-3 alone: ItemSpanTests.swift:132 first (1 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testJoinedMoveThenAStrokeKeepsOnlyTheCopy	RI-3 RI-6	fails at ItemUpdatedAtTests.swift:235 first (3 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted photo is dropped before the stroke comes); section 5.7 RI-6 (edition 7, the measured set: a move then a stroke must keep only the copy; a rewrite in place under the same id leaves no copy with a new id)	RI-3 alone: ItemUpdatedAtTests.swift:235 first (3 line(s) in all); RI-6 alone: ItemUpdatedAtTests.swift:241 first (2 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testJoinedPasteOnAPageAnHourAheadThenAStrokeKeepsThePhoto	RI-3 RI-34	fails at ItemUpdatedAtTests.swift:256 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted photo is dropped before the stroke comes); section 5.7 RI-34	RI-3 alone: ItemUpdatedAtTests.swift:261 first (1 line(s) in all); RI-34 alone: ItemUpdatedAtTests.swift:257 first (1 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testJoinedPasteThenAStrokeKeepsThePhoto	RI-3 RI-34	fails at ItemUpdatedAtTests.swift:192 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted photo is dropped before the stroke comes); section 5.7 RI-34	RI-3 alone: ItemUpdatedAtTests.swift:198 first (2 line(s) in all); RI-34 alone: ItemUpdatedAtTests.swift:193 first (1 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testJoinedPhotoFromADeviceBehindThenAStrokeKeepsIt	RI-3	fails at ItemUpdatedAtTests.swift:218 first (3 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted photo is dropped before the stroke comes)	RI-3 alone: ItemUpdatedAtTests.swift:218 first (3 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testOnePageMoveThenAStrokeKeepsOnlyTheCopy	RI-3 RI-6	fails at ItemUpdatedAtTests.swift:143 first (3 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted photo is dropped before the stroke comes); section 5.7 RI-6 (edition 7, the measured set: a move then a stroke must keep only the copy; a rewrite in place under the same id leaves no copy with a new id)	RI-3 alone: ItemUpdatedAtTests.swift:143 first (3 line(s) in all); RI-6 alone: ItemUpdatedAtTests.swift:147 first (2 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testOnePagePasteOnAPageAnHourAheadThenAStrokeKeepsThePhoto	RI-3 RI-34	fails at ItemUpdatedAtTests.swift:158 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted photo is dropped before the stroke comes); section 5.7 RI-34	RI-3 alone: ItemUpdatedAtTests.swift:161 first (1 line(s) in all); RI-34 alone: ItemUpdatedAtTests.swift:159 first (2 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testOnePagePasteThenAStrokeKeepsThePhoto	RI-3 RI-34	fails at ItemUpdatedAtTests.swift:113 first (3 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted photo is dropped before the stroke comes); section 5.7 RI-34	RI-3 alone: ItemUpdatedAtTests.swift:116 first (1 line(s) in all); RI-34 alone: ItemUpdatedAtTests.swift:116 first (1 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testOnePagePhotoFromADeviceBehindThenAStrokeKeepsIt	RI-3	fails at ItemUpdatedAtTests.swift:130 first (3 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted photo is dropped before the stroke comes)	RI-3 alone: ItemUpdatedAtTests.swift:130 first (3 line(s) in all) [app (Catalyst)]
+LabelSheetTests.testAnOpenLabelReadsItsItem	RI-22	fails at LabelSheetTests.swift:250 first (1 line(s) in all)	section 5.7 RI-22 (edition 7, the measured set: LabelSheetTests.swift:123: an open label with an unknown colour reads the default colour (yellow))	RI-22 alone: LabelSheetTests.swift:123 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testACornerKeepsTheRatioAndTheOppositeCorner	RI-3 RI-6	fails at PaperItemDragControllerTests.swift:348 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops)); section 5.7 RI-6 (edition 7, the measured set: the controller's move, corner, undo and selection follow the new id of the copy; with the same id the copy is never found)	RI-3 alone: PaperItemDragControllerTests.swift:249 first (1 line(s) in all); RI-6 alone: PaperItemDragControllerTests.swift:266 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testAFullPageAndAYearPageRefuseThePaste	RI-3	fails at PaperItemDragControllerTests.swift:997 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:898 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testALabelCornerChangesItsWidthAndItsHeightFollowsItsWords	RI-3	fails at PaperItemDragControllerTests.swift:434 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:335 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testALongPressLiftsAndAMoveWritesACopyWithAToast	RI-3 RI-6	fails at PaperItemDragControllerTests.swift:215 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops)); section 5.7 RI-6 (edition 7, the measured set: the controller's move, corner, undo and selection follow the new id of the copy; with the same id the copy is never found)	RI-3 alone: PaperItemDragControllerTests.swift:173 first (1 line(s) in all); RI-6 alone: PaperItemDragControllerTests.swift:183 first (3 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testAMoveInPlaceShowsTheMenuAndWritesNothing	RI-3	fails at PaperItemDragControllerTests.swift:250 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:208 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testAMoveIsKeptInsideTheOwnerPage	RI-3	fails at PaperItemDragControllerTests.swift:239 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:197 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testANewLabelOpensTheSheetAndItsPasteAddsTheLabel	RI-3	fails at PaperItemDragControllerTests.swift:1418 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:916 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testASecondFingerPutsTheItemBackUnwritten	RI-3	fails at PaperItemDragControllerTests.swift:332 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:233 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testDeleteShowsAToastWithUndoThatBringsTheItemBack	RI-3	fails at PaperItemDragControllerTests.swift:482 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:383 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testInkAfterTheItemMakesUndoTheInks	RI-3 RI-6	fails at PaperItemDragControllerTests.swift:466 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops)); section 5.7 RI-6 (edition 7, the measured set: the controller's move, corner, undo and selection follow the new id of the copy; with the same id the copy is never found)	RI-3 alone: PaperItemDragControllerTests.swift:367 first (1 line(s) in all); RI-6 alone: PaperItemDragControllerTests.swift:378 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testPastedPhotosGoInTheMiddleOfThePaperSeenAndUndoRemovesThem	RI-3	fails at PaperItemDragControllerTests.swift:980 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:881 first (1 line(s) in all); then crash (Swift/ContiguousArrayBuffer.swift:695: Fatal error: Index out of range) [app (Catalyst)]
+PaperItemDragControllerTests.testTheSelectedItemsDragNeverReachesTheEventController	RI-3 RI-6	fails at PaperItemDragControllerTests.swift:529 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops)); section 5.7 RI-6 (edition 7, the measured set: the controller's move, corner, undo and selection follow the new id of the copy; with the same id the copy is never found)	RI-3 alone: PaperItemDragControllerTests.swift:430 first (1 line(s) in all); RI-6 alone: PaperItemDragControllerTests.swift:435 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheSelectionGoesAfterTenSeconds	RI-3 RI-6	fails at PaperItemDragControllerTests.swift:514 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops)); section 5.7 RI-6 (edition 7, the measured set: the controller's move, corner, undo and selection follow the new id of the copy; with the same id the copy is never found)	RI-3 alone: PaperItemDragControllerTests.swift:415 first (1 line(s) in all); RI-6 alone: PaperItemDragControllerTests.swift:417 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testUndoBringsTheItemBackOnce	RI-3 RI-6	fails at PaperItemDragControllerTests.swift:450 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops)); section 5.7 RI-6 (edition 7, the measured set: the controller's move, corner, undo and selection follow the new id of the copy; with the same id the copy is never found)	RI-3 alone: PaperItemDragControllerTests.swift:351 first (1 line(s) in all); RI-6 alone: PaperItemDragControllerTests.swift:358 first (3 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testADotOfALetterOverAnItemStays	RI-3	fails at PaperItemDragControllerTests.swift:605 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:506 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testANewLabelGoesWhereThePaperWasSeenWhenItsSheetOpened	RI-3	fails at PaperItemDragControllerTests.swift:1435 first (6 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:933 first (6 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testAShortStrokeOverAnItemStaysAndOpensNothing	RI-3	fails at PaperItemDragControllerTests.swift:605 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:506 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testATapThatOpensAnItemOnTheDayPageLeavesNoDot	RI-3	fails at PaperItemDragControllerTests.swift:605 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:506 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testATapThatOpensAnItemTakesItsDotAwayAtOnce	RI-3	fails at PaperItemDragControllerTests.swift:605 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:506 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testATapThatWaitsOpensNothingAfterThePersonWentOn	RI-3	fails at PaperItemDragControllerTests.swift:605 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:506 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testATapWaitsForLateInkButNotForEver	RI-3	fails at PaperItemDragControllerTests.swift:605 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:506 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testEveryTapTakesItsOwnDot	RI-3	fails at PaperItemDragControllerTests.swift:847 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:748 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testInkOfAClockThatWasAheadIsOld	RI-3	fails at PaperItemDragControllerTests.swift:605 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:506 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testOtherInkNearTheTapStays	RI-3	fails at PaperItemDragControllerTests.swift:605 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:506 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testReadOnlyLiftsNothingAndAsksForThePurchase	RI-3	fails at PaperItemDragControllerTests.swift:952 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:853 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testSmallWritingNearTheTapStays	RI-3	fails at PaperItemDragControllerTests.swift:605 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:506 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheCornerStopsAt44PointsOnTheScreenAndAtThePageWidth	RI-3	fails at PaperItemDragControllerTests.swift:378 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:279 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheDotAfterASlowStrokeIsWriting	RI-3	fails at PaperItemDragControllerTests.swift:605 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:506 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheFramesGoAfterTenMinutesAndWithAnEventsFrame	RI-3	fails at PaperItemDragControllerTests.swift:499 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:400 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheLiftedItemsOldPlaceIsKnown	RI-3 RI-6	fails at PaperItemDragControllerTests.swift:931 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops)); section 5.7 RI-6 (edition 7, the measured set: the controller's move, corner, undo and selection follow the new id of the copy; with the same id the copy is never found)	RI-3 alone: PaperItemDragControllerTests.swift:832 first (1 line(s) in all); RI-6 alone: PaperItemDragControllerTests.swift:840 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testThePDFMenuHasPages	RI-3	fails at PaperItemDragControllerTests.swift:319 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:220 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testThePaperMovingUnderACornerPutsTheItemBack	RI-3	fails at PaperItemDragControllerTests.swift:403 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:304 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheTapsAndTheCanvasClosures	RI-3	fails at PaperItemDragControllerTests.swift:565 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops))	RI-3 alone: PaperItemDragControllerTests.swift:466 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheTapsDotKeepsTheItemsUndo	RI-3 RI-6	fails at PaperItemDragControllerTests.swift:908 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the pasted or placed item is dropped, so there is nothing to lift, move or undo (a test then indexes an empty list and the class's process stops)); section 5.7 RI-6 (edition 7, the measured set: the controller's move, corner, undo and selection follow the new id of the copy; with the same id the copy is never found)	RI-3 alone: PaperItemDragControllerTests.swift:809 first (1 line(s) in all); RI-6 alone: PaperItemDragControllerTests.swift:821 first (1 line(s) in all) [app (Catalyst)]
+PaperItemTests.testACopyKeepsTheKeysOfALaterVersion	RI-3 RI-6	fails at PaperItemTests.swift:306 first (3 line(s) in all)	section 5.7 RI-3; section 5.7 RI-6	RI-3 alone: PaperItemTests.swift:306 first (3 line(s) in all); RI-6 alone: PaperItemTests.swift:306 first (3 line(s) in all) [Kit (swift test)]
+PaperItemTests.testAMoveIsACopyWithANewIdAndATombstone	RI-3 RI-6	fails at PaperItemTests.swift:290 first (2 line(s) in all)	section 5.7 RI-3; section 5.7 RI-6	RI-3 alone: PaperItemTests.swift:290 first (2 line(s) in all); RI-6 alone: PaperItemTests.swift:289 first (3 line(s) in all) [Kit (swift test)]
+PaperItemTests.testAStrokeWrittenAfterAPasteKeepsTheItem	RI-3 RI-34	fails at PaperItemTests.swift:554 first (2 line(s) in all)	section 5.7 RI-3; section 5.7 RI-34	RI-3 alone: PaperItemTests.swift:557 first (1 line(s) in all); RI-34 alone: PaperItemTests.swift:554 first (1 line(s) in all) [Kit (swift test)]
+PaperItemTests.testAddPutsTheItemInUnknownStrokesNotAmongTheStrokes	RI-3	fails at PaperItemTests.swift:225 first (3 line(s) in all)	section 5.7 RI-3	RI-3 alone: PaperItemTests.swift:225 first (3 line(s) in all) [Kit (swift test)]
+PaperItemTests.testAddRaisesUpdatedAtByOneOnAPageAheadOfTheClock	RI-34	fails at PaperItemTests.swift:243 first (2 line(s) in all)	section 5.7 RI-34	RI-34 alone: PaperItemTests.swift:243 first (2 line(s) in all) [Kit (swift test)]
+PaperItemTests.testAddRefusesWhatItMustNotAdd	RI-3 RI-41 RI-42	NOT REACHED on r17-q-m1's tree (RI-1 hides it: add raises no updatedAt, so the page is unchanged after a refused add); on group a's tree: fails at PaperItemTests.swift:263 first (5 line(s) in all)	section 5.7 RI-3; section 5.7 RI-41; section 5.7 RI-42	RI-3 alone: PaperItemTests.swift:263 first (1 line(s) in all); RI-41 alone: PaperItemTests.swift:265 first (2 line(s) in all); RI-42 alone: PaperItemTests.swift:263 first (2 line(s) in all) [Kit (swift test)]
+PaperItemTests.testAddWritesTheIdItIsGiven	RI-3	fails at PaperItemTests.swift:277 first (1 line(s) in all)	section 5.7 RI-3	RI-3 alone: PaperItemTests.swift:277 first (1 line(s) in all) [Kit (swift test)]
+PaperItemTests.testFixture8KeepsItsLaterKeyThroughAMoveAndDrawsAnUnknownColourYellow	RI-6 RI-22	fails at PaperItemTests.swift:448 first (4 line(s) in all)	section 5.7 RI-6; section 5.7 RI-22	RI-6 alone: PaperItemTests.swift:457 first (3 line(s) in all); RI-22 alone: PaperItemTests.swift:448 first (1 line(s) in all) [Kit (swift test)]
+PaperItemTests.testMP3ALateClockLosesNoItem	RI-3 RI-34	fails at PaperItemTests.swift:473 first (16 line(s) in all)	section 5.7 RI-3; section 5.7 RI-34	RI-3 alone: PaperItemTests.swift:473 first (8 line(s) in all); RI-34 alone: PaperItemTests.swift:481 first (8 line(s) in all) [Kit (swift test)]
+PaperItemTests.testMP3TwoMovesAtOnceLeaveTwoCopies	RI-6	fails at PaperItemTests.swift:497 first (47 line(s) in all)	section 5.7 RI-6	RI-6 alone: PaperItemTests.swift:497 first (48 line(s) in all) [Kit (swift test)]
+PaperItemTests.testPlaceGivesTheCellTheRectAndTheDay	RI-4	fails at PaperItemTests.swift:379 first (1 line(s) in all)	section 5.7 RI-4	RI-4 alone: PaperItemTests.swift:379 first (1 line(s) in all) [Kit (swift test)]
+PaperItemTests.testRemoveTombstonesAndRaisesUpdatedAt	RI-3 RI-34	fails at PaperItemTests.swift:334 first (1 line(s) in all); then crash (PaperItemTests.swift:340: Fatal error: Unexpectedly found nil while unwrapping an Optional value; the test bundle stops here, the tests after it do not run)	section 5.7 RI-3; section 5.7 RI-34	RI-3 alone: en crash (PaperItemTests.swift:340: Fatal error: Unexpectedly found nil while unwrapping an Optional value; the test bundle stops here, the tests after it do not run); RI-34 alone: PaperItemTests.swift:334 first (1 line(s) in all) [Kit (swift test)]
+PaperItemTests.testReplaceRaisesUpdatedAtAndRefusesWhatItMustNot	RI-6 RI-34 RI-41 RI-42	NOT REACHED on the group's tree (its Kit test bundle stops at RI-3's crash, PaperItemTests.testRemoveTombstonesAndRaisesUpdatedAt, PaperItemTests.swift:340)	section 5.7 RI-6; section 5.7 RI-34; section 5.7 RI-41; section 5.7 RI-42	RI-6 alone: PaperItemTests.swift:318 first (1 line(s) in all); RI-34 alone: PaperItemTests.swift:314 first (1 line(s) in all); RI-41 alone: PaperItemTests.swift:322 first (1 line(s) in all); RI-42 alone: PaperItemTests.swift:321 first (1 line(s) in all) [Kit (swift test)]
+PaperItemTests.testThe13FixtureItemsAreDrawn	RI-22	NOT REACHED on the group's tree (its Kit test bundle stops at RI-3's crash, PaperItemTests.testRemoveTombstonesAndRaisesUpdatedAt, PaperItemTests.swift:340)	section 5.7 RI-22	RI-22 alone: PaperItemTests.swift:192 first (1 line(s) in all) [Kit (swift test)]
+PaperItemTests.testTheCompatSpan17FixturesAreReadWithEveryItem	RI-4	NOT REACHED on the group's tree (its Kit test bundle stops at RI-3's crash, PaperItemTests.testRemoveTombstonesAndRaisesUpdatedAt, PaperItemTests.swift:340)	section 5.7 RI-4	RI-4 alone: PaperItemTests.swift:431 first (4 line(s) in all) [Kit (swift test)]
+PaperItemTests.testTheDayOfAnItem	RI-4	NOT REACHED on the group's tree (its Kit test bundle stops at RI-3's crash, PaperItemTests.testRemoveTombstonesAndRaisesUpdatedAt, PaperItemTests.swift:340)	section 5.7 RI-4	RI-4 alone: PaperItemTests.swift:356 first (7 line(s) in all) [Kit (swift test)]
+PaperItemTests.testTheFiveColourNamesAndYellowByDefault	RI-22 RI-23	NOT REACHED on the group's tree (its Kit test bundle stops at RI-3's crash, PaperItemTests.testRemoveTombstonesAndRaisesUpdatedAt, PaperItemTests.swift:340)	section 5.7 RI-22; section 5.7 RI-23	RI-22 alone: PaperItemTests.swift:200 first (5 line(s) in all); RI-23 alone: PaperItemTests.swift:199 first (3 line(s) in all) [Kit (swift test)]
+PaperItemsDrawTests.testFiveFullWidthPhotosStayWithinFiveMegabytes	RI-3	fails at PaperItemsDrawTests.swift:793 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the items added through PaperItemEdit.add are dropped, so nothing is drawn)	RI-3 alone: PaperItemsDrawTests.swift:558 first (1 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testLoadMakesThePagesJPEGsBeforeTheRender	RI-3	fails at PaperItemsDrawTests.swift:1058 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the items added through PaperItemEdit.add are dropped, so nothing is drawn)	RI-3 alone: PaperItemsDrawTests.swift:823 first (1 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testPDFKeepsItsShadowPicture	RI-3	fails at PaperItemsDrawTests.swift:1075 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the items added through PaperItemEdit.add are dropped, so nothing is drawn)	RI-3 alone: PaperItemsDrawTests.swift:840 first (1 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testPagePDFShowsItems	RI-3 RI-23	fails at PaperItemsDrawTests.swift:704 first (3 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the items added through PaperItemEdit.add are dropped, so nothing is drawn); section 5.7 RI-23 (edition 7, the measured set: PaperItemsDrawTests.swift:475 reads the rose label's face in the PDF; with rose's name pink the stored rose reads as unknown and is drawn yellow)	RI-3 alone: PaperItemsDrawTests.swift:469 first (3 line(s) in all); RI-23 alone: PaperItemsDrawTests.swift:475 first (1 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testPhotoAloneInTheMemoIsInThePDF	RI-3 RI-24	fails at PaperItemsDrawTests.swift:733 first (1 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the items added through PaperItemEdit.add are dropped, so nothing is drawn); section 5.7 RI-24	RI-3 alone: PaperItemsDrawTests.swift:498 first (1 line(s) in all); RI-24 alone: PaperItemsDrawTests.swift:498 first (1 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testScreenGrowthIsTheWeekAndTheDaysFreeMemoOnly	RI-3 RI-24	fails at PaperItemsDrawTests.swift:956 first (2 line(s) in all)	section 5.7 RI-3 (edition 7, the measured set: the items added through PaperItemEdit.add are dropped, so nothing is drawn); section 5.7 RI-24	RI-3 alone: PaperItemsDrawTests.swift:721 first (2 line(s) in all); RI-24 alone: PaperItemsDrawTests.swift:721 first (1 line(s) in all) [app (Catalyst)]
+PaperItemsTests.testTheBottomOfTheItemsInTheMemo	RI-24	NOT REACHED on the group's tree (its Kit test bundle stops at RI-3's crash, PaperItemTests.testRemoveTombstonesAndRaisesUpdatedAt, PaperItemTests.swift:340)	section 5.7 RI-24	RI-24 alone: PaperItemsTests.swift:202 first (5 line(s) in all) [Kit (swift test)]
+PaperItemsTests.testTheDayGridAndItsMemo	RI-5	NOT REACHED on the group's tree (its Kit test bundle stops at RI-3's crash, PaperItemTests.testRemoveTombstonesAndRaisesUpdatedAt, PaperItemTests.swift:340)	section 5.7 RI-5	RI-5 alone: PaperItemsTests.swift:155 first (3 line(s) in all) [Kit (swift test)]
+PaperItemsTests.testTheDrawnRectIsTheClampedRectInPaperCoordinates	RI-5	NOT REACHED on the group's tree (its Kit test bundle stops at RI-3's crash, PaperItemTests.testRemoveTombstonesAndRaisesUpdatedAt, PaperItemTests.swift:340)	section 5.7 RI-5	RI-5 alone: PaperItemsTests.swift:179 first (2 line(s) in all) [Kit (swift test)]
+PaperItemsTests.testTheItemsOverARect	RI-5	NOT REACHED on the group's tree (its Kit test bundle stops at RI-3's crash, PaperItemTests.testRemoveTombstonesAndRaisesUpdatedAt, PaperItemTests.swift:340)	section 5.7 RI-5	RI-5 alone: PaperItemsTests.swift:100 first (1 line(s) in all) [Kit (swift test)]
+PaperItemsTests.testTheMonthsDayCellAndEdges	RI-5	NOT REACHED on the group's tree (its Kit test bundle stops at RI-3's crash, PaperItemTests.testRemoveTombstonesAndRaisesUpdatedAt, PaperItemTests.swift:340)	section 5.7 RI-5	RI-5 alone: PaperItemsTests.swift:125 first (5 line(s) in all) [Kit (swift test)]
+PaperItemsTests.testTheWeekGridAndItsMemo	RI-5	NOT REACHED on the group's tree (its Kit test bundle stops at RI-3's crash, PaperItemTests.testRemoveTombstonesAndRaisesUpdatedAt, PaperItemTests.swift:340)	section 5.7 RI-5	RI-5 alone: PaperItemsTests.swift:143 first (2 line(s) in all) [Kit (swift test)]
+KitChecks (stops)	RI-3 RI-6	a FAIL line on the group's tree	section 5.7 RI-3; section 5.7 RI-6 (edition 7, the measured set: the move checks (K-2, RI-6) fail, then KitChecks stops at PaperItemChecks.swift:258 (it unwraps the copy))	RI-3 alone: a FAIL line; RI-6 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: 1 three labels in three colours	RI-23	NOT REACHED on the group's tree (its KitChecks stops first, see KitChecks (stops))	section 5.7 RI-23 (edition 7, the measured set: the five colour names (0q-21) and compat-span-17 (d-2028-02-16.cap.json's bytes; three labels in three colours))	RI-23 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: 5 the items' bottom in the memo is 300 lu (the photo's)	RI-24	NOT REACHED on the group's tree (its KitChecks stops first, see KitChecks (stops))	section 5.7 RI-24 (edition 7, the measured set: compat-span-17 check 5: the items' bottom in the memo is 300 lu (the photo's))	RI-24 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: 8 the colour mint is drawn yellow	RI-22	NOT REACHED on the group's tree (its KitChecks stops first, see KitChecks (stops))	section 5.7 RI-22 (edition 7, the measured set: the colour checks (yellow by default, an unknown name drawn yellow, 1.3's label) and compat-span-17 check 8 (mint drawn yellow))	RI-22 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: d-2028-02-16.cap.json is what the maker writes	RI-23	NOT REACHED on the group's tree (its KitChecks stops first, see KitChecks (stops))	section 5.7 RI-23 (edition 7, the measured set: the five colour names (0q-21) and compat-span-17 (d-2028-02-16.cap.json's bytes; three labels in three colours))	RI-23 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: w-2028-02-06.items-sunday.json 00000004-0017-4000-8000-000000000001's day is its place's	RI-4	NOT REACHED on the group's tree (its KitChecks stops first, see KitChecks (stops))	section 5.7 RI-4 (edition 7, the measured set: the compat-span-17 maker in KitChecks writes the two week fixtures without day (its bytes differ from FIXTURES_1_7) and its 'day is its place's' checks fail)	RI-4 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: w-2028-02-06.items-sunday.json 00000004-0017-4000-8000-000000000003's day is its place's	RI-4	NOT REACHED on the group's tree (its KitChecks stops first, see KitChecks (stops))	section 5.7 RI-4 (edition 7, the measured set: the compat-span-17 maker in KitChecks writes the two week fixtures without day (its bytes differ from FIXTURES_1_7) and its 'day is its place's' checks fail)	RI-4 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: w-2028-02-06.items-sunday.json is what the maker writes	RI-4	NOT REACHED on the group's tree (its KitChecks stops first, see KitChecks (stops))	section 5.7 RI-4 (edition 7, the measured set: the compat-span-17 maker in KitChecks writes the two week fixtures without day (its bytes differ from FIXTURES_1_7) and its 'day is its place's' checks fail)	RI-4 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: w-2028-02-07.items.json 00000003-0017-4000-8000-000000000001's day is its place's	RI-4	NOT REACHED on the group's tree (its KitChecks stops first, see KitChecks (stops))	section 5.7 RI-4 (edition 7, the measured set: the compat-span-17 maker in KitChecks writes the two week fixtures without day (its bytes differ from FIXTURES_1_7) and its 'day is its place's' checks fail)	RI-4 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: w-2028-02-07.items.json 00000003-0017-4000-8000-000000000003's day is its place's	RI-4	NOT REACHED on the group's tree (its KitChecks stops first, see KitChecks (stops))	section 5.7 RI-4 (edition 7, the measured set: the compat-span-17 maker in KitChecks writes the two week fixtures without day (its bytes differ from FIXTURES_1_7) and its 'day is its place's' checks fail)	RI-4 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: w-2028-02-07.items.json is what the maker writes	RI-4	NOT REACHED on the group's tree (its KitChecks stops first, see KitChecks (stops))	section 5.7 RI-4 (edition 7, the measured set: the compat-span-17 maker in KitChecks writes the two week fixtures without day (its bytes differ from FIXTURES_1_7) and its 'day is its place's' checks fail)	RI-4 alone: a FAIL line [KitChecks]
+KitChecks: items: 1.3's label is drawn yellow, medium	RI-22	a FAIL line on the group's tree	section 5.7 RI-22 (edition 7, the measured set: the colour checks (yellow by default, an unknown name drawn yellow, 1.3's label) and compat-span-17 check 8 (mint drawn yellow))	RI-22 alone: a FAIL line [KitChecks]
+KitChecks: items: a label without colour is yellow	RI-22	a FAIL line on the group's tree	section 5.7 RI-22 (edition 7, the measured set: the colour checks (yellow by default, an unknown name drawn yellow, 1.3's label) and compat-span-17 check 8 (mint drawn yellow))	RI-22 alone: a FAIL line [KitChecks]
+KitChecks: items: a move is a copy with a new id and a tombstone on the old id at the move's time (K-2, RI-6)	RI-3 RI-6	a FAIL line on the group's tree	section 5.7 RI-3; section 5.7 RI-6 (edition 7, the measured set: the move checks (K-2, RI-6) fail, then KitChecks stops at PaperItemChecks.swift:258 (it unwraps the copy))	RI-3 alone: a FAIL line; RI-6 alone: a FAIL line [KitChecks]
+KitChecks: items: add refuses a cell of the all-day band (K-1)	RI-41	NOT REACHED on r17-q-m1's tree (RI-1 hides it: add raises no updatedAt, so the page is unchanged after a refused add); on group a's tree: a FAIL line on the group's tree	section 5.7 RI-41	RI-41 alone: a FAIL line [KitChecks]
+KitChecks: items: add refuses an id it already holds (the page is unchanged)	RI-3	NOT REACHED on r17-q-m1's tree (RI-1 hides it: add raises no updatedAt, so the page is unchanged after a refused add); on group a's tree: a FAIL line on the group's tree	section 5.7 RI-3	RI-3 alone: a FAIL line [KitChecks]
+KitChecks: items: add refuses an id that is not a UUID (K-10) (the page is unchanged)	RI-42	NOT REACHED on r17-q-m1's tree (RI-1 hides it: add raises no updatedAt, so the page is unchanged after a refused add); on group a's tree: a FAIL line on the group's tree	section 5.7 RI-42	RI-42 alone: a FAIL line [KitChecks]
+KitChecks: items: add refuses an upper-case UUID (K-10) (the page is unchanged)	RI-42	NOT REACHED on r17-q-m1's tree (RI-1 hides it: add raises no updatedAt, so the page is unchanged after a refused add); on group a's tree: a FAIL line on the group's tree	section 5.7 RI-42	RI-42 alone: a FAIL line [KitChecks]
+KitChecks: items: add writes the id it is given into the item	RI-3	a FAIL line on the group's tree	section 5.7 RI-3	RI-3 alone: a FAIL line [KitChecks]
+KitChecks: items: an added item is in unknownStrokes, not a stroke (RI-3)	RI-3	a FAIL line on the group's tree	section 5.7 RI-3	RI-3 alone: a FAIL line [KitChecks]
+KitChecks: items: an item counts in the stroke budget (K-9)	RI-3	a FAIL line on the group's tree	section 5.7 RI-3	RI-3 alone: a FAIL line [KitChecks]
+KitChecks: items: an unknown colour name is drawn yellow	RI-22	a FAIL line on the group's tree	section 5.7 RI-22 (edition 7, the measured set: the colour checks (yellow by default, an unknown name drawn yellow, 1.3's label) and compat-span-17 check 8 (mint drawn yellow))	RI-22 alone: a FAIL line [KitChecks]
+KitChecks: items: on a page whose updatedAt is ahead of now, add still raises it by 1 (RI-34, 0q-54)	RI-34	a FAIL line on the group's tree	section 5.7 RI-34 (edition 7, the measured set: add, replace and remove on a page whose updatedAt is ahead raise it by 1 (RI-34, 0q-54); the + 1 is in the shared raise)	RI-34 alone: a FAIL line [KitChecks]
+KitChecks: items: remove on a page whose updatedAt is ahead raises it by 1	RI-34	a FAIL line on the group's tree	section 5.7 RI-34 (edition 7, the measured set: add, replace and remove on a page whose updatedAt is ahead raise it by 1 (RI-34, 0q-54); the + 1 is in the shared raise)	RI-34 alone: a FAIL line [KitChecks]
+KitChecks: items: remove tombstones the item and raises updatedAt	RI-6	NOT REACHED on the group's tree (its KitChecks stops first, see KitChecks (stops))	section 5.7 RI-6 (edition 7, the measured set: the move checks (K-2, RI-6) fail, then KitChecks stops at PaperItemChecks.swift:258 (it unwraps the copy))	RI-6 alone: a FAIL line [KitChecks]
+KitChecks: items: replace on a page whose updatedAt is ahead raises it by 1	RI-3 RI-34	a FAIL line on the group's tree	section 5.7 RI-3; section 5.7 RI-34 (edition 7, the measured set: add, replace and remove on a page whose updatedAt is ahead raise it by 1 (RI-34, 0q-54); the + 1 is in the shared raise)	RI-3 alone: a FAIL line; RI-34 alone: a FAIL line [KitChecks]
+KitChecks: items: replace raises updatedAt	RI-3	a FAIL line on the group's tree	section 5.7 RI-3	RI-3 alone: a FAIL line [KitChecks]
+KitChecks: items: replace refuses a copy into the all-day band (K-1)	RI-41	NOT REACHED on the group's tree (its KitChecks stops first, see KitChecks (stops))	section 5.7 RI-41	RI-41 alone: a FAIL line [KitChecks]
+KitChecks: items: replace refuses an id that is not live	RI-6	NOT REACHED on the group's tree (its KitChecks stops first, see KitChecks (stops))	section 5.7 RI-6 (edition 7, the measured set: the move checks (K-2, RI-6) fail, then KitChecks stops at PaperItemChecks.swift:258 (it unwraps the copy))	RI-6 alone: a FAIL line [KitChecks]
+KitChecks: items: replace refuses an upper-case new id (K-10)	RI-42	NOT REACHED on the group's tree (its KitChecks stops first, see KitChecks (stops))	section 5.7 RI-42	RI-42 alone: a FAIL line [KitChecks]
+KitChecks: items: the added item is read	RI-3	a FAIL line on the group's tree	section 5.7 RI-3	RI-3 alone: a FAIL line [KitChecks]
+KitChecks: items: the copy has the new rect	RI-3	a FAIL line on the group's tree	section 5.7 RI-3	RI-3 alone: a FAIL line [KitChecks]
+KitChecks: items: the copy keeps a key of a later version	RI-3 RI-6	a FAIL line on the group's tree	section 5.7 RI-3; section 5.7 RI-6 (edition 7, the measured set: the move checks (K-2, RI-6) fail, then KitChecks stops at PaperItemChecks.swift:258 (it unwraps the copy))	RI-3 alone: a FAIL line; RI-6 alone: a FAIL line [KitChecks]
+KitChecks: items: the copy keeps every key	RI-3 RI-6	a FAIL line on the group's tree	section 5.7 RI-3; section 5.7 RI-6 (edition 7, the measured set: the move checks (K-2, RI-6) fail, then KitChecks stops at PaperItemChecks.swift:258 (it unwraps the copy))	RI-3 alone: a FAIL line; RI-6 alone: a FAIL line [KitChecks]
+KitChecks: items: the five colour names (0q-21)	RI-23	a FAIL line on the group's tree	section 5.7 RI-23 (edition 7, the measured set: the five colour names (0q-21) and compat-span-17 (d-2028-02-16.cap.json's bytes; three labels in three colours))	RI-23 alone: a FAIL line [KitChecks]
+PaperItemDragControllerTests.testAPressDuringAnImportSaysSoAndNoPasteIsLost	RI-3	fails at PaperItemDragControllerTests.swift:1115 first (1 line(s) in all)	section 5.7 RI-3 (the fix round before D1: every item a test adds through PaperItemEdit.add is dropped (no pts))	RI-3 alone: PaperItemDragControllerTests.swift:1044 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testASlowImportShowsItsSignWhereThePasteWillLie	RI-3	fails at PaperItemDragControllerTests.swift:1036 first (2 line(s) in all)	section 5.7 RI-3 (the fix round before D1: every item a test adds through PaperItemEdit.add is dropped (no pts))	RI-3 alone: PaperItemDragControllerTests.swift:966 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheRingWaitsUntilTheSheetHasGone	RI-3	fails at PaperItemDragControllerTests.swift:1398 first (1 line(s) in all)	section 5.7 RI-3 (the fix round before D1: every item a test adds through PaperItemEdit.add is dropped (no pts))	RI-3 alone: PaperItemDragControllerTests.swift:1210 first (1 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testThePagePDFKeepsThePapersBadge	RI-3	fails at PaperItemsDrawTests.swift:678 first (1 line(s) in all)	section 5.7 RI-3 (the fix round before D1: every item a test adds through PaperItemEdit.add is dropped (no pts))	RI-3 alone: PaperItemsDrawTests.swift:622 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testAPageChosenForADeletedPDFKeepsNothing	RI-3	fails at PaperItemDragControllerTests.swift:1181 first (1 line(s) in all)	section 5.7 RI-3 (the fix round before D1: every item a test adds through PaperItemEdit.add is dropped (no pts))	RI-3 alone: PaperItemDragControllerTests.swift:1181 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testAPageFilledDuringTheImportKeepsNothing	RI-3	fails at PaperItemDragControllerTests.swift:1170 first (6 line(s) in all)	section 5.7 RI-3 (the fix round before D1: every item a test adds through PaperItemEdit.add is dropped (no pts))	RI-3 alone: PaperItemDragControllerTests.swift:1170 first (8 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testAPasteThatIsRefusedKeepsNothing	RI-3	fails at PaperItemDragControllerTests.swift:1139 first (1 line(s) in all)	section 5.7 RI-3 (the fix round before D1: every item a test adds through PaperItemEdit.add is dropped (no pts))	RI-3 alone: PaperItemDragControllerTests.swift:1139 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testNoMenuForAnItemThatIsNotSeen	RI-3	fails at PaperItemDragControllerTests.swift:284 first (1 line(s) in all)	section 5.7 RI-3 (the fix round before D1: every item a test adds through PaperItemEdit.add is dropped (no pts))	RI-3 alone: PaperItemDragControllerTests.swift:284 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheMenuGoesAfterTenSeconds	RI-3	fails at PaperItemDragControllerTests.swift:263 first (1 line(s) in all)	section 5.7 RI-3 (the fix round before D1: every item a test adds through PaperItemEdit.add is dropped (no pts))	RI-3 alone: PaperItemDragControllerTests.swift:263 first (1 line(s) in all) [app (Catalyst)]
+InkCanvasEraserWayTests.testASweepOverPhotosWhileOneMoreComes	RI-3	fails at InkCanvasEraserWayTests.swift:352 first (6 line(s) in all)	section 5.7 RI-3 (PaperItemEdit.add adds the item by the strokes' way (InkStroke(json:) then InkPage.add), not into unknownStrokes; with no pts it is dropped)	RI-3 alone: InkCanvasEraserWayTests.swift:352 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+LabelSheetTests.testNoColoursNameIsBroken	RI-23	fails at LabelSheetTests.swift:189 first (10 line(s) in all)	section 5.7 RI-23 (LabelColor: the colour's name rose is written pink (rawValue))	RI-23 alone: LabelSheetTests.swift:189 first (10 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+MediaCloudWiringTests.testAlreadyThereIsReadBeforeMap	RI-36	fails at MediaCloudWiringTests.swift:83 first (1 line(s) in all)	section 5.7 RI-36	RI-36 alone: MediaCloudWiringTests.swift:83 first, 1 line(s)
+MediaCloudWiringTests.testTheZoneTheTypeAndTheNineFields	RI-14 RI-27	fails at MediaCloudWiringTests.swift:42 first (3 line(s) in all)	section 5.7 RI-14; section 5.7 RI-27	RI-14 alone: MediaCloudWiringTests.swift:42 first, 1 line(s); RI-27 alone: MediaCloudWiringTests.swift:45 first, 2 line(s)
+MediaRulesTests.testMaySendCombinations	RI-33	fails at MediaRulesTests.swift:223 first (1 line(s) in all)	section 5.7 RI-33	RI-33 alone: MediaRulesTests.swift:184 first, 1 line(s)
+MediaRulesTests.testRetryTableRowByRow	RI-32	fails at MediaRulesTests.swift:154 first (2 line(s) in all)	section 5.7 RI-32	RI-32 alone: MediaRulesTests.swift:154 first, 2 line(s)
+MediaRulesTests.testSentOrphanNeedsAllFourConditions	RI-8 RI-9	fails at MediaRulesTests.swift:91 first (3 line(s) in all)	section 5.7 RI-8; section 5.7 RI-9	RI-8 alone: MediaRulesTests.swift:91 first, 1 line(s); RI-9 alone: MediaRulesTests.swift:91 first, 1 line(s)
+MediaRulesTests.testTheGraceIsThirtyDays	RI-8	fails at MediaRulesTests.swift:104 first (2 line(s) in all)	section 5.7 RI-8	RI-8 alone: MediaRulesTests.swift:104 first, 2 line(s)
+MediaRulesTests.testUnsentOrphanNeedsOnlyTheGrace	RI-8 RI-38	fails at MediaRulesTests.swift:119 first (4 line(s) in all)	section 5.7 RI-8; section 5.7 RI-38	RI-8 alone: MediaRulesTests.swift:121 first, 4 line(s); RI-38 alone: MediaRulesTests.swift:119 first, 4 line(s)
+MediaRulesTests.testWithoutICloudOnlyTheGraceCounts	RI-8 RI-38	fails at MediaRulesTests.swift:130 first (2 line(s) in all)	section 5.7 RI-8; section 5.7 RI-38	RI-8 alone: MediaRulesTests.swift:132 first, 2 line(s); RI-38 alone: MediaRulesTests.swift:130 first, 1 line(s)
+MediaStoreTests.testOnlySyncedBodiesLeaveTheBackup	RI-20	fails at MediaStoreTests.swift:171 first (5 line(s) in all)	section 5.7 RI-20	RI-20 alone: MediaStoreTests.swift:97 first, 5 line(s)
+MediaSyncTests.testABodyGoneFromICloudIsSentAgain	RI-29	fails at MediaSyncTests.swift:1655 first (1 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:897 first, 1 line(s)
+MediaSyncTests.testABodyUnreferencedWhileItIsSentStaysTheCleanUpsAfterAnErase	RI-29 RI-31	fails at MediaSyncTests.swift:683 first (2 line(s) in all)	section 5.7 RI-29; section 5.7 RI-31	RI-29 alone: MediaSyncTests.swift:556 first, 2 line(s); RI-31 alone: MediaSyncTests.swift:559 first, 1 line(s)
+MediaSyncTests.testABodyUnreferencedWhileItsSaveFailsIsSentAgainWhenPointedAt	RI-29 RI-32	fails at MediaSyncTests.swift:706 first (3 line(s) in all)	section 5.7 RI-29; section 5.7 RI-32	RI-29 alone: MediaSyncTests.swift:579 first, 1 line(s); RI-32 alone: MediaSyncTests.swift:584 first, 2 line(s)
+MediaSyncTests.testAPageDeletedWhileTheScanReadsStaysDeleted	RI-29	fails at MediaSyncTests.swift:747 first (3 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:620 first, 3 line(s)
+MediaSyncTests.testAnAccountChangeStopsTheRound	RI-10	fails at MediaSyncTests.swift:434 first (2 line(s) in all)	section 5.7 RI-10	RI-10 alone: MediaSyncTests.swift:307 first, 2 line(s)
+MediaSyncTests.testAnUnreadablePageKeepsItsBodies	RI-29	fails at MediaSyncTests.swift:771 first (3 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:644 first, 3 line(s)
+MediaSyncTests.testAnotherDevicesEraseAfterTheEmptyPageDeletesHere	RI-29 RI-31	fails at MediaSyncTests.swift:641 first (3 line(s) in all)	section 5.7 RI-29; section 5.7 RI-31	RI-29 alone: MediaSyncTests.swift:514 first, 3 line(s); RI-31 alone: MediaSyncTests.swift:520 first, 2 line(s)
+MediaSyncTests.testAnotherDevicesEraseBeforeTheFirstScanDeletesHere	RI-29	fails at MediaSyncTests.swift:664 first (1 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:537 first, 1 line(s)
+MediaSyncTests.testAnotherDevicesEraseDeletesOnlyHere	RI-29 RI-31	fails at MediaSyncTests.swift:611 first (7 line(s) in all)	section 5.7 RI-29; section 5.7 RI-31	RI-29 alone: MediaSyncTests.swift:484 first, 6 line(s); RI-31 alone: MediaSyncTests.swift:502 first, 2 line(s)
+MediaSyncTests.testBodiesHereAreErasedEvenWhenTheInkEraseFails	RI-11	fails at MediaSyncTests.swift:600 first (1 line(s) in all)	section 5.7 RI-11	RI-11 alone: MediaSyncTests.swift:473 first, 1 line(s)
+MediaSyncTests.testCleanUpStopsWhenTheAccountChangesWhileTheListIsOut	RI-10	fails at MediaSyncTests.swift:1625 first (3 line(s) in all)	section 5.7 RI-10	RI-10 alone: MediaSyncTests.swift:867 first, 3 line(s)
+MediaSyncTests.testDiffScanDecodesOnlyNewerPages	RI-29	fails at MediaSyncTests.swift:885 first (5 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:758 first, 5 line(s)
+MediaSyncTests.testEraseDuringABodyFetchStoresNothing	RI-11	fails at MediaSyncTests.swift:579 first (1 line(s) in all)	section 5.7 RI-11	RI-11 alone: MediaSyncTests.swift:452 first, 1 line(s)
+MediaSyncTests.testEraseDuringASendLeavesNothingInICloud	RI-11	fails at MediaSyncTests.swift:539 first (2 line(s) in all)	section 5.7 RI-11	RI-11 alone: MediaSyncTests.swift:412 first, 2 line(s)
+MediaSyncTests.testEraseDuringAThumbnailFetchStoresNothing	RI-11 RI-37	fails at MediaSyncTests.swift:557 first (2 line(s) in all)	section 5.7 RI-11; section 5.7 RI-37	RI-11 alone: MediaSyncTests.swift:430 first, 2 line(s); RI-37 alone: MediaSyncTests.swift:436 first, 1 line(s)
+MediaSyncTests.testEraseEmptiesTheZoneAndTheDevice	RI-11	fails at MediaSyncTests.swift:483 first (2 line(s) in all)	section 5.7 RI-11	RI-11 alone: MediaSyncTests.swift:356 first, 2 line(s)
+MediaSyncTests.testLowDataFetchesThumbnailsOnly	RI-25	fails at MediaSyncTests.swift:389 first (3 line(s) in all)	section 5.7 RI-25	RI-25 alone: MediaSyncTests.swift:262 first, 3 line(s)
+MediaSyncTests.testNotInICloudWaitsAnHourSixHoursAndADay	RI-29 RI-63 RI-65	fails at MediaSyncTests.swift:910 first (18 line(s) in all)	section 5.7 RI-29; section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due))	RI-29 alone: MediaSyncTests.swift:781 first, 8 line(s); RI-63 alone: MediaSyncTests.swift:910 first (18 line(s) in all) [app (Catalyst)]; RI-65 alone: MediaSyncTests.swift:939 first (1 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testNothingIsSentOrDeletedForAnotherSignedInUser	RI-10	fails at MediaSyncTests.swift:412 first (4 line(s) in all)	section 5.7 RI-10	RI-10 alone: MediaSyncTests.swift:285 first, 4 line(s)
+MediaSyncTests.testNothingIsSentWhileTheInkIsOutOfQuota	RI-33	fails at MediaSyncTests.swift:338 first (2 line(s) in all)	section 5.7 RI-33	RI-33 alone: MediaSyncTests.swift:211 first, 2 line(s)
+MediaSyncTests.testOfflineEraseDeletesTheZoneFirstAndSendsNothingMeanwhile	RI-11 RI-37	fails at MediaSyncTests.swift:500 first (6 line(s) in all)	section 5.7 RI-11; section 5.7 RI-37	RI-11 alone: MediaSyncTests.swift:373 first, 6 line(s); RI-37 alone: MediaSyncTests.swift:375 first, 4 line(s)
+MediaSyncTests.testQuotaStopsSendingUntilSyncNow	RI-32	fails at MediaSyncTests.swift:319 first (3 line(s) in all)	section 5.7 RI-32	RI-32 alone: MediaSyncTests.swift:192 first, 3 line(s)
+MediaSyncTests.testScanAfterARestoreFetchesAgain	RI-29	fails at MediaSyncTests.swift:801 first (2 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:674 first, 2 line(s)
+MediaSyncTests.testScanAfterAnImportFetches	RI-29	fails at MediaSyncTests.swift:811 first (1 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:684 first, 1 line(s)
+MediaSyncTests.testScanDecodesOnlyPagesThatHoldTheKey	RI-29	fails at MediaSyncTests.swift:868 first (3 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:741 first, 3 line(s)
+MediaSyncTests.testScanFetchesTheThumbnailOfAPageThatCameUnder161	RI-29	fails at MediaSyncTests.swift:789 first (3 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:662 first, 3 line(s)
+MediaSyncTests.testScanSendsABodyLeftUploadingByACrash	RI-29	fails at MediaSyncTests.swift:821 first (2 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:694 first, 2 line(s)
+MediaSyncTests.testSendsALocalBodyToTheMediaZone	RI-14	fails at MediaSyncTests.swift:215 first (2 line(s) in all)	section 5.7 RI-14	RI-14 alone: MediaSyncTests.swift:125 first, 2 line(s)
+MediaSyncTests.testTheRecordCarriesTheBodysSize	RI-29	fails at MediaSyncTests.swift:226 first (3 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:136 first, 3 line(s)
+MediaRulesTests.testNotInICloudWaits	RI-63	fails at MediaRulesTests.swift:171 first (10 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaRulesTests.swift:171 first (10 line(s) in all) [app (Catalyst)]
+MediaRulesTests.testWhenAFetchIsDue	RI-63 RI-66	fails at MediaRulesTests.swift:185 first (4 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-66 (the fix round before D1: a double press asks twice (no 10 s between two questions about one photo))	RI-63 alone: MediaRulesTests.swift:185 first (2 line(s) in all) [app (Catalyst)]; RI-66 alone: MediaRulesTests.swift:190 first (2 line(s) in all) [app (Catalyst)]
+MediaRulesTests.testWhenTheWordsSayNotInICloud	RI-63	fails at MediaRulesTests.swift:203 first (6 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaRulesTests.swift:203 first (6 line(s) in all) [app (Catalyst)]
+MediaStoreTests.testAnEarlierBuildsTableIsRead	RI-63 RI-69	fails at MediaStoreTests.swift:75 first (6 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-69 (the fix round before D1: the row of an early build of 1.7 (no emptySince) is read as if its first tries were still to come)	RI-63 alone: MediaStoreTests.swift:75 first (3 line(s) in all) [app (Catalyst)]; RI-69 alone: MediaStoreTests.swift:75 first (8 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testABodyThatComesWhileItIsAskedForIsFetched	RI-63	fails at MediaSyncTests.swift:1232 first (4 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:1232 first (4 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testADoublePressAsksOnce	RI-65 RI-66	fails at MediaSyncTests.swift:1079 first (3 line(s) in all)	section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due)); section 5.7 RI-66 (the fix round before D1: a double press asks twice (no 10 s between two questions about one photo))	RI-65 alone: MediaSyncTests.swift:1079 first (3 line(s) in all) [app (Catalyst)]; RI-66 alone: MediaSyncTests.swift:1079 first (3 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testAHundredMissingPhotosAreAskedForInBatches	RI-63 RI-65 RI-66	fails at MediaSyncTests.swift:1287 first (2 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due)); section 5.7 RI-66 (the fix round before D1: a double press asks twice (no 10 s between two questions about one photo))	RI-63 alone: MediaSyncTests.swift:1287 first (2 line(s) in all) [app (Catalyst)]; RI-65 alone: MediaSyncTests.swift:1294 first (1 line(s) in all) [app (Catalyst)]; RI-66 alone: MediaSyncTests.swift:1294 first (1 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testALaunchKeepsTheSteps	RI-63 RI-64 RI-65	fails at MediaSyncTests.swift:1248 first (5 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-64 (the fix round before D1: an empty answer to a question out of turn (sync now, the foreground, a launch, an opening) uses up a step of the waits); section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due))	RI-63 alone: MediaSyncTests.swift:1248 first (4 line(s) in all) [app (Catalyst)]; RI-64 alone: MediaSyncTests.swift:1255 first (3 line(s) in all) [app (Catalyst)]; RI-65 alone: MediaSyncTests.swift:1254 first (2 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testAPhotoOfTheFirstTwoMinutesShowsBeforeTheyEnd	RI-63	fails at MediaSyncTests.swift:997 first (18 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:997 first (18 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testAnErrorIsNotAnEmptyAnswer	RI-63 RI-65	fails at MediaSyncTests.swift:1308 first (3 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due))	RI-63 alone: MediaSyncTests.swift:1308 first (2 line(s) in all) [app (Catalyst)]; RI-65 alone: MediaSyncTests.swift:1319 first (1 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testAnotherAccountsAnswersAreForgotten	RI-63	fails at MediaSyncTests.swift:1335 first (2 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:1335 first (2 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testEraseDuringTheWaitEndsIt	RI-63	fails at MediaSyncTests.swift:1157 first (2 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:1157 first (2 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testNoTimerWhenNothingIsMissing	RI-63	fails at MediaSyncTests.swift:1124 first (5 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:1124 first (3 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testOpeningAsksDuringTheWait	RI-63 RI-64	fails at MediaSyncTests.swift:1171 first (7 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-64 (the fix round before D1: an empty answer to a question out of turn (sync now, the foreground, a launch, an opening) uses up a step of the waits)	RI-63 alone: MediaSyncTests.swift:1171 first (5 line(s) in all) [app (Catalyst)]; RI-64 alone: MediaSyncTests.swift:1176 first (4 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testSyncNowTheForegroundAndALaunchAskAtOnce	RI-64 RI-65	fails at MediaSyncTests.swift:1022 first (12 line(s) in all)	section 5.7 RI-64 (the fix round before D1: an empty answer to a question out of turn (sync now, the foreground, a launch, an opening) uses up a step of the waits); section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due))	RI-64 alone: MediaSyncTests.swift:1025 first (18 line(s) in all) [app (Catalyst)]; RI-65 alone: MediaSyncTests.swift:1022 first (12 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testTheClockSetBackDoesNotPutTheTryOff	RI-63	fails at MediaSyncTests.swift:1271 first (4 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:1271 first (4 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testThePageAgainAsksForItsPhotoAtOnce	RI-63 RI-64 RI-66 RI-67	fails at MediaSyncTests.swift:1104 first (5 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-64 (the fix round before D1: an empty answer to a question out of turn (sync now, the foreground, a launch, an opening) uses up a step of the waits); section 5.7 RI-66 (the fix round before D1: a double press asks twice (no 10 s between two questions about one photo)); section 5.7 RI-67 (the fix round before D1: a page that arrives again does not ask for its waiting photo)	RI-63 alone: MediaSyncTests.swift:1105 first (1 line(s) in all) [app (Catalyst)]; RI-64 alone: MediaSyncTests.swift:1105 first (1 line(s) in all) [app (Catalyst)]; RI-66 alone: MediaSyncTests.swift:1109 first (1 line(s) in all) [app (Catalyst)]; RI-67 alone: MediaSyncTests.swift:1104 first (4 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testThePageFirstTheBodyLaterComesSoon	RI-63	fails at MediaSyncTests.swift:955 first (17 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:955 first (17 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testThePicturesGoBeforeTheOriginalPDFs	RI-68	fails at MediaSyncTests.swift:281 first (1 line(s) in all)	section 5.7 RI-68 (the fix round before D1: the bodies are sent by sha alone: an original PDF of 20 MB may go before the pictures the paper shows)	RI-68 alone: MediaSyncTests.swift:281 first (1 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testThreePressesPutNothingOff	RI-63 RI-64 RI-65	fails at MediaSyncTests.swift:1042 first (33 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-64 (the fix round before D1: an empty answer to a question out of turn (sync now, the foreground, a launch, an opening) uses up a step of the waits); section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due))	RI-63 alone: MediaSyncTests.swift:1042 first (33 line(s) in all) [app (Catalyst)]; RI-64 alone: MediaSyncTests.swift:1049 first (27 line(s) in all) [app (Catalyst)]; RI-65 alone: MediaSyncTests.swift:1048 first (12 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testThePaperFollowsAPhotoThatComesLater	RI-63 RI-65	fails at PaperItemsDrawTests.swift:489 first (2 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due))	RI-63 alone: PaperItemsDrawTests.swift:489 first (1 line(s) in all) [app (Catalyst)]; RI-65 alone: PaperItemsDrawTests.swift:500 first (1 line(s) in all) [app (Catalyst)]
+ItemPreviewTests.testTheOpenViewAsksAgainWhileItWaits	RI-79	fails at ItemPreviewTests.swift:77 first (5 line(s) in all)	section 5.7 RI-79 (the fix round before D1: the open big view asks once, at its opening)	RI-79 alone: ItemPreviewTests.swift:77 first (5 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testAPageWithinTenSecondsIsAskedForAfterThem	RI-65 RI-66 RI-67	fails at MediaSyncTests.swift:1499 first (5 line(s) in all)	section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due)); section 5.7 RI-66 (the fix round before D1: a double press asks twice (no 10 s between two questions about one photo)); section 5.7 RI-67 (the fix round before D1: a page that arrives again does not ask for its waiting photo)	RI-65 alone: MediaSyncTests.swift:1498 first (4 line(s) in all) [app (Catalyst)]; RI-66 alone: MediaSyncTests.swift:1498 first (5 line(s) in all) [app (Catalyst)]; RI-67 alone: MediaSyncTests.swift:1499 first (5 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testAPhotoDeletedDuringASyncIsNotAskedForAgain	RI-63	fails at MediaSyncTests.swift:1548 first (3 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:1548 first (1 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testAPhotoThatComesWhileABodyIsSentShowsAtOnce	RI-63 RI-76	fails at MediaSyncTests.swift:1356 first (3 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-76 (the fix round before D1: a body on its way holds the thumbnails up: what arrives during a send is asked for after it)	RI-63 alone: MediaSyncTests.swift:1366 first (3 line(s) in all) [app (Catalyst)]; RI-76 alone: MediaSyncTests.swift:1356 first (3 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testManyPhotosAreWrittenOnce	RI-63	fails at MediaSyncTests.swift:1532 first (1 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:1532 first (1 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testTheAccountCheckThatFailedIsMadeAgain	RI-65 RI-77	fails at MediaSyncTests.swift:1388 first (4 line(s) in all)	section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due)); section 5.7 RI-77 (the fix round before D1: an account check that fails is not made again by itself)	RI-65 alone: MediaSyncTests.swift:1411 first (1 line(s) in all) [app (Catalyst)]; RI-77 alone: MediaSyncTests.swift:1388 first (4 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testTheNetworkBackLetsEverythingGoOn	RI-63 RI-78	fails at MediaSyncTests.swift:1432 first (12 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-78 (the fix round before D1: the network back lets nothing go on that it had stopped)	RI-63 alone: MediaSyncTests.swift:1434 first (4 line(s) in all) [app (Catalyst)]; RI-78 alone: MediaSyncTests.swift:1452 first (4 line(s) in all) [app (Catalyst)]
+PDFImportTests.testAPDFThatNeedsAPasswordIsRefused	RI-13	fails at PDFImportTests.swift:63 first (1 line(s) in all)	section 5.7 RI-13	RI-13 alone: PDFImportTests.swift:63 first, 1 line(s)
+PDFImportTests.testOver20MBIsRefused	RI-13	fails at PDFImportTests.swift:52 first (1 line(s) in all)	section 5.7 RI-13	RI-13 alone: PDFImportTests.swift:52 first, 1 line(s)
+PhotoImportTests.testMetadataComesOutInTheMP6Form	RI-12	fails at PhotoImportTests.swift:58 first (14 line(s) in all)	section 5.7 RI-12	RI-12 alone: PhotoImportTests.swift:58 first, 14 line(s)
+PhotoImportTests.testOrientationIsBakedIn	RI-12	fails at PhotoImportTests.swift:114 first (1 line(s) in all)	section 5.7 RI-12	RI-12 alone: PhotoImportTests.swift:114 first, 1 line(s)
+PhotoImportTests.testQualityIsWrittenOut	RI-12	fails at PhotoImportTests.swift:103 first (1 line(s) in all)	section 5.7 RI-12	RI-12 alone: PhotoImportTests.swift:103 first, 1 line(s)
+ItemWiringTests.testADarkPictureLiesInTheCanvasUnderTheInk	RI-43	fails at ItemWiringTests.swift:152 first (4 line(s) in all)	section 5.7 RI-43	RI-43 alone: ItemWiringTests.swift:144 first, 4 line(s)
+ItemWiringTests.testTheMarkerShowsTheWordsAndInkShowsOnADarkPhoto	RI-39 RI-43	fails at ItemWiringTests.swift:253 first (3 line(s) in all)	section 5.7 RI-39 (edition 8, the measured set: ItemWiringTests.swift:261 reads the event's light ground over a dark photo from the page's picture; a test of the fixes, seen on the simulator only); section 5.7 RI-43	RI-39 alone: ItemWiringTests.swift:261 first, 1 line(s); RI-43 alone: ItemWiringTests.swift:245 first, 3 line(s) [app (simulator)]
+LabelSheetTests.testThePreviewShowsTheFace	RI-49	fails at LabelSheetTests.swift:238 first (15 line(s) in all)	section 5.7 RI-49	RI-49 alone: LabelSheetTests.swift:111 first, 15 line(s)
+PaperEventsOnItemsTests.testABigEventIsCutToTheWindow	RI-21	fails at PaperEventsOnItemsTests.swift:638 first (1 line(s) in all)	section 5.7 RI-21 (edition 9, the measured set: an event an item touches is under the item, so the page differs from the one drawn in one go)	RI-21 alone: PaperEventsOnItemsTests.swift:579 first, 1 line(s)
+PaperEventsOnItemsTests.testAMovedItemLeavesNoTrace	RI-50 RI-51 RI-53 RI-57 RI-60	fails at PaperEventsOnItemsTests.swift:442 first (12 line(s) in all)	section 5.7 RI-50; section 5.7 RI-51; section 5.7 RI-53; section 5.7 RI-57; section 5.7 RI-60	RI-50 alone: PaperEventsOnItemsTests.swift:442 first, 12 line(s); RI-51 alone: PaperEventsOnItemsTests.swift:436 first, 2 line(s); RI-53 alone: PaperEventsOnItemsTests.swift:436 first, 4 line(s); RI-57 alone: PaperEventsOnItemsTests.swift:436 first, 8 line(s); RI-60 alone: PaperEventsOnItemsTests.swift:439 first, 35 line(s)
+PaperEventsOnItemsTests.testAMovedItemRedrawsOnlyTheEventsItCameToOrLeft	RI-15 RI-50 RI-58 RI-61 RI-62	fails at PaperEventsOnItemsTests.swift:371 first (7 line(s) in all)	section 5.7 RI-15 (edition 9, the measured set: PaperEventsOnItemsTests.testAMovedItemRedrawsOnlyTheEventsItCameToOrLeft ends with the last item gone and looks for no stage); section 5.7 RI-50; section 5.7 RI-58; section 5.7 RI-61; section 5.7 RI-62	RI-15 alone: PaperEventsOnItemsTests.swift:397 first, 1 line(s); RI-50 alone: PaperEventsOnItemsTests.swift:371 first, 5 line(s); RI-58 alone: PaperEventsOnItemsTests.swift:387 first, 1 line(s); RI-61 alone: PaperEventsOnItemsTests.swift:372 first, 4 line(s); RI-62 alone: PaperEventsOnItemsTests.swift:387 first, 1 line(s)
+PaperEventsOnItemsTests.testAPlaceIsDrawnAgainForAnotherEventInIt	RI-50 RI-59 RI-60	fails at PaperEventsOnItemsTests.swift:473 first (5 line(s) in all)	section 5.7 RI-50; section 5.7 RI-59; section 5.7 RI-60	RI-50 alone: PaperEventsOnItemsTests.swift:473 first, 5 line(s); RI-59 alone: PaperEventsOnItemsTests.swift:476 first, 1 line(s); RI-60 alone: PaperEventsOnItemsTests.swift:474 first, 4 line(s)
+PaperEventsOnItemsTests.testAnEventDrawnOverOneOnAnItemIsAboveTheItemsToo	RI-50	fails at PaperEventsOnItemsTests.swift:260 first (3 line(s) in all)	section 5.7 RI-50	RI-50 alone: PaperEventsOnItemsTests.swift:260 first, 3 line(s)
+PaperEventsOnItemsTests.testOnlyTheEventsAnItemTouchesLeaveThePaper	RI-50	fails at PaperEventsOnItemsTests.swift:226 first (8 line(s) in all)	section 5.7 RI-50	RI-50 alone: PaperEventsOnItemsTests.swift:226 first, 8 line(s)
+PaperEventsOnItemsTests.testTheCanvasShowsThePapersPictureOfTheEvent	RI-43 RI-50 RI-56	fails at PaperEventsOnItemsTests.swift:551 first (6 line(s) in all)	section 5.7 RI-43 (edition 9, the measured set: with no dark picture in the canvas there is no event picture over it to share); section 5.7 RI-50; section 5.7 RI-56	RI-43 alone: PaperEventsOnItemsTests.swift:551 first, 5 line(s); RI-50 alone: PaperEventsOnItemsTests.swift:562 first, 1 line(s); RI-56 alone: PaperEventsOnItemsTests.swift:555 first, 1 line(s)
+PaperEventsOnItemsTests.testTheEventsOffTheScreenAreDrawnInTheTurnsAfter	RI-52 RI-54 RI-55	fails at PaperEventsOnItemsTests.swift:508 first (3 line(s) in all)	section 5.7 RI-52; section 5.7 RI-54; section 5.7 RI-55	RI-52 alone: PaperEventsOnItemsTests.swift:525 first, 1 line(s); RI-54 alone: PaperEventsOnItemsTests.swift:508 first, 3 line(s); RI-55 alone: PaperEventsOnItemsTests.swift:515 first, 2 line(s)
+PaperEventsOnItemsTests.testThePageLooksAsIfDrawnInOneGo	RI-21 RI-51 RI-53	fails at PaperEventsOnItemsTests.swift:310 first (24 line(s) in all)	section 5.7 RI-21 (edition 9, the measured set: an event an item touches is under the item, so the page differs from the one drawn in one go); section 5.7 RI-51; section 5.7 RI-53	RI-21 alone: PaperEventsOnItemsTests.swift:310 first, 24 line(s); RI-51 alone: PaperEventsOnItemsTests.swift:310 first, 6 line(s); RI-53 alone: PaperEventsOnItemsTests.swift:310 first, 4 line(s)
+PaperEventsOnItemsTests.testThePictureOfAnEventIsKeptUntilItChanges	RI-50 RI-52	fails at PaperEventsOnItemsTests.swift:335 first (7 line(s) in all)	section 5.7 RI-50; section 5.7 RI-52	RI-50 alone: PaperEventsOnItemsTests.swift:338 first, 2 line(s); RI-52 alone: PaperEventsOnItemsTests.swift:335 first, 6 line(s)
+PaperItemsDrawTests.testAnotherBoardIsDrawn	RI-15	fails at PaperItemsDrawTests.swift:814 first (3 line(s) in all)	section 5.7 RI-15	RI-15 alone: PaperItemsDrawTests.swift:579 first, 3 line(s)
+PaperItemsDrawTests.testBoardChangeOnlyForOwnPages	RI-15	fails at PaperItemsDrawTests.swift:835 first (6 line(s) in all)	section 5.7 RI-15	RI-15 alone: PaperItemsDrawTests.swift:600 first, 6 line(s)
+PaperItemsDrawTests.testDrawAsksForNoPicture	RI-16	fails at PaperItemsDrawTests.swift:401 first (3 line(s) in all)	section 5.7 RI-16	RI-16 alone: PaperItemsDrawTests.swift:401 first, 3 line(s)
+PaperItemsDrawTests.testEventWordsStayReadableOverPhotos	RI-21 RI-39	fails at PaperItemsDrawTests.swift:331 first (5 line(s) in all)	section 5.7 RI-21; section 5.7 RI-39	RI-21 alone: PaperItemsDrawTests.swift:331 first, 5 line(s); RI-39 alone: PaperItemsDrawTests.swift:331 first, 3 line(s)
+PaperItemsDrawTests.testFiveFullWidthPhotosStayWithinFiveMegabytes	RI-40	fails at PaperItemsDrawTests.swift:796 first (6 line(s) in all)	section 5.7 RI-40	RI-40 alone: PaperItemsDrawTests.swift:561 first, 6 line(s)
+PaperItemsDrawTests.testItemsLayerIsBelowTheEventsLayer	RI-21	fails at PaperItemsDrawTests.swift:291 first (4 line(s) in all)	section 5.7 RI-21	RI-21 alone: PaperItemsDrawTests.swift:291 first, 4 line(s)
+PaperItemsDrawTests.testLoadMakesThePagesJPEGsBeforeTheRender	RI-40	fails at PaperItemsDrawTests.swift:1059 first (1 line(s) in all)	section 5.7 RI-40	RI-40 alone: PaperItemsDrawTests.swift:824 first, 1 line(s)
+PaperItemsDrawTests.testPaperWithoutItemsMakesNoLayerAndLaysNothing	RI-15	fails at PaperItemsDrawTests.swift:221 first (3 line(s) in all)	section 5.7 RI-15	RI-15 alone: PaperItemsDrawTests.swift:221 first, 3 line(s)
+PaperItemsDrawTests.testPhotoAloneInTheMemoIsInThePDF	RI-30	fails at PaperItemsDrawTests.swift:735 first (6 line(s) in all)	section 5.7 RI-30	RI-30 alone: PaperItemsDrawTests.swift:500 first, 6 line(s)
+PaperItemsDrawTests.testTheBadgesLayerOnAnOverview	RI-70	fails at PaperItemsDrawTests.swift:616 first (3 line(s) in all)	section 5.7 RI-70 (the fix round before D1: the words of a PDF's badge are as small as the paper's zoom makes them (no 9 pt))	RI-70 alone: PaperItemsDrawTests.swift:560 first (3 line(s) in all) [app (simulator)]
+PaperItemsDrawTests.testTheFramesWordsFollowTheStatus	RI-72	fails at PaperItemsDrawTests.swift:465 first (1 line(s) in all)	section 5.7 RI-72 (the fix round before D1: the paper does not hear that the words of a frame changed (statusDidChange))	RI-72 alone: PaperItemsDrawTests.swift:465 first (1 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testTheFramesWordsStayReadableAtEveryZoom	RI-71	fails at PaperItemsDrawTests.swift:635 first (41 line(s) in all)	section 5.7 RI-71 (the fix round before D1: the words of a waiting frame are as small as the paper's zoom makes them)	RI-71 alone: PaperItemsDrawTests.swift:579 first (41 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testThePaperFollowsAPhotoThatComesLater	RI-72	fails at PaperItemsDrawTests.swift:492 first (1 line(s) in all)	section 5.7 RI-72 (the fix round before D1: the paper does not hear that the words of a frame changed (statusDidChange))	RI-72 alone: PaperItemsDrawTests.swift:492 first (1 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testAFreshlyPastedPDFSaysItsPages	RI-70 RI-80	fails at PaperItemsDrawTests.swift:552 first (6 line(s) in all)	section 5.7 RI-70 (the fix round before D1: the words of a PDF's badge are as small as the paper's zoom makes them (no 9 pt)); section 5.7 RI-80 (the fix round before D1: the badge of a PDF takes at most 35 % of its width: a PDF just pasted on an iPhone does not say its pages)	RI-70 alone: PaperItemsDrawTests.swift:552 first (6 line(s) in all) [app (Catalyst)]; RI-80 alone: PaperItemsDrawTests.swift:552 first (6 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testTheFramesLayerDrawsForItsZoom	RI-71	fails at PaperItemsDrawTests.swift:596 first (1 line(s) in all)	section 5.7 RI-71 (the fix round before D1: the words of a waiting frame are as small as the paper's zoom makes them)	RI-71 alone: PaperItemsDrawTests.swift:596 first (1 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testThePDFsBadgeStaysReadableAtEveryZoom	RI-80	fails at PaperItemsDrawTests.swift:532 first (22 line(s) in all)	section 5.7 RI-80 (the fix round before D1: the badge of a PDF takes at most 35 % of its width: a PDF just pasted on an iPhone does not say its pages)	RI-80 alone: PaperItemsDrawTests.swift:532 first (22 line(s) in all) [app (Catalyst)]
+PaperEventsOnItemsTests.testAnEventGivenAnotherCalendarHasItsColourOnAPhoto	RI-43 RI-52 RI-56	fails at PaperEventsOnItemsTests.swift:594 first (6 line(s) in all)	section 5.7 RI-43 (no dark picture is laid in the canvas: the canvas's multiply blend makes the ink over a dark photo almost black (1.7 before the local run)); section 5.7 RI-52 (a kept picture is not made again when what it shows, its scale or its place on the pixels changed); section 5.7 RI-56 (the canvas draws the event over a dark picture once more instead of showing the paper's picture of it)	RI-43 alone: PaperEventsOnItemsTests.swift:607 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RI-52 alone: PaperEventsOnItemsTests.swift:594 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RI-56 alone: PaperEventsOnItemsTests.swift:609 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EraserWayTests.testDots	RE-12	fails at EraserWayTests.swift:123 first (1 line(s) in all)	section 5.7 RE-12 (EraserWay.mark: half of the reach only)	RE-12 alone: EraserWayTests.swift:123 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EraserWayTests.testNothingNearIsMissedAndNothingFarIsTaken	RE-3 RE-12	fails at EraserWayTests.swift:99 first (699 line(s) in all)	section 5.7 RE-3 (EraserWay.passes: only the ends of each piece of a line are asked, not the path between them); RE-12 (EraserWay.mark: half of the reach only)	RE-3 alone: EraserWayTests.swift:99 first (7 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-12 alone: EraserWayTests.swift:99 first (381 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EraserWayTests.testOneStraightPass	RE-3 RE-12	fails at EraserWayTests.swift:36 first (5 line(s) in all)	section 5.7 RE-3 (EraserWay.passes: only the ends of each piece of a line are asked, not the path between them); RE-12 (EraserWay.mark: half of the reach only)	RE-3 alone: EraserWayTests.swift:36 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-12 alone: EraserWayTests.swift:37 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EraserWayTests.testTheReachMayChangeOnTheWay	RE-12	fails at EraserWayTests.swift:150 first (2 line(s) in all)	section 5.7 RE-12 (EraserWay.mark: half of the reach only)	RE-12 alone: EraserWayTests.swift:150 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testALockedEventHasItsOwnCalendarOnly	CM-3	fails at EventCalendarMoveTests.swift:184 first (2 line(s) in all)	section 5.7 CM-3 (EventCalendarRule.isLocked: an invitation from someone else can be given another calendar)	CM-3 alone: EventCalendarMoveTests.swift:184 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testARefusedSeriesIsReset	CM-1 CM-2	fails at EventCalendarMoveTests.swift:333 first (4 line(s) in all)	section 5.7 CM-1 (EventKitService.runMove: a series is not moved alone first; its calendar and the other fields go to EventKit in one save (EventKit then tears the series in two)); CM-2 (EventKitService.runMove: a refused move of a series does not reset the store (the placed calendar stays there and the next save of any event commits it))	CM-1 alone: EventCalendarMoveTests.swift:333 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; CM-2 alone: EventCalendarMoveTests.swift:337 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testASeriesMovesWholeBeforeTheOtherFieldsAreWritten	CM-1	fails at EventCalendarMoveTests.swift:298 first (2 line(s) in all)	section 5.7 CM-1 (EventKitService.runMove: a series is not moved alone first; its calendar and the other fields go to EventKit in one save (EventKit then tears the series in two))	CM-1 alone: EventCalendarMoveTests.swift:298 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testASplitPlacesTheCalendarItself	CM-9	fails at EventCalendarMoveTests.swift:379 first (1 line(s) in all)	section 5.7 CM-9 (EventKitService.splitWrite: a new repeat from a later occurrence with a new calendar leaves both parts in the old calendar (measured on the simulator's store before the correction))	CM-9 alone: EventCalendarMoveTests.swift:379 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testAnotherAccountTakesTheCalendarAlone	CM-6 CM-7 CM-12	fails at EventCalendarMoveTests.swift:148 first (3 line(s) in all)	section 5.7 CM-6 (EventEditorForm.calendarMove: a save with the event's own calendar counts as a move); CM-7 (EventEditorForm.calendarMove: the calendar alone is written together with the fields (a trimmed note then tears a series)); CM-12 (EventEditorForm.draft: a series that would go to another account with other fields is refused only after the question)	CM-6 alone: EventCalendarMoveTests.swift:152 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; CM-7 alone: EventCalendarMoveTests.swift:148 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; CM-12 alone: EventCalendarMoveTests.swift:150 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testAnyOtherFieldIsTold	CM-6	fails at EventCalendarMoveTests.swift:107 first (7 line(s) in all)	section 5.7 CM-6 (EventEditorForm.calendarMove: a save with the event's own calendar counts as a move)	CM-6 alone: EventCalendarMoveTests.swift:107 first (7 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testTheCalendarAloneIsNotCheckedLikeTheFields	CM-6 CM-7	fails at EventCalendarMoveTests.swift:114 first (1 line(s) in all)	section 5.7 CM-6 (EventEditorForm.calendarMove: a save with the event's own calendar counts as a move); CM-7 (EventEditorForm.calendarMove: the calendar alone is written together with the fields (a trimmed note then tears a series))	CM-6 alone: EventCalendarMoveTests.swift:117 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; CM-7 alone: EventCalendarMoveTests.swift:114 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testTheCalendarAloneIsTold	CM-7	fails at EventCalendarMoveTests.swift:78 first (4 line(s) in all)	section 5.7 CM-7 (EventEditorForm.calendarMove: the calendar alone is written together with the fields (a trimmed note then tears a series))	CM-7 alone: EventCalendarMoveTests.swift:78 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testTheChecksComeBeforeTheWrite	CM-11	fails at EventCalendarMoveTests.swift:620 first (2 line(s) in all)	section 5.7 CM-11 (EventKitService.updateMoving: every calendar counts as one of the same account (a series goes to another one in two steps))	CM-11 alone: EventCalendarMoveTests.swift:620 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testTheNewWayIsTakenOnlyForAMove	CM-8	fails at EventCalendarMoveTests.swift:635 first (1 line(s) in all)	section 5.7 CM-8 (EventStoreModel.update: the new calendar is never written (1.6.1's way))	CM-8 alone: EventCalendarMoveTests.swift:635 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testTheQuestionOfASeries	CM-4	fails at EventCalendarMoveTests.swift:217 first (1 line(s) in all)	section 5.7 CM-4 (RecurrenceScopeKind.with: the calendar alone of a repeating event is asked with "this occurrence only" and "later ones")	CM-4 alone: EventCalendarMoveTests.swift:217 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testTheRefusals	CM-3 CM-5	fails at EventCalendarMoveTests.swift:249 first (2 line(s) in all)	section 5.7 CM-3 (EventCalendarRule.isLocked: an invitation from someone else can be given another calendar); CM-5 (EventCalendarRule.refusal: a series goes to another account together with other fields)	CM-3 alone: EventCalendarMoveTests.swift:252 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; CM-5 alone: EventCalendarMoveTests.swift:249 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testTheSameCalendarIsKept	CM-6	fails at EventCalendarMoveTests.swift:70 first (2 line(s) in all)	section 5.7 CM-6 (EventEditorForm.calendarMove: a save with the event's own calendar counts as a move)	CM-6 alone: EventCalendarMoveTests.swift:70 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testTheSheetShowsWhatChanged	CM-13 CM-14	fails at EventCalendarMoveTests.swift:592 first (2 line(s) in all)	section 5.7 CM-13 (EventEditorSheet: the red text of a refused save stays out of sight); CM-14 (EventEditorSheet: back from the list the row of the calendar may be out of sight)	CM-13 alone: EventCalendarMoveTests.swift:592 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; CM-14 alone: EventCalendarMoveTests.swift:593 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventCalendarMoveTests.testUpdateMovingHandsOnWhatItRead	CM-10 CM-11	fails at EventCalendarMoveTests.swift:585 first (1 line(s) in all)	section 5.7 CM-10 (EventKitService.updateMoving: a series is handed on as one event (its calendar and the other fields go to EventKit in one save: torn in two)); CM-11 (EventKitService.updateMoving: every calendar counts as one of the same account (a series goes to another one in two steps))	CM-10 alone: EventCalendarMoveTests.swift:585 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; CM-11 alone: EventCalendarMoveTests.swift:585 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+EventDateRowsTests.testASettlingScrollIsSentOnlyToRowsOutOfSight	RD-24 RD-26 RD-27	fails at EventDateRowsTests.swift:253 first (16 line(s) in all)	section 5.7 RD-24; section 5.7 RD-26; section 5.7 RD-27	RD-24 alone: EventDateRowsTests.swift:253 first (13 line(s) in all); RD-26 alone: EventDateRowsTests.swift:299 first (1 line(s) in all); RD-27 alone: EventDateRowsTests.swift:291 first (3 line(s) in all) [app (Catalyst)]
+EventDateWiringTests.testTheClosersAndTheScrollAreWired	RD-25	fails at EventDateWiringTests.swift:221 first (2 line(s) in all)	section 5.7 RD-25	RD-25 alone: EventDateWiringTests.swift:221 first (2 line(s) in all) [app (Catalyst)]
+InkCanvasEraserWayTests.testALateChangeStillCounts	RE-1 RE-4 RE-5 RE-9 RE-16	fails at InkCanvasEraserWayTests.swift:312 first (2 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger); RE-16 (EraserWayRecorder.touchesBegan: the next touch ends a settled way at once)	RE-1 alone: InkCanvasEraserWayTests.swift:314 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:314 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:314 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:314 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-16 alone: InkCanvasEraserWayTests.swift:312 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testASecondTouchBeforeTheRebuild	RE-1 RE-4 RE-5 RE-9 RE-10 RE-14	fails at InkCanvasEraserWayTests.swift:278 first (3 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back); RE-14 (InkLedger.applyCanvasChange: a refused line is not held back until the drawing is built); RE-15 (InkLedger.applyCanvasChange: a refused line may count as swept by the next touch)	RE-1 alone: InkCanvasEraserWayTests.swift:278 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:278 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:278 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:278 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkCanvasEraserWayTests.swift:278 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-14 alone: InkCanvasEraserWayTests.swift:286 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testASweepOverPhotosWhileOneMoreComes	RE-1 RE-4 RE-5 RE-9	fails at InkCanvasEraserWayTests.swift:371 first (6 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); section 5.7 RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); section 5.7 RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); section 5.7 RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger)	RE-1 alone: InkCanvasEraserWayTests.swift:371 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:371 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:371 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:371 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testAWideSweepStaysGone	RE-1 RE-4 RE-5 RE-9	fails at InkCanvasEraserWayTests.swift:202 first (15 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger)	RE-1 alone: InkCanvasEraserWayTests.swift:202 first (15 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:202 first (15 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:202 first (15 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:202 first (15 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testAnEmptiedCanvasTakesOnlyTheSweptLines	RE-1 RE-4 RE-5 RE-9 RE-10 RE-13 RE-14	fails at InkCanvasEraserWayTests.swift:254 first (10 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back); RE-13 (InkLedger.applyCanvasChange: the limits count the lines off the way alone (the first form of the mending)); RE-14 (InkLedger.applyCanvasChange: a refused line is not held back until the drawing is built)	RE-1 alone: InkCanvasEraserWayTests.swift:254 first (10 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:254 first (10 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:254 first (10 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:254 first (10 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkCanvasEraserWayTests.swift:254 first (10 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-13 alone: InkCanvasEraserWayTests.swift:254 first (10 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-14 alone: InkCanvasEraserWayTests.swift:254 first (5 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testEveryCoalescedPointCounts	RE-1 RE-4 RE-5 RE-9	fails at InkCanvasEraserWayTests.swift:435 first (1 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger)	RE-1 alone: InkCanvasEraserWayTests.swift:435 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:435 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:435 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:435 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testLeavingAtOnceKeepsTheSweep	RE-1 RE-4 RE-5 RE-7	fails at InkCanvasEraserWayTests.swift:328 first (1 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-7 (InkCanvasView detachSpan: leaving at once asks the ledger without the ways)	RE-1 alone: InkCanvasEraserWayTests.swift:328 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:328 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:328 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-7 alone: InkCanvasEraserWayTests.swift:328 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testNoMoreWaysThanTheLimit	RE-4	fails at InkCanvasEraserWayTests.swift:611 first (1 line(s) in all)	section 5.7 RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper))	RE-4 alone: InkCanvasEraserWayTests.swift:611 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testOnlyATouchThatErasesLaysAWay	RE-8	fails at InkCanvasEraserWayTests.swift:495 first (1 line(s) in all)	section 5.7 RE-8 (InkCanvasView attachSpan: a touch that does not write (a finger that scrolls) lays a way too)	RE-8 alone: InkCanvasEraserWayTests.swift:495 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testTheFirstAndTheLastPointCount	RE-4	fails at InkCanvasEraserWayTests.swift:474 first (2 line(s) in all)	section 5.7 RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper))	RE-4 alone: InkCanvasEraserWayTests.swift:474 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testTheToolChangesUnderTheTouch	RE-1 RE-4 RE-5 RE-9 RE-11	fails at InkCanvasEraserWayTests.swift:514 first (3 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger); RE-11 (EraserWayRecorder.note: a way ends when the tool changes under its touch)	RE-1 alone: InkCanvasEraserWayTests.swift:514 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:514 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:514 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:514 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-11 alone: InkCanvasEraserWayTests.swift:514 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testTheWayIsOnThePaper	RE-4 RE-5	fails at InkCanvasEraserWayTests.swift:407 first (102 line(s) in all)	section 5.7 RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples)	RE-4 alone: InkCanvasEraserWayTests.swift:407 first (81 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:407 first (40 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testTwoTouchesAndACancelledOne	RE-1 RE-4 RE-5 RE-9	fails at InkCanvasEraserWayTests.swift:546 first (2 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger)	RE-1 alone: InkCanvasEraserWayTests.swift:546 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:546 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:546 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:546 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testWhatWasNotSweptComesBack	RE-1 RE-4 RE-5 RE-9 RE-10	fails at InkCanvasEraserWayTests.swift:232 first (3 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back)	RE-1 alone: InkCanvasEraserWayTests.swift:232 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:232 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:232 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:232 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkCanvasEraserWayTests.swift:232 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testWhenALiftedTouchsWayIsOver	RE-6	fails at InkCanvasEraserWayTests.swift:573 first (1 line(s) in all)	section 5.7 RE-6 (InkCanvasView applyBandDrawing: a written line does not end the ways of the lifted touches)	RE-6 alone: InkCanvasEraserWayTests.swift:111 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkCanvasEraserWayTests.testWherePencilKitGoesStraightOverABusyMomentCounts	RE-1 RE-4 RE-5 RE-9 RE-10 RE-13 RE-14 RE-17	fails at InkCanvasEraserWayTests.swift:462 first (4 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-4 (EraserWayRecorder.note: the zoom is left out (points of the screen taken for points of the paper)); RE-5 (EraserWayRecorder.note: only the touch of the event, not its coalesced samples); RE-9 (InkCanvasView applyBandDrawing: the canvas does not give its ways to the ledger); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back); RE-13 (InkLedger.applyCanvasChange: the limits count the lines off the way alone (the first form of the mending)); RE-14 (InkLedger.applyCanvasChange: a refused line is not held back until the drawing is built); RE-17 (EraserWayRecorder.note: the straight way PencilKit takes over a busy moment is not recorded)	RE-1 alone: InkCanvasEraserWayTests.swift:462 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-4 alone: InkCanvasEraserWayTests.swift:462 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-5 alone: InkCanvasEraserWayTests.swift:462 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-9 alone: InkCanvasEraserWayTests.swift:462 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkCanvasEraserWayTests.swift:462 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-13 alone: InkCanvasEraserWayTests.swift:462 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-14 alone: InkCanvasEraserWayTests.swift:462 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-17 alone: InkCanvasEraserWayTests.swift:462 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testALineErasedElsewhereOnTheWay	RE-1	fails at InkLedgerWayTests.swift:363 first (7 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole))	RE-1 alone: InkLedgerWayTests.swift:363 first (7 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testAPageThatVanishedIsRefusedWhole	RE-1 RE-10	fails at InkLedgerWayTests.swift:300 first (4 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back)	RE-1 alone: InkLedgerWayTests.swift:300 first (4 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkLedgerWayTests.swift:300 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testASweepGoesHoweverManyLinesItHas	RE-1	fails at InkLedgerWayTests.swift:144 first (77 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole))	RE-1 alone: InkLedgerWayTests.swift:144 first (77 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testASweepOverTwoPages	RE-1	fails at InkLedgerWayTests.swift:311 first (5 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole))	RE-1 alone: InkLedgerWayTests.swift:311 first (5 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testEachLineNeedsOneOfTheWays	RE-1	fails at InkLedgerWayTests.swift:324 first (1 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole))	RE-1 alone: InkLedgerWayTests.swift:324 first (1 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testNeverWeakerThanTheOldRule	RE-1 RE-10 RE-13	fails at InkLedgerWayTests.swift:260 first (272 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back); RE-13 (InkLedger.applyCanvasChange: the limits count the lines off the way alone (the first form of the mending))	RE-1 alone: InkLedgerWayTests.swift:260 first (272 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkLedgerWayTests.swift:260 first (136 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-13 alone: InkLedgerWayTests.swift:260 first (78 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testOnlyTheLinesOffTheWayAreRefused	RE-1 RE-10 RE-13	fails at InkLedgerWayTests.swift:201 first (8 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back); RE-13 (InkLedger.applyCanvasChange: the limits count the lines off the way alone (the first form of the mending))	RE-1 alone: InkLedgerWayTests.swift:201 first (8 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkLedgerWayTests.swift:201 first (6 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-13 alone: InkLedgerWayTests.swift:211 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testSweptLinesGoWhateverTheToolIsByNow	RE-1 RE-10	fails at InkLedgerWayTests.swift:338 first (2 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back)	RE-1 alone: InkLedgerWayTests.swift:338 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkLedgerWayTests.swift:338 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testTheRestOfAnEmptiedPageStays	RE-1 RE-10 RE-13	fails at InkLedgerWayTests.swift:230 first (38 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back); RE-13 (InkLedger.applyCanvasChange: the limits count the lines off the way alone (the first form of the mending))	RE-1 alone: InkLedgerWayTests.swift:230 first (38 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkLedgerWayTests.swift:230 first (19 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-13 alone: InkLedgerWayTests.swift:230 first (22 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testTheSavedPageIsTheLassos	RE-1	fails at InkLedgerWayTests.swift:417 first (5 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole))	RE-1 alone: InkLedgerWayTests.swift:417 first (5 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+InkLedgerWayTests.testWhatWasRefusedStaysRefusedUntilTheDrawingIsBuilt	RE-1 RE-10 RE-13 RE-14	fails at InkLedgerWayTests.swift:275 first (6 line(s) in all)	section 5.7 RE-1 (InkLedger.applyCanvasChange: no line counts as swept (the fault of 1.6.1: a wide sweep is refused whole)); RE-2 (InkLedger.applyCanvasChange: a known way switches the guard off for every line of the change); RE-10 (InkLedger.applyCanvasChange: one refused line holds the swept ones back); RE-13 (InkLedger.applyCanvasChange: the limits count the lines off the way alone (the first form of the mending)); RE-14 (InkLedger.applyCanvasChange: a refused line is not held back until the drawing is built); RE-15 (InkLedger.applyCanvasChange: a refused line may count as swept by the next touch)	RE-1 alone: InkLedgerWayTests.swift:275 first (6 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-10 alone: InkLedgerWayTests.swift:275 first (5 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-13 alone: InkLedgerWayTests.swift:275 first (7 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]; RE-14 alone: InkLedgerWayTests.swift:278 first (7 line(s) in all) [app (iPhone 17 simulator, iOS 27.2)]
+ItemAccessibilityTests.testTheScreenPutsTheItemsIntoEventSpoken	RI-18	fails at ItemAccessibilityTests.swift:215 first (1 line(s) in all)	section 5.7 RI-18	RI-18 alone: ItemAccessibilityTests.swift:215 first (1 line(s) in all) [app (Catalyst)]
+ItemGateTests.testEveryPasteAsksForThePurchaseAndWritesNothing	RI-17	fails at ItemGateTests.swift:48 first (6 line(s) in all)	section 5.7 RI-17	RI-17 alone: ItemGateTests.swift:48 first (6 line(s) in all) [app (Catalyst)]
+ItemGateTests.testReadOnlyWithNoPageUnderThePaperStillAsks	RI-17	fails at ItemGateTests.swift:68 first (2 line(s) in all)	section 5.7 RI-17	RI-17 alone: ItemGateTests.swift:68 first (2 line(s) in all) [app (Catalyst)]
+ItemHitTests.testAnEventWinsOverAnItemThenTheItemThenNothing	RI-7	fails at ItemHitTests.swift:66 first (2 line(s) in all)	section 5.7 RI-7	RI-7 alone: ItemHitTests.swift:66 first (2 line(s) in all) [app (Catalyst)]
+ItemHitTests.testLeavesPageIsTrueForAnItemAndNilOtherwise	RI-19	fails at ItemHitTests.swift:172 first (3 line(s) in all)	section 5.7 RI-19	RI-19 alone: ItemHitTests.swift:172 first (3 line(s) in all) [app (Catalyst)]
+ItemHitTests.testTheCanvasHitKeepsTheTargetsOrder	RI-7	fails at ItemHitTests.swift:135 first (1 line(s) in all)	section 5.7 RI-7	RI-7 alone: ItemHitTests.swift:135 first (1 line(s) in all) [app (Catalyst)]
+ItemShotTests.testWithoutTheArgumentTheDemoPagesAreUnchanged	RI-1	fails at ItemShotTests.swift:170 first (3 line(s) in all)	section 5.7 RI-1 (edition 7, the measured set: ItemShotTests.swift:170: the demo page with items must have a later updatedAt than the plain one)	RI-1 alone: ItemShotTests.swift:170 first (3 line(s) in all) [app (Catalyst)]
+ItemSpanTests.testJoinedEditsChangeOnlyTheOwnerPage	RI-28	fails at ItemSpanTests.swift:105 first (3 line(s) in all)	section 5.7 RI-28	RI-28 alone: ItemSpanTests.swift:105 first (3 line(s) in all) [app (Catalyst)]
+ItemSpanTests.testScreenPathsOnBothPaths	RI-28	fails at ItemSpanTests.swift:177 first (1 line(s) in all)	section 5.7 RI-28	RI-28 alone: ItemSpanTests.swift:177 first (1 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testJoinedMoveThenAStrokeKeepsOnlyTheCopy	RI-28	fails at ItemUpdatedAtTests.swift:235 first (3 line(s) in all)	section 5.7 RI-28 (edition 7, the measured set: the joined paste or move is made on the window's page only, never on the owner page's slot, so the slot (what the stroke saves) has no item)	RI-28 alone: ItemUpdatedAtTests.swift:235 first (3 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testJoinedPasteOnAPageAnHourAheadThenAStrokeKeepsThePhoto	RI-1 RI-28	fails at ItemUpdatedAtTests.swift:257 first (2 line(s) in all)	section 5.7 RI-1; section 5.7 RI-28 (edition 7, the measured set: the joined paste or move is made on the window's page only, never on the owner page's slot, so the slot (what the stroke saves) has no item)	RI-1 alone: ItemUpdatedAtTests.swift:257 first (1 line(s) in all); RI-28 alone: ItemUpdatedAtTests.swift:261 first (1 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testJoinedPasteThenAStrokeKeepsThePhoto	RI-1 RI-28	fails at ItemUpdatedAtTests.swift:193 first (3 line(s) in all)	section 5.7 RI-1; section 5.7 RI-28 (edition 7, the measured set: the joined paste or move is made on the window's page only, never on the owner page's slot, so the slot (what the stroke saves) has no item)	RI-1 alone: ItemUpdatedAtTests.swift:193 first (1 line(s) in all); RI-28 alone: ItemUpdatedAtTests.swift:198 first (2 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testOnePagePasteOnAPageAnHourAheadThenAStrokeKeepsThePhoto	RI-1	fails at ItemUpdatedAtTests.swift:159 first (2 line(s) in all)	section 5.7 RI-1	RI-1 alone: ItemUpdatedAtTests.swift:159 first (2 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testOnePagePasteThenAStrokeKeepsThePhoto	RI-1	fails at ItemUpdatedAtTests.swift:116 first (1 line(s) in all)	section 5.7 RI-1	RI-1 alone: ItemUpdatedAtTests.swift:116 first (1 line(s) in all) [app (Catalyst)]
+ItemUpdatedAtTests.testOnePagePhotoFromADeviceBehindThenAStrokeKeepsIt	RI-2	fails at ItemUpdatedAtTests.swift:131 first (2 line(s) in all)	section 5.7 RI-2	RI-2 alone: ItemUpdatedAtTests.swift:131 first (2 line(s) in all) [app (Catalyst)]
+ItemViewWiringTests.testTheAppNeverAsksForThePhotoLibrary	RI-35	fails at ItemViewWiringTests.swift:88 first (2 line(s) in all)	section 5.7 RI-35	RI-35 alone: ItemViewWiringTests.swift:88 first (2 line(s) in all) [app (Catalyst)]
+ItemWiringTests.testNothingAsksForThePhotoLibrary	RI-35	fails at ItemWiringTests.swift:532 first (2 line(s) in all)	section 5.7 RI-35	RI-35 alone: ItemWiringTests.swift:524 first (2 line(s) in all) [app (Catalyst)]
+KitChecks: compat-span-17: d-2028-02-14.items.json is what the maker writes	RI-1	NOT REACHED on r17-q-m1's tree (KitChecks stops first, by RI-3 and RI-6); on group e's tree: a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: d-2028-02-16.cap.json is what the maker writes	RI-1	NOT REACHED on r17-q-m1's tree (KitChecks stops first, by RI-3 and RI-6); on group e's tree: a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: m1-2028-02.items.json is what the maker writes	RI-1	NOT REACHED on r17-q-m1's tree (KitChecks stops first, by RI-3 and RI-6); on group e's tree: a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: m1-2028-02.sunday-memo.json is what the maker writes	RI-1	NOT REACHED on r17-q-m1's tree (KitChecks stops first, by RI-3 and RI-6); on group e's tree: a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: m1-2028-03.future.json is what the maker writes	RI-1	NOT REACHED on r17-q-m1's tree (KitChecks stops first, by RI-3 and RI-6); on group e's tree: a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: w-2028-02-06.items-sunday.json is what the maker writes	RI-1	NOT REACHED on r17-q-m1's tree (KitChecks stops first, by RI-3 and RI-6); on group e's tree: a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+KitChecks: compat-span-17: w-2028-02-07.items.json is what the maker writes	RI-1	NOT REACHED on r17-q-m1's tree (KitChecks stops first, by RI-3 and RI-6); on group e's tree: a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+KitChecks: items: add raises updatedAt to now	RI-1	a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+KitChecks: items: on a page whose updatedAt is ahead of now, add still raises it by 1 (RI-34, 0q-54)	RI-1	a FAIL line on the group's tree	section 5.7 RI-1 (edition 7, the measured set: add raises updatedAt (2 checks) and the compat-span-17 maker writes updatedAt into 7 fixtures (their bytes differ from FIXTURES_1_7))	RI-1 alone: a FAIL line [KitChecks]
+LabelSheetTests.testASheetRefusedByUIKitComesAllTheSame	RI-74 RI-75	fails at LabelSheetTests.swift:51 first (1 line(s) in all)	section 5.7 RI-74 (the fix round before D1: a sheet that never came up is never asked for again and never let go); section 5.7 RI-75 (the fix round before D1: the ring of a chosen item is drawn while the label sheet is up (the controller does not say that a sheet is on the screen))	RI-74 alone: LabelSheetTests.swift:51 first (1 line(s) in all) [app (simulator)]; RI-75 alone: LabelSheetTests.swift:51 first (1 line(s) in all) [app (simulator)]
+LabelSheetTests.testAfterTheMenuHasGoneTheSheetComesAtOnce	RI-75	fails at LabelSheetTests.swift:92 first (4 line(s) in all)	section 5.7 RI-75 (the fix round before D1: the ring of a chosen item is drawn while the label sheet is up (the controller does not say that a sheet is on the screen))	RI-75 alone: LabelSheetTests.swift:92 first (4 line(s) in all) [app (simulator)]
+LabelSheetTests.testNoColoursNameIsBroken	RI-85	fails at LabelSheetTests.swift:185 first (83 line(s) in all)	section 5.7 RI-85 (the fix round before D1: the colours of the label sheet are 64 pt wide at every text size: their names are broken)	RI-85 on its group's tree: LabelSheetTests.swift:185 first (83 line(s) in all) [app (simulator)]
+LabelSheetTests.testNoSizesNameIsBroken	RI-86	fails at LabelSheetTests.swift:314 first (7 line(s) in all)	section 5.7 RI-86 (the fix round before D1: the letters of a size button shrink to 70 % at most: 「Grande」 does not fit in one line at AX5)	RI-86 on its group's tree: LabelSheetTests.swift:314 first (7 line(s) in all) [app (simulator)]
+LabelSheetTests.testTheLabelSheetComesHoweverTheMenuCloses	RI-74 RI-75	fails at LabelSheetTests.swift:72 first (4 line(s) in all)	section 5.7 RI-74 (the fix round before D1: a sheet that never came up is never asked for again and never let go); section 5.7 RI-75 (the fix round before D1: the ring of a chosen item is drawn while the label sheet is up (the controller does not say that a sheet is on the screen))	RI-74 alone: LabelSheetTests.swift:72 first (4 line(s) in all) [app (simulator)]; RI-75 alone: LabelSheetTests.swift:72 first (4 line(s) in all) [app (simulator)]
+PaperItemDragControllerTests.testADotOfALetterOverAnItemStays	RI-46	fails at PaperItemDragControllerTests.swift:682 first (1 line(s) in all)	section 5.7 RI-46	RI-46 alone: PaperItemDragControllerTests.swift:583 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testAPasteThatIsRefusedKeepsNothing	RI-83	fails at PaperItemDragControllerTests.swift:1137 first (4 line(s) in all)	section 5.7 RI-83 (the fix round before D1: a photo that was refused because the page changed is kept, and goes to iCloud)	RI-83 alone: PaperItemDragControllerTests.swift:1137 first (4 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testAPressDuringAnImportSaysSoAndNoPasteIsLost	RI-73	fails at PaperItemDragControllerTests.swift:1101 first (3 line(s) in all)	section 5.7 RI-73 (the fix round before D1: a press of the paste button during an import opens the menu again)	RI-73 alone: PaperItemDragControllerTests.swift:1031 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testASheetTakenAwayWithTheMenuComesAgain	RI-74 RI-75	fails at PaperItemDragControllerTests.swift:1363 first (2 line(s) in all)	section 5.7 RI-74 (the fix round before D1: a sheet that never came up is never asked for again and never let go); section 5.7 RI-75 (the fix round before D1: the ring of a chosen item is drawn while the label sheet is up (the controller does not say that a sheet is on the screen))	RI-74 alone: PaperItemDragControllerTests.swift:1175 first (2 line(s) in all) [app (Catalyst)]; RI-75 alone: PaperItemDragControllerTests.swift:1175 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testASheetThatNeverComesUpIsLetGo	RI-74	fails at PaperItemDragControllerTests.swift:1328 first (6 line(s) in all)	section 5.7 RI-74 (the fix round before D1: a sheet that never came up is never asked for again and never let go)	RI-74 alone: PaperItemDragControllerTests.swift:1140 first (6 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testAShortStrokeOverAnItemStaysAndOpensNothing	RI-46	fails at PaperItemDragControllerTests.swift:664 first (3 line(s) in all)	section 5.7 RI-46	RI-46 alone: PaperItemDragControllerTests.swift:565 first (3 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testATapThatOpensAnItemOnTheDayPageLeavesNoDot	RI-44	fails at PaperItemDragControllerTests.swift:639 first (3 line(s) in all)	section 5.7 RI-44	RI-44 alone: PaperItemDragControllerTests.swift:540 first (3 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testATapThatOpensAnItemTakesItsDotAwayAtOnce	RI-44	fails at PaperItemDragControllerTests.swift:652 first (2 line(s) in all)	section 5.7 RI-44	RI-44 alone: PaperItemDragControllerTests.swift:553 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testATapThatWaitsOpensNothingAfterThePersonWentOn	RI-44	fails at PaperItemDragControllerTests.swift:827 first (7 line(s) in all)	section 5.7 RI-44	RI-44 alone: PaperItemDragControllerTests.swift:728 first (7 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testATapWaitsForLateInkButNotForEver	RI-44	fails at PaperItemDragControllerTests.swift:719 first (1 line(s) in all)	section 5.7 RI-44	RI-44 alone: PaperItemDragControllerTests.swift:620 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testEveryTapTakesItsOwnDot	RI-44	fails at PaperItemDragControllerTests.swift:856 first (6 line(s) in all)	section 5.7 RI-44	RI-44 alone: PaperItemDragControllerTests.swift:757 first (6 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testInkAfterTheItemMakesUndoTheInks	RI-26	fails at PaperItemDragControllerTests.swift:472 first (2 line(s) in all)	section 5.7 RI-26	RI-26 alone: PaperItemDragControllerTests.swift:373 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testInkOfAClockThatWasAheadIsOld	RI-44	fails at PaperItemDragControllerTests.swift:808 first (1 line(s) in all)	section 5.7 RI-44	RI-44 alone: PaperItemDragControllerTests.swift:709 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testNoMenuForAnItemThatIsNotSeen	RI-82	fails at PaperItemDragControllerTests.swift:298 first (7 line(s) in all)	section 5.7 RI-82 (the fix round before D1: the menu and the selection of an item stay when the paper has carried it off the screen)	RI-82 alone: PaperItemDragControllerTests.swift:298 first (7 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testReadOnlyLiftsNothingAndAsksForThePurchase	RI-17	fails at PaperItemDragControllerTests.swift:965 first (2 line(s) in all)	section 5.7 RI-17	RI-17 alone: PaperItemDragControllerTests.swift:866 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testSmallWritingNearTheTapStays	RI-44 RI-46 RI-47	fails at PaperItemDragControllerTests.swift:752 first (5 line(s) in all)	section 5.7 RI-44; section 5.7 RI-46; section 5.7 RI-47	RI-44 alone: PaperItemDragControllerTests.swift:658 first (4 line(s) in all); RI-46 alone: PaperItemDragControllerTests.swift:653 first (1 line(s) in all); RI-47 alone: PaperItemDragControllerTests.swift:658 first (4 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheBottomSignStandsAboveTheNotice	RI-84	fails at PaperItemDragControllerTests.swift:1228 first (2 line(s) in all)	section 5.7 RI-84 (the fix round before D1: the sign at the bottom stands 48 pt over the notice there, however high that one is)	RI-84 alone: PaperItemDragControllerTests.swift:1228 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheDotAfterASlowStrokeIsWriting	RI-46	fails at PaperItemDragControllerTests.swift:793 first (1 line(s) in all)	section 5.7 RI-46	RI-46 alone: PaperItemDragControllerTests.swift:694 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheLiftedItemsOldPlaceIsKnown	RI-48	fails at PaperItemDragControllerTests.swift:935 first (2 line(s) in all)	section 5.7 RI-48	RI-48 alone: PaperItemDragControllerTests.swift:836 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheMenuGoesAfterTenSeconds	RI-81	fails at PaperItemDragControllerTests.swift:269 first (2 line(s) in all)	section 5.7 RI-81 (the fix round before D1: the menu of an item stays after the 10 s of its selection)	RI-81 alone: PaperItemDragControllerTests.swift:269 first (2 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testThePickersOwnWaitCounts	RI-73	fails at PaperItemDragControllerTests.swift:1073 first (1 line(s) in all)	section 5.7 RI-73 (the fix round before D1: a press of the paste button during an import opens the menu again)	RI-73 alone: PaperItemDragControllerTests.swift:1003 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheRingWaitsUntilTheSheetHasGone	RI-75	fails at PaperItemDragControllerTests.swift:1395 first (3 line(s) in all)	section 5.7 RI-75 (the fix round before D1: the ring of a chosen item is drawn while the label sheet is up (the controller does not say that a sheet is on the screen))	RI-75 alone: PaperItemDragControllerTests.swift:1207 first (3 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheSignGoesToTheBottomWhenItsPlaceIsNotSeen	RI-73	fails at PaperItemDragControllerTests.swift:1247 first (1 line(s) in all)	section 5.7 RI-73 (the fix round before D1: a press of the paste button during an import opens the menu again)	RI-73 alone: PaperItemDragControllerTests.swift:1059 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheTapsAndTheCanvasClosures	RI-19 RI-45	fails at PaperItemDragControllerTests.swift:569 first (1 line(s) in all)	section 5.7 RI-19 (edition 7, the measured set: PaperItemDragControllerTests.swift:470: the screen's tapLeavesPage closure calls ItemHit.leavesPage (the closure's text is unchanged, its answer is not)); section 5.7 RI-45	RI-19 alone: PaperItemDragControllerTests.swift:470 first (1 line(s) in all); RI-45 alone: PaperItemDragControllerTests.swift:480 first (1 line(s) in all) [app (Catalyst)]
+PaperItemDragControllerTests.testTheTapsDotKeepsTheItemsUndo	RI-26	fails at PaperItemDragControllerTests.swift:914 first (1 line(s) in all)	section 5.7 RI-26	RI-26 alone: PaperItemDragControllerTests.swift:815 first (1 line(s) in all) [app (Catalyst)]
+PaperItemTests.testAStrokeWrittenAfterAPasteKeepsTheItem	RI-1	fails at PaperItemTests.swift:554 first (1 line(s) in all)	section 5.7 RI-1	RI-1 alone: PaperItemTests.swift:554 first (1 line(s) in all) [Kit (swift test)]
+PaperItemTests.testAddRaisesUpdatedAt	RI-1	fails at PaperItemTests.swift:236 first (2 line(s) in all)	section 5.7 RI-1	RI-1 alone: PaperItemTests.swift:236 first (2 line(s) in all) [Kit (swift test)]
+PaperItemTests.testAddRaisesUpdatedAtByOneOnAPageAheadOfTheClock	RI-1	fails at PaperItemTests.swift:243 first (2 line(s) in all)	section 5.7 RI-1	RI-1 alone: PaperItemTests.swift:243 first (2 line(s) in all) [Kit (swift test)]
+PaperItemTests.testMP3ALateClockLosesNoItem	RI-1	fails at PaperItemTests.swift:481 first (8 line(s) in all)	section 5.7 RI-1	RI-1 alone: PaperItemTests.swift:481 first (8 line(s) in all) [Kit (swift test)]
