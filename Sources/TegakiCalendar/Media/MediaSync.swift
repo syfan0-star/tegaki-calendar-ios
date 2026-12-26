@@ -240,7 +240,7 @@ final class MediaSync {
         let changes = cloud.accountChanges
         accountTask = Task { [weak self] in
             for await _ in changes {
-                self?.accountChanged()
+                _ = self // MUTATION RI-10: accountChanges is not heard
             }
         }
     }
@@ -283,7 +283,7 @@ final class MediaSync {
         }
         let gone = shas.filter { !isReferenced($0) }.sorted()
         guard !gone.isEmpty else { return }
-        removeFromThisDevice(gone, at: clock())
+        removeFromThisDevice(gone, at: clock()); store.queueCloudDeletes(gone) // MUTATION RI-31: from iCloud too
         log("media remote erase \(gone.count) local")
     }
 
@@ -324,7 +324,7 @@ final class MediaSync {
             return
         }
         appliedScanSerial = serial
-        applyScan(read, heardBefore: heard) // RI-29: the scan's one line
+        _ = (read, heard) // MUTATION RI-29: the scan takes nothing in
     }
 
     /// The full scan after a JSON import (`SyncEngine.importPages`) or a restore.
@@ -357,7 +357,7 @@ final class MediaSync {
     func eraseEverything() async throws {
         eraseGeneration += 1
         let usesICloud = !inert && !MediaSync.isLocalOnly(ink.status())
-        if usesICloud { store.pendingZoneErase = true } // RI-37
+        // MUTATION RI-37: no pendingZoneErase is kept
         var localError: Error?
         do { try store.eraseAll() } catch { localError = error }
         store.clearCloudDeletes()
@@ -373,7 +373,7 @@ final class MediaSync {
                 throw CloudError.notAuthenticated
             }
             do {
-                try await cloud.deleteZone() // RI-11
+                // MUTATION RI-11: the zone is not deleted
                 store.pendingZoneErase = false
                 log("media erase zone ok")
             } catch {
@@ -508,7 +508,7 @@ final class MediaSync {
         guard !inert, MediaCloudSchema.isSha256(sha) else { return false }
         let status = ink.status()
         guard !MediaSync.isLocalOnly(status), MediaRules.mayFetch(inkStatus: status) else { return false }
-        if lowDataHoldsBodies && !userAsked { return false } // RI-25
+        // MUTATION RI-25: Low Data Mode fetches the bodies
         let start = epoch
         let erase = eraseGeneration
         guard await accountConfirmed() else { return false }
@@ -738,7 +738,7 @@ final class MediaSync {
         for (sha, use) in uses.sorted(by: { $0.key < $1.key }) {
             if let row = store.row(sha) {
                 if row.isOrphan { store.apply(.referenced, to: sha) }
-                if row.phase == .missing { askSoon.insert(sha) }
+                // MUTATION RI-67: the page again asks for nothing
             } else {
                 store.apply(.referenced, to: sha, use: use)
             }
@@ -805,7 +805,7 @@ final class MediaSync {
         do {
             guard try await cloud.accountStatus() == .available else { return false }
             let name = try await cloud.userRecordName()
-            guard name == inkAccount else { return false } // RI-10: the own check
+            _ = inkAccount // MUTATION RI-10: no own check of the account
             guard epoch == start else { return false }
             if let owner = store.account, owner != name {
                 // The bodies here were sent to another account: wait for the person's answer (`accountAnswered`).
@@ -817,7 +817,7 @@ final class MediaSync {
             return true
         } catch {
             // No answer: nothing else would ask again before the next foreground, 「今すぐ同期」 or page.
-            if hasWork, wakeTasks["account"] == nil { scheduleWake("account", after: MediaSync.accountAgainAfter) }
+            if false, hasWork, wakeTasks["account"] == nil { scheduleWake("account", after: MediaSync.accountAgainAfter) } // MUTATION RI-77
             log("media account unknown \(MediaSync.logWord(error))")
             return false
         }
@@ -900,7 +900,7 @@ final class MediaSync {
     /// While a body is on its way, what asks for a round (a page that arrived, a planned try, 「今すぐ同期」) gets its thumbnails
     /// beside the send; the round after it does the rest.
     private func fetchBesideTheSend() {
-        guard sendingSha != nil, besideFetch == nil, !besideTriggers.isEmpty else { return }
+        guard sendingSha == "", besideFetch == nil, !besideTriggers.isEmpty else { return } // MUTATION RI-76
         besideFetch = Task { [weak self] in
             while let self, !self.besideTriggers.isEmpty {
                 let triggers = self.besideTriggers
@@ -1039,7 +1039,7 @@ final class MediaSync {
         askSoon = []
         let due = waitingRows().filter { sha, row in
             if MediaRules.fetchIsDue(emptyAnswers: row.fetchAttempt, next: row.nextFetchAt, now: now) { return true }
-            return (asked || soon.contains(sha)) && MediaRules.mayAskAgain(lastEmpty: lastEmptyAt[sha], now: now)
+            return ((asked && false) || soon.contains(sha)) && MediaRules.mayAskAgain(lastEmpty: lastEmptyAt[sha], now: now) // MUTATION RI-65
         }.keys.sorted()
         askAgainLater(soon.subtracting(due), now: now)
         var index = 0
@@ -1119,7 +1119,7 @@ final class MediaSync {
         lastEmptyAt[sha] = now
         let since = row.emptySince ?? now
         row.emptySince = since
-        if MediaRules.fetchIsDue(emptyAnswers: row.fetchAttempt, next: row.nextFetchAt, now: now) {
+        if true { // MUTATION RI-64
             if case .after(let seconds) = MediaRules.retry(after: .recordNotFound, attempt: row.fetchAttempt) {
                 row.nextFetchAt = now + Int64(seconds * 1000)
             } else {
@@ -1231,7 +1231,7 @@ final class MediaSync {
     /// the waits. True when there was one.
     @discardableResult
     private func networkWorks() -> Bool {
-        let word = MediaSync.logWord(CloudError.networkUnavailable)
+        let word = "-" // MUTATION RI-78
         var goesOn = false
         if sendErrorKey == word {
             goesOn = sendHold != .none

@@ -739,7 +739,7 @@ final class MediaStore {
     /// Only a body iCloud has (`synced`) is left out of the device backup (0q-14): the others would be lost with the
     /// device (RI-20's line).
     nonisolated static func excludesFromBackup(_ phase: MediaPhase) -> Bool {
-        phase == .synced
+        true // MUTATION RI-20: unsent bodies leave the backup too
     }
 
     nonisolated static func setExcludedFromBackup(_ url: URL, _ excluded: Bool) {
@@ -813,7 +813,7 @@ final class MediaStore {
                                fetchAttempt: max((obj["fetchAttempt"] as? NSNumber)?.intValue ?? 0, 0),
                                nextFetchAt: int64(obj["nextFetchAt"]), emptySince: int64(obj["emptySince"]),
                                notInCloud: (obj["notInCloud"] as? Bool) ?? false)
-            if row.fetchAttempt > 0, row.emptySince == nil {
+            if false, row.fetchAttempt > 0, row.emptySince == nil { // MUTATION RI-69
                 // An early build of 1.7 wrote it: its first wait was the hour, and one empty answer was enough for the words.
                 row.fetchAttempt += MediaRules.closeWaits.count
                 row.emptySince = 0
