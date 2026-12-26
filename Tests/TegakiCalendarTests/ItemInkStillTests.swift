@@ -556,6 +556,25 @@ final class ItemInkStillTests: XCTestCase {
         }
     }
 
+    /// A page erased on another device while the joined pages showed it (the one page kept what it had last), read again from the
+    /// empty file when the one page comes back: the next stroke is alone, no item is back. With ink and with items only.
+    func testAPageErasedWhileTheOnePageWasAwayStaysEmpty() async throws {
+        for count in [0, 9] {
+            let s = try await open(week(count, items: [photo(1), photo(2, x: 420)]), joined: false)
+            bed.engine.onRemoteDelete = nil // the joined pages take it, not the one page
+            bed.db.simulateRemoteDelete(w1116)
+            await bed.engine.syncNow()
+            s.paths.onePage.open(bed.engine.load(w1116))
+            await s.make()
+            XCTAssertEqual(s.items, [], "\(count)")
+            await s.write(300, 1_500)
+            XCTAssertEqual(s.items, [], "\(count)")
+            s.save()
+            XCTAssertEqual(stored().items, [], "\(count)")
+            XCTAssertEqual(stored().strokes, 1, "\(count)")
+        }
+    }
+
     /// The one page: the week start switched under a page whose canvas is behind makes a canvas anew from the page the old one had;
     /// a stroke on it keeps the items. A page left and opened again is given whole.
     func testAnotherCanvasOfTheSamePageKeepsTheItems() async throws {

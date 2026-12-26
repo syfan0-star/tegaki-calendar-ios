@@ -100,9 +100,10 @@ final class OnePageSession: ObservableObject {
     }
 
     /// 1.7: the page becomes `next` by something outside the canvas (an item operation, iCloud, the same page read again); the
-    /// canvas is given `next` too only when its ink differs from what the canvas has.
+    /// canvas is given `next` too only when its ink differs from what the canvas has, or when `next` knows nothing of an item the
+    /// canvas's page has (the page was erased on another device while the joined pages showed it): the next stroke would bring it back.
     private func setFromOutside(_ next: InkPage) {
-        if next.hasSameInk(as: canvasPage) {
+        if next.knowsItems(of: canvasPage), next.hasSameInk(as: canvasPage) {
             canvasIsBehind = canvasIsBehind || next != canvasPage
         } else {
             canvasIsBehind = canvasIsBehind || next.unknownStrokes != slot.page.unknownStrokes

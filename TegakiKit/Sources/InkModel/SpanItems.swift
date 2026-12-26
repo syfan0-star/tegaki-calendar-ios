@@ -22,6 +22,13 @@ extension InkPage {
         return live == other.liveStrokeCount
     }
 
+    /// Whether this page knows every item and tombstone `canvas` has: an item here too, or its tombstone. A page emptied without
+    /// tombstones (「全て消す」 on another device) does not, and a canvas that kept its page would bring those items back.
+    public func knowsItems(of canvas: InkPage) -> Bool {
+        canvas.deleted.keys.allSatisfy { deleted[$0] != nil } &&
+            canvas.unknownStrokes.keys.allSatisfy { unknownStrokes[$0] != nil || deleted[$0] != nil }
+    }
+
     /// This page and what the canvas made of an older state of it: `InkPage.merge` of the two (for pages as they are read: their
     /// ids and times are valid), without comparing the points of the strokes both have — a merge does, 2,000 strokes at every
     /// stroke written. `moreInk`: the union's ink is not the canvas's; a stroke came or went here meanwhile.
@@ -74,9 +81,7 @@ extension SpanVirtualPage {
         guard let canvas, canvas.pageId == pageId, canvas.pageIds == pageIds else { return self }
         let has = canvas.ledgerPage
         guard has.unknownStrokes != ledgerPage.unknownStrokes || has.deleted != ledgerPage.deleted else { return self }
-        guard has.deleted.keys.allSatisfy({ ledgerPage.deleted[$0] != nil }),
-              has.unknownStrokes.keys.allSatisfy({ ledgerPage.unknownStrokes[$0] != nil || ledgerPage.deleted[$0] != nil }),
-              ledgerPage.hasSameInk(as: has) else { return self }
+        guard ledgerPage.knowsItems(of: has), ledgerPage.hasSameInk(as: has) else { return self }
         var page = ledgerPage
         page.unknownStrokes = has.unknownStrokes
         page.deleted = has.deleted
