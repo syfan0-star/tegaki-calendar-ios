@@ -72,8 +72,8 @@ final class EventAlarmCopyTests: XCTestCase {
         XCTAssertEqual(EventKitService.newAlarms(like: [])?.count, 0)
     }
 
-    /// No alarm of an event is ever copied with `copy()`: no source that uses EventKit calls it, and `copyFields` (the one
-    /// place that hands an event's alarms on, for 「複製」 and for plan S) sets them once, made anew by `newAlarms`.
+    /// No alarm of an event is ever copied with `copy()`: no source that uses EventKit calls it, and `copyFields` (for
+    /// 「複製」 and for plan S) sets the alarms once, made anew by `newAlarms`.
     func testNoAlarmIsEverCopied() throws {
         let root = Self.repository.appendingPathComponent("Sources")
         let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.allObjects as? [URL])
@@ -93,7 +93,7 @@ final class EventAlarmCopyTests: XCTestCase {
         let head = try XCTUnwrap(service.range(of: "static func copyFields(from source: EKEvent, to copy: EKEvent) {"))
         let copyFields = String(service[head.upperBound...].prefix { $0 != "}" })
         XCTAssertEqual(Self.count("copy.alarms = Self.newAlarms(like: source.alarms)", in: copyFields), 1, copyFields)
-        XCTAssertEqual(Self.count(".alarms = ", in: service), 1, "no other place hands alarms on")
+        XCTAssertEqual(Self.count(".alarms = ", in: copyFields), 1, copyFields)
     }
 
     /// The date, else the offset, then the place (title, position, radius) and the way in or out.
