@@ -6,7 +6,8 @@ import XCTest
 // 1.7: the finger's move of one occurrence of a repeating event. EventKit makes it an item of its own then (measured, iOS 27.2 and
 // 27.3): its layout id has another `calendarItemIdentifier` and the same occurrence. The id a move returned was the old one,
 // so no reading found it, and 「取り消す」 answered 「ほかの所で予定が変わっていたため、変更しませんでした」.
-// The mutations it must notice: MO-1 (`move` answers the old item's id), MO-2 (the undo frame's facts keep the old item).
+// The mutations it must notice: MO-1 (`move` answers the old item's id), MO-2 (the undo frame's facts keep the old item),
+// MO-3 (an edit of the same series leaves the slot).
 
 /// The store as EventKit keeps it: a moved occurrence is found under its own item's id alone.
 @MainActor
@@ -94,6 +95,22 @@ final class EventMovedOccurrenceTests: XCTestCase {
             XCTAssertEqual(model.store[id]?.start, before.start)
             XCTAssertEqual(model.store[id]?.end, before.end)
             XCTAssertNil(controller.undoFrame)
+        }
+    }
+
+    /// Another occurrence of the same series saved or deleted in the sheet drops the slot, as in 1.6.1 (MO-3): 「以降すべて」 may
+    /// have changed the moved one too. An event of another series keeps it.
+    func testAnEditOfTheSameSeriesDropsTheSlot() throws {
+        for (edited, dropped) in [("weekly", true), ("own-weekly", true), ("other", false)] {
+            let model = DetachingModel()
+            let controller = EventDragController(model: model, clock: EventDragFakeClock(), haptics: EventDragFakeHaptics(),
+                                                 announcer: EventDragFakeAnnouncer(), calendar: EventDragFixture.calendar, words: LayoutWords.of(.ja))
+            model.store[lifted.layoutId] = lifted
+            XCTAssertTrue(controller.perform(.later, eventId: lifted.layoutId))
+            controller.answerRecurring(thisEvent: true)
+            XCTAssertEqual(try XCTUnwrap(controller.undoFrame).written.calendarItemIdentifier, "own-weekly")
+            controller.eventEdited(eventId: EventDragFixture.id(edited, EventDragFixture.at(15, 540)))
+            XCTAssertEqual(controller.undoFrame == nil, dropped, edited)
         }
     }
 
