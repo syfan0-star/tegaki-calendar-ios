@@ -446,6 +446,17 @@ enum PaperItemDrawing {
                            words: nil, unit: unit)
     }
 
+    /// Where the mark and the words of `shown` are drawn (lu), with a little room around them.
+    static func placeholderBox(_ shown: Placeholder) -> CGRect {
+        // The cloud, the widest mark, is less than twice as wide as it is high.
+        var box = shown.mark.insetBy(dx: -shown.mark.width / 2, dy: -2)
+        if let words = shown.words {
+            let free = shown.line.width - PaperText.width(of: words, font: Placeholder.font)
+            box = box.union(shown.line.insetBy(dx: max(0, free / 2 - 2), dy: -2))
+        }
+        return CGRect(x: box.minX * shown.unit, y: box.minY * shown.unit, width: box.width * shown.unit, height: box.height * shown.unit)
+    }
+
     /// A photo or a PDF whose picture is not here: the paper's colour, a 1 lu dashed frame (#e6e2da), and in the grey the mark and
     /// the words of `placeholder`.
     static func drawPlaceholder(_ kind: PaperItemKind, status: PaperItemImageStatus, in rect: CGRect, ctx: CGContext, zoom: CGFloat? = nil) {
@@ -794,7 +805,8 @@ final class PaperItemsStage {
 /// the screen's scale (`contentsScale`), so the order of all items is one list. Those two make a backing store, so their
 /// layer is only the part of the item over the view's window (the view clips to its bounds, the window, anyway): at a high
 /// zoom a full-width label would otherwise ask for a picture of its whole frame × zoom × the screen's scale (hundreds of
-/// MB, or more than the GPU's largest texture). `drawOffset` is where the whole item starts in the layer.
+/// MB, or more than the GPU's largest texture). `drawOffset` is where the whole item starts in the layer. A frame that is
+/// big all the same is drawn in pieces (`frameParts`): thirty of them would take a picture of the window each.
 final class PaperItemLayer: CALayer {
     /// What a photo's or a PDF's layer shows.
     enum Picture {
@@ -825,6 +837,9 @@ final class PaperItemLayer: CALayer {
     private let pictureLayer = CALayer()
     private var badgeLayer: PaperItemBadgeLayer?
     private var picture: CGImage?
+    /// The frame of a picture that is not here, while it shows: its pieces, and under them the paper's colour (`frameParts`).
+    private var frameLayers: [PaperItemFrameLayer] = []
+    private var frameFace: CALayer?
 
     /// The picture this layer shows (nil: none), for the tests.
     var shownImage: CGImage? {
@@ -928,11 +943,12 @@ final class PaperItemLayer: CALayer {
         mode = next
         isHidden = next == .hidden
         applyMode(scale: scale)
+        if modeChanged, next != .label {
+            contents = nil
+        }
         if next.drawsItself, changed || modeChanged {
             setNeedsDisplay()
-        }
-        if modeChanged, !next.drawsItself {
-            contents = nil
+            frameLayers.forEach { $0.setNeedsDisplay() }
         }
     }
 
@@ -942,20 +958,87 @@ final class PaperItemLayer: CALayer {
         pictureLayer.contents = image
     }
 
-    /// Only a label and a frame have a picture of their own: a photo's layer makes no backing store (its picture is the child
-    /// layer's `contents`).
+    /// Only a label has a picture of its own: a photo's layer makes no backing store (its picture is the child layer's
+    /// `contents`), nor does a frame's (its pieces do).
     override func display() {
-        guard mode.drawsItself else {
+        guard mode == .label else {
             contents = nil
             return
         }
         super.display()
     }
 
+    /// A frame up to this many pixels is one piece (1 MB: a photo's on an overview, or a small one's).
+    static let wholeFramePixels: CGFloat = 512 * 512
+
+    /// The pieces the frame of a picture that is not here is drawn in, on the pixels one picture of this layer (`size`, whole
+    /// pixels) would have: a big one has its four sides and the place of the mark and the words (`parts`, the lowest first), and
+    /// between them nothing but the paper's colour (`face`).
+    private func frameParts(_ placement: PaperItemPlacement, status: PaperItemImageStatus, size: CGSize, scale: CGFloat) -> (face: CGRect, parts: [CGRect]) {
+        let whole = CGRect(origin: .zero, size: size)
+        let rect = CGRect(origin: .zero, size: placement.rect.size), line = rect.insetBy(dx: 1, dy: 1)
+        guard size.width * size.height * scale * scale > Self.wholeFramePixels, line.width * zoom * scale > 8, line.height * zoom * scale > 8 else {
+            return (.zero, [whole])
+        }
+        /// The whole pixels of the picture `place` (lu) lies in and `more` on each side: the pieces lie over each other where both
+        /// are the same, and the colour stays off the line, whose outer edge lets the paper through.
+        func part(_ place: CGRect, more: CGFloat) -> CGRect {
+            let pixels = CGRect(x: drawOffset.x + place.minX * zoom, y: drawOffset.y + place.minY * zoom, width: place.width * zoom, height: place.height * zoom)
+                .applying(CGAffineTransform(scaleX: scale, y: scale)).insetBy(dx: -more, dy: -more).integral
+            return pixels.applying(CGAffineTransform(scaleX: 1 / scale, y: 1 / scale)).intersection(whole)
+        }
+        let box = PaperItemDrawing.placeholderBox(PaperItemDrawing.placeholder(placement.item.kind, status: status, in: rect, zoom: zoom))
+        let parts = [CGRect(x: rect.minX, y: line.minY, width: 1, height: line.height), CGRect(x: line.maxX, y: line.minY, width: 1, height: line.height),
+                     CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: 1), CGRect(x: rect.minX, y: line.maxY, width: rect.width, height: 1), box]
+        return (part(line, more: -1), parts.map { part($0, more: 2) }.filter { !$0.isEmpty })
+    }
+
+    private func showFrame(_ placement: PaperItemPlacement, status: PaperItemImageStatus, scale: CGFloat) {
+        // A layer's picture has whole pixels and is fitted to the layer: the pieces are fitted as one picture would be.
+        let size = CGSize(width: (bounds.width * scale).rounded() / scale, height: (bounds.height * scale).rounded() / scale)
+        let fit = CGAffineTransform(scaleX: bounds.width / max(size.width, 1 / scale), y: bounds.height / max(size.height, 1 / scale))
+        let (face, parts) = frameParts(placement, status: status, size: size, scale: scale)
+        if face.isEmpty {
+            frameFace?.removeFromSuperlayer()
+            frameFace = nil
+        } else {
+            let layer = frameFace ?? CALayer()
+            if frameFace == nil {
+                layer.actions = PaperItemLayerActions.none
+                layer.backgroundColor = PaperPalette.paper.cgColor
+                insertSublayer(layer, at: 0)
+                frameFace = layer
+            }
+            let place = face.applying(fit)
+            if layer.frame != place { layer.frame = place }
+        }
+        while frameLayers.count > parts.count { frameLayers.removeLast().removeFromSuperlayer() }
+        while frameLayers.count < parts.count {
+            let piece = PaperItemFrameLayer(of: self)
+            addSublayer(piece)
+            frameLayers.append(piece)
+        }
+        for (piece, part) in zip(frameLayers, parts) {
+            piece.contentsScale = scale
+            piece.part = part
+            piece.above = bounds.height - size.height
+            let place = part.applying(fit)
+            if piece.frame != place { piece.frame = place }
+        }
+    }
+
+    private func hideFrame() {
+        frameFace?.removeFromSuperlayer()
+        frameFace = nil
+        frameLayers.forEach { $0.removeFromSuperlayer() }
+        frameLayers = []
+    }
+
     private func applyMode(scale: CGFloat) {
         guard let placement else { return }
         let z = zoom
         let corner = PaperItemStyle.corner * z
+        if case .placeholder(let status) = mode { showFrame(placement, status: status, scale: scale) } else { hideFrame() }
         switch mode {
         case .hidden:
             pictureLayer.removeFromSuperlayer()
@@ -1032,6 +1115,34 @@ final class PaperItemLayer: CALayer {
             }
             ctx.restoreGState()
         }
+    }
+}
+
+/// A piece of the frame of a picture that is not here (`PaperItemLayer.frameParts`): what the item's layer draws there.
+private final class PaperItemFrameLayer: CALayer {
+    private weak var item: PaperItemLayer?
+    /// The part of the frame's picture this piece is, and how much the picture lies above its pixels: a layer draws up from its
+    /// lower edge, and the pixels may end a little below it.
+    var part: CGRect = .zero
+    var above: CGFloat = 0
+
+    init(of item: PaperItemLayer) {
+        self.item = item
+        super.init()
+        actions = PaperItemLayerActions.none
+    }
+
+    override init(layer: Any) {
+        super.init(layer: layer)
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    override func draw(in ctx: CGContext) {
+        ctx.translateBy(x: -part.minX, y: bounds.height - part.height - above - part.minY)
+        item?.draw(in: ctx)
     }
 }
 
