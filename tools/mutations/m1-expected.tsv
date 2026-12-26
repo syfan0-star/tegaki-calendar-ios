@@ -3,9 +3,9 @@
 # Written 2026-12-26 JST from local runs only; the run decides.
 #
 # Base: r17 7b73a271 (D1; its full run 51867898238 is green: 2,061 unit tests in 172 classes, 1,663 of them in the 142
-# classes of the quick lane, 412 Kit tests, KitChecks 43,506 checks). This branch is the base and two commits: (1) the
-# 26 patches of group b (27 lines in 6 files, each replaced by one line of its own), (2) this table. Nothing else
-# differs from the base; build.yml is the base's.
+# classes of the quick lane, 412 Kit tests, KitChecks 43,506 checks). This branch is the base and three commits: (1)
+# the 26 patches of group b (27 lines in 6 files, each replaced by one line of its own), (2) this table, (3) this head
+# put right (no row changed). Nothing else differs from the base; build.yml is the base's.
 #
 # Rows: 66, one per test.
 # The app's side: 66 different tests of the app must fail: ItemPreviewTests 1, MediaCloudWiringTests 2,
@@ -15,6 +15,9 @@
 # test 412 tests and 0 failures.
 #
 # Rows that cannot be reached on this branch's tree: none.
+# Mutations with no test of their own on this tree: RI-9, RI-27, RI-31, RI-37, RI-38, RI-64 to RI-67, RI-69 and RI-76
+# to RI-78. Every test of theirs is failed by another mutation of this branch too, so a red test does not tell which
+# one was seen; the proof of each is its single run (the fifth column).
 #
 # Steps expected to go red (build.yml, job "Build and test (iOS Simulator)"):
 # - "Run unit tests on the simulator": red (exit 65), and with it the job. The steps after it are skipped, but for
