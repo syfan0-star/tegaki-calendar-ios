@@ -39,14 +39,14 @@ final class PaperItemFrameTests: XCTestCase {
         return (layer.sublayers ?? []).reduce(own) { $0 + pixels($1) }
     }
 
-    private func bitmap(_ size: CGSize, _ draw: (CGContext) -> Void) throws -> [UInt8] {
+    private func bitmap(_ size: CGSize, _ draw: (CGContext) -> Void) throws -> Data {
         let width = Int((size.width * scale).rounded()), height = Int((size.height * scale).rounded())
         let context = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
                                               space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         context.translateBy(x: 0, y: CGFloat(height))
         context.scaleBy(x: scale, y: -scale)
         draw(context)
-        return [UInt8](UnsafeRawBufferPointer(start: context.data, count: width * height * 4))
+        return Data(bytes: try XCTUnwrap(context.data), count: width * height * 4)
     }
 
     /// The layer with its pieces, and the frame drawn at once, must be the same picture.
@@ -65,8 +65,10 @@ final class PaperItemFrameTests: XCTestCase {
             }
         }
         let one = try bitmap(layer.bounds.size) { layer.draw(in: $0) }
-        XCTAssertEqual(zip(pieces, one).filter { $0 != $1 }.count, 0, words, file: file, line: line)
-        XCTAssertGreaterThan(Set(one).count, 5, "nothing is drawn: \(words)", file: file, line: line)
+        // As whole blocks of memory: byte by byte in a loop this took over a minute.
+        XCTAssertTrue(pieces == one, words, file: file, line: line)
+        let values = one.withUnsafeBytes { bytes in (0...255).filter { memchr(bytes.baseAddress!, Int32($0), bytes.count) != nil }.count }
+        XCTAssertGreaterThan(values, 5, "nothing is drawn: \(words)", file: file, line: line)
     }
 
     func testABigFrameTakesLittleMemory() {
