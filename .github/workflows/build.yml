@@ -203,15 +203,16 @@ jobs:
 
       # N20
       # N250
+      # N268
       - name: Run KitChecks (macOS)
         continue-on-error: ${{ startsWith(github.ref_name, 'r17-q-m1') }}
         run: |
           set -euo pipefail
           swift run --package-path TegakiKit KitChecks 2>&1 | tee kitchecks.log
           N="$(grep -oE 'all [0-9]+ checks passed' kitchecks.log | grep -oE '[0-9]+' | tail -1)"
-          echo "KitChecks count: ${N:-0} (required: 43084 or more)"
+          echo "KitChecks count: ${N:-0} (required: 43456 or more)"
           grep -E 'compat10( with compat-span(-143)?)?: [0-9]+ checks' kitchecks.log || true
-          test "${N:-0}" -ge 43084
+          test "${N:-0}" -ge 43456
 
       # N21
       - name: The compat-span fixtures the Kit writes (after a failed KitChecks)
