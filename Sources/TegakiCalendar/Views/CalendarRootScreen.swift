@@ -1719,6 +1719,11 @@ struct CalendarRootScreen: View {
             showToast(SpanGuide.stageTwoNotice, duration: Self.strokeBudgetNoticeDuration, lineLimit: SpanGuide.stageTwoNoticeLines)
         }
         paths.onShownPageChanged = { relayout() }
+        // 1.7 (docs/R1_7_CONTRACT.md §3.5): a window whose `onChange` SwiftUI left out (the third of one frame) is fed all the same.
+        paths.onWindowUnfed = {
+            feedEventLayout()
+            feedItems()
+        }
         // Review J5: the one page back from the window (or the desk) is a new canvas even on the same page id.
         paths.onOnePageAnew = { viewport = .zero }
         // 1.4.1 (docs/R1_4_1_CONTRACT.md §4.6, 0e-17): the Pencil on the window cancels a running drag of the toolbar's grip.
@@ -4362,6 +4367,7 @@ extension CalendarRootScreen {
         } else {
             eventDrag.layout = layout
         }
+        paths.windowFed(.events)
     }
 
     /// What the controller asks the screen to do (`EventDragEffect`).
@@ -4534,6 +4540,7 @@ extension CalendarRootScreen {
             itemDrag.layout = layout
             PaperItemsBoard.shared.set(page: onePage.page)
         }
+        paths.windowFed(.items)
     }
 
     /// Where a paste goes (§3.5): the heading's page, the paper seen and the zoom — the canvas on the screen's (`PaperSeen`: its

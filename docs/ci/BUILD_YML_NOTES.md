@@ -4321,3 +4321,16 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # build.yml are not touched. Evaluated locally (eval_ifs with continue-on-error, 22 names): only the names
       # starting with r17-q-m1 give true, and no if:, env value or trigger of any job or step changes.
 ```
+
+## N268 · job build-and-test · next step "Run KitChecks (macOS)" (after `# N250`): the threshold in its line "KitChecks count: …" and in its `test … -ge` · new in 1.7 after D1
+
+```text
+      # 1.7 after D1 (docs/R1_7_CONTRACT.md §5.6; docs/R1_7.md, the section on D1): the threshold goes from 43084 (N20's
+      # last lines: 1.5's count 43134 minus 50) to 43456. 1.7's Kit part (the paper items, PaperItemChecks.swift and
+      # CompatSpan17Fixtures.swift) adds one section of 372 checks, so the count is 43506: counted on a Mac and in D1's
+      # full run (build.yml 51867898238, 7b73a271). 43506 minus 50, as before: anything below it means a section or a
+      # fixture went missing. D1 itself ran with the old number, so its green did not say that the new section was there;
+      # its log does ("372 checks in this section"). Two places in the step, the same number in both; no tool and no
+      # other workflow holds it. A tree without 1.7's Kit part (43134) is below it.
+      # build.yml: + 13 B (the line `# N268`; the two numbers are as long as before).
+```
