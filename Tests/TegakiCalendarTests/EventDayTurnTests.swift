@@ -136,10 +136,10 @@ final class EventDayTurnTests: XCTestCase {
     func testWhatTheStoreWillSay() {
         func stays(_ opened: Seen, others: [Seen] = [], after: [Seen] = [], allDay: Bool = false, to: Bool? = nil,
                    zone: TimeZone? = TimeZone(identifier: "Asia/Tokyo"), days: Int = 0, long: Int = 0, later: Bool = false, whole: Bool = true,
-                   end: Date? = nil, device: Calendar? = nil) -> Bool {
+                   start: Date? = nil, end: EKRecurrenceEnd? = nil, device: Calendar? = nil) -> Bool {
             EventDayTurn.willStay(before: [opened] + others, after: after, opened: opened,
                                   asked: Key(day: opened.day.adding(days: days), allDay: to ?? !allDay, size: to ?? !allDay ? long : 600), allDay: allDay, zone: zone, later: later,
-                                  whole: whole, end: end, device: device ?? tokyo)
+                                  whole: whole, start: start, end: end, device: device ?? tokyo)
         }
         let open = seen(day(2, 15)), own = seen(day(2, 1), from: day(2, 1))
         XCTAssertTrue(stays(open))
@@ -166,10 +166,14 @@ final class EventDayTurnTests: XCTestCase {
         func from(_ month: Int, _ date: Int) -> Date { day(month, date).startOfDay(in: newYork) }
         let winter = Seen(series: "s", changed: false, slips: false, allDay: true, place: from(11, 8), start: from(11, 8), day: day(11, 8), size: 0)
         for (hours, right) in [(-24.0, true), (-1 / 3_600, true), (0, false), (4, false)] {
-            let end = day(11, 8).startOfDay(in: EventRepeat.utcCalendar).addingTimeInterval(hours * 3_600)
+            let end = EKRecurrenceEnd(end: day(11, 8).startOfDay(in: EventRepeat.utcCalendar).addingTimeInterval(hours * 3_600))
             XCTAssertEqual(stays(winter, allDay: true, later: true, end: end, device: newYork), right, "\(hours) hours: the earlier part has its day too")
             XCTAssertTrue(stays(winter, allDay: true, end: end, device: newYork), "there is no earlier part")
         }
+        let count = EKRecurrenceEnd(occurrenceCount: 6)
+        XCTAssertFalse(stays(winter, allDay: true, later: true, start: from(11, 1), end: count, device: newYork), "a count, from the summer on: one too many")
+        XCTAssertTrue(stays(winter, allDay: true, later: true, start: from(11, 8), end: count, device: newYork))
+        XCTAssertTrue(stays(winter, allDay: true, later: true, start: from(11, 1), device: newYork), "without an end")
         for (date, long, right) in [(day(11, 7), 0, false), (day(11, 6), 0, true), (day(11, 6), 1, false), (day(11, 8), 0, true), (day(3, 14), 0, true)] {
             XCTAssertEqual(stays(seen(date), long: long, later: true, device: newYork), right, "\(date) \(long): a day longer")
         }

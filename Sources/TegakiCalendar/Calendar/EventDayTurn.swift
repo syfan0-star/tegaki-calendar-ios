@@ -87,17 +87,18 @@ enum EventDayTurn {
     ///   sure, when there is none of those (`whole`).
     /// - A timed series without a time zone (`zone`) loses the last one before `opened` (`later`: there is one) with a count; an all-day one
     ///   with a count has the opened day twice when `opened` was changed on its own and the device is east of UTC.
-    /// - An all-day series can still end (`end`, in UTC) on the opened day, and so has it too: when the clock went back between its first
-    ///   one and `opened`, or when those after `opened` had been deleted.
+    /// - An all-day series can still have the opened day too: its new end (`end`) is that day in UTC, when those after `opened` had been
+    ///   deleted, or the clock went back between its first one (`start`) and `opened`; a count is one too many then.
     /// - When the clock goes back on the asked days, every all-day one from there on is a day longer.
     /// - The parts that were split off this series before turn with it: their ends slip (`endSlips`), and an occurrence changed on its own
     ///   is there twice wherever midnight is not UTC's.
     static func willStay(before: [Seen], after: [Seen], opened: Seen, asked: Key, allDay: Bool, zone: TimeZone?, later: Bool,
-                         whole: Bool, end: Date?, device: Calendar) -> Bool {
+                         whole: Bool, start: Date?, end: EKRecurrenceEnd?, device: Calendar) -> Bool {
         func offset(_ date: Date) -> Int { device.timeZone.secondsFromGMT(for: date) }
         if later {
             if allDay {
-                if let end, DayKey(end, calendar: EventRepeat.utcCalendar) >= DayKey(opened.place, calendar: device) { return false }
+                if let last = end?.endDate, DayKey(last, calendar: EventRepeat.utcCalendar) >= DayKey(opened.place, calendar: device) { return false }
+                if let start, let end, end.endDate == nil, offset(start) > offset(opened.place) { return false }
                 if opened.changed, offset(opened.place) > 0, before.contains(where: { $0.series == opened.series && $0.slips }) { return false }
             } else {
                 let next = asked.day.adding(days: asked.size + 1).startOfDay(in: device)
@@ -245,7 +246,7 @@ extension EventKitService {
             let after = seen(from: reach, in: calendars), item = store.calendarItem(withIdentifier: itemId) as? EKEvent
             return EventDayTurn.isAsAsked(before: before, after: after, opened: opened, asked: asked, limit: limit)
                 && EventDayTurn.willStay(before: before, after: after, opened: opened, asked: asked, allDay: wasAllDay, zone: zone, later: later,
-                                         whole: own != nil, end: item?.recurrenceRules?.first?.recurrenceEnd?.endDate, device: device)
+                                         whole: own != nil, start: item?.startDate, end: item?.recurrenceRules?.first?.recurrenceEnd, device: device)
         }
         return right ? nil : split
     }
