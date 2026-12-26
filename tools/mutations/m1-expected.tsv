@@ -1,0 +1,226 @@
+# 1.7 D1c: the tests the mutations of r17-q-m1-b must fail (docs/R1_7_CONTRACT.md section 5.7; never merged).
+# A PREDICTION, written before any run of this branch in CI (section 5.7: the table is written before the run).
+# Written 2026-12-26 JST from local runs only; the run decides.
+#
+# Base: r17 7b73a271 (D1; its full run 51867898238 is green: 2,061 unit tests in 172 classes, 1,663 of them in the 142
+# classes of the quick lane, 412 Kit tests, KitChecks 43,506 checks). This branch is the base and two commits: (1) the
+# 26 patches of group b (27 lines in 6 files, each replaced by one line of its own), (2) this table. Nothing else
+# differs from the base; build.yml is the base's.
+#
+# Rows: 66, one per test.
+# The app's side: 66 different tests of the app must fail: ItemPreviewTests 1, MediaCloudWiringTests 2,
+# MediaRulesTests 9, MediaStoreTests 2, MediaSyncTests 51, PaperItemsDrawTests 1. Tests that run: 1,663 tests (the 142
+# classes of the quick lane); every other one passes.
+# The Kit's side: no failure (no patch of this branch touches TegakiKit): KitChecks "all 43506 checks passed", swift
+# test 412 tests and 0 failures.
+#
+# Rows that cannot be reached on this branch's tree: none.
+#
+# Steps expected to go red (build.yml, job "Build and test (iOS Simulator)"):
+# - "Run unit tests on the simulator": red (exit 65), and with it the job. The steps after it are skipped, but for
+#   those with always().
+# - Every step before the unit tests is green: Frozen 1.0 copy, Localization lint, Age range isolation, The hinge
+#   tests' mark, The idiom watch, Data code frozen and the other frozen steps, the project, Build for the iOS
+#   Simulator, Weak link, Localized bundle check (from the first to "1.7 fixtures frozen" all were run on this tree on
+#   2026-12-26: green). A red one there means that no test ran: nothing is proved, and the reading stops.
+# - No other job runs on this branch (compat only on r17-q-m1).
+#
+# The reading rule (section 5.7): the failing tests must be exactly the rows, the app's side and the Kit's side each.
+# One more or one fewer stops the reading; the lead decides, and the reason is written in docs/R1_7.md. A "NOT
+# REACHED" row that does not fail is not one fewer; if it does fail, it is one more. A test not named here is not put
+# down to chance, also when it is one of those that Mac Catalyst cannot judge (0q-103). A test failed by more than one
+# mutation does not tell which one failed it. KitChecks has one row per FAIL line it prints ("KitChecks: <check>") and
+# "KitChecks (stops)" when it ends on a fatal error. The first line and the number of lines in the third column are a
+# help, not part of the rule.
+#
+# How measured (local only): the app's rows on the iPhone 17 simulator (iOS 27.2, ja), 2026-12-25, on 7c444e94, whose
+# Sources, TegakiKit, Tests and tools are the same git trees as the base's: the classes of the rows and five more:
+# exactly the 66 rows failed; and the whole unit suite but StoreKitSessionTests on a tree with groups a, b and c
+# together: no other test failed there either. StoreKitSessionTests (8 tests, not in the quick lane) was never run
+# with a mutation. CI runs these tests on the 13-inch iPad simulator, so they were run on an iPad Pro 13 simulator
+# (iOS 27.2, ja) too, 2026-12-26: not this tree alone, but the tree of r17-q-m1 (all groups, 2,053 tests), where all
+# 66 rows failed; 65 of them are rows of no other group.
+#
+# Columns: the test; the mutations of the group that fail it, each alone; where it fails on the group's tree (the
+# lowest failing line, file:line of the test file, and how many lines); the contract's row it proves; notes (each
+# single run's lowest line and number of lines, and the side: Kit (swift test), KitChecks, app (Catalyst) or app
+# (simulator); the line numbers there are those of the tree of that run).
+#
+# ======== the mutations: the words, the place, then the text as git diff -U0 gives it ("-" the base's line, "+" this branch's) ========
+# -- group b (26 mutations) --
+#   RI-8  (group b) delete without the grace.
+#          Sources/TegakiCalendar/Media/MediaRules.swift:180
+#            -        let graceOver = now - since >= grace
+#            +        let graceOver = now - since >= 0 // MUTATION RI-8: no grace
+#   RI-9  (group b) the condition 'every page was fetched' is not read.
+#          Sources/TegakiCalendar/Media/MediaRules.swift:183
+#            -        guard allPagesImported else { return false }
+#            +        _ = allPagesImported // MUTATION RI-9: condition (1) is not read
+#   RI-10 (group b) MediaSync's own account check removed (and the accountChanges stream not heard, the same row).
+#          Sources/TegakiCalendar/Media/MediaSync.swift:243
+#            -                self?.accountChanged()
+#            +                _ = self // MUTATION RI-10: accountChanges is not heard
+#          Sources/TegakiCalendar/Media/MediaSync.swift:808
+#            -            guard name == inkAccount else { return false } // RI-10: the own check
+#            +            _ = inkAccount // MUTATION RI-10: no own check of the account
+#   RI-11 (group b) erase-all does not delete the zone.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:376
+#            -                try await cloud.deleteZone() // RI-11
+#            +                // MUTATION RI-11: the zone is not deleted
+#   RI-14 (group b) the bodies' zone is 'tegaki'.
+#          Sources/TegakiCalendar/Media/MediaCloud.swift:13
+#            -    static let zoneName = "tegaki-media"
+#            +    static let zoneName = "tegaki" // MUTATION RI-14
+#   RI-20 (group b) unsent bodies leave the backup too.
+#          Sources/TegakiCalendar/Media/MediaStore.swift:742
+#            -        phase == .synced
+#            +        true // MUTATION RI-20: unsent bodies leave the backup too
+#   RI-25 (group b) Low Data Mode fetches the bodies.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:511
+#            -        if lowDataHoldsBodies && !userAsked { return false } // RI-25
+#            +        // MUTATION RI-25: Low Data Mode fetches the bodies
+#   RI-27 (group b) the field name 'thumb' is 'thumbnail'.
+#          Sources/TegakiCalendar/Media/MediaCloud.swift:29
+#            -    static let thumbField = "thumb"
+#            +    static let thumbField = "thumbnail" // MUTATION RI-27
+#   RI-29 (group b) MediaSync.scan does nothing (no scan after a launch or an import).
+#          Sources/TegakiCalendar/Media/MediaSync.swift:327
+#            -        applyScan(read, heardBefore: heard) // RI-29: the scan's one line
+#            +        _ = (read, heard) // MUTATION RI-29: the scan takes nothing in
+#   RI-31 (group b) pageDeleted (another device's erase-all) deletes from iCloud too.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:286
+#            -        removeFromThisDevice(gone, at: clock())
+#            +        removeFromThisDevice(gone, at: clock()); store.queueCloudDeletes(gone) // MUTATION RI-31: from iCloud too
+#   RI-32 (group b) after the quota, neither sync-now nor the foreground sends (retry returns stop).
+#          Sources/TegakiCalendar/Media/MediaRules.swift:197
+#            -            return .stopUntilSyncNowForegroundOrDaily
+#            +            return .stop // MUTATION RI-32
+#   RI-33 (group b) maySend is true during the ink's .error(.quota).
+#          Sources/TegakiCalendar/Media/MediaRules.swift:273
+#            -        case .error(.quota), .accountMismatch, .localOnly:
+#            +        case .accountMismatch, .localOnly: // MUTATION RI-33: the ink's quota does not stop the photos
+#   RI-36 (group b) CloudKitMediaCloud passes serverRecordChanged to map too.
+#          Sources/TegakiCalendar/Sync/CloudKitDatabase.swift:793
+#            -        if has(error, code: .serverRecordChanged) { return .alreadyThere } // RI-36: before map
+#            +        // MUTATION RI-36: no alreadyThere before map (serverRecordChanged goes to map too)
+#   RI-37 (group b) erase-all leaves no pendingZoneErase when the zone cannot be deleted.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:360
+#            -        if usesICloud { store.pendingZoneErase = true } // RI-37
+#            +        // MUTATION RI-37: no pendingZoneErase is kept
+#   RI-38 (group b) orphan(sent: false) is not deleted after the grace either.
+#          Sources/TegakiCalendar/Media/MediaRules.swift:181
+#            -        if !sent { return graceOver }
+#            +        if !sent { return false } // MUTATION RI-38
+#   RI-63 (group b) no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the
+#          words change at the first empty answer.
+#          Sources/TegakiCalendar/Media/MediaRules.swift:227
+#            -    static let closeWaits: [TimeInterval] = [10, 20, 30, 60, 600]
+#            +    static let closeWaits: [TimeInterval] = [] // MUTATION RI-63
+#   RI-64 (group b) an empty answer to a question out of turn (sync now, the foreground, a launch, an opening) uses up a step of
+#          the waits.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:1122
+#            -        if MediaRules.fetchIsDue(emptyAnswers: row.fetchAttempt, next: row.nextFetchAt, now: now) {
+#            +        if true { // MUTATION RI-64
+#   RI-65 (group b) sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due).
+#          Sources/TegakiCalendar/Media/MediaSync.swift:1042
+#            -            return (asked || soon.contains(sha)) && MediaRules.mayAskAgain(lastEmpty: lastEmptyAt[sha], now: now)
+#            +            return ((asked && false) || soon.contains(sha)) && MediaRules.mayAskAgain(lastEmpty: lastEmptyAt[sha], now: now) // MUTATION RI-65
+#   RI-66 (group b) a double press asks twice (no 10 s between two questions about one photo).
+#          Sources/TegakiCalendar/Media/MediaRules.swift:250
+#            -        return now < last || now - last >= askAgainAfter
+#            +        return now < last || now - last >= 0 // MUTATION RI-66
+#   RI-67 (group b) a page that arrives again does not ask for its waiting photo.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:741
+#            -                if row.phase == .missing { askSoon.insert(sha) }
+#            +                // MUTATION RI-67: the page again asks for nothing
+#   RI-68 (group b) the bodies are sent by sha alone: an original PDF of 20 MB may go before the pictures the paper shows.
+#          Sources/TegakiCalendar/Media/MediaRules.swift:265
+#            -        waiting.min { ($0.value == .pdf ? 1 : 0, $0.key) < ($1.value == .pdf ? 1 : 0, $1.key) }?.key
+#            +        waiting.keys.min() // MUTATION RI-68
+#   RI-69 (group b) the row of an early build of 1.7 (no emptySince) is read as if its first tries were still to come.
+#          Sources/TegakiCalendar/Media/MediaStore.swift:816
+#            -            if row.fetchAttempt > 0, row.emptySince == nil {
+#            +            if false, row.fetchAttempt > 0, row.emptySince == nil { // MUTATION RI-69
+#   RI-76 (group b) a body on its way holds the thumbnails up: what arrives during a send is asked for after it.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:903
+#            -        guard sendingSha != nil, besideFetch == nil, !besideTriggers.isEmpty else { return }
+#            +        guard sendingSha == "", besideFetch == nil, !besideTriggers.isEmpty else { return } // MUTATION RI-76
+#   RI-77 (group b) an account check that fails is not made again by itself.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:820
+#            -            if hasWork, wakeTasks["account"] == nil { scheduleWake("account", after: MediaSync.accountAgainAfter) }
+#            +            if false, hasWork, wakeTasks["account"] == nil { scheduleWake("account", after: MediaSync.accountAgainAfter) } // MUTATION RI-77
+#   RI-78 (group b) the network back lets nothing go on that it had stopped.
+#          Sources/TegakiCalendar/Media/MediaSync.swift:1234
+#            -        let word = MediaSync.logWord(CloudError.networkUnavailable)
+#            +        let word = "-" // MUTATION RI-78
+#   RI-79 (group b) the open big view asks once, at its opening.
+#          Sources/TegakiCalendar/Views/PaperItemHooks.swift:617
+#            -            if !here(), !Task.isCancelled { await ask() }
+#            +            if here(), !Task.isCancelled { await ask() } // MUTATION RI-79
+#
+MediaCloudWiringTests.testAlreadyThereIsReadBeforeMap	RI-36	fails at MediaCloudWiringTests.swift:83 first (1 line(s) in all)	section 5.7 RI-36	RI-36 alone: MediaCloudWiringTests.swift:83 first, 1 line(s)
+MediaCloudWiringTests.testTheZoneTheTypeAndTheNineFields	RI-14 RI-27	fails at MediaCloudWiringTests.swift:42 first (3 line(s) in all)	section 5.7 RI-14; section 5.7 RI-27	RI-14 alone: MediaCloudWiringTests.swift:42 first, 1 line(s); RI-27 alone: MediaCloudWiringTests.swift:45 first, 2 line(s)
+MediaRulesTests.testMaySendCombinations	RI-33	fails at MediaRulesTests.swift:223 first (1 line(s) in all)	section 5.7 RI-33	RI-33 alone: MediaRulesTests.swift:184 first, 1 line(s)
+MediaRulesTests.testRetryTableRowByRow	RI-32	fails at MediaRulesTests.swift:154 first (2 line(s) in all)	section 5.7 RI-32	RI-32 alone: MediaRulesTests.swift:154 first, 2 line(s)
+MediaRulesTests.testSentOrphanNeedsAllFourConditions	RI-8 RI-9	fails at MediaRulesTests.swift:91 first (3 line(s) in all)	section 5.7 RI-8; section 5.7 RI-9	RI-8 alone: MediaRulesTests.swift:91 first, 1 line(s); RI-9 alone: MediaRulesTests.swift:91 first, 1 line(s)
+MediaRulesTests.testTheGraceIsThirtyDays	RI-8	fails at MediaRulesTests.swift:104 first (2 line(s) in all)	section 5.7 RI-8	RI-8 alone: MediaRulesTests.swift:104 first, 2 line(s)
+MediaRulesTests.testUnsentOrphanNeedsOnlyTheGrace	RI-8 RI-38	fails at MediaRulesTests.swift:119 first (4 line(s) in all)	section 5.7 RI-8; section 5.7 RI-38	RI-8 alone: MediaRulesTests.swift:121 first, 4 line(s); RI-38 alone: MediaRulesTests.swift:119 first, 4 line(s)
+MediaRulesTests.testWithoutICloudOnlyTheGraceCounts	RI-8 RI-38	fails at MediaRulesTests.swift:130 first (2 line(s) in all)	section 5.7 RI-8; section 5.7 RI-38	RI-8 alone: MediaRulesTests.swift:132 first, 2 line(s); RI-38 alone: MediaRulesTests.swift:130 first, 1 line(s)
+MediaStoreTests.testOnlySyncedBodiesLeaveTheBackup	RI-20	fails at MediaStoreTests.swift:171 first (5 line(s) in all)	section 5.7 RI-20	RI-20 alone: MediaStoreTests.swift:97 first, 5 line(s)
+MediaSyncTests.testABodyGoneFromICloudIsSentAgain	RI-29	fails at MediaSyncTests.swift:1655 first (1 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:897 first, 1 line(s)
+MediaSyncTests.testABodyUnreferencedWhileItIsSentStaysTheCleanUpsAfterAnErase	RI-29 RI-31	fails at MediaSyncTests.swift:683 first (2 line(s) in all)	section 5.7 RI-29; section 5.7 RI-31	RI-29 alone: MediaSyncTests.swift:556 first, 2 line(s); RI-31 alone: MediaSyncTests.swift:559 first, 1 line(s)
+MediaSyncTests.testABodyUnreferencedWhileItsSaveFailsIsSentAgainWhenPointedAt	RI-29 RI-32	fails at MediaSyncTests.swift:706 first (3 line(s) in all)	section 5.7 RI-29; section 5.7 RI-32	RI-29 alone: MediaSyncTests.swift:579 first, 1 line(s); RI-32 alone: MediaSyncTests.swift:584 first, 2 line(s)
+MediaSyncTests.testAPageDeletedWhileTheScanReadsStaysDeleted	RI-29	fails at MediaSyncTests.swift:747 first (3 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:620 first, 3 line(s)
+MediaSyncTests.testAnAccountChangeStopsTheRound	RI-10	fails at MediaSyncTests.swift:434 first (2 line(s) in all)	section 5.7 RI-10	RI-10 alone: MediaSyncTests.swift:307 first, 2 line(s)
+MediaSyncTests.testAnUnreadablePageKeepsItsBodies	RI-29	fails at MediaSyncTests.swift:771 first (3 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:644 first, 3 line(s)
+MediaSyncTests.testAnotherDevicesEraseAfterTheEmptyPageDeletesHere	RI-29 RI-31	fails at MediaSyncTests.swift:641 first (3 line(s) in all)	section 5.7 RI-29; section 5.7 RI-31	RI-29 alone: MediaSyncTests.swift:514 first, 3 line(s); RI-31 alone: MediaSyncTests.swift:520 first, 2 line(s)
+MediaSyncTests.testAnotherDevicesEraseBeforeTheFirstScanDeletesHere	RI-29	fails at MediaSyncTests.swift:664 first (1 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:537 first, 1 line(s)
+MediaSyncTests.testAnotherDevicesEraseDeletesOnlyHere	RI-29 RI-31	fails at MediaSyncTests.swift:611 first (7 line(s) in all)	section 5.7 RI-29; section 5.7 RI-31	RI-29 alone: MediaSyncTests.swift:484 first, 6 line(s); RI-31 alone: MediaSyncTests.swift:502 first, 2 line(s)
+MediaSyncTests.testBodiesHereAreErasedEvenWhenTheInkEraseFails	RI-11	fails at MediaSyncTests.swift:600 first (1 line(s) in all)	section 5.7 RI-11	RI-11 alone: MediaSyncTests.swift:473 first, 1 line(s)
+MediaSyncTests.testCleanUpStopsWhenTheAccountChangesWhileTheListIsOut	RI-10	fails at MediaSyncTests.swift:1625 first (3 line(s) in all)	section 5.7 RI-10	RI-10 alone: MediaSyncTests.swift:867 first, 3 line(s)
+MediaSyncTests.testDiffScanDecodesOnlyNewerPages	RI-29	fails at MediaSyncTests.swift:885 first (5 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:758 first, 5 line(s)
+MediaSyncTests.testEraseDuringABodyFetchStoresNothing	RI-11	fails at MediaSyncTests.swift:579 first (1 line(s) in all)	section 5.7 RI-11	RI-11 alone: MediaSyncTests.swift:452 first, 1 line(s)
+MediaSyncTests.testEraseDuringASendLeavesNothingInICloud	RI-11	fails at MediaSyncTests.swift:539 first (2 line(s) in all)	section 5.7 RI-11	RI-11 alone: MediaSyncTests.swift:412 first, 2 line(s)
+MediaSyncTests.testEraseDuringAThumbnailFetchStoresNothing	RI-11 RI-37	fails at MediaSyncTests.swift:557 first (2 line(s) in all)	section 5.7 RI-11; section 5.7 RI-37	RI-11 alone: MediaSyncTests.swift:430 first, 2 line(s); RI-37 alone: MediaSyncTests.swift:436 first, 1 line(s)
+MediaSyncTests.testEraseEmptiesTheZoneAndTheDevice	RI-11	fails at MediaSyncTests.swift:483 first (2 line(s) in all)	section 5.7 RI-11	RI-11 alone: MediaSyncTests.swift:356 first, 2 line(s)
+MediaSyncTests.testLowDataFetchesThumbnailsOnly	RI-25	fails at MediaSyncTests.swift:389 first (3 line(s) in all)	section 5.7 RI-25	RI-25 alone: MediaSyncTests.swift:262 first, 3 line(s)
+MediaSyncTests.testNotInICloudWaitsAnHourSixHoursAndADay	RI-29 RI-63 RI-65	fails at MediaSyncTests.swift:910 first (18 line(s) in all)	section 5.7 RI-29; section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due))	RI-29 alone: MediaSyncTests.swift:781 first, 8 line(s); RI-63 alone: MediaSyncTests.swift:910 first (18 line(s) in all) [app (Catalyst)]; RI-65 alone: MediaSyncTests.swift:939 first (1 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testNothingIsSentOrDeletedForAnotherSignedInUser	RI-10	fails at MediaSyncTests.swift:412 first (4 line(s) in all)	section 5.7 RI-10	RI-10 alone: MediaSyncTests.swift:285 first, 4 line(s)
+MediaSyncTests.testNothingIsSentWhileTheInkIsOutOfQuota	RI-33	fails at MediaSyncTests.swift:338 first (2 line(s) in all)	section 5.7 RI-33	RI-33 alone: MediaSyncTests.swift:211 first, 2 line(s)
+MediaSyncTests.testOfflineEraseDeletesTheZoneFirstAndSendsNothingMeanwhile	RI-11 RI-37	fails at MediaSyncTests.swift:500 first (6 line(s) in all)	section 5.7 RI-11; section 5.7 RI-37	RI-11 alone: MediaSyncTests.swift:373 first, 6 line(s); RI-37 alone: MediaSyncTests.swift:375 first, 4 line(s)
+MediaSyncTests.testQuotaStopsSendingUntilSyncNow	RI-32	fails at MediaSyncTests.swift:319 first (3 line(s) in all)	section 5.7 RI-32	RI-32 alone: MediaSyncTests.swift:192 first, 3 line(s)
+MediaSyncTests.testScanAfterARestoreFetchesAgain	RI-29	fails at MediaSyncTests.swift:801 first (2 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:674 first, 2 line(s)
+MediaSyncTests.testScanAfterAnImportFetches	RI-29	fails at MediaSyncTests.swift:811 first (1 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:684 first, 1 line(s)
+MediaSyncTests.testScanDecodesOnlyPagesThatHoldTheKey	RI-29	fails at MediaSyncTests.swift:868 first (3 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:741 first, 3 line(s)
+MediaSyncTests.testScanFetchesTheThumbnailOfAPageThatCameUnder161	RI-29	fails at MediaSyncTests.swift:789 first (3 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:662 first, 3 line(s)
+MediaSyncTests.testScanSendsABodyLeftUploadingByACrash	RI-29	fails at MediaSyncTests.swift:821 first (2 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:694 first, 2 line(s)
+MediaSyncTests.testSendsALocalBodyToTheMediaZone	RI-14	fails at MediaSyncTests.swift:215 first (2 line(s) in all)	section 5.7 RI-14	RI-14 alone: MediaSyncTests.swift:125 first, 2 line(s)
+MediaSyncTests.testTheRecordCarriesTheBodysSize	RI-29	fails at MediaSyncTests.swift:226 first (3 line(s) in all)	section 5.7 RI-29	RI-29 alone: MediaSyncTests.swift:136 first, 3 line(s)
+MediaRulesTests.testNotInICloudWaits	RI-63	fails at MediaRulesTests.swift:171 first (10 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaRulesTests.swift:171 first (10 line(s) in all) [app (Catalyst)]
+MediaRulesTests.testWhenAFetchIsDue	RI-63 RI-66	fails at MediaRulesTests.swift:185 first (4 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-66 (the fix round before D1: a double press asks twice (no 10 s between two questions about one photo))	RI-63 alone: MediaRulesTests.swift:185 first (2 line(s) in all) [app (Catalyst)]; RI-66 alone: MediaRulesTests.swift:190 first (2 line(s) in all) [app (Catalyst)]
+MediaRulesTests.testWhenTheWordsSayNotInICloud	RI-63	fails at MediaRulesTests.swift:203 first (6 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaRulesTests.swift:203 first (6 line(s) in all) [app (Catalyst)]
+MediaStoreTests.testAnEarlierBuildsTableIsRead	RI-63 RI-69	fails at MediaStoreTests.swift:75 first (6 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-69 (the fix round before D1: the row of an early build of 1.7 (no emptySince) is read as if its first tries were still to come)	RI-63 alone: MediaStoreTests.swift:75 first (3 line(s) in all) [app (Catalyst)]; RI-69 alone: MediaStoreTests.swift:75 first (8 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testABodyThatComesWhileItIsAskedForIsFetched	RI-63	fails at MediaSyncTests.swift:1232 first (4 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:1232 first (4 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testADoublePressAsksOnce	RI-65 RI-66	fails at MediaSyncTests.swift:1079 first (3 line(s) in all)	section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due)); section 5.7 RI-66 (the fix round before D1: a double press asks twice (no 10 s between two questions about one photo))	RI-65 alone: MediaSyncTests.swift:1079 first (3 line(s) in all) [app (Catalyst)]; RI-66 alone: MediaSyncTests.swift:1079 first (3 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testAHundredMissingPhotosAreAskedForInBatches	RI-63 RI-65 RI-66	fails at MediaSyncTests.swift:1287 first (2 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due)); section 5.7 RI-66 (the fix round before D1: a double press asks twice (no 10 s between two questions about one photo))	RI-63 alone: MediaSyncTests.swift:1287 first (2 line(s) in all) [app (Catalyst)]; RI-65 alone: MediaSyncTests.swift:1294 first (1 line(s) in all) [app (Catalyst)]; RI-66 alone: MediaSyncTests.swift:1294 first (1 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testALaunchKeepsTheSteps	RI-63 RI-64 RI-65	fails at MediaSyncTests.swift:1248 first (5 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-64 (the fix round before D1: an empty answer to a question out of turn (sync now, the foreground, a launch, an opening) uses up a step of the waits); section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due))	RI-63 alone: MediaSyncTests.swift:1248 first (4 line(s) in all) [app (Catalyst)]; RI-64 alone: MediaSyncTests.swift:1255 first (3 line(s) in all) [app (Catalyst)]; RI-65 alone: MediaSyncTests.swift:1254 first (2 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testAPhotoOfTheFirstTwoMinutesShowsBeforeTheyEnd	RI-63	fails at MediaSyncTests.swift:997 first (18 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:997 first (18 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testAnErrorIsNotAnEmptyAnswer	RI-63 RI-65	fails at MediaSyncTests.swift:1308 first (3 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due))	RI-63 alone: MediaSyncTests.swift:1308 first (2 line(s) in all) [app (Catalyst)]; RI-65 alone: MediaSyncTests.swift:1319 first (1 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testAnotherAccountsAnswersAreForgotten	RI-63	fails at MediaSyncTests.swift:1335 first (2 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:1335 first (2 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testEraseDuringTheWaitEndsIt	RI-63	fails at MediaSyncTests.swift:1157 first (2 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:1157 first (2 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testNoTimerWhenNothingIsMissing	RI-63	fails at MediaSyncTests.swift:1124 first (5 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:1124 first (3 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testOpeningAsksDuringTheWait	RI-63 RI-64	fails at MediaSyncTests.swift:1171 first (7 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-64 (the fix round before D1: an empty answer to a question out of turn (sync now, the foreground, a launch, an opening) uses up a step of the waits)	RI-63 alone: MediaSyncTests.swift:1171 first (5 line(s) in all) [app (Catalyst)]; RI-64 alone: MediaSyncTests.swift:1176 first (4 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testSyncNowTheForegroundAndALaunchAskAtOnce	RI-64 RI-65	fails at MediaSyncTests.swift:1022 first (12 line(s) in all)	section 5.7 RI-64 (the fix round before D1: an empty answer to a question out of turn (sync now, the foreground, a launch, an opening) uses up a step of the waits); section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due))	RI-64 alone: MediaSyncTests.swift:1025 first (18 line(s) in all) [app (Catalyst)]; RI-65 alone: MediaSyncTests.swift:1022 first (12 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testTheClockSetBackDoesNotPutTheTryOff	RI-63	fails at MediaSyncTests.swift:1271 first (4 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:1271 first (4 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testThePageAgainAsksForItsPhotoAtOnce	RI-63 RI-64 RI-66 RI-67	fails at MediaSyncTests.swift:1104 first (5 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-64 (the fix round before D1: an empty answer to a question out of turn (sync now, the foreground, a launch, an opening) uses up a step of the waits); section 5.7 RI-66 (the fix round before D1: a double press asks twice (no 10 s between two questions about one photo)); section 5.7 RI-67 (the fix round before D1: a page that arrives again does not ask for its waiting photo)	RI-63 alone: MediaSyncTests.swift:1105 first (1 line(s) in all) [app (Catalyst)]; RI-64 alone: MediaSyncTests.swift:1105 first (1 line(s) in all) [app (Catalyst)]; RI-66 alone: MediaSyncTests.swift:1109 first (1 line(s) in all) [app (Catalyst)]; RI-67 alone: MediaSyncTests.swift:1104 first (4 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testThePageFirstTheBodyLaterComesSoon	RI-63	fails at MediaSyncTests.swift:955 first (17 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:955 first (17 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testThePicturesGoBeforeTheOriginalPDFs	RI-68	fails at MediaSyncTests.swift:281 first (1 line(s) in all)	section 5.7 RI-68 (the fix round before D1: the bodies are sent by sha alone: an original PDF of 20 MB may go before the pictures the paper shows)	RI-68 alone: MediaSyncTests.swift:281 first (1 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testThreePressesPutNothingOff	RI-63 RI-64 RI-65	fails at MediaSyncTests.swift:1042 first (33 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-64 (the fix round before D1: an empty answer to a question out of turn (sync now, the foreground, a launch, an opening) uses up a step of the waits); section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due))	RI-63 alone: MediaSyncTests.swift:1042 first (33 line(s) in all) [app (Catalyst)]; RI-64 alone: MediaSyncTests.swift:1049 first (27 line(s) in all) [app (Catalyst)]; RI-65 alone: MediaSyncTests.swift:1048 first (12 line(s) in all) [app (Catalyst)]
+PaperItemsDrawTests.testThePaperFollowsAPhotoThatComesLater	RI-63 RI-65	fails at PaperItemsDrawTests.swift:489 first (2 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due))	RI-63 alone: PaperItemsDrawTests.swift:489 first (1 line(s) in all) [app (Catalyst)]; RI-65 alone: PaperItemsDrawTests.swift:500 first (1 line(s) in all) [app (Catalyst)]
+ItemPreviewTests.testTheOpenViewAsksAgainWhileItWaits	RI-79	fails at ItemPreviewTests.swift:77 first (5 line(s) in all)	section 5.7 RI-79 (the fix round before D1: the open big view asks once, at its opening)	RI-79 alone: ItemPreviewTests.swift:77 first (5 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testAPageWithinTenSecondsIsAskedForAfterThem	RI-65 RI-66 RI-67	fails at MediaSyncTests.swift:1499 first (5 line(s) in all)	section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due)); section 5.7 RI-66 (the fix round before D1: a double press asks twice (no 10 s between two questions about one photo)); section 5.7 RI-67 (the fix round before D1: a page that arrives again does not ask for its waiting photo)	RI-65 alone: MediaSyncTests.swift:1498 first (4 line(s) in all) [app (Catalyst)]; RI-66 alone: MediaSyncTests.swift:1498 first (5 line(s) in all) [app (Catalyst)]; RI-67 alone: MediaSyncTests.swift:1499 first (5 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testAPhotoDeletedDuringASyncIsNotAskedForAgain	RI-63	fails at MediaSyncTests.swift:1548 first (3 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:1548 first (1 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testAPhotoThatComesWhileABodyIsSentShowsAtOnce	RI-63 RI-76	fails at MediaSyncTests.swift:1356 first (3 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-76 (the fix round before D1: a body on its way holds the thumbnails up: what arrives during a send is asked for after it)	RI-63 alone: MediaSyncTests.swift:1366 first (3 line(s) in all) [app (Catalyst)]; RI-76 alone: MediaSyncTests.swift:1356 first (3 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testManyPhotosAreWrittenOnce	RI-63	fails at MediaSyncTests.swift:1532 first (1 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer)	RI-63 alone: MediaSyncTests.swift:1532 first (1 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testTheAccountCheckThatFailedIsMadeAgain	RI-65 RI-77	fails at MediaSyncTests.swift:1388 first (4 line(s) in all)	section 5.7 RI-65 (the fix round before D1: sync now, the foreground and a launch ask for nothing out of turn (only the planned tries that are due)); section 5.7 RI-77 (the fix round before D1: an account check that fails is not made again by itself)	RI-65 alone: MediaSyncTests.swift:1411 first (1 line(s) in all) [app (Catalyst)]; RI-77 alone: MediaSyncTests.swift:1388 first (4 line(s) in all) [app (Catalyst)]
+MediaSyncTests.testTheNetworkBackLetsEverythingGoOn	RI-63 RI-78	fails at MediaSyncTests.swift:1432 first (12 line(s) in all)	section 5.7 RI-63 (the fix round before D1: no first tries close together: a photo that is not in iCloud yet is asked for again after an hour, and the words change at the first empty answer); section 5.7 RI-78 (the fix round before D1: the network back lets nothing go on that it had stopped)	RI-63 alone: MediaSyncTests.swift:1434 first (4 line(s) in all) [app (Catalyst)]; RI-78 alone: MediaSyncTests.swift:1452 first (4 line(s) in all) [app (Catalyst)]
