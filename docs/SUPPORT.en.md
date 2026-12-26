@@ -156,7 +156,7 @@ When you change a repeat:
 - When you change the repeat to “Never”, saving also offers only “This and Future Events” (in red; tap outside the question to close it, and nothing is saved). The event you opened stays as a single event, and the events after it are removed. The App cannot bring back events removed this way.
 - When you choose “After” on a later event of the series, the count starts from the event you opened (earlier events do not count). When you set the count again on the first event, days deleted earlier with “This Event Only” are counted too (so fewer events show).
 - When you change or stop the repeat on a later event, the repeat of the earlier events ends on the day before the event you opened. When you open an earlier event again, “End Repeat” shows “On Date” (even if it was “Never” or “After”; the number of earlier events does not change). When you change it on the second event, the first event stays as a repeat with only one event, ending “On Date”.
-- When you edit a later event of a repeat that ends after a number of times (for example, change its title) with “This and Future Events”, the count is split between the earlier and the later events (the total stays the same).
+- When you edit a later event of a repeat that ends after a number of times (for example, change its title) with “This and Future Events”, the count is split between the earlier and the later events (the total stays the same). When you turn “All-day” on or off this way, “End Repeat” of the earlier events can show “On Date” (the number of earlier events does not change).
 
 Events changed or deleted individually:
 

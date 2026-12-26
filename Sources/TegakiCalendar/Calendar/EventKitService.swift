@@ -242,6 +242,7 @@ final class EventKitService {
             Self.noteRepeatFailure(now.lock == .open ? "stale" : "lock")
             throw problem
         }
+        if try turnWrite(k: event, draft: draft, span: span, was: now.shown) { return } // 1.7
         let readsItem = draft.repeatEdit != .keep && (event.hasRecurrenceRules || event.isDetached)
         let m = readsItem ? store.calendarItem(withIdentifier: event.calendarItemIdentifier) as? EKEvent : nil
         let first = EventRepeat.isFirst(occurrence: event.occurrenceDate, masterStart: m?.startDate,
@@ -392,6 +393,7 @@ final class EventKitService {
         let newEvent: EKEvent
         do {
             newEvent = try Self.splitEvent(from: k, draft: draft, rule: parts.new, store: store)
+            if let alarms = draft.turnedAlarms { newEvent.alarms = alarms } // 1.7
         } catch {
             Self.noteSplitFailure("other", at: nil)
             throw error
@@ -560,7 +562,7 @@ final class EventKitService {
     /// (`EventMoveRules.checkMove`: gone → `.eventNotFound`, changed → `EventMoveError.changedElsewhere`, a calendar that
     /// cannot be changed → `.readOnlyCalendar`, a new range not of one day → `.invalidRange`), then writes `startDate` and
     /// `endDate` only (`setTimes`) and saves once. A failed save `rollback()`s the object and throws `.failed`. Returns the
-    /// id after the write (`EventMoveRules.idAfterMove`); a new range equal to the current one writes nothing and returns
+    /// id after the write (`idAfterSave`); a new range equal to the current one writes nothing and returns
     /// `eventId`. When no event has exactly the id, the item decides (`EventMoveRules.noExactMatchError`): still stored →
     /// `changedElsewhere` (another device moved it, so its id changed), gone → `.eventNotFound`.
     func move(eventId: String, expected: EventFacts, start: Date, end: Date) throws -> String {
@@ -582,10 +584,18 @@ final class EventKitService {
             event.rollback()
             throw EventWriteError.failed(error.localizedDescription)
         }
-        let id = EventMoveRules.idAfterMove(current, writtenStart: start)
+        let id = Self.idAfterSave(of: event, before: current, start: start)
         fetched[eventId] = nil
         fetched[id] = event
         return id
+    }
+
+    /// The id the next reading gives `event`, just saved at `start` for this occurrence only (`before`: its facts before).
+    /// 1.7: EventKit makes an occurrence of a series an item of its own then, with another `calendarItemIdentifier`; the
+    /// saved object has it already, and its `occurrenceDate` stays (measured, iOS 27.2 and 27.3). Any other event keeps its
+    /// item, and its id follows its start (`EventMoveRules.idAfterMove`).
+    static func idAfterSave(of event: EKEvent, before: EventFacts, start: Date) -> String {
+        before.recurring ? layoutId(for: event) : EventMoveRules.idAfterMove(before, writtenStart: start)
     }
 
     /// The test seam of `move` (E-3): writes `start` and `end` into `event` and nothing else — no trimming, no calendar, no
@@ -621,7 +631,7 @@ final class EventKitService {
     }
 
     /// The test seam of `duplicate`: copies the title, location, notes, URL, all-day, start, end, time zone and calendar of
-    /// `source` into `copy`, and its alarms as copies of their own (an `EKAlarm` belongs to one event). Attendees, the
+    /// `source` into `copy`, and its alarms made anew (`newAlarms`; an `EKAlarm` belongs to one event). Attendees, the
     /// organiser and the recurrence rules are not copied. Nothing is saved.
     static func copyFields(from source: EKEvent, to copy: EKEvent) {
         copy.calendar = source.calendar
@@ -633,7 +643,26 @@ final class EventKitService {
         copy.timeZone = source.timeZone
         copy.startDate = source.startDate
         copy.endDate = source.endDate
-        copy.alarms = source.alarms?.compactMap { $0.copy() as? EKAlarm }
+        copy.alarms = Self.newAlarms(like: source.alarms)
+    }
+
+    /// 1.6.2: new alarms with the values of `alarms`, for another event: the date, else the offset from the start, and the
+    /// place (made anew: title, position, radius) with the way in or out. Never the first event's own objects nor their
+    /// `copy()`: saved with the other event, a `copy()` took the stored alarm away from the first (up to 1.6.1; measured on
+    /// iOS 27.2 and 27.3). One for each, none left out: of an alarm that sends a mail or plays a sound (made on a Mac), iOS
+    /// tells only the time, so the new one is a plain alert at that time.
+    static func newAlarms(like alarms: [EKAlarm]?) -> [EKAlarm]? {
+        alarms?.map { alarm in
+            let new = alarm.absoluteDate.map { EKAlarm(absoluteDate: $0) } ?? EKAlarm(relativeOffset: alarm.relativeOffset)
+            if let place = alarm.structuredLocation {
+                let fresh = EKStructuredLocation(title: place.title ?? "")
+                fresh.geoLocation = place.geoLocation
+                fresh.radius = place.radius
+                new.structuredLocation = fresh
+            }
+            new.proximity = alarm.proximity
+            return new
+        }
     }
 
     /// Finding an event again (§3.10, the undo and the selection): the event whose layout id is exactly `id`, read anew from

@@ -30,11 +30,13 @@ struct EventFacts: Equatable, Sendable {
     var calendarId: String
 
     /// The facts as a move to `start`–`end` wrote them, under the id the move returned (`EventKitService.move` returns the
-    /// id only): what the screen keeps in its undo frame as "the values I wrote" (`EventMoveRules.mayRestore`). Nothing
-    /// else changes: a move writes the start and the end only (E-3).
+    /// id only): what the screen keeps in its undo frame as "the values I wrote" (`EventMoveRules.mayRestore`). The item is
+    /// the new id's (1.7: an occurrence moved out of its series is an item of its own). Nothing else changes: a move writes
+    /// the start and the end only (E-3).
     func moving(id newId: String, start newStart: Date, end newEnd: Date) -> EventFacts {
         var copy = self
         copy.layoutId = newId
+        copy.calendarItemIdentifier = EventKitService.parseLayoutId(newId)?.calendarItemIdentifier ?? calendarItemIdentifier
         copy.start = newStart
         copy.end = newEnd
         return copy

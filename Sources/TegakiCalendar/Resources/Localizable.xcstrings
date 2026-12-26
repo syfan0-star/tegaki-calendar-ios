@@ -5017,6 +5017,72 @@
         }
       }
     },
+    "event.error.repeatFutureBlocked" : {
+      "comment" : "保存できないとき: 繰り返しの予定を時刻と終日の間で切り替えて「以降すべて」を選んだが、iOS のカレンダーの不具合で、ほかの回が消えるか二重になる（後ろに 1 回だけ変えた回や消した回がある時、「カスタム」の繰り返しなど）。保存を決める前に確かめて、何も書かない。「以降すべて」「この回だけ」は recurrence.futureEvents・recurrence.thisEvent と同じ語（1.7）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde nichts geändert. Mit „Dieser und alle folgenden“ könnten andere Termine dieser Serie verloren gehen oder doppelt erscheinen. Wählen Sie „Nur dieser Termin“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing was changed. With “This and Future Events”, other events in this series could be lost or appear twice. Choose “This Event Only” instead."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha cambiado nada. Con “Este y los siguientes”, otros eventos de esta serie podrían perderse o aparecer dos veces. Elija “Solo este evento”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’a été modifié. Avec « Celui-ci et les suivants », d’autres évènements de cette série pourraient disparaître ou apparaître deux fois. Choisissez « Celui-ci seulement »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato modificato nulla. Con “Questo e i successivi”, altri eventi di questa serie potrebbero andare persi o comparire due volte. Scelga “Solo questo evento”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何も変えていません。この繰り返しで「以降すべて」を選ぶと、ほかの回が消えたり二重になったりすることがあります。「この回だけ」を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아무것도 변경하지 않았어요. ‘이후 모두’를 선택하면 이 반복의 다른 일정이 없어지거나 두 번 나타날 수 있어요. ‘이번만’을 선택해 주세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada foi alterado. Com “Este e os seguintes”, outros eventos desta série podem se perder ou aparecer duas vezes. Escolha “Só este evento”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未做任何更改。如果选择“此次及以后”，此重复中的其他日程可能会丢失或重复出现。请选择“仅此次”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未做任何更改。如果選擇「此次及之後」，此重複中的其他行程可能會遺失或重複出現。請選擇「僅此次」。"
+          }
+        }
+      }
+    },
     "event.error.repeatMonthEndBlocked" : {
       "comment" : "保存できないとき: 29〜31 日の毎月（2 月 29 日の毎年）の、その日の無い月（年）で月の最後の日に出た回から、「毎月」「毎年」のまま繰り返しを変えようとした。月の日どおりの回か最初の回を開く。「毎月」「毎年」は event.repeat.monthly・event.repeat.yearly と同じ字（1.6、契約 §3.14・§7.1、0m-64）",
       "extractionState" : "manual",

@@ -132,8 +132,7 @@ extension EventKitService {
             EventCalendarLog.failed(refusal.rawValue, reset: false)
             throw refusal.error
         }
-        let item = recurring ? store.calendarItem(withIdentifier: opened.calendarItemIdentifier) as? EKEvent : opened
-        guard let item else {
+        guard let item = recurring ? seriesItem(of: opened) : opened else {
             EventCalendarLog.failed("gone", reset: false)
             throw EventWriteError.eventNotFound
         }
@@ -156,6 +155,22 @@ extension EventKitService {
             throw error as? EventWriteError ?? EventWriteError.failed(error.localizedDescription)
         }
         EventCalendarLog.moved(series: recurring, move: draft.calendarMove, sameAccount: sameAccount)
+    }
+
+    /// The series an event is of: an occurrence changed on its own has its series' external identifier, with 「/RID=…」 after it.
+    static func seriesName(of event: EKEvent) -> String {
+        let name = (event.calendarItemExternalIdentifier ?? "").components(separatedBy: "/RID=")[0]
+        return name.isEmpty ? event.calendarItemIdentifier : name
+    }
+
+    /// The item of `opened`'s series, which has its rule: an occurrence changed on its own is an item of its own, and a calendar
+    /// saved on that one gives its length (or its being all-day) to all the others too (measured). It itself when there is no such item.
+    func seriesItem(of opened: EKEvent) -> EKEvent? {
+        func item(_ id: String) -> EKEvent? { store.calendarItem(withIdentifier: id) as? EKEvent }
+        guard opened.isDetached else { return item(opened.calendarItemIdentifier) }
+        let series = store.calendarItems(withExternalIdentifier: Self.seriesName(of: opened)).compactMap { $0 as? EKEvent }
+            .first { $0.hasRecurrenceRules && $0.calendar?.calendarIdentifier == opened.calendar?.calendarIdentifier }
+        return series.flatMap { item($0.calendarItemIdentifier) } ?? item(opened.calendarItemIdentifier)
     }
 
     /// The first step of a split that moves too (plan S, `splitWrite`; after its refresh and its stops, before `runSplit`):

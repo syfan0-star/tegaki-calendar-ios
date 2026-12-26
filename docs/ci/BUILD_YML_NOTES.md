@@ -4164,6 +4164,16 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # build.yml: 334,207 -> 334,243 B.
 ```
 
+## N267 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.7 D1 (a repeating event changed between timed and all-day; the undo of a moved occurrence; the alarms of a copy)
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §5.4): the quick lane also names EventDayTurnTests, EventMovedOccurrenceTests and
+      # 1.6.2's EventAlarmCopyTests, by their whole names (the pattern does not meet them otherwise). They are the three
+      # app unit test classes this change adds: the lane finds 145 classes of the app's 175 (142 of 172 before it).
+      # Every class the lane found is still found; no other class name is met. There is no new UI test class.
+      # build.yml: 334,243 -> 334,320 B.
+```
+
 ## N242 · job build-and-test · next step "Test TegakiKit (macOS)" (new step "The compat-span-17 fixtures the Kit writes (after a failed KitChecks)") · new in 1.7 D1
 
 ```text

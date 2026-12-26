@@ -1041,3 +1041,29 @@ G への継ぎ目: `paste.someSkipped`・`paste.pageChanged`・`export.media.mis
 - 初めて使う人の目の見直しの後で直した字（同じ日）: en の `recurrence.allEvents`（“Move All Events” → “Change for All Events”）と、`event.error.calendarAlone`（ja と 9 つの訳。「まだ保存していません。」と「繰り返しの予定を」を足した。「保存」を押すとすぐ、問いの前に出る）。
 - **数**（`tools/l10n/lint.py`、全部の検査 ok）: L-2 **650 キー**（646 ＋ 4）、L-4 **24 組**（替わらない）、L-6 **5,679 訳**（5,643 ＋ 9 × 4）、L-8 **735 の使い**（`event.error.calendarAlone` を 2 つの file で使う）。1.7 の新しいキーは **68・行 73**（§7.14 の 64・69 ＋ 4）。
 - 確かめていない事: 母語の人の確認、元を見ない逆翻訳。
+
+### 7.16 繰り返しの予定を「以降すべて」で終日に（終日から）切り替えられない時（2026-12-26、枝 `r17-w-dys`。手元だけ）
+
+> 書いた人・逆翻訳・判定とも、この部分を作った同じ役（元を見ない逆翻訳ではない）。**母語の人の確認ではない**。
+
+足したキーは 1 つ（app-S。複数形・引数・`maxEm` は無い）。今までのキーの字は 1 字も替えていない。
+
+| キー | ja | 出る所 |
+| --- | --- | --- |
+| `event.error.repeatFutureBlocked` | 何も変えていません。この繰り返しで「以降すべて」を選ぶと、ほかの回が消えたり二重になったりすることがあります。「この回だけ」を選んでください。 | 保存できない時の赤い字（時刻と終日を切り替えて「以降すべて」を選んだが、iOS のカレンダーがほかの回を消すか二重にする時。保存を決める前に止める） |
+
+| 言語 | 訳 | 逆翻訳 | 判定 |
+| --- | --- | --- | --- |
+| en | Nothing was changed. With “This and Future Events”, other events in this series could be lost or appear twice. Choose “This Event Only” instead. | 何も変えていません。「以降すべて」だと、この一連のほかの予定が失われたり、2 度出たりすることがあります。代わりに「この回だけ」を選んでください。 | ○ |
+| de | Es wurde nichts geändert. Mit „Dieser und alle folgenden“ könnten andere Termine dieser Serie verloren gehen oder doppelt erscheinen. Wählen Sie „Nur dieser Termin“. | 何も変えていません。「以降すべて」だと、この一連のほかの予定が失われたり二重に出たりすることがあります。「この回だけ」を選んでください。 | ○ |
+| fr | Rien n’a été modifié. Avec « Celui-ci et les suivants », d’autres évènements de cette série pourraient disparaître ou apparaître deux fois. Choisissez « Celui-ci seulement ». | 何も変えていません。「以降すべて」だと、この一連のほかの予定が消えたり 2 度出たりすることがあります。「この回だけ」を選んでください。 | ○ |
+| es | No se ha cambiado nada. Con “Este y los siguientes”, otros eventos de esta serie podrían perderse o aparecer dos veces. Elija “Solo este evento”. | 何も変えていません。「以降すべて」だと、この一連のほかの予定が失われたり 2 度出たりすることがあります。「この回だけ」を選んでください。 | ○ |
+| it | Non è stato modificato nulla. Con “Questo e i successivi”, altri eventi di questa serie potrebbero andare persi o comparire due volte. Scelga “Solo questo evento”. | 何も変えていません。「以降すべて」だと、この一連のほかの予定が失われたり 2 度出たりすることがあります。「この回だけ」を選んでください。 | ○ |
+| pt-BR | Nada foi alterado. Com “Este e os seguintes”, outros eventos desta série podem se perder ou aparecer duas vezes. Escolha “Só este evento”. | 何も変えていません。「以降すべて」だと、この一連のほかの予定が失われたり 2 度出たりすることがあります。「この回だけ」を選んでください。 | ○ |
+| ko | 아무것도 변경하지 않았어요. ‘이후 모두’를 선택하면 이 반복의 다른 일정이 없어지거나 두 번 나타날 수 있어요. ‘이번만’을 선택해 주세요. | 何も変えていません。「以降すべて」を選ぶと、この繰り返しのほかの予定が無くなったり 2 度出たりすることがあります。「この回だけ」を選んでください。 | ○ |
+| zh-Hans | 未做任何更改。如果选择“此次及以后”，此重复中的其他日程可能会丢失或重复出现。请选择“仅此次”。 | 何も変えていません。「以降すべて」を選ぶと、この繰り返しのほかの予定が失われたり重ねて出たりすることがあります。「この回だけ」を選んでください。 | ○ |
+| zh-Hant | 未做任何更改。如果選擇「此次及之後」，此重複中的其他行程可能會遺失或重複出現。請選擇「僅此次」。 | 何も変えていません。「以降すべて」を選ぶと、この繰り返しのほかの予定が失われたり重ねて出たりすることがあります。「この回だけ」を選んでください。 | ○ |
+
+- 語: ボタンの字は、今の `recurrence.futureEvents`・`recurrence.thisEvent` の各言語の字と同じ。敬体・呼び方・引用符は、各言語の今の `event.error.*` と同じ。
+- **数**（`tools/l10n/lint.py`、全部の検査 ok）: L-2 **651 キー**（650 ＋ 1）、L-4 **24 組**（替わらない）、L-6 **5,688 訳**（5,679 ＋ 9）、L-8 **736 の使い**。1.7 の新しいキーは **69・行 74**（§7.15 の 68・73 ＋ 1）。
+- 確かめていない事: 母語の人の確認、元を見ない逆翻訳。

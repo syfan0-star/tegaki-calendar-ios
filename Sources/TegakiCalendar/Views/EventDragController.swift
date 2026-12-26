@@ -350,6 +350,8 @@ final class EventDragController: ObservableObject {
         var kind: EventMoveRules.UndoKind
         /// The id after the write (a move's new id, a duplicate's copy).
         var writtenId: String
+        /// 1.7: the item that was lifted (nil for a duplicate): one occurrence of a series is an item of its own after its move.
+        var liftedItem: String?
         /// The times before the write (what an undo writes back; a duplicate's own times).
         var originalStart: Date
         var originalEnd: Date
@@ -896,7 +898,8 @@ final class EventDragController: ObservableObject {
         do {
             let newId = try model.move(eventId: pending.eventId, expected: pending.expected, start: pending.range.start, end: pending.range.end)
             haptics.play(.drop)
-            let frame = UndoFrame(kind: pending.kind, writtenId: newId, originalStart: pending.expected.start, originalEnd: pending.expected.end,
+            let frame = UndoFrame(kind: pending.kind, writtenId: newId, liftedItem: pending.expected.calendarItemIdentifier,
+                                  originalStart: pending.expected.start, originalEnd: pending.expected.end,
                                   written: pending.expected.moving(id: newId, start: pending.range.start, end: pending.range.end),
                                   inkCount: inkCount, createdAt: clock.now)
             keepUndo(frame)
@@ -1342,11 +1345,12 @@ final class EventDragController: ObservableObject {
         }
     }
 
-    /// The editor saved or deleted an event (`handleSubmit`): the frame of that event goes (a copy whose contents the
-    /// person changed is never removed by an undo, 0i-57).
+    /// The editor saved or deleted an event (`handleSubmit`): the frame of that event, or of another occurrence of its series
+    /// (1.7), goes (a copy whose contents the person changed is never removed by an undo, 0i-57).
     func eventEdited(eventId: String) {
         guard let frame = undoFrame else { return }
-        if frame.writtenId == eventId || frame.written.calendarItemIdentifier == Self.item(of: eventId) {
+        let item = Self.item(of: eventId)
+        if frame.writtenId == eventId || frame.written.calendarItemIdentifier == item || frame.liftedItem == item {
             discardUndo()
         }
     }
