@@ -653,7 +653,9 @@ final class SpanSession: ObservableObject {
         let pages = pageIds.compactMap { slots[$0]?.page }
         let composed = SpanComposer.compose(pages, plan: plan, session: number, aliases: aliases)
         aliases = composed.aliases
-        window = composed
+        // 1.7 (docs/R1_7_CONTRACT.md §3.4, R17): with the items the canvas has while only the items changed, so that it builds no
+        // drawing again. The items of the pages themselves are the slots' (`page(_:)`).
+        window = composed.keepingItems(of: inbox.latestWindow)
         for id in composed.skippedPageIds {
             fault("compose: \(id) left out of the window")
         }

@@ -971,11 +971,13 @@ final class ScreenPaths: ObservableObject {
     /// `canvasBase` in the setter: a switch of the week start moves the base of a month or a day page whose id stays) —
     /// so a canvas made before a rebuild (H1–H3) or a week start switch writes nothing (`OnePageSession.canvasWrote`);
     /// a write taken is the person's own ink (`ownInk`, 1.2.1).
+    /// 1.7: it reads the page the canvas is given (`OnePageSession.canvasPage`: the page, without the items' changes while the ink
+    /// is the same), so an item operation builds no drawing again.
     func pageBinding(base: String, currentBase: @escaping () -> String,
                      ownInk: @escaping () -> Void) -> (get: () -> InkPage, set: (InkPage) -> Void) {
         let one = onePage
         let madeFor = one.canvasIdentity(base: base)
-        return (get: { one.page }, set: { newValue in
+        return (get: { one.canvasPage }, set: { newValue in
             guard one.canvasWrote(newValue, madeFor: madeFor, base: currentBase()) else { return }
             ownInk()
         })
