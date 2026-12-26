@@ -3825,3 +3825,32 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
             # lines changed; the complete, stayed-short and lines-differ cases also under bash -e), palette and span-my
             # the same as with eff7c01's file.
 ```
+
+## N262 · jobs build-and-test, blank-paper, span-shots-app, span-shots-my, and ja-baseline.yml · in step "Required simulators (1.4)": the line `ipadmini|iPad mini (A17 Pro)|27.0` of the table → `27.2`, and before `xcrun simctl list -j` a new line `bash tools/ci/make-simulator.sh "$RUNNER_TEMP/required-simulators.txt" ipadmini    # N262` · 2026-12-24 (docs/M7D_CONTRACT.md §3.2)
+
+```text
+          # The iPad mini (A17 Pro) moves from iOS 27.0 to iOS 27.2, the system of every other device of the photos. Why:
+          # it was the only one on 27.0, and on the runner image 20261216.0451 that runtime is mounted another way and its
+          # simulators hang (actions/runner-images issues 15374 and 15553, the fix 15580 not merged on 2026-12-24). In our
+          # logs 12 of 39 turns of the mini took 30 min or more on that image, 0 of 199 before; no other device got slower.
+          # The image has no ready-made iPad mini (A17 Pro) on 27.2, only an iPad mini (A20 Pro). So the step makes it:
+          # tools/ci/make-simulator.sh, `simctl create` with the same name, device type and the runtime of the table
+          # (120 s, one retry), nothing when it is there. The model, its 744 x 1133 pt and its pixels stay, so the photos
+          # keep their names and sizes. The system in them is 27.2's: photos of the mini are compared only with photos of it on
+          # 27.2 (docs/M7D_CONTRACT.md §3.5). The mini's lines of tools/shots/ink_ref*.tsv come from 27.0; whether every
+          # one of them still fits is seen in the first run (the check asks for lost handwriting, not for equal pixels).
+          # The line stands in the jobs whose table can hold the mini. In span-shots-app of 1.7 (N261) both jobs have it;
+          # without an ipadmini line in the table the script does nothing and prints nothing.
+          # What reads the device afterwards needs no change: the pickers take the UDID the step resolved (its table first),
+          # "The simulators used are the table's" compares the name, runtime and build with it, span-guard.sh makes its fresh
+          # device with the mini's own name, type and runtime. The mini on 27.0 stays on the image, unused.
+          # First boot: the image's ready-made devices were never booted either (bootstatus writes "Waiting on Data
+          # Migration" at their first boots, 9-30 s of it in runs 51158536473 and 51254629905), so a device just made is the
+          # same case: SG_BOOT1 900 s (span-guard.sh; a job's first boot on 27.2 took 282 s in run 51158536473, about 490 s
+          # in 1.6.1's D1), the turn limits of device-guard.sh and sim-quiet's totals stay as they are.
+          # Checked here with a stand-in simctl and the step as written in all five jobs: made; there already; two of the
+          # name; one not available; no runtime 27.2, or not available, or under another identifier (27.2.1); no such device
+          # type; create that fails or hangs once or twice, that hangs but made it, that says 0 and made nothing; list that
+          # hangs, fails or writes no JSON once and twice. Not run on GitHub's machines yet: the first run that uses it shows
+          # it in the step's log, "make simulator: ipadmini ... made: <udid>".
+```

@@ -611,7 +611,7 @@ final class EventKitService {
     }
 
     /// The test seam of `duplicate`: copies the title, location, notes, URL, all-day, start, end, time zone and calendar of
-    /// `source` into `copy`, and its alarms as copies of their own (an `EKAlarm` belongs to one event). Attendees, the
+    /// `source` into `copy`, and its alarms made anew (`newAlarms`; an `EKAlarm` belongs to one event). Attendees, the
     /// organiser and the recurrence rules are not copied. Nothing is saved.
     static func copyFields(from source: EKEvent, to copy: EKEvent) {
         copy.calendar = source.calendar
@@ -623,7 +623,26 @@ final class EventKitService {
         copy.timeZone = source.timeZone
         copy.startDate = source.startDate
         copy.endDate = source.endDate
-        copy.alarms = source.alarms?.compactMap { $0.copy() as? EKAlarm }
+        copy.alarms = Self.newAlarms(like: source.alarms)
+    }
+
+    /// 1.6.2: new alarms with the values of `alarms`, for another event: the date, else the offset from the start, and the
+    /// place (made anew: title, position, radius) with the way in or out. Never the first event's own objects nor their
+    /// `copy()`: saved with the other event, a `copy()` took the stored alarm away from the first (up to 1.6.1; measured on
+    /// iOS 27.2 and 27.3). One for each, none left out: of an alarm that sends a mail or plays a sound (made on a Mac), iOS
+    /// tells only the time, so the new one is a plain alert at that time.
+    static func newAlarms(like alarms: [EKAlarm]?) -> [EKAlarm]? {
+        alarms?.map { alarm in
+            let new = alarm.absoluteDate.map { EKAlarm(absoluteDate: $0) } ?? EKAlarm(relativeOffset: alarm.relativeOffset)
+            if let place = alarm.structuredLocation {
+                let fresh = EKStructuredLocation(title: place.title ?? "")
+                fresh.geoLocation = place.geoLocation
+                fresh.radius = place.radius
+                new.structuredLocation = fresh
+            }
+            new.proximity = alarm.proximity
+            return new
+        }
     }
 
     /// Finding an event again (§3.10, the undo and the selection): the event whose layout id is exactly `id`, read anew from

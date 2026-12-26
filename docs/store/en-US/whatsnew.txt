@@ -1,5 +1,3 @@
-• The Starts and Ends rows of the event editor now work like the built-in Calendar app. Tap a date or a time to open a calendar or a time wheel right below that row. Tapping another button switches to it, and tapping the same button again closes it. Minutes still change in 1-minute steps. The End Repeat date opens the same way.
-• If the end is before the start, the Ends date and time are struck through. Tapping Save then shows a message in red and does not save.
-• The calendar now starts the week as set in Week Starts On in Settings. The All-day switch has moved below Ends.
+• Fixed an issue where duplicating an event, or changing the repeat from a later event in a series, removed the alerts from the original event or from the earlier events. If you duplicated an event or changed a repeat this way in an earlier version, please check in the Calendar app that the original event or the earlier events still have their alerts.
 
 Translations were made with AI and have not yet been reviewed by native speakers. Please tell us about mistakes.

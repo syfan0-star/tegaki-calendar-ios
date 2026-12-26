@@ -1,5 +1,3 @@
-• As linhas “Início” e “Término” dos ecrãs para criar e editar eventos funcionam agora como na aplicação Calendário integrada. Ao tocar numa data ou numa hora, abre-se logo abaixo dessa linha um calendário ou uma roda de horas. Tocar noutro botão muda diretamente para esse botão, e tocar de novo no mesmo botão fecha o que estiver aberto. Os minutos continuam a ser escolhidos de 1 em 1. A data de “Fim da repetição” também se escolhe da mesma forma.
-• Se o fim ficar antes do início, a data e a hora de “Término” aparecem riscadas. Se tocar então em “Salvar”, é apresentado um aviso a vermelho e nada é guardado.
-• O calendário começa agora a semana de acordo com a definição “Primeiro dia da semana”. “Dia inteiro” está agora abaixo de “Término”.
+• Corrigimos um problema que fazia desaparecer os avisos do evento original ou dos eventos anteriores quando se duplicava um evento ou se alterava a repetição a partir de um evento posterior da série. Se duplicou um evento ou alterou a repetição dessa forma numa versão anterior, verifique na aplicação Calendário se o evento original ou os eventos anteriores ainda têm os avisos.
 
 As traduções foram feitas com IA e ainda não foram revistas por falantes nativos. Informe-nos sobre erros.

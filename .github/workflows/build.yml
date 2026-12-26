@@ -131,11 +131,12 @@ jobs:
             ipad13|iPad Pro 13-inch (M5)|27.2
             iphone|iPhone 17|27.2
             iphone69|iPhone 18 Pro Max|27.2
-            ipadmini|iPad mini (A17 Pro)|27.0
+            ipadmini|iPad mini (A17 Pro)|27.2
             ipad11|iPad Pro 11-inch (M5)|27.2
         run: |
           set -euo pipefail
           printf '%s\n' "$REQUIRED" | grep -v '^[[:space:]]*$' > "$RUNNER_TEMP/required-simulators.txt"
+          bash tools/ci/make-simulator.sh "$RUNNER_TEMP/required-simulators.txt" ipadmini    # N262
           xcrun simctl list -j > "$RUNNER_TEMP/simctl-list.json"
           python3 -I - "$RUNNER_TEMP/simctl-list.json" "$RUNNER_TEMP/required-simulators.txt" <<'EOF'
           import json, os, re, sys
@@ -2997,11 +2998,12 @@ jobs:
           REQUIRED: |
             iphone69|iPhone 18 Pro Max|27.2
             ipad13|iPad Pro 13-inch (M5)|27.2
-            ipadmini|iPad mini (A17 Pro)|27.0
+            ipadmini|iPad mini (A17 Pro)|27.2
             ipad11|iPad Air 11-inch (M4)|27.2
         run: |
           set -euo pipefail
           printf '%s\n' "$REQUIRED" | grep -v '^[[:space:]]*$' > "$RUNNER_TEMP/required-simulators.txt"
+          bash tools/ci/make-simulator.sh "$RUNNER_TEMP/required-simulators.txt" ipadmini    # N262
           xcrun simctl list -j > "$RUNNER_TEMP/simctl-list.json"
           python3 -I - "$RUNNER_TEMP/simctl-list.json" "$RUNNER_TEMP/required-simulators.txt" <<'EOF'
           import json, os, re, sys
@@ -3463,12 +3465,13 @@ jobs:
           # N127
           REQUIRED: |
             ipad11|iPad Air 11-inch (M4)|27.2
-            ipadmini|iPad mini (A17 Pro)|27.0
+            ipadmini|iPad mini (A17 Pro)|27.2
             ipad13|iPad Pro 13-inch (M5)|27.2
             iphone|iPhone 17|27.2
         run: |
           set -euo pipefail
           printf '%s\n' "$REQUIRED" | grep -v '^[[:space:]]*$' > "$RUNNER_TEMP/required-simulators.txt"
+          bash tools/ci/make-simulator.sh "$RUNNER_TEMP/required-simulators.txt" ipadmini    # N262
           xcrun simctl list -j > "$RUNNER_TEMP/simctl-list.json"
           python3 -I - "$RUNNER_TEMP/simctl-list.json" "$RUNNER_TEMP/required-simulators.txt" <<'EOF'
           import json, os, re, sys
@@ -4280,11 +4283,12 @@ jobs:
           REQUIRED: |
             ipad13|iPad Pro 13-inch (M5)|27.2
             ipad11|iPad Air 11-inch (M4)|27.2
-            ipadmini|iPad mini (A17 Pro)|27.0
+            ipadmini|iPad mini (A17 Pro)|27.2
             iphone69|iPhone 18 Pro Max|27.2
         run: |
           set -euo pipefail
           printf '%s\n' "$REQUIRED" | grep -v '^[[:space:]]*$' > "$RUNNER_TEMP/required-simulators.txt"
+          bash tools/ci/make-simulator.sh "$RUNNER_TEMP/required-simulators.txt" ipadmini    # N262
           xcrun simctl list -j > "$RUNNER_TEMP/simctl-list.json"
           python3 -I - "$RUNNER_TEMP/simctl-list.json" "$RUNNER_TEMP/required-simulators.txt" <<'EOF'
           import json, os, re, sys
