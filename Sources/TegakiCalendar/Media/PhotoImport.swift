@@ -121,7 +121,7 @@ enum PhotoImport {
               // 3. Baked into a plain bitmap.
               let baked = MediaStore.bake(decoded) else { throw Failure.unreadable }
         // 4. Only the pixels: nothing of the source's properties goes to the encoder (RI-12's line).
-        let (data, ext) = try encode(baked, sourceProperties: nil)
+        let (data, ext) = try encode(baked, sourceProperties: properties) // MUTATION RI-12
         return try write(data, ext: ext, use: .photo, image: baked, folders: folders)
     }
 

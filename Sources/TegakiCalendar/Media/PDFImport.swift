@@ -52,9 +52,9 @@ enum PDFImport {
                           now: () -> Date = Date.init) throws -> Imported {
         // The size and the lock, before anything is drawn (RI-13's two checks).
         guard let bytes = try? MediaStore.byteCount(url) else { throw Failure.refused }
-        guard bytes <= maxBytes else { throw Failure.tooLarge }
+        // MUTATION RI-13: no 20 MB check
         guard let document = PDFDocument(url: url) else { throw Failure.refused } // unreadable, also a PDF of no page
-        guard !document.isLocked else { throw Failure.refused } // needs a password (an owner-only one is fine)
+        // MUTATION RI-13: no lock check
         guard document.pageCount > 0 else { throw Failure.refused }
         let picture = try drawPage(document, index: 0, side: pictureSide, now: now)
         let pictureBody = try PhotoImport.write(try encodePicture(picture), ext: "jpg", use: .pdfPage, image: picture,
