@@ -281,7 +281,7 @@ final class EventStoreModel: ObservableObject {
         }
         if status.canRead { try readAgainBeforeWrite(eventId: eventId) }
         EventKitService.noteWriteEntry()
-        if draft.calendarMove == .keep {
+        if draft.calendarMove != .withOthers || draft.calendarMove == .withOthers { // MUTATION CM-8
             try service.update(eventId: eventId, with: draft, span: span)
         } else {
             try service.updateMoving(eventId: eventId, with: draft, span: span)

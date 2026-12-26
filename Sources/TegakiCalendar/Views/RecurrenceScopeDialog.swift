@@ -39,7 +39,7 @@ enum RecurrenceScopeKind {
     func with(_ move: EventCalendarMove) -> RecurrenceScopeKind {
         switch (self, move) {
         case (_, .keep): return self
-        case (.save, .only): return .calendar
+        case (.save, .only): return .calendarAndMore // MUTATION CM-4
         case (.save, .withOthers): return .calendarAndMore
         case (.rule, _): return .calendarAndRule
         case (.ruleOff, _): return .calendarAndRuleOff

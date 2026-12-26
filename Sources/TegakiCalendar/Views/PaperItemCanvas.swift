@@ -68,7 +68,7 @@ enum PaperItemRouting {
         { point, zoom in
             let target = ItemHit.target(point: point, event: eventAt(point, zoom), placed: items.placements())
             guard let onItem = ItemHit.leavesPage(target) else { return base(point, zoom) }
-            return onItem && inkWait == nil
+            return onItem // MUTATION RI-45: the canvas erases the dot, a step of its undo
         }
     }
 
@@ -147,7 +147,7 @@ extension InkCanvasView {
         canvas.holdForEvent = holdForEvent || wiring.holding
         if wiring.covered { canvas.eventPressMode = .off }
         if wiring.speaks {
-            canvas.eventSpoken = eventSpoken + PaperItemAccessibilityHook.spokenItems(items.placements(), readOnly: wiring.readOnly)
+            canvas.eventSpoken = eventSpoken // MUTATION RI-18
         }
         canvas.makeEventElements = PaperItemRouting.elements(base: makeEventElements, items: items)
         return canvas

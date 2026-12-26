@@ -1,7 +1,7 @@
 import Combine
 import Foundation
 import Holidays
-import InkModel
+@_spi(SpanLedger) import InkModel // MUTATION RI-28 (the window's page is SPI)
 import Layout
 
 // The session of the joined week and day pages (1.3, docs/M7C_CONTRACT.md §2.1, §3.4, §3.5, §3.7, §3.10,
@@ -1179,9 +1179,9 @@ final class SpanSession: ObservableObject {
         guard !isClosed, procedureDepth == 0, let held = slots[pageId], !held.unread else { return nil }
         drainInbox()
         guard var slot = slots[pageId] else { return nil }
-        let edited = edit(slot.page)
-        guard edited.pageId == pageId, edited != slot.page else { return nil }
-        slot.page = edited
+        let edited = edit(window.ledgerPage) // MUTATION RI-28
+        guard edited != window.ledgerPage else { return nil } // MUTATION RI-28
+        window = window.with(ledgerPage: edited) // MUTATION RI-28
         slot.dirty = true
         slots[pageId] = slot
         scheduleSave()

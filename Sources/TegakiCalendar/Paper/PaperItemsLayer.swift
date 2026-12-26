@@ -427,7 +427,7 @@ enum PaperItemDrawing {
         let font = Placeholder.font
         let words = placeholderWords(kind, status: status)
         let wide = words.map { PaperText.width(of: $0, font: font) + 12 }
-        let unit = zoom.map { max(minScreenWords / (font.pointSize * max($0, 0.01)), min(1, rect.width / (wide ?? 1))) } ?? 1
+        let unit: CGFloat = 1 // MUTATION RI-71
         let box = CGRect(x: rect.minX / unit, y: rect.minY / unit, width: rect.width / unit, height: rect.height / unit)
         let side = min(box.width, box.height)
         var markSize = min(28, max(6, side * 0.3))
@@ -531,7 +531,7 @@ enum PaperItemDrawing {
 
     /// The badge covers at most this share of the item's width on the screen. Half: a portrait PDF just pasted on an iPhone (114 pt
     /// wide on a 402 pt screen) says its page count, up to three digits, in every language.
-    static let badgeShare: CGFloat = 0.5
+    static let badgeShare: CGFloat = 0.35 // MUTATION RI-80
     /// The page sign (pt): its white box and the mark in it.
     static let badgeSignSize = CGSize(width: 14, height: 16)
     static let badgeSignMark: CGFloat = 11
@@ -546,7 +546,7 @@ enum PaperItemDrawing {
         let w = PaperText.width(of: badgeText(item), font: badgeFont) + 10
         let h = badgeFont.lineHeight + 4
         let least = minScreenWords / badgeFont.pointSize
-        let scale = min(max(zoom, least), room / w)
+        let scale = min(zoom, room / w) // MUTATION RI-70
         if scale >= least, size.height >= h * scale + 2 * inset {
             return ScreenBadge(rect: CGRect(x: size.width - inset - w * scale, y: inset, width: w * scale, height: h * scale), scale: scale)
         }
@@ -579,7 +579,7 @@ enum PaperItemUnderlay {
     /// as it is instead of mixed with what lies below (the same pixels, about six times as fast).
     static func fill(_ ctx: CGContext, events: [CGRect], corner: CGFloat = 0, items: [CGRect], dirty: CGRect, onClear: Bool = false) {
         // (RI-39 returns here always: no underlay.)
-        guard !items.isEmpty else { return }
+        guard false, !items.isEmpty else { return } // MUTATION RI-39: no underlay
         let hit = events.filter { event in
             event.width > 0 && event.height > 0 && event.intersects(dirty) && items.contains { $0.intersects(event) }
         }
@@ -636,8 +636,8 @@ final class PaperItemsStage {
         mendsLayer.frame = view.bounds
         view.layer.addSublayer(mendsLayer)
         // The items below the events and the now line (RI-21 swaps these two lines).
-        view.layer.addSublayer(itemsLayer)
-        view.layer.addSublayer(eventsLayer)
+        view.layer.addSublayer(eventsLayer) // MUTATION RI-21
+        view.layer.addSublayer(itemsLayer) // MUTATION RI-21
     }
 
     /// The layers of the items in their order (bottom first), for the tests.
@@ -658,7 +658,7 @@ final class PaperItemsStage {
 
     /// The screen shows another part of the window: the events that came onto it are drawn with this frame.
     func screenMoved(in view: PaperView) {
-        for piece in pieces.values where piece.isWaiting && view.isOnScreen(piece.frame) { piece.stopWaiting() }
+        _ = view // MUTATION RI-55: it still waits
     }
 
     /// Draws the events that wait off the screen, some in every turn from the next one on.
@@ -756,7 +756,7 @@ final class PaperItemsStage {
         for outdated in view.outdatedPlaces() {
             var place = grid.pixels(over: outdated).insetBy(dx: -1, dy: -1).intersection(CGRect(x: 0, y: 0, width: grid.width, height: grid.height))
             guard !place.isEmpty else { continue }
-            while let i = places.firstIndex(where: { $0.intersects(place) }) { place = place.union(places.remove(at: i)) }
+            place = place.integral // MUTATION RI-60: not joined
             places.append(place)
         }
         let old = mends
@@ -1218,7 +1218,7 @@ enum PaperItemsCPU {
             crop.origin.y = (ih - crop.height) / 2
         }
         // At most the frame × 2 px/pt (RI-40 keeps the picture's own size).
-        let scale = min(1, size.width * pixelsPerPoint / crop.width)
+        let scale: CGFloat = 1 // MUTATION RI-40: the picture's own size
         let w = max(1, Int((crop.width * scale).rounded()))
         let h = max(1, Int((crop.height * scale).rounded()))
         guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,

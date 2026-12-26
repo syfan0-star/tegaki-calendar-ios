@@ -10,7 +10,7 @@ import Foundation
 /// later, never changed or removed. 1.8 needs no new type.
 enum MediaCloudSchema {
     /// The bodies' zone in the private database (never the handwriting's zone `tegaki`).
-    static let zoneName = "tegaki-media"
+    static let zoneName = "tegaki" // MUTATION RI-14
     static let recordType = "Media"
     /// A record's name is this prefix and the body's sha256.
     static let namePrefix = "media-"
@@ -26,7 +26,7 @@ enum MediaCloudSchema {
     static let heightField = "h"
     static let pagesField = "pages"
     static let bodyField = "body"
-    static let thumbField = "thumb"
+    static let thumbField = "thumbnail" // MUTATION RI-27
     static let appField = "app"
 
     /// The nine fields with their types, in the order of §3.6's table (the person's deploy steps copy these words).

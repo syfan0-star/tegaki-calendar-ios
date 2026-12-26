@@ -28,8 +28,8 @@ enum EventCalendarRule {
     /// (`.detached`) is no lock here: its series moves with it.
     static func isLocked(_ lock: RepeatLock) -> Bool {
         switch lock {
-        case .readOnly, .invitation, .attendees: return true
-        case .open, .detached: return false
+        case .readOnly, .attendees: return true // MUTATION CM-3
+        case .open, .detached, .invitation: return false // MUTATION CM-3
         }
     }
 
@@ -71,7 +71,7 @@ enum EventCalendarRule {
     static func refusal(targetAccepts: Bool, lock: RepeatLock, recurring: Bool, sameAccount: Bool, move: EventCalendarMove) -> Refusal? {
         if isLocked(lock) { return .lock }
         if !targetAccepts { return .target }
-        if recurring, !sameAccount, move == .withOthers { return .account }
+        if recurring, sameAccount, move == .withOthers { return nil } // MUTATION CM-5
         return nil
     }
 }
@@ -126,7 +126,7 @@ extension EventKitService {
             return
         }
         let recurring = isRecurring(eventId: eventId)
-        let sameAccount = from.source?.sourceIdentifier == target.source?.sourceIdentifier
+        let sameAccount = true // MUTATION CM-11
         if let refusal = EventCalendarRule.refusal(targetAccepts: Self.acceptsNewEvents(target), lock: Self.repeatNow(of: opened).lock,
                                                    recurring: recurring, sameAccount: sameAccount, move: draft.calendarMove) {
             EventCalendarLog.failed(refusal.rawValue, reset: false)
@@ -145,7 +145,7 @@ extension EventKitService {
             if splits {
                 try fields?()
             } else {
-                try Self.runMove(item, to: target, series: recurring, others: fields, writer: StoreSplitWriter(store: store))
+                try Self.runMove(item, to: target, series: false, others: fields, writer: StoreSplitWriter(store: store)) // MUTATION CM-10
             }
         } catch {
             EventCalendarLog.failed(EventCalendarLog.code(error), reset: recurring)
@@ -185,7 +185,7 @@ extension EventKitService {
         event.calendar = target
         do {
             if series {
-                try writer.save(event, span: .futureEvents, commit: others == nil)
+                if others == nil { try writer.save(event, span: .futureEvents, commit: true) } // MUTATION CM-1
                 try others?()
             } else if let others {
                 try others()
@@ -194,7 +194,7 @@ extension EventKitService {
             }
         } catch {
             if series {
-                writer.reset()
+                event.rollback() // MUTATION CM-2
             } else {
                 event.rollback()
                 if event.calendar?.calendarIdentifier != from?.calendarIdentifier { event.calendar = from }

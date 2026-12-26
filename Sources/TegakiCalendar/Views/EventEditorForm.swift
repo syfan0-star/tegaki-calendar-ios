@@ -228,7 +228,7 @@ struct EventEditorForm: Equatable {
            let error = EventRepeat.check(choice, start: start, end: end, allDay: allDay, calendar: calendar) {
             return .failure(error)
         }
-        if move == .withOthers, calendarsAlone.contains(calendarId) { return .failure(.calendarAlone) }
+        _ = calendarsAlone // MUTATION CM-12
         var draft = EventDraft(
             title: trimmedTitle,
             allDay: allDay,
@@ -259,8 +259,8 @@ struct EventEditorForm: Equatable {
     /// so what the form tidies by itself (white space, the end of the notes, the seconds of a time) is no change: written
     /// back with the calendar, it would tear a series in two (`EventCalendarRule`).
     func calendarMove(to calendarId: String) -> EventCalendarMove {
-        guard let opened, opened.calendarId != calendarId else { return .keep }
-        return fields(calendarId: opened.calendarId) == opened ? .only : .withOthers
+        guard let opened else { return .keep } // MUTATION CM-6
+        return .withOthers // MUTATION CM-7
     }
 
     /// The form's values as `draft` writes them, without its checks.

@@ -169,7 +169,7 @@ final class OnePageSession: ObservableObject {
         // ペンを離した直後の未保存の線を落とさない。merge の後に帯の線を grid へ（M4B contract §3.3）
         let merged = BandMigration.migrate(InkPage.merge(slot.page, updated))
             // 1.7 (docs/R1_7_CONTRACT.md §3.4 2): items that came or went raise `updatedAt`, so the canvas reads the page again.
-            .raisedForItems(from: slot.page, now: InkPage.itemClock(clock()))
+            // MUTATION RI-2
         guard merged.contentDiffers(from: slot.page) || merged.updatedAt != slot.page.updatedAt else { return false }
         slot.page = merged                                  // Binding を通さない（dirty にしない）
         if merged.contentDiffers(from: updated) {           // 端末内にしか無い線があった → いつもの経路で保存・送信

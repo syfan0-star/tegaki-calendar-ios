@@ -328,8 +328,8 @@ struct EventEditorSheet: View {
                     }
                     // 1.7: back from the list of calendars, and a save refused after it was asked for (its red text is the
                     // sheet's last row, below what an iPhone and the iPad's card show).
-                    .onAppear { cameBackWithCalendar(proxy) }
-                    .onChange(of: refusals) { scroll([.footerError], anchor: nil, proxy) }
+                    .onAppear { } // MUTATION CM-14
+                    .onChange(of: refusals) { } // MUTATION CM-13
                     .onChange(of: repeatError) { _, error in Self.speak(error) }
                     .onChange(of: form) { _, _ in calendarAloneIsStale() }
             }
@@ -697,7 +697,7 @@ struct EventEditorSheet: View {
     private func scroll(_ ids: [EventDateRowID], anchor: UnitPoint?, _ proxy: ScrollViewProxy, settling field: EventDateField? = nil) {
         guard !ids.isEmpty else { return }
         DispatchQueue.main.async {
-            let ids = field.map { sight.now.missing(ids, open: $0) } ?? ids
+            // MUTATION RD-25 (a settling scroll does not ask which rows are in sight)
             guard let first = ids.first else { return }
             proxy.scrollTo(first, anchor: anchor)
             scroll(Array(ids.dropFirst()), anchor: anchor, proxy)

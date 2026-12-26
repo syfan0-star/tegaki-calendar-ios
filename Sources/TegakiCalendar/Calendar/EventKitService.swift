@@ -397,7 +397,7 @@ final class EventKitService {
             throw error
         }
         do {
-            if let target { try Self.placeSplit(master: item, newEvent: newEvent, in: target, writer: StoreSplitWriter(store: store)) }
+            _ = target // MUTATION CM-9
             try Self.runSplit(master: item, oldRules: parts.old, newEvent: newEvent, writer: StoreSplitWriter(store: store))
         } catch {
             let failure = error as? SplitFailure
