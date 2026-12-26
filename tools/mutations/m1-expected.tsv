@@ -1,0 +1,65 @@
+# 1.7 D1c: the tests the mutations of r17-q-m1-c must fail (docs/R1_7_CONTRACT.md section 5.7; never merged).
+# A PREDICTION, written before any run of this branch in CI (section 5.7: the table is written before the run).
+# Written 2026-12-26 JST from local runs only; the run decides.
+#
+# Base: r17 7b73a271 (D1; its full run 51867898238 is green: 2,061 unit tests in 172 classes, 1,663 of them in the 142
+# classes of the quick lane, 412 Kit tests, KitChecks 43,506 checks). This branch is the base and two commits: (1) the
+# 2 patches of group c (3 lines in 2 files, each replaced by one line of its own), (2) this table. Nothing else
+# differs from the base; build.yml is the base's.
+#
+# Rows: 5, one per test.
+# The app's side: 5 different tests of the app must fail: PDFImportTests 2, PhotoImportTests 3. Tests that run: 1,663
+# tests (the 142 classes of the quick lane); every other one passes.
+# The Kit's side: no failure (no patch of this branch touches TegakiKit): KitChecks "all 43506 checks passed", swift
+# test 412 tests and 0 failures.
+#
+# Rows that cannot be reached on this branch's tree: none.
+#
+# Steps expected to go red (build.yml, job "Build and test (iOS Simulator)"):
+# - "Run unit tests on the simulator": red (exit 65), and with it the job. The steps after it are skipped, but for
+#   those with always().
+# - Every step before the unit tests is green: Frozen 1.0 copy, Localization lint, Age range isolation, The hinge
+#   tests' mark, The idiom watch, Data code frozen and the other frozen steps, the project, Build for the iOS
+#   Simulator, Weak link, Localized bundle check (from the first to "1.7 fixtures frozen" all were run on this tree on
+#   2026-12-26: green). A red one there means that no test ran: nothing is proved, and the reading stops.
+# - No other job runs on this branch (compat only on r17-q-m1).
+#
+# The reading rule (section 5.7): the failing tests must be exactly the rows, the app's side and the Kit's side each.
+# One more or one fewer stops the reading; the lead decides, and the reason is written in docs/R1_7.md. A "NOT
+# REACHED" row that does not fail is not one fewer; if it does fail, it is one more. A test not named here is not put
+# down to chance, also when it is one of those that Mac Catalyst cannot judge (0q-103). A test failed by more than one
+# mutation does not tell which one failed it. KitChecks has one row per FAIL line it prints ("KitChecks: <check>") and
+# "KitChecks (stops)" when it ends on a fatal error. The first line and the number of lines in the third column are a
+# help, not part of the rule.
+#
+# How measured (local only): the app's rows on the iPhone 17 simulator (iOS 27.2, ja), 2026-12-25, on 7c444e94, whose
+# Sources, TegakiKit, Tests and tools are the same git trees as the base's: the whole unit suite but
+# StoreKitSessionTests on a tree with groups a, b and c together: of this group exactly these 5 failed.
+# StoreKitSessionTests (8 tests, not in the quick lane) was never run with a mutation. CI runs these tests on the
+# 13-inch iPad simulator, so they were run on an iPad Pro 13 simulator (iOS 27.2, ja) too, 2026-12-26: this branch's
+# tree, 1,085 of the quick lane's 1,663 tests: exactly the 5 rows failed.
+#
+# Columns: the test; the mutations of the group that fail it, each alone; where it fails on the group's tree (the
+# lowest failing line, file:line of the test file, and how many lines); the contract's row it proves; notes (each
+# single run's lowest line and number of lines, and the side: Kit (swift test), KitChecks, app (Catalyst) or app
+# (simulator); the line numbers there are those of the tree of that run).
+#
+# ======== the mutations: the words, the place, then the text as git diff -U0 gives it ("-" the base's line, "+" this branch's) ========
+# -- group c (2 mutations) --
+#   RI-12 (group c) the import copies the source's properties (CGImageSourceCopyPropertiesAtIndex).
+#          Sources/TegakiCalendar/Media/PhotoImport.swift:124
+#            -        let (data, ext) = try encode(baked, sourceProperties: nil)
+#            +        let (data, ext) = try encode(baked, sourceProperties: properties) // MUTATION RI-12
+#   RI-13 (group c) the PDF's 20 MB and lock checks removed.
+#          Sources/TegakiCalendar/Media/PDFImport.swift:55
+#            -        guard bytes <= maxBytes else { throw Failure.tooLarge }
+#            +        // MUTATION RI-13: no 20 MB check
+#          Sources/TegakiCalendar/Media/PDFImport.swift:57
+#            -        guard !document.isLocked else { throw Failure.refused } // needs a password (an owner-only one is fine)
+#            +        // MUTATION RI-13: no lock check
+#
+PDFImportTests.testAPDFThatNeedsAPasswordIsRefused	RI-13	fails at PDFImportTests.swift:63 first (1 line(s) in all)	section 5.7 RI-13	RI-13 alone: PDFImportTests.swift:63 first, 1 line(s)
+PDFImportTests.testOver20MBIsRefused	RI-13	fails at PDFImportTests.swift:52 first (1 line(s) in all)	section 5.7 RI-13	RI-13 alone: PDFImportTests.swift:52 first, 1 line(s)
+PhotoImportTests.testMetadataComesOutInTheMP6Form	RI-12	fails at PhotoImportTests.swift:58 first (14 line(s) in all)	section 5.7 RI-12	RI-12 alone: PhotoImportTests.swift:58 first, 14 line(s)
+PhotoImportTests.testOrientationIsBakedIn	RI-12	fails at PhotoImportTests.swift:114 first (1 line(s) in all)	section 5.7 RI-12	RI-12 alone: PhotoImportTests.swift:114 first, 1 line(s)
+PhotoImportTests.testQualityIsWrittenOut	RI-12	fails at PhotoImportTests.swift:103 first (1 line(s) in all)	section 5.7 RI-12	RI-12 alone: PhotoImportTests.swift:103 first, 1 line(s)
