@@ -1,3 +1,3 @@
-• Fixed an issue where duplicating an event, or changing the repeat from a later event in a series, removed the alerts from the original event or from the earlier events.
+• Fixed an issue where duplicating an event, or changing the repeat from a later event in a series, removed the alerts from the original event or from the earlier events. If you duplicated an event or changed a repeat this way in an earlier version, please check in the Calendar app that the original event or the earlier events still have their alerts.
 
 Translations were made with AI and have not yet been reviewed by native speakers. Please tell us about mistakes.

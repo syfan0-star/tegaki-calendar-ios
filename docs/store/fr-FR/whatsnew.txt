@@ -1,3 +1,3 @@
-• Nous avons corrigé un problème qui faisait disparaître les alertes de l’évènement d’origine ou des évènements précédents lorsque vous dupliquiez un évènement ou modifiiez la répétition à partir d’un évènement ultérieur de la série.
+• Nous avons corrigé un problème qui faisait disparaître les alertes de l’évènement d’origine ou des évènements précédents lorsque vous dupliquiez un évènement ou modifiiez la répétition à partir d’un évènement ultérieur de la série. Si vous avez dupliqué un évènement ou modifié une répétition de cette façon dans une version précédente, vérifiez dans l’app Calendrier que l’évènement d’origine ou les évènements précédents ont toujours leurs alertes.
 
 Les traductions ont été faites avec une IA et n’ont pas encore été relues par des locuteurs natifs. Signalez-nous les erreurs.

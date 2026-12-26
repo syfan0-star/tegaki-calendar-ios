@@ -1,3 +1,3 @@
-• Corrigimos um problema que fazia os alertas do evento original ou dos eventos anteriores desaparecerem ao duplicar um evento ou ao alterar a repetição a partir de um evento posterior da série.
+• Corrigimos um problema que fazia os alertas do evento original ou dos eventos anteriores desaparecerem ao duplicar um evento ou ao alterar a repetição a partir de um evento posterior da série. Se você duplicou um evento ou alterou a repetição dessa forma em uma versão anterior, verifique no app Calendário se o evento original ou os eventos anteriores ainda têm os alertas.
 
 As traduções foram feitas com IA e ainda não foram revisadas por falantes nativos. Avise-nos sobre erros.
