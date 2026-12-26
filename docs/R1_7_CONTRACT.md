@@ -1357,22 +1357,22 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
 | DT-11 | e | 前に割った部分の、回数の終わりのずれを知らない | `EventDayTurnTests`（`testTheEndsThatSlip`） |
 | DT-11b | e | 前に割った部分の、日付の終わりのずれを逆に見る | `EventDayTurnTests`（`testTheEndsThatSlip`） |
 | DT-12 | e | 開いた日に UTC で終わる終日の部分を通す | `EventDayTurnTests`（`testWhatTheStoreWillSay`） |
-| DT-13 | e | 終日の日数を比べない | `EventDayTurnTests`（`testWhatWasAskedIsSeen`） |
+| DT-13 | e | 終日の日数を比べない | `EventDayTurnTests`（`testWhatWasAskedIsSeen`, `testAChangedOneKeepsItsTime`） |
 | DT-14 | e | 系列の項目を、名だけで探す（カレンダーも替える時の、1 回だけ変えた回で見つからない） | `EventDayTurnTests`（`testTheWiring`） |
 | DT-15 | e | 回数で終わる終日の系列を、最初の日でなく開いた日の時計で見る | `EventDayTurnTests`（`testWhatTheStoreWillSay`） |
 | DT-16 | e | 1 回だけ変えた回の、時刻と長さを比べない（小さい直し 1） | `EventDayTurnTests`（`testAChangedOneKeepsItsTime`） |
-| DT-17 | e | 初めの回を消した系列の、残った 1 つ目を最初の回と見る（小さい直し 2） | `EventDayTurnTests`（`testAnEarlierPart`） |
+| DT-17 | e | 初めの回を消した系列の、残った 1 つ目を最初の回と見る（小さい直し 2） | `EventDayTurnTests`（`testAnEarlierPart`, `testTheWiring`） |
 | DT-18 | e | 1 回だけ変えた回を開いて、前に 1 つも残っていない時も、系列の最初の日だけで「前がある」と見る（(c) の厳しい決まりに掛からない） | `EventDayTurnTests`（`testAnEarlierPart`） |
 | MO-1 | e | 動かした後に、前の項目の id を返す | `EventMovedOccurrenceTests`（`testTheIdAfterAMoveIsTheSavedItems`） |
-| MO-2 | e | 取り消しの枠が、前の項目のまま | `EventMovedOccurrenceTests`（`testTheMoveOfOneOccurrenceIsUndone`, `testTheWrittenFactsAreTheNewItems`） |
+| MO-2 | e | 取り消しの枠が、前の項目のまま | `EventMovedOccurrenceTests`（`testTheMoveOfOneOccurrenceIsUndone`, `testTheWrittenFactsAreTheNewItems`, `testAnEditOfTheSameSeriesDropsTheSlot`） |
 | MO-3 | e | 同じ系列を直しても、取り消しの枠が残る | `EventMovedOccurrenceTests`（`testAnEditOfTheSameSeriesDropsTheSlot`） |
-| MO-4 | e | カレンダーを、開いた回の項目に書く（50c の不具合） | `EventMovedOccurrenceTests`（`testTheCalendarGoesOnTheSeriesItem`） |
+| MO-4 | e | カレンダーを、開いた回の項目に書く（50c の不具合） | `EventMovedOccurrenceTests`（`testTheCalendarGoesOnTheSeriesItem`）、`EventCalendarMoveTests`（`testUpdateMovingHandsOnWhatItRead`） |
 | AL-1 | e | 写し（複製と案 S）の通知を、`copy()` で写す（1.6.1 の形。元の予定の通知が消える） | `EventAlarmCopyTests`（`testCopyFieldsMakesTheAlarmsAnewAndNeverCopiesThem`, `testNoAlarmIsEverCopied`） |
 | AL-2 | e | 通知の場所を写さない | `EventAlarmCopyTests`（`testCopyFieldsMakesTheAlarmsAnewAndNeverCopiesThem`） |
-| AL-3 | e | 日時で鳴る通知を、始まりからの差の通知にする | `EventAlarmCopyTests`（`testCopyFieldsMakesTheAlarmsAnewAndNeverCopiesThem`） |
+| AL-3 | e | 日時で鳴る通知を、始まりからの差の通知にする | `EventAlarmCopyTests`（`testCopyFieldsMakesTheAlarmsAnewAndNeverCopiesThem`）、`EventDayTurnTests`（`testTheTurnedAlarmsAreMadeAnew`） |
 | AL-4 | e | 場所に入る時か出る時かを写さない | `EventAlarmCopyTests`（`testCopyFieldsMakesTheAlarmsAnewAndNeverCopiesThem`） |
 | AL-5 | e | 切り替えた予定の通知を、始まりからの差だけで渡す（場所・日時が落ちる） | `EventDayTurnTests`（`testTheTurnedAlarmsAreMadeAnew`） |
-| AL-6 | e | 案 S の新しい予定に、切り替えた時に付く通知を付けない | `EventDayTurnTests`（`testTheWiring`） |
+| AL-6 | e | 案 S の新しい予定に、切り替えた時に付く通知を付けない | `EventDayTurnTests`（`testTheWiring`, `testTheTurnedAlarmsAreMadeAnew`） |
 
 - 落ちたテストが表と**ちょうど同じ**なら ○。多くても少なくても、止めて読む（リードが決める）。Kit の側の「ちょうど同じ」は、上の「Kit の側の読み方」のとおり（その枝の Kit の木の手元の測りと同じ。手元の測りで落ちない行は、出なくても少ないと数えない。第 7 版の見直しの直し）。
 - **手元で見えないテスト（第 7 版。L297 の 5。0q-103）**: 手元の Mac Catalyst の頭で落ちるテスト・止まるクラス（表の頭に名前を書く）の中で変異が何を起こすかは、手元では見えない。速い道か `r17-q-m1` でそれらが落ちたら、変異のせいかもしれないと読み、読みを止めてリードが決める（表の外の揺れとしては扱わない）。**第 8 版**: Mac Catalyst の頭で落ちるか止まる 28 本は、iPad 13 のシミュレータで走らせて見た。どの組の木でも（全部の行の木でも）、28 本のうち落ちるのは `ItemWiringTests` の `testTheMarkerShowsTheWordsAndInkShowsOnADarkPhoto` だけ（RI-39・RI-43。表の行にある）。残りの 27 本が CI で落ちれば手元と違うので、上の決まりのとおり止める。`StoreKitSessionTests` の 8 本は、どの形でも手元では見ていない。
@@ -1391,7 +1391,7 @@ Kit（`TegakiKit/Tests/InkModelTests/`）:
   - **凍結のコードに当たる当て**: RE-1・RE-6・RE-7・RE-8・RE-9・RE-10・RE-13・RE-14（と、1 つずつの RE-2・RE-15）は `InkCanvasView.swift` か `InkLedger.swift` を替えるので、組 e と全部の木の変異の枝では、`DATA_1_1` の 1・2 行目も、当てと同じ commit でその木の値にする（1.4.3 の MZ1 と同じ。`m1d/data_rows.sh`）。そうしないと凍結の段で止まり、テストが 1 本も走らない。ほかの組では替えない。
   - 測りの元【事実: それぞれの役の手元の測り】: RI-63〜RI-86 は直しの回の木で、RE の 17 は `r17-w-fe` 049a5a31 の木で 1 つずつ（替えない物は 127 本 0 失敗）と 15 を一緒に、CM の 14 は `r17-w-fc` 3a3e2ff0 の木で 1 つずつ（替えない物は 27 本 0 失敗。iPad mini 27.2）、どれも赤になった。CM-13・CM-14 の UI の赤は、直す前のシートで見た（iPad 13 と iPhone 17 27.3。CM-14 は iPad だけ）。**合わせた木の組の回し**【事実: 役 join。iPhone 17（27.2）のシミュレータ。単体の全部のクラスから `StoreKitSessionTests` の 8 本だけを除いた形】: 替えない木は失敗 0（iPad 13（27.2）でも 0）。組 e の木、組 d（a・b・c も一緒に当てた木）、119 を全部当てた木を 1 回ずつ走らせ、**落ちたテストは全部が表の行で、走れる行は全部落ちた**（全部の木で落ちたテストは 221 本）。組 a と組 b だけの木は、その行のクラスと、新しい・替わった 5 クラスで同じ結果。RI-3 は `ItemGateTests` と `PaperItemDragControllerTests` の途中でアプリを止めるので、組 a の 15 行（全部の木では 18 本）はそこまで届かず、直しの回の測り（1 つずつ）の値のまま。残るのは CI の `r17-q-m1-a`〜`e` と `r17-q-m1`（D1c）だけ。
 - **D1c の結果（第 13 版。2026-12-26。§8.1）**: 7b73a271 の上の 6 本の枝で、落ちたテストが表とちょうど同じ（どれも attempt 1）。組 a: アプリ 77・Kit 14 ＋ 21（FAIL 行）、b: 66、c: 5、d: 30、e: アプリ 95・Kit 4 ＋ 9（どれも 1,663 本・142 クラスのうち）、119 の全部: 2,061 本・172 クラスのうち 239（表の 239）・飛ばし 2・Kit 14 ＋ 18。組 a と全部の木では、変異でアプリのテストの処理が 2 回止まり、xcodebuild が続きを走らせた【事実】。
-- **第 13 版の足しの当てと表（組 e）**: DT-1〜DT-18（DT-3b・DT-11b も）と MO-1〜MO-4 と AL-1〜AL-6 の **30 行**。`r17-w-dys` 31761d22 の上で作った（役 ev）。いっぺんに当てるのは 23 個で、**7 つ（DT-3b・DT-8・DT-10・DT-18・AL-2・AL-3・AL-4）は 1 つずつ別に当てる**: ほかの当てと同じ行にあるか、ほかの当てが先に落ちて見えないため。役 small の 21 個（DT-1〜15・3b・11b・MO-1〜4）は、1e72bc1a の木で 3 つに分けて当て、どれも右の列のテストが赤くなった（iPad 13、27.2。失敗は 20・40・11）【事実】。DT-16〜DT-18・AL-1〜AL-6 は役 ev の物で、終わりの木での赤の確かめは、同じ Workflow の記録に書く。119 の前の当ては 7c444e94 の木の物なので、終わりの木では行が動いた物を作り直す（まとめの役）。CI でもう一度走らせるか（新しい枝の名は本人の言葉が要る）、手元だけにするかは、V の前にリードが決める。
+- **第 13 版の足しの当てと表（組 e）**: DT-1〜DT-18（DT-3b・DT-11b も）と MO-1〜MO-4 と AL-1〜AL-6 の **30 行**。`r17-w-dys` 31761d22 の上で作った（役 ev）。いっぺんに当てるのは 23 個で、**7 つ（DT-3b・DT-8・DT-10・DT-18・AL-2・AL-3・AL-4）は 1 つずつ別に当てる**: ほかの当てと同じ行にあるか、ほかの当てが先に落ちて見えないため。その木で 1 つずつ当てると、30 個とも、右の列のテストだけが赤くなった。23 個をいっぺんに当てた時に赤くなったのは、その 23 行の右の列のテストの全部で、ほかは無い（iPad 13、27.2。Event などのクラスだけ）【事実: 役 ev のログを、この役が表と照らした】。119 の前の当ては 7c444e94 の木の物なので、終わりの木では行が動いた物を作り直す（まとめの役）。CI でもう一度走らせるか（新しい枝の名は本人の言葉が要る）、手元だけにするかは、V の前にリードが決める。
 - 第 3 版の時点の手元の確かめ（K の段。`r17-w-kit`。表を決める材料で、D1c の代わりではない）: RI-1・RI-3・RI-4・RI-5・RI-6・RI-22・RI-23・RI-24・RI-34 は 1 つずつ当てて戻し、どれも Kit のテストが落ちた。RI-1・RI-3 は KitChecks でも落ちた（RI-1 は FAIL 9 行、RI-3 は FAIL 11 行の後に止まった）。RI-41・RI-42 も `PaperItemTests` 2 本と KitChecks（FAIL 2 行・3 行）で落ちた。
 
 ---
