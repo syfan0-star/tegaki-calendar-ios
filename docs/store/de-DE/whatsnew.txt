@@ -5,6 +5,7 @@
 • Fotos, PDFs und Textetiketten werden nur auf Ihrem Gerät und in Ihrer eigenen iCloud gesichert und belegen Ihren iCloud-Speicher. Der Entwickler kann sie nicht sehen. Aufnahmeort und andere Angaben eines Fotos werden vor dem Sichern entfernt.
 • Den Kalender eines Termins können Sie jetzt auch nach dem Erstellen ändern. Öffnen Sie den Termin, wählen Sie in der Zeile „Kalender“ einen anderen Kalender (zum Beispiel Arbeit oder Familie) aus und tippen Sie auf „Sichern“. Bei einem wiederkehrenden Termin ändert sich der Kalender für alle Termine der Serie.
 • Wenn Sie mit dem Radierer in einem Zug einen großen Bereich radiert haben, erschienen die radierten Striche manchmal wieder. Dieser Fehler ist behoben.
+• Wenn Sie einen Termin einer Serie in einen ganztägigen Termin geändert haben, begann er manchmal einen Tag zu früh oder der ursprüngliche Termin blieb zusätzlich bestehen. Dieser Fehler ist behoben.
 • Bitte aktualisieren Sie sowohl Ihr iPad als auch Ihr iPhone auf diese Version. Auf einem Gerät mit einer früheren Version werden eingefügte Objekte nicht angezeigt (sie werden nicht gelöscht). Wenn Sie dort schreiben, ohne sie zu sehen, liegt Ihre Schrift in dieser Version über den Fotos und anderen Objekten.
 
 Die Übersetzungen wurden mit KI erstellt und noch nicht von Muttersprachlern geprüft. Bitte teilen Sie uns Fehler mit.

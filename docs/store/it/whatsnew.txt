@@ -5,6 +5,7 @@
 • Foto, PDF ed etichette di testo vengono salvati solo sul dispositivo e nel Suo iCloud, e occupano il Suo spazio di archiviazione iCloud. Lo sviluppatore non può vederli. Il luogo dello scatto e le altre informazioni di una foto vengono rimossi prima del salvataggio.
 • Ora può cambiare il calendario di un evento anche dopo averlo creato. Apra l’evento, scelga un altro calendario (per esempio Lavoro o Famiglia) nella riga “Calendario” e tocchi “Salva”. Per un evento ripetuto, il calendario cambia per tutti gli eventi della serie.
 • Quando si cancellava un’area ampia con la gomma in una sola passata, a volte i tratti cancellati ricomparivano. Il problema è stato risolto.
+• Quando si cambiava un evento di una serie in un evento di tutto il giorno, a volte iniziava il giorno prima oppure restava anche l’evento originale. Il problema è stato risolto.
 • La preghiamo di aggiornare a questa versione sia l’iPad sia l’iPhone. Su un dispositivo con una versione precedente, gli elementi inseriti non vengono mostrati (non vengono eliminati). Se ci scrive sopra senza vederli, in questa versione la scrittura apparirà sopra le foto e gli altri elementi.
 
 Le traduzioni sono state fatte con l’IA e non sono ancora state riviste da madrelingua. La preghiamo di segnalarci gli errori.
