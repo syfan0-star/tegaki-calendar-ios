@@ -249,9 +249,7 @@ extension EventKitService {
         var split = draft
         if let own, !opened.changed, first < opened.day, Self.repeatNow(of: k).lock == .open { split.repeatEdit = .set(own) }
         let right = try Self.saveAsAsked(k, draft: draft, writer: StoreSplitWriter(store: store)) {
-            split.turnedAlarms = (k.alarms ?? []).map { alarm in
-                alarm.absoluteDate.map { EKAlarm(absoluteDate: $0) } ?? EKAlarm(relativeOffset: alarm.relativeOffset)
-            }
+            split.turnedAlarms = Self.newAlarms(like: k.alarms ?? [])
             let after = seen(from: reach, in: calendars), item = store.calendarItem(withIdentifier: itemId) as? EKEvent
             return EventDayTurn.isAsAsked(before: before, after: after, opened: opened, asked: asked, limit: limit)
                 && EventDayTurn.willStay(before: before, after: after, opened: opened, asked: asked, allDay: wasAllDay, zone: zone, later: later,

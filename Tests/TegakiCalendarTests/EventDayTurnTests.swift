@@ -328,7 +328,7 @@ final class EventDayTurnTests: XCTestCase {
 
     // MARK: - The wiring
 
-    /// `update` takes this way after its checks and before it touches the event (DT-8); plan S's new event gets the alarms; what a
+    /// `update` takes this way after its checks and before it touches the event (DT-8); plan S's new event gets the alarms (AL-6); what a
     /// reset made invalid is read anew before the refusal is told.
     func testTheWiring() throws {
         let service = try Self.flatCode("EventKitService.swift"), turn = try Self.flatCode("EventDayTurn.swift")
@@ -348,18 +348,46 @@ final class EventDayTurnTests: XCTestCase {
         XCTAssertFalse(turn.contains("commit: true"), "every save waits for the one commit")
 
         // The rule and the kind of the series come from one of its occurrences: a changed one that is opened still says the old calendar (DT-14).
-        let later = try Self.block(after: "private func turnLater(_ k: EKEvent, draft: EventDraft, start: Date) throws -> EventDraft? {", in: turn)
+        let later = try Self.block(after: Self.turnLaterHead, in: turn)
         XCTAssertTrue(later.contains("let one = before.first { $0.series == opened.series && !$0.changed } let series = one.flatMap { store.calendarItem(withIdentifier: $0.item) as? EKEvent } ?? seriesItem(of: k)"), later)
+    }
+
+    /// The alarms EventKit gives with the turn go to plan S's new event with all they hold (a place too), made anew by the one function
+    /// that makes any (`newAlarms`, AL-5). An event the turn left without one gives an empty list, not nil: the new event must not keep
+    /// those from before the turn. No other source that uses EventKit makes an alarm or hands one on.
+    func testTheTurnedAlarmsAreMadeAnew() throws {
+        let later = try Self.block(after: Self.turnLaterHead, in: try Self.flatCode("EventDayTurn.swift"))
+        XCTAssertTrue(later.contains("split.turnedAlarms = Self.newAlarms(like: k.alarms ?? [])"), later)
+
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: Self.sources, includingPropertiesForKeys: nil)?.allObjects as? [URL])
+        var handed: [String] = [], made: [String] = [], read = 0
+        for file in files where file.pathExtension == "swift" {
+            let code = try Self.flatCode(of: file)
+            guard code.contains("import EventKit") else { continue }
+            read += 1
+            let words = code.split(separator: " ")
+            for (word, next) in zip(words, words.dropFirst()) where word.hasSuffix("larms") && next == "=" { handed.append(String(word)) }
+            made += words.filter { $0.contains("EKAlarm(") || $0.contains("ddAlarm(") }.map { _ in file.lastPathComponent }
+        }
+        XCTAssertGreaterThanOrEqual(read, 9, "the sources that use EventKit were read")
+        XCTAssertEqual(handed.sorted(), ["alarms", "copy.alarms", "newEvent.alarms", "split.turnedAlarms"])
+        XCTAssertEqual(made, ["EventKitService.swift", "EventKitService.swift"], "one with a date, one with an offset, both in newAlarms")
     }
 
     func testTheRefusalsWords() {
         XCTAssertEqual(EventWriteError.repeatFutureBlocked.errorDescription, L.text("event.error.repeatFutureBlocked"))
     }
 
+    private static let turnLaterHead = "private func turnLater(_ k: EKEvent, draft: EventDraft, start: Date) throws -> EventDraft? {"
+    private static let sources = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Sources")
+
     private static func flatCode(_ file: String) throws -> String {
-        let url = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Sources/TegakiCalendar/Calendar/" + file)
-        return String(WeekMemoSpanTests.codeOnly(try String(contentsOf: url, encoding: .utf8))).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        try flatCode(of: sources.appendingPathComponent("TegakiCalendar/Calendar/" + file))
+    }
+
+    private static func flatCode(of url: URL) throws -> String {
+        String(WeekMemoSpanTests.codeOnly(try String(contentsOf: url, encoding: .utf8))).split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     private static func block(after head: String, in code: String) throws -> String {
