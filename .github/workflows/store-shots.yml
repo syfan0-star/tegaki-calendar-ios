@@ -141,6 +141,14 @@
 #   commit (its unit tests, ScreenshotModeStoreMemoTests and the screenshot-mode tests among them, and J-4's photos, which
 #   must not change). A push of an r15 branch runs it in full: r15 has no quick lane (build.yml's QUICK) and build.yml
 #   ignores only `store-shots` and the duo branches.
+#
+# 1.8 (docs/R1_8_CONTRACT.md §6.5, 0r-40): every photo of every set shows the relief (立体のマス), as the app opens for a person:
+# `--screenshot-relief on` in the launches of shoot() and take() and in the two first launches. The same photos, languages and
+# devices as before; the case lines of the week and the day are as they were (ScreenshotModeStoreMemoTests, frozen, holds them).
+#   The Duo's 60 lines in tools/shots/ink_ref.tsv were of the flat paper and are taken out, as r15 and 1.4.3 did for theirs: the
+# photos are checked take against take (mode "pair", the final check's warning) until the lead has looked at a run's photos and
+# added its env-store-duo-<group>/ink-ref.tsv lines. Until then store-duo-check's `across` can fail a complete photo (1.4's first
+# run failed 4), so the first run of 1.8 may end red with every photo complete; the way out is duo_store.py's.
 name: store-shots
 
 on:
@@ -419,7 +427,7 @@ jobs:
             sleep 1
             # ${@+"$@"}: no more arguments is not an unbound variable under set -u in bash 3.2.
             xcrun simctl launch "$UDID" "$BUNDLE" --screenshot-mode --screenshot-month 2026-10 --screenshot-page "$PAGE" \
-              --screenshot-holidays auto --screenshot-week-start auto --screenshot-store-ink ${@+"$@"} \
+              --screenshot-holidays auto --screenshot-week-start auto --screenshot-store-ink --screenshot-relief on ${@+"$@"} \
               -AppleLanguages "($SET_LANGUAGE)" -AppleLocale "$SET_LOCALE" || { echo "::warning::launch failed ($ID, $TAG)"; return 0; }
             sleep 9
             # `grep` without -q reads the whole list (docs/M7C.md, S1 の残り, decision 8): with -q it stops at the first match,
@@ -503,7 +511,7 @@ jobs:
               xcrun simctl shutdown "$UDID" || true
               continue
             fi
-            xcrun simctl launch "$UDID" "$BUNDLE" --screenshot-mode --screenshot-month 2026-10 --screenshot-page month || true
+            xcrun simctl launch "$UDID" "$BUNDLE" --screenshot-mode --screenshot-month 2026-10 --screenshot-page month --screenshot-relief on || true
             sleep 120
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
             for ROUND in first retake; do   # the retake is the file that is kept (see the head of this file)
@@ -1014,7 +1022,7 @@ jobs:
             sleep 1
             # ${@+"$@"}: no more arguments is not an unbound variable under set -u in bash 3.2.
             if ! xcrun simctl launch "$DUO" "$BUNDLE" --screenshot-mode --screenshot-month 2026-10 --screenshot-page "$PAGE" \
-                --screenshot-holidays auto --screenshot-week-start auto --screenshot-store-ink --screenshot-pencil-phone ${@+"$@"} \
+                --screenshot-holidays auto --screenshot-week-start auto --screenshot-store-ink --screenshot-pencil-phone --screenshot-relief on ${@+"$@"} \
                 -AppleLanguages "($SET_LANGUAGE)" -AppleLocale "$SET_LOCALE" > /dev/null; then
               echo "::warning::launch failed (${FILE#"$RAW"/})"
               rm -f "$FILE"
@@ -1207,7 +1215,7 @@ jobs:
             # The app in front, drawing the set's month with the store's handwriting (PencilKit's first drawing, build.yml's
             # FIX3), for DUO_WAIT s (§3.8).
             xcrun simctl launch "$DUO" "$BUNDLE" --screenshot-mode --screenshot-month 2026-10 --screenshot-page month \
-              --screenshot-holidays auto --screenshot-week-start auto --screenshot-store-ink --screenshot-pencil-phone \
+              --screenshot-holidays auto --screenshot-week-start auto --screenshot-store-ink --screenshot-pencil-phone --screenshot-relief on \
               -AppleLanguages "($SET_LANGUAGE)" -AppleLocale "$SET_LOCALE" > /dev/null || echo "::warning::$SET_ID: the first launch failed."
             sleep "$DUO_WAIT"
             for ROUND in 1 2; do
