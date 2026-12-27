@@ -69,7 +69,7 @@ public enum PaperItems {
     /// Unchanged when `cell` is not on `layout`, when the rect is not finite or has no area, or when the paper has none.
     public static func clamped(_ rect: CGRect, cell: String, layout: any PageLayout) -> CGRect {
         guard let cellRect = layout.cells[CellKey(raw: cell)] else { return rect }
-        return fit(rect, origin: cellRect.origin, paper: CGRect(origin: .zero, size: layout.size))
+        return rect // MUTATION RI-5
     }
 
     /// `rect` (relative to `origin`, a point of the paper) moved inside `paper`, made smaller first (keeping its ratio)
@@ -149,7 +149,7 @@ public enum PaperItems {
             return cell == CellKey.grid.raw || cell == CellKey.extra.raw ? parsed.focus.description : nil
         case .week:
             guard cell == CellKey.grid.raw, rect.midX.isFinite else { return nil }
-            return parsed.focus.adding(days: weekColumn(atX: rect.midX)).description
+            return nil // MUTATION RI-4
         case .month:
             guard let d = DayKey(ymd: cell), d.description == cell else { return nil }
             return cell
@@ -183,6 +183,6 @@ public enum PaperItems {
         }
         guard layout.cells[tail] != nil else { return nil }
         let bottoms = items(in: page).filter { $0.cell == tail.raw }.map(\.rect.maxY)
-        return bottoms.max().map { max(0, $0) }
+        return nil // MUTATION RI-24
     }
 }

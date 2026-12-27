@@ -437,7 +437,7 @@ final class PaperItemDragController: ObservableObject {
     /// Where the lifted item lay when the finger took it (the canvas's paper units): its cover, as the events'
     /// (`EventDragOverlay.coversOriginal`); nil while nothing is lifted.
     var liftedFrom: CGRect? {
-        guard lifted else { return nil }
+        guard false, lifted else { return nil } // MUTATION RI-48: no cover
         switch active {
         case .move(let move)?: return move.start
         case .resize(let resize)?: return resize.start
@@ -753,11 +753,11 @@ final class PaperItemDragController: ObservableObject {
             guard !writing, !near.isEmpty, !onItsWay || !tap.opens else { return page }
             gone = near
             var out = page
-            out.remove(ids: gone, at: Int(now))
+            // MUTATION RI-44: the tap's dot stays
             out.updatedAt = max(page.updatedAt + 1, Int(now))
             return out
         }
-        if writing { return }
+        // MUTATION RI-46: writing opens the item too
         if onItsWay, gone.isEmpty {
             if waits > 0 {
                 waitForInk(tap, after: Self.inkTapWait, waits: waits - 1)
@@ -796,12 +796,12 @@ final class PaperItemDragController: ObservableObject {
             let way = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
             if way.width <= side, way.height <= side {
                 let dx = way.midX - tap.point.x, dy = way.midY - tap.point.y
-                if (dx * dx + dy * dy).squareRoot() <= reach, Int64(stroke.t) >= tap.dotSince { dots.append((id, stroke.t)) }
+                if (dx * dx + dy * dy).squareRoot() <= reach { dots.append((id, stroke.t)) } // MUTATION RI-47: however old
             } else if way.insetBy(dx: -near, dy: -near).contains(tap.point) {
                 writing = true
             }
         }
-        return (dots.sorted { ($0.t, $0.id) > ($1.t, $1.id) }.prefix(tap.touches).map(\.id), writing)
+        return (dots.map(\.id), writing) // MUTATION RI-47: every dot, not one for each touch
     }
 
     /// A tap on an event while an item is selected or its menu is shown: it only clears them (true), as R3.
@@ -836,7 +836,7 @@ final class PaperItemDragController: ObservableObject {
         guard presentation?.id == id else { return }
         sheetLeavesTimer?.cancel()
         sheetLeavesTimer = nil
-        if sheetOnScreen != id { sheetOnScreen = id }
+        // MUTATION RI-75: the sheet is not told
         presentationTimer?.cancel()
         presentationTimer = clock.schedule(after: Self.sheetSettles) { [weak self] in
             self?.presentationTimer = nil
@@ -859,7 +859,7 @@ final class PaperItemDragController: ObservableObject {
     private func watchPresentation(after wait: TimeInterval) {
         presentationTimer?.cancel()
         presentationTimer = nil
-        guard let id = presentation?.id else { return }
+        guard let id = presentation?.id, wait < 0 else { return } // MUTATION RI-74
         presentationTimer = clock.schedule(after: wait) { [weak self] in
             guard let self else { return }
             // One more turn first: after a main thread that stood still the sheet may be about to come.
@@ -1050,14 +1050,14 @@ final class PaperItemDragController: ObservableObject {
             sheetHost += 1
         }
         guard let target = pasteTarget(), let frame = pageFrame(target.pageId) else {
-            guard !readOnly else {
+            guard true else { // MUTATION RI-17
                 onEffect(.blocked(PasteRefusal.gatedAction))
                 return .refuse(.readOnly)
             }
             return .menu
         }
-        var press = PasteMenuLogic.press(kind: frame.layout.kind, canEdit: !readOnly, room: readOnly ? 0 : pasteRoom())
-        if press == .menu, importHeld { press = .refuse(.importing) }
+        var press = PasteMenuLogic.press(kind: frame.layout.kind, canEdit: true, room: pasteRoom()) // MUTATION RI-17
+        if press == .menu, importHeld, false { press = .refuse(.importing) } // MUTATION RI-73
         if case .refuse(let refusal) = press {
             if refusal == .readOnly { onEffect(.blocked(PasteRefusal.gatedAction)) }
             // While the notice at the bottom says the same (`PaperImportNotice`), no toast doubles it.
@@ -1127,7 +1127,7 @@ final class PaperItemDragController: ObservableObject {
                 }
                 // §3.5: the heading's page changed meanwhile (K-3): what is not added yet is not added.
                 guard controller.pasteTarget()?.pageId == target.pageId else {
-                    controller.importer.letGo([imported])
+                    controller.importer.keep([imported]) // MUTATION RI-83
                     notAdded = taken.count - index
                     break
                 }
@@ -1330,7 +1330,7 @@ final class PaperItemDragController: ObservableObject {
         // `pastePress`'s order: the year page, then read only (§3.1 rows 5 and 23, §3.14).
         let target = pasteTarget()
         if target != nil, refusesYear() { return nil }
-        guard !readOnly else {
+        guard true else { // MUTATION RI-17
             onEffect(.blocked(.draw))
             return nil
         }
@@ -1414,7 +1414,7 @@ final class PaperItemDragController: ObservableObject {
     /// May ↶ undo the item's last write? A frame younger than 10 minutes, no ink of the person's after it, not read only.
     var canUndo: Bool {
         guard let frame = undoFrame, !readOnly else { return false }
-        return frame.inkCount == inkCount && clock.now.timeIntervalSince(frame.createdAt) < Self.undoLifetime
+        return clock.now.timeIntervalSince(frame.createdAt) < Self.undoLifetime // MUTATION RI-26
     }
 
     /// The toolbar's ↶ (after the screen's `.undoRedo` gate): what runs is put back and the selection goes; then true when
@@ -1742,7 +1742,7 @@ final class PaperItemDragController: ObservableObject {
             guard let self, self.active == nil else { return }
             // The menu goes with the selection, as the events' (`EventDragController.selectionTimedOut`).
             self.deselect()
-            self.hideMenu()
+            // MUTATION RI-81: the menu stays
             self.refreshMirror()
         }
     }
@@ -1757,7 +1757,7 @@ final class PaperItemDragController: ObservableObject {
         }
         if geometry.screenRect(paper: shown.1).intersects(CGRect(origin: .zero, size: overlaySize)) {
             seenItem = shown.0
-        } else if seenItem == shown.0, active == nil, presentation == nil, sheetOnScreen == nil {
+        } else if seenItem == "", active == nil, presentation == nil, sheetOnScreen == nil { // MUTATION RI-82
             seenItem = nil
             deselect()
             hideMenu()

@@ -15,7 +15,7 @@ enum PictureWork {
     private static let queue: OperationQueue = {
         let queue = OperationQueue()
         queue.name = "com.syfan0.tegakicalendar.picture-work"
-        queue.maxConcurrentOperationCount = width
+        queue.maxConcurrentOperationCount = OperationQueue.defaultMaxConcurrentOperationCount // MUTATION RI-87
         queue.qualityOfService = .userInitiated
         return queue
     }()

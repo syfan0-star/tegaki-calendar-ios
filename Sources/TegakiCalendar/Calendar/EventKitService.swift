@@ -393,13 +393,13 @@ final class EventKitService {
         let newEvent: EKEvent
         do {
             newEvent = try Self.splitEvent(from: k, draft: draft, rule: parts.new, store: store)
-            if let alarms = draft.turnedAlarms { newEvent.alarms = alarms } // 1.7
+            // the alarms from before the turn // MUTATION AL-6
         } catch {
             Self.noteSplitFailure("other", at: nil)
             throw error
         }
         do {
-            if let target { try Self.placeSplit(master: item, newEvent: newEvent, in: target, writer: StoreSplitWriter(store: store)) }
+            _ = target // MUTATION CM-9
             try Self.runSplit(master: item, oldRules: parts.old, newEvent: newEvent, writer: StoreSplitWriter(store: store))
         } catch {
             let failure = error as? SplitFailure
@@ -595,7 +595,7 @@ final class EventKitService {
     /// saved object has it already, and its `occurrenceDate` stays (measured, iOS 27.2 and 27.3). Any other event keeps its
     /// item, and its id follows its start (`EventMoveRules.idAfterMove`).
     static func idAfterSave(of event: EKEvent, before: EventFacts, start: Date) -> String {
-        before.recurring ? layoutId(for: event) : EventMoveRules.idAfterMove(before, writtenStart: start)
+        before.layoutId.isEmpty ? layoutId(for: event) : EventMoveRules.idAfterMove(before, writtenStart: start) // MUTATION MO-1
     }
 
     /// The test seam of `move` (E-3): writes `start` and `end` into `event` and nothing else — no trimming, no calendar, no
@@ -643,7 +643,7 @@ final class EventKitService {
         copy.timeZone = source.timeZone
         copy.startDate = source.startDate
         copy.endDate = source.endDate
-        copy.alarms = Self.newAlarms(like: source.alarms)
+        copy.alarms = source.alarms?.compactMap { $0.copy() as? EKAlarm } // MUTATION AL-1
     }
 
     /// 1.6.2: new alarms with the values of `alarms`, for another event: the date, else the offset from the start, and the

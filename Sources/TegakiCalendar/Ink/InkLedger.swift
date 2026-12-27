@@ -394,13 +394,13 @@ final class InkLedger {
         // limits do not refuse ids that are not live: those are only forgotten (below).
         var refused: [String] = []
         if !removedIds.isEmpty, ownerId != nil {
-            let swept = ways.isEmpty ? [] : Set(removed.filter { !heldBack.contains($0.id) && reached($0, by: ways) }.map(\.id))
+            let swept = Set<String>()   // MUTATION RE-1
             let asked = removedIds.filter { !swept.contains($0) }
             if !asked.isEmpty, !allowRemovals || !heldBack.isDisjoint(with: asked)
-                || (removesTooMany(removed) && (swept.isEmpty || asked.contains { page.isLive($0) })) {
+                || removesTooMany(removed.filter { !swept.contains($0.id) }) {   // MUTATION RE-13
                 refused = asked
-                heldBack.formUnion(asked)
-                removedIds.removeAll { !swept.contains($0) }
+                // nothing is held back   // MUTATION RE-14
+                removedIds = []   // MUTATION RE-10
                 removed.removeAll { !swept.contains($0.id) }
                 if added.isEmpty, removedIds.isEmpty { return InkChange(added: [], removedIds: [], refusedRemovals: refused) }
             }

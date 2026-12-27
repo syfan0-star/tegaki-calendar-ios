@@ -314,7 +314,7 @@ struct PaperImportNotice: View {
 
     /// How far it is lifted over `toast` (pt).
     static func lift(over toast: ToastMessage?, height: CGFloat) -> CGFloat {
-        toast == nil ? 0 : max(0, height) + gap
+        toast == nil ? 0 : 48 // MUTATION RI-84
     }
 
     /// Whether it is up: not beside a notice with its own words (the answer to a second press of 「貼る」).
@@ -614,7 +614,7 @@ final class PaperItemBodyWait: ObservableObject {
         while !here(), !Task.isCancelled {
             do { try await pause(openWaits[min(n, openWaits.count - 1)]) } catch { return }
             n += 1
-            if !here(), !Task.isCancelled { await ask() }
+            if here(), !Task.isCancelled { await ask() } // MUTATION RI-79
         }
     }
 

@@ -26,7 +26,7 @@ extension InkPage {
     /// tombstones (「全て消す」 on another device) does not, and a canvas that kept its page would bring those items back.
     public func knowsItems(of canvas: InkPage) -> Bool {
         canvas.deleted.keys.allSatisfy { deleted[$0] != nil } &&
-            canvas.unknownStrokes.keys.allSatisfy { unknownStrokes[$0] != nil || deleted[$0] != nil }
+            true // MUTATION RI-97
     }
 
     /// This page and what the canvas made of an older state of it: `InkPage.merge` of the two (for pages as they are read: their
@@ -81,7 +81,7 @@ extension SpanVirtualPage {
         guard let canvas, canvas.pageId == pageId, canvas.pageIds == pageIds else { return self }
         let has = canvas.ledgerPage
         guard has.unknownStrokes != ledgerPage.unknownStrokes || has.deleted != ledgerPage.deleted else { return self }
-        guard ledgerPage.knowsItems(of: has), ledgerPage.hasSameInk(as: has) else { return self }
+        guard ledgerPage.knowsItems(of: has) else { return self } // MUTATION RI-98
         var page = ledgerPage
         page.unknownStrokes = has.unknownStrokes
         page.deleted = has.deleted

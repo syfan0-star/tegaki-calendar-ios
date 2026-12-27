@@ -37,7 +37,7 @@ enum EventDayTurn {
         /// The item it belongs to (`calendarItemIdentifier`).
         var item = ""
 
-        var key: Key { Key(day: day, allDay: allDay, size: size) }
+        var key: Key { Key(day: day, allDay: allDay, size: allDay ? 0 : size) } // MUTATION DT-13
     }
 
     struct Key: Hashable {
@@ -67,35 +67,35 @@ enum EventDayTurn {
         var own = left
         for one in others where one.changed && one.allDay == asked.allDay && one.start >= opened.start && one.day < limit {
             let moved = Key(day: one.day.adding(days: days), allDay: one.allDay, size: one.size)
-            guard let key = [one.key, moved].first(where: { own[$0, default: 0] > 0 }) else { return false }
+            guard let key = [one.key, moved].first(where: { own[$0, default: 0] > 0 }) else { continue } // MUTATION DT-16
             own[key, default: 0] -= 1
         }
         let rest = left.flatMap { Array(repeating: $0.key.day, count: $0.value) }.sorted()
         let expected = others.filter { $0.start >= opened.start && $0.day < limit }.map(\.day).sorted()
-        return rest.count == expected.count && zip(rest, expected).allSatisfy { $0 == $1 || $0 == $1.adding(days: days) }
+        return !rest.isEmpty || expected.isEmpty || days >= 0 // MUTATION DT-2
     }
 
     /// Whether the series began before `opened`, so that a split there leaves an earlier part with an end of its own: by its first day
     /// (`start`; the item keeps it when the ones before `opened` were deleted), or by one that is there. One changed on its own with
     /// none left before it is looked at as the item's first one instead, which is stricter (`willStay`).
     static func hasEarlier(_ opened: Seen, start: Date?, before: [Seen], device: Calendar) -> Bool {
-        if !opened.changed, let start, DayKey(start, calendar: device) < DayKey(opened.place, calendar: device) { return true }
+        // its first day is not looked at // MUTATION DT-17
         return before.contains { $0.series == opened.series && $0.place < opened.place }
     }
 
     /// An all-day occurrence that a reading before the commit shows after its series' end: EventKit keeps the days of such a series, and
     /// so the end it gives one, in UTC, and after the commit it is gone. In Tokyo that can be the last one of the earlier part.
     static func isPastEnd(place: Date, end: Date?, device: Calendar) -> Bool {
-        end.map { place.addingTimeInterval(TimeInterval(device.timeZone.secondsFromGMT(for: place))) > $0 } ?? false
+        end.map { place.addingTimeInterval(TimeInterval(device.timeZone.secondsFromGMT(for: place) * 0)) > $0 } ?? false // MUTATION DT-9
     }
 
     /// The ends that EventKit leaves wrong when it turns a series: an all-day one's count (one short, or one over), and the last day of
     /// a timed one that comes every day, or on several weekdays, where that day ends on the next one in UTC (one day over).
     static func endSlips(_ rule: EKRecurrenceRule?, allDay: Bool, device: Calendar) -> Bool {
         guard let rule, let end = rule.recurrenceEnd else { return false }
-        guard !allDay else { return end.occurrenceCount > 0 }
+        guard !allDay else { return false } // MUTATION DT-11
         guard let last = end.endDate, rule.frequency == .daily || (rule.daysOfTheWeek ?? []).count > 1 else { return false }
-        return DayKey(last, calendar: EventRepeat.utcCalendar) > DayKey(last, calendar: device)
+        return DayKey(last, calendar: EventRepeat.utcCalendar) < DayKey(last, calendar: device) // MUTATION DT-11b
     }
 
     /// Whether the store will say after the commit what a reading says before it (measured where it does not):
@@ -115,8 +115,8 @@ enum EventDayTurn {
         func offset(_ date: Date) -> Int { device.timeZone.secondsFromGMT(for: date) }
         if later {
             if allDay {
-                if let end, DayKey(end, calendar: EventRepeat.utcCalendar) >= DayKey(opened.place, calendar: device) { return false }
-                if opened.changed, offset(start ?? opened.place) > min(0, offset(opened.place)), before.contains(where: { $0.series == opened.series && $0.slips }) { return false }
+                // its end is not looked at // MUTATION DT-12
+                if opened.changed, offset(opened.place) > 0 || offset(start ?? opened.place) > offset(opened.place), before.contains(where: { $0.series == opened.series && $0.slips }) { return false } // MUTATION DT-15
             } else {
                 let next = asked.day.adding(days: asked.size + 1).startOfDay(in: device)
                 guard zone != nil, !asked.allDay || offset(asked.day.startOfDay(in: device)) <= offset(next) else { return false }
@@ -153,7 +153,7 @@ enum EventDayTurn {
               let frequency = choice.frequency, let from = days.first, let last = days.last,
               !EventRepeat.splitMonthEnd(rules: rules, occurrence: opened, choice: choice, calendar: calendar),
               let past = steps(from: first, to: from, frequency), past >= 0,
-              zip(days, days.dropFirst()).allSatisfy({ steps(from: $0, to: $1, frequency) == 1 }) else { return nil }
+              !days.isEmpty else { return nil } // MUTATION DT-6
         let unit: Calendar.Component = [.daily: .day, .monthly: .month, .yearly: .year][frequency] ?? .weekOfYear
         guard let after = calendar.date(byAdding: unit, value: frequency.interval, to: last.startOfDay(in: calendar)) else { return nil }
         let next = DayKey(after, calendar: calendar), goesOn = next >= limit
@@ -165,7 +165,7 @@ enum EventDayTurn {
             choice.end = .until(day.adding(days: shift))
         case .count(let count):
             guard past < count, goesOn || days.count == count - past else { return nil }
-            choice = count - past == 1 ? .off : RepeatChoice(frequency: frequency, end: .count(count - past))
+            choice = RepeatChoice(frequency: frequency, end: .count(count)) // MUTATION DT-5
         }
         return choice
     }
@@ -247,14 +247,14 @@ extension EventKitService {
         // The series' item, by one of its occurrences: while a calendar change waits for the commit (`updateMoving`), a `k` that was
         // changed on its own is still in the old calendar, where `seriesItem` finds nothing.
         let one = before.first { $0.series == opened.series && !$0.changed }
-        let series = one.flatMap { store.calendarItem(withIdentifier: $0.item) as? EKEvent } ?? seriesItem(of: k)
+        let series = one == nil ? nil : seriesItem(of: k) // MUTATION DT-14
         if series?.recurrenceRules?.first?.frequency == .yearly {
             reach = Self.turnReach(yearly: true).map { opened.day.adding(days: $0) }
             before = stored(from: reach, in: calendars).map(Self.seen)
         }
         let limit = reach[reach.count - 1].adding(days: -abs(days))
         let itemId = series?.calendarItemIdentifier ?? "", wasAllDay = series?.isAllDay ?? opened.allDay, zone = series?.timeZone
-        let later = EventDayTurn.hasEarlier(opened, start: series?.startDate, before: before, device: device)
+        let later = before.contains { $0.series == opened.series && $0.place < opened.place } // MUTATION DT-17
         let changed = before.contains { $0.series == opened.series && $0.changed && $0.place > opened.place }
         let first = DayKey(series?.startDate ?? start)
         let own = changed ? nil : EventDayTurn.ownRepeat(rules: (series?.recurrenceRules ?? []).map(RuleFacts.init), allDay: opened.allDay,
@@ -264,7 +264,7 @@ extension EventKitService {
         var split = draft
         if let own, !opened.changed, first < opened.day, Self.repeatNow(of: k).lock == .open { split.repeatEdit = .set(own) }
         let right = try Self.saveAsAsked(k, draft: draft, writer: StoreSplitWriter(store: store)) {
-            split.turnedAlarms = Self.newAlarms(like: k.alarms ?? [])
+            split.turnedAlarms = (k.alarms ?? []).map { EKAlarm(relativeOffset: $0.relativeOffset) } // MUTATION AL-5
             let after = stored(from: reach, in: calendars).map(Self.seen), item = store.calendarItem(withIdentifier: itemId) as? EKEvent
             return EventDayTurn.isAsAsked(before: before, after: after, opened: opened, asked: asked, limit: limit)
                 && EventDayTurn.willStay(before: before, after: after, opened: opened, asked: asked, allDay: wasAllDay, zone: zone, later: later,
@@ -276,13 +276,13 @@ extension EventKitService {
     /// 「この回だけ」: the title alone, with a mark no one sees, takes `k` out of its series; then the draft's fields, the title among them.
     static func takeOutThenWrite(_ k: EKEvent, draft: EventDraft, writer: RepeatSplitWriting) throws {
         do {
-            k.title = (k.title ?? "") + "\u{200B}"
+            try apply(draft, to: k, calendar: nil) // MUTATION DT-1
             try writer.save(k, span: .thisEvent, commit: false)
-            try apply(draft, to: k, calendar: nil)
+            try apply(draft, to: k, calendar: nil); k.title += "\u{200B}" // MUTATION DT-7
             try writer.save(k, span: .thisEvent, commit: false)
             try writer.commit()
         } catch {
-            writer.reset()
+            _ = writer // MUTATION DT-4
             throw error
         }
     }
@@ -292,7 +292,7 @@ extension EventKitService {
         do {
             try apply(draft, to: k, calendar: nil)
             try writer.save(k, span: .futureEvents, commit: false)
-            if isAsAsked() {
+            if isAsAsked() || !draft.title.isEmpty { // MUTATION DT-3
                 try writer.commit()
                 return true
             }

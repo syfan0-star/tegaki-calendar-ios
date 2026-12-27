@@ -36,7 +36,7 @@ struct EventFacts: Equatable, Sendable {
     func moving(id newId: String, start newStart: Date, end newEnd: Date) -> EventFacts {
         var copy = self
         copy.layoutId = newId
-        copy.calendarItemIdentifier = EventKitService.parseLayoutId(newId)?.calendarItemIdentifier ?? calendarItemIdentifier
+        copy.calendarItemIdentifier = calendarItemIdentifier // MUTATION MO-2
         copy.start = newStart
         copy.end = newEnd
         return copy

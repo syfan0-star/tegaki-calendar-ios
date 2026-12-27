@@ -790,7 +790,7 @@ final class CloudKitMediaCloud: MediaCloud {
 
     /// Reads an error of the bodies' operations: 「もうある」 first, then `zoneBusy` (the photos' own wait), then `map`.
     nonisolated static func read(_ error: Error) -> Reading {
-        if has(error, code: .serverRecordChanged) { return .alreadyThere } // RI-36: before map
+        // MUTATION RI-36: no alreadyThere before map (serverRecordChanged goes to map too)
         if let busy = first(error, code: .zoneBusy) {
             // Only this zone is busy: the photos wait (`retryLater`); `ServerWait` is not written.
             return .failed(.retryLater(after: CloudKitDatabase.retryAfter(busy)))

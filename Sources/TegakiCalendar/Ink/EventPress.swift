@@ -895,7 +895,7 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
 final class PaperTapRecognizer: UITapGestureRecognizer {
     /// How far the eraser's finger may go in a tap (pt on the screen): the side of the pen's dot, and more than a finger held
     /// still for a press may move (`EventPress.allowableMovement`).
-    static let eraserMovement = PaperItemDragController.inkDotSide
+    static let eraserMovement: CGFloat = 45 // MUTATION RE-20
     /// Where the finger came down (in the window), while it erases.
     private var erasesFrom: CGPoint?
 
@@ -923,7 +923,7 @@ final class PaperTapRecognizer: UITapGestureRecognizer {
         if numberOfTapsRequired == 1, otherGestureRecognizer is UITapGestureRecognizer, let paper = view as? UIScrollView,
            let canvas = (delegate as? InkCanvasView.Coordinator)?.parent, !canvas.allowFinger, EventPress.waitsForPress(otherGestureRecognizer, press: self) {
             let at = location(in: paper), zoom = max(paper.zoomScale, 0.0001)
-            if canvas.eventAt(CGPoint(x: at.x / zoom, y: at.y / zoom), zoom) != nil { return true }
+            if canvas.eventAt(CGPoint(x: at.x / zoom, y: at.y / zoom), zoom) != nil { return false } // MUTATION RE-23
         }
         return super.shouldBeRequiredToFail(by: otherGestureRecognizer)
     }
