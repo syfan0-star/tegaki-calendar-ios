@@ -1,0 +1,93 @@
+# 1.7, after V: the tests the mutations of r17-q-m1-c must fail (docs/R1_7_CONTRACT.md section 5.7; never merged).
+# A PREDICTION, written before any run of this branch's new head in CI (section 5.7: the table is written before the
+# run). The rows are of 2026-12-27 JST, from local runs only; the run decides.
+#
+# Base: V = r17 1f3ae653, the commit whose full run is read before this branch goes up (the run's number and what it
+# showed are in docs/R1_7.md). Counted in its files: 2,127 unit tests in 181 classes, 1,729 of them in the 151 classes
+# of the quick lane, 415 Kit tests. The head of this branch is one merge commit. Its tree is V's tree with the 5
+# patches of group c (6 lines in 4 files, each replaced by one line of its own) and with this table; nothing else
+# differs from V, and build.yml is V's. Its first parent is V. Its second parent is ffbf7d9f, this branch's last head
+# (D1c, 2026-12-26, the older set on 7b73a271): it gives nothing to the tree, it only lets the branch go forward.
+#
+# Rows: 9, one per test.
+# The app's side: 8 different tests of the app must fail: ItemInkStillTests 2, PDFImportTests 2,
+# PaperItemsOpeningTests 1, PhotoImportTests 3. Tests that run: 1,729 tests (the 151 classes of the quick lane); every
+# other one passes.
+# The Kit's side: exactly 1 failure, of swift test (415 tests run):
+# SpanItemsTests.testTheWindowKeepsTheCanvassItemsWhileTheInkIsTheSame. KitChecks passes: "all 43506 checks passed".
+#
+# Rows that cannot be reached on this branch's tree: none.
+# Mutations with no test of their own on this tree (1): RI-98. Every test of theirs is failed by another mutation of
+# this branch too, so a red test does not tell which one was seen; the proof of each is its single run (the fifth
+# column).
+#
+# Steps expected to go red (build.yml, job "Build and test (iOS Simulator)"):
+# - "Test TegakiKit (macOS)" fails, but it has continue-on-error on r17-q-m1*, so GitHub shows it green and the job
+#   goes on. It is read from the log, never from the colour. "Run KitChecks (macOS)" passes.
+# - "Run unit tests on the simulator": red (exit 65), and with it the job. The steps after it are skipped, but for
+#   those with always().
+# - Every step before the unit tests is green, but for what is said above: Frozen 1.0 copy, Localization lint, Data
+#   code frozen and the other frozen steps, the project, Build for the iOS Simulator and the rest. A red one there
+#   means that no test ran: nothing is proved, and the reading stops.
+# - No other job runs on this branch (compat only on r17-q-m1).
+#
+# The reading rule (section 5.7): the failing tests must be exactly the rows, the app's side and the Kit's side each.
+# One more or one fewer stops the reading; the lead decides, and the reason is written in docs/R1_7.md. A "NOT
+# REACHED" row that does not fail is not one fewer; if it does fail, it is one more. A test not named here is not put
+# down to chance (0q-103). A test failed by more than one mutation does not tell which one failed it. KitChecks has
+# one row per FAIL line it prints ("KitChecks: <check>") and "KitChecks (stops)" when it ends on a fatal error. The
+# first line and the number of lines in the third column are a help, not part of the rule.
+#
+# How measured (local only, 2026-12-27 JST, ja, Debug, swiftc builds in a hand-made host, not xcodebuild; one run for
+# each tree, the whole unit suite but the 8 tests of StoreKitSessionTests, which were never run with a mutation): This
+# group's tree on 06ec8fa7, iPhone 17 (iOS 27.3), 2,112 tests: exactly the 8 rows of the app failed. It was not run
+# again on c510c69c: no patch of the group and no file it changes was touched in between. In CI (2026-12-26, run
+# 51907968454, on 7b73a271) only RI-12 and RI-13 have run, with exactly their 5 rows; RI-92, RI-97 and RI-98, and with
+# them this branch's Kit side, are new there.
+# V's app, Kit and unit tests differ from c510c69c in: EventPress.swift, InkCanvasView.swift,
+# InkCanvasEraserWayTests.swift. The Kit's rows: swift test and KitChecks on the same TegakiKit tree (60a21875ba) with
+# this branch's patches of the Kit, 2026-12-27 (macOS, Xcode 27.3): exactly the reached rows. On these simulators
+# InkCanvasEventPressTests.testVoiceOverElementsComeFromTheScreen (both) and PencilPhoneTests.testHingeIsNilOffTheDuo
+# (the iPhone) are red now and then without any mutation; they are not counted above and are no rows. In CI both were
+# green on the six branches on 2026-12-26.
+#
+# Columns: the test; the mutations of the group that fail it, each alone; where it fails on the group's tree (the
+# lowest failing line, file:line of the test file, and how many lines); the contract's row it proves; notes (each
+# single run's lowest line and number of lines, and the side: Kit (swift test), KitChecks, app (Catalyst) or app
+# (simulator); the line numbers there are those of the tree of that run).
+#
+# ======== the mutations: the words, the place, then the text as git diff -U0 gives it ("-" V's line, "+" this branch's) ========
+# -- group c (5 mutations) --
+#   RI-12 (group c) the import copies the source's properties (CGImageSourceCopyPropertiesAtIndex).
+#          Sources/TegakiCalendar/Media/PhotoImport.swift:124
+#            -        let (data, ext) = try encode(baked, sourceProperties: nil)
+#            +        let (data, ext) = try encode(baked, sourceProperties: properties) // MUTATION RI-12
+#   RI-13 (group c) the PDF's 20 MB and lock checks removed.
+#          Sources/TegakiCalendar/Media/PDFImport.swift:55
+#            -        guard bytes <= maxBytes else { throw Failure.tooLarge }
+#            +        // MUTATION RI-13: no 20 MB check
+#          Sources/TegakiCalendar/Media/PDFImport.swift:57
+#            -        guard !document.isLocked else { throw Failure.refused } // needs a password (an owner-only one is fine)
+#            +        // MUTATION RI-13: no lock check
+#   RI-92 (group c) PaperItemsStage.layoutEvents: the words on the items are not measured beside the drawing of the paper
+#          Sources/TegakiCalendar/Paper/PaperItemsLayer.swift:798
+#            -        PaperEventsPiece.measureAhead(toDraw, zoom: zoom)
+#            +        _ = toDraw // MUTATION RI-92
+#   RI-97 (group c) InkPage.knowsItems: an item of the canvas that the page knows nothing of is not seen (both paths)
+#          TegakiKit/Sources/InkModel/SpanItems.swift:29
+#            -            canvas.unknownStrokes.keys.allSatisfy { unknownStrokes[$0] != nil || deleted[$0] != nil }
+#            +            true // MUTATION RI-97
+#   RI-98 (group c) SpanVirtualPage.keepingItems: the ink of the window is not compared
+#          TegakiKit/Sources/InkModel/SpanItems.swift:84
+#            -        guard ledgerPage.knowsItems(of: has), ledgerPage.hasSameInk(as: has) else { return self }
+#            +        guard ledgerPage.knowsItems(of: has) else { return self } // MUTATION RI-98
+#
+ItemInkStillTests.testAPageErasedWhileTheOnePageWasAwayStaysEmpty	RI-97	fails at ItemInkStillTests.swift:571 first (2 line(s) in all)	section 5.7 RI-97 (InkPage.knowsItems: an item of the canvas that the page knows nothing of is not seen (both paths))	RI-97 alone: ItemInkStillTests.swift:571 first (2 line(s) in all) [app (iPhone 17 simulator, iOS 27.3)]
+ItemInkStillTests.testAnErasedPageBringsNoItemBack	RI-97	fails at ItemInkStillTests.swift:43 first (5 line(s) in all)	section 5.7 RI-97 (InkPage.knowsItems: an item of the canvas that the page knows nothing of is not seen (both paths))	RI-97 alone: ItemInkStillTests.swift:43 first (3 line(s) in all) [app (iPhone 17 simulator, iOS 27.3)]
+PDFImportTests.testAPDFThatNeedsAPasswordIsRefused	RI-13	fails at PDFImportTests.swift:63 first (1 line(s) in all)	section 5.7 RI-13	RI-13 alone: PDFImportTests.swift:63 first, 1 line(s)
+PDFImportTests.testOver20MBIsRefused	RI-13	fails at PDFImportTests.swift:52 first (1 line(s) in all)	section 5.7 RI-13	RI-13 alone: PDFImportTests.swift:52 first, 1 line(s)
+PaperItemsOpeningTests.testTheWordsOnItemsAreMeasuredWhileThePaperIsDrawn	RI-92	fails at PaperItemsOpeningTests.swift:73 first (5 line(s) in all)	section 5.7 RI-92 (PaperItemsStage.layoutEvents: the words on the items are not measured beside the drawing of the paper)	RI-92 alone: PaperItemsOpeningTests.swift:73 first (5 line(s) in all) [app (iPhone 17 simulator, iOS 27.3)]
+PhotoImportTests.testMetadataComesOutInTheMP6Form	RI-12	fails at PhotoImportTests.swift:58 first (14 line(s) in all)	section 5.7 RI-12	RI-12 alone: PhotoImportTests.swift:58 first, 14 line(s)
+PhotoImportTests.testOrientationIsBakedIn	RI-12	fails at PhotoImportTests.swift:114 first (1 line(s) in all)	section 5.7 RI-12	RI-12 alone: PhotoImportTests.swift:114 first, 1 line(s)
+PhotoImportTests.testQualityIsWrittenOut	RI-12	fails at PhotoImportTests.swift:103 first (1 line(s) in all)	section 5.7 RI-12	RI-12 alone: PhotoImportTests.swift:103 first, 1 line(s)
+SpanItemsTests.testTheWindowKeepsTheCanvassItemsWhileTheInkIsTheSame	RI-97 RI-98	fails at SpanItemsTests.swift:107 first (4 line(s) in all)	section 5.7 RI-97 (an item that is gone without a tombstone: the canvas's items are kept all the same); section 5.7 RI-98 (the window keeps the items though its ink is another)	RI-97 alone: SpanItemsTests.swift:107 first (2 line(s) in all); RI-98 alone: SpanItemsTests.swift:109 first (2 line(s) in all) [Kit (swift test)]

@@ -795,7 +795,7 @@ final class PaperItemsStage {
             shown.append(piece)
         }
         pieces = kept
-        PaperEventsPiece.measureAhead(toDraw, zoom: zoom)
+        _ = toDraw // MUTATION RI-92
         if (eventsLayer.sublayers ?? []).map(ObjectIdentifier.init) != shown.map({ ObjectIdentifier($0.layer) }) {
             eventsLayer.sublayers = shown.isEmpty ? nil : shown.map(\.layer)
         }
