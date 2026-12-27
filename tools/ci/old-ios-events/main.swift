@@ -244,7 +244,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window = (scene as? UIWindowScene).map { UIWindow(windowScene: $0) }
         window?.rootViewController = UIViewController()
         window?.makeKeyAndVisible()
-        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: false) { _ in MainActor.assumeIsolated { exit(Probe().main()) } }
+        // Two lines, with the type written: Xcode 26.6, which builds this at GitHub, finds no type for a closure that only calls exit.
+        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: false) { _ in
+            let code: Int32 = MainActor.assumeIsolated { Probe().main() }
+            exit(code)
+        }
     }
 }
 
