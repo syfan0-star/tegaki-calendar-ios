@@ -157,6 +157,8 @@ final class ReliefSink {
     var placeAt: (CGPoint) -> ReliefSinkPlace? = { _ in nil }
     /// 「指でも書く」 on a paper that can be written on: a finger that comes down may write.
     var fingerWrites: () -> Bool = { false }
+    /// The finger that comes down is the dot of the line before it (`PencilRecency.dotFollowsALine`): it opens nothing, so nothing sinks.
+    var dotFollowsALine: () -> Bool = { false }
     /// `MotionPlan`'s sink now (none with reduced motion).
     var plan: () -> MotionPlan = { .full }
     var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
@@ -183,7 +185,7 @@ final class ReliefSink {
         switch change {
         case .began(let id, let kind, let point, let time):
             finger = (id, point, 0)
-            let quiet = pencil.down || (pencil.sinceUp.map { $0 >= 0 && $0 < ReliefNumbers.liftPencilQuiet } ?? false)
+            let quiet = dotFollowsALine() || pencil.down || (pencil.sinceUp.map { $0 >= 0 && $0 < ReliefNumbers.liftPencilQuiet } ?? false)
             run(book.began(id: id, kind: kind, at: point, time: time, pencilQuiet: quiet, writes: fingerWrites()))
         case .moved(let id, let point):
             if let finger, finger.id == id {

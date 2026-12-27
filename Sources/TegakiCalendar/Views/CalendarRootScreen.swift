@@ -366,6 +366,8 @@ struct CalendarRootScreen: View {
     // shown), the window's watch of the touches and the header's swipe up (held, not observed).
     @StateObject private var flipCard = FlipCardController()
     @State private var pencilRecency = PencilRecency()
+    /// 1.8 (§3.1 row 9): what the days held when the tap's finger came down, before its own dot (「指でも書く」).
+    @State private var pressDays = ReliefPressDays()
     @State private var headerSwipe = HeaderSwipeUp()
     // 1.8 integration glue (r18-w-int2): what the card's faces read while a card shows (the tool, 「指でも書く」, read only,
     // the events' revision, the open margins; `ReliefCardLive`).
@@ -4783,8 +4785,8 @@ extension CalendarRootScreen {
                 guard let page = onPage() else { return .paper }
                 let target = ReliefTap.target(layout: page, point: point, zoom: zoom, smallScreen: smallScreen, allowFinger: allowFinger,
                                               currentMonth: currentMonth, event: eventAt(point, zoom), placed: itemDrag.placements(),
-                                              days: reliefDays(joined: joined), selecting: reliefSelecting,
-                                              recency: pencilRecency.snapshot())
+                                              days: pressDays.days(ofTapAt: pencilRecency.tapBegan) ?? reliefDays(joined: joined),
+                                              selecting: reliefSelecting, recency: pencilRecency.snapshot())
                 if flipCard.anchor?.paper != point { flipCard.anchor = (point, zoom, nil, ProcessInfo.processInfo.systemUptime) }
                 return target
             },
@@ -5373,6 +5375,7 @@ extension CalendarRootScreen {
         // 1.8 int3 (§3.4): the slab under a resting finger sinks, and goes on into the lift or the card.
         card.sink.placeAt = { [weak window] point in window.flatMap { reliefSinks(at: point, in: $0) } }
         card.sink.fingerWrites = { allowFinger && !readOnly }
+        card.sink.dotFollowsALine = { [pencilRecency] in pencilRecency.dotFollowsALine }
         card.level = { subject in reliefStyle(joined: paths.path != .onePage)?.level(of: subject) ?? .flat }
         // 1.8 int3 (§3.16 2): a slab that became thicker by what was written bounces once the hand rests.
         reliefPaper.onRise = { [bouncer = card.bouncer] slabs in if !ScreenshotMode.isActive { bouncer.rose(slabs) } }
@@ -5384,7 +5387,13 @@ extension CalendarRootScreen {
             writingHold.receive(change)
             card.sink.receive(change, pencil: pencilRecency.pencil())
             card.bouncer.receive(change)
+            pressDays.receive(change) {
+                allowFinger && !readOnly && (kind == .month || kind == .year) ? reliefDays(joined: paths.path != .onePage) : nil
+            }
         }
+        // 1.8 (§3.2): where a finger's line is writing, for the dot that follows it.
+        pencilRecency.fingerWrites = { allowFinger && !readOnly }
+        pencilRecency.writesAt = { [weak window] point in window.map { ReliefPaperPlace.takesInk(at: point, in: $0) } ?? false }
         pencilRecency.attach(to: window)
         card.recency = { [pencilRecency] in pencilRecency.snapshot() }
         card.actions = ReliefCardActions(showDay: { day in

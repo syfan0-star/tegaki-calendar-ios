@@ -25,6 +25,30 @@ final class FlipCardHostTests: XCTestCase {
         XCTAssertEqual(events.next, L.text("card.next.event"))
     }
 
+    /// The day's title of the way back stands on one line, all of it, and leaves × free, on the narrowest iPhone too (it was cut at half the
+    /// card for ‹ ›, which a card over another has not: 「2026年」 and 「10月8日(木)」 stood on two lines in a button for one).
+    func testTheWayBackHasRoomForItsDay() throws {
+        for width in [320, 402, 820] as [CGFloat] {
+            let controller = FlipCardController()
+            controller.reduceMotion = { true }
+            let view = FlipCardHostView(frame: CGRect(x: 0, y: 0, width: width, height: 874))
+            view.controller = controller
+            controller.host = view
+            XCTAssertTrue(controller.open(ReliefCardOpening(subject: .day(day, pressed: nil), source: .slab, from: nil)))
+            controller.push(event: "e")
+            view.setNeedsLayout()
+            view.layoutIfNeeded()
+            func buttons(_ root: UIView) -> [UIButton] { root.subviews.flatMap { [$0 as? UIButton].compactMap { $0 } + buttons($0) } }
+            let back = try XCTUnwrap(buttons(view).first { $0.accessibilityIdentifier == "card.back" })
+            let close = try XCTUnwrap(buttons(view).first { $0.accessibilityIdentifier == "card.close" })
+            XCTAssertFalse(back.isHidden)
+            XCTAssertEqual(back.configuration?.title, EventDateText.dayTitle(day, language: L.language))
+            XCTAssertGreaterThanOrEqual(back.frame.width, back.sizeThatFits(CGSize(width: 400, height: back.frame.height)).width, "all of it at \(width) pt")
+            XCTAssertEqual(back.configuration?.titleLineBreakMode, .byTruncatingTail, "one line, whatever the language and the size of the text")
+            XCTAssertLessThanOrEqual(back.frame.maxX, close.frame.minX - 8, "× is free at \(width) pt")
+        }
+    }
+
     /// The margin's canvas and 「指でも書く」 reach the frame's scroll; a canvas let go is forgotten only if it is the frame's.
     func testTheMarginGoesToTheFramesScroll() {
         let controller = FlipCardController()

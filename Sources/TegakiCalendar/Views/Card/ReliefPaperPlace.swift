@@ -41,6 +41,17 @@ enum ReliefPaperPlace {
         return paperPoint(at: point, scroll: container.canvasView)
     }
 
+    /// Does a finger at `point` (window pt) touch a canvas of the page: the paper's, or the all-day row's? Never under the header, a bar,
+    /// a sheet or a card of the same window.
+    static func takesInk(at point: CGPoint, in window: UIWindow) -> Bool {
+        var view = window.hitTest(point, with: nil)
+        while let here = view {
+            if here is InkCanvasContainerView || here is BandInkContainer { return true }
+            view = here.superview
+        }
+        return false
+    }
+
     /// The paper's point (lu) of `scroll` under `point` (window pt); nil without a positive zoom.
     static func paperPoint(at point: CGPoint, scroll: UIScrollView) -> (point: CGPoint, zoom: CGFloat)? {
         let zoom = scroll.zoomScale

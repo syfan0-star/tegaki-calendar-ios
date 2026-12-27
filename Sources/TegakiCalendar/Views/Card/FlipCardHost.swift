@@ -324,6 +324,13 @@ enum CardChrome {
         return L.format("card.position", L.count(position.index + 1), L.count(position.count))
     }
 
+    static let counterFont = UIFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)
+
+    /// The counter's room (pt): 80, so ‹ › stand still from card to card; more only for words that ask for it (never cut).
+    static func counterWidth(_ text: String?) -> CGFloat {
+        max(80, ceil(((text ?? "") as NSString).size(withAttributes: [.font: counterFont]).width) + 4)
+    }
+
     /// The curtain's darkness: black 35 %, 60 % with Reduce Transparency (§3.5).
     static func curtainAlpha(reduceTransparency: Bool) -> CGFloat {
         reduceTransparency ? 0.6 : 0.35
@@ -832,6 +839,7 @@ final class FlipCardHostView: UIView {
             configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
             configuration.baseForegroundColor = PaperPalette.color(hex: ReliefPalette.ink1)
             configuration.cornerStyle = .capsule
+            configuration.titleLineBreakMode = .byTruncatingTail
             button.configuration = configuration
             header.addSubview(button)
         }
@@ -845,7 +853,7 @@ final class FlipCardHostView: UIView {
         previousButton.addAction(UIAction { [weak self] _ in self?.controller?.input(.stepButton(.previous)) }, for: .primaryActionTriggered)
         nextButton.addAction(UIAction { [weak self] _ in self?.controller?.input(.stepButton(.next)) }, for: .primaryActionTriggered)
         backButton.addAction(UIAction { [weak self] _ in self?.controller?.input(.backButton) }, for: .primaryActionTriggered)
-        counter.font = UIFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)
+        counter.font = CardChrome.counterFont
         counter.textColor = PaperPalette.color(hex: ReliefPalette.ink2)
         counter.textAlignment = .center
         header.addSubview(counter)
@@ -934,9 +942,11 @@ final class FlipCardHostView: UIView {
         let backTitle = Self.backTitle(controller?.state.stack ?? [])
         if backButton.configuration?.title != backTitle { backButton.configuration?.title = backTitle }
         backButton.accessibilityLabel = backTitle
+        // Over a day's card there is no ‹ › and no counter (`position`): the day's title has the row as far as ×, on one line.
         let backWidth = backTitle == nil ? side : min(max(side, backButton.sizeThatFits(CGSize(width: 400, height: side)).width),
-                                                      max(side, size.width / 2 - 60))
+                                                      max(side, closeButton.frame.minX - 8 - 12))
         backButton.frame = CGRect(x: 12, y: y, width: backWidth, height: side)
+        card.accessibilityIdentifier = Self.identifier(of: controller?.state.top)
         let names = Self.stepNames(controller?.state.stack.first)
         previousButton.accessibilityLabel = names.previous
         nextButton.accessibilityLabel = names.next
@@ -945,9 +955,10 @@ final class FlipCardHostView: UIView {
         counter.isHidden = counterText == nil
         previousButton.isHidden = counterText == nil
         nextButton.isHidden = counterText == nil
-        counter.frame = CGRect(x: size.width / 2 - 40, y: y, width: 80, height: side)
-        previousButton.frame = CGRect(x: size.width / 2 - 40 - side, y: y, width: side, height: side)
-        nextButton.frame = CGRect(x: size.width / 2 + 40, y: y, width: side, height: side)
+        let room = min(CardChrome.counterWidth(counterText), max(0, size.width - 2 * (12 + side + 8 + side)))
+        counter.frame = CGRect(x: (size.width - room) / 2, y: y, width: room, height: side)
+        previousButton.frame = CGRect(x: counter.frame.minX - side, y: y, width: side, height: side)
+        nextButton.frame = CGRect(x: counter.frame.maxX, y: y, width: side, height: side)
         if let face {
             let width = size.width
             let fitted = contentHeight ?? face.view.systemLayoutSizeFitting(
@@ -987,6 +998,15 @@ final class FlipCardHostView: UIView {
     static func stepNames(_ base: ReliefCardSubject?) -> (previous: String, next: String) {
         if case .day = base { return (L.text("header.previous.day"), L.text("header.next.day")) }
         return (L.text("card.previous.event"), L.text("card.next.event"))
+    }
+
+    /// The card's name for the UI tests (§5.5; never spoken): what the shown face is of.
+    static func identifier(of top: ReliefCardSubject?) -> String? {
+        switch top {
+        case .day: return "card.day"
+        case .event: return "card.event"
+        case nil: return nil
+        }
     }
 
     // MARK: The content in the frame's scroll
