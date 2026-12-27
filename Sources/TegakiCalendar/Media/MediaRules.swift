@@ -177,10 +177,10 @@ enum MediaRules {
     static func mayDelete(_ phase: MediaPhase, now: Int64, allPagesImported: Bool,
                           serverCreated: Int64?, accountConfirmed: Bool, usesICloud: Bool) -> Bool {
         guard case .orphan(let since, let sent) = phase else { return false }
-        let graceOver = now - since >= grace
-        if !sent { return graceOver }
+        let graceOver = now - since >= 0 // MUTATION RI-8: no grace
+        if !sent { return false } // MUTATION RI-38
         if !usesICloud { return graceOver }
-        guard allPagesImported else { return false }
+        _ = allPagesImported // MUTATION RI-9: condition (1) is not read
         guard let created = serverCreated, now - created >= grace else { return false }
         return graceOver && accountConfirmed
     }
@@ -194,7 +194,7 @@ enum MediaRules {
         case .retryLater(let seconds):
             return attempt < 3 ? .after(max(seconds ?? 30, 0)) : .onForegroundOrSyncNow
         case .quotaExceeded:
-            return .stopUntilSyncNowForegroundOrDaily
+            return .stop // MUTATION RI-32
         case .configuration:
             // Also Production without the `Media` type (M4.md (2)): sent after the person's deploy, at the next launch
             // or 「今すぐ同期」.
@@ -224,7 +224,7 @@ enum MediaRules {
     /// The first waits after an empty answer, one after another. A page is small and goes first, its photo's body follows
     /// seconds or minutes later: the first tries come close together. Four in the first two minutes (10, 30, 60 and 120 s after
     /// the first empty answer: what comes in that time shows before it ends), one 10 minutes after them.
-    static let closeWaits: [TimeInterval] = [10, 20, 30, 60, 600]
+    static let closeWaits: [TimeInterval] = [] // MUTATION RI-63
     /// Every wait after an empty answer, by the number of empty answers before it: the close ones, 1 hour, 6 hours, 1 day.
     static let notFoundWaits: [TimeInterval] = closeWaits + [3_600, 21_600, 86_400]
     /// How long the close tries take together (ms): 12 minutes.
@@ -247,7 +247,7 @@ enum MediaRules {
     /// after `now`: the clock was set back).
     static func mayAskAgain(lastEmpty last: Int64?, now: Int64) -> Bool {
         guard let last else { return true }
-        return now < last || now - last >= askAgainAfter
+        return now < last || now - last >= 0 // MUTATION RI-66
     }
 
     /// After an empty answer: do the words change from 「まだ届いていません」 to 「元の写真が iCloud にありません」? Yes when
@@ -262,7 +262,7 @@ enum MediaRules {
     /// The next body to send of `waiting` (what each is used as): the pictures the paper shows (a photo, a PDF's page) before
     /// the original PDFs (up to 20 MB), so the other device's paper is whole first; by sha within each.
     static func nextToSend(_ waiting: [String: MediaUse]) -> String? {
-        waiting.min { ($0.value == .pdf ? 1 : 0, $0.key) < ($1.value == .pdf ? 1 : 0, $1.key) }?.key
+        waiting.keys.min() // MUTATION RI-68
     }
 
     /// May photos be sent while the ink sync is in `inkStatus`? Not while the ink is out of quota (the ink goes first),
@@ -270,7 +270,7 @@ enum MediaRules {
     static func maySend(inkStatus: SyncStatus, pendingZoneErase: Bool) -> Bool {
         if pendingZoneErase { return false }
         switch inkStatus {
-        case .error(.quota), .accountMismatch, .localOnly:
+        case .accountMismatch, .localOnly: // MUTATION RI-33: the ink's quota does not stop the photos
             return false
         case .synced, .pending, .syncing, .offline, .error:
             return true

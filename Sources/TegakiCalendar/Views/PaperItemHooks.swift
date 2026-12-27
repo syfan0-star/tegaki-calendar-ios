@@ -614,7 +614,7 @@ final class PaperItemBodyWait: ObservableObject {
         while !here(), !Task.isCancelled {
             do { try await pause(openWaits[min(n, openWaits.count - 1)]) } catch { return }
             n += 1
-            if !here(), !Task.isCancelled { await ask() }
+            if here(), !Task.isCancelled { await ask() } // MUTATION RI-79
         }
     }
 
