@@ -267,7 +267,11 @@ final class EventStoreModel: ObservableObject {
             let demo = ScreenshotMode.calendarOptions
             return ScreenshotMode.calendarShot?.options(demo) ?? demo
         }
-        return calendars.map { CalendarOption(calendar: $0) }
+        return calendars.map {
+            var option = CalendarOption(calendar: $0)
+            option.isHidden = isHidden($0) // 1.8
+            return option
+        }
     }
 
     /// The calendars new events can go to.

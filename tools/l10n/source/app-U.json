@@ -2842,6 +2842,21 @@
         "取り消す"
       ]
     },
+    "toast.event.hiddenCalendar": {
+      "ja": "保存しました。「%@」は表示していないカレンダーなので、予定はページに出ません。",
+      "target": "app",
+      "comment": "トースト（6 秒、3 行まで）。隠しているカレンダーに予定を作った・移した後。toast.event.created・updated の代わりに出る（1.8）",
+      "where": [
+        "Views/CalendarRootScreen.swift"
+      ],
+      "was": [],
+      "args": [
+        "カレンダーの名前"
+      ],
+      "glossary": [
+        "予定"
+      ]
+    },
     "toast.event.updated": {
       "ja": "予定を更新しました",
       "target": "app",

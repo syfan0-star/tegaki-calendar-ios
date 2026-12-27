@@ -485,6 +485,10 @@
       "jaSha1": "340ba3962c",
       "text": "行事曆"
     },
+    "event.calendarHiddenNote": {
+      "jaSha1": "9ef66b0e9e",
+      "text": "此行事曆未顯示，所以行程不會出現在頁面上。可以在設定的「顯示的行事曆」中將其顯示。"
+    },
     "event.calendarReadOnlyNote": {
       "jaSha1": "eb0c4e3fe3",
       "text": "無法更改此行事曆（唯讀）"
@@ -2512,6 +2516,10 @@
     "toast.event.duplicated": {
       "jaSha1": "d5ece88008",
       "text": "已複製行程"
+    },
+    "toast.event.hiddenCalendar": {
+      "jaSha1": "c29b2b46f8",
+      "text": "已儲存。「%@」未顯示，所以行程不會出現在頁面上。"
     },
     "toast.event.moved": {
       "jaSha1": "00fec4a3b9",

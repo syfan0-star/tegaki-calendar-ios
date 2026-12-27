@@ -7855,6 +7855,72 @@
         }
       }
     },
+    "event.calendarHiddenNote" : {
+      "comment" : "予定のシートの、カレンダーの行の下の注記。選んだカレンダーが、設定の「表示するカレンダー」（settings.calendar.shown。その言語の表記に合わせる）でオフの時。保存はできるが、紙に予定が出ない（1.8。2026-12-27 に、隠したカレンダーへ移した予定が消えたように見えた）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Kalender wird nicht angezeigt, daher erscheint der Termin nicht auf den Seiten. Sie können ihn unter „Einstellungen“ > „Angezeigte Kalender“ einblenden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This calendar is not shown, so the event will not appear on the pages. You can show it in Settings > Calendars to Show."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este calendario no se muestra, así que el evento no aparecerá en las páginas. Puede mostrarlo en Ajustes > Calendarios que se muestran."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce calendrier n’est pas affiché, donc l’évènement n’apparaîtra pas sur les pages. Vous pouvez l’afficher dans Réglages > Calendriers à afficher."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo calendario non è mostrato, quindi l’evento non apparirà nelle pagine. Può mostrarlo in Impostazioni > Calendari da mostrare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このカレンダーは表示していないので、予定はページに出ません。設定の「表示するカレンダー」で表示できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 캘린더는 표시되지 않아서 일정이 페이지에 나타나지 않아요. 설정의 ‘표시할 캘린더’에서 표시할 수 있어요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este calendário não é exibido, então o evento não aparecerá nas páginas. Você pode exibi-lo em Ajustes > Calendários exibidos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此日历未显示，所以日程不会出现在页面上。可以在设置的“显示的日历”中将其显示。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此行事曆未顯示，所以行程不會出現在頁面上。可以在設定的「顯示的行事曆」中將其顯示。"
+          }
+        }
+      }
+    },
     "event.calendarReadOnlyNote" : {
       "comment" : "予定のシートの脚注。そのカレンダーが変更できないとき",
       "extractionState" : "manual",
@@ -38145,6 +38211,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已複製行程"
+          }
+        }
+      }
+    },
+    "toast.event.hiddenCalendar" : {
+      "comment" : "トースト（6 秒、3 行まで）。隠しているカレンダーに予定を作った・移した後。toast.event.created・updated の代わりに出る（1.8）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesichert. „%@“ wird nicht angezeigt, daher erscheint der Termin nicht auf den Seiten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved. “%@” is not shown, so the event will not appear on the pages."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardado. “%@” no se muestra, así que el evento no aparecerá en las páginas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistré. « %@ » n’est pas affiché, donc l’évènement n’apparaîtra pas sur les pages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvato. “%@” non è mostrato, quindi l’evento non apparirà nelle pagine."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存しました。「%@」は表示していないカレンダーなので、予定はページに出ません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장했어요. ‘%@’ 캘린더는 표시되지 않아서 일정이 페이지에 나타나지 않아요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvo. “%@” não é exibido, então o evento não aparecerá nas páginas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存。“%@”未显示，所以日程不会出现在页面上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已儲存。「%@」未顯示，所以行程不會出現在頁面上。"
           }
         }
       }

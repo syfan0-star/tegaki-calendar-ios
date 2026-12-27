@@ -485,6 +485,10 @@
       "jaSha1": "340ba3962c",
       "text": "Calendario"
     },
+    "event.calendarHiddenNote": {
+      "jaSha1": "9ef66b0e9e",
+      "text": "Este calendario no se muestra, así que el evento no aparecerá en las páginas. Puede mostrarlo en Ajustes > Calendarios que se muestran."
+    },
     "event.calendarReadOnlyNote": {
       "jaSha1": "eb0c4e3fe3",
       "text": "Este calendario no se puede cambiar (solo lectura)"
@@ -2512,6 +2516,10 @@
     "toast.event.duplicated": {
       "jaSha1": "d5ece88008",
       "text": "Evento duplicado"
+    },
+    "toast.event.hiddenCalendar": {
+      "jaSha1": "c29b2b46f8",
+      "text": "Guardado. “%@” no se muestra, así que el evento no aparecerá en las páginas."
     },
     "toast.event.moved": {
       "jaSha1": "00fec4a3b9",

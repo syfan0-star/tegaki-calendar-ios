@@ -18,6 +18,8 @@ extension ScreenshotMode {
         case repeatingAccounts = "repeating-accounts"
         /// 「仕事」 in the list is gone since it was read: a save there is refused (`EventWriteError.calendarNotFound`).
         case gone
+        /// 1.8: 「仕事」 is off in the settings' 「表示するカレンダー」 (for the sheet and the toast; the demo paper still shows its events).
+        case hidden
 
         /// The state of the arguments; nil outside screenshot mode, without a value and for an unknown one.
         static func parse(_ arguments: [String]) -> CalendarShot? {
@@ -33,7 +35,7 @@ extension ScreenshotMode {
             case .repeating, .repeatingAccounts:
                 return RepeatNow(shown: .simple(RepeatChoice(frequency: .weekly, end: .never)), lock: .open)
             case .invited: return RepeatNow(shown: .none, lock: .invitation)
-            case .readOnly, .accounts, .gone: return nil
+            case .readOnly, .accounts, .gone, .hidden: return nil
             }
         }
 
@@ -44,12 +46,13 @@ extension ScreenshotMode {
         func isEditable(eventId: String) -> Bool { !(self == .readOnly && Self.isDemoEvent(eventId)) }
 
         /// The demo calendars: with the two accounts, the first two in one of their own; with `gone`, 「仕事」 under an id the
-        /// demo book does not know.
+        /// demo book does not know; with `hidden`, 「仕事」 not shown.
         func options(_ demo: [CalendarOption]) -> [CalendarOption] {
             demo.enumerated().map { index, option in
                 var option = option
                 if self == .accounts || self == .repeatingAccounts, index < 2 { option.sourceTitle = "iCloud" }
                 if self == .gone, option.id == "demo-work" { option.id = "demo-gone" }
+                if self == .hidden, option.id == "demo-work" { option.isHidden = true }
                 return option
             }
         }

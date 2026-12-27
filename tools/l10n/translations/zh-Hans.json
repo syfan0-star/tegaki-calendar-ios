@@ -485,6 +485,10 @@
       "jaSha1": "340ba3962c",
       "text": "日历"
     },
+    "event.calendarHiddenNote": {
+      "jaSha1": "9ef66b0e9e",
+      "text": "此日历未显示，所以日程不会出现在页面上。可以在设置的“显示的日历”中将其显示。"
+    },
     "event.calendarReadOnlyNote": {
       "jaSha1": "eb0c4e3fe3",
       "text": "无法更改此日历（只读）"
@@ -2512,6 +2516,10 @@
     "toast.event.duplicated": {
       "jaSha1": "d5ece88008",
       "text": "已复制日程"
+    },
+    "toast.event.hiddenCalendar": {
+      "jaSha1": "c29b2b46f8",
+      "text": "已保存。“%@”未显示，所以日程不会出现在页面上。"
     },
     "toast.event.moved": {
       "jaSha1": "00fec4a3b9",

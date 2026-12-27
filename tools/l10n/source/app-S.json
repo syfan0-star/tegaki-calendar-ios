@@ -239,6 +239,19 @@
       ],
       "args": []
     },
+    "event.calendarHiddenNote": {
+      "ja": "このカレンダーは表示していないので、予定はページに出ません。設定の「表示するカレンダー」で表示できます。",
+      "target": "app",
+      "comment": "予定のシートの、カレンダーの行の下の注記。選んだカレンダーが、設定の「表示するカレンダー」（settings.calendar.shown。その言語の表記に合わせる）でオフの時。保存はできるが、紙に予定が出ない（1.8。2026-12-27 に、隠したカレンダーへ移した予定が消えたように見えた）",
+      "where": [
+        "Views/EventEditorSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "予定"
+      ]
+    },
     "event.calendarReadOnlyNote": {
       "ja": "このカレンダーは変更できません（読み取り専用）",
       "target": "app",

@@ -485,6 +485,10 @@
       "jaSha1": "340ba3962c",
       "text": "Kalender"
     },
+    "event.calendarHiddenNote": {
+      "jaSha1": "9ef66b0e9e",
+      "text": "Dieser Kalender wird nicht angezeigt, daher erscheint der Termin nicht auf den Seiten. Sie können ihn unter „Einstellungen“ > „Angezeigte Kalender“ einblenden."
+    },
     "event.calendarReadOnlyNote": {
       "jaSha1": "eb0c4e3fe3",
       "text": "Dieser Kalender kann nicht geändert werden (schreibgeschützt)"
@@ -2512,6 +2516,10 @@
     "toast.event.duplicated": {
       "jaSha1": "d5ece88008",
       "text": "Termin dupliziert"
+    },
+    "toast.event.hiddenCalendar": {
+      "jaSha1": "c29b2b46f8",
+      "text": "Gesichert. „%@“ wird nicht angezeigt, daher erscheint der Termin nicht auf den Seiten."
     },
     "toast.event.moved": {
       "jaSha1": "00fec4a3b9",

@@ -51,6 +51,19 @@ enum EventCalendarRule {
         return Set(options.filter { $0.account != own }.map(\.id))
     }
 
+    /// 1.8: whether the calendar `id` is one of `options` and off in the settings' 「表示するカレンダー」: an event in it is not on
+    /// the paper.
+    static func isHidden(_ id: String, in options: [CalendarOption]) -> Bool {
+        options.first { $0.id == id }?.isHidden ?? false
+    }
+
+    /// 1.8: the toast after the sheet's save: `text`, or, for a calendar that is not shown, that the event is saved and will
+    /// not be on the paper (it stays as long as an error's: it is two sentences).
+    static func savedToast(_ id: String, in options: [CalendarOption], else text: String) -> (text: String, duration: TimeInterval) {
+        guard let option = options.first(where: { $0.id == id }), option.isHidden else { return (text, ToastView.duration) }
+        return (L.format("toast.event.hiddenCalendar", option.title), ToastView.errorDuration)
+    }
+
     /// Why a move is refused before anything is written, or committed (the raw value is the log's code).
     enum Refusal: String, Error {
         /// The new calendar takes no events (it was changed since the sheet opened).

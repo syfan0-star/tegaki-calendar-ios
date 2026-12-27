@@ -2669,13 +2669,13 @@ struct CalendarRootScreen: View {
                 } else if selection != nil {
                     send(.clearSelection)
                 }
-                showToast(L.text("toast.event.created"))
+                showSaved(draft, else: L.text("toast.event.created"))
             case .edit(let eventId, _):
                 try EventWrites.sheet(.edit, calendarId: draft.calendarId, eventId: eventId, model: model) {
                     try model.update(eventId: eventId, with: draft, span: span ?? .thisEvent)
                 }
                 editor = nil
-                showToast(L.text("toast.event.updated"))
+                showSaved(draft, else: L.text("toast.event.updated"))
             case .readOnly:
                 editor = nil
             }
@@ -2692,6 +2692,12 @@ struct CalendarRootScreen: View {
             editor = nil
             showToast(L.text("toast.event.deleted"))
         }
+    }
+
+    /// 1.8: the toast of a saved sheet; a calendar that is not shown is told (`EventCalendarRule.savedToast`).
+    private func showSaved(_ draft: EventDraft, else text: String) {
+        let saved = EventCalendarRule.savedToast(draft.calendarId, in: model.calendarOptions, else: text)
+        showToast(saved.text, duration: saved.duration)
     }
 
     // MARK: - Settings: erase everything (M4 contract §6.2)

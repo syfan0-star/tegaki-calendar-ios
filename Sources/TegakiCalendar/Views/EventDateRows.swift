@@ -263,11 +263,11 @@ enum EventDateChange: Equatable {
 
 /// The ids the sheet scrolls to (`ScrollViewReader`): `.picker` is the row of the open editor, the others are the rows
 /// of 「開始」, 「終了」 and 「終日」 and the two red texts (the dates' and the repeat's). 1.7: the row 「カレンダー」, the
-/// sentence under it and the red text of a refused save at the sheet's end.
+/// sentences under it and the red text of a refused save at the sheet's end.
 enum EventDateRowID: Hashable {
     case picker(EventDateField)
     case startRow, endRow, allDayRow, dateError, repeatError
-    case calendarRow, calendarNote, footerError
+    case calendarRow, calendarNote, hiddenNote, footerError
 }
 
 // MARK: - The buttons' decisions (pure)
