@@ -261,6 +261,25 @@ final class InkStaysTests: XCTestCase {
         rig.coordinator.detach()
     }
 
+    /// The eraser lifted and PencilKit has not told what it took (1.7 waits for that until `EraserWayRecorder.lateness` after the settle
+    /// wait): nothing is looked at or painted meanwhile, or the erased lines would come back.
+    func testItWaitsAsLongAsALateEraseMayCome() async {
+        let rig = await october()
+        let looks = Looks(rig.coordinator.inkStays, [[false], [false]])
+        write(rig)
+        let builds = rig.coordinator.setDrawingCount
+        looks.during[0] = { self.write(rig, told: false) }
+        looks.during[17] = {
+            XCTAssertGreaterThan(looks.now - 100, InkStays.pause + 2.5, "2.5 s after the lift")
+            XCTAssertEqual(looks.asked, [], "the erase may still come")
+            XCTAssertEqual(rig.coordinator.setDrawingCount, builds)
+        }
+        await rig.coordinator.inkStays.done()
+        XCTAssertGreaterThanOrEqual(InkStays.flight, InkCanvasView.settleDelay + EraserWayRecorder.lateness)
+        XCTAssertEqual(rig.coordinator.inkStays.repainted, 1, "then the line is painted")
+        rig.coordinator.detach()
+    }
+
     /// The settle wait after a stroke that has come: nothing is looked at before its end.
     func testItWaitsForTheSettleWait() async {
         let rig = await october()

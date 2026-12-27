@@ -26,8 +26,9 @@ final class InkStays {
     static let quick = 20
     /// The turns one pause may wait (a finger resting on the paper, the marker's live picture: a minute); the next line starts them anew.
     static let looks = 80
-    /// A touch that left no stroke is not waited for after this (s).
-    static let flight: TimeInterval = 2
+    /// A touch that left no stroke is not waited for after this (s): as long as 1.7 takes a wide erase PencilKit tells of late (the settle
+    /// wait after the lift, then `EraserWayRecorder.lateness`). A repaint before that would put the erased lines back.
+    static let flight: TimeInterval = InkCanvasView.settleDelay + EraserWayRecorder.lateness
 
     /// The canvas as its coordinator gives it.
     struct Host {

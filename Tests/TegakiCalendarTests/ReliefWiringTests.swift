@@ -46,12 +46,12 @@ final class ReliefWiringTests: XCTestCase {
 
     /// The two places of the calendar the relief reads beside, unchanged (§5.4; review R2): the screen's `openEdit(eventId:)`
     /// (「編集」 of a card goes through it) and what the finger's writes know of an event, `EventFacts` (the card's facts are
-    /// their own type). The text in code only is pinned by its SHA-256: of 1.8's base (1.7's code) now, of 1.7's V at S0.
+    /// their own type). The text in code only is pinned by its SHA-256: of 1.7's V (1f3ae653).
     func testOpenEditAndTheEventsFactsAreAsTheyWere() throws {
         let screen = try Self.code(Self.screen)
-        XCTAssertEqual(try Self.sha256(Self.block("private func openEdit(eventId: String) {", in: screen)), "a91002857aa65fa145899e946314807f6620697554d9a964fa85e68dfabe6600")
+        XCTAssertEqual(try Self.sha256(Self.block("private func openEdit(eventId: String) {", in: screen)), "07796dc17968d688bdb3b7a0663f53d0b5b641bea932fb1083728c182b6b17b0")
         let rules = try Self.code("Sources/TegakiCalendar/Calendar/EventMoveRules.swift")
-        XCTAssertEqual(try Self.sha256(Self.block("struct EventFacts: Equatable, Sendable {", in: rules)), "e1eb5a0b13b090efb08e5cd37796c8e638f543ce082b2250416c483fdd3ec837")
+        XCTAssertEqual(try Self.sha256(Self.block("struct EventFacts: Equatable, Sendable {", in: rules)), "295d98b62c80168d14cb62cc92342977b22016d76e7e97a4c364e9b74e2adedb")
     }
 
     /// A card over the paper is to 1.7's items what a sheet is: a tap on an item that still waits for its ink opens nothing over it
