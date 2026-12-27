@@ -105,7 +105,8 @@ final class EventCalendarUITests: XCTestCase {
             let app = launch(["--screenshot-calendar", state], name)
             bar(app).tap()
             editFromCard(app, name, sheet: state == "invited" ? app.buttons[Words.save] : app.navigationBars[Words.detail])
-            let shown = app.staticTexts.matching(NSPredicate(format: "label == %@", Words.family)).firstMatch
+            // The form's own: the card under the sheet names the calendar too.
+            let shown = app.collectionViews.staticTexts.matching(NSPredicate(format: "label == %@", Words.family)).firstMatch
             XCTAssertTrue(reveal(app, shown), "\(name): the calendar is shown")
             XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND (label CONTAINS %@ OR value CONTAINS %@)",
                                                             Words.calendar, Words.family, Words.family)).firstMatch.exists,
