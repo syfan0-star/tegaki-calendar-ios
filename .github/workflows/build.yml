@@ -1,7 +1,7 @@
 # The notes on this file (history, reasons, numbers) are in docs/ci/BUILD_YML_NOTES.md: a line "# N<k>" stands where note
 # N<k> was (N1 is the old head). New notes go there from N176; add only "# N<k>" lines here.
-# Branch names (1.7): the full run on github.ref_name == 'r17'; the fast path on 'r17-quick', startsWith(github.ref_name,
-# 'r17-q-') and startsWith(github.ref_name, 'r17-w-'); compat too on 'r17-q-m1'; 'r17-duo*' starts duo.yml only.
+# Branch names (1.8): the full run on github.ref_name == 'r18'; the fast path on 'r18-quick', startsWith(github.ref_name,
+# 'r18-q-') and startsWith(github.ref_name, 'r18-w-'); compat too on 'r18-q-m1'; 'r18-duo*' starts duo.yml only.
 # Sizes: the step "Workflow file sizes" warns over 470,000 bytes and fails over 490,000 (GitHub runs nothing over 500 KB).
 name: build
 
@@ -33,6 +33,8 @@ on:
       - 'r161-duo*'
       # N230
       - 'r17-duo*'
+      # N300
+      - 'r18-duo*'
   pull_request:
 
 concurrency:
@@ -55,13 +57,15 @@ jobs:
       # N208
       # N218
       # N231
-      QUICK: ${{ github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || startsWith(github.ref_name, 'r16-q-') || startsWith(github.ref_name, 'r16-w-') || github.ref_name == 'r161-quick' || startsWith(github.ref_name, 'r161-q-') || startsWith(github.ref_name, 'r161-w-') || github.ref_name == 'r17-quick' || startsWith(github.ref_name, 'r17-q-') || startsWith(github.ref_name, 'r17-w-') }}
+      # N301
+      QUICK: ${{ github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || startsWith(github.ref_name, 'r16-q-') || startsWith(github.ref_name, 'r16-w-') || github.ref_name == 'r161-quick' || startsWith(github.ref_name, 'r161-q-') || startsWith(github.ref_name, 'r161-w-') || github.ref_name == 'r17-quick' || startsWith(github.ref_name, 'r17-q-') || startsWith(github.ref_name, 'r17-w-') || github.ref_name == 'r18-quick' || startsWith(github.ref_name, 'r18-q-') || startsWith(github.ref_name, 'r18-w-') }}
       # N13
       # N178
       # N209
       # N219
       # N232
-      MUTATIONS: ${{ github.ref_name == 'r14-q-m1' || github.ref_name == 'r141-q-m1' || github.ref_name == 'r142-q-m1' || github.ref_name == 'r143-q-m1' || github.ref_name == 'r144-q-m1' || github.ref_name == 'r145-q-m1' || github.ref_name == 'r15-q-m1' || github.ref_name == 'r151-q-m1' || github.ref_name == 'r16-q-m1' || github.ref_name == 'r161-q-m1' || github.ref_name == 'r17-q-m1' }}
+      # N302
+      MUTATIONS: ${{ github.ref_name == 'r14-q-m1' || github.ref_name == 'r141-q-m1' || github.ref_name == 'r142-q-m1' || github.ref_name == 'r143-q-m1' || github.ref_name == 'r144-q-m1' || github.ref_name == 'r145-q-m1' || github.ref_name == 'r15-q-m1' || github.ref_name == 'r151-q-m1' || github.ref_name == 'r16-q-m1' || github.ref_name == 'r161-q-m1' || github.ref_name == 'r17-q-m1' || github.ref_name == 'r18-q-m1' }}
       # N14
       JA_ARGS: "-AppleLanguages (ja) -AppleLocale ja_JP"
 
@@ -204,15 +208,17 @@ jobs:
       # N20
       # N250
       # N268
+      # N303
+      # N316
       - name: Run KitChecks (macOS)
-        continue-on-error: ${{ startsWith(github.ref_name, 'r17-q-m1') }}
+        continue-on-error: ${{ startsWith(github.ref_name, 'r17-q-m1') || startsWith(github.ref_name, 'r18-q-m1') }}
         run: |
           set -euo pipefail
           swift run --package-path TegakiKit KitChecks 2>&1 | tee kitchecks.log
           N="$(grep -oE 'all [0-9]+ checks passed' kitchecks.log | grep -oE '[0-9]+' | tail -1)"
-          echo "KitChecks count: ${N:-0} (required: 43456 or more)"
+          echo "KitChecks count: ${N:-0} (required: 135987 or more)"
           grep -E 'compat10( with compat-span(-143)?)?: [0-9]+ checks' kitchecks.log || true
-          test "${N:-0}" -ge 43456
+          test "${N:-0}" -ge 135987
 
       # N21
       - name: The compat-span fixtures the Kit writes (after a failed KitChecks)
@@ -246,9 +252,15 @@ jobs:
         continue-on-error: true
         run: bash tools/ci/compat-17.sh after-kitchecks
 
+      # N315
+      - name: The compat-relief fixtures the Kit writes (after a failed KitChecks)
+        if: failure()
+        continue-on-error: true
+        run: bash tools/ci/compat-18.sh after-kitchecks
+
       # N250
       - name: Test TegakiKit (macOS)
-        continue-on-error: ${{ startsWith(github.ref_name, 'r17-q-m1') }}
+        continue-on-error: ${{ startsWith(github.ref_name, 'r17-q-m1') || startsWith(github.ref_name, 'r18-q-m1') }}
         run: |
           set -euo pipefail
           swift test --package-path TegakiKit
@@ -305,7 +317,7 @@ jobs:
           python3 -I tools/duo/idiom_check.py --list .
 
       # N28
-      - name: Data code frozen (re-based in 1.4.1, 1.4.3, 1.5, 1.5.1 and 1.7)
+      - name: Data code frozen (re-based in 1.4.1, 1.4.3, 1.5, 1.5.1, 1.7 and 1.8)
         run: |
           set -euo pipefail
           shasum -a 256 -c tools/compat10/DATA_1_1.sha256
@@ -376,6 +388,12 @@ jobs:
           set -euo pipefail
           shasum -a 256 -c tools/span/TESTS_1_6_1.sha256
 
+      # N304
+      - name: 1.7 tests frozen (1.8)
+        run: |
+          set -euo pipefail
+          shasum -a 256 -c tools/span/TESTS_1_7.sha256
+
       # N35
       - name: 1.3's fixtures unchanged (FIXTURES_1_3)
         run: |
@@ -413,6 +431,13 @@ jobs:
           set -euo pipefail
           shasum -a 256 -c tools/span/FIXTURES_1_7.sha256
           bash tools/ci/compat-17.sh folder
+
+      # N314
+      - name: 1.8 fixtures frozen (1.8)
+        run: |
+          set -euo pipefail
+          shasum -a 256 -c tools/span/FIXTURES_1_8.sha256
+          bash tools/ci/compat-18.sh folder
 
       # N37
       - name: Install XcodeGen
@@ -551,17 +576,20 @@ jobs:
       # N266
       # N267
       # N270
+      # N305
+      # N323
+      # N324
       - name: Run unit tests on the simulator
         run: |
           set -euo pipefail
           mkdir -p shots/fixtures
           ONLY=""
           if [ "$QUICK" = "true" ] && [ "$MUTATIONS" = "true" ]; then
-            echo "the quick lane on the mutation branch ($GITHUB_REF_NAME; the app's mutations, docs/M7D_CONTRACT.md §6, docs/R1_4_1_CONTRACT.md, docs/R1_4_2_CONTRACT.md §6.4, docs/R1_4_3_CONTRACT.md §11.5, docs/R1_4_4_CONTRACT.md §5.7, docs/R1_4_5_CONTRACT.md §5.7, docs/R1_5_CONTRACT.md §5.8, docs/R1_5_1_CONTRACT.md §5.7, docs/R1_6_CONTRACT.md §5.7, docs/R1_6_1_CONTRACT.md §5.7, docs/R1_7_CONTRACT.md §5.7): every unit test class"
+            echo "the quick lane on the mutation branch ($GITHUB_REF_NAME; the app's mutations, docs/M7D_CONTRACT.md §6, docs/R1_4_1_CONTRACT.md, docs/R1_4_2_CONTRACT.md §6.4, docs/R1_4_3_CONTRACT.md §11.5, docs/R1_4_4_CONTRACT.md §5.7, docs/R1_4_5_CONTRACT.md §5.7, docs/R1_5_CONTRACT.md §5.8, docs/R1_5_1_CONTRACT.md §5.7, docs/R1_6_CONTRACT.md §5.7, docs/R1_6_1_CONTRACT.md §5.7, docs/R1_7_CONTRACT.md §5.7, docs/R1_8_CONTRACT.md §5.7): every unit test class"
           elif [ "$QUICK" = "true" ]; then
             CLASSES="$(grep -rhE '^(@[A-Za-z]+ +)*(final +)?class +[A-Za-z0-9_]+ *:' Tests/TegakiCalendarTests \
               | sed -E 's/^(@[A-Za-z]+ +)*(final +)?class +([A-Za-z0-9_]+).*/\3/' \
-              | grep -E '(SpanTests|SpanSessionTests|ScreenEraseTests|OnePageSession[A-Za-z0-9_]*Tests|SettingsPageSectionTests)$|^(WindowClassTests|PencilPhoneTests|CappedOverviewWideTests|OnePageRevealTests|SnapshotScaleTests|DuoFoldTests|PaperViewScaleTests|MeasureLineFileTests|PageHeaderRoomTests|HeaderOrderTests|HandSettingTests|ScreenshotModeHandPaletteTests|HeaderGlyphTests|InkCanvasZoomResetTests|InkCanvasSpanZoomResetTests|InkCanvasWidthCentreTests|ToolbarPlacementTests|PaletteGripTests|HeaderTitleTests|ZoomResetTargetTests|ZoomFitWiringTests|PaletteMoveButtonTests|PenSlotsTests|ColorPanelLogicTests|ColorPanelWatchTests|SwatchRimTests|ColorPanelFitTests|InkColorRoundTripTests|ColorPanelWiringTests|ScreenshotModeColorMemoTests|MemoPaperStyleTests|MemoPaperDrawTests|MemoPaperRedrawTests|SpanKindsTests|ScreenPathsMonthYearTests|SpanSessionMonthYearTests|EventStoreModelYearTests|ZoomResetMonthYearTests|SpanGuideMonthYearTests|ScreenshotModeMonthYearTests|SpanWeightLogTests|PaperSpanMonthYearTests|MonthPaperLineTests|StickyHeaderMonthYearTests|PDFMonthYearTests|InkCanvasMonthYearTests|FixedRowsTests|SpanSessionFixedRowsTests|ScreenshotModeOverflowTests|InkCanvasFixedRowsTests|PDFFixedRowsTests|LeaveSenderTests|ScreenLeaveOrderTests|ForegroundPacerTests|NetworkWatchTests|SyncTimeLogTests|ManualSyncTests|EventRefreshTests|SyncWiringTests|SyncEngineTests|SyncEngineEraseFetchTests|SyncEngineZoneAccountTests|SyncTimeLogEngineTests|CloudKitDatabaseMapTests|EventKitServiceMoveTests|EventMoveRulesTests|EventStoreModelMoveTests|DemoEventBookTests|EventPressTests|InkCanvasEventPressTests|EventDragControllerTests|ToastActionTests|ScreenPathsEventTests|AllDayBandMenuTests|EventAccessibilityTests|ScreenshotModeStoreMemoTests|EventFetchPacerTests|EventFetchLogTests|SyncTimeLogRoomsTests|EventFetchWiringTests|EventSheetCheckTests|EventReloadDuringFingerTests|InkTraceLimitTests|SettingsSyncNoteTests|InkFirstDrawingTests|EventRepeatRuleTests|EventRepeatClassifyTests|EventRepeatApplyTests|EventRepeatAskTests|EventRepeatFormTests|EventRepeatLogTests|EventRepeatWiringTests|EventRepeatShotsTests|EventRepeatSplitTests|EventEditorFormTests|EventDateRowsTests|DateShotTests|EventDateWiringTests|ItemUpdatedAtTests|ItemSpanTests|ItemHitTests|PaperItemDragControllerTests|ItemHandlesTests|PaperItemsDrawTests|PaperEventsOnItemsTests|EraserWayTests|InkLedgerWayTests|InkCanvasEraserWayTests|MediaRulesTests|MediaSyncTests|MediaStoreTests|MediaCloudWiringTests|PhotoImportTests|PDFImportTests|MediaExportTests|ItemAccessibilityTests|ItemGateTests|ItemWiringTests|ItemShotTests|MediaSettingsTests|ExportBuilderItemsTests|MediaStoreImageSourceTests|PasteMenuTests|ItemPreviewTests|ItemViewWiringTests|LabelSheetTests|EventCalendarMoveTests|EventDayTurnTests|EventMovedOccurrenceTests|EventAlarmCopyTests|ItemInkStillTests|PictureWorkTests|PaperItemFrameTests|PaperItemsOpeningTests|MediaScanItemsTests)$' | sort -u || true)"
+              | grep -E '(SpanTests|SpanSessionTests|ScreenEraseTests|OnePageSession[A-Za-z0-9_]*Tests|SettingsPageSectionTests)$|^(WindowClassTests|PencilPhoneTests|CappedOverviewWideTests|OnePageRevealTests|SnapshotScaleTests|DuoFoldTests|PaperViewScaleTests|MeasureLineFileTests|PageHeaderRoomTests|HeaderOrderTests|HandSettingTests|ScreenshotModeHandPaletteTests|HeaderGlyphTests|InkCanvasZoomResetTests|InkCanvasSpanZoomResetTests|InkCanvasWidthCentreTests|ToolbarPlacementTests|PaletteGripTests|HeaderTitleTests|ZoomResetTargetTests|ZoomFitWiringTests|PaletteMoveButtonTests|PenSlotsTests|ColorPanelLogicTests|ColorPanelWatchTests|SwatchRimTests|ColorPanelFitTests|InkColorRoundTripTests|ColorPanelWiringTests|ScreenshotModeColorMemoTests|MemoPaperStyleTests|MemoPaperDrawTests|MemoPaperRedrawTests|SpanKindsTests|ScreenPathsMonthYearTests|SpanSessionMonthYearTests|EventStoreModelYearTests|ZoomResetMonthYearTests|SpanGuideMonthYearTests|ScreenshotModeMonthYearTests|SpanWeightLogTests|PaperSpanMonthYearTests|MonthPaperLineTests|StickyHeaderMonthYearTests|PDFMonthYearTests|InkCanvasMonthYearTests|FixedRowsTests|SpanSessionFixedRowsTests|ScreenshotModeOverflowTests|InkCanvasFixedRowsTests|PDFFixedRowsTests|LeaveSenderTests|ScreenLeaveOrderTests|ForegroundPacerTests|NetworkWatchTests|SyncTimeLogTests|ManualSyncTests|EventRefreshTests|SyncWiringTests|SyncEngineTests|SyncEngineEraseFetchTests|SyncEngineZoneAccountTests|SyncTimeLogEngineTests|CloudKitDatabaseMapTests|EventKitServiceMoveTests|EventMoveRulesTests|EventStoreModelMoveTests|DemoEventBookTests|EventPressTests|InkCanvasEventPressTests|EventDragControllerTests|ToastActionTests|ScreenPathsEventTests|AllDayBandMenuTests|EventAccessibilityTests|ScreenshotModeStoreMemoTests|EventFetchPacerTests|EventFetchLogTests|SyncTimeLogRoomsTests|EventFetchWiringTests|EventSheetCheckTests|EventReloadDuringFingerTests|InkTraceLimitTests|SettingsSyncNoteTests|InkFirstDrawingTests|EventRepeatRuleTests|EventRepeatClassifyTests|EventRepeatApplyTests|EventRepeatAskTests|EventRepeatFormTests|EventRepeatLogTests|EventRepeatWiringTests|EventRepeatShotsTests|EventRepeatSplitTests|EventEditorFormTests|EventDateRowsTests|DateShotTests|EventDateWiringTests|ItemUpdatedAtTests|ItemSpanTests|ItemHitTests|PaperItemDragControllerTests|ItemHandlesTests|PaperItemsDrawTests|PaperEventsOnItemsTests|EraserWayTests|InkLedgerWayTests|InkCanvasEraserWayTests|MediaRulesTests|MediaSyncTests|MediaStoreTests|MediaCloudWiringTests|PhotoImportTests|PDFImportTests|MediaExportTests|ItemAccessibilityTests|ItemGateTests|ItemWiringTests|ItemShotTests|MediaSettingsTests|ExportBuilderItemsTests|MediaStoreImageSourceTests|PasteMenuTests|ItemPreviewTests|ItemViewWiringTests|LabelSheetTests|EventCalendarMoveTests|EventDayTurnTests|EventMovedOccurrenceTests|EventAlarmCopyTests|ItemInkStillTests|PictureWorkTests|PaperItemFrameTests|PaperItemsOpeningTests|MediaScanItemsTests|AllDayInkCanvasTests|BandBarSpokenTests|BandBarsPlaceTests|BandInkFrameTests|BandInkPDFTests|BandInkPathsTests|BandInkSessionTests|BandInkWiringTests|BandRestoreBookTests|BandRestorePathsTests|BandRestoreTests|CardChromeTests|CardHeadingsTests|CardHostedFormTests|CardInDarkTests|CardInkPageTests|CardItemsTests|CardLookTests|CardMarginCanvasTests|CardOtherPagesTests|CardPlaceTests|CardScrollViewTests|CardWayBackTests|DayAccessibilityTests|DayCardModelTests|EventCardFactsTests|EventCardKeysTests|EventCardModelTests|FlipCardHostTests|FlipCardTreeTests|FlipPrebuildTests|HeaderSwipeUpTests|HeaderSyncPlaceTests|InkStaysTests|MapPlaceWordsTests|PencilRecencyTests|ReliefBounceTests|ReliefCardGlueTests|ReliefDayIndexTests|ReliefDefaultPixelsDeskTests|ReliefDefaultPixelsTests|ReliefDrawnTests|ReliefEventsOnItemsTests|ReliefHeadingTests|ReliefHeldFlipTests|ReliefHitTests|ReliefLiftTests|ReliefPaperTests|ReliefScenarioTests|ReliefSettingsTests|ReliefShadeTests|ReliefShotsTests|ReliefSinkTests|ReliefTapTests|ReliefTipTests|ReliefWiringTests|ReliefWordsTests|ScreenUndoCanvasTests|ScreenUndoLineTests|SlabTurnTests|SurfaceUndoOrderTests|WritingHoldTests|YearSummaryTests)$' | sort -u || true)"
             if [ -z "$CLASSES" ]; then
               echo "::notice::the quick lane: no Span or 1.4 test class in Tests/TegakiCalendarTests yet; the app's unit tests are not run"
               exit 0
@@ -781,30 +809,31 @@ jobs:
       # N214
       # N224
       # N236
-      - name: Zip the simulator app (1.7)
+      # N306
+      - name: Zip the simulator app (1.8)
         id: simapp
-        if: ${{ !cancelled() && github.ref_name == 'r17' }}
+        if: ${{ !cancelled() && github.ref_name == 'r18' }}
         continue-on-error: true
         timeout-minutes: 10
         run: |
           set -euo pipefail
           APP="$(find build/DerivedData -name "TegakiCalendar.app" -path "*iphonesimulator*" -not -path "*/Index.noindex/*" | head -1)"
           if [ -z "$APP" ]; then echo "::error::TegakiCalendar.app not found under build/DerivedData."; exit 1; fi
-          ZIP="$RUNNER_TEMP/sim-app/TegakiCalendar-sim-1.7.zip"
+          ZIP="$RUNNER_TEMP/sim-app/TegakiCalendar-sim-1.8.zip"
           mkdir -p "$RUNNER_TEMP/sim-app"
           ditto -c -k --keepParent "$APP" "$ZIP"
           SUM="$(shasum -a 256 "$ZIP" | cut -d' ' -f1)"
           echo "App bundle: $APP"
-          echo "::notice title=tegaki-sim-app-1.7::sha256 $SUM  TegakiCalendar-sim-1.7.zip ($(wc -c < "$ZIP" | tr -d ' ') bytes, $GITHUB_SHA)"
+          echo "::notice title=tegaki-sim-app-1.8::sha256 $SUM  TegakiCalendar-sim-1.8.zip ($(wc -c < "$ZIP" | tr -d ' ') bytes, $GITHUB_SHA)"
           echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
 
-      - name: Upload simulator app (1.7)
-        if: ${{ !cancelled() && github.ref_name == 'r17' && steps.simapp.outcome == 'success' }}
+      - name: Upload simulator app (1.8)
+        if: ${{ !cancelled() && github.ref_name == 'r18' && steps.simapp.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 10
         uses: actions/upload-artifact@v4
         with:
-          name: tegaki-sim-app-1.7
+          name: tegaki-sim-app-1.8
           path: ${{ steps.simapp.outputs.zip }}
           retention-days: 3
           if-no-files-found: error
@@ -1534,7 +1563,7 @@ jobs:
   # N60
   ui-tests:
     name: UI tests (iPhone)
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || startsWith(github.ref_name, 'r16-q-') || startsWith(github.ref_name, 'r16-w-') || github.ref_name == 'r161-quick' || startsWith(github.ref_name, 'r161-q-') || startsWith(github.ref_name, 'r161-w-') || github.ref_name == 'r17-quick' || startsWith(github.ref_name, 'r17-q-') || startsWith(github.ref_name, 'r17-w-')) }}
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || startsWith(github.ref_name, 'r16-q-') || startsWith(github.ref_name, 'r16-w-') || github.ref_name == 'r161-quick' || startsWith(github.ref_name, 'r161-q-') || startsWith(github.ref_name, 'r161-w-') || github.ref_name == 'r17-quick' || startsWith(github.ref_name, 'r17-q-') || startsWith(github.ref_name, 'r17-w-') || github.ref_name == 'r18-quick' || startsWith(github.ref_name, 'r18-q-') || startsWith(github.ref_name, 'r18-w-')) }}
     # N61
     runs-on: xcode-27
     # N216
@@ -1815,7 +1844,8 @@ jobs:
             -test-iterations 2 \
             test-without-building 2>&1 | tee shots/ui-tests/ui-tests.log
           # N249
-          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|repeat-sheet UI:|date-rows UI:|items UI:|wide-erase UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
+          # N317
+          grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|repeat-sheet UI:|date-rows UI:|items UI:|wide-erase UI:|relief UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true
 
       # N188
       - name: UI tests that passed only on the retry (1.5.1)
@@ -1918,7 +1948,8 @@ jobs:
     # N211
     # N221
     # N234
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || (startsWith(github.ref_name, 'r14-q-') && github.ref_name != 'r14-q-m1') || github.ref_name == 'r141-quick' || (startsWith(github.ref_name, 'r141-q-') && github.ref_name != 'r141-q-m1') || github.ref_name == 'r142-quick' || (startsWith(github.ref_name, 'r142-q-') && github.ref_name != 'r142-q-m1') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || (startsWith(github.ref_name, 'r143-q-') && github.ref_name != 'r143-q-m1') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || (startsWith(github.ref_name, 'r144-q-') && github.ref_name != 'r144-q-m1') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || (startsWith(github.ref_name, 'r145-q-') && github.ref_name != 'r145-q-m1') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || (startsWith(github.ref_name, 'r15-q-') && github.ref_name != 'r15-q-m1') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || (startsWith(github.ref_name, 'r151-q-') && github.ref_name != 'r151-q-m1') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || (startsWith(github.ref_name, 'r16-q-') && github.ref_name != 'r16-q-m1') || startsWith(github.ref_name, 'r16-w-') || github.ref_name == 'r161-quick' || (startsWith(github.ref_name, 'r161-q-') && github.ref_name != 'r161-q-m1') || startsWith(github.ref_name, 'r161-w-') || github.ref_name == 'r17-quick' || (startsWith(github.ref_name, 'r17-q-') && github.ref_name != 'r17-q-m1') || startsWith(github.ref_name, 'r17-w-')) }}
+    # N307
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || (startsWith(github.ref_name, 'r14-q-') && github.ref_name != 'r14-q-m1') || github.ref_name == 'r141-quick' || (startsWith(github.ref_name, 'r141-q-') && github.ref_name != 'r141-q-m1') || github.ref_name == 'r142-quick' || (startsWith(github.ref_name, 'r142-q-') && github.ref_name != 'r142-q-m1') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || (startsWith(github.ref_name, 'r143-q-') && github.ref_name != 'r143-q-m1') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || (startsWith(github.ref_name, 'r144-q-') && github.ref_name != 'r144-q-m1') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || (startsWith(github.ref_name, 'r145-q-') && github.ref_name != 'r145-q-m1') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || (startsWith(github.ref_name, 'r15-q-') && github.ref_name != 'r15-q-m1') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || (startsWith(github.ref_name, 'r151-q-') && github.ref_name != 'r151-q-m1') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || (startsWith(github.ref_name, 'r16-q-') && github.ref_name != 'r16-q-m1') || startsWith(github.ref_name, 'r16-w-') || github.ref_name == 'r161-quick' || (startsWith(github.ref_name, 'r161-q-') && github.ref_name != 'r161-q-m1') || startsWith(github.ref_name, 'r161-w-') || github.ref_name == 'r17-quick' || (startsWith(github.ref_name, 'r17-q-') && github.ref_name != 'r17-q-m1') || startsWith(github.ref_name, 'r17-w-') || github.ref_name == 'r18-quick' || (startsWith(github.ref_name, 'r18-q-') && github.ref_name != 'r18-q-m1') || startsWith(github.ref_name, 'r18-w-')) }}
     # N75
     runs-on: macos-26
     timeout-minutes: 65
@@ -2049,6 +2080,10 @@ jobs:
       - name: The compat-span-17 fixtures written by the Kit, checked and of the Monday shape into the compat11 folder (1.7)
         run: bash tools/ci/compat-17.sh fixtures
 
+      # N318
+      - name: The compat-relief fixtures written by the Kit, checked and into the compat11 folder (1.8)
+        run: bash tools/ci/compat-18.sh fixtures
+
       # N82
       - name: The checks on the real 1.0 and on the frozen copy
         run: |
@@ -2164,6 +2199,10 @@ jobs:
       - name: The compat-span-17 fixtures on the real 1.0, <1.1.1>, 1.2.3 and 1.3 (span-compat and real N, 1.7)
         run: bash tools/ci/compat-17.sh read
 
+      # N319
+      - name: The compat-relief fixtures on the real 1.0, <1.1.1>, 1.2.3 and 1.3 (span-compat and real N, 1.8)
+        run: bash tools/ci/compat-18.sh read
+
       # N90
       - name: Install XcodeGen
         run: |
@@ -2212,6 +2251,7 @@ jobs:
 
       # N92
       # N245
+      # N320
       - name: 1.2.3's ledger and sync on the compat-span fixtures (Real123LedgerTests)
         run: |
           set -euo pipefail
@@ -2241,6 +2281,7 @@ jobs:
           echo "Using simulator: $NAME"
           TEST_RUNNER_TEGAKI_COMPAT_SPAN_FIXTURES="$PWD/TegakiKit/Tests/Fixtures/compat-span" \
           TEST_RUNNER_TEGAKI_COMPAT_SPAN_17_FIXTURES="$PWD/TegakiKit/Tests/Fixtures/compat-span-17" \
+          TEST_RUNNER_TEGAKI_COMPAT_RELIEF_FIXTURES="$PWD/TegakiKit/Tests/Fixtures/compat-relief" \
           TEST_RUNNER_TEGAKI_COMPAT_SPAN_143_FIXTURES="$PWD/TegakiKit/Tests/Fixtures/compat-span-143" xcodebuild \
             -project v123app/TegakiCalendar.xcodeproj \
             -scheme TegakiCalendar \
@@ -2284,6 +2325,7 @@ jobs:
           echo "Using simulator: $NAME"
           TEST_RUNNER_TEGAKI_COMPAT_SPAN_FIXTURES="$PWD/TegakiKit/Tests/Fixtures/compat-span" \
           TEST_RUNNER_TEGAKI_COMPAT_SPAN_17_FIXTURES="$PWD/TegakiKit/Tests/Fixtures/compat-span-17" \
+          TEST_RUNNER_TEGAKI_COMPAT_RELIEF_FIXTURES="$PWD/TegakiKit/Tests/Fixtures/compat-relief" \
           TEST_RUNNER_TEGAKI_COMPAT_SPAN_143_FIXTURES="$PWD/TegakiKit/Tests/Fixtures/compat-span-143" xcodebuild \
             -project v13app/TegakiCalendar.xcodeproj \
             -scheme TegakiCalendar \
@@ -2295,8 +2337,8 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             test 2>&1 | tee "$RUNNER_TEMP/real13.log"
           grep -E 'Test Case .*(passed|failed|skipped)|Executed [0-9]+ test' "$RUNNER_TEMP/real13.log" || true
-          # 1.4: a class that did not run cannot pass unseen (Real13LedgerTests has five tests).
-          grep -Eq 'Executed 5 tests?, with 0 failures' "$RUNNER_TEMP/real13.log" || { echo "::error::Real13LedgerTests did not run its 5 tests with 0 failures (docs/M7D_CONTRACT.md §5.3 3)."; exit 1; }
+          # 1.4: a class that did not run cannot pass unseen (Real13LedgerTests has seven tests since 1.8).
+          grep -Eq 'Executed 7 tests?, with 0 failures' "$RUNNER_TEMP/real13.log" || { echo "::error::Real13LedgerTests did not run its 7 tests with 0 failures (docs/M7D_CONTRACT.md §5.3 3, docs/R1_8_CONTRACT.md §5.4)."; exit 1; }
 
       # N269
       - name: Repeating events on the calendar store of iOS 26 (1.7)
@@ -2308,7 +2350,7 @@ jobs:
   l10n-shots:
     name: Localized shots (1.2)
     # N95
-    if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || startsWith(github.ref_name, 'r16-q-') || startsWith(github.ref_name, 'r16-w-') || github.ref_name == 'r161-quick' || startsWith(github.ref_name, 'r161-q-') || startsWith(github.ref_name, 'r161-w-') || github.ref_name == 'r17-quick' || startsWith(github.ref_name, 'r17-q-') || startsWith(github.ref_name, 'r17-w-')) }}
+    if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || startsWith(github.ref_name, 'r16-q-') || startsWith(github.ref_name, 'r16-w-') || github.ref_name == 'r161-quick' || startsWith(github.ref_name, 'r161-q-') || startsWith(github.ref_name, 'r161-w-') || github.ref_name == 'r17-quick' || startsWith(github.ref_name, 'r17-q-') || startsWith(github.ref_name, 'r17-w-') || github.ref_name == 'r18-quick' || startsWith(github.ref_name, 'r18-q-') || startsWith(github.ref_name, 'r18-w-')) }}
     # N96
     runs-on: xcode-27
     # N206
@@ -2827,8 +2869,9 @@ jobs:
       # N215
       # N225
       # N237
+      # N308
       - name: Repeat sheet shots (1.6)
-        if: ${{ !cancelled() && (github.ref_name == 'r16' || github.ref_name == 'r161' || github.ref_name == 'r17') }}
+        if: ${{ !cancelled() && (github.ref_name == 'r16' || github.ref_name == 'r161' || github.ref_name == 'r17' || github.ref_name == 'r18') }}
         continue-on-error: true
         timeout-minutes: 30
         run: |
@@ -2897,7 +2940,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the repeat sheet shots (1.6)
-        if: ${{ !cancelled() && (github.ref_name == 'r16' || github.ref_name == 'r161' || github.ref_name == 'r17') }}
+        if: ${{ !cancelled() && (github.ref_name == 'r16' || github.ref_name == 'r161' || github.ref_name == 'r17' || github.ref_name == 'r18') }}
         continue-on-error: true
         timeout-minutes: 10
         uses: actions/upload-artifact@v4
@@ -2909,8 +2952,9 @@ jobs:
 
       # N226
       # N238
+      # N309
       - name: Date rows shots (1.6.1)
-        if: ${{ !cancelled() && (github.ref_name == 'r161' || github.ref_name == 'r17') }}
+        if: ${{ !cancelled() && (github.ref_name == 'r161' || github.ref_name == 'r17' || github.ref_name == 'r18') }}
         continue-on-error: true
         timeout-minutes: 45
         env:
@@ -2919,7 +2963,7 @@ jobs:
         run: bash tools/ci/date-shots.sh
 
       - name: Upload the date rows shots (1.6.1)
-        if: ${{ !cancelled() && (github.ref_name == 'r161' || github.ref_name == 'r17') }}
+        if: ${{ !cancelled() && (github.ref_name == 'r161' || github.ref_name == 'r17' || github.ref_name == 'r18') }}
         continue-on-error: true
         timeout-minutes: 10
         uses: actions/upload-artifact@v4
@@ -2930,8 +2974,9 @@ jobs:
           if-no-files-found: warn
 
       # N247
+      # N311
       - name: Item shots (1.7)
-        if: ${{ !cancelled() && github.ref_name == 'r17' }}
+        if: ${{ !cancelled() && (github.ref_name == 'r17' || github.ref_name == 'r18') }}
         continue-on-error: true
         timeout-minutes: 50
         env:
@@ -2940,13 +2985,34 @@ jobs:
         run: bash tools/ci/item-shots.sh
 
       - name: Upload the item shots (1.7)
-        if: ${{ !cancelled() && github.ref_name == 'r17' }}
+        if: ${{ !cancelled() && (github.ref_name == 'r17' || github.ref_name == 'r18') }}
         continue-on-error: true
         timeout-minutes: 10
         uses: actions/upload-artifact@v4
         with:
           name: item-screenshots
           path: shots/items
+          retention-days: 7
+          if-no-files-found: warn
+
+      # N321
+      - name: Relief shots (1.8)
+        if: ${{ !cancelled() && github.ref_name == 'r18' }}
+        continue-on-error: true
+        timeout-minutes: 60
+        env:
+          IPAD13_UDID: ${{ steps.required.outputs.ipad13 }}
+          IPHONE_UDID: ${{ steps.required.outputs.iphone }}
+        run: bash tools/ci/relief-shots.sh
+
+      - name: Upload the relief shots (1.8)
+        if: ${{ !cancelled() && github.ref_name == 'r18' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: actions/upload-artifact@v4
+        with:
+          name: relief-screenshots
+          path: shots/relief
           retention-days: 7
           if-no-files-found: warn
 
@@ -3009,7 +3075,7 @@ jobs:
   # N108
   blank-paper:
     name: Blank paper shots (1.1.1)
-    if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || startsWith(github.ref_name, 'r16-q-') || startsWith(github.ref_name, 'r16-w-') || github.ref_name == 'r161-quick' || startsWith(github.ref_name, 'r161-q-') || startsWith(github.ref_name, 'r161-w-') || github.ref_name == 'r17-quick' || startsWith(github.ref_name, 'r17-q-') || startsWith(github.ref_name, 'r17-w-')) }}
+    if: ${{ !startsWith(github.ref_name, 'r13-w-') && !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || startsWith(github.ref_name, 'r16-q-') || startsWith(github.ref_name, 'r16-w-') || github.ref_name == 'r161-quick' || startsWith(github.ref_name, 'r161-q-') || startsWith(github.ref_name, 'r161-w-') || github.ref_name == 'r17-quick' || startsWith(github.ref_name, 'r17-q-') || startsWith(github.ref_name, 'r17-w-') || github.ref_name == 'r18-quick' || startsWith(github.ref_name, 'r18-q-') || startsWith(github.ref_name, 'r18-w-')) }}
     # N109
     runs-on: xcode-27
     # N206
@@ -3473,7 +3539,7 @@ jobs:
   # N122
   span-shots-app:
     name: span-shots (1.3 app${{ matrix.title }})
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || startsWith(github.ref_name, 'r16-q-') || startsWith(github.ref_name, 'r16-w-') || github.ref_name == 'r161-quick' || startsWith(github.ref_name, 'r161-q-') || startsWith(github.ref_name, 'r161-w-') || github.ref_name == 'r17-quick' || startsWith(github.ref_name, 'r17-q-') || startsWith(github.ref_name, 'r17-w-')) }}
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || startsWith(github.ref_name, 'r16-q-') || startsWith(github.ref_name, 'r16-w-') || github.ref_name == 'r161-quick' || startsWith(github.ref_name, 'r161-q-') || startsWith(github.ref_name, 'r161-w-') || github.ref_name == 'r17-quick' || startsWith(github.ref_name, 'r17-q-') || startsWith(github.ref_name, 'r17-w-') || github.ref_name == 'r18-quick' || startsWith(github.ref_name, 'r18-q-') || startsWith(github.ref_name, 'r18-w-')) }}
     # N123
     runs-on: xcode-27
     # N191
@@ -4204,9 +4270,10 @@ jobs:
       # N212
       # N222
       # N235
-      - name: Language photos (iPhone 17; r13, r13-s5c*, r14, r141, r142, r143, r144, r145, r15, r151, r16, r161 and r17 only)
+      # N313
+      - name: Language photos (iPhone 17; r13, r13-s5c*, r14, r141, r142, r143, r144, r145, r15, r151, r16, r161, r17 and r18 only)
         id: languages
-        if: ${{ !cancelled() && steps.devices.outputs.iphone != '' && (github.ref_name == 'r13' || startsWith(github.ref_name, 'r13-s5c') || github.ref_name == 'r14' || github.ref_name == 'r141' || github.ref_name == 'r142' || github.ref_name == 'r143' || github.ref_name == 'r144' || github.ref_name == 'r145' || github.ref_name == 'r15' || github.ref_name == 'r151' || github.ref_name == 'r16' || github.ref_name == 'r161' || github.ref_name == 'r17') }}
+        if: ${{ !cancelled() && steps.devices.outputs.iphone != '' && (github.ref_name == 'r13' || startsWith(github.ref_name, 'r13-s5c') || github.ref_name == 'r14' || github.ref_name == 'r141' || github.ref_name == 'r142' || github.ref_name == 'r143' || github.ref_name == 'r144' || github.ref_name == 'r145' || github.ref_name == 'r15' || github.ref_name == 'r151' || github.ref_name == 'r16' || github.ref_name == 'r161' || github.ref_name == 'r17' || github.ref_name == 'r18') }}
         timeout-minutes: 35
         run: |
           set -uo pipefail
@@ -4303,7 +4370,7 @@ jobs:
             echo ""
             if [ -s "$OUT/shift-pairs.txt" ]; then sed 's/^/- /' "$OUT/shift-pairs.txt"; else echo "- (none)"; fi
             echo ""
-            echo "#### Languages (r13, r13-s5c*, r14, r141, r142, r143, r144, r145, r15, r151, r16, r161 and r17 only)"
+            echo "#### Languages (r13, r13-s5c*, r14, r141, r142, r143, r144, r145, r15, r151, r16, r161, r17 and r18 only)"
             echo ""
             if [ -d "$OUT/lang" ]; then
               echo "| language | photos (6 expected) |"
@@ -4337,7 +4404,7 @@ jobs:
   span-shots-my:
     name: span-shots-my (1.4.3 months)
     needs: compat-v1-0
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || startsWith(github.ref_name, 'r16-q-') || startsWith(github.ref_name, 'r16-w-') || github.ref_name == 'r161-quick' || startsWith(github.ref_name, 'r161-q-') || startsWith(github.ref_name, 'r161-w-') || github.ref_name == 'r17-quick' || startsWith(github.ref_name, 'r17-q-') || startsWith(github.ref_name, 'r17-w-')) }}
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || startsWith(github.ref_name, 'r16-q-') || startsWith(github.ref_name, 'r16-w-') || github.ref_name == 'r161-quick' || startsWith(github.ref_name, 'r161-q-') || startsWith(github.ref_name, 'r161-w-') || github.ref_name == 'r17-quick' || startsWith(github.ref_name, 'r17-q-') || startsWith(github.ref_name, 'r17-w-') || github.ref_name == 'r18-quick' || startsWith(github.ref_name, 'r18-q-') || startsWith(github.ref_name, 'r18-w-')) }}
     # N142
     runs-on: xcode-27
     timeout-minutes: 160
@@ -4952,7 +5019,7 @@ jobs:
   fixed-rows-shots:
     name: fixed-rows-shots (1.4.4)
     needs: compat-v1-0
-    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || startsWith(github.ref_name, 'r16-q-') || startsWith(github.ref_name, 'r16-w-') || github.ref_name == 'r161-quick' || startsWith(github.ref_name, 'r161-q-') || startsWith(github.ref_name, 'r161-w-') || github.ref_name == 'r17-quick' || startsWith(github.ref_name, 'r17-q-') || startsWith(github.ref_name, 'r17-w-')) }}
+    if: ${{ !(github.ref_name == 'r13-quick' || startsWith(github.ref_name, 'r13-q-') || github.ref_name == 'r14-quick' || startsWith(github.ref_name, 'r14-q-') || github.ref_name == 'r141-quick' || startsWith(github.ref_name, 'r141-q-') || github.ref_name == 'r142-quick' || startsWith(github.ref_name, 'r142-q-') || startsWith(github.ref_name, 'r142-w-') || github.ref_name == 'r143-quick' || startsWith(github.ref_name, 'r143-q-') || startsWith(github.ref_name, 'r143-w-') || github.ref_name == 'r144-quick' || startsWith(github.ref_name, 'r144-q-') || startsWith(github.ref_name, 'r144-w-') || github.ref_name == 'r145-quick' || startsWith(github.ref_name, 'r145-q-') || startsWith(github.ref_name, 'r145-w-') || github.ref_name == 'r15-quick' || startsWith(github.ref_name, 'r15-q-') || startsWith(github.ref_name, 'r15-w-') || github.ref_name == 'r151-quick' || startsWith(github.ref_name, 'r151-q-') || startsWith(github.ref_name, 'r151-w-') || github.ref_name == 'r16-quick' || startsWith(github.ref_name, 'r16-q-') || startsWith(github.ref_name, 'r16-w-') || github.ref_name == 'r161-quick' || startsWith(github.ref_name, 'r161-q-') || startsWith(github.ref_name, 'r161-w-') || github.ref_name == 'r17-quick' || startsWith(github.ref_name, 'r17-q-') || startsWith(github.ref_name, 'r17-w-') || github.ref_name == 'r18-quick' || startsWith(github.ref_name, 'r18-q-') || startsWith(github.ref_name, 'r18-w-')) }}
     # N157
     runs-on: xcode-27
     timeout-minutes: 190
@@ -5719,15 +5786,16 @@ jobs:
 
       # N227
       # N239
+      # N310
       - name: Date rows UI on an iPad (1.6.1)
-        if: ${{ !cancelled() && (github.ref_name == 'r161' || github.ref_name == 'r17') }}
+        if: ${{ !cancelled() && (github.ref_name == 'r161' || github.ref_name == 'r17' || github.ref_name == 'r18') }}
         timeout-minutes: 30
         env:
           UDID: ${{ steps.required.outputs.ipad13 }}
         run: bash tools/ci/date-rows-ipad.sh
 
       - name: Upload the date rows UI tests' log on the iPad (1.6.1)
-        if: ${{ always() && (github.ref_name == 'r161' || github.ref_name == 'r17') }}
+        if: ${{ always() && (github.ref_name == 'r161' || github.ref_name == 'r17' || github.ref_name == 'r18') }}
         continue-on-error: true
         timeout-minutes: 10
         uses: actions/upload-artifact@v4
@@ -5738,21 +5806,41 @@ jobs:
           if-no-files-found: warn
 
       # N248
+      # N312
       - name: Items UI on an iPad (1.7)
-        if: ${{ !cancelled() && github.ref_name == 'r17' }}
+        if: ${{ !cancelled() && (github.ref_name == 'r17' || github.ref_name == 'r18') }}
         timeout-minutes: 30
         env:
           UDID: ${{ steps.required.outputs.ipad13 }}
         run: bash tools/ci/items-ipad.sh
 
       - name: Upload the items UI tests' log on the iPad (1.7)
-        if: ${{ always() && github.ref_name == 'r17' }}
+        if: ${{ always() && (github.ref_name == 'r17' || github.ref_name == 'r18') }}
         continue-on-error: true
         timeout-minutes: 10
         uses: actions/upload-artifact@v4
         with:
           name: items-ipad
           path: shots/items-ipad
+          retention-days: 7
+          if-no-files-found: warn
+
+      # N322
+      - name: Relief UI on an iPad (1.8)
+        if: ${{ !cancelled() && github.ref_name == 'r18' }}
+        timeout-minutes: 40
+        env:
+          UDID: ${{ steps.required.outputs.ipad13 }}
+        run: bash tools/ci/relief-ui-ipad.sh
+
+      - name: Upload the relief UI tests' log on the iPad (1.8)
+        if: ${{ always() && github.ref_name == 'r18' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: actions/upload-artifact@v4
+        with:
+          name: relief-ipad
+          path: shots/relief-ipad
           retention-days: 7
           if-no-files-found: warn
 

@@ -135,12 +135,14 @@ jobs:
       # 1.6's verified commit, build 38); the files of 1.3 to 1.6 stay as the record.
       # 1.7 (docs/R1_7_CONTRACT.md §6.1, §6.3): the reference is tools/l10n/ja-baseline-ref-1.7.txt (1.6.1's verified
       # commit); the files of 1.3 to 1.6.1 stay as the record.
+      # 1.8 (docs/R1_8_CONTRACT.md §6.1, §6.3): the reference is tools/l10n/ja-baseline-ref-1.8.txt (1.7's verified
+      # commit); the files of 1.3 to 1.7 stay as the record.
       - name: Read the reference commit
         id: ref
         working-directory: .
         run: |
           set -euo pipefail
-          FILE=tools/l10n/ja-baseline-ref-1.7.txt
+          FILE=tools/l10n/ja-baseline-ref-1.8.txt
           LINES="$(grep -c . "$FILE" || true)"
           REF="$(tr -d '[:space:]' < "$FILE")"
           if [ "$LINES" != "1" ] || ! printf '%s' "$REF" | grep -Eq '^[0-9a-f]{40}$'; then
