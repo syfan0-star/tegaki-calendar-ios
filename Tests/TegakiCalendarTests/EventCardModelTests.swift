@@ -1,0 +1,154 @@
+import XCTest
+import Foundation
+import InkModel
+import Layout
+@testable import TegakiCalendar
+
+/// 1.8 (docs/R1_8_CONTRACT.md §3.7, §5.4; role D): the event card's pure parts — the chips, 「いまここ」, the times of a
+/// memo in ja, en and de, the share read, the table of contents from 4 headings, the reading time and the alarms.
+final class EventCardModelTests: XCTestCase {
+    private let calendar = DayKey.deviceCalendar
+    private let ja = Locale(identifier: "ja_JP"), en = Locale(identifier: "en_US"), de = Locale(identifier: "de_DE")
+
+    private func at(_ day: DayKey, _ hour: Int, _ minute: Int = 0) -> Date {
+        day.startOfDay(in: calendar).addingTimeInterval(TimeInterval(hour * 3600 + minute * 60))
+    }
+
+    private func facts(start: Date, end: Date, notes: String? = nil, repeatShown: RepeatShown = .none, url: URL? = nil,
+                       alarms: [CardAlarm] = [], allDay: Bool = false) -> EventCardFacts {
+        EventCardFacts(layoutId: "e@1", externalId: "X1", calendarItemIdentifier: "e", occurrenceDate: start, timeZone: nil,
+                       title: "会議", allDay: allDay, start: start, end: end, location: nil, coordinate: nil, notes: notes, url: url,
+                       alarms: alarms, calendarId: "c", calendarTitle: "仕事", colorHex: "#2563eb", repeats: repeatShown != .none,
+                       repeatShown: repeatShown, hasAttendees: false, writable: true, isSaved: true)
+    }
+
+    private func minutes(_ text: String, _ locale: Locale) -> [Int] {
+        CardTime.find(in: text, locale: locale).map(\.minute)
+    }
+
+    // MARK: - Times
+
+    func testTheTimesOfAMemoInJapanese() {
+        XCTAssertEqual(minutes("10:30 受付、14時半 移動、午後3時 解散、16時05分 片付け", ja), [630, 870, 900, 965])
+        XCTAssertEqual(minutes("午前9時に集合", ja), [540])
+        XCTAssertEqual(minutes("１０：３０ 開始", ja), [630], "full-width digits and colon")
+        XCTAssertEqual(minutes("縮尺 1:100、版 12:345、25:00", ja), [], "not a time: a scale, five digits, an hour past 24")
+        let text = "受付 10:30"
+        let found = CardTime.find(in: text, locale: ja)
+        XCTAssertEqual((text as NSString).substring(with: found[0].range), "10:30", "the range is the time's own")
+    }
+
+    func testTheTimesOfAMemoInEnglishAndGerman() {
+        XCTAssertEqual(minutes("Lunch at 12:15 pm, call at 3pm, wrap up 5:30 PM", en), [735, 900, 1050])
+        XCTAssertEqual(minutes("Coffee 9:05", en), [545])
+        XCTAssertEqual(minutes("Treffen um 10.30 Uhr, Pause 13 Uhr, Ende 17:45", de), [630, 780, 1065])
+        XCTAssertEqual(minutes("Treffen um 10.30 Uhr", en), [], "the German form is read in German only")
+        XCTAssertEqual(minutes("call at 3pm", de), [], "the English form in English only")
+    }
+
+    func testAPressedTimeTravelsAsALinkOfTheApp() {
+        let url = CardTime.url(minute: 630)
+        XCTAssertEqual(url.flatMap(CardTime.minute(of:)), 630)
+        XCTAssertNil(CardTime.minute(of: URL(string: "https://example.com/630")!))
+        XCTAssertNil(CardTime.minute(of: URL(string: "tegaki-card-time://1440")!))
+    }
+
+    // MARK: - The memo
+
+    func testHeadingsItemsAndTheTableOfContents() {
+        let three = CardMemo(text: "■ 準備\n・名札\n■ 本番\n本文\n■ 片付け", locale: ja)
+        XCTAssertEqual(three.blocks.map(\.kind), [.heading, .item, .heading, .paragraph, .heading])
+        XCTAssertEqual(three.blocks[0].text, "準備", "the heading without its mark")
+        XCTAssertEqual(three.blocks[1].text, "・名札", "the item keeps its mark (hanging indent)")
+        XCTAssertTrue(three.contents.isEmpty, "3 headings: no table of contents")
+        let four = CardMemo(text: "■ 準備\n■ 本番\n\n\n# 休憩\n■ 片付け", locale: ja)
+        XCTAssertEqual(four.contents.map(\.title), ["準備", "本番", "休憩", "片付け"], "4 headings: the table")
+        XCTAssertEqual(four.blocks.filter { $0.kind == .blank }.count, 1, "blank lines fold into one")
+        XCTAssertEqual(four.sections.count, 4)
+    }
+
+    /// An empty line before a heading and at the end is the heading's own space (int3's design review); the one between two paragraphs
+    /// stays.
+    func testAnEmptyLineBeforeAHeadingIsItsSpace() {
+        let memo = CardMemo(text: "はじめ\n\n続き\n\n■ 準備\n・名札\n\n", locale: ja)
+        XCTAssertEqual(CardMemoText.shown(memo.blocks).map(\.kind), [.paragraph, .blank, .paragraph, .heading, .item])
+        XCTAssertEqual(CardMemoText.attributed(memo.blocks).string, "はじめ\n\n続き\n準備\n・名札")
+        XCTAssertEqual(CardMemoText.shown(memo.blocks.filter { $0.kind == .blank }), [])
+    }
+
+    func testTheReadingTime() {
+        let japanese = CardMemo(text: String(repeating: "あ", count: 1398), locale: ja)
+        XCTAssertEqual(japanese.characterCount, 1398)
+        XCTAssertEqual(japanese.readingMinutes, 3, "1,398 characters at 500 a minute: about 3 minutes")
+        XCTAssertEqual(CardMemo(text: "短い", locale: ja).readingMinutes, 1, "at least 1 minute")
+        let english = CardMemo(text: Array(repeating: "word", count: 450).joined(separator: " "), locale: en)
+        XCTAssertEqual(english.readingMinutes, 3, "450 words at 220 a minute")
+        XCTAssertEqual(CardMemo(text: "  ", locale: ja).readingMinutes, 0)
+    }
+
+    func testNowHereOnTodaysEventOnly() {
+        let memo = "■ 9:00 受付\n名簿\n■ 10:30 本番\n挨拶\n■ 12:00 片付け"
+        let today = DayKey(Date(), calendar: calendar)
+        let reading = CardMemo(text: memo, locale: ja)
+        XCTAssertEqual(reading.nowBlock(nowMinute: 11 * 60), 2, "the section begun at 10:30")
+        XCTAssertNil(reading.nowBlock(nowMinute: 8 * 60), "none has begun")
+        XCTAssertEqual(CardMemo(text: "9:00 受付\n10:00 開会\n昼食", locale: ja).nowBlock(nowMinute: 10 * 60 + 5), 1,
+                       "without timed headings: the line of now")
+
+        let now = at(today, 11)
+        let model = EventCardModel.make(facts(start: at(today, 9), end: at(today, 13), notes: memo), now: now, calendar: calendar, locale: ja)
+        XCTAssertTrue(model.isToday)
+        XCTAssertEqual(model.nowBlock, 2)
+        XCTAssertEqual(model.state, .now)
+        let tomorrow = today.adding(days: 1)
+        let later = EventCardModel.make(facts(start: at(tomorrow, 9), end: at(tomorrow, 13), notes: memo), now: now, calendar: calendar, locale: ja)
+        XCTAssertFalse(later.isToday)
+        XCTAssertNil(later.nowBlock, "「いまここ」 on today's event only")
+        XCTAssertEqual(later.state, .upcoming)
+    }
+
+    func testTheShareRead() {
+        XCTAssertEqual(CardMemo.readRatio(offset: 0, contentHeight: 2000, viewportHeight: 800), 0)
+        XCTAssertEqual(CardMemo.readRatio(offset: 600, contentHeight: 2000, viewportHeight: 800), 0.5)
+        XCTAssertEqual(CardMemo.readRatio(offset: 5000, contentHeight: 2000, viewportHeight: 800), 1)
+        XCTAssertEqual(CardMemo.readRatio(offset: -40, contentHeight: 2000, viewportHeight: 800), 0, "the bounce at the top")
+        XCTAssertEqual(CardMemo.readRatio(offset: 0, contentHeight: 300, viewportHeight: 800), 1, "all in view: read")
+    }
+
+    // MARK: - The model
+
+    func testTheChipsInOrder() {
+        let day = DayKey(year: 2027, month: 3, day: 3)
+        let memo = String(repeating: "あ", count: 1398)
+        let weekly = RepeatShown.simple(RepeatChoice(frequency: .weekly, end: .never))
+        let model = EventCardModel.make(facts(start: at(day, 10), end: at(day, 11), notes: memo, repeatShown: weekly),
+                                        now: at(day, 12), calendar: calendar, locale: ja)
+        XCTAssertEqual(model.state, .done)
+        let memoChip = L.format("card.memo.chip", L.plural("card.memo.characters", count: 1398, DateText.number(1398, L.language)),
+                                L.plural("card.memo.minutes", count: 3, L.count(3)))
+        XCTAssertEqual(model.chipTexts, ["仕事", EventRepeatSection.pickName(.weekly), L.text("card.chip.done"), memoChip])
+        XCTAssertEqual(model.details, [.repeats(EventRepeatSection.pickName(.weekly))])
+        XCTAssertEqual(model.timeText, "10:00 \u{2013} 11:00")
+        XCTAssertEqual(model.dateText, DateText.dayTitle(day, L.language))
+        XCTAssertNil(model.position)
+        XCTAssertEqual(EventCardModel.make(facts(start: at(day, 10), end: at(day, 11)), now: at(day, 9), index: 1, count: 7).position,
+                       L.format("card.position", L.count(2), L.count(7)))
+        let allDay = EventCardModel.make(facts(start: day.startOfDay(in: calendar), end: day.adding(days: 1).startOfDay(in: calendar), allDay: true),
+                                         now: at(day, 9))
+        XCTAssertEqual(allDay.timeText, L.text("event.allDay"))
+        XCTAssertEqual(allDay.state, .now)
+        XCTAssertNil(allDay.memo)
+    }
+
+    func testTheDetailsAndTheAlarms() {
+        let day = DayKey(year: 2027, month: 3, day: 3)
+        let url = URL(string: "https://example.com/a")!
+        let model = EventCardModel.make(facts(start: at(day, 10), end: at(day, 11), url: url, alarms: [.relative(-900), .relative(0)]),
+                                        now: at(day, 9))
+        XCTAssertEqual(model.details.first, .url(url))
+        guard case .alarms(let texts)? = model.details.dropFirst().first else { return XCTFail("the alarms row") }
+        XCTAssertEqual(texts.count, 2)
+        XCTAssertEqual(texts[1], L.text("card.alarm.atStart"))
+        XCTAssertNotEqual(EventCardModel.alarmText(.relative(-900)), EventCardModel.alarmText(.relative(900)), "before and after differ")
+    }
+}

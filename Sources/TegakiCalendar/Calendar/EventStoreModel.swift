@@ -66,6 +66,13 @@ final class EventStoreModel: ObservableObject {
     /// writes and `delete` write it; EventKit is never asked. Without it screenshot mode is 1.4.4's: the demo month, and
     /// writes that do nothing.
     private var demoBook: DemoEventBook?
+    /// 1.8 (role S; int3): what the cards read beside the page (`eventsForCard(from:to:)`), by their days, until the page is read
+    /// again; empty until a card asks for days the page does not hold.
+    private var cardEvents: [Range<DayKey>: [LayoutEvent]] = [:]
+    /// 1.8 (§3.10): which events' margins have an event on another day (`movedEventPages`), until the page is read again.
+    private let marginSearch = EventMarginSearch()
+    /// How many times a card's days were read from the calendar (the tests).
+    private(set) var cardReadings = 0
 
     static let hiddenKey = AppSettings.hiddenCalendarIdsKey
     /// The demo calendar new events go to in screenshot mode (a plain constant: tests read it too).
@@ -140,6 +147,8 @@ final class EventStoreModel: ObservableObject {
     /// Re-fetches the current page (after a change notification, a permission change, a calendar
     /// being hidden/shown, or one of the writes below).
     func reload() {
+        cardEvents = [:] // 1.8: the cards read their days again
+        marginSearch.forget()
         defer { revision &+= 1 }
         guard status.canRead, let kind = kind, let focus = focus else {
             events = []
@@ -187,6 +196,10 @@ final class EventStoreModel: ObservableObject {
     /// keepingEarlier: true)`, so a window of five to seven years keeps no timed EKEvent it never shows), and screenshot
     /// mode's demo events are cut to the all-day ones too. The window of years asks for it (`ScreenPaths.yearEventSource`).
     func events(from start: DayKey, to end: DayKey, allDayOnly: Bool = false) -> [LayoutEvent] {
+        events(from: start, to: end, allDayOnly: allDayOnly, noting: true)
+    }
+
+    private func events(from start: DayKey, to end: DayKey, allDayOnly: Bool, noting: Bool) -> [LayoutEvent] {
         guard status.canRead else { return [] }
         if screenshot {
             // 1.5: the writable demo, when there is one (the window shows what the finger wrote, §3.10).
@@ -199,7 +212,30 @@ final class EventStoreModel: ObservableObject {
             return ScreenshotMode.demoEvents(for: month).filter { $0.start < until && $0.end > from && (!allDayOnly || $0.allDay) }
         }
         let visible = service.calendars.filter { !hiddenCalendarIds.contains($0.calendarIdentifier) }
-        return service.events(from: start, to: end, calendars: visible, allDayOnly: allDayOnly, keepingEarlier: true)
+        return service.events(from: start, to: end, calendars: visible, allDayOnly: allDayOnly, keepingEarlier: true, noting: noting)
+    }
+
+    /// 1.8 (§3.6, §3.12; role S): the events of `day` for its card opened on the year page, whose own events are the all-day ones
+    /// only.
+    func eventsForCard(on day: DayKey) -> [LayoutEvent] {
+        eventsForCard(from: day, to: day.adding(days: 1))
+    }
+
+    /// 1.8 (§3.6, §3.9; int3): the events of the days [start, end) for a card, when the page does not hold them. The calendar is
+    /// asked once and what it said is kept until the page is read again (EventKit answers on the main actor: a card asks as its face
+    /// is made and as it reads the page of the other form); a day of a week read already is taken from that week. 「編集」 on one of
+    /// them finds it (`layoutEvent(id:among:)`), and the paper's slabs are not counted from it.
+    func eventsForCard(from start: DayKey, to end: DayKey) -> [LayoutEvent] {
+        let days = start..<max(end, start.adding(days: 1))
+        if let read = cardEvents[days] { return read }
+        if let wider = cardEvents.first(where: { $0.key.lowerBound <= days.lowerBound && $0.key.upperBound >= days.upperBound }) {
+            let from = days.lowerBound.startOfDay(), until = days.upperBound.startOfDay()
+            return wider.value.filter { $0.overlaps(from, until) }
+        }
+        cardReadings += 1
+        let read = events(from: start, to: end, allDayOnly: false, noting: false)
+        cardEvents[days] = read
+        return read
     }
 
     // MARK: - Calendars (settings, sheets)
@@ -314,6 +350,51 @@ final class EventStoreModel: ObservableObject {
         return events.first { $0.id == eventId }.map(DemoEventBook.facts(of:))
     }
 
+    // MARK: - The relief and the cards (1.8, docs/R1_8_CONTRACT.md §2 row D, §3.7, §3.12)
+
+    /// What the last readings noted for the paper's slabs (`EventKitService.reliefNotes`: the year's timed events, counted in
+    /// the same loop with no query of their own). Screenshot mode: the loaded demo events' timed ones (EventKit is never
+    /// asked).
+    var reliefNotes: ReliefEventNotes {
+        guard screenshot else { return service.reliefNotes }
+        return ReliefEventNotes.demo(demoBook?.events ?? events)
+    }
+
+    /// The own facts (memo, coordinates, URL, place, the card margin's page id; §3.12) of the shown events `layoutIds`, from
+    /// the EKEvents the readings kept (`EventKitService.reliefFacts`, no query). Screenshot mode: the demo facts' (no
+    /// coordinates).
+    func reliefFacts(layoutIds: [String]) -> [String: ReliefOwnFacts] {
+        guard screenshot else { return service.reliefFacts(layoutIds: layoutIds) }
+        var out: [String: ReliefOwnFacts] = [:]
+        for id in layoutIds {
+            guard let card = cardFacts(eventId: id) else { continue }
+            out[id] = ReliefOwnFacts(score: card.ownScore, cardPageId: card.cardPageId())
+        }
+        return out
+    }
+
+    /// The event card's facts of `eventId` (§3.7, 0r-14): read anew for this event alone when the card opens
+    /// (`EventKitService.cardFacts`). Screenshot mode: the demo event's (`EventCardFacts.demo`); EventKit is never asked.
+    func cardFacts(eventId: String) -> EventCardFacts? {
+        guard screenshot else { return service.cardFacts(eventId: eventId) }
+        guard let facts = facts(eventId: eventId) else { return nil }
+        let shown = (demoBook?.events ?? events).first { $0.id == eventId }
+        return EventCardFacts.demo(facts, colorHex: shown?.colorHex ?? "#3b82f6",
+                                   calendarTitle: ScreenshotMode.calendarTitle(forCalendarId: facts.calendarId),
+                                   extra: ScreenshotMode.cardExtra(eventId: eventId))
+    }
+
+    /// Of the events' margins `pageIds` that no event of `day` has, those whose event is on another day: it was moved, and its card
+    /// there shows the handwriting (§3.10; `EventCardKeys`). None without read access (nothing is known: every margin shows as
+    /// unlinked). Screenshot mode: the demo events'; EventKit is never asked.
+    func movedEventPages(_ pageIds: Set<String>, from day: DayKey, stop: CardReadStop) async -> Set<String> {
+        guard !screenshot else {
+            return pageIds.intersection((demoBook?.events ?? events).compactMap { cardFacts(eventId: $0.id)?.cardPageId() })
+        }
+        guard status.canRead else { return [] }
+        return await marginSearch.moved(pageIds, from: day, hidden: hiddenCalendarIds, stop: stop)
+    }
+
     /// The finger's move and handle, always for this occurrence (`EventKitService.move`, 0i-56), then a reload without
     /// waiting for `EKEventStoreChanged` (as `update`). Returns the id after the write. Screenshot mode writes the demo book
     /// (whose ids follow the start as EventKit's do, `DemoEventBook.move`) and never EventKit; without the book it does
@@ -403,6 +484,7 @@ final class EventStoreModel: ObservableObject {
     /// 1.3: `layoutEvent(id:)`, else the event among `others` (the joined window's pages, wave C §7.4).
     func layoutEvent(id: String, among others: [LayoutEvent]) -> LayoutEvent? {
         layoutEvent(id: id) ?? others.first { $0.id == id }
+            ?? cardEvents.values.lazy.compactMap { $0.first { $0.id == id } }.first // 1.8: a year's day card's
     }
 
     /// Loaded events that touch `day` (all-day events spanning it included), in layout order.

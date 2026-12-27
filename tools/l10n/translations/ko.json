@@ -6,8 +6,8 @@
       "text": "Tegaki"
     },
     "NSCalendarsFullAccessUsageDescription": {
-      "jaSha1": "13238f13b8",
-      "text": "캘린더의 일정을 플래너 페이지에 표시하고 손글씨로 일정을 만들기 위해 사용해요. iOS와 iPadOS에는 읽기 전용 권한이 없어서 전체 접근 권한을 요청해요. 일정은 이 기기 안에서만 다루고 외부로 보내지 않아요."
+      "jaSha1": "9fa3f5e9ab",
+      "text": "캘린더의 일정을 플래너 페이지에 표시하고 손글씨로 일정을 만들기 위해 사용해요. iOS와 iPadOS에는 읽기 전용 권한이 없어서 전체 접근 권한을 요청해요. 일정은 개발자에게 전송되지 않아요."
     },
     "account.cancel": {
       "jaSha1": "269b0f92e4",
@@ -53,6 +53,10 @@
       "jaSha1": "8a5d15aaf6",
       "text": "손글씨를 저장하지 못했어요"
     },
+    "allday.bar.action.content": {
+      "jaSha1": "18728cc15e",
+      "text": "이 일정의 내용"
+    },
     "allday.bar.spoken": {
       "jaSha1": "1d0c529b57",
       "text": "%@(일정 편집)"
@@ -73,6 +77,238 @@
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
     },
+    "band.restore.cancel": {
+      "jaSha1": "18ca8614b7",
+      "text": "취소"
+    },
+    "band.restore.close": {
+      "jaSha1": "1b14ee2f2d",
+      "text": "이 줄 닫기"
+    },
+    "band.restore.done": {
+      "jaSha1": "b5d44624b4",
+      "text": "종일 칸으로 되돌렸어요"
+    },
+    "band.restore.failed": {
+      "jaSha1": "8c86583144",
+      "text": "되돌리지 못했어요. 손글씨는 원래 자리에 있어요."
+    },
+    "band.restore.none": {
+      "jaSha1": "073695f76d",
+      "text": "이 페이지에는 이전 종일 칸의 손글씨가 없어요."
+    },
+    "band.restore.otherDevice": {
+      "jaSha1": "0cff96a1c8",
+      "text": "다른 기기도 1.8로 업데이트한 다음에 눌러 주세요. 1.7 이하 버전의 기기에서는 이 손글씨가 보이지 않게 돼요."
+    },
+    "band.restore.question": {
+      "jaSha1": "f88c87028f",
+      "text": "이 손글씨를 종일 칸으로 되돌릴까요? 0:00 자리에서는 사라져요."
+    },
+    "band.restore.restore": {
+      "jaSha1": "d1dc42fd1b",
+      "text": "되돌리기"
+    },
+    "band.restore.row": {
+      "jaSha1": "b6e3447005",
+      "text": "이전에 이 칸에 쓴 손글씨가 있어요(되돌리기)"
+    },
+    "card.alarm.after": {
+      "jaSha1": "7b8eb8693b",
+      "text": "%@ 후"
+    },
+    "card.alarm.atStart": {
+      "jaSha1": "1b47ee0e96",
+      "text": "시작 시간"
+    },
+    "card.alarm.before": {
+      "jaSha1": "34f167b5ef",
+      "text": "%@ 전"
+    },
+    "card.chip.documents.one": {
+      "jaSha1": "8ede8486dc",
+      "text": "문서 %@개"
+    },
+    "card.chip.documents.other": {
+      "jaSha1": "8ede8486dc",
+      "text": "문서 %@개"
+    },
+    "card.chip.done": {
+      "jaSha1": "6e0efbc272",
+      "text": "종료됨"
+    },
+    "card.chip.events.one": {
+      "jaSha1": "c1b2804fc3",
+      "text": "일정 %@개"
+    },
+    "card.chip.events.other": {
+      "jaSha1": "c1b2804fc3",
+      "text": "일정 %@개"
+    },
+    "card.chip.ink": {
+      "jaSha1": "3b6bbd5e77",
+      "text": "손글씨"
+    },
+    "card.chip.labels.one": {
+      "jaSha1": "7d1eec6025",
+      "text": "라벨 %@개"
+    },
+    "card.chip.labels.other": {
+      "jaSha1": "7d1eec6025",
+      "text": "라벨 %@개"
+    },
+    "card.chip.now": {
+      "jaSha1": "d2130d70a0",
+      "text": "지금"
+    },
+    "card.chip.photos.one": {
+      "jaSha1": "3d280e4f8c",
+      "text": "사진 %@장"
+    },
+    "card.chip.photos.other": {
+      "jaSha1": "3d280e4f8c",
+      "text": "사진 %@장"
+    },
+    "card.contents": {
+      "jaSha1": "6b1eeb27b1",
+      "text": "목차"
+    },
+    "card.copyText": {
+      "jaSha1": "b51d0ed801",
+      "text": "텍스트 복사"
+    },
+    "card.margin": {
+      "jaSha1": "3f4cde2785",
+      "text": "여백"
+    },
+    "card.memo.characters.one": {
+      "jaSha1": "0d231d0b19",
+      "text": "메모 %@자"
+    },
+    "card.memo.characters.other": {
+      "jaSha1": "0d231d0b19",
+      "text": "메모 %@자"
+    },
+    "card.memo.chip": {
+      "jaSha1": "e5b5cc8ef1",
+      "text": "%1$@ · %2$@"
+    },
+    "card.memo.minutes.one": {
+      "jaSha1": "ca5939974d",
+      "text": "약 %@분"
+    },
+    "card.memo.minutes.other": {
+      "jaSha1": "ca5939974d",
+      "text": "약 %@분"
+    },
+    "card.nearby": {
+      "jaSha1": "e3a9b7659b",
+      "text": "옆에 쓴 내용"
+    },
+    "card.next.event": {
+      "jaSha1": "da3b82ec87",
+      "text": "다음 일정"
+    },
+    "card.nowHere": {
+      "jaSha1": "318c0c4043",
+      "text": "지금 여기"
+    },
+    "card.open": {
+      "jaSha1": "fb792c2350",
+      "text": "열기 ›"
+    },
+    "card.openInMaps": {
+      "jaSha1": "90e6b3dd51",
+      "text": "지도에서 열기"
+    },
+    "card.otherPages": {
+      "jaSha1": "41df92e480",
+      "text": "다른 페이지에 쓴 내용"
+    },
+    "card.position": {
+      "jaSha1": "e0c205cdd7",
+      "text": "%1$@ / %2$@"
+    },
+    "card.previous.event": {
+      "jaSha1": "1038ce5eb0",
+      "text": "이전 일정"
+    },
+    "card.readingTime.one": {
+      "jaSha1": "65f6425173",
+      "text": "읽는 데 약 %@분 걸려요"
+    },
+    "card.readingTime.other": {
+      "jaSha1": "65f6425173",
+      "text": "읽는 데 약 %@분 걸려요"
+    },
+    "card.section.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "세부 정보"
+    },
+    "card.section.documents": {
+      "jaSha1": "aad0bc9770",
+      "text": "문서"
+    },
+    "card.section.events": {
+      "jaSha1": "eb000e9544",
+      "text": "일정"
+    },
+    "card.section.labels": {
+      "jaSha1": "43f6623d1c",
+      "text": "텍스트 라벨"
+    },
+    "card.section.photos": {
+      "jaSha1": "1f4ae9397e",
+      "text": "사진"
+    },
+    "card.showAllEvents": {
+      "jaSha1": "47ec97849c",
+      "text": "누르면 모든 일정을 펼쳐요"
+    },
+    "card.showOnPaper": {
+      "jaSha1": "17c2eee7b7",
+      "text": "종이 위에서 보기"
+    },
+    "card.showSource": {
+      "jaSha1": "cb3bfb7a31",
+      "text": "원래 페이지에서 보기"
+    },
+    "card.source.band": {
+      "jaSha1": "2e123161fc",
+      "text": "종일 칸"
+    },
+    "card.source.day": {
+      "jaSha1": "3c4ce894e5",
+      "text": "일 페이지"
+    },
+    "card.source.margin": {
+      "jaSha1": "0da8a0f09f",
+      "text": "카드 여백"
+    },
+    "card.source.month": {
+      "jaSha1": "fa5f89db3b",
+      "text": "월 페이지"
+    },
+    "card.source.week": {
+      "jaSha1": "6dd3673037",
+      "text": "주 페이지"
+    },
+    "card.source.year": {
+      "jaSha1": "847b0a54d1",
+      "text": "연 페이지"
+    },
+    "card.thisPage": {
+      "jaSha1": "dbe29c06fb",
+      "text": "이 페이지"
+    },
+    "card.toDayPage": {
+      "jaSha1": "37fa1e6334",
+      "text": "이날의 페이지로 이동"
+    },
+    "card.unlinked": {
+      "jaSha1": "f2bf4818c7",
+      "text": "연결된 일정이 없는 손글씨"
+    },
     "census.counting": {
       "jaSha1": "1dd488ea29",
       "text": "세는 중…"
@@ -89,6 +325,22 @@
       "jaSha1": "1aaec544c9",
       "text": "아직 손글씨가 없어요"
     },
+    "day.spoken.ink": {
+      "jaSha1": "b279250395",
+      "text": "손글씨 있음"
+    },
+    "day.spoken.join": {
+      "jaSha1": "14d55d8e33",
+      "text": "%1$@, %2$@"
+    },
+    "day.spoken.others.one": {
+      "jaSha1": "2639c96467",
+      "text": "다른 페이지의 사진, PDF, 라벨 %@개"
+    },
+    "day.spoken.others.other": {
+      "jaSha1": "2639c96467",
+      "text": "다른 페이지의 사진, PDF, 라벨 %@개"
+    },
     "demo.calendar.events": {
       "jaSha1": "fadc771a23",
       "text": "행사"
@@ -104,6 +356,14 @@
     "demo.calendar.work": {
       "jaSha1": "5dc4a4fa47",
       "text": "업무"
+    },
+    "demo.card.memo": {
+      "jaSha1": "e5ca819f98",
+      "text": "■ 준비물\n- 필기구와 자료\n- 작년 사진\n\n■ 진행 순서\n10:00 시작 인사\n10:15 작년 돌아보기. 잘된 점과 다음에 고치고 싶은 점을 하나씩 이야기해요.\n10:45 올해 역할 정하기\n\n■ 정할 것\n- 날짜와 모이는 시간\n- 도시락 개수\n- 비가 올 때의 장소\n\n■ 끝나면\n모임 장소의 열쇠를 돌려주고 사진을 모두에게 보내요. 다음 모임은 다음 달 첫째 주에 할 예정이에요."
+    },
+    "demo.card.place": {
+      "jaSha1": "0f8a919466",
+      "text": "초록회관 2층"
     },
     "demo.event.birthday": {
       "jaSha1": "b981696f04",
@@ -865,6 +1125,10 @@
       "jaSha1": "759b80ff62",
       "text": "이 앱의 번역은 AI로 만들었고, 일본어로 다시 번역해서 확인했어요. 아직 원어민의 검토는 받지 않았어요. 오류를 발견하면 syfan0@gmail.com으로 알려 주세요."
     },
+    "item.menu.dayContents": {
+      "jaSha1": "932fe7bb12",
+      "text": "이날의 내용"
+    },
     "item.menu.delete": {
       "jaSha1": "5cbdf1fd70",
       "text": "삭제"
@@ -909,6 +1173,18 @@
       "jaSha1": "4ed1d179a0",
       "text": "일 페이지(%@)"
     },
+    "kit.budget.page.dayBand": {
+      "jaSha1": "01e57e5208",
+      "text": "일 페이지의 종일 칸(%@)"
+    },
+    "kit.budget.page.dayCard": {
+      "jaSha1": "797a855939",
+      "text": "일 카드의 여백(%@)"
+    },
+    "kit.budget.page.eventCard": {
+      "jaSha1": "24fb1ba9d6",
+      "text": "일정 카드의 여백"
+    },
     "kit.budget.page.month": {
       "jaSha1": "40568f61af",
       "text": "월 페이지(%@)"
@@ -916,6 +1192,10 @@
     "kit.budget.page.week": {
       "jaSha1": "0026a4ade1",
       "text": "주 페이지(%@)"
+    },
+    "kit.budget.page.weekBand": {
+      "jaSha1": "1b313dc238",
+      "text": "주 페이지의 종일 칸(%@)"
     },
     "kit.budget.page.year": {
       "jaSha1": "9e1122aeb8",
@@ -1162,8 +1442,8 @@
       "text": "보기 전용이에요. 구독하면 손글씨와 일정 만들기를 쓸 수 있어요."
     },
     "onboarding.access.text": {
-      "jaSha1": "4ff6bcf2be",
-      "text": "다음 화면에서 캘린더의 ‘전체 접근’을 요청해요. 일정을 플래너 페이지에 표시하고 손글씨로 일정을 만들기 위해서예요.\n\niOS와 iPadOS에는 읽기 전용 권한이 없어서 전체 접근이 필요해요. 일정은 이 기기 안에서만 다루고, 개발자나 다른 누구에게도 보내지 않아요."
+      "jaSha1": "d52dcfe96c",
+      "text": "다음 화면에서 캘린더의 ‘전체 접근’을 요청해요. 일정을 플래너 페이지에 표시하고 손글씨로 일정을 만들기 위해서예요.\n\niOS와 iPadOS에는 읽기 전용 권한이 없어서 전체 접근이 필요해요. 일정은 개발자에게 전송되지 않아요. 일정의 장소를 작은 지도로 보여 주기 위해, 그 장소만 Apple의 지도 서비스로 전송돼요."
     },
     "onboarding.access.title": {
       "jaSha1": "47388e7b3b",
@@ -1436,6 +1716,34 @@
     "recurrence.title": {
       "jaSha1": "e0bfa4b878",
       "text": "반복 일정이에요"
+    },
+    "relief.bandRestore.text": {
+      "jaSha1": "116f4b6017",
+      "text": "이전 버전에서 종일 칸에 쓴 손글씨는 지금 주 페이지나 일 페이지의 0:00 근처에 있어요. 그 페이지를 열면 종일 칸에 손글씨를 되돌리는 줄이 나타나요. 다른 기기도 1.8로 업데이트한 다음에 눌러 주세요. 1.7 이하 버전의 기기에서는 손글씨가 원래 자리에서 사라지고, 종일 칸에도 보이지 않아요(삭제되지는 않아요)."
+    },
+    "relief.bandRestore.title": {
+      "jaSha1": "110757d123",
+      "text": "이전 종일 칸의 손글씨 되돌리기"
+    },
+    "relief.footer": {
+      "jaSha1": "3d1829ab4f",
+      "text": "켜면 일정이나 손글씨가 있는 날과 주·일 페이지의 일정이 떠 있는 판처럼 보여요. 색도 차분한 색조로 바뀌어요. 끄면 지금까지의 평평한 종이와 색으로 돌아가요. 날짜나 일정을 누르면 그 내용이 열리는 것은 꺼도 똑같아요. 이 설정은 기기마다 따로 저장해요."
+    },
+    "relief.header": {
+      "jaSha1": "a469243621",
+      "text": "화면 표시"
+    },
+    "relief.tip.press": {
+      "jaSha1": "58aab2b97a",
+      "text": "누르면 열려요"
+    },
+    "relief.tip.pull": {
+      "jaSha1": "bc5b317337",
+      "text": "손가락을 잠깐 멈췄다가 위로 당기면 빙글 뒤집혀요"
+    },
+    "relief.title": {
+      "jaSha1": "412a2d5b16",
+      "text": "입체 칸"
     },
     "selection.delete": {
       "jaSha1": "5cbdf1fd70",

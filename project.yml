@@ -89,7 +89,7 @@ targets:
         # Same wording as docs/DESIGN.md §4.1 and docs/PRIVACY.md 付録 B (keep the three in sync). The two
         # Japanese values here are only the plist's own values: every `.lproj` has InfoPlist.strings
         # (Resources/InfoPlist.xcstrings, docs/M7B_CONTRACT.md §2.2).
-        NSCalendarsFullAccessUsageDescription: カレンダーの予定を手帳のページに表示し、手書きから予定を作るために使います。iOS と iPadOS には読み取りだけの許可が無いため、フルアクセスをお願いしています。予定はこの端末の中だけで扱い、外部には送りません。
+        NSCalendarsFullAccessUsageDescription: カレンダーの予定を手帳のページに表示し、手書きから予定を作るために使います。iOS と iPadOS には読み取りだけの許可が無いため、フルアクセスをお願いしています。予定が開発者に届くことはありません。
         UISupportsDocumentBrowser: false
         UILaunchScreen: {}
         # Silent pushes of the CloudKit zone subscription (docs/M4_CONTRACT.md §2.1, §6.7).

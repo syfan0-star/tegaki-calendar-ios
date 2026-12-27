@@ -34,6 +34,10 @@ final class EventKitService {
     /// The EKEvent behind each `LayoutEvent.id` of the last fetch (for the sheets and the writes).
     private var fetched: [String: EKEvent] = [:]
 
+    /// 1.8 (§2 row D, §3.12, 0r-19): what the last readings noted for the paper's slabs, in the same loop and with no query
+    /// of their own (the year's timed events, which `allDayOnly` drops); kept and merged as `fetched` is.
+    private(set) var reliefNotes = ReliefEventNotes()
+
     /// 1.6 (§2.1, §3.14 3, 0m-49): called once after plan S failed in one of its two saves or its commit and the store was
     /// reset (every object it made or read is then invalid, `EKEventStore.h:438-446`). `EventStoreModel.init` sets it to
     /// its `reload()`, which reads the calendars, the shown page and the fetched events anew.
@@ -141,14 +145,16 @@ final class EventKitService {
     ///   - keepingEarlier: 1.3 (wave C §7.4): the EKEvents found are added to those of the earlier calls
     ///     instead of replacing them (the pages of a joined window are read one by one, and an event of any
     ///     of them must still open for editing). false (the default) is 1.2.3's: only this call's are kept.
+    ///   - noting: 1.8 (§3.9): false for what a card reads beside the page: the EKEvents are kept, but the paper's slabs are not
+    ///     counted from it (`reliefNotes` stays as the page's own readings left it).
     func events(from start: DayKey, to end: DayKey, calendars: [EKCalendar]?, allDayOnly: Bool = false,
-                keepingEarlier: Bool = false) -> [LayoutEvent] {
+                keepingEarlier: Bool = false, noting: Bool = true) -> [LayoutEvent] {
         guard accessState.canRead else {
-            if !keepingEarlier { fetched = [:] }
+            if !keepingEarlier { fetched = [:]; reliefNotes = ReliefEventNotes() }
             return []
         }
         if let calendars = calendars, calendars.isEmpty {
-            if !keepingEarlier { fetched = [:] }
+            if !keepingEarlier { fetched = [:]; reliefNotes = ReliefEventNotes() }
             return []
         }
         let startDate = start.startOfDay()
@@ -158,18 +164,22 @@ final class EventKitService {
 
         var map: [String: EKEvent] = [:]
         var result: [LayoutEvent] = []
+        var notes = ReliefEventNotes()
         result.reserveCapacity(found.count)
         for event in found {
-            if allDayOnly, !event.isAllDay { continue }
+            if allDayOnly, !event.isAllDay { notes.noteTimed(event); continue } // 1.8: counted for the year's slabs
             guard let layoutEvent = Self.makeLayoutEvent(event) else { continue }
             if map[layoutEvent.id] != nil { continue } // the same occurrence twice (defensive)
             map[layoutEvent.id] = event
+            notes.noteOwn(layoutEvent.id, event) // 1.8: the slab's richness on the week and day pages
             result.append(layoutEvent)
         }
         if keepingEarlier {
             fetched.merge(map) { _, found in found }
+            if noting { reliefNotes.merge(notes) }
         } else {
             fetched = map
+            reliefNotes = notes
         }
         return result.sorted { a, b in
             if a.allDay != b.allDay { return a.allDay }
@@ -819,7 +829,7 @@ final class EventKitService {
         return max(candidate, minimum)
     }
 
-    static func isDeclined(_ event: EKEvent) -> Bool {
+    nonisolated static func isDeclined(_ event: EKEvent) -> Bool {
         guard let attendees = event.attendees else { return false }
         for attendee in attendees where attendee.isCurrentUser {
             if attendee.participantStatus == .declined { return true }

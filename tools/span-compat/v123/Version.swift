@@ -64,6 +64,17 @@ let expectedDrawn17: [String: Int?] = [
     "m1-2028-03.future.json": 0,         // 8: items only
 ]
 
+/// 1.8 (docs/R1_8_CONTRACT.md §4, §5.4): what 1.2.3 draws of each compat-relief fixture (one page of each id 1.8 adds: the week's
+/// and the day's all-day band, the day card's and an event card's margin). 1.2.3 has no page of these ids (its navigation makes
+/// only "d-", "w-", "m1-" and "y-"), so it never opens them: every row is nil. It carries them unchanged (the sync, the export,
+/// the import), which the Probe checks for every file. A new fixture of that folder needs its row here.
+let expectedDrawnRelief: [String: Int?] = [
+    "wa-2027-03-01.band.json": nil,                       // 1: the week band (3 columns, a tombstone, a label)
+    "da-2027-03-02.band.json": nil,                       // 2: the day band (a photo)
+    "dc-2027-03-02.note.json": nil,                       // 3: the day card's margin (a PDF)
+    "ec-5385a18d531e690c00d8aa77fabbc1e7.note.json": nil, // 4: an event card's margin (a label)
+]
+
 /// 1.2.3's layout of the page, as its screen makes it (no event, the page's ink bottoms, Japan's holidays).
 func versionLayout(_ ref: PageRef, page: InkPage) -> (pageId: String, cells: [CellKey: CGRect]) {
     let ink = page.inkBottoms()
@@ -85,5 +96,19 @@ func versionLayout(_ ref: PageRef, page: InkPage) -> (pageId: String, cells: [Ce
 }
 
 /// The checks only one version has (docs/M7D_CONTRACT.md §5.3 2: v13's runs 1.3's guard of the save over every
-/// fixture page). 1.2.3 has none: Probe/main.swift calls this once, after the files.
-func versionExtraChecks(pages: [InkPage]) {}
+/// fixture page). Probe/main.swift calls this once, after the files. 1.8 (docs/R1_8_CONTRACT.md §4, §5.4; compat-relief): a page
+/// whose id is none of 1.2.3's forms ("wa-", "da-", "dc-", "ec-") goes through 1.2.3's real `PageNavigation.parse` too, which must
+/// read no page of it (1.2.3 never opens it; the Probe decides that with its own `pageRef`). The other folders hold no such page.
+func versionExtraChecks(pages: [InkPage]) {
+    var notOwn = 0, read = 0
+    for (index, page) in pages.enumerated() where pageRef(page.pageId) == nil {
+        notOwn += 1
+        let readsNone = PageNavigation.parse(pageId: page.pageId) == nil
+        if !readsNone { read += 1 }
+        check(readsNone,
+              "\(page.pageId) (fixture page \(index + 1) of \(pages.count)): 1.2.3's PageNavigation.parse reads no page of it (1.2.3 never opens it)")
+    }
+    if notOwn > 0 {
+        print("PageNavigation of \(versionName): \(notOwn) pages not of its forms, \(read) read")
+    }
+}

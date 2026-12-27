@@ -23,6 +23,8 @@ enum MonthPaper: PaperRenderer {
     /// (`PaperItemsLayer`) and the events part above them (`drawEvents`, the events layer). `draw` is the two parts in a row,
     /// so a paper without items is 1.6.1's, pixel for pixel.
     static func drawPaper(_ content: MonthPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView) {
+        // 1.8 (docs/R1_8_CONTRACT.md §3.12, §3.14): the relief paper (ReliefPaper.swift); nil, the default, draws on below as today.
+        if let relief = view.relief { return ReliefPaper.drawMonthPaper(content, relief: relief, in: ctx, dirty: dirty, zoom: zoom, view: view) }
         let scale = view.contentScaleFactor
         drawTints(ctx, content: content, dirty: dirty)
         drawGridLines(ctx, layout: content.layout, zoom: zoom, scale: scale)
@@ -37,6 +39,8 @@ enum MonthPaper: PaperRenderer {
     /// Empty (the default, every paper without items): nothing is laid. `onClear`: `ctx` is empty (`PaperEventsPiece`).
     static func drawEvents(_ content: MonthPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView,
                            under items: [CGRect] = [], onClear: Bool = false) {
+        // 1.8 (docs/R1_8_CONTRACT.md §3.12, §3.14): the relief paper (ReliefPaper.swift); nil, the default, draws on below as today.
+        if let relief = view.relief { return ReliefPaper.drawMonthEvents(content, relief: relief, in: ctx, dirty: dirty, zoom: zoom, under: items) }
         if !items.isEmpty {
             PaperItemUnderlay.fill(ctx, events: content.bars.map(\.frame), corner: 4, items: items, dirty: dirty, onClear: onClear)
             // Only the chips that meet an item here are measured (a text box lies inside its chip's frame).

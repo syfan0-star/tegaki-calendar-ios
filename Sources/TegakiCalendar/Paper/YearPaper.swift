@@ -10,6 +10,8 @@ import UIKit
 /// M4B_CONTRACT §4.2, D2), and the text of a chip is clipped to its shape (D4).
 enum YearPaper: PaperRenderer {
     static func draw(_ content: YearPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView) {
+        // 1.8 (docs/R1_8_CONTRACT.md §3.12, §3.14): the relief paper (ReliefPaper.swift); nil, the default, draws on below as today.
+        if let relief = view.relief { return ReliefPaper.drawYear(content, relief: relief, in: ctx, dirty: dirty, zoom: zoom, view: view) }
         let layout = content.layout
         let scale = view.contentScaleFactor
         let gutter = PaperSpec.yearGutter

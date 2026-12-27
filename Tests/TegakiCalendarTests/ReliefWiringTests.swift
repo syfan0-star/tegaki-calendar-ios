@@ -1,0 +1,251 @@
+import CoreGraphics
+import CryptoKit
+import InkModel
+import Layout
+import SwiftUI
+import UIKit
+import XCTest
+@testable import TegakiCalendar
+
+// 1.8 (docs/R1_8_CONTRACT.md §2.1, §5.2 rows 1, 21 and 22, §5.4 ReliefWiringTests; RF-49, 0r-66, 0r-73, L295 2 and 3; role F): the
+// relief's wiring. Read from the screen's source in code only (comments and strings blanked, whitespace made one space, as
+// 1.7's `ItemWiringTests`): one `.withRelief(` per canvas, between the events and the items (never between the items and the
+// `.id`), and none of the four R8-1 properties as an argument of the screen's calls (the frozen `ZoomFitWiringTests` counts how
+// those calls end). On the value: `withRelief` sets the four properties and composes `tapLeavesPage`, `onTap`, `eventSpoken`
+// and `makeEventElements` in the contract's order; hold then up is off while read only and with 「指でも書く」 on.
+
+@MainActor
+final class ReliefWiringTests: XCTestCase {
+    private static let repository = URL(fileURLWithPath: "\(#filePath)")
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+    private static func code(_ relative: String) throws -> String {
+        let text = try String(contentsOf: repository.appendingPathComponent(relative), encoding: .utf8)
+        return String(WeekMemoSpanTests.codeOnly(text)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    private static func count(_ needle: String, in code: String) -> Int {
+        code.components(separatedBy: needle).count - 1
+    }
+
+    private static let screen = "Sources/TegakiCalendar/Views/CalendarRootScreen.swift"
+
+    func testTheScreenChainsTheReliefBetweenTheEventsAndTheItems() throws {
+        let code = try Self.code(Self.screen)
+        XCTAssertEqual(Self.count(".withRelief(", in: code), 2, "both canvases")
+        XCTAssertEqual(Self.count(".withEvents(", in: code), 2)
+        XCTAssertEqual(Self.count(".withItems(itemCanvas)", in: code), 2)
+        for chain in ["makeEventElements: makeEventElements ) .withRelief(reliefCanvas(smallScreen: smallScreen, joined: false)) .withItems(itemCanvas) .id(canvasIdentity)",
+                      "makeEventElements: makeEventElements ) .withRelief(reliefCanvas(smallScreen: smallScreen, joined: true)) .withItems(itemCanvas) .id(span.id)"] {
+            XCTAssertTrue(code.contains(chain), chain)
+        }
+        XCTAssertFalse(code.contains(".withItems(itemCanvas) .withRelief("), "never after the items")
+    }
+
+    /// The two places of the calendar the relief reads beside, unchanged (§5.4; review R2): the screen's `openEdit(eventId:)`
+    /// (「編集」 of a card goes through it) and what the finger's writes know of an event, `EventFacts` (the card's facts are
+    /// their own type). The text in code only is pinned by its SHA-256: of 1.8's base (1.7's code) now, of 1.7's V at S0.
+    func testOpenEditAndTheEventsFactsAreAsTheyWere() throws {
+        let screen = try Self.code(Self.screen)
+        XCTAssertEqual(try Self.sha256(Self.block("private func openEdit(eventId: String) {", in: screen)), "a91002857aa65fa145899e946314807f6620697554d9a964fa85e68dfabe6600")
+        let rules = try Self.code("Sources/TegakiCalendar/Calendar/EventMoveRules.swift")
+        XCTAssertEqual(try Self.sha256(Self.block("struct EventFacts: Equatable, Sendable {", in: rules)), "e1eb5a0b13b090efb08e5cd37796c8e638f543ce082b2250416c483fdd3ec837")
+    }
+
+    /// `head` and the text to its closing brace.
+    private static func block(_ head: String, in code: String) throws -> String {
+        let start = try XCTUnwrap(code.range(of: head), head)
+        var depth = 1
+        var end = start.upperBound
+        while end < code.endIndex, depth > 0 {
+            if code[end] == "{" { depth += 1 } else if code[end] == "}" { depth -= 1 }
+            end = code.index(after: end)
+        }
+        return String(code[start.lowerBound..<end])
+    }
+
+    private static func sha256(_ text: String) -> String {
+        SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// The four R8-1 properties are set only inside `withRelief` (RF-49): no argument of the screen's calls names them, and the
+    /// two calls still end at `onZoomFitChange`.
+    func testTheFourPropertiesAreNotArgumentsOfTheScreensCalls() throws {
+        let code = try Self.code(Self.screen)
+        let end = "zoomResetTrigger: zoomResetTrigger, initialFit: currentFit, onZoomFitChange: { fit in guard !ScreenshotMode.isActive else { return } AppSettings.setZoomFit(fit, for: kind) } )"
+        XCTAssertEqual(Self.count(end, in: code), 2)
+        // The two calls, from `InkCanvasView(` to their end: none of the four names.
+        var calls: [Substring] = []
+        var rest = code[...]
+        while let start = rest.range(of: "InkCanvasView("), let stop = rest[start.upperBound...].range(of: end) {
+            calls.append(rest[start.lowerBound..<stop.upperBound])
+            rest = rest[stop.upperBound...]
+        }
+        XCTAssertEqual(calls.count, 2)
+        for call in calls {
+            for name in ["paperRelief", "reliefSlabAt", "reliefLiftMode", "onReliefLift"] {
+                XCTAssertFalse(call.contains(name), name)
+            }
+        }
+        for name in [".paperRelief =", ".reliefSlabAt =", ".reliefLiftMode =", ".onReliefLift ="] {
+            XCTAssertEqual(Self.count(name, in: code), 0, "the screen sets none of them itself: \(name)")
+        }
+        let canvas = try Self.code("Sources/TegakiCalendar/Views/ReliefCanvas.swift")
+        for line in ["canvas.paperRelief = wiring.paperRelief", "canvas.reliefSlabAt = wiring.slabAt",
+                     "canvas.reliefLiftMode = wiring.liftMode", "canvas.onReliefLift = wiring.onLift"] {
+            XCTAssertEqual(Self.count(line, in: canvas), 1, line)
+        }
+    }
+
+    /// The band's bar keeps its one `onBarTap(` (the frozen `AllDayBandMenuTests`), the screen hands it the event's card, and
+    /// `PaperView.init` reads no setting (the frozen pixel tests draw its default).
+    func testTheBandAndThePapersInitStay() throws {
+        let band = try Self.code("Sources/TegakiCalendar/Views/AllDayBandView.swift")
+        XCTAssertEqual(Self.count("onBarTap(", in: band), 1)
+        let screen = try Self.code(Self.screen)
+        XCTAssertTrue(screen.contains("onBarTap: { reliefOpenBar($0) },"))
+        let paper = try Self.code("Sources/TegakiCalendar/Paper/PaperView.swift")
+        let start = try XCTUnwrap(paper.range(of: "init(content: PaperContent, zoomScale: CGFloat = 1) {"))
+        var depth = 1
+        var end = start.upperBound
+        while end < paper.endIndex, depth > 0 {
+            if paper[end] == "{" { depth += 1 } else if paper[end] == "}" { depth -= 1 }
+            end = paper.index(after: end)
+        }
+        let body = paper[start.upperBound..<end]
+        XCTAssertFalse(body.contains("ReliefChoice"))
+        XCTAssertFalse(body.contains("relief"), "the paper's relief is set by the canvas only")
+    }
+
+    /// The card closes at once on another page or window (the erase-all reopen too) and on the account switch (§3.4 止める時),
+    /// next to 1.5's and 1.7's watchers.
+    func testTheCardClosesOnAnotherPageAndTheAccountSwitch() throws {
+        let code = try Self.code(Self.screen)
+        XCTAssertTrue(code.contains(".background(eventObservers()) .background(itemObservers()) .background(reliefObservers())"))
+        let start = try XCTUnwrap(code.range(of: "func reliefObservers() -> some View {"))
+        let body = code[start.upperBound...].prefix(400)
+        XCTAssertTrue(body.contains("ReliefPageKey(path: paths.path, span: paths.span?.id, canvas: canvasIdentity)) { flipCard.closeNow() }"))
+        XCTAssertTrue(body.contains(".onChange(of: showAccountChange) { if showAccountChange { flipCard.closeNow() } }"))
+    }
+
+    /// Hold then up (L295 2): off while read only, with 「指でも書く」 on, under a card or a sheet, with an item selected; on only
+    /// on a writable paper otherwise.
+    func testTheLiftModeTable() {
+        for readOnly in [false, true] {
+            for finger in [false, true] {
+                for covered in [false, true] {
+                    for item in [false, true] {
+                        let expected: ReliefLiftMode = (readOnly || finger || covered || item) ? .off : .on
+                        XCTAssertEqual(ReliefCanvasWiring.liftMode(readOnly: readOnly, allowFinger: finger, covered: covered, itemSelected: item),
+                                       expected, "\(readOnly) \(finger) \(covered) \(item)")
+                    }
+                }
+            }
+        }
+        let code = try? Self.code(Self.screen)
+        XCTAssertTrue(code?.contains("liftMode: ReliefCanvasWiring.liftMode(readOnly: readOnly, allowFinger: allowFinger,") == true,
+                      "the screen hands read only and 「指でも書く」")
+    }
+
+    /// §8.5: what a release may leave out is asked at its way in (each constant false takes it away, the rest stays).
+    func testEachPartCanBeLeftOut() throws {
+        let views = "Sources/TegakiCalendar/Views/"
+        for (file, line) in [("ReliefCanvas.swift", "!ReliefFeatures.stopUp || readOnly"),
+                             ("ReliefTip.swift", "fingerWrites || !ReliefFeatures.stopUp ? nil : L.text("),
+                             ("CalendarRootScreen.swift", "paths.band.isOn = { ReliefFeatures.bandInk &&"),
+                             ("Card/DayCardView.swift", "if ReliefFeatures.cardInk { VStack(alignment: .leading, spacing: 10) { CardMarginTitle(tools: marginTools)"),
+                             ("Card/EventCardView.swift", "if ReliefFeatures.cardInk { Section { margin()"),
+                             ("Card/DayCardView.swift", "groups: ReliefFeatures.gatherOtherPages ? ink.otherPages : []"),
+                             ("Card/CardMapView.swift", "if sample, ReliefFeatures.map {"),
+                             ("Card/CardMapView.swift", "guard ReliefFeatures.map, !sample, width > 0 else { return }")] {
+            XCTAssertTrue(try Self.code(views + file).contains(line), "\(file): \(line)")
+        }
+    }
+
+    private final class Log {
+        var screenTaps: [CGPoint] = []
+        var opened: [ReliefTarget] = []
+        var lifts: [ReliefLiftEvent] = []
+    }
+
+    private func canvas(log: Log) -> InkCanvasView {
+        let layout = WeekLayoutEngine.layout(WeekLayoutInput(focus: DayKey(year: 2026, month: 10, day: 14), events: [], inkBottoms: [:],
+                                                             now: Date(timeIntervalSince1970: 1_792_000_000)))
+        var view = InkCanvasView(
+            layout: layout,
+            paper: .week(WeekPaperContent(layout: layout)),
+            tool: CanvasTool.ink(InkPresets.defaultPen),
+            allowFinger: false,
+            page: .constant(InkPage.empty(pageId: layout.pageId)),
+            initialScrollY: 0,
+            onTap: { point, _ in log.screenTaps.append(point) },
+            onInkBoundsChanged: {},
+            undoTrigger: 0,
+            redoTrigger: 0
+        )
+        view.tapLeavesPage = { point, _ in point.x > 500 }
+        view.eventSpoken = [EventSpokenItem(eventId: "e1", paperRect: .zero, label: "event", actions: [])]
+        view.makeEventElements = { spoken, _, _ in spoken.map { _ in UIAccessibilityElement(accessibilityContainer: NSObject()) } }
+        return view
+    }
+
+    private func wiring(log: Log, answer: @escaping (CGPoint) -> ReliefTarget) -> ReliefCanvasWiring {
+        ReliefCanvasWiring(
+            paperRelief: ReliefStyle(increasedContrast: true),
+            slabAt: { point, _ in ReliefSlab(kind: .event("e1"), paperRect: CGRect(origin: point, size: CGSize(width: 1, height: 1))) },
+            liftMode: .on,
+            onLift: { log.lifts.append($0) },
+            target: { point, _ in answer(point) },
+            open: { target in
+                log.opened.append(target)
+                return target.opensCard || target == .quiet
+            },
+            daySpoken: [EventSpokenItem(eventId: "day:2026-10-14", paperRect: .zero, label: "day", actions: [])]
+        )
+    }
+
+    /// `withRelief` sets the four properties on the value and composes the closures.
+    func testWithReliefComposes() {
+        let log = Log()
+        let day = DayKey(year: 2026, month: 10, day: 14)
+        let answers: [CGFloat: ReliefTarget] = [10: .event("e1"), 20: .daySlab(day, pressed: nil), 30: .quiet, 40: .dateLabel(day),
+                                                600: .paper, 50: .item("p")]
+        let view = canvas(log: log).withRelief(wiring(log: log) { answers[$0.x] ?? .paper })
+        XCTAssertEqual(view.paperRelief, ReliefStyle(increasedContrast: true))
+        XCTAssertEqual(view.reliefLiftMode, .on)
+        XCTAssertEqual(view.reliefSlabAt(CGPoint(x: 3, y: 4), 1)?.kind, .event("e1"))
+        view.onReliefLift(.cancelled(.moved))
+        XCTAssertEqual(log.lifts, [.cancelled(.moved)])
+        // tapLeavesPage: the relief's destinations true, quiet false, the rest the screen's closure.
+        XCTAssertTrue(view.tapLeavesPage(CGPoint(x: 10, y: 0), 1))
+        XCTAssertTrue(view.tapLeavesPage(CGPoint(x: 20, y: 0), 1))
+        XCTAssertFalse(view.tapLeavesPage(CGPoint(x: 30, y: 0), 1))
+        XCTAssertFalse(view.tapLeavesPage(CGPoint(x: 40, y: 0), 1), "the screen's closure: x ≤ 500")
+        XCTAssertTrue(view.tapLeavesPage(CGPoint(x: 600, y: 0), 1), "the screen's closure: x > 500")
+        // onTap: an opening or quiet ends there; anything else is the screen's tap.
+        for x in [10, 20, 30, 40, 50, 600] as [CGFloat] { view.onTap(CGPoint(x: x, y: 0), 1) }
+        XCTAssertEqual(log.screenTaps.map(\.x), [40, 50, 600])
+        XCTAssertEqual(log.opened.count, 6)
+        // eventSpoken: the days first, then the events; makeEventElements splits the days off.
+        XCTAssertEqual(view.eventSpoken.map(\.eventId), ["day:2026-10-14", "e1"])
+        let elements = view.makeEventElements(view.eventSpoken, 1, UIView())
+        XCTAssertEqual(elements.count, 1, "the days' maker (none by default) and the screen's for the event")
+    }
+
+    /// Without days the events' list is kept as it was; a `day:` id is read back.
+    func testTheDaysIds() {
+        let events = [EventSpokenItem(eventId: "e", paperRect: .zero, label: "", actions: [])]
+        XCTAssertEqual(ReliefRouting.spoken(days: [], events: events), events)
+        XCTAssertEqual(ReliefCanvasWiring.day(of: "day:2026-10-14"), DayKey(year: 2026, month: 10, day: 14))
+        XCTAssertNil(ReliefCanvasWiring.day(of: "item:2026-10-14"))
+        XCTAssertNil(ReliefCanvasWiring.day(of: "day:2026-13-40"))
+    }
+
+    /// The default canvas (no `withRelief`) keeps the four defaults (1.7's canvas).
+    func testWithoutReliefTheDefaultsStay() {
+        let view = canvas(log: Log())
+        XCTAssertNil(view.paperRelief)
+        XCTAssertEqual(view.reliefLiftMode, .off)
+        XCTAssertNil(view.reliefSlabAt(.zero, 1))
+    }
+}

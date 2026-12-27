@@ -46,6 +46,14 @@ struct StickyHeaderView: View {
     var language: UILanguage = L.language
     var onDayTap: (DayKey) -> Void
     var onMonthTap: (YearMonth) -> Void
+    /// 1.8 (docs/R1_8_CONTRACT.md §2 (the P・F row), §3.12, §3.13, §3.14): the heading in relief — the relief colours, and on the
+    /// week and the day a date whose day has a level in `relief.dayLevels` (a score above 0) stands on a small slab. nil (the
+    /// default): today's heading, pixel for pixel.
+    var relief: ReliefStyle? = nil
+    /// 1.8 (§2, §3.3): the frames of the week's and the day's dates in the window's coordinates (SwiftUI's `.global`), each time
+    /// they change, for the screen's header swipe (`shouldReceive` takes only the touches that start on a date). nil (the
+    /// default): nothing is measured.
+    var onDateFrames: (([DayKey: CGRect]) -> Void)? = nil
 
     /// 1.4.3 (docs/R1_4_3_CONTRACT.md §3.8, 0g-20): the joined row goes by the window's kind — the day's, the week's, the
     /// month's (`spanMonthRow`: the weekday row of each page and, since D1b, each table's month label, §4.4) and, since D1y,
@@ -88,7 +96,7 @@ struct StickyHeaderView: View {
     /// Sunday-first page has its red Sunday in the first column and its blue Saturday in the last.
     private func monthRow(_ layout: MonthPageLayout) -> some View {
         PaperRow(kind: .month, viewport: viewport, columns: Array(repeating: PaperSpec.monthColumnWidth, count: PaperSpec.monthColumns)) {
-            ForEach(PaperWords.monthHeaderColumns(layout, L.language), id: \.weekday) { column in
+            ForEach(toned(PaperWords.monthHeaderColumns(layout, L.language)), id: \.weekday) { column in
                 Text(column.name)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Self.toneColor(column.tone) ?? .primary)
@@ -98,7 +106,7 @@ struct StickyHeaderView: View {
             }
         }
         .clipped()
-        .background(Color(uiColor: .secondarySystemBackground))
+        .background(weekdayRowGround)
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(Color(uiColor: .separator))
@@ -117,8 +125,9 @@ struct StickyHeaderView: View {
             }
         }
         .clipped()
-        .background(paperColor)
+        .paperGround(paperColor, relief: relief, paperWidth: paperWidth, viewport: viewport)
         .overlay(alignment: .bottom) { bottomLine }
+        .modifier(ReliefDateFramesReport(report: onDateFrames))
     }
 
     /// Below this column width (pt) the first of a month (「10/1」, about 75 pt with its weekday) does
@@ -132,7 +141,7 @@ struct StickyHeaderView: View {
         // F-9: over the number there is room for the weekday of the first of a month too.
         let stacked = PaperWords.weekColumnStacksWeekday(language)
         let showsWeekday = stacked || !(firstOfMonth && viewport.width(ofPaper: PaperSpec.weekColumnWidth) < Self.narrowWeekColumnPoints)
-        let tone = Self.toneColor(label.tone)
+        let tone = toneInk(label.tone)
         return Button {
             onDayTap(label.day)
         } label: {
@@ -144,7 +153,7 @@ struct StickyHeaderView: View {
                             weekDayNumber(number, label, tone: tone)
                         }
                     } else {
-                        HStack(spacing: 4) {
+                        HStack(spacing: isTightWeek ? (label.isToday ? 2 : 3) : 4) {
                             if showsWeekday {
                                 weekDayWeekday(label, tone: tone)
                             }
@@ -170,25 +179,28 @@ struct StickyHeaderView: View {
             .padding(.horizontal, 2)
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(label.isToday ? todayTint : (label.tone != .normal ? weekendTint : Color.clear))
+            .background { reliefDateSlab(label.day) }
             .overlay(alignment: .leading) { columnLine }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L.format("header.day.spoken", Self.dayLabel(label)))
+        .modifier(DaySpokenDate(day: label.day))
+        .modifier(ReliefDateFrame(day: label.day, reports: onDateFrames != nil))
     }
 
     private func weekDayWeekday(_ label: DateLabel, tone: Color?) -> some View {
         Text(PaperWords.weekColumnWeekday(label.day.weekday, columnWidth: viewport.width(ofPaper: PaperSpec.weekColumnWidth), language))
-            .font(.system(size: 12, weight: label.isToday ? .bold : .medium))
+            .font(.system(size: isTightWeek ? 11 : 12, weight: label.isToday ? .bold : .medium))
             .foregroundStyle(label.isToday ? accentColor : (tone ?? ink2))
     }
 
     private func weekDayNumber(_ number: String, _ label: DateLabel, tone: Color?) -> some View {
         Text(number)
-            .font(.system(size: 18, weight: .semibold).monospacedDigit())
+            .font(.system(size: isTightWeek ? 17 : 18, weight: .semibold).monospacedDigit())
             .foregroundStyle(label.isToday ? Color.white : (tone ?? ink1))
-            .padding(.horizontal, 6)
-            .frame(minWidth: 30, minHeight: 30)
+            .padding(.horizontal, isTightWeek ? (label.isToday ? 2 : 0) : 6)
+            .frame(minWidth: isTightWeek ? (label.isToday ? tightCircle : nil) : 30, minHeight: isTightWeek ? tightCircle : 30)
             .background(label.isToday ? Capsule().fill(accentColor) : nil)
     }
 
@@ -216,10 +228,12 @@ struct StickyHeaderView: View {
                 .overlay(alignment: .leading) { Rectangle().fill(lineStrongColor).frame(width: 1) }
         }
         .clipped()
-        .background(paperColor)
+        .paperGround(paperColor, relief: relief, paperWidth: paperWidth, viewport: viewport)
         .overlay(alignment: .bottom) { bottomLine }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(label.map { Self.dayLabel($0) } ?? "")
+        .modifier(DaySpokenDate(day: label?.day))
+        .modifier(ReliefDateFramesReport(report: onDateFrames))
     }
 
     private func dayDateBlock(_ label: DateLabel) -> some View {
@@ -228,7 +242,9 @@ struct StickyHeaderView: View {
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
             .background(label.isToday ? todayTintSoft : (label.tone != .normal ? weekendTintSoft : Color.clear))
+            .background { reliefDateSlab(label.day) }
             .overlay(alignment: .leading) { columnLine }
+            .modifier(ReliefDateFrame(day: label.day, reports: onDateFrames != nil))
     }
 
     /// F-10 (docs/M7B.md, FIX4): outside ja, with a holiday, the capsule when the whole row fits the column,
@@ -255,7 +271,7 @@ struct StickyHeaderView: View {
     /// The number, the two lines and, unless the name is in the first line (`holidayLine`), the capsule.
     /// With the name on top the gap to the number is 4 pt less, for the sake of the name.
     private func dayDateRow(_ label: DateLabel, holidayLine: String? = nil, wraps: Bool = false) -> some View {
-        let tone = Self.toneColor(label.tone)
+        let tone = toneInk(label.tone)
         let fit = PaperWords.dayHeadingFit(language) // F-10
         return HStack(spacing: holidayLine == nil ? 10 : 6) {
             Text("\(label.day.day)")
@@ -322,7 +338,7 @@ struct StickyHeaderView: View {
             }
         }
         .clipped()
-        .background(paperColor)
+        .paperGround(paperColor, relief: relief, paperWidth: paperWidth, viewport: viewport)
         .overlay(alignment: .bottom) { bottomLine }
     }
 
@@ -448,7 +464,7 @@ struct StickyHeaderView: View {
         let hidden = Self.coveredWeekdays(span, viewport: viewport, labels: labels ?? [], language: L.language)
         return PaperRow(kind: .month, viewport: viewport, columns: Self.spanColumns(span)) {
             ForEach(span.pages.indices, id: \.self) { slot in
-                ForEach(Self.monthColumns(span, slot: slot), id: \.weekday) { column in
+                ForEach(toned(Self.monthColumns(span, slot: slot)), id: \.weekday) { column in
                     Text(column.name)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(hidden.contains(SpanHeadingText(slot: slot, item: column.weekday))
@@ -459,9 +475,9 @@ struct StickyHeaderView: View {
                 }
             }
         }
-        .overlay(alignment: .topLeading) { spanMonthLabels(span, labels: labels) }
+        .overlay(alignment: .topLeading) { spanMonthLabels(span, labels: labels).environment(\.reliefHeading, relief != nil) }
         .clipped()
-        .background(Color(uiColor: .secondarySystemBackground))
+        .background(weekdayRowGround)
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(Color(uiColor: .separator))
@@ -642,9 +658,9 @@ struct StickyHeaderView: View {
                 }
             }
         }
-        .overlay(alignment: .topLeading) { spanYearLabels(span, labels: labels) }
+        .overlay(alignment: .topLeading) { spanYearLabels(span, labels: labels).environment(\.reliefHeading, relief != nil) }
         .clipped()
-        .background(paperColor)
+        .paperGround(paperColor, relief: relief, paperWidth: paperWidth, viewport: viewport)
         .overlay(alignment: .bottom) { bottomLine }
     }
 
@@ -908,8 +924,9 @@ struct StickyHeaderView: View {
             }
         }
         .clipped()
-        .background(paperColor)
+        .paperGround(paperColor, relief: relief, paperWidth: paperWidth, viewport: viewport)
         .overlay(alignment: .bottom) { bottomLine }
+        .modifier(ReliefDateFramesReport(report: onDateFrames))
     }
 
     /// The month (or the year) over a joined week's time column; empty when it does not fit. The day columns
@@ -945,7 +962,7 @@ struct StickyHeaderView: View {
     /// one line of 12 pt, never shrunk: at `joinedWeekFullPoints` the sign fits whole).
     private func thinWeekDayCell(_ label: DateLabel, shows: Bool, labelWidth: CGFloat?) -> some View {
         let number = label.day.day == 1 ? "\(label.day.month)/1" : "\(label.day.day)"
-        let tone = Self.toneColor(label.tone)
+        let tone = toneInk(label.tone)
         let stacked = PaperWords.weekColumnStacksWeekday(language)
         return Button {
             onDayTap(label.day)
@@ -971,11 +988,14 @@ struct StickyHeaderView: View {
             .padding(.vertical, 4)
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 48)
             .background(label.isToday ? todayTint : (label.tone != .normal ? weekendTint : Color.clear))
+            .background { reliefDateSlab(label.day) }
             .overlay(alignment: .leading) { columnLine }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L.format("header.day.spoken", Self.dayLabel(label)))
+        .modifier(DaySpokenDate(day: label.day))
+        .modifier(ReliefDateFrame(day: label.day, reports: onDateFrames != nil))
     }
 
     /// The joined days: per page 1.2.3's three columns, the date over the time line column in the form its
@@ -996,8 +1016,9 @@ struct StickyHeaderView: View {
             }
         }
         .clipped()
-        .background(paperColor)
+        .paperGround(paperColor, relief: relief, paperWidth: paperWidth, viewport: viewport)
         .overlay(alignment: .bottom) { bottomLine }
+        .modifier(ReliefDateFramesReport(report: onDateFrames))
     }
 
     @ViewBuilder
@@ -1007,6 +1028,7 @@ struct StickyHeaderView: View {
             dayDateBlock(label)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(Self.dayLabel(label, language: language))
+                .modifier(DaySpokenDate(day: label.day))
         case .numberAndWeekday, .number:
             thinDayDateBlock(label, showsWeekday: form == .numberAndWeekday)
         }
@@ -1015,7 +1037,7 @@ struct StickyHeaderView: View {
     /// A joined day's date in a narrow column: 1.2.3's number (today's capsule, the tone's colour) and, when
     /// there is room, the weekday's short name; as tall as 1.2.3's block (52 pt).
     private func thinDayDateBlock(_ label: DateLabel, showsWeekday: Bool) -> some View {
-        let tone = Self.toneColor(label.tone)
+        let tone = toneInk(label.tone)
         return HStack(spacing: 4) {
             Text("\(label.day.day)")
                 .font(.system(size: 21, weight: .semibold).monospacedDigit())
@@ -1037,9 +1059,12 @@ struct StickyHeaderView: View {
         .padding(.vertical, 6)
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 52, alignment: .leading)
         .background(label.isToday ? todayTintSoft : (label.tone != .normal ? weekendTintSoft : Color.clear))
+        .background { reliefDateSlab(label.day) }
         .overlay(alignment: .leading) { columnLine }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.dayLabel(label, language: language))
+        .modifier(DaySpokenDate(day: label.day))
+        .modifier(ReliefDateFrame(day: label.day, reports: onDateFrames != nil))
     }
 
     // MARK: - Helpers
@@ -1065,14 +1090,78 @@ struct StickyHeaderView: View {
         }
     }
 
-    private var paperColor: Color { Color(uiColor: PaperPalette.paper) }
-    private var ink1: Color { Color(uiColor: PaperPalette.ink1) }
-    private var ink2: Color { Color(uiColor: PaperPalette.ink2) }
-    private var ink3: Color { Color(uiColor: PaperPalette.ink3) }
-    private var accentColor: Color { Color(uiColor: PaperPalette.accent) }
-    private var redColor: Color { Color(uiColor: PaperPalette.red) }
-    private var lineColor: Color { Color(uiColor: PaperPalette.line) }
-    private var lineStrongColor: Color { Color(uiColor: PaperPalette.lineStrong) }
+    /// A weekday column of the month's row with its colour: `toneColor` of its tone, or the relief's (`ReliefHeading`), which the
+    /// dark row needs lighter.
+    private struct TonedColumn {
+        var weekday: Int
+        var name: String
+        var fullName: String
+        var tone: Tone
+
+        struct Tone {
+            var day: DayTone
+            var relief: Bool
+        }
+    }
+
+    private func toned(_ columns: [PaperWords.MonthHeaderColumn]) -> [TonedColumn] {
+        columns.map { TonedColumn(weekday: $0.weekday, name: $0.name, fullName: $0.fullName, tone: .init(day: $0.tone, relief: relief != nil)) }
+    }
+
+    private static func toneColor(_ tone: TonedColumn.Tone) -> Color? {
+        guard tone.relief else { return toneColor(tone.day) }
+        switch tone.day {
+        case .saturday: return Color(uiColor: ReliefHeading.saturday)
+        case .sundayOrHoliday: return Color(uiColor: ReliefHeading.sunday)
+        case .normal: return Color(uiColor: ReliefHeading.weekday)
+        }
+    }
+
+    // 1.8 (§3.13, §3.14): the relief colours when `relief` is set, today's otherwise.
+    /// A date's colour on the paper, nil for a plain weekday.
+    private func toneInk(_ tone: DayTone) -> Color? {
+        guard relief != nil, tone != .normal else { return Self.toneColor(tone) }
+        return Color(uiColor: ReliefInk.toneColor(tone))
+    }
+
+    private var weekdayRowGround: Color { Color(uiColor: relief == nil ? .secondarySystemBackground : ReliefHeading.rowGround) }
+
+    /// The width (lu) of the paper under the heading: the joined window's, or one page's.
+    private var paperWidth: CGFloat {
+        if let span, span.isJoined { return span.size.width }
+        return ZoomPolicy.paperWidth(paper.kind)
+    }
+
+    private var paperColor: Color { Color(uiColor: relief == nil ? PaperPalette.paper : ReliefInk.paper) }
+    private var ink1: Color { Color(uiColor: relief == nil ? PaperPalette.ink1 : ReliefInk.ink1) }
+    private var ink2: Color { Color(uiColor: relief == nil ? PaperPalette.ink2 : ReliefInk.ink2) }
+    private var ink3: Color { Color(uiColor: relief == nil ? PaperPalette.ink3 : ReliefInk.ink3) }
+    private var accentColor: Color { Color(uiColor: relief == nil ? PaperPalette.accent : ReliefInk.accent) }
+    private var redColor: Color { Color(uiColor: relief == nil ? PaperPalette.red : ReliefInk.red) }
+    private var lineColor: Color { Color(uiColor: relief == nil ? PaperPalette.line : ReliefInk.line) }
+    private var lineStrongColor: Color { Color(uiColor: relief == nil ? PaperPalette.lineStrong : ReliefInk.lineStrong) }
+
+    /// 1.8 (§3.12): the slab behind a week's or a day's date whose day has a level (a score above 0); nothing otherwise.
+    @ViewBuilder
+    private func reliefDateSlab(_ day: DayKey) -> some View {
+        if let level = relief?.dayLevels[day], level != .flat {
+            ReliefHeaderSlab(level: level, small: hasSmallSlabs)
+        }
+    }
+
+    /// 1.8: the weekday and the number stand closer on a small slab, so neither touches its edge (an iPhone's columns are about 50 pt).
+    private var isTightWeek: Bool { relief != nil && paper.kind == .week && hasSmallSlabs }
+
+    /// Today's circle there: smaller beside a sign of two letters (en, de, fr).
+    private var tightCircle: CGFloat { DateText.weekdays(.letter, language).contains { $0.count > 1 } ? 24 : 26 }
+
+    /// The dates' columns are narrow at this zoom: small slabs.
+    private var hasSmallSlabs: Bool {
+        guard viewport.width > 0 else { return false }
+        let column = paper.kind == .day ? PaperSpec.dayTimelineRight - PaperSpec.dayGutter : PaperSpec.weekColumnWidth
+        return viewport.width(ofPaper: column) < ReliefHeading.smallSlab
+    }
+
     private var todayTint: Color { Color(uiColor: PaperPalette.todayTint) }
     private var todayTintSoft: Color { Color(uiColor: PaperPalette.todayTintSoft) }
     private var weekendTint: Color { Color(uiColor: PaperPalette.weekendTint) }
@@ -1082,8 +1171,13 @@ struct StickyHeaderView: View {
         Rectangle().fill(lineColor).frame(width: 1)
     }
 
+    @ViewBuilder
     private var bottomLine: some View {
-        Rectangle().fill(lineColor).frame(height: 1)
+        if relief == nil {
+            Rectangle().fill(lineColor).frame(height: 1)
+        } else {
+            ReliefStrip(color: ReliefInk.line, beside: .clear, paperWidth: paperWidth, viewport: viewport).frame(height: 1)
+        }
     }
 }
 
@@ -1093,15 +1187,16 @@ struct StickyHeaderView: View {
 /// label stands, stuck at the left edge too.
 private struct SpanMonthLabelView: View {
     var label: StickyHeaderView.MonthLabel
+    @Environment(\.reliefHeading) private var relief
 
     var body: some View {
         Text(label.text)
             .font(.system(size: StickyHeaderView.monthLabelFontSize, weight: .semibold))
-            .foregroundStyle(Color(uiColor: PaperPalette.ink2))
+            .foregroundStyle(Color(uiColor: relief ? ReliefHeading.label : PaperPalette.ink2))
             .lineLimit(1)
             .fixedSize()
             .frame(width: label.width)
-            .background(Color(uiColor: .secondarySystemBackground))
+            .background(Color(uiColor: relief ? ReliefHeading.rowGround : .secondarySystemBackground))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label.spoken)
             .accessibilityAddTraits(.isHeader)
@@ -1124,15 +1219,16 @@ extension YearMonth {
 /// at the left edge too.
 private struct SpanYearLabelView: View {
     var label: StickyHeaderView.YearLabel
+    @Environment(\.reliefHeading) private var relief
 
     var body: some View {
         Text(label.text)
             .font(.system(size: StickyHeaderView.yearLabelFontSize, weight: .semibold).monospacedDigit())
-            .foregroundStyle(Color(uiColor: PaperPalette.ink2))
+            .foregroundStyle(Color(uiColor: relief ? ReliefInk.ink2 : PaperPalette.ink2))
             .lineLimit(1)
             .fixedSize()
             .frame(width: label.width)
-            .background(Color(uiColor: PaperPalette.paper))
+            .background(Color(uiColor: relief ? ReliefInk.paper : PaperPalette.paper))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label.spoken)
             .accessibilityAddTraits(.isHeader)
@@ -1191,5 +1287,74 @@ struct PaperRow: Layout {
     private func column(at index: Int) -> CGFloat {
         guard index < columns.count else { return 0 }
         return max(0, columns[index])
+    }
+}
+
+// MARK: - 1.8: the heading in relief (docs/R1_8_CONTRACT.md §2, §3.3, §3.12)
+
+/// 1.8 (§3.12, D78 §8.1): the small slab of a date in the week's or the day's heading: the face (#fffefc) with the light at its
+/// top over a side band of 1, 2 or 3 points by the level, continuous corners, a small warm shadow, 2 points inside the cell. In a
+/// narrow column (`ReliefHeading.smallSlab`) it is `small`: a thinner side band, tighter corners, a fainter shadow.
+private struct ReliefHeaderSlab: View {
+    var level: ReliefLevel
+    var small: Bool
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: small ? 7 : 10, style: .continuous)
+        let thickness = small ? 0.25 + 0.5 * CGFloat(level.rawValue) : CGFloat(level.rawValue)
+        ZStack(alignment: .top) {
+            shape.fill(Color(uiColor: ReliefInk.slabSide))
+            shape.fill(Color(uiColor: ReliefInk.slabFace))
+                .overlay { shape.stroke(Color(uiColor: ReliefInk.edge), lineWidth: 0.5) }
+                .overlay(alignment: .top) {
+                    Rectangle().fill(Color(uiColor: ReliefInk.light)).frame(height: 1).padding(.horizontal, small ? 7 : 10)
+                }
+                .padding(.bottom, thickness)
+        }
+        .compositingGroup()
+        .shadow(color: Color(uiColor: ReliefInk.shadowBrown).opacity(small ? 0.10 : 0.16), radius: small ? 1.5 : 2.5, x: 0, y: small ? 1 : 1.5)
+        .padding(2)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 1.8 (§3.3): the dates' frames (window coordinates) gathered up the heading.
+private struct ReliefDateFrameKey: PreferenceKey {
+    static let defaultValue: [DayKey: CGRect] = [:]
+
+    static func reduce(value: inout [DayKey: CGRect], nextValue: () -> [DayKey: CGRect]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+/// 1.8 (§3.3): measures a date's frame in the window when the screen asks for the frames (`onDateFrames`); otherwise the view
+/// is left as it is.
+private struct ReliefDateFrame: ViewModifier {
+    var day: DayKey
+    var reports: Bool
+
+    func body(content: Content) -> some View {
+        if reports {
+            content.background {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: ReliefDateFrameKey.self, value: [day: proxy.frame(in: .global)])
+                }
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// 1.8 (§3.3): hands the row's date frames to `onDateFrames` each time they change; nothing without it.
+private struct ReliefDateFramesReport: ViewModifier {
+    var report: (([DayKey: CGRect]) -> Void)?
+
+    func body(content: Content) -> some View {
+        if let report {
+            content.onPreferenceChange(ReliefDateFrameKey.self) { frames in report(frames) }
+        } else {
+            content
+        }
     }
 }

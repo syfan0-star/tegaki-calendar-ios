@@ -54,6 +54,9 @@ final class ExportBuilder {
     /// `loadItems` before the PDF (`exportPDF` takes them when its page is that page and it gets no `items` of its own).
     private(set) var items: PDFPageItems?
     private(set) var itemsPageId: String?
+    /// 1.8 (docs/R1_8_CONTRACT.md §3.11, role B): the handwriting of the shown page's all-day band (`ScreenPaths.pdfBand`), for the next
+    /// `exportPDF`; nil: none.
+    var band: InkPage?
 
     init(store: InkPageStore,
          directory: URL = ExportBuilder.defaultDirectory(),
@@ -212,7 +215,7 @@ final class ExportBuilder {
         let title = PageNavigation.title(kind, focus: focus, holidays: holidays, language: L.language, weekStart: weekStart)
         let pageItems = items ?? (itemsPageId == page.pageId ? self.items : nil)
         let data = PDFPageRenderer.render(paper, page: BandMigration.migrate(page), title: title, neighborInk: neighborInk,
-                                          items: pageItems)
+                                          items: pageItems, band: band)
         guard !data.isEmpty else { throw ExportError.renderFailed }
         let fileName = AppExport.pdfFileName(kind: kind, focus: focus, holidays: holidays, language: L.language, weekStart: weekStart)
         let url = directory.appendingPathComponent(fileName, isDirectory: false)

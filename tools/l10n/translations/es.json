@@ -6,8 +6,8 @@
       "text": "Tegaki"
     },
     "NSCalendarsFullAccessUsageDescription": {
-      "jaSha1": "13238f13b8",
-      "text": "Se usa para mostrar los eventos de sus calendarios en las páginas de la agenda y para crear eventos a partir de la escritura a mano. iOS y iPadOS no tienen un permiso de solo lectura, por lo que se pide acceso total. Los eventos se tratan solo en este dispositivo y no se envían al exterior."
+      "jaSha1": "9fa3f5e9ab",
+      "text": "Se usa para mostrar los eventos de sus calendarios en las páginas de la agenda y para crear eventos a partir de la escritura a mano. iOS y iPadOS no tienen un permiso de solo lectura, por lo que se pide acceso total. Sus eventos nunca se envían al desarrollador."
     },
     "account.cancel": {
       "jaSha1": "269b0f92e4",
@@ -53,6 +53,10 @@
       "jaSha1": "8a5d15aaf6",
       "text": "No se ha podido guardar la escritura a mano"
     },
+    "allday.bar.action.content": {
+      "jaSha1": "18728cc15e",
+      "text": "Contenido del evento"
+    },
     "allday.bar.spoken": {
       "jaSha1": "1d0c529b57",
       "text": "%@ (editar evento)"
@@ -73,6 +77,238 @@
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
     },
+    "band.restore.cancel": {
+      "jaSha1": "18ca8614b7",
+      "text": "Cancelar"
+    },
+    "band.restore.close": {
+      "jaSha1": "1b14ee2f2d",
+      "text": "Cerrar esta línea"
+    },
+    "band.restore.done": {
+      "jaSha1": "b5d44624b4",
+      "text": "Escritura a mano recuperada en la zona de todo el día"
+    },
+    "band.restore.failed": {
+      "jaSha1": "8c86583144",
+      "text": "No se ha podido recuperar la escritura a mano. Sigue donde estaba."
+    },
+    "band.restore.none": {
+      "jaSha1": "073695f76d",
+      "text": "En esta página no hay escritura a mano antigua de la zona de todo el día."
+    },
+    "band.restore.otherDevice": {
+      "jaSha1": "0cff96a1c8",
+      "text": "Antes de tocar “Recuperar”, actualice también su otro dispositivo a la versión 1.8. En un dispositivo con la versión 1.7 o anterior, esta escritura a mano dejará de mostrarse."
+    },
+    "band.restore.question": {
+      "jaSha1": "f88c87028f",
+      "text": "¿Recuperar esta escritura a mano en la zona de todo el día? Dejará de estar a las 0:00 en esta página."
+    },
+    "band.restore.restore": {
+      "jaSha1": "d1dc42fd1b",
+      "text": "Recuperar"
+    },
+    "band.restore.row": {
+      "jaSha1": "b6e3447005",
+      "text": "Escritura antigua de la zona de todo el día (recuperar)"
+    },
+    "card.alarm.after": {
+      "jaSha1": "7b8eb8693b",
+      "text": "%@ después"
+    },
+    "card.alarm.atStart": {
+      "jaSha1": "1b47ee0e96",
+      "text": "A la hora del evento"
+    },
+    "card.alarm.before": {
+      "jaSha1": "34f167b5ef",
+      "text": "%@ antes"
+    },
+    "card.chip.documents.one": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ documento"
+    },
+    "card.chip.documents.other": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ documentos"
+    },
+    "card.chip.done": {
+      "jaSha1": "6e0efbc272",
+      "text": "Finalizado"
+    },
+    "card.chip.events.one": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ evento"
+    },
+    "card.chip.events.other": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ eventos"
+    },
+    "card.chip.ink": {
+      "jaSha1": "3b6bbd5e77",
+      "text": "Escritura a mano"
+    },
+    "card.chip.labels.one": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ etiqueta"
+    },
+    "card.chip.labels.other": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ etiquetas"
+    },
+    "card.chip.now": {
+      "jaSha1": "d2130d70a0",
+      "text": "Ahora"
+    },
+    "card.chip.photos.one": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ foto"
+    },
+    "card.chip.photos.other": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ fotos"
+    },
+    "card.contents": {
+      "jaSha1": "6b1eeb27b1",
+      "text": "Índice"
+    },
+    "card.copyText": {
+      "jaSha1": "b51d0ed801",
+      "text": "Copiar texto"
+    },
+    "card.margin": {
+      "jaSha1": "3f4cde2785",
+      "text": "Margen"
+    },
+    "card.memo.characters.one": {
+      "jaSha1": "0d231d0b19",
+      "text": "Notas: %@ carácter"
+    },
+    "card.memo.characters.other": {
+      "jaSha1": "0d231d0b19",
+      "text": "Notas: %@ caracteres"
+    },
+    "card.memo.chip": {
+      "jaSha1": "e5b5cc8ef1",
+      "text": "%1$@ · %2$@"
+    },
+    "card.memo.minutes.one": {
+      "jaSha1": "ca5939974d",
+      "text": "aprox. %@ min"
+    },
+    "card.memo.minutes.other": {
+      "jaSha1": "ca5939974d",
+      "text": "aprox. %@ min"
+    },
+    "card.nearby": {
+      "jaSha1": "e3a9b7659b",
+      "text": "Escrito al lado"
+    },
+    "card.next.event": {
+      "jaSha1": "da3b82ec87",
+      "text": "Evento siguiente"
+    },
+    "card.nowHere": {
+      "jaSha1": "318c0c4043",
+      "text": "Ahora aquí"
+    },
+    "card.open": {
+      "jaSha1": "fb792c2350",
+      "text": "Abrir ›"
+    },
+    "card.openInMaps": {
+      "jaSha1": "90e6b3dd51",
+      "text": "Abrir en Mapas"
+    },
+    "card.otherPages": {
+      "jaSha1": "41df92e480",
+      "text": "Escrito en otras páginas"
+    },
+    "card.position": {
+      "jaSha1": "e0c205cdd7",
+      "text": "%1$@ de %2$@"
+    },
+    "card.previous.event": {
+      "jaSha1": "1038ce5eb0",
+      "text": "Evento anterior"
+    },
+    "card.readingTime.one": {
+      "jaSha1": "65f6425173",
+      "text": "Aproximadamente %@ minuto de lectura"
+    },
+    "card.readingTime.other": {
+      "jaSha1": "65f6425173",
+      "text": "Aproximadamente %@ minutos de lectura"
+    },
+    "card.section.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "Detalles"
+    },
+    "card.section.documents": {
+      "jaSha1": "aad0bc9770",
+      "text": "Documentos"
+    },
+    "card.section.events": {
+      "jaSha1": "eb000e9544",
+      "text": "Eventos"
+    },
+    "card.section.labels": {
+      "jaSha1": "43f6623d1c",
+      "text": "Etiquetas de texto"
+    },
+    "card.section.photos": {
+      "jaSha1": "1f4ae9397e",
+      "text": "Fotos"
+    },
+    "card.showAllEvents": {
+      "jaSha1": "47ec97849c",
+      "text": "Toque para mostrar todos los eventos"
+    },
+    "card.showOnPaper": {
+      "jaSha1": "17c2eee7b7",
+      "text": "Ver en el papel"
+    },
+    "card.showSource": {
+      "jaSha1": "cb3bfb7a31",
+      "text": "Ver en la página original"
+    },
+    "card.source.band": {
+      "jaSha1": "2e123161fc",
+      "text": "Zona de todo el día"
+    },
+    "card.source.day": {
+      "jaSha1": "3c4ce894e5",
+      "text": "Página del día"
+    },
+    "card.source.margin": {
+      "jaSha1": "0da8a0f09f",
+      "text": "Margen de la tarjeta"
+    },
+    "card.source.month": {
+      "jaSha1": "fa5f89db3b",
+      "text": "Página del mes"
+    },
+    "card.source.week": {
+      "jaSha1": "6dd3673037",
+      "text": "Página de la semana"
+    },
+    "card.source.year": {
+      "jaSha1": "847b0a54d1",
+      "text": "Página del año"
+    },
+    "card.thisPage": {
+      "jaSha1": "dbe29c06fb",
+      "text": "Esta página"
+    },
+    "card.toDayPage": {
+      "jaSha1": "37fa1e6334",
+      "text": "Ir a la página del día"
+    },
+    "card.unlinked": {
+      "jaSha1": "f2bf4818c7",
+      "text": "Escritura a mano sin evento"
+    },
     "census.counting": {
       "jaSha1": "1dd488ea29",
       "text": "Contando…"
@@ -89,6 +325,22 @@
       "jaSha1": "1aaec544c9",
       "text": "Aún no hay escritura a mano"
     },
+    "day.spoken.ink": {
+      "jaSha1": "b279250395",
+      "text": "escritura a mano"
+    },
+    "day.spoken.join": {
+      "jaSha1": "14d55d8e33",
+      "text": "%1$@, %2$@"
+    },
+    "day.spoken.others.one": {
+      "jaSha1": "2639c96467",
+      "text": "%@ foto, PDF o etiqueta en otras páginas"
+    },
+    "day.spoken.others.other": {
+      "jaSha1": "2639c96467",
+      "text": "%@ fotos, PDF y etiquetas en otras páginas"
+    },
     "demo.calendar.events": {
       "jaSha1": "fadc771a23",
       "text": "Eventos"
@@ -104,6 +356,14 @@
     "demo.calendar.work": {
       "jaSha1": "5dc4a4fa47",
       "text": "Trabajo"
+    },
+    "demo.card.memo": {
+      "jaSha1": "e5ca819f98",
+      "text": "■ Qué llevar\n- Algo para escribir y los documentos\n- Las fotos del año pasado\n\n■ Programa\n10:00 Bienvenida\n10:15 Repaso del año pasado. Cada persona dice una cosa que salió bien y otra que quiere mejorar.\n10:45 Reparto de las tareas de este año\n\n■ Por decidir\n- La fecha y la hora de encuentro\n- Cuántos almuerzos hacen falta\n- El lugar si llueve\n\n■ Al terminar\nDevolver la llave del salón y enviar las fotos a todos. La próxima reunión está prevista para la primera semana del mes que viene."
+    },
+    "demo.card.place": {
+      "jaSha1": "0f8a919466",
+      "text": "Salón Verde, 2.º piso"
     },
     "demo.event.birthday": {
       "jaSha1": "b981696f04",
@@ -865,6 +1125,10 @@
       "jaSha1": "759b80ff62",
       "text": "Las traducciones de esta app se hicieron con IA y se comprobaron traduciéndolas de nuevo al japonés. Ningún hablante nativo las ha revisado todavía. Si encuentra un error, escriba a syfan0@gmail.com."
     },
+    "item.menu.dayContents": {
+      "jaSha1": "932fe7bb12",
+      "text": "Contenido de este día"
+    },
     "item.menu.delete": {
       "jaSha1": "5cbdf1fd70",
       "text": "Eliminar"
@@ -909,6 +1173,18 @@
       "jaSha1": "4ed1d179a0",
       "text": "Página del día (%@)"
     },
+    "kit.budget.page.dayBand": {
+      "jaSha1": "01e57e5208",
+      "text": "Zona de todo el día de la página del día (%@)"
+    },
+    "kit.budget.page.dayCard": {
+      "jaSha1": "797a855939",
+      "text": "Margen de la tarjeta del día (%@)"
+    },
+    "kit.budget.page.eventCard": {
+      "jaSha1": "24fb1ba9d6",
+      "text": "Margen de la tarjeta de un evento"
+    },
     "kit.budget.page.month": {
       "jaSha1": "40568f61af",
       "text": "Página del mes (%@)"
@@ -916,6 +1192,10 @@
     "kit.budget.page.week": {
       "jaSha1": "0026a4ade1",
       "text": "Página de la semana (%@)"
+    },
+    "kit.budget.page.weekBand": {
+      "jaSha1": "1b313dc238",
+      "text": "Zona de todo el día de la página de la semana (%@)"
     },
     "kit.budget.page.year": {
       "jaSha1": "9e1122aeb8",
@@ -1162,8 +1442,8 @@
       "text": "Solo lectura. Suscríbase para escribir a mano y crear eventos."
     },
     "onboarding.access.text": {
-      "jaSha1": "4ff6bcf2be",
-      "text": "En la pantalla siguiente se pide “acceso total” a sus calendarios. Es para mostrar los eventos en las páginas de la agenda y crear eventos a partir de la escritura a mano.\n\niOS y iPadOS no tienen un permiso de solo lectura, por lo que debe ser acceso total. Los eventos se tratan solo en este dispositivo y no se envían al desarrollador ni a nadie más."
+      "jaSha1": "d52dcfe96c",
+      "text": "En la pantalla siguiente se pide “acceso total” a sus calendarios. Es para mostrar los eventos en las páginas de la agenda y crear eventos a partir de la escritura a mano.\n\niOS y iPadOS no tienen un permiso de solo lectura, por lo que debe ser acceso total. Sus eventos nunca se envían al desarrollador. Para mostrar el lugar de un evento en un pequeño mapa, solo se envía ese lugar al servicio de mapas de Apple."
     },
     "onboarding.access.title": {
       "jaSha1": "47388e7b3b",
@@ -1436,6 +1716,34 @@
     "recurrence.title": {
       "jaSha1": "e0bfa4b878",
       "text": "Es un evento que se repite"
+    },
+    "relief.bandRestore.text": {
+      "jaSha1": "116f4b6017",
+      "text": "La escritura a mano hecha en la zona de todo el día con una versión anterior está ahora cerca de las 0:00 en la página de la semana o del día. Abra esa página: una línea de la zona de todo el día le ofrece devolverla allí. Antes de tocar esa línea, actualice también su otro dispositivo a la versión 1.8: en un dispositivo con la versión 1.7 o anterior, la escritura a mano desaparece de donde estaba y tampoco se muestra en la zona de todo el día (no se elimina)."
+    },
+    "relief.bandRestore.title": {
+      "jaSha1": "110757d123",
+      "text": "Recuperar la escritura a mano antigua de la zona de todo el día"
+    },
+    "relief.footer": {
+      "jaSha1": "3d1829ab4f",
+      "text": "Si está activado, los días con eventos o escritura a mano, y los eventos de las páginas de la semana y del día, parecen placas en relieve, con colores más sobrios. Si está desactivado, el papel vuelve a ser plano y a tener los colores de antes. En ambos casos, al tocar un día o un evento se abre su contenido. Este ajuste es propio de cada dispositivo."
+    },
+    "relief.header": {
+      "jaSha1": "a469243621",
+      "text": "Visualización"
+    },
+    "relief.tip.press": {
+      "jaSha1": "58aab2b97a",
+      "text": "Toque para abrir"
+    },
+    "relief.tip.pull": {
+      "jaSha1": "bc5b317337",
+      "text": "Mantenga el dedo un momento y tire hacia arriba: la placa se da la vuelta."
+    },
+    "relief.title": {
+      "jaSha1": "412a2d5b16",
+      "text": "Casillas en relieve"
     },
     "selection.delete": {
       "jaSha1": "5cbdf1fd70",

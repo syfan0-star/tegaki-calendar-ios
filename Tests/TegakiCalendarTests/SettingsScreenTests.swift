@@ -161,7 +161,8 @@ final class SettingsScreenTests: XCTestCase {
         XCTAssertEqual(SettingsScreen.googleHowTo, "Google カレンダーの予定を出すには、「設定」アプリで Google アカウントを追加します。\n①「設定」→「アプリ」→「カレンダー」→「カレンダーアカウント」→「アカウントを追加」→「Google」（iOS・iPadOS 17 では「設定」→「カレンダー」→「アカウント」）\n②「カレンダー」のスイッチをオン\n③同じ画面の「データの取得方法」で「15 分ごと」を選ぶと、予定の反映が早くなります。\n\niCloud カレンダーだけの人は、このままで大丈夫です。")
         XCTAssertTrue(OnboardingView.accountText.hasPrefix("このアプリは、この端末の「カレンダー」に入っている予定を表示します。\n\n"))
         XCTAssertTrue(OnboardingView.accountText.hasSuffix(SettingsScreen.googleHowTo), "the first card's steps are the settings screen's")
-        XCTAssertTrue(OnboardingView.accessText.hasSuffix("iOS と iPadOS には読み取りだけの許可が無いため、フルアクセスになります。予定はこの端末の中だけで扱い、開発者やほかの誰にも送りません。"))
+        // 1.8 (docs/R1_8_CONTRACT.md §7.5): the last two sentences, since a card's map sends the place to Apple.
+        XCTAssertTrue(OnboardingView.accessText.hasSuffix("iOS と iPadOS には読み取りだけの許可が無いため、フルアクセスになります。予定が開発者に届くことはありません。予定の場所を小さな地図で見せるために、その場所だけが Apple のマップのサービスへ送られます。"))
         XCTAssertTrue(OnboardingView.penText.hasSuffix("年のページは日付や左端の数字（今月のその日）、月のページは日付の数字を指でタップ、週・月・年のページはマスを指でダブルタップすると、その日のページが開きます。"))
         XCTAssertTrue(OnboardingView.iCloudText.contains("（この端末でサインインしていれば自動で使われます）"))
         XCTAssertEqual(AccountChangeDialogModifier.message, "この端末の手書きは、前に同期していた iCloud アカウントのものです。いまサインインしているアカウントで使い始めますか？ 手書きを残すと、新しいアカウントの iCloud に送られます。")
