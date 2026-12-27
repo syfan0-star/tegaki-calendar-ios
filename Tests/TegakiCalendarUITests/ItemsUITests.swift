@@ -27,6 +27,7 @@ import XCTest
 ///    value becomes 「2 ページ目を表示」 (`spoken.item.pdfPage`).
 /// 7. `day`: 「貼る」 → 「文字の札」 → the label sheet, 「キャンセル」, three times one after another (the walk of 1.7: once no sheet
 ///    came, and the next press did nothing). The sheet is a sheet of this app, no picker.
+/// 8. `day`, 「指でも書く」 off: a tap on the photo, a tap on the event's box → what they open, without PencilKit's own menu over it.
 ///
 /// The items' elements are found by their identifiers (`item.<id>`, `ScreenshotItems.ID`) and, after a change gives an item a
 /// new id (a resize, an undo, a new page shown, a new label), by their spoken names and frames. Photos are attached only when a
@@ -53,6 +54,8 @@ final class ItemsUITests: XCTestCase {
         static let editTitle = "予定を編集"                        // event.title.edit
         static let detailTitle = "予定の詳細"                      // event.title.detail
         static let meeting = "打合せ"                             // demo.event.meeting (the day's 10:00 box)
+        static let selectAll = "すべてを選択"                       // PencilKit's own menu
+        static let insertSpace = "空白を挿入"
     }
 
     /// The accessibility identifiers (§7.1; `ScreenshotItems.ID` for the items).
@@ -341,18 +344,41 @@ final class ItemsUITests: XCTestCase {
         }
     }
 
+    // MARK: - 8. PencilKit's own menu stays away from what a tap opens
+
+    /// 8 (`day`, 「指でも書く」 off on both devices): a tap on the photo opens it and a tap on the event's box opens the event's side, and
+    /// PencilKit's menu 「すべてを選択」「空白を挿入」 does not come over them. Before 0q-154 it came half a second to two seconds later.
+    func testPencilKitsMenuDoesNotComeOverWhatATapOpened() {
+        continueAfterFailure = false
+        for box in [false, true] {
+            let name = "8 no menu over the \(box ? "event" : "photo")"
+            let app = launch("day", page: "day", name, finger: false)
+            guard let photo = item(app, Ids.daySky, name) else { return }
+            _ = arrivedLabel(photo, name)
+            // The box lies on the photo's lower part (test 4).
+            tap(app, at: CGPoint(x: photo.frame.minX + photo.frame.width * 0.25, y: photo.frame.minY + photo.frame.height * (box ? 0.8 : 0.15)), name)
+            // Quiet: a question to the screen holds the app's main thread, and the menu with it.
+            Thread.sleep(forTimeInterval: 3)
+            XCTAssertTrue(box ? eventSideShown(app) != nil : element(app, Ids.preview).exists, "\(name): the tap opened it")
+            let menu = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", [Words.selectAll, Words.insertSpace]))
+            if menu.count > 0 { keepScreenshot(app, name) }
+            XCTAssertEqual(menu.count, 0, "\(name): PencilKit's menu")
+            app.terminate()
+        }
+    }
+
     // MARK: - Launching and finding
 
     /// Screenshot mode on 2028-02 with the items' set `set` on the page `page`, in Japanese, portrait. 「指でも書く」 is given
     /// as `hold` takes it (on the iPhone, off on the iPad, chosen: each device's default), whatever an earlier test stored, as
     /// the other touching tests do.
-    private func launch(_ set: String, page: String, _ name: String) -> XCUIApplication {
+    private func launch(_ set: String, page: String, _ name: String, finger: Bool? = nil) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = [
             "--screenshot-mode", "--screenshot-month", "2028-02", "--screenshot-page", page, "--screenshot-items", set,
             "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP",
-            "-allowFingerDrawing", UIDevice.current.userInterfaceIdiom == .phone ? "YES" : "NO", "-allowFingerDrawingChosen", "YES",
+            "-allowFingerDrawing", finger ?? (UIDevice.current.userInterfaceIdiom == .phone) ? "YES" : "NO", "-allowFingerDrawingChosen", "YES",
         ]
         app.launch()
         log("\(name): launched --screenshot-items \(set) on the \(page) page (\(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"))")

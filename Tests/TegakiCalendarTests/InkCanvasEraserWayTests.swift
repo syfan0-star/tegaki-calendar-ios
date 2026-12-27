@@ -630,4 +630,66 @@ final class InkCanvasEraserWayTests: XCTestCase {
         try sweep(ids(0..<30, on: w1116), on: rig)
         XCTAssertFalse([UIGestureRecognizer.State.began, .changed, .ended].contains(recorder.state))
     }
+
+    // MARK: The finger's taps (0q-153, 0q-154)
+
+    /// With the eraser under 「指でも書く」, a finger that went more than 12 pt from where it came down is no tap, for the single and
+    /// the double tap: in one step, in many, or there and back within one event. Up to 12 pt it still may be one. Every other tool,
+    /// a finger that does not write, and a read-only page leave UIKit's own answer (a tap may move further than this).
+    /// Fails if the taps were UIKit's own again (a stroke of 39 pt over a photo opened it and put the line back).
+    func testAFingerThatErasedOnItsWayDoesNotTap() async throws {
+        let rig = try await rig([crowded(w1116, count: 10)], finger: true)
+        let from = rig.content(try place(ids(0..<1, on: w1116)[0], rig))
+        let taps = try [rig.coordinator.tapRecognizer, rig.coordinator.doubleTapRecognizer].map { try XCTUnwrap($0 as? PaperTapRecognizer) }
+        /// What the taps answer to a finger that goes to `steps` (pt from where it came down), the places of one event in one of them.
+        func erased(_ steps: [[CGFloat]], down: Bool = false) -> [Bool] {
+            taps.map { tap in
+                let touch = StandInTouch(.direct, on: rig.canvas)
+                tap.touchesBegan([touch], with: event(touch, [from]))
+                return steps.contains { step in
+                    tap.erased(touch, with: event(touch, step.map { CGPoint(x: from.x + (down ? 0 : $0), y: from.y + (down ? $0 : 0)) }))
+                }
+            }
+        }
+        XCTAssertEqual(erased([[12]]), [false, false], "12 pt")
+        XCTAssertEqual(erased([[4], [8], [-11], [3]], down: true), [false, false], "a finger that rolls")
+        XCTAssertEqual(erased([[12.5]]), [true, true], "12.5 pt")
+        XCTAssertEqual(erased([[-6], [-14], [-39]], down: true), [true, true], "39 pt, step by step")
+        XCTAssertEqual(erased([[10, 20, 10, 0]]), [true, true], "there and back within one event")
+        for (tool, finger, readOnly) in [(pen, true, false), (.eraser, false, false), (.eraser, true, true), (.lasso, true, false)] {
+            update(rig, tool: tool, finger: finger, readOnly: readOnly)
+            XCTAssertEqual(erased([[20], [39]]), [false, false], "\(tool) finger \(finger) readOnly \(readOnly)")
+        }
+    }
+
+    /// Where the finger does not write, a tap that PencilKit has inside the canvas waits for the canvas's single tap when that is over an
+    /// event or an item (PencilKit's 「すべてを選択」「空白を挿入」 came over the photo or the sheet that had opened). Not on the empty paper, not
+    /// where the finger writes, not for the double tap; a long press there and the canvas's own taps never wait for it.
+    /// Fails if the menu's tap did not wait, or if it waited on the empty paper too (its menu there is PencilKit's as before).
+    func testPencilKitsTapWaitsWhereATapOpensSomething() async throws {
+        let rig = try await rig([crowded(w1116, count: 10)], tool: pen), inside = UIView()
+        rig.canvas.addSubview(inside)
+        let theirs = UITapGestureRecognizer(), long = UILongPressGestureRecognizer(), outside = UITapGestureRecognizer()
+        inside.addGestureRecognizer(theirs)
+        inside.addGestureRecognizer(long)
+        rig.container.addGestureRecognizer(outside)
+        let single = rig.coordinator.tapRecognizer, double = rig.coordinator.doubleTapRecognizer
+        func show(_ kind: EventHit.Kind?, finger: Bool = false) {
+            var view = view(rig.session, tool: pen, finger: finger, readOnly: false, undoTrigger: 0)
+            view.eventAt = { _, _ in kind.map { EventHit(eventId: "e", paperRect: CGRect(x: 0, y: 0, width: 100, height: 100), kind: $0) } }
+            rig.coordinator.update(from: view)
+        }
+        for kind in [EventHit.Kind.item, .timedBox, .monthItem, .yearChip] {
+            show(kind)
+            XCTAssertTrue(single.shouldBeRequiredToFail(by: theirs), "\(kind): PencilKit's tap waits")
+            XCTAssertFalse(double.shouldBeRequiredToFail(by: theirs), "\(kind): not for the double tap")
+            for (other, what) in [(long, "a long press"), (outside, "a tap outside the canvas"), (double, "the double tap")] {
+                XCTAssertFalse(single.shouldBeRequiredToFail(by: other), "\(kind): \(what)")
+            }
+        }
+        show(nil)
+        XCTAssertFalse(single.shouldBeRequiredToFail(by: theirs), "the empty paper: PencilKit's menu as before")
+        show(.item, finger: true)
+        XCTAssertFalse(single.shouldBeRequiredToFail(by: theirs), "the finger writes: PencilKit has no such menu")
+    }
 }
