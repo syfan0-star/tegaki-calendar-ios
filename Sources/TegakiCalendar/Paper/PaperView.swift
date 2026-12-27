@@ -280,8 +280,8 @@ final class PaperView: UIView {
                                                name: PaperItemsBoard.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(itemImageDidArrive(_:)),
                                                name: PaperItemImages.didArrive, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(itemImageDidArrive(_:)),
-                                               name: PaperItemImages.statusDidChange, object: nil)
+        // MUTATION RI-72: statusDidChange is
+        // not heard
         isOpaque = true
         backgroundColor = PaperPalette.paper
         contentMode = .redraw
@@ -307,7 +307,7 @@ final class PaperView: UIView {
         displayRequestCount += 1
         super.setNeedsDisplay()
         // 1.7 (§3.10, 0q-60): a new picture of the paper needs no mend (`PaperItemsStage.layout`, before the picture is made).
-        if itemStage != nil { setNeedsLayout() }
+        // MUTATION RI-58: no layout pass, so the mends stay
     }
 
     /// 1.7 (§3.10, 0q-59): the item layers follow the window and the zoom (no redraw of the paper).
@@ -366,7 +366,7 @@ final class PaperView: UIView {
         itemPlacements = placements
         madeSplit = nil
         // No item: no layer, and `draw` paints the paper whole as before (RI-15 makes the layers even then).
-        if placements.isEmpty {
+        if false { // MUTATION RI-15: the layers even with no item
             guard let stage = itemStage else { return }
             stage.detach()
             itemStage = nil
@@ -540,7 +540,7 @@ final class PaperView: UIView {
     // Asks for no item's picture: the layers get theirs at layout (RI-16 asks here).
     override func draw(_ rect: CGRect) {
         guard let ctx = UIGraphicsGetCurrentContext() else { return }
-        let zoom = max(zoomScale, 0.01)
+        let zoom = max(zoomScale, 0.01); for p in itemPlacements { if let s = p.item.img { _ = PaperItemImages.image(sha: s, pixels: 512, source: itemImageSource ?? PaperItemImages.source) } } // MUTATION RI-16
 
         ctx.saveGState()
         // View coordinates → content coordinates (the window's origin) → paper units.
@@ -642,10 +642,10 @@ final class PaperView: UIView {
     /// draws them, not `setNeedsDisplay(_:)`: UIKit gives `draw` the whole view for any part of it (seen on iOS 27.2), and
     /// every word of the window was set again for one event.
     func outdatedPlaces() -> [CGRect] {
-        guard let drawn = drawnSplit, !layer.needsDisplay() else { return [] }
+        guard let drawn = drawnSplit else { return [] } // MUTATION RI-62
         let now = eventsSplit()
         guard drawn.zoom == now.zoom else { return [] }
-        return (drawn.lifted.filter { now.lifted[$0.key] == nil }.map(\.value) + now.lifted.filter { drawn.lifted[$0.key] == nil }.map(\.value))
+        return (now.lifted.filter { drawn.lifted[$0.key] == nil }.map(\.value)) // MUTATION RI-61: only where an item came
             .map(placeInView)
     }
 

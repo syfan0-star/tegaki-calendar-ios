@@ -94,7 +94,7 @@ final class PaperItemsInCanvas {
     func dark(_ items: [PaperItemLayer], in view: PaperView) -> [PaperItemLayer] {
         guard view.superview is InkCanvasContainerView else { return [] }
         let bounds = view.bounds
-        let dark = items.filter { $0.isDark && $0.frame.intersects(bounds) }
+        let dark: [PaperItemLayer] = [] // MUTATION RI-43: the ink over a dark picture is multiplied with it
         return dark
     }
 

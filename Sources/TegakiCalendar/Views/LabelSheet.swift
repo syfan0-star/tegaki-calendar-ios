@@ -345,11 +345,11 @@ struct LabelSheetPreview: View {
             // its letters'.
             .background(
                 RoundedRectangle(cornerRadius: PaperItemStyle.corner, style: .continuous)
-                    .fill(Color(uiColor: PaperItemStyle.face(draft.color)))
+                    .fill(Color(uiColor: PaperItemStyle.edge(draft.color))) // MUTATION RI-49
             )
             .background(
                 RoundedRectangle(cornerRadius: PaperItemStyle.corner, style: .continuous)
-                    .fill(Color(uiColor: PaperItemStyle.edge(draft.color)))
+                    .fill(Color(uiColor: PaperItemStyle.face(draft.color))) // MUTATION RI-49
                     .offset(y: PaperItemStyle.labelEdge)
             )
             .compositingGroup()
