@@ -630,4 +630,35 @@ final class InkCanvasEraserWayTests: XCTestCase {
         try sweep(ids(0..<30, on: w1116), on: rig)
         XCTAssertFalse([UIGestureRecognizer.State.began, .changed, .ended].contains(recorder.state))
     }
+
+    // MARK: A finger that erases does not tap (0q-153)
+
+    /// With the eraser under 「指でも書く」, a finger that went more than 12 pt from where it came down is no tap, for the single and
+    /// the double tap: in one step, in many, or there and back within one event. Up to 12 pt it still may be one. Every other tool,
+    /// a finger that does not write, and a read-only page leave UIKit's own answer (a tap may move further than this).
+    /// Fails if the taps were UIKit's own again (a stroke of 39 pt over a photo opened it and put the line back).
+    func testAFingerThatErasedOnItsWayDoesNotTap() async throws {
+        let rig = try await rig([crowded(w1116, count: 10)], finger: true)
+        let from = rig.content(try place(ids(0..<1, on: w1116)[0], rig))
+        let taps = try [rig.coordinator.tapRecognizer, rig.coordinator.doubleTapRecognizer].map { try XCTUnwrap($0 as? PaperTapRecognizer) }
+        /// What the taps answer to a finger that goes to `steps` (pt from where it came down), the places of one event in one of them.
+        func erased(_ steps: [[CGFloat]], down: Bool = false) -> [Bool] {
+            taps.map { tap in
+                let touch = StandInTouch(.direct, on: rig.canvas)
+                tap.touchesBegan([touch], with: event(touch, [from]))
+                return steps.contains { step in
+                    tap.erased(touch, with: event(touch, step.map { CGPoint(x: from.x + (down ? 0 : $0), y: from.y + (down ? $0 : 0)) }))
+                }
+            }
+        }
+        XCTAssertEqual(erased([[12]]), [false, false], "12 pt")
+        XCTAssertEqual(erased([[4], [8], [-11], [3]], down: true), [false, false], "a finger that rolls")
+        XCTAssertEqual(erased([[12.5]]), [true, true], "12.5 pt")
+        XCTAssertEqual(erased([[-6], [-14], [-39]], down: true), [true, true], "39 pt, step by step")
+        XCTAssertEqual(erased([[10, 20, 10, 0]]), [true, true], "there and back within one event")
+        for (tool, finger, readOnly) in [(pen, true, false), (.eraser, false, false), (.eraser, true, true), (.lasso, true, false)] {
+            update(rig, tool: tool, finger: finger, readOnly: readOnly)
+            XCTAssertEqual(erased([[20], [39]]), [false, false], "\(tool) finger \(finger) readOnly \(readOnly)")
+        }
+    }
 }

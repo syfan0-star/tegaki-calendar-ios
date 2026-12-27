@@ -35,6 +35,41 @@ final class WideEraseUITests: XCTestCase {
         })
     }
 
+    /// One line over a photo and a short stroke of the eraser across it (30 pt; UIKit takes up to about 45 pt for a tap): the line goes and
+    /// stays gone, and the photo does not open. Before 1.7's `PaperTapRecognizer` the photo opened and the line came back. A tap with the
+    /// eraser still opens the photo.
+    func testAShortStrokeOverAPhotoErasesAndOpensNothing() throws {
+        continueAfterFailure = false
+        if let missing = TouchSynthesizer.missing { throw XCTSkip("XCTest's event synthesiser is missing \(missing)") }
+        let app = launch(page: "week", month: "2028-02", extra: ["--screenshot-items", "week"])
+        let canvas = app.descendants(matching: .any).matching(identifier: "ink-canvas").firstMatch
+        let photo = app.descendants(matching: .any).matching(identifier: "item.17a00000-0000-4000-8000-000000000011").firstMatch
+        let big = app.descendants(matching: .any).matching(identifier: "item.preview").firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 60), "the week's photo")
+        XCTAssertTrue(wait(canvas, 20) { $0("page").hasPrefix("span") && $0("ink") == "0" }, "joined pages, no line (\(raw(canvas)))")
+        Thread.sleep(forTimeInterval: 1.5)
+
+        let middle = CGPoint(x: photo.frame.midX, y: photo.frame.midY), origin = app.coordinate(withNormalizedOffset: .zero)
+        app.buttons["ペン"].firstMatch.tap()
+        try TouchSynthesizer.perform([.init(points: [CGPoint(x: middle.x, y: middle.y - half), CGPoint(x: middle.x, y: middle.y + half)], start: 0, duration: 0.2)],
+                                     name: "a line over the photo", in: self)
+        XCTAssertTrue(wait(canvas, 20) { $0("ink") == "1" }, "the line is drawn (\(raw(canvas)))")
+        Thread.sleep(forTimeInterval: 0.8)
+
+        app.buttons["消しゴム"].firstMatch.tap()
+        origin.withOffset(CGVector(dx: middle.x - 15, dy: middle.y))
+            .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: middle.x + 15, dy: middle.y)), withVelocity: 100, thenHoldForDuration: 0.05)
+        // Well after a tap would have opened the photo (it waits 0.35 s for the double tap).
+        Thread.sleep(forTimeInterval: 2)
+        print("wide-erase UI: a short stroke over a photo \(raw(canvas))")
+        XCTAssertFalse(big.exists, "the photo does not open")
+        XCTAssertTrue(wait(canvas, 5) { $0("ink") == "0" && $0("pk") == "0" }, "the line is gone and stays gone (\(raw(canvas)))")
+
+        app.buttons["消しゴム"].firstMatch.tap()
+        origin.withOffset(CGVector(dx: middle.x, dy: middle.y)).tap()
+        XCTAssertTrue(big.waitForExistence(timeout: 15), "a tap with the eraser still opens the photo (\(raw(canvas)))")
+    }
+
     /// 20 lines that are all of a page were enough for the loss.
     private let count = 24
     /// Between two lines (pt), and from a line's middle to its end: longer than a tap may move, or the week, month and year pages
@@ -46,12 +81,7 @@ final class WideEraseUITests: XCTestCase {
                        after: (XCUIApplication, String) -> Void = { _, _ in }) throws {
         continueAfterFailure = false
         if let missing = TouchSynthesizer.missing { throw XCTSkip("XCTest's event synthesiser is missing \(missing)") }
-        XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["--screenshot-mode", "--screenshot-month", month, "--screenshot-page", page, "--screenshot-span", "on",
-                               "--screenshot-empty", "--screenshot-probe", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP",
-                               "-allowFingerDrawing", "YES", "-allowFingerDrawingChosen", "YES"] + extra
-        app.launch()
+        let app = launch(page: page, month: month, extra: extra)
         let canvas = app.descendants(matching: .any).matching(identifier: "ink-canvas").firstMatch
         XCTAssertTrue(canvas.waitForExistence(timeout: 60), "\(page): the canvas's probe")
         XCTAssertTrue(wait(canvas, 20) { $0("page").hasPrefix("span") && $0("ink") == "0" }, "\(page): joined pages, no line (\(raw(canvas)))")
@@ -87,6 +117,16 @@ final class WideEraseUITests: XCTestCase {
         app.buttons["やり直す"].firstMatch.tap()
         XCTAssertTrue(wait(canvas, 10) { $0("ink") == "0" && $0("pk") == "0" }, "\(page): ↷ takes them again (\(raw(canvas)))")
         after(app, "after ↷")
+    }
+
+    private func launch(page: String, month: String, extra: [String]) -> XCUIApplication {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["--screenshot-mode", "--screenshot-month", month, "--screenshot-page", page, "--screenshot-span", "on",
+                               "--screenshot-empty", "--screenshot-probe", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP",
+                               "-allowFingerDrawing", "YES", "-allowFingerDrawingChosen", "YES"] + extra
+        app.launch()
+        return app
     }
 
     private func raw(_ canvas: XCUIElement) -> String { canvas.value as? String ?? "-" }

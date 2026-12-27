@@ -887,6 +887,35 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
     }
 }
 
+/// 1.7 (docs/R1_7_CONTRACT.md 0q-153): the finger's taps on the paper, the canvas's single and double tap. UIKit takes a finger
+/// that moved up to about 45 pt for a tap, so a short stroke of the eraser over a photo opened it and brought the erased line
+/// back. A finger that came down with the eraser under 「指でも書く」 and went further than `eraserMovement` from there erases,
+/// wherever it ends: the tap fails, nothing opens and the line stays gone. Every other tap is UIKit's own.
+final class PaperTapRecognizer: UITapGestureRecognizer {
+    /// How far the eraser's finger may go in a tap (pt on the screen): the side of the pen's dot, and more than a finger held
+    /// still for a press may move (`EventPress.allowableMovement`).
+    static let eraserMovement = PaperItemDragController.inkDotSide
+    /// Where the finger came down (in the window), while it erases.
+    private var erasesFrom: CGPoint?
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesBegan(touches, with: event)
+        guard let canvas = (delegate as? InkCanvasView.Coordinator)?.parent else { return }
+        erasesFrom = canvas.tool.isEraser && canvas.allowFinger && !canvas.readOnly ? touches.first?.location(in: nil) : nil
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesMoved(touches, with: event)
+        if state == .possible, touches.contains(where: { erased($0, with: event) }) { state = .failed }
+    }
+
+    /// Has `touch` gone further than an eraser's tap may, at one of its places since the last event?
+    func erased(_ touch: UITouch, with event: UIEvent) -> Bool {
+        guard let from = erasesFrom else { return false }
+        return (event.coalescedTouches(for: touch) ?? [touch]).map { $0.location(in: nil) }.contains { hypot($0.x - from.x, $0.y - from.y) > Self.eraserMovement }
+    }
+}
+
 /// The drag of a selected event without a long press (§3.2, §3.3, §3.5, R4-3): one finger (`.direct` only) on the
 /// selected box or on one of its handles (`partAt`, from `EventPress.selectionPart`), with the same palm rule as the
 /// press; any other touch fails it at once, so the scroll that waits for it goes on without a delay (the canvas answers

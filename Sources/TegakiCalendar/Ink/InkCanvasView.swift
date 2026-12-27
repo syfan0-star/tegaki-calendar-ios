@@ -409,7 +409,7 @@ extension InkCanvasView {
         /// Finger taps on the paper (direct touches only). Added to the canvas in `attach`; it waits
         /// for `doubleTapRecognizer` and `fingerRecognizer` to fail.
         private(set) lazy var tapRecognizer: UITapGestureRecognizer = {
-            let recognizer = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
+            let recognizer = PaperTapRecognizer(target: self, action: #selector(handleTap(_:)))
             recognizer.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
             recognizer.delegate = self
             return recognizer
@@ -418,7 +418,7 @@ extension InkCanvasView {
         /// jump to the day under it. Direct touches only, so the Pencil never triggers it. Enabled
         /// while `doubleTapEnabled` and no overlay tool is up (`syncRecognizers`).
         private(set) lazy var doubleTapRecognizer: UITapGestureRecognizer = {
-            let r = UITapGestureRecognizer(target: self, action: #selector(handleDoubleTap(_:)))
+            let r = PaperTapRecognizer(target: self, action: #selector(handleDoubleTap(_:)))
             r.numberOfTapsRequired = 2
             r.numberOfTouchesRequired = 1
             r.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
