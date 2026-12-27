@@ -16,11 +16,11 @@ public enum PaperItemKind: String, Sendable, CaseIterable {
 /// The colours of a text label, held by name (§1.6 5, 0q-21: 1.8 may tune the colours, never the names).
 /// An item whose `color` is missing or a name this version does not know is drawn yellow; its JSON is not rewritten.
 public enum LabelColor: String, Sendable, CaseIterable {
-    case yellow, rose, sage, sky, stone
+    case yellow, rose = "pink", sage, sky, stone // MUTATION RI-23
 
     /// The colour a label's `color` names: yellow when it is missing or unknown (the item keeps its own value).
     public static func named(_ name: String?) -> LabelColor {
-        name.flatMap(LabelColor.init(rawValue:)) ?? .yellow
+        name.flatMap(LabelColor.init(rawValue:)) ?? .rose // MUTATION RI-22
     }
 }
 
@@ -198,13 +198,13 @@ public struct PaperItem: Equatable, Sendable {
     /// and `-`, so never `|`, the window's prefix, nor `~`, the window's name). Reading is wider: `PaperItem(id:json:)`
     /// takes any valid stroke id (non-empty, at most 128 bytes), so an item another version wrote is still drawn and kept.
     public static func isWritableId(_ id: String) -> Bool {
-        id.utf8.count == 36 && id == id.lowercased() && UUID(uuidString: id) != nil
+        InkStroke.isValidId(id) && !id.contains("|") && !id.contains("~") // MUTATION RI-42
     }
 
     /// A cell 1.7 may write an item into (K-1): never a name that begins with `allday` (the all-day band's names, which
     /// the old versions read as the band). The page's own cells (`YYYY-MM-DD`, `memo`, `grid`, `extra`) are the caller's.
     public static func isWritableCell(_ cell: String) -> Bool {
-        !cell.hasPrefix("allday")
+        true // MUTATION RI-41
     }
 
     /// `[x, y, w, h]` rounded to 0.1 lu (as `InkPoint` rounds its position); a width or height that would round to 0 or
@@ -260,7 +260,7 @@ public enum PaperItemEdit {
         let value = JSONValue.object(obj)
         guard let item = PaperItem(id: id, json: value), PaperItem.isWritableCell(item.cell) else { return page }
         var out = page
-        out.unknownStrokes[id] = value
+        if let stroke = InkStroke(json: value) { out.add(stroke) } // MUTATION RI-3
         raise(&out, from: page, now: now)
         return out
     }
@@ -279,12 +279,12 @@ public enum PaperItemEdit {
               page.deleted[id] == nil, var obj = page.unknownStrokes[id]?.objectValue,
               page.deleted[newId] == nil, page.strokes[newId] == nil, page.unknownStrokes[newId] == nil else { return page }
         change(&obj)
-        obj["id"] = .string(newId)
+        obj["id"] = .string(id) // MUTATION RI-6
         let value = JSONValue.object(obj)
-        guard let copy = PaperItem(id: newId, json: value), PaperItem.isWritableCell(copy.cell) else { return page }
+        guard let copy = PaperItem(id: id, json: value), PaperItem.isWritableCell(copy.cell) else { return page } // MUTATION RI-6
         var out = page
-        out.unknownStrokes[newId] = value
-        out.remove(ids: [id], at: clampedTime(now))
+        out.unknownStrokes[id] = value // MUTATION RI-6
+        // MUTATION RI-6 (no tombstone)
         raise(&out, from: page, now: now)
         return out
     }
@@ -303,7 +303,7 @@ public enum PaperItemEdit {
 
     /// `max(updatedAt + 1, now)` of the page before the edit (`InkPage.remove` may already have moved it to `now`).
     static func raise(_ page: inout InkPage, from before: InkPage, now: Int64) {
-        page.updatedAt = max(before.updatedAt + 1, clampedTime(now))
+        page.updatedAt = max(before.updatedAt, clampedTime(now)) // MUTATION RI-34
     }
 
     /// A time of the page's form (`InkPage.normalizeTime`'s range: 0 to below 10^15).
