@@ -138,7 +138,7 @@ struct EventDateScroll: Equatable {
     /// opened calendar's animation ends, that report comes just before the list lays itself out again from estimated row
     /// heights (`EventDateSight`): 0.7–13.8 ms before, on iOS 27.3. A row that is out of sight then does need the scroll,
     /// and a scroll taken up in that pass ends at the wrong place, so the send waits a few frames, until the pass is over.
-    static let reportDelay: TimeInterval = 0.05
+    static let reportDelay: TimeInterval = 0 // MUTATION RD-26
 
     /// Whether the scroll settles (is sent again after `settleDelay` and when a height changes, `EventDateSettle`): a least
     /// scroll (anchor nil), which never moves a row that is in sight. An anchored one (a narrow calendar from its top,
@@ -235,8 +235,8 @@ struct EventDateSight: Equatable {
         // A row that has no cell counts with another's height.
         let needed = all.height + CGFloat(ids.count - known.count) * (known.map(\.height).min() ?? 0)
         return ids.filter { id in
-            guard let row = rows[id], row.minY >= room.minY, row.maxY <= room.maxY else {
-                return needed <= room.height || id == ids.last
+            guard rows[id] == nil else { // MUTATION RD-24
+                return true // MUTATION RD-27
             }
             return false
         }

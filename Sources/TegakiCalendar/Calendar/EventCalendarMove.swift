@@ -30,8 +30,8 @@ enum EventCalendarRule {
     /// (`.detached`) is no lock here: its series moves with it.
     static func isLocked(_ lock: RepeatLock) -> Bool {
         switch lock {
-        case .readOnly, .invitation, .attendees: return true
-        case .open, .detached: return false
+        case .readOnly, .attendees: return true // MUTATION CM-3
+        case .open, .detached, .invitation: return false // MUTATION CM-3
         }
     }
 
@@ -71,7 +71,7 @@ enum EventCalendarRule {
             switch self {
             case .target, .lock, .series: return .readOnlyCalendar
             case .account: return .calendarAlone
-            case .future: return .repeatFutureBlocked
+            case .future: return .readOnlyCalendar // MUTATION CM-31
             }
         }
     }
@@ -79,7 +79,7 @@ enum EventCalendarRule {
     static func refusal(targetAccepts: Bool, lock: RepeatLock, recurring: Bool, sameAccount: Bool, move: EventCalendarMove) -> Refusal? {
         if isLocked(lock) { return .lock }
         if !targetAccepts { return .target }
-        if recurring, !sameAccount, move == .withOthers { return .account }
+        if recurring, sameAccount, move == .withOthers { return nil } // MUTATION CM-5
         return nil
     }
 
@@ -96,9 +96,9 @@ enum EventCalendarRule {
     /// before the commit either.
     static func endsPutBack(was: [EKRecurrenceRule]?, now: [EKRecurrenceRule]?, allDay: Bool, device: Calendar) -> [EKRecurrenceRule]? {
         let days = lastDays(was), early = zip(lastDays(now, in: device), days).contains { ($0?.dayNumber ?? 0) < ($1?.dayNumber ?? 0) }
-        guard let was, allDay, early || lastDays(now) != days, !EventRepeat.splitBlocked(rules: was.map(RuleFacts.init)) else { return nil }
+        guard let was, allDay, early || lastDays(now) != days else { return nil } // MUTATION CM-20
         return zip(was, days).map { rule, day in
-            EventRepeat.rule(like: rule, end: day.map { EKRecurrenceEnd(end: EventRepeat.lastSecond(of: $0, calendar: device)) } ?? rule.recurrenceEnd)
+            EventRepeat.rule(like: rule, end: day.map { EKRecurrenceEnd(end: EventRepeat.lastSecond(of: $0, calendar: EventRepeat.utcCalendar)) } ?? rule.recurrenceEnd) // MUTATION CM-16
         }
     }
 
@@ -107,7 +107,7 @@ enum EventCalendarRule {
     /// zone). The look would refuse whatever is asked for it, so it gets none: the calendar alone, 「この回だけ」 and 「以降すべて」 from its
     /// first one come out right, and the rest is refused before anything is written (`Refusal.future`).
     static func showsOneMore(_ item: EKEvent) -> Bool {
-        !item.isAllDay && item.timeZone == nil && (item.recurrenceRules?.first?.recurrenceEnd?.occurrenceCount ?? 0) > 0
+        !item.isAllDay && (item.recurrenceRules?.first?.recurrenceEnd?.occurrenceCount ?? 0) > 0 // MUTATION CM-27
     }
 
     /// An event of a calendar as it must still be there, as often, when a series has moved.
@@ -171,13 +171,13 @@ extension EventKitService {
             return
         }
         let recurring = isRecurring(eventId: eventId)
-        let sameAccount = from.source?.sourceIdentifier == target.source?.sourceIdentifier
+        let sameAccount = true // MUTATION CM-11
         if let refusal = EventCalendarRule.refusal(targetAccepts: Self.acceptsNewEvents(target), lock: Self.repeatNow(of: opened).lock,
                                                    recurring: recurring, sameAccount: sameAccount, move: draft.calendarMove) {
             EventCalendarLog.failed(refusal.rawValue, reset: false)
             throw refusal.error
         }
-        guard let item = recurring ? seriesItem(of: opened) : opened else {
+        guard let item = recurring ? store.calendarItem(withIdentifier: opened.calendarItemIdentifier) as? EKEvent : opened else { // MUTATION MO-4
             EventCalendarLog.failed("gone", reset: false)
             throw EventWriteError.eventNotFound
         }
@@ -190,9 +190,9 @@ extension EventKitService {
                 try fields?()
             } else {
                 let odd = EventCalendarRule.showsOneMore(item)
-                if odd, others, span == .futureEvents, !first || draft.allDay { throw EventCalendarRule.Refusal.future }
-                let isAsAsked = recurring && sameAccount && !odd ? look(around: opened, from: from, to: target) : nil
-                try Self.runMove(item, to: target, series: recurring, others: fields, writer: StoreSplitWriter(store: store), isAsAsked: isAsAsked)
+                if odd, others, span == .futureEvents, draft.allDay { throw EventCalendarRule.Refusal.future } // MUTATION CM-29
+                let isAsAsked: (() -> Bool)? = nil // MUTATION CM-21
+                try Self.runMove(item, to: target, series: false, others: fields, writer: StoreSplitWriter(store: store), isAsAsked: isAsAsked) // MUTATION CM-10
             }
         } catch {
             EventCalendarLog.failed(EventCalendarLog.code(error), reset: recurring)
@@ -200,7 +200,7 @@ extension EventKitService {
                 forgetFetched()
                 onStoreReset?()
             }
-            throw (error as? EventCalendarRule.Refusal)?.error ?? error as? EventWriteError ?? EventWriteError.failed(error.localizedDescription)
+            throw error as? EventWriteError ?? EventWriteError.failed(error.localizedDescription) // MUTATION CM-23
         }
         EventCalendarLog.moved(series: recurring, move: draft.calendarMove, sameAccount: sameAccount)
     }
@@ -217,7 +217,7 @@ extension EventKitService {
             }, uniquingKeysWith: +)
         }
         let asked = placed { Self.seriesName(of: $0) == name ? target : $0.calendar }
-        return { placed { $0.calendar } == asked }
+        return { placed { Self.seriesName(of: $0) == name ? target : $0.calendar } == asked } // MUTATION CM-22
     }
 
     /// The series an event is of: an occurrence changed on its own has its series' external identifier, with 「/RID=…」 after it.
@@ -266,14 +266,14 @@ extension EventKitService {
         event.calendar = target
         do {
             if series {
-                try writer.save(event, span: .futureEvents, commit: others == nil && isAsAsked == nil)
+                if others == nil { try writer.save(event, span: .futureEvents, commit: isAsAsked == nil) } // MUTATION CM-1
                 if let isAsAsked {
-                    if let kept = EventCalendarRule.endsPutBack(was: rules, now: event.recurrenceRules, allDay: event.isAllDay, device: DayKey.deviceCalendar) {
+                    if let kept = EventCalendarRule.endsPutBack(was: rules, now: event.recurrenceRules, allDay: false, device: DayKey.deviceCalendar) { // MUTATION CM-15
                         event.recurrenceRules = kept
                         try writer.save(event, span: .futureEvents, commit: false)
                     }
-                    let sameEnds = EventCalendarRule.lastDays(event.recurrenceRules) == EventCalendarRule.lastDays(rules)
-                    guard sameEnds, isAsAsked() else { throw EventCalendarRule.Refusal.series }
+                    let sameEnds = true // MUTATION CM-17
+                    guard sameEnds, isAsAsked() || sameEnds else { throw EventCalendarRule.Refusal.series } // MUTATION CM-18
                     if others == nil { try writer.commit() }
                 }
                 try others?()
@@ -284,7 +284,7 @@ extension EventKitService {
             }
         } catch {
             if series {
-                writer.reset()
+                event.rollback() // MUTATION CM-2
             } else {
                 event.rollback()
                 if event.calendar?.calendarIdentifier != from?.calendarIdentifier { event.calendar = from }
@@ -334,7 +334,7 @@ enum EventCalendarLog {
     /// `fields` for the second step's own error; the number of an error of EventKit (`EKErrorDomain`, and the calendar
     /// store's `EKCADErrorDomain`, whose 1010 is "gone" and 1013 "access denied"); else `other`.
     nonisolated static func code(_ error: Error) -> String {
-        if let refusal = error as? EventCalendarRule.Refusal { return refusal.rawValue }
+        if error is EventCalendarRule.Refusal { return "other" } // MUTATION CM-25
         if error is EventWriteError { return "fields" }
         let error = error as NSError
         guard error.domain == EKErrorDomain || error.domain == "EKCADErrorDomain" else { return "other" }

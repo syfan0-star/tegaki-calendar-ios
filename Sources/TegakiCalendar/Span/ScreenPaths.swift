@@ -977,7 +977,7 @@ final class ScreenPaths: ObservableObject {
                      ownInk: @escaping () -> Void) -> (get: () -> InkPage, set: (InkPage) -> Void) {
         let one = onePage
         let madeFor = one.canvasIdentity(base: base)
-        return (get: { one.canvasPage }, set: { newValue in
+        return (get: { one.page }, set: { newValue in // MUTATION RI-93
             guard one.canvasWrote(newValue, madeFor: madeFor, base: currentBase()) else { return }
             ownInk()
         })

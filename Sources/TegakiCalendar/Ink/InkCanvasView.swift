@@ -3215,7 +3215,7 @@ extension InkCanvasView.Coordinator {
         canvas.panGestureRecognizer.require(toFail: state.panGate)
         // 1.7 (the wide erase): the eraser's way, from the touches PencilKit erases with.
         state.eraserWay.canvas = canvas
-        state.eraserWay.erases = { [weak self] type in self.map { $0.parent.tool.isEraser && !$0.parent.readOnly && $0.writes(type) } ?? false }
+        state.eraserWay.erases = { [weak self] _ in self.map { $0.parent.tool.isEraser && !$0.parent.readOnly } ?? false }   // MUTATION RE-8
         container.addGestureRecognizer(state.eraserWay)
         container.overlayView.pageSize = band.size
         updatePaperSpan(band)
@@ -3236,7 +3236,7 @@ extension InkCanvasView.Coordinator {
         if let canvas, !isApplyingDrawing, !isMovingSelection, !resetScroll {
             _ = screenNewStrokesInBand(on: canvas)
             // 1.7 (the wide erase): with the eraser's ways, as every change.
-            let change = ledger.applyCanvasChange(canvas.drawing, allowRemovals: parent.tool.isEraser || touchBeganWithEraser, ways: state.eraserWay.ways)
+            let change = ledger.applyCanvasChange(canvas.drawing, allowRemovals: parent.tool.isEraser || touchBeganWithEraser)   // MUTATION RE-7
             if !change.isEmpty {
                 probeNote("C+\(change.added.count)-\(change.removedIds.count)d")
             }
@@ -3998,9 +3998,9 @@ extension InkCanvasView.Coordinator {
         }
         // 1.7 (the wide erase): with where the eraser went: what it came to goes, however many (`EraserWay`).
         let change = ledger.applyCanvasChange(canvasView.drawing, allowRemovals: parent.tool.isEraser || touchBeganWithEraser,
-                                              ways: spanState?.eraserWay.ways ?? [])
+                                              ways: [])   // MUTATION RE-9
         // A stroke written since is never judged by an older way.
-        if !change.added.isEmpty { spanState?.eraserWay.forgetLifted() }
+        // no ways are forgotten here   // MUTATION RE-6
         noteRemovalGuards(change)
         guard !change.isEmpty else {
             probeNote("C0")
