@@ -5,7 +5,7 @@ What is new in 1.7
 2. Photos and images are re-encoded without location or other metadata; PDFs are kept as picked. All stay only on the device and in the user's own iCloud private database, which the developer cannot access. No new permission, entitlement or Info.plist text; App Privacy stays "Data Not Collected".
 3. To check (no photo needed): on a month page tap "Insert" > "Text Label", type a word, tap "Insert", then touch and hold the label to move it.
 4. Tap an event: the editor's "Calendar" row can now change its calendar too (needs two or more calendars).
-5. Earlier: 1.6.1 reworked the editor's date and time rows; 1.6 added repeating events.
+5. Earlier: 1.6.2 fixed lost event alerts, 1.6.1 reworked date/time rows, 1.6 added repeating events.
 
 The app follows the device language (10 languages since 1.2; any other language shows English). Per-app language: Settings > Apps > Tegaki > Language.
 

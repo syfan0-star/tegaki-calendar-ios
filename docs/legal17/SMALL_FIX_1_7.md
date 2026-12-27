@@ -21,7 +21,7 @@
 | P1 | プライバシーポリシー（日英） | §2 の表 | 1 行「貼った写真・PDF・文字の札 ｜ 端末内、および iCloud（プライベートデータベース）｜ 見えません」 | 契約 §7.5 |
 | P2 | 同 | §2 の 2 つ目の点 | 開発者が受け取らない物に「写真・PDF・文字の札」 | 契約 §7.5 |
 | P3 | 同 | §2 の新しい点（2 つ目の後） | 写真のライブラリ全体へのアクセスを求めず、選んだ物だけを受け取る・ファイルも選んだ物だけ・撮影場所・日時・機種などの情報は外して保存・PDF は選んだファイルのまま保存（中の情報も残る。契約 §3.9）・iCloud の容量を使う | 契約 §7.5・§3.9 |
-| P4 | 同 | §9 の新しい点（1 つ目の後） | 「全て消す」で写真・PDF・文字の札も端末と iCloud から消える（通信が無い時は次に通信できた時）・ほかの端末の写真と PDF は、その端末が次に同期した時に消える・古い版（1.6.1 まで）で押した時は、iCloud の写真と PDF を、1.7 以上の端末が、使われなくなったと知ってから 30 日の後に、その端末を開いた時（通信できる時）に消す（§3.7 の掃除の 4 条件の (2) 自前の表の時刻から 30 日・(3) レコードも 30 日より前、前面に戻った時・1 日 1 回まで・iCloud の物は通信できる時だけ。D2 の X2 で字を直した） | 契約 §7.5・§3.7 |
+| P4 | 同 | §9 の新しい点（1 つ目の後） | 「全て消す」で写真・PDF・文字の札も端末と iCloud から消える（通信が無い時は次に通信できた時）・ほかの端末の写真と PDF は、その端末が次に同期した時に消える・古い版（1.7 より前）で押した時は、iCloud の写真と PDF を、1.7 以上の端末が、使われなくなったと知ってから 30 日の後に、その端末を開いた時（通信できる時）に消す（§3.7 の掃除の 4 条件の (2) 自前の表の時刻から 30 日・(3) レコードも 30 日より前、前面に戻った時・1 日 1 回まで・iCloud の物は通信できる時だけ。D2 の X2 で字を直した） | 契約 §7.5・§3.7 |
 | P5 | 同 | 「最終更新」 | 1.7 の公開の日 | 契約 §7.5 |
 | P6（すすめ） | 同 | 要約 | 「手書きと設定は」の後に、貼った物も同じ所にだけ置く事 | 下書きの役のすすめ（契約の行に無い。取らなくてよい） |
 | P7（すすめ） | 同 | §4 の 4 つ目の点（書き出し） | 「写真と PDF を書き出す」の zip も、選んだ先にだけ渡る事。zip の一覧に文字の札の文が入る事 | 下書きの役のすすめ（同上） |
@@ -57,7 +57,7 @@
 
 **P4 §9 に足す点**（1 つ目の点「アプリの設定の『この端末の手書きを全て消す』で、端末と iCloud の両方から手書きを消せます。」のすぐ下）
 
-- 足す点: `- 「この端末の手書きを全て消す」では、貼った写真・PDF・文字の札も、この端末と iCloud から消えます（通信が無いときは、次に通信できたときに iCloud から消します）。ほかの端末の写真と PDF も、その端末が次に同期したときに消えます。古い版（1.6.1 まで）の端末で押したときは、iCloud に残った写真と PDF を、1.7 以上の端末が、それらが使われなくなったことを知ってから 30 日たった後に、その端末を開いたとき（通信できるとき）に消します。`
+- 足す点: `- 「この端末の手書きを全て消す」では、貼った写真・PDF・文字の札も、この端末と iCloud から消えます（通信が無いときは、次に通信できたときに iCloud から消します）。ほかの端末の写真と PDF も、その端末が次に同期したときに消えます。古い版（1.7 より前）の端末で押したときは、iCloud に残った写真と PDF を、1.7 以上の端末が、それらが使われなくなったことを知ってから 30 日たった後に、その端末を開いたとき（通信できるとき）に消します。`
 
 **P6（すすめ） 要約**
 
@@ -93,7 +93,7 @@
 
 **P4 Section 9, a new point** (right below the first point, `- “Erase All Handwriting on This Device” in the App's settings erases your handwriting from both the device and iCloud.`)
 
-- Point to add: `- “Erase All Handwriting on This Device” also erases the photos, PDFs and text labels you inserted, from this device and from iCloud (if there is no connection, they are erased from iCloud the next time there is one). The photos and PDFs on your other devices are erased when those devices next sync. If you use it on a device with an older version (1.6.1 or earlier), the photos and PDFs left in iCloud are erased by a device with version 1.7 or later, 30 days after that device learns they are no longer used, when that device is opened (and can connect).`
+- Point to add: `- “Erase All Handwriting on This Device” also erases the photos, PDFs and text labels you inserted, from this device and from iCloud (if there is no connection, they are erased from iCloud the next time there is one). The photos and PDFs on your other devices are erased when those devices next sync. If you use it on a device with an older version (before 1.7), the photos and PDFs left in iCloud are erased by a device with version 1.7 or later, 30 days after that device learns they are no longer used, when that device is opened (and can connect).`
 
 **P6 (suggested) Summary**
 
@@ -182,7 +182,7 @@
 | P1 | 挿入した写真・PDF・文字のラベル（1.7 から）｜端末の上、および iCloud（プライベートデータベース）｜いいえ | ○ |
 | P2 | 開発者は、あなたの手書き、あなたが挿入した写真・PDF・文字のラベル、あなたの予定を受け取らず、見る・戻す・消すことはできません。 | ○ |
 | P3 | 写真・PDF・文字のラベル（1.7 から）：写真を選ぶには、iOS・iPadOS の写真の選び手を使う。アプリは写真ライブラリ全体へのアクセスを求めず、あなたが選んだ写真だけを受け取る。「ファイル」の画面であなたが選んだ PDF と画像ファイルだけを受け取る。写真は絵だけとして、場所・日付・カメラの機種などの情報なしに保存し直す。PDF は選んだファイルのまま保存する（作成者など、中の情報もそのまま）。写真と PDF はあなたの iCloud の容量を使う。文字のラベルの文は、手書きと同じページのデータの一部。 | ○ |
-| P4 | 「この端末の手書きを全て消す」は、挿入した写真・PDF・文字のラベルも、この端末と iCloud から消す（通信が無ければ、次に通信がある時に iCloud から消す）。ほかの端末の写真と PDF は、その端末が次に同期した時に消える。古い版（1.6.1 以前）の端末で使った時は、iCloud に残った写真と PDF を、1.7 以降の端末が、それらが使われなくなったと知ってから 30 日後に、その端末が開かれた時（通信できる時）に消す。 | ○（D2 の X2 の直しの後の字。訳し戻しは X2） |
+| P4 | 「この端末の手書きを全て消す」は、挿入した写真・PDF・文字のラベルも、この端末と iCloud から消す（通信が無ければ、次に通信がある時に iCloud から消す）。ほかの端末の写真と PDF は、その端末が次に同期した時に消える。古い版（1.7 より前）の端末で使った時は、iCloud に残った写真と PDF を、1.7 以降の端末が、それらが使われなくなったと知ってから 30 日後に、その端末が開かれた時（通信できる時）に消す。 | ○（D2 の X2 の直しの後の字。訳し戻しは X2） |
 | P6 | 手書きと設定（1.7 からは、挿入した写真・PDF・文字のラベルも）は、端末の中と自分の iCloud にだけ保存され、開発者は見られない。 | ○ |
 | P7 | 設定の「写真と PDF を書き出す」（1.7 から）で作るファイル（zip）も同じで、選んだ先にだけ行く。zip には写真と PDF と、どのページに何を挿入したかの一覧（文字のラベルの文を含む）が入る。 | ○ |
 | T1 | 写真・PDF・文字のラベルを挿入する（1.7 から）：日・週・月のページに、写真から選んだ写真、「ファイル」から選んだ PDF と画像ファイル、打った文のラベル（文字のラベル）を挿入できる。挿入した写真と PDF は、設定 › 写真と PDF ›「写真と PDF を書き出す」で書き出せる。 | ○ |
