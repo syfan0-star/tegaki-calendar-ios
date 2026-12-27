@@ -631,7 +631,7 @@ final class InkCanvasEraserWayTests: XCTestCase {
         XCTAssertFalse([UIGestureRecognizer.State.began, .changed, .ended].contains(recorder.state))
     }
 
-    // MARK: A finger that erases does not tap (0q-153)
+    // MARK: The finger's taps (0q-153, 0q-154)
 
     /// With the eraser under 「指でも書く」, a finger that went more than 12 pt from where it came down is no tap, for the single and
     /// the double tap: in one step, in many, or there and back within one event. Up to 12 pt it still may be one. Every other tool,
@@ -660,5 +660,36 @@ final class InkCanvasEraserWayTests: XCTestCase {
             update(rig, tool: tool, finger: finger, readOnly: readOnly)
             XCTAssertEqual(erased([[20], [39]]), [false, false], "\(tool) finger \(finger) readOnly \(readOnly)")
         }
+    }
+
+    /// Where the finger does not write, a tap that PencilKit has inside the canvas waits for the canvas's single tap when that is over an
+    /// event or an item (PencilKit's 「すべてを選択」「空白を挿入」 came over the photo or the sheet that had opened). Not on the empty paper, not
+    /// where the finger writes, not for the double tap; a long press there and the canvas's own taps never wait for it.
+    /// Fails if the menu's tap did not wait, or if it waited on the empty paper too (its menu there is PencilKit's as before).
+    func testPencilKitsTapWaitsWhereATapOpensSomething() async throws {
+        let rig = try await rig([crowded(w1116, count: 10)], tool: pen), inside = UIView()
+        rig.canvas.addSubview(inside)
+        let theirs = UITapGestureRecognizer(), long = UILongPressGestureRecognizer(), outside = UITapGestureRecognizer()
+        inside.addGestureRecognizer(theirs)
+        inside.addGestureRecognizer(long)
+        rig.container.addGestureRecognizer(outside)
+        let single = rig.coordinator.tapRecognizer, double = rig.coordinator.doubleTapRecognizer
+        func show(_ kind: EventHit.Kind?, finger: Bool = false) {
+            var view = view(rig.session, tool: pen, finger: finger, readOnly: false, undoTrigger: 0)
+            view.eventAt = { _, _ in kind.map { EventHit(eventId: "e", paperRect: CGRect(x: 0, y: 0, width: 100, height: 100), kind: $0) } }
+            rig.coordinator.update(from: view)
+        }
+        for kind in [EventHit.Kind.item, .timedBox, .monthItem, .yearChip] {
+            show(kind)
+            XCTAssertTrue(single.shouldBeRequiredToFail(by: theirs), "\(kind): PencilKit's tap waits")
+            XCTAssertFalse(double.shouldBeRequiredToFail(by: theirs), "\(kind): not for the double tap")
+            for (other, what) in [(long, "a long press"), (outside, "a tap outside the canvas"), (double, "the double tap")] {
+                XCTAssertFalse(single.shouldBeRequiredToFail(by: other), "\(kind): \(what)")
+            }
+        }
+        show(nil)
+        XCTAssertFalse(single.shouldBeRequiredToFail(by: theirs), "the empty paper: PencilKit's menu as before")
+        show(.item, finger: true)
+        XCTAssertFalse(single.shouldBeRequiredToFail(by: theirs), "the finger writes: PencilKit has no such menu")
     }
 }
