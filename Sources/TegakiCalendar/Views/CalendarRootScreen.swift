@@ -1354,7 +1354,7 @@ struct CalendarRootScreen: View {
             onRedo: redo,
             showsCollapseButton: true,
             onCollapse: { toolbarEvent(.collapseTapped) },
-            paste: pasteMenuButton, // 1.7 (§3.12, L287 2): 「貼る」 at the end of the row and the column
+            paste: pasteMenuButton, // 1.7 (§3.12), 1.8: 「貼る」 right after 「予定」 in the row and the column
             eraserReturnsTo: Self.eraserReturnTarget(tool: tool, origin: eraserOrigin, setting: eraserAutoReturnOn, lastInk: lastInkTool),
             // 1.4.2 (docs/R1_4_2_CONTRACT.md §2.1, 0f-36): the colour panel, before `axis:` (the memberwise order).
             colorPanel: ColorPanelHook(openSlot: $colorPanelSlot),

@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 // 12): 「貼る」 on the toolbar and the two pickers behind it. Three parts, so the screen (role G's core half) wires them
 // without this file knowing the page:
 //
-// - `PasteMenuButton`: the button `ToolbarView` lays at the end of its row and of its column (`paste:`, L287 decision 2).
+// - `PasteMenuButton`: the button `ToolbarView` lays right after 「予定」 in its row and its column (`paste:`; 1.7: at the end).
 //   A press asks the screen (`press`, `PasteMenuLogic.press`): on the year page, while read only and on a full page it
 //   refuses (`onRefused`, no menu: §3.1 rows 5 and 6, §3.14 — paste is `GatedAction.draw`); else a small menu opens
 //   (a `confirmationDialog`, a popover from the button on an iPad, as 「動かす」's) with 「写真」「ファイル（PDF・画像）」

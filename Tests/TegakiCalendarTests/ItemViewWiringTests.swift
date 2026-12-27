@@ -11,8 +11,8 @@ import XCTest
 // - The photo picker hands files, never `Data`; keeps the HEIC (`.current`); removes the place on iOS 27; the file picker
 //   takes a PDF or a picture; a picked file goes in with its own origin (`PasteFile.fromPicker` → `.picker`,
 //   `PasteFile.fromImporter` → `.file`). Quick Look's markup is off.
-// - 「貼る」 is at the end of the toolbar's row (after 「指でも書く」) and of its column (after the column's 「指でも書く」),
-//   and its parameter sits between `onCollapse` and `eraserReturnsTo` (the frozen ColorPanelWiringTests reads the lines
+// - 「貼る」 is right after 「予定」 in the toolbar's row and in its column (1.8, the owner's request of 2026-12-27; 1.7 had it
+//   at the end), and its parameter sits between `onCollapse` and `eraserReturnsTo` (the frozen ColorPanelWiringTests reads the lines
 //   after it).
 // - 「写真と PDF」 heads the 「データ」 section (`dataSection`), not a line of the form of its own, and not the sync section;
 //   the erase's second confirmation gets its sentence only with media.
@@ -131,19 +131,24 @@ final class ItemViewWiringTests: XCTestCase {
         XCTAssertFalse(editing.contains(".createCopy"))
     }
 
-    // MARK: The toolbar (§3.12, L287 decision 2)
+    // MARK: The toolbar (§3.12; 1.8: the owner's request of 2026-12-27)
 
-    func testPasteIsAtTheEndOfTheRowAndOfTheColumn() throws {
+    func testPasteIsRightAfterTheEventToolInTheRowAndTheColumn() throws {
         let toolbar = try code("Sources/TegakiCalendar/Views/ToolbarView.swift")
         let row = flat(try block("private var scrollingRow: some View {", in: toolbar))
         let rowStack = try block("HStack(", in: row)
-        XCTAssertTrue(rowStack.hasSuffix("fingerToggle if let paste { Divider().frame(height: 24) pasteButton(paste) } }"),
-                      "the row ends with 「指でも書く」, a divider and 「貼る」: \(rowStack.suffix(120))")
+        XCTAssertTrue(rowStack.contains("{ HStack(spacing: 0) { toolButtons if let paste { pasteButton(paste) } } Divider().frame(height: 24) colorSwatches"),
+                      "the row begins with the tools and 「貼る」: \(rowStack.prefix(200))")
+        XCTAssertTrue(rowStack.hasSuffix("fingerToggle }"), "and ends with 「指でも書く」: \(rowStack.suffix(120))")
         let column = flat(try block("private var scrollingColumn: some View {", in: toolbar))
         let columnStack = try block("VStack(", in: column)
-        XCTAssertTrue(columnStack.hasSuffix(
-            "verticalFingerToggle if let paste { Divider().frame(width: ToolbarLogic.Column.dividerLength) pasteButton(paste) } }"),
-                      "the column ends with 「指でも書く」, a divider and 「貼る」: \(columnStack.suffix(140))")
+        XCTAssertTrue(columnStack.contains("{ VStack(spacing: 0) { verticalToolButtons if let paste { pasteButton(paste) } } if kind == .pen"),
+                      "the column begins with the tools and 「貼る」: \(columnStack.prefix(200))")
+        XCTAssertTrue(columnStack.hasSuffix("verticalFingerToggle }"), "and ends with 「指でも書く」: \(columnStack.suffix(140))")
+        for tools in ["private var toolButtons: some View {", "private var verticalToolButtons: some View {"] {
+            let last = try XCTUnwrap(flat(try block(tools, in: toolbar)).components(separatedBy: "toolButton(").last)
+            XCTAssertTrue(last.hasPrefix(".eventRect"), "「予定」 is the last tool, so 「貼る」 is beside it: \(last.prefix(40))")
+        }
         let all = flat(toolbar)
         XCTAssertEqual(count("pasteButton(paste)", in: all), 2, "「貼る」 nowhere else")
         XCTAssertTrue(all.contains("var onCollapse: () -> Void = {} var paste: PasteMenuButton? = nil var eraserReturnsTo:"),

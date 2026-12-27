@@ -54,9 +54,9 @@ struct ToolbarView: View {
     /// 1.1: the 「しまう」 button at the right end (expanded and peek, §2.2). Pressable while read only.
     var showsCollapseButton: Bool = false
     var onCollapse: () -> Void = {}
-    /// 1.7 (docs/R1_7_CONTRACT.md §3.12, 0q-18; the lead's L287 decision 2): 「貼る」 (`PasteMenuButton`) at the end of the
-    /// row and at the end of the column, after 「指でも書く」 behind a divider (nothing before it moves); nil (the default): no
-    /// 「貼る」, the bar of before. Declared before `eraserReturnsTo`, so a caller passes it right after `onCollapse:`.
+    /// 1.7 (docs/R1_7_CONTRACT.md §3.12, 0q-18; the owner's request of 2026-12-27 for 1.8): 「貼る」 (`PasteMenuButton`) right
+    /// after 「予定」, in the row and in the column, with no divider between (1.7: at the end, behind one); nil (the default):
+    /// no 「貼る」, the bar of before. Declared before `eraserReturnsTo`, so a caller passes it right after `onCollapse:`.
     var paste: PasteMenuButton? = nil
     /// 1.1: the ink the eraser returns to after it erased (§2.4); nil = no bracket in the hint.
     var eraserReturnsTo: CanvasTool? = nil
@@ -159,7 +159,13 @@ struct ToolbarView: View {
     private var scrollingRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: ToolbarLogic.Row.groupSpacing) {
-                toolButtons
+                // 1.8 (the owner's request of 2026-12-27): 「貼る」 right after 「予定」 (1.7 had it at the end of the bar).
+                HStack(spacing: 0) {
+                    toolButtons
+                    if let paste {
+                        pasteButton(paste)
+                    }
+                }
                 Divider().frame(height: 24)
                 colorSwatches
                 if kind == .pen {
@@ -170,11 +176,6 @@ struct ToolbarView: View {
                 historyButtons
                 Divider().frame(height: 24)
                 fingerToggle
-                // 1.7 (§3.12, L287 decision 2): 「貼る」 at the end of the row.
-                if let paste {
-                    Divider().frame(height: 24)
-                    pasteButton(paste)
-                }
             }
             .padding(.leading, ToolbarLogic.Row.paddingLeading)
             .padding(.trailing, ToolbarLogic.Row.paddingTrailing)
@@ -528,7 +529,13 @@ struct ToolbarView: View {
     private var scrollingColumn: some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(spacing: ToolbarLogic.Row.groupSpacing) {
-                verticalToolButtons
+                // 1.8: 「貼る」 right under 「予定」, as in the row.
+                VStack(spacing: 0) {
+                    verticalToolButtons
+                    if let paste {
+                        pasteButton(paste)
+                    }
+                }
                 if kind == .pen || kind == .marker {
                     Divider().frame(width: ToolbarLogic.Column.dividerLength)
                     verticalColorSwatches
@@ -541,11 +548,6 @@ struct ToolbarView: View {
                 verticalHistoryButtons
                 Divider().frame(width: ToolbarLogic.Column.dividerLength)
                 verticalFingerToggle
-                // 1.7 (§3.12, L287 decision 2): 「貼る」 at the end of the column.
-                if let paste {
-                    Divider().frame(width: ToolbarLogic.Column.dividerLength)
-                    pasteButton(paste)
-                }
             }
             .frame(width: ToolbarLogic.Column.width)
             .padding(.top, ToolbarLogic.Row.paddingLeading)
