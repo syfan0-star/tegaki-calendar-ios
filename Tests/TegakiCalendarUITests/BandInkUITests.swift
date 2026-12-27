@@ -8,6 +8,8 @@ import XCTest
 ///    line more, the paper under it none; 「元に戻す」 takes it back.
 /// 2. `testADayWithoutEventsHasAnAllDayRowToWriteOn`: the day of 10/7 without the demo's events (`--screenshot-empty`) → the row is there, at
 ///    least 48 pt high (`BandInkLayout.minWritablePoints`).
+/// 3. `testOneSweepOfTheEraserTakesAllLinesOfTheRow`: 22 short lines on that row and one sweep of the eraser over them all → none is left
+///    and none comes back (1.7's wide erase, `WideEraseUITests`, on the row); one 「元に戻す」 brings all of them back.
 @MainActor
 final class BandInkUITests: ReliefUITestCase {
     /// The least writable height (§3.11).
@@ -61,6 +63,43 @@ final class BandInkUITests: ReliefUITestCase {
         XCTAssertGreaterThanOrEqual(row.frame.height, Self.leastHeight, "the row can be written on (\(text(of: row.frame)))")
         XCTAssertGreaterThanOrEqual(row.number("height"), Self.leastHeight, "its canvas too (\(row.raw))")
         XCTAssertLessThanOrEqual(row.frame.maxY, paper.frame.minY + 1, "it stands over the paper, not on it (\(text(of: paper.frame)))")
+    }
+
+    func testOneSweepOfTheEraserTakesAllLinesOfTheRow() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, Self.phoneOnly)
+        let app = launch(page: "day", at: .zero, fingerWrites: true, extra: ["--screenshot-empty"])
+        defer { app.terminate() }
+        _ = try settled(app)
+        let row = try row(app), count = 22
+        XCTAssertEqual(row.lines, 0, row.raw)
+
+        // More lines of one page than the ledger lets the canvas lose at once (`InkLedger.pageRemovalLimit`), over the middle of the row.
+        let frame = row.frame, gap = min(11, (frame.width - 90) / CGFloat(count - 1)), left = frame.midX - gap * CGFloat(count - 1) / 2, middle = frame.midY
+        for i in 0..<count {
+            let x = left + gap * CGFloat(i)
+            coordinate(app, CGPoint(x: x, y: middle - 9)).press(forDuration: 0.05, thenDragTo: coordinate(app, CGPoint(x: x, y: middle + 9)))
+        }
+        var after = row
+        func holds(_ n: Int) -> Bool {
+            after = lookAtRow(app) ?? after
+            return after.lines == n && after.drawn == n && !after.busy
+        }
+        XCTAssertTrue(wait(.ink) { holds(count) }, "the lines are drawn (\(after.raw))")
+
+        app.buttons["消しゴム"].firstMatch.tap()
+        let y = after.frame.midY
+        coordinate(app, CGPoint(x: left - 14, y: y))
+            .press(forDuration: 0.05, thenDragTo: coordinate(app, CGPoint(x: left + gap * CGFloat(count - 1) + 14, y: y)), withVelocity: 160, thenHoldForDuration: 0.05)
+        // Well after the canvas would have put refused lines back (0.3 s after the lift).
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(wait(.ink) { holds(0) }, "every line the eraser went over is gone (\(after.raw))")
+        log("swept: \(after.raw)")
+        keepScreenshot(app, "relief — the all-day row after one sweep of the eraser")
+
+        let undo = app.buttons.matching(NSPredicate(format: "label == %@", Words.undo)).firstMatch
+        XCTAssertTrue(wait(.ink) { undo.exists }, "the bar has 「\(Words.undo)」")
+        undo.tap()
+        XCTAssertTrue(wait(.ink) { holds(count) }, "one 「\(Words.undo)」 brings all of them back (\(after.raw))")
     }
 
     // MARK: - The row

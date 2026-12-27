@@ -268,14 +268,17 @@ final class InkStaysTests: XCTestCase {
         let looks = Looks(rig.coordinator.inkStays, [[false], [false]])
         write(rig)
         let builds = rig.coordinator.setDrawingCount
+        var stillWaiting = false
         looks.during[0] = { self.write(rig, told: false) }
         looks.during[17] = {
+            stillWaiting = true
             XCTAssertGreaterThan(looks.now - 100, InkStays.pause + 2.5, "2.5 s after the lift")
             XCTAssertEqual(looks.asked, [], "the erase may still come")
             XCTAssertEqual(rig.coordinator.setDrawingCount, builds)
         }
         await rig.coordinator.inkStays.done()
-        XCTAssertGreaterThanOrEqual(InkStays.flight, InkCanvasView.settleDelay + EraserWayRecorder.lateness)
+        XCTAssertTrue(stillWaiting, "it was not over before")
+        XCTAssertGreaterThan(looks.now - 100, InkStays.pause + InkCanvasView.settleDelay + EraserWayRecorder.lateness)
         XCTAssertEqual(rig.coordinator.inkStays.repainted, 1, "then the line is painted")
         rig.coordinator.detach()
     }
