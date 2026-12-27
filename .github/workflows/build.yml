@@ -2298,6 +2298,12 @@ jobs:
           # 1.4: a class that did not run cannot pass unseen (Real13LedgerTests has five tests).
           grep -Eq 'Executed 5 tests?, with 0 failures' "$RUNNER_TEMP/real13.log" || { echo "::error::Real13LedgerTests did not run its 5 tests with 0 failures (docs/M7D_CONTRACT.md §5.3 3)."; exit 1; }
 
+      # N269
+      - name: Repeating events on the calendar store of iOS 26 (1.7)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: bash tools/ci/old-ios-events.sh
+
   # N94
   l10n-shots:
     name: Localized shots (1.2)

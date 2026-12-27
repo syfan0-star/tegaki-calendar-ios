@@ -4347,3 +4347,21 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # other workflow holds it. A tree without 1.7's Kit part (43134) is below it.
       # build.yml: + 13 B (the line `# N268`; the two numbers are as long as before).
 ```
+
+## N269 · job compat-v1-0 · a new last step "Repeating events on the calendar store of iOS 26 (1.7)", after "1.3's ledger and sync on the compat-span fixtures (Real13LedgerTests)" · new in 1.7 before V
+
+```text
+      # 1.7 before V (docs/R1_7_CONTRACT.md §10 R31, §12.1 52): 1.7 reads a repeating event before it commits it
+      # (EventDayTurn, EventCalendarMove), and what it reads there was measured on iOS 27.2 and 27.3 only. The app runs from
+      # iOS 17 on. No CI job could tell: the app's unit tests run on iOS 27.2 alone (the image xcode-27 has 27.0, 27.1 and
+      # 27.2), and their host has no calendar access, so a fake writer stands in for the store.
+      # tools/ci/old-ios-events.sh builds a small app of its own with this job's Xcode 26.6 (the whole app needs the SDK of
+      # iOS 27) from the app's files that write events, runs 44 scenes in Tokyo, New York and London with calendar access
+      # on the iPad this job has used already (iOS 26.5), and compares the list with tools/ci/old-ios-events/ios27.txt, the
+      # same list made on a Mac on iOS 27.2 and 27.3. The list goes to the log and, where it differs, to the Summary.
+      # Not a gate: continue-on-error, so the job stays green and span-shots-my and fixed-rows-shots, which need it, run.
+      # A difference is read by the lead (docs/R1_7_CONTRACT.md §12.1 52). Not covered: iOS 17 (on no image), 18 (macos-15).
+      # Time: the job took 20 of its 65 minutes in the last two full runs; the step has 15 (on a Mac the script took 39 to
+      # 110 s, two runs on 27.2 and two on 27.3, all with the same 135 lines). No new job.
+      # build.yml: 334,444 -> 334,632 B.
+```
