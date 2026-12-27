@@ -474,6 +474,9 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         return r
     }()
 
+    /// 1.7's wide erase, on the band: where the eraser's touches go, for the ledger's guard (as `InkCanvasView`'s on the joined pages).
+    let eraserWay = EraserWayRecorder(target: nil, action: nil)
+
     /// The lines just written are looked for on the screen; one PencilKit left unpainted is painted again (`InkStays`).
     private(set) lazy var inkStays = InkStays(InkStays.Host(
         view: { [weak self] in self?.canvas }, ledger: { [weak self] in self?.model.ledger },
@@ -528,6 +531,12 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         touches.delegate = self
         touches.onChange = { [weak self] in if case .down(let type) = $0 { self?.lastTouch = type } }
         container.addGestureRecognizer(touches)
+        eraserWay.canvas = canvas
+        eraserWay.erases = { [weak self] type in
+            guard let settings = self?.settings else { return false }
+            return settings.tool.isEraser && !settings.readOnly && (type == .pencil || type == .indirectPointer || settings.allowFinger)
+        }
+        container.addGestureRecognizer(eraserWay)
         container.addInteraction(UIContextMenuInteraction(delegate: self))
         canvas.panGestureRecognizer.require(toFail: fingerRecognizer)
         tapRecognizer.require(toFail: fingerRecognizer)
@@ -536,10 +545,19 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         container.onLayout = { [weak self] in self?.laidOut() }
 
         model.canvasCame(owner: self)
-        model.showDrawing = { [weak self] in self?.show($0) }
+        model.showDrawing = { [weak self] in
+            self?.show($0)
+            // Made from the ledger: nothing a lifted touch erased is still to come (the first redraw is the canvas's own drawing).
+            self?.eraserWay.forgetLifted()
+        }
         model.heldDrawing = { [weak self] in self?.canvas?.drawing }
         model.onRest = { [weak self] in self?.rested() }
-        model.onTaken = { [weak self] in self?.inkStays.arrived($0) }
+        model.onTaken = { [weak self] in
+            // A line written since is never judged by an older way.
+            if !$0.isEmpty { self?.eraserWay.forgetLifted() }
+            self?.inkStays.arrived($0)
+        }
+        model.eraserWays = { [weak self] in self?.eraserWay.ways ?? [] }
         model.onSelection = { [weak self] in self?.container?.overlay.selectionBBox = $0 }
         show(model.drawing())
         apply(settings)
@@ -557,6 +575,8 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         container?.overlay.cancelGesture()
         inkStays.stop()
         model.canvasGone(owner: self)
+        eraserWay.erases = { _ in false }
+        eraserWay.forgetLifted()
         canvas?.delegate = nil
         container?.onLayout = nil
         container?.overlay.delegate = nil
@@ -657,6 +677,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
 
     /// The pen has left and the settle wait is over: what waited comes now.
     private func rested() {
+        eraserWay.settled(eraser: settings?.tool.isEraser ?? false)
         if placeWaits { place() }
         if !redrawn { scheduleRedraw() }
     }

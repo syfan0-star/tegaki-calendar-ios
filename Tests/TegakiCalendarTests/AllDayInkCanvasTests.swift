@@ -530,6 +530,80 @@ final class AllDayInkCanvasTests: XCTestCase {
         XCTAssertFalse(canvas.drawingGestureRecognizer.isEnabled)
     }
 
+    // MARK: The wide erase (1.7's, on the band)
+
+    /// A touch at a place of the canvas's content (pt).
+    private final class StandInTouch: UITouch {
+        let kind: UITouch.TouchType
+        weak var canvas: UIView?
+        var place = CGPoint.zero
+
+        init(_ kind: UITouch.TouchType, on canvas: UIView) {
+            self.kind = kind
+            self.canvas = canvas
+            super.init()
+        }
+
+        override var type: UITouch.TouchType { kind }
+        override func location(in view: UIView?) -> CGPoint { canvas?.convert(place, to: view) ?? place }
+    }
+
+    /// One touch over `places` (lu), lifted at the last.
+    private func sweep(_ places: [CGPoint], type: UITouch.TouchType = .pencil) {
+        let touch = StandInTouch(type, on: container.canvas), zoom = container.canvas.zoomScale, event = UIEvent()
+        func go(_ point: CGPoint) { touch.place = CGPoint(x: point.x * zoom, y: point.y * zoom) }
+        go(places[0])
+        coordinator.eraserWay.touchesBegan([touch], with: event)
+        for place in places {
+            go(place)
+            coordinator.eraserWay.touchesMoved([touch], with: event)
+        }
+        coordinator.eraserWay.touchesEnded([touch], with: event)
+    }
+
+    /// Thirty lines under one touch of the eraser: they stay gone (the canvas put them back before, as the paper did before 1.7).
+    func testAWideEraseOnTheBandStaysErased() async {
+        start(settings())
+        XCTAssertTrue(container.gestureRecognizers?.contains(coordinator.eraserWay) ?? false)
+        let places = (0..<30).map { CGPoint(x: PaperSpec.weekGutter + 6 + CGFloat($0 % 6) * 20, y: 8 + CGFloat($0 / 6) * 8) }
+        for (n, place) in places.enumerated() { write(at: place, second: TimeInterval(n)) }
+        XCTAssertEqual(container.canvas.drawing.strokes.count, 30)
+        let middles = places.map { CGPoint(x: $0.x + 8, y: $0.y + 1) }
+        sweep(middles)
+        XCTAssertTrue(coordinator.eraserWay.ways.isEmpty, "the pen erases nothing")
+        coordinator.update(settings(tool: .eraser))
+        sweep(middles, type: .direct)
+        XCTAssertTrue(coordinator.eraserWay.ways.isEmpty, "no finger writes here")
+        coordinator.update(settings(tool: .eraser, readOnly: true))
+        sweep(middles)
+        XCTAssertTrue(coordinator.eraserWay.ways.isEmpty, "nothing is written here")
+        coordinator.update(settings(tool: .eraser, finger: true))
+        coordinator.canvasViewDidBeginUsingTool(container.canvas)
+        sweep(middles, type: .direct)
+        XCTAssertEqual(coordinator.eraserWay.ways.count, 1)
+        container.canvas.drawing = PKDrawing()
+        coordinator.canvasViewDrawingDidChange(container.canvas)
+        coordinator.canvasViewDidEndUsingTool(container.canvas)
+        await model.settled()
+        XCTAssertEqual(container.canvas.drawing.strokes.count, 0)
+        XCTAssertEqual(live("wa-2026-11-09"), 0)
+        XCTAssertEqual(coordinator.eraserWay.ways.count, 1, "PencilKit may be late while the eraser is in hand")
+        XCTAssertTrue(model.undoStep())
+        XCTAssertEqual(container.canvas.drawing.strokes.count, 30, "one step brings them back")
+        XCTAssertTrue(coordinator.eraserWay.ways.isEmpty, "the canvas holds what the ledger holds")
+        sweep(middles, type: .direct)
+        coordinator.update(settings())
+        write(at: CGPoint(x: PaperSpec.weekGutter + 300, y: 20), second: 40)
+        XCTAssertTrue(coordinator.eraserWay.ways.isEmpty, "a line written since is not judged by it")
+        coordinator.update(settings(tool: .eraser, finger: true))
+        coordinator.canvasViewDidBeginUsingTool(container.canvas)
+        sweep(middles, type: .direct)
+        coordinator.canvasViewDidEndUsingTool(container.canvas)
+        coordinator.update(settings())
+        await model.settled()
+        XCTAssertTrue(coordinator.eraserWay.ways.isEmpty, "at rest with the pen in hand nothing is late")
+    }
+
     // MARK: A finger's taps
 
     func testATapOnAColumnIsTheDays() {

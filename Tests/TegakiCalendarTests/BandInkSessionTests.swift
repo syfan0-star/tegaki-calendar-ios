@@ -354,6 +354,40 @@ final class BandInkSessionTests: XCTestCase {
         XCTAssertEqual(live(wa1116), ["second"])
     }
 
+    /// 1.7's wide erase, on the band: what the eraser went over stays gone, however many lines one touch took (more than the ledger's
+    /// limits); a line it did not come to is put back, and with no way known the limits hold as before.
+    func testAWideEraseStaysErased() throws {
+        let session = makeSession()
+        var page = InkPage.empty(pageId: wa1116)
+        for n in 0..<30 {
+            page.add(BandBed.stroke("s\(n)", cell: CellKey(raw: "band:2026-11-16"), x: 10 + CGFloat(n % 6) * 18, y: 10 + CGFloat(n / 6) * 8, t: 1_789_000_000_000 + n))
+        }
+        page.add(BandBed.stroke("far", cell: CellKey(raw: "band:2026-11-20"), t: 1_789_000_000_100))
+        try bed.store.save(page)
+        session.show(weeks([nov16]))
+        let model = makeModel(session)
+        let canvas = BandCanvasStandIn(model)
+        canvas.drawing = model.drawing()
+        XCTAssertEqual(canvas.drawing.strokes.count, 31)
+        canvas.drawing = PKDrawing()
+        model.canvasChanged(PKDrawing(), tool: .eraser)
+        XCTAssertEqual(canvas.drawing.strokes.count, 31, "no way: too many at once")
+        var way = EraserWay()
+        for id in model.liveIds where !id.hasSuffix("far") {
+            let box = try XCTUnwrap(model.bounds(of: [id]))
+            way.add(CGPoint(x: box.midX, y: box.midY), reach: EraserWay.reach(zoom: 1))
+        }
+        model.eraserWays = { [way] }
+        canvas.drawing = PKDrawing()
+        model.canvasChanged(PKDrawing(), tool: .eraser)
+        XCTAssertEqual(canvas.drawing.strokes.count, 1, "the swept lines are gone, the far one is back")
+        session.saveAll()
+        XCTAssertEqual(live(wa1116), ["far"])
+        XCTAssertEqual(bed.store.load(wa1116).deleted.count, 30)
+        XCTAssertTrue(model.undoStep())
+        XCTAssertEqual(canvas.drawing.strokes.count, 31, "one step brings them back")
+    }
+
     /// The canvas lost lines while the pen is the tool (a drawing PencilKit dropped): nothing is erased, the canvas is put right.
     func testLostLinesAreNotErasedWithoutTheEraser() throws {
         let session = makeSession()
