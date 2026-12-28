@@ -797,7 +797,8 @@ final class FlipCardHostView: UIView {
     private var headings: [CardHeading] = []
     private var face: UIViewController?
     private var touchDownTime: TimeInterval?
-    private var touchDownX: CGFloat = 0
+    /// In the window's coordinates.
+    private var touchDown: CGPoint = .zero
     private var animating = false
     /// The motion's number: each opening, closing and removal takes the next one, and a motion's completion does nothing once
     /// another has begun (an opening closed half way must not show the card again nor mark the next card open).
@@ -1927,14 +1928,17 @@ final class FlipCardHostView: UIView {
             panStartedAfter = max(0, ProcessInfo.processInfo.systemUptime - down)
         }
         guard pan.state == .ended else { return }
-        let t = pan.translation(in: self), v = pan.velocity(in: self)
-        let translation = CGVector(dx: t.x, dy: t.y), velocity = CGVector(dx: v.x, dy: v.y)
-        if abs(t.x) > abs(t.y) {
-            controller?.input(.headerSwiped(translation: translation, velocity: velocity, startedAfter: panStartedAfter,
-                                            startX: touchDownX, screenWidth: window?.bounds.width ?? bounds.width))
-        } else {
-            controller?.input(.headerPulled(translation: translation, velocity: velocity))
-        }
+        controller?.input(Self.headerInput(from: touchDown, to: pan.location(in: nil), velocity: pan.velocity(in: self), startedAfter: panStartedAfter,
+                                           screenWidth: window?.bounds.width ?? bounds.width))
+    }
+
+    /// What a finger did that touched the header at `down` and left it at `up` (the window's coordinates). Its own way, not the recogniser's
+    /// translation (0r-120): that counts from the moment the pan is recognised, 10 to 50 pt later the faster the finger, so a quick swipe of 80 pt
+    /// turned no page.
+    static func headerInput(from down: CGPoint, to up: CGPoint, velocity v: CGPoint, startedAfter: TimeInterval, screenWidth: CGFloat) -> CardChrome.Input {
+        let way = CGVector(dx: up.x - down.x, dy: up.y - down.y), velocity = CGVector(dx: v.x, dy: v.y)
+        guard abs(way.dx) > abs(way.dy) else { return .headerPulled(translation: way, velocity: velocity) }
+        return .headerSwiped(translation: way, velocity: velocity, startedAfter: startedAfter, startX: down.x, screenWidth: screenWidth)
     }
 
     /// From the header's touch-down to the moment its pan began (s).
@@ -1981,9 +1985,9 @@ extension FlipCardHostView: UIGestureRecognizerDelegate {
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         if gestureRecognizer.view === curtain {
             lastCurtainTouch = (touch.type == .pencil, touch.majorRadius)
-        } else {
+        } else if gestureRecognizer.numberOfTouches == 0 {
             touchDownTime = touch.timestamp
-            touchDownX = touch.location(in: nil).x
+            touchDown = touch.location(in: nil)
             panStartedAfter = .infinity
         }
         return true

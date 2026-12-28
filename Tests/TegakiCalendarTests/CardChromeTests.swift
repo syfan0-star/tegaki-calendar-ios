@@ -170,4 +170,22 @@ final class CardChromeTests: XCTestCase {
         XCTAssertEqual(opening, CGRect(x: 420, y: 540, width: 200, height: 100))
         XCTAssertNil(ReliefCardOpening.windowRect(of: .zero, paperPoint: .zero, windowPoint: .zero, zoom: 0))
     }
+
+    /// 0r-120: the header's swipe and pull count from the touch-down. Fingers as they came on two simulators (iOS 27.3 and 27.2), where the pan's own
+    /// translation was 0 to 32 pt: 80 pt at 1,500 pt/s, 60 pt at 1,500, 75 pt at 150.
+    func testTheHeadersSwipeCountsFromTheTouchDown() {
+        func action(_ dx: CGFloat, _ dy: CGFloat, _ v: CGPoint, startedAfter: TimeInterval = 0.05, from x: CGFloat = 200) -> CardChrome.Action {
+            CardChrome.action(FlipCardHostView.headerInput(from: CGPoint(x: x, y: 100), to: CGPoint(x: x + dx, y: 100 + dy), velocity: v,
+                                                           startedAfter: startedAfter, screenWidth: 402))
+        }
+        XCTAssertEqual(action(-80, 3, CGPoint(x: -1500, y: 0)), .step(.next))
+        XCTAssertEqual(action(60, 3, CGPoint(x: 1500, y: 0)), .step(.previous))
+        XCTAssertEqual(action(-75, 3, CGPoint(x: -150, y: 0), startedAfter: 0.3), .step(.next))
+        XCTAssertEqual(action(-39, 3, CGPoint(x: -1500, y: 0)), .none, "too short")
+        XCTAssertEqual(action(-65, 3, CGPoint(x: -150, y: 0)), .none, "too slow for its way")
+        XCTAssertEqual(action(-80, 3, CGPoint(x: -1500, y: 0), startedAfter: 0.5), .none, "a finger that rested")
+        XCTAssertEqual(action(80, 3, CGPoint(x: 1500, y: 0), from: 10), .none, "the screen's edge")
+        XCTAssertEqual(action(3, 60, CGPoint(x: 0, y: 100)), .close)
+        XCTAssertEqual(action(3, 30, CGPoint(x: 0, y: 100)), .none)
+    }
 }
