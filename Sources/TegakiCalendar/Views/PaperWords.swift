@@ -162,16 +162,18 @@ enum PaperWords {
 
     /// F-10: the modifiers of the day heading's month and weekday, and the priority of the holiday's
     /// capsule. ja: the values SwiftUI has without them (1.1 has no modifier there).
-    static func dayHeadingFit(_ language: UILanguage) -> (lineLimit: Int?, minScale: CGFloat, holidayPriority: Double) {
-        language == .ja ? (nil, 1, 0) : (1, 0.8, -1)
+    /// `oneHeight` (1.8, 0r-119): one line in every language, down to 0.6 (the thin block's): 100 pt of column hold 「水曜日」 beside 「28」.
+    static func dayHeadingFit(_ language: UILanguage, oneHeight: Bool = false) -> (lineLimit: Int?, minScale: CGFloat, holidayPriority: Double) {
+        if oneHeight { return (1, 0.6, -1) }
+        return language == .ja ? (nil, 1, 0) : (1, 0.8, -1)
     }
 
     /// F-10 (docs/M7B.md, FIX4): the holiday's name for the line of the month's name, for a column where
     /// the capsule does not fit whole (an iPhone's 131–151 pt, where the capsule of priority −1 came down
     /// to 「…」 and this was the only place on the page to read the name). nil where there is nothing to do:
-    /// no holiday, and ja, which keeps 1.1's one row with its modifiers (J-4).
-    static func dayHeadingHolidayLine(_ label: DateLabel, _ language: UILanguage) -> String? {
-        guard language != .ja, let name = label.holidayName, !name.isEmpty else { return nil }
+    /// no holiday, and ja, which keeps 1.1's one row with its modifiers (J-4) — but not where the heading has one height (`oneHeight`, 0r-119).
+    static func dayHeadingHolidayLine(_ label: DateLabel, _ language: UILanguage, oneHeight: Bool = false) -> String? {
+        guard oneHeight || language != .ja, let name = label.holidayName, !name.isEmpty else { return nil }
         return name
     }
 

@@ -291,6 +291,41 @@ final class PaperFitTests: XCTestCase {
         XCTAssertEqual(dayHeading(holiday: "Festa nazionale di San Francesco d'Assisi, patrono d'Italia", column: 131.3, language: .it)?.size.height ?? 0, 52, accuracy: 0.5)
     }
 
+    /// 1.8 (0r-119): on the joined days a holiday's name is read whole in ja too (up to 1.7 the narrow column wrapped the month's name, the
+    /// weekday and even 「23」 and squeezed the capsule), at an iPhone's 131.3 pt and at the narrowest column with the whole date, 100 pt.
+    func testJoinedDayHeadingNameIsReadInJapanese() {
+        func heading(_ holiday: String?, column: CGFloat) -> UIImage? {
+            let days = [21, 22].map { number -> PaperContent in
+                var layout = DayLayoutEngine.layout(DayLayoutInput(day: DayKey(year: 2026, month: 10, day: number), events: [], inkBottoms: [:], now: now))
+                layout.dateLabels[0].holidayName = number == 21 ? holiday : nil
+                layout.dateLabels[0].tone = .normal
+                layout.dateLabels[0].isToday = false
+                return .day(DayPaperContent(layout: layout))
+            }
+            var lanes = AllDayBandLanes()
+            let bands = lanes.bands(.day, days: days.flatMap { PaperSpan.days(of: $0) }, events: [], now: now, holidays: .japan)
+            let zoom = column / (PaperSpec.dayTimelineRight - PaperSpec.dayGutter)
+            let viewport = PaperViewport(offsetX: 0, zoom: zoom, width: 2 * PaperSpec.dayWidth * zoom)
+            let header = StickyHeaderView(paper: days[0], now: now, viewport: viewport, span: PaperSpan(pages: days, bands: bands, focus: 0), language: .ja,
+                                          onDayTap: { _ in }, onMonthTap: { _ in })
+            let renderer = ImageRenderer(content: header.frame(width: viewport.width))
+            renderer.scale = 2
+            return renderer.uiImage
+        }
+        for name in ["元日", "成人の日", "建国記念の日", "天皇誕生日", "振替休日", "スポーツの日", "勤労感謝の日", "国民の休日"] {
+            for column in [100.5, 131.3, 151.3, 273] as [CGFloat] {
+                let named = heading(name, column: column)
+                XCTAssertEqual(named?.size.height ?? 0, 52, accuracy: 0.01, "\(name) \(column) pt")
+                let renderer = ImageRenderer(content: Text(name).font(.system(size: PaperWords.dayHeadingLongHolidayPoints)).foregroundStyle(Color(uiColor: PaperPalette.red)))
+                renderer.scale = 2
+                let whole = redPixels(renderer.uiImage)
+                XCTAssertGreaterThan(whole, 0)
+                XCTAssertGreaterThanOrEqual(Double(redPixels(named)), 0.8 * Double(whole), "\(name) in \(column) pt: the name is not on the heading")
+            }
+        }
+        XCTAssertEqual(redPixels(heading(nil, column: 131.3)), 0)
+    }
+
     /// F-8: ja is 1.1's 「n月」, shrinking on its own; the others have one scale for the twelve, and
     /// numbers below 0.7.
     func testYearMonthTitlesScale() {
