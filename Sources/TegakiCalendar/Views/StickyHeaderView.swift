@@ -989,9 +989,13 @@ struct StickyHeaderView: View {
         let anchor = DayKey(now, calendar: DayKey.deviceCalendar).dayNumber
         return PaperRow(kind: .week, viewport: viewport, columns: Self.spanColumns(span)) {
             ForEach(span.pages.indices, id: \.self) { slot in
-                ZStack {
-                    weekRowStrut(span.dateLabels(ofSlot: slot))
+                if relief == nil { // 1.7's row to the pixel (0r-121)
                     weekGutterCell(span.dateLabels(ofSlot: slot).map(\.day), gutterPoints: gutterPoints)
+                } else {
+                    ZStack {
+                        weekRowStrut(span.dateLabels(ofSlot: slot))
+                        weekGutterCell(span.dateLabels(ofSlot: slot).map(\.day), gutterPoints: gutterPoints)
+                    }
                 }
                 ForEach(span.dateLabels(ofSlot: slot), id: \.day) { label in
                     spanWeekDayCell(label, form: form, anchor: anchor, columnPoints: columnPoints)
