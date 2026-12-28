@@ -1,11 +1,11 @@
 No sign-in, no account creation and no demo account are needed.
 
 What is new in 1.7
-1. A new toolbar button "Insert" puts items on day, week and month pages: "Photo" (PhotosPicker; no photo library permission), "File" (a PDF or image picked in Files) and "Text Label" (a typed sticky note). A PDF shows one page; Quick Look opens it. Touch and hold an item with a finger to move it; corner handles resize it; its menu deletes it.
+1. A new button "Insert" at the toolbar's end puts items on day, week and month pages: "Photo" (PhotosPicker; no photo library permission), "File" (a PDF or image picked in Files) and "Text Label" (a typed sticky note). A PDF shows one page; Quick Look opens it. Touch and hold an item with a finger to move it; corner handles resize it; its menu deletes it.
 2. Photos and images are re-encoded without location or other metadata; PDFs are kept as picked. All stay only on the device and in the user's own iCloud private database, which the developer cannot access. No new permission, entitlement or Info.plist text; App Privacy stays "Data Not Collected".
 3. To check (no photo needed): on a month page tap "Insert" > "Text Label", type a word, tap "Insert", then touch and hold the label to move it.
 4. Tap an event: the editor's "Calendar" row can now change its calendar too (needs two or more calendars).
-5. Earlier: 1.6.2 fixed lost event alerts, 1.6.1 reworked date/time rows, 1.6 added repeating events.
+5. Earlier: 1.6.2 fixed lost alerts, 1.6.1 redid date/time rows, 1.6 added repeats.
 
 The app follows the device language (10 languages since 1.2; any other language shows English). Per-app language: Settings > Apps > Tegaki > Language.
 

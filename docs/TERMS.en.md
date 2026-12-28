@@ -8,7 +8,7 @@ This is a translation for convenience. The Japanese version prevails. This does 
 
 Related documents: [Privacy Policy](PRIVACY.en.md) / [Support](SUPPORT.en.md)
 
-Last updated: November 6, 2026. Effective date: the date the App was released on the App Store.
+Last updated: December 28, 2026. Effective date: the date the App was released on the App Store.
 
 ---
 
@@ -129,6 +129,7 @@ Please do not do the following.
 ## Supplementary provision
 
 - These terms take effect on the date the App was released on the App Store.
+- The additions about photos, PDFs and text labels in Article 3, item 5, Article 4, paragraph 2 and Article 8, paragraph 2 apply from December 28, 2026 (a minor change under Article 11, paragraph 2).
 
 ---
 
