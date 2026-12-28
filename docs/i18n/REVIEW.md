@@ -7149,3 +7149,41 @@ R の 2 つのファイルの表を写しました。es-ES は es-MX と同じ�
 - `relief.footer`（it・pt-BR）の終わりの文: 前からある 2 つの説明（`settings.memoPaper.footer`・`settings.weekStart.footer`）と同じ文で、1.8 はほかのキーの字を替えない（契約 §2.1）。1 つだけ替えると、同じ設定の画面で言い方が割れる。3 つをいっしょに替えるのは、次に設定の字を触る時。
 
 GLOSSARY §14 の 7・10・11・13・17 と「済み」の札の決め、SUPPORT.en の 304・313・321 行（`r18-w-text`）も同じ字へ直しました。PRIVACY.en の 51 行の案は、本人の承認を待つ下書きの一部なので、[REVIEW_1_8.md](REVIEW_1_8.md) の 1.13 に置いて伺います。
+
+### 31.18 表示していないカレンダーのお知らせ（2 キー、2026-12-28、枝 `r18-v`）
+
+契約 0r-109 の 2 つの文です。1 つ目は予定の画面のカレンダーの行の下、2 つ目は保存の後のお知らせ（6 秒）に出ます。設定の節と行の名前は、どの言葉でも今の `settings.title` と `settings.calendar.shown` の字のままです（字の照合で確かめた）。
+
+> **元を見ない逆翻訳はまだです。** 下の訳し戻しと判定は、訳を書いた同じ役の物です。母語の人の確認でもありません。**文は本人の承認をまだいただいていません**（確認ページで伺います）。
+
+**`event.calendarHiddenNote`**（`Views/EventEditorSheet.swift`）
+
+- ja: このカレンダーは表示していないので、予定はページに出ません。設定の「表示するカレンダー」で表示できます。
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| en | This calendar is not shown, so the event will not appear on the pages. You can show it in Settings > Calendars to Show. | このカレンダーは表示されていないので、予定はページに出ません。設定の「表示するカレンダー」で表示できます。 | ○ |
+| zh-Hans | 此日历未显示，所以日程不会出现在页面上。可以在设置的“显示的日历”中将其显示。 | このカレンダーは表示されていないので、予定はページに出ません。設定の「表示するカレンダー」で表示できます。 | ○ |
+| zh-Hant | 此行事曆未顯示，所以行程不會出現在頁面上。可以在設定的「顯示的行事曆」中將其顯示。 | 同じ | ○ |
+| ko | 이 캘린더는 표시되지 않아서 일정이 페이지에 나타나지 않아요. 설정의 ‘표시할 캘린더’에서 표시할 수 있어요. | このカレンダーは表示されないので、予定がページに出ません。設定の「表示するカレンダー」で表示できます。 | ○ |
+| fr | Ce calendrier n’est pas affiché, donc l’évènement n’apparaîtra pas sur les pages. Vous pouvez l’afficher dans Réglages > Calendriers à afficher. | このカレンダーは表示されていないので、予定はページに出ません。設定 > 表示するカレンダー で表示できます。 | ○ |
+| de | Dieser Kalender wird nicht angezeigt, daher erscheint der Termin nicht auf den Seiten. Sie können ihn unter „Einstellungen“ > „Angezeigte Kalender“ einblenden. | このカレンダーは表示されないので、予定はページに出ません。「設定」>「表示されるカレンダー」で出せます。 | ○ |
+| es | Este calendario no se muestra, así que el evento no aparecerá en las páginas. Puede mostrarlo en Ajustes > Calendarios que se muestran. | このカレンダーは表示されていないので、予定はページに出ません。設定 > 表示されるカレンダー で表示できます。 | ○ |
+| it | Questo calendario non è mostrato, quindi l’evento non apparirà nelle pagine. Può mostrarlo in Impostazioni > Calendari da mostrare. | このカレンダーは表示されていないので、予定はページに出ません。設定 > 表示するカレンダー で表示できます。 | ○ |
+| pt-BR | Este calendário não é exibido, então o evento não aparecerá nas páginas. Você pode exibi-lo em Ajustes > Calendários exibidos. | このカレンダーは表示されていないので、予定はページに出ません。設定 > 表示されるカレンダー で表示できます。 | ○ |
+
+**`toast.event.hiddenCalendar`**（`Calendar/EventCalendarMove.swift`）
+
+- ja: 保存しました。「%@」は表示していないカレンダーなので、予定はページに出ません。
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| en | Saved. “%@” is not shown, so the event will not appear on the pages. | 保存しました。「%@」は表示されていないので、予定はページに出ません。 | ○ |
+| zh-Hans | 已保存。“%@”未显示，所以日程不会出现在页面上。 | 保存済み。「%@」は表示されていないので、予定はページに出ません。 | ○ |
+| zh-Hant | 已儲存。「%@」未顯示，所以行程不會出現在頁面上。 | 同じ | ○ |
+| ko | 저장했어요. ‘%@’ 캘린더는 표시되지 않아서 일정이 페이지에 나타나지 않아요. | 保存しました。「%@」カレンダーは表示されないので、予定がページに出ません。 | ○ |
+| fr | Enregistré. « %@ » n’est pas affiché, donc l’évènement n’apparaîtra pas sur les pages. | 保存しました。「%@」は表示されていないので、予定はページに出ません。 | ○ |
+| de | Gesichert. „%@“ wird nicht angezeigt, daher erscheint der Termin nicht auf den Seiten. | 保存しました。「%@」は表示されないので、予定はページに出ません。 | ○ |
+| es | Guardado. “%@” no se muestra, así que el evento no aparecerá en las páginas. | 保存しました。「%@」は表示されていないので、予定はページに出ません。 | ○ |
+| it | Salvato. “%@” non è mostrato, quindi l’evento non apparirà nelle pagine. | 保存しました。「%@」は表示されていないので、予定はページに出ません。 | ○ |
+| pt-BR | Salvo. “%@” não é exibido, então o evento não aparecerá nas páginas. | 保存しました。「%@」は表示されていないので、予定はページに出ません。 | ○ |
