@@ -1553,13 +1553,13 @@
       "jaSha1": "701899d4b5",
       "text": "書寫、擦除或製作行程需要訂閱。"
     },
-    "paywall.blockedTrial.one": {
-      "jaSha1": "b406d6cff8",
-      "text": "可免費試用 %@ 天。"
+    "paywall.blockedTrialFirst.one": {
+      "jaSha1": "2558762899",
+      "text": "前 %@ 天免費。開始免費試用後，即可書寫、擦除或製作行程。"
     },
-    "paywall.blockedTrial.other": {
-      "jaSha1": "b406d6cff8",
-      "text": "可免費試用 %@ 天。"
+    "paywall.blockedTrialFirst.other": {
+      "jaSha1": "2558762899",
+      "text": "前 %@ 天免費。開始免費試用後，即可書寫、擦除或製作行程。"
     },
     "paywall.cta.buy": {
       "jaSha1": "363f4becb9",

@@ -1553,13 +1553,13 @@
       "jaSha1": "701899d4b5",
       "text": "쓰기, 지우기, 일정 만들기는 구독이 필요해요."
     },
-    "paywall.blockedTrial.one": {
-      "jaSha1": "b406d6cff8",
-      "text": " %@일 동안 무료로 체험할 수 있어요."
+    "paywall.blockedTrialFirst.one": {
+      "jaSha1": "2558762899",
+      "text": "처음 %@일은 무료예요. 무료 체험을 시작하면 쓰기, 지우기, 일정 만들기를 할 수 있어요."
     },
-    "paywall.blockedTrial.other": {
-      "jaSha1": "b406d6cff8",
-      "text": " %@일 동안 무료로 체험할 수 있어요."
+    "paywall.blockedTrialFirst.other": {
+      "jaSha1": "2558762899",
+      "text": "처음 %@일은 무료예요. 무료 체험을 시작하면 쓰기, 지우기, 일정 만들기를 할 수 있어요."
     },
     "paywall.cta.buy": {
       "jaSha1": "363f4becb9",

@@ -2330,10 +2330,10 @@
         "購読・試用・月額・年額"
       ]
     },
-    "paywall.blockedTrial.one": {
-      "ja": "%@ 日間無料で試せます。",
+    "paywall.blockedTrialFirst.one": {
+      "ja": "最初の %@ 日間は無料です。お試しを始めると、書く・消す・予定を作ることができます。",
       "target": "app",
-      "comment": "paywall.blockedLead にそのまま続く 1 文（文の間に空白を置く言語は値の頭に空白を入れる）。試用できる人だけ（1 のときの形。0-8）",
+      "comment": "書こうとして止められた時の先頭の文（試用できる人だけ。1 文目と 2 文目で 1 つの値。1.8 から。前の形は blockedLead + blockedTrial）。1 のときの形（0-8）",
       "where": [
         "Views/PaywallSheet.swift"
       ],
@@ -2342,12 +2342,15 @@
       ],
       "args": [
         "試用の日数"
+      ],
+      "glossary": [
+        "購読・試用・月額・年額"
       ]
     },
-    "paywall.blockedTrial.other": {
-      "ja": "%@ 日間無料で試せます。",
+    "paywall.blockedTrialFirst.other": {
+      "ja": "最初の %@ 日間は無料です。お試しを始めると、書く・消す・予定を作ることができます。",
       "target": "app",
-      "comment": "paywall.blockedLead にそのまま続く 1 文（文の間に空白を置く言語は値の頭に空白を入れる）。試用できる人だけ（1 以外の形。0-8）",
+      "comment": "書こうとして止められた時の先頭の文（試用できる人だけ。1 文目と 2 文目で 1 つの値。1.8 から。前の形は blockedLead + blockedTrial）。1 以外の形（0-8）",
       "where": [
         "Views/PaywallSheet.swift"
       ],
@@ -2356,6 +2359,9 @@
       ],
       "args": [
         "試用の日数"
+      ],
+      "glossary": [
+        "購読・試用・月額・年額"
       ]
     },
     "paywall.cta.buy": {
