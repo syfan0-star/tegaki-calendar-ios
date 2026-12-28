@@ -15,7 +15,8 @@ struct EventCardModel: Equatable {
     var memo: CardMemo?
     /// The time, large (monospaced digits): "10:30 – 11:45", or 「終日」.
     var timeText: String
-    /// The date of the event's start in the screen's language (「12月19日（土）」).
+    /// The event's day in the screen's language, or its first and last day (「2026年10月9日(金)〜10月13日(火)」). An end at 0:00 is
+    /// the end of the day before.
     var dateText: String
     var chips: [Chip]
     var isToday: Bool
@@ -67,7 +68,7 @@ struct EventCardModel: Equatable {
         }
         let today = DayKey(now, calendar: calendar)
         let firstDay = DayKey(facts.start, calendar: calendar)
-        let lastDay = DayKey(max(facts.start, facts.end.addingTimeInterval(facts.allDay ? -1 : 0)), calendar: calendar)
+        let lastDay = DayKey(max(facts.start, facts.end.addingTimeInterval(-1)), calendar: calendar)
         let isToday = firstDay <= today && today <= lastDay
 
         // The calendar has its own line under the place, with its colour (once is enough).
@@ -93,7 +94,7 @@ struct EventCardModel: Equatable {
         }
         let nowMinute = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
         return EventCardModel(facts: facts, memo: memo, timeText: timeText(facts, calendar: calendar),
-                              dateText: DateText.dayTitle(firstDay, language), chips: chips, isToday: isToday, state: state,
+                              dateText: DateText.daySpanTitle(first: firstDay, last: lastDay, language), chips: chips, isToday: isToday, state: state,
                               nowBlock: isToday ? memo?.nowBlock(nowMinute: nowMinute) : nil, details: details,
                               position: position)
     }

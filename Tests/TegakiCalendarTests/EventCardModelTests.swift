@@ -217,6 +217,29 @@ final class EventCardModelTests: XCTestCase {
         XCTAssertNil(allDay.memo)
     }
 
+    /// An event over several days names its first and its last day (a card of 10/9–10/13 said 10/9 only until 2026-12-28).
+    func testAnEventOverSeveralDaysNamesBothEnds() {
+        let first = DayKey(year: 2026, month: 10, day: 9)
+        func text(_ start: Date, _ end: Date, allDay: Bool = false) -> String {
+            EventCardModel.make(facts(start: start, end: end, allDay: allDay), now: at(first, 9), calendar: calendar).dateText
+        }
+        func midnight(_ days: Int) -> Date { first.adding(days: days).startOfDay(in: calendar) }
+        func span(_ days: Int) -> String { DateText.daySpanTitle(first: first, last: first.adding(days: days), L.language) }
+        XCTAssertEqual(text(midnight(0), midnight(5), allDay: true), span(4), "all day, the 9th to the 13th")
+        XCTAssertEqual(text(midnight(0), midnight(1), allDay: true), DateText.dayTitle(first, L.language), "one day")
+        XCTAssertEqual(text(at(first, 22), at(first.adding(days: 1), 6)), span(1), "over midnight")
+        XCTAssertEqual(text(at(first, 22), midnight(1)), DateText.dayTitle(first, L.language), "till midnight: one day")
+        XCTAssertEqual(text(at(first, 22), at(first, 22)), DateText.dayTitle(first, L.language), "no length")
+        XCTAssertFalse(EventCardModel.make(facts(start: at(first, 22), end: midnight(1)), now: at(first.adding(days: 1), 9), calendar: calendar).isToday,
+                       "an end at 0:00 is not the next day's")
+
+        XCTAssertEqual(DateText.daySpanTitle(first: first, last: first.adding(days: 4), .ja), "2026年10月9日(金)〜10月13日(火)")
+        XCTAssertEqual(DateText.daySpanTitle(first: DayKey(year: 2026, month: 12, day: 31), last: DayKey(year: 2027, month: 1, day: 2), .ja),
+                       "2026年12月31日(木)〜2027年1月2日(土)")
+        let english = DateText.daySpanTitle(first: first, last: first.adding(days: 4), .en, region: "US")
+        for part in ["Fri, Oct 9", "Tue, Oct 13", "2026"] { XCTAssertTrue(english.contains(part), english) }
+    }
+
     func testTheDetailsAndTheAlarms() {
         let day = DayKey(year: 2027, month: 3, day: 3)
         let url = URL(string: "https://example.com/a")!
