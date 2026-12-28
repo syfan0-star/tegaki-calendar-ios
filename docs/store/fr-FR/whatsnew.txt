@@ -2,6 +2,7 @@
 • Sur les pages de la semaine et du jour, touchez un évènement avec le doigt pour ouvrir sa fiche. Pour le modifier, touchez « Modifier l’évènement » sur la fiche. Vous pouvez aussi maintenir le doigt sur un évènement et choisir « Ouvrir » pour le modifier tout de suite, comme avant.
 • Vous pouvez désormais écrire à plus d’endroits : dans la zone « Journée entière », en haut des pages de la semaine et du jour, et dans la « Marge », vers le bas de chaque fiche. Dans la zone « Journée entière », vous pouvez écrire même les jours sans évènement sur toute la journée.
 • Le papier et les évènements ont de nouvelles couleurs, plus douces. Si vous préférez l’aspect d’avant, vous pouvez y revenir dans l’app, sous Réglages › Affichage.
+• « Insérer » se trouve désormais juste à côté de « RDV » dans la barre d’outils. Si vous enregistrez un évènement dans un calendrier qui n’est pas affiché, l’app vous le signale.
 • Veuillez mettre à jour à la fois votre iPad et votre iPhone vers cette version. Un appareil doté d’une version antérieure n’affiche pas ce que vous écrivez dans la zone « Journée entière » et sur les fiches (rien n’est supprimé).
 
 Les traductions ont été faites avec une IA et n’ont pas encore été relues par des locuteurs natifs. Signalez-nous les erreurs.

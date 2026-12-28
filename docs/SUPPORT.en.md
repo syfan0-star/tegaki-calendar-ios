@@ -163,7 +163,7 @@ From version 1.7, you can also change the calendar of an event you have already 
 - When your device has calendars of two or more accounts (iCloud and Google, for example), the list is divided by account. The list for a new event is the same.
 - For a repeating event, the calendar changes for every event of the series, including earlier ones. You cannot put just one of them in a different calendar. When you change only the calendar, tap “Change for All Events” when you save (to stop, tap outside the question; nothing is saved). When you also change the title, the time or other details, you choose “This Event Only” or “This and Future Events” for those changes (the calendar changes for all of them either way).
 - If you changed the title, the time or other details of a repeating event with “This and Future Events” before, the series was divided in two at that point. The calendar changes only for the part you open. Open the other part and change it there too.
-- When you change to a calendar that you have hidden, the event no longer shows on the page. It shows again when you turn that calendar on in the App's settings.
+- When you change to a calendar that you have hidden, the event no longer shows on the page. It shows again when you turn that calendar on in the App's settings. From version 1.8, the App tells you when you choose such a calendar and when you save.
 - To change it back, open the event again and choose the original calendar (↶ does not bring back changes saved on the event screen).
 - For events in subscribed calendars and birthday calendars, events you were invited to, and events with invitees, the “Calendar” row can be seen but not changed. The same goes when you have only one calendar that events can be added to.
 - To move a repeating event to a calendar in another account, change only the calendar and save. If you change the title or other details at the same time and tap “Save”, the App says “Not saved yet. To move a repeating event to a calendar in another account, change only the calendar and save. You can save your other changes after that.” in red under “Repeat”.
@@ -214,6 +214,16 @@ Moving with your finger, changing the length, duplicating and deleting work as b
 4. Are both devices connected to the internet? Sync can take from a few seconds to a few minutes. From version 1.4.5, while the App is open, it also checks for handwriting written on your other devices every 30 seconds to 1 minute (on a Mac, in Low Power Mode, in Low Data Mode or when the device is hot, it does not check every 30 seconds to 1 minute; tap the cloud button to sync). To bring in the changes right away, tap the cloud button (☁) at the top of the screen on the receiving device (“Sync Now” in the App's Settings > Sync does the same). On version 1.4.4 or earlier, tap “Sync Now” in the App's Settings > Sync, or switch to another app and come back.
 5. If the device you wrote on has version 1.4.4 or earlier, wait a few seconds after you finish writing before you close the App. If you close it right away, your handwriting may not be sent until you open the App again on that device (nothing you wrote is lost). From version 1.4.5, even if you go back to the Home Screen right after writing, the App keeps sending for as long as iOS and iPadOS allow. If you close the App by swiping it up in the App Switcher before it finishes sending, your handwriting may not be sent until you open the App again. A device where you closed the App that way also gets no notices from iCloud until you open the App again.
 6. Even if you write on the same page on both devices at the same time, the App is made to keep the strokes from both (please contact us if any disappear).
+
+### Can I use it for free?
+
+The first 14 days are free, with every feature (once per Apple Account).
+
+1. In the App, go to Settings > Purchase, tap “Try Free for 14 Days”, and start with the “Try Free for 14 Days” button. You can also start from the screen that appears when you try to write.
+2. Apple's purchase confirmation appears, but you are not charged during the free trial.
+3. When the free trial ends, it automatically becomes a paid subscription. If you do not want to continue, cancel at least 24 hours before it ends (“How do I cancel?”).
+
+Without a subscription or a trial you can view your events and handwriting and export your handwriting. You cannot write, erase or create events.
 
 ### How do I cancel?
 
@@ -292,7 +302,7 @@ From version 1.7, you can insert photos, PDFs and text labels on the day, week a
 
 Inserting:
 
-- Tap “Insert” in the toolbar, and “Photo”, “File” and “Text Label” appear.
+- Tap “Insert” in the toolbar (from version 1.8 it is right next to “Event”), and “Photo”, “File” and “Text Label” appear.
 - “Photo”: choose photos from your library (up to 10 at a time). The App does not ask for access to your whole library (it receives only the photos you choose). A Live Photo is inserted as a still photo.
 - “File”: in the Files screen, choose one PDF or image file (JPEG, PNG, HEIC and so on). An image file is inserted as a photo. PDFs can be up to 20 MB and image files up to 50 MB (photos and image files up to 100 megapixels). A PDF that needs a password to open cannot be inserted.
 - “Text Label”: type your text, choose a color (5 colors) and a text size (3 sizes), and tap “Insert”.

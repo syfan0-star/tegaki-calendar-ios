@@ -2,6 +2,7 @@
 • On the week and day pages, tap an event with your finger to open its card. To change the event, tap “Edit Event” on the card. You can also touch and hold an event and choose “Open” to change it right away, as before.
 • There are more places to write: the all-day area at the top of the week and day pages, and the “Margin” toward the bottom of each card. You can write in the all-day area even on days with no all-day events.
 • The paper and events have new, calmer colors. If you prefer the earlier look, you can bring it back in the app under Settings › Display.
+• “Insert” is now right next to “Event” in the toolbar. When you save an event to a calendar that is not shown, the app tells you.
 • Please update both your iPad and your iPhone to this version. A device with an earlier version does not show what you write in the all-day area or on cards (it is not deleted).
 
 Translations were made with AI and have not yet been reviewed by native speakers. Please tell us about mistakes.

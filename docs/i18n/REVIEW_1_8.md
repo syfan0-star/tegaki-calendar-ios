@@ -437,3 +437,26 @@ ja の元（`docs/store/ja/whatsnew.txt`。source-ja は同じ 5 つの点 → �
 3. SUPPORT から消した 3 つの所（§4）は、枝 `r18-w-c1` が 1.8 に入る事が前提。
 4. プライバシーポリシーに足した 3 つの文（Q9〜Q11。[SMALL_FIX_1_8.md](../legal18/SMALL_FIX_1_8.md) §3.1。リードの決めで 2026-12-24 に枝へ入れた）の承認。
 5. 宣伝の文を替えるか（[PROMO_1_8.md](PROMO_1_8.md)。既定は替えない）。
+
+## 2026-12-28 の足し（枝 `r18-v`。本人の承認の前）
+
+> 書いた役の物で、**元を見ない逆翻訳はまだ**です。母語の人の確認でもありません。
+
+1. **新機能の文に 1 点**（終わりから 2 つ目。どの言葉も同じ所）: 「貼る」が「予定」の隣へ移った事（本人 2026-12-27）と、表示していないカレンダーに保存した時のお知らせ（契約 0r-109）。道具の名前はアプリの `toolbar.paste`・`toolbar.tool.event` の字。
+2. **説明の 2 つ目の段落**（契約 0r-117）: 無料の 14 日間を始めの方で言う。ja と pt-PT のほかは、アプリの `paywall.blockedTrialFirst`（14）と `paywall.trialRest` の字をそのまま続けた。終わりの値段と自動更新の行は、前のまま残した。
+3. **SUPPORT**（日英）: 「無料で使えますか？」の節、「貼る」の場所、表示していないカレンダーのお知らせ。
+
+| 言語 | 新機能の点 | 説明の段落 |
+| --- | --- | --- |
+| ja | ・ツールバーの「貼る」が、「予定」のすぐ隣に移りました。表示していないカレンダーに予定を保存したときは、そのことをお知らせします。 | 最初の 14 日間は無料です。お試しを始めると、書く・消す・予定を作ることができます。その後は月額 300 円か年額 2,400 円の自動更新です。試用中に解約すれば料金はかかりません。 |
+| en-US | • “Insert” is now right next to “Event” in the toolbar. When you save an event to a calendar that is not shown, the app tells you. | The first 14 days are free. Start the free trial to write, erase or create events. When the free trial ends, it automatically becomes paid. If you cancel during the free trial, you are not charged. |
+| zh-Hans | • 工具栏中的“插入”现在紧挨着“日程”。将日程保存到未显示的日历时，App 会提示你。 | 前 14 天免费。开始免费试用后，即可书写、擦除或创建日程。试用期结束后将自动转为付费。在试用期间取消不会收费。 |
+| zh-Hant | • 工具列中的「插入」現在緊鄰「行程」。將行程儲存到未顯示的行事曆時，App 會提示你。 | 前 14 天免費。開始免費試用後，即可書寫、擦除或製作行程。試用期結束後將自動轉為付費。在試用期間取消不會收費。 |
+| ko | • 도구 막대의 ‘삽입’이 ‘일정’ 바로 옆으로 옮겨졌어요. 표시하지 않는 캘린더에 일정을 저장하면 앱이 알려 드려요. | 처음 14일은 무료예요. 무료 체험을 시작하면 쓰기, 지우기, 일정 만들기를 할 수 있어요. 체험 기간이 끝나면 자동으로 유료가 돼요. 체험 중에 해지하면 요금이 청구되지 않아요. |
+| fr-FR | • « Insérer » se trouve désormais juste à côté de « RDV » dans la barre d’outils. Si vous enregistrez un évènement dans un calendrier qui n’est pas affiché, l’app vous le signale. | Les 14 premiers jours sont gratuits. Commencez l’essai gratuit pour écrire, effacer ou créer des évènements. À la fin de l’essai, l’abonnement devient automatiquement payant. Si vous résiliez pendant l’essai, rien ne vous est facturé. |
+| de-DE | • „Einfügen“ steht in der Werkzeugleiste jetzt direkt neben „Termin“. Wenn Sie einen Termin in einem Kalender sichern, der nicht angezeigt wird, weist die App Sie darauf hin. | Die ersten 14 Tage sind kostenlos. Starten Sie die kostenlose Testphase, um zu schreiben, zu radieren und Termine zu erstellen. Nach der Testphase wird das Abo automatisch kostenpflichtig. Wenn Sie während der Testphase kündigen, fallen keine Kosten an. |
+| es-ES | • “Insertar” está ahora justo al lado de “Evento” en la barra de herramientas. Si guarda un evento en un calendario que no se muestra, la app se lo indica. | Los primeros 14 días son gratis. Inicie la prueba gratuita para escribir, borrar o crear eventos. Al terminar la prueba, pasa a ser de pago automáticamente. Si cancela durante la prueba, no se le cobra nada. |
+| es-MX | • “Insertar” está ahora justo al lado de “Evento” en la barra de herramientas. Si guarda un evento en un calendario que no se muestra, la app se lo indica. | Los primeros 14 días son gratis. Inicie la prueba gratuita para escribir, borrar o crear eventos. Al terminar la prueba, pasa a ser de pago automáticamente. Si cancela durante la prueba, no se le cobra nada. |
+| it | • “Inserisci” ora si trova proprio accanto a “Evento” nella barra degli strumenti. Se salva un evento in un calendario che non è mostrato, l’app glielo segnala. | I primi 14 giorni sono gratis. Inizi la prova gratuita per scrivere, cancellare o creare eventi. Alla fine della prova diventa automaticamente a pagamento. Se disdice durante la prova, non paga nulla. |
+| pt-BR | • “Inserir” agora fica bem ao lado de “Evento” na barra de ferramentas. Se você salvar um evento em um calendário que não é exibido, o app avisa. | Os primeiros 14 dias são grátis. Comece o teste grátis para escrever, apagar ou criar eventos. Quando o teste termina, passa a ser pago automaticamente. Se cancelar durante o teste, nada será cobrado. |
+| pt-PT | • “Inserir” está agora mesmo ao lado de “Evento” na barra de ferramentas. Se guardar um evento num calendário que não é mostrado, a aplicação avisa. | Os primeiros 14 dias são gratuitos. Comece o teste gratuito para escrever, apagar ou criar eventos. Quando o teste termina, passa a ser pago automaticamente. Se cancelar durante o teste, nada será cobrado. |

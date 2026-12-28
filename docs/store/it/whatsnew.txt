@@ -2,6 +2,7 @@
 • Nelle pagine della settimana e del giorno, tocchi un evento con il dito per aprire la sua scheda. Per cambiarlo, tocchi “Modifica evento” nella scheda. Può anche tenere premuto un evento e scegliere “Apri” per cambiarlo subito, come prima.
 • Ora può scrivere in più punti: nell’area “Tutto il giorno” in alto nelle pagine della settimana e del giorno e nel “Margine” verso il fondo di ogni scheda. Nell’area “Tutto il giorno” può scrivere anche nei giorni senza eventi di tutto il giorno.
 • La carta e gli eventi hanno colori nuovi, più sobri. Se preferisce l’aspetto di prima, può ripristinarlo nell’app, in Impostazioni › Visualizzazione.
+• “Inserisci” ora si trova proprio accanto a “Evento” nella barra degli strumenti. Se salva un evento in un calendario che non è mostrato, l’app glielo segnala.
 • La preghiamo di aggiornare a questa versione sia l’iPad sia l’iPhone. Su un dispositivo con una versione precedente non viene mostrato ciò che scrive nell’area “Tutto il giorno” e nelle schede (non viene eliminato).
 
 Le traduzioni sono state fatte con l’IA e non sono ancora state riviste da madrelingua. La preghiamo di segnalarci gli errori.

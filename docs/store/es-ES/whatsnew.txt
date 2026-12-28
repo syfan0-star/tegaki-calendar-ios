@@ -2,6 +2,7 @@
 • En las páginas de la semana y del día, toque un evento con el dedo para abrir su tarjeta. Para cambiarlo, toque “Editar evento” en la tarjeta. También puede mantener pulsado un evento y elegir “Abrir” para cambiarlo enseguida, como hasta ahora.
 • Ahora puede escribir en más lugares: en la zona de todo el día, en la parte superior de las páginas de la semana y del día, y en el “Margen”, en la parte inferior de cada tarjeta. En la zona de todo el día puede escribir incluso los días sin eventos de todo el día.
 • El papel y los eventos tienen colores nuevos, más suaves. Si prefiere el aspecto anterior, puede volver a él en la app, en Ajustes › Visualización.
+• “Insertar” está ahora justo al lado de “Evento” en la barra de herramientas. Si guarda un evento en un calendario que no se muestra, la app se lo indica.
 • Actualice a esta versión tanto el iPad como el iPhone. En un dispositivo con una versión anterior no se muestra lo que escriba en la zona de todo el día ni en las tarjetas (no se elimina).
 
 Las traducciones se han hecho con IA y todavía no las han revisado hablantes nativos. Avísenos si encuentra errores.
