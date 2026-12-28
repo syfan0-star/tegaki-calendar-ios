@@ -127,10 +127,10 @@ final class PaywallSheetTests: XCTestCase {
     }
 
     func testLead() {
-        // A refused operation: the need, plus the trial when eligible.
+        // A refused operation: the free days first (1.8) when eligible, the need alone when not.
         let blocked = PaywallSheet.lead(.blocked(.draw), eligible: true)
-        XCTAssertTrue(blocked.contains("14 日間無料"), blocked)
-        XCTAssertEqual(blocked, "書く・消す・予定を作るには購読が必要です。14 日間無料で試せます。")
+        XCTAssertTrue(blocked.hasPrefix("最初の 14 日間は無料です。"), blocked)
+        XCTAssertEqual(blocked, "最初の 14 日間は無料です。お試しを始めると、書く・消す・予定を作ることができます。")
         XCTAssertEqual(PaywallSheet.lead(.blocked(.createEvent), eligible: false), "書く・消す・予定を作るには購読が必要です。")
         // The other reasons: the one-sentence introduction.
         for reason in [PaywallReason.firstLaunch, .settings, .badge] {

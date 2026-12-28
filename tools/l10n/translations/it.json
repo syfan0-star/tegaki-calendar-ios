@@ -1553,13 +1553,13 @@
       "jaSha1": "701899d4b5",
       "text": "Si abboni per scrivere, cancellare o creare eventi."
     },
-    "paywall.blockedTrial.one": {
-      "jaSha1": "b406d6cff8",
-      "text": " Può provarla gratis per %@ giorno."
+    "paywall.blockedTrialFirst.one": {
+      "jaSha1": "2558762899",
+      "text": "Il primo giorno (%@) è gratis. Inizi la prova gratuita per scrivere, cancellare o creare eventi."
     },
-    "paywall.blockedTrial.other": {
-      "jaSha1": "b406d6cff8",
-      "text": " Può provarla gratis per %@ giorni."
+    "paywall.blockedTrialFirst.other": {
+      "jaSha1": "2558762899",
+      "text": "I primi %@ giorni sono gratis. Inizi la prova gratuita per scrivere, cancellare o creare eventi."
     },
     "paywall.cta.buy": {
       "jaSha1": "363f4becb9",

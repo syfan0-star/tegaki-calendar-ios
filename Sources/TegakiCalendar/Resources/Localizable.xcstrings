@@ -22309,134 +22309,134 @@
         }
       }
     },
-    "paywall.blockedTrial.one" : {
-      "comment" : "paywall.blockedLead にそのまま続く 1 文（文の間に空白を置く言語は値の頭に空白を入れる）。試用できる人だけ（1 のときの形。0-8）",
+    "paywall.blockedTrialFirst.one" : {
+      "comment" : "書こうとして止められた時の先頭の文（試用できる人だけ。1 文目と 2 文目で 1 つの値。1.8 から。前の形は blockedLead + blockedTrial）。1 のときの形（0-8）",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Sie können %@ Tag kostenlos testen."
+            "value" : "Der erste Tag (%@) ist kostenlos. Starten Sie die kostenlose Testphase, um zu schreiben, zu radieren und Termine zu erstellen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " You can try it free for %@ day."
+            "value" : "The first %@ day is free. Start the free trial to write, erase or create events."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Puede probarla gratis durante %@ día."
+            "value" : "El primer día (%@) es gratis. Inicie la prueba gratuita para escribir, borrar o crear eventos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Vous pouvez essayer gratuitement pendant %@ jour."
+            "value" : "Le premier jour (%@) est gratuit. Commencez l’essai gratuit pour écrire, effacer ou créer des évènements."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Può provarla gratis per %@ giorno."
+            "value" : "Il primo giorno (%@) è gratis. Inizi la prova gratuita per scrivere, cancellare o creare eventi."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 日間無料で試せます。"
+            "value" : "最初の %@ 日間は無料です。お試しを始めると、書く・消す・予定を作ることができます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " %@일 동안 무료로 체험할 수 있어요."
+            "value" : "처음 %@일은 무료예요. 무료 체험을 시작하면 쓰기, 지우기, 일정 만들기를 할 수 있어요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Você pode testar grátis por %@ dia."
+            "value" : "O primeiro dia (%@) é grátis. Comece o teste grátis para escrever, apagar ou criar eventos."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可免费试用 %@ 天。"
+            "value" : "前 %@ 天免费。开始免费试用后，即可书写、擦除或创建日程。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可免費試用 %@ 天。"
+            "value" : "前 %@ 天免費。開始免費試用後，即可書寫、擦除或製作行程。"
           }
         }
       }
     },
-    "paywall.blockedTrial.other" : {
-      "comment" : "paywall.blockedLead にそのまま続く 1 文（文の間に空白を置く言語は値の頭に空白を入れる）。試用できる人だけ（1 以外の形。0-8）",
+    "paywall.blockedTrialFirst.other" : {
+      "comment" : "書こうとして止められた時の先頭の文（試用できる人だけ。1 文目と 2 文目で 1 つの値。1.8 から。前の形は blockedLead + blockedTrial）。1 以外の形（0-8）",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Sie können %@ Tage kostenlos testen."
+            "value" : "Die ersten %@ Tage sind kostenlos. Starten Sie die kostenlose Testphase, um zu schreiben, zu radieren und Termine zu erstellen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " You can try it free for %@ days."
+            "value" : "The first %@ days are free. Start the free trial to write, erase or create events."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Puede probarla gratis durante %@ días."
+            "value" : "Los primeros %@ días son gratis. Inicie la prueba gratuita para escribir, borrar o crear eventos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Vous pouvez essayer gratuitement pendant %@ jours."
+            "value" : "Les %@ premiers jours sont gratuits. Commencez l’essai gratuit pour écrire, effacer ou créer des évènements."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Può provarla gratis per %@ giorni."
+            "value" : "I primi %@ giorni sono gratis. Inizi la prova gratuita per scrivere, cancellare o creare eventi."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 日間無料で試せます。"
+            "value" : "最初の %@ 日間は無料です。お試しを始めると、書く・消す・予定を作ることができます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " %@일 동안 무료로 체험할 수 있어요."
+            "value" : "처음 %@일은 무료예요. 무료 체험을 시작하면 쓰기, 지우기, 일정 만들기를 할 수 있어요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Você pode testar grátis por %@ dias."
+            "value" : "Os primeiros %@ dias são grátis. Comece o teste grátis para escrever, apagar ou criar eventos."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可免费试用 %@ 天。"
+            "value" : "前 %@ 天免费。开始免费试用后，即可书写、擦除或创建日程。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可免費試用 %@ 天。"
+            "value" : "前 %@ 天免費。開始免費試用後，即可書寫、擦除或製作行程。"
           }
         }
       }
