@@ -1,0 +1,485 @@
+{
+  "keys": {
+    "card.alarm.after": {
+      "args": [
+        "数"
+      ],
+      "comment": "予定のカードの通知。%@ は「15分」の形（端末の書式）",
+      "glossary": [],
+      "ja": "%@後",
+      "target": "app",
+      "where": [
+        "Views/Card/EventCardView.swift"
+      ]
+    },
+    "card.alarm.atStart": {
+      "comment": "予定のカードの通知。予定の始まりの時刻に知らせる",
+      "glossary": [],
+      "ja": "開始時刻",
+      "target": "app",
+      "where": [
+        "Views/Card/EventCardView.swift"
+      ]
+    },
+    "card.alarm.before": {
+      "args": [
+        "数"
+      ],
+      "comment": "予定のカードの通知。%@ は「15分」「1時間」の形（端末の書式）",
+      "glossary": [],
+      "ja": "%@前",
+      "target": "app",
+      "where": [
+        "Views/Card/EventCardView.swift"
+      ]
+    },
+    "card.chip.documents.one": {
+      "args": [
+        "数"
+      ],
+      "comment": "日のカードの見出しの札。%@ は PDF の数（L.count）",
+      "glossary": [],
+      "ja": "書類 %@",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.chip.documents.other": {
+      "args": [
+        "数"
+      ],
+      "comment": "日のカードの見出しの札。%@ は PDF の数（L.count）",
+      "glossary": [],
+      "ja": "書類 %@",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.chip.done": {
+      "comment": "予定のカードの札。終わった予定",
+      "glossary": [],
+      "ja": "済み",
+      "target": "app",
+      "where": [
+        "Views/Card/EventCardView.swift"
+      ]
+    },
+    "card.chip.events.one": {
+      "args": [
+        "数"
+      ],
+      "comment": "日のカードの見出しの札。%@ はその日の予定の数（L.count）",
+      "glossary": [],
+      "ja": "予定 %@",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.chip.events.other": {
+      "args": [
+        "数"
+      ],
+      "comment": "日のカードの見出しの札。%@ はその日の予定の数（L.count）",
+      "glossary": [],
+      "ja": "予定 %@",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.chip.ink": {
+      "comment": "日のカードの見出しの札。その日の手書きがある",
+      "glossary": [],
+      "ja": "手書き",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.chip.labels.one": {
+      "args": [
+        "数"
+      ],
+      "comment": "日のカードの見出しの札。%@ は文字の札の数（L.count）",
+      "glossary": [],
+      "ja": "札 %@",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.chip.labels.other": {
+      "args": [
+        "数"
+      ],
+      "comment": "日のカードの見出しの札。%@ は文字の札の数（L.count）",
+      "glossary": [],
+      "ja": "札 %@",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.chip.now": {
+      "comment": "予定のカードの札。今している予定",
+      "glossary": [],
+      "ja": "今",
+      "target": "app",
+      "where": [
+        "Views/Card/EventCardView.swift"
+      ]
+    },
+    "card.chip.photos.one": {
+      "args": [
+        "数"
+      ],
+      "comment": "日のカードの見出しの札。%@ は写真の数（L.count）",
+      "glossary": [],
+      "ja": "写真 %@",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.chip.photos.other": {
+      "args": [
+        "数"
+      ],
+      "comment": "日のカードの見出しの札。%@ は写真の数（L.count）",
+      "glossary": [],
+      "ja": "写真 %@",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.contents": {
+      "comment": "予定のカードのメモの目次（見出しが 4 つ以上の時）",
+      "glossary": [],
+      "ja": "目次",
+      "target": "app",
+      "where": [
+        "Views/Card/CardMemoReader.swift"
+      ]
+    },
+    "card.copyText": {
+      "comment": "予定のメモのメニュー。メモの全文を写す",
+      "glossary": [],
+      "ja": "文をコピー",
+      "target": "app",
+      "where": [
+        "Views/Card/CardMemoReader.swift"
+      ]
+    },
+    "card.margin": {
+      "comment": "カードの節の名前。カードの中の書ける余白",
+      "glossary": [],
+      "ja": "余白",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift",
+        "Views/Card/EventCardView.swift"
+      ]
+    },
+    "card.memo.characters.one": {
+      "args": [
+        "字数"
+      ],
+      "comment": "予定のカードの札。%@ はメモの字数（3 桁ごとに区切る）。card.memo.chip の 1 つ目に入る",
+      "glossary": [],
+      "ja": "メモ %@ 字",
+      "target": "app",
+      "where": [
+        "Views/Card/EventCardView.swift"
+      ]
+    },
+    "card.memo.characters.other": {
+      "args": [
+        "字数"
+      ],
+      "comment": "予定のカードの札。%@ はメモの字数（3 桁ごとに区切る）。card.memo.chip の 1 つ目に入る",
+      "glossary": [],
+      "ja": "メモ %@ 字",
+      "target": "app",
+      "where": [
+        "Views/Card/EventCardView.swift"
+      ]
+    },
+    "card.memo.chip": {
+      "args": [
+        "字数",
+        "分"
+      ],
+      "comment": "予定のカードの札「メモ 1,398 字・約 3 分」。%1$@ は card.memo.characters、%2$@ は card.memo.minutes",
+      "glossary": [],
+      "ja": "%1$@・%2$@",
+      "target": "app",
+      "where": [
+        "Views/Card/EventCardView.swift"
+      ]
+    },
+    "card.memo.minutes.one": {
+      "args": [
+        "分"
+      ],
+      "comment": "予定のカードの札。%@ はメモを読むのにかかる分。card.memo.chip の 2 つ目に入る",
+      "glossary": [],
+      "ja": "約 %@ 分",
+      "target": "app",
+      "where": [
+        "Views/Card/EventCardView.swift"
+      ]
+    },
+    "card.memo.minutes.other": {
+      "args": [
+        "分"
+      ],
+      "comment": "予定のカードの札。%@ はメモを読むのにかかる分。card.memo.chip の 2 つ目に入る",
+      "glossary": [],
+      "ja": "約 %@ 分",
+      "target": "app",
+      "where": [
+        "Views/Card/EventCardView.swift"
+      ]
+    },
+    "card.nearby": {
+      "comment": "予定のカードの節の名前。週・日のページで予定のそばに書いた手書き",
+      "glossary": [],
+      "ja": "そばに書いたこと",
+      "target": "app",
+      "where": [
+        "Views/Card/EventCardView.swift"
+      ]
+    },
+    "card.nowHere": {
+      "comment": "予定のカードのメモの印。今日の予定の、今の節",
+      "glossary": [],
+      "ja": "いまここ",
+      "target": "app",
+      "where": [
+        "Views/Card/CardMemoReader.swift"
+      ]
+    },
+    "card.open": {
+      "comment": "日のカードの予定の行のボタン。その予定のカードを開く",
+      "glossary": [],
+      "ja": "開く ›",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.openInMaps": {
+      "comment": "予定の場所の小さな地図の下のボタン。マップのアプリで開く",
+      "glossary": [],
+      "ja": "マップで開く",
+      "target": "app",
+      "where": [
+        "Views/Card/CardMapView.swift"
+      ]
+    },
+    "card.otherPages": {
+      "comment": "日のカードの節の名前。その日のことをほかのページに書いた手書き",
+      "glossary": [],
+      "ja": "ほかのページに書いたこと",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.position": {
+      "args": [
+        "数",
+        "数"
+      ],
+      "comment": "予定のカードの見出し。その日の予定を横に払う時の位置。%1$@ は何番目、%2$@ は全部の数",
+      "glossary": [],
+      "ja": "%1$@ / %2$@",
+      "target": "app",
+      "where": [
+        "Views/Card/EventCardView.swift"
+      ]
+    },
+    "card.readingTime.one": {
+      "args": [
+        "分"
+      ],
+      "comment": "日のカードの予定のメモの下。%@ は読むのにかかる分（L.count。複数形はこの数で選ぶ）",
+      "glossary": [],
+      "ja": "約 %@ 分で読めます",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.readingTime.other": {
+      "args": [
+        "分"
+      ],
+      "comment": "日のカードの予定のメモの下。%@ は読むのにかかる分（L.count。複数形はこの数で選ぶ）",
+      "glossary": [],
+      "ja": "約 %@ 分で読めます",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.section.details": {
+      "comment": "予定のカードの節の名前（URL・通知・繰り返し）",
+      "glossary": [],
+      "ja": "詳しく",
+      "target": "app",
+      "where": [
+        "Views/Card/EventCardView.swift"
+      ]
+    },
+    "card.section.documents": {
+      "comment": "カードの節の名前（PDF）",
+      "glossary": [],
+      "ja": "書類",
+      "target": "app",
+      "where": [
+        "Views/Card/CardItemsSection.swift"
+      ]
+    },
+    "card.section.events": {
+      "comment": "日のカードの節の名前",
+      "glossary": [],
+      "ja": "予定",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.section.labels": {
+      "comment": "カードの節の名前",
+      "glossary": [],
+      "ja": "文字の札",
+      "target": "app",
+      "where": [
+        "Views/Card/CardItemsSection.swift"
+      ]
+    },
+    "card.section.photos": {
+      "comment": "カードの節の名前",
+      "glossary": [],
+      "ja": "写真",
+      "target": "app",
+      "where": [
+        "Views/Card/CardItemsSection.swift"
+      ]
+    },
+    "card.showAllEvents": {
+      "comment": "読み上げのヒント。日のカードの、縮めた予定の行",
+      "glossary": [],
+      "ja": "押すと全部の予定を広げます",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.showOnPaper": {
+      "comment": "カードの写真・書類・文字の札のメニュー。カードを閉じて、紙の上のその物へ送る",
+      "glossary": [],
+      "ja": "紙の上で見る",
+      "target": "app",
+      "where": [
+        "Views/Card/CardItemsSection.swift"
+      ]
+    },
+    "card.showSource": {
+      "comment": "カードの手書きのメニュー。カードを閉じて、その手書きのページを開く",
+      "glossary": [],
+      "ja": "元のページで見る",
+      "target": "app",
+      "where": [
+        "Views/Card/CardInkSection.swift"
+      ]
+    },
+    "card.source.band": {
+      "comment": "カードの出どころの札。週・日のページの終日の欄",
+      "glossary": [],
+      "ja": "終日の欄",
+      "target": "app",
+      "where": [
+        "Views/Card/CardItemsSection.swift"
+      ]
+    },
+    "card.source.day": {
+      "comment": "カードの出どころの札",
+      "glossary": [],
+      "ja": "日のページ",
+      "target": "app",
+      "where": [
+        "Views/Card/CardItemsSection.swift"
+      ]
+    },
+    "card.source.margin": {
+      "comment": "カードの出どころの札。日・予定のカードの余白",
+      "glossary": [],
+      "ja": "カードの余白",
+      "target": "app",
+      "where": [
+        "Views/Card/CardItemsSection.swift"
+      ]
+    },
+    "card.source.month": {
+      "comment": "カードの出どころの札",
+      "glossary": [],
+      "ja": "月のページ",
+      "target": "app",
+      "where": [
+        "Views/Card/CardItemsSection.swift"
+      ]
+    },
+    "card.source.week": {
+      "comment": "カードの出どころの札",
+      "glossary": [],
+      "ja": "週のページ",
+      "target": "app",
+      "where": [
+        "Views/Card/CardItemsSection.swift"
+      ]
+    },
+    "card.source.year": {
+      "comment": "カードの出どころの札",
+      "glossary": [],
+      "ja": "年のページ",
+      "target": "app",
+      "where": [
+        "Views/Card/CardItemsSection.swift"
+      ]
+    },
+    "card.thisPage": {
+      "comment": "日のカードの節の名前。年・月のページから開いた時の、そのマスの手書き",
+      "glossary": [],
+      "ja": "このページ",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.toDayPage": {
+      "comment": "日のカードの見出しと最後のボタン。その日の日のページを開く",
+      "glossary": [],
+      "ja": "この日のページへ",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    },
+    "card.unlinked": {
+      "comment": "日のカードの節の名前。もう無い予定のカードの余白に書いた手書き",
+      "glossary": [],
+      "ja": "結び先の無い手書き",
+      "target": "app",
+      "where": [
+        "Views/Card/DayCardView.swift"
+      ]
+    }
+  },
+  "owner": "D"
+}

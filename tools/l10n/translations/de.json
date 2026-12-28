@@ -6,8 +6,8 @@
       "text": "Tegaki"
     },
     "NSCalendarsFullAccessUsageDescription": {
-      "jaSha1": "13238f13b8",
-      "text": "Wird verwendet, um Ihre Kalendertermine auf den Planerseiten anzuzeigen und aus Handschrift Termine zu erstellen. iOS und iPadOS haben keine reine Leseberechtigung, deshalb wird voller Zugriff angefragt. Termine werden nur auf diesem Gerät verarbeitet und nicht nach außen gesendet."
+      "jaSha1": "9fa3f5e9ab",
+      "text": "Wird verwendet, um Ihre Kalendertermine auf den Planerseiten anzuzeigen und aus Handschrift Termine zu erstellen. iOS und iPadOS haben keine reine Leseberechtigung, deshalb wird voller Zugriff angefragt. Ihre Termine werden nie an den Entwickler gesendet."
     },
     "account.cancel": {
       "jaSha1": "269b0f92e4",
@@ -53,6 +53,10 @@
       "jaSha1": "8a5d15aaf6",
       "text": "Handschrift konnte nicht gesichert werden"
     },
+    "allday.bar.action.content": {
+      "jaSha1": "18728cc15e",
+      "text": "Inhalt des Termins"
+    },
     "allday.bar.spoken": {
       "jaSha1": "1d0c529b57",
       "text": "%@ (Termin bearbeiten)"
@@ -73,6 +77,238 @@
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
     },
+    "band.restore.cancel": {
+      "jaSha1": "18ca8614b7",
+      "text": "Abbrechen"
+    },
+    "band.restore.close": {
+      "jaSha1": "1b14ee2f2d",
+      "text": "Diese Zeile schließen"
+    },
+    "band.restore.done": {
+      "jaSha1": "b5d44624b4",
+      "text": "Handschrift in den Bereich „Ganztägig“ zurückgeholt"
+    },
+    "band.restore.failed": {
+      "jaSha1": "8c86583144",
+      "text": "Die Handschrift konnte nicht zurückgeholt werden. Sie steht noch dort, wo sie war."
+    },
+    "band.restore.none": {
+      "jaSha1": "073695f76d",
+      "text": "Auf dieser Seite gibt es keine frühere Handschrift aus dem Bereich „Ganztägig“."
+    },
+    "band.restore.otherDevice": {
+      "jaSha1": "0cff96a1c8",
+      "text": "Aktualisieren Sie zuerst auch Ihr anderes Gerät auf Version 1.8 und tippen Sie erst dann auf „Zurückholen“. Auf Geräten mit Version 1.7 oder älter wird diese Handschrift nicht mehr angezeigt."
+    },
+    "band.restore.question": {
+      "jaSha1": "f88c87028f",
+      "text": "Diese Handschrift in den Bereich „Ganztägig“ zurückholen? Bei 0:00 steht sie dann nicht mehr."
+    },
+    "band.restore.restore": {
+      "jaSha1": "d1dc42fd1b",
+      "text": "Zurückholen"
+    },
+    "band.restore.row": {
+      "jaSha1": "b6e3447005",
+      "text": "Frühere Handschrift aus „Ganztägig“ (zurückholen)"
+    },
+    "card.alarm.after": {
+      "jaSha1": "7b8eb8693b",
+      "text": "%@ danach"
+    },
+    "card.alarm.atStart": {
+      "jaSha1": "1b47ee0e96",
+      "text": "Bei Terminbeginn"
+    },
+    "card.alarm.before": {
+      "jaSha1": "34f167b5ef",
+      "text": "%@ vorher"
+    },
+    "card.chip.documents.one": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ Dokument"
+    },
+    "card.chip.documents.other": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ Dokumente"
+    },
+    "card.chip.done": {
+      "jaSha1": "6e0efbc272",
+      "text": "Beendet"
+    },
+    "card.chip.events.one": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ Termin"
+    },
+    "card.chip.events.other": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ Termine"
+    },
+    "card.chip.ink": {
+      "jaSha1": "3b6bbd5e77",
+      "text": "Handschrift"
+    },
+    "card.chip.labels.one": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ Etikett"
+    },
+    "card.chip.labels.other": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ Etiketten"
+    },
+    "card.chip.now": {
+      "jaSha1": "d2130d70a0",
+      "text": "Jetzt"
+    },
+    "card.chip.photos.one": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ Foto"
+    },
+    "card.chip.photos.other": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ Fotos"
+    },
+    "card.contents": {
+      "jaSha1": "6b1eeb27b1",
+      "text": "Inhaltsverzeichnis"
+    },
+    "card.copyText": {
+      "jaSha1": "b51d0ed801",
+      "text": "Text kopieren"
+    },
+    "card.margin": {
+      "jaSha1": "3f4cde2785",
+      "text": "Rand"
+    },
+    "card.memo.characters.one": {
+      "jaSha1": "0d231d0b19",
+      "text": "Notizen: %@ Zeichen"
+    },
+    "card.memo.characters.other": {
+      "jaSha1": "0d231d0b19",
+      "text": "Notizen: %@ Zeichen"
+    },
+    "card.memo.chip": {
+      "jaSha1": "e5b5cc8ef1",
+      "text": "%1$@ · %2$@"
+    },
+    "card.memo.minutes.one": {
+      "jaSha1": "ca5939974d",
+      "text": "ca. %@ Min."
+    },
+    "card.memo.minutes.other": {
+      "jaSha1": "ca5939974d",
+      "text": "ca. %@ Min."
+    },
+    "card.nearby": {
+      "jaSha1": "e3a9b7659b",
+      "text": "Daneben geschrieben"
+    },
+    "card.next.event": {
+      "jaSha1": "da3b82ec87",
+      "text": "Nächster Termin"
+    },
+    "card.nowHere": {
+      "jaSha1": "318c0c4043",
+      "text": "Jetzt hier"
+    },
+    "card.open": {
+      "jaSha1": "fb792c2350",
+      "text": "Öffnen ›"
+    },
+    "card.openInMaps": {
+      "jaSha1": "90e6b3dd51",
+      "text": "In „Karten“ öffnen"
+    },
+    "card.otherPages": {
+      "jaSha1": "41df92e480",
+      "text": "Auf anderen Seiten geschrieben"
+    },
+    "card.position": {
+      "jaSha1": "e0c205cdd7",
+      "text": "%1$@ / %2$@"
+    },
+    "card.previous.event": {
+      "jaSha1": "1038ce5eb0",
+      "text": "Vorheriger Termin"
+    },
+    "card.readingTime.one": {
+      "jaSha1": "65f6425173",
+      "text": "Etwa %@ Minute Lesezeit"
+    },
+    "card.readingTime.other": {
+      "jaSha1": "65f6425173",
+      "text": "Etwa %@ Minuten Lesezeit"
+    },
+    "card.section.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "Details"
+    },
+    "card.section.documents": {
+      "jaSha1": "aad0bc9770",
+      "text": "Dokumente"
+    },
+    "card.section.events": {
+      "jaSha1": "eb000e9544",
+      "text": "Termine"
+    },
+    "card.section.labels": {
+      "jaSha1": "43f6623d1c",
+      "text": "Textetiketten"
+    },
+    "card.section.photos": {
+      "jaSha1": "1f4ae9397e",
+      "text": "Fotos"
+    },
+    "card.showAllEvents": {
+      "jaSha1": "47ec97849c",
+      "text": "Tippen Sie, um alle Termine anzuzeigen"
+    },
+    "card.showOnPaper": {
+      "jaSha1": "17c2eee7b7",
+      "text": "Auf dem Papier anzeigen"
+    },
+    "card.showSource": {
+      "jaSha1": "cb3bfb7a31",
+      "text": "Auf der Originalseite anzeigen"
+    },
+    "card.source.band": {
+      "jaSha1": "2e123161fc",
+      "text": "Bereich „Ganztägig“"
+    },
+    "card.source.day": {
+      "jaSha1": "3c4ce894e5",
+      "text": "Tagesseite"
+    },
+    "card.source.margin": {
+      "jaSha1": "0da8a0f09f",
+      "text": "Kartenrand"
+    },
+    "card.source.month": {
+      "jaSha1": "fa5f89db3b",
+      "text": "Monatsseite"
+    },
+    "card.source.week": {
+      "jaSha1": "6dd3673037",
+      "text": "Wochenseite"
+    },
+    "card.source.year": {
+      "jaSha1": "847b0a54d1",
+      "text": "Jahresseite"
+    },
+    "card.thisPage": {
+      "jaSha1": "dbe29c06fb",
+      "text": "Diese Seite"
+    },
+    "card.toDayPage": {
+      "jaSha1": "37fa1e6334",
+      "text": "Zur Tagesseite"
+    },
+    "card.unlinked": {
+      "jaSha1": "f2bf4818c7",
+      "text": "Handschrift ohne Termin"
+    },
     "census.counting": {
       "jaSha1": "1dd488ea29",
       "text": "Wird gezählt …"
@@ -89,6 +325,22 @@
       "jaSha1": "1aaec544c9",
       "text": "Noch keine Handschrift"
     },
+    "day.spoken.ink": {
+      "jaSha1": "b279250395",
+      "text": "Handschrift"
+    },
+    "day.spoken.join": {
+      "jaSha1": "14d55d8e33",
+      "text": "%1$@, %2$@"
+    },
+    "day.spoken.others.one": {
+      "jaSha1": "2639c96467",
+      "text": "%@ Foto, PDF oder Etikett auf anderen Seiten"
+    },
+    "day.spoken.others.other": {
+      "jaSha1": "2639c96467",
+      "text": "%@ Fotos, PDFs und Etiketten auf anderen Seiten"
+    },
     "demo.calendar.events": {
       "jaSha1": "fadc771a23",
       "text": "Termine"
@@ -104,6 +356,14 @@
     "demo.calendar.work": {
       "jaSha1": "5dc4a4fa47",
       "text": "Arbeit"
+    },
+    "demo.card.memo": {
+      "jaSha1": "e5ca819f98",
+      "text": "■ Mitbringen\n- Schreibzeug und Unterlagen\n- Fotos vom letzten Jahr\n\n■ Ablauf\n10:00 Begrüßung\n10:15 Rückblick auf das letzte Jahr. Alle nennen eine Sache, die gut lief, und eine, die besser werden soll.\n10:45 Aufgaben für dieses Jahr verteilen\n\n■ Zu entscheiden\n- Datum und Treffzeit\n- Anzahl der Lunchpakete\n- Ort bei Regen\n\n■ Danach\nDen Schlüssel zum Saal zurückgeben und die Fotos an alle schicken. Das nächste Treffen ist für die erste Woche des nächsten Monats geplant."
+    },
+    "demo.card.place": {
+      "jaSha1": "0f8a919466",
+      "text": "Grüner Saal, 2. Stock"
     },
     "demo.event.birthday": {
       "jaSha1": "b981696f04",
@@ -224,6 +484,10 @@
     "event.calendar": {
       "jaSha1": "340ba3962c",
       "text": "Kalender"
+    },
+    "event.calendarHiddenNote": {
+      "jaSha1": "9ef66b0e9e",
+      "text": "Dieser Kalender wird nicht angezeigt, daher erscheint der Termin nicht auf den Seiten. Sie können ihn unter „Einstellungen“ > „Angezeigte Kalender“ einblenden."
     },
     "event.calendarReadOnlyNote": {
       "jaSha1": "eb0c4e3fe3",
@@ -865,6 +1129,10 @@
       "jaSha1": "759b80ff62",
       "text": "Die Übersetzungen in dieser App wurden mit KI erstellt und durch Rückübersetzung ins Japanische geprüft. Muttersprachler haben sie noch nicht geprüft. Wenn Sie einen Fehler finden, schreiben Sie bitte an syfan0@gmail.com."
     },
+    "item.menu.dayContents": {
+      "jaSha1": "932fe7bb12",
+      "text": "Inhalt dieses Tages"
+    },
     "item.menu.delete": {
       "jaSha1": "5cbdf1fd70",
       "text": "Löschen"
@@ -909,6 +1177,18 @@
       "jaSha1": "4ed1d179a0",
       "text": "Tagesseite (%@)"
     },
+    "kit.budget.page.dayBand": {
+      "jaSha1": "01e57e5208",
+      "text": "Bereich „Ganztägig“ der Tagesseite (%@)"
+    },
+    "kit.budget.page.dayCard": {
+      "jaSha1": "797a855939",
+      "text": "Rand der Tageskarte (%@)"
+    },
+    "kit.budget.page.eventCard": {
+      "jaSha1": "24fb1ba9d6",
+      "text": "Rand einer Terminkarte"
+    },
     "kit.budget.page.month": {
       "jaSha1": "40568f61af",
       "text": "Monatsseite (%@)"
@@ -916,6 +1196,10 @@
     "kit.budget.page.week": {
       "jaSha1": "0026a4ade1",
       "text": "Wochenseite (%@)"
+    },
+    "kit.budget.page.weekBand": {
+      "jaSha1": "1b313dc238",
+      "text": "Bereich „Ganztägig“ der Wochenseite (%@)"
     },
     "kit.budget.page.year": {
       "jaSha1": "9e1122aeb8",
@@ -1162,8 +1446,8 @@
       "text": "Nur ansehen. Abonnieren Sie, um von Hand zu schreiben und Termine zu erstellen."
     },
     "onboarding.access.text": {
-      "jaSha1": "4ff6bcf2be",
-      "text": "Auf dem nächsten Bildschirm wird „Voller Zugriff“ auf Ihre Kalender angefragt. So können Termine auf den Planerseiten angezeigt und aus Handschrift Termine erstellt werden.\n\niOS und iPadOS haben keine reine Leseberechtigung, deshalb ist voller Zugriff nötig. Termine werden nur auf diesem Gerät verarbeitet und weder an den Entwickler noch an andere gesendet."
+      "jaSha1": "d52dcfe96c",
+      "text": "Auf dem nächsten Bildschirm wird „Voller Zugriff“ auf Ihre Kalender angefragt. So können Termine auf den Planerseiten angezeigt und aus Handschrift Termine erstellt werden.\n\niOS und iPadOS haben keine reine Leseberechtigung, deshalb ist voller Zugriff nötig. Ihre Termine werden nie an den Entwickler gesendet. Damit der Ort eines Termins auf einem kleinen Kartenausschnitt erscheint, wird nur dieser Ort an den Kartendienst von Apple gesendet."
     },
     "onboarding.access.title": {
       "jaSha1": "47388e7b3b",
@@ -1436,6 +1720,34 @@
     "recurrence.title": {
       "jaSha1": "e0bfa4b878",
       "text": "Wiederkehrender Termin"
+    },
+    "relief.bandRestore.text": {
+      "jaSha1": "116f4b6017",
+      "text": "Handschrift, die mit einer älteren Version im Bereich „Ganztägig“ geschrieben wurde, steht jetzt in der Nähe von 0:00 auf der Wochen- oder Tagesseite. Öffnen Sie diese Seite: Eine Zeile im Bereich „Ganztägig“ bietet an, die Handschrift zurückzuholen. Aktualisieren Sie zuerst auch Ihr anderes Gerät auf Version 1.8 und tippen Sie erst dann auf die Zeile: Auf einem Gerät mit Version 1.7 oder älter verschwindet die Handschrift von ihrer bisherigen Stelle und wird auch im Bereich „Ganztägig“ nicht angezeigt (sie wird nicht gelöscht)."
+    },
+    "relief.bandRestore.title": {
+      "jaSha1": "110757d123",
+      "text": "Frühere Handschrift aus „Ganztägig“ zurückholen"
+    },
+    "relief.footer": {
+      "jaSha1": "3d1829ab4f",
+      "text": "Wenn dies aktiviert ist, sehen Tage mit Terminen oder Handschrift sowie die Termine auf Wochen- und Tagesseiten wie leicht angehobene Kacheln aus, und die Farben sind ruhiger. Wenn es deaktiviert ist, ist das Papier wieder flach und hat die bisherigen Farben. In beiden Fällen öffnet ein Tippen auf einen Tag oder Termin dessen Inhalt. Diese Einstellung gilt pro Gerät."
+    },
+    "relief.header": {
+      "jaSha1": "a469243621",
+      "text": "Anzeige"
+    },
+    "relief.tip.press": {
+      "jaSha1": "58aab2b97a",
+      "text": "Zum Öffnen tippen"
+    },
+    "relief.tip.pull": {
+      "jaSha1": "bc5b317337",
+      "text": "Kurz gedrückt halten und nach oben ziehen: Die Kachel dreht sich um."
+    },
+    "relief.title": {
+      "jaSha1": "412a2d5b16",
+      "text": "Felder mit 3D-Effekt"
     },
     "selection.delete": {
       "jaSha1": "5cbdf1fd70",
@@ -2204,6 +2516,10 @@
     "toast.event.duplicated": {
       "jaSha1": "d5ece88008",
       "text": "Termin dupliziert"
+    },
+    "toast.event.hiddenCalendar": {
+      "jaSha1": "c29b2b46f8",
+      "text": "Gesichert. „%@“ wird nicht angezeigt, daher erscheint der Termin nicht auf den Seiten."
     },
     "toast.event.moved": {
       "jaSha1": "00fec4a3b9",

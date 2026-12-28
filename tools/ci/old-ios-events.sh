@@ -11,7 +11,7 @@ set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 OUT="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/old-ios-events"; APP="$OUT/OldEvents.app"; BID="ci.old-ios-events"; HERE="tools/ci/old-ios-events"
 SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
-FILES="Calendar/EventKitService Calendar/EventDayTurn Calendar/EventCalendarMove Calendar/EventDraft Calendar/EventRepeat Calendar/EventRepeatLog Calendar/EventMoveRules Views/EventEditorForm Support/L10n"
+FILES="Calendar/EventKitService Calendar/EventDayTurn Calendar/EventCalendarMove Calendar/EventDraft Calendar/EventRepeat Calendar/EventRepeatLog Calendar/EventMoveRules Calendar/EventCardFacts Calendar/EventCardKeys Views/EventEditorForm Support/L10n"
 mkdir -p "$APP"
 fail() { echo "::warning::Repeating events on an older iOS: $1 (docs/ci/BUILD_YML_NOTES.md N269)"; echo "- Repeating events on an older iOS: $1" >> "$SUMMARY"; exit 1; }
 within() { perl -e 'alarm shift; exec @ARGV' "$@"; }  # within <seconds> <command...>
@@ -22,11 +22,14 @@ for M in DayKit Holidays Layout; do
   swift_ -wmo -emit-library -static -parse-as-library -module-name "$M" -emit-module -emit-module-path "$OUT/$M.swiftmodule" \
     -o "$OUT/lib$M.a" $(find "TegakiKit/Sources/$M" -name '*.swift') > "$OUT/build.log" 2>&1 || { grep error: "$OUT/build.log" | head; fail "TegakiKit's $M did not build"; }
 done
-# What those files need of the rest of the app: one struct as it stands, and three names of the log (off here).
-{ echo "import Foundation"; awk '/^struct EventDetail/ { p = 1 } p { print } p && /^}/ { exit }' Sources/TegakiCalendar/Calendar/EventStoreModel.swift
+# What those files need of the rest of the app: one struct as it stands, three names of the log (off here), and (1.8) the toast's
+# times and the stop of a card's reading.
+part() { awk -v start="$1" 'index($0, start) == 1 { p = 1 } p { print } p && /^}/ { exit }' "Sources/TegakiCalendar/$2.swift"; }  # part <first words> <file>
+{ echo "import Foundation"; part "struct EventDetail" Calendar/EventStoreModel; part "final class CardReadStop" Views/Card/CardOtherPages
   echo "enum EventWrites { enum Sheet: Equatable { case create, edit, delete } }"
   echo "enum EventFetchPacer { static let isLive = false }"
-  echo "enum SyncTimeLog { static let isEnabled = false; static func noteEvent(_ line: String) {} }"; } > "$OUT/Rest.swift"
+  echo "enum SyncTimeLog { static let isEnabled = false; static func noteEvent(_ line: String) {} }"
+  echo "enum ToastView { static let duration: Double = 3; static let errorDuration: Double = 6 }"; } > "$OUT/Rest.swift"
 SOURCES=(); for F in $FILES; do SOURCES+=("Sources/TegakiCalendar/$F.swift"); done
 swift_ -D DEBUG -module-name OldEvents -lLayout -lHolidays -lDayKit -o "$APP/OldEvents" "$HERE/main.swift" "$OUT/Rest.swift" "${SOURCES[@]}" > "$OUT/build.log" 2>&1 \
   || { grep error: "$OUT/build.log" | head; fail "the app of the scenes did not build (a new file for FILES?)"; }

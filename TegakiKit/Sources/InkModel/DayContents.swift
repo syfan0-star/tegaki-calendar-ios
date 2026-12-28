@@ -56,6 +56,7 @@ public struct DayContents: Equatable, Sendable {
 
     /// Does `page` hold a live stroke of `day` (see `inkPageIds`)?
     static func holdsInk(of day: DayKey, page: InkPage) -> Bool {
+        if let relief = holdsReliefInk(of: day, page: page) { return relief }
         guard let parsed = PageNavigation.parse(pageId: page.pageId) else { return false }
         let strokes = page.liveStrokes
         switch parsed.kind {

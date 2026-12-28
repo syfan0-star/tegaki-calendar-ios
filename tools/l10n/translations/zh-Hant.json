@@ -6,8 +6,8 @@
       "text": "Tegaki"
     },
     "NSCalendarsFullAccessUsageDescription": {
-      "jaSha1": "13238f13b8",
-      "text": "用於在手帳頁面上顯示行事曆的行程，以及從手寫內容製作行程。iOS 和 iPadOS 沒有唯讀權限，因此需要「完整取用權限」。行程只在這部裝置上處理，不會傳送到外部。"
+      "jaSha1": "9fa3f5e9ab",
+      "text": "用於在手帳頁面上顯示行事曆的行程，以及從手寫內容製作行程。iOS 和 iPadOS 沒有唯讀權限，因此需要「完整取用權限」。行程不會傳送給開發者。"
     },
     "account.cancel": {
       "jaSha1": "269b0f92e4",
@@ -53,6 +53,10 @@
       "jaSha1": "8a5d15aaf6",
       "text": "無法儲存手寫內容"
     },
+    "allday.bar.action.content": {
+      "jaSha1": "18728cc15e",
+      "text": "此行程的內容"
+    },
     "allday.bar.spoken": {
       "jaSha1": "1d0c529b57",
       "text": "%@（編輯行程）"
@@ -73,6 +77,238 @@
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
     },
+    "band.restore.cancel": {
+      "jaSha1": "18ca8614b7",
+      "text": "取消"
+    },
+    "band.restore.close": {
+      "jaSha1": "1b14ee2f2d",
+      "text": "關閉此行"
+    },
+    "band.restore.done": {
+      "jaSha1": "b5d44624b4",
+      "text": "已移回整天欄"
+    },
+    "band.restore.failed": {
+      "jaSha1": "8c86583144",
+      "text": "無法移回。手寫內容仍在原來的位置。"
+    },
+    "band.restore.none": {
+      "jaSha1": "073695f76d",
+      "text": "此頁面上沒有以前寫在整天欄的手寫內容。"
+    },
+    "band.restore.otherDevice": {
+      "jaSha1": "0cff96a1c8",
+      "text": "請先將另一部裝置也更新到 1.8，再點一下「移回」。在使用 1.7 或更早版本的裝置上，將不再顯示這些手寫內容。"
+    },
+    "band.restore.question": {
+      "jaSha1": "f88c87028f",
+      "text": "要將這些手寫內容移回整天欄嗎？移回後，0:00 處將不再顯示。"
+    },
+    "band.restore.restore": {
+      "jaSha1": "d1dc42fd1b",
+      "text": "移回"
+    },
+    "band.restore.row": {
+      "jaSha1": "b6e3447005",
+      "text": "有以前寫在此欄的手寫內容（移回）"
+    },
+    "card.alarm.after": {
+      "jaSha1": "7b8eb8693b",
+      "text": "%@後"
+    },
+    "card.alarm.atStart": {
+      "jaSha1": "1b47ee0e96",
+      "text": "行程開始時"
+    },
+    "card.alarm.before": {
+      "jaSha1": "34f167b5ef",
+      "text": "%@前"
+    },
+    "card.chip.documents.one": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ 份文件"
+    },
+    "card.chip.documents.other": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ 份文件"
+    },
+    "card.chip.done": {
+      "jaSha1": "6e0efbc272",
+      "text": "已結束"
+    },
+    "card.chip.events.one": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ 個行程"
+    },
+    "card.chip.events.other": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ 個行程"
+    },
+    "card.chip.ink": {
+      "jaSha1": "3b6bbd5e77",
+      "text": "手寫內容"
+    },
+    "card.chip.labels.one": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ 個標籤"
+    },
+    "card.chip.labels.other": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ 個標籤"
+    },
+    "card.chip.now": {
+      "jaSha1": "d2130d70a0",
+      "text": "現在"
+    },
+    "card.chip.photos.one": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ 張照片"
+    },
+    "card.chip.photos.other": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ 張照片"
+    },
+    "card.contents": {
+      "jaSha1": "6b1eeb27b1",
+      "text": "目錄"
+    },
+    "card.copyText": {
+      "jaSha1": "b51d0ed801",
+      "text": "拷貝文字"
+    },
+    "card.margin": {
+      "jaSha1": "3f4cde2785",
+      "text": "空白處"
+    },
+    "card.memo.characters.one": {
+      "jaSha1": "0d231d0b19",
+      "text": "備註 %@ 字"
+    },
+    "card.memo.characters.other": {
+      "jaSha1": "0d231d0b19",
+      "text": "備註 %@ 字"
+    },
+    "card.memo.chip": {
+      "jaSha1": "e5b5cc8ef1",
+      "text": "%1$@ · %2$@"
+    },
+    "card.memo.minutes.one": {
+      "jaSha1": "ca5939974d",
+      "text": "約 %@ 分鐘"
+    },
+    "card.memo.minutes.other": {
+      "jaSha1": "ca5939974d",
+      "text": "約 %@ 分鐘"
+    },
+    "card.nearby": {
+      "jaSha1": "e3a9b7659b",
+      "text": "寫在旁邊的內容"
+    },
+    "card.next.event": {
+      "jaSha1": "da3b82ec87",
+      "text": "下一個行程"
+    },
+    "card.nowHere": {
+      "jaSha1": "318c0c4043",
+      "text": "現在到這裡"
+    },
+    "card.open": {
+      "jaSha1": "fb792c2350",
+      "text": "打開 ›"
+    },
+    "card.openInMaps": {
+      "jaSha1": "90e6b3dd51",
+      "text": "在「地圖」中打開"
+    },
+    "card.otherPages": {
+      "jaSha1": "41df92e480",
+      "text": "寫在其他頁面的內容"
+    },
+    "card.position": {
+      "jaSha1": "e0c205cdd7",
+      "text": "%1$@ / %2$@"
+    },
+    "card.previous.event": {
+      "jaSha1": "1038ce5eb0",
+      "text": "上一個行程"
+    },
+    "card.readingTime.one": {
+      "jaSha1": "65f6425173",
+      "text": "閱讀約需 %@ 分鐘"
+    },
+    "card.readingTime.other": {
+      "jaSha1": "65f6425173",
+      "text": "閱讀約需 %@ 分鐘"
+    },
+    "card.section.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "詳細資訊"
+    },
+    "card.section.documents": {
+      "jaSha1": "aad0bc9770",
+      "text": "文件"
+    },
+    "card.section.events": {
+      "jaSha1": "eb000e9544",
+      "text": "行程"
+    },
+    "card.section.labels": {
+      "jaSha1": "43f6623d1c",
+      "text": "文字標籤"
+    },
+    "card.section.photos": {
+      "jaSha1": "1f4ae9397e",
+      "text": "照片"
+    },
+    "card.showAllEvents": {
+      "jaSha1": "47ec97849c",
+      "text": "點一下可展開全部行程"
+    },
+    "card.showOnPaper": {
+      "jaSha1": "17c2eee7b7",
+      "text": "在紙上檢視"
+    },
+    "card.showSource": {
+      "jaSha1": "cb3bfb7a31",
+      "text": "在原頁面中檢視"
+    },
+    "card.source.band": {
+      "jaSha1": "2e123161fc",
+      "text": "整天欄"
+    },
+    "card.source.day": {
+      "jaSha1": "3c4ce894e5",
+      "text": "日頁面"
+    },
+    "card.source.margin": {
+      "jaSha1": "0da8a0f09f",
+      "text": "卡片空白處"
+    },
+    "card.source.month": {
+      "jaSha1": "fa5f89db3b",
+      "text": "月頁面"
+    },
+    "card.source.week": {
+      "jaSha1": "6dd3673037",
+      "text": "週頁面"
+    },
+    "card.source.year": {
+      "jaSha1": "847b0a54d1",
+      "text": "年頁面"
+    },
+    "card.thisPage": {
+      "jaSha1": "dbe29c06fb",
+      "text": "此頁面"
+    },
+    "card.toDayPage": {
+      "jaSha1": "37fa1e6334",
+      "text": "前往當天頁面"
+    },
+    "card.unlinked": {
+      "jaSha1": "f2bf4818c7",
+      "text": "沒有關聯行程的手寫內容"
+    },
     "census.counting": {
       "jaSha1": "1dd488ea29",
       "text": "正在計算…"
@@ -89,6 +325,22 @@
       "jaSha1": "1aaec544c9",
       "text": "還沒有手寫內容"
     },
+    "day.spoken.ink": {
+      "jaSha1": "b279250395",
+      "text": "有手寫內容"
+    },
+    "day.spoken.join": {
+      "jaSha1": "14d55d8e33",
+      "text": "%1$@，%2$@"
+    },
+    "day.spoken.others.one": {
+      "jaSha1": "2639c96467",
+      "text": "其他頁面上的照片、PDF 和標籤共 %@ 個"
+    },
+    "day.spoken.others.other": {
+      "jaSha1": "2639c96467",
+      "text": "其他頁面上的照片、PDF 和標籤共 %@ 個"
+    },
     "demo.calendar.events": {
       "jaSha1": "fadc771a23",
       "text": "活動"
@@ -104,6 +356,14 @@
     "demo.calendar.work": {
       "jaSha1": "5dc4a4fa47",
       "text": "工作"
+    },
+    "demo.card.memo": {
+      "jaSha1": "e5ca819f98",
+      "text": "■ 攜帶物品\n- 文具和資料\n- 去年的照片\n\n■ 流程\n10:00 開場問候\n10:15 回顧去年。每人說一件做得好的事，以及一件下次想改進的事。\n10:45 決定今年的分工\n\n■ 要決定的事\n- 日期和集合時間\n- 便當的數量\n- 下雨時的地點\n\n■ 結束後\n歸還會場的鑰匙，把照片傳給大家。下次聚會預定在下個月的第 1 週。"
+    },
+    "demo.card.place": {
+      "jaSha1": "0f8a919466",
+      "text": "綠色會館 2 樓"
     },
     "demo.event.birthday": {
       "jaSha1": "b981696f04",
@@ -224,6 +484,10 @@
     "event.calendar": {
       "jaSha1": "340ba3962c",
       "text": "行事曆"
+    },
+    "event.calendarHiddenNote": {
+      "jaSha1": "9ef66b0e9e",
+      "text": "此行事曆未顯示，所以行程不會出現在頁面上。可以在設定的「顯示的行事曆」中將其顯示。"
     },
     "event.calendarReadOnlyNote": {
       "jaSha1": "eb0c4e3fe3",
@@ -865,6 +1129,10 @@
       "jaSha1": "759b80ff62",
       "text": "此 App 的譯文由 AI 製作，並透過譯回日文進行核對。目前尚未經過母語人士審閱。如果發現錯誤，請來信 syfan0@gmail.com。"
     },
+    "item.menu.dayContents": {
+      "jaSha1": "932fe7bb12",
+      "text": "這一天的內容"
+    },
     "item.menu.delete": {
       "jaSha1": "5cbdf1fd70",
       "text": "刪除"
@@ -909,6 +1177,18 @@
       "jaSha1": "4ed1d179a0",
       "text": "日頁面（%@）"
     },
+    "kit.budget.page.dayBand": {
+      "jaSha1": "01e57e5208",
+      "text": "日頁面的整天欄（%@）"
+    },
+    "kit.budget.page.dayCard": {
+      "jaSha1": "797a855939",
+      "text": "日卡片的空白處（%@）"
+    },
+    "kit.budget.page.eventCard": {
+      "jaSha1": "24fb1ba9d6",
+      "text": "行程卡片的空白處"
+    },
     "kit.budget.page.month": {
       "jaSha1": "40568f61af",
       "text": "月頁面（%@）"
@@ -916,6 +1196,10 @@
     "kit.budget.page.week": {
       "jaSha1": "0026a4ade1",
       "text": "週頁面（%@）"
+    },
+    "kit.budget.page.weekBand": {
+      "jaSha1": "1b313dc238",
+      "text": "週頁面的整天欄（%@）"
     },
     "kit.budget.page.year": {
       "jaSha1": "9e1122aeb8",
@@ -1162,8 +1446,8 @@
       "text": "僅檢視。訂閱後可手寫和製作行程。"
     },
     "onboarding.access.text": {
-      "jaSha1": "4ff6bcf2be",
-      "text": "下一個畫面將要求行事曆的「完整取用權限」，用於在手帳頁面上顯示行程，以及從手寫內容製作行程。\n\niOS 和 iPadOS 沒有唯讀權限，因此需要「完整取用權限」。行程只在這部裝置上處理，不會傳送給開發者或其他任何人。"
+      "jaSha1": "d52dcfe96c",
+      "text": "下一個畫面將要求行事曆的「完整取用權限」，用於在手帳頁面上顯示行程，以及從手寫內容製作行程。\n\niOS 和 iPadOS 沒有唯讀權限，因此需要「完整取用權限」。行程不會傳送給開發者。為了用小地圖顯示行程的地點，只有該地點會傳送給 Apple 的地圖服務。"
     },
     "onboarding.access.title": {
       "jaSha1": "47388e7b3b",
@@ -1436,6 +1720,34 @@
     "recurrence.title": {
       "jaSha1": "e0bfa4b878",
       "text": "這是重複行程"
+    },
+    "relief.bandRestore.text": {
+      "jaSha1": "116f4b6017",
+      "text": "用舊版本寫在整天欄的手寫內容，現在位於週頁面或日頁面的 0:00 附近。打開該頁面後，整天欄中會出現一行，可將其移回。請先將另一部裝置也更新到 1.8，再點一下該行：在使用 1.7 或更早版本的裝置上，手寫內容會從原來的位置消失，也不會顯示在整天欄中（內容並未刪除）。"
+    },
+    "relief.bandRestore.title": {
+      "jaSha1": "110757d123",
+      "text": "將以前的手寫內容移回整天欄"
+    },
+    "relief.footer": {
+      "jaSha1": "3d1829ab4f",
+      "text": "開啟後，有行程或手寫內容的日期，以及週、日頁面上的行程，看起來會像浮起的方塊，顏色也會變得柔和沉穩。關閉後，會恢復為以前的平面紙張和顏色。無論開啟或關閉，點一下日期或行程都會打開其內容。此設定依裝置分別儲存。"
+    },
+    "relief.header": {
+      "jaSha1": "a469243621",
+      "text": "顯示"
+    },
+    "relief.tip.press": {
+      "jaSha1": "58aab2b97a",
+      "text": "點一下即可打開"
+    },
+    "relief.tip.pull": {
+      "jaSha1": "bc5b317337",
+      "text": "手指稍停片刻再向上拉，就會翻轉過來"
+    },
+    "relief.title": {
+      "jaSha1": "412a2d5b16",
+      "text": "立體格子"
     },
     "selection.delete": {
       "jaSha1": "5cbdf1fd70",
@@ -2204,6 +2516,10 @@
     "toast.event.duplicated": {
       "jaSha1": "d5ece88008",
       "text": "已複製行程"
+    },
+    "toast.event.hiddenCalendar": {
+      "jaSha1": "c29b2b46f8",
+      "text": "已儲存。「%@」未顯示，所以行程不會出現在頁面上。"
     },
     "toast.event.moved": {
       "jaSha1": "00fec4a3b9",

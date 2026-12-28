@@ -244,7 +244,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window = (scene as? UIWindowScene).map { UIWindow(windowScene: $0) }
         window?.rootViewController = UIViewController()
         window?.makeKeyAndVisible()
-        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: false) { _ in MainActor.assumeIsolated { exit(Probe().main()) } }
+        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: false) { _ in
+            let status: Int32 = MainActor.assumeIsolated { Probe().main() } // not exit(…) inside: Xcode 26.6 reads its closure as Never
+            exit(status)
+        }
     }
 }
 

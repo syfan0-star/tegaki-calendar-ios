@@ -650,7 +650,7 @@ final class EventCalendarMoveTests: XCTestCase {
         XCTAssertNil(Shot.parse(["--screenshot-mode", "--screenshot-calendar"]))
         XCTAssertNil(Shot.parse(["--screenshot-mode", "--screenshot-calendar", "x"]))
         let words = ["repeating": Shot.repeating, "read-only": .readOnly, "invited": .invited, "accounts": .accounts,
-                     "repeating-accounts": .repeatingAccounts, "gone": .gone]
+                     "repeating-accounts": .repeatingAccounts, "gone": .gone, "hidden": .hidden]
         XCTAssertEqual(words.count, Shot.allCases.count)
         for (word, shot) in words {
             XCTAssertEqual(Shot.parse(["--screenshot-mode", "--screenshot-calendar", word]), shot)
@@ -750,7 +750,7 @@ final class EventCalendarMoveTests: XCTestCase {
         XCTAssertEqual(try Self.block(after: "private func calendarAloneIsStale() {", in: sheet).trimmingCharacters(in: .whitespaces),
                        "if repeatError == EventFormError.calendarAlone.errorDescription { repeatError = nil } }",
                        "a refusal that no longer fits goes, so the next one is shown and spoken again")
-        for row in ["footerError", "calendarRow", "calendarNote"] {
+        for row in ["footerError", "calendarRow", "calendarNote", "hiddenNote"] {
             XCTAssertEqual(Self.count(".id(EventDateRowID.\(row))", in: sheet), 1, row)
         }
         let submit = try Self.block(after: "private func submit(_ result: EventEditorResult) {", in: sheet)
@@ -760,8 +760,9 @@ final class EventCalendarMoveTests: XCTestCase {
         let back = try Self.block(after: "private func cameBackWithCalendar(_ proxy: ScrollViewProxy) {", in: sheet)
         XCTAssertEqual(back.trimmingCharacters(in: .whitespaces),
                        "guard calendarId != form.calendarSeen ?? draft.calendarId else { return } form.calendarSeen = calendarId "
-                       + "let ids: [EventDateRowID] = showsCalendarNote ? [.calendarNote, .calendarRow] : [.calendarRow] "
-                       + "DispatchQueue.main.async { scroll(ids + [.calendarRow], anchor: nil, proxy) } }")
+                       + "let notes: [EventDateRowID] = (showsHiddenNote ? [.hiddenNote] : []) + (showsCalendarNote ? [.calendarNote] : []) "
+                       + "if showsHiddenNote { Self.speak(L.text( )) } "
+                       + "DispatchQueue.main.async { scroll(notes + [.calendarRow, .calendarRow], anchor: nil, proxy) } }")
     }
 
     /// Every check comes before the first write; a reset forgets what was read and lets the model read again.

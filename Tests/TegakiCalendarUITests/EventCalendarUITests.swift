@@ -4,7 +4,8 @@ import XCTest
 /// real screen in screenshot mode with the demo book (`--screenshot-event-writes`: the sheet's save is written there, never
 /// to EventKit). iPhone and iPad.
 ///
-/// The event is 「家族旅行」 (all-day, the 9th–13th, of the calendar 「家族」), opened from its bar in the week's all-day band.
+/// The event is 「家族旅行」 (all-day, the 9th–13th, of the calendar 「家族」), opened from its bar in the week's all-day band: since
+/// 1.8 the bar opens the event's card, and its 「予定を編集」 the sheet.
 /// 1. The calendar is changed and saved; the event opened again has the new one, and there is one event as before.
 /// 2. `--screenshot-calendar repeating`: the row says that every occurrence changes, 「保存」 asks with 「すべての回を移す」 and
 ///    without 「この回だけ」 and 「以降すべて」; 「キャンセル」 there writes nothing and keeps the sheet; going on writes it.
@@ -17,6 +18,8 @@ import XCTest
 ///    the 「繰り返し」 rows; the calendar alone goes on as in 2.
 /// 7. The day of `--screenshot-items day`: the event over the photo gets another calendar; the photo stays, and the box over it
 ///    is still the event's.
+/// 8. 1.8, `hidden`: a calendar that is not shown is told under the row, in sight, and in the toast after 「保存」; with another
+///    calendar both are gone.
 ///
 /// Nothing is typed. The steps are the `event-calendar UI:` lines; photos are kept only when a test fails.
 @MainActor
@@ -26,7 +29,7 @@ final class EventCalendarUITests: XCTestCase {
         static let save = "保存"                          // event.save
         static let cancel = "キャンセル"                    // event.cancel
         static let title = "予定を編集"                    // event.title.edit
-        static let close = "閉じる"                       // event.close
+        static let detail = "予定の詳細"                   // event.title.detail
         static let calendar = "カレンダー"                  // event.calendar
         static let family = "家族"                        // demo.calendar.family
         static let work = "仕事"                          // demo.calendar.work
@@ -37,6 +40,8 @@ final class EventCalendarUITests: XCTestCase {
         static let personal = "個人"                      // demo.calendar.personal
         static let allDay = "終日"                        // event.allDay
         static let gone = "登録先のカレンダーが見つかりません"   // event.error.calendarNotFound
+        static let hiddenNote = "このカレンダーは表示していないので、予定はページに出ません。"   // a part of event.calendarHiddenNote
+        static let hiddenToast = "保存しました。「仕事」は表示していないカレンダーなので、予定はページに出ません。"   // toast.event.hiddenCalendar
         static let alone = "カレンダーだけを変えて保存してください"   // a part of event.error.calendarAlone
     }
 
@@ -59,6 +64,7 @@ final class EventCalendarUITests: XCTestCase {
         XCTAssertTrue(row(app, Words.work).waitForExistence(timeout: 10), "\(name): opened again, the event is of 「\(Words.work)」")
         app.buttons[Words.cancel].tap()
         XCTAssertTrue(waitUntilGone(app.buttons[Words.cancel]), "\(name): closed")
+        closeCard(app, name)
         XCTAssertEqual(bookCount(app), before, "\(name): one event, no copy")
     }
 
@@ -98,9 +104,9 @@ final class EventCalendarUITests: XCTestCase {
             let name = "3 \(state)"
             let app = launch(["--screenshot-calendar", state], name)
             bar(app).tap()
-            let button = app.buttons[state == "invited" ? Words.save : Words.close]
-            XCTAssertTrue(button.waitForExistence(timeout: 15), "\(name): the sheet")
-            let shown = app.staticTexts[Words.family]
+            editFromCard(app, name, sheet: state == "invited" ? app.buttons[Words.save] : app.navigationBars[Words.detail])
+            // The form's own: the card under the sheet names the calendar too.
+            let shown = app.collectionViews.staticTexts.matching(NSPredicate(format: "label == %@", Words.family)).firstMatch
             XCTAssertTrue(reveal(app, shown), "\(name): the calendar is shown")
             XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND (label CONTAINS %@ OR value CONTAINS %@)",
                                                             Words.calendar, Words.family, Words.family)).firstMatch.exists,
@@ -207,13 +213,15 @@ final class EventCalendarUITests: XCTestCase {
         XCTAssertGreaterThan(frame.height, 0, "\(name): the photo")
         // The photo's lowest fifth, a quarter of its width from the left: the 10:00 box (`ItemsUITests`, 4).
         func openEvent() {
+            closeCard(app, name)
             app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.minX + frame.width * 0.25, dy: frame.maxY - frame.height * 0.2)).tap()
-            XCTAssertTrue(app.buttons[Words.save].waitForExistence(timeout: 15), "\(name): the edit sheet")
+            editFromCard(app, name)
         }
         openEvent()
         choose(app, from: Words.work, to: Words.family, name)
         app.buttons[Words.save].tap()
         XCTAssertTrue(waitUntilGone(app.buttons[Words.save]), "\(name): saved")
+        closeCard(app, name)
         XCTAssertTrue(waitUntilHittable(photo(app)), "\(name): the photo is still there")
         XCTAssertEqual(photo(app).frame, frame, "\(name): and has not moved")
 
@@ -221,7 +229,29 @@ final class EventCalendarUITests: XCTestCase {
         XCTAssertTrue(reveal(app, row(app, Words.family)), "\(name): the box over the photo is still the event's, now of 「\(Words.family)」")
         app.buttons[Words.cancel].tap()
         XCTAssertTrue(waitUntilGone(app.buttons[Words.cancel]), "\(name): closed")
+        closeCard(app, name)
         XCTAssertEqual(bookCount(app), before, "\(name): one event, no copy")
+    }
+
+    // MARK: - 8. A calendar that is not shown (1.8)
+
+    func testACalendarThatIsNotShownIsTold() {
+        continueAfterFailure = false
+        let name = "8 hidden"
+        let app = launch(["--screenshot-calendar", "hidden"], name)
+        defer { app.terminate() }
+        openEvent(app, name)
+        let note = text(app, containing: Words.hiddenNote)
+        XCTAssertFalse(note.exists, "\(name): 「\(Words.family)」 is shown: nothing to tell")
+        choose(app, from: Words.family, to: Words.work, name)
+        XCTAssertTrue(waitUntilHittable(note, timeout: 5), "\(name): told under the row, in sight")
+        choose(app, from: Words.work, to: Words.personal, name)
+        XCTAssertTrue(waitUntilGone(note), "\(name): gone with a calendar that is shown")
+        choose(app, from: Words.personal, to: Words.work, name)
+        XCTAssertTrue(waitUntilHittable(note, timeout: 5), "\(name): told again")
+        app.buttons[Words.save].tap()
+        XCTAssertTrue(text(app, containing: Words.hiddenToast).waitForExistence(timeout: 6), "\(name): the toast tells it")
+        log("\(name): told in the sheet and after the save")
     }
 
     /// 「終了」's calendar is the one open editor, and its row is above it (scrolled into sight).
@@ -256,9 +286,28 @@ final class EventCalendarUITests: XCTestCase {
     private func bar(_ app: XCUIApplication) -> XCUIElement { app.buttons[Words.bar].firstMatch }
 
     private func openEvent(_ app: XCUIApplication, _ name: String) {
+        closeCard(app, name)
         XCTAssertTrue(waitUntilHittable(bar(app)), "\(name): the bar can be pressed")
         bar(app).tap()
-        XCTAssertTrue(app.buttons[Words.save].waitForExistence(timeout: 15), "\(name): the edit sheet")
+        editFromCard(app, name)
+    }
+
+    /// 1.8: a press on an event opens its card, and the card's 「予定を編集」 the sheet; the card stays under it.
+    /// `sheet`: what only the sheet has (its 「保存」; the card's × is 「閉じる」 too, so the view-only sheet is known by its bar).
+    private func editFromCard(_ app: XCUIApplication, _ name: String, sheet: XCUIElement? = nil) {
+        let edit = app.buttons.matching(NSPredicate(format: "label == %@", Words.title)).firstMatch
+        XCTAssertTrue(waitUntilHittable(edit, timeout: 15), "\(name): the card with 「\(Words.title)」")
+        edit.tap()
+        XCTAssertTrue((sheet ?? app.buttons[Words.save]).waitForExistence(timeout: 15), "\(name): the sheet")
+    }
+
+    /// The card's ×, if a card is up: the paper is there again.
+    private func closeCard(_ app: XCUIApplication, _ name: String) {
+        let close = app.buttons.matching(NSPredicate(format: "identifier == %@", "card.close")).firstMatch
+        guard close.exists else { return }
+        XCTAssertTrue(waitUntilHittable(close, timeout: 10), "\(name): the card's ×")
+        close.tap()
+        XCTAssertTrue(waitUntilGone(close), "\(name): the card is closed")
     }
 
     /// The row 「カレンダー」 as a button whose value is `calendar`.

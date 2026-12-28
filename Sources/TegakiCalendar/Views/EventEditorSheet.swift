@@ -236,6 +236,10 @@ struct EventEditorSheet: View {
     /// 1.7: the sentence under the calendar's row: every occurrence of the event moves.
     private var showsCalendarNote: Bool { isRecurringEdit && calendarMove != .keep }
 
+    /// 1.8: the sentence under the calendar's row: the chosen calendar is not shown, so the event will not be on the paper
+    /// (2026-12-27: events moved to such a calendar looked lost, and were made again).
+    private var showsHiddenNote: Bool { !isReadOnly && EventCalendarRule.isHidden(calendarId, in: calendars) }
+
     /// The save's question (1.6 §3.6), with the change of the calendar told in it (1.7): `save()` puts the draft aside first,
     /// then the kind `EventRepeat.ask` gave. Kept as set, so the words do not change while the question goes away.
     private var saveScopeKind: RecurrenceScopeKind {
@@ -569,6 +573,12 @@ struct EventEditorSheet: View {
                     .foregroundStyle(.secondary)
                     .id(EventDateRowID.calendarNote)
             }
+            if showsHiddenNote {
+                Label(L.text("event.calendarHiddenNote"), systemImage: "eye.slash")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .id(EventDateRowID.hiddenNote)
+            }
         }
     }
 
@@ -705,16 +715,18 @@ struct EventEditorSheet: View {
     }
 
     /// 1.7: the sheet is in front again after another calendar was chosen in the pushed list: its row comes into sight, with
-    /// the sentence under it for a repeating event (least scrolls: nothing moves where they are in sight). An open date
+    /// the sentences under it (a repeating event's; 1.8: a calendar's that is not shown, which VoiceOver hears too) (least
+    /// scrolls: nothing moves where they are in sight). An open date
     /// editor stays open, but the scroll to it on appearing gives way: this one is sent after it, and the change of the
     /// form ends its settling. Without another choice nothing is done (the open editor comes back as before).
     private func cameBackWithCalendar(_ proxy: ScrollViewProxy) {
         guard calendarId != form.calendarSeen ?? draft.calendarId else { return }
         form.calendarSeen = calendarId
-        let ids: [EventDateRowID] = showsCalendarNote ? [.calendarNote, .calendarRow] : [.calendarRow]
+        let notes: [EventDateRowID] = (showsHiddenNote ? [.hiddenNote] : []) + (showsCalendarNote ? [.calendarNote] : [])
+        if showsHiddenNote { Self.speak(L.text("event.calendarHiddenNote")) }
         // One run loop later than `scrollToOpen`'s two sends, whichever of the two closures of the appearing came first; the
         // row is sent once more at the end, as a scroll can miss a row that was just made.
-        DispatchQueue.main.async { scroll(ids + [.calendarRow], anchor: nil, proxy) }
+        DispatchQueue.main.async { scroll(notes + [.calendarRow, .calendarRow], anchor: nil, proxy) }
     }
 
     /// 1.7: the refusal 「カレンダーだけを変えて保存してください」 is about the form as it was: with any change of it (another calendar

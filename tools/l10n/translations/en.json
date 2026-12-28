@@ -6,8 +6,8 @@
       "text": "Tegaki"
     },
     "NSCalendarsFullAccessUsageDescription": {
-      "jaSha1": "13238f13b8",
-      "text": "Used to show your calendar events on the planner pages and to create events from your handwriting. iOS and iPadOS have no read-only permission, so the app asks for Full Access. Events are handled only on this device and are not sent anywhere."
+      "jaSha1": "9fa3f5e9ab",
+      "text": "Used to show your calendar events on the planner pages and to create events from your handwriting. iOS and iPadOS have no read-only permission, so the app asks for Full Access. Your events are never sent to the developer."
     },
     "account.cancel": {
       "jaSha1": "269b0f92e4",
@@ -53,6 +53,10 @@
       "jaSha1": "8a5d15aaf6",
       "text": "Could not save your handwriting"
     },
+    "allday.bar.action.content": {
+      "jaSha1": "18728cc15e",
+      "text": "Event Contents"
+    },
     "allday.bar.spoken": {
       "jaSha1": "1d0c529b57",
       "text": "%@ (edit event)"
@@ -73,6 +77,238 @@
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
     },
+    "band.restore.cancel": {
+      "jaSha1": "18ca8614b7",
+      "text": "Cancel"
+    },
+    "band.restore.close": {
+      "jaSha1": "1b14ee2f2d",
+      "text": "Close This Row"
+    },
+    "band.restore.done": {
+      "jaSha1": "b5d44624b4",
+      "text": "Moved back to the all-day area"
+    },
+    "band.restore.failed": {
+      "jaSha1": "8c86583144",
+      "text": "Could not move the handwriting. It is still where it was."
+    },
+    "band.restore.none": {
+      "jaSha1": "073695f76d",
+      "text": "This page has no earlier handwriting from the all-day area."
+    },
+    "band.restore.otherDevice": {
+      "jaSha1": "0cff96a1c8",
+      "text": "Update your other device to 1.8 before you tap Restore. Devices on 1.7 or earlier will no longer show this handwriting."
+    },
+    "band.restore.question": {
+      "jaSha1": "f88c87028f",
+      "text": "Move this handwriting back to the all-day area? It will no longer appear at 0:00 on this page."
+    },
+    "band.restore.restore": {
+      "jaSha1": "d1dc42fd1b",
+      "text": "Restore"
+    },
+    "band.restore.row": {
+      "jaSha1": "b6e3447005",
+      "text": "Handwriting you wrote here earlier (restore)"
+    },
+    "card.alarm.after": {
+      "jaSha1": "7b8eb8693b",
+      "text": "%@ after"
+    },
+    "card.alarm.atStart": {
+      "jaSha1": "1b47ee0e96",
+      "text": "At time of event"
+    },
+    "card.alarm.before": {
+      "jaSha1": "34f167b5ef",
+      "text": "%@ before"
+    },
+    "card.chip.documents.one": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ document"
+    },
+    "card.chip.documents.other": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ documents"
+    },
+    "card.chip.done": {
+      "jaSha1": "6e0efbc272",
+      "text": "Ended"
+    },
+    "card.chip.events.one": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ event"
+    },
+    "card.chip.events.other": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ events"
+    },
+    "card.chip.ink": {
+      "jaSha1": "3b6bbd5e77",
+      "text": "Handwriting"
+    },
+    "card.chip.labels.one": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ label"
+    },
+    "card.chip.labels.other": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ labels"
+    },
+    "card.chip.now": {
+      "jaSha1": "d2130d70a0",
+      "text": "Now"
+    },
+    "card.chip.photos.one": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ photo"
+    },
+    "card.chip.photos.other": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ photos"
+    },
+    "card.contents": {
+      "jaSha1": "6b1eeb27b1",
+      "text": "Contents"
+    },
+    "card.copyText": {
+      "jaSha1": "b51d0ed801",
+      "text": "Copy Text"
+    },
+    "card.margin": {
+      "jaSha1": "3f4cde2785",
+      "text": "Margin"
+    },
+    "card.memo.characters.one": {
+      "jaSha1": "0d231d0b19",
+      "text": "Notes: %@ character"
+    },
+    "card.memo.characters.other": {
+      "jaSha1": "0d231d0b19",
+      "text": "Notes: %@ characters"
+    },
+    "card.memo.chip": {
+      "jaSha1": "e5b5cc8ef1",
+      "text": "%1$@ · %2$@"
+    },
+    "card.memo.minutes.one": {
+      "jaSha1": "ca5939974d",
+      "text": "about %@ min"
+    },
+    "card.memo.minutes.other": {
+      "jaSha1": "ca5939974d",
+      "text": "about %@ min"
+    },
+    "card.nearby": {
+      "jaSha1": "e3a9b7659b",
+      "text": "Written Near This Event"
+    },
+    "card.next.event": {
+      "jaSha1": "da3b82ec87",
+      "text": "Next Event"
+    },
+    "card.nowHere": {
+      "jaSha1": "318c0c4043",
+      "text": "Now"
+    },
+    "card.open": {
+      "jaSha1": "fb792c2350",
+      "text": "Open ›"
+    },
+    "card.openInMaps": {
+      "jaSha1": "90e6b3dd51",
+      "text": "Open in Maps"
+    },
+    "card.otherPages": {
+      "jaSha1": "41df92e480",
+      "text": "Written on Other Pages"
+    },
+    "card.position": {
+      "jaSha1": "e0c205cdd7",
+      "text": "%1$@ of %2$@"
+    },
+    "card.previous.event": {
+      "jaSha1": "1038ce5eb0",
+      "text": "Previous Event"
+    },
+    "card.readingTime.one": {
+      "jaSha1": "65f6425173",
+      "text": "About %@ minute to read"
+    },
+    "card.readingTime.other": {
+      "jaSha1": "65f6425173",
+      "text": "About %@ minutes to read"
+    },
+    "card.section.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "Details"
+    },
+    "card.section.documents": {
+      "jaSha1": "aad0bc9770",
+      "text": "Documents"
+    },
+    "card.section.events": {
+      "jaSha1": "eb000e9544",
+      "text": "Events"
+    },
+    "card.section.labels": {
+      "jaSha1": "43f6623d1c",
+      "text": "Text Labels"
+    },
+    "card.section.photos": {
+      "jaSha1": "1f4ae9397e",
+      "text": "Photos"
+    },
+    "card.showAllEvents": {
+      "jaSha1": "47ec97849c",
+      "text": "Tap to show every event"
+    },
+    "card.showOnPaper": {
+      "jaSha1": "17c2eee7b7",
+      "text": "Show on the Paper"
+    },
+    "card.showSource": {
+      "jaSha1": "cb3bfb7a31",
+      "text": "Show on Original Page"
+    },
+    "card.source.band": {
+      "jaSha1": "2e123161fc",
+      "text": "All-Day Area"
+    },
+    "card.source.day": {
+      "jaSha1": "3c4ce894e5",
+      "text": "Day Page"
+    },
+    "card.source.margin": {
+      "jaSha1": "0da8a0f09f",
+      "text": "Card Margin"
+    },
+    "card.source.month": {
+      "jaSha1": "fa5f89db3b",
+      "text": "Month Page"
+    },
+    "card.source.week": {
+      "jaSha1": "6dd3673037",
+      "text": "Week Page"
+    },
+    "card.source.year": {
+      "jaSha1": "847b0a54d1",
+      "text": "Year Page"
+    },
+    "card.thisPage": {
+      "jaSha1": "dbe29c06fb",
+      "text": "This Page"
+    },
+    "card.toDayPage": {
+      "jaSha1": "37fa1e6334",
+      "text": "Go to This Day’s Page"
+    },
+    "card.unlinked": {
+      "jaSha1": "f2bf4818c7",
+      "text": "Handwriting Without an Event"
+    },
     "census.counting": {
       "jaSha1": "1dd488ea29",
       "text": "Counting…"
@@ -89,6 +325,22 @@
       "jaSha1": "1aaec544c9",
       "text": "No handwriting yet"
     },
+    "day.spoken.ink": {
+      "jaSha1": "b279250395",
+      "text": "handwriting"
+    },
+    "day.spoken.join": {
+      "jaSha1": "14d55d8e33",
+      "text": "%1$@, %2$@"
+    },
+    "day.spoken.others.one": {
+      "jaSha1": "2639c96467",
+      "text": "%@ photo, PDF, or label on other pages"
+    },
+    "day.spoken.others.other": {
+      "jaSha1": "2639c96467",
+      "text": "%@ photos, PDFs, and labels on other pages"
+    },
     "demo.calendar.events": {
       "jaSha1": "fadc771a23",
       "text": "Events"
@@ -104,6 +356,14 @@
     "demo.calendar.work": {
       "jaSha1": "5dc4a4fa47",
       "text": "Work"
+    },
+    "demo.card.memo": {
+      "jaSha1": "e5ca819f98",
+      "text": "■ What to bring\n- Pens and the handout\n- Last year’s photos\n\n■ Plan\n10:00 Welcome\n10:15 Look back at last year. Everyone names one thing that went well and one thing to change.\n10:45 Share out this year’s jobs\n\n■ To decide\n- The date and the meeting time\n- How many lunches\n- Where to go if it rains\n\n■ Afterwards\nReturn the hall key and send the photos to everyone. The next meeting is in the first week of next month."
+    },
+    "demo.card.place": {
+      "jaSha1": "0f8a919466",
+      "text": "Green Hall, 2nd floor"
     },
     "demo.event.birthday": {
       "jaSha1": "b981696f04",
@@ -224,6 +484,10 @@
     "event.calendar": {
       "jaSha1": "340ba3962c",
       "text": "Calendar"
+    },
+    "event.calendarHiddenNote": {
+      "jaSha1": "9ef66b0e9e",
+      "text": "This calendar is not shown, so the event will not appear on the pages. You can show it in Settings > Calendars to Show."
     },
     "event.calendarReadOnlyNote": {
       "jaSha1": "eb0c4e3fe3",
@@ -865,6 +1129,10 @@
       "jaSha1": "759b80ff62",
       "text": "The translations in this app were made with AI and checked by translating them back into Japanese. No native speaker has reviewed them yet. If you find a mistake, please write to syfan0@gmail.com."
     },
+    "item.menu.dayContents": {
+      "jaSha1": "932fe7bb12",
+      "text": "Contents of This Day"
+    },
     "item.menu.delete": {
       "jaSha1": "5cbdf1fd70",
       "text": "Delete"
@@ -909,6 +1177,18 @@
       "jaSha1": "4ed1d179a0",
       "text": "Day page (%@)"
     },
+    "kit.budget.page.dayBand": {
+      "jaSha1": "01e57e5208",
+      "text": "All-day area of the day page (%@)"
+    },
+    "kit.budget.page.dayCard": {
+      "jaSha1": "797a855939",
+      "text": "Margin of the day card (%@)"
+    },
+    "kit.budget.page.eventCard": {
+      "jaSha1": "24fb1ba9d6",
+      "text": "Margin of an event card"
+    },
     "kit.budget.page.month": {
       "jaSha1": "40568f61af",
       "text": "Month page (%@)"
@@ -916,6 +1196,10 @@
     "kit.budget.page.week": {
       "jaSha1": "0026a4ade1",
       "text": "Week page (%@)"
+    },
+    "kit.budget.page.weekBand": {
+      "jaSha1": "1b313dc238",
+      "text": "All-day area of the week page (%@)"
     },
     "kit.budget.page.year": {
       "jaSha1": "9e1122aeb8",
@@ -1162,8 +1446,8 @@
       "text": "View Only. Subscribe to write by hand and create events."
     },
     "onboarding.access.text": {
-      "jaSha1": "4ff6bcf2be",
-      "text": "On the next screen, the app asks for “Full Access” to your calendars. This is to show events on the planner pages and to create events from your handwriting.\n\niOS and iPadOS have no read-only permission, so it has to be Full Access. Events are handled only on this device and are not sent to the developer or anyone else."
+      "jaSha1": "d52dcfe96c",
+      "text": "On the next screen, the app asks for “Full Access” to your calendars. This is to show events on the planner pages and to create events from your handwriting.\n\niOS and iPadOS have no read-only permission, so it has to be Full Access. Your events are never sent to the developer. To show the place of an event on a small map, only that place is sent to Apple’s Maps service."
     },
     "onboarding.access.title": {
       "jaSha1": "47388e7b3b",
@@ -1436,6 +1720,34 @@
     "recurrence.title": {
       "jaSha1": "e0bfa4b878",
       "text": "This Is a Repeating Event"
+    },
+    "relief.bandRestore.text": {
+      "jaSha1": "116f4b6017",
+      "text": "Handwriting you made in the all-day area with an older version is now near 0:00 on the week or day page. Open that page, and a row in the all-day area offers to restore it. Update your other device to 1.8 before you tap it: on a device with 1.7 or earlier, the handwriting disappears from its old place and is not shown in the all-day area either (it is not deleted)."
+    },
+    "relief.bandRestore.title": {
+      "jaSha1": "110757d123",
+      "text": "Restore Old All-Day Handwriting"
+    },
+    "relief.footer": {
+      "jaSha1": "3d1829ab4f",
+      "text": "When this is on, days with events or handwriting, and the events on week and day pages, look like raised tiles, in calmer colors. When it is off, the paper goes back to the flat look and the colors it had before. Tapping a day or an event opens its contents either way. This setting is for this device only."
+    },
+    "relief.header": {
+      "jaSha1": "a469243621",
+      "text": "Display"
+    },
+    "relief.tip.press": {
+      "jaSha1": "58aab2b97a",
+      "text": "Tap to Open"
+    },
+    "relief.tip.pull": {
+      "jaSha1": "bc5b317337",
+      "text": "Hold for a moment, then pull up to flip it over."
+    },
+    "relief.title": {
+      "jaSha1": "412a2d5b16",
+      "text": "Raised Cells"
     },
     "selection.delete": {
       "jaSha1": "5cbdf1fd70",
@@ -2204,6 +2516,10 @@
     "toast.event.duplicated": {
       "jaSha1": "d5ece88008",
       "text": "Event duplicated"
+    },
+    "toast.event.hiddenCalendar": {
+      "jaSha1": "c29b2b46f8",
+      "text": "Saved. “%@” is not shown, so the event will not appear on the pages."
     },
     "toast.event.moved": {
       "jaSha1": "00fec4a3b9",
