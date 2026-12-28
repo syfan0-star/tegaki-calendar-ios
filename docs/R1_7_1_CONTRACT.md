@@ -24,7 +24,7 @@
 
 ### 0.3 お尋ね
 
-ありません。1.8 より先に出すこと、そのための枝（`r171`）と確認用のタグ（`r171-v-`）を作ることは、12/29 にお返事をいただきました。
+ありません。
 
 ### 0.4 いただく言葉（字のまま）
 
@@ -43,7 +43,7 @@
 
 ## 1. 土台・決定・範囲
 
-- 土台: main 02f8a138（公開中の 1.7、ビルド 41）。枝 `r171`（GitHub に作る事は、12/29 に本人が許可）。
+- 土台: main 02f8a138（公開中の 1.7、ビルド 41）。枝 `r171`（1.8 より先に出す事と、枝 `r171`・確認用のタグ `r171-v-` を GitHub に作る事は、12/29 に本人が許可）。
 - 範囲: 直し 1430a493 とそのテスト、版の番号、文、docs。ほかの替えは入れない。
 - 1.8 には同じ直しが 961c06f7（決め 0r-119）で入っている。1.7.1 の後で 1.8 に main を取り込む時は、`StickyHeaderView.swift` と `PaperWords.swift` は 1.8 の側を取る。
 
@@ -95,7 +95,7 @@ What is new in 1.7.1
 3. Since 1.7, "Insert" at the toolbar's end puts photos (PhotosPicker, no library permission), PDFs or images from Files and typed "Text Labels" on day, week and month pages. They stay only on the device and in the user's own iCloud private database. An event's "Calendar" row can be changed.
 ```
 
-日本語の要約:
+日本語の要約（28 行目）:
 
 > 不具合の直しだけ。iPhone の日のページで、終日の予定が何段か重なると（多くは祝日の前後）、画面が白いまま動かなくなることがあったのを直した。日付の見出しの高さを 1 つにした。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
 
