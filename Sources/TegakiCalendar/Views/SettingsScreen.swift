@@ -60,6 +60,14 @@ struct SettingsScreen: View {
     /// screenshot mode, where nothing is stored). The owner saves the open pages and reopens them on the other path
     /// (S5's screen wave); by default nothing more happens.
     var onPageSpanChange: (Bool) -> Void = { _ in }
+    /// 1.7 (docs/R1_7_CONTRACT.md §3.11; the lead's L287 decision 1): the 「写真と PDF」 section (`MediaSettingsSection`),
+    /// at the head of the 「データ」 section's place (not a new line of the form), shown once this device has a pasted
+    /// photo or PDF (`MediaSettingsModel.isShown`); with media, the erase's second confirmation says that they go too.
+    /// nil (the default): no section and the erase's words of before.
+    var media: MediaSettingsModel? = nil
+    /// 1.7 (§3.11): 「写真と PDF を書き出す」 (the owner makes the zip, `MediaExport`). Declared before
+    /// `scrollToPageOnAppear`, so the owner passes them before that last argument, whose line stays as it is.
+    var onExportMedia: () -> Void = {}
     /// 1.3 (docs/M7C_CONTRACT.md §3.12; docs/M7C.md, wave D's text decision 10): screenshot mode's
     /// `--screenshot-settings-section page` (the `settings` sheet): scroll to the 「ページ」 section once the form is on
     /// screen (the same way as `scrollToSyncOnAppear`; it wins over the other targets). False by default: nothing moves.
@@ -625,7 +633,12 @@ struct SettingsScreen: View {
 
     // MARK: - データ
 
+    @ViewBuilder
     private var dataSection: some View {
+        // 1.7 (§3.11, L287 decision 1): 「写真と PDF」 first, in the 「データ」 section's place of the form.
+        if let media, media.isShown {
+            MediaSettingsSection(model: media, onExport: onExportMedia)
+        }
         Section {
             // M5 (M5_CONTRACT §3.1): greyed while read only, but still tappable (the owner then shows
             // the paywall or a toast).
@@ -664,9 +677,19 @@ struct SettingsScreen: View {
 
     /// The second confirmation's message.
     private var eraseWarning: String {
+        let warning =
         Self.erasesCloud(status)
             ? L.text("settings.data.erase.warning.cloud")
             : L.text("settings.data.erase.warning.local")
+        return Self.eraseWarning(warning, hasMedia: media?.hasMedia == true, erasesCloud: Self.erasesCloud(status))
+    }
+
+    /// 1.7 (§3.11): the second confirmation's message, with 「貼った写真・PDF・文字の札も、この端末と iCloud から消えます。」
+    /// on a line of its own after it when there are pasted photos and PDFs (`MediaSettingsModel.eraseSentence`); when the
+    /// erase does not reach iCloud (`erasesCloud` false, as for the ink's words), 「…この端末から消えます。」.
+    static func eraseWarning(_ warning: String, hasMedia: Bool, erasesCloud: Bool) -> String {
+        guard let sentence = MediaSettingsModel.eraseSentence(hasMedia: hasMedia, erasesCloud: erasesCloud) else { return warning }
+        return warning + "\n" + sentence
     }
 
     // MARK: - 購入 (M5 contract §4.3)

@@ -124,6 +124,31 @@ struct DemoEventBook: Equatable {
         return (copy.id, Self.facts(of: copy))
     }
 
+    /// 1.7: the edit sheet's save, written as `EventKitService` writes it: the calendar (and its colour) when the draft moves the
+    /// event, the title and the times unless the calendar alone is changed (a demo event has no place and no notes, and
+    /// does not repeat: the draft's are not kept). The id follows a changed start as `move`'s does. `.eventNotFound` without the event.
+    mutating func update(eventId: String, with draft: EventDraft) throws {
+        guard let index = Self.index(of: eventId, in: events) else { throw EventWriteError.eventNotFound }
+        if draft.calendarMove != .keep {
+            guard let option = ScreenshotMode.calendarOptions.first(where: { $0.id == draft.calendarId }) else {
+                throw EventWriteError.calendarNotFound
+            }
+            events[index].calendarId = option.id
+            events[index].colorHex = option.colorHex
+        }
+        guard draft.calendarMove != .only else { return }
+        let current = Self.facts(of: events[index])
+        events[index].title = draft.title
+        events[index].allDay = draft.allDay
+        events[index].start = draft.start
+        events[index].end = draft.end
+        if draft.start != current.start {
+            events[index].id = homes[current.calendarItemIdentifier] == draft.start
+                ? current.calendarItemIdentifier
+                : EventMoveRules.idAfterMove(current, writtenStart: draft.start)
+        }
+    }
+
     /// Removes the event (`.eventNotFound` without it).
     mutating func delete(eventId: String) throws {
         guard let index = Self.index(of: eventId, in: events) else { throw EventWriteError.eventNotFound }

@@ -11,8 +11,9 @@ import XCTest
 //   RD-9);
 // - the open editor is set only to `EventDateField.next` / `.after` (RD-7), the repeat section reads it and keeps none of
 //   its own (RD-8), and the closers and the scroll are hooked where §3.2 says, with the settling of a least scroll
-//   (`EventDateSettle`, docs/R1_6_1.md L18: the editor's and the form's heights send it again, the person's touch ends it)
-//   and no modifier after a row's id (it would hide the row from `scrollTo`);
+//   (`EventDateSettle`, docs/R1_6_1.md L18: the editor's and the form's heights send it again, the person's touch ends it;
+//   only to its rows that are out of sight, `EventDateSight`, L21) and no modifier after a row's id (it would hide the row
+//   from `scrollTo`);
 // - the time wheel writes on `.valueChanged` only and is set up by `configure`;
 // - the buttons are struck by `EventDatePill.isStruck`, and no first weekday is written outside WeekStartChoice (L-14).
 
@@ -145,9 +146,10 @@ final class EventDateWiringTests: XCTestCase {
     /// appears) scrolls by `scrollTarget`, on the next run loop, and a least scroll settles (L14, L18): it is sent again
     /// after `settleDelay` and whenever the open editor's or the form's laid-out height changes, through `settleAgain`
     /// (now and after the Form's next layout pass, `layoutDelay`), which asks `EventDateSettle.sendsAgain`; the editor's
-    /// height also marks its first layout (`heightReported`); a
-    /// change of the form, the person's scroll and a keyboard end the settling, which is started only by
-    /// `EventDateSettle.start`; a tap closes the keyboard and the red texts first.
+    /// height also marks its first layout (`heightReported`); a change of the form, the person's scroll and a keyboard end
+    /// the settling, which is started only by `EventDateSettle.start`; a settling scroll is sent only to its rows that are out
+    /// of sight (`EventDateSight.missing`; the rows, the editors and the form report where they are, inside their ids), and
+    /// the form's report sends it `reportDelay` later (L21); a tap closes the keyboard and the red texts first.
     func testTheClosersAndTheScrollAreWired() throws {
         let sheet = try Self.flatCode(Self.sheet)
         for hook in [
@@ -163,8 +165,12 @@ final class EventDateWiringTests: XCTestCase {
             // The settling (L18): the editor's height (`EventDateEditor` reports it here) and the form's send it again ...
             ".environment(\\.eventDateEditorHeightChanged, { field in "
                 + "settle = settle?.heightReported(field, at: ProcessInfo.processInfo.systemUptime) settleAgain(field, proxy) })",
-            ".modifier(EventDateFormWatch(heightChanged: { if let open = openField { settleAgain(open, proxy) } }, "
-                + "personScrolled: { settle = nil }))",
+            ".modifier(EventDateFormWatch(heightChanged: { "
+                + "DispatchQueue.main.asyncAfter(deadline: .now() + EventDateScroll.reportDelay) { "
+                + "if let open = openField { settleAgain(open, proxy) } } }, personScrolled: { settle = nil }))",
+            // ... to its rows that are out of sight (L21): the form gives its rows the box and reports its area ...
+            ".environment(\\.eventDateSight, sight) "
+                + ".onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { sight.now.visible = $0 }",
             // ... and the person's touch ends it.
             ".onChange(of: form) { settle = nil }",
             ".onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in settle = nil }",
@@ -199,7 +205,7 @@ final class EventDateWiringTests: XCTestCase {
                        "let target = EventDateField.scrollTarget(open: field, roomy: roomy) "
                        + "let now = ProcessInfo.processInfo.systemUptime "
                        + "guard let settle, settle.sendsAgain(field, open: openField, target: target, at: now) else { return } "
-                       + "scroll(target.ids, anchor: target.anchor, proxy) }")
+                       + "scroll(target.ids, anchor: target.anchor, proxy, settling: field) }")
         XCTAssertEqual(Self.count("settleAgain(", in: sheet), 4, "its declaration, the settling send and the two heights")
         XCTAssertEqual(Self.count("sendSettling(", in: sheet), 3, "its declaration and settleAgain's two sends")
         let settleSet = try NSRegularExpression(pattern: #"\bsettle\s*=(?!=)\s*(.{0,24})"#)
@@ -211,6 +217,9 @@ final class EventDateWiringTests: XCTestCase {
         XCTAssertEqual(sets.filter { $0.hasPrefix("settle?.heightReported(") }.count, 1, "\(sets)")
         XCTAssertEqual(sets.filter { $0.hasPrefix("nil ") || $0 == "nil" || $0.hasPrefix("nil}") }.count, 3, "\(sets)")
         XCTAssertEqual(Self.count("@State private var settle: EventDateSettle?", in: sheet), 1)
+        XCTAssertEqual(Self.count("@State private var sight = EventDateSightBox()", in: sheet), 1)
+        XCTAssertEqual(Self.count("sight.now", in: sheet), 2, "the form writes its area, the settling scroll reads")
+        XCTAssertEqual(Self.count("settling: field)", in: sheet), 1, "the settling scroll only: an open's and a red text's go")
 
         // The editor reports its laid-out height inside its row (its id stays the row's outermost modifier); the form's
         // watch reports the form's heights (iOS 18: its content and visible heights, after the Form's layout; iOS 17: its
@@ -221,6 +230,10 @@ final class EventDateWiringTests: XCTestCase {
         XCTAssertTrue(editor.contains("VStack(spacing: 0) { content() } "
                                       + ".onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { _ in heightChanged?(field) } "
                                       + ".accessibilityElement(children: .contain)"), editor)
+        XCTAssertTrue(editor.contains(".modifier(EventDateSightReport(id: .picker(field)))"), editor)
+        XCTAssertTrue(try Self.block(after: "struct EventDateSightReport: ViewModifier {", in: rows)
+            .contains("content .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { sight?.now.rows[id] = $0 } "
+                      + ".onDisappear { sight?.now.rows[id] = nil } }"))
         let watch = try Self.block(after: "struct EventDateFormWatch: ViewModifier {", in: rows)
         XCTAssertTrue(watch.contains("if #available(iOS 18.0, *) { content "
                                      + ".onScrollGeometryChange(for: [CGFloat].self, of: { [$0.contentSize.height, $0.containerSize.height] }) "
@@ -228,9 +241,12 @@ final class EventDateWiringTests: XCTestCase {
                                      + ".onScrollPhaseChange { _, phase in if Self.personScrolls(phase) { personScrolled() } } } "
                                      + "else { content.onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { _ in heightChanged() } }"),
                       watch)
-        let scroll = try Self.block(after: "private func scroll(_ ids: [EventDateRowID], anchor: UnitPoint?, _ proxy: ScrollViewProxy) {",
-                                    in: sheet)
-        XCTAssertEqual(scroll, "guard let first = ids.first else { return } DispatchQueue.main.async { "
+        // A settling scroll asks which of its rows are out of sight just before its first send (L21).
+        let scroll = try Self.block(after: "private func scroll(_ ids: [EventDateRowID], anchor: UnitPoint?, _ proxy: ScrollViewProxy, "
+                                    + "settling field: EventDateField? = nil) {", in: sheet)
+        XCTAssertEqual(scroll, "guard !ids.isEmpty else { return } DispatchQueue.main.async { "
+                       + "let ids = field.map { sight.now.missing(ids, open: $0) } ?? ids "
+                       + "guard let first = ids.first else { return } "
                        + "proxy.scrollTo(first, anchor: anchor) scroll(Array(ids.dropFirst()), anchor: anchor, proxy) } }")
         XCTAssertEqual(try Self.block(after: "private func tapDate(_ field: EventDateField) {", in: sheet),
                        "titleFocused = false dateError = nil repeatError = nil withAnimation(reduceMotion ? nil : .snappy) { "
@@ -245,11 +261,12 @@ final class EventDateWiringTests: XCTestCase {
         let sheet = try Self.flatCode(Self.sheet)
         let dateSection = try Self.block(after: "private var dateSection: some View {", in: sheet)
         var last = -1
-        for piece in ["rows.start .disabled(fieldsDisabled) .id(EventDateRowID.startRow)",
+        for piece in ["rows.start .modifier(EventDateSightReport(id: .startRow)) .disabled(fieldsDisabled) .id(EventDateRowID.startRow)",
                       "if openField == .startDay {", "if openField == .startTime {",
-                      "rows.end .disabled(fieldsDisabled) .id(EventDateRowID.endRow)",
+                      "rows.end .modifier(EventDateSightReport(id: .endRow)) .disabled(fieldsDisabled) .id(EventDateRowID.endRow)",
                       "if openField == .endDay {", "if openField == .endTime {",
-                      "Toggle(L.text( ), isOn: allDayBinding) .disabled(fieldsDisabled) .id(EventDateRowID.allDayRow)",
+                      "Toggle(L.text( ), isOn: allDayBinding) .modifier(EventDateSightReport(id: .allDayRow)) "
+                          + ".disabled(fieldsDisabled) .id(EventDateRowID.allDayRow)",
                       "if let dateError = dateError {", ".id(EventDateRowID.dateError)"] {
             let at = try Self.offset(of: piece, in: dateSection)
             XCTAssertGreaterThan(at, last, "\(piece) comes after the one before")

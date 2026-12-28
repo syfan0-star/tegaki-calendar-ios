@@ -42,8 +42,8 @@
 # -again or its margins' re-take; span-shots-my's -again), the device's last xcodebuild did not end with 0 (span-my,
 # span-app), it is a photo of span-my's or span-app's shift
 # pair, no test is known for it, 3 or more photos of the step were short at take 1 or as a retake photo not used (stop
-# form B; this step of this job run alone: the whole run's count is the reader's, from both jobs' Summaries of every
-# attempt), the budget or the step's time would be passed (counted from inkp_setup + the retake's hard limit > the
+# form B; this step of this job run alone: the whole run's count is the reader's, from the 3 jobs' Summaries of every
+# attempt, N261), the budget or the step's time would be passed (counted from inkp_setup + the retake's hard limit > the
 # limit - 10 min), or ink_check could not read it. The retake is one xcodebuild of the photo's launch
 # alone (palette: TEGAKI_PALETTE_ONLY, light or dark; span-my: the photo's test alone) into $RUNNER_TEMP/inkp, with the
 # photo watcher, the step's watchdog and a hard limit (TERM, KILL 30 s later). Its photo replaces the first take only
@@ -924,7 +924,7 @@ inkp_summary() {  # inkp_summary <folder> <palette|span-my|span-app>: the Summar
   STOPS="$({ LC_ALL=C grep -E '^stop [A-F] ' "$DIR/ink-steps.txt" 2>/dev/null || true; } | awk '{ print $2 }' | sort | uniq -c | awk '{ printf "%s%s %d", (NR > 1 ? ", " : ""), $2, $1 }' || true)"
   OFF="$({ LC_ALL=C grep -E '^off ' "$DIR/ink-steps.txt" 2>/dev/null || true; } | head -n 1 | sed 's/^off //' || true)"
   echo "Handwriting retakes ($KIND): $N (complete $(inkp_count "$DIR/ink-retakes.txt" "| result: complete |"), stayed short $(inkp_count "$DIR/ink-retakes.txt" "| result: stayed short |"), not taken $(inkp_count "$DIR/ink-retakes.txt" "| result: not taken |"), not used $(inkp_count "$DIR/ink-retakes.txt" "| result: not used |")); stop forms: ${STOPS:-none}; photos checked at take 1: ${CHECKED:-0}, short ${SHORT1:-0}; retake photos short and not used: ${XS:-0}${OFF:+; $OFF} (${1:-.}/ink-retake/ink-steps.txt)."
-  echo "Stop form B (3 or more short over the whole run): this job run's step has ${SHORT1:-0} short at take 1 and ${XS:-0} short retake photos not used; the step's own stop-B line counts that step alone, so the reader adds span-shots-app's and span-shots-my's Summaries of every attempt."
+  echo "Stop form B (3 or more short over the whole run): this job run's step has ${SHORT1:-0} short at take 1 and ${XS:-0} short retake photos not used; the step's own stop-B line counts that step alone, so the reader adds the Summaries of span-shots-app's two jobs (N261) and of span-shots-my, of every attempt."
   if [ -s "$DIR/ink-retakes.txt" ]; then sed 's/^/- /' "$DIR/ink-retakes.txt" || true; fi
   { LC_ALL=C grep -E '^(stop [A-F]|xcodebuild|failure|retake-short|late-first|late [^ ]+ [^ ]+ (short|unreadable)) ' "$DIR/ink-steps.txt" 2>/dev/null || true; } | sed 's/^/- /' || true
 }

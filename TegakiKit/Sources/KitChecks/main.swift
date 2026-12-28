@@ -54,6 +54,10 @@ if CommandLine.arguments.contains("--write-compat-span-fixtures") { writeCompatS
 // (docs/R1_4_3_CONTRACT.md §8.3, 0g-30; CompatSpan143Checks.swift).
 if CommandLine.arguments.contains("--write-compat-span-143-fixtures") { writeCompatSpan143Fixtures() }
 
+// 1.7: --write-compat-span-17 [<folder>] does the same for TegakiKit/Tests/Fixtures/compat-span-17/, the pages with the items of
+// 1.7 (docs/R1_7_CONTRACT.md §4.2, 0q-35; CompatSpan17Fixtures.swift, PaperItemChecks.swift).
+if CommandLine.arguments.contains("--write-compat-span-17") { writeCompatSpan17Fixtures() }
+
 // 1.4: --span-state <kind> <class> <orientation> <w>x<h> [cap|nocap] prints one paper area's window plan and exits without
 // running the checks (docs/M7D_CONTRACT.md §3.3 gate 3 (b), §4.6; DuoChecks.swift).
 runSpanStateIfAsked()
@@ -5464,6 +5468,7 @@ runWindowFingerChecks() // 1.4: WindowClass and FingerDefault, section "window &
 runSpanMonthYearChecks() // 1.4.3: the joined months and years, section "span month & year (1.4.3)" (SpanMonthYearChecks.swift, docs/R1_4_3_CONTRACT.md §11.1)
 runCompatSpan143Checks() // 1.4.3: the month's and the year's joined-path fixtures, section "compat-span-143 (1.4.3)" (CompatSpan143Checks.swift, docs/R1_4_3_CONTRACT.md §8.3)
 runEventDragChecks() // 1.5: moving an event with a finger, section "event drag (1.5)" (EventDragChecks.swift, docs/R1_5_CONTRACT.md §5.4)
+runPaperItemChecks() // 1.7: the items (photos, PDFs, labels) and the compat-span-17 fixtures, section "paper items (1.7)" (PaperItemChecks.swift, docs/R1_7_CONTRACT.md §4.2, §5.4)
 
 // MARK: - 1.2: the languages (docs/M7B_CONTRACT.md §0, §2.1, 0-1, 0-2, 0-8, §7.1)
 

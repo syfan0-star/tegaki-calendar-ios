@@ -230,6 +230,9 @@ final class InkLedger {
     private var fingerprintToId: [StrokeFingerprint: String] = [:]
     /// Ids in the order `drawing()` emitted them (lets `bind(to:)` re-key from the canvas's copy).
     private var builtIds: [String] = []
+    /// 1.7 (the wide erase): the ids refused since the last `drawing()`. The canvas still lacks them: its next change names them again,
+    /// by then without the swept lines beside them, and no touch can erase them. They stay refused until the drawing is built.
+    private var heldBack = Set<String>()
     /// Steps to perform to undo (newest last) and to redo (newest last).
     private var undoStack: [InkHistoryStep] = []
     private var redoStack: [InkHistoryStep] = []
@@ -296,6 +299,7 @@ final class InkLedger {
         }
         fingerprintToId = map
         builtIds = ids
+        heldBack = []
         return PKDrawing(strokes: strokes)
     }
 
@@ -352,7 +356,12 @@ final class InkLedger {
     /// id that is not is only forgotten and comes back in `alreadyErased` or `unknownRemovals`), and the
     /// change goes to `journal`. The one-page path (`ownerId` nil) ignores `allowRemovals` and takes every
     /// removal, as 1.2.3 does (§3.3 5: 「1 ページの道は今どおり（常に許す）」).
-    func applyCanvasChange(_ drawing: PKDrawing, allowRemovals: Bool = true) -> InkChange {
+    ///
+    /// 1.7 (the wide erase): `ways` is where the eraser's touches went (`EraserWay`; none by default). On the joined path a lost
+    /// stroke one of them came to was erased by the person: it goes, however many there are and whatever the tool is by now. The
+    /// others are judged as above by the whole change (the limits count the swept strokes too), and refused alone. What was refused,
+    /// with a way or without one, stays refused until `drawing()` is built (`heldBack`).
+    func applyCanvasChange(_ drawing: PKDrawing, allowRemovals: Bool = true, ways: [EraserWay] = []) -> InkChange {
         var seen = Set<StrokeFingerprint>()
         var added: [InkStroke] = []
         var addedFingerprints: [(StrokeFingerprint, String)] = []
@@ -381,12 +390,20 @@ final class InkLedger {
         }
         // 1.3 (§3.3 5): on the joined path, a removal the ledger does not take (see above) leaves the page,
         // the map and the history as they are; the canvas rebuilds its drawing from the ledger.
+        // 1.7 (the wide erase): what the eraser came to is not asked about; with no way known, that is nothing. Beside swept strokes the
+        // limits do not refuse ids that are not live: those are only forgotten (below).
         var refused: [String] = []
-        if !removedIds.isEmpty, ownerId != nil, !allowRemovals || removesTooMany(removed) {
-            refused = removedIds
-            removedIds = []
-            removed = []
-            if added.isEmpty { return InkChange(added: [], removedIds: [], refusedRemovals: refused) }
+        if !removedIds.isEmpty, ownerId != nil {
+            let swept = ways.isEmpty ? [] : Set(removed.filter { !heldBack.contains($0.id) && reached($0, by: ways) }.map(\.id))
+            let asked = removedIds.filter { !swept.contains($0) }
+            if !asked.isEmpty, !allowRemovals || !heldBack.isDisjoint(with: asked)
+                || (removesTooMany(removed) && (swept.isEmpty || asked.contains { page.isLive($0) })) {
+                refused = asked
+                heldBack.formUnion(asked)
+                removedIds.removeAll { !swept.contains($0) }
+                removed.removeAll { !swept.contains($0.id) }
+                if added.isEmpty, removedIds.isEmpty { return InkChange(added: [], removedIds: [], refusedRemovals: refused) }
+            }
         }
         // 1.3 (§3.4 削除の守り (a), B_DESIGN.md §2.4 6 (a)): on the joined path a lost id that is not live is
         // neither tombstoned nor journalled (its tombstone would reach its page and win there), only forgotten,
@@ -402,7 +419,7 @@ final class InkLedger {
             removed.removeAll { !page.isLive($0.id) }
             if added.isEmpty && removedIds.isEmpty {
                 forget(ids: dead)
-                return InkChange(added: [], removedIds: [], alreadyErased: alreadyErased, unknownRemovals: unknown)
+                return InkChange(added: [], removedIds: [], refusedRemovals: refused, alreadyErased: alreadyErased, unknownRemovals: unknown)
             }
         }
 
@@ -410,11 +427,8 @@ final class InkLedger {
         if !removedIds.isEmpty { page.remove(ids: removedIds, at: now) }
         record(added: added, removed: removedIds, at: now)
 
-        for id in removedIds {
-            builtIds.removeAll { $0 == id }
-        }
-        fingerprintToId = fingerprintToId.filter { !removedIds.contains($0.value) }
-        if !dead.isEmpty { forget(ids: dead) }
+        // 1.7 (the wide erase): with a set (`forget`); asking the array for each id took 50 ms for 2,000 strokes on a Mac.
+        if !removedIds.isEmpty || !dead.isEmpty { forget(ids: removedIds + dead) }
         for (fp, id) in addedFingerprints {
             fingerprintToId[fp] = id
             builtIds.append(id)
@@ -429,6 +443,14 @@ final class InkLedger {
 
         return InkChange(added: added, removedIds: removedIds, refusedRemovals: refused, alreadyErased: alreadyErased,
                          unknownRemovals: unknown)
+    }
+
+    /// 1.7 (the wide erase): one of `ways` came to the stroke: its points as they are drawn, half its widest nib to each side.
+    private func reached(_ stroke: InkStroke, by ways: [EraserWay]) -> Bool {
+        guard let cell = layout.cells[stroke.cell] else { return false }
+        let points = stroke.paperPoints(cellOrigin: cell.origin)
+        let half = stroke.points.reduce(0) { max($0, $1.sizeW, $1.sizeH) } / 2
+        return ways.contains { $0.passes(points, half: half) }
     }
 
     /// 1.3 (§3.16): would tombstoning `strokes` (live strokes of the window, one canvas change) take too

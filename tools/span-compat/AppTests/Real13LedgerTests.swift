@@ -32,6 +32,11 @@ import XCTest
 /// month and the year write once they are joined sideways (fixtures 8–13: memo lines across a boundary, the move across
 /// the shared day, the year's date column and December, lines deep in rows 1.4.3 lengthened). Month and year pages
 /// only, so they go through the one-page path and the sync here, never through 1.3's joined window (week and day only).
+///
+/// 1.7 (docs/R1_7_CONTRACT.md §4.2, 0q-35): the compat-span-17 folder too (TEGAKI_COMPAT_SPAN_17_FIXTURES), pages with the items
+/// 1.7 pastes (photos, PDFs, text labels: tools 1.3 does not know): fixtures 1–8 (every key, the Sunday-start month, a Monday
+/// and a Sunday week, the day's grid and memo, a moved copy with its tombstones, the cap of 30, a later key and an unknown
+/// colour). Its week and day pages also go through 1.3's joined window, with every item kept byte for byte.
 @MainActor
 final class Real13LedgerTests: XCTestCase {
     private var directory: URL!
@@ -115,6 +120,16 @@ final class Real13LedgerTests: XCTestCase {
         "m1-2026-11.memo-sunday.json": 1,            // 11: memo (shape sunday: a Sunday-start window wrote it)
         "y-2026.row-floor.json": 1,                  // 12: 06-15, 350 lu down a row 1.4.3 lengthened
         "m1-2026-11.last-row.json": 1,               // 13: 2026-12-03, 600 lu down row 6
+        // 1.7 (docs/R1_7_CONTRACT.md §4.2, 0q-35): compat-span-17, pages with 1.7's items (photos, PDFs, text labels: tools 1.3
+        // does not know, kept and not drawn). Only strokes count.
+        "m1-2028-02.items.json": 2,                  // 1: the day cell 2028-02-10 and the memo
+        "m1-2028-02.sunday-memo.json": 0,            // 2: items only (shape sunday: a Sunday-start month wrote it)
+        "w-2028-02-07.items.json": 0,                // 3: items only
+        "w-2028-02-06.items-sunday.json": 0,         // 4: the Sunday start opens it; items only
+        "d-2028-02-14.items.json": 3,                // 5: grid and extra
+        "d-2028-02-15.moved.json": 0,                // 6: the moved copy and two tombstones
+        "d-2028-02-16.cap.json": 1,                  // 7: one stroke and the 30 items
+        "m1-2028-03.future.json": 0,                 // 8: items only (a later key, an unknown colour, an odd size)
     ]
 
     /// The folder an environment variable names (xcodebuild: TEST_RUNNER_<name>).
@@ -126,10 +141,11 @@ final class Real13LedgerTests: XCTestCase {
         return URL(fileURLWithPath: path, isDirectory: true)
     }
 
-    /// compat-span (TEGAKI_COMPAT_SPAN_FIXTURES) and, since 1.4.3, compat-span-143 (TEGAKI_COMPAT_SPAN_143_FIXTURES: the month
-    /// and the year joined sideways, docs/R1_4_3_CONTRACT.md §8.3). Both are needed: every row of the expectations must be read.
+    /// compat-span (TEGAKI_COMPAT_SPAN_FIXTURES), since 1.4.3 compat-span-143 (TEGAKI_COMPAT_SPAN_143_FIXTURES: the month and the
+    /// year joined sideways, docs/R1_4_3_CONTRACT.md §8.3) and since 1.7 compat-span-17 (TEGAKI_COMPAT_SPAN_17_FIXTURES: pages with
+    /// 1.7's items, docs/R1_7_CONTRACT.md §4.2). All three are needed: every row of the expectations must be read.
     private func folders() throws -> [URL] {
-        [try folder("TEGAKI_COMPAT_SPAN_FIXTURES"), try folder("TEGAKI_COMPAT_SPAN_143_FIXTURES")]
+        [try folder("TEGAKI_COMPAT_SPAN_FIXTURES"), try folder("TEGAKI_COMPAT_SPAN_143_FIXTURES"), try folder("TEGAKI_COMPAT_SPAN_17_FIXTURES")]
     }
 
     /// Every file each folder's MANIFEST lists ("<file> <fixture> <monday|sunday>" after the "#" lines), in its order,
@@ -147,8 +163,8 @@ final class Real13LedgerTests: XCTestCase {
                 out.append(Fixture(name: name, shape: String(parts[2]), data: data, json: try JSONValue.parse(data)))
             }
         }
-        XCTAssertGreaterThanOrEqual(out.count, 24, "the 16 compat-span files (S1's 13 and the week memo's 3) and compat-span-143's 8 are there")
-        XCTAssertEqual(Set(out.map(\.name)).count, out.count, "no file name is in both folders")
+        XCTAssertGreaterThanOrEqual(out.count, 32, "the 16 compat-span files (S1's 13 and the week memo's 3), compat-span-143's 8 and compat-span-17's 8 are there")
+        XCTAssertEqual(Set(out.map(\.name)).count, out.count, "no file name is in two folders")
         return out
     }
 
@@ -183,7 +199,8 @@ final class Real13LedgerTests: XCTestCase {
         XCTAssertEqual(Set(all.map(\.name)), Set(drawnBy13.keys),
                        "every MANIFEST row has its count in drawnBy13")
         XCTAssertEqual(all.filter { $0.shape == "sunday" }.map(\.name),
-                       ["w-2026-12-20.week-memo-sunday.json", "w-2026-11-08.sunday-overhang.json", "m1-2026-11.memo-sunday.json"])
+                       ["w-2026-12-20.week-memo-sunday.json", "w-2026-11-08.sunday-overhang.json", "m1-2026-11.memo-sunday.json",
+                        "m1-2028-02.sunday-memo.json", "w-2028-02-06.items-sunday.json"])
     }
 
     // MARK: - 1. What the 1.3 ledger draws, and its save on the one-page path

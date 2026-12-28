@@ -469,6 +469,9 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # 1.5 (docs/R1_5_CONTRACT.md §4.5 step 6, R4): row 1 (Ink/InkCanvasView.swift) re-based by Z in the D1b commits that
       # changed that file, each with its row (the value at d06097c: cbb0c4b34454…; the table is the truth); only the name
       # changes here, the shasum line stays.
+      # 1.7 (the wide erase; the way of docs/R1_4_1_CONTRACT.md §5.4): rows 1 (Ink/InkCanvasView.swift) and 2
+      # (Ink/InkLedger.swift) re-based in the commits that changed them; every changed line is in docs/R1_7.md.
+      # Only the name changes here, the shasum line stays; 20 rows as before.
 ```
 
 ## N29 · job build-and-test · next step "The tests of 1.2.3 unchanged (1.3)" · build.yml:580-584 at 6ab5fd8
@@ -3826,6 +3829,231 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
             # the same as with eff7c01's file.
 ```
 
+## N230 · top level (before `on.push.branches-ignore`) · next step - (no job) · new in 1.7 D0 c2
+
+```text
+      # 1.7 (docs/R1_7_CONTRACT.md §6.1, §6.4, D0): the same for r17-duo* (duo.yml runs them; 1.7 dispatches duo.yml
+      # on r17's commit instead of pushing a branch).
+```
+
+## N231 · job build-and-test · next step "Checkout" · new in 1.7 D0 c2
+
+```text
+      # 1.7 (docs/R1_7_CONTRACT.md §6.1): r17-quick, r17-q-<name> and the work branches r17-w-<name> (D0's r17-w-d0,
+      # D1's role branches and r17-w-all) the same way (QUICK and the if: of ui-tests, l10n-shots, blank-paper,
+      # span-shots-app, span-shots-my and fixed-rows-shots; by their prefixes with the hyphen, never 'r17' alone, so
+      # r17-alt-<name> and r17-plan run all 8 jobs; 'r17-' meets none of the r1x names before it, nor 'r161-...' the
+      # r17 terms); the older names stay, r161's too. The mutation branches r17-q-m1-<group> of §5.7 are quick-lane
+      # branches too (MUTATIONS is r17-q-m1 alone). r17-plan is never pushed (§6.1's table).
+```
+
+## N232 · job build-and-test · next step "Checkout" · new in 1.7 D0 c2
+
+```text
+      # 1.7 (docs/R1_7_CONTRACT.md §5.7, §6.1): r17-q-m1 the same way (exactly that name; r17-q-m1-<group> is not a
+      # mutation branch: it runs the quick lane's classes only).
+```
+
+## N233 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.7 D0 c2
+
+```text
+      # 1.7 (docs/R1_7_CONTRACT.md §5.4, §6.1): the quick lane (r17-quick, r17-q-*, r17-w-*) also runs the 18 new
+      # unit test classes of 1.7, each by its whole name: ItemUpdatedAtTests, ItemSpanTests, ItemHitTests,
+      # PaperItemDragControllerTests, ItemHandlesTests, PaperItemsDrawTests, MediaRulesTests, MediaSyncTests,
+      # MediaStoreTests, MediaCloudWiringTests, PhotoImportTests, PDFImportTests, MediaExportTests,
+      # ItemAccessibilityTests, ItemGateTests, ItemWiringTests, ItemShotTests and MediaSettingsTests (ItemSpanTests
+      # is met by the 'SpanTests$' ending already; named all the same). D0 names them before they are written, so the
+      # role branches cut from r17 run them in their quick lane; a class not written yet is not found and not run
+      # (D0's quick lane finds 1.6.1's classes only). The Kit's new tests (PaperItemTests, PaperItemsTests,
+      # DayContentsTests) run with the Kit's own tests, not here. The line of the mutation branch names the
+      # contract's §5.7 too.
+```
+
+## N234 · job compat-v1-0 · next step "Checkout" · new in 1.7 D0 c2
+
+```text
+    # 1.7 (docs/R1_7_CONTRACT.md §6.1) the same way: not on r17-quick, r17-q-* (r17-q-m1-<group> included) and
+    # r17-w-*, but on r17-q-m1.
+```
+
+## N235 · job span-shots-app · next step "Language photos (iPhone 17; r13, r13-s5c*, r14, r141, r142, r143, r144, r145, r15, r151, r16, r161 and r17 only)" · new in 1.7 D0 c2
+
+```text
+      # 1.7 (docs/R1_7_CONTRACT.md §6.1, gate 4 of §8.1): on r17 too (the step's if:, name and summary heading), so
+      # that D0's, D1's and V's full runs take language 60, as 1.6.1's did.
+```
+
+## N236 · job build-and-test · next step "Zip the simulator app (1.7)" and "Upload simulator app (1.7)" · new in 1.7 D0 c2
+
+```text
+      # 1.7 (docs/R1_7_CONTRACT.md §6.1, gate 4 of §8.1): N214's two steps (N224's for 1.6.1), renamed for 1.7: on r17
+      # only (not the quick lane, the mutation branches, r17-alt-* nor r17-plan), the zip TegakiCalendar-sim-1.7.zip,
+      # the notice's title and the artifact tegaki-sim-app-1.7 (kept 3 days). Only r17's build.yml changes: r161's
+      # own build.yml keeps "Zip the simulator app (1.6.1)" on r161, so a run of r161 (should 1.6.1 come back from
+      # review) still uploads tegaki-sim-app-1.6.1. Everything else of N214 holds as written. Gate 4 reads their
+      # outcome, the ::notice:: line and the artifact list, not the job's colour.
+```
+
+## N237 · job l10n-shots · next step "Repeat sheet shots (1.6)" and "Upload the repeat sheet shots (1.6)" · new in 1.7 D0 c2
+
+```text
+      # 1.7 (docs/R1_7_CONTRACT.md §6.1, §6.5, gate 4 of §8.1): N215's two steps run on r17 too (the if: of both is
+      # r16, r161 or r17; names, photos, artifact repeat-sheet-screenshots and limits unchanged), so that 1.7's full
+      # runs take the 12 repeat sheet photos that must not change (strong difference 0). Not on the quick lane, the
+      # mutation branches, r17-alt-* nor r17-plan.
+```
+
+## N238 · job l10n-shots · next step "Date rows shots (1.6.1)" and "Upload the date rows shots (1.6.1)" · new in 1.7 D0 c2
+
+```text
+      # 1.7 (docs/R1_7_CONTRACT.md §6.1, §6.5, gate 4 of §8.1): N226's two steps run on r17 too (the if: of both is
+      # r161 or r17; names, tools/ci/date-shots.sh, artifact date-rows-screenshots and limits unchanged), so that
+      # 1.7's full runs take the 28 date rows photos that must not change (strong difference 0). Not on the quick
+      # lane, the mutation branches, r17-alt-* nor r17-plan.
+```
+
+## N239 · job fixed-rows-shots · next step "Date rows UI on an iPad (1.6.1)" and "Upload the date rows UI tests' log on the iPad (1.6.1)" · new in 1.7 D0 c2
+
+```text
+      # 1.7 (docs/R1_7_CONTRACT.md §6.1, §5.6, gate 4 of §8.1): N227's two steps run on r17 too (the if: of the step
+      # is !cancelled() and r161 or r17, of its log's upload always() and r161 or r17; names, tools/ci/date-rows-ipad.sh,
+      # artifact date-rows-ipad and limits unchanged), so that 1.7's full runs pass the iPad's 5 date rows UI tests
+      # (§5.6) and keep their log as 1.6.1's did. Not on the quick lane, the mutation branches, r17-alt-* nor
+      # r17-plan.
+```
+
+## N240 · job build-and-test · next step "1.6.1 tests frozen (1.7)" · new in 1.7 D0 c3
+
+```text
+      # 1.7 (docs/R1_7_CONTRACT.md §5.1, §6.1): the 4 test files that 1.6.1 added and the one it rewrote (git diff
+      # --name-status 14e51da d4c85e8 -- Tests gives these 5 and nothing else: DateShotTests, EventDateRowsTests and
+      # EventDateWiringTests added and EventEditorFormTests changed in TegakiCalendarTests, DateRowsUITests added in
+      # TegakiCalendarUITests) are the bytes of 1.6.1's tests, so 1.7's items never pass by weakening 1.6.1's date
+      # rows: a test of the table that fails is answered in the code, and a test found wrong stops the work and the
+      # contract is changed first (§5.1). 5 rows, each made from the blob with M7D_CONTRACT §5.5's printf line,
+      # sorted; made at D0 from the blobs of d4c85e8, the late jump correction on 1.6.1's verified commit ece2f8e (the
+      # contract's §1.5 and 0q-113: two of the 5 change with it, before 1.7's code), and checked with shasum -c
+      # on the D0 tree (docs/R1_7.md, D0). The
+      # older tables stay (224 rows with Compat10's FROZEN.sha256 and DATA_1_1, in 15 steps).
+```
+
+## N261 · job span-shots-app · two jobs by a matrix (`strategy` after `# N261`): the iPad mini alone, the other three devices together · its name, `REQUIRED`, the photo step's `env` (the guard's limits), the device loop (after `# N261`), the gates' numbers, the handwriting step's reference tables, two artifact names, the Summary · new in 1.7 (branch r17-w-split)
+
+```text
+      # One definition, two jobs: "span-shots (1.3 app)" takes the iPad Air 11-inch, the iPad Pro 13-inch and the iPhone
+      # 17 (then the PDF and the languages, on the iPhone); "span-shots (1.3 app, iPad mini)" takes the iPad mini (A17
+      # Pro) on iOS 27.0 alone. A device is in the job whose `required` table names it; the steps' text is the same for
+      # both.
+      # Why: the job was the least stable of the eight. From 12/17 to 12/23 9 of its 18 machines ended without a green
+      # job (1,292 of 2,237 min): 4 lost the machine (76 to 178 min in), 3 ran into the step's limit of 140 min (two of
+      # them then into the job's), 2 failed in the step (the jobs 110 and 139 min). All 9 in "Shots on four devices",
+      # none in the PDF, the gates or the languages. The three whose log can be read, and by docs/R1_6_1.md's record
+      # 50630134970's second attempt, stopped in the iPad mini's turn, about 22 % of the step's time; in two of them
+      # (50677518462, 51001338929) the devices after it were lost too. GitHub keeps no log of the others.
+      # What it gives: a mini that stalls no longer costs the three other devices' photos; a rerun for it is one device
+      # (about 22 to 40 min expected, instead of 88 to 190); a lost machine says by the job's name which part it was in;
+      # the mini is the first simulator on its machine. As the first one the 11-inch and 13-inch iPads had settled
+      # (sim-quiet: chronod and PosterBoard off) in 12 of 12 and 30 of 32 boots, as the second or later in 10 of 21 and
+      # 7 of 22. That the same holds for the mini on iOS 27.0 is not shown: it was never the first.
+      # What it does not give: fewer counted reruns by itself (a stall of the mini still fails its job and still
+      # counts), and no rule of docs/R1_7_CONTRACT.md §8.1 changes. One more machine a run: about 5 min more of machine
+      # time and one more chance to get none.
+      # Wall time of a run at five macOS jobs at a time, the jobs' times of three green runs, every order of the jobs
+      # (min / median / max, min): 50714382836 124/134/138, now 123/134/160; 51158536473 132/139/155, now 132/149/161;
+      # 50455455557 139/148/155, now 139/148/169.
+      # Looked at and not taken: the languages (14 to 24 min, never failed) or the palette in a job of their own (the
+      # mini's stall stays with the other devices); two and two devices (a stall still takes one other device along);
+      # fewer simulators alive at once and freeing the finished one (the loop does both already).
+      # The same as before: every photo's name and value lines; the limits (step 140 min, job 185 min; one device's
+      # guard, N228, in the job of three devices); "Required simulators" and "The simulators used are the table's" are
+      # still the other jobs' text, now with this job's own devices.
+      # The guard's limits in the mini's job (N228; three matrix values, in the env of "Shots on four devices" alone; the
+      # lead's decisions before D0): SG_SET 3600 s for light and for the status bar, each; SG_QUIET_MORE 1800 s for
+      # sim-quiet past its own total (2,220 s in all on the first boot); SG_BUDGET_FIRST 5400 s for all of the device's
+      # first boot. The other job has 240, 120 and 2100, the script's own defaults, which an empty value gives too. N228
+      # set them short because the other devices wait behind a silent one; nothing waits behind the mini here. Before
+      # xcodebuild the silences of the three other photo steps ended alone, after 506 to 3,765 s (N260), and in this job
+      # the reset and the fresh device did not help the two times the guard stepped in (given up after 1,201 and 965 s: the
+      # shutdown and `simctl list` did not answer either). The values cover both: light stopped at 240 s (50677518462), and
+      # sim-quiet stopped at 540 s just as its own line came, after 546 s (51001338929). The boot is cut at 900 s and every
+      # other call at its limit, as before (the boot in the mini's job at 1,800 s since N263).
+      # The reserve (tools/ci/span-guard.sh, SG_RESERVE 900 s): a longer wait goes only as far as 900 s of the budget stay
+      # for the reset, or the fresh device, after it, and never below the normal limit (240 s; sim-quiet's total + 120).
+      # Without it sim-quiet's 2,000 s and then a silent light used up the budget and the reset was not made; and with
+      # the 1,800 s for sim-quiet a reset with less than 1,830 s left would have had no sim-quiet at all ("not made"), where
+      # the normal limits pass. Why 900: a reset that answers needs its shutdown and erase (seconds), a boot (72 to 343 s in
+      # 12 of the mini's 13 as the second or later on its machine), sim-quiet's 240 and at most 86 s for the two calls;
+      # and 900 leaves light its 3,600 s, or nearly: 3,580 after a first boot of 490 s and 430 s of sim-quiet (the iPad Air
+      # 11-inch's first boots on a machine took 168 to 601 s, median 450). The reset waits by the same rule: longer only
+      # while more than the reserve is left. The fresh device is the last one, so it waits as long as the budget lasts (the
+      # last review: with the reserve kept there too, a fresh device that was only slow was cut and the job red with up to
+      # 900 s unused). After a light that came back late a silent status bar has its 240 s out of the reserve; the 660 s
+      # left then still held a reset with a boot of 340 s (stubs). The reserve is for one try: when the first boot has used
+      # its long waits and the reset does not answer either, too little may be left for a fresh device.
+      # The boot before the one more run (SG_BUDGET_AGAIN, 1500 s as before) has the normal limits at most, whatever the
+      # job sets (SG_SET_AGAIN 240, SG_QUIET_MORE_AGAIN 120, in the script), its reset and fresh device too: with 3,600 s
+      # a silent light used up the 1500 s and the reset was not reached there.
+      # Who reads the three: `span-guard.sh ready` alone, called by this step alone. `run`, `limit`, `off` and `summary`
+      # take their limits as arguments or from SG_SHUT (the dark photos' two calls: 240 s written in the line);
+      # tools/ci/device-guard.sh calls `run` and `off` only, in other jobs; tools/ci/ink-photos.sh (the retakes),
+      # tools/ci/span-photos.sh and tools/ci/sim-quiet.sh read no SG_ name.
+      # Time, inside the step's 140 min and so the job's 185 (the steps before it took 2 to 5 min in the saved runs): the
+      # whole budget, the 60 s, a test run cut at its limit and the shutdown, 5,400 + 60 + 1,830 + 120 s, are 124 min; the
+      # whole budget, a silent run and a usual one more run about 120 min. Only the whole budget with a late silence and a
+      # one more run that needs its whole time too comes to more (about 163 min): the step's limit then ends a device that
+      # was red anyway. A mini that boots and then never answers takes about 47 to 90 min instead of about 20 (47 when its
+      # shutdown is silent too), and is given up as before; one that never boots 18 to 35 min, as before
+      # (33 to 80 since N263; with every call between the boots at its limit 43 before and 88 now).
+      # Per job now: the numbers the gates want (pairs 4 + 0, margins 22 + 8, week memos 4 + 0; bands 17 + 4 and palette
+      # photos 28 + 5 in the Summary, 21 and 33 together); a number missing in the matrix is empty, so the gate is red;
+      # a device in neither table is red by the margins; the handwriting check's reference lines (only this job's
+      # devices, or a job would call the other's photos missing and itself blind); env.txt, span-margin.txt,
+      # shift-pairs.txt, ink-xcui.tsv and ink-steps.txt; the 600 s of retakes and the step's own stop form B
+      # (tools/ci/ink-photos.sh). The whole run's count of short photos is the reader's: now from three Summaries.
+      # A device whose palette photos are all missing: with the other devices beside it the handwriting check listed its
+      # reference lines as "with no photo"; the mini alone then has no palette photo at all and nothing to list, so that
+      # branch is a warning now (the review; no gate counted these photos before or now, the Summary does).
+      # Artifacts: two jobs cannot write one name (`overwrite: true` would delete the other job's), so the mini's are
+      # span-shots-app-mini (12 photos) and palette-shots-mini (5). span-shots-app has 52 (64 before, with the PDF),
+      # palette-shots 28 (33), span-shots-app-languages 60 as before. The job's own files (env.txt, span-margin.txt,
+      # shift-pairs.txt, ink-xcui.tsv, ink-retake/ink-steps.txt, span-guard.txt) have the same names in both: a folder
+      # each. New reference lines (xcui_ink.py ref) come from both, the prefix (span-shots-app/, palette-shots/) the same.
+      # `gh run rerun --failed` takes the red one of the two alone: the green one keeps the photos and the log of its own
+      # attempt, and a photo to be taken again in it needs a rerun of its own (`--job`), one attempt more.
+      # Checked here (no simulator, no xcodebuild: fake xcrun, simctl, xcodebuild and sim-quiet first in PATH, the real
+      # gate tools, /bin/bash 3.2, the photos and lines of the green run 51158536473): the old job against the two new
+      # ones, 18 cases. Healthy: 136 files a device writes, the same names and bytes, the lines of the job's own files
+      # the same lines, all three jobs green. Red in the old job and in just the right new one: a missing margin photo,
+      # a control that is not 0, a missing or a different shift pair, a missing week memo, a failed test, a failed PDF
+      # or language run, a device that does not answer, does not boot, is not on the machine or is on another iOS; a
+      # gate tool that does not compile: red in both. Green in all: a silent xcodebuild with its one more run, a photo
+      # short of handwriting (a warning). When the mini is not on the machine the old job took no photo at all; now the
+      # other three devices' are there. Seven breaks of the matrix (a device or a number left out, the loop's line
+      # gone): red.
+      # The review ran the 18 and 16 more on the corrected file: red and green as in the old job, and red in the right one
+      # (both when both fail), but for one case, where the split is stricter: a margin photo too few on the mini and one
+      # too many on the 13-inch iPad were 30 together and green; now 7 and 23, both red. Two photos short of handwriting
+      # on the mini and two on the 13-inch iPad: the old step wrote a "stop B" line at 4, each new one has 2 and writes
+      # none, so stop form B between the two is the reader's sum alone.
+      # The guard's limits were checked the same way (span-guard.sh itself, one second for 60 or for 30). Green, no line:
+      # sim-quiet that ends after 700 or 2,000 s; light silent for 2,400 or 3,500 s; light for 2,100 s and the status bar
+      # for 1,800 s. Green after one reset: light silent for 3,765 s (cut at 3,600); sim-quiet silent on the first boot (cut
+      # at 2,220); sim-quiet for 2,000 s, or a boot of 860 s and sim-quiet for 2,150, and then a silent light; light for
+      # 3,300 s and then a silent status bar; in the boot before the one more run a silent light, status bar or sim-quiet.
+      # Green with the fresh device: the first boot and then the shutdown or the erase silent, also when the fresh one's
+      # light takes 1,366 s or its sim-quiet 480 s (red before the last review). Red: a mini that boots and never answers,
+      # after 47 to 90 min, and in the boot before the one more run inside its 1500 s. The 13-inch iPad in the other job:
+      # cut at 240 and 540 s as before. The 34 cases above again: the same reds and greens.
+      # The last review ran the script with a clock of its own (the made-up seconds are added, nothing waits) on 2,100
+      # devices with random times for every call, many of them silent. With the normal limits (the other job), and in the
+      # boot before the one more run with the mini's three values, every call, limit, line and verdict was that of the
+      # script before the longer limits, 2,100 of 2,100. On the mini's first boot the longer limits got 1,685 ready, the
+      # normal limits and 2100 s 1,018; 13 of these 1,018 were not ready with the longer ones: in 12 the reset failed too,
+      # in one it needed 1,190 s.
+      # Not shown without a run: the two jobs on GitHub's machines, whether the mini stalls less when it is alone, its
+      # first boot there within N228's 900 s, and the name GitHub shows for the job on a branch that skips it.
+```
+
 ## N262 · jobs build-and-test, blank-paper, span-shots-app, span-shots-my, and ja-baseline.yml · in step "Required simulators (1.4)": the line `ipadmini|iPad mini (A17 Pro)|27.0` of the table → `27.2`, and before `xcrun simctl list -j` a new line `bash tools/ci/make-simulator.sh "$RUNNER_TEMP/required-simulators.txt" ipadmini    # N262` · 2026-12-24 (docs/M7D_CONTRACT.md §3.2)
 
 ```text
@@ -3853,4 +4081,287 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
           # type; create that fails or hangs once or twice, that hangs but made it, that says 0 and made nothing; list that
           # hangs, fails or writes no JSON once and twice. Not run on GitHub's machines yet: the first run that uses it shows
           # it in the step's log, "make simulator: ipadmini ... made: <udid>".
+```
+
+## N263 · job span-shots-app · the matrix (new value `sg_boot_more`) and the `env` of step "Shots on four devices (SpanShotsUITests)" (after `# N263`: `SG_BOOT_MORE`) · and tools/ci/span-guard.sh: longer boots, one line a boot · new in 1.7 D1
+
+```text
+      # The iPad mini's own job (N261) makes its device new (N262) and boots it as the first simulator of that runner. In
+      # D0's run 51603011194 that boot took about 588 s of the guard's 900 (N228); a reset or a fresh device had 600. The
+      # job's longer waits (N261) are for sim-quiet, light and the status bar and did not cover the boot: on a runner 1.55
+      # times slower the first boot would have been cut at 900 s with nothing wrong in it. That alone is not a red job: a
+      # later boot on the same runner is mostly much faster (the mini as the second or later: 72 to 343 s in 12 of 13,
+      # N261), so the reset would mostly have got it ready, with two "span guard: " lines. Red, after 36 min, only if
+      # the boots after the reset and of the fresh device had been as slow as the first (600 s each).
+      # SG_BOOT_MORE: seconds more for every boot of the job's first `ready`: 900 in the mini's job, so 1,800 s for its
+      # first boot and 1,500 s for the boot after a reset or of a fresh device; 0 (the script's default, an empty value
+      # too) in the other job. So a runner up to 3 times slower than D0's gets its mini ready without a reset.
+      # Which jobs: only this one has a device just made as its first. In the other job the iPad Air 11-inch comes first, of
+      # the runner's image but never booted either: 168 to 601 s (N261) of the same 900, so no more room than the mini had;
+      # its budget is 2,100 s because two devices wait behind it, so it stays as it was. In build-and-test, blank-paper,
+      # span-shots-my and ja-baseline.yml the mini boots third or later (73 s in ja-baseline's run 51590469578), and there
+      # no boot has a limit of its own: the device's turn has one (N260; in ja-baseline.yml only the step and the job).
+      # The rules of N261 hold for the boot too: longer only as far as SG_RESERVE (900 s) of the budget stays for what
+      # comes after it, never below 900 / 600 s; the fresh device, the last one, up to all that is left. So after a light
+      # that was silent for its 3,600 s the reset's boot still has 600 s. The boot before the one more run ("again") has
+      # 600 s as before, whatever the job sets: that device has booted on this runner already.
+      # Time: the budget of the first `ready` stays 5,400 s, so no sum of N261 moves: all of the budget, the 60 s, a test
+      # run cut at its limit and the shutdown, 5,400 + 60 + 1,830 + 120 = 7,410 s, are 124 of the step's 140 min (127 with
+      # the step's own two or three `simctl list` around it at their limit, 60 s each); with the steps around it (5 min
+      # before and 1 after in D0's run) 130 (133) of the job's 185, and 146 when the step's own limit ends it. Three boots cut, with every call between them at its limit: 1,800 + 120 + 180 + 1,500 + 60 + 120 + 1,500
+      # = 5,280 s. So a mini that never boots is given up after 33 to 88 min (18 to 43 before); nothing waits behind it in
+      # its job.
+      # The line: every boot the guard makes, in both jobs, prints "boot: <label> took <n> s (limit <m> s)", with
+      # ", stopped" or ", bootstatus ended with <status>" after it when it failed; <label> is the device's id, with
+      # -again, -reset or -fresh. It is in the job's log alone, not in span-guard.txt, so "span guard: " lines stay 0 when
+      # every simulator answered. Before, the time was a subtraction from the "sim quiet:" line.
+      # A value that is no whole number of seconds (or has more than five digits) counts as 0 and prints one "span guard:"
+      # line; a too large one (99999) gives the first boot 4,500 s, the budget less the reserve.
+      # Checked here (no simulator; the stand-ins of N261: a clock of its own for the script, and the step as written with
+      # one second for 60). 900 devices with random times for every call, many of them silent: with 0, with an empty
+      # value, and in the boot before the one more run with 900, every call, limit, line and verdict was that of the
+      # script before, 900 of 900 each; the mini's first boot with 900 got 806 ready, before 775. 9 of these 775 were not
+      # ready any more: in each of them the reset failed too, and the longer first try had used what the fresh device
+      # needed. 9,363 boots gave 9,363 lines. The step: boots of 588, 1,200 and 1,700 s green with no "span guard: " line;
+      # a boot that never ends cut at 1,800 s, then green after a reset that boots in 588 or 1,200 s, or with a fresh
+      # device; the iPad Air 11-inch in the other job cut at 900 s as before; the cases of N261 as before.
+      # Not shown without a run: how long the mini boots on the next runner.
+```
+
+## N265 · job build-and-test · next step "Run unit tests on the simulator" (after `# N265`) · new in 1.7 (the wide erase)
+
+```text
+      # 1.7 (the wide erase): the quick lane also names EraserWayTests, InkLedgerWayTests and InkCanvasEraserWayTests,
+      # each by its whole name (InkLedgerSpanTests and InkCanvasSpanTests, which hold the old rule, are met by "SpanTests"
+      # already; InkLedgerTests, the one page's, runs in the full lane as before). The lane finds 141 classes, 138 before.
+      # WideEraseUITests (4 tests: day, week, month, year) runs in the iPhone's UI test step with every UI test class; that
+      # step's grep of its log (N249) also takes "wide-erase UI:". With the name of the step under N28, build.yml is
+      # 334,117 -> 334,207 B.
+```
+
+## N241 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §5.4, §6.1; the contract's fifth edition): the quick lane also names the 6 app
+      # unit test classes of 1.7 that D0's 18 (N233) did not: ExportBuilderItemsTests, MediaStoreImageSourceTests,
+      # PasteMenuTests, ItemPreviewTests and ItemViewWiringTests (G's, §5.4's fifth edition) and LabelSheetTests (the
+      # label sheet's, found in the tests as written; not in §5.4's list), each by its whole name. So the 24 test
+      # classes that 1.7 adds to Tests/TegakiCalendarTests all run in the quick lane: on the integrated tree the
+      # lane finds 137 classes, 1.6.1's 113 and 1.7's 24, of the app's 167 (143 before 1.7). Every class 1.6.1's
+      # lane found is still found; no other class name is met.
+      # 1.7 (the contract's ninth edition, §5.4): the lane also names PaperEventsOnItemsTests, by its whole name
+      # (the tests of the events drawn over the items, written after the lines above).
+```
+
+## N266 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.7 D1 (the calendar of an event changed in its sheet)
+
+```text
+      # 1.7 D1 (the owner's request of 2026-12-25; docs/R1_7_CONTRACT.md §5.4): the quick lane also names
+      # EventCalendarMoveTests, by its whole name (the pattern does not meet it otherwise). It is the one app unit test
+      # class this change adds: the lane finds 142 classes of the app's 172 (141 of 171 before it). Every class the lane
+      # found is still found; no other class name is met. The UI test class it adds, EventCalendarUITests, runs on the
+      # iPhone in the job ui-tests with every UI test class; there is no step of its own on an iPad.
+      # build.yml: 334,207 -> 334,243 B.
+```
+
+## N267 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.7 D1 (a repeating event changed between timed and all-day; the undo of a moved occurrence; the alarms of a copy)
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §5.4): the quick lane also names EventDayTurnTests, EventMovedOccurrenceTests and
+      # 1.6.2's EventAlarmCopyTests, by their whole names (the pattern does not meet them otherwise). They are the three
+      # app unit test classes this change adds: the lane finds 145 classes of the app's 175 (142 of 172 before it).
+      # Every class the lane found is still found; no other class name is met. There is no new UI test class.
+      # build.yml: 334,243 -> 334,320 B.
+      # On the tree before N270 the numbers are 146 of 176: WindowFeedSpanTests came in after the lines above, and the
+      # lane meets it by its name ("SpanTests"), with no change of build.yml.
+```
+
+## N270 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.7 after D1 (the mends of pictures and drawing)
+
+```text
+      # 1.7 after D1 (docs/R1_7_CONTRACT.md §5.4): the quick lane also names ItemInkStillTests, PictureWorkTests,
+      # PaperItemFrameTests, PaperItemsOpeningTests and MediaScanItemsTests, by their whole names (the pattern does not
+      # meet them otherwise). They are the five app unit test classes this change adds (30 tests, about 12 s together on a
+      # local simulator): the lane finds 151 classes of the app's 181 (146 of 176 before it). Every class the lane found
+      # is still found; no other class name is met. There is no new UI test class.
+      # build.yml: 334,333 -> 334,444 B.
+```
+
+## N242 · job build-and-test · next step "Test TegakiKit (macOS)" (new step "The compat-span-17 fixtures the Kit writes (after a failed KitChecks)") · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §4.2): N21's and N22's way for the compat-span-17 fixtures (the 8 pages with
+      # 1.7's items and MANIFEST, TegakiKit/Tests/Fixtures/compat-span-17): only after a failure (if: failure(),
+      # continue-on-error: true), and only when kitchecks.log has a line "FAIL: compat-span-17" (N21's grep
+      # 'compat-span[: ]' does not meet it), KitChecks writes the fixtures as it makes them
+      # (--write-compat-span-17 shots/fixtures/compat-span-17) for the artifact screenshots, to read the difference
+      # with the committed ones. The bash is tools/ci/compat-17.sh after-kitchecks (§6.2's size); it always ends 0.
+```
+
+## N243 · job build-and-test · next step "1.7 fixtures frozen (1.7)" · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §4.2, §5.1, §6.1): the last of the frozen steps. tools/span/FIXTURES_1_7.sha256
+      # (9 rows: compat-span-17's MANIFEST and its 8 fixtures, the bytes role K made on r17-w-kit, the same on the
+      # integrated tree; LC_ALL=C order of the paths) is checked with shasum -a 256 -c, and
+      # tools/ci/compat-17.sh folder sees that the folder holds those files and no other (git ls-files, as N36's
+      # step for FIXTURES_1_4_3). The fixtures come with the Kit's branch: on role C's branch alone this step
+      # fails, so that branch is not pushed by itself. So the
+      # compat checks of every version read the fixtures that were frozen: a fixture found wrong stops the work and
+      # the contract is changed first, with the table made again before (§4.2, §5.1). The frozen tables are now 233
+      # rows in 16 steps with Compat10's FROZEN.sha256 and DATA_1_1 (224 in 15 before).
+```
+
+## N244 · job compat-v1-0 · next step "The compat-span-17 fixtures written by the Kit, checked and of the Monday shape into the compat11 folder (1.7)" · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §4.2, §6.1 (a) and (b), 0q-35, 0q-75): before the real 1.0 runs (N82).
+      # (a) The committed fixtures are checked with tools/span/FIXTURES_1_7.sha256, KitChecks writes them again
+      # (--write-compat-span-17 into $RUNNER_TEMP/compat-span-17-written, after N79 built it) and the written files
+      # are the table's bytes and only the table's files; every read of this job then reads the committed folder.
+      # (b) The rows of shape monday of its MANIFEST (6; fixtures 2 and 4 are of shape sunday and stay out) are
+      # copied into $RUNNER_TEMP/compat11 in N81's form (no name may already be there), so the real 1.0
+      # (tools/compat10/run.sh, N82) reads them, its real N 17 x 6 = 102 higher (N246 checks it), and so does
+      # Real10LedgerTests, which reads every page of the folder as for compat-span and compat-span-143 (its file is
+      # not changed). The bash is tools/ci/compat-17.sh fixtures (§6.2's size).
+```
+
+## N245 · job compat-v1-0 · two places: steps "1.2.3's ledger and sync on the compat-span fixtures (Real123LedgerTests)" and "1.3's ledger and sync on the compat-span fixtures (Real13LedgerTests)", a new line `TEST_RUNNER_TEGAKI_COMPAT_SPAN_17_FIXTURES=…` after `TEST_RUNNER_TEGAKI_COMPAT_SPAN_FIXTURES=…` · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §4.2, §6.1): Real123LedgerTests and Real13LedgerTests also read compat-span-17
+      # (TEGAKI_COMPAT_SPAN_17_FIXTURES, the committed folder, as compat-span-143 since 1.4.3). Role K made both
+      # tests fail without the variable (XCTFail), so it is set in the same steps, no new step. Their test counts
+      # are unchanged (Real13LedgerTests still 5, the line "Executed 5 tests, with 0 failures" stays); their first
+      # run is D1's full run.
+```
+
+## N246 · job compat-v1-0 · next step "The compat-span-17 fixtures on the real 1.0, <1.1.1>, 1.2.3 and 1.3 (span-compat and real N, 1.7)" · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §4.2, §5.6, §6.1 (c), 0q-75): after N89, so every old TegakiKit is taken out.
+      # The real 1.0 ran at least tools/compat-span/EXPECTED_MIN + 17 x (the Monday rows of compat-span-143 and of
+      # compat-span-17) checks (N82's log; N84 only counts compat-span-143's), and tools/span-compat/run.sh reads
+      # compat-span-17 with v10, v11, v123 and v13 (each one's real TegakiKit, as N88 and N89). Each Probe's last
+      # line ("span-compat 1.2.3 (43fe366): 142 checks, 0 failed": the version as released) goes to the log and
+      # the Summary beside role K's local count (v10 140, v11 140, v123 142, v13 158), for D1's full run to read;
+      # another count with 0 failed is a warning, a failure or no count line fails the step. Rehearsed on the
+      # integrated tree (role C, no simulator): real N 852, 750 without compat-span-17 (+102), the four counts
+      # K's. The bash is tools/ci/compat-17.sh read (§6.2's size).
+```
+
+## N247 · job l10n-shots · next step "Item shots (1.7)" and "Upload the item shots (1.7)" · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §3.15, §6.1, §6.5, 0q-31, 0q-42): on r17 only (not the quick lane, the mutation
+      # branches, r17-alt-* nor r17-plan; r161 and its branches never), the photos, the PDF and the text labels of
+      # screenshot mode's --screenshot-items <set> (drawn in code at launch: nobody's photo, nothing from a file)
+      # on the job's two devices (ipad13 and iphone, the UDIDs of "Required simulators"): ja, en and de x month,
+      # week, day, selected, label-sheet and pdf-pages (36), ja x missing and settings (4; settings with
+      # --screenshot-sheet sync so that 「写真と PDF」 under 「同期」 is in view, the fifth edition's form, unconfirmed
+      # before these photos) and pseudo (-AppleLanguages (en) -NSDoubleLocalizedStrings YES) x label-sheet (2): 42
+      # photos, shots/items/<lang>/<id>-portrait-items-<set>.png, all on February 2028 (--screenshot-month 2028-02,
+      # the page of each set's kind), uploaded as their own artifact item-screenshots (7 days) by the second step.
+      # Light only. ja is the job's JA_ARGS, en and de their region with --screenshot-week-start auto, as N226.
+      # The bash is tools/ci/item-shots.sh (its head says the rest; `bash tools/ci/item-shots.sh --dry-run` lists
+      # the 42 names and their launch arguments without a simulator): the step holds only the call (§6.2's size).
+      # It is N226's form: after "Upload the date rows shots (1.6.1)", so a failure or a hang here loses no l10n,
+      # repeat or date rows photo; shots/l10n, shots/repeat, shots/date and build-and-test's J-4 photos are not
+      # touched. Each device is booted again, quieted (one more "sim quiet: <id>-items" line per device, N204),
+      # set light with the 9:41 status bar and given the app of build/DerivedData again; a 45 s first launch, then
+      # one launch of 15 s per photo (3 s more than the date rows: the set's bodies are drawn and stored at launch).
+      # The handwriting of each photo is checked with ink_read into shots/items/ink.txt and never taken again.
+      # shots/items/photos.txt has a line per expected photo (ok or missing), one per other photo (not expected)
+      # and the count line "item-shots: <n> of 42 photos"; the app's crash reports go to shots/items/crash/. A count
+      # other than 42 is a warning; the Summary has the count, ink.txt's lines and what to look at by eye (§6.5: the
+      # lead's first reading makes the first baseline). Both steps have continue-on-error: true, the photo step
+      # timeout-minutes: 50 (§6.1; about 20-26 min: per device a boot, sim-quiet.sh with 120 s, the install, 45 s,
+      # then 21 launches of about 19 s) and the upload 10, so they never turn the job red. The job's limit stays
+      # 215 (§6.1: D1's full run measures it; only room under 60 min raises it, with a note). By the sum of the
+      # steps' limits (N216's way) the job's worst case is now 215 + 115.
+```
+
+## N248 · job fixed-rows-shots · next step "Items UI on an iPad (1.7)" and "Upload the items UI tests' log on the iPad (1.7)" · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §5.5, §5.6, §6.1): on r17 only (the class is 1.7's; not the quick lane, the
+      # mutation branches, r17-alt-* nor r17-plan; r161 and its branches never), ItemsUITests on the 13-inch iPad
+      # (the UDID of "Required simulators"' ipad13), in the form of N227's "Date rows UI on an iPad (1.6.1)": the
+      # iPad alone, a new boot, quieted (one more "sim quiet: ipad13-items" line, N204), light, the 9:41 status bar,
+      # the banner's 60 s, then xcodebuild test-without-building of build/FixedRowsData (the job's
+      # build-for-testing, which builds every UI test class) with -only-testing:TegakiCalendarUITests/ItemsUITests,
+      # no retry (§5.5: a failure is answered in the test), its result bundle build/items-ipad.xcresult. On the
+      # iPhone the class runs in ui-tests with every UI test class, so no step is added there.
+      # The bash is tools/ci/items-ipad.sh (date-rows-ipad.sh with the class, the folder and the words changed; §6.2's
+      # size). It fails the step, and so the job, when a test failed, xcodebuild did not end with 0 or no test passed
+      # (the class not there, or every case skipped), as N227's; its line "items UI (13-inch iPad): <p> passed, <s>
+      # skipped, <f> failed (xcodebuild <status>), <n> s with the boot" is shots/items-ipad/result.txt and the
+      # step's Summary (§5.6's estimate: 7 on the iPad since the label sheet's test, 6 before it; V declares the
+      # number). After "Upload the date rows UI tests' log on the iPad (1.6.1)", so the steps of 1.5 and 1.6.1 run
+      # and read as before; if: !cancelled(), so it runs when an earlier step failed. timeout-minutes: 30 (§6.1;
+      # about 9-11 min: the boot, sim-quiet.sh with 240 s, 60 s, 7 tests; the 7th took 37 s on a local iPad). The
+      # second step uploads shots/items-ipad (the log, the app's output from the result bundle, the tests'
+      # screenshots, crash reports and result.txt) as the artifact items-ipad (7 days), if: always() on r17 as
+      # N227's upload (a cancelled job keeps its log), continue-on-error: true, timeout-minutes: 10. The job's limit
+      # stays 190 (§6.1: D1's full run measures it).
+```
+
+## N249 · job ui-tests · step "UI tests on an iPhone (the year page's tap, 1.0.1)": its grep of the log (after `# N249`) · new in 1.7 D1
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §5.5, §6.4): ItemsUITests runs here with every UI test class (N248's head), so the
+      # step's grep of the log also takes "items UI:" (ItemsUITests' step lines; it takes DuoItemsUITests' "duo items UI:"
+      # too, though both of that class skip on the iPhone 17), as 1.6.1 gave it "date-rows UI:" (N227). One line, no
+      # other change.
+```
+
+## N250 · job build-and-test · two places: steps "Run KitChecks (macOS)" and "Test TegakiKit (macOS)", a new line `continue-on-error: ${{ startsWith(github.ref_name, 'r17-q-m1') }}` after `- name:` · new in 1.7 D1 (D1c's mutation branches)
+
+```text
+      # 1.7 D1 (docs/R1_7_CONTRACT.md §5.7, §6.1; the lead's decision 1 after the D1c preparation, wiring c2): on the
+      # mutation branches only (names that start with 'r17-q-m1': r17-q-m1 and r17-q-m1-<group> of §5.7), a red
+      # KitChecks or swift test no longer stops the job. All 10 rows of group a and RI-1 of group e turn a Kit step
+      # red, and the steps after the Kit ("Build for the iOS Simulator", "Run unit tests on the simulator", and
+      # "Test TegakiKit (macOS)" itself after a red KitChecks) have the default success(), so without this
+      # r17-q-m1-a, r17-q-m1-e and r17-q-m1 would run no app unit test. On those branches the two steps end green
+      # (and so does the job when only the Kit failed): the Kit side is read from the log (KitChecks' "FAIL:" lines
+      # and swift test's failed test names), and the local per-row Kit measurements are the authority for the Kit
+      # (group a's tree cannot show the union: RI-3 stops the Kit test bundle at PaperItemTests.swift:340, RI-3 and
+      # RI-6 stop KitChecks at PaperItemChecks.swift:258). The three steps "... (after a failed KitChecks)" (N21,
+      # N22, N242, if: failure()) do not run there after a red KitChecks; the mutation branches need no fixtures.
+      # Every other name gives false, so r17, r17-quick, r17-q-<name>, r17-w-<name>, r17-alt-<name> and r17-plan keep
+      # both steps as before (a red Kit step fails the job and the steps after it do not run); r161's and main's own
+      # build.yml are not touched. Evaluated locally (eval_ifs with continue-on-error, 22 names): only the names
+      # starting with r17-q-m1 give true, and no if:, env value or trigger of any job or step changes.
+```
+
+## N268 · job build-and-test · next step "Run KitChecks (macOS)" (after `# N250`): the threshold in its line "KitChecks count: …" and in its `test … -ge` · new in 1.7 after D1
+
+```text
+      # 1.7 after D1 (docs/R1_7_CONTRACT.md §5.6; docs/R1_7.md, the section on D1): the threshold goes from 43084 (N20's
+      # last lines: 1.5's count 43134 minus 50) to 43456. 1.7's Kit part (the paper items, PaperItemChecks.swift and
+      # CompatSpan17Fixtures.swift) adds one section of 372 checks, so the count is 43506: counted on a Mac and in D1's
+      # full run (build.yml 51867898238, 7b73a271). 43506 minus 50, as before: anything below it means a section or a
+      # fixture went missing. D1 itself ran with the old number, so its green did not say that the new section was there;
+      # its log does ("372 checks in this section"). Two places in the step, the same number in both; no tool and no
+      # other workflow holds it. A tree without 1.7's Kit part (43134) is below it.
+      # build.yml: + 13 B (the line `# N268`; the two numbers are as long as before).
+```
+
+## N269 · job compat-v1-0 · a new last step "Repeating events on the calendar store of iOS 26 (1.7)", after "1.3's ledger and sync on the compat-span fixtures (Real13LedgerTests)" · new in 1.7 before V
+
+```text
+      # 1.7 before V (docs/R1_7_CONTRACT.md §10 R31, §12.1 52): 1.7 reads a repeating event before it commits it
+      # (EventDayTurn, EventCalendarMove), and what it reads there was measured on iOS 27.2 and 27.3 only. The app runs from
+      # iOS 17 on. No CI job could tell: the app's unit tests run on iOS 27.2 alone (the image xcode-27 has 27.0, 27.1 and
+      # 27.2), and their host has no calendar access, so a fake writer stands in for the store.
+      # tools/ci/old-ios-events.sh builds a small app of its own with this job's Xcode 26.6 (the whole app needs the SDK of
+      # iOS 27) from the app's files that write events, runs 44 scenes in Tokyo, New York and London with calendar access
+      # on the iPad this job has used already (iOS 26.5), and compares the list with tools/ci/old-ios-events/ios27.txt, the
+      # same list made on a Mac on iOS 27.2 and 27.3. The list goes to the log and, where it differs, to the Summary.
+      # Not a gate: continue-on-error, so the job stays green and span-shots-my and fixed-rows-shots, which need it, run.
+      # A difference is read by the lead (docs/R1_7_CONTRACT.md §12.1 52). Not covered: iOS 17 (on no image), 18 (macos-15).
+      # Time: the job took 20 of its 65 minutes in the last two full runs; the step has 15 (on a Mac the script took 39 to
+      # 110 s, two runs on 27.2 and two on 27.3, all with the same 135 lines). No new job.
+      # build.yml: 334,444 -> 334,632 B.
 ```

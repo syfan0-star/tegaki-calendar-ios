@@ -148,6 +148,13 @@ import UIKit
 /// The create sheet's init reads it (`DateShot.apply(to:language:)` for the form, `DateShot.openField` for its first
 /// `openField`; the sheet then scrolls to it on appearing, §3.2). Not a `Sheet` (its 11 cases are fixed, F-4): it goes with
 /// `--screenshot-sheet create`. Screenshot mode writes nothing, so a refused or a passed save writes nothing either.
+///
+/// 1.7 (docs/R1_7_CONTRACT.md §2, §3.15, §6.5, 0q-31): one argument, off unless given, so without it every photo, UI test and
+/// fixture is what 1.6.1 made: `--screenshot-items month|week|day|selected|label-sheet|pdf-pages|missing|settings` (`items`,
+/// `ItemShot`, Support/ScreenshotItems.swift), the photos, the PDF and the text labels of the step "Item shots (1.7)" and of
+/// `ItemsUITests`, drawn in code at launch (no file from outside, nobody's photo). The demo page of the set's kind carries
+/// its items (`demoPage`'s `items`); the screen puts their bodies in the screenshot store (`ScreenshotItems.prepareAtLaunch`).
+/// Not a `Sheet` (its 11 cases are fixed, F-4). Nothing is stored and nothing touches iCloud.
 enum ScreenshotMode {
     /// The sheets a screenshot can show (`--screenshot-sheet`; M3b contract §5, M4 contract §6.6,
     /// M5 contract §7.5: `paywall`, M6 contract §3.5: `export`, 1.1 (M7A_CONTRACT §7.3): `info`,
@@ -1127,6 +1134,9 @@ enum ScreenshotMode {
     /// demo's own (no id moves); `tallYear`, `empty` and `storeInk` win over it, and the week and the day never change.
     /// `storeMemo` (r15; likewise `--screenshot-store-memo`) is read only with `storeInk`: `storeInkPage`'s `memo`, the week's
     /// and the day's handwriting in the free memo below 24:00 after the store's own; without `storeInk` it changes nothing.
+    /// `items` (1.7, docs/R1_7_CONTRACT.md §3.15; likewise `--screenshot-items`): the page of the set's kind adds the set's items
+    /// (`ScreenshotItems.adding`) to the page the other arguments made, its strokes untouched; any other kind, and nil, is that
+    /// page byte for byte.
     static func demoPage(kind: PageKind, focus: DayKey, grown: Bool = ScreenshotMode.current?.grown ?? false,
                          empty: Bool = ScreenshotMode.current?.empty ?? false,
                          tallYear: Bool = ScreenshotMode.current?.tallYear ?? false,
@@ -1134,7 +1144,13 @@ enum ScreenshotMode {
                          storeInk: Bool = ScreenshotMode.current?.storeInk ?? false,
                          weekMemo: Bool = ScreenshotMode.current?.weekMemo ?? false,
                          overflow: Bool = ScreenshotMode.current?.overflow ?? false,
+                         items: ItemShot? = ScreenshotMode.items,
                          storeMemo: Bool = ScreenshotMode.current?.storeMemo ?? false) -> InkPage {
+        if let items {
+            return ScreenshotItems.adding(items, to: demoPage(kind: kind, focus: focus, grown: grown, empty: empty, tallYear: tallYear,
+                                                              weekStart: weekStart, storeInk: storeInk, weekMemo: weekMemo,
+                                                              overflow: overflow, items: nil, storeMemo: storeMemo))
+        }
         if tallYear, kind == .year { return tallYearDemoPage(focus: focus) }
         if empty { return InkPage.empty(pageId: PageNavigation.pageId(kind, focus: focus, weekStart: weekStart)) }
         if storeInk { return storeInkPage(kind: kind, focus: focus, weekStart: weekStart, memo: storeMemo) }

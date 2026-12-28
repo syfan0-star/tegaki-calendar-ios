@@ -525,3 +525,353 @@ final class CloudKitDatabase: CloudDatabase {
         var firstError: Error?
     }
 }
+
+// MARK: - 1.7: the photos' and PDFs' bodies (docs/R1_7_CONTRACT.md §3.6, 0q-10, 0q-11)
+
+/// The real `MediaCloud`: records of the type `Media` in the zone `tegaki-media` of the private database (never the
+/// handwriting's zone, which versions before 1.7 read whole). Appended to this file so it stays the only one that imports
+/// CloudKit. The assets travel as files both ways (`CKAsset(fileURL:)` to send; the downloaded files are copied into the
+/// folder `MediaSync` gives and moved into the store from there), never read into memory. The errors are read here
+/// first: 「もうある」 (`serverRecordChanged`, also inside `partialFailure`) is a success and never reaches `map` (which would
+/// read the server record's assets whole), `zoneBusy` is the photos' own wait (not written to `ServerWait`, which the
+/// handwriting reads), and everything else is `CloudKitDatabase.map`'s. `init` makes no container (as above).
+@MainActor
+final class CloudKitMediaCloud: MediaCloud {
+    nonisolated static var zoneID: CKRecordZone.ID {
+        CKRecordZone.ID(zoneName: MediaCloudSchema.zoneName, ownerName: CKCurrentUserDefaultName)
+    }
+
+    /// What an error means to the bodies' sync.
+    enum Reading: Equatable {
+        /// The record is there already (same name, same bytes): the save succeeded.
+        case alreadyThere
+        case failed(CloudError)
+    }
+
+    nonisolated let accountChanges: AsyncStream<Void>
+
+    private let identifier: String
+    private var containerStorage: CKContainer?
+
+    nonisolated init(containerIdentifier: String = CloudKitDatabase.containerIdentifier) {
+        identifier = containerIdentifier
+        let (stream, continuation) = AsyncStream.makeStream(of: Void.self)
+        accountChanges = stream
+        // Lives as long as the process (`MediaSync.shared` is never released).
+        _ = NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: nil) { _ in
+            continuation.yield(())
+        }
+    }
+
+    private var container: CKContainer {
+        if let existing = containerStorage { return existing }
+        let made = CKContainer(identifier: identifier)
+        containerStorage = made
+        return made
+    }
+
+    private var database: CKDatabase {
+        container.privateCloudDatabase
+    }
+
+    // MARK: - MediaCloud
+
+    func accountStatus() async throws -> CloudAccountStatus {
+        do {
+            switch try await container.accountStatus() {
+            case .available: return .available
+            case .noAccount: return .noAccount
+            case .restricted: return .restricted
+            case .couldNotDetermine: return .couldNotDetermine
+            case .temporarilyUnavailable: return .temporarilyUnavailable
+            @unknown default: return .couldNotDetermine
+            }
+        } catch {
+            throw CloudKitMediaCloud.failure(error)
+        }
+    }
+
+    func userRecordName() async throws -> String {
+        do {
+            return try await container.userRecordID().recordName
+        } catch {
+            throw CloudKitMediaCloud.failure(error)
+        }
+    }
+
+    func ensureZone() async throws {
+        try await modifyZone(save: CKRecordZone(zoneID: CloudKitMediaCloud.zoneID), delete: nil)
+    }
+
+    func deleteZone() async throws {
+        do {
+            try await modifyZone(save: nil, delete: CloudKitMediaCloud.zoneID)
+        } catch CloudError.zoneMissing {
+            // Not there: nothing to delete.
+        }
+    }
+
+    func save(_ record: MediaRecord) async throws {
+        let ckRecord = CKRecord(recordType: MediaCloudSchema.recordType,
+                                recordID: CKRecord.ID(recordName: record.name, zoneID: CloudKitMediaCloud.zoneID))
+        ckRecord[MediaCloudSchema.schemaField] = NSNumber(value: MediaCloudSchema.schemaVersion)
+        ckRecord[MediaCloudSchema.kindField] = record.kind as NSString
+        ckRecord[MediaCloudSchema.bytesField] = NSNumber(value: record.bytes)
+        ckRecord[MediaCloudSchema.widthField] = NSNumber(value: record.w)
+        ckRecord[MediaCloudSchema.heightField] = NSNumber(value: record.h)
+        ckRecord[MediaCloudSchema.pagesField] = NSNumber(value: record.pages)
+        if let body = record.body { ckRecord[MediaCloudSchema.bodyField] = CKAsset(fileURL: body) }
+        if let thumb = record.thumb { ckRecord[MediaCloudSchema.thumbField] = CKAsset(fileURL: thumb) }
+        ckRecord[MediaCloudSchema.appField] = record.app as NSString
+        let operation = CKModifyRecordsOperation(recordsToSave: [ckRecord], recordIDsToDelete: nil)
+        operation.savePolicy = .ifServerRecordUnchanged
+        operation.qualityOfService = .utility
+        let batch = MediaBatch()
+        operation.perRecordSaveBlock = { _, result in
+            if case .failure(let error) = result, batch.firstError == nil { batch.firstError = error }
+        }
+        let database = self.database
+        let outcome: Reading? = await withCheckedContinuation { (continuation: CheckedContinuation<Reading?, Never>) in
+            operation.modifyRecordsResultBlock = { result in
+                if let error = batch.firstError {
+                    continuation.resume(returning: CloudKitMediaCloud.read(error))
+                    return
+                }
+                switch result {
+                case .success:
+                    continuation.resume(returning: nil)
+                case .failure(let error):
+                    continuation.resume(returning: CloudKitMediaCloud.read(error))
+                }
+            }
+            database.add(operation)
+        }
+        switch outcome {
+        case nil, .alreadyThere?:
+            return
+        case .failed(let error)?:
+            throw error
+        }
+    }
+
+    func fetch(names: [String], thumbOnly: Bool, into folder: URL) async throws -> [String: MediaRecord] {
+        guard !names.isEmpty else { return [:] }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let zoneID = CloudKitMediaCloud.zoneID
+        let operation = CKFetchRecordsOperation(recordIDs: names.map { CKRecord.ID(recordName: $0, zoneID: zoneID) })
+        if thumbOnly { operation.desiredKeys = MediaCloudSchema.thumbOnlyKeys }
+        operation.qualityOfService = .utility
+        let batch = MediaBatch()
+        operation.perRecordResultBlock = { recordID, result in
+            switch result {
+            case .success(let record):
+                // The asset files are CloudKit's: copy them out while the block runs. A copy that fails here is a
+                // local error (the retry table's), not a record missing in iCloud.
+                do {
+                    batch.records[recordID.recordName] = try CloudKitMediaCloud.mediaRecord(from: record, into: folder)
+                } catch {
+                    if batch.firstError == nil { batch.firstError = error }
+                }
+            case .failure(let error):
+                if !CloudKitDatabase.isUnknownItem(error), batch.firstError == nil { batch.firstError = error }
+            }
+        }
+        let database = self.database
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            operation.fetchRecordsResultBlock = { result in
+                if let error = batch.firstError {
+                    continuation.resume(throwing: CloudKitMediaCloud.failure(error))
+                    return
+                }
+                switch result {
+                case .success:
+                    continuation.resume()
+                case .failure(let error):
+                    if CloudKitDatabase.isPartialFailureOfOnlyUnknownItems(error) {
+                        continuation.resume()
+                    } else {
+                        continuation.resume(throwing: CloudKitMediaCloud.failure(error))
+                    }
+                }
+            }
+            database.add(operation)
+        }
+        return batch.records
+    }
+
+    func listNames() async throws -> [(name: String, created: Date)] {
+        let zoneID = CloudKitMediaCloud.zoneID
+        let database = self.database
+        var previous: CKServerChangeToken?
+        var out: [String: Date] = [:]
+        for _ in 0..<256 {
+            let batch = MediaBatch()
+            let configuration = CKFetchRecordZoneChangesOperation.ZoneConfiguration()
+            configuration.previousServerChangeToken = previous
+            configuration.desiredKeys = []
+            let operation = CKFetchRecordZoneChangesOperation(recordZoneIDs: [zoneID], configurationsByRecordZoneID: [zoneID: configuration])
+            operation.fetchAllChanges = true
+            operation.qualityOfService = .utility
+            operation.recordWasChangedBlock = { recordID, result in
+                if case .success(let record) = result {
+                    batch.listed[recordID.recordName] = record.creationDate ?? Date()
+                }
+            }
+            operation.recordWithIDWasDeletedBlock = { recordID, _ in
+                batch.listed[recordID.recordName] = nil
+            }
+            operation.recordZoneFetchResultBlock = { _, result in
+                switch result {
+                case .success(let outcome):
+                    batch.token = outcome.serverChangeToken
+                    batch.moreComing = outcome.moreComing
+                case .failure(let error):
+                    batch.firstError = error
+                }
+            }
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                operation.fetchRecordZoneChangesResultBlock = { result in
+                    if let error = batch.firstError {
+                        continuation.resume(throwing: CloudKitMediaCloud.failure(error))
+                        return
+                    }
+                    switch result {
+                    case .success:
+                        continuation.resume()
+                    case .failure(let error):
+                        continuation.resume(throwing: CloudKitMediaCloud.failure(error))
+                    }
+                }
+                database.add(operation)
+            }
+            out.merge(batch.listed) { _, new in new }
+            previous = batch.token
+            if !batch.moreComing || batch.token == nil { break }
+        }
+        return out.map { (name: $0.key, created: $0.value) }.sorted { $0.name < $1.name }
+    }
+
+    func delete(names: [String]) async throws {
+        guard names.count <= MediaCloudSchema.deleteBatch else { throw CloudError.limitExceeded }
+        guard !names.isEmpty else { return }
+        let zoneID = CloudKitMediaCloud.zoneID
+        let operation = CKModifyRecordsOperation(recordsToSave: nil, recordIDsToDelete: names.map { CKRecord.ID(recordName: $0, zoneID: zoneID) })
+        operation.isAtomic = false
+        operation.qualityOfService = .utility
+        let batch = MediaBatch()
+        operation.perRecordDeleteBlock = { _, result in
+            if case .failure(let error) = result, !CloudKitDatabase.isUnknownItem(error), batch.firstError == nil {
+                batch.firstError = error
+            }
+        }
+        let database = self.database
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            operation.modifyRecordsResultBlock = { result in
+                if let error = batch.firstError {
+                    continuation.resume(throwing: CloudKitMediaCloud.failure(error))
+                    return
+                }
+                switch result {
+                case .success:
+                    continuation.resume()
+                case .failure(let error):
+                    if CloudKitDatabase.isPartialFailureOfOnlyUnknownItems(error) {
+                        continuation.resume()
+                    } else {
+                        continuation.resume(throwing: CloudKitMediaCloud.failure(error))
+                    }
+                }
+            }
+            database.add(operation)
+        }
+    }
+
+    // MARK: - Errors
+
+    /// Reads an error of the bodies' operations: 「もうある」 first, then `zoneBusy` (the photos' own wait), then `map`.
+    nonisolated static func read(_ error: Error) -> Reading {
+        if has(error, code: .serverRecordChanged) { return .alreadyThere } // RI-36: before map
+        if let busy = first(error, code: .zoneBusy) {
+            // Only this zone is busy: the photos wait (`retryLater`); `ServerWait` is not written.
+            return .failed(.retryLater(after: CloudKitDatabase.retryAfter(busy)))
+        }
+        return .failed(CloudKitDatabase.map(error))
+    }
+
+    /// The `CloudError` to throw from an operation that is not a save (「もうある」 cannot happen there).
+    nonisolated static func failure(_ error: Error) -> CloudError {
+        switch read(error) {
+        case .alreadyThere: return .other("alreadyThere")
+        case .failed(let cloudError): return cloudError
+        }
+    }
+
+    /// True when the error, or one of the items of a `partialFailure`, has `code`.
+    nonisolated static func has(_ error: Error, code: CKError.Code) -> Bool {
+        first(error, code: code) != nil
+    }
+
+    nonisolated static func first(_ error: Error, code: CKError.Code) -> CKError? {
+        guard let ckError = error as? CKError else { return nil }
+        if ckError.code == code { return ckError }
+        guard ckError.code == .partialFailure, let items = ckError.partialErrorsByItemID else { return nil }
+        return items.values.compactMap { $0 as? CKError }.first { $0.code == code }
+    }
+
+    // MARK: - Records
+
+    /// The record's small fields, and its asset files copied into `folder` (never read into memory). An asset that is not
+    /// there gives nil; a copy that fails throws (`CloudError.other`, the retry table's: never "not in iCloud") and
+    /// leaves no file behind.
+    nonisolated static func mediaRecord(from record: CKRecord, into folder: URL) throws -> MediaRecord {
+        func int(_ key: String) -> Int64 { (record[key] as? NSNumber)?.int64Value ?? 0 }
+        var copied: [URL] = []
+        func copy(_ key: String, _ suffix: String) throws -> URL? {
+            guard let asset = record[key] as? CKAsset, let source = asset.fileURL else { return nil }
+            let target = folder.appendingPathComponent("\(record.recordID.recordName)-\(UUID().uuidString.lowercased()).\(suffix)",
+                                                       isDirectory: false)
+            try FileManager.default.copyItem(at: source, to: target)
+            copied.append(target)
+            return target
+        }
+        do {
+            let body = try copy(MediaCloudSchema.bodyField, "body")
+            let thumb = try copy(MediaCloudSchema.thumbField, "thumb")
+            return MediaRecord(name: record.recordID.recordName,
+                               kind: record[MediaCloudSchema.kindField] as? String ?? MediaCloudSchema.imageKind,
+                               bytes: int(MediaCloudSchema.bytesField), w: int(MediaCloudSchema.widthField),
+                               h: int(MediaCloudSchema.heightField), pages: int(MediaCloudSchema.pagesField),
+                               body: body, thumb: thumb,
+                               app: record[MediaCloudSchema.appField] as? String ?? "", created: record.creationDate)
+        } catch {
+            for url in copied { try? FileManager.default.removeItem(at: url) }
+            throw CloudError.other("localCopy")
+        }
+    }
+
+    private func modifyZone(save: CKRecordZone?, delete: CKRecordZone.ID?) async throws {
+        let operation = CKModifyRecordZonesOperation(recordZonesToSave: save.map { [$0] }, recordZoneIDsToDelete: delete.map { [$0] })
+        operation.qualityOfService = .utility
+        let database = self.database
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            operation.modifyRecordZonesResultBlock = { result in
+                switch result {
+                case .success:
+                    continuation.resume()
+                case .failure(let error):
+                    continuation.resume(throwing: CloudKitMediaCloud.failure(error))
+                }
+            }
+            database.add(operation)
+        }
+    }
+
+    /// Callback collector (CloudKit calls the blocks one after another on its own queue).
+    private final class MediaBatch: @unchecked Sendable {
+        var records: [String: MediaRecord] = [:]
+        var listed: [String: Date] = [:]
+        var token: CKServerChangeToken?
+        var moreComing = false
+        var firstError: Error?
+    }
+}

@@ -147,4 +147,10 @@ enum TimeGridPaper {
         ctx.setFillColor(PaperPalette.red.cgColor)
         ctx.fillEllipse(in: CGRect(x: line.x0 - dotRadius, y: line.y - dotRadius, width: dotRadius * 2, height: dotRadius * 2))
     }
+
+    /// What `drawNowLine` covers.
+    static func nowLineRect(_ line: NowLine, dotRadius: CGFloat, zoom: CGFloat) -> CGRect {
+        let half = max(dotRadius, PaperSpec.nowLineWidthPoints / max(zoom, 0.0001) / 2)
+        return CGRect(x: line.x0 - dotRadius, y: line.y - half, width: max(line.x1 - line.x0, dotRadius) + dotRadius, height: half * 2)
+    }
 }

@@ -1,0 +1,139 @@
+# What tools/ci/old-ios-events.sh prints on iOS 27.3 with the code of 1.7 (block 2k), 2026-12-27; on iOS 27.2 the same lines. Compared: the 135 EV lines.
+EV Asia/Tokyo | all-day weekly, 6 times, #1 turned, this one | app ok | plain WRONG 6->6, there: 2/1 19:0, not there: 2/1 10:0 | look same
+EV Asia/Tokyo | all-day weekly, 6 times, #3 turned, this one | app ok | plain WRONG 6->6, there: 2/15 19:0, not there: 2/15 10:0 | look same
+EV Asia/Tokyo | all-day weekly, 6 times, #6 turned, this one | app ok | plain WRONG 6->6, there: 3/8 19:0, not there: 3/8 10:0 | look same
+EV Asia/Tokyo | all-day weekly, 6 times, #1 turned, all future | app ok | plain ok | look same
+EV Asia/Tokyo | all-day weekly, 6 times, #3 turned, all future | app ok | plain ok | look same
+EV Asia/Tokyo | all-day weekly, 6 times, #6 turned, all future | app ok | plain ok | look same
+EV Asia/Tokyo | all-day weekly, no end, #1 turned, all future | app ok | plain ok | look same
+EV Asia/Tokyo | all-day weekly, no end, #3 turned, all future | app ok | plain WRONG 42->41, not there: 2/8+0 | look differs
+EV Asia/Tokyo | all-day weekly, until day 35, #3 turned, all future | app ok | plain WRONG 6->5, not there: 2/8+0 | look differs
+EV Asia/Tokyo | all-day weekly, 6 times, 5th changed, #3 turned, all future | app ok | plain ok | look same
+EV Asia/Tokyo | all-day weekly, 6 times, 5th deleted, #3 turned, all future | app refused | plain WRONG 5->6, there: 3/1 10:0 | look same
+EV Asia/Tokyo | all-day weekly, no end, split at the 4th, #1 calendar changed, time 1 | app ok | plain WRONG calendar | look differs
+EV Asia/Tokyo | all-day weekly, no end, split at the 4th, #1 calendar changed, time 2 | app ok | plain WRONG 42->43, there: 2/22+0 | look same
+EV Asia/Tokyo | all-day weekly, no end, split at the 4th, #1 calendar changed, time 3 | app ok | plain WRONG 42->43, there: 2/22+0 | look same
+EV Asia/Tokyo | all-day daily, until day 7, #3 turned, all future | app ok | plain WRONG 8->7, not there: 2/2+0 | look differs
+EV Asia/Tokyo | all-day daily, 6 times, 5th changed, #3 turned, all future | app ok | plain ok | look same
+EV Asia/Tokyo | all-day daily, 6 times, 5th deleted, #3 turned, all future | app refused | plain WRONG 5->6, there: 2/5 10:0 | look same
+EV Asia/Tokyo | all-day daily, no end, split at the 4th, #1 calendar changed, time 1 | app ok | plain WRONG calendar | look differs
+EV Asia/Tokyo | all-day daily, no end, split at the 4th, #1 calendar changed, time 2 | app ok | plain WRONG 290->291, there: 2/4+0 | look differs
+EV Asia/Tokyo | all-day daily, no end, split at the 4th, #1 calendar changed, time 3 | app ok | plain WRONG 290->291, there: 2/4+0 | look differs
+EV Asia/Tokyo | all-day weekly, 6 times, #3 calendar changed, time 1 | app ok | plain WRONG calendar | look same
+EV Asia/Tokyo | all-day weekly, 6 times, #3 title, all future | app WRONG 6->5, not there: 3/8+0 | plain WRONG 6->5, not there: 3/8+0 | look same
+EV Asia/Tokyo | timed weekly, 6 times, #1 turned, this one | app ok | plain WRONG 6->6, there: 1/31+1, not there: 2/1+0 | look same
+EV Asia/Tokyo | timed weekly, 6 times, #3 turned, this one | app ok | plain WRONG 6->6, there: 2/14+1, not there: 2/15+0 | look same
+EV Asia/Tokyo | timed weekly, 6 times, #6 turned, this one | app ok | plain WRONG 6->6, there: 3/7+1, not there: 3/8+0 | look same
+EV Asia/Tokyo | timed weekly, 6 times, #1 turned, all future | app ok | plain ok | look same
+EV Asia/Tokyo | timed weekly, 6 times, #3 turned, all future | app ok | plain WRONG 6->6, there: 2/15 10:0, not there: 3/8+0 | look same
+EV Asia/Tokyo | timed weekly, 6 times, #6 turned, all future | app ok | plain WRONG 6->7, there: 3/8 10:0 | look same
+EV Asia/Tokyo | timed weekly, no end, #1 turned, all future | app ok | plain ok | look same
+EV Asia/Tokyo | timed weekly, no end, #3 turned, all future | app ok | plain WRONG 42->43, there: 2/15 10:0 | look same
+EV Asia/Tokyo | timed weekly, until day 35, #3 turned, all future | app ok | plain WRONG 6->7, there: 2/15 10:0 | look same
+EV Asia/Tokyo | timed weekly, 6 times, 5th changed, #3 turned, all future | app refused | plain WRONG 6->7, there: 2/15 10:0, not there: 3/8+0 | look same
+EV Asia/Tokyo | timed weekly, 6 times, 5th deleted, #3 turned, all future | app refused | plain WRONG 5->6, there: 2/15 10:0, not there: 3/8+0 | look same
+EV Asia/Tokyo | timed weekly, no end, split at the 4th, #1 calendar changed, time 1 | app ok | plain WRONG calendar | look same
+EV Asia/Tokyo | timed weekly, no end, split at the 4th, #1 calendar changed, time 2 | app ok | plain WRONG calendar | look same
+EV Asia/Tokyo | timed weekly, no end, split at the 4th, #1 calendar changed, time 3 | app ok | plain WRONG calendar | look same
+EV Asia/Tokyo | timed daily, until day 7, #3 turned, all future | app ok | plain WRONG 8->9, there: 2/3 10:0 | look differs
+EV Asia/Tokyo | timed daily, 6 times, 5th changed, #3 turned, all future | app refused | plain WRONG 6->7, there: 2/3 10:0, not there: 2/6+0 | look same
+EV Asia/Tokyo | timed daily, 6 times, 5th deleted, #3 turned, all future | app refused | plain WRONG 5->6, there: 2/3 10:0, not there: 2/6+0 | look same
+EV Asia/Tokyo | timed daily, no end, split at the 4th, #1 calendar changed, time 1 | app ok | plain WRONG calendar | look same
+EV Asia/Tokyo | timed daily, no end, split at the 4th, #1 calendar changed, time 2 | app ok | plain WRONG calendar | look same
+EV Asia/Tokyo | timed daily, no end, split at the 4th, #1 calendar changed, time 3 | app ok | plain WRONG calendar | look same
+EV Asia/Tokyo | timed weekly, 6 times, #3 calendar changed, time 1 | app ok | plain WRONG calendar | look same
+EV Asia/Tokyo | timed weekly, 6 times, #3 title, all future | app ok | plain ok | look same
+EV Asia/Tokyo | a save taken back is not written by the next one: ok
+SUM Asia/Tokyo 44 scenes: app WRONG 1, app ok 37, app refused 6, look differs 8, look same 36, plain WRONG 35, plain ok 9
+EV America/New_York | all-day weekly, 6 times, #1 turned, this one | app ok | plain WRONG 6->6, there: 2/1 5:0, not there: 2/1 10:0 | look same
+EV America/New_York | all-day weekly, 6 times, #3 turned, this one | app ok | plain WRONG 6->6, there: 2/15 5:0, not there: 2/15 10:0 | look same
+EV America/New_York | all-day weekly, 6 times, #6 turned, this one | app ok | plain WRONG 6->6, there: 3/8 5:0, not there: 3/8 10:0 | look same
+EV America/New_York | all-day weekly, 6 times, #1 turned, all future | app ok | plain ok | look same
+EV America/New_York | all-day weekly, 6 times, #3 turned, all future | app ok | plain WRONG 6->7, there: 2/15+0 | look same
+EV America/New_York | all-day weekly, 6 times, #6 turned, all future | app ok | plain WRONG 6->7, there: 3/8+0 | look same
+EV America/New_York | all-day weekly, no end, #1 turned, all future | app ok | plain ok | look same
+EV America/New_York | all-day weekly, no end, #3 turned, all future | app ok | plain ok | look same
+EV America/New_York | all-day weekly, until day 35, #3 turned, all future | app ok | plain ok | look same
+EV America/New_York | all-day weekly, 6 times, 5th changed, #3 turned, all future | app refused | plain WRONG 6->8, there: 2/15+0 | look same
+EV America/New_York | all-day weekly, 6 times, 5th deleted, #3 turned, all future | app refused | plain WRONG 5->7, there: 2/15+0 | look same
+EV America/New_York | all-day weekly, no end, split at the 4th, #1 calendar changed, time 1 | app ok | plain WRONG calendar | look same
+EV America/New_York | all-day weekly, no end, split at the 4th, #1 calendar changed, time 2 | app ok | plain WRONG calendar | look same
+EV America/New_York | all-day weekly, no end, split at the 4th, #1 calendar changed, time 3 | app ok | plain WRONG calendar | look same
+EV America/New_York | all-day daily, until day 7, #3 turned, all future | app ok | plain ok | look same
+EV America/New_York | all-day daily, 6 times, 5th changed, #3 turned, all future | app refused | plain WRONG 6->7, there: 2/3+0, not there: 2/4 10:0 | look same
+EV America/New_York | all-day daily, 6 times, 5th deleted, #3 turned, all future | app refused | plain WRONG 5->7, there: 2/3+0 | look same
+EV America/New_York | all-day daily, no end, split at the 4th, #1 calendar changed, time 1 | app ok | plain WRONG calendar | look same
+EV America/New_York | all-day daily, no end, split at the 4th, #1 calendar changed, time 2 | app ok | plain WRONG calendar | look same
+EV America/New_York | all-day daily, no end, split at the 4th, #1 calendar changed, time 3 | app ok | plain WRONG calendar | look same
+EV America/New_York | all-day weekly, 6 times, #3 calendar changed, time 1 | app ok | plain WRONG calendar | look same
+EV America/New_York | all-day weekly, 6 times, #3 title, all future | app ok | plain ok | look same
+EV America/New_York | timed weekly, 6 times, #1 turned, this one | app ok | plain WRONG 6->6, there: 2/1+1, not there: 2/1+0 | look same
+EV America/New_York | timed weekly, 6 times, #3 turned, this one | app ok | plain WRONG 6->6, there: 2/15+1, not there: 2/15+0 | look same
+EV America/New_York | timed weekly, 6 times, #6 turned, this one | app ok | plain WRONG 6->6, there: 3/8+1, not there: 3/8+0 | look same
+EV America/New_York | timed weekly, 6 times, #1 turned, all future | app ok | plain ok | look same
+EV America/New_York | timed weekly, 6 times, #3 turned, all future | app ok | plain ok | look same
+EV America/New_York | timed weekly, 6 times, #6 turned, all future | app ok | plain ok | look same
+EV America/New_York | timed weekly, no end, #1 turned, all future | app ok | plain ok | look same
+EV America/New_York | timed weekly, no end, #3 turned, all future | app ok | plain ok | look same
+EV America/New_York | timed weekly, until day 35, #3 turned, all future | app ok | plain ok | look same
+EV America/New_York | timed weekly, 6 times, 5th changed, #3 turned, all future | app refused | plain WRONG 6->7, there: 3/1+0 | look same
+EV America/New_York | timed weekly, 6 times, 5th deleted, #3 turned, all future | app refused | plain WRONG 5->6, there: 3/1+0 | look same
+EV America/New_York | timed weekly, no end, split at the 4th, #1 calendar changed, time 1 | app ok | plain WRONG calendar | look same
+EV America/New_York | timed weekly, no end, split at the 4th, #1 calendar changed, time 2 | app ok | plain WRONG calendar | look same
+EV America/New_York | timed weekly, no end, split at the 4th, #1 calendar changed, time 3 | app ok | plain WRONG calendar | look same
+EV America/New_York | timed daily, until day 7, #3 turned, all future | app ok | plain ok | look same
+EV America/New_York | timed daily, 6 times, 5th changed, #3 turned, all future | app refused | plain WRONG 6->7, there: 2/5+0 | look same
+EV America/New_York | timed daily, 6 times, 5th deleted, #3 turned, all future | app refused | plain WRONG 5->6, there: 2/5+0 | look same
+EV America/New_York | timed daily, no end, split at the 4th, #1 calendar changed, time 1 | app ok | plain WRONG calendar | look same
+EV America/New_York | timed daily, no end, split at the 4th, #1 calendar changed, time 2 | app ok | plain WRONG calendar | look same
+EV America/New_York | timed daily, no end, split at the 4th, #1 calendar changed, time 3 | app ok | plain WRONG calendar | look same
+EV America/New_York | timed weekly, 6 times, #3 calendar changed, time 1 | app ok | plain WRONG calendar | look same
+EV America/New_York | timed weekly, 6 times, #3 title, all future | app ok | plain ok | look same
+EV America/New_York | a save taken back is not written by the next one: ok
+SUM America/New_York 44 scenes: app ok 36, app refused 8, look same 44, plain WRONG 30, plain ok 14
+EV Europe/London | all-day weekly, 6 times, #1 turned, this one | app ok | plain ok | look same
+EV Europe/London | all-day weekly, 6 times, #3 turned, this one | app ok | plain ok | look same
+EV Europe/London | all-day weekly, 6 times, #6 turned, this one | app ok | plain ok | look same
+EV Europe/London | all-day weekly, 6 times, #1 turned, all future | app ok | plain ok | look same
+EV Europe/London | all-day weekly, 6 times, #3 turned, all future | app ok | plain ok | look same
+EV Europe/London | all-day weekly, 6 times, #6 turned, all future | app ok | plain ok | look same
+EV Europe/London | all-day weekly, no end, #1 turned, all future | app ok | plain ok | look same
+EV Europe/London | all-day weekly, no end, #3 turned, all future | app ok | plain ok | look same
+EV Europe/London | all-day weekly, until day 35, #3 turned, all future | app ok | plain ok | look same
+EV Europe/London | all-day weekly, 6 times, 5th changed, #3 turned, all future | app ok | plain ok | look same
+EV Europe/London | all-day weekly, 6 times, 5th deleted, #3 turned, all future | app refused | plain WRONG 5->6, there: 3/1 10:0 | look same
+EV Europe/London | all-day weekly, no end, split at the 4th, #1 calendar changed, time 1 | app ok | plain WRONG calendar | look same
+EV Europe/London | all-day weekly, no end, split at the 4th, #1 calendar changed, time 2 | app ok | plain WRONG calendar | look same
+EV Europe/London | all-day weekly, no end, split at the 4th, #1 calendar changed, time 3 | app ok | plain WRONG calendar | look same
+EV Europe/London | all-day daily, until day 7, #3 turned, all future | app ok | plain ok | look same
+EV Europe/London | all-day daily, 6 times, 5th changed, #3 turned, all future | app ok | plain ok | look same
+EV Europe/London | all-day daily, 6 times, 5th deleted, #3 turned, all future | app refused | plain WRONG 5->6, there: 2/5 10:0 | look same
+EV Europe/London | all-day daily, no end, split at the 4th, #1 calendar changed, time 1 | app ok | plain WRONG calendar | look same
+EV Europe/London | all-day daily, no end, split at the 4th, #1 calendar changed, time 2 | app ok | plain WRONG calendar | look same
+EV Europe/London | all-day daily, no end, split at the 4th, #1 calendar changed, time 3 | app ok | plain WRONG calendar | look same
+EV Europe/London | all-day weekly, 6 times, #3 calendar changed, time 1 | app ok | plain WRONG calendar | look same
+EV Europe/London | all-day weekly, 6 times, #3 title, all future | app ok | plain ok | look same
+EV Europe/London | timed weekly, 6 times, #1 turned, this one | app ok | plain ok | look same
+EV Europe/London | timed weekly, 6 times, #3 turned, this one | app ok | plain ok | look same
+EV Europe/London | timed weekly, 6 times, #6 turned, this one | app ok | plain ok | look same
+EV Europe/London | timed weekly, 6 times, #1 turned, all future | app ok | plain ok | look same
+EV Europe/London | timed weekly, 6 times, #3 turned, all future | app ok | plain ok | look same
+EV Europe/London | timed weekly, 6 times, #6 turned, all future | app ok | plain ok | look same
+EV Europe/London | timed weekly, no end, #1 turned, all future | app ok | plain ok | look same
+EV Europe/London | timed weekly, no end, #3 turned, all future | app ok | plain ok | look same
+EV Europe/London | timed weekly, until day 35, #3 turned, all future | app ok | plain ok | look same
+EV Europe/London | timed weekly, 6 times, 5th changed, #3 turned, all future | app refused | plain WRONG 6->7, there: 3/1+0 | look same
+EV Europe/London | timed weekly, 6 times, 5th deleted, #3 turned, all future | app refused | plain WRONG 5->6, there: 3/1+0 | look same
+EV Europe/London | timed weekly, no end, split at the 4th, #1 calendar changed, time 1 | app ok | plain WRONG calendar | look same
+EV Europe/London | timed weekly, no end, split at the 4th, #1 calendar changed, time 2 | app ok | plain WRONG calendar | look same
+EV Europe/London | timed weekly, no end, split at the 4th, #1 calendar changed, time 3 | app ok | plain WRONG calendar | look same
+EV Europe/London | timed daily, until day 7, #3 turned, all future | app ok | plain ok | look same
+EV Europe/London | timed daily, 6 times, 5th changed, #3 turned, all future | app refused | plain WRONG 6->7, there: 2/5+0 | look same
+EV Europe/London | timed daily, 6 times, 5th deleted, #3 turned, all future | app refused | plain WRONG 5->6, there: 2/5+0 | look same
+EV Europe/London | timed daily, no end, split at the 4th, #1 calendar changed, time 1 | app ok | plain WRONG calendar | look same
+EV Europe/London | timed daily, no end, split at the 4th, #1 calendar changed, time 2 | app ok | plain WRONG calendar | look same
+EV Europe/London | timed daily, no end, split at the 4th, #1 calendar changed, time 3 | app ok | plain WRONG calendar | look same
+EV Europe/London | timed weekly, 6 times, #3 calendar changed, time 1 | app ok | plain WRONG calendar | look same
+EV Europe/London | timed weekly, 6 times, #3 title, all future | app ok | plain ok | look same
+EV Europe/London | a save taken back is not written by the next one: ok
+SUM Europe/London 44 scenes: app ok 38, app refused 6, look same 44, plain WRONG 20, plain ok 24

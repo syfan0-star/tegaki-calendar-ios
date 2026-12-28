@@ -13,6 +13,14 @@ import UIKit
 /// memo area does.
 enum WeekPaper: PaperRenderer {
     static func draw(_ content: WeekPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView) {
+        drawPaper(content, in: ctx, dirty: dirty, zoom: zoom, view: view)
+        drawEvents(content, in: ctx, dirty: dirty, zoom: zoom, view: view)
+    }
+
+    /// 1.7 (docs/R1_7_CONTRACT.md §3.10, 0q-59): the paper part of `draw` — steps 1 to 3 and the memo below 24:00, the same
+    /// calls in the same order. A paper that shows items draws this in `PaperView.draw`, the items above it and the events part
+    /// (`drawEvents`) above them; `draw` is the two parts in a row, so a paper without items is 1.6.1's, pixel for pixel.
+    static func drawPaper(_ content: WeekPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView) {
         let layout = content.layout
         let scale = view.contentScaleFactor
         // 1.4.2 (docs/R1_4_2_CONTRACT.md §4.3): the memo paper's pattern, read once here and passed to the memo.
@@ -66,13 +74,29 @@ enum WeekPaper: PaperRenderer {
         if layout.cells[.extra] != nil {
             FreeMemoPaper.draw(ctx, area: layout.extra, dirty: dirty, zoom: zoom, scale: scale, readable: readable, style: style)
         }
+    }
+
+    /// 1.7 (§3.10, 0q-59, 0q-70): the events part of `draw` — the timed boxes, then the now line above them (today's steps 4
+    /// and 5, the same calls in the same order). `under` are the items' rects (paper units of this page): where a box meets
+    /// one, the paper's colour at 0.85 is laid under the box first (`PaperItemUnderlay`; a past box is drawn at about 0.64).
+    /// Empty (the default, every paper without items): nothing is laid. `onClear`: `ctx` is empty (`PaperEventsPiece`).
+    static func drawEvents(_ content: WeekPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView,
+                           under items: [CGRect] = [], onClear: Bool = false) {
+        let layout = content.layout
+        let readable = ZoomPolicy.readableZoom(.week)
+        if !items.isEmpty {
+            PaperItemUnderlay.fill(ctx, events: layout.timedBoxes.map(\.frame), corner: 6, items: items, dirty: dirty, onClear: onClear)
+        }
 
         // 4. Timed boxes.
         TimeGridPaper.drawBoxes(ctx, boxes: layout.timedBoxes, textSize: PaperText.weekEvent, dirty: dirty, zoom: zoom, readable: readable)
 
         // 5. The now line, above the boxes.
         if let line = layout.nowLine, line.y >= dirty.minY - 8, line.y <= dirty.maxY + 8 {
-            TimeGridPaper.drawNowLine(ctx, line: line, dotRadius: max(5, 4 / zoom), zoom: zoom)
+            TimeGridPaper.drawNowLine(ctx, line: line, dotRadius: nowDotRadius(zoom), zoom: zoom)
         }
     }
+
+    /// The radius of the dot of the now line (paper units).
+    static func nowDotRadius(_ zoom: CGFloat) -> CGFloat { max(5, 4 / zoom) }
 }

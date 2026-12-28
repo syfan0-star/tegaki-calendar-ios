@@ -1,3 +1,11 @@
-• Fixed an issue where duplicating an event, or changing the repeat from a later event in a series, removed the alerts from the original event or from the earlier events. If you duplicated an event or changed a repeat this way in an earlier version, please check in the Calendar app that the original event or the earlier events still have their alerts.
+• You can now insert photos on the day, week and month pages. Tap “Insert” in the toolbar and choose photos from your library. The app does not ask for access to your whole library. You can write over an inserted photo with Apple Pencil.
+• You can insert PDFs too. The first page of a PDF appears on the paper like a photo, with the number of pages in its corner. Tap the PDF on the paper to read all of its pages. You can change which page appears on the paper later. Image files (such as JPEG and PNG) can also be inserted as photos.
+• Typed text can be inserted as a “Text Label”, which looks like a sticky note. Choose from 5 colors and 3 text sizes. Tap a label to edit its text.
+• Touch and hold an inserted item with your finger to pick it up, then move it (hold a little longer when “Use Finger” is on). Use the handles at its four corners to resize it, or delete it from its menu. After you move, resize or delete an item, tap “Undo” at the bottom of the screen to put it back. Items cannot be inserted on the year page.
+• Photos, PDFs and text labels are saved only on your device and in your iCloud, and they use your iCloud storage. The developer cannot see them. The location and other information of a photo are removed before it is saved.
+• You can now change the calendar of an event even after you create it. Open the event, choose another calendar (Work or Family, for example) in the “Calendar” row and tap “Save”. For a repeating event, the calendar changes for all events in the series.
+• When you erased a large area in one sweep with the eraser, the erased strokes sometimes came back. This is fixed.
+• When you changed one event of a repeating series to an all-day event, it sometimes started a day early, or the original event stayed as well. This is fixed.
+• Please update both your iPad and your iPhone to this version. A device with an earlier version does not show inserted items (they are not deleted). If you write there without seeing them, your writing appears on top of the photos and other items in this version.
 
 Translations were made with AI and have not yet been reviewed by native speakers. Please tell us about mistakes.

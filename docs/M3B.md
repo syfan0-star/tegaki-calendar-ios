@@ -130,9 +130,9 @@ XCTest は Command Line Tools に無いので、パッケージの `swift test` 
 - 投げなわの判定は台帳に保存している制御点（`InkStroke.points`）で行う（DESIGN §3.6 の `interpolatedPoints` は使わない。PencilKit の制御点は十分に密）。
 - 「予定にする」で消した手書きは ↶ で戻る（1 操作）。保存に失敗したときは消えない（シートが開いたまま赤字）。
 - 作成シートを閉じても（キャンセル）選択は残る。道具を変える・ページを変える・「選択解除」で解除。
-- 繰り返しの予定の「以降すべて」は EventKit の `EKSpan.futureEvents`（iPad の「カレンダー」と同じ振る舞い）。
+- 繰り返しの予定の「以降すべて」は EventKit の `EKSpan.futureEvents`（iPad の「カレンダー」と同じ振る舞い）。1.7 から、時刻と終日を切り替える保存だけは `Calendar/EventDayTurn.swift` の順で書く（EventKit が、繰り返しから取り出す日を UTC で読み違えるため。commit は 1 回）。
 - 設定の「同期」「データ」「購入」は準備中（M4・M5）。「情報」のリンク先は仮の URL。
-- M4 以降に残すもの: CloudKit 同期、Web 版の取り込み・書き出し、課金・閲覧専用モード（B-4）、初回案内の 4 枚目、iPhone の月ページの初期倍率（B-2）、キャンバスの使い回し（DESIGN §3.10）、編集シートでのカレンダーの変更、設定画面からの予定の色の変更。
+- M4 以降に残すもの: CloudKit 同期、Web 版の取り込み・書き出し、課金・閲覧専用モード（B-4）、初回案内の 4 枚目、iPhone の月ページの初期倍率（B-2）、キャンバスの使い回し（DESIGN §3.10）、編集シートでのカレンダーの変更（1.7 で作った。`Calendar/EventCalendarMove.swift`）、設定画面からの予定の色の変更。
 
 ### 4.4 技術的な注記
 

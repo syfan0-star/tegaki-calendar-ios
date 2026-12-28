@@ -288,6 +288,18 @@ final class ScreenPaths: ObservableObject {
     private var lastBudgetFullAt: Date?
     private var saveFailureUp = false
     private let sleep: @MainActor (TimeInterval) async -> Void
+
+    // MARK: 1.7: the window the screen fed (`windowFed(_:)`, at the end of this file)
+
+    /// The window on the screen was composed anew and one of the screen's feeds has not read it (`checkFeeds()`): the screen
+    /// feeds again. nil (the tests' default): nothing is watched.
+    var onWindowUnfed: (() -> Void)?
+    /// The wait before a new window's feeds are looked at: well after the frame that hands it over.
+    var feedCheckWait: @MainActor () async -> Void = { try? await Task.sleep(for: .seconds(ScreenPaths.feedCheckDelay)) }
+    /// The window each feed read last.
+    private var fedWindows: [WindowFeed: FedWindow] = [:]
+    /// A look at the feeds is already on its way.
+    private var feedCheckWaits = false
     private let clock: () -> Date
 
     // MARK: Screenshot mode's joined pages (§3.12; the lead's decisions C3-M4, C3-B1; the plan §4.2, §4.3)
@@ -592,6 +604,7 @@ final class ScreenPaths: ObservableObject {
                 guard let self, let session else { return }
                 self.countShift(session)
                 self.windowComposed(session, version: version)
+                self.lookAtFeedsSoon()
             },
         ]
         holdShiftIfAsked()
@@ -899,6 +912,37 @@ final class ScreenPaths: ObservableObject {
         }
     }
 
+    /// 1.7 (docs/R1_7_CONTRACT.md §3.5): an item edit made on this device goes to the path on the screen — the window's
+    /// owner page (`SpanSession.applyLocalItemEdit`: the slot, never the window's page) or the one page
+    /// (`OnePageSession.applyLocalItemEdit`; the setting off, `fallenBack`). The page after the edit; nil while 「全て消す」 or
+    /// 「消して始める」 runs, and when the path does not hold the page (then nothing is written: the caller tells or puts back).
+    @discardableResult
+    func applyLocalItemEdit(pageId: String, _ edit: (InkPage) -> InkPage) -> InkPage? {
+        guard !erasingStore, !eraseAndStartWaits else { return nil }
+        switch path {
+        case .onePage:
+            return onePage.applyLocalItemEdit(pageId: pageId, edit)
+        case .joined:
+            return span?.applyLocalItemEdit(pageId: pageId, edit)
+        case .erasing:
+            return nil
+        }
+    }
+
+    /// 1.7 (§3.5): the real page `pageId` as the path on the screen holds it (the window's slot or the one page), for the
+    /// items' room and their edits; nil when the path does not hold it (or holds only a placeholder not read yet).
+    func itemPage(_ pageId: String) -> InkPage? {
+        switch path {
+        case .onePage:
+            return onePage.page.pageId == pageId ? onePage.page : nil
+        case .joined:
+            guard let span, span.isRead(pageId) else { return nil }
+            return span.page(pageId)
+        case .erasing:
+            return nil
+        }
+    }
+
     /// `SyncEngine.onRemoteDelete` (§2 #18, H1): every closing window empties the page too (its last save must not write it
     /// back); the window on the screen empties it; the one page does when it is the shown page (true: the screen clears
     /// the selection and lays the paper out again; its canvas is made anew).
@@ -927,11 +971,13 @@ final class ScreenPaths: ObservableObject {
     /// `canvasBase` in the setter: a switch of the week start moves the base of a month or a day page whose id stays) —
     /// so a canvas made before a rebuild (H1–H3) or a week start switch writes nothing (`OnePageSession.canvasWrote`);
     /// a write taken is the person's own ink (`ownInk`, 1.2.1).
+    /// 1.7: it reads the page the canvas is given (`OnePageSession.canvasPage`: the page, without the items' changes while the ink
+    /// is the same), so an item operation builds no drawing again.
     func pageBinding(base: String, currentBase: @escaping () -> String,
                      ownInk: @escaping () -> Void) -> (get: () -> InkPage, set: (InkPage) -> Void) {
         let one = onePage
         let madeFor = one.canvasIdentity(base: base)
-        return (get: { one.page }, set: { newValue in
+        return (get: { one.canvasPage }, set: { newValue in
             guard one.canvasWrote(newValue, madeFor: madeFor, base: currentBase()) else { return }
             ownInk()
         })
@@ -1865,5 +1911,59 @@ extension ScreenPaths {
     /// (`carryAcrossPages`, the default) or kept on its own page.
     static func eventTarget(layout: SpanLayout, point: CGPoint, from originPageId: String, features: EventFeatures = .current) -> EventDragPlace? {
         eventTarget(layout: layout, point: point, keepingPage: features.carryAcrossPages ? nil : originPageId)
+    }
+}
+
+// MARK: - 1.7: the window the screen's feeds read (docs/R1_7_CONTRACT.md §3.5)
+
+/// The screen hands every newly composed window to the events' controller and to the items' controller and the paper's board
+/// from an `onChange` of `windowVersion`. SwiftUI runs an `onChange` at most twice in one frame: a third call is not put off
+/// but left out for good, and the log's 「onChange(of:) action tried to update multiple times per frame」 tells of the first one
+/// only (measured on iOS 27.2 and 27.3). A launch composes the opened window three times more (its pages read, the return to
+/// the front, the events read again), and in about one launch of twenty the last one was left out: the controllers then
+/// kept the window before it until the next composition. With other events in the last window a month's rows stand elsewhere,
+/// and a touch looked for a photo at its old place. So the feeds note what they read, and a little after a window was
+/// composed the screen feeds again when one of them has not read it. Nothing happens otherwise.
+extension ScreenPaths {
+    /// What the screen feeds from a window: the events' controller, or the items' controller with the board.
+    enum WindowFeed: CaseIterable {
+        case events, items
+    }
+
+    struct FedWindow: Equatable {
+        var id: String
+        var version: Int
+    }
+
+    /// Seconds from a new window to the look at its feeds: longer than the frame that hands it over takes as a rule. An
+    /// earlier or a later look would be right too (it reads the window of its own time, and every window asks for a look).
+    static let feedCheckDelay: TimeInterval = 0.25
+
+    /// The window on the screen, nil off the joined path.
+    private var windowNow: FedWindow? {
+        guard path == .joined, let session = span else { return nil }
+        return FedWindow(id: session.id, version: session.windowVersion)
+    }
+
+    /// The screen's `feed` has just read the path on the screen.
+    func windowFed(_ feed: WindowFeed) {
+        fedWindows[feed] = windowNow
+    }
+
+    /// One look for all the windows composed until it comes.
+    private func lookAtFeedsSoon() {
+        guard onWindowUnfed != nil, !feedCheckWaits else { return }
+        feedCheckWaits = true
+        let wait = feedCheckWait
+        Task { @MainActor [weak self] in
+            await wait()
+            self?.feedCheckWaits = false
+            self?.checkFeeds()
+        }
+    }
+
+    private func checkFeeds() {
+        guard let now = windowNow, WindowFeed.allCases.contains(where: { fedWindows[$0] != now }) else { return }
+        onWindowUnfed?()
     }
 }

@@ -13,6 +13,7 @@
 #
 # span-shots-app's own comment, as it stood above the job in build.yml until 1.5 (moved here unchanged by L20): its
 # steps and limits are the job's in build.yml, and "the step's comment" on the re-take is span_margins_shape's below.
+# Since 1.7 (N261) the job runs as two, and the iPad mini's photos are in span-shots-app-mini and palette-shots-mini.
 #
 # 1.3 (docs/M7C_CONTRACT.md §10.5 (2); the wave C plan §3.3, §7.6 with DECISIONS C3-m1, C3-m3, C3-m4 and C3-M4; docs/M7C.md,
 # wave C1's lead decisions and the plan of wave C2): the joined pages photographed from the NORMAL app (the prototype's job,

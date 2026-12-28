@@ -183,6 +183,11 @@ final class EventKitService {
         fetched[id]
     }
 
+    /// 1.7: the store was reset after a refused move of a series (`updateMoving`): none of the events read is valid.
+    func forgetFetched() {
+        fetched = [:]
+    }
+
     // MARK: - Writing (M3b contract §4.1)
 
     /// Creates the event of `draft` in the calendar `draft.calendarId` and returns its layout id.
@@ -212,7 +217,8 @@ final class EventKitService {
     }
 
     /// Rewrites the fetched event `eventId` (a `LayoutEvent.id`, `calendarItemIdentifier@occurrence`)
-    /// with `draft` and saves it for `span`. The calendar is never changed.
+    /// with `draft` and saves it for `span`. The calendar is never changed here (1.7: `updateMoving` places it first and then
+    /// calls this for the fields).
     ///
     /// 1.6 (§3.5, §3.14 1): after the four checks of before, on the event as the sheet's check read it anew (O6):
     /// 1. the check before writing (`EventRepeat.writeProblem`): a new rule on a locked row, or for this occurrence of an
@@ -236,6 +242,7 @@ final class EventKitService {
             Self.noteRepeatFailure(now.lock == .open ? "stale" : "lock")
             throw problem
         }
+        if try turnWrite(k: event, draft: draft, span: span, was: now.shown) { return } // 1.7
         let readsItem = draft.repeatEdit != .keep && (event.hasRecurrenceRules || event.isDetached)
         let m = readsItem ? store.calendarItem(withIdentifier: event.calendarItemIdentifier) as? EKEvent : nil
         let first = EventRepeat.isFirst(occurrence: event.occurrenceDate, masterStart: m?.startDate,
@@ -346,7 +353,8 @@ final class EventKitService {
     ///    `fail code=<gone|stale|blocked|monthend> split=1` and the error, nothing written, nothing reset;
     /// 4. the rules (`EventRepeat.splitRules`) and the new event (`splitEvent`; a throw there is `fail code=other
     ///    split=1` and the error as it came, nothing written);
-    /// 5. the two saves and the commit (`runSplit`). Their failure has reset the store: the log line with ` at=<step>`, the
+    /// 5. 1.7: for a draft that moves to another calendar, both parts are placed there (`placeSplit`; not before 1, whose
+    ///    refresh would drop it); then the two saves and the commit (`runSplit`). Their failure has reset the store: the log line with ` at=<step>`, the
     ///    fetched objects dropped, `onStoreReset` (the model reloads) and `.failed` with EventKit's message;
     /// 6. `event repeat edit … split=1`. The fetched objects are left as they are (the model's reload replaces them).
     /// `k` itself is never changed or saved, so the commit cannot write a half-edited `k`.
@@ -377,17 +385,21 @@ final class EventKitService {
             }
         }
         guard let item = m else { throw EventWriteError.eventNotFound }
+        let target = draft.calendarMove == .withOthers ? calendar(withId: draft.calendarId) : nil // 1.7
+        if draft.calendarMove == .withOthers, target == nil { throw EventWriteError.calendarNotFound }
         let newStart = draft.allDay ? DayKey(draft.start).startOfDay() : draft.start
         let parts = EventRepeat.splitRules(old: rules, occurrence: occurrence, previous: previous, allDay: k.isAllDay,
                                            choice: choice, newStart: newStart, calendar: DayKey.deviceCalendar)
         let newEvent: EKEvent
         do {
             newEvent = try Self.splitEvent(from: k, draft: draft, rule: parts.new, store: store)
+            if let alarms = draft.turnedAlarms { newEvent.alarms = alarms } // 1.7
         } catch {
             Self.noteSplitFailure("other", at: nil)
             throw error
         }
         do {
+            if let target { try Self.placeSplit(master: item, newEvent: newEvent, in: target, writer: StoreSplitWriter(store: store)) }
             try Self.runSplit(master: item, oldRules: parts.old, newEvent: newEvent, writer: StoreSplitWriter(store: store))
         } catch {
             let failure = error as? SplitFailure
@@ -550,7 +562,7 @@ final class EventKitService {
     /// (`EventMoveRules.checkMove`: gone → `.eventNotFound`, changed → `EventMoveError.changedElsewhere`, a calendar that
     /// cannot be changed → `.readOnlyCalendar`, a new range not of one day → `.invalidRange`), then writes `startDate` and
     /// `endDate` only (`setTimes`) and saves once. A failed save `rollback()`s the object and throws `.failed`. Returns the
-    /// id after the write (`EventMoveRules.idAfterMove`); a new range equal to the current one writes nothing and returns
+    /// id after the write (`idAfterSave`); a new range equal to the current one writes nothing and returns
     /// `eventId`. When no event has exactly the id, the item decides (`EventMoveRules.noExactMatchError`): still stored →
     /// `changedElsewhere` (another device moved it, so its id changed), gone → `.eventNotFound`.
     func move(eventId: String, expected: EventFacts, start: Date, end: Date) throws -> String {
@@ -572,10 +584,18 @@ final class EventKitService {
             event.rollback()
             throw EventWriteError.failed(error.localizedDescription)
         }
-        let id = EventMoveRules.idAfterMove(current, writtenStart: start)
+        let id = Self.idAfterSave(of: event, before: current, start: start)
         fetched[eventId] = nil
         fetched[id] = event
         return id
+    }
+
+    /// The id the next reading gives `event`, just saved at `start` for this occurrence only (`before`: its facts before).
+    /// 1.7: EventKit makes an occurrence of a series an item of its own then, with another `calendarItemIdentifier`; the
+    /// saved object has it already, and its `occurrenceDate` stays (measured, iOS 27.2 and 27.3). Any other event keeps its
+    /// item, and its id follows its start (`EventMoveRules.idAfterMove`).
+    static func idAfterSave(of event: EKEvent, before: EventFacts, start: Date) -> String {
+        before.recurring ? layoutId(for: event) : EventMoveRules.idAfterMove(before, writtenStart: start)
     }
 
     /// The test seam of `move` (E-3): writes `start` and `end` into `event` and nothing else — no trimming, no calendar, no

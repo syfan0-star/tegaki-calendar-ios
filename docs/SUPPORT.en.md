@@ -8,7 +8,7 @@ This is a translation for convenience. The Japanese version prevails.
 
 Related documents: [Terms of Service](TERMS.en.md) / [Privacy Policy](PRIVACY.en.md)
 
-Last updated: December 27, 2026
+Last updated: December 28, 2026
 
 ---
 
@@ -151,6 +151,25 @@ All-day, the week start and repeats:
 - While you are viewing the details of an event that cannot be changed, and while saving, the buttons cannot be tapped (you can still read them).
 - With larger text, the buttons go onto two lines or stack up. The two rows are always arranged the same way.
 
+### How do I change an event's calendar?
+
+From version 1.7, you can also change the calendar of an event you have already created, inside the App (from “Family” to “Work”, for example).
+
+1. Tap the event to open the event screen.
+2. Tap the “Calendar” row and choose the calendar you want from the list.
+3. Tap “Save”.
+
+- This changes the event's calendar and its color. The title, date and time, location, notes, alerts and repeat stay as they are (when you move an event to a calendar in another account, alerts and some other details may change).
+- When your device has calendars of two or more accounts (iCloud and Google, for example), the list is divided by account. The list for a new event is the same.
+- For a repeating event, the calendar changes for every event of the series, including earlier ones. You cannot put just one of them in a different calendar. When you change only the calendar, tap “Change for All Events” when you save (to stop, tap outside the question; nothing is saved). When you also change the title, the time or other details, you choose “This Event Only” or “This and Future Events” for those changes (the calendar changes for all of them either way).
+- If you changed the title, the time or other details of a repeating event with “This and Future Events” before, the series was divided in two at that point. The calendar changes only for the part you open. Open the other part and change it there too.
+- When you change to a calendar that you have hidden, the event no longer shows on the page. It shows again when you turn that calendar on in the App's settings.
+- To change it back, open the event again and choose the original calendar (↶ does not bring back changes saved on the event screen).
+- For events in subscribed calendars and birthday calendars, events you were invited to, and events with invitees, the “Calendar” row can be seen but not changed. The same goes when you have only one calendar that events can be added to.
+- To move a repeating event to a calendar in another account, change only the calendar and save. If you change the title or other details at the same time and tap “Save”, the App says “Not saved yet. To move a repeating event to a calendar in another account, change only the calendar and save. You can save your other changes after that.” in red under “Repeat”.
+- An event sometimes cannot be moved to a calendar in another account. In that case, or when it cannot be moved for another reason, the App says so in red on the event screen, and the event stays in its original calendar.
+- Rarely, the calendar of a repeating event cannot be changed even within the same account (when the App cannot make sure that no event would be lost or added, or when something else, such as another app, is changing the event at that very moment). The App says “This calendar cannot be changed” in red at the bottom of the event screen and saves nothing. Wait a moment, then tap “Save” again. If the same words appear again, the calendar of that event cannot be changed in the App.
+
 ### How do I repeat an event?
 
 From version 1.6, you can repeat an event with “Repeat” on the screens where you create and edit events. The choices are “Never”, “Every Day”, “Every Week”, “Every 2 Weeks”, “Every Month” and “Every Year”. When you choose a repeat, an “End Repeat” row appears below it, with “Never” (the repeat has no end), “On Date” (until that day; the event on that day is included) and “After” (it ends after a number of times, from 2 to 999). A repeating event you create is saved in the Calendar app on your device and shows there as a repeating event too (in some languages, the Calendar app names the choices a little differently).
@@ -164,7 +183,8 @@ When you change a repeat:
 - When you change the repeat to “Never”, saving also offers only “This and Future Events” (in red; tap outside the question to close it, and nothing is saved). The event you opened stays as a single event, and the events after it are removed. The App cannot bring back events removed this way.
 - When you choose “After” on a later event of the series, the count starts from the event you opened (earlier events do not count). When you set the count again on the first event, days deleted earlier with “This Event Only” are counted too (so fewer events show).
 - When you change or stop the repeat on a later event, the repeat of the earlier events ends on the day before the event you opened. When you open an earlier event again, “End Repeat” shows “On Date” (even if it was “Never” or “After”; the number of earlier events does not change). When you change it on the second event, the first event stays as a repeat with only one event, ending “On Date”.
-- When you edit a later event of a repeat that ends after a number of times (for example, change its title) with “This and Future Events”, the count is split between the earlier and the later events (the total stays the same).
+- When you edit a later event of a repeat that ends after a number of times (for example, change its title) with “This and Future Events”, the count is split between the earlier and the later events (for all-day events, the last event can be lost; if it is, add it again on that day). When you turn “All-day” on or off this way, “End Repeat” of the earlier events can show “On Date” (the number of earlier events does not change).
+- From version 1.7, when you turn “All-day” on or off on a later event with “This and Future Events”, the earlier and the later events may become two separate repeats. If you then edit or delete an earlier event with “This and Future Events”, the later events may stay as they are. Open one of the later events too, and edit or delete it there.
 
 Events changed or deleted individually:
 
@@ -177,8 +197,9 @@ When a repeat cannot be changed or saved:
 
 - A repeat made in another app that the choices above cannot express (for example, weekdays only, or the second Tuesday of every month) shows as “Custom”. You cannot edit it here. If you edit the title or other details and save, that repeat is kept. Only when you choose another option in “Repeat” (including “Never”) and tap “This and Future Events” is it replaced, from the event you opened onward. Earlier events keep the original repeat. After it is replaced, the App cannot bring back the original repeat.
 - For events you were invited to and events with invitees, for events changed with “This Event Only” or moved with your finger, and for events in calendars that cannot be changed (holidays, for example), the repeat rows can be seen but not changed (for events with invitees, changing the repeat may send a notification to the people invited). To change the repeat of an event that was changed individually, open another event of the series.
-- Repeats with special calendar rules (for example, a yearly repeat on the lunar calendar), and some repeats made in another app that are every 2 weeks or longer on two or more days of the week, cannot be changed from a later event. When you save, the App says so in red at the bottom of the event screen and saves nothing (on iPhone, scroll down to see it). Open the first event of the series, or change it in the Calendar app.
-- A monthly repeat on the 29th to the 31st, and a yearly repeat on February 29, show on the last day of the month in months (or years) without that day (this can differ by calendar). From an event that shows on that last day (for example, April 30), the repeat cannot be changed while keeping “Every Month” or “Every Year”. When you save, the App says so in red at the bottom of the event screen and saves nothing (on iPhone, scroll down to see it). Open an event on its usual date (the 31st, for example) or the first event.
+- Repeats with special calendar rules (for example, a yearly repeat on the lunar calendar), and some repeats made in another app that are every 2 weeks or longer on two or more days of the week, cannot be changed from a later event. When you save, the App says so in red at the bottom of the event screen and saves nothing (from version 1.7, the screen scrolls there by itself; in versions before 1.7, scroll down to see it). Open the first event of the series, or change it in the Calendar app.
+- A monthly repeat on the 29th to the 31st, and a yearly repeat on February 29, show on the last day of the month in months (or years) without that day (this can differ by calendar). From an event that shows on that last day (for example, April 30), the repeat cannot be changed while keeping “Every Month” or “Every Year”. When you save, the App says so in red at the bottom of the event screen and saves nothing (from version 1.7, the screen scrolls there by itself; in versions before 1.7, scroll down to see it). Open an event on its usual date (the 31st, for example) or the first event.
+- From version 1.7, some series cannot be switched between timed and all-day with “This and Future Events” (other events of the series could disappear or appear twice). When you save, the App says so in red at the bottom of the event screen and saves nothing. Choose “This Event Only” instead.
 - When the event is longer than the repeat’s interval (for example, a 2-day all-day event set to “Every Day”), the App says “The event is too long to repeat this often.” before saving, and does not save.
 - While you have an event open, it may be changed on another device or in another app. The App reads the event again just before it saves. If you changed the repeat rows and, in the meantime, the event became a repeating event, or became one whose repeat cannot be changed here (an event you were invited to, an event with invitees, and so on), the App says “This event’s repeat was changed elsewhere. Close this screen and open the event again.” at the bottom of the event screen and saves nothing. When you change it on a later event, the same message may also show if the start of the repeat was moved or the repeat was removed elsewhere. If only the content of the repeat was changed elsewhere (for example, from “Every Week” to “Every 2 Weeks”), this message does not show. Then, if you changed the repeat rows, the repeat you chose applies from the event you opened onward; if you did not, the repeat changed elsewhere stays. If the event was deleted, or its date or time was changed elsewhere, the App says “The event cannot be found (it may have been deleted on another device)”. The App cannot see changes that have not reached your device yet.
 - Even when the repeat is saved in the Calendar app on your device, the calendar server (iCloud, for example) might not accept it later when it syncs. In that case, the App will probably show no message. If you are unsure, check how the repeat shows on your other device or in the Calendar app.
@@ -210,7 +231,7 @@ If you live in the EU (European Union), the law gives you a right of withdrawal.
 
 ### When the free trial ends, does my handwriting disappear?
 
-No. You can still view your events and handwriting. Only writing, erasing and moving anything new, creating and editing events, and importing from the web version stop ([Terms of Service, Article 5](TERMS.en.md#article-5-fees-subscription)). Exporting handwriting (Settings > Data > “Export Handwriting”) also works in View Only. If you subscribe again, everything works as before.
+No. You can still view your events and handwriting. Only writing, erasing and moving anything new, creating and editing events, and importing from the web version stop ([Terms of Service, Article 5](TERMS.en.md#article-5-fees-subscription)). Exporting handwriting (Settings > Data > “Export Handwriting”) also works in View Only. The photos, PDFs and text labels you can insert from version 1.7 can also still be seen, opened and exported (but you can no longer insert, move, resize or delete them, edit text labels or change the page a PDF shows). If you subscribe again, everything works as before.
 
 ### How do I restore my purchase?
 
@@ -223,6 +244,7 @@ If renewing a paid period fails, for example because your card has expired, Appl
 ### How do I delete all my data?
 
 - **Handwriting (including iCloud)**: In the App, Settings > “Erase All Handwriting on This Device”. If iCloud can be used, the handwriting in iCloud is erased too, and it also disappears from your other devices (you are asked to confirm twice).
+- **Inserted photos, PDFs and text labels** (from version 1.7): the same “Erase All Handwriting on This Device” erases them together with your handwriting, from this device. If iCloud can be used, they are erased from iCloud too. If they could not be erased from iCloud because there was no connection, they are erased the next time there is a connection. The photos and PDFs on your other devices are erased too when those devices next sync. If you use it on a device with an earlier version (before 1.7), the photos and PDFs stay in iCloud for a while. A device with version 1.7 or later erases them when you open the App on it, once about 30 days have passed since that device learned they are no longer used.
 - **Deleting only the iCloud data by hand**: Settings > your name > iCloud > Manage Account Storage > Tegaki > Delete Data (on iOS and iPadOS 17, your name opens Apple ID)
 - **Data on the device**: it is deleted when you delete the App (the data in iCloud remains).
 - **Events**: events created in the App are ordinary calendar events, so delete them in the Calendar app or in Google Calendar.
@@ -260,9 +282,59 @@ This import supports two formats. Besides the JSON exported by the web version, 
 
 In the App, tap Settings > Data > “Export Handwriting”, and choose “Data File (JSON, All Pages)” or “This Page as PDF”. When it is ready, you can use “Share…” to save it in the Files app, or send it by AirDrop or Mail. Exporting works without a subscription.
 
-A **data file** puts all the handwriting saved on this device (month, week, day and year) into one JSON file, and you can import it again from Settings > Data > “Import from the Web Version” (please import while you are subscribed). Importing the same file twice does not make duplicates. Importing only adds: strokes that you erased in the App after exporting do not come back when you import again (the record of the erasing wins). If you want to put everything back as it was, first erase everything with Settings > Data > “Erase All Handwriting on This Device”, and then import. The data file is for importing back into this App (its contents are readable text (JSON), and the format is described for developers in the design document and README). To keep a copy that people can read, make a PDF of each page. Files up to about 200 MB (tens of thousands of strokes) are expected. Larger files may take a long time to import, or may fail.
+A **data file** puts all the handwriting saved on this device (month, week, day and year) into one JSON file, and you can import it again from Settings > Data > “Import from the Web Version” (please import while you are subscribed). Importing the same file twice does not make duplicates. Importing only adds: strokes that you erased in the App after exporting do not come back when you import again (the record of the erasing wins). If you want to put everything back as it was, first erase everything with Settings > Data > “Erase All Handwriting on This Device”, and then import. However, the photos and PDFs you can insert from version 1.7 do not come back this way. The data file contains only where the items were inserted and the text of text labels, not the photos and PDFs themselves. If you import after erasing everything, the text labels come back, and “Not downloaded yet” appears where the photos and PDFs were. After about 12 minutes with the App open, this changes to “The original photo is not in iCloud” or “The original PDF is not in iCloud” (when iCloud is not used, it stays “Not downloaded yet”). To keep your photos and PDFs, export them as a zip with “Export Photos and PDFs” in Settings > Photos and PDFs before erasing (importing from the zip is not possible yet). The data file is for importing back into this App (its contents are readable text (JSON), and the format is described for developers in the design document and README). To keep a copy that people can read, make a PDF of each page. Files up to about 200 MB (tens of thousands of strokes) are expected. Larger files may take a long time to import, or may fail.
 
-A **PDF** is the page that is open now, as one sheet (paper, events, holidays and handwriting; the line for the current time is not included).
+A **PDF** is the page that is open now, as one sheet (paper, events, holidays and handwriting, and from version 1.7 also inserted photos, PDFs and text labels; the line for the current time is not included).
+
+### How do I insert photos, PDFs and text labels?
+
+From version 1.7, you can insert photos, PDFs and text labels on the day, week and month pages. You can also write over them with Apple Pencil (photos and other items go below your handwriting and your events).
+
+Inserting:
+
+- Tap “Insert” in the toolbar, and “Photo”, “File” and “Text Label” appear.
+- “Photo”: choose photos from your library (up to 10 at a time). The App does not ask for access to your whole library (it receives only the photos you choose). A Live Photo is inserted as a still photo.
+- “File”: in the Files screen, choose one PDF or image file (JPEG, PNG, HEIC and so on). An image file is inserted as a photo. PDFs can be up to 20 MB and image files up to 50 MB (photos and image files up to 100 megapixels). A PDF that needs a password to open cannot be inserted.
+- “Text Label”: type your text, choose a color (5 colors) and a text size (3 sizes), and tap “Insert”.
+- An inserted item appears in the middle of the paper you can see, selected, with round handles at its four corners, so that you can move it right away. If you choose several photos, they are placed a little apart from each other, and the last one is selected.
+- Nothing can be inserted on the year page (tapping “Insert” there shows a message). Please use a day, week or month page.
+- One page can hold up to 30 items (photos, PDFs and text labels together).
+
+Moving, resizing and deleting:
+
+- Touch and hold an inserted item with your finger, and it is picked up (when “Use Finger” is on, hold a little longer). Move it without lifting your finger, and lift your finger where you want to put it. After you put it down, it stays selected.
+- While an item is selected, you can move it with your finger without touching and holding. Drag the round handles at its corners to resize it. Photos and PDFs keep their proportions. For a text label, only the width changes, and the text wraps to fit.
+- The selection goes away when you tap somewhere else on the paper, or after about 10 seconds (then touch and hold the item again).
+- If you touch and hold an item and lift your finger without moving it, a menu with “Open”, “Page to Show” (PDFs only) and “Delete” appears. “Delete” deletes the item right away, without asking.
+- After you move, resize or delete an item, “Undo” appears at the bottom of the screen. Tap it to put the item back. The toolbar's undo button also puts it back (if you write after that, the undo button undoes your writing instead).
+- An item can be moved within the paper of the page it was inserted on (that month, that week or that day). It stops at the edge of the paper and cannot be moved onto the page beside it.
+- Apple Pencil is still for writing. Touching an inserted item with Apple Pencil does not pick it up or open it.
+- When “Use Finger” is on, you can draw lines over an inserted item with your finger. Tapping it with your finger opens it (the dot you wrote is erased).
+- When an item and an event overlap, the event is shown on top, and tapping there opens the event.
+- Two fingers still scroll and zoom the paper (they do not resize items). The lasso and the eraser work only on strokes.
+- With VoiceOver, inserted items are read aloud too (such as “Photo”, “PDF, name, 3 pages” or “Text label, text”). With VoiceOver actions, you can choose to open, move up, down, left or right, make larger, make smaller, or delete.
+
+Opening and the page of a PDF:
+
+- Tap a photo to see it large. Tap a PDF to read all of its pages (you can zoom and turn pages; you cannot write on the PDF and save it). Tap a text label to open a screen where you can change its text, color and size.
+- A PDF shows one page on the paper like a photo (the first page at first), with the number of pages in the top right corner, such as “PDF · 12” (when the PDF looks small on the paper, only a small document mark or nothing is shown; zoom in to see the number). To change the page shown on the paper, touch and hold the PDF, choose “Page to Show” and choose a page from the list.
+
+Sync and iCloud storage:
+
+- Inserted items reach your iPad and iPhone with the same Apple Account through your own iCloud. The developer cannot see them. When you are not signed in to iCloud, they are saved only on this device. Photos are saved without their location, date, camera model and other such information. PDFs are saved as the files you chose (information in them, such as the author, stays).
+- On your other devices, the place of the item (a light frame) arrives first, and then a small picture (a thumbnail). The original photo or PDF is fetched when it is needed, for example when you open it. Until the small picture arrives, a light frame and “Not downloaded yet” are shown. While the App is open, it checks several times by itself, and the picture appears when it has arrived. To check at once, tap “Sync Now” in Settings > Sync (the App also checks when you open it again).
+- If it is still not found in iCloud after about 12 minutes with the App open, the words change to “The original photo is not in iCloud” (for a PDF, “The original PDF is not in iCloud”). The device where you inserted it may not have finished sending it. Open the App on that device, and if Settings > Photos and PDFs shows a “Not sent yet” number, keep the App open until it is gone. Then tap “Sync Now” on this device, and the picture appears.
+- In Low Data Mode, the original photos and PDFs are not fetched (only thumbnails). To fetch one, open the item and tap the message on that screen.
+- Photos and PDFs use your iCloud storage (about 0.3 to 1 MB per photo, and the size of the file for a PDF). If your iCloud storage runs out, even the sync of handwriting would stop, so the App stops sending photos and PDFs first and shows a message in Settings > Photos and PDFs. When there is space again, open the App again or tap “Sync Now” in Settings > Sync, and they are sent again.
+- Settings > Photos and PDFs (shown only when there are photos or PDFs; not when there are only text labels) shows the number of photos and PDFs on this device, their total size, and the number not sent yet (only when there are some).
+
+Exporting and erasing:
+
+- With “Export Photos and PDFs” in Settings > Photos and PDFs, you can export the photos and PDFs on this device as one file (a zip). It also contains a list of what was inserted on which page (with the text of text labels). Items that have not arrived yet are not included, and the App tells you how many. Importing from the zip is not possible yet.
+- A PDF made with “This Page as PDF” also contains the inserted items.
+- “Erase All Handwriting on This Device” in Settings > Data also erases inserted photos, PDFs and text labels from this device (and from iCloud too if iCloud can be used; see “How do I delete all my data?” above).
+- In View Only, you cannot insert, move, resize or delete items, edit text labels or change the page a PDF shows. You can still see, open and export them.
+- A device with an earlier version (before 1.7) does not show inserted items, but they have not been deleted (see “What if my iPad and iPhone have different versions?” below).
 
 ### How do I hide the toolbar?
 
@@ -359,6 +431,8 @@ The event fetching of version 1.5.1 works on the devices you have updated. Event
 
 A repeat added in version 1.6 also shows as a repeating event on a device with an earlier version (an earlier version cannot add or change repeats).
 
+Photos, PDFs and text labels inserted in version 1.7 are not shown on a device with a version before 1.7 (they have not been deleted; they appear when you update that device to 1.7 or later). If you write there without seeing them, your writing appears on top of the photos and other items in version 1.7. If you use “Erase All Handwriting on This Device” on a device with a version before 1.7, the inserted items are erased together with the pages (the photos and PDFs stay in iCloud for a while; a device with version 1.7 or later erases them when you open the App on it, once about 30 days have passed since that device learned they are no longer used). Please update both your iPad and your iPhone to version 1.7 or later.
+
 ### How do I change the display language?
 
 The App's display switches to match the language of your device. It supports 10 languages: Japanese, English, Chinese (Simplified and Traditional), Korean, French, German, Spanish, Italian and Portuguese. On devices set to any other language, the App is shown in English.
@@ -412,6 +486,7 @@ Events are the ones iOS or iPadOS has brought to this device from each calendar.
 | Moving events with your finger | From version 1.5, you can move timed events on week and day pages with your finger. Events on month and year pages, and events in the all-day area at the top of week and day pages, cannot be moved with your finger (touching and holding them only shows a menu). The menu in the all-day area also opens when you touch and hold with Apple Pencil. When you move an event, handwriting written over it stays at the original time. Events cannot be moved with a mouse or trackpad. Events you were invited to and events with invitees cannot be moved with your finger. If only your palm rests on an event first and stays still, the event may, in rare cases, be picked up. If it is picked up and moved, put it back with “Undo” or ↶. |
 | iCloud needed | Syncing handwriting needs a sign-in to iCloud. Without signing in, you can still use the App on the device only. |
 | Handwriting across cells | Handwriting is saved for each date cell. When the height of the cells changes because more all-day events are added, strokes written across cell borders may look slightly out of place. From version 1.4.4, on month and year pages, handwriting does not change the height of the cells (on a device with version 1.4.3 or earlier, it still does). From version 1.3, week and day pages are joined sideways with the pages before and after them, and you can write across the boundary between them. From version 1.4.3, month and year pages are joined in the same way (on month pages, you can write across in the notes area at the bottom). A stroke written across pages is saved as one stroke on the page where the middle of the stroke is. On a device still on a version before 1.3 (for month and year pages, on version 1.4.2 or earlier), that stroke appears only on the page where it is saved (it has not been deleted). If you erase that stroke on that device, it is erased on the new version too. Please update both your iPad and your iPhone to the latest version. If you turn off “Join Neighboring Pages Sideways” in the App's Settings > Pages, pages are shown one at a time, as before. On a device where it is turned off, a stroke written across pages appears on only one of the pages (it has not been deleted). |
+| Photos, PDFs and text labels | From version 1.7, you can insert them on day, week and month pages. They cannot be inserted on year pages. One page can hold up to 30 items. You cannot take a picture with the camera and insert it directly, rotate or crop photos, search the text in a PDF, write on a PDF and save it, or insert from another app with “Share” or by dragging. The lasso and the eraser do not work on inserted items. Inserted items cannot be picked up with a mouse or trackpad (the round handles at the corners of a selected item can be moved). A device with a version before 1.7 does not show inserted items (they have not been deleted). |
 | Relation to the web version | The web version and the app version are separate apps, and their handwriting does not sync. |
 
 ## About the translations

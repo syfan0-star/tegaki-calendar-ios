@@ -1,0 +1,10 @@
+# compat-span-17 fixtures (docs/R1_7_CONTRACT.md §4.2, 0q-35): pages with the items of 1.7, made by KitChecks --write-compat-span-17.
+# One line per file: <file> <fixture number> <shape>.
+m1-2028-02.items.json 1 monday
+m1-2028-02.sunday-memo.json 2 sunday
+w-2028-02-07.items.json 3 monday
+w-2028-02-06.items-sunday.json 4 sunday
+d-2028-02-14.items.json 5 monday
+d-2028-02-15.moved.json 6 monday
+d-2028-02-16.cap.json 7 monday
+m1-2028-03.future.json 8 monday

@@ -151,7 +151,11 @@ class YearTapUITests: XCTestCase {
             if opened || took <= slowTap || !app.buttons["前の年"].exists { break }
             log("\(name): RETRY (the simulator was overloaded); waited \(waitUntilResponsive(march)) s")
         }
-        keepScreenshot(app, "\(name) — after")
+        if opened {
+            keepStillScreenshot(app, "\(name) — after")
+        } else {
+            keepScreenshot(app, "\(name) — after")
+        }
         if !opened {
             log("\(name): the day page did not open. Elements:\n\(app.debugDescription)")
         }
@@ -256,7 +260,49 @@ class YearTapUITests: XCTestCase {
     }
 
     private func keepScreenshot(_ app: XCUIApplication, _ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        keep(app.screenshot(), name)
+    }
+
+    /// 1.7: the photo of a page that has just opened, once the screen stands still: the first photo whose picture (PNG) was already
+    /// there `still` s before with no other picture in between, and at least the `reads`-th; at the latest the first one after
+    /// `timeout` s (the shape of R1_4_2_CONTRACT §1.5: one more read after the deadline, at least `reads` reads, so a slow machine's
+    /// first photos never count as still). Why: PencilKit fades its tiles in, and a joined window hands the neighbour pages'
+    /// handwriting over a few turns after the opened page's, so a photo taken right away can lack a neighbour's memo that is drawn a
+    /// moment later. It only looks: it touches nothing in the app, launches nothing again and asserts nothing, so handwriting that
+    /// stays undrawn (the screen then stands still without it), or comes later than that, is missing in the photo as before and
+    /// tools/shots/xcui_ink.py counts it. The log says how long the screen moved.
+    private func keepStillScreenshot(_ app: XCUIApplication, _ name: String, still: TimeInterval = 1.5, timeout: TimeInterval = 5, reads: Int = 4) {
+        let started = Date()
+        var shot = app.screenshot()
+        var png = shot.pngRepresentation
+        var since = Date()
+        var count = 1
+        var changes = 0
+        var stands = false
+        var pastDeadline = false
+        while !stands {
+            if pastDeadline, count >= reads { break }
+            if Date().timeIntervalSince(started) >= timeout { pastDeadline = true }
+            Thread.sleep(forTimeInterval: 0.1)
+            let asked = Date()
+            shot = app.screenshot()
+            let now = shot.pngRepresentation
+            count += 1
+            if now != png {
+                changes += 1
+                png = now
+                since = Date()
+            }
+            stands = count >= reads && asked.timeIntervalSince(since) >= still
+        }
+        log("\(name): the screen \(stands ? "stood still" : "did NOT stand still") after \(count) photos in "
+            + "\(String(format: "%.2f", Date().timeIntervalSince(started))) s; \(changes) changes, the last at "
+            + "\(String(format: "%.2f", changes == 0 ? 0 : since.timeIntervalSince(started))) s")
+        keep(shot, name)
+    }
+
+    private func keep(_ screenshot: XCUIScreenshot, _ name: String) {
+        let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)

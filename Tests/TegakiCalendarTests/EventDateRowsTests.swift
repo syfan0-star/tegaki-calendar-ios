@@ -12,7 +12,8 @@ import XCTest
 ///   row; narrow, the open editor (a calendar from its top); and the least scrolls are sent again once the editor has its
 ///   height (`EventDateScroll.settles`, `settleDelay`, docs/R1_6_1.md L14) and, while they settle, each time the open
 ///   editor's or the form's height changes, until another editor opens, the person scrolls or the window ends
-///   (`EventDateSettle`, `EventDateFormWatch.personScrolls`, L18);
+///   (`EventDateSettle`, `EventDateFormWatch.personScrolls`, L18), and only to its rows that are out of sight
+///   (`EventDateSight.missing`, L21);
 /// - the strikethrough (`EventDatePill.isStruck`, RD-2): the two buttons of 「終了」 while the end is not after the start;
 /// - what a button reads (`EventDatePill.label`, RD-5): the row's name and the shown text, nothing joining them;
 /// - what a button shows (`EventDatePill.dayText` / `timeText`, RD-14): the compact picker's text until 1.6 (DP-4);
@@ -234,6 +235,69 @@ final class EventDateRowsTests: XCTestCase {
         let soon = started.heightReported(.startDay, at: opened + 0.3)
         XCTAssertTrue(soon.sendsAgain(.startDay, open: .startDay, target: target, at: opened + 0.3 + EventDateSettle.window))
         XCTAssertFalse(soon.sendsAgain(.startDay, open: .startDay, target: target, at: opened + 0.3 + EventDateSettle.window + 0.01))
+    }
+
+    /// docs/R1_6_1.md L21: a settling scroll is sent only to its rows that are out of sight or not known
+    /// (`EventDateSight.missing`). None is while all are in sight: the iPhone's end day calendar with the rows around it
+    /// (the logged frames; the paper jumped for a send that had nothing to do). The iPad's 「Ende」 below the card after the
+    /// calendar's late growth (L18's numbers: 1021.5 to 1054 in a card that ends at 1018) is, without the tapped row, whose
+    /// send would replace it; and not any more once it was brought up. The send that follows the form's report waits until
+    /// the list's own layout pass is over (`EventDateScroll.reportDelay`), not as long as the one after it (`layoutDelay`).
+    func testASettlingScrollIsSentOnlyToRowsOutOfSight() {
+        let endDay: [EventDateRowID] = [.allDayRow, .endRow]
+        let phone = EventDateSight(visible: CGRect(x: 0, y: 132, width: 402, height: 708),
+                                   rows: [.startRow: CGRect(x: 36, y: 276.3, width: 330, height: 32.4),
+                                          .endRow: CGRect(x: 36, y: 338.7, width: 330, height: 32.3),
+                                          .picker(.endDay): CGRect(x: 36, y: 401, width: 330, height: 331),
+                                          .allDayRow: CGRect(x: 36, y: 762.8, width: 330, height: 20.4)])
+        XCTAssertEqual(phone.missing(endDay, open: .endDay), [])
+        XCTAssertEqual(phone.missing([.picker(.endDay)], open: .endDay), [])
+
+        // Above the visible area, cut by its upper edge, below it, cut by its lower edge, too near to it: that row alone.
+        for (id, top) in [(EventDateRowID.endRow, 90.0), (.endRow, 120), (.allDayRow, 850), (.allDayRow, 825), (.allDayRow, 814)] {
+            var moved = phone
+            moved.rows[id]?.origin.y = top
+            XCTAssertEqual(moved.missing(endDay, open: .endDay), [id], "\(id) at \(top)")
+        }
+        var other = phone
+        other.rows[.allDayRow] = nil
+        XCTAssertEqual(other.missing(endDay, open: .endDay), [.allDayRow], "a row that reported nothing")
+        other.rows[.endRow] = nil
+        XCTAssertEqual(other.missing(endDay, open: .endDay), endDay, "both, the tapped row last")
+        XCTAssertEqual(phone.missing([.picker(.repeatEnd)], open: .repeatEnd), [.picker(.repeatEnd)], "an editor that reported nothing")
+        other = phone
+        other.visible = nil
+        XCTAssertEqual(other.missing(endDay, open: .endDay), endDay, "the form reported nothing: all, as at the open")
+        XCTAssertEqual(EventDateSight().missing(endDay, open: .endDay), endDay)
+
+        // The least scroll leaves a row's cell at the edge, its content more than the margin inside it: that is in sight.
+        let startDay: [EventDateRowID] = [.endRow, .startRow]
+        var pad = EventDateSight(visible: CGRect(x: 222, y: 422, width: 580, height: 596),
+                                 rows: [.startRow: CGRect(x: 258, y: 553.5, width: 508, height: 32.5),
+                                        .picker(.startDay): CGRect(x: 258, y: 616, width: 508, height: 375.5),
+                                        .endRow: CGRect(x: 258, y: 1021.5, width: 508, height: 32.5)])
+        XCTAssertEqual(pad.missing(startDay, open: .startDay), [.endRow], "the row under a calendar that grew late (L18)")
+        pad.rows[.startRow]?.origin.y -= 51
+        pad.rows[.picker(.startDay)]?.origin.y -= 51
+        pad.rows[.endRow]?.origin.y -= 51
+        XCTAssertEqual(pad.missing(startDay, open: .startDay), [], "brought up")
+        XCTAssertGreaterThan(EventDateSight.margin, 0)
+        XCTAssertLessThan(EventDateSight.margin, 10, "less than a cell has around its content")
+
+        // A window too low for the two rows and the calendar between them: the tapped row alone counts, whether the row
+        // under the calendar has a cell or not, so the two do not push each other out at every send.
+        var low = pad
+        low.visible = CGRect(x: 222, y: 422, width: 580, height: 440)
+        XCTAssertEqual(low.missing(startDay, open: .startDay), [], "the tapped row is in sight")
+        low.rows[.endRow] = nil
+        XCTAssertEqual(low.missing(startDay, open: .startDay), [])
+        low.rows[.endRow] = pad.rows[.endRow]
+        low.rows[.startRow]?.origin.y = 400
+        XCTAssertEqual(low.missing(startDay, open: .startDay), [.startRow])
+
+        // The report came up to 13.8 ms before the list's layout pass; the send comes after it, and before `layoutDelay`.
+        XCTAssertGreaterThanOrEqual(EventDateScroll.reportDelay, 0.03)
+        XCTAssertLessThan(EventDateScroll.reportDelay, EventDateScroll.layoutDelay)
     }
 
     // MARK: - The strikethrough (§3.6, RD-2)

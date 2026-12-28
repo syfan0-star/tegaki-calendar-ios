@@ -54,6 +54,10 @@ struct ToolbarView: View {
     /// 1.1: the 「しまう」 button at the right end (expanded and peek, §2.2). Pressable while read only.
     var showsCollapseButton: Bool = false
     var onCollapse: () -> Void = {}
+    /// 1.7 (docs/R1_7_CONTRACT.md §3.12, 0q-18; the lead's L287 decision 2): 「貼る」 (`PasteMenuButton`) at the end of the
+    /// row and at the end of the column, after 「指でも書く」 behind a divider (nothing before it moves); nil (the default): no
+    /// 「貼る」, the bar of before. Declared before `eraserReturnsTo`, so a caller passes it right after `onCollapse:`.
+    var paste: PasteMenuButton? = nil
     /// 1.1: the ink the eraser returns to after it erased (§2.4); nil = no bracket in the hint.
     var eraserReturnsTo: CanvasTool? = nil
     /// 1.4.2 (docs/R1_4_2_CONTRACT.md §2.1, §3.5, 0f-36): the screen's pen colour panel; nil = none (1.4.1's dots). Declared
@@ -166,6 +170,11 @@ struct ToolbarView: View {
                 historyButtons
                 Divider().frame(height: 24)
                 fingerToggle
+                // 1.7 (§3.12, L287 decision 2): 「貼る」 at the end of the row.
+                if let paste {
+                    Divider().frame(height: 24)
+                    pasteButton(paste)
+                }
             }
             .padding(.leading, ToolbarLogic.Row.paddingLeading)
             .padding(.trailing, ToolbarLogic.Row.paddingTrailing)
@@ -249,6 +258,16 @@ struct ToolbarView: View {
                     }
                 }
             }
+    }
+
+    /// 1.7 (§3.12): 「貼る」 with the tool buttons' face (the mark over 「貼る」, 48 wide at least, 44 tall); the button itself
+    /// (`PasteMenuButton`) is the one VoiceOver element, 「貼る」, and opens the menu or refuses.
+    private func pasteButton(_ paste: PasteMenuButton) -> some View {
+        paste.withFace(
+            buttonFace(symbol: PasteMenuButton.symbol, label: PasteMenuButton.title)
+                .foregroundStyle(Color.primary)
+                .contentShape(Rectangle())
+        )
     }
 
     private var toolButtons: some View {
@@ -522,6 +541,11 @@ struct ToolbarView: View {
                 verticalHistoryButtons
                 Divider().frame(width: ToolbarLogic.Column.dividerLength)
                 verticalFingerToggle
+                // 1.7 (§3.12, L287 decision 2): 「貼る」 at the end of the column.
+                if let paste {
+                    Divider().frame(width: ToolbarLogic.Column.dividerLength)
+                    pasteButton(paste)
+                }
             }
             .frame(width: ToolbarLogic.Column.width)
             .padding(.top, ToolbarLogic.Row.paddingLeading)

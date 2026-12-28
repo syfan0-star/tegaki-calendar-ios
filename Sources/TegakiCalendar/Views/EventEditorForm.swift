@@ -12,6 +12,10 @@ enum EventFormError: Equatable, LocalizedError {
     case repeatTooLong
     /// 1.6 (§3.8 2): the repeat's end day is before the start's day. Shown under the 「繰り返し」 rows.
     case repeatEndBeforeStart
+    /// 1.7: a repeating event is to go to another account's calendar together with other changes; the calendar has to be
+    /// saved alone (`EventCalendarRule.Refusal.account` has the reason, `EventWriteError.calendarAlone` the same words).
+    /// Shown under the 「繰り返し」 rows, just above the calendar's.
+    case calendarAlone
 
     var errorDescription: String? {
         switch self {
@@ -20,12 +24,14 @@ enum EventFormError: Equatable, LocalizedError {
         case .endDayBeforeStart: return L.text("event.error.endDayBeforeStart")
         case .repeatTooLong: return L.text("event.error.repeatTooLong")
         case .repeatEndBeforeStart: return L.text("event.error.repeatEndBeforeStart")
+        case .calendarAlone: return L.text("event.error.calendarAlone")
         }
     }
 
     /// 1.6 (§3.8): the errors of the repeat rows, which the sheet shows under them (the others under the title or the dates).
+    /// 1.7: `.calendarAlone` too: it is about a repeating event.
     var isRepeatError: Bool {
-        self == .repeatTooLong || self == .repeatEndBeforeStart
+        self == .repeatTooLong || self == .repeatEndBeforeStart || self == .calendarAlone
     }
 }
 
@@ -110,6 +116,16 @@ struct EventEditorForm: Equatable {
     var repeatEndDay: DayKey?
     /// The count of 「回数」, kept in `repeatCounts` (`setRepeatCount`); 10 by default (0m-12).
     var repeatCount = EventEditorForm.defaultRepeatCount
+    /// 1.7: what the edit sheet opened with, as this form writes it (`openedForEdit`); nil for a new event and the view-only
+    /// sheet. `calendarMove` measures the save against it.
+    private(set) var opened: EventDraft?
+    /// 1.7: the calendars a repeating event goes to with its calendar alone changed (`openedForEdit`): another account's.
+    private(set) var calendarsAlone: Set<String> = []
+    /// 1.7: the calendar whose row the person came back to from the list, taken over by the sheet once it is in front again
+    /// (`EventEditorSheet.cameBackWithCalendar`); nil until another one was chosen. Nothing is written from it (`draft` gets
+    /// the calendar as its argument); being one of the form's values it ends the settling of an open date editor's scroll,
+    /// as every change of the person's does.
+    var calendarSeen: String?
 
     static let defaultStartMinute = 9 * 60
     static let defaultEndMinute = 10 * 60
@@ -183,7 +199,15 @@ struct EventEditorForm: Equatable {
 
     /// Form → draft with validation (web `inputFromForm`). The title and location are trimmed, the
     /// notes lose their trailing whitespace. The all-day end is the exclusive next midnight.
+    /// 1.7: when the calendar alone changes nothing of the form is written, so nothing of it is checked: an event without
+    /// a title, or one that ends when it begins, made elsewhere, can be moved as it is.
     func draft(calendarId: String, calendar override: Calendar? = nil) -> Result<EventDraft, EventFormError> {
+        let move = calendarMove(to: calendarId)
+        if move == .only {
+            var draft = fields(calendarId: calendarId)
+            draft.calendarMove = move
+            return .success(draft)
+        }
         let calendar = override ?? self.calendar
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmedTitle.isEmpty { return .failure(.emptyTitle) }
@@ -204,6 +228,7 @@ struct EventEditorForm: Equatable {
            let error = EventRepeat.check(choice, start: start, end: end, allDay: allDay, calendar: calendar) {
             return .failure(error)
         }
+        if move == .withOthers, calendarsAlone.contains(calendarId) { return .failure(.calendarAlone) }
         var draft = EventDraft(
             title: trimmedTitle,
             allDay: allDay,
@@ -215,7 +240,43 @@ struct EventEditorForm: Equatable {
         )
         draft.repeatNow = repeatNow
         draft.repeatEdit = edit
+        draft.calendarMove = move
         return .success(draft)
+    }
+
+    // MARK: The calendar of an event that is there (1.7)
+
+    /// The edit sheet opened an event of the calendar `calendarId`: its fields as they are now are what a save is measured
+    /// against. Without this the calendar is never changed (a new event is created in it). `alone`: for a repeating event,
+    /// the calendars it cannot go to together with other changes (`EventCalendarRule.otherAccounts`).
+    mutating func openedForEdit(calendarId: String, alone: Set<String> = []) {
+        opened = fields(calendarId: calendarId)
+        calendarsAlone = alone
+    }
+
+    /// What a save with the calendar `calendarId` does to the event's calendar: nothing when it is the one it opened with;
+    /// `.only` when every field is as the form had it at the opening, else `.withOthers`. Both sides went through this form,
+    /// so what the form tidies by itself (white space, the end of the notes, the seconds of a time) is no change: written
+    /// back with the calendar, it would tear a series in two (`EventCalendarRule`).
+    func calendarMove(to calendarId: String) -> EventCalendarMove {
+        guard let opened, opened.calendarId != calendarId else { return .keep }
+        return fields(calendarId: opened.calendarId) == opened ? .only : .withOthers
+    }
+
+    /// The form's values as `draft` writes them, without its checks.
+    private func fields(calendarId: String) -> EventDraft {
+        var fields = EventDraft(
+            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+            allDay: allDay,
+            start: start,
+            end: end,
+            calendarId: calendarId,
+            location: location.trimmingCharacters(in: .whitespacesAndNewlines),
+            notes: Self.trimmingTrailingWhitespace(notes)
+        )
+        fields.repeatNow = repeatNow
+        fields.repeatEdit = repeatEdit
+        return fields
     }
 
     // MARK: Repeat (1.6, docs/R1_6_CONTRACT.md §3.1 2, §3.7, §3.8)
