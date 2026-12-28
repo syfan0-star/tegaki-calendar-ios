@@ -7187,3 +7187,25 @@ GLOSSARY §14 の 7・10・11・13・17 と「済み」の札の決め、SUPPORT
 | es | Guardado. “%@” no se muestra, así que el evento no aparecerá en las páginas. | 保存しました。「%@」は表示されていないので、予定はページに出ません。 | ○ |
 | it | Salvato. “%@” non è mostrato, quindi l’evento non apparirà nelle pagine. | 保存しました。「%@」は表示されていないので、予定はページに出ません。 | ○ |
 | pt-BR | Salvo. “%@” não é exibido, então o evento não aparecerá nas páginas. | 保存しました。「%@」は表示されていないので、予定はページに出ません。 | ○ |
+
+### 31.19 書こうとして止められた時の先頭の文（1 組、2026-12-28、枝 `r18-v`）
+
+契約 0r-117。2026-12-27 のレビュー（[REVIEWS.md](../REVIEWS.md) の 2）を受けて、試用できる人には「無料」を先に言います。前の形（`paywall.blockedLead` に `paywall.blockedTrial` を続けた 2 文）の代わりで、`paywall.blockedTrial` の組は消しました。試用の対象外の人の文（`paywall.blockedLead`）は同じです。
+
+> **元を見ない逆翻訳はまだです。** 下の訳し戻しと判定は、訳を書いた同じ役の物です。母語の人の確認でもありません。**文は本人の承認をまだいただいていません**（確認ページで伺います）。
+
+**`paywall.blockedTrialFirst.other`**（`Views/PaywallSheet.swift`。`.one` は 1 日の形で、試用が 14 日の今は出ない）
+
+- ja: 最初の %@ 日間は無料です。お試しを始めると、書く・消す・予定を作ることができます。
+
+| 言語 | 訳 | 訳し戻し（訳を書いた役） | 判定 |
+| --- | --- | --- | --- |
+| en | The first %@ days are free. Start the free trial to write, erase or create events. | 最初の %@ 日間は無料です。書く・消す・予定を作るには、無料の試用を始めてください。 | ○ |
+| zh-Hans | 前 %@ 天免费。开始免费试用后，即可书写、擦除或创建日程。 | 最初の %@ 日間は無料。無料の試用を始めると、書く・消す・予定を作ることができます。 | ○ |
+| zh-Hant | 前 %@ 天免費。開始免費試用後，即可書寫、擦除或製作行程。 | 同じ | ○ |
+| ko | 처음 %@일은 무료예요. 무료 체험을 시작하면 쓰기, 지우기, 일정 만들기를 할 수 있어요. | 最初の %@ 日は無料です。無料体験を始めると、書く・消す・予定作りができます。 | ○ |
+| fr | Les %@ premiers jours sont gratuits. Commencez l’essai gratuit pour écrire, effacer ou créer des évènements. | 最初の %@ 日間は無料です。書く・消す・予定を作るには、無料の試用を始めてください。 | ○ |
+| de | Die ersten %@ Tage sind kostenlos. Starten Sie die kostenlose Testphase, um zu schreiben, zu radieren und Termine zu erstellen. | 最初の %@ 日間は無料です。書く・消す・予定を作るには、無料の試用期間を始めてください。 | ○ |
+| es | Los primeros %@ días son gratis. Inicie la prueba gratuita para escribir, borrar o crear eventos. | 最初の %@ 日間は無料です。書く・消す・予定を作るには、無料の試用を始めてください。 | ○ |
+| it | I primi %@ giorni sono gratis. Inizi la prova gratuita per scrivere, cancellare o creare eventi. | 最初の %@ 日間は無料です。書く・消す・予定を作るには、無料の試用を始めてください。 | ○ |
+| pt-BR | Os primeiros %@ dias são grátis. Comece o teste grátis para escrever, apagar ou criar eventos. | 最初の %@ 日間は無料です。書く・消す・予定を作るには、無料の試用を始めてください。 | ○ |
