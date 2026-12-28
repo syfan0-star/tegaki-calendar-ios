@@ -4365,3 +4365,136 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # 110 s, two runs on 27.2 and two on 27.3, all with the same 135 lines). No new job.
       # build.yml: 334,444 -> 334,632 B.
 ```
+
+## N300 · top level (before `on.push.branches-ignore`) · next step - (no job) · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §6.1, §6.4): the same for r18-duo* (duo.yml runs them; 1.8 dispatches duo.yml on
+      # r18's commit at D1c and V instead of pushing a branch).
+```
+
+## N301 · job build-and-test · next step "Checkout" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §6.1): r18-quick, r18-q-<name> and the work branches r18-w-<name> (r18-w-d0, the role
+      # branches and r18-w-all) the same way (QUICK and the if: of ui-tests, l10n-shots, blank-paper, span-shots-app,
+      # span-shots-my and fixed-rows-shots; by their prefixes with the hyphen, never 'r18' alone, so r18-alt-<name> and
+      # r18-plan run every job; no r1x term before it meets an 'r18-' name, nor an r18 term an 'r17-' or 'r161-' one);
+      # the older names stay. The mutation branches r18-q-m1-<group> of §5.7 are quick-lane branches too (MUTATIONS is
+      # r18-q-m1 alone). r18-plan is never pushed by itself (§6.1's table).
+```
+
+## N302 · job build-and-test · next step "Checkout" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §5.7, §6.1): r18-q-m1 the same way (exactly that name; r18-q-m1-<group> is not a
+      # mutation branch here: it runs the quick lane's classes only).
+```
+
+## N303 · job build-and-test · two places: steps "Run KitChecks (macOS)" and "Test TegakiKit (macOS)", their `continue-on-error` `|| startsWith(github.ref_name, 'r18-q-m1')` · new in 1.8 D0 (D1c's mutation branches)
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §5.7): N250's continue-on-error on r18-q-m1 and r18-q-m1-<group> too: a Kit mutation
+      # (KitChecks or a Kit test red) must not stop the job before the app's classes of the same group are read. Every
+      # other name, r18 among them, still stops there. Not in §6.1's table (reported to the lead).
+```
+
+## N304 · job build-and-test · next step "1.7 tests frozen (1.8)" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §5.1, §6.1): the test files that 1.7 added (git diff --name-status <1.6.1's verified
+      # commit> <1.7's> -- Tests TegakiKit/Tests TegakiKit/Sources/KitChecks, without TegakiKit/Tests/Fixtures, which
+      # FIXTURES_1_7 holds, and without KitChecks/main.swift, which every version adds a section to) are the bytes of
+      # 1.7's tests, so 1.8's relief never passes by weakening 1.7's items: a test of the table that fails is answered in
+      # the code, and a test found wrong stops the work and the contract is changed first (§5.1). Each row is made from
+      # the blob with M7D_CONTRACT §5.5's printf line, LC_ALL=C order of the paths, by a tool, never by hand. A file 1.7
+      # changed that is a row of an older table is not put here: that table's row is made again (the tool names it).
+      # The older tables stay.
+      # Until 1.7's V the table is provisional: it is of 1.7's code before its last fixes. In S0 it is made again from 1.7's
+      # verified commit, and with it the older tables' rows, tools/l10n/ja-baseline-ref-1.8.txt and KitChecks' threshold
+      # (N278). The two rows of TESTS_1_6_1 that 1.7 changed (EventDateRowsTests, EventDateWiringTests) are made again in
+      # 1.7's own D0, never here: the tool stops when 1.7's commit has no TESTS_1_6_1.sha256.
+```
+
+## N305 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §5.4, §6.1): the quick lane (r18-quick, r18-q-*, r18-w-*) also runs the app's new unit
+      # test classes of 1.8, each by its whole name.
+      # Named before every one of them is on the branch: a class not there yet is not found and not run. The
+      # Kit's new classes run with the Kit's own tests, not here. The line of the mutation branch names the contract's §5.7
+      # too. The 57 names:
+      # AllDayInkCanvasTests, BandBarSpokenTests, BandBarsPlaceTests, BandInkFrameTests, BandInkPDFTests,
+      # BandInkPathsTests, BandInkSessionTests, BandInkWiringTests, BandRestoreBookTests, BandRestorePathsTests,
+      # BandRestoreTests, CardChromeTests, CardHeadingsTests, CardHostedFormTests, CardInDarkTests, CardInkPageTests,
+      # CardItemsTests, CardLookTests, CardMarginCanvasTests, CardOtherPagesTests, CardPlaceTests,
+      # CardScrollViewTests, DayAccessibilityTests, DayCardModelTests, EventCardFactsTests, EventCardKeysTests,
+      # EventCardModelTests, FlipCardHostTests, FlipCardTreeTests, FlipPrebuildTests, HeaderSwipeUpTests,
+      # MapPlaceWordsTests, PencilRecencyTests, ReliefBounceTests, ReliefCardGlueTests, ReliefDayIndexTests,
+      # ReliefDefaultPixelsDeskTests, ReliefDefaultPixelsTests, ReliefHeadingTests, ReliefHeldFlipTests,
+      # ReliefHitTests, ReliefLiftTests, ReliefPaperTests, ReliefScenarioTests, ReliefSettingsTests, ReliefShotsTests,
+      # ReliefSinkTests, ReliefTapTests, ReliefTipTests, ReliefWiringTests, ReliefWordsTests, ScreenUndoCanvasTests,
+      # ScreenUndoLineTests, SlabTurnTests, SurfaceUndoOrderTests, WritingHoldTests and YearSummaryTests.
+```
+
+## N306 · job build-and-test · next step "Zip the simulator app (1.8)" and "Upload simulator app (1.8)" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §6.1, gate 4 of §8.1): N236's two steps, renamed for 1.8: on r18 only (not the quick
+      # lane, the mutation branches, r18-alt-* nor r18-plan), the zip TegakiCalendar-sim-1.8.zip, the notice's title and
+      # the artifact tegaki-sim-app-1.8 (kept 3 days). Only r18's build.yml changes: r17's own build.yml keeps "Zip the
+      # simulator app (1.7)" on r17, so a run of r17 (should 1.7 come back from review) still uploads its zip.
+```
+
+## N307 · job compat-v1-0 · next step "Checkout" · new in 1.8 D0
+
+```text
+    # 1.8 (docs/R1_8_CONTRACT.md §6.1) the same way: not on r18-quick, r18-q-* (r18-q-m1-<group> included) and r18-w-*, but
+    # on r18-q-m1.
+```
+
+## N308 · job l10n-shots · next step "Repeat sheet shots (1.6)" and "Upload the repeat sheet shots (1.6)" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §6.1, §6.5, gate 4 of §8.1): N237's two steps run on r18 too (names, photos, artifact
+      # and limits unchanged): the 12 repeat sheet photos must not change (no --screenshot-relief: 1.7's drawing). Not on
+      # the quick lane, the mutation branches, r18-alt-* nor r18-plan.
+```
+
+## N309 · job l10n-shots · next step "Date rows shots (1.6.1)" and "Upload the date rows shots (1.6.1)" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §6.1, §6.5, gate 4 of §8.1): N238's two steps run on r18 too: the 28 date rows photos
+      # must not change. Not on the quick lane, the mutation branches, r18-alt-* nor r18-plan.
+```
+
+## N310 · job fixed-rows-shots · next step "Date rows UI on an iPad (1.6.1)" and "Upload the date rows UI tests' log on the iPad (1.6.1)" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §5.6, §6.1): N239's two steps run on r18 too, so that 1.8's full runs pass the iPad's 5
+      # date rows UI tests and keep their log as 1.7's did (§5.6's column of 1.7's V; §6.1's table does not name these two
+      # steps, which was reported to the lead). Not on the quick lane, the mutation branches, r18-alt-* nor r18-plan.
+```
+
+## N311 · job l10n-shots · next step "Item shots (1.7)" and "Upload the item shots (1.7)" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §6.1, §6.5, gate 4 of §8.1): N247's two steps run on r18 too (tools/ci/item-shots.sh, the
+      # artifact item-screenshots and the limits unchanged): 1.7's 42 photos must not change. Not on the quick lane, the
+      # mutation branches, r18-alt-* nor r18-plan.
+```
+
+## N312 · job fixed-rows-shots · next step "Items UI on an iPad (1.7)" and "Upload the items UI tests' log on the iPad (1.7)" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §5.6, §6.1): N248's two steps run on r18 too, so that 1.8's full runs pass 1.7's items UI
+      # tests on the iPad and keep their log (§5.6's column of 1.7's V; §6.1's table does not name these two steps, which
+      # was reported to the lead). Not on the quick lane, the mutation branches, r18-alt-* nor r18-plan.
+```
+
+## N313 · job span-shots-app · next step "Language photos (iPhone 17; …, r161, r17 and r18 only)" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §6.1, gate 4 of §8.1): on r18 too (the step's if:, name and summary heading), so that
+      # D0's, D1's and V's full runs take language 60, as 1.7's did.
+```
