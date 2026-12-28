@@ -4604,6 +4604,6 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
 
 ```text
       # 1.8 D1 (docs/R1_8_CONTRACT.md §5.4, §18.11): the quick lane also runs the test classes of part F:
-      # CardWayBackTests (F1), HeaderSyncPlaceTests (F5), InkStaysTests (F6). InkStaysUITests needs no step: the job
+      # CardWayBackTests (F1), HeaderSyncPlaceTests (F5), InkStaysTests (F6), and of S0: HiddenCalendarTests. InkStaysUITests needs no step: the job
       # ui-tests runs every UI test class on the iPhone, and its lines begin with "relief UI:" (N316).
 ```
