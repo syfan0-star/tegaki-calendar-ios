@@ -43,8 +43,10 @@ final class FlipPrebuildTests: XCTestCase {
         XCTAssertEqual(controller.facesMade, 1)
     }
 
+    /// The second touch counts by its own time, however late it is handled (the clock is past the wait by then, RF-44).
     func testADoubleTapDropsWhatWasBuilt() {
         let controller = FlipCardController()
+        controller.uptime = { 5.45 }
         controller.prepare(.day(day, pressed: "a"), liftedAt: 5)
         controller.touchBegan(at: 5.2)
         controller.open(ReliefCardOpening(subject: .day(day, pressed: "a"), source: .slab, from: nil))

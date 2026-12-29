@@ -92,6 +92,20 @@ final class ReliefTapTests: XCTestCase {
         XCTAssertEqual(PencilRecencyBook.tapSlop, 10)
     }
 
+    /// A tap that opens a card takes its dot off the paper; a quiet one keeps it; the rest is the screen's and the items' to answer (RF-2, RF-34).
+    func testWhichTapsLeaveThePage() {
+        let d20 = DayKey(year: 2026, month: 10, day: 20)
+        for target: ReliefTarget in [.event("e"), .daySlab(d20, pressed: nil), .daySlab(d20, pressed: "e")] {
+            XCTAssertTrue(target.opensCard, "\(target)")
+            XCTAssertEqual(ReliefTap.leavesPage(target), true, "\(target)")
+        }
+        XCTAssertEqual(ReliefTap.leavesPage(.quiet), false)
+        for target: ReliefTarget in [.item("i"), .dateLabel(d20), .paper] {
+            XCTAssertFalse(target.opensCard, "\(target)")
+            XCTAssertNil(ReliefTap.leavesPage(target), "\(target)")
+        }
+    }
+
     /// 「指でも書く」: 「い」, a dakuten, a full stop. A dot that comes down less than 1.0 s after a finger's line — a short one, or one too long
     /// for UIKit's tap — is part of the writing: no card, and the dot stays; the dot itself starts the second again. A scroll of two
     /// fingers and a cancelled touch are no lines, and a finger that does not write opens as ever.
