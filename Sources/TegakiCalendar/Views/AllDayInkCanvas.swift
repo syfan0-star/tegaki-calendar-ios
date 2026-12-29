@@ -45,13 +45,14 @@ struct BandInkFrame: Equatable {
     /// The content reaches the lowest line whatever the zoom is (K-4: the lines are lu, so zoomed in they lie lower in points than
     /// the row's most): it never makes the band taller, it can only be scrolled to.
     ///
-    /// `before` is the row as it was last drawn, `under` what stands between the band and the paper (the old handwriting's row): see
-    /// `settledRow`.
-    init(kind: PageKind, laneCount: Int, zoom: CGFloat, laneZoom: CGFloat?, pageHeight: CGFloat, inkBottom: CGFloat?, before: CGFloat? = nil, under: CGFloat = 0) {
+    /// `before` is the row as it was last drawn, `under` what stands between the band and the paper (the old handwriting's row),
+    /// `headingPlay` by how much the heading above may get lower (`headingPlay(relief:joined:)`): see `settledRow`.
+    init(kind: PageKind, laneCount: Int, zoom: CGFloat, laneZoom: CGFloat?, pageHeight: CGFloat, inkBottom: CGFloat?, before: CGFloat? = nil, under: CGFloat = 0,
+         headingPlay: CGFloat = 0) {
         let z = zoom.isFinite && zoom > 0 ? zoom : 1
         var metrics = BandInkLayout.metrics(kind: kind, laneCount: laneCount, zoom: laneZoom ?? zoom, pageHeight: pageHeight, inkBottomLu: inkBottom)
         if let before, before > metrics.writable {
-            let row = Self.settledRow(metrics, before: before, pageHeight: pageHeight, under: under) { ratio in
+            let row = Self.settledRow(metrics, before: before, pageHeight: pageHeight, under: under, headingPlay: headingPlay) { ratio in
                 BandInkLayout.metrics(kind: kind, laneCount: laneCount, zoom: (laneZoom ?? zoom) * ratio, pageHeight: pageHeight, inkBottomLu: inkBottom).writable
             }
             let content = metrics.bars.contentHeight + row, visible = Self.capped(content, pageHeight)
@@ -70,17 +71,25 @@ struct BandInkFrame: Equatable {
     /// The row on its way down from `before`. A taller row leaves the paper less height, and at the overview the paper's zoom goes
     /// with it: the lines lie higher in points, so a line near the edge of a step would make the row low again, the paper larger,
     /// the row tall again, and so on without end (and what is written meanwhile is lost). So the row gets lower only as far as the
-    /// lines also fit at the zoom the paper has with the lower row (`rowAt`: the row at so many times the zoom of now).
-    private static func settledRow(_ low: BandInkLayout.Metrics, before: CGFloat, pageHeight: CGFloat, under: CGFloat, rowAt: (CGFloat) -> CGFloat) -> CGFloat {
+    /// lines also fit at the zoom the paper has with the lower row (`rowAt`: the row at so many times the zoom of now) and with the
+    /// heading at its lowest: the larger zoom may make the heading lower too, and that much more is the paper's (0r-127).
+    private static func settledRow(
+        _ low: BandInkLayout.Metrics, before: CGFloat, pageHeight: CGFloat, under: CGFloat, headingPlay: CGFloat, rowAt: (CGFloat) -> CGFloat
+    ) -> CGFloat {
         func paper(_ row: CGFloat) -> CGFloat { max(1, pageHeight - under - capped(low.bars.contentHeight + row, pageHeight)) }
         var row = low.writable
         while row < before {
-            let need = rowAt(paper(row) / paper(before) * 1.002) // and a hair, so that no rounding decides
+            let need = rowAt((paper(row) + headingPlay) / paper(before) * 1.002) // and a hair, so that no rounding decides
             if need <= row { break }
             row = min(before, need)
         }
         return row
     }
+
+    /// By how much (pt) the heading above the band may get lower as the zoom grows: nothing where it has one height at every zoom (0r-119:
+    /// the joined pages and the relief). One page without the relief keeps 1.7's heading, whose day block wraps in a narrow column: 52 pt, or
+    /// 59 to 89 in ja near a holiday.
+    static func headingPlay(relief: Bool, joined: Bool) -> CGFloat { relief || joined ? 0 : 48 }
 
     /// The band's cap (as `BandInkLayout.metrics` has it).
     private static func capped(_ content: CGFloat, _ pageHeight: CGFloat) -> CGFloat {

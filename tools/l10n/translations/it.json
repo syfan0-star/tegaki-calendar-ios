@@ -95,7 +95,7 @@
     },
     "band.restore.none": {
       "jaSha1": "073695f76d",
-      "text": "In questa pagina non c’è nessuna vecchia scrittura a mano dell’area “Tutto il giorno”."
+      "text": "Nell’area “Tutto il giorno” di questa pagina non ci sono scritte a mano precedenti."
     },
     "band.restore.otherDevice": {
       "jaSha1": "0cff96a1c8",
@@ -487,7 +487,7 @@
     },
     "event.calendarHiddenNote": {
       "jaSha1": "9ef66b0e9e",
-      "text": "Questo calendario non è mostrato, quindi l’evento non apparirà nelle pagine. Può mostrarlo in Impostazioni > Calendari da mostrare."
+      "text": "Questo calendario non è mostrato, quindi l’evento non apparirà nelle pagine. Può mostrare il calendario in Impostazioni > Calendari da mostrare."
     },
     "event.calendarReadOnlyNote": {
       "jaSha1": "eb0c4e3fe3",
@@ -1555,11 +1555,11 @@
     },
     "paywall.blockedTrialFirst.one": {
       "jaSha1": "2558762899",
-      "text": "Il primo giorno (%@) è gratis. Inizi la prova gratuita per scrivere, cancellare o creare eventi."
+      "text": "Il primo giorno (%@) è gratis. Inizi la prova gratuita per scrivere a mano, cancellare ciò che ha scritto e creare eventi."
     },
     "paywall.blockedTrialFirst.other": {
       "jaSha1": "2558762899",
-      "text": "I primi %@ giorni sono gratis. Inizi la prova gratuita per scrivere, cancellare o creare eventi."
+      "text": "I primi %@ giorni sono gratis. Inizi la prova gratuita per scrivere a mano, cancellare ciò che ha scritto e creare eventi."
     },
     "paywall.cta.buy": {
       "jaSha1": "363f4becb9",
@@ -1743,7 +1743,7 @@
     },
     "relief.tip.pull": {
       "jaSha1": "bc5b317337",
-      "text": "Tenga il dito fermo un attimo, poi tiri verso l’alto: la tessera si gira."
+      "text": "Tenga il dito fermo un attimo, poi lo trascini verso l’alto: la tessera si gira."
     },
     "relief.title": {
       "jaSha1": "412a2d5b16",

@@ -487,7 +487,7 @@
     },
     "event.calendarHiddenNote": {
       "jaSha1": "9ef66b0e9e",
-      "text": "Dieser Kalender wird nicht angezeigt, daher erscheint der Termin nicht auf den Seiten. Sie können ihn unter „Einstellungen“ > „Angezeigte Kalender“ einblenden."
+      "text": "Dieser Kalender wird nicht angezeigt, daher erscheint der Termin nicht auf den Seiten. Sie können den Kalender unter „Einstellungen“ > „Angezeigte Kalender“ einblenden."
     },
     "event.calendarReadOnlyNote": {
       "jaSha1": "eb0c4e3fe3",

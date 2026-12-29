@@ -79,6 +79,54 @@ final class ToolbarFitTests: XCTestCase {
         }
     }
 
+    // MARK: 1.8, 「貼る」 next to 「予定」 (0r-123)
+
+    /// The six buttons before the colours on the bars the whole row does not fit. What 1.7 showed there stays in sight: an
+    /// iPhone's first colour, the upright 11-inch iPad's ↶ (「動かす」 counted: its 48 and 4 before it), and the 13-inch's
+    /// 「指でも書く」 in Japanese. The test above counts the five tools of 1.1 and did not see 「貼る」 come between.
+    func testTheColoursAndUndoStayInSightWithPasteNextToTheTools() {
+        let gap = 2 * Row.groupSpacing + 1
+        let shown = { (screen: CGFloat, move: Bool) -> CGFloat in
+            screen - 2 * ToolbarLogic.sidePadding
+                - (1 + Row.collapseLeading + (move ? 2 : 1) * Row.buttonMinWidth + Row.collapseTrailing)
+        }
+        func colours(_ row: CGFloat) -> CGFloat { Row.paddingLeading + 6 * Row.toolWidth(rowWidth: row, buttons: 6) + gap }
+        // Every bar the whole row does not fit (0r-128): the colours start where 1.7's five tools ended.
+        let iPhones: [CGFloat] = [375, 390, 393, 402, 414, 420, 428, 430, 440], iPads: [CGFloat] = [744, 820, 834, 1024, 1032]
+        for row in iPhones.map({ shown($0, false) }) + iPads.map({ shown($0, true) }) + [296] { // 296: the iPhone Duo's outer screen
+            XCTAssertEqual(colours(row), Row.paddingLeading + 5 * Row.buttonMinWidth + gap, "\(row): 1.7's place")
+        }
+        for screen in iPhones.dropFirst() {
+            let row = shown(screen, false)
+            XCTAssertLessThanOrEqual(colours(row) + (Row.swatchWidth + 32) / 2, row - Row.fadeWidth + 3, "\(screen): the first colour's ring") // 390: as 1.7
+        }
+        let undo = 6 * Row.swatchWidth + gap + 3 * Row.widthButtonMinWidth + gap
+        for screen: CGFloat in [820, 834] {
+            let eleven = shown(screen, true)
+            XCTAssertLessThanOrEqual(colours(eleven) + undo + 31, eleven - Row.fadeWidth + 3, "\(screen): ↶")
+        }
+        for screen: CGFloat in [1024, 1032] {
+            let row = shown(screen, true)
+            let text = colours(row) + undo + 2 * Row.historyButtonWidth + gap + 35.5
+            XCTAssertLessThanOrEqual(text + width(L.text(fingerKey, in: .ja), size: 13), row - Row.fadeWidth, "\(screen): 指でも書く")
+        }
+    }
+
+    /// 48 where the whole row fits, without 「貼る」, and before the row is laid out; 40 on the other bars. A name keeps its room: the frame of 38 (every other language) and the Japanese names fit a button of 40.
+    func testToolsPackOnlyWhereTheRowDoesNotFit() {
+        for row: CGFloat in [290, 296, 307, 308, 317, 355, 611, 701, 899, 949] {
+            XCTAssertEqual(Row.toolWidth(rowWidth: row, buttons: 6), 40, "\(row)")
+            XCTAssertEqual(Row.toolWidth(rowWidth: row, buttons: 5), 48, "\(row), no 「貼る」")
+        }
+        for row: CGFloat in [0, 950, 1061] { XCTAssertEqual(Row.toolWidth(rowWidth: row, buttons: 6), 48, "\(row)") }
+        XCTAssertEqual(Row.labelInset(buttonWidth: 48), Row.labelInset)
+        for language in UILanguage.allCases {
+            for key in toolKeys + ["toolbar.paste"] {
+                XCTAssertLessThanOrEqual(labelWidth(key, language) + 2 * Row.labelInset(buttonWidth: 40), 40, "\(language.rawValue) \(key)")
+            }
+        }
+    }
+
     // MARK: F-13
 
     /// 「指でも書く」 (13 pt, one line, never shrinks) ends before the fade at the right end of the 13-inch iPad's upright
@@ -229,5 +277,52 @@ final class ToolbarFitTests: XCTestCase {
             }
         }
         XCTAssertEqual(over, [], "the three words of the lasso's menu must be at most 220 pt together")
+    }
+
+    // MARK: 1.8: the row with 「貼る」
+
+    /// 1.8 (0r-123, 0r-128), the wiring: on a bar the row does not fit, the row with 「貼る」 is as long as 1.7's row without it (six buttons of
+    /// 40 for five of 48), so the colours and all after them stand where 1.7 had them; on a bar that holds the whole row it is 48 longer.
+    func testTheRowWithPasteIsNoLongerWhereItDoesNotFit() throws {
+        func bar(_ paste: PasteMenuButton?) -> ToolbarView {
+            ToolbarView(tool: .constant(.ink(ToolbarPalette.defaultPen)), allowFinger: .constant(false), onUndo: {}, onRedo: {},
+                        showsCollapseButton: true, paste: paste)
+        }
+        let paste = PasteMenuButton(press: { .menu }, onRefused: { _ in }, onChoose: { _ in }, menuShown: .constant(false))
+        for (screen, more) in [(CGFloat(393), CGFloat(0)), (402, 0), (820, 0), (1032, 0), (1194, 48)] {
+            let size = CGSize(width: screen - 2 * ToolbarLogic.sidePadding, height: ToolbarLogic.barHeight)
+            let with = try XCTUnwrap(rowLength(bar(paste), size: size), "\(screen): the row's scroll view")
+            let without = try XCTUnwrap(rowLength(bar(nil), size: size), "\(screen): the row's scroll view")
+            XCTAssertEqual(with - without, more, accuracy: 0.5, "\(screen)")
+        }
+    }
+
+    /// `view` laid out at `size` in a hosting controller in a window of the test host's scene (PaperSpanTests' way): the
+    /// length of the row in the bar's scroll view.
+    private func rowLength(_ view: ToolbarView, size: CGSize) throws -> CGFloat? {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the unit tests run inside the app: its window scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(origin: .zero, size: size)
+        let host = UIHostingController(rootView: view.frame(width: size.width, height: size.height, alignment: .topLeading)
+            .ignoresSafeArea())
+        host.safeAreaRegions = []
+        window.rootViewController = host
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        host.view.frame = window.bounds
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        host.view.layoutIfNeeded()
+        var views: [UIView] = [host.view]
+        while let next = views.popLast() {
+            if let scroll = next as? UIScrollView { return scroll.contentSize.width }
+            views.append(contentsOf: next.subviews)
+        }
+        return nil
     }
 }

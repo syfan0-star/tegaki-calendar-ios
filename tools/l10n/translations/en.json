@@ -111,7 +111,7 @@
     },
     "band.restore.row": {
       "jaSha1": "b6e3447005",
-      "text": "Handwriting you wrote here earlier (restore)"
+      "text": "Restore handwriting you wrote here earlier"
     },
     "card.alarm.after": {
       "jaSha1": "7b8eb8693b",
@@ -359,7 +359,7 @@
     },
     "demo.card.memo": {
       "jaSha1": "e5ca819f98",
-      "text": "■ What to bring\n- Pens and the handout\n- Last year’s photos\n\n■ Plan\n10:00 Welcome\n10:15 Look back at last year. Everyone names one thing that went well and one thing to change.\n10:45 Share out this year’s jobs\n\n■ To decide\n- The date and the meeting time\n- How many lunches\n- Where to go if it rains\n\n■ Afterwards\nReturn the hall key and send the photos to everyone. The next meeting is in the first week of next month."
+      "text": "■ What to bring\n- Pens and the handout\n- Last year’s photos\n\n■ Plan\n10:00 Welcome\n10:15 Look back at last year. Everyone names one thing that went well and one thing to change.\n10:45 Divide up this year’s jobs\n\n■ To decide\n- The date and the meeting time\n- How many lunches\n- Where to go if it rains\n\n■ Afterwards\nReturn the hall key and send the photos to everyone. The next meeting is in the first week of next month."
     },
     "demo.card.place": {
       "jaSha1": "0f8a919466",
@@ -487,7 +487,7 @@
     },
     "event.calendarHiddenNote": {
       "jaSha1": "9ef66b0e9e",
-      "text": "This calendar is not shown, so the event will not appear on the pages. You can show it in Settings > Calendars to Show."
+      "text": "This calendar is not shown, so the event will not appear on the pages. You can show the calendar in Settings > Calendars to Show."
     },
     "event.calendarReadOnlyNote": {
       "jaSha1": "eb0c4e3fe3",
@@ -1555,11 +1555,11 @@
     },
     "paywall.blockedTrialFirst.one": {
       "jaSha1": "2558762899",
-      "text": "The first %@ day is free. Start the free trial to write, erase or create events."
+      "text": "The first %@ day is free. Start the free trial to write by hand, use the eraser and create events."
     },
     "paywall.blockedTrialFirst.other": {
       "jaSha1": "2558762899",
-      "text": "The first %@ days are free. Start the free trial to write, erase or create events."
+      "text": "The first %@ days are free. Start the free trial to write by hand, use the eraser and create events."
     },
     "paywall.cta.buy": {
       "jaSha1": "363f4becb9",
@@ -1723,7 +1723,7 @@
     },
     "relief.bandRestore.text": {
       "jaSha1": "116f4b6017",
-      "text": "Handwriting you made in the all-day area with an older version is now near 0:00 on the week or day page. Open that page, and a row in the all-day area offers to restore it. Update your other device to 1.8 before you tap it: on a device with 1.7 or earlier, the handwriting disappears from its old place and is not shown in the all-day area either (it is not deleted)."
+      "text": "Handwriting you wrote in the all-day area with an older version is now near 0:00 on the week or day page. Open that page, and a row in the all-day area offers to restore it. Before you tap that row, update your other device to 1.8: on a device with 1.7 or earlier, the handwriting disappears from its old place and is not shown in the all-day area either (it is not deleted)."
     },
     "relief.bandRestore.title": {
       "jaSha1": "110757d123",
@@ -1731,7 +1731,7 @@
     },
     "relief.footer": {
       "jaSha1": "3d1829ab4f",
-      "text": "When this is on, days with events or handwriting, and the events on week and day pages, look like raised tiles, in calmer colors. When it is off, the paper goes back to the flat look and the colors it had before. Tapping a day or an event opens its contents either way. This setting is for this device only."
+      "text": "When this is on, days with events or handwriting, and the events on week and day pages, look like raised tiles, in calmer colors. When it is off, the paper goes back to the flat look and the colors it had before. Either way, tapping a day or an event opens its card. This setting is for this device only."
     },
     "relief.header": {
       "jaSha1": "a469243621",

@@ -1,6 +1,6 @@
 Tegaki è un’app agenda che Le permette di scrivere a mano direttamente sugli eventi del calendario. Su iPad scriva con Apple Pencil. Su iPhone scriva con il dito.
 
-I primi 14 giorni sono gratis. Inizi la prova gratuita per scrivere, cancellare o creare eventi. Alla fine della prova diventa automaticamente a pagamento. Se disdice durante la prova, non paga nulla.
+I primi 14 giorni sono gratis. Inizi la prova gratuita per scrivere a mano, cancellare ciò che ha scritto e creare eventi. Al termine, la prova diventa automaticamente un abbonamento a pagamento. Se disdice almeno 24 ore prima della fine della prova, non paga nulla.
 
 ■ Che cosa può fare
 • Scrivere con la penna o il marker sulle pagine di mese, settimana, giorno e anno, come in un’agenda di carta.

@@ -487,7 +487,7 @@
     },
     "event.calendarHiddenNote": {
       "jaSha1": "9ef66b0e9e",
-      "text": "이 캘린더는 표시되지 않아서 일정이 페이지에 나타나지 않아요. 설정의 ‘표시할 캘린더’에서 표시할 수 있어요."
+      "text": "이 캘린더는 표시하지 않도록 설정되어 있어서 일정이 페이지에 나타나지 않아요. 설정의 ‘표시할 캘린더’에서 표시할 수 있어요."
     },
     "event.calendarReadOnlyNote": {
       "jaSha1": "eb0c4e3fe3",
@@ -2519,7 +2519,7 @@
     },
     "toast.event.hiddenCalendar": {
       "jaSha1": "c29b2b46f8",
-      "text": "저장했어요. ‘%@’ 캘린더는 표시되지 않아서 일정이 페이지에 나타나지 않아요."
+      "text": "저장했어요. ‘%@’ 캘린더는 표시하지 않도록 설정되어 있어서 일정이 페이지에 나타나지 않아요."
     },
     "toast.event.moved": {
       "jaSha1": "00fec4a3b9",

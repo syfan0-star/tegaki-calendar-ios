@@ -343,6 +343,21 @@ extension ToolbarLogic {
         /// Every Japanese label fits the 48 (「マーカー」 36.9 pt at 10 pt).
         static let buttonMinWidth: CGFloat = 48
         static let labelInset: CGFloat = 5
+        /// 1.8 (0r-123): with 「貼る」 next to 「予定」 the row has six buttons before the colours, and in 48 pt each they
+        /// pushed out of sight what 1.7 showed on a bar the row does not fit: an iPhone's first colour (and with it the
+        /// hint that the row scrolls) and the upright 11-inch iPad's ↶. There the six are 40 wide each, together 1.7's five of
+        /// 48: the colours and all after them stand exactly where 1.7 had them (0r-128; 42 put a 393 pt iPhone's first colour
+        /// and an 820 pt iPad's ↶ under the fade). A bar that holds the whole row in every language (950: 918.5 in Japanese)
+        /// keeps the 48.
+        static let buttonNarrowWidth: CGFloat = 40
+        static let wholeRowWidth: CGFloat = 950
+        static func toolWidth(rowWidth: CGFloat, buttons: Int) -> CGFloat {
+            rowWidth > 0 && rowWidth < wholeRowWidth && buttons > 5 ? buttonNarrowWidth : buttonMinWidth
+        }
+        /// The room on each side of a name in a button of that width: 5 at 48, 1 at 40 (the names' frame of 38 stays).
+        static func labelInset(buttonWidth: CGFloat) -> CGFloat {
+            labelInset - (buttonMinWidth - buttonWidth) / 2
+        }
         /// The symbol's box in those buttons: as tall as the tools' symbols at 18 pt (22, measured in
         /// the CI photos), so 「しまう」's label (chevron.down alone is 12) sits level with the others.
         static let symbolHeight: CGFloat = 22

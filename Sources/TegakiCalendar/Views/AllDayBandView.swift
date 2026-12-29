@@ -154,7 +154,7 @@ struct AllDayBandView: View {
     /// as it was last drawn, and `under`: `BandInkFrame`.
     func inkFrame(inkBottom: CGFloat?, before: CGFloat? = nil, under: CGFloat = 0) -> BandInkFrame {
         BandInkFrame(kind: bandKind, laneCount: laneCount, zoom: viewport.zoom, laneZoom: laneZoom, pageHeight: pageHeight, inkBottom: inkBottom,
-                     before: before, under: under)
+                     before: before, under: under, headingPlay: BandInkFrame.headingPlay(relief: relief != nil, joined: span?.isJoined == true))
     }
 
     /// 1.8 (§3.11): this layer of the band that is written on: the content (as deep as the writable row) moved up by the band's own

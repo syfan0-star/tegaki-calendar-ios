@@ -87,6 +87,56 @@ final class BandInkFrameTests: XCTestCase {
         }
     }
 
+    /// One day page without the relief (0r-127): the heading above the band is taller where the zoom makes its column narrow (52 pt, or 62.5
+    /// wrapped, 89 in ja near a holiday), so the paper gains more than the row's step when the row gets lower. With the heading's play counted
+    /// the row, the heading and the zoom come to rest wherever the lowest line and the width at which the heading wraps are; without it a line
+    /// at the edge of a step made the page jump for ever (seen on an iPhone's 「日」 at 183 to 185 lu).
+    func testTheRowComesToRestUnderAHeadingThatGetsLower() {
+        var jumps = 0
+        for (total, paper, lanes, tall) in [(617, 1_920, 0, 62.5), (617, 1_920, 0, 89), (617, 1_920, 2, 89), (560, 1_920, 1, 62.5), (1_198, 1_920, 0, 89)]
+            as [(CGFloat, CGFloat, Int, CGFloat)] {
+            func rests(_ depth: CGFloat, wrapsBelow: CGFloat, play: CGFloat) -> Bool {
+                var before: CGFloat?, zoom = (total - 52 - 73) / paper, last = CGPoint(x: -1, y: -1)
+                for _ in 0..<60 {
+                    let area = total - (zoom < wrapsBelow ? tall : 52)
+                    let f = BandInkFrame(kind: .day, laneCount: lanes, zoom: zoom, laneZoom: nil, pageHeight: area, inkBottom: depth, before: before,
+                                         headingPlay: play)
+                    before = f.row
+                    if last == CGPoint(x: area, y: f.visibleHeight) { return true }
+                    last = CGPoint(x: area, y: f.visibleHeight)
+                    zoom = (area - f.visibleHeight) / paper
+                }
+                return false
+            }
+            let play = BandInkFrame.headingPlay(relief: false, joined: false)
+            XCTAssertGreaterThanOrEqual(play, tall - 52)
+            for step in 0..<20 {
+                let wraps = (total - 52 - 73) / paper * (0.8 + CGFloat(step) * 0.0125)
+                for depth in stride(from: CGFloat(60), to: 900, by: 3) {
+                    XCTAssertTrue(rests(depth, wrapsBelow: wraps, play: play), "a line at \(depth) lu, wraps below \(wraps), \(total) pt, \(lanes) lanes")
+                    if !rests(depth, wrapsBelow: wraps, play: 0) { jumps += 1 }
+                }
+            }
+        }
+        XCTAssertGreaterThan(jumps, 0, "without the heading's play it jumps somewhere: this test can see it")
+    }
+
+    /// Only one page without the relief has a heading that changes with the zoom (`HeadingHeightTests`); the band asks for its play there alone.
+    func testTheBandCountsTheHeadingsPlayOnOnePlainPageAlone() {
+        XCTAssertEqual(BandInkFrame.headingPlay(relief: true, joined: false), 0)
+        XCTAssertEqual(BandInkFrame.headingPlay(relief: false, joined: true), 0)
+        let day = DayKey(year: 2026, month: 12, day: 17)
+        let plain = AllDayBandView(band: .empty(kind: .day, days: [day]), viewport: PaperViewport(offsetX: 0, zoom: 0.24, width: 402), pageHeight: 565,
+                                   onBarTap: { _ in }, onColumnTap: { _ in })
+        func rows(_ view: AllDayBandView) -> [CGFloat] { (0..<200).map { view.inkFrame(inkBottom: CGFloat($0) * 2, before: 96).row } }
+        func made(_ play: CGFloat) -> [CGFloat] {
+            (0..<200).map { BandInkFrame(kind: .day, laneCount: 0, zoom: 0.24, laneZoom: nil, pageHeight: 565, inkBottom: CGFloat($0) * 2, before: 96, headingPlay: play).row }
+        }
+        XCTAssertEqual(rows(plain), made(BandInkFrame.headingPlay(relief: false, joined: false)))
+        XCTAssertEqual(rows(plain.inRelief(ReliefStyle())), made(0))
+        XCTAssertNotEqual(made(0), made(BandInkFrame.headingPlay(relief: false, joined: false)))
+    }
+
     /// The memory keeps nothing that is not needed: with the lines gone, or higher up, the row is low again at once.
     func testTheRowGetsLowerWhenTheLinesGo() {
         func row(_ ink: CGFloat?, before: CGFloat?) -> CGFloat {

@@ -7118,7 +7118,7 @@ R の 2 つのファイルの表を写しました。es-ES は es-MX と同じ�
 
 ### 31.17 31.16 の後に替えた字（2026-12-24、枝 `r18-w-int3`）
 
-31.16 の × 1 と △ 23 のうち、20 の字を「替えるなら」の字へ替えました（`relief.tip.pull` は 6 言語）。31.1〜31.15 の表の字は、書いた時のままです。**今の字はこの表です。** 替えた字の、元を見ない逆翻訳はまだです。
+31.16 の × 1 と △ 23 のうち、20 の字を「替えるなら」の字へ替えました（`relief.tip.pull` は 6 言語）。31.1〜31.15 の表の字は、書いた時のままです。**今の字はこの表です。** 替えた字の、元を見ない逆翻訳は 31.20 に（その時に、en・fr・es・it・pt-BR の字をもう一度直した）。
 
 | キー | 言語 | 今の字 |
 | --- | --- | --- |
@@ -7154,7 +7154,7 @@ GLOSSARY §14 の 7・10・11・13・17 と「済み」の札の決め、SUPPORT
 
 契約 0r-109 の 2 つの文です。1 つ目は予定の画面のカレンダーの行の下、2 つ目は保存の後のお知らせ（6 秒）に出ます。設定の節と行の名前は、どの言葉でも今の `settings.title` と `settings.calendar.shown` の字のままです（字の照合で確かめた）。
 
-> **元を見ない逆翻訳はまだです。** 下の訳し戻しと判定は、訳を書いた同じ役の物です。母語の人の確認でもありません。**文は本人の承認をまだいただいていません**（確認ページで伺います）。
+> **元を見ない逆翻訳は 31.20 に。今の字も 31.20 です**（下の表は書いた時の字）。下の訳し戻しと判定は、訳を書いた同じ役の物です。母語の人の確認でもありません。**文は本人の承認をまだいただいていません**（確認ページで伺います）。
 
 **`event.calendarHiddenNote`**（`Views/EventEditorSheet.swift`）
 
@@ -7192,7 +7192,7 @@ GLOSSARY §14 の 7・10・11・13・17 と「済み」の札の決め、SUPPORT
 
 契約 0r-117。2026-12-27 のレビュー（[REVIEWS.md](../REVIEWS.md) の 2）を受けて、試用できる人には「無料」を先に言います。前の形（`paywall.blockedLead` に `paywall.blockedTrial` を続けた 2 文）の代わりで、`paywall.blockedTrial` の組は消しました。試用の対象外の人の文（`paywall.blockedLead`）は同じです。
 
-> **元を見ない逆翻訳はまだです。** 下の訳し戻しと判定は、訳を書いた同じ役の物です。母語の人の確認でもありません。**文は本人の承認をまだいただいていません**（確認ページで伺います）。
+> **元を見ない逆翻訳は 31.20 に。今の字も 31.20 です**（下の表は書いた時の字）。下の訳し戻しと判定は、訳を書いた同じ役の物です。母語の人の確認でもありません。**文は本人の承認をまだいただいていません**（確認ページで伺います）。
 
 **`paywall.blockedTrialFirst.other`**（`Views/PaywallSheet.swift`。`.one` は 1 日の形で、試用が 14 日の今は出ない）
 
@@ -7209,3 +7209,50 @@ GLOSSARY §14 の 7・10・11・13・17 と「済み」の札の決め、SUPPORT
 | es | Los primeros %@ días son gratis. Inicie la prueba gratuita para escribir, borrar o crear eventos. | 最初の %@ 日間は無料です。書く・消す・予定を作るには、無料の試用を始めてください。 | ○ |
 | it | I primi %@ giorni sono gratis. Inizi la prova gratuita per scrivere, cancellare o creare eventi. | 最初の %@ 日間は無料です。書く・消す・予定を作るには、無料の試用を始めてください。 | ○ |
 | pt-BR | Os primeiros %@ dias são grátis. Comece o teste grátis para escrever, apagar ou criar eventos. | 最初の %@ 日間は無料です。書く・消す・予定を作るには、無料の試用を始めてください。 | ○ |
+
+### 31.20 元を見ない逆翻訳と判定（紙 4・紙 5。31.17〜31.19 の字と、店の新機能の文・説明の段落、2026-12-29、枝 `r18-v`）
+
+日本語の元を知らない別の役（言葉の組ごとに 3 人、2 回とも別の人）が、訳だけを並べた紙から日本語へ訳し戻しました。母語の人の確認ではありません。**文は本人の承認をまだいただいていません**（確認ページで伺います）。
+
+- **1 回目**（紙 4）: 157 行のうち 80 行に指摘（軽い物と、空の行への指摘を含む）。大きい物は 3 つ。
+  1. 「書く・消す・予定を作る」の訳が、en・fr・es・it・pt-BR・zh-Hans・zh-Hant で「予定を書く・予定を消す・予定を作る」と読めた。どれも目的語を分けた（手で書く、書いた字を消す、予定を作る）。
+  2. 店の説明の無料の段落で、何が有料になるのかが es・it・pt・en に無かった（定期購読と書いた）。解約の期限も「試用中に」だけだったので、日本語も含めて全部「終わる 24 時間前までに」に直した（規約・SUPPORT・アプリの購入の画面と同じ）。
+  3. 「表示していないカレンダー」の文の代名詞が、en・fr・de・es・it・pt-BR で「予定」を指すとも読めた（「カレンダー」と書いた）。
+- **2 回目**（紙 5。直した行だけ、73 行）: 意味の違いは 0、軽い指摘 12。そのうち 10 を直した。直した後の字の訳し戻しは、していない（小さい言い回しだけ）。
+- **直さなかった物**: zh-Hant の「製作行程」（用語集の語で、Apple の iPhone の使用説明書の台湾の版の題「在 iPhone 上的「行事曆」中製作和編輯行程」と同じ）。fr の「RDV」と、pt-PT の「Ajustes › Exibição」（画面の字のまま）。ko の「주 페이지」など（画面の語。店の文では「주·일 페이지」と並べて、読み違えにくくした）。en の「your other device」（元が「もう 1 台」）。de・fr・es の「手書き」の語（用語集のまま）。
+- **前の版からの同じ字の持ち越し**: `paywall.blockedLead` と `toast.readOnly`（同じ「予定を消す」の読み違えがある）、`paywall.trialRest` と `settings.purchase.footer.trial`（「試用中に解約すれば」だけ。購入の画面には 24 時間前の文が別にある）は、公開した字なので 1.8 では替えない。次の版の候補。
+
+アプリの字（替えた後。`paywall.blockedTrialFirst` は 1 日の形も同じ直し）:
+
+| キー | 言語 | 今の字 | 元を見ない逆翻訳（2 回目） | 判定 |
+| --- | --- | --- | --- | --- |
+| `band.restore.row` | en | Restore handwriting you wrote here earlier | 以前ここに書いた手書きを復元する | ○ |
+| `relief.bandRestore.text` | en | Handwriting you wrote in the all-day area with an older version is now near 0:00 on the week or day page. Open that page, and a row in the all-day area offers to restore it. Before you tap that row, update your other device to 1.8: on a device with 1.7 or earlier, the handwriting disappears from its old place and is not shown in the all-day area either (it is not deleted). | 古いバージョンで終日の領域に書いた手書きは、今は週または日のページの 0:00 の近くにあります。そのページを開くと、終日の領域にある行が、それを復元するかどうかを示します。その行をタップする前に、もう一方のデバイスを 1.8 にアップデートしてください。1.7 以前のデバイスでは、手書きは元の場所から消え、終日の領域にも表示されません（削除されるわけではありません）。 | △ |
+| `relief.footer` | en | When this is on, days with events or handwriting, and the events on week and day pages, look like raised tiles, in calmer colors. When it is off, the paper goes back to the flat look and the colors it had before. Either way, tapping a day or an event opens its card. This setting is for this device only. | これがオンのとき、予定または手書きのある日と、週と日のページの予定は、浮き上がったタイルのように見え、色はより落ち着いたものになります。オフのときは、紙は以前の平らな見た目と以前の色に戻ります。どちらの場合も、日または予定をタップするとそのカードが開きます。この設定はこのデバイスだけのものです。 | ○ |
+| `demo.card.memo` | en | ■ What to bring ⏎ - Pens and the handout ⏎ - Last year’s photos ⏎  ⏎ ■ Plan ⏎ 10:00 Welcome ⏎ 10:15 Look back at last year. Everyone names one thing that went well and one thing to change. ⏎ 10:45 Divide up this year’s jobs ⏎  ⏎ ■ To decide ⏎ - The date and the meeting time ⏎ - How many lunches ⏎ - Where to go if it rains ⏎  ⏎ ■ Afterwards ⏎ Return the hall key and send the photos to everyone. The next meeting is in the first week of next month. | ■ 持ち物 ⏎ - ペンと配布資料 ⏎ - 去年の写真 ⏎  ⏎ ■ 予定（進行） ⏎ 10:00 開会のあいさつ（歓迎） ⏎ 10:15 去年を振り返る。全員が、うまくいったことを 1 つと、変えたいことを 1 つ挙げる。 ⏎ 10:45 今年の仕事を分担する ⏎  ⏎ ■ 決めること ⏎ - 日にちと集合時刻 ⏎ - 昼食の数 ⏎ - 雨の場合の行き先 ⏎  ⏎ ■ 終わった後 ⏎ 会場の鍵を返し、写真を全員に送る。次の会合は来月の第 1 週。 | ○ |
+| `event.calendarHiddenNote` | en | This calendar is not shown, so the event will not appear on the pages. You can show the calendar in Settings > Calendars to Show. | このカレンダーは表示されていないため、予定はページに表示されません。カレンダーは「設定」>「表示するカレンダー」で表示できます。 | ○ |
+| `event.calendarHiddenNote` | fr | Ce calendrier n’est pas affiché, donc l’évènement n’apparaîtra pas sur les pages. Vous pouvez afficher ce calendrier dans Réglages > Calendriers à afficher. | このカレンダーは表示されていないため、予定はページに表示されません。このカレンダーは「設定」>「表示するカレンダー」で表示できます。 | ○ |
+| `event.calendarHiddenNote` | de | Dieser Kalender wird nicht angezeigt, daher erscheint der Termin nicht auf den Seiten. Sie können den Kalender unter „Einstellungen“ > „Angezeigte Kalender“ einblenden. | このカレンダーは表示されていないため、予定はページに表示されません。カレンダーは「設定」>「表示されるカレンダー」で表示させることができます。 | ○ |
+| `event.calendarHiddenNote` | es | Este calendario no se muestra, así que el evento no aparecerá en las páginas. Puede mostrar el calendario en Ajustes > Calendarios que se muestran. | このカレンダーは表示されていないので、予定はページに現れません。カレンダーは「設定」>「表示されるカレンダー」で表示できます。 | ○ |
+| `event.calendarHiddenNote` | it | Questo calendario non è mostrato, quindi l’evento non apparirà nelle pagine. Può mostrare il calendario in Impostazioni > Calendari da mostrare. | このカレンダーは表示されていないので、予定はページに現れません。カレンダーは「設定」>「表示するカレンダー」で表示できます。 | ○ |
+| `event.calendarHiddenNote` | pt-BR | Este calendário não é exibido, então o evento não aparecerá nas páginas. Você pode exibir o calendário em Ajustes > Calendários exibidos. | このカレンダーは表示されていないので、予定はページに現れません。カレンダーは「設定」>「表示されるカレンダー」で表示できます。 | ○ |
+| `event.calendarHiddenNote` | zh-Hans | 此日历未显示，所以日程不会出现在页面上。可以在设置的“显示的日历”中将其设为显示。 | このカレンダーは表示されていないため、予定はページに現れません。設定の「表示するカレンダー」で、これを表示に設定できます。 | ○ |
+| `event.calendarHiddenNote` | zh-Hant | 此行事曆未顯示，所以行程不會出現在頁面上。可以在設定的「顯示的行事曆」中將其設為顯示。 | このカレンダーは表示されていないため、予定はページに現れません。設定の「表示するカレンダー」で、これを表示に設定できます。 | ○ |
+| `event.calendarHiddenNote` | ko | 이 캘린더는 표시하지 않도록 설정되어 있어서 일정이 페이지에 나타나지 않아요. 설정의 ‘표시할 캘린더’에서 표시할 수 있어요. | このカレンダーは表示しないように設定されているため、予定がページに現れません。設定の「表示するカレンダー」で表示できます。 | ○ |
+| `toast.event.hiddenCalendar` | ko | 저장했어요. ‘%@’ 캘린더는 표시하지 않도록 설정되어 있어서 일정이 페이지에 나타나지 않아요. | 保存しました。「%@」カレンダーは表示しないように設定されているため、予定がページに現れません。 | ○ |
+| `toast.event.hiddenCalendar` | zh-Hans | 已保存。日历“%@”未显示，所以日程不会出现在页面上。 | 保存しました。カレンダー「%@」は表示されていないため、予定はページに現れません。 | ○ |
+| `toast.event.hiddenCalendar` | zh-Hant | 已儲存。行事曆「%@」未顯示，所以行程不會出現在頁面上。 | 保存しました。カレンダー「%@」は表示されていないため、予定はページに現れません。 | ○ |
+| `relief.tip.pull` | fr | Maintenez le doigt appuyé un instant, puis faites-le glisser vers le haut : la tuile se retourne. | 指を少しの間押したままにし、それから上へ滑らせてください。タイルが裏返ります。 | ○ |
+| `relief.tip.pull` | es | Mantenga el dedo quieto un momento y deslícelo hacia arriba: la placa se da la vuelta. | 指を少しの間動かさずに置いたまま、上へすべらせてください。プレートが裏返ります。 | ○ |
+| `relief.tip.pull` | it | Tenga il dito fermo un attimo, poi lo trascini verso l’alto: la tessera si gira. | 指を少しの間止めたままにし、それから上へドラッグしてください。タイルが裏返ります。 | ○ |
+| `relief.tip.pull` | pt-BR | Mantenha o dedo parado por um instante e puxe para cima: o bloco vira e mostra o verso. | 指を少しの間動かさずに置いたまま、上へ引いてください。ブロックが裏返り、裏側が見えます。 | ○ |
+| `band.restore.none` | it | Nell’area “Tutto il giorno” di questa pagina non ci sono scritte a mano precedenti. | このページには、「終日」の欄に以前に手で書かれたものは何もありません。 | △ → 直した |
+| `paywall.blockedTrialFirst.other` | en | The first %@ days are free. Start the free trial to write by hand, use the eraser and create events. | 最初の %@ 日間は無料です。手書き、消しゴムの使用、予定の作成をするには、無料トライアルを始めてください。 | ○ |
+| `paywall.blockedTrialFirst.other` | fr | Les %@ premiers jours sont gratuits. Commencez l’essai gratuit pour écrire à la main, utiliser la gomme et créer des évènements. | 最初の %@ 日間は無料です。手書きをし、予定を（消しゴムで）消したり作成したりするには、無料トライアルを始めてください。（「手書きをし、消しゴムで消し、予定を作成する」とも読める） | △ → 直した |
+| `paywall.blockedTrialFirst.other` | es | Los primeros %@ días son gratis. Inicie la prueba gratuita para escribir a mano, borrar lo escrito y crear eventos. | 最初の %@ 日間は無料です。手で書く、書いたものを消す、予定を作るには、無料の試用を開始してください。 | ○ |
+| `paywall.blockedTrialFirst.other` | it | I primi %@ giorni sono gratis. Inizi la prova gratuita per scrivere a mano, cancellare ciò che ha scritto e creare eventi. | 最初の %@ 日間は無料です。手で書く、書いたものを消す、予定を作るには、無料の試用を開始してください。 | ○ |
+| `paywall.blockedTrialFirst.other` | pt-BR | Os primeiros %@ dias são grátis. Comece o teste grátis para escrever à mão, apagar o que escreveu e criar eventos. | 最初の %@ 日間は無料です。手で書く、書いたものを消す、予定を作るには、無料の試用を始めてください。 | ○ |
+| `paywall.blockedTrialFirst.other` | zh-Hans | 前 %@ 天免费。开始免费试用后，即可手写、擦除笔迹，以及创建日程。 | 最初の %@ 日間は無料です。無料トライアルを開始すると、手書き、筆跡を消すこと、予定の作成ができるようになります。 | ○ |
+| `paywall.blockedTrialFirst.other` | zh-Hant | 前 %@ 天免費。開始免費試用後，即可手寫、擦除筆跡，以及製作行程。 | 最初の %@ 日間は無料です。無料トライアルを開始すると、手書き、筆跡を消すこと、予定(旅程)の制作ができるようになります。 | △ |
+
+店の文の今の字と替えた所は [REVIEW_1_8.md](REVIEW_1_8.md) の 2026-12-29 の節に。

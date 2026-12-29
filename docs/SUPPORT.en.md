@@ -163,7 +163,7 @@ From version 1.7, you can also change the calendar of an event you have already 
 - When your device has calendars of two or more accounts (iCloud and Google, for example), the list is divided by account. The list for a new event is the same.
 - For a repeating event, the calendar changes for every event of the series, including earlier ones. You cannot put just one of them in a different calendar. When you change only the calendar, tap “Change for All Events” when you save (to stop, tap outside the question; nothing is saved). When you also change the title, the time or other details, you choose “This Event Only” or “This and Future Events” for those changes (the calendar changes for all of them either way).
 - If you changed the title, the time or other details of a repeating event with “This and Future Events” before, the series was divided in two at that point. The calendar changes only for the part you open. Open the other part and change it there too.
-- When you change to a calendar that you have hidden, the event no longer shows on the page. It shows again when you turn that calendar on in the App's settings. From version 1.8, the App tells you when you choose such a calendar and when you save.
+- When you move an event to a calendar that you have hidden, the event no longer shows on the page. It shows again when you turn that calendar on in the App's settings. From version 1.8, the App tells you this when you choose such a calendar and when you save.
 - To change it back, open the event again and choose the original calendar (↶ does not bring back changes saved on the event screen).
 - For events in subscribed calendars and birthday calendars, events you were invited to, and events with invitees, the “Calendar” row can be seen but not changed. The same goes when you have only one calendar that events can be added to.
 - To move a repeating event to a calendar in another account, change only the calendar and save. If you change the title or other details at the same time and tap “Save”, the App says “Not saved yet. To move a repeating event to a calendar in another account, change only the calendar and save. You can save your other changes after that.” in red under “Repeat”.
@@ -219,11 +219,11 @@ Moving with your finger, changing the length, duplicating and deleting work as b
 
 The first 14 days are free, with every feature (once per Apple Account).
 
-1. In the App, go to Settings > Purchase, tap “Try Free for 14 Days”, and start with the “Try Free for 14 Days” button. You can also start from the screen that appears when you try to write.
+1. In the App, go to Settings > Purchase, tap “Try Free for 14 Days”, and then tap the button with the same name on the next screen. You can also start from the screen that appears when you try to write.
 2. Apple's purchase confirmation appears, but you are not charged during the free trial.
-3. When the free trial ends, it automatically becomes a paid subscription. If you do not want to continue, cancel at least 24 hours before it ends (“How do I cancel?”).
+3. When the free trial ends, it automatically becomes a paid subscription. If you do not want to continue, cancel at least 24 hours before it ends (see “How do I cancel?”).
 
-Without a subscription or a trial you can view your events and handwriting and export your handwriting. You cannot write, erase or create events.
+Without a subscription or a trial you can view your events and handwriting and export your handwriting. You cannot write or erase, and you cannot create events.
 
 ### How do I cancel?
 
@@ -354,20 +354,20 @@ Opening a card:
 
 - To change an event, touch and hold it, lift your finger without moving it, and choose “Open” in the menu. The Edit Event screen opens right away, as before.
 - To change an event from a card, tap “Edit Event” at the bottom of the event's card. On the month and year pages, the day's card opens first: tap “Open ›” next to the event you want to change to go to its card (the button with the date at the top left goes back to the day's card). “Edit Event” does not appear for events in calendars that cannot be changed.
-- On the year and month pages, tap a day to open that day's card. On one card you can see the day's events and notes, a small map of each place, what you wrote on any page (year, month, week or day), and inserted photos, PDFs and text labels. Tapping an event on the month page also opens the card of that day, and the event you tapped lights up once.
+- On the year and month pages, tap a day's cell briefly with your finger to open that day's card. On one card you can see the day's events and notes, a small map of each event's location, what you wrote on any page (year, month, week or day), and inserted photos, PDFs and text labels. Tapping an event on the month page also opens the card of that day, and the event you tapped lights up once.
 - On the week and day pages, tap an event to open that event's card. Long notes are shown in a form that is easy to read.
-- On the week and day pages, put your finger on a date at the top and move it up to open that day's card. What you wrote on the page that is open is not on the card, because you can read it on that page. Tapping the date still goes to the day page.
-- To go to the day page, tap “Go to This Day’s Page” on the card, or double-tap the day's cell. On the month page, you can also tap the date number.
-- When “Use Finger” is off (the starting setting on iPad), you can also put your finger on a raised part, rest it for a moment and then move it up. To stop partway, move your finger back down and lift it.
+- On the week and day pages, put your finger on a date at the top and move it up to open that day's card. What you wrote on the page that is open is not on this card, because you can already read it there (what you wrote in the all-day area is on the card). Tapping the date still goes to the day page.
+- To go to the day page, tap “Go to This Day’s Page” on the card, or double-tap the day's cell. On the month page, you can also tap the date number (on an iPhone with “Use Finger” on, the place to tap is small, so zoom in first; with it off, tapping around the number also goes to the day page).
+- When “Use Finger” is off (the starting setting on iPad), you can also open a card by putting your finger on a raised part, resting it for just a moment (about 0.3 seconds) and then moving it up (while the pen or the marker is chosen, and not in View Only; resting longer becomes touch and hold). To stop partway, move your finger back down and lift it.
 - Apple Pencil is still for writing. Tapping a day or an event on the paper with Apple Pencil does not open its card (you can write over events in the all-day area, too).
 
 On a card:
 
-- Move the top of the card (the date or title) left or right with your finger, or tap “‹” or “›”, to go to the previous or next card. Days with nothing on them are skipped. On a keyboard, use ← and →. You cannot do this on a day card opened from a date on the week or day page, on the card of an all-day event, or on an event card opened from a day card.
-- To close a card, tap “×”, move the top of the card down, or tap the dim part around the card. On a keyboard, press Esc.
+- Move the row at the very top of the card (where a count such as “2 / 7” is shown) left or right with your finger, or tap “‹” or “›”, to go to the previous or next card. Days with nothing on them are skipped. On a keyboard, use ← and →. You cannot do this on a day card opened from a date on the week or day page, on the card of an all-day event, or on an event card opened from a day card.
+- To close a card, tap “×”, move the row at the very top of the card down, or tap the dim part around the card with your finger. On a keyboard, press Esc.
 - Tap a photo or PDF to see it large, or tap a text label to edit its text. To move or delete one, touch and hold it, choose “Show on the Paper”, and do it on the page where it was inserted.
 - When an event has a place, a small map appears. To find the place and make the picture of the map, the text in the event's location and its coordinates (sometimes only one of them) are sent to Apple's Maps service, only when you open a card (they are not sent to the developer). On a day card, this is for the places of that day's events. The App does not ask for permission to use your location.
-- When there is no connection or the place is not found, only “Open in Maps” appears instead of the map.
+- When there is no connection or the place is not found, the map may not appear, and you may see only “Open in Maps”.
 - On a card, you can only look at what you wrote on other pages. To change it, touch and hold it and choose “Show on Original Page” to open the page it is on.
 - In View Only, you can also open cards and look at them. You cannot change events or write on cards.
 
@@ -376,7 +376,7 @@ Changing the look:
 - Turn off “Raised Cells” in Settings > Display to go back to the flat paper and colors of version 1.7 and earlier (the setting is for this device only). Even when it is off, tapping still opens cards, and you can still write in the all-day area.
 - When Settings > Accessibility > Motion > Reduce Motion is on in iOS or iPadOS, cards appear quietly instead of flipping over.
 - In Dark Mode, the paper and the cards stay light.
-- Only the first time you open a year or month page in version 1.8, the thickness of the raised cells may change a moment after the page appears.
+- When you open the App (especially the first time in version 1.8), the thickness of the raised cells on the year and month pages may change after a moment.
 - A PDF made with “This Page as PDF” still shows flat paper.
 
 ### How do I write in the all-day area and on cards?
@@ -414,7 +414,7 @@ From version 1.8, you can also open day cards and event cards with VoiceOver.
 - On the year and month pages, a day with events or handwriting is read aloud, such as “Saturday, December 19, 3 events, handwriting, 2 photos”. Double-tap it to open that day's card.
 - For a date at the top of the week and day pages, too, double-tap a day with events or handwriting to open that day's card.
 - To go to the day page from the year, month or week page, choose “Go to This Day’s Page” with the VoiceOver actions (swipe up or down to choose). You can also use “Go to This Day’s Page” on the card.
-- Double-tapping an event itself still opens the Edit Event screen. To open an event's card, double-tap the event on the day card (with the VoiceOver actions you can also choose “Edit Event” there). For an event in the all-day area, the VoiceOver action “Event Contents” also opens it.
+- Double-tapping an event on a page still opens the Edit Event screen. To open an event's card, double-tap the event on the day card (on a day with 11 or more events, the first double-tap opens the whole list, and the next one opens the card). To edit an event from the day card, choose “Edit Event” with the VoiceOver actions (for events that can be changed). For an event in the all-day area, the VoiceOver action “Event Contents” also opens it.
 - On a day card opened from the year or month page, “Previous day” and “Next day” go to the card of the nearest day with something on it. On an event card opened from a day card, the button with the date at the top left goes back to the day card.
 - To close a card, double-tap “Close”, or draw a Z with two fingers.
 

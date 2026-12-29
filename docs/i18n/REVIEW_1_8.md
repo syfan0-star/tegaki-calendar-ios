@@ -298,7 +298,7 @@ ja の元（`docs/store/ja/whatsnew.txt`。source-ja は同じ 5 つの点 → �
 - 地図とカードが同じ語になる言葉では、分けた（de は地図を “Kartenausschnitt”、fr はカードを “fiche”）。
 - 契約 §3.7・§9 の表はカードのボタンを「編集」と書いているが、コードの字は「予定を編集」（`Views/Card/EventCardView.swift`）。文はコードの字に合わせた（リードの決め L313 で、契約と本人の表の字も「予定を編集」にする）。
 
-## 3. 審査メモ（`docs/store/review-note.txt`、3,971 B。上限 4,000 B）
+## 3. 審査メモ（`docs/store/review-note.txt`、3,994 B（2026-12-29 の直しの後）。上限 4,000 B）
 
 | 替えた所 | 中身 |
 | --- | --- |
@@ -345,7 +345,7 @@ ja の元（`docs/store/ja/whatsnew.txt`。source-ja は同じ 5 つの点 → �
 | 秒・回数・ほかのサービスの名前・Apple の会社やサービスの名前・版の数 | 0（新機能の文） |
 | 引用符の中の語 ＝ その言葉のアプリの字（§2 の 3 つ、この並び） | ○（13 とも） |
 | 「設定 › 表示」が 13 のファイルの点 4 に 1 回ずつあり、その言葉のアプリの字（`settings.title`・`relief.header`）と同じ | ○（2026-12-23、`r18-w-c3` の字と） |
-| 審査メモ | 3,971 B。“Use Finger”・“Margin”・“Insert” は en のアプリの字 |
+| 審査メモ | 3,994 B。“Use Finger”・“Margin”・“Insert” は en のアプリの字 |
 | SUPPORT の新しい 3 つの節の日英の形（見出し・段・箇条の並び） | 同じ（53 行、箇条 41 ずつ）。古い節に足した物も日英で同じ数（段 1・表の行 1） |
 | SUPPORT の引用の語 | アプリの字と同じ。アプリの字でない物は、端末の設定の名前・ボタンの印（× ‹ ›）・読み上げの例だけ |
 | SMALL_FIX_1_8 の Q1・Q3〜Q5・Q7 の「入れた字」が、PRIVACY.md と PRIVACY.en.md に入っている（日付は替えていない） | ○ |
@@ -420,6 +420,51 @@ ja の元（`docs/store/ja/whatsnew.txt`。source-ja は同じ 5 つの点 → �
 | C35 | VoiceOver: 紙の予定そのもののダブルタップは直す画面・日のカードの中の予定のダブルタップは予定のカード（アクションに「予定を編集」）・終日の欄のアクション「この予定の中身」 | SUPPORT 3 | `EventAccessibility`・`DayCardView`・`BandBarSpoken` |
 | C36 | VoiceOver: 「前の日」「次の日」は年と月から開いた日のカード・日付のボタンで日のカードへ戻る・「閉じる」 | SUPPORT 3 | `FlipCardHost`（`header.previous.day`・`header.next.day`） |
 
+### 6.1 照らした結果（2026-12-29、`r18-v` fd00f87f。3 人の読む役と、リードの読み直し。コードを読んだだけ）
+
+36 のうち ○ 26・△ 9・読むだけでは決まらない 1。**アプリの不具合は無い**。△ は文の条件が足りない物で、SUPPORT（日英）と審査メモの字を直した。店の新機能の文に当たる直しは無い。
+
+| # | 結果 | △ の理由・直し |
+| --- | --- | --- |
+| C1 | ○ |  |
+| C2 | △ → 字を直した | 長く置くと開かない・月の数字のあたりは日のページへ（「短く押す」と書いた） |
+| C3 | ○ |  |
+| C4 | ○ |  |
+| C5 | ○ |  |
+| C6 | △ → 字を直した | 終日の欄の字はカードに出る（「紙に書いた字は」にした） |
+| C7 | ○ |  |
+| C8 | ○ |  |
+| C9 | ○ |  |
+| C10 | ○ |  |
+| C11 | △ → 字を直した | 閲覧専用・消しゴムなどでは働かない、長く止めると長押し（条件を書いた。審査メモも） |
+| C12 | △ → 字を直した | iPhone で「指でも書く」がオンの時は、日付の当たりが約 7 pt と小さい（広げてから、と書いた） |
+| C13 | ○ |  |
+| C14 | △ → 字を直した | 左右に動かせるのは、いちばん上の列だけ。大きな日付と題は巻く中身の側（列の言い方に直した） |
+| C15 | △ → 字を直した | まわりの暗い所は、Apple Pencil では閉じない（「指で」と書いた） |
+| C16 | ○ |  |
+| C17 | 読むだけでは決まらない → 言い切らない字に | 座標のある予定で、通信の無い時に地図の絵が返るかは、実機の機内モードでしか分からない（「ことがあります」にした） |
+| C18 | ○ |  |
+| C19 | ○ |  |
+| C20 | ○ |  |
+| C21 | △ → 字を直した | 2 回目からの起動でも、表を読み終わるまでの短い間は薄く出うる（「アプリを開いた直後」にした） |
+| C22 | ○ |  |
+| C23 | ○ |  |
+| C24 | ○ |  |
+| C25 | ○ |  |
+| C26 | ○ |  |
+| C27 | ○ |  |
+| C28 | ○ |  |
+| C29 | ○ |  |
+| C30 | △ → 字を直した | 審査メモの並びから、1.7 にはあった「カレンダーの変更」と「誤りの番号」が抜けていた（戻した） |
+| C31 | ○ |  |
+| C32 | ○ |  |
+| C33 | ○ |  |
+| C34 | ○ |  |
+| C35 | △ → 字を直した | 予定が 11 以上の日は 1 度目で一覧が広がる。「予定を編集」は変えられる予定だけ（書いた） |
+| C36 | ○ |  |
+
+英語の SUPPORT の新しい文と直した文 17 行は、日本語を知らない役 1 人がもう一度訳し戻した（2026-12-29 18:15、Workflow `wf_339d91d0-6ab`）。意味の違い 0、軽い指摘 9 → 英語の字を 12 か所直した（`You cannot write or erase, and you cannot create events.` など）。直した後の 12 か所を別の人が読み直してはいない。
+
 ## 7. 外して出す時に切る文（契約 §8.5 の `ReliefFeatures`）
 
 | 偽にする物 | 切る・替える所 |
@@ -440,7 +485,7 @@ ja の元（`docs/store/ja/whatsnew.txt`。source-ja は同じ 5 つの点 → �
 
 ## 2026-12-28 の足し（枝 `r18-v`。本人の承認の前）
 
-> 書いた役の物で、**元を見ない逆翻訳はまだ**です。母語の人の確認でもありません。
+> 書いた役の物です。**元を見ない逆翻訳と今の字は、次の 2026-12-29 の節に**（下の表は書いた時の字）。母語の人の確認でもありません。
 
 1. **新機能の文に 1 点**（終わりから 2 つ目。どの言葉も同じ所）: 「貼る」が「予定」の隣へ移った事（本人 2026-12-27）と、表示していないカレンダーに保存した時のお知らせ（契約 0r-109）。道具の名前はアプリの `toolbar.paste`・`toolbar.tool.event` の字。
 2. **説明の 2 つ目の段落**（契約 0r-117）: 無料の 14 日間を始めの方で言う。ja と pt-PT のほかは、アプリの `paywall.blockedTrialFirst`（14）と `paywall.trialRest` の字をそのまま続けた。終わりの値段と自動更新の行は、前のまま残した。
@@ -460,3 +505,78 @@ ja の元（`docs/store/ja/whatsnew.txt`。source-ja は同じ 5 つの点 → �
 | it | • “Inserisci” ora si trova proprio accanto a “Evento” nella barra degli strumenti. Se salva un evento in un calendario che non è mostrato, l’app glielo segnala. | I primi 14 giorni sono gratis. Inizi la prova gratuita per scrivere, cancellare o creare eventi. Alla fine della prova diventa automaticamente a pagamento. Se disdice durante la prova, non paga nulla. |
 | pt-BR | • “Inserir” agora fica bem ao lado de “Evento” na barra de ferramentas. Se você salvar um evento em um calendário que não é exibido, o app avisa. | Os primeiros 14 dias são grátis. Comece o teste grátis para escrever, apagar ou criar eventos. Quando o teste termina, passa a ser pago automaticamente. Se cancelar durante o teste, nada será cobrado. |
 | pt-PT | • “Inserir” está agora mesmo ao lado de “Evento” na barra de ferramentas. Se guardar um evento num calendário que não é mostrado, a aplicação avisa. | Os primeiros 14 dias são gratuitos. Comece o teste gratuito para escrever, apagar ou criar eventos. Quando o teste termina, passa a ser pago automaticamente. Se cancelar durante o teste, nada será cobrado. |
+
+## 2026-12-29 の直し（枝 `r18-v`。元を見ない逆翻訳の後。本人の承認の前）
+
+やり方と大きい指摘は [REVIEW.md](REVIEW.md) §31.20。全部の今の字は `docs/store/<ロケール>/` の `whatsnew.txt` と `description.txt`。替えた所だけを並べる。es-ES と es-MX は、2 つ目の点（長押しの言い方）と終わりの 1 行だけが違う。訳についての終わりの 1 行も、en・fr・it・pt・zh-Hant・ko で少し直した。
+
+| ファイル | 言語 | 前 | 今 |
+| --- | --- | --- | --- |
+| whatsnew | en-US | the photos you inserted and what you wrote on any page. These days look slightly raised from the paper. | the photos you inserted and what you wrote for that day on any page. Days like this look slightly raised above the paper. |
+| whatsnew | en-US | Translations were made with AI and have not yet been reviewed by native speakers. Please tell us about mistakes. | The translations were made with AI and have not yet been reviewed by native speakers. Please let us know if you find any mistakes. |
+| whatsnew | fr-FR | s’ouvrent en une grande fiche | s’ouvrent sous la forme d’une grande fiche |
+| whatsnew | fr-FR | et votre écriture manuscrite, quelle que soit la page où elle se trouve. Ces jours se détachent légèrement du papier. | et tout ce que vous avez écrit pour ce jour, quelle que soit la page où vous l’avez écrit. Ces jours apparaissent légèrement en relief sur le papier. |
+| whatsnew | fr-FR | même les jours sans évènement sur toute la journée. | même quand aucun évènement ne dure toute la journée. |
+| whatsnew | fr-FR | Signalez-nous les erreurs. | Merci de nous signaler les erreurs éventuelles. |
+| whatsnew | de-DE | einen kleinen Kartenausschnitt zu jedem Ort, eingefügte Fotos und Ihre Handschrift, ganz gleich, auf welcher Seite sie steht. | eine kleine Landkarte zu jedem Ort, eingefügte Fotos und alles, was Sie für diesen Tag geschrieben haben, ganz gleich, auf welcher Seite. |
+| whatsnew | de-DE | und auf dem „Rand“ weiter unten auf jeder Karte. | und im Bereich „Rand“ weiter unten auf jeder Karte. |
+| whatsnew | it | nell’area “Tutto il giorno” in alto nelle pagine della settimana e del giorno e nel “Margine” verso il fondo di ogni scheda. | nell’area “Tutto il giorno” (in alto nelle pagine della settimana e del giorno) e nel “Margine” (verso il fondo di ogni scheda). |
+| whatsnew | it | e la Sua scrittura a mano, qualunque sia la pagina in cui si trova. | e ciò che ha scritto a mano per quel giorno, su qualunque pagina. |
+| whatsnew | it | Per cambiarlo | Per modificarlo |
+| whatsnew | it | per cambiarlo subito | per modificarlo subito |
+| whatsnew | it | senza eventi di tutto il giorno | senza eventi che durano tutto il giorno |
+| whatsnew | it | segnalarci gli errori. | segnalarci eventuali errori. |
+| whatsnew | pt-BR | os eventos do dia e suas notas | os eventos do dia e as notas deles |
+| whatsnew | pt-BR | e a sua escrita à mão, seja qual for a página em que ela está. | e o que você escreveu à mão para esse dia, em qualquer página. |
+| whatsnew | pt-BR | na área de dia inteiro, no alto das páginas da semana e do dia, e na “Margem”, na parte de baixo de cada cartão. | na área de dia inteiro (no alto das páginas da semana e do dia) e na “Margem” (na parte de baixo de cada cartão). |
+| whatsnew | pt-BR | Avise-nos sobre erros. | Se encontrar algum erro, avise-nos. |
+| whatsnew | pt-PT | com as notas deles | com as respetivas notas |
+| whatsnew | pt-PT | e a sua escrita à mão, seja qual for a página em que está. | e o que escreveu à mão para esse dia, em qualquer página. |
+| whatsnew | pt-PT | Também pode tocar num evento, manter o dedo e escolher | Também pode tocar sem soltar num evento e escolher |
+| whatsnew | pt-PT | na área de dia inteiro, no topo das páginas da semana e do dia, e na “Margem”, na parte de baixo de cada cartão. | na área de dia inteiro (no topo das páginas da semana e do dia) e na “Margem” (na parte de baixo de cada cartão). |
+| whatsnew | pt-PT | está agora mesmo ao lado de | está agora imediatamente ao lado de |
+| whatsnew | pt-PT | Informe-nos sobre erros. | Se encontrar algum erro, avise-nos. |
+| whatsnew | zh-Hans | 以及写在任何页面上的手写内容，都能在这一张卡片上看到。这样的日子看上去微微浮在纸面上。 | 以及在任意页面上为这一天手写的内容，都能在这一张卡片上看到。有日程或手写内容的日子，看上去会微微浮在纸面上。 |
+| whatsnew | zh-Hans | 卡片靠下位置的“空白处” | 卡片下方的“空白处” |
+| whatsnew | zh-Hans | 请将 iPad 和 iPhone 都更新到此版本。在旧版本的设备上， | 请将 iPad 和 iPhone 上的 App 都更新到此版本。在仍使用旧版 App 的设备上， |
+| whatsnew | zh-Hant | 以及寫在任何頁面上的手寫內容，都能在這一張卡片上看到。這樣的日子看上去微微浮在紙面上。 | 以及在任意頁面上為這一天手寫的內容，都能在這一張卡片上看到。有行程或手寫內容的日子，看上去會微微浮在紙面上。 |
+| whatsnew | zh-Hant | 卡片靠下位置的「空白處」 | 卡片下方的「空白處」 |
+| whatsnew | zh-Hant | 請將 iPad 和 iPhone 都更新到此版本。在舊版本的裝置上， | 請將 iPad 和 iPhone 上的 App 都更新到此版本。在仍使用舊版 App 的裝置上， |
+| whatsnew | zh-Hant | 譯文由 AI 製作 | 譯文由 AI 產生 |
+| whatsnew | ko | 이제 월 페이지와 연 페이지에서 | 이제 월·연 페이지에서 |
+| whatsnew | ko | 어느 페이지에 쓴 손글씨든 카드 한 장에서 볼 수 있어요. 이런 날은 | 어느 페이지에서든 그날 칸에 쓴 손글씨까지 카드 한 장에서 볼 수 있어요. 일정이나 손글씨가 있는 날은 |
+| whatsnew | ko | 주 페이지와 일 페이지에서는 | 주·일 페이지에서는 |
+| whatsnew | ko | 쓸 수 있는 곳이 늘었어요. 주 페이지와 일 페이지 위쪽의 종일 칸과 카드 아래쪽의 ‘여백’이에요. | 손글씨를 쓸 수 있는 곳이 늘었어요. 주·일 페이지 위쪽의 종일 칸, 그리고 카드 아래쪽의 ‘여백’이에요. |
+| whatsnew | ko | iPad와 iPhone을 모두 이 버전으로 업데이트해 주세요. 이전 버전의 기기에서는 | iPad와 iPhone의 앱을 모두 이 버전으로 업데이트해 주세요. 이전 버전의 앱을 쓰는 기기에서는 |
+| whatsnew | ko | 번역은 AI로 만들었고 아직 | 이 글은 AI로 번역했으며, 아직 |
+| whatsnew | es-ES | los eventos del día y sus notas | los eventos del día con sus notas |
+| whatsnew | es-ES | y su escritura a mano, sea cual sea la página en la que esté. Estos días se ven | y lo que haya escrito a mano para ese día en cualquier página. Esos días se ven |
+| whatsnew | es-ES | en la zona de todo el día, en la parte superior de las páginas de la semana y del día, y en el “Margen”, en la parte inferior de cada tarjeta. | en la zona de todo el día (en la parte superior de las páginas de la semana y del día) y en el “Margen” (en la parte inferior de cada tarjeta). |
+| whatsnew | es-ES | en la zona de todo el día ni en las tarjetas (no se elimina) | en la zona de todo el día o en las tarjetas (pero no se elimina) |
+| whatsnew | es-MX | los eventos del día y sus notas | los eventos del día con sus notas |
+| whatsnew | es-MX | y su escritura a mano, sea cual sea la página en la que esté. Estos días se ven | y lo que haya escrito a mano para ese día en cualquier página. Esos días se ven |
+| whatsnew | es-MX | en la zona de todo el día, en la parte superior de las páginas de la semana y del día, y en el “Margen”, en la parte inferior de cada tarjeta. | en la zona de todo el día (en la parte superior de las páginas de la semana y del día) y en el “Margen” (en la parte inferior de cada tarjeta). |
+| whatsnew | es-MX | en la zona de todo el día ni en las tarjetas (no se elimina) | en la zona de todo el día o en las tarjetas (pero no se elimina) |
+| whatsnew | es-MX | mantener pulsado | mantener presionado |
+| whatsnew | pt-PT | para abrir o cartão dele | para abrir o respetivo cartão |
+| description | en-US | to write, erase or create events. | to write by hand, use the eraser and create events. |
+| description | en-US | When the free trial ends, it automatically becomes paid. If you cancel during the free trial, you are not charged. | When the free trial ends, it automatically becomes a paid subscription. If you cancel at least 24 hours before the free trial ends, you are not charged. |
+| description | fr-FR | pour écrire, effacer ou créer des évènements. | pour écrire à la main, utiliser la gomme et créer des évènements. |
+| description | fr-FR | Si vous résiliez pendant l’essai, rien ne vous est facturé. | Si vous résiliez au moins 24 heures avant la fin de l’essai, rien ne vous est facturé. |
+| description | de-DE | Wenn Sie während der Testphase kündigen, fallen keine Kosten an. | Wenn Sie mindestens 24 Stunden vor Ende der Testphase kündigen, fallen keine Kosten an. |
+| description | it | per scrivere, cancellare o creare eventi. | per scrivere a mano, cancellare ciò che ha scritto e creare eventi. |
+| description | it | Alla fine della prova diventa automaticamente a pagamento. Se disdice durante la prova, non paga nulla. | Al termine, la prova diventa automaticamente un abbonamento a pagamento. Se disdice almeno 24 ore prima della fine della prova, non paga nulla. |
+| description | pt-BR | para escrever, apagar ou criar eventos. | para escrever à mão, apagar o que escreveu e criar eventos. |
+| description | pt-BR | Quando o teste termina, passa a ser pago automaticamente. Se cancelar durante o teste, nada será cobrado. | Quando o teste termina, ele se torna automaticamente uma assinatura paga. Se cancelar pelo menos 24 horas antes do fim do teste, nada será cobrado. |
+| description | zh-Hans | 即可书写、擦除或创建日程。 | 即可手写、擦除笔迹，以及创建日程。 |
+| description | zh-Hans | 试用期结束后将自动转为付费。在试用期间取消不会收费。 | 试用期结束后将自动转为付费订阅。如在试用期结束前至少 24 小时取消，则不会收费。 |
+| description | zh-Hant | 即可書寫、擦除或製作行程。 | 即可手寫、擦除筆跡，以及製作行程。 |
+| description | zh-Hant | 試用期結束後將自動轉為付費。在試用期間取消不會收費。 | 試用期結束後將自動轉為付費訂閱。如在試用期結束前至少 24 小時取消，則不會收費。 |
+| description | ko | 자동으로 유료가 돼요. 체험 중에 해지하면 요금이 청구되지 않아요. | 자동으로 유료 구독으로 전환돼요. 체험이 끝나기 최소 24시간 전까지 해지하면 요금이 청구되지 않아요. |
+| description | ja | 試用中に解約すれば料金はかかりません。 | お試しの終わる 24 時間前までに解約すれば、料金はかかりません。 |
+| description | source-ja | 試用中に解約すれば料金はかかりません。 | お試しの終わる 24 時間前までに解約すれば、料金はかかりません。 |
+| description | es-ES | para escribir, borrar o crear eventos. | para escribir a mano, borrar lo escrito y crear eventos. |
+| description | es-ES | Al terminar la prueba, pasa a ser de pago automáticamente. Si cancela durante la prueba, no se le cobra nada. | Al terminar, la prueba se convierte automáticamente en una suscripción de pago. Si cancela al menos 24 horas antes de que termine la prueba, no se le cobra nada. |
+| description | es-MX | para escribir, borrar o crear eventos. | para escribir a mano, borrar lo escrito y crear eventos. |
+| description | es-MX | Al terminar la prueba, pasa a ser de pago automáticamente. Si cancela durante la prueba, no se le cobra nada. | Al terminar, la prueba se convierte automáticamente en una suscripción de pago. Si cancela al menos 24 horas antes de que termine la prueba, no se le cobra nada. |
+| description | pt-PT | Os primeiros 14 dias são gratuitos. Comece o teste gratuito para escrever, apagar ou criar eventos. Quando o teste termina, passa a ser pago automaticamente. Se cancelar durante o teste, nada será cobrado. | Os primeiros 14 dias são gratuitos. Comece o teste gratuito para escrever à mão, apagar o que escreveu e criar eventos. Quando o teste termina, converte-se automaticamente numa subscrição paga. Se cancelar pelo menos 24 horas antes do fim do teste, nada lhe será cobrado. |

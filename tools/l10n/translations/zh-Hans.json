@@ -487,7 +487,7 @@
     },
     "event.calendarHiddenNote": {
       "jaSha1": "9ef66b0e9e",
-      "text": "此日历未显示，所以日程不会出现在页面上。可以在设置的“显示的日历”中将其显示。"
+      "text": "此日历未显示，所以日程不会出现在页面上。可以在设置的“显示的日历”中将其设为显示。"
     },
     "event.calendarReadOnlyNote": {
       "jaSha1": "eb0c4e3fe3",
@@ -1555,11 +1555,11 @@
     },
     "paywall.blockedTrialFirst.one": {
       "jaSha1": "2558762899",
-      "text": "前 %@ 天免费。开始免费试用后，即可书写、擦除或创建日程。"
+      "text": "前 %@ 天免费。开始免费试用后，即可手写、擦除笔迹，以及创建日程。"
     },
     "paywall.blockedTrialFirst.other": {
       "jaSha1": "2558762899",
-      "text": "前 %@ 天免费。开始免费试用后，即可书写、擦除或创建日程。"
+      "text": "前 %@ 天免费。开始免费试用后，即可手写、擦除笔迹，以及创建日程。"
     },
     "paywall.cta.buy": {
       "jaSha1": "363f4becb9",
@@ -2519,7 +2519,7 @@
     },
     "toast.event.hiddenCalendar": {
       "jaSha1": "c29b2b46f8",
-      "text": "已保存。“%@”未显示，所以日程不会出现在页面上。"
+      "text": "已保存。日历“%@”未显示，所以日程不会出现在页面上。"
     },
     "toast.event.moved": {
       "jaSha1": "00fec4a3b9",

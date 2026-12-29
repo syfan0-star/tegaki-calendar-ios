@@ -487,7 +487,7 @@
     },
     "event.calendarHiddenNote": {
       "jaSha1": "9ef66b0e9e",
-      "text": "Este calendário não é exibido, então o evento não aparecerá nas páginas. Você pode exibi-lo em Ajustes > Calendários exibidos."
+      "text": "Este calendário não é exibido, então o evento não aparecerá nas páginas. Você pode exibir o calendário em Ajustes > Calendários exibidos."
     },
     "event.calendarReadOnlyNote": {
       "jaSha1": "eb0c4e3fe3",
@@ -1555,11 +1555,11 @@
     },
     "paywall.blockedTrialFirst.one": {
       "jaSha1": "2558762899",
-      "text": "O primeiro dia (%@) é grátis. Comece o teste grátis para escrever, apagar ou criar eventos."
+      "text": "O primeiro dia (%@) é grátis. Comece o teste grátis para escrever à mão, apagar o que escreveu e criar eventos."
     },
     "paywall.blockedTrialFirst.other": {
       "jaSha1": "2558762899",
-      "text": "Os primeiros %@ dias são grátis. Comece o teste grátis para escrever, apagar ou criar eventos."
+      "text": "Os primeiros %@ dias são grátis. Comece o teste grátis para escrever à mão, apagar o que escreveu e criar eventos."
     },
     "paywall.cta.buy": {
       "jaSha1": "363f4becb9",
@@ -1743,7 +1743,7 @@
     },
     "relief.tip.pull": {
       "jaSha1": "bc5b317337",
-      "text": "Mantenha o dedo parado por um instante e puxe para cima: o bloco vira."
+      "text": "Mantenha o dedo parado por um instante e puxe para cima: o bloco vira e mostra o verso."
     },
     "relief.title": {
       "jaSha1": "412a2d5b16",

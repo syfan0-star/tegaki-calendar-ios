@@ -137,7 +137,7 @@ final class ItemViewWiringTests: XCTestCase {
         let toolbar = try code("Sources/TegakiCalendar/Views/ToolbarView.swift")
         let row = flat(try block("private var scrollingRow: some View {", in: toolbar))
         let rowStack = try block("HStack(", in: row)
-        XCTAssertTrue(rowStack.contains("{ HStack(spacing: 0) { toolButtons if let paste { pasteButton(paste) } } Divider().frame(height: 24) colorSwatches"),
+        XCTAssertTrue(rowStack.contains("{ HStack(spacing: 0) { toolButtons if let paste { pasteButton(paste, width: rowToolWidth) } } Divider().frame(height: 24) colorSwatches"),
                       "the row begins with the tools and 「貼る」: \(rowStack.prefix(200))")
         XCTAssertTrue(rowStack.hasSuffix("fingerToggle }"), "and ends with 「指でも書く」: \(rowStack.suffix(120))")
         let column = flat(try block("private var scrollingColumn: some View {", in: toolbar))
@@ -150,10 +150,13 @@ final class ItemViewWiringTests: XCTestCase {
             XCTAssertTrue(last.hasPrefix(".eventRect"), "「予定」 is the last tool, so 「貼る」 is beside it: \(last.prefix(40))")
         }
         let all = flat(toolbar)
-        XCTAssertEqual(count("pasteButton(paste)", in: all), 2, "「貼る」 nowhere else")
+        // The row's is as wide as the row's tools (0r-123, 0r-128); the column's keeps the full width.
+        XCTAssertEqual(count("pasteButton(paste, width: rowToolWidth)", in: all), 1, "「貼る」 once in the row")
+        XCTAssertEqual(count("pasteButton(paste)", in: all), 1, "and once in the column")
+        XCTAssertEqual(count("pasteButton(paste", in: all), 2, "「貼る」 nowhere else")
         XCTAssertTrue(all.contains("var onCollapse: () -> Void = {} var paste: PasteMenuButton? = nil var eraserReturnsTo:"),
                       "the parameter between onCollapse and eraserReturnsTo")
-        XCTAssertTrue(all.contains("buttonFace(symbol: PasteMenuButton.symbol, label: PasteMenuButton.title)"),
+        XCTAssertTrue(all.contains("buttonFace(symbol: PasteMenuButton.symbol, label: PasteMenuButton.title, width: width)"),
                       "the face of a tool button")
     }
 

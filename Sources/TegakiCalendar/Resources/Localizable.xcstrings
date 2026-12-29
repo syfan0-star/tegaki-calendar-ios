@@ -1418,7 +1418,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In questa pagina non c’è nessuna vecchia scrittura a mano dell’area “Tutto il giorno”."
+            "value" : "Nell’area “Tutto il giorno” di questa pagina non ci sono scritte a mano precedenti."
           }
         },
         "ja" : {
@@ -1664,7 +1664,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Handwriting you wrote here earlier (restore)"
+            "value" : "Restore handwriting you wrote here earlier"
           }
         },
         "es" : {
@@ -5756,7 +5756,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "■ What to bring\n- Pens and the handout\n- Last year’s photos\n\n■ Plan\n10:00 Welcome\n10:15 Look back at last year. Everyone names one thing that went well and one thing to change.\n10:45 Share out this year’s jobs\n\n■ To decide\n- The date and the meeting time\n- How many lunches\n- Where to go if it rains\n\n■ Afterwards\nReturn the hall key and send the photos to everyone. The next meeting is in the first week of next month."
+            "value" : "■ What to bring\n- Pens and the handout\n- Last year’s photos\n\n■ Plan\n10:00 Welcome\n10:15 Look back at last year. Everyone names one thing that went well and one thing to change.\n10:45 Divide up this year’s jobs\n\n■ To decide\n- The date and the meeting time\n- How many lunches\n- Where to go if it rains\n\n■ Afterwards\nReturn the hall key and send the photos to everyone. The next meeting is in the first week of next month."
           }
         },
         "es" : {
@@ -7862,31 +7862,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieser Kalender wird nicht angezeigt, daher erscheint der Termin nicht auf den Seiten. Sie können ihn unter „Einstellungen“ > „Angezeigte Kalender“ einblenden."
+            "value" : "Dieser Kalender wird nicht angezeigt, daher erscheint der Termin nicht auf den Seiten. Sie können den Kalender unter „Einstellungen“ > „Angezeigte Kalender“ einblenden."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This calendar is not shown, so the event will not appear on the pages. You can show it in Settings > Calendars to Show."
+            "value" : "This calendar is not shown, so the event will not appear on the pages. You can show the calendar in Settings > Calendars to Show."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este calendario no se muestra, así que el evento no aparecerá en las páginas. Puede mostrarlo en Ajustes > Calendarios que se muestran."
+            "value" : "Este calendario no se muestra, así que el evento no aparecerá en las páginas. Puede mostrar el calendario en Ajustes > Calendarios que se muestran."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce calendrier n’est pas affiché, donc l’évènement n’apparaîtra pas sur les pages. Vous pouvez l’afficher dans Réglages > Calendriers à afficher."
+            "value" : "Ce calendrier n’est pas affiché, donc l’évènement n’apparaîtra pas sur les pages. Vous pouvez afficher ce calendrier dans Réglages > Calendriers à afficher."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo calendario non è mostrato, quindi l’evento non apparirà nelle pagine. Può mostrarlo in Impostazioni > Calendari da mostrare."
+            "value" : "Questo calendario non è mostrato, quindi l’evento non apparirà nelle pagine. Può mostrare il calendario in Impostazioni > Calendari da mostrare."
           }
         },
         "ja" : {
@@ -7898,25 +7898,25 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 캘린더는 표시되지 않아서 일정이 페이지에 나타나지 않아요. 설정의 ‘표시할 캘린더’에서 표시할 수 있어요."
+            "value" : "이 캘린더는 표시하지 않도록 설정되어 있어서 일정이 페이지에 나타나지 않아요. 설정의 ‘표시할 캘린더’에서 표시할 수 있어요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este calendário não é exibido, então o evento não aparecerá nas páginas. Você pode exibi-lo em Ajustes > Calendários exibidos."
+            "value" : "Este calendário não é exibido, então o evento não aparecerá nas páginas. Você pode exibir o calendário em Ajustes > Calendários exibidos."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此日历未显示，所以日程不会出现在页面上。可以在设置的“显示的日历”中将其显示。"
+            "value" : "此日历未显示，所以日程不会出现在页面上。可以在设置的“显示的日历”中将其设为显示。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此行事曆未顯示，所以行程不會出現在頁面上。可以在設定的「顯示的行事曆」中將其顯示。"
+            "value" : "此行事曆未顯示，所以行程不會出現在頁面上。可以在設定的「顯示的行事曆」中將其設為顯示。"
           }
         }
       }
@@ -22322,25 +22322,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The first %@ day is free. Start the free trial to write, erase or create events."
+            "value" : "The first %@ day is free. Start the free trial to write by hand, use the eraser and create events."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El primer día (%@) es gratis. Inicie la prueba gratuita para escribir, borrar o crear eventos."
+            "value" : "El primer día (%@) es gratis. Inicie la prueba gratuita para escribir a mano, borrar lo escrito y crear eventos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le premier jour (%@) est gratuit. Commencez l’essai gratuit pour écrire, effacer ou créer des évènements."
+            "value" : "Le premier jour (%@) est gratuit. Commencez l’essai gratuit pour écrire à la main, utiliser la gomme et créer des évènements."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il primo giorno (%@) è gratis. Inizi la prova gratuita per scrivere, cancellare o creare eventi."
+            "value" : "Il primo giorno (%@) è gratis. Inizi la prova gratuita per scrivere a mano, cancellare ciò che ha scritto e creare eventi."
           }
         },
         "ja" : {
@@ -22358,19 +22358,19 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O primeiro dia (%@) é grátis. Comece o teste grátis para escrever, apagar ou criar eventos."
+            "value" : "O primeiro dia (%@) é grátis. Comece o teste grátis para escrever à mão, apagar o que escreveu e criar eventos."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前 %@ 天免费。开始免费试用后，即可书写、擦除或创建日程。"
+            "value" : "前 %@ 天免费。开始免费试用后，即可手写、擦除笔迹，以及创建日程。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前 %@ 天免費。開始免費試用後，即可書寫、擦除或製作行程。"
+            "value" : "前 %@ 天免費。開始免費試用後，即可手寫、擦除筆跡，以及製作行程。"
           }
         }
       }
@@ -22388,25 +22388,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The first %@ days are free. Start the free trial to write, erase or create events."
+            "value" : "The first %@ days are free. Start the free trial to write by hand, use the eraser and create events."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los primeros %@ días son gratis. Inicie la prueba gratuita para escribir, borrar o crear eventos."
+            "value" : "Los primeros %@ días son gratis. Inicie la prueba gratuita para escribir a mano, borrar lo escrito y crear eventos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les %@ premiers jours sont gratuits. Commencez l’essai gratuit pour écrire, effacer ou créer des évènements."
+            "value" : "Les %@ premiers jours sont gratuits. Commencez l’essai gratuit pour écrire à la main, utiliser la gomme et créer des évènements."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I primi %@ giorni sono gratis. Inizi la prova gratuita per scrivere, cancellare o creare eventi."
+            "value" : "I primi %@ giorni sono gratis. Inizi la prova gratuita per scrivere a mano, cancellare ciò che ha scritto e creare eventi."
           }
         },
         "ja" : {
@@ -22424,19 +22424,19 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os primeiros %@ dias são grátis. Comece o teste grátis para escrever, apagar ou criar eventos."
+            "value" : "Os primeiros %@ dias são grátis. Comece o teste grátis para escrever à mão, apagar o que escreveu e criar eventos."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前 %@ 天免费。开始免费试用后，即可书写、擦除或创建日程。"
+            "value" : "前 %@ 天免费。开始免费试用后，即可手写、擦除笔迹，以及创建日程。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前 %@ 天免費。開始免費試用後，即可書寫、擦除或製作行程。"
+            "value" : "前 %@ 天免費。開始免費試用後，即可手寫、擦除筆跡，以及製作行程。"
           }
         }
       }
@@ -25094,7 +25094,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Handwriting you made in the all-day area with an older version is now near 0:00 on the week or day page. Open that page, and a row in the all-day area offers to restore it. Update your other device to 1.8 before you tap it: on a device with 1.7 or earlier, the handwriting disappears from its old place and is not shown in the all-day area either (it is not deleted)."
+            "value" : "Handwriting you wrote in the all-day area with an older version is now near 0:00 on the week or day page. Open that page, and a row in the all-day area offers to restore it. Before you tap that row, update your other device to 1.8: on a device with 1.7 or earlier, the handwriting disappears from its old place and is not shown in the all-day area either (it is not deleted)."
           }
         },
         "es" : {
@@ -25226,7 +25226,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When this is on, days with events or handwriting, and the events on week and day pages, look like raised tiles, in calmer colors. When it is off, the paper goes back to the flat look and the colors it had before. Tapping a day or an event opens its contents either way. This setting is for this device only."
+            "value" : "When this is on, days with events or handwriting, and the events on week and day pages, look like raised tiles, in calmer colors. When it is off, the paper goes back to the flat look and the colors it had before. Either way, tapping a day or an event opens its card. This setting is for this device only."
           }
         },
         "es" : {
@@ -25430,19 +25430,19 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantenga el dedo un momento y tire hacia arriba: la placa se da la vuelta."
+            "value" : "Mantenga el dedo quieto un momento y deslícelo hacia arriba: la placa se da la vuelta."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Maintenez le doigt un instant, puis tirez vers le haut : la tuile se retourne."
+            "value" : "Maintenez le doigt appuyé un instant, puis faites-le glisser vers le haut : la tuile se retourne."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tenga il dito fermo un attimo, poi tiri verso l’alto: la tessera si gira."
+            "value" : "Tenga il dito fermo un attimo, poi lo trascini verso l’alto: la tessera si gira."
           }
         },
         "ja" : {
@@ -25460,7 +25460,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantenha o dedo parado por um instante e puxe para cima: o bloco vira."
+            "value" : "Mantenha o dedo parado por um instante e puxe para cima: o bloco vira e mostra o verso."
           }
         },
         "zh-Hans" : {
@@ -38258,7 +38258,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "저장했어요. ‘%@’ 캘린더는 표시되지 않아서 일정이 페이지에 나타나지 않아요."
+            "value" : "저장했어요. ‘%@’ 캘린더는 표시하지 않도록 설정되어 있어서 일정이 페이지에 나타나지 않아요."
           }
         },
         "pt-BR" : {
@@ -38270,13 +38270,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已保存。“%@”未显示，所以日程不会出现在页面上。"
+            "value" : "已保存。日历“%@”未显示，所以日程不会出现在页面上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已儲存。「%@」未顯示，所以行程不會出現在頁面上。"
+            "value" : "已儲存。行事曆「%@」未顯示，所以行程不會出現在頁面上。"
           }
         }
       }
