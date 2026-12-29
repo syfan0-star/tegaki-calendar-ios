@@ -405,7 +405,7 @@ final class ReliefShadeTests: XCTestCase {
             let x = Int(place.midX), edge = drawn.pixel(x, Int(place.maxY) - 1)
             XCTAssertFalse(near(edge, ReliefPalette.paper, 60))
             let dark = (0..<8).filter { zip(drawn.pixel(x, Int(place.maxY) + $0), edge).allSatisfy { abs($0 - $1) <= 3 } }
-            XCTAssertEqual(dark, Array(0..<Int(below)), "reduced \(reduceTransparency)")
+            XCTAssertEqual(dark, Array(0..<Int(max(0, below))), "reduced \(reduceTransparency)")
         }
     }
 
