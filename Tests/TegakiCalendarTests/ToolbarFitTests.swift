@@ -79,6 +79,53 @@ final class ToolbarFitTests: XCTestCase {
         }
     }
 
+    // MARK: 1.8, 「貼る」 next to 「予定」 (0r-123)
+
+    /// The six buttons before the colours on the bars the whole row does not fit. What 1.7 showed there stays in sight: an
+    /// iPhone's first colour, the upright 11-inch iPad's ↶ (「動かす」 counted: its 48 and 4 before it), and the 13-inch's
+    /// 「指でも書く」 in Japanese. The test above counts the five tools of 1.1 and did not see 「貼る」 come between.
+    func testTheColoursAndUndoStayInSightWithPasteNextToTheTools() {
+        let gap = 2 * Row.groupSpacing + 1
+        let shown = { (screen: CGFloat, move: Bool) -> CGFloat in
+            screen - 2 * ToolbarLogic.sidePadding
+                - (1 + Row.collapseLeading + (move ? 2 : 1) * Row.buttonMinWidth + Row.collapseTrailing)
+        }
+        func colours(_ row: CGFloat) -> CGFloat { Row.paddingLeading + 6 * Row.toolWidth(rowWidth: row, buttons: 6) + gap }
+        for screen: CGFloat in [402, 420, 430, 440] {
+            let row = shown(screen, false)
+            XCTAssertLessThanOrEqual(colours(row) + (Row.swatchWidth + 32) / 2, row - 8, "\(screen): the first colour's ring")
+        }
+        // 375 and the iPhone Duo's outer screen (a bar of 357): the colours start where 1.7's five tools ended.
+        for row: CGFloat in [shown(375, false), 296] {
+            XCTAssertEqual(colours(row), Row.paddingLeading + 5 * Row.buttonMinWidth + gap, "\(row): 1.7's place")
+        }
+        XCTAssertEqual(Row.firstColourRowWidth, Row.paddingLeading + 6 * Row.buttonPackedWidth + gap + (Row.swatchWidth + 32) / 2)
+        let undo = 6 * Row.swatchWidth + gap + 3 * Row.widthButtonMinWidth + gap
+        let eleven = shown(834, true)
+        XCTAssertLessThanOrEqual(colours(eleven) + undo + 31, eleven - Row.fadeWidth + 1, "11-inch, ↶")
+        for screen: CGFloat in [1024, 1032] {
+            let row = shown(screen, true)
+            let text = colours(row) + undo + 2 * Row.historyButtonWidth + gap + 35.5
+            XCTAssertLessThanOrEqual(text + width(L.text(fingerKey, in: .ja), size: 13), row - Row.fadeWidth, "\(screen): 指でも書く")
+        }
+    }
+
+    /// 48 where the whole row fits, without 「貼る」, and before the row is laid out; 42 on the other bars, 40 on the
+    /// narrowest. A name keeps its room: the frame of 38 (every other language) and the Japanese names fit a button of 40.
+    func testToolsPackOnlyWhereTheRowDoesNotFit() {
+        for row: CGFloat in [290, 296, 307, 308, 317, 355, 611, 701, 899, 949] {
+            XCTAssertEqual(Row.toolWidth(rowWidth: row, buttons: 6), row < 308 ? 40 : 42, "\(row)")
+            XCTAssertEqual(Row.toolWidth(rowWidth: row, buttons: 5), 48, "\(row), no 「貼る」")
+        }
+        for row: CGFloat in [0, 950, 1061] { XCTAssertEqual(Row.toolWidth(rowWidth: row, buttons: 6), 48, "\(row)") }
+        XCTAssertEqual(Row.labelInset(buttonWidth: 48), Row.labelInset)
+        for language in UILanguage.allCases {
+            for key in toolKeys + ["toolbar.paste"] {
+                XCTAssertLessThanOrEqual(labelWidth(key, language) + 2 * Row.labelInset(buttonWidth: 40), 40, "\(language.rawValue) \(key)")
+            }
+        }
+    }
+
     // MARK: F-13
 
     /// 「指でも書く」 (13 pt, one line, never shrinks) ends before the fade at the right end of the 13-inch iPad's upright
