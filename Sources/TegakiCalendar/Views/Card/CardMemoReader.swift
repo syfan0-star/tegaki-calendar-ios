@@ -464,7 +464,7 @@ struct CardMemoText: UIViewRepresentable {
 
     /// The width where none is proposed: the view's own, never wider than its window; the window's while it has none; nil in no window.
     static func ownWidth(of view: UIView) -> CGFloat? {
-        let widths = [view.bounds.width, view.window?.bounds.width ?? 0].filter { $0 > 0 }
+        let widths = [view.bounds.width, MUT("RF-87") ? 0 : view.window?.bounds.width ?? 0].filter { $0 > 0 }
         return widths.min()
     }
 

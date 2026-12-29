@@ -88,7 +88,7 @@ struct PaywallSheet: View {
         }
         switch reason {
         case .blocked:
-            return eligible ? blockedTrialFirst : blockedLead
+            return eligible && !MUT("RF-137") ? blockedTrialFirst : blockedLead
         case .firstLaunch, .settings, .badge:
             return intro
         }

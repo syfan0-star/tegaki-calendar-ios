@@ -166,7 +166,7 @@ struct FlipCardState: Equatable {
         guard stack.contains(from) || steps.contains(from) else { return false }
         stack = stack.map { $0 == from ? to : $0 }
         steps = steps.map { $0 == from ? to : $0 }
-        if first == from { first = to }
+        if first == from, !MUT("RF-110.2") { first = to }
         return true
     }
 
@@ -210,19 +210,20 @@ struct ReliefWayBack: Equatable {
     /// - `near`: the last slab's middle (an event over midnight has two boxes: the nearest one).
     static func make(_ state: FlipCardState, opening: ReliefSlabPlace?, origin: ReliefSlabPlace?, near: CGPoint?,
                      places: (ReliefCardSubject) -> [ReliefSlabPlace]) -> ReliefWayBack {
-        if let base = state.stack.first, base.stepKey != state.first?.stepKey,
-           let place = nearest(places(base).filter(\.isMiddleShown), to: near) {
+        if !MUT("RF-104"), let base = state.stack.first, base.stepKey != state.first?.stepKey,
+           let place = nearest(places(base).filter { $0.isMiddleShown || MUT("RF-105.1") }, to: near) {
             return ReliefWayBack(subject: base, place: place, isOpenings: false)
         }
         guard let first = state.first, let opening else { return ReliefWayBack(subject: state.first, place: nil) }
+        if MUT("RF-109.1") { return ReliefWayBack(subject: first, place: opening) }
         let now = nearest(places(first), to: near)
         if let now, origin.map({ now.isAt($0) }) != true { return ReliefWayBack(subject: first, place: now, isOpenings: false) }
-        return ReliefWayBack(subject: first, place: now == nil && origin != nil ? nil : opening)
+        return ReliefWayBack(subject: first, place: now == nil && origin != nil && !MUT("RF-109.2") ? nil : opening)
     }
 
     static func nearest(_ places: [ReliefSlabPlace], to point: CGPoint?) -> ReliefSlabPlace? {
         guard let point else { return places.first }
-        return places.min { $0.distance(to: point) < $1.distance(to: point) }
+        return MUT("RF-110.1") ? places.first : places.min { $0.distance(to: point) < $1.distance(to: point) }
     }
 }
 
@@ -333,6 +334,7 @@ enum CardChrome {
 
     static func action(_ input: Input) -> Action {
         switch input {
+        case .closeButton where MUT("RF-83"): return .none
         case .closeButton, .escape, .commandW, .accessibilityEscape:
             return .close
         case .headerPulled(let translation, let velocity):
@@ -492,7 +494,7 @@ final class FlipCardController: ObservableObject {
     /// Do the touches come to the card? Once it goes back they are the paper's (who writes at once loses nothing), but for the second tap of a
     /// double tap that closed it (`ReliefNumbers.secondTapWithin`): on the paper it would leave a dot or select something.
     var takesTouches: Bool {
-        state.isShown && (state.phase != .closing || uptime() - closingSince <= ReliefNumbers.secondTapWithin)
+        state.isShown && (MUT("RF-70") || state.phase != .closing || uptime() - closingSince <= ReliefNumbers.secondTapWithin)
     }
 
     /// The content's ways out, with the host's own (back, close) wrapped in.
@@ -563,14 +565,14 @@ final class FlipCardController: ObservableObject {
     /// A tap candidate on `subject`'s slab (its finger lifted at `time`): the face is made now, in the double tap's wait.
     func prepare(_ subject: ReliefCardSubject, liftedAt time: TimeInterval) {
         guard !state.isShown else { return }
-        if prebuild.candidate(subject, liftedAt: time) {
+        if !MUT("RF-44.1"), prebuild.candidate(subject, liftedAt: time) {
             builtFace = (subject, makeFace(subject))
         }
     }
 
     /// A touch began (the window's watch, its time): a double tap drops what was built.
     func touchBegan(at time: TimeInterval) {
-        if prebuild.touchBegan(at: time) { builtFace = nil }
+        if prebuild.touchBegan(at: MUT("RF-44.3") ? uptime() : time) { builtFace = nil }
         host?.stopPlaying()
     }
 
@@ -658,7 +660,9 @@ final class FlipCardController: ObservableObject {
 
     /// Closes the card (from opening or open); the slab goes back to its place.
     func close() {
+        let closing = state.first
         guard state.close() else { return }
+        if MUT("RF-44.2"), let closing { _ = makeFace(closing) }
         prebuild.drop()
         builtFace = nil
         goBack()
@@ -715,7 +719,7 @@ final class FlipCardController: ObservableObject {
             return
         }
         host?.showTop(makeFace(top), stacked: false, step: step)
-        moveHollow(within: MotionPlan.make(reduceMotion: reduceMotion()).step)
+        if !MUT("RF-106.1") { moveHollow(within: MotionPlan.make(reduceMotion: reduceMotion()).step) }
     }
 
     /// One input of the chrome.
@@ -1021,7 +1025,7 @@ final class FlipCardHostView: UIView {
         super.layoutSubviews()
         curtain.frame = bounds
         if bounds.size != laidOut {
-            if laidOut != .zero { controller?.screenChanged() }
+            if laidOut != .zero, !MUT("RF-107") { controller?.screenChanged() }
             laidOut = bounds.size
             isFresh = true
         }
@@ -1148,6 +1152,7 @@ final class FlipCardHostView: UIView {
         if let old = contentHeight, abs(old - height) < 0.5 { return }
         contentHeight = height
         let before = cardFrame.size
+        if MUT("RF-98.4"), animating { return }
         tall = Self.tall(tall, content: height + Self.headerHeight, isFresh: isFresh, isHeld: isHeld || controller?.marginWritten() == true)
         isFresh = false
         setNeedsLayout()
@@ -1160,8 +1165,8 @@ final class FlipCardHostView: UIView {
     /// The height the card is as tall as once its content tells `content`: a new face's as it is; then it only gets taller, by what comes
     /// or is opened, never shorter under the reader, and it stays while a hand is on it and once the margin is written on.
     static func tall(_ shown: CGFloat?, content: CGFloat, isFresh: Bool, isHeld: Bool) -> CGFloat {
-        guard let shown, !isFresh else { return content }
-        return isHeld ? shown : max(shown, content)
+        guard let shown, !isFresh || MUT("RF-98.3") else { return content }
+        return isHeld && !MUT("RF-98.1") ? shown : MUT("RF-98.2") ? content : max(shown, content)
     }
 
     /// Something comes to the content in this turn of the run loop.
@@ -1175,7 +1180,7 @@ final class FlipCardHostView: UIView {
         let old = marks
         marks = new
         guard face != nil, !old.isEmpty, arriving > 0 else { return }
-        let move = CardAnchor.shift(old: old, new: new, inView)
+        let move = CardAnchor.shift(old: old, new: new, inView) + (MUT("RF-89") ? 6 : 0)
         guard abs(move) >= 0.5 else { return }
         pendingMove += move
         setNeedsLayout()
@@ -1353,7 +1358,7 @@ final class FlipCardHostView: UIView {
 
     /// The shape of the slab at `rect` (window pt, what the paper shows of it): a side on the edge of the paper is cut there.
     private func slabShape(corner: CGFloat, at rect: CGRect) -> SlabShape {
-        SlabShape(corner: max(0, min(corner, rect.width / 2, rect.height / 2)), cut: window.map { ReliefPaperPlace.cut(rect, in: $0) } ?? [])
+        SlabShape(corner: MUT("RF-96.1") ? 0 : max(0, min(corner, rect.width / 2, rect.height / 2)), cut: window.map { ReliefPaperPlace.cut(rect, in: $0) } ?? [])
     }
 
     /// The place the slab leaves, as round as the slab.
@@ -1375,6 +1380,7 @@ final class FlipCardHostView: UIView {
             old.layer.maskedCorners = hollow.layer.maskedCorners
             old.layer.zPosition = hollow.layer.zPosition
             insertSubview(old, aboveSubview: hollow)
+            if MUT("RF-106.2") { return showHollow(at: frame ?? .zero, shape: SlabShape()) }
             UIView.animate(withDuration: seconds, delay: 0, options: [.allowUserInteraction], animations: { old.alpha = 0 },
                            completion: { _ in old.removeFromSuperview() })
         }
@@ -1629,7 +1635,8 @@ final class FlipCardHostView: UIView {
         home = picture
         card.alpha = 1
         isOnEdge = true
-        card.transform3D = Self.edge(from: final, to: from)
+        card.isHidden = MUT("RF-97.1")
+        card.transform3D = MUT("RF-97.2") ? Self.transform(from: final, to: from, m34: plan.m34, degrees: -89.5) : Self.edge(from: final, to: from)
         // A slab the finger was turning goes on at the finger's speed.
         let half = plan.turnTime(from: held == nil ? 0 : turning.degrees, speed: held == nil ? 0 : speed)
         var lift = CATransform3DIdentity
@@ -1649,6 +1656,7 @@ final class FlipCardHostView: UIView {
             picture.removeFromSuperview()
             self.haptic(.light)
             self.isOnEdge = false
+            self.card.isHidden = false
             // Its content has told its height by now.
             let final = self.cardFrame
             if final != CGRect(x: self.card.center.x - self.card.bounds.width / 2, y: self.card.center.y - self.card.bounds.height / 2,
@@ -1750,7 +1758,7 @@ final class FlipCardHostView: UIView {
             return
         }
         if let place { hollowGoes(to: place) }
-        if !isOpenings { home = plan.turnDegrees == 0 ? nil : place.flatMap { paperPicture($0, depth: plan.side(level)) } }
+        if !isOpenings, !MUT("RF-108.1") { home = plan.turnDegrees == 0 ? nil : place.flatMap { paperPicture($0, depth: plan.side(level)) } }
         guard plan.turnDegrees != 0, let to, !to.isEmpty, !card.isHidden, !isOnEdge, let shown = card.snapshotView(afterScreenUpdates: false) else {
             UIView.animate(withDuration: plan.close, animations: {
                 self.curtain.alpha = 0
@@ -1936,7 +1944,8 @@ final class FlipCardHostView: UIView {
     /// translation (0r-120): that counts from the moment the pan is recognised, 10 to 50 pt later the faster the finger, so a quick swipe of 80 pt
     /// turned no page.
     static func headerInput(from down: CGPoint, to up: CGPoint, velocity v: CGPoint, startedAfter: TimeInterval, screenWidth: CGFloat) -> CardChrome.Input {
-        let way = CGVector(dx: up.x - down.x, dy: up.y - down.y), velocity = CGVector(dx: v.x, dy: v.y)
+        let late: CGFloat = MUT("RF-135") ? 0.7 : 1
+        let way = CGVector(dx: (up.x - down.x) * late, dy: (up.y - down.y) * late), velocity = CGVector(dx: v.x, dy: v.y)
         guard abs(way.dx) > abs(way.dy) else { return .headerPulled(translation: way, velocity: velocity) }
         return .headerSwiped(translation: way, velocity: velocity, startedAfter: startedAfter, startX: down.x, screenWidth: screenWidth)
     }

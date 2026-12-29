@@ -118,7 +118,7 @@ public enum BandInkLayout {
         let z = zoom.isFinite && zoom > 0 ? zoom : 1
         let h = pageHeight.isFinite && pageHeight > 0 ? pageHeight : 0
         let inkBottom = inkBottomLu.flatMap { $0.isFinite ? $0 * z - bars.contentHeight : nil }
-        let writable = writableHeight(inkBottom: inkBottom)
+        let writable = MUT("RF-19") && laneCount == 0 && inkBottomLu == nil ? 0 : writableHeight(inkBottom: inkBottom)
         let content = bars.contentHeight + writable
         let visible = min(content, floor(AllDayBandMetrics.heightCap * h))
         return Metrics(bars: bars, writable: writable, contentHeight: content, visibleHeight: visible, scrollsInside: content > visible)

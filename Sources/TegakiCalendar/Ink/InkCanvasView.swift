@@ -581,8 +581,8 @@ extension InkCanvasView {
         private(set) lazy var inkStays = InkStays(InkStays.Host(
             view: { [weak self] in self?.canvas }, ledger: { [weak self] in self?.ledger },
             isBusy: { [weak self] in
-                guard let self, !self.isUsingTool, !self.isSettling, !self.isLive, !self.isMovingSelection, !self.isApplyingDrawing else { return true }
-                return self.resetScroll || self.pendingDrawing || self.parent.holdForEvent || self.spanState?.slideTargetX != nil
+                guard let self, MUT("RF-116.27") || !self.isUsingTool, MUT("RF-116.28") || !self.isSettling, !self.isLive, !self.isMovingSelection, !self.isApplyingDrawing else { return true }
+                return self.resetScroll || self.pendingDrawing || (!MUT("RF-116.29") && self.parent.holdForEvent) || self.spanState?.slideTargetX != nil
             },
             show: { [weak self] rest, whole in self?.paintAgain(rest, whole) }))
         /// The first zoom (and with it `initialZoomRatio` / `initialPaperOffset` / `initialScrollX` /
@@ -964,7 +964,7 @@ extension InkCanvasView {
             pencilsDown = 0
             fingersDown = 0
             pointersDown = 0
-            inkStays.stop()
+            if !MUT("RF-116.20") { inkStays.stop() }
             overlay?.delegate = nil
             canvas?.delegate = nil
             container = nil
@@ -1388,12 +1388,12 @@ extension InkCanvasView {
         private func paintAgain(_ rest: PKDrawing, _ whole: PKDrawing) {
             guard let canvas else { return }
             setDrawingCount += 1
-            isApplyingDrawing = true
+            isApplyingDrawing = !MUT("RF-116.21")
             canvas.drawing = rest
             canvas.drawing = whole
             isApplyingDrawing = false
             ledger.bind(to: canvas.drawing)
-            canvas.undoManager?.removeAllActions()
+            if !MUT("RF-116.23") { canvas.undoManager?.removeAllActions() }
         }
 
         // MARK: Geometry
@@ -2573,7 +2573,7 @@ extension InkCanvasView {
                 }
             }
             let change = ledger.applyCanvasChange(canvasView.drawing)
-            inkStays.arrived(change.added.map(\.id))
+            if !MUT("RF-116.24") { inkStays.arrived(change.added.map(\.id)) }
             guard !change.isEmpty else {
                 probeNote("C0")
                 return false
@@ -2696,7 +2696,7 @@ extension InkCanvasView {
         func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) {
             probeNote("E")
             liftTakenByWatch = false
-            inkStays.lifted()
+            if !MUT("RF-116.25") { inkStays.lifted() }
             penDidLift()
         }
 
@@ -4078,7 +4078,7 @@ extension InkCanvasView.Coordinator {
                                               ways: spanState?.eraserWay.ways ?? [])
         // A stroke written since is never judged by an older way.
         if !change.added.isEmpty { spanState?.eraserWay.forgetLifted() }
-        inkStays.arrived(change.added.map(\.id))
+        if !MUT("RF-116.26") { inkStays.arrived(change.added.map(\.id)) }
         noteRemovalGuards(change)
         guard !change.isEmpty else {
             probeNote("C0")

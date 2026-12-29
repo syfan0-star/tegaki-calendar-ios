@@ -608,7 +608,7 @@ struct ReliefCardMarginSlot: View {
         }
         // At least 0: the margin, as wide as it was measured before, must not hold the slot open when the card grows narrower (a turned
         // iPhone), or the width is never measured again.
-        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .frame(minWidth: MUT("RF-91") ? nil : 0, maxWidth: .infinity, alignment: .leading)
         .cardWidth($width)
     }
 }

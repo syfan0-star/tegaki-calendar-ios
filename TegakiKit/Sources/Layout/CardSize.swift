@@ -40,7 +40,7 @@ public enum CardSize {
             width = w - compactSideMargin
             maxHeight = min(h - compactVerticalMargin, compactMaxHeight)
         } else {
-            width = min(regularMaxWidth, w - regularSideMargin)
+            width = MUT("RF-18") ? w - 32 : min(regularMaxWidth, w - regularSideMargin)
             maxHeight = min(h * regularHeightShare, regularMaxHeight)
         }
         width = max(0, width).rounded(.down)

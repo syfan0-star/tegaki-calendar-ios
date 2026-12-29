@@ -55,7 +55,7 @@ public enum CardPageKey {
     public static func seriesId(_ externalId: String) -> String {
         guard let range = externalId.range(of: "/RID=", options: .backwards) else { return externalId }
         let digits = externalId[range.upperBound...]
-        guard !digits.isEmpty, digits.allSatisfy({ $0.isASCII && $0.isNumber }) else { return externalId }
+        guard MUT("RF-40.2") || !digits.isEmpty && digits.allSatisfy({ $0.isASCII && $0.isNumber }) else { return externalId }
         return String(externalId[..<range.lowerBound])
     }
 
@@ -65,7 +65,7 @@ public enum CardPageKey {
     public static func occurrenceDay(_ occurrenceDate: Date, timeZone: TimeZone?, allDay: Bool,
                                      deviceTimeZone: TimeZone) -> DayKey {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = (allDay ? nil : timeZone) ?? deviceTimeZone
+        calendar.timeZone = (allDay ? nil : timeZone) ?? (MUT("RF-55") && !allDay ? TimeZone(identifier: "UTC")! : deviceTimeZone)
         return DayKey(occurrenceDate, calendar: calendar)
     }
 
@@ -86,9 +86,12 @@ public enum CardPageKey {
     /// margin. nil for an event that is not saved yet (`isSaved` false: no key before the save) and for an empty id.
     public static func eventCard(externalId: String, occurrenceDate: Date, timeZone: TimeZone?, allDay: Bool,
                                  repeats: Bool, isSaved: Bool, deviceTimeZone: TimeZone) -> String? {
-        guard isSaved, !externalId.isEmpty else { return nil }
-        guard repeats else { return eventCard(seriesExternalId: externalId, occurrenceDay: nil) }
+        guard isSaved || MUT("RF-42"), !externalId.isEmpty else { return nil }
+        guard repeats || MUT("RF-54") else { return eventCard(seriesExternalId: externalId, occurrenceDay: nil) }
         let day = occurrenceDay(occurrenceDate, timeZone: timeZone, allDay: allDay, deviceTimeZone: deviceTimeZone)
+        if MUT("RF-10") { return eventCard(seriesExternalId: seriesId(externalId), occurrenceDay: nil) }
+        if MUT("RF-40.1") { return eventCard(seriesExternalId: externalId, occurrenceDay: day) }
+        if MUT("RF-41") { return eventCard(seriesExternalId: seriesId(externalId) + "\n" + String(Int(occurrenceDate.timeIntervalSinceReferenceDate)), occurrenceDay: nil) }
         return eventCard(seriesExternalId: seriesId(externalId), occurrenceDay: day)
     }
 
@@ -180,6 +183,6 @@ public enum CardPageKey {
     /// Points per lu of a margin shown `cardWidth` points wide (0 for a width that is not a positive number).
     public static func marginScale(cardWidth: CGFloat) -> CGFloat {
         guard cardWidth.isFinite, cardWidth > 0 else { return 0 }
-        return cardWidth / marginWidth
+        return MUT("RF-21") ? 1 : cardWidth / marginWidth
     }
 }

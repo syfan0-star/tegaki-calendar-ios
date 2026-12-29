@@ -29,7 +29,7 @@ final class WritingHold: ObservableObject {
     }
 
     /// A line is being written, or was a moment ago.
-    var isHeld: Bool { !down.isEmpty || settling }
+    var isHeld: Bool { !MUT("RF-67") && (!down.isEmpty || settling) }
 
     /// One change of the window's touches.
     func receive(_ change: PencilRecencyObserver.Change) {

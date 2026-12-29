@@ -1,0 +1,508 @@
+# 1.8 (D1c): the tests that the mutations of r18-q-m1 must fail (docs/R1_8_CONTRACT.md section 5.7, decision 0r-124; never merged).
+# Written before this branch's run, from local runs only (2026-12-29 JST); the run decides.
+#
+# How this branch is made: r18-v's tree, every mutation of section 5.7 behind a switch, MUT("RF-n") or MUT("RF-n.m") on its
+# own line of the code (git diff against the first parent shows each place and text), and all of them ON by the set in the
+# four files ZZMut.swift. TEGAKI_MUT in the environment names another set ("RF-3"; "RF-0" is none): so ONE build proves each
+# mutation alone, in a process of its own. That is the proof of a mutation; this branch's run proves that CI's own steps see them.
+# Rows of tools/compat10/DATA_1_1.sha256 for InkCanvasView.swift and SpanGuard.swift hold this tree's values, or "Data code
+# frozen" would stop the job before any test runs.
+#
+# Not in the set: RF-134.2 (with RF-99.1 a heading is lower than the picture a test reads, which stops the test process; seen
+# alone). Not switches but text, tried by changing the text the wiring tests read, each seen: RF-26 ReliefCardGlueTests.
+# testTheScreensNewLinesAreInTheirPlaces; RF-47 ReliefWiringTests.testThePhoneMayDrawAtItsFullRate; RF-49, RF-53 ReliefWiringTests.
+# testTheScreenChainsTheReliefBetweenTheEventsAndTheItems; RF-92 (three) ReliefWiringTests.testAppleAgeSheetAndTheRatingPromptWaitForTheCard;
+# RF-131 HiddenCalendarTests.testBothSavesAndTheSheetTellIt. RF-116.22 (ink22) is known not to be seen (section 18.11) and is not in.
+#
+# Steps expected to go red (job "Build and test (iOS Simulator)"): KitChecks and "Test TegakiKit (macOS)" (continue-on-error on this
+# branch: read them from the log), "Run unit tests on the simulator" (the job goes red there), and what follows it. compat: red where
+# SpanGuard is read. No other step before the unit tests.
+#
+# Each mutation alone (iPhone 17 iOS 27.3 or iPad 13 iOS 27.2; the Kit's on the Mac), and what failed:
+# RF-1: ReliefHitTests.testAnItemIsAboveTheSlabAndUnderTheEvent
+# RF-2: ReliefTapTests.testWhichTapsLeaveThePage
+# RF-3: KitChecks 1259 FAIL lines; ReliefGestureTests.testAShortReleaseFlipsOnlyWhenFast; ReliefGestureTests.testAfterTheArmTenPointsDecide; ReliefGestureTests.testHeldAndLetGoOpensNothing; ReliefGestureTests.testHoldThenUpFlipsOpen; ReliefGestureTests.testTheLongPressAndCancel; ReliefGestureTests.testTheNumbersOfSection21
+# RF-4: ReliefGestureTests.testAfterTheArmTenPointsDecide
+# RF-5: ReliefGestureTests.testAShortReleaseFlipsOnlyWhenFast
+# RF-6: ReliefGestureTests.testTheCardsDismiss; ReliefGestureTests.testTheNumbersOfSection21
+# RF-7: ReliefGestureTests.testTheCardsStep
+# RF-8: CardInkPageTests.testALineIsKeptInLuWhateverTheCardsWidth; CardInkPageTests.testClosingSavesWhatChanged; CompatRelief18Tests.testEveryReliefPageIsCarriedUnchanged; KitChecks 2718 FAIL lines
+# RF-9: KitChecks 29 FAIL lines
+# RF-10: CardPageKeyTests.testAFloatingEventsKeyUsesTheDevicesZone; CardPageKeyTests.testARIDInTheMiddleIsNotCut; CardPageKeyTests.testTheKeyFollowsTheEditsOfRP8; CardPageKeyTests.testTheRecordOfRP8Replayed; CardPageKeyTests.testTwoOccurrencesOnOneDayShareAKey
+# RF-11: KitChecks 4097 FAIL lines; ReliefPaletteTests.testTheFaceIsTwelvePercentOfTheEventsColour; ReliefPaletteTests.testTheTableOfSection313
+# RF-12: KitChecks 9 FAIL lines; ReliefLevelTests.testTheOneFormulasEdges; ReliefLevelTests.testTheRowsOfTheOwnersTable; ReliefScenarioTests.testRow5ALineNearTheEventMakesItTwoLevels
+# RF-13: InkGatherTests.testTheWeeksColumnIsTheLinesCentre; KitChecks 3 FAIL lines
+# RF-14: InkGatherTests.testTheDayCardFromTheMonthsCell
+# RF-15: PaperViewTests.testDayPaperStopsTheTimelineAt24; ReliefDefaultPixelsTests.testANewPaperViewHasNoRelief; ReliefDefaultPixelsTests.testThePaperViewsDefaultIsTodaysPaper
+# RF-16: ReliefDefaultPixelsTests.testTheBandsDefaultIsTodaysBand
+# RF-17: PencilRecencyTests.testASnapshotAfterAMovedTapIsThatTapsOwn; PencilRecencyTests.testThePencilsTimes; PencilRecencyTests.testTheWritingHand; ReliefTapTests.testThePencilMakesItQuiet
+# RF-18: CardSizeTests.testTheIPadSizes; CardSizeTests.testTheIPhoneAndNarrowSizes
+# RF-19: BandInkLayoutTests.testTheBandsMetricsKeepTodaysCap
+# RF-20: BandRestoreTests.testOnlyTheShownLinesGo; BandRestoreTests.testTheOriginalsGoOnlyAfterTheBandIsSaved
+# RF-21: CardInkPageTests.testALineIsKeptInLuWhateverTheCardsWidth; CardInkPageTests.testAPointOfTheCardIsItsLuTimesTheScale
+# RF-22: DayAccessibilityTests.testTheActivationIsTheCardAndTheActionIsThePage; DayAccessibilityTests.testTheCanvasReadsTheDaysWithTheirEvents
+# RF-23: MotionPlanTests.testTheReducedMotion
+# RF-24: ReliefShotsTests.testTheStoredValueIsNotReadInTheScreenshotProcedure; ReliefShotsTests.testWithoutTheArgumentTheReliefIsOff
+# RF-25: ReliefShotsTests.testNoTipShowsInTheScreenshotProcedure
+# RF-27: ReliefHitTests.testMoreChipsAreTheDaysSlab
+# RF-28: SurfaceUndoOrderTests.testANewWriteDropsTheRedo; SurfaceUndoOrderTests.testClosingTheCardTakesItsMarginOff; SurfaceUndoOrderTests.testTheBookCallsTheSurfacesUndo; SurfaceUndoOrderTests.testUndoGoesNewestFirstAcrossTheSurfaces
+# RF-29: ReliefPaperTests.testTheNowLineIsAboveTheEventSlab
+# RF-30: ReliefPaperTests.testTheMonthDrawsTheDaySlabsInTheReliefColours; ReliefPaperTests.testTheMonthThicknessIsThreeFourAndAHalfAndSix; ReliefPaperTests.testTheSecondPageOfAJoinedWindowHasItsDaySlab; ReliefPaperTests.testTheSlabIsThinAndHasNoEdgeBelowOnePixelPerLu
+# RF-31: CardOtherPagesTests.testACardThatClosedShowsNoAnswer; CardOtherPagesTests.testAMarginWithoutAnEventIsUnlinked; CardOtherPagesTests.testAMovedEventsMarginIsNotUnlinkedOnItsOldDay; CardOtherPagesTests.testTheDayCardsOtherPages; CardOtherPagesTests.testTheEventsChangeWhileTheCardShows; CardOtherPagesTests.testWithoutAnAnswerEveryMarginShows; ReliefDayTableTests.testAnEntryKeepsItsOneForm; ReliefDayTableTests.testOnePageIsReplaced; ReliefDayTableTests.testTheDayUnderEachWeekForm; ReliefDayTableTests.testThePerPageWayEqualsAFullRead
+# RF-32: ReliefGestureTests.testThePencilKeepsItShut
+# RF-33: PencilRecencyTests.testTheHold; ReliefTapTests.testAHeldFingerIsQuiet
+# RF-34: ReliefTapTests.testADotAfterAWritingFingersLineIsQuiet; ReliefTapTests.testAShortLineOfAWritingFingerIsQuiet; ReliefTapTests.testWhichTapsLeaveThePage
+# RF-35: ReliefGestureTests.testAnEarlyMoveFailsAtSixPoints; ReliefGestureTests.testTheNumbersOfSection21
+# RF-36: KitChecks 721 FAIL lines; ReliefGestureTests.testAfterTheArmTenPointsDecide
+# RF-37.1: HeaderSwipeUpTests.testTheSwallowIsTiedToTheTouch; KitChecks 143 FAIL lines; ReliefGestureTests.testTheSwallowIsTiedToTheTouch
+# RF-37.2: HeaderSwipeUpTests.testTheSwallowIsTiedToTheTouch; ReliefGestureTests.testTheSwallowIsTiedToTheTouch
+# RF-37.3: HeaderSwipeUpTests.testTheSwallowIsTiedToTheTouch; ReliefGestureTests.testTheSwallowIsTiedToTheTouch
+# RF-38: HeaderSwipeUpTests.testTheRecognisersForm
+# RF-39.1: HeaderSwipeUpTests.testTheRecognisersForm
+# RF-39.2: HeaderSwipeUpTests.testItReceivesOnlyInsideTheDateFrames
+# RF-40.1: CardPageKeyTests.testTheKeyFollowsTheEditsOfRP8; CardPageKeyTests.testTheRecordOfRP8Replayed
+# RF-40.2: CardPageKeyTests.testARIDInTheMiddleIsNotCut; CardPageKeyTests.testTheSeriesIdCutsOnlyATrailingRID
+# RF-41: CardPageKeyTests.testAFloatingEventsKeyUsesTheDevicesZone; CardPageKeyTests.testARIDInTheMiddleIsNotCut; CardPageKeyTests.testTheKeyFollowsTheEditsOfRP8; CardPageKeyTests.testTheRecordOfRP8Replayed; CardPageKeyTests.testTwoOccurrencesOnOneDayShareAKey
+# RF-42: CardInkPageTests.testNoKeyBeforeTheSaveAndTheItemIdWithoutAnExternalId
+# RF-43.1: CardScrollViewTests.testASecondFingerInAGroupThatBeganInTheMarginTurnsEverythingOffOnce
+# RF-43.2: CardScrollViewTests.testASecondFingerInAGroupThatBeganInTheMarginTurnsEverythingOffOnce
+# RF-44.1: FlipPrebuildTests.testADoubleTapDropsWhatWasBuilt; FlipPrebuildTests.testAFaceBuiltSecondsAgoIsNotReused; FlipPrebuildTests.testTheControllerBuildsInTheWaitAndOpensWithIt
+# RF-44.2: FlipPrebuildTests.testTheControllerBuildsInTheWaitAndOpensWithIt
+# RF-44.3: FlipPrebuildTests.testADoubleTapDropsWhatWasBuilt
+# RF-45: KitChecks 2 FAIL lines; ReliefDayIndexTests.testAJournalLeftOverAfterTheTableWasWrittenReadsNothing; ReliefDayIndexTests.testAPageNewerThanTheTablesWrittenTimeIsReadAgain; ReliefDayIndexTests.testOnlyTheNewTheChangedAndTheGonePagesAreOpened; ReliefDayIndexTests.testWithASavedTableLaunchDecodesNoPage; ReliefDayTableTests.testTheLaunchReadsOnlyTheNewPages; ReliefDayTableTests.testThePerPageWayEqualsAFullRead
+# RF-46: InkGatherTests.testTheEdgesOfFormC; InkGatherTests.testTwoBoxesSideBySide; InkGatherTests.testWhereTheWidenedBoxesOverlapBothEventsGetTheLine
+# RF-48: ReliefPaperTests.testTheSlabIsThinAndHasNoEdgeBelowOnePixelPerLu
+# RF-50: DayContentsReliefTests.testTheFourNewPages; DayContentsReliefTests.testTheTableDayContentsAndTheCardAgree
+# RF-51: ReliefLevelTests.testTheThicknessTables; ReliefPaperTests.testTheMonthThicknessIsThreeFourAndAHalfAndSix
+# RF-52: ReliefTapTests.testASelectionOnlyClears
+# RF-54: CardPageKeyTests.testAnEventThatDoesNotRepeatKeepsItsKeyAcrossDays; CardPageKeyTests.testTheRecordOfRP8Replayed; KitChecks 41 FAIL lines
+# RF-55: CardPageKeyTests.testAFloatingEventsKeyUsesTheDevicesZone; CardPageKeyTests.testFloatingAndAllDayEventsAreReadInTheDevicesZone
+# RF-56: InkGatherTests.testTheEdgesOfFormC; InkGatherTests.testWhereTheWidenedBoxesOverlapBothEventsGetTheLine
+# RF-57.1: CardScrollViewTests.testTheGuard
+# RF-57.2: CardScrollViewTests.testTheGuard
+# RF-58: KitChecks 119 FAIL lines; ReliefGestureTests.testTheHeadersSwipeFails
+# RF-59: ReliefLiftTests.testALiftOffRepeatingTheLastPointKeepsTheFlick; ReliefLiftTests.testThePressTimeAndTheFlickThroughTheRecogniser
+# RF-60.1: ReliefLiftTests.testALiftFromTheSlabStopsPencilKitsTapAlone; ReliefLiftTests.testThePressTimeAndTheFlickThroughTheRecogniser; ReliefLiftTests.testThePressTimeByTheTouchesOwnTimes
+# RF-60.2: ReliefLiftTests.testTheTimersCountFromTheTouchsOwnTime
+# RF-61.1: ReliefLiftTests.testALiftFromTheSlabStopsPencilKitsTapAlone; ReliefLiftTests.testThePressTimeAndTheFlickThroughTheRecogniser; ReliefLiftTests.testTheReleaseThroughTheRecogniser
+# RF-61.2: ReliefLiftTests.testAPalmDuringTheMoveSpringsBack
+# RF-61.3: ReliefLiftTests.testAnotherTouchAtTheTouchDownIsNotTaken
+# RF-61.4: ReliefLiftTests.testUIKitCancellingTheTouchEndsItOnce
+# RF-62: ReliefWiringTests.testTheLiftModeTable
+# RF-63: BandBarsPlaceTests.testTheCanvasLiesOverTheBars
+# RF-64: AllDayInkCanvasTests.testATouchOnABarIsTheBars
+# RF-65: BandRestoreBookTests.testTheRowClosesAndTheSettingsOpenItAgain
+# RF-66: BandInkPathsTests.testALineOfTheBandIsOnTheDaysCardBeforeItIsSaved; BandInkPathsTests.testALineOfTheOnePagesBandIsOnTheDaysCardBeforeItIsSaved
+# RF-67: WritingHoldTests.testAPenHoldsAndSoDoesTheMomentAfterIt; WritingHoldTests.testAnotherWindowForgetsTheTouches; WritingHoldTests.testTheLanesWait; WritingHoldTests.testTheNextStrokeKeepsIt; WritingHoldTests.testTheRowDoesNotGrowUnderThePapersPen; WritingHoldTests.testTheRowOfTheOldHandwritingWaits; WritingHoldTests.testWhoseTouchesCount
+# RF-68: BandRestorePathsTests.testALineWhoseCopyWasErasedGoesBackAllTheSame; BandRestorePathsTests.testNothingChangesWhenTheBandCannotBeSaved; BandRestorePathsTests.testTheAppEndsBetweenTheTwoWrites; BandRestorePathsTests.testTheLinesMoveOnTheOnePage; BandRestorePathsTests.testTheLinesMoveOnTheWindow; BandRestorePathsTests.testTheTombstonesWaitForTheGridsNextSave; BandRestorePathsTests.testTwoDevicesPutTheSameLinesBackOnce; BandRestoreTests.testOnlyTheShownLinesGo; BandRestoreTests.testTheCopiesAreWhereTheLinesWereInTheOldBand; BandRestoreTests.testTheCopysIdIsMadeFromItsOriginals; BandRestoreTests.testTheOriginalsGoOnlyAfterTheBandIsSaved
+# RF-69: AllDayInkCanvasTests.testTheWritingHandOpensNothing
+# RF-70: FlipCardHostTests.testAClosingCardLeavesThePaperToTheHand
+# RF-71: DayAccessibilityTests.testAPageWithoutDaysIsGivenByTheClearViewToo; DayAccessibilityTests.testTheClearViewGivesWhatTheCanvasWasGiven; DayAccessibilityTests.testTheItemsAreReadOnce
+# RF-72: ScreenUndoLineTests.testAfterTheOldHandwritingWentBackNothingOlderComesAgain
+# RF-73: BandInkSessionTests.testALineThatIsThereAlreadyStaysWhenTheWriteFails
+# RF-74: DayAccessibilityTests.testTheItemsAreReadOnce
+# RF-75: ReliefEventsOnItemsTests.testThePictureFollowsTheRelief
+# RF-76: ReliefEventsOnItemsTests.testNoShadowLiesOnASlabBesideAnItem
+# RF-77: ReliefEventsOnItemsTests.testAPartHoldsTheShadowOfAnEventAboveIt
+# RF-78: ReliefEventsOnItemsTests.testThePlaceHoldsTheSideAndTheShadow
+# RF-79: ReliefEventsOnItemsTests.testAMendHasTheEdgeOfAnEventRightBesideIt
+# RF-80: ReliefEventsOnItemsTests.testReduceTransparencyDrawsNoShadow
+# RF-81: AllDayInkCanvasTests.testTheWritingHandOpensNothing; PencilRecencyTests.testTheDotOfAWritingFinger; ReliefGestureTests.testTheNumbersOfSection21; ReliefTapTests.testADotAfterAWritingFingersLineIsQuiet
+# RF-82: ReliefDrawnTests.testTheWordsReachTheContrastAsDrawn; ReliefPaletteTests.testTheWordsKeepTheContrastAtTheirStrength
+# RF-83: CardChromeTests.testTheClosePaths; FlipCardHostTests.testAClosingCardLeavesThePaperToTheHand
+# RF-84: ReliefWiringTests.testADotThatComesAfterItsCardGoes
+# RF-85: ReliefDrawnTests.testTodaysRingHidesNoWordNoChipAndNoSlab; ReliefDrawnTests.testTodaysRingLiesOnTheSlabsPixels
+# RF-86: ReliefDrawnTests.testTheDarkLineTouchesNoLetterOfABar; ReliefShadeTests.testTheDarkLineAroundABarIsWholeBelowIt
+# RF-87: EventCardModelTests.testTheMemosWidthWhereNoneIsProposed
+# RF-88: CardOtherPagesTests.testWhatStandsBelowAnArrivalSlidesDown
+# RF-89: CardOtherPagesTests.testLinesThatComeAboveDoNotMoveWhatIsRead; CardOtherPagesTests.testWhatStandsBelowAnArrivalSlidesDown
+# RF-90: AllDayInkCanvasTests.testTheDrawingItOpensWithGoesOnAgainEmptyFirst
+# RF-91: ReliefCardGlueTests.testTheMarginIsAsWideAsTheCardAfterATurn
+# RF-93.1: ReliefLiftTests.testALiftFromTheSlabStopsPencilKitsTapAlone
+# RF-93.2: ReliefLiftTests.testALiftFromTheSlabStopsPencilKitsTapAlone
+# RF-93.3: ReliefLiftTests.testALiftFromTheSlabStopsPencilKitsTapAlone
+# RF-93.4: ReliefLiftTests.testALiftFromTheSlabStopsPencilKitsTapAlone
+# RF-94: ReliefLiftTests.testFingersOnlyAndOnlyThePaperWaits
+# RF-95: ReliefHitTests.testADaysSlabIsWhereItIsDrawn; ReliefHitTests.testAMonthsBarAndChipAreTheirDaysSlab; ReliefHitTests.testTheYear
+# RF-96.1: SlabTurnTests.testAPapersSlabFliesWithItsOwnCorners
+# RF-96.2: SlabTurnTests.testAPapersSlabFliesWithItsOwnCorners
+# RF-96.3: ReliefWiringTests.testWhereAFingerWrites
+# RF-97.1: SlabTurnTests.testTheCardIsDrawnOnItsEdgeFromTheStart
+# RF-97.2: SlabTurnTests.testTheCardIsDrawnOnItsEdgeFromTheStart
+# RF-98.1: CardHeadingsTests.testTheCardIsAsTallAsItsContent
+# RF-98.2: CardHeadingsTests.testTheCardIsAsTallAsItsContent
+# RF-98.3: CardHeadingsTests.testTheCardIsAsTallAsItsContent
+# RF-98.4: CardHeadingsTests.testTheCardIsAsTallAsItsContent
+# RF-99.1: ReliefHeadingTests.testANarrowWeeksNumbersStandOnOneLine; ReliefHeadingTests.testEveryDateOfANarrowWeekIsWritten; ReliefHeadingTests.testNoLineRunsOverTodaysCircle; ReliefHeadingTests.testOneNarrowWeekKeepsItsNumbersApart
+# RF-99.2: ReliefHeadingTests.testNoLineRunsOverTodaysCircle; ReliefHeadingTests.testOneNarrowDaysDateFitsItsColumn
+# RF-99.3: ReliefHeadingTests.testOneNarrowWeekKeepsItsNumbersApart
+# RF-100: ReliefDrawnTests.testTodaysRingHidesNoWordNoChipAndNoSlab
+# RF-101.1: ReliefDrawnTests.testTodaysRingHidesNoWordNoChipAndNoSlab
+# RF-101.2: ReliefDrawnTests.testTodaysRingHidesNoWordNoChipAndNoSlab; ReliefDrawnTests.testTodaysRingLiesOnTheSlabsPixels
+# RF-102: AllDayInkCanvasTests.testTheDrawingItOpensWithGoesOnAgainEmptyFirst
+# RF-103.1: ReliefShadeTests.testTheDarkLineAroundABarIsWholeBelowIt
+# RF-103.2: CardHostedFormTests.testOnlyALongCardLeadsToTheDayAtItsEndToo
+# RF-103.3: CardHostedFormTests.testOnlyALongCardLeadsToTheDayAtItsEndToo
+# RF-104: CardWayBackTests.testAfterAStepTheEmptyPlaceAndTheWayBackAreTheShownOnes; CardWayBackTests.testReducedMotionFadesAtTheRightSlab; CardWayBackTests.testWhereAClosingCardGoes; CardWayBackTests.testWithoutItsSlabOnThePaperTheCardGoesToTheFirst
+# RF-105.1: CardWayBackTests.testWhereAClosingCardGoes; CardWayBackTests.testWithoutItsSlabOnThePaperTheCardGoesToTheFirst
+# RF-105.2: CardWayBackTests.testTheSlabsPlacesOnThePaper
+# RF-106.1: CardWayBackTests.testAfterAStepTheEmptyPlaceAndTheWayBackAreTheShownOnes; CardWayBackTests.testReducedMotionFadesAtTheRightSlab; CardWayBackTests.testWithoutItsSlabOnThePaperTheCardGoesToTheFirst
+# RF-106.2: CardWayBackTests.testAfterAStepTheEmptyPlaceAndTheWayBackAreTheShownOnes
+# RF-107: CardWayBackTests.testAfterATurnOfTheScreenTheSlabIsWhereItIsNow
+# RF-108.1: CardWayBackTests.testAfterAStepTheEmptyPlaceAndTheWayBackAreTheShownOnes
+# RF-108.2: CardWayBackTests.testTheSlabsPlacesOnThePaper
+# RF-109.1: CardWayBackTests.testADeletedEventsCardFades; CardWayBackTests.testAfterATurnOfTheScreenTheSlabIsWhereItIsNow; CardWayBackTests.testWhereAClosingCardGoes
+# RF-109.2: CardWayBackTests.testADeletedEventsCardFades; CardWayBackTests.testWhereAClosingCardGoes
+# RF-110.1: CardWayBackTests.testWhereAClosingCardGoes
+# RF-110.2: CardWayBackTests.testTheFirstCardKeepsItsSlabUnderItsNewId
+# RF-111.1: ReliefHeadingTests.testANarrowWeeksNumbersStandOnOneLine; ReliefHeadingTests.testEveryDateOfANarrowWeekIsWritten
+# RF-111.2: ReliefHeadingTests.testANarrowWeeksNumbersStandOnOneLine; ReliefHeadingTests.testEveryDateOfANarrowWeekIsWritten
+# RF-112.1: ReliefHeadingTests.testNoLineRunsOverTodaysCircle
+# RF-112.2: ReliefHeadingTests.testNoLineRunsOverTodaysCircle
+# RF-112.3: ReliefHeadingTests.testNoLineRunsOverTodaysCircle
+# RF-113: ReliefHeadingTests.testEveryDateOfANarrowWeekIsWritten
+# RF-114.1: HeaderSyncPlaceTests.testNothingBesideTheSignMoves; HeaderSyncPlaceTests.testTheSignIsAsWideInEveryState
+# RF-114.2: HeaderSyncPlaceTests.testNothingBesideTheSignMoves; HeaderSyncPlaceTests.testTheSignIsAsWideInEveryState
+# RF-115: HeaderSyncPlaceTests.testTheWordsFitTheirPlace
+# RF-116.20: InkStaysTests.testALineOrACanvasThatIsGone
+# RF-116.21: InkStaysTests.testALineNotToldOfYetIsNotSetOver; InkStaysTests.testALineOrACanvasThatIsGone; InkStaysTests.testALineThatIsNotOnTheScreenIsPaintedAgain; InkStaysTests.testAPageThatStaysBareIsPaintedFromTheEmptyDrawing; InkStaysTests.testAPictureThatCannotBeReadIsLeftAlone; InkStaysTests.testItWaitsForPencilKitsLivePictureToGo; InkStaysTests.testTheJoinedWindow
+# RF-116.23: InkStaysTests.testALineThatIsNotOnTheScreenIsPaintedAgain
+# RF-116.24: InkStaysTests.testALineNotToldOfYetIsNotSetOver; InkStaysTests.testALineOnTheScreenIsLeftAlone; InkStaysTests.testALineOrACanvasThatIsGone; InkStaysTests.testALineThatIsNotOnTheScreenIsPaintedAgain; InkStaysTests.testAPageThatStaysBareIsPaintedFromTheEmptyDrawing; InkStaysTests.testAPictureThatCannotBeReadIsLeftAlone; InkStaysTests.testItWaitsAsLongAsALateEraseMayCome; InkStaysTests.testItWaitsForPencilKitsLivePictureToGo; InkStaysTests.testItWaitsForThePenAndForAStrokeOnItsWay; InkStaysTests.testItWaitsForTheSettleWait; InkStaysTests.testOneLookForTheLinesOfAPause
+# RF-116.25: InkStaysTests.testItWaitsAsLongAsALateEraseMayCome; InkStaysTests.testItWaitsForThePenAndForAStrokeOnItsWay
+# RF-116.26: InkStaysTests.testTheJoinedWindow
+# RF-116.27: InkStaysTests.testItWaitsForThePenAndForAStrokeOnItsWay
+# RF-116.28: InkStaysTests.testItWaitsForTheSettleWait
+# RF-116.29: InkStaysTests.testALineOrACanvasThatIsGone
+# RF-117.3: InkStaysTests.testALineNotToldOfYetIsNotSetOver; InkStaysTests.testALineOnTheScreenIsLeftAlone; InkStaysTests.testALineOrACanvasThatIsGone; InkStaysTests.testALineThatIsNotOnTheScreenIsPaintedAgain; InkStaysTests.testAPageThatStaysBareIsPaintedFromTheEmptyDrawing; InkStaysTests.testAPictureThatCannotBeReadIsLeftAlone; InkStaysTests.testItWaitsAsLongAsALateEraseMayCome; InkStaysTests.testItWaitsForPencilKitsLivePictureToGo; InkStaysTests.testItWaitsForThePenAndForAStrokeOnItsWay; InkStaysTests.testOneLookForTheLinesOfAPause; InkStaysTests.testTheBand; InkStaysTests.testTheJoinedWindow; InkStaysTests.testTheMargin
+# RF-117.8: InkStaysTests.testALineThatIsNotOnTheScreenIsPaintedAgain; InkStaysTests.testAPageThatStaysBareIsPaintedFromTheEmptyDrawing; InkStaysTests.testOneLookForTheLinesOfAPause; InkStaysTests.testTheBand; InkStaysTests.testTheMargin
+# RF-117.17: InkStaysTests.testAPictureThatCannotBeReadIsLeftAlone
+# RF-117.18: InkStaysTests.testAPageThatStaysBareIsPaintedFromTheEmptyDrawing
+# RF-117.19: InkStaysTests.testALineThatIsNotOnTheScreenIsPaintedAgain; InkStaysTests.testAPageThatStaysBareIsPaintedFromTheEmptyDrawing
+# RF-118.1: InkStaysTests.testItWaitsAsLongAsALateEraseMayCome; InkStaysTests.testItWaitsForThePenAndForAStrokeOnItsWay; InkStaysTests.testTheBand; InkStaysTests.testTheMargin
+# RF-118.2: InkStaysTests.testALineOrACanvasThatIsGone; InkStaysTests.testALineThatIsNotOnTheScreenIsPaintedAgain; InkStaysTests.testAPageThatStaysBareIsPaintedFromTheEmptyDrawing; InkStaysTests.testItWaitsForTheSettleWait
+# RF-118.4: InkStaysTests.testALineOrACanvasThatIsGone; InkStaysTests.testAPictureThatCannotBeReadIsLeftAlone; InkStaysTests.testTheBand; InkStaysTests.testTheMargin
+# RF-118.5: InkStaysTests.testALineOrACanvasThatIsGone; InkStaysTests.testItWaitsForThePenAndForAStrokeOnItsWay; InkStaysTests.testItWaitsForTheSettleWait; InkStaysTests.testTheBand; InkStaysTests.testTheMargin
+# RF-118.6: InkStaysTests.testItWaitsForPencilKitsLivePictureToGo
+# RF-118.9: InkStaysTests.testItWaitsForPencilKitsLivePictureToGo
+# RF-118.10: InkStaysTests.testALineOrACanvasThatIsGone; InkStaysTests.testItWaitsAsLongAsALateEraseMayCome; InkStaysTests.testItWaitsForPencilKitsLivePictureToGo; InkStaysTests.testItWaitsForThePenAndForAStrokeOnItsWay; InkStaysTests.testItWaitsForTheSettleWait; InkStaysTests.testTheBand; InkStaysTests.testTheMargin
+# RF-118.11: InkStaysTests.testItWaitsAsLongAsALateEraseMayCome; InkStaysTests.testItWaitsForThePenAndForAStrokeOnItsWay; InkStaysTests.testTheBand; InkStaysTests.testTheMargin
+# RF-118.15: InkStaysTests.testALineOrACanvasThatIsGone; InkStaysTests.testOneLookForTheLinesOfAPause; InkStaysTests.testTheBand; InkStaysTests.testTheMargin
+# RF-118.16: InkStaysTests.testTheBand
+# RF-119.7: InkStaysTests.testALineNotToldOfYetIsNotSetOver
+# RF-119.12: InkStaysTests.testTheLivePictureIsAMetalLayerThatIsShown
+# RF-119.13: InkStaysTests.testThePictureOfTheCanvas
+# RF-119.14: InkStaysTests.testThePictureOfTheCanvas
+# RF-119.35: InkStaysTests.testAPictureThatCannotBeReadIsLeftAlone
+# RF-120.30: InkStaysTests.testTheBand
+# RF-120.31: InkStaysTests.testTheBand
+# RF-120.32: InkStaysTests.testTheBand
+# RF-120.33: InkStaysTests.testTheBand
+# RF-120.34: InkStaysTests.testTheBand
+# RF-121.40: InkStaysTests.testTheMargin
+# RF-121.41: InkStaysTests.testTheMargin
+# RF-121.42: InkStaysTests.testTheMargin
+# RF-121.43: InkStaysTests.testTheMargin
+# RF-121.44: InkStaysTests.testTheMargin
+# RF-122: ReliefHitTests.testAJoinedMonthsDaysAreEachOnceInTheOrderOfTime
+# RF-123: ReliefHitTests.testTheEventsAreInTheOrderOfTime
+# RF-124: ReliefHeadingTests.testANarrowWeeksNumbersStandOnOneLine
+# RF-125: ReliefHeadingTests.testANarrowWeeksNumbersStandOnOneLine
+# RF-126: HeaderSyncPlaceTests.testTheWordsFitTheirPlace
+# RF-127: InkStaysTests.testItWaitsAsLongAsALateEraseMayCome; InkStaysTests.testItWaitsForThePenAndForAStrokeOnItsWay
+# RF-128: AllDayInkCanvasTests.testAWideEraseOnTheBandStaysErased; BandInkSessionTests.testAWideEraseStaysErased
+# RF-129: HiddenCalendarTests.testOnlyACalendarOfTheListThatIsOffIsHidden
+# RF-130: HiddenCalendarTests.testTheToastNamesTheHiddenCalendar
+# RF-132: EventCardModelTests.testAnEventOverSeveralDaysNamesBothEnds
+# RF-133: EventCardModelTests.testAnEventOverSeveralDaysNamesBothEnds
+# RF-134.1: PaperFitTests.testJoinedDayHeadingNameIsReadInJapanese
+# RF-134.2: HeadingHeightTests.testTheHeadingIsAsTallAtEveryZoom
+# RF-134.3: HeadingHeightTests.testTheHeadingIsAsTallAtEveryZoom (with RF-134.1; alone neither is seen: each limit covers the other)
+# RF-135: CardChromeTests.testTheHeadersSwipeCountsFromTheTouchDown
+# RF-136.1: ToolbarFitTests.testTheColoursAndUndoStayInSightWithPasteNextToTheTools; ToolbarFitTests.testToolsPackOnlyWhereTheRowDoesNotFit
+# RF-136.2: ToolbarFitTests.testTheColoursAndUndoStayInSightWithPasteNextToTheTools; ToolbarFitTests.testToolsPackOnlyWhereTheRowDoesNotFit
+# RF-137: PaywallSheetTests.testLead
+#
+# place	test	mutations that fail it alone	how, with all of them on	proof
+app	AllDayInkCanvasTests.testATouchOnABarIsTheBars	RF-64	AllDayInkCanvasTests.swift:680 first, 1 line(s)	alone too
+app	AllDayInkCanvasTests.testAWideEraseOnTheBandStaysErased	RF-128	AllDayInkCanvasTests.swift:588 first, 4 line(s)	alone too
+app	AllDayInkCanvasTests.testTheDrawingItOpensWithGoesOnAgainEmptyFirst	RF-90, RF-102	AllDayInkCanvasTests.swift:480 first, 3 line(s)	alone too
+app	AllDayInkCanvasTests.testTheWritingHandOpensNothing	RF-69, RF-81	AllDayInkCanvasTests.swift:771 first, 3 line(s)	alone too
+app	BandBarsPlaceTests.testTheCanvasLiesOverTheBars	RF-63	AllDayInkCanvasTests.swift:286 first, 1 line(s)	alone too
+app	BandInkFrameTests.testWithoutAnEventTheWritableRowShows	-	AllDayInkCanvasTests.swift:21 first, 2 line(s)	with all of them on (its class was not run with one alone)
+app	BandInkPathsTests.testALineOfTheBandIsOnTheDaysCardBeforeItIsSaved	RF-66	BandInkSessionTests.swift:1202 first, 2 line(s)	alone too
+app	BandInkPathsTests.testALineOfTheOnePagesBandIsOnTheDaysCardBeforeItIsSaved	RF-66	BandInkSessionTests.swift:1202 first, 2 line(s)	alone too
+app	BandInkSessionTests.testALineThatIsThereAlreadyStaysWhenTheWriteFails	RF-73	BandInkSessionTests.swift:565 first, 1 line(s)	alone too
+app	BandInkSessionTests.testAWideEraseStaysErased	RF-128	BandInkSessionTests.swift:383 first, 4 line(s)	alone too
+app	BandRestoreBookTests.testTheRowClosesAndTheSettingsOpenItAgain	RF-65	BandRestoreTests.swift:620 first, 3 line(s)	alone too
+app	BandRestorePathsTests.testAFullBandTakesNone	-	BandRestoreTests.swift:435 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	BandRestorePathsTests.testALineWhoseCopyWasErasedGoesBackAllTheSame	RF-68	BandRestoreTests.swift:502 first, 1 line(s)	alone too
+app	BandRestorePathsTests.testNothingChangesWhenTheBandCannotBeSaved	RF-68	BandRestoreTests.swift:395 first, 8 line(s)	alone too
+app	BandRestorePathsTests.testNothingMovesWhileTheBandIsOff	-	BandRestoreTests.swift:445 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	BandRestorePathsTests.testTheAppEndsBetweenTheTwoWrites	RF-68	BandRestoreTests.swift:478 first, 2 line(s)	alone too
+app	BandRestorePathsTests.testTheLinesMoveOnTheOnePage	RF-68	BandRestoreTests.swift:350 first, 4 line(s)	alone too
+app	BandRestorePathsTests.testTheLinesMoveOnTheWindow	RF-68	BandRestoreTests.swift:350 first, 4 line(s)	alone too
+app	BandRestorePathsTests.testTheTombstonesWaitForTheGridsNextSave	RF-68	BandRestoreTests.swift:419 first, 2 line(s)	alone too
+app	BandRestorePathsTests.testTwoDevicesPutTheSameLinesBackOnce	RF-68	BandRestoreTests.swift:461 first, 2 line(s)	alone too
+app	BandRestoreTests.testOnlyTheShownLinesGo	RF-20, RF-68	BandRestoreTests.swift:255 first, 1 line(s)	alone too
+app	BandRestoreTests.testTheCopiesAreWhereTheLinesWereInTheOldBand	RF-68	BandRestoreTests.swift:172 first, 7 line(s)	alone too
+app	BandRestoreTests.testTheCopysIdIsMadeFromItsOriginals	RF-68	BandRestoreTests.swift:237 first, 7 line(s)	alone too
+app	BandRestoreTests.testTheOriginalsGoOnlyAfterTheBandIsSaved	RF-20, RF-68	BandRestoreTests.swift:224 first, 3 line(s)	alone too
+app	CardChromeTests.testTheCardsFrame	-	CardChromeTests.swift:164 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	CardChromeTests.testTheClosePaths	RF-83	CardChromeTests.swift:52 first, 4 line(s)	alone too
+app	CardChromeTests.testTheControllerMakesOneFacePerOpening	-	CardChromeTests.swift:154 first, 2 line(s)	with all of them on (its class was not run with one alone)
+app	CardChromeTests.testTheHeadersSwipeCountsFromTheTouchDown	RF-135	CardChromeTests.swift:183 first, 2 line(s)	alone too
+app	CardChromeTests.testTheSteps	-	CardChromeTests.swift:78 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	CardHeadingsTests.testTheCardIsAsTallAsItsContent	RF-98.1, RF-98.2, RF-98.3, RF-98.4	CardHeadingsTests.swift:75 first, 8 line(s)	alone too
+app	CardHostedFormTests.testOnlyALongCardLeadsToTheDayAtItsEndToo	RF-103.2, RF-103.3	CardHostedFormTests.swift:105 first, 1 line(s)	alone too
+app	CardInkPageTests.testALineIsKeptInLuWhateverTheCardsWidth	RF-8, RF-21	CardInkPageTests.swift:175 first, 1 line(s)	alone too
+app	CardInkPageTests.testAPageWhoseKeyNoEventHasShowsOnItsDay	-	CardInkPageTests.swift:351 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	CardInkPageTests.testAPointOfTheCardIsItsLuTimesTheScale	RF-21	CardInkPageTests.swift:192 first, 4 line(s)	alone too
+app	CardInkPageTests.testAnEventCardWritesItsKeyPageInTheCellOfItsStartDay	-	CardInkPageTests.swift:115 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	CardInkPageTests.testClosingSavesWhatChanged	RF-8	CardInkPageTests.swift:296 first, 1 line(s)	alone too
+app	CardInkPageTests.testNoKeyBeforeTheSaveAndTheItemIdWithoutAnExternalId	RF-42	CardInkPageTests.swift:121 first, 2 line(s)	alone too
+app	CardOtherPagesTests.testACardThatClosedShowsNoAnswer	RF-31	CardOtherPagesTests.swift:857 first, 2 line(s)	alone too
+app	CardOtherPagesTests.testAMarginWithoutAnEventIsUnlinked	RF-31	CardOtherPagesTests.swift:779 first, 8 line(s)	alone too
+app	CardOtherPagesTests.testAMovedEventsMarginIsNotUnlinkedOnItsOldDay	RF-31	CardOtherPagesTests.swift:761 first, 4 line(s)	alone too
+app	CardOtherPagesTests.testLinesThatComeAboveDoNotMoveWhatIsRead	RF-89	CardOtherPagesTests.swift:1012 first, 1 line(s)	alone too
+app	CardOtherPagesTests.testManyEventsOnOneDay	-	CardOtherPagesTests.swift:312 first, 2 line(s)	with all of them on (its class was not run with one alone)
+app	CardOtherPagesTests.testTheDayCardsOtherPages	RF-31	CardOtherPagesTests.swift:711 first, 2 line(s)	alone too
+app	CardOtherPagesTests.testTheDayIsOpenAndTheWeekPageOfTheCurrentFormIsRead	-	CardOtherPagesTests.swift:250 first, 2 line(s)	with all of them on (its class was not run with one alone)
+app	CardOtherPagesTests.testTheEventsChangeWhileTheCardShows	RF-31	CardOtherPagesTests.swift:821 first, 8 line(s)	alone too
+app	CardOtherPagesTests.testTheWeekIsOpenAndTheDayPageIsRead	-	CardOtherPagesTests.swift:221 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	CardOtherPagesTests.testTheWeekPageIsLaidOutWithTheWeeksEventsNotTheDays	-	CardOtherPagesTests.swift:499 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	CardOtherPagesTests.testWhatStandsBelowAnArrivalSlidesDown	RF-88, RF-89	CardOtherPagesTests.swift:1073 first, 4 line(s)	alone too
+app	CardOtherPagesTests.testWithoutAnAnswerEveryMarginShows	RF-31	CardOtherPagesTests.swift:801 first, 1 line(s)	alone too
+app	CardScrollViewTests.testASecondFingerInAGroupThatBeganInTheMarginTurnsEverythingOffOnce	RF-43.1, RF-43.2	CardScrollViewTests.swift:73 first, 4 line(s)	alone too
+app	CardScrollViewTests.testTheGuard	RF-57.1, RF-57.2	CardScrollViewTests.swift:103 first, 3 line(s)	alone too
+app	CardWayBackTests.testADeletedEventsCardFades	RF-109.1, RF-109.2	CardWayBackTests.swift:197 first, 1 line(s)	alone too
+app	CardWayBackTests.testAfterAStepTheEmptyPlaceAndTheWayBackAreTheShownOnes	RF-104, RF-106.1, RF-106.2, RF-108.1	CardWayBackTests.swift:132 first, 6 line(s)	alone too
+app	CardWayBackTests.testAfterATurnOfTheScreenTheSlabIsWhereItIsNow	RF-107, RF-109.1	CardWayBackTests.swift:227 first, 3 line(s)	alone too
+app	CardWayBackTests.testReducedMotionFadesAtTheRightSlab	RF-104, RF-106.1	CardWayBackTests.swift:209 first, 3 line(s)	alone too
+app	CardWayBackTests.testTheFirstCardKeepsItsSlabUnderItsNewId	RF-110.2	CardWayBackTests.swift:117 first, 2 line(s)	alone too
+app	CardWayBackTests.testTheSlabsPlacesOnThePaper	RF-105.2, RF-108.2	CardWayBackTests.swift:256 first, 2 line(s)	alone too
+app	CardWayBackTests.testWhereAClosingCardGoes	RF-104, RF-105.1, RF-109.1, RF-109.2, RF-110.1	CardWayBackTests.swift:89 first, 6 line(s)	alone too
+app	CardWayBackTests.testWithoutItsSlabOnThePaperTheCardGoesToTheFirst	RF-104, RF-105.1, RF-106.1	CardWayBackTests.swift:179 first, 11 line(s)	alone too
+app	DayAccessibilityTests.testAPageWithoutDaysIsGivenByTheClearViewToo	RF-71	DayAccessibilityTests.swift:465 first, 1 line(s)	alone too
+app	DayAccessibilityTests.testTheActivationIsTheCardAndTheActionIsThePage	RF-22	DayAccessibilityTests.swift:291 first, 2 line(s)	alone too
+app	DayAccessibilityTests.testTheCanvasReadsTheDaysWithTheirEvents	RF-22	DayAccessibilityTests.swift:380 first, 1 line(s)	alone too
+app	DayAccessibilityTests.testTheClearViewGivesWhatTheCanvasWasGiven	RF-71	DayAccessibilityTests.swift:430 first, 2 line(s)	alone too
+app	DayAccessibilityTests.testTheItemsAreReadOnce	RF-71, RF-74	DayAccessibilityTests.swift:515 first, 1 line(s)	alone too
+app	DayCardModelTests.testTheDayCardReadsTheNamedPages	-	DayCardModelTests.swift:140 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	DayCardModelTests.testTheGatheredHandwritingAndTheUnlinkedMargins	-	DayCardModelTests.swift:111 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	EventCardFactsTests.testTheKeyOfTheCardsMargin	-	EventCardFactsTests.swift:55 first, 2 line(s)	with all of them on (its class was not run with one alone)
+app	EventCardKeysTests.testTheNameIsTheCards	-	EventCardKeysTests.swift:73 first, 2 line(s)	with all of them on (its class was not run with one alone)
+app	EventCardModelTests.testAnEventOverSeveralDaysNamesBothEnds	RF-132, RF-133	EventCardModelTests.swift:231 first, 3 line(s)	alone too
+app	EventCardModelTests.testTheMemosWidthWhereNoneIsProposed	RF-87	EventCardModelTests.swift:144 first, 9 line(s)	alone too
+app	FlipCardHostTests.testAClosingCardLeavesThePaperToTheHand	RF-70, RF-83	FlipCardHostTests.swift:98 first, 4 line(s)	alone too
+app	FlipPrebuildTests.testADoubleTapDropsWhatWasBuilt	RF-44.1, RF-44.3	FlipPrebuildTests.swift:53 first, 1 line(s)	alone too
+app	FlipPrebuildTests.testAFaceBuiltSecondsAgoIsNotReused	RF-44.1	FlipPrebuildTests.swift:62 first, 3 line(s)	alone too
+app	FlipPrebuildTests.testTheControllerBuildsInTheWaitAndOpensWithIt	RF-44.1, RF-44.2	FlipPrebuildTests.swift:39 first, 2 line(s)	alone too
+app	FlipPrebuildTests.testTheMotionsTimes	-	FlipPrebuildTests.swift:85 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	HeaderSwipeUpTests.testItReceivesOnlyInsideTheDateFrames	RF-39.2	HeaderSwipeUpTests.swift:36 first, 3 line(s)	alone too
+app	HeaderSwipeUpTests.testTheRecognisersForm	RF-38, RF-39.1	HeaderSwipeUpTests.swift:21 first, 4 line(s)	alone too
+app	HeaderSwipeUpTests.testTheRecognisersMoves	-	HeaderSwipeUpTests.swift:51 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	HeaderSwipeUpTests.testTheSwallowIsTiedToTheTouch	RF-37.1, RF-37.2, RF-37.3	HeaderSwipeUpTests.swift:70 first, 3 line(s)	alone too
+app	HeaderSyncPlaceTests.testNothingBesideTheSignMoves	RF-114.1, RF-114.2	HeaderSyncPlaceTests.swift:108 first, 58 line(s)	alone too
+app	HeaderSyncPlaceTests.testTheSignIsAsWideInEveryState	RF-114.1, RF-114.2	HeaderSyncPlaceTests.swift:27 first, 190 line(s)	alone too
+app	HeaderSyncPlaceTests.testTheWordsFitTheirPlace	RF-115, RF-126	HeaderSyncPlaceTests.swift:47 first, 7 line(s)	alone too
+app	HeadingHeightTests.testTheHeadingIsAsTallAtEveryZoom	RF-134.2, RF-134.3	HeadingHeightTests.swift:75 first, 8 line(s)	alone too
+app	HiddenCalendarTests.testOnlyACalendarOfTheListThatIsOffIsHidden	RF-129	HiddenCalendarTests.swift:21 first, 1 line(s)	alone too
+app	HiddenCalendarTests.testTheToastNamesTheHiddenCalendar	RF-130	HiddenCalendarTests.swift:34 first, 2 line(s)	alone too
+app	InkStaysTests.testALineNotToldOfYetIsNotSetOver	RF-116.21, RF-116.24, RF-117.3, RF-119.7	InkStaysTests.swift:347 first, 3 line(s)	alone too
+app	InkStaysTests.testALineOnTheScreenIsLeftAlone	RF-116.24, RF-117.3	InkStaysTests.swift:222 first, 4 line(s)	alone too
+app	InkStaysTests.testALineOrACanvasThatIsGone	RF-116.20, RF-116.21, RF-116.24, RF-116.29, RF-117.3, RF-118.2, RF-118.4, RF-118.5, RF-118.10, RF-118.15	InkStaysTests.swift:388 first, 3 line(s)	alone too
+app	InkStaysTests.testALineThatIsNotOnTheScreenIsPaintedAgain	RF-116.21, RF-116.23, RF-116.24, RF-117.3, RF-117.8, RF-117.19, RF-118.2	InkStaysTests.swift:157 first, 6 line(s)	alone too
+app	InkStaysTests.testAPageThatStaysBareIsPaintedFromTheEmptyDrawing	RF-116.21, RF-116.24, RF-117.3, RF-117.8, RF-117.18, RF-117.19, RF-118.2	InkStaysTests.swift:185 first, 2 line(s)	alone too
+app	InkStaysTests.testAPictureThatCannotBeReadIsLeftAlone	RF-116.21, RF-116.24, RF-117.3, RF-117.17, RF-118.4, RF-119.35	InkStaysTests.swift:201 first, 4 line(s)	alone too
+app	InkStaysTests.testItWaitsAsLongAsALateEraseMayCome	RF-116.24, RF-116.25, RF-117.3, RF-118.1, RF-118.10, RF-118.11, RF-127	InkStaysTests.swift:280 first, 3 line(s)	alone too
+app	InkStaysTests.testItWaitsForPencilKitsLivePictureToGo	RF-116.21, RF-116.24, RF-117.3, RF-118.6, RF-118.9, RF-118.10	InkStaysTests.swift:306 first, 6 line(s)	alone too
+app	InkStaysTests.testItWaitsForThePenAndForAStrokeOnItsWay	RF-116.24, RF-116.25, RF-116.27, RF-117.3, RF-118.1, RF-118.5, RF-118.10, RF-118.11, RF-127	InkStaysTests.swift:259 first, 2 line(s)	alone too
+app	InkStaysTests.testItWaitsForTheSettleWait	RF-116.24, RF-116.28, RF-118.2, RF-118.5, RF-118.10	InkStaysTests.swift:293 first, 2 line(s)	alone too
+app	InkStaysTests.testOneLookForTheLinesOfAPause	RF-116.24, RF-117.3, RF-117.8, RF-118.15	InkStaysTests.swift:239 first, 2 line(s)	alone too
+app	InkStaysTests.testTheBand	RF-117.3, RF-117.8, RF-118.1, RF-118.4, RF-118.5, RF-118.10, RF-118.11, RF-118.15, RF-118.16, RF-120.30, RF-120.31, RF-120.32, RF-120.33, RF-120.34	InkStaysTests.swift:489 first, 7 line(s)	alone too
+app	InkStaysTests.testTheJoinedWindow	RF-116.21, RF-116.26, RF-117.3	InkStaysTests.swift:430 first, 4 line(s)	alone too
+app	InkStaysTests.testTheLivePictureIsAMetalLayerThatIsShown	RF-119.12	InkStaysTests.swift:333 first, 1 line(s)	alone too
+app	InkStaysTests.testTheMargin	RF-117.3, RF-117.8, RF-118.1, RF-118.4, RF-118.5, RF-118.10, RF-118.11, RF-118.15, RF-121.40, RF-121.41, RF-121.42, RF-121.43, RF-121.44	InkStaysTests.swift:526 first, 7 line(s)	alone too
+app	InkStaysTests.testThePictureOfTheCanvas	RF-119.13, RF-119.14	InkStaysTests.swift:586 first, 7 line(s)	alone too
+app	ItemViewWiringTests.testPasteIsRightAfterTheEventToolInTheRowAndTheColumn	-	ItemViewWiringTests.swift:140 first, 3 line(s)	with all of them on (its class was not run with one alone)
+app	MemoPaperDrawTests.testBlankHasNeitherLinesNorDots	-	MemoPaperDrawTests.swift:457 first, 9 line(s)	with all of them on (its class was not run with one alone)
+app	MemoPaperDrawTests.testDayDots	-	MemoPaperDrawTests.swift:371 first, 2 line(s)	with all of them on (its class was not run with one alone)
+app	MemoPaperDrawTests.testJoinedDaysContinueTheColumns	-	MemoPaperDrawTests.swift:433 first, 8 line(s)	with all of them on (its class was not run with one alone)
+app	MemoPaperDrawTests.testMonthDots	-	MemoPaperDrawTests.swift:334 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	MemoPaperDrawTests.testPDFFollowsThePattern	-	MemoPaperDrawTests.swift:541 first, 2 line(s)	with all of them on (its class was not run with one alone)
+app	MemoPaperDrawTests.testRuledIsTheOldPaperPixelForPixel	-	MemoPaperDrawTests.swift:270 first, 16 line(s)	with all of them on (its class was not run with one alone)
+app	MemoPaperDrawTests.testWeekDotsThroughTheWeeksPaper	-	MemoPaperDrawTests.swift:398 first, 13 line(s)	with all of them on (its class was not run with one alone)
+app	MonthPaperLineTests.testALengthenedMonthStartsItsMemoAtTheNewSeparator	-	MonthPaperLineTests.swift:279 first, 11 line(s)	with all of them on (its class was not run with one alone)
+app	MonthPaperLineTests.testAMemoStrokeKeepsItsPlaceOnTheRuledLines	-	MonthPaperLineTests.swift:318 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	MonthPaperLineTests.testTheLengthenedSixthRowKeepsItsTints	-	MonthPaperLineTests.swift:356 first, 3 line(s)	with all of them on (its class was not run with one alone)
+app	PaperEventsOnItemsTests.testThePageLooksAsIfDrawnInOneGo	-	PaperEventsOnItemsTests.swift:310 first, 11 line(s)	with all of them on (its class was not run with one alone)
+app	PaperFitTests.testJoinedDayHeadingNameIsReadInJapanese	RF-134.1, RF-134.3	PaperFitTests.swift:318 first, 13 line(s)	alone too
+app	PaperSpanTests.testJoinedPaperDrawsEachPageAtItsOriginAndLinesUpTheFreeMemo	-	PaperSpanTests.swift:337 first, 3 line(s)	with all of them on (its class was not run with one alone)
+app	PaperSpanTests.testTheOnePageBandIs1_2_3OnScreen	-	PaperSpanTests.swift:747 first, 10 line(s)	with all of them on (its class was not run with one alone)
+app	PaperViewTests.testDayPaperStopsTheTimelineAt24	RF-15	PaperViewTests.swift:270 first, 7 line(s)	alone too
+app	PaywallSheetTests.testLead	RF-137	PaywallSheetTests.swift:132 first, 2 line(s)	alone too
+app	PencilRecencyTests.testASnapshotAfterAMovedTapIsThatTapsOwn	RF-17	PencilRecencyTests.swift:101 first, 1 line(s)	alone too
+app	PencilRecencyTests.testTheDotOfAWritingFinger	RF-81	PencilRecencyTests.swift:175 first, 2 line(s)	alone too
+app	PencilRecencyTests.testTheHold	RF-33	PencilRecencyTests.swift:57 first, 2 line(s)	alone too
+app	PencilRecencyTests.testThePencilsTimes	RF-17	PencilRecencyTests.swift:43 first, 1 line(s)	alone too
+app	PencilRecencyTests.testTheWritingHand	RF-17	PencilRecencyTests.swift:158 first, 1 line(s)	alone too
+app	ReliefCardGlueTests.testEveryDayAtOnceAnswersAsOneDayAtATime	-	ReliefCardGlueTests.swift:418 first, 3 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefCardGlueTests.testTheBoundariesWriteTheOpenMargin	-	ReliefCardGlueTests.swift:511 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefCardGlueTests.testTheMarginIsAsWideAsTheCardAfterATurn	RF-91	ReliefCardGlueTests.swift:263 first, 5 line(s)	alone too
+app	ReliefCardGlueTests.testTheMarginIsWrittenOrThrownAway	-	ReliefCardGlueTests.swift:461 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefCardGlueTests.testUndoAndRedoOnTheMarginOfTheCard	-	ReliefCardGlueTests.swift:236 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefDayIndexTests.testAJournalLeftOverAfterTheTableWasWrittenReadsNothing	RF-45	ReliefDayIndexTests.swift:164 first, 2 line(s)	alone too
+app	ReliefDayIndexTests.testAPageNewerThanTheTablesWrittenTimeIsReadAgain	RF-45	ReliefDayIndexTests.swift:141 first, 2 line(s)	alone too
+app	ReliefDayIndexTests.testOnlyTheNewTheChangedAndTheGonePagesAreOpened	RF-45	ReliefDayIndexTests.swift:122 first, 4 line(s)	alone too
+app	ReliefDayIndexTests.testWithASavedTableLaunchDecodesNoPage	RF-45	ReliefDayIndexTests.swift:95 first, 4 line(s)	alone too
+app	ReliefDefaultPixelsTests.testANewPaperViewHasNoRelief	RF-15	ReliefDefaultPixelsTests.swift:196 first, 1 line(s)	alone too
+app	ReliefDefaultPixelsTests.testTheBandsDefaultIsTodaysBand	RF-16	ReliefDefaultPixelsTests.swift:219 first, 4 line(s)	alone too
+app	ReliefDefaultPixelsTests.testThePaperViewsDefaultIsTodaysPaper	RF-15	ReliefDefaultPixelsTests.swift:169 first, 48 line(s)	alone too
+app	ReliefDrawnTests.testTheDarkLineTouchesNoLetterOfABar	RF-86	ReliefDrawnTests.swift:348 first, 69 line(s)	alone too
+app	ReliefDrawnTests.testTheWordsReachTheContrastAsDrawn	RF-82	ReliefDrawnTests.swift:89 first, 316 line(s)	alone too
+app	ReliefDrawnTests.testTodaysRingHidesNoWordNoChipAndNoSlab	RF-85, RF-100, RF-101.1, RF-101.2	ReliefDrawnTests.swift:221 first, 1 line(s)	alone too
+app	ReliefDrawnTests.testTodaysRingLiesOnTheSlabsPixels	RF-85, RF-101.2	ReliefDrawnTests.swift:261 first, 608 line(s)	alone too
+app	ReliefEventsOnItemsTests.testAMendHasTheEdgeOfAnEventRightBesideIt	RF-79	ReliefEventsOnItemsTests.swift:478 first, 10 line(s)	alone too
+app	ReliefEventsOnItemsTests.testAPartHoldsTheShadowOfAnEventAboveIt	RF-77	ReliefEventsOnItemsTests.swift:376 first, 2 line(s)	alone too
+app	ReliefEventsOnItemsTests.testNoShadowLiesOnASlabBesideAnItem	RF-76	ReliefEventsOnItemsTests.swift:311 first, 1 line(s)	alone too
+app	ReliefEventsOnItemsTests.testReduceTransparencyDrawsNoShadow	RF-80	ReliefEventsOnItemsTests.swift:493 first, 1 line(s)	alone too
+app	ReliefEventsOnItemsTests.testThePageLooksAsIfDrawnInOneGo	-	ReliefEventsOnItemsTests.swift:282 first, 72 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefEventsOnItemsTests.testThePictureFollowsTheRelief	RF-75	ReliefEventsOnItemsTests.swift:393 first, 16 line(s)	alone too
+app	ReliefHeadingTests.testANarrowWeeksNumbersStandOnOneLine	RF-99.1, RF-111.1, RF-111.2, RF-124, RF-125	ReliefHeadingTests.swift:242 first, 332 line(s)	alone too
+app	ReliefHeadingTests.testEveryDateOfANarrowWeekIsWritten	RF-99.1, RF-111.1, RF-111.2, RF-113	ReliefHeadingTests.swift:174 first, 90 line(s)	alone too
+app	ReliefHeadingTests.testNoLineRunsOverTodaysCircle	RF-99.1, RF-99.2, RF-112.1, RF-112.2, RF-112.3	ReliefHeadingTests.swift:271 first, 16 line(s)	alone too
+app	ReliefHeadingTests.testOneNarrowDaysDateFitsItsColumn	RF-99.2	ReliefHeadingTests.swift:292 first, 2 line(s)	alone too
+app	ReliefHeadingTests.testOneNarrowWeekKeepsItsNumbersApart	RF-99.1, RF-99.3	ReliefHeadingTests.swift:153 first, 5 line(s)	alone too
+app	ReliefHitTests.testADaysSlabIsWhereItIsDrawn	RF-95	ReliefHitTests.swift:81 first, 6 line(s)	alone too
+app	ReliefHitTests.testAJoinedMonthsDaysAreEachOnceInTheOrderOfTime	RF-122	ReliefHitTests.swift:260 first, 9 line(s)	alone too
+app	ReliefHitTests.testAMonthsBarAndChipAreTheirDaysSlab	RF-95	ReliefHitTests.swift:70 first, 1 line(s)	alone too
+app	ReliefHitTests.testAnItemIsAboveTheSlabAndUnderTheEvent	RF-1	ReliefHitTests.swift:186 first, 1 line(s)	alone too
+app	ReliefHitTests.testLeavesPage	-	ReliefHitTests.swift:213 first, 4 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefHitTests.testMoreChipsAreTheDaysSlab	RF-27	ReliefHitTests.swift:100 first, 2 line(s)	alone too
+app	ReliefHitTests.testTheEventsAreInTheOrderOfTime	RF-123	ReliefHitTests.swift:299 first, 2 line(s)	alone too
+app	ReliefHitTests.testTheYear	RF-95	ReliefHitTests.swift:171 first, 1 line(s)	alone too
+app	ReliefLiftTests.testALiftFromTheSlabStopsPencilKitsTapAlone	RF-60.1, RF-61.1, RF-93.1, RF-93.2, RF-93.3, RF-93.4	ReliefLiftTests.swift:546 first, 9 line(s)	alone too
+app	ReliefLiftTests.testALiftOffRepeatingTheLastPointKeepsTheFlick	RF-59	ReliefLiftTests.swift:186 first, 4 line(s)	alone too
+app	ReliefLiftTests.testAPalmDuringTheMoveSpringsBack	RF-61.2	ReliefLiftTests.swift:819 first, 2 line(s)	alone too
+app	ReliefLiftTests.testATouchComingDownOnASlab	-	ReliefLiftTests.swift:643 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefLiftTests.testAnotherTouchAtTheTouchDownIsNotTaken	RF-61.3	ReliefLiftTests.swift:840 first, 4 line(s)	alone too
+app	ReliefLiftTests.testBeforeTheArmSixPointsAnyWayFails	-	ReliefLiftTests.swift:60 first, 16 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefLiftTests.testFingersOnlyAndOnlyThePaperWaits	RF-94	ReliefLiftTests.swift:520 first, 2 line(s)	alone too
+app	ReliefLiftTests.testHeldToTheArmDelayArmsOnce	-	ReliefLiftTests.swift:74 first, 4 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefLiftTests.testReleasedFarOrFastFlips	-	ReliefLiftTests.swift:167 first, 2 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefLiftTests.testThePencilKeepsItFromStarting	-	ReliefLiftTests.swift:260 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefLiftTests.testThePressTimeAndTheFlickThroughTheRecogniser	RF-59, RF-60.1, RF-61.1	ReliefLiftTests.swift:907 first, 3 line(s)	alone too
+app	ReliefLiftTests.testThePressTimeByTheTouchesOwnTimes	RF-60.1	ReliefLiftTests.swift:212 first, 7 line(s)	alone too
+app	ReliefLiftTests.testTheReleaseThroughTheRecogniser	RF-61.1	ReliefLiftTests.swift:786 first, 3 line(s)	alone too
+app	ReliefLiftTests.testTheTimersCountFromTheTouchsOwnTime	RF-60.2	ReliefLiftTests.swift:891 first, 2 line(s)	alone too
+app	ReliefLiftTests.testUIKitCancellingTheTouchEndsItOnce	RF-61.4	ReliefLiftTests.swift:861 first, 1 line(s)	alone too
+app	ReliefLiftTests.testUpTenPointsAfterTheArmTilts	-	ReliefLiftTests.swift:98 first, 2 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefPaperTests.testTheMonthDrawsTheDaySlabsInTheReliefColours	RF-30	ReliefPaperTests.swift:118 first, 2 line(s)	alone too
+app	ReliefPaperTests.testTheMonthThicknessIsThreeFourAndAHalfAndSix	RF-30, RF-51	ReliefPaperTests.swift:139 first, 8 line(s)	alone too
+app	ReliefPaperTests.testTheNowLineIsAboveTheEventSlab	RF-29	ReliefPaperTests.swift:250 first, 2 line(s)	alone too
+app	ReliefPaperTests.testTheSecondPageOfAJoinedWindowHasItsDaySlab	RF-30	ReliefPaperTests.swift:293 first, 2 line(s)	alone too
+app	ReliefPaperTests.testTheShadowOfABarThatGoesOnEndsAtTheWeeksEdge	-	ReliefPaperTests.swift:516 first, 8 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefPaperTests.testTheSlabIsThinAndHasNoEdgeBelowOnePixelPerLu	RF-30, RF-48	ReliefPaperTests.swift:174 first, 4 line(s)	alone too
+app	ReliefScenarioTests.testRow5ALineNearTheEventMakesItTwoLevels	RF-12	ReliefScenarioTests.swift:49 first, 1 line(s)	alone too
+app	ReliefSettingsTests.testOffThePaperIsByteForByteTodays	-	ReliefSettingsTests.swift:145 first, 22 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefSettingsTests.testTheDaysScoresAreTheContentsOfEachDay	-	ReliefSettingsTests.swift:372 first, 64 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefSettingsTests.testTheMonthsLevelsAreTheDaysScoresAndADayWithoutContentsIsFlat	-	ReliefSettingsTests.swift:276 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefSettingsTests.testTheWeeksEventsTakeTheHigherOfTheirBoxesAndTheWindowCountsAnEventOnce	-	ReliefSettingsTests.swift:481 first, 3 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefShadeTests.testAFullPageInEightColoursMakesItsPicturesOnce	-	ReliefShadeTests.swift:706 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefShadeTests.testAPartAtTheSideOfASlabHoldsItsEdge	-	ReliefShadeTests.swift:435 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefShadeTests.testNothingIsDrawnOutsideThePlace	-	ReliefShadeTests.swift:506 first, 18 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefShadeTests.testTheDarkLineAroundABarIsWholeBelowIt	RF-86, RF-103.1	ReliefShadeTests.swift:398 first, 4 line(s)	alone too
+app	ReliefShadeTests.testThePicturesAreBounded	-	ReliefShadeTests.swift:659 first, 6 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefShadeTests.testTheShadowBeginsAtTheSideBandAndFadesOut	-	ReliefShadeTests.swift:155 first, 37 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefShadeTests.testTheShadowsStayInTheirPlaces	-	ReliefShadeTests.swift:271 first, 5 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefShadeTests.testWithIncreasedContrastADaysSlabHasADarkEdge	-	ReliefShadeTests.swift:358 first, 22 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefShotsTests.testNoTipShowsInTheScreenshotProcedure	RF-25	ReliefShotsTests.swift:97 first, 3 line(s)	reads the text of a line that a switch changed
+app	ReliefShotsTests.testTheStoredValueIsNotReadInTheScreenshotProcedure	RF-24	ReliefShotsTests.swift:50 first, 1 line(s)	alone too
+app	ReliefShotsTests.testTheYearsCardGathersOtherPages	-	ReliefShotsTests.swift:128 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefShotsTests.testWithoutTheArgumentTheReliefIsOff	RF-24	ReliefShotsTests.swift:28 first, 6 line(s)	alone too
+app	ReliefSinkTests.testAScrollNeverSinksOrLetsGoAtOnce	-	ReliefSinkTests.swift:66 first, 3 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefSinkTests.testAScrollTakesTheSlabAwayAtOnce	-	ReliefSinkTests.swift:290 first, 3 line(s)	with all of them on (its class was not run with one alone)
+app	ReliefTapTests.testADotAfterAWritingFingersLineIsQuiet	RF-34, RF-81	ReliefTapTests.swift:140 first, 11 line(s)	alone too
+app	ReliefTapTests.testAHeldFingerIsQuiet	RF-33	ReliefTapTests.swift:57 first, 2 line(s)	alone too
+app	ReliefTapTests.testASelectionOnlyClears	RF-52	ReliefTapTests.swift:185 first, 2 line(s)	alone too
+app	ReliefTapTests.testAShortLineOfAWritingFingerIsQuiet	RF-34	ReliefTapTests.swift:88 first, 3 line(s)	alone too
+app	ReliefTapTests.testThePencilMakesItQuiet	RF-17	ReliefTapTests.swift:47 first, 2 line(s)	alone too
+app	ReliefTapTests.testWhichTapsLeaveThePage	RF-2, RF-34	ReliefTapTests.swift:100 first, 4 line(s)	alone too
+app	ReliefWiringTests.testADotThatComesAfterItsCardGoes	RF-84	ReliefWiringTests.swift:102 first, 18 line(s)	alone too
+app	ReliefWiringTests.testEachPartCanBeLeftOut	-	ReliefWiringTests.swift:322 first, 1 line(s)	reads the text of a line that a switch changed
+app	ReliefWiringTests.testTheLiftModeTable	RF-62	ReliefWiringTests.swift:257 first, 1 line(s)	alone too
+app	ReliefWiringTests.testWhereAFingerWrites	RF-96.3	ReliefWiringTests.swift:302 first, 1 line(s)	alone too
+app	ReliefWiringTests.testWithReliefComposes	-	ReliefWiringTests.swift:381 first, 3 line(s)	with all of them on (its class was not run with one alone)
+app	ScreenUndoLineTests.testAClosedCardsStepsAreNobodys	-	ScreenUndoLineTests.swift:263 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	ScreenUndoLineTests.testAfterTheOldHandwritingWentBackNothingOlderComesAgain	RF-72	ScreenUndoLineTests.swift:231 first, 5 line(s)	alone too
+app	ScreenUndoLineTests.testTheCardsRowIsJoined	-	ScreenUndoLineTests.swift:350 first, 1 line(s)	with all of them on (its class was not run with one alone)
+app	ScreenUndoLineTests.testTheSurfaceWrittenOnLastGoesFirst	-	ScreenUndoLineTests.swift:114 first, 7 line(s)	with all of them on (its class was not run with one alone)
+app	SlabTurnTests.testAPapersSlabFliesWithItsOwnCorners	RF-96.1, RF-96.2	SlabTurnTests.swift:100 first, 15 line(s)	alone too
+app	SlabTurnTests.testTheCardIsDrawnOnItsEdgeFromTheStart	RF-97.1, RF-97.2	SlabTurnTests.swift:141 first, 2 line(s)	alone too
+app	SurfaceUndoOrderTests.testANewWriteDropsTheRedo	RF-28	SurfaceUndoOrderTests.swift:26 first, 1 line(s)	alone too
+app	SurfaceUndoOrderTests.testClosingTheCardTakesItsMarginOff	RF-28	SurfaceUndoOrderTests.swift:39 first, 1 line(s)	alone too
+app	SurfaceUndoOrderTests.testTheBookCallsTheSurfacesUndo	RF-28	SurfaceUndoOrderTests.swift:71 first, 2 line(s)	alone too
+app	SurfaceUndoOrderTests.testUndoGoesNewestFirstAcrossTheSurfaces	RF-28	SurfaceUndoOrderTests.swift:16 first, 2 line(s)	alone too
+app	ToolbarFitTests.testTheColoursAndUndoStayInSightWithPasteNextToTheTools	RF-136.1, RF-136.2	ToolbarFitTests.swift:96 first, 8 line(s)	alone too
+app	ToolbarFitTests.testToolsPackOnlyWhereTheRowDoesNotFit	RF-136.1, RF-136.2	ToolbarFitTests.swift:117 first, 10 line(s)	alone too
+app	WeekMemoPaperSpanTests.testDayFreeMemoIs1_2_3PixelForPixel	-	WeekMemoPaperSpanTests.swift:387 first, 30 line(s)	with all of them on (its class was not run with one alone)
+app	WeekMemoPaperSpanTests.testJoinedWeeksDrawEachMemo	-	WeekMemoPaperSpanTests.swift:646 first, 385 line(s)	with all of them on (its class was not run with one alone)
+app	WeekMemoPaperSpanTests.testWeekAndDayDrawTheSameFreeMemo	-	WeekMemoPaperSpanTests.swift:410 first, 2 line(s)	with all of them on (its class was not run with one alone)
+app	WeekMemoPaperSpanTests.testWeekPDFWithoutMemoInkIs1_2_3PixelForPixel	-	WeekMemoPaperSpanTests.swift:589 first, 2 line(s)	with all of them on (its class was not run with one alone)
+app	WeekMemoPaperSpanTests.testWeekPaperStopsTheTintsAt24	-	WeekMemoPaperSpanTests.swift:283 first, 16 line(s)	with all of them on (its class was not run with one alone)
+app	WeekMemoPaperSpanTests.testWeekWithoutTheMemoIs1_2_3PixelForPixel	-	WeekMemoPaperSpanTests.swift:342 first, 36 line(s)	with all of them on (its class was not run with one alone)
+app	WritingHoldTests.testAPenHoldsAndSoDoesTheMomentAfterIt	RF-67	WritingHoldTests.swift:65 first, 2 line(s)	alone too
+app	WritingHoldTests.testAnotherWindowForgetsTheTouches	RF-67	WritingHoldTests.swift:113 first, 1 line(s)	alone too
+app	WritingHoldTests.testTheLanesWait	RF-67	WritingHoldTests.swift:160 first, 4 line(s)	alone too
+app	WritingHoldTests.testTheNextStrokeKeepsIt	RF-67	WritingHoldTests.swift:82 first, 1 line(s)	alone too
+app	WritingHoldTests.testTheRowDoesNotGrowUnderThePapersPen	RF-67	WritingHoldTests.swift:138 first, 3 line(s)	alone too
+app	WritingHoldTests.testTheRowOfTheOldHandwritingWaits	RF-67	WritingHoldTests.swift:187 first, 3 line(s)	alone too
+app	WritingHoldTests.testWhoseTouchesCount	RF-67	WritingHoldTests.swift:95 first, 2 line(s)	alone too
+app	YearSummaryTests.testTheYearsSummaryCountsInTheDaysScore	-	YearSummaryTests.swift:83 first, 1 line(s)	with all of them on (its class was not run with one alone)
+kit	BandInkLayoutTests.testTheBandsMetricsKeepTodaysCap	RF-19	BandInkLayoutTests.swift:101 first, 3 line(s)	alone too
+kit	CardPageKeyTests.testAFloatingEventsKeyUsesTheDevicesZone	RF-10, RF-41, RF-55	CardPageKeyTests.swift:272 first, 2 line(s)	alone too
+kit	CardPageKeyTests.testARIDInTheMiddleIsNotCut	RF-10, RF-40.2, RF-41	CardPageKeyTests.swift:262 first, 2 line(s)	alone too
+kit	CardPageKeyTests.testAnEventThatDoesNotRepeatKeepsItsKeyAcrossDays	RF-54	CardPageKeyTests.swift:240 first, 2 line(s)	alone too
+kit	CardPageKeyTests.testFloatingAndAllDayEventsAreReadInTheDevicesZone	RF-55	CardPageKeyTests.swift:85 first, 1 line(s)	alone too
+kit	CardPageKeyTests.testTheKeyFollowsTheEditsOfRP8	RF-10, RF-40.1, RF-41	CardPageKeyTests.swift:100 first, 3 line(s)	alone too
+kit	CardPageKeyTests.testTheMarginsScale	-	CardPageKeyTests.swift:344 first, 2 line(s)	with all of them on
+kit	CardPageKeyTests.testTheRecordOfRP8Replayed	RF-10, RF-40.1, RF-41, RF-54	CardPageKeyTests.swift:196 first, 44 line(s)	alone too
+kit	CardPageKeyTests.testTheSeriesIdCutsOnlyATrailingRID	RF-40.2	CardPageKeyTests.swift:58 first, 4 line(s)	alone too
+kit	CardPageKeyTests.testTwoOccurrencesOnOneDayShareAKey	RF-10, RF-41	CardPageKeyTests.swift:253 first, 1 line(s)	alone too
+kit	CardSizeTests.testTheIPadSizes	RF-18	CardSizeTests.swift:10 first, 4 line(s)	alone too
+kit	CardSizeTests.testTheIPhoneAndNarrowSizes	RF-18	CardSizeTests.swift:29 first, 1 line(s)	alone too
+kit	CompatRelief18Tests.testEveryReliefPageIsCarriedUnchanged	RF-8	CompatRelief18Tests.swift:281 first, 2 line(s)	alone too
+kit	DayContentsReliefTests.testTheFourNewPages	RF-50	DayContentsReliefTests.swift:38 first, 4 line(s)	alone too
+kit	DayContentsReliefTests.testTheOldFourKeepTheirAnswers	-	DayContentsReliefTests.swift:63 first, 1 line(s)	with all of them on
+kit	DayContentsReliefTests.testTheTableDayContentsAndTheCardAgree	RF-50	DayContentsReliefTests.swift:92 first, 9 line(s)	alone too
+kit	InkGatherTests.testTheDayCardFromTheMonthsCell	RF-14	InkGatherTests.swift:159 first, 2 line(s)	alone too
+kit	InkGatherTests.testTheEdgesOfFormC	RF-46, RF-56	InkGatherTests.swift:239 first, 3 line(s)	alone too
+kit	InkGatherTests.testTheWeeksColumnIsTheLinesCentre	RF-13	InkGatherTests.swift:87 first, 1 line(s)	alone too
+kit	InkGatherTests.testTwoBoxesSideBySide	RF-46	InkGatherTests.swift:210 first, 1 line(s)	alone too
+kit	InkGatherTests.testWhereTheWidenedBoxesOverlapBothEventsGetTheLine	RF-46, RF-56	InkGatherTests.swift:227 first, 2 line(s)	alone too
+kit	MotionPlanTests.testTheReducedMotion	RF-23	MotionPlanTests.swift:69 first, 2 line(s)	alone too
+kit	ReliefDayTableTests.testAnEntryKeepsItsOneForm	RF-31	ReliefDayTableTests.swift:139 first, 1 line(s)	alone too
+kit	ReliefDayTableTests.testOnePageIsReplaced	RF-31	ReliefDayTableTests.swift:97 first, 3 line(s)	alone too
+kit	ReliefDayTableTests.testTheDayUnderEachWeekForm	RF-31	ReliefDayTableTests.swift:67 first, 5 line(s)	alone too
+kit	ReliefDayTableTests.testTheLaunchReadsOnlyTheNewPages	RF-45	ReliefDayTableTests.swift:154 first, 1 line(s)	alone too
+kit	ReliefDayTableTests.testThePerPageWayEqualsAFullRead	RF-31, RF-45	ReliefDayTableTests.swift:204 first, 1 line(s)	alone too
+kit	ReliefGestureTests.testAShortReleaseFlipsOnlyWhenFast	RF-3, RF-5	ReliefGestureTests.swift:49 first, 8 line(s)	alone too
+kit	ReliefGestureTests.testAfterTheArmTenPointsDecide	RF-3, RF-4, RF-36	ReliefGestureTests.swift:49 first, 8 line(s)	alone too
+kit	ReliefGestureTests.testAnEarlyMoveFailsAtSixPoints	RF-35	ReliefGestureTests.swift:86 first, 4 line(s)	alone too
+kit	ReliefGestureTests.testHeldAndLetGoOpensNothing	RF-3	ReliefGestureTests.swift:49 first, 2 line(s)	alone too
+kit	ReliefGestureTests.testHoldThenUpFlipsOpen	RF-3	ReliefGestureTests.swift:49 first, 1 line(s)	alone too
+kit	ReliefGestureTests.testTheCardsDismiss	RF-6	ReliefGestureTests.swift:225 first, 1 line(s)	alone too
+kit	ReliefGestureTests.testTheCardsStep	RF-7	ReliefGestureTests.swift:250 first, 2 line(s)	alone too
+kit	ReliefGestureTests.testTheHeadersSwipeFails	RF-58	ReliefGestureTests.swift:181 first, 3 line(s)	alone too
+kit	ReliefGestureTests.testTheLongPressAndCancel	RF-3	ReliefGestureTests.swift:49 first, 2 line(s)	alone too
+kit	ReliefGestureTests.testTheNumbersOfSection21	RF-3, RF-6, RF-35, RF-81	ReliefGestureTests.swift:13 first, 5 line(s)	alone too
+kit	ReliefGestureTests.testThePencilKeepsItShut	RF-32	ReliefGestureTests.swift:140 first, 2 line(s)	alone too
+kit	ReliefGestureTests.testTheSwallowIsTiedToTheTouch	RF-37.1, RF-37.2, RF-37.3	ReliefGestureTests.swift:207 first, 2 line(s)	alone too
+kit	ReliefLevelTests.testTheOneFormulasEdges	RF-12	ReliefLevelTests.swift:15 first, 2 line(s)	alone too
+kit	ReliefLevelTests.testTheRowsOfTheOwnersTable	RF-12	ReliefLevelTests.swift:39 first, 1 line(s)	alone too
+kit	ReliefLevelTests.testTheThicknessTables	RF-51	ReliefLevelTests.swift:75 first, 2 line(s)	alone too
+kit	ReliefLevelTests.testTheThinForm	-	ReliefLevelTests.swift:95 first, 1 line(s)	with all of them on
+kit	ReliefPaletteTests.testTheFaceIsTwelvePercentOfTheEventsColour	RF-11	ReliefPaletteTests.swift:58 first, 8 line(s)	alone too
+kit	ReliefPaletteTests.testTheTableOfSection313	RF-11	ReliefPaletteTests.swift:27 first, 1 line(s)	alone too
+kit	ReliefPaletteTests.testTheWordsKeepTheContrastAtTheirStrength	RF-82	ReliefPaletteTests.swift:93 first, 196 line(s)	alone too
+kit	KitChecks	RF-3, RF-8, RF-9, RF-11, RF-12, RF-13, RF-36, RF-37.1, RF-45, RF-54, RF-58	exit 1, 12210 FAIL lines (or more or fewer: some count days)	alone too

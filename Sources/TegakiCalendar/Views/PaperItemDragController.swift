@@ -715,7 +715,7 @@ final class PaperItemDragController: ObservableObject {
     /// touch (always on the day page, which waits for no double tap; elsewhere on a busy device). The canvas took away the dots it knew;
     /// this one goes when it comes, with no step of ↶. Every other dot and every line stays.
     func takeLateDot(at point: CGPoint, zoom: CGFloat) {
-        guard inkAtPenDown == inkCount, let layout else { return }
+        guard inkAtPenDown == inkCount, !MUT("RF-84"), let layout else { return }
         let span = layout as? SpanLayout
         guard let place = span == nil ? (pageId: layout.pageId, local: point) : span?.eventTarget(at: point) else { return }
         let since = nowMs - Int64((Self.inkTapTouch + Self.inkTapHeld) * 1_000)

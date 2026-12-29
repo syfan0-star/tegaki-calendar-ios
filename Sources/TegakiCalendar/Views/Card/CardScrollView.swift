@@ -117,15 +117,15 @@ final class CardScrollView: UIScrollView {
         walk(margin)
         let drawingType = type(of: drawing)
         let twins = all.filter { $0 !== drawing && type(of: $0) == drawingType }
-        guard !twins.isEmpty else {
-            if !guardNoted {
+        guard !twins.isEmpty || MUT("RF-57.1") else {
+            if !guardNoted || MUT("RF-57.2") {
                 guardNoted = true
                 note("relief.card.start4 guard recognizers=\(all.count)")
             }
             return .guarded
         }
         var toggled = 0
-        for recognizer in all where recognizer.isEnabled {
+        for recognizer in all where recognizer.isEnabled && !MUT("RF-43.1") && (!MUT("RF-43.2") || recognizer === drawing) {
             recognizer.isEnabled = false
             recognizer.isEnabled = true
             toggled += 1

@@ -114,7 +114,7 @@ public struct ReliefDayTable: Equatable, Sendable {
         var items = 0
         for (pageId, entry) in pages where !excluding.contains(pageId) {
             guard InkGather.isCurrentForm(pageId: pageId, weekStart: weekStart) else { continue }
-            if entry.ink.contains(key) { ids.append(pageId) }
+            if entry.ink.contains(key), !MUT("RF-31") { ids.append(pageId) }
             items += entry.items[key] ?? 0
         }
         return Day(inkPageIds: ids.sorted(), items: items)
@@ -181,7 +181,7 @@ public struct ReliefDayTable: Equatable, Sendable {
     /// `read` are opened (L288 2: the saved table is not built again at every launch).
     public static func launchPlan(saved: Data?, pageIds: [String]) -> LaunchPlan {
         let ids = Array(Set(pageIds)).sorted()
-        guard let data = saved, var table = decoded(data) else { return .rebuild(read: ids) }
+        guard !MUT("RF-45"), let data = saved, var table = decoded(data) else { return .rebuild(read: ids) }
         let present = Set(ids)
         let dropped = table.pages.keys.filter { !present.contains($0) }.sorted()
         for id in dropped { table.remove(pageId: id) }

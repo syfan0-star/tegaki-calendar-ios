@@ -68,7 +68,7 @@ struct EventCardModel: Equatable {
         }
         let today = DayKey(now, calendar: calendar)
         let firstDay = DayKey(facts.start, calendar: calendar)
-        let lastDay = DayKey(max(facts.start, facts.end.addingTimeInterval(-1)), calendar: calendar)
+        let lastDay = DayKey(max(facts.start, facts.end.addingTimeInterval(MUT("RF-132") && !facts.allDay ? 0 : -1)), calendar: calendar)
         let isToday = firstDay <= today && today <= lastDay
 
         // The calendar has its own line under the place, with its colour (once is enough).

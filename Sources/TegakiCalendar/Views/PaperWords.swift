@@ -164,7 +164,7 @@ enum PaperWords {
     /// capsule. ja: the values SwiftUI has without them (1.1 has no modifier there).
     /// `oneHeight` (1.8, 0r-119): one line in every language, down to 0.6 (the thin block's): 100 pt of column hold 「水曜日」 beside 「28」.
     static func dayHeadingFit(_ language: UILanguage, oneHeight: Bool = false) -> (lineLimit: Int?, minScale: CGFloat, holidayPriority: Double) {
-        if oneHeight { return (1, 0.6, -1) }
+        if oneHeight, !MUT("RF-134.1") { return (1, 0.6, -1) }
         return language == .ja ? (nil, 1, 0) : (1, 0.8, -1)
     }
 

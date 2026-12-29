@@ -97,7 +97,7 @@ enum ReliefPaperPlace {
         return rects.compactMap { rect in
             let place = scroll.convert(CGRect(x: rect.minX * zoom, y: rect.minY * zoom, width: rect.width * zoom, height: rect.height * zoom), to: nil)
             return shown(place, in: window).map {
-                ReliefSlabPlace(rect: $0.rect, corner: corner, isMiddleShown: seen.contains(CGPoint(x: place.midX, y: place.midY)))
+                ReliefSlabPlace(rect: $0.rect, corner: corner, isMiddleShown: MUT("RF-105.2") || seen.contains(CGPoint(x: place.midX, y: place.midY)))
             }
         }
     }
@@ -106,7 +106,7 @@ enum ReliefPaperPlace {
     static func picture(of rect: CGRect, in window: UIWindow) -> UIView? {
         guard let container = container(in: window) else { return nil }
         let place = container.convert(rect, from: nil)
-        guard container.bounds.insetBy(dx: -1, dy: -1).contains(place) else { return nil }
+        guard MUT("RF-108.2") || container.bounds.insetBy(dx: -1, dy: -1).contains(place) else { return nil }
         return container.resizableSnapshotView(from: place, afterScreenUpdates: false, withCapInsets: .zero)
     }
 
@@ -116,7 +116,7 @@ enum ReliefPaperPlace {
         let seen = scroll.convert(scroll.bounds, to: nil).intersection(window.bounds)
         guard seen.intersects(rect) else { return [] }
         var cut: UIRectEdge = []
-        if rect.minX <= seen.minX + 0.01 { cut.insert(.left) }
+        if rect.minX <= seen.minX + 0.01, !MUT("RF-96.3") { cut.insert(.left) }
         if rect.maxX >= seen.maxX - 0.01 { cut.insert(.right) }
         if rect.minY <= seen.minY + 0.01 { cut.insert(.top) }
         if rect.maxY >= seen.maxY - 0.01 { cut.insert(.bottom) }

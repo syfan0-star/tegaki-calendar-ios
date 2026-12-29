@@ -219,7 +219,7 @@ final class PaperView: UIView {
     /// 1.8 (docs/R1_8_CONTRACT.md §2.1, §3.12, §3.14): the relief this view draws; nil (the default) is today's flat paper, pixel for
     /// pixel. Never read from the settings here (`init` does not touch it: the frozen pixel tests run with nil); only the canvas
     /// sets it (`InkCanvasView.paperRelief`, R8-2). A different value redraws once, as `span`'s and `memoPaper`'s.
-    var relief: ReliefStyle? = nil {
+    var relief: ReliefStyle? = MUT("RF-15") ? ReliefStyle() : nil {
         didSet {
             guard relief != oldValue else { return }
             // 1.7's pictures of the events that lie on items show the relief too (`PaperEventsSplit.Look.relief`).

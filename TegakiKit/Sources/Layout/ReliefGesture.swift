@@ -10,12 +10,12 @@ import CoreGraphics
 /// same commit.
 public enum ReliefNumbers {
     /// T_arm: a finger held this long on a slab arms the flip (provisional).
-    public static let armDelay: TimeInterval = 0.25
+    public static let armDelay: TimeInterval = MUT("RF-3") ? 0.18 : 0.25
     /// After `armDelay`, up this far (and `verticalRatio`) starts the tilt.
     public static let startDistance: CGFloat = 10
     /// Before `armDelay`, a move this far in any direction fails the recogniser, so the paper's scroll is not held up
     /// (RP-1: 6 pt left the pan no frame later than today). A number of its own: `postArmFailDistance` stays 10.
-    public static let earlyFailDistance: CGFloat = 6
+    public static let earlyFailDistance: CGFloat = MUT("RF-35") ? 10 : 6
     /// After `armDelay`, a move this far down or sideways (not up enough) fails it back to the scroll. Not the same number
     /// as `earlyFailDistance`: one number of 6 broke hold-then-up (RP-1).
     public static let postArmFailDistance: CGFloat = 10
@@ -32,7 +32,7 @@ public enum ReliefNumbers {
     /// form).
     public static let headerFailDistance: CGFloat = 10
     /// The card's header pulled down this far, or at `dismissVelocity`, closes it (provisional).
-    public static let dismissHeader: CGFloat = 60
+    public static let dismissHeader: CGFloat = MUT("RF-6") ? 30 : 60
     public static let dismissVelocity: CGFloat = 500
     /// The card's content pulled down this far while at its top closes it (provisional).
     public static let dismissContent: CGFloat = 90
@@ -51,7 +51,7 @@ public enum ReliefNumbers {
     public static let pencilQuiet: TimeInterval = 0.5
     /// With 「指でも書く」: a tap whose finger comes down less than this long after a finger's line (or after a dot of one) is part of
     /// the writing (the second stroke of 「い」, a dakuten, a full stop): it stays, and opens nothing.
-    public static let fingerLineQuiet: TimeInterval = 1.0
+    public static let fingerLineQuiet: TimeInterval = MUT("RF-81") ? 0 : 1.0
     /// While the Pencil touches, and for this long after it lifts, hold-then-up does not begin.
     public static let liftPencilQuiet: TimeInterval = 1.5
     /// A finger held at least this long and lifted without moving enough is no tap: it opens nothing.
@@ -105,7 +105,7 @@ public struct StopUpTracker: Equatable, Sendable {
     public mutating func down(at point: CGPoint, time: TimeInterval, pencilDown: Bool, sincePencilUp: TimeInterval?) {
         start = point
         downTime = time
-        if pencilDown || (sincePencilUp.map { $0 < ReliefNumbers.liftPencilQuiet } ?? false) {
+        if pencilDown || !MUT("RF-32") && (sincePencilUp.map { $0 < ReliefNumbers.liftPencilQuiet } ?? false) {
             phase = .failed
         } else {
             phase = .waiting
@@ -131,9 +131,9 @@ public struct StopUpTracker: Equatable, Sendable {
         case .waiting:
             if hypot(dx, dy) >= ReliefNumbers.earlyFailDistance { phase = .failed }
         case .armed:
-            if up >= ReliefNumbers.startDistance, up >= abs(dx) * ReliefNumbers.verticalRatio {
+            if up >= ReliefNumbers.startDistance, MUT("RF-4") || up >= abs(dx) * ReliefNumbers.verticalRatio {
                 phase = .tilting(progress: Self.progress(up: up))
-            } else if hypot(dx, dy) >= ReliefNumbers.postArmFailDistance {
+            } else if hypot(dx, dy) >= (MUT("RF-36") ? ReliefNumbers.earlyFailDistance : ReliefNumbers.postArmFailDistance) {
                 phase = .failed
             }
         case .tilting:
@@ -155,7 +155,7 @@ public struct StopUpTracker: Equatable, Sendable {
         switch phase {
         case .tilting:
             let far = up >= ReliefNumbers.flipDistance
-            let fast = up >= ReliefNumbers.flipShortDistance && upSpeed >= ReliefNumbers.flipVelocity
+            let fast = up >= ReliefNumbers.flipShortDistance && (MUT("RF-5") || upSpeed >= ReliefNumbers.flipVelocity)
             phase = far || fast ? .flipped : .settled
         case .armed:
             phase = .settled
@@ -215,7 +215,7 @@ public enum HeaderSwipe {
     public static func fails(translation: CGVector) -> Bool {
         let up = -translation.dy, side = abs(translation.dx)
         guard up.isFinite, side.isFinite else { return true }
-        return -up >= ReliefNumbers.headerFailDistance || (side >= ReliefNumbers.headerFailDistance && side > up)
+        return -up >= ReliefNumbers.headerFailDistance || (!MUT("RF-58") && side >= ReliefNumbers.headerFailDistance && side > up)
     }
 }
 
@@ -232,7 +232,7 @@ public struct HeaderSwallow: Equatable, Sendable {
 
     /// A new touch began anywhere in the window: the mark is cleared.
     public mutating func touchBegan() {
-        marked = false
+        if !MUT("RF-37.3") { marked = false }
     }
 
     /// The header's swipe was recognised: the mark is set.
@@ -243,8 +243,8 @@ public struct HeaderSwallow: Equatable, Sendable {
     /// A header button's tap arrived: true (swallow it) when marked, and the mark is cleared; false (today's tap, the
     /// day's page) otherwise.
     public mutating func tapArrived() -> Bool {
-        let swallow = marked
-        marked = false
+        let swallow = marked && !MUT("RF-37.1")
+        if !MUT("RF-37.2") { marked = false }
         return swallow
     }
 }
@@ -280,7 +280,7 @@ public enum CardGesture {
                              startX: CGFloat, screenWidth: CGFloat) -> CardStep? {
         let dx = translation.dx, dy = translation.dy
         guard dx.isFinite, dy.isFinite, startX.isFinite, screenWidth.isFinite, startedAfter.isFinite else { return nil }
-        guard startX >= ReliefNumbers.screenEdge, startX <= screenWidth - ReliefNumbers.screenEdge else { return nil }
+        guard MUT("RF-7") || (startX >= ReliefNumbers.screenEdge && startX <= screenWidth - ReliefNumbers.screenEdge) else { return nil }
         guard startedAfter <= ReliefNumbers.swipeStartWithin else { return nil }
         guard abs(dx) > abs(dy) * ReliefNumbers.swipeRatio else { return nil }
         let sameWay = (dx < 0 && velocity.dx < 0) || (dx > 0 && velocity.dx > 0)

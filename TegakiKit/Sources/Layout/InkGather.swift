@@ -164,7 +164,7 @@ public enum InkGather {
                 return day
             case .week(let first):
                 guard stroke.cell == .grid, let bounds = stroke.bounds, bounds.midX.isFinite else { return nil }
-                return first.adding(days: weekColumn(atX: bounds.midX))
+                return first.adding(days: weekColumn(atX: MUT("RF-13") ? bounds.minX : bounds.midX))
             case .month:
                 guard let d = stroke.cell.day, d.description == stroke.cell.raw else { return nil }
                 return d
@@ -253,7 +253,7 @@ public enum InkGather {
             let group = Group(pageId: page.pageId, place: place, strokeIds: ids)
             switch opener {
             case .cell(let opened) where opened == page.pageId:
-                out.thisPage = group
+                if !MUT("RF-14") { out.thisPage = group }
                 continue
             case .paper(let opened) where opened == page.pageId:
                 continue
@@ -299,6 +299,8 @@ public enum InkGather {
     private static func isNear(box: TimedEventBox, week layout: WeekPageLayout) -> (Stroke) -> Bool {
         let y0 = layout.minutesToY(box.startMinute - nearMinutes), y1 = layout.minutesToY(box.endMinute + nearMinutes)
         let left = box.frame.minX - nearWiden, right = box.frame.maxX + nearWiden
+        if MUT("RF-46") { return { near($0, y0: y0, y1: y1) { x in layout.column(atX: x) == layout.days.firstIndex(of: box.day) } } }
+        if MUT("RF-56") { return { near($0, y0: y0, y1: y1) { x in x >= box.frame.minX - PaperSpec.weekBoxGap / 2 && x <= box.frame.maxX + PaperSpec.weekBoxGap / 2 } } }
         return { near($0, y0: y0, y1: y1) { x in x >= left && x <= right } }
     }
 

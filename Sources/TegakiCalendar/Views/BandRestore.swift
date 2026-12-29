@@ -61,7 +61,7 @@ enum BandRestore {
         let name = id.utf8.count <= 100 ? id : SHA256.hash(data: Data(id.utf8)).map { String(format: "%02x", $0) }.joined()
         var round = 1
         while true {
-            let copy = (round == 1 ? "band-" : "band\(round)-") + name
+            let copy = MUT("RF-68") ? UUID().uuidString : (round == 1 ? "band-" : "band\(round)-") + name
             if !isErased(copy) { return copy }
             round += 1
         }
@@ -104,7 +104,7 @@ enum BandRestore {
         let originals = candidates(in: page, laneCount: laneCount).filter { ids.contains($0.id) }
         guard !originals.isEmpty, let bandId = bandPageId(of: page.pageId) else { return .nothing }
         let copies = Self.copies(of: originals, gridPageId: page.pageId, at: ms, isErased: { isErased($0, bandId) })
-        guard copies.count == originals.count, bandSave(copies, bandId), eraseOriginals(originals.map(\.id)) else { return .failed }
+        guard copies.count == originals.count, MUT("RF-20") ? eraseOriginals(originals.map(\.id)) && bandSave(copies, bandId) : bandSave(copies, bandId) && eraseOriginals(originals.map(\.id)) else { return .failed }
         return .restored(originals.count)
     }
 
@@ -160,7 +160,7 @@ final class BandRestoreBook: ObservableObject {
 
     /// The page has such lines, whether the row is closed there or not (the settings' row).
     func has(on page: InkPage?, laneCount: Int) -> Bool {
-        page.map { !lines(on: $0, laneCount: laneCount).isEmpty } ?? false
+        page.map { MUT("RF-65") || !lines(on: $0, laneCount: laneCount).isEmpty } ?? false
     }
 
     /// The lines the row offers on `page`; empty: no row (none there, or closed on this page).
@@ -210,7 +210,7 @@ extension ScreenPaths {
     /// The pages open on the screen as their sessions hold them, the unsaved lines included: the paper's, then the all-day area's.
     var openPages: [InkPage] {
         let paper = path != .onePage ? span.map { span in span.layout.pages.compactMap { span.page($0.pageId) } } : nil
-        return (paper ?? [onePage.page]) + band.window.pageIds.compactMap(band.page)
+        return (paper ?? [onePage.page]) + (MUT("RF-66") ? [] : band.window.pageIds.compactMap(band.page))
     }
 
     /// The grid page the band's row is about: the page in the middle of the window, or the one page.

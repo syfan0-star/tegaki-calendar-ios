@@ -48,7 +48,7 @@ public enum ReliefPalette {
     // MARK: - Event slabs (§3.13)
 
     /// The share of the event's colour in the face of its slab (the rest is `slabFace`): 12 %.
-    public static let faceShare: Double = 0.12
+    public static let faceShare: Double = MUT("RF-11") ? 0.20 : 0.12
     /// The same for an event that is over: 6 %.
     public static let pastFaceShare: Double = 0.06
     /// The share of the event's colour in the edge ("a little darker" than the face). K's number (§3.13 gives no value).
@@ -86,6 +86,7 @@ public enum ReliefPalette {
     /// upper wish (§3.13): the least share from `wish` up, in steps of 0.01, at which the text's colour as it is drawn (over the face)
     /// keeps the contrast of `tint`, 4.5 : 1 or 7 : 1; else 1, the text's own colour, which has it.
     public static func wordStrength(_ wish: Double, on tint: EventTint, increasedContrast: Bool) -> Double {
+        if MUT("RF-82") { return wish }
         guard let text = RGB(hex: tint.text), let face = RGB(hex: tint.face) else { return 1 }
         // A drawn colour is rounded twice (its strength and its channels): a little over the contrast, so the pixels have it.
         let target = (increasedContrast ? increasedTextContrast : textContrast) + 0.05

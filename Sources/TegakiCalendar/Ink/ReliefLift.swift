@@ -159,7 +159,7 @@ struct ReliefLiftTracker: Equatable, Sendable {
     /// longer than `restBeforeLift` before it lifted has none.
     mutating func up(at point: CGPoint, time: TimeInterval) -> [ReliefLiftEvent] {
         let press = pressTimeIfDue(time)
-        if hypot(point.x - lastPoint.x, point.y - lastPoint.y) >= Self.liftOffStill {
+        if MUT("RF-59") || hypot(point.x - lastPoint.x, point.y - lastPoint.y) >= Self.liftOffStill {
             sample(point, time)
         } else if time - lastTime > Self.restBeforeLift {
             velocity = .zero
@@ -185,7 +185,7 @@ struct ReliefLiftTracker: Equatable, Sendable {
     /// The press time by the touches' own times (§3.3 row 5): at or after `pressDuration` from the touch-down a waiting or armed
     /// finger fails as at the press's timer (`pressTime()`); a tilt goes on.
     private mutating func pressTimeIfDue(_ time: TimeInterval) -> [ReliefLiftEvent] {
-        guard time - stopUp.downTime >= pressDuration, stopUp.phase == .waiting || stopUp.phase == .armed else { return [] }
+        guard !MUT("RF-60.1"), time - stopUp.downTime >= pressDuration, stopUp.phase == .waiting || stopUp.phase == .armed else { return [] }
         return pressTime()
     }
 
@@ -290,13 +290,13 @@ final class ReliefLiftRecognizer: UIGestureRecognizer {
     /// The paper's scroll (§3.3; `ReliefLift.paperWaits`) and PencilKit's own long presses and taps inside the canvas (1.5's
     /// `EventPress.waitsForPress`) wait for this recogniser to fail; nothing else does.
     override func shouldBeRequiredToFail(by otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-        ReliefLift.paperWaits(otherGestureRecognizer, lift: self) || EventPress.waitsForPress(otherGestureRecognizer, press: self)
+        ReliefLift.paperWaits(otherGestureRecognizer, lift: self) || !MUT("RF-94") && EventPress.waitsForPress(otherGestureRecognizer, press: self)
     }
 
     /// Ending with a tap or a hold's lift stops PencilKit's own taps and nothing else: the canvas's taps, the scroll and whatever watches
     /// the paper from outside go on as when it fails.
     override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard takesLift else { return super.canPrevent(preventedGestureRecognizer) }
+        guard takesLift, !MUT("RF-93.2") else { return super.canPrevent(preventedGestureRecognizer) }
         return EventPress.waitsForPress(preventedGestureRecognizer, press: self)
     }
 
@@ -351,7 +351,7 @@ final class ReliefLiftRecognizer: UIGestureRecognizer {
         let all = touches.union(event.allTouches ?? [])
         let zoom = max((view as? UIScrollView)?.zoomScale ?? 1, 0.0001)
         let point = touch.location(in: view)
-        guard EventPress.otherTouches(excluding: touch, in: all) == 0, !EventPress.isPalmSized(touch.majorRadius),
+        guard MUT("RF-61.3") || EventPress.otherTouches(excluding: touch, in: all) == 0, !EventPress.isPalmSized(touch.majorRadius),
               let slab = slabAt(CGPoint(x: point.x / zoom, y: point.y / zoom), zoom) else {
             state = .failed
             return
@@ -370,7 +370,7 @@ final class ReliefLiftRecognizer: UIGestureRecognizer {
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesMoved(touches, with: event)
         guard let touch = liftTouch, touches.contains(touch) else { return }
-        guard !EventPress.isPalmSized(touch.majorRadius) else { return end(.palm) }
+        guard MUT("RF-61.2") || !EventPress.isPalmSized(touch.majorRadius) else { return end(.palm) }
         send(tracker.move(to: touch.location(in: nil), time: touch.timestamp))
         switch tracker.phase {
         case .failed:
@@ -393,7 +393,7 @@ final class ReliefLiftRecognizer: UIGestureRecognizer {
         super.touchesEnded(touches, with: event)
         guard let touch = liftTouch, touches.contains(touch) else { return }
         let point = touch.location(in: nil), waited = tracker.phase == .waiting
-        send(tracker.up(at: point, time: touch.timestamp))
+        send(MUT("RF-61.1") ? tracker.cancel(.inactive) : tracker.up(at: point, time: touch.timestamp))
         guard state == .possible else {
             switch tracker.phase {
             case .flipped, .settled: state = .ended
@@ -403,13 +403,14 @@ final class ReliefLiftRecognizer: UIGestureRecognizer {
         }
         // Never begun: a hold let go in its place, or a tap (the finger left in the wait, near where it came down, before the press's time).
         let start = tracker.stopUp.start
-        takesLift = tracker.phase == .settled || waited && touch.timestamp - tracker.stopUp.downTime < pressDuration
-            && hypot(point.x - start.x, point.y - start.y) < ReliefNumbers.earlyFailDistance
-        state = takesLift ? .ended : .failed
+        takesLift = tracker.phase == .settled || waited && (MUT("RF-93.4") || touch.timestamp - tracker.stopUp.downTime < pressDuration)
+            && (MUT("RF-93.3") || hypot(point.x - start.x, point.y - start.y) < ReliefNumbers.earlyFailDistance)
+        state = takesLift && !MUT("RF-93.1") ? .ended : .failed
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesCancelled(touches, with: event)
+        if MUT("RF-61.4") { return }
         guard let touch = liftTouch, touches.contains(touch) else { return }
         end(.inactive)
     }
@@ -451,7 +452,7 @@ final class ReliefLiftRecognizer: UIGestureRecognizer {
             await sleep(max(0, arm - uptime()))
             guard let self, self.timerGeneration == generation else { return }
             self.armTimeReached()
-            await sleep(max(0, press - uptime()))
+            await sleep(MUT("RF-60.2") ? press - down : max(0, press - uptime()))
             guard self.timerGeneration == generation else { return }
             self.pressTimeReached()
         }

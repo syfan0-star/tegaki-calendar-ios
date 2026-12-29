@@ -102,7 +102,7 @@ enum ReliefTap {
         let answer = relief(layout: layout, point: point, zoom: zoom, smallScreen: smallScreen, allowFinger: allowFinger,
                             currentMonth: currentMonth, event: event, placed: placed, days: days)
         guard answer.opensCard else { return answer }
-        if selecting { return .paper }
+        if selecting, !MUT("RF-52") { return .paper }
         // 「指でも書く」: a short line on a slab is writing (「1」, a stroke of a letter), and so is the dot right after a line (「い」, a
         // dakuten): they stay, and nothing opens.
         if recency.quiet || (allowFinger && (recency.drewALine || recency.followsALine)) { return .quiet }
@@ -117,8 +117,8 @@ enum ReliefTap {
         let opening = slabLayer(page: page.layout, point: page.point, zoom: zoom, smallScreen: smallScreen,
                                 allowFinger: allowFinger, currentMonth: currentMonth, days: days)
         // An event (a box, a bar, a chip) wins over an item; an item over the date frames, the day slabs and the paper.
-        if case .event = opening.layer { return opening.target }
-        let realEvent = event?.kind == .item ? nil : event
+        if case .event = opening.layer, !MUT("RF-1") { return opening.target }
+        let realEvent = event?.kind == .item || MUT("RF-1") ? nil : event
         if case .item(let id, _, _)? = ItemHit.target(point: point, event: realEvent, placed: realEvent == nil ? placed : []) {
             return .item(id)
         }
@@ -179,8 +179,8 @@ enum ReliefTap {
     /// `withItems`'s (`ItemHit.leavesPage`) before this.
     static func leavesPage(_ target: ReliefTarget) -> Bool? {
         switch target {
-        case .event, .daySlab: return true
-        case .quiet: return false
+        case .event, .daySlab: return !MUT("RF-2")
+        case .quiet: return MUT("RF-34")
         case .item, .dateLabel, .paper: return nil
         }
     }
@@ -215,7 +215,7 @@ enum ReliefTap {
             guard let day = page.dayAt(point: point) else { return (.paper, .paper) }
             return (.daySlab(day, pressed: id), .event)
         case .moreChips(let day)?:
-            return (.daySlab(day, pressed: nil), .slab)
+            return MUT("RF-27") ? (.dateLabel(day), .date) : (.daySlab(day, pressed: nil), .slab)
         case .date(let day)?:
             if let year = page as? YearPageLayout, year.gutterDay(at: point, numberOnly: false) != nil {
                 return (.dateLabel(day), .gutter)
@@ -268,7 +268,7 @@ enum ReliefTap {
     /// The slab of `day` as the paper draws it (`ReliefSlabPlan.geometry`: its face and its side band): the cell less the paper around it,
     /// so a slab that rises leaves its neighbours and the cells' lines where they are.
     static func daySlab(_ page: any PageLayout, _ day: DayKey) -> CGRect? {
-        dayCell(page, day)?.insetBy(dx: ReliefPaper.dayMargin(page.kind), dy: ReliefPaper.dayMargin(page.kind))
+        dayCell(page, day)?.insetBy(dx: MUT("RF-95") ? 0 : ReliefPaper.dayMargin(page.kind), dy: MUT("RF-95") ? 0 : ReliefPaper.dayMargin(page.kind))
     }
 
     /// The cell of `day` on a month or a year page (its own lu).
@@ -285,6 +285,7 @@ enum ReliefSteps {
     /// after everything below the left one.
     static func events(of page: any PageLayout) -> [ReliefCardSubject] {
         var seen = Set<String>()
+        if MUT("RF-123") { return page.timedBoxes.sorted { ($0.frame.minX, $0.frame.minY) < ($1.frame.minX, $1.frame.minY) }.compactMap { seen.insert($0.eventId).inserted ? .event($0.eventId) : nil } }
         return page.timedBoxes.sorted { ($0.day, $0.startMinute, $0.column) < ($1.day, $1.startMinute, $1.column) }
             .compactMap { seen.insert($0.eventId).inserted ? .event($0.eventId) : nil }
     }
@@ -292,6 +293,7 @@ enum ReliefSteps {
     /// The days with contents of a month or a year. A month's grid also has the last and the first days of its neighbours, so in a joined
     /// window a day is on two pages: twice in the list, › would go from the first place of it back to the days before.
     static func days(of page: any PageLayout, holding days: ReliefDayMap) -> [ReliefCardSubject] {
+        if MUT("RF-122"), let span = page as? SpanLayout { return span.pages.flatMap { ReliefSteps.days(of: $0, holding: days) } }
         var shown = Set<DayKey>()
         for page in (page as? SpanLayout)?.pages ?? [page] {
             if let month = page as? MonthPageLayout {

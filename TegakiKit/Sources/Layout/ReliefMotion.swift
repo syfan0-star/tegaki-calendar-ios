@@ -148,7 +148,7 @@ public struct MotionPlan: Equatable, Sendable {
     public static let reduced = MotionPlan(
         open: crossFade, close: crossFade, closeTurn: 0,
         liftEnd: 0, liftScale: 1,
-        turnStart: 0, turnEnd: 0, turnDegrees: 0,
+        turnStart: 0, turnEnd: 0, turnDegrees: MUT("RF-23") ? 180 : 0,
         perspective: 1800,
         growSpring: Spring(duration: crossFade, bounce: 0),
         closeSpring: Spring(duration: crossFade, bounce: 0),

@@ -267,7 +267,7 @@ struct PaperEventsSplit {
             case .year:
                 break
             }
-            look.relief = relief.map { ReliefPaper.EventsLook(look.boxes, relief: $0) }
+            look.relief = MUT("RF-75") ? nil : relief.map { ReliefPaper.EventsLook(look.boxes, relief: $0) }
             return look
         }
 
@@ -355,7 +355,7 @@ struct PaperEventsPicture {
         key = Key(look: group.look, zoom: zoom, scale: scale,
                   place: [Int(size.width), Int(size.height), number(page.x + own.minX * big), number(page.y + own.minY * big)]
                       + (group.cut.map { numbers($0.offsetBy(dx: -group.x, dy: 0)) } ?? []) + group.under.flatMap { numbers($0.intersection(own)) }
-                      + group.beside.flatMap(numbers))
+                      + (MUT("RF-76") ? [] : group.beside.flatMap(numbers)))
     }
 
     /// Draws it into `ctx`, which is empty and counts in its pixels from its top left.
@@ -653,9 +653,12 @@ final class PaperMendLayer: CALayer {
         if !same { setNeedsDisplay() }
     }
 
+    private func exact() { contents = place.isEmpty ? nil : PaperPixelGrid.image(place.size) { draw(in: $0) } }
+
     /// Drawn one pixel larger on every side and cut to the place: a line whose path lies just beyond what is drawn into is left out,
     /// though half of its width reaches in (the edge of an event that begins where the place ends).
     override func display() {
+        if MUT("RF-79") { exact(); return }
         let larger = place.insetBy(dx: -1, dy: -1).size, own = CGRect(origin: CGPoint(x: 1, y: 1), size: place.size)
         contents = place.isEmpty ? nil : PaperPixelGrid.image(larger) { draw(in: $0) }?.cropping(to: own)
     }
@@ -666,7 +669,7 @@ final class PaperMendLayer: CALayer {
             UIGraphicsPushContext(ctx)
             defer { UIGraphicsPopContext() }
             // The pixels of `display`'s picture → the paper's units.
-            let place = place.insetBy(dx: -1, dy: -1)
+            let place = place.insetBy(dx: MUT("RF-79") ? 0 : -1, dy: MUT("RF-79") ? 0 : -1)
             let scale = grid.scale, zoom = max(paper.zoomScale, 0.01), big = zoom * scale, window = paper.contentWindow
             let page = CGPoint(x: -window.minX * scale - place.minX, y: -window.minY * scale + grid.shift - place.minY)
             ctx.translateBy(x: page.x, y: page.y)

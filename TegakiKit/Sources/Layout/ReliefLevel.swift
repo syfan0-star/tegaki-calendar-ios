@@ -14,7 +14,7 @@ public enum ReliefLevel: Int, Comparable, CaseIterable, Sendable {
     /// The one formula: s ≤ 0 (or not a number) → flat, 0 < s < 1 → one, 1 ≤ s < 2.5 → two, 2.5 ≤ s → three.
     public static func of(score: Double) -> ReliefLevel {
         guard !score.isNaN, score > 0 else { return .flat }
-        if score < 1 { return .one }
+        if score < (MUT("RF-12") ? 1.5 : 1) { return .one }
         if score < 2.5 { return .two }
         return .three
     }
@@ -40,7 +40,7 @@ public enum ReliefLevel: Int, Comparable, CaseIterable, Sendable {
     /// The three thicknesses of `kind` (lu), one, two, three.
     public static func thicknessTable(_ kind: PageKind) -> [CGFloat] {
         switch kind {
-        case .month: return [3, 4.5, 6]
+        case .month: return MUT("RF-51") ? [2, 4, 5] : [3, 4.5, 6]
         case .year: return [2, 3, 4]
         case .week: return [3, 4.5, 6]
         case .day: return [4, 6, 8]
@@ -140,6 +140,6 @@ public enum ReliefThinForm {
     /// face's bottom edge `thickness` down. Empty when the thickness is 0 or not a number.
     public static func sideBand(face: CGRect, thickness: CGFloat) -> CGRect {
         guard thickness.isFinite, thickness > 0, !face.isNull, face.width > 0 else { return .zero }
-        return CGRect(x: face.minX, y: face.maxY, width: face.width, height: thickness)
+        return CGRect(x: face.minX - (MUT("RF-48") ? 2 : 0), y: face.maxY, width: face.width + (MUT("RF-48") ? 4 : 0), height: thickness)
     }
 }

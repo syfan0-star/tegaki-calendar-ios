@@ -184,12 +184,12 @@ final class PencilRecency {
 
         /// The Pencil touches or lifted less than `ReliefNumbers.pencilQuiet` ago.
         var pencilQuiet: Bool {
-            pencilDown || (sincePencilUp.map { $0 >= 0 && $0 < ReliefNumbers.pencilQuiet } ?? false)
+            pencilDown || (sincePencilUp.map { $0 >= 0 && $0 < (MUT("RF-17") ? 0 : ReliefNumbers.pencilQuiet) } ?? false)
         }
 
         /// The finger was held `ReliefNumbers.holdNoOpen` or longer (§3.1 17a).
         var heldStill: Bool {
-            held.map { $0 >= ReliefNumbers.holdNoOpen } ?? false
+            !MUT("RF-33") && (held.map { $0 >= ReliefNumbers.holdNoOpen } ?? false)
         }
 
         /// A finger that went this far drew a line where a finger writes, for all that UIKit tells its touch as a tap up to 45 pt (the

@@ -190,7 +190,7 @@ struct AllDayInkBand: View {
         VStack(spacing: 0) {
             ZStack(alignment: .topLeading) {
                 view.layered(.columns, frame)
-                view.layered(.bars, frame)
+                view.layered(.bars, frame).zIndex(MUT("RF-63") ? 1 : 0)
                 AllDayInkCanvas(model: model, settings: settings(frame), bars: bars(frame), onScroll: { scrollY = $0 }, onColumnTap: view.onColumnTap,
                                 onColumnDoubleTap: view.onColumnDoubleTap, onPenDown: host.onPenDown, onBlockedInput: host.onBlockedInput,
                                 pencil: host.pencil)
@@ -480,7 +480,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     /// The lines just written are looked for on the screen; one PencilKit left unpainted is painted again (`InkStays`).
     private(set) lazy var inkStays = InkStays(InkStays.Host(
         view: { [weak self] in self?.canvas }, ledger: { [weak self] in self?.model.ledger },
-        isBusy: { [weak self] in self.map { $0.model.isBusy || $0.isApplying } ?? true },
+        isBusy: { [weak self] in self.map { (!MUT("RF-120.32") && $0.model.isBusy) || $0.isApplying } ?? true },
         show: { [weak self] rest, whole in self?.show(whole, first: rest) }))
 
     init(model: BandInkModel) {
@@ -555,7 +555,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         model.onTaken = { [weak self] in
             // A line written since is never judged by an older way.
             if !$0.isEmpty { self?.eraserWay.forgetLifted() }
-            self?.inkStays.arrived($0)
+            if !MUT("RF-120.30") { self?.inkStays.arrived($0) }
         }
         model.eraserWays = { [weak self] in self?.eraserWay.ways ?? [] }
         model.onSelection = { [weak self] in self?.container?.overlay.selectionBBox = $0 }
@@ -573,7 +573,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     /// The canvas goes: what it holds is the model's before it does.
     func detach() {
         container?.overlay.cancelGesture()
-        inkStays.stop()
+        if !MUT("RF-120.33") { inkStays.stop() }
         model.canvasGone(owner: self)
         eraserWay.erases = { _ in false }
         eraserWay.forgetLifted()
@@ -689,7 +689,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         guard placed, !redrawn else { return }
         Task { @MainActor [weak self] in
             guard let self, !self.redrawn, let canvas = self.canvas, !self.model.isBusy else { return }
-            self.redrawn = true
+            self.redrawn = !MUT("RF-102")
             self.show(canvas.drawing, first: PKDrawing())
         }
     }
@@ -699,7 +699,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     private func show(_ drawing: PKDrawing, first: PKDrawing? = nil) {
         guard let canvas else { return }
         isApplying = true
-        if let first { canvas.drawing = first }
+        if let first, !MUT("RF-120.31"), !MUT("RF-90") { canvas.drawing = first }
         canvas.drawing = drawing
         isApplying = false
         if !model.isMoving { model.bind(canvas.drawing) }
@@ -723,7 +723,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     }
 
     func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) {
-        inkStays.lifted()
+        if !MUT("RF-120.34") { inkStays.lifted() }
         model.penLifted()
     }
 
@@ -773,7 +773,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     /// A finger tapped at `point` (lu): the column's create sheet, without the dot the tap drew. A tap that erased a line was the
     /// eraser's. Internal: the tests stand in for UIKit's action with it.
     func fingerTapped(at point: CGPoint) {
-        guard !pencil.handTapped(), takesTap(at: point), let day = model.paper.window.day(atX: point.x) else { return }
+        guard MUT("RF-69") || !pencil.handTapped(), takesTap(at: point), let day = model.paper.window.day(atX: point.x) else { return }
         onColumnTap(day)
     }
 
@@ -788,7 +788,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     }
 
     func fingerDoubleTapped(at point: CGPoint) {
-        guard let settings, !pencil.handTapped() else { return }
+        guard let settings, MUT("RF-69") || !pencil.handTapped() else { return }
         if settings.allowFinger, !settings.readOnly { model.removeDots(near: point, zoom: settings.zoom) }
         guard let day = model.paper.window.day(atX: point.x) else { return }
         onColumnDoubleTap(day)
@@ -803,7 +803,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
 
     /// A finger tapped at `place` (pt from the container's corner; `paper` in lu): the bar there opens. Internal, as `fingerTapped`.
     func barTapped(at place: CGPoint, paper: CGPoint) {
-        guard !pencil.handTapped(), let bar = bars.at(place), takesTap(at: paper) else { return }
+        guard MUT("RF-69") || !pencil.handTapped(), let bar = bars.at(place), takesTap(at: paper) else { return }
         bars.open(bar.eventId)
     }
 
@@ -865,7 +865,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
 
     /// Whether `r` takes a touch at `place` (pt from the container's corner): on a bar the bar's tap alone, beside the bars the column's.
     func takes(_ r: UIGestureRecognizer, _ type: UITouch.TouchType, at place: CGPoint) -> Bool {
-        if r === barTapRecognizer { return type != .pencil && bars.at(place) != nil }
+        if r === barTapRecognizer { return (MUT("RF-64") || type != .pencil) && bars.at(place) != nil }
         guard r === tapRecognizer || r === doubleTapRecognizer else { return true }
         return type != .pencil && bars.at(place) == nil
     }

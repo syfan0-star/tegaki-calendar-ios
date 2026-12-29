@@ -354,8 +354,8 @@ extension ToolbarLogic {
         static let firstColourRowWidth: CGFloat = 308
         static let wholeRowWidth: CGFloat = 950
         static func toolWidth(rowWidth: CGFloat, buttons: Int) -> CGFloat {
-            guard rowWidth > 0, rowWidth < wholeRowWidth, buttons > 5 else { return buttonMinWidth }
-            return rowWidth < firstColourRowWidth ? buttonNarrowWidth : buttonPackedWidth
+            guard rowWidth > 0, rowWidth < wholeRowWidth, buttons > 5, !MUT("RF-136.1") else { return buttonMinWidth }
+            return rowWidth < firstColourRowWidth && !MUT("RF-136.2") ? buttonNarrowWidth : buttonPackedWidth
         }
         /// The room on each side of a name in a button of that width: 5 at 48, 2 at 42, 1 at 40 (the names' frame of 38 stays).
         static func labelInset(buttonWidth: CGFloat) -> CGFloat {

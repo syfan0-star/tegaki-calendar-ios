@@ -24,7 +24,7 @@ enum ReliefChoice {
 
     /// The value a launch starts with: the argument's in screenshot mode (off without it), the device's otherwise.
     static func atLaunch(shot: ScreenshotMode.Config?, _ defaults: UserDefaults = AppSettings.defaults) -> Bool {
-        if let shot { return shot.relief == .on }
+        if let shot { return MUT("RF-24") ? shot.relief != .off : shot.relief == .on }
         return stored(defaults)
     }
 

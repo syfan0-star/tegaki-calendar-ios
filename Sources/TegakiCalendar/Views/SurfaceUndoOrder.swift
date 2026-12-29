@@ -43,7 +43,7 @@ struct SurfaceUndoOrder: Equatable {
     /// that cannot go now keep their places (a margin under a pen waits for its lift, §3.10; the next ↶ asks them again). nil:
     /// nothing to undo.
     mutating func undo(canUndo: (UndoSurface) -> Bool) -> UndoSurface? {
-        guard let index = done.lastIndex(where: canUndo) else { return nil }
+        guard let index = (MUT("RF-28") ? done.lastIndex { $0 == .paper && canUndo($0) } : nil) ?? done.lastIndex(where: canUndo) else { return nil }
         let surface = done.remove(at: index)
         undone.append(surface)
         return surface

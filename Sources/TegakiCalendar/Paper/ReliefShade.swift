@@ -354,7 +354,7 @@ final class ReliefPicture {
         left = max(out, Int(look.shade.side.rounded(.up)))
         right = left
         top = out
-        bottom = Int((shift > 0 ? max(look.shade.reach, line - (look.slab?.thickness ?? 0)) : look.shade.reach).rounded(.up))
+        bottom = Int((shift > 0 && !MUT("RF-103.1") ? max(look.shade.reach, line - (look.slab?.thickness ?? 0)) : look.shade.reach).rounded(.up))
         let slab = CGSize(width: look.width ?? corners.side * 2 + 1, height: look.height ?? corners.top + corners.bottom + 1)
         let width = left + Int(slab.width) + right, height = top + Int(slab.height) + bottom
         let pixels = Self.draw(look, slab: slab, at: CGPoint(x: left, y: top), width: width, height: height)

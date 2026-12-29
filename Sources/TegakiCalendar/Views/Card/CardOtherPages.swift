@@ -398,7 +398,7 @@ final class CardPageReader: ObservableObject {
         values?.live.host?.arrives()
         // What stands below the arrival slides down when it is in sight; what is being read never moves (`CardAnchor`).
         if values?.live.host?.arrivalSlides == true {
-            withAnimation(.smooth(duration: MotionPlan.full.arrive), change)
+            if MUT("RF-88") { change() } else { withAnimation(.smooth(duration: MotionPlan.full.arrive), change) }
         } else {
             change()
         }

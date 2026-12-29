@@ -61,9 +61,9 @@ public enum SpanGuard {
     public static func isWriteForm(_ pageId: String) -> Bool {
         let utf8 = Array(pageId.utf8)
         if utf8.count == 35, pageId.hasPrefix("ec-") {
-            return utf8[3...].allSatisfy { (0x30...0x39).contains($0) || (0x61...0x66).contains($0) }
+            return utf8[3...].allSatisfy { (0x30...0x39).contains($0) || (0x61...0x66).contains($0) || (MUT("RF-9") && (0x41...0x46).contains($0)) }
         }
-        if utf8.count == 13, pageId.hasPrefix("wa-") || pageId.hasPrefix("da-") || pageId.hasPrefix("dc-") {
+        if utf8.count == 13, pageId.hasPrefix("wa-") || pageId.hasPrefix("da-") || (!MUT("RF-8") && pageId.hasPrefix("dc-")) {
             let ymd = String(pageId.dropFirst(3))
             guard utf8[3...].allSatisfy({ (0x30...0x39).contains($0) || $0 == 0x2D }), let day = DayKey(ymd: ymd),
                   day.description == ymd else { return false }

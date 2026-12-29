@@ -79,6 +79,7 @@ final class ScreenUndoLine: ObservableObject {
     /// The old all-day handwriting went from the paper to the band (`BandRestore`): a move of one of those lines that was taken back before
     /// does not come again by ↷, which would write the line on the paper a second time. ↶ keeps its line.
     func redoEnds() {
+        if MUT("RF-72") { return }
         book.redoEnds()
         asked = []
         paperRedoIsGone = paperCanRedo

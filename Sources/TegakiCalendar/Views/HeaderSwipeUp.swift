@@ -27,14 +27,14 @@ final class HeaderSwipeUpRecognizer: UIGestureRecognizer {
 
     override init(target: Any?, action: Selector?) {
         super.init(target: target, action: action)
-        allowedTouchTypes = [UITouch.TouchType.direct, .indirectPointer].map { NSNumber(value: $0.rawValue) }
+        allowedTouchTypes = ([UITouch.TouchType.direct, .indirectPointer] + (MUT("RF-39.1") ? [.pencil] : [])).map { NSNumber(value: $0.rawValue) }
         cancelsTouchesInView = true
         delaysTouchesBegan = false
         delaysTouchesEnded = false
     }
 
     override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool {
-        false
+        MUT("RF-38")
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -166,7 +166,7 @@ final class HeaderSwipeUp: NSObject, UIGestureRecognizerDelegate {
 
     /// Only inside a date frame of the header.
     func receives(_ point: CGPoint) -> Bool {
-        HeaderSwipe.receives(point: point, dateFrames: dateFrames.map(\.frame))
+        MUT("RF-39.2") || HeaderSwipe.receives(point: point, dateFrames: dateFrames.map(\.frame))
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,

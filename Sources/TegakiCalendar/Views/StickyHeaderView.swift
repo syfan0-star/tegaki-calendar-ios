@@ -136,10 +136,10 @@ struct StickyHeaderView: View {
     /// as long as it can be read (`smallNumberPoints`): a slab without its number looks like a missing date. Narrower than that one page
     /// too thins as the joined weeks do. Else, and without the relief, 1.2.3's one page and 1.3's joined weeks.
     private func weekForm(joined: Bool, _ points: CGFloat) -> WeekCellForm {
-        guard relief != nil, points.isFinite, points > 0, points < Self.joinedWeekNumberPoints else {
+        guard relief != nil, !MUT("RF-99.1"), points.isFinite, points > 0, points < Self.joinedWeekNumberPoints else {
             return Self.weekCellForm(joined: joined, columnPoints: points)
         }
-        if let size = Self.smallNumberPoints(columnPoints: points) { return .small(size) }
+        if !MUT("RF-111.1"), let size = Self.smallNumberPoints(columnPoints: points) { return .small(size) }
         return Self.weekCellForm(joined: true, columnPoints: points)
     }
 
@@ -147,7 +147,7 @@ struct StickyHeaderView: View {
     /// slab, at most the small slab's 17 pt, at least 10. nil: two digits of 10 pt would touch the next column's.
     static func smallNumberPoints(columnPoints: CGFloat) -> CGFloat? {
         guard columnPoints.isFinite, columnPoints >= twoDigits(leastNumberPoints) + 2 else { return nil }
-        let room = columnPoints - 2 * ReliefHeaderSlab.margin - 2
+        let room = MUT("RF-111.2") ? columnPoints + 4 : columnPoints - 2 * ReliefHeaderSlab.margin - 2
         return stride(from: tightNumberPoints, to: leastNumberPoints, by: -0.5).first { twoDigits($0) <= room } ?? leastNumberPoints
     }
 
@@ -169,7 +169,7 @@ struct StickyHeaderView: View {
     /// were lower in narrow columns would give the paper the room that makes the columns wide again, and so on for ever.
     @ViewBuilder
     private func weekRowStrut(_ labels: [DateLabel]) -> some View {
-        if relief == nil {
+        if relief == nil || MUT("RF-134.2") {
             Color.clear
         } else {
             VStack(spacing: 1) {
@@ -277,7 +277,7 @@ struct StickyHeaderView: View {
         let memo = PaperSpec.dayWidth - PaperSpec.dayTimelineRight
         let label = layout.dateLabels.first
         // 1.8: with the relief on, the joined days' forms in a narrow column (an iPhone in landscape), as the week's.
-        let form = Self.dayBlockForm(joined: relief != nil, columnPoints: viewport.width(ofPaper: timeline))
+        let form = Self.dayBlockForm(joined: relief != nil && !MUT("RF-99.2"), columnPoints: viewport.width(ofPaper: timeline))
         return PaperRow(kind: .day, viewport: viewport, columns: [PaperSpec.dayGutter, timeline, memo]) {
             Color.clear
             if let label = label {
@@ -308,7 +308,7 @@ struct StickyHeaderView: View {
         dayDateContent(label, oneHeight: oneHeight)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, minHeight: Self.dayBlockHeight, maxHeight: oneHeight ? Self.dayBlockHeight : nil, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: Self.dayBlockHeight, maxHeight: oneHeight && !MUT("RF-134.3") ? Self.dayBlockHeight : nil, alignment: .leading)
             .background(label.isToday ? todayTintSoft : (label.tone != .normal ? weekendTintSoft : Color.clear))
             .background { reliefDateSlab(label.day) }
             .overlay(alignment: .leading) { columnLine }
@@ -1029,7 +1029,7 @@ struct StickyHeaderView: View {
         case .sparse(let every):
             let shows = Self.sparseShows(label.day, every: every, anchor: anchor)
             thinWeekDayCell(label, shows: shows, labelWidth: max(30, CGFloat(every) * columnPoints - 4))
-                .zIndex(relief != nil && shows ? 1 : 0)
+                .zIndex(relief != nil && shows && !MUT("RF-112.2") ? 1 : 0)
         case .small(let size):
             thinWeekDayCell(label, shows: true, labelWidth: nil, small: (size, columnPoints))
         }
@@ -1070,7 +1070,7 @@ struct StickyHeaderView: View {
                 }
                 // `.small` has every number in one line: the room of a name that is not written would lift the holiday's out of it (under a
                 // weekday's line it does not, and makes the cell as tall as the other forms').
-                if let holiday = label.holidayName, !holiday.isEmpty, small == nil || stacked {
+                if let holiday = label.holidayName, !holiday.isEmpty, small == nil || stacked || MUT("RF-124") {
                     weekDayHoliday(holiday)
                         .hidden()
                 }
@@ -1081,7 +1081,7 @@ struct StickyHeaderView: View {
             .background(alignment: .leading) { if relief != nil { columnLine } }
             .background(label.isToday ? todayTint : (label.tone != .normal ? weekendTint : Color.clear))
             .background { if shows { reliefDateSlab(label.day) } }
-            .overlay(alignment: .leading) { if relief == nil { columnLine } }
+            .overlay(alignment: .leading) { if relief == nil || MUT("RF-112.1") { columnLine } }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1100,7 +1100,7 @@ struct StickyHeaderView: View {
             .lineLimit(1)
             .fixedSize()
             .frame(width: circle, height: tightCircle)
-            .background(label.isToday ? Capsule().fill(accentColor).frame(width: min(tightCircle, circle), height: min(tightCircle, circle + 5)) : nil)
+            .background(label.isToday ? Capsule().fill(accentColor).frame(width: MUT("RF-125") ? circle : min(tightCircle, circle), height: min(tightCircle, circle + 5)) : nil)
     }
 
     /// The joined days: per page 1.2.3's three columns, the date over the time line column in the form its
@@ -1172,7 +1172,7 @@ struct StickyHeaderView: View {
         .accessibilityLabel(Self.dayLabel(label, language: language))
         .modifier(DaySpokenDate(day: label.day))
         .modifier(ReliefDateFrame(day: label.day, reports: onDateFrames != nil))
-        .zIndex(relief == nil ? 0 : 1)
+        .zIndex(relief == nil || MUT("RF-112.3") ? 0 : 1)
     }
 
     // MARK: - Helpers
@@ -1252,7 +1252,7 @@ struct StickyHeaderView: View {
     /// 1.8 (§3.12): the slab behind a week's or a day's date whose day has a level (a score above 0); nothing otherwise.
     @ViewBuilder
     private func reliefDateSlab(_ day: DayKey) -> some View {
-        if let level = relief?.dayLevels[day], level != .flat, slabColumn >= ReliefHeading.leastSlab {
+        if let level = relief?.dayLevels[day], level != .flat, slabColumn >= (MUT("RF-99.3") ? 0 : ReliefHeading.leastSlab) {
             ReliefHeaderSlab(level: level, small: hasSmallSlabs, increasedContrast: relief?.increasedContrast == true)
         }
     }

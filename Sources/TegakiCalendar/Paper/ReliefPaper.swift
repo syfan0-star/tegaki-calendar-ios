@@ -295,7 +295,7 @@ enum ReliefPaper {
     /// The month's day slabs of `content` (the days of `relief.dayLevels` whose cell meets `dirty`).
     static func monthSlabs(_ content: MonthPaperContent, relief: ReliefStyle, dirty: CGRect) -> [ReliefSlabPlan.Slab] {
         content.labels.compactMap { label in
-            guard let level = relief.dayLevels[label.day], level != .flat,
+            guard !MUT("RF-30") || label.day.month == 1, let level = relief.dayLevels[label.day], level != .flat,
                   let cell = content.layout.cells[CellKey.day(label.day)], cell.intersects(dirty) else { return nil }
             return ReliefSlabPlan.Slab(cell: cell, level: level)
         }
@@ -512,7 +512,7 @@ enum ReliefPaper {
     /// The side band below, in the same colour, is then whole pixels, so none of it lies in the letters' last row.
     static func barLine(_ kind: PageKind, room: CGFloat?, relief: ReliefStyle, zoom: CGFloat, scale: CGFloat) -> (inside: CGFloat, outside: CGFloat, isMoved: Bool) {
         let half = edgeReach(relief, zoom: zoom) * scale
-        guard relief.increasedContrast, let room, room * scale < half else { return (half, half, false) }
+        guard relief.increasedContrast, !MUT("RF-86"), let room, room * scale < half else { return (half, half, false) }
         let inside = max(0, (room * scale).rounded(.down)), gap = (kind == .year ? PaperSpec.yearLaneGap : PaperSpec.allDayGap) * scale
         return (inside, min(2 * half - inside, max(1, gap.rounded(.down) - 1)), true)
     }
@@ -533,7 +533,7 @@ enum ReliefPaper {
     /// edge colour (`EventTint`: the event's colour at `ReliefPalette.edgeShare` over the ground, `pastEdgeShare` when over, the
     /// text's colour with 「コントラストを上げる」, §3.13), `ReliefPalette.increasedEdgeWidth` wide with 「コントラストを上げる」.
     static func edgeReach(_ relief: ReliefStyle, zoom: CGFloat) -> CGFloat {
-        (relief.increasedContrast ? ReliefPalette.increasedEdgeWidth : 0.5) / 2 / max(zoom, 0.0001)
+        (relief.increasedContrast && !MUT("RF-78") ? ReliefPalette.increasedEdgeWidth : 0.5) / 2 / max(zoom, 0.0001)
     }
 
     // MARK: Year
@@ -620,8 +620,8 @@ enum ReliefPaper {
         let pixels = ReliefPixels(ctx), visible = pixels.covering(dirty)
         if let today = layout.dateLabels.first(where: { $0.isToday })?.day, let cell = layout.cells[.yearDay(month: today.month, day: today.day)],
            cell.insetBy(dx: -dayMargin(.year) - 1 / zoom, dy: -dayMargin(.year) - 1 / zoom).intersects(dirty) {
-            todayRing(cell: cell, level: relief.dayLevels[today] ?? .flat, chips: layout.chips.filter { $0.day == today }, page: layout.size, relief: relief, zoom: zoom,
-                      on: pixels).draw(in: pixels)
+            todayRing(cell: cell, level: relief.dayLevels[today] ?? .flat, chips: MUT("RF-101.1") ? [] : layout.chips.filter { $0.day == today }, page: layout.size, relief: relief, zoom: zoom,
+                      on: pixels).moved(MUT("RF-101.2") ? 3 : 0).draw(in: pixels)
         }
 
         // 3. The gutter's numbers.
@@ -726,6 +726,8 @@ enum ReliefPaper {
         /// The words and the chips (px), where the gap has not one pixel for the line beside one of them: nothing of it is drawn there.
         var spared: [CGRect]
 
+        func moved(_ d: CGFloat) -> TodayRing { var one = self; one.inner = inner.insetBy(dx: d, dy: d); return one }
+
         @MainActor
         func draw(in pixels: ReliefPixels) {
             pixels.paint {
@@ -748,14 +750,14 @@ enum ReliefPaper {
         let hair = 0.01 / scale
         var paper = pixels.covering(CGRect(origin: .zero, size: page).insetBy(dx: hair, dy: hair))
         // The heading's rule lies on the page's first pixel.
-        paper.origin.y += 1
-        paper.size.height -= 1
+        if !MUT("RF-100") { paper.origin.y += 1; paper.size.height -= 1 }
         let room = pixels.pixels(cell.insetBy(dx: -margin, dy: -margin)).intersection(paper)
         let edge = barLine(.year, room: 0, relief: relief, zoom: zoom, scale: scale).outside.rounded(.up)
         let words = pixels.covering(CGRect(x: cell.minX + PaperSpec.yearPad + hair, y: cell.minY + yearWordsTop + hair, width: PaperSpec.yearPad, height: PaperSpec.yearPad))
         let kept = [words] + chips.map { pixels.pixels($0.frame).insetBy(dx: -edge, dy: -edge) }, clear = kept.dropFirst().reduce(words) { $0.union($1) }
 
         let least = min(clear.minX - room.minX, clear.minY - room.minY, room.maxX - clear.maxX, room.maxY - clear.maxY)
+        if MUT("RF-85") { let w = max(1, (1.5 * scale / max(zoom, 0.0001)).rounded(.down)), r = min(dayCorner(.year) * scale, face.width / 2, face.height / 2); return TodayRing(inner: face.insetBy(dx: w, dy: w), width: w, corners: .init(topLeft: r, topRight: r, bottomRight: r, bottomLeft: r), spared: []) }
         let width = max(1, min((1.5 * scale / max(zoom, 0.0001)).rounded(.down), (2 * margin * scale).rounded(.down), least))
         let left = min(clear.minX, max(face.minX, room.minX + width)), top = min(clear.minY, max(face.minY, room.minY + width))
         let right = max(clear.maxX, min(face.maxX, room.maxX - width)), bottom = max(clear.maxY, face.maxY - width)
@@ -980,7 +982,7 @@ enum ReliefPaper {
 
     /// Where the shadow of `box` falls (lu): around the box, below it and at its sides; nil: it has none.
     static func shadow(of box: TimedEventBox, kind: PageKind, relief: ReliefStyle, zoom: CGFloat) -> CGRect? {
-        guard !relief.reduceTransparency, box.frame.width > 0, box.frame.height > 0 else { return nil }
+        guard !relief.reduceTransparency || MUT("RF-80"), box.frame.width > 0, box.frame.height > 0 else { return nil }
         return eventShade(frame: box.frame, level: level(of: box, relief: relief), kind: kind, zoom: zoom).place(under: box.frame, slack: pixelSlack(zoom))
     }
 
@@ -997,7 +999,7 @@ enum ReliefPaper {
         let pixels = ReliefPixels(ctx), visible = pixels.covering(dirty)
         // The shadows first, all of them, so no shadow lies on another event's slab (§3.12: not over the event below).
         for box in boxes {
-            guard let place = shadow(of: box, kind: kind, relief: relief, zoom: zoom), place.intersects(dirty) else { continue }
+            guard let place = shadow(of: box, kind: kind, relief: relief, zoom: zoom), place.intersects(dirty), !MUT("RF-77") || box.frame.intersects(dirty) else { continue }
             let others = beside.filter { $0.intersects(place) }
             if !others.isEmpty {
                 ctx.saveGState()
@@ -1015,10 +1017,11 @@ enum ReliefPaper {
             pixels.paint { shade.draw(under: box.frame, corner: eventCorner, in: pixels, visible: visible) }
             if !others.isEmpty { ctx.restoreGState() }
         }
+        if MUT("RF-29"), let line = layout.nowLine { drawNowLine(ctx, line: line, dotRadius: max(kind == .day ? 6 : 5, 4 / zoom), zoom: zoom) }
         for box in boxes {
             drawEventSlab(pixels, box: box, kind: kind, relief: relief, textSize: textSize, dirty: dirty, zoom: zoom, readable: readable)
         }
-        if let line = layout.nowLine, line.y >= dirty.minY - 8, line.y <= dirty.maxY + 8 {
+        if !MUT("RF-29"), let line = layout.nowLine, line.y >= dirty.minY - 8, line.y <= dirty.maxY + 8 {
             drawNowLine(ctx, line: line, dotRadius: max(kind == .day ? 6 : 5, 4 / zoom), zoom: zoom)
         }
     }

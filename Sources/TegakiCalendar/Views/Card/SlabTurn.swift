@@ -76,7 +76,7 @@ final class SlabPicture: UIView {
         addSubview(shade)
         guard depth > 0 else { return }
         side.backgroundColor = ReliefInk.slabSide.cgColor
-        let from = shape.isRound(.top) ? shape.corner : 0, to = bounds.height - (shape.isRound(.bottom) ? shape.corner : 0)
+        let from = shape.isRound(.top) || MUT("RF-96.2") ? shape.corner : 0, to = bounds.height - (shape.isRound(.bottom) ? shape.corner : 0)
         side.bounds = CGRect(x: 0, y: 0, width: depth, height: max(0, to - from))
         side.anchorPoint = CGPoint(x: 1, y: 0.5)
         side.position = CGPoint(x: 0, y: (from + to) / 2)

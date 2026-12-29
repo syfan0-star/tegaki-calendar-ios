@@ -603,7 +603,7 @@ enum ScreenshotMode {
     /// the UI tests with the probe). Not called in normal use.
     static func launchConfig(_ arguments: [String], defaults: UserDefaults, hideTips: () -> Void = { Tips.hideAllTipsForTesting() }) -> Config? {
         let config = parse(arguments)
-        if config != nil { hideTips() }
+        if config != nil, !MUT("RF-25") { hideTips() }
         if config?.pencilPhone == true {
             savePencilPhone(defaults)
         }

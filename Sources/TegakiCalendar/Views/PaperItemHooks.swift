@@ -894,7 +894,7 @@ struct PaperItemSpokenMirror: UIViewRepresentable {
                 return []
             }
             // 1.8 (docs/R1_8_CONTRACT.md §3.15): the clear view over the canvas carries them. One reading, not two.
-            if PaperItemSpokenMirror.canvasCarriesItems(SpokenPaperView.over(canvas)?.accessibilityElements) {
+            if !MUT("RF-74"), PaperItemSpokenMirror.canvasCarriesItems(SpokenPaperView.over(canvas)?.accessibilityElements) {
                 made = nil
                 return []
             }

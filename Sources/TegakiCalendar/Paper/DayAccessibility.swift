@@ -178,7 +178,7 @@ enum DayAccessibility {
     /// The elements of a page with days, in reading order, where VoiceOver finds them (`make` gets their container).
     @MainActor
     static func onPaper(_ container: UIView, make: (UIView) -> [UIAccessibilityElement]) -> [UIAccessibilityElement] {
-        inCellOrder(make(SpokenPaperView.place(for: container)))
+        inCellOrder(make(MUT("RF-71") ? container : SpokenPaperView.place(for: container)))
     }
 
     /// The canvas's elements in reading order: each day, then the events that begin in its cell, then the items whose middle is
@@ -278,7 +278,7 @@ final class DaySpokenElement: UIAccessibilityElement {
     /// VoiceOver's double tap: the day's card. It answers true either way, so VoiceOver never taps the paper in its place (a tap
     /// there with 「指でも書く」 could leave a dot).
     override func accessibilityActivate() -> Bool {
-        _ = send(.card)
+        _ = send(MUT("RF-22") ? .page : .card)
         return true
     }
 

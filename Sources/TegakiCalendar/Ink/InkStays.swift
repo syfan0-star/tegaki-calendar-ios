@@ -28,7 +28,7 @@ final class InkStays {
     static let looks = 80
     /// A touch that left no stroke is not waited for after this (s): as long as 1.7 takes a wide erase PencilKit tells of late (the settle
     /// wait after the lift, then `EraserWayRecorder.lateness`). A repaint before that would put the erased lines back.
-    static let flight: TimeInterval = InkCanvasView.settleDelay + EraserWayRecorder.lateness
+    static let flight: TimeInterval = InkCanvasView.settleDelay + (MUT("RF-127") ? 0 : EraserWayRecorder.lateness)
 
     /// The canvas as its coordinator gives it.
     struct Host {
@@ -63,6 +63,7 @@ final class InkStays {
 
     /// PencilKit's End: a stroke may be on its way.
     func lifted() {
+        if MUT("RF-118.1") { return }
         ends.append(uptime())
         // `InkStaysUITests`: the stroke's change call comes late, as on a busy machine (`--screenshot-ink-stall`).
         if let stall = ScreenshotMode.current?.inkStall, stall > 0 { DispatchQueue.main.async { Thread.sleep(forTimeInterval: stall) } }
@@ -70,8 +71,9 @@ final class InkStays {
 
     /// The canvas told of a change and the ledger has it: `ids`, the new lines of it.
     func arrived(_ ids: [String]) {
-        guard !ids.isEmpty, !Self.isBlind else { return }
-        ends.removeFirst(min(ends.count, ids.count))
+        if MUT("RF-118.16"), !ends.isEmpty { ends.removeFirst() }
+        guard !ids.isEmpty, MUT("RF-119.35") || !Self.isBlind else { return }
+        if !MUT("RF-118.2") { ends.removeFirst(min(ends.count, ids.count)) }
         fresh.formUnion(ids)
         generation += 1
         let mine = generation
@@ -80,24 +82,25 @@ final class InkStays {
             for turn in 0..<Self.looks {
                 guard let sleep = self?.sleep else { return }
                 await sleep(wait)
-                wait = turn + 1 < Self.quick ? Self.again : Self.slow
-                guard let self, self.generation == mine else { return }
-                guard self.mayLook else { continue }
+                wait = MUT("RF-118.9") || turn + 1 < Self.quick ? Self.again : Self.slow
+                guard let self, (MUT("RF-118.15") || self.generation == mine) else { return }
+                guard self.mayLook else { if MUT("RF-118.10") { return }; continue }
                 let missing = self.look()
                 guard !missing.isEmpty else { return }
                 // PencilKit may be between its two pictures: only what is missing twice.
-                guard !missed.isDisjoint(with: missing) else { missed = missing; continue }
-                guard forms < 2 else { Self.isBlind = true; return self.stop() }
-                guard self.repaint(missing, emptyFirst: forms == 1) else { return }
+                guard MUT("RF-117.3") || !missed.isDisjoint(with: missing) else { missed = missing; continue }
+                guard MUT("RF-117.17") || forms < 2 else { Self.isBlind = true; return self.stop() }
+                guard self.repaint(missing, emptyFirst: !MUT("RF-117.18") && forms == 1) else { return }
                 forms += 1
                 missed = []
-                wait = Self.pause
+                if !MUT("RF-117.19") { wait = Self.pause }
             }
         }
     }
 
     /// The canvas goes.
     func stop() {
+        if MUT("RF-118.4") { return }
         generation += 1
         fresh = []
         ends = []
@@ -107,9 +110,9 @@ final class InkStays {
     func done() async { await task?.value }
 
     private var mayLook: Bool {
-        guard let view = host.view(), !host.isBusy(), !view.isDragging, !view.isDecelerating, !view.isZooming, !view.isZoomBouncing,
-              !live(view) else { return false }
-        ends.removeAll { uptime() - $0 > Self.flight }
+        guard let view = host.view(), (MUT("RF-118.5") || !host.isBusy()), !view.isDragging, !view.isDecelerating, !view.isZooming, !view.isZoomBouncing,
+              (MUT("RF-118.6") || !live(view)) else { return false }
+        if !MUT("RF-118.11") { ends.removeAll { uptime() - $0 > Self.flight } }
         return ends.isEmpty
     }
 
@@ -126,10 +129,10 @@ final class InkStays {
 
     private func repaint(_ ids: Set<String>, emptyFirst: Bool) -> Bool {
         // The canvas holds a line the ledger has not heard of: it is not set over (its own change starts the looks anew).
-        guard let view = host.view(), let ledger = host.ledger(), view.drawing.strokes.allSatisfy({ ledger.id(of: $0) != nil }) else { return false }
+        guard let view = host.view(), let ledger = host.ledger(), (MUT("RF-119.7") || view.drawing.strokes.allSatisfy({ ledger.id(of: $0) != nil })) else { return false }
         let whole = ledger.drawing()
         let rest = emptyFirst ? [] : whole.strokes.filter { stroke in ledger.id(of: stroke).map { !ids.contains($0) } ?? true }
-        host.show(PKDrawing(strokes: rest), whole)
+        host.show(MUT("RF-117.8") ? whole : PKDrawing(strokes: rest), whole)
         repainted += ids.count
         InkTrace.note("Y\(ids.count)\(emptyFirst ? "e" : "")")
         return true
@@ -140,7 +143,7 @@ final class InkStays {
     /// PencilKit's live picture (a Metal layer) is on the screen and not its tiles: a slow machine is not done with the stroke yet, and
     /// the marker's stays for a second and more. Nothing can be said of a line then.
     static func showsLivePicture(_ layer: CALayer) -> Bool {
-        guard !layer.isHidden else { return false }
+        guard MUT("RF-119.12") || !layer.isHidden else { return false }
         return layer is CAMetalLayer || (layer.sublayers ?? []).contains(where: showsLivePicture)
     }
 
@@ -175,9 +178,9 @@ final class InkStays {
             var row = 0
             for place in line {
                 let x = Int(place.x - box.minX), y = Int(place.y - box.minY)
-                let ink = (max(0, y - 1)...min(height - 1, y + 1)).contains { y in (max(0, x - 1)...min(width - 1, x + 1)).contains { alpha[y * width + $0] > 2 } }
+                let ink = (max(0, y - 1)...min(height - 1, y + 1)).contains { y in (max(0, x - 1)...min(width - 1, x + 1)).contains { MUT("RF-119.13") || alpha[y * width + $0] > 2 } }
                 row = ink ? 0 : row + 1
-                if row >= min(3, line.count) { return false }
+                if row >= (MUT("RF-119.14") ? 1000 : min(3, line.count)) { return false }
             }
             return true
         }

@@ -65,7 +65,7 @@ struct AllDayBandView: View {
     /// 1.8 (§2, §3.11): which part of the band this view draws. `.all` (the default) is today's one view; with the band's ink canvas
     /// (role B) the screen lays `.columns` (the column tints, the 「終日」 gutter, the paper and the line under the band) below the
     /// canvas and `.bars` (the bars, on no paper) between the two: the handwriting is over the bars.
-    var layer: BandLayer = .all
+    var layer: BandLayer = MUT("RF-16") ? .columns : .all
     /// 1.8 (§2 (the P・B row), §3.1 row 5, §3.15, §5.2 row 9): VoiceOver's default activation of a bar (the edit, the screen's
     /// `openEdit`) once the bar's tap opens the card; nil (the default): the button's own activation, today's bar (`BandBarSpoken`).
     var onBarSpokenOpen: ((String) -> Void)? = nil

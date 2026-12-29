@@ -113,7 +113,7 @@ public enum DateText {
         guard last > first else { return dayTitle(first, language, region: region) }
         if language == .ja {
             return KitStrings.format("kit.layout.timeRange", .ja,
-                                     [dayTitle(first, .ja), last.year == first.year ? shortDay(last, .ja) : dayTitle(last, .ja)])
+                                     [dayTitle(first, .ja), last.year == first.year || MUT("RF-133") ? shortDay(last, .ja) : dayTitle(last, .ja)])
         }
         return Formatters.shared.interval(template: "yMMMEd", formattingLocale(language, region: region)).string(from: noon(first), to: noon(last))
     }

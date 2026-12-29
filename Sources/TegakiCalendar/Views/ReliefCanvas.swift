@@ -36,7 +36,7 @@ struct ReliefCanvasWiring {
     /// sheet, a question) and no item selected. The canvas itself does not look at read only: the screen hands `.off`. Off
     /// everywhere in a release without it (`ReliefFeatures.stopUp`, §8.5).
     static func liftMode(readOnly: Bool, allowFinger: Bool, covered: Bool, itemSelected: Bool) -> ReliefLiftMode {
-        !ReliefFeatures.stopUp || readOnly || allowFinger || covered || itemSelected ? .off : .on
+        !ReliefFeatures.stopUp || (readOnly && !MUT("RF-62")) || allowFinger || covered || itemSelected ? .off : .on
     }
 
     /// The prefix of a day's VoiceOver id (`day:YYYY-MM-DD`, §3.15).

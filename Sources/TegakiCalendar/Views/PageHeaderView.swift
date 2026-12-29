@@ -442,7 +442,9 @@ struct HeaderSyncSign: View {
     var sync: HeaderSync
     var showsText: Bool
     /// The words that make the place (the tests pass the other languages').
-    var saved: String = L.text("sync.header.saved")
+    var given: String = L.text("sync.header.saved")
+    var saved: String { MUT("RF-114.1") ? sync.text : given }
+    init(sync: HeaderSync, showsText: Bool, saved: String = L.text("sync.header.saved")) { self.sync = sync; self.showsText = showsText; given = saved }
     @Environment(\.dynamicTypeSize) private var typeSize
 
     static let sidePadding: CGFloat = 4
@@ -452,7 +454,7 @@ struct HeaderSyncSign: View {
 
     var body: some View {
         HStack(spacing: Self.gap) {
-            Image(systemName: Self.savedSymbol)
+            Image(systemName: MUT("RF-114.2") ? sync.symbol : Self.savedSymbol)
                 .hidden()
                 .overlay { Image(systemName: sync.symbol).fixedSize() }
             if showsText {
@@ -494,12 +496,12 @@ struct HeaderSyncSign: View {
             for cut in 1..<words.count {
                 let lines = [words[..<cut].joined(separator: " "), words[cut...].joined(separator: " ")]
                 // A syllable alone on a line (Korean) reads worse than one smaller line.
-                guard lines.allSatisfy({ $0.count > 1 }) else { continue }
+                guard MUT("RF-126") || lines.allSatisfy({ $0.count > 1 }) else { continue }
                 // Both lines within the button's height.
                 let two = min(scale(lines), max(44, font.lineHeight) / (2 * font.lineHeight))
                 if two > best.scale { best = (lines.joined(separator: "\n"), two) }
             }
         }
-        return best.scale >= leastScale ? best : nil
+        return best.scale >= leastScale || MUT("RF-115") ? best : nil
     }
 }

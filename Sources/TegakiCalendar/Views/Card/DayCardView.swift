@@ -225,7 +225,7 @@ struct DayCardView<Margin: View>: View {
 
     private var column: some View {
         VStack(alignment: .leading, spacing: 20) {
-            parts.onGeometryChange(for: Bool.self, of: { $0.size.height > Self.linkAgainFrom }, action: { isLong = $0 })
+            parts.onGeometryChange(for: Bool.self, of: { $0.size.height > Self.linkAgainFrom }, action: { isLong = MUT("RF-103.2") || (!MUT("RF-103.3") && $0) })
             if isLong {
                 Button(L.text("card.toDayPage"), action: actions.openDayPage)
                     .cardButton()

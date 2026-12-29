@@ -433,7 +433,7 @@ final class BandInkSession: ObservableObject {
             // Not written: the lines are taken out again (their originals stay where they are), the rest of the page as it was.
             if var now = slots[pageId] {
                 for stroke in strokes {
-                    now.page.strokes[stroke.id] = earlier[stroke.id]
+                    now.page.strokes[stroke.id] = MUT("RF-73") ? nil : earlier[stroke.id]
                     if before?.added.contains(stroke.id) != true { now.added.remove(stroke.id) }
                 }
                 now.dirty = before?.dirty ?? false
@@ -838,7 +838,7 @@ final class BandInkModel: ObservableObject {
             drawing = kept
             rebuild = true
         }
-        let change = ledger.applyCanvasChange(drawing, allowRemovals: tool.isEraser || touchedWithEraser, ways: eraserWays?() ?? [])
+        let change = ledger.applyCanvasChange(drawing, allowRemovals: tool.isEraser || touchedWithEraser, ways: MUT("RF-128") ? [] : eraserWays?() ?? [])
         onTaken?(change.added.map(\.id))
         let wrote = handOver()
         if !change.isEmpty {

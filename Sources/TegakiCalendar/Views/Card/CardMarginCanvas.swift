@@ -154,7 +154,7 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
     /// The lines just written are looked for on the screen; one PencilKit left unpainted is painted again (`InkStays`).
     private(set) lazy var inkStays = InkStays(InkStays.Host(
         view: { [weak self] in self?.canvas }, ledger: { [weak self] in self?.model.ledger },
-        isBusy: { [weak self] in self.map { $0.model.penDown || $0.isApplying } ?? true },
+        isBusy: { [weak self] in self.map { (!MUT("RF-121.42") && $0.model.penDown) || $0.isApplying } ?? true },
         show: { [weak self] rest, whole in self?.show(whole, first: rest) }))
     /// Read only: a Pencil's touch is told to the host (`CardMarginModel.onBlockedInput`), the paper's form
     /// (`InkCanvasView.blockedInputRecognizer`): Pencil only, it reports at the touch-down, takes nothing from any other
@@ -194,7 +194,7 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
         canvas.maximumSupportedContentVersion = .version1
         canvas.addGestureRecognizer(blockedInputRecognizer)
         model.showDrawing = { [weak self] drawing in self?.show(drawing) }
-        model.onTaken = { [weak self] in self?.inkStays.arrived($0) }
+        model.onTaken = { [weak self] in if !MUT("RF-121.40") { self?.inkStays.arrived($0) } }
         apply(settings, force: true)
         show(model.drawing())
         model.onCanvas?(canvas, true)
@@ -215,7 +215,7 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
 
     /// The canvas is let go (the card closed): the model no longer shows into it.
     func detach() {
-        inkStays.stop()
+        if !MUT("RF-121.43") { inkStays.stop() }
         model.showDrawing = nil
         model.onTaken = nil
         canvas?.delegate = nil
@@ -257,7 +257,7 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
     func show(_ drawing: PKDrawing, first: PKDrawing? = nil) {
         guard let canvas else { return }
         isApplying = true
-        if let first { canvas.drawing = first }
+        if let first, !MUT("RF-121.41") { canvas.drawing = first }
         canvas.drawing = drawing
         isApplying = false
         model.bind(canvas.drawing)
@@ -283,7 +283,7 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
     }
 
     func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) {
-        inkStays.lifted()
+        if !MUT("RF-121.44") { inkStays.lifted() }
         model.penLifted()
     }
 
