@@ -723,6 +723,7 @@ final class CardOtherPagesTests: XCTestCase {
         var waiting: [CheckedContinuation<Set<String>, Never>] = []
 
         func answer(_ pages: Set<String>) {
+            guard !waiting.isEmpty else { return XCTFail("nobody asked") }
             waiting.removeFirst().resume(returning: pages)
         }
     }
@@ -854,9 +855,10 @@ final class CardOtherPagesTests: XCTestCase {
         }
         closed.open(.day(d, pressed: nil), values: watched)
         await until("asked") { answers.waiting.count == 1 }
-        XCTAssertFalse(stops[0].isStopped)
+        let stop = try XCTUnwrap(stops.first)
+        XCTAssertFalse(stop.isStopped)
         closed.close()
-        XCTAssertTrue(stops[0].isStopped, "the search is told")
+        XCTAssertTrue(stop.isStopped, "the search is told")
         answers.answer([])
         try await Task.sleep(for: .milliseconds(60))
         XCTAssertNil(closed.day)
