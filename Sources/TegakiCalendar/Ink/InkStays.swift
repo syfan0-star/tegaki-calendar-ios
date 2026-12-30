@@ -15,6 +15,8 @@ import UIKit
 /// whole one (the same drawing again is no change to PencilKit and brought 7 of 27 back; without the line first, 27 of 27, and
 /// nothing else blinks). A page that opened without a picture (none of its ink is there, now and then) stays bare after that; it
 /// comes back when the empty drawing goes first. If that does not help either, the picture cannot be read: nothing is looked at any more.
+/// The same happens to old lines when the joined window's drawing is set (a busy machine: a month's first column stayed bare after a card, a
+/// turn and a swipe): those in view are looked for as well, `opening` later (`windowShown`).
 /// The handwriting is not touched: no step of ↶, no page written, nothing under the pen or before a stroke on its way has come.
 @MainActor
 final class InkStays {
@@ -26,6 +28,10 @@ final class InkStays {
     static let quick = 20
     /// The turns one pause may wait (a finger resting on the paper, the marker's live picture: a minute); the next line starts them anew.
     static let looks = 80
+    /// The lines in view of a window whose drawing was set are looked for after this (s), at most so many: a busy machine showed them up to
+    /// 2 s after they were set.
+    static let opening: TimeInterval = 3
+    static let openingLines = 60
     /// A touch that left no stroke is not waited for after this (s): as long as 1.7 takes a wide erase PencilKit tells of late (the settle
     /// wait after the lift, then `EraserWayRecorder.lateness`). A repaint before that would put the erased lines back.
     static let flight: TimeInterval = InkCanvasView.settleDelay + EraserWayRecorder.lateness
@@ -44,10 +50,16 @@ final class InkStays {
     private let host: Host
     /// The new lines not looked at yet.
     private(set) var fresh: Set<String> = []
+    /// Those of them that came with the window's drawing, and the ones no form brought to the picture (never looked for again).
+    private var old: Set<String> = [], lost: Set<String> = []
+    /// When the lines of the window's drawing are looked for (nil: they were).
+    private var due: TimeInterval?
     /// The lines painted again since the canvas came (the tests).
     private(set) var repainted = 0
     /// Neither form brought a line to the picture (an iOS whose canvas cannot be read this way): no look any more until the app starts again.
     static var isBlind = false
+    /// A line was seen on the picture since the app started: it can be read here.
+    static var hasRead = false
     /// PencilKit's Ends whose stroke has not come.
     private var ends: [TimeInterval] = []
     private var generation = 0
@@ -58,6 +70,8 @@ final class InkStays {
     var sleep: @MainActor (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) }
     var painted: ([PKStroke], PKCanvasView) -> [Bool?] = { InkStays.painted($0, on: $1) }
     var live: (PKCanvasView) -> Bool = { InkStays.showsLivePicture($0.layer) }
+    /// The app is away: its tiles may be gone, and none can be drawn there.
+    var isAway: () -> Bool = { UIApplication.shared.applicationState == .background }
 
     init(_ host: Host) { self.host = host }
 
@@ -73,10 +87,21 @@ final class InkStays {
         guard !ids.isEmpty, !Self.isBlind else { return }
         ends.removeFirst(min(ends.count, ids.count))
         fresh.formUnion(ids)
+        start(after: Self.pause)
+    }
+
+    /// The joined window's drawing was set (another page in the middle, a turn): the lines in view are looked for too, once PencilKit has had time.
+    func windowShown() {
+        guard !Self.isBlind else { return }
+        due = uptime() + Self.opening
+        start(after: fresh.isEmpty ? Self.opening : Self.pause)
+    }
+
+    private func start(after first: TimeInterval) {
         generation += 1
         let mine = generation
         task = Task { @MainActor [weak self] in
-            var missed: Set<String> = [], forms = 0, wait = Self.pause
+            var missed: Set<String> = [], forms = 0, wait = first
             for turn in 0..<Self.looks {
                 guard let sleep = self?.sleep else { return }
                 await sleep(wait)
@@ -84,10 +109,22 @@ final class InkStays {
                 guard let self, self.generation == mine else { return }
                 guard self.mayLook else { continue }
                 let missing = self.look()
-                guard !missing.isEmpty else { return }
+                guard !missing.isEmpty else {
+                    guard let due = self.due else { return }
+                    wait = max(Self.again, due - self.uptime())
+                    missed = []
+                    forms = 0
+                    continue
+                }
                 // PencilKit may be between its two pictures: only what is missing twice.
                 guard !missed.isDisjoint(with: missing) else { missed = missing; continue }
-                guard forms < 2 else { Self.isBlind = true; return self.stop() }
+                guard forms < 2 else {
+                    // An old line may be one that cannot be seen at all: that says nothing of a canvas some line was seen on.
+                    guard Self.hasRead, missing.isSubset(of: self.old) else { Self.isBlind = true; return self.stop() }
+                    self.lost.formUnion(missing)
+                    self.fresh = []
+                    return
+                }
                 guard self.repaint(missing, emptyFirst: forms == 1) else { return }
                 forms += 1
                 missed = []
@@ -100,6 +137,7 @@ final class InkStays {
     func stop() {
         generation += 1
         fresh = []
+        due = nil
         ends = []
     }
 
@@ -108,7 +146,7 @@ final class InkStays {
 
     private var mayLook: Bool {
         guard let view = host.view(), !host.isBusy(), !view.isDragging, !view.isDecelerating, !view.isZooming, !view.isZoomBouncing,
-              !live(view) else { return false }
+              !live(view), !isAway() else { return false }
         ends.removeAll { uptime() - $0 > Self.flight }
         return ends.isEmpty
     }
@@ -116,12 +154,28 @@ final class InkStays {
     /// The lines that are in view and not on the picture; the others are done with.
     private func look() -> Set<String> {
         guard let view = host.view(), let ledger = host.ledger() else { return [] }
+        if let at = due, uptime() >= at {
+            due = nil
+            let zoom = max(view.zoomScale, 0.0001), seen = view.bounds.applying(CGAffineTransform(scaleX: 1 / zoom, y: 1 / zoom))
+            old = Set(view.drawing.strokes.lazy.filter { $0.renderBounds.intersects(seen) && Self.isPlain($0, zoom: zoom) }
+                .prefix(Self.openingLines).compactMap { ledger.id(of: $0) }).subtracting(fresh).subtracting(lost)
+            fresh.formUnion(old)
+        }
         let lines = ledger.strokes(ids: fresh.sorted())
         let strokes = lines.compactMap { line in
             ledger.layout.cells[line.cell].map { (id: line.id, stroke: StrokeGeometry.makePKStroke(line, cellOrigin: $0.origin, avoiding: [:])) }
         }
-        fresh = strokes.isEmpty ? [] : Set(zip(strokes, painted(strokes.map(\.stroke), view)).filter { $0.1 == false }.map(\.0.id))
+        guard !strokes.isEmpty else { fresh = []; return fresh }
+        let seen = painted(strokes.map(\.stroke), view)
+        if seen.contains(true) { Self.hasRead = true }
+        fresh = Set(zip(strokes, seen).filter { $0.1 == false }.map(\.0.id))
         return fresh
+    }
+
+    /// Long and wide enough on the screen to be told from nothing: a dot of the thin pen on a month seen whole has no ink to be found. A tile left bare
+    /// has other lines, and is painted again whole.
+    private static func isPlain(_ stroke: PKStroke, zoom: CGFloat) -> Bool {
+        max(stroke.renderBounds.width, stroke.renderBounds.height) * zoom >= 8 && (stroke.path.first?.size.width ?? 0) * zoom >= 0.5
     }
 
     private func repaint(_ ids: Set<String>, emptyFirst: Bool) -> Bool {
@@ -144,14 +198,19 @@ final class InkStays {
         return layer is CAMetalLayer || (layer.sublayers ?? []).contains(where: showsLivePicture)
     }
 
+    /// PencilKit draws nothing of a pen line below about 1.6 (measured on iOS 27.3: 1.6 is not there on an iPad's zoom, 1.75 is): a place that thin says
+    /// nothing. The app's thin pen is 2; lines from the web version may be thinner.
+    static let thinnest: CGFloat = 1.75
+
     /// Whether each stroke is on the canvas's picture (its tiles as they are, `CALayer.render`; PencilKit's live picture is not in
-    /// it, `showsLivePicture`): nil when nothing of the stroke is in view. A place every 8 pt along the line, looked at 1 pt around: a line is
-    /// not there when three places in a row (a dot: all of its places) have no ink of any colour at all.
+    /// it, `showsLivePicture`): nil when nothing of the stroke is in view, or all of it is too thin to be drawn. A place every 8 pt along the line, looked at
+    /// 1 pt around: a line is not there when three places in a row (a dot: all of its places) have no ink of any colour at all.
     static func painted(_ strokes: [PKStroke], on view: PKCanvasView) -> [Bool?] {
         guard view.window != nil, view.zoomScale > 0 else { return strokes.map { _ in nil } }
         let zoom = view.zoomScale, inside = view.bounds.insetBy(dx: 4, dy: 4)
         let places = strokes.map { stroke -> [CGPoint] in
-            let all = stroke.path.interpolatedPoints(by: .distance(8 / zoom)).prefix(256).map { point -> CGPoint in
+            let all = stroke.path.interpolatedPoints(by: .distance(8 / zoom)).prefix(256).compactMap { point -> CGPoint? in
+                guard max(point.size.width, point.size.height) >= Self.thinnest else { return nil }
                 let at = point.location.applying(stroke.transform)
                 return CGPoint(x: at.x * zoom, y: at.y * zoom)
             }

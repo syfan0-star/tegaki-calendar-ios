@@ -155,7 +155,7 @@ All-day, the week start and repeats:
 
 From version 1.7, you can also change the calendar of an event you have already created, inside the App (from “Family” to “Work”, for example).
 
-1. Tap the event to open the event screen.
+1. Touch and hold the event, lift your finger without moving it, and choose “Open” in the menu. The event screen opens (from version 1.8, tapping an event opens its card; “Edit Event” on the card opens the same screen).
 2. Tap the “Calendar” row and choose the calendar you want from the list.
 3. Tap “Save”.
 
@@ -365,6 +365,7 @@ Opening a card:
 - On the week and day pages, tap an event to open that event's card. Long notes are shown in a form that is easy to read.
 - On the week and day pages, put your finger on a date at the top and move it up to open that day's card. What you wrote on the page that is open is not on this card, because you can already read it there (what you wrote in the all-day area is on the card). Tapping the date still goes to the day page.
 - To go to the day page, tap “Go to This Day’s Page” on the card, or double-tap the day's cell. On the month page, you can also tap the date number (on an iPhone with “Use Finger” on, the place to tap is small, so zoom in first; with it off, tapping around the number also goes to the day page).
+- When “Use Finger” is on (the starting setting on iPhone), tapping a day, an event or a date number on the paper within about a second after you write with your finger opens nothing and leaves a dot there. This keeps short strokes and dots that you write one after another from being taken as taps. Wait a moment, then tap. You can remove the dot with ↶ in the toolbar.
 - When “Use Finger” is off (the starting setting on iPad), you can also open a card by putting your finger on a raised part, resting it for just a moment (about 0.3 seconds) and then moving it up (while the pen or the marker is chosen, and not in View Only; resting longer becomes touch and hold). On an inserted photo, PDF or text label, no card opens and the paper scrolls. To stop partway, move your finger back down and lift it.
 - Apple Pencil is still for writing. Tapping a day or an event on the paper with Apple Pencil does not open its card (you can write over events in the all-day area, too).
 

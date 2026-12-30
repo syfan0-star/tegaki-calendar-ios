@@ -4795,7 +4795,7 @@ extension CalendarRootScreen {
                 let target = ReliefTap.target(layout: page, point: point, zoom: zoom, smallScreen: smallScreen, allowFinger: allowFinger,
                                               currentMonth: currentMonth, event: eventAt(point, zoom), placed: itemDrag.placements(),
                                               days: pressDays.days(ofTapAt: pencilRecency.tapBegan) ?? reliefDays(joined: joined),
-                                              selecting: reliefSelecting, recency: pencilRecency.snapshot())
+                                              selecting: reliefSelecting, recency: pencilRecency.snapshot(), readOnly: readOnly)
                 if flipCard.anchor?.paper != point { flipCard.anchor = (point, zoom, nil, ProcessInfo.processInfo.systemUptime) }
                 return target
             },
@@ -5583,7 +5583,9 @@ extension CalendarRootScreen {
         return BandInkHost(model: paths.bandInk, tool: tool, allowFinger: allowFinger, readOnly: readOnly, restore: bandRestoreRow,
                            onPenDown: { penDown() }, onBlockedInput: { blockedInput() },
                            pencil: BandPencil(writes: { [pencilRecency] in pencilRecency.pencilWrites(within: $0) },
-                                              handTapped: { [pencilRecency] in pencilRecency.tapIsTheWritingHands }))
+                                              handTapped: { [pencilRecency] in pencilRecency.tapIsTheWritingHands },
+                                              handDoubleTapped: { [pencilRecency] in pencilRecency.doubleTapIsTheWritingHands },
+                                              twoStrokes: { [pencilRecency] in pencilRecency.tapIsOneOfTwoStrokes }))
     }
 
     /// The height (pt) the band with its writable row takes of `area` at the overview; nil: today's rule (`paperAreaHeight`).

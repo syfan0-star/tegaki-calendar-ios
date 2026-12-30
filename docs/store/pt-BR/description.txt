@@ -6,7 +6,7 @@ Os primeiros 14 dias são grátis. Comece o teste grátis para escrever à mão,
 • Escrever com caneta ou marcador nas páginas de mês, semana, dia e ano, como em uma agenda de papel.
 • Ver nas mesmas páginas os eventos do app Calendário do seu dispositivo (iCloud, Google Agenda, Exchange e outros).
 • Circular a escrita com o laço e tocar em “Criar evento” para adicioná-la ao calendário como evento. Se for um evento do Google Agenda, ele também aparece no Google Agenda.
-• Tocar em um evento para editá-lo ou apagá-lo. Criar novos eventos com “+ Evento” ou traçando na página.
+• Tocar em um evento para abrir o cartão dele e editar ou apagar o evento. Criar novos eventos com “+ Evento” ou traçando na página.
 • Nas páginas de semana e dia, mudar também o horário, o dia ou a duração de um evento com horário, mantendo-o pressionado com o dedo.
 • Ver todos os eventos de dia inteiro, sem que nenhum fique de fora.
 • Ver os feriados de países e regiões do mundo todo. Você também pode escolher um estado ou região, como um estado dos EUA, ou “Nenhum” para não exibir feriados.

@@ -4607,3 +4607,11 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # CardWayBackTests (F1), HeaderSyncPlaceTests (F5), InkStaysTests (F6), and of S0: HiddenCalendarTests. InkStaysUITests needs no step: the job
       # ui-tests runs every UI test class on the iPhone, and its lines begin with "relief UI:" (N316).
 ```
+
+## N325 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.8 D1
+
+```text
+      # 1.8 D1 (docs/R1_8_CONTRACT.md §3.2, §3.12): the quick lane also runs the test classes of the last mends of 1.8: StrokePairTests, and
+      # the three that came after N324 and were not in the list: HeadingHeightTests, ItemPressAfterPencilTests, ReliefWindowLeakTests. The
+      # full run names no class: it runs them all.
+```

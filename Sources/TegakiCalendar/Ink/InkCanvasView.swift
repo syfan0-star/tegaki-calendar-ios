@@ -3584,6 +3584,7 @@ extension InkCanvasView.Coordinator {
             }
             state.shiftProbe?("moved")
         }
+        if !tailOnly, drawingWork || geometryChanged { inkStays.windowShown() }
         if geometryChanged {
             // The offset was set under a running slide (a window taken while it slides: never a shift).
             reaimSlideNextTurn()

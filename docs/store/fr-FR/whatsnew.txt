@@ -5,6 +5,7 @@
 • « Insérer » se trouve désormais juste à côté de « RDV » dans la barre d’outils. Si vous enregistrez un évènement dans un calendrier qui n’est pas affiché, l’app vous le signale.
 • Le problème à cause duquel la page du jour pouvait rester blanche et ne plus répondre a été corrigé dans la version 1.7.1. Il ne se produisait pas seulement sur l’iPhone, mais aussi sur l’iPad en mode paysage.
 • Sur l’iPad, une photo insérée ne se soulevait pas toujours quand vous mainteniez le doigt dessus juste après avoir écrit avec l’Apple Pencil. Ce problème a été corrigé. Juste après avoir écrit, maintenez le doigt sur la photo environ 2 secondes, jusqu’à ce qu’elle se soulève.
+• Quand vous traciez au doigt plusieurs traits courts à la suite, la page du jour pouvait s’ouvrir par erreur. Ce problème a été corrigé.
 • Veuillez mettre à jour à la fois votre iPad et votre iPhone vers cette version. Un appareil doté d’une version antérieure n’affiche pas ce que vous écrivez dans la zone « Journée entière » et sur les fiches (rien n’est supprimé).
 
 Les traductions ont été faites avec une IA et n’ont pas encore été relues par des locuteurs natifs. Merci de nous signaler les erreurs éventuelles.

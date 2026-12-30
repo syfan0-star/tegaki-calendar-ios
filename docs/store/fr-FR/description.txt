@@ -6,7 +6,7 @@ Les 14 premiers jours sont gratuits. Commencez l’essai gratuit pour écrire à
 • Écrire au stylo ou au feutre sur les pages de mois, de semaine, de jour et d’année, comme dans un agenda papier.
 • Voir sur les mêmes pages les évènements de l’app Calendrier de votre appareil (iCloud, Google Agenda, Exchange, etc.).
 • Entourer votre écriture au lasso et toucher « Créer RDV » pour l’ajouter à votre calendrier comme évènement. S’il s’agit d’un évènement Google Agenda, il apparaît aussi dans Google Agenda.
-• Toucher un évènement pour le modifier ou le supprimer. Créer de nouveaux évènements avec « + Évènement » ou en traçant sur la page.
+• Modifier ou supprimer un évènement depuis sa fiche. Créer de nouveaux évènements avec « + Évènement » ou en traçant sur la page.
 • Sur les pages de semaine et de jour, changer aussi l’heure, le jour ou la durée d’un évènement avec horaire en maintenant le doigt dessus.
 • Voir tous les évènements sur la journée entière, sans en omettre aucun.
 • Voir les jours fériés des pays et régions du monde. Vous pouvez aussi choisir un État ou une région, comme un État américain, ou choisir « Aucun » pour ne pas les afficher.

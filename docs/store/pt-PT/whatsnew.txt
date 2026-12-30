@@ -5,6 +5,7 @@
 • “Inserir” está agora imediatamente ao lado de “Evento” na barra de ferramentas. Se guardar um evento num calendário que não é mostrado, a aplicação avisa.
 • O problema que podia deixar a página do dia em branco e sem responder foi corrigido na versão 1.7.1. Acontecia não só no iPhone, mas também no iPad na horizontal.
 • No iPad, por vezes uma fotografia inserida não se elevava quando lhe tocava com o dedo sem soltar, logo depois de escrever com o Apple Pencil. Este problema foi corrigido. Logo depois de escrever, toque sem soltar na fotografia durante cerca de 2 segundos, até ela se elevar.
+• Ao escrever com o dedo vários traços curtos seguidos, por vezes a página do dia abria-se por engano. Este problema foi corrigido.
 • Atualize tanto o iPad como o iPhone para esta versão. Num dispositivo com uma versão anterior, não aparece o que escreve na área de dia inteiro e nos cartões (nada é apagado).
 
 As traduções foram feitas com IA e ainda não foram revistas por falantes nativos. Se encontrar algum erro, avise-nos.

@@ -26,9 +26,9 @@ final class ReliefHeadingTests: XCTestCase {
         }
     }
 
-    private func picture<V: View>(_ view: V, width: CGFloat, dark: Bool) throws -> Picture {
+    private func picture<V: View>(_ view: V, width: CGFloat, dark: Bool, scale: CGFloat = 1) throws -> Picture {
         let renderer = ImageRenderer(content: view.frame(width: width).environment(\.colorScheme, dark ? .dark : .light))
-        renderer.scale = 1
+        renderer.scale = scale
         let cg = try XCTUnwrap(renderer.cgImage, "ImageRenderer gave no picture")
         var bytes = [UInt8](repeating: 0, count: cg.width * cg.height * 4)
         let ctx = CGContext(data: &bytes, width: cg.width, height: cg.height, bitsPerComponent: 8, bytesPerRow: cg.width * 4,
@@ -244,6 +244,91 @@ final class ReliefHeadingTests: XCTestCase {
                 }
                 XCTAssertLessThanOrEqual(marks(2, rows: false).count, marks(2, rows: true).count, "\(what): today's circle")
             }
+        }
+    }
+
+    /// Joined weeks in columns of 34 to 50 pt (an iPhone's opening zoom: the all-day row is always there and takes height): every number has its
+    /// weekday, in all seven columns the same way — beside it where the widest sign and today's circle stand in the slab side by side, else over
+    /// it, never cut. A holiday's number is on the line of the others and the row as tall as where the names are written. With the relief off the
+    /// number stands alone, as before.
+    func testAJoinedNarrowWeekHasItsWeekdays() throws {
+        // Monday 12 October 2026 is a holiday; Wednesday the 14th is today. 28 September – 4 October has the first of a month.
+        let today = wednesday.adding(days: 7), time = today.startOfDay(in: DayKey.deviceCalendar).addingTimeInterval(11 * 3600)
+        let layouts = [today, today.adding(days: 7), today.adding(days: -14)].map { WeekLayoutEngine.layout(WeekLayoutInput(focus: $0, events: [], inkBottoms: [:], now: time)) }
+        XCTAssertFalse((layouts[0].dateLabels.first?.holidayName ?? "").isEmpty)
+        XCTAssertEqual(layouts[2].dateLabels[3].day.day, 1)
+        func heading(_ language: UILanguage, _ week: Int, _ points: CGFloat, relief: ReliefStyle? = ReliefStyle()) throws -> StickyHeaderView {
+            let pages = [layouts[week], layouts[1]].map { PaperContent.week(WeekPaperContent(layout: $0)) }, zoom = points / PaperSpec.weekColumnWidth
+            return StickyHeaderView(paper: pages[0], now: time, viewport: PaperViewport(offsetX: 0, zoom: zoom, width: (PaperSpec.weekWidth * zoom).rounded(.up)),
+                                    span: try span(pages), language: language, onDayTap: { _ in }, onMonthTap: { _ in }, relief: relief)
+        }
+        func drawn(_ language: UILanguage, _ week: Int, _ points: CGFloat) throws -> Picture {
+            try picture(try heading(language, week, points), width: (PaperSpec.weekWidth * points / PaperSpec.weekColumnWidth).rounded(.up), dark: false, scale: 2)
+        }
+        for language in UILanguage.allCases {
+            let signs = DateText.weekdays(.letter, language), stacks = PaperWords.weekColumnStacksWeekday(language)
+            let wide = try [0, 2].map { week in try drawn(language, week, 54) }.map { $0.bytes.count / $0.width / 4 }
+            var besides: [CGFloat] = []
+            for points in [34.08, 36.7, 40, 41, 42.6, 43.5, 46.2, 47.7, 49.9] as [CGFloat] {
+                let what = "\(language), \(points) pt", form = try heading(language, 0, points).weekForm(joined: true, points)
+                guard case .weekdayAndNumber(let place) = form else { XCTFail("\(what): \(form)"); continue }
+                XCTAssertEqual(try heading(language, 0, points, relief: nil).weekForm(joined: true, points), .number, "\(what): the relief off")
+                XCTAssertEqual(try heading(language, 0, points).weekForm(joined: false, points), .full, "\(what): one page")
+                var size: CGFloat = 11, circle = StickyHeaderView.tightCircle(language)
+                if case .beside(let sign, let small) = place { (size, circle) = (sign, small); besides.append(sign + circle) }
+                for week in [0, 2] {
+                    let on = try drawn(language, week, points), height = on.bytes.count / on.width / 4
+                    XCTAssertEqual(height, wide[week / 2], "\(what): as tall as where the names are written")
+                    /// The rows of pixels with a letter's or the circle's colour between `from` and `to` (pt of the row).
+                    func rows(_ from: CGFloat, _ to: CGFloat) -> [Int] {
+                        let xs = Int((from * 2).rounded())..<max(Int((from * 2).rounded()), min(on.width, Int((to * 2).rounded())))
+                        return (4..<(height - 4)).filter { y in xs.contains { x in (0..<3).contains { on.bytes[(y * on.width + x) * 4 + $0] < 140 } } }
+                    }
+                    var lines: [Int: ClosedRange<Int>] = [:]
+                    for column in 0..<7 {
+                        let label = layouts[week].dateLabels[column], day = label.day, where_ = "\(what), \(day.month)/\(day.day)"
+                        let left = (PaperSpec.weekGutter + CGFloat(column) * PaperSpec.weekColumnWidth) * points / PaperSpec.weekColumnWidth, middle = left + points / 2
+                        let sign = PaperText.naturalWidth(of: signs[day.weekday], font: .systemFont(ofSize: size, weight: label.isToday ? .bold : .medium))
+                        let number = label.isToday ? circle : PaperText.naturalWidth(of: "\(day.day)", font: .monospacedDigitSystemFont(ofSize: 17, weight: .semibold))
+                        // Nothing outside the slab.
+                        XCTAssertEqual(rows(left + 1, left + ReliefHeaderSlab.margin), [], "\(where_): the left edge")
+                        XCTAssertEqual(rows(left + points - ReliefHeaderSlab.margin, left + points), [], "\(where_): the right edge")
+                        if place == .over {
+                            // Two lines, the sign's in the middle and as wide as it is.
+                            let split = label.isToday ? 34 : 44, all = rows(middle - sign / 2, middle + sign / 2)
+                            XCTAssertGreaterThan(all.filter { $0 < split }.count, 1, "\(where_): the weekday over it")
+                            XCTAssertEqual(rows(left + 1, middle - sign / 2 - 1).filter { $0 < split }, [], "\(where_): no wider")
+                            lines[column] = all.filter { $0 >= split }.first.flatMap { first in all.last.map { first...max(first, $0) } }
+                        } else if day.day == 1 {
+                            XCTAssertGreaterThan(rows(middle - 16, middle - 10).count, 8, "\(where_): the month too")
+                        } else {
+                            let gap: CGFloat = label.isToday ? 2 : 3, start = middle - (sign + gap + number) / 2
+                            XCTAssertGreaterThan(rows(start, start + sign).count, 1, "\(where_): the weekday beside it")
+                            if !label.isToday { XCTAssertEqual(rows(start + sign + 1, start + sign + gap - 0.5), [], "\(where_): apart from the number") }
+                            XCTAssertEqual(rows(left + 1, start - 1), [], "\(where_): in the middle")
+                            let digits = rows(start + sign + gap, start + sign + gap + number)
+                            lines[column] = digits.first.flatMap { first in digits.last.map { first...$0 } }
+                            if label.isToday {
+                                // The circle itself, with its two digits: as wide as `weekdayPlace` counts it, half a point clear of the slab's edge.
+                                let from = Int(((start + sign + gap / 2) * 2).rounded()), to = min(on.width, Int(((left + points) * 2).rounded()))
+                                let across = (from..<to).filter { x in (4..<(height - 4)).contains { y in (0..<3).contains { on.bytes[(y * on.width + x) * 4 + $0] < 140 } } }
+                                XCTAssertEqual(CGFloat(across.count) / 2, circle, accuracy: 0.75, "\(where_): the circle's width")
+                                XCTAssertLessThanOrEqual(CGFloat((across.last ?? 0) + 1) / 2, left + points - ReliefHeaderSlab.margin - 0.25, "\(where_): clear of the slab's edge")
+                            }
+                        }
+                    }
+                    // The numbers' line (「10/1」 is lower and higher by its slash).
+                    let numbers = lines.filter { !layouts[week].dateLabels[$0.key].isToday && layouts[week].dateLabels[$0.key].day.day != 1 }
+                    let line = try XCTUnwrap(numbers[1], what)
+                    for (column, rows) in numbers {
+                        XCTAssertEqual(CGFloat(rows.lowerBound), CGFloat(line.lowerBound), accuracy: 1, "\(what): column \(column) of week \(week)")
+                        XCTAssertEqual(CGFloat(rows.upperBound), CGFloat(line.upperBound), accuracy: 1, "\(what): column \(column) of week \(week)")
+                    }
+                }
+            }
+            // Beside from 41 pt on with a sign of one letter (40 in Korean), from 47 with one of two.
+            XCTAssertEqual(besides.count, stacks ? 0 : signs.contains { $0.count > 1 } ? 2 : language == .ko ? 7 : 6, "\(language): \(besides)")
+            XCTAssertEqual(besides, besides.sorted(), "\(language)")
         }
     }
 

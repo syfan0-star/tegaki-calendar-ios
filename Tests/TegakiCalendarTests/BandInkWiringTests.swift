@@ -85,7 +85,7 @@ final class BandInkWiringTests: XCTestCase {
         XCTAssertEqual(count(".inRelief(reliefStyle(joined: paths.path != .onePage)) .bandInk(bandInkHost)", in: code), 1)
         // The writing hand opens nothing from the band (§3.2, §3.11).
         XCTAssertTrue(try body(of: "private var bandInkHost: BandInkHost? {", in: code)
-            .contains("pencil: BandPencil(writes: { [pencilRecency] in pencilRecency.pencilWrites(within: $0) }, handTapped: { [pencilRecency] in pencilRecency.tapIsTheWritingHands })"))
+            .contains("pencil: BandPencil(writes: { [pencilRecency] in pencilRecency.pencilWrites(within: $0) }, handTapped: { [pencilRecency] in pencilRecency.tapIsTheWritingHands }, handDoubleTapped: { [pencilRecency] in pencilRecency.doubleTapIsTheWritingHands }, twoStrokes: { [pencilRecency] in pencilRecency.tapIsOneOfTwoStrokes })"))
         XCTAssertTrue(try body(of: "private func reliefOpenBar(_ eventId: String) {", in: code)
             .hasPrefix(" guard !pencilRecency.pencilWrites(within: ReliefNumbers.pencilQuiet), !eventDrag.tap(on: eventId) else { return }"))
     }

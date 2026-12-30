@@ -54,12 +54,14 @@ final class HeadingHeightTests: XCTestCase {
                      StickyHeaderView.joinedWeekNumberPoints / column, ReliefHeading.smallSlab / column].flatMap { [$0 * 0.998, $0 * 1.002] }
         let steps: [CGFloat] = (0..<18).map { 0.05 * pow(1.2, CGFloat($0)) }
         let sweep = (edges + steps).sorted()
+        // The joined weeks' weekday goes from over the number to beside it, a size at a time, between 40 and 49 pt with the relief.
+        let weekdays: [CGFloat] = stride(from: 39.5, through: 49.5, by: 0.5).map { $0 / column }
         var measured = 0
         for (name, pages) in sets {
             for joined in [try span(pages), nil] {
                 for relief in [nil, ReliefStyle()] as [ReliefStyle?] {
                     for language in UILanguage.allCases {
-                        let zooms = language == .ja || language == .ptBR ? sweep : edges.sorted()
+                        let zooms = (language == .ja || language == .ptBR ? sweep : edges).sorted() + (relief != nil && joined?.kind == .week ? weekdays : [])
                         let heights = zooms.map { zoom -> CGFloat in
                             let width = (pages[0].size.width * CGFloat(joined?.pages.count ?? 1) * zoom).rounded(.up)
                             let heading = StickyHeaderView(paper: pages[0], now: now, viewport: PaperViewport(offsetX: 0, zoom: zoom, width: width), span: joined,

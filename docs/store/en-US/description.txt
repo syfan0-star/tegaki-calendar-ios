@@ -6,7 +6,7 @@ The first 14 days are free. Start the free trial to write by hand, use the erase
 • Write with a pen or a marker on month, week, day and year pages, just like in a paper planner.
 • See the events in the Calendar app on your device (iCloud, Google Calendar, Exchange and more) on the same pages.
 • Circle your handwriting with the lasso and tap “Make Event” to add it to your calendar as an event. If it is a Google Calendar event, it also appears in Google Calendar.
-• Tap an event to edit or delete it. Create new events with “+ Event” or by tracing over your handwriting.
+• Tap an event to open its card, and edit or delete it from there. Create new events with “+ Event” or by tracing over your handwriting.
 • On week and day pages, you can also touch and hold a timed event with your finger to change its time, day or length.
 • All-day events are always shown in full. None are left out.
 • See the public holidays of countries and regions around the world. You can also choose a state or region, such as a US state, or choose “None” to show no holidays.

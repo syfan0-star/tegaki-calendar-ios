@@ -6,7 +6,7 @@ Os primeiros 14 dias são gratuitos. Comece o teste gratuito para escrever à m�
 • Escrever com caneta ou marcador nas páginas de mês, semana, dia e ano, como numa agenda de papel.
 • Ver nas mesmas páginas os eventos da aplicação Calendário do seu dispositivo (iCloud, Google Calendar, Exchange e outros).
 • Rodear a sua escrita com o laço e tocar em “Criar evento” para a adicionar ao calendário como evento. Se for um evento do Google Calendar, também aparece no Google Calendar.
-• Tocar num evento para o editar ou eliminar. Criar novos eventos com “+ Evento” ou traçando na página.
+• Tocar num evento para abrir o respetivo cartão e editar ou eliminar o evento. Criar novos eventos com “+ Evento” ou traçando na página.
 • Nas páginas de semana e dia, alterar também a hora, o dia ou a duração de um evento com hora marcada, tocando nele e mantendo o dedo.
 • Ver todos os eventos de dia inteiro, sem que nenhum fique de fora.
 • Ver os feriados de países e regiões de todo o mundo. Também pode escolher um estado ou uma região, como um estado dos EUA, ou escolher “Nenhum” para não os mostrar.

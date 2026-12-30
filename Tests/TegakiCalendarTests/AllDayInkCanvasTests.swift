@@ -692,6 +692,59 @@ final class AllDayInkCanvasTests: XCTestCase {
         XCTAssertEqual(coordinator.tapRecognizer.reach, PencilRecencyBook.tapSlop, "the eraser's short stroke too")
     }
 
+    /// 「指でも書く」 with a pen or a marker (`StrokePairTapRecognizer`): two short strokes in a row (a small 「い」) are no double tap, and a
+    /// long second stroke (「う」) does not end the double tap, which would let the tap of the first one open the create sheet.
+    func testTwoStrokesInARowAreNoDoubleTap() {
+        start(settings(finger: true))
+        let double = coordinator.doubleTapRecognizer, single = coordinator.tapRecognizer
+        /// Two touches, each `moves` pt down from its place: did they write?
+        func wrote(_ moves: [CGFloat]) -> Bool {
+            for (n, move) in moves.enumerated() {
+                let touch = StandInTouch(.direct, on: container.canvas), event = UIEvent(), x = 200 + 20 * CGFloat(n)
+                touch.place = CGPoint(x: x, y: 20)
+                double.touchesBegan([touch], with: event)
+                touch.place = CGPoint(x: x, y: 20 + move)
+                double.touchesMoved([touch], with: event)
+                double.touchesEnded([touch], with: event)
+            }
+            defer { double.reset() }
+            return double.pair.wrote
+        }
+        for tool in [CanvasTool.ink(InkPresets.defaultPen), .ink(InkPresets.defaultMarker)] {
+            coordinator.update(settings(tool: tool, finger: true))
+            XCTAssertTrue(wrote([7, 7]), "「い」")
+            XCTAssertTrue(wrote([4, 17]), "「う」")
+            XCTAssertFalse(wrote([0, 4]), "a double tap opens the day")
+            for r in [double, single] { r.began(at: .zero) }
+            XCTAssertFalse(double.fails(at: CGPoint(x: 0, y: 17)))
+            XCTAssertTrue(single.fails(at: CGPoint(x: 0, y: 17)), "one stroke is no tap, as before")
+        }
+        for off in [settings(tool: .eraser, finger: true), settings(finger: false), settings(finger: true, readOnly: true), settings(tool: .lasso, finger: true)] {
+            coordinator.update(off)
+            XCTAssertFalse(wrote([7, 7]), "\(off.tool) finger \(off.allowFinger) readOnly \(off.readOnly)")
+            for r in [double, single] { r.began(at: .zero) }
+            XCTAssertEqual(double.fails(at: CGPoint(x: 0, y: 17)), single.fails(at: CGPoint(x: 0, y: 17)), "as before")
+        }
+    }
+
+    /// 「指でも書く」: a tap told beside another stroke is a stroke (「う」 with a second stroke too long for a double tap, the third of
+    /// three short ones): no create sheet, and it stays.
+    func testATapBesideAnotherStrokeIsWritten() {
+        start(settings(finger: true))
+        var two = true
+        coordinator.pencil = BandPencil(twoStrokes: { two })
+        write(at: CGPoint(x: 400, y: 20), count: 1)
+        coordinator.fingerTapped(at: CGPoint(x: 401, y: 21))
+        XCTAssertEqual(tapped, [])
+        XCTAssertEqual(live("wa-2026-11-09"), 1)
+        coordinator.fingerDoubleTapped(at: CGPoint(x: 700, y: 21))
+        XCTAssertEqual(doubled.count, 1, "a double tap that is told is one")
+        two = false
+        coordinator.fingerTapped(at: CGPoint(x: 401, y: 21))
+        XCTAssertEqual(tapped.count, 1)
+        XCTAssertEqual(live("wa-2026-11-09"), 0)
+    }
+
     /// 「指でも書く」: the tap's dot goes, a line written before stays; a tap that erased a line opens nothing.
     func testTheDotOfATapGoes() {
         start(settings(finger: true))
@@ -792,7 +845,8 @@ final class AllDayInkCanvasTests: XCTestCase {
         let recency = PencilRecency()
         var now: TimeInterval = 10
         recency.uptime = { now }
-        coordinator.pencil = BandPencil(writes: { recency.pencilWrites(within: $0) }, handTapped: { recency.tapIsTheWritingHands })
+        coordinator.pencil = BandPencil(writes: { recency.pencilWrites(within: $0) }, handTapped: { recency.tapIsTheWritingHands },
+                                        handDoubleTapped: { recency.doubleTapIsTheWritingHands })
         var opened: [String] = []
         coordinator.bars = bars({ opened.append($0) }, menu: { UIMenu(children: [UIAction(title: $0) { _ in }]) })
         let on = CGPoint(x: 80, y: 10), column = CGPoint(x: PaperSpec.weekGutter + 10, y: 20)
@@ -855,6 +909,15 @@ final class AllDayInkCanvasTests: XCTestCase {
             recency.receive(.ended(id: 7, kind: .finger, at: CGPoint(x: on.x + line, y: on.y), time: start + 0.2, cancelled: false))
             XCTAssertEqual(finger(8, at: start + 0.2 + wait).taps, taps, "a line of \(line) pt, a dot \(wait) s after it, writing \(writes)")
         }
+        // A double tap made again after a line opens the day; the bar and the create sheet wait until the dots rest.
+        recency.fingerWrites = { true }
+        let start = now + 5
+        recency.receive(.began(id: 9, kind: .finger, at: on, time: start))
+        recency.receive(.ended(id: 9, kind: .finger, at: CGPoint(x: on.x + 60, y: on.y), time: start + 0.2, cancelled: false))
+        XCTAssertEqual(finger(10, at: start + 0.8).taps, 0)
+        let days = doubled.count
+        XCTAssertEqual(finger(11, at: start + 1.4).taps, 1)
+        XCTAssertEqual(doubled.count, days + 1)
     }
 
     // MARK: The lasso

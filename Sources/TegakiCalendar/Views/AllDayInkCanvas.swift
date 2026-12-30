@@ -133,6 +133,10 @@ struct BandPencil {
     var writes: (TimeInterval) -> Bool = { _ in false }
     /// The finger that just tapped was the writing hand's (`PencilRecency.tapIsTheWritingHands`).
     var handTapped: () -> Bool = { false }
+    /// The same of a double tap (`PencilRecency.doubleTapIsTheWritingHands`).
+    var handDoubleTapped: () -> Bool = { false }
+    /// The finger that just tapped writes one of two strokes in a row (`PencilRecency.tapIsOneOfTwoStrokes`).
+    var twoStrokes: () -> Bool = { false }
 }
 
 extension AllDayBandView {
@@ -368,11 +372,15 @@ final class BandInkContainer: UIView {
 
 /// A finger's tap on the band. UIKit lets a tap's finger go 45 pt (`allowableMovement`), so where a finger writes (「指でも書く」) every
 /// short stroke of a letter would be a tap too, and a tap on a column opens the create sheet. There a finger that went `reach` from
-/// where it came down has written: no tap.
+/// where it came down has written: no tap. A double tap with the pen or the marker does not fail for it, it is not told
+/// (`StrokePairTapRecognizer`): failing at the long second stroke of 「う」, it let the tap of the short first one open that sheet.
 @MainActor
-final class BandTapRecognizer: UITapGestureRecognizer {
+final class BandTapRecognizer: StrokePairTapRecognizer {
     /// How far (pt) a tap's finger may go; nil: UIKit's own rule (no finger writes here).
     var reach: CGFloat?
+    /// A finger writes here with a pen or a marker (`reach` is the eraser's and the lasso's too).
+    var writes = false
+    override var fingerWrites: Bool { writes }
     private var start: CGPoint?
 
     /// The finger came down at `point` (window pt; of a double tap each one).
@@ -382,6 +390,11 @@ final class BandTapRecognizer: UITapGestureRecognizer {
     func hasWritten(at point: CGPoint) -> Bool {
         guard let reach, let start else { return false }
         return hypot(point.x - start.x, point.y - start.y) >= reach
+    }
+
+    /// The finger at `point` ends this tap.
+    func fails(at point: CGPoint) -> Bool {
+        hasWritten(at: point) && (numberOfTapsRequired == 1 || !writes)
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -401,7 +414,7 @@ final class BandTapRecognizer: UITapGestureRecognizer {
     }
 
     private func failIfWritten(_ touches: Set<UITouch>) {
-        guard state == .possible, touches.contains(where: { hasWritten(at: $0.location(in: nil)) }) else { return }
+        guard state == .possible, touches.contains(where: { fails(at: $0.location(in: nil)) }) else { return }
         state = .failed
     }
 
@@ -625,6 +638,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         tapRecognizer.reach = reach
         doubleTapRecognizer.reach = reach
         barTapRecognizer.reach = reach
+        doubleTapRecognizer.writes = reach != nil && writes && !new.tool.isEraser
         // The lasso's loop must not scroll the band under it.
         let pencil = NSNumber(value: UITouch.TouchType.pencil.rawValue)
         if lasso { canvas.panGestureRecognizer.allowedTouchTypes.removeAll { $0 == pencil } }
@@ -782,7 +796,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     /// A finger tapped at `point` (lu): the column's create sheet, without the dot the tap drew. A tap that erased a line was the
     /// eraser's. Internal: the tests stand in for UIKit's action with it.
     func fingerTapped(at point: CGPoint) {
-        guard !pencil.handTapped(), takesTap(at: point), let day = model.paper.window.day(atX: point.x) else { return }
+        guard !pencil.handTapped(), !pencil.twoStrokes(), takesTap(at: point), let day = model.paper.window.day(atX: point.x) else { return }
         onColumnTap(day)
     }
 
@@ -797,7 +811,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     }
 
     func fingerDoubleTapped(at point: CGPoint) {
-        guard let settings, !pencil.handTapped() else { return }
+        guard let settings, !pencil.handDoubleTapped() else { return }
         if settings.allowFinger, !settings.readOnly { model.removeDots(near: point, zoom: settings.zoom) }
         guard let day = model.paper.window.day(atX: point.x) else { return }
         onColumnDoubleTap(day)

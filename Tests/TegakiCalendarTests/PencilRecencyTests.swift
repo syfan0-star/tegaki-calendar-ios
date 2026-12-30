@@ -185,6 +185,129 @@ final class PencilRecencyTests: XCTestCase {
         XCTAssertFalse(watch.tapIsTheWritingHands)
     }
 
+    /// What comes down within 1.0 s after a finger's line, or after a dot of one, follows it: the same answer before the watch is told of
+    /// that touch and after it (a double tap's recogniser asks in either order).
+    func testWhatFollowsALine() {
+        var book = PencilRecencyBook()
+        XCTAssertFalse(book.followsALine(at: 1), "nothing was written")
+        book.began(id: 1, kind: .finger, at: p, time: 1)
+        book.ended(id: 1, kind: .finger, at: CGPoint(x: p.x + 12, y: p.y), time: 1.2, cancelled: false)
+        XCTAssertTrue(book.followsALine(at: 1.2))
+        XCTAssertTrue(book.followsALine(at: 2.19))
+        XCTAssertFalse(book.followsALine(at: 2.21))
+        XCTAssertFalse(book.followsALine(at: 1.1), "a touch from before the line's end")
+        XCTAssertTrue(book.followsALine(at: 1.9))
+        book.began(id: 2, kind: .finger, at: p, time: 1.9)
+        XCTAssertTrue(book.followsALine(at: 1.9), "the watch heard of it first")
+        XCTAssertTrue(book.fingerFollowsALine)
+        book.ended(id: 2, kind: .finger, at: p, time: 1.95, cancelled: false)
+        XCTAssertTrue(book.followsALine(at: 2.9), "from the dot on, another second")
+        XCTAssertFalse(book.followsALine(at: 2.96))
+    }
+
+    /// A tap told although another touch came right before or after it: two strokes, where a finger writes. A lone tap is none.
+    func testATapBesideAnotherTouchIsAStroke() {
+        let watch = PencilRecency()
+        var writes = true
+        watch.fingerWrites = { writes }
+        func finger(_ id: Int, from: TimeInterval, to: TimeInterval) {
+            watch.receive(.began(id: id, kind: .finger, at: p, time: from))
+            watch.receive(.ended(id: id, kind: .finger, at: p, time: to, cancelled: false))
+        }
+        XCTAssertFalse(watch.tapIsOneOfTwoStrokes)
+        finger(1, from: 1, to: 1.05)
+        XCTAssertFalse(watch.tapIsOneOfTwoStrokes, "alone")
+        watch.receive(.began(id: 2, kind: .finger, at: p, time: 1.3))
+        XCTAssertTrue(watch.tapIsOneOfTwoStrokes, "the next stroke is on its way (「う」)")
+        writes = false
+        XCTAssertFalse(watch.tapIsOneOfTwoStrokes, "「指でも書く」 off, or read only")
+        writes = true
+        watch.receive(.ended(id: 2, kind: .finger, at: CGPoint(x: p.x + 60, y: p.y), time: 1.5, cancelled: false))
+        finger(3, from: 3, to: 3.05)
+        XCTAssertFalse(watch.tapIsOneOfTwoStrokes, "a tap later on")
+        // UIKit waits a little longer for a second tap than `secondTapWithin`: the stroke that comes then has it tell this tap too.
+        for (wait, stroke) in [(0.33, true), (0.35, true), (0.45, false)] {
+            let next = PencilRecency()
+            next.fingerWrites = { true }
+            next.receive(.began(id: 1, kind: .finger, at: p, time: 1))
+            next.receive(.ended(id: 1, kind: .finger, at: p, time: 1.05, cancelled: false))
+            next.receive(.began(id: 2, kind: .finger, at: p, time: 1.05 + wait))
+            XCTAssertEqual(next.tapIsOneOfTwoStrokes, stroke, "\(wait) s")
+            XCTAssertFalse(next.snapshot().secondTap, "\(wait) s: no second tap for a finger that does not write")
+        }
+        XCTAssertGreaterThan(PencilRecencyBook.nextStrokeWithin, ReliefNumbers.secondTapWithin)
+        finger(4, from: 3.3, to: 3.35)
+        XCTAssertTrue(watch.tapIsOneOfTwoStrokes, "the third of three short strokes")
+    }
+
+    /// What opens the day's page counts the second from the line itself: a double tap made again comes through, while the dots' own taps
+    /// (`followsALine`) are the writing's as long as they go on.
+    func testADoubleTapMadeAgainAfterALine() {
+        let watch = PencilRecency()
+        var now: TimeInterval = 1, writes = true
+        watch.uptime = { now }
+        watch.fingerWrites = { writes }
+        func finger(_ id: Int, _ moved: CGFloat, at time: TimeInterval) {
+            watch.receive(.began(id: id, kind: .finger, at: p, time: time))
+            now = time + 0.05
+            watch.receive(.ended(id: id, kind: .finger, at: CGPoint(x: p.x + moved, y: p.y), time: now, cancelled: false))
+        }
+        finger(1, 26, at: 1)
+        XCTAssertTrue(watch.book.isRightAfterALine(at: 2.04))
+        XCTAssertFalse(watch.book.isRightAfterALine(at: 2.06))
+        XCTAssertFalse(watch.book.isRightAfterALine(at: 1), "from before its end")
+        for (id, time, hands) in [(2, 1.5, true), (3, 1.7, true), (4, 2.2, false), (5, 2.4, false)] {
+            finger(id, 0, at: time)
+            XCTAssertEqual(watch.doubleTapIsTheWritingHands, hands, "\(time) s")
+            XCTAssertTrue(watch.tapIsTheWritingHands, "\(time) s: the dots go on")
+            writes = false
+            XCTAssertFalse(watch.doubleTapIsTheWritingHands, "no finger writes")
+            writes = true
+        }
+        // The Pencil's hand, as for the single tap.
+        now = 10
+        watch.receive(.began(id: 6, kind: .pencil, at: p, time: now))
+        XCTAssertTrue(watch.doubleTapIsTheWritingHands)
+        watch.receive(.ended(id: 6, kind: .pencil, at: p, time: now, cancelled: false))
+        finger(7, 0, at: 10.3)
+        XCTAssertTrue(watch.doubleTapIsTheWritingHands, "it lifted 0.35 s after the Pencil")
+        finger(8, 0, at: 12)
+        XCTAssertFalse(watch.doubleTapIsTheWritingHands)
+    }
+
+    /// A pointer's click on the all-day row is no finger's writing, however the last finger wrote.
+    func testAClickIsNoStroke() {
+        let watch = PencilRecency()
+        watch.uptime = { 99 }
+        watch.fingerWrites = { true }
+        for (id, moved, time) in [(1, 26, 1), (2, 0, 1.4), (3, 0, 1.6)] as [(Int, CGFloat, TimeInterval)] {
+            watch.receive(.began(id: id, kind: .finger, at: p, time: time))
+            watch.receive(.ended(id: id, kind: .finger, at: CGPoint(x: p.x + moved, y: p.y), time: time + 0.05, cancelled: false))
+        }
+        XCTAssertTrue(watch.tapIsTheWritingHands)
+        XCTAssertTrue(watch.tapIsOneOfTwoStrokes)
+        watch.receive(.began(id: 4, kind: .pointer, at: p, time: 9))
+        watch.receive(.ended(id: 4, kind: .pointer, at: p, time: 9.05, cancelled: false))
+        XCTAssertFalse(watch.tapIsTheWritingHands)
+        XCTAssertFalse(watch.tapIsOneOfTwoStrokes)
+        watch.receive(.began(id: 5, kind: .finger, at: p, time: 20))
+        watch.receive(.ended(id: 5, kind: .finger, at: CGPoint(x: p.x + 12, y: p.y), time: 20.05, cancelled: false))
+        XCTAssertTrue(watch.snapshot().drewALine, "the next finger's tap is its own again")
+    }
+
+    /// The canvas's own recognisers find the watch on their window; none on another window or after it went.
+    func testTheWatchOnItsWindow() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.isMacCatalystApp, "a window needs the app (the simulator runs it)")
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 300, height: 300)), watch = PencilRecency()
+        XCTAssertNil(PencilRecency.on(window))
+        XCTAssertNil(PencilRecency.on(nil))
+        watch.attach(to: window)
+        XCTAssertTrue(PencilRecency.on(window) === watch)
+        XCTAssertNil(PencilRecency.on(UIWindow(frame: window.frame)))
+        watch.detach()
+        XCTAssertNil(PencilRecency.on(window))
+    }
+
     /// The window's recogniser lets every touch through at once, prevents nothing and is prevented by nothing; it takes the
     /// Pencil, the finger and the pointer.
     func testTheObserversForm() {

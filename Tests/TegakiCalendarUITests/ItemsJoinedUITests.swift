@@ -41,11 +41,16 @@ final class ItemsJoinedUITests: XCTestCase {
             XCTAssertTrue(window.contains("path=span"), "\(page): the pages are joined (\(window))")
             let place = CGPoint(x: frame.midX, y: frame.minY + frame.height * 0.25), away = CGPoint(x: paper.midX, y: paper.maxY - 60)
             XCTAssertTrue(paper.contains(place) && !frame.insetBy(dx: -40, dy: -40).contains(away), "\(page): the photo is on the screen, the paper's foot is free")
-            XCTAssertEqual(shown(app).count, 0, "\(page): no handle before the press")
+            XCTAssertEqual(shown(app)?.count, 0, "\(page): no handle before the press")
             for time in ["first", "second"] {
                 at(app, place).press(forDuration: 0.6)
-                _ = wait { self.shown(app).count == 4 }
-                let handles = shown(app)
+                // The look that saw the four is the one that is measured: an untouched selection goes 10 s after the press
+                // (`PaperItemDragController.selectionTimeout`), and run 52743034137's iPad came to a second look later than that.
+                var handles: [String: CGRect] = [:]
+                _ = wait {
+                    handles = self.shown(app) ?? handles
+                    return handles.count == 4
+                }
                 log("\(page) joined, \(time) press: handles \(handles.keys.sorted())")
                 guard handles.count == 4, let first = handles["item.handle.tl"], let last = handles["item.handle.br"] else {
                     keepScreenshot(app, "\(page): the \(time) press")
@@ -56,7 +61,9 @@ final class ItemsJoinedUITests: XCTestCase {
                     XCTAssertEqual(handle, corner, accuracy: 2, "\(page): on the photo's corners (\(side))")
                 }
                 at(app, away).tap()
-                XCTAssertTrue(wait { self.shown(app).isEmpty }, "\(page): a tap away from the photo clears the selection")
+                let tapped = Date()
+                XCTAssertTrue(wait { self.shown(app)?.isEmpty == true }, "\(page): a tap away from the photo clears the selection")
+                log("\(page) joined, \(time) press: no handle \(String(format: "%.1f", Date().timeIntervalSince(tapped))) s after the tap away")
             }
         }
     }
@@ -65,12 +72,15 @@ final class ItemsJoinedUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    /// The handles shown now, by their names.
-    private func shown(_ app: XCUIApplication) -> [String: CGRect] {
-        var found: [String: CGRect] = [:]
-        for name in corners {
-            let handle = element(app, name)
-            if handle.exists { found[name] = handle.frame }
+    /// The handles shown now, by their names, from ONE look at the whole app (a `snapshot()`): asked one by one, with `exists`
+    /// and `frame` apart, four handles took 4 to 7 s on a slow runner, and a handle that went between the two failed the test by
+    /// itself. nil when the app did not answer the look (that says nothing about the handles).
+    private func shown(_ app: XCUIApplication) -> [String: CGRect]? {
+        guard let root = try? app.snapshot() else { return nil }
+        var found: [String: CGRect] = [:], left: [XCUIElementSnapshot] = [root]
+        while let next = left.popLast() {
+            if corners.contains(next.identifier) { found[next.identifier] = next.frame }
+            left += next.children
         }
         return found
     }

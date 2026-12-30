@@ -304,6 +304,7 @@ final class ReliefWiringTests: XCTestCase {
         XCTAssertTrue(code.contains("pencilRecency.fingerWrites = { allowFinger && !readOnly }"))
         XCTAssertTrue(code.contains("pencilRecency.writesAt = { [weak window] point in window.map { ReliefPaperPlace.takesInk(at: point, in: $0) } ?? false }"))
         XCTAssertTrue(code.contains("card.sink.dotFollowsALine = { [pencilRecency] in pencilRecency.dotFollowsALine }"))
+        XCTAssertTrue(code.contains("selecting: reliefSelecting, recency: pencilRecency.snapshot(), readOnly: readOnly)"), "read only it writes nothing")
     }
 
     /// Only the page's canvases take ink: the paper's and the all-day row's, whatever lies in them; not the header, a bar or a card.

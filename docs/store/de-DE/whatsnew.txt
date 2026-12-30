@@ -5,6 +5,7 @@
 • „Einfügen“ steht in der Werkzeugleiste jetzt direkt neben „Termin“. Wenn Sie einen Termin in einem Kalender sichern, der nicht angezeigt wird, weist die App Sie darauf hin.
 • Das Problem, dass die Tagesseite weiß bleiben und die App nicht mehr reagieren konnte, wurde mit Version 1.7.1 behoben. Es trat nicht nur auf dem iPhone auf, sondern auch auf dem iPad im Querformat.
 • Wenn Sie auf dem iPad gerade mit dem Apple Pencil geschrieben hatten und dann ein eingefügtes Foto mit dem Finger gedrückt hielten, hob es sich manchmal nicht an. Dieses Problem wurde behoben. Halten Sie das Foto direkt nach dem Schreiben etwa 2 Sekunden gedrückt, bis es sich anhebt.
+• Wenn Sie mit dem Finger mehrere kurze Striche nacheinander machten, konnte sich ungewollt die Tagesseite öffnen. Dieses Problem wurde behoben.
 • Bitte aktualisieren Sie sowohl Ihr iPad als auch Ihr iPhone auf diese Version. Auf einem Gerät mit einer früheren Version wird nicht angezeigt, was Sie im Bereich „Ganztägig“ und auf Karten schreiben (es wird nicht gelöscht).
 
 Die Übersetzungen wurden mit KI erstellt und noch nicht von Muttersprachlern geprüft. Bitte teilen Sie uns Fehler mit.

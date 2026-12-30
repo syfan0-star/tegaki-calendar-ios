@@ -21,7 +21,7 @@ enum ReliefTarget: Equatable {
     /// finger, the day under the point for a bar across days): the day's card.
     case daySlab(DayKey, pressed: String?)
     /// A card would open, but the Pencil is touching or lifted less than 0.5 s ago, the finger was held 0.25 s or more, or the
-    /// tap is part of a double tap: nothing opens (§3.1 rows 17 and 17a, §3.4).
+    /// tap is part of a double tap: nothing opens (§3.1 rows 17 and 17a, §3.4). Nor for what a finger wrote, on a day's number too (§3.2).
     case quiet
     /// The paper (and anything 1.8 does not open): the screen's tap as before.
     case paper
@@ -96,16 +96,20 @@ enum ReliefTap {
     /// - `placed`: 1.7's `PaperItemDragController.placements()` (every page of the window).
     /// - `selecting`: an event or an item is selected (or its menu is up): no card opens, the tap only clears it (1.7's R2, R3).
     /// - `recency`: the window's watch of this tap (the same value for `tapLeavesPage` and `onTap`, §3.2).
+    /// - `readOnly`: 「指でも書く」 writes nothing there, a finger that went far scrolled.
     static func target(layout: any PageLayout, point: CGPoint, zoom: CGFloat, smallScreen: Bool, allowFinger: Bool,
                        currentMonth: Int, event: EventHit?, placed: [ItemHit.Placed], days: ReliefDayMap,
-                       selecting: Bool, recency: PencilRecency.Snapshot) -> ReliefTarget {
+                       selecting: Bool, recency: PencilRecency.Snapshot, readOnly: Bool = false) -> ReliefTarget {
         let answer = relief(layout: layout, point: point, zoom: zoom, smallScreen: smallScreen, allowFinger: allowFinger,
                             currentMonth: currentMonth, event: event, placed: placed, days: days)
+        // 「指でも書く」: a short line on a slab is writing (「1」, a stroke of a letter), and so are the dot right after a line (「い」, a
+        // dakuten) and what the next stroke follows at once: they stay, and nothing opens. A stroke that sets out beside a day's number is
+        // no tap on the number either.
+        let writes = allowFinger && !readOnly
+        if case .dateLabel = answer, writes, !selecting, recency.wroteByTheNumber { return .quiet }
         guard answer.opensCard else { return answer }
         if selecting { return .paper }
-        // 「指でも書く」: a short line on a slab is writing (「1」, a stroke of a letter), and so is the dot right after a line (「い」, a
-        // dakuten): they stay, and nothing opens.
-        if recency.quiet || (allowFinger && (recency.drewALine || recency.followsALine)) { return .quiet }
+        if recency.quiet || (writes && recency.wrote) { return .quiet }
         return answer
     }
 

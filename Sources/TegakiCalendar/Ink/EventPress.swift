@@ -934,17 +934,114 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
     }
 }
 
+/// 1.8 (docs/R1_8_CONTRACT.md §3.2, 0r-91): did the two touches of a double tap write, where a finger writes? They did when either went
+/// `movement` from where it came down, or when the first came down right after a line (`PencilRecencyBook.isRightAfterALine`: the two
+/// dots of 「が」). Told by the touches alone: PencilKit may hand the strokes over before the second lift or after it. Pure.
+struct WrittenPair: Equatable {
+    /// From how far (pt on the screen) a touch of a pair is a stroke. A finger held still goes 0 to 4 pt, the shorter stroke of a small
+    /// 「い」 6 to 8 pt. Less than the single tap's `PencilRecencyBook.tapSlop`: such a pair opens nothing at all, never a card in the
+    /// page's place, and a stroke lost with the page weighs more than a double tap made again.
+    static let movement: CGFloat = 6
+
+    private(set) var wrote = false
+    /// Where the touch that is down came down; nil: no finger writes here.
+    private var from: CGPoint?
+    /// The next touch is the first of a pair. (The answer stays until then, whenever UIKit resets the recogniser.)
+    private var isOver = true
+
+    /// A touch of the pair came down at `point` (in the window); nil: no finger writes here, the pair is a double tap as UIKit says.
+    mutating func began(at point: CGPoint?, followsALine: Bool) {
+        if isOver { wrote = point != nil && followsALine }
+        isOver = false
+        from = point
+    }
+
+    /// That touch went to `places`.
+    mutating func went(to places: [CGPoint]) {
+        guard let from else { return }
+        if places.contains(where: { hypot($0.x - from.x, $0.y - from.y) >= Self.movement }) { wrote = true }
+    }
+
+    /// The pair is told, or it was none.
+    mutating func over() {
+        isOver = true
+        from = nil
+    }
+}
+
+/// 1.8 (docs/R1_8_CONTRACT.md §3.2, 0r-91): a finger's tap on the paper or on the week's all-day row. With a pen or a marker under
+/// 「指でも書く」 two short strokes in a row were a double tap (「い」, 「が」): the day's page came, the second stroke went and the next ones
+/// landed there. Now a double tap whose touches wrote (`WrittenPair`) is taken by UIKit as before, but told to nobody: nothing opens and
+/// both strokes stay. It must not fail: the single tap of the first stroke waits for that, and would open a card or a sheet in the
+/// page's place, before PencilKit hands its ink over.
+class StrokePairTapRecognizer: UITapGestureRecognizer {
+    /// The two touches of a double tap.
+    private(set) var pair = WrittenPair()
+    /// Whom a tap is told (UIKit tells this recogniser).
+    private weak var listener: NSObject?
+    private let told: Selector?
+
+    override init(target: Any?, action: Selector?) {
+        listener = target as? NSObject
+        told = action
+        super.init(target: nil, action: nil)
+        addTarget(self, action: #selector(recognised))
+    }
+
+    /// Does a finger write here now?
+    var fingerWrites: Bool { false }
+
+    /// UIKit's tap. Internal: the tests stand in for UIKit with it.
+    @objc func recognised() {
+        guard !pair.wrote, let told else { return }
+        listener?.perform(told, with: self)
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        if let touch = touches.first {
+            let writes = numberOfTapsRequired > 1 && fingerWrites
+            pair.began(at: writes ? touch.location(in: nil) : nil, followsALine: PencilRecency.on(view?.window)?.book.isRightAfterALine(at: touch.timestamp) ?? false)
+        }
+        super.touchesBegan(touches, with: event)
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        for touch in touches { pair.went(to: Self.places(of: touch, with: event)) }
+        super.touchesMoved(touches, with: event)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        for touch in touches { pair.went(to: Self.places(of: touch, with: event)) }
+        super.touchesEnded(touches, with: event)
+    }
+
+    override func reset() {
+        super.reset()
+        pair.over()
+    }
+
+    /// The places of `touch` since the last event (in the window).
+    static func places(of touch: UITouch, with event: UIEvent) -> [CGPoint] {
+        (event.coalescedTouches(for: touch) ?? [touch]).map { $0.location(in: nil) }
+    }
+}
+
 /// 1.7 (docs/R1_7_CONTRACT.md 0q-153): the finger's taps on the paper, the canvas's single and double tap. UIKit takes a finger
 /// that moved up to about 45 pt for a tap, so a short stroke of the eraser over a photo opened it and brought the erased line
 /// back. A finger that came down with the eraser under 「指でも書く」 and went further than `eraserMovement` from there erases,
 /// wherever it ends: the tap fails, nothing opens and the line stays gone. Every other tap is UIKit's own. PencilKit's own tap
 /// waits for the single one where it opens something (`shouldBeRequiredToFail(by:)`).
-final class PaperTapRecognizer: UITapGestureRecognizer {
+final class PaperTapRecognizer: StrokePairTapRecognizer {
     /// How far the eraser's finger may go in a tap (pt on the screen): the side of the pen's dot, and more than a finger held
     /// still for a press may move (`EventPress.allowableMovement`).
     static let eraserMovement = PaperItemDragController.inkDotSide
     /// Where the finger came down (in the window), while it erases.
     private var erasesFrom: CGPoint?
+
+    override var fingerWrites: Bool {
+        guard let canvas = (delegate as? InkCanvasView.Coordinator)?.parent else { return false }
+        return canvas.allowFinger && !canvas.readOnly && !canvas.tool.isEraser && !canvas.tool.isOverlayTool
+    }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesBegan(touches, with: event)
@@ -960,7 +1057,7 @@ final class PaperTapRecognizer: UITapGestureRecognizer {
     /// Has `touch` gone further than an eraser's tap may, at one of its places since the last event?
     func erased(_ touch: UITouch, with event: UIEvent) -> Bool {
         guard let from = erasesFrom else { return false }
-        return (event.coalescedTouches(for: touch) ?? [touch]).map { $0.location(in: nil) }.contains { hypot($0.x - from.x, $0.y - from.y) > Self.eraserMovement }
+        return Self.places(of: touch, with: event).contains { hypot($0.x - from.x, $0.y - from.y) > Self.eraserMovement }
     }
 
     /// A tap on an event or an item opens it. Where the finger does not write, PencilKit answers the same tap with its own menu
