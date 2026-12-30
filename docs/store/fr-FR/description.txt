@@ -1,4 +1,4 @@
-Tegaki est une app d’agenda qui vous permet d’écrire à la main directement sur les évènements de votre calendrier. Sur iPad, écrivez avec l’Apple Pencil. Sur iPhone, écrivez avec le doigt.
+Tegaki est une app d’agenda qui vous permet d’écrire à la main directement sur les évènements de votre calendrier. Une même feuille relie les semaines. Sur iPad, écrivez avec l’Apple Pencil. Sur iPhone, écrivez avec le doigt.
 
 Les 14 premiers jours sont gratuits. Commencez l’essai gratuit pour écrire à la main, utiliser la gomme et créer des évènements. À la fin de l’essai, l’abonnement devient automatiquement payant. Si vous résiliez au moins 24 heures avant la fin de l’essai, rien ne vous est facturé.
 

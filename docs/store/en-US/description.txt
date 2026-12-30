@@ -1,4 +1,4 @@
-Tegaki is a planner app that lets you write by hand, right over the events in your calendar. On iPad, write with Apple Pencil. On iPhone, write with your finger.
+Tegaki is a planner app that lets you write by hand, right over the events in your calendar. The pages are joined sideways, so the paper runs on from one week to the next. On iPad, write with Apple Pencil. On iPhone, write with your finger.
 
 The first 14 days are free. Start the free trial to write by hand, use the eraser and create events. When the free trial ends, it automatically becomes a paid subscription. If you cancel at least 24 hours before the free trial ends, you are not charged.
 

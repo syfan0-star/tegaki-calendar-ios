@@ -1,0 +1,34 @@
+{
+  "set": "en",
+  "locales": [
+    "en-US",
+    "en-CA"
+  ],
+  "pages": {
+    "span": {
+      "iphone69": "Last week, next week,\none long page",
+      "ipad13": "Last week, next week,\none long page",
+      "small": "Slide sideways and the paper keeps going"
+    },
+    "month": {
+      "iphone69": "Write by hand,\nright over your events",
+      "ipad13": "Write by hand,\nright over your events",
+      "small": "Your calendar’s events are already there"
+    },
+    "week": {
+      "iphone69": "Your week,\nhour by hour",
+      "ipad13": "Your week,\nhour by hour",
+      "small": "With a large Free Notes area below"
+    },
+    "day": {
+      "iphone69": "Room for notes\nbeside your day",
+      "ipad13": "Room for notes\nbeside your day",
+      "small": "Jot down whatever comes to mind"
+    },
+    "year": {
+      "iphone69": "The whole year\non one page",
+      "ipad13": "The whole year\non one page",
+      "small": "Zoom in to write, even in small cells"
+    }
+  }
+}

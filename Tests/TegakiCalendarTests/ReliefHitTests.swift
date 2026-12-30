@@ -207,6 +207,30 @@ final class ReliefHitTests: XCTestCase {
         XCTAssertEqual(relief(month, number, days: [d20]), .dateLabel(d20), "without the item: the date")
     }
 
+    /// Hold then up over an item turns no slab (§3.1 row 13, 0r-133): not the month's day, not on a joined window; beside the item the day
+    /// turns as before, and an event over the item keeps its slab.
+    func testHoldThenUpOverAnItemTurnsNoSlab() throws {
+        let plan = SpanPlan(kind: .month, weekStart: .monday, deviceClass: .iPad11, orientation: .portrait)
+        let index = plan.index(containing: wednesday)
+        let pages: [any PageLayout] = (index - 1...index).map { at in
+            let first = plan.firstDay(at: at)
+            return MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: first.year, month: first.month), events: events, inkBottoms: [:], now: now))
+        }
+        let span = SpanLayout(pages: pages, plan: plan, firstIndex: index - 1), month = try XCTUnwrap(pages[1] as? MonthPageLayout)
+        for (layout, x) in [(month as any PageLayout, CGFloat(0)), (span, span.origin(ofSlot: 1))] {
+            let cell = try XCTUnwrap(month.cells[.day(wednesday)]).offsetBy(dx: x, dy: 0)
+            let photo = CGRect(x: cell.minX + 20, y: cell.midY, width: 60, height: 40)
+            let placed = [ItemHit.Placed(pageId: month.pageId, item: PaperItem(id: "photo-1", kind: .photo, cell: "grid", rect: photo, t: 1), rect: photo)]
+            func slab(_ point: CGPoint, event: EventHit? = nil) -> ReliefSlab? {
+                ReliefTap.slab(layout: layout, point: point, zoom: 1, smallScreen: false, allowFinger: false, currentMonth: 10,
+                               days: ReliefDayMap(days: [wednesday]), event: event, placed: placed)
+            }
+            XCTAssertNil(slab(centre(photo)))
+            XCTAssertEqual(slab(CGPoint(x: photo.maxX + 10, y: photo.midY))?.kind, .day(wednesday, pressed: nil), "beside the photo")
+            XCTAssertNotNil(slab(centre(photo), event: EventHit(eventId: "trip", paperRect: photo, kind: .monthItem)), "an event over the photo")
+        }
+    }
+
     /// `leavesPage`: the relief's destinations are commands, quiet is not, the rest falls to the screen's closure.
     func testLeavesPage() {
         let day = DayKey(year: 2026, month: 10, day: 20)

@@ -149,6 +149,21 @@
 # photos are checked take against take (mode "pair", the final check's warning) until the lead has looked at a run's photos and
 # added its env-store-duo-<group>/ink-ref.tsv lines. Until then store-duo-check's `across` can fail a complete photo (1.4's first
 # run failed 4), so the first run of 1.8 may end red with every photo complete; the way out is duo_store.py's.
+#
+# 1.8, the photos with words (docs/R1_8_CONTRACT.md §6.5, 0r-140, 0r-141; the owner's choice of 2026-12-30): the 13-inch and
+# 6.9-inch photos get one line and one small line (docs/store/photo-words/, a file a set; the iPhone Duo's stay as they are), and on
+# the first one the paper runs out of both sides of the screen: on the left the first days of the week before, on the right the rest
+# of the focus week (the screen itself is at -0.5, half of each). The words are drawn on the
+# lead's Mac after the run, from this workflow's photos; nothing here draws. For that paper each set also takes the joined week at
+# `--screenshot-offset-x -1` (the week before in the middle) and `0` (the focus week in the middle), the launch of 00-span
+# otherwise, on the 13-inch iPad and the 6.9-inch iPhone: once each, after the device's ten photos. They are no photos of the
+# store, so they are not in the device folders: store-<set>/side/{ipad13,iphone69}-{before,after}.jpg (JPEG and sizes as the others).
+# A page is at most as wide as the canvas (ZoomPolicy.bounds: min(w/W, h/G)), so the two hold all the paper of 00-span (-0.5) and half
+# a page more on each side. They meet it to within one pixel, not always to the pixel: half a page need not be whole pixels, and
+# each name and line is put on a whole pixel on its own (measured on 1.8 at 1206 px, ja, half a page = 469.3 px: `after` differs
+# from 00-span by at most 17 of 255 levels, `before` has some names, lines and strokes 1 px aside; not measured at 1320 px).
+# A photo that is missing or cut off fails its job now, after the upload (0r-142): until 1.7 it was a warning in a green job, which
+# `gh run rerun --failed` does not take again.
 name: store-shots
 
 on:
@@ -189,7 +204,10 @@ jobs:
     # 25 min. A job cut by this limit would not reach the upload.
     # A slow runner took 8 minutes for a boot (fr, 2026-11-06) and ran out of the step's 30; the two boots of
     # each device (FIX4) made it longer.
-    timeout-minutes: 70
+    # 1.8 (0r-141): measured in the 24 jobs of the runs 46214420852 and 46694785266 (20 photos a job): the shots step 21-42 min of
+    # its 45, a photo 16-17 s (median; the mean with the runners' stalls 23 s, one stall 252 s). The four photos more are 1-2 min,
+    # a stall more; the step's limit is 60 now and the job keeps its 25 min beside it: 85.
+    timeout-minutes: 85
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -269,6 +287,7 @@ jobs:
           xcode-select -p
           xcodebuild -version
           echo "runner image: ${ImageOS:-?} ${ImageVersion:-?}"
+          echo "run: ${GITHUB_RUN_ID:-?} attempt ${GITHUB_RUN_ATTEMPT:-?} commit ${GITHUB_SHA:-?}"
 
       # 1.4 (docs/M7D_CONTRACT.md §3.2, 0d-3): the simulators of the table that this job uses must be on the runner, each
       # under its exact name on its runtime (iOS 27.2; the iPad mini (A17 Pro), made there, note N262; the iPhone Duo on the
@@ -371,7 +390,7 @@ jobs:
             build
 
       - name: Shots (13-inch iPad and 6.9-inch iPhone)
-        timeout-minutes: 45
+        timeout-minutes: 60
         continue-on-error: true
         run: |
           set -uo pipefail
@@ -384,6 +403,7 @@ jobs:
             xcodebuild -version
             echo "Xcode path: $(xcode-select -p)"
             echo "runner image: ${ImageOS:-?} ${ImageVersion:-?}"
+            echo "run: ${GITHUB_RUN_ID:-?} attempt ${GITHUB_RUN_ATTEMPT:-?} commit ${GITHUB_SHA:-?}"
             echo "xcodegen: $(xcodegen --version 2>&1 | head -n 1)"
             echo "python3: $(python3 --version 2>&1)"
             xcrun simctl list runtimes
@@ -528,6 +548,10 @@ jobs:
                 esac
               done
             done
+            # 1.8 (the head of this file, 0r-140): the paper on both sides of 00-span: the span's launch one page back and at the
+            # focus week. Once, after the ten photos: a runner that stalls here has this device's five pages of the store.
+            shoot week side-before --screenshot-span on --screenshot-offset-x -1
+            shoot week side-after --screenshot-span on --screenshot-offset-x 0
             if [ "$ID" = iphone69 ]; then
               # 1.4 (docs/M7D_CONTRACT.md §3.2): the iPhone 18 Pro Max's pixels go into env.txt, as in build.yml.
               PIXELS="$(sips -g pixelWidth -g pixelHeight "shots/$ID-portrait-month.png" 2>/dev/null | awk '/pixel(Width|Height)/ { printf "%s%s", (n++ ? "x" : ""), $2 }' || true)"
@@ -544,7 +568,7 @@ jobs:
         continue-on-error: true
         run: |
           set -uo pipefail
-          mkdir -p shots/store/ipad13 shots/store/iphone69
+          mkdir -p shots/store/ipad13 shots/store/iphone69 shots/store/side
           accepted() {  # accepted <device>: Apple's accepted portrait pixel sizes (docs/M6_CONTRACT.md §4.1)
             case "$1" in
               ipad13)   echo "2064x2752 2048x2732" ;;
@@ -552,16 +576,18 @@ jobs:
               *)        echo "" ;;
             esac
           }
-          store() {  # store <device> <NN-name> <source shot without .png>: convert, then check the size
-            local DEV="$1" NAME="$2" SRC="shots/$3.png" OUT="shots/store/$1/$2.jpg" W H SIZE
-            if [ ! -f "$SRC" ]; then echo "::warning::store/$DEV/$NAME.jpg: source $SRC is missing; skipped."; return 0; fi
-            if ! sips -s format jpeg -s formatOptions 100 "$SRC" --out "$OUT" > /dev/null; then echo "::warning::store/$DEV/$NAME.jpg: sips could not convert $SRC."; return 0; fi
+          store() {  # store <device> <NN-name> <source shot without .png> [<folder, not the device's>]: convert, then check the size
+            local DEV="$1" DIR="${4:-$1}" NAME="$2" SRC="shots/$3.png" OUT="shots/store/${4:-$1}/$2.jpg" W H SIZE
+            if [ ! -f "$SRC" ]; then echo "::warning::store/$DIR/$NAME.jpg: source $SRC is missing; skipped."; return 0; fi
+            # A PNG cut off on its way becomes a whole JPEG that is black below: without the PNG's last chunk it is missing, and the check at the end fails (1.8).
+            if [ "$(tail -c 8 "$SRC" | xxd -p)" != 49454e44ae426082 ]; then echo "::warning::store/$DIR/$NAME.jpg: source $SRC is cut off; skipped."; return 0; fi
+            if ! sips -s format jpeg -s formatOptions 100 "$SRC" --out "$OUT" > /dev/null; then echo "::warning::store/$DIR/$NAME.jpg: sips could not convert $SRC."; return 0; fi
             W="$(sips -g pixelWidth "$OUT" | awk '/pixelWidth/ {print $2}')"
             H="$(sips -g pixelHeight "$OUT" | awk '/pixelHeight/ {print $2}')"
             SIZE="${W}x${H}"
             case " $(accepted "$DEV") " in
-              *" $SIZE "*) echo "store/$DEV/$NAME.jpg: ${SIZE} (accepted for $DEV)" ;;
-              *) echo "::warning::store/$DEV/$NAME.jpg is ${SIZE}, not one of the accepted sizes for $DEV ($(accepted "$DEV"))." ;;
+              *" $SIZE "*) echo "store/$DIR/$NAME.jpg: ${SIZE} (accepted for $DEV)" ;;
+              *) echo "::warning::store/$DIR/$NAME.jpg is ${SIZE}, not one of the accepted sizes for $DEV ($(accepted "$DEV"))." ;;
             esac
           }
           store ipad13   00-span  ipad13-portrait-span
@@ -574,6 +600,11 @@ jobs:
           store iphone69 02-month iphone69-portrait-month
           store iphone69 03-day   iphone69-portrait-day
           store iphone69 04-year  iphone69-portrait-year
+          # 1.8 (the head of this file, 0r-140): the paper on both sides of 00-span; no photos of the store, so in a folder of their own.
+          for DEV in ipad13 iphone69; do
+            store "$DEV" "$DEV-before" "$DEV-portrait-side-before" side
+            store "$DEV" "$DEV-after"  "$DEV-portrait-side-after"  side
+          done
           ls -la shots/store/*
 
       - name: Upload the photos
@@ -644,6 +675,35 @@ jobs:
                       print("::error::%s took %s on %s (%s), not the table's %s on %s (docs/M7D_CONTRACT.md §3.2)." % (ident, got, runtime, build, name, where))
                       failed = True
           sys.exit(1 if failed else 0)
+          EOF
+
+      # 1.8 (docs/R1_8_CONTRACT.md §6.5, 0r-142): the set's ten photos and its four pieces of side paper are all there and whole (a JPEG
+      # from its first bytes to its last). Last, after the uploads: what was taken is kept, and the red job can be run again alone.
+      - name: All 14 photos are there (1.8)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          python3 -I - shots/store <<'EOF'
+          import os, sys
+          want = {
+              "ipad13": ("00-span", "01-month", "02-week", "03-day", "04-year"),
+              "iphone69": ("00-span", "01-week", "02-month", "03-day", "04-year"),
+              "side": ("ipad13-before", "ipad13-after", "iphone69-before", "iphone69-after"),
+          }
+          missing = []
+          for folder, names in want.items():
+              for name in names:
+                  path = os.path.join(sys.argv[1], folder, name + ".jpg")
+                  try:
+                      with open(path, "rb") as file:
+                          data = file.read()
+                  except OSError:
+                      data = b""
+                  if not (data.startswith(b"\xff\xd8") and data.endswith(b"\xff\xd9")):
+                      missing.append(path)
+                      print("::error::%s is %s: run this job again (docs/R1_8_CONTRACT.md §6.5)." % (path, "not a whole JPEG" if data else "missing"))
+          print("photos: %d of 14" % (14 - len(missing)))
+          sys.exit(1 if missing else 0)
           EOF
 
   # 1.4 D2 (docs/M7D_CONTRACT.md §7.1, §3.8, §3.10; the head of this file): the iPhone Duo's App Store photos, the outer
@@ -752,6 +812,7 @@ jobs:
           xcode-select -p
           xcodebuild -version
           echo "runner image: ${ImageOS:-?} ${ImageVersion:-?}"
+          echo "run: ${GITHUB_RUN_ID:-?} attempt ${GITHUB_RUN_ATTEMPT:-?} commit ${GITHUB_SHA:-?}"
 
       # 1.4 (docs/M7D_CONTRACT.md §3.2, 0d-3): the simulators of the table that this job uses must be on the runner, each
       # under its exact name on its runtime (iOS 27.2; the iPad mini (A17 Pro), made there, note N262; the iPhone Duo on the
@@ -922,6 +983,7 @@ jobs:
             xcodebuild -version
             echo "Xcode path: $(xcode-select -p)"
             echo "runner image: ${ImageOS:-?} ${ImageVersion:-?}"
+            echo "run: ${GITHUB_RUN_ID:-?} attempt ${GITHUB_RUN_ATTEMPT:-?} commit ${GITHUB_SHA:-?}"
             echo "runner macOS: $(sw_vers -productVersion 2>&1) ($(sw_vers -buildVersion 2>&1))"
             echo "xcodegen: $(xcodegen --version 2>&1 | head -n 1)"
             echo "python3: $(python3 --version 2>&1)"

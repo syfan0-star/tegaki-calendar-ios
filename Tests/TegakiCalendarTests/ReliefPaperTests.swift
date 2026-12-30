@@ -231,6 +231,26 @@ final class ReliefPaperTests: XCTestCase {
         XCTAssertFalse(ReliefPaper.yearPlan(layout, relief: relief, dirty: page, zoom: 0.3, scale: 2).hasEdge)
     }
 
+    /// Every year of the window is drawn with one style that has the days of them all: a year's page shows the grains and the slabs of
+    /// its own days, not those of the same date in another year (0r-136).
+    func testAYearShowsTheGrainsOfItsOwnDaysOnly() throws {
+        let years = [2026, 2027, 2028]
+        let layouts = years.map { YearLayoutEngine.layout(YearLayoutInput(year: $0, events: [], inkBottoms: [:], now: now)) }
+        let days = [DayKey(year: 2026, month: 2, day: 1), DayKey(year: 2026, month: 6, day: 15), DayKey(year: 2027, month: 2, day: 1), DayKey(year: 2028, month: 2, day: 29)]
+        let colors = [["#111111"], ["#222222"], ["#333333", "#444444"], ["#555555"]]
+        let relief = ReliefStyle(dayLevels: Dictionary(uniqueKeysWithValues: days.map { ($0, ReliefLevel.one) }),
+                                 yearSummaries: Dictionary(uniqueKeysWithValues: zip(days, colors).map { ($0, YearDaySummary(count: $1.count, colors: $1)) }))
+        let expected = [["#111111", "#222222"], ["#333333", "#444444"], ["#555555"]]
+        for (layout, own) in zip(layouts, expected) {
+            let page = CGRect(origin: .zero, size: layout.size)
+            let grains = ReliefPaper.yearGrains(layout, relief: relief, dirty: page)
+            XCTAssertEqual(grains.map(\.color), own, "\(layout.year)")
+            let cells = days.filter { $0.year == layout.year }.compactMap { layout.cells[.yearDay(month: $0.month, day: $0.day)] }
+            XCTAssertEqual(ReliefPaper.yearSlabs(layout, relief: relief, dirty: page).map(\.cell), cells, "\(layout.year)")
+            XCTAssertTrue(grains.allSatisfy { grain in cells.contains { $0.contains(grain.rect) } }, "\(layout.year)")
+        }
+    }
+
     // MARK: - The layers
 
     /// RF-29: the now line is drawn above the event slab — its red is on the slab where it crosses it, and the slab's face is

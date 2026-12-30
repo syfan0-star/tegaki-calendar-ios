@@ -116,7 +116,7 @@ Repeating events and events that cannot be moved:
 Apple Pencil, palm and more:
 
 - Apple Pencil is still for writing, as before. Pressing an event with Apple Pencil does not move it.
-- While you are writing with Apple Pencil, and for a short time after, the App is designed so that an event is not picked up even if your palm touches it. It is also designed not to pick up an event with a large touch, such as a palm, or while another finger is touching the paper.
+- While you are writing with Apple Pencil, and for a short time after, the App is designed so that an event is not picked up even if your palm touches it. It is also designed not to pick up an event with a large touch, such as a palm, or while another finger is touching the screen.
 - When you move an event, handwriting written over it stays at the original time.
 - When “Use Finger” is on, if you rest your finger on an event without moving it, the dot it started to write disappears and the event is picked up. To write over an event with your finger, start writing without pausing. When “Use Finger” is on and the eraser is chosen, your finger erases first, and events are not picked up.
 - With VoiceOver, the events on the paper are read out (for example, “10:00 to 11:00, Meeting”). For events on week and day pages that you can move with your finger, you can choose “Open”, “Move 15 Minutes Earlier”, “Move 15 Minutes Later”, “Move to Previous Day”, “Move to Next Day” and “Delete” from the VoiceOver actions (swipe up or down to choose one). “Delete” asks you first.
@@ -318,11 +318,18 @@ Moving, resizing and deleting:
 - If you touch and hold an item and lift your finger without moving it, a menu with “Open”, “Page to Show” (PDFs only) and “Delete” appears. “Delete” deletes the item right away, without asking.
 - After you move, resize or delete an item, “Undo” appears at the bottom of the screen. Tap it to put the item back. The toolbar's undo button also puts it back (if you write after that, the undo button undoes your writing instead).
 - An item can be moved within the paper of the page it was inserted on (that month, that week or that day). It stops at the edge of the paper and cannot be moved onto the page beside it.
-- Apple Pencil is still for writing. Touching an inserted item with Apple Pencil does not pick it up or open it.
+- Apple Pencil is still for writing. Touching an inserted item with Apple Pencil does not pick it up or open it. If only your palm rests on an inserted item and stays still, the item may, in rare cases, be picked up. If it is picked up and moved, put it back with “Undo” or ↶.
 - When “Use Finger” is on, you can draw lines over an inserted item with your finger. Tapping it with your finger opens it (the dot you wrote is erased).
 - When an item and an event overlap, the event is shown on top (from version 1.8, tapping there opens a card).
 - Two fingers still scroll and zoom the paper (they do not resize items). The lasso and the eraser work only on strokes.
 - With VoiceOver, inserted items are read aloud too (such as “Photo”, “PDF, name, 3 pages” or “Text label, text”). With VoiceOver actions, you can choose to open, move up, down, left or right, make larger, make smaller, or delete.
+
+If an item is not picked up:
+
+- Right after you finish writing with Apple Pencil (for about 1.5 seconds), an item is not picked up at once, so that your writing hand does not move it. From version 1.8, keep your finger on it without moving for about 2 seconds, and it is picked up. In version 1.7, it is not picked up however long you hold. Lift your finger, wait about 2 seconds, and then touch and hold the item again.
+- An item is not picked up while your palm or a finger of your other hand (such as the thumb that holds the device) is touching the screen. Lift it off the screen, and touch and hold the item with one finger.
+- An item is not picked up while the lasso or “Event” is chosen (the same goes for the eraser while “Use Finger” is on). Choose the pen or the marker, and then touch and hold the item.
+- Where an event lies over an item, touching and holding works on the event. Touch and hold a part of the item that no event covers.
 
 Opening and the page of a PDF:
 
@@ -358,7 +365,7 @@ Opening a card:
 - On the week and day pages, tap an event to open that event's card. Long notes are shown in a form that is easy to read.
 - On the week and day pages, put your finger on a date at the top and move it up to open that day's card. What you wrote on the page that is open is not on this card, because you can already read it there (what you wrote in the all-day area is on the card). Tapping the date still goes to the day page.
 - To go to the day page, tap “Go to This Day’s Page” on the card, or double-tap the day's cell. On the month page, you can also tap the date number (on an iPhone with “Use Finger” on, the place to tap is small, so zoom in first; with it off, tapping around the number also goes to the day page).
-- When “Use Finger” is off (the starting setting on iPad), you can also open a card by putting your finger on a raised part, resting it for just a moment (about 0.3 seconds) and then moving it up (while the pen or the marker is chosen, and not in View Only; resting longer becomes touch and hold). To stop partway, move your finger back down and lift it.
+- When “Use Finger” is off (the starting setting on iPad), you can also open a card by putting your finger on a raised part, resting it for just a moment (about 0.3 seconds) and then moving it up (while the pen or the marker is chosen, and not in View Only; resting longer becomes touch and hold). On an inserted photo, PDF or text label, no card opens and the paper scrolls. To stop partway, move your finger back down and lift it.
 - Apple Pencil is still for writing. Tapping a day or an event on the paper with Apple Pencil does not open its card (you can write over events in the all-day area, too).
 
 On a card:
@@ -559,9 +566,9 @@ Handwriting on week pages is saved separately for weeks that start on Monday and
 
 ### The day page stays white and does not open. What should I do?
 
-In versions up to 1.7, the screen could stay white and stop responding when you opened the day page of a day with several rows of all-day events (mostly around public holidays). It happens on iPhone and on iPad in landscape. This was fixed in version 1.7.1, so please update to the latest version in the App Store. This issue does not delete your handwriting.
+In version 1.7 and earlier, the screen could stay white and stop responding when you opened the day page of a day with several rows of all-day events (mostly around public holidays). It happened on iPhone and on iPad in landscape. This was fixed in version 1.7.1, so please update to the latest version in the App Store. This issue does not delete your handwriting.
 
-If you cannot update your iPad right away, quit the app, turn the iPad to portrait, open the app again, and switch to the week or month page.
+If you cannot update your iPad right away, quit the App, turn the iPad to portrait, open the App again, and switch to the week or month page.
 
 ## Known limitations
 

@@ -539,12 +539,13 @@ enum ReliefPaper {
     // MARK: Year
 
     /// The year's grains of the days of `relief.yearSummaries` whose cell meets `dirty` and that show no all-day chip: up to three
-    /// circles at the right end of the cell, vertically centred (`grainDiameter`, `grainGap`).
+    /// circles at the right end of the cell, vertically centred (`grainDiameter`, `grainGap`). The style has the days of every year the
+    /// window holds, and a cell knows its month and day only: just this year's (0r-136).
     static func yearGrains(_ layout: YearPageLayout, relief: ReliefStyle, dirty: CGRect) -> [(rect: CGRect, color: String)] {
         guard !relief.yearSummaries.isEmpty else { return [] }
         let chipDays = Set(layout.chips.map(\.day))
         var grains: [(rect: CGRect, color: String)] = []
-        for (day, summary) in relief.yearSummaries.sorted(by: { $0.key < $1.key }) where !summary.colors.isEmpty && !chipDays.contains(day) {
+        for (day, summary) in relief.yearSummaries.sorted(by: { $0.key < $1.key }) where day.year == layout.year && !summary.colors.isEmpty && !chipDays.contains(day) {
             guard let cell = layout.cells[.yearDay(month: day.month, day: day.day)], cell.intersects(dirty) else { continue }
             let colors = Array(summary.colors.prefix(YearDaySummary.maxColors))
             let d = grainDiameter

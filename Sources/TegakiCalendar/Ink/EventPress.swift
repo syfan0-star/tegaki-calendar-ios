@@ -43,6 +43,8 @@ enum EventPress {
     /// After an Apple Pencil lifts, no press begins for this long (s; §3.3). Another number than the band's
     /// `InkCanvasView.palmHold` (0.5 s, the paper flowing sideways): an event lifted is nearer to how a writer pauses.
     static let palmHold: TimeInterval = 1.5
+    /// How far past `palmHold` the press over an item is recognised (s; `itemHold`): the second asking must not come before it.
+    static let itemHoldMargin: TimeInterval = 0.05
     /// A touch whose `majorRadius` is larger than this (pt) is taken for a palm (§3.3, §14.32): halfway between the reported
     /// steps 62.6 (12 mm) and 73.1 (14 mm) of a 132 pt-per-inch iPad; a flat finger pad is up to about 52 and the side of a
     /// writing hand about 94 or more (public measurements on older devices, scaled: an inference). 32 until D1, whose
@@ -97,7 +99,7 @@ enum EventPress {
     }
 
     /// The short mark of a size that decided (§14.32), for `InkTrace` alone (TestFlight's 「記録」; never the UI tests'
-    /// probe): `name` (`EPd`/`EPb`/`EPg` for the long press, `ESd`/`ESb`/`ESg` for the selected event's drag), the
+    /// probe): `name` (`EPd`/`EPb`/`EPg`/`EPw` for the long press, `ESd`/`ESb`/`ESg` for the selected event's drag), the
     /// touch's `majorRadius` with one decimal (`?` when it is not a finite number) and the refusal's letter, none when
     /// admitted: `s` palm-sized, `p` a Pencil down, `h` a Pencil lifted less than `palmHold` ago, `o` other touches,
     /// `t` a Pencil touched since the touch-down (no call site gives `t` today: `refusal` never answers `.pencilTouched`,
@@ -138,6 +140,19 @@ enum EventPress {
     /// `refusal` has no reason.
     static func pressAllowed(touchRadius: CGFloat, pencilsDown: Int, otherTouches: Int, lastPencilUp: Date?, now: Date) -> Bool {
         refusal(touchRadius: touchRadius, pencilsDown: pencilsDown, otherTouches: otherTouches, lastPencilUp: lastPencilUp, now: now) == nil
+    }
+
+    /// 1.8 (docs/R1_8_CONTRACT.md 0r-132): how long a finger that came down over a photo, a PDF or a label waits when only `palmHold`
+    /// refuses it: until just past `palmHold` after the lift, never less than the press's own `duration`, so the second asking (the same
+    /// rule) admits it. nil: the rule stays as it is (no Pencil lifted that recently, or another reason too: a Pencil down, a palm's
+    /// size, another touch). Over an event and an empty slot nobody asks this: a palm there still moves and makes nothing.
+    static func itemHold(duration: TimeInterval, touchRadius: CGFloat, pencilsDown: Int, otherTouches: Int, lastPencilUp: Date?,
+                         now: Date) -> TimeInterval? {
+        func reason(_ up: Date?) -> Refusal? {
+            refusal(touchRadius: touchRadius, pencilsDown: pencilsDown, otherTouches: otherTouches, lastPencilUp: up, now: now)
+        }
+        guard let up = lastPencilUp, reason(up) == .pencilRecent, reason(nil) == nil else { return nil }
+        return max(duration, palmHold - now.timeIntervalSince(up) + itemHoldMargin)
     }
 
     /// The other touches of a touch's event (§3.3): those of `touches` that are not `touch`, are a finger (`.direct`)
@@ -746,6 +761,12 @@ struct EventPressTracker: Equatable, Sendable {
 /// that rests while the Pencil writes does not fill the record; a finger kept until the press and refused then for a Pencil
 /// or another touch writes one `EPb` with that letter (`p`, `h`, `o`).
 ///
+/// 1.8 (docs/R1_8_CONTRACT.md 0r-132): over a photo, a PDF or a label (`eventAt` of the canvas, its delegate) a finger refused for
+/// `EventPress.palmHold` alone is taken and waits it out: this sequence's press comes later (`EventPress.itemHold`; UIKit reads
+/// `minimumPressDuration` in its own `touchesBegan`, so it is set before that), `reset()` gives the press's own time back, and the
+/// record gets `EPw` with the size and the letter `h`. Everything asked while the finger waits stays: the second asking, a Pencil
+/// that touches meanwhile, a second finger, a palm's size, 10 pt; and the second asking wants an item under the finger still.
+///
 /// `cancelReason` tells the action's `.cancelled` why: `.secondFinger`, `.palm`, or what `cancel(_:)` was given; nil
 /// is UIKit's own cancel (`.inactive`). It is kept until the next sequence's first touch, so the action reads it
 /// whenever UIKit resets the recogniser.
@@ -767,6 +788,8 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
     private(set) var cancelReason: EventGesture.Cancel?
     /// A duration given while a touch was down, used from the next sequence (§3.15: a press keeps its own).
     private var waitingDuration: TimeInterval?
+    /// The press's own duration while a finger waits longer over an item (0r-132); nil: `minimumPressDuration` is it.
+    private var ownDuration: TimeInterval?
 
     override init(target: Any?, action: Selector?) {
         super.init(target: target, action: action)
@@ -811,9 +834,11 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
                                   lastPencilUp: state.lastPencilUp, now: clock())
     }
 
-    /// The second asking's answer; the size it read goes to the record (`EPb`, with the refusal's letter).
+    /// The second asking's answer; the size it read goes to the record (`EPb`, with the refusal's letter). A finger that waited over an
+    /// item (0r-132) takes an item or nothing: within its 10 pt it may have slid onto an event or an empty slot, where it had been refused.
     func admitsNow(otherTouches: Int) -> Bool {
-        let reason = refusalNow(otherTouches: otherTouches)
+        var reason = refusalNow(otherTouches: otherTouches)
+        if reason == nil, ownDuration != nil, pressTouch.map(isOverItem) != true { reason = .pencilRecent }
         if let touch = pressTouch { InkTrace.note(EventPress.sizeMark("EPb", touch.majorRadius, reason)) }
         return reason == nil
     }
@@ -835,14 +860,37 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
         EventPress.waitsForPress(otherGestureRecognizer, press: self) || super.shouldBeRequiredToFail(by: otherGestureRecognizer)
     }
 
+    /// 0r-132: the time this finger waits over an item (`EventPress.itemHold`); nil: the palm rule as it is.
+    private func itemHold(_ touches: Set<UITouch>, with event: UIEvent) -> TimeInterval? {
+        guard state == .possible, pressTouch == nil, touches.count == 1, let touch = touches.first else { return nil }
+        let pen = pencil(), others = EventPress.otherTouches(excluding: touch, in: touches.union(event.allTouches ?? []))
+        guard let hold = EventPress.itemHold(duration: minimumPressDuration, touchRadius: touch.majorRadius, pencilsDown: pen.pencilsDown,
+                                             otherTouches: others, lastPencilUp: pen.lastPencilUp, now: clock()) else { return nil }
+        return isOverItem(touch) ? hold : nil
+    }
+
+    /// Does a photo, a PDF or a label lie under `touch` now, with no event over it (the canvas's `eventAt`, as the press asks it)?
+    private func isOverItem(_ touch: UITouch) -> Bool {
+        guard let paper = view as? UIScrollView, let canvas = (delegate as? InkCanvasView.Coordinator)?.parent else { return false }
+        let at = touch.location(in: paper), zoom = max(paper.zoomScale, 0.0001)
+        return canvas.eventAt(CGPoint(x: at.x / zoom, y: at.y / zoom), zoom)?.kind == .item
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        let hold = itemHold(touches, with: event)
+        if let hold {
+            ownDuration = minimumPressDuration
+            minimumPressDuration = hold
+        }
         super.touchesBegan(touches, with: event)
         switch state {
         case .possible:
             guard pressTouch == nil, touches.count == 1, let touch = touches.first else { return refuse(.otherTouches) }
             cancelReason = nil
             let all = touches.union(event.allTouches ?? [])
-            if let reason = refusal(touch, otherTouches: EventPress.otherTouches(excluding: touch, in: all)) {
+            if hold != nil {
+                InkTrace.note(EventPress.sizeMark("EPw", touch.majorRadius, .pencilRecent))
+            } else if let reason = refusal(touch, otherTouches: EventPress.otherTouches(excluding: touch, in: all)) {
                 if reason == .palmSized { InkTrace.note(EventPress.sizeMark("EPd", touch.majorRadius, reason)) }
                 return refuse(reason)
             }
@@ -875,10 +923,9 @@ final class EventPressRecognizer: UILongPressGestureRecognizer {
     override func reset() {
         super.reset()
         pressTouch = nil
-        if let duration = waitingDuration {
-            minimumPressDuration = duration
-            waitingDuration = nil
-        }
+        if let duration = waitingDuration ?? ownDuration { minimumPressDuration = duration }
+        waitingDuration = nil
+        ownDuration = nil
     }
 
     private func refuse(_ reason: EventPress.Refusal) {

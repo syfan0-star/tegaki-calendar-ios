@@ -126,11 +126,12 @@ enum ReliefTap {
     }
 
     /// The slab under `point` for hold then up (`InkCanvasView.reliefSlabAt`, §3.3): the timed box, or the day with contents
-    /// (an item, a date number or a chip lies on its day's slab: the day is answered). nil on the paper, on a day without
-    /// contents, on the year's gutter and outside the pages. `paperRect` is the canvas's lu (the window's on a joined path).
+    /// (a date number or a chip lies on its day's slab: the day is answered). nil on the paper, on a day without contents, on the
+    /// year's gutter, outside the pages and on an item of `placed` no `event` covers (§3.1 row 13, 0r-133: a finger that sets out
+    /// too early to drag it scrolls, as in 1.7). `paperRect` is the canvas's lu (the window's on a joined path).
     static func slab(layout: any PageLayout, point: CGPoint, zoom: CGFloat, smallScreen: Bool, allowFinger: Bool,
-                     currentMonth: Int, days: ReliefDayMap) -> ReliefSlab? {
-        guard point.x.isFinite, point.y.isFinite else { return nil }
+                     currentMonth: Int, days: ReliefDayMap, event: EventHit? = nil, placed: [ItemHit.Placed] = []) -> ReliefSlab? {
+        guard point.x.isFinite, point.y.isFinite, event != nil || ItemHit.top(at: point, in: placed) == nil else { return nil }
         let page = local(layout, point)
         let found = slabLayer(page: page.layout, point: page.point, zoom: zoom, smallScreen: smallScreen,
                               allowFinger: allowFinger, currentMonth: currentMonth, days: days)

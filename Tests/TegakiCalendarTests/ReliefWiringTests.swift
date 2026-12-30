@@ -64,6 +64,30 @@ final class ReliefWiringTests: XCTestCase {
         XCTAssertTrue(spoken.contains("eventDrag.cancelForScreen() itemDrag.leaveForScreen()"))
     }
 
+    /// The finger's long press asks the card (0r-135) and the window's watch of the Pencil, for as long as the palm's rule counts. What opens
+    /// or sinks a slab stays off until the card is gone (one card at a time).
+    func testTheLongPressWaitsOnlyForACardThatStays() throws {
+        let screen = try Self.code(Self.screen)
+        let mode = try Self.block("private var eventPressMode: EventPressMode {", in: screen)
+        XCTAssertTrue(mode.contains("let card = flipCard.state.stopsPress(pencilWrites: pencilRecency.pencilWrites(within: EventPress.palmHold))"), mode)
+        XCTAssertTrue(mode.contains("covered: sheetIsUp || showAccountChange || eventMirror.asking || card, overlayTool:"), mode)
+        XCTAssertFalse(mode.contains("isShown"), mode)
+        let covered = try Self.block("private var reliefCovered: Bool {", in: screen)
+        XCTAssertTrue(covered.contains("sheetIsUp || showAccountChange || eventMirror.asking || flipCard.isShown"), covered)
+    }
+
+    /// A day's card asks which page the finger was on (0r-137, `ReliefWindowLeakTests`). The face made in the double tap's wait while a finger
+    /// writes too: with the point of that very tap, not of the one before; then the canvas's own last point stands again.
+    func testTheFaceIsMadeWithThePageUnderTheFinger() throws {
+        let screen = try Self.code(Self.screen)
+        let values = try Self.block("private func reliefCardValues(of subject: ReliefCardSubject, step: @escaping (CardStep) -> Void) -> ReliefCardValues {", in: screen)
+        XCTAssertTrue(values.contains("opener: Self.reliefOpener(subject, on: paths.path != .onePage ? paths.span?.layout : nil, tapped: flipCard.anchor?.paper, screen: (kind, pageId), weekStart: weekStart),"), values)
+        let arrived = try Self.block("private func reliefWindowArrived(_ window: UIWindow) {", in: screen)
+        XCTAssertTrue(arrived.contains("let last = card.anchor defer { card.anchor = last } let subject: ReliefCardSubject?"), arrived)
+        let tapped = try Self.block("private func reliefTapped(at point: CGPoint, in window: UIWindow) -> ReliefCardSubject? {", in: screen)
+        XCTAssertFalse(tapped.contains("anchor"), tapped)
+    }
+
     /// The card's own motion may run at 120 Hz on an iPhone only with this key in the app's Info.plist (§3.4, 0r-61, RF-47).
     // MARK: The dot of a tap that opened a card before its ink came (§3.2)
 
@@ -263,6 +287,8 @@ final class ReliefWiringTests: XCTestCase {
         let code = try? Self.code(Self.screen)
         XCTAssertTrue(code?.contains("liftMode: ReliefCanvasWiring.liftMode(readOnly: readOnly, allowFinger: allowFinger,") == true,
                       "the screen hands read only and 「指でも書く」")
+        XCTAssertTrue(code?.contains("days: reliefDays(joined: joined), event: eventAt(point, zoom), placed: itemDrag.placements())") == true,
+                      "and what lies under the finger: over an item no slab turns (§3.1 row 13)")
     }
 
     /// §3.1 row 9 with 「指でも書く」: the canvas's target asks the days of the tap's own touch-down (the press's dot is on the paper by then).

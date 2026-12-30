@@ -84,6 +84,13 @@ struct FlipCardState: Equatable {
     /// Something of the host is on the screen (the paper is covered).
     var isShown: Bool { phase != .closed }
 
+    /// Does the card keep the finger's long press off the paper (`EventPressMode`, 0r-135)? Not while it goes back: the paper's touches are
+    /// its own again (`FlipCardController.takesTouches`), and a press takes longer than the rest of the way. But after the Pencil
+    /// (`pencilWrites`) it does: the canvas saw nothing of a Pencil on the card, and the next to come down may be the hand that holds it.
+    func stopsPress(pencilWrites: Bool) -> Bool {
+        isShown && (phase != .closing || pencilWrites)
+    }
+
     /// The card on top.
     var top: ReliefCardSubject? { stack.last }
 

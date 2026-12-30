@@ -108,6 +108,53 @@ final class FlipCardHostTests: XCTestCase {
         }
     }
 
+    /// The finger's long press on the paper (0r-135): off under a card, on again as soon as the card goes back (a finger that came down then
+    /// opened the photo under it instead of lifting it), but not after the Pencil until the card is gone.
+    func testThePressIsThePapersAgainOnceTheCardGoesBack() throws {
+        let window = try XCTUnwrap((UIApplication.shared.connectedScenes.first as? UIWindowScene).map(UIWindow.init(windowScene:)))
+        window.isHidden = false
+        defer { window.isHidden = true }
+        for reduced in [true, false] {
+            let controller = FlipCardController()
+            controller.reduceMotion = { reduced }
+            let view = FlipCardHostView(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+            view.controller = controller
+            controller.host = view
+            window.addSubview(view)
+            func press(afterPencil: Bool) -> EventPressMode {
+                EventDragController.pressMode(covered: controller.state.stopsPress(pencilWrites: afterPencil), overlayTool: false, lassoSelection: false,
+                                              eraser: false, allowFinger: false, hidden: .zero)
+            }
+            func ways() -> [Bool] { [false, true].map { press(afterPencil: $0).isOn } }
+            let opening = ReliefCardOpening(subject: .event("a"), source: .box, from: CGRect(x: 40, y: 200, width: 120, height: 60))
+            XCTAssertEqual(ways(), [true, true], "no card")
+            XCTAssertTrue(controller.open(opening))
+            XCTAssertEqual(controller.state.phase, .opening)
+            XCTAssertEqual(ways(), [false, false], "it comes")
+            for _ in 0..<300 where controller.state.phase == .opening { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+            XCTAssertEqual(controller.state.phase, .open)
+            XCTAssertEqual(ways(), [false, false], "it lies over the paper")
+            controller.input(.closeButton)
+            XCTAssertEqual(controller.state.phase, .closing)
+            XCTAssertEqual(ways(), [true, false], "it goes back: a finger's press is the paper's, the Pencil's hand is not taken for one")
+            for _ in 0..<300 where controller.isShown { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+            XCTAssertFalse(controller.isShown)
+            XCTAssertEqual(ways(), [true, true], "gone")
+        }
+    }
+
+    /// A finger that comes down while the card goes back presses only when its slab lies still again: the first touch the paper gets is
+    /// `secondTapWithin` after the closing began, the shortest press `EventPress.duration` more. So no box is lifted under a slab in flight.
+    func testACardIsBackBeforeAPressCanBegin() {
+        let press = ReliefNumbers.secondTapWithin + min(EventPress.duration(allowFinger: false), EventPress.duration(allowFinger: true))
+        for reduced in [true, false] {
+            let plan = MotionPlan.make(reduceMotion: reduced)
+            // `FlipCardHostView.dismiss`: the turn, the slab sitting down, the paper showing through it; or the fade.
+            let ways = [plan.closeTurn + plan.closeSpring.duration + plan.hollowFade, plan.closeSpring.duration + plan.hollowFade, plan.close]
+            for way in ways { XCTAssertLessThan(way + 0.1, press, "reduced \(reduced): \(way) s") }
+        }
+    }
+
     /// The content's actions reach the frame through the controller (its height, a place to show).
     func testTheContentsActionsAreTheFrames() {
         let controller = FlipCardController()

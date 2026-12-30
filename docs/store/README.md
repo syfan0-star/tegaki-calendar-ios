@@ -15,6 +15,7 @@ EU の 27 か国でも売ります（O-4、§11）。ただし **EU を入れる
 | `source-ja/` | ja 以外のロケールの文の **日本語の元**（Connect には入れない）。X はここから訳す。en-US もここから作った | A |
 | `<ロケール>/`（zh-Hans・zh-Hant・ko・fr-FR・de-DE・it・pt-BR・es-MX・es-ES・pt-PT） | 10 のロケールの 7 つの欄。fr-CA は fr-FR と同じ文（フォルダは作らない）。es-ES は es-MX から直し、pt-PT は別に書いた（下の「X への手引き」） | X |
 | `subscriptions/en-US.json`・`subscriptions/source-ja.json` | サブスクリプションの月額・年額の表示名と説明、グループの表示名（英語と、ほかの言語の日本語の元）。ほかの言語は X の `subscriptions/<ロケール>.json`（es-ES・pt-PT も） | A（en-US・source-ja）、X |
+| `photo-words/<組>.json`（1.8 から） | 店の写真 5 枚に入れる見出しと小さな行（12 組。[photo-words/README.md](photo-words/README.md)）。Connect の欄には入れない | X |
 | `review-note.txt` | 審査メモ（1 つ。英語が主で、日本語の要約を添える） | A |
 | `docs/i18n/back/store-<ロケール>.md` | R の逆翻訳（日本語の元を見ずに訳し戻したもの） | R |
 

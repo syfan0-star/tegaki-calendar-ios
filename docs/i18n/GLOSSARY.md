@@ -447,7 +447,7 @@ it の短い形は Tutto が 25 pt で入らないので 24h にしました（�
 
 | 日本語 | en | zh-Hans | zh-Hant | ko | fr | de | es | it | pt-BR |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1. 長押し（指で押したままにする。約 0.5 秒、「指でも書く」がオンのときは約 0.7 秒。アプリの `toolbar.dock.hint.*` の語） | touch and hold | 长按 | 長按 | 길게 누르다 | maintenir le doigt sur | gedrückt halten（画面のヒントの短い形は Halten） | mantener pulsado | tenere premuto | manter pressionado（pt-PT は tocar e manter o dedo） |
+| 1. 長押し（指で押したままにする。約 0.5 秒、「指でも書く」がオンのときは約 0.7 秒。アプリの `toolbar.dock.hint.*` の語） | touch and hold | 长按 | 長按 | 길게 누르다 | maintenir le doigt sur | gedrückt halten（画面のヒントの短い形は Halten） | mantener pulsado | tenere premuto | manter pressionado（pt-PT は tocar sem soltar。1.8 の「新機能」の訳し戻しの後に替えた。1.7 までの店の文は tocar e manter o dedo） |
 | 2. 持ち上がる・浮き上がる（長押しした予定が紙から浮く。アプリの字には無い） | the event is picked up（pick up） | 浮起 | 浮起 | 떠오르다 | se soulever | sich anheben | elevarse | sollevarsi | se elevar（pt-PT は elevar-se） |
 | 3. 指を離す（持ち上げた予定を置く・長押しを終える） | lift your finger | 松开手指 | 放開手指 | 손가락을 떼다 | relâcher le doigt | loslassen | soltar el dedo | staccare il dito | levantar o dedo |
 | 4. 予定を動かす（動詞） | move | 移动 | 移動 | 옮기다 | déplacer | verschieben | mover | spostare | mover |

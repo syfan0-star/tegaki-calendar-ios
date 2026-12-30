@@ -4350,11 +4350,13 @@ extension CalendarRootScreen {
 
     /// The canvas's long press (§3.2, 0i-49): off under a sheet, the settings, the account question or a question of the
     /// finger's own, with the lasso or the 予定 tool, a lasso selection, the eraser while 「指でも書く」 is on; on while read only
-    /// (「開く」 stays, §3.9). The auto scroll's edges leave out the folded round button and a peeking bar (§3.4).
+    /// (「開く」 stays, §3.9). The auto scroll's edges leave out the folded round button and a peeking bar (§3.4). 1.8: off under a
+    /// card, not under one that goes back (`FlipCardState.stopsPress`).
     private var eventPressMode: EventPressMode {
-        EventDragController.pressMode(covered: sheetIsUp || showAccountChange || eventMirror.asking || flipCard.isShown, overlayTool: tool.isOverlayTool,
-                                      lassoSelection: selection != nil, eraser: tool.isEraser, allowFinger: allowFinger,
-                                      hidden: EventDragController.hiddenInsets(mode: toolbarMode, edge: paletteEdge))
+        let card = flipCard.state.stopsPress(pencilWrites: pencilRecency.pencilWrites(within: EventPress.palmHold))
+        return EventDragController.pressMode(covered: sheetIsUp || showAccountChange || eventMirror.asking || card, overlayTool: tool.isOverlayTool,
+                                             lassoSelection: selection != nil, eraser: tool.isEraser, allowFinger: allowFinger,
+                                             hidden: EventDragController.hiddenInsets(mode: toolbarMode, edge: paletteEdge))
     }
 
     /// The finger's overlay over a canvas (§3.4–§3.6, §3.9), in the canvas's own coordinates; screenshot mode's `events.state`
@@ -4780,7 +4782,8 @@ extension CalendarRootScreen {
             slabAt: { point, zoom in
                 guard let page = onPage() else { return nil }
                 let slab = ReliefTap.slab(layout: page, point: point, zoom: zoom, smallScreen: smallScreen, allowFinger: allowFinger,
-                                          currentMonth: currentMonth, days: reliefDays(joined: joined))
+                                          currentMonth: currentMonth, days: reliefDays(joined: joined), event: eventAt(point, zoom),
+                                          placed: itemDrag.placements())
                 flipCard.anchor = (point, zoom, slab.map(Self.reliefSubject), ProcessInfo.processInfo.systemUptime)
                 return slab
             },
@@ -4987,12 +4990,11 @@ extension CalendarRootScreen {
     }
 
     /// The slab a lifted finger tapped when the canvas asked nothing at its touch-down (hold then up is off: 「指でも書く」, read
-    /// only, an item selected; §3.4): the paper's point under it from the canvas on the screen, and the tap's own answer.
+    /// only, an item selected; §3.4): the paper's point under it from the canvas on the screen, and the tap's own answer (it moves
+    /// `flipCard.anchor` there).
     private func reliefTapped(at point: CGPoint, in window: UIWindow) -> ReliefCardSubject? {
         guard !reliefCovered, !reliefSelecting, let place = ReliefPaperPlace.paperPoint(at: point, in: window) else { return nil }
         let smallScreen = Self.usesMinTapTarget(isPhone: UIDevice.current.userInterfaceIdiom == .phone, width: viewport.width)
-        let anchor = flipCard.anchor
-        defer { flipCard.anchor = anchor }
         switch reliefCanvas(smallScreen: smallScreen, joined: paths.path != .onePage).target(place.point, place.zoom) {
         case .event(let id): return .event(id)
         case .daySlab(let day, let pressed): return .day(day, pressed: pressed)
@@ -5380,6 +5382,9 @@ extension CalendarRootScreen {
             // With 「立体のマス」 off nothing is built ahead: the face is made when the card opens (role S, the lead's decision 2).
             guard ReliefChoice.buildsFacesAhead, !reliefToolTakesFingers else { return }
             let began = time - (pencilRecency.snapshot().held ?? 0)
+            // The face is made with the point of this very tap (`reliefOpener`); the canvas's own last point stands again after it.
+            let last = card.anchor
+            defer { card.anchor = last }
             let subject: ReliefCardSubject?
             if let anchor = card.anchor, abs(anchor.time - began) < 0.15 {
                 subject = anchor.subject
@@ -5467,7 +5472,8 @@ extension CalendarRootScreen {
         // `ReliefCardLive.eventsRevision`; again when a page's items change).
         return ReliefCardValues(
             events: { reliefEvents(of: subject) }, facts: { model.cardFacts(eventId: $0) }, weekStart: weekStart,
-            opener: layout is MonthPageLayout || layout is YearPageLayout ? .cell(pageId: pageId) : .paper(pageId: pageId),
+            opener: Self.reliefOpener(subject, on: paths.path != .onePage ? paths.span?.layout : nil, tapped: flipCard.anchor?.paper,
+                                      screen: (kind, pageId), weekStart: weekStart),
             openPages: { paths.openPages }, near: { reliefNearPages() },
             shownEvents: { Self.reliefShownEvents($0, focus: $1, weekStart: weekStart, shown: reliefShownPages()) },
             pageEvents: { Self.reliefPageEvents($0, focus: $1, weekStart: weekStart, model: model) },
@@ -5479,6 +5485,20 @@ extension CalendarRootScreen {
             discardMargin: { sync.snapshot.status == .accountMismatch },
             budgetFull: { strokeBudgetReached(.full($0)) },
             saveFailed: { saveError = $0 }, blockedInput: { blockedInput() }, items: reliefCardItems)
+    }
+
+    /// The page a day's card was opened over (§3.9): the one page's, and in a joined window (`window`) the page the finger was on
+    /// (`tapped`, band lu) when it shows the day (a month's grid has its neighbours' days too), else the day's own, else one that shows it.
+    static func reliefOpener(_ subject: ReliefCardSubject, on window: SpanLayout?, tapped: CGPoint?, screen: (kind: PageKind, pageId: String),
+                             weekStart: WeekStart) -> InkGather.Opener {
+        var id = screen.pageId
+        if case .day(let day, _) = subject, let window, !window.pages.isEmpty {
+            let showing = window.pages.filter { ReliefPaperInput.days(of: $0).contains(day) }.map(\.pageId)
+            let under = tapped.map { window.pages[window.slot(atX: $0.x)].pageId }
+            let own = PageNavigation.pageId(screen.kind, focus: day, weekStart: weekStart)
+            id = [under, own].compactMap { $0 }.first(where: showing.contains) ?? showing.first ?? id
+        }
+        return screen.kind == .month || screen.kind == .year ? .cell(pageId: id) : .paper(pageId: id)
     }
 
     /// The events the week or the day page of `focus` shows when it is opened (its own days, `PageNavigation.dayRange`).

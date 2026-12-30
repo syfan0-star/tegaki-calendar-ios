@@ -1,0 +1,33 @@
+{
+  "set": "es",
+  "locales": [
+    "es-MX"
+  ],
+  "pages": {
+    "span": {
+      "iphone69": "Una semana tras otra,\nen la misma hoja",
+      "ipad13": "Una semana tras otra,\nen la misma hoja",
+      "small": "Deslice en horizontal y el papel continúa"
+    },
+    "month": {
+      "iphone69": "A mano, directamente\nsobre sus eventos",
+      "ipad13": "A mano, directamente\nsobre sus eventos",
+      "small": "Los eventos de su calendario ya están ahí"
+    },
+    "week": {
+      "iphone69": "Su semana,\nhora a hora",
+      "ipad13": "Su semana,\nhora a hora",
+      "small": "Debajo, una amplia zona de notas libres"
+    },
+    "day": {
+      "iphone69": "Junto al día,\nespacio para notas",
+      "ipad13": "Junto al día,\nespacio para notas",
+      "small": "Anote lo que le venga a la mente"
+    },
+    "year": {
+      "iphone69": "Todo el año\nen una sola página",
+      "ipad13": "Todo el año\nen una sola página",
+      "small": "Amplíe para escribir en casillas pequeñas"
+    }
+  }
+}

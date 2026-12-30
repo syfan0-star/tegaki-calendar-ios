@@ -4,6 +4,7 @@
 • El papel y los eventos tienen colores nuevos, más suaves. Si prefiere el aspecto anterior, puede volver a él en la app, en Ajustes › Visualización.
 • “Insertar” está ahora justo al lado de “Evento” en la barra de herramientas. Si guarda un evento en un calendario que no se muestra, la app se lo indica.
 • El error por el que la página del día podía quedarse en blanco y dejar de responder se corrigió en la versión 1.7.1. No solo ocurría en el iPhone, sino también en el iPad en horizontal.
+• En el iPad, a veces una foto insertada no se elevaba al mantenerla pulsada con el dedo justo después de escribir con el Apple Pencil. Este error se ha corregido. Justo después de escribir, mantenga la foto pulsada unos 2 segundos, hasta que se eleve.
 • Actualice a esta versión tanto el iPad como el iPhone. En un dispositivo con una versión anterior no se muestra lo que escriba en la zona de todo el día o en las tarjetas (pero no se elimina).
 
 Las traducciones se han hecho con IA y todavía no las han revisado hablantes nativos. Avísenos si encuentra errores.
