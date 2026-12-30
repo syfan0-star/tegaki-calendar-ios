@@ -87,9 +87,11 @@ final class BandInkUITests: ReliefUITestCase {
         XCTAssertTrue(wait(.ink) { holds(count) }, "the lines are drawn (\(after.raw))")
 
         app.buttons["消しゴム"].firstMatch.tap()
+        // Slowly (0r-131): PencilKit's eraser takes what is within 1.5 pt of the touch's place in each event, not what lies between two
+        // events. At 160 pt/s they are 2.7 pt apart, so a line is left wherever the machine drops one frame; at 40 three may go.
         let y = after.frame.midY
         coordinate(app, CGPoint(x: left - 14, y: y))
-            .press(forDuration: 0.05, thenDragTo: coordinate(app, CGPoint(x: left + gap * CGFloat(count - 1) + 14, y: y)), withVelocity: 160, thenHoldForDuration: 0.05)
+            .press(forDuration: 0.05, thenDragTo: coordinate(app, CGPoint(x: left + gap * CGFloat(count - 1) + 14, y: y)), withVelocity: 40, thenHoldForDuration: 0.05)
         // Well after the canvas would have put refused lines back (0.3 s after the lift).
         Thread.sleep(forTimeInterval: 2)
         XCTAssertTrue(wait(.ink) { holds(0) }, "every line the eraser went over is gone (\(after.raw))")

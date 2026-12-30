@@ -580,3 +580,10 @@ ja の元（`docs/store/ja/whatsnew.txt`。source-ja は同じ 5 つの点 → �
 | description | es-MX | para escribir, borrar o crear eventos. | para escribir a mano, borrar lo escrito y crear eventos. |
 | description | es-MX | Al terminar la prueba, pasa a ser de pago automáticamente. Si cancela durante la prueba, no se le cobra nada. | Al terminar, la prueba se convierte automáticamente en una suscripción de pago. Si cancela al menos 24 horas antes de que termine la prueba, no se le cobra nada. |
 | description | pt-PT | Os primeiros 14 dias são gratuitos. Comece o teste gratuito para escrever, apagar ou criar eventos. Quando o teste termina, passa a ser pago automaticamente. Se cancelar durante o teste, nada será cobrado. | Os primeiros 14 dias são gratuitos. Comece o teste gratuito para escrever à mão, apagar o que escreveu e criar eventos. Quando o teste termina, converte-se automaticamente numa subscrição paga. Se cancelar pelo menos 24 horas antes do fim do teste, nada lhe será cobrado. |
+
+## 「新機能」に足した 1 点（2026-12-30。1.7.1 の直しと、横向きの iPad）
+
+- 元（source-ja）: 「日のページが白いまま動かなくなることがある不具合は、1.7.1 で直しました。iPhone だけでなく、横向きの iPad でも起きていた不具合です。」 並びは 6 つ目（「両方をこの版に」の前）。
+- 理由: 1.7.1 の「新機能」の文は iPhone の事だけを書いた。公開の後に、使う人の知らせで、横向きの iPad でも起きる事が分かった（docs/R1_7_1.md §2）。
+- 訳は 1.7.1 の文の言葉（日のページ・白いまま・反応しない）に合わせた。**元を見ない訳し戻しは、まだ**。本人に文を見せる前に済ませる。
+- SUPPORT の日英には「日のページが白いまま開かないときは？」を足した（同じ日）。

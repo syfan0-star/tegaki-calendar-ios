@@ -3,6 +3,7 @@
 • Vous pouvez désormais écrire à plus d’endroits : dans la zone « Journée entière », en haut des pages de la semaine et du jour, et dans la « Marge », vers le bas de chaque fiche. Dans la zone « Journée entière », vous pouvez écrire même quand aucun évènement ne dure toute la journée.
 • Le papier et les évènements ont de nouvelles couleurs, plus douces. Si vous préférez l’aspect d’avant, vous pouvez y revenir dans l’app, sous Réglages › Affichage.
 • « Insérer » se trouve désormais juste à côté de « RDV » dans la barre d’outils. Si vous enregistrez un évènement dans un calendrier qui n’est pas affiché, l’app vous le signale.
+• Le problème qui pouvait laisser la page du jour blanche et sans réaction a été corrigé dans la version 1.7.1. Il ne se produisait pas seulement sur l’iPhone, mais aussi sur l’iPad en mode paysage.
 • Veuillez mettre à jour à la fois votre iPad et votre iPhone vers cette version. Un appareil doté d’une version antérieure n’affiche pas ce que vous écrivez dans la zone « Journée entière » et sur les fiches (rien n’est supprimé).
 
 Les traductions ont été faites avec une IA et n’ont pas encore été relues par des locuteurs natifs. Merci de nous signaler les erreurs éventuelles.

@@ -3,6 +3,7 @@
 • Ora può scrivere in più punti: nell’area “Tutto il giorno” (in alto nelle pagine della settimana e del giorno) e nel “Margine” (verso il fondo di ogni scheda). Nell’area “Tutto il giorno” può scrivere anche nei giorni senza eventi che durano tutto il giorno.
 • La carta e gli eventi hanno colori nuovi, più sobri. Se preferisce l’aspetto di prima, può ripristinarlo nell’app, in Impostazioni › Visualizzazione.
 • “Inserisci” ora si trova proprio accanto a “Evento” nella barra degli strumenti. Se salva un evento in un calendario che non è mostrato, l’app glielo segnala.
+• Il problema per cui la pagina del giorno poteva restare bianca e non rispondere più è stato corretto nella versione 1.7.1. Si verificava non solo su iPhone, ma anche su iPad in orizzontale.
 • La preghiamo di aggiornare a questa versione sia l’iPad sia l’iPhone. Su un dispositivo con una versione precedente non viene mostrato ciò che scrive nell’area “Tutto il giorno” e nelle schede (non viene eliminato).
 
 Le traduzioni sono state fatte con l’IA e non sono ancora state riviste da madrelingua. La preghiamo di segnalarci eventuali errori.

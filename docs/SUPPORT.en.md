@@ -557,6 +557,12 @@ If you find a mistake in a holiday, please tell us by email at the [contact](#co
 
 Handwriting on week pages is saved separately for weeks that start on Monday and weeks that start on Sunday. Check that Settings > Week Starts On is the same as when you wrote it. This setting is per device, so use the same setting on your iPad and iPhone to see the same week handwriting. Switching never deletes handwriting. Handwriting in a month page's cells for days of the previous or next month also comes back when you switch back. Words written across a weekend appear split into a Saturday part and a Sunday part when weeks start on Sunday. They join up again when you return to Monday.
 
+### The day page stays white and does not open. What should I do?
+
+In versions up to 1.7, the screen could stay white and stop responding when you opened the day page of a day with several rows of all-day events (mostly around public holidays). It happens on iPhone and on iPad in landscape. This was fixed in version 1.7.1, so please update to the latest version in the App Store. This issue does not delete your handwriting.
+
+If you cannot update your iPad right away, quit the app, turn the iPad to portrait, open the app again, and switch to the week or month page.
+
 ## Known limitations
 
 Events are the ones iOS or iPadOS has brought to this device from each calendar. The app asks iOS or iPadOS to fetch them when you open it, while it is open, and when you tap the cloud button at the top of the screen.
