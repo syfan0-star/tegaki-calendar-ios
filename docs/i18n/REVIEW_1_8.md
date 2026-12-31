@@ -579,7 +579,7 @@ ja の元（`docs/store/ja/whatsnew.txt`。source-ja は同じ 5 つの点 → �
 | description | es-ES | Al terminar la prueba, pasa a ser de pago automáticamente. Si cancela durante la prueba, no se le cobra nada. | Al terminar, la prueba se convierte automáticamente en una suscripción de pago. Si cancela al menos 24 horas antes de que termine la prueba, no se le cobra nada. |
 | description | es-MX | para escribir, borrar o crear eventos. | para escribir a mano, borrar lo escrito y crear eventos. |
 | description | es-MX | Al terminar la prueba, pasa a ser de pago automáticamente. Si cancela durante la prueba, no se le cobra nada. | Al terminar, la prueba se convierte automáticamente en una suscripción de pago. Si cancela al menos 24 horas antes de que termine la prueba, no se le cobra nada. |
-| description | pt-PT | Os primeiros 14 dias são gratuitos. Comece o teste gratuito para escrever, apagar ou criar eventos. Quando o teste termina, passa a ser pago automaticamente. Se cancelar durante o teste, nada será cobrado. | Os primeiros 14 dias são gratuitos. Comece o teste gratuito para escrever à mão, apagar o que escreveu e criar eventos. Quando o teste termina, converte-se automaticamente numa subscrição paga. Se cancelar pelo menos 24 horas antes do fim do teste, nada lhe será cobrado. |
+| description | pt-PT | Os primeiros 14 dias são gratuitos. Comece o teste gratuito para escrever, apagar ou criar eventos. Quando o teste termina, passa a ser pago automaticamente. Se cancelar durante o teste, nada será cobrado. | Os primeiros 14 dias são gratuitos. Comece o teste gratuito para escrever à mão, apagar o que escreveu e criar eventos. Quando o teste termina, converte-se automaticamente numa assinatura paga. Se cancelar pelo menos 24 horas antes do fim do teste, nada lhe será cobrado. |
 
 ## 「新機能」に足した 1 点（2026-12-30。1.7.1 の直しと、横向きの iPad）
 
@@ -606,7 +606,8 @@ ja の元（`docs/store/ja/whatsnew.txt`。source-ja は同じ 5 つの点 → �
 ## 説明文に足した「無料でできること、購読でできること」（2026-12-31。0r-149）
 
 - 元（source-ja）: 見出し「無料でできること、購読でできること」と 3 行（無料・購読・購読が終わった後）。14 日間無料の段落の「書く・消す・予定を作ることができます」は「すべての機能を使えます」に。置く所は、その段落のすぐ後。
-- 訳の語は、同じ説明文と、アプリの設定の「購入」の字（「見ることと書き出しは…」の文）と [GLOSSARY.md](GLOSSARY.md) に合わせた。pt-PT は、14 日間無料の段落が使う subscrição に合わせた（価格の行の assinaturas は前からの字のまま）。fr-FR の「:」「;」の前は U+00A0。
+- 訳の語は、同じ説明文と、アプリの設定の「購入」の字（「見ることと書き出しは…」の文）と [GLOSSARY.md](GLOSSARY.md) に合わせた。pt-PT は assinatura（はじめは 14 日間無料の段落の subscrição に合わせた。価格の行・アプリの字・Apple のポルトガル語のページは assinatura なので、段落も一緒に替えた）。fr-FR の「:」「;」の前は U+00A0。
 - 見出しは「無料か、購読か」と読める形にした（de・fr・pt-PT の「と」は「無料でも購読でも両方できる」と読めたので、oder・ou に）。
 - 消した字: 書き出しの行の「購読していなくても使えます」、価格の所の「初めての方は 14 日間無料」。4,000 字に入らない 6 つ（de-DE・es-ES・es-MX・fr-FR・it・pt-PT）は、表示の言葉の並びも（fr-FR は行ごと）。
-- **訳し戻しはまだ**（元の文も言葉の名前も見せない別の担当が要る。書いた役が 1 人で読み直しただけ）。
+- **訳し戻し**（別の担当。2026-12-31。ja と en-US の文は頼みの文の中で先に見ているので、完全に目隠しではない）: 13 のうち 11 はそのまま。直した物: fr-FR（「Après l’abonnement, votre écriture est conservée」は「購読を始めた後は、書いた物が保存される」とも読める → 「Même sans abonnement, ce que vous avez écrit reste.」）、pt-PT（subscrição の 4 か所 → assinatura）。
+- 「お試しは初めての方だけ」と言う文は、どの説明にも無くなった（ja には前から無い）。「最初の 14 日間」と読めるので足さない。
