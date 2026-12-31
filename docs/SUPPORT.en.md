@@ -315,7 +315,7 @@ Moving, resizing and deleting:
 - Touch and hold an inserted item with your finger, and it is picked up (when “Use Finger” is on, hold a little longer). Move it without lifting your finger, and lift your finger where you want to put it. After you put it down, it stays selected.
 - While an item is selected, you can move it with your finger without touching and holding. Drag the round handles at its corners to resize it. Photos and PDFs keep their proportions. For a text label, only the width changes, and the text wraps to fit.
 - The selection goes away when you tap somewhere else on the paper, or after about 10 seconds (then touch and hold the item again).
-- If you touch and hold an item and lift your finger without moving it, a menu with “Open”, “Page to Show” (PDFs only) and “Delete” appears. “Delete” deletes the item right away, without asking.
+- If you touch and hold an item and lift your finger without moving it, a menu with “Open”, “Page to Show” (PDFs only) and “Delete” appears. For an item inserted where there is a date, “Contents of This Day” appears too (it opens that day's card). “Delete” deletes the item right away, without asking.
 - After you move, resize or delete an item, “Undo” appears at the bottom of the screen. Tap it to put the item back. The toolbar's undo button also puts it back (if you write after that, the undo button undoes your writing instead).
 - An item can be moved within the paper of the page it was inserted on (that month, that week or that day). It stops at the edge of the paper and cannot be moved onto the page beside it.
 - Apple Pencil is still for writing. Touching an inserted item with Apple Pencil does not pick it up or open it. If only your palm rests on an inserted item and stays still, the item may, in rare cases, be picked up. If it is picked up and moved, put it back with “Undo” or ↶.
@@ -375,7 +375,7 @@ On a card:
 - To close a card, tap “×”, move the row at the very top of the card down, or tap the dim part around the card with your finger. On a keyboard, press Esc.
 - Tap a photo or PDF to see it large, or tap a text label to edit its text. To move or delete one, touch and hold it, choose “Show on the Paper”, and do it on the page where it was inserted.
 - When an event has a place, a small map appears. To find the place and make the picture of the map, the text in the event's location and its coordinates (sometimes only one of them) are sent to Apple's Maps service, only when you open a card (they are not sent to the developer). On a day card, this is for the places of that day's events. The App does not ask for permission to use your location.
-- When there is no connection or the place is not found, the map may not appear, and you may see only “Open in Maps”.
+- When there is no connection or the place is not found, the map may not appear, and you may see only “Open in Maps”. When the location is only the name of a station or a building, it may not be found, or the map may show a different place. An address is easier to find.
 - On a card, you can only look at what you wrote on other pages. To change it, touch and hold it and choose “Show on Original Page” to open the page it is on.
 - In View Only, you can also open cards and look at them. You cannot change events or write on cards.
 
