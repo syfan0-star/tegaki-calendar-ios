@@ -1,6 +1,11 @@
 O Tegaki é um app de agenda que permite escrever à mão direto sobre os eventos do seu calendário. As páginas ficam unidas na horizontal: de uma semana para a outra, o papel continua. No iPad, escreva com o Apple Pencil. No iPhone, escreva com o dedo.
 
-Os primeiros 14 dias são grátis. Comece o teste grátis para escrever à mão, apagar o que escreveu e criar eventos. Quando o teste termina, ele se torna automaticamente uma assinatura paga. Se cancelar pelo menos 24 horas antes do fim do teste, nada será cobrado.
+Os primeiros 14 dias são grátis. Comece o teste grátis para usar todos os recursos. Quando o teste termina, ele se torna automaticamente uma assinatura paga. Se cancelar pelo menos 24 horas antes do fim do teste, nada será cobrado.
+
+■ O que é grátis e o que precisa de assinatura
+• Grátis: ver os eventos e o que você já escreveu à mão, e exportar a escrita.
+• Com assinatura (teste grátis incluído): escrever à mão e apagar; criar, editar e apagar eventos; inserir fotos, PDFs e etiquetas de texto.
+• Quando a assinatura termina, o que você escreveu não é apagado.
 
 ■ O que você pode fazer
 • Escrever com caneta ou marcador nas páginas de mês, semana, dia e ano, como em uma agenda de papel.
@@ -14,7 +19,7 @@ Os primeiros 14 dias são grátis. Comece o teste grátis para escrever à mão,
 • Começar as semanas na segunda-feira ou no domingo. Os horários nas páginas usam o formato de 24 horas.
 • Alternar entre a caneta e a borracha com o toque duplo ou o gesto de apertar do Apple Pencil.
 • Manter a escrita no seu dispositivo e no seu próprio iCloud (com sincronização entre iPad e iPhone). Ela não é enviada a nenhum servidor do desenvolvedor. Não há conta para criar.
-• Exportar a escrita em Ajustes > Dados > “Exportar escrita à mão”, como arquivo de dados (JSON) de todas as páginas ou como PDF da página aberta. A exportação funciona sem assinatura.
+• Exportar a escrita em Ajustes > Dados > “Exportar escrita à mão”, como arquivo de dados (JSON) de todas as páginas ou como PDF da página aberta.
 
 ■ Espaço para escrever e zoom
 • As páginas do dia e da semana têm, abaixo da área das 24 horas, uma grande área de “Notas livres” (com pelo menos o dobro do comprimento da área das horas). A página do dia também tem uma coluna de “Notas” à direita.
@@ -27,7 +32,7 @@ No app Ajustes, acesse Apps > Calendário > Contas de Calendário, adicione sua 
 Google Agenda é uma marca registrada da Google LLC. Este app foi desenvolvido por uma pessoa física e não tem relação com a Google LLC.
 
 ■ Preço
-Assinaturas mensal e anual com renovação automática. Se você é novo, pode testar grátis por 14 dias. Os preços aparecem na App Store na moeda do seu país.
+Assinaturas mensal e anual com renovação automática. Os preços aparecem na App Store na moeda do seu país.
 Termos de Uso (EULA padrão da Apple): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Termos de Serviço (em inglês): https://syfan0-star.github.io/tegaki-calendar/app/en/terms.html
 Política de Privacidade (em inglês): https://syfan0-star.github.io/tegaki-calendar/app/en/privacy.html
